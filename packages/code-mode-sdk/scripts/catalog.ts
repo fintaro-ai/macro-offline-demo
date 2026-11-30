@@ -33,6 +33,7 @@ export const entityDirectories: readonly string[] = [
   'external-chat',
   'whatsapp',
   'agent-mailbox',
+  'contracts',
   'crm',
   'crm-email-privacy',
   'crm-merges',
