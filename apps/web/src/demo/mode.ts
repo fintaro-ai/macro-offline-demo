@@ -17,3 +17,17 @@ export const DEMO_WS_ORIGIN = 'wss://demo.invalid';
 
 /** The host part of `DEMO_ORIGIN`, which the network layer routes in-page. */
 export const DEMO_HOST = 'demo.invalid';
+
+/** The query parameter a device frame's app loads with. */
+export const FRAME_PARAM = 'demo-frame';
+
+/** The separately seeded signup simulation embedded in a studio device. */
+export function isStudioOnboardingPreview(): boolean {
+  if (typeof window === 'undefined' || window.parent === window) return false;
+  const params = new URLSearchParams(window.location.search);
+  const device = params.get(FRAME_PARAM);
+  return (
+    (device === 'phone' || device === 'tablet') &&
+    params.get('demo-frame-onboarding') === '1'
+  );
+}

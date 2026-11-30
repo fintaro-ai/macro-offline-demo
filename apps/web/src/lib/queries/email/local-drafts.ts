@@ -1,3 +1,4 @@
+import { DEMO_MODE, isStudioOnboardingPreview } from '@app/demo/mode';
 import type { SaveEmailDraft } from '@app/features/email-compose/context/compose-capabilities';
 import type {
   DraftAttempt,
@@ -29,7 +30,15 @@ import {
 
 import type { EmailSendIntent } from './send-intent';
 
-export const localDraftStore = createLocalDraftStore(undefined, (event) => {
+// The signup frame runs a different synthetic user under the same origin.
+const preview = DEMO_MODE && isStudioOnboardingPreview();
+const EPOCH_KEY = preview
+  ? 'macro-demo:studio-preview:email-working-copies:epoch'
+  : 'email-working-copies:epoch';
+const databaseName = preview
+  ? 'macro-demo-studio-preview-email-working-copies-v1'
+  : undefined;
+export const localDraftStore = createLocalDraftStore(databaseName, (event) => {
   const context = {
     storage: 'email-working-copies',
     visibility: document.visibilityState,
@@ -45,7 +54,6 @@ const fileIds = new WeakMap<File, string>();
 const fileCopies = new WeakMap<File, Promise<Blob>>();
 const nativeUploadLocks = new Map<string, Promise<void>>();
 const pendingWrites = new Set<Promise<LocalDraft>>();
-const EPOCH_KEY = 'email-working-copies:epoch';
 let documentSession: { accountId: string; epoch: string } | undefined;
 let documentSessionOpened = false;
 let retiredSession = false;

@@ -16,7 +16,7 @@ import {
   setInterfaceLanguageHint,
   syncLoginHint,
 } from './lifecycle';
-import { DEMO_MODE } from './mode';
+import { DEMO_MODE, isStudioOnboardingPreview } from './mode';
 import { exposeDemoApi } from './runtime/api';
 import { recordDemoIssue } from './runtime/diagnostics';
 import { installDemoMedia } from './runtime/media';
@@ -28,7 +28,7 @@ import { beginOnboardingPreview, readDemoMeta } from './store/meta';
 import { memoryPersistence } from './store/persistence';
 import { DemoStore } from './store/store';
 import { bootBrand } from './studio/engine/boot';
-import { emulateFrameDevice, isStudioOnboardingPreview } from './studio/frame';
+import { emulateFrameDevice } from './studio/frame';
 import { defaultPresetKit } from './studio/presets';
 // Socket servers register now: the app opens its sockets before any domain loads.
 import './runtime/ws/gateway';

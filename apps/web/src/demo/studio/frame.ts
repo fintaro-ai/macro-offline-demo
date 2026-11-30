@@ -1,13 +1,11 @@
 import { refreshTouchDevice } from '@core/mobile/isTouchDevice';
+import { FRAME_PARAM } from '../mode';
 
 // The Branding Studio's device frames (Devices section) load the app with
 // `?demo-frame=phone|tablet`. Inside such a frame the app should take the
 // layout a real phone or tablet gets, so this answers the pointer and hover
 // media queries the way a touch screen does. `install.ts` calls it before any
 // app module reads them; a page that is not framed is never changed.
-
-/** The query parameter a device frame's app loads with. */
-export const FRAME_PARAM = 'demo-frame';
 
 export type FrameDevice = 'phone' | 'tablet';
 
@@ -51,14 +49,4 @@ export function frameAddress(device: FrameDevice, path: string): string {
     url.searchParams.set('demo-frame-onboarding', '1');
   else url.searchParams.delete('demo-frame-onboarding');
   return `${url.href}#${path}`;
-}
-
-export function isStudioOnboardingPreview(): boolean {
-  const params = new URLSearchParams(location.search);
-  const device = params.get(FRAME_PARAM);
-  return (
-    window.parent !== window &&
-    (device === 'phone' || device === 'tablet') &&
-    params.get('demo-frame-onboarding') === '1'
-  );
 }

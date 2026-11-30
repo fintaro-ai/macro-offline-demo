@@ -16,6 +16,12 @@ const auth = vi.hoisted(() => ({
   // Whether this document fetched the identity, rather than restoring it.
   confirmed: true,
 }));
+const preview = vi.hoisted(() => ({ active: false }));
+vi.mock(import('@app/demo/mode'), async (original) => ({
+  ...(await original()),
+  DEMO_MODE: true,
+  isStudioOnboardingPreview: () => preview.active,
+}));
 const native = vi.hoisted(() => ({ active: false }));
 vi.mock('@core/util/platform', () => ({ isTauri: () => native.active }));
 const telemetry = vi.hoisted(() => ({
@@ -91,6 +97,7 @@ beforeEach(async () => {
   auth.confirmed = true;
   stagedUpload.mockReset();
   native.active = false;
+  preview.active = false;
   telemetry.track.mockClear();
   telemetry.posthog.captureException.mockClear();
   runtime = await import('./local-drafts');
@@ -898,6 +905,37 @@ describe('draft queue recovery', () => {
     expect(await runtime.listLocalDrafts()).toHaveLength(1);
     localStorage.setItem('email-working-copies:epoch', 'new-session');
     await expect(runtime.listLocalDrafts()).rejects.toThrow('no longer active');
+  });
+  it('keeps the studio drafts and epoch intact when its embedded signup opens and clears drafts', async () => {
+    await runtime.saveLocalDraft(input('Host draft'));
+    const host = runtime;
+    const hostEpoch = localStorage.getItem('email-working-copies:epoch');
+    expect(hostEpoch).toBeTruthy();
+    const ended = vi.fn();
+    const stop = host.watchEmailStorageEnded('owner', ended);
+    try {
+      vi.resetModules();
+      preview.active = true;
+      auth.user = { authenticated: true, id: 'preview-user' };
+      runtime = await import('./local-drafts');
+      expect(await runtime.listLocalDrafts()).toEqual([]);
+      await runtime.saveLocalDraft(input('Preview draft'));
+      await runtime.clearLocalDrafts();
+      expect(localStorage.getItem('email-working-copies:epoch')).toBe(
+        hostEpoch
+      );
+      auth.user = { authenticated: true, id: 'owner' };
+      expect((await host.readLocalDraft('local'))?.content.subject).toBe(
+        'Host draft'
+      );
+      window.dispatchEvent(
+        new PageTransitionEvent('pageshow', { persisted: true })
+      );
+      expect(ended).not.toHaveBeenCalled();
+    } finally {
+      stop();
+      await host.localDraftStore.close();
+    }
   });
   it('lets a new document take over storage another account left without signing out', async () => {
     auth.user = { authenticated: true, id: 'other-owner' };

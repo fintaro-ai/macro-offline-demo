@@ -14,10 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock(import('@app/demo/mode'), async (original) => ({
   ...(await original()),
   DEMO_MODE: true,
-}));
-vi.mock(import('@app/demo/store/meta'), async (original) => ({
-  ...(await original()),
-  hasOnboardingPreviewSession: mocks.preview,
+  isStudioOnboardingPreview: mocks.preview,
 }));
 vi.mock('@queries/auth/user-info', () => ({
   useUserInfoQuery: () => mocks.query(),

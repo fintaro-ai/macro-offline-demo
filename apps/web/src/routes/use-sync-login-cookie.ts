@@ -1,5 +1,4 @@
-import { DEMO_MODE } from '@app/demo/mode';
-import { hasOnboardingPreviewSession } from '@app/demo/store/meta';
+import { DEMO_MODE, isStudioOnboardingPreview } from '@app/demo/mode';
 import {
   getLoginCookieOptions,
   syncLoginStorage,
@@ -16,7 +15,7 @@ import { createEffect, on } from 'solid-js';
 /** Keep session clients and login hints in sync with definitive auth results. */
 export function useSyncLoginCookie() {
   // A studio signup frame must not claim the host's shared cookie, cache or outbox epoch.
-  if (DEMO_MODE && hasOnboardingPreviewSession()) return;
+  if (DEMO_MODE && isStudioOnboardingPreview()) return;
   const query = useUserInfoQuery();
   createEffect(() => {
     if (thrownResultErrorHasCode(query.error, 'UNAUTHORIZED')) {
