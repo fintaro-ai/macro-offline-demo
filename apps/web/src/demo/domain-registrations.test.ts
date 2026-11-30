@@ -1,3 +1,7 @@
+import { executeDemoGraphql } from './graphql/executor';
+import { handleDemoRequest } from './runtime/router';
+import { setDemoStore } from './store/current';
+import { DOCS_TABLES } from './handlers/documents-editors/model';
 import { channelEntity } from './handlers/channels-calls-notifications/entities';
 import { DemoStore } from './store/store';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -64,6 +68,42 @@ describe('channel and task domain registration', () => {
     expect(entity.name).toEqual(entity.displayName);
   });
 
+  it('opens the existing project description and preserves the surface on retry', async () => {
+    const store = new DemoStore('en');
+    const world = seedWorld('en', new Date('2026-11-29T12:30:00Z'));
+    await store.load({
+      locale: 'en',
+      version: world.version,
+      seed: () => world,
+      hooks: [],
+    });
+    setDemoStore(store);
+    const id = ids.uuid('tpd:project:r43');
+    const query =
+      'mutation($id:ID!){ensureInitiativeDescriptionSurface(initiativeId:$id)}';
+    const ensure = () => executeDemoGraphql({ query, variables: { id } });
+    expect((await ensure()).data?.ensureInitiativeDescriptionSurface).toBe(id);
+    const surfaces = store.table<{ id: string; initialMarkdown: string }>(
+      DOCS_TABLES.surfaces
+    );
+    expect(surfaces.get(id)?.initialMarkdown).toBe(PROJECTS[0]!.description.en);
+    surfaces.update(id, { initialMarkdown: 'edited' });
+    expect((await ensure()).errors).toBeUndefined();
+    expect(surfaces.get(id)?.initialMarkdown).toBe('edited');
+    const tokenResult = await handleDemoRequest(
+      new Request('https://demo.invalid/dss/collab_surfaces/' + id + '/token', {
+        method: 'POST',
+      })
+    );
+    expect(tokenResult.status).toBe(200);
+    expect((await tokenResult.json()).token).toEqual(expect.any(String));
+    const unknown = await handleDemoRequest(
+      new Request('https://demo.invalid/dss/collab_surfaces/absent/token', {
+        method: 'POST',
+      })
+    );
+    expect(unknown.status).toBe(404);
+  });
   it.each(['de', 'en'] as const)(
     'seeds localized channels, threads, projects and task relations in %s',
     (locale) => {
