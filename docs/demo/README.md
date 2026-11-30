@@ -8,7 +8,7 @@ Branch: `demo/offline-showcase`.
 | --- | --- |
 | **Original-UI** | Kein Nachbau: der echte Webclient, gebaut im Demo-Modus (`VITE_DEMO_MODE`). |
 | **Ohne Backend** | `fetch`, XHR, WebSocket, EventSource und Navigationen werden im Browser beantwortet; geprüft: 0 externe Requests, CSP als zweite Sperre. |
-| **Deutsch und Englisch** | Oberfläche vollständig übersetzt (4.584 Texte, Sie-Form); Sprache und Demo-Daten live umschaltbar. |
+| **Deutsch und Englisch** | Sprache und Demo-Daten sind umschaltbar. Die sieben Markenansichten verwenden deutsche Texte; einige Fachansichten enthalten englische Bedienelemente. Besonders deutlich ist das im Routinen-Editor. |
 | **Experimentelle Funktionen** | Alle Feature-Flags an (enable-* an, disable-* aus), sechs begründete Ausnahmen. |
 | **Offene Upstream-PRs** | 252 von 300 PRs mit UI-Änderungen integriert; Liste: [upstream-prs.md](upstream-prs.md). |
 | **Branding Studio** | Marken live wechseln oder neu anlegen: Kira-Vorschläge, Website-Import, Logo Studio, Kontrastprüfung, Export. |
@@ -17,22 +17,33 @@ Branch: `demo/offline-showcase`.
 ## Branding auswählen
 
 Alle acht Marken auf denselben Screens (Deutsch, Desktop 1440 × 900 und Handy). Bild anklicken für volle Größe.
-Kontrast: Anzahl der Text-/Flächen-Paare unter WCAG AA (von 23 je Modus). Bewertung aus der Screenshot-Prüfung
-(Eindruck / Lesbarkeit, 1–5).
+Die Vorschauen führen zum Original. Unter der Galerie stehen alle sieben Ansichten jeder Marke.
 
 | Marke | Login | Home | Komponenten | Handy |
 | --- | --- | --- | --- | --- |
-| **Kira · A Editorial** (Standard)<br>Vorschlag, nicht freigegeben<br>`#1f4a5c` · Newsreader / Source Sans 3<br>Kontrast 0 / 0 · Bewertung 4 / 4 | [![](screenshots/branding/kira-editorial/login-klein.jpg)](screenshots/branding/kira-editorial/login.png) | [![](screenshots/branding/kira-editorial/home-klein.jpg)](screenshots/branding/kira-editorial/home.png) | [![](screenshots/branding/kira-editorial/studio-hell-klein.jpg)](screenshots/branding/kira-editorial/studio-hell.png) | [![](screenshots/branding/kira-editorial/handy-klein.jpg)](screenshots/branding/kira-editorial/handy.png) |
-| **Kira · B Skulptural**<br>Vorschlag, nicht freigegeben<br>`#3f1dcb` · Bricolage Grotesque / DM Sans<br>Kontrast 0 / 0 · Bewertung 3 / 4 | [![](screenshots/branding/kira-sculptural/login-klein.jpg)](screenshots/branding/kira-sculptural/login.png) | [![](screenshots/branding/kira-sculptural/home-klein.jpg)](screenshots/branding/kira-sculptural/home.png) | [![](screenshots/branding/kira-sculptural/studio-hell-klein.jpg)](screenshots/branding/kira-sculptural/studio-hell.png) | [![](screenshots/branding/kira-sculptural/handy-klein.jpg)](screenshots/branding/kira-sculptural/handy.png) |
-| **Kira · C Bento**<br>Vorschlag, nicht freigegeben<br>`#0e7c74` · Nunito / Figtree<br>Kontrast 0 / 0 · Bewertung 4 / 4 | [![](screenshots/branding/kira-bento/login-klein.jpg)](screenshots/branding/kira-bento/login.png) | [![](screenshots/branding/kira-bento/home-klein.jpg)](screenshots/branding/kira-bento/home.png) | [![](screenshots/branding/kira-bento/studio-hell-klein.jpg)](screenshots/branding/kira-bento/studio-hell.png) | [![](screenshots/branding/kira-bento/handy-klein.jpg)](screenshots/branding/kira-bento/handy.png) |
-| **Fintaro Workspace**<br>`#192a6e` · Plus Jakarta Sans<br>Kontrast 0 / 0 · Bewertung 3 / 3 | [![](screenshots/branding/fintaro-workspace/login-klein.jpg)](screenshots/branding/fintaro-workspace/login.png) | [![](screenshots/branding/fintaro-workspace/home-klein.jpg)](screenshots/branding/fintaro-workspace/home.png) | [![](screenshots/branding/fintaro-workspace/studio-hell-klein.jpg)](screenshots/branding/fintaro-workspace/studio-hell.png) | [![](screenshots/branding/fintaro-workspace/handy-klein.jpg)](screenshots/branding/fintaro-workspace/handy.png) |
-| **SERVAS** (Import von servas.ai)<br>`#e54645` · Manrope<br>Kontrast 0 / 0 · Bewertung 3 / 3 | [![](screenshots/branding/servas/login-klein.jpg)](screenshots/branding/servas/login.png) | [![](screenshots/branding/servas/home-klein.jpg)](screenshots/branding/servas/home.png) | [![](screenshots/branding/servas/studio-hell-klein.jpg)](screenshots/branding/servas/studio-hell.png) | [![](screenshots/branding/servas/handy-klein.jpg)](screenshots/branding/servas/handy.png) |
-| **Original Macro**<br>`#61a3e6` · Inter<br>Kontrast 11 / 0 · Bewertung 3 / 2 | [![](screenshots/branding/macro-original/login-klein.jpg)](screenshots/branding/macro-original/login.png) | [![](screenshots/branding/macro-original/home-klein.jpg)](screenshots/branding/macro-original/home.png) | [![](screenshots/branding/macro-original/studio-hell-klein.jpg)](screenshots/branding/macro-original/studio-hell.png) | [![](screenshots/branding/macro-original/handy-klein.jpg)](screenshots/branding/macro-original/handy.png) |
-| **Alpenblick Software** (Demo-Firma)<br>`#1d5aa6` · Manrope / Inter<br>Kontrast 0 / 0 · Bewertung 4 / 5 | [![](screenshots/branding/alpenblick/login-klein.jpg)](screenshots/branding/alpenblick/login.png) | [![](screenshots/branding/alpenblick/home-klein.jpg)](screenshots/branding/alpenblick/home.png) | [![](screenshots/branding/alpenblick/studio-hell-klein.jpg)](screenshots/branding/alpenblick/studio-hell.png) | [![](screenshots/branding/alpenblick/handy-klein.jpg)](screenshots/branding/alpenblick/handy.png) |
-| **Donautal Logistik** (Demo-Firma)<br>`#0b4f6c` · Work Sans / IBM Plex Sans<br>Kontrast 0 / 0 · Bewertung 4 / 4 | [![](screenshots/branding/donautal/login-klein.jpg)](screenshots/branding/donautal/login.png) | [![](screenshots/branding/donautal/home-klein.jpg)](screenshots/branding/donautal/home.png) | [![](screenshots/branding/donautal/studio-hell-klein.jpg)](screenshots/branding/donautal/studio-hell.png) | [![](screenshots/branding/donautal/handy-klein.jpg)](screenshots/branding/donautal/handy.png) |
+| **Kira · A Editorial** (Standard)<br>Vorschlag, nicht freigegeben<br>`#1f4a5c` · Newsreader / Source Sans 3 | [![](screenshots/branding/kira-editorial/login-klein.jpg)](screenshots/branding/kira-editorial/login.png) | [![](screenshots/branding/kira-editorial/home-klein.jpg)](screenshots/branding/kira-editorial/home.png) | [![](screenshots/branding/kira-editorial/studio-hell-klein.jpg)](screenshots/branding/kira-editorial/studio-hell.png) | [![](screenshots/branding/kira-editorial/handy-klein.jpg)](screenshots/branding/kira-editorial/handy.png) |
+| **Kira · B Skulptural**<br>Vorschlag, nicht freigegeben<br>`#3f1dcb` · Bricolage Grotesque / DM Sans | [![](screenshots/branding/kira-sculptural/login-klein.jpg)](screenshots/branding/kira-sculptural/login.png) | [![](screenshots/branding/kira-sculptural/home-klein.jpg)](screenshots/branding/kira-sculptural/home.png) | [![](screenshots/branding/kira-sculptural/studio-hell-klein.jpg)](screenshots/branding/kira-sculptural/studio-hell.png) | [![](screenshots/branding/kira-sculptural/handy-klein.jpg)](screenshots/branding/kira-sculptural/handy.png) |
+| **Kira · C Bento**<br>Vorschlag, nicht freigegeben<br>`#0e7c74` · Nunito / Figtree | [![](screenshots/branding/kira-bento/login-klein.jpg)](screenshots/branding/kira-bento/login.png) | [![](screenshots/branding/kira-bento/home-klein.jpg)](screenshots/branding/kira-bento/home.png) | [![](screenshots/branding/kira-bento/studio-hell-klein.jpg)](screenshots/branding/kira-bento/studio-hell.png) | [![](screenshots/branding/kira-bento/handy-klein.jpg)](screenshots/branding/kira-bento/handy.png) |
+| **Fintaro Workspace**<br>`#192a6e` · Plus Jakarta Sans | [![](screenshots/branding/fintaro-workspace/login-klein.jpg)](screenshots/branding/fintaro-workspace/login.png) | [![](screenshots/branding/fintaro-workspace/home-klein.jpg)](screenshots/branding/fintaro-workspace/home.png) | [![](screenshots/branding/fintaro-workspace/studio-hell-klein.jpg)](screenshots/branding/fintaro-workspace/studio-hell.png) | [![](screenshots/branding/fintaro-workspace/handy-klein.jpg)](screenshots/branding/fintaro-workspace/handy.png) |
+| **SERVAS** (Import von servas.ai)<br>`#e54645` · Manrope | [![](screenshots/branding/servas/login-klein.jpg)](screenshots/branding/servas/login.png) | [![](screenshots/branding/servas/home-klein.jpg)](screenshots/branding/servas/home.png) | [![](screenshots/branding/servas/studio-hell-klein.jpg)](screenshots/branding/servas/studio-hell.png) | [![](screenshots/branding/servas/handy-klein.jpg)](screenshots/branding/servas/handy.png) |
+| **Original Macro**<br>`#61a3e6` · Inter | [![](screenshots/branding/macro-original/login-klein.jpg)](screenshots/branding/macro-original/login.png) | [![](screenshots/branding/macro-original/home-klein.jpg)](screenshots/branding/macro-original/home.png) | [![](screenshots/branding/macro-original/studio-hell-klein.jpg)](screenshots/branding/macro-original/studio-hell.png) | [![](screenshots/branding/macro-original/handy-klein.jpg)](screenshots/branding/macro-original/handy.png) |
+| **Alpenblick Software** (Demo-Firma)<br>`#1d5aa6` · Manrope / Inter | [![](screenshots/branding/alpenblick/login-klein.jpg)](screenshots/branding/alpenblick/login.png) | [![](screenshots/branding/alpenblick/home-klein.jpg)](screenshots/branding/alpenblick/home.png) | [![](screenshots/branding/alpenblick/studio-hell-klein.jpg)](screenshots/branding/alpenblick/studio-hell.png) | [![](screenshots/branding/alpenblick/handy-klein.jpg)](screenshots/branding/alpenblick/handy.png) |
+| **Donautal Logistik** (Demo-Firma)<br>`#0b4f6c` · Work Sans / IBM Plex Sans | [![](screenshots/branding/donautal/login-klein.jpg)](screenshots/branding/donautal/login.png) | [![](screenshots/branding/donautal/home-klein.jpg)](screenshots/branding/donautal/home.png) | [![](screenshots/branding/donautal/studio-hell-klein.jpg)](screenshots/branding/donautal/studio-hell.png) | [![](screenshots/branding/donautal/handy-klein.jpg)](screenshots/branding/donautal/handy.png) |
 
-Weitere Screens je Marke (Onboarding, Einstellungen, Komponenten dunkel) liegen unter
-[`screenshots/branding/<marke>/`](screenshots/branding/).
+### Einzelprüfung nach Marke
+
+Jede Zelle öffnet die zugehörige unbeschnittene Originalaufnahme. Der Farbwert stammt vom primären Bedienelement, der Kontrastwert vom Text der Löschen-Schaltfläche in der jeweiligen Komponentenfläche.
+
+| Marke | Anmeldung | Onboarding | Home am Desktop | Darstellung | Komponenten hell | Komponenten dunkel | Home am Handy |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Kira · A Editorial | [Anmeldung · #1f4a5c](screenshots/branding/kira-editorial/login.png) | [Loslegen · #1f4a5c](screenshots/branding/kira-editorial/onboarding.png) | [Arbeitsübersicht · 19 Aktivitätszeilen](screenshots/branding/kira-editorial/home.png) | [Helles und dunkles Farbschema](screenshots/branding/kira-editorial/settings.png) | [Löschen · 5,56∶1](screenshots/branding/kira-editorial/studio-hell.png) | [Löschen · 6,47∶1](screenshots/branding/kira-editorial/studio-dunkel.png) | [28 Aktivitätszeilen · Ganzbild](screenshots/branding/kira-editorial/handy.png) |
+| Kira · B Skulptural | [Anmeldung · #3f1dcb](screenshots/branding/kira-sculptural/login.png) | [Loslegen · #3f1dcb](screenshots/branding/kira-sculptural/onboarding.png) | [Arbeitsübersicht · 19 Aktivitätszeilen](screenshots/branding/kira-sculptural/home.png) | [Helles und dunkles Farbschema](screenshots/branding/kira-sculptural/settings.png) | [Löschen · 5,60∶1](screenshots/branding/kira-sculptural/studio-hell.png) | [Löschen · 7,30∶1](screenshots/branding/kira-sculptural/studio-dunkel.png) | [30 Aktivitätszeilen · Ganzbild](screenshots/branding/kira-sculptural/handy.png) |
+| Kira · C Bento | [Anmeldung · #0e7c74](screenshots/branding/kira-bento/login.png) | [Loslegen · #0e7c74](screenshots/branding/kira-bento/onboarding.png) | [Arbeitsübersicht · 19 Aktivitätszeilen](screenshots/branding/kira-bento/home.png) | [Helles und dunkles Farbschema](screenshots/branding/kira-bento/settings.png) | [Löschen · 5,35∶1](screenshots/branding/kira-bento/studio-hell.png) | [Löschen · 6,84∶1](screenshots/branding/kira-bento/studio-dunkel.png) | [28 Aktivitätszeilen · Ganzbild](screenshots/branding/kira-bento/handy.png) |
+| Fintaro Workspace | [Anmeldung · #192a6e](screenshots/branding/fintaro-workspace/login.png) | [Loslegen · #192a6e](screenshots/branding/fintaro-workspace/onboarding.png) | [Arbeitsübersicht · 19 Aktivitätszeilen](screenshots/branding/fintaro-workspace/home.png) | [Helles und dunkles Farbschema](screenshots/branding/fintaro-workspace/settings.png) | [Löschen · 5,61∶1](screenshots/branding/fintaro-workspace/studio-hell.png) | [Löschen · 6,38∶1](screenshots/branding/fintaro-workspace/studio-dunkel.png) | [30 Aktivitätszeilen · Ganzbild](screenshots/branding/fintaro-workspace/handy.png) |
+| SERVAS | [Anmeldung · #e54645](screenshots/branding/servas/login.png) | [Loslegen · #e54645](screenshots/branding/servas/onboarding.png) | [Arbeitsübersicht · 19 Aktivitätszeilen](screenshots/branding/servas/home.png) | [Helles und dunkles Farbschema](screenshots/branding/servas/settings.png) | [Löschen · 5,31∶1](screenshots/branding/servas/studio-hell.png) | [Löschen · 7,91∶1](screenshots/branding/servas/studio-dunkel.png) | [30 Aktivitätszeilen · Ganzbild](screenshots/branding/servas/handy.png) |
+| Original Macro | [Anmeldung · #1d1c1a](screenshots/branding/macro-original/login.png) | [Loslegen · #1d1c1a](screenshots/branding/macro-original/onboarding.png) | [Arbeitsübersicht · 19 Aktivitätszeilen](screenshots/branding/macro-original/home.png) | [Helles und dunkles Farbschema](screenshots/branding/macro-original/settings.png) | [Löschen hell 2,64 / dunkel 4,47∶1 · unter AA im hellen Feld](screenshots/branding/macro-original/studio-hell.png) | [Löschen hell 1,87 / dunkel 6,30∶1 · unter AA im hellen Feld](screenshots/branding/macro-original/studio-dunkel.png) | [30 Aktivitätszeilen · Ganzbild](screenshots/branding/macro-original/handy.png) |
+| Alpenblick Software | [Anmeldung · #1d5aa6](screenshots/branding/alpenblick/login.png) | [Loslegen · #1d5aa6](screenshots/branding/alpenblick/onboarding.png) | [Arbeitsübersicht · 19 Aktivitätszeilen](screenshots/branding/alpenblick/home.png) | [Farbschemanamen abgekürzt · 209 px verfügbar](screenshots/branding/alpenblick/settings.png) | [Löschen · 5,23∶1](screenshots/branding/alpenblick/studio-hell.png) | [Löschen · 7,93∶1](screenshots/branding/alpenblick/studio-dunkel.png) | [30 Aktivitätszeilen · Ganzbild](screenshots/branding/alpenblick/handy.png) |
+| Donautal Logistik | [Anmeldung · #0b4f6c](screenshots/branding/donautal/login.png) | [Loslegen · #0b4f6c](screenshots/branding/donautal/onboarding.png) | [Arbeitsübersicht · 19 Aktivitätszeilen](screenshots/branding/donautal/home.png) | [Helles und dunkles Farbschema](screenshots/branding/donautal/settings.png) | [Löschen · 5,21∶1](screenshots/branding/donautal/studio-hell.png) | [Löschen · 8,05∶1](screenshots/branding/donautal/studio-dunkel.png) | [30 Aktivitätszeilen · Ganzbild](screenshots/branding/donautal/handy.png) |
 
 **Empfehlung aus der Prüfung:** Kira · A Editorial oder Kira · C Bento für Kira; Alpenblick wirkt als Kundenmarke am
 stimmigsten. Die drei Kira-Varianten sind Vorschläge: Logo, Schrift und Farben von Kira sind noch nicht entschieden,
@@ -47,14 +58,38 @@ deshalb nur eine Wortmarke und kein erfundenes Logo.
 | Sprache | Deutsch und Englisch für Oberfläche und Demo-Daten, live umschaltbar, bleibt nach Neuladen | fertig |
 | Einstellungen | Konto, Darstellung, Sprache, Team (12 Personen, Rollen, Pläne) | fertig |
 | Branding Studio | Presets und alle App-Themes, Marke, Logo Studio (Website-Import, Upload, Generator, Vektor-Editor), Farben mit Palettengenerator, Typografie (82 Open-Source-Schriftschnitte), Formen, Kontrast (WCAG 2.2 und APCA, Korrektur per Klick), Farbsehschwäche-Simulation, Komponenten hell/dunkel, Geräte-Vorschau, Export als ZIP (Logos, `brand.json`, CSS-Variablen, Design-Tokens, Tailwind, Brand-Guide, `branding/`-Ordner für echte Builds) | fertig |
-| Home | Arbeitsübersicht | Daten in Arbeit |
-| E-Mail, Kalender, Kontakte, CRM | Posteingang mit Signal/Noise, Entwürfe, Senden; Termine und Buchungslinks; Pipeline „Vertrieb DACH“ in Euro | Daten in Arbeit |
-| Dokumente, Drive, Canvas, Tabellen | Echter Editor mit Zusammenarbeit offline, Kommentare, Versionen, PDF/DOCX/PPTX/XLSX | Daten in Arbeit |
-| Kanäle und Calls | Kanäle, DMs, Threads, Reaktionen, Live-Ereignisse; Calls mit lokaler Kamera ohne Medienserver | Daten in Arbeit |
-| Aufgaben, Projekte, Datenbanken, Formulare | Liste, Board, Gantt; Projekte wie „Release 4.3“ oder „ISO 27001 & NIS2“ | Daten in Arbeit |
-| KI und Agenten | Vorbereitete Antworten, die gestreamt werden, Agenten-Sitzungen, Routinen; optional ein lokales Modell über WebGPU | in Arbeit |
-| Ohne Webserver | Start per Doppelklick (`file://`) | geplant |
+| Home | Aktivitäten, Tagesübersicht und Eingabe am Desktop; Aktivitäten auf dem Handy | [Desktop](screenshots/branding/kira-editorial/home.png) · [Handy](screenshots/branding/kira-editorial/handy.png) |
+| E-Mail, Kalender, Kontakte, CRM | Posteingang mit Signal/Noise, Entwürfe, Senden; Termine und Buchungslinks; Pipeline „Vertrieb DACH“ in Euro | Fachansichten und Datenstand unten verlinkt |
+| Dokumente, Drive, Canvas, Tabellen | Echter Editor mit Zusammenarbeit offline, Kommentare, Versionen, PDF/DOCX/PPTX/XLSX | Drive und Wiederöffnen im Dokumenteditor bildlich belegt |
+| Kanäle und Calls | Kanäle, DMs, Threads, Reaktionen, Live-Ereignisse; Calls mit lokaler Kamera ohne Medienserver | Kanalansicht belegt, Call separat zu prüfen |
+| Aufgaben, Projekte, Datenbanken, Formulare | Liste, Board, Gantt; Projekte wie „Release 4.3“ oder „ISO 27001 & NIS2“ | Aufgabenliste und Projektansicht belegt |
+| KI und Agenten | Vorbereitete Antworten, die gestreamt werden, Agenten-Sitzungen, Routinen; optional ein lokales Modell über WebGPU | Agenten, Routinen und gespeicherte Kira-Artefakte unten verlinkt |
+| Ohne Webserver | Start der gepackten HTML-Datei per Doppelklick (`file://`), Dokument speichern und wiederöffnen | [Originalaufnahme](screenshots/offline-document-reopened-file.png) · [Laufprotokoll](offline-document-file-acceptance.json) |
 | Abnahme | Jeder Screen und Button automatisch durchgeklickt (Desktop und Handy, DE und EN) | geplant |
+
+### Fachansichten
+
+Die Bilder zeigen den deutschsprachigen synthetischen Arbeitsbereich. E-Mail, Projekte und Kalender enthalten englische Bedienelemente. Bei Firmen und Personen stehen in dieser Revision „Last interacted just now“, „Your own collections of companies“, „Bring your customers to Kira“ und „Import customers“. Im Routinen-Editor sind die Eingabebeschriftungen überwiegend englisch.
+
+| Fachansicht | Geöffneter Zustand |
+| --- | --- |
+| E-Mail | [Geöffneter Nachrichtenfaden](screenshots/bereiche/e-mail.png) |
+| Kanäle | [Kanal mit Beiträgen und Reaktionen](screenshots/bereiche/kanal.png) |
+| Aufgaben | [Aufgabenliste mit Zuständigen und Fälligkeiten](screenshots/bereiche/aufgaben.png) |
+| Projekte | [Aufgaben des Projekts Release 4.3](screenshots/bereiche/projekte.png) |
+| Kalender | [Kalenderwoche mit Geschäftsterminen](screenshots/bereiche/kalender.png) |
+| Drive | [Dateien und Arbeitsordner](screenshots/bereiche/drive.png) |
+| Routinen | [Editor zum Entwerfen einer Routine](screenshots/bereiche/routinen.png) |
+| Suche | [Volltextsuche nach Donautal](screenshots/bereiche/suche.png) |
+| Projektübersicht | [Ziel, Meilensteine und Risiken des Projekts Release 4.3](screenshots/bereiche/projektuebersicht.png) |
+| CRM | [Firmenliste mit Donautal Logistik](screenshots/bereiche/crm.png) |
+| Firmendetail | [Detailansicht Donautal Logistik AG](screenshots/bereiche/firma.png) |
+| Kontakte | [Personenliste mit Markus Ebner](screenshots/bereiche/kontakte.png) |
+| Personendetail | [Detailansicht Markus Ebner](screenshots/bereiche/kontakt.png) |
+| Agenten | [Agentenbereich mit Übersicht der gespeicherten Sitzungen](screenshots/bereiche/agenten.png) |
+| Dokumenteditor · frühere Funktionsbelege | [Quelldatei wieder geöffnet](screenshots/offline-document-reopened-file.png) · `7688c612`. [Statischer Webstart](screenshots/offline-document-reopened-static.png) · `1c9cd6ed`. Beide Bilder enthalten den damaligen Benachrichtigungshinweis. |
+| SQL-Editor · früherer Funktionsbeleg | [SQL-Abfrage mit Ergebnisdaten](screenshots/offline-sql-editor.png) · `37c4e939`. Das Bild zeigt die eigenständige Editor-Prüfansicht. |
+| Kira-Werkstatt · früherer Funktionsbeleg | [Gespeichertes Artefakt](screenshots/kira-workshop-artifact.png) · `bb5b4a59`. [Prüfprotokoll](screenshots/kira-workshop-artifact.json) mit Artefakt-ID und Version. |
 
 ## Neue Funktionen aus offenen Upstream-PRs (Auswahl)
 
@@ -88,15 +123,13 @@ Die wichtigsten der 252 integrierten PRs; alle mit Status und Begründung in [up
 
 ## Screenshot-Prüfung
 
-Alle 56 Screenshots wurden automatisch geprüft (0 Seitenfehler, 0 Konsolenfehler, 0 externe Requests) und einzeln
-angesehen. Offen und als Nächstes in Arbeit:
+Die [56 Einzelaufnahmen](#einzelprüfung-nach-marke) wurden aus der Revision `5e09153c238c408674424b5d0fe3e40aa07e95e1` neu erstellt und einzeln gesichtet. Der Index des Vite-Builds hat die SHA-256 `989595feeaa9c17364b2a5801adca5e94754d8d3b228178d02a1cd21f81360e4`. Die Aufnahmen verwenden den privaten BCLI-Cloudbrowser und eine synthetische Demo-Sitzung. Aufnahmen der Anmeldung und des Onboardings von Fintaro, SERVAS, Original Macro, Alpenblick und Donautal stammen aus der identischen Revision in der gepackten HTML-Datei (SHA-256 `d4d8c1529a221af45c2e442ee58982edabe0368937bf1940a1d1ae78057f2fbd`).
 
-- Fest einprogrammierte englische Texte auf deutschen Seiten (Login, Onboarding, Home-Tour, „What should we work on?“,
-  „No activity yet“, Seite „Darstellung“).
-- Home ist leer, bis die Fachdaten fertig sind.
-- Die Home-Tour öffnet sich von selbst und verdeckt das Eingabefeld.
-- Login und Onboarding übernehmen die Markenfarben noch nicht ganz.
-- In der hellen Studio-Ansicht zeigt das dunkle Vorschaufeld doppelte Rahmen; Theme-Namen werden abgeschnitten.
+Die Sitzung verwendete Deutsch (Österreich) und die Zeitzone Europa/Wien am 30. November 2026. Zeitbezogene Demo-Einträge und Abstände ändern sich bei späteren Läufen. Desktopaufnahmen haben 1440 × 900 Pixel. Die Handyaufnahmen zeigen die vollständige 390 × 844 CSS-Pixel große Touch-Ansicht mit 780 × 1688 Bildpixeln. Der durchgängige Vorlauf auf `92f0c7a6` meldete bei 56 Aufnahmen keine Seitenfehler, Konsolenfehler oder HTTP-Anfragen an andere Ursprünge. Die Tour blieb beim Öffnen geschlossen. Die angemeldete Ansicht, das Onboarding und die Anmeldung wurden über die regulären Demo-Einstiege geöffnet. Farbschema, Aktionen, Tourstatus, Bildabmessungen und horizontaler Überlauf werden im Rezept geprüft.
+
+Die sieben gestalteten Marken erfüllen im gemessenen Zustand der Löschen-Schaltfläche den Schwellenwert von 4,5∶1. Bei Original Macro erreicht der Text im hellen Komponentenfeld 2,64∶1 bei heller Rahmenfarbe und 1,87∶1 bei dunkler Rahmenfarbe. Im dunklen Komponentenfeld sind es 4,47∶1 und 6,30∶1. Die Originalreferenz verwendet die nativen Macro-Themes. Diese Werte beziehen sich auf genau diese Schaltfläche.
+
+[Aufnahmerezept der Markenmatrix](../../apps/web/src/demo/studio/e2e/branding-matrix.mjs) · [Aufnahmerezept der Fachansichten](../../apps/web/src/demo/studio/e2e/feature-screens.mjs)
 
 ## Starten
 
@@ -133,5 +166,4 @@ Technik und Erweiterung (Router, Store, GraphQL, Websockets, Seeds): [`apps/web/
 An offline build of the real Macro web client (upstream `macro-inc/macro`, 2026-11-28) with an in-browser demo backend:
 no server, no cloud, zero external requests. German and English interface and demo data, every experimental flag on,
 252 of 300 open upstream UI pull requests integrated, and a Branding Studio with three Kira brand proposals, website
-import, contrast checks (WCAG 2.2 and APCA) and brand-kit export. Domain demo data (mail, calendar, documents, channels,
-tasks, CRM, AI), `file://` packaging and the full end-to-end acceptance run are in progress.
+import, contrast checks (WCAG 2.2 and APCA) and brand-kit export. The gallery links 56 current branding screenshots and representative domain views. The packaged HTML has a verified local document-editing and reopen path. The domain screenshots and functional acceptance records document their respective coverage.
