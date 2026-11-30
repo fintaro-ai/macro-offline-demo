@@ -1,3 +1,5 @@
+import { refreshTouchDevice } from '@core/mobile/isTouchDevice';
+
 // The Branding Studio's device frames (Devices section) load the app with
 // `?demo-frame=phone|tablet`. Inside such a frame the app should take the
 // layout a real phone or tablet gets, so this answers the pointer and hover
@@ -37,6 +39,7 @@ export function emulateFrameDevice(): void {
     if (MOUSE_QUERY.test(query)) return fixedQueryList(query, false);
     return matchMedia(query);
   };
+  refreshTouchDevice();
 }
 
 /** The app's own address with a device frame's parameter and hash route. */
@@ -44,5 +47,18 @@ export function frameAddress(device: FrameDevice, path: string): string {
   const url = new URL(location.href);
   url.hash = '';
   url.searchParams.set(FRAME_PARAM, device);
+  if (path === '/onboarding')
+    url.searchParams.set('demo-frame-onboarding', '1');
+  else url.searchParams.delete('demo-frame-onboarding');
   return `${url.href}#${path}`;
+}
+
+export function isStudioOnboardingPreview(): boolean {
+  const params = new URLSearchParams(location.search);
+  const device = params.get(FRAME_PARAM);
+  return (
+    window.parent !== window &&
+    (device === 'phone' || device === 'tablet') &&
+    params.get('demo-frame-onboarding') === '1'
+  );
 }

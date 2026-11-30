@@ -45,7 +45,20 @@ const META_KEY = `${DEMO_STORAGE_PREFIX}meta`;
 /** German is the demo's first language; the world is set in Vienna. */
 export const DEFAULT_DEMO_LOCALE: DemoLocale = 'de';
 
+let previewMeta: DemoMeta | undefined;
+
+/** The frame can finish onboarding without signing the outer Studio into a different account. */
+export function beginOnboardingPreview(): void {
+  const parentMeta = readDemoMeta();
+  previewMeta = {
+    locale: parentMeta.locale,
+    language: parentMeta.language,
+    pendingStart: 'onboarding',
+  };
+}
+
 export function readDemoMeta(): DemoMeta {
+  if (previewMeta) return previewMeta;
   try {
     const raw = localStorage.getItem(META_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : undefined;
@@ -64,6 +77,10 @@ export function readDemoMeta(): DemoMeta {
 }
 
 export function writeDemoMeta(meta: DemoMeta): void {
+  if (previewMeta) {
+    previewMeta = meta;
+    return;
+  }
   try {
     localStorage.setItem(META_KEY, JSON.stringify(meta));
   } catch {

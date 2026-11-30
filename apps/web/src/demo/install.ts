@@ -24,10 +24,11 @@ import { installDemoNetwork } from './runtime/network';
 import { detach } from './runtime/timing';
 import { setDemoStore } from './store/current';
 import { loadHooks } from './store/hooks';
-import { readDemoMeta } from './store/meta';
+import { beginOnboardingPreview, readDemoMeta } from './store/meta';
+import { memoryPersistence } from './store/persistence';
 import { DemoStore } from './store/store';
 import { bootBrand } from './studio/engine/boot';
-import { emulateFrameDevice } from './studio/frame';
+import { emulateFrameDevice, isStudioOnboardingPreview } from './studio/frame';
 import { defaultPresetKit } from './studio/presets';
 // Socket servers register now: the app opens its sockets before any domain loads.
 import './runtime/ws/gateway';
@@ -73,6 +74,7 @@ async function loadDemo(store: DemoStore): Promise<void> {
     seed: seeds.seedWorld,
     session: meta.session,
     hooks: loadHooks(),
+    persistence: isStudioOnboardingPreview() ? memoryPersistence() : undefined,
   });
 
   for (const delayMs of DATABASE_INVENTORY_DELAYS_MS) {
@@ -86,8 +88,12 @@ async function loadDemo(store: DemoStore): Promise<void> {
 function install(): void {
   // A Branding Studio device frame gets a touch device's layout (studio/frame.ts).
   emulateFrameDevice();
-  applyBootParams();
-  applyPendingWipe();
+  if (isStudioOnboardingPreview()) {
+    beginOnboardingPreview();
+  } else {
+    applyBootParams();
+    applyPendingWipe();
+  }
 
   const meta = readDemoMeta();
   syncLoginHint(bootSignedIn(meta));
