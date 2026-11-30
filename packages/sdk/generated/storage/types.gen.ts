@@ -5241,9 +5241,10 @@ export type ContractDraftRecipient = {
      */
     id: ContractRecipientId;
     /**
-     * The sender signing their own packet.
+     * Ignored. The server marks the recipient whose address is the sender's
+     * own; a caller cannot choose who that is.
      */
-    isSender: boolean;
+    isSender?: boolean;
     /**
      * Their name.
      */
@@ -5632,6 +5633,11 @@ export type ContractPacketPage = {
      */
     packets: Array<ContractListedPacket>;
 };
+
+/**
+ * A PDF's bytes, as the API document describes them.
+ */
+export type ContractPdfBytes = Blob | File;
 
 /**
  * Someone a packet is sent to.
@@ -31771,7 +31777,7 @@ export type ImportContractDocumentData = {
     /**
      * The PDF, at most 25 MiB
      */
-    body: Array<number>;
+    body: ContractPdfBytes;
     headers: {
         /**
          * The document's name without an extension, percent-encoded UTF-8
@@ -31854,7 +31860,7 @@ export type GetContractDocumentErrors = {
 export type GetContractDocumentError = GetContractDocumentErrors[keyof GetContractDocumentErrors];
 
 export type GetContractDocumentResponses = {
-    200: Array<number>;
+    200: ContractPdfBytes;
 };
 
 export type GetContractDocumentResponse = GetContractDocumentResponses[keyof GetContractDocumentResponses];
@@ -32294,7 +32300,7 @@ export type GetContractSigningDocumentErrors = {
 export type GetContractSigningDocumentError = GetContractSigningDocumentErrors[keyof GetContractSigningDocumentErrors];
 
 export type GetContractSigningDocumentResponses = {
-    200: Array<number>;
+    200: ContractPdfBytes;
 };
 
 export type GetContractSigningDocumentResponse = GetContractSigningDocumentResponses[keyof GetContractSigningDocumentResponses];
