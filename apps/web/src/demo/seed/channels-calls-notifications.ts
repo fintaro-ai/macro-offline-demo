@@ -1,3 +1,5 @@
+import { notificationRow } from '../handlers/channels-calls-notifications/notify';
+import { channelPostNotification } from '../handlers/channels-calls-notifications/post-notification';
 import {
   COMMS_TABLES,
   userMention,
@@ -55,6 +57,7 @@ registerSeed(
         seed.members === 'all' ? [...people.values()] : seed.members.map(user);
       const createdAt = ctx.at({ days: -seed.createdDaysAgo });
       const viewedAt = ctx.at({ minutes: -(seed.viewedMinutesAgo ?? 0) });
+      const channelMessages: MessageRow[] = [];
       let latest = createdAt;
       function addMessage(entry: SeedMessage, threadId: string | null) {
         const messageId = ctx.ids.uuid(
@@ -111,6 +114,7 @@ registerSeed(
           ),
         };
         messages[messageId] = row;
+        channelMessages.push(row);
         for (const reply of entry.replies ?? [])
           addMessage(reply, threadId ?? messageId);
       }
@@ -137,7 +141,40 @@ registerSeed(
         })),
       };
       channels[id] = row;
+      const notifications = (world.tables[COMMS_TABLES.notifications] ??= {});
+      for (const message of channelMessages) {
+        if (
+          message.createdAt <= viewedAt ||
+          message.createdAt > ctx.now.toISOString()
+        )
+          continue;
+        let thread:
+          { rootSenderId: string | null; participates: boolean } | undefined;
+        if (message.threadId) {
+          const root = channelMessages.find(
+            (candidate) => candidate.id === message.threadId
+          );
+          thread = {
+            rootSenderId: root?.senderId ?? null,
+            participates:
+              root?.senderId === viewer ||
+              channelMessages.some(
+                (candidate) =>
+                  candidate.threadId === message.threadId &&
+                  candidate.senderId === viewer &&
+                  candidate.createdAt <= message.createdAt
+              ),
+          };
+        }
+        const input = channelPostNotification(message, row, viewer, thread);
+        if (!input) continue;
+        const notification = notificationRow({
+          ...input,
+          id: ctx.ids.uuid(`channel-notification:${viewer}:${message.id}`),
+        });
+        notifications[notification.id] = notification;
+      }
     }
   },
-  { order: 160, version: 1 }
+  { order: 160, version: 2 }
 );

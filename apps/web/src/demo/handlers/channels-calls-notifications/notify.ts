@@ -160,6 +160,22 @@ export type NewNotification = Omit<
   targetEntityType?: string;
 };
 
+export function notificationRow(input: NewNotification): NotificationRow {
+  const at = input.createdAt ?? nowIso();
+  return {
+    ...input,
+    id: input.id ?? ids.fresh(),
+    targetEntityType: input.targetEntityType ?? input.entityType,
+    state: input.state ?? 'UNSEEN',
+    createdAt: at,
+    updatedAt: at,
+    viewedAt: null,
+    sent: true,
+    threadId: input.threadId ?? null,
+    messageId: input.messageId ?? null,
+  };
+}
+
 /**
  * Files a notification for `userId`, unless they muted the item (a channel
  * set to Only @mentions still gets mentions), and pushes it live.
@@ -173,19 +189,7 @@ export function notify(store: DemoStore, input: NewNotification): NotificationRo
   ) {
     return undefined;
   }
-  const at = input.createdAt ?? nowIso();
-  const row: NotificationRow = {
-    ...input,
-    id: input.id ?? ids.fresh(),
-    targetEntityType: input.targetEntityType ?? input.entityType,
-    state: input.state ?? 'UNSEEN',
-    createdAt: at,
-    updatedAt: at,
-    viewedAt: null,
-    sent: true,
-    threadId: input.threadId ?? null,
-    messageId: input.messageId ?? null,
-  };
+  const row = notificationRow(input);
   commsTables(store).notifications.insert(row);
   if (row.userId === viewerId(store)) {
     publish('notificationUpdates', {

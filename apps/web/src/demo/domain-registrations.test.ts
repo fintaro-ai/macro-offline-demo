@@ -57,6 +57,15 @@ describe('channel and task domain registration', () => {
       expect(replies.length).toBeGreaterThan(0);
       expect(replies.every((row) => parents.has(row.threadId!))).toBe(true);
       expect(messages.some((row) => row.reactions.length > 0)).toBe(true);
+      const notifications = Object.values(
+        world.tables[COMMS_TABLES.notifications]!
+      ) as { messageId: string; entityId: string }[];
+      expect(notifications.length).toBeGreaterThan(0);
+      expect(
+        notifications.every(
+          (note) => parents.has(note.messageId) && channels[note.entityId]
+        )
+      ).toBe(true);
       expect(Object.values(world.tables[TPD.initiatives]!)).toHaveLength(
         PROJECTS.length
       );
