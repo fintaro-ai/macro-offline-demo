@@ -4961,7 +4961,7 @@ export default {
       'Zwölf kurze Geschichten zeigen, wie ein Unternehmen in Deutschland oder Österreich mit Macro arbeitet. Mit „Zeigen“ springen Sie zum passenden Bildschirm.',
     guideShow: 'Zeigen',
     guideChapterOf: 'Kapitel {{index}} von {{count}}',
-    guideProgress: { other: '{{seen}} von {{count}} gezeigt' },
+    guideProgress: { one: '{{seen}} von {{count}} gezeigt', other: '{{seen}} von {{count}} gezeigt' },
     guideSeen: 'Gezeigt',
     guideNextChapter: 'Nächstes Kapitel',
     guidePreviousChapter: 'Vorheriges Kapitel',
@@ -5128,7 +5128,7 @@ export default {
     aboutPullRequestsPending:
       'Die Liste der Pull Requests lag beim Erstellen dieser Version noch nicht vor.',
     aboutFlags: 'Feature-Flags',
-    aboutFlagsValue: { other: '{{on}} von {{count}} aktiv' },
+    aboutFlagsValue: { one: '{{on}} von {{count}} aktiv', other: '{{on}} von {{count}} aktiv' },
     aboutStorage: 'Gespeichert in',
     aboutStorageIndexedDb: 'IndexedDB in diesem Browser',
     aboutStorageLocal: 'Lokaler Speicher dieses Browsers',
