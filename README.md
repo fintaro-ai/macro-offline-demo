@@ -1,4 +1,11 @@
-> **Offline-Demo (Branch `demo/offline-showcase`):** der echte Macro-Webclient ohne Backend und ohne Cloud, mit Kira-Branding, Deutsch und Englisch, allen experimentellen Funktionen und 252 integrierten offenen Upstream-PRs.
+# Macro Offline Demo
+
+Die eigenständige Offline-Demo von Fintaro enthält den Macro-Webclient, das Branding Studio und synthetische DACH-Daten auf Deutsch und Englisch.
+
+**[Offline-Demo herunterladen](https://github.com/fintaro-ai/macro-offline-demo/releases/tag/offline-demo-2026-11-30-cf15b091)** · **[Galerie mit acht Marken und 56 Ansichten](docs/demo/README.md)** · **[Build und Prüfungen](apps/web/src/demo/README.md)**
+
+Das ZIP entpacken und `Macro-Offline.html` im Browser öffnen. Für diese Fassung ist kein Webserver erforderlich. Der Release-Tag bezeichnet den tatsächlich paketierten Quellstand. In `main` sind auch die später zusammengeführten Arbeiten am Showcase enthalten.
+
 > **[Übersicht mit Screenshots, Branding-Auswahl und Funktionen →](docs/demo/README.md)**
 >
 > <a href="docs/demo/README.md"><img src="docs/demo/screenshots/branding/kira-editorial/home-klein.jpg" width="250" alt="Home im Kira-Branding"></a> <a href="docs/demo/README.md"><img src="docs/demo/screenshots/branding/kira-bento/studio-hell-klein.jpg" width="250" alt="Branding Studio"></a> <a href="docs/demo/README.md"><img src="docs/demo/screenshots/branding/alpenblick/login-klein.jpg" width="250" alt="Login"></a>
