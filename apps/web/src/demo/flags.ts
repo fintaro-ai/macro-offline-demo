@@ -30,6 +30,16 @@ export const DEMO_FLAG_OVERRIDES: Readonly<Record<string, boolean>> = {
   ENABLE_SCRIPTING: false,
   // Vestigial: the generate callback never completes and Space opens it.
   ENABLE_MARKDOWN_AI_GENERATE: false,
+  // The production login (macro.com/app, anonymous) offers Google and email
+  // only; Microsoft sign-in and Outlook onboarding stay off like there.
+  'enable-microsoft-signup': false,
+  // Off in every environment in production (featureFlags.ts says so), though
+  // the name rule would turn them on: rail unread numbers, paused company
+  // collections, and the SQL behind database answers.
+  ENABLE_NAVIGATION_UNREAD_COUNTS: false,
+  ENABLE_CRM_LISTS: false,
+  'enable-crm-lists': false,
+  SHOW_DATABASE_SQL: false,
   // A performance experiment, off everywhere until measured: Android keeps
   // hidden dock views mounted. Not a feature to show.
   'enable-mobile-parked-dock-views': false,

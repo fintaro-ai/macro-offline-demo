@@ -83,3 +83,19 @@ Why: the showcase branch (`demo/offline-showcase`) sits on upstream main
   Branding Studio, an email thread, a document, a channel, onboarding) in
   de/en on desktop and phone: 0 external requests, 0 page errors, 0 console
   errors.
+
+## Fidelity to macro.com (2.5.0+37a040e0)
+
+Checked against the public welcome page and production's feature-flag code
+(logged-in production was not visited).
+
+- The demo forces on every `enable-*`, `USE_*` and `SHOW_*` flag by name
+  (`src/demo/flags.ts`). Flags production declares off everywhere
+  (`ENABLE_NAVIGATION_UNREAD_COUNTS`, `ENABLE_CRM_LISTS`, `SHOW_DATABASE_SQL`)
+  and `enable-microsoft-signup` (production's login offers Google and email
+  only) are now overridden to off, so the rail shows unread dots, not numbers.
+- Still different on purpose: the default brand is Kira (colours, fonts, mark,
+  "Welcome to Kira"); pick "Original Macro" for production's look. The rail
+  has a Branding Studio entry and the help menu a demo item.
+- Unknown without a login: which other unreleased flags (`onInDev`,
+  `LOCAL_ONLY`) production has rolled out in PostHog; the demo shows them all.
