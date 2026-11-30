@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import { DEVELOPMENT_PROXY_PREFIX } from '@core/constant/developmentProxy';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isIgnorableError } from '@core/util/ignorableErrors';
@@ -29,6 +30,8 @@ import { startTypingBurstTelemetry } from './typing-burst';
 import { initializeUiOperationTelemetry } from './ui-operation';
 
 async function browserTelemetryEnabled(hasExporter: boolean): Promise<boolean> {
+  // Demo builds export nothing: the page never contacts a collector.
+  if (DEMO_MODE) return false;
   const override = import.meta.env.VITE_ENABLE_BROWSER_OTEL;
 
   if (override === 'false') return false;

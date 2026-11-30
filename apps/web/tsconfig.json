@@ -8,7 +8,8 @@
   "exclude": [
     "./tests/**/*",
     "./src/lib/core/**/*.spec.ts",
-    "./src/features/block-code/scripts/**/*"
+    "./src/features/block-code/scripts/**/*",
+    "./src/demo/scripts/**/*"
   ],
   "compilerOptions": {
     "strict": true,
@@ -218,6 +219,9 @@
       ],
       "@components/app/*": [
         "./src/components/app/*"
+      ],
+      "@app/demo-install": [
+        "./src/demo/noop.ts"
       ],
       "@app/constants/*": [
         "./src/lib/constants/*"

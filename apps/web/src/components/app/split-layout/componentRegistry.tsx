@@ -1,3 +1,6 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { BrandingStudioRouteView } from '@app/demo/studio/route';
+import { BRANDING_STUDIO_VIEW_ID } from '@app/demo/studio/ui/route-path';
 import { AGENT_SCREEN_ROUTE_ID } from '@app/features/agent-screen/core/route';
 import { parseAgentsRoute } from '@app/features/agents-view/core/route';
 import type { EventEditorInitialValues } from '@app/features/calendar/components/composer/event-form-model';
@@ -471,6 +474,15 @@ registerComponent(
   () => <ExternalRouteView />,
   () => composableLayout()
 );
+
+// Demo builds only: the Branding Studio (src/demo/studio).
+if (DEMO_MODE) {
+  registerComponent(
+    BRANDING_STUDIO_VIEW_ID,
+    () => <BrandingStudioRouteView />,
+    () => composableLayout(true)
+  );
+}
 
 if (LOCAL_ONLY) {
   registerComponent(

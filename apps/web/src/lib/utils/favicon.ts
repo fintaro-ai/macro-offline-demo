@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { brandFaviconSvg } from '@app/demo/studio/engine/identity';
 import FaviconSvg from '@icon/macro-logo.svg?raw';
 import FaviconBadgeSvg from '@icon/macro-logo-badge.svg?raw';
 
@@ -30,11 +32,17 @@ function processSvg(svg: string, color: string) {
   return `data:image/svg+xml,${encodeURIComponent(svg.replace(/currentColor/g, escapeColorForSvg(color)))}`;
 }
 
+/** The mark to draw: the applied Branding Studio kit's in demo builds. */
+function faviconSvg(hasBadge?: boolean): string {
+  const brand = DEMO_MODE ? brandFaviconSvg(hasBadge) : undefined;
+  return brand ?? (hasBadge ? FaviconBadgeSvg : FaviconSvg);
+}
+
 /**
  * Return a data url for the macro logo svg filled with the given color.
  */
 export function getFaviconUrl(color: string) {
-  return processSvg(FaviconSvg, color);
+  return processSvg(faviconSvg(), color);
 }
 
 /**
@@ -46,7 +54,8 @@ export function updateFavicon(
   badgeColor?: string,
   hasBadge?: boolean
 ): void {
-  const key = JSON.stringify([faviconColor, badgeColor, !!hasBadge]);
+  const svg = faviconSvg(hasBadge);
+  const key = JSON.stringify([faviconColor, badgeColor, !!hasBadge, svg]);
   if (key === requestedIcon && currentFaviconLink?.isConnected) return;
   requestedIcon = key;
   const cached = renderedIcons.get(key);
@@ -63,7 +72,7 @@ export function updateFavicon(
   canvas.height = FAVICON_SIZE;
 
   const img = new Image();
-  img.src = processSvg(hasBadge ? FaviconBadgeSvg : FaviconSvg, faviconColor);
+  img.src = processSvg(svg, faviconColor);
 
   img.onload = () => {
     if (requestedIcon !== key) return;

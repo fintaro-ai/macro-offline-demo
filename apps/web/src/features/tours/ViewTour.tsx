@@ -1,6 +1,8 @@
 import { VIEW_SHELL_TOUR } from '@app/components/view-shell/tour';
+import { DEMO_MODE } from '@app/demo/mode';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { enableInAppTours } from '@core/constant/featureFlags';
+import { useSplitPanel } from '@components/app/split-layout/layoutUtils';
 import { useSettingsState } from '@core/constant/SettingsState';
 import { useUserId } from '@core/context/user';
 import { createUserScopedStorage } from '@core/util/userScopedStorage';
@@ -11,6 +13,7 @@ import { Button } from '@ui';
 import { Tour, useTour } from '@ui/components/Tour';
 import { createSignal, type JSX, Match, Show, Switch } from 'solid-js';
 import { ViewTourVideo } from './components/ViewTourVideo';
+import { onViewTourRequest } from './open-tour';
 import type {
   ViewTourConnector,
   ViewTour as ViewTourDefinition,
@@ -42,7 +45,9 @@ export function ViewTour(props: ViewTourProps) {
   );
 }
 
+// Demo builds behave like the product on localhost too: no tour reopens.
 const isLocalTesting = () =>
+  !DEMO_MODE &&
   import.meta.env.DEV &&
   ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
 
@@ -77,7 +82,11 @@ function DismissibleTour(props: ViewTourProps & { userId: string }) {
     ? undefined
     : readProgress(storage.read(props.userId));
   const [closed, setClosed] = createSignal(
-    saved?.status === 'completed' || saved?.status === 'dismissed'
+    saved?.status === 'completed' ||
+      saved?.status === 'dismissed' ||
+      // Demo builds never open a tour by themselves: it waits for the help
+      // menu or the demo guide (`requestViewTour`), then resumes as usual.
+      (DEMO_MODE && saved?.status !== 'active')
   );
   const [step, setStep] = createSignal(
     saved?.status === 'active'
@@ -95,6 +104,18 @@ function DismissibleTour(props: ViewTourProps & { userId: string }) {
     setClosed(true);
     save({ status });
   };
+  if (DEMO_MODE) {
+    const panel = useSplitPanel();
+    onViewTourRequest((request) => {
+      const meant = request.tourId
+        ? request.tourId === props.tour.id
+        : !panel || panel.handle.isActive();
+      if (!meant) return false;
+      changeStep(0);
+      setClosed(false);
+      return true;
+    });
+  }
 
   return (
     <Show when={!closed()}>
@@ -182,7 +203,8 @@ function ViewTourCard(props: ViewTourProps) {
           Next
         </Tour.Next>
       </div>
-      <Show when={props.tour.video} keyed>
+      {/* Demo builds stay offline: no third-party video player. */}
+      <Show when={!DEMO_MODE && props.tour.video} keyed>
         {(video) => <ViewTourVideo video={video} />}
       </Show>
     </>

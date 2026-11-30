@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { brandAppName } from '@app/demo/studio/engine/identity';
 import { DEV_MODE_ENV, LOCAL_ONLY } from '@core/constant/featureFlags';
 import { createSignal } from 'solid-js';
 
@@ -15,6 +17,8 @@ function getEnvPrefix(): string {
 const ENV_PREFIX = getEnvPrefix();
 
 export function formatTabTitle(title: string | undefined) {
-  if (title) return `${ENV_PREFIX}Macro - ${title}`;
-  return `${ENV_PREFIX}Macro`;
+  // Demo builds name the applied Branding Studio kit instead of "Macro".
+  const appName = (DEMO_MODE && brandAppName()) || 'Macro';
+  if (title) return `${ENV_PREFIX}${appName} - ${title}`;
+  return `${ENV_PREFIX}${appName}`;
 }

@@ -3,7 +3,7 @@ import { unwatchFile, watchFile } from 'node:fs';
 import { resolve } from 'node:path';
 import tailwind from '@tailwindcss/vite';
 import { Features } from 'lightningcss';
-import type { Plugin, Rolldown, UserConfigFn } from 'vite';
+import { loadEnv, type Plugin, type Rolldown, type UserConfigFn } from 'vite';
 import solid from 'vite-plugin-solid';
 import solidSvg from 'vite-plugin-solid-svg';
 import wasm from 'vite-plugin-wasm';
@@ -18,6 +18,8 @@ import { hostedDevProxy } from './scripts/hosted-dev-proxy';
 import { keepImportMetaDev } from './scripts/keep-import-meta-dev';
 import { localDevServer } from './scripts/local-dev-server';
 import { sandboxedFrameBundle } from './scripts/sandboxed-frame-bundle';
+import { demoBrandAssets } from './src/demo/studio/vite-plugin';
+import { demoHtml } from './src/demo/vite-plugin';
 
 function readShortSha(): string {
   try {
@@ -661,6 +663,10 @@ export const createAppViteConfig = (): UserConfigFn => {
   return ({ command, mode }) => {
     const ENV_MODE = process.env.MODE ?? mode;
     const NO_MINIFY = process.env.NO_MINIFY === 'true';
+    // The offline showcase (`.env.demo` or VITE_DEMO_MODE=true): every request
+    // is answered in the page by src/demo, installed before any app module.
+    const DEMO_MODE =
+      loadEnv(ENV_MODE, __dirname, 'VITE_DEMO_MODE').VITE_DEMO_MODE === 'true';
 
     return {
       base: command === 'serve' ? '/' : '/app',
@@ -685,6 +691,8 @@ export const createAppViteConfig = (): UserConfigFn => {
         htmlPreloads(),
         tailwind(),
         solidSvg({ defaultAsComponent: true }),
+        // Ahead of tsconfigpaths, which would resolve the marks it swaps.
+        ...(DEMO_MODE ? [demoBrandAssets()] : []),
         tsconfigpaths({
           root: './',
         }),
@@ -694,6 +702,7 @@ export const createAppViteConfig = (): UserConfigFn => {
         costlySelectorBudget(),
         acyclicStartupChunks(),
         sandboxedFrameBundle({ root: __dirname, minify: !NO_MINIFY }),
+        ...(DEMO_MODE ? [demoHtml({ contentSecurityPolicy: true })] : []),
       ],
       define: defineEnv(ENV_MODE, command),
       clearScreen: false,
@@ -790,6 +799,15 @@ export const createAppViteConfig = (): UserConfigFn => {
       },
       resolve: {
         alias: [
+          // src/index.tsx imports the demo installer first; other builds get
+          // an empty module, so they carry no demo code.
+          {
+            find: '@app/demo-install',
+            replacement: resolve(
+              __dirname,
+              DEMO_MODE ? 'src/demo/install.ts' : 'src/demo/noop.ts'
+            ),
+          },
           // Nix injects its Tauri API alias here inside the sandboxed build.
           // NIX_TAURI_ALIAS
         ],

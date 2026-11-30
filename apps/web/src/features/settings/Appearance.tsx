@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { BrandingStudioSettingsLink } from '@app/demo/studio/settings-link';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ClipboardIcon from '@icon/system/regular/clipboard.svg';
@@ -575,6 +577,9 @@ export function Appearance() {
             </SettingsRow>
           </SettingsCard>
         </SettingsSection>
+
+        {/* Demo builds only: the way into the Branding Studio (src/demo/studio). */}
+        {DEMO_MODE && <BrandingStudioSettingsLink />}
 
         <LanguageSettings />
       </SettingsPage>

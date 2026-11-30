@@ -1,4 +1,9 @@
-import { ROUTER_BASE } from '@app/constants/routerBase';
+import { HASH_ROUTING, ROUTER_BASE } from '@app/constants/routerBase';
+import { DEMO_MODE } from '@app/demo/mode';
+import {
+  BrandingStudioRouteView,
+  brandingStudioRoute,
+} from '@app/demo/studio/route';
 import { AgentsViewSkeleton } from '@app/features/agents-view/agents-view-skeleton';
 import { AgentSignup } from '@app/features/auth/auth';
 import { CalendarViewSkeleton } from '@app/features/calendar-view/calendar-view-skeleton';
@@ -35,7 +40,6 @@ import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { lazy } from '@core/util/lazy';
 import { lazyNamed } from '@core/util/lazyNamed';
-import { isTauri } from '@core/util/platform';
 import { transformShortIdInUrlPathname } from '@core/util/url';
 import type { JSX } from 'solid-js';
 import { paneRoute } from './app-route';
@@ -515,6 +519,13 @@ export function appRouteElements(): JSX.Element {
         <Route definition={foldersRoute} component={FoldersRouteView} />
         <Route definition={searchRoute} component={SearchRouteView} />
         <Route definition={prDetailRoute} component={PrDetailRouteView} />
+        {/* Demo builds only: the Branding Studio (src/demo/studio). */}
+        {DEMO_MODE && (
+          <Route
+            definition={brandingStudioRoute}
+            component={BrandingStudioRouteView}
+          />
+        )}
         {debugRouteElements}
         {/* Renders the split's legacy mount, so it has no component. */}
         <Route definition={legacyContentRoute} />
@@ -530,7 +541,7 @@ export function AppRouterView() {
       history={(routes) =>
         useSolidRouterHistory({
           base: ROUTER_BASE,
-          mode: isTauri() ? 'hash' : 'path',
+          mode: HASH_ROUTING ? 'hash' : 'path',
           transformPath: (path) =>
             upgradeLegacyPath(routes, transformShortIdInUrlPathname(path)),
         })
