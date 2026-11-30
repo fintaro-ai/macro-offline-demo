@@ -79,7 +79,7 @@ export function TodayTimeline(props: {
                 }}
               >
                 <span
-                  class="absolute top-0 text-[11px] text-ink-extra-muted"
+                  class="absolute top-0 whitespace-nowrap text-[11px] text-ink-extra-muted"
                   classList={{
                     '-translate-x-1/2':
                       index() > 0 && index() < props.strip.hours.length - 1,
