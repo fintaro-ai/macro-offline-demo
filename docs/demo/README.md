@@ -14,6 +14,16 @@ Quellstand und weitere Entwicklung liegen auf [`main`](https://github.com/fintar
 | **Branding Studio** | Marken live wechseln oder neu anlegen: Kira-Vorschläge, Website-Import, Logo Studio, Kontrastprüfung, Export. |
 | **Demo-Welt** | Fiktive Alpenblick Software GmbH (Wien) mit Team, Kunden, Projekten; alle Namen und Domains sind erfunden (`.example`). |
 
+## Finanzarbeitsplatz · Live-Agent-Prototyp
+
+[Einzeldatei herunterladen](finance-live-agent.html) und per Doppelklick öffnen. Dieser private Begleitprototyp ist **kein im Macro-Webclient integriertes Modul**. Die Excel-/ERP-inspirierte Oberfläche verwendet ausschließlich eigene Gestaltung und fiktive Rechnungen. Kein BMD-, Microsoft-, KI- oder Produktionssystem wird kontaktiert.
+
+1. In der Tour Kontext prüfen, auf **Zu prüfen** filtern und einen Entwurf öffnen.
+2. Titel prüfen und ausdrücklich **Lokal speichern** klicken. Im selben Browserkontext nach Reload dieselbe Aufgaben-ID kontrollieren. Falls der Browser `file://`-Speicher verweigert, meldet die Demo das und lässt den Entwurf geöffnet.
+3. Native WebMCP-Abnahme separat in einem unterstützten Chrome auf einer erlaubten lokalen Test-Origin: **WebMCP aktivieren**, drei `macro_*`-Werkzeuge mit einem realen WebMCP-Client entdecken und aufrufen, dann deaktivieren und Abmeldung prüfen. Keine API bedeutet: Die Tour funktioniert als deterministische Simulation. Native Registrierung/Browser-E2E ist hier noch nicht belegt.
+
+Reproduzierbarer Mock-Test ohne Abhängigkeiten: `node docs/demo/finance-live-agent.test.mjs`. Abgedeckt: Teilfehler und Bereinigung, Kontext, Filter, Entwurf ohne automatische Speicherung, Sperre gegen Überschreiben, manuelles Speichern, Wiederöffnung und Fallback ohne API.
+
 ## Branding auswählen
 
 Alle acht Marken auf denselben Screens (Deutsch, Desktop 1440 × 900 und Handy). Bild anklicken für volle Größe.
