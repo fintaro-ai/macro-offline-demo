@@ -70,7 +70,7 @@ plus `requested_reviewers` JSONB defaulting to an empty array. These additive
 columns fill on sync, without a backfill; indexed reviewer ids remain separate.
 
 `contract_packet_entities`, `contract_databases`, `contract_documents`,
-`contract_signing_tokens`, and `contract_outbox` (migration `20261130211340`)
+`contract_signing_tokens`, and `contract_outbox` (migration `20261202161549`)
 belong to `crates/contracts`. A packet is one JSON aggregate in `state`;
 `due_at` only schedules the worker. Deleting a packet cascades its signing
 tokens and unsent mail and detaches its documents, whose rows and files the
