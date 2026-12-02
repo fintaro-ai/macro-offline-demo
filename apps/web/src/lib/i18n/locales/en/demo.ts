@@ -271,4 +271,35 @@ export default {
   aboutFlagOn: 'On',
   aboutFlagOff: 'Off',
   aboutNoFlags: 'No flag matches',
+
+  // Local speech input (src/demo/voice): the microphone button.
+  voiceStart: 'Start voice input',
+  voiceStop: 'Stop voice input',
+  voiceLoadingLabel: 'Loading the speech model',
+  voiceLoading: 'Loading the speech model… {{percent}} %',
+  voiceListening: 'Listening…',
+  voiceHearing: 'Hearing you…',
+  voiceLocalNote:
+    'Speech is recognised in this browser. No audio leaves the page.',
+  voiceTranscript: 'Transcript',
+  voiceChooseFolder: 'Choose models folder…',
+  voiceUnsupported: 'This browser cannot record and recognise speech locally.',
+  voiceNoModel:
+    'The speech model is not on this device yet. Choose the models folder.',
+  voiceIncompleteModel:
+    'The models folder is missing files of the speech model. Choose a complete folder.',
+  voiceMicrophoneDenied:
+    'The microphone was not allowed. Allow it in the browser and try again.',
+  voiceNoMicrophone: 'No microphone was found.',
+  voiceLoadFailed: 'The speech model could not be started.',
+  voiceEngineFailed: 'Voice input stopped because of an error.',
+  voiceLanguage: 'Language',
+  voiceLanguageAuto: 'German or English',
+  voiceLanguageGerman: 'German',
+  voiceLanguageEnglish: 'English',
+  voiceModel: 'Model',
+  voiceModelFast: 'Fast',
+  voiceModelAccurate: 'Accurate',
+  voiceNarration: 'Read answers aloud',
+  voiceNarrationUnavailable: 'No voice is installed on this device.',
 };

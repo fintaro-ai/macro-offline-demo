@@ -327,6 +327,20 @@ The optional local AI (WebLLM on WebGPU, prefix `models`) uses these: see
 `ai/README.md` for the model folder (`ai/scripts/fetch-model.ts`), the demo
 controls section and how its answers reach the AI chat.
 
+### Local speech input
+
+`voice/` turns speech into text in the browser, in German and English, for
+the Live-Agent: `createVoiceInput({ language, model })` with live partial
+text and a final text per utterance, a Solid primitive and a microphone
+button (`VoiceButton`). Whisper runs through ONNX Runtime Web (WebGPU for
+the encoder where the browser has it, WebAssembly otherwise) in two workers;
+nothing loads before the microphone is turned on, and the browser's own
+speech recognition is never used. The model comes from a `models/voice`
+folder (`voice/scripts/fetch-model.ts`, 168 MB), is copied into IndexedDB
+once and served under `https://demo.invalid/models/voice/…`. See
+`voice/README.md` for the API, the measurements behind the model choice and
+the end-to-end test (`bun src/demo/voice/e2e/voice-e2e.ts`).
+
 ### Language and session
 
 The content locale follows the interface language: German shows the German

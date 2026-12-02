@@ -4971,6 +4971,36 @@ export default {
     aboutFlagOn: 'An',
     aboutFlagOff: 'Aus',
     aboutNoFlags: 'Kein Flag passt',
+    voiceStart: 'Spracheingabe starten',
+    voiceStop: 'Spracheingabe beenden',
+    voiceLoadingLabel: 'Sprachmodell wird geladen',
+    voiceLoading: 'Sprachmodell wird geladen … {{percent}} %',
+    voiceListening: 'Ich höre zu …',
+    voiceHearing: 'Ich höre Sie …',
+    voiceLocalNote:
+      'Die Sprache wird in diesem Browser erkannt. Kein Ton verlässt die Seite.',
+    voiceTranscript: 'Mitschrift',
+    voiceChooseFolder: 'Modellordner wählen …',
+    voiceUnsupported:
+      'Dieser Browser kann Sprache nicht lokal aufnehmen und erkennen.',
+    voiceNoModel:
+      'Das Sprachmodell ist noch nicht auf diesem Gerät. Wählen Sie den Modellordner.',
+    voiceIncompleteModel:
+      'Im Modellordner fehlen Dateien des Sprachmodells. Wählen Sie einen vollständigen Ordner.',
+    voiceMicrophoneDenied:
+      'Das Mikrofon wurde nicht freigegeben. Erlauben Sie es im Browser und versuchen Sie es erneut.',
+    voiceNoMicrophone: 'Es wurde kein Mikrofon gefunden.',
+    voiceLoadFailed: 'Das Sprachmodell konnte nicht gestartet werden.',
+    voiceEngineFailed: 'Die Spracheingabe wurde wegen eines Fehlers beendet.',
+    voiceLanguage: 'Sprache',
+    voiceLanguageAuto: 'Deutsch oder Englisch',
+    voiceLanguageGerman: 'Deutsch',
+    voiceLanguageEnglish: 'Englisch',
+    voiceModel: 'Modell',
+    voiceModelFast: 'Schnell',
+    voiceModelAccurate: 'Genau',
+    voiceNarration: 'Antworten vorlesen',
+    voiceNarrationUnavailable: 'Auf diesem Gerät ist keine Stimme installiert.',
   },
   databaseSyncs: {
     syncFrom: 'Synchronisieren aus…',
