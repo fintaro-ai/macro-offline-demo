@@ -20,6 +20,7 @@ import {
   calendarsTable,
   eventsTable,
   occurrencesOf,
+  teamOutOfOfficeTable,
   timingEndMs,
   timingStartMs,
 } from '../calendar/model';
@@ -33,19 +34,29 @@ import {
 import { viewerOf } from '../shared/people';
 import {
   addDays,
-  type DayNumber,
   DEMO_TIME_ZONE,
   isoDate,
   knownTimeZone,
   localToUtcMs,
   minutesOf,
+  mondayOf,
   parseIsoDate,
   timeOfMinutes,
+  todayIn,
   utcToLocal,
 } from '../shared/time';
 import {
-  bookingEventRow,
+  type Busy,
+  freeSlots,
+  type HostBusy,
+  roundRobinHost,
+  type Slot,
+} from './availability';
+import { isHolidayFor, withHolidays } from './holidays';
+import {
   type BookingRow,
+  bookingEventRow,
+  bookingLocation,
   bookingsTable,
   eventTypeOf,
   type ProfileRow,
@@ -56,9 +67,9 @@ import {
   toProfile,
 } from './model';
 
-const MINUTE = 60_000;
-
-function viewerScope(ctx: DemoCtx): { owner: string; userId: string } | undefined {
+function viewerScope(
+  ctx: DemoCtx
+): { owner: string; userId: string } | undefined {
   const viewer = viewerOf(ctx.store);
   if (!viewer) return undefined;
   return {
@@ -82,45 +93,52 @@ function emptyProfile(ctx: DemoCtx, owner: string, name: string): ProfileRow {
 
 // --- availability ------------------------------------------------------------
 
-/** Windows (local minutes) a schedule offers on a day. */
-function windowsOn(schedule: AvailabilitySchedule, day: DayNumber): [number, number][] {
-  const override = schedule.overrides.find((entry) => parseIsoDate(entry.date) === day);
-  const source =
-    override?.windows ??
-    schedule.weekly.find((entry) => entry.day === weekdaySunday0(day))?.windows ??
-    [];
-  return source.map((window) => [minutesOf(window.start), minutesOf(window.end)]);
-}
-
-function weekdaySunday0(day: DayNumber): number {
-  const [year, month, date] = [Math.floor(day / 10_000), Math.floor(day / 100) % 100, day % 100];
-  return new Date(Date.UTC(year, month - 1, date)).getUTCDay();
-}
-
-type Busy = { start: number; end: number };
-
-/** The hosts' busy times: calendars that count for availability, plus bookings. */
-function busyTimes(
+/**
+ * Each host's busy times: the signed-in host's calendars that count for
+ * availability (their bookings are on them), every host's bookings that
+ * are not on that calendar, and teammates' out-of-office time.
+ */
+function hostBusy(
   store: DemoStore,
+  hosts: readonly string[],
   fromMs: number,
   toMs: number,
   ignoreBooking?: string
-): Busy[] {
+): HostBusy {
   const viewer = viewerOf(store);
-  const busy: Busy[] = [];
-  if (viewer) {
+  const busy: HostBusy = Object.fromEntries(
+    hosts.map((host) => [host, [] as Busy[]])
+  );
+  if (viewer && busy[viewer.userId]) {
     const counting = new Set(
       calendarsTable(store)
-        .list((calendar) => calendar.ownerId === viewer.userId && calendar.contributesToAvailability)
+        .list(
+          (calendar) =>
+            calendar.ownerId === viewer.userId &&
+            calendar.contributesToAvailability
+        )
         .map((calendar) => calendar.id)
     );
-    for (const row of visibleEvents(store, viewer, yearsBetween(fromMs, toMs))) {
-      if (!counting.has(row.calendarId) || row.transparency === 'transparent') continue;
-      const self = row.attendees.find((attendee) => attendee.email === viewer.email);
+    for (const row of visibleEvents(
+      store,
+      viewer,
+      yearsBetween(fromMs, toMs)
+    )) {
+      if (!counting.has(row.calendarId) || row.transparency === 'transparent')
+        continue;
+      if (
+        ignoreBooking &&
+        row.id === bookingsTable(store).get(ignoreBooking)?.calendarEventId
+      )
+        continue;
+      const self = row.attendees.find(
+        (attendee) => attendee.email === viewer.email
+      );
       if (self?.response === 'declined') continue;
       for (const occurrence of occurrencesOf(row, fromMs, toMs)) {
-        if (occurrence.timing.allDay && row.eventType !== 'out_of_office') continue;
-        busy.push({
+        if (occurrence.timing.allDay && row.eventType !== 'out_of_office')
+          continue;
+        busy[viewer.userId]!.push({
           start: timingStartMs(occurrence.timing),
           end: timingEndMs(occurrence.timing),
         });
@@ -130,13 +148,35 @@ function busyTimes(
   for (const booking of bookingsTable(store).list()) {
     if (booking.id === ignoreBooking) continue;
     if (booking.status === 'cancelled' || booking.status === 'failed') continue;
-    if (booking.calendarEventId) continue; // already on the calendar
-    busy.push({
-      start: localToUtcMs(booking.day, booking.start, booking.timeZone),
-      end: localToUtcMs(booking.day, booking.end, booking.timeZone),
+    const start = localToUtcMs(booking.day, booking.start, booking.timeZone);
+    const end = localToUtcMs(booking.day, booking.end, booking.timeZone);
+    if (end < fromMs || start > toMs) continue;
+    for (const host of booking.hosts) {
+      if (!busy[host]) continue;
+      // The signed-in host's booking is on their calendar already.
+      if (host === viewer?.userId && booking.calendarEventId) continue;
+      busy[host]!.push({ start, end });
+    }
+  }
+  for (const absence of teamOutOfOfficeTable(store).list()) {
+    if (!busy[absence.ownerId] || absence.ownerId === viewer?.userId) continue;
+    busy[absence.ownerId]!.push({
+      start: timingStartMs(absence.timing),
+      end: timingEndMs(absence.timing),
     });
   }
   return busy;
+}
+
+function scheduleOf(
+  profile: SchedulingProfile,
+  eventType: EventType
+): AvailabilitySchedule | undefined {
+  return (
+    profile.schedules.find((entry) => entry.id === eventType.scheduleId) ??
+    profile.schedules.find((entry) => entry.id === profile.defaultScheduleId) ??
+    profile.schedules[0]
+  );
 }
 
 function slotsFor(
@@ -147,63 +187,89 @@ function slotsFor(
   guestZone: string,
   now: Date,
   ignoreBooking?: string
-): { startsAt: string; endsAt: string }[] {
-  const schedule =
-    profile.schedules.find((entry) => entry.id === eventType.scheduleId) ??
-    profile.schedules[0];
+): Slot[] {
+  const schedule = scheduleOf(profile, eventType);
   const wanted = parseIsoDate(date);
   if (!schedule || wanted === undefined) return [];
   const zone = knownTimeZone(schedule.timeZone);
+  const fromMs = localToUtcMs(addDays(wanted, -2), '00:00', zone);
+  const toMs = localToUtcMs(addDays(wanted, 3), '00:00', zone);
+  const booked = bookingsTable(store).list(
+    (row) =>
+      row.eventTypeId === eventType.id &&
+      row.id !== ignoreBooking &&
+      row.status !== 'cancelled' &&
+      row.status !== 'failed'
+  );
+  return freeSlots({
+    schedule,
+    eventType,
+    date,
+    guestTimeZone: guestZone,
+    nowMs: now.getTime(),
+    busy: hostBusy(store, eventType.hosts, fromMs, toMs, ignoreBooking),
+    bookedOn: (day) =>
+      booked.filter(
+        (row) =>
+          utcToLocal(localToUtcMs(row.day, row.start, row.timeZone), zone)
+            .day === day
+      ).length,
+  });
+}
+
+/** The free slot that starts at `startMs`, looked up on the guest's day. */
+function slotAt(
+  store: DemoStore,
+  profile: SchedulingProfile,
+  eventType: EventType,
+  startMs: number,
+  guestZone: string,
+  now: Date,
+  ignoreBooking?: string
+): Slot | undefined {
   const guest = knownTimeZone(guestZone);
-  const earliest = now.getTime() + eventType.noticeMinutes * MINUTE;
-  const latest = now.getTime() + eventType.horizonDays * 86_400_000;
-  const fromMs = localToUtcMs(addDays(wanted, -1), '00:00', zone);
-  const toMs = localToUtcMs(addDays(wanted, 2), '00:00', zone);
-  const busy = busyTimes(store, fromMs, toMs, ignoreBooking);
-  const duration = eventType.durationMinutes * MINUTE;
-  const before = eventType.beforeMinutes * MINUTE;
-  const after = eventType.afterMinutes * MINUTE;
-  const step = Math.max(5, eventType.intervalMinutes || eventType.durationMinutes) * MINUTE;
-  const perDay = new Map<DayNumber, number>();
-  const slots: { startsAt: string; endsAt: string }[] = [];
-  for (const day of [addDays(wanted, -1), wanted, addDays(wanted, 1)]) {
-    for (const [startMinutes, endMinutes] of windowsOn(schedule, day)) {
-      const windowStart = localToUtcMs(day, timeOfMinutes(startMinutes), zone);
-      const windowEnd = localToUtcMs(day, timeOfMinutes(endMinutes), zone);
-      for (let start = windowStart; start + duration <= windowEnd; start += step) {
-        const end = start + duration;
-        if (start < earliest || start > latest) continue;
-        if (utcToLocal(start, guest).day !== wanted) continue;
-        const clash = busy.some(
-          (entry) => entry.start < end + after && entry.end > start - before
-        );
-        if (clash) continue;
-        const count = perDay.get(day) ?? 0;
-        if (eventType.dailyLimit && count >= eventType.dailyLimit) continue;
-        perDay.set(day, count + 1);
-        slots.push({
-          startsAt: new Date(start).toISOString(),
-          endsAt: new Date(end).toISOString(),
-        });
-      }
-    }
-  }
-  return slots;
+  return slotsFor(
+    store,
+    profile,
+    eventType,
+    isoDate(utcToLocal(startMs, guest).day),
+    guest,
+    now,
+    ignoreBooking
+  ).find((slot) => Date.parse(slot.startsAt) === startMs);
+}
+
+/** Who hosts a booking in `slot`: the least-booked free host for round robin. */
+function bookingHosts(
+  store: DemoStore,
+  eventType: EventType,
+  slot: Slot
+): string[] {
+  if (eventType.mode !== 'roundRobin') return eventType.hosts;
+  const load = (host: string) =>
+    bookingsTable(store).list(
+      (row) =>
+        row.eventTypeId === eventType.id &&
+        row.status !== 'cancelled' &&
+        row.hosts.includes(host)
+    ).length;
+  const host = roundRobinHost(slot.hosts, eventType.hosts, load);
+  return host ? [host] : eventType.hosts.slice(0, 1);
 }
 
 // --- bookings ----------------------------------------------------------------
 
-function receipt(row: BookingRow) {
-  return { booking: toBooking(row), token: row.token, scheduleTimeZone: row.timeZone };
+/** Guests see when, not who: hosts stay on the server's side. */
+function publicSlot(slot: Slot) {
+  return { startsAt: slot.startsAt, endsAt: slot.endsAt };
 }
 
-function bookingLocation(eventType: EventType, id: string): string {
-  if (eventType.macroCall) return `https://macro.com/app/meet/${id.replaceAll('-', '').slice(0, 20)}`;
-  if (eventType.googleMeet) {
-    const letters = id.replace(/[^a-z]/g, '').padEnd(10, 'q');
-    return `https://meet.google.com/${letters.slice(0, 3)}-${letters.slice(3, 7)}-${letters.slice(7, 10)}`;
-  }
-  return eventType.location;
+function receipt(row: BookingRow) {
+  return {
+    booking: toBooking(row),
+    token: row.token,
+    scheduleTimeZone: row.timeZone,
+  };
 }
 
 /** Puts a booking on the host's primary calendar (or moves/cancels it there). */
@@ -211,7 +277,8 @@ function syncBookingEvent(store: DemoStore, row: BookingRow): string | null {
   const viewer = viewerOf(store);
   const calendar = viewer ? primaryCalendar(store, viewer) : undefined;
   if (!viewer || !calendar) return row.calendarEventId;
-  if (row.status === 'cancelled') {
+  // Teammates' bookings go to their own calendars, which the demo does not keep.
+  if (row.status === 'cancelled' || !row.hosts.includes(viewer.userId)) {
     if (row.calendarEventId) eventsTable(store).remove(row.calendarEventId);
     return null;
   }
@@ -229,7 +296,10 @@ function syncBookingEvent(store: DemoStore, row: BookingRow): string | null {
   return id;
 }
 
-function bookingFromToken(ctx: DemoCtx, token: string | null | undefined): BookingRow | undefined {
+function bookingFromToken(
+  ctx: DemoCtx,
+  token: string | null | undefined
+): BookingRow | undefined {
   const row = bookingsTable(ctx.store).get(ctx.params.id ?? '');
   if (!row || !token || row.token !== token) return undefined;
   return row;
@@ -240,9 +310,29 @@ function bearer(ctx: DemoCtx): string | undefined {
   return header.startsWith('Bearer ') ? header.slice(7) : undefined;
 }
 
-function moveBooking(store: DemoStore, row: BookingRow, startsAt: string): BookingRow | undefined {
+function moveBooking(
+  store: DemoStore,
+  row: BookingRow,
+  startsAt: string,
+  now: Date
+): BookingRow | 'taken' | undefined {
   const startMs = Date.parse(startsAt);
   if (Number.isNaN(startMs)) return undefined;
+  const found = eventTypeOf(store, row.profileId, row.eventTypeId);
+  if (
+    found &&
+    !slotAt(
+      store,
+      found.profile,
+      found.eventType,
+      startMs,
+      row.guestTimeZone,
+      now,
+      row.id
+    )
+  ) {
+    return 'taken';
+  }
   const length = minutesOf(row.end) - minutesOf(row.start);
   const local = utcToLocal(startMs, row.timeZone);
   const next: BookingRow = {
@@ -342,14 +432,18 @@ defineRoutes(
 
     r.get('/scheduling/bookings/:id/manage', (ctx) => {
       const row = bookingsTable(ctx.store).get(ctx.params.id ?? '');
-      return row ? receipt(row) : status(404, { message: 'Booking not found.' });
+      return row
+        ? receipt(row)
+        : status(404, { message: 'Booking not found.' });
     });
 
     // --- the public booking page (no sign-in) -----------------------------
 
     r.get('/scheduling/public/bookings/:id', (ctx) => {
       const row = bookingFromToken(ctx, bearer(ctx));
-      return row ? receipt(row) : status(404, { message: 'Booking not found.' });
+      return row
+        ? receipt(row)
+        : status(404, { message: 'Booking not found.' });
     });
 
     r.get('/scheduling/public/bookings/:id/slots', (ctx) => {
@@ -366,7 +460,7 @@ defineRoutes(
           ctx.query.get('timeZone') ?? row.guestTimeZone,
           ctx.now(),
           row.id
-        ),
+        ).map(publicSlot),
       };
     });
 
@@ -374,8 +468,20 @@ defineRoutes(
       const body = await ctx.json<{ token?: string; startsAt?: string }>();
       const row = bookingFromToken(ctx, body?.token);
       if (!row) return status(404, { message: 'Booking not found.' });
-      const moved = moveBooking(ctx.store, row, body?.startsAt ?? '');
-      return moved ? receipt(moved) : status(400, { message: 'Choose a time.' });
+      const moved = moveBooking(
+        ctx.store,
+        row,
+        body?.startsAt ?? '',
+        ctx.now()
+      );
+      if (moved === 'taken') {
+        return status(409, {
+          message: 'This time was just taken. Choose another.',
+        });
+      }
+      return moved
+        ? receipt(moved)
+        : status(400, { message: 'Choose a time.' });
     });
 
     r.post('/scheduling/public/bookings/:id/cancel', async (ctx) => {
@@ -391,7 +497,8 @@ defineRoutes(
 
     r.get('/scheduling/public/:profileId', (ctx) => {
       const profile = profilesTable(ctx.store).get(ctx.params.profileId ?? '');
-      if (!profile) return status(404, { message: 'This booking page does not exist.' });
+      if (!profile)
+        return status(404, { message: 'This booking page does not exist.' });
       return {
         profile: {
           id: profile.id,
@@ -417,8 +524,13 @@ defineRoutes(
     });
 
     r.get('/scheduling/public/:profileId/:eventId/slots', (ctx) => {
-      const found = eventTypeOf(ctx.store, ctx.params.profileId ?? '', ctx.params.eventId ?? '');
-      if (!found) return status(404, { message: 'This booking link does not exist.' });
+      const found = eventTypeOf(
+        ctx.store,
+        ctx.params.profileId ?? '',
+        ctx.params.eventId ?? ''
+      );
+      if (!found)
+        return status(404, { message: 'This booking link does not exist.' });
       return {
         slots: slotsFor(
           ctx.store,
@@ -427,16 +539,25 @@ defineRoutes(
           ctx.query.get('date') ?? isoDate(utcToLocal(ctx.now().getTime()).day),
           ctx.query.get('timeZone') ?? DEMO_TIME_ZONE,
           ctx.now()
-        ),
+        ).map(publicSlot),
       };
     });
 
     r.post('/scheduling/public/:profileId/:eventId/book', async (ctx) => {
-      const found = eventTypeOf(ctx.store, ctx.params.profileId ?? '', ctx.params.eventId ?? '');
-      if (!found) return status(404, { message: 'This booking link does not exist.' });
+      const found = eventTypeOf(
+        ctx.store,
+        ctx.params.profileId ?? '',
+        ctx.params.eventId ?? ''
+      );
+      if (!found)
+        return status(404, { message: 'This booking link does not exist.' });
       const body = await ctx.json<BookingRequest>();
       const startMs = Date.parse(body?.startsAt ?? '');
-      if (!body?.name?.trim() || !body.email?.includes('@') || Number.isNaN(startMs)) {
+      if (
+        !body?.name?.trim() ||
+        !body.email?.includes('@') ||
+        Number.isNaN(startMs)
+      ) {
         return status(400, { message: 'Enter your name, email and a time.' });
       }
       const existing = bookingsTable(ctx.store).list(
@@ -444,19 +565,19 @@ defineRoutes(
       )[0];
       if (existing) return receipt(existing);
       const { profile, eventType } = found;
-      const schedule =
-        profile.schedules.find((entry) => entry.id === eventType.scheduleId) ??
-        profile.schedules[0];
-      const zone = knownTimeZone(schedule?.timeZone);
-      const free = slotsFor(
+      const zone = knownTimeZone(scheduleOf(profile, eventType)?.timeZone);
+      const slot = slotAt(
         ctx.store,
         profile,
         eventType,
-        isoDate(utcToLocal(startMs, knownTimeZone(body.timeZone)).day),
+        startMs,
         body.timeZone,
         ctx.now()
-      ).some((slot) => Date.parse(slot.startsAt) === startMs);
-      if (!free) return status(409, { message: 'This time was just taken. Choose another.' });
+      );
+      if (!slot)
+        return status(409, {
+          message: 'This time was just taken. Choose another.',
+        });
       const local = utcToLocal(startMs, zone);
       const id = ctx.ids.uuid(`booking-request:${body.requestId}`);
       const row: BookingRow = {
@@ -471,7 +592,7 @@ defineRoutes(
         end: timeOfMinutes(minutesOf(local.time) + eventType.durationMinutes),
         timeZone: zone,
         guestTimeZone: knownTimeZone(body.timeZone),
-        hosts: eventType.hosts,
+        hosts: bookingHosts(ctx.store, eventType, slot),
         status: eventType.requiresConfirmation ? 'pending' : 'confirmed',
         attendance: 'unknown',
         rescheduleCount: 0,
@@ -494,8 +615,39 @@ defineRoutes(
   'calendar-contacts-crm'
 );
 
-// Bookings move with the calendar's weeks.
+// Bookings and dated exceptions (time off) move with the calendar's weeks;
+// public holidays stay on their dates, and the coming year's are added.
 registerCalendarWeekShift((store, days) => {
   const table = bookingsTable(store);
-  for (const row of table.list()) table.upsert({ ...row, day: addDays(row.day, days) });
+  for (const row of table.list())
+    table.upsert({ ...row, day: addDays(row.day, days) });
+  const from = addDays(mondayOf(todayIn(new Date())), -7);
+  const profiles = profilesTable(store);
+  for (const profile of profiles.list()) {
+    profiles.upsert({
+      ...profile,
+      schedules: profile.schedules.map((schedule) =>
+        withHolidays(
+          {
+            ...schedule,
+            overrides: schedule.overrides
+              .map((override) => {
+                const day = parseIsoDate(override.date);
+                return day === undefined ||
+                  isHolidayFor(schedule, override.date)
+                  ? override
+                  : { ...override, date: isoDate(addDays(day, days)) };
+              })
+              // One exception per date (time off moved onto a holiday).
+              .filter(
+                (override, index, all) =>
+                  all.findIndex((other) => other.date === override.date) ===
+                  index
+              ),
+          },
+          from
+        )
+      ),
+    });
+  }
 });

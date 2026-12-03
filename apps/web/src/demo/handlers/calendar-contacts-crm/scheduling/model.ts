@@ -65,7 +65,10 @@ export function profileOwner(userId: string, teamId: string | null): string {
   return teamId ? `team:${teamId}` : userId;
 }
 
-export function profileFor(store: DemoStore, owner: string): ProfileRow | undefined {
+export function profileFor(
+  store: DemoStore,
+  owner: string
+): ProfileRow | undefined {
   return profilesTable(store).list((profile) => profile.owner === owner)[0];
 }
 
@@ -84,6 +87,20 @@ export function eventTypeOf(
     (entry) => entry.id === eventTypeId || entry.slug === eventTypeId
   );
   return profile && eventType ? { profile, eventType } : undefined;
+}
+
+/** Where a booking meets: a fresh call link, or the event's place. */
+export function bookingLocation(
+  eventType: Pick<EventType, 'macroCall' | 'googleMeet' | 'location'>,
+  id: string
+): string {
+  if (eventType.macroCall)
+    return `https://macro.com/app/meet/${id.replaceAll('-', '').slice(0, 20)}`;
+  if (eventType.googleMeet) {
+    const letters = id.replace(/[^a-z]/g, '').padEnd(10, 'q');
+    return `https://meet.google.com/${letters.slice(0, 3)}-${letters.slice(3, 7)}-${letters.slice(7, 10)}`;
+  }
+  return eventType.location;
 }
 
 export function toBooking(row: BookingRow): Booking {
