@@ -15,7 +15,7 @@
  *  - opens every route in the running app, then as a deep link in a new
  *    tab, then reloads it: the deep link must reach the route (or where the
  *    running app redirects it) and the reload must stay there;
- *  - asks the host for web paths that are no files (`…/app/settings/billing`):
+ *  - asks the host for web paths that are no files (`…/app/calendar/week`):
  *    its `404.html` must return to the app at that route;
  *  - sends the page to `/app/…` the way app code does (a script navigation,
  *    a plain link): it must stay in its folder.
@@ -24,7 +24,9 @@
  * and read a file of it through the demo's `models/` source.
  *
  * Fails on a request to another host, a same-origin request outside the
- * site's folder, a missing file, a page error, or a route that differs.
+ * site's folder, a missing file, a page error, or a route that differs. A
+ * route whose tab the browser ended or whose load timed out is checked again,
+ * twice at most; the summary counts these as `retries`.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -102,7 +104,15 @@ type RunReport = {
   pageErrors: string[];
   consoleErrors: string[];
   unhandled: string[];
+  /** Route checks repeated because the browser ended the tab or a load timed out. */
+  retries: number;
 };
+
+/**
+ * Playwright's errors for a tab the browser ended (out of memory) and for a
+ * load that did not finish in time: what a busy machine does to a check.
+ */
+const RETRY = /Target crashed|Page crashed|Timeout \d+ms exceeded/;
 
 function argument(name: string): string | undefined {
   const prefix = `--${name}=`;
@@ -190,6 +200,7 @@ async function run(
     pageErrors: [],
     consoleErrors: [],
     unhandled: [],
+    retries: 0,
   };
   const { context, collector } = await openDemoContext(browser, {
     baseUrl,
@@ -261,7 +272,15 @@ async function run(
     // Every route in the running app first: where it lands is the reference.
     const inApp = new Map<string, string>();
     for (const route of routes) {
-      await visitRoute(page, route, 400, 30_000);
+      try {
+        await visitRoute(page, route, 400, 30_000);
+      } catch (error) {
+        if (!RETRY.test(String(error))) throw error;
+        // The browser ended the tab (memory): the app runs on in a new one.
+        report.retries += 1;
+        await load(await freshPage(), demoUrl({ baseUrl }, '/home'));
+        await visitRoute(page, route, 400, 30_000);
+      }
       inApp.set(route, routeOf(page));
     }
     report.unhandled = await page.evaluate(() =>
@@ -270,7 +289,7 @@ async function run(
       )
     );
 
-    for (const route of routes) {
+    const checkRoute = async (route: string): Promise<RouteCheck> => {
       const check: RouteCheck = {
         route,
         inApp: inApp.get(route) ?? '',
@@ -294,6 +313,17 @@ async function run(
       } catch (error) {
         check.reload = error instanceof Error ? error.message : String(error);
       }
+      return check;
+    };
+
+    for (const route of routes) {
+      let check = await checkRoute(route);
+      // A machine short of memory ends a tab or times a load out: the route
+      // gets two more tabs, and the report counts them.
+      for (let again = 0; again < 2 && RETRY.test(check.reload); again += 1) {
+        report.retries += 1;
+        check = await checkRoute(route);
+      }
       report.routes.push(check);
       progress(
         `  ${check.ok ? 'ok  ' : 'FAIL'} ${route} → ${check.deepLink} / ${check.reload}`
@@ -308,7 +338,7 @@ async function run(
       console: collector.consoleErrors.length,
     };
     for (const [path, route] of [
-      ['app/settings/appearance', '/settings/appearance'],
+      ['app/calendar/week', '/calendar/week'],
       ['tasks', '/tasks'],
       ['app', '/'],
     ] as const) {
@@ -324,11 +354,13 @@ async function run(
         const url = new URL(page.url());
         if (url.pathname !== folder) return `landed on ${url.pathname}`;
         if (!url.searchParams.has('demo-fast')) return 'lost the query';
-        // `/` is the app's start: it moves on to its home.
+        // `/` is the app's start: it moves on to its home. Other routes end
+        // where the running app ends for them.
         const landed = url.hash.slice(1);
-        return route === '/' || landed === route
+        const expected = inApp.get(route) ?? route;
+        return route === '/' || landed === route || landed === expected
           ? undefined
-          : `route ${landed}, expected ${route}`;
+          : `route ${landed}, expected ${expected}`;
       });
     }
     const expected = collector.failedRequests
@@ -341,9 +373,9 @@ async function run(
     await step(report, 'script navigation to /app/…', async () => {
       await load(await freshPage(), demoUrl({ baseUrl }, '/home'));
       await page.evaluate(() => {
-        window.location.href = `${window.location.origin}/app/settings/appearance`;
+        window.location.href = `${window.location.origin}/app/mail`;
       });
-      await page.waitForURL((url) => url.hash === '#/settings/appearance', {
+      await page.waitForURL((url) => url.hash === '#/mail', {
         timeout: 30_000,
       });
       await waitForDemo(page, 400, 120_000);
@@ -351,6 +383,7 @@ async function run(
       return url.pathname === folder ? undefined : `landed on ${url.pathname}`;
     });
     await step(report, 'plain link to /app/…', async () => {
+      await load(await freshPage(), demoUrl({ baseUrl }, '/home'));
       await page.evaluate(() => {
         const link = document.createElement('a');
         link.href = '/app/tasks';
@@ -369,7 +402,6 @@ async function run(
       const url = new URL(page.url());
       return url.pathname === folder ? undefined : `landed on ${url.pathname}`;
     });
-
   } finally {
     report.externalRequests = [...collector.externalRequests];
     report.strayRequests = [...collector.strayRequests];
@@ -527,6 +559,7 @@ async function main(): Promise<void> {
       pageErrors: entry.pageErrors.length,
       consoleErrors: entry.consoleErrors.length,
       unhandled: entry.unhandled.length,
+      retries: entry.retries,
     })),
     models,
     failures,

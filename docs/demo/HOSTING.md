@@ -61,15 +61,18 @@ verschiedenen Ordnern desselben Ursprungs teilen sich aus demselben Grund eine D
 | Server-Logik, eigene Antwort-Header | keine | nicht nötig, siehe unten |
 
 `scripts/demo-pages/pack.mjs` prüft beide Größen und bricht ab, wenn eine überschritten ist. Source-Maps sind im
-Pages-Build nicht enthalten (`VITE_DEMO_SOURCEMAP=false`); mit ihnen wären es 436 MB.
+Pages-Build nicht enthalten (`VITE_DEMO_SOURCEMAP=false`), und `pack.mjs` lässt `.map`-Dateien in jedem Fall weg.
 
 ### Was Pages nicht kann und warum es nicht fehlt
 
 - **Kein COOP/COEP.** Pages sendet keine `Cross-Origin-Opener-Policy`- und `Cross-Origin-Embedder-Policy`-Header. Die
-  Seite ist deshalb nicht „cross-origin isolated“, und `SharedArrayBuffer` gibt es nicht. In der App braucht das nur
-  der Browser-Cache für GraphQL (SQLite in einem Worker). Er ist im Demo-Modus abgeschaltet
-  (`VITE_DISABLE_BROWSER_TURSO_CACHE=true`), weil er auch unter `file://` nicht läuft. Geprüft:
-  `crossOriginIsolated === false`, `typeof SharedArrayBuffer === 'undefined'`, die App startet und alle Routen laden.
+  Seite ist deshalb nicht „cross-origin isolated“, und `SharedArrayBuffer` gibt es nicht. Der Demo-Build braucht
+  beides nicht: Kein WASM-Modul verwendet geteilten Speicher, `SharedArrayBuffer` kommt im Build nur in
+  Typprüfungen vor (`typeof SharedArrayBuffer`), und `crossOriginIsolated` schaltet allein eine Speichermessung der
+  Telemetrie frei, die dann ausbleibt. Das gilt auch für die lokale KI (WebLLM rechnet im Haupt-Thread auf WebGPU).
+  Der Browser-Cache für GraphQL (SQLite in einem Worker) ist im Demo-Modus ohnehin abgeschaltet
+  (`VITE_DISABLE_BROWSER_TURSO_CACHE=true`). Geprüft auf der gepackten Website: `crossOriginIsolated === false`,
+  `typeof SharedArrayBuffer === 'undefined'`, die App startet und alle Routen laden.
 - **WebAssembly.** Pages liefert `.wasm` als `application/wasm` aus; damit funktioniert das Kompilieren beim Laden.
   Zwölf WASM-Module gehören zum Build (Loro, Dokument-, Tabellen- und Präsentationsformate, lokale Suche).
 - **WebGPU** braucht keine besonderen Header, nur eine sichere Herkunft. Pages liefert über HTTPS.
@@ -173,6 +176,12 @@ Das ist **auf GitHub-Runnern nicht erprobt** und beim ersten Lauf schwer:
 - Der Vite-Build braucht etwa 8 GB Arbeitsspeicher. Standard-Runner für private Repositories haben 7 GB; dafür gibt es
   die Eingabe `runner` (größerer Runner).
 - `bun install` braucht Zugriff auf alle Pakete aus `bun.lock`.
+- `bun install --frozen-lockfile` installiert dort auch die Pakete `@openuidev/*`, die der Build für die
+  OpenUI-Vorschau braucht. Lokale Checkouts ohne diese Pakete brechen im Build ab
+  ([BRANCHES.md](BRANCHES.md), „Bekannte Lücken“).
+- Der Workflow ist von Hand geschrieben. Die Prüfung `cargo x workflows` des Upstream-Projekts meldet jede
+  Workflow-Datei, die nicht aus dem Generator stammt; das gilt schon für `self-host-images.yml` und nun auch für
+  diese Datei. Wer diese Prüfung im eigenen CI laufen lässt, muss den Workflow dort als Modul nachtragen.
 
 ### Alternative: einen fertigen Build veröffentlichen
 
@@ -201,7 +210,8 @@ MACRO_DEPS="$PWD" node scripts/offline-html/pack.cjs apps/web/dist Macro-Offline
 gh release create offline-demo-<datum>-<commit> Macro-Offline.html
 ```
 
-Auf der Pages-Website kann ein Link auf den Release-Anhang stehen. Die lokale KI nutzt in der HTML-Datei immer einen
+Der Link auf den Release-Anhang gehört in die README oder dorthin, wo die Adresse der Demo weitergegeben wird: Die
+Demo-Seite selbst öffnet keine fremden Adressen. Die lokale KI nutzt in der HTML-Datei immer einen
 lokalen Modellordner: Eine Seite unter `file://` kann keine Nachbardateien laden.
 
 ## Prüfen
