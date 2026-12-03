@@ -73,3 +73,7 @@ gha-creds-*.json
 # Python bytecode from tooling/pii and other scripts.
 **/__pycache__/
 **/*.pyc
+
+# Packed static demo site (scripts/demo-pages/pack.mjs); see docs/demo/HOSTING.md.
+/site/
+/site.report.json
