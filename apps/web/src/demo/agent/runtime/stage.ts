@@ -18,7 +18,13 @@ export type StageState = {
   bubble: string | undefined;
   /** A short remark under the narration, e.g. a skipped step. */
   note: string | undefined;
+  /** The element the cursor works on or points at, in window coordinates. */
+  focus: FocusRect | undefined;
+  /** Characters are being typed. */
+  typing: boolean;
 };
+
+export type FocusRect = { x: number; y: number; width: number; height: number };
 
 export type Stage = {
   state: StageState;
@@ -30,6 +36,9 @@ export type Stage = {
   press: () => void;
   say: (text: string | undefined) => void;
   note: (text: string | undefined) => void;
+  /** Marks what the cursor works on; undefined once it is done there. */
+  focus: (element: Element | undefined) => void;
+  typing: (typing: boolean) => void;
 };
 
 const MIN_FLIGHT_MS = 260;
@@ -101,6 +110,8 @@ export function createStage(): Stage {
     presses: 0,
     bubble: undefined,
     note: undefined,
+    focus: undefined,
+    typing: false,
   });
 
   const show = (kind: PointerKind) => {
@@ -151,10 +162,29 @@ export function createStage(): Stage {
     state,
     show,
     hide: () =>
-      setState({ visible: false, bubble: undefined, note: undefined }),
+      setState({
+        visible: false,
+        bubble: undefined,
+        note: undefined,
+        focus: undefined,
+        typing: false,
+      }),
     moveTo,
     press: () => setState('presses', (count) => count + 1),
     say: (text) => setState({ bubble: text, note: undefined }),
     note: (text) => setState('note', text),
+    focus: (element) => {
+      const rect = element?.getBoundingClientRect();
+      setState(
+        'focus',
+        rect && {
+          x: rect.left,
+          y: rect.top,
+          width: rect.width,
+          height: rect.height,
+        }
+      );
+    },
+    typing: (typing) => setState('typing', typing),
   };
 }

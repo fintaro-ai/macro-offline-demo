@@ -137,11 +137,13 @@ export function createDriver(options: DriverOptions): AgentDriver {
     const spec = resolveLazy(target);
     const element = await locate(spec, env);
     await reach(element, spec, env);
+    stage.focus(element);
     await stage.moveTo(aimPoint(element), env);
 
     // The page may have moved under the flight (a list loading above).
     const hit = await reach(element, spec, env);
     const point = aimPoint(element);
+    stage.focus(element);
     await stage.moveTo(point, env);
     if (pointer === 'mouse') hover(hit, point);
     return { hit, point };
@@ -155,7 +157,25 @@ export function createDriver(options: DriverOptions): AgentDriver {
     const release = pressPointer(hit, point, pointer);
     await tick(PRESS_HOLD_MS, env.signal);
     release();
+    // What was pressed may be gone or elsewhere now.
+    stage.focus(undefined);
     await env.sleep(AFTER_CLICK_MS);
+  };
+
+  const typeCharacters = async (text: string, env: StepEnv) => {
+    let typed = 0;
+    for (const character of text) {
+      if (!typeCharacter(character)) {
+        throw new AgentStepError('nothing that takes text has the focus');
+      }
+      typed += 1;
+      const pauseMs = /[\s.,:;!?]/.test(character)
+        ? TYPE_BREAK_MS
+        : TYPE_DELAY_MS;
+      await env.sleep(pauseMs);
+      // Skipping ahead still lets the page render now and then.
+      if (env.instant() && typed % 12 === 0) await tick(0, env.signal);
+    }
   };
 
   const typeText = async (
@@ -180,18 +200,13 @@ export function createDriver(options: DriverOptions): AgentDriver {
     }
 
     const text = typeof step.text === 'function' ? step.text() : step.text;
-    let typed = 0;
-    for (const character of text) {
-      if (!typeCharacter(character)) {
-        throw new AgentStepError('nothing that takes text has the focus');
-      }
-      typed += 1;
-      const pauseMs = /[\s.,:;!?]/.test(character)
-        ? TYPE_BREAK_MS
-        : TYPE_DELAY_MS;
-      await env.sleep(pauseMs);
-      // Skipping ahead still lets the page render now and then.
-      if (env.instant() && typed % 12 === 0) await tick(0, env.signal);
+    stage.focus(document.activeElement ?? undefined);
+    stage.typing(true);
+    try {
+      await typeCharacters(text, env);
+    } finally {
+      stage.typing(false);
+      stage.focus(undefined);
     }
     await tick(30, env.signal);
   };
@@ -251,6 +266,7 @@ export function createDriver(options: DriverOptions): AgentDriver {
 
   const perform = async (step: AgentStep, env: StepEnv): Promise<void> => {
     if (step.kind === 'navigate') {
+      stage.focus(undefined);
       if (!routeMatches(step.route)) location.hash = `#${step.route}`;
       await waitForStep(
         { kind: 'waitFor', route: step.route, idle: true },
