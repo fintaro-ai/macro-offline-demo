@@ -145,7 +145,11 @@ node scripts/demo-pages/pack.mjs apps/web/dist site --models=models
 
 Modelldateien werden nie eingecheckt. Der Workflow lädt sie beim Bauen herunter, wenn die Eingabe `models` gesetzt
 ist. Die Größen der 0.5B-Dateien stammen aus dem Modellkatalog (`src/demo/ai/local/catalog.ts`) und der Größe der
-Einbettungstabelle; mit echten 0.5B-Dateien wurde `pack.mjs` hier nicht ausgeführt.
+Einbettungstabelle. Geprüft wurde der Weg mit einem Ordner aus Platzhalterdateien im Format von `fetch-model.ts`
+(`manifest.json`, `mlc-chat-config.json`, Modellbibliothek): `pack.mjs --models` übernimmt ihn nach `models/`, die
+Seite trägt `<meta name="macro-demo-models">`, und `static-hosting.spec.ts --models` (Chromium mit WebGPU) findet das
+Modell, liest `models/<id>/mlc-chat-config.json` mit Status 200 und sieht keine Anfrage außerhalb des Ordners. Mit
+echten 295-MB-Gewichten und einer Grafikkarte wurde das Laden und Antworten hier nicht ausgeführt.
 
 ## Der Workflow
 
@@ -177,8 +181,15 @@ Das ist **auf GitHub-Runnern nicht erprobt** und beim ersten Lauf schwer:
   die Eingabe `runner` (größerer Runner).
 - `bun install` braucht Zugriff auf alle Pakete aus `bun.lock`.
 - `bun install --frozen-lockfile` installiert dort auch die Pakete `@openuidev/*`, die der Build für die
-  OpenUI-Vorschau braucht. Lokale Checkouts ohne diese Pakete brechen im Build ab
-  ([BRANCHES.md](BRANCHES.md), „Bekannte Lücken“).
+  OpenUI-Vorschau braucht, und genau eine Version von `@tanstack/react-table` (8.21.3, so im Lockfile). Der Schritt
+  „Check the installed packages“ (`scripts/demo-pages/preflight.mjs`) bricht ab, bevor die lange WASM-Kompilierung
+  beginnt, wenn ein `@openuidev/*`-Paket fehlt, nur ein lokaler Platzhalter ist oder die Tabellenbibliothek doppelt
+  vorliegt.
+- **Lokal ohne diese Pakete** (Sandbox ohne Zugriff auf die Registry): Ein Build bricht in Rolldown ab. Dann die
+  Pakete aus dem Lockfile installieren, oder mit einer Wegwerf-Vite-Konfiguration **außerhalb des Repositorys** bauen,
+  die `@openuidev/react-ui` auf eine leere Attrappe abbildet (die OpenUI-Vorschau ist dann leer, sonst nichts). Eine
+  solche Attrappe wird nie eingecheckt und nie veröffentlicht; `preflight.mjs` lehnt sie ab. Die Pakete mit `npm`
+  nachzuladen ist keine Lösung: `@openuidev/react-ui` zieht dann eine zweite Version der Tabellenbibliothek herein.
 - Der Workflow ist von Hand geschrieben. Die Prüfung `cargo x workflows` des Upstream-Projekts meldet jede
   Workflow-Datei, die nicht aus dem Generator stammt; das gilt schon für `self-host-images.yml` und nun auch für
   diese Datei. Wer diese Prüfung im eigenen CI laufen lässt, muss den Workflow dort als Modul nachtragen.
@@ -205,10 +216,17 @@ liegen. Sie wird als Release-Anhang veröffentlicht (bis 2 GB je Datei), wie die
 `offline-demo-…`-Releases:
 
 ```sh
-(cd apps/web && bunx vite build --mode demo --base ./)       # oder: VITE_DEMO_BASE=./ … wie oben
+(cd apps/web && bun run demo:pages:build)                          # derselbe relative Build wie oben
 MACRO_DEPS="$PWD" node scripts/offline-html/pack.cjs apps/web/dist Macro-Offline.html
 gh release create offline-demo-<datum>-<commit> Macro-Offline.html
 ```
+
+Geprüft: Aus demselben Build (`demo:pages:build`) entsteht eine Datei von 307 MB (2 046 Module, 28 Worker, 31 Styles,
+0 nicht aufgelöste Verweise, rund 35 s). Per `file://` geöffnet, startet sie auf Desktop und Handy bis „Home“, die Routen
+`#/mail`, `#/tasks` und `#/settings/account` laden, es gibt 0 Anfragen nach außen, 0 Seitenfehler und 0 fehlgeschlagene
+`file:`-Anfragen. `pack.cjs` braucht `es-module-lexer`, `acorn` und `esbuild`; `MACRO_DEPS` zeigt auf den Ordner, dessen
+`node_modules` sie enthält (im Repository: das Wurzelverzeichnis). Die esbuild-Warnungen zu `module.exports` in
+`pdf.sandbox-*.js` sind harmlos.
 
 Der Link auf den Release-Anhang gehört in die README oder dorthin, wo die Adresse der Demo weitergegeben wird: Die
 Demo-Seite selbst öffnet keine fremden Adressen. Die lokale KI nutzt in der HTML-Datei immer einen
