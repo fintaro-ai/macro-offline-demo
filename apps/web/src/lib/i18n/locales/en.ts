@@ -14,6 +14,7 @@ import agentSetup from './en/agent-setup';
 import agentThreadReplies from './en/agent-thread-replies';
 import agentWork from './en/agent-work';
 import appearance from './en/appearance';
+import bookingUx from './en/booking-ux';
 import brandingStudio from './en/branding-studio';
 import artifacts from './en/artifacts';
 import calendar from './en/calendar';
@@ -100,6 +101,7 @@ export default {
   agentCards,
   agentDashboards,
   appearance,
+  bookingUx,
   brandingStudio,
   agentControls,
   agentFeedback,

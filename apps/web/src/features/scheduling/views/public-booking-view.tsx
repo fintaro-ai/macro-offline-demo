@@ -1,9 +1,11 @@
 import { Show } from 'solid-js';
 import { BookingPicker } from '../components/booking-picker';
+import { BookingPickerNext } from '../components/booking-picker-next';
 import { PublicBookingLayout } from '../components/public-booking-layout';
 import { PublicBookingProfile } from '../components/public-booking-profile';
 import type { BookingReceipt, PublicEvent, PublicProfile } from '../core/types';
 import type { BookingSource } from '../primitives/booking-flow';
+import { useBookingQuickWins } from '../primitives/booking-quick-wins';
 
 export function PublicBookingView(props: {
   profile: PublicProfile;
@@ -14,6 +16,7 @@ export function PublicBookingView(props: {
   /** Shown inside another Macro page, which already carries the Macro name. */
   embedded?: boolean;
 }) {
+  const quickWins = useBookingQuickWins();
   return (
     <main class="flex min-h-screen flex-col overflow-y-auto bg-panel">
       <PublicBookingLayout embedded={props.embedded}>
@@ -27,12 +30,24 @@ export function PublicBookingView(props: {
           }
         >
           {(event) => (
-            <BookingPicker
-              profile={props.profile}
-              event={event()}
-              source={props.source}
-              onReceipt={props.onReceipt}
-            />
+            <Show
+              when={quickWins()}
+              fallback={
+                <BookingPicker
+                  profile={props.profile}
+                  event={event()}
+                  source={props.source}
+                  onReceipt={props.onReceipt}
+                />
+              }
+            >
+              <BookingPickerNext
+                profile={props.profile}
+                event={event()}
+                source={props.source}
+                onReceipt={props.onReceipt}
+              />
+            </Show>
           )}
         </Show>
       </PublicBookingLayout>

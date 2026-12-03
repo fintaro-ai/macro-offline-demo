@@ -1,0 +1,204 @@
+process.env.TZ = 'UTC';
+
+import { cleanup, render, screen, waitFor } from '@solidjs/testing-library';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BookingReceipt, PublicEvent, PublicProfile } from '../core/types';
+import type { BookingSource } from '../primitives/booking-flow';
+import { BookingPickerNext } from './booking-picker-next';
+
+// The scheduling project has no SVG loader for the combobox's icons, and the
+// time zone picker is not under test here.
+vi.mock('@app/features/reminders/TimezoneSelect', () => ({
+  TimezoneSelect: (props: { value: string }) => <span>{props.value}</span>,
+}));
+
+const intro: PublicEvent = {
+  id: 'event-intro',
+  title: 'Intro call',
+  slug: 'intro',
+  description: '',
+  durationMinutes: 30,
+  location: '',
+  macroCall: false,
+  googleMeet: true,
+  questions: [],
+  requiresConfirmation: false,
+  mode: 'individual',
+};
+const profile: PublicProfile = {
+  id: 'profile-ada',
+  name: 'Ada Lovelace',
+  description: '',
+  eventTypes: [intro],
+};
+const at = (iso: string) => ({
+  startsAt: iso,
+  endsAt: new Date(Date.parse(iso) + 30 * 60_000).toISOString(),
+});
+const receipt: BookingReceipt = {
+  booking: {
+    id: 'booking-1',
+    eventTypeId: 'event-intro',
+    title: 'Intro call',
+    name: 'Grace Hopper',
+    email: 'grace@example.com',
+    startsAt: '2026-10-07T09:00:00Z',
+    endsAt: '2026-10-07T09:30:00Z',
+    timeZone: 'UTC',
+    hosts: ['Ada Lovelace'],
+    status: 'confirmed',
+    attendance: 'unknown',
+    rescheduleCount: 0,
+    rescheduledAt: null,
+    location: 'Google Meet',
+    answers: {},
+  },
+  token: 'receipt-token',
+  scheduleTimeZone: 'UTC',
+};
+
+/** Open on the 7th and the 12th of October 2026, nothing else. */
+function source(): BookingSource {
+  return {
+    slots: vi.fn(async (_profile, _event, day: string) => {
+      if (day === '2026-10-07')
+        return [
+          at('2026-10-07T09:00:00Z'),
+          at('2026-10-07T13:30:00Z'),
+          at('2026-10-07T18:00:00Z'),
+        ];
+      if (day === '2026-10-12') return [at('2026-10-12T10:00:00Z')];
+      return [];
+    }),
+    book: vi.fn().mockResolvedValue(receipt),
+  };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-10-05T12:00:00Z'));
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe('BookingPickerNext', () => {
+  it('opens on the first open day with times grouped by part of day', async () => {
+    render(() => (
+      <BookingPickerNext
+        profile={profile}
+        event={intro}
+        source={source()}
+        onReceipt={vi.fn()}
+      />
+    ));
+    const nine = await screen.findByRole('button', { name: /Book 9:00/ });
+    expect(nine).toBeTruthy();
+    expect(screen.getByText('Morning')).toBeTruthy();
+    expect(screen.getByText('Afternoon')).toBeTruthy();
+    expect(screen.getByText('Evening')).toBeTruthy();
+    expect(
+      screen
+        .getByRole('button', { name: 'Wednesday, October 7, 2026' })
+        .getAttribute('aria-pressed')
+    ).toBe('true');
+  });
+
+  it('switches between the 12- and 24-hour clock', async () => {
+    const user = userEvent.setup();
+    render(() => (
+      <BookingPickerNext
+        profile={profile}
+        event={intro}
+        source={source()}
+        onReceipt={vi.fn()}
+      />
+    ));
+    await screen.findByRole('button', { name: /Book 1:30\sPM/ });
+    await user.click(screen.getByRole('radio', { name: '24h' }));
+    expect(screen.getByRole('button', { name: 'Book 13:30' })).toBeTruthy();
+  });
+
+  it('jumps from a full day to the next open one', async () => {
+    const user = userEvent.setup();
+    render(() => (
+      <BookingPickerNext
+        profile={profile}
+        event={intro}
+        source={source()}
+        onReceipt={vi.fn()}
+      />
+    ));
+    await screen.findByRole('button', { name: /Book 9:00/ });
+    await user.click(
+      screen.getByRole('button', { name: 'Thursday, October 8, 2026' })
+    );
+    await screen.findByText('No free times on this day.');
+    await user.click(screen.getByRole('button', { name: 'Next open day' }));
+    await screen.findByRole('button', { name: /Book 10:00/ });
+    expect(
+      screen
+        .getByRole('button', { name: 'Monday, October 12, 2026' })
+        .getAttribute('aria-pressed')
+    ).toBe('true');
+  });
+
+  it('walks the month with the arrow keys', async () => {
+    const user = userEvent.setup();
+    render(() => (
+      <BookingPickerNext
+        profile={profile}
+        event={intro}
+        source={source()}
+        onReceipt={vi.fn()}
+      />
+    ));
+    await screen.findByRole('button', { name: /Book 9:00/ });
+    screen.getByRole('button', { name: 'Wednesday, October 7, 2026' }).focus();
+    await user.keyboard('{ArrowDown}');
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute('aria-label')).toBe(
+        'Wednesday, October 14, 2026'
+      )
+    );
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+    // The 30th of September is past: focus stays on the 7th.
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute('aria-label')).toBe(
+        'Wednesday, October 7, 2026'
+      )
+    );
+  });
+
+  it('books the chosen time and hands back the receipt', async () => {
+    const user = userEvent.setup();
+    const onReceipt = vi.fn();
+    const bookings = source();
+    render(() => (
+      <BookingPickerNext
+        profile={profile}
+        event={intro}
+        source={bookings}
+        onReceipt={onReceipt}
+      />
+    ));
+    await user.click(await screen.findByRole('button', { name: /Book 9:00/ }));
+    await user.type(screen.getByLabelText('Name'), 'Grace Hopper');
+    await user.type(
+      screen.getByLabelText('Email address'),
+      'grace@example.com'
+    );
+    await user.click(screen.getByRole('button', { name: 'Confirm booking' }));
+    await waitFor(() => expect(onReceipt).toHaveBeenCalledWith(receipt));
+    expect(bookings.book).toHaveBeenCalledWith(
+      'profile-ada',
+      'event-intro',
+      expect.objectContaining({
+        startsAt: '2026-10-07T09:00:00Z',
+        name: 'Grace Hopper',
+      })
+    );
+  });
+});
