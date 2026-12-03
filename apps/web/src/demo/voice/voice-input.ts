@@ -182,6 +182,15 @@ type Engine = {
   info: VoiceEngineInfo;
 };
 
+/**
+ * What a pass costs until passes were measured: WebGPU reads in a fraction
+ * of a second, WebAssembly needs seconds, fewer with threads.
+ */
+function expectedPassMs(info: VoiceEngineInfo): number {
+  if (info.device === 'webgpu') return 400;
+  return info.threads > 1 ? 1500 : 3000;
+}
+
 export function createVoiceInput(
   options: VoiceInputOptions = {},
   overrides: Partial<VoiceInputDependencies> = {}
@@ -302,6 +311,12 @@ export function createVoiceInput(
       passAudioMs.delete(message.job);
       scheduler.result(message);
       settle();
+    } else if (message.type === 'device') {
+      if (!engine) return;
+      engine.info = { ...engine.info, device: message.device };
+      scheduler.expectPassMs(expectedPassMs(engine.info));
+      // Listeners read the engine again with a state notification.
+      states.emit(state);
     } else if (message.type === 'job-error') {
       console.warn('[demo voice] a pass failed:', message.detail);
       scheduler.jobFailed(message.job);
@@ -416,15 +431,7 @@ export function createVoiceInput(
         return false;
       }
       engine = started;
-      // Until passes are measured: WebGPU reads in a fraction of a second,
-      // WebAssembly needs seconds, fewer with threads.
-      scheduler.expectPassMs(
-        started.info.device === 'webgpu'
-          ? 400
-          : started.info.threads > 1
-            ? 1500
-            : 3000
-      );
+      scheduler.expectPassMs(expectedPassMs(started.info));
       setState('ready');
       return true;
     } catch (problem) {

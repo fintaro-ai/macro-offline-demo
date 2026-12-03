@@ -107,5 +107,7 @@ export type FromDecoder =
       language: SpokenLanguage;
       decodeMs: number;
     }
+  /** The engine left the GPU after `ready`; later passes run on this device. */
+  | { type: 'device'; device: 'webgpu' | 'wasm' }
   | { type: 'job-error'; job: number; detail: string }
   | { type: 'error'; detail: string };

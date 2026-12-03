@@ -276,7 +276,12 @@ async function runEars(init: EarsInit): Promise<void> {
 
 // ------------------------------------------------------------- decoder
 
-type GpuNavigator = WorkerNavigator & {
+/**
+ * The part of WebGPU read here, spelled out: the type libraries differ in
+ * whether the worker's navigator has `gpu` and where an adapter says that it
+ * is a software one.
+ */
+type GpuNavigator = {
   gpu?: {
     requestAdapter(options?: { powerPreference?: string }): Promise<{
       isFallbackAdapter?: boolean;
@@ -294,7 +299,9 @@ async function chooseDevice(
 ): Promise<'webgpu' | 'wasm'> {
   if (preference === 'wasm') return 'wasm';
   try {
-    const adapter = await (navigator as GpuNavigator).gpu?.requestAdapter({
+    const adapter = await (
+      navigator as unknown as GpuNavigator
+    ).gpu?.requestAdapter({
       powerPreference: 'high-performance',
     });
     if (!adapter) return 'wasm';
@@ -446,6 +453,12 @@ async function transcribeWithFallback(
   }
 }
 
+/**
+ * A warmed-up WebGPU pass over one second of audio that takes longer than
+ * this gains nothing over WebAssembly (a weak or software-backed adapter).
+ */
+const WEBGPU_KEEP_MS = 2500;
+
 async function runDecoder(init: DecoderInit): Promise<void> {
   const post = (message: FromDecoder) => scope.postMessage(message);
   const started = performance.now();
@@ -468,12 +481,33 @@ async function runDecoder(init: DecoderInit): Promise<void> {
     device = 'wasm';
     whisper = await loadWhisper(init, device);
   }
+  /** Gives up on the GPU: the same model again, on WebAssembly. */
+  const useWasm = async (reason: string) => {
+    console.warn('[demo voice] WebGPU dropped, using WebAssembly:', reason);
+    const previous = whisper.model;
+    device = 'wasm';
+    whisper = await loadWhisper(init, 'wasm');
+    try {
+      await previous.dispose();
+    } catch {
+      // Its memory goes with the worker at the latest.
+    }
+  };
   if (device === 'webgpu') {
     // The first pass compiles the GPU's shaders; do it before anyone speaks.
+    // The second shows what a pass costs from then on: a GPU that fails
+    // here, or is no faster than the processor, is not used.
+    const silence = new Float32Array(SAMPLE_RATE);
     try {
-      await transcribe(whisper, new Float32Array(SAMPLE_RATE), 'en');
-    } catch {
-      // A failed warm-up shows again, with its reason, on the first real pass.
+      await transcribeWithFallback(whisper, silence, 'en');
+      const began = performance.now();
+      await transcribeWithFallback(whisper, silence, 'en');
+      const passMs = Math.round(performance.now() - began);
+      if (init.device === 'auto' && passMs > WEBGPU_KEEP_MS) {
+        await useWasm(`a pass took ${passMs} ms`);
+      }
+    } catch (error) {
+      await useWasm(describe(error));
     }
   }
 
@@ -484,12 +518,20 @@ async function runDecoder(init: DecoderInit): Promise<void> {
     message: Extract<ToDecoder, { type: 'transcribe' }>
   ) => {
     const began = performance.now();
+    const read = () =>
+      transcribeWithFallback(whisper, message.audio, message.language);
     try {
-      const result = await transcribeWithFallback(
-        whisper,
-        message.audio,
-        message.language
-      );
+      let result: Awaited<ReturnType<typeof read>>;
+      try {
+        result = await read();
+      } catch (error) {
+        if (device !== 'webgpu') throw error;
+        // A GPU that fails in mid-use (lost device, driver): once more on
+        // WebAssembly, where every later pass runs too.
+        await useWasm(describe(error));
+        post({ type: 'device', device: 'wasm' });
+        result = await read();
+      }
       post({
         type: 'result',
         job: message.job,
