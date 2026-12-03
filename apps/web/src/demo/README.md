@@ -541,6 +541,10 @@ could do.
 ```sh
 # Unit tests: matcher, runner state machine, target resolution.
 bunx vitest run --project demo src/demo/agent
+# The effects at reading speed: a screen recording, stills of it, and frame times.
+bun src/demo/agent/fx/fx-check.ts http://localhost:3005/ \
+  [--chapters=<id>,…] [--viewport=desktop|phone] [--locale=de|en] [--speed=1] \
+  [--motion=reduce] [--scheme=dark] [--out=<dir>]
 # In a browser: every chapter and one request per command, desktop and phone, DE and EN.
 bun src/demo/agent/e2e/agent-e2e.ts http://localhost:3005/ \
   [--viewport=desktop|phone] [--locale=de|en] [--chapters=<id>,…] [--only=<command id>,…] \
