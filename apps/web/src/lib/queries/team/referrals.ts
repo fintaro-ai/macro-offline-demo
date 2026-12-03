@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Telemetry } from '@macro-inc/observability';
@@ -46,14 +47,12 @@ export function useSendReferralInvitesMutation() {
     mutationFn: sendReferralInvites,
     onSuccess: ({ sent, failed }: ReferralInvitesResult) => {
       if (sent.length > 0) {
-        toast.success(
-          sent.length === 1
-            ? 'Invite sent successfully'
-            : `${sent.length} invites sent successfully`
-        );
+        toast.success(t('queryToasts.invitesSent', { count: sent.length }));
       }
       if (failed.length > 0) {
-        toast.failure(`Couldn't invite ${failed.join(', ')}`);
+        toast.failure(
+          t('queryToasts.inviteFailedFor', { emails: failed.join(', ') })
+        );
       }
     },
   }));

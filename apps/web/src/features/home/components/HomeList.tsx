@@ -1,5 +1,6 @@
 import { useInlinePreviewLayout } from '@app/components/view-shell/use-inline-preview-layout';
 import { TutorialSidebarItem } from '@app/features/video-tutorials';
+import { t } from '@app/lib/i18n';
 import { usePending } from '@app/observability/flow';
 import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import { markRowNotificationsSeenOnOpen } from '@notifications/mark-row-seen';
@@ -592,7 +593,7 @@ export function HomeList(props: HomeListProps) {
       <div
         ref={setListRoot}
         role="grid"
-        aria-label="Home"
+        aria-label={t('home.title')}
         aria-busy={source.isLoading() || source.isLoadingMore()}
         aria-multiselectable="true"
         aria-activedescendant={list.focus.key()}
@@ -611,7 +612,7 @@ export function HomeList(props: HomeListProps) {
                 class="underline"
                 onClick={() => fireAndForget(source.refresh(), 'home')}
               >
-                Retry
+                {t('common.retry')}
               </button>
             </div>
           )}
@@ -664,13 +665,13 @@ export function HomeList(props: HomeListProps) {
                   }}
                   class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto pb-[max(1rem,var(--mobile-content-inset-bottom,0px))] touch:pt-(--mobile-content-inset-top) text-sm text-ink-muted"
                 >
-                  <span>Home couldn’t be loaded.</span>
+                  <span>{t('home.loadFailed')}</span>
                   <Button
                     variant="secondary"
                     size="sm"
                     onClick={() => fireAndForget(source.refresh(), 'home')}
                   >
-                    Try again
+                    {t('home.tryAgain')}
                   </Button>
                 </div>
               </Match>

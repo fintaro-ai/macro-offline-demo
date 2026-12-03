@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { UrqlQueryResult } from '@app/lib/urql-solid/types';
 import { toast } from '@core/component/Toast/Toast';
 import { useIsAuthenticated } from '@core/context/user';
@@ -209,7 +210,7 @@ type DeletePropertyDefinitionParams = {
   definitionId: string;
 };
 
-const deleteFailed = () => toast.failure('Failed to delete property');
+const deleteFailed = () => toast.failure(t('queryToasts.deletePropertyFailed'));
 
 export function useDeletePropertyDefinitionMutation(
   callbacks?: CatalogMutationCallbacks<void, DeletePropertyDefinitionParams>
@@ -246,7 +247,7 @@ export function useCreatePropertyDefinitionMutation(
         console.error('Failed to create property definition', error);
         // The caller says why a name or an option value was refused.
         if (isCatalogErrorCode(error, 'CONFLICT')) return;
-        toast.failure('Failed to create property');
+        toast.failure(t('queryToasts.createPropertyFailed'));
       },
     },
     callbacks

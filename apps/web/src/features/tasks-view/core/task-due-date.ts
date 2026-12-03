@@ -1,14 +1,45 @@
+import { t } from '@app/lib/i18n';
 import { TZDate } from '@date-fns/tz';
 import { addDays, format, isMatch, parse, startOfDay } from 'date-fns';
 import { match } from 'ts-pattern';
 
 export const TASK_DUE_DATE_BUCKETS = [
-  { id: 'overdue', label: 'Overdue' },
-  { id: 'today', label: 'Today' },
-  { id: 'tomorrow', label: 'Tomorrow' },
-  { id: 'next_7_days', label: 'Next 7 days' },
-  { id: 'later', label: 'Later' },
-  { id: 'no_due_date', label: 'No due date' },
+  {
+    id: 'overdue',
+    get label() {
+      return t('tasksView.bucketOverdue');
+    },
+  },
+  {
+    id: 'today',
+    get label() {
+      return t('tasksView.bucketToday');
+    },
+  },
+  {
+    id: 'tomorrow',
+    get label() {
+      return t('tasksView.bucketTomorrow');
+    },
+  },
+  {
+    id: 'next_7_days',
+    get label() {
+      return t('tasksView.bucketNext7Days');
+    },
+  },
+  {
+    id: 'later',
+    get label() {
+      return t('tasksView.bucketLater');
+    },
+  },
+  {
+    id: 'no_due_date',
+    get label() {
+      return t('tasksView.bucketNoDueDate');
+    },
+  },
 ] as const;
 
 export type TaskDueDateBucket = (typeof TASK_DUE_DATE_BUCKETS)[number]['id'];
@@ -194,12 +225,42 @@ export function isTaskDueDateBucket(value: string): value is TaskDueDateBucket {
  * rather than being overdue.
  */
 export const TASK_START_DATE_BUCKETS = [
-  { id: 'started', label: 'Started' },
-  { id: 'today', label: 'Today' },
-  { id: 'tomorrow', label: 'Tomorrow' },
-  { id: 'next_7_days', label: 'Next 7 days' },
-  { id: 'later', label: 'Later' },
-  { id: 'no_start_date', label: 'No start date' },
+  {
+    id: 'started',
+    get label() {
+      return t('tasksView.bucketStarted');
+    },
+  },
+  {
+    id: 'today',
+    get label() {
+      return t('tasksView.bucketToday');
+    },
+  },
+  {
+    id: 'tomorrow',
+    get label() {
+      return t('tasksView.bucketTomorrow');
+    },
+  },
+  {
+    id: 'next_7_days',
+    get label() {
+      return t('tasksView.bucketNext7Days');
+    },
+  },
+  {
+    id: 'later',
+    get label() {
+      return t('tasksView.bucketLater');
+    },
+  },
+  {
+    id: 'no_start_date',
+    get label() {
+      return t('tasksView.bucketNoStartDate');
+    },
+  },
 ] as const;
 
 export type TaskStartDateBucket =

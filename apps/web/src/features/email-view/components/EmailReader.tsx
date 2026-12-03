@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { SplitRouter } from '@app/lib/split-router';
 import { useHotkeyDOMScope } from '@core/hotkey/hotkeys';
 import { isScopeInActiveBranch } from '@core/hotkey/utils';
@@ -9,9 +10,9 @@ export function EmailReaderEmpty() {
   return (
     <div class="flex size-full min-h-0 min-w-0 flex-col items-center justify-center gap-1 px-6 text-center">
       <EnvelopeOpenIcon class="mb-2 size-6 text-ink-extra-muted" />
-      <p class="text-sm text-ink-muted">No conversation selected</p>
+      <p class="text-sm text-ink-muted">{t('mailView.noConversation')}</p>
       <p class="text-xs text-ink-extra-muted">
-        Pick one from the list, or move with j and k
+        {t('mailView.pickConversation')}
       </p>
     </div>
   );
@@ -33,7 +34,7 @@ export function EmailReader(props: {
     <div
       ref={attachHotkeys}
       role="region"
-      aria-label="Reading pane"
+      aria-label={t('mailView.readingPane')}
       class="size-full min-h-0 min-w-0"
     >
       <EmailReaderPaneContext.Provider

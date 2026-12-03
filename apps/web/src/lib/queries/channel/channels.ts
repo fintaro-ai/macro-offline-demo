@@ -1,4 +1,5 @@
 import { analytics } from '@app/lib/analytics';
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
@@ -168,15 +169,15 @@ export function usePatchChannelMutation(callbacks?: PatchChannelCallbacks) {
           }
           toast.success(
             vars.convert_to_team_channel === true
-              ? 'Channel converted to a team channel'
+              ? t('queryToasts.channelConverted')
               : vars.auto_join_team
-                ? 'Team auto-join enabled'
-                : 'Team auto-join disabled'
+                ? t('queryToasts.teamAutoJoinOn')
+                : t('queryToasts.teamAutoJoinOff')
           );
         },
         onError: (error) => {
           console.error('failed to update channel settings', error);
-          toast.failure('Failed to update channel settings');
+          toast.failure(t('queryToasts.channelSettingsFailed'));
         },
         onSettled: (_data, _error, variables, _result, context) => {
           if (isCurrentQueryAccount(mutationQueryAccount(context)))

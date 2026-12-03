@@ -44,7 +44,9 @@ export const EMAIL_TAB_LABELS = {
   get trash() {
     return t('viewMenus.trash');
   },
-  focus: 'Focus',
+  get focus() {
+    return t('mailView.focus');
+  },
 } as const satisfies Record<EmailTab, string>;
 
 export type EmailTabItem = {
@@ -94,8 +96,18 @@ export const EMAIL_FOCUS_SORT_OPTIONS: {
   id: EmailFocusSort;
   label: string;
 }[] = [
-  { id: 'recent', label: 'Most recent' },
-  { id: 'importance', label: 'Importance' },
+  {
+    id: 'recent',
+    get label() {
+      return t('mailView.sortMostRecent');
+    },
+  },
+  {
+    id: 'importance',
+    get label() {
+      return t('mailView.sortImportance');
+    },
+  },
 ];
 
 /** Provider folders have separate membership and currently use network pages. */

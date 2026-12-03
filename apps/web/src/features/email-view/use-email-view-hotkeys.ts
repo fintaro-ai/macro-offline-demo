@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { createHotkeyGroup, registerHotkey } from '@core/hotkey/hotkeys';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -50,7 +51,7 @@ export function useEmailViewHotkeys(options: UseEmailViewHotkeysOptions) {
       // A held key would undo one action per repeat.
       if (e?.repeat) return true;
       fireAndForget(
-        undo.undo({ onError: () => toast.failure('Failed to undo') }),
+        undo.undo({ onError: () => toast.failure(t('mailView.undoFailed')) }),
         'email-view-hotkeys'
       );
       return true;

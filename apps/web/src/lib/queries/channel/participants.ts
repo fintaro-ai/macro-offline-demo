@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
@@ -245,7 +246,7 @@ export function addParticipantsMutationOptions(
           }),
         onError(error, vars, context, mutation) {
           console.error('failed to add participants', error);
-          toast.failure('Failed to add participants to channel');
+          toast.failure(t('queryToasts.addParticipantsFailed'));
           if (context && sameSignIn(mutation)) {
             rollbackAddParticipants(vars.channelId, context);
           }
@@ -301,7 +302,7 @@ export function removeParticipantsMutationOptions(
           }),
         onError(error, vars, context, mutation) {
           console.error('failed to remove participants', error);
-          toast.failure('Failed to remove participants from channel');
+          toast.failure(t('queryToasts.removeParticipantsFailed'));
           if (context && sameSignIn(mutation)) {
             rollbackRemoveParticipants(vars.channelId, context);
           }

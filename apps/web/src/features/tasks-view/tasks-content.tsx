@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import SpinnerIcon from '@icon/system/regular/spinner.svg';
 import { Match, Suspense, Switch } from 'solid-js';
 import { TaskList, type TaskListProps } from './components/task-list/TaskList';
@@ -10,7 +11,7 @@ export function TasksLoading() {
     <div class="grid size-full min-h-0 min-w-0 place-items-center text-ink-muted">
       <SpinnerIcon
         aria-hidden={false}
-        aria-label="Loading tasks"
+        aria-label={t('tasksView.loadingTasksLabel')}
         class="size-5 animate-spin"
       />
     </div>

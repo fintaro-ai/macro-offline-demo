@@ -1,4 +1,5 @@
 import type { FacetSelection } from '@app/features/soup';
+import { t } from '@app/lib/i18n';
 import { TZDate } from '@date-fns/tz';
 import type { TaskEntityWithProperties } from '@entity/types/entity';
 import {
@@ -161,7 +162,7 @@ export function taskBoardColumns(
     assignee: [],
     project: [],
     due_date: [
-      { value: 'no_due_date', label: 'No due date' },
+      { value: 'no_due_date', label: t('tasksView.bucketNoDueDate') },
       ...TASK_DUE_DATE_BUCKETS.filter(
         (bucket) => bucket.id !== 'no_due_date'
       ).map((bucket) => ({ value: bucket.id, label: bucket.label })),

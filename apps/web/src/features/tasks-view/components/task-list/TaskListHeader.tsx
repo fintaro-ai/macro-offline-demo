@@ -3,6 +3,7 @@ import {
   type ListColumnHeaderProps,
 } from '@app/components/list/ListColumnHeader';
 import type { SortSelection } from '@app/features/soup';
+import { t } from '@app/lib/i18n';
 import CalendarIcon from '@icon/system/regular/calendar.svg';
 import ClockIcon from '@icon/system/regular/clock.svg';
 import ProjectIcon from '@icon/system/regular/cube.svg';
@@ -74,9 +75,13 @@ export function TaskListHeader(props: {
       style={taskGridTemplate(props.columns)}
     >
       <span role="columnheader" style={{ 'grid-area': 'indicator' }} />
-      <SortableHeader label="Task" area="content" sortId="title" />
       <SortableHeader
-        label="Due date"
+        label={t('tasksView.columnTask')}
+        area="content"
+        sortId="title"
+      />
+      <SortableHeader
+        label={t('tasksView.dueDate')}
         area="dueDate"
         sortId="due_date_earliest"
         reverseSortId="due_date_latest"
@@ -84,19 +89,19 @@ export function TaskListHeader(props: {
       />
       <Show when={showTaskProject()}>
         <SortableHeader
-          label="Project"
+          label={t('viewMenus.project')}
           area="initiative"
           narrowIcon={<ProjectIcon class="size-4" />}
         />
       </Show>
       <SortableHeader
-        label="Assignees"
+        label={t('tasksView.columnAssignees')}
         area="assignees"
         class="@max-[840px]/u-list:justify-start @max-[840px]/u-list:pl-1"
         narrowIcon={<UsersIcon class="size-4" />}
       />
       <SortableHeader
-        label="Updated"
+        label={t('tasksView.sortUpdated')}
         area="timestamp"
         sortId="updated_at"
         class="task-updated-cell"
@@ -106,12 +111,16 @@ export function TaskListHeader(props: {
       />
       <span
         role="columnheader"
-        aria-label="Created by"
+        aria-label={t('tasksView.columnCreatedBy')}
         class="task-creator-cell ms-2 flex items-center justify-end"
         style={{ 'grid-area': 'createdBy' }}
       >
-        <Tooltip label="Created by" as="span" tabIndex={0}>
-          <UserPlusIcon class="size-4" role="img" aria-label="Created by" />
+        <Tooltip label={t('tasksView.columnCreatedBy')} as="span" tabIndex={0}>
+          <UserPlusIcon
+            class="size-4"
+            role="img"
+            aria-label={t('tasksView.columnCreatedBy')}
+          />
         </Tooltip>
       </span>
     </div>

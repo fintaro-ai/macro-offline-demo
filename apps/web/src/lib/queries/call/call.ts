@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { ENABLE_CALLS } from '@core/constant/featureFlags';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -134,12 +135,12 @@ function _useJoinCallMutation() {
         error instanceof ThrownResultError &&
         error.errors[0]?.code === 'CONFLICT'
       ) {
-        toast.alert("You're already in another call", {
-          subtext: 'Leave your current call before joining a new one.',
+        toast.alert(t('queryToasts.alreadyInCall'), {
+          subtext: t('queryToasts.alreadyInCallBody'),
         });
         return;
       }
-      toast.failure('Failed to join call');
+      toast.failure(t('queryToasts.joinCallFailed'));
       console.error('failed to join call', error);
     },
   }));

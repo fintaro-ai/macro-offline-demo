@@ -1,4 +1,5 @@
 import { isUpgrade, PLAN_BY_TIER } from '@app/features/paywall/plans';
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import type { IUser } from '@core/user';
 import { idToDisplayName, idToEmail } from '@core/user/util';
@@ -87,12 +88,12 @@ export function useRemoveUserFromTeamMutation(
 
         onSuccess: (_data, { teamId }) => {
           fireAndForget(invalidateTeam(teamId), 'team-settings');
-          toast.success('Member removed');
+          toast.success(t('queryToasts.memberRemoved'));
         },
 
         onError: (error, { teamId }, context) => {
           console.error('Failed to remove user from team', error);
-          toast.failure('Failed to remove team member');
+          toast.failure(t('queryToasts.removeMemberFailed'));
 
           if (context?.previousTeam) {
             queryClient.setQueryData(
@@ -141,14 +142,17 @@ export function useSetTeamMemberPlanMutation(
           const name = PLAN_BY_TIER[plan].name;
           toast.success(
             plan === from || isUpgrade(from, plan)
-              ? `${name} applies immediately. Any pending downgrade is canceled.`
-              : `${name} is scheduled for the next renewal. This seat keeps ${PLAN_BY_TIER[from].name} until then.`
+              ? t('queryToasts.planAppliesNow', { plan: name })
+              : t('queryToasts.planScheduled', {
+                  plan: name,
+                  current: PLAN_BY_TIER[from].name,
+                })
           );
         },
 
         onError: (error) => {
           console.error('Failed to change team member plan', error);
-          toast.failure("Couldn't change the seat's plan. Please try again.");
+          toast.failure(t('queryToasts.seatPlanFailed'));
         },
       },
       callbacks

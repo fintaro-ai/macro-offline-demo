@@ -1,6 +1,7 @@
 import accountManager from './en/account-manager';
 import agentAutoArchive from './en/agent-auto-archive';
 import agentCards from './en/agent-cards';
+import agentComposer from './en/agent-composer';
 import agentControls from './en/agent-controls';
 import agentDashboards from './en/agent-dashboards';
 import agentFeedback from './en/agent-feedback';
@@ -14,8 +15,9 @@ import agentSetup from './en/agent-setup';
 import agentThreadReplies from './en/agent-thread-replies';
 import agentWork from './en/agent-work';
 import appearance from './en/appearance';
-import brandingStudio from './en/branding-studio';
 import artifacts from './en/artifacts';
+import auth from './en/auth';
+import brandingStudio from './en/branding-studio';
 import calendar from './en/calendar';
 import calendarPrompt from './en/calendar-prompt';
 import calls from './en/calls';
@@ -33,8 +35,9 @@ import contracts from './en/contracts';
 import create from './en/create';
 import crm from './en/crm';
 import databaseAnswers from './en/database-answers';
-import demo from './en/demo';
 import databaseSyncs from './en/database-syncs';
+import dateGroups from './en/date-groups';
+import demo from './en/demo';
 import dialpad from './en/dialpad';
 import dictation from './en/dictation';
 import drive from './en/drive';
@@ -44,19 +47,23 @@ import emailViews from './en/email-views';
 import entityActions from './en/entity-actions';
 import entityIcons from './en/entity-icons';
 import githubConnect from './en/github-connect';
+import home from './en/home';
 import hotkeyProfiles from './en/hotkey-profiles';
 import htmlPreview from './en/html-preview';
 import imap from './en/imap';
 import importJobs from './en/import-jobs';
 import localRuntime from './en/local-runtime';
+import mailView from './en/mail-view';
 import markdownEditor from './en/markdown-editor';
 import mcpClients from './en/mcp-clients';
 import mobile from './en/mobile';
 import nav from './en/nav';
 import notificationsInbox from './en/notifications-inbox';
+import onboarding from './en/onboarding';
 import passwords from './en/passwords';
 import prPage from './en/pr-page';
 import promptBlock from './en/prompt-block';
+import queryToasts from './en/query-toasts';
 import routineDrafts from './en/routine-drafts';
 import routineFilters from './en/routine-filters';
 import routineMenu from './en/routine-menu';
@@ -65,6 +72,7 @@ import routinesList from './en/routines-list';
 import runtimeSharing from './en/runtime-sharing';
 import searchOperators from './en/search-operators';
 import searchResults from './en/search-results';
+import settingsAppearance from './en/settings-appearance';
 import settingsBilling from './en/settings-billing';
 import settingsDock from './en/settings-dock';
 import settingsDownloads from './en/settings-downloads';
@@ -79,17 +87,13 @@ import splitMenu from './en/split-menu';
 import subRoutines from './en/sub-routines';
 import suggestions from './en/suggestions';
 import tabs from './en/tabs';
+import tasksView from './en/tasks-view';
 import teamAgents from './en/team-agents';
 import teamMembers from './en/team-members';
 import timeTracking from './en/time-tracking';
+import tours from './en/tours';
 import tutorials from './en/tutorials';
 import viewMenus from './en/view-menus';
-import agentComposer from './en/agent-composer';
-import auth from './en/auth';
-import home from './en/home';
-import onboarding from './en/onboarding';
-import settingsAppearance from './en/settings-appearance';
-import tours from './en/tours';
 
 /**
  * English, the source catalog. Each namespace lives in its own file under
@@ -136,6 +140,7 @@ export default {
   databaseAnswers,
   demo,
   databaseSyncs,
+  dateGroups,
   dictation,
   drive,
   emailThread,
@@ -148,6 +153,7 @@ export default {
   imap,
   suggestions,
   localRuntime,
+  mailView,
   markdownEditor,
   mcpClients,
   mobile,
@@ -156,6 +162,7 @@ export default {
   passwords,
   prPage,
   promptBlock,
+  queryToasts,
   routineDrafts,
   routineFilters,
   routineMenu,
@@ -177,6 +184,7 @@ export default {
   splitMenu,
   subRoutines,
   tabs,
+  tasksView,
   teamAgents,
   teamMembers,
   timeTracking,

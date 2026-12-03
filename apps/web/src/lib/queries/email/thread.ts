@@ -1,4 +1,5 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { DEFAULT_THREAD_MESSAGES_LIMIT } from '@core/constant/pagination';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -510,17 +511,19 @@ export async function blockSenderWithToast(
   );
 
   if (result.isErr()) {
-    toast.failure('Failed to block sender', { subtext: senderEmail });
+    toast.failure(t('queryToasts.blockSenderFailed'), {
+      subtext: senderEmail,
+    });
     return;
   }
 
-  toast.success('Sender block queued', {
+  toast.success(t('queryToasts.senderBlockQueued'), {
     dismissStyle: 'icon',
     actionLayout: 'inline',
-    subtext: `Applying the rule for ${senderEmail}`,
+    subtext: t('queryToasts.senderBlockApplying', { sender: senderEmail }),
     actions: [
       {
-        label: 'Undo',
+        label: t('queryToasts.undo'),
         icon: ArrowCounterClockwise,
         onClick: async () => {
           const undoResult = await emailClient.unblockSender(
@@ -530,9 +533,11 @@ export async function blockSenderWithToast(
             linkId
           );
           if (undoResult.isErr()) {
-            toast.failure('Failed to unblock sender', { subtext: senderEmail });
+            toast.failure(t('queryToasts.unblockSenderFailed'), {
+              subtext: senderEmail,
+            });
           } else {
-            toast.success('Sender unblock queued');
+            toast.success(t('queryToasts.senderUnblockQueued'));
           }
         },
       },
@@ -560,7 +565,7 @@ async function upsertSenderFilterWithToast(
   isImportant: boolean,
   linkId?: string
 ) {
-  const label = isImportant ? 'Signal' : 'Noise';
+  const label = isImportant ? t('viewMenus.signal') : t('viewMenus.noise');
 
   const connection = captureGraphqlSoupUpdateConnection();
   const result = await emailClient.upsertEmailFilter(
@@ -572,7 +577,7 @@ async function upsertSenderFilterWithToast(
   );
 
   if (result.isErr()) {
-    toast.failure(`Failed to mark sender as ${label}`, {
+    toast.failure(t('queryToasts.markSenderFailed', { label }), {
       subtext: senderEmail,
     });
     return;
@@ -584,13 +589,13 @@ async function upsertSenderFilterWithToast(
     'email-sender-filter'
   );
 
-  toast.success(`Sender marked as ${label}`, {
+  toast.success(t('queryToasts.senderMarked', { label }), {
     dismissStyle: 'icon',
     actionLayout: 'inline',
-    subtext: `Messages from ${senderEmail} will appear in ${label}`,
+    subtext: t('queryToasts.senderMarkedBody', { sender: senderEmail, label }),
     actions: [
       {
-        label: 'Undo',
+        label: t('queryToasts.undo'),
         icon: ArrowCounterClockwise,
         onClick: async () => {
           const connection = captureGraphqlSoupUpdateConnection();
@@ -599,7 +604,9 @@ async function upsertSenderFilterWithToast(
             linkId
           );
           if (undoResult.isErr()) {
-            toast.failure('Failed to undo', { subtext: senderEmail });
+            toast.failure(t('queryToasts.undoFailed'), {
+              subtext: senderEmail,
+            });
           } else {
             fireAndForget(
               invalidateSenderFilterLists(
@@ -608,7 +615,7 @@ async function upsertSenderFilterWithToast(
               ),
               'email-sender-filter'
             );
-            toast.success('Sender filter removed');
+            toast.success(t('queryToasts.senderFilterRemoved'));
           }
         },
       },

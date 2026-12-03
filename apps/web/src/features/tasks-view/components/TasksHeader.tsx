@@ -142,7 +142,7 @@ export function TasksHeader(props: TasksHeaderProps) {
         actionsRef={setActions}
         title={
           <div class="flex min-w-0 items-center gap-1">
-            <ViewBreadcrumbs.Outlet aria-label="Task location" />
+            <ViewBreadcrumbs.Outlet aria-label={t('tasksView.location')} />
             <TaskSavedViewMenu />
           </div>
         }
@@ -155,7 +155,7 @@ export function TasksHeader(props: TasksHeaderProps) {
         />
         <TasksCreateAction presentation="toolbar" />
         <ListHeaderSearch
-          label="Search tasks"
+          label={t('tasksView.searchTasks')}
           value={state.search}
           onValueChange={(search) => setState('search', search)}
           focusResults={props.focusSearchResults}

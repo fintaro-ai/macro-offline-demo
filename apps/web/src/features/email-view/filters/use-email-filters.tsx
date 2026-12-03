@@ -36,9 +36,19 @@ type EmailFilterGroup = ListFilterGroup<EmailFilterGroupId, string>;
 const withIcons = (
   group: (typeof EMAIL_FILTER_GROUPS)[number]
 ): EmailFilterGroup => ({
-  ...group,
+  id: group.id,
+  // Getters, so the labels follow the interface language.
+  get label() {
+    return group.label;
+  },
+  selectionMode: group.selectionMode,
+  defaultOptionId: group.defaultOptionId,
   options: group.options.map((option) => ({
-    ...option,
+    id: option.id,
+    get label() {
+      return option.label;
+    },
+    iconType: option.iconType,
     icon: option.iconType
       ? () => <EntityIcon targetType={option.iconType} size="xs" />
       : undefined,

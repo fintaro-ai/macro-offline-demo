@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { DebugSuspense } from '@channel/DebugSuspense';
 import RefreshIcon from '@icon/system/regular/arrow-clockwise.svg';
 import WarningIcon from '@icon/system/regular/warning.svg';
@@ -29,12 +30,11 @@ function HomeSectionError(props: HomeSectionErrorProps) {
         <div class="min-w-0 flex flex-1 flex-col">
           <p class="text-sm font-medium text-ink">
             {props.title
-              ? `Failed to load ${props.title}`
-              : 'Something went wrong'}
+              ? t('home.sectionFailedNamed', { title: props.title })
+              : t('home.sectionFailed')}
           </p>
           <p class="text-xs leading-5 text-ink-muted">
-            We couldn’t load this section. Try again, or view details if the
-            issue continues.
+            {t('home.sectionFailedBody')}
           </p>
 
           <Show when={showDetails()}>
@@ -51,7 +51,7 @@ function HomeSectionError(props: HomeSectionErrorProps) {
               onClick={props.reset}
             >
               <RefreshIcon class="size-3.5" />
-              Try again
+              {t('home.tryAgain')}
             </Button>
             <Button
               variant="ghost"
@@ -59,7 +59,7 @@ function HomeSectionError(props: HomeSectionErrorProps) {
               onClick={() => setShowDetails((value) => !value)}
               class="w-fit"
             >
-              {showDetails() ? 'Hide details' : 'Show details'}
+              {showDetails() ? t('home.hideDetails') : t('home.showDetails')}
             </Button>
           </div>
         </div>
