@@ -62,6 +62,7 @@ import notificationsInbox from './en/notifications-inbox';
 import onboarding from './en/onboarding';
 import passwords from './en/passwords';
 import prPage from './en/pr-page';
+import projectsView from './en/projects-view';
 import promptBlock from './en/prompt-block';
 import queryToasts from './en/query-toasts';
 import routineDrafts from './en/routine-drafts';
@@ -161,6 +162,7 @@ export default {
   notificationsInbox,
   passwords,
   prPage,
+  projectsView,
   promptBlock,
   queryToasts,
   routineDrafts,

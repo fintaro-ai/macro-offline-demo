@@ -1,4 +1,5 @@
 import { ListColumnHeader } from '@app/components/list/ListColumnHeader';
+import { t } from '@app/lib/i18n';
 import { useProjectsContext } from './context/projects-context';
 import '@app/features/tasks-view/components/task-list/task-list.css';
 import { isMobile } from '@core/mobile/isMobile';
@@ -44,30 +45,30 @@ export function ProjectListHeader(props: {
         class="ms-2 truncate"
         style={{ 'grid-area': 'content' }}
       >
-        Project
+        {t('viewMenus.project')}
       </span>
       <ListColumnHeader
-        label="Status"
+        label={t('viewMenus.status')}
         area="status"
         narrowIcon={<StatusIcon class="size-4" />}
       />
       <ListColumnHeader
-        label="Priority"
+        label={t('viewMenus.priority')}
         area="priority"
         narrowIcon={<PriorityIcon class="size-4" />}
       />
       <ListColumnHeader
-        label="Assignees"
+        label={t('tasksView.columnAssignees')}
         area="assignees"
         narrowIcon={<UsersIcon class="size-4" />}
       />
       <ListColumnHeader
-        label="Due date"
+        label={t('tasksView.dueDate')}
         area="dueDate"
         narrowIcon={<CalendarIcon class="size-4" />}
       />
       <ListColumnHeader
-        label="Updated"
+        label={t('tasksView.sortUpdated')}
         area="timestamp"
         class="task-updated-cell @max-[840px]/u-list:justify-center"
         align="end"

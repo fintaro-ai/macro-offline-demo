@@ -159,4 +159,9 @@ export default {
   // Keyboard footer hints
   footerHintJump: 'sections',
   footerHintSwitch: 'jump',
+  // List states
+  loadingConversations: 'Loading conversations',
+  loadingMoreConversations: 'Loading more conversations',
+  conversationsFailed: 'Couldn’t load conversations.',
+  tryAgain: 'Try again',
 };

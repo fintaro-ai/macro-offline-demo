@@ -2,6 +2,7 @@ import type { GanttCreation } from '@app/components/gantt/create-gantt-creation'
 import { Gantt } from '@app/components/gantt/gantt';
 import { deriveGanttRange } from '@app/components/gantt/gantt-date';
 import { STATUS_GROUP_HEADER_TINTS } from '@app/features/tasks-view/components/task-list/TaskGroupHeader';
+import { t } from '@app/lib/i18n';
 import { UserIcon } from '@core/component/UserIcon';
 import { fireAndForget } from '@core/util/fireAndForget';
 import CaretRightIcon from '@icon/system/regular/caret-right.svg';
@@ -82,7 +83,7 @@ export function ProjectsGantt(props: {
           <div class="grid flex-1 place-items-center text-ink-muted">
             <SpinnerIcon
               aria-hidden={false}
-              aria-label="Loading project timeline"
+              aria-label={t('projectsView.loadingTimeline')}
               class="size-5 animate-spin"
             />
           </div>
@@ -92,24 +93,24 @@ export function ProjectsGantt(props: {
             role="alert"
             class="flex flex-1 flex-col items-center justify-center gap-3 text-sm text-ink-muted"
           >
-            Projects couldn’t be loaded.
+            {t('projectsView.loadFailed')}
             <Button
               variant="secondary"
               onClick={() => fireAndForget(collection.refresh(), 'projects')}
             >
-              Try again
+              {t('projectsView.tryAgain')}
             </Button>
           </div>
         </Match>
         <Match when={!props.items().length && !props.onCreate}>
           <div class="grid flex-1 place-items-center text-sm text-ink-muted">
-            No matching projects
+            {t('projectsView.noMatchingProjects')}
           </div>
         </Match>
         <Match when={true}>
           <Show when={backgroundError()}>
             <p role="status" class="px-3 py-2 text-xs text-ink-muted">
-              Could not refresh projects. Showing the last loaded timeline.
+              {t('projectsView.timelineStale')}
             </p>
           </Show>
           <Gantt.Root range={range()} labelWidth={0} hours={props.startDates}>

@@ -2,6 +2,7 @@ import {
   ViewSidebar,
   CollapsibleSection as WorkspaceSection,
 } from '@app/components/view-shell';
+import { t } from '@app/lib/i18n';
 import { DebugSuspense } from '@channel/DebugSuspense';
 import { createScrollTopFade } from '@core/util/createScrollTopFade';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -211,7 +212,7 @@ export function RailListLoading() {
     <div class="grid min-h-20 place-items-center text-ink-muted">
       <SpinnerIcon
         aria-hidden={false}
-        aria-label="Loading conversations"
+        aria-label={t('channelSidebar.loadingConversations')}
         class="size-4 animate-spin"
       />
     </div>
@@ -220,7 +221,10 @@ export function RailListLoading() {
 
 export function RailListLoadingMore(props: { variant: 'channel' | 'recent' }) {
   return (
-    <div role="status" aria-label="Loading more conversations">
+    <div
+      role="status"
+      aria-label={t('channelSidebar.loadingMoreConversations')}
+    >
       <For each={LOADING_SKELETON_ROWS}>
         {(row) => (
           <div
@@ -268,13 +272,13 @@ export function RailListError(props: {
         props.compact ? 'py-2' : 'min-h-20 flex-col'
       )}
     >
-      <span>Couldn’t load conversations.</span>
+      <span>{t('channelSidebar.conversationsFailed')}</span>
       <Button
         variant="secondary"
         size="xs"
         onClick={() => fireAndForget(props.retry(), 'channels-view')}
       >
-        Try again
+        {t('channelSidebar.tryAgain')}
       </Button>
     </div>
   );

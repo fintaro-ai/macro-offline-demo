@@ -2609,6 +2609,10 @@ export default {
     contextUnmuteChannel: 'Stummschaltung des Kanals aufheben',
     footerHintJump: 'Bereiche',
     footerHintSwitch: 'springen',
+    loadingConversations: 'Unterhaltungen werden geladen',
+    loadingMoreConversations: 'Weitere Unterhaltungen werden geladen',
+    conversationsFailed: 'Die Unterhaltungen konnten nicht geladen werden.',
+    tryAgain: 'Erneut versuchen',
   },
   commandMenu: {
     categoryAll: 'Alle',
@@ -9734,5 +9738,37 @@ export default {
       other: '{{count}}{{more}} ausgeblendet',
     },
     revealHiddenColumns: 'Ausgeblendete Spalten einblenden',
+  },
+  projectsView: {
+    assignedToMe: 'Mir zugewiesen',
+    layout: 'Projektlayout',
+    sortProjects: 'Projekte sortieren',
+    groupProjects: 'Projekte gruppieren',
+    filterProjects: 'Projekte filtern',
+    filterDueDate: 'Nach Fälligkeitsdatum filtern',
+    from: 'Von',
+    through: 'Bis',
+    clearDates: 'Zeitraum zurücksetzen',
+    searchProjects: 'Projekte durchsuchen',
+    viewOptions: 'Ansichtsoptionen für Projekte',
+    projectFilters: 'Projektfilter',
+    loadingView: 'Ansicht wird geladen…',
+    loadingProjects: 'Projekte werden geladen…',
+    loadingProjectsLabel: 'Projekte werden geladen',
+    loadingTimeline: 'Projektzeitplan wird geladen',
+    loadFailed: 'Die Projekte konnten nicht geladen werden.',
+    loadProjectsFailed: 'Die Projekte konnten nicht geladen werden.',
+    listStale:
+      'Die Projekte konnten nicht aktualisiert werden. Sie sehen die zuletzt geladene Liste.',
+    timelineStale:
+      'Die Projekte konnten nicht aktualisiert werden. Sie sehen den zuletzt geladenen Zeitplan.',
+    tryAgain: 'Erneut versuchen',
+    noMatchingProjects: 'Keine passenden Projekte',
+    emptyTitle: 'Noch keine Projekte',
+    emptyBody:
+      'Bündeln Sie zusammengehörige Aufgaben in einem Projekt, um sie gemeinsam zu verfolgen.',
+    emptyViewTitle: 'Keine Projekte in dieser Ansicht',
+    emptyViewBody:
+      'Passen Sie Ihre Filter an oder setzen Sie sie zurück, um mehr Ergebnisse zu sehen.',
   },
 } satisfies PartialDictionary;
