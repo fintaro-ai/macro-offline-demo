@@ -53,7 +53,11 @@ export type ToEars =
   /** Stop listening; an utterance in progress ends (`flush`) or is dropped. */
   | { type: 'stop'; flush: boolean };
 
+/** The worker's script ran and listens; sent once, before anything else. */
+export type WorkerBooted = { type: 'booted' };
+
 export type FromEars =
+  | WorkerBooted
   | { type: 'ready'; vad: 'silero' | 'energy'; loadMs: number }
   | { type: 'speech-start'; utterance: number }
   | {
@@ -89,6 +93,7 @@ export type ToDecoder =
     };
 
 export type FromDecoder =
+  | WorkerBooted
   | {
       type: 'ready';
       device: 'webgpu' | 'wasm';

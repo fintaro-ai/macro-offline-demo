@@ -1,0 +1,601 @@
+/**
+ * The live agent: plays chapters and commands with its own cursor, answers
+ * requests, and holds what the controls show. One per page, created by the
+ * demo shell (`ui/agent-layer.tsx`) and reached through its context and
+ * through `window.__MACRO_DEMO__.agent`.
+ */
+import { t } from '@app/lib/i18n';
+import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import { onCleanup } from 'solid-js';
+import { createStore, reconcile, unwrap } from 'solid-js/store';
+import { localAiEngine } from '../../ai/local-model';
+import { switchDemoLocale } from '../../lifecycle';
+import { whenDemoIdle } from '../../runtime/activity';
+import { detach } from '../../runtime/timing';
+import type { DemoPersonRow } from '../../seed/world';
+import { getDemoStore } from '../../store/current';
+import { updateDemoMeta } from '../../store/meta';
+import type { DemoLocale } from '../../store/types';
+import { AGENT_COMMANDS } from '../commands';
+import type {
+  AgentCommand,
+  Choice,
+  CommandContext,
+  CommandParams,
+  CommandWorld,
+} from '../core/catalogue';
+import { type MatchResult, matchCommand, normalizeText } from '../core/matcher';
+import { buildModelPrompt, readModelAnswer } from '../core/model';
+import { type RunResult, type RunSnapshot, ScriptRunner } from '../core/runner';
+import {
+  type AgentScene,
+  type AgentScript,
+  type BrandsSnapshot,
+  type ScriptContext,
+  say,
+} from '../core/script';
+import { chaptersFor, tourScenes } from '../scripts';
+import { areaChoices } from '../scripts/areas';
+import { createDriver } from './driver';
+import { unhover } from './events';
+import { rememberAfterReload, takeResumeNote } from './resume';
+import { createStage, type Stage } from './stage';
+import { watchTakeover } from './takeover';
+
+export const AGENT_SPEEDS = [0.5, 1, 2] as const;
+
+/** How long the model may think before the deterministic answer stands. */
+const MODEL_TIMEOUT_MS = 8000;
+const MODEL_MAX_TOKENS = 160;
+/** The cursor leaves a moment after the last step, so its end is seen. */
+const LEAVE_AFTER_MS = 1400;
+const RESUME_WORDS_MS = 6000;
+const MAX_SUGGESTIONS = 4;
+
+export type AgentMode = 'tour' | 'chapter' | 'command';
+
+export type AgentAnswer = {
+  text: string;
+  kind: MatchResult['kind'];
+  commandId?: string;
+  params?: CommandParams;
+  /** What the agent said back. */
+  reply: string;
+  /** Requests it offers instead, when it did not understand or needs more. */
+  suggestions: string[];
+  /** The local model chose the command (validated against the catalogue). */
+  byModel: boolean;
+  /** How the run went, when the command played scenes. */
+  result?: RunResult;
+};
+
+export type TranscriptEntry = { from: 'visitor' | 'agent'; text: string };
+
+export type SceneInfo = {
+  id: string;
+  title: string;
+  chapterId?: string;
+  chapterTitle?: string;
+};
+
+export type AgentViewState = {
+  /** The run on screen: active, or finished and not yet dismissed. */
+  run: RunSnapshot | undefined;
+  mode: AgentMode | undefined;
+  title: string;
+  scenes: SceneInfo[];
+  speed: number;
+  panelOpen: boolean;
+  /** The local model is choosing a command. */
+  thinking: boolean;
+  transcript: TranscriptEntry[];
+  lastAnswer: AgentAnswer | undefined;
+  /** What the agent picked up after a reload, for tests. */
+  resumed: string | undefined;
+};
+
+export type RunOptions = { speed?: number; locale?: DemoLocale };
+
+export type LiveAgent = {
+  state: AgentViewState;
+  stage: Stage;
+  chapters: () => { id: string; title: string; summary: string }[];
+  /** Example requests in the interface language. */
+  suggestions: () => string[];
+  runChapter: (chapterId: string, options?: RunOptions) => Promise<RunResult>;
+  runTour: (options?: RunOptions) => Promise<RunResult>;
+  ask: (text: string) => Promise<AgentAnswer>;
+  pause: () => void;
+  resume: () => void;
+  next: () => void;
+  previous: () => void;
+  goToChapter: (chapterId: string) => void;
+  setSpeed: (speed: number) => void;
+  stop: () => Promise<void>;
+  /** Clears a finished run from the screen. */
+  dismiss: () => void;
+  openPanel: () => void;
+  closePanel: () => void;
+};
+
+/** `window.__MACRO_DEMO__.agent`: what tests drive (src/demo/README.md). */
+export type MacroDemoAgentApi = {
+  /** Plays one chapter; resolves with how every step went. */
+  run: (chapterId: string, options?: RunOptions) => Promise<RunResult>;
+  /** Plays every chapter in tour order. */
+  tour: (options?: RunOptions) => Promise<RunResult>;
+  /** Asks like the panel's input; resolves once the command has played. */
+  ask: (text: string) => Promise<AgentAnswer>;
+  state: () => AgentViewState;
+  stop: () => Promise<void>;
+  chapters: () => { id: string; title: string }[];
+  commands: () => { id: string; examples: string[] }[];
+};
+
+function personChoices(): Choice[] {
+  const people = getDemoStore().table<DemoPersonRow>('people').list();
+  return people.map((person) => ({
+    id: person.userId,
+    label: person.firstName,
+    names: [person.name, person.firstName],
+  }));
+}
+
+/** A kit is named by its whole name, or by a word no other kit has. */
+function brandChoices(brands: BrandsSnapshot): Choice[] {
+  const words = brands.kits.map((kit) =>
+    normalizeText(kit.name)
+      .split(' ')
+      .filter((word) => word.length >= 4)
+  );
+  return brands.kits.map((kit, index) => {
+    const own = (words[index] ?? []).filter(
+      (word) => !words.some((other, at) => at !== index && other.includes(word))
+    );
+    return { id: kit.id, label: kit.name, names: [kit.name, ...own] };
+  });
+}
+
+function localeChoices(): Choice[] {
+  return [
+    {
+      id: 'de',
+      label: t('demo.languageGerman'),
+      names: ['deutsch', 'german', 'deutsche'],
+    },
+    {
+      id: 'en',
+      label: t('demo.languageEnglish'),
+      names: ['englisch', 'english', 'englische'],
+    },
+  ];
+}
+
+async function collectModelText(
+  messages: { role: 'system' | 'user'; content: string }[]
+): Promise<string | undefined> {
+  const engine = localAiEngine();
+  if (!engine) return undefined;
+
+  const thinking = new AbortController();
+  const timer = setTimeout(() => thinking.abort(), MODEL_TIMEOUT_MS);
+  let text = '';
+  try {
+    const chunks = engine.generate(messages, thinking.signal, {
+      temperature: 0,
+      maxTokens: MODEL_MAX_TOKENS,
+    });
+    for await (const chunk of chunks) {
+      if (chunk.type === 'text') text += chunk.text;
+    }
+    return text;
+  } catch (error) {
+    console.warn('[demo] the local model did not choose a command', error);
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function createLiveAgent(options: {
+  brands: () => BrandsSnapshot;
+}): LiveAgent {
+  const stage = createStage();
+  const [state, setState] = createStore<AgentViewState>({
+    run: undefined,
+    mode: undefined,
+    title: '',
+    scenes: [],
+    speed: 1,
+    panelOpen: false,
+    thinking: false,
+    transcript: [],
+    lastAnswer: undefined,
+    resumed: undefined,
+  });
+
+  let runner: ScriptRunner | undefined;
+  let running: Promise<RunResult> | undefined;
+  let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const scriptContext = (): ScriptContext => {
+    const store = getDemoStore();
+    const { locale } = store;
+    return {
+      locale,
+      touch: isTouchDevice(),
+      t,
+      text: (choice) => choice[locale],
+      store,
+      brands: options.brands(),
+      now: () => new Date(),
+    };
+  };
+
+  const world = (context: ScriptContext): CommandWorld => ({
+    areas: areaChoices(),
+    people: personChoices(),
+    brands: brandChoices(context.brands),
+    locales: localeChoices(),
+    chapters: chaptersFor(context.touch).map((chapter) => ({
+      id: chapter.id,
+      label: t(chapter.titleKey),
+      names: [t(chapter.titleKey), chapter.id, ...(chapter.names ?? [])],
+    })),
+  });
+
+  const commandContext = (): CommandContext => {
+    const context = scriptContext();
+    const choices = world(context);
+    return {
+      ...context,
+      world: choices,
+      label: (source, id) =>
+        choices[source]?.find((choice) => choice.id === id)?.label ?? id ?? '',
+    };
+  };
+
+  const commands = (touch: boolean): AgentCommand[] =>
+    AGENT_COMMANDS.filter((command) => command.touch || !touch);
+
+  const leave = () => {
+    unhover();
+    stage.hide();
+  };
+
+  const stop = async () => {
+    clearTimeout(leaveTimer);
+    runner?.stop();
+    await running;
+  };
+
+  /** Plays a script; a run in progress is stopped first. */
+  const play = async (
+    script: AgentScript,
+    mode: AgentMode,
+    speed: number | undefined
+  ): Promise<RunResult> => {
+    await stop();
+    if (script.scenes.length === 0) {
+      return { status: 'failed', outcomes: [], error: 'nothing to play' };
+    }
+
+    const context = scriptContext();
+    const pointer = context.touch ? 'touch' : 'mouse';
+    const driver = createDriver({
+      stage,
+      context,
+      pointer,
+      skippedNote: (label) => t('demo.agentStepSkipped', { step: label }),
+    });
+    const current = new ScriptRunner(script, driver, {
+      speed: speed ?? state.speed,
+      onChange: (snapshot) => {
+        if (runner === current) setState('run', reconcile(snapshot));
+      },
+    });
+    runner = current;
+
+    setState({
+      mode,
+      title: script.title,
+      scenes: script.scenes.map((entry) => ({
+        id: entry.id,
+        title: entry.title,
+        chapterId: entry.chapterId,
+        chapterTitle: entry.chapterTitle,
+      })),
+      speed: speed ?? state.speed,
+      panelOpen: false,
+    });
+    stage.show(pointer);
+    const unwatch = watchTakeover(() => current.pause('takeover'));
+
+    running = current.start();
+    const result = await running;
+    unwatch();
+
+    if (result.status === 'failed') {
+      const failedScene = script.scenes[current.snapshot().sceneIndex];
+      stage.say(t('demo.agentFailed', { step: failedScene?.title ?? '' }));
+      console.warn('[demo] the live agent stopped:', result.error);
+    } else if (result.status === 'stopped') {
+      leave();
+    } else {
+      leaveTimer = setTimeout(leave, LEAVE_AFTER_MS);
+    }
+    return result;
+  };
+
+  /** A run in the other language starts after the reload into that world. */
+  const inOtherLocale = async (
+    locale: DemoLocale | undefined,
+    chapterId: string | undefined,
+    speed: number | undefined
+  ): Promise<boolean> => {
+    if (!locale || locale === getDemoStore().locale) return false;
+    rememberAfterReload({ kind: 'run', chapterId, speed });
+    updateDemoMeta({ language: locale });
+    await switchDemoLocale(locale, locale);
+    return true;
+  };
+
+  const RELOADING: RunResult = { status: 'stopped', outcomes: [] };
+
+  const runChapter = async (chapterId: string, run: RunOptions = {}) => {
+    if (await inOtherLocale(run.locale, chapterId, run.speed)) return RELOADING;
+
+    const context = scriptContext();
+    const chapter = chaptersFor(context.touch).find(
+      (entry) => entry.id === chapterId
+    );
+    if (!chapter) {
+      const error = `no chapter "${chapterId}" on this layout`;
+      return { status: 'failed' as const, outcomes: [], error };
+    }
+    return play(
+      {
+        id: chapter.id,
+        title: t(chapter.titleKey),
+        scenes: tourScenes(context, chapter.id),
+      },
+      'chapter',
+      run.speed
+    );
+  };
+
+  const runTour = async (run: RunOptions = {}) => {
+    if (await inOtherLocale(run.locale, undefined, run.speed)) return RELOADING;
+    return play(
+      {
+        id: 'tour',
+        title: t('demo.agentTourTitle'),
+        scenes: tourScenes(scriptContext()),
+      },
+      'tour',
+      run.speed
+    );
+  };
+
+  /** Lets the local model choose when the matcher could not, if it is loaded. */
+  const askModel = async (
+    text: string,
+    context: CommandContext
+  ): Promise<MatchResult | undefined> => {
+    if (!localAiEngine()) return undefined;
+
+    setState('thinking', true);
+    try {
+      const available = commands(context.touch);
+      const now = context.now();
+      const answer = await collectModelText(
+        buildModelPrompt(text, available, context.world, now)
+      );
+      const chosen = answer
+        ? readModelAnswer(answer, available, context.world, now)
+        : undefined;
+      return chosen ? { kind: 'match', ...chosen } : undefined;
+    } finally {
+      setState('thinking', false);
+    }
+  };
+
+  const exampleTexts = (list: readonly AgentCommand[]): string[] =>
+    list
+      .flatMap((command) => command.exampleKeys.map((key) => t(key)))
+      .slice(0, MAX_SUGGESTIONS);
+
+  const describe = (match: MatchResult, context: CommandContext) => {
+    if (match.kind === 'match') {
+      return {
+        reply: match.command.reply(match.params, context),
+        suggestions: [],
+      };
+    }
+    if (match.kind === 'incomplete') {
+      const missing = match.command.params.find((param) =>
+        match.missing.includes(param.name)
+      );
+      return {
+        reply: t('demo.agentReplyIncomplete', {
+          command: t(match.command.titleKey),
+          missing: missing ? t(missing.labelKey) : '',
+        }),
+        suggestions: exampleTexts([match.command]),
+      };
+    }
+    return {
+      reply: t('demo.agentReplyUnknown'),
+      suggestions: exampleTexts(match.suggestions),
+    };
+  };
+
+  const ask = async (request: string): Promise<AgentAnswer> => {
+    const text = request.trim();
+    if (!text) {
+      return {
+        text,
+        kind: 'unknown',
+        reply: t('demo.agentReplyUnknown'),
+        suggestions: exampleTexts(AGENT_COMMANDS),
+        byModel: false,
+      };
+    }
+
+    const context = commandContext();
+    setState('transcript', (entries) => [
+      ...entries,
+      { from: 'visitor', text },
+    ]);
+
+    let match = matchCommand(
+      text,
+      commands(context.touch),
+      context.world,
+      context.now()
+    );
+    let byModel = false;
+    if (match.kind !== 'match') {
+      const chosen = await askModel(text, context);
+      if (chosen) {
+        match = chosen;
+        byModel = true;
+      }
+    }
+
+    const { reply, suggestions } = describe(match, context);
+    setState('transcript', (entries) => [
+      ...entries,
+      { from: 'agent', text: reply },
+    ]);
+
+    const answer: AgentAnswer = {
+      text,
+      kind: match.kind,
+      commandId: match.kind === 'unknown' ? undefined : match.command.id,
+      params: match.kind === 'unknown' ? undefined : match.params,
+      reply,
+      suggestions,
+      byModel,
+    };
+    setState('lastAnswer', answer);
+    if (match.kind !== 'match') return answer;
+
+    const scenes = match.command.build(match.params, context);
+    const [first, ...rest] = scenes;
+    if (!first) return answer;
+
+    // The reply is the first thing the cursor says.
+    const opening: AgentScene = {
+      ...first,
+      steps: [say(reply), ...first.steps],
+    };
+    const isTour = match.command.id === 'start-chapter';
+    const result = await play(
+      {
+        id: `command:${match.command.id}`,
+        title: isTour ? t('demo.agentTourTitle') : t(match.command.titleKey),
+        scenes: isTour ? scenes : [opening, ...rest],
+      },
+      isTour ? 'tour' : 'command',
+      undefined
+    );
+
+    const finished = { ...answer, result };
+    setState('lastAnswer', finished);
+    return finished;
+  };
+
+  const goToChapter = (chapterId: string) => {
+    const index = state.scenes.findIndex(
+      (entry) => entry.chapterId === chapterId
+    );
+    if (index !== -1) runner?.goToScene(index);
+  };
+
+  /** Continues what was asked for before the page reloaded. */
+  const resumeAfterReload = async () => {
+    const note = takeResumeNote();
+    if (!note) return;
+    await whenDemoIdle();
+
+    if (note.kind === 'run') {
+      setState('resumed', note.chapterId ?? 'tour');
+      const run = { speed: note.speed };
+      await (note.chapterId ? runChapter(note.chapterId, run) : runTour(run));
+      return;
+    }
+
+    setState('resumed', `language:${note.locale}`);
+    const language =
+      note.locale === 'de'
+        ? t('demo.languageGerman')
+        : t('demo.languageEnglish');
+    stage.show(isTouchDevice() ? 'touch' : 'mouse');
+    stage.say(t('demo.agentSayLanguageDone', { language }));
+    leaveTimer = setTimeout(leave, RESUME_WORDS_MS);
+  };
+
+  detach(resumeAfterReload(), 'the live agent after a reload');
+
+  onCleanup(() => {
+    detach(stop(), 'the live agent stop');
+    leave();
+  });
+
+  return {
+    state,
+    stage,
+    chapters: () =>
+      chaptersFor(isTouchDevice()).map((chapter) => ({
+        id: chapter.id,
+        title: t(chapter.titleKey),
+        summary: t(chapter.summaryKey),
+      })),
+    suggestions: () => exampleTexts(commands(isTouchDevice())),
+    runChapter,
+    runTour,
+    ask,
+    pause: () => runner?.pause('paused'),
+    resume: () => runner?.resume(),
+    next: () => runner?.next(),
+    previous: () => runner?.previous(),
+    goToChapter,
+    setSpeed: (speed) => {
+      setState('speed', speed);
+      runner?.setSpeed(speed);
+    },
+    stop,
+    dismiss: () => {
+      clearTimeout(leaveTimer);
+      leave();
+      setState({ run: undefined, mode: undefined, scenes: [] });
+    },
+    openPanel: () => setState('panelOpen', true),
+    closePanel: () => setState('panelOpen', false),
+  };
+}
+
+/** Exposes the agent to tests; returns the function that takes it away. */
+export function exposeAgentApi(agent: LiveAgent): () => void {
+  const demo = window.__MACRO_DEMO__;
+  if (!demo) return () => undefined;
+
+  const api: MacroDemoAgentApi = {
+    run: agent.runChapter,
+    tour: agent.runTour,
+    ask: agent.ask,
+    state: () => structuredClone(unwrap(agent.state)),
+    stop: agent.stop,
+    chapters: () => agent.chapters().map(({ id, title }) => ({ id, title })),
+    commands: () =>
+      AGENT_COMMANDS.map((command) => ({
+        id: command.id,
+        examples: command.exampleKeys.map((key) => t(key)),
+      })),
+  };
+  demo.agent = api;
+  return () => {
+    if (demo.agent === api) demo.agent = undefined;
+  };
+}

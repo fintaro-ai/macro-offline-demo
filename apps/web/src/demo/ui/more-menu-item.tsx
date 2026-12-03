@@ -1,7 +1,8 @@
-// The demo controls' row in the phone's More menu (`MoreViewsDrawer` in
+// The demo controls' and the live agent's rows in the phone's More menu (`MoreViewsDrawer` in
 // `components/app/mobile/MobileDockRow.tsx`), in demo builds only.
 import { t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
+import CursorIcon from '@icon/system/regular/cursor.svg';
 import PresentationIcon from '@icon/system/regular/presentation.svg';
 import { Show } from 'solid-js';
 import { demoShellVisible, requestDemoShell } from './visibility';
@@ -17,6 +18,15 @@ export function DemoMoreMenuItem() {
       >
         <PresentationIcon class="size-4 shrink-0" />
         <span>{t('demo.shellMenuItem')}</span>
+      </MobileDrawer.Close>
+      <MobileDrawer.Close
+        as={MobileDrawer.Item}
+        aria-label={t('demo.agentMenuItem')}
+        data-demo-more-agent
+        onClick={() => requestDemoShell('agent')}
+      >
+        <CursorIcon class="size-4 shrink-0" />
+        <span>{t('demo.agentMenuItem')}</span>
       </MobileDrawer.Close>
     </Show>
   );

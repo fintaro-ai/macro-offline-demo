@@ -101,14 +101,22 @@ async function useRuntime(
   runtime: WorkerRuntime,
   threads: number
 ): Promise<void> {
-  const loader = URL.createObjectURL(
-    new Blob([runtime.loader], { type: 'text/javascript' })
-  );
   const wasm = env.backends.onnx.wasm;
-  wasm.wasmPaths = { mjs: loader };
   wasm.wasmBinary = await runtime.wasm.arrayBuffer();
   wasm.numThreads = threads;
   wasm.proxy = false;
+  if (threads > 1) {
+    // Threads start from the loader module's own URL, so it has to be one.
+    wasm.wasmPaths = {
+      mjs: URL.createObjectURL(
+        new Blob([runtime.loader], { type: 'text/javascript' })
+      ),
+    };
+  } else {
+    // With the binary in hand and one thread, the runtime uses the loader
+    // built into the vendored bundle: nothing is imported at runtime.
+    wasm.wasmPaths = undefined;
+  }
 }
 
 // ---------------------------------------------------------------- ears
@@ -517,3 +525,7 @@ async function run(init: EarsInit | DecoderInit): Promise<void> {
 scope.onmessage = (event: MessageEvent<EarsInit | DecoderInit>) => {
   if (event.data.type === 'init') runDetached(run(event.data));
 };
+// The page waits for this before it sends `init`: when the worker was started
+// through the classic bootstrap (file:// pages), this module runs late and an
+// earlier message would find no handler.
+scope.postMessage({ type: 'booted' });

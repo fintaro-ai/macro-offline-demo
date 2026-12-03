@@ -1,0 +1,187 @@
+// The Live-Agent panel: ask the agent to show or do something, pick one of
+// its suggestions, or start the tour or a chapter. It closes while the agent
+// works, so the screen is free for its cursor.
+import { t } from '@app/lib/i18n';
+import CursorIcon from '@icon/system/regular/cursor.svg';
+import PaperPlaneIcon from '@icon/system/regular/paper-plane-right.svg';
+import PlayIcon from '@icon/system/regular/play.svg';
+import { ActionDialogShell, Button, Dialog, Input } from '@ui';
+import { createSignal, For, Show } from 'solid-js';
+import { detach } from '../../runtime/timing';
+import { useLiveAgent } from './context';
+
+/** The last exchanges, enough to see what the agent answered. */
+const TRANSCRIPT_LENGTH = 4;
+
+export function AgentPanel() {
+  const agent = useLiveAgent();
+  const [request, setRequest] = createSignal('');
+  const [asking, setAsking] = createSignal(false);
+
+  const send = async (text: string) => {
+    if (!text.trim() || asking()) return;
+    setAsking(true);
+    setRequest('');
+    try {
+      await agent.ask(text);
+    } finally {
+      setAsking(false);
+    }
+  };
+  const ask = (text: string) => detach(send(text), 'the live agent request');
+
+  const suggestions = () => {
+    const offered = agent.state.lastAnswer?.suggestions ?? [];
+    return offered.length > 0 ? offered : agent.suggestions();
+  };
+  const transcript = () => agent.state.transcript.slice(-TRANSCRIPT_LENGTH);
+
+  return (
+    <Dialog
+      open={agent.state.panelOpen}
+      onOpenChange={(open) => (open ? agent.openPanel() : agent.closePanel())}
+      position="center"
+      class="w-140"
+    >
+      <ActionDialogShell data-demo-agent-panel>
+        <ActionDialogShell.Body class="space-y-5">
+          <ActionDialogShell.Header>
+            <ActionDialogShell.Title>
+              <span class="flex items-center gap-2">
+                <CursorIcon class="size-5 shrink-0 text-accent" />
+                {t('demo.agentPanelTitle')}
+              </span>
+            </ActionDialogShell.Title>
+            <ActionDialogShell.Description>
+              {t('demo.agentPanelDescription')}
+            </ActionDialogShell.Description>
+          </ActionDialogShell.Header>
+
+          <Show when={transcript().length > 0}>
+            <ul
+              data-demo-agent-transcript
+              aria-live="polite"
+              class="flex flex-col gap-1.5 text-sm"
+            >
+              <For each={transcript()}>
+                {(entry) => (
+                  <li
+                    class={
+                      entry.from === 'visitor'
+                        ? 'self-end rounded-xl bg-accent-bg px-3 py-1.5 text-ink'
+                        : 'self-start rounded-xl bg-hover px-3 py-1.5 text-ink'
+                    }
+                  >
+                    {entry.text}
+                  </li>
+                )}
+              </For>
+              <Show when={agent.state.thinking}>
+                <li class="self-start text-xs text-ink-muted">
+                  {t('demo.agentThinking')}
+                </li>
+              </Show>
+            </ul>
+          </Show>
+
+          <form
+            class="flex items-center gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              ask(request());
+            }}
+          >
+            <Input
+              size="lg"
+              aria-label={t('demo.agentInputLabel')}
+              placeholder={t('demo.agentInputPlaceholder')}
+              value={request()}
+              onInput={(event) => setRequest(event.currentTarget.value)}
+              disabled={asking()}
+            />
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={asking() || !request().trim()}
+            >
+              <PaperPlaneIcon class="size-4 shrink-0" />
+              {t('demo.agentSend')}
+            </Button>
+          </form>
+
+          <section class="flex flex-col gap-2">
+            <h3 class="text-[13px] font-medium text-ink">
+              {t('demo.agentSuggestions')}
+            </h3>
+            <div class="flex flex-wrap gap-1.5">
+              <For each={suggestions()}>
+                {(suggestion) => (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    class="max-w-full"
+                    disabled={asking()}
+                    onClick={() => ask(suggestion)}
+                  >
+                    <span class="truncate">{suggestion}</span>
+                  </Button>
+                )}
+              </For>
+            </div>
+          </section>
+
+          <section class="flex flex-col gap-2">
+            <h3 class="text-[13px] font-medium text-ink">
+              {t('demo.agentChapters')}
+            </h3>
+            <ul class="flex flex-col gap-1">
+              <For each={agent.chapters()}>
+                {(chapter) => (
+                  <li class="flex items-center gap-3">
+                    <span class="flex min-w-0 flex-1 flex-col">
+                      <span class="text-sm font-medium text-ink">
+                        {chapter.title}
+                      </span>
+                      <span class="text-xs leading-5 text-ink-muted">
+                        {chapter.summary}
+                      </span>
+                    </span>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      aria-label={t('demo.agentStartChapter', {
+                        chapter: chapter.title,
+                      })}
+                      onClick={() =>
+                        detach(
+                          agent.runChapter(chapter.id),
+                          'the live agent chapter'
+                        )
+                      }
+                    >
+                      <PlayIcon class="size-3.5 shrink-0" />
+                      {t('demo.agentStart')}
+                    </Button>
+                  </li>
+                )}
+              </For>
+            </ul>
+          </section>
+        </ActionDialogShell.Body>
+        <ActionDialogShell.Footer>
+          <p class="mr-auto min-w-0 flex-1 text-xs leading-5 text-ink-muted max-sm:basis-full">
+            {t('demo.agentPanelHint')}
+          </p>
+          <Button
+            type="button"
+            variant="primary"
+            onClick={() => detach(agent.runTour(), 'the live agent tour')}
+          >
+            <PlayIcon class="size-4 shrink-0" />
+            {t('demo.agentStartTour')}
+          </Button>
+        </ActionDialogShell.Footer>
+      </ActionDialogShell>
+    </Dialog>
+  );
+}

@@ -5,7 +5,7 @@
  * audio; the page itself only receives a level reading about 30 times a
  * second for the waveform.
  *
- * The worklet is a few lines of plain JavaScript loaded from a blob: URL,
+ * The worklet is a few lines of plain JavaScript loaded from a data: URL,
  * which works from a file:// page and inside the single-file build, where
  * there is no script file to point at.
  */
@@ -104,6 +104,29 @@ function captureErrorKind(error: unknown): VoiceErrorKind {
 }
 
 /**
+ * Loads the worklet from a data: URL: a page opened from a file may not load
+ * a worklet module from a blob: URL (its origin is opaque), and the
+ * single-file build has no script file to point at. Browsers that refuse
+ * data: URLs here get the blob: URL.
+ */
+async function addCaptureModule(context: AudioContext): Promise<void> {
+  try {
+    await context.audioWorklet.addModule(
+      `data:text/javascript;charset=utf-8,${encodeURIComponent(WORKLET)}`
+    );
+  } catch {
+    const url = URL.createObjectURL(
+      new Blob([WORKLET], { type: 'text/javascript' })
+    );
+    try {
+      await context.audioWorklet.addModule(url);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+}
+
+/**
  * Opens the microphone; call it from a click so the browser may ask.
  * `onLevel` receives the root mean square of about 33 ms of samples.
  */
@@ -128,11 +151,8 @@ export async function openCapture(
   }
 
   const context = new AudioContext({ latencyHint: 'interactive' });
-  const moduleUrl = URL.createObjectURL(
-    new Blob([WORKLET], { type: 'text/javascript' })
-  );
   try {
-    await context.audioWorklet.addModule(moduleUrl);
+    await addCaptureModule(context);
     if (context.state === 'suspended') await context.resume();
   } catch (error) {
     for (const track of stream.getTracks()) track.stop();
@@ -141,8 +161,6 @@ export async function openCapture(
       'engine-failed',
       error instanceof Error ? error.message : String(error)
     );
-  } finally {
-    URL.revokeObjectURL(moduleUrl);
   }
 
   const source = context.createMediaStreamSource(stream);

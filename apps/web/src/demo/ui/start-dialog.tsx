@@ -5,14 +5,20 @@ import { toast } from '@core/component/Toast/Toast';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { ActionDialogShell, Button, Dialog, RadioGroup, Tabs } from '@ui';
 import { createSignal, For } from 'solid-js';
+import { rememberAfterReload } from '../agent/runtime/resume';
+import { useLiveAgent } from '../agent/ui/context';
+import { detach } from '../runtime/timing';
 import type { DemoStartFlow } from '../store/meta';
 import type { DemoLocale } from '../store/types';
-import { applyStartChoice, demoLocale } from './actions';
+import { applyStartChoice, demoLocale, startNeedsReload } from './actions';
 import { BrandSelect } from './brand-select';
 import { useDemoShell } from './context';
 
+/** How to start: one of the start flows, or as Lena with the live agent's tour. */
+type StartChoice = DemoStartFlow | 'agent';
+
 type StartMode = {
-  value: DemoStartFlow;
+  value: StartChoice;
   label: () => string;
   description: () => string;
 };
@@ -22,6 +28,11 @@ const START_MODES: readonly StartMode[] = [
     value: 'signed-in',
     label: () => t('demo.startWorkspace'),
     description: () => t('demo.startWorkspaceDescription'),
+  },
+  {
+    value: 'agent',
+    label: () => t('demo.startAgent'),
+    description: () => t('demo.startAgentDescription'),
   },
   {
     value: 'onboarding',
@@ -43,18 +54,32 @@ export function StartDialog(props: {
   onStarted: () => void;
 }) {
   const shell = useDemoShell();
+  const agent = useLiveAgent();
   const [locale, setLocale] = createSignal<DemoLocale>(demoLocale());
-  const [mode, setMode] = createSignal<DemoStartFlow>('signed-in');
+  const [mode, setMode] = createSignal<StartChoice>('signed-in');
   const [brandChanged, setBrandChanged] = createSignal(false);
 
   const start = () =>
     shell.run(async () => {
-      const reloading = await applyStartChoice(
-        { locale: locale(), mode: mode() },
-        { brandChanged: brandChanged() }
-      );
+      const guided = mode() === 'agent';
+      const choice = {
+        locale: locale(),
+        mode: guided ? ('signed-in' as const) : (mode() as DemoStartFlow),
+      };
+      // A start that reloads the page hands the tour to the next load.
+      if (guided && startNeedsReload(choice)) {
+        rememberAfterReload({ kind: 'run' });
+      }
+
+      const reloading = await applyStartChoice(choice, {
+        brandChanged: brandChanged(),
+      });
       if (reloading) return;
       props.onStarted();
+      if (guided) {
+        detach(agent.runTour(), 'the live agent tour');
+        return;
+      }
       toast.success(
         isTouchDevice() ? t('demo.startTipTouch') : t('demo.startTipDesktop')
       );
@@ -113,7 +138,7 @@ export function StartDialog(props: {
             <RadioGroup
               variant="cards"
               value={mode()}
-              onChange={(value) => setMode(value as DemoStartFlow)}
+              onChange={(value) => setMode(value as StartChoice)}
             >
               <RadioGroup.Label class="text-[13px] font-medium text-ink">
                 {t('demo.startMode')}

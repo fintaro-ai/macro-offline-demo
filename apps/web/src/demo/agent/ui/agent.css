@@ -1,0 +1,21 @@
+/* The live agent's cursor: a ring that spreads from each press. */
+@keyframes demo-agent-ripple {
+  from {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.demo-agent-ripple {
+  animation: demo-agent-ripple 520ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-agent-ripple {
+    animation-duration: 1ms;
+  }
+}

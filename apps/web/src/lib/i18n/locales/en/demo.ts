@@ -211,6 +211,134 @@ export default {
   guide12Step1Body:
     'The For you page is one of the experimental features: Macro suggests what to do next.',
 
+  // Live agent (src/demo/agent): the cursor that drives the app, its
+  // controls, the Live-Agent panel, chapters and commands.
+  agentName: 'Live agent',
+  agentMenuItem: 'Live agent',
+  agentMenuItemDescription:
+    'A cursor of its own shows the app or does what you ask',
+  startAgent: 'Let the live agent guide you',
+  startAgentDescription:
+    'Start as Lena Hofer and watch: the live agent moves its own cursor through the workspace, creates real demo data and explains each step.',
+  agentPanelTitle: 'Live agent',
+  agentPanelDescription:
+    'Write what the live agent should show or do. It answers briefly and then does it on screen with its own cursor. Everything runs offline in this browser.',
+  agentPanelHint: 'Your own click or key press pauses the agent at any time.',
+  agentInputLabel: 'Request to the live agent',
+  agentInputPlaceholder: 'What should I show or do?',
+  agentSend: 'Send',
+  agentSuggestions: 'Try, for example',
+  agentChapters: 'Chapters of the tour',
+  agentStart: 'Start',
+  agentStartChapter: 'Start the chapter {{chapter}}',
+  agentStartTour: 'Start the whole tour',
+  agentThinking: 'The local model is choosing…',
+  agentTourTitle: 'Autopilot tour',
+  agentControls: 'Live agent controls',
+  agentChapter: 'Chapter',
+  agentSceneOf: 'Step {{index}} of {{count}} · {{title}}',
+  agentPrevious: 'Previous step',
+  agentNext: 'Next step',
+  agentPause: 'Pause',
+  agentResume: 'Continue',
+  agentSpeed: 'Speed',
+  agentStop: 'Stop the live agent',
+  agentTakeover: 'You are taking over – continue?',
+  agentDone: 'Done',
+  agentStopped: 'Stopped',
+  agentFailedShort: 'Stopped: a step did not work',
+  agentReplay: 'Again',
+  agentOpenPanel: 'New request',
+  agentDismiss: 'Close',
+  agentStepSkipped: 'Skipped: {{step}}',
+  agentFailed:
+    'I cannot get past “{{step}}” here. Start the step again, or reset the demo data in the demo controls.',
+
+  agentChapterHomeTitle: 'Home and a new task',
+  agentChapterHomeSummary:
+    'From Home to Tasks, a task with an assignee and a due date, and the task in the list.',
+  agentHomeSceneHome: 'Home',
+  agentHomeSceneTasks: 'Open Tasks',
+  agentHomeSceneCreate: 'Create a task',
+  agentHomeSceneShow: 'The task in the list',
+  agentHomeWelcome:
+    'Hello, I am the live agent. I use the app with my own cursor, just as you would. This is Lena Hofer’s Home at Alpenblick Software.',
+  agentHomeInbox:
+    'Everything that needs Lena’s attention comes together here: emails, messages, mentions and tasks.',
+  agentHomeOpenTasks: 'Next I open Tasks.',
+  agentHomeTasksList:
+    'Lena’s open tasks, grouped by priority, each with a due date, a project and the people in charge.',
+  agentHomeCreate: 'I create a new task: the Donautal offer needs a follow-up.',
+  agentHomeAssign: '{{name}} from sales takes it on with Lena.',
+  agentHomeDue: 'It is due on Friday.',
+  agentHomeSubmit: 'That is all it needs. I create the task.',
+  agentHomeUrgent: 'It is urgent, so it will lead the list.',
+  agentHomeDone:
+    'There it is, at the top, with its assignees and due date. The task is real demo data: you can open and edit it.',
+
+  agentChapterBrandTitle: 'Branding',
+  agentChapterBrandSummary:
+    'The Branding Studio: another brand over the whole app, the contrast check, and back again.',
+  agentBrandSceneOpen: 'Open the Branding Studio',
+  agentBrandSceneSwitch: 'Switch the brand',
+  agentBrandSceneContrast: 'Check contrast',
+  agentBrandSceneRestore: 'Back to your brand',
+  agentBrandOpen: 'The Branding Studio gives the whole app another brand.',
+  agentBrandStudio:
+    'Right now “{{name}}” is applied. Each card is a complete brand: name, logo, colours and typefaces.',
+  agentBrandSwitch: 'I apply “{{name}}”.',
+  agentBrandSwitched:
+    'Navigation, buttons and my own cursor follow at once, in every open view.',
+  agentBrandContrastOpen: 'Does the brand stay readable? The studio checks it.',
+  agentBrandContrast:
+    'Every pairing of text and surface is measured against WCAG, in light and dark.',
+  agentBrandRestore: 'I switch back to “{{name}}”.',
+  agentBrandDone: 'Everything is as it was. You can change the brand any time.',
+
+  agentCommandShowArea: 'Show an area',
+  agentCommandCreateTask: 'Create a task',
+  agentCommandSwitchLanguage: 'Switch the language',
+  agentCommandSwitchBrand: 'Switch the brand',
+  agentCommandStartChapter: 'Start the tour or a chapter',
+  agentExampleShowPipeline: 'Show me the sales pipeline',
+  agentExampleShowMail: 'Open the email inbox',
+  agentExampleCreateTask:
+    'Create a task for Sophie: follow up on the offer, due Friday',
+  agentExampleLanguage: 'Switch to German',
+  agentExampleBrand: 'Switch the brand to Original Macro',
+  agentExampleChapter: 'Start the chapter Branding',
+  agentExampleTour: 'Start the tour',
+  agentParamArea: 'which area',
+  agentParamTitle: 'the title after a colon',
+  agentParamAssignee: 'for whom',
+  agentParamDue: 'the due date',
+  agentParamLanguage: 'which language',
+  agentParamBrand: 'which brand',
+  agentParamChapter: 'which chapter',
+  agentReplyShowArea: 'I open {{area}}.',
+  agentSayShowArea: 'This is {{area}}.',
+  agentReplyTask: 'I create the task “{{title}}”.',
+  agentReplyTaskFor: 'I create the task “{{title}}” for {{name}}.',
+  agentReplyTaskDue: 'I create the task “{{title}}”, due {{date}}.',
+  agentReplyTaskForDue:
+    'I create the task “{{title}}” for {{name}}, due {{date}}.',
+  agentSayTaskCreated:
+    'Done: “{{title}}” is created and open. You can go on editing it.',
+  agentReplyLanguage: 'I switch the demo to {{language}}.',
+  agentReplyLanguageSame: 'The demo is already in {{language}}.',
+  agentSayLanguage:
+    'The demo controls hold the language. I choose {{language}}; the page reloads with that content.',
+  agentSayLanguageDone: 'Done: the demo now runs in {{language}}.',
+  agentReplyBrand: 'I apply the brand “{{brand}}”.',
+  agentReplyBrandSame: 'The brand “{{brand}}” is already applied.',
+  agentSayBrand: 'Done: the whole app now wears “{{brand}}”.',
+  agentReplyChapter: 'I start the chapter “{{chapter}}”.',
+  agentReplyTour: 'I start the tour.',
+  agentReplyIncomplete:
+    'For “{{command}}” I still need to know {{missing}}. For example:',
+  agentReplyUnknown:
+    'I did not understand that yet. This is what I can do, for example:',
+
   // Live events (src/demo/ui/live-events.ts).
   liveEventsDescription:
     'What happens while you present: a colleague writes, an email arrives, a task is assigned.',
@@ -302,4 +430,62 @@ export default {
   voiceModelAccurate: 'Accurate',
   voiceNarration: 'Read answers aloud',
   voiceNarrationUnavailable: 'No voice is installed on this device.',
+
+  // WebMCP (src/demo/webmcp): the demo controls' section, the tool
+  // inspector and the question before a sending tool runs.
+  webmcpTitle: 'WebMCP',
+  webmcpAvailable: {
+    one: 'This browser offers WebMCP. {{count}} tool is registered for AI agents.',
+    other:
+      'This browser offers WebMCP. {{count}} tools are registered for AI agents.',
+  },
+  webmcpUnavailable: {
+    one: 'This browser has no WebMCP yet. {{count}} tool still runs in the tool inspector.',
+    other:
+      'This browser has no WebMCP yet. {{count}} tools still run in the tool inspector.',
+  },
+  webmcpSomeRefused: {
+    one: 'The browser refused {{count}} tool.',
+    other: 'The browser refused {{count}} tools.',
+  },
+  webmcpOpenInspector: 'Tool inspector',
+  webmcpOpenInspectorDescription:
+    'See what AI agents can do here, and run a tool yourself',
+  webmcpInspectorTitle: 'WebMCP tools',
+  webmcpInspectorDescription:
+    'What this page offers to AI agents in the browser: tools that read the workspace and tools the live agent carries out on screen. Run one to see what an agent gets back.',
+  webmcpTabTools: 'Tools',
+  webmcpTabCalls: 'Calls',
+  webmcpTabHowTo: 'Turn on in Chrome',
+  webmcpKindRead: 'Reads',
+  webmcpKindAction: 'Acts',
+  webmcpConfirms: 'Asks first',
+  webmcpSchema: 'Input schema',
+  webmcpArguments: 'Arguments (JSON)',
+  webmcpInvalidJson: 'The arguments must be a JSON object, e.g. {"query": "Donautal"}.',
+  webmcpRun: 'Run tool',
+  webmcpRunning: 'Running…',
+  webmcpResult: 'Result',
+  webmcpResultFailed: 'Result (not done)',
+  webmcpNoCalls: 'No tool has been called yet.',
+  webmcpCallFromAgent: 'Browser agent',
+  webmcpCallFromInspector: 'Inspector',
+  webmcpStatusRunning: 'Running',
+  webmcpStatusDone: 'Done',
+  webmcpStatusFailed: 'Not done',
+  webmcpHowToIntro:
+    'WebMCP is a proposed web standard: a page offers tools, and an AI agent in the browser calls them instead of guessing its way through the screen. Chrome has it from version 149, behind a flag and in an origin trial. Other browsers do not have it yet.',
+  webmcpHowToStep1: 'In Chrome, open chrome://flags/#enable-webmcp-testing.',
+  webmcpHowToStep2: 'Set the flag to Enabled and relaunch Chrome.',
+  webmcpHowToStep3:
+    'Reload this page. The demo controls then show how many tools are registered.',
+  webmcpHowToStep4:
+    'Open DevTools, then Application, then WebMCP to see the tools and run one, or let an agent in the browser use them.',
+  webmcpHowToNote:
+    'The tools read and change only the demo data in this browser. Nothing leaves the page.',
+  webmcpConfirmTitle: 'Allow the AI agent to do this?',
+  webmcpConfirmBody: 'An AI agent asked this page to: {{action}}',
+  webmcpConfirmDemoNote: 'Demo data only: nothing is really sent.',
+  webmcpConfirmAllow: 'Allow',
+  webmcpConfirmDecline: 'Decline',
 };

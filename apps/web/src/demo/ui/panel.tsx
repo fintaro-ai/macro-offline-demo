@@ -7,6 +7,7 @@ import ArrowCounterClockwiseIcon from '@icon/system/regular/arrow-counter-clockw
 import BookOpenIcon from '@icon/system/regular/book-open.svg';
 import ChatCircleIcon from '@icon/system/regular/chat-circle.svg';
 import CheckSquareIcon from '@icon/system/regular/check-square.svg';
+import CursorIcon from '@icon/system/regular/cursor.svg';
 import EnvelopeIcon from '@icon/system/regular/envelope.svg';
 import InfoIcon from '@icon/system/regular/info.svg';
 import PaletteIcon from '@icon/system/regular/palette.svg';
@@ -27,6 +28,7 @@ import {
   onMount,
   Show,
 } from 'solid-js';
+import { useLiveAgent } from '../agent/ui/context';
 import type { DemoLocale } from '../store/types';
 import {
   demoLocale,
@@ -160,6 +162,7 @@ function Divider() {
 /** Everything the controls offer; the same on desktop and in the phone sheet. */
 function PanelBody(props: { onClose: () => void }) {
   const shell = useDemoShell();
+  const agent = useLiveAgent();
   const navigate = useNavigate();
   const setUserLanguage = useSetUserLanguageMutation();
 
@@ -234,6 +237,12 @@ function PanelBody(props: { onClose: () => void }) {
         label={t('demo.panelGuide')}
         description={t('demo.panelGuideDescription')}
         onClick={then(() => shell.openGuide())}
+      />
+      <PanelRow
+        icon={CursorIcon}
+        label={t('demo.agentMenuItem')}
+        description={t('demo.agentMenuItemDescription')}
+        onClick={then(() => agent.openPanel())}
       />
       <Divider />
       <SectionLabel>{t('demo.panelLiveEvents')}</SectionLabel>

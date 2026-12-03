@@ -9,9 +9,15 @@
  * runtime's `.wasm` and loader come from the models folder
  * (`scripts/fetch-model.ts`), pinned to the version recorded here.
  *
- * One patch: the bundle's fallback address for the ONNX runtime files (a
- * public CDN) becomes `https://demo.invalid/`, so a mistake in the worker's
- * setup cannot reach the network.
+ * Two patches:
+ * - the bundle's fallback address for the ONNX runtime files (a public CDN)
+ *   becomes `https://demo.invalid/`, so a mistake in the worker's setup
+ *   cannot reach the network;
+ * - the ONNX runtime's special case for scripts loaded from file: URLs is
+ *   turned off. In the single-file build every module's `import.meta.url` is
+ *   rewritten to a `file:` address while the page's origin is opaque, and
+ *   that case then builds a URL on the origin "null" and throws while the
+ *   module loads.
  *
  *   bun src/demo/voice/scripts/vendor-transformers.ts [--version=4.3.2]
  */
@@ -33,6 +39,8 @@ const DEFAULT_VERSION = '4.3.2';
 const PACKAGE = '@huggingface/transformers';
 const CDN = 'https://cdn.jsdelivr.net/npm/onnxruntime-web';
 const CDN_REPLACEMENT = 'https://demo.invalid/blocked/onnxruntime-web';
+/** `isEsmImportMetaUrlHardcodedAsFileUri` in onnxruntime-web, twice in the bundle. */
+const FILE_URL_CASE = 'import.meta.url>"file:"&&import.meta.url<"file;"';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const outDir = resolve(here, '../vendor/transformers');
@@ -84,9 +92,14 @@ function main(): void {
     if (count !== 1)
       throw new Error(`expected one CDN address, found ${count}`);
     source = source.replace(CDN, CDN_REPLACEMENT);
+    const fileCases = source.split(FILE_URL_CASE).length - 1;
+    if (fileCases !== 2) {
+      throw new Error(`expected two file: URL cases, found ${fileCases}`);
+    }
+    source = source.replaceAll(FILE_URL_CASE, '!1');
     source = source.replace(/\n\/\/# sourceMappingURL=\S+\s*$/, '\n');
 
-    const header = `/* ${PACKAGE} ${version} (${meta.license}), vendored by src/demo/voice/scripts/vendor-transformers.ts from ${meta.dist.tarball}. Includes onnxruntime-web ${meta.dependencies['onnxruntime-web']} (MIT). Patched: the ONNX runtime CDN fallback points at demo.invalid. See LICENSE. */\n/* eslint-disable -- third-party bundle, linted upstream (oxlint reads this) */\n`;
+    const header = `/* ${PACKAGE} ${version} (${meta.license}), vendored by src/demo/voice/scripts/vendor-transformers.ts from ${meta.dist.tarball}. Includes onnxruntime-web ${meta.dependencies['onnxruntime-web']} (MIT). Patched: the ONNX runtime CDN fallback points at demo.invalid; its file: URL special case is off. See LICENSE. */\n/* eslint-disable -- third-party bundle, linted upstream (oxlint reads this) */\n`;
     const output = header + source;
 
     // Replaces the vendored files; the hand-written `transformers.d.mts` stays.
@@ -108,6 +121,7 @@ function main(): void {
           onnxruntimeWeb: meta.dependencies['onnxruntime-web'],
           patches: [
             `ONNX runtime CDN fallback ${CDN} replaced by ${CDN_REPLACEMENT}`,
+            `ONNX runtime file: URL special case (${FILE_URL_CASE}) replaced by !1`,
             'source map comment removed',
           ],
         },

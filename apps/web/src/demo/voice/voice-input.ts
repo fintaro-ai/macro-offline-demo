@@ -5,6 +5,7 @@
  * Nothing loads until `load()` or `start()` is called: no model file is
  * read, no worker starts, no microphone opens.
  */
+import { fireAndForget } from '@core/util/fireAndForget';
 import { DEFAULT_VOICE_CHOICE, VOICE_VAD, voiceModelFor } from './core/catalog';
 import { createScheduler } from './core/scheduler';
 import type {
@@ -58,11 +59,60 @@ export type VoiceInputDependencies = {
   device: DevicePreference;
 };
 
-function spawnVoiceWorker(name: string): Worker {
-  return new Worker(new URL('./engine/worker.ts', import.meta.url), {
-    type: 'module',
-    name,
+/**
+ * A page opened from a file has an opaque origin, and Chromium starts no
+ * module worker from a blob: URL there (the single-file build has nothing
+ * but blob: URLs), nor can a worker import a blob: URL the page made. A
+ * classic worker does start and may `import()` a module it made a URL for
+ * itself: so there the worker is this classic script, which is sent the
+ * real worker's code and imports it.
+ */
+const CLASSIC_BOOTSTRAP = `self.onmessage = (event) => {
+  if (!event.data || event.data.type !== 'module') return;
+  self.onmessage = null;
+  import(URL.createObjectURL(event.data.code)).catch((error) => {
+    self.postMessage({ type: 'error', detail: String((error && error.message) || error) });
   });
+};`;
+
+async function sendModule(worker: Worker, moduleUrl: string): Promise<void> {
+  try {
+    const response = await fetch(moduleUrl);
+    const code = new Blob([await response.blob()], { type: 'text/javascript' });
+    worker.postMessage({ type: 'module', code });
+  } catch (error) {
+    worker.dispatchEvent(
+      new ErrorEvent('error', {
+        message: error instanceof Error ? error.message : String(error),
+      })
+    );
+  }
+}
+
+function spawnVoiceWorker(name: string): Worker {
+  const NativeWorker = globalThis.Worker;
+  if (window.location.protocol === 'file:') {
+    // The build tools only bundle a worker written as the literal below, so
+    // the detour goes through the constructor it calls.
+    globalThis.Worker = class extends NativeWorker {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        const bootstrap = URL.createObjectURL(
+          new Blob([CLASSIC_BOOTSTRAP], { type: 'text/javascript' })
+        );
+        super(bootstrap, { name: options?.name });
+        URL.revokeObjectURL(bootstrap);
+        fireAndForget(sendModule(this, String(url)), 'demo-voice');
+      }
+    };
+  }
+  try {
+    return new Worker(new URL('./engine/worker.ts', import.meta.url), {
+      type: 'module',
+      name,
+    });
+  } finally {
+    globalThis.Worker = NativeWorker;
+  }
 }
 
 function defaultThreads(): number {
@@ -95,15 +145,19 @@ function emitter<T>() {
   };
 }
 
-/** Resolves with the worker's `ready` message, rejects with its `error`. */
-function whenReady<Message extends { type: string }>(
-  worker: Worker
-): Promise<Extract<Message, { type: 'ready' }>> {
+/**
+ * Resolves with the worker's first message of `type`, rejects with its
+ * `error` message or when the script fails to load.
+ */
+function whenWorkerSays<Message extends { type: string }, Type extends string>(
+  worker: Worker,
+  type: Type
+): Promise<Extract<Message, { type: Type }>> {
   return new Promise((resolve, reject) => {
     const onMessage = (event: MessageEvent<Message>) => {
-      if (event.data.type === 'ready') {
+      if (event.data.type === type) {
         cleanup();
-        resolve(event.data as Extract<Message, { type: 'ready' }>);
+        resolve(event.data as Extract<Message, { type: Type }>);
       } else if (event.data.type === 'error') {
         cleanup();
         reject(new Error((event.data as { detail?: string }).detail));
@@ -270,8 +324,16 @@ export function createVoiceInput(
     const ears = deps.spawnWorker('macro-demo-voice-ears');
     const decoder = deps.spawnWorker('macro-demo-voice-decoder');
     try {
-      const earsReady = whenReady<FromEars>(ears);
-      const decoderReady = whenReady<FromDecoder>(decoder);
+      // Both scripts run before anything is sent to them.
+      await Promise.all([
+        whenWorkerSays<FromEars, 'booted'>(ears, 'booted'),
+        whenWorkerSays<FromDecoder, 'booted'>(decoder, 'booted'),
+      ]);
+      const earsReady = whenWorkerSays<FromEars, 'ready'>(ears, 'ready');
+      const decoderReady = whenWorkerSays<FromDecoder, 'ready'>(
+        decoder,
+        'ready'
+      );
       const vadFiles = Object.fromEntries(
         Object.entries(files.files).filter(([path]) =>
           path.startsWith(`${VOICE_VAD.id}/`)

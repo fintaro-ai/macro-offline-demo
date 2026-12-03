@@ -4911,6 +4911,136 @@ export default {
     guide12Step1Title: 'Vorschläge für Sie',
     guide12Step1Body:
       'Die Seite „Für Sie“ ist eine der experimentellen Funktionen: Macro schlägt vor, was als Nächstes zu tun ist.',
+    agentName: 'Live-Agent',
+    agentMenuItem: 'Live-Agent',
+    agentMenuItemDescription:
+      'Ein eigener Cursor zeigt die App oder erledigt, was Sie schreiben',
+    startAgent: 'Vom Live-Agenten führen lassen',
+    startAgentDescription:
+      'Sie starten als Lena Hofer und sehen zu: Der Live-Agent führt seinen eigenen Cursor durch den Arbeitsbereich, legt echte Demo-Daten an und erklärt jeden Schritt.',
+    agentPanelTitle: 'Live-Agent',
+    agentPanelDescription:
+      'Schreiben Sie, was der Live-Agent zeigen oder tun soll. Er antwortet kurz und führt es dann mit seinem eigenen Cursor sichtbar aus. Alles läuft offline in diesem Browser.',
+    agentPanelHint:
+      'Ihr eigener Klick oder Tastendruck pausiert den Agenten jederzeit.',
+    agentInputLabel: 'Anfrage an den Live-Agenten',
+    agentInputPlaceholder: 'Was soll ich zeigen oder tun?',
+    agentSend: 'Senden',
+    agentSuggestions: 'Probieren Sie zum Beispiel',
+    agentChapters: 'Kapitel der Tour',
+    agentStart: 'Starten',
+    agentStartChapter: 'Kapitel {{chapter}} starten',
+    agentStartTour: 'Ganze Tour starten',
+    agentThinking: 'Das lokale Modell wählt aus …',
+    agentTourTitle: 'Autopilot-Tour',
+    agentControls: 'Steuerung des Live-Agenten',
+    agentChapter: 'Kapitel',
+    agentSceneOf: 'Schritt {{index}} von {{count}} · {{title}}',
+    agentPrevious: 'Vorheriger Schritt',
+    agentNext: 'Nächster Schritt',
+    agentPause: 'Pause',
+    agentResume: 'Fortsetzen',
+    agentSpeed: 'Tempo',
+    agentStop: 'Live-Agenten stoppen',
+    agentTakeover: 'Sie übernehmen – Fortsetzen?',
+    agentDone: 'Fertig',
+    agentStopped: 'Gestoppt',
+    agentFailedShort: 'Angehalten: Ein Schritt hat nicht geklappt',
+    agentReplay: 'Nochmal',
+    agentOpenPanel: 'Neue Anfrage',
+    agentDismiss: 'Schließen',
+    agentStepSkipped: 'Übersprungen: {{step}}',
+    agentFailed:
+      'Bei „{{step}}“ komme ich hier nicht weiter. Starten Sie den Schritt noch einmal oder setzen Sie die Demo-Daten in der Demo-Steuerung zurück.',
+
+    agentChapterHomeTitle: 'Start und neue Aufgabe',
+    agentChapterHomeSummary:
+      'Von Start zu den Aufgaben, eine Aufgabe mit Zuständigkeit und Fälligkeit, und die Aufgabe in der Liste.',
+    agentHomeSceneHome: 'Start',
+    agentHomeSceneTasks: 'Aufgaben öffnen',
+    agentHomeSceneCreate: 'Aufgabe anlegen',
+    agentHomeSceneShow: 'Die Aufgabe in der Liste',
+    agentHomeWelcome:
+      'Guten Tag, ich bin der Live-Agent. Ich bediene die App mit meinem eigenen Cursor, genau wie Sie es tun würden. Das ist die Startseite von Lena Hofer bei Alpenblick Software.',
+    agentHomeInbox:
+      'Hier läuft zusammen, was Lenas Aufmerksamkeit braucht: E-Mails, Nachrichten, Erwähnungen und Aufgaben.',
+    agentHomeOpenTasks: 'Als Nächstes öffne ich die Aufgaben.',
+    agentHomeTasksList:
+      'Lenas offene Aufgaben, nach Priorität gruppiert, jede mit Fälligkeit, Projekt und Zuständigen.',
+    agentHomeCreate:
+      'Ich lege eine neue Aufgabe an: Das Angebot für Donautal muss nachgefasst werden.',
+    agentHomeAssign: '{{name}} aus dem Vertrieb übernimmt sie gemeinsam mit Lena.',
+    agentHomeDue: 'Fällig ist sie am Freitag.',
+    agentHomeSubmit: 'Mehr braucht es nicht. Ich erstelle die Aufgabe.',
+    agentHomeUrgent: 'Sie ist dringend und steht damit ganz oben in der Liste.',
+    agentHomeDone:
+      'Da ist sie, ganz oben, mit Zuständigen und Fälligkeit. Die Aufgabe gehört zu den echten Demo-Daten: Sie können sie öffnen und bearbeiten.',
+
+    agentChapterBrandTitle: 'Branding',
+    agentChapterBrandSummary:
+      'Das Branding Studio: eine andere Marke über die ganze App, die Kontrastprüfung, und wieder zurück.',
+    agentBrandSceneOpen: 'Branding Studio öffnen',
+    agentBrandSceneSwitch: 'Marke wechseln',
+    agentBrandSceneContrast: 'Kontrast prüfen',
+    agentBrandSceneRestore: 'Zurück zu Ihrer Marke',
+    agentBrandOpen: 'Das Branding Studio gibt der ganzen App eine andere Marke.',
+    agentBrandStudio:
+      'Gerade ist „{{name}}“ aktiv. Jede Karte ist eine vollständige Marke: Name, Logo, Farben und Schriften.',
+    agentBrandSwitch: 'Ich wende „{{name}}“ an.',
+    agentBrandSwitched:
+      'Navigation, Schaltflächen und mein eigener Cursor ziehen sofort mit, in jeder geöffneten Ansicht.',
+    agentBrandContrastOpen:
+      'Bleibt die Marke lesbar? Das Studio prüft es.',
+    agentBrandContrast:
+      'Jede Kombination aus Text und Fläche wird nach WCAG gemessen, in Hell und Dunkel.',
+    agentBrandRestore: 'Ich wechsle zurück zu „{{name}}“.',
+    agentBrandDone:
+      'Alles ist wieder wie vorher. Die Marke können Sie jederzeit ändern.',
+
+    agentCommandShowArea: 'Bereich zeigen',
+    agentCommandCreateTask: 'Aufgabe anlegen',
+    agentCommandSwitchLanguage: 'Sprache wechseln',
+    agentCommandSwitchBrand: 'Marke wechseln',
+    agentCommandStartChapter: 'Tour oder Kapitel starten',
+    agentExampleShowPipeline: 'Zeig mir die Vertriebspipeline',
+    agentExampleShowMail: 'Öffne den Posteingang',
+    agentExampleCreateTask:
+      'Lege eine Aufgabe für Sophie an: Angebot nachfassen, fällig Freitag',
+    agentExampleLanguage: 'Stelle auf Englisch um',
+    agentExampleBrand: 'Wechsle die Marke zu Original Macro',
+    agentExampleChapter: 'Starte das Kapitel Branding',
+    agentExampleTour: 'Starte die Tour',
+    agentParamArea: 'welcher Bereich',
+    agentParamTitle: 'der Titel nach einem Doppelpunkt',
+    agentParamAssignee: 'für wen',
+    agentParamDue: 'die Fälligkeit',
+    agentParamLanguage: 'welche Sprache',
+    agentParamBrand: 'welche Marke',
+    agentParamChapter: 'welches Kapitel',
+    agentReplyShowArea: 'Ich öffne {{area}}.',
+    agentSayShowArea: 'Das ist {{area}}.',
+    agentReplyTask: 'Ich lege die Aufgabe „{{title}}“ an.',
+    agentReplyTaskFor: 'Ich lege die Aufgabe „{{title}}“ für {{name}} an.',
+    agentReplyTaskDue:
+      'Ich lege die Aufgabe „{{title}}“ an, fällig am {{date}}.',
+    agentReplyTaskForDue:
+      'Ich lege die Aufgabe „{{title}}“ für {{name}} an, fällig am {{date}}.',
+    agentSayTaskCreated:
+      'Erledigt: „{{title}}“ ist angelegt und geöffnet. Sie können sie weiter bearbeiten.',
+    agentReplyLanguage: 'Ich stelle die Demo auf {{language}} um.',
+    agentReplyLanguageSame: 'Die Demo läuft bereits auf {{language}}.',
+    agentSayLanguage:
+      'Die Sprache steckt in der Demo-Steuerung. Ich wähle {{language}}; die Seite lädt mit diesen Inhalten neu.',
+    agentSayLanguageDone: 'Erledigt: Die Demo läuft jetzt auf {{language}}.',
+    agentReplyBrand: 'Ich wende die Marke „{{brand}}“ an.',
+    agentReplyBrandSame: 'Die Marke „{{brand}}“ ist bereits aktiv.',
+    agentSayBrand: 'Erledigt: Die ganze App trägt jetzt „{{brand}}“.',
+    agentReplyChapter: 'Ich starte das Kapitel „{{chapter}}“.',
+    agentReplyTour: 'Ich starte die Tour.',
+    agentReplyIncomplete:
+      'Für „{{command}}“ fehlt mir noch: {{missing}}. Zum Beispiel:',
+    agentReplyUnknown:
+      'Das habe ich noch nicht verstanden. Das kann ich zum Beispiel:',
     liveEventsDescription:
       'Was während Ihrer Präsentation passiert: Eine Kollegin schreibt, eine E-Mail kommt an, eine Aufgabe wird zugewiesen.',
     liveMessage: 'Sophie schreibt in #vertrieb',
@@ -5001,6 +5131,66 @@ export default {
     voiceModelAccurate: 'Genau',
     voiceNarration: 'Antworten vorlesen',
     voiceNarrationUnavailable: 'Auf diesem Gerät ist keine Stimme installiert.',
+
+    // WebMCP (src/demo/webmcp): the demo controls' section, the tool
+    // inspector and the question before a sending tool runs.
+    webmcpTitle: 'WebMCP',
+    webmcpAvailable: {
+      one: 'Dieser Browser bietet WebMCP. {{count}} Werkzeug ist für KI-Agenten registriert.',
+      other:
+        'Dieser Browser bietet WebMCP. {{count}} Werkzeuge sind für KI-Agenten registriert.',
+    },
+    webmcpUnavailable: {
+      one: 'Dieser Browser hat noch kein WebMCP. {{count}} Werkzeug läuft trotzdem im Werkzeug-Inspektor.',
+      other:
+        'Dieser Browser hat noch kein WebMCP. {{count}} Werkzeuge laufen trotzdem im Werkzeug-Inspektor.',
+    },
+    webmcpSomeRefused: {
+      one: 'Der Browser hat {{count}} Werkzeug abgelehnt.',
+      other: 'Der Browser hat {{count}} Werkzeuge abgelehnt.',
+    },
+    webmcpOpenInspector: 'Werkzeug-Inspektor',
+    webmcpOpenInspectorDescription:
+      'Ansehen, was KI-Agenten hier tun können, und ein Werkzeug selbst ausführen',
+    webmcpInspectorTitle: 'WebMCP-Werkzeuge',
+    webmcpInspectorDescription:
+      'Was diese Seite KI-Agenten im Browser anbietet: Werkzeuge, die den Arbeitsbereich lesen, und Werkzeuge, die der Live-Agent sichtbar ausführt. Führen Sie eines aus und sehen Sie, was ein Agent zurückbekommt.',
+    webmcpTabTools: 'Werkzeuge',
+    webmcpTabCalls: 'Aufrufe',
+    webmcpTabHowTo: 'In Chrome einschalten',
+    webmcpKindRead: 'Liest',
+    webmcpKindAction: 'Handelt',
+    webmcpConfirms: 'Fragt nach',
+    webmcpSchema: 'Eingabeschema',
+    webmcpArguments: 'Argumente (JSON)',
+    webmcpInvalidJson:
+      'Die Argumente müssen ein JSON-Objekt sein, z. B. {"query": "Donautal"}.',
+    webmcpRun: 'Werkzeug ausführen',
+    webmcpRunning: 'Läuft …',
+    webmcpResult: 'Ergebnis',
+    webmcpResultFailed: 'Ergebnis (nicht erledigt)',
+    webmcpNoCalls: 'Bisher wurde kein Werkzeug aufgerufen.',
+    webmcpCallFromAgent: 'Browser-Agent',
+    webmcpCallFromInspector: 'Inspektor',
+    webmcpStatusRunning: 'Läuft',
+    webmcpStatusDone: 'Erledigt',
+    webmcpStatusFailed: 'Nicht erledigt',
+    webmcpHowToIntro:
+      'WebMCP ist ein vorgeschlagener Webstandard: Eine Seite bietet Werkzeuge an, und ein KI-Agent im Browser ruft sie auf, statt sich durch die Oberfläche zu raten. Chrome hat es ab Version 149, hinter einem Flag und in einem Origin Trial. Andere Browser haben es noch nicht.',
+    webmcpHowToStep1: 'Öffnen Sie in Chrome chrome://flags/#enable-webmcp-testing.',
+    webmcpHowToStep2:
+      'Stellen Sie das Flag auf „Enabled“ und starten Sie Chrome neu.',
+    webmcpHowToStep3:
+      'Laden Sie diese Seite neu. Die Demo-Steuerung zeigt dann, wie viele Werkzeuge registriert sind.',
+    webmcpHowToStep4:
+      'Öffnen Sie die DevTools, dann „Application“, dann „WebMCP“: Dort sehen Sie die Werkzeuge und können eines ausführen. Oder lassen Sie einen Agenten im Browser damit arbeiten.',
+    webmcpHowToNote:
+      'Die Werkzeuge lesen und ändern nur die Demo-Daten in diesem Browser. Nichts verlässt die Seite.',
+    webmcpConfirmTitle: 'Dem KI-Agenten das erlauben?',
+    webmcpConfirmBody: 'Ein KI-Agent hat diese Seite gebeten: {{action}}',
+    webmcpConfirmDemoNote: 'Nur Demo-Daten: Es wird nichts wirklich gesendet.',
+    webmcpConfirmAllow: 'Erlauben',
+    webmcpConfirmDecline: 'Ablehnen',
   },
   databaseSyncs: {
     syncFrom: 'Synchronisieren aus…',

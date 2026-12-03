@@ -1,8 +1,10 @@
+import type { MacroDemoAgentApi } from '../agent/runtime/agent';
 import { publish } from '../graphql/pubsub';
 import { resetDemo, restartDemo, switchDemoLocale } from '../lifecycle';
 import type { DemoStartFlow } from '../store/meta';
 import type { DemoStore } from '../store/store';
 import type { DemoLocale, DemoSession } from '../store/types';
+import type { MacroDemoWebMcpApi } from '../webmcp';
 import { demoActivity, whenDemoIdle } from './activity';
 import { clearDemoIssues, DEMO_UNHANDLED, type DemoIssue } from './diagnostics';
 import { registeredFilePrefixes } from './files';
@@ -53,6 +55,13 @@ export type MacroDemoApi = {
   fileSources(): string[];
   /** Writes pending store changes now. */
   flush(): Promise<void>;
+  /**
+   * The live agent, while the demo shell is mounted (`agent/`): runs a
+   * chapter, answers a request, reports its state.
+   */
+  agent?: MacroDemoAgentApi;
+  /** The WebMCP tools (`webmcp/`): what is registered, and a way to call one. */
+  webmcp?: MacroDemoWebMcpApi;
 };
 
 declare global {

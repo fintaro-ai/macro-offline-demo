@@ -21,7 +21,7 @@ export class Tensor {
 }
 
 export type OnnxWasmFlags = {
-  wasmPaths?: string | { mjs?: string; wasm?: string };
+  wasmPaths?: string | { mjs?: string; wasm?: string } | undefined;
   wasmBinary?: ArrayBuffer | Uint8Array;
   numThreads?: number;
   proxy?: boolean;
