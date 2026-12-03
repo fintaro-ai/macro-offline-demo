@@ -53,6 +53,15 @@ export function bubblePlacement(
     : { left, width, bottom: size.height - cursor.y + BUBBLE_GAP };
 }
 
+/**
+ * Alternates with every press, so the press animation (`fx/fx.css`) starts
+ * again each time; undefined before the first press.
+ */
+function pressMark(presses: number): 'a' | 'b' | undefined {
+  if (presses === 0) return undefined;
+  return presses % 2 === 1 ? 'a' : 'b';
+}
+
 function Ripples(props: { presses: number }) {
   // One element per press, so a second press restarts the animation.
   const recent = () => (props.presses > 0 ? [props.presses] : []);
@@ -73,6 +82,7 @@ export function AgentCursor(props: { stage: StageState }) {
     <Show when={props.stage.visible}>
       <div
         data-demo-agent-cursor={props.stage.kind}
+        data-press={pressMark(props.stage.presses)}
         aria-hidden="true"
         class="pointer-events-none fixed top-0 left-0"
         style={{

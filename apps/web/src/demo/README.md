@@ -511,6 +511,20 @@ could do.
   attribute, and dispatches real DOM events; `ui/` draws the cursor, the
   controls and the panel inside the demo shell. Every step has a timeout, one
   retry, and either stops the run with a message or is skipped with a note.
+- **Effects** (`agent/fx/`): what makes the agent's work easy to follow for
+  someone who has never seen the product. A spotlight frames the element of
+  each `moveTo`, `click` and `type`, dims the rest softly and names the action
+  beside it (Shows, Clicks, Opens, Types); the cursor flies along an arc
+  planned in `fx/motion.ts`, a ring closes in before a press, a caret pulses
+  where text goes in. In a tour or chapter the narration shows as a large
+  caption with the chapter's scenes as a rail of dots (the bubble beside the
+  cursor then stays for requests, where the agent answers briefly); each
+  chapter opens with a card (title, three scenes, estimated duration), and a
+  finished run sums up what happened. Scripts add `recap(text)` and
+  `highlight(target)` from `fx/steps.ts` where a result shows. The layer only
+  reads `agent.stage.state`, the run snapshot and those cues; it animates
+  `transform` and `opacity` only, and with `prefers-reduced-motion` every
+  state appears at once while captions, spotlight and recaps stay.
 - **Entry points**: the start dialog's guided option, the demo controls, the
   More menu on phones, and `requestDemoShell('agent')`.
 

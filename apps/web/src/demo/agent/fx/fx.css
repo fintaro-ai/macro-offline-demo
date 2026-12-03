@@ -1,0 +1,316 @@
+/* The live agent's effects. Everything here animates `transform` and
+   `opacity` only, so a frame costs no layout and no repaint of the app. */
+
+/* The spotlight: a cut-out around what the agent works on. The rest of the
+   window is dimmed by the cut-out's own shadow, so one element moves. */
+/* It lingers a moment after each step, so a quick run of steps keeps the
+   dim on instead of flashing it. */
+.demo-fx-spot {
+  opacity: 0;
+  transition: opacity 220ms ease-out 380ms;
+}
+.demo-fx-spot[data-shown] {
+  opacity: 1;
+  transition-delay: 0ms;
+}
+.demo-fx-spot[data-dim] {
+  box-shadow: 0 0 0 100vmax var(--color-overlay);
+}
+.demo-fx-spot-ring {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 22%, transparent);
+  animation: demo-fx-land 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes demo-fx-land {
+  from {
+    opacity: 0;
+    transform: scale(1.14);
+  }
+}
+
+.demo-fx-verb {
+  opacity: 0;
+  transition: opacity 140ms ease-out;
+  will-change: transform, opacity;
+}
+.demo-fx-verb[data-shown] {
+  opacity: 1;
+}
+
+/* The cursor's trail: dots the script moves, shown only at speed. */
+.demo-fx-trail {
+  opacity: 0;
+  transition: opacity 140ms linear;
+  will-change: transform, opacity;
+}
+
+/* Anticipation: a ring closes in on the point about to be pressed. */
+.demo-fx-aim {
+  animation: demo-fx-aim 260ms cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+@keyframes demo-fx-aim {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.9);
+  }
+  45% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.62);
+  }
+}
+
+/* The press itself: a filled dot under the pointer, gone at once. */
+.demo-fx-press {
+  animation: demo-fx-press 260ms ease-out both;
+}
+@keyframes demo-fx-press {
+  from {
+    opacity: 0.6;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* The agent's arrow and tap ring dip while they press. Two names for one
+   animation: switching between them restarts it at every press. */
+[data-demo-agent-cursor][data-press='a'] > :is(svg, span:not(.demo-agent-ripple, :last-child)) {
+  animation: demo-fx-dip-a 280ms ease-out;
+}
+[data-demo-agent-cursor][data-press='b'] > :is(svg, span:not(.demo-agent-ripple, :last-child)) {
+  animation: demo-fx-dip-b 280ms ease-out;
+}
+@keyframes demo-fx-dip-a {
+  35% {
+    scale: 0.8;
+  }
+}
+@keyframes demo-fx-dip-b {
+  35% {
+    scale: 0.8;
+  }
+}
+
+/* Typing: a caret where the text goes in, with a soft pulse per key. */
+.demo-fx-caret-pulse {
+  animation: demo-fx-key 170ms ease-out infinite;
+}
+@keyframes demo-fx-key {
+  from {
+    opacity: 0.5;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+/* The ghost of a dragged item hangs from the cursor, slightly turned. */
+.demo-fx-ghost {
+  opacity: 0.82;
+  rotate: 2.5deg;
+  scale: 0.96;
+  transform-origin: top left;
+  animation: demo-fx-lift 180ms ease-out both;
+}
+@keyframes demo-fx-lift {
+  from {
+    opacity: 0;
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+
+/* The new or changed item pulses once. */
+.demo-fx-result {
+  opacity: 0;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--color-accent) 20%, transparent);
+  animation: demo-fx-result 1500ms ease-out both;
+}
+@keyframes demo-fx-result {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  36% {
+    transform: scale(1.025);
+  }
+  54% {
+    transform: scale(1);
+  }
+  78% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* A counter that went up: the amount rises from it. */
+.demo-fx-gain {
+  opacity: 0;
+  animation: demo-fx-gain 1500ms ease-out both;
+}
+@keyframes demo-fx-gain {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.8);
+  }
+  16% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.1);
+  }
+  28% {
+    transform: translateY(-8px) scale(1);
+  }
+  72% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-26px) scale(1);
+  }
+}
+
+/* The caption bar: each sentence rises in; the bar fades in on its side. */
+.demo-fx-caption {
+  animation: demo-fx-appear 200ms ease-out both;
+}
+.demo-fx-rise {
+  animation: demo-fx-rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes demo-fx-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes demo-fx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.demo-fx-rail-fill {
+  transform-origin: left center;
+  transition: transform 320ms ease-out;
+}
+.demo-fx-rail-now {
+  animation: demo-fx-now 1600ms ease-in-out infinite;
+}
+@keyframes demo-fx-now {
+  50% {
+    opacity: 0.35;
+    transform: scale(1.9);
+  }
+}
+
+/* The recap chip pops in, stays to be read, and leaves. */
+.demo-fx-recap {
+  animation: demo-fx-recap 7s ease-out both;
+}
+@keyframes demo-fx-recap {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+  4% {
+    opacity: 1;
+    transform: translateY(0) scale(1.03);
+  }
+  7% {
+    transform: translateY(0) scale(1);
+  }
+  92% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Chapter cards. */
+.demo-fx-scrim {
+  animation: demo-fx-appear 240ms ease-out both;
+}
+.demo-fx-card {
+  animation: demo-fx-card 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes demo-fx-card {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+.demo-fx-countdown {
+  transform-origin: left center;
+  animation: demo-fx-countdown linear both;
+}
+[data-demo-fx-held] .demo-fx-countdown {
+  animation-play-state: paused;
+}
+@keyframes demo-fx-countdown {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* A card has the screen to itself: the cursor and its bubble wait behind it. */
+[data-demo-fx][data-card] ~ :is([data-demo-agent-cursor], [data-demo-agent-bubble]) {
+  opacity: 0;
+}
+
+/* While the caption bar carries the narration, the bubble beside the cursor
+   would say the same a second time, over what the cursor points at. */
+[data-demo-fx][data-captioned] ~ [data-demo-agent-bubble] {
+  visibility: hidden;
+}
+
+/* No motion: every state is there at once and leaves at once. What says
+   something (captions, the recap, the spotlight) stays; what only moves
+   (trail, anticipation, pulses) is left out. */
+@media (prefers-reduced-motion: reduce) {
+  .demo-fx-spot,
+  .demo-fx-verb,
+  .demo-fx-rail-fill {
+    transition: none;
+  }
+  .demo-fx-spot-ring,
+  .demo-fx-caption,
+  .demo-fx-rise,
+  .demo-fx-scrim,
+  .demo-fx-card,
+  .demo-fx-ghost,
+  .demo-fx-rail-now,
+  .demo-fx-recap,
+  .demo-fx-countdown,
+  [data-demo-agent-cursor][data-press] > :is(svg, span:not(.demo-agent-ripple, :last-child)) {
+    animation: none;
+  }
+  .demo-fx-trail,
+  .demo-fx-aim,
+  .demo-fx-press,
+  .demo-fx-caret-pulse {
+    display: none;
+  }
+  .demo-fx-result,
+  .demo-fx-gain {
+    animation: demo-fx-still 2400ms steps(1, end) both;
+  }
+}
+@keyframes demo-fx-still {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

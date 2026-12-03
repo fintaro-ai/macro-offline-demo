@@ -146,9 +146,9 @@ describe('cardHoldMs', () => {
   });
 
   it('never holds a card longer than nine seconds', () => {
-    expect(cardHoldMs([Array.from({ length: 80 }, () => 'word').join(' ')])).toBe(
-      9000
-    );
+    expect(
+      cardHoldMs([Array.from({ length: 80 }, () => 'word').join(' ')])
+    ).toBe(9000);
   });
 
   it('holds an empty card for the base time', () => {

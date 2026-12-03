@@ -1,5 +1,6 @@
 /** The autopilot tour's chapters, in tour order: one file per chapter. */
 import type { AgentChapter, AgentScene, ScriptContext } from '../core/script';
+import { withChapterCards } from '../fx/steps';
 import { BRANDING_CHAPTER } from './branding';
 import { HOME_AND_TASK_CHAPTER } from './home-und-aufgabe';
 
@@ -21,14 +22,29 @@ export function tourScenes(
   context: ScriptContext,
   chapterId?: string
 ): AgentScene[] {
-  return chaptersFor(context.touch)
-    .filter((chapter) => chapterId === undefined || chapter.id === chapterId)
-    .flatMap((chapter) =>
-      chapter.build(context).map((entry) => ({
-        ...entry,
-        id: `${chapter.id}:${entry.id}`,
-        chapterId: chapter.id,
-        chapterTitle: context.t(chapter.titleKey),
-      }))
+  const chapters = chaptersFor(context.touch).filter(
+    (chapter) => chapterId === undefined || chapter.id === chapterId
+  );
+
+  return chapters.flatMap((chapter, index) => {
+    const title = context.t(chapter.titleKey);
+    const scenes = chapter.build(context).map((entry) => ({
+      ...entry,
+      id: `${chapter.id}:${entry.id}`,
+      chapterId: chapter.id,
+      chapterTitle: title,
+    }));
+    const next = chapters[index + 1];
+
+    // Each chapter opens with a card, and closes with one before the next.
+    return withChapterCards(
+      scenes,
+      { title, summary: context.t(chapter.summaryKey) },
+      {
+        index: index + 1,
+        count: chapters.length,
+        next: next && context.t(next.titleKey),
+      }
     );
+  });
 }

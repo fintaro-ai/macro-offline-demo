@@ -179,25 +179,34 @@ export function labelPlacement(
 
 export type CaptionSide = 'top' | 'bottom';
 
+/** Where the caption bar is at home: under the action, beside the controls. */
+export const CAPTION_HOME: CaptionSide = 'bottom';
+
+/** How much of `zone` the boxes lie under. */
+export function coveredArea(zone: Box, boxes: readonly Box[]): number {
+  return boxes.reduce((sum, box) => sum + overlapArea(zone, box), 0);
+}
+
 /**
- * The side of the window the caption bar takes. It stays where it is while
- * that side is free; it changes sides only when it would cover what the
- * agent works on (the cut-out, the bubble) and the other side covers less.
- * A bar that jumped at every step would be harder to read than one that
- * overlaps a large element for a moment.
+ * The side of the window the caption bar takes. It leaves its side at once
+ * when it would cover what the agent works on (the cut-out, the bubble, the
+ * cursor) and the other side covers less. It returns home only when
+ * `homeSettled` says home has been free for a while: a bar that jumped at
+ * every step would be harder to read than one that stays away a little
+ * longer.
  */
 export function captionSide(
   current: CaptionSide,
   zones: Record<CaptionSide, Box>,
-  avoid: readonly Box[]
+  avoid: readonly Box[],
+  homeSettled: boolean
 ): CaptionSide {
-  const covered = (side: CaptionSide) =>
-    avoid.reduce((sum, box) => sum + overlapArea(zones[side], box), 0);
-
   const other: CaptionSide = current === 'top' ? 'bottom' : 'top';
-  const here = covered(current);
-  if (here === 0) return current;
-  return covered(other) < here ? other : current;
+  const here = coveredArea(zones[current], avoid);
+  if (here > 0) {
+    return coveredArea(zones[other], avoid) < here ? other : current;
+  }
+  return homeSettled ? CAPTION_HOME : current;
 }
 
 /** The box of the caption bar on each side, for `captionSide`. */

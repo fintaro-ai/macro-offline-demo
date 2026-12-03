@@ -339,6 +339,38 @@ export default {
   agentReplyUnknown:
     'I did not understand that yet. This is what I can do, for example:',
 
+  // Live agent effects (src/demo/agent/fx): the verb beside the spotlight,
+  // the recap chip, the chapter cards and the summary.
+  agentFxVerbPoint: 'Shows',
+  agentFxVerbClick: 'Clicks',
+  agentFxVerbTap: 'Taps',
+  agentFxVerbOpen: 'Opens',
+  agentFxVerbType: 'Types',
+  agentFxVerbWrite: 'Writes',
+  agentFxVerbDrag: 'Drags',
+  agentFxGain: '+{{count}}',
+  agentFxRecapLabel: 'What just happened?',
+  agentFxCardChapterOf: 'Chapter {{index}} of {{count}}',
+  agentFxCardYouWillSee: 'What you are about to see',
+  agentFxCardDuration: {
+    one: 'About {{count}} minute',
+    other: 'About {{count}} minutes',
+  },
+  agentFxCardDurationShort: 'Less than a minute',
+  agentFxOutroDone: 'Chapter complete',
+  agentFxOutroNext: 'Next: {{chapter}}',
+  agentFxSummaryTitle: 'Done. This is what you just saw',
+  agentFxSummarySteps: { one: '{{count}} step', other: '{{count}} steps' },
+  agentFxSummaryClicks: { one: '{{count}} click', other: '{{count}} clicks' },
+  agentFxSummarySeconds: {
+    one: '{{count}} second',
+    other: '{{count}} seconds',
+  },
+  agentHomeRecapTask: 'Task created · {{name}} · due {{date}}',
+  agentBrandRecapSwitched: 'Brand switched · {{name}}',
+  agentBrandRecapContrast: 'Contrast checked',
+  agentBrandRecapRestored: 'Brand restored · {{name}}',
+
   // Live events (src/demo/ui/live-events.ts).
   liveEventsDescription:
     'What happens while you present: a colleague writes, an email arrives, a task is assigned.',

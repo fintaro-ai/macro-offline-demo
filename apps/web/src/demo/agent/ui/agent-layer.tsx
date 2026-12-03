@@ -5,6 +5,7 @@ import { isOriginalKit, useBrandStudio } from '../../studio/engine';
 import { onDemoShellRequest } from '../../ui/visibility';
 import { connectLiveAgent } from '../../webmcp/agent-bridge';
 import type { BrandsSnapshot } from '../core/script';
+import { AgentFx } from '../fx/agent-fx';
 import { createLiveAgent, exposeAgentApi } from '../runtime/agent';
 import { AGENT_UI_ATTRIBUTE } from '../runtime/targets';
 import { AgentPanel } from './agent-panel';
@@ -58,6 +59,7 @@ export function LiveAgentLayer() {
         data-kb-top-layer=""
         class="pointer-events-none fixed inset-0 z-custom-cursor-tooltip"
       >
+        <AgentFx />
         <AgentControls />
         <AgentCursor stage={agent.stage.state} />
       </div>
