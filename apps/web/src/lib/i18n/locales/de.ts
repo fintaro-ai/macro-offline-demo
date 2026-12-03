@@ -5070,6 +5070,141 @@ export default {
     agentBrandRecapSwitched: 'Marke gewechselt · {{name}}',
     agentBrandRecapContrast: 'Kontrast geprüft',
     agentBrandRecapRestored: 'Marke wiederhergestellt · {{name}}',
+    agentChapterAgentsTitle: 'Agenten',
+    agentChapterAgentsSummary:
+      'Der Vertriebsassistent: eine Sitzung mit ihren Werkzeugschritten und eine neue Anfrage, beantwortet aus Ihren eigenen Daten.',
+    agentAgentsSceneOpen: 'Agenten öffnen',
+    agentAgentsSceneSession: 'Die Sitzung des Vertriebsassistenten',
+    agentAgentsSceneAsk: 'Eine neue Anfrage',
+    agentAgentsIntro:
+      'Agenten sind KI-Kollegen mit eigener Aufgabe. Ihr Vertrieb hat einen Assistenten, der Pipeline und Angebote kennt.',
+    agentAgentsList:
+      'Links stehen alle Unterhaltungen, auch die, die Routinen über Nacht geführt haben.',
+    agentAgentsSession:
+      'Hier hat der Vertriebsassistent die Dezember-Pipeline ausgewertet, mit Zahlen aus Ihrem CRM statt aus dem Bauch.',
+    agentAgentsTools:
+      'Jeder Schritt bleibt nachvollziehbar: Das hat der Agent durchsucht, bevor er geantwortet hat.',
+    agentAgentsAsk:
+      'Jetzt eine neue Anfrage: Er soll mich auf das Gespräch mit {{customer}} vorbereiten.',
+    agentAgentsSend: 'Abgeschickt. Die Antwort erscheint, während sie entsteht.',
+    agentAgentsRecap: 'Anfrage beantwortet · {{customer}} · mit Quellen',
+    agentAgentsDone:
+      'Status, Wert, Ansprechpartner und nächster Schritt in Sekunden, mit Quellen zum Nachlesen. Diese Gesprächsvorbereitung muss niemand mehr von Hand zusammentragen.',
+
+    agentChapterRoutinesTitle: 'Routinen',
+    agentChapterRoutinesSummary:
+      'Eine wöchentliche Routine aus einer Vorlage, einmal ausgeführt, mit dem Lauf im Verlauf.',
+    agentRoutinesSceneOpen: 'Routinen öffnen',
+    agentRoutinesSceneCreate: 'Wöchentliche Routine anlegen',
+    agentRoutinesSceneRun: 'Ausführen und den Lauf ansehen',
+    agentRoutinesSceneList: 'Zurück in der Liste',
+    agentRoutinesIntro:
+      'Routinen sind Agenten, die von selbst arbeiten: nach Zeitplan oder wenn in Ihrem Arbeitsbereich etwas passiert.',
+    agentRoutinesList:
+      'Diese laufen bei Alpenblick schon: jeden Morgen die Zusammenfassung des Posteingangs, jeden Montag der Vertriebsbericht.',
+    agentRoutinesTemplates:
+      'Eine neue Routine entsteht aus einer Beschreibung oder aus einer Vorlage. Ich nehme den Wochenbericht Vertrieb.',
+    agentRoutinesCreate:
+      'Sie läuft jeden Montag um 8 Uhr. Ich gebe ihr einen eigenen Namen und lege sie an.',
+    agentRoutinesRecapCreated: 'Routine angelegt · {{name}} · montags um 8 Uhr',
+    agentRoutinesRun:
+      'Bis Montag muss niemand warten: Ich führe sie jetzt einmal aus.',
+    agentRoutinesRuns:
+      'Jeder Lauf steht im Verlauf, mit seinem Ergebnis. So sehen Sie, was gelaufen ist, während Sie im Termin waren.',
+    agentRoutinesRecapRun: 'Routine einmal ausgeführt · Ergebnis im Verlauf',
+    agentRoutinesDone:
+      'Die neue Routine steht in der Liste und ist eingeschaltet. Ab jetzt schreibt sich der Bericht von selbst.',
+
+    agentChapterNotifyTitle: 'Benachrichtigungen',
+    agentChapterNotifySummary:
+      'Der Eingang für alles, was Sie betrifft: eine Benachrichtigung lesen, als erledigt markieren und einen Kanal stummschalten.',
+    agentNotifySceneOpen: 'Eingang öffnen',
+    agentNotifySceneRead: 'Eine Benachrichtigung lesen',
+    agentNotifySceneDone: 'Als erledigt markieren',
+    agentNotifySceneMute: 'Einen Kanal stummschalten',
+    agentNotifyIntro:
+      'Erwähnungen, Antworten, E-Mails, Aufgaben: Alles, was Sie betrifft, landet in einem Eingang statt in fünf.',
+    agentNotifyList:
+      'Das Neueste steht oben. Ein Punkt zeigt, was Sie noch nicht gesehen haben.',
+    agentNotifyRead:
+      'Ein Klick öffnet sie neben der Liste. Sie antworten gleich dort und bleiben im Eingang.',
+    agentNotifyDone:
+      'Was bearbeitet ist, verschwindet aus der Liste: Ich markiere die oberste als erledigt.',
+    agentNotifyRecapDone: 'Benachrichtigung als erledigt markiert',
+    agentNotifyCleared:
+      'Weg, mit „Rückgängig“, falls es die falsche war. Ein leerer Eingang heißt: Nichts wartet auf Sie.',
+    agentNotifyMute:
+      'Nicht jeder Kanal braucht Ihre Aufmerksamkeit. Ich schalte #{{channel}} stumm.',
+    agentNotifyRecapMuted: '#{{channel}} stummgeschaltet',
+    agentNotifyMuted:
+      'Der Kanal bleibt lesbar, er unterbricht nur nicht mehr. Wenn jemand Sie erwähnt, erfahren Sie es trotzdem.',
+
+    agentChapterTeamTitle: 'Team & Freigaben',
+    agentChapterTeamSummary:
+      'Wer zum Team gehört und in welcher Rolle, und ein Dokument, das für den Vertriebskanal freigegeben wird.',
+    agentTeamSceneMembers: 'Die Mitglieder des Teams',
+    agentTeamSceneRoles: 'Rollen',
+    agentTeamSceneShare: 'Ein Dokument freigeben',
+    agentTeamIntro:
+      'Wer was sehen und ändern darf, wird an einer Stelle entschieden: in den Team-Einstellungen.',
+    agentTeamMembers:
+      'Alle Mitglieder mit Rolle und Tarif. Darunter stehen die offenen Einladungen, etwa die für die neue Kollegin.',
+    agentTeamRoles:
+      'Mitglieder arbeiten, Admins verwalten zusätzlich das Team. Die Rolle von {{name}} ändert ein Klick; ich lasse sie, wie sie ist.',
+    agentTeamShareIntro:
+      'Freigegeben wird je Dokument. Das Angebot für Donautal soll der ganze Vertrieb sehen.',
+    agentTeamShareRecipient:
+      'Empfänger können Personen, das Team oder ein Kanal sein. Ich wähle #{{channel}}.',
+    agentTeamShareSend:
+      'Alle im Kanal erhalten Zugriff, und der Kanal bekommt eine Nachricht mit dem Link.',
+    agentTeamRecapShared: 'Dokument freigegeben · #{{channel}}',
+    agentTeamDone:
+      'Freigegeben. Kein Anhang ging herum, und es gibt eine Fassung, an der alle arbeiten.',
+
+    agentChapterWorldTitle: 'Demo-Welt wechseln',
+    agentChapterWorldSummary:
+      'Die Demo-Steuerung: die Welt in der anderen Sprache, das Onboarding als neue Kollegin und das Zurücksetzen.',
+    agentWorldSceneControls: 'Die Demo-Steuerung',
+    agentWorldSceneOnboarding: 'Das Onboarding starten',
+    agentWorldSceneReset: 'Die Demo zurücksetzen',
+    agentWorldIntro:
+      'Dieser Arbeitsbereich ist eine Demo-Welt, die Sie nach Belieben verändern dürfen. Ihre Steuerung finden Sie immer hier.',
+    agentWorldLanguage:
+      'Jede Sprache hat ihre eigene Welt: die deutsche mit deutschen Daten, die englische mit englischen.',
+    agentWorldOnboarding:
+      'Das startet das echte Onboarding als Clara, eine neue Kollegin an ihrem ersten Tag. Ein Klick, und Sie sehen, was neue Mitarbeitende sehen.',
+    agentWorldReset:
+      'Alles, was Sie und ich geändert haben, bleibt in diesem Browser. Das Zurücksetzen bringt die ursprüngliche Welt zurück.',
+    agentWorldConfirm:
+      'Die Demo fragt nach, bevor sie etwas löscht. Ich breche ab: Ihre Änderungen bleiben.',
+    agentWorldDone:
+      'Wenn Sie neu beginnen möchten, bestätigen Sie hier. Die Demo lädt dann mit den ursprünglichen Daten.',
+
+    agentCommandAgentRequest: 'Eine Agenten-Anfrage starten',
+    agentExampleAgentRequest:
+      'Starte eine Agenten-Anfrage: Wie sieht unsere Pipeline aus?',
+    agentParamAgentRequest: 'die Anfrage nach einem Doppelpunkt',
+    agentReplyAgentRequest: 'Ich frage den Agenten: „{{text}}“.',
+    agentSayAgentRequest:
+      'Das ist die Antwort, mit den Schritten, die der Agent dafür gegangen ist.',
+    agentCommandCreateRoutine: 'Eine Routine anlegen',
+    agentExampleCreateRoutine: 'Lege eine Routine an: Monats-KPIs',
+    agentParamRoutineTemplate: 'welche Vorlage',
+    agentReplyCreateRoutine: 'Ich lege die Routine „{{template}}“ aus ihrer Vorlage an.',
+    agentSayRoutineCreated:
+      '„{{template}}“ ist angelegt und eingeschaltet. Hier steht, wann sie läuft.',
+    agentCommandShareDocument: 'Ein Dokument freigeben',
+    agentExampleShareDocument:
+      'Teile das Dokument Q1-2027-OKRs mit dem Kanal vertrieb',
+    agentParamShareDocument: 'welches Dokument',
+    agentParamShareChannel: 'welcher Kanal',
+    agentReplyShareDocument: 'Ich gebe „{{document}}“ für #{{channel}} frei.',
+    agentSayShared: 'Für #{{channel}} freigegeben. Der Kanal hat eine Nachricht mit dem Link bekommen.',
+    agentCommandShowNotifications: 'Zeigen, was neu ist',
+    agentExampleShowNotifications: 'Zeig mir meine Benachrichtigungen',
+    agentReplyShowNotifications: 'Ich öffne Ihre Benachrichtigungen und zeige, was ungelesen ist.',
+    agentSayNotifications:
+      'Das haben Sie noch nicht gesehen, das Neueste zuerst.',
     liveEventsDescription:
       'Was während Ihrer Präsentation passiert: Eine Kollegin schreibt, eine E-Mail kommt an, eine Aufgabe wird zugewiesen.',
     liveMessage: 'Sophie schreibt in #vertrieb',

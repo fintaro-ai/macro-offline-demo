@@ -1,12 +1,22 @@
 /** The autopilot tour's chapters, in tour order: one file per chapter. */
 import type { AgentChapter, AgentScene, ScriptContext } from '../core/script';
 import { withChapterCards } from '../fx/steps';
+import { AGENTS_CHAPTER } from './agenten';
+import { NOTIFICATIONS_CHAPTER } from './benachrichtigungen';
 import { BRANDING_CHAPTER } from './branding';
+import { DEMO_WORLD_CHAPTER } from './demo-welt';
 import { HOME_AND_TASK_CHAPTER } from './home-und-aufgabe';
+import { ROUTINES_CHAPTER } from './routinen';
+import { TEAM_CHAPTER } from './team-und-freigaben';
 
 export const AGENT_CHAPTERS: readonly AgentChapter[] = [
   HOME_AND_TASK_CHAPTER,
   BRANDING_CHAPTER,
+  AGENTS_CHAPTER,
+  ROUTINES_CHAPTER,
+  TEAM_CHAPTER,
+  NOTIFICATIONS_CHAPTER,
+  DEMO_WORLD_CHAPTER,
 ];
 
 /** The chapters this layout can play. */

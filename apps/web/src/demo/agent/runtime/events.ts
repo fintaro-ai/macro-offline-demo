@@ -289,13 +289,38 @@ export function typeCharacter(character: string): boolean {
   return true;
 }
 
+/**
+ * The select-all shortcut of this platform. Lexical editors keep their own
+ * selection and take the shortcut, not the browser's `selectAll` command.
+ */
+function selectAllModifiers(): readonly Modifier[] {
+  return /Mac|iPod|iPhone|iPad/.test(navigator.platform)
+    ? ['Meta']
+    : ['Control'];
+}
+
+function lexicalEditor(element: Element | null): HTMLElement | undefined {
+  const editor = element?.closest('[data-lexical-editor="true"]');
+  return editor instanceof HTMLElement ? editor : undefined;
+}
+
 /** Selects everything in the focused field; the caller deletes after a tick. */
 export function selectAllInFocused(): boolean {
   const target = document.activeElement;
   if (!editable(target)) return false;
 
-  if (isTextField(target)) target.select();
-  else document.execCommand('selectAll');
+  if (isTextField(target)) {
+    target.select();
+    return true;
+  }
+  const editor = lexicalEditor(target);
+  if (editor) {
+    editor.dispatchEvent(
+      new KeyboardEvent('keydown', keyInit('a', selectAllModifiers()))
+    );
+    return true;
+  }
+  document.execCommand('selectAll');
   return true;
 }
 
@@ -307,6 +332,14 @@ export function focusedHasText(): boolean {
 }
 
 export function deleteSelection(): void {
+  // A Lexical editor deletes its own selection on Backspace; the browser's
+  // `delete` command would act on a selection the editor does not share.
+  const editor = lexicalEditor(document.activeElement);
+  if (editor) {
+    editor.dispatchEvent(new KeyboardEvent('keydown', keyInit('Backspace', [])));
+    editor.dispatchEvent(new KeyboardEvent('keyup', keyInit('Backspace', [])));
+    return;
+  }
   document.execCommand('delete');
 }
 

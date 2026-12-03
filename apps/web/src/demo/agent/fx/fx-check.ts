@@ -29,6 +29,8 @@ type FrameSample = {
   moving: boolean[];
   /** Durations of the frames the browser itself reports as long. */
   long: number[];
+  /** In those frames, time scripts spent forcing style and layout. */
+  forcedLayoutMs: number;
   stopped: boolean;
 };
 
@@ -87,6 +89,32 @@ function stats(deltas: number[]): FrameStats {
   };
 }
 
+/** What the renderer has spent so far, by the browser's own count. */
+type Spent = {
+  layouts: number;
+  styleRecalcs: number;
+  layoutMs: number;
+  styleMs: number;
+  scriptMs: number;
+};
+
+async function spentSoFar(page: Page): Promise<Spent> {
+  const session = await page.context().newCDPSession(page);
+  await session.send('Performance.enable');
+  const { metrics } = await session.send('Performance.getMetrics');
+  await session.detach();
+
+  const value = (name: string) =>
+    metrics.find((metric) => metric.name === name)?.value ?? 0;
+  return {
+    layouts: value('LayoutCount'),
+    styleRecalcs: value('RecalcStyleCount'),
+    layoutMs: value('LayoutDuration') * 1000,
+    styleMs: value('RecalcStyleDuration') * 1000,
+    scriptMs: value('ScriptDuration') * 1000,
+  };
+}
+
 /** Starts sampling every animation frame of the page. */
 async function sampleFrames(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -94,6 +122,7 @@ async function sampleFrames(page: Page): Promise<void> {
       deltas: [],
       moving: [],
       long: [],
+      forcedLayoutMs: 0,
       stopped: false,
     };
     window.__fxFrames = sample;
@@ -116,7 +145,14 @@ async function sampleFrames(page: Page): Promise<void> {
     const supported = PerformanceObserver.supportedEntryTypes;
     if (!supported.includes('long-animation-frame')) return;
     const observer = new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) sample.long.push(entry.duration);
+      for (const entry of list.getEntries()) {
+        sample.long.push(entry.duration);
+        const frame: { scripts?: { forcedStyleAndLayoutDuration: number }[] } =
+          entry;
+        for (const script of frame.scripts ?? []) {
+          sample.forcedLayoutMs += script.forcedStyleAndLayoutDuration;
+        }
+      }
     });
     observer.observe({ type: 'long-animation-frame' });
   });
@@ -174,6 +210,13 @@ async function main(): Promise<void> {
     colorScheme: scheme,
     recordVideo: { dir: outDir, size: SIZES[viewport] },
   });
+  // A dev server's hot reload would restart the page in the middle of a
+  // recording: its socket opens here and never hears of a change.
+  const host = new URL(baseUrl).host;
+  await context.routeWebSocket(
+    (url) => url.host === host,
+    () => undefined
+  );
   const recordingSince = Date.now();
   const page = await context.newPage();
   const pageErrors: string[] = [];
@@ -194,6 +237,7 @@ async function main(): Promise<void> {
   const loadSeconds = Math.round((Date.now() - recordingSince) / 1000);
 
   await sampleFrames(page);
+  const before = await spentSoFar(page);
   const runs: { chapter: string; result: RunResult | undefined }[] = [];
   const started = Date.now();
   if (chapters.length > 1) {
@@ -214,6 +258,7 @@ async function main(): Promise<void> {
   }
   const playedMs = Date.now() - started;
   const frames = await takeFrames(page);
+  const after = await spentSoFar(page);
   // The summary and its counters play after the run has ended.
   await page.waitForTimeout(3000);
 
@@ -234,6 +279,8 @@ async function main(): Promise<void> {
   }
 
   const flying = frames.deltas.filter((_delta, index) => frames.moving[index]);
+  const perFrame = (total: number) =>
+    Math.round((total / Math.max(frames.deltas.length, 1)) * 100) / 100;
   const report = {
     name,
     video: recorded ? file : undefined,
@@ -254,6 +301,16 @@ async function main(): Promise<void> {
       whileCursorFlies: stats(flying),
       longAnimationFrames: frames.long.length,
       longestAnimationFrameMs: Math.round(Math.max(0, ...frames.long)),
+      forcedLayoutMs: Math.round(frames.forcedLayoutMs),
+    },
+    // Counts do not depend on how busy the machine is: a layout per frame
+    // or less means nothing lays the page out twice in a frame.
+    perFrame: {
+      layouts: perFrame(after.layouts - before.layouts),
+      styleRecalcs: perFrame(after.styleRecalcs - before.styleRecalcs),
+      layoutMs: perFrame(after.layoutMs - before.layoutMs),
+      styleMs: perFrame(after.styleMs - before.styleMs),
+      scriptMs: perFrame(after.scriptMs - before.scriptMs),
     },
     pageErrors,
   };

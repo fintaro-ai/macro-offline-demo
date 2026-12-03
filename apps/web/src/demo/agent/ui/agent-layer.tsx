@@ -1,6 +1,7 @@
 // The live agent in the demo shell: its provider, and the layer that draws
 // the cursor, the controls and the panel above everything else.
 import { onCleanup, onMount, type ParentProps } from 'solid-js';
+import { Portal } from 'solid-js/web';
 import { isOriginalKit, useBrandStudio } from '../../studio/engine';
 import { onDemoShellRequest } from '../../ui/visibility';
 import { connectLiveAgent } from '../../webmcp/agent-bridge';
@@ -28,9 +29,9 @@ export function LiveAgentProvider(props: ParentProps) {
   const agent = createLiveAgent({ brands });
   onMount(() => {
     onCleanup(exposeAgentApi(agent));
-    onCleanup(
     // The WebMCP tools play the catalogue's commands through this agent.
     onCleanup(connectLiveAgent(agent));
+    onCleanup(
       onDemoShellRequest((surface) => {
         if (surface === 'agent') agent.openPanel();
       })
@@ -45,7 +46,9 @@ export function LiveAgentProvider(props: ParentProps) {
 }
 
 /**
- * Everything the agent draws. `data-kb-top-layer` keeps an open app dialog
+ * Everything the agent draws, mounted on the body like the app's dialogs and
+ * menus: inside the app's root it would lie under them, and the cursor would
+ * vanish whenever one opens. `data-kb-top-layer` keeps an open app dialog
  * from treating a press on the controls as a press outside it.
  */
 export function LiveAgentLayer() {
@@ -54,15 +57,17 @@ export function LiveAgentLayer() {
 
   return (
     <>
-      <div
-        {...marker}
-        data-kb-top-layer=""
-        class="pointer-events-none fixed inset-0 z-custom-cursor-tooltip"
-      >
-        <AgentFx />
-        <AgentControls />
-        <AgentCursor stage={agent.stage.state} />
-      </div>
+      <Portal>
+        <div
+          {...marker}
+          data-kb-top-layer=""
+          class="pointer-events-none fixed inset-0 z-custom-cursor-tooltip"
+        >
+          <AgentFx />
+          <AgentControls />
+          <AgentCursor stage={agent.stage.state} />
+        </div>
+      </Portal>
       <AgentPanel />
     </>
   );

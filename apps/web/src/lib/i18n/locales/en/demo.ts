@@ -371,6 +371,144 @@ export default {
   agentBrandRecapContrast: 'Contrast checked',
   agentBrandRecapRestored: 'Brand restored · {{name}}',
 
+  // Live agent, group "plattform": chapters agenten, routinen,
+  // benachrichtigungen, team-und-freigaben, demo-welt and their commands.
+  agentChapterAgentsTitle: 'Agents',
+  agentChapterAgentsSummary:
+    'The sales assistant: a session with its tool steps, and a new request answered from your own data.',
+  agentAgentsSceneOpen: 'Open Agents',
+  agentAgentsSceneSession: 'The sales assistant’s session',
+  agentAgentsSceneAsk: 'A new request',
+  agentAgentsIntro:
+    'Agents are AI colleagues with a job of their own. Your sales team has an assistant that knows the pipeline and the offers.',
+  agentAgentsList:
+    'Every conversation is on the left, including the ones routines held overnight.',
+  agentAgentsSession:
+    'Here the sales assistant evaluated the December pipeline, with figures from your CRM instead of a gut feeling.',
+  agentAgentsTools:
+    'Every step stays traceable: this is what the agent searched before it answered.',
+  agentAgentsAsk:
+    'Now a new request: I ask it to prepare me for the call with {{customer}}.',
+  agentAgentsSend: 'Sent. The answer arrives as it is written.',
+  agentAgentsRecap: 'Request answered · {{customer}} · with sources',
+  agentAgentsDone:
+    'Status, value, contact and next step in seconds, with the sources to check. That is a call preparation nobody has to compile by hand.',
+
+  agentChapterRoutinesTitle: 'Routines',
+  agentChapterRoutinesSummary:
+    'A weekly routine from a template, run once, with the run in its history.',
+  agentRoutinesSceneOpen: 'Open Routines',
+  agentRoutinesSceneCreate: 'Create a weekly routine',
+  agentRoutinesSceneRun: 'Run it and see the run',
+  agentRoutinesSceneList: 'Back in the list',
+  agentRoutinesIntro:
+    'Routines are agents that work by themselves: on a schedule, or when something happens in your workspace.',
+  agentRoutinesList:
+    'These already run for Alpenblick: the inbox summary every morning, the sales report every Monday.',
+  agentRoutinesTemplates:
+    'A new routine starts from a description or from a template. I take the weekly sales report.',
+  agentRoutinesCreate:
+    'It runs every Monday at 8. I give it a name of its own and create it.',
+  agentRoutinesRecapCreated: 'Routine created · {{name}} · Mondays at 8',
+  agentRoutinesRun:
+    'Nobody has to wait until Monday: I run it once right now.',
+  agentRoutinesRuns:
+    'Every run is in the history, with its result. That is how you see what ran while you were in a meeting.',
+  agentRoutinesRecapRun: 'Routine run once · result in the history',
+  agentRoutinesDone:
+    'The new routine is in the list, switched on. From now on the report writes itself.',
+
+  agentChapterNotifyTitle: 'Notifications',
+  agentChapterNotifySummary:
+    'The inbox for everything that concerns you: read one, mark it as done, and mute a channel.',
+  agentNotifySceneOpen: 'Open the inbox',
+  agentNotifySceneRead: 'Read a notification',
+  agentNotifySceneDone: 'Mark as done',
+  agentNotifySceneMute: 'Mute a channel',
+  agentNotifyIntro:
+    'Mentions, replies, email, tasks: everything that concerns you arrives in one inbox instead of five.',
+  agentNotifyList:
+    'The newest is on top. A dot marks what you have not seen yet.',
+  agentNotifyRead:
+    'A click opens it beside the list. You answer right there and stay in the inbox.',
+  agentNotifyDone:
+    'What is dealt with leaves the list: I mark the top one as done.',
+  agentNotifyRecapDone: 'Notification marked as done',
+  agentNotifyCleared:
+    'Gone, with Undo in case it was the wrong one. An empty inbox means nothing is waiting for you.',
+  agentNotifyMute:
+    'Not every channel needs your attention. I mute #{{channel}}.',
+  agentNotifyRecapMuted: '#{{channel}} muted',
+  agentNotifyMuted:
+    'The channel stays readable, it just no longer interrupts. Mentions of you still get through.',
+
+  agentChapterTeamTitle: 'Team and sharing',
+  agentChapterTeamSummary:
+    'Who is on the team and in which role, and a document shared with the sales channel.',
+  agentTeamSceneMembers: 'The team’s members',
+  agentTeamSceneRoles: 'Roles',
+  agentTeamSceneShare: 'Share a document',
+  agentTeamIntro:
+    'Who may see and change what is decided in one place: the team settings.',
+  agentTeamMembers:
+    'Every member with role and plan. Below are the invitations still open, such as the one for the new colleague.',
+  agentTeamRoles:
+    'Members work, admins also manage the team. {{name}}’s role changes with one click; I leave it as it is.',
+  agentTeamShareIntro:
+    'Sharing works per document. The Donautal offer should reach the whole sales team.',
+  agentTeamShareRecipient:
+    'People, the team or a channel can receive it. I choose #{{channel}}.',
+  agentTeamShareSend:
+    'Everyone in the channel gets access, and the channel gets a message with the link.',
+  agentTeamRecapShared: 'Document shared · #{{channel}}',
+  agentTeamDone:
+    'Shared. No attachment went around, and there is one version everybody works on.',
+
+  agentChapterWorldTitle: 'Change the demo world',
+  agentChapterWorldSummary:
+    'The demo controls: the world in another language, the onboarding as a new colleague, and the reset.',
+  agentWorldSceneControls: 'The demo controls',
+  agentWorldSceneOnboarding: 'Start the onboarding',
+  agentWorldSceneReset: 'Reset the demo',
+  agentWorldIntro:
+    'This workspace is a demo world you can change freely. Its controls are always here.',
+  agentWorldLanguage:
+    'Each language has a world of its own: the German one with German data, the English one with English data.',
+  agentWorldOnboarding:
+    'This starts the real onboarding as Clara, a new colleague on her first day. One click, and you see what new hires see.',
+  agentWorldReset:
+    'Everything you and I changed stays in this browser. The reset brings back the original world.',
+  agentWorldConfirm:
+    'The demo asks before it deletes anything. I cancel: your changes stay.',
+  agentWorldDone:
+    'When you want a fresh start, confirm here. The demo reloads with the original data.',
+
+  agentCommandAgentRequest: 'Start an agent request',
+  agentExampleAgentRequest:
+    'Start an agent request: What does our pipeline look like?',
+  agentParamAgentRequest: 'the request after a colon',
+  agentReplyAgentRequest: 'I ask the agent: “{{text}}”.',
+  agentSayAgentRequest:
+    'That is the answer, with the steps the agent took to get there.',
+  agentCommandCreateRoutine: 'Create a routine',
+  agentExampleCreateRoutine: 'Create a routine: Monthly KPIs',
+  agentParamRoutineTemplate: 'which template',
+  agentReplyCreateRoutine: 'I create the routine “{{template}}” from its template.',
+  agentSayRoutineCreated:
+    '“{{template}}” is created and switched on. This is when it runs.',
+  agentCommandShareDocument: 'Share a document',
+  agentExampleShareDocument:
+    'Share the document Q1 2027 OKRs with the channel sales',
+  agentParamShareDocument: 'which document',
+  agentParamShareChannel: 'which channel',
+  agentReplyShareDocument: 'I share “{{document}}” with #{{channel}}.',
+  agentSayShared: 'Shared with #{{channel}}. The channel got a message with the link.',
+  agentCommandShowNotifications: 'Show what is new',
+  agentExampleShowNotifications: 'Show my notifications',
+  agentReplyShowNotifications: 'I open your notifications and show what is unread.',
+  agentSayNotifications:
+    'This is what you have not seen yet, newest first.',
+
   // Live events (src/demo/ui/live-events.ts).
   liveEventsDescription:
     'What happens while you present: a colleague writes, an email arrives, a task is assigned.',

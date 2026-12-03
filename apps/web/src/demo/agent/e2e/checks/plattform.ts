@@ -1,0 +1,138 @@
+/**
+ * The checks of the group "plattform": the chapters agenten, routinen,
+ * team-und-freigaben, benachrichtigungen and demo-welt, and one request per
+ * command of `commands/plattform.ts`.
+ */
+import type { Page } from 'playwright';
+import {
+  type ChapterCheck,
+  type CheckGroup,
+  type CommandCase,
+  type Locale,
+  route,
+  shows,
+} from '../check';
+
+const ROUTINE_NAME: Record<Locale, string> = {
+  de: 'Montagsbericht Vertrieb DACH',
+  en: 'Monday sales report DACH',
+};
+
+const RESET_TITLE: Record<Locale, string> = {
+  de: 'Demo-Daten zurücksetzen?',
+  en: 'Reset the demo data?',
+};
+
+/** Whether the app shows one of its notices (a toast). */
+async function noticeShows(page: Page): Promise<boolean> {
+  return page
+    .locator('[data-macro-toast]')
+    .first()
+    .isVisible()
+    .catch(() => false);
+}
+
+const chapters: Record<string, ChapterCheck> = {
+  // The new request's answer names the customer in a heading of its own.
+  agenten: async (page) => {
+    if (!/^\/agents\/.+/.test(route(page)))
+      return `the route is ${route(page)}`;
+    const answered = await page
+      .getByRole('heading', { name: /Hofmann Maschinenbau/ })
+      .last()
+      .isVisible()
+      .catch(() => false);
+    return answered ? undefined : 'the answer about the customer is missing';
+  },
+  routinen: async (page, locale) => {
+    if (route(page) !== '/routines') return `the route is ${route(page)}`;
+    const listed = await page
+      .getByRole('button', { name: ROUTINE_NAME[locale], exact: true })
+      .first()
+      .isVisible()
+      .catch(() => false);
+    return listed ? undefined : 'the new routine is not in the list';
+  },
+  'team-und-freigaben': async (page) => {
+    if (!/^\/drive\/md\/.+/.test(route(page))) {
+      return `the route is ${route(page)}`;
+    }
+    return (await noticeShows(page))
+      ? undefined
+      : 'the notice that the document was shared is missing';
+  },
+  benachrichtigungen: async (page) => {
+    if (!/^\/channels\/.+/.test(route(page))) {
+      return `the route is ${route(page)}`;
+    }
+    return (await shows(page, /^(kaffeeküche|coffee-corner)$/))
+      ? undefined
+      : 'the muted channel is not on screen';
+  },
+  // The reset was cancelled: no confirmation is left and the world is intact.
+  'demo-welt': async (page, locale) =>
+    (await shows(page, RESET_TITLE[locale]))
+      ? 'the reset confirmation is still open'
+      : undefined,
+};
+
+const commands: CommandCase[] = [
+  {
+    command: 'start-agent-request',
+    request: {
+      de: 'Starte eine Agenten-Anfrage: Wie sieht unsere Pipeline aus?',
+      en: 'Start an agent request: What does our pipeline look like?',
+    },
+    touch: false,
+    verify: async (page) => {
+      if (!/^\/agents\/.+/.test(route(page))) {
+        return `the route is ${route(page)}`;
+      }
+      return (await shows(page, /Donautal Logistik AG/))
+        ? undefined
+        : 'the answer about the pipeline is missing';
+    },
+  },
+  {
+    command: 'create-routine',
+    request: {
+      de: 'Lege eine Routine an: Monats-KPIs',
+      en: 'Create a routine: Monthly KPIs',
+    },
+    touch: false,
+    verify: async (page) =>
+      /^\/routines\/(?!new$).+/.test(route(page))
+        ? undefined
+        : `the route is ${route(page)}`,
+  },
+  {
+    command: 'share-document',
+    request: {
+      de: 'Teile das Dokument Q1-2027-OKRs mit dem Kanal vertrieb',
+      en: 'Share the document Q1 2027 OKRs with the channel sales',
+    },
+    touch: false,
+    verify: async (page) => {
+      if (!/^\/drive\/md\/.+/.test(route(page))) {
+        return `the route is ${route(page)}`;
+      }
+      return (await noticeShows(page))
+        ? undefined
+        : 'the notice that the document was shared is missing';
+    },
+  },
+  {
+    command: 'show-notifications',
+    request: {
+      de: 'Zeig mir meine Benachrichtigungen',
+      en: 'Show my notifications',
+    },
+    touch: false,
+    verify: async (page) =>
+      route(page).startsWith('/notifications')
+        ? undefined
+        : `the route is ${route(page)}`,
+  },
+];
+
+export const checks: CheckGroup = { chapters, commands };

@@ -269,9 +269,10 @@
 }
 
 /* While the caption bar carries the narration, the bubble beside the cursor
-   would say the same a second time, over what the cursor points at. */
+   would say the same a second time, over what the cursor points at. It stays
+   in the page for screen readers, which the caption bar leaves to it. */
 [data-demo-fx][data-captioned] ~ [data-demo-agent-bubble] {
-  visibility: hidden;
+  opacity: 0;
 }
 
 /* No motion: every state is there at once and leaves at once. What says

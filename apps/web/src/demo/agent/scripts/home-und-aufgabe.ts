@@ -23,6 +23,14 @@ import { createTaskSteps, findTaskSteps } from './task-steps';
 
 const ASSIGNEE_EMAIL = 'sophie.wagner@alpenblick.example';
 
+/**
+ * The number of urgent tasks in the list's group header, which went up by
+ * one. The app does not translate the group's name.
+ */
+const URGENT_COUNT = byText(/^\d+$/, {
+  within: byRole('button', /^urgent\s*\d+$/i, { within: byRole('grid') }),
+});
+
 /** The due day as the recap names it: "Fri", "Fr". */
 const WEEKDAY = {
   de: new Intl.DateTimeFormat('de', { weekday: 'short' }),
@@ -71,7 +79,9 @@ function build(context: ScriptContext): AgentScene[] {
     scene('show-task', t('demo.agentHomeSceneShow'), [
       navigate('/tasks'),
       ...findTaskSteps(title),
-      highlight(byText(title, { within: byRole('grid'), contains: true })),
+      highlight(byText(title, { within: byRole('grid'), contains: true }), {
+        gain: URGENT_COUNT,
+      }),
       recap(
         t('demo.agentHomeRecapTask', {
           name: assignee?.name ?? '',

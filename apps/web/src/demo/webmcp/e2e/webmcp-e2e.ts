@@ -262,13 +262,21 @@ function callTool(
         return { text: `no tool ${toolName}`, isError: true };
 
       const raw = await context.executeTool(tool, toolInput);
-      const result = (typeof raw === 'string' ? JSON.parse(raw) : raw) as {
+      let result: unknown = raw;
+      try {
+        if (typeof raw === 'string') result = JSON.parse(raw);
+      } catch {
+        // A form's answer may be plain text.
+      }
+      // A form answers with a string, a registered tool with MCP's shape.
+      if (typeof result === 'string') return { text: result, isError: false };
+      const shaped = (result ?? {}) as {
         content?: { text?: string }[];
         isError?: boolean;
       };
       return {
-        text: result.content?.[0]?.text ?? '',
-        isError: result.isError === true,
+        text: shaped.content?.[0]?.text ?? '',
+        isError: shaped.isError === true,
       };
     },
     [name, input] as const
@@ -757,6 +765,66 @@ async function checkLanguageSwitch(
   );
 }
 
+/**
+ * Declarative WebMCP, which only a browser's own implementation reads: the
+ * sign-in page's email form is a tool, the browser fills the field, and the
+ * call ends when the person has submitted the form.
+ */
+async function checkDeclarativeForm(
+  run: PathRun,
+  baseUrl: string
+): Promise<void> {
+  const { page } = run;
+  const EMAIL = 'lena.hofer@alpenblick.example';
+  const TOOL = 'fill_sign_in_email_form';
+
+  await run.check('the sign-in email form is offered as a tool', async () => {
+    await page.goto(
+      demoUrl(
+        { baseUrl, locale: run.locale, start: 'signed-out', reset: true },
+        '/login'
+      ),
+      { waitUntil: 'commit', timeout: 120_000 }
+    );
+    await waitForDemo(page, 600, bootTimeoutMs());
+    await page.getByRole('button', { name: /e-?mail/i }).click();
+    await page.locator('input#email').waitFor({ state: 'visible' });
+    await page.waitForFunction(
+      () => document.querySelector('form[toolname]') !== null,
+      undefined,
+      { timeout: 15_000 }
+    );
+
+    const tool = (await listTools(page)).find((entry) => entry.name === TOOL);
+    if (!tool) return 'the browser lists no tool for the form';
+    return tool.inputSchema?.required?.includes('email')
+      ? undefined
+      : `the schema is ${JSON.stringify(tool.inputSchema)}`;
+  });
+
+  await run.check(
+    'the browser fills the form and the person submits it',
+    async () => {
+      const pending = callTool(page, TOOL, { email: EMAIL });
+      await page.waitForFunction(
+        (email) =>
+          document.querySelector<HTMLInputElement>('input#email')?.value ===
+          email,
+        EMAIL,
+        { timeout: 15_000 }
+      );
+      await run.shot('form-filled');
+
+      // The call is still open: the person submits.
+      await page.locator('form[toolname] button[type="submit"]').click();
+      const answer = await pending;
+      return /submitted it in the page/.test(answer.text)
+        ? undefined
+        : `the call answered: ${answer.text.slice(0, 300)}`;
+    }
+  );
+}
+
 async function openInspector(run: PathRun): Promise<void> {
   const { page } = run;
   await page.locator('[data-demo-shell-trigger] button').click();
@@ -911,6 +979,7 @@ async function runPath(
     await checkActionTools(run, tools);
     await checkInspector(run, true);
     await checkLanguageSwitch(run, tools);
+    if (api === 'real') await checkDeclarativeForm(run, baseUrl);
     return report;
   } catch (error) {
     // A crashed page or a boot that timed out: the report says so.
