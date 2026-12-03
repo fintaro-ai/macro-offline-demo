@@ -108,7 +108,9 @@ microphone ─ AudioWorklet ──samples──▶ ears worker ──utterance a
 ```
 
 - **Capture** (`engine/capture.ts`): `getUserMedia`, an AudioContext at the
-  device's rate and a tiny AudioWorklet loaded from a blob: URL. Samples go
+  device's rate and a tiny AudioWorklet loaded from a data: URL (a page
+  opened from a file may not load a worklet from a blob: URL; browsers that
+  refuse data: URLs here get the blob: URL). Samples go
   from the audio thread to the ears worker through a MessagePort, so a busy
   page drops nothing; the page only gets a level reading for the waveform.
 - **Ears** (`engine/worker.ts`, role `ears`): converts to 16 kHz
@@ -123,7 +125,12 @@ microphone ─ AudioWorklet ──samples──▶ ears worker ──utterance a
   WebAssembly (four threads when the page is cross-origin isolated, one
   otherwise, which includes every file:// page); the 8-bit decoder always
   runs on WebAssembly. In `auto` one extra decoder step compares the model's
-  German and English scores; the audio is encoded once per pass.
+  German and English scores; the audio is encoded once per pass. The GPU has
+  to earn its place: while loading, the worker reads a second of silence
+  twice (the first pass compiles the shaders), and goes back to WebAssembly
+  when that fails or when the second pass takes more than 2.5 s. A pass that
+  fails later (a lost device) is read again on WebAssembly, and so is
+  everything after it; `engine().device` then says `wasm`.
 - **Scheduler** (`core/scheduler.ts`): one pass at a time. A fast engine
   re-reads the growing utterance continuously; a slow one reads when the
   speaker pauses or after a long stretch of new speech. A pass that read all
@@ -143,6 +150,17 @@ its own `fetch` with a lookup in those Blobs that refuses anything else.
 Workers are created with `new Worker(new URL('./engine/worker.ts',
 import.meta.url), { type: 'module' })`, which the single-file packager
 (`scripts/offline-html/pack.cjs`) bundles and serves from a blob: URL.
+
+A page opened from a file (file://, the single-file build included) has an
+opaque origin, and Chromium starts no module worker from a blob: URL there.
+On such a page `spawnVoiceWorker` starts a classic worker from a few lines of
+bootstrap instead, sends it the real worker's code as a Blob, and the
+bootstrap imports it from a URL it makes itself. Either way the worker posts
+`booted` once its script ran, and the page sends `init` only after that. On
+one thread the ONNX runtime uses the loader built into the vendored bundle
+and the `.wasm` it is handed, so nothing is imported at run time; only the
+threaded runtime (cross-origin isolated pages) loads its loader module from a
+blob: URL.
 
 ## Models and measurements
 
@@ -202,10 +220,10 @@ Silero VAD: 2.2 MB.
 | `narration.ts` | Local-voice narration. |
 | `core/` | Pure logic with unit tests: `catalog.ts` (models, folder layout, manifest; shared with the scripts), `resample.ts`, `vad.ts`, `utterance.ts`, `stabilize.ts`, `scheduler.ts`, `serial.ts`, `types.ts`. |
 | `engine/` | Browser parts: `capture.ts`, `worker.ts`, `protocol.ts`, `files.ts`. |
-| `vendor/transformers/` | `@huggingface/transformers` 4.3.2 (Apache-2.0, with onnxruntime-web's JavaScript, MIT) from the npm tarball, `VENDOR.json` (integrity, sha256, patch), typed subset `transformers.d.mts`. Rebuild with `bun src/demo/voice/scripts/vendor-transformers.ts`. |
+| `vendor/transformers/` | `@huggingface/transformers` 4.3.2 (Apache-2.0, with onnxruntime-web's JavaScript, MIT) from the npm tarball, `VENDOR.json` (integrity, sha256, patches), typed subset `transformers.d.mts`. Rebuild with `bun src/demo/voice/scripts/vendor-transformers.ts`. |
 | `scripts/fetch-model.ts` | Builds the models folder. |
 | `fixture/` | A page with only the speech input: `/src/demo/voice/fixture/index.html` on a demo dev server (`?ui=de\|en&language=auto\|de\|en&model=fast\|accurate&device=auto\|wasm\|webgpu`). |
-| `e2e/` | `voice-e2e.ts` (Chromium with a recording as the microphone), `fetch-test-audio.ts` (CC BY 4.0 test clips), `audio.ts`. |
+| `e2e/` | `voice-e2e.ts` (Chromium with a recording as the microphone, the fixture on a dev server), `voice-file-e2e.ts` with its page `file-page.ts` (the same from one HTML file opened from file://), `fetch-test-audio.ts` (CC BY 4.0 test clips), `audio.ts`. |
 
 ## Checks
 
@@ -215,6 +233,8 @@ bunx vitest run --project demo src/demo/voice
 bun src/demo/voice/e2e/fetch-test-audio.ts /tmp/voice-clips
 bun src/demo/voice/e2e/voice-e2e.ts http://localhost:3005/src/demo/voice/fixture/index.html \
   --models=<demo package>/models/voice --clips=/tmp/voice-clips [--json=report.json]
+bun src/demo/voice/e2e/voice-file-e2e.ts \
+  --models=<demo package>/models/voice --clips=/tmp/voice-clips [--json=report.json]
 ```
 
 The end-to-end test plays two German and two English utterances into
@@ -223,11 +243,25 @@ within the word error limit, partial text streamed, the model reloads from
 IndexedDB without the folder, no request left the page and the page reported
 no error.
 
+`voice-file-e2e.ts` needs no server and no build of the demo: it bundles the
+speech input alone (`e2e/file-page.ts`) and the worker with esbuild, packs
+them with `scripts/offline-html/pack.cjs` into one HTML file with the demo's
+content security policy, opens it from file:// and plays one German and one
+English utterance. Same conditions, except that it does not look for partial
+text. Both tests start a Chromium that needs about 1 GB of memory.
+
 ## Gotchas
 
-- **WebGPU speed is not measured.** No machine with a GPU ran this; headless
-  Chromium has no adapter. The WebGPU path is chosen automatically on a real
-  adapter and falls back to WebAssembly when it fails to start.
+- **The WebGPU path is neither timed nor proven.** No machine with a GPU ran
+  this. Headless Chromium only has a software adapter (`isFallbackAdapter`,
+  with `--enable-unsafe-webgpu`), which `auto` never uses. Forced onto it
+  (`?device=webgpu`), the model loaded once, in 239 s, and no pass finished
+  in the minute after; later attempts ran out of memory on the shared test
+  machine. So the first run on a real GPU is the first real test of that
+  path. What bounds the risk: `auto` takes the GPU only on a real adapter,
+  keeps it only when a warmed-up pass is fast, and returns to WebAssembly
+  when a pass fails (see Decoder above). It cannot notice a GPU that returns
+  wrong text.
 - **One thread on file://.** Threads need cross-origin isolation
   (`Cross-Origin-Opener-Policy: same-origin` and
   `Cross-Origin-Embedder-Policy: require-corp`); a host that sends both gets
@@ -238,6 +272,10 @@ no error.
   encodes twice in `auto`.
 - **Microphone permission is not remembered for file:// pages**; the browser
   asks on every start.
-- The vendored bundle carries a public CDN address for the runtime as its
-  default; the vendoring script points it at `demo.invalid`, and the worker
-  sets the runtime before any session starts.
+- The vendored bundle is patched in two places by the vendoring script: the
+  public CDN address it carries as the runtime's default points at
+  `demo.invalid` (the worker sets the runtime before any session starts), and
+  the ONNX runtime's special case for scripts loaded from file: URLs is off.
+  In the single-file build every module's `import.meta.url` is a `file:`
+  address while the page's origin is opaque; that case then builds a URL on
+  the origin "null" and throws while the module loads.
