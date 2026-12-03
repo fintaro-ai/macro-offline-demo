@@ -5,11 +5,23 @@
 # `cargo x workflows`: it is not part of the product's deploy pipeline, uses
 # GitHub-hosted runners and touches no cloud account.
 #
-# It runs only when someone starts it (Actions → Demo Pages → Run workflow):
-# publishing makes the site reachable for everyone who has its address.
+# It runs on every push to main that touches the demo (so the site follows
+# main), and when someone starts it (Actions → Demo Pages → Run workflow) to
+# pick other inputs. Nothing is published until the owner enables Pages in the
+# repository settings; from then on every run makes the site reachable for
+# everyone who has its address.
 name: Demo Pages
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - apps/web/**
+      - packages/**
+      - static_assets/**
+      - scripts/demo-pages/**
+      - scripts/offline-html/**
+      - .github/workflows/demo-pages.yml
   workflow_dispatch:
     inputs:
       prebuilt_release:
@@ -49,7 +61,8 @@ concurrency:
 jobs:
   build:
     name: Build the site
-    runs-on: ${{ inputs.runner }}
+    # A push has no inputs: every input falls back to its default below.
+    runs-on: ${{ inputs.runner || 'ubuntu-latest' }}
     timeout-minutes: 180
     permissions:
       contents: read
@@ -130,10 +143,10 @@ jobs:
 
       # --- Both: pack and upload --------------------------------------------
       - name: Setup Bun
-        if: inputs.prebuilt_release != '' && inputs.models != 'none'
+        if: inputs.prebuilt_release != '' && (inputs.models || 'none') != 'none'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
       - name: Fetch the local AI models
-        if: inputs.models != 'none'
+        if: (inputs.models || 'none') != 'none'
         run: |
           set -euo pipefail
           variants=f32
@@ -141,7 +154,7 @@ jobs:
           bun apps/web/src/demo/ai/scripts/fetch-model.ts "$RUNNER_TEMP/models" \
             --model=qwen2.5-0.5b --variants="$variants"
         env:
-          MODELS: ${{ inputs.models }}
+          MODELS: ${{ inputs.models || 'none' }}
       - id: pages
         name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
@@ -156,9 +169,9 @@ jobs:
           cat "$RUNNER_TEMP/site.report.json" >> "$GITHUB_STEP_SUMMARY"
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
-          MODELS: ${{ inputs.models }}
-          VIDEOS: ${{ inputs.videos }}
-          SOURCE_URL: ${{ inputs.source_url }}
+          MODELS: ${{ inputs.models || 'none' }}
+          VIDEOS: ${{ github.event_name == 'push' || inputs.videos }}
+          SOURCE_URL: ${{ inputs.source_url || format('{0}/{1}', github.server_url, github.repository) }}
       - name: Upload the site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

@@ -20,7 +20,7 @@ Es gibt drei Auslieferungen aus demselben Quellstand:
 3. Die Adresse steht danach im Lauf unter „Publish“ und in Settings → Pages. Für dieses Repository lautet sie
    `https://<organisation>.github.io/macro-offline-demo/`.
 
-Der Workflow läuft nur, wenn ihn jemand von Hand startet. Kein Push und kein Merge veröffentlicht etwas.
+Der Workflow läuft bei jedem Push auf `main`, der die Demo berührt (`apps/web`, `packages`, `static_assets`, die Pack-Skripte, der Workflow selbst), und zusätzlich von Hand mit eigenen Eingaben. Bei einem Push gelten die Standardwerte: keine KI-Modelle, Videos enthalten, Quelle = dieses Repository. Solange Pages in den Einstellungen nicht eingeschaltet ist, veröffentlicht kein Lauf etwas.
 
 ## Was vor der Veröffentlichung zu entscheiden ist
 
@@ -153,7 +153,7 @@ echten 295-MB-Gewichten und einer Grafikkarte wurde das Laden und Antworten hier
 
 ## Der Workflow
 
-`.github/workflows/demo-pages.yml`, Auslöser nur `workflow_dispatch`. Er verwendet die offiziellen Actions
+`.github/workflows/demo-pages.yml`, Auslöser `push` auf `main` (mit Pfadfilter) und `workflow_dispatch`. Er verwendet die offiziellen Actions
 `actions/configure-pages`, `actions/upload-pages-artifact` und `actions/deploy-pages`, jeweils auf einen Commit
 festgelegt.
 
