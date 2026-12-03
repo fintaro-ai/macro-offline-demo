@@ -38,7 +38,9 @@ export function openAgentsSteps(): AgentStep[] {
         if (screen.find(entry)) {
           await screen.perform(click(entry, { label: 'open Agents' }));
           try {
-            await screen.perform(waitFor({ route: /^\/agents(\/|$)/, timeoutMs: 4000 }));
+            await screen.perform(
+              waitFor({ route: /^\/agents(\/|$)/, timeoutMs: 4000 })
+            );
             return;
           } catch {
             // The rail opened a pane beside a document; go by address.

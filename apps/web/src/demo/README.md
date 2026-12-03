@@ -567,6 +567,24 @@ could do.
   synthetic pointer cannot hover); the assistant's summary bullets come from
   the comments of the minutes, because the scripted summariser does not read
   the document body.
+- **Platform chapters** (`scripts/agenten.ts`, `routinen.ts`, `datenbanken.ts`,
+  `team-und-freigaben.ts`, `benachrichtigungen.ts`, `demo-welt.ts`, with the
+  shared steps in `agent-request-steps.ts`, `routine-steps.ts`,
+  `database-steps.ts`, `share-steps.ts`; commands in `commands/plattform.ts`):
+  open the sales assistant's session and start a new request with its
+  streamed answer and tool steps; create a weekly routine from a template and
+  show its runs; find the applications database in Drive (Shared with me), add
+  an applicant, change two cells and see the rows as a board; read the team's
+  members and roles and share a document with the sales channel; open the
+  inbox, mark one notification done and mute a channel; show the demo controls
+  and cancel the reset. The commands are "start agent request: <text>",
+  "create routine: <template>", "add a row to the database <name>: <text>",
+  "share document <name> with the channel <name>" and "show my
+  notifications". Applicant names rotate with the table's row count, and
+  routines and rows are added, never removed, so a second run needs no reset.
+  The database screens are not translated in the app, so their controls are
+  matched in English in both worlds. All but the demo-world chapter hide on
+  phone layouts (`touch: false`).
 
 `window.__MACRO_DEMO__.agent` drives it from tests:
 
@@ -641,6 +659,7 @@ shell.
 | `src/components/app/sidebar-next/single-sidebar-pins.ts` | The single sidebar (`enable-single-sidebar`) pins Home and the Branding Studio first. |
 | `src/features/settings/Appearance.tsx` | Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`); its theme pickers are wide enough for kit theme names. |
 | `src/features/tours/ViewTour.tsx`, `src/features/tours/open-tour.ts`, `src/components/app/sidebar-next/help-menu.tsx` | View tours never open by themselves and show no video: the help menu's "Tour this view" and the demo guide open them with `requestViewTour({ tourId? })` (no id: the active split's tour). |
+| `src/features/notifications-inbox/components/notification-row.tsx` | While the live agent points at a notification row (`highlighted`), its hover-only Mark done control stays on screen on desktop (`agentPointsHere`, guarded by `DEMO_MODE`). |
 
 ## Feature flags
 

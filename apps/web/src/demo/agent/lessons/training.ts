@@ -25,6 +25,8 @@ export type TrainingState = {
   lastSavedId: string | undefined;
   /** The recording had actions the recorder could not name. */
   lastSkipped: number;
+  /** The id of the lesson whose last repeat failed, for the panel to say so. */
+  stuckId: string | undefined;
 };
 
 export type Training = {
@@ -35,6 +37,8 @@ export type Training = {
   cancel: () => void;
   forget: (lessonId: string) => void;
   find: (lessonId: string) => Lesson | undefined;
+  /** Notes that a repeat of this lesson failed; undefined clears the note. */
+  setStuck: (lessonId: string | undefined) => void;
 };
 
 /** The lessons kept in this browser (the commands read them without a store). */
@@ -63,6 +67,7 @@ export function createTraining(): Training {
     lessons: loadLessons(),
     lastSavedId: undefined,
     lastSkipped: 0,
+    stuckId: undefined,
   });
   let recorder: Recorder | undefined;
 
@@ -82,6 +87,7 @@ export function createTraining(): Training {
         stepCount: 0,
         lastSavedId: undefined,
         lastSkipped: 0,
+        stuckId: undefined,
       });
       recorder = startRecording((count) => setState('stepCount', count));
     },
@@ -118,8 +124,10 @@ export function createTraining(): Training {
     forget: (lessonId) => {
       const lessons = state.lessons.filter((entry) => entry.id !== lessonId);
       setState('lessons', lessons);
+      if (state.stuckId === lessonId) setState('stuckId', undefined);
       save(lessons);
     },
     find: (lessonId) => state.lessons.find((entry) => entry.id === lessonId),
+    setStuck: (lessonId) => setState('stuckId', lessonId),
   };
 }

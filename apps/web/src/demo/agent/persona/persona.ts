@@ -38,8 +38,8 @@ export type AgentPersona = {
   roleKey: TranslationKey;
   avatar: PersonaAvatar;
   /**
-   * How it speaks, in a sentence, for the local model's prompt and for
-   * people reading the persona. The kit's `voice.tone` fills in when absent.
+   * How it speaks, in a sentence: for people reading the persona and for a
+   * model that words free text. The kit's `voice.tone` fills in when absent.
    */
   tone?: Partial<Localized>;
   /** Replaces a default line; `{{name}}` is filled in. */

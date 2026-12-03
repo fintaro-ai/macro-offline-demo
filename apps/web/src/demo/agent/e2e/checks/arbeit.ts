@@ -37,6 +37,11 @@ async function isSelected(page: Page, name: RegExp): Promise<boolean> {
     .catch(() => false);
 }
 
+/** Whether some element showing the text is visible (the first match may be hidden). */
+async function someVisible(page: Page, text: string | RegExp): Promise<boolean> {
+  return (await page.getByText(text).filter({ visible: true }).count()) > 0;
+}
+
 const chapters: Record<string, ChapterCheck> = {
   dokumente: async (page, locale) => {
     if (!/^\/drive\/md\/.+/.test(route(page))) {
@@ -50,7 +55,7 @@ const chapters: Record<string, ChapterCheck> = {
     if (!/^\/tasks\/projects\/.+/.test(route(page))) {
       return `the route is ${route(page)}`;
     }
-    return (await shows(page, /Release 4\.3/))
+    return (await someVisible(page, /Release 4\.3/))
       ? undefined
       : 'the project is not on screen';
   },

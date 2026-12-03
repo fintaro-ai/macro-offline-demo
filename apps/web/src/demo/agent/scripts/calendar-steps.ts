@@ -13,7 +13,7 @@ import {
   type,
   waitFor,
 } from '../core/script';
-import { byData, byRole, byText, type TargetSpec } from '../core/target';
+import { byRole, byText, type TargetSpec } from '../core/target';
 
 export type EventDraft = {
   title: string;
@@ -241,14 +241,20 @@ export function showEventSteps(
   context: ScriptContext,
   draft: Pick<EventDraft, 'title' | 'day'>
 ): AgentStep[] {
-  const column = byData('date', isoDay(draft.day));
+  const iso = isoDay(draft.day);
   return [
     click(TODAY, { label: 'back to this week' }),
-    ...Array.from({ length: MAX_WEEKS }, () =>
-      click(NEXT_PERIOD, {
-        label: 'next week',
-        when: (screen) => !screen.find(column),
-      })
+    call(
+      async (screen) => {
+        // `data-date` also marks the month grids behind the week, so only the
+        // week's own column headers tell which week is on screen.
+        const shown = () => !!document.querySelector(`th[data-date="${iso}"]`);
+        for (let week = 0; week < MAX_WEEKS && !shown(); week++) {
+          await screen.perform(click(NEXT_PERIOD, { label: 'next week' }));
+          await new Promise((resolve) => setTimeout(resolve, 250));
+        }
+      },
+      { label: 'the week of the event' }
     ),
     waitFor({ idle: true, label: 'the week loads' }),
     assert({

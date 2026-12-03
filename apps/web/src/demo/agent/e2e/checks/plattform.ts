@@ -23,13 +23,18 @@ const RESET_TITLE: Record<Locale, string> = {
   en: 'Reset the demo data?',
 };
 
-/** Whether the app shows one of its notices (a toast). */
-async function noticeShows(page: Page): Promise<boolean> {
-  return page
-    .locator('[data-macro-toast]')
+/**
+ * The notice that a document was shared is asserted inside the run (it fades
+ * within seconds, before a check after the run could see it); afterwards the
+ * Share dialog must be closed.
+ */
+async function shareDialogClosed(page: Page): Promise<string | undefined> {
+  const open = await page
+    .getByRole('dialog', { name: /^(Share|Teilen|Freigeben):/ })
     .first()
     .isVisible()
     .catch(() => false);
+  return open ? 'the Share dialog is still open' : undefined;
 }
 
 const chapters: Record<string, ChapterCheck> = {
@@ -55,8 +60,12 @@ const chapters: Record<string, ChapterCheck> = {
   },
   // The last scene ends on the table again, with the new applicant in it.
   datenbanken: async (page) => {
-    if (!/\/database\/.+/.test(route(page))) return `the route is ${route(page)}`;
-    return (await shows(page, /Katharina Moser|Daniel Kainz|Eva Mittermayr|Philipp Gstrein|Nora Zimmermann/))
+    if (!/\/database\/.+/.test(route(page)))
+      return `the route is ${route(page)}`;
+    return (await shows(
+      page,
+      /Katharina Moser|Daniel Kainz|Eva Mittermayr|Philipp Gstrein|Nora Zimmermann/
+    ))
       ? undefined
       : 'the new applicant is not in the table';
   },
@@ -64,9 +73,7 @@ const chapters: Record<string, ChapterCheck> = {
     if (!/^\/drive\/md\/.+/.test(route(page))) {
       return `the route is ${route(page)}`;
     }
-    return (await noticeShows(page))
-      ? undefined
-      : 'the notice that the document was shared is missing';
+    return shareDialogClosed(page);
   },
   benachrichtigungen: async (page) => {
     if (!/^\/channels\/.+/.test(route(page))) {
@@ -123,9 +130,7 @@ const commands: CommandCase[] = [
       if (!/^\/drive\/md\/.+/.test(route(page))) {
         return `the route is ${route(page)}`;
       }
-      return (await noticeShows(page))
-        ? undefined
-        : 'the notice that the document was shared is missing';
+      return shareDialogClosed(page);
     },
   },
   {
@@ -136,7 +141,8 @@ const commands: CommandCase[] = [
     },
     touch: false,
     verify: async (page) => {
-      if (!/\/database\/.+/.test(route(page))) return `the route is ${route(page)}`;
+      if (!/\/database\/.+/.test(route(page)))
+        return `the route is ${route(page)}`;
       return (await shows(page, 'Anna Berger'))
         ? undefined
         : 'the new row is not in the table';

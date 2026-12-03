@@ -15,7 +15,7 @@ import {
   waitFor,
 } from '../core/script';
 import { byRole, type TargetSpec } from '../core/target';
-import { openArea } from './areas';
+import { openAgentsSteps } from './agent-request-steps';
 
 const NAME_FIELD = byRole('textbox', /^(Routine name|Name der Routine)$/);
 const CREATE = byRole('button', /^(Create routine|Routine erstellen)$/);
@@ -67,7 +67,7 @@ export function showRoutineList(): AgentStep[] {
 /** Opens Routines the way a visitor would: Agents, then its Routines page. */
 export function openRoutines(context: ScriptContext): AgentStep[] {
   const routines = byRole('button', context.t('agentWork.routines'));
-  const agents = openArea(context, 'agents');
+  const agents = openAgentsSteps();
 
   return [
     call(

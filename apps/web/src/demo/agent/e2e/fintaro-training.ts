@@ -36,7 +36,26 @@ const DONE: Labels = { de: 'Fertig', en: 'Done' };
 const SENT: Labels = { de: 'Gesendet', en: 'Sent' };
 const INBOX: Labels = { de: 'Posteingang', en: 'Inbox' };
 const LESSON_NAME: Labels = { de: 'Ordner zeigen', en: 'Show folders' };
+const WATCHING: Labels = { de: 'Ich schaue zu', en: 'I am watching' };
+const LEARNED: Labels = { de: 'Gelernt', en: 'Learned' };
+const STUCK: Labels = { de: 'komme ich nicht weiter', en: 'I am stuck' };
 const AI_LABEL = /^(KI|AI)\b/;
+
+/** A lesson whose only step cannot work: the button it names does not exist. */
+const BROKEN_LESSON = {
+  id: 'lesson-broken',
+  title: 'Broken',
+  startRoute: '/mail',
+  steps: [
+    {
+      kind: 'click',
+      target: { by: 'role', role: 'button', name: 'No such button 4711' },
+      label: 'click a button that is not there',
+    },
+  ],
+  skipped: 0,
+  recordedAt: '2026-12-03T10:00:00.000Z',
+};
 
 const LOAD_TIMEOUT_MS = 300_000;
 const WAIT_MS = 30_000;
@@ -137,6 +156,18 @@ async function runLocale(
     await shot('panel');
 
     await startShowing(page, locale);
+    const bar = page.locator('[data-demo-fintaro-recorder]');
+    const barText = (await bar.textContent().catch(() => '')) ?? '';
+    record(
+      'the recorder bar says what the agent waits for',
+      barText.includes(WATCHING[locale]) ? undefined : `the bar says "${barText}"`
+    );
+    record(
+      'the recorder bar shows the AI label',
+      (await bar.locator('[data-demo-ai-label]').count()) === 1
+        ? undefined
+        : 'no AI label on the bar'
+    );
     await shot('recording');
 
     if (viewport === 'phone') {
@@ -171,6 +202,16 @@ async function runLocale(
       .getByRole('button', { name: DONE[locale], exact: true })
       .click();
     await page.locator('[data-demo-agent-panel]').waitFor({ state: 'visible', timeout: WAIT_MS });
+    const learned =
+      (await page
+        .locator('[data-demo-fintaro-lesson-note="learned"]')
+        .first()
+        .textContent()
+        .catch(() => '')) ?? '';
+    record(
+      'the panel says the task was learned',
+      learned.includes(LEARNED[locale]) ? undefined : `the note says "${learned}"`
+    );
     await shot('learned');
 
     const lessons = await page.evaluate(
@@ -201,7 +242,8 @@ async function runLocale(
     });
     await page.waitForTimeout(500);
     await page.locator('[data-demo-fintaro-lesson] button').first().click();
-    await page.locator('[data-demo-agent-cursor]').waitFor({ state: 'visible', timeout: WAIT_MS });
+    // The cursor's root has no size of its own (its parts are positioned): attached is enough.
+    await page.locator('[data-demo-agent-cursor]').waitFor({ state: 'attached', timeout: WAIT_MS });
     const tag = await page.locator('[data-demo-agent-cursor]').first().textContent();
     record(
       'the cursor says it is an AI',
@@ -250,6 +292,43 @@ async function runLocale(
       )) === 0
         ? undefined
         : 'still there'
+    );
+
+    // A lesson that cannot work any more: the agent says where it is stuck.
+    await page.evaluate((lesson) => {
+      localStorage.setItem('macro-demo:fintaro-lessons', JSON.stringify([lesson]));
+    }, BROKEN_LESSON);
+    await page.reload({ waitUntil: 'commit', timeout: LOAD_TIMEOUT_MS });
+    // The replay reads the demo world: wait until it is loaded again.
+    await waitForDemo(page, 600, LOAD_TIMEOUT_MS);
+    await page.waitForFunction(
+      () => window.__MACRO_DEMO__?.agent?.fintaro?.lessons().length === 1,
+      undefined,
+      { timeout: LOAD_TIMEOUT_MS }
+    );
+    const stuckRun = await page.evaluate(
+      (id) => window.__MACRO_DEMO__?.agent?.fintaro?.replay(id, 6),
+      BROKEN_LESSON.id
+    );
+    record(
+      'a lesson that no longer works fails instead of doing something else',
+      stuckRun?.status === 'failed' ? undefined : `the run is ${stuckRun?.status}`
+    );
+    await page.evaluate(() => window.__MACRO_DEMO__?.agent?.stop());
+    await openPanel(page, locale, viewport);
+    const stuck =
+      (await page
+        .locator('[data-demo-fintaro-lesson-note="stuck"]')
+        .first()
+        .textContent()
+        .catch(() => '')) ?? '';
+    record(
+      'the panel says where the agent is stuck',
+      stuck.includes(STUCK[locale]) ? undefined : `the note says "${stuck}"`
+    );
+    await shot('stuck');
+    await page.evaluate(() =>
+      window.__MACRO_DEMO__?.agent?.fintaro?.forget('lesson-broken')
     );
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);

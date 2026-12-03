@@ -9,22 +9,37 @@ import XIcon from '@icon/system/regular/x.svg';
 import { Button, Input } from '@ui';
 import { createSignal, For, Show } from 'solid-js';
 import { detach } from '../../runtime/timing';
+import { getDemoStore } from '../../store/current';
 import { useTraining } from '../lessons/context';
 import type { Lesson } from '../lessons/lesson';
 import { lessonScript } from '../lessons/replay';
-import { PersonaAvatar } from '../persona/persona-avatar';
 import { usePersona } from '../persona/context';
+import { type PersonaPhraseId, personaPhrase } from '../persona/persona';
+import { PersonaAvatar } from '../persona/persona-avatar';
 import { useLiveAgent } from './context';
+
+/** One of the persona's own lines, in the interface language. */
+function usePhrase() {
+  const persona = usePersona();
+  return (id: PersonaPhraseId) =>
+    personaPhrase(persona(), id, getDemoStore().locale, t);
+}
 
 /** Starts a replay of `lesson` with the agent's cursor. */
 function useReplay() {
   const agent = useLiveAgent();
+  const training = useTraining();
+  const play = async (lesson: Lesson) => {
+    const result = await agent.runScript(
+      lessonScript(lesson, agent.catalogue().context)
+    );
+    // The panel then says at which lesson the agent needs another showing.
+    if (result.status === 'failed') training.setStuck(lesson.id);
+  };
   return (lesson: Lesson) => {
     agent.closePanel();
-    detach(
-      agent.runScript(lessonScript(lesson, agent.catalogue().context)),
-      'the lesson replay'
-    );
+    training.setStuck(undefined);
+    detach(play(lesson), 'the lesson replay');
   };
 }
 
@@ -33,7 +48,15 @@ export function FintaroTrainingSection() {
   const training = useTraining();
   const persona = usePersona();
   const replay = useReplay();
+  const phrase = usePhrase();
   const [name, setName] = createSignal('');
+
+  /** What the agent says about a lesson: just learned, or stuck at its last repeat. */
+  const noteFor = (lesson: Lesson): string | undefined => {
+    if (training.state.stuckId === lesson.id) return phrase('stuck');
+    if (training.state.lastSavedId === lesson.id) return phrase('learned');
+    return undefined;
+  };
 
   const start = () => {
     agent.closePanel();
@@ -99,6 +122,20 @@ export function FintaroTrainingSection() {
                   <span class="text-xs text-ink-muted">
                     {t('demo.fintaroTrainSteps', { count: lesson.steps.length })}
                   </span>
+                  <Show when={noteFor(lesson)}>
+                    {(note) => (
+                      <span
+                        data-demo-fintaro-lesson-note={
+                          training.state.stuckId === lesson.id
+                            ? 'stuck'
+                            : 'learned'
+                        }
+                        class="text-xs leading-5 text-ink"
+                      >
+                        {note()}
+                      </span>
+                    )}
+                  </Show>
                 </span>
                 <Button
                   variant="secondary"
@@ -138,6 +175,7 @@ export function RecorderBar() {
   const agent = useLiveAgent();
   const training = useTraining();
   const persona = usePersona();
+  const phrase = usePhrase();
 
   const finish = () => {
     const lesson = training.finish(
@@ -159,12 +197,28 @@ export function RecorderBar() {
         class="menu-surface pointer-events-auto fixed bottom-[calc(16px+var(--safe-bottom,0px))] left-1/2 flex max-w-[calc(100vw-16px)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-2xl px-3 py-2 text-sm text-ink"
       >
         <PersonaAvatar />
-        <div class="flex min-w-0 flex-col">
-          <span class="truncate text-[13px] font-medium">
-            {t('demo.fintaroRecorderLabel', { name: persona().name })}
+        <div class="flex max-w-72 min-w-0 flex-1 flex-col">
+          <span class="flex items-center gap-1.5 text-[13px] font-medium">
+            <span class="truncate">
+              {t('demo.fintaroRecorderLabel', { name: persona().name })}
+            </span>
+            <span
+              data-demo-ai-label
+              class="shrink-0 rounded-full bg-hover px-1.5 py-px text-[11px] font-medium text-ink-muted"
+            >
+              {t('demo.fintaroAiLabel')}
+            </span>
           </span>
-          <span class="truncate text-xs text-ink-muted" aria-live="polite">
-            {t('demo.fintaroRecorderSteps', { count: training.state.stepCount })}
+          {/* Until the first step is seen the agent says what it is waiting for. */}
+          <span class="text-xs leading-4 text-ink-muted" aria-live="polite">
+            <Show
+              when={training.state.stepCount > 0}
+              fallback={phrase('learning')}
+            >
+              {t('demo.fintaroRecorderSteps', {
+                count: training.state.stepCount,
+              })}
+            </Show>
           </span>
         </div>
         <div class="flex items-center gap-1">

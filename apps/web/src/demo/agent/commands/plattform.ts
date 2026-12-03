@@ -171,7 +171,18 @@ const ADD_DATABASE_ROW: AgentCommand = {
   titleKey: 'demo.agentCommandAddDatabaseRow',
   exampleKeys: ['demo.agentExampleAddDatabaseRow'],
   keywords: [
-    ['fueg*', 'leg*', 'anleg*', 'erstell*', 'neue*', 'trag*', 'add', 'create', 'new', 'insert'],
+    [
+      'fueg*',
+      'leg*',
+      'anleg*',
+      'erstell*',
+      'neue*',
+      'trag*',
+      'add',
+      'create',
+      'new',
+      'insert',
+    ],
     ['zeile*', 'datensatz*', 'datensaetze*', 'row*', 'record*'],
   ],
   hints: ['datenbank*', 'database*', 'tabelle*'],
@@ -194,7 +205,10 @@ const ADD_DATABASE_ROW: AgentCommand = {
   reply: (params, context) =>
     context.t('demo.agentReplyAddDatabaseRow', {
       name: params.name ?? '',
-      database: context.label('databases', params.database ?? firstDatabase(context)),
+      database: context.label(
+        'databases',
+        params.database ?? firstDatabase(context)
+      ),
     }),
   build: (params, context) => {
     const choices = databaseChoices(context);
@@ -211,7 +225,12 @@ const ADD_DATABASE_ROW: AgentCommand = {
         ...addRecordSteps(name),
         moveTo(row),
         highlight(row),
-        say(context.t('demo.agentSayAddDatabaseRow', { name, database: database.name })),
+        say(
+          context.t('demo.agentSayAddDatabaseRow', {
+            name,
+            database: database.name,
+          })
+        ),
       ]),
     ];
   },

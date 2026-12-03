@@ -64,6 +64,10 @@ const TRAIN: AgentCommand = {
       'anlern*',
       'beibring*',
       'beizubring*',
+      // "Wie bringe ich Fintaro etwas bei?": the verb is split in a question.
+      'etwas bei',
+      'was bei',
+      'aufgabe* bei',
       'train*',
       'teach*',
       'lehr*',

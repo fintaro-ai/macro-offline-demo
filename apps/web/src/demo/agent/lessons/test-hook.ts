@@ -44,7 +44,14 @@ export function exposeFintaroApi(agent: LiveAgent, training: Training): () => vo
     replay: async (lessonId, speed) => {
       const lesson = training.find(lessonId);
       if (!lesson) return { status: 'failed', outcomes: [], error: 'no such lesson' };
-      return agent.runScript(lessonScript(lesson, agent.catalogue().context), speed);
+      training.setStuck(undefined);
+      const result = await agent.runScript(
+        lessonScript(lesson, agent.catalogue().context),
+        speed
+      );
+      // As the panel's Repeat button does: it then says where the agent is stuck.
+      if (result.status === 'failed') training.setStuck(lessonId);
+      return result;
     },
     forget: training.forget,
   };

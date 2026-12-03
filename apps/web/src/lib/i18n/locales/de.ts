@@ -5666,66 +5666,6 @@ export default {
     webmcpConfirmDemoNote: 'Nur Demo-Daten: Es wird nichts wirklich gesendet.',
     webmcpConfirmAllow: 'Erlauben',
     webmcpConfirmDecline: 'Ablehnen',
-  },
-  databaseSyncs: {
-    syncFrom: 'Synchronisieren aus…',
-    dialogTitle: 'Synchronisierte Tabellen',
-    dialogDescription:
-      'Eine synchronisierte Tabelle spiegelt ihre Quelle. Änderungen in Macro werden überschrieben, wenn sich die Quellzeile ändert, und eine in Macro gelöschte Zeile kommt bei der nächsten Synchronisierung zurück.',
-    loadFailed:
-      'Die synchronisierten Tabellen dieser Datenbank konnten nicht geladen werden.',
-    empty: 'Hier werden noch keine Tabellen synchronisiert.',
-    addTable: 'Synchronisierte Tabelle hinzufügen',
-    done: 'Fertig',
-    granolaMeetings: 'Granola-Meetings',
-    notionDatabase: 'Notion-Datenbank',
-    syncsInto: 'Synchronisiert in „{{table}}“',
-    tableRemoved: 'Ihre Tabelle wurde gelöscht',
-    statusPending: 'Wartet auf die erste Synchronisierung',
-    statusSynced: 'Aktuell',
-    statusFailed: 'Letzte Synchronisierung fehlgeschlagen',
-    lastSynced: 'Zuletzt synchronisiert {{time}}',
-    neverSynced: 'Noch nicht synchronisiert',
-    failureSourceDisconnected:
-      'Die Quelle ist getrennt. Verbinden Sie sie in den Einstellungen erneut, um die Synchronisierung fortzusetzen.',
-    failureSourceNotFound:
-      'Die Quelle existiert nicht mehr, oder Ihre Verbindung kann sie nicht mehr lesen.',
-    failureSourceUnavailable:
-      'Die Quelle war nicht erreichbar. Laut Zeitplan wird es erneut versucht.',
-    failureCreatorLostAccess:
-      'Wer diese Synchronisierung eingerichtet hat, kann diese Datenbank nicht mehr bearbeiten.',
-    failureDatabaseUnavailable:
-      'Diese Tabelle konnte nicht geschrieben werden. Laut Zeitplan wird es erneut versucht.',
-    failureInternal:
-      'Etwas ist schiefgelaufen. Laut Zeitplan wird es erneut versucht.',
-    detachedColumns: {
-      one: '{{count}} Spalte wird nicht mehr synchronisiert, weil sie gelöscht oder ihr Typ geändert wurde: {{columns}}.',
-      other:
-        '{{count}} Spalten werden nicht mehr synchronisiert, weil sie gelöscht oder ihr Typ geändert wurde: {{columns}}.',
-    },
-    syncNow: 'Jetzt synchronisieren',
-    syncRequested: 'Synchronisierung gestartet',
-    syncNowFailed: 'Die Synchronisierung konnte nicht gestartet werden.',
-    stopSyncing: 'Synchronisierung beenden',
-    stopSyncingHint: 'Die Tabelle und ihre Zeilen bleiben erhalten',
-    stopSyncingFailed: 'Diese Synchronisierung konnte nicht beendet werden.',
-    openIntegrations: 'Unter Einstellungen → Integrationen verbinden',
-    sourceGranolaDescription: 'Ihre aus Granola importierten Meetings',
-    sourceNotionDescription: 'Eine Datenbank in Ihrem Notion-Workspace',
-    granolaNotConnected: 'Granola ist nicht verbunden.',
-    notionNotConnected: 'Notion ist nicht verbunden.',
-    notionNoDatabases: 'Ihre Notion-Verbindung kann keine Datenbanken lesen.',
-    sourcesFailed: 'Die verfügbaren Quellen konnten nicht geladen werden.',
-    alreadySynced: 'Bereits synchronisiert',
-    sync: 'Synchronisieren',
-    creating: 'Wird erstellt…',
-    createFailed: 'Die synchronisierte Tabelle konnte nicht erstellt werden.',
-    pickerTitle: 'Neue synchronisierte Datenbank',
-    pickerDescription:
-      'Erstellt eine Datenbank, deren Tabelle die Quelle spiegelt. Änderungen in Macro werden überschrieben, wenn sich die Quellzeile ändert.',
-    createDatabaseFailed:
-      'Die synchronisierte Datenbank konnte nicht erstellt werden.',
-    cancel: 'Abbrechen',
     // Fintaro, die Persona des Live-Agenten: ein offen als KI erkennbarer
     // Praktikant, den Besucher anlernen (src/demo/agent/persona, lessons).
     fintaroRole: 'KI-Praktikant',
@@ -5864,6 +5804,66 @@ export default {
     fintaroReplyNoLesson:
       '{{name}} hat noch keine Aufgabe gelernt. Starten Sie „{{name}} beibringen“ im Panel des Live-Agenten und zeigen Sie eine.',
     fintaroReplyChapter: 'Gern: {{chapter}}.',
+  },
+  databaseSyncs: {
+    syncFrom: 'Synchronisieren aus…',
+    dialogTitle: 'Synchronisierte Tabellen',
+    dialogDescription:
+      'Eine synchronisierte Tabelle spiegelt ihre Quelle. Änderungen in Macro werden überschrieben, wenn sich die Quellzeile ändert, und eine in Macro gelöschte Zeile kommt bei der nächsten Synchronisierung zurück.',
+    loadFailed:
+      'Die synchronisierten Tabellen dieser Datenbank konnten nicht geladen werden.',
+    empty: 'Hier werden noch keine Tabellen synchronisiert.',
+    addTable: 'Synchronisierte Tabelle hinzufügen',
+    done: 'Fertig',
+    granolaMeetings: 'Granola-Meetings',
+    notionDatabase: 'Notion-Datenbank',
+    syncsInto: 'Synchronisiert in „{{table}}“',
+    tableRemoved: 'Ihre Tabelle wurde gelöscht',
+    statusPending: 'Wartet auf die erste Synchronisierung',
+    statusSynced: 'Aktuell',
+    statusFailed: 'Letzte Synchronisierung fehlgeschlagen',
+    lastSynced: 'Zuletzt synchronisiert {{time}}',
+    neverSynced: 'Noch nicht synchronisiert',
+    failureSourceDisconnected:
+      'Die Quelle ist getrennt. Verbinden Sie sie in den Einstellungen erneut, um die Synchronisierung fortzusetzen.',
+    failureSourceNotFound:
+      'Die Quelle existiert nicht mehr, oder Ihre Verbindung kann sie nicht mehr lesen.',
+    failureSourceUnavailable:
+      'Die Quelle war nicht erreichbar. Laut Zeitplan wird es erneut versucht.',
+    failureCreatorLostAccess:
+      'Wer diese Synchronisierung eingerichtet hat, kann diese Datenbank nicht mehr bearbeiten.',
+    failureDatabaseUnavailable:
+      'Diese Tabelle konnte nicht geschrieben werden. Laut Zeitplan wird es erneut versucht.',
+    failureInternal:
+      'Etwas ist schiefgelaufen. Laut Zeitplan wird es erneut versucht.',
+    detachedColumns: {
+      one: '{{count}} Spalte wird nicht mehr synchronisiert, weil sie gelöscht oder ihr Typ geändert wurde: {{columns}}.',
+      other:
+        '{{count}} Spalten werden nicht mehr synchronisiert, weil sie gelöscht oder ihr Typ geändert wurde: {{columns}}.',
+    },
+    syncNow: 'Jetzt synchronisieren',
+    syncRequested: 'Synchronisierung gestartet',
+    syncNowFailed: 'Die Synchronisierung konnte nicht gestartet werden.',
+    stopSyncing: 'Synchronisierung beenden',
+    stopSyncingHint: 'Die Tabelle und ihre Zeilen bleiben erhalten',
+    stopSyncingFailed: 'Diese Synchronisierung konnte nicht beendet werden.',
+    openIntegrations: 'Unter Einstellungen → Integrationen verbinden',
+    sourceGranolaDescription: 'Ihre aus Granola importierten Meetings',
+    sourceNotionDescription: 'Eine Datenbank in Ihrem Notion-Workspace',
+    granolaNotConnected: 'Granola ist nicht verbunden.',
+    notionNotConnected: 'Notion ist nicht verbunden.',
+    notionNoDatabases: 'Ihre Notion-Verbindung kann keine Datenbanken lesen.',
+    sourcesFailed: 'Die verfügbaren Quellen konnten nicht geladen werden.',
+    alreadySynced: 'Bereits synchronisiert',
+    sync: 'Synchronisieren',
+    creating: 'Wird erstellt…',
+    createFailed: 'Die synchronisierte Tabelle konnte nicht erstellt werden.',
+    pickerTitle: 'Neue synchronisierte Datenbank',
+    pickerDescription:
+      'Erstellt eine Datenbank, deren Tabelle die Quelle spiegelt. Änderungen in Macro werden überschrieben, wenn sich die Quellzeile ändert.',
+    createDatabaseFailed:
+      'Die synchronisierte Datenbank konnte nicht erstellt werden.',
+    cancel: 'Abbrechen',
   },
   dictation: {
     start: 'Diktat starten',
