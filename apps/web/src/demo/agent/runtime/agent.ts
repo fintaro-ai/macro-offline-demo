@@ -16,7 +16,7 @@ import type { DemoPersonRow } from '../../seed/world';
 import { getDemoStore } from '../../store/current';
 import { updateDemoMeta } from '../../store/meta';
 import type { DemoLocale } from '../../store/types';
-import { AGENT_COMMANDS } from '../commands';
+import { AGENT_COMMANDS, groupChoices } from '../commands';
 import type {
   AgentCommand,
   Choice,
@@ -105,6 +105,20 @@ export type LiveAgent = {
   runChapter: (chapterId: string, options?: RunOptions) => Promise<RunResult>;
   runTour: (options?: RunOptions) => Promise<RunResult>;
   ask: (text: string) => Promise<AgentAnswer>;
+  /**
+   * The catalogue as a request sees it right now: this layout's commands and
+   * the context their `reply` and `build` get (`context.world` holds what the
+   * choice parameters can name). The WebMCP tools are generated from it.
+   */
+  catalogue: () => {
+    commands: readonly AgentCommand[];
+    context: CommandContext;
+  };
+  /**
+   * Plays a command with parameters that are already chosen (a choice's id,
+   * an ISO day, the text), as `ask` does once it has matched a request.
+   */
+  perform: (commandId: string, params: CommandParams) => Promise<AgentAnswer>;
   pause: () => void;
   resume: () => void;
   next: () => void;
@@ -233,6 +247,7 @@ export function createLiveAgent(options: {
   };
 
   const world = (context: ScriptContext): CommandWorld => ({
+    ...groupChoices(context),
     areas: areaChoices(),
     people: personChoices(),
     brands: brandChoices(context.brands),
@@ -480,21 +495,30 @@ export function createLiveAgent(options: {
     };
     setState('lastAnswer', answer);
     if (match.kind !== 'match') return answer;
+    return playAnswer(match.command, match.params, context, answer);
+  };
 
-    const scenes = match.command.build(match.params, context);
+  /** Plays the scenes of an answered command; no scenes means nothing to do. */
+  const playAnswer = async (
+    command: AgentCommand,
+    params: CommandParams,
+    context: CommandContext,
+    answer: AgentAnswer
+  ): Promise<AgentAnswer> => {
+    const scenes = command.build(params, context);
     const [first, ...rest] = scenes;
     if (!first) return answer;
 
     // The reply is the first thing the cursor says.
     const opening: AgentScene = {
       ...first,
-      steps: [say(reply), ...first.steps],
+      steps: [say(answer.reply), ...first.steps],
     };
-    const isTour = match.command.id === 'start-chapter';
+    const isTour = command.id === 'start-chapter';
     const result = await play(
       {
-        id: `command:${match.command.id}`,
-        title: isTour ? t('demo.agentTourTitle') : t(match.command.titleKey),
+        id: `command:${command.id}`,
+        title: isTour ? t('demo.agentTourTitle') : t(command.titleKey),
         scenes: isTour ? scenes : [opening, ...rest],
       },
       isTour ? 'tour' : 'command',
@@ -504,6 +528,42 @@ export function createLiveAgent(options: {
     const finished = { ...answer, result };
     setState('lastAnswer', finished);
     return finished;
+  };
+
+  const perform = async (
+    commandId: string,
+    params: CommandParams
+  ): Promise<AgentAnswer> => {
+    const context = commandContext();
+    const command = commands(context.touch).find(
+      (entry) => entry.id === commandId
+    );
+    if (!command) {
+      return {
+        text: '',
+        kind: 'unknown',
+        reply: t('demo.agentReplyUnknown'),
+        suggestions: exampleTexts(commands(context.touch)),
+        byModel: false,
+      };
+    }
+
+    const reply = command.reply(params, context);
+    setState('transcript', (entries) => [
+      ...entries,
+      { from: 'agent', text: reply },
+    ]);
+    const answer: AgentAnswer = {
+      text: '',
+      kind: 'match',
+      commandId,
+      params,
+      reply,
+      suggestions: [],
+      byModel: false,
+    };
+    setState('lastAnswer', answer);
+    return playAnswer(command, params, context, answer);
   };
 
   const goToChapter = (chapterId: string) => {
@@ -556,6 +616,11 @@ export function createLiveAgent(options: {
     runChapter,
     runTour,
     ask,
+    catalogue: () => {
+      const context = commandContext();
+      return { commands: commands(context.touch), context };
+    },
+    perform,
     pause: () => runner?.pause('paused'),
     resume: () => runner?.resume(),
     next: () => runner?.next(),

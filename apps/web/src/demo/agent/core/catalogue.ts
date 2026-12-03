@@ -73,3 +73,16 @@ export type CommandContext = ScriptContext & {
   /** The label of a choice, for replies. */
   label: (source: string, id: string | undefined) => string;
 };
+
+/** The choices of one source, read from the world when a request comes in. */
+export type ChoiceSource = (context: ScriptContext) => readonly Choice[];
+
+/**
+ * The commands one file adds to the catalogue, with the sources their choice
+ * parameters name beside the built-in ones (`areas`, `people`, `brands`,
+ * `locales`, `chapters`). A source's key is unique across the catalogue.
+ */
+export type CommandGroup = {
+  commands: readonly AgentCommand[];
+  sources?: Readonly<Record<string, ChoiceSource>>;
+};

@@ -7,17 +7,19 @@
  *     [--out=<screenshot dir>] [--json=<report file>] \
  *     [--viewport=desktop|phone] [--locale=de|en] [--speed=<n>] \
  *     [--chapters=<id>,<id>] [--commands=<request>|<request>] \
- *     [--video=<chapter id>]
+ *     [--only=<command id>,<command id>] [--video=<chapter id>]
  *
  * Without --viewport/--locale it runs all four combinations; without
- * --chapters every chapter of the layout; without --commands one request per
- * command of the catalogue plus one nobody understands. Each run resets the
- * demo. A chapter or command passes when its run ends `done` and every step
- * is `ok` (or was not needed), and its result shows in the UI. Prints one
- * JSON report and exits 1 when a step failed, the page threw, or a request
- * tried to leave the page. `--video` records one chapter at reading speed.
+ * --chapters every chapter of the layout (`--chapters=` runs none); without
+ * --commands the request of every case in `checks/` (`--only` narrows them
+ * to some commands, `--commands=` runs none), plus one request nobody
+ * understands and the language switch. Each run resets the demo. A chapter
+ * or command passes when its run ends `done` and every step is `ok` (or was
+ * not needed), and its result shows in the UI. Prints one JSON report and
+ * exits 1 when a step failed, the page threw, or a request tried to leave
+ * the page. `--video` records one chapter at reading speed.
  */
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Browser, Page } from 'playwright';
 import {
@@ -30,8 +32,7 @@ import {
 } from '../../scripts/smoke';
 import type { RunResult } from '../core/runner';
 import type { AgentAnswer } from '../runtime/agent';
-
-type Locale = 'de' | 'en';
+import type { ChapterCheck, CheckGroup, CommandCase, Locale } from './check';
 
 type Check = {
   name: string;
@@ -49,19 +50,6 @@ type RunReport = {
   pageErrors: string[];
   consoleErrors: string[];
   screenshots: string[];
-};
-
-/** One request per command, and the result each must leave on screen. */
-type CommandCase = {
-  request: Record<Locale, string>;
-  command: string;
-  /** Resolves a problem with the result, or undefined when it is right. */
-  verify?: (page: Page, locale: Locale) => Promise<string | undefined>;
-};
-
-const TASK_TITLE: Record<Locale, string> = {
-  de: 'Angebot Donautal nachfassen',
-  en: 'Follow up on the Donautal offer',
 };
 
 const DEFAULT_SPEED = 6;
@@ -110,115 +98,6 @@ function runProblem(result: RunResult | undefined): string | undefined {
     .join('; ');
 }
 
-function route(page: Page): string {
-  return new URL(page.url()).hash.replace(/^#/, '').split('?')[0] ?? '';
-}
-
-async function gridShows(page: Page, text: string): Promise<boolean> {
-  return page
-    .locator('[role="grid"]')
-    .getByText(text)
-    .first()
-    .isVisible()
-    .catch(() => false);
-}
-
-const APPLY_BRAND: Record<Locale, (name: string) => string> = {
-  de: (name) => `${name} anwenden`,
-  en: (name) => `Apply ${name}`,
-};
-
-/**
- * The names of the brands the Branding Studio offers to apply: every brand
- * but the one that is applied.
- */
-async function brandsToApply(page: Page, locale: Locale): Promise<string[]> {
-  const pattern = new RegExp(`^${APPLY_BRAND[locale]('(.+)')}$`);
-  const names = await page
-    .getByRole('button', { name: pattern })
-    .evaluateAll((buttons) =>
-      buttons.map((button) => button.getAttribute('aria-label') ?? '')
-    );
-  return names.map((name) => pattern.exec(name)?.[1] ?? name);
-}
-
-const CHAPTER_CHECKS: Record<
-  string,
-  (page: Page, locale: Locale) => Promise<string | undefined>
-> = {
-  'home-und-aufgabe': async (page, locale) => {
-    if (route(page) !== '/tasks') return `the route is ${route(page)}`;
-    const shown = await gridShows(page, TASK_TITLE[locale]);
-    return shown ? undefined : 'the new task is not in the list';
-  },
-  // The chapter ends with the brand it started with: the reset demo's first
-  // proposal, so the studio offers the others and not that one.
-  branding: async (page, locale) => {
-    if (!route(page).startsWith('/branding-studio')) {
-      return `the route is ${route(page)}`;
-    }
-    const offered = await brandsToApply(page, locale);
-    if (offered.length === 0) return 'the studio offers no brand';
-    return offered.some((name) => /A Editorial/.test(name))
-      ? `the brand was not restored (offered: ${offered.join(', ')})`
-      : undefined;
-  },
-};
-
-const COMMAND_CASES: CommandCase[] = [
-  {
-    command: 'show-area',
-    request: {
-      de: 'Zeig mir die Vertriebspipeline',
-      en: 'Show me the sales pipeline',
-    },
-    verify: async (page) =>
-      route(page).startsWith('/companies')
-        ? undefined
-        : `the route is ${route(page)}`,
-  },
-  {
-    command: 'create-task',
-    request: {
-      de: 'Lege eine Aufgabe für Sophie an: Angebot nachfassen, fällig Freitag',
-      en: 'Create a task for Sophie: follow up on the offer, due Friday',
-    },
-    verify: async (page, locale) => {
-      if (!/^\/tasks?\/.+/.test(route(page)))
-        return `the route is ${route(page)}`;
-      const title =
-        locale === 'de' ? 'Angebot nachfassen' : 'follow up on the offer';
-      const shown = await page
-        .getByText(title)
-        .first()
-        .isVisible()
-        .catch(() => false);
-      return shown ? undefined : 'the created task did not open';
-    },
-  },
-  {
-    command: 'switch-brand',
-    request: {
-      de: 'Wechsle die Marke zu Original Macro',
-      en: 'Switch the brand to Original Macro',
-    },
-    verify: async (page, locale) => {
-      const offered = await brandsToApply(page, locale);
-      if (offered.length === 0) return 'the studio offers no brand';
-      return offered.some((name) => /Original Macro/.test(name))
-        ? 'Original Macro is not applied'
-        : undefined;
-    },
-  },
-  {
-    command: 'start-chapter',
-    request: {
-      de: 'Starte das Kapitel Branding',
-      en: 'Start the chapter Branding',
-    },
-  },
-];
-
 /** The language switch reloads the page, so it runs last and is checked apart. */
 const LANGUAGE_REQUEST: Record<Locale, string> = {
   de: 'Stelle auf Englisch um',
@@ -230,6 +109,24 @@ const UNKNOWN_REQUEST: Record<Locale, string> = {
   en: 'Please order a pizza margherita',
 };
 
+type Expected = {
+  chapters: Record<string, ChapterCheck>;
+  commands: CommandCase[];
+};
+
+/** Every group's checks: each file in `checks/` exports `checks`. */
+async function loadExpected(): Promise<Expected> {
+  const folder = join(import.meta.dirname, 'checks');
+  const expected: Expected = { chapters: {}, commands: [] };
+  for (const file of readdirSync(folder).sort()) {
+    if (!file.endsWith('.ts')) continue;
+    const group: { checks?: CheckGroup } = await import(join(folder, file));
+    Object.assign(expected.chapters, group.checks?.chapters);
+    expected.commands.push(...(group.checks?.commands ?? []));
+  }
+  return expected;
+}
+
 class Run {
   readonly checks: Check[] = [];
   readonly screenshots: string[] = [];
@@ -239,7 +136,8 @@ class Run {
     readonly locale: Locale,
     readonly viewport: DemoViewport,
     readonly outDir: string,
-    readonly speed: number
+    readonly speed: number,
+    readonly expected: Expected
   ) {}
 
   record(name: string, started: number, steps: number, problem?: string): void {
@@ -296,7 +194,7 @@ class Run {
     await this.shot(`chapter-${chapterId}`);
     const problem =
       runProblem(result) ??
-      (await CHAPTER_CHECKS[chapterId]?.(this.page, this.locale));
+      (await this.expected.chapters[chapterId]?.(this.page, this.locale));
     this.record(
       `chapter ${chapterId}`,
       started,
@@ -395,7 +293,8 @@ async function runOne(
   baseUrl: string,
   viewport: DemoViewport,
   locale: Locale,
-  outDir: string
+  outDir: string,
+  expected: Expected
 ): Promise<RunReport> {
   const { context, collector } = await openDemoContext(browser, {
     baseUrl,
@@ -404,7 +303,7 @@ async function runOne(
   });
   const page = await context.newPage();
   const speed = Number(argument('speed') ?? DEFAULT_SPEED);
-  const run = new Run(page, locale, viewport, outDir, speed);
+  const run = new Run(page, locale, viewport, outDir, speed, expected);
 
   try {
     await openDemo(page, shellUrl(baseUrl, locale, '/home'));
@@ -425,9 +324,16 @@ async function runOne(
         });
       }
     } else {
-      for (const test of COMMAND_CASES) await run.command(test);
-      await run.unknown();
-      await run.language();
+      const only = argument('only')?.split(',').filter(Boolean);
+      for (const test of expected.commands) {
+        if (viewport === 'phone' && test.touch === false) continue;
+        if (only && !only.includes(test.command)) continue;
+        await run.command(test);
+      }
+      if (!only) {
+        await run.unknown();
+        await run.language();
+      }
     }
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
@@ -499,6 +405,7 @@ async function main(): Promise<void> {
   ]) as DemoViewport[];
   const locales = (argument('locale')?.split(',') ?? ['de', 'en']) as Locale[];
 
+  const expected = await loadExpected();
   const { chromium } = loadPlaywright();
   const browser = await chromium.launch();
   const runs: RunReport[] = [];
@@ -516,7 +423,9 @@ async function main(): Promise<void> {
     } else {
       for (const viewport of viewports) {
         for (const locale of locales) {
-          runs.push(await runOne(browser, baseUrl, viewport, locale, outDir));
+          runs.push(
+            await runOne(browser, baseUrl, viewport, locale, outDir, expected)
+          );
         }
       }
     }
