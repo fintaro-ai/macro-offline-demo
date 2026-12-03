@@ -7,17 +7,19 @@
  *     [--out=<screenshot dir>] [--json=<report file>] \
  *     [--viewport=desktop|phone] [--locale=de|en] [--speed=<n>] \
  *     [--chapters=<id>,<id>] [--commands=<request>|<request>] \
- *     [--only=<command id>,<command id>] [--video=<chapter id>]
+ *     [--only=<command id>,<command id>] [--interface] \
+ *     [--video=<chapter id>]
  *
  * Without --viewport/--locale it runs all four combinations; without
  * --chapters every chapter of the layout (`--chapters=` runs none); without
  * --commands the request of every case in `checks/` (`--only` narrows them
  * to some commands, `--commands=` runs none), plus one request nobody
- * understands and the language switch. Each run resets the demo. A chapter
- * or command passes when its run ends `done` and every step is `ok` (or was
- * not needed), and its result shows in the UI. Prints one JSON report and
- * exits 1 when a step failed, the page threw, or a request tried to leave
- * the page. `--video` records one chapter at reading speed.
+ * understands, the agent's own interface (the panel and the controls, also
+ * alone with `--interface`) and the language switch. Each run resets the
+ * demo. A chapter or command passes when its run ends `done` and every step
+ * is `ok` (or was not needed), and its result shows in the UI. Prints one
+ * JSON report and exits 1 when a step failed, the page threw, or a request
+ * tried to leave the page. `--video` records one chapter at reading speed.
  */
 import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -33,6 +35,7 @@ import {
 import type { RunResult } from '../core/runner';
 import type { AgentAnswer } from '../runtime/agent';
 import type { ChapterCheck, CheckGroup, CommandCase, Locale } from './check';
+import { checkInterface } from './interface';
 
 type Check = {
   name: string;
@@ -240,6 +243,24 @@ class Run {
     );
   }
 
+  /** The panel and the controls, used by hand. */
+  async interface(): Promise<void> {
+    const started = Date.now();
+    let problem: string | undefined;
+    try {
+      problem = await checkInterface(this.page, this.locale, this.viewport);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      problem = reason.split('\n').slice(0, 2).join(' | ');
+    }
+    await this.shot('interface');
+    this.record('interface', started, 0, problem);
+    // Whatever state the check ended in, the next one starts without a run.
+    await this.page
+      .evaluate(() => window.__MACRO_DEMO__?.agent?.stop())
+      .catch(() => undefined);
+  }
+
   /** A request no command fits gets suggestions, never silence. */
   async unknown(): Promise<void> {
     const started = Date.now();
@@ -316,6 +337,7 @@ async function runOne(
     );
     const wanted = argument('chapters')?.split(',').filter(Boolean);
     for (const chapterId of wanted ?? available) await run.chapter(chapterId);
+    if (process.argv.includes('--interface')) await run.interface();
 
     const requests = argument('commands');
     if (requests !== undefined) {
@@ -335,6 +357,7 @@ async function runOne(
       }
       if (!only) {
         await run.unknown();
+        if (wanted === undefined) await run.interface();
         await run.language();
       }
     }
