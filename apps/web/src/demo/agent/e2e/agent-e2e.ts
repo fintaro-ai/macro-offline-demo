@@ -69,17 +69,20 @@ function shellUrl(baseUrl: string, locale: Locale, route: string): string {
   return url.href.replace(/=(?=&|#|$)/g, '');
 }
 
+/** A dev server compiling for several pages at once answers slowly. */
+const LOAD_TIMEOUT_MS = 300_000;
+
 async function waitForAgent(page: Page): Promise<void> {
-  await waitForDemo(page);
+  await waitForDemo(page, 600, LOAD_TIMEOUT_MS);
   await page.waitForFunction(
     () => window.__MACRO_DEMO__?.agent !== undefined,
     undefined,
-    { timeout: 60_000 }
+    { timeout: LOAD_TIMEOUT_MS }
   );
 }
 
 async function openDemo(page: Page, url: string): Promise<void> {
-  await page.goto(url, { waitUntil: 'commit', timeout: 120_000 });
+  await page.goto(url, { waitUntil: 'commit', timeout: LOAD_TIMEOUT_MS });
   await waitForAgent(page);
 }
 
@@ -345,7 +348,7 @@ async function runOne(
     );
   }
 
-  await context.close();
+  await context.close().catch(() => undefined);
   return {
     viewport,
     locale,
@@ -355,6 +358,49 @@ async function runOne(
     consoleErrors: collector.consoleErrors,
     screenshots: run.screenshots,
   };
+}
+
+const CRASH_ATTEMPTS = 3;
+
+/** The browser or the page went away: the machine's doing, not the agent's. */
+function crashed(report: RunReport): boolean {
+  return report.checks.some((check) =>
+    /Target crashed|has been closed|ECONNREFUSED/i.test(check.detail ?? '')
+  );
+}
+
+/**
+ * One viewport and language in its own browser. A browser that dies (a
+ * machine short of memory kills it) is not a result: the run starts again.
+ */
+async function runSteady(
+  baseUrl: string,
+  viewport: DemoViewport,
+  locale: Locale,
+  outDir: string,
+  expected: Expected
+): Promise<RunReport> {
+  const { chromium } = loadPlaywright();
+  let report: RunReport | undefined;
+  for (let attempt = 0; attempt < CRASH_ATTEMPTS; attempt++) {
+    const browser = await chromium.launch();
+    try {
+      report = await runOne(
+        browser,
+        baseUrl,
+        viewport,
+        locale,
+        outDir,
+        expected
+      );
+    } finally {
+      await browser.close().catch(() => undefined);
+    }
+    if (!crashed(report)) return report;
+    console.error(`${viewport} ${locale}: the browser went away, again`);
+  }
+  if (!report) throw new Error('no run');
+  return report;
 }
 
 /** Records one chapter at reading speed, as a short screen recording. */
@@ -406,13 +452,12 @@ async function main(): Promise<void> {
   const locales = (argument('locale')?.split(',') ?? ['de', 'en']) as Locale[];
 
   const expected = await loadExpected();
-  const { chromium } = loadPlaywright();
-  const browser = await chromium.launch();
   const runs: RunReport[] = [];
   let video: string | undefined;
-  try {
-    const videoChapter = argument('video');
-    if (videoChapter) {
+  const videoChapter = argument('video');
+  if (videoChapter) {
+    const browser = await loadPlaywright().chromium.launch();
+    try {
       video = await recordChapter(
         browser,
         baseUrl,
@@ -420,17 +465,15 @@ async function main(): Promise<void> {
         locales[0] ?? 'de',
         outDir
       );
-    } else {
-      for (const viewport of viewports) {
-        for (const locale of locales) {
-          runs.push(
-            await runOne(browser, baseUrl, viewport, locale, outDir, expected)
-          );
-        }
+    } finally {
+      await browser.close();
+    }
+  } else {
+    for (const viewport of viewports) {
+      for (const locale of locales) {
+        runs.push(await runSteady(baseUrl, viewport, locale, outDir, expected));
       }
     }
-  } finally {
-    await browser.close();
   }
 
   const checks = runs.flatMap((run) => run.checks);

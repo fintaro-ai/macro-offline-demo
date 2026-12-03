@@ -369,6 +369,7 @@ incompatibly without bumping `version` (`runtime/api.ts`).
 | `reset(locale?)`, `start(flow)`, `switchLocale(locale)` | Reload into a fresh world, a start flow, the other world. |
 | `emit(frame)`, `publish(field, payload)` | Push a gateway frame / a GraphQL subscription payload. |
 | `routes()`, `fileSources()`, `flush()` | Registered routes, file prefixes; save now. |
+| `agent` | The live agent's test hook, once the demo shell mounted (see [Live agent](#live-agent)). |
 
 ## Demo shell
 
@@ -421,6 +422,60 @@ registerDemoLiveEvent({
 opens a surface from anywhere. The shell is hidden under automation
 (`navigator.webdriver`) unless the page has `?demo-shell`, and always with
 `?demo-clean`.
+
+## Live agent
+
+`agent/` is a visible agent that works the real UI with its own cursor: it
+flies to controls, clicks, types and explains each step in a speech bubble.
+It never writes to the store or calls a handler; everything it does a visitor
+could do.
+
+- **Autopilot tour**: chapters (`agent/scripts/`, one file each, listed in
+  `scripts/index.ts`) made of scenes made of steps (`navigate`, `waitFor`,
+  `moveTo`, `click`, `type`, `press`, `say`, `pause`, `assert`, `call`). The
+  controls pause, resume, step by scene, choose a chapter, set the speed
+  (0.5x, 1x, 2x) and stop. Real mouse, keyboard, wheel or touch input pauses
+  the run until the visitor resumes. Chapters with `touch: false` are hidden
+  on phone and tablet layouts, where the cursor is a tap ring.
+- **Agent on request**: the Live-Agent panel takes a request in German or
+  English. `core/matcher.ts` picks a command from the catalogue
+  (`agent/commands/`, one file per group) by keywords, names from the world
+  and dates; when the optional local model is loaded it may choose instead,
+  validated against the catalogue (`core/model.ts`). An unknown or incomplete
+  request gets suggestions.
+- **Layers**: `core/` is pure (script and target types, runner, matcher);
+  `runtime/` resolves targets by role and name, link, tour target or one data
+  attribute, and dispatches real DOM events; `ui/` draws the cursor, the
+  controls and the panel inside the demo shell. Every step has a timeout, one
+  retry, and either stops the run with a message or is skipped with a note.
+- **Entry points**: the start dialog's guided option, the demo controls, the
+  More menu on phones, and `requestDemoShell('agent')`.
+
+`window.__MACRO_DEMO__.agent` drives it from tests:
+
+| Member | |
+| --- | --- |
+| `run(chapterId, { speed?, locale? })` | Plays one chapter; resolves `{ status: 'done' \| 'failed' \| 'stopped', outcomes[], error? }`, one outcome per step (`label`, `status: 'ok' \| 'not-needed' \| 'skipped' \| 'failed'`, `attempts`, `ms`, `detail`). Another `locale` reloads into that world and plays there. |
+| `tour({ speed?, locale? })` | Plays every chapter of the layout in order. |
+| `ask(text)` | Asks like the panel; resolves `{ kind: 'match' \| 'incomplete' \| 'unknown', commandId?, params?, reply, suggestions[], byModel, result? }` once the command has played. |
+| `state()`, `stop()` | The controls' state (run snapshot, mode, scenes, speed, transcript); stops the run. |
+| `chapters()`, `commands()` | Chapter ids and titles of this layout; command ids with example requests. |
+
+```sh
+# Unit tests: matcher, runner state machine, target resolution.
+bunx vitest run --project demo src/demo/agent
+# In a browser: every chapter and one request per command, desktop and phone, DE and EN.
+bun src/demo/agent/e2e/agent-e2e.ts http://localhost:3005/ \
+  [--viewport=desktop|phone] [--locale=de|en] [--chapters=<id>,…] [--only=<command id>,…] \
+  [--commands="<request>|<request>"] [--speed=6] [--out=<dir>] [--json=<file>] [--video=<chapter id>]
+```
+
+The e2e passes when every run ends `done` with every step `ok` or
+`not-needed`, the check of the chapter or command in `agent/e2e/checks/`
+finds its result on screen, the page threw nothing and no request left the
+page. A new chapter adds its file, one line in `scripts/index.ts`, its
+`demo.agent…` texts in both languages and its check; a new command group adds
+its file, one line in `commands/index.ts` and its check.
 
 ## Smoke check and e2e suite
 
