@@ -341,6 +341,68 @@ once and served under `https://demo.invalid/models/voice/…`. See
 `voice/README.md` for the API, the measurements behind the model choice and
 the end-to-end test (`bun src/demo/voice/e2e/voice-e2e.ts`).
 
+### WebMCP: the workspace as tools for AI agents
+
+`webmcp/` offers the demo to AI agents in the browser through
+[WebMCP](https://webmachinelearning.github.io/webmcp/) (`document.modelContext`;
+in Chrome an origin trial from 149, for local use
+`chrome://flags/#enable-webmcp-testing`). `install.ts` loads it after the
+world, in the top-level page only. Where the browser has no such API nothing
+is registered and nothing else changes.
+
+- **Read tools** (`read-tools.ts`, marked `readOnlyHint`) answer from the
+  store through the same visibility rules and search engine as the app's
+  requests: `search_workspace`, `list_tasks`, `get_task`, `list_documents`,
+  `get_document`, `list_mail_threads`, `get_mail_thread`, `list_channels`,
+  `list_channel_messages`, `list_calendar_events`, `list_crm_companies`,
+  `get_crm_company`, `get_current_view`. Tools that quote what people wrote
+  carry `untrustedContentHint`.
+- **Action tools** (`command-tools.ts`) are generated from the live agent's
+  catalogue (`agent/commands`), one per command of the layout: `show-area`
+  becomes `show_area`, its parameters the input schema (plain choice ids as
+  an enum, other choices by name, dates as a day or a word like "tomorrow").
+  A call plays the command through the live agent (`agent-bridge.ts` →
+  `LiveAgent.perform`), so the visitor sees the cursor do it, and answers
+  when it has finished: `Done`, `Nothing to do`, `Not started` (the agent is
+  showing something else), `Stopped` or `Not finished`. A command added to
+  the catalogue is a tool without further code. They exist only while the
+  demo shell is mounted (`?demo-shell` under automation).
+- **Confirmation**: a command whose id says it sends or removes something
+  (`isConsequential`: `post`, `send`, `reply`, `delete`, …) carries
+  `consequentialHint` and asks the visitor in the page first
+  (`confirm.tsx`); declining answers `Declined` and plays nothing.
+- **Forms** (`declarative.ts`): where the browser has WebMCP, the New
+  company, New project and sign-in email forms get Chrome's declarative
+  attributes (`toolname`, `tooldescription`, `toolparamdescription`) while
+  they are on screen. The agent fills them; the person submits.
+- **Demo controls**: the WebMCP section says whether the browser has the
+  API and how many tools it took, and opens the tool inspector: every tool
+  with its schema, a JSON arguments field to run it in any browser, the
+  calls made so far (by the browser's agent or the inspector) and how to
+  turn WebMCP on in Chrome.
+
+Tools are registered with `registerTool(tool, { signal })` and unregistered by
+aborting the signal (on teardown and before a changed list is registered
+again); `execute(input, { signal })` answers MCP's
+`{ content: [{ type: 'text', text }], isError? }`. Arguments are checked
+against the schema at call time (`input.ts`); a wrong one comes back as a
+message the agent can correct itself from. Names, descriptions and answers
+are English and stay within Chrome's budgets (30, 500 and about 1,500
+characters).
+
+`window.__MACRO_DEMO__.webmcp` is the test hook: `state()` (`apiAvailable`,
+`registered`, `failed`, `tools`) and `call(name, input)`, which runs a tool
+as the inspector does. Unit tests: `bunx vitest run --project demo
+src/demo/webmcp`. End to end, with a `document.modelContext` test double
+injected before the app loads, with Chromium's own implementation
+(`--enable-features=WebMCP`), without the API and with the double on
+`navigator` (Chrome 146 to 151):
+
+```sh
+bun src/demo/webmcp/e2e/webmcp-e2e.ts http://localhost:3005/ \
+  [--api=double,real,none,legacy] [--locale=de|en] [--out=<dir>] [--json=<file>]
+```
+
 ### Language and session
 
 The content locale follows the interface language: German shows the German
@@ -369,6 +431,7 @@ incompatibly without bumping `version` (`runtime/api.ts`).
 | `reset(locale?)`, `start(flow)`, `switchLocale(locale)` | Reload into a fresh world, a start flow, the other world. |
 | `emit(frame)`, `publish(field, payload)` | Push a gateway frame / a GraphQL subscription payload. |
 | `routes()`, `fileSources()`, `flush()` | Registered routes, file prefixes; save now. |
+| `webmcp` | The WebMCP tools: `state()` and `call(name, input)` (see "WebMCP"). |
 | `agent` | The live agent's test hook, once the demo shell mounted (see [Live agent](#live-agent)). |
 
 ## Demo shell

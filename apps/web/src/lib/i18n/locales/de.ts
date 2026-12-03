@@ -5176,7 +5176,7 @@ export default {
     webmcpStatusDone: 'Erledigt',
     webmcpStatusFailed: 'Nicht erledigt',
     webmcpHowToIntro:
-      'WebMCP ist ein vorgeschlagener Webstandard: Eine Seite bietet Werkzeuge an, und ein KI-Agent im Browser ruft sie auf, statt sich durch die Oberfläche zu raten. Chrome hat es ab Version 149, hinter einem Flag und in einem Origin Trial. Andere Browser haben es noch nicht.',
+      'WebMCP ist ein vorgeschlagener Webstandard: Eine Seite bietet Werkzeuge an, und ein KI-Agent im Browser ruft sie auf, statt sich durch die Oberfläche zu raten. Chrome hat es ab Version 149 und Edge ab Version 150, in einem Origin Trial und hinter einem Flag. Firefox und Safari haben es noch nicht.',
     webmcpHowToStep1: 'Öffnen Sie in Chrome chrome://flags/#enable-webmcp-testing.',
     webmcpHowToStep2:
       'Stellen Sie das Flag auf „Enabled“ und starten Sie Chrome neu.',
