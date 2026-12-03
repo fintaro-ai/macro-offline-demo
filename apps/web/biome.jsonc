@@ -8,7 +8,7 @@
   "files": {
     // orval's storage zod.ts passed 1 MiB with calendar schemas, 2 MiB with databases and Slack imports,
     // and 4 MiB with Contracts
-    "maxSize": 8388608,
+    "maxSize": 6291456,
     "includes": [
       "**/*.{ts,tsx,js,jsx}",
       "**/openapi.json",
