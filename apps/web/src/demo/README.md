@@ -83,6 +83,8 @@ The separate Alpenblick form remains transient and resets on reload.
 | `?demo-frame=phone\|tablet` | Only inside an iframe: the app answers pointer and hover media queries as a touch device, so it takes the phone or tablet layout (the Branding Studio's device frames, `studio/frame.ts`; stays in the URL). |
 | `?demo-shell` | Shows the demo shell (start dialog, demo controls, guide) under automation, where it is hidden so other suites see the plain app (stays in the URL). |
 | `?demo-clean` | Hides the demo shell, for screenshots (stays in the URL). |
+| `?demo-sim` | Only inside an iframe: marks a booking simulator frame, which joins the simulator's store bridge (`booking/bridge.ts`; stays in the URL). |
+| `?demo-scheme=light\|dark`, `?demo-tz=<zone>` | Only inside an iframe: the frame's color scheme and default time zone, independent of the parent page (`booking/frame-env.ts`; stay in the URL). |
 
 ## How it works
 
@@ -408,6 +410,32 @@ opens a surface from anywhere. The shell is hidden under automation
 (`navigator.webdriver`) unless the page has `?demo-shell`, and always with
 `?demo-clean`.
 
+## Booking simulator and calendar connections (`booking/`)
+
+- **Calendar connections** (`booking/connections/`): Settings → Calendar's
+  own Connect account flow for Google and Microsoft Outlook. `POST
+  /auth/link/*` (`handlers/auth/integrations.ts`) answers with
+  `#/demo-sign-in?link_id=…`, a simulated sign-in marked as a demo, with
+  neutral icons and provider names only. Allow completes the link through
+  `/inbox-link-callback`; `POST /email/init`
+  (`handlers/calendar-connections`) then imports the account's calendars and
+  events (`connections/accounts.ts`), whose busy times leave the booking
+  slots. Sync now applies the provider's scripted later changes. Turning the
+  calendar off (`DELETE /email/links/:id/calendar`) or removing the link
+  removes what the account brought.
+- **Sync log**: a demo controls section (`connections/sync-log-section.tsx`)
+  lists connected accounts with Sync now, and the log (connected, N
+  imported, changes synced, conflicts, disconnected), kept in kv
+  `booking:sync-log`.
+- **Booking page simulator** (`booking/simulator/`, `#/booking-simulator`,
+  linked from the sync log when `?demo-tools` is set): the real public
+  booking page in phone, tablet and desktop iframes, with variants
+  (individual, team round robin, customer portal with a company's brand
+  kit), event type, language, light/dark, brand kit and guest time zone.
+  Frames have their own store; `booking/bridge.ts` mirrors writes between
+  them and the page over a `BroadcastChannel`, so a booking made in a frame
+  shows in the host panel and the calendar at once.
+
 ## Smoke check and e2e suite
 
 `scripts/smoke.ts` prints `{ baseUrl, viewport, locale, start, boot, routes[],
@@ -443,6 +471,8 @@ shell.
 | `src/routes/Root.tsx` | `DemoShellMount` (`ui/mount.tsx`) beside the router's root frame: the start dialog, demo controls and guide. |
 | `src/components/app/mobile/MobileDockRow.tsx` | The phone's More menu opens the demo controls (`ui/more-menu-item.tsx`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
+| `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The simulated calendar sign-in `#/demo-sign-in` (`booking/connections/sign-in-route.ts`) and the booking page simulator `#/booking-simulator` with its split view (`booking/simulator/route.ts`). |
+| `src/demo/install.ts` | Simulator frames apply their own color scheme and time zone (`booking/frame-env.ts`). |
 | `src/components/app/sidebar-next/nav-items.ts` | The Branding Studio's rail entry after Home (`studio/nav.ts`). |
 | `src/components/app/sidebar-next/single-sidebar-pins.ts` | The single sidebar (`enable-single-sidebar`) pins Home and the Branding Studio first. |
 | `src/features/settings/Appearance.tsx` | Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`); its theme pickers are wide enough for kit theme names. |
