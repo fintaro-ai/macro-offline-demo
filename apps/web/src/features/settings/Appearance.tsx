@@ -1,4 +1,5 @@
 import { DEMO_MODE } from '@app/demo/mode';
+import { DEMO_TOOLS } from '@app/demo/tools';
 import { BrandingStudioSettingsLink } from '@app/demo/studio/settings-link';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -579,7 +580,7 @@ export function Appearance() {
         </SettingsSection>
 
         {/* Demo builds only: the way into the Branding Studio (src/demo/studio). */}
-        {DEMO_MODE && <BrandingStudioSettingsLink />}
+        {DEMO_MODE && DEMO_TOOLS && <BrandingStudioSettingsLink />}
 
         <LanguageSettings />
       </SettingsPage>
