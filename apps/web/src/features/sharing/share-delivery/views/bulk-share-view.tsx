@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { SendAsGroupToggle } from '@core/component/SendAsGroupToggle';
 import {
   MobileShareComposeLayout,
@@ -76,9 +77,11 @@ export function BulkShareView<Recipient extends PickedRecipient>(props: {
     const [only, ...others] = outcome.recipients;
     toast.success(
       only && others.length === 0
-        ? `Shared with ${targetName(only.target)}`
-        : `Shared with ${outcome.recipients.length} recipients`,
-      open && { actions: [{ label: 'View in channel', onClick: open }] }
+        ? t('common.sharedWith', { name: targetName(only.target) })
+        : t('common.sharedWithRecipients', { count: outcome.recipients.length }),
+      open && {
+        actions: [{ label: t('common.viewInChannel'), onClick: open }],
+      }
     );
     props.onFinish();
   }

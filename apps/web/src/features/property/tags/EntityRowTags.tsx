@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { PriorityCollapser } from '@app/components/priority-collapse/createPriorityCollapser';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import CircleDashedEmpty from '@icon/system/regular/circle-dashed.svg';
@@ -544,19 +545,21 @@ function InlineTagsPillFace(props: {
   const first = () => props.tags[0];
   const dots = () => props.tags.slice(0, MAX_OVERFLOW_DOTS);
   const label = () =>
-    `${props.tags.length} ${props.tags.length === 1 ? 'Tag' : 'Tags'}`;
+    t('common.tagCount', { count: props.tags.length });
   return (
     <>
       <span class="inline-flex min-w-0 items-center gap-1">
         <Switch>
           <Match when={props.tags.length === 0 && props.showAddButton}>
             <PlusIcon class="size-3 shrink-0" />
-            <span>Add tags</span>
+            <span>{t('common.addTags')}</span>
           </Match>
           <Match when={props.tags.length === 0}>
             <span class="inline-flex min-w-0 items-center gap-1 opacity-50">
               <CircleDashedEmpty class="size-3 shrink-0" />
-              <span class="min-w-0 truncate @max-2xl/u-list:hidden">Tags</span>
+              <span class="min-w-0 truncate @max-2xl/u-list:hidden">
+                {t('common.tags')}
+              </span>
             </span>
           </Match>
           <Match when={props.tags.length === 1 && first()}>
@@ -615,8 +618,8 @@ function inlineTagsTriggerClass(props: InlineTagsPillProps, count: number) {
 
 function inlineTagsTriggerLabel(props: InlineTagsPillProps, count: number) {
   return count === 0 && props.showAddButton
-    ? 'Add tags'
-    : 'Change or select tags';
+    ? t('common.addTags')
+    : t('common.changeOrSelectTags');
 }
 
 export function InlineTagsPill(props: InlineTagsPillProps) {

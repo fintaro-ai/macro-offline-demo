@@ -28,6 +28,8 @@ export default {
   openFullscreen: 'Open fullscreen',
   rename: 'Rename',
   askMacro: 'Ask Macro',
+  history: 'History',
+  copyAsMarkdown: 'Copy as markdown',
   setChannelPicture: 'Set channel picture',
   removeChannelPicture: 'Remove channel picture',
   favorite: 'Favorite',

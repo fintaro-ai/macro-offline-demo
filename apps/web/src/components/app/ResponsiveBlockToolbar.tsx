@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { Permissions } from '@core/component/SharePermissions';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import type { EntityData } from '@entity';
@@ -74,7 +75,10 @@ interface BlockToolbarProps {
  * block) in the other instead.
  */
 export function ResponsiveBlockToolbar(props: BlockToolbarProps) {
-  const isShareTool = (tool: BlockTool) => getToolLabel(tool) === 'Share';
+  const isShareTool = (tool: BlockTool) => {
+    const label = getToolLabel(tool);
+    return label === 'Share' || label === t('entityActions.share');
+  };
   const isHiddenTool = (tool: BlockTool) => {
     const label = getToolLabel(tool);
     return (

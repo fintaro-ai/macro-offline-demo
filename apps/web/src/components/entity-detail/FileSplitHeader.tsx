@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import {
   ChatWithAgentIcon,
   openChatWithAgent,
@@ -104,13 +105,13 @@ export function FileSplitHeader(props: {
   const tools: BlockTool[] = [
     {
       group: 'most-used',
-      label: 'Ask Macro',
+      label: () => t('entityActions.askMacro'),
       icon: ChatWithAgentIcon,
       action: () => fireAndForget(openChatWithAgent(chatEntity()), 'file'),
     },
     {
       group: 'most-used',
-      label: 'Share',
+      label: () => t('entityActions.share'),
       icon: IconShared,
       action: openShare,
       focusTarget: getShareDrawerRecipientInput,
@@ -128,7 +129,7 @@ export function FileSplitHeader(props: {
         ? [
             {
               group: 'share-export' as const,
-              label: 'Download',
+              label: () => t('entityActions.downloadDocx'),
               icon: Download,
               action: () => fireAndForget(download.start(), 'file-download'),
             },
