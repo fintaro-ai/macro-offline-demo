@@ -1,3 +1,5 @@
+import { BookingSimulatorRouteView } from '@app/demo/booking/simulator/route';
+import { BOOKING_SIMULATOR_VIEW_ID } from '@app/demo/booking/simulator/route-path';
 import { DEMO_MODE } from '@app/demo/mode';
 import { OPENUI_PREVIEW_ID, OpenUIPreviewRouteView } from '@app/demo/openui/route';
 import { BrandingStudioRouteView } from '@app/demo/studio/route';
@@ -549,6 +551,11 @@ if (DEMO_MODE) {
   registerComponent(
     BRANDING_STUDIO_VIEW_ID,
     () => <BrandingStudioRouteView />,
+    () => composableLayout(true)
+  );
+  registerComponent(
+    BOOKING_SIMULATOR_VIEW_ID,
+    () => <BookingSimulatorRouteView />,
     () => composableLayout(true)
   );
 }

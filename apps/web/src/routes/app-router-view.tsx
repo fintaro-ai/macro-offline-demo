@@ -1,4 +1,12 @@
 import { HASH_ROUTING, ROUTER_BASE } from '@app/constants/routerBase';
+import {
+  DemoSignInView,
+  demoSignInRoute,
+} from '@app/demo/booking/connections/sign-in-route';
+import {
+  BookingSimulatorRouteView,
+  bookingSimulatorRoute,
+} from '@app/demo/booking/simulator/route';
 import { DEMO_MODE } from '@app/demo/mode';
 import { openUIPreviewRoute, OpenUIPreviewRouteView } from '@app/demo/openui/route';
 import {
@@ -307,6 +315,10 @@ export function appRouteElements(): JSX.Element {
           definition={inboxLinkCallbackRoute}
           component={EmailLinkCallback}
         />
+        {/* Demo builds only: the simulated provider sign-in (src/demo/booking). */}
+        {DEMO_MODE && (
+          <Route definition={demoSignInRoute} component={DemoSignInView} />
+        )}
         <Route
           definition={loginPopupSuccessRoute}
           component={LoginPopupSuccess}
@@ -568,6 +580,13 @@ export function appRouteElements(): JSX.Element {
         )}
         {DEMO_MODE && (
           <Route definition={openUIPreviewRoute} component={OpenUIPreviewRouteView} />
+        )}
+        {/* Demo builds only: the booking page simulator (src/demo/booking). */}
+        {DEMO_MODE && (
+          <Route
+            definition={bookingSimulatorRoute}
+            component={BookingSimulatorRouteView}
+          />
         )}
         {debugRouteElements}
         {/* Renders the split's legacy mount, so it has no component. */}
