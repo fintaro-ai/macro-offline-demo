@@ -23,6 +23,12 @@ bunx vite build -c vite.config.ts --mode demo
 mkdir -p /tmp/demo-serve && ln -sfn "$PWD/dist" /tmp/demo-serve/app
 python3 -m http.server 3006 -d /tmp/demo-serve   # http://localhost:3006/app/
 
+# Static host build (GitHub Pages, any folder of any web server): relative
+# base, no source maps, then .nojekyll, 404.html and the size checks.
+# docs/demo/HOSTING.md has the hosting side.
+bun run demo:pages                       # dist/ and ../../site (275 MB)
+node ../../scripts/demo-pages/serve.mjs ../../site --base=/macro-offline-demo/ --port=4173
+
 # Smoke check: JSON report on stdout, screenshots in --out
 bun src/demo/scripts/smoke.ts http://localhost:3005/ \
   --routes=/home,/settings/account --viewport=desktop --locale=de \
@@ -320,6 +326,8 @@ serves them under `https://demo.invalid/<prefix>/…` (`runtime/files.ts`):
   remembers it; `restoreDirectorySource(prefix)` serves it again after a reload
   (`'granted' | 'prompt' | 'missing'`), `reconnectDirectorySource(prefix)`
   re-asks permission from a click.
+- `hostedFileSource(folderUrl)` serves a folder a static host keeps beside the
+  page (same origin only; it cannot be listed).
 - `fetch(demoFileUrl(prefix, path))` then works with `Range` (206). Workers do
   not see the page's fetch: pass them `await demoFileObjectUrl(prefix, path)`.
 
@@ -411,16 +419,20 @@ opens a surface from anywhere. The shell is hidden under automation
 ## Smoke check and e2e suite
 
 `scripts/smoke.ts` prints `{ baseUrl, viewport, locale, start, boot, routes[],
-externalRequests, unhandled, consoleErrors, pageErrors, finalUrl, screenshot }`;
-`boot` and each `routes[]` entry carry the same fields for that step plus
-`settled` and `durationMs`. Every request that would leave the page is
-aborted and listed. The suite imports `loadPlaywright`, `openDemoContext`,
+externalRequests, strayRequests, failedRequests, unhandled, consoleErrors,
+pageErrors, finalUrl, screenshot }`; `boot` and each `routes[]` entry carry
+the same fields for that step plus `settled` and `durationMs`. Every request
+that would leave the page is aborted and listed; `strayRequests` are
+same-origin requests outside the folder of the base URL (another site, on a
+shared static host), `failedRequests` same-origin answers of 400 and above. The suite imports `loadPlaywright`, `openDemoContext`,
 `demoUrl`, `waitForDemo`, `waitForQuiet`, `visitRoute` and `runSmoke`.
 `bun src/demo/studio/e2e/studio-e2e.ts <url>` drives every Branding Studio
 section and control on the same helpers, on desktop and phone, in DE and EN.
 Domain specs live in `tests/demo-e2e/<domain>.spec.ts`, Bun scripts on the
 same helpers: `bun tests/demo-e2e/demo-shell.spec.ts <url>` drives the demo
-shell.
+shell, `bun tests/demo-e2e/static-hosting.spec.ts <site URL> [--models]` a
+packed static site (every route as a deep link and after a reload, the host's
+`404.html`, navigations to `/app/…`, the hosted model folder).
 
 ## App patches (each guarded by `DEMO_MODE`)
 
@@ -428,6 +440,7 @@ shell.
 | --- | --- |
 | `src/index.tsx` | First import `@app/demo-install`. |
 | `vite.base.ts`, `tsconfig.json` | `@app/demo-install` alias (`install.ts` / `noop.ts`); demo HTML plugin (CSP, no gateway preconnect). |
+| `vite.base.ts`, `src/vite-env.d.ts` | Demo builds only: `VITE_DEMO_BASE` (the base, `./` for static hosts; default `/app`), `VITE_DEMO_SOURCEMAP=false`, `VITE_DEMO_MODELS_URL`. |
 | `src/vite-env.d.ts`, `.env.demo` | `VITE_DEMO_MODE`; the demo build's env. |
 | `src/lib/core/constant/servers.ts` | Demo hosts for every service and the sync service. |
 | `src/lib/core/constant/featureFlags.ts` | `defineFlag` takes its value from `flags.ts`. |
@@ -475,3 +488,11 @@ no parked mobile dock views (a performance experiment).
   them. A window opened with a URL and navigated later by script, and
   classes that extend `WebSocket`, are not covered.
 - The CSP is a `<meta>` tag: it does not bind workers started from URLs.
+- The app links to itself with web paths (`/app/settings/billing`). Served
+  over http(s), a navigation, link or popup to a same-origin path that is not
+  the page or a file of its folder becomes the hash route in the page
+  (`strayAppUrl`, `runtime/app-url.ts`); a same-origin `fetch` of such a path
+  still goes to the host and is counted as a stray request by the smoke check.
+- Storage is per origin, not per folder: on a host that serves several sites
+  from one origin, a demo reset clears their storage too
+  (docs/demo/HOSTING.md).

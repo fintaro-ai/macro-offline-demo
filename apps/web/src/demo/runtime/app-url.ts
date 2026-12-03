@@ -52,5 +52,52 @@ export function toDemoAppUrl(url: string): string {
   }
   if (parsed.origin !== location.origin) return url;
   if (parsed.hash.startsWith('#/')) return parsed.href;
-  return demoAppUrl(`${parsed.pathname}${parsed.search}`);
+  return demoAppUrl(`${routePath(parsed.pathname)}${parsed.search}`);
+}
+
+/**
+ * The folder the page is served from: `/app/` for the web build's base,
+ * `/<repository>/` on a static project site, `/` at a domain root.
+ */
+export function demoPageFolder(): string {
+  return location.pathname.replace(/[^/]*$/, '');
+}
+
+/** A served path without the page's folder (or the page itself: `/`). */
+function routePath(pathname: string): string {
+  if (pathname === location.pathname) return '/';
+  const folder = demoPageFolder();
+  return folder !== '/' && pathname.startsWith(folder)
+    ? pathname.slice(folder.length - 1)
+    : pathname;
+}
+
+const FILE_NAME = /\.[a-z0-9]{1,8}$/i;
+
+/**
+ * Where a same-origin URL that leaves the served page belongs. The app links
+ * to itself with web paths (`/app/settings/billing`), which a static host
+ * answers with another site or a 404: the demo page is one HTML file in any
+ * folder and routes in the hash. Returns the hash route in this page, or
+ * `undefined` for the page itself, a file of the build, another origin and
+ * pages opened from disk.
+ */
+export function strayAppUrl(url: string): string | undefined {
+  if (location.protocol !== 'http:' && location.protocol !== 'https:')
+    return undefined;
+  let parsed: URL;
+  try {
+    parsed = new URL(url, location.href);
+  } catch {
+    return undefined;
+  }
+  // A blob: URL carries the page's origin too.
+  if (parsed.protocol !== location.protocol) return undefined;
+  if (parsed.origin !== location.origin) return undefined;
+  const folder = demoPageFolder();
+  if (parsed.pathname === location.pathname || parsed.pathname === folder)
+    return undefined;
+  if (parsed.pathname.startsWith(folder) && FILE_NAME.test(parsed.pathname))
+    return undefined;
+  return toDemoAppUrl(parsed.href);
 }

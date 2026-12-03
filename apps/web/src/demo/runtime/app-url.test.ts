@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { toDemoAppUrl } from './app-url';
+import { strayAppUrl, toDemoAppUrl } from './app-url';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -61,5 +61,68 @@ describe('demo return URLs', () => {
     expect(toDemoAppUrl('https://demo.invalid/app/settings/billing')).toBe(
       'https://demo.invalid/app/?demo-fast#/settings/billing'
     );
+  });
+
+  it('maps app URLs to the page when it is served from another folder', () => {
+    const page = 'https://pages.invalid/macro-offline-demo/?demo-fast';
+    vi.stubGlobal('location', new URL(`${page}#/home`));
+    const origin = 'https://pages.invalid';
+    expect(toDemoAppUrl(`${origin}/app/settings/billing`)).toBe(
+      `${page}#/settings/billing`
+    );
+    expect(toDemoAppUrl(`${origin}/onboarding?subscriptionSuccess=true`)).toBe(
+      `${page}#/onboarding?subscriptionSuccess=true`
+    );
+    expect(toDemoAppUrl(`${origin}/macro-offline-demo/tasks`)).toBe(
+      `${page}#/tasks`
+    );
+    expect(toDemoAppUrl(`${origin}/macro-offline-demo/`)).toBe(`${page}#/`);
+  });
+});
+
+describe('same-origin URLs that leave the served page', () => {
+  it('turns web paths into hash routes of a project site', () => {
+    const page = 'https://pages.invalid/macro-offline-demo/?demo-fast';
+    vi.stubGlobal('location', new URL(`${page}#/home`));
+    const origin = 'https://pages.invalid';
+    expect(strayAppUrl('/app')).toBe(`${page}#/`);
+    expect(strayAppUrl(`${origin}/app/settings/team-members`)).toBe(
+      `${page}#/settings/team-members`
+    );
+    expect(strayAppUrl('/macro-offline-demo/app/tasks?view=board')).toBe(
+      `${page}#/tasks?view=board`
+    );
+    // Another site of the same origin is not a file of this one.
+    expect(strayAppUrl('/other-site/report.pdf')).toBe(
+      `${page}#/other-site/report.pdf`
+    );
+  });
+
+  it('leaves the page, its files, other origins and file pages alone', () => {
+    vi.stubGlobal(
+      'location',
+      new URL('https://pages.invalid/macro-offline-demo/index.html#/home')
+    );
+    for (const url of [
+      '/macro-offline-demo/index.html?demo-reset',
+      '/macro-offline-demo/',
+      '#/tasks',
+      '/macro-offline-demo/assets/guide.pdf',
+      './canvas-render.html',
+      'https://external.invalid/app/home',
+      'blob:https://pages.invalid/1f0c',
+    ]) {
+      expect(strayAppUrl(url)).toBeUndefined();
+    }
+    vi.stubGlobal('location', new URL('file:///Downloads/Demo.html#/home'));
+    expect(strayAppUrl('file:///app/settings/billing')).toBeUndefined();
+  });
+
+  it('keeps web paths in the page at a domain root too', () => {
+    vi.stubGlobal('location', new URL('https://demo.example/#/home'));
+    expect(strayAppUrl('/app/settings/billing')).toBe(
+      'https://demo.example/#/settings/billing'
+    );
+    expect(strayAppUrl('/manifest.json')).toBeUndefined();
   });
 });

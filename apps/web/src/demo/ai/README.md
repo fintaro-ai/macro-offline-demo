@@ -5,7 +5,8 @@ The demo's AI answers with prepared texts by default (the AI domain,
 model: WebLLM runs Qwen2.5-Instruct on the visitor's GPU in the browser and
 answers free-form prompts, grounded in the demo store (documents, emails,
 tasks, CRM, …). Nothing leaves the page: the model files come from a folder
-the visitor picks and are served in-page under `https://demo.invalid/models/…`.
+the visitor picks, or from a folder of the site that hosts the demo, and are
+served in-page under `https://demo.invalid/models/…`.
 
 ## Using it
 
@@ -44,6 +45,18 @@ ready, it says „Fallback: vorbereitete Antworten aktiv“: prepared answers
 answer. A load error, a lost GPU device, a model silent for 25 s before its
 first word, or empty output hands the turn to the prepared answer.
 
+## A model folder on the site
+
+A hosted demo can carry the folder itself. The page names it in
+`<meta name="macro-demo-models" content="./models/">` (written at build time
+by `VITE_DEMO_MODELS_URL`, or afterwards by `scripts/demo-pages/pack.mjs
+--models=<dir>`), resolved against the page; only a folder of the page's own
+http(s) origin counts. The section then says the model is hosted on this site
+and „Modell laden“ fetches it (one `manifest.json` request per visit, the
+files when the model loads). A folder the visitor picks wins over it, and
+„Entfernen“ leaves it in place. GitHub Pages fits the 0.5B models only: the
+1.5B model's first shard is 117 MB (docs/demo/HOSTING.md).
+
 ## Files
 
 | Path | |
@@ -51,7 +64,7 @@ first word, or empty output hands the turn to the prepared answer.
 | `local-model.ts` | State and actions (detect, pick folder, load, unload, remove), the `macro-demo:local-ai` setting, `window.__MACRO_DEMO_LOCAL_AI__`. |
 | `local/catalog.ts` | Models (repo, pinned revision, model lib, VRAM, sizes), folder layout, manifest type. Shared with the scripts. |
 | `local/gpu.ts` | WebGPU detection with WebLLM's limits; retries a null adapter while the GPU process starts. |
-| `local/folder.ts` | Picks/restores the folder, validates it against the manifest, serves it with `registerFileSource('models', …)`; maps `<id>/resolve/main/<file>` to `<id>/<file>`. |
+| `local/folder.ts` | Picks/restores the folder, or reads the one the site hosts (`openHostedModels`), validates it against the manifest, serves it with `registerFileSource('models', …)`; maps `<id>/resolve/main/<file>` to `<id>/<file>`. |
 | `local/engine.ts` | Loads WebLLM lazily (6.8 MB chunk), main-thread `MLCEngine`, IndexedDB cache, streaming generation, interrupt. |
 | `local/rag.ts` | Keywords, retrieval merge, the grounded prompt (4096-token budget), citation stream, sources line. |
 | `local/provider.ts` | The AI provider registered with the AI domain (`registerAiProvider`, priority 10). |
