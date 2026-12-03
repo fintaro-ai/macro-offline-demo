@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="de-AT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Offline-Cashflow-Dashboard: Kontostand, Prognose, Einnahmen und Ausgaben, Hinweise und Agent-Protokoll.">
+  <title>Cashflow – Liquiditätsübersicht</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23191919'/%3E%3Cpath d='M7 21l6-6 4 4 8-9' fill='none' stroke='%23338ced' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="src/styles.css">
+  <link rel="stylesheet" href="src/agent/agent.css">
+  <script type="module" src="src/ui/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Zum Inhalt springen</a>
+  <div class="page">
+    <header class="app-header" data-testid="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="32" height="32" focusable="false"><rect width="32" height="32" rx="8" class="brand-bg"/><path d="M7 21l6-6 4 4 8-9" class="brand-line"/></svg>
+        </span>
+        <div class="brand-text">
+          <h1>Cashflow</h1>
+          <p class="brand-sub" id="header-sub">Liquiditätsübersicht</p>
+        </div>
+        <span class="mode-badge" data-testid="mode-badge" id="mode-badge" data-source="demo">Offline-Demo</span>
+      </div>
+
+      <div class="header-actions">
+        <div class="import-control">
+          <input type="file" id="import-input" class="file-input" accept=".json,.csv" data-testid="import-input" aria-describedby="import-status">
+          <label for="import-input" class="btn btn-secondary">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" class="btn-icon"><path d="M8 10.5V2.5M4.75 5.75 8 2.5l3.25 3.25M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2"/></svg>
+            Daten importieren
+          </label>
+        </div>
+        <button type="button" class="btn btn-ghost" id="demo-reset" hidden>Demo laden</button>
+        <button type="button" class="btn btn-ghost" id="theme-toggle" data-testid="theme-toggle" aria-pressed="false" title="Dunkles Design ein- oder ausschalten">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" class="btn-icon"><path d="M13.5 9.6A5.75 5.75 0 0 1 6.4 2.5a5.75 5.75 0 1 0 7.1 7.1Z"/></svg>
+          Dunkel
+        </button>
+        <div class="tour-controls" role="group" aria-label="Agent-Tour">
+          <button type="button" class="btn btn-primary" id="tour-start" data-testid="tour-start">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" class="btn-icon"><path d="M3.5 2.5 12 8l-8.5 5.5Z"/></svg>
+            Agent-Tour starten
+          </button>
+          <button type="button" class="btn btn-ghost" id="tour-stop" data-testid="tour-stop">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" class="btn-icon"><rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/></svg>
+            Tour stoppen
+          </button>
+        </div>
+      </div>
+
+      <div class="import-status" id="import-status" data-testid="import-status" role="status" aria-live="polite">
+        <span class="import-status-text">Demo-Daten sind synthetisch. CSV oder JSON importieren – die Datei bleibt in diesem Browser.</span>
+      </div>
+    </header>
+
+    <main id="main" class="layout" tabindex="-1">
+      <section class="kpis" aria-labelledby="kpi-heading">
+        <div class="section-head">
+          <h2 id="kpi-heading" class="overline">Kennzahlen</h2>
+          <p class="section-meta" id="kpi-meta"></p>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi kpi--hero" data-testid="kpi-balance" role="group" aria-labelledby="kpi-balance-label"></div>
+          <div class="kpi" data-testid="kpi-net30" role="group" aria-labelledby="kpi-net30-label"></div>
+          <div class="kpi" data-testid="kpi-burn" role="group" aria-labelledby="kpi-burn-label"></div>
+          <div class="kpi" data-testid="kpi-runway" role="group" aria-labelledby="kpi-runway-label"></div>
+          <div class="kpi" data-testid="kpi-upcoming" role="group" aria-labelledby="kpi-upcoming-label"></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="balance-heading">
+        <div class="card-head">
+          <div class="card-titles">
+            <h2 id="balance-heading">Kontostand &amp; Prognose</h2>
+            <p class="card-sub" id="balance-sub"></p>
+          </div>
+          <div class="card-tools">
+            <div class="segmented" role="group" aria-label="Szenario der Prognose" data-testid="scenario-toggle">
+              <button type="button" data-testid="scenario-base" data-scenario="base" aria-pressed="true">Basis</button>
+              <button type="button" data-testid="scenario-conservative" data-scenario="conservative" aria-pressed="false">Vorsichtig</button>
+              <button type="button" data-testid="scenario-optimistic" data-scenario="optimistic" aria-pressed="false">Optimistisch</button>
+            </div>
+            <button type="button" class="btn-table" data-testid="table-toggle-balance" data-chart="chart-balance" aria-controls="chart-balance" aria-pressed="false" aria-label="Tabelle – Kontostand und Prognose">
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" class="btn-icon"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M2.5 9.75h11M6.5 6.5V13"/></svg>
+              Tabelle
+            </button>
+          </div>
+        </div>
+        <div class="callout" id="balance-callout"></div>
+        <div class="chart chart--line" id="chart-balance" data-testid="chart-balance" data-view="chart"></div>
+      </section>
+
+      <div class="row-2">
+        <section class="card" aria-labelledby="monthly-heading">
+          <div class="card-head">
+            <div class="card-titles">
+              <h2 id="monthly-heading">Einnahmen &amp; Ausgaben pro Monat</h2>
+              <p class="card-sub" id="monthly-sub"></p>
+            </div>
+            <div class="card-tools">
+              <button type="button" class="btn-table" data-testid="table-toggle-monthly" data-chart="chart-monthly" aria-controls="chart-monthly" aria-pressed="false" aria-label="Tabelle – Einnahmen und Ausgaben pro Monat">
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" class="btn-icon"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M2.5 9.75h11M6.5 6.5V13"/></svg>
+                Tabelle
+              </button>
+            </div>
+          </div>
+          <div class="chart chart--bars" id="chart-monthly" data-testid="chart-monthly" data-view="chart"></div>
+        </section>
+
+        <section class="card" aria-labelledby="categories-heading">
+          <div class="card-head">
+            <div class="card-titles">
+              <h2 id="categories-heading">Ausgaben nach Kategorie</h2>
+              <p class="card-sub" id="categories-sub"></p>
+            </div>
+            <div class="card-tools">
+              <button type="button" class="btn-table" data-testid="table-toggle-categories" data-chart="chart-categories" aria-controls="chart-categories" aria-pressed="false" aria-label="Tabelle – Ausgaben nach Kategorie">
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" class="btn-icon"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M2.5 9.75h11M6.5 6.5V13"/></svg>
+                Tabelle
+              </button>
+            </div>
+          </div>
+          <div class="chart chart--hbars" id="chart-categories" data-testid="chart-categories" data-view="chart"></div>
+        </section>
+      </div>
+
+      <div class="row-2">
+        <section class="card" aria-labelledby="alerts-heading" data-testid="alerts">
+          <div class="card-head">
+            <div class="card-titles">
+              <h2 id="alerts-heading">Hinweise &amp; Warnungen</h2>
+              <p class="card-sub" id="alerts-sub"></p>
+            </div>
+          </div>
+          <ul class="alert-list" id="alert-list"></ul>
+        </section>
+
+        <section class="card card--fill" aria-labelledby="upcoming-heading">
+          <div class="card-head">
+            <div class="card-titles">
+              <h2 id="upcoming-heading">Anstehende Zahlungen</h2>
+              <p class="card-sub" id="upcoming-sub"></p>
+            </div>
+          </div>
+          <div class="table-scroll table-scroll--upcoming" tabindex="0" role="region" aria-labelledby="upcoming-heading">
+            <table class="data-table" data-testid="table-upcoming" id="table-upcoming">
+              <caption class="visually-hidden" id="upcoming-caption">Anstehende Zahlungen</caption>
+              <thead>
+                <tr><th scope="col">Datum</th><th scope="col">Bezeichnung</th><th scope="col" class="num">Betrag</th></tr>
+              </thead>
+              <tbody id="upcoming-body"></tbody>
+              <tfoot id="upcoming-foot"></tfoot>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="agent-heading" data-testid="agent-log">
+        <div class="card-head">
+          <div class="card-titles">
+            <h2 id="agent-heading">Agent-Protokoll</h2>
+            <p class="card-sub" id="agent-sub"></p>
+          </div>
+        </div>
+        <div id="agent-panel" class="agent-panel-host"></div>
+      </section>
+
+      <section class="card" aria-labelledby="tx-heading">
+        <div class="card-head">
+          <div class="card-titles">
+            <h2 id="tx-heading">Buchungen</h2>
+            <p class="card-sub" id="tx-sub"></p>
+          </div>
+        </div>
+        <div class="filters" role="search" aria-label="Buchungen filtern">
+          <div class="field">
+            <label for="filter-category">Kategorie</label>
+            <select id="filter-category" data-testid="filter-category"></select>
+          </div>
+          <div class="field">
+            <label for="filter-status">Status</label>
+            <select id="filter-status">
+              <option value="all">Alle</option>
+              <option value="booked">Gebucht</option>
+              <option value="planned">Geplant</option>
+            </select>
+          </div>
+          <div class="field field--grow">
+            <label for="filter-search">Suche</label>
+            <input type="search" id="filter-search" data-testid="filter-search" placeholder="Bezeichnung, Gegenpartei, Betrag …" autocomplete="off" spellcheck="false">
+          </div>
+          <p class="filter-count" id="tx-count" aria-live="polite"></p>
+        </div>
+        <div class="table-scroll table-scroll--tx" tabindex="0" role="region" aria-labelledby="tx-heading">
+          <table class="data-table data-table--tx" data-testid="table-transactions" id="table-transactions">
+            <caption class="visually-hidden">Buchungen, gefiltert nach Kategorie, Status und Suchbegriff</caption>
+            <thead>
+              <tr><th scope="col">Datum</th><th scope="col">Bezeichnung</th><th scope="col" class="tx-col-category">Kategorie</th><th scope="col" class="tx-col-status">Status</th><th scope="col" class="num">Betrag</th></tr>
+            </thead>
+            <tbody id="tx-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>Offline: Alle Berechnungen laufen lokal in diesem Browser, keine Daten verlassen das Gerät. Demo-Daten sind synthetisch und frei erfunden.</p>
+    </footer>
+  </div>
+</body>
+</html>

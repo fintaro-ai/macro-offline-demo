@@ -1,0 +1,26 @@
+{
+  "meta": {
+    "source": "local",
+    "currency": "EUR",
+    "today": "2026-12-02",
+    "openingBalance": 9000,
+    "openingDate": "2026-10-01",
+    "label": "Musterfirma (fiktiv)"
+  },
+  "transactions": [
+    { "id": "m-01", "date": "2026-10-05", "amount": 1200, "category": "abos", "label": "Wartungsvertrag Oktober", "counterparty": "Muster KG", "status": "booked", "recurring": "monthly" },
+    { "id": "m-02", "date": "2026-10-12", "amount": 3480, "category": "kunden", "label": "Netzwerk-Erneuerung (RE-2026-201)", "counterparty": "Beispiel Optik KG", "status": "booked", "recurring": null },
+    { "id": "m-03", "date": "2026-10-15", "amount": -742.6, "category": "steuer", "label": "Lohnabgaben September", "counterparty": "Finanzamt", "status": "booked", "recurring": "monthly" },
+    { "id": "m-04", "date": "2026-10-28", "amount": -2850, "category": "personal", "label": "Geschäftsführerbezug Oktober", "status": "booked", "recurring": "monthly" },
+    { "id": "m-06", "date": "2026-11-15", "amount": -500, "category": "steuer", "label": "Körperschaftsteuer-Vorauszahlung Q4/2026", "status": "booked", "recurring": "quarterly" },
+    { "id": "m-05", "date": "2026-11-05", "amount": 1200, "category": "abos", "label": "Wartungsvertrag November", "counterparty": "Muster KG", "status": "booked", "recurring": "monthly" },
+    { "id": "m-07", "date": "15.11.2026", "amount": "-1.050,00", "category": "sv", "label": "SVS-Beiträge Q4/2026", "status": "booked", "recurring": "quarterly" },
+    { "id": "m-08", "date": "2026-11-20", "amount": 2295.6, "category": "kunden", "label": "Backup-Konzept (RE-2026-202)", "counterparty": "Beispiel Bau GmbH", "status": "booked" },
+    { "id": "m-09", "date": "2026-11-28", "amount": -2850, "category": "personal", "label": "Geschäftsführerbezug November", "status": "booked", "recurring": "monthly" },
+    { "id": "m-10", "date": "2026-12-01", "amount": -219.9, "category": "infra", "label": "Cloud-Server", "status": "booked", "recurring": "monthly" },
+    { "id": "m-11", "date": "2026-12-05", "amount": 1200, "category": "abos", "label": "Wartungsvertrag Dezember", "counterparty": "Muster KG", "status": "planned", "recurring": "monthly" },
+    { "id": "m-12", "date": "2026-12-18", "amount": 4100, "category": "kunden", "label": "Intranet-Update (RE-2026-203)", "counterparty": "Beispiel Reisen GmbH", "status": "planned" },
+    { "id": "m-13", "date": "2026-12-28", "amount": -2850, "category": "personal", "label": "Geschäftsführerbezug Dezember", "status": "planned", "recurring": "monthly" },
+    { "id": "m-14", "date": "2027-01-20", "amount": -618.4, "category": "sv", "label": "Betriebshaftpflicht 2027", "status": "planned" }
+  ]
+}
