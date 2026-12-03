@@ -1,5 +1,6 @@
 import { EXTERNAL_VIEW_PATH, LIST_VIEW_PATHS } from '@app/constants/list-views';
 import { DEMO_MODE } from '@app/demo/mode';
+import { DEMO_TOOLS } from '@app/demo/tools';
 import { OPENUI_PREVIEW_ID } from '@app/demo/openui/route';
 import CodeIcon from '@icon/system/regular/code.svg';
 import CodeFillIcon from '@phosphor-fill/code-fill.svg';
@@ -85,7 +86,7 @@ export const SIDEBAR_NEXT_NAV_ITEMS = [
     hotkeyToken: TOKENS.sidebar.goTo.home,
   },
   // Demo builds only: the Branding Studio (src/demo/studio).
-  ...(DEMO_MODE
+  ...(DEMO_MODE && DEMO_TOOLS
     ? [
         BRANDING_STUDIO_NAV_ITEM,
         {
