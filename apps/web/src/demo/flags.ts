@@ -9,9 +9,11 @@
  *    are on, `disable-*` and `DISABLE_*` off;
  * 4. anything else keeps the flag's own default (`undefined` here).
  *
- * This module imports nothing: `featureFlags.ts` evaluates it while the
- * analytics module is still loading.
+ * This module imports nothing but `./tools` (which imports nothing):
+ * `featureFlags.ts` evaluates it while the analytics module is still loading.
  */
+
+import { DEMO_TOOLS } from './tools';
 
 /**
  * Flags the name rule decides wrongly for the demo, keyed by PostHog key
@@ -33,6 +35,9 @@ export const DEMO_FLAG_OVERRIDES: Readonly<Record<string, boolean>> = {
   // A performance experiment, off everywhere until measured: Android keeps
   // hidden dock views mounted. Not a feature to show.
   'enable-mobile-parked-dock-views': false,
+  // Product UI changes the demo shows only with `?demo-tools`, so the default
+  // demo stays identical to production.
+  'enable-booking-quick-wins': DEMO_TOOLS,
 };
 
 type DemoFlagConfig = {
