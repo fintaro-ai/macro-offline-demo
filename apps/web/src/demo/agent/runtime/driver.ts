@@ -29,7 +29,7 @@ import {
   typeCharacter,
   unhover,
 } from './events';
-import type { Stage } from './stage';
+import type { FocusIntent, Stage } from './stage';
 import {
   AGENT_UI_ATTRIBUTE,
   aimPoint,
@@ -133,24 +133,28 @@ export function createDriver(options: DriverOptions): AgentDriver {
   };
 
   /** Flies to the target; returns what a press there reaches. */
-  const approach = async (target: Target, env: StepEnv) => {
+  const approach = async (
+    target: Target,
+    env: StepEnv,
+    intent: FocusIntent = 'point'
+  ) => {
     const spec = resolveLazy(target);
     const element = await locate(spec, env);
     await reach(element, spec, env);
-    stage.focus(element);
+    stage.focus(element, intent);
     await stage.moveTo(aimPoint(element), env);
 
     // The page may have moved under the flight (a list loading above).
     const hit = await reach(element, spec, env);
     const point = aimPoint(element);
-    stage.focus(element);
+    stage.focus(element, intent);
     await stage.moveTo(point, env);
     if (pointer === 'mouse') hover(hit, point);
     return { hit, point };
   };
 
   const clickTarget = async (target: Target, env: StepEnv) => {
-    const { hit, point } = await approach(target, env);
+    const { hit, point } = await approach(target, env, 'press');
     await env.sleep(HOVER_PAUSE_MS);
 
     stage.press();

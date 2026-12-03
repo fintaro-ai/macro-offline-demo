@@ -5,6 +5,7 @@
  */
 import { createStore } from 'solid-js/store';
 import type { StepEnv } from '../core/runner';
+import { flightPoint, planFlight } from '../fx/motion';
 import type { Point, PointerKind } from './events';
 
 export type StageState = {
@@ -22,9 +23,13 @@ export type StageState = {
   focus: FocusRect | undefined;
   /** Characters are being typed. */
   typing: boolean;
+  /** Whether the cursor only points at `focus` or is about to press it. */
+  intent: FocusIntent;
 };
 
 export type FocusRect = { x: number; y: number; width: number; height: number };
+
+export type FocusIntent = 'point' | 'press';
 
 export type Stage = {
   state: StageState;
@@ -37,15 +42,12 @@ export type Stage = {
   say: (text: string | undefined) => void;
   note: (text: string | undefined) => void;
   /** Marks what the cursor works on; undefined once it is done there. */
-  focus: (element: Element | undefined) => void;
+  focus: (element: Element | undefined, intent?: FocusIntent) => void;
+  /** The element `state.focus` was measured on, for effects that follow it. */
+  focused: () => Element | undefined;
   typing: (typing: boolean) => void;
 };
 
-const MIN_FLIGHT_MS = 260;
-const MAX_FLIGHT_MS = 1100;
-const FLIGHT_MS_PER_PIXEL = 0.6;
-/** How far the path bows away from the straight line, as a share of its length. */
-const CURVE = 0.14;
 const FRAME_FALLBACK_MS = 40;
 
 /** The next animation frame, or a short timer on a page that gets none. */
@@ -61,44 +63,8 @@ function nextFrame(): Promise<void> {
   });
 }
 
-function easeInOut(progress: number): number {
-  return progress < 0.5
-    ? 2 * progress * progress
-    : 1 - (-2 * progress + 2) ** 2 / 2;
-}
-
 function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-/** A point on the quadratic curve from `from` over `control` to `to`. */
-export function curvePoint(
-  from: Point,
-  control: Point,
-  to: Point,
-  progress: number
-): Point {
-  const rest = 1 - progress;
-  return {
-    x:
-      rest * rest * from.x +
-      2 * rest * progress * control.x +
-      progress * progress * to.x,
-    y:
-      rest * rest * from.y +
-      2 * rest * progress * control.y +
-      progress * progress * to.y,
-  };
-}
-
-/** The control point: the middle of the line, pushed sideways. */
-export function curveControl(from: Point, to: Point): Point {
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  return {
-    x: (from.x + to.x) / 2 - dy * CURVE,
-    y: (from.y + to.y) / 2 + dx * CURVE,
-  };
 }
 
 export function createStage(): Stage {
@@ -112,7 +78,10 @@ export function createStage(): Stage {
     note: undefined,
     focus: undefined,
     typing: false,
+    intent: 'point',
   });
+
+  let focused: Element | undefined;
 
   const show = (kind: PointerKind) => {
     if (state.visible) {
@@ -137,22 +106,18 @@ export function createStage(): Stage {
       return;
     }
 
-    const control = curveControl(from, point);
-    const flight = Math.min(
-      Math.max(distance * FLIGHT_MS_PER_PIXEL, MIN_FLIGHT_MS),
-      MAX_FLIGHT_MS
-    );
+    const flight = planFlight(from, point);
     const started = performance.now();
 
     while (true) {
       await nextFrame();
       if (env.signal.aborted) throw new DOMException('aborted', 'AbortError');
 
-      const duration = flight / env.speed();
+      const duration = flight.durationMs / env.speed();
       const progress = env.instant()
         ? 1
         : Math.min((performance.now() - started) / duration, 1);
-      const at = curvePoint(from, control, point, easeInOut(progress));
+      const at = flightPoint(flight, progress);
       setState({ x: at.x, y: at.y });
       if (progress >= 1) return;
     }
@@ -161,30 +126,34 @@ export function createStage(): Stage {
   return {
     state,
     show,
-    hide: () =>
+    hide: () => {
+      focused = undefined;
       setState({
         visible: false,
         bubble: undefined,
         note: undefined,
         focus: undefined,
         typing: false,
-      }),
+      });
+    },
     moveTo,
     press: () => setState('presses', (count) => count + 1),
     say: (text) => setState({ bubble: text, note: undefined }),
     note: (text) => setState('note', text),
-    focus: (element) => {
+    focus: (element, intent = 'point') => {
+      focused = element;
       const rect = element?.getBoundingClientRect();
-      setState(
-        'focus',
-        rect && {
+      setState({
+        intent,
+        focus: rect && {
           x: rect.left,
           y: rect.top,
           width: rect.width,
           height: rect.height,
-        }
-      );
+        },
+      });
     },
+    focused: () => focused,
     typing: (typing) => setState('typing', typing),
   };
 }
