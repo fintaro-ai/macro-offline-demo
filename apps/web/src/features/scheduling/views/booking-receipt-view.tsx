@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button, cn } from '@ui';
 import { createSignal, Show } from 'solid-js';
@@ -25,6 +26,10 @@ export function BookingReceiptView(props: {
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal('');
   const quickWins = useBookingQuickWins();
+  // With the quick wins on, the receipt is translated; off, it keeps its
+  // English text exactly.
+  const say = (key: TranslationKey, english: string) =>
+    quickWins() ? t(key) : english;
   const cancel = async () => {
     if (busy()) return;
     setError('');
@@ -35,11 +40,17 @@ export function BookingReceiptView(props: {
       setConfirm(false);
       if (bookingAbandoned(booking))
         setError(
-          'The cancellation didn’t reach your host’s calendar. Please try again later.'
+          say(
+            'bookingUx.receiptCancelNotSynced',
+            'The cancellation didn’t reach your host’s calendar. Please try again later.'
+          )
         );
     } catch {
       setError(
-        'Cancellation failed. Your booking has not been marked cancelled. Please try again.'
+        say(
+          'bookingUx.receiptCancelFailed',
+          'Cancellation failed. Your booking has not been marked cancelled. Please try again.'
+        )
       );
     } finally {
       setBusy(false);
@@ -58,8 +69,11 @@ export function BookingReceiptView(props: {
           fallback={
             <p>
               {props.unavailable
-                ? 'We could not load this booking. Keep this private link and try again before making another booking.'
-                : 'Loading booking…'}
+                ? say(
+                    'bookingUx.receiptUnavailable',
+                    'We could not load this booking. Keep this private link and try again before making another booking.'
+                  )
+                : say('bookingUx.receiptLoading', 'Loading booking…')}
             </p>
           }
         >
@@ -79,21 +93,32 @@ export function BookingReceiptView(props: {
               </div>
               <h1 class="text-2xl font-semibold tracking-tight">
                 {r().booking.status === 'cancelled'
-                  ? 'Booking cancelled'
+                  ? say('bookingUx.receiptCancelled', 'Booking cancelled')
                   : r().booking.status === 'pending'
-                    ? 'Booking requested'
+                    ? say('bookingUx.receiptRequested', 'Booking requested')
                     : r().booking.status === 'confirmed'
-                      ? 'You’re booked'
+                      ? say('bookingUx.receiptBooked', 'You’re booked')
                       : bookingAbandoned(r().booking)
-                        ? 'Not added to your host’s calendar'
+                        ? say(
+                            'bookingUx.receiptAbandoned',
+                            'Not added to your host’s calendar'
+                          )
                         : r().booking.status === 'failed'
-                          ? 'We’re updating your booking'
-                          : 'Finishing your booking'}
+                          ? say(
+                              'bookingUx.receiptUpdating',
+                              'We’re updating your booking'
+                            )
+                          : say(
+                              'bookingUx.receiptFinishing',
+                              'Finishing your booking'
+                            )}
               </h1>
               <div class="mt-6 rounded-xl bg-surface-0 p-5">
                 <h2 class="font-semibold">{r().booking.title}</h2>
                 <dl class="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
-                  <dt class="text-ink-muted">When</dt>
+                  <dt class="text-ink-muted">
+                    {say('bookingUx.receiptWhen', 'When')}
+                  </dt>
                   <dd>
                     {new Date(r().booking.startsAt).toLocaleString([], {
                       dateStyle: 'full',
@@ -101,15 +126,21 @@ export function BookingReceiptView(props: {
                       timeZone: r().booking.timeZone,
                     })}
                   </dd>
-                  <dt class="text-ink-muted">Time zone</dt>
+                  <dt class="text-ink-muted">
+                    {say('bookingUx.receiptTimeZone', 'Time zone')}
+                  </dt>
                   <dd class="break-words">
                     {r().booking.timeZone.replaceAll('_', ' ')}
                   </dd>
                   <Show when={r().booking.location}>
-                    <dt class="text-ink-muted">Where</dt>
+                    <dt class="text-ink-muted">
+                      {say('bookingUx.receiptWhere', 'Where')}
+                    </dt>
                     <dd class="break-words">{r().booking.location}</dd>
                   </Show>
-                  <dt class="text-ink-muted">Guest</dt>
+                  <dt class="text-ink-muted">
+                    {say('bookingUx.receiptGuest', 'Guest')}
+                  </dt>
                   <dd class="min-w-0 break-words">
                     {r().booking.name}
                     <span class="mt-1 block text-xs text-ink-muted">
@@ -129,21 +160,42 @@ export function BookingReceiptView(props: {
               </Show>
               <p class="mt-5 text-sm text-ink-muted">
                 {r().booking.status === 'pending'
-                  ? 'Your host will confirm this meeting. The time is held while they review it.'
+                  ? say(
+                      'bookingUx.receiptPendingHint',
+                      'Your host will confirm this meeting. The time is held while they review it.'
+                    )
                   : r().booking.status === 'confirmed'
-                    ? 'A calendar invitation has been sent to your email.'
+                    ? say(
+                        'bookingUx.receiptConfirmedHint',
+                        'A calendar invitation has been sent to your email.'
+                      )
                     : bookingAbandoned(r().booking)
-                      ? 'This booking isn’t confirmed. Cancel it to free the time.'
+                      ? say(
+                          'bookingUx.receiptAbandonedHint',
+                          'This booking isn’t confirmed. Cancel it to free the time.'
+                        )
                       : r().booking.status === 'failed'
-                        ? 'Your time is reserved. We’re retrying the calendar update automatically; keep this page to check its status and avoid making another booking.'
+                        ? say(
+                            'bookingUx.receiptFailedHint',
+                            'Your time is reserved. We’re retrying the calendar update automatically; keep this page to check its status and avoid making another booking.'
+                          )
                         : r().booking.status === 'processing'
-                          ? 'Your time is reserved. We’re updating your host’s calendar, and this page updates by itself.'
+                          ? say(
+                              'bookingUx.receiptProcessingHint',
+                              'Your time is reserved. We’re updating your host’s calendar, and this page updates by itself.'
+                            )
                           : ''}
               </p>
               <p class="mt-4 text-xs leading-relaxed text-ink-muted">
                 {bookingAbandoned(r().booking)
-                  ? 'Keep this private link to cancel your booking.'
-                  : 'Keep this private link to reschedule or cancel your booking.'}
+                  ? say(
+                      'bookingUx.receiptKeepLinkCancel',
+                      'Keep this private link to cancel your booking.'
+                    )
+                  : say(
+                      'bookingUx.receiptKeepLink',
+                      'Keep this private link to reschedule or cancel your booking.'
+                    )}
               </p>
               <Show
                 when={
@@ -162,7 +214,7 @@ export function BookingReceiptView(props: {
                         setRescheduling(true);
                       }}
                     >
-                      Reschedule
+                      {say('bookingUx.receiptReschedule', 'Reschedule')}
                     </Button>
                   </Show>
                   <Button
@@ -173,7 +225,7 @@ export function BookingReceiptView(props: {
                       setConfirm(true);
                     }}
                   >
-                    Cancel booking
+                    {say('bookingUx.receiptCancel', 'Cancel booking')}
                   </Button>
                   <Show when={confirm()}>
                     <Button
@@ -181,14 +233,19 @@ export function BookingReceiptView(props: {
                       disabled={busy()}
                       onClick={() => fireAndForget(cancel(), 'scheduling')}
                     >
-                      {busy() ? 'Cancelling…' : 'Confirm cancellation'}
+                      {busy()
+                        ? say('bookingUx.receiptCancelling', 'Cancelling…')
+                        : say(
+                            'bookingUx.receiptConfirmCancel',
+                            'Confirm cancellation'
+                          )}
                     </Button>
                     <Button
                       variant="ghost"
                       disabled={busy()}
                       onClick={() => setConfirm(false)}
                     >
-                      Keep booking
+                      {say('bookingUx.receiptKeep', 'Keep booking')}
                     </Button>
                   </Show>
                 </div>

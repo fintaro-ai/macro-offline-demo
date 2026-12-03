@@ -150,6 +150,42 @@ export default {
       'Ihr Termin ist möglicherweise schon reserviert. Prüfen Sie Ihre Verbindung und versuchen Sie es dann erneut. Ein erneuter Versuch bucht nie doppelt.',
     addToCalendar: 'Zum Kalender hinzufügen',
     copyDetails: 'Details kopieren',
+    receiptLoading: 'Buchung wird geladen …',
+    receiptUnavailable:
+      'Diese Buchung konnte nicht geladen werden. Bewahren Sie diesen privaten Link auf und versuchen Sie es erneut, bevor Sie neu buchen.',
+    receiptCancelled: 'Buchung storniert',
+    receiptRequested: 'Buchung angefragt',
+    receiptBooked: 'Ihr Termin ist gebucht',
+    receiptAbandoned: 'Nicht im Kalender des Gastgebers eingetragen',
+    receiptUpdating: 'Ihre Buchung wird aktualisiert',
+    receiptFinishing: 'Ihre Buchung wird abgeschlossen',
+    receiptWhen: 'Wann',
+    receiptTimeZone: 'Zeitzone',
+    receiptWhere: 'Wo',
+    receiptGuest: 'Gast',
+    receiptPendingHint:
+      'Ihr Gastgeber bestätigt diesen Termin. Die Zeit bleibt bis dahin für Sie reserviert.',
+    receiptConfirmedHint:
+      'Eine Kalendereinladung wurde an Ihre E-Mail-Adresse gesendet.',
+    receiptAbandonedHint:
+      'Diese Buchung ist nicht bestätigt. Stornieren Sie sie, um die Zeit freizugeben.',
+    receiptFailedHint:
+      'Ihre Zeit ist reserviert. Wir versuchen die Kalenderaktualisierung automatisch erneut; behalten Sie diese Seite, um den Status zu prüfen, und buchen Sie nicht noch einmal.',
+    receiptProcessingHint:
+      'Ihre Zeit ist reserviert. Wir aktualisieren den Kalender Ihres Gastgebers; diese Seite aktualisiert sich von selbst.',
+    receiptKeepLinkCancel:
+      'Bewahren Sie diesen privaten Link auf, um Ihre Buchung zu stornieren.',
+    receiptKeepLink:
+      'Bewahren Sie diesen privaten Link auf, um Ihre Buchung zu verschieben oder zu stornieren.',
+    receiptReschedule: 'Verschieben',
+    receiptCancel: 'Buchung stornieren',
+    receiptCancelling: 'Wird storniert …',
+    receiptConfirmCancel: 'Stornierung bestätigen',
+    receiptKeep: 'Buchung behalten',
+    receiptCancelNotSynced:
+      'Die Stornierung hat den Kalender Ihres Gastgebers nicht erreicht. Bitte versuchen Sie es später erneut.',
+    receiptCancelFailed:
+      'Die Stornierung ist fehlgeschlagen. Ihre Buchung wurde nicht storniert. Bitte versuchen Sie es erneut.',
   },
   bookingDemo: {
     providerGoogle: 'Google',

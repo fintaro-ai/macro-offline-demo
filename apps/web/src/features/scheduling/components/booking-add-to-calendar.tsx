@@ -19,7 +19,7 @@ function slugForFile(title: string): string {
 }
 
 /** The booking as plain text, for pasting into a note or a message. */
-export function bookingSummaryText(booking: Booking): string {
+function bookingSummaryText(booking: Booking): string {
   const when = new Intl.DateTimeFormat(formatLocale(), {
     dateStyle: 'full',
     timeStyle: 'short',

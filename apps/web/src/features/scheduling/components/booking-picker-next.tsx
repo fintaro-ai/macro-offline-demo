@@ -562,7 +562,7 @@ export function BookingPickerNext(props: {
                             data-day={day}
                             variant={selected() ? 'primary' : 'ghost'}
                             class={cn(
-                              'relative h-auto w-full aspect-square',
+                              'relative h-auto w-full aspect-square @lg/booking-content:aspect-auto @lg/booking-content:h-11',
                               outside() && !selected() && 'text-ink-muted/60'
                             )}
                             aria-pressed={selected()}

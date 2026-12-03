@@ -54,4 +54,38 @@ export default {
     'Your time may already be held. Check your connection, then try again. Trying again never books twice.',
   addToCalendar: 'Add to calendar',
   copyDetails: 'Copy details',
+  receiptLoading: 'Loading booking…',
+  receiptUnavailable:
+    'We could not load this booking. Keep this private link and try again before making another booking.',
+  receiptCancelled: 'Booking cancelled',
+  receiptRequested: 'Booking requested',
+  receiptBooked: 'You’re booked',
+  receiptAbandoned: 'Not added to your host’s calendar',
+  receiptUpdating: 'We’re updating your booking',
+  receiptFinishing: 'Finishing your booking',
+  receiptWhen: 'When',
+  receiptTimeZone: 'Time zone',
+  receiptWhere: 'Where',
+  receiptGuest: 'Guest',
+  receiptPendingHint:
+    'Your host will confirm this meeting. The time is held while they review it.',
+  receiptConfirmedHint: 'A calendar invitation has been sent to your email.',
+  receiptAbandonedHint:
+    'This booking isn’t confirmed. Cancel it to free the time.',
+  receiptFailedHint:
+    'Your time is reserved. We’re retrying the calendar update automatically; keep this page to check its status and avoid making another booking.',
+  receiptProcessingHint:
+    'Your time is reserved. We’re updating your host’s calendar, and this page updates by itself.',
+  receiptKeepLinkCancel: 'Keep this private link to cancel your booking.',
+  receiptKeepLink:
+    'Keep this private link to reschedule or cancel your booking.',
+  receiptReschedule: 'Reschedule',
+  receiptCancel: 'Cancel booking',
+  receiptCancelling: 'Cancelling…',
+  receiptConfirmCancel: 'Confirm cancellation',
+  receiptKeep: 'Keep booking',
+  receiptCancelNotSynced:
+    'The cancellation didn’t reach your host’s calendar. Please try again later.',
+  receiptCancelFailed:
+    'Cancellation failed. Your booking has not been marked cancelled. Please try again.',
 };
