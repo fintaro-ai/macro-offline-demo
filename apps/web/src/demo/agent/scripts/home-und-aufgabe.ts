@@ -16,11 +16,18 @@ import {
   say,
   scene,
 } from '../core/script';
-import { byTour } from '../core/target';
+import { byRole, byText, byTour } from '../core/target';
+import { highlight, recap } from '../fx/steps';
 import { openArea } from './areas';
 import { createTaskSteps, findTaskSteps } from './task-steps';
 
 const ASSIGNEE_EMAIL = 'sophie.wagner@alpenblick.example';
+
+/** The due day as the recap names it: "Fri", "Fr". */
+const WEEKDAY = {
+  de: new Intl.DateTimeFormat('de', { weekday: 'short' }),
+  en: new Intl.DateTimeFormat('en', { weekday: 'short' }),
+};
 
 function build(context: ScriptContext): AgentScene[] {
   const { t } = context;
@@ -64,6 +71,13 @@ function build(context: ScriptContext): AgentScene[] {
     scene('show-task', t('demo.agentHomeSceneShow'), [
       navigate('/tasks'),
       ...findTaskSteps(title),
+      highlight(byText(title, { within: byRole('grid'), contains: true })),
+      recap(
+        t('demo.agentHomeRecapTask', {
+          name: assignee?.name ?? '',
+          date: due ? WEEKDAY[context.locale].format(due) : '',
+        })
+      ),
       say(t('demo.agentHomeDone')),
     ]),
   ];

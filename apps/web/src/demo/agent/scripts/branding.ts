@@ -15,6 +15,7 @@ import {
   waitFor,
 } from '../core/script';
 import { byRole, byText } from '../core/target';
+import { recap } from '../fx/steps';
 import { openArea } from './areas';
 
 const STUDIO = 'branding-studio';
@@ -90,18 +91,21 @@ function build(context: ScriptContext): AgentScene[] {
       ...openArea(context, STUDIO),
       say(t('demo.agentBrandSwitch', { name: other.name })),
       ...applyBrandSteps(context, other.name),
+      recap(t('demo.agentBrandRecapSwitched', { name: other.name })),
       say(t('demo.agentBrandSwitched')),
     ]),
     scene('contrast', t('demo.agentBrandSceneContrast'), [
       ...openArea(context, STUDIO),
       say(t('demo.agentBrandContrastOpen')),
       ...contrastSteps(context),
+      recap(t('demo.agentBrandRecapContrast')),
       say(t('demo.agentBrandContrast')),
     ]),
     scene('restore', t('demo.agentBrandSceneRestore'), [
       ...openArea(context, STUDIO),
       say(t('demo.agentBrandRestore', { name: original.name })),
       ...applyBrandSteps(context, original.name),
+      recap(t('demo.agentBrandRecapRestored', { name: original.name })),
       say(t('demo.agentBrandDone')),
     ]),
   ];
