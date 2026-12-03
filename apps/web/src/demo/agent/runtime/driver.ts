@@ -301,11 +301,32 @@ export function createDriver(options: DriverOptions): AgentDriver {
     await step.run(callContext(env));
   };
 
+  /**
+   * A step performed from inside a `call`: left out when its `when` says no,
+   * and given up after its own `timeoutMs`, if it has one, so the call can
+   * try something else. Without one the call's time bounds it.
+   */
+  const performNested = async (step: AgentStep, env: StepEnv) => {
+    if (step.when && !step.when(readContext)) return;
+    if (step.timeoutMs === undefined) return perform(step, env);
+
+    const limit = new AbortController();
+    const abort = () => limit.abort();
+    env.signal.addEventListener('abort', abort, { once: true });
+    const timer = setTimeout(abort, step.timeoutMs);
+    try {
+      await perform(step, { ...env, signal: limit.signal });
+    } finally {
+      clearTimeout(timer);
+      env.signal.removeEventListener('abort', abort);
+    }
+  };
+
   function callContext(env: StepEnv): CallContext {
     return {
       ...context,
       find: findTarget,
-      perform: (step) => perform(step, env),
+      perform: (step) => performNested(step, env),
       route: currentRoute,
     };
   }

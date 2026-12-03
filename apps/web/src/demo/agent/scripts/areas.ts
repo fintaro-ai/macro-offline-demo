@@ -6,6 +6,7 @@ import { SIDEBAR_NEXT_NAV_ITEMS } from '@components/app/sidebar-next/nav-items';
 import type { Choice } from '../core/catalogue';
 import {
   type AgentStep,
+  type CallContext,
   call,
   click,
   navigate,
@@ -13,7 +14,7 @@ import {
   type ScriptContext,
   waitFor,
 } from '../core/script';
-import { byData, byRole } from '../core/target';
+import { byData, byRole, type Target } from '../core/target';
 
 /** What people call each area, in German and English (see `Choice.names`). */
 const AREA_NAMES: Record<string, readonly string[]> = {
@@ -76,6 +77,19 @@ export function areaChoices(): Choice[] {
   }));
 }
 
+const STUDIO_AREA = 'branding-studio';
+const APPEAR_MS = 1500;
+
+/** Whether the target shows within a moment, e.g. in a menu that just opened. */
+async function appears(screen: CallContext, target: Target): Promise<boolean> {
+  try {
+    await screen.perform(waitFor({ target, timeoutMs: APPEAR_MS }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Opens an area through the navigation on screen. Which control that is
  * depends on the layout and on what the visitor pinned, so the step looks
@@ -95,23 +109,31 @@ export function openArea(context: ScriptContext, areaId: string): AgentStep[] {
     ? namedButton
     : byRole('menuitem', area.label, { contains: true });
 
+  // On a phone the Branding Studio is opened from the demo controls.
+  const demoControls = byRole('button', context.t('demo.shellMenuItem'));
+  const openStudio = byRole('button', context.t('demo.panelOpenStudio'));
+
   return [
     call(
       async (screen) => {
-        if (screen.route() === area.route) return;
+        const route = screen.route();
+        if (route === area.route || route.startsWith(`${area.route}/`)) return;
         if (screen.find(railEntry)) return screen.perform(click(railEntry));
         if (screen.find(namedButton)) return screen.perform(click(namedButton));
 
         if (screen.find(more)) {
           await screen.perform(click(more));
-          try {
-            await screen.perform(
-              waitFor({ target: moreEntry, timeoutMs: 1500 })
-            );
-            return await screen.perform(click(moreEntry));
-          } catch {
-            await screen.perform(press('Escape'));
+          if (await appears(screen, moreEntry)) {
+            return screen.perform(click(moreEntry));
           }
+          if (
+            area.id === STUDIO_AREA &&
+            (await appears(screen, demoControls))
+          ) {
+            await screen.perform(click(demoControls));
+            return screen.perform(click(openStudio));
+          }
+          await screen.perform(press('Escape'));
         }
         await screen.perform(navigate(area.href));
       },
