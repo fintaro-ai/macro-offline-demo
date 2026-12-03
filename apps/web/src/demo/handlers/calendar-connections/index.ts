@@ -121,6 +121,7 @@ defineRoutes(
         // The provider's first sync lands a moment after the callback.
         scheduleDemoEvent(FIRST_SYNC_MS, () => {
           importAccount(store, { linkId: id, provider, email });
+          refreshBookingViews(store);
         });
       }
       return { link_id: id };
@@ -170,8 +171,9 @@ function followLinkChanges(store: DemoStore): void {
     const link = linksTable(store).get(change.id);
     if (link && !link.calendar_disabled) return;
     queueMicrotask(() => {
-      if (connectedAccounts(store)[change.id])
-        disconnectAccount(store, change.id);
+      if (!connectedAccounts(store)[change.id]) return;
+      disconnectAccount(store, change.id);
+      refreshBookingViews(store);
     });
   });
 }

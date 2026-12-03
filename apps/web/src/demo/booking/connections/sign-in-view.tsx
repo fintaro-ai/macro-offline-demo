@@ -7,6 +7,10 @@
  * would, and `POST /email/init` runs the first sync.
  */
 import { t } from '@app/lib/i18n';
+import {
+  readInboxLinkReturn,
+  rememberInboxLinkReturn,
+} from '@core/email-link/return-layout';
 import CalendarIcon from '@icon/system/regular/calendar.svg';
 import EnvelopeIcon from '@icon/system/regular/envelope-simple.svg';
 import LockIcon from '@icon/system/regular/lock.svg';
@@ -49,6 +53,19 @@ function chooseAddress(store: DemoStore, linkId: string, email: string): void {
       link.id === linkId ? { ...link, email } : link
     )
   );
+}
+
+/**
+ * The connect flow stashes the page it left as path, query and hash. The demo
+ * routes in the hash, so the callback's navigation to that whole URL would
+ * land on the default route: keep only the hash route, which the router
+ * resolves to the page the visitor started from (Settings → Calendar).
+ */
+function keepReturnInHash(linkId: string): void {
+  const stored = readInboxLinkReturn(linkId);
+  const hash = stored?.url.split('#')[1];
+  if (!stored || !hash) return;
+  rememberInboxLinkReturn(linkId, { ...stored, url: hash });
 }
 
 function Scope(props: { icon: typeof LockIcon; children: string }) {
@@ -101,11 +118,14 @@ function Consent(props: { store: DemoStore; link: DemoPendingEmailLink }) {
       }
       chooseAddress(props.store, props.link.id, email);
     }
+    keepReturnInHash(props.link.id);
     navigate(callback(), { replace: true });
   };
 
-  const cancel = () =>
+  const cancel = () => {
+    keepReturnInHash(props.link.id);
     navigate(callback('&email_link_error=cancelled'), { replace: true });
+  };
 
   return (
     <Card variant="raised" class="w-full max-w-md" data-demo-sign-in>
