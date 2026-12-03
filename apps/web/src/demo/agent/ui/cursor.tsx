@@ -4,6 +4,7 @@
 import { t } from '@app/lib/i18n';
 import { cn } from '@ui';
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { usePersona } from '../persona/context';
 import type { StageState } from '../runtime/stage';
 import './agent.css';
 
@@ -76,6 +77,7 @@ function Ripples(props: { presses: number }) {
 
 export function AgentCursor(props: { stage: StageState }) {
   const size = createWindowSize();
+  const persona = usePersona();
   const placement = () => bubblePlacement(props.stage, size());
 
   return (
@@ -115,7 +117,7 @@ export function AgentCursor(props: { stage: StageState }) {
             props.stage.kind === 'mouse' ? 'top-5 left-4' : 'top-6 left-3'
           )}
         >
-          {t('demo.agentName')}
+          {t('demo.fintaroCursorTag', { name: persona().name })}
         </span>
       </div>
       <Show when={props.stage.bubble}>

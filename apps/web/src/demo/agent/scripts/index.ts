@@ -5,6 +5,10 @@ import { AGENTS_CHAPTER } from './agenten';
 import { NOTIFICATIONS_CHAPTER } from './benachrichtigungen';
 import { BRANDING_CHAPTER } from './branding';
 import { DEMO_WORLD_CHAPTER } from './demo-welt';
+import { MAIL_CHAPTER } from './e-mail';
+import { FINTARO_OFFER_CHAPTER } from './fintaro-angebot';
+import { FINTARO_MAIL_CHAPTER } from './fintaro-postfach';
+import { FINTARO_BOOKING_CHAPTER } from './fintaro-termin';
 import { HOME_AND_TASK_CHAPTER } from './home-und-aufgabe';
 import { ROUTINES_CHAPTER } from './routinen';
 import { TEAM_CHAPTER } from './team-und-freigaben';
@@ -17,6 +21,10 @@ export const AGENT_CHAPTERS: readonly AgentChapter[] = [
   TEAM_CHAPTER,
   NOTIFICATIONS_CHAPTER,
   DEMO_WORLD_CHAPTER,
+  MAIL_CHAPTER,
+  FINTARO_OFFER_CHAPTER,
+  FINTARO_MAIL_CHAPTER,
+  FINTARO_BOOKING_CHAPTER,
 ];
 
 /** The chapters this layout can play. */

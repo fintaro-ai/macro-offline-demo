@@ -1,18 +1,24 @@
 // The live agent in the demo shell: its provider, and the layer that draws
 // the cursor, the controls and the panel above everything else.
-import { onCleanup, onMount, type ParentProps } from 'solid-js';
+import { createMemo, onCleanup, onMount, type ParentProps } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { isOriginalKit, useBrandStudio } from '../../studio/engine';
 import { onDemoShellRequest } from '../../ui/visibility';
 import { connectLiveAgent } from '../../webmcp/agent-bridge';
 import type { BrandsSnapshot } from '../core/script';
+import { TrainingContext } from '../lessons/context';
+import { createTraining } from '../lessons/training';
+import { PersonaContext } from '../persona/context';
+import { personaForKit } from '../persona/persona';
 import { AgentFx } from '../fx/agent-fx';
+import { exposeFintaroApi } from '../lessons/test-hook';
 import { createLiveAgent, exposeAgentApi } from '../runtime/agent';
 import { AGENT_UI_ATTRIBUTE } from '../runtime/targets';
 import { AgentPanel } from './agent-panel';
 import { LiveAgentContext, useLiveAgent } from './context';
 import { AgentControls } from './controls';
 import { AgentCursor } from './cursor';
+import { RecorderBar } from './fintaro-training';
 
 /** Creates the page's agent and offers it to the shell and to tests. */
 export function LiveAgentProvider(props: ParentProps) {
@@ -26,9 +32,13 @@ export function LiveAgentProvider(props: ParentProps) {
     })),
   });
 
-  const agent = createLiveAgent({ brands });
+  // Who the agent is follows the applied brand: Fintaro unless the kit has its own.
+  const persona = createMemo(() => personaForKit(studio.activeKit().id));
+  const training = createTraining();
+  const agent = createLiveAgent({ brands, persona });
   onMount(() => {
     onCleanup(exposeAgentApi(agent));
+    onCleanup(exposeFintaroApi(agent, training));
     // The WebMCP tools play the catalogue's commands through this agent.
     onCleanup(connectLiveAgent(agent));
     onCleanup(
@@ -40,7 +50,11 @@ export function LiveAgentProvider(props: ParentProps) {
 
   return (
     <LiveAgentContext.Provider value={agent}>
-      {props.children}
+      <PersonaContext.Provider value={persona}>
+        <TrainingContext.Provider value={training}>
+          {props.children}
+        </TrainingContext.Provider>
+      </PersonaContext.Provider>
     </LiveAgentContext.Provider>
   );
 }
@@ -65,6 +79,7 @@ export function LiveAgentLayer() {
         >
           <AgentFx />
           <AgentControls />
+          <RecorderBar />
           <AgentCursor stage={agent.stage.state} />
         </div>
       </Portal>

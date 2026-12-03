@@ -2,19 +2,22 @@
 // its suggestions, or start the tour or a chapter. It closes while the agent
 // works, so the screen is free for its cursor.
 import { t } from '@app/lib/i18n';
-import CursorIcon from '@icon/system/regular/cursor.svg';
 import PaperPlaneIcon from '@icon/system/regular/paper-plane-right.svg';
 import PlayIcon from '@icon/system/regular/play.svg';
 import { ActionDialogShell, Button, Dialog, Input } from '@ui';
 import { createSignal, For, Show } from 'solid-js';
 import { detach } from '../../runtime/timing';
+import { usePersona } from '../persona/context';
+import { PersonaAvatar } from '../persona/persona-avatar';
 import { useLiveAgent } from './context';
+import { FintaroTrainingSection } from './fintaro-training';
 
 /** The last exchanges, enough to see what the agent answered. */
 const TRANSCRIPT_LENGTH = 4;
 
 export function AgentPanel() {
   const agent = useLiveAgent();
+  const persona = usePersona();
   const [request, setRequest] = createSignal('');
   const [asking, setAsking] = createSignal(false);
 
@@ -47,13 +50,19 @@ export function AgentPanel() {
         <ActionDialogShell.Body class="space-y-5">
           <ActionDialogShell.Header>
             <ActionDialogShell.Title>
-              <span class="flex items-center gap-2">
-                <CursorIcon class="size-5 shrink-0 text-accent" />
-                {t('demo.agentPanelTitle')}
+              <span class="flex items-center gap-2" data-demo-persona-title>
+                <PersonaAvatar />
+                {persona().name}
+                <span
+                  data-demo-ai-label
+                  class="rounded-full bg-hover px-2 py-0.5 text-xs font-medium text-ink-muted"
+                >
+                  {t('demo.fintaroAiLabel')} · {t(persona().roleKey)}
+                </span>
               </span>
             </ActionDialogShell.Title>
             <ActionDialogShell.Description>
-              {t('demo.agentPanelDescription')}
+              {t('demo.fintaroPanelDescription', { name: persona().name })}
             </ActionDialogShell.Description>
           </ActionDialogShell.Header>
 
@@ -129,6 +138,8 @@ export function AgentPanel() {
               </For>
             </div>
           </section>
+
+          <FintaroTrainingSection />
 
           <section class="flex flex-col gap-2">
             <h3 class="text-[13px] font-medium text-ink">

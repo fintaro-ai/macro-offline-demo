@@ -609,6 +609,27 @@ export default {
     other:
       'This browser offers WebMCP. {{count}} tools are registered for AI agents.',
   },
+  agentChapterMailTitle: 'Email',
+  agentChapterMailSummary:
+    'The inbox sorted by importance, a customer thread, a short reply written and sent, and the thread under Sent.',
+  agentMailSceneInbox: 'The inbox',
+  agentMailSceneRead: 'Read the customer thread',
+  agentMailSceneReply: 'Write and send a reply',
+  agentMailSceneSent: 'The reply under Sent',
+  agentMailIntro:
+    'Email lives in the same workspace as everything else, so a customer’s request never has to be copied anywhere.',
+  agentMailInbox:
+    'The inbox is sorted by importance: customer requests that need an answer come first, newsletters and notifications wait below.',
+  agentMailOpen: 'The proposal for {{company}} has a new message. I open the thread.',
+  agentMailThread:
+    'The whole conversation in one place: our proposal, the questions and the latest request from procurement.',
+  agentMailReply: 'I answer {{name}} with a short reply.',
+  agentMailSend: 'Read through once, and it goes out. I send the reply.',
+  agentMailSent: 'Sent. The thread is done and has left the inbox.',
+  agentMailDone:
+    'Under Sent, the thread is complete with the reply. Nothing was copied and no attachment went around.',
+  agentMailRecapSent: 'Reply sent to {{name}} · {{subject}}',
+
   webmcpUnavailable: {
     one: 'This browser has no WebMCP yet. {{count}} tool still runs in the tool inspector.',
     other:
@@ -658,4 +679,137 @@ export default {
   webmcpConfirmDemoNote: 'Demo data only: nothing is really sent.',
   webmcpConfirmAllow: 'Allow',
   webmcpConfirmDecline: 'Decline',
+  // Fintaro, the live agent's persona: an openly declared AI intern that the
+  // visitor trains (src/demo/agent/persona, lessons and the fintaro chapters).
+  fintaroRole: 'AI intern',
+  fintaroAiLabel: 'AI',
+  fintaroPanelDescription:
+    '{{name}} is an AI intern in training. Tell it what to show or do, or show it a task once below and it repeats it with its own cursor. Everything runs offline in this browser.',
+  fintaroCursorTag: '{{name}} · AI',
+  fintaroPhraseGreeting:
+    'Hello, I am {{name}}, an AI intern. Show me a task once and I will repeat it. I only work with the demo data in this browser.',
+  fintaroPhraseLearning:
+    'I am watching. Show me the task once, step by step.',
+  fintaroPhraseMyTurn: 'Now it is my turn: I repeat what I learned.',
+  fintaroPhraseLearned: 'Learned. {{name}} can repeat this task now.',
+  fintaroPhraseDone:
+    'Done. Please check my work: I am an AI and still learning.',
+  fintaroPhraseStuck:
+    'I am stuck at this step. Please show it to me once more.',
+  fintaroTrainTitle: 'Train {{name}}',
+  fintaroTrainDescription:
+    'Show a task once in the app. {{name}} watches your clicks and typing, then repeats it with its own cursor. The lesson stays in this browser.',
+  fintaroTrainNameLabel: 'What are you teaching?',
+  fintaroTrainNamePlaceholder: 'For example: write an offer',
+  fintaroTrainStart: 'Start showing',
+  fintaroTrainDefaultName: 'Task {{number}}',
+  fintaroTrainLessons: 'What {{name}} has learned',
+  fintaroTrainNone: 'Nothing yet. Start with a short task of three to six steps.',
+  fintaroTrainSteps: { one: '{{count}} step', other: '{{count}} steps' },
+  fintaroTrainReplay: 'Repeat',
+  fintaroTrainReplayLabel: 'Let {{name}} repeat “{{lesson}}”',
+  fintaroTrainForget: 'Forget',
+  fintaroTrainForgetLabel: 'Make {{name}} forget “{{lesson}}”',
+  fintaroTrainSkipped: {
+    one: '{{count}} action could not be learned and was left out.',
+    other: '{{count}} actions could not be learned and were left out.',
+  },
+  fintaroRecorderLabel: '{{name}} is watching',
+  fintaroRecorderSteps: {
+    one: '{{count}} step seen',
+    other: '{{count}} steps seen',
+  },
+  fintaroRecorderDone: 'Done',
+  fintaroRecorderCancel: 'Cancel',
+  fintaroReplayTitle: 'Repeating: {{lesson}}',
+  fintaroReplayIntro: 'I repeat “{{lesson}}” as you showed me.',
+  fintaroReplayClick: 'I click “{{name}}”.',
+  fintaroReplayType: 'I type: {{text}}',
+  fintaroReplayPress: 'I press {{key}}.',
+  fintaroReplayGo: 'I go back to where we started.',
+  fintaroReplayDone: {
+    one: '{{count}} step repeated.',
+    other: '{{count}} steps repeated.',
+  },
+  fintaroChapterOfferTitle: 'Fintaro learns: writing an offer',
+  fintaroChapterOfferSummary:
+    'An AI intern looks at an offer you wrote and writes the next one from prepared building blocks.',
+  fintaroOfferSceneMeet: 'Meet the AI intern',
+  fintaroOfferSceneShow: 'Your example',
+  fintaroOfferSceneWrite: 'Fintaro writes the offer',
+  fintaroOfferSceneCheck: 'Check the result',
+  fintaroOfferMeet:
+    'Think of an apprentice: you show a task once, {{name}} repeats it, you check it. We start with offers.',
+  fintaroOfferShow:
+    'This is how you wrote the offer for {{company}}: a greeting, the positions with the price, and the terms.',
+  fintaroOfferShown: 'I looked at the structure and remember it.',
+  fintaroOfferWrite: 'The next offer goes to {{company}}.',
+  fintaroOfferBlocks:
+    'I use prepared building blocks and the price from the pipeline. A local AI model, if you load one, could word it more freely.',
+  fintaroOfferSend: 'I send it now. You can still change the wording next time.',
+  fintaroOfferGreeting: 'Hello {{name}},',
+  fintaroOfferBody:
+    'thank you for your time. As agreed, our offer for {{company}}: annual package for field and maintenance planning, 70 users in the Business plan, {{price}} net per year.',
+  fintaroOfferTerms:
+    'Term 36 months, valid until 18 December 2026. We are happy to walk you through the offer in a call.',
+  fintaroOfferRecap: 'Offer sent · {{company}} · {{price}} per year',
+  fintaroOfferChecked: 'The offer is in the thread and under Sent.',
+  fintaroChapterMailTitle: 'Fintaro learns: sorting the inbox',
+  fintaroChapterMailSummary:
+    'You put one routine mail away, the AI intern repeats it and leaves customer mail to you.',
+  fintaroMailSceneMeet: 'Signal and noise',
+  fintaroMailSceneShow: 'Your example',
+  fintaroMailSceneRepeat: 'Fintaro sorts',
+  fintaroMailSceneCheck: 'Check the result',
+  fintaroMailMeet:
+    '{{name}} learns to keep your inbox tidy. First a look at the inbox.',
+  fintaroMailSignal:
+    'Signal is mail from people who expect an answer. Noise is notifications and newsletters.',
+  fintaroMailShow:
+    'You put routine mail away. This one is “{{subject}}”: it needs no answer, so you mark it done.',
+  fintaroMailShown: 'Marked done. I noticed what kind of mail it was.',
+  fintaroMailRepeat:
+    'The same kind of mail: “{{subject}}”. I mark it done. Customer mail stays untouched.',
+  fintaroMailRecap: {
+    one: '{{count}} routine mail put away',
+    other: '{{count}} routine mails put away',
+  },
+  fintaroMailChecked:
+    'Routine mail is out of the way, customer mail waits for you.',
+  fintaroMailTidy: 'There is no routine mail left to sort. The inbox is tidy.',
+  fintaroChapterBookTitle: 'Fintaro learns: booking a meeting',
+  fintaroChapterBookSummary:
+    'The AI intern reads which meeting a customer asks for and books it in the calendar.',
+  fintaroBookSceneRead: 'Read the request',
+  fintaroBookSceneBook: 'Fintaro books',
+  fintaroBookSceneCheck: 'Check the result',
+  fintaroBookMeet:
+    '{{name}} learns to book meetings. First it reads what the customer asks for.',
+  fintaroBookRead:
+    '{{company}} would like a presentation. I note it and book it in the calendar.',
+  fintaroBookDo: 'I create the event “{{title}}” with the calendar’s own dialog.',
+  fintaroBookDetails:
+    'The calendar fills in the rest. You can still move the time later.',
+  fintaroBookRecap: 'Meeting booked · {{title}}',
+  fintaroBookChecked: 'The meeting is in the calendar.',
+  fintaroCommandIntroduce: 'Introduce the AI intern',
+  fintaroCommandTrain: 'Explain how to train the AI intern',
+  fintaroCommandReplay: 'Repeat a learned task',
+  fintaroCommandOffer: 'Let the AI intern write an offer',
+  fintaroCommandInbox: 'Let the AI intern sort the inbox',
+  fintaroCommandBooking: 'Let the AI intern book a meeting',
+  fintaroExampleIntroduce: 'Who are you?',
+  fintaroExampleTrain: 'How do I train Fintaro?',
+  fintaroExampleReplay: 'Fintaro, repeat what I showed you',
+  fintaroExampleOffer: 'Fintaro, write an offer',
+  fintaroExampleInbox: 'Fintaro, sort my inbox',
+  fintaroExampleBooking: 'Fintaro, book a meeting',
+  fintaroParamLesson: 'Learned task',
+  fintaroReplyIntroduce: 'I am an AI intern. Here is how I work.',
+  fintaroReplyTrain:
+    'Open the Live agent panel and start “Train {{name}}” there: show a task once, then I repeat it.',
+  fintaroReplyReplay: 'I repeat “{{lesson}}”.',
+  fintaroReplyNoLesson:
+    '{{name}} has not learned a task yet. Start “Train {{name}}” in the Live agent panel and show one.',
+  fintaroReplyChapter: 'Gladly: {{chapter}}.',
 };

@@ -5304,6 +5304,28 @@ export default {
       other:
         'Dieser Browser bietet WebMCP. {{count}} Werkzeuge sind für KI-Agenten registriert.',
     },
+    agentChapterMailTitle: 'E-Mail',
+    agentChapterMailSummary:
+      'Der Posteingang nach Wichtigkeit, ein Kunden-Thread, eine kurze Antwort schreiben und senden, und der Thread unter Gesendet.',
+    agentMailSceneInbox: 'Der Posteingang',
+    agentMailSceneRead: 'Den Kunden-Thread lesen',
+    agentMailSceneReply: 'Eine Antwort schreiben und senden',
+    agentMailSceneSent: 'Die Antwort unter Gesendet',
+    agentMailIntro:
+      'E-Mail lebt im selben Arbeitsbereich wie alles andere. Eine Kundenanfrage muss also nirgendwohin kopiert werden.',
+    agentMailInbox:
+      'Der Posteingang ist nach Wichtigkeit sortiert: Kundenanfragen, die eine Antwort brauchen, stehen vorn, Newsletter und Benachrichtigungen warten weiter unten.',
+    agentMailOpen:
+      'Zum Angebot für {{company}} ist eine neue Nachricht eingegangen. Ich öffne den Thread.',
+    agentMailThread:
+      'Das ganze Gespräch an einem Ort: unser Angebot, die Rückfragen und der neueste Wunsch aus dem Einkauf.',
+    agentMailReply: 'Ich antworte {{name}} mit einer kurzen Nachricht.',
+    agentMailSend: 'Einmal durchlesen, dann geht sie raus. Ich sende die Antwort.',
+    agentMailSent: 'Gesendet. Der Thread ist erledigt und hat den Posteingang verlassen.',
+    agentMailDone:
+      'Unter Gesendet steht der Thread vollständig mit der Antwort. Es wurde nichts kopiert, und kein Anhang ging herum.',
+    agentMailRecapSent: 'Antwort an {{name}} gesendet · {{subject}}',
+
     webmcpUnavailable: {
       one: 'Dieser Browser hat noch kein WebMCP. {{count}} Werkzeug läuft trotzdem im Werkzeug-Inspektor.',
       other:
@@ -5415,6 +5437,144 @@ export default {
     createDatabaseFailed:
       'Die synchronisierte Datenbank konnte nicht erstellt werden.',
     cancel: 'Abbrechen',
+    // Fintaro, die Persona des Live-Agenten: ein offen als KI erkennbarer
+    // Praktikant, den Besucher anlernen (src/demo/agent/persona, lessons).
+    fintaroRole: 'KI-Praktikant',
+    fintaroAiLabel: 'KI',
+    fintaroPanelDescription:
+      '{{name}} ist ein KI-Praktikant in Ausbildung. Schreiben Sie, was er zeigen oder tun soll, oder zeigen Sie ihm unten eine Aufgabe einmal: Er wiederholt sie mit seinem eigenen Cursor. Alles läuft offline in diesem Browser.',
+    fintaroCursorTag: '{{name}} · KI',
+    fintaroPhraseGreeting:
+      'Guten Tag, ich bin {{name}}, ein KI-Praktikant. Zeigen Sie mir eine Aufgabe einmal, dann wiederhole ich sie. Ich arbeite nur mit den Demo-Daten in diesem Browser.',
+    fintaroPhraseLearning:
+      'Ich schaue zu. Zeigen Sie mir die Aufgabe einmal, Schritt für Schritt.',
+    fintaroPhraseMyTurn: 'Jetzt bin ich dran: Ich wiederhole, was ich gelernt habe.',
+    fintaroPhraseLearned: 'Gelernt. {{name}} kann diese Aufgabe jetzt wiederholen.',
+    fintaroPhraseDone:
+      'Fertig. Bitte prüfen Sie meine Arbeit: Ich bin eine KI und lerne noch.',
+    fintaroPhraseStuck:
+      'Bei diesem Schritt komme ich nicht weiter. Bitte zeigen Sie ihn mir noch einmal.',
+    fintaroTrainTitle: '{{name}} beibringen',
+    fintaroTrainDescription:
+      'Zeigen Sie eine Aufgabe einmal in der App. {{name}} sieht Ihre Klicks und Eingaben und wiederholt sie dann mit seinem eigenen Cursor. Die Lektion bleibt in diesem Browser.',
+    fintaroTrainNameLabel: 'Was bringen Sie bei?',
+    fintaroTrainNamePlaceholder: 'Zum Beispiel: Angebot schreiben',
+    fintaroTrainStart: 'Vormachen starten',
+    fintaroTrainDefaultName: 'Aufgabe {{number}}',
+    fintaroTrainLessons: 'Das hat {{name}} gelernt',
+    fintaroTrainNone:
+      'Noch nichts. Beginnen Sie mit einer kurzen Aufgabe aus drei bis sechs Schritten.',
+    fintaroTrainSteps: { one: '{{count}} Schritt', other: '{{count}} Schritte' },
+    fintaroTrainReplay: 'Wiederholen',
+    fintaroTrainReplayLabel: '{{name}} „{{lesson}}“ wiederholen lassen',
+    fintaroTrainForget: 'Vergessen',
+    fintaroTrainForgetLabel: '{{name}} „{{lesson}}“ vergessen lassen',
+    fintaroTrainSkipped: {
+      one: '{{count}} Aktion konnte nicht gelernt werden und wurde ausgelassen.',
+      other:
+        '{{count}} Aktionen konnten nicht gelernt werden und wurden ausgelassen.',
+    },
+    fintaroRecorderLabel: '{{name}} schaut zu',
+    fintaroRecorderSteps: {
+      one: '{{count}} Schritt gesehen',
+      other: '{{count}} Schritte gesehen',
+    },
+    fintaroRecorderDone: 'Fertig',
+    fintaroRecorderCancel: 'Abbrechen',
+    fintaroReplayTitle: 'Wiederholt: {{lesson}}',
+    fintaroReplayIntro: 'Ich wiederhole „{{lesson}}“, so wie Sie es mir gezeigt haben.',
+    fintaroReplayClick: 'Ich klicke „{{name}}“.',
+    fintaroReplayType: 'Ich tippe: {{text}}',
+    fintaroReplayPress: 'Ich drücke {{key}}.',
+    fintaroReplayGo: 'Ich gehe dorthin zurück, wo wir angefangen haben.',
+    fintaroReplayDone: {
+      one: '{{count}} Schritt wiederholt.',
+      other: '{{count}} Schritte wiederholt.',
+    },
+    fintaroChapterOfferTitle: 'Fintaro lernt: Angebot schreiben',
+    fintaroChapterOfferSummary:
+      'Ein KI-Praktikant sieht sich ein Angebot von Ihnen an und schreibt das nächste aus vorbereiteten Bausteinen.',
+    fintaroOfferSceneMeet: 'Den KI-Praktikanten kennenlernen',
+    fintaroOfferSceneShow: 'Ihr Beispiel',
+    fintaroOfferSceneWrite: 'Fintaro schreibt das Angebot',
+    fintaroOfferSceneCheck: 'Ergebnis prüfen',
+    fintaroOfferMeet:
+      'Denken Sie an einen Auszubildenden: Sie zeigen eine Aufgabe einmal, {{name}} wiederholt sie, Sie prüfen sie. Wir beginnen mit Angeboten.',
+    fintaroOfferShow:
+      'So haben Sie das Angebot für {{company}} geschrieben: Anrede, Positionen mit Preis und Konditionen.',
+    fintaroOfferShown: 'Ich habe mir den Aufbau angesehen und merke ihn mir.',
+    fintaroOfferWrite: 'Das nächste Angebot geht an {{company}}.',
+    fintaroOfferBlocks:
+      'Ich nutze vorbereitete Bausteine und den Preis aus der Pipeline. Ein lokales KI-Modell, falls Sie eines laden, könnte freier formulieren.',
+    fintaroOfferSend:
+      'Ich sende es jetzt. Den Wortlaut können Sie beim nächsten Mal noch ändern.',
+    fintaroOfferGreeting: 'Guten Tag {{name}},',
+    fintaroOfferBody:
+      'vielen Dank für Ihre Zeit. Wie besprochen unser Angebot für {{company}}: Jahrespaket für Einsatz- und Wartungsplanung, 70 Nutzer im Tarif Business, {{price}} netto pro Jahr.',
+    fintaroOfferTerms:
+      'Laufzeit 36 Monate, gültig bis 18. Dezember 2026. Gerne gehen wir das Angebot mit Ihnen in einem Gespräch durch.',
+    fintaroOfferRecap: 'Angebot gesendet · {{company}} · {{price}} pro Jahr',
+    fintaroOfferChecked: 'Das Angebot steht im Verlauf und unter Gesendet.',
+    fintaroChapterMailTitle: 'Fintaro lernt: Postfach sortieren',
+    fintaroChapterMailSummary:
+      'Sie legen eine Routine-Mail ab, der KI-Praktikant wiederholt es und überlässt Kundenpost Ihnen.',
+    fintaroMailSceneMeet: 'Signal und Rauschen',
+    fintaroMailSceneShow: 'Ihr Beispiel',
+    fintaroMailSceneRepeat: 'Fintaro sortiert',
+    fintaroMailSceneCheck: 'Ergebnis prüfen',
+    fintaroMailMeet:
+      '{{name}} lernt, Ihr Postfach aufgeräumt zu halten. Zuerst ein Blick in den Posteingang.',
+    fintaroMailSignal:
+      'Signal ist Post von Menschen, die eine Antwort erwarten. Rauschen sind Benachrichtigungen und Newsletter.',
+    fintaroMailShow:
+      'Sie legen Routine-Mails ab. Diese hier heißt „{{subject}}“: Sie braucht keine Antwort, also markieren Sie sie als erledigt.',
+    fintaroMailShown: 'Erledigt. Ich habe mir gemerkt, um welche Art Mail es ging.',
+    fintaroMailRepeat:
+      'Dieselbe Art Mail: „{{subject}}“. Ich markiere sie als erledigt. Kundenpost bleibt unberührt.',
+    fintaroMailRecap: {
+      one: '{{count}} Routine-Mail abgelegt',
+      other: '{{count}} Routine-Mails abgelegt',
+    },
+    fintaroMailChecked:
+      'Die Routine-Post ist aus dem Weg, Kundenpost wartet auf Sie.',
+    fintaroMailTidy:
+      'Es gibt keine Routine-Mail mehr zu sortieren. Das Postfach ist aufgeräumt.',
+    fintaroChapterBookTitle: 'Fintaro lernt: Termin buchen',
+    fintaroChapterBookSummary:
+      'Der KI-Praktikant liest, welchen Termin ein Kunde wünscht, und bucht ihn im Kalender.',
+    fintaroBookSceneRead: 'Anfrage lesen',
+    fintaroBookSceneBook: 'Fintaro bucht',
+    fintaroBookSceneCheck: 'Ergebnis prüfen',
+    fintaroBookMeet:
+      '{{name}} lernt, Termine zu buchen. Zuerst liest er, was der Kunde wünscht.',
+    fintaroBookRead:
+      '{{company}} wünscht eine Präsentation. Ich merke mir das und buche sie im Kalender.',
+    fintaroBookDo:
+      'Ich lege den Termin „{{title}}“ mit dem eigenen Dialog des Kalenders an.',
+    fintaroBookDetails:
+      'Den Rest füllt der Kalender aus. Die Uhrzeit können Sie später noch verschieben.',
+    fintaroBookRecap: 'Termin gebucht · {{title}}',
+    fintaroBookChecked: 'Der Termin steht im Kalender.',
+    fintaroCommandIntroduce: 'KI-Praktikant vorstellen',
+    fintaroCommandTrain: 'Erklären, wie man den KI-Praktikanten anlernt',
+    fintaroCommandReplay: 'Gelernte Aufgabe wiederholen',
+    fintaroCommandOffer: 'KI-Praktikant schreibt ein Angebot',
+    fintaroCommandInbox: 'KI-Praktikant sortiert das Postfach',
+    fintaroCommandBooking: 'KI-Praktikant bucht einen Termin',
+    fintaroExampleIntroduce: 'Wer sind Sie?',
+    fintaroExampleTrain: 'Wie bringe ich Fintaro etwas bei?',
+    fintaroExampleReplay: 'Fintaro, wiederholen Sie, was ich Ihnen gezeigt habe',
+    fintaroExampleOffer: 'Fintaro, schreiben Sie ein Angebot',
+    fintaroExampleInbox: 'Fintaro, sortieren Sie mein Postfach',
+    fintaroExampleBooking: 'Fintaro, buchen Sie einen Termin',
+    fintaroParamLesson: 'Gelernte Aufgabe',
+    fintaroReplyIntroduce: 'Ich bin ein KI-Praktikant. So arbeite ich.',
+    fintaroReplyTrain:
+      'Öffnen Sie das Panel des Live-Agenten und starten Sie dort „{{name}} beibringen“: Zeigen Sie eine Aufgabe einmal, dann wiederhole ich sie.',
+    fintaroReplyReplay: 'Ich wiederhole „{{lesson}}“.',
+    fintaroReplyNoLesson:
+      '{{name}} hat noch keine Aufgabe gelernt. Starten Sie „{{name}} beibringen“ im Panel des Live-Agenten und zeigen Sie eine.',
+    fintaroReplyChapter: 'Gern: {{chapter}}.',
   },
   dictation: {
     start: 'Diktat starten',

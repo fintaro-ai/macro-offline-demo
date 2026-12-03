@@ -1,6 +1,7 @@
 import { registerSoupEntity } from '../../../graphql/soup/entities';
 import { defineRoutes } from '../../../runtime/router';
 import { status } from '../../../runtime/reply';
+import './pipelines';
 import { records } from './records';
 
 const row = {

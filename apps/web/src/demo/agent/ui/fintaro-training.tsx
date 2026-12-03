@@ -1,0 +1,183 @@
+// "Train Fintaro": the panel's section where the visitor starts showing a
+// task and sees what the agent has learned, and the bar that stays on screen
+// while the agent watches. The agent is always named as an AI here.
+import { t } from '@app/lib/i18n';
+import ArrowClockwiseIcon from '@icon/system/regular/arrow-clockwise.svg';
+import CheckIcon from '@icon/system/regular/check.svg';
+import TrashIcon from '@icon/system/regular/trash.svg';
+import XIcon from '@icon/system/regular/x.svg';
+import { Button, Input } from '@ui';
+import { createSignal, For, Show } from 'solid-js';
+import { detach } from '../../runtime/timing';
+import { useTraining } from '../lessons/context';
+import type { Lesson } from '../lessons/lesson';
+import { lessonScript } from '../lessons/replay';
+import { PersonaAvatar } from '../persona/persona-avatar';
+import { usePersona } from '../persona/context';
+import { useLiveAgent } from './context';
+
+/** Starts a replay of `lesson` with the agent's cursor. */
+function useReplay() {
+  const agent = useLiveAgent();
+  return (lesson: Lesson) => {
+    agent.closePanel();
+    detach(
+      agent.runScript(lessonScript(lesson, agent.catalogue().context)),
+      'the lesson replay'
+    );
+  };
+}
+
+export function FintaroTrainingSection() {
+  const agent = useLiveAgent();
+  const training = useTraining();
+  const persona = usePersona();
+  const replay = useReplay();
+  const [name, setName] = createSignal('');
+
+  const start = () => {
+    agent.closePanel();
+    training.start(name());
+    setName('');
+  };
+
+  return (
+    <section data-demo-fintaro-training class="flex flex-col gap-2">
+      <h3 class="text-[13px] font-medium text-ink">
+        {t('demo.fintaroTrainTitle', { name: persona().name })}
+      </h3>
+      <p class="text-xs leading-5 text-ink-muted">
+        {t('demo.fintaroTrainDescription', { name: persona().name })}
+      </p>
+      <form
+        class="flex items-center gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          start();
+        }}
+      >
+        <Input
+          aria-label={t('demo.fintaroTrainNameLabel')}
+          placeholder={t('demo.fintaroTrainNamePlaceholder')}
+          value={name()}
+          maxLength={80}
+          onInput={(event) => setName(event.currentTarget.value)}
+        />
+        <Button type="submit" variant="secondary">
+          {t('demo.fintaroTrainStart')}
+        </Button>
+      </form>
+
+      <Show when={training.state.lastSkipped > 0}>
+        <p class="text-xs text-ink-muted">
+          {t('demo.fintaroTrainSkipped', { count: training.state.lastSkipped })}
+        </p>
+      </Show>
+
+      <h4 class="pt-1 text-xs font-medium text-ink-muted">
+        {t('demo.fintaroTrainLessons', { name: persona().name })}
+      </h4>
+      <Show
+        when={training.state.lessons.length > 0}
+        fallback={
+          <p data-demo-fintaro-empty class="text-xs text-ink-muted">
+            {t('demo.fintaroTrainNone')}
+          </p>
+        }
+      >
+        <ul class="flex flex-col gap-1">
+          <For each={training.state.lessons}>
+            {(lesson) => (
+              <li
+                data-demo-fintaro-lesson={lesson.id}
+                class="flex items-center gap-2"
+              >
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span class="truncate text-sm font-medium text-ink">
+                    {lesson.title}
+                  </span>
+                  <span class="text-xs text-ink-muted">
+                    {t('demo.fintaroTrainSteps', { count: lesson.steps.length })}
+                  </span>
+                </span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  aria-label={t('demo.fintaroTrainReplayLabel', {
+                    name: persona().name,
+                    lesson: lesson.title,
+                  })}
+                  onClick={() => replay(lesson)}
+                >
+                  <ArrowClockwiseIcon class="size-3.5 shrink-0" />
+                  {t('demo.fintaroTrainReplay')}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('demo.fintaroTrainForgetLabel', {
+                    name: persona().name,
+                    lesson: lesson.title,
+                  })}
+                  tooltip={t('demo.fintaroTrainForget')}
+                  onClick={() => training.forget(lesson.id)}
+                >
+                  <TrashIcon class="size-4 shrink-0" />
+                </Button>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
+    </section>
+  );
+}
+
+/** Stays on screen while the agent watches; Done saves, Cancel forgets. */
+export function RecorderBar() {
+  const agent = useLiveAgent();
+  const training = useTraining();
+  const persona = usePersona();
+
+  const finish = () => {
+    const lesson = training.finish(
+      t('demo.fintaroTrainDefaultName', {
+        number: training.state.lessons.length + 1,
+      })
+    );
+    // The panel then shows what was learned, with Repeat beside it.
+    agent.openPanel();
+    return lesson;
+  };
+
+  return (
+    <Show when={training.state.recording}>
+      <div
+        data-demo-fintaro-recorder
+        role="toolbar"
+        aria-label={t('demo.fintaroRecorderLabel', { name: persona().name })}
+        class="menu-surface pointer-events-auto fixed bottom-[calc(16px+var(--safe-bottom,0px))] left-1/2 flex max-w-[calc(100vw-16px)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-2xl px-3 py-2 text-sm text-ink"
+      >
+        <PersonaAvatar />
+        <div class="flex min-w-0 flex-col">
+          <span class="truncate text-[13px] font-medium">
+            {t('demo.fintaroRecorderLabel', { name: persona().name })}
+          </span>
+          <span class="truncate text-xs text-ink-muted" aria-live="polite">
+            {t('demo.fintaroRecorderSteps', { count: training.state.stepCount })}
+          </span>
+        </div>
+        <div class="flex items-center gap-1">
+          <Button variant="primary" size="sm" onClick={finish}>
+            <CheckIcon class="size-3.5 shrink-0" />
+            {t('demo.fintaroRecorderDone')}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={training.cancel}>
+            <XIcon class="size-3.5 shrink-0" />
+            {t('demo.fintaroRecorderCancel')}
+          </Button>
+        </div>
+      </div>
+    </Show>
+  );
+}

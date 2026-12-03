@@ -7,6 +7,7 @@
 import type { TranslationKey } from '@app/lib/i18n';
 import type { DemoStore } from '../../store/store';
 import type { DemoLocale } from '../../store/types';
+import type { AgentPersona } from '../persona/persona';
 import type { Target, TargetSpec } from './target';
 
 /** What the runner does when a step still fails after its retries. */
@@ -136,6 +137,8 @@ export type ScriptContext = {
   /** The Branding Studio's kits and the one applied right now. */
   brands: BrandsSnapshot;
   now: () => Date;
+  /** Who the agent is (name, avatar, tone); Fintaro unless a brand brings its own. */
+  persona?: AgentPersona;
 };
 
 export type BrandChoice = {

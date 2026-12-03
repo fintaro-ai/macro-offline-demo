@@ -17,6 +17,8 @@ import { getDemoStore } from '../../store/current';
 import { updateDemoMeta } from '../../store/meta';
 import type { DemoLocale } from '../../store/types';
 import { AGENT_COMMANDS, groupChoices } from '../commands';
+import type { FintaroTestApi } from '../lessons/test-hook';
+import { type AgentPersona, FINTARO_PERSONA } from '../persona/persona';
 import type {
   AgentCommand,
   Choice,
@@ -104,6 +106,11 @@ export type LiveAgent = {
   suggestions: () => string[];
   runChapter: (chapterId: string, options?: RunOptions) => Promise<RunResult>;
   runTour: (options?: RunOptions) => Promise<RunResult>;
+  /**
+   * Plays scenes built elsewhere (a lesson the visitor taught, see
+   * `lessons/`) with the same cursor, controls and takeover as a chapter.
+   */
+  runScript: (script: AgentScript, speed?: number) => Promise<RunResult>;
   ask: (text: string) => Promise<AgentAnswer>;
   /**
    * The catalogue as a request sees it right now: this layout's commands and
@@ -144,6 +151,8 @@ export type MacroDemoAgentApi = {
   stop: () => Promise<void>;
   chapters: () => { id: string; title: string }[];
   commands: () => { id: string; examples: string[] }[];
+  /** The persona and the training flow (`lessons/test-hook.ts`). */
+  fintaro?: FintaroTestApi;
 };
 
 function personChoices(): Choice[] {
@@ -213,6 +222,7 @@ async function collectModelText(
 
 export function createLiveAgent(options: {
   brands: () => BrandsSnapshot;
+  persona?: () => AgentPersona;
 }): LiveAgent {
   const stage = createStage();
   const [state, setState] = createStore<AgentViewState>({
@@ -243,6 +253,7 @@ export function createLiveAgent(options: {
       store,
       brands: options.brands(),
       now: () => new Date(),
+      persona: options.persona?.() ?? FINTARO_PERSONA,
     };
   };
 
@@ -615,6 +626,7 @@ export function createLiveAgent(options: {
     suggestions: () => exampleTexts(commands(isTouchDevice())),
     runChapter,
     runTour,
+    runScript: (script, speed) => play(script, 'chapter', speed),
     ask,
     catalogue: () => {
       const context = commandContext();

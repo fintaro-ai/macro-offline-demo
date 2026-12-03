@@ -16,7 +16,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, renameSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import type { Page } from 'playwright';
+import type { CDPSession, Page } from 'playwright';
 import { demoUrl, loadPlaywright, waitForDemo } from '../../scripts/smoke';
 import type { RunResult } from '../core/runner';
 
@@ -98,12 +98,8 @@ type Spent = {
   scriptMs: number;
 };
 
-async function spentSoFar(page: Page): Promise<Spent> {
-  const session = await page.context().newCDPSession(page);
-  await session.send('Performance.enable');
+async function spentSoFar(session: CDPSession): Promise<Spent> {
   const { metrics } = await session.send('Performance.getMetrics');
-  await session.detach();
-
   const value = (name: string) =>
     metrics.find((metric) => metric.name === name)?.value ?? 0;
   return {
@@ -236,8 +232,11 @@ async function main(): Promise<void> {
   );
   const loadSeconds = Math.round((Date.now() - recordingSince) / 1000);
 
+  // One session for both readings: its counts start when it is enabled.
+  const metrics = await page.context().newCDPSession(page);
+  await metrics.send('Performance.enable');
   await sampleFrames(page);
-  const before = await spentSoFar(page);
+  const before = await spentSoFar(metrics);
   const runs: { chapter: string; result: RunResult | undefined }[] = [];
   const started = Date.now();
   if (chapters.length > 1) {
@@ -258,7 +257,7 @@ async function main(): Promise<void> {
   }
   const playedMs = Date.now() - started;
   const frames = await takeFrames(page);
-  const after = await spentSoFar(page);
+  const after = await spentSoFar(metrics);
   // The summary and its counters play after the run has ended.
   await page.waitForTimeout(3000);
 
