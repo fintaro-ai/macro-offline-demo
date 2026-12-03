@@ -3,6 +3,7 @@
 import { onCleanup, onMount, type ParentProps } from 'solid-js';
 import { isOriginalKit, useBrandStudio } from '../../studio/engine';
 import { onDemoShellRequest } from '../../ui/visibility';
+import { connectLiveAgent } from '../../webmcp/agent-bridge';
 import type { BrandsSnapshot } from '../core/script';
 import { createLiveAgent, exposeAgentApi } from '../runtime/agent';
 import { AGENT_UI_ATTRIBUTE } from '../runtime/targets';
@@ -27,6 +28,8 @@ export function LiveAgentProvider(props: ParentProps) {
   onMount(() => {
     onCleanup(exposeAgentApi(agent));
     onCleanup(
+    // The WebMCP tools play the catalogue's commands through this agent.
+    onCleanup(connectLiveAgent(agent));
       onDemoShellRequest((surface) => {
         if (surface === 'agent') agent.openPanel();
       })

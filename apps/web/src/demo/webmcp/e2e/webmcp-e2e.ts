@@ -104,6 +104,8 @@ const READ_TOOLS = [
 ];
 
 const REAL_API_ARGS = ['--enable-features=WebMCP'];
+/** A dev server under load takes minutes to serve the app's modules. */
+const BOOT_TIMEOUT_MS = 300_000;
 
 /**
  * The minimal model context: enough of the draft's `ModelContext` for a page
@@ -292,12 +294,12 @@ class PathRun {
     } catch (error) {
       problem = error instanceof Error ? error.message : String(error);
     }
-    this.checks.push({
-      name,
-      ok: problem === undefined,
-      ms: Date.now() - started,
-      detail: problem,
-    });
+    const ms = Date.now() - started;
+    this.checks.push({ name, ok: problem === undefined, ms, detail: problem });
+    // Progress on stderr; the report on stdout stays one JSON document.
+    console.error(
+      `[${this.api}] ${problem === undefined ? 'ok  ' : 'FAIL'} ${name} (${ms} ms)${problem ? `: ${problem}` : ''}`
+    );
     return problem === undefined;
   }
 
@@ -320,7 +322,7 @@ class PathRun {
 
   /** The demo is loaded, the live agent is there, the tools are built. */
   async settle(): Promise<void> {
-    await waitForDemo(this.page);
+    await waitForDemo(this.page, 600, BOOT_TIMEOUT_MS);
     await this.page.waitForFunction(
       () => {
         const demo = window.__MACRO_DEMO__;
@@ -855,8 +857,14 @@ async function runPath(
     await checkInspector(run, true);
     await checkLanguageSwitch(run, tools);
     return report;
+  } catch (error) {
+    // A crashed page or a boot that timed out: the report says so.
+    await run.check('the run reaches its end', async () =>
+      error instanceof Error ? error.message : String(error)
+    );
+    return report;
   } finally {
-    await context.close();
+    await context.close().catch(() => undefined);
   }
 }
 

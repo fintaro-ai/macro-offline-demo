@@ -7,10 +7,12 @@ import type {
 } from '../agent/core/catalogue';
 import {
   type AgentBridge,
+  type ConfirmAction,
   commandInputSchema,
   commandParams,
   commandToolName,
   createCommandTools,
+  isConsequential,
   type PerformResult,
 } from './command-tools';
 import { checkInput, ToolInputError } from './input';
@@ -60,8 +62,36 @@ function bridgeFor(
     now: () => NOW,
     perform,
     reloads: () => reloads,
+    busy: () => false,
+    stop: vi.fn(async () => undefined),
   };
 }
+
+/** A command as the catalogue would hold one that sends something. */
+const POST_IN_CHANNEL: AgentCommand = {
+  id: 'post-in-channel',
+  titleKey: 'demo.agentCommandShowArea',
+  exampleKeys: [],
+  keywords: [],
+  params: [
+    {
+      name: 'area',
+      labelKey: 'demo.agentParamArea',
+      kind: 'choice',
+      source: 'areas',
+      required: true,
+    },
+    {
+      name: 'text',
+      labelKey: 'demo.agentParamTitle',
+      kind: 'text',
+      required: true,
+    },
+  ],
+  touch: true,
+  reply: () => 'I post it.',
+  build: () => [],
+};
 
 const DONE: PerformResult = { status: 'done', reply: 'It is done.' };
 const NEVER_ASKED = () => Promise.resolve(true);
@@ -241,6 +271,108 @@ describe('tools generated from the live agent catalogue', () => {
       '"area" is required.'
     );
     expect(perform).not.toHaveBeenCalled();
+  });
+});
+
+describe('a command that sends or removes something', () => {
+  const sending = (
+    perform: AgentBridge['perform'],
+    confirm: ConfirmAction
+  ) => {
+    const bridge = {
+      ...bridgeFor(perform),
+      commands: () => [POST_IN_CHANNEL],
+    };
+    const [tool] = createCommandTools(bridge, confirm);
+    if (!tool) throw new Error('no tool was made');
+    return tool;
+  };
+  const INPUT = { area: 'mail', text: 'Angebot ist raus' };
+
+  it('is told from its id, and the rest of the catalogue is not', () => {
+    expect(isConsequential(POST_IN_CHANNEL)).toBe(true);
+    for (const id of ['reply-to-mail', 'send-mail', 'delete-task']) {
+      expect(isConsequential({ ...POST_IN_CHANNEL, id })).toBe(true);
+    }
+    for (const id of ['show-area', 'create-task', 'switch-brand']) {
+      expect(isConsequential(commandOf(id))).toBe(false);
+    }
+  });
+
+  it('tells agents so and says that the user is asked', () => {
+    const tool = sending(async () => DONE, NEVER_ASKED);
+    expect(tool.consequential).toBe(true);
+    expect(tool.kind).toBe('action');
+    expect(tool.description).toContain('asked to confirm in the page');
+  });
+
+  it('asks in the page with what would be sent, then plays it', async () => {
+    const perform = vi.fn(async () => DONE);
+    const confirm = vi.fn<ConfirmAction>(async () => true);
+    const outcome = await sending(perform, confirm).run(INPUT, signal());
+
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(confirm.mock.calls[0]?.[0].details).toEqual([
+      expect.stringContaining('E-Mail'),
+      expect.stringContaining('Angebot ist raus'),
+    ]);
+    expect(perform).toHaveBeenCalledOnce();
+    expect(outcome.ok).toBe(true);
+  });
+
+  it('plays nothing when the user declines', async () => {
+    const perform = vi.fn(async () => DONE);
+    const outcome = await sending(perform, async () => false).run(
+      INPUT,
+      signal()
+    );
+
+    expect(perform).not.toHaveBeenCalled();
+    expect(outcome.ok).toBe(false);
+    expect(outcome.text).toMatch(/^Declined/);
+  });
+
+  it('asks nobody when the arguments are wrong', async () => {
+    const confirm = vi.fn<ConfirmAction>(async () => true);
+    await expect(
+      sending(async () => DONE, confirm).run({ area: 'mail' }, signal())
+    ).rejects.toThrow('"text" is required.');
+    expect(confirm).not.toHaveBeenCalled();
+  });
+});
+
+describe('a call the agent cannot finish as asked', () => {
+  it('starts nothing while the live agent shows the user something else', async () => {
+    const tool = createCommandTools(
+      bridgeFor(async () => ({ status: 'busy', reply: '' })),
+      NEVER_ASKED
+    ).find((entry) => entry.name === 'show_area');
+
+    const outcome = await tool?.run({ area: 'tasks' }, signal());
+    expect(outcome?.ok).toBe(false);
+    expect(outcome?.text).toMatch(/^Not started/);
+  });
+
+  it('stops the live agent when the calling agent cancels', async () => {
+    let finish: (result: PerformResult) => void = () => undefined;
+    const bridge = bridgeFor(
+      () =>
+        new Promise<PerformResult>((resolve) => {
+          finish = resolve;
+        })
+    );
+    const tool = createCommandTools(bridge, NEVER_ASKED).find(
+      (entry) => entry.name === 'show_area'
+    );
+    const calling = new AbortController();
+
+    const pending = tool?.run({ area: 'tasks' }, calling.signal);
+    await Promise.resolve();
+    calling.abort();
+    expect(bridge.stop).toHaveBeenCalledOnce();
+
+    finish({ status: 'stopped', reply: '' });
+    expect((await pending)?.ok).toBe(false);
   });
 });
 

@@ -14,7 +14,7 @@ import { confirmInPage } from './confirm';
 import { watchDeclarativeForms } from './declarative';
 import { setWebMcp } from './instance';
 import { findModelContext } from './model-context';
-import { createReadTools } from './read-tools';
+import { type CurrentView, createReadTools } from './read-tools';
 import { createWebMcp, type WebMcp } from './runtime';
 import { registerWebMcpPanelSection } from './section';
 import type { DemoTool, ToolInput, ToolOutcome } from './types';
@@ -33,12 +33,18 @@ export type MacroDemoWebMcpApi = {
   call: (name: string, input?: ToolInput) => Promise<ToolOutcome>;
 };
 
+function liveAgentState(): CurrentView['liveAgent'] {
+  const bridge = liveAgentBridge();
+  if (!bridge) return 'unavailable';
+  return bridge.busy() ? 'running' : 'available';
+}
+
 function buildTools(): DemoTool[] {
   const bridge = liveAgentBridge();
   const readTools = createReadTools(() => ({
     store: getDemoStore(),
     now: () => new Date(),
-    view: () => readCurrentView(liveAgentBridge() ? 'available' : 'unavailable'),
+    view: () => readCurrentView(liveAgentState()),
   }));
   return bridge
     ? [...readTools, ...createCommandTools(bridge, confirmInPage)]

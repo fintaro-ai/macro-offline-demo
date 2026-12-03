@@ -26,8 +26,11 @@ import type {
 
 /** How a played command ended. */
 export type PerformResult = {
-  /** `nothing-to-do`: the page already was as asked. */
-  status: 'done' | 'failed' | 'stopped' | 'nothing-to-do';
+  /**
+   * `nothing-to-do`: the page already was as asked. `busy`: the agent is
+   * showing the visitor something else, so nothing was started.
+   */
+  status: 'done' | 'failed' | 'stopped' | 'nothing-to-do' | 'busy';
   /** What the agent said it does, in English. */
   reply: string;
   /** The step that failed, when one did. */
@@ -36,6 +39,10 @@ export type PerformResult = {
 
 /** What the tools need from the live agent (`agent-bridge.ts` provides it). */
 export type AgentBridge = {
+  /** The agent is playing something right now. */
+  busy: () => boolean;
+  /** Stops what the agent is playing. */
+  stop: () => Promise<void>;
   /** The catalogue's commands on this layout. */
   commands: () => readonly AgentCommand[];
   /** What the commands' choice parameters can name right now. */
@@ -60,17 +67,31 @@ export type ConfirmAction = (
 ) => Promise<boolean>;
 
 /**
- * Commands that send something to other people or remove something: the
- * visitor confirms each call in the page, and agents see
- * `consequentialHint`. A command the catalogue gains under one of these ids
- * is covered from the start.
+ * Words of a command id that say it sends something to other people or
+ * removes something (`post-in-channel`, `reply-to-mail`, `delete-task`).
+ * The visitor confirms each call of such a command in the page, and agents
+ * see `consequentialHint`. Going by the words covers a command from the
+ * moment the catalogue gains it.
  */
-const CONSEQUENTIAL_COMMANDS: ReadonlySet<string> = new Set([
-  'post-message',
-  'reply-mail',
-  'send-mail',
-  'delete-task',
+const CONSEQUENTIAL_WORDS: ReadonlySet<string> = new Set([
+  'post',
+  'send',
+  'reply',
+  'answer',
+  'forward',
+  'invite',
+  'share',
+  'publish',
+  'delete',
+  'remove',
+  'archive',
+  'trash',
 ]);
+
+/** Whether a command sends or removes something. */
+export function isConsequential(command: AgentCommand): boolean {
+  return command.id.split('-').some((word) => CONSEQUENTIAL_WORDS.has(word));
+}
 
 /** Ids that read well as enum values: `tasks`, `branding-studio`, `de`. */
 const PLAIN_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -250,6 +271,13 @@ function outcomeOf(result: PerformResult): ToolOutcome {
       data: result,
     };
   }
+  if (result.status === 'busy') {
+    return {
+      ok: false,
+      text: 'Not started: the live agent is showing the user something else right now. Try again once get_current_view says the live agent is available.',
+      data: result,
+    };
+  }
   if (result.status === 'stopped') {
     return {
       ok: false,
@@ -286,7 +314,7 @@ function commandTool(
   bridge: AgentBridge,
   confirm: ConfirmAction
 ): DemoTool {
-  const consequential = CONSEQUENTIAL_COMMANDS.has(command.id);
+  const consequential = isConsequential(command);
   const inputSchema = commandInputSchema(command, bridge.world());
 
   return {
@@ -345,7 +373,14 @@ function commandTool(
           text: `Started: ${reply}. The page reloads within a few seconds and registers its tools again; call get_current_view afterwards to check.`,
         };
       }
-      return outcomeOf(await bridge.perform(current, params));
+      // An agent that cancels its call takes the cursor off the page too.
+      const cancel = () => detach(bridge.stop(), 'the live agent stop');
+      signal.addEventListener('abort', cancel, { once: true });
+      try {
+        return outcomeOf(await bridge.perform(current, params));
+      } finally {
+        signal.removeEventListener('abort', cancel);
+      }
     },
   };
 }

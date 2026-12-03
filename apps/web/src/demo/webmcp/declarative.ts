@@ -70,6 +70,8 @@ export const DECLARATIVE_FORMS: readonly FormRecipe[] = [
 ];
 
 const ANNOTATED = 'data-demo-webmcp-form';
+/** A field whose `name` this module added. */
+const NAMED = 'data-demo-webmcp-named';
 /** How long DOM changes settle before the forms are looked for again. */
 const SCAN_DELAY_MS = 300;
 
@@ -91,6 +93,7 @@ function annotate(form: HTMLFormElement, recipe: FormRecipe): boolean {
     // A field the app already named keeps its name.
     if (!element?.getAttribute('name')) {
       element?.setAttribute('name', field.name);
+      element?.setAttribute(NAMED, '');
     }
     element?.setAttribute('toolparamdescription', field.description);
   }
@@ -98,6 +101,20 @@ function annotate(form: HTMLFormElement, recipe: FormRecipe): boolean {
   form.setAttribute('tooldescription', recipe.description);
   form.setAttribute(ANNOTATED, recipe.toolName);
   return true;
+}
+
+/** Leaves a form as the app rendered it. */
+function removeAnnotations(form: Element): void {
+  for (const field of form.querySelectorAll('[toolparamdescription]')) {
+    field.removeAttribute('toolparamdescription');
+    if (field.hasAttribute(NAMED)) {
+      field.removeAttribute('name');
+      field.removeAttribute(NAMED);
+    }
+  }
+  for (const name of ['toolname', 'tooldescription', ANNOTATED]) {
+    form.removeAttribute(name);
+  }
 }
 
 /** Annotates every recipe's form that is on the page and not annotated yet. */
@@ -154,9 +171,7 @@ export function watchDeclarativeForms(): () => void {
     clearTimeout(timer);
     document.removeEventListener('submit', answerAgentSubmit);
     for (const form of document.querySelectorAll(`form[${ANNOTATED}]`)) {
-      for (const name of ['toolname', 'tooldescription', ANNOTATED]) {
-        form.removeAttribute(name);
-      }
+      removeAnnotations(form);
     }
   };
 }

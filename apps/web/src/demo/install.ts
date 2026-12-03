@@ -49,6 +49,12 @@ function installAnalyticsStubs(): void {
   globals.fbq ??= () => undefined;
 }
 
+/** The workspace as WebMCP tools for AI agents in the browser (webmcp/). */
+async function offerWebMcpTools(): Promise<void> {
+  const webmcp = await import('./webmcp');
+  webmcp.installWebMcp();
+}
+
 /**
  * Loads every domain's handlers and seeds, then the world. A domain module
  * that fails to load is reported and skipped; the others still run.
@@ -76,6 +82,9 @@ async function loadDemo(store: DemoStore): Promise<void> {
     hooks: loadHooks(),
     persistence: isStudioOnboardingPreview() ? memoryPersistence() : undefined,
   });
+
+  // Not in a Branding Studio device frame: agents see the top page's tools.
+  if (window.parent === window) detach(offerWebMcpTools(), 'webmcp tools');
 
   for (const delayMs of DATABASE_INVENTORY_DELAYS_MS) {
     setTimeout(
