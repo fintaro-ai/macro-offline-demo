@@ -4721,7 +4721,7 @@ export default {
     shellTrigger: 'Demo',
     shellTriggerLabel: 'Demo-Steuerung öffnen',
     shellMenuItem: 'Demo-Steuerung',
-    panelTitle: 'Macro Demo',
+    panelTitle: 'Macro-Demo',
     panelSubtitle: 'Alpenblick Software GmbH · läuft offline in diesem Browser',
     panelLanguage: 'Sprache',
     languageGerman: 'Deutsch',
@@ -4735,7 +4735,7 @@ export default {
     panelSession: 'Neu beginnen',
     panelRestart: 'Demo neu starten',
     panelOnboarding: 'Onboarding erneut starten',
-    panelSignOut: 'Abmelden und Login zeigen',
+    panelSignOut: 'Abmelden und Anmeldeseite zeigen',
     panelReset: 'Demo-Daten zurücksetzen',
     panelAbout: 'Über diese Demo',
     panelPreparing: 'Die Demo wird vorbereitet…',
@@ -4745,12 +4745,12 @@ export default {
     resetConfirm: 'Zurücksetzen',
     cancel: 'Abbrechen',
     close: 'Schließen',
-    startTitle: 'Macro Demo · Alpenblick Software GmbH',
+    startTitle: 'Macro-Demo · Alpenblick Software GmbH',
     startDescription:
       'Der vollständige Arbeitsbereich einer fiktiven Softwarefirma aus Wien. Wählen Sie Sprache, Einstieg und Marke.',
     startLanguage: 'Sprache',
     startMode: 'Einstieg',
-    startWorkspace: 'Arbeitsbereich ansehen',
+    startWorkspace: 'Arbeitsbereich erkunden',
     startWorkspaceDescription:
       'Angemeldet als Lena Hofer, Geschäftsführerin, mit der Arbeit des ganzen Teams.',
     startOnboarding: 'Mit Onboarding starten',
@@ -4794,10 +4794,10 @@ export default {
     guide1Title: 'Home: Was heute wichtig ist',
     guide1Summary: 'Fokus, Erwähnungen, Termine',
     guide1Story:
-      'Montagmorgen in Wien: Lena Hofer öffnet Macro und sieht auf einen Blick, was heute zählt – neue Erwähnungen, Kundenmails, fällige Aufgaben und die Termine des Tages. Statt fünf Werkzeuge nacheinander zu öffnen, beginnt der Tag an einem Ort.',
+      'Montagmorgen in Wien: Lena Hofer öffnet Macro und sieht auf einen Blick, was heute zählt – neue Erwähnungen, E-Mails von Kunden, fällige Aufgaben und die Termine des Tages. Statt fünf Werkzeuge nacheinander zu öffnen, beginnt der Tag an einem Ort.',
     guide1Step1Title: 'Fokus statt Postfach-Chaos',
     guide1Step1Body:
-      'Home sammelt Erwähnungen, Nachrichten, E-Mails und Aufgaben in einer Liste. Signal zeigt, was Ihre Aufmerksamkeit braucht; Noise wartet, bis Sie Zeit haben.',
+      'Home sammelt Erwähnungen, Nachrichten, E-Mails und Aufgaben in einer Liste. „Wichtig“ zeigt, was Ihre Aufmerksamkeit braucht; „Sonstiges“ wartet, bis Sie Zeit haben.',
     guide1Step2Title: 'Der Tag im Überblick',
     guide1Step2Body:
       'Daneben sehen Sie die Termine des Tages und starten direkt mit dem KI-Assistenten, etwa: „Bereite mich auf das Gespräch mit Donautal vor.“',
@@ -4814,18 +4814,18 @@ export default {
     guide2Step2Entry: 'Öffnen Sie #vertrieb, um fortzufahren',
     guide2Step3Title: 'Schreiben, erwähnen, verknüpfen',
     guide2Step3Body:
-      'Mit @ erwähnen Sie Kolleginnen, Agenten oder Dokumente. Tipp: Unter „Live-Ereignisse“ in der Demo-Steuerung schreibt Ihnen eine Kollegin in Echtzeit.',
-    guide3Title: 'E-Mail mit Signal und Noise',
+      'Mit @ erwähnen Sie Teammitglieder, Agenten oder Dokumente. Tipp: Unter „Live-Ereignisse“ in der Demo-Steuerung schreibt Ihnen eine Kollegin in Echtzeit.',
+    guide3Title: 'E-Mail mit „Wichtig“ und „Sonstiges“',
     guide3Summary: 'Kundenanfragen zuerst, Newsletter später',
     guide3Story:
-      'Die Rückfrage der Donautal Logistik AG zum Angebot und die Ausschreibungsunterlagen der Stadtwerke Feldkirch landen oben in Signal; Branchen-Newsletter warten in Noise. Antworten entwirft der KI-Assistent im Kontext des Kunden – Sie prüfen und senden.',
+      'Die Rückfrage der Donautal Logistik AG zum Angebot und die Ausschreibungsunterlagen der Stadtwerke Feldkirch landen oben unter „Wichtig“; Branchen-Newsletter warten unter „Sonstiges“. Antworten entwirft der KI-Assistent im Kontext des Kunden – Sie prüfen und senden.',
     guide3Step1Title: 'Kundenanfragen zuerst',
     guide3Step1Body:
-      'Signal trennt, was eine Antwort braucht, von Newslettern und Benachrichtigungen. So geht keine Kundenanfrage im Rauschen unter.',
+      '„Wichtig“ trennt, was eine Antwort braucht, von Newslettern und Benachrichtigungen. So geht keine Kundenanfrage im Rauschen unter.',
     guide3Step1Entry: 'Öffnen Sie den Posteingang, um fortzufahren',
     guide3Step2Title: 'Antwort mit KI-Entwurf',
     guide3Step2Body:
-      'Öffnen Sie die Mail von Donautal und lassen Sie den Assistenten eine Antwort entwerfen – auf Basis des Angebots und des bisherigen Verlaufs.',
+      'Öffnen Sie die E-Mail von Donautal und lassen Sie den Assistenten eine Antwort entwerfen – auf Basis des Angebots und des bisherigen Verlaufs.',
     guide4Title: 'Dokumente gemeinsam bearbeiten',
     guide4Summary: 'Angebot, DSGVO-Verzeichnis, Kommentare, Versionen',
     guide4Story:
@@ -4839,7 +4839,7 @@ export default {
     guide5Title: 'Aufgaben und Projekte',
     guide5Summary: 'Release 4.3, ISO 27001, Board und Liste',
     guide5Story:
-      'Release 4.3 „Gletscher“ und die ISO-27001-Zertifizierung laufen parallel. Jede Aufgabe hat eine Verantwortliche, ein Fälligkeitsdatum und einen Status – auf dem Board, in der Liste oder im Zeitplan.',
+      'Release 4.3 „Gletscher“ und die ISO-27001-Zertifizierung laufen parallel. Jede Aufgabe hat eine zuständige Person, ein Fälligkeitsdatum und einen Status – auf dem Board, in der Liste oder im Zeitplan.',
     guide5Step1Title: 'Projekte im Blick',
     guide5Step1Body:
       'Projekte wie Release 4.3, Expansion Deutschland 2027 und ISO/IEC 27001 & NIS2 bündeln die Arbeit mehrerer Teams.',
@@ -4850,9 +4850,9 @@ export default {
     guide5Step3Body:
       'Mit Labels und gespeicherten Ansichten bekommt jedes Team seinen eigenen Blick auf dieselben Aufgaben.',
     guide6Title: 'CRM und Vertriebspipeline',
-    guide6Summary: 'Deals in Euro, Phasen, Kontakte, Mailverlauf',
+    guide6Summary: 'Deals in Euro, Phasen, Kontakte, E-Mail-Verlauf',
     guide6Story:
-      'Vertrieb DACH auf einen Blick: Donautal Logistik (113.760 €), Stadtwerke Feldkirch (84.000 €) und Hofmann Maschinenbau (66.000 €) in ihren Phasen. Am Kunden sehen Sie Kontakte, Termine und den gesamten Mailverlauf – ohne etwas ins CRM zu kopieren.',
+      'Vertrieb DACH auf einen Blick: Donautal Logistik (113.760 €), Stadtwerke Feldkirch (84.000 €) und Hofmann Maschinenbau (66.000 €) in ihren Phasen. Beim Kunden sehen Sie Kontakte, Termine und den gesamten E-Mail-Verlauf – ohne etwas ins CRM zu kopieren.',
     guide6Step1Title: 'Unternehmen und Kontakte',
     guide6Step1Body:
       'Alle Kunden, Interessenten und Partner mit ihren Ansprechpersonen – von der Brauerei Kaltenbach bis zur Kanzlei Pichler & Partner.',
@@ -4862,14 +4862,15 @@ export default {
     guide7Title: 'Kalender und Buchungslinks',
     guide7Summary: 'Jour fixe, Kundentermine, Erstgespräch 30 min',
     guide7Story:
-      'Jour fixe am Montag um 9:30, Sprint-Review am Donnerstag, der Videotermin mit Donautal und der Termin bei der Moser Steuerberatung: Alle Kalender in einer Ansicht. Neue Kundinnen buchen über den Link „Erstgespräch 30 min“ selbst einen freien Termin.',
+      'Jour fixe am Montag um 9:30, Sprint-Review am Donnerstag, der Videotermin mit Donautal und der Termin bei der Moser Steuerberatung: alle Kalender in einer Ansicht. Neue Kunden buchen über den Link „Erstgespräch 30 min“ selbst einen freien Termin.',
     guide7Step1Title: 'Die Woche im Griff',
     guide7Step1Body:
       'Termine mit Gästen, Videolink und Notizen; die Diskussion zu einem Termin bleibt beim Termin.',
     guide7Step2Title: 'Verfügbarkeit teilen',
     guide7Step2Body:
       'Kopieren Sie freie Zeiten in eine E-Mail oder teilen Sie den Buchungslink „Erstgespräch 30 min“.',
-    guide7Step2Entry: 'Blenden Sie die Kalenderleiste ein, um fortzufahren',
+    guide7Step2Entry:
+      'Blenden Sie die Kalender-Seitenleiste ein, um fortzufahren',
     guide8Title: 'KI-Assistent und Agenten',
     guide8Summary: 'Protokolle, Angebotsvergleich, Support-Triage',
     guide8Story:
@@ -4887,26 +4888,26 @@ export default {
       'Jeden Montag um 8:00 liegt der Wochenbericht Vertrieb bereit, jeden Morgen um 7:30 eine Zusammenfassung des Posteingangs, und freitags prüft eine Routine offene Angebote. Wiederkehrende Arbeit läuft zuverlässig, ohne dass jemand daran denken muss.',
     guide9Step1Title: 'Geplante Routinen',
     guide9Step1Body:
-      'Jede Routine hat einen Zeitplan, einen Auftrag in Klartext und eine Liste ihrer Läufe mit Ergebnissen.',
+      'Jede Routine hat einen Zeitplan, eine Anweisung in normaler Sprache und eine Liste ihrer Läufe mit den Ergebnissen.',
     guide10Title: 'Teams, Rechte und Datenschutz',
     guide10Summary: 'Rollen, Freigaben, Gastzugang, DSGVO',
     guide10Story:
       'Rollen für Inhaberin, Admins und Mitglieder, Freigaben pro Dokument und Kanal sowie Gastzugang für Partner wie die Kanzlei Pichler & Partner. Für die DSGVO dokumentiert Alpenblick seine Verarbeitungen im Verarbeitungsverzeichnis. (Demo-Text, keine Rechtsberatung.)',
     guide10Step1Title: 'Mitglieder und Rollen',
     guide10Step1Body:
-      'Hier verwalten Admins Rollen, Lizenzen und Einladungen. Den Zugriff auf das CRM steuern Sie pro Person.',
+      'Hier verwalten Admins Rollen, Plätze und Einladungen. Der Zugriff auf das CRM lässt sich pro Person festlegen.',
     guide11Title: 'Onboarding neuer Mitarbeitender',
     guide11Summary: 'Einladung, Checkliste, Einstellungen',
     guide11Story:
       'Clara Neumann fängt am Montag an. Sie erhält eine Einladung, richtet in wenigen Schritten Postfach, Werkzeuge und Team ein und findet die Onboarding-Checkliste in Drive. Erleben Sie das Onboarding selbst – aus Claras Sicht.',
     guide11Action: 'Onboarding als Clara starten',
-    guide11Step1Title: 'Kolleginnen einladen',
+    guide11Step1Title: 'Kolleginnen und Kollegen einladen',
     guide11Step1Body:
       'Mit „Einladen“ erhalten neue Mitarbeitende ihren Zugang; ein Einladungslink funktioniert für eine ganze Abteilung.',
     guide12Title: 'Experimentelle Funktionen',
     guide12Summary: 'Feature-Flags und offene Upstream-Pull-Requests',
     guide12Story:
-      'Diese Demo schaltet alle experimentellen Funktionen ein und enthält Upstream-Änderungen, die noch geprüft werden. „Über diese Demo“ listet jedes Feature-Flag und jeden integrierten Pull Request.',
+      'Diese Demo schaltet alle experimentellen Funktionen ein und enthält Upstream-Änderungen, die noch geprüft werden. „Über diese Demo“ führt jedes Feature-Flag und jeden integrierten Pull Request auf.',
     guide12Action: 'Flags und Pull Requests anzeigen',
     guide12Step1Title: 'Vorschläge für Sie',
     guide12Step1Body:
@@ -4930,7 +4931,7 @@ export default {
     aboutTabFlags: 'Feature-Flags',
     aboutVersion: 'App-Version',
     aboutUpstream: 'Upstream-Stand',
-    aboutUpstreamValue: '{{repo}} main bei {{commit}}, {{date}}',
+    aboutUpstreamValue: '{{repo}} main, Stand {{commit}}, {{date}}',
     aboutPullRequests: 'Integrierte Pull Requests',
     aboutPullRequestsValue: {
       one: '{{count}} von {{total}} offenen Upstream-Pull-Requests',
@@ -4967,7 +4968,7 @@ export default {
     aboutStatusSkipped: 'Übersprungen',
     aboutFlagsFilter: 'Flags filtern',
     aboutFlagsNote:
-      'Demo-Versionen entscheiden jedes Flag ohne PostHog: Namen mit enable sind an, Namen mit disable aus, bis auf wenige begründete Ausnahmen.',
+      'Demo-Versionen entscheiden jedes Flag ohne PostHog: Namen, die mit enable beginnen, sind an, Namen, die mit disable beginnen, sind aus – bis auf wenige dokumentierte Ausnahmen.',
     aboutFlagOn: 'An',
     aboutFlagOff: 'Aus',
     aboutNoFlags: 'Kein Flag passt',
@@ -6833,7 +6834,7 @@ export default {
   notificationsInbox: {
     browserPromptTitle: 'Benachrichtigungen aktivieren',
     browserPromptBody:
-      'Erhalten Sie Hinweise auf neue Nachrichten, Erwähnungen, Kommentare und E-Mails.',
+      'Lassen Sie sich über neue Nachrichten, Erwähnungen, Kommentare und E-Mails benachrichtigen.',
     browserPromptEnable: 'Aktivieren',
     accessGranted: 'Zugriff gewährt',
     accessDenied: 'Zugriffsanfrage abgelehnt',
@@ -8984,11 +8985,12 @@ export default {
     continueWithApple: 'Weiter mit Apple',
     continueWithEmail: 'Weiter mit E-Mail',
     codeHint: 'Wir senden Ihnen einen Einmalcode zur Bestätigung.',
-    emailPlaceholder: 'sie@firma.at',
+    emailPlaceholder: 'name@firma.de',
     passwordPlaceholder: 'Passwort',
     continue: 'Weiter',
     backToSignIn: 'Zurück zur Anmeldung',
-    codeSentTo: 'Geben Sie den 6-stelligen Code ein, den wir gesendet haben an',
+    codeSentTo:
+      'Geben Sie den 6-stelligen Code ein, den wir an diese Adresse gesendet haben:',
     noCode: 'Keinen Code erhalten?',
     resend: 'Erneut senden',
     resendIn: 'Erneut senden ({{seconds}})',
@@ -9031,12 +9033,12 @@ export default {
       'Passen Sie Ihre Filter an oder setzen Sie sie zurück, um mehr Ergebnisse zu sehen.',
     welcome: 'Willkommen in Home',
     welcomeBody:
-      'Hier erscheinen Ihre letzte Arbeit und Benachrichtigungen. Verbinden Sie Ihre E-Mail, um auch Ihren Posteingang einzubeziehen.',
+      'Hier erscheinen Ihre zuletzt bearbeiteten Inhalte und Ihre Benachrichtigungen. Verbinden Sie Ihr E-Mail-Konto, um auch Ihren Posteingang einzubeziehen.',
     connectEmail: 'E-Mail verbinden',
-    noNoise: 'Nichts Sonstiges',
+    noNoise: 'Nichts unter „Sonstiges“',
     noNoiseBody:
       'Hier sammeln sich weniger wichtige Einträge wie Newsletter und Benachrichtigungen.',
-    noNoiseBodyClear: 'Gerade gibt es nichts zu erledigen.',
+    noNoiseBodyClear: 'Gerade gibt es nichts aufzuräumen.',
     noActivity: 'Noch keine Aktivität',
     noActivityBody:
       'Hier erscheinen Ihre letzten Dokumente, gesendeten E-Mails, KI-Chats und Benachrichtigungen.',
@@ -9063,14 +9065,14 @@ export default {
     filterProjects: 'Projekte',
     filterGithub: 'GitHub',
     filterCalendar: 'Kalender',
-    searchHome: 'Startseite durchsuchen',
+    searchHome: 'Home durchsuchen',
   },
   onboarding: {
     back: 'Zurück zum vorherigen Schritt',
     readMore: 'Mehr erfahren',
     continue: 'Weiter',
     skipForNow: 'Vorerst überspringen',
-    bypass: 'Überspringen',
+    bypass: 'Umgehen',
     createWorkspace: 'Erstellen Sie Ihren Arbeitsbereich',
     createWorkspaceBody:
       'Wählen Sie die Farbe Ihres Arbeitsbereichs. Als Nächstes verbinden Sie Konten und laden Ihr Team ein.',
@@ -9087,7 +9089,7 @@ export default {
     whichFeatures: 'Welche Funktionen möchten Sie zuerst ausprobieren?',
     whichFeaturesBody:
       'Wählen Sie so viele, wie Sie möchten. Den Rest können Sie jederzeit ausprobieren.',
-    featuresToTry: 'Funktionen zum Ausprobieren',
+    featuresToTry: 'Funktionen, die Sie zuerst ausprobieren',
     featuresConnected: '{{features}}, verbunden in Macro',
     featureEmail: 'E-Mail',
     featureChat: 'Chat',
@@ -9112,7 +9114,7 @@ export default {
     auditedSecurity: 'Geprüfte Sicherheit',
     trustTitle: 'Ein Arbeitsbereich, der Ihr Vertrauen verdient.',
     trustBody:
-      'Wir verkaufen Ihre Daten nicht und trainieren keine KI damit. Unsere Verträge mit OpenAI und Anthropic sichern, dass keine Daten gespeichert werden. Prüfen Sie Berechtigungen und trennen Sie Verbindungen jederzeit.',
+      'Wir verkaufen Ihre Daten nicht und trainieren keine KI damit. Unsere Verträge mit OpenAI und Anthropic schließen jede Datenspeicherung aus. Prüfen Sie Berechtigungen und trennen Sie Verbindungen jederzeit.',
     checkingConnection: 'Verbindung wird geprüft…',
     openingGoogle: 'Google wird geöffnet…',
     openingMicrosoft: 'Microsoft wird geöffnet…',
@@ -9205,7 +9207,8 @@ export default {
     monochromeIcons: 'Einfarbige Symbole',
     monochromeIconsBody: 'In der ganzen App einfarbige Symbole verwenden.',
     showTooltips: 'Tooltips anzeigen',
-    showTooltipsBody: 'Hinweise beim Überfahren von Schaltflächen anzeigen.',
+    showTooltipsBody:
+      'Hinweise beim Überfahren von Schaltflächen und Bedienelementen anzeigen.',
     copyTheme: 'Design kopieren',
     copyNamed: '{{name}} kopieren',
     editTheme: 'Design bearbeiten',
@@ -9277,7 +9280,7 @@ export default {
       'Wählen Sie einen Zeitraum, kopieren Sie Ihre freien Zeiten und fügen Sie sie in eine Nachricht oder E-Mail ein. Belegte Termine aus allen verbundenen Kalendern werden berücksichtigt.',
     calendarPeriodTitle: 'Wählen Sie Ihre Wochenansicht',
     calendarPeriodBody:
-      'Wechseln Sie zwischen Tag, Woche, Monat und Agenda. Blättern Sie durch die Daten, ohne Ihre verbundenen Kalender zu verlieren.',
+      'Wechseln Sie zwischen Tag, Woche, Monat und Agenda. Blättern Sie durch die Tage, ohne Ihre verbundenen Kalender aus dem Blick zu verlieren.',
     calendarGridTitle: 'Die Unterhaltung beim Termin',
     calendarGridBody:
       'Öffnen Sie einen Termin, um Teilnehmende und Besprechungsdetails zu sehen. Treten Sie dem Anruf zur passenden Zeit direkt aus dem Termin bei.',
@@ -9320,7 +9323,7 @@ export default {
     documentsVideo: 'Macro Docs',
     documentsConnector: 'Notion',
     documentsEntry:
-      'Blenden Sie die Dokumente-Seitenleiste ein, um fortzufahren',
+      'Blenden Sie die Seitenleiste „Dokumente“ ein, um fortzufahren',
     documentsIdeasTitle: 'Ein Ort für Ihre Ideen',
     documentsIdeasBody:
       'Erstellen Sie ein Dokument oder holen Sie vorhandene Dateien in Macro. Mit Suche und Filtern finden Sie sie wieder.',
@@ -9333,7 +9336,8 @@ export default {
     companiesTitle: 'Kunden',
     companiesConnector: 'HubSpot oder Attio',
     companiesVideo: 'Teams und CRM in Macro',
-    companiesEntry: 'Blenden Sie die Kunden-Seitenleiste ein, um fortzufahren',
+    companiesEntry:
+      'Blenden Sie die Seitenleiste „Kunden“ ein, um fortzufahren',
     companiesRecordsTitle: 'Unternehmen und Personen',
     companiesRecordsBody:
       'Unter Unternehmen finden Sie alle Kunden Ihres Teams, unter Personen deren Kontakte aus allen Teams.',
