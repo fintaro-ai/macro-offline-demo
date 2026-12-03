@@ -1,4 +1,5 @@
 import { EntityAppearanceTrigger } from '@app/features/entity-appearance/entity-appearance';
+import { t } from '@app/lib/i18n';
 import { HeaderActionGroup } from '@components/app/HeaderActionGroup';
 import {
   SplitHeaderLeft,
