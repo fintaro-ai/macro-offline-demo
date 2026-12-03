@@ -5,7 +5,7 @@
  *
  *   bun src/demo/webmcp/e2e/webmcp-e2e.ts http://localhost:3005/ \
  *     [--api=double,real,none,legacy] [--locale=de|en] \
- *     [--out=<screenshot dir>] [--json=<report file>]
+ *     [--out=<screenshot dir>] [--json=<report file>] [--boot-timeout=<seconds>]
  *
  * It runs once per API path:
  *
@@ -104,8 +104,6 @@ const READ_TOOLS = [
 ];
 
 const REAL_API_ARGS = ['--enable-features=WebMCP'];
-/** A dev server under load takes minutes to serve the app's modules. */
-const BOOT_TIMEOUT_MS = 300_000;
 
 /**
  * The minimal model context: enough of the draft's `ModelContext` for a page
@@ -195,6 +193,12 @@ function argument(name: string): string | undefined {
   return process.argv
     .find((arg) => arg.startsWith(prefix))
     ?.slice(prefix.length);
+}
+
+/** A dev server on a busy machine takes minutes to hand the app's modules out. */
+function bootTimeoutMs(): number {
+  const seconds = Number(argument('boot-timeout') ?? 300);
+  return (Number.isFinite(seconds) && seconds > 0 ? seconds : 300) * 1000;
 }
 
 function shellUrl(baseUrl: string, locale: Locale, route: string): string {
@@ -322,7 +326,7 @@ class PathRun {
 
   /** The demo is loaded, the live agent is there, the tools are built. */
   async settle(): Promise<void> {
-    await waitForDemo(this.page, 600, BOOT_TIMEOUT_MS);
+    await waitForDemo(this.page, 600, bootTimeoutMs());
     await this.page.waitForFunction(
       () => {
         const demo = window.__MACRO_DEMO__;
@@ -625,6 +629,49 @@ function sampleInput(tool: ListedTool): Record<string, string> {
   );
 }
 
+/**
+ * The question itself, whatever the catalogue holds: it shows what would be
+ * done and answers with the button the visitor presses.
+ */
+async function checkConfirmationDialog(run: PathRun): Promise<void> {
+  const { page } = run;
+  const ask = async (button: 'first' | 'last') => {
+    const pending = page.evaluate(
+      () =>
+        window.__MACRO_DEMO__?.webmcp?.confirm('WebMCP-Probe senden', [
+          'Kanal: #vertrieb',
+          'Text: Angebot ist raus',
+        ]) ?? Promise.resolve(undefined)
+    );
+    const question = page.locator('[data-demo-webmcp-confirm]');
+    await question.waitFor({ state: 'visible', timeout: 15_000 });
+    const text = (await question.textContent()) ?? '';
+    if (button === 'last') await run.shot('confirm-question');
+    const buttons = page
+      .locator('[role="dialog"], [role="alertdialog"]')
+      .filter({ has: question })
+      .getByRole('button');
+    await (button === 'last' ? buttons.last() : buttons.first()).click();
+    await question.waitFor({ state: 'hidden', timeout: 15_000 });
+    return { answer: await pending, text };
+  };
+
+  await run.check(
+    'the confirmation shows what would be sent and takes a no',
+    async () => {
+      const { answer, text } = await ask('first');
+      if (!/#vertrieb/.test(text) || !/Angebot ist raus/.test(text)) {
+        return `the question lacks the details: ${text}`;
+      }
+      return answer === false ? undefined : `declining answered ${answer}`;
+    }
+  );
+  await run.check('the confirmation takes a yes', async () => {
+    const { answer } = await ask('last');
+    return answer === true ? undefined : `allowing answered ${answer}`;
+  });
+}
+
 /** A sending tool asks in the page; declining leaves everything as it was. */
 async function checkConfirmation(
   run: PathRun,
@@ -853,6 +900,7 @@ async function runPath(
     if (api === 'legacy') return report;
 
     await checkReadTools(run);
+    await checkConfirmationDialog(run);
     await checkActionTools(run, tools);
     await checkInspector(run, true);
     await checkLanguageSwitch(run, tools);

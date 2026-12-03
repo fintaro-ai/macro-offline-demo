@@ -22,10 +22,7 @@ import {
   companiesTable,
   contactsTable,
 } from '../handlers/calendar-contacts-crm/crm/model';
-import {
-  companyStageId,
-  teamStages,
-} from '../handlers/calendar-contacts-crm/crm/properties';
+import { pipelineEntriesFor } from '../handlers/calendar-contacts-crm/crm/pipeline-entries';
 import {
   type DemoViewer,
   viewerOf,
@@ -66,6 +63,7 @@ import {
   dateOf,
   numberOf as numberValueOf,
   optionLabel,
+  type PropertyValue,
   valueOf as propertyValueOf,
   referenceIds,
   selectIds,
@@ -903,9 +901,57 @@ function listCalendarEvents(
 
 // --- CRM ------------------------------------------------------------------------
 
+/** A row of a CRM pipeline that references a record (`crm/pipelines.ts`). */
+type PipelineEntry = {
+  pipeline: { name: string };
+  cells: {
+    column: { options: { id: string; value: { value: string } }[] };
+    value: PropertyValue | null;
+  }[];
+};
+
+function isPipelineEntry(entry: unknown): entry is PipelineEntry {
+  return (
+    typeof entry === 'object' &&
+    entry !== null &&
+    'pipeline' in entry &&
+    'cells' in entry &&
+    Array.isArray(entry.cells)
+  );
+}
+
+/** The stage column of a pipeline row: its first column with options. */
+function stageCell(entry: PipelineEntry) {
+  return entry.cells.find((cell) => cell.column.options.length > 0);
+}
+
+/**
+ * The company's deal: its row in the first pipeline the viewer sees it in,
+ * with the stage as the pipeline board names it. Where no pipeline holds the
+ * company (or the demo serves none), the stage is the one the company was
+ * seeded with, by its key (`proposal`).
+ */
+function dealOf(store: DemoStore, company: CrmCompanyRow) {
+  const entry = pipelineEntriesFor(store, company.id, 'company').find(
+    isPipelineEntry
+  );
+  const cell = entry ? stageCell(entry) : undefined;
+  if (!entry || !cell) {
+    const stage = company.stage ?? '';
+    return { pipeline: '', stage, stages: stage ? [stage] : [] };
+  }
+
+  const stageId = selectIds(cell.value)[0];
+  const options = cell.column.options;
+  return {
+    pipeline: entry.pipeline.name,
+    stage: options.find((option) => option.id === stageId)?.value.value ?? '',
+    stages: options.map((option) => option.value.value),
+  };
+}
+
 function companyFacts(store: DemoStore, company: CrmCompanyRow) {
-  const stageId = companyStageId(store, company.id);
-  const stage = teamStages(store).find((option) => option.id === stageId);
+  const deal = dealOf(store, company);
   const revenue = numberValueOf(
     propertyValueOf(store, company.id, SYS.REVENUE)
   );
@@ -915,7 +961,9 @@ function companyFacts(store: DemoStore, company: CrmCompanyRow) {
   return {
     id: company.id,
     name: clip(company.name, NAME_LENGTH),
-    stage: stage?.label ?? '',
+    pipeline: deal.pipeline,
+    stage: deal.stage,
+    stages: deal.stages,
     dealValueEur: revenue ?? company.revenue,
     owner: personName(owner ?? company.ownerId),
     city: company.city,
@@ -930,6 +978,7 @@ function companyFields(company: CompanyFacts): Fields {
   return [
     ['company', company.name],
     ['deal stage', company.stage],
+    ['pipeline', company.pipeline],
     ['deal value (EUR)', company.dealValueEur],
     ['owner', company.owner],
     ['city', company.city],
@@ -954,20 +1003,22 @@ function listCrmCompanies(
   const { store } = context;
   const stage = textOf(input, 'stage');
   const query = textOf(input, 'query');
-  const companies = visibleCompanies(store)
-    .map((company) => companyFacts(store, company))
-    .filter(
-      (company) =>
-        (!stage || foldName(company.stage) === foldName(stage)) &&
-        matchesWords(
-          `${company.name} ${company.city} ${company.industry}`,
-          query
-        )
-    );
+  const all = visibleCompanies(store).map((company) =>
+    companyFacts(store, company)
+  );
+  // Every stage a deal can be in, in the pipelines' order.
+  const stages = [...new Set(all.flatMap((company) => company.stages))].join(
+    ', '
+  );
+  const companies = all.filter(
+    (company) =>
+      (!stage || foldName(company.stage) === foldName(stage)) &&
+      matchesWords(
+        `${company.name} ${company.city} ${company.industry}`,
+        query
+      )
+  );
   const shown = companies.slice(0, limitOf(input));
-  const stages = teamStages(store)
-    .map((option) => option.label)
-    .join(', ');
 
   return {
     ok: true,
@@ -1302,7 +1353,7 @@ const READ_SPECS: readonly ReadSpec[] = [
       stage: {
         type: 'string',
         description:
-          'A deal stage exactly as the page names it (the answer lists them).',
+          'A deal stage exactly as an answer of this tool names it (it lists them).',
         maxLength: 60,
       },
       query: {

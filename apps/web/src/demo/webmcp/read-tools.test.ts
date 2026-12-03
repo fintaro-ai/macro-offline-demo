@@ -180,9 +180,17 @@ describe('the read tools over the seeded German workspace', () => {
 
   it('lists CRM companies with their deal stage and reads one with its contacts', async () => {
     const list = await call('list_crm_companies', { query: 'Donautal' });
-    const data = list.data as Listed<{ name: string; stage: string }>;
+    const data = list.data as Listed<{
+      name: string;
+      stage: string;
+      pipeline: string;
+    }>;
     expect(data.items[0]?.name).toBe('Donautal Logistik AG');
-    expect(data.items[0]?.stage).not.toBe('');
+    // No pipeline is served here: the stage is the seeded one, by its key.
+    expect(data.items[0]?.stage).toMatch(/^[a-z]+$/);
+    expect(data.items[0]?.pipeline).toBe('');
+    expect(list.text).toContain(`Deal stages: `);
+    expect(list.text).toContain(`deal stage: ${data.items[0]?.stage}`);
 
     const byStage = await call('list_crm_companies', {
       stage: data.items[0]?.stage ?? '',

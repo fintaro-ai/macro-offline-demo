@@ -31,6 +31,8 @@ export type MacroDemoWebMcpApi = {
   };
   /** Runs a tool the way the inspector does. */
   call: (name: string, input?: ToolInput) => Promise<ToolOutcome>;
+  /** Asks the question a sending tool asks; resolves with the answer. */
+  confirm: (action: string, details?: readonly string[]) => Promise<boolean>;
 };
 
 function liveAgentState(): CurrentView['liveAgent'] {
@@ -65,6 +67,8 @@ function exposeTestApi(runtime: WebMcp): () => void {
         .map(({ name, kind, consequential }) => ({ name, kind, consequential })),
     }),
     call: (name, input = {}) => runtime.call(name, input, 'inspector'),
+    confirm: (action, details = []) =>
+      confirmInPage({ action, details }, new AbortController().signal),
   };
   demo.webmcp = api;
   return () => {
