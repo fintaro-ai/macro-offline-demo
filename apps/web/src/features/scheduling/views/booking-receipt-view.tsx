@@ -1,9 +1,11 @@
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button, cn } from '@ui';
 import { createSignal, Show } from 'solid-js';
+import { BookingAddToCalendar } from '../components/booking-add-to-calendar';
 import { RescheduleForm } from '../components/reschedule-form';
 import { bookingAbandoned } from '../core/booking-list';
 import type { Booking, BookingReceipt } from '../core/types';
+import { useBookingQuickWins } from '../primitives/booking-quick-wins';
 
 export function BookingReceiptView(props: {
   receipt?: BookingReceipt;
@@ -22,6 +24,7 @@ export function BookingReceiptView(props: {
   const [rescheduling, setRescheduling] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal('');
+  const quickWins = useBookingQuickWins();
   const cancel = async () => {
     if (busy()) return;
     setError('');
@@ -115,6 +118,15 @@ export function BookingReceiptView(props: {
                   </dd>
                 </dl>
               </div>
+              <Show
+                when={
+                  quickWins() &&
+                  (r().booking.status === 'confirmed' ||
+                    r().booking.status === 'pending')
+                }
+              >
+                <BookingAddToCalendar booking={r().booking} />
+              </Show>
               <p class="mt-5 text-sm text-ink-muted">
                 {r().booking.status === 'pending'
                   ? 'Your host will confirm this meeting. The time is held while they review it.'
