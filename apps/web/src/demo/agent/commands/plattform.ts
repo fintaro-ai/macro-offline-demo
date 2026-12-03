@@ -16,11 +16,20 @@ import {
   waitFor,
 } from '../core/script';
 import { byData, byRole } from '../core/target';
+import { highlight } from '../fx/steps';
 import {
   newConversationSteps,
+  openAgentsSteps,
   sendRequestSteps,
 } from '../scripts/agent-request-steps';
 import { openArea } from '../scripts/areas';
+import {
+  addRecordSteps,
+  databaseChoices,
+  openDatabaseSteps,
+  recordRow,
+  showViewSteps,
+} from '../scripts/database-steps';
 import {
   createRoutineSteps,
   openRoutines,
@@ -58,7 +67,7 @@ const START_AGENT_REQUEST: AgentCommand = {
     context.t('demo.agentReplyAgentRequest', { text: params.text ?? '' }),
   build: (params, context) => [
     scene('ask', context.t('demo.agentCommandAgentRequest'), [
-      ...openArea(context, 'agents'),
+      ...openAgentsSteps(),
       ...newConversationSteps(context),
       ...sendRequestSteps(context, params.text ?? ''),
       say(context.t('demo.agentSayAgentRequest')),
@@ -157,6 +166,61 @@ const SHARE_DOCUMENT: AgentCommand = {
   },
 };
 
+const ADD_DATABASE_ROW: AgentCommand = {
+  id: 'add-database-row',
+  titleKey: 'demo.agentCommandAddDatabaseRow',
+  exampleKeys: ['demo.agentExampleAddDatabaseRow'],
+  keywords: [
+    ['fueg*', 'leg*', 'anleg*', 'erstell*', 'neue*', 'trag*', 'add', 'create', 'new', 'insert'],
+    ['zeile*', 'datensatz*', 'datensaetze*', 'row*', 'record*'],
+  ],
+  hints: ['datenbank*', 'database*', 'tabelle*'],
+  params: [
+    {
+      name: 'database',
+      labelKey: 'demo.agentParamDatabase',
+      kind: 'choice',
+      source: 'databases',
+    },
+    {
+      name: 'name',
+      labelKey: 'demo.agentParamDatabaseRow',
+      kind: 'text',
+      required: true,
+      cues: ['namens', 'named', 'name'],
+    },
+  ],
+  touch: false,
+  reply: (params, context) =>
+    context.t('demo.agentReplyAddDatabaseRow', {
+      name: params.name ?? '',
+      database: context.label('databases', params.database ?? firstDatabase(context)),
+    }),
+  build: (params, context) => {
+    const choices = databaseChoices(context);
+    const database =
+      choices.find((entry) => entry.id === params.database) ?? choices[0];
+    const name = params.name ?? '';
+    if (!database || !name) return [];
+    const row = recordRow(name);
+
+    return [
+      scene('row', context.t('demo.agentCommandAddDatabaseRow'), [
+        ...openDatabaseSteps(context, database),
+        ...showViewSteps('All records'),
+        ...addRecordSteps(name),
+        moveTo(row),
+        highlight(row),
+        say(context.t('demo.agentSayAddDatabaseRow', { name, database: database.name })),
+      ]),
+    ];
+  },
+};
+
+function firstDatabase(context: ScriptContext): string {
+  return databaseChoices(context)[0]?.id ?? '';
+}
+
 /** The inbox's switch between everything and what is unread. */
 const SHOW_NOTIFICATIONS: AgentCommand = {
   id: 'show-notifications',
@@ -230,6 +294,7 @@ export const PLATTFORM_COMMANDS: CommandGroup = {
     CREATE_ROUTINE,
     SHARE_DOCUMENT,
     SHOW_NOTIFICATIONS,
+    ADD_DATABASE_ROW,
   ],
   sources: {
     // The templates of "New routine", by the title the visitor's world shows.
@@ -238,6 +303,12 @@ export const PLATTFORM_COMMANDS: CommandGroup = {
         id: entry.key,
         label: entry.title,
         names: [entry.title],
+      })),
+    databases: (context) =>
+      databaseChoices(context).map((entry) => ({
+        id: entry.id,
+        label: entry.name,
+        names: [entry.name],
       })),
     shareDocuments: documentChoices,
     shareChannels: (context) =>

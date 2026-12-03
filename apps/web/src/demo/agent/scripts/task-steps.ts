@@ -7,6 +7,7 @@ import { DEMO_VIEWER, type DemoPerson } from '../../seed/world';
 import {
   type AgentStep,
   assert,
+  call,
   click,
   moveTo,
   press,
@@ -66,7 +67,21 @@ function urgentSteps(context: ScriptContext): AgentStep[] {
     click(byRole('button', names.priority, { within: COMPOSER }), {
       label: 'open priority',
     }),
-    click(option, { label: 'pick urgent' }),
+    // A click that lands while the menu is still arming (a busy machine) is
+    // not taken: press the option again until the menu closes.
+    call(
+      async ({ find, perform }) => {
+        for (let attempt = 0; attempt < 3 && find(option); attempt += 1) {
+          await perform(click(option, { label: 'pick urgent' }));
+          try {
+            await perform(waitFor({ gone: option, timeoutMs: 2500 }));
+          } catch {
+            // Still open: the next attempt presses it again.
+          }
+        }
+      },
+      { label: 'pick urgent', timeoutMs: 30_000 }
+    ),
     waitFor({ gone: option }),
   ];
 }

@@ -16,8 +16,7 @@ import {
 } from '../core/script';
 import { byRole } from '../core/target';
 import { recap } from '../fx/steps';
-import { sendRequestSteps } from './agent-request-steps';
-import { openArea } from './areas';
+import { openAgentsSteps, sendRequestSteps } from './agent-request-steps';
 
 /** The customer the new request is about; its name is the same in both worlds. */
 const CUSTOMER = 'Hofmann Maschinenbau';
@@ -39,7 +38,7 @@ function build(context: ScriptContext): AgentScene[] {
   });
   const answer = byRole('heading', new RegExp(CUSTOMER), { nth: 0 });
   const openSession = [
-    ...openArea(context, 'agents'),
+    ...openAgentsSteps(),
     click(session, { label: 'open the sales assistant session' }),
     waitFor({ route: /^\/agents\/.+/, idle: true }),
   ];
@@ -47,7 +46,7 @@ function build(context: ScriptContext): AgentScene[] {
   return [
     scene('open', t('demo.agentAgentsSceneOpen'), [
       say(t('demo.agentAgentsIntro')),
-      ...openArea(context, 'agents'),
+      ...openAgentsSteps(),
       moveTo(session),
       say(t('demo.agentAgentsList')),
     ]),

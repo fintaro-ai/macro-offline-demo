@@ -527,6 +527,46 @@ could do.
   state appears at once while captions, spotlight and recaps stay.
 - **Entry points**: the start dialog's guided option, the demo controls, the
   More menu on phones, and `requestDemoShell('agent')`.
+- **Persona and training** (`agent/persona/`, `agent/lessons/`): the agent
+  presents itself as Fintaro, an AI intern. The persona is data (name, role,
+  avatar, tone, optional phrases; `declaredAi` is the literal `true`) and the
+  panel title and the cursor tag always carry the AI label; a Branding Studio
+  kit can bring its own through `registerPersona(kitId, persona)`, else its
+  `voice.tone` speaks. Three chapters play the intern at work (`fintaro-angebot`,
+  `fintaro-postfach`, `fintaro-termin`: prepared offer text, putting routine
+  mail away, booking in the calendar), all with prepared answers and no
+  model. "Train Fintaro" in the panel records what the visitor does once
+  (real clicks, typed text, Enter/Escape; targets are kept only when they find
+  the element again) as a lesson in localStorage `macro-demo:fintaro-lessons`
+  (12 lessons of 60 steps at most) and repeats it with the cursor from the
+  panel or by request ("Fintaro, wiederholen Sie das"). Nothing leaves the page.
+- **Work chapters** (`scripts/dokumente.ts`, `projekte-und-board.ts`, `crm.ts`,
+  `suche.ts`, `einstellungen.ts`, `onboarding.ts`; commands in
+  `commands/arbeit.ts`): open a document, add a line and comment it; open
+  Release 4.3 and change a task's status; move a deal and leave a note at the
+  customer; search and open a hit; switch the colour scheme and restore it;
+  where onboarding starts. Each chapter alternates the value it changes
+  (status, deal stage, colour scheme), so it also works on a second run. The
+  commands are "open document <name>", "move deal <company> [to <stage>]",
+  "search <text>" and "switch theme". The chapters hide on phone layouts
+  (`touch: false`). The language is not switched by a chapter (the page
+  reloads and a run has no resume); "Switch to English" does it.
+- **Communication chapters** (`scripts/e-mail.ts`, `kanaele.ts`, `kalender.ts`,
+  `ki-assistent.ts`, with the shared steps in `mail-steps.ts`,
+  `channel-steps.ts`, `calendar-steps.ts`; commands in `commands/kommunikation.ts`):
+  read the customer's offer mail, reply and find it under Sent; post in the
+  sales channel, react and answer in a thread; create an event with a guest
+  next week and find it in the week grid; ask the assistant for a summary of
+  the Jour-fixe minutes and show the streamed answer. The commands are "reply
+  to the mail from <company>", "post in channel <name>: <text>", "create an
+  event [with <company>] [on <day>]" and "ask the AI [about <document>]".
+  Only the e-mail chapter is offered on phones (`touch: true`). Repeated runs
+  add another message, event or reply; none of them needs a reset. Gaps: the
+  calendar's guest picker lists no colleagues, so the guest is added by
+  address; the channel's hover toolbar is opened by focusing the message (a
+  synthetic pointer cannot hover); the assistant's summary bullets come from
+  the comments of the minutes, because the scripted summariser does not read
+  the document body.
 
 `window.__MACRO_DEMO__.agent` drives it from tests:
 
@@ -537,6 +577,7 @@ could do.
 | `ask(text)` | Asks like the panel; resolves `{ kind: 'match' \| 'incomplete' \| 'unknown', commandId?, params?, reply, suggestions[], byModel, result? }` once the command has played. |
 | `state()`, `stop()` | The controls' state (run snapshot, mode, scenes, speed, transcript); stops the run. |
 | `chapters()`, `commands()` | Chapter ids and titles of this layout; command ids with example requests. |
+| `fintaro` | The persona and training: `persona()`, `startTraining(name?)`, `finishTraining()` (the saved lesson), `cancelTraining()`, `lessons()`, `replay(lessonId, speed?)`, `forget(lessonId)`. |
 
 ```sh
 # Unit tests: matcher, runner state machine, target resolution.
@@ -549,6 +590,9 @@ bun src/demo/agent/fx/fx-check.ts http://localhost:3005/ \
 bun src/demo/agent/e2e/agent-e2e.ts http://localhost:3005/ \
   [--viewport=desktop|phone] [--locale=de|en] [--chapters=<id>,…] [--only=<command id>,…] \
   [--commands="<request>|<request>"] [--speed=6] [--out=<dir>] [--json=<file>] [--video=<chapter id>]
+# Training Fintaro like a visitor (panel, real clicks, replay, reload), desktop and phone.
+bun src/demo/agent/e2e/fintaro-training.ts http://localhost:3005/ \
+  [--viewport=desktop|phone] [--locale=de|en] [--out=<dir>]
 ```
 
 The e2e passes when every run ends `done` with every step `ok` or
@@ -608,6 +652,9 @@ no parked mobile dock views (a performance experiment).
 
 ## Known gaps
 
+- The CRM pipeline's table lists nine deals whose companies are not in
+  `seed/world.ts` ("Unknown company"); only the companies of the world can be
+  named by the command "move deal".
 - Workers do not see the page's network patches. The app's own workers only
   fetch same-origin assets; a domain that starts a worker passes it blob URLs.
 - The browser GraphQL cache is off in demo builds (no SharedWorker or OPFS

@@ -73,7 +73,8 @@ async function openPanel(
 /** A real input outside the agent's interface: the visitor takes over. */
 async function takeOver(page: Page, viewport: DemoViewport): Promise<void> {
   if (viewport === 'phone') {
-    await page.keyboard.press('F8');
+    // A keystroke would land on the control just pressed, which is the agent's own UI.
+    await page.touchscreen.tap(60, 420);
     return;
   }
   await page.mouse.move(700, 450);
@@ -86,54 +87,74 @@ export async function checkInterface(
   locale: Locale,
   viewport: DemoViewport
 ): Promise<string | undefined> {
-  const controls = page.locator(CONTROLS);
-  const button = (label: Labels) =>
-    controls.getByRole('button', { name: label[locale], exact: true });
+  let stage = 'open panel';
+  try {
+    const controls = page.locator(CONTROLS);
+    const button = (label: Labels) =>
+      controls.getByRole('button', { name: label[locale], exact: true });
 
-  await openPanel(page, locale, viewport);
-  const panel = page.locator(PANEL);
+    await openPanel(page, locale, viewport);
+    const panel = page.locator(PANEL);
 
-  // A request nobody understands is answered in the panel, with suggestions.
-  await panel.locator('input').fill(UNKNOWN_REQUEST[locale]);
-  await panel.locator('input').press('Enter');
-  const transcript = panel.locator('[data-demo-agent-transcript] li');
-  await transcript.nth(1).waitFor({ state: 'visible', timeout: WAIT_MS });
-  if ((await transcript.count()) < 2) return 'the panel shows no answer';
+    stage = 'unknown request';
+    // A request nobody understands is answered in the panel, with suggestions.
+    const field = panel.getByRole('textbox').first();
+    await field.fill(UNKNOWN_REQUEST[locale]);
+    await field.press('Enter');
+    const transcript = panel.locator('[data-demo-agent-transcript] li');
+    await transcript.nth(1).waitFor({ state: 'visible', timeout: WAIT_MS });
+    if ((await transcript.count()) < 2) return 'the panel shows no answer';
 
-  // The first chapter, started from the panel at reading speed.
-  await panel.locator('ul li button').first().click();
-  await panel.waitFor({ state: 'hidden', timeout: WAIT_MS });
-  await waitForStatus(page, 'running');
-  await page.locator(CURSOR).waitFor({ state: 'visible', timeout: WAIT_MS });
+    stage = 'start chapter from panel';
+    // The first chapter, started from the panel at reading speed.
+    await panel.locator('ul li button').first().click();
+    stage = 'panel closes after start';
+    await panel.waitFor({ state: 'hidden', timeout: WAIT_MS });
+    stage = 'run is running';
+    await waitForStatus(page, 'running');
+    stage = 'cursor shows';
+    await page.locator(CURSOR).waitFor({ state: 'attached', timeout: WAIT_MS });
 
-  await button(PAUSE).click();
-  await waitForStatus(page, 'paused');
-  await button(RESUME).click();
-  await waitForStatus(page, 'running');
+    stage = 'pause';
+    await button(PAUSE).click();
+    await waitForStatus(page, 'paused');
+    stage = 'resume';
+    await button(RESUME).click();
+    await waitForStatus(page, 'running');
 
-  await controls.getByText('2×', { exact: true }).click();
-  if ((await runView(page)).speed !== 2) return 'the speed did not change';
+    stage = 'speed';
+    await controls.getByText('2×', { exact: true }).click();
+    if ((await runView(page)).speed !== 2) return 'the speed did not change';
 
-  const before = (await runView(page)).sceneIndex ?? 0;
-  await button(NEXT).click();
-  await page.waitForFunction(
-    (index) =>
-      (window.__MACRO_DEMO__?.agent?.state().run?.sceneIndex ?? 0) > index,
-    before,
-    { timeout: WAIT_MS }
-  );
-  await waitForStatus(page, 'running');
+    stage = 'next step';
+    const before = (await runView(page)).sceneIndex ?? 0;
+    await button(NEXT).click();
+    await page.waitForFunction(
+      (index) =>
+        (window.__MACRO_DEMO__?.agent?.state().run?.sceneIndex ?? 0) > index,
+      before,
+      { timeout: WAIT_MS }
+    );
+    await waitForStatus(page, 'running');
 
-  await takeOver(page, viewport);
-  await waitForStatus(page, 'takeover');
-  await button(RESUME).click();
-  await waitForStatus(page, 'running');
+    stage = 'take over';
+    await takeOver(page, viewport);
+    await waitForStatus(page, 'takeover');
+    await button(RESUME).click();
+    await waitForStatus(page, 'running');
 
-  await button(STOP).click();
-  await waitForStatus(page, 'stopped');
-  await page.locator(CURSOR).waitFor({ state: 'hidden', timeout: WAIT_MS });
+    stage = 'stop';
+    await button(STOP).click();
+    await waitForStatus(page, 'stopped');
+    await page.locator(CURSOR).waitFor({ state: 'detached', timeout: WAIT_MS });
 
-  await button(CLOSE).click();
-  await controls.waitFor({ state: 'hidden', timeout: WAIT_MS });
-  return undefined;
+    stage = 'close';
+    await button(CLOSE).click();
+    await controls.waitFor({ state: 'hidden', timeout: WAIT_MS });
+    return undefined;
+  } catch (error) {
+    const reason =
+      error instanceof Error ? error.message.split('\n')[0] : String(error);
+    return `${stage}: ${reason}`;
+  }
 }

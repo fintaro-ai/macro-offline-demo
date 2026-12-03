@@ -4,24 +4,44 @@ import { withChapterCards } from '../fx/steps';
 import { AGENTS_CHAPTER } from './agenten';
 import { NOTIFICATIONS_CHAPTER } from './benachrichtigungen';
 import { BRANDING_CHAPTER } from './branding';
+import { CRM_CHAPTER } from './crm';
+import { DATABASES_CHAPTER } from './datenbanken';
 import { DEMO_WORLD_CHAPTER } from './demo-welt';
+import { DOCUMENTS_CHAPTER } from './dokumente';
+import { SETTINGS_CHAPTER } from './einstellungen';
 import { MAIL_CHAPTER } from './e-mail';
 import { FINTARO_OFFER_CHAPTER } from './fintaro-angebot';
 import { FINTARO_MAIL_CHAPTER } from './fintaro-postfach';
 import { FINTARO_BOOKING_CHAPTER } from './fintaro-termin';
 import { HOME_AND_TASK_CHAPTER } from './home-und-aufgabe';
+import { CALENDAR_CHAPTER } from './kalender';
+import { CHANNELS_CHAPTER } from './kanaele';
+import { AI_CHAPTER } from './ki-assistent';
+import { ONBOARDING_CHAPTER } from './onboarding';
+import { PROJECTS_CHAPTER } from './projekte-und-board';
 import { ROUTINES_CHAPTER } from './routinen';
+import { SEARCH_CHAPTER } from './suche';
 import { TEAM_CHAPTER } from './team-und-freigaben';
 
 export const AGENT_CHAPTERS: readonly AgentChapter[] = [
   HOME_AND_TASK_CHAPTER,
+  DOCUMENTS_CHAPTER,
+  PROJECTS_CHAPTER,
+  CRM_CHAPTER,
+  SEARCH_CHAPTER,
   BRANDING_CHAPTER,
   AGENTS_CHAPTER,
   ROUTINES_CHAPTER,
+  DATABASES_CHAPTER,
   TEAM_CHAPTER,
   NOTIFICATIONS_CHAPTER,
   DEMO_WORLD_CHAPTER,
+  SETTINGS_CHAPTER,
+  ONBOARDING_CHAPTER,
   MAIL_CHAPTER,
+  CHANNELS_CHAPTER,
+  CALENDAR_CHAPTER,
+  AI_CHAPTER,
   FINTARO_OFFER_CHAPTER,
   FINTARO_MAIL_CHAPTER,
   FINTARO_BOOKING_CHAPTER,

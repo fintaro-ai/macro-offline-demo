@@ -5036,6 +5036,156 @@ export default {
     agentReplyBrandSame: 'Die Marke „{{brand}}“ ist bereits aktiv.',
     agentSayBrand: 'Erledigt: Die ganze App trägt jetzt „{{brand}}“.',
     agentReplyChapter: 'Ich starte das Kapitel „{{chapter}}“.',
+    agentChapterDocsTitle: 'Dokumente',
+    agentChapterDocsSummary:
+      'Ein Dokument aus dem Drive öffnen, eine Zeile ergänzen und dem Team einen Kommentar hinterlassen.',
+    agentDocsSceneOpen: 'Dokument öffnen',
+    agentDocsSceneWrite: 'Zeile schreiben',
+    agentDocsSceneComment: 'Kommentar hinterlassen',
+    agentDocsIntro:
+      'Dokumente liegen im Drive, neben Ihren Dateien und Ordnern. Ich beginne dort.',
+    agentDocsFolder:
+      'Ordner halten Notizen und Entwürfe nach Thema zusammen, wie in jedem Dateisystem.',
+    agentDocsOpened:
+      'Ich öffne „{{name}}“. Es öffnet sich direkt hier, ohne Download und ohne separates Programm.',
+    agentDocsWrite:
+      'Jetzt ergänze ich am Ende eine Zeile, genau so, wie Sie sie tippen würden.',
+    agentDocsWritten:
+      'Der Text wird beim Schreiben gespeichert. Niemand muss „Speichern“ drücken.',
+    agentDocsRecapStep: 'Zeile in „{{name}}“ ergänzt',
+    agentDocsComment:
+      'Fragen zu einem Text gehören direkt daneben. Ich hinterlasse dem Team einen Kommentar.',
+    agentDocsCommented:
+      'Der Kommentar steht unter dem Dokument, die Antwort bleibt also beim Text und geht in keinem Chat verloren.',
+    agentDocsRecapComment: 'Kommentar unter „{{name}}“ hinterlassen',
+    agentChapterProjTitle: 'Projekte und Board',
+    agentChapterProjSummary:
+      'Das Projekt Release 4.3 öffnen, den Status einer Aufgabe ändern und sie auf dem Board sehen.',
+    agentProjSceneOpen: 'Projekt öffnen',
+    agentProjSceneStatus: 'Status ändern',
+    agentProjSceneBoard: 'Board ansehen',
+    agentProjIntro:
+      'Ein Projekt bündelt Aufgaben, Beschreibung und Beteiligte eines Ziels. Ich öffne Release 4.3.',
+    agentProjOverview:
+      'Die Übersicht beschreibt das Ziel in Worten, damit auch Neue verstehen, worum es geht.',
+    agentProjTasks:
+      'Hier stehen die Aufgaben des Projekts, jede mit ihrem Status.',
+    agentProjStatus: 'Ich setze „{{title}}“ auf „{{status}}“.',
+    agentProjStatusDone:
+      'Ein Klick auf den Status genügt. Alle im Projekt sehen es sofort.',
+    agentProjRecapStatus: '„{{title}}“ steht jetzt auf „{{status}}“',
+    agentProjBoard: 'Dieselben Aufgaben als Board: eine Spalte je Status.',
+    agentProjBoardCard:
+      'Jede Karte ist eine Aufgabe. Eine Karte in eine andere Spalte zu ziehen ändert ihren Status.',
+    agentProjDone:
+      'Die Liste eignet sich für den Überblick, das Board für das tägliche Stand-up. Beide zeigen dieselben Daten.',
+    agentChapterCrmTitle: 'Kunden und Pipeline',
+    agentChapterCrmSummary:
+      'Die Vertriebspipeline öffnen, einen Deal eine Phase weiterschieben und beim Kunden eine Notiz hinterlassen.',
+    agentCrmSceneOpen: 'Pipeline öffnen',
+    agentCrmSceneMove: 'Deal verschieben',
+    agentCrmSceneCustomer: 'Kunden öffnen',
+    agentCrmSceneNote: 'Notiz hinterlassen',
+    agentCrmIntro:
+      'Ihre Vertriebspipeline liegt neben Dokumenten und E-Mail. Ich öffne „Vertrieb DACH“.',
+    agentCrmOpened:
+      'Jeder Deal steht in einer Phase, vom ersten Lead bis zu gewonnen oder verloren.',
+    agentCrmBoard:
+      'Als Board sehen Sie auf einen Blick, wo die Deals stehen. Donautal Logistik wartet auf den nächsten Schritt.',
+    agentCrmMoveForward:
+      'Der Kunde hat das Angebot angenommen. Ich schiebe den Deal von {{company}} weiter auf „{{stage}}“.',
+    agentCrmMoveBack:
+      'Damit die Demo wiederholbar bleibt, setze ich den Deal von {{company}} zurück auf „{{stage}}“.',
+    agentCrmMoved:
+      'Die Phase ist gespeichert, Prognosen und Berichte folgen automatisch.',
+    agentCrmRecapStage: 'Deal von {{company}} steht jetzt in „{{stage}}“',
+    agentCrmCustomer:
+      'Hinter jedem Deal steht ein Kundendatensatz. Ich öffne Donautal Logistik.',
+    agentCrmRecord:
+      'Ansprechpartner, Deals, E-Mails und Notizen eines Kunden laufen hier zusammen.',
+    agentCrmNote:
+      'Ich hinterlasse eine Notiz, damit das ganze Team den Stand der Gespräche kennt.',
+    agentCrmNoted:
+      'Die Notiz bleibt beim Kunden. Wer als Nächstes anruft, weiß, was vereinbart wurde.',
+    agentCrmRecapNote: 'Notiz bei {{company}} hinterlassen',
+    agentChapterSearchTitle: 'Suche',
+    agentChapterSearchSummary:
+      'Ein Dokument im ganzen Arbeitsbereich suchen und aus den Treffern öffnen.',
+    agentSearchSceneSearch: 'Suchen',
+    agentSearchSceneOpen: 'Treffer öffnen',
+    agentSearchIntro:
+      'Eine Suche deckt Dokumente, E-Mails, Kanäle und Aufgaben ab. Ich öffne sie über die Seitenleiste.',
+    agentSearchType: 'Ich suche nach „{{query}}“.',
+    agentSearchHits:
+      'Die Treffer erscheinen schon beim Tippen, der beste zuerst.',
+    agentSearchOpen: 'Ich öffne den besten Treffer.',
+    agentSearchRecap: 'Nach „{{query}}“ gesucht und den Treffer geöffnet',
+    agentSearchDone:
+      'Von der Frage zum Dokument in wenigen Sekunden, ohne zu wissen, in welchem Ordner es liegt.',
+    agentChapterSettingsTitle: 'Einstellungen und Sprache',
+    agentChapterSettingsSummary:
+      'Die Darstellung öffnen, auf das dunkle Farbschema und zurück wechseln und sehen, wo die Sprache gewählt wird.',
+    agentSettingsSceneOpen: 'Einstellungen öffnen',
+    agentSettingsSceneDark: 'Farbschema ändern',
+    agentSettingsSceneRestore: 'Farbschema zurücksetzen',
+    agentSettingsSceneLanguage: 'Wo die Sprache gewählt wird',
+    agentSettingsIntro:
+      'Jeder arbeitet anders. In den Einstellungen passt jede Person die App an. Ich öffne sie.',
+    agentSettingsModes:
+      'Unter „Darstellung“ wählen Sie zwischen hell, dunkel und der Einstellung Ihres Geräts.',
+    agentSettingsDark: 'Ich wechsle das Farbschema, das ist ein Klick.',
+    agentSettingsDarkDone:
+      'Die ganze App folgt sofort, das schont abends die Augen.',
+    agentSettingsRecapMode: 'Farbschema: {{mode}}',
+    agentSettingsRestore:
+      'Ich stelle das Farbschema so wieder her, wie ich es vorgefunden habe.',
+    agentSettingsRestored: 'Wieder wie zu Beginn.',
+    agentSettingsLanguageIntro:
+      'Die Sprache hat einen eigenen Schalter. Ich öffne die Demo-Steuerung.',
+    agentSettingsLanguage:
+      'Hier wechseln Sie zwischen Deutsch und Englisch. Die Seite lädt dabei neu, deshalb überlasse ich es Ihnen oder der Bitte „Wechsle auf Englisch“.',
+    agentChapterOnboardTitle: 'Onboarding',
+    agentChapterOnboardSummary:
+      'Wo der Start einer neuen Kollegin oder eines neuen Kollegen beginnt: die Einrichtungskarte, die Einladung und das Onboarding der Demo.',
+    agentOnboardSceneHome: 'Die Einrichtungskarte',
+    agentOnboardSceneTeam: 'Team einladen',
+    agentOnboardSceneClara: 'Das Onboarding in der Demo',
+    agentOnboardIntro:
+      'Ein guter Start entscheidet, wie schnell eine neue Kollegin oder ein neuer Kollege produktiv wird. Er beginnt auf der Startseite.',
+    agentOnboardSetup:
+      'Solange der Arbeitsbereich neu ist, schlägt eine Karte die nächsten Schritte vor, etwa die Einrichtung oder die Einladung von Kolleginnen und Kollegen.',
+    agentOnboardInvite:
+      'Kolleginnen und Kollegen laden Sie in den Einstellungen ein, unter „Team einladen“.',
+    agentOnboardDemo:
+      'Diese Demo hat ein eigenes Onboarding als neue Kollegin. Es liegt in der Demo-Steuerung.',
+    agentOnboardClara:
+      'Hier starten Sie es von vorn. Ich starte es nicht selbst, damit Sie in dieser Sitzung bleiben.',
+    agentOnboardDone:
+      'Hier beginnt der Start einer neuen Kollegin oder eines neuen Kollegen.',
+    agentCommandOpenDocument: 'Dokument öffnen',
+    agentExampleOpenDocument: 'Öffne das Dokument Preisliste 2027',
+    agentParamDocument: 'welches Dokument',
+    agentReplyOpenDocument: 'Ich öffne das Dokument „{{document}}“.',
+    agentSayOpenDocument: 'Das ist „{{document}}“.',
+    agentCommandMoveDeal: 'Deal verschieben',
+    agentExampleMoveDeal: 'Schiebe den Deal Donautal auf Verhandlung',
+    agentParamDealCompany: 'welcher Kunde',
+    agentParamDealStage: 'welche Phase',
+    agentReplyMoveDeal: 'Ich schiebe den Deal von {{company}} auf „{{stage}}“.',
+    agentReplyMoveDealNext:
+      'Ich schiebe den Deal von {{company}} eine Phase weiter.',
+    agentSayMoveDeal:
+      'Erledigt: Der Deal von {{company}} steht jetzt in „{{stage}}“.',
+    agentCommandSearch: 'Suchen',
+    agentExampleSearch: 'Suche nach Preisliste',
+    agentParamSearch: 'wonach gesucht werden soll',
+    agentReplySearch: 'Ich suche nach „{{text}}“.',
+    agentSaySearch: 'Das sind die Treffer für „{{text}}“.',
+    agentCommandSwitchTheme: 'Farbschema wechseln',
+    agentExampleSwitchTheme: 'Schalte auf den dunklen Modus',
+    agentParamTheme: 'welches Farbschema',
+    agentReplySwitchTheme: 'Ich wechsle auf das Farbschema „{{theme}}“.',
+    agentSaySwitchTheme: 'Erledigt: Das Farbschema ist jetzt „{{theme}}“.',
     agentReplyTour: 'Ich starte die Tour.',
     agentReplyIncomplete:
       'Für „{{command}}“ fehlt mir noch: {{missing}}. Zum Beispiel:',
@@ -5205,6 +5355,44 @@ export default {
     agentReplyShowNotifications: 'Ich öffne Ihre Benachrichtigungen und zeige, was ungelesen ist.',
     agentSayNotifications:
       'Das haben Sie noch nicht gesehen, das Neueste zuerst.',
+
+    agentChapterDatabasesTitle: 'Datenbanken',
+    agentChapterDatabasesSummary:
+      'Die Bewerbungsdatenbank: im Drive gefunden, eine neue Bewerberin, eine Zelle geändert und dieselben Zeilen als Board.',
+    agentDatabasesSceneOpen: 'Die Datenbank finden',
+    agentDatabasesSceneAdd: 'Einen Datensatz anlegen',
+    agentDatabasesSceneEdit: 'Eine Zelle ändern',
+    agentDatabasesSceneView: 'Eine andere Ansicht',
+    agentDatabasesIntro:
+      'Eine Datenbank hält Datensätze mit typisierten Feldern, wie eine Tabelle, die weiß, was ein Datum oder eine Bewertung ist. Die Bewerbungen liegen in einer.',
+    agentDatabasesListed:
+      'Datenbanken finden Sie im Drive, hier unter „Mit mir geteilt“. Das ist die mit den Bewerbungen.',
+    agentDatabasesGrid:
+      'Eine Zeile je Bewerber:in, eine Spalte je Feld. Die Spalten sind typisiert: Die Phase wählen Sie aus einer Liste, die Bewertung ist eine Zahl.',
+    agentDatabasesAdd:
+      'Es ist eine neue Bewerbung eingegangen: {{name}}. Ein neuer Datensatz beginnt mit dem Namen.',
+    agentDatabasesFields:
+      'Die übrigen Felder wählen Sie aus ihren Listen, damit niemand eine Phase in drei Schreibweisen eintippt.',
+    agentDatabasesRecapAdded: '{{name}} · {{position}} · {{phase}}',
+    agentDatabasesEdit:
+      'Das erste Gespräch ist gut gelaufen. {{name}} rückt zum Screening vor, und das Gespräch bekommt eine Bewertung.',
+    agentDatabasesRecapEdited: '{{name}} · Screening · Bewertung 4',
+    agentDatabasesSaved:
+      'Jede Zelle speichert, sobald Sie sie verlassen. Es gibt keinen Speichern-Knopf, und eine Kollegin sieht die Änderung sofort.',
+    agentDatabasesView:
+      'Dieselben Datensätze lassen sich anders ansehen. Die Ansicht „Pipeline“ gruppiert sie nach Phase.',
+    agentDatabasesBoard:
+      'Hier ist {{name}}, in der Spalte der Phase. Wer eine Karte verschiebt, ändert die Phase auch in der Tabelle.',
+    agentDatabasesDone:
+      'Zurück zur Tabelle. Eine Quelle der Wahrheit, gezeigt als Tabelle, als Board oder als Zeitleiste.',
+    agentCommandAddDatabaseRow: 'Eine Zeile in einer Datenbank anlegen',
+    agentExampleAddDatabaseRow:
+      'Füge in der Datenbank Bewerbungen eine Zeile hinzu: Anna Berger',
+    agentParamDatabase: 'welche Datenbank',
+    agentParamDatabaseRow: 'der Name der Zeile nach einem Doppelpunkt',
+    agentReplyAddDatabaseRow: 'Ich lege „{{name}}“ in der Datenbank {{database}} an.',
+    agentSayAddDatabaseRow:
+      '„{{name}}“ ist eine neue Zeile in {{database}}. Sie ist schon gespeichert.',
     liveEventsDescription:
       'Was während Ihrer Präsentation passiert: Eine Kollegin schreibt, eine E-Mail kommt an, eine Aufgabe wird zugewiesen.',
     liveMessage: 'Sophie schreibt in #vertrieb',
@@ -5325,6 +5513,107 @@ export default {
     agentMailDone:
       'Unter Gesendet steht der Thread vollständig mit der Antwort. Es wurde nichts kopiert, und kein Anhang ging herum.',
     agentMailRecapSent: 'Antwort an {{name}} gesendet · {{subject}}',
+
+    agentChapterChannelsTitle: 'Kanäle',
+    agentChapterChannelsSummary:
+      'Der Vertriebskanal: eine offene Frage lesen, beantworten, mit einem Daumen reagieren und im Thread antworten.',
+    agentChannelsSceneOpen: 'Den Vertriebskanal finden',
+    agentChannelsSceneRead: 'Die offene Frage lesen',
+    agentChannelsScenePost: 'Eine Nachricht senden',
+    agentChannelsSceneReact: 'Auf eine Nachricht reagieren',
+    agentChannelsSceneThread: 'Im Thread antworten',
+    agentChannelsIntro:
+      'Kanäle ersetzen das interne E-Mail-Pingpong. Alles zu einem Thema liegt an einem Ort, den das ganze Team lesen kann.',
+    agentChannelsList:
+      'Im Kanal "{{channel}}" stimmen sich Vertrieb und Kundenbetreuung ab. Ich öffne ihn.',
+    agentChannelsQuestion:
+      'Hier wartet eine Kollegin auf eine Entscheidung. Weil sie im Kanal steht, muss niemand zweimal nachfragen.',
+    agentChannelsPost: 'Ich gebe die Entscheidung in zwei Sätzen, direkt im selben Kanal.',
+    agentChannelsSend: 'Mit Enter geht die Nachricht raus, wie in jedem Chat.',
+    agentChannelsPosted:
+      'Die Antwort sehen alle, die im Kanal sind, jetzt und auch später.',
+    agentChannelsRecapPosted: 'Nachricht in #{{channel}} gesendet',
+    agentChannelsReact:
+      'Für eine kurze Bestätigung genügt eine Reaktion. Ich zeige auf die Frage.',
+    agentChannelsReacted:
+      'Ein Klick statt einer eigenen Nachricht hält den Kanal ruhig.',
+    agentChannelsRecapReacted: 'Mit einem Daumen reagiert',
+    agentChannelsThread:
+      'Details, die nur wenige betreffen, gehören in einen Thread. Ich öffne den zur Demo-Terminfrage.',
+    agentChannelsThreadReply: 'Meine Antwort geht in den Thread und nicht in den Hauptkanal.',
+    agentChannelsThreadDone:
+      'Der Thread hält die Terminabstimmung zusammen, und der Kanal bleibt aufgeräumt.',
+    agentChannelsRecapThread: 'Im Thread geantwortet',
+
+    agentChapterCalendarTitle: 'Kalender',
+    agentChapterCalendarSummary:
+      'Ein Termin mit einer Kundenkontaktperson nächste Woche: mit Gast anlegen und in der Woche wiederfinden.',
+    agentCalendarSceneOpen: 'Die Woche im Überblick',
+    agentCalendarSceneCreate: 'Den Termin anlegen',
+    agentCalendarSceneShow: 'Im Wochenraster finden',
+    agentCalendarIntro:
+      'Der Kalender liegt neben E-Mail und Aufgaben. Ein Kundentermin entsteht dort, wo auch das Angebot liegt.',
+    agentCalendarWeek:
+      'Das ist die aktuelle Woche. Für nächste Woche fehlt noch die Besprechung zum Angebot.',
+    agentCalendarNew: 'Ich lege einen neuen Termin an.',
+    agentCalendarTitle:
+      'Der Titel nennt Kunde und Anlass, damit ihn alle im Team auf einen Blick einordnen können.',
+    agentCalendarWhen:
+      '{{day}}, ab {{time}} Uhr: Tag und Uhrzeiten wähle ich so, wie Sie es in der Terminmaske tun würden.',
+    agentCalendarGuest:
+      '{{name}} wird per E-Mail eingeladen und sieht den Termin im eigenen Kalender. Die Adresse stammt aus der letzten E-Mail des Kunden.',
+    agentCalendarCreate: 'Ein Klick auf Termin erstellen verschickt die Einladung.',
+    agentCalendarCreated: 'Der Termin ist gespeichert und die Einladung unterwegs.',
+    agentCalendarShow: 'Zur Kontrolle gehe ich in die nächste Woche. Dort steht der Termin im Raster.',
+    agentCalendarDone:
+      'Nichts musste in ein zweites Werkzeug übertragen werden: Termin, Gast und Kundenthread bleiben zusammen.',
+    agentCalendarRecap: 'Termin angelegt · {{title}} · {{day}}',
+
+    agentChapterAiTitle: 'KI-Assistent',
+    agentChapterAiSummary:
+      'Den Assistenten zum Jour-fixe-Protokoll befragen und die Zusammenfassung live mitlesen.',
+    agentAiSceneOpen: 'Das Protokoll öffnen',
+    agentAiSceneAsk: 'Den Assistenten fragen',
+    agentAiSceneAnswer: 'Die Antwort im Stream',
+    agentAiIntro:
+      'Der Assistent kennt Ihre Dokumente, Mails und Termine. Statt das Protokoll selbst durchzulesen, lasse ich mir die Kernpunkte nennen.',
+    agentAiOpen: 'Ich öffne „{{name}}“.',
+    agentAiAsk:
+      'Über „Fragen“ in der Kopfzeile des Dokuments starte ich ein Gespräch. Das Dokument hängt dabei sofort als Quelle an.',
+    agentAiPrompt: 'Meine Frage: eine Zusammenfassung in drei Sätzen.',
+    agentAiSend: 'Ich sende die Frage ab.',
+    agentAiStreaming:
+      'Die Antwort läuft Wort für Wort ein. Der Assistent liest das Dokument, zeigt, was er gelesen hat, und nennt am Ende seine Quelle.',
+    agentAiDone:
+      'Offene Punkte und Verantwortliche stehen gleich dabei, sodass die Nachbereitung der Runde kaum Zeit kostet.',
+    agentAiRecap: 'Zusammenfassung erstellt · {{name}}',
+
+    agentCommandReplyMail: 'Eine Kundenmail beantworten',
+    agentExampleReplyMail: 'Antworte auf die Mail von Donautal',
+    agentParamReplyCompany: 'Welcher Kunde hat geschrieben?',
+    agentParamReplyText: 'Was soll in der Antwort stehen?',
+    agentReplyReplyMail: 'Ich öffne die Mail von {{company}}, schreibe eine kurze Antwort und sende sie.',
+    agentSayReplyMailRead: 'Das ist der neueste Thread von {{company}}. Ich antworte gleich hier.',
+    agentSayReplyMailDone: 'Die Antwort an {{name}} ist gesendet, der Thread liegt unter Gesendet.',
+    agentCommandPostChannel: 'In einem Kanal schreiben',
+    agentExamplePostChannel: 'Schreibe in den Kanal Vertrieb: Angebot ist raus',
+    agentParamPostChannel: 'In welchem Kanal?',
+    agentParamPostText: 'Was soll die Nachricht sagen?',
+    agentReplyPostChannel: 'Ich schreibe „{{text}}“ in #{{channel}}.',
+    agentSayPostChannel: 'Die Nachricht steht in #{{channel}} und ist für alle im Kanal sichtbar.',
+    agentCommandCreateEvent: 'Einen Termin anlegen',
+    agentExampleCreateEvent: 'Lege einen Termin mit Donautal für nächste Woche an',
+    agentParamEventGuest: 'Welcher Kunde soll eingeladen werden?',
+    agentParamEventDate: 'An welchem Tag?',
+    agentParamEventTitle: 'Wie heißt der Termin?',
+    agentReplyCreateEvent: 'Ich lege den Termin für {{day}} um 10:00 Uhr an und zeige ihn im Kalender.',
+    agentSayCreateEvent: 'Der Termin für {{day}} ist angelegt und die Einladung verschickt.',
+    agentCommandAskAi: 'Den KI-Assistenten fragen',
+    agentExampleAskAi: 'Lass die KI das Jour-fixe-Protokoll zusammenfassen',
+    agentParamAiDocument: 'Zu welchem Dokument?',
+    agentParamAiQuestion: 'Was soll der Assistent beantworten?',
+    agentReplyAskAi: 'Ich öffne „{{name}}“ und frage den Assistenten dazu.',
+    agentSayAskAi: 'Das ist die Antwort des Assistenten, am Ende mit seiner Quelle.',
 
     webmcpUnavailable: {
       one: 'Dieser Browser hat noch kein WebMCP. {{count}} Werkzeug läuft trotzdem im Werkzeug-Inspektor.',

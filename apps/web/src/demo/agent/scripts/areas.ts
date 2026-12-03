@@ -118,6 +118,9 @@ export function openArea(context: ScriptContext, areaId: string): AgentStep[] {
       async (screen) => {
         const route = screen.route();
         if (route === area.route || route.startsWith(`${area.route}/`)) return;
+        // A document left open beside the next area (`/drive/md/<id>/~/mail`)
+        // keeps the rail entry from replacing it: start from the area alone.
+        if (route.includes('/~/')) return screen.perform(navigate(area.href));
         if (screen.find(railEntry)) return screen.perform(click(railEntry));
         if (screen.find(namedButton)) return screen.perform(click(namedButton));
 

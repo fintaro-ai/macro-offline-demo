@@ -7,14 +7,18 @@
  */
 import type { AgentCommand, Choice, CommandGroup } from '../core/catalogue';
 import type { ScriptContext } from '../core/script';
+import { ARBEIT_COMMANDS } from './arbeit';
 import { BASIC_COMMANDS } from './basics';
 import { FINTARO_COMMANDS } from './fintaro';
+import { KOMMUNIKATION_COMMANDS } from './kommunikation';
 import { PLATTFORM_COMMANDS } from './plattform';
 
 export const COMMAND_GROUPS: readonly CommandGroup[] = [
   BASIC_COMMANDS,
   PLATTFORM_COMMANDS,
   FINTARO_COMMANDS,
+  ARBEIT_COMMANDS,
+  KOMMUNIKATION_COMMANDS,
 ];
 
 export const AGENT_COMMANDS: readonly AgentCommand[] = COMMAND_GROUPS.flatMap(

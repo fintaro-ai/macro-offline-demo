@@ -54,6 +54,10 @@ const WORLD: CommandWorld = {
       ],
     },
   ],
+  databases: [
+    { id: 'db-apps', label: 'Bewerbungen', names: ['Bewerbungen'] },
+    { id: 'db-sup', label: 'Lieferanten', names: ['Lieferanten'] },
+  ],
   shareChannels: [
     { id: 'vertrieb', label: '#vertrieb', names: ['vertrieb'] },
     { id: 'sales', label: '#sales', names: ['sales'] },
@@ -148,6 +152,26 @@ describe('the requests of the group "plattform"', () => {
 
   it('leaves a task about a routine to the task command', () => {
     expect(match('Lege eine Aufgabe für Sophie an: Routinen prüfen').id).toBe(
+      'create-task'
+    );
+  });
+
+  it.each([
+    [
+      'Füge in der Datenbank Bewerbungen eine Zeile hinzu: Anna Berger',
+      { database: 'db-apps', name: 'Anna Berger' },
+    ],
+    [
+      'Add a row to the database Lieferanten: Alpen Hosting',
+      { database: 'db-sup', name: 'Alpen Hosting' },
+    ],
+    ['Lege einen neuen Datensatz an: Anna Berger', { name: 'Anna Berger' }],
+  ])('adds a database row for "%s"', (request, params) => {
+    expect(match(request)).toEqual({ id: 'add-database-row', params });
+  });
+
+  it('leaves a new task and a new document to their own commands', () => {
+    expect(match('Lege eine Aufgabe für Sophie an: Zeile prüfen').id).toBe(
       'create-task'
     );
   });

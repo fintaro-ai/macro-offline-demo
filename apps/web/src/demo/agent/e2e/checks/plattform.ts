@@ -1,6 +1,6 @@
 /**
  * The checks of the group "plattform": the chapters agenten, routinen,
- * team-und-freigaben, benachrichtigungen and demo-welt, and one request per
+ * datenbanken, team-und-freigaben, benachrichtigungen and demo-welt, and one request per
  * command of `commands/plattform.ts`.
  */
 import type { Page } from 'playwright';
@@ -52,6 +52,13 @@ const chapters: Record<string, ChapterCheck> = {
       .isVisible()
       .catch(() => false);
     return listed ? undefined : 'the new routine is not in the list';
+  },
+  // The last scene ends on the table again, with the new applicant in it.
+  datenbanken: async (page) => {
+    if (!/\/database\/.+/.test(route(page))) return `the route is ${route(page)}`;
+    return (await shows(page, /Katharina Moser|Daniel Kainz|Eva Mittermayr|Philipp Gstrein|Nora Zimmermann/))
+      ? undefined
+      : 'the new applicant is not in the table';
   },
   'team-und-freigaben': async (page) => {
     if (!/^\/drive\/md\/.+/.test(route(page))) {
@@ -119,6 +126,20 @@ const commands: CommandCase[] = [
       return (await noticeShows(page))
         ? undefined
         : 'the notice that the document was shared is missing';
+    },
+  },
+  {
+    command: 'add-database-row',
+    request: {
+      de: 'Füge in der Datenbank Bewerbungen eine Zeile hinzu: Anna Berger',
+      en: 'Add a row to the database Applications: Anna Berger',
+    },
+    touch: false,
+    verify: async (page) => {
+      if (!/\/database\/.+/.test(route(page))) return `the route is ${route(page)}`;
+      return (await shows(page, 'Anna Berger'))
+        ? undefined
+        : 'the new row is not in the table';
     },
   },
   {

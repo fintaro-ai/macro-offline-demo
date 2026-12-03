@@ -1,0 +1,260 @@
+/**
+ * The steps that create an event through the calendar's own composer (title,
+ * day, times, a guest by address) and find it again in the week grid. The
+ * chapter "kalender" and the command "create event" share them.
+ */
+import {
+  type AgentStep,
+  assert,
+  type CallContext,
+  call,
+  click,
+  type ScriptContext,
+  type,
+  waitFor,
+} from '../core/script';
+import { byData, byRole, byText, type TargetSpec } from '../core/target';
+
+export type EventDraft = {
+  title: string;
+  /** The day, local time; only the calendar date counts. */
+  day: Date;
+  /** 24-hour, `10:00`. */
+  start: string;
+  end: string;
+  /** Address of the guest to invite; none leaves the guest list empty. */
+  guest?: string;
+};
+
+/** The menu of "New" that holds the event entry; its name is not translated. */
+const NEW_MENU = byRole('button', /^New event, task/, { nth: 1 });
+
+/** The week's arrows are named "Next week" in the app's own words. */
+const NEXT_PERIOD = byRole('button', /^Next /);
+
+/** Back to the current week, from wherever an earlier visit left the grid. */
+const TODAY = byRole('button', /^Go to today/);
+
+/** How many weeks the grid is moved to find a day at the most. */
+const MAX_WEEKS = 10;
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** `2026-12-08`: what the grid's day columns carry as `data-date`. */
+export function isoDay(day: Date): string {
+  const month = String(day.getMonth() + 1).padStart(2, '0');
+  const date = String(day.getDate()).padStart(2, '0');
+  return `${day.getFullYear()}-${month}-${date}`;
+}
+
+/** The weekday (`1` is Monday … `7` is Sunday) of the week after this one. */
+export function nextWeekDay(now: Date, weekday: number): Date {
+  const today = now.getDay() === 0 ? 7 : now.getDay();
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  day.setDate(day.getDate() + (8 - today) + (weekday - 1));
+  return day;
+}
+
+/** A time as the dropdowns write it: `10:00` or `10:00 AM`. */
+function timeOption(time: string): RegExp {
+  const [hours = '0', minutes = '00'] = time.split(':');
+  const hour = Number(hours);
+  const twelve = hour % 12 === 0 ? 12 : hour % 12;
+  const suffix = hour < 12 ? 'AM' : 'PM';
+  const wall = `${String(hour).padStart(2, '0')}:${minutes}`;
+  return new RegExp(
+    // The end list appends a duration with no space ("11:001h"), so no lookahead.
+    `^(${wall}|${twelve}:${minutes}\\s*${suffix})`,
+    'i'
+  );
+}
+
+function composer(context: ScriptContext): TargetSpec {
+  return byRole('dialog', context.t('calendar.newEvent'), { contains: true });
+}
+
+/** Opens the composer from the New menu, unless it is open already. */
+function openComposerSteps(context: ScriptContext): AgentStep[] {
+  const dialog = composer(context);
+  return [
+    click(NEW_MENU, {
+      label: 'open the New menu',
+      when: (screen) => !screen.find(dialog),
+    }),
+    click(byRole('menuitem', context.t('create.eventLabel')), {
+      label: 'choose Event',
+      when: (screen) => !screen.find(dialog),
+    }),
+    waitFor({ target: dialog, label: 'the event composer' }),
+  ];
+}
+
+/**
+ * Chooses `day` in the date picker. The picker shows one month; its cells
+ * repeat day numbers from the neighbouring months, so the cell is picked by
+ * its position among those with the same number.
+ */
+function pickDaySteps(context: ScriptContext, day: Date): AgentStep[] {
+  const picker = byRole('dialog', context.t('common.chooseDateRange'));
+  const month = new Intl.DateTimeFormat(context.locale, {
+    month: 'long',
+    year: 'numeric',
+  })
+    .format(day)
+    .toLowerCase();
+  const shown = (screen: CallContext) =>
+    [...(screen.find(picker)?.querySelectorAll('h2') ?? [])].some(
+      (heading) => heading.textContent?.trim().toLowerCase() === month
+    );
+  const next = byRole('button', context.t('common.nextMonth'), {
+    within: picker,
+  });
+
+  const startDate = byRole('button', /Startdatum|start date/i, {
+    within: composer(context),
+  });
+  // The composer starts with its date folded into one summary row.
+  const summary = byRole('button', /\d{1,2}:\d{2}/, {
+    within: composer(context),
+  });
+
+  return [
+    click(summary, {
+      label: 'unfold the date',
+      when: (screen) => !screen.find(startDate) && !!screen.find(summary),
+    }),
+    click(startDate, {
+      label: 'open the start date',
+    }),
+    waitFor({ target: picker, label: 'the date picker' }),
+    // A start in the last days of a month needs the next month first.
+    click(next, { label: 'next month', when: (screen) => !shown(screen) }),
+    click(next, { label: 'next month', when: (screen) => !shown(screen) }),
+    call(
+      async (screen) => {
+        const root = screen.find(picker);
+        if (!root) throw new Error('the date picker is not on screen');
+        const cells = [...root.querySelectorAll('[role="gridcell"]')];
+        const label = (cell: Element) => cell.textContent?.trim() ?? '';
+        const first = cells.findIndex((cell) => label(cell) === '1');
+        const wanted = String(day.getDate());
+        const index = first + day.getDate() - 1;
+        const before = cells
+          .slice(0, index)
+          .filter((cell) => label(cell) === wanted).length;
+        await screen.perform(
+          click(byRole('gridcell', wanted, { within: picker, nth: before }), {
+            label: `choose day ${wanted}`,
+          })
+        );
+      },
+      { label: 'choose the day' }
+    ),
+    waitFor({ gone: picker, label: 'the date picker closes', onFail: 'skip' }),
+  ];
+}
+
+function timeSteps(
+  context: ScriptContext,
+  field: 'startTime' | 'endTime',
+  time: string
+): AgentStep[] {
+  const name = context.t(`calendar.${field}`);
+  return [
+    click(byRole('combobox', name, { within: composer(context) }), {
+      label: `open ${field}`,
+    }),
+    click(byRole('option', timeOption(time), { within: byRole('listbox', name) }), {
+      label: `choose ${time}`,
+    }),
+  ];
+}
+
+function guestSteps(context: ScriptContext, guest: string): AgentStep[] {
+  const dialog = composer(context);
+  const field = byRole('textbox', context.t('calendar.addGuests'));
+  return [
+    click(
+      byRole('button', context.t('calendar.guestSummaryEmpty'), {
+        within: dialog,
+        contains: true,
+      }),
+      {
+        label: 'open the guest list',
+        when: (screen) => !screen.find(field),
+      }
+    ),
+    click(byRole('button', context.t('calendar.guests'), { within: dialog }), {
+      label: 'focus the guest field',
+      when: (screen) => !screen.find(field),
+    }),
+    type(guest, { target: field, clear: true, label: 'write the guest address' }),
+    click(
+      byText(new RegExp(`^Add ${escapeRegExp(guest)}`), {
+        within: dialog,
+        contains: true,
+      }),
+      { label: 'add the guest' }
+    ),
+  ];
+}
+
+/**
+ * Creates the event in the composer, step by step. `narrate` hooks sit where
+ * a chapter explains: after the title, after the guest, before it is created.
+ */
+export function createEventSteps(
+  context: ScriptContext,
+  draft: EventDraft,
+  narrate: { title?: AgentStep; when?: AgentStep; guest?: AgentStep; create?: AgentStep } = {}
+): AgentStep[] {
+  const dialog = composer(context);
+  const pick = (step?: AgentStep) => (step ? [step] : []);
+  return [
+    ...openComposerSteps(context),
+    type(draft.title, {
+      target: byRole('textbox', context.t('calendar.composerTitle'), {
+        within: dialog,
+      }),
+      clear: true,
+      label: 'write the title',
+    }),
+    ...pick(narrate.title),
+    ...pickDaySteps(context, draft.day),
+    ...timeSteps(context, 'startTime', draft.start),
+    ...timeSteps(context, 'endTime', draft.end),
+    ...pick(narrate.when),
+    ...(draft.guest ? guestSteps(context, draft.guest) : []),
+    ...(draft.guest ? pick(narrate.guest) : []),
+    ...pick(narrate.create),
+    click(byRole('button', context.t('calendar.createEvent'), { within: dialog }), {
+      label: 'create the event',
+    }),
+    waitFor({ gone: dialog, idle: true, label: 'the composer closes' }),
+  ];
+}
+
+/** Moves the week grid until it shows `day`, then points at the event. */
+export function showEventSteps(
+  context: ScriptContext,
+  draft: Pick<EventDraft, 'title' | 'day'>
+): AgentStep[] {
+  const column = byData('date', isoDay(draft.day));
+  return [
+    click(TODAY, { label: 'back to this week' }),
+    ...Array.from({ length: MAX_WEEKS }, () =>
+      click(NEXT_PERIOD, {
+        label: 'next week',
+        when: (screen) => !screen.find(column),
+      })
+    ),
+    waitFor({ idle: true, label: 'the week loads' }),
+    assert({
+      target: byText(draft.title, { contains: true }),
+      message: `the event "${draft.title}" in the week grid`,
+      retries: 3,
+    }),
+  ];
+}

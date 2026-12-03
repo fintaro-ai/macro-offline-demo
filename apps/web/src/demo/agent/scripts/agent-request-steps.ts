@@ -7,11 +7,12 @@ import {
   type AgentStep,
   call,
   click,
+  navigate,
   type ScriptContext,
   type,
   waitFor,
 } from '../core/script';
-import { byRole, type TargetSpec } from '../core/target';
+import { byData, byRole, type TargetSpec } from '../core/target';
 
 /** The composer's send and stop buttons are not translated in the app. */
 const SEND = byRole('button', 'Send');
@@ -22,6 +23,34 @@ const NEW_MENU = byRole('button', 'New conversation or agent');
 
 /** How long an answer may stream before the step gives up. */
 const ANSWER_TIMEOUT_MS = 60_000;
+
+/**
+ * Opens the Agents view. From a document with an agent beside it the rail
+ * entry opens that aside, not the view, so the address is the way in then.
+ */
+export function openAgentsSteps(): AgentStep[] {
+  const inView = (route: string) => /^\/agents(\/|$)/.test(route);
+  return [
+    call(
+      async (screen) => {
+        if (inView(screen.route())) return;
+        const entry = byData('sidebar-next-item', 'agents');
+        if (screen.find(entry)) {
+          await screen.perform(click(entry, { label: 'open Agents' }));
+          try {
+            await screen.perform(waitFor({ route: /^\/agents(\/|$)/, timeoutMs: 4000 }));
+            return;
+          } catch {
+            // The rail opened a pane beside a document; go by address.
+          }
+        }
+        await screen.perform(navigate('/agents'));
+      },
+      { label: 'open agents' }
+    ),
+    waitFor({ route: /^\/agents(\/|$)/, idle: true, label: 'agents is open' }),
+  ];
+}
 
 /** The composer of the conversation on screen, or of a new one. */
 export function agentComposer(context: ScriptContext): TargetSpec {
