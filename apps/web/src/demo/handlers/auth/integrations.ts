@@ -1,15 +1,18 @@
 /**
  * Account links and connected tools on the auth service: email providers,
  * GitHub, Cursor, Codex, GTM invites. OAuth never leaves the page: an
- * `authorization_url` is the app's own return URL, and the link is made at
- * once (an inbox link is completed by `POST /email/init`).
+ * `authorization_url` is the app's own return URL. An inbox link goes
+ * through the simulated provider sign-in (`booking/connections`) and is
+ * completed by `POST /email/init` (`handlers/calendar-connections`).
  */
 import type { CursorApiKeyStatus } from '@service-auth/generated/schemas/cursorApiKeyStatus';
 import type { EmailConnectionProviders } from '@service-auth/generated/schemas/emailConnectionProviders';
 import type { GithubLinkStatusResponse } from '@service-auth/generated/schemas/githubLinkStatusResponse';
+import { DEMO_SIGN_IN_PATH } from '../../booking/connections/paths';
 import { demoAppUrl, toDemoAppUrl } from '../../runtime/app-url';
 import { noContent, status } from '../../runtime/reply';
 import { type DemoCtx, defineRoutes } from '../../runtime/router';
+import { EMAIL_LINKS_TABLE } from '../../seed/auth';
 import { AUTH_KV, currentUser } from './model';
 
 /** Inbox links started with `POST /link/gmail|outlook`, awaiting `/email/init`. */
@@ -18,6 +21,10 @@ export type DemoPendingEmailLink = {
   provider: 'GMAIL' | 'OUTLOOK';
   userId: string;
   email: string;
+  /** The consent asked for calendar access (`scopes=…calendar`). */
+  calendar?: boolean;
+  /** An existing inbox being reconnected (its address is fixed). */
+  reconnect?: boolean;
 };
 
 export const PENDING_EMAIL_LINKS_KV = 'auth:pending-email-links';
@@ -39,16 +46,29 @@ function startInboxLink(
 ) {
   const user = currentUser(ctx);
   if (!user) return status(401, { error: 'unauthorized' });
-  const linkId = ctx.query.get('reconnect_link_id') ?? ctx.ids.fresh();
+  const reconnectId = ctx.query.get('reconnect_link_id');
+  const linkId = reconnectId ?? ctx.ids.fresh();
+  const reconnecting = reconnectId
+    ? ctx.store
+        .table<{ id: string; email_address: string }>(EMAIL_LINKS_TABLE)
+        .get(reconnectId)
+    : undefined;
   const pending =
     ctx.store.kv.get<DemoPendingEmailLink[]>(PENDING_EMAIL_LINKS_KV) ?? [];
   ctx.store.kv.set(PENDING_EMAIL_LINKS_KV, [
     ...pending.filter((link) => link.id !== linkId),
-    { id: linkId, provider, userId: user.id, email: user.email },
+    {
+      id: linkId,
+      provider,
+      userId: user.id,
+      email: reconnecting?.email_address ?? user.email,
+      calendar: (ctx.query.get('scopes') ?? '').includes('calendar'),
+      reconnect: !!reconnecting,
+    },
   ]);
   return {
     authorization_url: demoAppUrl(
-      `/inbox-link-callback?link_id=${encodeURIComponent(linkId)}`
+      `${DEMO_SIGN_IN_PATH}?link_id=${encodeURIComponent(linkId)}`
     ),
     link_id: linkId,
   };
