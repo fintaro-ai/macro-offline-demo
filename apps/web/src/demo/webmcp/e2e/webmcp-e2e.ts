@@ -586,7 +586,8 @@ async function checkActionTools(
         query: title,
         status: 'all',
       });
-      return /assignee: Sophie Wagner/.test(listed.text)
+      // The creator stays assigned beside the person asked for.
+      return /assignee: [^|\n]*Sophie Wagner/.test(listed.text)
         ? undefined
         : `list_tasks does not show it assigned to Sophie: ${listed.text.slice(0, 300)}`;
     }
@@ -596,8 +597,13 @@ async function checkActionTools(
     await run.check(
       'switch_brand: the agent applies another brand',
       async () => {
+        // Word-like kit ids are offered as an enum; other kits go by name.
+        const offered = tools.find((tool) => tool.name === 'switch_brand')
+          ?.inputSchema?.properties?.brand?.enum;
         const answer = await callTool(page, 'switch_brand', {
-          brand: 'Original Macro',
+          brand: offered?.includes('macro-original')
+            ? 'macro-original'
+            : 'Original Macro',
         });
         await waitForQuiet(page);
         await run.shot('switch-brand');
@@ -823,7 +829,8 @@ async function checkInspector(
       'the inspector lists the calls the browser agent made',
       async () => {
         const inspector = page.locator('[data-demo-webmcp-inspector]');
-        await inspector.getByRole('radio').nth(1).click();
+        // The tabs are radio inputs under their labels: press the label.
+        await inspector.getByRole('radiogroup').locator('label').nth(1).click();
         const fromAgent = inspector.locator(
           '[data-webmcp-call][data-from="webmcp"]'
         );

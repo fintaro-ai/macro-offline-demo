@@ -64,7 +64,11 @@ function exposeTestApi(runtime: WebMcp): () => void {
       failed: runtime.state.failed.map((entry) => ({ ...entry })),
       tools: runtime
         .tools()
-        .map(({ name, kind, consequential }) => ({ name, kind, consequential })),
+        .map(({ name, kind, consequential }) => ({
+          name,
+          kind,
+          consequential,
+        })),
     }),
     call: (name, input = {}) => runtime.call(name, input, 'inspector'),
     confirm: (action, details = []) =>

@@ -275,10 +275,7 @@ describe('tools generated from the live agent catalogue', () => {
 });
 
 describe('a command that sends or removes something', () => {
-  const sending = (
-    perform: AgentBridge['perform'],
-    confirm: ConfirmAction
-  ) => {
+  const sending = (perform: AgentBridge['perform'], confirm: ConfirmAction) => {
     const bridge = {
       ...bridgeFor(perform),
       commands: () => [POST_IN_CHANNEL],

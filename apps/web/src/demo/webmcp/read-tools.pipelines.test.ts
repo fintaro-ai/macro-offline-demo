@@ -64,7 +64,10 @@ describe('CRM read tools where the demo serves pipelines', () => {
       stage: first?.stage ?? '',
       limit: 20,
     });
-    const staged = byStage.data as { total: number; items: { stage: string }[] };
+    const staged = byStage.data as {
+      total: number;
+      items: { stage: string }[];
+    };
 
     expect(staged.total).toBeGreaterThan(0);
     expect(staged.items.every((item) => item.stage === first?.stage)).toBe(

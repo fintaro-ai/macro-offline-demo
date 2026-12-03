@@ -1013,10 +1013,7 @@ function listCrmCompanies(
   const companies = all.filter(
     (company) =>
       (!stage || foldName(company.stage) === foldName(stage)) &&
-      matchesWords(
-        `${company.name} ${company.city} ${company.industry}`,
-        query
-      )
+      matchesWords(`${company.name} ${company.city} ${company.industry}`, query)
   );
   const shown = companies.slice(0, limitOf(input));
 
