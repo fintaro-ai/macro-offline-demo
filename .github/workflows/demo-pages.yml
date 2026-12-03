@@ -84,6 +84,11 @@ jobs:
       - name: Setup
         if: inputs.prebuilt_release == ''
         uses: ./.github/actions/setup-reqs-web
+      - name: Check the installed packages
+        if: inputs.prebuilt_release == ''
+        # Fails in seconds, not after the wasm build, when @openuidev/* is
+        # missing or the table library exists twice.
+        run: node scripts/demo-pages/preflight.mjs
       - id: restore-wasm
         name: Restore wasm packages
         if: inputs.prebuilt_release == ''
