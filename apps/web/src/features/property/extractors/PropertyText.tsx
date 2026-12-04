@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { isBotPrincipalId } from '@core/constant/macroAgent';
 import type { EntityReference } from '@service-properties/generated/schemas/entityReference';
 import { cn } from '@ui';
@@ -198,11 +199,11 @@ function extractText(property: Property, timedDates: boolean): string {
     if (entities.length === 0) return '';
     if (property.specificEntityType === 'USER') {
       if (entities.some((entity) => isBotPrincipalId(entity.entity_id))) {
-        return `${entities.length} assignees`;
+        return t('tasksView.assigneeCount', { count: entities.length });
       }
-      return entities.length === 2 ? '2 people' : `${entities.length} people`;
+      return t('tasksView.peopleCount', { count: entities.length });
     }
-    return entities.length === 1 ? '1 item' : `${entities.length} items`;
+    return t('tasksView.itemCount', { count: entities.length });
   }
 
   if (isLinkProperty(property)) {

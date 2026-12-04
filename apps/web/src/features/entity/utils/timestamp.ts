@@ -1,3 +1,4 @@
+import { formatLocale } from '@app/lib/i18n';
 import type { DateValue } from '@core/util/date';
 import {
   differenceInDays,
@@ -19,19 +20,26 @@ import {
  * - Today: Shows time (e.g., "2:30 PM")
  * - Same year: Shows month and day (e.g., "Jan 27")
  * - Older: Shows full date (e.g., "1/27/24")
+ * Written for the interface locale: "14:30", "27. Jan." and "27.1.24" in German.
  */
 export function formatTimestamp(date: DateValue): string {
   const value = toDate(date);
   if (Number.isNaN(value.getTime())) return 'Invalid Date';
+  // Built per call so a changed system time zone or interface language shows.
+  const text = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(formatLocale(), options)
+      .format(value)
+      // Intl puts narrow spaces around times; plain ones read the same.
+      .replace(/[\u2009\u202f]/g, ' ');
   if (isToday(value)) {
-    return format(value, 'h:mm a');
+    return text({ hour: 'numeric', minute: '2-digit' });
   }
 
   if (isSameYear(value, new Date())) {
-    return format(value, 'MMM d');
+    return text({ month: 'short', day: 'numeric' });
   }
 
-  return format(value, 'M/d/yy');
+  return text({ year: '2-digit', month: 'numeric', day: 'numeric' });
 }
 
 /**

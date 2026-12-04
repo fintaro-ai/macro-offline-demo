@@ -1,4 +1,5 @@
-import { formatRelativeDate } from '@core/util/time';
+import { formatLocale } from '@app/lib/i18n';
+import { differenceInCalendarDays } from 'date-fns';
 import { type Accessor, createMemo } from 'solid-js';
 import type { RoutineListSource } from '../context/routine-sources';
 import { isClaimActive } from '../core/claim';
@@ -23,10 +24,25 @@ import type { RoutineRow } from '../core/types';
 function runTime(at: string): string {
   const date = new Date(at);
   if (Number.isNaN(date.getTime())) return '';
-  const today = new Date().toDateString() === date.toDateString();
-  return today
-    ? date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-    : formatRelativeDate(date);
+  const now = new Date();
+  if (now.toDateString() === date.toDateString()) {
+    return date.toLocaleTimeString(formatLocale(), {
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  }
+  // The last week reads by weekday, older runs by their date.
+  const options: Intl.DateTimeFormatOptions =
+    differenceInCalendarDays(now, date) < 7
+      ? { weekday: 'long' }
+      : {
+          month: 'short',
+          day: 'numeric',
+          ...(date.getFullYear() === now.getFullYear()
+            ? {}
+            : { year: 'numeric' }),
+        };
+  return date.toLocaleDateString(formatLocale(), options);
 }
 
 function lastRun(routine: RoutineSnapshot): RoutineRow['lastRun'] {

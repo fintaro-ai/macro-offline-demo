@@ -1,5 +1,5 @@
-import { t } from '@app/lib/i18n';
 import type { PriorityCollapser } from '@app/components/priority-collapse/createPriorityCollapser';
+import { t } from '@app/lib/i18n';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import CircleDashedEmpty from '@icon/system/regular/circle-dashed.svg';
 import FilterIcon from '@icon/system/regular/funnel-simple.svg';
@@ -302,7 +302,7 @@ function TagOverflow(props: {
     const plus = props.visibleCount > 0 ? '+' : '';
     if (props.labels.length > 0)
       return `${plus}${props.tags.length + props.labels.length}`;
-    return `${plus}${props.tags.length} ${props.tags.length === 1 ? 'tag' : 'tags'}`;
+    return `${plus}${t('common.tagOverflow', { count: props.tags.length })}`;
   };
 
   return (
@@ -544,8 +544,7 @@ function InlineTagsPillFace(props: {
 }) {
   const first = () => props.tags[0];
   const dots = () => props.tags.slice(0, MAX_OVERFLOW_DOTS);
-  const label = () =>
-    t('common.tagCount', { count: props.tags.length });
+  const label = () => t('common.tagCount', { count: props.tags.length });
   return (
     <>
       <span class="inline-flex min-w-0 items-center gap-1">

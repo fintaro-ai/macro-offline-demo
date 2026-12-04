@@ -1,3 +1,4 @@
+import { inEnglish } from '@app/lib/i18n';
 import {
   NUMBER_DECIMAL_PLACES,
   PROPERTY_OPTION_IDS,
@@ -28,8 +29,9 @@ const PROPERTY_SORT_ORDER = [
  * human-readable values without fetching options from the API.
  */
 const SYSTEM_PROPERTY_OPTIONS: Record<string, PropertyOption[]> = {
-  [SYSTEM_PROPERTY_IDS.STATUS]: TASK_STATUS_OPTIONS.map(
-    ({ value, label }, displayOrder) => ({
+  // These stand in for the backend's seed rows, which are English.
+  [SYSTEM_PROPERTY_IDS.STATUS]: inEnglish(() =>
+    TASK_STATUS_OPTIONS.map(({ value, label }, displayOrder) => ({
       id: value,
       property_definition_id: SYSTEM_PROPERTY_IDS.STATUS,
       value: { type: 'string', value: label },
@@ -38,7 +40,7 @@ const SYSTEM_PROPERTY_OPTIONS: Record<string, PropertyOption[]> = {
       // TODO: need to properly handle dates. does not seem like these are even used/upserted anywhere?
       created_at: EPOCH_ZERO.toISOString(),
       updated_at: EPOCH_ZERO.toISOString(),
-    })
+    }))
   ),
   [SYSTEM_PROPERTY_IDS.PRIORITY]: [
     {

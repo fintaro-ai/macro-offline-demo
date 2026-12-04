@@ -5,6 +5,7 @@ export default {
   addTags: 'Add tags',
   tags: 'Tags',
   tagCount: { one: '{{count}} Tag', other: '{{count}} Tags' },
+  tagOverflow: { one: '{{count}} tag', other: '{{count}} tags' },
   changeOrSelectTags: 'Change or select tags',
   messageSent: 'Message sent',
   messagesSent: 'Messages sent',

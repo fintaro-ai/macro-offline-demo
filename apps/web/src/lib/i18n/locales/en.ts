@@ -31,6 +31,7 @@ import commandMenu from './en/command-menu';
 import commands from './en/commands';
 import common from './en/common';
 import computers from './en/computers';
+import connectorImport from './en/connector-import';
 import contracts from './en/contracts';
 import create from './en/create';
 import crm from './en/crm';
@@ -68,6 +69,7 @@ import queryToasts from './en/query-toasts';
 import routineDrafts from './en/routine-drafts';
 import routineFilters from './en/routine-filters';
 import routineMenu from './en/routine-menu';
+import routineSchedule from './en/routine-schedule';
 import routineSuggestions from './en/routine-suggestions';
 import routinesList from './en/routines-list';
 import runtimeSharing from './en/runtime-sharing';
@@ -103,6 +105,8 @@ import viewMenus from './en/view-menus';
  * `./en`; translations in `./<language>.ts` mirror these keys.
  */
 export default {
+  routineSchedule,
+  connectorImport,
   settingsNotifications,
   settingsAccount,
   agentAutoArchive,

@@ -1,4 +1,5 @@
 import { formatCompactCalendarTime } from '@app/features/calendar/utils/time-format';
+import { formatLocale } from '@app/lib/i18n';
 import { getPropertyOptionLabel } from '@entity/utils/task-properties';
 import { NUMBER_DECIMAL_PLACES } from '../constants';
 import type { DateRangeValue, Property, PropertyOptionValue } from '../types';
@@ -41,6 +42,27 @@ export function formatDate(value: Date | string): string {
   return DATE_FORMAT.format(date);
 }
 
+const LOCAL_DATE_FORMATS = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * `formatDate` in the interface language, for translated surfaces such as
+ * task lists and property pills. Tables and exports keep `formatDate`.
+ */
+export function formatLocalDate(value: Date | string): string {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  const locale = formatLocale();
+  let format = LOCAL_DATE_FORMATS.get(locale);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    LOCAL_DATE_FORMATS.set(locale, format);
+  }
+  return format.format(date);
+}
+
 /**
  * A date property's value: with its time of day when it has one and
  * `showTime` is on, compact as on a calendar event (`Nov 26, 2:30pm`, the
@@ -52,8 +74,8 @@ export function formatDateValue(
   showTime: boolean,
   now = new Date()
 ): string {
-  if (!hasTime || !showTime) return formatDate(value);
-  const day = new Intl.DateTimeFormat('en-US', {
+  if (!hasTime || !showTime) return formatLocalDate(value);
+  const day = new Intl.DateTimeFormat(formatLocale(), {
     month: 'short',
     day: 'numeric',
     ...(value.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),

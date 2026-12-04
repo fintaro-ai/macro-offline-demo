@@ -1,3 +1,4 @@
+import { formatLocale, type TranslationKey, t } from '@app/lib/i18n';
 import { formatTimeLabel, getDefaultTimezone } from '@core/util/cron';
 import { SYSTEM_PROPERTY_IDS } from '@property/identifiers';
 import { match } from 'ts-pattern';
@@ -760,40 +761,56 @@ function validateScheduleTrigger(
 
 /** Cron day numbers (1 is Sunday) in the order a week reads, Monday first. */
 const WEEK_ORDER = ['2', '3', '4', '5', '6', '7', '1'];
-const DAY_NAMES: Record<string, { short: string; plural: string }> = {
-  '1': { short: 'Sun', plural: 'Sundays' },
-  '2': { short: 'Mon', plural: 'Mondays' },
-  '3': { short: 'Tue', plural: 'Tuesdays' },
-  '4': { short: 'Wed', plural: 'Wednesdays' },
-  '5': { short: 'Thu', plural: 'Thursdays' },
-  '6': { short: 'Fri', plural: 'Fridays' },
-  '7': { short: 'Sat', plural: 'Saturdays' },
+const EVERY_DAY_KEYS: Record<string, TranslationKey> = {
+  '1': 'routineSchedule.sundays',
+  '2': 'routineSchedule.mondays',
+  '3': 'routineSchedule.tuesdays',
+  '4': 'routineSchedule.wednesdays',
+  '5': 'routineSchedule.thursdays',
+  '6': 'routineSchedule.fridays',
+  '7': 'routineSchedule.saturdays',
 };
+
+/** A cron day number (1 is Sunday) as a short weekday name, such as "Mon". */
+function shortDayName(day: string): string {
+  const number = Number(day);
+  if (!Number.isInteger(number) || number < 1 || number > 7) return day;
+  // February 2026 starts on a Sunday, so its day numbers match cron's.
+  return new Intl.DateTimeFormat(formatLocale(), { weekday: 'short' }).format(
+    new Date(2026, 1, number)
+  );
+}
 const CRON_DAY_NAMES = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
 /** Weekly days in words: "Weekdays", "Mondays", "Mon, Wed and Fri". */
 function describeDays(days: readonly string[]): string {
   const sorted = WEEK_ORDER.filter((day) => days.includes(day));
   // No days chosen yet: the schedule is still being set up.
-  if (!sorted.length) return 'Weekly';
+  if (!sorted.length) return t('routineSchedule.weekly');
   const key = sorted.join(',');
-  if (sorted.length === 7) return 'Every day';
-  if (key === '2,3,4,5,6') return 'Weekdays';
-  if (key === '7,1') return 'Weekends';
+  if (sorted.length === 7) return t('routineSchedule.everyDay');
+  if (key === '2,3,4,5,6') return t('routineSchedule.weekdays');
+  if (key === '7,1') return t('routineSchedule.weekends');
   const [only] = sorted;
-  if (sorted.length === 1 && only) return DAY_NAMES[only]?.plural ?? '';
-  const names = sorted.map((day) => DAY_NAMES[day]?.short ?? day);
-  return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  if (sorted.length === 1 && only) {
+    const everyKey = EVERY_DAY_KEYS[only];
+    return everyKey ? t(everyKey) : '';
+  }
+  const names = sorted.map(shortDayName);
+  return t('routineSchedule.dayList', {
+    first: names.slice(0, -1).join(', '),
+    last: names.at(-1) ?? '',
+  });
 }
 
 function ordinal(day: number): string {
   const tens = day % 100;
-  if (tens >= 11 && tens <= 13) return `${day}th`;
-  return `${day}${match(day % 10)
-    .with(1, () => 'st')
-    .with(2, () => 'nd')
-    .with(3, () => 'rd')
-    .otherwise(() => 'th')}`;
+  if (tens >= 11 && tens <= 13) return t('routineSchedule.ordinalTh', { day });
+  return match(day % 10)
+    .with(1, () => t('routineSchedule.ordinalSt', { day }))
+    .with(2, () => t('routineSchedule.ordinalNd', { day }))
+    .with(3, () => t('routineSchedule.ordinalRd', { day }))
+    .otherwise(() => t('routineSchedule.ordinalTh', { day }));
 }
 
 /** A cron day-of-week field as day numbers, or undefined if it isn't one. */
@@ -828,31 +845,35 @@ export function describeCronExpression(cron: string): string | undefined {
   if (second !== '0' || month !== '*' || (year && year !== '*')) return;
   if (!minute || !/^\d+$/.test(minute) || weekday === undefined) return;
   if (hour === '*' && day === '*' && (weekday === '*' || weekday === '?'))
-    return minute === '0' ? 'Every hour' : `Every hour at :${pad(minute)}`;
+    return minute === '0'
+      ? t('routineSchedule.everyHour')
+      : t('routineSchedule.everyHourAt', { minute: pad(minute) });
   if (!hour || !/^\d+$/.test(hour)) return;
   const time = formatTimeLabel(`${pad(hour)}:${pad(minute)}`);
   if (day && /^\d+$/.test(day) && (weekday === '*' || weekday === '?'))
-    return `Monthly on the ${ordinal(Number(day))} at ${time}`;
+    return t('routineSchedule.monthlyOn', { day: ordinal(Number(day)), time });
   if (day !== '*' && day !== '?') return;
   const days = cronDays(weekday);
-  return days?.length ? `${describeDays(days)} at ${time}` : undefined;
+  return days?.length
+    ? t('routineSchedule.daysAt', { days: describeDays(days), time })
+    : undefined;
 }
 
 /** A one-off time in the viewer's words, such as "Oct 31 at 9:00 AM". */
 function describeOnce(onceAt: string): string {
   const at = new Date(onceAt);
-  if (!onceAt || Number.isNaN(at.getTime())) return 'Once';
+  if (!onceAt || Number.isNaN(at.getTime())) return t('routineSchedule.once');
   const sameYear = at.getFullYear() === new Date().getFullYear();
-  const date = at.toLocaleDateString(undefined, {
+  const date = at.toLocaleDateString(formatLocale(), {
     month: 'short',
     day: 'numeric',
     ...(sameYear ? {} : { year: 'numeric' }),
   });
-  const time = at.toLocaleTimeString(undefined, {
+  const time = at.toLocaleTimeString(formatLocale(), {
     hour: 'numeric',
     minute: '2-digit',
   });
-  return `${date} at ${time}`;
+  return t('routineSchedule.onceAt', { date, time });
 }
 
 /**
@@ -870,21 +891,26 @@ export function describeTrigger(trigger: RoutineTriggerDraft): string {
 function describeSchedule(trigger: ScheduleTriggerDraft): string {
   const time = formatTimeLabel(trigger.time);
   return match(trigger.frequency)
-    .with('week', () => `${describeDays(trigger.daysOfWeek)} at ${time}`)
+    .with('week', () =>
+      t('routineSchedule.daysAt', {
+        days: describeDays(trigger.daysOfWeek),
+        time,
+      })
+    )
     .with('month', () => {
       const day = Number(trigger.dayOfMonth);
       return Number.isInteger(day) && day >= 1 && day <= 31
-        ? `Monthly on the ${ordinal(day)} at ${time}`
-        : `Monthly at ${time}`;
+        ? t('routineSchedule.monthlyOn', { day: ordinal(day), time })
+        : t('routineSchedule.monthlyAt', { time });
     })
-    .with('day', () => `Every day at ${time}`)
-    .with('hour', () => 'Every hour')
+    .with('day', () => t('routineSchedule.everyDayAt', { time }))
+    .with('hour', () => t('routineSchedule.everyHour'))
     .with('once', () => describeOnce(trigger.onceAt))
     .with(
       'custom',
       () =>
         describeCronExpression(trigger.cron) ??
-        `Custom schedule (${trigger.cron.trim()})`
+        t('routineSchedule.custom', { cron: trigger.cron.trim() })
     )
     .exhaustive();
 }

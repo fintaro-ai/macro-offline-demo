@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { PROPERTY_OPTION_IDS, SYSTEM_PROPERTY_IDS } from '@property/constants';
 import type { TaskEntityWithProperties } from '../types/entity';
 
@@ -28,18 +29,63 @@ export function getTaskStartDate(
 }
 
 export const TASK_STATUS_OPTIONS = [
-  { value: PROPERTY_OPTION_IDS.STATUS.NOT_STARTED, label: 'Not Started' },
-  { value: PROPERTY_OPTION_IDS.STATUS.IN_PROGRESS, label: 'In Progress' },
-  { value: PROPERTY_OPTION_IDS.STATUS.IN_REVIEW, label: 'In Review' },
-  { value: PROPERTY_OPTION_IDS.STATUS.COMPLETED, label: 'Completed' },
-  { value: PROPERTY_OPTION_IDS.STATUS.CANCELED, label: 'Canceled' },
+  {
+    value: PROPERTY_OPTION_IDS.STATUS.NOT_STARTED,
+    get label() {
+      return t('tasksView.statusNotStarted');
+    },
+  },
+  {
+    value: PROPERTY_OPTION_IDS.STATUS.IN_PROGRESS,
+    get label() {
+      return t('tasksView.statusInProgress');
+    },
+  },
+  {
+    value: PROPERTY_OPTION_IDS.STATUS.IN_REVIEW,
+    get label() {
+      return t('tasksView.statusInReview');
+    },
+  },
+  {
+    value: PROPERTY_OPTION_IDS.STATUS.COMPLETED,
+    get label() {
+      return t('tasksView.statusCompleted');
+    },
+  },
+  {
+    value: PROPERTY_OPTION_IDS.STATUS.CANCELED,
+    get label() {
+      return t('tasksView.statusCanceled');
+    },
+  },
 ] as const;
 
 export const TASK_PRIORITY_OPTIONS = [
-  { value: PROPERTY_OPTION_IDS.PRIORITY.URGENT, label: 'Urgent' },
-  { value: PROPERTY_OPTION_IDS.PRIORITY.HIGH, label: 'High' },
-  { value: PROPERTY_OPTION_IDS.PRIORITY.MEDIUM, label: 'Medium' },
-  { value: PROPERTY_OPTION_IDS.PRIORITY.LOW, label: 'Low' },
+  {
+    value: PROPERTY_OPTION_IDS.PRIORITY.URGENT,
+    get label() {
+      return t('tasksView.priorityUrgent');
+    },
+  },
+  {
+    value: PROPERTY_OPTION_IDS.PRIORITY.HIGH,
+    get label() {
+      return t('tasksView.priorityHigh');
+    },
+  },
+  {
+    value: PROPERTY_OPTION_IDS.PRIORITY.MEDIUM,
+    get label() {
+      return t('tasksView.priorityMedium');
+    },
+  },
+  {
+    value: PROPERTY_OPTION_IDS.PRIORITY.LOW,
+    get label() {
+      return t('tasksView.priorityLow');
+    },
+  },
 ] as const;
 
 // Retired from the default stage set, but companies may still carry these
@@ -69,18 +115,20 @@ export const COMPANY_STAGE_OPTIONS = ALL_COMPANY_STAGE_OPTIONS.filter(
   (option) => !LEGACY_STAGE_IDS.has(option.value)
 );
 
-const PROPERTY_OPTION_LABELS: Record<string, string> = {
-  ...Object.fromEntries(TASK_STATUS_OPTIONS.map((o) => [o.value, o.label])),
-  ...Object.fromEntries(TASK_PRIORITY_OPTIONS.map((o) => [o.value, o.label])),
-  ...Object.fromEntries(
-    ALL_COMPANY_STAGE_OPTIONS.map((o) => [o.value, o.label])
-  ),
-};
+// Looked up per call: status and priority labels follow the interface language.
+const LABELED_PROPERTY_OPTIONS: ReadonlyMap<string, { label: string }> =
+  new Map(
+    [
+      ...TASK_STATUS_OPTIONS,
+      ...TASK_PRIORITY_OPTIONS,
+      ...ALL_COMPANY_STAGE_OPTIONS,
+    ].map((option) => [option.value, option])
+  );
 
 export const getPropertyOptionLabel = (
   optionId: string
 ): string | undefined => {
-  return PROPERTY_OPTION_LABELS[optionId];
+  return LABELED_PROPERTY_OPTIONS.get(optionId)?.label;
 };
 
 const getTaskPropertyByDefinitionId = (

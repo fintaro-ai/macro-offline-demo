@@ -164,4 +164,7 @@ export default {
   loadingMoreConversations: 'Loading more conversations',
   conversationsFailed: 'Couldn’t load conversations.',
   tryAgain: 'Try again',
+  selectConversation: 'Select a conversation',
+  selectConversationHint:
+    'Choose a channel or person from the sidebar to open the conversation here.',
 };
