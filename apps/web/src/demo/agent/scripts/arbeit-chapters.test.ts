@@ -135,6 +135,9 @@ describe('what a phone changes', () => {
       texts(SEARCH_CHAPTER.build(context('de', touch)), 'say');
     expect(search(false)).toContain('demo.agentSearchIntro');
     expect(search(true)).toContain('demo.agentSearchIntroTouch');
+    // A phone has no "/" key to name.
+    expect(search(false)).toContain('demo.agentSearchShortcut');
+    expect(search(true)).not.toContain('demo.agentSearchShortcut');
 
     const onboarding = (touch: boolean) =>
       texts(ONBOARDING_CHAPTER.build(context('de', touch)), 'say');

@@ -72,6 +72,8 @@ function build(context: ScriptContext): AgentScene[] {
   // A customer's name finds what the areas hold about the customer.
   const customer = 'Donautal';
   const customerHit = searchHit(context, /donautal/i);
+  // The shortcut needs a keyboard, and the marks are the desktop list's.
+  const desktopOnly = (step: AgentStep) => (context.touch ? [] : [step]);
 
   return [
     scene('search', t('demo.agentSearchSceneSearch'), [
@@ -90,6 +92,7 @@ function build(context: ScriptContext): AgentScene[] {
       }),
       moveTo(hit),
       say(t('demo.agentSearchHits')),
+      ...desktopOnly(say(t('demo.agentSearchShortcut'))),
     ]),
     scene('broad', t('demo.agentSearchSceneBroad'), [
       ...searchSteps(context, customer, {
@@ -103,6 +106,7 @@ function build(context: ScriptContext): AgentScene[] {
       }),
       moveTo(customerHit),
       say(t('demo.agentSearchBroadHits')),
+      ...desktopOnly(say(t('demo.agentSearchMarked'))),
     ]),
     scene('open', t('demo.agentSearchSceneOpen'), [
       ...searchSteps(context, query),
