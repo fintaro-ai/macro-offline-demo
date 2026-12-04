@@ -9,10 +9,15 @@
  *    are on, `disable-*` and `DISABLE_*` off;
  * 4. anything else keeps the flag's own default (`undefined` here).
  *
- * This module imports nothing but `./tools` (which imports nothing):
- * `featureFlags.ts` evaluates it while the analytics module is still loading.
+ * Before all of these, a part of the app the presenter hid in the demo
+ * settings (`settings/`) turns its flags off; switching it reloads the page.
+ *
+ * This module imports only `./tools` and `./settings/choice`, which import
+ * no app module: `featureFlags.ts` evaluates it while the analytics module is
+ * still loading.
  */
 
+import { bootHidesFlag } from './settings/choice';
 import { DEMO_TOOLS } from './tools';
 
 /**
@@ -63,6 +68,8 @@ function nameRule(name: string | undefined): boolean | undefined {
 
 /** The demo's value for a flag, or `undefined` to keep the flag's default. */
 export function demoFlagValue(config: DemoFlagConfig): boolean | undefined {
+  if (bootHidesFlag(config.key) || bootHidesFlag(config.env)) return false;
+
   const fromEnv = config.env
     ? parseBoolean(import.meta.env[`VITE_${config.env}`])
     : undefined;

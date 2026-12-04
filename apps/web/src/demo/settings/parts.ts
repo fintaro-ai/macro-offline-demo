@@ -50,6 +50,8 @@ export type DemoPartApply = {
   commands?: readonly string[];
   /** A condition in app or demo code reads `demoShows(id)`. */
   direct?: true;
+  /** Decided once per page (`bootShows`), so switching it reloads. */
+  reload?: true;
 };
 
 export type DemoPart = {
@@ -73,35 +75,35 @@ const part = (input: PartInput): DemoPart => ({
 
 export const DEMO_PARTS: readonly DemoPart[] = [
   // Start page ---------------------------------------------------------------
-  part({
+  /* @__PURE__ */ part({
     id: 'connect-tools',
     group: 'start',
     labelKey: 'demoSettings.connectTools',
     descriptionKey: 'demoSettings.connectToolsHint',
     apply: { promotions: ['home-setup'] },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'invite-team',
     group: 'start',
     labelKey: 'demoSettings.inviteTeam',
     descriptionKey: 'demoSettings.inviteTeamHint',
     apply: { direct: true },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'tutorial-videos',
     group: 'start',
     labelKey: 'demoSettings.tutorialVideos',
     descriptionKey: 'demoSettings.tutorialVideosHint',
     apply: { direct: true },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'view-tours',
     group: 'start',
     labelKey: 'demoSettings.viewTours',
     descriptionKey: 'demoSettings.viewToursHint',
     apply: { direct: true },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'setup-prompts',
     group: 'start',
     labelKey: 'demoSettings.setupPrompts',
@@ -114,14 +116,14 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       ],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'download-app',
     group: 'start',
     labelKey: 'demoSettings.downloadApp',
     descriptionKey: 'demoSettings.downloadAppHint',
     apply: { settingsTabs: ['Downloads', 'Native App'] },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'billing',
     group: 'start',
     labelKey: 'demoSettings.billing',
@@ -130,7 +132,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
   }),
 
   // Navigation ---------------------------------------------------------------
-  part({
+  /* @__PURE__ */ part({
     id: 'mail',
     group: 'navigation',
     labelKey: 'demoSettings.mail',
@@ -145,7 +147,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       commands: ['reply-to-mail'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'calendar',
     group: 'navigation',
     labelKey: 'demoSettings.calendar',
@@ -159,7 +161,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       commands: ['create-event'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'tasks',
     group: 'navigation',
     labelKey: 'demoSettings.tasks',
@@ -173,7 +175,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       commands: ['create-task'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'drive',
     group: 'navigation',
     labelKey: 'demoSettings.drive',
@@ -197,7 +199,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       commands: ['open-document', 'share-document', 'ask-ai'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'databases',
     group: 'navigation',
     labelKey: 'demoSettings.databases',
@@ -209,7 +211,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       commands: ['add-database-row'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'channels',
     group: 'navigation',
     labelKey: 'demoSettings.channels',
@@ -223,7 +225,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       commands: ['post-in-channel', 'share-document'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'crm',
     group: 'navigation',
     labelKey: 'demoSettings.crm',
@@ -237,7 +239,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       commands: ['move-deal'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'agents',
     group: 'navigation',
     labelKey: 'demoSettings.agents',
@@ -251,7 +253,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       commands: ['start-agent-request'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'routines',
     group: 'navigation',
     labelKey: 'demoSettings.routines',
@@ -266,7 +268,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       commands: ['create-routine'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'notifications',
     group: 'navigation',
     labelKey: 'demoSettings.notifications',
@@ -278,7 +280,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       commands: ['show-notifications'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'scheduling',
     group: 'navigation',
     labelKey: 'demoSettings.scheduling',
@@ -289,14 +291,14 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       chapters: ['fintaro-termin'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'calls',
     group: 'navigation',
     labelKey: 'demoSettings.calls',
     descriptionKey: 'demoSettings.callsHint',
     apply: { nav: ['calls'], routes: ['calls', 'call'], creatables: ['call'] },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'for-you',
     group: 'navigation',
     labelKey: 'demoSettings.forYou',
@@ -307,7 +309,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       flags: ['enable-suggestions'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'contracts',
     group: 'navigation',
     labelKey: 'demoSettings.contracts',
@@ -318,7 +320,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       flags: ['enable-contracts'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'passwords',
     group: 'navigation',
     labelKey: 'demoSettings.passwords',
@@ -329,7 +331,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       flags: ['enable-passwords-v1'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'reviews',
     group: 'navigation',
     labelKey: 'demoSettings.reviews',
@@ -341,7 +343,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       flags: ['enable-tasks-reviews'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'activity',
     group: 'navigation',
     labelKey: 'demoSettings.activity',
@@ -352,7 +354,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       flags: ['enable-activity-feed'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'external',
     group: 'navigation',
     labelKey: 'demoSettings.external',
@@ -363,14 +365,14 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       flags: ['enable-whatsapp-linked'],
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'favorites',
     group: 'navigation',
     labelKey: 'demoSettings.favorites',
     descriptionKey: 'demoSettings.favoritesHint',
     apply: { direct: true },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'recents',
     group: 'navigation',
     labelKey: 'demoSettings.recents',
@@ -379,28 +381,28 @@ export const DEMO_PARTS: readonly DemoPart[] = [
   }),
 
   // AI -----------------------------------------------------------------------
-  part({
+  /* @__PURE__ */ part({
     id: 'home-composer',
     group: 'ai',
     labelKey: 'demoSettings.homeComposer',
     descriptionKey: 'demoSettings.homeComposerHint',
     apply: { direct: true },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'model-picker',
     group: 'ai',
     labelKey: 'demoSettings.modelPicker',
     descriptionKey: 'demoSettings.modelPickerHint',
     apply: { direct: true },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'voice-input',
     group: 'ai',
     labelKey: 'demoSettings.voiceInput',
     descriptionKey: 'demoSettings.voiceInputHint',
     apply: { direct: true },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'ai-entries',
     group: 'ai',
     labelKey: 'demoSettings.aiEntries',
@@ -409,21 +411,14 @@ export const DEMO_PARTS: readonly DemoPart[] = [
   }),
 
   // Integrations -------------------------------------------------------------
-  part({
+  /* @__PURE__ */ part({
     id: 'integrations-settings',
     group: 'integrations',
     labelKey: 'demoSettings.integrationsSettings',
     descriptionKey: 'demoSettings.integrationsSettingsHint',
     apply: { settingsTabs: ['Connected'], promotions: ['home-setup'] },
   }),
-  part({
-    id: 'account-connections',
-    group: 'integrations',
-    labelKey: 'demoSettings.accountConnections',
-    descriptionKey: 'demoSettings.accountConnectionsHint',
-    apply: { promotions: ['calendar-accounts*'], direct: true },
-  }),
-  part({
+  /* @__PURE__ */ part({
     id: 'import-cards',
     group: 'integrations',
     labelKey: 'demoSettings.importCards',
@@ -432,15 +427,15 @@ export const DEMO_PARTS: readonly DemoPart[] = [
   }),
 
   // Demo layer (only with `?demo-tools`) -------------------------------------
-  part({
+  /* @__PURE__ */ part({
     id: 'demo-agent',
     group: 'demo',
     labelKey: 'demoSettings.demoAgent',
     descriptionKey: 'demoSettings.demoAgentHint',
     toolsOnly: true,
-    apply: { direct: true },
+    apply: { reload: true },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'demo-studio',
     group: 'demo',
     labelKey: 'demoSettings.demoStudio',
@@ -453,7 +448,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
       direct: true,
     },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'demo-booking-simulator',
     group: 'demo',
     labelKey: 'demoSettings.demoBookingSimulator',
@@ -461,7 +456,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
     toolsOnly: true,
     apply: { routes: ['booking-simulator'], direct: true },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'demo-webmcp',
     group: 'demo',
     labelKey: 'demoSettings.demoWebmcp',
@@ -469,7 +464,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
     toolsOnly: true,
     apply: { direct: true },
   }),
-  part({
+  /* @__PURE__ */ part({
     id: 'demo-start-dialog',
     group: 'demo',
     labelKey: 'demoSettings.demoStartDialog',
@@ -479,7 +474,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
   }),
 ];
 
-const PART_IDS: ReadonlySet<string> = new Set(
+const PART_IDS: ReadonlySet<string> = /* @__PURE__ */ new Set(
   DEMO_PARTS.map((entry) => entry.id)
 );
 
@@ -491,12 +486,12 @@ export function demoPart(id: string): DemoPart | undefined {
   return DEMO_PARTS.find((entry) => entry.id === id);
 }
 
-/** Whether switching the part needs a reload (it turns a feature flag). */
+/** Whether switching the part needs a reload: it turns a feature flag or is read at boot. */
 export function partNeedsReload(entry: DemoPart): boolean {
-  return (entry.apply.flags?.length ?? 0) > 0;
+  return entry.apply.reload === true || (entry.apply.flags?.length ?? 0) > 0;
 }
 
-type ApplyList = Exclude<keyof DemoPartApply, 'direct'>;
+type ApplyList = Exclude<keyof DemoPartApply, 'direct' | 'reload'>;
 
 /** For one kind of switch: its ids, each with the parts that need it shown. */
 function index(kind: ApplyList): ReadonlyMap<string, readonly string[]> {
@@ -512,15 +507,15 @@ function index(kind: ApplyList): ReadonlyMap<string, readonly string[]> {
 export const PARTS_BY: Readonly<
   Record<ApplyList, ReadonlyMap<string, readonly string[]>>
 > = {
-  nav: index('nav'),
-  routes: index('routes'),
-  creatables: index('creatables'),
-  settingsTabs: index('settingsTabs'),
-  promotions: index('promotions'),
-  flags: index('flags'),
-  webmcpTools: index('webmcpTools'),
-  chapters: index('chapters'),
-  commands: index('commands'),
+  nav: /* @__PURE__ */ index('nav'),
+  routes: /* @__PURE__ */ index('routes'),
+  creatables: /* @__PURE__ */ index('creatables'),
+  settingsTabs: /* @__PURE__ */ index('settingsTabs'),
+  promotions: /* @__PURE__ */ index('promotions'),
+  flags: /* @__PURE__ */ index('flags'),
+  webmcpTools: /* @__PURE__ */ index('webmcpTools'),
+  chapters: /* @__PURE__ */ index('chapters'),
+  commands: /* @__PURE__ */ index('commands'),
 };
 
 /**

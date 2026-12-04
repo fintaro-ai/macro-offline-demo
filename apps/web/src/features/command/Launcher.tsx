@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoCreatableShown } from '@app/demo/settings/access';
 import { openAgentComposer } from '@app/features/agents-view/primitives/open-composer';
 import { createAiDocument } from '@app/features/block-ai/queries/create-ai';
 import { openSyncedDatabaseDialog } from '@app/features/block-database/views/open-synced-database-dialog';
@@ -540,7 +542,28 @@ export function useCreateAction(): typeof runCreateAction {
 }
 export type { CreatableBlock, CreatableName } from './types';
 
-const createBlocks = (
+/**
+ * Demo builds: an entry of a part the presenter hid (src/demo/settings) is
+ * disabled, which takes it out of every create menu, its command and its
+ * hotkey. The copy keeps each entry's getters, so labels follow the language.
+ */
+function withDemoParts(blocks: CreatableBlock[]): CreatableBlock[] {
+  if (!DEMO_MODE) return blocks;
+  return blocks.map((block) => {
+    const gated: CreatableBlock = Object.defineProperties(
+      {},
+      Object.getOwnPropertyDescriptors(block)
+    );
+    gated.enabled = () =>
+      demoCreatableShown(block.blockName) && (block.enabled?.() ?? true);
+    return gated;
+  });
+}
+
+const createBlocks = (createAction: typeof runCreateAction): CreatableBlock[] =>
+  withDemoParts(createBlockEntries(createAction));
+
+const createBlockEntries = (
   createAction: typeof runCreateAction
 ): CreatableBlock[] => [
   {
@@ -940,10 +963,12 @@ export function useCreateCommands(): CreatableBlock[] {
   const navigate = useNavigate();
   return [
     ...createBlocks(useCreateAction()),
-    createCallCommand({
-      navigate,
-      close: () => setCreateMenuOpen(false, false),
-    }),
+    ...withDemoParts([
+      createCallCommand({
+        navigate,
+        close: () => setCreateMenuOpen(false, false),
+      }),
+    ]),
   ];
 }
 

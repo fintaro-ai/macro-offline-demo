@@ -1,4 +1,6 @@
 import { GO_TO_COMMAND_SCOPE } from '@app/constants/hotkeys';
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoNavShown, demoShows } from '@app/demo/settings/access';
 import {
   EXTERNAL_VIEW_PATH,
   LIST_VIEW_PATHS,
@@ -275,6 +277,8 @@ export const GoToHotkeys = () => {
     scopeId: 'global',
     hotkeyToken: TOKENS.global.inviteTeam,
     description: () => t('nav.sendInvites'),
+    // Demo builds: the presenter can hide inviting (src/demo/settings).
+    condition: () => !DEMO_MODE || demoShows('invite-team'),
     keyDownHandler: (e) => {
       e?.preventDefault();
       setInviteModalOpen(true);
@@ -295,6 +299,9 @@ export const GoToHotkeys = () => {
       notificationsEnabled(),
       external().enabled,
       crmAccessAllowed()
+    ).filter(
+      // Demo builds: an area the presenter hid has no "go to" (src/demo/settings).
+      (link) => !DEMO_MODE || demoNavShown(link.id)
     )
   );
 

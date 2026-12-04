@@ -113,8 +113,6 @@ export default {
 
   integrationsSettings: 'Integrations in Settings',
   integrationsSettingsHint: 'Connectors and connected apps in Settings.',
-  accountConnections: 'Connect accounts',
-  accountConnectionsHint: 'Adding email and calendar accounts.',
   importCards: 'Import cards',
   importCardsHint:
     'Cards that offer an import from other tools, and the running imports.',

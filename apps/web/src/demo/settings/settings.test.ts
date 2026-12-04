@@ -23,7 +23,6 @@ import {
   DEMO_SETTINGS_SETS_KEY,
   DEMO_SETTINGS_STORAGE_KEY,
   type DemoChoice,
-  flagParts,
   kitChoice,
   ORIGINAL_CHOICE,
   parseChoice,
@@ -31,6 +30,7 @@ import {
   readChoice,
   readChoiceParams,
   readCustomSets,
+  reloadParts,
   writeChoice,
 } from './choice';
 import {
@@ -146,7 +146,6 @@ describe('the model of what a demo shows', () => {
       'voice-input',
       'ai-entries',
       'integrations-settings',
-      'account-connections',
       'import-cards',
       'demo-agent',
       'demo-studio',
@@ -164,7 +163,7 @@ describe('the model of what a demo shows', () => {
     }
   });
 
-  it('needs a reload exactly for the parts that turn a feature flag', () => {
+  it('needs a reload exactly for the parts that turn a feature flag or are read at boot', () => {
     const reloading = DEMO_PARTS.filter(partNeedsReload).map((part) => part.id);
     expect(reloading).toEqual([
       'for-you',
@@ -173,8 +172,9 @@ describe('the model of what a demo shows', () => {
       'reviews',
       'activity',
       'external',
+      'demo-agent',
     ]);
-    expect(flagParts(['mail', 'reviews', 'for-you'])).toEqual([
+    expect(reloadParts(['mail', 'reviews', 'for-you'])).toEqual([
       'for-you',
       'reviews',
     ]);
@@ -199,7 +199,6 @@ describe('the model of what a demo shows', () => {
     expect(partsFor('promotions', 'import:email')).toEqual(['import-cards']);
     expect(partsFor('promotions', 'calendar-accounts:stopped')).toEqual([
       'setup-prompts',
-      'account-connections',
     ]);
     expect(partsFor('promotions', 'something-else')).toEqual([]);
   });

@@ -3,6 +3,7 @@
  * happens at boot, synchronously and before any app module runs: a running
  * page only records what the next boot clears (`pendingWipe`) and reloads.
  */
+import { DEMO_SETTINGS_STORAGE_KEY } from './settings/choice';
 import { delay } from './runtime/timing';
 import { getDemoStore } from './store/current';
 import {
@@ -115,6 +116,8 @@ function clearLocalStorage(wipe: DemoWipe): void {
     if (!key?.startsWith(DEMO_STORAGE_PREFIX)) continue;
     if (!wipe.keepWorlds && key.startsWith(LOCAL_STORAGE_WORLD_PREFIX))
       continue;
+    // A reset also brings back everything the demo settings hid.
+    if (!wipe.keepWorlds && key === DEMO_SETTINGS_STORAGE_KEY) continue;
     kept.push([key, localStorage.getItem(key) ?? '']);
   }
   localStorage.clear();

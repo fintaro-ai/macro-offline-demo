@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoNavShown } from '@app/demo/settings/access';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
 import { getIconConfig } from '@core/component/EntityIcon';
@@ -165,5 +167,7 @@ export function useMobileDockViews() {
       .filter((view) => view.id !== 'companies' || crmAccessAllowed())
       .filter((view) => view.id !== 'passwords' || passwordsAvailable())
       .filter((view) => view.id !== 'external' || external().enabled)
+      // Demo builds: an area the presenter hid (src/demo/settings).
+      .filter((view) => !DEMO_MODE || demoNavShown(view.id))
   );
 }

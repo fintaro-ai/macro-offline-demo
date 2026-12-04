@@ -25,7 +25,6 @@ const SETUP_NOISE = [
   'download-app',
   'billing',
   'integrations-settings',
-  'account-connections',
   'import-cards',
 ] as const;
 

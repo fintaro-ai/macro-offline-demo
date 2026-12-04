@@ -18,6 +18,7 @@ import {
 } from './lifecycle';
 import { DEMO_MODE, isStudioOnboardingPreview } from './mode';
 import { exposeDemoApi } from './runtime/api';
+import { applySettingsBootParams, bootChoice } from './settings/choice';
 import { applySimulatorFrameEnvironment } from './booking/frame-env';
 import { recordDemoIssue } from './runtime/diagnostics';
 import { installDemoMedia } from './runtime/media';
@@ -103,8 +104,12 @@ function install(): void {
   if (isStudioOnboardingPreview()) {
     beginOnboardingPreview();
   } else {
+    // What this page shows (settings/): read while `?demo-reset` is still in
+    // the URL, stored after the wipe, so a reset link can carry a preset.
+    bootChoice();
     applyBootParams();
     applyPendingWipe();
+    applySettingsBootParams();
   }
 
   const meta = readDemoMeta();

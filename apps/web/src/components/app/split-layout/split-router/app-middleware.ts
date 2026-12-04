@@ -1,3 +1,6 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoRouteShown } from '@app/demo/settings/access';
+import { LIST_VIEW_PATHS } from '@app/constants/list-views';
 import { artifactSearch } from '@app/features/block-artifact/artifact-route';
 import { SCENE_PARAM } from '@app/features/block-artifact/core/scenes';
 import {
@@ -73,6 +76,18 @@ function redirectLegacyCrmPipeline({
   if (!pipelineId) return;
 
   return redirect(crmPipelinePath(pipelineId));
+}
+
+/**
+ * Demo builds: an area the presenter hid (src/demo/settings) shows the start
+ * page instead of its own screen, however it is reached.
+ */
+function redirectDemoHiddenRoutes({
+  path,
+  redirect,
+}: SplitRouterMiddlewareContext): SplitRouterMiddlewareResult | undefined {
+  if (!DEMO_MODE || demoRouteShown(path)) return;
+  return redirect(LIST_VIEW_PATHS.home);
 }
 
 /** Customers no longer lists databases; old links go to the record or database. */
@@ -354,6 +369,7 @@ export function createAppSplitRouterMiddleware(
     // First: a cmd+click becomes a tab with the proposed entry as-is; legacy
     // redirects still run when that tab is activated.
     openInNewTabMiddleware,
+    redirectDemoHiddenRoutes,
     redirectRetiredCrmDatabases,
     (context) => redirectLegacyRoutes(context, state),
     redirectLegacyCrmPipeline,

@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoSettingsTabShown } from '@app/demo/settings/access';
 import { t } from '@app/lib/i18n';
 import settingsNavMessages from '@app/lib/i18n/locales/en/settings-nav';
 import BellIcon from '@icon/system/regular/bell-simple.svg';
@@ -452,6 +454,8 @@ export const useSettingsTabAvailable = () => {
   const hasAdminPanel = useHasPermission(PERMISSION_IDS.WRITE_ADMIN_PANEL);
 
   return (tab: SettingsTab): boolean => {
+    // Demo builds: a page of a part the presenter hid (src/demo/settings).
+    if (DEMO_MODE && !demoSettingsTabShown(tab)) return false;
     switch (tab) {
       case 'Appearance':
       case 'Account':

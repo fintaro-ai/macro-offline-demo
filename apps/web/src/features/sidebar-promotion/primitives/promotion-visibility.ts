@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoPromotionShown } from '@app/demo/settings/access';
 import { useUserId } from '@core/context/user';
 import { usePromptDismissalsQuery } from '@queries/prompt-dismissals';
 import { type Accessor, untrack } from 'solid-js';
@@ -42,7 +44,13 @@ export function createPromotionVisibility(
     `shown:${untrack(id)}`,
     untrack(userId),
     () =>
-      allOf(applies(), dismissed() === undefined ? undefined : !dismissed()),
+      // Demo builds: a card of a part the presenter hid (src/demo/settings).
+      DEMO_MODE && !demoPromotionShown(id())
+        ? false
+        : allOf(
+            applies(),
+            dismissed() === undefined ? undefined : !dismissed()
+          ),
     z.boolean()
   );
   return {

@@ -311,8 +311,6 @@ export default {
     integrationsSettings: 'Integrationen in den Einstellungen',
     integrationsSettingsHint:
       'Integrationen und verbundene Apps in den Einstellungen.',
-    accountConnections: 'Konten verbinden',
-    accountConnectionsHint: 'Das Hinzufügen von E-Mail- und Kalenderkonten.',
     importCards: 'Import-Karten',
     importCardsHint:
       'Karten, die einen Import aus anderen Tools anbieten, und die laufenden Importe.',

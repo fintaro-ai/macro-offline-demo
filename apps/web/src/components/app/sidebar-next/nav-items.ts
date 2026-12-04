@@ -1,5 +1,6 @@
 import { EXTERNAL_VIEW_PATH, LIST_VIEW_PATHS } from '@app/constants/list-views';
 import { DEMO_MODE } from '@app/demo/mode';
+import { demoNavShown } from '@app/demo/settings/access';
 import { DEMO_TOOLS } from '@app/demo/tools';
 import { OPENUI_PREVIEW_ID } from '@app/demo/openui/route';
 import CodeIcon from '@icon/system/regular/code.svg';
@@ -286,6 +287,8 @@ export const isNavItemAvailable = (
   item: SidebarNextNavItem,
   gates: NavItemGates
 ): boolean => {
+  // Demo builds: an area the presenter hid (src/demo/settings).
+  if (DEMO_MODE && !demoNavShown(item.id)) return false;
   if (item.id === 'notifications') return gates.showNotifications;
   if (item.id === 'for-you') return gates.showForYou;
   if (item.id === 'companies') return gates.showCustomers;

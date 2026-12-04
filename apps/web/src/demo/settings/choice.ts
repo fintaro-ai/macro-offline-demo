@@ -404,8 +404,16 @@ export function bootHidesFlag(name: string | undefined): boolean {
   return !shownIn(bootChoice().hidden, 'flags', name);
 }
 
-/** The hidden parts that turn a flag: a change among them needs a reload. */
-export function flagParts(hidden: readonly string[]): string[] {
+/**
+ * Whether a part decided once per page shows on this page (the live agent):
+ * what the page booted with, not the current choice, which reloads first.
+ */
+export function bootShows(partId: string): boolean {
+  return !bootChoice().hidden.includes(partId);
+}
+
+/** The hidden parts decided at boot: a change among them needs a reload. */
+export function reloadParts(hidden: readonly string[]): string[] {
   return DEMO_PARTS.flatMap((part) =>
     partNeedsReload(part) && hidden.includes(part.id) ? [part.id] : []
   );
