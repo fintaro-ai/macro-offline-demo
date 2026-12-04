@@ -191,6 +191,16 @@ export function addRecordSteps(
   ];
 }
 
+/**
+ * Brings a record's row into view first. The table draws rows outside the
+ * visible part, and rows while it scrolls, as previews without their cell
+ * buttons; a cell only gets its button once its row is in view and the table
+ * rests. A record added on a later run sits below the fold.
+ */
+function revealRowSteps(record: string): AgentStep[] {
+  return [moveTo(recordRow(record)), waitFor({ idle: true })];
+}
+
 /** Picks an option in a select cell of a record: the cell, then the option. */
 export function pickCellSteps(
   record: string,
@@ -205,6 +215,7 @@ export function pickCellSteps(
   const choice = byRole('option', option, { within: list });
 
   return [
+    ...revealRowSteps(record),
     click(cell, { label: `open ${option}` }),
     click(choice, { label: `pick ${option}` }),
     waitFor({ gone: list }),
@@ -223,6 +234,7 @@ export function writeCellSteps(
   });
 
   return [
+    ...revealRowSteps(record),
     click(cell, { label: `edit ${text}` }),
     type(text, { clear: true }),
     press('Enter'),
