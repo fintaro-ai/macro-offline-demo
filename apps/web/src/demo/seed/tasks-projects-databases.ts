@@ -22,6 +22,12 @@ import {
   type TaskRow,
 } from '../handlers/tasks-projects-databases/tasks';
 import { registerSeed } from './registry';
+import { seedDatabases } from './tasks-projects-databases/databases';
+import {
+  seedForms,
+  seedImports,
+  seedPullRequests,
+} from './tasks-projects-databases/extras';
 import {
   LABELS,
   PERSONAL_LABELS,
@@ -253,4 +259,10 @@ registerSeed('tasks-projects-databases', (world, ctx) => {
     assign(id, 'DOCUMENT', values);
   }
   world.kv[TPD_KV.taskCounter] = TASKS.length;
-});
+  // Databases, pull requests for Reviews, forms and the import history. The
+  // time entries above replace the older `seedTime`.
+  seedDatabases(world, ctx);
+  seedPullRequests(world, ctx);
+  seedForms(world, ctx);
+  seedImports(world, ctx);
+}, { version: 2 });

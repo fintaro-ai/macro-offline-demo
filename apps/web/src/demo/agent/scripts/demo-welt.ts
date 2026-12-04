@@ -1,0 +1,105 @@
+/**
+ * Chapter "Demo-Welt wechseln": the demo controls, where the onboarding
+ * starts again and how the demo data is reset. The reset is shown up to its
+ * confirmation and cancelled: the visitor's own changes stay. The pattern
+ * for chapters that explain a control without using it.
+ */
+import {
+  type AgentChapter,
+  type AgentScene,
+  type AgentStep,
+  type CallContext,
+  click,
+  moveTo,
+  type ScriptContext,
+  say,
+  scene,
+  waitFor,
+} from '../core/script';
+import { byRole, type TargetSpec } from '../core/target';
+
+type Controls = {
+  language: TargetSpec;
+  onboarding: TargetSpec;
+  reset: TargetSpec;
+  confirmation: TargetSpec;
+  open: AgentStep[];
+};
+
+function controls(context: ScriptContext): Controls {
+  const { t } = context;
+  const language = byRole('radiogroup', t('demo.panelLanguage'));
+  const closed = (screen: CallContext) => !screen.find(language);
+  // A phone has the demo controls in the More sheet, a desktop in its island.
+  const open = context.touch
+    ? [
+        click(byRole('button', t('mobile.moreViews')), { when: closed }),
+        click(byRole('button', t('demo.shellMenuItem')), { when: closed }),
+      ]
+    : [
+        click(byRole('button', t('demo.shellTriggerLabel')), {
+          label: 'open the demo controls',
+          when: closed,
+        }),
+      ];
+
+  return {
+    language,
+    // Each row shows its label with a description beside it.
+    onboarding: byRole('button', t('demo.panelOnboarding'), { contains: true }),
+    reset: byRole('button', t('demo.panelReset'), { contains: true }),
+    confirmation: byRole('dialog', t('demo.resetConfirmTitle'), {
+      contains: true,
+    }),
+    open: [...open, waitFor({ target: language })],
+  };
+}
+
+function build(context: ScriptContext): AgentScene[] {
+  const { t } = context;
+  const panel = controls(context);
+  const cancel = byRole('button', t('demo.cancel'), {
+    within: panel.confirmation,
+  });
+
+  return [
+    scene('controls', t('demo.agentWorldSceneControls'), [
+      say(t('demo.agentWorldIntro')),
+      ...panel.open,
+      moveTo(panel.language),
+      say(t('demo.agentWorldLanguage')),
+    ]),
+    scene('onboarding', t('demo.agentWorldSceneOnboarding'), [
+      ...panel.open,
+      moveTo(panel.onboarding),
+      say(t('demo.agentWorldOnboarding')),
+    ]),
+    scene('reset', t('demo.agentWorldSceneReset'), [
+      ...panel.open,
+      moveTo(panel.reset),
+      say(t('demo.agentWorldReset')),
+      click(panel.reset, { label: 'ask for the reset' }),
+      waitFor({ target: cancel }),
+      say(t('demo.agentWorldConfirm')),
+      click(cancel, { label: 'cancel the reset' }),
+      waitFor({ gone: panel.confirmation }),
+      say(t('demo.agentWorldDone')),
+    ]),
+  ];
+}
+
+export const DEMO_WORLD_CHAPTER: AgentChapter = {
+  id: 'demo-welt',
+  titleKey: 'demo.agentChapterWorldTitle',
+  summaryKey: 'demo.agentChapterWorldSummary',
+  touch: true,
+  names: [
+    'demo welt',
+    'demo world',
+    'demo daten',
+    'demo data',
+    'zuruecksetzen',
+    'reset',
+  ],
+  build,
+};

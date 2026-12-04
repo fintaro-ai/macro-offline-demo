@@ -173,7 +173,7 @@ function patchOf(lines: [string, string][]) {
   return `@@ -1,${removed} +1,${added} @@\n${lines.map(([mark, line]) => `${mark}${line}`).join('\n')}\n`;
 }
 
-function seedPullRequests(world: DemoWorld, ctx: DemoSeedContext) {
+export function seedPullRequests(world: DemoWorld, ctx: DemoSeedContext) {
   const prs: Record<string, PullRequestRow> = {};
   PRS.forEach((seed, index) => {
     const id = ctx.ids.uuid(`tpd:pr:${seed.repo}:${seed.number}`);
@@ -357,7 +357,7 @@ function writeForm(world: DemoWorld, ctx: DemoSeedContext, form: Omit<FormRow, '
   forms[form.id] = { ...rest, createdAt: ctx.at({ days: created }), updatedAt: ctx.at({ hours: -5 }), trashedAt: null };
 }
 
-function seedForms(world: DemoWorld, ctx: DemoSeedContext) {
+export function seedForms(world: DemoWorld, ctx: DemoSeedContext) {
   // Survey: Kundenzufriedenheit Q4 2026.
   const surveySpec: DbSpec = {
     key: 'umfrage-q4',
@@ -556,7 +556,7 @@ function seedForms(world: DemoWorld, ctx: DemoSeedContext) {
 
 // --- imports ---------------------------------------------------------------------------------
 
-function seedImports(world: DemoWorld, ctx: DemoSeedContext) {
+export function seedImports(world: DemoWorld, ctx: DemoSeedContext) {
   const viewer = ctx.people[0]!.userId;
   const rows: Record<string, ImportEntityRow> = {};
   const linear: [string, DemoText, string, string][] = [

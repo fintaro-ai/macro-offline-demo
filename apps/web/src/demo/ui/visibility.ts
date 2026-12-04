@@ -21,7 +21,13 @@ export function demoShellVisible(): boolean {
 }
 
 /** What another part of the app can ask the shell to open. */
-export type DemoShellSurface = 'panel' | 'guide' | 'about' | 'start';
+export type DemoShellSurface =
+  | 'panel'
+  | 'guide'
+  | 'about'
+  | 'start'
+  /** The Live-Agent panel (`agent/ui`). */
+  | 'agent';
 
 const OPEN_EVENT = 'macro-demo:shell-open';
 
@@ -38,6 +44,7 @@ const SURFACES: readonly DemoShellSurface[] = [
   'guide',
   'about',
   'start',
+  'agent',
 ];
 
 function isSurface(value: unknown): value is DemoShellSurface {

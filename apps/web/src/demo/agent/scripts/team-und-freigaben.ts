@@ -1,0 +1,135 @@
+/**
+ * Chapter "Team & Freigaben": the members and their roles in Settings, then
+ * a document shared with the sales channel. The pattern for chapters that
+ * read a settings page and act elsewhere.
+ */
+import type { ChannelRow } from '../../handlers/channels-calls-notifications/model';
+import { findDemoPerson } from '../../seed/world';
+import {
+  type AgentChapter,
+  type AgentScene,
+  type AgentStep,
+  call,
+  click,
+  moveTo,
+  navigate,
+  press,
+  type ScriptContext,
+  say,
+  scene,
+  waitFor,
+} from '../core/script';
+import { byData, byRole, byText } from '../core/target';
+import { recap } from '../fx/steps';
+import {
+  openDocumentSteps,
+  shareableDocuments,
+  shareWithChannelSteps,
+} from './share-steps';
+
+const MEMBERS_ROUTE = '/settings/team-members';
+
+/** A member whose role the chapter looks at; never changed. */
+const MEMBER_EMAIL = 'anna.steiner@alpenblick.example';
+
+/** The channel the offer is shared with, as either world names it. */
+const SALES_CHANNEL = /^(vertrieb|sales)$/;
+
+/** The offer the sales team works on, as either world names it. */
+const OFFER = /^(Angebot|Proposal) Donautal Logistik – /;
+
+function salesChannel(context: ScriptContext): string {
+  const name = context.store
+    .table<ChannelRow>('comms_channels')
+    .list()
+    .map((channel) => channel.name ?? '')
+    .find((entry) => SALES_CHANNEL.test(entry));
+  return name ?? context.text({ de: 'vertrieb', en: 'sales' });
+}
+
+/** Opens Settings from the sidebar and its Members page. */
+function openMembers(context: ScriptContext): AgentStep[] {
+  const settings = byData('sidebar-next-item', 'settings');
+  const members = byRole('button', context.t('settingsNav.tabTeamMembers'));
+
+  return [
+    call(
+      async (screen) => {
+        if (screen.route() === MEMBERS_ROUTE) return;
+        if (!screen.route().startsWith('/settings')) {
+          if (!screen.find(settings)) {
+            return screen.perform(navigate(MEMBERS_ROUTE));
+          }
+          await screen.perform(click(settings, { label: 'open Settings' }));
+          await screen.perform(waitFor({ route: '/settings', idle: true }));
+        }
+        await screen.perform(click(members, { label: 'open Members' }));
+      },
+      { label: 'open Settings, Members', timeoutMs: 45_000 }
+    ),
+    waitFor({ route: MEMBERS_ROUTE, idle: true }),
+  ];
+}
+
+function build(context: ScriptContext): AgentScene[] {
+  const { t } = context;
+  const member = findDemoPerson(MEMBER_EMAIL);
+  const channel = salesChannel(context);
+  const offer = shareableDocuments(context).find((row) => OFFER.test(row.name));
+  const memberMenu = byRole(
+    'button',
+    t('teamMembers.settingsFor', { name: member?.name ?? '' })
+  );
+  const adminRole = byRole('menuitemradio', t('teamMembers.admin'));
+
+  return [
+    scene('members', t('demo.agentTeamSceneMembers'), [
+      say(t('demo.agentTeamIntro')),
+      ...openMembers(context),
+      moveTo(byText(member?.email ?? MEMBER_EMAIL, { contains: true })),
+      say(t('demo.agentTeamMembers')),
+    ]),
+    scene('roles', t('demo.agentTeamSceneRoles'), [
+      ...openMembers(context),
+      click(memberMenu, { label: 'open the member menu' }),
+      moveTo(adminRole),
+      say(t('demo.agentTeamRoles', { name: member?.firstName ?? '' })),
+      // Looked at, not changed: the menu closes without a choice.
+      press('Escape'),
+      waitFor({ gone: adminRole }),
+    ]),
+    // A visitor may have deleted the offer: the chapter then ends on the roles.
+    ...(offer
+      ? [
+          scene('share', t('demo.agentTeamSceneShare'), [
+            say(t('demo.agentTeamShareIntro')),
+            ...openDocumentSteps(offer),
+            ...shareWithChannelSteps(channel, {
+              recipient: say(t('demo.agentTeamShareRecipient', { channel })),
+              share: say(t('demo.agentTeamShareSend')),
+            }),
+            recap(t('demo.agentTeamRecapShared', { channel })),
+            say(t('demo.agentTeamDone')),
+          ]),
+        ]
+      : []),
+  ];
+}
+
+export const TEAM_CHAPTER: AgentChapter = {
+  id: 'team-und-freigaben',
+  titleKey: 'demo.agentChapterTeamTitle',
+  summaryKey: 'demo.agentChapterTeamSummary',
+  touch: false,
+  names: [
+    'team und freigaben',
+    'team and sharing',
+    'freigabe*',
+    'sharing',
+    'mitglieder',
+    'members',
+    'rollen',
+    'roles',
+  ],
+  build,
+};

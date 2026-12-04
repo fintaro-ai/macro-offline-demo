@@ -1,0 +1,228 @@
+/**
+ * What a live-agent script is made of. A chapter builds scenes; a scene is a
+ * list of steps the agent performs on the real UI with its own cursor. This
+ * module is pure: types and step builders only, so scripts, the runner and
+ * their tests need no DOM.
+ */
+import type { TranslationKey } from '@app/lib/i18n';
+import type { DemoStore } from '../../store/store';
+import type { DemoLocale } from '../../store/types';
+import type { AgentPersona } from '../persona/persona';
+import type { Target, TargetSpec } from './target';
+
+/** What the runner does when a step still fails after its retries. */
+export type StepFailure = 'stop' | 'skip';
+
+type StepBase = {
+  /** Names the step in the log, in skip notes and in failure messages. */
+  label?: string;
+  /** How long the step may take; the default depends on its kind. */
+  timeoutMs?: number;
+  /** Further attempts after the first one failed (default 1). */
+  retries?: number;
+  /** `skip` shows a note and goes on; `stop` (default) ends the run with a message. */
+  onFail?: StepFailure;
+  /** Read when the step is due; false leaves it out (recorded as not needed). */
+  when?: (context: CallContext) => boolean;
+};
+
+export type NavigateStep = StepBase & { kind: 'navigate'; route: string };
+
+export type WaitForStep = StepBase & {
+  kind: 'waitFor';
+  /** Resolves once this target shows. */
+  target?: Target;
+  /** Resolves once this target is gone. */
+  gone?: Target;
+  /** Resolves once the hash route matches. */
+  route?: string | RegExp;
+  /** Resolves once the demo backend has been quiet. */
+  idle?: boolean;
+};
+
+export type MoveToStep = StepBase & { kind: 'moveTo'; target: Target };
+
+export type ClickStep = StepBase & { kind: 'click'; target: Target };
+
+export type TypeStep = StepBase & {
+  kind: 'type';
+  text: string | (() => string);
+  /** Clicked first to focus it; without it the focused element is typed into. */
+  target?: Target;
+  /** Empties the field first: a draft or an earlier run may have filled it. */
+  clear?: boolean;
+};
+
+export type PressStep = StepBase & {
+  kind: 'press';
+  /** A `KeyboardEvent.key`, with modifiers as in `Shift+Enter`. */
+  key: string;
+  target?: Target;
+};
+
+export type SayStep = StepBase & {
+  kind: 'say';
+  /** Already in the interface language (`context.t(...)`). */
+  text: string;
+  /** How long the bubble stays before the next step; default by text length. */
+  holdMs?: number;
+};
+
+export type PauseStep = StepBase & { kind: 'pause'; ms: number };
+
+export type AssertStep = StepBase & {
+  kind: 'assert';
+  /** Must be shown. */
+  target?: Target;
+  /** Must not be shown. */
+  absent?: Target;
+  /** Must return true; a string is the failure detail. */
+  check?: (context: CallContext) => boolean | string;
+  /** Says what was expected when the assertion fails. */
+  message: string;
+};
+
+export type CallStep = StepBase & {
+  kind: 'call';
+  /** Reads state or performs steps chosen at run time. */
+  run: (context: CallContext) => void | Promise<void>;
+};
+
+export type AgentStep =
+  | NavigateStep
+  | WaitForStep
+  | MoveToStep
+  | ClickStep
+  | TypeStep
+  | PressStep
+  | SayStep
+  | PauseStep
+  | AssertStep
+  | CallStep;
+
+export type StepKind = AgentStep['kind'];
+
+/**
+ * A part of a chapter the controls step through. A scene starts from a state
+ * it reaches itself (a navigation, closed dialogs) and can be run again:
+ * "previous" and a resume after the visitor took over restart it.
+ */
+export type AgentScene = {
+  id: string;
+  /** Shown in the controls, in the interface language. */
+  title: string;
+  steps: AgentStep[];
+  /** Set by the tour: the chapter the scene belongs to. */
+  chapterId?: string;
+  chapterTitle?: string;
+};
+
+export type AgentScript = {
+  id: string;
+  title: string;
+  scenes: AgentScene[];
+};
+
+/** What a chapter or command reads while it builds its scenes. */
+export type ScriptContext = {
+  locale: DemoLocale;
+  /** A phone or tablet layout: the dock instead of the rail, sheets instead of popovers. */
+  touch: boolean;
+  /** The app's translator, for narration and for the UI's own labels. */
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string;
+  /** Demo content in the world's language, like the seeds' `ctx.text`. */
+  text: (choice: { de: string; en: string }) => string;
+  /** The loaded world, for reading names and ids only. */
+  store: DemoStore;
+  /** The Branding Studio's kits and the one applied right now. */
+  brands: BrandsSnapshot;
+  now: () => Date;
+  /** Who the agent is (name, avatar, tone); Fintaro unless a brand brings its own. */
+  persona?: AgentPersona;
+};
+
+export type BrandChoice = {
+  id: string;
+  name: string;
+  /** One of the kits the start dialog offers (the proposals and the original). */
+  featured: boolean;
+};
+
+export type BrandsSnapshot = { activeId: string; kits: readonly BrandChoice[] };
+
+/** What `when`, `assert.check` and `call.run` get while the script runs. */
+export type CallContext = ScriptContext & {
+  /** The element a target resolves to right now, if it is shown. */
+  find: (target: TargetSpec) => Element | undefined;
+  /** Performs another step now, e.g. one chosen by what is on screen. */
+  perform: (step: AgentStep) => Promise<void>;
+  /** The hash route on screen, e.g. `/tasks`. */
+  route: () => string;
+};
+
+/** A chapter of the autopilot tour. */
+export type AgentChapter = {
+  id: string;
+  titleKey: TranslationKey;
+  summaryKey: TranslationKey;
+  /** False hides the chapter on touch layouts, where it cannot work. */
+  touch: boolean;
+  /** What requests call the chapter beside its title (see `Choice.names`). */
+  names?: readonly string[];
+  build: (context: ScriptContext) => AgentScene[];
+};
+
+type Options<Step extends AgentStep> = Omit<Step, 'kind'>;
+
+export const navigate = (
+  route: string,
+  options: Partial<Options<NavigateStep>> = {}
+): NavigateStep => ({ kind: 'navigate', route, ...options });
+
+export const waitFor = (options: Options<WaitForStep>): WaitForStep => ({
+  kind: 'waitFor',
+  ...options,
+});
+
+export const moveTo = (
+  target: Target,
+  options: Partial<Options<MoveToStep>> = {}
+): MoveToStep => ({ kind: 'moveTo', target, ...options });
+
+export const click = (
+  target: Target,
+  options: Partial<Options<ClickStep>> = {}
+): ClickStep => ({ kind: 'click', target, ...options });
+
+export const type = (
+  text: string | (() => string),
+  options: Partial<Options<TypeStep>> = {}
+): TypeStep => ({ kind: 'type', text, ...options });
+
+export const press = (
+  key: string,
+  options: Partial<Options<PressStep>> = {}
+): PressStep => ({ kind: 'press', key, ...options });
+
+export const say = (
+  text: string,
+  options: Partial<Options<SayStep>> = {}
+): SayStep => ({ kind: 'say', text, ...options });
+
+export const pause = (ms: number): PauseStep => ({ kind: 'pause', ms });
+
+export const assert = (options: Options<AssertStep>): AssertStep => ({
+  kind: 'assert',
+  ...options,
+});
+
+export const call = (
+  run: CallStep['run'],
+  options: Partial<Options<CallStep>> = {}
+): CallStep => ({ kind: 'call', run, ...options });
+
+export const scene = (
+  id: string,
+  title: string,
+  steps: AgentStep[]
+): AgentScene => ({ id, title, steps });

@@ -211,6 +211,503 @@ export default {
   guide12Step1Body:
     'The For you page is one of the experimental features: Macro suggests what to do next.',
 
+  // Live agent (src/demo/agent): the cursor that drives the app, its
+  // controls, the Live-Agent panel, chapters and commands.
+  agentName: 'Live agent',
+  agentMenuItem: 'Live agent',
+  agentMenuItemDescription:
+    'A cursor of its own shows the app or does what you ask',
+  startAgent: 'Let the live agent guide you',
+  startAgentDescription:
+    'Start as Lena Hofer and watch: the live agent moves its own cursor through the workspace, creates real demo data and explains each step.',
+  agentPanelTitle: 'Live agent',
+  agentPanelDescription:
+    'Write what the live agent should show or do. It answers briefly and then does it on screen with its own cursor. Everything runs offline in this browser.',
+  agentPanelHint: 'Your own click or key press pauses the agent at any time.',
+  agentInputLabel: 'Request to the live agent',
+  agentInputPlaceholder: 'What should I show or do?',
+  agentSend: 'Send',
+  agentSuggestions: 'Try, for example',
+  agentChapters: 'Chapters of the tour',
+  agentStart: 'Start',
+  agentStartChapter: 'Start the chapter {{chapter}}',
+  agentStartTour: 'Start the whole tour',
+  agentThinking: 'The local model is choosing…',
+  agentTourTitle: 'Autopilot tour',
+  agentControls: 'Live agent controls',
+  agentChapter: 'Chapter',
+  agentSceneOf: 'Step {{index}} of {{count}} · {{title}}',
+  agentPrevious: 'Previous step',
+  agentNext: 'Next step',
+  agentPause: 'Pause',
+  agentResume: 'Continue',
+  agentSpeed: 'Speed',
+  agentStop: 'Stop the live agent',
+  agentTakeover: 'You are taking over – continue?',
+  agentDone: 'Done',
+  agentStopped: 'Stopped',
+  agentFailedShort: 'Stopped: a step did not work',
+  agentReplay: 'Again',
+  agentOpenPanel: 'New request',
+  agentDismiss: 'Close',
+  agentStepSkipped: 'Skipped: {{step}}',
+  agentFailed:
+    'I cannot get past “{{step}}” here. Start the step again, or reset the demo data in the demo controls.',
+
+  agentChapterHomeTitle: 'Home and a new task',
+  agentChapterHomeSummary:
+    'From Home to Tasks, a task with an assignee and a due date, and the task in the list.',
+  agentHomeSceneHome: 'Home',
+  agentHomeSceneTasks: 'Open Tasks',
+  agentHomeSceneCreate: 'Create a task',
+  agentHomeSceneShow: 'The task in the list',
+  agentHomeWelcome:
+    'Hello, I am the live agent. I use the app with my own cursor, just as you would. This is Lena Hofer’s Home at Alpenblick Software.',
+  agentHomeInbox:
+    'Everything that needs Lena’s attention comes together here: emails, messages, mentions and tasks.',
+  agentHomeOpenTasks: 'Next I open Tasks.',
+  agentHomeTasksList:
+    'Lena’s open tasks, grouped by priority, each with a due date, a project and the people in charge.',
+  agentHomeCreate: 'I create a new task: the Donautal offer needs a follow-up.',
+  agentHomeAssign: '{{name}} from sales takes it on with Lena.',
+  agentHomeDue: 'It is due on Friday.',
+  agentHomeSubmit: 'That is all it needs. I create the task.',
+  agentHomeUrgent: 'It is urgent, so it will lead the list.',
+  agentHomeDone:
+    'There it is, at the top, with its assignees and due date. The task is real demo data: you can open and edit it.',
+
+  agentChapterBrandTitle: 'Branding',
+  agentChapterBrandSummary:
+    'The Branding Studio: another brand over the whole app, the contrast check, and back again.',
+  agentBrandSceneOpen: 'Open the Branding Studio',
+  agentBrandSceneSwitch: 'Switch the brand',
+  agentBrandSceneContrast: 'Check contrast',
+  agentBrandSceneRestore: 'Back to your brand',
+  agentBrandOpen: 'The Branding Studio gives the whole app another brand.',
+  agentBrandStudio:
+    'Right now “{{name}}” is applied. Each card is a complete brand: name, logo, colours and typefaces.',
+  agentBrandSwitch: 'I apply “{{name}}”.',
+  agentBrandSwitched:
+    'Navigation, buttons and my own cursor follow at once, in every open view.',
+  agentBrandContrastOpen: 'Does the brand stay readable? The studio checks it.',
+  agentBrandContrast:
+    'Every pairing of text and surface is measured against WCAG, in light and dark.',
+  agentBrandRestore: 'I switch back to “{{name}}”.',
+  agentBrandDone: 'Everything is as it was. You can change the brand any time.',
+
+  agentCommandShowArea: 'Show an area',
+  agentCommandCreateTask: 'Create a task',
+  agentCommandSwitchLanguage: 'Switch the language',
+  agentCommandSwitchBrand: 'Switch the brand',
+  agentCommandStartChapter: 'Start the tour or a chapter',
+  agentExampleShowPipeline: 'Show me the sales pipeline',
+  agentExampleShowMail: 'Open the email inbox',
+  agentExampleCreateTask:
+    'Create a task for Sophie: follow up on the offer, due Friday',
+  agentExampleLanguage: 'Switch to German',
+  agentExampleBrand: 'Switch the brand to Original Macro',
+  agentExampleChapter: 'Start the chapter Branding',
+  agentExampleTour: 'Start the tour',
+  agentParamArea: 'which area',
+  agentParamTitle: 'the title after a colon',
+  agentParamAssignee: 'for whom',
+  agentParamDue: 'the due date',
+  agentParamLanguage: 'which language',
+  agentParamBrand: 'which brand',
+  agentParamChapter: 'which chapter',
+  agentReplyShowArea: 'I open {{area}}.',
+  agentSayShowArea: 'This is {{area}}.',
+  agentReplyTask: 'I create the task “{{title}}”.',
+  agentReplyTaskFor: 'I create the task “{{title}}” for {{name}}.',
+  agentReplyTaskDue: 'I create the task “{{title}}”, due {{date}}.',
+  agentReplyTaskForDue:
+    'I create the task “{{title}}” for {{name}}, due {{date}}.',
+  agentSayTaskCreated:
+    'Done: “{{title}}” is created and open. You can go on editing it.',
+  agentReplyLanguage: 'I switch the demo to {{language}}.',
+  agentReplyLanguageSame: 'The demo is already in {{language}}.',
+  agentSayLanguage:
+    'The demo controls hold the language. I choose {{language}}; the page reloads with that content.',
+  agentSayLanguageDone: 'Done: the demo now runs in {{language}}.',
+  agentReplyBrand: 'I apply the brand “{{brand}}”.',
+  agentReplyBrandSame: 'The brand “{{brand}}” is already applied.',
+  agentSayBrand: 'Done: the whole app now wears “{{brand}}”.',
+  agentReplyChapter: 'I start the chapter “{{chapter}}”.',
+  agentChapterDocsTitle: 'Documents',
+  agentChapterDocsSummary:
+    'Open a document from Drive, add a line to it and leave a comment for the team.',
+  agentDocsSceneOpen: 'Open a document',
+  agentDocsSceneWrite: 'Write a line',
+  agentDocsSceneComment: 'Leave a comment',
+  agentDocsIntro:
+    'Documents live in Drive, next to your files and folders. I start there.',
+  agentDocsFolder:
+    'Folders keep notes and drafts together by topic, as in any file system.',
+  agentDocsOpened:
+    'I open “{{name}}”. It opens right here, with no download and no separate program.',
+  agentDocsWrite: 'Now I add a line at the end, just as you would type it.',
+  agentDocsWritten:
+    'The text is saved while it is written. Nobody has to press “Save”.',
+  agentDocsRecapStep: 'Added a line to “{{name}}”',
+  agentDocsComment:
+    'Questions about a text belong right next to it. I leave a comment for the team.',
+  agentDocsCommented:
+    'The comment sits under the document, so the answer stays with the text and does not get lost in a chat.',
+  agentDocsRecapComment: 'Left a comment under “{{name}}”',
+  agentChapterProjTitle: 'Projects and board',
+  agentChapterProjSummary:
+    'Open the project Release 4.3, change the status of a task and see it on the board.',
+  agentProjSceneOpen: 'Open the project',
+  agentProjSceneStatus: 'Change a status',
+  agentProjSceneBoard: 'See the board',
+  agentProjIntro:
+    'A project gathers the tasks, the description and the people of one goal. I open Release 4.3.',
+  agentProjOverview:
+    'The overview shows the goal in words, so newcomers understand what the project is about.',
+  agentProjTasks:
+    'The tasks of the project are listed here, each with its status.',
+  agentProjStatus: 'I set “{{title}}” to “{{status}}”.',
+  agentProjStatusDone:
+    'One click on the status is enough. Everyone on the project sees it at once.',
+  agentProjRecapStatus: '“{{title}}” is now “{{status}}”',
+  agentProjBoard: 'The same tasks as a board: one column per status.',
+  agentProjBoardCard:
+    'Each card is a task. Dragging a card to another column changes its status.',
+  agentProjDone:
+    'The list suits a review, the board suits the daily stand-up. Both show the same data.',
+  agentChapterCrmTitle: 'Customers and pipeline',
+  agentChapterCrmSummary:
+    'Open the sales pipeline, move a deal to the next stage and leave a note at the customer.',
+  agentCrmSceneOpen: 'Open the pipeline',
+  agentCrmSceneMove: 'Move a deal',
+  agentCrmSceneCustomer: 'Open the customer',
+  agentCrmSceneNote: 'Leave a note',
+  agentCrmIntro:
+    'Your sales pipeline lives next to your documents and mail. I open “Sales DACH”.',
+  agentCrmOpened:
+    'Every deal sits in a stage, from the first lead to won or lost.',
+  agentCrmBoard:
+    'As a board, you see at a glance where the deals stand. Donautal Logistik is waiting for the next step.',
+  agentCrmMoveForward:
+    'The customer has accepted the offer. I move the deal of {{company}} on to “{{stage}}”.',
+  agentCrmMoveBack:
+    'To keep the demo repeatable, I move the deal of {{company}} back to “{{stage}}”.',
+  agentCrmMoved:
+    'The stage is saved, and forecasts and reports follow automatically.',
+  agentCrmRecapStage: 'Deal of {{company}} is now in “{{stage}}”',
+  agentCrmCustomer:
+    'Behind every deal there is a customer record. I open Donautal Logistik.',
+  agentCrmRecord:
+    'Contacts, deals, mail and notes of one customer come together here.',
+  agentCrmNote:
+    'I leave a note, so the whole team knows the state of the talks.',
+  agentCrmNoted:
+    'The note stays at the customer. Whoever calls next knows what was agreed.',
+  agentCrmRecapNote: 'Left a note at {{company}}',
+  agentChapterSearchTitle: 'Search',
+  agentChapterSearchSummary:
+    'Search for a document across the whole workspace and open it from the hits.',
+  agentSearchSceneSearch: 'Search',
+  agentSearchSceneBroad: 'One search for everything',
+  agentSearchSceneOpen: 'Open a hit',
+  agentSearchIntro:
+    'One search covers documents, mail, channels and tasks. I open it from the sidebar.',
+  agentSearchIntroTouch:
+    'One search covers documents, mail, channels and tasks. I open it from the bar at the bottom.',
+  agentSearchType: 'I search for “{{query}}”.',
+  agentSearchHits: 'The hits appear while I type, the best one first.',
+  agentSearchBroad:
+    'A customer’s name works just as well. I search for “{{query}}”.',
+  agentSearchBroadHits:
+    'The channel, the offer, the mail and the open task appear in one list. Nobody has to remember where something was filed.',
+  agentSearchOpen: 'I open the best hit.',
+  agentSearchRecap: 'Searched for “{{query}}” and opened the hit',
+  agentSearchDone:
+    'From the question to the document in a few seconds, without knowing which folder it is in.',
+  agentChapterSettingsTitle: 'Settings and language',
+  agentChapterSettingsSummary:
+    'Open the appearance settings, switch to the dark scheme and back, and see where the language is chosen.',
+  agentSettingsSceneOpen: 'Open the settings',
+  agentSettingsSceneDark: 'Change the colour scheme',
+  agentSettingsSceneRestore: 'Restore the colour scheme',
+  agentSettingsSceneLanguage: 'Where the language is chosen',
+  agentSettingsIntro:
+    'Everyone works differently. The settings let each person adapt the app. I open them.',
+  agentSettingsModes:
+    'Under “Appearance” you choose between light, dark and the setting of your device.',
+  agentSettingsDark: 'I switch the colour scheme, a matter of one click.',
+  agentSettingsDarkDone:
+    'The whole app follows at once, which is easier on the eyes in the evening.',
+  agentSettingsRecapMode: 'Colour scheme: {{mode}}',
+  agentSettingsRestore: 'I put the colour scheme back as I found it.',
+  agentSettingsRestored: 'Back to where we started.',
+  agentSettingsPersonal:
+    'The choice applies to you alone; your colleagues keep theirs.',
+  agentSettingsLanguageIntro:
+    'The language has its own control. I open the demo controls.',
+  agentSettingsLanguage:
+    'Here you switch between German and English. The page reloads, so I leave it to you or to the request “switch to English”.',
+  agentSettingsLanguageWorld:
+    'The demo’s content follows the language: documents, mail and tasks are there in both.',
+  agentChapterOnboardTitle: 'Onboarding',
+  agentChapterOnboardSummary:
+    'Where a new colleague’s start begins: the setup card, the invitation and the demo’s own onboarding.',
+  agentOnboardSceneHome: 'The setup card',
+  agentOnboardSceneTeam: 'Invite the team',
+  agentOnboardSceneClara: 'The onboarding in the demo',
+  agentOnboardIntro:
+    'A good start decides how quickly a new colleague becomes productive. It begins on the home page.',
+  agentOnboardSetup:
+    'As long as the workspace is new, a card suggests the next steps, such as the setup or inviting colleagues.',
+  agentOnboardInvite:
+    'Colleagues are invited in the settings, under “Invite team”.',
+  agentOnboardInviteTouch:
+    'Colleagues are invited in the settings, under “Members”.',
+  agentOnboardInvited:
+    'Whoever is invited receives an e-mail and sets up inbox, tools and team in a few steps.',
+  agentOnboardDemo:
+    'This demo has its own onboarding as a new colleague. It is in the demo controls.',
+  agentOnboardClara:
+    'Here you start it again from the beginning. I do not start it myself, so you stay in this session.',
+  agentOnboardChecklist:
+    'On the first day a checklist in Drive lists what comes next, so nothing depends on someone remembering it.',
+  agentOnboardDone: 'That is where the start of a new colleague begins.',
+  agentCommandOpenDocument: 'Open a document',
+  agentExampleOpenDocument: 'Open the document Price list 2027',
+  agentParamDocument: 'which document',
+  agentReplyOpenDocument: 'I open the document “{{document}}”.',
+  agentSayOpenDocument: 'This is “{{document}}”.',
+  agentCommandMoveDeal: 'Move a deal',
+  agentExampleMoveDeal: 'Move the deal Donautal to Negotiation',
+  agentParamDealCompany: 'which customer',
+  agentParamDealStage: 'which stage',
+  agentReplyMoveDeal: 'I move the deal of {{company}} to “{{stage}}”.',
+  agentReplyMoveDealNext: 'I move the deal of {{company}} one stage on.',
+  agentSayMoveDeal: 'Done: the deal of {{company}} is now in “{{stage}}”.',
+  agentCommandSearch: 'Search',
+  agentExampleSearch: 'Search for price list',
+  agentParamSearch: 'what to search for',
+  agentReplySearch: 'I search for “{{text}}”.',
+  agentSaySearch: 'These are the hits for “{{text}}”.',
+  agentCommandSwitchTheme: 'Switch the colour scheme',
+  agentExampleSwitchTheme: 'Switch to dark mode',
+  agentParamTheme: 'which colour scheme',
+  agentReplySwitchTheme: 'I switch to the colour scheme “{{theme}}”.',
+  agentSaySwitchTheme: 'Done: the colour scheme is now “{{theme}}”.',
+  agentReplyTour: 'I start the tour.',
+  agentReplyIncomplete:
+    'For “{{command}}” I still need to know {{missing}}. For example:',
+  agentReplyUnknown:
+    'I did not understand that yet. This is what I can do, for example:',
+
+  // Live agent effects (src/demo/agent/fx): the verb beside the spotlight,
+  // the recap chip, the chapter cards and the summary.
+  agentFxVerbPoint: 'Shows',
+  agentFxVerbClick: 'Clicks',
+  agentFxVerbTap: 'Taps',
+  agentFxVerbOpen: 'Opens',
+  agentFxVerbType: 'Types',
+  agentFxVerbWrite: 'Writes',
+  agentFxVerbDrag: 'Drags',
+  agentFxGain: '+{{count}}',
+  agentFxRecapLabel: 'What just happened?',
+  agentFxCardChapterOf: 'Chapter {{index}} of {{count}}',
+  agentFxCardYouWillSee: 'What you are about to see',
+  agentFxCardDuration: {
+    one: 'About {{count}} minute',
+    other: 'About {{count}} minutes',
+  },
+  agentFxCardDurationShort: 'Less than a minute',
+  agentFxOutroDone: 'Chapter complete',
+  agentFxOutroNext: 'Next: {{chapter}}',
+  agentFxSummaryTitle: 'Done. This is what you just saw',
+  agentFxSummarySteps: { one: '{{count}} step', other: '{{count}} steps' },
+  agentFxSummaryClicks: { one: '{{count}} click', other: '{{count}} clicks' },
+  agentFxSummarySeconds: {
+    one: '{{count}} second',
+    other: '{{count}} seconds',
+  },
+  agentHomeRecapTask: 'Task created · {{name}} · due {{date}}',
+  agentBrandRecapSwitched: 'Brand switched · {{name}}',
+  agentBrandRecapContrast: 'Contrast checked',
+  agentBrandRecapRestored: 'Brand restored · {{name}}',
+
+  // Live agent, group "plattform": chapters agenten, routinen,
+  // benachrichtigungen, team-und-freigaben, demo-welt and their commands.
+  agentChapterAgentsTitle: 'Agents',
+  agentChapterAgentsSummary:
+    'The sales assistant: a session with its tool steps, and a new request answered from your own data.',
+  agentAgentsSceneOpen: 'Open Agents',
+  agentAgentsSceneSession: 'The sales assistant’s session',
+  agentAgentsSceneAsk: 'A new request',
+  agentAgentsIntro:
+    'Agents are AI colleagues with a job of their own. Your sales team has an assistant that knows the pipeline and the offers.',
+  agentAgentsList:
+    'Every conversation is on the left, including the ones routines held overnight.',
+  agentAgentsSession:
+    'Here the sales assistant evaluated the December pipeline, with figures from your CRM instead of a gut feeling.',
+  agentAgentsTools:
+    'Every step stays traceable: this is what the agent searched before it answered.',
+  agentAgentsAsk:
+    'Now a new request: I ask it to prepare me for the call with {{customer}}.',
+  agentAgentsSend: 'Sent. The answer arrives as it is written.',
+  agentAgentsRecap: 'Request answered · {{customer}} · with sources',
+  agentAgentsDone:
+    'Status, value, contact and next step in seconds, with the sources to check. That is a call preparation nobody has to compile by hand.',
+
+  agentChapterRoutinesTitle: 'Routines',
+  agentChapterRoutinesSummary:
+    'A weekly routine from a template, run once, with the run in its history.',
+  agentRoutinesSceneOpen: 'Open Routines',
+  agentRoutinesSceneCreate: 'Create a weekly routine',
+  agentRoutinesSceneRun: 'Run it and see the run',
+  agentRoutinesSceneList: 'Back in the list',
+  agentRoutinesIntro:
+    'Routines are agents that work by themselves: on a schedule, or when something happens in your workspace.',
+  agentRoutinesList:
+    'These already run for Alpenblick: the inbox summary every morning, the sales report every Monday.',
+  agentRoutinesTemplates:
+    'A new routine starts from a description or from a template. I take the weekly sales report.',
+  agentRoutinesCreate:
+    'It runs every Monday at 8. I give it a name of its own and create it.',
+  agentRoutinesRecapCreated: 'Routine created · {{name}} · Mondays at 8',
+  agentRoutinesRun:
+    'Nobody has to wait until Monday: I run it once right now.',
+  agentRoutinesRuns:
+    'Every run is in the history, with its result. That is how you see what ran while you were in a meeting.',
+  agentRoutinesRecapRun: 'Routine run once · result in the history',
+  agentRoutinesDone:
+    'The new routine is in the list, switched on. From now on the report writes itself.',
+
+  agentChapterNotifyTitle: 'Notifications',
+  agentChapterNotifySummary:
+    'The inbox for everything that concerns you: read one, mark it as done, and mute a channel.',
+  agentNotifySceneOpen: 'Open the inbox',
+  agentNotifySceneRead: 'Read a notification',
+  agentNotifySceneDone: 'Mark as done',
+  agentNotifySceneMute: 'Mute a channel',
+  agentNotifyIntro:
+    'Mentions, replies, email, tasks: everything that concerns you arrives in one inbox instead of five.',
+  agentNotifyList:
+    'The newest is on top. A dot marks what you have not seen yet.',
+  agentNotifyRead:
+    'A click opens it beside the list. You answer right there and stay in the inbox.',
+  agentNotifyDone:
+    'What is dealt with leaves the list: I mark the top one as done.',
+  agentNotifyRecapDone: 'Notification marked as done',
+  agentNotifyCleared:
+    'Gone, with Undo in case it was the wrong one. An empty inbox means nothing is waiting for you.',
+  agentNotifyMute:
+    'Not every channel needs your attention. I mute #{{channel}}.',
+  agentNotifyRecapMuted: '#{{channel}} muted',
+  agentNotifyMuted:
+    'The channel stays readable, it just no longer interrupts. Mentions of you still get through.',
+
+  agentChapterTeamTitle: 'Team and sharing',
+  agentChapterTeamSummary:
+    'Who is on the team and in which role, and a document shared with the sales channel.',
+  agentTeamSceneMembers: 'The team’s members',
+  agentTeamSceneRoles: 'Roles',
+  agentTeamSceneShare: 'Share a document',
+  agentTeamIntro:
+    'Who may see and change what is decided in one place: the team settings.',
+  agentTeamMembers:
+    'Every member with role and plan. Below are the invitations still open, such as the one for the new colleague.',
+  agentTeamRoles:
+    'Members work, admins also manage the team. {{name}}’s role changes with one click; I leave it as it is.',
+  agentTeamShareIntro:
+    'Sharing works per document. The Donautal offer should reach the whole sales team.',
+  agentTeamShareRecipient:
+    'People, the team or a channel can receive it. I choose #{{channel}}.',
+  agentTeamShareSend:
+    'Everyone in the channel gets access, and the channel gets a message with the link.',
+  agentTeamRecapShared: 'Document shared · #{{channel}}',
+  agentTeamDone:
+    'Shared. No attachment went around, and there is one version everybody works on.',
+
+  agentChapterWorldTitle: 'Change the demo world',
+  agentChapterWorldSummary:
+    'The demo controls: the world in another language, the onboarding as a new colleague, and the reset.',
+  agentWorldSceneControls: 'The demo controls',
+  agentWorldSceneOnboarding: 'Start the onboarding',
+  agentWorldSceneReset: 'Reset the demo',
+  agentWorldIntro:
+    'This workspace is a demo world you can change freely. Its controls are always here.',
+  agentWorldLanguage:
+    'Each language has a world of its own: the German one with German data, the English one with English data.',
+  agentWorldOnboarding:
+    'This starts the real onboarding as Clara, a new colleague on her first day. One click, and you see what new hires see.',
+  agentWorldReset:
+    'Everything you and I changed stays in this browser. The reset brings back the original world.',
+  agentWorldConfirm:
+    'The demo asks before it deletes anything. I cancel: your changes stay.',
+  agentWorldDone:
+    'When you want a fresh start, confirm here. The demo reloads with the original data.',
+
+  agentCommandAgentRequest: 'Start an agent request',
+  agentExampleAgentRequest:
+    'Start an agent request: What does our pipeline look like?',
+  agentParamAgentRequest: 'the request after a colon',
+  agentReplyAgentRequest: 'I ask the agent: “{{text}}”.',
+  agentSayAgentRequest:
+    'That is the answer, with the steps the agent took to get there.',
+  agentCommandCreateRoutine: 'Create a routine',
+  agentExampleCreateRoutine: 'Create a routine: Monthly KPIs',
+  agentParamRoutineTemplate: 'which template',
+  agentReplyCreateRoutine: 'I create the routine “{{template}}” from its template.',
+  agentSayRoutineCreated:
+    '“{{template}}” is created and switched on. This is when it runs.',
+  agentCommandShareDocument: 'Share a document',
+  agentExampleShareDocument:
+    'Share the document Q1 2027 OKRs with the channel sales',
+  agentParamShareDocument: 'which document',
+  agentParamShareChannel: 'which channel',
+  agentReplyShareDocument: 'I share “{{document}}” with #{{channel}}.',
+  agentSayShared: 'Shared with #{{channel}}. The channel got a message with the link.',
+  agentCommandShowNotifications: 'Show what is new',
+  agentExampleShowNotifications: 'Show my notifications',
+  agentReplyShowNotifications: 'I open your notifications and show what is unread.',
+  agentSayNotifications:
+    'This is what you have not seen yet, newest first.',
+
+  agentChapterDatabasesTitle: 'Databases',
+  agentChapterDatabasesSummary:
+    'The applications database: found in Drive, a new applicant, one cell changed and the same rows as a board.',
+  agentDatabasesSceneOpen: 'Find the database',
+  agentDatabasesSceneAdd: 'Add a record',
+  agentDatabasesSceneEdit: 'Change a cell',
+  agentDatabasesSceneView: 'Another view',
+  agentDatabasesIntro:
+    'A database holds records with typed fields, like a table that knows what a date or a rating is. The applications are kept in one.',
+  agentDatabasesListed:
+    'Databases are found in Drive, here under Shared with me. This is the one with the applications.',
+  agentDatabasesGrid:
+    'One row per applicant, one column per field. The columns are typed: a stage is chosen from a list, a rating is a number.',
+  agentDatabasesAdd:
+    'A new applicant has come in: {{name}}. A new record starts with the name.',
+  agentDatabasesFields:
+    'The other fields are picked from their lists, so nobody types a stage in three spellings.',
+  agentDatabasesRecapAdded: '{{name}} · {{position}} · {{phase}}',
+  agentDatabasesEdit:
+    'The first call went well. {{name}} moves on to Screening, and the interview gets a rating.',
+  agentDatabasesRecapEdited: '{{name}} · Screening · rating 4',
+  agentDatabasesSaved:
+    'Every cell saves as soon as it is left. There is no Save button, and a colleague sees the change at once.',
+  agentDatabasesView:
+    'The same records can be seen another way. The Pipeline view groups them by stage.',
+  agentDatabasesBoard:
+    'Here is {{name}}, in the column of the stage. Moving a card changes the stage in the table too.',
+  agentDatabasesDone:
+    'Back to the table. One source of truth, shown as a table, as a board or as a timeline.',
+  agentCommandAddDatabaseRow: 'Add a row to a database',
+  agentExampleAddDatabaseRow:
+    'Add a row to the database Applications: Anna Berger',
+  agentParamDatabase: 'which database',
+  agentParamDatabaseRow: 'the name of the row after a colon',
+  agentReplyAddDatabaseRow: 'I add “{{name}}” to the database {{database}}.',
+  agentSayAddDatabaseRow:
+    '“{{name}}” is a new row in {{database}}. It is saved already.',
+
   // Live events (src/demo/ui/live-events.ts).
   liveEventsDescription:
     'What happens while you present: a colleague writes, an email arrives, a task is assigned.',
@@ -271,4 +768,348 @@ export default {
   aboutFlagOn: 'On',
   aboutFlagOff: 'Off',
   aboutNoFlags: 'No flag matches',
+
+  // Local speech input (src/demo/voice): the microphone button.
+  voiceStart: 'Start voice input',
+  voiceStop: 'Stop voice input',
+  voiceLoadingLabel: 'Loading the speech model',
+  voiceLoading: 'Loading the speech model… {{percent}} %',
+  voiceListening: 'Listening…',
+  voiceHearing: 'Hearing you…',
+  voiceLocalNote:
+    'Speech is recognised in this browser. No audio leaves the page.',
+  voiceTranscript: 'Transcript',
+  voiceChooseFolder: 'Choose models folder…',
+  voiceUnsupported: 'This browser cannot record and recognise speech locally.',
+  voiceNoModel:
+    'The speech model is not on this device yet. Choose the models folder.',
+  voiceIncompleteModel:
+    'The models folder is missing files of the speech model. Choose a complete folder.',
+  voiceMicrophoneDenied:
+    'The microphone was not allowed. Allow it in the browser and try again.',
+  voiceNoMicrophone: 'No microphone was found.',
+  voiceLoadFailed: 'The speech model could not be started.',
+  voiceEngineFailed: 'Voice input stopped because of an error.',
+  voiceLanguage: 'Language',
+  voiceLanguageAuto: 'German or English',
+  voiceLanguageGerman: 'German',
+  voiceLanguageEnglish: 'English',
+  voiceModel: 'Model',
+  voiceModelFast: 'Fast',
+  voiceModelAccurate: 'Accurate',
+  voiceNarration: 'Read answers aloud',
+  voiceNarrationUnavailable: 'No voice is installed on this device.',
+
+  // WebMCP (src/demo/webmcp): the demo controls' section, the tool
+  // inspector and the question before a sending tool runs.
+  webmcpTitle: 'WebMCP',
+  webmcpAvailable: {
+    one: 'This browser offers WebMCP. {{count}} tool is registered for AI agents.',
+    other:
+      'This browser offers WebMCP. {{count}} tools are registered for AI agents.',
+  },
+  agentChapterMailTitle: 'Email',
+  agentChapterMailSummary:
+    'The inbox sorted by importance, a customer thread, a short reply written and sent, and the thread under Sent.',
+  agentMailSceneInbox: 'The inbox',
+  agentMailSceneRead: 'Read the customer thread',
+  agentMailSceneReply: 'Write and send a reply',
+  agentMailSceneSent: 'The reply under Sent',
+  agentMailIntro:
+    'Email lives in the same workspace as everything else, so a customer’s request never has to be copied anywhere.',
+  agentMailInbox:
+    'The inbox is sorted by importance: customer requests that need an answer come first, newsletters and notifications wait below.',
+  agentMailOpen: 'The proposal for {{company}} has a new message. I open the thread.',
+  agentMailThread:
+    'The whole conversation in one place: our proposal, the questions and the latest request from procurement.',
+  agentMailReply: 'I answer {{name}} with a short reply.',
+  agentMailSend: 'Read through once, and it goes out. I send the reply.',
+  agentMailSent: 'Sent. The thread is done and has left the inbox.',
+  agentMailDone:
+    'Under Sent, the thread is complete with the reply. Nothing was copied and no attachment went around.',
+  agentMailRecapSent: 'Reply sent to {{name}} · {{subject}}',
+
+  agentChapterChannelsTitle: 'Channels',
+  agentChapterChannelsSummary:
+    'The sales channel: read an open question, answer it, react with a thumbs-up and reply in a thread.',
+  agentChannelsSceneOpen: 'Find the sales channel',
+  agentChannelsSceneRead: 'Read the open question',
+  agentChannelsScenePost: 'Post a message',
+  agentChannelsSceneReact: 'React to a message',
+  agentChannelsSceneThread: 'Answer in a thread',
+  agentChannelsIntro:
+    'Channels replace the internal e-mail ping-pong. Everything about a topic is in one place that the whole team can read.',
+  agentChannelsList:
+    'The channel "{{channel}}" is where sales and customer success coordinate. I open it.',
+  agentChannelsQuestion:
+    'A colleague is waiting for a decision here. Because it is written in the channel, nobody has to ask twice.',
+  agentChannelsPost: 'I give the decision in two sentences, in the same channel.',
+  agentChannelsSend: 'Enter sends the message, just like in any chat.',
+  agentChannelsPosted:
+    'The answer is visible to everyone who is part of the channel, now and later.',
+  agentChannelsRecapPosted: 'Message posted in #{{channel}}',
+  agentChannelsReact:
+    'For a short confirmation, a reaction is enough. I point at the question.',
+  agentChannelsReacted:
+    'One click instead of a message of its own keeps the channel quiet.',
+  agentChannelsRecapReacted: 'Reacted with a thumbs-up',
+  agentChannelsThread:
+    'Details that only concern a few people belong in a thread. I open the one on the demo appointment.',
+  agentChannelsThreadReply: 'My answer goes into the thread, not into the main channel.',
+  agentChannelsThreadDone:
+    'The thread keeps the appointment discussion together, and the channel stays tidy.',
+  agentChannelsRecapThread: 'Replied in the thread',
+
+  agentChapterCalendarTitle: 'Calendar',
+  agentChapterCalendarSummary:
+    'A meeting with a customer contact next week: create the event with a guest and find it in the week.',
+  agentCalendarSceneOpen: 'The week at a glance',
+  agentCalendarSceneCreate: 'Create the event',
+  agentCalendarSceneShow: 'Find it in the week',
+  agentCalendarIntro:
+    'The calendar sits next to mail and tasks. A customer meeting is created in the same place where the offer lives.',
+  agentCalendarWeek:
+    'This is the current week. What is missing for next week is the meeting about the offer.',
+  agentCalendarNew: 'I create a new event.',
+  agentCalendarTitle:
+    'The title names the customer and the occasion, so everyone on the team can place it at a glance.',
+  agentCalendarWhen:
+    '{{day}}, from {{time}}: I choose the day and the times the way you would in the event form.',
+  agentCalendarGuest:
+    '{{name}} is invited by e-mail and sees the appointment in their own calendar. The address comes from the customer’s last e-mail.',
+  agentCalendarCreate: 'One click on Create event sends the invitation.',
+  agentCalendarCreated: 'The event is saved and the invitation is on its way.',
+  agentCalendarShow: 'To check it, I move on to next week. The event is in the grid.',
+  agentCalendarDone:
+    'Nothing had to be copied into a second tool: the appointment, the guest and the customer thread stay together.',
+  agentCalendarRecap: 'Event created · {{title}} · {{day}}',
+
+  agentChapterAiTitle: 'AI assistant',
+  agentChapterAiSummary:
+    'Ask the assistant about the Jour-fixe minutes and watch the summary stream in.',
+  agentAiSceneOpen: 'Open the minutes',
+  agentAiSceneAsk: 'Ask the assistant',
+  agentAiSceneAnswer: 'The streamed answer',
+  agentAiIntro:
+    'The assistant knows your documents, mail and appointments. Instead of reading the minutes myself, I let it name the key points.',
+  agentAiOpen: 'I open "{{name}}".',
+  agentAiAsk:
+    'The Ask button in the document header starts a conversation. The document is attached as the source right away.',
+  agentAiPrompt: 'My question: a summary in three sentences.',
+  agentAiSend: 'I send the question.',
+  agentAiStreaming:
+    'The answer arrives word by word. The assistant reads the document, shows what it read and names its source at the end.',
+  agentAiDone:
+    'Open items and owners are listed right below, so following up on the meeting takes hardly any time.',
+  agentAiRecap: 'Summary created · {{name}}',
+
+  agentCommandReplyMail: 'Reply to a customer mail',
+  agentExampleReplyMail: 'Reply to the mail from Donautal',
+  agentParamReplyCompany: 'Which customer wrote?',
+  agentParamReplyText: 'What should the reply say?',
+  agentReplyReplyMail: 'I open the mail from {{company}}, write a short reply and send it.',
+  agentSayReplyMailRead: 'This is the latest thread from {{company}}. I answer it right here.',
+  agentSayReplyMailDone: 'The reply to {{name}} is sent and the thread is under Sent.',
+  agentCommandPostChannel: 'Post in a channel',
+  agentExamplePostChannel: 'Post in the sales channel: offer is out',
+  agentParamPostChannel: 'Which channel?',
+  agentParamPostText: 'What should the message say?',
+  agentReplyPostChannel: 'I post "{{text}}" in #{{channel}}.',
+  agentSayPostChannel: 'The message is in #{{channel}}, visible to everyone in the channel.',
+  agentCommandCreateEvent: 'Create an event',
+  agentExampleCreateEvent: 'Create an event with Donautal next week',
+  agentParamEventGuest: 'Which customer should be invited?',
+  agentParamEventDate: 'On which day?',
+  agentParamEventTitle: 'What is the event called?',
+  agentReplyCreateEvent: 'I create the event for {{day}} at 10:00 and show it in the calendar.',
+  agentSayCreateEvent: 'The event for {{day}} is created and the invitation is sent.',
+  agentCommandAskAi: 'Ask the AI assistant',
+  agentExampleAskAi: 'Ask the AI to summarise the Jour fixe minutes',
+  agentParamAiDocument: 'About which document?',
+  agentParamAiQuestion: 'What should the assistant answer?',
+  agentReplyAskAi: 'I open "{{name}}" and ask the assistant about it.',
+  agentSayAskAi: 'That is the assistant’s answer, with its source named at the end.',
+
+  webmcpUnavailable: {
+    one: 'This browser has no WebMCP yet. {{count}} tool still runs in the tool inspector.',
+    other:
+      'This browser has no WebMCP yet. {{count}} tools still run in the tool inspector.',
+  },
+  webmcpSomeRefused: {
+    one: 'The browser refused {{count}} tool.',
+    other: 'The browser refused {{count}} tools.',
+  },
+  webmcpOpenInspector: 'Tool inspector',
+  webmcpOpenInspectorDescription:
+    'See what AI agents can do here, and run a tool yourself',
+  webmcpInspectorTitle: 'WebMCP tools',
+  webmcpInspectorDescription:
+    'What this page offers to AI agents in the browser: tools that read the workspace and tools the live agent carries out on screen. Run one to see what an agent gets back.',
+  webmcpTabTools: 'Tools',
+  webmcpTabCalls: 'Calls',
+  webmcpTabHowTo: 'Turn on in Chrome',
+  webmcpKindRead: 'Reads',
+  webmcpKindAction: 'Acts',
+  webmcpConfirms: 'Asks first',
+  webmcpSchema: 'Input schema',
+  webmcpArguments: 'Arguments (JSON)',
+  webmcpInvalidJson: 'The arguments must be a JSON object, e.g. {"query": "Donautal"}.',
+  webmcpRun: 'Run tool',
+  webmcpRunning: 'Running…',
+  webmcpResult: 'Result',
+  webmcpResultFailed: 'Result (not done)',
+  webmcpNoCalls: 'No tool has been called yet.',
+  webmcpCallFromAgent: 'Browser agent',
+  webmcpCallFromInspector: 'Inspector',
+  webmcpStatusRunning: 'Running',
+  webmcpStatusDone: 'Done',
+  webmcpStatusFailed: 'Not done',
+  webmcpHowToIntro:
+    'WebMCP is a proposed web standard: a page offers tools, and an AI agent in the browser calls them instead of guessing its way through the screen. Chrome has it from version 149 and Edge from version 150, in an origin trial and behind a flag. Firefox and Safari do not have it yet.',
+  webmcpHowToStep1: 'In Chrome, open chrome://flags/#enable-webmcp-testing.',
+  webmcpHowToStep2: 'Set the flag to Enabled and relaunch Chrome.',
+  webmcpHowToStep3:
+    'Reload this page. The demo controls then show how many tools are registered.',
+  webmcpHowToStep4:
+    'Open DevTools, then Application, then WebMCP to see the tools and run one, or let an agent in the browser use them.',
+  webmcpHowToNote:
+    'The tools read and change only the demo data in this browser. Nothing leaves the page.',
+  webmcpConfirmTitle: 'Allow the AI agent to do this?',
+  webmcpConfirmBody: 'An AI agent asked this page to: {{action}}',
+  webmcpConfirmDemoNote: 'Demo data only: nothing is really sent.',
+  webmcpConfirmAllow: 'Allow',
+  webmcpConfirmDecline: 'Decline',
+  // Fintaro, the live agent's persona: an openly declared AI intern that the
+  // visitor trains (src/demo/agent/persona, lessons and the fintaro chapters).
+  fintaroRole: 'AI intern',
+  fintaroAiLabel: 'AI',
+  fintaroPanelDescription:
+    '{{name}} is an AI intern in training. Tell it what to show or do, or show it a task once below and it repeats it with its own cursor. Everything runs offline in this browser.',
+  fintaroCursorTag: '{{name}} · AI',
+  fintaroPhraseGreeting:
+    'Hello, I am {{name}}, an AI intern. Show me a task once and I will repeat it. I only work with the demo data in this browser.',
+  fintaroPhraseLearning:
+    'I am watching. Show me the task once, step by step.',
+  fintaroPhraseMyTurn: 'Now it is my turn: I repeat what I learned.',
+  fintaroPhraseLearned: 'Learned. {{name}} can repeat this task now.',
+  fintaroPhraseDone:
+    'Done. Please check my work: I am an AI and still learning.',
+  fintaroPhraseStuck:
+    'I am stuck at this step. Please show it to me once more.',
+  fintaroTrainTitle: 'Train {{name}}',
+  fintaroTrainDescription:
+    'Show a task once in the app. {{name}} watches your clicks and typing, then repeats it with its own cursor. The lesson stays in this browser.',
+  fintaroTrainNameLabel: 'What are you teaching?',
+  fintaroTrainNamePlaceholder: 'For example: write an offer',
+  fintaroTrainStart: 'Start showing',
+  fintaroTrainDefaultName: 'Task {{number}}',
+  fintaroTrainLessons: 'What {{name}} has learned',
+  fintaroTrainNone: 'Nothing yet. Start with a short task of three to six steps.',
+  fintaroTrainSteps: { one: '{{count}} step', other: '{{count}} steps' },
+  fintaroTrainReplay: 'Repeat',
+  fintaroTrainReplayLabel: 'Let {{name}} repeat “{{lesson}}”',
+  fintaroTrainForget: 'Forget',
+  fintaroTrainForgetLabel: 'Make {{name}} forget “{{lesson}}”',
+  fintaroTrainSkipped: {
+    one: '{{count}} action could not be learned and was left out.',
+    other: '{{count}} actions could not be learned and were left out.',
+  },
+  fintaroRecorderLabel: '{{name}} is watching',
+  fintaroRecorderSteps: {
+    one: '{{count}} step seen',
+    other: '{{count}} steps seen',
+  },
+  fintaroRecorderDone: 'Done',
+  fintaroRecorderCancel: 'Cancel',
+  fintaroReplayTitle: 'Repeating: {{lesson}}',
+  fintaroReplayIntro: 'I repeat “{{lesson}}” as you showed me.',
+  fintaroReplayClick: 'I click “{{name}}”.',
+  fintaroReplayType: 'I type: {{text}}',
+  fintaroReplayPress: 'I press {{key}}.',
+  fintaroReplayGo: 'I go back to where we started.',
+  fintaroReplayDone: {
+    one: '{{count}} step repeated.',
+    other: '{{count}} steps repeated.',
+  },
+  fintaroChapterOfferTitle: 'Fintaro learns: writing an offer',
+  fintaroChapterOfferSummary:
+    'An AI intern looks at an offer you wrote and writes the next one from prepared building blocks.',
+  fintaroOfferSceneMeet: 'Meet the AI intern',
+  fintaroOfferSceneShow: 'Your example',
+  fintaroOfferSceneWrite: 'Fintaro writes the offer',
+  fintaroOfferSceneCheck: 'Check the result',
+  fintaroOfferMeet:
+    'Think of an apprentice: you show a task once, {{name}} repeats it, you check it. We start with offers.',
+  fintaroOfferShow:
+    'This is how you wrote the offer for {{company}}: a greeting, the positions with the price, and the terms.',
+  fintaroOfferShown: 'I looked at the structure and remember it.',
+  fintaroOfferWrite: 'The next offer goes to {{company}}.',
+  fintaroOfferBlocks:
+    'I use prepared building blocks and the price from the pipeline. A local AI model, if you load one, could word it more freely.',
+  fintaroOfferSend: 'I send it now. You can still change the wording next time.',
+  fintaroOfferGreeting: 'Hello {{name}},',
+  fintaroOfferBody:
+    'thank you for your time. As agreed, our offer for {{company}}: annual package for field and maintenance planning, 70 users in the Business plan, {{price}} net per year.',
+  fintaroOfferTerms:
+    'Term 36 months, valid until 18 December 2026. We are happy to walk you through the offer in a call.',
+  fintaroOfferRecap: 'Offer sent · {{company}} · {{price}} per year',
+  fintaroOfferChecked: 'The offer is in the thread and under Sent.',
+  fintaroChapterMailTitle: 'Fintaro learns: sorting the inbox',
+  fintaroChapterMailSummary:
+    'You put one routine mail away, the AI intern repeats it and leaves customer mail to you.',
+  fintaroMailSceneMeet: 'The inbox',
+  fintaroMailSceneShow: 'Your example',
+  fintaroMailSceneRepeat: 'Fintaro sorts',
+  fintaroMailSceneCheck: 'Check the result',
+  fintaroMailMeet:
+    '{{name}} learns to keep your inbox tidy. First a look at the inbox.',
+  fintaroMailSignal:
+    '“{{tab}}” shows mail from people who expect an answer. In between are notifications that nobody needs to answer.',
+  fintaroMailShow:
+    'You put routine mail away. This one is “{{subject}}”: it needs no answer, so you mark it done.',
+  fintaroMailShown: 'Marked done. I noticed what kind of mail it was.',
+  fintaroMailRepeat:
+    'The same kind of mail: “{{subject}}”. I mark it done. Customer mail stays untouched.',
+  fintaroMailRecap: {
+    one: '{{count}} routine mail put away',
+    other: '{{count}} routine mails put away',
+  },
+  fintaroMailChecked:
+    'Routine mail is out of the way, customer mail waits for you.',
+  fintaroMailTidy: 'There is no routine mail left to sort. The inbox is tidy.',
+  fintaroChapterBookTitle: 'Fintaro learns: booking a meeting',
+  fintaroChapterBookSummary:
+    'The AI intern reads which meeting a customer asks for and books it in the calendar.',
+  fintaroBookSceneRead: 'Read the request',
+  fintaroBookSceneBook: 'Fintaro books',
+  fintaroBookSceneCheck: 'Check the result',
+  fintaroBookMeet:
+    '{{name}} learns to book meetings. First it reads what the customer asks for.',
+  fintaroBookRead:
+    '{{company}} would like a presentation. I note it and book it in the calendar.',
+  fintaroBookDo: 'I create the event “{{title}}” with the calendar’s own dialog.',
+  fintaroBookDetails:
+    'The calendar fills in the rest. You can still move the time later.',
+  fintaroBookRecap: 'Meeting booked · {{title}}',
+  fintaroBookChecked: 'The meeting is in the calendar.',
+  fintaroCommandIntroduce: 'Introduce the AI intern',
+  fintaroCommandTrain: 'Explain how to train the AI intern',
+  fintaroCommandReplay: 'Repeat a learned task',
+  fintaroCommandOffer: 'Let the AI intern write an offer',
+  fintaroCommandInbox: 'Let the AI intern sort the inbox',
+  fintaroCommandBooking: 'Let the AI intern book a meeting',
+  fintaroExampleIntroduce: 'Who are you?',
+  fintaroExampleTrain: 'How do I train Fintaro?',
+  fintaroExampleReplay: 'Fintaro, repeat what I showed you',
+  fintaroExampleOffer: 'Fintaro, write an offer',
+  fintaroExampleInbox: 'Fintaro, sort my inbox',
+  fintaroExampleBooking: 'Fintaro, book a meeting',
+  fintaroParamLesson: 'Learned task',
+  fintaroReplyIntroduce: 'I am an AI intern. Here is how I work.',
+  fintaroReplyTrain:
+    'Open the Live agent panel and start “Train {{name}}” there: show a task once, then I repeat it.',
+  fintaroReplyReplay: 'I repeat “{{lesson}}”.',
+  fintaroReplyNoLesson:
+    '{{name}} has not learned a task yet. Start “Train {{name}}” in the Live agent panel and show one.',
+  fintaroReplyChapter: 'Gladly: {{chapter}}.',
 };

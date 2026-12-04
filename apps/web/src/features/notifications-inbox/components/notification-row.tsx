@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import { t } from '@app/lib/i18n';
 import { StaticMarkdown } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
 import {
@@ -63,6 +64,9 @@ export function NotificationRow(props: NotificationRowProps) {
     event.stopPropagation();
     props.onToggleStack();
   };
+  // Demo builds: the live agent's cursor moves without a real pointer, so
+  // `:hover` never applies. The row it points at is the highlighted one.
+  const agentPointsHere = () => DEMO_MODE && props.highlighted;
   return (
     <div
       id={props.id}
@@ -130,11 +134,21 @@ export function NotificationRow(props: NotificationRowProps) {
                   : 'text-ink-extra-muted/80'
               )}
             >
-              <span class="block not-touch:group-hover/notification:invisible">
+              <span
+                class={cn(
+                  'block not-touch:group-hover/notification:invisible',
+                  agentPointsHere() && 'not-touch:invisible'
+                )}
+              >
                 {props.time}
               </span>
               {/* Touch marks done by swiping the row instead. */}
-              <span class="absolute top-1/2 -right-1.5 hidden -translate-y-1/2 not-touch:group-hover/notification:block">
+              <span
+                class={cn(
+                  'absolute top-1/2 -right-1.5 hidden -translate-y-1/2 not-touch:group-hover/notification:block',
+                  agentPointsHere() && 'not-touch:block'
+                )}
+              >
                 <Button
                   size="icon-sm"
                   variant="ghost"

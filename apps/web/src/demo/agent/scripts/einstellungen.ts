@@ -1,0 +1,261 @@
+/**
+ * Chapter "Einstellungen und Darstellung": the settings, the colour scheme
+ * (dark mode and back to what the visitor had) and where the language of the
+ * demo world changes. The language switch itself reloads the page, so the
+ * chapter shows its place and leaves the language as it is; the command
+ * "switch language" performs it. On a phone the settings are a sheet opened
+ * from the dock's More sheet.
+ */
+import {
+  type AgentChapter,
+  type AgentScene,
+  type AgentStep,
+  type CallContext,
+  call,
+  click,
+  moveTo,
+  navigate,
+  press,
+  type ScriptContext,
+  say,
+  scene,
+  waitFor,
+} from '../core/script';
+import { byData, byRole, type TargetSpec } from '../core/target';
+import { addRecap } from '../fx/cues';
+
+export type SchemeMode = 'system' | 'light' | 'dark';
+
+const ASIDE = byData('view-shell-aside');
+
+/** The label of each mode of the colour scheme in the settings. */
+function modeName(context: ScriptContext, mode: SchemeMode): string {
+  const { t } = context;
+  if (mode === 'dark') return t('settingsAppearance.modeDark');
+  if (mode === 'light') return t('settingsAppearance.modeLight');
+  return t('settingsAppearance.modeSystem');
+}
+
+export function modeRadio(
+  context: ScriptContext,
+  mode: SchemeMode
+): TargetSpec {
+  return byRole('radio', modeName(context, mode));
+}
+
+/** The settings of a phone: a sheet over the screen it was opened from. */
+function settingsSheet(context: ScriptContext): TargetSpec {
+  return byRole('dialog', context.t('nav.settings'));
+}
+
+/**
+ * Brings back the dock of a phone when the screen has none (the search
+ * covers it), unless `open` is already on screen.
+ */
+function showDockSteps(context: ScriptContext, open: TargetSpec): AgentStep[] {
+  const more = byRole('button', context.t('mobile.moreViews'));
+  return [
+    call(
+      async (screen) => {
+        if (screen.find(open) || screen.find(more)) return;
+        await screen.perform(navigate('/home'));
+      },
+      { label: 'show the dock' }
+    ),
+  ];
+}
+
+/**
+ * Opens the settings of a phone from the dock's More sheet. The route does
+ * not change there, so the steps wait for the sheet.
+ */
+export function openSettingsSheetSteps(context: ScriptContext): AgentStep[] {
+  const { t } = context;
+  const sheet = settingsSheet(context);
+  const closed = (screen: CallContext) => !screen.find(sheet);
+  return [
+    ...showDockSteps(context, sheet),
+    click(byRole('button', t('mobile.moreViews')), {
+      label: 'open the other views',
+      when: closed,
+    }),
+    click(
+      byRole('button', t('nav.settings'), {
+        within: byRole('dialog', t('mobile.moreViews')),
+      }),
+      { label: 'open the settings', when: closed }
+    ),
+    waitFor({ target: sheet }),
+  ];
+}
+
+/** Closes the settings sheet of a phone, if it is open. */
+export function closeSettingsSheetSteps(context: ScriptContext): AgentStep[] {
+  const sheet = settingsSheet(context);
+  return [
+    click(byRole('button', context.t('settingsNav.closeSettings')), {
+      label: 'close the settings',
+      when: (screen) => Boolean(screen.find(sheet)),
+    }),
+    waitFor({ gone: sheet }),
+  ];
+}
+
+/** Opens Settings, then the page "Appearance", the way a visitor would. */
+export function openAppearanceSteps(context: ScriptContext): AgentStep[] {
+  if (context.touch) {
+    const page = byRole('button', context.t('settingsNav.tabAppearance'), {
+      within: settingsSheet(context),
+    });
+    return [
+      ...openSettingsSheetSteps(context),
+      click(page, {
+        label: 'open the appearance',
+        when: (screen) => !screen.find(modeRadio(context, 'dark')),
+      }),
+      waitFor({ target: modeRadio(context, 'dark') }),
+    ];
+  }
+
+  const tab = byRole('button', context.t('settingsNav.tabAppearance'), {
+    within: ASIDE,
+  });
+  return [
+    click(byData('sidebar-next-item', 'settings'), {
+      label: 'open the settings',
+      when: (screen) => !screen.route().startsWith('/settings'),
+    }),
+    waitFor({ route: '/settings' }),
+    click(tab, {
+      label: 'open the appearance',
+      when: (screen) => screen.route() !== '/settings/appearance',
+    }),
+    waitFor({ route: '/settings/appearance', idle: true }),
+    waitFor({ target: modeRadio(context, 'dark') }),
+  ];
+}
+
+/** The mode that is selected on the appearance page right now. */
+export function currentMode(
+  context: ScriptContext,
+  find: (target: TargetSpec) => Element | undefined
+): SchemeMode {
+  for (const mode of ['dark', 'light'] as const) {
+    const radio = find(modeRadio(context, mode));
+    const input =
+      radio instanceof HTMLInputElement
+        ? radio
+        : radio?.querySelector('input[type="radio"]');
+    if (input instanceof HTMLInputElement && input.checked) return mode;
+  }
+  return 'system';
+}
+
+/** Selects a colour scheme on the appearance page. */
+export function pickModeSteps(
+  context: ScriptContext,
+  mode: () => SchemeMode
+): AgentStep[] {
+  return [
+    click(() => modeRadio(context, mode()), {
+      label: 'pick the colour scheme',
+    }),
+    waitFor({ idle: true }),
+  ];
+}
+
+/**
+ * Opens the demo controls, where the language is chosen: the button at the
+ * bottom of the rail, or the More sheet of a phone (after its settings
+ * sheet is closed).
+ */
+export function demoControlsSteps(context: ScriptContext): AgentStep[] {
+  const { t } = context;
+  const language = byRole('radiogroup', t('demo.panelLanguage'));
+  const closed = (screen: CallContext) => !screen.find(language);
+  if (!context.touch) {
+    return [
+      click(byRole('button', t('demo.shellTriggerLabel')), {
+        label: 'open the demo controls',
+        when: closed,
+      }),
+      waitFor({ target: language }),
+    ];
+  }
+  return [
+    ...closeSettingsSheetSteps(context),
+    ...showDockSteps(context, language),
+    click(byRole('button', t('mobile.moreViews')), {
+      label: 'open the other views',
+      when: closed,
+    }),
+    click(byRole('button', t('demo.shellMenuItem')), {
+      label: 'open the demo controls',
+      when: closed,
+    }),
+    waitFor({ target: language }),
+  ];
+}
+
+function build(context: ScriptContext): AgentScene[] {
+  const { t } = context;
+  let before: SchemeMode = 'system';
+  let now: SchemeMode = 'dark';
+
+  const language = byRole('radiogroup', t('demo.panelLanguage'));
+  const controls = demoControlsSteps(context);
+
+  return [
+    scene('open', t('demo.agentSettingsSceneOpen'), [
+      say(t('demo.agentSettingsIntro')),
+      ...openAppearanceSteps(context),
+      moveTo(modeRadio(context, 'dark')),
+      say(t('demo.agentSettingsModes')),
+    ]),
+    scene('dark', t('demo.agentSettingsSceneDark'), [
+      ...openAppearanceSteps(context),
+      call(
+        (screen) => {
+          before = currentMode(context, screen.find);
+          now = before === 'dark' ? 'light' : 'dark';
+        },
+        { label: 'read the colour scheme' }
+      ),
+      say(t('demo.agentSettingsDark')),
+      ...pickModeSteps(context, () => now),
+      call(
+        () =>
+          addRecap(
+            t('demo.agentSettingsRecapMode', { mode: modeName(context, now) })
+          ),
+        { label: 'recap' }
+      ),
+      say(t('demo.agentSettingsDarkDone')),
+    ]),
+    scene('restore', t('demo.agentSettingsSceneRestore'), [
+      ...openAppearanceSteps(context),
+      say(t('demo.agentSettingsRestore')),
+      ...pickModeSteps(context, () => before),
+      say(t('demo.agentSettingsRestored')),
+      say(t('demo.agentSettingsPersonal')),
+    ]),
+    scene('language', t('demo.agentSettingsSceneLanguage'), [
+      say(t('demo.agentSettingsLanguageIntro')),
+      ...controls,
+      moveTo(language),
+      say(t('demo.agentSettingsLanguage')),
+      say(t('demo.agentSettingsLanguageWorld')),
+      press('Escape'),
+      waitFor({ gone: language }),
+    ]),
+  ];
+}
+
+export const SETTINGS_CHAPTER: AgentChapter = {
+  id: 'einstellungen',
+  titleKey: 'demo.agentChapterSettingsTitle',
+  summaryKey: 'demo.agentChapterSettingsSummary',
+  touch: true,
+  names: ['einstellungen', 'settings', 'darstellung', 'appearance', 'sprache'],
+  build,
+};

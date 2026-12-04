@@ -7,6 +7,7 @@ import { useNavigate } from '@solidjs/router';
 import { ConfirmDialog } from '@ui';
 import { onCleanup, onMount, Show } from 'solid-js';
 import { createStore } from 'solid-js/store';
+import { LiveAgentLayer, LiveAgentProvider } from '../agent/ui/agent-layer';
 import { GUIDE_CHAPTERS, guideChapter } from '../guide/chapters';
 import { chapterRoute } from '../guide/focus';
 import { GuideSheet } from '../guide/guide-sheet';
@@ -133,7 +134,8 @@ export default function DemoShell() {
       if (surface === 'panel') api.openPanel();
       else if (surface === 'guide') api.openGuide();
       else if (surface === 'about') api.openAbout();
-      else api.openStart();
+      else if (surface === 'start') api.openStart();
+      // 'agent' opens the Live-Agent panel, which its provider handles.
     });
     onCleanup(stop);
   });
@@ -149,69 +151,72 @@ export default function DemoShell() {
 
   return (
     <DemoShellContext.Provider value={api}>
-      <DemoPanel />
-      <StartDialog
-        open={state.start}
-        onDismiss={() => {
-          writeShellState({ started: true });
-          setState('start', false);
-        }}
-        onStarted={() => setState('start', false)}
-      />
-      <GuideSheet
-        open={state.guide}
-        initialChapter={state.guideChapter}
-        seen={state.guideSeen}
-        busy={state.busy}
-        onClose={() => setState('guide', false)}
-        onShow={showChapter}
-        onAction={(action) => {
-          if (action === 'show-flags') {
-            api.openAbout('flags');
-            return;
+      <LiveAgentProvider>
+        <DemoPanel />
+        <StartDialog
+          open={state.start}
+          onDismiss={() => {
+            writeShellState({ started: true });
+            setState('start', false);
+          }}
+          onStarted={() => setState('start', false)}
+        />
+        <GuideSheet
+          open={state.guide}
+          initialChapter={state.guideChapter}
+          seen={state.guideSeen}
+          busy={state.busy}
+          onClose={() => setState('guide', false)}
+          onShow={showChapter}
+          onAction={(action) => {
+            if (action === 'show-flags') {
+              api.openAbout('flags');
+              return;
+            }
+            run(async () => {
+              await restartOnboarding();
+              return true;
+            });
+          }}
+          onStartOver={api.resetGuide}
+        />
+        <Show
+          when={state.chapter ? guideChapter(state.chapter) : undefined}
+          keyed
+        >
+          {(chapter) => (
+            <GuideSpotlight
+              chapter={chapter}
+              onComplete={nextChapter}
+              onClose={() => setState('chapter', undefined)}
+              onAllChapters={() => openGuide(chapter.id)}
+            />
+          )}
+        </Show>
+        <AboutDialog
+          open={state.about}
+          tab={state.aboutTab}
+          onTab={(tab) => setState('aboutTab', tab)}
+          onClose={() => setState('about', false)}
+        />
+        <ConfirmDialog
+          open={state.reset}
+          onOpenChange={(open) => setState('reset', open)}
+          title={t('demo.resetConfirmTitle')}
+          body={t('demo.resetConfirmBody')}
+          confirmLabel={t('demo.resetConfirm')}
+          cancelLabel={t('demo.cancel')}
+          tone="danger"
+          pending={state.busy}
+          onConfirm={() =>
+            run(async () => {
+              await resetDemoData();
+              return true;
+            })
           }
-          run(async () => {
-            await restartOnboarding();
-            return true;
-          });
-        }}
-        onStartOver={api.resetGuide}
-      />
-      <Show
-        when={state.chapter ? guideChapter(state.chapter) : undefined}
-        keyed
-      >
-        {(chapter) => (
-          <GuideSpotlight
-            chapter={chapter}
-            onComplete={nextChapter}
-            onClose={() => setState('chapter', undefined)}
-            onAllChapters={() => openGuide(chapter.id)}
-          />
-        )}
-      </Show>
-      <AboutDialog
-        open={state.about}
-        tab={state.aboutTab}
-        onTab={(tab) => setState('aboutTab', tab)}
-        onClose={() => setState('about', false)}
-      />
-      <ConfirmDialog
-        open={state.reset}
-        onOpenChange={(open) => setState('reset', open)}
-        title={t('demo.resetConfirmTitle')}
-        body={t('demo.resetConfirmBody')}
-        confirmLabel={t('demo.resetConfirm')}
-        cancelLabel={t('demo.cancel')}
-        tone="danger"
-        pending={state.busy}
-        onConfirm={() =>
-          run(async () => {
-            await resetDemoData();
-            return true;
-          })
-        }
-      />
+        />
+        <LiveAgentLayer />
+      </LiveAgentProvider>
     </DemoShellContext.Provider>
   );
 }

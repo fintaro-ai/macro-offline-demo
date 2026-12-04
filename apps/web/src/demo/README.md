@@ -91,6 +91,7 @@ The separate Alpenblick form remains transient and resets on reload.
 | `?demo-clean` | Hides the demo shell, for screenshots (stays in the URL). |
 | `?demo-sim` | Only inside an iframe: marks a booking simulator frame, which joins the simulator's store bridge (`booking/bridge.ts`; stays in the URL). |
 | `?demo-scheme=light\|dark`, `?demo-tz=<zone>` | Only inside an iframe: the frame's color scheme and default time zone, independent of the parent page (`booking/frame-env.ts`; stay in the URL). |
+| `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [live agent](#live-agent) with its entry points, test hook and the WebMCP action tools. Off by default, so the page shows nothing of them. Stays in the URL and is remembered in the tab's storage (`macro-demo-tools`); `?demo-tools=off` turns them off again. |
 
 ## How it works
 
@@ -337,6 +338,84 @@ The optional local AI (WebLLM on WebGPU, prefix `models`) uses these: see
 `ai/README.md` for the model folder (`ai/scripts/fetch-model.ts`), the demo
 controls section and how its answers reach the AI chat.
 
+### Local speech input
+
+`voice/` turns speech into text in the browser, in German and English, for
+the Live-Agent, whose panel has the microphone button (a spoken request is
+sent like a typed one): `createVoiceInput({ language, model })` with live partial
+text and a final text per utterance, a Solid primitive and a microphone
+button (`VoiceButton`). Whisper runs through ONNX Runtime Web (WebGPU for
+the encoder where the browser has it, WebAssembly otherwise) in two workers;
+nothing loads before the microphone is turned on, and the browser's own
+speech recognition is never used. The model comes from a `models/voice`
+folder (`voice/scripts/fetch-model.ts`, 168 MB), is copied into IndexedDB
+once and served under `https://demo.invalid/models/voice/…`. See
+`voice/README.md` for the API, the measurements behind the model choice and
+the end-to-end test (`bun src/demo/voice/e2e/voice-e2e.ts`).
+
+### WebMCP: the workspace as tools for AI agents
+
+`webmcp/` offers the demo to AI agents in the browser through
+[WebMCP](https://webmachinelearning.github.io/webmcp/) (`document.modelContext`;
+in Chrome an origin trial from 149, for local use
+`chrome://flags/#enable-webmcp-testing`). `install.ts` loads it after the
+world, in the top-level page only. Where the browser has no such API nothing
+is registered and nothing else changes.
+
+- **Read tools** (`read-tools.ts`, marked `readOnlyHint`) answer from the
+  store through the same visibility rules and search engine as the app's
+  requests: `search_workspace`, `list_tasks`, `get_task`, `list_documents`,
+  `get_document`, `list_mail_threads`, `get_mail_thread`, `list_channels`,
+  `list_channel_messages`, `list_calendar_events`, `list_crm_companies`,
+  `get_crm_company`, `get_current_view`. Tools that quote what people wrote
+  carry `untrustedContentHint`.
+- **Action tools** (`command-tools.ts`) are generated from the live agent's
+  catalogue (`agent/commands`), one per command of the layout: `show-area`
+  becomes `show_area`, its parameters the input schema (plain choice ids as
+  an enum, other choices by name, dates as a day or a word like "tomorrow").
+  A call plays the command through the live agent (`agent-bridge.ts` →
+  `LiveAgent.perform`), so the visitor sees the cursor do it, and answers
+  when it has finished: `Done`, `Nothing to do`, `Not started` (the agent is
+  showing something else), `Stopped` or `Not finished`. A command added to
+  the catalogue is a tool without further code. They exist only while the
+  page has a live agent: with `?demo-tools`, and the demo shell mounted
+  (`?demo-shell` under automation).
+- **Confirmation**: a command whose id says it sends or removes something
+  (`isConsequential`: `post`, `send`, `reply`, `delete`, …) carries
+  `consequentialHint` and asks the visitor in the page first
+  (`confirm.tsx`); declining answers `Declined` and plays nothing.
+- **Forms** (`declarative.ts`): where the browser has WebMCP, the New
+  company, New project and sign-in email forms get Chrome's declarative
+  attributes (`toolname`, `tooldescription`, `toolparamdescription`) while
+  they are on screen. The agent fills them; the person submits.
+- **Demo controls**: the WebMCP section says whether the browser has the
+  API and how many tools it took, and opens the tool inspector: every tool
+  with its schema, a JSON arguments field to run it in any browser, the
+  calls made so far (by the browser's agent or the inspector) and how to
+  turn WebMCP on in Chrome.
+
+Tools are registered with `registerTool(tool, { signal })` and unregistered by
+aborting the signal (on teardown and before a changed list is registered
+again); `execute(input, { signal })` answers MCP's
+`{ content: [{ type: 'text', text }], isError? }`. Arguments are checked
+against the schema at call time (`input.ts`); a wrong one comes back as a
+message the agent can correct itself from. Names, descriptions and answers
+are English and stay within Chrome's budgets (30, 500 and about 1,500
+characters).
+
+`window.__MACRO_DEMO__.webmcp` is the test hook: `state()` (`apiAvailable`,
+`registered`, `failed`, `tools`) and `call(name, input)`, which runs a tool
+as the inspector does. Unit tests: `bunx vitest run --project demo
+src/demo/webmcp`. End to end, with a `document.modelContext` test double
+injected before the app loads, with Chromium's own implementation
+(`--enable-features=WebMCP`), without the API and with the double on
+`navigator` (Chrome 146 to 151):
+
+```sh
+bun src/demo/webmcp/e2e/webmcp-e2e.ts http://localhost:3005/ \
+  [--api=double,real,none,legacy] [--locale=de|en] [--out=<dir>] [--json=<file>]
+```
+
 ### Language and session
 
 The content locale follows the interface language: German shows the German
@@ -365,6 +444,8 @@ incompatibly without bumping `version` (`runtime/api.ts`).
 | `reset(locale?)`, `start(flow)`, `switchLocale(locale)` | Reload into a fresh world, a start flow, the other world. |
 | `emit(frame)`, `publish(field, payload)` | Push a gateway frame / a GraphQL subscription payload. |
 | `routes()`, `fileSources()`, `flush()` | Registered routes, file prefixes; save now. |
+| `webmcp` | The WebMCP tools: `state()` and `call(name, input)` (see "WebMCP"). |
+| `agent` | The live agent's test hook, once the demo shell mounted with `?demo-tools` (see [Live agent](#live-agent)). |
 
 ## Demo shell
 
@@ -416,7 +497,186 @@ registerDemoLiveEvent({
 `requestDemoShell('panel' | 'guide' | 'about' | 'start')` (`ui/visibility.ts`)
 opens a surface from anywhere. The shell is hidden under automation
 (`navigator.webdriver`) unless the page has `?demo-shell`, and always with
-`?demo-clean`.
+`?demo-clean`. The live agent's row in the controls, its option in the start
+dialog and `requestDemoShell('agent')` exist only with `?demo-tools`.
+
+## Live agent
+
+`agent/` is a visible agent that works the real UI with its own cursor: it
+flies to controls, clicks, types and explains each step in a speech bubble.
+It never writes to the store or calls a handler; everything it does a visitor
+could do.
+
+The agent is one of the demo's tools: it exists only with `?demo-tools`
+(`tools.ts`). `LiveAgentProvider` and `LiveAgentLayer` (`agent/ui/agent-layer.tsx`)
+are empty without it, so the page then has no agent, no cursor, controls,
+panel, effects or training bar, no `window.__MACRO_DEMO__.agent`, no WebMCP
+action tools, and none of the entry points below. The shell's own components
+read the agent with `useOfferedLiveAgent()`, which is undefined then; a new
+entry point must do the same or check `DEMO_TOOLS`.
+
+- **Autopilot tour**: chapters (`agent/scripts/`, one file each, listed in
+  `scripts/index.ts`) made of scenes made of steps (`navigate`, `waitFor`,
+  `moveTo`, `click`, `type`, `press`, `say`, `pause`, `assert`, `call`). The
+  controls pause, resume, step by scene, choose a chapter, set the speed
+  (0.5x, 1x, 2x) and stop. Real mouse, keyboard, wheel or touch input pauses
+  the run until the visitor resumes. Chapters with `touch: false` are hidden
+  on phone and tablet layouts, where the cursor is a tap ring.
+- **Agent on request**: the Live-Agent panel takes a request in German or
+  English. `core/matcher.ts` picks a command from the catalogue
+  (`agent/commands/`, one file per group) by keywords, names from the world
+  and dates; when the optional local model is loaded it may choose instead,
+  validated against the catalogue (`core/model.ts`). An unknown or incomplete
+  request gets suggestions.
+- **Layers**: `core/` is pure (script and target types, runner, matcher);
+  `runtime/` resolves targets by role and name, link, tour target or one data
+  attribute, and dispatches real DOM events; `ui/` draws the cursor, the
+  controls and the panel inside the demo shell. Every step has a timeout, one
+  retry, and either stops the run with a message or is skipped with a note.
+  A run first closes what an earlier, stopped run left open (dialogs, menus,
+  sheets), and typing gives a focused editor its caret back when the app has
+  just reset its content.
+- **Effects** (`agent/fx/`): what makes the agent's work easy to follow for
+  someone who has never seen the product. A spotlight frames the element of
+  each `moveTo`, `click` and `type`, dims the rest softly and names the action
+  beside it (Shows, Clicks, Opens, Types); the cursor flies along an arc
+  planned in `fx/motion.ts`, a ring closes in before a press, a caret pulses
+  where text goes in. In a tour or chapter the narration shows as a large
+  caption with the chapter's scenes as a rail of dots (the bubble beside the
+  cursor then stays for requests, where the agent answers briefly); each
+  chapter opens with a card (title, three scenes, estimated duration), and a
+  finished run sums up what happened. Scripts add `recap(text)` and
+  `highlight(target)` from `fx/steps.ts` where a result shows. The layer only
+  reads `agent.stage.state`, the run snapshot and those cues; it animates
+  `transform` and `opacity` only, and with `prefers-reduced-motion` every
+  state appears at once while captions, spotlight and recaps stay.
+- **Entry points** (all only with `?demo-tools`): the start dialog's guided
+  option, the demo controls, the rail's help menu, the More menu on phones,
+  and `requestDemoShell('agent')`.
+- **Persona and training** (`agent/persona/`, `agent/lessons/`): the agent
+  presents itself as Fintaro, an AI intern. The persona is data (name, role,
+  avatar, tone, optional phrases; `declaredAi` is the literal `true`) and the
+  panel title and the cursor tag always carry the AI label; a Branding Studio
+  kit can bring its own through `registerPersona(kitId, persona)`, else its
+  `voice.tone` speaks. Three chapters play the intern at work (`fintaro-angebot`,
+  `fintaro-postfach`, `fintaro-termin`: prepared offer text, putting routine
+  mail away, booking in the calendar), all with prepared answers and no
+  model. Routine mail is a single notice that waits for no reply and is not
+  from a customer (the seeded inbox has no Noise). Phones play the inbox
+  chapter only: the offer and the booking drive the desktop's reply composer
+  and calendar dialog. "Train Fintaro" in the panel records what the visitor does once
+  (real clicks, typed text, Enter/Escape; targets are kept only when they find
+  the element again) as a lesson in localStorage `macro-demo:fintaro-lessons`
+  (12 lessons of 60 steps at most) and repeats it with the cursor from the
+  panel or by request ("Fintaro, wiederholen Sie das"). Nothing leaves the page.
+- **Work chapters** (`scripts/dokumente.ts`, `projekte-und-board.ts`, `crm.ts`,
+  `suche.ts`, `einstellungen.ts`, `onboarding.ts`; commands in
+  `commands/arbeit.ts`): open a document, add a line and comment it; open
+  Release 4.3 and change a task's status; move a deal and leave a note at the
+  customer; search a document and a customer's name and open a hit; switch
+  the colour scheme and restore it;
+  where onboarding starts. Each chapter alternates the value it changes
+  (status, deal stage, colour scheme), so it also works on a second run. The
+  commands are "open document <name>", "move deal <company> [to <stage>]",
+  "search <text>" and "switch theme". Phones play the documents, search,
+  settings and onboarding chapters and all commands but "move deal" (`touch:
+  true`): Drive opens from "Files" in the dock's More sheet, the search from
+  the dock, the settings are a sheet, and "open document" goes through the
+  search. The projects and CRM chapters stay on desktop (`touch: false`):
+  they drive the sidebar, the task list's status pill and the pipeline
+  table's stage picker. The document line is appended as the next block at
+  the document's end (caret behind the last character, then a `beforeinput`
+  "insertParagraph" as the browser sends it: the editor leaves Enter to the
+  browser on phones). The language is not switched by a chapter (the page
+  reloads and a run has no resume); "Switch to English" does it. A run
+  stopped midway leaves the screen as it is, so each chapter starts from
+  there: the projects chapter switches a board back to the list, and the CRM
+  chapter reopens the pipeline when its table shows no rows (Known gaps).
+- **Communication chapters** (`scripts/e-mail.ts`, `kanaele.ts`, `kalender.ts`,
+  `ki-assistent.ts`, with the shared steps in `mail-steps.ts`,
+  `channel-steps.ts`, `calendar-steps.ts`; commands in `commands/kommunikation.ts`):
+  read the customer's offer mail, reply and find it under Sent; post in the
+  sales channel, react and answer in a thread; create an event with a guest
+  next week and find it in the week grid; ask the assistant for a summary of
+  the Jour-fixe minutes and show the streamed answer. The commands are "reply
+  to the mail from <company>", "post in channel <name>: <text>", "create an
+  event [with <company>] [on <day>]" and "ask the AI [about <document>]".
+  Only the e-mail chapter and the reply command are offered on phones
+  (`touch: true`): there a thread is its own screen at `/email/<id>`, a
+  waiting draft opens in a reply sheet over the thread, and Sent is reached
+  through the folder sheet. The channels chapter stays desktop-only: a phone
+  message has no hover toolbar but a long-press menu (`data-long-press`), and
+  the agent has no long-press step; that path was not tried (the phone's
+  channel screen is `/channel/<id>`, its list rows are buttons and the
+  composer is collapsed until tapped). The calendar and the assistant were
+  not tried on a phone layout either. The calendar steps read which
+  week is on screen from the live grid's column headers (`th[data-date]`):
+  the grid keeps the weeks beside it rendered off screen, has no headers while
+  it slides, and the rail's calendar entry reopens the week shown last. The
+  channel list writes the age of the last message straight after the channel's
+  name ("vertriebnow"), so a row is matched by the name's start. Repeated runs
+  add another message, event or reply; none of them needs a reset. Gaps: the
+  calendar's guest picker lists no colleagues, so the guest is added by
+  address; the channel's hover toolbar is opened by focusing the message (a
+  synthetic pointer cannot hover); the assistant's summary bullets come from
+  the comments of the minutes, because the scripted summariser does not read
+  the document body.
+- **Platform chapters** (`scripts/agenten.ts`, `routinen.ts`, `datenbanken.ts`,
+  `team-und-freigaben.ts`, `benachrichtigungen.ts`, `demo-welt.ts`, with the
+  shared steps in `agent-request-steps.ts`, `routine-steps.ts`,
+  `database-steps.ts`, `share-steps.ts`; commands in `commands/plattform.ts`):
+  open the sales assistant's session and start a new request with its
+  streamed answer and tool steps; create a weekly routine from a template and
+  show its runs; find the applications database in Drive (Shared with me), add
+  an applicant, change two cells and see the rows as a board; read the team's
+  members and roles and share a document with the sales channel; open the
+  inbox, mark one notification done and mute a channel; show the demo controls
+  and cancel the reset. The commands are "start agent request: <text>",
+  "create routine: <template>", "add a row to the database <name>: <text>",
+  "share document <name> with the channel <name>" and "show my
+  notifications". Applicant names rotate with the table's row count, and
+  routines and rows are added, never removed, so a second run needs no reset.
+  The database screens are not translated in the app, so their controls are
+  matched in English in both worlds. All but the demo-world chapter hide on
+  phone layouts (`touch: false`).
+
+`window.__MACRO_DEMO__.agent` drives it from tests (open the page with
+`?demo-shell&demo-tools`):
+
+| Member | |
+| --- | --- |
+| `run(chapterId, { speed?, locale? })` | Plays one chapter; resolves `{ status: 'done' \| 'failed' \| 'stopped', outcomes[], error? }`, one outcome per step (`label`, `status: 'ok' \| 'not-needed' \| 'skipped' \| 'failed'`, `attempts`, `ms`, `detail`). Another `locale` reloads into that world and plays there. |
+| `tour({ speed?, locale? })` | Plays every chapter of the layout in order. |
+| `ask(text)` | Asks like the panel; resolves `{ kind: 'match' \| 'incomplete' \| 'unknown', commandId?, params?, reply, suggestions[], byModel, result? }` once the command has played. |
+| `state()`, `stop()` | The controls' state (run snapshot, mode, scenes, speed, transcript); stops the run. |
+| `chapters()`, `commands()` | Chapter ids and titles of this layout; command ids with example requests. |
+| `fintaro` | The persona and training: `persona()`, `startTraining(name?)`, `finishTraining()` (the saved lesson), `cancelTraining()`, `lessons()`, `replay(lessonId, speed?)`, `forget(lessonId)`. |
+
+```sh
+# Unit tests: matcher, runner state machine, target resolution.
+bunx vitest run --project demo src/demo/agent
+# The effects at reading speed: a screen recording, stills of it, and frame times.
+bun src/demo/agent/fx/fx-check.ts http://localhost:3005/ \
+  [--chapters=<id>,…] [--viewport=desktop|phone] [--locale=de|en] [--speed=1] \
+  [--motion=reduce] [--scheme=dark] [--out=<dir>]
+# In a browser: every chapter and one request per command, desktop and phone, DE and EN.
+bun src/demo/agent/e2e/agent-e2e.ts http://localhost:3005/ \
+  [--viewport=desktop|phone] [--locale=de|en] [--chapters=<id>,…] [--only=<command id>,…] \
+  [--commands="<request>|<request>"] [--interface] [--gate] [--speed=6] [--out=<dir>] [--json=<file>] \
+  [--video=<chapter id>]
+# Training Fintaro like a visitor (panel, real clicks, replay, reload), desktop and phone.
+bun src/demo/agent/e2e/fintaro-training.ts http://localhost:3005/ \
+  [--viewport=desktop|phone] [--locale=de|en] [--out=<dir>]
+```
+
+The e2e passes when every run ends `done` with every step `ok` or
+`not-needed`, the check of the chapter or command in `agent/e2e/checks/`
+finds its result on screen, the page threw nothing and no request left the
+page. `--interface` uses the panel and the controls by hand; `--gate` opens a
+page without `?demo-tools` and fails when it finds the hook, the layer or an
+entry point (`e2e/gate.ts`). A new chapter adds its file, one line in `scripts/index.ts`, its
+`demo.agent…` texts in both languages and its check; a new command group adds
+its file, one line in `commands/index.ts` and its check.
 
 ## Booking links (`handlers/calendar-contacts-crm/scheduling/`)
 
@@ -522,14 +782,15 @@ steps under `pageCrashes`.
 | `vitest.config.ts` | Project `demo` runs `src/demo/**/*.test.ts(x)`: `bunx vitest run --project demo src/demo`. |
 | `src/routes/Root.tsx` | `DemoBrandRoot` (`studio/brand-root.tsx`): one Branding Studio state above the app, the studio and the demo shell. |
 | `src/routes/Root.tsx` | `DemoShellMount` (`ui/mount.tsx`) beside the router's root frame: the start dialog, demo controls and guide. |
-| `src/components/app/mobile/MobileDockRow.tsx` | The phone's More menu opens the demo controls (`ui/more-menu-item.tsx`). |
+| `src/components/app/mobile/MobileDockRow.tsx` | The phone's More menu opens the demo controls and, with `?demo-tools`, the live agent (`ui/more-menu-item.tsx`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The simulated calendar sign-in `#/demo-sign-in` (`booking/connections/sign-in-route.ts`) and the booking page simulator `#/booking-simulator` with its split view (`booking/simulator/route.ts`). |
 | `src/demo/install.ts` | Simulator frames apply their own color scheme and time zone (`booking/frame-env.ts`). |
 | `src/components/app/sidebar-next/nav-items.ts` | The Branding Studio's rail entry after Home (`studio/nav.ts`). |
 | `src/components/app/sidebar-next/single-sidebar-pins.ts` | The single sidebar (`enable-single-sidebar`) pins Home and the Branding Studio first. |
 | `src/features/settings/Appearance.tsx` | Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`); its theme pickers are wide enough for kit theme names. |
-| `src/features/tours/ViewTour.tsx`, `src/features/tours/open-tour.ts`, `src/components/app/sidebar-next/help-menu.tsx` | View tours never open by themselves and show no video: the help menu's "Tour this view" and the demo guide open them with `requestViewTour({ tourId? })` (no id: the active split's tour). |
+| `src/features/tours/ViewTour.tsx`, `src/features/tours/open-tour.ts`, `src/components/app/sidebar-next/help-menu.tsx` | View tours never open by themselves and show no video: the help menu's "Tour this view" and the demo guide open them with `requestViewTour({ tourId? })` (no id: the active split's tour). The help menu also opens the live agent, only with `?demo-tools` (`DEMO_TOOLS` from `tools.ts`). |
+| `src/features/notifications-inbox/components/notification-row.tsx` | While the live agent points at a notification row (`highlighted`), its hover-only Mark done control stays on screen on desktop (`agentPointsHere`, guarded by `DEMO_MODE`). |
 
 ## Feature flags
 
@@ -541,6 +802,17 @@ no parked mobile dock views (a performance experiment).
 
 ## Known gaps
 
+- The CRM pipeline's table lists nine deals whose companies are not in
+  `seed/world.ts` ("Unknown company"); only the companies of the world can be
+  named by the command "move deal".
+- A pipeline table that was shown, left for the board and shown again can
+  come back without its rows (header and sums only), for a visitor too;
+  leaving the pipeline and opening it again fills it. The cause is in the
+  app's table, not in the demo backend, and is not patched; the CRM chapter
+  and "move deal" reopen the pipeline when that happens (`dealTableSteps`).
+- The discussion composer logs an editor error ("update listeners are
+  endlessly enqueueing more updates") at the 101st typed character, with a
+  real keyboard too; the chapters' notes and comments stay shorter.
 - Workers do not see the page's network patches. The app's own workers only
   fetch same-origin assets; a domain that starts a worker passes it blob URLs.
 - The browser GraphQL cache is off in demo builds (no SharedWorker or OPFS
