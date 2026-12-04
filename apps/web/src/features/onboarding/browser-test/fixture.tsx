@@ -5,6 +5,7 @@ import { unwrap } from 'solid-js/store';
 import { render } from 'solid-js/web';
 import { OnboardingProvider } from '../context/onboarding-context';
 import { parseCheckoutReturn } from '../core/checkout';
+import { renderDemoBookingStub } from '../tests/demo-booking-stub';
 import {
   createFakeOnboarding,
   defaultFakeWorld,
@@ -205,6 +206,7 @@ function Fixture() {
             onRedirect={(url) => location.assign(url)}
             onSignedOut={() => land({ t: 'signed-out' })}
             renderInviteOffer={renderInviteOfferStub}
+            renderDemoBooking={renderDemoBookingStub}
           />
         </Match>
       </Switch>

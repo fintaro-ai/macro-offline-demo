@@ -50,6 +50,10 @@ export type FakeOnboardingWorld = {
   domainTeam: DomainTeam | null;
   contacts: string[];
   catalog: Tool[];
+  /** Recent messages per sender domain, as the mail provider reports them. */
+  senderDomainCounts: Record<string, number>;
+  /** How long the inbox read takes; past the step's limit it falls back. */
+  senderDomainCountsDelayMs: number;
   /** The apps the user holds, with the server's status for each. */
   connectors: HeldApp[];
   /** Reading the connector list fails. */
@@ -85,6 +89,7 @@ export type FakeOnboardingWorld = {
       | 'teams'
       | 'domainTeam'
       | 'catalog'
+      | 'senderDomainCounts'
       | 'createTeam'
       | 'joinTeam'
       | 'teamInviteLink'
@@ -127,6 +132,8 @@ export function defaultFakeWorld(): FakeOnboardingWorld {
         iconUrl: fixtureConnectorIcon(name.toLowerCase()),
       })
     ),
+    senderDomainCounts: {},
+    senderDomainCountsDelayMs: 0,
     connectors: [],
     connectorsFail: false,
     githubStars: 12_345,
@@ -300,6 +307,24 @@ export function createFakeOnboarding(
         retry: () => call('retryCatalog'),
       };
     },
+    createSenderDomainCounts: (domains) => {
+      const [answered, setAnswered] = createSignal(
+        world.senderDomainCountsDelayMs <= 0
+      );
+      if (!answered())
+        setTimeout(() => setAnswered(true), world.senderDomainCountsDelayMs);
+      return () =>
+        !answered()
+          ? { t: 'loading' }
+          : loadable('senderDomainCounts', () =>
+              Object.fromEntries(
+                domains.map((domain) => [
+                  domain,
+                  world.senderDomainCounts[domain] ?? 0,
+                ])
+              )
+            );
+    },
     createConnectedTools: () => ({
       connected: () => onboardingConnectedTools(world.connectors),
       state: (slug) =>
@@ -367,7 +392,8 @@ export function createFakeOnboarding(
       call('joinDomainTeam');
       fail('joinTeam');
       update((draft) => {
-        if (draft.domainTeam) draft.teams = [{ name: draft.domainTeam.name }];
+        if (draft.domainTeam)
+          draft.teams = [{ name: draft.domainTeam.name, owned: false }];
         draft.domainTeam = null;
       });
     },

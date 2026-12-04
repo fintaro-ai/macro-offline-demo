@@ -297,7 +297,9 @@ test('an invite’s free months replace the trial and keep its promotion', async
 });
 
 test('an existing team member just confirms and moves on', async ({ page }) => {
-  await openFixture(page, '/?view=flow', { teams: [{ name: 'Acme' }] });
+  await openFixture(page, '/?view=flow', {
+    teams: [{ name: 'Acme', owned: false }],
+  });
   await page.evaluate(() => {
     localStorage.setItem(
       'onboarding-flow-step',
