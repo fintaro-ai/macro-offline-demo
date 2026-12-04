@@ -488,6 +488,14 @@ export class ScriptRunner {
     this.setStatus('running');
     let result: RunResult['status'] = 'done';
 
+    // A run starts from a screen in order: one stopped half-way before it
+    // may have left a dialog, a menu or a sheet open.
+    try {
+      await this.settle();
+    } catch {
+      // Stopped or redirected while settling: the loop's first step sees it.
+    }
+
     while (this.sceneIndex < this.script.scenes.length) {
       try {
         const completed = await this.runScene();

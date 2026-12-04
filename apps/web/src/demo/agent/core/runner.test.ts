@@ -184,6 +184,19 @@ describe('ScriptRunner', () => {
     expect((await run).status).toBe('done');
   });
 
+  it('puts the screen in order before the first step of a run', async () => {
+    const { driver, call, settled } = controlledDriver();
+    const runner = new ScriptRunner(TWO_SCENES, driver);
+    const run = runner.start();
+
+    const first = await call(0);
+    expect(settled()).toBe(1);
+    expect(first.step.label).toBe('a');
+
+    await runner.stop();
+    expect((await run).status).toBe('stopped');
+  });
+
   it('restarts the scene on previous, after putting the screen in order', async () => {
     const { driver, call, settled } = controlledDriver();
     const runner = new ScriptRunner(TWO_SCENES, driver);
@@ -196,7 +209,8 @@ describe('ScriptRunner', () => {
 
     const again = await call(3);
     expect(third.env.signal.aborted).toBe(true);
-    expect(settled()).toBe(1);
+    // Once before the run's first step, once for the jump back.
+    expect(settled()).toBe(2);
     expect(again.step.label).toBe('a');
 
     again.finish();
@@ -357,7 +371,7 @@ describe('ScriptRunner', () => {
 
     const again = await call(3);
     expect(again.step.label).toBe('a');
-    expect(settled()).toBe(1);
+    expect(settled()).toBe(2);
 
     again.finish();
     for (let index = 4; index < 8; index++) (await call(index)).finish();
