@@ -16,7 +16,7 @@ import {
   Switch,
 } from 'solid-js';
 import { fxCues } from '../fx/cues';
-import { type CursorPose, poseOf } from '../fx/pose';
+import { type CursorPose, poseOf, tagSide } from '../fx/pose';
 import { usePersona } from '../persona/context';
 import type { StageState } from '../runtime/stage';
 import { StreamedText } from './streamed-text';
@@ -150,17 +150,49 @@ function WorkingSign() {
   );
 }
 
+/** How far right of the pointer's tip the tag starts, for an arrow and a finger. */
+const MOUSE_TAG_OFFSET = 15;
+const TOUCH_TAG_OFFSET = 16;
+/** Turned to the left, the arrow's body no longer sits between tip and tag. */
+const TAG_TIP_SHIFT = 9;
+/** The tag's width before it was measured. */
+const TAG_WIDTH_GUESS = 96;
+
 /** Who moves the cursor, always declared as an AI, and a sign of what it does. */
-function NameTag(props: { pose: CursorPose; touch: boolean }) {
+function NameTag(props: {
+  pose: CursorPose;
+  touch: boolean;
+  /** Where the pointer is and how wide the window: the tag stays inside it. */
+  x: number;
+  windowWidth: number;
+}) {
   const persona = usePersona();
   const busy = () => props.pose === 'thinking' || props.pose === 'waiting';
+  const [width, setWidth] = createSignal(TAG_WIDTH_GUESS);
+  let tag: HTMLSpanElement | undefined;
+  onMount(() => {
+    if (!tag) return;
+    const observer = new ResizeObserver(() => {
+      if (tag) setWidth(tag.offsetWidth);
+    });
+    observer.observe(tag);
+    onCleanup(() => observer.disconnect());
+  });
+  const offset = () => (props.touch ? TOUCH_TAG_OFFSET : MOUSE_TAG_OFFSET);
+  const side = () => tagSide(props.x, width(), props.windowWidth, offset());
   return (
     <span
-      data-demo-agent-tag
+      ref={tag}
+      data-demo-agent-tag={side()}
       class={cn(
         'demo-agent-tag absolute flex h-5 items-center gap-1.5 rounded-full bg-button-accent-bg px-2 text-xs leading-none font-medium whitespace-nowrap text-button-accent-ink shadow-control ring-1 ring-surface/70',
-        props.touch ? 'top-6 left-4' : 'top-[22px] left-[15px]'
+        props.touch ? 'top-6' : 'top-[22px]'
       )}
+      style={
+        side() === 'right'
+          ? { left: `${offset()}px` }
+          : { right: `${offset() - (props.touch ? 0 : TAG_TIP_SHIFT)}px` }
+      }
     >
       {t('demo.fintaroCursorTag', { name: persona().name })}
       <Switch>
@@ -219,7 +251,12 @@ export function AgentCursor(props: { stage: StageState }) {
               </Show>
             </span>
           </span>
-          <NameTag pose={pose()} touch={props.stage.kind === 'touch'} />
+          <NameTag
+            pose={pose()}
+            touch={props.stage.kind === 'touch'}
+            x={props.stage.x}
+            windowWidth={size().width}
+          />
         </span>
       </div>
       <Show when={props.stage.bubble !== undefined || thinkingAloud()}>

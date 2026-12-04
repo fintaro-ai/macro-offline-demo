@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type PoseSigns, poseOf } from './pose';
+import { type PoseSigns, poseOf, tagSide } from './pose';
 
 const REST: PoseSigns = {
   moving: false,
@@ -47,5 +47,19 @@ describe('poseOf', () => {
 
   it('is done only once nothing else goes on', () => {
     expect(poseOf({ ...REST, done: true, moving: true })).toBe('moving');
+  });
+});
+
+describe('tagSide', () => {
+  it('puts the tag right of the pointer where it fits', () => {
+    expect(tagSide(100, 90, 390, 16)).toBe('right');
+  });
+
+  it('turns it to the left at the right edge, so it is never cut off', () => {
+    expect(tagSide(360, 90, 390, 16)).toBe('left');
+  });
+
+  it('keeps it right when neither side has room', () => {
+    expect(tagSide(60, 200, 240, 16)).toBe('right');
   });
 });

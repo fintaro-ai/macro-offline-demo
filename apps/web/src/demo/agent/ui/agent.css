@@ -34,6 +34,11 @@
     opacity 180ms ease-out;
 }
 
+/* Turned to the left of the pointer at the window's right edge. */
+[data-demo-agent-tag='left'] {
+  transform-origin: right center;
+}
+
 /* Idle: alive. A slow breath and a small drift, never frozen. */
 [data-pose='idle'] .demo-agent-float,
 [data-pose='done'] .demo-agent-float {

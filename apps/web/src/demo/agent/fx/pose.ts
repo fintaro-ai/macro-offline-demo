@@ -47,3 +47,22 @@ export function poseOf(signs: PoseSigns): CursorPose {
   if (signs.done) return 'done';
   return 'idle';
 }
+
+/** Room the name tag keeps from the window's edge. */
+const TAG_EDGE = 8;
+
+/**
+ * Which side of the pointer its name tag sits on: right of it, unless the
+ * tag would run past the window's right edge there and fits on the left.
+ */
+export function tagSide(
+  x: number,
+  tagWidth: number,
+  windowWidth: number,
+  offset: number
+): 'right' | 'left' {
+  const fitsRight = x + offset + tagWidth + TAG_EDGE <= windowWidth;
+  if (fitsRight) return 'right';
+  const fitsLeft = x - offset - tagWidth - TAG_EDGE >= 0;
+  return fitsLeft ? 'left' : 'right';
+}
