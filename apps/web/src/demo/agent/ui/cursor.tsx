@@ -6,7 +6,15 @@
 import { t } from '@app/lib/i18n';
 import CheckIcon from '@icon/system/regular/check.svg';
 import { cn } from '@ui';
-import { createSignal, For, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
+import {
+  createSignal,
+  For,
+  Match,
+  onCleanup,
+  onMount,
+  Show,
+  Switch,
+} from 'solid-js';
 import { fxCues } from '../fx/cues';
 import { type CursorPose, poseOf } from '../fx/pose';
 import { usePersona } from '../persona/context';
@@ -216,36 +224,36 @@ export function AgentCursor(props: { stage: StageState }) {
       </div>
       <Show when={props.stage.bubble !== undefined || thinkingAloud()}>
         <div
-            data-demo-agent-bubble
-            role="status"
-            aria-live="polite"
-            class="menu-surface pointer-events-none fixed flex flex-col gap-1 rounded-xl p-3 text-sm leading-5 text-ink"
-            style={{
-              left: `${placement().left}px`,
-              width: `${placement().width}px`,
-              top:
-                placement().top === undefined ? 'auto' : `${placement().top}px`,
-              bottom:
-                placement().bottom === undefined
-                  ? 'auto'
-                  : `${placement().bottom}px`,
-            }}
+          data-demo-agent-bubble
+          role="status"
+          aria-live="polite"
+          class="menu-surface pointer-events-none fixed flex flex-col gap-1 rounded-xl p-3 text-sm leading-5 text-ink"
+          style={{
+            left: `${placement().left}px`,
+            width: `${placement().width}px`,
+            top:
+              placement().top === undefined ? 'auto' : `${placement().top}px`,
+            bottom:
+              placement().bottom === undefined
+                ? 'auto'
+                : `${placement().bottom}px`,
+          }}
+        >
+          <Show
+            when={props.stage.bubble}
+            fallback={
+              <p class="flex items-center gap-2 text-ink-muted">
+                <WorkingSign />
+                {t('demo.agentTakenUp')}
+              </p>
+            }
           >
-            <Show
-              when={props.stage.bubble}
-              fallback={
-                <p class="flex items-center gap-2 text-ink-muted">
-                  <WorkingSign />
-                  {t('demo.agentTakenUp')}
-                </p>
-              }
-            >
-              {(words) => <StreamedText text={words()} />}
-            </Show>
-            <Show when={remark()}>
-              {(note) => <p class="text-xs text-ink-muted">{note()}</p>}
-            </Show>
-          </div>
+            {(words) => <StreamedText text={words()} />}
+          </Show>
+          <Show when={remark()}>
+            {(note) => <p class="text-xs text-ink-muted">{note()}</p>}
+          </Show>
+        </div>
       </Show>
     </Show>
   );

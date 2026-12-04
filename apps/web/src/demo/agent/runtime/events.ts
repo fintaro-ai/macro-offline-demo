@@ -342,7 +342,10 @@ function dropLastCharacter(
   const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
   setter?.call(field, [...field.value].slice(0, -1).join(''));
   field.dispatchEvent(
-    new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' })
+    new InputEvent('input', {
+      bubbles: true,
+      inputType: 'deleteContentBackward',
+    })
   );
 }
 

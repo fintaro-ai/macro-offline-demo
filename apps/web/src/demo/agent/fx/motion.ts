@@ -169,7 +169,11 @@ export function flightPoint(flight: Flight, time: number): Point {
   const { overshoot } = flight;
   if (!overshoot) return curvePoint(flight, flight.to, flightProgress(clamped));
   if (clamped < TRAVEL_SHARE) {
-    return curvePoint(flight, overshoot, flightProgress(clamped / TRAVEL_SHARE));
+    return curvePoint(
+      flight,
+      overshoot,
+      flightProgress(clamped / TRAVEL_SHARE)
+    );
   }
 
   // The settle: back from where the hand ran past, gently at both ends.

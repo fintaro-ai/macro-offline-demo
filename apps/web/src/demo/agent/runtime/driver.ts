@@ -148,7 +148,10 @@ function openLayer(): Element | undefined {
 }
 
 /** What the agent waits for: a page, something it can name, or the app. */
-export type Awaited = { kind: 'page' } | { kind: 'named'; name: string } | { kind: 'app' };
+export type Awaited =
+  | { kind: 'page' }
+  | { kind: 'named'; name: string }
+  | { kind: 'app' };
 
 export type DriverOptions = {
   stage: Stage;

@@ -60,7 +60,12 @@ describe('seedOf', () => {
 });
 
 describe('mistakesAllowed', () => {
-  const usual = { speed: 1, fast: false, reducedMotion: false, disabled: false };
+  const usual = {
+    speed: 1,
+    fast: false,
+    reducedMotion: false,
+    disabled: false,
+  };
 
   it('plays mistakes at reading speeds', () => {
     expect(mistakesAllowed(usual)).toBe(true);
@@ -206,7 +211,10 @@ describe('planTyping', () => {
   it('slips sparingly: at most two in a text, and not in every text', () => {
     let texts = 0;
     for (let seed = 1; seed <= 200; seed++) {
-      const plan = planTyping(REPLY, { random: createRandom(seed), slips: true });
+      const plan = planTyping(REPLY, {
+        random: createRandom(seed),
+        slips: true,
+      });
       const count = slipsOf(plan).length;
       expect(count).toBeLessThanOrEqual(2);
       if (count > 0) texts += 1;
@@ -217,7 +225,10 @@ describe('planTyping', () => {
 
   it('slips only in the middle of a word, on the key beside the right one', () => {
     for (let seed = 1; seed <= 300; seed++) {
-      const plan = planTyping(REPLY, { random: createRandom(seed), slips: true });
+      const plan = planTyping(REPLY, {
+        random: createRandom(seed),
+        slips: true,
+      });
       let typed = '';
       for (const stroke of plan) {
         if (stroke.kind === 'key') {
@@ -243,7 +254,10 @@ describe('planTyping', () => {
     const short = 'Donautal AG';
     expect(short.length).toBeLessThan(SHORTEST_TEXT_WITH_SLIPS);
     for (let seed = 1; seed <= 300; seed++) {
-      const plan = planTyping(short, { random: createRandom(seed), slips: true });
+      const plan = planTyping(short, {
+        random: createRandom(seed),
+        slips: true,
+      });
       expect(slipsOf(plan)).toHaveLength(0);
     }
   });
@@ -251,14 +265,20 @@ describe('planTyping', () => {
   it('never slips on digits, punctuation or a word boundary', () => {
     const text = '14:30 Uhr, 12.03.2027 - Nr. 4711 / A1 B2 C3 D4 E5';
     for (let seed = 1; seed <= 300; seed++) {
-      const plan = planTyping(text, { random: createRandom(seed), slips: true });
+      const plan = planTyping(text, {
+        random: createRandom(seed),
+        slips: true,
+      });
       expect(slipsOf(plan)).toHaveLength(0);
     }
   });
 
   it('plans the same keys and pauses for the same seed', () => {
     const { seed } = planWithSlips(REPLY);
-    const again = planTyping(REPLY, { random: createRandom(seed), slips: true });
+    const again = planTyping(REPLY, {
+      random: createRandom(seed),
+      slips: true,
+    });
 
     expect(again).toEqual(planWithSlips(REPLY).plan);
   });
@@ -291,7 +311,10 @@ describe('planTyping', () => {
 
   it('costs about half a second a slip', () => {
     const { plan, seed } = planWithSlips(REPLY);
-    const clean = planTyping(REPLY, { random: createRandom(seed), slips: false });
+    const clean = planTyping(REPLY, {
+      random: createRandom(seed),
+      slips: false,
+    });
     const extra = typingMs(plan) - typingMs(clean);
 
     expect(Math.abs(extra)).toBeLessThan(slipsOf(plan).length * 1200 + 600);
@@ -317,13 +340,20 @@ describe('neighbourKey', () => {
 describe('fieldTakesSlips', () => {
   it('lets a plain text field and an editor take slips', () => {
     expect(fieldTakesSlips({ completes: false })).toBe(true);
-    expect(fieldTakesSlips({ type: 'text', name: 'title', completes: false })).toBe(
-      true
-    );
+    expect(
+      fieldTakesSlips({ type: 'text', name: 'title', completes: false })
+    ).toBe(true);
   });
 
   it('keeps slips out of passwords, codes, addresses and numbers', () => {
-    for (const type of ['password', 'email', 'url', 'tel', 'number', 'search']) {
+    for (const type of [
+      'password',
+      'email',
+      'url',
+      'tel',
+      'number',
+      'search',
+    ]) {
       expect(fieldTakesSlips({ type, completes: false })).toBe(false);
     }
     expect(
@@ -333,7 +363,9 @@ describe('fieldTakesSlips', () => {
       fieldTakesSlips({ autocomplete: 'one-time-code', completes: false })
     ).toBe(false);
     expect(fieldTakesSlips({ name: 'Passwort', completes: false })).toBe(false);
-    expect(fieldTakesSlips({ name: 'api-token', completes: false })).toBe(false);
+    expect(fieldTakesSlips({ name: 'api-token', completes: false })).toBe(
+      false
+    );
   });
 
   it('keeps slips out of fields that search or complete while typing', () => {
