@@ -146,9 +146,11 @@ class Run {
   readonly facts: Record<string, unknown> = {};
   readonly shots: string[] = [];
 
+  readonly crashes: number[] = [];
+
   constructor(
     readonly layout: Layout,
-    readonly page: Page,
+    public page: Page,
     readonly context: BrowserContext
   ) {}
 
@@ -199,6 +201,14 @@ class Run {
       .count()
       .catch(() => 0);
     if (alive > 0) return;
+    // A crashed renderer (seen while other files hot-reload the shared dev
+    // server) takes the page with it: carry on in a new one.
+    const crashed = await this.page.evaluate(() => false).catch(() => true);
+    if (crashed) {
+      this.crashes.push(this.steps.length);
+      await this.page.close().catch(() => undefined);
+      this.page = await this.context.newPage();
+    }
     await this.page.goto(appUrl(this.layout, '/home', ['keep']), {
       waitUntil: 'domcontentloaded',
       timeout: 120_000,
@@ -248,13 +258,32 @@ class Run {
       }
       await page.locator('[data-demo-settings]').waitFor({ timeout: 10_000 });
     }
+    await this.panelSettled();
     if ((await page.locator('[data-demo-settings-part]').count()) === 0) {
       await page.locator('[data-demo-settings-toggle]').click();
     }
   }
 
+  /**
+   * Waits out the sheet's slide: an Escape that lands before it moved
+   * leaves the drawer closing without a transition to end, parked off-screen.
+   */
+  async panelSettled() {
+    await this.page
+      .waitForFunction(
+        () =>
+          !document
+            .querySelector('[data-demo-panel]')
+            ?.hasAttribute('data-transitioning'),
+        undefined,
+        { timeout: 5_000 }
+      )
+      .catch(() => undefined);
+  }
+
   async closeControls() {
     if ((await this.page.locator('[data-demo-settings]').count()) === 0) return;
+    await this.panelSettled();
     await this.page.keyboard.press('Escape');
     await this.page
       .locator('[data-demo-settings]')
@@ -659,42 +688,40 @@ async function storedHidden(page: Page): Promise<string[]> {
 
 /** Picks a preset from the picker; waits out the reload it may ask for. */
 async function pickPreset(run: Run, index: number) {
-  const page = run.page;
   const target = DEMO_PRESETS[index];
   if (!target) throw new Error(`no preset ${index}`);
-  const before = await storedHidden(page);
+  const before = await storedHidden(run.page);
   const reloads = DEMO_PARTS.some(
     (part) =>
       partNeedsReload(part) &&
       before.includes(part.id) !== target.hidden.includes(part.id)
   );
   await run.openControls();
-  await page.locator('[data-demo-settings-preset]').click();
-  const pick = page.locator('[role=option]').nth(index);
+  await run.page.locator('[data-demo-settings-preset]').click();
+  const pick = run.page.locator('[role=option]').nth(index);
   await pick.waitFor({ timeout: 5_000 });
   if (reloads) {
     await Promise.all([
-      page.waitForEvent('load', { timeout: 60_000 }),
+      run.page.waitForEvent('load', { timeout: 60_000 }),
       pick.click(),
     ]);
-    await waitForDemo(page, 400);
+    await waitForDemo(run.page, 400);
   } else {
     await pick.click();
   }
-  await page.waitForTimeout(400);
+  await run.page.waitForTimeout(400);
 }
 
 async function runPresets(run: Run) {
-  const page = run.page;
   for (const [index, preset] of DEMO_PRESETS.entries()) {
     await run.step(`preset ${preset.id}`, async () => {
       await pickPreset(run, index);
       await run.openControls();
-      const selected = await page
+      const selected = await run.page
         .locator('[data-demo-settings-preset]')
         .getAttribute('data-demo-settings-preset');
       const count = Number(
-        await page
+        await run.page
           .locator('[data-demo-settings]')
           .getAttribute('data-hidden-count')
       );
@@ -706,7 +733,7 @@ async function runPresets(run: Run) {
         );
       }
       await run.go('/home');
-      await page.waitForTimeout(800);
+      await run.page.waitForTimeout(800);
       await run.shot(`preset-${preset.id}`);
       return `${count} hidden`;
     });
@@ -714,7 +741,6 @@ async function runPresets(run: Run) {
 }
 
 async function runLink(run: Run, browser: Browser) {
-  const page = run.page;
   let link = '';
   await run.step('copy a link', async () => {
     await pickPreset(
@@ -723,16 +749,16 @@ async function runLink(run: Run, browser: Browser) {
     );
     await run.openControls();
     const copy = async () => {
-      await page.locator('[data-demo-settings-copy]').click();
-      await page.waitForTimeout(300);
-      return page.evaluate(() => navigator.clipboard.readText());
+      await run.page.locator('[data-demo-settings-copy]').click();
+      await run.page.waitForTimeout(300);
+      return run.page.evaluate(() => navigator.clipboard.readText());
     };
     // A preset as it is travels by name; a change by hand turns it into
     // the list of hidden parts.
     const preset = await copy();
     if (!preset.includes('demo-preset=sales'))
       throw new Error(`preset link ${preset}`);
-    await page.locator('[data-demo-settings-part="calendar"]').click();
+    await run.page.locator('[data-demo-settings-part="calendar"]').click();
     link = await copy();
     await run.closeControls();
     const hide = new URL(link).searchParams.get('demo-hide') ?? '';
@@ -810,20 +836,19 @@ async function runLink(run: Run, browser: Browser) {
 }
 
 async function runShots(run: Run, browser: Browser) {
-  const page = run.page;
   await run.step('screenshots of the section', async () => {
     await run.openControls();
-    await page.locator('[data-demo-settings]').scrollIntoViewIfNeeded();
+    await run.page.locator('[data-demo-settings]').scrollIntoViewIfNeeded();
     await run.shot('section-light');
     if (!run.phone) {
-      await page.emulateMedia({ colorScheme: 'dark' });
-      await page.evaluate(() =>
+      await run.page.emulateMedia({ colorScheme: 'dark' });
+      await run.page.evaluate(() =>
         document.documentElement.setAttribute('data-theme-light', 'false')
       );
-      await page.waitForTimeout(400);
+      await run.page.waitForTimeout(400);
       await run.shot('section-dark');
-      await page.emulateMedia({ colorScheme: 'light' });
-      await page.evaluate(() =>
+      await run.page.emulateMedia({ colorScheme: 'light' });
+      await run.page.evaluate(() =>
         document.documentElement.setAttribute('data-theme-light', 'true')
       );
     }
@@ -856,6 +881,7 @@ async function runLayout(browser: Browser, layout: Layout) {
   if (!skip.has('presets')) await runPresets(run);
   if (!skip.has('link')) await runLink(run, browser);
 
+  run.facts.crashes = run.crashes;
   run.facts.pageErrors = collector.pageErrors;
   run.facts.externalRequests = collector.externalRequests;
   if (collector.pageErrors.length) {

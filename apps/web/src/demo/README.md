@@ -932,7 +932,10 @@ guest (desktop and phone, DE and EN).
 [--part=<id>,…] [--skip=switches,presets,link,shots]` turns every switch off
 and on (entry points, routes, create menu, Settings tabs, WebMCP tools, agent
 chapters and commands), applies each preset and opens a copied link in a
-fresh context without `?demo-tools`.
+fresh context without `?demo-tools`. Entry points a layout does not have (the
+phone's navigation has no notifications, For you, contracts, activity or
+Branding Studio view) are listed in its `NO_ENTRY`; a crashed page goes on
+in a new one and the report lists it under `crashes`.
 `bun tests/demo-e2e/booking-simulator-sync.spec.ts <url> [--viewport=desktop|phone]
 [--locale=de|en]` connects, syncs, disconnects and reconnects the calendar
 accounts and drives the booking simulator; it opens four copies of the app,
