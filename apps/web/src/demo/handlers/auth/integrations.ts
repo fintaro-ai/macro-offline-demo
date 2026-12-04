@@ -40,7 +40,7 @@ function originalUrl(ctx: DemoCtx): string | undefined {
   }
 }
 
-function startInboxLink(
+async function startInboxLink(
   ctx: DemoCtx,
   provider: DemoPendingEmailLink['provider']
 ) {
@@ -66,6 +66,9 @@ function startInboxLink(
       reconnect: !!reconnecting,
     },
   ]);
+  // The app adds the account's address to the sign-in address when it
+  // connects one again, which loads the page anew: save the link first.
+  await ctx.store.flush();
   return {
     authorization_url: demoAppUrl(
       `${DEMO_SIGN_IN_PATH}?link_id=${encodeURIComponent(linkId)}`

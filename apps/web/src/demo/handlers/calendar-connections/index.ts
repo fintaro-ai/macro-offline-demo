@@ -130,7 +130,8 @@ defineRoutes(
     });
 
     // Settings → Calendar → Disconnect: the inbox stays, its calendar sync
-    // stops (`followLinkChanges` removes what the account brought).
+    // stops (`followLinkChanges` removes what the account brought) and its
+    // row offers "Connect calendar" again, as the backend answers it.
     r.delete('/email/links/:linkId/calendar', (ctx) => {
       const user = currentUser(ctx);
       if (!user) return status(401, { error: 'unauthorized' });
@@ -139,6 +140,7 @@ defineRoutes(
         return status(404, { error: 'not found' });
       linksTable(ctx.store).update(link.id, {
         calendar_disabled: true,
+        needs_calendar_permission: true,
         has_calendar_data: false,
         updated_at: ctx.now().toISOString(),
       });

@@ -18,7 +18,7 @@ import ShieldCheckIcon from '@icon/system/regular/shield-check.svg';
 import UserCircleIcon from '@icon/system/regular/user-circle.svg';
 import { useNavigate, useSearchParams } from '@solidjs/router';
 import { Button, Card, Input, RadioGroup } from '@ui';
-import { createSignal, Show } from 'solid-js';
+import { createResource, createSignal, onMount, Show } from 'solid-js';
 import {
   type DemoPendingEmailLink,
   PENDING_EMAIL_LINKS_KV,
@@ -31,6 +31,7 @@ import { providerName } from './labels';
 const CALLBACK_PATH = '/inbox-link-callback';
 const SETTINGS_CALENDAR_ROUTE = '/settings/calendar';
 const OTHER = 'other';
+const LOGIN_HINT_PARAM = 'login_hint';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function storeOrUndefined(): DemoStore | undefined {
@@ -250,19 +251,42 @@ function Consent(props: { store: DemoStore; link: DemoPendingEmailLink }) {
   );
 }
 
+/**
+ * The app names the account when it connects one again (`login_hint`), which
+ * makes its way here a new page load: the page waits for the demo world,
+ * which holds the pending link.
+ */
+async function loadedStore(): Promise<DemoStore | undefined> {
+  const store = storeOrUndefined();
+  await store?.ready;
+  return store;
+}
+
+/** The account hint in the address has done its work once this page shows. */
+function dropLoginHint(): void {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(LOGIN_HINT_PARAM)) return;
+  url.searchParams.delete(LOGIN_HINT_PARAM);
+  window.history.replaceState(window.history.state, '', url);
+}
+
 export function DemoSignInView() {
   const [params] = useSearchParams();
-  const store = storeOrUndefined();
+  const [store] = createResource(loadedStore);
+  onMount(dropLoginHint);
   const consent = () => {
+    const current = store.state === 'ready' ? store() : undefined;
     const id = typeof params.link_id === 'string' ? params.link_id : undefined;
-    if (!store || !id) return undefined;
-    const link = pendingLinks(store).find((pending) => pending.id === id);
-    return link ? { store, link } : undefined;
+    if (!current || !id) return undefined;
+    const link = pendingLinks(current).find((pending) => pending.id === id);
+    return link ? { store: current, link } : undefined;
   };
   return (
     <div class="flex min-h-full w-full items-center justify-center bg-page p-4">
-      <Show when={consent()} keyed fallback={<Expired />}>
-        {(found) => <Consent store={found.store} link={found.link} />}
+      <Show when={!store.loading}>
+        <Show when={consent()} keyed fallback={<Expired />}>
+          {(found) => <Consent store={found.store} link={found.link} />}
+        </Show>
       </Show>
     </div>
   );
