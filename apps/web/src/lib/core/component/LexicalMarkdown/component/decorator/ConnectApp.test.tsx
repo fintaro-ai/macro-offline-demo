@@ -68,7 +68,7 @@ beforeEach(() => {
 
 describe('connect-app chip', () => {
   it('connects in place when an agent session owns the continuation', () => {
-    const connect = vi.fn(async () => {});
+    const connect = vi.fn(async () => true);
     render(() => (
       <AppConnectionContext.Provider value={{ connect, disabled: () => false }}>
         <ConnectApp
@@ -90,7 +90,7 @@ describe('connect-app chip', () => {
   });
 
   it('disables connection while the agent session cannot safely continue', () => {
-    const connect = vi.fn(async () => {});
+    const connect = vi.fn(async () => false);
     render(() => (
       <AppConnectionContext.Provider value={{ connect, disabled: () => true }}>
         <ConnectApp
