@@ -82,6 +82,7 @@ function build(context: ScriptContext): AgentScene[] {
       ...asked.again([
         moveTo(answer, { label: 'point at the earlier answer' }),
         say(t('demo.agentAgentsAskAgain', { customer: CUSTOMER })),
+        recap(t('demo.agentReplayRecap', { item: CUSTOMER })),
       ]),
       say(t('demo.agentAgentsDone')),
     ]),

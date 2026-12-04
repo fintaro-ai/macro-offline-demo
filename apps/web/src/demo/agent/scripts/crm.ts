@@ -247,6 +247,9 @@ function build(context: ScriptContext): AgentScene[] {
           onFail: 'skip',
         }),
         say(t('demo.agentCrmNoteAgain')),
+        call(() => addRecap(t('demo.agentReplayRecap', { item: COMPANY })), {
+          label: 'recap',
+        }),
       ]),
       say(t('demo.agentCrmNoted')),
     ]),
