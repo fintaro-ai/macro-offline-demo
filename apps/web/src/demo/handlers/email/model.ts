@@ -7,6 +7,7 @@
  * every list at once.
  */
 import type { Link } from '@service-email/generated/schemas/link';
+import type { EmailReminderCondition } from '@service-storage/generated/schemas/emailReminderCondition';
 import { EMAIL_LINKS_TABLE } from '../../seed/auth';
 import type { DemoStore } from '../../store/store';
 
@@ -240,6 +241,12 @@ export type EmailReminderRow = {
   /** Set once the reminder has brought the thread back. */
   returnedAt: string | null;
   note: string | null;
+  /** When the thread comes back. Seeded rows have none: regardless of replies. */
+  condition?: EmailReminderCondition;
+  /** The last accepted operation. Seeded rows have none: `updatedAt` stands in. */
+  revision?: string;
+  /** Whether the thread was in the inbox when it was snoozed, for undo. */
+  wasInInbox?: boolean;
 };
 
 export type EmailUploadRow = {
