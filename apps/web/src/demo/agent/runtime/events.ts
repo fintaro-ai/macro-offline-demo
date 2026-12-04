@@ -331,6 +331,20 @@ export function deleteBackward(): boolean {
   return true;
 }
 
+/**
+ * Takes back the character before the caret through the browser's own
+ * editing (a trusted `beforeinput` "deleteContentBackward"), for an editor
+ * that did not act on the Backspace key (a touch layout's editor reads the
+ * input event, not the key). False when nothing is editable.
+ */
+export function deleteBackwardByInput(): boolean {
+  const target = document.activeElement;
+  if (!editable(target)) return false;
+  const deleted = document.execCommand('delete');
+  if (!deleted && isTextField(target)) dropLastCharacter(target);
+  return true;
+}
+
 /** Removes a field's last character the way Backspace does, without `delete`. */
 function dropLastCharacter(
   field: HTMLInputElement | HTMLTextAreaElement

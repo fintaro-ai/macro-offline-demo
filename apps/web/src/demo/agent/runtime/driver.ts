@@ -27,6 +27,7 @@ import {
 } from '../fx/human';
 import {
   deleteBackward,
+  deleteBackwardByInput,
   deleteSelection,
   focusedFieldTraits,
   focusedHasText,
@@ -320,6 +321,22 @@ export function createDriver(options: DriverOptions): Driver {
     await env.sleep(AFTER_CLICK_MS);
   };
 
+  /**
+   * One Backspace that is checked: when the editor did not take the key back
+   * (a touch layout's editor reads the input event instead), the browser's
+   * own delete does. False when the field still holds what it held.
+   */
+  const backspace = async (env: StepEnv): Promise<boolean> => {
+    const held = focusedText();
+    deleteBackward();
+    // Editors show a change on the next task.
+    await tick(0, env.signal);
+    if (focusedText() !== held) return true;
+    deleteBackwardByInput();
+    await tick(0, env.signal);
+    return focusedText() !== held;
+  };
+
   const typeKey = (character: string) => {
     if (!typeCharacter(character)) {
       throw new AgentStepError('nothing that takes text has the focus');
@@ -340,7 +357,7 @@ export function createDriver(options: DriverOptions): Driver {
     if (extra + [...missing].length > MOST_REPAIRED_CHARACTERS) return false;
 
     for (let count = 0; count < extra; count++) {
-      deleteBackward();
+      if (!(await backspace(env))) return false;
       await tick(30, env.signal);
     }
     for (const character of missing) {
@@ -368,7 +385,7 @@ export function createDriver(options: DriverOptions): Driver {
     stage.slip();
     await env.sleep(slip.noticeMs);
     for (let count = 0; count < slipped.length; count++) {
-      deleteBackward();
+      await backspace(env);
       stage.touch();
       await env.sleep(slip.backspaceMs);
     }
