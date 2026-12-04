@@ -1127,7 +1127,8 @@ export function seedScheduling(world: DemoWorld, ctx: DemoSeedContext): void {
     }
   }
 
-  // A quarter of history before (and around) the hand-written bookings.
+  // A quarter of history before (and around) the hand-written bookings, up
+  // to yesterday, so the last seven days are never nearly empty.
   const guests: HistoryGuest[] = ctx.companies.flatMap((company) =>
     company.contacts.map((contact) => ({
       name: contact.name,
@@ -1169,6 +1170,7 @@ export function seedScheduling(world: DemoWorld, ctx: DemoSeedContext): void {
       ],
       guests,
       taken: handWritten,
+      currentWeek: true,
     }),
     ...bookingHistory({
       prefix: 'team',
@@ -1176,13 +1178,14 @@ export function seedScheduling(world: DemoWorld, ctx: DemoSeedContext): void {
       perWeek: [2, 4],
       types: [{ key: 'teamDemo', durationMinutes: 45, weight: 1 }],
       guests,
+      currentWeek: true,
     }),
   ];
   const teamHosts = ['sophie', 'jonas', 'lena'];
   for (const entry of history) {
     const key = entry.type as EventKey;
     const day = dayAt(entry.week, entry.weekday);
-    if (workday(day, types[key].zone) !== day) continue;
+    if (day >= today || workday(day, types[key].zone) !== day) continue;
     addBooking({
       key: `history:${entry.key}`,
       type: key,

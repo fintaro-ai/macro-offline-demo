@@ -55,6 +55,15 @@ describe('bookingHistory', () => {
     expect(slots).not.toContain('-1:2:10:30');
   });
 
+  it('adds the running week on request', () => {
+    const history = bookingHistory({ ...OPTIONS, currentWeek: true });
+    const past = bookingHistory(OPTIONS);
+    expect(history.slice(0, past.length)).toEqual(past);
+    const running = history.slice(past.length);
+    expect(running.length).toBeGreaterThanOrEqual(4);
+    expect(running.every((entry) => entry.week === 0)).toBe(true);
+  });
+
   it('returns nothing without types or guests', () => {
     expect(bookingHistory({ ...OPTIONS, types: [] })).toEqual([]);
     expect(bookingHistory({ ...OPTIONS, guests: [] })).toEqual([]);

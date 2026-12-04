@@ -18,7 +18,7 @@ export type HistoryBooking = {
   key: string;
   type: string;
   guest: HistoryGuest;
-  /** Weeks before the current week (negative). */
+  /** Weeks before the current week (negative), or 0 for the current one. */
   week: number;
   /** 1 = Monday … 5 = Friday. */
   weekday: number;
@@ -50,6 +50,8 @@ function pick(seed: string, max: number): number {
 /**
  * Bookings over `weeks` past weeks (most recent last), between `perWeek[0]`
  * and `perWeek[1]` a week, never two at the same time or on a taken slot.
+ * With `currentWeek` the running week follows; the caller keeps its days
+ * that have passed.
  */
 export function bookingHistory(options: {
   prefix: string;
@@ -59,6 +61,7 @@ export function bookingHistory(options: {
   guests: readonly HistoryGuest[];
   /** Slots already used by hand-written bookings, as `week:weekday:start`. */
   taken?: ReadonlySet<string>;
+  currentWeek?: boolean;
 }): HistoryBooking[] {
   const { prefix, types, guests } = options;
   const totalWeight = types.reduce((sum, type) => sum + type.weight, 0);
@@ -75,7 +78,8 @@ export function bookingHistory(options: {
   for (const slot of options.taken ?? []) block(slot);
   const result: HistoryBooking[] = [];
   if (!types.length || !guests.length || totalWeight <= 0) return result;
-  for (let week = -options.weeks; week <= -1; week++) {
+  const lastWeek = options.currentWeek ? 0 : -1;
+  for (let week = -options.weeks; week <= lastWeek; week++) {
     // Volume grows a little towards the present, as links get shared more.
     const [low, high] = options.perWeek;
     const growth = Math.round(((week + options.weeks) / options.weeks) * 2);
