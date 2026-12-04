@@ -27,6 +27,10 @@ Die normale Adresse zeigt den Macro-Webclient wie Macro main (Original-Marke, ke
 
 Bekannte Lücken: OpenUI-Vorschau (Pakete fehlen), E-Mail-Versand und Verträge per Mail (nur lokal), englische Restexte in einzelnen Ansichten, GitHub Pages noch nicht eingeschaltet.
 
+## Für alle, die an der Oberfläche weiterbauen
+
+Der Skill [`demo-ui`](.agents/skills/demo-ui/SKILL.md) legt fest, wie die Oberfläche der Demo geändert wird: zuerst die echte Macro-Oberfläche mit Demo-Daten nutzen, nichts Eigenes bauen, Demo-Werkzeuge nur hinter `?demo-tools`. Er enthält auch die Prüfliste (Desktop und Handy, Deutsch und Englisch).
+
 ## Lizenz und Quelltext
 
 Der Webclient stammt von [macro-inc/macro](https://github.com/macro-inc/macro) und steht wie dort unter der [GNU AGPL v3](LICENSE.txt). Der vollständige Quelltext dieser Demo ist dieses Repository. Alle Daten in der Demo sind erfunden.
