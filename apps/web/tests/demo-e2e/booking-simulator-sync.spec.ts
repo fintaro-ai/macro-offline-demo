@@ -69,6 +69,7 @@ const TEXT = {
     connectAccount: 'Konto verbinden',
     bookings: 'Buchungen',
     disconnect: 'Trennen',
+    connectCalendar: 'Kalender verbinden',
   },
   en: {
     allow: 'Allow',
@@ -86,6 +87,7 @@ const TEXT = {
     connectAccount: 'Connect account',
     bookings: 'Bookings',
     disconnect: 'Disconnect',
+    connectCalendar: 'Connect calendar',
   },
 } as const;
 
@@ -1206,7 +1208,7 @@ async function disconnectStep(run: Run): Promise<void> {
         `disconnecting removed slots (${before.slots} → ${slotsAfter})`
       );
       // The inbox stays; its row offers the calendar again and lists none.
-      const offer = accountRow(run, 'Connect calendar');
+      const offer = accountRow(run, run.text.connectCalendar);
       await offer.waitFor({ timeout: 30_000 });
       expect(
         (await accountRow(run, run.text.disconnect).count()) === 0,
@@ -1229,7 +1231,7 @@ async function reconnectStep(run: Run): Promise<void> {
       logBefore ??= (await syncLog(run)).length;
       const entriesBefore = logBefore;
       if ((await connectedCount(run)) < 2) {
-        const offer = accountRow(run, 'Connect calendar');
+        const offer = accountRow(run, run.text.connectCalendar);
         await offer.scrollIntoViewIfNeeded();
         await run.noteUnhandled();
         await offer.click();
