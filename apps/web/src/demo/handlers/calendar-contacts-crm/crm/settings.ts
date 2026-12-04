@@ -6,8 +6,11 @@
  */
 import type { CrmTeamSettingsResponse } from '@service-storage/generated/schemas/crmTeamSettingsResponse';
 import type { EmailPolicyView } from '@service-storage/generated/schemas/emailPolicyView';
+import type { EmailInclusionRule } from '@service-storage/generated/schemas/emailInclusionRule';
 import type { EmailPrivacySettings } from '@service-storage/generated/schemas/emailPrivacySettings';
+import type { EmailRuleSet } from '@service-storage/generated/schemas/emailRuleSet';
 import type { Link } from '@service-email/generated/schemas/link';
+import { z } from 'zod';
 import { EMAIL_LINKS_TABLE } from '../../../seed/auth';
 import { status } from '../../../runtime/reply';
 import { type DemoCtx, defineRoutes } from '../../../runtime/router';
@@ -121,8 +124,8 @@ function crmBadRequest(message: string) {
 type StoredPolicy = {
   mode: 'all' | 'selected';
   revision: number;
-  rules: { include: unknown[]; schema_version: number } | null;
-  history: { revision: number; rules: unknown; createdAt: string }[];
+  rules: EmailRuleSet | null;
+  history: { revision: number; rules: EmailRuleSet; createdAt: string }[];
 };
 
 function policyOf(store: DemoStore): StoredPolicy {
@@ -162,13 +165,29 @@ function policyView(store: DemoStore): EmailPolicyView {
   };
 }
 
-function parseRules(text: string): { include: unknown[]; schema_version: number } | undefined {
+/** One selector as the server accepts it: a known kind with its one text field. */
+const inclusionRuleSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('thread'), thread_id: z.string() }),
+  z.object({ kind: z.literal('address'), address: z.string() }),
+  z.object({ kind: z.literal('contact'), contact_id: z.string() }),
+  z.object({ kind: z.literal('domain'), domain: z.string() }),
+  z.object({ kind: z.literal('company'), company_id: z.string() }),
+]);
+
+/** The rules in a request body, or nothing when one of them is not a rule. */
+function parseRules(text: string): EmailRuleSet | undefined {
   try {
     const value = JSON.parse(text) as { include?: unknown; schema_version?: unknown; rules?: unknown };
     const source = (value.rules ?? value) as { include?: unknown; schema_version?: unknown };
     if (!Array.isArray(source.include)) return undefined;
+    const include: EmailInclusionRule[] = [];
+    for (const entry of source.include.slice(0, 200)) {
+      const rule = inclusionRuleSchema.safeParse(entry);
+      if (!rule.success) return undefined;
+      include.push(rule.data);
+    }
     return {
-      include: source.include.slice(0, 200),
+      include,
       schema_version: Number(source.schema_version) || 1,
     };
   } catch {
@@ -357,7 +376,7 @@ defineRoutes(
 
     r.put('/crm/email-privacy/policy', async (ctx) => {
       const body = await ctx.json<{
-        change?: { action?: string; rules?: { include: unknown[]; schema_version: number } };
+        change?: { action?: string; rules?: EmailRuleSet };
         request_id?: string;
       }>();
       const policy = { ...policyOf(ctx.store) };
