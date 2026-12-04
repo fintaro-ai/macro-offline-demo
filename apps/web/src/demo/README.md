@@ -522,6 +522,9 @@ entry point must do the same or check `DEMO_TOOLS`.
   attribute, and dispatches real DOM events; `ui/` draws the cursor, the
   controls and the panel inside the demo shell. Every step has a timeout, one
   retry, and either stops the run with a message or is skipped with a note.
+  A run first closes what an earlier, stopped run left open (dialogs, menus,
+  sheets), and typing gives a focused editor its caret back when the app has
+  just reset its content.
 - **Effects** (`agent/fx/`): what makes the agent's work easy to follow for
   someone who has never seen the product. A spotlight frames the element of
   each `moveTo`, `click` and `type`, dims the rest softly and names the action
