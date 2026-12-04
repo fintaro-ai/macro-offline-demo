@@ -150,14 +150,16 @@ export default function ArtifactBlock() {
                 time: formatVersionTime(version.createdAt),
               }),
               icon: ClockCounterClockwise,
-              action: () => setViewedVersion(version.number),
+              action: () => {
+                setViewedVersion(version.number);
+              },
             })),
           },
         ]
       : []),
     {
-      group: 'sharing',
-      label: 'Share',
+      group: 'most-used',
+      label: () => t('entityActions.share'),
       icon: IconShared,
       action: openShare,
       buttonComponent: () => (
