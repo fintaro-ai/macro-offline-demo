@@ -80,6 +80,8 @@ export function useMarkdownDocumentTools() {
   const copyBranchName = () =>
     copyBranchNameToClipboard(documentId(), { silent: true });
 
+  // A file operation's label is text, read when the menu renders it: a getter
+  // keeps it in the interface language.
   const fileOperations: FileOperation[] = [
     { op: 'copy' },
     { op: 'rename' },
@@ -88,7 +90,9 @@ export function useMarkdownDocumentTools() {
       ? ([
           {
             group: 'copy' as const,
-            label: () => t('entityActions.copyBranchName'),
+            get label() {
+              return t('entityActions.copyBranchName');
+            },
             icon: GitBranch,
             action: copyBranchName,
             copy: true,
@@ -99,7 +103,9 @@ export function useMarkdownDocumentTools() {
       ? ([
           {
             group: 'copy' as const,
-            label: () => t('entityActions.copyAsMarkdown'),
+            get label() {
+              return t('entityActions.copyAsMarkdown');
+            },
             icon: Copy,
             action: copyAsMarkdown,
             copy: true,
@@ -108,7 +114,9 @@ export function useMarkdownDocumentTools() {
       : []),
     {
       group: 'share-export',
-      label: () => t('entityActions.downloadDocx'),
+      get label() {
+        return t('entityActions.downloadDocx');
+      },
       icon: Download,
       action: downloadAsMarkdownText,
     },

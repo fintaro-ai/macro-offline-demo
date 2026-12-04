@@ -129,7 +129,10 @@ export function FileSplitHeader(props: {
         ? [
             {
               group: 'share-export' as const,
-              label: () => t('entityActions.downloadDocx'),
+              // Read when the menu renders it, so it follows the language.
+              get label() {
+                return t('entityActions.downloadDocx');
+              },
               icon: Download,
               action: () => fireAndForget(download.start(), 'file-download'),
             },
