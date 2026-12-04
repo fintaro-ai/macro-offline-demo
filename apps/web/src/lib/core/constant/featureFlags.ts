@@ -632,9 +632,6 @@ export const enableProjects = defineFlag({
   default: onInDev,
 });
 
-// Contracts module: packet databases, field placement, and the public signing
-// page. Packets live in the browser until the signing engine ships, so this
-// stays a dev-mode default; override with VITE_ENABLE_CONTRACTS.
 // Contracts module for senders: packet databases, field placement, and the
 // packet drawer, over the contracts service. On in development; override
 // with VITE_ENABLE_CONTRACTS. The public signing page is not gated: a
