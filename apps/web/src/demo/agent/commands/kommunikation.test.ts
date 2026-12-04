@@ -88,11 +88,7 @@ describe('the requests of the group "kommunikation"', () => {
       'ch-vertrieb',
       'Angebot ist raus',
     ],
-    [
-      'Post in channel sales: offer is out',
-      'ch-sales',
-      'offer is out',
-    ],
+    ['Post in channel sales: offer is out', 'ch-sales', 'offer is out'],
     [
       'Sende eine Nachricht an den Kanal produkt: Release steht',
       'ch-produkt',
@@ -142,8 +138,9 @@ describe('the requests of the group "kommunikation"', () => {
 
   it('leaves the neighbouring commands alone', () => {
     expect(
-      match('Lege eine Aufgabe für Sophie an: Angebot nachfassen, fällig Freitag')
-        .id
+      match(
+        'Lege eine Aufgabe für Sophie an: Angebot nachfassen, fällig Freitag'
+      ).id
     ).toBe('create-task');
     expect(match('Zeig mir den Kalender').id).toBe('show-area');
     expect(match('Zeig mir die Kanäle').id).toBe('show-area');

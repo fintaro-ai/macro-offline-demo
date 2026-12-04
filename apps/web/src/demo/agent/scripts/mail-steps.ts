@@ -112,7 +112,9 @@ export function mailCompanyChoices(context: ScriptContext): Choice[] {
     const own = (words[index] ?? []).filter(
       (word) => !words.some((other, at) => at !== index && other.includes(word))
     );
-    return [{ id: company.id, label: company.name, names: [company.name, ...own] }];
+    return [
+      { id: company.id, label: company.name, names: [company.name, ...own] },
+    ];
   });
 }
 
@@ -178,7 +180,11 @@ export function replySteps(
       label: 'reply',
       when: (screen) => !screen.find(REPLY_EDITOR),
     }),
-    type(first, { target: REPLY_EDITOR, clear: true, label: 'write the reply' }),
+    type(first, {
+      target: REPLY_EDITOR,
+      clear: true,
+      label: 'write the reply',
+    }),
     ...rest.flatMap((paragraph) => [
       press('Enter'),
       type(paragraph, { label: 'write the reply' }),

@@ -81,7 +81,9 @@ function build(context: ScriptContext): AgentScene[] {
     scene('sent', t('demo.agentMailSceneSent'), [
       navigate(`/mail/${thread.id}`),
       ...showSentSteps(context, thread),
-      highlight(byText(thread.subject, { within: byRole('grid'), contains: true })),
+      highlight(
+        byText(thread.subject, { within: byRole('grid'), contains: true })
+      ),
       recap(
         t('demo.agentMailRecapSent', {
           name: thread.sender,
