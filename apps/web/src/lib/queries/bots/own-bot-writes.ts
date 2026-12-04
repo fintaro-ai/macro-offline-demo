@@ -3,6 +3,7 @@ import {
   selectRecords,
 } from '@graphql-cache/exchange/record-selection';
 import type { CacheHost } from '@graphql-cache/host/types';
+import { cacheSessionGeneration } from '@graphql-cache/session-generation';
 import {
   BotCacheWriteDocument,
   type BotCacheWriteSubscription,
@@ -37,6 +38,9 @@ export type OwnBotWrite = {
  */
 export async function applyOwnBotWrite(write: OwnBotWrite): Promise<void> {
   const deletedAt = write.deleted ? new Date().toISOString() : null;
+  // The cache session the write was confirmed in: taken before the read
+  // yields, so a write that outlives its session is refused, not applied.
+  const generation = cacheSessionGeneration.capture();
   const host = getGraphqlCacheHost();
   if (!host) {
     await revalidateBotReads(getGraphqlSoupClient(), {
@@ -49,7 +53,7 @@ export async function applyOwnBotWrite(write: OwnBotWrite): Promise<void> {
     `GraphqlBot:${write.id}`,
   ]);
   const record = read.records[0]?.record;
-  if (record) await writeBot(host, record, write, deletedAt);
+  if (record) await writeBot(host, record, write, deletedAt, generation);
   // Lists the bot belongs to (or no longer does) read again.
   await revalidateBotReads(getGraphqlSoupClient(), {
     bots: [{ id: write.id, deletedAt }],
@@ -61,7 +65,8 @@ async function writeBot(
   host: CacheHost,
   record: BotFieldsFragment,
   write: OwnBotWrite,
-  deletedAt: string | null
+  deletedAt: string | null,
+  generation: ReturnType<typeof cacheSessionGeneration.capture>
 ) {
   const data = {
     botUpdates: [
@@ -77,6 +82,7 @@ async function writeBot(
     ],
   } satisfies BotCacheWriteSubscription;
   await host.writeQuery({
+    generation,
     query: BOT_CACHE_WRITE,
     operationName: 'BotCacheWrite',
     variables: {},
