@@ -12,7 +12,8 @@ import {
   type,
   waitFor,
 } from '../core/script';
-import { byData, byRole, type TargetSpec } from '../core/target';
+import { byRole, type TargetSpec } from '../core/target';
+import { openArea } from './areas';
 
 /** The composer's send and stop buttons are not translated in the app. */
 const SEND = byRole('button', 'Send');
@@ -24,33 +25,60 @@ const NEW_MENU = byRole('button', 'New conversation or agent');
 /** How long an answer may stream before the step gives up. */
 const ANSWER_TIMEOUT_MS = 60_000;
 
+const AGENTS_ROUTE = /^\/agents(\/|$)/;
+
+/** How often the way into the view is tried, and how long one try may take. */
+const OPEN_ATTEMPTS = 3;
+const OPEN_STEP_MS = 10_000;
+const SETTLED_MS = 8000;
+
 /**
- * Opens the Agents view. From a document with an agent beside it the rail
- * entry opens that aside, not the view, so the address is the way in then.
+ * Opens the Agents view the way a visitor does: its entry in the rail or in
+ * the rail's More menu. While the view loads for the first time the address
+ * can fall back to the screen before it; the way in is taken again then.
+ * Beside an open document the entry opens the agents as a pane, so the view
+ * is reached by its address there.
  */
-export function openAgentsSteps(): AgentStep[] {
-  const inView = (route: string) => /^\/agents(\/|$)/.test(route);
+export function openAgentsSteps(context: ScriptContext): AgentStep[] {
+  const inView = (route: string) => AGENTS_ROUTE.test(route);
+  const open = openArea(context, 'agents');
+
   return [
     call(
       async (screen) => {
-        if (inView(screen.route())) return;
-        const entry = byData('sidebar-next-item', 'agents');
-        if (screen.find(entry)) {
-          await screen.perform(click(entry, { label: 'open Agents' }));
+        for (let attempt = 0; attempt < OPEN_ATTEMPTS; attempt += 1) {
+          if (!inView(screen.route())) {
+            try {
+              for (const step of open) {
+                await screen.perform({ ...step, timeoutMs: OPEN_STEP_MS });
+              }
+            } catch {
+              // Not there yet: look again and take the way in once more.
+            }
+          }
+          // Beside an open document the entry opens a pane, not the view.
+          if (screen.route().includes('/~/')) {
+            await screen.perform(
+              navigate('/agents', { timeoutMs: OPEN_STEP_MS })
+            );
+          }
           try {
             await screen.perform(
-              waitFor({ route: /^\/agents(\/|$)/, timeoutMs: 4000 })
+              waitFor({
+                route: AGENTS_ROUTE,
+                idle: true,
+                timeoutMs: SETTLED_MS,
+              })
             );
-            return;
           } catch {
-            // The rail opened a pane beside a document; go by address.
+            // The address fell back; the next round opens the view again.
           }
+          if (inView(screen.route())) return;
         }
-        await screen.perform(navigate('/agents'));
       },
-      { label: 'open agents' }
+      { label: 'open agents', timeoutMs: 90_000 }
     ),
-    waitFor({ route: /^\/agents(\/|$)/, idle: true, label: 'agents is open' }),
+    waitFor({ route: AGENTS_ROUTE, idle: true, label: 'agents is open' }),
   ];
 }
 

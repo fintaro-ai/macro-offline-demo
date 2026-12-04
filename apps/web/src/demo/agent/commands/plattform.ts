@@ -67,7 +67,7 @@ const START_AGENT_REQUEST: AgentCommand = {
     context.t('demo.agentReplyAgentRequest', { text: params.text ?? '' }),
   build: (params, context) => [
     scene('ask', context.t('demo.agentCommandAgentRequest'), [
-      ...openAgentsSteps(),
+      ...openAgentsSteps(context),
       ...newConversationSteps(context),
       ...sendRequestSteps(context, params.text ?? ''),
       say(context.t('demo.agentSayAgentRequest')),

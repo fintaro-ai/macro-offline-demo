@@ -13,6 +13,7 @@ import {
   call,
   click,
   navigate,
+  press,
   type ScriptContext,
   type,
   waitFor,
@@ -58,11 +59,44 @@ export function openDocumentSteps(document: {
  */
 const SHARE = byRole('button', /^(Share|Teilen|Freigeben)$/, { nth: 0 });
 const DIALOG = byRole('dialog', /^(Share|Teilen|Freigeben):/);
+const TITLE = byRole('heading', /^(Share|Teilen|Freigeben):/, {
+  within: DIALOG,
+});
 const RECIPIENT = byRole('combobox', undefined, { within: DIALOG });
+const SUGGESTIONS = byRole('listbox');
 const SUBMIT = byRole('button', /^(Share|Teilen|Freigeben)/, {
   within: DIALOG,
   nth: 0,
 });
+/** The dialog's Share button takes no press until a recipient is chosen. */
+const SUBMIT_BLOCKED = byData('disabled', undefined, { within: DIALOG });
+
+const CLOSE_WAIT_MS = 3000;
+
+/**
+ * The suggestions close when a recipient is picked, but can open again for
+ * the next one and then cover the Share button: a press beside the field
+ * closes them, Escape in the field if that did not.
+ */
+function closeSuggestions(): AgentStep {
+  const gone = waitFor({ gone: SUGGESTIONS, timeoutMs: CLOSE_WAIT_MS });
+
+  return call(
+    async (screen) => {
+      if (!screen.find(SUGGESTIONS)) return;
+      await screen.perform(click(TITLE, { label: 'close the suggestions' }));
+      try {
+        await screen.perform(gone);
+        return;
+      } catch {
+        // Still open: the field closes its list on Escape.
+      }
+      await screen.perform(press('Escape', { target: RECIPIENT }));
+      await screen.perform(gone);
+    },
+    { label: 'close the suggestions' }
+  );
+}
 
 /** Opens Share, picks the channel and shares; ends on the app's notice. */
 export function shareWithChannelSteps(
@@ -77,7 +111,8 @@ export function shareWithChannelSteps(
     ...(narrate.recipient ? [narrate.recipient] : []),
     type(channel, { target: RECIPIENT }),
     click(option, { label: `pick ${channel}` }),
-    waitFor({ gone: option }),
+    waitFor({ gone: SUBMIT_BLOCKED, label: `${channel} is chosen` }),
+    closeSuggestions(),
     ...(narrate.share ? [narrate.share] : []),
     click(SUBMIT, { label: 'share' }),
     waitFor({ gone: DIALOG, idle: true }),

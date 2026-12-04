@@ -10,11 +10,12 @@ import {
   type CallContext,
   call,
   click,
+  moveTo,
   type ScriptContext,
   type,
   waitFor,
 } from '../core/script';
-import { byRole, type TargetSpec } from '../core/target';
+import { byData, byRole, type TargetSpec } from '../core/target';
 import { openAgentsSteps } from './agent-request-steps';
 
 const NAME_FIELD = byRole('textbox', /^(Routine name|Name der Routine)$/);
@@ -67,7 +68,7 @@ export function showRoutineList(): AgentStep[] {
 /** Opens Routines the way a visitor would: Agents, then its Routines page. */
 export function openRoutines(context: ScriptContext): AgentStep[] {
   const routines = byRole('button', context.t('agentWork.routines'));
-  const agents = openAgentsSteps();
+  const agents = openAgentsSteps(context);
 
   return [
     call(
@@ -122,19 +123,69 @@ export function createRoutineSteps(
   ];
 }
 
+/** The newest run in the routine's history. */
+const FIRST_RUN = byRole('listitem', undefined, { within: RUN_LIST, nth: 0 });
+
+/**
+ * "Run now" while it takes no press: the page still saves the routine, or a
+ * run is under way. A press on the disabled button does nothing.
+ */
+const RUN_BLOCKED = byData('disabled', undefined, {
+  within: byRole('group', /^(Run routine|Routine ausführen)$/),
+});
+
+/** How often the runs are opened, and how long each press and wait may take. */
+const OPEN_ATTEMPTS = 5;
+const PRESS_MS = 4000;
+const RUN_SHOWS_MS = 6000;
+
+/**
+ * Opens the runs and waits for the new one. The tab is drawn again when its
+ * count changes (the run starts, the run ends), which can take it from under
+ * the cursor: it is pressed again then.
+ */
+function openRuns(): AgentStep {
+  const closed = (screen: CallContext) =>
+    screen.find(RUNS_TAB)?.getAttribute('aria-selected') !== 'true';
+
+  return call(
+    async (screen) => {
+      for (let attempt = 0; attempt < OPEN_ATTEMPTS; attempt += 1) {
+        try {
+          await screen.perform(
+            click(RUNS_TAB, {
+              label: 'open the runs',
+              timeoutMs: PRESS_MS,
+              when: closed,
+            })
+          );
+          await screen.perform(
+            waitFor({ target: FIRST_RUN, timeoutMs: RUN_SHOWS_MS })
+          );
+          return;
+        } catch {
+          // The tab was drawn again, or the run is not listed yet.
+        }
+      }
+      throw new Error('the run did not show in the history');
+    },
+    { label: 'open the runs', timeoutMs: 60_000 }
+  );
+}
+
 /** Runs the routine on screen once and shows the run in its history. */
 export function runRoutineSteps(
   narrate: { run?: AgentStep } = {}
 ): AgentStep[] {
   return [
     ...(narrate.run ? [narrate.run] : []),
-    click(RUN_NOW, { label: 'run the routine now' }),
-    waitFor({ idle: true }),
-    click(RUNS_TAB, { label: 'open the runs' }),
     waitFor({
-      target: byRole('listitem', undefined, { within: RUN_LIST, nth: 0 }),
+      gone: RUN_BLOCKED,
+      label: 'the routine can run',
       timeoutMs: 20_000,
-      label: 'the run is in the history',
     }),
+    click(RUN_NOW, { label: 'run the routine now' }),
+    openRuns(),
+    moveTo(FIRST_RUN),
   ];
 }

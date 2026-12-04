@@ -38,7 +38,7 @@ function build(context: ScriptContext): AgentScene[] {
   });
   const answer = byRole('heading', new RegExp(CUSTOMER), { nth: 0 });
   const openSession = [
-    ...openAgentsSteps(),
+    ...openAgentsSteps(context),
     click(session, { label: 'open the sales assistant session' }),
     waitFor({ route: /^\/agents\/.+/, idle: true }),
   ];
@@ -46,7 +46,7 @@ function build(context: ScriptContext): AgentScene[] {
   return [
     scene('open', t('demo.agentAgentsSceneOpen'), [
       say(t('demo.agentAgentsIntro')),
-      ...openAgentsSteps(),
+      ...openAgentsSteps(context),
       moveTo(session),
       say(t('demo.agentAgentsList')),
     ]),
