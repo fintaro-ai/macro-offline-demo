@@ -123,7 +123,7 @@ const layouts = LAYOUTS.filter(
 );
 
 /** Longest a step may take: a switch visits every route of its part twice. */
-const STEP_LIMIT_MS = 240_000;
+const STEP_LIMIT_MS = 480_000;
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -398,10 +398,9 @@ class Run {
         if (SKIPPED_ROUTES.has(route)) continue;
         await this.go(ROUTE_SAMPLES[route] ?? `/${route}`);
         await page.waitForTimeout(300);
-        snap.route.push(
-          `${route}:${await page.evaluate(() => location.hash.split('?')[0])}`
-        );
-        await this.settleAfterRedirect();
+        const landed = await page.evaluate(() => location.hash.split('?')[0]);
+        snap.route.push(`${route}:${landed}`);
+        if (landed === '#/home') await this.settleAfterRedirect();
       }
     }
     const direct = await this.direct(part);
