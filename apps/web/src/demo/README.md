@@ -838,6 +838,31 @@ its file, one line in `commands/index.ts` and its check.
   router goes back by a count of entries that is only right for one
   document.
 
+## Contracts (`handlers/contracts/`)
+
+- The in-page contracts service: the workspace, packets, field placement,
+  send, remind, offline signing, void, merge, document replacement, signing
+  links and `/contracts/signing/…` for the signer, on the web module's own
+  lifecycle (`features/contracts/core`). Every step seals the packet's event
+  log with SHA-256 (`model.ts`); a load hook re-chains logs the time shift
+  moved. Wire views mirror the service's: lists elide signature images, the
+  signer and party views carry no tokens.
+- A signing link is a 64-hex secret in table `contracts_tokens`; it works while
+  its recipient holds that token and the packet is in flight. The link is the
+  demo's own page, `#/sign#<secret>`, and opens in the same tab (app patches
+  below): signing as a recipient and as the sender happens in one page.
+- PDFs: seeded packets use `assets/contracts/<key>.<locale>.pdf` (order form,
+  MSA, DPA in DE and EN, written by `source/build.py`; `manifest.json` holds
+  page counts, hashes and the signature boxes the seed places fields on).
+  Uploads and Drive picks are kept in the page's file store, bucket
+  `contracts`.
+- The seed (`seed/contracts.ts`) has four databases and eight packets for the
+  DACH companies of the world, scripted through the real lifecycle: a draft,
+  sent, partially signed (the sender's turn), signed, signed offline,
+  declined, voided and expired.
+- `handlers/contracts/contracts.test.ts` drives every route (`bunx vitest run
+  --project demo src/demo/handlers/contracts`).
+
 ## Smoke check and e2e suite
 
 `scripts/smoke.ts` prints `{ baseUrl, viewport, locale, start, boot, routes[],
@@ -893,6 +918,8 @@ steps under `pageCrashes`.
 | `src/features/settings/Appearance.tsx` | Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`); its theme pickers are wide enough for kit theme names. |
 | `src/features/tours/ViewTour.tsx`, `src/features/tours/open-tour.ts`, `src/components/app/sidebar-next/help-menu.tsx` | View tours never open by themselves and show no video: the help menu's "Tour this view" and the demo guide open them with `requestViewTour({ tourId? })` (no id: the active split's tour). The help menu also opens the live agent, only with `?demo-tools` (`DEMO_TOOLS` from `tools.ts`). |
 | `src/features/notifications-inbox/components/notification-row.tsx` | While the live agent points at a notification row (`highlighted`), its hover-only Mark done control stays on screen on desktop (`agentPointsHere`, guarded by `DEMO_MODE`). |
+| `src/features/contracts/queries/app-contracts.ts` | Signing links are the demo page's own `#/sign#<secret>` (`handlers/contracts/links.ts`). |
+| `src/features/contracts/contracts.tsx` | Sign now opens the signing page in the same tab (`openInThisTab`), so the sender signs in the page that holds the demo's data. |
 
 ## Feature flags
 
@@ -940,3 +967,8 @@ no parked mobile dock views (a performance experiment).
 - Storage is per origin, not per folder: on a host that serves several sites
   from one origin, a demo reset clears their storage too
   (docs/demo/HOSTING.md).
+- Contracts sends no mail and shows none: a recipient's link is reached
+  with Copy signing link. A party's view link of a completed packet is only
+  mailed by the service, so the demo has no way to open one. Two tabs of the
+  demo do not share live state, so open signing links in the same tab.
+  Creating packets is desktop only, as in the app.
