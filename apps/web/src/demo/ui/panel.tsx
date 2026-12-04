@@ -29,6 +29,9 @@ import {
   Show,
 } from 'solid-js';
 import { useOfferedLiveAgent } from '../agent/ui/context';
+import { demoShows } from '../settings/access';
+import { DemoSettingsSection } from '../settings/section';
+import { takeDemoSettingsReopen } from '../settings/state';
 import type { DemoLocale } from '../store/types';
 import {
   demoLocale,
@@ -220,18 +223,22 @@ function PanelBody(props: { onClose: () => void }) {
             <span class="text-[13px] font-medium text-ink">
               {t('demo.panelBrand')}
             </span>
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={then(() => navigate(BRANDING_STUDIO_ROUTE))}
-            >
-              <PaletteIcon class="size-3.5 shrink-0" />
-              {t('demo.panelOpenStudio')}
-            </Button>
+            <Show when={demoShows('demo-studio')}>
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={then(() => navigate(BRANDING_STUDIO_ROUTE))}
+              >
+                <PaletteIcon class="size-3.5 shrink-0" />
+                {t('demo.panelOpenStudio')}
+              </Button>
+            </Show>
           </div>
           <BrandSelect label={t('demo.panelBrand')} />
         </div>
       </div>
+      <Divider />
+      <DemoSettingsSection />
       <Divider />
       <PanelRow
         icon={BookOpenIcon}
@@ -448,6 +455,11 @@ function TouchTrigger(props: { placement: TriggerPlacement }) {
 
 export function DemoPanel() {
   const placement = createTriggerPlacement();
+  const shell = useDemoShell();
+  // A switch that needed a reload reopens the controls it was changed in.
+  onMount(() => {
+    if (takeDemoSettingsReopen()) shell.openPanel();
+  });
   return (
     <Show
       when={isTouchDevice()}

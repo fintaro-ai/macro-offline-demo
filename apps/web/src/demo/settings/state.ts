@@ -45,7 +45,14 @@ function state(): Signals {
     readCustomSets()
   );
   const [reloadPending, setReloadPending] = createSignal(false);
-  signals = { choice, setChoice, sets, setSets, reloadPending, setReloadPending };
+  signals = {
+    choice,
+    setChoice,
+    sets,
+    setSets,
+    reloadPending,
+    setReloadPending,
+  };
   return signals;
 }
 
@@ -66,6 +73,28 @@ export function demoReloadPending(): boolean {
 
 /** Set in sessionStorage before a reload the demo controls asked for. */
 export const DEMO_SETTINGS_REOPEN_KEY = 'macro-demo:settings-reopen';
+
+let reopened = false;
+
+/**
+ * Whether the demo controls asked for the reload this page came from; the
+ * first call takes the mark, so only one place reopens them.
+ */
+export function takeDemoSettingsReopen(): boolean {
+  try {
+    if (sessionStorage.getItem(DEMO_SETTINGS_REOPEN_KEY) === null) return false;
+    sessionStorage.removeItem(DEMO_SETTINGS_REOPEN_KEY);
+  } catch {
+    return false;
+  }
+  reopened = true;
+  return true;
+}
+
+/** The section opens its switches again when the controls were reopened. */
+export function demoSettingsReopened(): boolean {
+  return reopened;
+}
 
 /** Long enough for the switch to show its new state before the page goes. */
 const RELOAD_DELAY_MS = 450;

@@ -26,6 +26,7 @@ import {
   demoChoice,
   demoCustomSets,
   demoReloadPending,
+  demoSettingsReopened,
   renameDemoCustomSet,
   resetDemoChoice,
   saveDemoCustomSet,
@@ -158,7 +159,12 @@ function NameForm(props: {
         }}
         ref={(element) => queueMicrotask(() => element.focus())}
       />
-      <Button type="submit" variant="secondary" size="xs" disabled={!name().trim()}>
+      <Button
+        type="submit"
+        variant="secondary"
+        size="xs"
+        disabled={!name().trim()}
+      >
         {t('demoSettings.save')}
       </Button>
       <Button variant="ghost" size="xs" onClick={() => props.onCancel()}>
@@ -179,7 +185,7 @@ async function copyLink(): Promise<void> {
 }
 
 export function DemoSettingsSection() {
-  const [expanded, setExpanded] = createSignal(false);
+  const [expanded, setExpanded] = createSignal(demoSettingsReopened());
   const [query, setQuery] = createSignal('');
   const [naming, setNaming] = createSignal<Naming>();
 
