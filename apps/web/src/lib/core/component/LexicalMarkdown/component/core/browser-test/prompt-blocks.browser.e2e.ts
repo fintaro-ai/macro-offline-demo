@@ -1,8 +1,13 @@
+import type {
+  OpenWithSplitOptions,
+  SplitContent,
+} from '@components/app/split-layout/layoutManager';
 import { expect, type Page, test } from '@playwright/test';
 
+// The same declaration as the fixture page's, which fills the list.
 declare global {
   interface Window {
-    openedSplits: { content: unknown; options?: unknown }[];
+    openedSplits: { content: SplitContent; options?: OpenWithSplitOptions }[];
   }
 }
 
