@@ -106,14 +106,13 @@ export function routineThreads(
 const MAIL_LIST = byRole('grid');
 
 /**
- * The open thread's button back to its list. The desktop header's is not
- * translated; a phone shows the thread as its own screen with the app's
- * translated back button.
+ * The open thread's button back to its list: the desktop header's, or the
+ * app's own back button on a phone, which shows the thread as its own screen.
  */
 function backButton(context: ScriptContext) {
   return context.touch
     ? byRole('button', context.t('splitMenu.goBack'))
-    : byRole('button', 'Back');
+    : byRole('button', context.t('common.back'));
 }
 
 /**
