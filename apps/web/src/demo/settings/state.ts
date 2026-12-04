@@ -99,12 +99,10 @@ export function demoSettingsReopened(): boolean {
 /** Long enough for the switch to show its new state before the page goes. */
 const RELOAD_DELAY_MS = 450;
 
-let reloadPage = (): void => {
+let reloadPage = (reopenControls: boolean): void => {
   try {
     // The controls reopen after the reload when they were open before it.
-    if (document.querySelector('[data-demo-panel]')) {
-      sessionStorage.setItem(DEMO_SETTINGS_REOPEN_KEY, '1');
-    }
+    if (reopenControls) sessionStorage.setItem(DEMO_SETTINGS_REOPEN_KEY, '1');
   } catch {
     // Without storage the controls simply stay closed.
   }
@@ -113,7 +111,9 @@ let reloadPage = (): void => {
 let reloadTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Tests replace the reload; returns a function that restores it. */
-export function setDemoSettingsReloader(reload: () => void): () => void {
+export function setDemoSettingsReloader(
+  reload: (reopenControls: boolean) => void
+): () => void {
   const previous = reloadPage;
   reloadPage = reload;
   return () => {
@@ -131,16 +131,27 @@ function bootStale(): boolean {
 
 /**
  * Feature flags and the live agent are decided once per page: a change
- * among those parts reloads, once.
+ * among those parts reloads, once. Whether the controls were open is read
+ * at the change: leaving a hidden route closes the phone sheet before the
+ * reload.
  */
 function reloadWhenBootPartsChanged(): void {
   clearTimeout(reloadTimer);
   const stale = bootStale();
   state().setReloadPending(stale);
   if (!stale) return;
+  const reopenControls = controlsOpen();
   reloadTimer = setTimeout(() => {
-    if (bootStale()) reloadPage();
+    if (bootStale()) reloadPage(reopenControls);
   }, RELOAD_DELAY_MS);
+}
+
+function controlsOpen(): boolean {
+  try {
+    return document.querySelector('[data-demo-panel]') !== null;
+  } catch {
+    return false;
+  }
 }
 
 /** The first segment of the hash route: `#/mail/x` gives `mail`. */

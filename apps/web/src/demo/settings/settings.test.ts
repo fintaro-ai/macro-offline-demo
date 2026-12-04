@@ -53,16 +53,16 @@ import {
 } from './presets';
 import {
   applyDemoPreset,
+  DEMO_SETTINGS_REOPEN_KEY,
   deleteDemoCustomSet,
   demoChoice,
   demoCustomSets,
   demoReloadPending,
+  demoSettingsReopened,
   followDemoKit,
   renameDemoCustomSet,
   resetDemoChoice,
   saveDemoCustomSet,
-  DEMO_SETTINGS_REOPEN_KEY,
-  demoSettingsReopened,
   setDemoPartShown,
   setDemoSettingsReloader,
   takeDemoSettingsReopen,
@@ -296,7 +296,9 @@ describe('URL parameters', () => {
 
   it('reads a preset and lists of known parts', () => {
     expect(
-      readChoiceParams('?demo-preset=sales&demo-hide=mail,%20crm,nope&demo-show=reviews')
+      readChoiceParams(
+        '?demo-preset=sales&demo-hide=mail,%20crm,nope&demo-show=reviews'
+      )
     ).toEqual({
       reset: false,
       preset: 'sales',
@@ -378,7 +380,11 @@ describe('URL parameters', () => {
   it('builds a visitor link that round-trips the choice', () => {
     const cases: DemoChoice[] = [
       ORIGINAL_CHOICE,
-      { hidden: demoPreset('sales')?.hidden ?? [], preset: 'sales', origin: 'manual' },
+      {
+        hidden: demoPreset('sales')?.hidden ?? [],
+        preset: 'sales',
+        origin: 'manual',
+      },
       { hidden: ['mail', 'billing'], origin: 'manual' },
       {
         hidden: (demoPreset('minimal')?.hidden ?? []).filter(
@@ -434,7 +440,9 @@ describe('URL parameters', () => {
 
 describe('persistence', () => {
   it('uses keys under the demo prefix, which starts and locale switches keep', () => {
-    expect(DEMO_SETTINGS_STORAGE_KEY.startsWith(DEMO_STORAGE_PREFIX)).toBe(true);
+    expect(DEMO_SETTINGS_STORAGE_KEY.startsWith(DEMO_STORAGE_PREFIX)).toBe(
+      true
+    );
     expect(DEMO_SETTINGS_SETS_KEY.startsWith(DEMO_STORAGE_PREFIX)).toBe(true);
   });
 
@@ -481,9 +489,9 @@ describe('persistence', () => {
     const storage = memoryStorage();
     writeChoice({ hidden: ['mail'], origin: 'manual' }, storage);
     expect(computeBootChoice('', storage).hidden).toEqual(['mail']);
-    expect(computeBootChoice('?demo-show=mail&demo-hide=crm', storage).hidden).toEqual(
-      ['crm']
-    );
+    expect(
+      computeBootChoice('?demo-show=mail&demo-hide=crm', storage).hidden
+    ).toEqual(['crm']);
     expect(computeBootChoice('?demo-reset', storage)).toBe(ORIGINAL_CHOICE);
     expect(
       computeBootChoice('?demo-reset&demo-preset=minimal', storage).preset
@@ -495,7 +503,10 @@ describe('Branding Studio kits', () => {
   it('applies a kit’s preset and switches', () => {
     const choice = kitChoice(
       ORIGINAL_CHOICE,
-      { id: 'kit-a', demo: { preset: 'minimal', hide: ['crm'], show: ['billing'] } },
+      {
+        id: 'kit-a',
+        demo: { preset: 'minimal', hide: ['crm'], show: ['billing'] },
+      },
       []
     );
     expect(choice.origin).toBe('kit');
@@ -507,14 +518,22 @@ describe('Branding Studio kits', () => {
 
   it('never replaces a choice made by hand', () => {
     const manual: DemoChoice = { hidden: ['mail'], origin: 'manual' };
-    const choice = kitChoice(manual, { id: 'kit-a', demo: { preset: 'sales' } }, []);
+    const choice = kitChoice(
+      manual,
+      { id: 'kit-a', demo: { preset: 'sales' } },
+      []
+    );
     expect(choice.hidden).toEqual(['mail']);
     expect(choice.origin).toBe('manual');
     expect(choice.kit).toBe('kit-a');
   });
 
   it('takes back what a kit applied when the next kit has no choice', () => {
-    const fromKit = kitChoice(ORIGINAL_CHOICE, { id: 'a', demo: { preset: 'sales' } }, []);
+    const fromKit = kitChoice(
+      ORIGINAL_CHOICE,
+      { id: 'a', demo: { preset: 'sales' } },
+      []
+    );
     const next = kitChoice(fromKit, { id: 'b' }, []);
     expect(next.hidden).toEqual([]);
     expect(next.origin).toBe('default');
@@ -522,22 +541,29 @@ describe('Branding Studio kits', () => {
   });
 
   it('leaves the choice alone for the kit it already considered', () => {
-    const fromKit = kitChoice(ORIGINAL_CHOICE, { id: 'a', demo: { preset: 'sales' } }, []);
-    expect(kitChoice(fromKit, { id: 'a', demo: { preset: 'minimal' } }, [])).toBe(
-      fromKit
+    const fromKit = kitChoice(
+      ORIGINAL_CHOICE,
+      { id: 'a', demo: { preset: 'sales' } },
+      []
     );
+    expect(
+      kitChoice(fromKit, { id: 'a', demo: { preset: 'minimal' } }, [])
+    ).toBe(fromKit);
   });
 });
 
 describe('the running page’s choice', () => {
   let restoreReloader: () => void;
   let reloads: number;
+  let reopens: boolean[];
 
   beforeEach(() => {
     vi.useFakeTimers();
     reloads = 0;
-    restoreReloader = setDemoSettingsReloader(() => {
+    reopens = [];
+    restoreReloader = setDemoSettingsReloader((reopenControls) => {
       reloads++;
+      reopens.push(reopenControls);
     });
     resetDemoChoice();
     for (const set of demoCustomSets()) deleteDemoCustomSet(set.id);
@@ -687,6 +713,24 @@ describe('the running page’s choice', () => {
     expect(demoReloadPending()).toBe(true);
     vi.runAllTimers();
     expect(reloads).toBe(1);
+  });
+
+  it('reopens the controls it reloaded from, though leaving the route closed them', () => {
+    const panel = document.createElement('div');
+    panel.setAttribute('data-demo-panel', '');
+    document.body.append(panel);
+    setDemoPartShown('demo-agent', false);
+    // The phone sheet closes when a hidden route sends the page home.
+    panel.remove();
+    vi.runAllTimers();
+    expect(reopens).toEqual([true]);
+
+    // Back as the page booted: no reload. Hidden again with the controls
+    // closed: a reload that leaves them closed.
+    setDemoPartShown('demo-agent', true);
+    setDemoPartShown('demo-agent', false);
+    vi.runAllTimers();
+    expect(reopens).toEqual([true, false]);
   });
 
   it('reopens the controls once after a reload they asked for', () => {
