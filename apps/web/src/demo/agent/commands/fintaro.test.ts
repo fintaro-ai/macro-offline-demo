@@ -7,7 +7,11 @@ const NOW = new Date(2026, 11, 2, 10, 30);
 
 const WORLD: CommandWorld = {
   areas: [
-    { id: 'mail', label: 'E-Mail', names: ['e mail*', 'mail*', 'inbox', 'postfach*'] },
+    {
+      id: 'mail',
+      label: 'E-Mail',
+      names: ['e mail*', 'mail*', 'inbox', 'postfach*'],
+    },
     { id: 'calendar', label: 'Kalender', names: ['kalender*', 'calendar*'] },
   ],
   people: [],
@@ -18,7 +22,11 @@ const WORLD: CommandWorld = {
   ],
   chapters: [],
   fintaroLessons: [
-    { id: 'lesson-a', label: 'Angebot schreiben', names: ['Angebot schreiben'] },
+    {
+      id: 'lesson-a',
+      label: 'Angebot schreiben',
+      names: ['Angebot schreiben'],
+    },
   ],
 };
 

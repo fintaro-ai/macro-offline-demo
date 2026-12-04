@@ -26,7 +26,10 @@ function narrate(step: LessonStep, context: ScriptContext): string {
   return t('demo.fintaroReplayGo');
 }
 
-export function lessonScript(lesson: Lesson, context: ScriptContext): AgentScript {
+export function lessonScript(
+  lesson: Lesson,
+  context: ScriptContext
+): AgentScript {
   const { t } = context;
   const persona = context.persona ?? FINTARO_PERSONA;
   const count = lesson.steps.length;

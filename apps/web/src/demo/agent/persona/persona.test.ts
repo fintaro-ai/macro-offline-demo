@@ -58,9 +58,13 @@ describe('the persona', () => {
     const own: AgentPersona = {
       ...FINTARO_PERSONA,
       name: 'Berta',
-      phrases: { done: { de: '{{name}} ist fertig.', en: '{{name}} is done.' } },
+      phrases: {
+        done: { de: '{{name}} ist fertig.', en: '{{name}} is done.' },
+      },
     };
-    expect(personaPhrase(own, 'done', 'de', translate)).toBe('Berta ist fertig.');
+    expect(personaPhrase(own, 'done', 'de', translate)).toBe(
+      'Berta ist fertig.'
+    );
     expect(personaPhrase(own, 'done', 'en', translate)).toBe('Berta is done.');
     expect(personaPhrase(own, 'stuck', 'en', translate)).toBe(
       'demo.fintaroPhraseStuck|Berta'

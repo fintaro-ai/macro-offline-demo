@@ -35,11 +35,16 @@ function currentRoute(): string {
 function inAgentUi(event: Event): boolean {
   return event
     .composedPath()
-    .some((node) => node instanceof Element && node.hasAttribute(AGENT_UI_ATTRIBUTE));
+    .some(
+      (node) => node instanceof Element && node.hasAttribute(AGENT_UI_ATTRIBUTE)
+    );
 }
 
 function enteredText(element: Element): string {
-  if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) {
+  if (
+    element instanceof HTMLInputElement ||
+    element instanceof HTMLTextAreaElement
+  ) {
     return element.value;
   }
   return (element.textContent ?? '').replace(/ /g, ' ');
@@ -54,7 +59,9 @@ export function startRecording(onChange: (count: number) => void): Recorder {
   const startRoute = currentRoute();
   let skipped = 0;
   /** The field being typed into: its text is written at the next action. */
-  let typing: { element: Element; target: StoredTarget | undefined } | undefined;
+  let typing:
+    | { element: Element; target: StoredTarget | undefined }
+    | undefined;
   const listening = new AbortController();
 
   const add = (step: LessonStep) => {
@@ -113,7 +120,8 @@ export function startRecording(onChange: (count: number) => void): Recorder {
   const onKey = (event: Event) => {
     if (!(event instanceof KeyboardEvent)) return;
     if (!event.isTrusted || inAgentUi(event)) return;
-    const key = event.shiftKey && event.key === 'Enter' ? 'Shift+Enter' : event.key;
+    const key =
+      event.shiftKey && event.key === 'Enter' ? 'Shift+Enter' : event.key;
     if (!LESSON_KEYS.some((entry) => entry === key)) return;
     // Enter in a field submits what was typed: write the text first.
     flushTyping();

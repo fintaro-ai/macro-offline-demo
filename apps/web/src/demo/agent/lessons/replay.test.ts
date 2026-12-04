@@ -9,7 +9,11 @@ const LESSON: Lesson = {
   title: 'Show folders',
   startRoute: '/mail',
   steps: [
-    { kind: 'click', target: { by: 'role', role: 'button', name: 'Sent' }, label: 'click Sent' },
+    {
+      kind: 'click',
+      target: { by: 'role', role: 'button', name: 'Sent' },
+      label: 'click Sent',
+    },
     { kind: 'navigate', route: '/mail/sent' },
     { kind: 'type', target: undefined, text: 'Hello', label: 'type "Hello"' },
     { kind: 'press', key: 'Enter' },
@@ -41,7 +45,9 @@ describe('the script that repeats a lesson', () => {
   it('says whose turn it is, narrates each action and asks to be checked', () => {
     const lines = said(lessonScript(LESSON, context()).scenes[0]?.steps ?? []);
     expect(lines[0]).toContain('demo.fintaroPhraseMyTurn{"name":"Fintaro"}');
-    expect(lines[0]).toContain('demo.fintaroReplayIntro{"lesson":"Show folders"}');
+    expect(lines[0]).toContain(
+      'demo.fintaroReplayIntro{"lesson":"Show folders"}'
+    );
     expect(lines.slice(1, -1)).toEqual([
       'demo.fintaroReplayClick{"name":"Sent"}',
       'demo.fintaroReplayType{"text":"Hello"}',
@@ -56,9 +62,13 @@ describe('the script that repeats a lesson', () => {
       ...FINTARO_PERSONA,
       id: 'other',
       name: 'Berta',
-      phrases: { myTurn: { de: '{{name}} ist dran.', en: '{{name}} goes next.' } },
+      phrases: {
+        myTurn: { de: '{{name}} ist dran.', en: '{{name}} goes next.' },
+      },
     };
-    const lines = said(lessonScript(LESSON, context(other)).scenes[0]?.steps ?? []);
+    const lines = said(
+      lessonScript(LESSON, context(other)).scenes[0]?.steps ?? []
+    );
     expect(lines[0]).toContain('Berta goes next.');
     expect(lines.at(-1)).toContain('demo.fintaroPhraseDone{"name":"Berta"}');
   });

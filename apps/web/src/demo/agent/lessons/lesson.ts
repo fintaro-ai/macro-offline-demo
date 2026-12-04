@@ -13,7 +13,13 @@ import {
   type,
   waitFor,
 } from '../core/script';
-import { byData, byHref, byRole, byText, type TargetSpec } from '../core/target';
+import {
+  byData,
+  byHref,
+  byRole,
+  byText,
+  type TargetSpec,
+} from '../core/target';
 
 /** A target that can be stored: strings only (a RegExp does not survive JSON). */
 export type StoredTarget =
@@ -25,7 +31,12 @@ export type StoredTarget =
 export type LessonStep =
   | { kind: 'navigate'; route: string }
   | { kind: 'click'; target: StoredTarget; label: string }
-  | { kind: 'type'; target: StoredTarget | undefined; text: string; label: string }
+  | {
+      kind: 'type';
+      target: StoredTarget | undefined;
+      text: string;
+      label: string;
+    }
   | { kind: 'press'; key: string };
 
 export type Lesson = {
@@ -186,8 +197,7 @@ export function readLesson(value: unknown): Lesson | undefined {
     startRoute: entry.startRoute,
     steps,
     skipped: typeof entry.skipped === 'number' ? entry.skipped : 0,
-    recordedAt:
-      typeof entry.recordedAt === 'string' ? entry.recordedAt : '',
+    recordedAt: typeof entry.recordedAt === 'string' ? entry.recordedAt : '',
   };
 }
 

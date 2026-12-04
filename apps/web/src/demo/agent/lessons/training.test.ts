@@ -1,11 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Lesson, type LessonStep, MAX_LESSONS } from './lesson';
 import type { Recording } from './recorder';
-import {
-  createTraining,
-  LESSONS_STORAGE_KEY,
-  loadLessons,
-} from './training';
+import { createTraining, LESSONS_STORAGE_KEY, loadLessons } from './training';
 
 /** What the next recording "saw"; the real recorder needs trusted events. */
 let seen: Recording = { startRoute: '/mail', steps: [], skipped: 0 };

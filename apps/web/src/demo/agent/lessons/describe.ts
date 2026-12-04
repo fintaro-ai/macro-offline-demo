@@ -4,7 +4,11 @@
  * when that name finds the element again. The recorder uses it to turn a
  * visitor's click into a step the agent can repeat.
  */
-import { AGENT_UI_ATTRIBUTE, accessibleName, findTargets } from '../runtime/targets';
+import {
+  AGENT_UI_ATTRIBUTE,
+  accessibleName,
+  findTargets,
+} from '../runtime/targets';
 import { toTarget, type StoredTarget } from './lesson';
 
 /** What a click lands on and means: the nearest control around it. */
@@ -44,7 +48,8 @@ const IMPLICIT_ROLES: Record<string, string> = {
 const MAX_NAME_LENGTH = 80;
 const MAX_NTH = 4;
 /** Attributes that say nothing stable about an element. */
-const UNSTABLE_DATA = /^data-(slot|size|variant|appearance|button|closed|open|state|id|key|index|corvu|kb|expanded|selected|checked|focus|highlighted|disabled|orientation|finish|press)/;
+const UNSTABLE_DATA =
+  /^data-(slot|size|variant|appearance|button|closed|open|state|id|key|index|corvu|kb|expanded|selected|checked|focus|highlighted|disabled|orientation|finish|press)/;
 
 /** The control a click meant, or undefined for a click on empty space. */
 export function controlAround(target: EventTarget | null): Element | undefined {
@@ -57,13 +62,21 @@ export function controlAround(target: EventTarget | null): Element | undefined {
 export function isTextEntry(element: Element): boolean {
   if (element instanceof HTMLTextAreaElement) return true;
   if (element instanceof HTMLInputElement) {
-    return ['text', 'search', 'email', 'url', 'tel', 'password', 'number', ''].includes(
-      element.type
-    );
+    return [
+      'text',
+      'search',
+      'email',
+      'url',
+      'tel',
+      'password',
+      'number',
+      '',
+    ].includes(element.type);
   }
   return (
     element instanceof HTMLElement &&
-    (element.isContentEditable || element.closest('[contenteditable="true"]') !== null)
+    (element.isContentEditable ||
+      element.closest('[contenteditable="true"]') !== null)
   );
 }
 
@@ -87,7 +100,11 @@ function candidates(element: Element): StoredTarget[] {
   const found: StoredTarget[] = [];
 
   const href = element.getAttribute('href');
-  if (element instanceof HTMLAnchorElement && href && !href.startsWith('javascript')) {
+  if (
+    element instanceof HTMLAnchorElement &&
+    href &&
+    !href.startsWith('javascript')
+  ) {
     found.push({ by: 'href', href });
   }
 
@@ -98,7 +115,10 @@ function candidates(element: Element): StoredTarget[] {
   }
 
   for (const attribute of element.attributes) {
-    if (!attribute.name.startsWith('data-') || UNSTABLE_DATA.test(attribute.name)) {
+    if (
+      !attribute.name.startsWith('data-') ||
+      UNSTABLE_DATA.test(attribute.name)
+    ) {
       continue;
     }
     if (attribute.value.length > 40) continue;
@@ -117,14 +137,20 @@ function candidates(element: Element): StoredTarget[] {
 }
 
 /** Whether `stored`, as a script would resolve it, reaches `element`. */
-function reaches(stored: StoredTarget, element: Element): StoredTarget | undefined {
+function reaches(
+  stored: StoredTarget,
+  element: Element
+): StoredTarget | undefined {
   const spec = toTarget(stored);
   const shown = findTargets(spec);
-  const at = shown.findIndex((entry) => entry === element || entry.contains(element));
+  const at = shown.findIndex(
+    (entry) => entry === element || entry.contains(element)
+  );
   if (at === -1) return undefined;
   if (at === 0) return stored;
   if (at > MAX_NTH) return undefined;
-  if (stored.by === 'role' || stored.by === 'text') return { ...stored, nth: at };
+  if (stored.by === 'role' || stored.by === 'text')
+    return { ...stored, nth: at };
   return undefined;
 }
 

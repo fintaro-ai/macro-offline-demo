@@ -6,11 +6,7 @@
  * `macro-demo:fintaro-lessons`. Everything stays on the page.
  */
 import { createStore } from 'solid-js/store';
-import {
-  type Lesson,
-  MAX_LESSONS,
-  readLessons,
-} from './lesson';
+import { type Lesson, MAX_LESSONS, readLessons } from './lesson';
 import { type Recorder, startRecording } from './recorder';
 
 export const LESSONS_STORAGE_KEY = 'macro-demo:fintaro-lessons';

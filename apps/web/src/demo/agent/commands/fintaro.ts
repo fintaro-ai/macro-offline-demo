@@ -5,11 +5,7 @@
  * persona or its role ("Fintaro", "Praktikant", "intern") so they never take
  * over the basic commands.
  */
-import type {
-  AgentCommand,
-  Choice,
-  CommandGroup,
-} from '../core/catalogue';
+import type { AgentCommand, Choice, CommandGroup } from '../core/catalogue';
 import { type AgentChapter, say, scene } from '../core/script';
 import { lessonScript } from '../lessons/replay';
 import { loadLessons } from '../lessons/training';
@@ -43,12 +39,7 @@ const INTRODUCE: AgentCommand = {
   build: (_params, context) => [
     scene('introduce', context.t('demo.fintaroCommandIntroduce'), [
       say(
-        personaPhrase(
-          personaOf(context),
-          'greeting',
-          context.locale,
-          context.t
-        )
+        personaPhrase(personaOf(context), 'greeting', context.locale, context.t)
       ),
     ]),
   ],
@@ -169,7 +160,15 @@ const OFFER = chapterCommand(
 const INBOX = chapterCommand(
   'fintaro-inbox',
   FINTARO_MAIL_CHAPTER,
-  ['postfach*', 'posteingang*', 'inbox', 'sortier*', 'aufraeum*', 'tidy', 'sort*'],
+  [
+    'postfach*',
+    'posteingang*',
+    'inbox',
+    'sortier*',
+    'aufraeum*',
+    'tidy',
+    'sort*',
+  ],
   'demo.fintaroCommandInbox',
   'demo.fintaroExampleInbox'
 );

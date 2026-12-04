@@ -48,7 +48,8 @@ export function exposeFintaroApi(
     lessons: () => structuredClone(unwrap(training.state.lessons)),
     replay: async (lessonId, speed) => {
       const lesson = training.find(lessonId);
-      if (!lesson) return { status: 'failed', outcomes: [], error: 'no such lesson' };
+      if (!lesson)
+        return { status: 'failed', outcomes: [], error: 'no such lesson' };
       training.setStuck(undefined);
       const result = await agent.runScript(
         lessonScript(lesson, agent.catalogue().context),

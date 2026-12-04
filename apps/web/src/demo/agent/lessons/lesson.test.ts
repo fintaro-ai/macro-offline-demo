@@ -13,7 +13,11 @@ const LESSON: Lesson = {
   title: 'Write an offer',
   startRoute: '/mail',
   steps: [
-    { kind: 'click', target: { by: 'role', role: 'button', name: 'Reply' }, label: 'click Reply' },
+    {
+      kind: 'click',
+      target: { by: 'role', role: 'button', name: 'Reply' },
+      label: 'click Reply',
+    },
     {
       kind: 'type',
       target: { by: 'role', role: 'textbox', name: 'Body' },
@@ -65,17 +69,17 @@ describe('reading lessons back from storage', () => {
       steps: [{ kind: 'type', text: 'a'.repeat(5000), label: 'l' }],
     });
     expect(long?.steps[0]).toMatchObject({ kind: 'type' });
-    expect(long?.steps[0]?.kind === 'type' && long.steps[0].text.length).toBe(2000);
+    expect(long?.steps[0]?.kind === 'type' && long.steps[0].text.length).toBe(
+      2000
+    );
   });
 });
 
 describe('repeating a lesson', () => {
   it('turns every kind of step into an agent step', () => {
-    expect(LESSON.steps.map((step) => lessonStepToAgentStep(step).kind)).toEqual([
-      'click',
-      'type',
-      'press',
-    ]);
+    expect(
+      LESSON.steps.map((step) => lessonStepToAgentStep(step).kind)
+    ).toEqual(['click', 'type', 'press']);
     expect(
       lessonStepToAgentStep({ kind: 'navigate', route: '/tasks' }).kind
     ).toBe('navigate');
