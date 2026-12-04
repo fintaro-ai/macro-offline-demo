@@ -563,7 +563,8 @@ entry point must do the same or check `DEMO_TOOLS`.
   `suche.ts`, `einstellungen.ts`, `onboarding.ts`; commands in
   `commands/arbeit.ts`): open a document, add a line and comment it; open
   Release 4.3 and change a task's status; move a deal and leave a note at the
-  customer; search and open a hit; switch the colour scheme and restore it;
+  customer; search a document and a customer's name and open a hit; switch
+  the colour scheme and restore it;
   where onboarding starts. Each chapter alternates the value it changes
   (status, deal stage, colour scheme), so it also works on a second run. The
   commands are "open document <name>", "move deal <company> [to <stage>]",
@@ -577,7 +578,10 @@ entry point must do the same or check `DEMO_TOOLS`.
   the document's end (caret behind the last character, then a `beforeinput`
   "insertParagraph" as the browser sends it: the editor leaves Enter to the
   browser on phones). The language is not switched by a chapter (the page
-  reloads and a run has no resume); "Switch to English" does it.
+  reloads and a run has no resume); "Switch to English" does it. A run
+  stopped midway leaves the screen as it is, so each chapter starts from
+  there: the projects chapter switches a board back to the list, and the CRM
+  chapter reopens the pipeline when its table shows no rows (Known gaps).
 - **Communication chapters** (`scripts/e-mail.ts`, `kanaele.ts`, `kalender.ts`,
   `ki-assistent.ts`, with the shared steps in `mail-steps.ts`,
   `channel-steps.ts`, `calendar-steps.ts`; commands in `commands/kommunikation.ts`):
@@ -718,6 +722,14 @@ no parked mobile dock views (a performance experiment).
 - The CRM pipeline's table lists nine deals whose companies are not in
   `seed/world.ts` ("Unknown company"); only the companies of the world can be
   named by the command "move deal".
+- A pipeline table that was shown, left for the board and shown again can
+  come back without its rows (header and sums only), for a visitor too;
+  leaving the pipeline and opening it again fills it. The cause is in the
+  app's table, not in the demo backend, and is not patched; the CRM chapter
+  and "move deal" reopen the pipeline when that happens (`dealTableSteps`).
+- The discussion composer logs an editor error ("update listeners are
+  endlessly enqueueing more updates") at the 101st typed character, with a
+  real keyboard too; the chapters' notes and comments stay shorter.
 - Workers do not see the page's network patches. The app's own workers only
   fetch same-origin assets; a domain that starts a worker passes it blob URLs.
 - The browser GraphQL cache is off in demo builds (no SharedWorker or OPFS

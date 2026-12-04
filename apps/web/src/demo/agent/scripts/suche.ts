@@ -69,6 +69,9 @@ function build(context: ScriptContext): AgentScene[] {
   const title = /(preisliste|price list) 2027/i;
   // The best hit is the first result; its title is split by the highlight.
   const hit = searchHit(context, title);
+  // A customer's name finds what the areas hold about the customer.
+  const customer = 'Donautal';
+  const customerHit = searchHit(context, /donautal/i);
 
   return [
     scene('search', t('demo.agentSearchSceneSearch'), [
@@ -87,6 +90,19 @@ function build(context: ScriptContext): AgentScene[] {
       }),
       moveTo(hit),
       say(t('demo.agentSearchHits')),
+    ]),
+    scene('broad', t('demo.agentSearchSceneBroad'), [
+      ...searchSteps(context, customer, {
+        type: say(t('demo.agentSearchBroad', { query: customer })),
+      }),
+      assert({
+        check: (screen) =>
+          /donautal/i.test(screen.find(customerHit)?.textContent ?? ''),
+        message: 'hits for the customer',
+        retries: 3,
+      }),
+      moveTo(customerHit),
+      say(t('demo.agentSearchBroadHits')),
     ]),
     scene('open', t('demo.agentSearchSceneOpen'), [
       ...searchSteps(context, query),

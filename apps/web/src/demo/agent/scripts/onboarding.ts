@@ -38,6 +38,7 @@ function build(context: ScriptContext): AgentScene[] {
           })
         ),
         say(t('demo.agentOnboardInviteTouch')),
+        say(t('demo.agentOnboardInvited')),
       ]
     : [
         click(byData('sidebar-next-item', 'settings'), {
@@ -49,6 +50,7 @@ function build(context: ScriptContext): AgentScene[] {
           byRole('button', t('settingsNav.inviteTeam'), { within: ASIDE })
         ),
         say(t('demo.agentOnboardInvite')),
+        say(t('demo.agentOnboardInvited')),
       ];
   const onboarding = byRole('button', t('demo.panelOnboarding'), {
     contains: true,
@@ -75,6 +77,7 @@ function build(context: ScriptContext): AgentScene[] {
       say(t('demo.agentOnboardClara')),
       press('Escape'),
       waitFor({ gone: language }),
+      say(t('demo.agentOnboardChecklist')),
       say(t('demo.agentOnboardDone')),
     ]),
   ];

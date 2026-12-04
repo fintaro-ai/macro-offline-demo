@@ -408,6 +408,7 @@ export default {
   agentChapterSearchSummary:
     'Search for a document across the whole workspace and open it from the hits.',
   agentSearchSceneSearch: 'Search',
+  agentSearchSceneBroad: 'One search for everything',
   agentSearchSceneOpen: 'Open a hit',
   agentSearchIntro:
     'One search covers documents, mail, channels and tasks. I open it from the sidebar.',
@@ -415,6 +416,10 @@ export default {
     'One search covers documents, mail, channels and tasks. I open it from the bar at the bottom.',
   agentSearchType: 'I search for “{{query}}”.',
   agentSearchHits: 'The hits appear while I type, the best one first.',
+  agentSearchBroad:
+    'A customer’s name works just as well. I search for “{{query}}”.',
+  agentSearchBroadHits:
+    'The channel, the offer, the mail and the open task appear in one list. Nobody has to remember where something was filed.',
   agentSearchOpen: 'I open the best hit.',
   agentSearchRecap: 'Searched for “{{query}}” and opened the hit',
   agentSearchDone:
@@ -436,10 +441,14 @@ export default {
   agentSettingsRecapMode: 'Colour scheme: {{mode}}',
   agentSettingsRestore: 'I put the colour scheme back as I found it.',
   agentSettingsRestored: 'Back to where we started.',
+  agentSettingsPersonal:
+    'The choice applies to you alone; your colleagues keep theirs.',
   agentSettingsLanguageIntro:
     'The language has its own control. I open the demo controls.',
   agentSettingsLanguage:
     'Here you switch between German and English. The page reloads, so I leave it to you or to the request “switch to English”.',
+  agentSettingsLanguageWorld:
+    'The demo’s content follows the language: documents, mail and tasks are there in both.',
   agentChapterOnboardTitle: 'Onboarding',
   agentChapterOnboardSummary:
     'Where a new colleague’s start begins: the setup card, the invitation and the demo’s own onboarding.',
@@ -454,10 +463,14 @@ export default {
     'Colleagues are invited in the settings, under “Invite team”.',
   agentOnboardInviteTouch:
     'Colleagues are invited in the settings, under “Members”.',
+  agentOnboardInvited:
+    'Whoever is invited receives an e-mail and sets up inbox, tools and team in a few steps.',
   agentOnboardDemo:
     'This demo has its own onboarding as a new colleague. It is in the demo controls.',
   agentOnboardClara:
     'Here you start it again from the beginning. I do not start it myself, so you stay in this session.',
+  agentOnboardChecklist:
+    'On the first day a checklist in Drive lists what comes next, so nothing depends on someone remembering it.',
   agentOnboardDone: 'That is where the start of a new colleague begins.',
   agentCommandOpenDocument: 'Open a document',
   agentExampleOpenDocument: 'Open the document Price list 2027',

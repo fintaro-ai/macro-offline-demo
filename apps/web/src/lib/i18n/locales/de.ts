@@ -5112,6 +5112,7 @@ export default {
     agentChapterSearchSummary:
       'Ein Dokument im ganzen Arbeitsbereich suchen und aus den Treffern öffnen.',
     agentSearchSceneSearch: 'Suchen',
+    agentSearchSceneBroad: 'Eine Suche für alles',
     agentSearchSceneOpen: 'Treffer öffnen',
     agentSearchIntro:
       'Eine Suche deckt Dokumente, E-Mails, Kanäle und Aufgaben ab. Ich öffne sie über die Seitenleiste.',
@@ -5120,6 +5121,10 @@ export default {
     agentSearchType: 'Ich suche nach „{{query}}“.',
     agentSearchHits:
       'Die Treffer erscheinen schon beim Tippen, der beste zuerst.',
+    agentSearchBroad:
+      'Ein Kundenname funktioniert genauso. Ich suche nach „{{query}}“.',
+    agentSearchBroadHits:
+      'Kanal, Angebot, E-Mail und die offene Aufgabe stehen in einer Liste. Niemand muss sich merken, wo etwas abgelegt wurde.',
     agentSearchOpen: 'Ich öffne den besten Treffer.',
     agentSearchRecap: 'Nach „{{query}}“ gesucht und den Treffer geöffnet',
     agentSearchDone:
@@ -5142,10 +5147,14 @@ export default {
     agentSettingsRestore:
       'Ich stelle das Farbschema so wieder her, wie ich es vorgefunden habe.',
     agentSettingsRestored: 'Wieder wie zu Beginn.',
+    agentSettingsPersonal:
+      'Die Wahl gilt nur für Sie; Ihre Kolleginnen und Kollegen behalten ihre eigene.',
     agentSettingsLanguageIntro:
       'Die Sprache hat einen eigenen Schalter. Ich öffne die Demo-Steuerung.',
     agentSettingsLanguage:
       'Hier wechseln Sie zwischen Deutsch und Englisch. Die Seite lädt dabei neu, deshalb überlasse ich es Ihnen oder der Bitte „Wechsle auf Englisch“.',
+    agentSettingsLanguageWorld:
+      'Die Inhalte der Demo wechseln mit der Sprache: Dokumente, E-Mails und Aufgaben gibt es in beiden.',
     agentChapterOnboardTitle: 'Onboarding',
     agentChapterOnboardSummary:
       'Wo der Start einer neuen Kollegin oder eines neuen Kollegen beginnt: die Einrichtungskarte, die Einladung und das Onboarding der Demo.',
@@ -5160,10 +5169,14 @@ export default {
       'Kolleginnen und Kollegen laden Sie in den Einstellungen ein, unter „Team einladen“.',
     agentOnboardInviteTouch:
       'Kolleginnen und Kollegen laden Sie in den Einstellungen ein, unter „Mitglieder“.',
+    agentOnboardInvited:
+      'Wer eingeladen wird, erhält eine E-Mail und richtet in wenigen Schritten Postfach, Werkzeuge und Team ein.',
     agentOnboardDemo:
       'Diese Demo hat ein eigenes Onboarding als neue Kollegin. Es liegt in der Demo-Steuerung.',
     agentOnboardClara:
       'Hier starten Sie es von vorn. Ich starte es nicht selbst, damit Sie in dieser Sitzung bleiben.',
+    agentOnboardChecklist:
+      'Am ersten Tag zeigt eine Checkliste in Drive, was als Nächstes ansteht. So hängt nichts davon ab, dass jemand daran denkt.',
     agentOnboardDone:
       'Hier beginnt der Start einer neuen Kollegin oder eines neuen Kollegen.',
     agentCommandOpenDocument: 'Dokument öffnen',
