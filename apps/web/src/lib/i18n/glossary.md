@@ -56,7 +56,7 @@ Address: formal Sie.
 | booking link (also "event type") | Neuer Buchungslink |
 | schedule (availability) | Zeitplan bearbeiten |
 | availability | Verfügbarkeit |
-| cancel (a booking; a dialog's dismiss stays Abbrechen) | Buchung absagen |
+| cancel a booking (host; a guest storniert, a dialog's dismiss stays Abbrechen) | Buchung absagen |
 | reschedule | Wird verschoben… |
 | busy (calendar) | Belegt |
 

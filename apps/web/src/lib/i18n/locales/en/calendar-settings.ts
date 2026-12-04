@@ -1,10 +1,12 @@
 export default {
   title: 'Calendar',
-  description: 'Manage your connected accounts, calendar visibility, colors, and which calendars make you busy.',
+  description:
+    'Manage your connected accounts, calendar visibility, colors, and which calendars make you busy.',
   loadingConnections: 'Loading calendar connections…',
   busySaveError: 'Could not save which calendars make you busy',
   connectedCalendars: 'Connected calendars',
-  connectedCalendarsHint: 'Connect your accounts, choose which calendars appear in Macro, and which ones make you busy.',
+  connectedCalendarsHint:
+    'Connect your accounts, choose which calendars appear in Macro, and which ones make you busy.',
   calendarAccounts: 'Calendar accounts',
   keepTogether: 'Keep work and personal calendars together.',
   giveAccess: 'Give Macro access to {{email}}.',
@@ -24,15 +26,18 @@ export default {
   colorFor: 'Color for {{name}} ({{email}})',
   busy: 'Busy',
   countsAsBusy: '{{name}} counts as busy',
-  busyExplainer: 'Calendar colors follow your account. Visibility and the account default color are saved in this browser. Busy is saved to your account: events on a Busy calendar block your booking links and your availability, shown or hidden. Turn Busy off for a calendar that isn\'t your schedule, such as a coworker\'s you follow. Meetings you\'re invited to, or organize with guests, still count unless you decline them.',
+  busyExplainer:
+    "Calendar colors follow your account. Visibility and the account default color are saved in this browser. Busy is saved to your account: events on a Busy calendar block your booking links and your availability, shown or hidden. Turn Busy off for a calendar that isn't your schedule, such as a coworker's you follow. Meetings you're invited to, or organize with guests, still count unless you decline them.",
   busyLoadError: 'Could not load which calendars make you busy.',
   sidebar: 'Sidebar',
   nextMeetingCountdown: 'Next meeting countdown',
-  nextMeetingCountdownHint: 'Count down to your next meeting on the sidebar\'s Calendar icon, and show Now while one is happening.',
+  nextMeetingCountdownHint:
+    "Count down to your next meeting on the sidebar's Calendar icon, and show Now while one is happening.",
   turnedOff: 'Calendar turned off',
   turnOffError: 'Failed to turn off calendar. Please try again.',
   turnOffTitle: 'Turn off calendar',
-  turnOffBody: 'Turn off calendar for {{email}}? Macro deletes its copy of these events and gives up calendar access. Your calendar at the provider is untouched and email keeps syncing, but turning calendar back on means granting access again.',
+  turnOffBody:
+    'Turn off calendar for {{email}}? Macro deletes its copy of these events and gives up calendar access. Your calendar at the provider is untouched and email keeps syncing, but turning calendar back on means granting access again.',
   turningOffProgress: 'Turning off calendar and removing synced events…',
   cancel: 'Cancel',
   turningOff: 'Turning off…',

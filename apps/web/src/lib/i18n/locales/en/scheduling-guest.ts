@@ -11,8 +11,10 @@ export default {
   chooseMeeting: 'Choose a meeting',
   noBookableEvents: 'There are no bookable events right now.',
   loadTimesError: 'Could not load replacement times.',
-  rescheduleRefused: 'Your host’s calendar couldn’t take the new time. Your booking stays at its original time.',
-  rescheduleError: 'Could not reschedule this meeting. Refresh before trying again.',
+  rescheduleRefused:
+    'Your host’s calendar couldn’t take the new time. Your booking stays at its original time.',
+  rescheduleError:
+    'Could not reschedule this meeting. Refresh before trying again.',
   chooseNewTime: 'Choose a new time',
   yourTimeZone: 'Your time zone',
   date: 'Date',
@@ -26,8 +28,10 @@ export default {
   slowTitle: 'Still finishing your booking',
   pausedTitle: 'We couldn’t finish your booking yet',
   finishingHint: 'This takes a moment. Keep this page open.',
-  slowHint: 'This is taking longer than usual. Keep this page open and check your connection.',
-  pausedHint: 'Your time may already be held. Check your connection, then try again. Trying again never books twice.',
+  slowHint:
+    'This is taking longer than usual. Keep this page open and check your connection.',
+  pausedHint:
+    'Your time may already be held. Check your connection, then try again. Trying again never books twice.',
   selectedTime: 'Your selected time',
   bookingProgress: 'Booking progress',
   stepDateTime: 'Date & time',
@@ -52,7 +56,10 @@ export default {
   refresh: 'Refresh',
   checkingCalendars: 'Checking calendars…',
   noTimesChooseAnother: 'No times available. Please choose another date.',
-  availabilityLoadError: 'Availability could not be loaded. Please retry or contact the host.',
-  incompleteResponse: 'The booking response is incomplete. Retry the original request.',
-  requestRejected: 'The request was not accepted. Check your details and refresh availability before trying again.',
+  availabilityLoadError:
+    'Availability could not be loaded. Please retry or contact the host.',
+  incompleteResponse:
+    'The booking response is incomplete. Retry the original request.',
+  requestRejected:
+    'The request was not accepted. Check your details and refresh availability before trying again.',
 };

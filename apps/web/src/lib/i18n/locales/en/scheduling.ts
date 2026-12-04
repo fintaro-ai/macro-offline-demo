@@ -1,15 +1,18 @@
 export default {
   title: 'Scheduling',
   tabLinks: 'Booking links',
-  tabLinksHint: 'Create a link, set your availability, and let people book time with you.',
+  tabLinksHint:
+    'Create a link, set your availability, and let people book time with you.',
   tabAvailability: 'Availability',
-  tabAvailabilityHint: 'Set your working hours and make exceptions for specific dates.',
+  tabAvailabilityHint:
+    'Set your working hours and make exceptions for specific dates.',
   tabBookings: 'Bookings',
   tabBookingsHint: 'Upcoming and past meetings booked through your links.',
   tabInsights: 'Insights',
   tabInsightsHint: 'Understand how your booking links are being used.',
   tabPage: 'Booking page',
-  tabPageHint: 'Customize your public booking page, preview it, and share its link.',
+  tabPageHint:
+    'Customize your public booking page, preview it, and share its link.',
   aboutTab: 'About {{tab}}',
   loadingTab: 'Loading {{tab}}…',
   navigation: 'Scheduling navigation',
@@ -93,10 +96,12 @@ export default {
   schedulingType: 'Scheduling type',
   teamHosts: 'Team hosts',
   teamHostsHint: 'Hosts need a connected calendar.',
-  removeFormerMembers: 'Remove former team members from the selected hosts before saving.',
+  removeFormerMembers:
+    'Remove former team members from the selected hosts before saving.',
   addQuestion: 'Add a question',
   enabled: 'Enabled',
-  legacyPaused: 'This legacy link is paused until automatic confirmation is enabled.',
+  legacyPaused:
+    'This legacy link is paused until automatic confirmation is enabled.',
   useAutoConfirmation: 'Use automatic confirmation',
   nameEmailCollected: 'Name and email are always collected.',
   cancel: 'Cancel',
@@ -129,14 +134,18 @@ export default {
   ruleNotice: '{{amount}} notice',
   ruleAhead: '{{amount}} ahead',
   ruleInterval: '{{amount}} interval',
-  rulePerDay: { one: '{{count}} booking per day', other: '{{count}} bookings per day' },
+  rulePerDay: {
+    one: '{{count}} booking per day',
+    other: '{{count}} bookings per day',
+  },
   noCustomRules: 'No custom rules',
   unitAuto: 'Auto',
   decreaseValue: 'Decrease {{label}}',
   increaseValue: 'Increase {{label}}',
-  valueInUnits: 'Value in {{unit}}. Values save in whole {{base}}. Amounts round to unit precision.',
+  valueInUnits:
+    'Value in {{unit}}. Values save in whole {{base}}. Amounts round to unit precision.',
   defaultScheduleName: 'Working hours',
-  defaultLinkTitle: '{{name}}\'s Booking Link',
+  defaultLinkTitle: "{{name}}'s Booking Link",
   defaultLinkTitleOwn: 'My Booking Link',
   defaultLinkDescription: 'Book a meeting with {{name}}',
   defaultLinkDescriptionOwn: 'Book a meeting',
@@ -144,7 +153,10 @@ export default {
   scheduleBadZone: 'Choose a valid time zone.',
   rangeEndsAfterStart: 'Each time range must end after it starts.',
   rangesOverlap: 'Time ranges cannot overlap.',
-  maxTimeOff: { one: 'Use at most {{count}} time-off range per day.', other: 'Use at most {{count}} time-off ranges per day.' },
+  maxTimeOff: {
+    one: 'Use at most {{count}} time-off range per day.',
+    other: 'Use at most {{count}} time-off ranges per day.',
+  },
   hoursOverlapTimeOff: 'Available hours and time off cannot overlap.',
   oneOverridePerDate: 'Use only one override per date.',
   eventNeedsTitle: 'Give this event a title.',
@@ -155,7 +167,8 @@ export default {
   intervalRange: 'Time-slot interval must be 5–480 minutes.',
   horizonRange: 'Booking window must be 1–365 days.',
   bufferRange: 'Buffers and notice must be between 0 and {{max}} minutes.',
-  horizonBeyondNotice: 'The booking window must extend beyond the notice period.',
+  horizonBeyondNotice:
+    'The booking window must extend beyond the notice period.',
   dailyLimitRange: 'Daily limit must be 1–100 bookings.',
   questionNeedsLabel: 'Every booking question needs a label.',
   everyDay: 'Every day',
@@ -175,14 +188,21 @@ export default {
   dayHours: '{{day}}: {{hours}}',
   additionalHours: 'Additional hours',
   moreInPreview: { other: '+{{count}} more in preview' },
-  bookingLinkCount: { one: '{{count}} booking link', other: '{{count}} booking links' },
-  dateExceptionCount: { one: '{{count}} date exception', other: '{{count}} date exceptions' },
+  bookingLinkCount: {
+    one: '{{count}} booking link',
+    other: '{{count}} booking links',
+  },
+  dateExceptionCount: {
+    one: '{{count}} date exception',
+    other: '{{count}} date exceptions',
+  },
   scheduleActions: 'Schedule actions',
   schedule: 'Schedule',
   closeScheduleActions: 'Close schedule actions',
   scheduleInUse: 'Schedule is in use',
   deleteScheduleQuestion: 'Delete schedule?',
-  moveLinksBeforeDelete: 'Move {{links}} to another schedule before deleting this one.',
+  moveLinksBeforeDelete:
+    'Move {{links}} to another schedule before deleting this one.',
   deleteNamedConfirm: 'Delete “{{name}}”? This cannot be undone.',
   gotIt: 'Got it',
   deleteSchedule: 'Delete schedule',
@@ -197,16 +217,22 @@ export default {
   override: 'Override',
   availableBar: '{{date}}, available, {{hours}}',
   unavailableBar: '{{date}}, unavailable, {{hours}}',
-  rangeOvernight: 'Each time range must end after it starts. Use separate ranges for overnight hours.',
-  rangeOverlapsExisting: 'These hours overlap an existing range. Adjust the times or merge the overlapping ranges.',
-  maxRangesPerDay: { one: 'Use at most {{count}} time range per day.', other: 'Use at most {{count}} time ranges per day.' },
+  rangeOvernight:
+    'Each time range must end after it starts. Use separate ranges for overnight hours.',
+  rangeOverlapsExisting:
+    'These hours overlap an existing range. Adjust the times or merge the overlapping ranges.',
+  maxRangesPerDay: {
+    one: 'Use at most {{count}} time range per day.',
+    other: 'Use at most {{count}} time ranges per day.',
+  },
   scheduleNameTooLong: 'Use at most 100 characters for the schedule name.',
   eachWeekdayOnce: 'Include each weekday exactly once.',
   maxOverrides: 'Use at most 366 date overrides.',
   validOverrideDates: 'Choose a valid date for every override.',
   chooseWeekday: 'Choose a weekday.',
   chooseOverrideDate: 'Choose a valid override date.',
-  maxOverridesRemove: 'Use at most 366 date overrides. Remove an override before adding another.',
+  maxOverridesRemove:
+    'Use at most 366 date overrides. Remove an override before adding another.',
   currentlyUnavailable: 'Currently unavailable: {{hours}}.',
   currentlyAvailable: 'Currently available: {{hours}}.',
   selectRangeAgain: 'Select a valid range again.',
@@ -219,7 +245,8 @@ export default {
   overlapsUnavailable: 'This selection overlaps unavailable hours ({{hours}}).',
   overlapsAvailable: 'This selection overlaps available hours ({{hours}}).',
   scheduleDetails: 'Schedule details',
-  clearScheduleHint: 'Clear weekly hours and date exceptions from this draft. Save to apply.',
+  clearScheduleHint:
+    'Clear weekly hours and date exceptions from this draft. Save to apply.',
   clearSchedule: 'Clear schedule',
   timeZone: 'Time zone',
   timeFormat: 'Time format',
@@ -228,11 +255,13 @@ export default {
   addDayHours: 'Add {{day}} hours',
   repeatsWeekly: 'Repeats every week. Date exceptions stay unchanged.',
   applyWeeklyHours: 'Apply weekly hours',
-  notSetHint: 'Not set is blank and non-bookable. Add unavailable hours to mark explicit time off.',
+  notSetHint:
+    'Not set is blank and non-bookable. Add unavailable hours to mark explicit time off.',
   calendarPreview: 'Calendar preview',
   previousMonth: 'Previous month',
   nextMonth: 'Next month',
-  calendarPreviewHint: 'Select dates to add an exception. Select a weekday heading to edit recurring hours.',
+  calendarPreviewHint:
+    'Select dates to add an exception. Select a weekday heading to edit recurring hours.',
   dateExceptionsHint: 'Different hours or time off on specific dates.',
   addException: 'Add exception',
   noExceptions: 'No exceptions. Every date follows your weekly hours.',
@@ -252,23 +281,34 @@ export default {
   startTimeN: 'Start time {{number}}',
   endTimeN: 'End time {{number}}',
   noHoursSet: 'No hours set. This time will be blank and non-bookable.',
-  mixedHours: 'These dates have different hours. Add hours to replace them together.',
+  mixedHours:
+    'These dates have different hours. Add hours to replace them together.',
   breaksHint: 'For breaks, turn off All day and use separate time ranges.',
-  finishLastRange: 'Finish the last range and leave room for another full hour.',
+  finishLastRange:
+    'Finish the last range and leave room for another full hour.',
   addHours: 'Add hours',
-  exceptionHint: 'Set different hours or time off without changing your weekly hours.',
+  exceptionHint:
+    'Set different hours or time off without changing your weekly hours.',
   exceptionDate: 'Exception date',
   datesToEdit: 'Dates to edit',
-  allSelectedDates: { one: 'All {{count}} selected date', other: 'All {{count}} selected dates' },
+  allSelectedDates: {
+    one: 'All {{count}} selected date',
+    other: 'All {{count}} selected dates',
+  },
   clearSelectedHours: 'Clear selected hours',
-  clearSelectedHoursHint: 'Leave these dates blank and non-bookable instead of using weekly hours',
-  applyToDates: { one: 'Apply to {{count}} date', other: 'Apply to {{count}} dates' },
+  clearSelectedHoursHint:
+    'Leave these dates blank and non-bookable instead of using weekly hours',
+  applyToDates: {
+    one: 'Apply to {{count}} date',
+    other: 'Apply to {{count}} dates',
+  },
   applyException: 'Apply exception',
   apply: 'Apply',
   backToAvailabilityLong: 'Back to availability',
   availability: 'Availability',
   aboutAvailability: 'About availability',
-  aboutAvailabilityHint: 'Set your available hours and make exceptions for specific dates.',
+  aboutAvailabilityHint:
+    'Set your available hours and make exceptions for specific dates.',
   available: 'Available',
   scheduleName: 'Schedule name',
   chooseAvailabilityMonth: 'Choose availability month',
@@ -311,17 +351,20 @@ export default {
   horizonPlus: '30 days+ (exact value {{value}})',
   meetingTimesGuestsChoose: 'Meeting times guests can choose',
   bookingRange: 'Booking range',
-  bookingRangeHint: 'Left: how soon a meeting can start after booking. Right: how many days ahead guests can book.',
-  earliestQuestion: 'What\'s the earliest someone can book?',
-  latestQuestion: 'What\'s the latest someone can book?',
+  bookingRangeHint:
+    'Left: how soon a meeting can start after booking. Right: how many days ahead guests can book.',
+  earliestQuestion: "What's the earliest someone can book?",
+  latestQuestion: "What's the latest someone can book?",
   earliestBookingTime: 'Earliest booking time',
   latestBookingTime: 'Latest booking time',
   bookingFrequency: 'Booking frequency',
-  slotIntervalHint: 'Spacing between the meeting start times guests can choose.',
+  slotIntervalHint:
+    'Spacing between the meeting start times guests can choose.',
   presetMinutes: { other: '{{count}} mins' },
   dailyLimitHint: 'The maximum meetings guests can book each day.',
   noLimit: 'No limit',
-  buffersHint: 'Add time before a meeting to prepare or after one to take a break.',
+  buffersHint:
+    'Add time before a meeting to prepare or after one to take a break.',
   beforeEachMeeting: 'Before each meeting',
   afterEachMeeting: 'After each meeting',
   durationHours: 'Duration hours',
@@ -349,23 +392,28 @@ export default {
   introduction: 'Introduction',
   introductionPlaceholder: 'Add an introduction for your guests',
   saveBookingPageQuestion: 'Save booking page changes?',
-  saveBookingPageHint: 'Your booking page has unsaved changes. Save them before leaving, or discard them.',
+  saveBookingPageHint:
+    'Your booking page has unsaved changes. Save them before leaving, or discard them.',
   keepEditing: 'Keep editing',
   discard: 'Discard',
   setValue: 'Set value',
-  sliderHintMinutes: 'Arrow keys adjust by one minute. The manual input below accepts exact values.',
-  sliderHintDays: 'Arrow keys adjust by one day. The manual input below accepts exact values.',
+  sliderHintMinutes:
+    'Arrow keys adjust by one minute. The manual input below accepts exact values.',
+  sliderHintDays:
+    'Arrow keys adjust by one day. The manual input below accepts exact values.',
   scaledTime: 'Scaled time.',
   custom: 'Custom',
   exactValueOf: '{{label}} exact value',
-  durationEntryHint: 'Enter whole hours and minutes, for example 1 hour 30 mins. Numbers without units mean minutes.',
+  durationEntryHint:
+    'Enter whole hours and minutes, for example 1 hour 30 mins. Numbers without units mean minutes.',
   valueWithExact: '{{value}}, exact value {{exact}}',
   setupProgress: 'Booking setup progress',
   stepOf: 'Step {{position}} of {{total}}: {{heading}}',
   jumpToStep: 'Jump to step',
   jumpToStepCurrent: 'Jump to step, current step {{position}} of {{total}}',
   stepN: 'Step {{number}}: {{heading}}',
-  removeFormerHostsFirst: 'Remove former team members from the selected hosts before saving.',
+  removeFormerHostsFirst:
+    'Remove former team members from the selected hosts before saving.',
   saveLinkError: 'Could not save this booking link.',
   latestChangesUnsaved: 'Your latest changes still need to be saved.',
   saveBookingPageError: 'Could not save your booking page.',
@@ -380,7 +428,8 @@ export default {
   tabCancelled: 'Cancelled',
   tabNeedsAttention: 'Needs attention',
   allBookingLinks: 'All booking links',
-  needsAttentionHint: 'These bookings are awaiting calendar synchronization or need help. They are not confirmed meetings.',
+  needsAttentionHint:
+    'These bookings are awaiting calendar synchronization or need help. They are not confirmed meetings.',
   noMatchingBookings: 'No matching bookings',
   noBookingsNeedAttention: 'No bookings need attention',
   noUpcomingBookings: 'No upcoming bookings',
@@ -395,7 +444,10 @@ export default {
   bookingsUpToDate: 'Your bookings are up to date.',
   clearFilters: 'Clear filters',
   calendarHost: 'Calendar host',
-  bookingsFooter: { one: '{{count}} booking · Times shown in {{zone}}', other: '{{count}} bookings · Times shown in {{zone}}' },
+  bookingsFooter: {
+    one: '{{count}} booking · Times shown in {{zone}}',
+    other: '{{count}} bookings · Times shown in {{zone}}',
+  },
   bookingStatus: 'Booking status',
   statusUnconfirmed: 'Unconfirmed',
   statusNotOnCalendar: 'Not on calendar',
@@ -455,17 +507,25 @@ export default {
   attendanceFor: 'Attendance for {{name}}',
   attendanceAuto: 'Automatic / not recorded',
   noResponse: 'No response',
-  abandonedOwn: 'This booking couldn’t be added to your calendar, so it isn’t confirmed. Cancel it to free the time.',
-  abandonedHost: 'This booking couldn’t be added to the host’s calendar, so it isn’t confirmed. A host can cancel it to free the time.',
-  syncFailedHint: 'Calendar synchronization failed. This booking is not confirmed. Contact support before creating a replacement to avoid duplicate calendar events.',
-  syncingHint: 'This booking is still being synchronized with the calendar. It will appear in Upcoming once it is confirmed.',
+  abandonedOwn:
+    'This booking couldn’t be added to your calendar, so it isn’t confirmed. Cancel it to free the time.',
+  abandonedHost:
+    'This booking couldn’t be added to the host’s calendar, so it isn’t confirmed. A host can cancel it to free the time.',
+  syncFailedHint:
+    'Calendar synchronization failed. This booking is not confirmed. Contact support before creating a replacement to avoid duplicate calendar events.',
+  syncingHint:
+    'This booking is still being synchronized with the calendar. It will appear in Upcoming once it is confirmed.',
   lastChanged: 'Last changed {{date}}',
   disconnectedAccount: 'Disconnected account',
   primaryAccount: 'Primary account',
-  accountGone: 'This account is no longer connected. Choose another account for bookings.',
-  accountNoVideo: '{{account}} can\'t add video meetings. Choose a Macro call or a custom location.',
-  calendarAccountHint: 'Bookings are added to this account\'s calendar, and invitations come from its address. Busy times on all your connected calendars still count.',
-  reconnectAccount: 'Reconnect {{account}} in Settings → Calendar. Until then this link offers no times.',
+  accountGone:
+    'This account is no longer connected. Choose another account for bookings.',
+  accountNoVideo:
+    "{{account}} can't add video meetings. Choose a Macro call or a custom location.",
+  calendarAccountHint:
+    "Bookings are added to this account's calendar, and invitations come from its address. Busy times on all your connected calendars still count.",
+  reconnectAccount:
+    'Reconnect {{account}} in Settings → Calendar. Until then this link offers no times.',
   seriesScheduled: 'Scheduled',
   seriesCompleted: 'Completed',
   seriesRescheduled: 'Rescheduled',
@@ -475,7 +535,8 @@ export default {
   fromLastPeriod: 'from last period',
   eventTrends: 'Event trends',
   visibleSeries: 'Visible chart series',
-  trendsChartLabel: 'Event trends chart. Use left and right arrow keys to explore dates.',
+  trendsChartLabel:
+    'Event trends chart. Use left and right arrow keys to explore dates.',
   dailyTotals: 'Daily booking totals and outcomes',
   seriesValue: '{{label}}: {{value}}',
   viewDailyData: 'View daily data',
@@ -496,32 +557,46 @@ export default {
   loadingInsights: 'Loading booking insights…',
   events: 'Events',
   totalEvents: 'Total events',
-  totalEventsDef: 'Bookings starting in this period, including pending and cancelled bookings. Failed and processing requests are excluded.',
+  totalEventsDef:
+    'Bookings starting in this period, including pending and cancelled bookings. Failed and processing requests are excluded.',
   eventsCompleted: 'Events completed',
-  eventsCompletedDef: 'Confirmed bookings that have ended, excluding no-shows. Completion alone does not prove attendance.',
+  eventsCompletedDef:
+    'Confirmed bookings that have ended, excluding no-shows. Completion alone does not prove attendance.',
   eventsRescheduled: 'Events rescheduled',
-  eventsRescheduledDef: 'Bookings starting in this period with at least one recorded reschedule. Each booking is counted once.',
+  eventsRescheduledDef:
+    'Bookings starting in this period with at least one recorded reschedule. Each booking is counted once.',
   eventsCancelled: 'Events cancelled',
-  eventsCancelledDef: 'Cancelled bookings with a scheduled start in this period.',
+  eventsCancelledDef:
+    'Cancelled bookings with a scheduled start in this period.',
   performance: 'Performance',
   hoursInMeetings: 'Hours in meetings',
-  hoursInMeetingsDef: 'Total scheduled duration of completed events. Actual call duration is not tracked.',
+  hoursInMeetingsDef:
+    'Total scheduled duration of completed events. Actual call duration is not tracked.',
   unitHrs: 'hrs',
   averageDuration: 'Average duration',
-  averageDurationDef: 'Average scheduled duration of confirmed bookings starting in this period, in minutes.',
+  averageDurationDef:
+    'Average scheduled duration of confirmed bookings starting in this period, in minutes.',
   unitMin: 'min',
-  hostNoShowDef: 'Bookings marked as a host no-show or detected from human participation in a tracked Macro call. Unknown attendance is not a no-show.',
-  guestNoShowDef: 'Bookings marked as a guest no-show or detected from human participation in a tracked Macro call. Unknown attendance is not a no-show.',
-  noInsightBookings: 'No bookings match this period and these filters. Try another date range or clear the filters.',
+  hostNoShowDef:
+    'Bookings marked as a host no-show or detected from human participation in a tracked Macro call. Unknown attendance is not a no-show.',
+  guestNoShowDef:
+    'Bookings marked as a guest no-show or detected from human participation in a tracked Macro call. Unknown attendance is not a no-show.',
+  noInsightBookings:
+    'No bookings match this period and these filters. Try another date range or clear the filters.',
   popularEventTypes: 'Popular event types',
   popularEventTypesHint: 'Number of bookings by event type',
   noEventTypesBooked: 'No event types booked in this period.',
   bookingsByHost: 'Bookings by host',
-  bookingsByHostHint: 'Collective bookings count toward each participating host',
+  bookingsByHostHint:
+    'Collective bookings count toward each participating host',
   noHostBookings: 'No hosts with bookings in this period.',
-  insightsFootnote: 'Compared with {{from}} – {{to}}. All charts use the booking’s current start date in {{zone}}. A booking can be both rescheduled and completed or cancelled.',
+  insightsFootnote:
+    'Compared with {{from}} – {{to}}. All charts use the booking’s current start date in {{zone}}. A booking can be both rescheduled and completed or cancelled.',
   comparisonNew: 'New',
-  hourTip: { one: '{{hour}}: {{count}} booking', other: '{{hour}}: {{count}} bookings' },
+  hourTip: {
+    one: '{{hour}}: {{count}} booking',
+    other: '{{hour}}: {{count}} bookings',
+  },
   bookingStartDate: 'Booking start date',
   chartFailed: 'The chart could not load. View the data below.',
   customInsightsRange: 'Custom insights date range',
@@ -552,7 +627,10 @@ export default {
   saveChangesError: 'Could not save your changes.',
   scheduleBeforeLink: 'Choose an availability schedule before creating a link.',
   settingsNotReady: 'Booking settings are not available yet.',
-  schedulingLoadError: 'Calendar scheduling could not be loaded. Check your connection and try again.',
-  bookingsLoadError: 'Bookings could not be loaded. Try a shorter date range or check your connection.',
-  cancelNotSynced: 'The cancellation didn’t reach your calendar. Check its connection and try again.',
+  schedulingLoadError:
+    'Calendar scheduling could not be loaded. Check your connection and try again.',
+  bookingsLoadError:
+    'Bookings could not be loaded. Try a shorter date range or check your connection.',
+  cancelNotSynced:
+    'The cancellation didn’t reach your calendar. Check its connection and try again.',
 };
