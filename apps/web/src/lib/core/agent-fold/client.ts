@@ -58,7 +58,9 @@ function workerStartupFailure(url: string, message: string): Error {
  * `notifications` and `jobs`; readers expect both lists.
  */
 function withMetadataDefaults(response: FoldResponse): FoldResponse {
-  const fill = (metadata: SessionMetadata): SessionMetadata => ({
+  // Generic so the lists keep the type of the metadata they belong to: it
+  // comes in a serialized and a deserialized form whose entries differ.
+  const fill = <M extends SessionMetadata>(metadata: M): M => ({
     ...metadata,
     notifications: metadata.notifications ?? [],
     jobs: metadata.jobs ?? [],
