@@ -48,7 +48,8 @@ docRoutes('sync', (r) => {
   r.get('/document/:id/snapshot', async (ctx) => {
     const room = await openRoom(ctx.params.id ?? '', ctx.store);
     if (!room.initialized) return status(404, { error: 'not found' });
-    return bytes(room.snapshot(), 'application/octet-stream');
+    // The export may sit on WASM memory; a Blob takes a copy on its own buffer.
+    return bytes(new Uint8Array(room.snapshot()), 'application/octet-stream');
   });
 
   r.get('/document/:id/metadata', async (ctx) => {
