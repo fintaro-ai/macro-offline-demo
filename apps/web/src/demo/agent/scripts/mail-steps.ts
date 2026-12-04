@@ -55,7 +55,7 @@ function replyEditor(context: ScriptContext): TargetSpec {
 const SEND = byRole('button', 'Send email');
 
 /** The button that opens the folders on a phone; its name is not translated. */
-const SHOW_FOLDERS = byRole('button', 'Show sidebar');
+export const SHOW_FOLDERS = byRole('button', 'Show sidebar');
 
 /** The folders a phone shows after `SHOW_FOLDERS`. */
 const FOLDER_SHEET = byRole('dialog', 'Sidebar');

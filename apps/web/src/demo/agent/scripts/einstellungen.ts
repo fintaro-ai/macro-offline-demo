@@ -36,16 +36,24 @@ function modeName(context: ScriptContext, mode: SchemeMode): string {
   return t('settingsAppearance.modeSystem');
 }
 
+/** The settings of a phone: a sheet over the screen it was opened from. */
+function settingsSheet(context: ScriptContext): TargetSpec {
+  return byRole('dialog', context.t('nav.settings'));
+}
+
+/**
+ * The appearance page's choice of a colour scheme. On a phone it is looked
+ * for in the settings sheet only: the screen under the sheet can hold a
+ * choice of the same name (the Branding Studio's preview does).
+ */
 export function modeRadio(
   context: ScriptContext,
   mode: SchemeMode
 ): TargetSpec {
-  return byRole('radio', modeName(context, mode));
-}
-
-/** The settings of a phone: a sheet over the screen it was opened from. */
-function settingsSheet(context: ScriptContext): TargetSpec {
-  return byRole('dialog', context.t('nav.settings'));
+  const name = modeName(context, mode);
+  return context.touch
+    ? byRole('radio', name, { within: settingsSheet(context) })
+    : byRole('radio', name);
 }
 
 /**

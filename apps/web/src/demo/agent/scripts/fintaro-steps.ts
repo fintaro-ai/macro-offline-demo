@@ -27,7 +27,7 @@ import {
   type PersonaPhraseId,
   personaPhrase,
 } from '../persona/persona';
-import { type MailThread, openThreadSteps } from './mail-steps';
+import { type MailThread, openThreadSteps, SHOW_FOLDERS } from './mail-steps';
 
 /** The persona the script runs under. */
 export function personaOf(context: ScriptContext) {
@@ -158,7 +158,8 @@ export function openMailThreadSteps(
 /**
  * Shows the inbox as it opens (the mail that waits for the visitor), also
  * from an open thread or another folder such as Sent: through the sidebar's
- * Inbox entry on desktop, through the inbox tab on a phone.
+ * Inbox entry on desktop; on a phone through the inbox tab, or through the
+ * folder sheet when another folder is on screen.
  */
 export function showInboxSteps(context: ScriptContext): AgentStep[] {
   const entry = byTour(EMAIL_TOUR.inbox);
@@ -168,7 +169,15 @@ export function showInboxSteps(context: ScriptContext): AgentStep[] {
     ...backToMailListSteps(context),
     call(
       async (screen) => {
-        const inbox = [entry, tab].find((target) => screen.find(target));
+        let inbox = [entry, tab].find((target) => screen.find(target));
+        // A phone on another folder (Sent, after a reply) shows neither: its
+        // folders open as a sheet, with the inbox entry in it.
+        if (!inbox && context.touch && screen.find(SHOW_FOLDERS)) {
+          await screen.perform(
+            click(SHOW_FOLDERS, { label: 'show the folders' })
+          );
+          inbox = entry;
+        }
         if (inbox)
           await screen.perform(click(inbox, { label: 'open the inbox' }));
       },
