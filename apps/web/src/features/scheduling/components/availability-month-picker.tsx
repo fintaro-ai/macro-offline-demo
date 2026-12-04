@@ -2,7 +2,7 @@ import { formatLocale, t } from '@app/lib/i18n';
 import CalendarBlank from '@icon/system/regular/calendar-blank.svg';
 import { Popover } from '@kobalte/core/popover';
 import { Button, Calendar as MiniCalendar } from '@ui';
-import { parseISO } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import { createSignal } from 'solid-js';
 
 export function AvailabilityMonthPicker(props: {
