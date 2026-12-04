@@ -79,7 +79,6 @@ const commands: CommandCase[] = [
       de: 'Antworte auf die Mail von Donautal',
       en: 'Reply to the mail from Donautal',
     },
-    touch: false,
     verify: async (page, locale) => {
       if (!route(page).startsWith('/mail'))
         return `the route is ${route(page)}`;

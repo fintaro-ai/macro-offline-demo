@@ -97,7 +97,7 @@ const REPLY_TO_MAIL: AgentCommand = {
       cues: ['text', 'saying'],
     },
   ],
-  touch: false,
+  touch: true,
   reply: (params, context) =>
     context.t('demo.agentReplyReplyMail', {
       company: context.label('mailCompanies', params.company),

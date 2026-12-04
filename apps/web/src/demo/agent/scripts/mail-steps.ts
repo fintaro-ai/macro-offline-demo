@@ -10,6 +10,7 @@ import { normalizeText } from '../core/matcher';
 import {
   type AgentStep,
   assert,
+  type CallContext,
   call,
   click,
   moveTo,
@@ -37,11 +38,27 @@ const REPLY_PREFIX = /^\s*(?:aw|re|wg|fw|fwd)\s*:\s*/i;
 /** The thread list of every mail view. */
 const THREAD_LIST = byRole('grid');
 
-/** The reply composer under an open thread; its name is not translated. */
-const REPLY_EDITOR = byRole('textbox', /^Reply\b/);
+/** A phone shows the reply composer as a sheet over the thread. */
+const REPLY_SHEET = byRole('dialog', 'Reply composer', { contains: true });
+
+/**
+ * The reply composer: under the open thread on desktop, in its own sheet on
+ * a phone. Neither name is translated.
+ */
+function replyEditor(context: ScriptContext): TargetSpec {
+  return context.touch
+    ? byRole('textbox', /^Use `@`/, { within: REPLY_SHEET })
+    : byRole('textbox', /^Reply\b/);
+}
 
 /** The composer's send button; its name is not translated. */
 const SEND = byRole('button', 'Send email');
+
+/** The button that opens the folders on a phone; its name is not translated. */
+const SHOW_FOLDERS = byRole('button', 'Show sidebar');
+
+/** The folders a phone shows after `SHOW_FOLDERS`. */
+const FOLDER_SHEET = byRole('dialog', 'Sidebar');
 
 function withoutReplyPrefix(subject: string): string {
   let rest = subject;
@@ -123,6 +140,47 @@ function threadRow(thread: MailThread): TargetSpec {
 }
 
 /**
+ * Where an open thread lives: beside its list on desktop (`/mail/<id>`), as
+ * its own screen on a phone (`/email/<id>`).
+ */
+export function threadRoute(
+  context: ScriptContext,
+  thread: MailThread
+): string {
+  return `${context.touch ? '/email' : '/mail'}/${thread.id}`;
+}
+
+function threadOpened(thread: MailThread): RegExp {
+  return new RegExp(`^/(?:mail|email)/${thread.id}`);
+}
+
+/** The Sent folder: a sidebar row on desktop, a row of the folder sheet on a phone. */
+function sentFolder(context: ScriptContext): TargetSpec {
+  const name = context.t('viewMenus.sent');
+  return context.touch
+    ? byRole('button', name, { within: FOLDER_SHEET })
+    : byRole('button', name);
+}
+
+/** Opens Sent from the mail list on screen. */
+function openSentSteps(context: ScriptContext): AgentStep[] {
+  return [
+    ...(context.touch
+      ? [click(SHOW_FOLDERS, { label: 'show the folders' })]
+      : []),
+    click(sentFolder(context), { label: 'open Sent' }),
+    waitFor({ target: THREAD_LIST, idle: true, label: 'the Sent list' }),
+  ];
+}
+
+/** Whether Sent can be opened from here: its row shows, or the folder button. */
+function sentReachable(context: ScriptContext, screen: CallContext): boolean {
+  return Boolean(
+    screen.find(context.touch ? SHOW_FOLDERS : sentFolder(context))
+  );
+}
+
+/**
  * Opens the thread from the list on screen. A thread that was answered is
  * done and has left the inbox: then it is opened from Sent, and by its
  * address only when no list shows it.
@@ -132,22 +190,20 @@ export function openThreadSteps(
   thread: MailThread
 ): AgentStep[] {
   const row = threadRow(thread);
-  const sent = sentFolder(context);
-  const opened = new RegExp(`^/mail/${thread.id}`);
+  const opened = threadOpened(thread);
 
   return [
     waitFor({ target: THREAD_LIST, idle: true, label: 'the mail list' }),
     call(
       async (screen) => {
         if (opened.test(screen.route())) return;
-        if (!screen.find(row) && screen.find(sent)) {
-          await screen.perform(click(sent, { label: 'open Sent' }));
-          await screen.perform(waitFor({ target: THREAD_LIST, idle: true }));
+        if (!screen.find(row) && sentReachable(context, screen)) {
+          for (const step of openSentSteps(context)) await screen.perform(step);
         }
         if (screen.find(row)) {
           return screen.perform(click(row, { label: 'open the thread' }));
         }
-        await screen.perform(navigate(`/mail/${thread.id}`));
+        await screen.perform(navigate(threadRoute(context, thread)));
       },
       { label: 'open the thread' }
     ),
@@ -155,9 +211,18 @@ export function openThreadSteps(
   ];
 }
 
-/** The Sent folder: a sidebar row on desktop. */
-function sentFolder(context: ScriptContext): TargetSpec {
-  return byRole('button', context.t('viewMenus.sent'));
+/**
+ * Whether the thread itself can be read once it is open. A phone opens a
+ * thread that has a waiting draft with the reply sheet over it.
+ */
+export function threadReadable(
+  thread: MailThread
+): (screen: CallContext) => boolean {
+  return (screen) =>
+    !screen.touch ||
+    !emailTables(screen.store)
+      .messages.list()
+      .some((message) => message.threadId === thread.id && message.isDraft);
 }
 
 /**
@@ -171,6 +236,7 @@ export function replySteps(
   narrate: { send?: AgentStep } = {}
 ): AgentStep[] {
   const reply = byRole('button', context.t('emailThread.reply'));
+  const editor = replyEditor(context);
   const [first = '', ...rest] = paragraphs;
 
   return [
@@ -178,10 +244,10 @@ export function replySteps(
     // A thread without a draft shows no composer until Reply is pressed.
     click(reply, {
       label: 'reply',
-      when: (screen) => !screen.find(REPLY_EDITOR),
+      when: (screen) => !screen.find(editor),
     }),
     type(first, {
-      target: REPLY_EDITOR,
+      target: editor,
       clear: true,
       label: 'write the reply',
     }),
@@ -191,7 +257,7 @@ export function replySteps(
     ]),
     ...(narrate.send ? [narrate.send] : []),
     click(SEND, { label: 'send' }),
-    waitFor({ gone: REPLY_EDITOR, idle: true, label: 'the reply is sent' }),
+    waitFor({ gone: editor, idle: true, label: 'the reply is sent' }),
     assert({
       target: byText(first, { contains: true }),
       message: 'the sent reply in the thread',
@@ -199,15 +265,28 @@ export function replySteps(
   ];
 }
 
-/** Opens Sent and points at the thread there. */
+/**
+ * Opens Sent and points at the thread there. A phone shows the thread as its
+ * own screen: from there the way leads back to the list first.
+ */
 export function showSentSteps(
   context: ScriptContext,
   thread: MailThread
 ): AgentStep[] {
   const row = threadRow(thread);
+  const back = byRole('button', context.t('splitMenu.goBack'));
   return [
-    click(sentFolder(context), { label: 'open Sent' }),
-    waitFor({ target: THREAD_LIST, idle: true }),
+    ...(context.touch
+      ? [
+          click(back, {
+            label: 'back to the mail list',
+            when: (screen) =>
+              !screen.find(THREAD_LIST) && Boolean(screen.find(back)),
+          }),
+          waitFor({ target: THREAD_LIST, idle: true, label: 'the mail list' }),
+        ]
+      : []),
+    ...openSentSteps(context),
     assert({ target: row, message: `"${thread.subject}" under Sent` }),
     moveTo(row),
   ];

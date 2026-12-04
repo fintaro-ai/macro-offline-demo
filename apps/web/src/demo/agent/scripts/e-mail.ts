@@ -22,6 +22,8 @@ import {
   openThreadSteps,
   replySteps,
   showSentSteps,
+  threadReadable,
+  threadRoute,
 } from './mail-steps';
 
 const CUSTOMER = 'donautal';
@@ -67,11 +69,15 @@ function build(context: ScriptContext): AgentScene[] {
       navigate('/mail'),
       say(t('demo.agentMailOpen', { company: company.name })),
       ...openThreadSteps(context, thread),
-      moveTo(byRole('heading', thread.subject, { contains: true })),
+      // A phone opens a thread that has a draft with the reply sheet on top.
+      moveTo(byRole('heading', thread.subject, { contains: true }), {
+        label: 'point at the subject',
+        when: threadReadable(thread),
+      }),
       say(t('demo.agentMailThread')),
     ]),
     scene('reply', t('demo.agentMailSceneReply'), [
-      navigate(`/mail/${thread.id}`),
+      navigate(threadRoute(context, thread)),
       say(t('demo.agentMailReply', { name: thread.sender })),
       ...replySteps(context, replyParagraphs(context, thread.sender, answer), {
         send: say(t('demo.agentMailSend')),
@@ -79,7 +85,7 @@ function build(context: ScriptContext): AgentScene[] {
       say(t('demo.agentMailSent')),
     ]),
     scene('sent', t('demo.agentMailSceneSent'), [
-      navigate(`/mail/${thread.id}`),
+      navigate(threadRoute(context, thread)),
       ...showSentSteps(context, thread),
       highlight(
         byText(thread.subject, { within: byRole('grid'), contains: true })
