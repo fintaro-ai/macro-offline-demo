@@ -3,7 +3,8 @@
  * bookings (approve, cancel, attendance) and the public booking page (free
  * slots from the schedule minus the host's busy calendar, booking, the
  * receipt, rescheduling and cancelling). A booking lands on the host's
- * calendar like an invitation would.
+ * calendar like an invitation would, and what a guest does reaches the
+ * host's open Scheduling and Calendar views like the server's push.
  */
 import type {
   AvailabilitySchedule,
@@ -12,6 +13,7 @@ import type {
   EventType,
   SchedulingProfile,
 } from '@app/features/scheduling/core/types';
+import { refreshBookingViews } from '../../../booking/refresh';
 import { status } from '../../../runtime/reply';
 import { type DemoCtx, defineRoutes } from '../../../runtime/router';
 import { ids } from '../../../store/ids';
@@ -345,7 +347,7 @@ function moveBooking(
   };
   next.calendarEventId = syncBookingEvent(store, next);
   bookingsTable(store).upsert(next);
-  nudgeCalendar(store);
+  refreshBookingViews(store);
   return next;
 }
 
@@ -491,7 +493,7 @@ defineRoutes(
       const next: BookingRow = { ...row, status: 'cancelled' };
       next.calendarEventId = syncBookingEvent(ctx.store, next);
       bookingsTable(ctx.store).upsert(next);
-      nudgeCalendar(ctx.store);
+      refreshBookingViews(ctx.store);
       return { booking: toBooking(next) };
     });
 
@@ -608,7 +610,7 @@ defineRoutes(
       };
       row.calendarEventId = syncBookingEvent(ctx.store, row);
       bookingsTable(ctx.store).insert(row);
-      nudgeCalendar(ctx.store);
+      refreshBookingViews(ctx.store);
       return receipt(row);
     });
   },
