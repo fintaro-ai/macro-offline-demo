@@ -122,6 +122,9 @@ const layouts = LAYOUTS.filter(
   (layout) => !flag('layout') || layout.name === flag('layout')
 );
 
+/** Longest a step may take: a switch visits every route of its part twice. */
+const STEP_LIMIT_MS = 240_000;
+
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 function appUrl(layout: Layout, route = '/home', extra: string[] = []): string {
@@ -139,6 +142,17 @@ function appUrl(layout: Layout, route = '/home', extra: string[] = []): string {
   url.searchParams.set('demo-tools', '');
   url.searchParams.set('demo-shell', '');
   return url.href.replace(/=(?=&|#|$)/g, '');
+}
+
+/** Waits (up to five minutes) until the dev server answers again. */
+async function waitForServer() {
+  for (let i = 0; i < 60; i++) {
+    const up = await fetch(baseUrl, { signal: AbortSignal.timeout(5_000) })
+      .then((response) => response.ok)
+      .catch(() => false);
+    if (up) return;
+    await sleep(5_000);
+  }
 }
 
 class Run {
@@ -164,10 +178,21 @@ class Run {
 
   async step(name: string, body: () => Promise<string | undefined | void>) {
     const started = Date.now();
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const detail = (await body()) ?? undefined;
+      // A page that stops answering (the shared dev server restarting) ends
+      // the step instead of the run.
+      const limit = new Promise<never>((_, fail) => {
+        timer = setTimeout(
+          () => fail(new Error(`step took over ${STEP_LIMIT_MS / 1000}s`)),
+          STEP_LIMIT_MS
+        );
+      });
+      const detail = (await Promise.race([body(), limit])) ?? undefined;
       this.steps.push({ name, ok: true, detail, ms: Date.now() - started });
+      console.log(`  ok   ${this.layout.name} ${name}`);
     } catch (error) {
+      console.log(`  FAIL ${this.layout.name} ${name}`);
       const message = error instanceof Error ? error.message : String(error);
       const panel = await this.panelState();
       const detail = panel ? `${message.split('\n')[0]} [${panel}]` : message;
@@ -175,6 +200,8 @@ class Run {
       await this.shot(`fail-${name.replace(/[^a-z0-9]+/gi, '-').slice(0, 60)}`);
       await this.closeOverlays();
       await this.recover();
+    } finally {
+      clearTimeout(timer);
     }
   }
 
@@ -209,6 +236,7 @@ class Run {
       await this.page.close().catch(() => undefined);
       this.page = await this.context.newPage();
     }
+    await waitForServer();
     await this.page.goto(appUrl(this.layout, '/home', ['keep']), {
       waitUntil: 'domcontentloaded',
       timeout: 120_000,
@@ -868,6 +896,7 @@ async function runLayout(browser: Browser, layout: Layout) {
   });
   const page = await context.newPage();
   const run = new Run(layout, page, context);
+  await waitForServer();
   await page.goto(appUrl(layout), {
     waitUntil: 'domcontentloaded',
     timeout: 180_000,
