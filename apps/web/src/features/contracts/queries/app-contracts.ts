@@ -1,3 +1,5 @@
+import { demoSigningUrl } from '@app/demo/handlers/contracts/links';
+import { DEMO_MODE } from '@app/demo/mode';
 import { getWebOrigin } from '@core/util/webOrigin';
 import { queryClient } from '@queries/client';
 import { storageServiceClient } from '@service-storage/client';
@@ -25,7 +27,10 @@ export function createAppContracts(viewer: Accessor<Viewer>): ContractsData {
       buildExecutedPdf,
       clock: () => new Date().toISOString(),
       // The secret is the fragment, which reaches no server and no log.
-      signingUrl: (token) => `${getWebOrigin()}/app/sign#${token}`,
+      signingUrl: (token) =>
+        DEMO_MODE
+          ? demoSigningUrl(token)
+          : `${getWebOrigin()}/app/sign#${token}`,
     },
     viewer
   );

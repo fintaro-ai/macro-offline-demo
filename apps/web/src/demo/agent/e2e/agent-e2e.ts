@@ -29,7 +29,7 @@
  * a run with them must end with the same data as one without: every check
  * lists what each typed field held afterwards (`typed`) to compare, and
  * `--mistakes` plays at speed 2 unless `--speed` says otherwise (none are
- * played above 2).
+ * played above 2) and without `?demo-fast` (none are played with it).
  */
 import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -90,6 +90,8 @@ function shellUrl(
   tools = true
 ): string {
   const url = new URL(demoUrl({ baseUrl, locale, reset: true }, route));
+  // `?demo-fast` plays no mistakes: a run that wants them goes without it.
+  if (mistakesOption().mistakes) url.searchParams.delete('demo-fast');
   // The shell, which holds the agent, is hidden under automation otherwise.
   url.searchParams.set('demo-shell', '');
   // The live agent is one of the demo's tools: without them there is none.

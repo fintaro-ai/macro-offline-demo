@@ -1,3 +1,5 @@
+import { openInThisTab } from '@app/demo/handlers/contracts/links';
+import { DEMO_MODE } from '@app/demo/mode';
 import { useQueryAccount } from '@app/lib/queries/auth/use-query-account';
 import { SplitPanel } from '@components/app/split-panel';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
@@ -30,7 +32,8 @@ function createAppContractsContext(userId: string): ContractsContext {
     ...createAppContracts(viewer),
     copyWhenReady,
     saveFile: async (file, name) => (await downloadFile(file, name)).saved,
-    openWhenReady,
+    // The demo's world lives in this tab; a second one would not see it.
+    openWhenReady: DEMO_MODE ? openInThisTab : openWhenReady,
   };
 }
 
