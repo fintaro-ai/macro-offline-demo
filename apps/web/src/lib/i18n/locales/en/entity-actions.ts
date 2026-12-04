@@ -30,6 +30,7 @@ export default {
   askMacro: 'Ask Macro',
   history: 'History',
   copyAsMarkdown: 'Copy as markdown',
+  codeActions: 'Code Actions',
   setChannelPicture: 'Set channel picture',
   removeChannelPicture: 'Remove channel picture',
   favorite: 'Favorite',

@@ -10,7 +10,10 @@ export default {
   messagesSent: 'Messages sent',
   viewInChannel: 'View in channel',
   sharedWith: 'Shared with {{name}}',
-  sharedWithRecipients: { one: 'Shared with {{count}} recipient', other: 'Shared with {{count}} recipients' },
+  sharedWithRecipients: {
+    one: 'Shared with {{count}} recipient',
+    other: 'Shared with {{count}} recipients',
+  },
   emptyCollection: 'No items added yet',
   emptyTags: 'No tags added yet',
   progressNoTasks: 'No tasks',

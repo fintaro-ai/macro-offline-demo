@@ -146,7 +146,7 @@ export function useMarkdownDocumentTools() {
       action: () => openChatWithAgent(chatEntity()),
     },
     codeActions: {
-      label: 'Code Actions',
+      label: () => t('entityActions.codeActions'),
       icon: TerminalWindowIcon,
       action: () => {},
       condition: () => isTask,
