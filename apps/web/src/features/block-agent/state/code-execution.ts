@@ -1,5 +1,5 @@
 import type { MessagePart } from '@service-agent-fold/generated/types';
-import { ExecuteCodeReceipt } from '@service-cognition/generated/tools/schemas';
+import { ExecutionReceipt } from '@service-cognition/generated/tools/schemas';
 
 // Match UUIDs accepted by Rust, including reserved versions and variants.
 export const isExecutionId = (value: string) =>
@@ -28,8 +28,8 @@ export function codeExecutionInput(part: MessagePart) {
 }
 
 /**
- * The tool's receipt, once the server has replied. Only an agent session's
- * receipt names a saved execution; the chat's user-scoped one has no ID.
+ * The tool's receipt, once the server has replied: a saved execution's, with
+ * its background job and permission account when it has them.
  */
 export function codeExecutionReceipt(part: MessagePart) {
   const detail = part.kind === 'tool_use' ? part.detail : undefined;
@@ -39,16 +39,9 @@ export function codeExecutionReceipt(part: MessagePart) {
       : detail?.kind === 'macro'
         ? detail.output
         : undefined;
-  const parsed = ExecuteCodeReceipt.safeParse(raw);
-  if (!parsed.success || !('executionId' in parsed.data)) return;
-  // The generated receipt schema strips the permission account the server
-  // sends; keep it raw for parseExecutionPermission to validate.
-  const permission =
-    raw && typeof raw === 'object' && 'permission' in raw
-      ? (raw as { permission?: unknown }).permission
-      : undefined;
-  return isExecutionId(parsed.data.executionId)
-    ? { ...parsed.data, permission }
+  const parsed = ExecutionReceipt.safeParse(raw);
+  return parsed.success && isExecutionId(parsed.data.executionId)
+    ? parsed.data
     : undefined;
 }
 

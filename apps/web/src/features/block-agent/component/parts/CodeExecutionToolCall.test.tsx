@@ -174,7 +174,7 @@ describe('CodeExecutionToolCall', () => {
           id: 'execute-code',
           label: 'ExecuteCode',
           status: 'completed',
-          muted: false,
+          unsuccessful: false,
           stopped: false,
           trailing: undefined,
         }}
@@ -208,7 +208,7 @@ describe('CodeExecutionToolCall', () => {
           id: 'execute-code',
           label: 'ExecuteCode',
           status: 'completed',
-          muted: false,
+          unsuccessful: false,
           stopped: false,
           trailing: undefined,
         }}
@@ -252,7 +252,7 @@ describe('CodeExecutionToolCall', () => {
           id: 'execute-code',
           label: 'ExecuteCode',
           status: 'failed',
-          muted: false,
+          unsuccessful: false,
           stopped: false,
           trailing: undefined,
         }}

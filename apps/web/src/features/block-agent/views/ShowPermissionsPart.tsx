@@ -37,7 +37,6 @@ export function ShowPermissionsPart(props: {
         <ToolCard
           title={t('agentPermissionsChat.showPermissions')}
           status={props.common.status === 'failed' ? 'failed' : 'completed'}
-          muted={props.common.muted}
           trailing={props.common.trailing}
         />
       </Match>
