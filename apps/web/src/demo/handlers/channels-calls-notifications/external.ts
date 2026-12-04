@@ -42,13 +42,14 @@ function summary(store: DemoStore, chat: ExternalChatRow) {
     userId: viewerId(store),
     lastMessageAt: chat.lastMessageAt,
     pictureFileId: null,
-    community: chat.community ? { id: ids.uuid(`community:${chat.community}`), name: chat.community } : null,
+    community: chat.community ? { id: ids.uuid(`community:${chat.community}`), name: chat.community, announcements: false } : null,
     sendReason: account(store) ? null : 'account_disconnected',
     backfill: null,
   };
 }
 
 function detail(store: DemoStore, chat: ExternalChatRow) {
+  const linkedAccount = account(store);
   return {
     ...summary(store, chat),
     accessLevel: 'owner',
@@ -76,7 +77,7 @@ function detail(store: DemoStore, chat: ExternalChatRow) {
             })),
           }
         : null,
-    sendingIdentity: account(store) ? { phoneNumber: account(store)!.phone } : null,
+    sendingIdentity: linkedAccount ? `${linkedAccount.phone.replace(/\D/g, '')}@s.whatsapp.net` : null,
     sharePermission: { id: ids.uuid(`share:${chat.id}`), owner: viewerId(store), linkShare: null, teamShareAccessLevel: null, channelSharePermissions: [] },
   };
 }
@@ -390,7 +391,7 @@ function AVAILABLE_CHATS(store: DemoStore) {
       pinned: Boolean(addedChat),
       canAdd: !addedChat,
       cannotAddReason: addedChat ? 'already_added' : null,
-      added: addedChat ? { chatId: addedChat.id } : null,
+      added: addedChat ? { id: addedChat.id } : null,
       community: null,
       lastActivityAt: addedChat?.lastMessageAt ?? null,
       shared: null,

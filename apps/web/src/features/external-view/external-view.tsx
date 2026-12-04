@@ -1,13 +1,22 @@
 import { ViewShell, ViewSidebar } from '@app/components/view-shell';
+import { DEMO_MODE } from '@app/demo/mode';
+import { SLACK_DEMO_CHANNELS } from '@app/demo/seed/channels-calls-notifications/slack';
+import { ids } from '@app/demo/store/ids';
 import { TutorialSidebarItem } from '@app/features/video-tutorials';
+import { interfaceLanguage } from '@app/lib/i18n';
 import { SplitRouter, useNavigate, useParams } from '@app/lib/split-router';
-import { externalChatRoute, externalRoute } from '@app/routes/routes';
+import {
+  channelDetailRoute,
+  externalChatRoute,
+  externalRoute,
+} from '@app/routes/routes';
 import { useSplitDisplayName } from '@components/app/split-layout/layoutUtils';
 import { SplitPanel } from '@components/app/split-panel';
 import { useUserId } from '@core/context/user';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import { fireAndForget } from '@core/util/fireAndForget';
+import SlackIcon from '@icon/slack-color.svg';
 import { useExternalChatsQuery } from '@queries/external-chats';
 import { useExternalChatListsSync } from '@queries/external-chats/sync';
 import { queryReadyGate } from '@queries/gate';
@@ -24,6 +33,37 @@ import { WhatsAppLinked } from '../whatsapp-linked/whatsapp-linked';
 import { InMacroChats, UnreadCount } from './components/in-macro-section';
 
 const PROVIDERS = Object.values(ExternalChatProvider);
+
+function SlackDemoChats() {
+  const navigate = useNavigate();
+  const locale = () => (interfaceLanguage() === 'de' ? 'de' : 'en');
+
+  return (
+    <ViewSidebar.Nav aria-label="Slack · Demo" class="px-2 py-2">
+      <div class="flex items-center gap-2 px-2 py-1 text-xs font-semibold text-ink-extra-muted">
+        <SlackIcon class="size-4" aria-hidden="true" />
+        Slack · Demo
+      </div>
+      <For each={SLACK_DEMO_CHANNELS}>
+        {(channel) => (
+          <ViewSidebar.Item
+            onClick={() =>
+              fireAndForget(
+                navigate({
+                  route: channelDetailRoute,
+                  params: { channelId: ids.uuid(`channel:${channel.key}`) },
+                }),
+                'external-view'
+              )
+            }
+          >
+            <span class="truncate">#{channel.name[locale()]}</span>
+          </ViewSidebar.Item>
+        )}
+      </For>
+    </ViewSidebar.Nav>
+  );
+}
 
 /**
  * External: accounts on outside messaging apps that bring conversations into
@@ -131,6 +171,7 @@ export function ExternalView() {
               In Macro
             </h2>
             <For each={PROVIDERS}>{(provider) => inMacroChats(provider)}</For>
+            {DEMO_MODE && <SlackDemoChats />}
           </section>
         </Show>
         <WhatsAppLinked resumePairingId={handedOffPairing} />
@@ -197,6 +238,7 @@ export function ExternalView() {
                     );
                   }}
                 </For>
+                {DEMO_MODE && <SlackDemoChats />}
               </ViewSidebar.Content>
             </ViewSidebar.Root>
           </ViewShell.Aside>

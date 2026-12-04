@@ -1,5 +1,6 @@
 // Each module registers its REST routes, GraphQL resolvers, or subscriptions.
 import './channels';
+import './external';
 import './messages';
 import './graphql';
 import './sections';
