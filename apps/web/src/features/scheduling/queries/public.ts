@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ThrownResultError, throwOnErr } from '@core/util/result';
 import { queryClient } from '@queries/client';
 import { schedulingClient } from '@service-email/scheduling';
@@ -26,7 +27,7 @@ function validateReceipt(receipt: BookingReceipt): BookingReceipt {
     !receipt.scheduleTimeZone
   ) {
     throw new Error(
-      'The booking response is incomplete. Retry the original request.'
+      t('schedulingGuest.incompleteResponse')
     );
   }
   return receipt;
@@ -140,7 +141,7 @@ export function createPublicBookingSource() {
           )
         ) {
           throw new BookingRejectedError(
-            'The request was not accepted. Check your details and refresh availability before trying again.'
+            t('schedulingGuest.requestRejected')
           );
         }
         throw error;

@@ -23,6 +23,7 @@ import auth from './en/auth';
 import brandingStudio from './en/branding-studio';
 import calendar from './en/calendar';
 import calendarPrompt from './en/calendar-prompt';
+import calendarSettings from './en/calendar-settings';
 import calls from './en/calls';
 import channelComposer from './en/channel-composer';
 import channelLabels from './en/channel-labels';
@@ -76,6 +77,8 @@ import routineSchedule from './en/routine-schedule';
 import routineSuggestions from './en/routine-suggestions';
 import routinesList from './en/routines-list';
 import runtimeSharing from './en/runtime-sharing';
+import scheduling from './en/scheduling';
+import schedulingGuest from './en/scheduling-guest';
 import searchOperators from './en/search-operators';
 import searchResults from './en/search-results';
 import settingsAccount from './en/settings-account';
@@ -118,6 +121,9 @@ export default {
   appearance,
   bookingDemo,
   bookingUx,
+  calendarSettings,
+  scheduling,
+  schedulingGuest,
   brandingStudio,
   agentControls,
   agentFeedback,

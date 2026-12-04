@@ -1,3 +1,5 @@
+import { formatLocale, t } from '@app/lib/i18n';
+import { match } from 'ts-pattern';
 import type { Booking } from './types';
 
 export type BookingTab =
@@ -6,6 +8,17 @@ export type BookingTab =
   | 'Past'
   | 'Cancelled'
   | 'Needs attention';
+
+/** A booking tab's name in the interface language; the tab id stays English. */
+export function bookingTabLabel(tab: BookingTab): string {
+  return match(tab)
+    .with('Upcoming', () => t('scheduling.tabUpcoming'))
+    .with('Unconfirmed', () => t('scheduling.tabUnconfirmed'))
+    .with('Past', () => t('scheduling.tabPast'))
+    .with('Cancelled', () => t('scheduling.tabCancelled'))
+    .with('Needs attention', () => t('scheduling.tabNeedsAttention'))
+    .exhaustive();
+}
 
 export function bookingTab(booking: Booking, now: number): BookingTab {
   if (booking.status === 'pending') return 'Unconfirmed';
@@ -41,7 +54,7 @@ export function filterBookings(
 }
 
 function shareTimeZone(start: Date, end: Date, timeZone: string): boolean {
-  const offset = new Intl.DateTimeFormat(undefined, {
+  const offset = new Intl.DateTimeFormat(formatLocale(), {
     timeZone,
     timeZoneName: 'longOffset',
   });
@@ -64,17 +77,17 @@ export function bookingTimeRangeDisplay(
 ) {
   const start = new Date(booking.startsAt);
   const end = new Date(booking.endsAt);
-  const clock = new Intl.DateTimeFormat(undefined, {
+  const clock = new Intl.DateTimeFormat(formatLocale(), {
     timeZone,
     hour: 'numeric',
     minute: '2-digit',
     ...clockOptions(hour12),
   });
-  const zone = new Intl.DateTimeFormat(undefined, {
+  const zone = new Intl.DateTimeFormat(formatLocale(), {
     timeZone,
     timeZoneName: 'short',
   });
-  const date = new Intl.DateTimeFormat(undefined, {
+  const date = new Intl.DateTimeFormat(formatLocale(), {
     timeZone,
     dateStyle: 'medium',
   });
@@ -100,9 +113,9 @@ export function bookingTimeRange(
 ): string {
   const start = new Date(booking.startsAt);
   const end = new Date(booking.endsAt);
-  const day = new Intl.DateTimeFormat(undefined, { timeZone });
+  const day = new Intl.DateTimeFormat(formatLocale(), { timeZone });
   const differentDays = day.format(start) !== day.format(end);
-  const time = new Intl.DateTimeFormat(undefined, {
+  const time = new Intl.DateTimeFormat(formatLocale(), {
     timeZone,
     hour: 'numeric',
     minute: '2-digit',
@@ -112,7 +125,7 @@ export function bookingTimeRange(
   const sharedTimeZone = shareTimeZone(start, end, timeZone);
   // Intl range formatting can collapse distinct instants across a DST change.
   if (!differentDays && sharedTimeZone) return time.formatRange(start, end);
-  const endTime = new Intl.DateTimeFormat(undefined, {
+  const endTime = new Intl.DateTimeFormat(formatLocale(), {
     timeZone,
     hour: 'numeric',
     minute: '2-digit',
@@ -121,7 +134,7 @@ export function bookingTimeRange(
     ...(differentDays ? { month: 'short', day: 'numeric' } : {}),
   });
   const startTime = sharedTimeZone
-    ? new Intl.DateTimeFormat(undefined, {
+    ? new Intl.DateTimeFormat(formatLocale(), {
         timeZone,
         hour: 'numeric',
         minute: '2-digit',
@@ -148,7 +161,7 @@ export function groupBookingsByDate(
     month: '2-digit',
     day: '2-digit',
   });
-  const label = new Intl.DateTimeFormat(undefined, {
+  const label = new Intl.DateTimeFormat(formatLocale(), {
     timeZone,
     weekday: 'long',
     month: 'short',

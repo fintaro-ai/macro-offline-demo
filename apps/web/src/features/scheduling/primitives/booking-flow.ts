@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { sleep } from '@core/util/sleep';
 import { createSignal, onCleanup } from 'solid-js';
 import { BookingRejectedError } from '../core/booking-error';
@@ -74,7 +75,7 @@ export function createBookingFlow(source: BookingSource, profileId: string) {
     } catch {
       if (current === generation)
         setError(
-          'Availability could not be loaded. Please retry or contact the host.'
+          t('schedulingGuest.availabilityLoadError')
         );
     } finally {
       if (current === generation) setLoading(false);

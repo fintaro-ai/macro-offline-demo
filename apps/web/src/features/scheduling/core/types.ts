@@ -180,7 +180,10 @@ export type BookingReceipt = {
   scheduleTimeZone: string;
 };
 /** A weekday's name (0 = Sunday) in the interface language. */
-export function weekdayName(day: number, width: 'long' | 'short' = 'long') {
+export function weekdayName(
+  day: number,
+  width: 'long' | 'short' | 'narrow' = 'long'
+) {
   return new Intl.DateTimeFormat(formatLocale(), {
     weekday: width,
     timeZone: 'UTC',

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { For, type JSX, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { meetingPlaceLabel, type PublicProfile } from '../core/types';
@@ -11,7 +12,7 @@ export function PublicBookingProfile(props: {
   return (
     <section class="mx-auto max-w-2xl">
       <p class="text-xs font-medium uppercase tracking-wider text-ink-muted">
-        Find a time to connect
+        {t('schedulingGuest.findATime')}
       </p>
       <Show
         when={props.heading}
@@ -35,13 +36,15 @@ export function PublicBookingProfile(props: {
       >
         {props.introduction}
       </Show>
-      <h2 class="mt-10 mb-3 text-sm font-medium">Choose a meeting</h2>
+      <h2 class="mt-10 mb-3 text-sm font-medium">
+        {t('schedulingGuest.chooseMeeting')}
+      </h2>
       <div class="flex flex-col gap-3">
         <For
           each={props.profile.eventTypes}
           fallback={
             <p class="rounded-xl border border-edge-muted bg-surface-1 p-6 text-sm text-ink-muted">
-              There are no bookable events right now.
+              {t('schedulingGuest.noBookableEvents')}
             </p>
           }
         >

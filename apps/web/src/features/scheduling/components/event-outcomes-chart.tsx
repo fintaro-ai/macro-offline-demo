@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import HashIcon from '@icon/system/regular/hash.svg';
 import PercentIcon from '@icon/system/regular/percent.svg';
 import { ButtonGroup } from '@ui';
@@ -38,7 +39,11 @@ export function EventOutcomesChart(props: { rows: InsightOutcomeRow[] }) {
   const percentage = (row: InsightOutcomeRow) =>
     `${total() ? Math.round((row.count / total()) * 100) : 0}%`;
   const label = (row: InsightOutcomeRow) =>
-    `${row.label}: ${row.count.toLocaleString()} (${percentage(row)})`;
+    t('scheduling.outcomeLabel', {
+      label: row.label,
+      count: row.count,
+      percent: percentage(row),
+    });
   return (
     <div class="flex min-w-0 flex-col items-center gap-5 p-5 @xl/insight-main:flex-row">
       <div class="relative size-48 shrink-0">
@@ -46,7 +51,7 @@ export function EventOutcomesChart(props: { rows: InsightOutcomeRow[] }) {
           viewBox="-100 -100 200 200"
           class="size-full"
           role="group"
-          aria-label="Event outcomes donut chart"
+          aria-label={t('scheduling.outcomesDonut')}
           onPointerLeave={() => setActive(undefined)}
         >
           <Show
@@ -82,10 +87,10 @@ export function EventOutcomesChart(props: { rows: InsightOutcomeRow[] }) {
           </Show>
           <text text-anchor="middle" class="pointer-events-none fill-ink">
             <tspan x="0" y="0" class="text-3xl font-semibold tabular-nums">
-              {total().toLocaleString()}
+              {total().toLocaleString(formatLocale())}
             </tspan>
             <tspan x="0" y="22" class="fill-ink-muted text-xs">
-              Total events
+              {t('scheduling.totalEvents')}
             </tspan>
           </text>
         </svg>
@@ -94,8 +99,8 @@ export function EventOutcomesChart(props: { rows: InsightOutcomeRow[] }) {
         <div class="mb-4 flex justify-end">
           <ButtonGroup finish="raised" variant="secondary">
             <ButtonGroup.Button
-              aria-label="Show counts"
-              tooltip="Show counts"
+              aria-label={t('scheduling.showCounts')}
+              tooltip={t('scheduling.showCounts')}
               type="button"
               size="icon-md"
               aria-pressed={display() === 'count'}
@@ -104,8 +109,8 @@ export function EventOutcomesChart(props: { rows: InsightOutcomeRow[] }) {
               <HashIcon class="size-4" />
             </ButtonGroup.Button>
             <ButtonGroup.Button
-              aria-label="Show percentages"
-              tooltip="Show percentages"
+              aria-label={t('scheduling.showPercentages')}
+              tooltip={t('scheduling.showPercentages')}
               type="button"
               size="icon-md"
               aria-pressed={display() === 'percent'}
@@ -116,7 +121,7 @@ export function EventOutcomesChart(props: { rows: InsightOutcomeRow[] }) {
           </ButtonGroup>
         </div>
         <ul
-          aria-label="Event outcomes"
+          aria-label={t('scheduling.eventOutcomes')}
           class="grid gap-x-5 gap-y-3 @xl/insight-main:grid-cols-2"
         >
           <For each={props.rows}>
@@ -129,7 +134,7 @@ export function EventOutcomesChart(props: { rows: InsightOutcomeRow[] }) {
                 <span class="flex-1 text-ink-muted">{row.label}</span>
                 <span class="min-w-9 shrink-0 text-right font-medium tabular-nums">
                   {display() === 'count'
-                    ? row.count.toLocaleString()
+                    ? row.count.toLocaleString(formatLocale())
                     : percentage(row)}
                 </span>
               </li>
@@ -140,8 +145,8 @@ export function EventOutcomesChart(props: { rows: InsightOutcomeRow[] }) {
           {selected()
             ? label(selected()!)
             : total()
-              ? 'Each booking appears in one outcome.'
-              : 'No events in this period.'}
+              ? t('scheduling.oneOutcomeEach')
+              : t('scheduling.noEventsInPeriod')}
         </p>
       </div>
     </div>

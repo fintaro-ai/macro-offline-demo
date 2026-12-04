@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { InputGroup } from '@ui';
 import { batch, createSignal, createUniqueId } from 'solid-js';
 import { parseBookingNotice } from '../core/booking-notice';
@@ -41,7 +42,7 @@ export function BookingTimeInput(props: {
           type="text"
           required
           disabled={props.disabled}
-          aria-label={`${props.label} exact value`}
+          aria-label={t('scheduling.exactValueOf', { label: props.label })}
           aria-invalid={props.error ? true : undefined}
           aria-describedby={[hintId, props.error ? errorId() : undefined]
             .filter(Boolean)
@@ -57,8 +58,7 @@ export function BookingTimeInput(props: {
         />
       </InputGroup>
       <span id={hintId} class="sr-only">
-        Enter whole hours and minutes, for example 1 hour 30 mins. Numbers
-        without units mean minutes.
+        {t('scheduling.durationEntryHint')}
       </span>
       <FieldError id={errorId()} message={props.error} />
     </div>

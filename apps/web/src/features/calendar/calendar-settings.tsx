@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { useUserId } from '@core/context/user';
 import { useAddInboxFlow } from '@core/email-link';
@@ -151,7 +152,7 @@ function CalendarSettingsContent() {
             },
             {
               onError: () =>
-                toast.failure('Could not save which calendars make you busy'),
+                toast.failure(t('calendarSettings.busySaveError')),
             }
           );
         }}
@@ -172,7 +173,9 @@ export function CalendarConnectionSettings() {
   return (
     <Suspense
       fallback={
-        <p class="px-6 text-sm text-ink-muted">Loading calendar connections…</p>
+        <p class="px-6 text-sm text-ink-muted">
+          {t('calendarSettings.loadingConnections')}
+        </p>
       }
     >
       <CalendarSettingsContent />
@@ -183,8 +186,8 @@ export function CalendarConnectionSettings() {
 export function CalendarSettings() {
   return (
     <SettingsPage
-      title="Calendar"
-      description="Manage your connected accounts, calendar visibility, colors, and which calendars make you busy."
+      title={t('calendarSettings.title')}
+      description={t('calendarSettings.description')}
     >
       <CalendarConnectionSettings />
       <NextMeetingCountdownSetting />

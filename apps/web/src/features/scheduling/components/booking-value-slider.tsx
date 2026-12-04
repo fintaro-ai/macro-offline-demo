@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useLocale } from '@kobalte/core/i18n';
 import { cn, Slider, Tooltip } from '@ui';
 import { createSignal, createUniqueId, For, type JSX, Show } from 'solid-js';
@@ -129,7 +130,10 @@ export function BookingValueSlider(props: {
       validationState={props.error ? 'invalid' : 'valid'}
       getValueLabel={() =>
         overflow()
-          ? `${valueLabel()}, exact value ${describe(props.value)}`
+          ? t('scheduling.valueWithExact', {
+              value: valueLabel(),
+              exact: describe(props.value),
+            })
           : valueLabel()
       }
       class="gap-2"
@@ -200,7 +204,10 @@ export function BookingValueSlider(props: {
               aria-valuenow={bounded()}
               aria-valuetext={
                 overflow()
-                  ? `${valueLabel()}, exact value ${describe(props.value)}`
+                  ? t('scheduling.valueWithExact', {
+              value: valueLabel(),
+              exact: describe(props.value),
+            })
                   : valueLabel()
               }
               aria-invalid={props.error ? true : undefined}

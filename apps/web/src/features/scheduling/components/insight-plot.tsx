@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import type { PlotOptions } from '@observablehq/plot';
 import { createElementSize } from '@solid-primitives/resize-observer';
@@ -74,7 +75,7 @@ export function InsightPlot(props: {
       <div ref={container} />
       <Show when={failed()}>
         <p role="status" class="py-6 text-center text-xs text-ink-muted">
-          The chart could not load. View the data below.
+          {t('scheduling.chartFailed')}
         </p>
       </Show>
     </div>

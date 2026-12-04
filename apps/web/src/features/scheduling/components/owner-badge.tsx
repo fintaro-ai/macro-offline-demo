@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import User from '@icon/system/regular/user.svg';
 import Users from '@icon/system/regular/users.svg';
 import { Badge } from '@ui';
@@ -10,7 +11,9 @@ export function OwnerBadge(props: { scope: SchedulingScope }) {
       variant="outline"
       size="sm"
       class="max-w-full font-normal"
-      title={props.scope.teamId ? `Team · ${props.scope.name}` : 'Personal'}
+      title={props.scope.teamId
+          ? t('scheduling.teamOwner', { name: props.scope.name })
+          : t('scheduling.personal')}
     >
       <Show
         when={props.scope.teamId}
@@ -19,7 +22,9 @@ export function OwnerBadge(props: { scope: SchedulingScope }) {
         <Users class="size-3 shrink-0" />
       </Show>
       <span class="truncate">
-        {props.scope.teamId ? `Team · ${props.scope.name}` : 'Personal'}
+        {props.scope.teamId
+          ? t('scheduling.teamOwner', { name: props.scope.name })
+          : t('scheduling.personal')}
       </span>
     </Badge>
   );

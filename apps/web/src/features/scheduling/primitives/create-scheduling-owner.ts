@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { type Accessor, createSignal } from 'solid-js';
 import { unwrap } from 'solid-js/store';
 import type { SchedulingCapabilities } from '../context/scheduling-context';
@@ -90,7 +91,7 @@ export function createSchedulingOwner(
   };
   const save = async (next: SchedulingProfile) => {
     if (!scope().canEdit)
-      throw new Error('Only team members can edit team scheduling.');
+      throw new Error(t('scheduling.teamMembersOnly'));
     setError('');
     await source.save(next);
   };
@@ -111,11 +112,11 @@ export function createSchedulingOwner(
   };
   const saveProfile = async () => {
     if (!hasProfileChanges()) return;
-    if (source.saving()) throw new Error('Your booking page is still saving.');
+    if (source.saving()) throw new Error(t('scheduling.pageStillSaving'));
     const profile = source.profile();
     const draft = profileDraft();
     if (!profile || !draft)
-      throw new Error('Your booking page is not available yet.');
+      throw new Error(t('scheduling.pageNotReady'));
     await save({ ...profile, ...draft });
     // Preserve any newer edits made while the save was in flight.
     if (profileDraft() === draft) setProfileDraft(undefined);
@@ -125,7 +126,7 @@ export function createSchedulingOwner(
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save your changes.');
+      setError(e instanceof Error ? e.message : t('scheduling.saveChangesError'));
     }
   };
   const bookingAction = async (id: string, fn: () => Promise<void>) => {
@@ -147,9 +148,7 @@ export function createSchedulingOwner(
       const scheduleId =
         profile.defaultScheduleId ?? profile.schedules[0]?.id ?? pending?.id;
       if (!scheduleId)
-        throw new Error(
-          'Choose an availability schedule before creating a link.'
-        );
+        throw new Error(t('scheduling.scheduleBeforeLink'));
       setCreateActive(true);
       setEvent(
         newEventType(scheduleId, [capabilities.userId()], !!scope().teamId)
@@ -185,7 +184,7 @@ export function createSchedulingOwner(
   };
   const saveEvent = async (next: EventType) => {
     const profile = source.profile();
-    if (!profile) throw new Error('Booking settings are not available yet.');
+    if (!profile) throw new Error(t('scheduling.settingsNotReady'));
     const pending = pendingSchedule();
     const schedules = eventSchedules();
     await save({

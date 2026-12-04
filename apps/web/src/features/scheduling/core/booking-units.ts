@@ -1,7 +1,12 @@
 import { t } from '@app/lib/i18n';
 import { match } from 'ts-pattern';
 
-export type BookingValueUnitId = 'minutes' | 'hours' | 'days' | 'weeks';
+export type BookingValueUnitId =
+  | 'minutes'
+  | 'hours'
+  | 'days'
+  | 'weeks'
+  | 'bookings';
 
 export type BookingValueUnit = {
   id: BookingValueUnitId;
@@ -18,6 +23,7 @@ function unitLabel(id: BookingValueUnitId): string {
     .with('hours', () => t('scheduling.unitHours'))
     .with('days', () => t('scheduling.unitDays'))
     .with('weeks', () => t('scheduling.unitWeeks'))
+    .with('bookings', () => t('scheduling.unitBookings'))
     .exhaustive();
 }
 
@@ -44,6 +50,9 @@ export const NOTICE_UNITS: readonly BookingValueUnit[] = [
   ...MINUTE_UNITS,
   bookingUnit('days', 1440),
 ];
+export const BOOKING_COUNT_UNITS: readonly BookingValueUnit[] = [
+  bookingUnit('bookings', 1),
+];
 export const DAY_UNITS: readonly BookingValueUnit[] = [
   bookingUnit('days', 1),
   bookingUnit('weeks', 7),
@@ -56,6 +65,7 @@ export function bookingUnitAmount(unit: BookingValueUnit, count: number): string
     .with('hours', () => t('scheduling.amountHours', { count }))
     .with('days', () => t('scheduling.amountDays', { count }))
     .with('weeks', () => t('scheduling.amountWeeks', { count }))
+    .with('bookings', () => t('scheduling.amountBookings', { count }))
     .exhaustive();
 }
 
@@ -66,6 +76,7 @@ export function bookingUnitShort(unit: BookingValueUnit, count: number): string 
     .with('hours', () => t('scheduling.shortHours', { count }))
     .with('days', () => t('scheduling.shortDays', { count }))
     .with('weeks', () => t('scheduling.shortWeeks', { count }))
+    .with('bookings', () => t('scheduling.shortBookings', { count }))
     .exhaustive();
 }
 

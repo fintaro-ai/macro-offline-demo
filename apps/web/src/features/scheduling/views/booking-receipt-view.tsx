@@ -1,4 +1,4 @@
-import { type TranslationKey, t } from '@app/lib/i18n';
+import { formatLocale, type TranslationKey, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button, cn } from '@ui';
 import { createSignal, Show } from 'solid-js';
@@ -26,10 +26,10 @@ export function BookingReceiptView(props: {
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal('');
   const quickWins = useBookingQuickWins();
-  // With the quick wins on, the receipt is translated; off, it keeps its
-  // English text exactly.
-  const say = (key: TranslationKey, english: string) =>
-    quickWins() ? t(key) : english;
+  // `english` documents the message at the call site; the English locale
+  // holds the same text, so the receipt reads the same with the quick wins
+  // off and follows the interface language either way.
+  const say = (key: TranslationKey, _english: string) => t(key);
   const cancel = async () => {
     if (busy()) return;
     setError('');
@@ -120,7 +120,7 @@ export function BookingReceiptView(props: {
                     {say('bookingUx.receiptWhen', 'When')}
                   </dt>
                   <dd>
-                    {new Date(r().booking.startsAt).toLocaleString([], {
+                    {new Date(r().booking.startsAt).toLocaleString(formatLocale(), {
                       dateStyle: 'full',
                       timeStyle: 'short',
                       timeZone: r().booking.timeZone,
@@ -281,7 +281,9 @@ export function BookingReceiptView(props: {
           )}
         </Show>
       </div>
-      <p class="mt-7 text-center text-xs text-ink-muted">Scheduling by Macro</p>
+      <p class="mt-7 text-center text-xs text-ink-muted">
+        {t('schedulingGuest.poweredBy')}
+      </p>
     </main>
   );
 }

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ButtonGroup, NumberUnitInput } from '@ui';
 import { batch, createSignal, For } from 'solid-js';
 
@@ -64,7 +65,11 @@ export function BookingDurationInput(props: {
           >
             <NumberUnitInput.Frame>
               <NumberUnitInput.Input
-                aria-label={`Duration ${part}`}
+                aria-label={
+                  part === 'hours'
+                    ? t('scheduling.durationHours')
+                    : t('scheduling.durationMinutes')
+                }
                 aria-invalid={props.error ? true : undefined}
                 aria-describedby={props.error ? props.errorId : undefined}
                 class="flex-none px-1.5 text-base sm:text-sm"

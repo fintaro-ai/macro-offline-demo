@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { MobileFilterDrawer } from '@app/components/view-shell/MobileFilterDrawer';
 import SearchIcon from '@icon/system/regular/magnifying-glass.svg';
 import { createSignal, For, type JSX, Show } from 'solid-js';
@@ -37,8 +38,10 @@ export function SchedulingFilterSection(props: {
           />
           <input
             type="search"
-            aria-label={`Search ${props.label.toLowerCase()}`}
-            placeholder={`Search ${props.label.toLowerCase()}…`}
+            aria-label={t('scheduling.searchIn', { label: props.label })}
+            placeholder={t('scheduling.searchInPlaceholder', {
+              label: props.label,
+            })}
             value={search()}
             onInput={(event) => setSearch(event.currentTarget.value)}
             class="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-ink-placeholder"
@@ -59,7 +62,9 @@ export function SchedulingFilterSection(props: {
           )}
         </For>
         <Show when={!visible().length}>
-          <p class="px-3 py-3 text-sm text-ink-muted">No matches found</p>
+          <p class="px-3 py-3 text-sm text-ink-muted">
+            {t('scheduling.noMatches')}
+          </p>
         </Show>
       </div>
     </MobileFilterDrawer.Section>

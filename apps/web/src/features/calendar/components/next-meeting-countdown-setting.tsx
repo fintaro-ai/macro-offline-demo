@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { NextMeetingBadgePill } from '@app/features/meetings/components/next-meeting-badge-pill';
 import {
   SettingsCard,
@@ -29,16 +30,16 @@ function NextMeetingBadgePreview(props: { shown: boolean }) {
 export function NextMeetingCountdownSetting() {
   const [preferences, setPreferences] = useCalendarPreferences();
   return (
-    <SettingsSection title="Sidebar">
+    <SettingsSection title={t('calendarSettings.sidebar')}>
       <SettingsCard>
         <SettingsRow
-          label="Next meeting countdown"
-          description="Count down to your next meeting on the sidebar's Calendar icon, and show Now while one is happening."
+          label={t('calendarSettings.nextMeetingCountdown')}
+          description={t('calendarSettings.nextMeetingCountdownHint')}
         >
           <NextMeetingBadgePreview shown={preferences.showNextMeetingBadge} />
           <ToggleSwitch
             size="md"
-            label="Next meeting countdown"
+            label={t('calendarSettings.nextMeetingCountdown')}
             labelClass="sr-only"
             checked={preferences.showNextMeetingBadge}
             onChange={(checked) =>

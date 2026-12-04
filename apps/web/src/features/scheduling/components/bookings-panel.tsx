@@ -1,9 +1,35 @@
+import { t } from '@app/lib/i18n';
 import Calendar from '@icon/system/regular/calendar-blank.svg';
 import { Button, Tabs } from '@ui';
 import { For, Show } from 'solid-js';
-import type { BookingDateGroup, BookingTab } from '../core/booking-list';
+import { match } from 'ts-pattern';
+import {
+  type BookingDateGroup,
+  type BookingTab,
+  bookingTabLabel,
+} from '../core/booking-list';
 import type { Booking, SchedulingMember } from '../core/types';
 import { BookingCard } from './booking-card';
+
+function emptyTitle(tab: BookingTab) {
+  return match(tab)
+    .with('Upcoming', () => t('scheduling.noUpcomingBookings'))
+    .with('Unconfirmed', () => t('scheduling.noUnconfirmedBookings'))
+    .with('Past', () => t('scheduling.noPastBookings'))
+    .with('Cancelled', () => t('scheduling.noCancelledBookings'))
+    .with('Needs attention', () => t('scheduling.noBookingsNeedAttention'))
+    .exhaustive();
+}
+
+function emptyHint(tab: BookingTab) {
+  return match(tab)
+    .with('Upcoming', () => t('scheduling.upcomingEmptyHint'))
+    .with('Unconfirmed', () => t('scheduling.unconfirmedEmptyHint'))
+    .with('Past', () => t('scheduling.pastEmptyHint'))
+    .with('Cancelled', () => t('scheduling.cancelledEmptyHint'))
+    .with('Needs attention', () => t('scheduling.bookingsUpToDate'))
+    .exhaustive();
+}
 
 export function BookingsPanel(props: {
   hideTabs?: boolean;
@@ -44,8 +70,7 @@ export function BookingsPanel(props: {
       </Show>
       <Show when={props.tab === 'Needs attention'}>
         <p class="text-sm text-ink-muted">
-          These bookings are awaiting calendar synchronization or need help.
-          They are not confirmed meetings.
+          {t('scheduling.needsAttentionHint')}
         </p>
       </Show>
       <For
@@ -56,27 +81,17 @@ export function BookingsPanel(props: {
               <Calendar aria-hidden="true" class="size-7 text-ink-muted" />
               <h2 class="text-sm font-medium">
                 {filtered()
-                  ? 'No matching bookings'
-                  : props.tab === 'Needs attention'
-                    ? 'No bookings need attention'
-                    : `No ${props.tab.toLowerCase()} bookings`}
+                  ? t('scheduling.noMatchingBookings')
+                  : emptyTitle(props.tab)}
               </h2>
               <p class="max-w-sm text-sm text-ink-muted">
                 {filtered()
-                  ? 'Try another name, email, or booking link.'
-                  : props.tab === 'Upcoming'
-                    ? 'Meetings booked through your links will appear here.'
-                    : props.tab === 'Unconfirmed'
-                      ? 'Booking requests that need approval will appear here.'
-                      : props.tab === 'Past'
-                        ? 'Your previous meetings will appear here after they end.'
-                        : props.tab === 'Cancelled'
-                          ? 'Cancelled and declined bookings will appear here.'
-                          : 'Your bookings are up to date.'}
+                  ? t('scheduling.tryOtherBookingSearch')
+                  : emptyHint(props.tab)}
               </p>
               <Show when={filtered()}>
                 <Button variant="ghost" size="md" onClick={props.onClear}>
-                  Clear filters
+                  {t('scheduling.clearFilters')}
                 </Button>
               </Show>
             </div>
@@ -105,7 +120,9 @@ export function BookingsPanel(props: {
                             (member) => member.id === id
                           );
                           return (
-                            member?.name || member?.email || 'Calendar host'
+                            member?.name ||
+                            member?.email ||
+                            t('scheduling.calendarHost')
                           );
                         })
                         .join(', ')}
@@ -122,8 +139,10 @@ export function BookingsPanel(props: {
       </For>
       <Show when={!props.loading && !props.error}>
         <p class="px-2 text-xs text-ink-muted">
-          {props.count} {props.count === 1 ? 'booking' : 'bookings'} · Times
-          shown in {props.timeZone.replaceAll('_', ' ')}
+          {t('scheduling.bookingsFooter', {
+            count: props.count,
+            zone: props.timeZone.replaceAll('_', ' '),
+          })}
         </p>
       </Show>
     </div>
@@ -138,10 +157,10 @@ export function BookingStatusTabs(props: {
   return (
     <div class="-m-1 max-w-full overflow-x-auto p-1 [scrollbar-width:none]">
       <Tabs
-        aria-label="Booking status"
+        aria-label={t('scheduling.bookingStatus')}
         options={props.tabs.map((tab) => ({
           value: tab.value,
-          label: tab.value,
+          label: bookingTabLabel(tab.value),
           count: tab.count,
         }))}
         value={props.tab}

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { getDisplayNameParts, type MacroId } from '@core/user';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
@@ -121,8 +122,8 @@ export function createSchedulingSource(
     error: () =>
       profile.isError || (loadBookings() && bookings.isError)
         ? profile.isError
-          ? 'Calendar scheduling could not be loaded. Check your connection and try again.'
-          : 'Bookings could not be loaded. Try a shorter date range or check your connection.'
+          ? t('scheduling.schedulingLoadError')
+          : t('scheduling.bookingsLoadError')
         : undefined,
     saving: () => save.isPending,
     save: async (next) => {
@@ -137,7 +138,7 @@ export function createSchedulingSource(
       await bookings.refetch();
       if (bookingAbandoned(booking))
         throw new Error(
-          'The cancellation didn’t reach your calendar. Check its connection and try again.'
+          t('scheduling.cancelNotSynced')
         );
     },
     loadInsights: (from, to) => {

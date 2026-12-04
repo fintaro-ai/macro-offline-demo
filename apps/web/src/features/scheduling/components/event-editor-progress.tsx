@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import Check from '@icon/system/regular/check.svg';
 import { Dropdown } from '@ui';
 import { For, onCleanup, Show } from 'solid-js';
@@ -11,11 +12,15 @@ export function EventEditorProgress(props: { step: number }) {
   return (
     <div
       role="progressbar"
-      aria-label="Booking setup progress"
+      aria-label={t('scheduling.setupProgress')}
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={position()}
-      aria-valuetext={`Step ${position()} of ${total}: ${currentStep().heading}`}
+      aria-valuetext={t('scheduling.stepOf', {
+        position: position(),
+        total,
+        heading: currentStep().heading,
+      })}
       aria-live="polite"
       aria-atomic="true"
       class="h-2 w-16 shrink-0 overflow-hidden rounded-full bg-active sm:w-20"
@@ -50,11 +55,14 @@ export function EventEditorStepMenu(props: {
       overflowPadding={16}
     >
       <Dropdown.Trigger
-        tooltip="Jump to step"
+        tooltip={t('scheduling.jumpToStep')}
         type="button"
         variant="ghost"
         size="icon-md"
-        aria-label={`Jump to step, current step ${props.step + 1} of ${EVENT_EDITOR_STEPS.length}`}
+        aria-label={t('scheduling.jumpToStepCurrent', {
+          position: props.step + 1,
+          total: EVENT_EDITOR_STEPS.length,
+        })}
         disabled={props.disabled}
         class="text-xl font-medium leading-snug tracking-wide text-ink"
       >
@@ -82,7 +90,10 @@ export function EventEditorStepMenu(props: {
           <For each={EVENT_EDITOR_STEPS}>
             {(step, index) => (
               <Dropdown.Item
-                aria-label={`Step ${index() + 1}: ${step.heading}`}
+                aria-label={t('scheduling.stepN', {
+                  number: index() + 1,
+                  heading: step.heading,
+                })}
                 aria-current={index() === props.step ? 'step' : undefined}
                 disabled={props.disabled}
                 onSelect={() => {

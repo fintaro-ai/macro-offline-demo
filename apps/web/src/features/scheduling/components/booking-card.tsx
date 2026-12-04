@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import {
   ContextMenuContent,
@@ -111,7 +112,7 @@ export function BookingCard(props: {
     bookingTimeRangeDisplay(props.booking, props.timeZone, props.hour12)
   );
   const date = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(undefined, {
+    new Intl.DateTimeFormat(formatLocale(), {
       timeZone: props.timeZone,
       ...options,
     }).format(new Date(props.booking.startsAt));
@@ -166,7 +167,7 @@ export function BookingCard(props: {
             class={menu.context ? MENU_ITEM_CLASS : undefined}
             onSelect={() => showDetails(false)}
           >
-            <Info class="size-4" /> Details
+            <Info class="size-4" /> {t('scheduling.details')}
           </Item>
           <Show when={join()}>
             {(url) => (
@@ -177,7 +178,7 @@ export function BookingCard(props: {
                   window.open(url(), '_blank', 'noopener,noreferrer');
                 }}
               >
-                <External class="size-4" /> Join meeting
+                <External class="size-4" /> {t('scheduling.joinMeeting')}
               </Item>
             )}
           </Show>
@@ -194,7 +195,7 @@ export function BookingCard(props: {
                       props.onApprove(props.booking.id);
                   }}
                 >
-                  <Check class="size-4" /> Confirm
+                  <Check class="size-4" /> {t('scheduling.confirm')}
                 </Item>
               </Show>
               <Show when={props.booking.status !== 'failed'}>
@@ -206,7 +207,7 @@ export function BookingCard(props: {
                       props.onManage(props.booking.id);
                   }}
                 >
-                  <Calendar class="size-4" /> Reschedule
+                  <Calendar class="size-4" /> {t('scheduling.reschedule')}
                 </Item>
               </Show>
             </Show>
@@ -216,7 +217,9 @@ export function BookingCard(props: {
               onSelect={() => showDetails(true)}
             >
               <X class="size-4" />{' '}
-              {props.booking.status === 'pending' ? 'Decline' : 'Cancel'}
+              {props.booking.status === 'pending'
+                ? t('scheduling.decline')
+                : t('scheduling.cancel')}
             </Item>
           </Group>
         </Show>
@@ -249,7 +252,11 @@ export function BookingCard(props: {
             ref={opener}
             type="button"
             data-booking-opener={props.booking.id}
-            aria-label={`${props.booking.title} with ${props.booking.name}, ${date({ dateStyle: 'full' })}`}
+            aria-label={t('scheduling.bookingCardLabel', {
+              title: props.booking.title,
+              name: props.booking.name,
+              date: date({ dateStyle: 'full' }),
+            })}
             aria-keyshortcuts="Shift+F10"
             onKeyDown={(event) => {
               if (
@@ -305,7 +312,9 @@ export function BookingCard(props: {
                   <span class="min-w-0 break-words">{props.booking.title}</span>
                 </h3>
                 <Show when={(props.booking.rescheduleCount ?? 0) > 0}>
-                  <span class="text-xs text-ink-muted">Rescheduled</span>
+                  <span class="text-xs text-ink-muted">
+                    {t('scheduling.rescheduled')}
+                  </span>
                 </Show>
               </div>
               <div class="flex min-w-0 flex-col gap-1 text-sm">
@@ -375,9 +384,13 @@ export function BookingCard(props: {
           <div class="col-start-1 col-end-3 row-start-3 flex min-w-0 items-center justify-end gap-2 self-start @min-[42rem]/bookings:col-start-3 @min-[42rem]/bookings:col-end-4 @min-[42rem]/bookings:row-start-2">
             <Dropdown>
               <Dropdown.Trigger
-                aria-label={`Options for ${props.booking.name}`}
+                aria-label={t('scheduling.optionsForName', {
+                  name: props.booking.name,
+                })}
                 tooltip={{
-                  content: `Options for ${props.booking.name}`,
+                  content: t('scheduling.optionsForName', {
+                    name: props.booking.name,
+                  }),
                   disabled: true,
                 }}
                 variant="ghost"
@@ -402,7 +415,7 @@ export function BookingCard(props: {
                   class={buttonClasses({ variant: 'secondary', size: 'md' })}
                 >
                   <External aria-hidden="true" class="size-3.5" />
-                  Join meeting
+                  {t('scheduling.joinMeeting')}
                 </a>
               )}
             </Show>
@@ -417,13 +430,13 @@ export function BookingCard(props: {
                 disabled={!!props.busyId}
                 onClick={() => props.onApprove(props.booking.id)}
               >
-                Confirm
+                {t('scheduling.confirm')}
               </Button>
             </Show>
           </div>
           <Show when={props.busyId === props.booking.id}>
             <span role="status" class="col-span-2 text-xs text-ink-muted">
-              Updating booking…
+              {t('scheduling.updatingBooking')}
             </span>
           </Show>
         </ContextMenuTrigger>
@@ -449,11 +462,11 @@ export function BookingCard(props: {
         >
           <MobileDrawer.Portal>
             <MobileDrawer.Overlay />
-            <MobileDrawer.Content aria-label="Booking actions">
+            <MobileDrawer.Content aria-label={t('scheduling.bookingActions')}>
               <MobileDrawer.Handle class="pb-1" />
               <SchedulingDrawerHeader
                 title={props.booking.title}
-                closeLabel="Close booking actions"
+                closeLabel={t('scheduling.closeBookingActions')}
                 onClose={() => setDrawerOpen(false)}
               />
               <MobileDrawer.ScrollBody

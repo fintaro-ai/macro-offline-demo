@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useLocale } from '@kobalte/core/i18n';
 import { Slider, Tooltip } from '@ui';
 import { createSignal, createUniqueId, For } from 'solid-js';
@@ -112,13 +113,13 @@ export function BookingRange(props: {
   };
   const describeNotice = () =>
     props.draft.noticeMinutes === 0
-      ? 'Immediately'
+      ? t('scheduling.immediately')
       : formatBookingNotice(props.draft.noticeMinutes);
   const describeHorizon = () =>
-    `${props.draft.horizonDays} ${props.draft.horizonDays === 1 ? 'day' : 'days'}`;
+    t('scheduling.amountDays', { count: props.draft.horizonDays });
   const horizonLabel = () =>
     props.draft.horizonDays > SLIDER_MAX_DAYS
-      ? `30 days+ (exact value ${describeHorizon()})`
+      ? t('scheduling.horizonPlus', { value: describeHorizon() })
       : describeHorizon();
   const keyboard = (field: RangeField, event: KeyboardEvent) => {
     if (props.disabled) return;
@@ -167,12 +168,12 @@ export function BookingRange(props: {
   };
   return (
     <section
-      aria-label="Meeting times guests can choose"
+      aria-label={t('scheduling.meetingTimesGuestsChoose')}
       class="flex min-w-0 flex-col gap-2"
     >
       <div
         role="group"
-        aria-label="Booking range"
+        aria-label={t('scheduling.bookingRange')}
         class="flex min-w-0 flex-col gap-3"
         data-booking-range
       >
@@ -181,11 +182,11 @@ export function BookingRange(props: {
             id={headingId}
             class="text-sm font-normal tracking-wide text-ink-muted"
           >
-            Booking range
+            {t('scheduling.bookingRange')}
           </h4>
           <BookingFieldInfo
-            label="Booking range"
-            description="Left: how soon a meeting can start after booking. Right: how many days ahead guests can book."
+            label={t('scheduling.bookingRange')}
+            description={t('scheduling.bookingRangeHint')}
           />
         </div>
         <Slider
@@ -232,7 +233,7 @@ export function BookingRange(props: {
             >
               <div class="min-w-0" data-booking-range-earliest>
                 <BookingTimeInput
-                  label="What's the earliest someone can book?"
+                  label={t('scheduling.earliestQuestion')}
                   inputId={fromId}
                   value={props.draft.noticeMinutes}
                   formatValue={formatBookingNotice}
@@ -247,7 +248,7 @@ export function BookingRange(props: {
                 data-booking-range-latest
               >
                 <BookingValueInput
-                  label="What's the latest someone can book?"
+                  label={t('scheduling.latestQuestion')}
                   inputId={toId}
                   value={props.draft.horizonDays}
                   min={1}
@@ -273,7 +274,7 @@ export function BookingRange(props: {
               >
                 <Slider.Fill />
                 <Slider.Thumb
-                  aria-label="Earliest booking time"
+                  aria-label={t('scheduling.earliestBookingTime')}
                   aria-valuemin={0}
                   aria-valuemax={10080}
                   aria-valuenow={earliest()}
@@ -310,7 +311,7 @@ export function BookingRange(props: {
                   </Tooltip>
                 </Slider.Thumb>
                 <Slider.Thumb
-                  aria-label="Latest booking time"
+                  aria-label={t('scheduling.latestBookingTime')}
                   aria-valuemin={1}
                   aria-valuemax={SLIDER_MAX_DAYS}
                   aria-valuenow={latest()}

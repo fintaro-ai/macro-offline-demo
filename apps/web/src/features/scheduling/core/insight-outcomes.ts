@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import type { Booking } from './types';
 
 export type InsightOutcomeKey =
@@ -14,12 +15,42 @@ export type InsightOutcomeRow = {
 };
 
 const OUTCOMES: readonly Pick<InsightOutcomeRow, 'key' | 'label'>[] = [
-  { key: 'cancelled', label: 'Cancelled' },
-  { key: 'pendingApproval', label: 'Pending approval' },
-  { key: 'hostNoShow', label: 'Host no-show' },
-  { key: 'guestNoShow', label: 'Guest no-show' },
-  { key: 'completed', label: 'Completed' },
-  { key: 'upcoming', label: 'Upcoming' },
+  {
+    key: 'cancelled',
+    get label() {
+      return t('scheduling.seriesCancelled');
+    },
+  },
+  {
+    key: 'pendingApproval',
+    get label() {
+      return t('scheduling.outcomePending');
+    },
+  },
+  {
+    key: 'hostNoShow',
+    get label() {
+      return t('scheduling.statusHostNoShow');
+    },
+  },
+  {
+    key: 'guestNoShow',
+    get label() {
+      return t('scheduling.statusGuestNoShow');
+    },
+  },
+  {
+    key: 'completed',
+    get label() {
+      return t('scheduling.seriesCompleted');
+    },
+  },
+  {
+    key: 'upcoming',
+    get label() {
+      return t('scheduling.tabUpcoming');
+    },
+  },
 ];
 
 /** Counts mutually exclusive booking outcomes, separate from overlapping insight metrics. */

@@ -1,3 +1,4 @@
+import { formatLocale, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button, DatePicker } from '@ui';
 import { createSignal, Show } from 'solid-js';
@@ -42,7 +43,7 @@ export function RescheduleForm(props: {
         setSelected(times[0]?.startsAt ?? '');
       }
     } catch {
-      if (current === request) setError('Could not load replacement times.');
+      if (current === request) setError(t('schedulingGuest.loadTimesError'));
     } finally {
       if (current === request) setLoading(false);
     }
@@ -57,8 +58,8 @@ export function RescheduleForm(props: {
     } catch (error) {
       setError(
         error instanceof RescheduleRefusedError
-          ? 'Your host’s calendar couldn’t take the new time. Your booking stays at its original time.'
-          : 'Could not reschedule this meeting. Refresh before trying again.'
+          ? t('schedulingGuest.rescheduleRefused')
+          : t('schedulingGuest.rescheduleError')
       );
     } finally {
       setSaving(false);
@@ -69,8 +70,8 @@ export function RescheduleForm(props: {
       class="mt-6 flex flex-col gap-4 border-t border-edge-muted pt-5"
       onSubmit={(e) => fireAndForget(save(e), 'scheduling')}
     >
-      <h2 class="font-semibold">Choose a new time</h2>
-      <Field label="Your time zone">
+      <h2 class="font-semibold">{t('schedulingGuest.chooseNewTime')}</h2>
+      <Field label={t('schedulingGuest.yourTimeZone')}>
         <TimeZoneInput
           value={zone()}
           disabled={saving()}
@@ -85,9 +86,9 @@ export function RescheduleForm(props: {
           }}
         />
       </Field>
-      <Field label="Date">
+      <Field label={t('schedulingGuest.date')}>
         <DatePicker
-          aria-label="Date"
+          aria-label={t('schedulingGuest.date')}
           disabled={saving()}
           required
           value={date()}
@@ -98,7 +99,7 @@ export function RescheduleForm(props: {
         when={!loading()}
         fallback={
           <p role="status" class="text-sm text-ink-muted">
-            Checking availability…
+            {t('schedulingGuest.checkingAvailability')}
           </p>
         }
       >
@@ -107,20 +108,20 @@ export function RescheduleForm(props: {
           fallback={
             <Show when={date()}>
               <p class="text-sm text-ink-muted">
-                No available times on this date.
+                {t('schedulingGuest.noTimesOnDate')}
               </p>
             </Show>
           }
         >
-          <Field label="Time">
+          <Field label={t('schedulingGuest.time')}>
             <SelectInput
-              label="Time"
+              label={t('schedulingGuest.time')}
               disabled={saving()}
               value={selected()}
               onChange={setSelected}
               options={slots().map((s) => ({
                 value: s.startsAt,
-                label: new Date(s.startsAt).toLocaleTimeString([], {
+                label: new Date(s.startsAt).toLocaleTimeString(formatLocale(), {
                   timeZone: zone(),
                   hour: 'numeric',
                   minute: '2-digit',
@@ -141,10 +142,12 @@ export function RescheduleForm(props: {
           type="submit"
           disabled={!selected() || saving() || loading()}
         >
-          {saving() ? 'Rescheduling…' : 'Confirm new time'}
+          {saving()
+            ? t('schedulingGuest.rescheduling')
+            : t('schedulingGuest.confirmNewTime')}
         </Button>
         <Button variant="ghost" disabled={saving()} onClick={props.onCancel}>
-          Keep current time
+          {t('schedulingGuest.keepCurrentTime')}
         </Button>
       </div>
     </form>
