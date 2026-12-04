@@ -812,6 +812,13 @@ its file, one line in `commands/index.ts` and its check.
   state and a deterministic history of twelve weeks plus the running week up
   to yesterday (`scheduling-history.ts`), so Insights' last seven days are
   never nearly empty.
+- Meeting links of seeded, booked and synced events are the demo's own
+  invalid host (`seed/calendar-contacts-crm/meeting-link.ts`,
+  `<demo origin>/video-meeting/abc-defg-hij`), so they are plainly fictional
+  and a click never leaves the page.
+- The Scheduling surface (host and guest pages) and Settings › Calendar are
+  translated (namespaces `scheduling`, `schedulingGuest`,
+  `calendarSettings`); `?demo-locale=de` shows them in German.
 
 ## Booking simulator and calendar connections (`booking/`)
 
@@ -846,8 +853,10 @@ its file, one line in `commands/index.ts` and its check.
   copies of the app at once ask for more files than a browser gives one
   page. A loaded frame keeps its address: another variant or event type
   reaches it as a message, which it follows through the app's router
-  (`booking/frame-path.ts`); only the color scheme, the time zone and Reload
-  frames load them again. A frame never adds a history entry
+  (`booking/frame-path.ts`). The color scheme and the guest time zone arrive
+  the same way: a new scheme switches the theme in place
+  (`booking/frame-env.ts` answers the color-scheme query anew), a new zone
+  opens the booking page again in the frame; only Reload frames loads them. A frame never adds a history entry
   (`booking/frame-env.ts`): frames share the page's history, and the app's
   router goes back by a count of entries that is only right for one
   document.
@@ -996,6 +1005,10 @@ no parked mobile dock views (a performance experiment).
 
 ## Known gaps
 
+- Scheduling in German: the booking agent's prompts and the Insights CSV
+  export stay English (sent elsewhere); the team calendar sharing settings
+  (behind a flag that is off in the demo) and the shared date picker's month
+  buttons ("Go to next month") are not translated.
 - Tailor the demo: account connections (the add-inbox flow and its many
   entry points) have no switch. The demo guide's chapters and the panel's
   live events do not follow hidden parts; the restart row still opens the

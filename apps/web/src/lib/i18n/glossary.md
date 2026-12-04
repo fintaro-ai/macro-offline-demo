@@ -53,6 +53,12 @@ Address: formal Sie.
 | contact (CRM) | Kontakt |
 | company (CRM) | Unternehmen hinzufügen |
 | thread (email) | Ausgeschlossene Threads |
+| booking link (also "event type") | Neuer Buchungslink |
+| schedule (availability) | Zeitplan bearbeiten |
+| availability | Verfügbarkeit |
+| cancel (a booking; a dialog's dismiss stays Abbrechen) | Buchung absagen |
+| reschedule | Wird verschoben… |
+| busy (calendar) | Belegt |
 
 ## French (`fr`)
 
