@@ -30,6 +30,7 @@ const metadata = (): SessionMetadata => ({
   turn: pending().length > 0 ? 'running' : 'idle',
   notifications: [],
   reviewRevisions: [],
+  jobs: [],
   noopTurn: null,
 });
 
