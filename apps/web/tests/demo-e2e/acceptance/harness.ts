@@ -240,6 +240,22 @@ export class Session {
   }
 
   /** Reloads the page as a visitor would (same storage). */
+  /**
+   * Loads the page's own address at another route, as a link opened in a new
+   * tab would: no choice of the suite (language, reset) rides on it.
+   */
+  async load(route: string): Promise<boolean> {
+    const url = new URL(this.page.url());
+    url.hash = `#${route}`;
+    // Only a different document makes the next address a page load.
+    await this.page.goto('about:blank');
+    await this.page.goto(url.href, {
+      waitUntil: 'commit',
+      timeout: 120_000 * this.slow,
+    });
+    return waitForDemo(this.page, 500, 120_000 * this.slow);
+  }
+
   async reload(): Promise<boolean> {
     await this.page.reload({
       waitUntil: 'commit',

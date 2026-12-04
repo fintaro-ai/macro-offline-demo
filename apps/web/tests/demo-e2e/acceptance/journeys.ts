@@ -221,13 +221,75 @@ class Journey {
       .first();
   }
 
+  /**
+   * An entry of the open menu. A phone shows menus as sheets, whose entries
+   * are buttons.
+   */
   menuItem(name: string | RegExp): Locator {
-    return this.page
-      .getByRole(
-        'menuitem',
-        typeof name === 'string' ? { name, exact: true } : { name }
+    const options = typeof name === 'string' ? { name, exact: true } : { name };
+    const item = this.page.getByRole('menuitem', options);
+    if (!this.phone) return item.first();
+    return item
+      .or(
+        this.page
+          .locator('[role="dialog"], [role="menu"]')
+          .getByRole('button', options)
       )
       .first();
+  }
+
+  /**
+   * Starts creating something in the open view: the view's New menu and its
+   * entry on a desktop, the floating button on a phone (which creates the
+   * view's own kind at once, or offers the same entries in a sheet).
+   */
+  async create(entry: RegExp, floating: RegExp): Promise<void> {
+    if (!this.phone) {
+      await this.newButton().click();
+      await this.menuItem(entry).click();
+      return;
+    }
+    await this.page.getByRole('button', { name: floating }).last().click();
+    await this.page.waitForTimeout(500);
+    const offered = this.menuItem(entry);
+    if (await offered.isVisible().catch(() => false)) await offered.click();
+  }
+
+  /**
+   * Goes to a route as a link would: a phone opens some pages (Settings)
+   * only on a page load. The load keeps the address, so it carries none of
+   * the choices a link of the suite makes (language, reset).
+   */
+  async visit(route: string): Promise<void> {
+    if (this.phone) await this.session.load(route);
+    else await this.session.go(route);
+    await this.settle();
+  }
+
+  /** Holds a finger on `target`, which opens its actions on a phone. */
+  async longPress(target: Locator): Promise<void> {
+    await target.scrollIntoViewIfNeeded();
+    const box = await target.boundingBox();
+    if (!box) throw new Error('nothing to press');
+    const point = {
+      x: box.x + Math.min(box.width / 2, 60),
+      y: box.y + box.height / 2,
+    };
+    const cdp = await this.page.context().newCDPSession(this.page);
+    try {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [point],
+      });
+      await this.page.waitForTimeout(900);
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      });
+    } finally {
+      await cdp.detach();
+    }
+    await this.page.waitForTimeout(400);
   }
 
   /** The content pane (the list and the detail of a view), not the app navigation. */
@@ -245,9 +307,36 @@ class Journey {
       .first();
   }
 
-  /** The "…" menu of the open item (rename, move, delete). */
+  /**
+   * The menu of the open item (rename, move, delete): the "…" button on a
+   * desktop, the item's title in the top bar on a phone.
+   */
   async openFileActions(): Promise<void> {
-    await this.button(this.either('splitMenu.fileActions'), this.pane).click();
+    if (!this.phone) {
+      await this.button(
+        this.either('splitMenu.fileActions'),
+        this.pane
+      ).click();
+      return;
+    }
+    // The title is the widest control of the top bar.
+    await this.page.evaluate(() => {
+      let widest: HTMLElement | undefined;
+      for (const button of document.querySelectorAll<HTMLElement>(
+        'button, [role="button"]'
+      )) {
+        const box = button.getBoundingClientRect();
+        if (box.width === 0 || box.top > 70 || box.bottom < 0) continue;
+        if (button.closest('[role="dialog"]')) continue;
+        if (!widest || box.width > widest.getBoundingClientRect().width)
+          widest = button;
+      }
+      for (const marked of document.querySelectorAll('[data-e2e-title]'))
+        marked.removeAttribute('data-e2e-title');
+      widest?.setAttribute('data-e2e-title', '');
+    });
+    await this.page.locator('[data-e2e-title]').click();
+    await this.page.waitForTimeout(400);
   }
 
   /** Replaces the text of the focused field. */
@@ -349,6 +438,8 @@ const JOURNEYS: JourneyDefinition[] = [
             'Erst einmal überspringen'
           ),
           /^(Fertig|Done|Finish|Abschließen|Loslegen|Zum Arbeitsbereich|Weiter zum Arbeitsbereich|Continue to workspace|Go to workspace|Open workspace|Skip|Überspringen|Später|Not now|Maybe later|Vielleicht später|Start|Starten)\b.*$/i,
+          // A phone is offered the mobile app before the workspace opens.
+          exactly('Continue in browser', 'Im Browser fortfahren'),
         ];
         for (let round = 0; round < 40; round += 1) {
           // The last step reloads the app: a read during that is "not yet".
@@ -415,8 +506,10 @@ const JOURNEYS: JourneyDefinition[] = [
       let id = '';
       await j.step('create a task from the Tasks view', async () => {
         await j.open('/tasks');
-        await j.newButton().click();
-        await j.menuItem(j.either('create.taskLabel')).click();
+        await j.create(
+          j.either('create.taskLabel'),
+          /^(Neue Aufgabe|New task)$/
+        );
         // Keys typed before the dialog has focus would run list hotkeys.
         await j.page
           .locator('[role="dialog"] [role="textbox"]')
@@ -473,10 +566,12 @@ const JOURNEYS: JourneyDefinition[] = [
       let id = '';
       await j.step('create a document in Drive', async () => {
         await j.open('/drive');
-        await j.newButton().click();
-        await j.menuItem(j.either('create.documentLabel')).click();
+        await j.create(
+          j.either('create.documentLabel'),
+          /^(Neues Dokument|New document)$/
+        );
         await j.page.waitForFunction(
-          () => /\/drive\/md\//.test(location.hash),
+          () => /\/(drive\/)?md\//.test(location.hash),
           undefined,
           {
             timeout: 20_000 * j.session.slow,
@@ -486,7 +581,7 @@ const JOURNEYS: JourneyDefinition[] = [
         await j.settle();
       });
       await j.step('write into it', async () => {
-        const editor = j.pane
+        const editor = (j.phone ? j.page : j.pane)
           .locator('[role="textbox"][contenteditable="true"]')
           .first();
         await editor.click();
@@ -540,9 +635,7 @@ const JOURNEYS: JourneyDefinition[] = [
           `Object.values(tables.comms_channels).filter((row) => row.channelType === 'team')[1].id`
         );
         await j.go(`/channels/${channel}`);
-        await composer(j).click();
-        await j.page.keyboard.type(text, { delay: 10 });
-        await j.page.keyboard.press('Enter');
+        await send(j, text);
         id = await j.waitWorld<string>(
           `Object.values(tables.comms_messages).find((row) => row.content.includes(${JSON.stringify(text)}) && !row.deletedAt)?.id`,
           'the sent message'
@@ -561,7 +654,9 @@ const JOURNEYS: JourneyDefinition[] = [
         );
         await j.page.waitForTimeout(400);
         await j.retype(edited);
-        await j.page.keyboard.press('Enter');
+        // A phone edits in the composer, where Enter is a new line.
+        if (j.phone) await sendButton(j).click();
+        else await j.page.keyboard.press('Enter');
         await j.waitWorld(
           `tables.comms_messages[${JSON.stringify(id)}]?.content.includes(${JSON.stringify(edited)})`,
           'the edited message'
@@ -601,14 +696,24 @@ const JOURNEYS: JourneyDefinition[] = [
           `Object.values(tables.email_messages).find((row) => row.threadId === ${JSON.stringify(thread)}).subject`
         );
         await j.go(`/mail/${thread}`);
-        const reply = j.pane
+        // A phone writes the reply in a composer over the thread.
+        const scope = j.phone
+          ? j.page.locator('[role="dialog"]').last()
+          : j.pane;
+        if (j.phone && !(await scope.isVisible().catch(() => false))) {
+          await j.page
+            .getByRole('button', { name: /^(Reply|Antworten)\b/ })
+            .last()
+            .click();
+        }
+        const reply = scope
           .locator('[role="textbox"][contenteditable="true"]')
           .last();
         await reply.scrollIntoViewIfNeeded();
         await reply.click();
         await j.retype(text);
         await j
-          .button(/^(Send email|E-Mail senden|Senden|Send)$/, j.pane)
+          .button(/^(Send email|E-Mail senden|Senden|Send)$/, scope)
           .click();
         await j.waitWorld(
           `Object.values(tables.email_messages).some((row) => row.threadId === ${JSON.stringify(thread)} && JSON.stringify(row).includes(${JSON.stringify(text)}) && !row.isDraft)`,
@@ -619,8 +724,20 @@ const JOURNEYS: JourneyDefinition[] = [
       await j.step('the reply is in Sent after a reload', async () => {
         await j.reload();
         await j.go('/mail');
+        if (j.phone) {
+          // The folders are in the navigation sheet.
+          await j.page
+            .getByRole('button', { name: /^(Show sidebar|Seitenleiste)/ })
+            .first()
+            .click();
+          await j.page.waitForTimeout(400);
+        }
         await j.page
-          .locator('[data-view-shell-aside] button')
+          .locator(
+            j.phone
+              ? '[role="dialog"] button, [data-view-shell-aside] button'
+              : '[data-view-shell-aside] button'
+          )
           .filter({ hasText: j.either('viewMenus.sent') })
           .first()
           .click();
@@ -644,8 +761,7 @@ const JOURNEYS: JourneyDefinition[] = [
           .first();
       await j.step('create an event', async () => {
         await j.open('/calendar/week');
-        await j.newButton().click();
-        await j.menuItem(j.either('create.eventLabel')).click();
+        await j.create(j.either('create.eventLabel'), /^(Neu|New)$/);
         await titleField().fill(title);
         await j.button(exactly('Create event', 'Termin erstellen')).click();
         id = await j.waitWorld<string>(
@@ -805,7 +921,7 @@ const JOURNEYS: JourneyDefinition[] = [
           );
           if (locale !== other)
             throw new Error(`the world is ${locale} after the reload`);
-          await j.go('/settings/appearance');
+          await j.visit('/settings/appearance');
           await j.sees(
             message(other, 'settingsLanguage.yourLanguage').replace(
               /\bMacro\b/g,
@@ -858,9 +974,7 @@ const JOURNEYS: JourneyDefinition[] = [
           `Object.values(tables.comms_channels).filter((row) => row.channelType === 'team')[1].id`
         );
         await j.go(`/channels/${channel}`);
-        await composer(j).click();
-        await j.page.keyboard.type(text, { delay: 10 });
-        await j.page.keyboard.press('Enter');
+        await send(j, text);
         await j.waitWorld(posted, 'the sent message');
         await j.page.evaluate(() => window.__MACRO_DEMO__?.flush());
       });
@@ -869,11 +983,11 @@ const JOURNEYS: JourneyDefinition[] = [
           .getByRole('button', { name: j.either('demo.shellTriggerLabel') })
           .or(j.page.getByText(j.either('demo.shellTriggerLabel')))
           .first();
-        if (j.phone) {
-          await j.page
-            .getByRole('button', { name: /^(Mehr|More)…?$/ })
-            .last()
-            .click();
+        const more = j.page
+          .getByRole('button', { name: /^(Mehr|More)…?$/ })
+          .last();
+        if (j.phone && (await more.isVisible().catch(() => false))) {
+          await more.click();
           await j.page.waitForTimeout(400);
         }
         if (await controls.isVisible().catch(() => false)) {
@@ -924,9 +1038,34 @@ const JOURNEYS: JourneyDefinition[] = [
   },
 ];
 
-/** The message composer of the open conversation. */
-function composer(j: Journey): Locator {
-  return j.pane.locator('[contenteditable="true"]').last();
+/** Writes `text` into the open conversation's composer and sends it. */
+async function send(j: Journey, text: string): Promise<void> {
+  if (!j.phone) {
+    await j.pane.locator('[contenteditable="true"]').last().click();
+    await j.page.keyboard.type(text, { delay: 10 });
+    await j.page.keyboard.press('Enter');
+    return;
+  }
+  // A phone shows the composer as a pill that opens on a tap, and Enter
+  // there is a new line: its send button sends.
+  const editor = j.page.locator('[contenteditable="true"]').last();
+  if (!(await editor.isVisible().catch(() => false))) {
+    await j.page
+      .getByRole('button', { name: /^Type @ to share\b/ })
+      .last()
+      .click();
+  }
+  await editor.click();
+  await j.page.keyboard.type(text, { delay: 10 });
+  await sendButton(j).click();
+}
+
+function sendButton(j: Journey): Locator {
+  return j.page
+    .getByRole('button', {
+      name: /^(Senden|Send|Nachricht senden|Send message)$/,
+    })
+    .last();
 }
 
 /** Runs an action of a message's own menu (hover toolbar, then its "more" menu). */
@@ -936,6 +1075,16 @@ async function messageAction(
   action: RegExp
 ): Promise<void> {
   const message = j.page.getByText(text, { exact: false }).last();
+  if (j.phone) {
+    // A long press opens the message's actions as a sheet of buttons.
+    await j.longPress(message);
+    await j.page
+      .locator('[role="dialog"]')
+      .getByRole('button', { name: action })
+      .first()
+      .click();
+    return;
+  }
   await message.scrollIntoViewIfNeeded();
   await message.hover();
   await j.page.waitForTimeout(300);
@@ -976,6 +1125,16 @@ async function confirmIfAsked(j: Journey): Promise<void> {
 }
 
 async function activeBrandIs(j: Journey, name: string): Promise<void> {
+  if (j.phone) {
+    // The phone studio lists the brands and marks the active one.
+    await j.page
+      .locator('li')
+      .filter({ hasText: name })
+      .getByText(j.either('brandingStudio.active'))
+      .first()
+      .waitFor({ state: 'visible', timeout: 20_000 * j.session.slow });
+    return;
+  }
   const active = j.page
     .getByRole('button', { name: j.either('brandingStudio.activeBrand') })
     .first();
