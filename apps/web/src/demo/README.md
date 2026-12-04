@@ -550,6 +550,45 @@ entry point must do the same or check `DEMO_TOOLS`.
   reads `agent.stage.state`, the run snapshot and those cues; it animates
   `transform` and `opacity` only, and with `prefers-reduced-motion` every
   state appears at once while captions, spotlight and recaps stay.
+- **How the cursor moves and looks** (`fx/motion.ts`, `fx/human.ts`,
+  `fx/pose.ts`, `runtime/hands.ts`, `ui/cursor.tsx`, `ui/agent.css`): a
+  rounded arrow in the accent colour with the app's control shadow, and a
+  name tag in the accent button's colours (its ink is the app's contrast
+  choice for any kit colour), always with the AI label ("Fintaro · KI").
+  Its pose shows as shape (`data-pose` on the cursor): idle breathes and
+  drifts, moving lifts and leans into the way, hover gathers, press
+  squashes and springs back, typing steps aside, thinking sways with the
+  app's working dots in the tag, waiting holds back, done nods with a check.
+  On a phone the tap ring closes on a press, fills while it is held and
+  springs back. A flight takes as long as Fitts' law says for its length and
+  the target's size (140 to 820 ms at 1x), bows asymmetrically, leaves fast
+  and lands softly, and a long one runs a few pixels past and settles. The
+  spotlight is on the target a beat before a long flight starts; the cursor
+  rests briefly on what it presses, a little longer before a primary,
+  submit or danger button. Typing has a rhythm: bursts inside words, pauses
+  at spaces and punctuation, now and then a thought before a word.
+- **Small mistakes**, seeded per chapter or command (`agent.motion({ seed })`,
+  default 2027: the same run plays the same way): now and then the pointer
+  lands beside a small target or at the end of a long flight, rests, and
+  corrects (only the pointer goes there: hover and press happen on the
+  target), at most once in five approaches; a long text gets at most two
+  wrong neighbouring keys in mid-word, typed, noticed and taken back with
+  Backspace. After each slip the field must hold what it held before, else
+  it is repaired and the run plays no more mistakes; the e2e compares what
+  every field held with and without mistakes. None are played above 2x,
+  with `?demo-fast`, with `prefers-reduced-motion`, when tests switch them
+  off (`agent.motion({ mistakes: false })`, set by `agent-e2e.ts` unless
+  `--mistakes`), in short texts (under 12 characters), or in password,
+  code, address, number, search and completing fields.
+- **Never still for long**: a request is taken up at once (the panel makes
+  way, the cursor lifts off with a thinking sign and the bubble streams the
+  prepared answer, which is read while the cursor already works), with or
+  without the local model. While a step shows nothing for 240 ms (a page
+  or list loading) the cursor drifts towards where the work shows and,
+  after 650 ms, the bubble and caption say what it waits for. Targets at
+  1x: first reaction within 100 ms of a request, first movement within
+  300 ms, no still stretch over 400 ms outside reading pauses; the app's
+  own long tasks (a heavy first render) can still hold a frame.
 - **When the agent stops working** (the run ended, was stopped, paused or
   taken over) nothing that marked its work stays: spotlight, dimming, action
   label, press ring, caret pulse, result pulse and drag ghost go at once
@@ -709,6 +748,7 @@ entry point must do the same or check `DEMO_TOOLS`.
 | `tour({ speed?, locale? })` | Plays every chapter of the layout in order. |
 | `ask(text)` | Asks like the panel; resolves `{ kind: 'match' \| 'incomplete' \| 'unknown', commandId?, params?, reply, suggestions[], byModel, result? }` once the command has played. |
 | `state()`, `stop()` | The controls' state (run snapshot, mode, scenes, speed, transcript); stops the run. |
+| `motion({ mistakes?, seed? })` | Switches the small mistakes on or off and sets their seed; returns the settings and what the newest run played (`played`: misses, slips, unverified corrections, and what each typed field held). |
 | `chapters()`, `commands()` | Chapter ids and titles of this layout; command ids with example requests. |
 | `fintaro` | The persona and training: `persona()`, `startTraining(name?)`, `finishTraining()` (the saved lesson), `cancelTraining()`, `lessons()`, `replay(lessonId, speed?)`, `forget(lessonId)`. |
 
@@ -723,7 +763,7 @@ bun src/demo/agent/fx/fx-check.ts http://localhost:3005/ \
 bun src/demo/agent/e2e/agent-e2e.ts http://localhost:3005/ \
   [--viewport=desktop|phone] [--locale=de|en] [--chapters=<id>,…] [--only=<command id>,…] \
   [--commands="<request>|<request>"] [--interface] [--gate] [--speed=6] [--out=<dir>] [--json=<file>] \
-  [--video=<chapter id>]
+  [--video=<chapter id>] [--mistakes[=<seed>]]
 # Training Fintaro like a visitor (panel, real clicks, replay, reload), desktop and phone.
 bun src/demo/agent/e2e/fintaro-training.ts http://localhost:3005/ \
   [--viewport=desktop|phone] [--locale=de|en] [--out=<dir>]

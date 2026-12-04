@@ -1,0 +1,362 @@
+{
+  "order-form.de": {
+    "pageCount": 2,
+    "sha256": "232587094fae6ac4ecc20ed399f09394dff8ee625059375ab0b2bec59ffc7293",
+    "signaturePage": 1,
+    "boxes": {
+      "customer": {
+        "signature": {
+          "xPct": 0.0952,
+          "yPct": 0.5708,
+          "widthPct": 0.3157,
+          "heightPct": 0.0471
+        },
+        "full_name": {
+          "xPct": 0.0952,
+          "yPct": 0.6611,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "text": {
+          "xPct": 0.0952,
+          "yPct": 0.7261,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "date_signed": {
+          "xPct": 0.0952,
+          "yPct": 0.7911,
+          "widthPct": 0.2043,
+          "heightPct": 0.0219
+        }
+      },
+      "provider": {
+        "signature": {
+          "xPct": 0.5333,
+          "yPct": 0.5708,
+          "widthPct": 0.3157,
+          "heightPct": 0.0471
+        },
+        "full_name": {
+          "xPct": 0.5333,
+          "yPct": 0.6611,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "text": {
+          "xPct": 0.5333,
+          "yPct": 0.7261,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "date_signed": {
+          "xPct": 0.5333,
+          "yPct": 0.7911,
+          "widthPct": 0.2043,
+          "heightPct": 0.0219
+        }
+      }
+    },
+    "title": "Bestellformular Alpenblick Cloud"
+  },
+  "order-form.en": {
+    "pageCount": 2,
+    "sha256": "a9f73c6eb1f4a10e969e941f21b9ca412cc56e19982806e3bd46c9c1dece2327",
+    "signaturePage": 1,
+    "boxes": {
+      "customer": {
+        "signature": {
+          "xPct": 0.0952,
+          "yPct": 0.5708,
+          "widthPct": 0.3157,
+          "heightPct": 0.0471
+        },
+        "full_name": {
+          "xPct": 0.0952,
+          "yPct": 0.6611,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "text": {
+          "xPct": 0.0952,
+          "yPct": 0.7261,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "date_signed": {
+          "xPct": 0.0952,
+          "yPct": 0.7911,
+          "widthPct": 0.2043,
+          "heightPct": 0.0219
+        }
+      },
+      "provider": {
+        "signature": {
+          "xPct": 0.5333,
+          "yPct": 0.5708,
+          "widthPct": 0.3157,
+          "heightPct": 0.0471
+        },
+        "full_name": {
+          "xPct": 0.5333,
+          "yPct": 0.6611,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "text": {
+          "xPct": 0.5333,
+          "yPct": 0.7261,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "date_signed": {
+          "xPct": 0.5333,
+          "yPct": 0.7911,
+          "widthPct": 0.2043,
+          "heightPct": 0.0219
+        }
+      }
+    },
+    "title": "Order Form Alpenblick Cloud"
+  },
+  "msa.de": {
+    "pageCount": 3,
+    "sha256": "3e8595e5dfb51aad428555cd2f8b71b6d249136a711432cfa2e9f8a37c58f8fa",
+    "signaturePage": 2,
+    "boxes": {
+      "customer": {
+        "signature": {
+          "xPct": 0.0952,
+          "yPct": 0.5708,
+          "widthPct": 0.3157,
+          "heightPct": 0.0471
+        },
+        "full_name": {
+          "xPct": 0.0952,
+          "yPct": 0.6611,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "text": {
+          "xPct": 0.0952,
+          "yPct": 0.7261,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "date_signed": {
+          "xPct": 0.0952,
+          "yPct": 0.7911,
+          "widthPct": 0.2043,
+          "heightPct": 0.0219
+        }
+      },
+      "provider": {
+        "signature": {
+          "xPct": 0.5333,
+          "yPct": 0.5708,
+          "widthPct": 0.3157,
+          "heightPct": 0.0471
+        },
+        "full_name": {
+          "xPct": 0.5333,
+          "yPct": 0.6611,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "text": {
+          "xPct": 0.5333,
+          "yPct": 0.7261,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "date_signed": {
+          "xPct": 0.5333,
+          "yPct": 0.7911,
+          "widthPct": 0.2043,
+          "heightPct": 0.0219
+        }
+      }
+    },
+    "title": "Rahmenvertrag über Softwareleistungen"
+  },
+  "msa.en": {
+    "pageCount": 3,
+    "sha256": "ddb5e56d1828cf9bc79f6d86ea18c58896666486a1a2f184f4910dfe6bd96888",
+    "signaturePage": 2,
+    "boxes": {
+      "customer": {
+        "signature": {
+          "xPct": 0.0952,
+          "yPct": 0.5708,
+          "widthPct": 0.3157,
+          "heightPct": 0.0471
+        },
+        "full_name": {
+          "xPct": 0.0952,
+          "yPct": 0.6611,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "text": {
+          "xPct": 0.0952,
+          "yPct": 0.7261,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "date_signed": {
+          "xPct": 0.0952,
+          "yPct": 0.7911,
+          "widthPct": 0.2043,
+          "heightPct": 0.0219
+        }
+      },
+      "provider": {
+        "signature": {
+          "xPct": 0.5333,
+          "yPct": 0.5708,
+          "widthPct": 0.3157,
+          "heightPct": 0.0471
+        },
+        "full_name": {
+          "xPct": 0.5333,
+          "yPct": 0.6611,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "text": {
+          "xPct": 0.5333,
+          "yPct": 0.7261,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "date_signed": {
+          "xPct": 0.5333,
+          "yPct": 0.7911,
+          "widthPct": 0.2043,
+          "heightPct": 0.0219
+        }
+      }
+    },
+    "title": "Master Services Agreement"
+  },
+  "dpa.de": {
+    "pageCount": 2,
+    "sha256": "39db7efcb0df96cbb4b5cb22d67f2e08c090ed5b2ed572b31df7662d648a63ee",
+    "signaturePage": 1,
+    "boxes": {
+      "customer": {
+        "signature": {
+          "xPct": 0.0952,
+          "yPct": 0.5708,
+          "widthPct": 0.3157,
+          "heightPct": 0.0471
+        },
+        "full_name": {
+          "xPct": 0.0952,
+          "yPct": 0.6611,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "text": {
+          "xPct": 0.0952,
+          "yPct": 0.7261,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "date_signed": {
+          "xPct": 0.0952,
+          "yPct": 0.7911,
+          "widthPct": 0.2043,
+          "heightPct": 0.0219
+        }
+      },
+      "provider": {
+        "signature": {
+          "xPct": 0.5333,
+          "yPct": 0.5708,
+          "widthPct": 0.3157,
+          "heightPct": 0.0471
+        },
+        "full_name": {
+          "xPct": 0.5333,
+          "yPct": 0.6611,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "text": {
+          "xPct": 0.5333,
+          "yPct": 0.7261,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "date_signed": {
+          "xPct": 0.5333,
+          "yPct": 0.7911,
+          "widthPct": 0.2043,
+          "heightPct": 0.0219
+        }
+      }
+    },
+    "title": "Auftragsverarbeitungsvertrag (AVV)"
+  },
+  "dpa.en": {
+    "pageCount": 2,
+    "sha256": "0f7d9e256a6d4baa2d014af0c251abed9765074de9b54833c3f97098ceb8c727",
+    "signaturePage": 1,
+    "boxes": {
+      "customer": {
+        "signature": {
+          "xPct": 0.0952,
+          "yPct": 0.5708,
+          "widthPct": 0.3157,
+          "heightPct": 0.0471
+        },
+        "full_name": {
+          "xPct": 0.0952,
+          "yPct": 0.6611,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "text": {
+          "xPct": 0.0952,
+          "yPct": 0.7261,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "date_signed": {
+          "xPct": 0.0952,
+          "yPct": 0.7911,
+          "widthPct": 0.2043,
+          "heightPct": 0.0219
+        }
+      },
+      "provider": {
+        "signature": {
+          "xPct": 0.5333,
+          "yPct": 0.5708,
+          "widthPct": 0.3157,
+          "heightPct": 0.0471
+        },
+        "full_name": {
+          "xPct": 0.5333,
+          "yPct": 0.6611,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "text": {
+          "xPct": 0.5333,
+          "yPct": 0.7261,
+          "widthPct": 0.3343,
+          "heightPct": 0.0219
+        },
+        "date_signed": {
+          "xPct": 0.5333,
+          "yPct": 0.7911,
+          "widthPct": 0.2043,
+          "heightPct": 0.0219
+        }
+      }
+    },
+    "title": "Data Processing Addendum"
+  }
+}
