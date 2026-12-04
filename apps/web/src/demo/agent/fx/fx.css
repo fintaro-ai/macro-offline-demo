@@ -45,7 +45,7 @@
 
 /* Anticipation: a ring closes in on the point about to be pressed. */
 .demo-fx-aim {
-  animation: demo-fx-aim 260ms cubic-bezier(0.4, 0, 0.6, 1) both;
+  animation: demo-fx-aim 200ms cubic-bezier(0.4, 0, 0.6, 1) both;
 }
 @keyframes demo-fx-aim {
   from {
@@ -73,25 +73,6 @@
   to {
     opacity: 0;
     transform: translate(-50%, -50%) scale(1);
-  }
-}
-
-/* The agent's arrow and tap ring dip while they press. Two names for one
-   animation: switching between them restarts it at every press. */
-[data-demo-agent-cursor][data-press='a'] > :is(svg, span:not(.demo-agent-ripple, :last-child)) {
-  animation: demo-fx-dip-a 280ms ease-out;
-}
-[data-demo-agent-cursor][data-press='b'] > :is(svg, span:not(.demo-agent-ripple, :last-child)) {
-  animation: demo-fx-dip-b 280ms ease-out;
-}
-@keyframes demo-fx-dip-a {
-  35% {
-    scale: 0.8;
-  }
-}
-@keyframes demo-fx-dip-b {
-  35% {
-    scale: 0.8;
   }
 }
 
@@ -302,8 +283,7 @@
   .demo-fx-ghost,
   .demo-fx-rail-now,
   .demo-fx-recap,
-  .demo-fx-countdown,
-  [data-demo-agent-cursor][data-press] > :is(svg, span:not(.demo-agent-ripple, :last-child)) {
+  .demo-fx-countdown {
     animation: none;
   }
   .demo-fx-trail,

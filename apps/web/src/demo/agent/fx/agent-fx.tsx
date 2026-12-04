@@ -212,7 +212,7 @@ export function AgentFx() {
           current={currentInChapter()}
           progress={progress()}
           text={stage.bubble}
-          note={stage.note}
+          note={stage.waiting || stage.note}
           recap={fxCues.recaps[fxCues.recaps.length - 1]}
           summary={openedSummary()}
           narrated={narrated()}

@@ -1,11 +1,17 @@
-// The agent's cursor over the page: an arrow with a name tag in the brand
-// colour (a tap ring on touch), the ripple of each press, and the speech
-// bubble beside it. Nothing here takes pointer events.
+// The agent's cursor over the page: a soft, rounded arrow with a name tag in
+// the brand colour (a tap ring on touch), the ripple of each press, and the
+// speech bubble beside it. What the agent is doing shows in the pointer's
+// shape (`fx/pose.ts`, `agent.css`), not only in where it is. Nothing here
+// takes pointer events.
 import { t } from '@app/lib/i18n';
+import CheckIcon from '@icon/system/regular/check.svg';
 import { cn } from '@ui';
-import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
+import { createSignal, For, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
+import { fxCues } from '../fx/cues';
+import { type CursorPose, poseOf } from '../fx/pose';
 import { usePersona } from '../persona/context';
 import type { StageState } from '../runtime/stage';
+import { StreamedText } from './streamed-text';
 import './agent.css';
 
 const BUBBLE_WIDTH = 320;
@@ -55,12 +61,12 @@ export function bubblePlacement(
 }
 
 /**
- * Alternates with every press, so the press animation (`fx/fx.css`) starts
- * again each time; undefined before the first press.
+ * Alternates with every press (or slip), so its animation (`agent.css`)
+ * starts again each time; undefined before the first.
  */
-function pressMark(presses: number): 'a' | 'b' | undefined {
-  if (presses === 0) return undefined;
-  return presses % 2 === 1 ? 'a' : 'b';
+function mark(count: number): 'a' | 'b' | undefined {
+  if (count === 0) return undefined;
+  return count % 2 === 1 ? 'a' : 'b';
 }
 
 function Ripples(props: { presses: number }) {
@@ -75,16 +81,118 @@ function Ripples(props: { presses: number }) {
   );
 }
 
+/**
+ * A rounded arrow: one path, drawn twice with round joins, first as the
+ * outline in the surface colour, then filled in the brand colour.
+ */
+const ARROW = 'M5.5 4.8 20.2 11l-6.8 2.3-2.2 6.9L5.5 4.8Z';
+
+function Arrow() {
+  return (
+    <svg
+      viewBox="0 0 28 28"
+      class="demo-agent-arrow absolute -top-[2.5px] -left-[3px] size-7 overflow-visible"
+      fill="none"
+      stroke-linejoin="round"
+    >
+      <path d={ARROW} class="stroke-surface" stroke-width="6.5" />
+      <path d={ARROW} class="fill-accent stroke-accent" stroke-width="3.5" />
+    </svg>
+  );
+}
+
+/** A finger on a phone: a ring that closes on a press and fills while it holds. */
+function TapRing() {
+  return (
+    <span class="demo-agent-tap absolute top-0 left-0 size-10 -translate-1/2">
+      <span class="demo-agent-tap-ring absolute inset-0 rounded-full border-2 border-accent bg-accent/20 shadow-control" />
+      <span class="demo-agent-tap-hold absolute inset-0 rounded-full bg-accent/35" />
+      <span class="demo-agent-tap-dot absolute inset-3 rounded-full bg-accent" />
+    </span>
+  );
+}
+
+/** When each of the five dots brightens within a cycle, as the app's working dots do. */
+const DOT_OFFSETS_MS = [null, 0, null, 560, 280, 840, null, 1120, null];
+const DOT_CYCLE_MS = 1400;
+
+/**
+ * The app's sign for an agent at work (`WorkingDots`: the same keyframes),
+ * in the colour of the text around it.
+ */
+function WorkingSign() {
+  return (
+    <span
+      aria-hidden="true"
+      class="agent-working-twirl grid size-[11px] shrink-0 grid-cols-3 gap-px"
+    >
+      <For each={DOT_OFFSETS_MS}>
+        {(offset) => (
+          <Show when={offset !== null} fallback={<span />}>
+            <span
+              class="agent-working-dot size-[3px] rounded-full bg-current"
+              style={{
+                'animation-delay': `${(offset ?? 0) - DOT_CYCLE_MS}ms`,
+              }}
+            />
+          </Show>
+        )}
+      </For>
+    </span>
+  );
+}
+
+/** Who moves the cursor, always declared as an AI, and a sign of what it does. */
+function NameTag(props: { pose: CursorPose; touch: boolean }) {
+  const persona = usePersona();
+  const busy = () => props.pose === 'thinking' || props.pose === 'waiting';
+  return (
+    <span
+      data-demo-agent-tag
+      class={cn(
+        'demo-agent-tag absolute flex h-5 items-center gap-1.5 rounded-full bg-button-accent-bg px-2 text-xs leading-none font-medium whitespace-nowrap text-button-accent-ink shadow-control ring-1 ring-surface/70',
+        props.touch ? 'top-6 left-4' : 'top-[22px] left-[15px]'
+      )}
+    >
+      {t('demo.fintaroCursorTag', { name: persona().name })}
+      <Switch>
+        <Match when={busy()}>
+          <WorkingSign />
+        </Match>
+        <Match when={props.pose === 'done'}>
+          <CheckIcon class="demo-agent-check size-3 shrink-0" />
+        </Match>
+      </Switch>
+    </span>
+  );
+}
+
 export function AgentCursor(props: { stage: StageState }) {
   const size = createWindowSize();
-  const persona = usePersona();
   const placement = () => bubblePlacement(props.stage, size());
+  const pose = () =>
+    poseOf({
+      moving: props.stage.moving,
+      pressing: props.stage.pressing,
+      dragging: fxCues.carried !== undefined,
+      typing: props.stage.typing,
+      thinking: props.stage.thinking,
+      waiting: props.stage.waiting !== undefined,
+      aiming: props.stage.intent === 'press' && props.stage.focus !== undefined,
+      done: props.stage.done,
+    });
+  // What the agent waits for takes the place of an older remark.
+  const remark = () => props.stage.waiting || props.stage.note;
+  // Taken up, nothing said yet: the bubble shows that it is thinking.
+  const thinkingAloud = () => props.stage.thinking && !props.stage.bubble;
 
   return (
     <Show when={props.stage.visible}>
       <div
         data-demo-agent-cursor={props.stage.kind}
-        data-press={pressMark(props.stage.presses)}
+        data-pose={pose()}
+        data-press={mark(props.stage.presses)}
+        data-slip={mark(props.stage.slips)}
         aria-hidden="true"
         class="pointer-events-none fixed top-0 left-0"
         style={{
@@ -92,37 +200,22 @@ export function AgentCursor(props: { stage: StageState }) {
         }}
       >
         <Ripples presses={props.stage.presses} />
-        <Show
-          when={props.stage.kind === 'mouse'}
-          fallback={
-            <span class="absolute top-0 left-0 size-9 -translate-1/2 rounded-full border-2 border-accent bg-accent/20" />
-          }
-        >
-          <svg
-            viewBox="0 0 24 24"
-            class="absolute top-0 left-0 size-6 drop-shadow-sm"
-            fill="none"
+        <span class="demo-agent-float absolute top-0 left-0">
+          <span
+            class="demo-agent-lean absolute top-0 left-0"
+            style={{ transform: `rotate(${props.stage.lean}deg)` }}
           >
-            <path
-              d="M3 2.5 19.5 10l-7 2.2L10 19.5 3 2.5Z"
-              class="fill-accent stroke-surface"
-              stroke-width="1.5"
-              stroke-linejoin="round"
-            />
-          </svg>
-        </Show>
-        <span
-          class={cn(
-            'absolute rounded-full bg-button-accent-bg px-2 py-0.5 text-xs font-medium whitespace-nowrap text-button-accent-ink shadow-control',
-            props.stage.kind === 'mouse' ? 'top-5 left-4' : 'top-6 left-3'
-          )}
-        >
-          {t('demo.fintaroCursorTag', { name: persona().name })}
+            <span class="demo-agent-body absolute top-0 left-0">
+              <Show when={props.stage.kind === 'mouse'} fallback={<TapRing />}>
+                <Arrow />
+              </Show>
+            </span>
+          </span>
+          <NameTag pose={pose()} touch={props.stage.kind === 'touch'} />
         </span>
       </div>
-      <Show when={props.stage.bubble}>
-        {(text) => (
-          <div
+      <Show when={props.stage.bubble !== undefined || thinkingAloud()}>
+        <div
             data-demo-agent-bubble
             role="status"
             aria-live="polite"
@@ -138,12 +231,21 @@ export function AgentCursor(props: { stage: StageState }) {
                   : `${placement().bottom}px`,
             }}
           >
-            <p>{text()}</p>
-            <Show when={props.stage.note}>
+            <Show
+              when={props.stage.bubble}
+              fallback={
+                <p class="flex items-center gap-2 text-ink-muted">
+                  <WorkingSign />
+                  {t('demo.agentTakenUp')}
+                </p>
+              }
+            >
+              {(words) => <StreamedText text={words()} />}
+            </Show>
+            <Show when={remark()}>
               {(note) => <p class="text-xs text-ink-muted">{note()}</p>}
             </Show>
           </div>
-        )}
       </Show>
     </Show>
   );

@@ -309,6 +309,80 @@ export function typeCharacter(character: string): boolean {
 }
 
 /**
+ * Takes back the character before the caret, as Backspace does; false when
+ * nothing is editable. A Lexical editor deletes on the key itself, a field
+ * through the browser's own editing.
+ */
+export function deleteBackward(): boolean {
+  const target = document.activeElement;
+  if (!editable(target)) return false;
+
+  const editor = lexicalEditor(target);
+  const allowed = (editor ?? target).dispatchEvent(
+    new KeyboardEvent('keydown', keyInit('Backspace', []))
+  );
+  if (!editor && allowed) {
+    const deleted = document.execCommand('delete');
+    if (!deleted && isTextField(target)) dropLastCharacter(target);
+  }
+  (editor ?? target).dispatchEvent(
+    new KeyboardEvent('keyup', keyInit('Backspace', []))
+  );
+  return true;
+}
+
+/** Removes a field's last character the way Backspace does, without `delete`. */
+function dropLastCharacter(
+  field: HTMLInputElement | HTMLTextAreaElement
+): void {
+  const prototype =
+    field instanceof HTMLInputElement
+      ? HTMLInputElement.prototype
+      : HTMLTextAreaElement.prototype;
+  const setter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
+  setter?.call(field, [...field.value].slice(0, -1).join(''));
+  field.dispatchEvent(
+    new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' })
+  );
+}
+
+/** What the focused field holds, or undefined when nothing is editable. */
+export function focusedText(): string | undefined {
+  const target = document.activeElement;
+  if (isTextField(target)) return target.value;
+  return editable(target) ? (target.textContent ?? '') : undefined;
+}
+
+/**
+ * What the focused field is, as far as typing cares: its type and name, and
+ * whether it searches, completes or picks while text goes in.
+ */
+export function focusedFieldTraits():
+  | { type?: string; autocomplete?: string; name?: string; completes: boolean }
+  | undefined {
+  const target = document.activeElement;
+  if (!editable(target)) return undefined;
+
+  const read = (name: string) => target.getAttribute(name) ?? undefined;
+  const completing = read('aria-autocomplete') ?? 'none';
+  const completes =
+    target.closest('[role="combobox"], [role="searchbox"], [cmdk-input]') !==
+      null ||
+    completing !== 'none' ||
+    target.hasAttribute('aria-controls') ||
+    target.hasAttribute('aria-activedescendant') ||
+    target.hasAttribute('list');
+  return {
+    type: isTextField(target) ? target.type : undefined,
+    autocomplete: read('autocomplete'),
+    name: [read('name'), target.id, read('aria-label'), read('placeholder')]
+      .filter(Boolean)
+      .join(' '),
+    completes,
+  };
+}
+
+/**
  * The select-all shortcut of this platform. Lexical editors keep their own
  * selection and take the shortcut, not the browser's `selectAll` command.
  */

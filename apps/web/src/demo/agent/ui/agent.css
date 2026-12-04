@@ -1,4 +1,260 @@
-/* The live agent's cursor: a ring that spreads from each press. */
+/* The live agent's cursor. The stage places it (an inline transform on the
+   root); inside, three nested parts move by themselves, each by `transform`
+   and `opacity` only:
+     .demo-agent-float  drifts a little while the cursor rests
+     .demo-agent-lean   leans into the way while it flies (inline rotate)
+     .demo-agent-body   the pointer's pose: breath, hover, press, typing
+   The easing is the app's own for an agent's motion: moving at once,
+   settling softly (`features/agent-navigation`). */
+[data-demo-agent-cursor] {
+  --demo-agent-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --demo-agent-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform;
+}
+
+.demo-agent-lean,
+.demo-agent-body {
+  /* The arrow's tip: it turns and presses around the point it shows. */
+  transform-origin: 2px 2px;
+}
+.demo-agent-body {
+  transition:
+    transform 180ms var(--demo-agent-ease),
+    opacity 180ms ease-out;
+  will-change: transform, opacity;
+}
+.demo-agent-arrow {
+  /* The app's control shadow, and a soft second one that lifts the pointer. */
+  filter: drop-shadow(var(--shadow-control)) drop-shadow(0 2px 5px rgb(0 0 0 / 0.16));
+}
+.demo-agent-tag {
+  transform-origin: left center;
+  transition:
+    transform 180ms var(--demo-agent-ease),
+    opacity 180ms ease-out;
+}
+
+/* Idle: alive. A slow breath and a small drift, never frozen. */
+[data-pose='idle'] .demo-agent-float,
+[data-pose='done'] .demo-agent-float {
+  animation: demo-agent-drift 7s ease-in-out infinite;
+}
+[data-pose='idle'] .demo-agent-body {
+  animation: demo-agent-breath 3.4s ease-in-out infinite;
+}
+@keyframes demo-agent-drift {
+  25% {
+    transform: translate(1.5px, -1px);
+  }
+  50% {
+    transform: translate(0.5px, 1.5px);
+  }
+  75% {
+    transform: translate(-1.5px, 0.5px);
+  }
+}
+@keyframes demo-agent-breath {
+  50% {
+    transform: scale(1.07);
+  }
+}
+
+/* Moving: lifted off the page; the tag trails a little smaller. */
+[data-pose='moving'] .demo-agent-body {
+  transform: scale(1.06);
+}
+[data-pose='moving'] .demo-agent-tag {
+  transform: scale(0.96);
+}
+
+/* Hovering a target it is about to press: gathered, ready. */
+[data-pose='hover'] .demo-agent-body {
+  transform: scale(0.93);
+}
+
+/* Pressing: squashed onto the page while the press is held... */
+[data-pose='press'] .demo-agent-body {
+  transform: scale(1.1, 0.76);
+  transition-duration: 70ms;
+}
+/* ...and every press plays squash and release once, whatever comes after.
+   Two names for one animation: switching between them restarts it. */
+[data-press='a'] .demo-agent-body {
+  animation: demo-agent-press-a 340ms var(--demo-agent-ease);
+}
+[data-press='b'] .demo-agent-body {
+  animation: demo-agent-press-b 340ms var(--demo-agent-ease);
+}
+@keyframes demo-agent-press-a {
+  22% {
+    transform: scale(1.12, 0.74);
+  }
+  55% {
+    transform: scale(0.94, 1.1);
+  }
+  78% {
+    transform: scale(1.03, 0.98);
+  }
+}
+@keyframes demo-agent-press-b {
+  22% {
+    transform: scale(1.12, 0.74);
+  }
+  55% {
+    transform: scale(0.94, 1.1);
+  }
+  78% {
+    transform: scale(1.03, 0.98);
+  }
+}
+
+/* Dragging: turned and closed around what it carries. */
+[data-pose='drag'] .demo-agent-body {
+  transform: rotate(-12deg) scale(0.92);
+}
+
+/* Typing: the pointer steps aside and fades, so the text is free. */
+[data-pose='typing'] .demo-agent-body {
+  opacity: 0.5;
+  transform: translate(12px, 10px) scale(0.88);
+}
+[data-pose='typing'] .demo-agent-tag {
+  opacity: 0.85;
+  transform: translate(10px, 8px);
+}
+/* A wrong key: the hand flinches once. */
+[data-slip='a'] .demo-agent-float {
+  animation: demo-agent-slip-a 280ms ease-out;
+}
+[data-slip='b'] .demo-agent-float {
+  animation: demo-agent-slip-b 280ms ease-out;
+}
+@keyframes demo-agent-slip-a {
+  20% {
+    transform: translateX(-4px);
+  }
+  45% {
+    transform: translateX(3px);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+}
+@keyframes demo-agent-slip-b {
+  20% {
+    transform: translateX(-4px);
+  }
+  45% {
+    transform: translateX(3px);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+}
+
+/* Thinking: the pointer sways while the tag shows the working sign. */
+[data-pose='thinking'] .demo-agent-body {
+  animation: demo-agent-think 1.3s ease-in-out infinite;
+}
+@keyframes demo-agent-think {
+  from,
+  to {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg) scale(1.04);
+  }
+}
+
+/* Waiting for the app: held back a little; its hand keeps moving (the driver). */
+[data-pose='waiting'] .demo-agent-body {
+  transform: scale(0.95);
+}
+
+/* Done: a nod, and the check pops into the tag. */
+[data-pose='done'] .demo-agent-body {
+  animation: demo-agent-nod 460ms var(--demo-agent-ease);
+}
+@keyframes demo-agent-nod {
+  35% {
+    transform: translateY(4px) scale(0.96);
+  }
+  70% {
+    transform: translateY(-1px);
+  }
+}
+.demo-agent-check {
+  animation: demo-agent-pop 320ms var(--demo-agent-spring) both;
+}
+@keyframes demo-agent-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+/* A finger: the ring closes on a press, fills while it holds, springs back. */
+.demo-agent-tap-ring,
+.demo-agent-tap-dot,
+.demo-agent-tap-hold {
+  transition:
+    transform 200ms var(--demo-agent-spring),
+    opacity 160ms ease-out;
+}
+.demo-agent-tap-dot {
+  opacity: 0;
+  transform: scale(0.3);
+}
+.demo-agent-tap-hold {
+  opacity: 0;
+  transform: scale(0.3);
+}
+[data-pose='hover'] .demo-agent-tap-ring {
+  transform: scale(0.92);
+}
+[data-pose='hover'] .demo-agent-tap-dot {
+  opacity: 0.55;
+  transform: scale(0.6);
+}
+[data-pose='press'] .demo-agent-tap-ring {
+  transform: scale(0.78);
+  transition-duration: 70ms;
+}
+[data-pose='press'] .demo-agent-tap-dot {
+  opacity: 0.9;
+  transform: scale(1);
+  transition-duration: 70ms;
+}
+/* Held: the ring fills from the middle, once, for as long as a long press takes. */
+[data-pose='press'] .demo-agent-tap-hold {
+  animation: demo-agent-hold 600ms ease-out 140ms both;
+}
+@keyframes demo-agent-hold {
+  from {
+    opacity: 0.2;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(0.78);
+  }
+}
+/* A finger's pose is in its ring: the body does not squash like an arrow. */
+[data-demo-agent-cursor='touch'][data-pose] .demo-agent-body {
+  animation: none;
+  transform: none;
+}
+[data-demo-agent-cursor='touch'][data-pose='idle'] .demo-agent-tap-ring {
+  animation: demo-agent-breath 3.4s ease-in-out infinite;
+}
+[data-demo-agent-cursor='touch'][data-pose='typing'] .demo-agent-body {
+  opacity: 0.4;
+}
+[data-demo-agent-cursor='touch'][data-pose='thinking'] .demo-agent-tap-ring {
+  animation: demo-agent-breath 1.3s ease-in-out infinite;
+}
+
+/* A ring that spreads from each press: the release. */
 @keyframes demo-agent-ripple {
   from {
     opacity: 0.55;
@@ -11,11 +267,33 @@
 }
 
 .demo-agent-ripple {
-  animation: demo-agent-ripple 520ms ease-out forwards;
+  animation: demo-agent-ripple 460ms var(--demo-agent-ease) 60ms both;
 }
 
+/* No motion: every state is there at once. The poses keep their shapes;
+   nothing breathes, drifts, sways or springs. */
 @media (prefers-reduced-motion: reduce) {
+  .demo-agent-float,
+  .demo-agent-body,
+  .demo-agent-check,
+  .demo-agent-tap-ring,
+  .demo-agent-tap-hold,
+  [data-demo-agent-cursor] .agent-working-twirl {
+    animation: none !important;
+  }
+  .demo-agent-body,
+  .demo-agent-tag,
+  .demo-agent-tap-ring,
+  .demo-agent-tap-dot,
+  .demo-agent-tap-hold {
+    transition: none;
+  }
+  [data-pose='press'] .demo-agent-tap-hold {
+    opacity: 1;
+    transform: scale(0.78);
+  }
   .demo-agent-ripple {
     animation-duration: 1ms;
+    animation-delay: 0ms;
   }
 }

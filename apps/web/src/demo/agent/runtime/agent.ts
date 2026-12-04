@@ -11,7 +11,7 @@ import { createStore, reconcile, unwrap } from 'solid-js/store';
 import { localAiEngine } from '../../ai/local-model';
 import { switchDemoLocale } from '../../lifecycle';
 import { whenDemoIdle } from '../../runtime/activity';
-import { detach } from '../../runtime/timing';
+import { delay, detach } from '../../runtime/timing';
 import type { DemoPersonRow } from '../../seed/world';
 import { getDemoStore } from '../../store/current';
 import { updateDemoMeta } from '../../store/meta';
@@ -39,10 +39,17 @@ import type { FintaroTestApi } from '../lessons/test-hook';
 import { type AgentPersona, FINTARO_PERSONA } from '../persona/persona';
 import { chaptersFor, tourScenes } from '../scripts';
 import { areaChoices } from '../scripts/areas';
-import { createDriver } from './driver';
+import { type Awaited, createDriver, type Driver } from './driver';
 import { unhover } from './events';
+import {
+  createHands,
+  DEFAULT_MOTION_SEED,
+  type Hands,
+  type HandsRecord,
+  type MotionSettings,
+} from './hands';
 import { rememberAfterReload, takeResumeNote } from './resume';
-import { createStage, type Stage } from './stage';
+import { createStage, prefersReducedMotion, type Stage } from './stage';
 import { watchTakeover } from './takeover';
 
 export const AGENT_SPEEDS = [0.5, 1, 2] as const;
@@ -54,6 +61,10 @@ const MODEL_MAX_TOKENS = 160;
 const LEAVE_AFTER_MS = 1400;
 const RESUME_WORDS_MS = 6000;
 const MAX_SUGGESTIONS = 4;
+/** A request shows as taken up for this long before the answer starts. */
+const TAKEN_UP_MS = 120;
+/** Where the cursor lifts off to at a request: towards the middle of the page. */
+const LIFT_TO = { x: 0.5, y: 0.42 };
 
 export type AgentMode = 'tour' | 'chapter' | 'command';
 
@@ -101,6 +112,12 @@ export type AgentViewState = {
 
 export type RunOptions = { speed?: number; locale?: DemoLocale };
 
+/** How human the hands are, and what the last run played. */
+export type MotionReport = MotionSettings & {
+  /** Undefined before the first run. */
+  played: HandsRecord | undefined;
+};
+
 export type LiveAgent = {
   state: AgentViewState;
   stage: Stage;
@@ -115,6 +132,11 @@ export type LiveAgent = {
    */
   runScript: (script: AgentScript, speed?: number) => Promise<RunResult>;
   ask: (text: string) => Promise<AgentAnswer>;
+  /**
+   * Sets whether small mistakes are played and the seed they come from, and
+   * says what the last run played (`runtime/hands.ts`).
+   */
+  motion: (settings?: Partial<MotionSettings>) => MotionReport;
   /**
    * The catalogue as a request sees it right now: this layout's commands and
    * the context their `reply` and `build` get (`context.world` holds what the
@@ -151,6 +173,11 @@ export type MacroDemoAgentApi = {
   /** Asks like the panel's input; resolves once the command has played. */
   ask: (text: string) => Promise<AgentAnswer>;
   state: () => AgentViewState;
+  /**
+   * Sets the hands' settings and reads what the last run played: `mistakes:
+   * false` plays none (the e2e default), `seed` chooses which ones.
+   */
+  motion: (settings?: Partial<MotionSettings>) => MotionReport;
   stop: () => Promise<void>;
   chapters: () => { id: string; title: string }[];
   commands: () => { id: string; examples: string[] }[];
@@ -245,6 +272,9 @@ export function createLiveAgent(options: {
   let runner: ScriptRunner | undefined;
   let running: Promise<RunResult> | undefined;
   let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+  const motion: MotionSettings = { mistakes: true, seed: DEFAULT_MOTION_SEED };
+  /** The hands of the newest run, for what they played. */
+  let hands: Hands | undefined;
 
   const scriptContext = (): ScriptContext => {
     const store = getDemoStore();
@@ -293,6 +323,35 @@ export function createLiveAgent(options: {
     stage.hide();
   };
 
+  const waitingNote = (awaited: Awaited): string => {
+    if (awaited.kind === 'page') return t('demo.agentWaitingPage');
+    if (awaited.kind === 'named') {
+      return t('demo.agentWaitingFor', { name: awaited.name });
+    }
+    return t('demo.agentWaitingApp');
+  };
+
+  /**
+   * A request was understood: before anything else the panel makes way and
+   * the cursor lifts off, thinking, so the visitor sees at once that it was
+   * taken up. A run in progress ends first.
+   */
+  const takeUp = async (touch: boolean) => {
+    await stop();
+    resetCues();
+    setState({ run: undefined, mode: 'command', scenes: [], panelOpen: false });
+    stage.show(touch ? 'touch' : 'mouse');
+    stage.say(undefined);
+    stage.think(true);
+    if (!prefersReducedMotion()) {
+      stage.glide({
+        x: window.innerWidth * LIFT_TO.x,
+        y: window.innerHeight * LIFT_TO.y,
+      });
+    }
+    await delay(TAKEN_UP_MS);
+  };
+
   const stop = async () => {
     clearTimeout(leaveTimer);
     runner?.stop();
@@ -312,11 +371,19 @@ export function createLiveAgent(options: {
 
     const context = scriptContext();
     const pointer = context.touch ? 'touch' : 'mouse';
-    const driver = createDriver({
+    const playing = createHands({
+      settings: { ...motion },
+      scriptId: script.id,
+      locale: context.locale,
+    });
+    hands = playing;
+    const driver: Driver = createDriver({
       stage,
       context,
       pointer,
+      hands: playing,
       skippedNote: (label) => t('demo.agentStepSkipped', { step: label }),
+      waitingNote,
     });
     const current = new ScriptRunner(script, driver, {
       speed: speed ?? state.speed,
@@ -345,6 +412,7 @@ export function createLiveAgent(options: {
       speed: speed ?? state.speed,
       panelOpen: false,
     });
+    stage.think(false);
     stage.show(pointer);
     const unwatch = watchTakeover(() => current.pause('takeover'));
 
@@ -359,7 +427,12 @@ export function createLiveAgent(options: {
     } else if (result.status === 'stopped') {
       leave();
     } else {
-      leaveTimer = setTimeout(leave, LEAVE_AFTER_MS);
+      // The cursor says that it is done, and leaves once its words were read.
+      stage.finish(true);
+      leaveTimer = setTimeout(
+        leave,
+        Math.max(LEAVE_AFTER_MS, driver.readingLeftMs())
+      );
     }
     return result;
   };
@@ -499,6 +572,7 @@ export function createLiveAgent(options: {
         byModel = true;
       }
     }
+    if (match.kind === 'match') await takeUp(context.touch);
 
     const { reply, suggestions } = describe(match, context);
     setState('transcript', (entries) => [
@@ -531,10 +605,11 @@ export function createLiveAgent(options: {
     const [first, ...rest] = scenes;
     if (!first) return answer;
 
-    // The reply is the first thing the cursor says.
+    // The reply is the first thing the cursor says, and it does not stand
+    // still for it: it is read while the cursor is already on its way.
     const opening: AgentScene = {
       ...first,
-      steps: [say(answer.reply), ...first.steps],
+      steps: [say(answer.reply, { holdMs: 0 }), ...first.steps],
     };
     const isTour = command.id === 'start-chapter';
     const result = await play(
@@ -570,6 +645,7 @@ export function createLiveAgent(options: {
       };
     }
 
+    await takeUp(context.touch);
     const reply = command.reply(params, context);
     setState('transcript', (entries) => [
       ...entries,
@@ -639,6 +715,11 @@ export function createLiveAgent(options: {
     runTour,
     runScript: (script, speed) => play(script, 'chapter', speed),
     ask,
+    motion: (settings) => {
+      if (settings?.mistakes !== undefined) motion.mistakes = settings.mistakes;
+      if (settings?.seed !== undefined) motion.seed = settings.seed;
+      return { ...motion, played: hands && structuredClone(hands.record) };
+    },
     catalogue: () => {
       const context = commandContext();
       return { commands: commands(context.touch), context };
@@ -675,6 +756,7 @@ export function exposeAgentApi(agent: LiveAgent): () => void {
     tour: agent.runTour,
     ask: agent.ask,
     state: () => structuredClone(unwrap(agent.state)),
+    motion: agent.motion,
     stop: agent.stop,
     chapters: () => agent.chapters().map(({ id, title }) => ({ id, title })),
     commands: () =>
