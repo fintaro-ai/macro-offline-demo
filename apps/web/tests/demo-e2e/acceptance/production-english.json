@@ -424,6 +424,10 @@
     "source": "src/features/universal-input/queries/task-field-source.ts"
   },
   {
+    "text": "Earlier this month",
+    "source": "src/features/soup/collection/date-buckets.ts"
+  },
+  {
     "text": "Earlier today",
     "source": "src/features/home/queries/home-date-buckets.ts"
   },
@@ -602,6 +606,10 @@
   {
     "text": "Last hour",
     "source": "src/features/home/queries/home-date-buckets.ts"
+  },
+  {
+    "text": "Last month",
+    "source": "src/features/soup/collection/date-buckets.ts"
   },
   {
     "text": "Last run",
@@ -802,6 +810,10 @@
   {
     "text": "Off until you turn them on.",
     "source": "src/features/notification-sounds/components/QuietHoursSection.tsx"
+  },
+  {
+    "text": "Older",
+    "source": "src/features/email-view/queries/email-results.ts"
   },
   {
     "text": "Only @macro.com accounts can set the system status.",
@@ -1220,8 +1232,16 @@
     "source": "src/features/crm/views/email-sync-settings.tsx"
   },
   {
+    "text": "This afternoon",
+    "source": "src/features/home/queries/home-date-buckets.ts"
+  },
+  {
     "text": "This channel invitation is invalid or no longer available.",
     "source": "src/features/channel-invitations/ChannelInviteAcceptance.tsx"
+  },
+  {
+    "text": "This evening",
+    "source": "src/features/home/queries/home-date-buckets.ts"
   },
   {
     "text": "This invite link appears to be invalid or incomplete.",
@@ -1230,6 +1250,10 @@
   {
     "text": "This is your personal monthly usage limit.",
     "source": "src/features/usage/views/usage-settings.tsx"
+  },
+  {
+    "text": "This morning",
+    "source": "src/features/home/queries/home-date-buckets.ts"
   },
   {
     "text": "This routine has an unsupported task configuration.",
