@@ -2,6 +2,7 @@
  * Chapter "Fintaro lernt: Termin buchen": Fintaro reads which meeting a
  * customer mail asks for and books it through the calendar's own dialog.
  */
+import { eventsTable } from '../../handlers/calendar-contacts-crm/calendar/model';
 import {
   type AgentChapter,
   type AgentScene,
@@ -25,6 +26,7 @@ import {
   findCompanyThread,
   openThreadSteps,
 } from './mail-steps';
+import { replayOf } from './replay';
 
 const CUSTOMER = 'feldkirch';
 
@@ -39,6 +41,12 @@ function build(context: ScriptContext): AgentScene[] {
     de: `Präsentation ${company.name}`,
     en: `Presentation ${company.name}`,
   });
+  // A replay shows the meeting of the earlier run instead of a second one.
+  const booked = replayOf((screen) =>
+    eventsTable(screen.store)
+      .list()
+      .some((event) => event.title === title && event.status !== 'cancelled')
+  );
 
   return [
     scene('read', t('demo.fintaroBookSceneRead'), [
@@ -51,14 +59,19 @@ function build(context: ScriptContext): AgentScene[] {
     ]),
     scene('book', t('demo.fintaroBookSceneBook'), [
       ...openArea(context, 'calendar'),
-      say(
-        `${personaPhrase(persona, 'myTurn', context.locale, t)} ${t('demo.fintaroBookDo', { title })}`
-      ),
-      ...bookMeetingSteps(context, { title }),
+      booked.look,
+      ...booked.first([
+        say(
+          `${personaPhrase(persona, 'myTurn', context.locale, t)} ${t('demo.fintaroBookDo', { title })}`
+        ),
+        ...bookMeetingSteps(context, { title }),
+      ]),
+      ...booked.again([say(t('demo.fintaroBookAgain', { title }))]),
     ]),
     scene('check', t('demo.fintaroBookSceneCheck'), [
       navigate('/calendar'),
-      recap(t('demo.fintaroBookRecap', { title })),
+      ...booked.first([recap(t('demo.fintaroBookRecap', { title }))]),
+      ...booked.again([recap(t('demo.agentReplayRecap', { item: title }))]),
       say(
         `${t('demo.fintaroBookChecked')} ${personaPhrase(persona, 'done', context.locale, t)}`
       ),

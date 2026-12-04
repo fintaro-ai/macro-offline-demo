@@ -5816,6 +5816,36 @@ export default {
       'Nichts musste in ein zweites Werkzeug übertragen werden: Termin, Gast und Kundenthread bleiben zusammen.',
     agentCalendarRecap: 'Termin angelegt · {{title}} · {{day}}',
 
+    agentReplayRecap: 'Aus einem früheren Durchlauf, nicht doppelt angelegt · {{item}}',
+    agentCalendarAgain:
+      'Dieser Termin steht aus einem früheren Durchlauf schon für {{day}} im Kalender. Ich lege ihn nicht doppelt an.',
+    agentChannelsPostAgain:
+      'Meine Antwort steht aus einem früheren Durchlauf schon im Kanal. Ich sende sie nicht doppelt.',
+    agentChannelsReactAgain:
+      'Mein Daumen steht aus einem früheren Durchlauf schon an der Nachricht. Dieselbe Schaltfläche würde ihn wieder entfernen, also lasse ich ihn stehen.',
+    agentChannelsThreadAgain:
+      'In diesem Thread steht meine Antwort schon aus einem früheren Durchlauf. Dabei belasse ich es.',
+    agentRoutinesAgain:
+      '„{{name}}“ gibt es schon aus einem früheren Durchlauf. Ich lege keine zweite an: Ich öffne sie und lasse sie noch einmal laufen.',
+    agentTeamShareAgain:
+      '#{{channel}} hat dieses Dokument schon in einem früheren Durchlauf erhalten: Hier steht die Nachricht mit dem Link. Ich gebe nichts doppelt frei.',
+    agentDocsWriteAgain:
+      'Diese Zeile steht aus einem früheren Durchlauf schon im Dokument. Ich schreibe sie nicht doppelt.',
+    agentDocsCommentAgain:
+      'Mein Kommentar steht aus einem früheren Durchlauf schon in der Diskussion. Ich sende ihn nicht doppelt.',
+    agentMailReplyAgain:
+      '{{name}} hat meine Antwort schon aus einem früheren Durchlauf. Ich sende sie nicht doppelt.',
+    agentHomeCreateAgain:
+      'Diese Aufgabe steht aus einem früheren Durchlauf schon in der Liste. Ich lege sie nicht doppelt an.',
+    agentCrmNoteAgain:
+      'Meine Notiz steht aus einem früheren Durchlauf schon beim Kunden. Ich schreibe sie nicht doppelt.',
+    agentAgentsAskAgain:
+      'Diese Anfrage zu {{customer}} hat der Assistent schon in einem früheren Durchlauf beantwortet. Ich frage nicht doppelt: Hier steht die Antwort.',
+    fintaroBookAgain:
+      '„{{title}}“ steht aus einem früheren Durchlauf schon im Kalender. Ich buche den Termin nicht doppelt.',
+    fintaroOfferAgain:
+      '{{company}} hat mein Angebot schon aus einem früheren Durchlauf. Ich sende es nicht doppelt.',
+
     agentChapterAiTitle: 'KI-Assistent',
     agentChapterAiSummary:
       'Den Assistenten zum Jour-fixe-Protokoll befragen und die Zusammenfassung live mitlesen.',

@@ -3,10 +3,12 @@
  * with the editor and leave a comment in its discussion. The pattern for
  * chapters that write into a document.
  */
+import { DOCS_TABLES } from '../../handlers/documents-editors/model';
 import {
   type AgentChapter,
   type AgentScene,
   assert,
+  type CallContext,
   click,
   moveTo,
   navigate,
@@ -26,6 +28,38 @@ import {
   EDITOR,
   openDriveSteps,
 } from './dokument-steps';
+import { replayOf } from './replay';
+
+/** A message of a document's discussion, as far as the chapter reads it. */
+type DiscussionMessage = {
+  id: string;
+  documentId: string;
+  content: string;
+  deleted_at?: string | null;
+};
+
+/** Whether the document on screen already says `text`. */
+function documentSays(screen: CallContext, text: string): boolean {
+  const editor = screen.find(EDITOR);
+  return editor instanceof HTMLElement && editor.innerText.includes(text);
+}
+
+/** Whether the document's discussion holds a message that says `text`. */
+export function discussionSays(
+  context: ScriptContext,
+  documentId: string,
+  text: string
+): boolean {
+  return context.store
+    .table<DiscussionMessage>(DOCS_TABLES.messages)
+    .list()
+    .some(
+      (message) =>
+        message.documentId === documentId &&
+        !message.deleted_at &&
+        message.content.includes(text)
+    );
+}
 
 function build(context: ScriptContext): AgentScene[] {
   const { t } = context;
@@ -50,6 +84,12 @@ function build(context: ScriptContext): AgentScene[] {
 
   const route = documentRoute(context, document.id);
   const open = [navigate(route), waitFor({ target: EDITOR })];
+  // A replay shows the line and the comment of the earlier run instead of
+  // writing them twice. The line is read from the open document itself.
+  const written = replayOf((screen) => documentSays(screen, step));
+  const commented = replayOf((screen) =>
+    discussionSays(screen, document.id, comment)
+  );
 
   return [
     scene('open', t('demo.agentDocsSceneOpen'), [
@@ -66,18 +106,41 @@ function build(context: ScriptContext): AgentScene[] {
     ]),
     scene('write', t('demo.agentDocsSceneWrite'), [
       ...open,
-      say(t('demo.agentDocsWrite')),
-      ...appendLineSteps(step),
-      highlight(byText(step, { within: EDITOR, contains: true })),
-      recap(t('demo.agentDocsRecapStep', { name })),
+      // The document's text arrives after its editor.
+      waitFor({ idle: true }),
+      written.look,
+      ...written.first([
+        say(t('demo.agentDocsWrite')),
+        ...appendLineSteps(step),
+        highlight(byText(step, { within: EDITOR, contains: true })),
+        recap(t('demo.agentDocsRecapStep', { name })),
+      ]),
+      ...written.again([
+        moveTo(byText(step, { within: EDITOR, contains: true }), {
+          label: 'point at the earlier line',
+          onFail: 'skip',
+        }),
+        say(t('demo.agentDocsWriteAgain')),
+        recap(t('demo.agentReplayRecap', { item: name })),
+      ]),
       say(t('demo.agentDocsWritten')),
     ]),
     scene('comment', t('demo.agentDocsSceneComment'), [
       ...open,
-      say(t('demo.agentDocsComment')),
-      ...discussSteps(context, comment),
-      highlight(byText(comment, { contains: true })),
-      recap(t('demo.agentDocsRecapComment', { name })),
+      commented.look,
+      ...commented.first([
+        say(t('demo.agentDocsComment')),
+        ...discussSteps(context, comment),
+        highlight(byText(comment, { contains: true })),
+        recap(t('demo.agentDocsRecapComment', { name })),
+      ]),
+      ...commented.again([
+        moveTo(byText(comment, { contains: true }), {
+          label: 'point at the earlier comment',
+          onFail: 'skip',
+        }),
+        say(t('demo.agentDocsCommentAgain')),
+      ]),
       assert({
         // A phone collapses the composer to a button once the comment is sent.
         target: byRole(

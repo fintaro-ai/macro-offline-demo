@@ -888,6 +888,36 @@ export default {
     'Nothing had to be copied into a second tool: the appointment, the guest and the customer thread stay together.',
   agentCalendarRecap: 'Event created · {{title}} · {{day}}',
 
+  agentReplayRecap: 'From an earlier run, not created twice · {{item}}',
+  agentCalendarAgain:
+    'This meeting is already in the calendar for {{day}}, from an earlier run. I do not create it twice.',
+  agentChannelsPostAgain:
+    'My answer is already in the channel from an earlier run. I do not post it twice.',
+  agentChannelsReactAgain:
+    'My thumbs-up is already on the message from an earlier run. The same button would take it back, so I leave it.',
+  agentChannelsThreadAgain:
+    'This thread already has my reply from an earlier run. I leave it at that.',
+  agentRoutinesAgain:
+    '“{{name}}” already exists from an earlier run. I do not create a second one: I open it and run it again.',
+  agentTeamShareAgain:
+    '#{{channel}} already got this document in an earlier run: here is the message with the link. I share nothing twice.',
+  agentDocsWriteAgain:
+    'This line is already in the document from an earlier run. I do not write it twice.',
+  agentDocsCommentAgain:
+    'My comment is already in the discussion from an earlier run. I do not send it twice.',
+  agentMailReplyAgain:
+    '{{name}} already has my reply from an earlier run. I do not send it twice.',
+  agentHomeCreateAgain:
+    'This task is already in the list from an earlier run. I do not create it twice.',
+  agentCrmNoteAgain:
+    'My note is already at the customer from an earlier run. I do not write it twice.',
+  agentAgentsAskAgain:
+    'The assistant already answered this request about {{customer}} in an earlier run. I do not ask twice: here is the answer.',
+  fintaroBookAgain:
+    '“{{title}}” is already in the calendar from an earlier run. I do not book it twice.',
+  fintaroOfferAgain:
+    '{{company}} already has my offer from an earlier run. I do not send it twice.',
+
   agentChapterAiTitle: 'AI assistant',
   agentChapterAiSummary:
     'Ask the assistant about the Jour-fixe minutes and watch the summary stream in.',

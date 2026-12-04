@@ -3,10 +3,10 @@
  * template, one run of it and the run in its history. The pattern for
  * chapters that create something on a page of its own.
  */
+import { routinesTable } from '../../handlers/ai-agents-routines-search/routines/routines';
 import {
   type AgentChapter,
   type AgentScene,
-  type AgentStep,
   type CallContext,
   click,
   moveTo,
@@ -16,6 +16,7 @@ import {
   waitFor,
 } from '../core/script';
 import { highlight, recap } from '../fx/steps';
+import { onlyWhen, replayOf } from './replay';
 import {
   createRoutineSteps,
   onRoutinePage,
@@ -25,16 +26,11 @@ import {
   runRoutineSteps,
 } from './routine-steps';
 
-/** The steps, left out while `condition` says no; their own conditions still hold. */
-function onlyWhen(
-  steps: AgentStep[],
-  condition: (screen: CallContext) => boolean
-): AgentStep[] {
-  return steps.map((step) => ({
-    ...step,
-    when: (screen: CallContext) =>
-      condition(screen) && (step.when?.(screen) ?? true),
-  }));
+/** Whether a routine called `name` exists, whoever created it. */
+export function routineExists(context: ScriptContext, name: string): boolean {
+  return routinesTable(context.store)
+    .list()
+    .some((routine) => routine.name === name && !routine.deletedAt);
 }
 
 function build(context: ScriptContext): AgentScene[] {
@@ -51,6 +47,8 @@ function build(context: ScriptContext): AgentScene[] {
   const card = routineCard(context, name);
   // After "create" the new routine's page is on screen already.
   const elsewhere = (screen: CallContext) => !onRoutinePage(screen, name);
+  // A replay opens the routine of the earlier run and runs that again.
+  const replay = replayOf((screen) => routineExists(screen, name));
 
   return [
     scene('open', t('demo.agentRoutinesSceneOpen'), [
@@ -61,16 +59,24 @@ function build(context: ScriptContext): AgentScene[] {
     ]),
     scene('create', t('demo.agentRoutinesSceneCreate'), [
       ...openRoutines(context),
-      ...createRoutineSteps(
-        context,
-        { template, name },
-        {
-          templates: say(t('demo.agentRoutinesTemplates')),
-          trigger: moveTo(ROUTINE_TRIGGER),
-          create: say(t('demo.agentRoutinesCreate')),
-        }
-      ),
-      recap(t('demo.agentRoutinesRecapCreated', { name })),
+      replay.look,
+      ...replay.first([
+        ...createRoutineSteps(
+          context,
+          { template, name },
+          {
+            templates: say(t('demo.agentRoutinesTemplates')),
+            trigger: moveTo(ROUTINE_TRIGGER),
+            create: say(t('demo.agentRoutinesCreate')),
+          }
+        ),
+        recap(t('demo.agentRoutinesRecapCreated', { name })),
+      ]),
+      ...replay.again([
+        moveTo(card),
+        say(t('demo.agentRoutinesAgain', { name })),
+        recap(t('demo.agentReplayRecap', { item: name })),
+      ]),
     ]),
     scene('run', t('demo.agentRoutinesSceneRun'), [
       ...onlyWhen(

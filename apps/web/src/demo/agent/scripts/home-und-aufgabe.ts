@@ -15,10 +15,12 @@ import {
   type ScriptContext,
   say,
   scene,
+  waitFor,
 } from '../core/script';
 import { byRole, byText, byTour } from '../core/target';
 import { highlight, recap } from '../fx/steps';
 import { openArea } from './areas';
+import { replayOf } from './replay';
 import { createTaskSteps, findTaskSteps } from './task-steps';
 
 const ASSIGNEE_EMAIL = 'sophie.wagner@alpenblick.example';
@@ -45,6 +47,10 @@ function build(context: ScriptContext): AgentScene[] {
   });
   const assignee = findDemoPerson(ASSIGNEE_EMAIL);
   const due = findDate('friday', context.now())?.date;
+  const row = byText(title, { within: byRole('grid'), contains: true });
+  // A replay shows the task of the earlier run instead of a second one. The
+  // list tells: a task the visitor completed or deleted is created again.
+  const replay = replayOf((screen) => Boolean(screen.find(row)));
 
   return [
     scene('home', t('demo.agentHomeSceneHome'), [
@@ -62,32 +68,45 @@ function build(context: ScriptContext): AgentScene[] {
     ]),
     scene('create-task', t('demo.agentHomeSceneCreate'), [
       navigate('/tasks'),
-      say(t('demo.agentHomeCreate')),
-      ...createTaskSteps(
-        context,
-        { title, urgent: true, assignee, due },
-        {
-          urgent: say(t('demo.agentHomeUrgent')),
-          assignee: say(
-            t('demo.agentHomeAssign', { name: assignee?.firstName ?? '' })
-          ),
-          due: say(t('demo.agentHomeDue')),
-          create: say(t('demo.agentHomeSubmit')),
-        }
-      ),
+      waitFor({ target: byRole('grid'), idle: true, label: 'the task list' }),
+      replay.look,
+      ...replay.first([
+        say(t('demo.agentHomeCreate')),
+        ...createTaskSteps(
+          context,
+          { title, urgent: true, assignee, due },
+          {
+            urgent: say(t('demo.agentHomeUrgent')),
+            assignee: say(
+              t('demo.agentHomeAssign', { name: assignee?.firstName ?? '' })
+            ),
+            due: say(t('demo.agentHomeDue')),
+            create: say(t('demo.agentHomeSubmit')),
+          }
+        ),
+      ]),
+      ...replay.again([
+        moveTo(row, { label: 'point at the earlier task' }),
+        say(t('demo.agentHomeCreateAgain')),
+      ]),
     ]),
     scene('show-task', t('demo.agentHomeSceneShow'), [
       navigate('/tasks'),
       ...findTaskSteps(title),
-      highlight(byText(title, { within: byRole('grid'), contains: true }), {
-        gain: URGENT_COUNT,
-      }),
-      recap(
-        t('demo.agentHomeRecapTask', {
-          name: assignee?.name ?? '',
-          date: due ? WEEKDAY[context.locale].format(due) : '',
-        })
-      ),
+      // The count of urgent tasks went up only when the task is new.
+      ...replay.first([
+        highlight(row, { gain: URGENT_COUNT }),
+        recap(
+          t('demo.agentHomeRecapTask', {
+            name: assignee?.name ?? '',
+            date: due ? WEEKDAY[context.locale].format(due) : '',
+          })
+        ),
+      ]),
+      ...replay.again([
+        highlight(row),
+        recap(t('demo.agentReplayRecap', { item: title })),
+      ]),
       say(t('demo.agentHomeDone')),
     ]),
   ];

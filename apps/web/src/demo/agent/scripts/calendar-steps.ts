@@ -10,6 +10,7 @@ import {
   call,
   click,
   moveTo,
+  press,
   type ScriptContext,
   type,
   waitFor,
@@ -182,9 +183,21 @@ function timeSteps(
   ];
 }
 
+/** How long the guest list may take to answer what was typed. */
+const GUEST_LISTED_MS = 8000;
+
 function guestSteps(context: ScriptContext, guest: string): AgentStep[] {
   const dialog = composer(context);
   const field = byRole('textbox', context.t('calendar.addGuests'));
+  // The guest list is a popover of its own, beside the composer.
+  const list = byRole('dialog', context.t('calendar.guests'));
+  // A known contact is listed with the address; an unknown one is offered
+  // as "Add <address>".
+  const known = byText(guest, { within: list, contains: true });
+  const unknown = byText(new RegExp(`^Add ${escapeRegExp(guest)}`), {
+    contains: true,
+  });
+
   return [
     click(
       byRole('button', context.t('calendar.guestSummaryEmpty'), {
@@ -205,13 +218,27 @@ function guestSteps(context: ScriptContext, guest: string): AgentStep[] {
       clear: true,
       label: 'write the guest address',
     }),
-    click(
-      byText(new RegExp(`^Add ${escapeRegExp(guest)}`), {
-        within: dialog,
-        contains: true,
-      }),
-      { label: 'add the guest' }
+    call(
+      async (screen) => {
+        const until = Date.now() + GUEST_LISTED_MS;
+        while (
+          !screen.find(known) &&
+          !screen.find(unknown) &&
+          Date.now() < until
+        ) {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        const entry = screen.find(known) ? known : unknown;
+        await screen.perform(click(entry, { label: 'add the guest' }));
+      },
+      { label: 'add the guest', timeoutMs: 30_000 }
     ),
+    // The list stays open for the next guest and lies over the composer.
+    press('Escape', {
+      label: 'close the guest list',
+      when: (screen) => Boolean(screen.find(list)),
+    }),
+    waitFor({ gone: list, label: 'the guest list closes', onFail: 'skip' }),
   ];
 }
 

@@ -148,7 +148,7 @@ function revealActionsStep(
 }
 
 /** Whether the message that shows `text` already carries my `emoji`. */
-function reacted(
+export function reacted(
   screen: CallContext,
   message: TargetSpec,
   emoji: string

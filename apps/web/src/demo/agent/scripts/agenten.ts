@@ -17,6 +17,7 @@ import {
 import { byRole } from '../core/target';
 import { recap } from '../fx/steps';
 import { openAgentsSteps, sendRequestSteps } from './agent-request-steps';
+import { replayOf } from './replay';
 
 /** The customer the new request is about; its name is the same in both worlds. */
 const CUSTOMER = 'Hofmann Maschinenbau';
@@ -37,6 +38,8 @@ function build(context: ScriptContext): AgentScene[] {
     en: `Prepare me for the call with ${CUSTOMER}.`,
   });
   const answer = byRole('heading', new RegExp(CUSTOMER), { nth: 0 });
+  // A replay points at the answer of the earlier run instead of asking again.
+  const asked = replayOf((screen) => Boolean(screen.find(answer)));
   const openSession = [
     ...openAgentsSteps(context),
     click(session, { label: 'open the sales assistant session' }),
@@ -63,18 +66,23 @@ function build(context: ScriptContext): AgentScene[] {
     ]),
     scene('ask', t('demo.agentAgentsSceneAsk'), [
       ...openSession,
-      say(t('demo.agentAgentsAsk', { customer: CUSTOMER })),
-      ...sendRequestSteps(context, prompt, {
-        send: say(t('demo.agentAgentsSend')),
-      }),
-      assert({
-        target: answer,
-        message: `the answer about ${CUSTOMER}`,
-        timeoutMs: 20_000,
-      }),
-      // The transcript scrolls to the new answer by itself; an earlier run's
-      // answer further up must not pull the cursor away from it.
-      recap(t('demo.agentAgentsRecap', { customer: CUSTOMER })),
+      asked.look,
+      ...asked.first([
+        say(t('demo.agentAgentsAsk', { customer: CUSTOMER })),
+        ...sendRequestSteps(context, prompt, {
+          send: say(t('demo.agentAgentsSend')),
+        }),
+        assert({
+          target: answer,
+          message: `the answer about ${CUSTOMER}`,
+          timeoutMs: 20_000,
+        }),
+        recap(t('demo.agentAgentsRecap', { customer: CUSTOMER })),
+      ]),
+      ...asked.again([
+        moveTo(answer, { label: 'point at the earlier answer' }),
+        say(t('demo.agentAgentsAskAgain', { customer: CUSTOMER })),
+      ]),
       say(t('demo.agentAgentsDone')),
     ]),
   ];

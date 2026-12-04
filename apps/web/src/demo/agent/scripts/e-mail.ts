@@ -22,9 +22,11 @@ import {
   openThreadSteps,
   replySteps,
   showSentSteps,
+  threadAnswered,
   threadReadable,
   threadRoute,
 } from './mail-steps';
+import { replayOf } from './replay';
 
 const CUSTOMER = 'donautal';
 
@@ -57,6 +59,10 @@ function build(context: ScriptContext): AgentScene[] {
     de: 'vielen Dank für Ihre Rückmeldung. Die quartalsweise Abrechnung richten wir gerne ein; das angepasste Angebot erhalten Sie bis Freitag.',
     en: 'thank you for your feedback. We are happy to set up quarterly billing; you will receive the revised proposal by Friday.',
   });
+  // A replay shows the reply of the earlier run instead of sending it twice.
+  const replay = replayOf((screen) =>
+    threadAnswered(screen, thread.id, answer)
+  );
 
   return [
     scene('inbox', t('demo.agentMailSceneInbox'), [
@@ -78,11 +84,19 @@ function build(context: ScriptContext): AgentScene[] {
     ]),
     scene('reply', t('demo.agentMailSceneReply'), [
       navigate(threadRoute(context, thread)),
-      say(t('demo.agentMailReply', { name: thread.sender })),
-      ...replySteps(context, replyParagraphs(context, thread.sender, answer), {
-        send: say(t('demo.agentMailSend')),
-      }),
-      say(t('demo.agentMailSent')),
+      replay.look,
+      ...replay.first([
+        say(t('demo.agentMailReply', { name: thread.sender })),
+        ...replySteps(
+          context,
+          replyParagraphs(context, thread.sender, answer),
+          { send: say(t('demo.agentMailSend')) }
+        ),
+        say(t('demo.agentMailSent')),
+      ]),
+      ...replay.again([
+        say(t('demo.agentMailReplyAgain', { name: thread.sender })),
+      ]),
     ]),
     scene('sent', t('demo.agentMailSceneSent'), [
       navigate(threadRoute(context, thread)),
@@ -90,12 +104,17 @@ function build(context: ScriptContext): AgentScene[] {
       highlight(
         byText(thread.subject, { within: byRole('grid'), contains: true })
       ),
-      recap(
-        t('demo.agentMailRecapSent', {
-          name: thread.sender,
-          subject: thread.subject,
-        })
-      ),
+      ...replay.first([
+        recap(
+          t('demo.agentMailRecapSent', {
+            name: thread.sender,
+            subject: thread.subject,
+          })
+        ),
+      ]),
+      ...replay.again([
+        recap(t('demo.agentReplayRecap', { item: thread.subject })),
+      ]),
       say(t('demo.agentMailDone')),
     ]),
   ];

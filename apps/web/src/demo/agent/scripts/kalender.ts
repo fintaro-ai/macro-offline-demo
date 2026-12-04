@@ -2,6 +2,8 @@
  * Chapter "Kalender": a meeting with a customer's contact next week, created
  * through the event composer, and found again in the week grid.
  */
+import { eventsTable } from '../../handlers/calendar-contacts-crm/calendar/model';
+import { parseIsoDate } from '../../handlers/calendar-contacts-crm/shared/time';
 import { emailTables } from '../../handlers/email/model';
 import type { DemoCompanyRow } from '../../seed/world';
 import {
@@ -25,6 +27,7 @@ import {
   showThisWeekSteps,
 } from './calendar-steps';
 import { findCompanyByKey } from './mail-steps';
+import { replayOf } from './replay';
 
 const CUSTOMER = 'donautal';
 const TUESDAY = 2;
@@ -47,6 +50,22 @@ export function companyContact(
     newest = { at, contact: { name: from.name ?? '', email: from.email } };
   }
   return newest?.contact;
+}
+
+/** Whether the calendar holds an event with this title on the draft's day. */
+export function eventExists(
+  context: ScriptContext,
+  draft: Pick<EventDraft, 'title' | 'day'>
+): boolean {
+  const day = parseIsoDate(isoDay(draft.day));
+  return eventsTable(context.store)
+    .list()
+    .some(
+      (event) =>
+        event.title === draft.title &&
+        event.status !== 'cancelled' &&
+        event.timing.startDay === day
+    );
 }
 
 /** `Dienstag, 8. Dezember` in the interface language. */
@@ -75,6 +94,8 @@ function build(context: ScriptContext): AgentScene[] {
     guest: contact.email,
   };
   const day = dayLabel(context, draft.day);
+  // A replay shows the event of the earlier run instead of a second one.
+  const replay = replayOf((screen) => eventExists(screen, draft));
 
   return [
     scene('open', t('demo.agentCalendarSceneOpen'), [
@@ -86,21 +107,30 @@ function build(context: ScriptContext): AgentScene[] {
     ]),
     scene('create', t('demo.agentCalendarSceneCreate'), [
       ...openArea(context, 'calendar'),
-      say(t('demo.agentCalendarNew')),
-      ...createEventSteps(context, draft, {
-        title: say(t('demo.agentCalendarTitle')),
-        when: say(t('demo.agentCalendarWhen', { day, time: '10:00' })),
-        guest: say(t('demo.agentCalendarGuest', { name: contact.name })),
-        create: say(t('demo.agentCalendarCreate')),
-      }),
-      say(t('demo.agentCalendarCreated')),
+      replay.look,
+      ...replay.first([
+        say(t('demo.agentCalendarNew')),
+        ...createEventSteps(context, draft, {
+          title: say(t('demo.agentCalendarTitle')),
+          when: say(t('demo.agentCalendarWhen', { day, time: draft.start })),
+          guest: say(t('demo.agentCalendarGuest', { name: contact.name })),
+          create: say(t('demo.agentCalendarCreate')),
+        }),
+        say(t('demo.agentCalendarCreated')),
+      ]),
+      ...replay.again([say(t('demo.agentCalendarAgain', { day }))]),
     ]),
     scene('show', t('demo.agentCalendarSceneShow'), [
       ...openArea(context, 'calendar'),
       say(t('demo.agentCalendarShow')),
       ...showEventSteps(context, draft),
       highlight(eventInGrid(draft.title)),
-      recap(t('demo.agentCalendarRecap', { title: draft.title, day })),
+      ...replay.first([
+        recap(t('demo.agentCalendarRecap', { title: draft.title, day })),
+      ]),
+      ...replay.again([
+        recap(t('demo.agentReplayRecap', { item: draft.title })),
+      ]),
       say(t('demo.agentCalendarDone')),
     ]),
   ];

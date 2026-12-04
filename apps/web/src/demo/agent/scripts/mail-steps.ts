@@ -104,6 +104,26 @@ export function findCompanyThread(
   };
 }
 
+/** Whether the thread holds a sent message of ours that says `text`. */
+export function threadAnswered(
+  context: ScriptContext,
+  threadId: string,
+  text: string
+): boolean {
+  return emailTables(context.store)
+    .messages.list()
+    .some(
+      (message) =>
+        message.threadId === threadId &&
+        message.isSent &&
+        !message.isDraft &&
+        !message.inTrash &&
+        [message.bodyText, message.bodyReplyless, message.bodyHtml].some(
+          (body) => body?.includes(text)
+        )
+    );
+}
+
 /** The company whose seed key is `key` (`donautal`), for chapters. */
 export function findCompanyByKey(
   context: ScriptContext,

@@ -3,7 +3,10 @@
  * a document shared with the sales channel. The pattern for chapters that
  * read a settings page and act elsewhere.
  */
-import type { ChannelRow } from '../../handlers/channels-calls-notifications/model';
+import {
+  type ChannelRow,
+  commsTables,
+} from '../../handlers/channels-calls-notifications/model';
 import { findDemoPerson } from '../../seed/world';
 import {
   type AgentChapter,
@@ -21,6 +24,8 @@ import {
 } from '../core/script';
 import { byData, byRole, byText } from '../core/target';
 import { recap } from '../fx/steps';
+import { type ChannelRef, openChannelSteps } from './channel-steps';
+import { replayOf } from './replay';
 import {
   openDocumentSteps,
   shareableDocuments,
@@ -38,13 +43,29 @@ const SALES_CHANNEL = /^(vertrieb|sales)$/;
 /** The offer the sales team works on, as either world names it. */
 const OFFER = /^(Angebot|Proposal) Donautal Logistik – /;
 
-function salesChannel(context: ScriptContext): string {
-  const name = context.store
+function salesChannel(context: ScriptContext): ChannelRef | undefined {
+  const channel = context.store
     .table<ChannelRow>('comms_channels')
     .list()
-    .map((channel) => channel.name ?? '')
-    .find((entry) => SALES_CHANNEL.test(entry));
-  return name ?? context.text({ de: 'vertrieb', en: 'sales' });
+    .find((entry) => !entry.deletedAt && SALES_CHANNEL.test(entry.name ?? ''));
+  return channel && { id: channel.id, name: channel.name ?? '' };
+}
+
+/** The channel's newest message that carries the document, if there is one. */
+export function sharedMessageId(
+  context: ScriptContext,
+  channelId: string,
+  documentId: string
+): string | undefined {
+  return commsTables(context.store)
+    .messages.list()
+    .filter(
+      (message) =>
+        message.parentId === channelId &&
+        !message.deletedAt &&
+        message.attachments.some((entry) => entry.entity_id === documentId)
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]?.id;
 }
 
 /** Opens Settings from the sidebar and its Members page. */
@@ -74,7 +95,9 @@ function openMembers(context: ScriptContext): AgentStep[] {
 function build(context: ScriptContext): AgentScene[] {
   const { t } = context;
   const member = findDemoPerson(MEMBER_EMAIL);
-  const channel = salesChannel(context);
+  const channelRow = salesChannel(context);
+  const channel =
+    channelRow?.name ?? context.text({ de: 'vertrieb', en: 'sales' });
   const offer = shareableDocuments(context).find((row) => OFFER.test(row.name));
   const memberMenu = byRole(
     'button',
@@ -99,21 +122,53 @@ function build(context: ScriptContext): AgentScene[] {
       waitFor({ gone: adminRole }),
     ]),
     // A visitor may have deleted the offer: the chapter then ends on the roles.
-    ...(offer
-      ? [
-          scene('share', t('demo.agentTeamSceneShare'), [
-            say(t('demo.agentTeamShareIntro')),
-            ...openDocumentSteps(offer),
-            ...shareWithChannelSteps(channel, {
-              recipient: say(t('demo.agentTeamShareRecipient', { channel })),
-              share: say(t('demo.agentTeamShareSend')),
-            }),
-            recap(t('demo.agentTeamRecapShared', { channel })),
-            say(t('demo.agentTeamDone')),
-          ]),
-        ]
-      : []),
+    ...(offer ? [shareScene(context, offer, channel, channelRow)] : []),
   ];
+}
+
+/**
+ * Shares the offer with the channel. A replay shares nothing twice: it
+ * shows the message with the document that the earlier run left there.
+ */
+function shareScene(
+  context: ScriptContext,
+  offer: { id: string; name: string },
+  channel: string,
+  channelRow: ChannelRef | undefined
+): AgentScene {
+  const { t } = context;
+  const earlier = (reader: ScriptContext) =>
+    channelRow && sharedMessageId(reader, channelRow.id, offer.id);
+  const replay = replayOf((screen) => earlier(screen) !== undefined);
+  // The document's name also stands in the sidebar: the message is meant.
+  const message = () =>
+    byText(offer.name, {
+      contains: true,
+      within: byData('message-id', earlier(context) ?? ''),
+    });
+
+  return scene('share', t('demo.agentTeamSceneShare'), [
+    say(t('demo.agentTeamShareIntro')),
+    replay.look,
+    ...replay.first([
+      ...openDocumentSteps(offer),
+      ...shareWithChannelSteps(channel, {
+        recipient: say(t('demo.agentTeamShareRecipient', { channel })),
+        share: say(t('demo.agentTeamShareSend')),
+      }),
+      recap(t('demo.agentTeamRecapShared', { channel })),
+    ]),
+    ...replay.again([
+      ...(channelRow ? openChannelSteps(context, channelRow) : []),
+      moveTo(message, {
+        label: 'point at the shared document',
+        onFail: 'skip',
+      }),
+      say(t('demo.agentTeamShareAgain', { channel })),
+      recap(t('demo.agentReplayRecap', { item: `#${channel}` })),
+    ]),
+    say(t('demo.agentTeamDone')),
+  ]);
 }
 
 export const TEAM_CHAPTER: AgentChapter = {

@@ -20,9 +20,11 @@ import {
   channelRow,
   openChannelSteps,
   postMessageSteps,
+  reacted,
   reactSteps,
   threadReplySteps,
 } from './channel-steps';
+import { replayOf } from './replay';
 
 /** The channel's name in both worlds: "vertrieb", "sales". */
 const SALES_CHANNEL = /^(vertrieb|sales)$/i;
@@ -40,6 +42,22 @@ export function findSalesChannel(
         SALES_CHANNEL.test(row.name ?? '')
     );
   return channel && { id: channel.id, name: channel.name ?? '' };
+}
+
+/** Whether the channel (or one of its threads) holds a message that says `text`. */
+export function channelSays(
+  context: ScriptContext,
+  channel: ChannelRef,
+  text: string
+): boolean {
+  return commsTables(context.store)
+    .messages.list()
+    .some(
+      (message) =>
+        message.parentId === channel.id &&
+        !message.deletedAt &&
+        message.content.includes(text)
+    );
 }
 
 function build(context: ScriptContext): AgentScene[] {
@@ -68,6 +86,12 @@ function build(context: ScriptContext): AgentScene[] {
     de: 'Danke euch beiden, dann bleibt es bei Dienstag um 10:00 Uhr.',
     en: 'Thanks, you two, so it stays at Tuesday 10:00.',
   });
+  // A replay shows what the earlier run wrote instead of writing it twice.
+  const posted = replayOf((screen) => channelSays(screen, channel, answer));
+  const replied = replayOf((screen) =>
+    channelSays(screen, channel, threadAnswer)
+  );
+  const thumbed = replayOf((screen) => reacted(screen, question, '👍'));
 
   return [
     scene('open', t('demo.agentChannelsSceneOpen'), [
@@ -83,30 +107,54 @@ function build(context: ScriptContext): AgentScene[] {
     ]),
     scene('post', t('demo.agentChannelsScenePost'), [
       ...openChannelSteps(context, channel),
-      say(t('demo.agentChannelsPost')),
-      ...postMessageSteps(answer, {
-        send: say(t('demo.agentChannelsSend')),
-      }),
-      highlight(byText(answer, { contains: true })),
-      recap(t('demo.agentChannelsRecapPosted', { channel: channel.name })),
+      posted.look,
+      ...posted.first([
+        say(t('demo.agentChannelsPost')),
+        ...postMessageSteps(answer, {
+          send: say(t('demo.agentChannelsSend')),
+        }),
+        highlight(byText(answer, { contains: true })),
+        recap(t('demo.agentChannelsRecapPosted', { channel: channel.name })),
+      ]),
+      ...posted.again([
+        moveTo(byText(answer, { contains: true }), {
+          label: 'point at the earlier answer',
+          onFail: 'skip',
+        }),
+        say(t('demo.agentChannelsPostAgain')),
+        recap(t('demo.agentReplayRecap', { item: `#${channel.name}` })),
+      ]),
       say(t('demo.agentChannelsPosted')),
     ]),
     scene('react', t('demo.agentChannelsSceneReact'), [
       ...openChannelSteps(context, channel),
+      thumbed.look,
+      // Leaves a reaction that is there alone: the button would take it back.
       ...reactSteps(question, '👍', {
         react: say(t('demo.agentChannelsReact')),
       }),
-      recap(t('demo.agentChannelsRecapReacted')),
+      ...thumbed.first([recap(t('demo.agentChannelsRecapReacted'))]),
+      ...thumbed.again([
+        moveTo(question, { label: 'point at the message' }),
+        say(t('demo.agentChannelsReactAgain')),
+      ]),
       say(t('demo.agentChannelsReacted')),
     ]),
     scene('thread', t('demo.agentChannelsSceneThread'), [
       ...openChannelSteps(context, channel),
       say(t('demo.agentChannelsThread')),
-      ...threadReplySteps(threadRoot, threadAnswer, {
-        write: say(t('demo.agentChannelsThreadReply')),
-      }),
-      highlight(byText(threadAnswer, { contains: true })),
-      recap(t('demo.agentChannelsRecapThread')),
+      replied.look,
+      ...replied.first([
+        ...threadReplySteps(threadRoot, threadAnswer, {
+          write: say(t('demo.agentChannelsThreadReply')),
+        }),
+        highlight(byText(threadAnswer, { contains: true })),
+        recap(t('demo.agentChannelsRecapThread')),
+      ]),
+      ...replied.again([
+        moveTo(threadRoot, { label: 'point at the thread' }),
+        say(t('demo.agentChannelsThreadAgain')),
+      ]),
       say(t('demo.agentChannelsThreadDone')),
     ]),
   ];

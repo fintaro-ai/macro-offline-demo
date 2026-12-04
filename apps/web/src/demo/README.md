@@ -571,6 +571,35 @@ entry point must do the same or check `DEMO_TOOLS`.
   island; of two such sides it takes the one that covers less, and it returns
   to the bottom once that is free (for example when the summary has folded).
   The page under it is measured again every 250 ms.
+- **Replays** (`scripts/replay.ts`): a presenter plays a chapter more than
+  once, and a chapter creates nothing twice. Before the steps that create
+  something, `replayOf(exists).look` reads whether an earlier run left it (in
+  the loaded world or on the page; reading only); `first(steps)` then plays
+  on a first run and `again(steps)` on a replay, where the agent points at
+  the earlier item, says in the bubble that it is there from an earlier run,
+  and the recap reads "From an earlier run, not created twice". A scene that
+  is started again looks again. Resetting the demo brings the creating back.
+  What each chapter does on a replay:
+
+  | Chapter | Created once | On a replay |
+  | --- | --- | --- |
+  | `home-und-aufgabe` | the task, found in the list | points at the task; a task the visitor completed or deleted is created again |
+  | `e-mail` | the reply in the customer's thread | says so and shows the thread under Sent |
+  | `kanaele` | the answer, the thumbs-up, the thread reply | points at each; the thumbs-up is left alone (its button would take it back) |
+  | `kalender` | the event on next week's Tuesday | goes to that week and shows it |
+  | `dokumente` | the line (read from the open document) and the comment | points at each |
+  | `routinen` | the routine, by its name | opens it and runs it once more: each run adds a run to its history, as "Run now" does |
+  | `team-und-freigaben` | the share with the sales channel | opens the channel and points at the message that carries the document |
+  | `crm` | the note at the customer | points at the note; the deal's stage alternates as before |
+  | `agenten` | the request in the sales assistant's session | points at the earlier answer |
+  | `fintaro-angebot`, `fintaro-termin` | the offer reply, the booked event | says so and shows it under Sent, in the calendar |
+  | `datenbanken` | nothing: each run adds another applicant | five names rotate with the row count and repeat from the sixth run |
+
+  Left as they are: `ki-assistent` starts a new conversation through the
+  document's Ask button on every run, as it does for a visitor;
+  `benachrichtigungen` marks the next notification done; `fintaro-postfach`
+  puts away the next routine mail it finds. Requests in the panel ("create
+  an event …") create what was asked every time.
 - **Entry points** (all only with `?demo-tools`): the start dialog's guided
   option, the demo controls, the rail's help menu, the More menu on phones,
   and `requestDemoShell('agent')`.
@@ -635,11 +664,13 @@ entry point must do the same or check `DEMO_TOOLS`.
   the grid keeps the weeks beside it rendered off screen, has no headers while
   it slides, and the rail's calendar entry reopens the week shown last. The
   channel list writes the age of the last message straight after the channel's
-  name ("vertriebnow"), so a row is matched by the name's start. Repeated runs
-  add another message, event or reply; none of them needs a reset. Gaps: the
-  calendar's guest picker lists no colleagues, so the guest is added by
-  address; the channel's hover toolbar is opened by focusing the message (a
-  synthetic pointer cannot hover); the assistant's summary bullets come from
+  name ("vertriebnow"), so a row is matched by the name's start. A repeated
+  run creates nothing twice (see **Replays**). The calendar's guest list is a
+  popover of its own beside the composer: a known contact is picked from its
+  suggestions by the address, an unknown address through "Add <address>", and
+  the list is closed before the event is created. Gaps: the channel's hover
+  toolbar is opened by focusing the message (a synthetic pointer cannot
+  hover); the assistant's summary bullets come from
   the comments of the minutes, because the scripted summariser does not read
   the document body.
 - **Platform chapters** (`scripts/agenten.ts`, `routinen.ts`, `datenbanken.ts`,
@@ -655,8 +686,8 @@ entry point must do the same or check `DEMO_TOOLS`.
   and cancel the reset. The commands are "start agent request: <text>",
   "create routine: <template>", "add a row to the database <name>: <text>",
   "share document <name> with the channel <name>" and "show my
-  notifications". Applicant names rotate with the table's row count, and
-  routines and rows are added, never removed, so a second run needs no reset.
+  notifications". Applicant names rotate with the table's row count; the
+  routine and the share are made once (see **Replays**).
   The database screens are not translated in the app, so their controls are
   matched in English in both worlds. All but the demo-world chapter hide on
   phone layouts (`touch: false`). The demo backend announces a routine's run

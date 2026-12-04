@@ -30,7 +30,9 @@ import {
   openThreadSteps,
   replySteps,
   showSentSteps,
+  threadAnswered,
 } from './mail-steps';
+import { replayOf } from './replay';
 
 /** The customer whose offer the human wrote, and the one Fintaro writes for. */
 const EXAMPLE = 'donautal';
@@ -47,6 +49,11 @@ function build(context: ScriptContext): AgentScene[] {
 
   const paragraphs = offerParagraphs(context, nextThread.sender, next);
   const price = euro(context, next.pipelineValueEur ?? 0);
+
+  // A replay shows the offer of the earlier run instead of sending it twice.
+  const offered = replayOf((screen) =>
+    threadAnswered(screen, nextThread.id, t('demo.fintaroOfferTerms'))
+  );
 
   const showScene = exampleThread
     ? [
@@ -72,14 +79,20 @@ function build(context: ScriptContext): AgentScene[] {
     scene('write', t('demo.fintaroOfferSceneWrite'), [
       navigate('/mail'),
       ...backToMailListSteps(context),
-      say(
-        `${personaPhrase(persona, 'myTurn', context.locale, t)} ${t('demo.fintaroOfferWrite', { company: next.name })}`
-      ),
-      ...openThreadSteps(context, nextThread),
-      say(t('demo.fintaroOfferBlocks')),
-      ...replySteps(context, paragraphs, {
-        send: say(t('demo.fintaroOfferSend')),
-      }),
+      offered.look,
+      ...offered.first([
+        say(
+          `${personaPhrase(persona, 'myTurn', context.locale, t)} ${t('demo.fintaroOfferWrite', { company: next.name })}`
+        ),
+        ...openThreadSteps(context, nextThread),
+        say(t('demo.fintaroOfferBlocks')),
+        ...replySteps(context, paragraphs, {
+          send: say(t('demo.fintaroOfferSend')),
+        }),
+      ]),
+      ...offered.again([
+        say(t('demo.fintaroOfferAgain', { company: next.name })),
+      ]),
     ]),
     scene('check', t('demo.fintaroOfferSceneCheck'), [
       navigate(`/mail/${nextThread.id}`),
@@ -87,7 +100,12 @@ function build(context: ScriptContext): AgentScene[] {
       highlight(
         byText(nextThread.subject, { within: byRole('grid'), contains: true })
       ),
-      recap(t('demo.fintaroOfferRecap', { company: next.name, price })),
+      ...offered.first([
+        recap(t('demo.fintaroOfferRecap', { company: next.name, price })),
+      ]),
+      ...offered.again([
+        recap(t('demo.agentReplayRecap', { item: nextThread.subject })),
+      ]),
       say(
         `${t('demo.fintaroOfferChecked')} ${personaPhrase(persona, 'done', context.locale, t)}`
       ),

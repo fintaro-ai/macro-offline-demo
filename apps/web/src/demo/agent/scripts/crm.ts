@@ -23,6 +23,7 @@ import { byData, byRole, byText } from '../core/target';
 import { addRecap } from '../fx/cues';
 import { highlight } from '../fx/steps';
 import { openArea } from './areas';
+import { replayOf } from './replay';
 import { appears } from './soft-wait';
 
 const MAIN = byData('view-shell-main');
@@ -139,6 +140,12 @@ function build(context: ScriptContext): AgentScene[] {
     en: 'Procurement has settled the open contract questions. Signature planned by month end.',
   });
 
+  // A replay points at the note of the earlier run instead of a second one.
+  const noted = replayOf((screen) => {
+    const sent = screen.find(byText(note, { contains: true }));
+    return Boolean(sent && !sent.closest('[contenteditable="true"]'));
+  });
+
   // The deal goes forward from the proposal and back from the negotiation.
   let target = words.negotiation;
   const toStage = () => target;
@@ -203,32 +210,44 @@ function build(context: ScriptContext): AgentScene[] {
       navigate('/companies'),
       click(byText(COMPANY, { within: MAIN }), { label: `open ${COMPANY}` }),
       waitFor({ route: /\/company\/[^/]+$/, idle: true }),
-      say(t('demo.agentCrmNote')),
-      type(note, {
-        target: byRole('textbox', t('common.addToDiscussion')),
-        label: 'write the note',
-      }),
-      click(
-        byRole('button', /^(send message|nachricht senden)$/i, {
-          within: MAIN,
+      waitFor({ target: byRole('textbox', t('common.addToDiscussion')) }),
+      noted.look,
+      ...noted.first([
+        say(t('demo.agentCrmNote')),
+        type(note, {
+          target: byRole('textbox', t('common.addToDiscussion')),
+          label: 'write the note',
         }),
-        {
-          label: 'send the note',
-        }
-      ),
-      waitFor({ idle: true }),
-      assert({
-        check: (screen) => {
-          const sent = screen.find(byText(note, { contains: true }));
-          return Boolean(sent && !sent.closest('[contenteditable="true"]'));
-        },
-        message: 'the note at the customer',
-        retries: 3,
-      }),
-      highlight(byText(note, { contains: true })),
-      call(() => addRecap(t('demo.agentCrmRecapNote', { company: COMPANY })), {
-        label: 'recap',
-      }),
+        click(
+          byRole('button', /^(send message|nachricht senden)$/i, {
+            within: MAIN,
+          }),
+          {
+            label: 'send the note',
+          }
+        ),
+        waitFor({ idle: true }),
+        assert({
+          check: (screen) => {
+            const sent = screen.find(byText(note, { contains: true }));
+            return Boolean(sent && !sent.closest('[contenteditable="true"]'));
+          },
+          message: 'the note at the customer',
+          retries: 3,
+        }),
+        highlight(byText(note, { contains: true })),
+        call(
+          () => addRecap(t('demo.agentCrmRecapNote', { company: COMPANY })),
+          { label: 'recap' }
+        ),
+      ]),
+      ...noted.again([
+        moveTo(byText(note, { contains: true }), {
+          label: 'point at the earlier note',
+          onFail: 'skip',
+        }),
+        say(t('demo.agentCrmNoteAgain')),
+      ]),
       say(t('demo.agentCrmNoted')),
     ]),
   ];
