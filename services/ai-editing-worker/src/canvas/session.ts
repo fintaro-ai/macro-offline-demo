@@ -39,7 +39,11 @@ import {
 import ARTIFACT_GUIDE from './artifact-prompt.md';
 import { CanvasScheduler, dependencies, dependencyState } from './dependencies';
 import { canvasUserMentions } from './mentions';
-import { artifactLibraryEdits, prepareCanvasEdit } from './operations';
+import {
+  artifactLibraryEdits,
+  prepareCanvasEdit,
+  presentationEdit,
+} from './operations';
 import { canvasOverview } from './overview';
 import type { CanvasMeasurer, CanvasSnapshot } from './render';
 import { type CanvasCommitOp, isArtifactOp } from './schema';
@@ -347,7 +351,11 @@ export async function withCanvasSession<T>(
                 ops.filter(isArtifactOp).length
               );
               stage.committed = true;
-              backend.commit(next, artifactLibraryEdits(ops));
+              backend.commit(
+                next,
+                artifactLibraryEdits(ops),
+                presentationEdit(ops)
+              );
               const references = Object.entries(options.references ?? {});
               // Already recorded mentions stay as they are, so retries add nothing.
               if (references.length) {
