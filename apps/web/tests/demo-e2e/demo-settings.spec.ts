@@ -192,11 +192,14 @@ class Run {
       this.steps.push({ name, ok: true, detail, ms: Date.now() - started });
       console.log(`  ok   ${this.layout.name} ${name}`);
     } catch (error) {
-      console.log(`  FAIL ${this.layout.name} ${name}`);
+
       const message = error instanceof Error ? error.message : String(error);
       const panel = await this.panelState();
       const detail = panel ? `${message.split('\n')[0]} [${panel}]` : message;
       this.steps.push({ name, ok: false, detail, ms: Date.now() - started });
+      console.log(
+        `  FAIL ${this.layout.name} ${name} (${Date.now() - started} ms): ${detail.split('\n')[0]}`
+      );
       await this.shot(`fail-${name.replace(/[^a-z0-9]+/gi, '-').slice(0, 60)}`);
       await this.closeOverlays();
       await this.recover();

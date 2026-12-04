@@ -154,7 +154,7 @@ function withOriginal(presets: readonly BrandKit[]): readonly BrandKit[] {
 export function BrandStudioProvider(props: {
   /** Bundled kits, or a loader for them (presets load on demand). Original Macro is added first. */
   presets: readonly BrandKit[] | (() => Promise<readonly BrandKit[]>);
-  /** The kit a fresh demo starts with (Kira A); Original Macro when absent. */
+  /** The kit a fresh demo starts with; Original Macro when absent (the demo's case). */
   defaultKit?: BrandKit;
   children: JSX.Element;
 }) {

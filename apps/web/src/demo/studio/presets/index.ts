@@ -2,15 +2,12 @@
 // JSON files; regenerate them rather than editing by hand.
 //
 // "Original Macro" is not among them: the engine derives it at runtime from
-// the app's own themes (`originalMacroKit` in `engine/original.ts`), and
-// `BrandStudioProvider` lists it first.
+// the app's own themes (`originalMacroKit` in `engine/original.ts`),
+// `BrandStudioProvider` lists it first, and the demo opens with it. These
+// kits apply only when someone picks one in the Branding Studio.
 
 import { readKit } from '../engine/schema';
 import type { BrandKit } from '../engine/types';
-import kiraEditorial from './kira-editorial.json';
-
-/** The kit the demo opens with: Kira, proposal A. */
-export const DEFAULT_PRESET_ID = 'kira-editorial';
 
 export type PresetGroup = 'kira' | 'brands' | 'demoCompanies';
 
@@ -52,14 +49,6 @@ function validPreset(id: string, value: unknown): BrandKit | undefined {
 
   console.warn(`[branding] bundled preset ${id} is not a valid kit`);
   return undefined;
-}
-
-/**
- * Kira A, synchronously, for the boot path (`bootBrand({ defaultKit })`).
- * `undefined` only if the bundled file were broken; the app then stays Macro.
- */
-export function defaultPresetKit(): BrandKit | undefined {
-  return validPreset(DEFAULT_PRESET_ID, kiraEditorial);
 }
 
 /** One bundled preset by id. */

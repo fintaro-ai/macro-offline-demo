@@ -1,7 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import type { BrandKit } from '../../engine/types';
-import { defaultPresetKit } from '../../presets';
+import { loadPreset } from '../../presets';
 import { brandedDocx, brandedXlsx } from './office';
 import { brandGuide, TEMPLATE_IDS, templateDocument } from './templates';
 import {
@@ -14,13 +14,13 @@ import {
   moveLayer,
 } from './vector';
 
-function presetKit(): BrandKit {
-  const kit = defaultPresetKit();
-  if (!kit) throw new Error('The default preset (Kira A) is missing.');
+async function presetKit(): Promise<BrandKit> {
+  const kit = await loadPreset('kira-editorial');
+  if (!kit) throw new Error('The bundled preset Kira A is missing.');
   return kit;
 }
 
-const KIT = presetKit();
+const KIT = await presetKit();
 
 const RECT: Layer = {
   id: 'rect-1',

@@ -78,8 +78,11 @@ export async function openBrandStorage(): Promise<BrandStorage> {
 
 // The active kit, readable synchronously before any app module runs (see
 // boot.ts). Under the world prefix so a demo reset clears it with the worlds
-// and the brand state above; a locale switch or restart keeps it.
-export const BOOT_SNAPSHOT_KEY = 'macro-demo:world:brand-boot';
+// and the brand state above; a locale switch or restart keeps it. Version 2:
+// version 1 also held the kit the demo used to open with (Kira A), which a
+// visitor never picked; the saved brand state above still restores a kit
+// someone did pick.
+export const BOOT_SNAPSHOT_KEY = 'macro-demo:world:brand-boot-2';
 
 export type BootSnapshot =
   | { kind: 'original'; kitId: string }

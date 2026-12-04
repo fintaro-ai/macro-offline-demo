@@ -91,16 +91,17 @@ function paintBootShell(kit: BrandKit, mode: ThemeMode): void {
  * Applies the active kit before the app's modules run: seeds the theme
  * feature's stored themes and per-mode ids, sets fonts and shape, the app
  * name and mark, and repaints the boot shell, so the first frame the app
- * draws is already branded. The demo installer calls it; `defaultKit` (Kira)
- * applies until someone picks another kit. Never throws: a failure leaves the
- * app as Macro, and the studio applies the kit once it loads.
+ * draws is already branded. The demo installer calls it. Without a kit picked
+ * in the Branding Studio the app stays Original Macro, as it ships. Never
+ * throws: a failure leaves the app as Macro, and the studio applies the kit
+ * once it loads.
  */
-export function bootBrand(options: { defaultKit: BrandKit }): void {
+export function bootBrand(): void {
   try {
     const snapshot = readBootSnapshot();
-    const kit = snapshot?.kind === 'kit' ? snapshot.kit : options.defaultKit;
+    const kit = snapshot?.kind === 'kit' ? snapshot.kit : undefined;
 
-    if (snapshot?.kind === 'original' || isOriginalKit(kit)) {
+    if (!kit || isOriginalKit(kit)) {
       seedModeTheme(LIGHT_THEME_KEY, ORIGINAL_THEME_IDS.light);
       seedModeTheme(DARK_THEME_KEY, ORIGINAL_THEME_IDS.dark);
       return;

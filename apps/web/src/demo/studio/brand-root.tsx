@@ -4,7 +4,7 @@
 import { createEffect, type JSX, on } from 'solid-js';
 import { followDemoKit } from '../settings/state';
 import { BrandStudioProvider, useBrandStudio } from './engine/store';
-import { defaultPresetKit, loadPresets } from './presets';
+import { loadPresets } from './presets';
 
 /**
  * Hands the applied kit to the demo's settings, which apply its `demo`
@@ -20,7 +20,7 @@ function FollowKitDemoChoice() {
 
 export function DemoBrandRoot(props: { children: JSX.Element }) {
   return (
-    <BrandStudioProvider presets={loadPresets} defaultKit={defaultPresetKit()}>
+    <BrandStudioProvider presets={loadPresets}>
       <FollowKitDemoChoice />
       {props.children}
     </BrandStudioProvider>

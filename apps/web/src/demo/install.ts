@@ -31,7 +31,6 @@ import { memoryPersistence } from './store/persistence';
 import { DemoStore } from './store/store';
 import { bootBrand } from './studio/engine/boot';
 import { emulateFrameDevice } from './studio/frame';
-import { defaultPresetKit } from './studio/presets';
 // Socket servers register now: the app opens its sockets before any domain loads.
 import './runtime/ws/gateway';
 import './runtime/ws/graphql';
@@ -115,9 +114,9 @@ function install(): void {
   const meta = readDemoMeta();
   if (!isStudioOnboardingPreview()) syncLoginHint(bootSignedIn(meta));
   setInterfaceLanguageHint(meta.language ?? meta.locale, false);
-  // The applied brand kit (Kira by default) before the theme feature reads its storage.
-  const defaultKit = defaultPresetKit();
-  if (defaultKit) bootBrand({ defaultKit });
+  // The kit picked in the Branding Studio, if any, before the theme feature
+  // reads its storage; otherwise the app stays Original Macro.
+  bootBrand();
 
   const store = new DemoStore(meta.locale);
   setDemoStore(store);
