@@ -10,6 +10,27 @@ Das ZIP entpacken und `Macro-Offline.html` im Browser öffnen. Für diese Fassun
 >
 > <a href="docs/demo/README.md"><img src="docs/demo/screenshots/branding/kira-editorial/home-klein.jpg" width="250" alt="Home im Kira-Branding"></a> <a href="docs/demo/README.md"><img src="docs/demo/screenshots/branding/kira-bento/studio-hell-klein.jpg" width="250" alt="Branding Studio"></a> <a href="docs/demo/README.md"><img src="docs/demo/screenshots/branding/alpenblick/login-klein.jpg" width="250" alt="Login"></a>
 
+## Stand: was geht und was nicht
+
+Die normale Adresse zeigt den Macro-Webclient wie Macro main (Original-Marke, keine Demo-Zusätze). Demo-Werkzeuge (Branding Studio, Live-Agent, WebMCP, lokale KI, Demo-Einstellungen) erscheinen nur mit `?demo-tools`.
+
+| Status | Anzahl |
+|---|---|
+| geht (im Browser geprüft) | 158 |
+| teilweise | 64 |
+| in Arbeit | 14 |
+| ungeprüft | 44 |
+| kaputt | 4 |
+| fehlt | 3 |
+
+**[Vollständige Liste mit allen 287 Funktionen →](docs/demo/STATUS.md)**
+
+Bekannte Lücken: OpenUI-Vorschau (Pakete fehlen), E-Mail-Versand und Verträge per Mail (nur lokal), englische Restexte in einzelnen Ansichten, GitHub Pages noch nicht eingeschaltet.
+
+## Lizenz und Quelltext
+
+Der Webclient stammt von [macro-inc/macro](https://github.com/macro-inc/macro) und steht wie dort unter der [GNU AGPL v3](LICENSE.txt). Der vollständige Quelltext dieser Demo ist dieses Repository. Alle Daten in der Demo sind erfunden.
+
 <div align="center">
   <a href="https://macro.com">
     <img width="256" height="35" alt="Macro" src=".github/readme/logo.png" />
