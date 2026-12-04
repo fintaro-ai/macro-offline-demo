@@ -1,9 +1,13 @@
-# Offline-Demo des Macro-Webclients (Kira-Branding)
+# Offline-Demo des Macro-Webclients
 
 Die echte Weboberfläche von Macro (Upstream `macro-inc/macro`, Stand 28.11.2026), eins zu eins, ohne Backend und
 ohne Cloud. Ein Demo-Backend im Browser beantwortet jede Anfrage mit fiktiven Daten aus dem deutschsprachigen Raum.
 Quellstand und weitere Entwicklung liegen auf [`main`](https://github.com/fintaro-ai/macro-offline-demo/tree/main). Die [Offline-Downloads](https://github.com/fintaro-ai/macro-offline-demo/releases) sind nach gebauter Revision gekennzeichnet.
 Die Demo lässt sich auch als statische Website veröffentlichen, etwa auf GitHub Pages: [HOSTING.md](HOSTING.md).
+
+Die normale Adresse zeigt Macro main und sonst nichts: die Original-Marke, keine Demo-Steuerung, kein Startdialog,
+kein Leitfaden, kein Live-Agent. Branding Studio, Demo-Steuerung, Live-Agent, WebMCP und lokale KI erscheinen nur
+mit `?demo-tools` in der Adresse; eine dort gewählte Marke bleibt gespeichert.
 
 | | |
 | --- | --- |
@@ -12,7 +16,7 @@ Die Demo lässt sich auch als statische Website veröffentlichen, etwa auf GitHu
 | **Deutsch und Englisch** | Sprache und Demo-Daten sind umschaltbar. Die sieben Markenansichten verwenden deutsche Texte; einige Fachansichten enthalten englische Bedienelemente. Besonders deutlich ist das im Routinen-Editor. |
 | **Experimentelle Funktionen** | Alle Feature-Flags an (enable-* an, disable-* aus), sechs begründete Ausnahmen. |
 | **Offene Upstream-PRs** | 252 von 300 PRs mit UI-Änderungen integriert; Liste: [upstream-prs.md](upstream-prs.md). |
-| **Branding Studio** | Marken live wechseln oder neu anlegen: Kira-Vorschläge, Website-Import, Logo Studio, Kontrastprüfung, Export. |
+| **Branding Studio** (`?demo-tools`) | Marken live wechseln oder neu anlegen: Kira-Vorschläge, Website-Import, Logo Studio, Kontrastprüfung, Export. Ohne Auswahl gilt die Original-Marke. |
 | **Demo-Welt** | Fiktive Alpenblick Software GmbH (Wien) mit Team, Kunden, Projekten; alle Namen und Domains sind erfunden (`.example`). |
 
 ## Branding auswählen
@@ -22,7 +26,7 @@ Die Vorschauen führen zum Original. Unter der Galerie stehen alle sieben Ansich
 
 | Marke | Login | Home | Komponenten | Handy |
 | --- | --- | --- | --- | --- |
-| **Kira · A Editorial** (Standard)<br>Vorschlag, nicht freigegeben<br>`#1f4a5c` · Newsreader / Source Sans 3 | [![](screenshots/branding/kira-editorial/login-klein.jpg)](screenshots/branding/kira-editorial/login.png) | [![](screenshots/branding/kira-editorial/home-klein.jpg)](screenshots/branding/kira-editorial/home.png) | [![](screenshots/branding/kira-editorial/studio-hell-klein.jpg)](screenshots/branding/kira-editorial/studio-hell.png) | [![](screenshots/branding/kira-editorial/handy-klein.jpg)](screenshots/branding/kira-editorial/handy.png) |
+| **Kira · A Editorial**<br>Vorschlag, nicht freigegeben<br>`#1f4a5c` · Newsreader / Source Sans 3 | [![](screenshots/branding/kira-editorial/login-klein.jpg)](screenshots/branding/kira-editorial/login.png) | [![](screenshots/branding/kira-editorial/home-klein.jpg)](screenshots/branding/kira-editorial/home.png) | [![](screenshots/branding/kira-editorial/studio-hell-klein.jpg)](screenshots/branding/kira-editorial/studio-hell.png) | [![](screenshots/branding/kira-editorial/handy-klein.jpg)](screenshots/branding/kira-editorial/handy.png) |
 | **Kira · B Skulptural**<br>Vorschlag, nicht freigegeben<br>`#3f1dcb` · Bricolage Grotesque / DM Sans | [![](screenshots/branding/kira-sculptural/login-klein.jpg)](screenshots/branding/kira-sculptural/login.png) | [![](screenshots/branding/kira-sculptural/home-klein.jpg)](screenshots/branding/kira-sculptural/home.png) | [![](screenshots/branding/kira-sculptural/studio-hell-klein.jpg)](screenshots/branding/kira-sculptural/studio-hell.png) | [![](screenshots/branding/kira-sculptural/handy-klein.jpg)](screenshots/branding/kira-sculptural/handy.png) |
 | **Kira · C Bento**<br>Vorschlag, nicht freigegeben<br>`#0e7c74` · Nunito / Figtree | [![](screenshots/branding/kira-bento/login-klein.jpg)](screenshots/branding/kira-bento/login.png) | [![](screenshots/branding/kira-bento/home-klein.jpg)](screenshots/branding/kira-bento/home.png) | [![](screenshots/branding/kira-bento/studio-hell-klein.jpg)](screenshots/branding/kira-bento/studio-hell.png) | [![](screenshots/branding/kira-bento/handy-klein.jpg)](screenshots/branding/kira-bento/handy.png) |
 | **Fintaro Workspace**<br>`#192a6e` · Plus Jakarta Sans | [![](screenshots/branding/fintaro-workspace/login-klein.jpg)](screenshots/branding/fintaro-workspace/login.png) | [![](screenshots/branding/fintaro-workspace/home-klein.jpg)](screenshots/branding/fintaro-workspace/home.png) | [![](screenshots/branding/fintaro-workspace/studio-hell-klein.jpg)](screenshots/branding/fintaro-workspace/studio-hell.png) | [![](screenshots/branding/fintaro-workspace/handy-klein.jpg)](screenshots/branding/fintaro-workspace/handy.png) |
@@ -65,7 +69,7 @@ deshalb nur eine Wortmarke und kein erfundenes Logo.
 | Kanäle und Calls | Kanäle, DMs, Threads, Reaktionen, Live-Ereignisse; Calls mit lokaler Kamera ohne Medienserver | Kanalansicht belegt, Call separat zu prüfen |
 | Aufgaben, Projekte, Datenbanken, Formulare | Liste, Board, Gantt; Projekte wie „Release 4.3“ oder „ISO 27001 & NIS2“ | Aufgabenliste und Projektansicht belegt |
 | KI und Agenten | Vorbereitete Antworten, die gestreamt werden, Agenten-Sitzungen, Routinen; optional ein lokales Modell über WebGPU | Agenten, Routinen und gespeicherte Kira-Artefakte unten verlinkt |
-| WebMCP für KI-Agenten im Browser | Die Demo bietet ihren Arbeitsbereich als Werkzeuge an (`document.modelContext`): 13 lesende Werkzeuge (Suche, Aufgaben, Dokumente, E-Mail, Kanäle, Kalender, CRM, aktuelle Ansicht) und, nur mit `?demo-tools` in der Adresse, je ein Werkzeug pro Befehl des Live-Agenten, der die Aktion sichtbar mit seinem Cursor ausführt; sendende oder löschende Aktionen fragen vorher auf der Seite nach. Der Werkzeug-Inspektor in der Demo-Steuerung führt jedes Werkzeug mit JSON-Argumenten in jedem Browser aus; in Chrome ab 149 über `chrome://flags/#enable-webmcp-testing` | fertig, Test im echten Chromium (`--enable-features=WebMCP`) und mit Testdoppel |
+| WebMCP für KI-Agenten im Browser | Nur mit `?demo-tools` in der Adresse bietet die Demo ihren Arbeitsbereich als Werkzeuge an (`document.modelContext`): 13 lesende Werkzeuge (Suche, Aufgaben, Dokumente, E-Mail, Kanäle, Kalender, CRM, aktuelle Ansicht) und je ein Werkzeug pro Befehl des Live-Agenten, der die Aktion sichtbar mit seinem Cursor ausführt; sendende oder löschende Aktionen fragen vorher auf der Seite nach. Der Werkzeug-Inspektor in der Demo-Steuerung führt jedes Werkzeug mit JSON-Argumenten in jedem Browser aus; in Chrome ab 149 über `chrome://flags/#enable-webmcp-testing` | fertig, Test im echten Chromium (`--enable-features=WebMCP`) und mit Testdoppel |
 | Ohne Webserver | Start der gepackten HTML-Datei per Doppelklick (`file://`), Dokument speichern und wiederöffnen | [Originalaufnahme](screenshots/offline-document-reopened-file.png) · [Laufprotokoll](offline-document-file-acceptance.json) |
 | Abnahme | Jeder Screen und Button automatisch durchgeklickt (Desktop und Handy, DE und EN) | geplant |
 
