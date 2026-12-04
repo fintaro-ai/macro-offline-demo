@@ -8,7 +8,11 @@ const NOW = new Date(2026, 11, 2, 10, 30);
 
 const WORLD: CommandWorld = {
   areas: [
-    { id: 'documents', label: 'Dokumente', names: ['dokumente', 'documents', 'drive'] },
+    {
+      id: 'documents',
+      label: 'Dokumente',
+      names: ['dokumente', 'documents', 'drive'],
+    },
     {
       id: 'companies',
       label: 'Kunden',
@@ -32,8 +36,16 @@ const WORLD: CommandWorld = {
       label: 'Preisliste 2027',
       names: ['Preisliste 2027', 'Preisliste'],
     },
-    { id: 'doc-backlog', label: 'Ideen-Backlog 2027', names: ['Ideen-Backlog 2027'] },
-    { id: 'doc-price-en', label: 'Price list 2027', names: ['Price list 2027'] },
+    {
+      id: 'doc-backlog',
+      label: 'Ideen-Backlog 2027',
+      names: ['Ideen-Backlog 2027'],
+    },
+    {
+      id: 'doc-price-en',
+      label: 'Price list 2027',
+      names: ['Price list 2027'],
+    },
   ],
   dealCompanies: [
     {
@@ -48,15 +60,35 @@ const WORLD: CommandWorld = {
     },
   ],
   dealStages: [
-    { id: 'qualified', label: 'Qualifiziert', names: ['qualifiziert*', 'qualified'] },
+    {
+      id: 'qualified',
+      label: 'Qualifiziert',
+      names: ['qualifiziert*', 'qualified'],
+    },
     { id: 'proposal', label: 'Angebot', names: ['angebot*', 'proposal'] },
-    { id: 'negotiation', label: 'Verhandlung', names: ['verhandlung*', 'negotiation'] },
-    { id: 'won', label: 'Gewonnen', names: ['gewonnen', 'gewinn*', 'won', 'win'] },
+    {
+      id: 'negotiation',
+      label: 'Verhandlung',
+      names: ['verhandlung*', 'negotiation'],
+    },
+    {
+      id: 'won',
+      label: 'Gewonnen',
+      names: ['gewonnen', 'gewinn*', 'won', 'win'],
+    },
   ],
   themes: [
-    { id: 'dark', label: 'dunkel', names: ['dunkel*', 'dunkl*', 'dark', 'nacht*', 'night'] },
+    {
+      id: 'dark',
+      label: 'dunkel',
+      names: ['dunkel*', 'dunkl*', 'dark', 'nacht*', 'night'],
+    },
     { id: 'light', label: 'hell', names: ['hell*', 'light', 'tag', 'day'] },
-    { id: 'system', label: 'System', names: ['system', 'automatisch*', 'auto', 'automatic'] },
+    {
+      id: 'system',
+      label: 'System',
+      names: ['system', 'automatisch*', 'auto', 'automatic'],
+    },
   ],
 };
 
@@ -73,7 +105,10 @@ describe('the requests of the group "arbeit"', () => {
     ['Zeig mir das Dokument Ideen-Backlog 2027', 'doc-backlog'],
     ['Open the document Price list 2027', 'doc-price-en'],
   ])('opens a document for "%s"', (request, document) => {
-    expect(match(request)).toEqual({ id: 'open-document', params: { document } });
+    expect(match(request)).toEqual({
+      id: 'open-document',
+      params: { document },
+    });
   });
 
   it.each([
@@ -118,8 +153,11 @@ describe('the requests of the group "arbeit"', () => {
     'Wechsle die Sprache auf Englisch',
     'Switch to English',
   ])('leaves "%s" to the other commands', (request) => {
-    expect(['open-document', 'move-deal', 'search', 'switch-theme']).not.toContain(
-      match(request).id
-    );
+    expect([
+      'open-document',
+      'move-deal',
+      'search',
+      'switch-theme',
+    ]).not.toContain(match(request).id);
   });
 });

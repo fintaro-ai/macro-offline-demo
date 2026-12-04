@@ -68,10 +68,7 @@ export function stageCell(company: string, stage?: string) {
  * Moves the deal of `company` with the stage picker of its row: to `to`,
  * from wherever it is. Ends with the row showing the new stage.
  */
-export function pickStageSteps(
-  company: string,
-  to: () => string
-): AgentStep[] {
+export function pickStageSteps(company: string, to: () => string): AgentStep[] {
   return [
     click(stageCell(company), { label: `open the stage of ${company}` }),
     click(() => byRole('option', to(), { within: byRole('dialog') }), {
@@ -140,7 +137,9 @@ function build(context: ScriptContext): AgentScene[] {
       highlight(dealRow(COMPANY)),
       call(
         () =>
-          addRecap(t('demo.agentCrmRecapStage', { company: COMPANY, stage: target })),
+          addRecap(
+            t('demo.agentCrmRecapStage', { company: COMPANY, stage: target })
+          ),
         { label: 'recap' }
       ),
       say(t('demo.agentCrmMoved')),
@@ -162,9 +161,14 @@ function build(context: ScriptContext): AgentScene[] {
         target: byRole('textbox', t('common.addToDiscussion')),
         label: 'write the note',
       }),
-      click(byRole('button', /^(send message|nachricht senden)$/i, { within: MAIN }), {
-        label: 'send the note',
-      }),
+      click(
+        byRole('button', /^(send message|nachricht senden)$/i, {
+          within: MAIN,
+        }),
+        {
+          label: 'send the note',
+        }
+      ),
       waitFor({ idle: true }),
       assert({
         check: (screen) => {

@@ -27,7 +27,10 @@ const ASIDE = byData('view-shell-aside');
 const PROJECT = /release 4\.3/i;
 
 /** The icons of the status pill: one per status the chapter switches between. */
-const ICON = { progress: 'task-in-progress', review: 'task-in-review' } as const;
+const ICON = {
+  progress: 'task-in-progress',
+  review: 'task-in-review',
+} as const;
 
 /** The view buttons are labelled in English in every language. */
 const LIST = byRole('button', /^(list|liste)$/i, { within: MAIN });
@@ -82,7 +85,9 @@ function build(context: ScriptContext): AgentScene[] {
       say(t('demo.agentProjTasks')),
       call(
         (screen) => {
-          next = screen.find(byData('macro-icon', ICON.progress, { within: row }))
+          next = screen.find(
+            byData('macro-icon', ICON.progress, { within: row })
+          )
             ? 'review'
             : 'progress';
         },
@@ -98,17 +103,14 @@ function build(context: ScriptContext): AgentScene[] {
         { label: 'say which status comes next', timeoutMs: 20_000 }
       ),
       click(pill, { label: 'open the status of the task' }),
-      click(
-        () => byText(nextStatus(), { within: byRole('menu') }),
-        { label: 'pick the next status' }
-      ),
+      click(() => byText(nextStatus(), { within: byRole('menu') }), {
+        label: 'pick the next status',
+      }),
       waitFor({ gone: byRole('menu'), idle: true }),
       assert({
         check: (screen) =>
           Boolean(
-            screen.find(
-              byData('macro-icon', ICON[next], { within: row })
-            )
+            screen.find(byData('macro-icon', ICON[next], { within: row }))
           ),
         message: 'the task in its new status',
         retries: 3,
@@ -128,7 +130,9 @@ function build(context: ScriptContext): AgentScene[] {
       ...toTasks,
       say(t('demo.agentProjBoard')),
       click(BOARD, { label: 'show the board' }),
-      waitFor({ target: byRole('button', title, { contains: true, within: MAIN }) }),
+      waitFor({
+        target: byRole('button', title, { contains: true, within: MAIN }),
+      }),
       moveTo(byRole('button', title, { contains: true, within: MAIN })),
       say(t('demo.agentProjBoardCard')),
       click(LIST, { label: 'back to the list' }),
