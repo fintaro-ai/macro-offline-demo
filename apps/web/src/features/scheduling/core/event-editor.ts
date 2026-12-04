@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { match } from 'ts-pattern';
 import {
   DAY_UNITS,
@@ -21,19 +22,51 @@ import {
 
 export type EventDetail = 'link' | 'rules' | 'questions' | 'hosts';
 export const EVENT_EDITOR_STEPS = [
-  { id: 'details', label: 'Details', heading: 'Meeting details' },
+  {
+    id: 'details',
+    get label() {
+      return t('scheduling.stepDetails');
+    },
+    get heading() {
+      return t('scheduling.stepDetailsHeading');
+    },
+  },
   {
     id: 'location',
-    label: 'Location & availability',
-    heading: 'Location & availability',
+    get label() {
+      return t('scheduling.stepLocation');
+    },
+    get heading() {
+      return t('scheduling.stepLocation');
+    },
   },
   {
     id: 'questions',
-    label: 'Questions',
-    heading: 'Questions',
+    get label() {
+      return t('scheduling.stepQuestions');
+    },
+    get heading() {
+      return t('scheduling.stepQuestions');
+    },
   },
-  { id: 'rules', label: 'Booking rules', heading: 'Booking rules' },
-  { id: 'review', label: 'Review', heading: 'Review' },
+  {
+    id: 'rules',
+    get label() {
+      return t('scheduling.stepRules');
+    },
+    get heading() {
+      return t('scheduling.stepRules');
+    },
+  },
+  {
+    id: 'review',
+    get label() {
+      return t('scheduling.stepReview');
+    },
+    get heading() {
+      return t('scheduling.stepReview');
+    },
+  },
 ] as const;
 
 export type EventEditorStep = (typeof EVENT_EDITOR_STEPS)[number]['id'];
@@ -75,7 +108,7 @@ export function eventEditorStepIssues(
         ? [
             {
               field: 'scheduleId' as const,
-              message: 'Choose an availability schedule.',
+              message: t('scheduling.chooseSchedule'),
             },
           ]
         : []),
@@ -121,34 +154,42 @@ export function bookingRulesSummary(event: EventType): string {
   const summaries: string[] = [];
   if (event.beforeMinutes !== DEFAULT_BOOKING_RULES.beforeMinutes)
     summaries.push(
-      `${describeBookingValue(event.beforeMinutes, MINUTE_UNITS)} before`
+      t('scheduling.ruleBefore', {
+        amount: describeBookingValue(event.beforeMinutes, MINUTE_UNITS),
+      })
     );
   if (event.afterMinutes !== DEFAULT_BOOKING_RULES.afterMinutes)
     summaries.push(
-      `${describeBookingValue(event.afterMinutes, MINUTE_UNITS)} after`
+      t('scheduling.ruleAfter', {
+        amount: describeBookingValue(event.afterMinutes, MINUTE_UNITS),
+      })
     );
   if (event.noticeMinutes !== DEFAULT_BOOKING_RULES.noticeMinutes)
     summaries.push(
       event.noticeMinutes === 0
-        ? 'No minimum notice'
-        : `${describeBookingValue(event.noticeMinutes, NOTICE_UNITS)} notice`
+        ? t('scheduling.ruleNoNotice')
+        : t('scheduling.ruleNotice', {
+            amount: describeBookingValue(event.noticeMinutes, NOTICE_UNITS),
+          })
     );
   if (event.horizonDays !== DEFAULT_BOOKING_RULES.horizonDays)
     summaries.push(
-      `${describeBookingValue(event.horizonDays, DAY_UNITS)} ahead`
+      t('scheduling.ruleAhead', {
+        amount: describeBookingValue(event.horizonDays, DAY_UNITS),
+      })
     );
   if (event.intervalMinutes !== DEFAULT_BOOKING_RULES.intervalMinutes)
     summaries.push(
-      `${describeBookingValue(event.intervalMinutes, MINUTE_UNITS)} interval`
+      t('scheduling.ruleInterval', {
+        amount: describeBookingValue(event.intervalMinutes, MINUTE_UNITS),
+      })
     );
   if (
     event.dailyLimit !== DEFAULT_BOOKING_RULES.dailyLimit &&
     event.dailyLimit !== null
   )
-    summaries.push(
-      `${event.dailyLimit} booking${event.dailyLimit === 1 ? '' : 's'} per day`
-    );
-  return summaries.join(' · ') || 'No custom rules';
+    summaries.push(t('scheduling.rulePerDay', { count: event.dailyLimit }));
+  return summaries.join(' · ') || t('scheduling.noCustomRules');
 }
 
 /** Removing an optional section resets its values, not just its presentation. */

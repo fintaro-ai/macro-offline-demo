@@ -6,7 +6,9 @@
  * portal variant wraps the desktop frame in a company website's header, as
  * an embedded booking page sits.
  */
+import { liveThemeMode } from '@app/features/theme/signals/themeSignals';
 import { t } from '@app/lib/i18n';
+import { InvertUtil } from '@ui';
 import { type JSX, Show } from 'solid-js';
 import type { SimulatorDevice } from './frames';
 
@@ -94,9 +96,18 @@ export function DeviceFrame(props: {
   );
 }
 
-/** A company website's header above an embedded booking page. */
-export function PortalChrome(props: { company: string; color: string }) {
-  return (
+/**
+ * A company website's header above an embedded booking page. It sits on the
+ * page around the frames but belongs to the website in the frame, so it takes
+ * the frame's colour scheme: where that differs from the page's, the header
+ * inverts the page's semantic tokens (`InvertUtil`).
+ */
+export function PortalChrome(props: {
+  company: string;
+  color: string;
+  scheme: 'light' | 'dark';
+}) {
+  const header = () => (
     <div
       class="flex flex-col gap-1 bg-surface px-4 py-3"
       data-demo-portal-chrome
@@ -121,5 +132,10 @@ export function PortalChrome(props: { company: string; color: string }) {
         {t('bookingDemo.simulatorPortalHelp')}
       </span>
     </div>
+  );
+  return (
+    <Show when={props.scheme !== liveThemeMode()} fallback={header()}>
+      <InvertUtil>{header()}</InvertUtil>
+    </Show>
   );
 }

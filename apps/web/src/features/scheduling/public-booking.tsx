@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useLocation, useNavigate } from '@solidjs/router';
 import { Show, Suspense } from 'solid-js';
 import {
@@ -27,8 +28,8 @@ function BookingPageContent(params: BookingPageParams) {
       fallback={
         <div class="p-12 text-center text-ink-muted">
           {profile.isError
-            ? 'This booking page is unavailable.'
-            : 'Loading booking page…'}
+            ? t('schedulingGuest.pageUnavailable')
+            : t('schedulingGuest.pageLoading')}
         </div>
       }
     >
@@ -39,7 +40,7 @@ function BookingPageContent(params: BookingPageParams) {
           }
           fallback={
             <p class="p-12 text-center">
-              This event is no longer accepting bookings.
+              {t('schedulingGuest.eventClosed')}
             </p>
           }
         >
@@ -67,7 +68,7 @@ function BookingPageContent(params: BookingPageParams) {
 }
 export function PublicBookingPage(props: BookingPageParams) {
   return (
-    <Suspense fallback={<p class="p-12">Loading…</p>}>
+    <Suspense fallback={<p class="p-12">{t('schedulingGuest.loading')}</p>}>
       <BookingPageContent profile={props.profile} slug={props.slug} />
     </Suspense>
   );
@@ -91,7 +92,7 @@ function ReceiptContent(params: { id: string }) {
 
 export function BookingReceiptPage(props: { id: string }) {
   return (
-    <Suspense fallback={<p class="p-12">Loading…</p>}>
+    <Suspense fallback={<p class="p-12">{t('schedulingGuest.loading')}</p>}>
       <ReceiptContent id={props.id} />
     </Suspense>
   );

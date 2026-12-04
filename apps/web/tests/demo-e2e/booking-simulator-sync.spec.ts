@@ -980,31 +980,79 @@ async function simulatorSteps(run: Run): Promise<void> {
     'dark-and-time-zone',
     async () => {
       await simulatorShown(run);
-      await run.pick(run.text.dark);
       await run.framesReady();
       const desktop = await run.frame('desktop');
-      const dark = await desktop.evaluate(() => ({
-        query: matchMedia('(prefers-color-scheme: dark)').matches,
-        page: getComputedStyle(document.body).backgroundColor,
-      }));
+      const phoneFrame = await run.frame('phone');
+      // Scheme and zone reach loaded frames as messages: no frame loads again.
+      const loadedAt = {
+        desktop: await desktop.evaluate(() => performance.timeOrigin),
+        phone: await phoneFrame.evaluate(() => performance.timeOrigin),
+      };
+      const lightBackground = await desktop.evaluate(
+        () => getComputedStyle(document.body).backgroundColor
+      );
+      const chromeBackground = () =>
+        run.page.evaluate(() => {
+          const chrome = document.querySelector('[data-demo-portal-chrome]');
+          return chrome ? getComputedStyle(chrome).backgroundColor : null;
+        });
+      const lightChrome = await chromeBackground();
+      await run.pick(run.text.dark);
+      const switchedAt = Date.now();
+      let dark = { query: false, page: lightBackground };
+      while (Date.now() - switchedAt < 20_000) {
+        dark = await desktop.evaluate(() => ({
+          query: matchMedia('(prefers-color-scheme: dark)').matches,
+          page: getComputedStyle(document.body).backgroundColor,
+        }));
+        if (dark.query && dark.page !== lightBackground) break;
+        await run.page.waitForTimeout(250);
+      }
       const pageBackground = await run.page.evaluate(
         () => getComputedStyle(document.body).backgroundColor
       );
-      run.facts.dark = { ...dark, around: pageBackground };
+      const darkChrome = await chromeBackground();
+      run.facts.dark = {
+        ...dark,
+        around: pageBackground,
+        ms: Date.now() - switchedAt,
+        chrome: { light: lightChrome, dark: darkChrome },
+      };
       expect(dark.query, 'the frame does not answer the dark colour scheme');
       expect(
         dark.page !== pageBackground,
         'the dark frame has the background of the light page around it'
       );
+      expect(
+        (await desktop.evaluate(() => performance.timeOrigin)) ===
+          loadedAt.desktop,
+        'the desktop frame loaded again for the dark scheme'
+      );
+      if (lightChrome)
+        expect(
+          darkChrome !== lightChrome,
+          `the portal header kept its light background ${lightChrome}`
+        );
       await run.page
         .locator('[data-demo-device="desktop"]')
         .scrollIntoViewIfNeeded();
       await run.shot('simulator-portal-dark');
 
       await run.select(run.text.timeZone, /America\/New York/);
-      await run.framesReady();
-      const text = await run.frameText('phone');
+      const zoneAt = Date.now();
+      let text = '';
+      while (Date.now() - zoneAt < 30_000) {
+        text = await run.frameText('phone');
+        if (/New.York/.test(text)) break;
+        await run.page.waitForTimeout(500);
+      }
       run.facts.newYorkShown = /New.York/.test(text);
+      run.facts.newYorkMs = Date.now() - zoneAt;
+      expect(
+        (await phoneFrame.evaluate(() => performance.timeOrigin)) ===
+          loadedAt.phone,
+        'the phone frame loaded again for the guest zone'
+      );
       expect(
         /New.York/.test(text),
         `the phone frame does not show the guest zone: ${text.slice(0, 160)}`

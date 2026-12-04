@@ -1,24 +1,73 @@
+import { t } from '@app/lib/i18n';
+import { match } from 'ts-pattern';
+
+export type BookingValueUnitId = 'minutes' | 'hours' | 'days' | 'weeks';
+
 export type BookingValueUnit = {
-  id: string;
-  label: string;
-  short: string;
+  id: BookingValueUnitId;
+  /** The unit's name in the interface language. */
+  readonly label: string;
   factor: number;
   /** Units without decimal places use whole amounts. */
   decimalPlaces?: number;
 };
 
+function unitLabel(id: BookingValueUnitId): string {
+  return match(id)
+    .with('minutes', () => t('scheduling.unitMinutes'))
+    .with('hours', () => t('scheduling.unitHours'))
+    .with('days', () => t('scheduling.unitDays'))
+    .with('weeks', () => t('scheduling.unitWeeks'))
+    .exhaustive();
+}
+
+function bookingUnit(
+  id: BookingValueUnitId,
+  factor: number,
+  decimalPlaces?: number
+): BookingValueUnit {
+  return {
+    id,
+    get label() {
+      return unitLabel(id);
+    },
+    factor,
+    ...(decimalPlaces === undefined ? {} : { decimalPlaces }),
+  };
+}
+
 export const MINUTE_UNITS: readonly BookingValueUnit[] = [
-  { id: 'minutes', label: 'Minutes', short: 'min', factor: 1 },
-  { id: 'hours', label: 'Hours', short: 'hours', factor: 60, decimalPlaces: 2 },
+  bookingUnit('minutes', 1),
+  bookingUnit('hours', 60, 2),
 ];
 export const NOTICE_UNITS: readonly BookingValueUnit[] = [
   ...MINUTE_UNITS,
-  { id: 'days', label: 'Days', short: 'days', factor: 1440 },
+  bookingUnit('days', 1440),
 ];
 export const DAY_UNITS: readonly BookingValueUnit[] = [
-  { id: 'days', label: 'Days', short: 'days', factor: 1 },
-  { id: 'weeks', label: 'Weeks', short: 'wk', factor: 7 },
+  bookingUnit('days', 1),
+  bookingUnit('weeks', 7),
 ];
+
+/** `count` of `unit` in words, such as "30 minutes". */
+export function bookingUnitAmount(unit: BookingValueUnit, count: number): string {
+  return match(unit.id)
+    .with('minutes', () => t('scheduling.amountMinutes', { count }))
+    .with('hours', () => t('scheduling.amountHours', { count }))
+    .with('days', () => t('scheduling.amountDays', { count }))
+    .with('weeks', () => t('scheduling.amountWeeks', { count }))
+    .exhaustive();
+}
+
+/** The unit's short name beside an amount of `count`, such as "min". */
+export function bookingUnitShort(unit: BookingValueUnit, count: number): string {
+  return match(unit.id)
+    .with('minutes', () => t('scheduling.shortMinutes', { count }))
+    .with('hours', () => t('scheduling.shortHours', { count }))
+    .with('days', () => t('scheduling.shortDays', { count }))
+    .with('weeks', () => t('scheduling.shortWeeks', { count }))
+    .exhaustive();
+}
 
 /** Upgrade at thresholds only when the unit can preserve the stored amount. */
 export function automaticBookingUnit(
@@ -99,6 +148,5 @@ export function describeBookingValue(
 ): string {
   const unit = automaticBookingUnit(value, units);
   const amount = displayBookingValue(value, unit);
-  const name = amount === 1 ? unit.label.replace(/s$/, '') : unit.label;
-  return `${amount} ${name.toLowerCase()}`;
+  return amount === '' ? '' : bookingUnitAmount(unit, amount);
 }

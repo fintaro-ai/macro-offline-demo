@@ -11,6 +11,7 @@ import type {
   SchedulingProfile,
 } from '@app/features/scheduling/core/types';
 import type { DemoStore } from '../../../store/store';
+import { demoMeetingUrl } from '../../../seed/calendar-contacts-crm/meeting-link';
 import { type CalendarEventRow, defaultReminders } from '../calendar/model';
 import { type DayNumber, localToUtcIso } from '../shared/time';
 
@@ -96,10 +97,7 @@ export function bookingLocation(
 ): string {
   if (eventType.macroCall)
     return `https://macro.com/app/meet/${id.replaceAll('-', '').slice(0, 20)}`;
-  if (eventType.googleMeet) {
-    const letters = id.replace(/[^a-z]/g, '').padEnd(10, 'q');
-    return `https://meet.google.com/${letters.slice(0, 3)}-${letters.slice(3, 7)}-${letters.slice(7, 10)}`;
-  }
+  if (eventType.googleMeet) return demoMeetingUrl(id.replace(/[^a-z]/g, ''));
   return eventType.location;
 }
 
@@ -171,11 +169,7 @@ export function bookingEventRow(
     organizerName: host.name,
     creatorEmail: host.email,
     conferenceUrl: conference,
-    conferenceProvider: conference
-      ? conference.includes('meet.google.com')
-        ? 'google_meet'
-        : 'other'
-      : null,
+    conferenceProvider: conference ? 'other' : null,
     eventType: 'default',
     status: row.status === 'pending' ? 'tentative' : 'confirmed',
     transparency: 'opaque',

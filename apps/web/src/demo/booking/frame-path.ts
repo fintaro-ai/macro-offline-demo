@@ -1,7 +1,10 @@
 /**
- * Sends a loaded booking simulator frame to another booking link. The page
- * around the frames posts the new path, and the frame follows it as a click
- * on a link would: through the app's router, in place of its history entry.
+ * Sends a loaded booking simulator frame to another booking link, colour
+ * scheme or guest zone. The page around the frames posts its choice, and the
+ * frame follows a new path as a click on a link would: through the app's
+ * router, in place of its history entry. A new scheme switches the theme in
+ * place; a new zone opens the booking page again, as a guest in that zone
+ * would open the link, because its views read the zone when they open.
  *
  * Changing the frame's address from outside would add an entry to the
  * history the frames share with the page, which the app's router answers by
@@ -9,6 +12,7 @@
  */
 import { schedulingKeys } from '@app/features/scheduling/queries/keys';
 import { queryClient } from '@app/lib/queries/client';
+import { setFrameScheme, setFrameTimeZone } from './frame-env';
 import { ownOrigin } from './frame-ready';
 
 /** The message that sends a loaded frame to another booking page (`path`). */
@@ -16,9 +20,19 @@ const FRAME_PATH = 'macro:demo-frame-path';
 
 const BOOKING_LINK = /^\/book\/([^/?#]+)/;
 
-/** Sends the loaded frame `target` to the booking page at `path`. */
-export function sendSimulatorFrameTo(target: Window, path: string): void {
-  target.postMessage({ type: FRAME_PATH, path }, ownOrigin());
+/** What a frame shows: the booking page, its colour scheme and zone. */
+export type SimulatorFrameChoice = {
+  path: string;
+  scheme: 'light' | 'dark';
+  timeZone: string;
+};
+
+/** Sends the loaded frame `target` to the page's current choice. */
+export function sendSimulatorFrameTo(
+  target: Window,
+  choice: SimulatorFrameChoice
+): void {
+  target.postMessage({ type: FRAME_PATH, ...choice }, ownOrigin());
 }
 
 /** The booking link (profile) a booking page path belongs to. */
@@ -58,14 +72,41 @@ function openInPlace(path: string): void {
   link.remove();
 }
 
-/** Follows the booking link the page around this frame chooses. */
+/** How long the frame shows the link's profile before opening it again. */
+const REOPEN_MS = 150;
+
+/**
+ * Opens `path` afresh: the link's profile first, then the path, so the
+ * booking page mounts again and reads the zone anew.
+ */
+function reopen(path: string): void {
+  const profile = bookingLinkOf(path);
+  if (!profile) {
+    openInPlace(path);
+    return;
+  }
+  openInPlace(`/book/${encodeURIComponent(profile)}`);
+  setTimeout(() => openInPlace(path), REOPEN_MS);
+}
+
+/** Follows the booking link, scheme and zone the page around this frame chooses. */
 export function followSimulatorPath(): void {
   if (typeof window === 'undefined' || window.parent === window) return;
   window.addEventListener('message', (event) => {
     if (event.source !== window.parent) return;
     if (event.origin !== window.location.origin) return;
-    const data = event.data as { type?: string; path?: unknown } | null;
+    const data = event.data as {
+      type?: string;
+      path?: unknown;
+      scheme?: unknown;
+      timeZone?: unknown;
+    } | null;
     if (data?.type !== FRAME_PATH || typeof data.path !== 'string') return;
-    openInPlace(data.path);
+    if (data.scheme === 'light' || data.scheme === 'dark')
+      setFrameScheme(data.scheme);
+    const zoneChanged =
+      typeof data.timeZone === 'string' && setFrameTimeZone(data.timeZone);
+    if (zoneChanged) reopen(data.path);
+    else openInPlace(data.path);
   });
 }

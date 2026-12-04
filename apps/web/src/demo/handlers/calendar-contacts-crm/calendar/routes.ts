@@ -26,6 +26,7 @@ import {
 } from '../../../runtime/router';
 import { scheduleDemoEvent } from '../../../runtime/timing';
 import { macroUserId } from '../../../store/ids';
+import { demoMeetingUrl } from '../../../seed/calendar-contacts-crm/meeting-link';
 import { DEMO_PEOPLE } from '../../../seed/world';
 import { personByEmail, viewerOf, type DemoViewer } from '../shared/people';
 import { addDays, daysBetween, DEMO_TIME_ZONE } from '../shared/time';
@@ -89,7 +90,7 @@ function meetUrl(seed: string): string {
     const value = seed.charCodeAt(index % seed.length) + index * 7;
     code += MEET_ALPHABET[value % MEET_ALPHABET.length];
   }
-  return `https://meet.google.com/${code.slice(0, 3)}-${code.slice(3, 7)}-${code.slice(7, 10)}`;
+  return demoMeetingUrl(code);
 }
 
 function macroCallUrl(seed: string): string {
@@ -221,7 +222,7 @@ function conferenceFields(
   }
   if (conference === 'microsoft_teams') {
     return {
-      conferenceUrl: `https://teams.microsoft.com/l/meetup-join/19%3ameeting_${id.replaceAll('-', '').slice(0, 24)}%40thread.v2/0`,
+      conferenceUrl: demoMeetingUrl(id.replaceAll('-', '').slice(12)),
       conferenceProvider: 'microsoft_teams',
     };
   }

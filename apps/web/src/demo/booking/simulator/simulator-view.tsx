@@ -181,7 +181,12 @@ function Devices(props: {
 
   const sendPath = (device: SimulatorDeviceId) => {
     const frameWindow = frames.get(device)?.contentWindow;
-    if (frameWindow) sendSimulatorFrameTo(frameWindow, props.path);
+    if (frameWindow)
+      sendSimulatorFrameTo(frameWindow, {
+        path: props.path,
+        scheme: props.scheme,
+        timeZone: props.timeZone,
+      });
   };
   /** A frame that loaded an earlier choice moves on to the current one. */
   const markReady = (device: SimulatorDeviceId) => {
@@ -249,7 +254,7 @@ function Devices(props: {
 
   createEffect(
     on(
-      () => props.path,
+      [() => props.path, () => props.scheme, () => props.timeZone],
       () => {
         for (const device of ready()) sendPath(device);
       },
@@ -378,14 +383,15 @@ function Simulator(props: { store: DemoStore }) {
       : undefined;
   };
 
-  // What a frame reads once while it loads; the path is not part of it.
-  const frameKey = () =>
-    `${generation()}|${settings.scheme}|${settings.timeZone}`;
+  // Only Reload loads the frames again; the path, scheme and zone reach a
+  // loaded frame as a message.
+  const frameKey = () => `${generation()}`;
   const portalChrome = (device: SimulatorDeviceId) =>
     settings.preset === 'portal' && device === 'desktop' ? (
       <PortalChrome
         company={studio.activeKit().name}
         color={studio.activeKit().colors.primary}
+        scheme={settings.scheme}
       />
     ) : undefined;
 

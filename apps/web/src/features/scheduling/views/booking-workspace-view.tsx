@@ -48,36 +48,53 @@ import { SchedulingMobileHeader } from './scheduling-mobile-header';
 const TABS = [
   {
     value: 'links' as const,
-    label: 'Booking links',
+    get label() {
+      return t('scheduling.tabLinks');
+    },
     icon: LinkIcon,
-    description:
-      'Create a link, set your availability, and let people book time with you.',
+    get description() {
+      return t('scheduling.tabLinksHint');
+    },
   },
   {
     value: 'availability' as const,
-    label: 'Availability',
+    get label() {
+      return t('scheduling.tabAvailability');
+    },
     icon: ClockIcon,
-    description:
-      'Set your working hours and make exceptions for specific dates.',
+    get description() {
+      return t('scheduling.tabAvailabilityHint');
+    },
   },
   {
     value: 'bookings' as const,
-    label: 'Bookings',
+    get label() {
+      return t('scheduling.tabBookings');
+    },
     icon: CalendarIcon,
-    description: 'Upcoming and past meetings booked through your links.',
+    get description() {
+      return t('scheduling.tabBookingsHint');
+    },
   },
   {
     value: 'insights' as const,
-    label: 'Insights',
+    get label() {
+      return t('scheduling.tabInsights');
+    },
     icon: ChartIcon,
-    description: 'Understand how your booking links are being used.',
+    get description() {
+      return t('scheduling.tabInsightsHint');
+    },
   },
   {
     value: 'page' as const,
-    label: 'Booking page',
+    get label() {
+      return t('scheduling.tabPage');
+    },
     icon: PageIcon,
-    description:
-      'Customize your public booking page, preview it, and share its link.',
+    get description() {
+      return t('scheduling.tabPageHint');
+    },
   },
 ];
 
@@ -291,12 +308,12 @@ export function BookingWorkspaceView(props: {
       <ViewShell.Aside>
         <ViewSidebar.Root
           reorderId="scheduling"
-          aria-label="Scheduling navigation"
+          aria-label={t('scheduling.navigation')}
         >
           <ViewSidebar.Header>
             <div class="flex min-w-0 items-center gap-1">
               <ViewSidebar.CloseButton />
-              <ViewSidebar.Title>Scheduling</ViewSidebar.Title>
+              <ViewSidebar.Title>{t('scheduling.title')}</ViewSidebar.Title>
             </div>
           </ViewSidebar.Header>
           <ViewSidebar.Content>
@@ -306,7 +323,7 @@ export function BookingWorkspaceView(props: {
               pinned
             >
               <ViewSidebar.Nav
-                aria-label="Booking calendar owner"
+                aria-label={t('scheduling.ownerSelect')}
                 class="max-h-[calc(4*var(--sidebar-row-height)+3*var(--sidebar-row-gap))] overflow-y-auto overscroll-none touch:max-h-[calc(11rem+3*var(--sidebar-row-gap))]"
               >
                 <For each={scopes()}>
@@ -338,7 +355,7 @@ export function BookingWorkspaceView(props: {
                         </Show>
                       </ViewSidebar.Icon>
                       <span class="truncate">
-                        {scope.teamId ? scope.name : 'Personal'}
+                        {scope.teamId ? scope.name : t('viewMenus.personal')}
                       </span>
                     </ViewSidebar.Item>
                   )}
@@ -350,7 +367,7 @@ export function BookingWorkspaceView(props: {
               label={t('viewMenus.schedulingViews')}
               headerless
             >
-              <ViewSidebar.Nav aria-label="Booking tabs">
+              <ViewSidebar.Nav aria-label={t('scheduling.tabsNav')}>
                 <For each={TABS}>
                   {(item) => (
                     <ViewSidebar.Item
@@ -388,16 +405,16 @@ export function BookingWorkspaceView(props: {
                     ?.schedules.some(
                       (schedule) => schedule.id === owner()?.schedule()?.id
                     )
-                  ? 'Edit schedule'
-                  : 'Create schedule'
+                  ? t('scheduling.editSchedule')
+                  : t('scheduling.createSchedule')
                 : undefined
             }
             createLabel={
               owner()?.scope().canEdit &&
               (search.tab === 'links' || search.tab === 'availability')
                 ? search.tab === 'links'
-                  ? 'New booking link'
-                  : 'New schedule'
+                  ? t('scheduling.newBookingLink')
+                  : t('scheduling.newSchedule')
                 : undefined
             }
             createDisabled={
@@ -406,8 +423,8 @@ export function BookingWorkspaceView(props: {
             createAgentAction={
               <Show when={search.tab === 'links' && owner()?.scope().canEdit}>
                 <Button
-                  aria-label="Create with agent"
-                  tooltip="Create with agent"
+                  aria-label={t('scheduling.createWithAgent')}
+                  tooltip={t('scheduling.createWithAgent')}
                   variant="ghost"
                   size="icon-md"
                   class="size-10 rounded-full"
@@ -440,10 +457,10 @@ export function BookingWorkspaceView(props: {
               <>
                 <Show when={owner()?.scope().canEdit}>
                   <Show when={search.tab === 'links'}>
-                    <HeaderActionGroup label="Booking link tools">
+                    <HeaderActionGroup label={t('scheduling.linkTools')}>
                       <ButtonGroup.Button
-                        aria-label="Create with agent"
-                        tooltip="Create with agent"
+                        aria-label={t('scheduling.createWithAgent')}
+                        tooltip={t('scheduling.createWithAgent')}
                         variant="ghost"
                         size="icon-md"
                         disabled={
@@ -463,8 +480,8 @@ export function BookingWorkspaceView(props: {
                     presentation="toolbar"
                     aria-label={
                       search.tab === 'availability'
-                        ? 'New schedule'
-                        : 'New booking link'
+                        ? t('scheduling.newSchedule')
+                        : t('scheduling.newBookingLink')
                     }
                     disabled={
                       !owner()?.source.profile() ||
@@ -479,8 +496,8 @@ export function BookingWorkspaceView(props: {
                 <ListHeaderSearch
                   label={
                     search.tab === 'availability'
-                      ? 'Search schedules'
-                      : 'Search booking links'
+                      ? t('scheduling.searchSchedules')
+                      : t('scheduling.searchLinks')
                   }
                   value={
                     search.tab === 'availability'
@@ -506,7 +523,7 @@ export function BookingWorkspaceView(props: {
                       {tab().label}
                     </ViewSidebar.Title>
                     <Button
-                      aria-label={`About ${tab().label.toLowerCase()}`}
+                      aria-label={t('scheduling.aboutTab', { tab: tab().label })}
                       variant="ghost"
                       size="icon-sm"
                       tooltip={tab().description}
@@ -559,8 +576,8 @@ export function BookingWorkspaceView(props: {
             <div class="flex min-w-0 flex-wrap items-center gap-3">
               <Show when={search.tab === 'links'}>
                 <SearchBar
-                  label="Search booking links"
-                  placeholder="Search booking links…"
+                  label={t('scheduling.searchLinks')}
+                  placeholder={t('scheduling.searchLinksPlaceholder')}
                   value={query()}
                   onValueChange={setQuery}
                   class="max-w-md flex-1"
@@ -568,8 +585,11 @@ export function BookingWorkspaceView(props: {
                 <Show when={owner()?.scope().canEdit}>
                   <div class="ml-auto flex shrink-0 items-center gap-2 touch:hidden">
                     <Button
-                      aria-label="Create with agent"
-                      tooltip={{ content: 'Create with agent', disabled: true }}
+                      aria-label={t('scheduling.createWithAgent')}
+                      tooltip={{
+                        content: t('scheduling.createWithAgent'),
+                        disabled: true,
+                      }}
                       variant="secondary"
                       size="md"
                       disabled={
@@ -582,11 +602,14 @@ export function BookingWorkspaceView(props: {
                       }
                     >
                       <SparkleIcon class="size-4" />
-                      <span>Create with agent</span>
+                      <span>{t('scheduling.createWithAgent')}</span>
                     </Button>
                     <Button
-                      aria-label="New booking link"
-                      tooltip={{ content: 'New booking link', disabled: true }}
+                      aria-label={t('scheduling.newBookingLink')}
+                      tooltip={{
+                        content: t('scheduling.newBookingLink'),
+                        disabled: true,
+                      }}
                       variant="secondary"
                       size="md"
                       disabled={
@@ -599,15 +622,15 @@ export function BookingWorkspaceView(props: {
                       }
                     >
                       <PlusIcon class="size-4" />
-                      <span>New</span>
+                      <span>{t('scheduling.new')}</span>
                     </Button>
                   </div>
                 </Show>
               </Show>
               <Show when={search.tab === 'availability'}>
                 <SearchBar
-                  label="Search schedules"
-                  placeholder="Search schedules…"
+                  label={t('scheduling.searchSchedules')}
+                  placeholder={t('scheduling.searchSchedulesPlaceholder')}
                   value={availabilitySearch()}
                   onValueChange={setAvailabilitySearch}
                   class="max-w-md flex-1"
@@ -615,8 +638,8 @@ export function BookingWorkspaceView(props: {
                 <Show when={owner()?.scope().canEdit}>
                   <div class="ml-auto shrink-0 touch:hidden">
                     <Button
-                      aria-label="New schedule"
-                      tooltip="New schedule"
+                      aria-label={t('scheduling.newSchedule')}
+                      tooltip={t('scheduling.newSchedule')}
                       variant="secondary"
                       size="md"
                       disabled={isSaving() || !owner()?.source.profile()}
@@ -625,7 +648,7 @@ export function BookingWorkspaceView(props: {
                       }
                     >
                       <PlusIcon class="size-4" />
-                      <span>New</span>
+                      <span>{t('scheduling.new')}</span>
                     </Button>
                   </div>
                 </Show>
@@ -657,7 +680,7 @@ export function BookingWorkspaceView(props: {
               >
                 <Show when={current.source.loading()}>
                   <p role="status" class="py-8 text-sm text-ink-muted">
-                    Loading {tab().label.toLowerCase()}…
+                    {t('scheduling.loadingTab', { tab: tab().label })}
                   </p>
                 </Show>
                 <Show when={current.error() || current.source.error()}>
@@ -673,14 +696,15 @@ export function BookingWorkspaceView(props: {
                       size="sm"
                       onClick={current.source.reload}
                     >
-                      Try again
+                      {t('scheduling.tryAgain')}
                     </Button>
                   </div>
                 </Show>
                 <Show when={!current.scope().canEdit}>
                   <p class="mb-4 rounded-lg bg-surface-2 p-3 text-sm text-ink-muted">
-                    Only team owners and admins can edit {current.scope().name}{' '}
-                    scheduling.
+                    {t('scheduling.teamEditOnly', {
+                      team: current.scope().name,
+                    })}
                   </p>
                 </Show>
                 <Show when={search.tab === 'links' && owner() === current}>
@@ -706,7 +730,7 @@ export function BookingWorkspaceView(props: {
                       !isTouchDevice() ? (
                         <div class="flex items-center gap-2">
                           <ViewSidebar.Title caret={false}>
-                            Bookings
+                            {t('scheduling.tabBookings')}
                           </ViewSidebar.Title>
                           <div class="hidden @min-[900px]/split-header:flex">
                             <OwnerBadge scope={current.scope()} />
@@ -740,7 +764,7 @@ export function BookingWorkspaceView(props: {
                       !isTouchDevice() ? (
                         <div class="flex items-center gap-2">
                           <ViewSidebar.Title caret={false}>
-                            Insights
+                            {t('scheduling.tabInsights')}
                           </ViewSidebar.Title>
                           <div class="hidden @min-[900px]/split-header:flex">
                             <OwnerBadge scope={current.scope()} />
@@ -757,7 +781,7 @@ export function BookingWorkspaceView(props: {
                     pageTitle={
                       !isTouchDevice() ? (
                         <ViewSidebar.Title caret={false}>
-                          Booking page
+                          {t('scheduling.tabPage')}
                         </ViewSidebar.Title>
                       ) : undefined
                     }

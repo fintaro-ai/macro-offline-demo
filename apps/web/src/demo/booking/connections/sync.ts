@@ -28,6 +28,7 @@ import {
 } from '../../handlers/calendar-contacts-crm/shared/time';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
+import { demoMeetingUrl } from '../../seed/calendar-contacts-crm/meeting-link';
 import {
   accountTemplate,
   type ConnectedAccountTemplate,
@@ -192,7 +193,7 @@ function eventRow(
     organizerName: null,
     creatorEmail: email,
     conferenceUrl: isTeams
-      ? `https://teams.microsoft.com/l/meetup-join/19%3ameeting_${id.replaceAll('-', '').slice(0, 24)}%40thread.v2/0`
+      ? demoMeetingUrl(id.replaceAll('-', '').slice(12))
       : null,
     conferenceProvider: isTeams ? 'microsoft_teams' : null,
     eventType: template.outOfOffice ? 'out_of_office' : 'default',

@@ -28,6 +28,7 @@ import {
   todayIn,
 } from '../../handlers/calendar-contacts-crm/shared/time';
 import { macroUserId } from '../../store/ids';
+import { demoMeetingUrl } from './meeting-link';
 import { holidayDays } from '../../handlers/calendar-contacts-crm/calendar/holidays';
 
 const DOMAIN = 'alpenblick.example';
@@ -897,15 +898,14 @@ function conferenceOf(
 ): Pick<CalendarEventRow, 'conferenceUrl' | 'conferenceProvider'> {
   const code = ctx.ids.uuid(`calendar-conference:${key}`).replaceAll('-', '');
   if (kind === 'meet') {
-    const letters = code.replace(/\d/g, '').padEnd(10, 'x');
     return {
-      conferenceUrl: `https://meet.google.com/${letters.slice(0, 3)}-${letters.slice(3, 7)}-${letters.slice(7, 10)}`,
+      conferenceUrl: demoMeetingUrl(code.replace(/\d/g, '')),
       conferenceProvider: 'google_meet',
     };
   }
   if (kind === 'teams') {
     return {
-      conferenceUrl: `https://teams.microsoft.com/l/meetup-join/19%3ameeting_${code.slice(0, 24)}%40thread.v2/0`,
+      conferenceUrl: demoMeetingUrl(code.slice(12)),
       conferenceProvider: 'microsoft_teams',
     };
   }

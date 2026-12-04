@@ -15,6 +15,10 @@
  *
  * `install.ts` calls this before any app module reads the theme, the zone
  * or the history. A page that is not a simulator frame is never changed.
+ * Later choices of the page arrive as messages (`frame-path.ts`): a new
+ * scheme answers the colour-scheme query anew and tells its listeners, so
+ * the app switches its theme in place; a new zone is used by every format
+ * made from then on.
  */
 import { SIMULATOR_FRAME_PARAM } from './bridge';
 
@@ -24,24 +28,58 @@ export const FRAME_TIME_ZONE_PARAM = 'demo-tz';
 const THEME_MODE_KEY = 'macro-theme-mode';
 const SCHEME_QUERY = /\(\s*prefers-color-scheme:\s*(dark|light)\s*\)/;
 
-function fixedQueryList(media: string, matches: boolean): MediaQueryList {
-  return {
-    matches,
-    media,
-    onchange: null,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    dispatchEvent: () => false,
-  };
+type FrameScheme = 'light' | 'dark';
+
+/** The frame's scheme once `applyScheme` ran; the queries read it live. */
+let frameScheme: FrameScheme | undefined;
+const schemeQueries: SchemeQueryList[] = [];
+
+type SchemeListener = (event: MediaQueryListEvent) => void;
+
+/** A colour-scheme query answered by the frame's scheme, not the system's. */
+class SchemeQueryList {
+  onchange: ((event: MediaQueryListEvent) => void) | null = null;
+  private readonly listeners = new Set<SchemeListener>();
+  constructor(
+    readonly media: string,
+    private readonly asked: FrameScheme
+  ) {}
+  get matches(): boolean {
+    return frameScheme === this.asked;
+  }
+  addEventListener(_type: string, listener: SchemeListener): void {
+    this.listeners.add(listener);
+  }
+  removeEventListener(_type: string, listener: SchemeListener): void {
+    this.listeners.delete(listener);
+  }
+  addListener(listener: SchemeListener): void {
+    this.listeners.add(listener);
+  }
+  removeListener(listener: SchemeListener): void {
+    this.listeners.delete(listener);
+  }
+  dispatchEvent(): boolean {
+    return false;
+  }
+  /** Tells the listeners the answer changed. */
+  notify(): void {
+    const event = { matches: this.matches, media: this.media } as MediaQueryListEvent;
+    this.onchange?.(event);
+    for (const listener of this.listeners) listener(event);
+  }
 }
 
-function applyScheme(scheme: 'light' | 'dark'): void {
+function applyScheme(scheme: FrameScheme): void {
+  frameScheme = scheme;
   const matchMedia = window.matchMedia.bind(window);
   window.matchMedia = (query: string) => {
     const asked = SCHEME_QUERY.exec(query)?.[1];
-    if (asked) return fixedQueryList(query, asked === scheme);
+    if (asked === 'dark' || asked === 'light') {
+      const list = new SchemeQueryList(query, asked);
+      schemeQueries.push(list);
+      return list as unknown as MediaQueryList;
+    }
     return matchMedia(query);
   };
   const getItem = Storage.prototype.getItem;
@@ -61,6 +99,15 @@ function applyScheme(scheme: 'light' | 'dark'): void {
   };
 }
 
+/** Switches a frame's scheme in place; false outside a simulator frame. */
+export function setFrameScheme(scheme: FrameScheme): boolean {
+  if (frameScheme === undefined) return false;
+  if (frameScheme === scheme) return true;
+  frameScheme = scheme;
+  for (const list of schemeQueries) list.notify();
+  return true;
+}
+
 function isTimeZone(zone: string): boolean {
   try {
     new Intl.DateTimeFormat('en', { timeZone: zone });
@@ -70,8 +117,12 @@ function isTimeZone(zone: string): boolean {
   }
 }
 
+/** The guest's zone once `applyTimeZone` ran; every new format reads it. */
+let frameZone: string | undefined;
+
 /** Formats without an explicit zone use the guest's (the picker reads it). */
 function applyTimeZone(zone: string): void {
+  frameZone = zone;
   const Original = Intl.DateTimeFormat;
   const Patched = function (
     locales?: string | string[],
@@ -79,12 +130,23 @@ function applyTimeZone(zone: string): void {
   ) {
     return new Original(locales, {
       ...options,
-      timeZone: options?.timeZone ?? zone,
+      timeZone: options?.timeZone ?? frameZone,
     });
   } as unknown as typeof Intl.DateTimeFormat;
   Object.defineProperty(Patched, 'prototype', { value: Original.prototype });
   Patched.supportedLocalesOf = Original.supportedLocalesOf.bind(Original);
   Intl.DateTimeFormat = Patched;
+}
+
+/**
+ * Switches a frame's guest zone; true when it changed. Views read the zone
+ * when they open, so the caller opens the page again.
+ */
+export function setFrameTimeZone(zone: string): boolean {
+  if (frameZone === undefined || frameZone === zone || !isTimeZone(zone))
+    return false;
+  frameZone = zone;
+  return true;
 }
 
 /** Navigation inside the frame replaces its one history entry. */

@@ -59,6 +59,7 @@ const TEXT = {
     recents: 'Zuletzt verwendet',
     composer: 'Woran sollen wir arbeiten?',
     newLabel: 'Neu',
+    moreLabel: 'Mehr',
   },
   en: {
     connectTools: 'Connect tools',
@@ -70,6 +71,7 @@ const TEXT = {
     recents: 'Recents',
     composer: 'What should we work on?',
     newLabel: 'New',
+    moreLabel: 'More',
   },
 } as const;
 
@@ -80,14 +82,23 @@ const ROUTE_SAMPLES: Record<string, string> = {
 
 /**
  * Kinds of entry point a part lists although this layout shows none, so
- * nothing can disappear: Routines have no rail or dock entry, and their
- * Settings tab exists on touch only (the phone's create menu has no
- * routine either); recents have no nav entry (only the
- * desktop sidebar section, checked directly).
+ * nothing can disappear. Routines have no rail or dock entry, and their
+ * Settings tab exists on touch only; recents have no nav entry (only the
+ * desktop sidebar section, checked directly). The phone's navigation
+ * (`MOBILE_NAV_VIEW_IDS`) has no notifications, For you, contracts,
+ * activity or Branding Studio view, and its For you route is no page.
  */
 const NO_ENTRY: Record<DemoViewport, Record<string, readonly string[]>> = {
   desktop: { routines: ['nav', 'settings'], recents: ['nav'] },
-  phone: { routines: ['nav', 'create'], recents: ['nav'] },
+  phone: {
+    routines: ['nav'],
+    recents: ['nav'],
+    notifications: ['nav'],
+    'for-you': ['nav', 'route'],
+    contracts: ['nav'],
+    activity: ['nav'],
+    'demo-studio': ['nav'],
+  },
 };
 
 /** Routes that need an id; their first segment alone is no page. */
@@ -155,12 +166,30 @@ class Run {
       const detail = (await body()) ?? undefined;
       this.steps.push({ name, ok: true, detail, ms: Date.now() - started });
     } catch (error) {
-      const detail = error instanceof Error ? error.message : String(error);
+      const message = error instanceof Error ? error.message : String(error);
+      const panel = await this.panelState();
+      const detail = panel ? `${message.split('\n')[0]} [${panel}]` : message;
       this.steps.push({ name, ok: false, detail, ms: Date.now() - started });
       await this.shot(`fail-${name.replace(/[^a-z0-9]+/gi, '-').slice(0, 60)}`);
       await this.closeOverlays();
       await this.recover();
     }
+  }
+
+  /** Where the demo controls are, when a step fails with them mounted. */
+  async panelState(): Promise<string | undefined> {
+    return this.page
+      .evaluate(() => {
+        const panel = document.querySelector('[data-demo-panel]');
+        if (!panel) return undefined;
+        const box = panel.getBoundingClientRect();
+        const attrs = [...panel.attributes]
+          .filter((attr) => attr.name.startsWith('data-'))
+          .map((attr) => attr.name)
+          .join(' ');
+        return `panel top ${Math.round(box.top)} of ${innerHeight}; ${getComputedStyle(panel).transform}; ${attrs}`;
+      })
+      .catch(() => undefined);
   }
 
   /** After a failed step: back to a working page with the same choice. */
@@ -354,7 +383,11 @@ class Run {
     return [...rail.map((id) => `rail:${id}`), ...more.map((t) => `more:${t}`)];
   }
 
-  /** The create menu ("New"), whose entries are also commands and hotkeys. */
+  /**
+   * The create menu ("New"), whose entries are also commands and hotkeys.
+   * On the phone's start page "New" opens quick actions; their "More" opens
+   * the full list.
+   */
   async createEntries(): Promise<string[]> {
     const page = this.page;
     const scope = this.phone
@@ -365,6 +398,13 @@ class Run {
       .first()
       .click();
     await page.waitForTimeout(500);
+    if (this.phone) {
+      await page
+        .getByRole('button', { name: new RegExp(`^${this.text.moreLabel}$`) })
+        .first()
+        .click();
+      await page.waitForTimeout(600);
+    }
     const entries = await page
       .locator('[role=menuitem], [role=option], [role=dialog] button')
       .evaluateAll((els) =>
@@ -582,7 +622,8 @@ async function runSwitches(run: Run) {
       const main = shown.route?.find(
         (entry) => !ENTITY_ROUTES.has(entry.slice(0, entry.indexOf(':')))
       );
-      if (main?.endsWith(':#/home'))
+      const noPage = NO_ENTRY[run.layout.viewport][part.id]?.includes('route');
+      if (main?.endsWith(':#/home') && !noPage)
         problems.push(`main route is no page while shown: ${main}`);
       results[part.id] = {
         checked: Object.keys(shown),
@@ -681,15 +722,23 @@ async function runLink(run: Run, browser: Browser) {
       DEMO_PRESETS.findIndex((preset) => preset.id === 'sales')
     );
     await run.openControls();
+    const copy = async () => {
+      await page.locator('[data-demo-settings-copy]').click();
+      await page.waitForTimeout(300);
+      return page.evaluate(() => navigator.clipboard.readText());
+    };
+    // A preset as it is travels by name; a change by hand turns it into
+    // the list of hidden parts.
+    const preset = await copy();
+    if (!preset.includes('demo-preset=sales'))
+      throw new Error(`preset link ${preset}`);
     await page.locator('[data-demo-settings-part="calendar"]').click();
-    await page.locator('[data-demo-settings-copy]').click();
-    await page.waitForTimeout(300);
-    link = await page.evaluate(() => navigator.clipboard.readText());
+    link = await copy();
     await run.closeControls();
-    if (!link.includes('demo-preset=sales')) throw new Error(`link ${link}`);
-    if (!link.includes('demo-hide=calendar')) throw new Error(`link ${link}`);
+    const hide = new URL(link).searchParams.get('demo-hide') ?? '';
+    if (!hide.split(',').includes('calendar')) throw new Error(`link ${link}`);
     if (link.includes('demo-tools')) throw new Error('link carries demo-tools');
-    return link.replace(baseUrl, '');
+    return `${preset.replace(baseUrl, '')} then ${link.replace(baseUrl, '')}`;
   });
   if (!link) return;
 

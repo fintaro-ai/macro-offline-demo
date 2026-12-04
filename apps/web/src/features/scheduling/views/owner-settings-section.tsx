@@ -1,3 +1,5 @@
+import { match } from 'ts-pattern';
+import { t } from '@app/lib/i18n';
 import { TutorialRow } from '@app/features/video-tutorials';
 import { fireAndForget } from '@core/util/fireAndForget';
 import Copy from '@icon/system/regular/copy.svg';
@@ -71,21 +73,32 @@ export function OwnerSettingsSection(props: {
     });
     return copied;
   }
+  const sectionLabel = () =>
+    t('scheduling.ownerSection', {
+      owner: scope().name,
+      section: match(props.kind)
+        .with('links', () => t('scheduling.tabLinks'))
+        .with('availability', () => t('scheduling.tabAvailability'))
+        .with('bookings', () => t('scheduling.tabBookings'))
+        .with('insights', () => t('scheduling.tabInsights'))
+        .with('page', () => t('scheduling.tabPage'))
+        .exhaustive(),
+    });
   const pageShare = () => (
     <CopyButton
-      aria-label="Copy link"
+      aria-label={t('scheduling.copyLink')}
       variant="secondary"
       size="md"
       tooltip={
         source.profile()?.revision
           ? undefined
-          : 'Save your booking page before sharing'
+          : t('scheduling.savePageBeforeSharing')
       }
       disabled={!source.profile()?.revision}
       onClick={copyPageLink}
       icon={<Copy aria-hidden="true" class="size-4" />}
     >
-      Copy link
+      {t('scheduling.copyLink')}
     </CopyButton>
   );
   return (
@@ -96,7 +109,7 @@ export function OwnerSettingsSection(props: {
             <div
               class="min-w-0"
               role="group"
-              aria-label={`${scope().name} ${props.kind === 'page' ? 'booking page' : props.kind}`}
+              aria-label={sectionLabel()}
             >
               <Show when={event()} keyed>
                 {(value) => (
@@ -111,8 +124,10 @@ export function OwnerSettingsSection(props: {
                     createActive={owner.createActive()}
                     dialogTitle={
                       p().eventTypes.some((item) => item.id === value.id)
-                        ? 'Edit booking link'
-                        : `New ${scope().teamId ? 'team' : 'personal'} booking link`
+                        ? t('scheduling.editBookingLink')
+                        : scope().teamId
+                          ? t('scheduling.newTeamLink')
+                          : t('scheduling.newPersonalLink')
                     }
                     link={(slug) => capabilities.link(p(), slug)}
                     onCopyLink={(slug) => capabilities.copyLink(p(), slug)}
@@ -223,7 +238,7 @@ export function OwnerSettingsSection(props: {
             <div
               class="flex min-h-0 min-w-0 flex-1 flex-col"
               role="group"
-              aria-label={`${scope().name} ${props.kind === 'page' ? 'booking page' : props.kind}`}
+              aria-label={sectionLabel()}
             >
               <Show when={schedule()} keyed>
                 {(value) => (
@@ -277,9 +292,7 @@ export function OwnerSettingsSection(props: {
                     fireAndForget(
                       action(async () => {
                         if (p().eventTypes.some((e) => e.scheduleId === s.id))
-                          throw new Error(
-                            'Move event types to another schedule first.'
-                          );
+                          throw new Error(t('scheduling.moveLinksFirst'));
                         const schedules = p().schedules.filter(
                           (x) => x.id !== s.id
                         );
@@ -303,7 +316,7 @@ export function OwnerSettingsSection(props: {
             <div
               class="flex min-h-0 min-w-0 flex-1 flex-col"
               role="group"
-              aria-label={`${scope().name} ${props.kind === 'page' ? 'booking page' : props.kind}`}
+              aria-label={sectionLabel()}
             >
               <Show when={!props.pageTitle}>
                 <div class="mb-4 flex shrink-0 flex-wrap items-center justify-end gap-3">
@@ -345,7 +358,7 @@ export function OwnerSettingsSection(props: {
             <div
               class="min-w-0"
               role="group"
-              aria-label={`${scope().name} ${props.kind === 'page' ? 'booking page' : props.kind}`}
+              aria-label={sectionLabel()}
             >
               <BookingsView
                 headerTitle={props.bookingsTitle}
@@ -394,7 +407,7 @@ export function OwnerSettingsSection(props: {
             <div
               class="min-w-0"
               role="group"
-              aria-label={`${scope().name} ${props.kind === 'page' ? 'booking page' : props.kind}`}
+              aria-label={sectionLabel()}
             >
               <Show when={scope().id} keyed>
                 {(_scopeId) => (

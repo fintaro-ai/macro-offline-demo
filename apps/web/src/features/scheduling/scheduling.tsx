@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useViewControlHotkeys } from '@app/components/view-shell';
 import { openChatWithInput } from '@app/features/chat/ChatWithAgentButton';
 import { createSearchParams, useBeforeLeave } from '@app/lib/split-router';
@@ -57,7 +58,7 @@ function SchedulingHost(props: ParentProps) {
     const result: SchedulingScope[] = [
       {
         id: user.userId() ?? 'me',
-        name: 'Personal',
+        name: t('viewMenus.personal'),
         canEdit: true,
         canManageBookings: true,
       },
@@ -98,7 +99,7 @@ function SchedulingHost(props: ParentProps) {
         openTeamSettings: () => settings.openSettings('Team'),
         copyLink: async (profile, slug) => {
           if (!(await copyBookingLink(profile, slug)))
-            throw new Error('Could not copy booking link');
+            throw new Error(t('calendar.bookingLinkCopyError'));
         },
       }}
     >
@@ -114,12 +115,14 @@ export function BookingLinksWorkspace() {
     scopeId: panel.splitHotkeyScope,
     enabled: () => panel.isPanelActive() && !isTouchDevice(),
     search: {
-      description: 'Search scheduling',
+      get description() {
+        return t('scheduling.searchScheduling');
+      },
       run: () => focusSearch?.() ?? false,
     },
   });
   const [search, setSearch] = createSearchParams(bookingLinksSearch);
-  useSplitDisplayName(() => 'Scheduling');
+  useSplitDisplayName(() => t('scheduling.title'));
   let beforeLeave:
     | ((signal: AbortSignal) => boolean | Promise<boolean>)
     | undefined;

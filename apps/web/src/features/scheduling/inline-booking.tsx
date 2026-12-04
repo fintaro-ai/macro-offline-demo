@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { type JSX, Match, Switch } from 'solid-js';
 import { BookingPicker } from './components/booking-picker';
 import type { Booking } from './core/types';
@@ -32,7 +33,7 @@ export function InlineBooking(props: {
     <Switch
       fallback={
         <p role="status" class="p-12 text-center text-sm text-ink-muted">
-          Loading available times…
+          {t('schedulingGuest.loadingTimes')}
         </p>
       }
     >

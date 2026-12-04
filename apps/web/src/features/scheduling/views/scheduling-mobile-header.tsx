@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { ViewSidebar } from '@app/components/view-shell';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { PillTabs } from '@components/app/mobile/PillTabs';
@@ -35,7 +36,8 @@ export function SchedulingMobileHeader(props: {
   const [ownerTrigger, setOwnerTrigger] = createSignal<HTMLButtonElement>();
   const tab = () => props.tabs.find((item) => item.value === props.tab);
   const owner = () => props.scopes.find((scope) => scope.id === props.ownerId);
-  const ownerName = () => (owner()?.teamId ? owner()?.name : 'Personal');
+  const ownerName = () =>
+    owner()?.teamId ? owner()?.name : t('viewMenus.personal');
   const navigation = () => (
     <div class="h-10 min-w-0 flex-1">
       <h1 class="sr-only">{props.editorTitle ?? tab()?.label}</h1>
@@ -44,8 +46,8 @@ export function SchedulingMobileHeader(props: {
           <HeaderIsland class="gap-0 px-1">
             <Button
               variant="ghost"
-              aria-label="Back to availability"
-              tooltip="Back to availability"
+              aria-label={t('scheduling.backToAvailability')}
+              tooltip={t('scheduling.backToAvailability')}
               size="icon-sm"
               class="p-1 touch:active:bg-transparent"
               disabled={props.disabled}
@@ -62,7 +64,7 @@ export function SchedulingMobileHeader(props: {
         </div>
       </Show>
       <fieldset
-        aria-label="Scheduling views"
+        aria-label={t('scheduling.views')}
         disabled={props.disabled}
         class="h-10 min-w-0 border-0 p-0 disabled:opacity-50"
         style={{ display: props.editorTitle ? 'none' : undefined }}
@@ -89,8 +91,12 @@ export function SchedulingMobileHeader(props: {
                   finalFocusEl={ownerTrigger()}
                 >
                   <MobileDrawer.Trigger
-                    aria-label={`Calendar owner: ${ownerName()}`}
-                    tooltip={`Calendar owner: ${ownerName()}`}
+                    aria-label={t('scheduling.calendarOwnerIs', {
+                      owner: ownerName() ?? '',
+                    })}
+                    tooltip={t('scheduling.calendarOwnerIs', {
+                      owner: ownerName() ?? '',
+                    })}
                     ref={setOwnerTrigger}
                     as={Button}
                     variant="ghost"
@@ -109,10 +115,10 @@ export function SchedulingMobileHeader(props: {
                   </MobileDrawer.Trigger>
                   <MobileDrawer.Portal>
                     <MobileDrawer.Overlay />
-                    <MobileDrawer.Content aria-label="Calendar owner">
+                    <MobileDrawer.Content aria-label={t('scheduling.calendarOwner')}>
                       <MobileDrawer.Handle />
                       <MobileDrawer.Title class="px-6 pb-3 text-base font-semibold">
-                        Calendar owner
+                        {t('scheduling.calendarOwner')}
                       </MobileDrawer.Title>
                       <MobileDrawer.ScrollBody>
                         <div class="mx-3 flex flex-col gap-1">
@@ -121,7 +127,9 @@ export function SchedulingMobileHeader(props: {
                               <MobileDrawer.Close
                                 as={MobileDrawer.Item}
                                 aria-label={
-                                  scope.teamId ? scope.name : 'Personal'
+                                  scope.teamId
+                                    ? scope.name
+                                    : t('viewMenus.personal')
                                 }
                                 aria-pressed={props.ownerId === scope.id}
                                 disabled={props.disabled}
@@ -134,7 +142,7 @@ export function SchedulingMobileHeader(props: {
                                   <Users class="size-4 shrink-0" />
                                 </Show>
                                 <span class="min-w-0 flex-1 break-words">
-                                  {scope.teamId ? scope.name : 'Personal'}
+                                  {scope.teamId ? scope.name : t('viewMenus.personal')}
                                 </span>
                                 <Show when={props.ownerId === scope.id}>
                                   <Check class="size-4 text-accent" />
@@ -170,7 +178,7 @@ export function SchedulingMobileHeader(props: {
   );
   return (
     <header
-      aria-label="Scheduling controls"
+      aria-label={t('scheduling.controls')}
       class="@container/split-header pointer-events-none absolute inset-x-0 top-[calc(var(--safe-top,0px)+0.5rem)] z-split-panel-chrome flex h-10 min-w-0 items-center gap-2 px-(--mobile-chrome-gutter)"
     >
       {navigation()}

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { NumberUnitInput, Select } from '@ui';
 import {
   batch,
@@ -9,6 +10,7 @@ import {
 import {
   automaticBookingUnit,
   type BookingValueUnit,
+  bookingUnitShort,
   bookingValueBounds,
   convertBookingValue,
   displayBookingValue,
@@ -16,7 +18,7 @@ import {
 } from '../core/booking-units';
 import { FieldError } from './fields';
 
-type UnitOption = { id: string; label: string; short: string };
+type UnitOption = { id: string; label: string };
 
 /** Unit precision controls amounts; Auto preserves the stored minutes or days. */
 export function BookingValueInput(props: {
@@ -77,7 +79,7 @@ export function BookingValueInput(props: {
   const bounds = () => bookingValueBounds(props.min, props.max, currentUnit());
   // Keep option identities stable so duplicate selection events only reflect user choices.
   const options = createMemo<UnitOption[]>(() => [
-    { id: 'auto', label: 'Auto', short: 'Auto' },
+    { id: 'auto', label: t('scheduling.unitAuto') },
     ...availableUnits(),
   ]);
   const selectedOption = () =>
@@ -109,7 +111,8 @@ export function BookingValueInput(props: {
   const unitText = () => {
     const unit = currentUnit();
     const amount = editing()?.text ?? storedText(unit);
-    return Number(amount) === 1 ? unit.short.replace(/s$/, '') : unit.short;
+    const count = Number(amount);
+    return bookingUnitShort(unit, Number.isFinite(count) ? count : 0);
   };
   const controls = () => props.controls ?? !props.compact;
   const showZeroLabel = () =>
@@ -144,8 +147,8 @@ export function BookingValueInput(props: {
               <NumberUnitInput.DecrementTrigger
                 size="icon-lg"
                 class="rounded-lg"
-                aria-label={`Decrease ${props.label.toLowerCase()}`}
-                tooltip={`Decrease ${props.label.toLowerCase()}`}
+                aria-label={t('scheduling.decreaseValue', { label: props.label })}
+                tooltip={t('scheduling.decreaseValue', { label: props.label })}
               />
             </NumberUnitInput.Controls>
           </Show>
@@ -249,15 +252,17 @@ export function BookingValueInput(props: {
               <NumberUnitInput.IncrementTrigger
                 size="icon-lg"
                 class="rounded-lg"
-                aria-label={`Increase ${props.label.toLowerCase()}`}
-                tooltip={`Increase ${props.label.toLowerCase()}`}
+                aria-label={t('scheduling.increaseValue', { label: props.label })}
+                tooltip={t('scheduling.increaseValue', { label: props.label })}
               />
             </NumberUnitInput.Controls>
           </Show>
         </NumberUnitInput>
         <span id={unitDescriptionId} class="sr-only">
-          Value in {currentUnit().label.toLowerCase()}. Values save in whole{' '}
-          {props.units[0].label.toLowerCase()}. Amounts round to unit precision.
+          {t('scheduling.valueInUnits', {
+            unit: currentUnit().label,
+            base: props.units[0].label,
+          })}
         </span>
       </div>
       <FieldError id={errorId()} message={props.error} />
