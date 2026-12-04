@@ -425,6 +425,7 @@ function recordingTelemetry() {
         sent: (mode) => {
           record.sent.push(mode);
         },
+        traceContext: () => undefined,
         finish: (...args) => {
           record.finished.push(args);
         },
