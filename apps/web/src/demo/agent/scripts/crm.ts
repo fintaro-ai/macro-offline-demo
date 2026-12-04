@@ -23,6 +23,7 @@ import { byData, byRole, byText } from '../core/target';
 import { addRecap } from '../fx/cues';
 import { highlight } from '../fx/steps';
 import { openArea } from './areas';
+import { appears } from './soft-wait';
 
 const MAIN = byData('view-shell-main');
 const ASIDE = byData('view-shell-aside');
@@ -55,6 +56,52 @@ export function openPipelineSteps(context: ScriptContext): AgentStep[] {
 /** The row of a company in the pipeline's table. */
 export function dealRow(company: string) {
   return byRole('row', company, { contains: true, within: MAIN });
+}
+
+/** The list of companies, the customers area's first entry. */
+const COMPANIES_ENTRY = byRole('button', /^(unternehmen|companies)$/i, {
+  within: ASIDE,
+});
+
+/** How long the table gets to show its rows before the pipeline is reopened. */
+const TABLE_ROWS_MS = 3000;
+
+/**
+ * Shows the pipeline's table of all deals with the row of `company` in it.
+ * The app's table can come back from the board without its rows; leaving
+ * the pipeline and opening it again fills it, as it does for a visitor.
+ */
+export function dealTableSteps(
+  context: ScriptContext,
+  company: string
+): AgentStep[] {
+  const table = byRole('button', pipelineWords(context).allDeals, {
+    within: MAIN,
+  });
+  return [
+    click(table, { label: 'show the table of all deals' }),
+    call(
+      async (screen) => {
+        const row = () => dealRow(company);
+        if (await appears(screen, row, TABLE_ROWS_MS)) return;
+        await screen.perform(
+          click(COMPANIES_ENTRY, { label: 'leave the pipeline' })
+        );
+        await screen.perform(waitFor({ route: /^\/companies$/, idle: true }));
+        await screen.perform(
+          click(PIPELINE_ENTRY, { label: 'open the sales pipeline again' })
+        );
+        await screen.perform(
+          waitFor({ route: /^\/companies\/pipeline\//, idle: true })
+        );
+        await screen.perform(
+          click(table, { label: 'show the table of all deals' })
+        );
+      },
+      { label: 'the table shows its deals', timeoutMs: 40_000 }
+    ),
+    waitFor({ target: dealRow(company) }),
+  ];
 }
 
 /** The stage cell of a company's deal; the cell's name is "Phase: Angebot". */
@@ -95,7 +142,6 @@ function build(context: ScriptContext): AgentScene[] {
   // The deal goes forward from the proposal and back from the negotiation.
   let target = words.negotiation;
   const toStage = () => target;
-  const tableView = byRole('button', words.allDeals, { within: MAIN });
 
   return [
     scene('open', t('demo.agentCrmSceneOpen'), [
@@ -110,8 +156,7 @@ function build(context: ScriptContext): AgentScene[] {
     ]),
     scene('move', t('demo.agentCrmSceneMove'), [
       ...openPipelineSteps(context),
-      click(tableView, { label: 'show the table of all deals' }),
-      waitFor({ target: dealRow(COMPANY) }),
+      ...dealTableSteps(context, COMPANY),
       call(
         (screen) => {
           target = screen.find(stageCell(COMPANY, words.proposal))

@@ -21,6 +21,7 @@ import { byData, byRole, byText } from '../core/target';
 import { addRecap } from '../fx/cues';
 import { highlight } from '../fx/steps';
 import { openArea } from './areas';
+import { appears } from './soft-wait';
 
 const MAIN = byData('view-shell-main');
 const ASIDE = byData('view-shell-aside');
@@ -31,6 +32,10 @@ const ICON = {
   progress: 'task-in-progress',
   review: 'task-in-review',
 } as const;
+
+/** How often the status menu is opened, and how long it gets to show a status. */
+const MENU_ATTEMPTS = 3;
+const MENU_MS = 4000;
 
 /** The view buttons are labelled in English in every language. */
 const LIST = byRole('button', /^(list|liste)$/i, { within: MAIN });
@@ -51,9 +56,15 @@ function build(context: ScriptContext): AgentScene[] {
     within: row,
   });
   const tasksTab = byRole('radio', /^(aufgaben|tasks)$/i);
+  // A run stopped on the board leaves the project's tasks as a board.
   const toTasks = [
     click(tasksTab, { label: 'open the tasks of the project' }),
     waitFor({ route: /\/tasks\/projects\/[^/]+\/tasks/, idle: true }),
+    waitFor({ target: LIST }),
+    click(LIST, {
+      label: 'show the list',
+      when: (screen) => !screen.find(row),
+    }),
     waitFor({ target: row }),
   ];
   const openProject = [
@@ -81,7 +92,6 @@ function build(context: ScriptContext): AgentScene[] {
     scene('status', t('demo.agentProjSceneStatus'), [
       ...openProject,
       ...toTasks,
-      click(LIST, { label: 'show the list', onFail: 'skip' }),
       say(t('demo.agentProjTasks')),
       call(
         (screen) => {
@@ -102,10 +112,27 @@ function build(context: ScriptContext): AgentScene[] {
         },
         { label: 'say which status comes next', timeoutMs: 20_000 }
       ),
-      click(pill, { label: 'open the status of the task' }),
-      click(() => byText(nextStatus(), { within: byRole('menu') }), {
-        label: 'pick the next status',
-      }),
+      call(
+        async (screen) => {
+          // The list can redraw its rows under the open menu and close it.
+          const item = () => byText(nextStatus(), { within: byRole('menu') });
+          for (let attempt = 0; attempt < MENU_ATTEMPTS; attempt++) {
+            if (!screen.find(byRole('menu'))) {
+              await screen.perform(
+                click(pill, { label: 'open the status of the task' })
+              );
+            }
+            if (await appears(screen, item, MENU_MS)) {
+              await screen.perform(
+                click(item, { label: 'pick the next status' })
+              );
+              return;
+            }
+          }
+          throw new Error('the status menu did not show the next status');
+        },
+        { label: 'pick the next status', timeoutMs: 45_000, retries: 0 }
+      ),
       waitFor({ gone: byRole('menu'), idle: true }),
       assert({
         check: (screen) =>

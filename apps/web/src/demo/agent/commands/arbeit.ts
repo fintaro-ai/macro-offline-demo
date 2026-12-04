@@ -14,12 +14,12 @@ import {
   scene,
   waitFor,
 } from '../core/script';
-import { byData, byRole } from '../core/target';
+import { byRole } from '../core/target';
 import {
   dealRow,
+  dealTableSteps,
   openPipelineSteps,
   pickStageSteps,
-  pipelineWords,
   stageCell,
 } from '../scripts/crm';
 import {
@@ -203,20 +203,11 @@ const MOVE_DEAL: AgentCommand = {
     const company = context.label('dealCompanies', params.company);
     const named = STAGES.find((stage) => stage.id === params.stage);
     let target = named ? stageLabel(context, named) : '';
-    const words = pipelineWords(context);
 
     return [
       scene('move', context.t('demo.agentCommandMoveDeal'), [
         ...openPipelineSteps(context),
-        click(
-          byRole('button', words.allDeals, {
-            within: byData('view-shell-main'),
-          }),
-          {
-            label: 'show the table of all deals',
-          }
-        ),
-        waitFor({ target: dealRow(company) }),
+        ...dealTableSteps(context, company),
         call(
           (screen) => {
             if (named) return;
