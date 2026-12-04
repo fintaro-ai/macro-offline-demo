@@ -25,7 +25,10 @@ vi.mock('@service-storage/graphql-soup', () => ({
   getGraphqlSoupClient: () => ({ query: mocks.query }),
 }));
 
-import { refreshEmailThreadCache, updateEmailThreadLabel } from './cache-cleanup';
+import {
+  refreshEmailThreadCache,
+  updateEmailThreadLabel,
+} from './cache-cleanup';
 
 beforeEach(() => {
   vi.resetAllMocks();

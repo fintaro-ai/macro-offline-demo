@@ -99,9 +99,7 @@ function ensureWorker(): Worker {
   const started = new Worker(workerUrl, { type: 'module' });
 
   started.addEventListener('message', (event: MessageEvent<FoldResponse>) => {
-    const response = DEMO_MODE
-      ? withMetadataDefaults(event.data)
-      : event.data;
+    const response = DEMO_MODE ? withMetadataDefaults(event.data) : event.data;
     const waiting = pending.get(response.id);
     if (!waiting) return;
     pending.delete(response.id);

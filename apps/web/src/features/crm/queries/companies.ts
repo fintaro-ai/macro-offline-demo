@@ -360,8 +360,7 @@ export function useSetCompanyNameMutation(deps: CrmCreateDependencies) {
             queryKey: crmKeys.company(companyId).queryKey,
           }),
           deps.client.invalidateQueries({ queryKey: soupKeys._def }),
-          outcome &&
-            refreshCrmCreateLists(deps.hasLiveCache(), 'any', outcome),
+          outcome && refreshCrmCreateLists(deps.hasLiveCache(), 'any', outcome),
         ]);
       },
     }),

@@ -4,17 +4,17 @@ import {
   Permissions,
 } from '@core/component/SharePermissions';
 import { soupPropertyToProperty } from '@entity/extractors-property';
-import CircleDashed from '@phosphor/circle-dashed.svg';
 import CircleIcon from '@phosphor/circle.svg';
+import CircleDashed from '@phosphor/circle-dashed.svg';
 import { Property as PropertyUI } from '@property';
 import { PropertyValueIcon } from '@property/component/propertyValue/PropertyValueIcon';
-import { PROPERTY_OPTION_IDS, SYSTEM_PROPERTY_IDS } from '@property/constants';
+import { SYSTEM_PROPERTY_IDS } from '@property/constants';
 import { useProperty } from '@property/core/context';
 import { useEntityProperties } from '@property/hooks';
 import type { Property, PropertyApiValues } from '@property/types';
 import type { PreviewDocumentProperties } from '@queries/preview/types';
-import { useBulkSaveEntityPropertiesMutation } from '@queries/properties/entity';
 import { useListPropertiesQuery } from '@queries/properties/definitions';
+import { useBulkSaveEntityPropertiesMutation } from '@queries/properties/entity';
 import { useDocumentAccessLevelQuery } from '@queries/storage/document-metadata';
 import { type Accessor, Show, Suspense } from 'solid-js';
 
@@ -94,7 +94,10 @@ function InlineTaskStatusValue(props: {
   const status = () =>
     props
       .properties()
-      .find((property) => property.propertyDefinitionId === SYSTEM_PROPERTY_IDS.STATUS);
+      .find(
+        (property) =>
+          property.propertyDefinitionId === SYSTEM_PROPERTY_IDS.STATUS
+      );
   const statusDefinitionQuery = useListPropertiesQuery(
     () => ({ scope: 'system', includeOptions: true }),
     () => !props.isLoading() && !props.isUnavailable?.() && !status()
@@ -147,7 +150,10 @@ function InlineTaskStatusValue(props: {
               aria-label="No status"
               class="inline-flex size-full items-center justify-center"
             >
-              <CircleDashed class="size-full text-ink-muted" aria-hidden="true" />
+              <CircleDashed
+                class="size-full text-ink-muted"
+                aria-hidden="true"
+              />
             </span>
           }
         >

@@ -1,4 +1,4 @@
-import { t, type TranslationKey } from '@app/lib/i18n';
+import { type TranslationKey, t } from '@app/lib/i18n';
 import type { TourStep } from '@ui/components/Tour';
 
 export type ViewTourVideo = {
@@ -35,7 +35,9 @@ export type ViewTour = {
 export const defineViewTour = (tour: ViewTour) => tour;
 
 type TextKeys<T, K extends keyof T> = Omit<T, K> & {
-  [P in K]: undefined extends T[P] ? TranslationKey | undefined : TranslationKey;
+  [P in K]: undefined extends T[P]
+    ? TranslationKey | undefined
+    : TranslationKey;
 };
 
 type ViewTourStepKeys = TextKeys<

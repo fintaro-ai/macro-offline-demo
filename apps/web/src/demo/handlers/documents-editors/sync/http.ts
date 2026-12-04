@@ -74,8 +74,9 @@ docRoutes('sync', (r) => {
     const entry = room?.blame?.[ctx.params.nodeId ?? ''];
     if (!room || !entry) return status(404, { error: 'not found' });
     const peer =
-      Object.entries(room.peers).find(([, user]) => user === entry.userId)?.[0] ??
-      '0';
+      Object.entries(room.peers).find(
+        ([, user]) => user === entry.userId
+      )?.[0] ?? '0';
     return {
       peer_id: peer,
       user_id: entry.userId,
