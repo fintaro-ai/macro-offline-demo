@@ -251,6 +251,10 @@ export default {
   agentOpenPanel: 'New request',
   agentDismiss: 'Close',
   agentStepSkipped: 'Skipped: {{step}}',
+  agentTakenUp: 'Working on it…',
+  agentWaitingPage: 'Waiting for the page to load…',
+  agentWaitingFor: 'Waiting for “{{name}}” to appear…',
+  agentWaitingApp: 'Waiting for the app…',
   agentFailed:
     'I cannot get past “{{step}}” here. Start the step again, or reset the demo data in the demo controls.',
 

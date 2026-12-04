@@ -5319,6 +5319,10 @@ export default {
     agentOpenPanel: 'Neue Anfrage',
     agentDismiss: 'Schließen',
     agentStepSkipped: 'Übersprungen: {{step}}',
+    agentTakenUp: 'Ich kümmere mich darum …',
+    agentWaitingPage: 'Ich warte, bis die Seite geladen ist …',
+    agentWaitingFor: 'Ich warte, bis „{{name}}“ erscheint …',
+    agentWaitingApp: 'Ich warte auf die App …',
     agentFailed:
       'Bei „{{step}}“ komme ich hier nicht weiter. Starten Sie den Schritt noch einmal oder setzen Sie die Demo-Daten in der Demo-Steuerung zurück.',
 
