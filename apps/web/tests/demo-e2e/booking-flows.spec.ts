@@ -283,7 +283,7 @@ class Run {
       // Phones list the sections behind the header's menu.
       const opener = this.page
         .getByRole('button', {
-          name: /^(Scheduling|Show navigation|Navigation anzeigen|Terminplanung|Termine|Open sidebar|Seitenleiste)/,
+          name: /^(Scheduling|Show navigation|Navigation anzeigen|Kalenderinhaber|Termine|Open sidebar|Seitenleiste)/,
         })
         .first();
       await opener.click({ timeout: 5_000 }).catch(() => undefined);
