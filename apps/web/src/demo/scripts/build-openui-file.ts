@@ -1,3 +1,9 @@
+/**
+ * Builds the OpenUI preview as one HTML file with its JavaScript and CSS
+ * embedded (`dist-openui/openui-preview.html`, or the path given).
+ *
+ * Run from apps/web: `bun run demo:openui:file`.
+ */
 import { mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
@@ -5,7 +11,7 @@ const destination = resolve(
   process.argv[2] ?? 'dist-openui/openui-preview.html'
 );
 const build = await Bun.build({
-  entrypoints: [resolve(import.meta.dir, 'file-entry.ts')],
+  entrypoints: [resolve(import.meta.dir, '../openui/file-entry.ts')],
   target: 'browser',
   format: 'esm',
   splitting: false,

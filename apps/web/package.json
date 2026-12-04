@@ -64,7 +64,7 @@
     "fix": "bunx --bun biome lint --write",
     "clean": "bun scripts/clean-env.js",
     "knip": "bunx --bun knip",
-    "demo:openui:file": "bun src/demo/openui/build-file.ts"
+    "demo:openui:file": "bun src/demo/scripts/build-openui-file.ts"
   },
   "dependencies": {
     "@aws-crypto/sha256-js": "^5.2.0",
