@@ -547,7 +547,10 @@ entry point must do the same or check `DEMO_TOOLS`.
   `voice.tone` speaks. Three chapters play the intern at work (`fintaro-angebot`,
   `fintaro-postfach`, `fintaro-termin`: prepared offer text, putting routine
   mail away, booking in the calendar), all with prepared answers and no
-  model. "Train Fintaro" in the panel records what the visitor does once
+  model. Routine mail is a single notice that waits for no reply and is not
+  from a customer (the seeded inbox has no Noise). Phones play the inbox
+  chapter only: the offer and the booking drive the desktop's reply composer
+  and calendar dialog. "Train Fintaro" in the panel records what the visitor does once
   (real clicks, typed text, Enter/Escape; targets are kept only when they find
   the element again) as a lesson in localStorage `macro-demo:fintaro-lessons`
   (12 lessons of 60 steps at most) and repeats it with the cursor from the

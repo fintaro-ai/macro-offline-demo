@@ -27,7 +27,7 @@ import {
   type PersonaPhraseId,
   personaPhrase,
 } from '../persona/persona';
-import type { MailThread } from './mail-steps';
+import { type MailThread, openThreadSteps } from './mail-steps';
 
 /** The persona the script runs under. */
 export function personaOf(context: ScriptContext) {
@@ -131,6 +131,28 @@ export function backToMailListSteps(context: ScriptContext): AgentStep[] {
       when: (screen) => !screen.find(MAIL_LIST) && Boolean(screen.find(back)),
     }),
     waitFor({ target: MAIL_LIST, idle: true, label: 'the mail list' }),
+  ];
+}
+
+/**
+ * Opens a thread from the list on screen. Desktop uses the mail chapter's
+ * steps; a phone shows the thread as its own screen at `/email/<id>`, which
+ * those steps do not wait for.
+ */
+export function openMailThreadSteps(
+  context: ScriptContext,
+  thread: MailThread
+): AgentStep[] {
+  if (!context.touch) return openThreadSteps(context, thread);
+  const row = byText(thread.subject, { within: MAIL_LIST, contains: true });
+  return [
+    waitFor({ target: MAIL_LIST, idle: true, label: 'the mail list' }),
+    click(row, { label: 'open the thread' }),
+    waitFor({
+      route: new RegExp(`^/(?:mail|email)/${thread.id}`),
+      idle: true,
+      label: 'the thread is open',
+    }),
   ];
 }
 

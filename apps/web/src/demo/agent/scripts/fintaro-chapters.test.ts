@@ -136,6 +136,34 @@ describe("the agent's three training chapters", () => {
     expect(scenes.map((scene) => scene.id)).toEqual(['read', 'book', 'check']);
   });
 
+  it('plays only the inbox chapter on phones, where a thread is its own screen', () => {
+    expect(FINTARO_MAIL_CHAPTER.touch).toBe(true);
+    expect(FINTARO_OFFER_CHAPTER.touch).toBe(false);
+    expect(FINTARO_BOOKING_CHAPTER.touch).toBe(false);
+    const [thread] = routineThreads(context(), 1);
+    if (!thread) throw new Error('the seed has no routine mail');
+    const routes = (touch: boolean) =>
+      FINTARO_MAIL_CHAPTER.build({ ...context(), touch })
+        .flatMap((scene) => scene.steps)
+        .flatMap((step) =>
+          step.kind === 'waitFor' && 'route' in step && step.route
+            ? [step.route]
+            : []
+        )
+        .filter(
+          (route): route is RegExp =>
+            route instanceof RegExp && route.source.includes(thread.id)
+        );
+    expect(routes(true).length).toBeGreaterThan(0);
+    for (const route of routes(true)) {
+      expect(route.test(`/email/${thread.id}`)).toBe(true);
+      expect(route.test(`/mail/${thread.id}`)).toBe(true);
+    }
+    for (const route of routes(false)) {
+      expect(route.test(`/email/${thread.id}`)).toBe(false);
+    }
+  });
+
   it('starts every scene from a known place', () => {
     for (const chapter of [
       FINTARO_OFFER_CHAPTER,

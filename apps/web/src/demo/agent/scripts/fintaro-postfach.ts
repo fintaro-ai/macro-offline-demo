@@ -19,11 +19,11 @@ import { personaPhrase } from '../persona/persona';
 import { openArea } from './areas';
 import {
   markDoneSteps,
+  openMailThreadSteps,
   personaOf,
   routineThreads,
   showInboxSteps,
 } from './fintaro-steps';
-import { openThreadSteps } from './mail-steps';
 
 function build(context: ScriptContext): AgentScene[] {
   const { t } = context;
@@ -36,7 +36,7 @@ function build(context: ScriptContext): AgentScene[] {
           navigate('/mail'),
           ...showInboxSteps(context),
           say(t('demo.fintaroMailShow', { subject: shown.subject })),
-          ...openThreadSteps(context, shown),
+          ...openMailThreadSteps(context, shown),
           moveTo(byRole('heading', shown.subject, { contains: true })),
           ...markDoneSteps(shown),
           say(t('demo.fintaroMailShown')),
@@ -52,7 +52,7 @@ function build(context: ScriptContext): AgentScene[] {
           say(
             `${personaPhrase(persona, 'myTurn', context.locale, t)} ${t('demo.fintaroMailRepeat', { subject: repeated.subject })}`
           ),
-          ...openThreadSteps(context, repeated),
+          ...openMailThreadSteps(context, repeated),
           moveTo(byRole('heading', repeated.subject, { contains: true })),
           ...markDoneSteps(repeated),
         ]),

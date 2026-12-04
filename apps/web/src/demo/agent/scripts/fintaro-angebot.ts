@@ -99,7 +99,9 @@ export const FINTARO_OFFER_CHAPTER: AgentChapter = {
   id: 'fintaro-angebot',
   titleKey: 'demo.fintaroChapterOfferTitle',
   summaryKey: 'demo.fintaroChapterOfferSummary',
-  touch: true,
+  // A phone writes a reply in a full-screen composer that hides the thread
+  // and the dock; the mail steps this chapter shares are the desktop's.
+  touch: false,
   names: ['fintaro*', 'angebot*', 'offer*', 'praktikant*', 'intern'],
   build,
 };

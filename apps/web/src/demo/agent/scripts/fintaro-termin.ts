@@ -70,7 +70,9 @@ export const FINTARO_BOOKING_CHAPTER: AgentChapter = {
   id: 'fintaro-termin',
   titleKey: 'demo.fintaroChapterBookTitle',
   summaryKey: 'demo.fintaroChapterBookSummary',
-  touch: true,
+  // The calendar's composer is driven as the desktop shows it, like the
+  // calendar chapter.
+  touch: false,
   names: ['termin buchen', 'buchen', 'book meeting', 'booking'],
   build,
 };
