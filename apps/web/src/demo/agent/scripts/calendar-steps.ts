@@ -9,6 +9,7 @@ import {
   type CallContext,
   call,
   click,
+  moveTo,
   type ScriptContext,
   type,
   waitFor,
@@ -37,6 +38,9 @@ const TODAY = byRole('button', /^Go to today/);
 
 /** How many weeks the grid is moved to find a day at the most. */
 const MAX_WEEKS = 10;
+
+/** How long the grid may take to slide to another week. */
+const WEEK_SLIDE_MS = 5000;
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -166,9 +170,12 @@ function timeSteps(
     click(byRole('combobox', name, { within: composer(context) }), {
       label: `open ${field}`,
     }),
-    click(byRole('option', timeOption(time), { within: byRole('listbox', name) }), {
-      label: `choose ${time}`,
-    }),
+    click(
+      byRole('option', timeOption(time), { within: byRole('listbox', name) }),
+      {
+        label: `choose ${time}`,
+      }
+    ),
   ];
 }
 
@@ -190,7 +197,11 @@ function guestSteps(context: ScriptContext, guest: string): AgentStep[] {
       label: 'focus the guest field',
       when: (screen) => !screen.find(field),
     }),
-    type(guest, { target: field, clear: true, label: 'write the guest address' }),
+    type(guest, {
+      target: field,
+      clear: true,
+      label: 'write the guest address',
+    }),
     click(
       byText(new RegExp(`^Add ${escapeRegExp(guest)}`), {
         within: dialog,
@@ -208,7 +219,12 @@ function guestSteps(context: ScriptContext, guest: string): AgentStep[] {
 export function createEventSteps(
   context: ScriptContext,
   draft: EventDraft,
-  narrate: { title?: AgentStep; when?: AgentStep; guest?: AgentStep; create?: AgentStep } = {}
+  narrate: {
+    title?: AgentStep;
+    when?: AgentStep;
+    guest?: AgentStep;
+    create?: AgentStep;
+  } = {}
 ): AgentStep[] {
   const dialog = composer(context);
   const pick = (step?: AgentStep) => (step ? [step] : []);
@@ -229,10 +245,71 @@ export function createEventSteps(
     ...(draft.guest ? guestSteps(context, draft.guest) : []),
     ...(draft.guest ? pick(narrate.guest) : []),
     ...pick(narrate.create),
-    click(byRole('button', context.t('calendar.createEvent'), { within: dialog }), {
-      label: 'create the event',
-    }),
+    click(
+      byRole('button', context.t('calendar.createEvent'), { within: dialog }),
+      {
+        label: 'create the event',
+      }
+    ),
     waitFor({ gone: dialog, idle: true, label: 'the composer closes' }),
+  ];
+}
+
+/**
+ * The week on screen, by its column headers. The grid keeps the weeks beside
+ * it rendered off screen (and `data-date` marks the month grids too), so only
+ * the live grid's own headers tell which week a visitor sees. While the grid
+ * slides to another week it has no headers at all.
+ */
+function shownWeek(): string[] {
+  return [...document.querySelectorAll<HTMLElement>('th[data-date]')].map(
+    (header) => header.dataset.date ?? ''
+  );
+}
+
+function weekShows(day: Date): boolean {
+  return shownWeek().includes(isoDay(day));
+}
+
+/** Waits until the grid has stopped sliding and shows a week again. */
+async function weekSettles(): Promise<void> {
+  const until = Date.now() + WEEK_SLIDE_MS;
+  // The headers leave a moment after the click and come back with the week.
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  while (shownWeek().length === 0 && Date.now() < until) {
+    await new Promise((resolve) => setTimeout(resolve, 60));
+  }
+}
+
+/**
+ * The event's block in the week on screen. The same title also stands in
+ * the sidebar's upcoming list and in the weeks kept off screen, which are
+ * not what "the event in the grid" means: the live grid's day columns are
+ * its only grid cells that hold a title.
+ */
+export function eventInGrid(title: string): TargetSpec {
+  const exact = escapeRegExp(title);
+  return byText(new RegExp(`^${exact}$`), {
+    within: byRole('gridcell', new RegExp(exact)),
+  });
+}
+
+/**
+ * Brings the grid back to the current week. An earlier visit (a run of this
+ * chapter, another chapter, the visitor) may have left it on another one.
+ */
+export function showThisWeekSteps(context: ScriptContext): AgentStep[] {
+  return [
+    waitFor({ idle: true, label: 'the calendar loads' }),
+    call(
+      async (screen) => {
+        await weekSettles();
+        if (weekShows(context.now())) return;
+        await screen.perform(click(TODAY, { label: 'back to this week' }));
+        await weekSettles();
+      },
+      { label: 'back to this week' }
+    ),
   ];
 }
 
@@ -241,26 +318,37 @@ export function showEventSteps(
   context: ScriptContext,
   draft: Pick<EventDraft, 'title' | 'day'>
 ): AgentStep[] {
-  const iso = isoDay(draft.day);
+  const event = eventInGrid(draft.title);
   return [
-    click(TODAY, { label: 'back to this week' }),
+    waitFor({ idle: true, label: 'the calendar loads' }),
     call(
       async (screen) => {
-        // `data-date` also marks the month grids behind the week, so only the
-        // week's own column headers tell which week is on screen.
-        const shown = () => !!document.querySelector(`th[data-date="${iso}"]`);
-        for (let week = 0; week < MAX_WEEKS && !shown(); week++) {
+        await weekSettles();
+        if (weekShows(draft.day)) return;
+        // From this week on, one week at a time, as a visitor would page.
+        if (!weekShows(context.now())) {
+          await screen.perform(click(TODAY, { label: 'back to this week' }));
+          await weekSettles();
+        }
+        for (let week = 0; week < MAX_WEEKS && !weekShows(draft.day); week++) {
           await screen.perform(click(NEXT_PERIOD, { label: 'next week' }));
-          await new Promise((resolve) => setTimeout(resolve, 250));
+          await weekSettles();
         }
       },
-      { label: 'the week of the event' }
+      { label: 'the week of the event', timeoutMs: 45_000 }
     ),
     waitFor({ idle: true, label: 'the week loads' }),
     assert({
-      target: byText(draft.title, { contains: true }),
+      check: () =>
+        weekShows(draft.day) ||
+        `the grid shows ${shownWeek().join(', ') || 'no week'}`,
+      message: `the week of ${isoDay(draft.day)} in the grid`,
+    }),
+    assert({
+      target: event,
       message: `the event "${draft.title}" in the week grid`,
       retries: 3,
     }),
+    moveTo(event, { label: 'point at the event' }),
   ];
 }

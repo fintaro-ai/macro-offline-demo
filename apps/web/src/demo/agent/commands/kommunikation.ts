@@ -12,18 +12,17 @@ import {
   type DemoDocumentRow,
   DOCUMENTS_TABLE,
 } from '../../handlers/documents-editors/model';
+import type { DemoCompanyRow } from '../../seed/world';
 import type { AgentCommand, Choice, CommandGroup } from '../core/catalogue';
-import {
-  moveTo,
-  type ScriptContext,
-  say,
-  scene,
-} from '../core/script';
+import { parseIsoDay } from '../core/dates';
+import { moveTo, type ScriptContext, say, scene } from '../core/script';
+import { byText } from '../core/target';
 import { highlight, recap } from '../fx/steps';
 import { openArea } from '../scripts/areas';
 import {
   createEventSteps,
   type EventDraft,
+  eventInGrid,
   nextWeekDay,
   showEventSteps,
 } from '../scripts/calendar-steps';
@@ -35,9 +34,7 @@ import {
 } from '../scripts/channel-steps';
 import { replyParagraphs } from '../scripts/e-mail';
 import { companyContact, dayLabel } from '../scripts/kalender';
-import {
-  findSalesChannel,
-} from '../scripts/kanaele';
+import { findSalesChannel } from '../scripts/kanaele';
 import {
   askAboutDocumentSteps,
   awaitAnswerSteps,
@@ -51,9 +48,6 @@ import {
   replySteps,
   showSentSteps,
 } from '../scripts/mail-steps';
-import { byText } from '../core/target';
-import type { DemoCompanyRow } from '../../seed/world';
-import { parseIsoDay } from '../core/dates';
 
 const TUESDAY = 2;
 
@@ -114,9 +108,7 @@ const REPLY_TO_MAIL: AgentCommand = {
       : undefined;
     if (!thread) return [];
     const company = context.label('mailCompanies', params.company);
-    const answer = params.text
-      ? sentence(params.text)
-      : defaultAnswer(context);
+    const answer = params.text ? sentence(params.text) : defaultAnswer(context);
 
     return [
       scene('reply', context.t('demo.agentCommandReplyMail'), [
@@ -211,7 +203,9 @@ const POST_IN_CHANNEL: AgentCommand = {
         }),
         moveTo(channelRow(channel), { label: 'point at the channel' }),
         highlight(byText(text, { contains: true })),
-        recap(context.t('demo.agentChannelsRecapPosted', { channel: channel.name })),
+        recap(
+          context.t('demo.agentChannelsRecapPosted', { channel: channel.name })
+        ),
         say(context.t('demo.agentSayPostChannel', { channel: channel.name })),
       ]),
     ];
@@ -311,8 +305,10 @@ const CREATE_EVENT: AgentCommand = {
           create: say(context.t('demo.agentCalendarCreate')),
         }),
         ...showEventSteps(context, draft),
-        highlight(byText(draft.title, { contains: true })),
-        recap(context.t('demo.agentCalendarRecap', { title: draft.title, day })),
+        highlight(eventInGrid(draft.title)),
+        recap(
+          context.t('demo.agentCalendarRecap', { title: draft.title, day })
+        ),
         say(context.t('demo.agentSayCreateEvent', { day })),
       ]),
     ];

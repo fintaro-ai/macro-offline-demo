@@ -12,15 +12,17 @@ import {
   say,
   scene,
 } from '../core/script';
-import { byData, byText } from '../core/target';
+import { byData } from '../core/target';
 import { highlight, recap } from '../fx/steps';
 import { openArea } from './areas';
 import {
   createEventSteps,
   type EventDraft,
+  eventInGrid,
   isoDay,
   nextWeekDay,
   showEventSteps,
+  showThisWeekSteps,
 } from './calendar-steps';
 import { findCompanyByKey } from './mail-steps';
 
@@ -78,6 +80,7 @@ function build(context: ScriptContext): AgentScene[] {
     scene('open', t('demo.agentCalendarSceneOpen'), [
       say(t('demo.agentCalendarIntro')),
       ...openArea(context, 'calendar'),
+      ...showThisWeekSteps(context),
       moveTo(byData('date', isoDay(context.now()))),
       say(t('demo.agentCalendarWeek')),
     ]),
@@ -96,7 +99,7 @@ function build(context: ScriptContext): AgentScene[] {
       ...openArea(context, 'calendar'),
       say(t('demo.agentCalendarShow')),
       ...showEventSteps(context, draft),
-      highlight(byText(draft.title, { contains: true })),
+      highlight(eventInGrid(draft.title)),
       recap(t('demo.agentCalendarRecap', { title: draft.title, day })),
       say(t('demo.agentCalendarDone')),
     ]),
