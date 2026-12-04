@@ -1024,13 +1024,14 @@ no parked mobile dock views (a performance experiment).
   on the entry before it (app redirects such as `#/component/documents` do
   the same); a hidden route reached twice in a row can need a second click.
 
-- After the Branding Studio applies Original Macro, a database's row in
-  Drive's Shared with me no longer opens on a press (a document's still
-  does), for a visitor too and after a reload; the other kits are not
-  affected. The live agent's full e2e run on desktop therefore fails "add a
-  row to the database" after "switch brand". The cause is not found: the
-  press reaches the row, no error is logged, and the demo settings hide
-  nothing under that kit.
+- Plain demo versus macro main: the demo-only routes `#/branding-studio`,
+  `#/booking-simulator` and `#/openui-preview` still open when typed without
+  `?demo-tools` (no entry point leads there; suites open them directly).
+  Feature flags follow the demo's name rule (`flags.ts`: every `enable-*` on),
+  not production's PostHog values, so flagged features can show that
+  production has off. Under this worktree's dev server one Inter font file
+  under the shared `node_modules` is refused (403, outside Vite's allowed
+  folders); production builds bundle it.
 - The CRM pipeline's table lists nine deals whose companies are not in
   `seed/world.ts` ("Unknown company"); only the companies of the world can be
   named by the command "move deal".
