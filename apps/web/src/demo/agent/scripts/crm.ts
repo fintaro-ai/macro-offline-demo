@@ -85,9 +85,11 @@ export function pickStageSteps(company: string, to: () => string): AgentStep[] {
 function build(context: ScriptContext): AgentScene[] {
   const { t } = context;
   const words = pipelineWords(context);
+  // Under 90 characters: the app's composer logs an editor error (update
+  // listeners enqueueing updates) around the hundredth typed character.
   const note = context.text({
-    de: 'Einkauf hat die Rückfragen zum Vertragsentwurf geklärt. Unterschrift bis Monatsende anpeilen.',
-    en: 'Procurement has settled the questions on the draft contract. Aim for the signature by the end of the month.',
+    de: 'Einkauf hat die Rückfragen zum Vertrag geklärt. Unterschrift bis Monatsende anpeilen.',
+    en: 'Procurement has settled the open contract questions. Signature planned by month end.',
   });
 
   // The deal goes forward from the proposal and back from the negotiation.

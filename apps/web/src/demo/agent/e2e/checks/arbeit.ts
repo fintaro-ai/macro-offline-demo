@@ -19,8 +19,8 @@ const COMMENT: Record<Locale, string> = {
 };
 
 const NOTE: Record<Locale, string> = {
-  de: 'Einkauf hat die Rückfragen zum Vertragsentwurf geklärt.',
-  en: 'Procurement has settled the questions on the draft contract.',
+  de: 'Einkauf hat die Rückfragen zum Vertrag geklärt.',
+  en: 'Procurement has settled the open contract questions.',
 };
 
 const DARK: Record<Locale, RegExp> = {
