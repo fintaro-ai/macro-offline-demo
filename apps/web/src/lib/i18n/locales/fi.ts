@@ -3592,7 +3592,6 @@ export default {
     updated: 'Kieli päivitetty',
     updateFailed: 'Kielen päivitys epäonnistui',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Tiimi',
     groupBlocks: 'Lohkot',

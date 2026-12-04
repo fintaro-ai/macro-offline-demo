@@ -3293,7 +3293,6 @@ export default {
     updated: '语言已更新',
     updateFailed: '无法更新语言',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: '团队',
     groupBlocks: '应用',

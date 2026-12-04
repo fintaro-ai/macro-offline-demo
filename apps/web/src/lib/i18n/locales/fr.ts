@@ -3764,7 +3764,6 @@ export default {
     updated: 'Langue mise à jour',
     updateFailed: 'Impossible de mettre à jour la langue',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Équipe',
     groupBlocks: 'Blocs',

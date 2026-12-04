@@ -3730,7 +3730,6 @@ export default {
     updated: 'Idioma actualizado',
     updateFailed: 'No se pudo actualizar el idioma',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Equipo',
     groupBlocks: 'Bloques',

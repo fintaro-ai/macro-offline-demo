@@ -3840,7 +3840,6 @@ export default {
     updated: 'Zaktualizowano język',
     updateFailed: 'Nie udało się zaktualizować języka',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Zespół',
     groupBlocks: 'Bloki',

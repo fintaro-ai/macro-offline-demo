@@ -3465,7 +3465,6 @@ export default {
     updated: 'Bahasa diperbarui',
     updateFailed: 'Tidak dapat memperbarui bahasa',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Tim',
     groupBlocks: 'Blok',

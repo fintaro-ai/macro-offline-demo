@@ -3596,7 +3596,6 @@ export default {
     updated: 'Språket har uppdaterats',
     updateFailed: 'Det gick inte att uppdatera språket',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Team',
     groupBlocks: 'Block',

@@ -3839,7 +3839,6 @@ export default {
     updated: 'Язык обновлён',
     updateFailed: 'Не удалось обновить язык',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Команда',
     groupBlocks: 'Блоки',

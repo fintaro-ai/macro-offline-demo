@@ -3581,7 +3581,6 @@ export default {
     updated: 'Sproget er opdateret',
     updateFailed: 'Sproget kunne ikke opdateres',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Team',
     groupBlocks: 'Blokke',

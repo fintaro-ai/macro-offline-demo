@@ -3432,7 +3432,6 @@ export default {
     updated: '言語を更新しました',
     updateFailed: '言語を更新できませんでした',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'チーム',
     groupBlocks: 'アプリ',

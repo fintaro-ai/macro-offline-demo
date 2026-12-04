@@ -3602,7 +3602,6 @@ export default {
     updated: 'Taal bijgewerkt',
     updateFailed: 'Kan de taal niet bijwerken',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Team',
     groupBlocks: 'Blokken',

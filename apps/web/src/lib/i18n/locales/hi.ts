@@ -3469,7 +3469,6 @@ export default {
     updated: 'भाषा अपडेट की गई',
     updateFailed: 'भाषा अपडेट नहीं की जा सकी',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'टीम',
     groupBlocks: 'ब्लॉक',

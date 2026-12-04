@@ -3295,7 +3295,6 @@ export default {
     updated: '語言已更新',
     updateFailed: '無法更新語言',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: '團隊',
     groupBlocks: '應用程式',

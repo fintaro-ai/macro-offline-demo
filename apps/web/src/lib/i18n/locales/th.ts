@@ -3356,7 +3356,6 @@ export default {
     updated: 'อัปเดตภาษาแล้ว',
     updateFailed: 'อัปเดตภาษาไม่ได้',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'ทีม',
     groupBlocks: 'บล็อก',

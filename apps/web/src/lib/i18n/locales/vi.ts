@@ -3454,7 +3454,6 @@ export default {
     updated: 'Đã cập nhật ngôn ngữ',
     updateFailed: 'Không thể cập nhật ngôn ngữ',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Nhóm',
     groupBlocks: 'Khối',

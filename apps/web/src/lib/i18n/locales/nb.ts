@@ -3589,7 +3589,6 @@ export default {
     updated: 'Språket er oppdatert',
     updateFailed: 'Kunne ikke oppdatere språket',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: 'Team',
     groupBlocks: 'Blokker',

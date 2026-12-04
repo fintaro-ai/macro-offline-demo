@@ -3389,7 +3389,6 @@ export default {
     updated: '언어를 업데이트했습니다',
     updateFailed: '언어를 업데이트하지 못했습니다',
   },
-  settingsMobileApp: {},
   settingsNav: {
     groupTeam: '팀',
     groupBlocks: '앱',
