@@ -410,6 +410,25 @@ opens a surface from anywhere. The shell is hidden under automation
 (`navigator.webdriver`) unless the page has `?demo-shell`, and always with
 `?demo-clean`.
 
+## Booking links (`handlers/calendar-contacts-crm/scheduling/`)
+
+- `routes.ts` answers `/calendar/scheduling/…` for the host (settings,
+  bookings, approve, cancel, attendance) and the public page (slots, book,
+  receipt, reschedule, cancel). `availability.ts` is the pure slot
+  calculation: weekly windows and dated exceptions, buffers, notice, booking
+  window, the daily limit counted from bookings, collective links needing
+  every host and round robin one (the least-booked free host gets the
+  booking). `holidays.ts` adds Austrian and German (Berlin) public holidays
+  to schedules by their zone.
+- A guest's booking, move or cancellation lands on the signed-in host's
+  calendar and marks the scheduling and calendar queries stale
+  (`booking/refresh.ts`), so open host views show it without a reload.
+- The seed (`seed/calendar-contacts-crm/scheduling.ts`) has personal and
+  team links, Vienna and Berlin schedules, hand-written bookings in every
+  state and a deterministic history of twelve weeks plus the running week up
+  to yesterday (`scheduling-history.ts`), so Insights' last seven days are
+  never nearly empty.
+
 ## Booking simulator and calendar connections (`booking/`)
 
 - **Calendar connections** (`booking/connections/`): Settings → Calendar's
@@ -448,7 +467,8 @@ aborted and listed. The suite imports `loadPlaywright`, `openDemoContext`,
 section and control on the same helpers, on desktop and phone, in DE and EN.
 Domain specs live in `tests/demo-e2e/<domain>.spec.ts`, Bun scripts on the
 same helpers: `bun tests/demo-e2e/demo-shell.spec.ts <url>` drives the demo
-shell.
+shell, and `bun tests/demo-e2e/booking-flows.spec.ts <url>` the booking links
+as host and guest (desktop and phone, DE and EN).
 
 ## App patches (each guarded by `DEMO_MODE`)
 
