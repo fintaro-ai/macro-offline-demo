@@ -587,7 +587,20 @@ entry point must do the same or check `DEMO_TOOLS`.
   the Jour-fixe minutes and show the streamed answer. The commands are "reply
   to the mail from <company>", "post in channel <name>: <text>", "create an
   event [with <company>] [on <day>]" and "ask the AI [about <document>]".
-  Only the e-mail chapter is offered on phones (`touch: true`). Repeated runs
+  Only the e-mail chapter and the reply command are offered on phones
+  (`touch: true`): there a thread is its own screen at `/email/<id>`, a
+  waiting draft opens in a reply sheet over the thread, and Sent is reached
+  through the folder sheet. The channels chapter stays desktop-only: a phone
+  message has no hover toolbar but a long-press menu (`data-long-press`), and
+  the agent has no long-press step; that path was not tried (the phone's
+  channel screen is `/channel/<id>`, its list rows are buttons and the
+  composer is collapsed until tapped). The calendar and the assistant were
+  not tried on a phone layout either. The calendar steps read which
+  week is on screen from the live grid's column headers (`th[data-date]`):
+  the grid keeps the weeks beside it rendered off screen, has no headers while
+  it slides, and the rail's calendar entry reopens the week shown last. The
+  channel list writes the age of the last message straight after the channel's
+  name ("vertriebnow"), so a row is matched by the name's start. Repeated runs
   add another message, event or reply; none of them needs a reset. Gaps: the
   calendar's guest picker lists no colleagues, so the guest is added by
   address; the channel's hover toolbar is opened by focusing the message (a
