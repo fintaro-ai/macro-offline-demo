@@ -15,7 +15,6 @@ import type {
 } from '@core/context/quickAccess/types';
 import { UserContextProvider } from '@core/context/user';
 import { EntityProvider } from '@entity';
-import { botProfileKeys } from '@queries/bots/keys';
 import { staticChannelDirectory } from '@queries/channel/directory';
 import { queryClient as client } from '@queries/client';
 import { MemoryRouter, Route } from '@solidjs/router';
@@ -105,17 +104,10 @@ function Fixture() {
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Fixture root missing');
-// EntityProvider installs the app's own client, so the profiles are seeded
-// there for the mention chips to read; the outer provider shares it.
+// EntityProvider installs the app's own client; the outer provider shares it.
+// Mention chips read an agent's current name over GraphQL, which the fixture
+// has no server for, so they show the name the mention was written with.
 client.setDefaultOptions({ queries: { retry: false } });
-// Mention chips show an agent's current name from its profile.
-for (const person of PEOPLE) {
-  if (!person.id.startsWith('bot|')) continue;
-  client.setQueryData(
-    botProfileKeys.detail(person.id.slice('bot|'.length)).queryKey,
-    { name: person.data.name, avatarUrl: undefined, deleted: false }
-  );
-}
 render(
   () => (
     <QueryClientProvider client={client}>
