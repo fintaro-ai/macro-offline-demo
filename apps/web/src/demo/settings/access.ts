@@ -4,6 +4,7 @@
  * part of a product build. Read them in a reactive scope: they follow the
  * demo controls without a reload.
  */
+import { bootShows } from './choice';
 import { shownIn } from './parts';
 import { demoChoice } from './state';
 
@@ -47,6 +48,14 @@ export function demoCommandOffered(commandId: string): boolean {
 /** A WebMCP read tool, by name. */
 export function demoToolOffered(toolName: string): boolean {
   return shownIn(hidden(), 'webmcpTools', toolName);
+}
+
+/**
+ * Whether this page runs the live agent: decided when the page loads, so a
+ * change of the switch reloads (`partNeedsReload`).
+ */
+export function demoAgentOffered(): boolean {
+  return bootShows('demo-agent');
 }
 
 /** The first segment of an app path: `/tasks/board?x=1` gives `tasks`. */

@@ -1,10 +1,12 @@
-import { t } from '@app/lib/i18n';
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoShows } from '@app/demo/settings/access';
 import { HOME_SETUP_PROMOTION as COPY } from '@app/features/sidebar-promotion/core/promotions';
 import { createLastKnown } from '@app/features/sidebar-promotion/primitives/last-known';
 import {
   allOf,
   SidebarPromotion,
 } from '@app/features/sidebar-promotion/sidebar-promotion';
+import { t } from '@app/lib/i18n';
 import { useSettingsState } from '@core/constant/SettingsState';
 import { useUserId } from '@core/context/user';
 import { useCurrentTeamQuery, useIsTeamAdmin } from '@queries/team/teams';
@@ -44,7 +46,7 @@ export function HomeSetupPromotion(props: { class?: string }) {
         onClick: () => openSettings('Connected'),
       }}
       secondaryAction={
-        canInvite()
+        canInvite() && (!DEMO_MODE || demoShows('invite-team'))
           ? {
               label: COPY.secondaryAction,
               onClick: () => openSettings('Team'),

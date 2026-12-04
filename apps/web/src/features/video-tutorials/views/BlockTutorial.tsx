@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoShows } from '@app/demo/settings/access';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { Match, Show, Switch } from 'solid-js';
 import { TUTORIALS, type Tutorial } from '../catalog';
@@ -108,6 +110,7 @@ function Entry(props: {
  */
 function availableTutorial(id: TutorialId): Tutorial | undefined {
   if (isTouchDevice()) return undefined;
+  if (DEMO_MODE && !demoShows('tutorial-videos')) return undefined;
   return TUTORIALS[id];
 }
 

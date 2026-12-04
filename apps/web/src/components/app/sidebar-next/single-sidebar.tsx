@@ -1,4 +1,6 @@
 import { ViewSidebar } from '@app/components/view-shell';
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoShows } from '@app/demo/settings/access';
 import { useCalendarPreferences } from '@app/features/calendar/utils/preferences';
 import { useHasActiveChannelsCall } from '@app/features/channels-view/use-has-active-call';
 import { unreadLabel } from '@app/features/notifications-inbox/core/inbox-unread';
@@ -328,12 +330,16 @@ export function SingleSidebar(props: { onCollapse: () => void }) {
       </ViewSidebar.Nav>
 
       <div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-(--sidebar-gutter) pb-2">
-        <Suspense>
-          <FavoritesSection />
-        </Suspense>
-        <Suspense>
-          <RecentsSection />
-        </Suspense>
+        <Show when={!DEMO_MODE || demoShows('favorites')}>
+          <Suspense>
+            <FavoritesSection />
+          </Suspense>
+        </Show>
+        <Show when={!DEMO_MODE || demoShows('recents')}>
+          <Suspense>
+            <RecentsSection />
+          </Suspense>
+        </Show>
       </div>
 
       <div class="flex shrink-0 flex-wrap items-center justify-end gap-1 border-t border-edge-muted px-2 pt-2 pb-3">

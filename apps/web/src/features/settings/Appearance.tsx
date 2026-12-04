@@ -1,11 +1,12 @@
-import { t } from '@app/lib/i18n';
 import { DEMO_MODE } from '@app/demo/mode';
+import { demoShows } from '@app/demo/settings/access';
 import {
   isBrandThemeId,
   ORIGINAL_THEME_IDS,
 } from '@app/demo/studio/engine/app-theme';
 import { BrandingStudioSettingsLink } from '@app/demo/studio/settings-link';
 import { DEMO_TOOLS } from '@app/demo/tools';
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ClipboardIcon from '@icon/system/regular/clipboard.svg';
@@ -670,7 +671,9 @@ export function Appearance() {
         </SettingsSection>
 
         {/* Demo builds only: the way into the Branding Studio (src/demo/studio). */}
-        {DEMO_MODE && DEMO_TOOLS && <BrandingStudioSettingsLink />}
+        {DEMO_MODE && DEMO_TOOLS && demoShows('demo-studio') && (
+          <BrandingStudioSettingsLink />
+        )}
 
         <LanguageSettings />
       </SettingsPage>

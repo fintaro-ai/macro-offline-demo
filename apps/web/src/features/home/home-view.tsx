@@ -1,6 +1,8 @@
 import { useViewShell } from '@app/components/view-shell';
 import { SidebarCreateHeader } from '@app/components/view-shell/SidebarCreateButton';
 import { useInlinePreviewLayout } from '@app/components/view-shell/use-inline-preview-layout';
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoShows } from '@app/demo/settings/access';
 import { calendarSearch } from '@app/features/calendar-view/calendar-url';
 import { ViewTour } from '@app/features/tours/ViewTour';
 import { t } from '@app/lib/i18n';
@@ -140,7 +142,13 @@ function HomeViewRoot() {
               <DebugSuspense name="HomeView.outlet" fallback={<HomeFallback />}>
                 <SplitRouter.Outlet
                   fallback={() => (
-                    <Show when={isTouchDevice()} fallback={<HomeChatStart />}>
+                    <Show
+                      when={
+                        isTouchDevice() ||
+                        (DEMO_MODE && !demoShows('home-composer'))
+                      }
+                      fallback={<HomeChatStart />}
+                    >
                       <div class="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-ink-muted">
                         {t('home.selectNotification')}
                       </div>

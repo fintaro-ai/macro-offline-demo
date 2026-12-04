@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoShows } from '@app/demo/settings/access';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 
 /**
@@ -6,5 +8,6 @@ import { isTouchDevice } from '@core/mobile/isTouchDevice';
  * controller reports `unavailable`, so nothing can start a session either.
  */
 export function isDictationAvailable(): boolean {
+  if (DEMO_MODE && !demoShows('voice-input')) return false;
   return !isTouchDevice();
 }

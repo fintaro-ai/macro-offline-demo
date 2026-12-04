@@ -1,4 +1,6 @@
 import { ViewSwitcherContext } from '@app/components/view-shell';
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoShows } from '@app/demo/settings/access';
 import Banner from '@app/features/auth/banner/Banner';
 import { CalendarPermissionPrompt } from '@app/features/auth/CalendarPermissionPrompt';
 import { GithubReauthenticationPrompt } from '@app/features/auth/GithubReauthenticationPrompt';
@@ -207,7 +209,7 @@ export function RootFrame(props: ParentProps) {
           <DesktopTitleBar />
         </Show>
         <BundleUpdateProgressBar />
-        <Show when={paywallOpen()}>
+        <Show when={paywallOpen() && (!DEMO_MODE || demoShows('billing'))}>
           <Suspense>
             <Paywall />
           </Suspense>

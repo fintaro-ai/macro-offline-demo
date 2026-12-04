@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoShows } from '@app/demo/settings/access';
 import { startUiOperation } from '@app/observability/ui-operation';
 import { useUserId } from '@core/context/user';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
@@ -140,10 +142,12 @@ export function UnifiedModelSelector(props: {
     },
   });
   return (
-    <UnifiedModelSelectorRoot state={state}>
-      <Show when={isTouchDevice()} fallback={<DesktopModelSelector />}>
-        <MobileModelSelector />
-      </Show>
-    </UnifiedModelSelectorRoot>
+    <Show when={!DEMO_MODE || demoShows('model-picker')}>
+      <UnifiedModelSelectorRoot state={state}>
+        <Show when={isTouchDevice()} fallback={<DesktopModelSelector />}>
+          <MobileModelSelector />
+        </Show>
+      </UnifiedModelSelectorRoot>
+    </Show>
   );
 }

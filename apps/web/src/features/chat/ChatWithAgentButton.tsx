@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoShows } from '@app/demo/settings/access';
 import { agentsRouteId } from '@app/features/agents-view/core/route';
 import { openAgentComposer } from '@app/features/agents-view/primitives/open-composer';
 import { startPendingSession } from '@app/features/block-agent/context/pending-session';
@@ -18,7 +20,7 @@ import { buildMentionMarkdownString } from '@macro-inc/lexical-core/utils/mentio
 import { cachedUserId } from '@queries/auth/user-info';
 import type { ChannelType } from '@service-cognition/generated/schemas/channelType';
 import type { ButtonSize } from '@ui';
-import { createSignal } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 
 export { AgentIcon as ChatWithAgentIcon };
 
@@ -207,18 +209,20 @@ export function ChatWithAgentButton(props: {
     }
   }
   return (
-    <HeaderActionButton
-      grouped={props.grouped}
-      size={props.size}
-      tooltip={props.label ?? 'Chat with Agent'}
-      label={props.label ?? 'Chat'}
-      icon={
-        <AgentIcon class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
-      }
-      onClick={() => fireAndForget(open(), 'chat-with-agent')}
-      disabled={props.disabled || opening()}
-      busy={opening()}
-    />
+    <Show when={!DEMO_MODE || demoShows('ai-entries')}>
+      <HeaderActionButton
+        grouped={props.grouped}
+        size={props.size}
+        tooltip={props.label ?? 'Chat with Agent'}
+        label={props.label ?? 'Chat'}
+        icon={
+          <AgentIcon class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
+        }
+        onClick={() => fireAndForget(open(), 'chat-with-agent')}
+        disabled={props.disabled || opening()}
+        busy={opening()}
+      />
+    </Show>
   );
 }
 

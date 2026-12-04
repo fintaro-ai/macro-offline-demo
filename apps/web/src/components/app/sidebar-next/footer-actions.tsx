@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoShows } from '@app/demo/settings/access';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
@@ -150,17 +152,19 @@ export const FooterActions = (props: {
         )}
       </Show>
       {/* Imports that fail to load leave the rest of the rail alone. */}
-      <ErrorBoundary fallback={null}>
-        <Suspense>
-          <ImportJobsRailButton
-            onEmptied={() =>
-              document
-                .querySelector<HTMLElement>('[data-sidebar-next-item="help"]')
-                ?.focus()
-            }
-          />
-        </Suspense>
-      </ErrorBoundary>
+      <Show when={!DEMO_MODE || demoShows('import-cards')}>
+        <ErrorBoundary fallback={null}>
+          <Suspense>
+            <ImportJobsRailButton
+              onEmptied={() =>
+                document
+                  .querySelector<HTMLElement>('[data-sidebar-next-item="help"]')
+                  ?.focus()
+              }
+            />
+          </Suspense>
+        </ErrorBoundary>
+      </Show>
       <DownloadsButton />
       <HelpMenu />
       <SidebarOpenInSplitMenu

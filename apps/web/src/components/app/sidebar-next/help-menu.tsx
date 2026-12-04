@@ -1,4 +1,5 @@
 import { DEMO_MODE } from '@app/demo/mode';
+import { demoAgentOffered, demoShows } from '@app/demo/settings/access';
 import { DEMO_TOOLS } from '@app/demo/tools';
 import { requestDemoShell } from '@app/demo/ui/visibility';
 import { requestViewTour } from '@app/features/tours/open-tour';
@@ -20,6 +21,9 @@ const DEMO_URL =
   'https://macro.com/app/book/6de4003c-15e4-549f-b5a9-0e930bbf56e4/macro-demo';
 const SUPPORT_EMAIL = 'support@macro.com';
 
+/** The demo's live agent runs with `?demo-tools` unless the demo hides it. */
+const demoAgentShown = () => DEMO_TOOLS && demoAgentOffered();
+
 /** The rail's question-mark button: ways to reach the Macro team. */
 export function HelpMenu() {
   const support = createSupportLink();
@@ -39,19 +43,21 @@ export function HelpMenu() {
       </Dropdown.Trigger>
       <Dropdown.Content class="min-w-56">
         {/* Demo builds open view tours only from here and the demo guide. */}
-        <Show when={DEMO_MODE}>
+        <Show when={DEMO_MODE && (demoShows('view-tours') || demoAgentShown())}>
           <Dropdown.Group>
-            <Dropdown.Item
-              class="gap-2"
-              onSelect={() => {
-                if (!requestViewTour()) toast.alert(t('tours.noTourHere'));
-              }}
-            >
-              <TourIcon class="size-4 shrink-0 text-ink-muted" />
-              {t('tours.tourThisView')}
-            </Dropdown.Item>
+            <Show when={demoShows('view-tours')}>
+              <Dropdown.Item
+                class="gap-2"
+                onSelect={() => {
+                  if (!requestViewTour()) toast.alert(t('tours.noTourHere'));
+                }}
+              >
+                <TourIcon class="size-4 shrink-0 text-ink-muted" />
+                {t('tours.tourThisView')}
+              </Dropdown.Item>
+            </Show>
             {/* The demo's live agent (src/demo/agent), with `?demo-tools`. */}
-            <Show when={DEMO_TOOLS}>
+            <Show when={demoAgentShown()}>
               <Dropdown.Item
                 class="gap-2"
                 onSelect={() => requestDemoShell('agent')}
