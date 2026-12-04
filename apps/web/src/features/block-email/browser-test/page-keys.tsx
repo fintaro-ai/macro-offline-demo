@@ -83,6 +83,7 @@ const compose: EmailComposeContext = {
     blockingNotice: async () => {},
     confirm: async () => false,
     reportError: () => {},
+    pushUndo: () => ({ dispose: () => {} }),
   },
   accounts: {
     inboxes: () => [

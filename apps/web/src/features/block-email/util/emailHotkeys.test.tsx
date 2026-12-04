@@ -29,7 +29,7 @@ function setup() {
   const handlers: EmailThreadKeyboardHandlers = {
     activate: record('activate'),
     cancel: record('cancel'),
-    replyToSenderOfFocusedMessage: record('reply to sender'),
+    replyToFocusedMessage: record('reply'),
     replyAllToFocusedMessage: record('reply all'),
     forwardFocusedMessage: record('forward'),
     canActOnSender: () => true,
@@ -53,6 +53,8 @@ function setup() {
     markSenderNoise: record('noise'),
     navigateToPreviousMessage: record('previous'),
     navigateToNextMessage: record('next'),
+    pageDown: record('page down'),
+    pageUp: record('page up'),
     expandFocusedMessage: record('expand'),
     expandAllMessages: record('expand all'),
   };
@@ -81,8 +83,8 @@ it('toggles the thread between read and unread with u', () => {
   expect(ran).toEqual(['unread', 'read', 'unread']);
 });
 
-it('replies to the sender with r', () => {
+it('replies to the focused message with r', () => {
   const { ran } = setup();
   press('r');
-  expect(ran).toEqual(['reply to sender']);
+  expect(ran).toEqual(['reply']);
 });
