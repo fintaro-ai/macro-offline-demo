@@ -42,6 +42,9 @@ const MAX_WEEKS = 10;
 /** How long the grid may take to slide to another week. */
 const WEEK_SLIDE_MS = 5000;
 
+/** How often "today" is pressed before the step gives up. */
+const TODAY_ATTEMPTS = 3;
+
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -271,13 +274,44 @@ function weekShows(day: Date): boolean {
   return shownWeek().includes(isoDay(day));
 }
 
-/** Waits until the grid has stopped sliding and shows a week again. */
-async function weekSettles(): Promise<void> {
+/** Waits until `done` holds, at the most as long as a week takes to slide in. */
+async function untilWeek(done: () => boolean): Promise<boolean> {
   const until = Date.now() + WEEK_SLIDE_MS;
-  // The headers leave a moment after the click and come back with the week.
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  while (shownWeek().length === 0 && Date.now() < until) {
+  while (!done() && Date.now() < until) {
     await new Promise((resolve) => setTimeout(resolve, 60));
+  }
+  return done();
+}
+
+/** Waits until the grid shows a week: it has none while it loads or slides. */
+function weekSettles(): Promise<boolean> {
+  return untilWeek(() => shownWeek().length > 0);
+}
+
+/** What the grid shows, for a failure message. */
+function shownWeekNote(): string {
+  const week = shownWeek();
+  return week.length > 0
+    ? `the grid shows ${week[0]} to ${week.at(-1)}`
+    : 'the grid shows no week';
+}
+
+/**
+ * Presses "today" until the grid shows the current week. The press is
+ * checked by its effect and repeated: once, in a tour on a loaded machine,
+ * the grid stayed on the week an earlier chapter had left after the press
+ * was reported done. Why is not established, so the step does not assume
+ * that one press is enough.
+ */
+async function backToThisWeek(
+  screen: CallContext,
+  context: ScriptContext
+): Promise<void> {
+  const here = () => weekShows(context.now());
+  await weekSettles();
+  for (let attempt = 0; attempt < TODAY_ATTEMPTS && !here(); attempt++) {
+    await screen.perform(click(TODAY, { label: 'back to this week' }));
+    await untilWeek(here);
   }
 }
 
@@ -296,20 +330,19 @@ export function eventInGrid(title: string): TargetSpec {
 
 /**
  * Brings the grid back to the current week. An earlier visit (a run of this
- * chapter, another chapter, the visitor) may have left it on another one.
+ * chapter, another chapter, the visitor) may have left it on another one:
+ * the rail's calendar entry reopens the week that was shown last.
  */
 export function showThisWeekSteps(context: ScriptContext): AgentStep[] {
   return [
     waitFor({ idle: true, label: 'the calendar loads' }),
-    call(
-      async (screen) => {
-        await weekSettles();
-        if (weekShows(context.now())) return;
-        await screen.perform(click(TODAY, { label: 'back to this week' }));
-        await weekSettles();
-      },
-      { label: 'back to this week' }
-    ),
+    call((screen) => backToThisWeek(screen, context), {
+      label: 'back to this week',
+    }),
+    assert({
+      check: () => weekShows(context.now()) || shownWeekNote(),
+      message: 'this week in the grid',
+    }),
   ];
 }
 
@@ -326,22 +359,22 @@ export function showEventSteps(
         await weekSettles();
         if (weekShows(draft.day)) return;
         // From this week on, one week at a time, as a visitor would page.
-        if (!weekShows(context.now())) {
-          await screen.perform(click(TODAY, { label: 'back to this week' }));
-          await weekSettles();
-        }
+        await backToThisWeek(screen, context);
         for (let week = 0; week < MAX_WEEKS && !weekShows(draft.day); week++) {
+          const [before] = shownWeek();
           await screen.perform(click(NEXT_PERIOD, { label: 'next week' }));
-          await weekSettles();
+          // The headers leave while the grid slides and come back changed.
+          await untilWeek(() => {
+            const [first] = shownWeek();
+            return first !== undefined && first !== before;
+          });
         }
       },
-      { label: 'the week of the event', timeoutMs: 45_000 }
+      { label: 'the week of the event', timeoutMs: 60_000 }
     ),
     waitFor({ idle: true, label: 'the week loads' }),
     assert({
-      check: () =>
-        weekShows(draft.day) ||
-        `the grid shows ${shownWeek().join(', ') || 'no week'}`,
+      check: () => weekShows(draft.day) || shownWeekNote(),
       message: `the week of ${isoDay(draft.day)} in the grid`,
     }),
     assert({
