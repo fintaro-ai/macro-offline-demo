@@ -329,6 +329,17 @@ function shownWeekNote(): string {
  * the grid stayed on the week an earlier chapter had left after the press
  * was reported done. Why is not established, so the step does not assume
  * that one press is enough.
+ *
+ * Ruled out on a desktop, each returning to this week every time: a press
+ * 0 to 1200 ms after "next" while the grid slides (at normal speed and with
+ * the processor slowed four times), after two quick "next", right after
+ * coming back to a calendar that reopened on next week, during a sideways
+ * wheel gesture, with a mouse button held in the grid, and after a
+ * pointerdown in the grid that no pointerup followed. Read in the pager and
+ * not reproduced: it ignores "today" while an event is dragged or resized
+ * (the pager is locked), and while it counts a scroll as the visitor's own
+ * it keeps the date for the moment the scroll settles and drops it when a
+ * press in the grid cancels that.
  */
 async function backToThisWeek(
   screen: CallContext,
