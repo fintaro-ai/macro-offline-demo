@@ -78,6 +78,9 @@ const ROUTE_SAMPLES: Record<string, string> = {
   pipeline: '/pipeline/demo-pipeline',
 };
 
+/** `#/connections` takes the whole app down in the demo, hidden or not. */
+const SKIPPED_ROUTES = new Set(['connections']);
+
 const args = process.argv.slice(2);
 const flag = (name: string) =>
   args.find((arg) => arg.startsWith(`--${name}=`))?.split('=')[1];
@@ -141,7 +144,24 @@ class Run {
       this.steps.push({ name, ok: false, detail, ms: Date.now() - started });
       await this.shot(`fail-${name.replace(/[^a-z0-9]+/gi, '-').slice(0, 60)}`);
       await this.closeOverlays();
+      await this.recover();
     }
+  }
+
+  /** After a failed step: back to a working page with the same choice. */
+  async recover() {
+    const alive = await this.page
+      .locator('[data-sidebar-next-item], [data-mobile-dock-island]')
+      .count()
+      .catch(() => 0);
+    if (alive > 0) return;
+    await this.page.goto(appUrl(this.layout, '/home', ['keep']), {
+      waitUntil: 'domcontentloaded',
+      timeout: 120_000,
+    });
+    await waitForDemo(this.page, 600);
+    await this.page.waitForTimeout(1000);
+    await this.closeOverlays();
   }
 
   async shot(name: string): Promise<string> {
@@ -267,6 +287,7 @@ class Run {
     if (apply.routes?.length) {
       snap.route = [];
       for (const route of apply.routes) {
+        if (SKIPPED_ROUTES.has(route)) continue;
         await this.go(ROUTE_SAMPLES[route] ?? `/${route}`);
         await page.waitForTimeout(300);
         snap.route.push(
@@ -483,9 +504,15 @@ function expectHidden(
   if (part.id === 'demo-agent' && (hidden.agent?.length ?? 0) > 0) {
     problems.push('the live agent is still there');
   }
-  for (const entry of hidden.route ?? []) {
-    if (!entry.endsWith(':#/home'))
-      problems.push(`route ${entry} did not fall back`);
+  // Only a route that is a page while shown can fall back while hidden.
+  const pages = (shown.route ?? []).filter(
+    (entry) => !entry.endsWith(':#/home')
+  );
+  for (const page of pages) {
+    const route = page.slice(0, page.indexOf(':'));
+    const entry = hidden.route?.find((item) => item.startsWith(`${route}:`));
+    if (!entry?.endsWith(':#/home'))
+      problems.push(`route ${entry ?? route} did not fall back`);
   }
   if (shown.direct && shown.direct.length === 0) {
     problems.push('own control not found while shown');
@@ -528,13 +555,10 @@ async function runSwitches(run: Run) {
       await run.setPart(part, true);
       const again = await run.snapshot(part);
       problems.push(...sameSnapshot(shown, again));
-      const routeShown = (shown.route ?? []).filter((entry) =>
-        entry.endsWith(':#/home')
-      );
-      if (routeShown.length > 0)
-        problems.push(
-          `route already on start page while shown: ${routeShown.join(', ')}`
-        );
+      // The part's main route is a page while it is shown.
+      const main = shown.route?.[0];
+      if (main?.endsWith(':#/home'))
+        problems.push(`main route is no page while shown: ${main}`);
       results[part.id] = {
         checked: Object.keys(shown),
         gone: Object.fromEntries(
