@@ -83,6 +83,13 @@ export type CrawlOptions = {
 };
 
 /**
+ * Time one page may take. Slow controls (each covered one waits for its
+ * click) would otherwise hold a page for minutes; what is left is reported
+ * as truncated, like the controls past the click limit.
+ */
+const PAGE_BUDGET_MS = 100_000;
+
+/**
  * Controls the crawl leaves alone, with the reason. Everything else is
  * clicked, destructive actions included: each page starts from a fresh world.
  */
@@ -260,6 +267,9 @@ class PageCrawl {
   readonly results: ControlResult[] = [];
   private readonly done = new Set<string>();
   private clicks = 0;
+  /** Times the page was opened anew to free a covered control. */
+  private reopened = 0;
+  private readonly deadline: number;
   truncated = false;
 
   constructor(
@@ -268,7 +278,13 @@ class PageCrawl {
     private readonly options: CrawlOptions,
     /** Signatures already crawled on earlier pages (`chrome`, `aside`). */
     private readonly shared: Set<string>
-  ) {}
+  ) {
+    this.deadline = Date.now() + PAGE_BUDGET_MS * session.slow;
+  }
+
+  private get spent(): boolean {
+    return this.clicks >= this.options.limit || Date.now() > this.deadline;
+  }
 
   private get page() {
     return this.session.page;
@@ -389,10 +405,16 @@ class PageCrawl {
         .click({ timeout: 1_500 * this.session.slow, noWaitAfter: true });
     } catch (error) {
       if (isCrash(error)) throw error;
+      // A click that was not delivered does not use up the page's clicks.
+      this.clicks -= 1;
+      const lines = (
+        error instanceof Error ? error.message : String(error)
+      ).split('\n');
+      const covered = lines.find((line) => /intercepts pointer events/.test(line));
       result.outcome = 'unclickable';
-      result.effect = (error instanceof Error ? error.message : String(error))
-        .split('\n')[0]
-        ?.slice(0, 120);
+      result.effect = (covered ?? lines[0] ?? '')
+        .replace(/^\s*-\s*/, '')
+        .slice(0, 160);
       return { before, after: before, result };
     }
     await this.page.waitForTimeout(120);
@@ -438,6 +460,37 @@ class PageCrawl {
     return { before, after, result };
   }
 
+  /**
+   * Clicks a control of the page itself. When the click cannot be delivered,
+   * something an earlier click left behind may cover the page (a popover or
+   * an edit mode that is no dialog): it is closed, or the page opened anew,
+   * and the click made once more.
+   */
+  private async clickOnPage(control: Control): Promise<{
+    before: Fingerprint;
+    after: Fingerprint;
+    result: ControlResult;
+  }> {
+    let outcome = await this.click(control, undefined);
+    for (const recover of ['close', 'fresh'] as const) {
+      if (outcome.result.outcome !== 'unclickable') break;
+      if (recover === 'close') {
+        await this.page.keyboard.press('Escape').catch(() => undefined);
+        await this.page.waitForTimeout(150);
+      } else {
+        if (this.reopened >= 3) break;
+        this.reopened += 1;
+        await this.openFresh();
+      }
+      const again = (await this.controls()).find(
+        (candidate) => candidate.signature === control.signature
+      );
+      if (!again) break;
+      outcome = await this.click(again, undefined);
+    }
+    return outcome;
+  }
+
   /** Crawls the items of the menu or dialog `opener` opened. */
   private async crawlOverlay(opener: Control, baseline: number): Promise<void> {
     const inside = (await this.controls()).filter(
@@ -449,7 +502,7 @@ class PageCrawl {
       )
       .slice(0, 12);
     for (const item of items) {
-      if (this.clicks >= this.options.limit) {
+      if (this.spent) {
         this.truncated = true;
         return;
       }
@@ -503,7 +556,7 @@ class PageCrawl {
   async run(): Promise<void> {
     await this.openFresh();
     for (;;) {
-      if (this.clicks >= this.options.limit) {
+      if (this.spent) {
         this.truncated = (await this.controls()).some(
           (control) => !this.done.has(control.signature)
         );
@@ -521,7 +574,7 @@ class PageCrawl {
       if (shared) this.shared.add(shared);
       if (this.skipReason(control)) continue;
 
-      const { before, after, result } = await this.click(control, undefined);
+      const { before, after, result } = await this.clickOnPage(control);
       this.results.push(result);
 
       if (after.mark && after.overlays > before.overlays) {
@@ -579,6 +632,13 @@ export async function runCrawl(
     current.page.on('dialog', (dialog) => {
       dialog.dismiss().catch(() => undefined);
     });
+    // "Copy …" actions write to the clipboard, which a headless browser
+    // refuses unless the page was given the permission a visitor's click has.
+    await current.page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write'], {
+        origin: new URL(options.baseUrl).origin,
+      });
   };
   const checkpoint = new Checkpoint<CrawlPage>(
     join(options.outDir, `crawl-${comboName(combo)}.jsonl`),
@@ -600,21 +660,25 @@ export async function runCrawl(
       const pageStarted = Date.now();
       let crawl = new PageCrawl(session, target, options, shared);
       let aborted: string | undefined;
+      // What a crawl that did not finish had clicked.
+      let partial: ControlResult[] = [];
       try {
         await session.run(
           () => crawl.run(),
           async () => {
             // A crashed browser loses the page's progress: start it over.
+            partial = crawl.results;
             crawl = new PageCrawl(session, target, options, shared);
           },
-          3
+          3,
+          3 * PAGE_BUDGET_MS
         );
       } catch (error) {
         aborted =
           error instanceof Error ? error.message.split('\n')[0] : String(error);
         await session.start().catch(() => undefined);
       }
-      const controls = crawl.results;
+      const controls = crawl.results.length ? crawl.results : partial;
       if (aborted) {
         controls.push({
           label: '(crawl)',
