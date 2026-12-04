@@ -73,6 +73,11 @@ const TEXT = {
   },
 } as const;
 
+/** Routes whose first segment alone is no page: a path that is one. */
+const ROUTE_SAMPLES: Record<string, string> = {
+  pipeline: '/pipeline/demo-pipeline',
+};
+
 const args = process.argv.slice(2);
 const flag = (name: string) =>
   args.find((arg) => arg.startsWith(`--${name}=`))?.split('=')[1];
@@ -155,6 +160,16 @@ class Run {
 
   async go(route: string) {
     await visitRoute(this.page, route, 400, 15_000);
+  }
+
+  /**
+   * The split router drops the first hash change after a redirect that lands
+   * on the entry before it (the app's own redirects do the same): spend it
+   * on a throwaway change, then go home.
+   */
+  async settleAfterRedirect() {
+    await this.go('/home?after-redirect');
+    await this.go('/home');
   }
 
   /** Opens the demo controls with the switches expanded. */
@@ -246,13 +261,13 @@ class Run {
     if (apply.routes?.length) {
       snap.route = [];
       for (const route of apply.routes) {
-        await this.go(`/${route}`);
+        await this.go(ROUTE_SAMPLES[route] ?? `/${route}`);
         await page.waitForTimeout(300);
         snap.route.push(
           `${route}:${await page.evaluate(() => location.hash.split('?')[0])}`
         );
+        await this.settleAfterRedirect();
       }
-      await this.go('/home');
     }
     const direct = await this.direct(part);
     if (direct) snap.direct = direct;
@@ -311,7 +326,13 @@ class Run {
     const page = this.page;
     await this.go('/settings');
     const rows = page.locator('[data-view-sidebar] nav a, [data-view-sidebar] nav button');
-    await rows.first().waitFor({ timeout: 15_000 }).catch(() => undefined);
+    await rows
+      .first()
+      .waitFor({ timeout: 15_000 })
+      .catch(async () => {
+        this.facts.settingsMiss = await page.evaluate(() => location.hash);
+        await this.shot('settings-missing');
+      });
     await page.waitForTimeout(500);
     const tabs = await rows
       .evaluateAll((els) =>
