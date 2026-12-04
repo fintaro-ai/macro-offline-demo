@@ -335,7 +335,7 @@ function TagOverflow(props: {
             class:
               'max-w-[14ch] gap-1.5 border-edge bg-surface-2 touch:min-h-0',
           })}
-          triggerLabel="Edit tags"
+          triggerLabel={t('common.editTags')}
           onActiveChange={onActiveChange}
           withClickBlock={props.withClickBlock}
         >

@@ -100,7 +100,7 @@ export function TasksFilterDrawer(props: { inline?: boolean }) {
         open={open()}
         onOpenChange={setOpen}
         onContentPresentChange={afterClose}
-        triggerLabel="Open task filters"
+        triggerLabel={t('tasksView.openFilters')}
         inline={props.inline}
         label={t('tasksView.listControls')}
         activeCount={filters.activeCount()}

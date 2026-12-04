@@ -81,4 +81,10 @@ export default {
   endDate: 'End date',
   editStartDate: 'Edit {{subject}} start date',
   editEndDate: 'Edit {{subject}} end date',
+  changeOrSelectTag: 'Change or select tag {{tag}}',
+  editTags: 'Edit tags',
+  showSidebar: 'Show sidebar',
+  hideSidebar: 'Hide sidebar',
+  showNavigation: 'Show navigation',
+  hideNavigation: 'Hide navigation',
 };

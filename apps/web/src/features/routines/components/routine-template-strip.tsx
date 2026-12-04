@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import ArrowRightIcon from '@icon/system/regular/arrow-right.svg';
 import BuildingsIcon from '@icon/system/regular/buildings.svg';
 import CheckSquareIcon from '@icon/system/regular/check-square.svg';
@@ -150,18 +151,20 @@ export function RoutineTemplateStrip(props: {
 }) {
   return (
     <section
-      aria-label="Templates"
+      aria-label={t('routinesList.templates')}
       class="grid min-w-0 gap-2.5 px-4 pb-2 pt-4 @max-[760px]/routines:px-3"
     >
       <div class="flex min-w-0 items-center gap-2">
-        <h2 class="text-sm font-semibold text-ink">Templates</h2>
+        <h2 class="text-sm font-semibold text-ink">
+          {t('routinesList.templates')}
+        </h2>
         <Button
           variant="ghost"
           size="sm"
           class="ml-auto"
           onClick={() => props.onAll()}
         >
-          All templates
+          {t('routinesList.allTemplates')}
         </Button>
       </div>
       {/* A phone scrolls the cards sideways instead of stacking them. */}

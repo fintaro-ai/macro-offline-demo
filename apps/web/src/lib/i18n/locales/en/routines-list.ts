@@ -50,4 +50,6 @@ export default {
     'Wait for the current run to finish before turning this routine on',
   turnedOff: '{{name}} is off',
   turnedOffHint: 'Its settings and past runs are kept',
+  templates: 'Templates',
+  allTemplates: 'All templates',
 };

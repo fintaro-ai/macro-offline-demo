@@ -80,4 +80,5 @@ export default {
   projectUnavailable: 'Project unavailable',
   channelPlaceholder: 'Channel',
   loadingName: 'Loading...',
+  openFilters: 'Open task filters',
 };

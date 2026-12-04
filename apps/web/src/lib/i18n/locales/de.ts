@@ -2805,6 +2805,12 @@ export default {
     endDate: 'Enddatum',
     editStartDate: 'Startdatum von {{subject}} bearbeiten',
     editEndDate: 'Enddatum von {{subject}} bearbeiten',
+    changeOrSelectTag: 'Tag {{tag}} ändern oder auswählen',
+    editTags: 'Tags bearbeiten',
+    showSidebar: 'Seitenleiste einblenden',
+    hideSidebar: 'Seitenleiste ausblenden',
+    showNavigation: 'Navigation einblenden',
+    hideNavigation: 'Navigation ausblenden',
   },
   computers: {
     needsAttention: 'Handlungsbedarf – Support kontaktieren',
@@ -7696,6 +7702,8 @@ export default {
       'Warten Sie, bis die aktuelle Ausführung beendet ist, bevor Sie diese Routine einschalten',
     turnedOff: '{{name}} ist ausgeschaltet',
     turnedOffHint: 'Einstellungen und bisherige Ausführungen bleiben erhalten',
+    templates: 'Vorlagen',
+    allTemplates: 'Alle Vorlagen',
   },
   settingsBilling: {
     priceBreakdown: 'Preisaufschlüsselung',
@@ -9781,6 +9789,7 @@ export default {
     projectUnavailable: 'Projekt nicht verfügbar',
     channelPlaceholder: 'Kanal',
     loadingName: 'Wird geladen…',
+    openFilters: 'Aufgabenfilter öffnen',
   },
   projectsView: {
     assignedToMe: 'Mir zugewiesen',
