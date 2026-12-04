@@ -85,6 +85,8 @@ defineRoutes(
       (): EmailConnectionProviders => ({
         gmail: true,
         outlook: true,
+        // The demo has no IMAP enrollment, so the selector does not offer it.
+        imap: false,
       })
     );
 
