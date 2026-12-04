@@ -60,7 +60,9 @@ export function PublicBookingProfile(props: {
               <div class="min-w-0">
                 <h3 class="break-words font-semibold">{event.title}</h3>
                 <p class="mt-2 break-words text-xs text-ink-muted">
-                  {t('scheduling.amountMinutes', { count: event.durationMinutes })}{' '}
+                  {t('scheduling.amountMinutes', {
+                    count: event.durationMinutes,
+                  })}{' '}
                   · {meetingPlaceLabel(event)}
                 </p>
                 <Show when={event.description}>
