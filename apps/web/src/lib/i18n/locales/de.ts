@@ -3937,8 +3937,7 @@ export default {
     reupload: 'Erneut hochladen',
     reuploadWhich: 'Ein Dokument ersetzen',
     replaceNamed: '{{name}} ersetzen…',
-    documentReplaced:
-      'Dokument ersetzt. Unterzeichnende beginnen über neue Links von vorn.',
+    documentReplaced: 'Dokument ersetzt. Die Unterzeichnenden haben per E-Mail neue Links erhalten und beginnen von vorn.',
     auditCertificate: 'Prüfzertifikat',
     markSignedOffline: 'Als offline unterschrieben markieren',
     offlineTitle: '„{{title}}“ als offline unterschrieben markieren?',
@@ -3950,8 +3949,7 @@ export default {
       'Alle Signaturlinks funktionieren nicht mehr, und bisher gesammelte Unterschriften zählen nicht mehr. Dies kann nicht rückgängig gemacht werden.',
     actionFailed: 'Das hat nicht funktioniert. Versuchen Sie es erneut.',
     chooseFromDrive: 'Aus Drive auswählen',
-    driveHint:
-      'Wählen Sie PDFs, die Sie bereits in Macro haben. Andere Formate können noch nicht unterschrieben werden.',
+    driveHint: 'Wählen Sie PDFs oder Word-Dokumente, die Sie bereits in Macro haben. Ein Word-Dokument wird als PDF-Fassung hinzugefügt; andere Formate können noch nicht unterschrieben werden.',
     driveSearch: 'Ihre Dokumente durchsuchen…',
     driveEmpty: 'Keine Dokumente gefunden',
     driveAdd: {
@@ -3978,8 +3976,7 @@ export default {
       'Eine unterzeichnende Person in diesem Paket hat kein Signaturfeld. Platzieren Sie zuerst ihre Felder und führen Sie dann zusammen.',
     placementNotSaved:
       'Ihre Feldplatzierung konnte nicht gespeichert werden. Öffnen Sie den Entwurf und platzieren Sie die Felder erneut.',
-    loadFailed:
-      'Die in diesem Browser gespeicherten Verträge können nicht gelesen werden. Daher wird nichts angezeigt und nichts kann geändert werden. Sie bleiben unverändert erhalten.',
+    loadFailed: 'Ihre Pakete konnten nicht geladen werden. Prüfen Sie Ihre Verbindung; diese Seite versucht es weiter.',
     replaceLosesSignature:
       'Dem überarbeiteten Dokument fehlt die Seite für das Signaturfeld einer unterzeichnenden Person. Verwenden Sie eine Fassung mit denselben Seiten oder annullieren Sie dieses Paket und senden Sie ein neues.',
     logVerified:
@@ -4055,12 +4052,12 @@ export default {
       '{{actor}} hat „{{title}}“ mit diesem Paket zusammengeführt',
     activityOverridden:
       '{{actor}} hat das Paket als offline unterschrieben markiert',
-    stepSetUp: '1 · Einrichten',
+    stepSetUp: 'Einrichten',
     stepPlaceFields: '2 · Felder platzieren',
     stepReview: '3 · Prüfen und senden',
     packetTitle: 'Pakettitel',
     packetTitlePlaceholder: 'Rahmenvertrag Acme',
-    documentsHint: 'werden gemeinsam in dieser Reihenfolge unterschrieben',
+    documentsHint: 'Werden gemeinsam in dieser Reihenfolge unterschrieben',
     uploadPdf: 'PDF hochladen',
     noDocuments:
       'Laden Sie die zu unterschreibenden PDFs hoch. Sie werden gemeinsam als ein Paket unterschrieben.',
@@ -4079,8 +4076,7 @@ export default {
     removeRecipient: 'Empfänger entfernen',
     addRecipient: 'Empfänger hinzufügen',
     youCountersign: 'Sie · unterschreiben zuletzt',
-    sequentialHint:
-      'Jede unterzeichnende Person wird eingeladen, sobald alle vor ihr unterschrieben haben. Schalten Sie die Reihenfolge aus, um alle gleichzeitig einzuladen.',
+    sequentialHint: 'Jede unterzeichnende Person wird eingeladen, sobald alle vor ihr unterschrieben haben.',
     parallelHint:
       'Alle Unterzeichnenden werden gleichzeitig eingeladen und können in beliebiger Reihenfolge unterschreiben.',
     livesIn: 'Liegt in',
@@ -4157,8 +4153,7 @@ export default {
       other: 'Erinnert alle {{count}} Tage',
     },
     sent: 'Paket gesendet',
-    sentSubtext:
-      'Kopieren Sie den Signaturlink aus dem Paket, um ihn zu teilen.',
+    sentSubtext: 'Die Empfänger erhalten per E-Mail einen Link zum Unterschreiben, sobald sie an der Reihe sind. Antworten gehen an Sie.',
     sendFailed: 'Das Paket konnte nicht gesendet werden',
     sentYou: {
       one: '{{sender}} hat Ihnen {{count}} Dokument zur Unterschrift gesendet',
@@ -4217,10 +4212,8 @@ export default {
       'Dies wird Ihre rechtsverbindliche Unterschrift für jedes Signaturfeld in diesem Paket.',
     adoptAndSign: 'Festlegen und unterschreiben',
     signedTitle: 'Sie sind fertig',
-    signedBodyCompleted:
-      'Alle haben unterschrieben. Der Absender hat das fertige Paket und sein Prüfzertifikat.',
-    signedBodyWaiting:
-      'Ihre Unterschrift ist erfasst. Das Paket ist abgeschlossen, sobald alle unterschrieben haben.',
+    signedBodyCompleted: 'Alle haben unterschrieben. Jede Partei erhält per E-Mail einen Link zum abgeschlossenen Paket und seinem Abschlusszertifikat.',
+    signedBodyWaiting: 'Ihre Unterschrift ist erfasst. Sobald alle unterschrieben haben, erhalten Sie per E-Mail einen Link zum abgeschlossenen Paket.',
     declinedTitle: 'Sie haben die Unterschrift abgelehnt',
     declinedBody:
       'Der Absender wurde informiert. Sie können diese Seite schließen.',
@@ -4268,6 +4261,47 @@ export default {
     certificateEventLog: 'Ereignisprotokoll',
     certificateFooter:
       'Automatisch aus dem Ereignisprotokoll des Pakets erstellt. Jeder Eintrag ist mit dem vorherigen verkettet, sodass das Ändern oder Entfernen eines früheren Eintrags jeden nachfolgenden Hash ungültig macht.',
+    setUpNotice: 'Es wird nichts gesendet, bevor Sie das Paket geprüft und gesendet haben.',
+    loadingPackets: 'Pakete werden geladen…',
+    packetsCapped: 'Es werden Ihre 2.000 neuesten Pakete angezeigt. Ältere sind hier nicht aufgeführt.',
+    reminderSent: 'Erinnerung per E-Mail an die Unterzeichnenden gesendet, die an der Reihe sind',
+    rateLimited: 'Zu viele Anfragen in kurzer Zeit. Warten Sie eine Minute und versuchen Sie es dann erneut.',
+    invalidInput: 'Eine Eingabe ist zu lang oder nicht zulässig. Kürzen Sie sie und versuchen Sie es erneut.',
+    packetLoadFailed: 'Dieses Paket konnte nicht geladen werden. Versuchen Sie es erneut.',
+    uploadWrongType: 'Wählen Sie ein PNG- oder JPEG-Bild.',
+    linkFailed: 'Der Signaturlink konnte nicht erstellt werden. Versuchen Sie es erneut.',
+    activityLinkIssued: '{{actor}} hat einen Signaturlink für {{name}} kopiert',
+    activityMailUndelivered: 'Eine E-Mail an {{name}} konnte nicht zugestellt werden',
+    packetSteps: 'Schritte',
+    untitledPacket: 'Unbenanntes Paket',
+    dropTitle: 'Zu unterschreibende PDFs hier ablegen',
+    dropBody: 'Mehrere PDFs werden gemeinsam als ein Paket unterschrieben.',
+    dropToAdd: 'PDF hier ablegen, um es hinzuzufügen',
+    documentTooLargeNamed: '{{name}} ist zu groß. Ein Paket nimmt PDFs bis 25 MB auf.',
+    signingOrder: 'Reihenfolge der Unterschriften',
+    signInOrder: 'Der Reihe nach',
+    signAllAtOnce: 'Alle gleichzeitig',
+    addMyself: 'Mich als unterzeichnende Person hinzufügen',
+    removeYourself: 'Mich als unterzeichnende Person entfernen',
+    youBadge: 'Sie',
+    youSignLast: 'Unterschreibt zuletzt',
+    youSignInApp: 'Unterschreibt direkt in Macro',
+    packetSettings: 'Einstellungen',
+    settingDatabase: 'Datenbank',
+    settingExpires: 'Läuft ab',
+    settingReminders: 'Erinnerungen',
+    companyAdd: 'Unternehmen hinzufügen',
+    waitForUploads: 'Warten Sie, bis die Dokumente hochgeladen sind.',
+    completedPacket: 'Abgeschlossen',
+    completedPacketOn: 'Abgeschlossen am {{date}}',
+    linkLoadFailedTitle: 'Diese Seite konnte nicht geladen werden',
+    linkLoadFailedBody: 'Macro war nicht erreichbar, um Ihren Link zu öffnen. Prüfen Sie Ihre Verbindung und versuchen Sie es dann erneut. Ihr Link bleibt unverändert.',
+    possiblySignedTitle: 'Ihre Unterschrift ist möglicherweise schon erfasst',
+    possiblySignedBody: 'Die Verbindung brach ab, während Sie abgeschlossen haben, und dieser Link funktioniert seitdem nicht mehr. Das geschieht, sobald eine Unterschrift erfasst ist. Suchen Sie in Ihren E-Mails nach der abgeschlossenen Ausfertigung, oder fragen Sie beim Absender nach, ob Ihre Unterschrift angekommen ist.',
+    signerCount: {
+      one: '{{count}} unterzeichnende Person',
+      other: '{{count}} Unterzeichnende',
+    },
   },
   crm: {
     accessDenied: 'Sie haben keinen Zugriff auf CRM',
