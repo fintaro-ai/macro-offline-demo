@@ -219,7 +219,7 @@ export function BookingCard(props: {
               <X class="size-4" />{' '}
               {props.booking.status === 'pending'
                 ? t('scheduling.decline')
-                : t('scheduling.cancel')}
+                : t('scheduling.cancelBookingAction')}
             </Item>
           </Group>
         </Show>

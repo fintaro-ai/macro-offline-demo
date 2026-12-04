@@ -158,7 +158,7 @@ export function AvailabilityCalendar(props: {
                   props.onSelectWeekday(day(), event.currentTarget)
                 }
               >
-                <span>{label.slice(0, 3)}</span>
+                <span>{weekdayName(day(), 'short')}</span>
                 <span
                   class="text-[10px] capitalize"
                   classList={{
@@ -169,7 +169,7 @@ export function AvailabilityCalendar(props: {
                       props.weekdayStates[day()] === 'unset',
                   }}
                 >
-                  {props.weekdayStates[day()]}
+                  {availabilityStateLabel(props.weekdayStates[day()])}
                 </span>
               </button>
             )}

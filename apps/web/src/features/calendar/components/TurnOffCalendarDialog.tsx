@@ -10,6 +10,9 @@ export interface TurnOffCalendarTarget {
   emailAddress: string;
 }
 
+/** Splits the translated body around the address, which keeps its own color. */
+const EMAIL_MARK = '\u0000';
+
 /**
  * Confirms turning calendar off for one inbox and runs the disable. Shared by
  * the connected-accounts settings row and the calendar view's settings menu so
@@ -53,9 +56,18 @@ export function TurnOffCalendarDialog(props: {
         </Panel.Header>
         <Panel.Body class="p-6 font-sans flex flex-col gap-3">
           <Dialog.Description class="text-ink-muted text-sm/tight font-normal">
-            {t('calendarSettings.turnOffBody', {
-              email: props.target?.emailAddress ?? '',
-            })}
+            {(() => {
+              const [before, after = ''] = t('calendarSettings.turnOffBody', {
+                email: EMAIL_MARK,
+              }).split(EMAIL_MARK);
+              return (
+                <>
+                  {before}
+                  <span class="text-ink">{props.target?.emailAddress}</span>
+                  {after}
+                </>
+              );
+            })()}
           </Dialog.Description>
           <Show when={disableCalendar.isPending}>
             <p role="status" class="text-sm text-ink-muted">

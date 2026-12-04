@@ -289,6 +289,7 @@ export default {
     useAutoConfirmation: 'Automatische Bestätigung verwenden',
     nameEmailCollected: 'Name und E-Mail-Adresse werden immer abgefragt.',
     cancel: 'Abbrechen',
+    cancelBookingAction: 'Absagen',
     back: 'Zurück',
     saving: 'Wird gespeichert…',
     next: 'Weiter',

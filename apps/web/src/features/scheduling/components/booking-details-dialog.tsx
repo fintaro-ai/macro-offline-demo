@@ -378,7 +378,7 @@ export function BookingDetailsDialog(props: {
               >
                 {props.booking.status === 'pending'
                   ? t('scheduling.decline')
-                  : t('scheduling.cancel')}
+                  : t('scheduling.cancelBookingAction')}
               </Button>
               <Show when={!past() && props.booking.status !== 'failed'}>
                 <Button
