@@ -317,6 +317,7 @@ it('shows the live price alongside the fixed label when a quote is paid', () => 
       onCancel={noop}
       onSubmit={noop}
       onRetryStart={noop}
+      onResume={noop}
       onEdit={noop}
       onBilling={noop}
     />
