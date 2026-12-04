@@ -1,12 +1,15 @@
 // The Live-Agent panel: ask the agent to show or do something, pick one of
 // its suggestions, or start the tour or a chapter. It closes while the agent
-// works, so the screen is free for its cursor.
+// works, so the screen is free for its cursor. A request can also be spoken:
+// the microphone (../../voice) turns speech into text in this browser.
 import { t } from '@app/lib/i18n';
 import PaperPlaneIcon from '@icon/system/regular/paper-plane-right.svg';
 import PlayIcon from '@icon/system/regular/play.svg';
 import { ActionDialogShell, Button, Dialog, Input } from '@ui';
 import { createSignal, For, Show } from 'solid-js';
 import { detach } from '../../runtime/timing';
+import { createVoiceInputState } from '../../voice/create-voice-input';
+import { VoiceButton } from '../../voice/voice-button';
 import { usePersona } from '../persona/context';
 import { PersonaAvatar } from '../persona/persona-avatar';
 import { useLiveAgent } from './context';
@@ -33,6 +36,25 @@ export function AgentPanel() {
   };
   const ask = (text: string) => detach(send(text), 'the live agent request');
 
+  // One spoken request at a time: its final text is sent like a typed one and
+  // the microphone closes, because the panel closes while the agent works.
+  const voice = createVoiceInputState({
+    options: () => ({ language: 'auto', model: 'fast' }),
+    onFinal: (final) => {
+      queueMicrotask(() => voice.cancel());
+      ask(final.text);
+    },
+  });
+  /** The words being spoken show in the field until they are sent. */
+  const shownRequest = () => voice.partial()?.text ?? request();
+
+  /** The role always says it is an AI; a role that already does is not doubled. */
+  const declaredRole = () => {
+    const ai = t('demo.fintaroAiLabel');
+    const role = t(persona().roleKey);
+    return role.startsWith(ai) ? role : `${ai} · ${role}`;
+  };
+
   const suggestions = () => {
     const offered = agent.state.lastAnswer?.suggestions ?? [];
     return offered.length > 0 ? offered : agent.suggestions();
@@ -57,7 +79,7 @@ export function AgentPanel() {
                   data-demo-ai-label
                   class="rounded-full bg-hover px-2 py-0.5 text-xs font-medium text-ink-muted"
                 >
-                  {t('demo.fintaroAiLabel')} · {t(persona().roleKey)}
+                  {declaredRole()}
                 </span>
               </span>
             </ActionDialogShell.Title>
@@ -104,7 +126,7 @@ export function AgentPanel() {
               size="lg"
               aria-label={t('demo.agentInputLabel')}
               placeholder={t('demo.agentInputPlaceholder')}
-              value={request()}
+              value={shownRequest()}
               onInput={(event) => setRequest(event.currentTarget.value)}
               disabled={asking()}
             />
@@ -117,6 +139,8 @@ export function AgentPanel() {
               {t('demo.agentSend')}
             </Button>
           </form>
+
+          <VoiceButton voice={voice} transcript={false} />
 
           <section class="flex flex-col gap-2">
             <h3 class="text-[13px] font-medium text-ink">

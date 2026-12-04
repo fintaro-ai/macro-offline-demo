@@ -4,8 +4,9 @@ Speech to text that runs entirely in the visitor's browser, in German and
 English: a microphone button, live partial text while someone speaks and a
 final text per utterance. No audio and no text leaves the page. It never
 uses the browser's own speech recognition, which in Chrome sends the audio to
-a server. Built for the Live-Agent panel, which passes final texts to
-`window.__MACRO_DEMO__.agent.ask(text)`; nothing here is wired to it yet.
+a server. The Live-Agent panel (`../agent/ui/agent-panel.tsx`) mounts the
+microphone button: the words show in the request field while they are spoken,
+and each final text is sent to the agent like a typed request.
 
 Nothing loads until the microphone is turned on: importing this folder costs
 a few kilobytes, and the model, its runtime and the workers start with the

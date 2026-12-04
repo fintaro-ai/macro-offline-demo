@@ -331,7 +331,8 @@ controls section and how its answers reach the AI chat.
 ### Local speech input
 
 `voice/` turns speech into text in the browser, in German and English, for
-the Live-Agent: `createVoiceInput({ language, model })` with live partial
+the Live-Agent, whose panel has the microphone button (a spoken request is
+sent like a typed one): `createVoiceInput({ language, model })` with live partial
 text and a final text per utterance, a Solid primitive and a microphone
 button (`VoiceButton`). Whisper runs through ONNX Runtime Web (WebGPU for
 the encoder where the browser has it, WebAssembly otherwise) in two workers;

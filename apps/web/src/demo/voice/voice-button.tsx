@@ -190,7 +190,7 @@ export function VoiceButton(props: {
             )}
           </Match>
           <Match when={state() === 'ready' || state() === 'idle'}>
-            <span class="min-w-0 truncate text-ink-muted">
+            <span class="min-w-0 text-ink-muted">
               {t('demo.voiceLocalNote')}
             </span>
           </Match>
