@@ -146,6 +146,13 @@ export const brandKitSchema = z.object({
       dontList: z.array(z.string()).optional(),
     })
     .optional(),
+  demo: z
+    .object({
+      preset: z.string().optional(),
+      hide: z.array(z.string()).optional(),
+      show: z.array(z.string()).optional(),
+    })
+    .optional(),
   extras: z.record(z.string(), z.unknown()).optional(),
   createdAt: z.string(),
   updatedAt: z.string(),

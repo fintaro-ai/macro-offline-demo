@@ -127,6 +127,15 @@ export type BrandKit = {
     doList?: string[];
     dontList?: string[];
   };
+  /**
+   * What the demo shows while the kit is applied (`src/demo/settings`): a
+   * preset and its own switches. A choice the presenter made by hand wins.
+   */
+  demo?: {
+    preset?: string;
+    hide?: string[];
+    show?: string[];
+  };
   /** free-form extras the importer found (raw CSS vars, detected fonts) */
   extras?: Record<string, unknown>;
   createdAt: string;

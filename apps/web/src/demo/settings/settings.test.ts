@@ -3,8 +3,10 @@ import type { PartialDictionary } from '../../lib/i18n/dictionary';
 import de from '../../lib/i18n/locales/de';
 import en from '../../lib/i18n/locales/en';
 import { AGENT_COMMANDS } from '../agent/commands';
-import { AGENT_CHAPTERS } from '../agent/scripts';
+import { AGENT_CHAPTERS, chaptersFor } from '../agent/scripts';
 import { DEMO_STORAGE_PREFIX } from '../store/meta';
+import { readKit } from '../studio/engine/schema';
+import fintaroKit from '../studio/presets/fintaro-workspace.json';
 import {
   demoChapterOffered,
   demoCommandOffered,
@@ -59,8 +61,11 @@ import {
   renameDemoCustomSet,
   resetDemoChoice,
   saveDemoCustomSet,
+  DEMO_SETTINGS_REOPEN_KEY,
+  demoSettingsReopened,
   setDemoPartShown,
   setDemoSettingsReloader,
+  takeDemoSettingsReopen,
 } from './state';
 
 const GERMAN: PartialDictionary = de;
@@ -657,5 +662,53 @@ describe('the running page’s choice', () => {
     resetDemoChoice();
     followDemoKit({ id: 'kit-c', demo: { hide: ['mail'] } });
     expect(demoChoice().hidden).toEqual(['mail']);
+  });
+
+  it('leaves the route of a part that was just hidden for the start page', () => {
+    location.hash = '#/companies/pipeline/p-1';
+    setDemoPartShown('mail', false);
+    expect(location.hash).toBe('#/companies/pipeline/p-1');
+    setDemoPartShown('crm', false);
+    expect(location.hash).toBe('#/home');
+    location.hash = '';
+  });
+
+  it('stops offering the live agent chapters of a hidden part', () => {
+    const all = chaptersFor(false).map((chapter) => chapter.id);
+    expect(all).toContain('crm');
+    setDemoPartShown('crm', false);
+    const offered = chaptersFor(false).map((chapter) => chapter.id);
+    expect(offered).not.toContain('crm');
+    expect(offered).toHaveLength(all.length - 1);
+  });
+
+  it('reloads once when the live agent is switched', () => {
+    setDemoPartShown('demo-agent', false);
+    expect(demoReloadPending()).toBe(true);
+    vi.runAllTimers();
+    expect(reloads).toBe(1);
+  });
+
+  it('reopens the controls once after a reload they asked for', () => {
+    expect(takeDemoSettingsReopen()).toBe(false);
+    sessionStorage.setItem(DEMO_SETTINGS_REOPEN_KEY, '1');
+    expect(takeDemoSettingsReopen()).toBe(true);
+    expect(demoSettingsReopened()).toBe(true);
+    expect(takeDemoSettingsReopen()).toBe(false);
+  });
+});
+
+describe('a kit’s demo choice', () => {
+  it('is part of the kit format and survives parsing', () => {
+    const kit = readKit({
+      ...fintaroKit,
+      demo: { preset: 'sales', hide: ['crm'], show: ['agents'] },
+    });
+    expect(kit?.demo).toEqual({
+      preset: 'sales',
+      hide: ['crm'],
+      show: ['agents'],
+    });
+    expect(readKit(fintaroKit)?.demo).toBeUndefined();
   });
 });
