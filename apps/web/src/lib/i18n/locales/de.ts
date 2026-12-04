@@ -3931,7 +3931,8 @@ export default {
     reupload: 'Erneut hochladen',
     reuploadWhich: 'Ein Dokument ersetzen',
     replaceNamed: '{{name}} ersetzen…',
-    documentReplaced: 'Dokument ersetzt. Die Unterzeichnenden haben per E-Mail neue Links erhalten und beginnen von vorn.',
+    documentReplaced:
+      'Dokument ersetzt. Die Unterzeichnenden haben per E-Mail neue Links erhalten und beginnen von vorn.',
     auditCertificate: 'Prüfzertifikat',
     markSignedOffline: 'Als offline unterschrieben markieren',
     offlineTitle: '„{{title}}“ als offline unterschrieben markieren?',
@@ -3943,7 +3944,8 @@ export default {
       'Alle Signaturlinks funktionieren nicht mehr, und bisher gesammelte Unterschriften zählen nicht mehr. Dies kann nicht rückgängig gemacht werden.',
     actionFailed: 'Das hat nicht funktioniert. Versuchen Sie es erneut.',
     chooseFromDrive: 'Aus Drive auswählen',
-    driveHint: 'Wählen Sie PDFs oder Word-Dokumente, die Sie bereits in Macro haben. Ein Word-Dokument wird als PDF-Fassung hinzugefügt; andere Formate können noch nicht unterschrieben werden.',
+    driveHint:
+      'Wählen Sie PDFs oder Word-Dokumente, die Sie bereits in Macro haben. Ein Word-Dokument wird als PDF-Fassung hinzugefügt; andere Formate können noch nicht unterschrieben werden.',
     driveSearch: 'Ihre Dokumente durchsuchen…',
     driveEmpty: 'Keine Dokumente gefunden',
     driveAdd: {
@@ -3970,7 +3972,8 @@ export default {
       'Eine unterzeichnende Person in diesem Paket hat kein Signaturfeld. Platzieren Sie zuerst ihre Felder und führen Sie dann zusammen.',
     placementNotSaved:
       'Ihre Feldplatzierung konnte nicht gespeichert werden. Öffnen Sie den Entwurf und platzieren Sie die Felder erneut.',
-    loadFailed: 'Ihre Pakete konnten nicht geladen werden. Prüfen Sie Ihre Verbindung; diese Seite versucht es weiter.',
+    loadFailed:
+      'Ihre Pakete konnten nicht geladen werden. Prüfen Sie Ihre Verbindung; diese Seite versucht es weiter.',
     replaceLosesSignature:
       'Dem überarbeiteten Dokument fehlt die Seite für das Signaturfeld einer unterzeichnenden Person. Verwenden Sie eine Fassung mit denselben Seiten oder annullieren Sie dieses Paket und senden Sie ein neues.',
     logVerified:
@@ -4061,7 +4064,8 @@ export default {
     recipientRole: 'Rolle',
     removeRecipient: 'Empfänger entfernen',
     addRecipient: 'Empfänger hinzufügen',
-    sequentialHint: 'Jede unterzeichnende Person wird eingeladen, sobald alle vor ihr unterschrieben haben.',
+    sequentialHint:
+      'Jede unterzeichnende Person wird eingeladen, sobald alle vor ihr unterschrieben haben.',
     parallelHint:
       'Alle Unterzeichnenden werden gleichzeitig eingeladen und können in beliebiger Reihenfolge unterschreiben.',
     livesIn: 'Liegt in',
@@ -4135,7 +4139,8 @@ export default {
       other: 'Erinnert alle {{count}} Tage',
     },
     sent: 'Paket gesendet',
-    sentSubtext: 'Die Empfänger erhalten per E-Mail einen Link zum Unterschreiben, sobald sie an der Reihe sind. Antworten gehen an Sie.',
+    sentSubtext:
+      'Die Empfänger erhalten per E-Mail einen Link zum Unterschreiben, sobald sie an der Reihe sind. Antworten gehen an Sie.',
     sendFailed: 'Das Paket konnte nicht gesendet werden',
     sentYou: {
       one: '{{sender}} hat Ihnen {{count}} Dokument zur Unterschrift gesendet',
@@ -4194,8 +4199,10 @@ export default {
       'Dies wird Ihre rechtsverbindliche Unterschrift für jedes Signaturfeld in diesem Paket.',
     adoptAndSign: 'Festlegen und unterschreiben',
     signedTitle: 'Sie sind fertig',
-    signedBodyCompleted: 'Alle haben unterschrieben. Jede Partei erhält per E-Mail einen Link zum abgeschlossenen Paket und seinem Abschlusszertifikat.',
-    signedBodyWaiting: 'Ihre Unterschrift ist erfasst. Sobald alle unterschrieben haben, erhalten Sie per E-Mail einen Link zum abgeschlossenen Paket.',
+    signedBodyCompleted:
+      'Alle haben unterschrieben. Jede Partei erhält per E-Mail einen Link zum abgeschlossenen Paket und seinem Abschlusszertifikat.',
+    signedBodyWaiting:
+      'Ihre Unterschrift ist erfasst. Sobald alle unterschrieben haben, erhalten Sie per E-Mail einen Link zum abgeschlossenen Paket.',
     declinedTitle: 'Sie haben die Unterschrift abgelehnt',
     declinedBody:
       'Der Absender wurde informiert. Sie können diese Seite schließen.',
@@ -4243,23 +4250,32 @@ export default {
     certificateEventLog: 'Ereignisprotokoll',
     certificateFooter:
       'Automatisch aus dem Ereignisprotokoll des Pakets erstellt. Jeder Eintrag ist mit dem vorherigen verkettet, sodass das Ändern oder Entfernen eines früheren Eintrags jeden nachfolgenden Hash ungültig macht.',
-    setUpNotice: 'Es wird nichts gesendet, bevor Sie das Paket geprüft und gesendet haben.',
+    setUpNotice:
+      'Es wird nichts gesendet, bevor Sie das Paket geprüft und gesendet haben.',
     loadingPackets: 'Pakete werden geladen…',
-    packetsCapped: 'Es werden Ihre 2.000 neuesten Pakete angezeigt. Ältere sind hier nicht aufgeführt.',
-    reminderSent: 'Erinnerung per E-Mail an die Unterzeichnenden gesendet, die an der Reihe sind',
-    rateLimited: 'Zu viele Anfragen in kurzer Zeit. Warten Sie eine Minute und versuchen Sie es dann erneut.',
-    invalidInput: 'Eine Eingabe ist zu lang oder nicht zulässig. Kürzen Sie sie und versuchen Sie es erneut.',
-    packetLoadFailed: 'Dieses Paket konnte nicht geladen werden. Versuchen Sie es erneut.',
+    packetsCapped:
+      'Es werden Ihre 2.000 neuesten Pakete angezeigt. Ältere sind hier nicht aufgeführt.',
+    reminderSent:
+      'Erinnerung per E-Mail an die Unterzeichnenden gesendet, die an der Reihe sind',
+    rateLimited:
+      'Zu viele Anfragen in kurzer Zeit. Warten Sie eine Minute und versuchen Sie es dann erneut.',
+    invalidInput:
+      'Eine Eingabe ist zu lang oder nicht zulässig. Kürzen Sie sie und versuchen Sie es erneut.',
+    packetLoadFailed:
+      'Dieses Paket konnte nicht geladen werden. Versuchen Sie es erneut.',
     uploadWrongType: 'Wählen Sie ein PNG- oder JPEG-Bild.',
-    linkFailed: 'Der Signaturlink konnte nicht erstellt werden. Versuchen Sie es erneut.',
+    linkFailed:
+      'Der Signaturlink konnte nicht erstellt werden. Versuchen Sie es erneut.',
     activityLinkIssued: '{{actor}} hat einen Signaturlink für {{name}} kopiert',
-    activityMailUndelivered: 'Eine E-Mail an {{name}} konnte nicht zugestellt werden',
+    activityMailUndelivered:
+      'Eine E-Mail an {{name}} konnte nicht zugestellt werden',
     packetSteps: 'Schritte',
     untitledPacket: 'Unbenanntes Paket',
     dropTitle: 'Zu unterschreibende PDFs hier ablegen',
     dropBody: 'Mehrere PDFs werden gemeinsam als ein Paket unterschrieben.',
     dropToAdd: 'PDF hier ablegen, um es hinzuzufügen',
-    documentTooLargeNamed: '{{name}} ist zu groß. Ein Paket nimmt PDFs bis 25 MB auf.',
+    documentTooLargeNamed:
+      '{{name}} ist zu groß. Ein Paket nimmt PDFs bis 25 MB auf.',
     signingOrder: 'Reihenfolge der Unterschriften',
     signInOrder: 'Der Reihe nach',
     signAllAtOnce: 'Alle gleichzeitig',
@@ -4277,9 +4293,11 @@ export default {
     completedPacket: 'Abgeschlossen',
     completedPacketOn: 'Abgeschlossen am {{date}}',
     linkLoadFailedTitle: 'Diese Seite konnte nicht geladen werden',
-    linkLoadFailedBody: 'Macro war nicht erreichbar, um Ihren Link zu öffnen. Prüfen Sie Ihre Verbindung und versuchen Sie es dann erneut. Ihr Link bleibt unverändert.',
+    linkLoadFailedBody:
+      'Macro war nicht erreichbar, um Ihren Link zu öffnen. Prüfen Sie Ihre Verbindung und versuchen Sie es dann erneut. Ihr Link bleibt unverändert.',
     possiblySignedTitle: 'Ihre Unterschrift ist möglicherweise schon erfasst',
-    possiblySignedBody: 'Die Verbindung brach ab, während Sie abgeschlossen haben, und dieser Link funktioniert seitdem nicht mehr. Das geschieht, sobald eine Unterschrift erfasst ist. Suchen Sie in Ihren E-Mails nach der abgeschlossenen Ausfertigung, oder fragen Sie beim Absender nach, ob Ihre Unterschrift angekommen ist.',
+    possiblySignedBody:
+      'Die Verbindung brach ab, während Sie abgeschlossen haben, und dieser Link funktioniert seitdem nicht mehr. Das geschieht, sobald eine Unterschrift erfasst ist. Suchen Sie in Ihren E-Mails nach der abgeschlossenen Ausfertigung, oder fragen Sie beim Absender nach, ob Ihre Unterschrift angekommen ist.',
     signerCount: {
       one: '{{count}} unterzeichnende Person',
       other: '{{count}} Unterzeichnende',
