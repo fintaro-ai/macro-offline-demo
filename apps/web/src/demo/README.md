@@ -554,7 +554,8 @@ entry point must do the same or check `DEMO_TOOLS`.
   `fx/pose.ts`, `runtime/hands.ts`, `ui/cursor.tsx`, `ui/agent.css`): a
   rounded arrow in the accent colour with the app's control shadow, and a
   name tag in the accent button's colours (its ink is the app's contrast
-  choice for any kit colour), always with the AI label ("Fintaro · KI").
+  choice for any kit colour), always with the AI label ("Fintaro · KI");
+  at the window's right edge the tag turns to the pointer's left.
   Its pose shows as shape (`data-pose` on the cursor): idle breathes and
   drifts, moving lifts and leans into the way, hover gathers, press
   squashes and springs back, typing steps aside, thinking sways with the
@@ -573,12 +574,13 @@ entry point must do the same or check `DEMO_TOOLS`.
   corrects (only the pointer goes there: hover and press happen on the
   target), at most once in five approaches; a long text gets at most two
   wrong neighbouring keys in mid-word, typed, noticed and taken back with
-  Backspace. After each slip the field must hold what it held before, else
+  Backspace (checked: an editor that ignores the key, as the phone's reply
+  editor does, gets the browser's own delete). After each slip the field must hold what it held before, else
   it is repaired and the run plays no more mistakes; the e2e compares what
   every field held with and without mistakes. None are played above 2x,
   with `?demo-fast`, with `prefers-reduced-motion`, when tests switch them
   off (`agent.motion({ mistakes: false })`, set by `agent-e2e.ts` unless
-  `--mistakes`), in short texts (under 12 characters), or in password,
+  `--mistakes`, which also leaves out `?demo-fast`), in short texts (under 12 characters), or in password,
   code, address, number, search and completing fields.
 - **Never still for long**: a request is taken up at once (the panel makes
   way, the cursor lifts off with a thinking sign and the bubble streams the
