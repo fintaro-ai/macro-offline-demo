@@ -162,7 +162,7 @@ python3 -m http.server 3006 -d /tmp/demo-serve   # http://localhost:3006/app/
 | `?demo-reset` | Demo-Daten neu anlegen, angemeldet als Lena Hofer |
 | `?demo-start=onboarding` | Neue Mitarbeiterin durchläuft das echte Onboarding |
 | `?demo-start=signed-out` | Echte Login-Seite |
-| `?demo-locale=de` / `en` | Sprache und Demo-Daten wählen |
+| `?demo-locale=de` / `en` | Sprache und Demo-Daten wählen; ohne den Parameter folgt der erste Besuch der Browsersprache (Deutsch bei deutschem Browser, sonst Englisch) |
 | `?demo-fast` | Ohne simulierte Wartezeiten |
 
 Technik und Erweiterung (Router, Store, GraphQL, Websockets, Seeds): [`apps/web/src/demo/README.md`](../../apps/web/src/demo/README.md).

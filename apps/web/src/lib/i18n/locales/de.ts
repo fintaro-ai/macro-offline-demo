@@ -5773,9 +5773,9 @@ export default {
     refresh: 'Aktualisieren',
   },
   demo: {
-    externalLinkBlocked: 'Externe Links sind in dieser Demo deaktiviert',
+    externalLinkBlocked: 'Links zu anderen Websites öffnen sich hier nicht',
     externalLinkBlockedDescription:
-      'Die Demo läuft offline, daher verlässt nichts diese Seite.',
+      'Diese Seite läuft offline, daher verlässt nichts die Seite.',
     switchingToGerman: 'Die deutschen Demo-Inhalte werden geladen…',
     switchingToEnglish: 'Die englischen Demo-Inhalte werden geladen…',
     shellTrigger: 'Demo',

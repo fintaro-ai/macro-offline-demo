@@ -42,8 +42,9 @@ Why: the showcase branch (`demo/offline-showcase`) sits on upstream main
   production fields instead.
 - The `channels-calls-notifications` domain now also loads `settings`,
   `external` and `live`, which the showcase left unregistered.
-- The default brand is still Kira (Branding Studio); "Original Macro" is
-  selectable in the start dialog and the demo controls.
+- The default brand is "Original Macro", as on macro main: `bootBrand()`
+  applies a kit only when one was picked in the Branding Studio, which, like
+  the start dialog and the demo controls, needs `?demo-tools`.
 
 ## Not ported yet (on `origin/demo/offline-showcase`)
 
@@ -94,8 +95,9 @@ Checked against the public welcome page and production's feature-flag code
   (`ENABLE_NAVIGATION_UNREAD_COUNTS`, `ENABLE_CRM_LISTS`, `SHOW_DATABASE_SQL`)
   and `enable-microsoft-signup` (production's login offers Google and email
   only) are now overridden to off, so the rail shows unread dots, not numbers.
-- Still different on purpose: the default brand is Kira (colours, fonts, mark,
-  "Welcome to Kira"); pick "Original Macro" for production's look. The rail
-  has a Branding Studio entry and the help menu a demo item.
+- Without `?demo-tools` the brand, rail and help menu are production's: no
+  kit, no Branding Studio entry and no demo item (`DEMO_TOOLS` in
+  `src/demo/tools.ts`). What still differs is listed under "Plain demo versus
+  macro main" in the README's Known gaps.
 - Unknown without a login: which other unreleased flags (`onInDev`,
   `LOCAL_ONLY`) production has rolled out in PostHog; the demo shows them all.

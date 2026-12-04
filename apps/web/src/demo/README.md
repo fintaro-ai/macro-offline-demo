@@ -180,7 +180,8 @@ defineRoutes('dss', (r) => {
   navigates to itself (`location.href = …/auth/login/sso?…`) is fetched from
   the router: answer it with `redirect(demoAppUrl(…))` and the page follows;
   a file answer opens beside the app; anything else, and every third-party
-  destination, is blocked with a toast and recorded as `blocked-navigation`.
+  destination, is blocked with a toast that names no demo (it shows on the
+  plain page too) and recorded as `blocked-navigation`.
 
 ### Seeds and the store
 
@@ -422,14 +423,18 @@ bun src/demo/webmcp/e2e/webmcp-e2e.ts http://localhost:3005/ \
 
 The content locale follows the interface language: German shows the German
 world, every other language the English one. `PUT /auth/user/language` and a
-team language change switch worlds (`switchDemoLocale`, a toast, a reload with
-the same session); each world keeps its own changes. Sign-out stays in the
-page (`/login`), as does SSO.
+team language change switch worlds (`switchDemoLocale`: a reload with the same
+session, announced by a toast only with `?demo-tools`); each world keeps its
+own changes. A first visit's world follows the browser's languages, as macro
+main's interface does (`initialDemoLocale` in `store/meta.ts`): German for a
+German browser, English otherwise. Sign-out stays in the page (`/login`), as
+does SSO.
 
 ### Storage keys
 
 Demo localStorage keys start with `macro-demo:` and IndexedDB databases with
-`macro-demo`; resets and starts keep them and clear everything else.
+`macro-demo`; resets and starts keep them, and `macro-demo-tools`, and clear
+everything else.
 
 | Key | Holds |
 | --- | --- |
@@ -1029,7 +1034,10 @@ no parked mobile dock views (a performance experiment).
   `?demo-tools` (no entry point leads there; suites open them directly).
   Feature flags follow the demo's name rule (`flags.ts`: every `enable-*` on),
   not production's PostHog values, so flagged features can show that
-  production has off. Under this worktree's dev server one Inter font file
+  production has off. Changing the language between German and any other
+  reloads the page once (macro main switches in place), because the content
+  of the other locale's world comes with it. A link to another site shows a
+  toast that it cannot open offline, where macro main would open it. Under this worktree's dev server one Inter font file
   under the shared `node_modules` is refused (403, outside Vite's allowed
   folders); production builds bundle it.
 - The CRM pipeline's table lists nine deals whose companies are not in

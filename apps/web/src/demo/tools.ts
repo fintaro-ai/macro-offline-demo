@@ -4,9 +4,12 @@
  * Branding Studio's entry points, WebMCP and the local-AI panel. Off by
  * default, so the page is macro main and nothing else; `?demo-tools` turns
  * them on and remembers it in localStorage (shared by the origin's tabs),
- * `?demo-tools=off` turns them off again.
+ * `?demo-tools=off` turns them off again. The demo's wipes keep the choice
+ * (`lifecycle.ts`), so it survives `?demo-locale`, `?demo-reset` and
+ * `?demo-start` in the same URL.
  */
-const KEY = 'macro-demo-tools';
+export const DEMO_TOOLS_STORAGE_KEY = 'macro-demo-tools';
+const KEY = DEMO_TOOLS_STORAGE_KEY;
 
 function read(): boolean {
   try {

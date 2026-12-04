@@ -1,7 +1,8 @@
 export default {
-  externalLinkBlocked: 'External links are turned off in this demo',
+  // Shown on the plain page too, so it names no demo.
+  externalLinkBlocked: "Links to other sites can't open here",
   externalLinkBlockedDescription:
-    'The demo runs offline, so nothing leaves this page.',
+    'This page runs offline, so nothing leaves it.',
   switchingToGerman: 'Loading the German demo content…',
   switchingToEnglish: 'Loading the English demo content…',
 
@@ -579,8 +580,7 @@ export default {
   agentRoutinesCreate:
     'It runs every Monday at 8. I give it a name of its own and create it.',
   agentRoutinesRecapCreated: 'Routine created · {{name}} · Mondays at 8',
-  agentRoutinesRun:
-    'Nobody has to wait until Monday: I run it once right now.',
+  agentRoutinesRun: 'Nobody has to wait until Monday: I run it once right now.',
   agentRoutinesRuns:
     'Every run is in the history, with its result. That is how you see what ran while you were in a meeting.',
   agentRoutinesRecapRun: 'Routine run once · result in the history',
@@ -662,7 +662,8 @@ export default {
   agentCommandCreateRoutine: 'Create a routine',
   agentExampleCreateRoutine: 'Create a routine: Monthly KPIs',
   agentParamRoutineTemplate: 'which template',
-  agentReplyCreateRoutine: 'I create the routine “{{template}}” from its template.',
+  agentReplyCreateRoutine:
+    'I create the routine “{{template}}” from its template.',
   agentSayRoutineCreated:
     '“{{template}}” is created and switched on. This is when it runs.',
   agentCommandShareDocument: 'Share a document',
@@ -671,12 +672,13 @@ export default {
   agentParamShareDocument: 'which document',
   agentParamShareChannel: 'which channel',
   agentReplyShareDocument: 'I share “{{document}}” with #{{channel}}.',
-  agentSayShared: 'Shared with #{{channel}}. The channel got a message with the link.',
+  agentSayShared:
+    'Shared with #{{channel}}. The channel got a message with the link.',
   agentCommandShowNotifications: 'Show what is new',
   agentExampleShowNotifications: 'Show my notifications',
-  agentReplyShowNotifications: 'I open your notifications and show what is unread.',
-  agentSayNotifications:
-    'This is what you have not seen yet, newest first.',
+  agentReplyShowNotifications:
+    'I open your notifications and show what is unread.',
+  agentSayNotifications: 'This is what you have not seen yet, newest first.',
 
   agentChapterDatabasesTitle: 'Databases',
   agentChapterDatabasesSummary:
@@ -827,7 +829,8 @@ export default {
     'Email lives in the same workspace as everything else, so a customer’s request never has to be copied anywhere.',
   agentMailInbox:
     'The inbox is sorted by importance: customer requests that need an answer come first, newsletters and notifications wait below.',
-  agentMailOpen: 'The proposal for {{company}} has a new message. I open the thread.',
+  agentMailOpen:
+    'The proposal for {{company}} has a new message. I open the thread.',
   agentMailThread:
     'The whole conversation in one place: our proposal, the questions and the latest request from procurement.',
   agentMailReply: 'I answer {{name}} with a short reply.',
@@ -851,7 +854,8 @@ export default {
     'The channel "{{channel}}" is where sales and customer success coordinate. I open it.',
   agentChannelsQuestion:
     'A colleague is waiting for a decision here. Because it is written in the channel, nobody has to ask twice.',
-  agentChannelsPost: 'I give the decision in two sentences, in the same channel.',
+  agentChannelsPost:
+    'I give the decision in two sentences, in the same channel.',
   agentChannelsSend: 'Enter sends the message, just like in any chat.',
   agentChannelsPosted:
     'The answer is visible to everyone who is part of the channel, now and later.',
@@ -863,7 +867,8 @@ export default {
   agentChannelsRecapReacted: 'Reacted with a thumbs-up',
   agentChannelsThread:
     'Details that only concern a few people belong in a thread. I open the one on the demo appointment.',
-  agentChannelsThreadReply: 'My answer goes into the thread, not into the main channel.',
+  agentChannelsThreadReply:
+    'My answer goes into the thread, not into the main channel.',
   agentChannelsThreadDone:
     'The thread keeps the appointment discussion together, and the channel stays tidy.',
   agentChannelsRecapThread: 'Replied in the thread',
@@ -887,7 +892,8 @@ export default {
     '{{name}} is invited by e-mail and sees the appointment in their own calendar. The address comes from the customer’s last e-mail.',
   agentCalendarCreate: 'One click on Create event sends the invitation.',
   agentCalendarCreated: 'The event is saved and the invitation is on its way.',
-  agentCalendarShow: 'To check it, I move on to next week. The event is in the grid.',
+  agentCalendarShow:
+    'To check it, I move on to next week. The event is in the grid.',
   agentCalendarDone:
     'Nothing had to be copied into a second tool: the appointment, the guest and the customer thread stay together.',
   agentCalendarRecap: 'Event created · {{title}} · {{day}}',
@@ -945,28 +951,35 @@ export default {
   agentExampleReplyMail: 'Reply to the mail from Donautal',
   agentParamReplyCompany: 'Which customer wrote?',
   agentParamReplyText: 'What should the reply say?',
-  agentReplyReplyMail: 'I open the mail from {{company}}, write a short reply and send it.',
-  agentSayReplyMailRead: 'This is the latest thread from {{company}}. I answer it right here.',
-  agentSayReplyMailDone: 'The reply to {{name}} is sent and the thread is under Sent.',
+  agentReplyReplyMail:
+    'I open the mail from {{company}}, write a short reply and send it.',
+  agentSayReplyMailRead:
+    'This is the latest thread from {{company}}. I answer it right here.',
+  agentSayReplyMailDone:
+    'The reply to {{name}} is sent and the thread is under Sent.',
   agentCommandPostChannel: 'Post in a channel',
   agentExamplePostChannel: 'Post in the sales channel: offer is out',
   agentParamPostChannel: 'Which channel?',
   agentParamPostText: 'What should the message say?',
   agentReplyPostChannel: 'I post "{{text}}" in #{{channel}}.',
-  agentSayPostChannel: 'The message is in #{{channel}}, visible to everyone in the channel.',
+  agentSayPostChannel:
+    'The message is in #{{channel}}, visible to everyone in the channel.',
   agentCommandCreateEvent: 'Create an event',
   agentExampleCreateEvent: 'Create an event with Donautal next week',
   agentParamEventGuest: 'Which customer should be invited?',
   agentParamEventDate: 'On which day?',
   agentParamEventTitle: 'What is the event called?',
-  agentReplyCreateEvent: 'I create the event for {{day}} at 10:00 and show it in the calendar.',
-  agentSayCreateEvent: 'The event for {{day}} is created and the invitation is sent.',
+  agentReplyCreateEvent:
+    'I create the event for {{day}} at 10:00 and show it in the calendar.',
+  agentSayCreateEvent:
+    'The event for {{day}} is created and the invitation is sent.',
   agentCommandAskAi: 'Ask the AI assistant',
   agentExampleAskAi: 'Ask the AI to summarise the Jour fixe minutes',
   agentParamAiDocument: 'About which document?',
   agentParamAiQuestion: 'What should the assistant answer?',
   agentReplyAskAi: 'I open "{{name}}" and ask the assistant about it.',
-  agentSayAskAi: 'That is the assistant’s answer, with its source named at the end.',
+  agentSayAskAi:
+    'That is the assistant’s answer, with its source named at the end.',
 
   webmcpUnavailable: {
     one: 'This browser has no WebMCP yet. {{count}} tool still runs in the tool inspector.',
@@ -991,7 +1004,8 @@ export default {
   webmcpConfirms: 'Asks first',
   webmcpSchema: 'Input schema',
   webmcpArguments: 'Arguments (JSON)',
-  webmcpInvalidJson: 'The arguments must be a JSON object, e.g. {"query": "Donautal"}.',
+  webmcpInvalidJson:
+    'The arguments must be a JSON object, e.g. {"query": "Donautal"}.',
   webmcpRun: 'Run tool',
   webmcpRunning: 'Running…',
   webmcpResult: 'Result',
@@ -1026,8 +1040,7 @@ export default {
   fintaroCursorTag: '{{name}} · AI',
   fintaroPhraseGreeting:
     'Hello, I am {{name}}, an AI intern. Show me a task once and I will repeat it. I only work with the demo data in this browser.',
-  fintaroPhraseLearning:
-    'I am watching. Show me the task once, step by step.',
+  fintaroPhraseLearning: 'I am watching. Show me the task once, step by step.',
   fintaroPhraseMyTurn: 'Now it is my turn: I repeat what I learned.',
   fintaroPhraseLearned: 'Learned. {{name}} can repeat this task now.',
   fintaroPhraseDone:
@@ -1042,7 +1055,8 @@ export default {
   fintaroTrainStart: 'Start showing',
   fintaroTrainDefaultName: 'Task {{number}}',
   fintaroTrainLessons: 'What {{name}} has learned',
-  fintaroTrainNone: 'Nothing yet. Start with a short task of three to six steps.',
+  fintaroTrainNone:
+    'Nothing yet. Start with a short task of three to six steps.',
   fintaroTrainSteps: { one: '{{count}} step', other: '{{count}} steps' },
   fintaroTrainReplay: 'Repeat',
   fintaroTrainReplayLabel: 'Let {{name}} repeat “{{lesson}}”',
@@ -1084,7 +1098,8 @@ export default {
   fintaroOfferWrite: 'The next offer goes to {{company}}.',
   fintaroOfferBlocks:
     'I use prepared building blocks and the price from the pipeline. A local AI model, if you load one, could word it more freely.',
-  fintaroOfferSend: 'I send it now. You can still change the wording next time.',
+  fintaroOfferSend:
+    'I send it now. You can still change the wording next time.',
   fintaroOfferGreeting: 'Hello {{name}},',
   fintaroOfferBody:
     'thank you for your time. As agreed, our offer for {{company}}: annual package for field and maintenance planning, 70 users in the Business plan, {{price}} net per year.',
@@ -1125,7 +1140,8 @@ export default {
     '{{name}} learns to book meetings. First it reads what the customer asks for.',
   fintaroBookRead:
     '{{company}} would like a presentation. I note it and book it in the calendar.',
-  fintaroBookDo: 'I create the event “{{title}}” with the calendar’s own dialog.',
+  fintaroBookDo:
+    'I create the event “{{title}}” with the calendar’s own dialog.',
   fintaroBookDetails:
     'The calendar fills in the rest. You can still move the time later.',
   fintaroBookRecap: 'Meeting booked · {{title}}',

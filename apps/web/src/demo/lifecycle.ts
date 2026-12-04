@@ -3,8 +3,9 @@
  * happens at boot, synchronously and before any app module runs: a running
  * page only records what the next boot clears (`pendingWipe`) and reloads.
  */
-import { DEMO_SETTINGS_STORAGE_KEY } from './settings/choice';
+
 import { delay } from './runtime/timing';
+import { DEMO_SETTINGS_STORAGE_KEY } from './settings/choice';
 import { getDemoStore } from './store/current';
 import {
   DEMO_STORAGE_PREFIX,
@@ -17,6 +18,7 @@ import {
 } from './store/meta';
 import { DEMO_DATABASE, LOCAL_STORAGE_WORLD_PREFIX } from './store/persistence';
 import { type DemoLocale, isDemoLocale } from './store/types';
+import { DEMO_TOOLS, DEMO_TOOLS_STORAGE_KEY } from './tools';
 
 /**
  * One-shot URL parameters, read before the hash: `?demo-reset` reseeds,
@@ -113,7 +115,13 @@ function clearLocalStorage(wipe: DemoWipe): void {
   const kept: [string, string][] = [];
   for (let index = 0; index < localStorage.length; index++) {
     const key = localStorage.key(index);
-    if (!key?.startsWith(DEMO_STORAGE_PREFIX)) continue;
+    if (!key) continue;
+    // `?demo-tools` stays on until `?demo-tools=off`, whatever else the URL asks.
+    if (key === DEMO_TOOLS_STORAGE_KEY) {
+      kept.push([key, localStorage.getItem(key) ?? '']);
+      continue;
+    }
+    if (!key.startsWith(DEMO_STORAGE_PREFIX)) continue;
     if (!wipe.keepWorlds && key.startsWith(LOCAL_STORAGE_WORLD_PREFIX))
       continue;
     // A reset also brings back everything the demo settings hid.
@@ -260,9 +268,10 @@ const LOCALE_NOTICE_MS = 1200;
 
 /**
  * Moves to the other locale's world: the demo content follows the
- * interface language. Saves, says so, and reloads into that world with the
- * same session; each world keeps its own changes. Preferences such as the
- * theme stay; the app's query caches go.
+ * interface language. Saves and reloads into that world with the same
+ * session; each world keeps its own changes. Preferences such as the theme
+ * stay; the app's query caches go. Only with the demo's tools does a toast
+ * say so first: the plain page shows no demo UI.
  */
 export async function switchDemoLocale(
   locale: DemoLocale,
@@ -272,11 +281,13 @@ export async function switchDemoLocale(
   if (store.locale === locale) return;
   updateDemoMeta({ session: store.session });
   setInterfaceLanguageHint(interfaceLanguage, true);
-  try {
-    await showLocaleNotice(locale);
-  } catch (error) {
-    console.warn('[demo] locale notice failed', error);
+  if (DEMO_TOOLS) {
+    try {
+      await showLocaleNotice(locale);
+    } catch (error) {
+      console.warn('[demo] locale notice failed', error);
+    }
+    await delay(LOCALE_NOTICE_MS);
   }
-  await delay(LOCALE_NOTICE_MS);
   await reloadWith({ locale }, { scope: 'caches', keepWorlds: true });
 }

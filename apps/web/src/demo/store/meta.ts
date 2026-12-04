@@ -1,3 +1,4 @@
+import { browserLanguage } from '@app/lib/i18n/languages';
 import { type DemoLocale, type DemoSession, isDemoLocale } from './types';
 
 /**
@@ -42,8 +43,22 @@ export const DEMO_STORAGE_PREFIX = 'macro-demo:';
 
 const META_KEY = `${DEMO_STORAGE_PREFIX}meta`;
 
-/** German is the demo's first language; the world is set in Vienna. */
-export const DEFAULT_DEMO_LOCALE: DemoLocale = 'de';
+/**
+ * A first visit's world follows the browser's languages, as macro main's
+ * interface does (`browserInterfaceLanguage` in `lib/i18n/i18n.ts`): German
+ * for a German browser, English for every other one. `?demo-locale` and the
+ * Appearance language switch pick another.
+ */
+export function initialDemoLocale(): DemoLocale {
+  try {
+    const preferred = navigator.languages?.length
+      ? navigator.languages
+      : [navigator.language];
+    return browserLanguage(preferred) === 'de' ? 'de' : 'en';
+  } catch {
+    return 'en';
+  }
+}
 
 let previewMeta: DemoMeta | undefined;
 
@@ -73,7 +88,7 @@ export function readDemoMeta(): DemoMeta {
   } catch {
     // Unreadable meta starts the demo from its defaults.
   }
-  return { locale: DEFAULT_DEMO_LOCALE };
+  return { locale: initialDemoLocale() };
 }
 
 export function writeDemoMeta(meta: DemoMeta): void {
