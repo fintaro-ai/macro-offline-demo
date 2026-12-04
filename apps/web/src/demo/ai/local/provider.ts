@@ -75,9 +75,11 @@ export async function* answerLocally(
   modelName: string,
   firstTextTimeoutMs = FIRST_TEXT_TIMEOUT_MS
 ): AsyncGenerator<Beat> {
+  // Sources carry the entry's id, which is what merges one entry found by
+  // several queries; a search hit itself has none.
   const sources = gatherSources(turn.text, (query, limit) =>
-    turn.retrieve(query, limit)
-  ).map(toSource);
+    turn.retrieve(query, limit).map(toSource)
+  );
   const messages = buildMessages({
     locale: turn.locale,
     now: turn.now,
