@@ -63,7 +63,7 @@ function withText<T extends object>(
   value: T,
   keys: Record<string, TranslationKey | undefined>
 ): T {
-  const result: Record<string, unknown> = { ...value };
+  const result = { ...value };
   for (const [name, key] of Object.entries(keys)) {
     if (key) {
       Object.defineProperty(result, name, {
@@ -72,7 +72,7 @@ function withText<T extends object>(
       });
     }
   }
-  return result as T;
+  return result;
 }
 
 /**
