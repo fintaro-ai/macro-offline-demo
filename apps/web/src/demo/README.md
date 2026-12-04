@@ -91,6 +91,8 @@ The separate Alpenblick form remains transient and resets on reload.
 | `?demo-clean` | Hides the demo shell, for screenshots (stays in the URL). |
 | `?demo-sim` | Only inside an iframe: marks a booking simulator frame, which joins the simulator's store bridge (`booking/bridge.ts`; stays in the URL). |
 | `?demo-scheme=light\|dark`, `?demo-tz=<zone>` | Only inside an iframe: the frame's color scheme and default time zone, independent of the parent page (`booking/frame-env.ts`; stay in the URL). |
+| `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`) or a saved set of this browser. Applied, stored and removed from the URL before the app loads. |
+| `?demo-hide=<id>,…`, `?demo-show=<id>,…` | Parts (`settings/parts.ts`) hidden or shown on top of the preset (or of the stored choice without one). With `?demo-reset` they apply after the reset. Removed once applied. |
 | `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [live agent](#live-agent) with its entry points, test hook and the WebMCP action tools. Off by default, so the page shows nothing of them. Stays in the URL and is remembered in the tab's storage (`macro-demo-tools`); `?demo-tools=off` turns them off again. |
 
 ## How it works
@@ -429,6 +431,12 @@ page (`/login`), as does SSO.
 Demo localStorage keys start with `macro-demo:` and IndexedDB databases with
 `macro-demo`; resets and starts keep them and clear everything else.
 
+| Key | Holds |
+| --- | --- |
+| `macro-demo:settings` | What the demo shows: `{ v: 1, hidden, preset?, origin, kit? }` (`settings/choice.ts`). Kept by starts and locale switches, cleared by `?demo-reset` and „Demo-Daten zurücksetzen“. |
+| `macro-demo:settings-sets` | The presenter's saved sets `{ id, name, hidden }[]`; kept by resets. |
+| `sessionStorage['macro-demo:settings-reopen']` | Set before a reload a switch asked for, so the demo controls open again. |
+
 ## `window.__MACRO_DEMO__` (API version 1)
 
 The e2e suite depends on these; add members freely, never change one
@@ -463,6 +471,8 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   (clear of the rail), a row in the More menu on phones: language, brand,
   guided tour, live events, restart, onboarding, sign-in page, reset, „Über
   diese Demo“.
+- **Demo anpassen / Tailor the demo** (`settings/section.tsx`), in the demo
+  controls below the brand: see [Tailor the demo](#tailor-the-demo).
 - **Demo-Leitfaden** (`guide/`): twelve chapters (`guide/chapters.ts`).
   „Zeigen“ navigates and points at the chapter's controls with the app's
   Tour primitive and the targets the view tours register; the view's own
@@ -863,6 +873,38 @@ its file, one line in `commands/index.ts` and its check.
 - `handlers/contracts/contracts.test.ts` drives every route (`bunx vitest run
   --project demo src/demo/handlers/contracts`).
 
+### Tailor the demo
+
+`settings/` decides which parts of the app a demo shows. `parts.ts` lists
+every switchable part (id, group, label and description through `t()`,
+shown by default) and how it is hidden: nav ids, routes, create-menu
+entries, Settings tabs, promotion cards, feature flags, WebMCP tools, live
+agent chapters and commands, or a direct check in app code. Groups: start
+page, navigation, AI, integrations and the demo layer (offered only with
+`?demo-tools`). `presets.ts` holds `original`, `sales`, `communication` and
+`minimal`. `choice.ts` parses, stores and links the choice; `state.ts` is the
+running page's signal; app code reads it through one accessor per kind in
+`access.ts` (`demoShows`, `demoNavShown`, `demoRouteShown`, …), always behind
+`DEMO_MODE`.
+
+- **Controls**: a preset picker (built-in presets and saved sets), the
+  hidden count, reset to original, copy link, save/rename/delete a set, and
+  the grouped switches with a search, on desktop and in the phone sheet.
+  Changes apply live. A part read once per page (feature flags, the live
+  agent) says so in its row; the page reloads once and the controls reopen.
+- **Complete hiding**: a hidden part loses its entry points on desktop and
+  phone (rail, More menu, dock, create menu with its commands and hotkeys,
+  Settings tabs, its own buttons), its routes show the start page (router
+  middleware, and a live switch leaves its route), its WebMCP tools and its
+  live agent chapters and commands are not offered. Nothing is covered with
+  CSS.
+- **Links**: „Link kopieren“ writes `?demo-preset=…&demo-hide=…&demo-show=…&demo-clean`
+  (no `?demo-tools`): the visitor sees the original app minus the hidden
+  parts, without demo controls.
+- **Branding Studio kits** may carry `demo: { preset?, hide?, show? }`
+  (`studio/engine/types.ts`); an applied kit applies it unless the presenter
+  switched parts by hand. „Zurücksetzen“ hands the choice back to the kits.
+
 ## Smoke check and e2e suite
 
 `scripts/smoke.ts` prints `{ baseUrl, viewport, locale, start, boot, routes[],
@@ -882,6 +924,11 @@ packed static site (every route as a deep link and after a reload, the host's
 `404.html`, navigations to `/app/…`, the hosted model folder), and
 `bun tests/demo-e2e/booking-flows.spec.ts <url>` the booking links as host and
 guest (desktop and phone, DE and EN).
+`bun tests/demo-e2e/demo-settings.spec.ts <url> [--layout=desktop-de|phone-en]
+[--part=<id>,…] [--skip=switches,presets,link,shots]` turns every switch off
+and on (entry points, routes, create menu, Settings tabs, WebMCP tools, agent
+chapters and commands), applies each preset and opens a copied link in a
+fresh context without `?demo-tools`.
 `bun tests/demo-e2e/booking-simulator-sync.spec.ts <url> [--viewport=desktop|phone]
 [--locale=de|en]` connects, syncs, disconnects and reconnects the calendar
 accounts and drives the booking simulator; it opens four copies of the app,
@@ -915,10 +962,21 @@ steps under `pageCrashes`.
 | `src/demo/install.ts` | Simulator frames apply their own color scheme and time zone (`booking/frame-env.ts`). |
 | `src/components/app/sidebar-next/nav-items.ts` | The Branding Studio's rail entry after Home (`studio/nav.ts`). |
 | `src/components/app/sidebar-next/single-sidebar-pins.ts` | The single sidebar (`enable-single-sidebar`) pins Home and the Branding Studio first. |
-| `src/features/settings/Appearance.tsx` | Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`); its theme pickers are wide enough for kit theme names. |
+| `src/features/settings/Appearance.tsx` | Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`), unless `demo-studio` is hidden; its theme pickers are wide enough for kit theme names. |
 | `src/features/tours/ViewTour.tsx`, `src/features/tours/open-tour.ts`, `src/components/app/sidebar-next/help-menu.tsx` | View tours never open by themselves and show no video: the help menu's "Tour this view" and the demo guide open them with `requestViewTour({ tourId? })` (no id: the active split's tour). The help menu also opens the live agent, only with `?demo-tools` (`DEMO_TOOLS` from `tools.ts`). |
 | `src/features/notifications-inbox/components/notification-row.tsx` | While the live agent points at a notification row (`highlighted`), its hover-only Mark done control stays on screen on desktop (`agentPointsHere`, guarded by `DEMO_MODE`). |
 | `src/features/contracts/queries/app-contracts.ts` | Signing links are the demo page's own `#/sign#<secret>` (`handlers/contracts/links.ts`). |
+| `src/demo/install.ts`, `src/demo/lifecycle.ts`, `src/demo/flags.ts` | The demo's choice of parts (`settings/`) is read before the app: `?demo-preset/hide/show` are applied and removed, a reset clears the stored choice, and flags of hidden parts are off. |
+| `src/components/app/sidebar-next/nav-items.ts`, `src/components/app/app-sidebar/sidebar.tsx`, `src/components/app/mobile/mobile-dock-views.ts` | Nav entries of hidden parts leave the rail, the More menu, the old sidebar and the phone dock (`demoNavShown`); the invite hotkey follows `invite-team`. |
+| `src/components/app/split-layout/split-router/app-middleware.ts` | `redirectDemoHiddenRoutes`: a hidden part's route shows the start page (`demoRouteShown`). |
+| `src/features/command/Launcher.tsx` | Create entries, their commands and hotkeys of hidden parts are disabled (`withDemoParts`, `demoCreatableShown`). |
+| `src/lib/core/constant/settingsTabsConfig.tsx` | Settings tabs of hidden parts are unavailable (`demoSettingsTabShown`); this also hides the rail's Downloads button. |
+| `src/features/sidebar-promotion/primitives/promotion-visibility.ts` | Promotion cards of hidden parts do not show (`demoPromotionShown`). |
+| `src/features/video-tutorials/views/BlockTutorial.tsx`, `src/components/app/sidebar-next/help-menu.tsx` | Tutorial rows and pills, the help menu's tour and live agent items follow their parts. |
+| `src/components/app/Layout.tsx` | The paywall does not open while `billing` is hidden. |
+| `src/components/app/sidebar-next/single-sidebar.tsx`, `src/components/app/sidebar-next/footer-actions.tsx` | Favourites, recents and the import rail button follow their parts. |
+| `src/features/home/home-view.tsx`, `src/features/home/components/HomeSetupPromotion.tsx` | Without `home-composer` the start page shows no composer; the setup card's invite action follows `invite-team`. |
+| `src/features/agents-view/model-selector.tsx`, `src/features/dictation/availability.ts`, `src/features/chat/ChatWithAgentButton.tsx` | The model picker, voice input and Chat with Agent buttons follow `model-picker`, `voice-input` and `ai-entries`. |
 | `src/features/contracts/contracts.tsx` | Sign now opens the signing page in the same tab (`openInThisTab`), so the sender signs in the page that holds the demo's data. |
 
 ## Feature flags
@@ -930,6 +988,17 @@ transport, cookie auth, no pdf.js scripting, no vestigial AI generate hint,
 no parked mobile dock views (a performance experiment).
 
 ## Known gaps
+
+- Tailor the demo: account connections (the add-inbox flow and its many
+  entry points) have no switch. The demo guide's chapters and the panel's
+  live events do not follow hidden parts; the restart row still opens the
+  start dialog when the greeting is hidden. Favourites and recents switch
+  the desktop sidebar only; voice input, the composer and tutorials exist on
+  desktop only anyway. A promotion or import card that the seeded world
+  never shows is hidden by its switch but was not seen in the e2e run.
+- The split router drops the first hash change after a redirect that lands
+  on the entry before it (app redirects such as `#/component/documents` do
+  the same); a hidden route reached twice in a row can need a second click.
 
 - The CRM pipeline's table lists nine deals whose companies are not in
   `seed/world.ts` ("Unknown company"); only the companies of the world can be

@@ -23,12 +23,6 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Browser, BrowserContext, Page } from 'playwright';
 import {
-  DEMO_PARTS,
-  type DemoPart,
-  partNeedsReload,
-} from '../../src/demo/settings/parts';
-import { DEMO_PRESETS } from '../../src/demo/settings/presets';
-import {
   type DemoViewport,
   demoUrl,
   loadPlaywright,
@@ -36,6 +30,12 @@ import {
   visitRoute,
   waitForDemo,
 } from '../../src/demo/scripts/smoke';
+import {
+  DEMO_PARTS,
+  type DemoPart,
+  partNeedsReload,
+} from '../../src/demo/settings/parts';
+import { DEMO_PRESETS } from '../../src/demo/settings/presets';
 
 type Locale = 'de' | 'en';
 type Layout = { name: string; viewport: DemoViewport; locale: Locale };
@@ -242,14 +242,20 @@ class Run {
     if (apply.settingsTabs?.length) snap.settings = await this.settingsTabs();
     if (apply.webmcpTools?.length || part.id === 'demo-webmcp') {
       snap.tools = await page.evaluate(
-        () => window.__MACRO_DEMO__?.webmcp?.state().tools.map((t) => t.name) ?? []
+        () =>
+          window.__MACRO_DEMO__?.webmcp?.state().tools.map((t) => t.name) ?? []
       );
     }
-    if (apply.chapters?.length || apply.commands?.length || part.id === 'demo-agent') {
+    if (
+      apply.chapters?.length ||
+      apply.commands?.length ||
+      part.id === 'demo-agent'
+    ) {
       // Chapters from the agent; the commands it offers are its WebMCP tools.
       snap.agent = await page.evaluate(() => {
         const demo = window.__MACRO_DEMO__;
-        const chapters = demo?.agent?.chapters().map((c) => `chapter:${c.id}`) ?? [];
+        const chapters =
+          demo?.agent?.chapters().map((c) => `chapter:${c.id}`) ?? [];
         const commands =
           demo?.webmcp
             ?.state()
@@ -280,11 +286,15 @@ class Run {
     if (this.phone) {
       const dock = await page
         .locator('[data-mobile-dock-island] [aria-label]')
-        .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') ?? ''));
+        .evaluateAll((els) =>
+          els.map((el) => el.getAttribute('aria-label') ?? '')
+        );
       await this.openMoreSheet();
       const more = await page
         .locator('[role=dialog] [aria-label]')
-        .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label') ?? ''));
+        .evaluateAll((els) =>
+          els.map((el) => el.getAttribute('aria-label') ?? '')
+        );
       await this.closeOverlays();
       return [...dock.map((l) => `dock:${l}`), ...more.map((l) => `more:${l}`)];
     }
@@ -325,7 +335,9 @@ class Run {
   async settingsTabs(): Promise<string[]> {
     const page = this.page;
     await this.go('/settings');
-    const rows = page.locator('[data-view-sidebar] nav a, [data-view-sidebar] nav button');
+    const rows = page.locator(
+      '[data-view-sidebar] nav a, [data-view-sidebar] nav button'
+    );
     await rows
       .first()
       .waitFor({ timeout: 15_000 })
@@ -334,10 +346,9 @@ class Run {
         await this.shot('settings-missing');
       });
     await page.waitForTimeout(500);
-    const tabs = await rows
-      .evaluateAll((els) =>
-        els.map((el) => el.textContent?.trim().slice(0, 40) ?? '')
-      );
+    const tabs = await rows.evaluateAll((els) =>
+      els.map((el) => el.textContent?.trim().slice(0, 40) ?? '')
+    );
     await this.go('/home');
     return tabs.filter(Boolean);
   }
@@ -347,10 +358,7 @@ class Run {
     const page = this.page;
     const text = this.text;
     const has = async (needle: string) =>
-      page.evaluate(
-        (value) => document.body.innerText.includes(value),
-        needle
-      );
+      page.evaluate((value) => document.body.innerText.includes(value), needle);
     const desktopOnly = async (needles: string[]) => {
       if (this.phone) return undefined;
       const found: string[] = [];
@@ -374,7 +382,9 @@ class Run {
       case 'voice-input': {
         if (this.phone) return undefined;
         const mics = await page
-          .locator('button[aria-label="Diktat starten"], button[aria-label="Start dictation"]')
+          .locator(
+            'button[aria-label="Diktat starten"], button[aria-label="Start dictation"]'
+          )
           .count();
         return mics > 0 ? ['microphone'] : [];
       }
@@ -406,9 +416,7 @@ class Run {
         if (!channel || this.phone) return undefined;
         await this.go(`/channel/${channel}`);
         await page.waitForTimeout(800);
-        const found = await page
-          .getByRole('button', { name: /^Chat/ })
-          .count();
+        const found = await page.getByRole('button', { name: /^Chat/ }).count();
         await this.go('/home');
         return found > 0 ? ['chat-with-agent'] : [];
       }
@@ -435,35 +443,49 @@ class Run {
 }
 
 /** What must be gone while the part is hidden. */
-function expectHidden(part: DemoPart, shown: Snapshot, hidden: Snapshot): string[] {
+function expectHidden(
+  part: DemoPart,
+  shown: Snapshot,
+  hidden: Snapshot
+): string[] {
   const problems: string[] = [];
   const missing = (kind: string) =>
-    (shown[kind] ?? []).filter((entry) => !(hidden[kind] ?? []).includes(entry));
+    (shown[kind] ?? []).filter(
+      (entry) => !(hidden[kind] ?? []).includes(entry)
+    );
   const added = (kind: string) =>
-    (hidden[kind] ?? []).filter((entry) => !(shown[kind] ?? []).includes(entry));
+    (hidden[kind] ?? []).filter(
+      (entry) => !(shown[kind] ?? []).includes(entry)
+    );
 
   for (const kind of ['nav', 'create', 'settings']) {
     if (!shown[kind]) continue;
-    if (missing(kind).length === 0) problems.push(`${kind}: nothing disappeared`);
-    if (added(kind).length > 0) problems.push(`${kind}: new ${added(kind).join(', ')}`);
+    if (missing(kind).length === 0)
+      problems.push(`${kind}: nothing disappeared`);
+    if (added(kind).length > 0)
+      problems.push(`${kind}: new ${added(kind).join(', ')}`);
   }
   for (const tool of part.apply.webmcpTools ?? []) {
-    if (hidden.tools?.includes(tool)) problems.push(`tool ${tool} still offered`);
+    if (hidden.tools?.includes(tool))
+      problems.push(`tool ${tool} still offered`);
   }
   if (part.id === 'demo-webmcp' && (hidden.tools?.length ?? 0) > 0) {
     problems.push(`${hidden.tools?.length} WebMCP tools still offered`);
   }
   for (const chapter of part.apply.chapters ?? []) {
-    if (hidden.agent?.includes(`chapter:${chapter}`)) problems.push(`chapter ${chapter} still offered`);
+    if (hidden.agent?.includes(`chapter:${chapter}`))
+      problems.push(`chapter ${chapter} still offered`);
   }
   for (const command of part.apply.commands ?? []) {
-    if (hidden.agent?.includes(`command:${command}`)) problems.push(`command ${command} still offered`);
+    if (hidden.agent?.includes(`command:${command}`))
+      problems.push(`command ${command} still offered`);
   }
   if (part.id === 'demo-agent' && (hidden.agent?.length ?? 0) > 0) {
     problems.push('the live agent is still there');
   }
   for (const entry of hidden.route ?? []) {
-    if (!entry.endsWith(':#/home')) problems.push(`route ${entry} did not fall back`);
+    if (!entry.endsWith(':#/home'))
+      problems.push(`route ${entry} did not fall back`);
   }
   if (shown.direct && shown.direct.length === 0) {
     problems.push('own control not found while shown');
@@ -477,8 +499,12 @@ function expectHidden(part: DemoPart, shown: Snapshot, hidden: Snapshot): string
 function sameSnapshot(a: Snapshot, b: Snapshot): string[] {
   const problems: string[] = [];
   for (const kind of Object.keys(a)) {
-    const lost = (a[kind] ?? []).filter((entry) => !(b[kind] ?? []).includes(entry));
-    const gained = (b[kind] ?? []).filter((entry) => !(a[kind] ?? []).includes(entry));
+    const lost = (a[kind] ?? []).filter(
+      (entry) => !(b[kind] ?? []).includes(entry)
+    );
+    const gained = (b[kind] ?? []).filter(
+      (entry) => !(a[kind] ?? []).includes(entry)
+    );
     if (lost.length || gained.length) {
       problems.push(
         `${kind} differs after turning it on again (lost ${lost.join(', ') || '-'}; new ${gained.join(', ') || '-'})`
@@ -502,14 +528,21 @@ async function runSwitches(run: Run) {
       await run.setPart(part, true);
       const again = await run.snapshot(part);
       problems.push(...sameSnapshot(shown, again));
-      const routeShown = (shown.route ?? []).filter((entry) => entry.endsWith(':#/home'));
-      if (routeShown.length > 0) problems.push(`route already on start page while shown: ${routeShown.join(', ')}`);
+      const routeShown = (shown.route ?? []).filter((entry) =>
+        entry.endsWith(':#/home')
+      );
+      if (routeShown.length > 0)
+        problems.push(
+          `route already on start page while shown: ${routeShown.join(', ')}`
+        );
       results[part.id] = {
         checked: Object.keys(shown),
         gone: Object.fromEntries(
           Object.keys(shown).map((kind) => [
             kind,
-            (shown[kind] ?? []).filter((entry) => !(hidden[kind] ?? []).includes(entry)).length,
+            (shown[kind] ?? []).filter(
+              (entry) => !(hidden[kind] ?? []).includes(entry)
+            ).length,
           ])
         ),
       };
@@ -525,7 +558,9 @@ async function storedHidden(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     try {
       const raw = localStorage.getItem('macro-demo:settings');
-      return raw ? ((JSON.parse(raw) as { hidden?: string[] }).hidden ?? []) : [];
+      return raw
+        ? ((JSON.parse(raw) as { hidden?: string[] }).hidden ?? [])
+        : [];
     } catch {
       return [];
     }
@@ -569,12 +604,16 @@ async function runPresets(run: Run) {
         .locator('[data-demo-settings-preset]')
         .getAttribute('data-demo-settings-preset');
       const count = Number(
-        await page.locator('[data-demo-settings]').getAttribute('data-hidden-count')
+        await page
+          .locator('[data-demo-settings]')
+          .getAttribute('data-hidden-count')
       );
       await run.closeControls();
       if (selected !== preset.id) throw new Error(`picker shows ${selected}`);
       if (count !== preset.hidden.length) {
-        throw new Error(`hidden count ${count}, preset hides ${preset.hidden.length}`);
+        throw new Error(
+          `hidden count ${count}, preset hides ${preset.hidden.length}`
+        );
       }
       await run.go('/home');
       await page.waitForTimeout(800);
@@ -588,7 +627,10 @@ async function runLink(run: Run, browser: Browser) {
   const page = run.page;
   let link = '';
   await run.step('copy a link', async () => {
-    await pickPreset(run, DEMO_PRESETS.findIndex((preset) => preset.id === 'sales'));
+    await pickPreset(
+      run,
+      DEMO_PRESETS.findIndex((preset) => preset.id === 'sales')
+    );
     await run.openControls();
     await page.locator('[data-demo-settings-part="calendar"]').click();
     await page.locator('[data-demo-settings-copy]').click();
@@ -602,54 +644,71 @@ async function runLink(run: Run, browser: Browser) {
   });
   if (!link) return;
 
-  await run.step('open the link in a fresh context without demo tools', async () => {
-    const { context, collector } = await openDemoContext(browser, {
-      baseUrl,
-      viewport: run.layout.viewport,
-      locale: run.layout.locale,
-    });
-    try {
-      const fresh = await context.newPage();
-      const url = new URL(link);
-      url.searchParams.set('demo-fast', '');
-      url.searchParams.set('demo-start', 'signed-in');
-      url.searchParams.set('demo-locale', run.layout.locale);
-      await fresh.goto(url.href.replace(/=(?=&|#|$)/g, ''), {
-        waitUntil: 'domcontentloaded',
-        timeout: 120_000,
+  await run.step(
+    'open the link in a fresh context without demo tools',
+    async () => {
+      const { context, collector } = await openDemoContext(browser, {
+        baseUrl,
+        viewport: run.layout.viewport,
+        locale: run.layout.locale,
       });
-      await waitForDemo(fresh, 600);
-      await fresh.waitForTimeout(1500);
-      const state = await fresh.evaluate(() => ({
-        search: location.search,
-        trigger: document.querySelectorAll('[data-demo-shell-trigger], [data-demo-panel]').length,
-        agent: Boolean(window.__MACRO_DEMO__?.agent),
-        rail: [...document.querySelectorAll('[data-sidebar-next-item]')].map(
-          (el) => el.getAttribute('data-sidebar-next-item')
-        ),
-        dock: [...document.querySelectorAll('[data-mobile-dock-island] [aria-label]')].map(
-          (el) => el.getAttribute('aria-label')
-        ),
-      }));
-      const file = join(outDir, `${run.layout.name}-link-fresh.png`);
-      await fresh.screenshot({ path: file });
-      run.shots.push(file);
-      run.facts.link = { ...state, pageErrors: collector.pageErrors, external: collector.externalRequests };
-      const problems: string[] = [];
-      if (/demo-(preset|hide|show)/.test(state.search)) problems.push(`parameters left: ${state.search}`);
-      if (state.trigger > 0) problems.push('demo controls shown');
-      if (state.agent) problems.push('live agent present');
-      if (state.rail.includes('branding-studio')) problems.push('Branding Studio entry');
-      if (state.rail.includes('calendar')) problems.push('calendar still in the rail');
-      if (state.dock.some((label) => /Calendar|Kalender/.test(label ?? ''))) problems.push('calendar still in the dock');
-      if (collector.pageErrors.length) problems.push(`page errors: ${collector.pageErrors.join(' | ')}`);
-      if (collector.externalRequests.length) problems.push(`external: ${collector.externalRequests.join(' ')}`);
-      if (problems.length) throw new Error(problems.join('; '));
-      return state.search || '(clean URL)';
-    } finally {
-      await context.close();
+      try {
+        const fresh = await context.newPage();
+        const url = new URL(link);
+        url.searchParams.set('demo-fast', '');
+        url.searchParams.set('demo-start', 'signed-in');
+        url.searchParams.set('demo-locale', run.layout.locale);
+        await fresh.goto(url.href.replace(/=(?=&|#|$)/g, ''), {
+          waitUntil: 'domcontentloaded',
+          timeout: 120_000,
+        });
+        await waitForDemo(fresh, 600);
+        await fresh.waitForTimeout(1500);
+        const state = await fresh.evaluate(() => ({
+          search: location.search,
+          trigger: document.querySelectorAll(
+            '[data-demo-shell-trigger], [data-demo-panel]'
+          ).length,
+          agent: Boolean(window.__MACRO_DEMO__?.agent),
+          rail: [...document.querySelectorAll('[data-sidebar-next-item]')].map(
+            (el) => el.getAttribute('data-sidebar-next-item')
+          ),
+          dock: [
+            ...document.querySelectorAll(
+              '[data-mobile-dock-island] [aria-label]'
+            ),
+          ].map((el) => el.getAttribute('aria-label')),
+        }));
+        const file = join(outDir, `${run.layout.name}-link-fresh.png`);
+        await fresh.screenshot({ path: file });
+        run.shots.push(file);
+        run.facts.link = {
+          ...state,
+          pageErrors: collector.pageErrors,
+          external: collector.externalRequests,
+        };
+        const problems: string[] = [];
+        if (/demo-(preset|hide|show)/.test(state.search))
+          problems.push(`parameters left: ${state.search}`);
+        if (state.trigger > 0) problems.push('demo controls shown');
+        if (state.agent) problems.push('live agent present');
+        if (state.rail.includes('branding-studio'))
+          problems.push('Branding Studio entry');
+        if (state.rail.includes('calendar'))
+          problems.push('calendar still in the rail');
+        if (state.dock.some((label) => /Calendar|Kalender/.test(label ?? '')))
+          problems.push('calendar still in the dock');
+        if (collector.pageErrors.length)
+          problems.push(`page errors: ${collector.pageErrors.join(' | ')}`);
+        if (collector.externalRequests.length)
+          problems.push(`external: ${collector.externalRequests.join(' ')}`);
+        if (problems.length) throw new Error(problems.join('; '));
+        return state.search || '(clean URL)';
+      } finally {
+        await context.close();
+      }
     }
-  });
+  );
 }
 
 async function runShots(run: Run, browser: Browser) {
@@ -660,11 +719,15 @@ async function runShots(run: Run, browser: Browser) {
     await run.shot('section-light');
     if (!run.phone) {
       await page.emulateMedia({ colorScheme: 'dark' });
-      await page.evaluate(() => document.documentElement.setAttribute('data-theme-light', 'false'));
+      await page.evaluate(() =>
+        document.documentElement.setAttribute('data-theme-light', 'false')
+      );
       await page.waitForTimeout(400);
       await run.shot('section-dark');
       await page.emulateMedia({ colorScheme: 'light' });
-      await page.evaluate(() => document.documentElement.setAttribute('data-theme-light', 'true'));
+      await page.evaluate(() =>
+        document.documentElement.setAttribute('data-theme-light', 'true')
+      );
     }
     await run.closeControls();
   });
@@ -682,7 +745,10 @@ async function runLayout(browser: Browser, layout: Layout) {
   });
   const page = await context.newPage();
   const run = new Run(layout, page, context);
-  await page.goto(appUrl(layout), { waitUntil: 'domcontentloaded', timeout: 180_000 });
+  await page.goto(appUrl(layout), {
+    waitUntil: 'domcontentloaded',
+    timeout: 180_000,
+  });
   await waitForDemo(page, 600, 180_000);
   await page.waitForTimeout(1500);
   await run.closeOverlays();
@@ -695,13 +761,28 @@ async function runLayout(browser: Browser, layout: Layout) {
   run.facts.pageErrors = collector.pageErrors;
   run.facts.externalRequests = collector.externalRequests;
   if (collector.pageErrors.length) {
-    run.steps.push({ name: 'no page errors', ok: false, detail: collector.pageErrors.join(' | '), ms: 0 });
+    run.steps.push({
+      name: 'no page errors',
+      ok: false,
+      detail: collector.pageErrors.join(' | '),
+      ms: 0,
+    });
   }
   if (collector.externalRequests.length) {
-    run.steps.push({ name: 'no external requests', ok: false, detail: collector.externalRequests.join(' '), ms: 0 });
+    run.steps.push({
+      name: 'no external requests',
+      ok: false,
+      detail: collector.externalRequests.join(' '),
+      ms: 0,
+    });
   }
   await context.close();
-  return { layout: layout.name, steps: run.steps, facts: run.facts, screenshots: run.shots };
+  return {
+    layout: layout.name,
+    steps: run.steps,
+    facts: run.facts,
+    screenshots: run.shots,
+  };
 }
 
 async function main() {
@@ -709,7 +790,8 @@ async function main() {
   const browser = await loadPlaywright().chromium.launch();
   const reports = [];
   try {
-    for (const layout of layouts) reports.push(await runLayout(browser, layout));
+    for (const layout of layouts)
+      reports.push(await runLayout(browser, layout));
   } finally {
     await browser.close();
   }
