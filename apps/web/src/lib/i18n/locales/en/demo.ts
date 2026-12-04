@@ -1040,14 +1040,14 @@ export default {
   fintaroChapterMailTitle: 'Fintaro learns: sorting the inbox',
   fintaroChapterMailSummary:
     'You put one routine mail away, the AI intern repeats it and leaves customer mail to you.',
-  fintaroMailSceneMeet: 'Signal and noise',
+  fintaroMailSceneMeet: 'The inbox',
   fintaroMailSceneShow: 'Your example',
   fintaroMailSceneRepeat: 'Fintaro sorts',
   fintaroMailSceneCheck: 'Check the result',
   fintaroMailMeet:
     '{{name}} learns to keep your inbox tidy. First a look at the inbox.',
   fintaroMailSignal:
-    'Signal is mail from people who expect an answer. Noise is notifications and newsletters.',
+    '“{{tab}}” shows mail from people who expect an answer. In between are notifications that nobody needs to answer.',
   fintaroMailShow:
     'You put routine mail away. This one is “{{subject}}”: it needs no answer, so you mark it done.',
   fintaroMailShown: 'Marked done. I noticed what kind of mail it was.',

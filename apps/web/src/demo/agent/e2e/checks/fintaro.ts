@@ -12,7 +12,8 @@ import {
   shows,
 } from '../check';
 
-const OFFER_SUBJECT = /Angebot AB-2026-118|Proposal AB-2026-118|Feldkirch/;
+/** The thread of the customer the offer goes to (the seed's tender), in both worlds. */
+const OFFER_SUBJECT = /SWF-2026-031/;
 
 const MEETING: Record<Locale, RegExp> = {
   de: /Präsentation .*Feldkirch/,

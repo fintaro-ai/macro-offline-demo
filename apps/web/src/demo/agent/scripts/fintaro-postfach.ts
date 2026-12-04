@@ -17,7 +17,12 @@ import { byRole, byTour } from '../core/target';
 import { recap } from '../fx/steps';
 import { personaPhrase } from '../persona/persona';
 import { openArea } from './areas';
-import { markDoneSteps, personaOf, routineThreads } from './fintaro-steps';
+import {
+  markDoneSteps,
+  personaOf,
+  routineThreads,
+  showInboxSteps,
+} from './fintaro-steps';
 import { openThreadSteps } from './mail-steps';
 
 function build(context: ScriptContext): AgentScene[] {
@@ -29,6 +34,7 @@ function build(context: ScriptContext): AgentScene[] {
     ? [
         scene('show', t('demo.fintaroMailSceneShow'), [
           navigate('/mail'),
+          ...showInboxSteps(context),
           say(t('demo.fintaroMailShow', { subject: shown.subject })),
           ...openThreadSteps(context, shown),
           moveTo(byRole('heading', shown.subject, { contains: true })),
@@ -42,6 +48,7 @@ function build(context: ScriptContext): AgentScene[] {
     ? [
         scene('repeat', t('demo.fintaroMailSceneRepeat'), [
           navigate('/mail'),
+          ...showInboxSteps(context),
           say(
             `${personaPhrase(persona, 'myTurn', context.locale, t)} ${t('demo.fintaroMailRepeat', { subject: repeated.subject })}`
           ),
@@ -58,13 +65,15 @@ function build(context: ScriptContext): AgentScene[] {
     scene('meet', t('demo.fintaroMailSceneMeet'), [
       say(t('demo.fintaroMailMeet', { name: persona.name })),
       ...openArea(context, 'mail'),
+      ...showInboxSteps(context),
       moveTo(byTour(EMAIL_TOUR.signalNoise, EMAIL_TOUR.list)),
-      say(t('demo.fintaroMailSignal')),
+      say(t('demo.fintaroMailSignal', { tab: t('viewMenus.signal') })),
     ]),
     ...showScene,
     ...repeatScene,
     scene('check', t('demo.fintaroMailSceneCheck'), [
       navigate('/mail'),
+      ...showInboxSteps(context),
       recap(t('demo.fintaroMailRecap', { count })),
       say(
         `${count > 0 ? t('demo.fintaroMailChecked') : t('demo.fintaroMailTidy')} ${personaPhrase(persona, 'done', context.locale, t)}`
@@ -78,6 +87,12 @@ export const FINTARO_MAIL_CHAPTER: AgentChapter = {
   titleKey: 'demo.fintaroChapterMailTitle',
   summaryKey: 'demo.fintaroChapterMailSummary',
   touch: true,
-  names: ['postfach*', 'posteingang sortieren', 'sortieren', 'triage', 'sort inbox'],
+  names: [
+    'postfach*',
+    'posteingang sortieren',
+    'sortieren',
+    'triage',
+    'sort inbox',
+  ],
   build,
 };

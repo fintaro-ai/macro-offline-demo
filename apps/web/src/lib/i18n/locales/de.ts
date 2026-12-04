@@ -5747,14 +5747,14 @@ export default {
     fintaroChapterMailTitle: 'Fintaro lernt: Postfach sortieren',
     fintaroChapterMailSummary:
       'Sie legen eine Routine-Mail ab, der KI-Praktikant wiederholt es und überlässt Kundenpost Ihnen.',
-    fintaroMailSceneMeet: 'Signal und Rauschen',
+    fintaroMailSceneMeet: 'Der Posteingang',
     fintaroMailSceneShow: 'Ihr Beispiel',
     fintaroMailSceneRepeat: 'Fintaro sortiert',
     fintaroMailSceneCheck: 'Ergebnis prüfen',
     fintaroMailMeet:
       '{{name}} lernt, Ihr Postfach aufgeräumt zu halten. Zuerst ein Blick in den Posteingang.',
     fintaroMailSignal:
-      'Signal ist Post von Menschen, die eine Antwort erwarten. Rauschen sind Benachrichtigungen und Newsletter.',
+      'Unter „{{tab}}“ steht Post von Menschen, die eine Antwort erwarten. Dazwischen liegen Benachrichtigungen, die niemand beantworten muss.',
     fintaroMailShow:
       'Sie legen Routine-Mails ab. Diese hier heißt „{{subject}}“: Sie braucht keine Antwort, also markieren Sie sie als erledigt.',
     fintaroMailShown: 'Erledigt. Ich habe mir gemerkt, um welche Art Mail es ging.',

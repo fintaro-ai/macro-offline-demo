@@ -15,8 +15,16 @@ import { byRole } from '../core/target';
 import { recap } from '../fx/steps';
 import { personaPhrase } from '../persona/persona';
 import { openArea } from './areas';
-import { bookMeetingSteps, personaOf } from './fintaro-steps';
-import { findCompanyByKey, findCompanyThread, openThreadSteps } from './mail-steps';
+import {
+  backToMailListSteps,
+  bookMeetingSteps,
+  personaOf,
+} from './fintaro-steps';
+import {
+  findCompanyByKey,
+  findCompanyThread,
+  openThreadSteps,
+} from './mail-steps';
 
 const CUSTOMER = 'feldkirch';
 
@@ -36,6 +44,7 @@ function build(context: ScriptContext): AgentScene[] {
     scene('read', t('demo.fintaroBookSceneRead'), [
       say(t('demo.fintaroBookMeet', { name: persona.name })),
       ...openArea(context, 'mail'),
+      ...backToMailListSteps(context),
       ...openThreadSteps(context, thread),
       moveTo(byRole('heading', thread.subject, { contains: true })),
       say(t('demo.fintaroBookRead', { company: company.name })),

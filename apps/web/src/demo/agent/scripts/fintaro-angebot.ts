@@ -13,15 +13,16 @@ import {
   say,
   scene,
 } from '../core/script';
-import { byRole } from '../core/target';
+import { byRole, byText } from '../core/target';
 import { highlight, recap } from '../fx/steps';
 import { personaPhrase } from '../persona/persona';
 import { openArea } from './areas';
 import {
+  backToMailListSteps,
+  euro,
   offerParagraphs,
   personaOf,
   personaSay,
-  euro,
 } from './fintaro-steps';
 import {
   findCompanyByKey,
@@ -30,7 +31,6 @@ import {
   replySteps,
   showSentSteps,
 } from './mail-steps';
-import { byText } from '../core/target';
 
 /** The customer whose offer the human wrote, and the one Fintaro writes for. */
 const EXAMPLE = 'donautal';
@@ -52,6 +52,7 @@ function build(context: ScriptContext): AgentScene[] {
     ? [
         scene('show', t('demo.fintaroOfferSceneShow'), [
           navigate('/mail'),
+          ...backToMailListSteps(context),
           say(t('demo.fintaroOfferShow', { company: example?.name ?? '' })),
           ...openThreadSteps(context, exampleThread),
           moveTo(byRole('heading', exampleThread.subject, { contains: true })),
@@ -64,11 +65,13 @@ function build(context: ScriptContext): AgentScene[] {
     scene('meet', t('demo.fintaroOfferSceneMeet'), [
       personaSay(context, 'greeting'),
       ...openArea(context, 'mail'),
+      ...backToMailListSteps(context),
       say(t('demo.fintaroOfferMeet', { name: persona.name })),
     ]),
     ...showScene,
     scene('write', t('demo.fintaroOfferSceneWrite'), [
       navigate('/mail'),
+      ...backToMailListSteps(context),
       say(
         `${personaPhrase(persona, 'myTurn', context.locale, t)} ${t('demo.fintaroOfferWrite', { company: next.name })}`
       ),
@@ -81,7 +84,9 @@ function build(context: ScriptContext): AgentScene[] {
     scene('check', t('demo.fintaroOfferSceneCheck'), [
       navigate(`/mail/${nextThread.id}`),
       ...showSentSteps(context, nextThread),
-      highlight(byText(nextThread.subject, { contains: true })),
+      highlight(
+        byText(nextThread.subject, { within: byRole('grid'), contains: true })
+      ),
       recap(t('demo.fintaroOfferRecap', { company: next.name, price })),
       say(
         `${t('demo.fintaroOfferChecked')} ${personaPhrase(persona, 'done', context.locale, t)}`
