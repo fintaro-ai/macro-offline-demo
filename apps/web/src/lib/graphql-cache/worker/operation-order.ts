@@ -71,7 +71,11 @@ export function operationsOf(request: CacheRequest): readonly string[] {
             'people-references',
             'people-sql',
             'contact-snapshot',
-            'contact-reconcile'
+            'contact-reconcile',
+            'sync-start',
+            'sync-stop',
+            'sync-fence',
+            'sync-state'
           ),
         },
         () => []
