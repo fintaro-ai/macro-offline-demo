@@ -50,7 +50,6 @@ export function useLinearHotkeys(options: UseLinearHotkeysOptions) {
     closeTask,
     list,
     source,
-    projectsEnabled,
   } = useTasksView();
   const layout = useSplitLayout();
   const { openSettings } = useSettingsState();
@@ -201,7 +200,6 @@ export function useLinearHotkeys(options: UseLinearHotkeysOptions) {
         return true;
       },
       openProjectMenu: () => {
-        if (!projectsEnabled()) return false;
         openCommandMenuCategory('projects');
         return true;
       },
@@ -224,7 +222,7 @@ export function useLinearHotkeys(options: UseLinearHotkeysOptions) {
         setState('layout', 'board');
         return true;
       },
-      showProjects: () => projectsEnabled() && showTab('projects'),
+      showProjects: () => showTab('projects'),
       openSettings: () => {
         openSettings();
         return true;
