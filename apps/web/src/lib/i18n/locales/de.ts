@@ -301,6 +301,8 @@ export default {
     amountHours: { one: '{{count}} Stunde', other: '{{count}} Stunden' },
     amountDays: { one: '{{count}} Tag', other: '{{count}} Tage' },
     amountWeeks: { one: '{{count}} Woche', other: '{{count}} Wochen' },
+    amountMins: { one: '{{count}} Min.', other: '{{count}} Min.' },
+    hoursAndMinutes: '{{hours}} {{minutes}}',
     shortMinutes: { one: 'Min.', other: 'Min.' },
     shortHours: { one: 'Std.', other: 'Std.' },
     shortDays: { one: 'Tag', other: 'Tage' },

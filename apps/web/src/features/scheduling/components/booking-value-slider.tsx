@@ -79,7 +79,12 @@ export function BookingValueSlider(props: {
     ) {
       const hours = Math.floor(props.value / 60);
       const minutes = props.value % 60;
-      return `${hours} ${hours === 1 ? 'hour' : 'hours'}${minutes ? ` ${minutes} ${minutes === 1 ? 'min' : 'mins'}` : ''}`;
+      const hourText = t('scheduling.amountHours', { count: hours });
+      if (!minutes) return hourText;
+      return t('scheduling.hoursAndMinutes', {
+        hours: hourText,
+        minutes: t('scheduling.amountMins', { count: minutes }),
+      });
     }
     return describe(props.value);
   };

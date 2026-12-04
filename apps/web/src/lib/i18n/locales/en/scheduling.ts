@@ -117,6 +117,8 @@ export default {
   amountHours: { one: '{{count}} hour', other: '{{count}} hours' },
   amountDays: { one: '{{count}} day', other: '{{count}} days' },
   amountWeeks: { one: '{{count}} week', other: '{{count}} weeks' },
+  amountMins: { one: '{{count}} min', other: '{{count}} mins' },
+  hoursAndMinutes: '{{hours}} {{minutes}}',
   shortMinutes: { other: 'min' },
   shortHours: { one: 'hour', other: 'hours' },
   shortDays: { one: 'day', other: 'days' },

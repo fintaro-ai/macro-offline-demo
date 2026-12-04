@@ -148,7 +148,11 @@ export function BookingPicker(props: {
             {event().title}
           </h2>
           <div class="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-xs text-ink-muted @3xl:flex-col">
-            <p>{event().durationMinutes} minutes</p>
+            <p>
+              {t('scheduling.amountMinutes', {
+                count: event().durationMinutes,
+              })}
+            </p>
             <p>{meetingPlaceLabel(event())}</p>
           </div>
           <Show when={event().description}>

@@ -36,8 +36,9 @@ export function BookingRuleTimeline(props: {
   const describe = () => {
     if (!Number.isFinite(props.value)) return t('scheduling.setValue');
     if (props.days)
-      return `${props.value} ${props.value === 1 ? 'day' : 'days'}`;
-    if (!Number.isInteger(props.value)) return `${props.value} minutes`;
+      return t('scheduling.amountDays', { count: props.value });
+    if (!Number.isInteger(props.value))
+      return t('scheduling.amountMinutes', { count: props.value });
     return describeBookingValue(props.value, MINUTE_UNITS);
   };
   const keyboard = (event: KeyboardEvent) => {
