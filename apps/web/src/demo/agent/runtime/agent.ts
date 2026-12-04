@@ -17,8 +17,6 @@ import { getDemoStore } from '../../store/current';
 import { updateDemoMeta } from '../../store/meta';
 import type { DemoLocale } from '../../store/types';
 import { AGENT_COMMANDS, groupChoices } from '../commands';
-import type { FintaroTestApi } from '../lessons/test-hook';
-import { type AgentPersona, FINTARO_PERSONA } from '../persona/persona';
 import type {
   AgentCommand,
   Choice,
@@ -36,6 +34,9 @@ import {
   type ScriptContext,
   say,
 } from '../core/script';
+import { clearMarks, resetCues } from '../fx/cues';
+import type { FintaroTestApi } from '../lessons/test-hook';
+import { type AgentPersona, FINTARO_PERSONA } from '../persona/persona';
 import { chaptersFor, tourScenes } from '../scripts';
 import { areaChoices } from '../scripts/areas';
 import { createDriver } from './driver';
@@ -86,6 +87,8 @@ export type AgentViewState = {
   mode: AgentMode | undefined;
   title: string;
   scenes: SceneInfo[];
+  /** How often the cursor had pressed when the run began: its clicks count from here. */
+  pressesBefore: number;
   speed: number;
   panelOpen: boolean;
   /** The local model is choosing a command. */
@@ -230,6 +233,7 @@ export function createLiveAgent(options: {
     mode: undefined,
     title: '',
     scenes: [],
+    pressesBefore: 0,
     speed: 1,
     panelOpen: false,
     thinking: false,
@@ -317,14 +321,21 @@ export function createLiveAgent(options: {
     const current = new ScriptRunner(script, driver, {
       speed: speed ?? state.speed,
       onChange: (snapshot) => {
-        if (runner === current) setState('run', reconcile(snapshot));
+        if (runner !== current) return;
+        // Whenever the agent stops working (done, stopped, failed, paused,
+        // taken over) what marked its work leaves the page with it.
+        if (snapshot.status !== 'running') clearMarks();
+        setState('run', reconcile(snapshot));
       },
     });
     runner = current;
 
+    // A new run starts with no card, recap or highlight left from the last.
+    resetCues();
     setState({
       mode,
       title: script.title,
+      pressesBefore: stage.state.presses,
       scenes: script.scenes.map((entry) => ({
         id: entry.id,
         title: entry.title,
@@ -646,6 +657,7 @@ export function createLiveAgent(options: {
     dismiss: () => {
       clearTimeout(leaveTimer);
       leave();
+      resetCues();
       setState({ run: undefined, mode: undefined, scenes: [] });
     },
     openPanel: () => setState('panelOpen', true),

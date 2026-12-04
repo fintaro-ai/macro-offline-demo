@@ -6,58 +6,12 @@ import { t } from '@app/lib/i18n';
 import CheckIcon from '@icon/system/regular/check.svg';
 import CheckCircleIcon from '@icon/system/regular/check-circle.svg';
 import { cn } from '@ui';
-import {
-  createSignal,
-  For,
-  type JSX,
-  onCleanup,
-  onMount,
-  Show,
-} from 'solid-js';
+import { For, Show } from 'solid-js';
 import type { Recap } from './cues';
 import type { CaptionSide } from './geometry';
-import { countAt, countMs } from './motion';
+import type { RunSummary } from './summary';
 
 export type RailStep = { id: string; title: string };
-
-export type RunSummary = {
-  /** What happened, in the order it happened. */
-  lines: readonly string[];
-  steps: number;
-  clicks: number;
-  seconds: number;
-};
-
-const SUMMARY_LINES = 4;
-
-function prefersReducedMotion(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-/** Counts up to `value` once, when it is first shown. */
-function Counting(props: {
-  value: number;
-  children: (value: number) => JSX.Element;
-}) {
-  const still = prefersReducedMotion();
-  const [shown, setShown] = createSignal(still ? props.value : 0);
-
-  onMount(() => {
-    if (still) return;
-    const target = props.value;
-    const duration = countMs(target);
-    const started = performance.now();
-
-    let frame = requestAnimationFrame(function tick(now) {
-      const time = (now - started) / duration;
-      setShown(countAt(0, target, time));
-      if (time < 1) frame = requestAnimationFrame(tick);
-    });
-    onCleanup(() => cancelAnimationFrame(frame));
-  });
-
-  return <>{props.children(shown())}</>;
-}
 
 /** The chapter's steps: done, the one playing with its progress, to come. */
 function Rail(props: {
@@ -127,21 +81,30 @@ function RecapChip(props: { recap: Recap | undefined; side: CaptionSide }) {
   );
 }
 
-function Summary(props: { summary: RunSummary }) {
-  const lines = () => props.summary.lines.slice(-SUMMARY_LINES);
+/** The run's numbers in one line, as the summary and the folded bar show them. */
+export function summaryCounts(summary: RunSummary): string[] {
+  return [
+    t('demo.agentFxSummarySteps', { count: summary.steps }),
+    t('demo.agentFxSummaryClicks', { count: summary.clicks }),
+    t('demo.agentFxSummarySeconds', { count: summary.seconds }),
+  ];
+}
 
+/**
+ * What the run did, complete from its first frame: nothing counts up or
+ * fades in line by line, so the card can be read (and photographed) the
+ * moment the run ends.
+ */
+function Summary(props: { summary: RunSummary }) {
   return (
-    <div data-demo-fx-summary class="demo-fx-rise flex flex-col gap-2.5">
-      <p class="text-lg leading-6 font-semibold tracking-tight mobile:text-base">
+    <div data-demo-fx-summary class="demo-fx-settle flex flex-col gap-2">
+      <p class="text-base leading-6 font-semibold tracking-tight">
         {t('demo.agentFxSummaryTitle')}
       </p>
       <ul class="flex flex-col gap-1">
-        <For each={lines()}>
-          {(line, index) => (
-            <li
-              class="demo-fx-rise flex items-start gap-2 text-sm leading-5"
-              style={{ 'animation-delay': `${120 + index() * 90}ms` }}
-            >
+        <For each={props.summary.lines}>
+          {(line) => (
+            <li class="flex items-start gap-2 text-sm leading-5">
               <CheckIcon class="mt-0.5 size-4 shrink-0 text-accent" />
               <span class="min-w-0">{line}</span>
             </li>
@@ -149,15 +112,9 @@ function Summary(props: { summary: RunSummary }) {
         </For>
       </ul>
       <p class="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-ink-muted tabular-nums">
-        <Counting value={props.summary.steps}>
-          {(count) => <span>{t('demo.agentFxSummarySteps', { count })}</span>}
-        </Counting>
-        <Counting value={props.summary.clicks}>
-          {(count) => <span>{t('demo.agentFxSummaryClicks', { count })}</span>}
-        </Counting>
-        <Counting value={props.summary.seconds}>
-          {(count) => <span>{t('demo.agentFxSummarySeconds', { count })}</span>}
-        </Counting>
+        <For each={summaryCounts(props.summary)}>
+          {(count) => <span>{count}</span>}
+        </For>
       </p>
     </div>
   );
@@ -178,7 +135,7 @@ export function CaptionBar(props: {
   /** A short remark under it, e.g. a skipped step. */
   note: string | undefined;
   recap: Recap | undefined;
-  /** Set once the run is done: the bar then sums it up. */
+  /** Set while the finished run's summary is open: the bar then shows it. */
   summary: RunSummary | undefined;
   /**
    * False leaves the narration to the bubble beside the cursor (a request
@@ -193,7 +150,13 @@ export function CaptionBar(props: {
           ref={props.ref}
           data-demo-fx-caption={side}
           aria-hidden="true"
-          class="demo-fx-caption pointer-events-none fixed inset-x-0 mx-auto w-[min(44rem,calc(100vw-16px))]"
+          class={cn(
+            'demo-fx-caption pointer-events-none fixed inset-x-0 mx-auto',
+            // The summary is a small card beside the bar: it covers little.
+            props.summary
+              ? 'w-[min(28rem,calc(100vw-16px))]'
+              : 'w-[min(44rem,calc(100vw-16px))]'
+          )}
           style={{
             top: side === 'top' ? `${props.inset}px` : 'auto',
             bottom: side === 'bottom' ? `${props.inset}px` : 'auto',

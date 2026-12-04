@@ -110,27 +110,6 @@ export function trailStrength(pixelsPerMs: number): number {
   return Math.min(share, 1);
 }
 
-/**
- * The value a counter shows after a share `time` of its count from `from` to
- * `to`: whole numbers, fast at first and settling on the last ones.
- */
-export function countAt(from: number, to: number, time: number): number {
-  const clamped = Math.min(Math.max(time, 0), 1);
-  const eased = 1 - (1 - clamped) ** 3;
-  const value = from + (to - from) * eased;
-  return to >= from ? Math.floor(value + 1e-9) : Math.ceil(value - 1e-9);
-}
-
-const COUNT_MS_PER_STEP = 90;
-const MIN_COUNT_MS = 350;
-const MAX_COUNT_MS = 1200;
-
-/** How long a count over `steps` numbers takes. */
-export function countMs(steps: number): number {
-  const duration = Math.abs(steps) * COUNT_MS_PER_STEP;
-  return Math.min(Math.max(duration, MIN_COUNT_MS), MAX_COUNT_MS);
-}
-
 const CARD_BASE_MS = 1800;
 const CARD_MS_PER_WORD = 230;
 const MAX_CARD_MS = 9000;

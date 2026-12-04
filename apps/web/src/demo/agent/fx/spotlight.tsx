@@ -48,6 +48,12 @@ function VerbIcon(props: { verb: FxVerb }) {
 }
 
 export function Spotlight(props: {
+  /**
+   * The agent is working. Once it is not (the run ended, was stopped, paused
+   * or taken over) nothing of the spotlight stays on the page, not even to
+   * fade out: the screen is the visitor's.
+   */
+  live: boolean;
   /** The cut-out; undefined fades the spotlight out where it was. */
   cutout: Cutout | undefined;
   /** False only frames the element: it fills the window, dimming says nothing. */
@@ -59,9 +65,10 @@ export function Spotlight(props: {
   label: LabelPlacement | undefined;
   labelRef: (element: HTMLElement) => void;
 }) {
-  // The last cut-out stays in place while the spotlight fades out.
-  const drawn = createMemo<Cutout | undefined>(
-    (previous) => props.cutout ?? previous
+  // The last cut-out stays in place while the spotlight fades out between
+  // two steps of a run that goes on.
+  const drawn = createMemo<Cutout | undefined>((previous) =>
+    props.live ? (props.cutout ?? previous) : undefined
   );
   const shown = () => props.cutout !== undefined;
 
@@ -119,15 +126,17 @@ export function ResultPulse(props: {
       {() => (
         <Show when={props.box}>
           {(box) => (
+            // Placed by the outer element; the inner one pulses. One element
+            // doing both would let the pulse's transform replace the place.
             <div
               data-demo-fx-result
-              class="demo-fx-result pointer-events-none fixed top-0 left-0"
+              class="pointer-events-none fixed top-0 left-0"
               style={{
                 transform: place({ left: box().left - 4, top: box().top - 4 }),
               }}
             >
               <div
-                class="rounded-xl border-2 border-accent bg-accent/10"
+                class="demo-fx-result rounded-xl border-2 border-accent bg-accent/10"
                 style={{
                   width: `${box().width + 8}px`,
                   height: `${box().height + 8}px`,

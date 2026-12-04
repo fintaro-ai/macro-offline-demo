@@ -8,6 +8,7 @@
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { createEffect, on, onCleanup } from 'solid-js';
 import { createStore } from 'solid-js/store';
+import { DOCK_EDGE, fxDock, placeDock } from './dock';
 import {
   type Box,
   CAPTION_HOME,
@@ -16,9 +17,13 @@ import {
   captionZones,
   coveredArea,
   cutoutBox,
+  dockSide,
+  dockZones,
+  type Obstacle,
   type Size,
   sameBox,
 } from './geometry';
+import { bottomChromeHeight, obstaclesIn } from './keep-clear';
 
 /** The cursor counts as resting once it has not moved for this long. */
 const REST_AFTER_MS = 70;
@@ -28,6 +33,10 @@ const CAPTION_RETURN_MS = 900;
 const WINDOW_EDGE = 12;
 /** The phone's dock and its New button, which the caption bar stays above. */
 const TOUCH_DOCK_HEIGHT = 132;
+/** A finished run's dock is placed again this often: the page under it rarely moves. */
+const DOCK_MEASURE_MS = 250;
+/** The page's controls under the dock are looked up again this often. */
+const DOCK_SCAN_MS = 500;
 /** The arrow and its name tag, from the cursor's point: the caption bar keeps clear. */
 const CURSOR_FOOTPRINT = { left: -28, top: -28, width: 150, height: 86 };
 
@@ -53,6 +62,11 @@ export type FxLayout = {
 export type TrackingSources = {
   /** Whether anything is on screen to measure for. */
   active: () => boolean;
+  /**
+   * The run is over and its bar still shows: bar and summary dock where
+   * they cover nothing the visitor needs (`dockSide`).
+   */
+  finished: () => boolean;
   /** The layer's root, which holds the bubble and the controls. */
   layer: () => Element | undefined;
   caption: () => HTMLElement | undefined;
@@ -167,19 +181,65 @@ export function createFxTracking(sources: TrackingSources): FxLayout {
   });
 
   let lastFocused: Element | undefined;
+  /** What the run worked on and marked last; kept after it let go of them. */
+  let lastWorked: Element | undefined;
+  let lastMarked: Element | undefined;
   let homeFreeSince: number | undefined;
+  /** What the dock's zones last found under them, and when. */
+  let scanned: { at: number; zones: number; obstacles: Obstacle[] } | undefined;
+
+  /**
+   * Where the finished run's bar and summary dock. The page's controls are
+   * looked up now and then, and at once when the zones change (the summary
+   * opened or folded).
+   */
+  const dockPlace = (
+    bar: Size,
+    summary: Size | undefined,
+    viewport: Size
+  ): { side: CaptionSide; inset: number } => {
+    const chrome = bottomChromeHeight(viewport);
+    const insets = {
+      top: DOCK_EDGE.top,
+      bottom: chrome > 0 ? chrome + CAPTION_GAP : DOCK_EDGE.bottom,
+    };
+    const zones = dockZones(bar, summary, viewport, insets, CAPTION_GAP);
+
+    const now = performance.now();
+    const count = zones.top.length;
+    if (
+      !scanned ||
+      scanned.zones !== count ||
+      now - scanned.at >= DOCK_SCAN_MS
+    ) {
+      const worked = [lastWorked, lastMarked];
+      const obstacles = obstaclesIn(
+        [...zones.top, ...zones.bottom],
+        worked,
+        viewport
+      );
+      scanned = { at: now, zones: count, obstacles };
+    }
+
+    const side = dockSide(fxDock.side, zones, scanned.obstacles);
+    return { side, inset: insets[side] };
+  };
 
   const measure = () => {
     // Reads.
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     const layer = sources.layer();
+    const finished = sources.finished();
     const focused = sources.focused();
+    if (focused) lastWorked = focused;
     const focus = boxOf(focused);
     const bubble = sources.bubbleHidden()
       ? undefined
       : boxOf(layer?.querySelector('[data-demo-agent-bubble]'));
     const controls = boxOf(layer?.querySelector('[data-demo-agent-controls]'));
-    const result = boxOf(sources.result());
+    const marked = sources.result();
+    if (marked) lastMarked = marked;
+    const result = boxOf(marked);
     const gain = boxOf(sources.gain());
     const carried = boxOf(sources.carried());
     const caret = sources.typing() ? caretBox() : undefined;
@@ -212,7 +272,15 @@ export function createFxTracking(sources: TrackingSources): FxLayout {
           : dock,
     };
     let side = layout.captionSide;
-    if (caption) {
+    let captionInset: number | undefined;
+    if (finished) {
+      // Bar and summary dock together; the summary lies beside the bar.
+      const bar = controls ?? { width: 0, height: 0 };
+      const placed = dockPlace(bar, caption, viewport);
+      placeDock(placed.side, placed.inset);
+      side = placed.side;
+      captionInset = placed.inset + bar.height + CAPTION_GAP;
+    } else if (caption) {
       const reach = {
         ...CURSOR_FOOTPRINT,
         left: cursor.x + CURSOR_FOOTPRINT.left,
@@ -252,18 +320,34 @@ export function createFxTracking(sources: TrackingSources): FxLayout {
     ) {
       setLayout('label', label);
     }
-    setLayout({ captionSide: side, captionInset: insets[side], resting });
+    setLayout({
+      captionSide: side,
+      captionInset: captionInset ?? insets[side],
+      resting,
+    });
   };
 
   createEffect(
     on(sources.active, (active) => {
       if (!active) return;
 
+      // Every frame while the agent works; a finished run's dock follows the
+      // page under it at a slower beat.
+      let timer: ReturnType<typeof setTimeout> | undefined;
       let frame = requestAnimationFrame(function tick() {
         measure();
-        frame = requestAnimationFrame(tick);
+        if (!sources.finished()) {
+          frame = requestAnimationFrame(tick);
+          return;
+        }
+        timer = setTimeout(() => {
+          frame = requestAnimationFrame(tick);
+        }, DOCK_MEASURE_MS);
       });
-      onCleanup(() => cancelAnimationFrame(frame));
+      onCleanup(() => {
+        clearTimeout(timer);
+        cancelAnimationFrame(frame);
+      });
     })
   );
 

@@ -12,8 +12,11 @@ import PlayIcon from '@icon/system/regular/play.svg';
 import StopIcon from '@icon/system/regular/stop.svg';
 import XIcon from '@icon/system/regular/x.svg';
 import { Button, cn, Select, Tabs } from '@ui';
-import { createMemo, Match, Show, Switch } from 'solid-js';
+import { createMemo, type JSX, Match, Show, Switch } from 'solid-js';
 import { detach } from '../../runtime/timing';
+import { summaryCounts } from '../fx/caption-bar';
+import { fxDock } from '../fx/dock';
+import { finishedSummary } from '../fx/summary';
 import { AGENT_SPEEDS, type SceneInfo } from '../runtime/agent';
 import { useLiveAgent } from './context';
 
@@ -107,8 +110,9 @@ export function AgentControls() {
   };
   const replay = () => detach(again(), 'the live agent replay');
 
-  // The bar keeps out of the cursor's way: it sits at the top on a phone and
-  // at the bottom on desktop, and changes sides while the cursor works there.
+  // While the agent works the bar keeps out of the cursor's way: it sits at
+  // the top on a phone and at the bottom on desktop, and changes sides while
+  // the cursor works there.
   const side = (): keyof typeof BAR_PLACEMENT => {
     const share = agent.stage.state.y / window.innerHeight;
     const cursorShown = agent.stage.state.visible;
@@ -118,16 +122,30 @@ export function AgentControls() {
     return cursorShown && share > DESKTOP_BOTTOM_SHARE ? 'top' : 'bottom';
   };
 
+  // Once the run is over the bar docks where the effects layer measured
+  // that it covers nothing the visitor needs (`fx/tracking.ts`): the bottom
+  // edge, above a phone's dock, or the top when the run's last control, a
+  // composer or a primary action lies at the bottom.
+  const docked = (): JSX.CSSProperties => {
+    if (fxDock.side === 'bottom') return { bottom: `${fxDock.inset}px` };
+    return { top: `calc(${fxDock.inset}px + var(--safe-top, 0px))` };
+  };
+  // The summary folded into the bar: its numbers stay beside "Done".
+  const summary = createMemo(() => finishedSummary(agent));
+  const folded = () => (fxDock.summaryOpen ? undefined : summary());
+
   return (
     <Show when={run()}>
       <div
         data-demo-agent-controls={status()}
+        data-demo-agent-dock={active() ? undefined : fxDock.side}
         role="toolbar"
         aria-label={t('demo.agentControls')}
         class={cn(
           'menu-surface pointer-events-auto fixed left-1/2 flex max-w-[calc(100vw-16px)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-2xl px-3 py-2 text-sm text-ink',
-          BAR_PLACEMENT[side()]
+          active() && BAR_PLACEMENT[side()]
         )}
+        style={active() ? undefined : docked()}
       >
         <div class="flex min-w-0 items-center gap-2">
           <CursorIcon class="size-4 shrink-0 text-accent" />
@@ -140,7 +158,15 @@ export function AgentControls() {
                 <Match when={status() === 'takeover'}>
                   {t('demo.agentTakeover')}
                 </Match>
-                <Match when={status() === 'done'}>{t('demo.agentDone')}</Match>
+                <Match when={status() === 'done'}>
+                  <Show when={folded()} fallback={t('demo.agentDone')}>
+                    {(counts) =>
+                      [t('demo.agentDone'), ...summaryCounts(counts())].join(
+                        ' · '
+                      )
+                    }
+                  </Show>
+                </Match>
                 <Match when={status() === 'stopped'}>
                   {t('demo.agentStopped')}
                 </Match>

@@ -7,16 +7,19 @@ import {
   createMemo,
   createSignal,
   on,
+  onCleanup,
   Show,
-  untrack,
 } from 'solid-js';
+import { watchTakeover } from '../runtime/takeover';
 import { useLiveAgent } from '../ui/context';
-import { CaptionBar, type RunSummary } from './caption-bar';
+import { CaptionBar } from './caption-bar';
 import { ChapterCardView } from './chapter-card';
-import { fxCues, resetCues } from './cues';
+import { fxCues } from './cues';
 import { CursorFx } from './cursor-fx';
+import { foldSummary, fxDock, openSummary } from './dock';
 import { cutoutBox, fillsWindow, labelPlacement } from './geometry';
 import { Gain, ResultPulse, Spotlight } from './spotlight';
+import { finishedSummary, summaryHoldMs } from './summary';
 import { createFxTracking } from './tracking';
 import { traitsOf, verbFor } from './verb';
 import './fx.css';
@@ -32,15 +35,15 @@ export function AgentFx() {
   const running = () => status() === 'running';
   const live = () =>
     running() || status() === 'paused' || status() === 'takeover';
+  // The run is over and its bar still offers it again.
+  const finished = () => run() !== undefined && !live();
 
   const [root, setRoot] = createSignal<HTMLElement>();
   const [caption, setCaption] = createSignal<HTMLElement>();
   const [label, setLabel] = createSignal<HTMLElement>();
 
-  // When the cursor last moved, and how often it had pressed when this run
-  // began: read by the frame loop and the summary, never rendered directly.
+  // When the cursor last moved: read by the frame loop, never rendered.
   let movedAt = performance.now();
-  let pressesBefore = 0;
 
   createEffect(
     on(
@@ -52,20 +55,36 @@ export function AgentFx() {
     )
   );
 
-  // A new run starts with no card, recap or highlight left from the last.
+  const summary = createMemo(() => finishedSummary(agent));
+
+  // A finished run sums itself up beside its bar, for as long as it takes
+  // to read. Then, or as soon as the visitor does anything on the page, the
+  // summary folds into the bar and the page is the visitor's again.
   createEffect(
     on(
-      () => agent.state.scenes,
-      () => {
-        resetCues();
-        pressesBefore = untrack(() => stage.presses);
-      },
-      { defer: true }
+      () => status() === 'done',
+      (done) => {
+        const shown = done ? summary() : undefined;
+        if (!shown) {
+          foldSummary();
+          return;
+        }
+
+        openSummary();
+        const timer = setTimeout(foldSummary, summaryHoldMs(shown));
+        const unwatch = watchTakeover(foldSummary);
+        onCleanup(() => {
+          clearTimeout(timer);
+          unwatch();
+        });
+      }
     )
   );
+  const openedSummary = () => (fxDock.summaryOpen ? summary() : undefined);
 
   const layout = createFxTracking({
-    active: () => stage.visible || live(),
+    active: () => stage.visible || live() || finished(),
+    finished,
     layer: () => root()?.parentElement ?? undefined,
     caption,
     label,
@@ -131,27 +150,16 @@ export function AgentFx() {
     return count > 0 ? (run()?.stepIndex ?? 0) / count : 0;
   };
 
-  const summary = createMemo<RunSummary | undefined>(() => {
-    const finished = run();
-    if (finished?.status !== 'done' || agent.state.mode === 'command') {
-      return undefined;
-    }
-
-    const said = fxCues.recaps.map((entry) => entry.text);
-    const titles = agent.state.scenes.map((entry) => entry.title);
-    const elapsed = finished.outcomes.reduce((sum, step) => sum + step.ms, 0);
-    return {
-      lines: said.length > 0 ? said : titles,
-      steps: titles.length,
-      clicks: stage.presses - pressesBefore,
-      seconds: Math.round(elapsed / 1000),
-    };
-  });
   // A tour or chapter is narrated in the caption bar; a request the agent
   // carries out keeps its short answers in the bubble beside the cursor.
   const narrated = () => agent.state.mode !== 'command';
-  const captioned = () => (live() || summary() !== undefined) && !fxCues.card;
-  const bubbleHidden = () => captioned() && narrated();
+  // The narration leaves with the agent: a visitor who took over has the
+  // page, and after the run only its summary speaks, until it folds.
+  const narrating = () => running() || status() === 'paused';
+  const captioned = () =>
+    (narrating() || openedSummary() !== undefined) && !fxCues.card;
+  const handedOver = () => status() === 'takeover' || status() === 'done';
+  const bubbleHidden = () => narrated() && (captioned() || handedOver());
 
   return (
     <div
@@ -162,6 +170,7 @@ export function AgentFx() {
       aria-hidden="true"
     >
       <Spotlight
+        live={running()}
         cutout={cutout()}
         dim={dim()}
         targetId={layout.focusId}
@@ -189,7 +198,7 @@ export function AgentFx() {
             layout.resting
           }
           resting={layout.resting}
-          caret={layout.caret}
+          caret={running() ? layout.caret : undefined}
           carried={fxCues.carried}
           carriedFrom={layout.carried}
         />
@@ -205,7 +214,7 @@ export function AgentFx() {
           text={stage.bubble}
           note={stage.note}
           recap={fxCues.recaps[fxCues.recaps.length - 1]}
-          summary={summary()}
+          summary={openedSummary()}
           narrated={narrated()}
         />
       </Show>

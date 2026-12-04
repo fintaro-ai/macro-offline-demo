@@ -225,3 +225,84 @@ export function captionZones(
     },
   };
 }
+
+/** Something on the page the finished run's bar may cover only at a price. */
+export type Obstacle = {
+  box: Box;
+  /**
+   * What a covered pixel of it costs: `KEEP_CLEAR` for what must stay usable
+   * (the control the run worked on, a composer, a primary action), 1 for any
+   * other control.
+   */
+  weight: number;
+};
+
+/** The weight of what the bar must not cover while the other side is free of it. */
+export const KEEP_CLEAR = 10_000;
+
+/** What the boxes cover of the obstacles, each covered pixel at its weight. */
+export function obstruction(
+  boxes: readonly Box[],
+  obstacles: readonly Obstacle[]
+): number {
+  let cost = 0;
+  for (const box of boxes) {
+    for (const obstacle of obstacles) {
+      cost += overlapArea(box, obstacle.box) * obstacle.weight;
+    }
+  }
+  return cost;
+}
+
+/**
+ * The side of the window a finished run docks at: its bar and, while it is
+ * open, the summary beside it. Home is the bottom edge, and the dock stays
+ * there whatever ordinary controls it covers. It leaves only while something
+ * that must stay usable lies under it there (the run's last control, a
+ * composer, a primary action): then it takes the side that covers less,
+ * where every other control counts too, and returns as soon as the bottom
+ * is free again.
+ */
+export function dockSide(
+  current: CaptionSide,
+  zones: Record<CaptionSide, readonly Box[]>,
+  obstacles: readonly Obstacle[]
+): CaptionSide {
+  const needed = obstacles.filter((entry) => entry.weight >= KEEP_CLEAR);
+  if (obstruction(zones[CAPTION_HOME], needed) === 0) return CAPTION_HOME;
+
+  const other: CaptionSide = current === 'top' ? 'bottom' : 'top';
+  const here = obstruction(zones[current], obstacles);
+  return obstruction(zones[other], obstacles) < here ? other : current;
+}
+
+/**
+ * Where the finished run's bar and summary lie on each side: the bar at the
+ * window's edge (inside `insets`), the summary between it and the page,
+ * both centred. Without a summary only the bar counts.
+ */
+export function dockZones(
+  bar: Size,
+  summary: Size | undefined,
+  viewport: Size,
+  insets: { top: number; bottom: number },
+  gap: number
+): Record<CaptionSide, Box[]> {
+  // Only the size is read: a measured box may come with a place of its own.
+  const centred = (size: Size, top: number): Box => ({
+    left: (viewport.width - size.width) / 2,
+    top,
+    width: size.width,
+    height: size.height,
+  });
+  const barTop = insets.top;
+  const barBottom = viewport.height - insets.bottom - bar.height;
+
+  const top = [centred(bar, barTop)];
+  const bottom = [centred(bar, barBottom)];
+  if (summary) {
+    top.push(centred(summary, barTop + bar.height + gap));
+    bottom.push(centred(summary, barBottom - gap - summary.height));
+  }
+  return { top, bottom };
+}

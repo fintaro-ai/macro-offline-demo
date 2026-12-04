@@ -199,6 +199,15 @@
     transform: translateY(8px);
   }
 }
+/* The finished run's summary settles into place; it is readable at once. */
+.demo-fx-settle {
+  animation: demo-fx-settle 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes demo-fx-settle {
+  from {
+    transform: translateY(6px);
+  }
+}
 .demo-fx-rail-fill {
   transform-origin: left center;
   transition: transform 320ms ease-out;
@@ -287,6 +296,7 @@
   .demo-fx-spot-ring,
   .demo-fx-caption,
   .demo-fx-rise,
+  .demo-fx-settle,
   .demo-fx-scrim,
   .demo-fx-card,
   .demo-fx-ghost,

@@ -550,6 +550,27 @@ entry point must do the same or check `DEMO_TOOLS`.
   reads `agent.stage.state`, the run snapshot and those cues; it animates
   `transform` and `opacity` only, and with `prefers-reduced-motion` every
   state appears at once while captions, spotlight and recaps stay.
+- **When the agent stops working** (the run ended, was stopped, paused or
+  taken over) nothing that marked its work stays: spotlight, dimming, action
+  label, press ring, caret pulse, result pulse and drag ghost go at once
+  (`clearMarks`, `Spotlight`'s `live`), and a visitor who took over also loses
+  the caption until the run resumes. A finished tour or chapter sums up the
+  whole run (`fx/summary.ts`): the scenes that played, the cursor's presses
+  since the run began, the steps' time and the newest four recaps, all shown
+  at once. The summary opens beside the bar, stays as long as it takes to read
+  (4 s plus 1.2 s a line, 10 s at most) and folds into the bar at the
+  visitor's first click, key, scroll or touch; the bar then reads "Done · 4
+  steps · 10 clicks · 18 seconds".
+- **Where the finished bar docks** (`dockSide` in `fx/geometry.ts`, measured
+  in `fx/tracking.ts`, `fx/keep-clear.ts`): at the bottom edge, on a phone
+  above the dock and its floating buttons (`[data-float-region]`). It moves
+  to the top only when bar or summary would cover something that must stay
+  usable there: the control the run worked on or marked last, a composer (a
+  text field no taller than 40% of the window), a primary action
+  (`data-variant` primary or accent, a submit button) or the phone's dock
+  island; of two such sides it takes the one that covers less, and it returns
+  to the bottom once that is free (for example when the summary has folded).
+  The page under it is measured again every 250 ms.
 - **Entry points** (all only with `?demo-tools`): the start dialog's guided
   option, the demo controls, the rail's help menu, the More menu on phones,
   and `requestDemoShell('agent')`.

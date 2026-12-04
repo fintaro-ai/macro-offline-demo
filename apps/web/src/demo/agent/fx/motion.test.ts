@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   cardHoldMs,
-  countAt,
-  countMs,
   flightMs,
   flightPoint,
   flightProgress,
@@ -110,31 +108,6 @@ describe('trailStrength', () => {
     expect(trailStrength(1.65)).toBeCloseTo(0.5);
     expect(trailStrength(2.4)).toBe(1);
     expect(trailStrength(10)).toBe(1);
-  });
-});
-
-describe('countAt', () => {
-  it('counts whole numbers from the start to the end value', () => {
-    expect(countAt(0, 9, 0)).toBe(0);
-    expect(countAt(0, 9, 1)).toBe(9);
-    expect(Number.isInteger(countAt(0, 9, 0.37))).toBe(true);
-  });
-
-  it('is fast at first and settles on the last numbers', () => {
-    expect(countAt(0, 100, 0.5)).toBe(87);
-  });
-
-  it('counts down as well', () => {
-    expect(countAt(5, 2, 0)).toBe(5);
-    expect(countAt(5, 2, 1)).toBe(2);
-  });
-});
-
-describe('countMs', () => {
-  it('takes longer for more numbers, within its limits', () => {
-    expect(countMs(1)).toBe(350);
-    expect(countMs(8)).toBe(720);
-    expect(countMs(500)).toBe(1200);
   });
 });
 

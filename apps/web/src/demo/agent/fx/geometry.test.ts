@@ -3,8 +3,12 @@ import {
   captionSide,
   captionZones,
   cutoutBox,
+  dockSide,
+  dockZones,
   fillsWindow,
+  KEEP_CLEAR,
   labelPlacement,
+  obstruction,
   overlapArea,
 } from './geometry';
 
@@ -203,6 +207,122 @@ describe('captionSide', () => {
 
     expect(captionSide('top', zones, [row], false)).toBe('top');
     expect(captionSide('top', zones, [], true)).toBe('bottom');
+  });
+});
+
+describe('dockSide', () => {
+  const bar = { width: 340, height: 52 };
+  const summary = { width: 448, height: 150 };
+  const insets = { top: 8, bottom: 16 };
+  const barOnly = dockZones(bar, undefined, DESKTOP, insets, 8);
+  const withSummary = dockZones(bar, summary, DESKTOP, insets, 8);
+  const composer = {
+    box: { left: 554, top: 799, width: 859, height: 40 },
+    weight: KEEP_CLEAR,
+  };
+
+  it('puts the bar at the edge and the summary between it and the page', () => {
+    expect(withSummary.bottom).toEqual([
+      { left: 550, top: 832, width: 340, height: 52 },
+      { left: 496, top: 674, width: 448, height: 150 },
+    ]);
+    expect(withSummary.top).toEqual([
+      { left: 550, top: 8, width: 340, height: 52 },
+      { left: 496, top: 68, width: 448, height: 150 },
+    ]);
+    expect(barOnly.bottom).toHaveLength(1);
+  });
+
+  it('reads only the size of a measured bar', () => {
+    const measured = { left: 3, top: 700, width: 340, height: 52 };
+
+    expect(dockZones(measured, undefined, DESKTOP, insets, 8)).toEqual(barOnly);
+  });
+
+  it('docks at the bottom while nothing lies there', () => {
+    const header = {
+      box: { left: 1300, top: 16, width: 80, height: 32 },
+      weight: KEEP_CLEAR,
+    };
+
+    expect(dockSide('bottom', barOnly, [header])).toBe('bottom');
+    expect(dockSide('top', barOnly, [])).toBe('bottom');
+  });
+
+  it('takes the top when a composer lies at the bottom', () => {
+    expect(dockSide('bottom', barOnly, [composer])).toBe('top');
+  });
+
+  it('takes the top when the summary would cover the last control', () => {
+    const lastControl = {
+      box: { left: 608, top: 729, width: 248, height: 40 },
+      weight: KEEP_CLEAR,
+    };
+
+    expect(dockSide('bottom', barOnly, [lastControl])).toBe('bottom');
+    expect(dockSide('bottom', withSummary, [lastControl])).toBe('top');
+  });
+
+  it('prefers covering an ordinary control to covering a composer', () => {
+    const tabs = {
+      box: { left: 560, top: 16, width: 300, height: 32 },
+      weight: 1,
+    };
+
+    expect(dockSide('bottom', barOnly, [composer, tabs])).toBe('top');
+    expect(dockSide('top', barOnly, [composer, tabs])).toBe('top');
+  });
+
+  it('stays at the bottom over ordinary controls', () => {
+    const rows = {
+      box: { left: 280, top: 600, width: 1160, height: 300 },
+      weight: 1,
+    };
+
+    expect(dockSide('bottom', withSummary, [rows])).toBe('bottom');
+    expect(dockSide('top', withSummary, [rows])).toBe('bottom');
+  });
+
+  it('stays where it is when both sides cover the same', () => {
+    const editor = {
+      box: { left: 0, top: 0, width: 1440, height: 900 },
+      weight: KEEP_CLEAR,
+    };
+
+    expect(dockSide('top', barOnly, [editor])).toBe('top');
+    expect(dockSide('bottom', barOnly, [editor])).toBe('bottom');
+  });
+
+  it('returns to the bottom as soon as it is free again', () => {
+    expect(dockSide('top', barOnly, [composer])).toBe('top');
+    expect(dockSide('top', barOnly, [])).toBe('bottom');
+  });
+
+  it('clears the dock of a phone through the bottom inset', () => {
+    const zones = dockZones(
+      { width: 374, height: 52 },
+      undefined,
+      PHONE,
+      { top: 8, bottom: 140 },
+      8
+    );
+
+    expect(zones.bottom).toEqual([
+      { left: 8, top: 652, width: 374, height: 52 },
+    ]);
+  });
+});
+
+describe('obstruction', () => {
+  it('weighs every covered pixel', () => {
+    const box = { left: 0, top: 0, width: 10, height: 10 };
+    const half = { left: 5, top: 0, width: 10, height: 10 };
+
+    expect(obstruction([box], [{ box: half, weight: 1 }])).toBe(50);
+    expect(obstruction([box], [{ box: half, weight: KEEP_CLEAR }])).toBe(
+      50 * KEEP_CLEAR
+    );
+    expect(obstruction([box], [])).toBe(0);
   });
 });
 

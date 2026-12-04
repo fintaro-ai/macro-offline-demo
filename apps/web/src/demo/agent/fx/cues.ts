@@ -91,6 +91,15 @@ export function carry(element: Element | undefined): void {
   setCues('carried', element);
 }
 
+/**
+ * The run stopped working (it ended, was stopped, paused or taken over):
+ * nothing that marks its work stays on the page. The recaps stay for the
+ * summary.
+ */
+export function clearMarks(): void {
+  setCues({ result: undefined, gain: undefined, carried: undefined });
+}
+
 /** A new run starts with nothing on screen. */
 export function resetCues(): void {
   setCues({
