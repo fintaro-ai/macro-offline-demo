@@ -14,6 +14,8 @@ export type DemoPanelSection = {
   id: string;
   /** Lower first. The built-in sections are 100 (language) to 900 (about). */
   order?: number;
+  /** False leaves the section out, e.g. while the demo hides its part. */
+  shown?: () => boolean;
   /** Renders inside the controls, on desktop and in the phone sheet alike. */
   render: () => JSX.Element;
 };
@@ -70,7 +72,9 @@ export function registerDemoPanelSection(
 
 /** The registered sections, in order (reactive). */
 export function demoPanelSections(): readonly DemoPanelSection[] {
-  return byOrder(panelSections());
+  return byOrder(
+    panelSections().filter((section) => section.shown?.() ?? true)
+  );
 }
 
 /** Adds a live event; an event with a registered id replaces it. */

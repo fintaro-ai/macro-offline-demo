@@ -5,6 +5,7 @@ import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import CursorIcon from '@icon/system/regular/cursor.svg';
 import PresentationIcon from '@icon/system/regular/presentation.svg';
 import { Show } from 'solid-js';
+import { demoAgentOffered } from '../settings/access';
 import { DEMO_TOOLS } from '../tools';
 import { demoShellVisible, requestDemoShell } from './visibility';
 
@@ -21,7 +22,7 @@ export function DemoMoreMenuItem() {
         <span>{t('demo.shellMenuItem')}</span>
       </MobileDrawer.Close>
       {/* The live agent is one of the demo's tools (`?demo-tools`). */}
-      <Show when={DEMO_TOOLS}>
+      <Show when={DEMO_TOOLS && demoAgentOffered()}>
         <MobileDrawer.Close
           as={MobileDrawer.Item}
           aria-label={t('demo.agentMenuItem')}

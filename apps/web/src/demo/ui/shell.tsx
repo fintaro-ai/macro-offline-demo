@@ -12,6 +12,7 @@ import { GUIDE_CHAPTERS, guideChapter } from '../guide/chapters';
 import { chapterRoute } from '../guide/focus';
 import { GuideSheet } from '../guide/guide-sheet';
 import { GuideSpotlight } from '../guide/spotlight';
+import { demoShows } from '../settings/access';
 import { AboutDialog } from './about-dialog';
 import { resetDemoData, restartOnboarding } from './actions';
 import { type AboutTab, type DemoShellApi, DemoShellContext } from './context';
@@ -40,6 +41,7 @@ type ShellSurfaces = {
 
 /** Whether the start dialog greets this page load. */
 function greetsVisitor(): boolean {
+  if (!demoShows('demo-start-dialog')) return false;
   if (readShellState().started) return false;
   if (openedWithStartChoice()) {
     // A shared link or a test chose the start already.

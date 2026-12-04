@@ -10,6 +10,7 @@ import {
   type ParentProps,
 } from 'solid-js';
 import { Portal } from 'solid-js/web';
+import { demoAgentOffered } from '../../settings/access';
 import { isOriginalKit, useBrandStudio } from '../../studio/engine';
 import { DEMO_TOOLS } from '../../tools';
 import { onDemoShellRequest } from '../../ui/visibility';
@@ -73,8 +74,14 @@ function NoLiveAgent(props: ParentProps) {
   return <>{props.children}</>;
 }
 
+/**
+ * Whether this page has the agent: with the demo's tools, unless the demo's
+ * settings hide it (decided per page load, `../../settings`).
+ */
+const AGENT_OFFERED = DEMO_TOOLS && demoAgentOffered();
+
 /** The page's agent around the demo shell, only with the demo's tools. */
-export const LiveAgentProvider: ParentComponent = DEMO_TOOLS
+export const LiveAgentProvider: ParentComponent = AGENT_OFFERED
   ? OfferedLiveAgent
   : NoLiveAgent;
 
@@ -112,6 +119,6 @@ function NoLiveAgentLayer() {
 }
 
 /** The agent's layer; nothing without the demo's tools. */
-export const LiveAgentLayer = DEMO_TOOLS
+export const LiveAgentLayer = AGENT_OFFERED
   ? OfferedLiveAgentLayer
   : NoLiveAgentLayer;

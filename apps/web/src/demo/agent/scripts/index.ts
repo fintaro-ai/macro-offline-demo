@@ -1,4 +1,5 @@
 /** The autopilot tour's chapters, in tour order: one file per chapter. */
+import { demoChapterOffered } from '../../settings/access';
 import type { AgentChapter, AgentScene, ScriptContext } from '../core/script';
 import { withChapterCards } from '../fx/steps';
 import { AGENTS_CHAPTER } from './agenten';
@@ -8,8 +9,8 @@ import { CRM_CHAPTER } from './crm';
 import { DATABASES_CHAPTER } from './datenbanken';
 import { DEMO_WORLD_CHAPTER } from './demo-welt';
 import { DOCUMENTS_CHAPTER } from './dokumente';
-import { SETTINGS_CHAPTER } from './einstellungen';
 import { MAIL_CHAPTER } from './e-mail';
+import { SETTINGS_CHAPTER } from './einstellungen';
 import { FINTARO_OFFER_CHAPTER } from './fintaro-angebot';
 import { FINTARO_MAIL_CHAPTER } from './fintaro-postfach';
 import { FINTARO_BOOKING_CHAPTER } from './fintaro-termin';
@@ -49,7 +50,10 @@ export const AGENT_CHAPTERS: readonly AgentChapter[] = [
 
 /** The chapters this layout can play. */
 export function chaptersFor(touch: boolean): AgentChapter[] {
-  return AGENT_CHAPTERS.filter((chapter) => chapter.touch || !touch);
+  // A chapter that shows a part the demo hides (../../settings) is not offered.
+  return AGENT_CHAPTERS.filter(
+    (chapter) => (chapter.touch || !touch) && demoChapterOffered(chapter.id)
+  );
 }
 
 /**

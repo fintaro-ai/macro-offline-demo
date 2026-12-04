@@ -7,6 +7,8 @@
  */
 import { createEffect, createRoot, on } from 'solid-js';
 import { detach } from '../runtime/timing';
+import { demoShows, demoToolOffered } from '../settings/access';
+import { demoChoice } from '../settings/state';
 import { getDemoStore } from '../store/current';
 import { liveAgentBridge } from './agent-bridge';
 import { createCommandTools } from './command-tools';
@@ -42,12 +44,14 @@ function liveAgentState(): CurrentView['liveAgent'] {
 }
 
 function buildTools(): DemoTool[] {
+  // Hidden by the demo's settings (../settings): the page offers no tools.
+  if (!demoShows('demo-webmcp')) return [];
   const bridge = liveAgentBridge();
   const readTools = createReadTools(() => ({
     store: getDemoStore(),
     now: () => new Date(),
     view: () => readCurrentView(liveAgentState()),
-  }));
+  })).filter((tool) => demoToolOffered(tool.name));
   return bridge
     ? [...readTools, ...createCommandTools(bridge, confirmInPage)]
     : readTools;
@@ -62,13 +66,11 @@ function exposeTestApi(runtime: WebMcp): () => void {
       apiAvailable: runtime.state.apiAvailable,
       registered: [...runtime.state.registered],
       failed: runtime.state.failed.map((entry) => ({ ...entry })),
-      tools: runtime
-        .tools()
-        .map(({ name, kind, consequential }) => ({
-          name,
-          kind,
-          consequential,
-        })),
+      tools: runtime.tools().map(({ name, kind, consequential }) => ({
+        name,
+        kind,
+        consequential,
+      })),
     }),
     call: (name, input = {}) => runtime.call(name, input, 'inspector'),
     confirm: (action, details = []) =>
@@ -94,10 +96,13 @@ export function installWebMcp(): () => void {
   // Form tools only exist where a browser reads the attributes.
   const stopForms = findModelContext() ? watchDeclarativeForms() : undefined;
 
-  // The action tools follow the agent: there with it, gone with it.
+  // The action tools follow the agent: there with it, gone with it. All
+  // tools follow the parts the demo shows.
   const stopFollowing = createRoot((dispose) => {
     createEffect(
-      on(liveAgentBridge, () => detach(runtime.refresh(), 'webmcp tools'))
+      on([liveAgentBridge, demoChoice], () =>
+        detach(runtime.refresh(), 'webmcp tools')
+      )
     );
     return dispose;
   });

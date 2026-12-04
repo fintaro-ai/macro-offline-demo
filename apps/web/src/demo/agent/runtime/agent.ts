@@ -13,6 +13,7 @@ import { switchDemoLocale } from '../../lifecycle';
 import { whenDemoIdle } from '../../runtime/activity';
 import { delay, detach } from '../../runtime/timing';
 import type { DemoPersonRow } from '../../seed/world';
+import { demoCommandOffered } from '../../settings/access';
 import { getDemoStore } from '../../store/current';
 import { updateDemoMeta } from '../../store/meta';
 import type { DemoLocale } from '../../store/types';
@@ -315,8 +316,11 @@ export function createLiveAgent(options: {
     };
   };
 
+  // A command that needs a part the demo hides (../../settings) is not offered.
   const commands = (touch: boolean): AgentCommand[] =>
-    AGENT_COMMANDS.filter((command) => command.touch || !touch);
+    AGENT_COMMANDS.filter(
+      (command) => (command.touch || !touch) && demoCommandOffered(command.id)
+    );
 
   const leave = () => {
     unhover();

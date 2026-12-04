@@ -5,6 +5,7 @@ import PlugsIcon from '@icon/system/regular/plugs-connected.svg';
 import { NavRow, openDialog } from '@ui';
 import { cn } from '@ui/utils/classname';
 import { Show } from 'solid-js';
+import { demoShows } from '../settings/access';
 import { useDemoShell } from '../ui/context';
 import { registerDemoPanelSection } from '../ui/extensions';
 import { WebMcpInspector } from './inspector';
@@ -88,6 +89,7 @@ export function registerWebMcpPanelSection(): () => void {
   return registerDemoPanelSection({
     id: 'webmcp',
     order: 650,
+    shown: () => demoShows('demo-webmcp'),
     render: () => <WebMcpSection />,
   });
 }

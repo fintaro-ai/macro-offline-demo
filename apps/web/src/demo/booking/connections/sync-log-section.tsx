@@ -13,6 +13,7 @@ import { useNavigate } from '@solidjs/router';
 import { Button } from '@ui';
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { match } from 'ts-pattern';
+import { demoShows } from '../../settings/access';
 import { getDemoStore } from '../../store/current';
 import type { DemoStore } from '../../store/store';
 import { DEMO_TOOLS } from '../../tools';
@@ -214,7 +215,7 @@ export function SyncLogSection() {
             <PlugsConnectedIcon class="size-4" />
             {t('bookingDemo.syncLogConnect')}
           </Button>
-          <Show when={DEMO_TOOLS}>
+          <Show when={DEMO_TOOLS && demoShows('demo-booking-simulator')}>
             <Button
               variant="secondary"
               size="sm"
