@@ -192,7 +192,6 @@ class Run {
       this.steps.push({ name, ok: true, detail, ms: Date.now() - started });
       console.log(`  ok   ${this.layout.name} ${name}`);
     } catch (error) {
-
       const message = error instanceof Error ? error.message : String(error);
       const panel = await this.panelState();
       const detail = panel ? `${message.split('\n')[0]} [${panel}]` : message;
