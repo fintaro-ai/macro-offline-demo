@@ -190,6 +190,8 @@ async function runOne(
     await run.step('boot', async () => {
       const url = new URL(demoUrl(options, '/home'));
       url.searchParams.set('demo-shell', '');
+      // The demo shell, which holds the local AI section, is one of the demo's tools.
+      url.searchParams.set('demo-tools', '');
       await page.goto(url.href.replace(/=(?=&|#|$)/g, ''), {
         waitUntil: 'domcontentloaded',
         timeout: 300_000,

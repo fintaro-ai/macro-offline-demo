@@ -66,28 +66,13 @@ If it is an app defect, record it under Known gaps; do not cover it with custom 
 - Look for debug-looking artefacts on the plain URL (an "OFFLINE" chip in a
   contracts row, English test labels, "Vorschlag – nicht freigegeben" marks) and
   remove them unless main shows them.
-- Known open gap: `demoShellVisible()` in `src/demo/ui/visibility.ts` checks only
-  `?demo-clean`, `?demo-shell` and `navigator.webdriver`, not `DEMO_TOOLS`, so real
-  visitors still see the shell (`ui/mount.tsx`, `ui/more-menu-item.tsx`). Only the
-  owner of the macro-pure work edits `visibility.ts`, `mount.tsx` and
-  `more-menu-item.tsx` (serialized with demo-settings, since both edit `demo/ui`
-  and `demo/settings`). If the gate is still open and your brief does not own it,
-  do not fix it in parallel: wait for the owning package's report in one long Bash
-  until-loop, and meanwhile add no demo UI that shows without `?demo-tools`.
-- Intended gate semantics (for the owner, and for checks after it lands):
-  `?demo-shell` only lifts the `navigator.webdriver` hiding and never overrides
-  `DEMO_TOOLS`, so a plain URL with `?demo-shell` and without `?demo-tools` shows no
-  shell. Today `?demo-shell` returns true before any other check, so adding
-  `DEMO_TOOLS` after that line would not be enough. Keep `?demo-shell` (automation)
-  and `?demo-clean` (screenshots) working. The agent e2e builds its URL with
-  `demo-shell` plus `demo-tools`.
-- After gating the shell on `DEMO_TOOLS`, change `src/demo/agent/e2e/gate.ts`: it
-  currently opens the demo controls on a plain page ("Demo-Steuerung öffnen"), so
-  it assumes the shell shows without tools. Make it assert that the demo controls,
-  Demo button, start dialog and phone More "Demo" row are absent on a plain page.
-  `tests/demo-e2e/demo-shell.spec.ts` (named in the README and STATUS.md) does not
-  exist: create it or remove the reference. Start dialog, guide and About dialog
-  have no browser evidence until then.
+- The shell gate: `demoShellVisible()` (`src/demo/ui/visibility.ts`) returns false
+  without `DEMO_TOOLS`, whatever the URL says; with the tools `?demo-clean` hides
+  it and under `navigator.webdriver` only `?demo-shell` shows it. Keep it that way;
+  the agent e2e builds its URL with `demo-shell` plus `demo-tools`, and its `--gate`
+  check (`src/demo/agent/e2e/gate.ts`) asserts that a plain page (with
+  `?demo-shell`, without `?demo-tools`) has no Demo button, controls, start dialog,
+  phone More "Demo" row, agent, or demo help-menu items.
 - Gate routes too: `#/branding-studio`, `#/booking-simulator`, `#/openui-preview`
   are registered for every demo build (`componentRegistry.tsx`,
   `app-router-view.tsx`). Only `#/demo-sign-in` (part of the real Settings >
@@ -97,9 +82,9 @@ If it is an app defect, record it under Known gaps; do not cover it with custom 
 - After any gating change check every `DEMO_TOOLS` entry point together:
   `grep -rn DEMO_TOOLS apps/web/src` (includes `features/settings/Appearance.tsx`
   :436, where the studio link also changes control width, and :674, and
-  `demo/install.ts:90`, where WebMCP read tools went ungated until 00f8d1763a),
-  plus sections with no tools gate (`demo/ai/ui/panel.tsx`,
-  `demo/webmcp/section.tsx`). Gates were added one by one and leaks remained.
+  `demo/install.ts:90`, where WebMCP read tools went ungated until 00f8d1763a).
+  Panel sections (`demo/ai/ui/panel.tsx`, `demo/webmcp/section.tsx`) live in the
+  shell and follow its gate. Gates were added one by one and leaks remained.
 - Reset and language on the plain URL go only through `?demo-reset`,
   `?demo-locale=de|en` and Settings > Appearance. Add no visible control for them.
 - `?demo-clean` and copied tailored links (`?demo-preset`, `?demo-hide`,

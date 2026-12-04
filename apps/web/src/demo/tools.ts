@@ -1,8 +1,10 @@
 /**
- * Whether the demo's own tools (Branding Studio entry points) show inside the
- * product UI. Off by default so the main UI stays identical to production;
- * `?demo-tools` turns them on for the tab (and remembers it), `?demo-tools=off`
- * turns them off again. The demo shell panel always links to them.
+ * Whether the demo's own tools show: the demo shell (start dialog, demo
+ * controls, guide, live events, „Über diese Demo“), the live agent, the
+ * Branding Studio's entry points, WebMCP and the local-AI panel. Off by
+ * default, so the page is macro main and nothing else; `?demo-tools` turns
+ * them on and remembers it in localStorage (shared by the origin's tabs),
+ * `?demo-tools=off` turns them off again.
  */
 const KEY = 'macro-demo-tools';
 

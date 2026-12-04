@@ -87,13 +87,13 @@ The separate Alpenblick form remains transient and resets on reload.
 | `?demo-locale=de\|en` | Loads that locale's world and interface language. |
 | `?demo-fast` | No simulated latency or scripted delays (stays in the URL). Tests use it. |
 | `?demo-frame=phone\|tablet` | Only inside an iframe: the app answers pointer and hover media queries as a touch device, so it takes the phone or tablet layout (the Branding Studio's device frames, `studio/frame.ts`; stays in the URL). |
-| `?demo-shell` | Shows the demo shell (start dialog, demo controls, guide) under automation, where it is hidden so other suites see the plain app (stays in the URL). |
-| `?demo-clean` | Hides the demo shell, for screenshots (stays in the URL). |
+| `?demo-shell` | With `?demo-tools`, shows the demo shell under automation (`navigator.webdriver`), where it is hidden so other suites see the plain app. Never shows it without `?demo-tools` (stays in the URL). |
+| `?demo-clean` | Hides the demo shell, for screenshots (stays in the URL). Without `?demo-tools` it is hidden anyway. |
 | `?demo-sim` | Only inside an iframe: marks a booking simulator frame, which joins the simulator's store bridge (`booking/bridge.ts`; stays in the URL). |
 | `?demo-scheme=light\|dark`, `?demo-tz=<zone>` | Only inside an iframe: the frame's color scheme and default time zone, independent of the parent page (`booking/frame-env.ts`; stay in the URL). |
 | `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`) or a saved set of this browser. Applied, stored and removed from the URL before the app loads. |
 | `?demo-hide=<id>,…`, `?demo-show=<id>,…` | Parts (`settings/parts.ts`) hidden or shown on top of the preset (or of the stored choice without one). With `?demo-reset` they apply after the reset. Removed once applied. |
-| `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [live agent](#live-agent) with its entry points, test hook and the WebMCP action tools. Off by default, so the page shows nothing of them. Stays in the URL and is remembered in the tab's storage (`macro-demo-tools`); `?demo-tools=off` turns them off again. |
+| `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [demo shell](#demo-shell), the [live agent](#live-agent) with its entry points and test hook, the Branding Studio's entry points, WebMCP and the local-AI panel. Off by default: the plain URL is macro main with the original brand and nothing else. Stays in the URL and is remembered in localStorage (`macro-demo-tools`, shared by the origin's tabs); `?demo-tools=off` turns them off again. |
 
 ## How it works
 
@@ -462,8 +462,8 @@ lazily beside the router's root frame (`ui/mount.tsx`):
 
 - **Start dialog** (`ui/start-dialog.tsx`): language, how to start (the
   workspace as Lena, the onboarding as Clara, the sign-in page) and the brand
-  (the Branding Studio's Kira proposals and Original Macro, through
-  `studio/engine`). It greets a visitor's first load once
+  (Original Macro, the default, and the Branding Studio's Kira proposals,
+  through `studio/engine`). It greets a visitor's first load once
   (`localStorage['macro-demo:shell']`); a page opened with `?demo-start`,
   `?demo-reset` or `?demo-locale` counts as started. „Demo-Daten
   zurücksetzen“ clears it again.
@@ -505,10 +505,12 @@ registerDemoLiveEvent({
 ```
 
 `requestDemoShell('panel' | 'guide' | 'about' | 'start')` (`ui/visibility.ts`)
-opens a surface from anywhere. The shell is hidden under automation
-(`navigator.webdriver`) unless the page has `?demo-shell`, and always with
-`?demo-clean`. The live agent's row in the controls, its option in the start
-dialog and `requestDemoShell('agent')` exist only with `?demo-tools`.
+opens a surface from anywhere. The whole shell is one of the demo's tools: it
+mounts only with `?demo-tools` (`demoShellVisible`), so the plain URL is macro
+main and nothing else; reset and language stay reachable there through
+`?demo-reset`, `?demo-locale` and Settings → Appearance. With the tools it is
+hidden under automation (`navigator.webdriver`) unless the page has
+`?demo-shell`, and always with `?demo-clean`.
 
 ## Live agent
 
@@ -931,8 +933,9 @@ shared static host), `failedRequests` same-origin answers of 400 and above. The 
 `bun src/demo/studio/e2e/studio-e2e.ts <url>` drives every Branding Studio
 section and control on the same helpers, on desktop and phone, in DE and EN.
 Domain specs live in `tests/demo-e2e/<domain>.spec.ts`, Bun scripts on the
-same helpers: `bun tests/demo-e2e/demo-shell.spec.ts <url>` drives the demo
-shell, `bun tests/demo-e2e/static-hosting.spec.ts <site URL> [--models]` a
+same helpers (that the plain URL shows no demo shell is checked by
+`bun src/demo/agent/e2e/agent-e2e.ts <url> --chapters= --commands= --gate`):
+`bun tests/demo-e2e/static-hosting.spec.ts <site URL> [--models]` a
 packed static site (every route as a deep link and after a reload, the host's
 `404.html`, navigations to `/app/…`, the hosted model folder), and
 `bun tests/demo-e2e/booking-flows.spec.ts <url>` the booking links as host and
@@ -972,14 +975,14 @@ steps under `pageCrashes`.
 | `vitest.config.ts` | Project `demo` runs `src/demo/**/*.test.ts(x)`: `bunx vitest run --project demo src/demo`. |
 | `src/routes/Root.tsx` | `DemoBrandRoot` (`studio/brand-root.tsx`): one Branding Studio state above the app, the studio and the demo shell. |
 | `src/routes/Root.tsx` | `DemoShellMount` (`ui/mount.tsx`) beside the router's root frame: the start dialog, demo controls and guide. |
-| `src/components/app/mobile/MobileDockRow.tsx` | The phone's More menu opens the demo controls and, with `?demo-tools`, the live agent (`ui/more-menu-item.tsx`). |
+| `src/components/app/mobile/MobileDockRow.tsx` | With `?demo-tools`, the phone's More menu opens the demo controls and the live agent (`ui/more-menu-item.tsx`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The simulated calendar sign-in `#/demo-sign-in` (`booking/connections/sign-in-route.ts`) and the booking page simulator `#/booking-simulator` with its split view (`booking/simulator/route.ts`). |
-| `src/demo/install.ts` | Simulator frames apply their own color scheme and time zone (`booking/frame-env.ts`). |
+| `src/demo/install.ts` | Simulator frames apply their own color scheme and time zone (`booking/frame-env.ts`). The brand boots as Original Macro unless a kit was picked in the Branding Studio (`studio/engine/boot.ts`). WebMCP registers only with `?demo-tools`. |
 | `src/components/app/sidebar-next/nav-items.ts` | The Branding Studio's rail entry after Home (`studio/nav.ts`). |
-| `src/components/app/sidebar-next/single-sidebar-pins.ts` | The single sidebar (`enable-single-sidebar`) pins Home and the Branding Studio first. |
-| `src/features/settings/Appearance.tsx` | Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`), unless `demo-studio` is hidden; its theme pickers are wide enough for kit theme names. |
-| `src/features/tours/ViewTour.tsx`, `src/features/tours/open-tour.ts`, `src/components/app/sidebar-next/help-menu.tsx` | View tours never open by themselves and show no video: the help menu's "Tour this view" and the demo guide open them with `requestViewTour({ tourId? })` (no id: the active split's tour). The help menu also opens the live agent, only with `?demo-tools` (`DEMO_TOOLS` from `tools.ts`). |
+| `src/components/app/sidebar-next/single-sidebar-pins.ts` | With `?demo-tools`, the single sidebar (`enable-single-sidebar`) pins Home and the Branding Studio first. |
+| `src/features/settings/Appearance.tsx` | With `?demo-tools`, Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`), unless `demo-studio` is hidden, and its theme pickers are wide enough for kit theme names. |
+| `src/features/tours/ViewTour.tsx`, `src/features/tours/open-tour.ts`, `src/components/app/sidebar-next/help-menu.tsx` | View tours show no video (offline). Without `?demo-tools` they open as in the product and the help menu is the product's. With `?demo-tools`, under automation or with `view-tours` hidden (`demoHoldsTours`) they never open by themselves: the help menu's "Tour this view" and the demo guide open them with `requestViewTour({ tourId? })` (no id: the active split's tour); the help menu also opens the live agent. |
 | `src/features/notifications-inbox/components/notification-row.tsx` | While the live agent points at a notification row (`highlighted`), its hover-only Mark done control stays on screen on desktop (`agentPointsHere`, guarded by `DEMO_MODE`). |
 | `src/features/contracts/queries/app-contracts.ts` | Signing links are the demo page's own `#/sign#<secret>` (`handlers/contracts/links.ts`). |
 | `src/demo/install.ts`, `src/demo/lifecycle.ts`, `src/demo/flags.ts` | The demo's choice of parts (`settings/`) is read before the app: `?demo-preset/hide/show` are applied and removed, a reset clears the stored choice, and flags of hidden parts are off. |

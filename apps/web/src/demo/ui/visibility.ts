@@ -1,23 +1,27 @@
 /**
  * Whether the demo shell shows, and how other parts of the app reach it.
- * Kept free of other imports: the app's root and the phone's More menu import
- * it in demo builds, and it must stay cheap for them.
+ * Kept free of app imports (`../tools` imports nothing): the app's root and
+ * the phone's More menu import it in demo builds, and it must stay cheap for
+ * them.
  */
+import { DEMO_TOOLS } from '../tools';
 
 /** URL parameters the shell reads (they stay in the URL, before the hash). */
 export const DEMO_CLEAN_PARAM = 'demo-clean';
 export const DEMO_SHELL_PARAM = 'demo-shell';
 
 /**
- * Whether the shell (start dialog, demo controls, guide) shows in this page:
- * `?demo-clean` hides it for screenshots; under automation it stays hidden
- * unless `?demo-shell` asks for it, so other suites see the plain app.
+ * Whether the shell (start dialog, demo controls, guide, live events, „Über
+ * diese Demo“) shows in this page. It is one of the demo's tools: without
+ * `?demo-tools` the page is macro main and nothing else, whatever else the
+ * URL says. `?demo-clean` hides it for screenshots. Under automation it stays
+ * hidden unless `?demo-shell` asks for it, so other suites see the plain app.
  */
 export function demoShellVisible(): boolean {
+  if (!DEMO_TOOLS) return false;
   const params = new URLSearchParams(location.search);
   if (params.has(DEMO_CLEAN_PARAM)) return false;
-  if (params.has(DEMO_SHELL_PARAM)) return true;
-  return !navigator.webdriver;
+  return !navigator.webdriver || params.has(DEMO_SHELL_PARAM);
 }
 
 /** What another part of the app can ask the shell to open. */
