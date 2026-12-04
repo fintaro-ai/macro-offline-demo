@@ -31,6 +31,7 @@ import { memoryPersistence } from './store/persistence';
 import { DemoStore } from './store/store';
 import { bootBrand } from './studio/engine/boot';
 import { emulateFrameDevice } from './studio/frame';
+import { DEMO_TOOLS } from './tools';
 // Socket servers register now: the app opens its sockets before any domain loads.
 import './runtime/ws/gateway';
 import './runtime/ws/graphql';
@@ -84,8 +85,11 @@ async function loadDemo(store: DemoStore): Promise<void> {
     persistence: isStudioOnboardingPreview() ? memoryPersistence() : undefined,
   });
 
-  // Not in a Branding Studio device frame: agents see the top page's tools.
-  if (window.parent === window) detach(offerWebMcpTools(), 'webmcp tools');
+  // One of the demo's tools: the plain page offers agents nothing macro main
+  // does not. Not in a Branding Studio device frame: agents see the top page's.
+  if (DEMO_TOOLS && window.parent === window) {
+    detach(offerWebMcpTools(), 'webmcp tools');
+  }
 
   for (const delayMs of DATABASE_INVENTORY_DELAYS_MS) {
     setTimeout(
