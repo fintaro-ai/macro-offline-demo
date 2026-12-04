@@ -28,6 +28,7 @@ import {
 } from '../scripts/calendar-steps';
 import {
   type ChannelRef,
+  channelNames,
   channelRow,
   openChannelSteps,
   postMessageSteps,
@@ -201,7 +202,9 @@ const POST_IN_CHANNEL: AgentCommand = {
         ...postMessageSteps(text, {
           send: say(context.t('demo.agentChannelsSend')),
         }),
-        moveTo(channelRow(channel), { label: 'point at the channel' }),
+        moveTo(channelRow(channel, channelNames(context)), {
+          label: 'point at the channel',
+        }),
         highlight(byText(text, { contains: true })),
         recap(
           context.t('demo.agentChannelsRecapPosted', { channel: channel.name })

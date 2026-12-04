@@ -3,6 +3,7 @@
  * to a message and answer in a thread. The chapter "kanaele" and the
  * command "post in channel" share them.
  */
+import { commsTables } from '../../handlers/channels-calls-notifications/model';
 import {
   type AgentStep,
   assert,
@@ -44,11 +45,33 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/** The channel's row in the list: its name, then the time of the last message. */
-export function channelRow(channel: ChannelRef): TargetSpec {
+/** The names of the world's channels, to tell one row from another. */
+export function channelNames(context: ScriptContext): string[] {
+  return commsTables(context.store)
+    .channels.list()
+    .flatMap((row) => (row.deletedAt || !row.name ? [] : [row.name]));
+}
+
+/**
+ * The channel's row in the list. Its name is the channel's name followed,
+ * without a separator, by the age of the last message ("vertrieb35m",
+ * "vertriebnow"), so nothing after the name tells where it ends: the row is
+ * the one that starts with the name and with no longer channel name from
+ * `names` ("vertrieb-dach").
+ */
+export function channelRow(
+  channel: ChannelRef,
+  names: readonly string[] = []
+): TargetSpec {
+  const own = channel.name.toLowerCase();
+  const longer = names
+    .filter((name) => name.toLowerCase() !== own)
+    .filter((name) => name.toLowerCase().startsWith(own))
+    .map((name) => escapeRegExp(name.slice(channel.name.length)));
+  const others = longer.length > 0 ? `(?!${longer.join('|')})` : '';
   return byRole(
     'treeitem',
-    new RegExp(`^${escapeRegExp(channel.name)}(?![\\p{L}\\-_])`, 'iu')
+    new RegExp(`^${escapeRegExp(channel.name)}${others}`, 'iu')
   );
 }
 
@@ -63,7 +86,7 @@ export function openChannelSteps(
     call(
       async (screen) => {
         if (opened.test(screen.route())) return;
-        const row = channelRow(channel);
+        const row = channelRow(channel, channelNames(context));
         if (screen.find(row)) {
           await screen.perform(click(row, { label: `open #${channel.name}` }));
         } else {

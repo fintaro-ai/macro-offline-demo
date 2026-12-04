@@ -16,6 +16,7 @@ import { highlight, recap } from '../fx/steps';
 import { openArea } from './areas';
 import {
   type ChannelRef,
+  channelNames,
   channelRow,
   openChannelSteps,
   postMessageSteps,
@@ -72,7 +73,7 @@ function build(context: ScriptContext): AgentScene[] {
     scene('open', t('demo.agentChannelsSceneOpen'), [
       say(t('demo.agentChannelsIntro')),
       ...openArea(context, 'channels'),
-      moveTo(channelRow(channel)),
+      moveTo(channelRow(channel, channelNames(context))),
       say(t('demo.agentChannelsList', { channel: channel.name })),
     ]),
     scene('read', t('demo.agentChannelsSceneRead'), [
