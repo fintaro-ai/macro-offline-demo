@@ -638,7 +638,15 @@ entry point must do the same or check `DEMO_TOOLS`.
   routines and rows are added, never removed, so a second run needs no reset.
   The database screens are not translated in the app, so their controls are
   matched in English in both worlds. All but the demo-world chapter hide on
-  phone layouts (`touch: false`).
+  phone layouts (`touch: false`). The demo backend announces a routine's run
+  on the gateway socket (`scheduled_action_update`, started and stopped) and
+  stores its result in the shape the app reads, so "Run now" shows the run in
+  the history. Two gaps of the app's own navigation are worked around in the
+  steps, not patched: from an open agent conversation the workspace's
+  Routines entry changes the address but keeps the conversation on screen
+  (the steps start a new conversation first), and from a Routines page the
+  rail's Agents entry does nothing (the steps press the workspace's own
+  Agents entry).
 
 `window.__MACRO_DEMO__.agent` drives it from tests (open the page with
 `?demo-shell&demo-tools`):

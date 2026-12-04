@@ -81,6 +81,13 @@ export function onDatabase(
   return databaseRoute(database).test(screen.route());
 }
 
+/** How often the database's row is pressed before the step gives up. */
+const OPEN_ATTEMPTS = 6;
+/** How long one press may take; a row drawn again never takes it. */
+const OPEN_PRESS_MS = 4000;
+/** How long the database's page has to show after a press. */
+const OPEN_SHOWS_MS = 5000;
+
 /** The grid of the table on screen. */
 export const GRID = byRole('grid');
 
@@ -124,16 +131,23 @@ export function openDatabaseSteps(
         }),
         waitFor({ target: entry }),
         ...(narrate.listed ? [narrate.listed] : []),
-        // The list re-renders while it loads, which can swallow a click: press again.
+        // The list is drawn again while it loads: the row found first can be
+        // replaced before the press, or the press swallowed. Find it and press again.
         call(
           async (screen) => {
-            for (let attempt = 0; attempt < 3; attempt += 1) {
-              await screen.perform(
-                click(entry, { label: `open ${database.name}` })
-              );
+            for (let attempt = 0; attempt < OPEN_ATTEMPTS; attempt += 1) {
               try {
                 await screen.perform(
-                  waitFor({ route: databaseRoute(database), timeoutMs: 6000 })
+                  click(entry, {
+                    label: `open ${database.name}`,
+                    timeoutMs: OPEN_PRESS_MS,
+                  })
+                );
+                await screen.perform(
+                  waitFor({
+                    route: databaseRoute(database),
+                    timeoutMs: OPEN_SHOWS_MS,
+                  })
                 );
                 return;
               } catch {
@@ -141,7 +155,7 @@ export function openDatabaseSteps(
               }
             }
           },
-          { label: `open ${database.name}` }
+          { label: `open ${database.name}`, timeoutMs: 60_000 }
         ),
       ],
       away
