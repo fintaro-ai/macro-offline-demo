@@ -550,8 +550,8 @@ export type { CreatableBlock, CreatableName } from './types';
 function withDemoParts(blocks: CreatableBlock[]): CreatableBlock[] {
   if (!DEMO_MODE) return blocks;
   return blocks.map((block) => {
-    const gated: CreatableBlock = Object.defineProperties(
-      {},
+    const gated = Object.defineProperties(
+      {} as CreatableBlock,
       Object.getOwnPropertyDescriptors(block)
     );
     gated.enabled = () =>
