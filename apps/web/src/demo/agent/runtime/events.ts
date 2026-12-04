@@ -273,6 +273,25 @@ function pasteInto(element: HTMLElement, text: string): void {
   );
 }
 
+/**
+ * Puts the caret at the end of the focused editor when it has none, and says
+ * whether it did. An editor whose content the app has just reset (a cleared
+ * draft) keeps the focus but drops its selection, and typing goes nowhere
+ * until a caret is back; a visitor would click into the field.
+ */
+export function restoreCaretInFocused(): boolean {
+  const target = document.activeElement;
+  if (!editable(target) || isTextField(target)) return false;
+  const selection = window.getSelection();
+  if (!selection) return false;
+  if (selection.rangeCount > 0 && target.contains(selection.anchorNode)) {
+    return false;
+  }
+  selection.selectAllChildren(target);
+  selection.collapseToEnd();
+  return true;
+}
+
 /** Types one character into the focused field; false when nothing is editable. */
 export function typeCharacter(character: string): boolean {
   const target = document.activeElement;
@@ -336,7 +355,9 @@ export function deleteSelection(): void {
   // `delete` command would act on a selection the editor does not share.
   const editor = lexicalEditor(document.activeElement);
   if (editor) {
-    editor.dispatchEvent(new KeyboardEvent('keydown', keyInit('Backspace', [])));
+    editor.dispatchEvent(
+      new KeyboardEvent('keydown', keyInit('Backspace', []))
+    );
     editor.dispatchEvent(new KeyboardEvent('keyup', keyInit('Backspace', [])));
     return;
   }

@@ -25,6 +25,7 @@ import {
   type PointerKind,
   pressKey,
   pressPointer,
+  restoreCaretInFocused,
   selectAllInFocused,
   typeCharacter,
   unhover,
@@ -202,6 +203,9 @@ export function createDriver(options: DriverOptions): AgentDriver {
       deleteSelection();
       await tick(40, env.signal);
     }
+
+    // Editors read a restored caret on the next task, like a new selection.
+    if (restoreCaretInFocused()) await tick(40, env.signal);
 
     const text = typeof step.text === 'function' ? step.text() : step.text;
     stage.focus(document.activeElement ?? undefined);
