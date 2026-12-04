@@ -33,6 +33,7 @@ export default {
   routineMonthly: 'Monthly',
   routineOnce: 'Once',
   routineOnEvent: 'On event',
+  routineAtPlace: 'At a place',
   noFilterMatches: 'No conversations match these filters.',
   noSearchMatches: 'No results for "{{query}}"',
   retryLoading: 'Retry loading',

@@ -1668,6 +1668,7 @@ export default {
     routineMonthly: 'Monatlich',
     routineOnce: 'Einmalig',
     routineOnEvent: 'Bei Ereignis',
+    routineAtPlace: 'An einem Ort',
     noFilterMatches: 'Keine Unterhaltungen entsprechen diesen Filtern.',
     noSearchMatches: 'Keine Ergebnisse für „{{query}}“',
     retryLoading: 'Erneut laden',

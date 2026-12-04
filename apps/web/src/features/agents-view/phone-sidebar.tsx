@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
 import { type ComponentProps, createMemo } from 'solid-js';
+import { match } from 'ts-pattern';
 import { draftFromSchedule } from '../routines/queries/routine-draft';
 import { useSchedulesQuery } from '../routines/queries/schedules';
 import { PhoneAgentsNavigation } from './views/mobile/agents-navigation';
@@ -21,10 +22,15 @@ export function PhoneAgentsSidebar(
         once: t('agentWork.routineOnce'),
         custom: t('agentWork.scheduledRoutine'),
         event: t('agentWork.routineOnEvent'),
+        place: t('agentWork.routineAtPlace'),
       };
       const frequencies: (keyof typeof labels)[] = draft?.triggers?.length
         ? draft.triggers.map((trigger) =>
-            trigger.kind === 'event' ? 'event' : trigger.frequency
+            match(trigger)
+              .with({ kind: 'event' }, () => 'event' as const)
+              .with({ kind: 'location' }, () => 'place' as const)
+              .with({ kind: 'schedule' }, (schedule) => schedule.frequency)
+              .exhaustive()
           )
         : [draft?.frequency ?? 'custom'];
       return [
