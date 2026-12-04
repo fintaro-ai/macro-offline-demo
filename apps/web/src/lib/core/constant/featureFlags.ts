@@ -1261,3 +1261,16 @@ export const enableLinkPreviews = defineFlag({
   key: 'enable-link-previews',
   env: 'ENABLE_LINK_PREVIEWS',
 });
+
+/**
+ * Booking page refinements for guests: the first open day picked for them,
+ * times grouped by part of day with a 12/24-hour switch, a localized and
+ * keyboard-navigable month, a jump to the next open day, and add-to-calendar
+ * on the confirmation. Follows PostHog (no remote flag yet, so off); the
+ * offline demo turns it on with `?demo-tools` (`src/demo/flags.ts`).
+ * Override locally with VITE_ENABLE_BOOKING_QUICK_WINS=true.
+ */
+export const enableBookingQuickWins = defineFlag({
+  key: 'enable-booking-quick-wins',
+  env: 'ENABLE_BOOKING_QUICK_WINS',
+});

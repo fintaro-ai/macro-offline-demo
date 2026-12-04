@@ -83,6 +83,8 @@ The separate Alpenblick form remains transient and resets on reload.
 | `?demo-frame=phone\|tablet` | Only inside an iframe: the app answers pointer and hover media queries as a touch device, so it takes the phone or tablet layout (the Branding Studio's device frames, `studio/frame.ts`; stays in the URL). |
 | `?demo-shell` | Shows the demo shell (start dialog, demo controls, guide) under automation, where it is hidden so other suites see the plain app (stays in the URL). |
 | `?demo-clean` | Hides the demo shell, for screenshots (stays in the URL). |
+| `?demo-sim` | Only inside an iframe: marks a booking simulator frame, which joins the simulator's store bridge (`booking/bridge.ts`; stays in the URL). |
+| `?demo-scheme=light\|dark`, `?demo-tz=<zone>` | Only inside an iframe: the frame's color scheme and default time zone, independent of the parent page (`booking/frame-env.ts`; stay in the URL). |
 
 ## How it works
 
@@ -408,6 +410,64 @@ opens a surface from anywhere. The shell is hidden under automation
 (`navigator.webdriver`) unless the page has `?demo-shell`, and always with
 `?demo-clean`.
 
+## Booking links (`handlers/calendar-contacts-crm/scheduling/`)
+
+- `routes.ts` answers `/calendar/scheduling/…` for the host (settings,
+  bookings, approve, cancel, attendance) and the public page (slots, book,
+  receipt, reschedule, cancel). `availability.ts` is the pure slot
+  calculation: weekly windows and dated exceptions, buffers, notice, booking
+  window, the daily limit counted from bookings, collective links needing
+  every host and round robin one (the least-booked free host gets the
+  booking). `holidays.ts` adds Austrian and German (Berlin) public holidays
+  to schedules by their zone.
+- A guest's booking, move or cancellation lands on the signed-in host's
+  calendar and marks the scheduling and calendar queries stale
+  (`booking/refresh.ts`), so open host views show it without a reload.
+- The seed (`seed/calendar-contacts-crm/scheduling.ts`) has personal and
+  team links, Vienna and Berlin schedules, hand-written bookings in every
+  state and a deterministic history of twelve weeks plus the running week up
+  to yesterday (`scheduling-history.ts`), so Insights' last seven days are
+  never nearly empty.
+
+## Booking simulator and calendar connections (`booking/`)
+
+- **Calendar connections** (`booking/connections/`): Settings → Calendar's
+  own Connect account flow for Google and Microsoft Outlook. `POST
+  /auth/link/*` (`handlers/auth/integrations.ts`) answers with
+  `#/demo-sign-in?link_id=…`, a simulated sign-in marked as a demo, with
+  neutral icons and provider names only. Allow completes the link through
+  `/inbox-link-callback`; `POST /email/init`
+  (`handlers/calendar-connections`) then imports the account's calendars and
+  events (`connections/accounts.ts`), whose busy times leave the booking
+  slots. Sync now applies the provider's scripted later changes. Turning the
+  calendar off (`DELETE /email/links/:id/calendar`) or removing the link
+  removes what the account brought. A turned-off calendar keeps its inbox row
+  with Connect calendar; the app names that account in the sign-in address
+  (`login_hint`), which loads the page anew, so the sign-in page waits for
+  the world and `POST /auth/link/*` saves the pending link before it answers.
+- **Sync log**: a demo controls section (`connections/sync-log-section.tsx`)
+  lists connected accounts with Sync now, and the log (connected, N
+  imported, changes synced, conflicts, disconnected), kept in kv
+  `booking:sync-log`.
+- **Booking page simulator** (`booking/simulator/`, `#/booking-simulator`,
+  linked from the sync log when `?demo-tools` is set): the real public
+  booking page in phone, tablet and desktop iframes, with variants
+  (individual, team round robin, customer portal with a company's brand
+  kit), event type, language, light/dark, brand kit and guest time zone.
+  Frames have their own store; `booking/bridge.ts` mirrors writes between
+  them and the page over a `BroadcastChannel`, so a booking made in a frame
+  shows in the host panel and the calendar at once.
+- **Simulator frames**: they load one after the other, each once the one
+  before has posted that it is loaded (`booking/frame-ready.ts`); three
+  copies of the app at once ask for more files than a browser gives one
+  page. A loaded frame keeps its address: another variant or event type
+  reaches it as a message, which it follows through the app's router
+  (`booking/frame-path.ts`); only the color scheme, the time zone and Reload
+  frames load them again. A frame never adds a history entry
+  (`booking/frame-env.ts`): frames share the page's history, and the app's
+  router goes back by a count of entries that is only right for one
+  document.
+
 ## Smoke check and e2e suite
 
 `scripts/smoke.ts` prints `{ baseUrl, viewport, locale, start, boot, routes[],
@@ -420,7 +480,14 @@ aborted and listed. The suite imports `loadPlaywright`, `openDemoContext`,
 section and control on the same helpers, on desktop and phone, in DE and EN.
 Domain specs live in `tests/demo-e2e/<domain>.spec.ts`, Bun scripts on the
 same helpers: `bun tests/demo-e2e/demo-shell.spec.ts <url>` drives the demo
-shell.
+shell, and `bun tests/demo-e2e/booking-flows.spec.ts <url>` the booking links
+as host and guest (desktop and phone, DE and EN).
+`bun tests/demo-e2e/booking-simulator-sync.spec.ts <url> [--viewport=desktop|phone]
+[--locale=de|en]` connects, syncs, disconnects and reconnects the calendar
+accounts and drives the booking simulator; it opens four copies of the app,
+so run one viewport and language at a time. A step whose page runs out of
+memory starts again on a new page, up to three times; the report lists those
+steps under `pageCrashes`.
 
 ## App patches (each guarded by `DEMO_MODE`)
 
@@ -443,6 +510,8 @@ shell.
 | `src/routes/Root.tsx` | `DemoShellMount` (`ui/mount.tsx`) beside the router's root frame: the start dialog, demo controls and guide. |
 | `src/components/app/mobile/MobileDockRow.tsx` | The phone's More menu opens the demo controls (`ui/more-menu-item.tsx`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
+| `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The simulated calendar sign-in `#/demo-sign-in` (`booking/connections/sign-in-route.ts`) and the booking page simulator `#/booking-simulator` with its split view (`booking/simulator/route.ts`). |
+| `src/demo/install.ts` | Simulator frames apply their own color scheme and time zone (`booking/frame-env.ts`). |
 | `src/components/app/sidebar-next/nav-items.ts` | The Branding Studio's rail entry after Home (`studio/nav.ts`). |
 | `src/components/app/sidebar-next/single-sidebar-pins.ts` | The single sidebar (`enable-single-sidebar`) pins Home and the Branding Studio first. |
 | `src/features/settings/Appearance.tsx` | Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`); its theme pickers are wide enough for kit theme names. |

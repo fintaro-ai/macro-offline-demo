@@ -18,6 +18,7 @@ import {
 } from './lifecycle';
 import { DEMO_MODE, isStudioOnboardingPreview } from './mode';
 import { exposeDemoApi } from './runtime/api';
+import { applySimulatorFrameEnvironment } from './booking/frame-env';
 import { recordDemoIssue } from './runtime/diagnostics';
 import { installDemoMedia } from './runtime/media';
 import { installDemoNetwork } from './runtime/network';
@@ -88,6 +89,8 @@ async function loadDemo(store: DemoStore): Promise<void> {
 function install(): void {
   // A Branding Studio device frame gets a touch device's layout (studio/frame.ts).
   emulateFrameDevice();
+  // A booking simulator frame keeps its own scheme and guest zone (booking/frame-env.ts).
+  applySimulatorFrameEnvironment();
   if (isStudioOnboardingPreview()) {
     beginOnboardingPreview();
   } else {
