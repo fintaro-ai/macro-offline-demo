@@ -1,5 +1,6 @@
 import { DEMO_MODE } from '@app/demo/mode';
 import { BRANDING_STUDIO_VIEW_ID } from '@app/demo/studio/ui/route-path';
+import { DEMO_TOOLS } from '@app/demo/tools';
 import { makePersistedState } from '@app/lib/persistence';
 import { useUserId } from '@core/context/user';
 import { createUserScopedStorage } from '@core/util/userScopedStorage';
@@ -9,10 +10,11 @@ import { SIDEBAR_NEXT_NAV_ITEMS } from './nav-items';
 
 /**
  * Pinned until someone changes them: Email, Calendar, Tasks, Drive. Demo
- * builds pin Home and the Branding Studio first (src/demo/studio).
+ * builds with `?demo-tools` pin Home and the Branding Studio first
+ * (src/demo/studio).
  */
 export const DEFAULT_SINGLE_SIDEBAR_PINS: readonly string[] = [
-  ...(DEMO_MODE ? ['home', BRANDING_STUDIO_VIEW_ID] : []),
+  ...(DEMO_MODE && DEMO_TOOLS ? ['home', BRANDING_STUDIO_VIEW_ID] : []),
   'mail',
   'calendar',
   'tasks',

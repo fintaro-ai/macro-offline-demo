@@ -8,7 +8,7 @@ export default {
 - [ ] Arbeitsvertrag unterschrieben zurück, Personalbogen vollständig (@miriam)
 - [ ] Anmeldung bei der Sozialversicherung (ÖGK bzw. Krankenkasse in Deutschland) (@anna)
 - [ ] Laptop bestellt und eingerichtet, Festplattenverschlüsselung aktiv (@david)
-- [ ] Konten anlegen: Kira-Arbeitsbereich, E-Mail, Kalender, Passwortmanager
+- [ ] Konten anlegen: Macro-Arbeitsbereich, E-Mail, Kalender, Passwortmanager
 - [ ] Buddy festlegen und Willkommensnachricht in #allgemein vorbereiten
 - [ ] Arbeitsplatz und Zutrittskarte (Wien: Rezeption Mariahilfer Straße)
 
@@ -16,7 +16,7 @@ export default {
 
 - [ ] Begrüßung durch @lena und kurze Vorstellung im Team-Call um 9:30 Uhr
 - [ ] Laptop-Übergabe, Zwei-Faktor-Authentifizierung einrichten
-- [ ] Rundgang durch Kira: Kanäle, Dokumente, Aufgaben, Kalender
+- [ ] Rundgang durch Macro: Kanäle, Dokumente, Aufgaben, Kalender
 - [ ] Mittagessen mit dem Team (wird von Alpenblick übernommen)
 
 ## Erste Woche
@@ -58,7 +58,7 @@ export default {
 - [ ] Signed employment contract returned, personnel form complete (@miriam)
 - [ ] Social insurance registration (ÖGK or health insurer in Germany) (@anna)
 - [ ] Laptop ordered and set up, disk encryption enabled (@david)
-- [ ] Create accounts: Kira workspace, email, calendar, password manager
+- [ ] Create accounts: Macro workspace, email, calendar, password manager
 - [ ] Pick a buddy and prepare a welcome message in #allgemein
 - [ ] Desk and access card (Vienna: reception at Mariahilfer Straße)
 
@@ -66,7 +66,7 @@ export default {
 
 - [ ] Welcome by @lena and a short introduction in the 9:30am team call
 - [ ] Laptop handover, set up two-factor authentication
-- [ ] Tour of Kira: channels, documents, tasks, calendar
+- [ ] Tour of Macro: channels, documents, tasks, calendar
 - [ ] Lunch with the team (paid by Alpenblick)
 
 ## First week

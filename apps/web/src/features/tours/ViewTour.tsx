@@ -1,5 +1,7 @@
 import { VIEW_SHELL_TOUR } from '@app/components/view-shell/tour';
 import { DEMO_MODE } from '@app/demo/mode';
+import { demoShows } from '@app/demo/settings/access';
+import { DEMO_TOOLS } from '@app/demo/tools';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
 import { enableInAppTours } from '@core/constant/featureFlags';
@@ -46,6 +48,16 @@ export function ViewTour(props: ViewTourProps) {
   );
 }
 
+/**
+ * Whether a demo build waits to be asked before it opens a tour (the help
+ * menu's "Tour this view", the demo guide): with the demo's tools, under
+ * automation (other suites see no tour over their controls), or when the
+ * demo hides tours. Otherwise the demo opens tours as the product does.
+ */
+const demoHoldsTours = () =>
+  DEMO_MODE &&
+  (DEMO_TOOLS || navigator.webdriver || !demoShows('view-tours'));
+
 // Demo builds behave like the product on localhost too: no tour reopens.
 const isLocalTesting = () =>
   !DEMO_MODE &&
@@ -85,9 +97,9 @@ function DismissibleTour(props: ViewTourProps & { userId: string }) {
   const [closed, setClosed] = createSignal(
     saved?.status === 'completed' ||
       saved?.status === 'dismissed' ||
-      // Demo builds never open a tour by themselves: it waits for the help
-      // menu or the demo guide (`requestViewTour`), then resumes as usual.
-      (DEMO_MODE && saved?.status !== 'active')
+      // A demo that holds tours opens one only on request (`requestViewTour`),
+      // then resumes as usual.
+      (demoHoldsTours() && saved?.status !== 'active')
   );
   const [step, setStep] = createSignal(
     saved?.status === 'active'

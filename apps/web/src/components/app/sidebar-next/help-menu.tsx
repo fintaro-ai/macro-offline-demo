@@ -42,8 +42,12 @@ export function HelpMenu() {
         <QuestionIcon class="size-(--rail-help-icon-size)" />
       </Dropdown.Trigger>
       <Dropdown.Content class="min-w-56">
-        {/* Demo builds open view tours only from here and the demo guide. */}
-        <Show when={DEMO_MODE && (demoShows('view-tours') || demoAgentShown())}>
+        {/* With `?demo-tools`, view tours open only from here and the demo guide. */}
+        <Show
+          when={
+            DEMO_MODE && DEMO_TOOLS && (demoShows('view-tours') || demoAgentShown())
+          }
+        >
           <Dropdown.Group>
             <Show when={demoShows('view-tours')}>
               <Dropdown.Item

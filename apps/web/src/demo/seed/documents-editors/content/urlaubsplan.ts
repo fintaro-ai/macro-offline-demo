@@ -35,7 +35,7 @@ Die Rufbereitschaft zwischen den Feiertagen deckt Prio-1-Störungen ab (Enterpri
 
 ## Checkliste vor dem Urlaub
 
-- [ ] Abwesenheitsnotiz in E-Mail und Kira-Status setzen
+- [ ] Abwesenheitsnotiz in E-Mail und Macro-Status setzen
 - [ ] Offene Aufgaben übergeben oder neu terminieren
 - [ ] Kundentermine im Jänner bestätigt
 - [ ] Rufbereitschafts-Handy übergeben (Support Graz)
@@ -81,7 +81,7 @@ The on-call between the holidays covers priority-1 incidents (enterprise custome
 
 ## Checklist before your holiday
 
-- [ ] Set an out-of-office reply in email and your Kira status
+- [ ] Set an out-of-office reply in email and your Macro status
 - [ ] Hand over or reschedule open tasks
 - [ ] Confirm customer meetings in January
 - [ ] Hand over the on-call phone (support Graz)
