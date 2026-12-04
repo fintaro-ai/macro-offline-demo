@@ -66,6 +66,9 @@ const TEXT = {
     timeZone: 'Zeitzone des Gasts',
     otherLanguage: 'English',
     otherTitle: 'Booking page simulator',
+    connectAccount: 'Konto verbinden',
+    bookings: 'Buchungen',
+    disconnect: 'Trennen',
   },
   en: {
     allow: 'Allow',
@@ -80,6 +83,9 @@ const TEXT = {
     timeZone: 'Guest time zone',
     otherLanguage: 'Deutsch',
     otherTitle: 'Buchungsseiten-Simulator',
+    connectAccount: 'Connect account',
+    bookings: 'Bookings',
+    disconnect: 'Disconnect',
   },
 } as const;
 
@@ -529,7 +535,7 @@ const SETTINGS_ROUTE = '/settings/calendar';
 /** Settings → Calendar is back on screen (a page on desktop, a sheet on a phone). */
 async function settingsCalendarShown(run: Run): Promise<void> {
   await run.page
-    .getByRole('button', { name: 'Connect account' })
+    .getByRole('button', { name: run.text.connectAccount })
     .first()
     .waitFor({ timeout: 120_000 });
   await run.page.waitForTimeout(2500);
@@ -540,7 +546,7 @@ async function settingsCalendarShown(run: Run): Promise<void> {
 async function returnedToSettings(run: Run): Promise<boolean> {
   try {
     await run.page
-      .getByRole('button', { name: 'Connect account' })
+      .getByRole('button', { name: run.text.connectAccount })
       .first()
       .waitFor({ timeout: 30_000 });
     return true;
@@ -552,7 +558,7 @@ async function returnedToSettings(run: Run): Promise<boolean> {
 /** Opens Settings → Calendar unless it is on screen already. */
 async function openSettingsCalendar(run: Run): Promise<void> {
   const shown = run.page
-    .getByRole('button', { name: 'Connect account' })
+    .getByRole('button', { name: run.text.connectAccount })
     .first();
   for (let attempt = 0; attempt < 3; attempt++) {
     if (await shown.isVisible()) break;
@@ -578,7 +584,7 @@ async function connect(
   await openSettingsCalendar(run);
   const before = await connectedCount(run);
   const connectButton = run.page
-    .getByRole('button', { name: 'Connect account' })
+    .getByRole('button', { name: run.text.connectAccount })
     .first();
   await connectButton.scrollIntoViewIfNeeded();
   await connectButton.click();
@@ -1108,10 +1114,10 @@ async function simulatorSteps(run: Run): Promise<void> {
       await run.go('/scheduling');
       await run.page.waitForTimeout(2000);
       const bookings = run.page
-        .getByRole('button', { name: 'Bookings', exact: true })
-        .or(run.page.getByRole('tab', { name: 'Bookings', exact: true }))
-        .or(run.page.getByRole('link', { name: 'Bookings', exact: true }))
-        .or(run.page.getByText('Bookings', { exact: true }))
+        .getByRole('button', { name: run.text.bookings, exact: true })
+        .or(run.page.getByRole('tab', { name: run.text.bookings, exact: true }))
+        .or(run.page.getByRole('link', { name: run.text.bookings, exact: true }))
+        .or(run.page.getByText(run.text.bookings, { exact: true }))
         .first();
       await bookings.click();
       await run.page.waitForTimeout(2500);
@@ -1152,7 +1158,7 @@ async function disconnectStep(run: Run): Promise<void> {
         slots: (await slotCheck(run)).total,
       };
       if ((await connectedCount(run)) > 1) {
-        const button = accountRow(run, 'Disconnect');
+        const button = accountRow(run, run.text.disconnect);
         await button.scrollIntoViewIfNeeded();
         await button.click();
         await run.page.waitForTimeout(800);
@@ -1160,7 +1166,7 @@ async function disconnectStep(run: Run): Promise<void> {
         const confirm = run.page
           .getByRole('dialog')
           .or(run.page.getByRole('alertdialog'))
-          .getByRole('button', { name: /Disconnect|Turn off|Trennen/ });
+          .getByRole('button', { name: /Disconnect|Turn off|Trennen|Deaktivieren/ });
         if (await confirm.count()) await confirm.last().click();
         await run.page.waitForFunction(
           () =>
@@ -1199,7 +1205,7 @@ async function disconnectStep(run: Run): Promise<void> {
       const offer = accountRow(run, 'Connect calendar');
       await offer.waitFor({ timeout: 30_000 });
       expect(
-        (await accountRow(run, 'Disconnect').count()) === 0,
+        (await accountRow(run, run.text.disconnect).count()) === 0,
         'the disconnected account still offers "Disconnect"'
       );
       await offer.scrollIntoViewIfNeeded();
@@ -1272,7 +1278,7 @@ async function reconnectStep(run: Run): Promise<void> {
         (await connectedCount(run)) === 2,
         'the account did not come back'
       );
-      const disconnect = accountRow(run, 'Disconnect');
+      const disconnect = accountRow(run, run.text.disconnect);
       await disconnect.waitFor({ timeout: 30_000 });
       await disconnect.scrollIntoViewIfNeeded();
       await run.shot('settings-calendar-after-reconnect');
