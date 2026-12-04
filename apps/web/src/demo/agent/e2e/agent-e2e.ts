@@ -8,7 +8,7 @@
  *     [--viewport=desktop|phone] [--locale=de|en] [--speed=<n>] \
  *     [--chapters=<id>,<id>] [--commands=<request>|<request>] \
  *     [--only=<command id>,<command id>] [--interface] [--gate] \
- *     [--video=<chapter id>]
+ *     [--video=<chapter id>] [--mistakes[=<seed>]]
  *
  * Without --viewport/--locale it runs all four combinations; without
  * --chapters every chapter of the layout (`--chapters=` runs none); without
@@ -23,6 +23,13 @@
  * is `ok` (or was not needed), and its result shows in the UI. Prints one
  * JSON report and exits 1 when a step failed, the page threw, or a request
  * tried to leave the page. `--video` records one chapter at reading speed.
+ *
+ * The agent's small mistakes (a pointer landing beside its target, a wrong
+ * key taken back) are off unless `--mistakes` is given; they are seeded, so
+ * a run with them must end with the same data as one without: every check
+ * lists what each typed field held afterwards (`typed`) to compare, and
+ * `--mistakes` plays at speed 2 unless `--speed` says otherwise (none are
+ * played above 2).
  */
 import { mkdirSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -37,6 +44,7 @@ import {
 } from '../../scripts/smoke';
 import type { RunResult } from '../core/runner';
 import type { AgentAnswer } from '../runtime/agent';
+import type { HandsRecord } from '../runtime/hands';
 import type { ChapterCheck, CheckGroup, CommandCase, Locale } from './check';
 import { checkGate } from './gate';
 import { checkInterface } from './interface';
@@ -47,6 +55,10 @@ type Check = {
   steps: number;
   ms: number;
   detail?: string;
+  /** What each typed field held once its step was done. */
+  typed?: { label: string; field: string }[];
+  /** The mistakes played, when any: misses, slips, unverified corrections. */
+  mistakes?: { misses: number; slips: number; unverified: number };
 };
 
 type RunReport = {
@@ -61,6 +73,8 @@ type RunReport = {
 
 const DEFAULT_SPEED = 6;
 const VIDEO_SPEED = 1.25;
+/** With mistakes on: the fastest speed that still plays them. */
+const MISTAKES_SPEED = 2;
 
 function argument(name: string): string | undefined {
   const prefix = `--${name}=`;
@@ -86,12 +100,24 @@ function shellUrl(
 /** A dev server compiling for several pages at once answers slowly. */
 const LOAD_TIMEOUT_MS = 300_000;
 
+/** `--mistakes[=<seed>]`: whether the agent plays its small mistakes, and their seed. */
+function mistakesOption(): { mistakes: boolean; seed?: number } {
+  const seed = argument('mistakes');
+  if (seed !== undefined) return { mistakes: true, seed: Number(seed) };
+  return { mistakes: process.argv.includes('--mistakes') };
+}
+
 async function waitForAgent(page: Page): Promise<void> {
   await waitForDemo(page, 600, LOAD_TIMEOUT_MS);
   await page.waitForFunction(
     () => window.__MACRO_DEMO__?.agent !== undefined,
     undefined,
     { timeout: LOAD_TIMEOUT_MS }
+  );
+  // A loaded page plays mistakes by default: the check says whether.
+  await page.evaluate(
+    (settings) => window.__MACRO_DEMO__?.agent?.motion(settings),
+    mistakesOption()
   );
 }
 
@@ -157,14 +183,37 @@ class Run {
     readonly expected: Expected
   ) {}
 
-  record(name: string, started: number, steps: number, problem?: string): void {
+  record(
+    name: string,
+    started: number,
+    steps: number,
+    problem?: string,
+    played?: HandsRecord
+  ): void {
+    const mistakes = played && {
+      misses: played.misses,
+      slips: played.slips,
+      unverified: played.unverified,
+    };
     this.checks.push({
       name,
       ok: problem === undefined,
       steps,
       ms: Date.now() - started,
       detail: problem,
+      typed: played?.typed.map(({ label, field }) => ({ label, field })),
+      mistakes:
+        mistakes && mistakes.misses + mistakes.slips + mistakes.unverified > 0
+          ? mistakes
+          : undefined,
     });
+  }
+
+  /** What the hands of the newest run typed and got wrong. */
+  async played(): Promise<HandsRecord | undefined> {
+    return this.page
+      .evaluate(() => window.__MACRO_DEMO__?.agent?.motion().played)
+      .catch(() => undefined);
   }
 
   async shot(name: string): Promise<void> {
@@ -216,7 +265,8 @@ class Run {
       `chapter ${chapterId}`,
       started,
       result?.outcomes.length ?? 0,
-      problem
+      problem,
+      await this.played()
     );
   }
 
@@ -250,7 +300,8 @@ class Run {
       `command ${test.command}`,
       started,
       answer?.result?.outcomes.length ?? 0,
-      problem
+      problem,
+      answer?.result ? await this.played() : undefined
     );
   }
 
@@ -372,7 +423,10 @@ async function runOne(
     locale,
   });
   const page = await context.newPage();
-  const speed = Number(argument('speed') ?? DEFAULT_SPEED);
+  const speed = Number(
+    argument('speed') ??
+      (mistakesOption().mistakes ? MISTAKES_SPEED : DEFAULT_SPEED)
+  );
   const run = new Run(page, locale, viewport, outDir, speed, expected);
 
   try {
