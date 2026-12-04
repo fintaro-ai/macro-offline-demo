@@ -197,7 +197,9 @@ export function rechain(packet: Packet): Packet {
     });
   };
   const merged = packet.merged?.map((entry) =>
-    chainIntact(entry.events) ? entry : { ...entry, events: relink(entry.events) }
+    chainIntact(entry.events)
+      ? entry
+      : { ...entry, events: relink(entry.events) }
   );
   return {
     ...packet,
@@ -303,15 +305,31 @@ export function packetForParty(packet: Packet): Packet {
 type Refusal = { status: number; code: string; message: string };
 
 const PACKET_REFUSALS: Record<PacketError['kind'], Refusal> = {
-  not_draft: { status: 409, code: 'not_draft', message: 'the packet is not a draft' },
+  not_draft: {
+    status: 409,
+    code: 'not_draft',
+    message: 'the packet is not a draft',
+  },
   not_in_flight: {
     status: 409,
     code: 'not_in_flight',
     message: 'the packet is not out for signature',
   },
-  cannot_send: { status: 409, code: 'cannot_send', message: 'the packet is not ready to send' },
-  cannot_merge: { status: 409, code: 'cannot_merge', message: 'these packets cannot be merged' },
-  no_database: { status: 400, code: 'no_database', message: 'the packet needs a database' },
+  cannot_send: {
+    status: 409,
+    code: 'cannot_send',
+    message: 'the packet is not ready to send',
+  },
+  cannot_merge: {
+    status: 409,
+    code: 'cannot_merge',
+    message: 'these packets cannot be merged',
+  },
+  no_database: {
+    status: 400,
+    code: 'no_database',
+    message: 'the packet needs a database',
+  },
   not_your_turn: {
     status: 409,
     code: 'not_your_turn',
@@ -355,7 +373,11 @@ const PACKET_REFUSALS: Record<PacketError['kind'], Refusal> = {
 };
 
 const OTHER_REFUSALS = {
-  invalid: { status: 400, code: 'invalid', message: 'the input breaks a limit' },
+  invalid: {
+    status: 400,
+    code: 'invalid',
+    message: 'the input breaks a limit',
+  },
   not_found: { status: 404, code: 'not_found', message: 'not found' },
   link_unavailable: {
     status: 404,
@@ -363,8 +385,16 @@ const OTHER_REFUSALS = {
     message: 'the signing link is not available',
   },
   not_pdf: { status: 415, code: 'not_pdf', message: 'the file is not a PDF' },
-  too_large: { status: 413, code: 'too_large', message: 'the file is too large' },
-  unauthorized: { status: 401, code: 'internal', message: 'sign in to use Contracts' },
+  too_large: {
+    status: 413,
+    code: 'too_large',
+    message: 'the file is too large',
+  },
+  unauthorized: {
+    status: 401,
+    code: 'internal',
+    message: 'sign in to use Contracts',
+  },
 } satisfies Record<string, Refusal>;
 
 export type OtherRefusal = keyof typeof OTHER_REFUSALS;
@@ -384,7 +414,9 @@ export function refusePacket(error: PacketError): Response {
     {
       code: refusal.code,
       message: refusal.message,
-      ...(error.kind === 'fields_incomplete' ? { fieldIds: error.fieldIds } : {}),
+      ...(error.kind === 'fields_incomplete'
+        ? { fieldIds: error.fieldIds }
+        : {}),
     },
     refusal.status
   );

@@ -14,18 +14,18 @@ import {
 import {
   acceptDisclosure,
   createDraft,
-  declinePacket,
   type DraftInput,
-  type PacketError,
+  declinePacket,
   markSignedOffline,
   mergePackets,
+  type PacketError,
   recordLinkIssued,
   recordView,
   remindPending,
   replaceDocument,
+  type SigningInput,
   sendPacket,
   setFields,
-  type SigningInput,
   signPacket,
   voidPacket,
 } from '@app/features/contracts/core/lifecycle';
@@ -40,12 +40,12 @@ import {
 } from '@app/features/contracts/core/packet';
 import { isInFlight, packetStatus } from '@app/features/contracts/core/status';
 import type { Result } from 'neverthrow';
-import { currentUser, type DemoUserRow } from '../auth/model';
 import { bytes, noContent } from '../../runtime/reply';
 import { type DemoCtx, defineRoutes } from '../../runtime/router';
 import { delay } from '../../runtime/timing';
 import { registerLoadHook } from '../../store/hooks';
 import type { DemoStore } from '../../store/store';
+import { currentUser, type DemoUserRow } from '../auth/model';
 import { documentBytes, dropUpload, keepUpload } from './documents';
 import {
   CHANGES_LIMIT,
@@ -72,9 +72,9 @@ import {
   sealPacket,
   tokensTable,
   upkeep,
+  watermark,
   wholePacket,
   wirePacket,
-  watermark,
 } from './model';
 
 const SIGNING_LINK_HEADER = 'x-macro-signing-link';
@@ -105,7 +105,11 @@ function current(ctx: DemoCtx, row: ContractPacketRow): ContractPacketRow {
 /** Keep a changed packet, sealed, and answer it as the engine does. */
 function save(ctx: DemoCtx, row: ContractPacketRow, packet: Packet): Packet {
   const sealed = sealPacket(packet);
-  packetsTable(ctx.store).upsert({ ...row, packet: sealed, updatedAt: nowOf(ctx) });
+  packetsTable(ctx.store).upsert({
+    ...row,
+    packet: sealed,
+    updatedAt: nowOf(ctx),
+  });
   return sealed;
 }
 
@@ -139,7 +143,8 @@ function ownDatabases(ctx: DemoCtx, ownerId: string): ContractDatabase[] {
 /** One page of packets after `before` (a packet id), and where the next starts. */
 function page(rows: ContractPacketRow[], before?: string) {
   const start = before ? rows.findIndex((row) => row.id === before) + 1 : 0;
-  const slice = start > 0 || !before ? rows.slice(start, start + PAGE_SIZE) : [];
+  const slice =
+    start > 0 || !before ? rows.slice(start, start + PAGE_SIZE) : [];
   const more = start + PAGE_SIZE < rows.length;
   return {
     packets: slice.map((row) => listedPacket(row.packet)),
@@ -299,9 +304,13 @@ defineRoutes(
       asSender(async ({ user, ctx }) => {
         const body = await readJson<NewPacket>(ctx);
         if (!isValidNewPacket(body)) return refuse('invalid');
-        const documents = body.documents.map((id) => freeDocument(ctx, user, id));
+        const documents = body.documents.map((id) =>
+          freeDocument(ctx, user, id)
+        );
         if (documents.some((each) => !each)) return refuse('not_found');
-        const owned = new Set(ownDatabases(ctx, user.id).map((each) => each.id));
+        const owned = new Set(
+          ownDatabases(ctx, user.id).map((each) => each.id)
+        );
         if (body.databaseIds.some((id) => !owned.has(id))) {
           return refuse('not_found');
         }
@@ -429,13 +438,19 @@ defineRoutes(
           return refuse('not_found');
         }
         const source = current(ctx, sourceRow);
-        const merged = mergePackets(target.packet, source.packet, contextOf(ctx));
+        const merged = mergePackets(
+          target.packet,
+          source.packet,
+          contextOf(ctx)
+        );
         if (merged.isErr()) return refusePacket(merged.error);
         packetsTable(ctx.store).remove(source.id);
         for (const document of documentsTable(ctx.store).list(
           (each) => each.packetId === source.id
         )) {
-          documentsTable(ctx.store).update(document.id, { packetId: target.id });
+          documentsTable(ctx.store).update(document.id, {
+            packetId: target.id,
+          });
         }
         return wirePacket(save(ctx, target, merged.value));
       })
@@ -502,7 +517,9 @@ defineRoutes(
       '/contracts/packets/:packetId/audit-check',
       asSender(({ user, ctx }) => {
         const row = ownPacket(ctx, user);
-        return row ? { intact: recordIsIntact(row.packet) } : refuse('not_found');
+        return row
+          ? { intact: recordIsIntact(row.packet) }
+          : refuse('not_found');
       })
     );
 
@@ -547,7 +564,11 @@ defineRoutes(
         if (name.length === 0 || [...name].length > MAX_DOCUMENT_NAME) {
           return refuse('invalid');
         }
-        if (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > MAX_PAGES) {
+        if (
+          !Number.isInteger(pageCount) ||
+          pageCount < 1 ||
+          pageCount > MAX_PAGES
+        ) {
           return refuse('invalid');
         }
 
@@ -606,12 +627,20 @@ defineRoutes(
 // ---------------------------------------------------------------- signing
 
 type Opened =
-  | { ok: true; row: ContractPacketRow; recipientId: string; mode: 'sign' | 'view' }
+  | {
+      ok: true;
+      row: ContractPacketRow;
+      recipientId: string;
+      mode: 'sign' | 'view';
+    }
   | { ok: false; answer: Response };
 
 /** What the link in the request opens right now. */
 function openLink(ctx: DemoCtx): Opened {
-  const unavailable = { ok: false as const, answer: refuse('link_unavailable') };
+  const unavailable = {
+    ok: false as const,
+    answer: refuse('link_unavailable'),
+  };
   const secret = ctx.headers.get(SIGNING_LINK_HEADER) ?? '';
   const token = tokensTable(ctx.store).get(secret);
   if (!token) return unavailable;
@@ -636,7 +665,11 @@ function openLink(ctx: DemoCtx): Opened {
   return { ok: true, row, recipientId: recipient.id, mode: 'sign' };
 }
 
-function sessionOf(row: ContractPacketRow, recipientId: string, mode: 'sign' | 'view') {
+function sessionOf(
+  row: ContractPacketRow,
+  recipientId: string,
+  mode: 'sign' | 'view'
+) {
   return {
     mode,
     recipientId,
@@ -657,7 +690,10 @@ function browserLabel(): string {
 async function signerStep(
   ctx: DemoCtx,
   change: (packet: Packet, token: string) => Result<Packet, PacketError>
-): Promise<{ ok: true; row: ContractPacketRow; packet: Packet; recipientId: string } | { ok: false; answer: Response }> {
+): Promise<
+  | { ok: true; row: ContractPacketRow; packet: Packet; recipientId: string }
+  | { ok: false; answer: Response }
+> {
   await delay(150);
   const opened = openLink(ctx);
   if (!opened.ok) return opened;
@@ -671,7 +707,9 @@ async function signerStep(
   const withAddress: Packet = {
     ...next.value,
     recipients: next.value.recipients.map((each) =>
-      each.id === opened.recipientId ? { ...each, ipAddress: SIGNER_ADDRESS } : each
+      each.id === opened.recipientId
+        ? { ...each, ipAddress: SIGNER_ADDRESS }
+        : each
     ),
   };
   const packet = save(ctx, opened.row, withAddress);
@@ -716,7 +754,12 @@ defineRoutes(
 
     r.post('/contracts/signing/sign', async (ctx) => {
       const input = await readJson<SigningInput>(ctx);
-      if (!input || typeof input.values !== 'object' || !input.signature || !input.initials) {
+      if (
+        !input ||
+        typeof input.values !== 'object' ||
+        !input.signature ||
+        !input.initials
+      ) {
         return refuse('invalid');
       }
       const done = await signerStep(ctx, (packet, token) =>
@@ -752,4 +795,3 @@ registerLoadHook((store: DemoStore) => {
     table.upsert({ ...row, packet: rechain(row.packet) });
   }
 });
-

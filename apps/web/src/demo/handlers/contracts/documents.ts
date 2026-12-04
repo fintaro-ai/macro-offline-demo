@@ -54,7 +54,10 @@ async function shippedBlob(asset: string): Promise<Blob | undefined> {
 }
 
 /** Keep the bytes of a PDF the visitor added. */
-export async function keepUpload(key: string, bytes: ArrayBuffer): Promise<void> {
+export async function keepUpload(
+  key: string,
+  bytes: ArrayBuffer
+): Promise<void> {
   const blob = new Blob([bytes], { type: PDF });
   HELD.set(key, blob);
   try {
