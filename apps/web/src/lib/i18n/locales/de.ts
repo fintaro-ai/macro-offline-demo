@@ -4176,8 +4176,8 @@ export default {
       other: '{{count}} Seiten · erledigt',
     },
     documentFieldsLeft: {
-      one: '{{pages}} Seiten · noch {{count}} Feld',
-      other: '{{pages}} Seiten · noch {{count}} Felder',
+      one: 'Seiten: {{pages}} · noch {{count}} Feld',
+      other: 'Seiten: {{pages}} · noch {{count}} Felder',
     },
     noAccountNeeded:
       'Sie brauchen kein Macro-Konto. Dieser sichere Link wurde an {{email}} gesendet.',
