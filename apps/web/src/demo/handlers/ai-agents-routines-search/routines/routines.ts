@@ -11,6 +11,7 @@ import type {
 import { status } from '../../../runtime/reply';
 import type { DemoCtx } from '../../../runtime/router';
 import { delay } from '../../../runtime/timing';
+import { emitGateway } from '../../../runtime/ws/gateway';
 import type { DemoStore } from '../../../store/store';
 import { createSession } from '../agents/harness';
 import { startPrompt } from '../agents/runner';
@@ -130,15 +131,47 @@ function lastRunOf(store: DemoStore, id: string): RoutineRunRow | null {
 function toResponse(store: DemoStore, row: RoutineRow, now: Date) {
   const { deletedAt: _deleted, ...routine } = withNextRun(row, now);
   const last = lastRunOf(store, row.id);
+  const running = runsTable(store).list((run) => run.action_id === row.id && inProgress(run, now))[0];
   return {
     ...routine,
+    // A run in progress claims the routine, which is how the app knows it runs.
+    ...(running ? { claimed: running.start_time } : {}),
     last_run: last ? publicRun(last) : null,
   };
 }
 
+/** A scripted answer takes seconds; a run still open after this was cut off by a reload. */
+const RUN_LIMIT_MS = 2 * 60 * 1000;
+
+function inProgress(run: RoutineRunRow, now: Date): boolean {
+  return run.running === true && now.getTime() - Date.parse(run.start_time) < RUN_LIMIT_MS;
+}
+
+/** The run's session as the app's run records name it. */
+function runResource(sessionId: string) {
+  return { type: 'agent' as const, id: sessionId };
+}
+
+/**
+ * A run as the app reads it: a versioned result that names the run's session
+ * (its row opens the conversation), its error, or the one step it ran. A run
+ * in progress has no id yet, like the pending row the app adds when it starts.
+ */
 function publicRun(run: RoutineRunRow) {
-  const { running: _running, ...record } = run;
-  return { ...record, created: [] };
+  const { running: _running, id, ...record } = run;
+  const running = inProgress(run, new Date());
+  const error = typeof run.result.error === 'string' ? run.result.error : undefined;
+  const result = error
+    ? { version: 1, error }
+    : run.resource_id
+      ? { version: 1, resource: runResource(run.resource_id) }
+      : { version: 1, steps: [{ path: '0', kind: 'agent' }] };
+  return { ...record, ...(running ? {} : { id }), result, created: [] };
+}
+
+/** Tells the open pages that a routine's run started or ended, as the server's gateway does. */
+function announceRun(type: 'started' | 'stopped', routineId: string, sessionId: string): void {
+  emitGateway({ type: 'scheduled_action_update', data: { type, action_id: routineId, resource: runResource(sessionId) } });
 }
 
 function visibleRoutines(ctx: DemoCtx): RoutineRow[] {
@@ -187,6 +220,8 @@ export function runRoutine(ctx: Pick<DemoCtx, 'store' | 'locale' | 'ids'>, routi
     resource_id: sessionId,
     running: true,
   });
+  // The app shows a run from these frames, not from the reply to "Run now".
+  announceRun('started', routine.id, sessionId);
   startPrompt(ctx.store, sessionId, ctx.ids.fresh(), {
     prompt: promptOf(routine),
     onDone: ({ stopReason }) => {
@@ -197,6 +232,7 @@ export function runRoutine(ctx: Pick<DemoCtx, 'store' | 'locale' | 'ids'>, routi
         running: false,
         result: { session_id: sessionId },
       });
+      announceRun('stopped', routine.id, sessionId);
     },
   });
   return { sessionId, runId };
