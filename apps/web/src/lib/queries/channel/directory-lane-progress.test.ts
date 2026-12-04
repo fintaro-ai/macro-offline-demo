@@ -2,6 +2,7 @@ import type { SyncLaneState } from '@graphql-cache/sync-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   eitherLaneProgress,
+  type LaneProgress,
   type LaneProgressSource,
   STREAMED_CHANNEL_LANE,
   STREAMED_LANE_POLL_COMPLETE_MAX_MS,
@@ -73,6 +74,8 @@ describe('streamedLaneProgress', () => {
       complete: true,
       failed: false,
       viewsCurrent: false,
+      // A finished pass leaves its own start as the watermark.
+      passStartedAt: Date.parse('2026-11-25T09:00:00.000Z'),
     });
 
     setStates([
@@ -218,12 +221,11 @@ describe('streamedLaneProgress', () => {
 });
 
 describe('eitherLaneProgress', () => {
-  const fixed = (progress: {
-    complete: boolean;
-    failed: boolean;
-    viewsCurrent: boolean;
-  }): LaneProgressSource => ({
-    read: async () => progress,
+  // A source that knows no pass time, as one whose lane never finished.
+  const fixed = (
+    progress: Omit<LaneProgress, 'passStartedAt'>
+  ): LaneProgressSource => ({
+    read: async () => ({ ...progress, passStartedAt: undefined }),
     watch: () => () => {},
   });
 
