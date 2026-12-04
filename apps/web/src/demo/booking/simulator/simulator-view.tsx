@@ -391,7 +391,7 @@ function Simulator(props: { store: DemoStore }) {
 
   return (
     <div
-      class="flex h-full min-h-0 flex-col gap-4 overflow-y-auto bg-page p-4 text-ink touch:pt-[calc(var(--mobile-content-inset-top,0px)+1rem)]"
+      class="@container/simulator flex h-full min-h-0 flex-col gap-4 overflow-y-auto bg-page p-4 text-ink touch:pt-[calc(var(--mobile-content-inset-top,0px)+1rem)]"
       data-demo-booking-simulator
     >
       <header class="flex flex-col gap-1">
@@ -503,7 +503,8 @@ function Simulator(props: { store: DemoStore }) {
         </div>
       </div>
 
-      <div class="flex flex-col gap-4 2xl:flex-row 2xl:items-start">
+      {/* Beside the frames once the view itself is wide enough, whatever the window is. */}
+      <div class="flex flex-col gap-4 @5xl/simulator:flex-row @5xl/simulator:items-start">
         <Show
           when={path()}
           fallback={
@@ -526,7 +527,7 @@ function Simulator(props: { store: DemoStore }) {
             </Show>
           )}
         </Show>
-        <aside class="w-full max-w-md shrink-0 2xl:w-96">
+        <aside class="w-full max-w-md shrink-0 @5xl/simulator:w-96">
           <HostPanel
             store={store}
             profileId={target()?.profileId}
