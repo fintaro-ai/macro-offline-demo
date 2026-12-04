@@ -20,9 +20,11 @@ import {
   createSignal,
   For,
   type JSX,
+  on,
   onCleanup,
   onMount,
   Show,
+  untrack,
 } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { z } from 'zod';
@@ -32,11 +34,13 @@ import {
   SCHEDULING_TABLES,
 } from '../../handlers/calendar-contacts-crm/scheduling/model';
 import { viewerOf } from '../../handlers/calendar-contacts-crm/shared/people';
+import { detach } from '../../runtime/timing';
 import { getDemoStore } from '../../store/current';
 import type { DemoStore } from '../../store/store';
 import type { DemoLocale } from '../../store/types';
 import { useBrandStudio } from '../../studio/engine';
 import { startBookingBridge } from '../bridge';
+import { sendSimulatorFrameTo } from '../frame-path';
 import { FRAME_READY, whenSimulatorPageLoaded } from '../frame-ready';
 import { refreshBookingViews } from '../refresh';
 import { DeviceFrame, deviceLabel, PortalChrome } from './device-frame';
@@ -154,8 +158,8 @@ function frameIsEmpty(frame: HTMLIFrameElement): boolean {
  * the first once this page has its own files, each further one once every
  * frame before it has reported ready. A frame that comes up empty (the
  * browser refused some of its files) loads again by itself.
- * A new path only changes the hash of a loaded frame, which the framed app
- * follows without loading again.
+ * A loaded frame keeps its address: a new path reaches it as a message,
+ * which the framed app follows without loading again.
  */
 function Devices(props: {
   path: string;
@@ -175,8 +179,15 @@ function Devices(props: {
   /** Bumps on a retry, so the frame's time limit starts again. */
   const [attempt, setAttempt] = createSignal(0);
 
-  const markReady = (device: SimulatorDeviceId) =>
+  const sendPath = (device: SimulatorDeviceId) => {
+    const frameWindow = frames.get(device)?.contentWindow;
+    if (frameWindow) sendSimulatorFrameTo(frameWindow, props.path);
+  };
+  /** A frame that loaded an earlier choice moves on to the current one. */
+  const markReady = (device: SimulatorDeviceId) => {
     setReady((list) => (list.includes(device) ? list : [...list, device]));
+    sendPath(device);
+  };
   const retry = (device: SimulatorDeviceId): boolean => {
     const used = retries.get(device) ?? 0;
     const frameWindow = frames.get(device)?.contentWindow;
@@ -210,6 +221,11 @@ function Devices(props: {
       ready().includes(device.id)
     );
 
+  const startFrames = async () => {
+    await whenSimulatorPageLoaded();
+    setPageLoaded(true);
+  };
+
   onMount(() => {
     const onMessage = (event: MessageEvent) => {
       const type = messageType(event);
@@ -221,7 +237,7 @@ function Devices(props: {
     };
     window.addEventListener('message', onMessage);
     onCleanup(() => window.removeEventListener('message', onMessage));
-    void whenSimulatorPageLoaded().then(() => setPageLoaded(true));
+    detach(startFrames(), 'booking simulator frames');
 
     if (!section || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(([entry]) => {
@@ -230,6 +246,16 @@ function Devices(props: {
     observer.observe(section);
     onCleanup(() => observer.disconnect());
   });
+
+  createEffect(
+    on(
+      () => props.path,
+      () => {
+        for (const device of ready()) sendPath(device);
+      },
+      { defer: true }
+    )
+  );
 
   return (
     <section
@@ -240,6 +266,15 @@ function Devices(props: {
       <For each={SIMULATOR_DEVICES}>
         {(device, index) => {
           const isReady = () => ready().includes(device.id);
+          // The address a frame loads with stays, whatever is chosen later.
+          const src = createMemo<string | undefined>((loaded) => {
+            if (loaded || !started(index())) return loaded;
+            return simulatorFrameUrl(
+              device.id,
+              untrack(() => props.path),
+              { scheme: props.scheme, timeZone: props.timeZone }
+            );
+          });
           createEffect(() => {
             attempt();
             if (!started(index()) || isReady()) return;
@@ -253,14 +288,7 @@ function Devices(props: {
             <DeviceFrame
               device={device}
               title={`${deviceLabel(device.id)} · ${t('bookingDemo.simulatorTitle')}`}
-              src={
-                started(index())
-                  ? simulatorFrameUrl(device.id, props.path, {
-                      scheme: props.scheme,
-                      timeZone: props.timeZone,
-                    })
-                  : undefined
-              }
+              src={src()}
               ready={isReady()}
               availableWidth={availableWidth()}
               ref={(frame) => frames.set(device.id, frame)}

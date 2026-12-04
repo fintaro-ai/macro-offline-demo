@@ -10,9 +10,15 @@
  * answered and gone quiet, and no file has arrived for a moment.
  */
 import { demoActivity } from '../runtime/activity';
+import { detach } from '../runtime/timing';
 
 /** The message a loaded simulator frame posts to the page around it. */
 export const FRAME_READY = 'macro:demo-frame-ready';
+
+/** The origin to post to: a demo opened as a file has none to name. */
+export function ownOrigin(): string {
+  return window.location.origin === 'null' ? '*' : window.location.origin;
+}
 
 const POLL_MS = 250;
 /** No file for this long means the document's code has arrived. */
@@ -68,10 +74,13 @@ function frameShowsBookingPage(): boolean {
   );
 }
 
+async function announceWhenLoaded(): Promise<void> {
+  await whenFilesArrived(frameShowsBookingPage, FRAME_LIMIT_MS);
+  window.parent.postMessage({ type: FRAME_READY }, ownOrigin());
+}
+
 /** Posts `FRAME_READY` to the page around this frame once it has loaded. */
 export function announceSimulatorFrameReady(): void {
   if (typeof window === 'undefined' || window.parent === window) return;
-  void whenFilesArrived(frameShowsBookingPage, FRAME_LIMIT_MS).then(() =>
-    window.parent.postMessage({ type: FRAME_READY }, window.location.origin)
-  );
+  detach(announceWhenLoaded(), 'booking simulator frame ready');
 }

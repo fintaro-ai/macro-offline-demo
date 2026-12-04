@@ -6,8 +6,15 @@
  * with the page, so a frame reads it as "follow the system" and answers the
  * colour-scheme query itself, and it never writes the mode back.
  *
- * `install.ts` calls this before any app module reads the theme or the
- * zone. A page that is not a simulator frame is never changed.
+ * A frame also keeps out of the browser's history. Frames share one history
+ * with the page around them, and the app's router goes back by the number of
+ * entries it believes lie between two of its own: with entries of other
+ * documents in between it went back too far and took the page around the
+ * frames along. So a frame replaces its entry where the app would add one;
+ * the Back button then leaves the simulator in one step.
+ *
+ * `install.ts` calls this before any app module reads the theme, the zone
+ * or the history. A page that is not a simulator frame is never changed.
  */
 import { SIMULATOR_FRAME_PARAM } from './bridge';
 
@@ -80,11 +87,19 @@ function applyTimeZone(zone: string): void {
   Intl.DateTimeFormat = Patched;
 }
 
-/** Applies the frame's scheme and zone; does nothing outside a simulator frame. */
+/** Navigation inside the frame replaces its one history entry. */
+function keepOutOfHistory(): void {
+  const replaceState = window.history.replaceState.bind(window.history);
+  window.history.pushState = (state, unused, url) =>
+    replaceState(state, unused, url);
+}
+
+/** Applies the frame's scheme, zone and history; does nothing outside a simulator frame. */
 export function applySimulatorFrameEnvironment(): void {
   if (typeof window === 'undefined' || window.parent === window) return;
   const params = new URLSearchParams(location.search);
   if (!params.has(SIMULATOR_FRAME_PARAM)) return;
+  keepOutOfHistory();
   const scheme = params.get(FRAME_SCHEME_PARAM);
   if (scheme === 'light' || scheme === 'dark') applyScheme(scheme);
   const zone = params.get(FRAME_TIME_ZONE_PARAM);
