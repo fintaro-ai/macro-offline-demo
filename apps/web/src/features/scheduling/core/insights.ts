@@ -65,8 +65,7 @@ export function insightRangeError(range: InsightRange): string | undefined {
   if (!Number.isFinite(from) || !Number.isFinite(to))
     return t('scheduling.chooseStartEnd');
   if (from > to) return t('scheduling.endAfterStart');
-  if ((to - from) / DAY_MS >= 366)
-    return t('scheduling.rangeMax366');
+  if ((to - from) / DAY_MS >= 366) return t('scheduling.rangeMax366');
 }
 
 export function previousInsightRange(range: InsightRange): InsightRange {

@@ -1116,7 +1116,9 @@ async function simulatorSteps(run: Run): Promise<void> {
       const bookings = run.page
         .getByRole('button', { name: run.text.bookings, exact: true })
         .or(run.page.getByRole('tab', { name: run.text.bookings, exact: true }))
-        .or(run.page.getByRole('link', { name: run.text.bookings, exact: true }))
+        .or(
+          run.page.getByRole('link', { name: run.text.bookings, exact: true })
+        )
         .or(run.page.getByText(run.text.bookings, { exact: true }))
         .first();
       await bookings.click();
@@ -1166,7 +1168,9 @@ async function disconnectStep(run: Run): Promise<void> {
         const confirm = run.page
           .getByRole('dialog')
           .or(run.page.getByRole('alertdialog'))
-          .getByRole('button', { name: /Disconnect|Turn off|Trennen|Deaktivieren/ });
+          .getByRole('button', {
+            name: /Disconnect|Turn off|Trennen|Deaktivieren/,
+          });
         if (await confirm.count()) await confirm.last().click();
         await run.page.waitForFunction(
           () =>

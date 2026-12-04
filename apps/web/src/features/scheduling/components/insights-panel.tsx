@@ -1,5 +1,5 @@
-import { formatLocale, t } from '@app/lib/i18n';
 import { ListHeader } from '@app/components/view-shell/ListHeader';
+import { formatLocale, t } from '@app/lib/i18n';
 import { HeaderActionGroup } from '@components/app/HeaderActionGroup';
 import DownloadIcon from '@icon/system/regular/download-simple.svg';
 import InfoIcon from '@icon/system/regular/info.svg';
@@ -175,7 +175,10 @@ function TrendChart(props: { days: InsightDay[] }) {
     <InsightSection
       title={t('scheduling.eventTrends')}
       actions={
-        <div class="flex flex-wrap gap-1.5" aria-label={t('scheduling.visibleSeries')}>
+        <div
+          class="flex flex-wrap gap-1.5"
+          aria-label={t('scheduling.visibleSeries')}
+        >
           <For each={SERIES}>
             {(series) => (
               <button
@@ -313,7 +316,9 @@ function HourChart(props: { hours: number[] }) {
           </summary>
           <div class="mt-2 max-h-60 overflow-auto">
             <table class="w-full text-left tabular-nums">
-              <caption class="sr-only">{t('scheduling.bookingsByHour')}</caption>
+              <caption class="sr-only">
+                {t('scheduling.bookingsByHour')}
+              </caption>
               <thead>
                 <tr>
                   <th class="py-2">{t('scheduling.hour')}</th>

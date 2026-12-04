@@ -25,19 +25,19 @@ import {
   defineRoutes,
 } from '../../../runtime/router';
 import { scheduleDemoEvent } from '../../../runtime/timing';
-import { macroUserId } from '../../../store/ids';
 import { demoMeetingUrl } from '../../../seed/calendar-contacts-crm/meeting-link';
 import { DEMO_PEOPLE } from '../../../seed/world';
-import { personByEmail, viewerOf, type DemoViewer } from '../shared/people';
-import { addDays, daysBetween, DEMO_TIME_ZONE } from '../shared/time';
+import { macroUserId } from '../../../store/ids';
+import { type DemoViewer, personByEmail, viewerOf } from '../shared/people';
+import { addDays, DEMO_TIME_ZONE, daysBetween } from '../shared/time';
 import {
-  CALENDAR_KV,
   type AttendeeRow,
+  CALENDAR_KV,
   type CalendarEventRow,
   type CalendarTiming,
   calendarsTable,
-  eventTimeToTiming,
   eventsTable,
+  eventTimeToTiming,
   joinRequestsTable,
   type Occurrence,
   occurrenceDayOf,
@@ -166,7 +166,11 @@ function attendeesFromInput(
   const rows: AttendeeRow[] = [];
   const organizer = byEmail.get(organizerEmail);
   rows.push(
-    organizer ?? { email: organizerEmail, organizer: true, response: 'accepted' }
+    organizer ?? {
+      email: organizerEmail,
+      organizer: true,
+      response: 'accepted',
+    }
   );
   for (const guest of input) {
     const email = guest.email.trim().toLowerCase();
@@ -192,12 +196,16 @@ function scheduleGuestReplies(ctx: DemoCtx, eventId: string): void {
     let changed = false;
     const attendees = row.attendees.map((attendee, index) => {
       if (attendee.response !== 'needs_action') return attendee;
-      const teammate = DEMO_PEOPLE.some((person) => person.email === attendee.email);
+      const teammate = DEMO_PEOPLE.some(
+        (person) => person.email === attendee.email
+      );
       if (!teammate) return attendee;
       changed = true;
       return {
         ...attendee,
-        response: (index % 4 === 3 ? 'tentative' : 'accepted') as AttendeeResponseStatus,
+        response: (index % 4 === 3
+          ? 'tentative'
+          : 'accepted') as AttendeeResponseStatus,
       };
     });
     if (!changed) return;
@@ -261,12 +269,15 @@ async function createEvent(ctx: DemoCtx): Promise<unknown> {
   const id = ctx.ids.fresh();
   const now = ctx.now().toISOString();
   const attendees = attendeesFromInput(body.attendees ?? [], viewer.email);
-  const outOfOffice = body.outOfOffice !== undefined && body.outOfOffice !== null;
+  const outOfOffice =
+    body.outOfOffice !== undefined && body.outOfOffice !== null;
   const row: CalendarEventRow = {
     id,
     calendarId: calendar.id,
     ownerId: viewer.userId,
-    title: body.title.trim() || (ctx.locale === 'de' ? '(Ohne Titel)' : '(No title)'),
+    title:
+      body.title.trim() ||
+      (ctx.locale === 'de' ? '(Ohne Titel)' : '(No title)'),
     description: body.description ?? null,
     location: body.location ?? null,
     timing,
@@ -279,12 +290,14 @@ async function createEvent(ctx: DemoCtx): Promise<unknown> {
     conferenceProvider: null,
     ...conferenceFields(
       id,
-      body.conference ?? (attendees.length && !body.macroCall ? undefined : 'none'),
+      body.conference ??
+        (attendees.length && !body.macroCall ? undefined : 'none'),
       body.macroCall
     ),
     eventType: outOfOffice ? 'out_of_office' : 'default',
     status: 'confirmed',
-    transparency: body.transparency ?? (timing.allDay ? 'transparent' : 'opaque'),
+    transparency:
+      body.transparency ?? (timing.allDay ? 'transparent' : 'opaque'),
     visibility: body.visibility ?? 'default',
     guestPolicy: {
       canInviteOthers: body.guestPolicy?.canInviteOthers ?? true,
@@ -314,7 +327,8 @@ type ContentPatch = Partial<
 function contentPatch(body: UpdateCalendarEventRequest): ContentPatch {
   const patch: ContentPatch = {};
   if (typeof body.title === 'string') patch.title = body.title;
-  if (body.description !== undefined) patch.description = body.description ?? null;
+  if (body.description !== undefined)
+    patch.description = body.description ?? null;
   if (body.location !== undefined) patch.location = body.location ?? null;
   return patch;
 }
@@ -351,8 +365,7 @@ async function updateEvent(ctx: DemoCtx): Promise<unknown> {
   const body = (await ctx.json<UpdateCalendarEventRequest>()) ?? {};
   const now = ctx.now().toISOString();
   const occurrence = addressedOccurrence(row, body.recurrenceId);
-  const scope =
-    body.scope ?? (occurrence ? 'this_event' : 'all');
+  const scope = body.scope ?? (occurrence ? 'this_event' : 'all');
   const timing = body.time
     ? eventTimeToTiming(body.time, row.timing.timeZone)
     : undefined;
@@ -360,14 +373,19 @@ async function updateEvent(ctx: DemoCtx): Promise<unknown> {
     return calendarError('invalid_input', 'Invalid event time.');
   }
   const content = contentPatch(body);
-  const conference = conferenceFields(row.id, body.conference, body.macroCall ?? undefined);
+  const conference = conferenceFields(
+    row.id,
+    body.conference,
+    body.macroCall ?? undefined
+  );
 
   if (occurrence && scope === 'this_event') {
     const key = String(occurrence.originalDay);
     const exception = { ...row.exceptions[key] };
     if (timing) exception.timing = timing;
     if (content.title !== undefined) exception.title = content.title;
-    if (content.description !== undefined) exception.description = content.description;
+    if (content.description !== undefined)
+      exception.description = content.description;
     if (content.location !== undefined) exception.location = content.location;
     const updated = eventsTable(ctx.store).update(row.id, {
       exceptions: { ...row.exceptions, [key]: exception },
@@ -409,7 +427,10 @@ async function updateEvent(ctx: DemoCtx): Promise<unknown> {
   if (body.guestPolicy) {
     patch.guestPolicy = { ...row.guestPolicy, ...body.guestPolicy };
   }
-  if (body.calendarId && calendarsTable(ctx.store).get(body.calendarId)?.isWritable) {
+  if (
+    body.calendarId &&
+    calendarsTable(ctx.store).get(body.calendarId)?.isWritable
+  ) {
     patch.calendarId = body.calendarId;
   }
   const updated = eventsTable(ctx.store).update(row.id, patch)!;
@@ -453,7 +474,11 @@ function deleteEvent(ctx: DemoCtx): unknown {
     eventsTable(ctx.store).update(row.id, {
       recurrence: withUntil(
         row.recurrence,
-        untilBefore(occurrence.originalDay, row.timing.allDay, row.timing.timeZone)
+        untilBefore(
+          occurrence.originalDay,
+          row.timing.allDay,
+          row.timing.timeZone
+        )
       ),
       updatedAt: now,
     });
@@ -519,7 +544,10 @@ async function inviteGuests(ctx: DemoCtx): Promise<unknown> {
           email: attendee.email,
           isOptional: attendee.optional,
         })),
-      ...guests.map((guest) => ({ email: guest.email, isOptional: guest.optional })),
+      ...guests.map((guest) => ({
+        email: guest.email,
+        isOptional: guest.optional,
+      })),
     ],
     row.organizerEmail,
     row.attendees
@@ -542,14 +570,19 @@ async function copyEvent(ctx: DemoCtx): Promise<unknown> {
     (row) => row.copiedFrom === source.id || row.id === source.id
   );
   if (existing && existing.id !== source.id) {
-    return calendarError('already_on_calendar', 'Already on your calendar.', 409);
+    return calendarError(
+      'already_on_calendar',
+      'Already on your calendar.',
+      409
+    );
   }
   const body = await ctx.json<{ calendarId?: string | null }>();
   const calendar =
     viewerCalendars(ctx.store, viewer).find(
       (entry) => entry.id === body?.calendarId && entry.isWritable
     ) ?? primaryCalendar(ctx.store, viewer);
-  if (!calendar) return calendarError('no_writable_calendar', 'No writable calendar.');
+  if (!calendar)
+    return calendarError('no_writable_calendar', 'No writable calendar.');
   const id = ctx.ids.fresh();
   const now = ctx.now().toISOString();
   const copy: CalendarEventRow = {
@@ -605,7 +638,10 @@ async function answerJoinRequest(ctx: DemoCtx): Promise<unknown> {
         [
           ...event.attendees
             .filter((attendee) => !attendee.organizer)
-            .map((attendee) => ({ email: attendee.email, isOptional: attendee.optional })),
+            .map((attendee) => ({
+              email: attendee.email,
+              isOptional: attendee.optional,
+            })),
           { email: request.requesterEmail },
         ],
         event.organizerEmail,
@@ -653,7 +689,10 @@ async function teamAvailability(ctx: DemoCtx): Promise<unknown> {
   const startMs = Date.parse(body?.start ?? '');
   const endMs = Date.parse(body?.end ?? '');
   if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs <= startMs) {
-    return status(400, { code: 'invalid_interval', message: 'Invalid interval' });
+    return status(400, {
+      code: 'invalid_interval',
+      message: 'Invalid interval',
+    });
   }
   const team = DEMO_PEOPLE.map((person) => person.userId);
   const requested = body?.userIds ?? team;
@@ -678,8 +717,12 @@ async function teamAvailability(ctx: DemoCtx): Promise<unknown> {
         for (const occurrence of occurrencesOf(row, startMs, endMs)) {
           if (occurrence.timing.allDay) continue;
           busy.push({
-            start: new Date(Math.max(timingStartMs(occurrence.timing), startMs)).toISOString(),
-            end: new Date(Math.min(timingEndMs(occurrence.timing), endMs)).toISOString(),
+            start: new Date(
+              Math.max(timingStartMs(occurrence.timing), startMs)
+            ).toISOString(),
+            end: new Date(
+              Math.min(timingEndMs(occurrence.timing), endMs)
+            ).toISOString(),
           });
         }
       }
@@ -689,7 +732,10 @@ async function teamAvailability(ctx: DemoCtx): Promise<unknown> {
         const from = Math.max(timingStartMs(absence.timing), startMs);
         const to = Math.min(timingEndMs(absence.timing), endMs);
         if (from < to) {
-          busy.push({ start: new Date(from).toISOString(), end: new Date(to).toISOString() });
+          busy.push({
+            start: new Date(from).toISOString(),
+            end: new Date(to).toISOString(),
+          });
         }
       }
       busy.sort((a, b) => a.start.localeCompare(b.start));
@@ -717,7 +763,10 @@ async function teamAvailability(ctx: DemoCtx): Promise<unknown> {
 // --- downloads and previews -----------------------------------------------
 
 function icsDate(ms: number): string {
-  return new Date(ms).toISOString().replaceAll(/[-:]/g, '').replace(/\.\d{3}/, '');
+  return new Date(ms)
+    .toISOString()
+    .replaceAll(/[-:]/g, '')
+    .replace(/\.\d{3}/, '');
 }
 
 function icsText(value: string | null | undefined): string {
@@ -768,7 +817,11 @@ function mentionPreviews(
     const row = findEvent(ctx.store, viewer, item.eventId, ctx.now());
     if (!row) return { eventId: item.eventId, type: 'does_not_exist' };
     const now = ctx.now().getTime();
-    const upcoming = occurrencesOf(row, now - 365 * 86_400_000, now + 365 * 86_400_000);
+    const upcoming = occurrencesOf(
+      row,
+      now - 365 * 86_400_000,
+      now + 365 * 86_400_000
+    );
     const requested = item.occurrenceKey
       ? upcoming.find((occurrence) => occurrence.key === item.occurrenceKey)
       : undefined;
@@ -788,7 +841,8 @@ function mentionPreviews(
         isRecurring: row.recurrence.length > 0,
         attendeeCount: row.attendees.length,
         organizerEmail: row.organizerEmail,
-        organizerName: row.organizerName ?? personByEmail(row.organizerEmail)?.name,
+        organizerName:
+          row.organizerName ?? personByEmail(row.organizerEmail)?.name,
         updatedAt: row.updatedAt,
         occurrenceKey: next?.key,
         viewerCalendarIds: [row.calendarId],
@@ -818,7 +872,8 @@ defineRoutes(
 
     r.put('/calendars/:id/color', async (ctx) => {
       const calendar = calendarsTable(ctx.store).get(ctx.params.id ?? '');
-      if (!calendar) return calendarError('not_found', 'Calendar not found.', 404);
+      if (!calendar)
+        return calendarError('not_found', 'Calendar not found.', 404);
       const body = await ctx.json<{ color?: string | null }>();
       calendarsTable(ctx.store).update(calendar.id, {
         customColor: body?.color ?? null,
@@ -844,7 +899,8 @@ defineRoutes(
 
     r.put('/availability-calendars/:id', async (ctx) => {
       const calendar = calendarsTable(ctx.store).get(ctx.params.id ?? '');
-      if (!calendar) return calendarError('not_found', 'Calendar not found.', 404);
+      if (!calendar)
+        return calendarError('not_found', 'Calendar not found.', 404);
       const body = await ctx.json<{ contributesToAvailability?: boolean }>();
       calendarsTable(ctx.store).update(calendar.id, {
         contributesToAvailability: body?.contributesToAvailability ?? true,
@@ -863,7 +919,10 @@ defineRoutes(
           ? body.sharing
           : 'busy_only';
       ctx.store.kv.set(CALENDAR_KV.teamSharing, sharing);
-      nudgeCalendar(ctx.store, { event: 'team_sharing_changed', team_ooo_changed: true });
+      nudgeCalendar(ctx.store, {
+        event: 'team_sharing_changed',
+        team_ooo_changed: true,
+      });
       return { sharing };
     });
 
@@ -913,7 +972,10 @@ defineRoutes(
       }
       return {
         requests: joinRequestsTable(ctx.store)
-          .list((request) => request.eventId === event.id && request.status === 'pending')
+          .list(
+            (request) =>
+              request.eventId === event.id && request.status === 'pending'
+          )
           .map(toJoinRequest),
       };
     });
@@ -922,9 +984,13 @@ defineRoutes(
       const viewer = viewerOf(ctx.store);
       if (!viewer) return status(401, { error: 'unauthorized' });
       const event = eventsTable(ctx.store).get(ctx.params.id ?? '');
-      if (!event) return status(404, { code: 'not_found', message: 'Event not found.' });
+      if (!event)
+        return status(404, { code: 'not_found', message: 'Event not found.' });
       if (event.attendees.some((attendee) => attendee.email === viewer.email)) {
-        return status(409, { code: 'already_on_calendar', message: 'Already a guest.' });
+        return status(409, {
+          code: 'already_on_calendar',
+          message: 'Already a guest.',
+        });
       }
       const request = {
         id: ctx.ids.fresh(),

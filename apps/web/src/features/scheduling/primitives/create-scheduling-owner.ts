@@ -90,8 +90,7 @@ export function createSchedulingOwner(
     scheduleOpener = undefined;
   };
   const save = async (next: SchedulingProfile) => {
-    if (!scope().canEdit)
-      throw new Error(t('scheduling.teamMembersOnly'));
+    if (!scope().canEdit) throw new Error(t('scheduling.teamMembersOnly'));
     setError('');
     await source.save(next);
   };
@@ -115,8 +114,7 @@ export function createSchedulingOwner(
     if (source.saving()) throw new Error(t('scheduling.pageStillSaving'));
     const profile = source.profile();
     const draft = profileDraft();
-    if (!profile || !draft)
-      throw new Error(t('scheduling.pageNotReady'));
+    if (!profile || !draft) throw new Error(t('scheduling.pageNotReady'));
     await save({ ...profile, ...draft });
     // Preserve any newer edits made while the save was in flight.
     if (profileDraft() === draft) setProfileDraft(undefined);
@@ -126,7 +124,9 @@ export function createSchedulingOwner(
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('scheduling.saveChangesError'));
+      setError(
+        e instanceof Error ? e.message : t('scheduling.saveChangesError')
+      );
     }
   };
   const bookingAction = async (id: string, fn: () => Promise<void>) => {
@@ -147,8 +147,7 @@ export function createSchedulingOwner(
       setPendingSchedule(pending);
       const scheduleId =
         profile.defaultScheduleId ?? profile.schedules[0]?.id ?? pending?.id;
-      if (!scheduleId)
-        throw new Error(t('scheduling.scheduleBeforeLink'));
+      if (!scheduleId) throw new Error(t('scheduling.scheduleBeforeLink'));
       setCreateActive(true);
       setEvent(
         newEventType(scheduleId, [capabilities.userId()], !!scope().teamId)

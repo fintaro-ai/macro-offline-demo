@@ -126,7 +126,9 @@ function QuestionField(props: {
             aria-label={t('scheduling.removeQuestionN', {
               number: props.index + 1,
             })}
-            tooltip={t('scheduling.removeQuestionN', { number: props.index + 1 })}
+            tooltip={t('scheduling.removeQuestionN', {
+              number: props.index + 1,
+            })}
             type="button"
             size="icon-sm"
             variant="ghost"
@@ -355,7 +357,7 @@ export function EventEditor(props: EventEditorProps) {
                       >
                         <Popover.Content class="menu-surface z-action-menu w-80 max-w-[min(20rem,var(--kb-popper-content-available-width),calc(100vw-2rem))] p-4 outline-none">
                           <Popover.Title class="sr-only">
-                          {t('scheduling.editBookingLink')}
+                            {t('scheduling.editBookingLink')}
                           </Popover.Title>
                           <Field
                             label={t('scheduling.customLink')}
@@ -387,7 +389,7 @@ export function EventEditor(props: EventEditorProps) {
                             onClick={() => props.onRemoveDetail('link')}
                           >
                             {t('scheduling.resetToTitle')}
-                            </Button>
+                          </Button>
                         </Popover.Content>
                       </Popover.Portal>
                     </Popover>
@@ -404,7 +406,7 @@ export function EventEditor(props: EventEditorProps) {
                   class="text-sm font-normal text-ink-muted"
                 >
                   {t('scheduling.fieldDescription')}
-                  </label>
+                </label>
                 <TextArea
                   id={descriptionId}
                   rows={3}
@@ -453,7 +455,7 @@ export function EventEditor(props: EventEditorProps) {
               <section class="flex flex-col gap-2">
                 <h4 class="text-sm font-normal tracking-wide text-ink-muted">
                   {t('scheduling.meetingLocation')}
-                  </h4>
+                </h4>
                 <div class="flex flex-col gap-3">
                   <div
                     role="group"
@@ -464,7 +466,10 @@ export function EventEditor(props: EventEditorProps) {
                       each={[
                         { kind: 'macro', label: t('bookingUx.placeMacroCall') },
                         { kind: 'google', label: t('bookingUx.placeVideo') },
-                        { kind: 'custom', label: t('scheduling.locationCustom') },
+                        {
+                          kind: 'custom',
+                          label: t('scheduling.locationCustom'),
+                        },
                       ]}
                     >
                       {(option) => {
@@ -541,8 +546,8 @@ export function EventEditor(props: EventEditorProps) {
                 <div class="mb-2 flex items-center gap-1">
                   <h4 class="text-sm font-normal tracking-wide text-ink-muted">
                     {t('scheduling.tabAvailability')}
-                    </h4>
-                    <BookingFieldInfo
+                  </h4>
+                  <BookingFieldInfo
                     label={t('scheduling.tabAvailability')}
                     description={t('scheduling.busyExcluded')}
                   />
@@ -601,7 +606,7 @@ export function EventEditor(props: EventEditorProps) {
                   <div class="flex items-center justify-between gap-2">
                     <h4 class="text-sm font-normal tracking-wide text-ink-muted">
                       {t('scheduling.teamScheduling')}
-                      </h4>
+                    </h4>
                     <Button
                       aria-label={t('scheduling.resetTeamSettings')}
                       tooltip={t('scheduling.resetTeamSettings')}
@@ -627,8 +632,14 @@ export function EventEditor(props: EventEditorProps) {
                       aria-label={t('scheduling.schedulingType')}
                       disabled={props.saving || props.step !== 'location'}
                       options={[
-                        { value: 'collective', label: t('scheduling.modeCollective') },
-                        { value: 'roundRobin', label: t('scheduling.modeRoundRobin') },
+                        {
+                          value: 'collective',
+                          label: t('scheduling.modeCollective'),
+                        },
+                        {
+                          value: 'roundRobin',
+                          label: t('scheduling.modeRoundRobin'),
+                        },
                       ]}
                       value={props.draft.mode}
                       onChange={(mode) => props.onUpdate('mode', mode)}
@@ -783,9 +794,7 @@ export function EventEditor(props: EventEditorProps) {
                 />
                 <Show when={props.draft.requiresConfirmation}>
                   <div class="rounded-lg bg-warning-bg p-3 text-sm">
-                    <p>
-                      {t('scheduling.legacyPaused')}
-                    </p>
+                    <p>{t('scheduling.legacyPaused')}</p>
                     <Button
                       type="button"
                       disabled={props.saving}
@@ -796,7 +805,7 @@ export function EventEditor(props: EventEditorProps) {
                       }
                     >
                       {t('scheduling.useAutoConfirmation')}
-                      </Button>
+                    </Button>
                   </div>
                 </Show>
               </Show>
@@ -841,7 +850,7 @@ export function EventEditor(props: EventEditorProps) {
           onClick={props.onCancel}
         >
           {t('scheduling.cancel')}
-          </Button>
+        </Button>
         <div
           data-booking-primary-actions
           class="ml-auto flex min-w-0 max-w-full items-start gap-2"
@@ -855,7 +864,7 @@ export function EventEditor(props: EventEditorProps) {
               onClick={props.onBack}
             >
               {t('scheduling.back')}
-              </Button>
+            </Button>
           </Show>
           <div class="flex min-w-0 max-w-full flex-col items-end gap-2">
             <Button
@@ -875,8 +884,8 @@ export function EventEditor(props: EventEditorProps) {
               {props.saving
                 ? t('scheduling.saving')
                 : props.step === 'review'
-                ? primaryLabel()
-                : t('scheduling.next')}
+                  ? primaryLabel()
+                  : t('scheduling.next')}
             </Button>
             <FieldError id={submitErrorId} message={primaryError()} />
           </div>

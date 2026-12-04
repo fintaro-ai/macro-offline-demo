@@ -1,6 +1,5 @@
-import { match } from 'ts-pattern';
-import { t } from '@app/lib/i18n';
 import { TutorialRow } from '@app/features/video-tutorials';
+import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import Copy from '@icon/system/regular/copy.svg';
 import { CopyButton } from '@ui';
@@ -12,6 +11,7 @@ import {
   Show,
   Switch,
 } from 'solid-js';
+import { match } from 'ts-pattern';
 import { useCalendarPreferences } from '../../calendar/utils/preferences';
 import { AvailabilityPanel } from '../components/availability-panel';
 import { BookingPageEditor } from '../components/booking-page-editor';
@@ -106,11 +106,7 @@ export function OwnerSettingsSection(props: {
       {(p) => (
         <Switch>
           <Match when={props.kind === 'links'}>
-            <div
-              class="min-w-0"
-              role="group"
-              aria-label={sectionLabel()}
-            >
+            <div class="min-w-0" role="group" aria-label={sectionLabel()}>
               <Show when={event()} keyed>
                 {(value) => (
                   <EventEditor
@@ -355,11 +351,7 @@ export function OwnerSettingsSection(props: {
             </div>
           </Match>
           <Match when={props.kind === 'bookings'}>
-            <div
-              class="min-w-0"
-              role="group"
-              aria-label={sectionLabel()}
-            >
+            <div class="min-w-0" role="group" aria-label={sectionLabel()}>
               <BookingsView
                 headerTitle={props.bookingsTitle}
                 registerSearchFocus={props.registerSearchFocus}
@@ -404,11 +396,7 @@ export function OwnerSettingsSection(props: {
             </div>
           </Match>
           <Match when={props.kind === 'insights'}>
-            <div
-              class="min-w-0"
-              role="group"
-              aria-label={sectionLabel()}
-            >
+            <div class="min-w-0" role="group" aria-label={sectionLabel()}>
               <Show when={scope().id} keyed>
                 {(_scopeId) => (
                   <InsightsView

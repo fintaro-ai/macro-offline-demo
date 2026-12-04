@@ -11,9 +11,11 @@ export function OwnerBadge(props: { scope: SchedulingScope }) {
       variant="outline"
       size="sm"
       class="max-w-full font-normal"
-      title={props.scope.teamId
+      title={
+        props.scope.teamId
           ? t('scheduling.teamOwner', { name: props.scope.name })
-          : t('scheduling.personal')}
+          : t('scheduling.personal')
+      }
     >
       <Show
         when={props.scope.teamId}

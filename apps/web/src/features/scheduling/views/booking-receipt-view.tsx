@@ -120,11 +120,14 @@ export function BookingReceiptView(props: {
                     {say('bookingUx.receiptWhen', 'When')}
                   </dt>
                   <dd>
-                    {new Date(r().booking.startsAt).toLocaleString(formatLocale(), {
-                      dateStyle: 'full',
-                      timeStyle: 'short',
-                      timeZone: r().booking.timeZone,
-                    })}
+                    {new Date(r().booking.startsAt).toLocaleString(
+                      formatLocale(),
+                      {
+                        dateStyle: 'full',
+                        timeStyle: 'short',
+                        timeZone: r().booking.timeZone,
+                      }
+                    )}
                   </dd>
                   <dt class="text-ink-muted">
                     {say('bookingUx.receiptTimeZone', 'Time zone')}

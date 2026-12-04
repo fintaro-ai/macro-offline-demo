@@ -1,10 +1,10 @@
-import { t } from '@app/lib/i18n';
 import {
   SettingsButton as Button,
   SettingsCard,
   SettingsRow,
   SettingsSection,
 } from '@app/features/settings/primitives';
+import { t } from '@app/lib/i18n';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import { Checkbox, ToggleSwitch } from '@ui';
 import { Index, Show } from 'solid-js';

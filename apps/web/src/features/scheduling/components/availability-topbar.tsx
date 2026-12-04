@@ -1,5 +1,5 @@
-import { t } from '@app/lib/i18n';
 import { ViewSidebar } from '@app/components/view-shell';
+import { t } from '@app/lib/i18n';
 import ArrowLeft from '@icon/system/regular/arrow-left.svg';
 import Info from '@icon/system/regular/info.svg';
 import { Button } from '@ui';

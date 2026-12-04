@@ -1,5 +1,5 @@
-import { t } from '@app/lib/i18n';
 import { ViewSidebar } from '@app/components/view-shell';
+import { t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { PillTabs } from '@components/app/mobile/PillTabs';
 import { HeaderIsland } from '@components/app/split-layout/components/HeaderIsland';
@@ -115,7 +115,9 @@ export function SchedulingMobileHeader(props: {
                   </MobileDrawer.Trigger>
                   <MobileDrawer.Portal>
                     <MobileDrawer.Overlay />
-                    <MobileDrawer.Content aria-label={t('scheduling.calendarOwner')}>
+                    <MobileDrawer.Content
+                      aria-label={t('scheduling.calendarOwner')}
+                    >
                       <MobileDrawer.Handle />
                       <MobileDrawer.Title class="px-6 pb-3 text-base font-semibold">
                         {t('scheduling.calendarOwner')}
@@ -142,7 +144,9 @@ export function SchedulingMobileHeader(props: {
                                   <Users class="size-4 shrink-0" />
                                 </Show>
                                 <span class="min-w-0 flex-1 break-words">
-                                  {scope.teamId ? scope.name : t('viewMenus.personal')}
+                                  {scope.teamId
+                                    ? scope.name
+                                    : t('viewMenus.personal')}
                                 </span>
                                 <Show when={props.ownerId === scope.id}>
                                   <Check class="size-4 text-accent" />

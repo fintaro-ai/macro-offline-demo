@@ -1,5 +1,5 @@
-import { t } from '@app/lib/i18n';
 import { MobileFilterDrawer } from '@app/components/view-shell/MobileFilterDrawer';
+import { t } from '@app/lib/i18n';
 import SearchIcon from '@icon/system/regular/magnifying-glass.svg';
 import { createSignal, For, type JSX, Show } from 'solid-js';
 

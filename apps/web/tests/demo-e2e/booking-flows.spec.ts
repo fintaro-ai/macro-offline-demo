@@ -243,7 +243,11 @@ class Run {
 
   /** Opens a tab of the bookings list. */
   async statusTab(name: 'Upcoming' | 'Unconfirmed' | 'Past'): Promise<void> {
-    const german = { Upcoming: 'Anstehend', Unconfirmed: 'Unbestätigt', Past: 'Vergangen' };
+    const german = {
+      Upcoming: 'Anstehend',
+      Unconfirmed: 'Unbestätigt',
+      Past: 'Vergangen',
+    };
     const group = this.page.locator(
       '[aria-label="Booking status"], [aria-label="Buchungsstatus"]'
     );

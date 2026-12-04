@@ -74,9 +74,7 @@ export function createBookingFlow(source: BookingSource, profileId: string) {
       if (current === generation) setSlots(next);
     } catch {
       if (current === generation)
-        setError(
-          t('schedulingGuest.availabilityLoadError')
-        );
+        setError(t('schedulingGuest.availabilityLoadError'));
     } finally {
       if (current === generation) setLoading(false);
     }

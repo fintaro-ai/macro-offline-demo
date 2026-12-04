@@ -265,9 +265,7 @@ export function createEventEditor(options: {
       await options.onSave(next);
     } catch (cause) {
       setSubmitError(
-        cause instanceof Error
-          ? cause.message
-          : t('scheduling.saveLinkError')
+        cause instanceof Error ? cause.message : t('scheduling.saveLinkError')
       );
     }
   };

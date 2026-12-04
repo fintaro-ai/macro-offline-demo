@@ -26,9 +26,9 @@ import {
   mondayOf,
   todayIn,
 } from '../../handlers/calendar-contacts-crm/shared/time';
+import { demoMeetingUrl } from '../../seed/calendar-contacts-crm/meeting-link';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
-import { demoMeetingUrl } from '../../seed/calendar-contacts-crm/meeting-link';
 import {
   accountTemplate,
   type ConnectedAccountTemplate,

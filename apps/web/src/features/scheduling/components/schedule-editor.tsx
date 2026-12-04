@@ -29,8 +29,8 @@ export function ScheduleEditorForm(props: {
           </Button>
           <h1 class="text-lg font-semibold">
             {props.creating
-            ? t('scheduling.createSchedule')
-            : t('scheduling.editSchedule')}
+              ? t('scheduling.createSchedule')
+              : t('scheduling.editSchedule')}
           </h1>
         </header>
       </Show>

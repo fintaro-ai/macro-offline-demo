@@ -130,7 +130,9 @@ export function AvailabilityExceptionDialog(props: {
                 size="lg"
                 aria-label={
                   props.dates.length > 1
-                    ? t('scheduling.applyToDates', { count: props.dates.length })
+                    ? t('scheduling.applyToDates', {
+                        count: props.dates.length,
+                      })
                     : t('scheduling.applyException')
                 }
                 disabled={!props.ranges}
@@ -138,7 +140,9 @@ export function AvailabilityExceptionDialog(props: {
               >
                 <span class="[@container_availability-exception_(height<24rem)]:hidden">
                   {props.dates.length > 1
-                    ? t('scheduling.applyToDates', { count: props.dates.length })
+                    ? t('scheduling.applyToDates', {
+                        count: props.dates.length,
+                      })
                     : t('scheduling.applyException')}
                 </span>
                 <span class="hidden [@container_availability-exception_(height<24rem)]:inline">

@@ -26,9 +26,7 @@ function validateReceipt(receipt: BookingReceipt): BookingReceipt {
     typeof receipt.scheduleTimeZone !== 'string' ||
     !receipt.scheduleTimeZone
   ) {
-    throw new Error(
-      t('schedulingGuest.incompleteResponse')
-    );
+    throw new Error(t('schedulingGuest.incompleteResponse'));
   }
   return receipt;
 }
@@ -140,9 +138,7 @@ export function createPublicBookingSource() {
                 /status: (400|413|422|429)$/.test(e.message ?? ''))
           )
         ) {
-          throw new BookingRejectedError(
-            t('schedulingGuest.requestRejected')
-          );
+          throw new BookingRejectedError(t('schedulingGuest.requestRejected'));
         }
         throw error;
       }

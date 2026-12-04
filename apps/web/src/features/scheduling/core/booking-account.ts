@@ -57,8 +57,7 @@ export function bookingAccountIssue(
 ): string | undefined {
   if (!event.emailLinkId || !accounts.length) return undefined;
   const account = bookingAccountFor(event, accounts);
-  if (!account)
-    return t('scheduling.accountGone');
+  if (!account) return t('scheduling.accountGone');
   if (event.googleMeet && !account.videoMeetings)
     return t('scheduling.accountNoVideo', { account: account.emailAddress });
   return undefined;

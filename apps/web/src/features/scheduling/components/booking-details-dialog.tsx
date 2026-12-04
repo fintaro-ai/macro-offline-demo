@@ -343,7 +343,9 @@ export function BookingDetailsDialog(props: {
             <For each={Object.entries(props.booking.answers)}>
               {([id, answer]) => (
                 <DetailField label={answerLabel(id)}>
-                  <p class="whitespace-pre-wrap">{answer || t('scheduling.noResponse')}</p>
+                  <p class="whitespace-pre-wrap">
+                    {answer || t('scheduling.noResponse')}
+                  </p>
                 </DetailField>
               )}
             </For>

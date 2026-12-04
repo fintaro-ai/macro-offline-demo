@@ -1,5 +1,5 @@
-import { t } from '@app/lib/i18n';
 import { SearchBar } from '@app/components/view-shell';
+import { t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import {
   ContextMenuContent,
@@ -336,7 +336,7 @@ export function EventTypesPanel(props: {
                             >
                               <Copy class="size-4" />
                               {t('scheduling.copyLink')}
-                              </Dropdown.Item>
+                            </Dropdown.Item>
                             <Dropdown.Item
                               onSelect={() => {
                                 window.open(
@@ -348,7 +348,7 @@ export function EventTypesPanel(props: {
                             >
                               <External class="size-4" />
                               {t('scheduling.openInNewTab')}
-                              </Dropdown.Item>
+                            </Dropdown.Item>
                           </Dropdown.Group>
                         </Dropdown.Content>
                       </Dropdown>

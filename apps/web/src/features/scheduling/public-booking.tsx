@@ -39,9 +39,7 @@ function BookingPageContent(params: BookingPageParams) {
             !params.slug || p().eventTypes.some((e) => e.slug === params.slug)
           }
           fallback={
-            <p class="p-12 text-center">
-              {t('schedulingGuest.eventClosed')}
-            </p>
+            <p class="p-12 text-center">{t('schedulingGuest.eventClosed')}</p>
           }
         >
           <PublicBookingView

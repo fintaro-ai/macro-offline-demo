@@ -59,7 +59,10 @@ export const DAY_UNITS: readonly BookingValueUnit[] = [
 ];
 
 /** `count` of `unit` in words, such as "30 minutes". */
-export function bookingUnitAmount(unit: BookingValueUnit, count: number): string {
+export function bookingUnitAmount(
+  unit: BookingValueUnit,
+  count: number
+): string {
   return match(unit.id)
     .with('minutes', () => t('scheduling.amountMinutes', { count }))
     .with('hours', () => t('scheduling.amountHours', { count }))
@@ -70,7 +73,10 @@ export function bookingUnitAmount(unit: BookingValueUnit, count: number): string
 }
 
 /** The unit's short name beside an amount of `count`, such as "min". */
-export function bookingUnitShort(unit: BookingValueUnit, count: number): string {
+export function bookingUnitShort(
+  unit: BookingValueUnit,
+  count: number
+): string {
   return match(unit.id)
     .with('minutes', () => t('scheduling.shortMinutes', { count }))
     .with('hours', () => t('scheduling.shortHours', { count }))

@@ -151,8 +151,7 @@ function CalendarSettingsContent() {
               contributesToAvailability: counts,
             },
             {
-              onError: () =>
-                toast.failure(t('calendarSettings.busySaveError')),
+              onError: () => toast.failure(t('calendarSettings.busySaveError')),
             }
           );
         }}

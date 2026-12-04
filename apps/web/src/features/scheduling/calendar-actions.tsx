@@ -1,5 +1,5 @@
-import { t } from '@app/lib/i18n';
 import { ViewSidebar } from '@app/components/view-shell';
+import { t } from '@app/lib/i18n';
 import { useNavigate } from '@app/lib/split-router';
 import { bookingLinksRoute } from '@app/routes/routes';
 import { useUserId } from '@core/context/user';

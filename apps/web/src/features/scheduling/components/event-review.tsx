@@ -94,12 +94,18 @@ export function EventReview(props: {
     [
       props.draft.beforeMinutes
         ? t('scheduling.ruleBefore', {
-            amount: describeBookingValue(props.draft.beforeMinutes, MINUTE_UNITS),
+            amount: describeBookingValue(
+              props.draft.beforeMinutes,
+              MINUTE_UNITS
+            ),
           })
         : '',
       props.draft.afterMinutes
         ? t('scheduling.ruleAfter', {
-            amount: describeBookingValue(props.draft.afterMinutes, MINUTE_UNITS),
+            amount: describeBookingValue(
+              props.draft.afterMinutes,
+              MINUTE_UNITS
+            ),
           })
         : '',
     ]
@@ -256,10 +262,7 @@ export function EventReview(props: {
           </dl>
         </Show>
       </ReviewSection>
-      <ReviewSection
-        label={t('scheduling.bookingRules')}
-        icon={CalendarCheck}
-      >
+      <ReviewSection label={t('scheduling.bookingRules')} icon={CalendarCheck}>
         <dl class="grid gap-x-8 gap-y-3 sm:grid-cols-2">
           <ReviewValue label={t('scheduling.timeBetweenMeetings')}>
             {buffers() || t('scheduling.noBuffers')}

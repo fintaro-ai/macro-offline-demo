@@ -205,9 +205,9 @@ export function BookingValueSlider(props: {
               aria-valuetext={
                 overflow()
                   ? t('scheduling.valueWithExact', {
-              value: valueLabel(),
-              exact: describe(props.value),
-            })
+                      value: valueLabel(),
+                      exact: describe(props.value),
+                    })
                   : valueLabel()
               }
               aria-invalid={props.error ? true : undefined}

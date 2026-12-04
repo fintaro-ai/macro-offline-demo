@@ -523,7 +523,9 @@ export function BookingWorkspaceView(props: {
                       {tab().label}
                     </ViewSidebar.Title>
                     <Button
-                      aria-label={t('scheduling.aboutTab', { tab: tab().label })}
+                      aria-label={t('scheduling.aboutTab', {
+                        tab: tab().label,
+                      })}
                       variant="ghost"
                       size="icon-sm"
                       tooltip={tab().description}

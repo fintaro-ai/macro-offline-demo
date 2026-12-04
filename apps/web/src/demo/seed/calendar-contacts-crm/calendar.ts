@@ -6,19 +6,17 @@
  * teammates' absences and a pending request to join.
  */
 import type { AttendeeResponseStatus } from '@service-calendar/generated/schemas/attendeeResponseStatus';
-import type { DemoWorld } from '../../store/types';
-import type { DemoSeedContext } from '../registry';
-import type { DemoText } from '../world';
+import { holidayDays } from '../../handlers/calendar-contacts-crm/calendar/holidays';
 import {
+  type AttendeeRow,
   CALENDAR_KV,
   CALENDAR_TABLES,
-  type AttendeeRow,
   type CalendarEventRow,
   type CalendarRow,
   type CalendarTiming,
+  defaultReminders,
   type JoinRequestRow,
   type TeamOutOfOfficeRow,
-  defaultReminders,
 } from '../../handlers/calendar-contacts-crm/calendar/model';
 import {
   addDays,
@@ -28,8 +26,10 @@ import {
   todayIn,
 } from '../../handlers/calendar-contacts-crm/shared/time';
 import { macroUserId } from '../../store/ids';
+import type { DemoWorld } from '../../store/types';
+import type { DemoSeedContext } from '../registry';
+import type { DemoText } from '../world';
 import { demoMeetingUrl } from './meeting-link';
-import { holidayDays } from '../../handlers/calendar-contacts-crm/calendar/holidays';
 
 const DOMAIN = 'alpenblick.example';
 
@@ -108,20 +108,22 @@ const SEED_EVENTS: SeedEvent[] = [
     calendar: 'lena',
     title: { de: 'Jour fixe Geschäftsführung', en: 'Management jour fixe' },
     description: {
-      de: list('Tagesordnung', [
-        'Zahlen der Woche (Umsatz, Pipeline, Liquidität)',
-        'Release 4.3 „Gletscher“ – Status und Risiken',
-        'Vertrieb DACH: Top-5-Deals',
-        'Personal: offene Stellen und Onboarding',
-        'Allfälliges',
-      ]) + html(['Protokoll im Dokument „Protokoll Jour fixe“.']),
-      en: list('Agenda', [
-        'Numbers of the week (revenue, pipeline, cash)',
-        'Release 4.3 “Gletscher” – status and risks',
-        'Sales DACH: top 5 deals',
-        'People: open roles and onboarding',
-        'Any other business',
-      ]) + html(['Minutes in the document “Jour fixe minutes”.']),
+      de:
+        list('Tagesordnung', [
+          'Zahlen der Woche (Umsatz, Pipeline, Liquidität)',
+          'Release 4.3 „Gletscher“ – Status und Risiken',
+          'Vertrieb DACH: Top-5-Deals',
+          'Personal: offene Stellen und Onboarding',
+          'Allfälliges',
+        ]) + html(['Protokoll im Dokument „Protokoll Jour fixe“.']),
+      en:
+        list('Agenda', [
+          'Numbers of the week (revenue, pipeline, cash)',
+          'Release 4.3 “Gletscher” – status and risks',
+          'Sales DACH: top 5 deals',
+          'People: open roles and onboarding',
+          'Any other business',
+        ]) + html(['Minutes in the document “Jour fixe minutes”.']),
     },
     location: {
       de: 'Besprechungsraum Kahlenberg, Mariahilfer Straße 88, 1070 Wien',
@@ -133,7 +135,12 @@ const SEED_EVENTS: SeedEvent[] = [
     end: '10:30',
     recurrence: ['RRULE:FREQ=WEEKLY;BYDAY=MO'],
     organizer: 'lena',
-    attendees: ['max', 'sophie', 'anna', { who: 'miriam', response: 'tentative' }],
+    attendees: [
+      'max',
+      'sophie',
+      'anna',
+      { who: 'miriam', response: 'tentative' },
+    ],
     conference: 'macro',
   },
   {
@@ -242,9 +249,7 @@ const SEED_EVENTS: SeedEvent[] = [
       de: html([
         'Offene Posten, Rückstellungen, Liquiditätsvorschau für die nächsten 13 Wochen.',
       ]),
-      en: html([
-        'Open items, accruals, 13-week cash forecast.',
-      ]),
+      en: html(['Open items, accruals, 13-week cash forecast.']),
     },
     week: -8,
     weekday: 2,
@@ -253,7 +258,10 @@ const SEED_EVENTS: SeedEvent[] = [
     recurrence: ['RRULE:FREQ=MONTHLY;BYDAY=1TU'],
     organizer: 'anna',
     response: 'accepted',
-    location: { de: 'Büro Anna Steiner, 3. OG', en: "Anna Steiner's office, 3rd floor" },
+    location: {
+      de: 'Büro Anna Steiner, 3. OG',
+      en: "Anna Steiner's office, 3rd floor",
+    },
   },
   {
     key: 'all-hands',
@@ -353,7 +361,10 @@ const SEED_EVENTS: SeedEvent[] = [
   {
     key: 'fair-planning-review',
     calendar: 'team',
-    title: { de: 'Review Messeplanung Digital Service Wien', en: 'Trade fair planning review' },
+    title: {
+      de: 'Review Messeplanung Digital Service Wien',
+      en: 'Trade fair planning review',
+    },
     week: -2,
     weekday: 5,
     start: '11:00',
@@ -424,18 +435,20 @@ const SEED_EVENTS: SeedEvent[] = [
       en: 'On-site workshop Hofmann Maschinenbau – maintenance portal',
     },
     description: {
-      de: list('Programm', [
-        '09:00 Rundgang Montagehalle und Serviceabteilung',
-        '10:30 Anforderungen an das Wartungsportal (Ersatzteile, Serviceverträge)',
-        '13:00 Mittagessen in der Kantine',
-        '14:00 Pilotumfang und Zeitplan',
-      ]) + html(['Anreise: Flug VIE–STR 06:50, Rückflug 18:40.']),
-      en: list('Schedule', [
-        '09:00 Tour of the assembly hall and service department',
-        '10:30 Maintenance portal requirements (spare parts, service contracts)',
-        '13:00 Lunch in the canteen',
-        '14:00 Pilot scope and timeline',
-      ]) + html(['Travel: flight VIE–STR 06:50, return 18:40.']),
+      de:
+        list('Programm', [
+          '09:00 Rundgang Montagehalle und Serviceabteilung',
+          '10:30 Anforderungen an das Wartungsportal (Ersatzteile, Serviceverträge)',
+          '13:00 Mittagessen in der Kantine',
+          '14:00 Pilotumfang und Zeitplan',
+        ]) + html(['Anreise: Flug VIE–STR 06:50, Rückflug 18:40.']),
+      en:
+        list('Schedule', [
+          '09:00 Tour of the assembly hall and service department',
+          '10:30 Maintenance portal requirements (spare parts, service contracts)',
+          '13:00 Lunch in the canteen',
+          '14:00 Pilot scope and timeline',
+        ]) + html(['Travel: flight VIE–STR 06:50, return 18:40.']),
     },
     location: 'Hofmann Maschinenbau GmbH, Industriestraße 14, 70565 Stuttgart',
     week: -1,
@@ -551,7 +564,11 @@ const SEED_EVENTS: SeedEvent[] = [
     attendees: [
       'markus.ebner@donautal-logistik.example',
       'claudia.reiter@donautal-logistik.example',
-      { who: 'stefan.lindner@donautal-logistik.example', optional: true, response: 'tentative' },
+      {
+        who: 'stefan.lindner@donautal-logistik.example',
+        optional: true,
+        response: 'tentative',
+      },
     ],
     response: 'accepted',
     conference: 'meet',
@@ -766,7 +783,10 @@ const SEED_EVENTS: SeedEvent[] = [
   {
     key: 'fair',
     calendar: 'team',
-    title: { de: 'Fachmesse Digital Service Wien', en: 'Digital Service Vienna trade fair' },
+    title: {
+      de: 'Fachmesse Digital Service Wien',
+      en: 'Digital Service Vienna trade fair',
+    },
     description: {
       de: html([
         'Stand C-214. Standdienst laut Plan im Dokument „Messeplanung“. Ziel: 40 qualifizierte Leads.',
@@ -870,13 +890,62 @@ const TEAM_ABSENCES: {
   weekday: number;
   days: number;
 }[] = [
-  { key: 'jonas-leave', who: 'jonas', title: { de: 'Urlaub', en: 'Vacation' }, week: 1, weekday: 1, days: 3 },
-  { key: 'tobias-training', who: 'tobias', title: { de: 'Fortbildung ITIL in Graz', en: 'ITIL training in Graz' }, week: 0, weekday: 4, days: 2 },
-  { key: 'katharina-leave', who: 'katharina', title: { de: 'Urlaub', en: 'Vacation' }, week: 2, weekday: 1, days: 2 },
-  { key: 'david-leave', who: 'david', title: { de: 'Urlaub', en: 'Vacation' }, week: 3, weekday: 1, days: 5 },
-  { key: 'anna-leave', who: 'anna', title: { de: 'Weihnachtsurlaub', en: 'Christmas vacation' }, week: 4, weekday: 1, days: 9 },
-  { key: 'lukas-off', who: 'lukas', title: { de: 'Zeitausgleich', en: 'Time off in lieu' }, week: -1, weekday: 5, days: 1 },
-  { key: 'elif-leave', who: 'elif', title: { de: 'Urlaub', en: 'Vacation' }, week: 2, weekday: 4, days: 2 },
+  {
+    key: 'jonas-leave',
+    who: 'jonas',
+    title: { de: 'Urlaub', en: 'Vacation' },
+    week: 1,
+    weekday: 1,
+    days: 3,
+  },
+  {
+    key: 'tobias-training',
+    who: 'tobias',
+    title: { de: 'Fortbildung ITIL in Graz', en: 'ITIL training in Graz' },
+    week: 0,
+    weekday: 4,
+    days: 2,
+  },
+  {
+    key: 'katharina-leave',
+    who: 'katharina',
+    title: { de: 'Urlaub', en: 'Vacation' },
+    week: 2,
+    weekday: 1,
+    days: 2,
+  },
+  {
+    key: 'david-leave',
+    who: 'david',
+    title: { de: 'Urlaub', en: 'Vacation' },
+    week: 3,
+    weekday: 1,
+    days: 5,
+  },
+  {
+    key: 'anna-leave',
+    who: 'anna',
+    title: { de: 'Weihnachtsurlaub', en: 'Christmas vacation' },
+    week: 4,
+    weekday: 1,
+    days: 9,
+  },
+  {
+    key: 'lukas-off',
+    who: 'lukas',
+    title: { de: 'Zeitausgleich', en: 'Time off in lieu' },
+    week: -1,
+    weekday: 5,
+    days: 1,
+  },
+  {
+    key: 'elif-leave',
+    who: 'elif',
+    title: { de: 'Urlaub', en: 'Vacation' },
+    week: 2,
+    weekday: 4,
+    days: 2,
+  },
 ];
 
 function attendeeRow(entry: Attendee): AttendeeRow {
@@ -1050,7 +1119,10 @@ export function seedCalendar(world: DemoWorld, ctx: DemoSeedContext): void {
       location:
         location ??
         (seed.conference === 'teams'
-          ? ctx.text({ de: 'Microsoft Teams-Besprechung', en: 'Microsoft Teams meeting' })
+          ? ctx.text({
+              de: 'Microsoft Teams-Besprechung',
+              en: 'Microsoft Teams meeting',
+            })
           : null),
       timing,
       recurrence: seed.recurrence ?? [],
@@ -1063,7 +1135,9 @@ export function seedCalendar(world: DemoWorld, ctx: DemoSeedContext): void {
       status: 'confirmed',
       transparency:
         seed.transparency ??
-        (seed.eventType === 'out_of_office' || !seed.days ? 'opaque' : 'transparent'),
+        (seed.eventType === 'out_of_office' || !seed.days
+          ? 'opaque'
+          : 'transparent'),
       visibility: seed.visibility ?? 'default',
       guestPolicy: {
         canInviteOthers: seed.guestsCanInvite ?? true,
@@ -1078,7 +1152,11 @@ export function seedCalendar(world: DemoWorld, ctx: DemoSeedContext): void {
       updatedAt: createdAt,
       exceptions: {},
       ...(seed.companies
-        ? { companyIds: seed.companies.map((key) => ctx.ids.uuid(`company:${key}`)) }
+        ? {
+            companyIds: seed.companies.map((key) =>
+              ctx.ids.uuid(`company:${key}`)
+            ),
+          }
         : {}),
     };
   }

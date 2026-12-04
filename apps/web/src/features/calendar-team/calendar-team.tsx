@@ -60,7 +60,8 @@ export function useCalendarTeamSettings() {
       setSharing.mutate(
         { identity: current, sharing: value },
         {
-          onError: () => toast.failure(t('calendarSettings.sharingUpdateError')),
+          onError: () =>
+            toast.failure(t('calendarSettings.sharingUpdateError')),
         }
       );
     },

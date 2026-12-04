@@ -64,7 +64,10 @@ class SchemeQueryList {
   }
   /** Tells the listeners the answer changed. */
   notify(): void {
-    const event = { matches: this.matches, media: this.media } as MediaQueryListEvent;
+    const event = {
+      matches: this.matches,
+      media: this.media,
+    } as MediaQueryListEvent;
     this.onchange?.(event);
     for (const listener of this.listeners) listener(event);
   }

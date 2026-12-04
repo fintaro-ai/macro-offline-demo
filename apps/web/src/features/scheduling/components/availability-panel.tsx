@@ -59,11 +59,10 @@ function hoursLabel(
       ...hours.windows.map((window) =>
         availabilityTimeLabel(window, timeFormat)
       ),
-      ...hours.unavailableWindows.map(
-        (window) =>
-          t('scheduling.unavailableRange', {
-            range: availabilityTimeLabel(window, timeFormat),
-          })
+      ...hours.unavailableWindows.map((window) =>
+        t('scheduling.unavailableRange', {
+          range: availabilityTimeLabel(window, timeFormat),
+        })
       ),
     ].join(', ') || t('scheduling.notSet')
   );
@@ -334,8 +333,12 @@ export function AvailabilityPanel(props: {
                     <Show when={props.canEdit}>
                       <Dropdown>
                         <Dropdown.Trigger
-                          aria-label={t('scheduling.actionsFor', { name: schedule.name })}
-                          tooltip={t('scheduling.actionsFor', { name: schedule.name })}
+                          aria-label={t('scheduling.actionsFor', {
+                            name: schedule.name,
+                          })}
+                          tooltip={t('scheduling.actionsFor', {
+                            name: schedule.name,
+                          })}
                           ref={actionsButton}
                           variant="ghost"
                           size="icon-sm"

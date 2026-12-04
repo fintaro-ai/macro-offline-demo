@@ -1,10 +1,10 @@
-import { t } from '@app/lib/i18n';
 import { NextMeetingBadgePill } from '@app/features/meetings/components/next-meeting-badge-pill';
 import {
   SettingsCard,
   SettingsRow,
   SettingsSection,
 } from '@app/features/settings/primitives';
+import { t } from '@app/lib/i18n';
 import CalendarBlankIcon from '@phosphor/calendar-blank.svg';
 import { ToggleSwitch } from '@ui';
 import { Show } from 'solid-js';

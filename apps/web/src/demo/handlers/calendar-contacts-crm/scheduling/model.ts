@@ -10,8 +10,8 @@ import type {
   EventType,
   SchedulingProfile,
 } from '@app/features/scheduling/core/types';
-import type { DemoStore } from '../../../store/store';
 import { demoMeetingUrl } from '../../../seed/calendar-contacts-crm/meeting-link';
+import type { DemoStore } from '../../../store/store';
 import { type CalendarEventRow, defaultReminders } from '../calendar/model';
 import { type DayNumber, localToUtcIso } from '../shared/time';
 

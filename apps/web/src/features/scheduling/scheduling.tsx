@@ -1,6 +1,6 @@
-import { t } from '@app/lib/i18n';
 import { useViewControlHotkeys } from '@app/components/view-shell';
 import { openChatWithInput } from '@app/features/chat/ChatWithAgentButton';
+import { t } from '@app/lib/i18n';
 import { createSearchParams, useBeforeLeave } from '@app/lib/split-router';
 import {
   useSplitDisplayName,

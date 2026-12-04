@@ -25,8 +25,8 @@ export function AvailabilityHoursSummary(props: {
             </span>
             <Show when={props.hours.unavailableWindows.length}>
               <span class="text-xs text-ink-muted">
-            {t('scheduling.available')}
-          </span>
+                {t('scheduling.available')}
+              </span>
             </Show>
           </span>
         )}

@@ -137,9 +137,7 @@ export function createSchedulingSource(
       const { booking } = await throwOnErr(() => schedulingClient.cancel(id));
       await bookings.refetch();
       if (bookingAbandoned(booking))
-        throw new Error(
-          t('scheduling.cancelNotSynced')
-        );
+        throw new Error(t('scheduling.cancelNotSynced'));
     },
     loadInsights: (from, to) => {
       const owner = scope();

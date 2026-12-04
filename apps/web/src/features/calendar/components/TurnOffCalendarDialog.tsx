@@ -29,8 +29,7 @@ export function TurnOffCalendarDialog(props: {
       toast.success(t('calendarSettings.turnedOff'));
       props.onClose();
     },
-    onError: () =>
-      toast.failure(t('calendarSettings.turnOffError')),
+    onError: () => toast.failure(t('calendarSettings.turnOffError')),
   });
 
   const confirm = () => {

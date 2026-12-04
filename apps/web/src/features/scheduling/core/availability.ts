@@ -82,8 +82,7 @@ export function windowsIssue(
     )
   )
     return {
-      message:
-        t('scheduling.rangeOvernight'),
+      message: t('scheduling.rangeOvernight'),
       mergeable: false,
     };
   if (
@@ -92,8 +91,7 @@ export function windowsIssue(
     )
   )
     return {
-      message:
-        t('scheduling.rangeOverlapsExisting'),
+      message: t('scheduling.rangeOverlapsExisting'),
       mergeable: true,
     };
   if (windows.length > limit)
@@ -485,8 +483,7 @@ function editOriginIssue(
           sameWindow(current[change.index], origin.window)
         : current.some((window) => sameWindow(window, origin.window))
       : unavailable.some((window) => sameWindow(window, origin.window));
-  if (!matches)
-    return t('scheduling.rangeChanged');
+  if (!matches) return t('scheduling.rangeChanged');
 }
 
 export function applyAvailabilityChange(
@@ -525,9 +522,7 @@ export function applyAvailabilityChange(
       editIndex < 0 ||
       editIndex >= current.length)
   )
-    return availabilityFailure(
-      t('scheduling.rangeGone')
-    );
+    return availabilityFailure(t('scheduling.rangeGone'));
   let windows = current;
   let timeOff = unavailable.filter(
     (range) =>

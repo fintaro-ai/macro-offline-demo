@@ -435,10 +435,11 @@ export function BookingPicker(props: {
                               {new Date(slot.startsAt).toLocaleTimeString(
                                 formatLocale(),
                                 {
-                                timeZone: zone(),
-                                hour: 'numeric',
-                                minute: '2-digit',
-                              })}
+                                  timeZone: zone(),
+                                  hour: 'numeric',
+                                  minute: '2-digit',
+                                }
+                              )}
                             </Button>
                           )}
                         </For>

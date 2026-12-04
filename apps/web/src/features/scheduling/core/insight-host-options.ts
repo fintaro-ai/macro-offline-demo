@@ -43,7 +43,10 @@ export function insightHostOptions(
     for (const item of source) {
       for (const id of item.hosts) {
         if (!hosts.has(id))
-          hosts.set(id, { value: id, label: t('scheduling.formerMemberShort') });
+          hosts.set(id, {
+            value: id,
+            label: t('scheduling.formerMemberShort'),
+          });
       }
     }
   }
