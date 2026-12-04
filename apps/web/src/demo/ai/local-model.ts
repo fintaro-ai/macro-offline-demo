@@ -4,11 +4,12 @@
  * Prepared (scripted) answers stay the default and take over whenever the
  * local model is off, not loaded, loading or failing.
  *
- * Lifecycle: WebGPU detection → the visitor picks the `models/` folder
- * (`local/folder.ts`, served at `https://demo.invalid/models/…`) → WebLLM
- * loads it (progress) and keeps it in IndexedDB → ready. Later visits load
- * from IndexedDB without the folder. The choice to use it is remembered per
- * browser (`localStorage['macro-demo:local-ai']`).
+ * Lifecycle: WebGPU detection → the visitor picks the `models/` folder, or
+ * the site hosts one (`local/folder.ts`, served at
+ * `https://demo.invalid/models/…`) → WebLLM loads it (progress) and keeps it
+ * in IndexedDB → ready. Later visits load from IndexedDB without the folder.
+ * The choice to use it is remembered per browser
+ * (`localStorage['macro-demo:local-ai']`).
  *
  * The panel section (`ui/local-ai-section.tsx`) renders `localAiState()` and
  * calls the actions below; the AI provider (`local/provider.ts`) reads
@@ -33,6 +34,7 @@ import {
   hasRememberedDirectory,
   type ModelFolder,
   modelFilesFromInput,
+  openHostedModels,
   pickModelDirectory,
   reconnectModelDirectory,
   restoreModelDirectory,
@@ -217,8 +219,20 @@ function applyFolder(result: FolderPickResult): void {
 }
 
 /**
- * Detects WebGPU, restores a remembered folder and the cache, and loads the
- * model when the visitor had turned it on. Runs once; later calls wait for it.
+ * The site's own model folder, when the page names one and the visitor has
+ * not picked a folder (theirs wins). A site without a readable manifest is
+ * silent: the visitor can still pick a folder.
+ */
+async function applyHostedModels(): Promise<void> {
+  if (state.folder?.complete.length && state.folder.kind !== 'hosted') return;
+  const hosted = await openHostedModels().catch(() => undefined);
+  if (hosted?.ok) applyFolder(hosted);
+}
+
+/**
+ * Detects WebGPU, restores a remembered folder (else the site's own) and the
+ * cache, and loads the model when the visitor had turned it on. Runs once;
+ * later calls wait for it.
  */
 export function initLocalAi(): Promise<void> {
   initialized ??= (async () => {
@@ -239,6 +253,7 @@ export function initLocalAi(): Promise<void> {
     }));
     if (restored.state === 'granted') applyFolder(restored.result);
     if (restored.state === 'prompt') setState({ folderNeedsPermission: true });
+    await applyHostedModels();
 
     // Reading WebLLM's cache loads its library: only when a model was cached before.
     if (settings.cachedModel) {
@@ -361,7 +376,7 @@ export async function unloadLocalModel(): Promise<void> {
   });
 }
 
-/** Removes the model from the browser's cache and forgets the folder. */
+/** Removes the model from the browser's cache and forgets the picked folder. */
 export async function removeLocalModel(): Promise<void> {
   await unloadLocalModel();
   for (const id of state.cached)
@@ -375,6 +390,8 @@ export async function removeLocalModel(): Promise<void> {
     error: undefined,
   });
   setState({ status: restingStatus(), model: undefined });
+  // The site's own folder is not the visitor's to remove: offer it again.
+  await applyHostedModels();
   detach(refreshStorage(), 'local AI storage estimate');
 }
 

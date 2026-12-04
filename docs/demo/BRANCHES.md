@@ -21,7 +21,7 @@ Stand 01.12.2026. Diese Seite hält fest, welcher Branch was enthält und wie er
 
 ## Bekannte Lücken auf `main`
 
-- Der README-Build braucht die Pakete `@openuidev/*`; ohne sie bricht Rolldown ab.
+- Der README-Build braucht die Pakete `@openuidev/*`; ohne sie bricht Rolldown ab. Der Pages-Workflow prüft sie vorab (`scripts/demo-pages/preflight.mjs`, [HOSTING.md](HOSTING.md)).
 - Deutsch: 546 Texte sind veraltet (das Englische hat sich seit der Übersetzung geändert). Sie fallen nicht aus, zeigen aber ggf. alten Wortlaut.
 - 3 bis 5 Demo-Anfragen je Lauf bleiben unbeantwortet (`hotkey-profiles`, `external-chats`, `GraphqlUser.contacts`, `team_agents`).
 - Auf dem Handy leitet `/settings/account` auf Home um.

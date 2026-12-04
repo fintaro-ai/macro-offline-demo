@@ -1,12 +1,18 @@
 import { Blob as NodeBlob } from 'node:buffer';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   chooseLocalModel,
   isLocalModelManifest,
   LOCAL_MODELS,
 } from './catalog';
 import type { GenerationChunk, LocalEngine } from './engine';
-import { folderPath, openModelFolder } from './folder';
+import {
+  folderPath,
+  HOSTED_MODELS_META,
+  hostedModelsUrl,
+  openHostedModels,
+  openModelFolder,
+} from './folder';
 import { detectGpu } from './gpu';
 import {
   buildMessages,
@@ -190,6 +196,62 @@ describe('model folder', () => {
     expect(await openModelFolder(empty, 'x', 'files')).toMatchObject({
       ok: false,
       reason: 'no-manifest',
+    });
+  });
+
+  describe('hosted on the site', () => {
+    const name = (content: string) => {
+      const meta = document.createElement('meta');
+      meta.name = HOSTED_MODELS_META;
+      meta.content = content;
+      document.head.append(meta);
+    };
+
+    afterEach(() => {
+      document.head
+        .querySelectorAll(`meta[name="${HOSTED_MODELS_META}"]`)
+        .forEach((meta) => meta.remove());
+      vi.unstubAllGlobals();
+    });
+
+    it('names a folder of the page’s own origin only', () => {
+      expect(hostedModelsUrl()).toBeUndefined();
+      name('./models');
+      expect(hostedModelsUrl()?.href).toBe(
+        new URL('models/', document.baseURI).href
+      );
+      document.head.querySelector('meta[name]')?.remove();
+      name('https://models.invalid/qwen/');
+      expect(hostedModelsUrl()).toBeUndefined();
+    });
+
+    it('reads the manifest and fetches a model file from the site', async () => {
+      name('./models/');
+      const requested: string[] = [];
+      vi.stubGlobal('fetch', async (input: URL) => {
+        const base = new URL('models/', document.baseURI).href;
+        const path = `models/${decodeURIComponent(input.href.slice(base.length))}`;
+        requested.push(path);
+        const blob = files[path];
+        return { ok: Boolean(blob), blob: async () => blob } as Response;
+      });
+      const result = await openHostedModels();
+      expect(result).toMatchObject({
+        ok: true,
+        folder: { kind: 'hosted', complete: [model.id], problems: [] },
+      });
+      // One request per visit: the files are fetched when a model loads.
+      expect(requested).toEqual(['models/manifest.json']);
+    });
+
+    it('stays silent without a readable manifest', async () => {
+      expect(await openHostedModels()).toBeUndefined();
+      name('./models/');
+      vi.stubGlobal('fetch', async () => ({ ok: false }) as Response);
+      expect(await openHostedModels()).toMatchObject({
+        ok: false,
+        reason: 'no-manifest',
+      });
     });
   });
 });

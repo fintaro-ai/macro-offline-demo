@@ -1,5 +1,5 @@
 import { trackDemoWork } from './activity';
-import { toDemoAppUrl } from './app-url';
+import { strayAppUrl, toDemoAppUrl } from './app-url';
 import { classifyUrl } from './classify';
 import { notifyBlockedNavigation } from './notify';
 import { DemoEventSource, DemoWebSocket } from './realtime';
@@ -393,7 +393,8 @@ function patchBeaconAndPopups(): void {
 
   window.open = (url?: string | URL, target?: string, features?: string) => {
     if (url === undefined || url === '' || classifyUrl(url).kind === 'local') {
-      const child = NATIVE_OPEN(url, target, features);
+      const stray = url ? strayAppUrl(String(url)) : undefined;
+      const child = NATIVE_OPEN(stray ?? url, target, features);
       return child ? guardChildWindow(child) : child;
     }
     const href = String(url);
@@ -476,9 +477,24 @@ function navigateWithin(
 }
 
 type DemoNavigateEvent = Event & {
-  readonly destination: { readonly url: string };
+  readonly destination: {
+    readonly url: string;
+    readonly sameDocument: boolean;
+  };
   readonly hashChange: boolean;
+  readonly downloadRequest: string | null;
 };
+
+/**
+ * Loads the demo page at `next`, a URL of this page with another hash route.
+ * The caller asked for a new document (an error page's "back to the app"),
+ * and a hash change alone would keep the old one.
+ */
+function loadDemoPage(next: string): void {
+  const page = location.href.split('#', 1)[0];
+  window.location.assign(next);
+  if (next.split('#', 1)[0] === page) window.location.reload();
+}
 
 /**
  * Script navigations (`location.href = …`, `location.assign`, checkout and
@@ -493,7 +509,18 @@ function guardNavigations(): void {
     const navigate = event as DemoNavigateEvent;
     const href = navigate.destination.url;
     const { kind } = classifyUrl(href);
-    if (kind === 'local' || !navigate.cancelable) return;
+    if (!navigate.cancelable) return;
+    if (kind === 'local') {
+      // The app's own web paths (`/app/…`) are not files on a static host.
+      const stray =
+        navigate.destination.sameDocument || navigate.downloadRequest !== null
+          ? undefined
+          : strayAppUrl(href);
+      if (!stray) return;
+      navigate.preventDefault();
+      loadDemoPage(stray);
+      return;
+    }
     navigate.preventDefault();
     if (kind === 'external') {
       notifyBlockedNavigation('NAVIGATE', href);
@@ -590,7 +617,23 @@ function guardLinks(event: MouseEvent): void {
   const href =
     anchor instanceof HTMLAnchorElement ? anchor.href : anchor.href.baseVal;
   const { kind } = classifyUrl(href);
-  if (kind === 'local') return;
+  if (kind === 'local') {
+    const stray =
+      anchor instanceof HTMLAnchorElement && anchor.hasAttribute('download')
+        ? undefined
+        : strayAppUrl(href);
+    if (!stray) return;
+    event.preventDefault();
+    const newTab =
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      (anchor instanceof HTMLAnchorElement && anchor.target === '_blank');
+    if (newTab) NATIVE_OPEN(stray, '_blank', 'noopener');
+    else window.location.assign(stray);
+    return;
+  }
 
   event.preventDefault();
   if (kind === 'demo') {

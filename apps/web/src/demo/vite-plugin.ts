@@ -26,23 +26,50 @@ export const DEMO_CONTENT_SECURITY_POLICY = [
 
 const PRECONNECT = /<link\s+rel="preconnect"[^>]*>/g;
 
+/** The page's `<meta>` that names a model folder the site hosts (`ai/local/folder.ts`). */
+const MODELS_META = 'macro-demo-models';
+
 /**
  * Demo builds' `index.html`: no preconnect to the API gateway (a DNS lookup
- * and TLS handshake to a real host), and a strict Content-Security-Policy.
+ * and TLS handshake to a real host), a strict Content-Security-Policy, and,
+ * with `modelsUrl` (`VITE_DEMO_MODELS_URL`, e.g. `./models/`), the folder of
+ * the site that holds the local AI's models.
  */
-export function demoHtml(options: { contentSecurityPolicy: boolean }): Plugin {
-  return {
-    name: 'macro-demo-html',
-    transformIndexHtml: {
-      order: 'pre',
-      handler(html) {
-        const withoutPreconnect = html.replace(PRECONNECT, '');
-        if (!options.contentSecurityPolicy) return withoutPreconnect;
-        return withoutPreconnect.replace(
-          /<meta charset="utf-8" \/>/,
-          `<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="${DEMO_CONTENT_SECURITY_POLICY}" />`
-        );
+export function demoHtml(options: {
+  contentSecurityPolicy: boolean;
+  modelsUrl?: string;
+}): Plugin[] {
+  const head = [
+    options.contentSecurityPolicy &&
+      `<meta http-equiv="Content-Security-Policy" content="${DEMO_CONTENT_SECURITY_POLICY}" />`,
+    options.modelsUrl &&
+      `<meta name="${MODELS_META}" content="${options.modelsUrl.replace(/"/g, '&quot;')}" />`,
+  ].filter(Boolean);
+  return [
+    {
+      name: 'macro-demo-html',
+      transformIndexHtml: {
+        order: 'pre',
+        handler(html) {
+          const withoutPreconnect = html.replace(PRECONNECT, '');
+          if (!head.length) return withoutPreconnect;
+          return withoutPreconnect.replace(
+            /<meta charset="utf-8" \/>/,
+            ['<meta charset="utf-8" />', ...head].join('\n    ')
+          );
+        },
       },
     },
-  };
+    {
+      // The icons are `%ASSETS_PATH%/…` with the path `/`: under a relative
+      // base that reads `.//macro-favicon.svg`, which a static host need not
+      // answer like `./macro-favicon.svg`.
+      name: 'macro-demo-html-relative',
+      apply: 'build',
+      transformIndexHtml: {
+        order: 'post',
+        handler: (html) => html.replace(/(\s(?:href|src)=")\.\/\/+/g, '$1./'),
+      },
+    },
+  ];
 }

@@ -11,6 +11,15 @@ interface ImportMetaEnv {
 
   /** `true` in the offline showcase: the backend is answered in the page (src/demo). */
   readonly VITE_DEMO_MODE?: string;
+  /**
+   * Build switches of the offline showcase, read by `vite.base.ts` only
+   * (docs/demo/HOSTING.md): the base (`./` for a static host; default `/app`),
+   * `false` to leave out source maps, and the site folder that holds the
+   * local AI's models (`./models/`).
+   */
+  readonly VITE_DEMO_BASE?: string;
+  readonly VITE_DEMO_SOURCEMAP?: string;
+  readonly VITE_DEMO_MODELS_URL?: string;
   /** `true` in bundles `just stack` builds, which count as local (`LOCAL_ONLY`). */
   readonly VITE_LOCAL_ONLY?: string;
   /**

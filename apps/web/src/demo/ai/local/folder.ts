@@ -8,11 +8,16 @@
  * remembered for the next visit) and `<input webkitdirectory>` everywhere
  * else. Either way the files are read in place; WebLLM copies them into
  * IndexedDB once, after which no folder is needed.
+ *
+ * A hosted demo can carry the same folder on its own site instead
+ * (`openHostedModels`): the page names it in
+ * `<meta name="macro-demo-models" content="./models/">`.
  */
 import {
   type DemoFileSource,
   directoryFileSource,
   fileListFileSource,
+  hostedFileSource,
   registerFileSource,
 } from '../../runtime/files';
 import {
@@ -33,7 +38,7 @@ const HANDLE_KEY = 'models-folder';
 export type ModelFolder = {
   /** The picked folder's name, for the panel. */
   name: string;
-  kind: 'directory' | 'files';
+  kind: 'directory' | 'files' | 'hosted';
   manifest: LocalModelManifest;
   /** Model ids whose files are all present with the manifest's sizes. */
   complete: string[];
@@ -162,6 +167,67 @@ export async function openModelFolder(
     return { ok: true, folder };
   }
   return { ok: false, reason: 'no-manifest' };
+}
+
+/** The page's `<meta>` that names the site's model folder. */
+export const HOSTED_MODELS_META = 'macro-demo-models';
+
+/**
+ * The model folder the site hosts, from the page's meta tag (written by
+ * `VITE_DEMO_MODELS_URL` at build time or `scripts/demo-pages/pack.mjs`
+ * afterwards), resolved against the page. Only a folder of the page's own
+ * http(s) origin counts: the demo loads nothing from another host, and a page
+ * opened from disk cannot fetch the files next to it.
+ */
+export function hostedModelsUrl(): URL | undefined {
+  const content = document
+    .querySelector(`meta[name="${HOSTED_MODELS_META}"]`)
+    ?.getAttribute('content')
+    ?.trim();
+  if (!content) return undefined;
+  let url: URL;
+  try {
+    url = new URL(
+      content.endsWith('/') ? content : `${content}/`,
+      document.baseURI
+    );
+  } catch {
+    return undefined;
+  }
+  const hosted = url.protocol === 'http:' || url.protocol === 'https:';
+  return hosted && url.origin === location.origin ? url : undefined;
+}
+
+/**
+ * Serves the site's model folder under `models/`, or `undefined` when the
+ * page names none. Its `manifest.json` says which models it holds; the files
+ * are fetched only when a model loads (a missing one fails that load), so a
+ * visit costs one small request.
+ */
+export async function openHostedModels(): Promise<
+  FolderPickResult | undefined
+> {
+  const url = hostedModelsUrl();
+  if (!url) return undefined;
+  const source = hostedFileSource(url);
+  const manifest = await readJson(source, LOCAL_MODEL_MANIFEST);
+  if (!isLocalModelManifest(manifest))
+    return { ok: false, reason: 'no-manifest' };
+  const complete = manifest.models
+    .map((model) => model.id)
+    .filter((id) => findLocalModel(id));
+  const folder: ModelFolder = {
+    name: url.pathname,
+    kind: 'hosted',
+    manifest,
+    complete,
+    problems: [],
+  };
+  if (!complete.length) return { ok: false, reason: 'incomplete', folder };
+  registerFileSource(LOCAL_MODEL_PREFIX, {
+    get: (path) => source.get(folderPath(path)),
+  });
+  return { ok: true, folder };
 }
 
 function openDatabase(): Promise<IDBDatabase> {

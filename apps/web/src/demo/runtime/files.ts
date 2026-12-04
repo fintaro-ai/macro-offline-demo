@@ -206,6 +206,29 @@ export function fileListFileSource(files: Iterable<File>): DemoFileSource {
   };
 }
 
+/**
+ * Files a static host serves beside the page: `folder` is a same-origin
+ * folder URL (`https://host/site/models/`). The page fetches them like its
+ * own assets; a missing file (404) is `undefined`. A host cannot list a
+ * folder, so the source has no `list`.
+ */
+export function hostedFileSource(folder: URL): DemoFileSource {
+  return {
+    async get(path) {
+      const url = new URL(
+        path.split('/').map(encodeURIComponent).join('/'),
+        folder
+      );
+      try {
+        const response = await fetch(url);
+        return response.ok ? await response.blob() : undefined;
+      } catch {
+        return undefined;
+      }
+    },
+  };
+}
+
 function openFilesDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open(FILES_DATABASE, 1);

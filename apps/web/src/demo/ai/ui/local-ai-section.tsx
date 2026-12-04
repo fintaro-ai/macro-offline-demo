@@ -89,7 +89,11 @@ function detailText(locale: DemoLocale, state: LocalAiState): string {
   if (state.status === 'loading') return state.progressText;
   if (state.status === 'not-loaded') {
     if (state.folder?.complete.length)
-      return localAiText(locale, 'folderReady', { name: state.folder.name });
+      return state.folder.kind === 'hosted'
+        ? localAiText(locale, 'hostedReady', {
+            size: formatBytes(locale, state.model?.bytes ?? 0),
+          })
+        : localAiText(locale, 'folderReady', { name: state.folder.name });
     return localAiText(locale, 'cached');
   }
   if (state.status === 'no-model') return localAiText(locale, 'noModel');
@@ -161,10 +165,12 @@ export function LocalAiSection(props: { class?: string; compact?: boolean }) {
               class={cn('size-2 shrink-0 rounded-full', TONES[state().status])}
             />
             <span>{statusText(locale, state())}</span>
-
           </div>
           <Show when={isLocalAiFallback(state())}>
-            <span data-testid="local-ai-fallback" class="text-xs text-warning-ink">
+            <span
+              data-testid="local-ai-fallback"
+              class="text-xs text-warning-ink"
+            >
               {text('fallback')}
             </span>
           </Show>
@@ -240,7 +246,11 @@ export function LocalAiSection(props: { class?: string; compact?: boolean }) {
           {(folder) => (
             <>
               <dt class="text-ink/50">{text('folderLabel')}</dt>
-              <dd class="min-w-0 truncate">{folder().name}</dd>
+              <dd class="min-w-0 truncate" data-testid="local-ai-folder">
+                {folder().kind === 'hosted'
+                  ? text('hostedFolder', { path: folder().name })
+                  : folder().name}
+              </dd>
             </>
           )}
         </Show>
@@ -327,7 +337,12 @@ export function LocalAiSection(props: { class?: string; compact?: boolean }) {
               </Show>
             </Match>
           </Switch>
-          <Show when={state().cached.length > 0 || state().folder}>
+          <Show
+            when={
+              state().cached.length > 0 ||
+              (state().folder && state().folder?.kind !== 'hosted')
+            }
+          >
             <Button
               size="sm"
               variant="danger-ghost"

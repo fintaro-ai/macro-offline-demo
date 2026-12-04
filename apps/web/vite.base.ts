@@ -680,8 +680,20 @@ export const createAppViteConfig = (): UserConfigFn => {
     const NO_MINIFY = process.env.NO_MINIFY === 'true';
     // The offline showcase (`.env.demo` or VITE_DEMO_MODE=true): every request
     // is answered in the page by src/demo, installed before any app module.
-    const DEMO_MODE =
-      loadEnv(ENV_MODE, __dirname, 'VITE_DEMO_MODE').VITE_DEMO_MODE === 'true';
+    const demoEnv = loadEnv(ENV_MODE, __dirname, 'VITE_DEMO_');
+    const DEMO_MODE = demoEnv.VITE_DEMO_MODE === 'true';
+    // Demo builds for a static host (GitHub Pages serves a project under
+    // /<repository>/): VITE_DEMO_BASE=./ makes every asset, worker and WASM
+    // URL relative to the page, so one build runs from any folder. Without
+    // it the demo keeps the web app's /app base. VITE_DEMO_SOURCEMAP=false
+    // leaves the source maps out, VITE_DEMO_MODELS_URL names a folder of the
+    // site that holds the local AI's models (see docs/demo/HOSTING.md).
+    const DEMO_BASE = DEMO_MODE
+      ? demoEnv.VITE_DEMO_BASE || undefined
+      : undefined;
+    const DEMO_SOURCEMAP = !(
+      DEMO_MODE && demoEnv.VITE_DEMO_SOURCEMAP === 'false'
+    );
     const sameOriginLocalBundle =
       ENV_MODE === 'development' &&
       process.env.VITE_LOCAL_SERVERS === 'ALL' &&
@@ -689,7 +701,7 @@ export const createAppViteConfig = (): UserConfigFn => {
       process.env.VITE_LOCAL_ONLY === 'true';
 
     return {
-      base: command === 'serve' ? '/' : '/app',
+      base: command === 'serve' ? '/' : (DEMO_BASE ?? '/app'),
       assetsInclude: ['**/*.glb'],
       css: {
         preprocessorMaxWorkers: true,
@@ -719,11 +731,16 @@ export const createAppViteConfig = (): UserConfigFn => {
         }),
         gitBranchHmrPlugin(),
         cloudFrontCompressionLimit(),
-        posthogSourceMapLimit(),
+        DEMO_SOURCEMAP && posthogSourceMapLimit(),
         costlySelectorBudget(),
         acyclicStartupChunks(),
         sandboxedFrameBundle({ root: __dirname, minify: !NO_MINIFY }),
-        ...(DEMO_MODE ? [demoHtml({ contentSecurityPolicy: true })] : []),
+        ...(DEMO_MODE
+          ? demoHtml({
+              contentSecurityPolicy: true,
+              modelsUrl: demoEnv.VITE_DEMO_MODELS_URL || undefined,
+            })
+          : []),
       ],
       define: defineEnv(ENV_MODE, command),
       clearScreen: false,
@@ -733,7 +750,7 @@ export const createAppViteConfig = (): UserConfigFn => {
           tsconfigpaths({
             root: './',
           }),
-          posthogSourceMapLimit(),
+          DEMO_SOURCEMAP && posthogSourceMapLimit(),
         ],
         rolldownOptions: {
           output: {
@@ -783,7 +800,7 @@ export const createAppViteConfig = (): UserConfigFn => {
           if (filePath.includes('.wasm')) return false;
           if (filePath.includes('/lok/')) return false;
         },
-        sourcemap: true,
+        sourcemap: DEMO_SOURCEMAP,
       },
       oxc: {
         jsx: {

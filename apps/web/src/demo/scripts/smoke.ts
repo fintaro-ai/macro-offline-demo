@@ -11,8 +11,12 @@
  * visits each route (hash routes: `/home` is `#/home`) and prints one JSON
  * report: per route and in total, the requests that tried to leave the page
  * (all aborted), the demo's unhandled requests (`__MACRO_DEMO__.unhandled`),
- * console errors, page errors, the final URL and a screenshot path.
- * `--strict` exits 1 when anything left the page or a page error occurred.
+ * console errors, page errors, the final URL and a screenshot path. On a
+ * static host the demo is one folder of an origin it may share with other
+ * sites: `strayRequests` lists same-origin requests outside the folder of the
+ * base URL, `failedRequests` same-origin answers of 400 and above.
+ * `--strict` exits 1 when anything left the page or its folder, a file was
+ * missing, or a page error occurred.
  *
  * The e2e suite imports `openDemo`, `visitRoute` and `runSmoke` instead of
  * copying them; README.md documents the `__MACRO_DEMO__` hooks they use.
@@ -58,6 +62,8 @@ export type RouteReport = {
   settled: boolean;
   durationMs: number;
   externalRequests: string[];
+  strayRequests: string[];
+  failedRequests: string[];
   unhandled: DemoIssue[];
   consoleErrors: string[];
   pageErrors: string[];
@@ -72,6 +78,8 @@ export type SmokeReport = {
   routes: RouteReport[];
   /** Totals over the whole run. */
   externalRequests: string[];
+  strayRequests: string[];
+  failedRequests: string[];
   unhandled: DemoIssue[];
   consoleErrors: string[];
   pageErrors: string[];
@@ -82,6 +90,10 @@ export type SmokeReport = {
 /** What the page reported while one route was on screen. */
 type Collector = {
   externalRequests: string[];
+  /** Same-origin requests outside the folder the demo is served from. */
+  strayRequests: string[];
+  /** Same-origin answers with status 400 or above. */
+  failedRequests: string[];
   consoleErrors: string[];
   pageErrors: string[];
 };
@@ -152,8 +164,11 @@ export async function openDemoContext(
   options: Pick<SmokeOptions, 'baseUrl' | 'viewport' | 'locale'>
 ): Promise<{ context: BrowserContext; collector: Collector }> {
   const origin = new URL(options.baseUrl).origin;
+  const folder = new URL('.', options.baseUrl).pathname;
   const collector: Collector = {
     externalRequests: [],
+    strayRequests: [],
+    failedRequests: [],
     consoleErrors: [],
     pageErrors: [],
   };
@@ -172,7 +187,7 @@ export async function openDemoContext(
       await route.abort('blockedbyclient');
     }
   );
-  context.on('page', (page) => watchPage(page, origin, collector));
+  context.on('page', (page) => watchPage(page, origin, folder, collector));
   return { context, collector };
 }
 
@@ -181,7 +196,12 @@ type PageTraffic = { inFlight: number; lastChange: number };
 
 const TRAFFIC = new WeakMap<Page, PageTraffic>();
 
-function watchPage(page: Page, origin: string, collector: Collector): void {
+function watchPage(
+  page: Page,
+  origin: string,
+  folder: string,
+  collector: Collector
+): void {
   const traffic: PageTraffic = { inFlight: 0, lastChange: Date.now() };
   TRAFFIC.set(page, traffic);
   const started = () => {
@@ -193,6 +213,17 @@ function watchPage(page: Page, origin: string, collector: Collector): void {
     traffic.lastChange = Date.now();
   };
   page.on('request', started);
+  page.on('request', (request) => {
+    // blob: URLs carry the page's origin; only served files have a folder.
+    const url = new URL(request.url());
+    const served = url.protocol === 'http:' || url.protocol === 'https:';
+    if (served && url.origin === origin && !url.pathname.startsWith(folder))
+      collector.strayRequests.push(`${request.method()} ${request.url()}`);
+  });
+  page.on('response', (response) => {
+    if (response.status() >= 400 && new URL(response.url()).origin === origin)
+      collector.failedRequests.push(`${response.status()} ${response.url()}`);
+  });
   page.on('requestfinished', ended);
   page.on('requestfailed', ended);
 
@@ -307,6 +338,8 @@ async function captureRoute(
   const started = Date.now();
   const marks = {
     external: collector.externalRequests.length,
+    stray: collector.strayRequests.length,
+    failed: collector.failedRequests.length,
     console: collector.consoleErrors.length,
     errors: collector.pageErrors.length,
   };
@@ -321,6 +354,8 @@ async function captureRoute(
     settled,
     durationMs: Date.now() - started,
     externalRequests: collector.externalRequests.slice(marks.external),
+    strayRequests: collector.strayRequests.slice(marks.stray),
+    failedRequests: collector.failedRequests.slice(marks.failed),
     unhandled: unhandledSince(before, await unhandledOf(page).catch(() => [])),
     consoleErrors: collector.consoleErrors.slice(marks.console),
     pageErrors: collector.pageErrors.slice(marks.errors),
@@ -390,6 +425,8 @@ export async function runSmoke(
       boot,
       routes,
       externalRequests: [...collector.externalRequests],
+      strayRequests: [...collector.strayRequests],
+      failedRequests: [...collector.failedRequests],
       unhandled: await unhandledOf(page).catch(() => []),
       consoleErrors: [...collector.consoleErrors],
       pageErrors: [...collector.pageErrors],
@@ -454,7 +491,10 @@ async function main(): Promise<void> {
   console.log(json);
   if (
     process.argv.includes('--strict') &&
-    (report.externalRequests.length || report.pageErrors.length)
+    (report.externalRequests.length ||
+      report.strayRequests.length ||
+      report.failedRequests.length ||
+      report.pageErrors.length)
   ) {
     process.exit(1);
   }

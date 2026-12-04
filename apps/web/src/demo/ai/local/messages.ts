@@ -49,6 +49,11 @@ const MESSAGES = {
     de: 'Ordner „{{name}}“ bereit – Modell noch nicht geladen.',
     en: 'Folder “{{name}}” ready – model not loaded yet.',
   },
+  hostedReady: {
+    de: 'Das Modell liegt auf dieser Website bereit ({{size}}). „Modell laden“ kopiert es einmal in den Speicher dieses Browsers.',
+    en: 'The model is hosted on this site ({{size}}). “Load model” copies it into this browser’s storage once.',
+  },
+  hostedFolder: { de: 'Diese Website ({{path}})', en: 'This site ({{path}})' },
   cached: {
     de: 'Im Browser gespeichert – lädt ohne Ordner.',
     en: 'Stored in the browser – loads without the folder.',
