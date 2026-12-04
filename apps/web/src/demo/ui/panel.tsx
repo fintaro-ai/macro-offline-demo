@@ -3,6 +3,7 @@
 import { setInterfaceLanguage, t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowCounterClockwiseIcon from '@icon/system/regular/arrow-counter-clockwise.svg';
 import BookOpenIcon from '@icon/system/regular/book-open.svg';
 import ChatCircleIcon from '@icon/system/regular/chat-circle.svg';
@@ -32,6 +33,7 @@ import { useOfferedLiveAgent } from '../agent/ui/context';
 import { demoShows } from '../settings/access';
 import { DemoSettingsSection } from '../settings/section';
 import { takeDemoSettingsReopen } from '../settings/state';
+import { getDemoStore } from '../store/current';
 import type { DemoLocale } from '../store/types';
 import {
   demoLocale,
@@ -456,9 +458,17 @@ function TouchTrigger(props: { placement: TriggerPlacement }) {
 export function DemoPanel() {
   const placement = createTriggerPlacement();
   const shell = useDemoShell();
-  // A switch that needed a reload reopens the controls it was changed in.
+  // A switch that needed a reload reopens the controls it was changed in,
+  // once the demo's data is there: the controls read it.
   onMount(() => {
-    if (takeDemoSettingsReopen()) shell.openPanel();
+    if (!takeDemoSettingsReopen()) return;
+    fireAndForget(
+      (async () => {
+        await getDemoStore().ready;
+        shell.openPanel();
+      })(),
+      'demo-settings-reopen'
+    );
   });
   return (
     <Show

@@ -310,9 +310,10 @@ class Run {
   async settingsTabs(): Promise<string[]> {
     const page = this.page;
     await this.go('/settings');
-    await page.waitForTimeout(800);
-    const tabs = await page
-      .locator('[data-view-sidebar] nav a, [data-view-sidebar] nav button')
+    const rows = page.locator('[data-view-sidebar] nav a, [data-view-sidebar] nav button');
+    await rows.first().waitFor({ timeout: 15_000 }).catch(() => undefined);
+    await page.waitForTimeout(500);
+    const tabs = await rows
       .evaluateAll((els) =>
         els.map((el) => el.textContent?.trim().slice(0, 40) ?? '')
       );
