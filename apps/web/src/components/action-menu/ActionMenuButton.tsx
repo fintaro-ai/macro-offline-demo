@@ -83,7 +83,7 @@ export function ActionMenuButton(props: ActionMenuButtonProps) {
           size="icon-sm"
           variant="ghost"
           class={props.triggerClass}
-          label={label()}
+          aria-label={label()}
           onClick={() => menu().setOpen(true)}
         >
           <DotsThree />
@@ -101,7 +101,7 @@ export function ActionMenuButton(props: ActionMenuButtonProps) {
             class={props.triggerClass}
             size="icon-sm"
             variant="ghost"
-            label={label()}
+            aria-label={label()}
           >
             <DotsThree />
           </Dropdown.Trigger>
