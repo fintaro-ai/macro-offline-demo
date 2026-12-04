@@ -111,6 +111,14 @@ async function spentSoFar(session: CDPSession): Promise<Spent> {
   };
 }
 
+/**
+ * The fields of a `long-animation-frame` entry read here. Typed locally: the
+ * DOM lib does not carry them yet.
+ */
+type LongFrame = PerformanceEntry & {
+  scripts?: readonly { forcedStyleAndLayoutDuration: number }[];
+};
+
 /** Starts sampling every animation frame of the page. */
 async function sampleFrames(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -143,8 +151,8 @@ async function sampleFrames(page: Page): Promise<void> {
     const observer = new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         sample.long.push(entry.duration);
-        const frame: { scripts?: { forcedStyleAndLayoutDuration: number }[] } =
-          entry;
+        // Entries of the observed type carry the fields `LongFrame` reads.
+        const frame = entry as LongFrame;
         for (const script of frame.scripts ?? []) {
           sample.forcedLayoutMs += script.forcedStyleAndLayoutDuration;
         }
