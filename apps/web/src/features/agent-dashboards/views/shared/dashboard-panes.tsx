@@ -22,7 +22,8 @@ function Pane(props: { widget: Widget; index: number }) {
       'dashboard.pane.index': props.index,
       'dashboard.pane.type': props.widget.type,
     };
-    const id = props.widget.id;
+    // Only the widgets a saved view can address carry a pane id.
+    const id = 'id' in props.widget ? props.widget.id : undefined;
     return id === undefined ? base : { ...base, 'dashboard.pane.id': id };
   };
 
