@@ -13,7 +13,8 @@
  * Without --viewport/--locale it runs all four combinations; without
  * --chapters every chapter of the layout (`--chapters=` runs none); without
  * --commands the request of every case in `checks/` (`--only` narrows them
- * to some commands, `--commands=` runs none), plus one request nobody
+ * to some commands, where `unknown` and `switch-language` name the two checks
+ * that follow; `--commands=` runs none), plus one request nobody
  * understands, the agent's own interface (the panel and the controls, also
  * alone with `--interface`), a page without `?demo-tools`, which must show
  * nothing of the agent (also alone with `--gate`), and the language switch.
@@ -401,14 +402,13 @@ async function runOne(
         if (only && !only.includes(test.command)) continue;
         await run.command(test);
       }
-      if (!only) {
-        await run.unknown();
-        if (wanted === undefined) {
-          await run.interface();
-          await run.gate(browser, baseUrl);
-        }
-        await run.language();
+      if (!only || only.includes('unknown')) await run.unknown();
+      if (!only && wanted === undefined) {
+        await run.interface();
+        await run.gate(browser, baseUrl);
       }
+      // Last: it reloads the page into the other world.
+      if (!only || only.includes('switch-language')) await run.language();
     }
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
