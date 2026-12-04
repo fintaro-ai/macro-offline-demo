@@ -43,15 +43,15 @@ const chapters: Record<string, ChapterCheck> = {
     const shown = await gridShows(page, TASK_TITLE[locale]);
     return shown ? undefined : 'the new task is not in the list';
   },
-  // The chapter ends with the brand it started with: the reset demo's first
-  // proposal, so the studio offers the others and not that one.
+  // The chapter ends with the brand it started with: the reset demo's
+  // Original Macro, so the studio offers the others and not that one.
   branding: async (page, locale) => {
     if (!route(page).startsWith('/branding-studio')) {
       return `the route is ${route(page)}`;
     }
     const offered = await brandsToApply(page, locale);
     if (offered.length === 0) return 'the studio offers no brand';
-    return offered.some((name) => /A Editorial/.test(name))
+    return offered.some((name) => /^Original Macro$/.test(name))
       ? `the brand was not restored (offered: ${offered.join(', ')})`
       : undefined;
   },
@@ -87,15 +87,16 @@ const commands: CommandCase[] = [
   },
   {
     command: 'switch-brand',
+    // The reset demo shows Original Macro, so the command switches away from it.
     request: {
-      de: 'Wechsle die Marke zu Original Macro',
-      en: 'Switch the brand to Original Macro',
+      de: 'Wechsle die Marke zu Fintaro Workspace',
+      en: 'Switch the brand to Fintaro Workspace',
     },
     verify: async (page, locale) => {
       const offered = await brandsToApply(page, locale);
       if (offered.length === 0) return 'the studio offers no brand';
-      return offered.some((name) => /Original Macro/.test(name))
-        ? 'Original Macro is not applied'
+      return offered.some((name) => /^Fintaro Workspace$/.test(name))
+        ? 'Fintaro Workspace is not applied'
         : undefined;
     },
   },

@@ -22,7 +22,7 @@ import {
   type,
   waitFor,
 } from '../core/script';
-import { byData, byRole, type TargetSpec } from '../core/target';
+import { byData, byRole, byText, type TargetSpec } from '../core/target';
 
 /** The databases a visitor finds in Drive, with the table the screen opens first. */
 export type DatabaseChoice = {
@@ -121,6 +121,10 @@ export function openDatabaseSteps(
   const entry = byRole('row', new RegExp(`^\\W*${literal(database.name)}`), {
     nth: 0,
   });
+  // Pressed on its name: the row's middle can be its location link, which
+  // opens the folder instead (how wide the columns are depends on the brand's
+  // fonts; with Original Macro the middle is the location cell).
+  const name = byText(database.name, { within: entry, nth: 0 });
 
   return [
     ...onlyWhen(
@@ -143,7 +147,7 @@ export function openDatabaseSteps(
             for (let attempt = 0; attempt < OPEN_ATTEMPTS; attempt += 1) {
               try {
                 await screen.perform(
-                  click(entry, {
+                  click(name, {
                     label: `open ${database.name}`,
                     timeoutMs: OPEN_PRESS_MS,
                   })
