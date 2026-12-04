@@ -150,8 +150,15 @@ export function threadRoute(
   return `${context.touch ? '/email' : '/mail'}/${thread.id}`;
 }
 
-function threadOpened(thread: MailThread): RegExp {
-  return new RegExp(`^/(?:mail|email)/${thread.id}`);
+/**
+ * The route of the open thread. A phone also shows a thread at the desktop's
+ * address (as a pane over the list), so both count there; on desktop only
+ * its own does.
+ */
+function threadOpened(context: ScriptContext, thread: MailThread): RegExp {
+  return new RegExp(
+    context.touch ? `^/(?:mail|email)/${thread.id}` : `^/mail/${thread.id}`
+  );
 }
 
 /** The Sent folder: a sidebar row on desktop, a row of the folder sheet on a phone. */
@@ -190,7 +197,7 @@ export function openThreadSteps(
   thread: MailThread
 ): AgentStep[] {
   const row = threadRow(thread);
-  const opened = threadOpened(thread);
+  const opened = threadOpened(context, thread);
 
   return [
     waitFor({ target: THREAD_LIST, idle: true, label: 'the mail list' }),
