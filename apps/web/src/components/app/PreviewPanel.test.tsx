@@ -1,5 +1,11 @@
-import { cleanup, fireEvent, render } from '@solidjs/testing-library';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@solidjs/testing-library';
 import { createSignal, onCleanup, onMount } from 'solid-js';
+import { Portal } from 'solid-js/web';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   PreviewPanel,
@@ -53,6 +59,9 @@ function setup(initial: PreviewBlockTarget, entity?: PreviewPanelSelection) {
           <span data-testid="block">{id}</span>
           <span data-testid="selection">{preview?.previewEntity()?.id}</span>
           <input aria-label="Message draft" />
+          <Portal>
+            <button type="button">Dialog opened by the block</button>
+          </Portal>
         </div>
       );
     },
@@ -128,6 +137,15 @@ describe('preview block navigation', () => {
     view.setTarget(channel('channel-1'));
     fireEvent.focusIn(draft);
     expect(view.onFocusOut).not.toHaveBeenCalled();
+  });
+
+  it('leaves focus alone in a dialog the content portals out', () => {
+    const view = setup(channel('channel-1'));
+    const outside = screen.getByText('Dialog opened by the block');
+    fireEvent.focusIn(outside);
+    expect(view.onFocusOut).not.toHaveBeenCalled();
+    fireEvent.focusIn(view.getByLabelText('Message draft'));
+    expect(view.onFocusOut).toHaveBeenCalledTimes(1);
   });
 
   it('lands untargeted channels on their latest message', async () => {

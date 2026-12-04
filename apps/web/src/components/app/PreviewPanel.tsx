@@ -79,6 +79,11 @@ export function PreviewFrame(props: PreviewFrameProps) {
       class="flex size-full min-h-0 flex-col"
       onFocusIn={(event) => {
         if (interactedWith() || (props.focusRequest ?? 0) > 0) return;
+        // Solid delegates events through a portal's host, so a dialog the
+        // content opened (the phone's full-screen reply composer) reports its
+        // focus here. That focus is not in the preview: handing it back would
+        // fight the dialog's focus trap until the stack overflows.
+        if (!event.currentTarget.contains(event.target)) return;
         if (event.target.hasAttribute('data-allow-focus-in-preview')) {
           setInteractedWith(true);
           return;
