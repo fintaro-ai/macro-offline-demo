@@ -78,6 +78,20 @@ const ROUTE_SAMPLES: Record<string, string> = {
   pipeline: '/pipeline/demo-pipeline',
 };
 
+/**
+ * Kinds of entry point a part lists although this layout shows none, so
+ * nothing can disappear: Routines have no rail or dock entry, and their
+ * Settings tab exists on touch only; recents have no nav entry (only the
+ * desktop sidebar section, checked directly).
+ */
+const NO_ENTRY: Record<DemoViewport, Record<string, readonly string[]>> = {
+  desktop: { routines: ['nav', 'settings'], recents: ['nav'] },
+  phone: { routines: ['nav'], recents: ['nav'] },
+};
+
+/** Routes that need an id; their first segment alone is no page. */
+const ENTITY_ROUTES = new Set(['database']);
+
 /** `#/connections` takes the whole app down in the demo, hidden or not. */
 const SKIPPED_ROUTES = new Set(['connections']);
 
@@ -465,6 +479,7 @@ class Run {
 
 /** What must be gone while the part is hidden. */
 function expectHidden(
+  layout: Layout,
   part: DemoPart,
   shown: Snapshot,
   hidden: Snapshot
@@ -480,7 +495,8 @@ function expectHidden(
     );
 
   for (const kind of ['nav', 'create', 'settings']) {
-    if (!shown[kind]) continue;
+    if (!shown[kind] || NO_ENTRY[layout.viewport][part.id]?.includes(kind))
+      continue;
     if (missing(kind).length === 0)
       problems.push(`${kind}: nothing disappeared`);
     if (added(kind).length > 0)
@@ -551,12 +567,14 @@ async function runSwitches(run: Run) {
       const shown = await run.snapshot(part);
       await run.setPart(part, false);
       const hidden = await run.snapshot(part);
-      const problems = expectHidden(part, shown, hidden);
+      const problems = expectHidden(run.layout, part, shown, hidden);
       await run.setPart(part, true);
       const again = await run.snapshot(part);
       problems.push(...sameSnapshot(shown, again));
       // The part's main route is a page while it is shown.
-      const main = shown.route?.[0];
+      const main = shown.route?.find(
+        (entry) => !ENTITY_ROUTES.has(entry.slice(0, entry.indexOf(':')))
+      );
       if (main?.endsWith(':#/home'))
         problems.push(`main route is no page while shown: ${main}`);
       results[part.id] = {
