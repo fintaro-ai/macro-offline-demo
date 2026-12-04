@@ -23,6 +23,7 @@ import {
   createLoroGraphicsBackendFromDoc,
   GRAPHICS_METADATA_ORIGIN,
   type PeerPresence,
+  type Presentation,
 } from '@macro-inc/graphics/loro';
 import {
   richTextPlainText,
@@ -210,12 +211,16 @@ export async function withCanvasSession<T>(
       format: 'scene' | 'overview' = 'scene'
     ) => {
       check();
+      const presentation = artifacts ? backend.presentation.read() : undefined;
       return format === 'overview'
-        ? JSON.stringify(canvasOverview(backend.getDocument(), itemIds))
+        ? JSON.stringify(
+            canvasOverview(backend.getDocument(), itemIds, presentation)
+          )
         : describeCanvas(
             backend.getDocument(),
             itemIds,
-            artifacts ? backend.artifactLibrary.read() : undefined
+            artifacts ? backend.artifactLibrary.read() : undefined,
+            presentation
           );
     };
     const present = (value: CanvasPresentation | undefined) => {
@@ -410,6 +415,7 @@ export async function withCanvasSession<T>(
           artifactLibrary: artifacts
             ? backend.artifactLibrary.read()
             : undefined,
+          presentation: artifacts ? backend.presentation.read() : undefined,
         };
       },
       async apply(ops, options = {}) {
@@ -457,7 +463,9 @@ export function describeCanvas(
   document: GraphicsDocument,
   itemIds?: string[],
   /** Present only when the user has artifacts. */
-  artifactLibrary?: ArtifactLibrary
+  artifactLibrary?: ArtifactLibrary,
+  /** Present only when the user has artifacts. */
+  presentation?: Presentation
 ): string {
   const all = Object.values(document.items).filter(
     (item) => item.type !== 'surface'
@@ -522,6 +530,8 @@ export function describeCanvas(
     ...(artifactLibrary
       ? {
           artifactGuide: ARTIFACT_GUIDE,
+          // Slides without their own transition use this one.
+          deckTransition: presentation?.transition ?? null,
           artifactLibrary: withSource
             ? artifactLibrary
             : {
