@@ -2,9 +2,11 @@
  * `window.__MACRO_DEMO__.agent.fintaro`: what tests drive (src/demo/README.md).
  * The persona and the training flow, without touching the panel's UI.
  */
+import { t } from '@app/lib/i18n';
 import { unwrap } from 'solid-js/store';
 import type { RunResult } from '../core/runner';
 import { describePersona } from '../persona/describe';
+import type { AgentPersona } from '../persona/persona';
 import type { LiveAgent, MacroDemoAgentApi } from '../runtime/agent';
 import type { Lesson } from './lesson';
 import { lessonScript } from './replay';
@@ -24,15 +26,18 @@ export type FintaroTestApi = {
 };
 
 /** Adds `fintaro` to the agent's test hook; returns the function that takes it away. */
-export function exposeFintaroApi(agent: LiveAgent, training: Training): () => void {
+export function exposeFintaroApi(
+  agent: LiveAgent,
+  training: Training,
+  persona: () => AgentPersona
+): () => void {
   const api: MacroDemoAgentApi | undefined = window.__MACRO_DEMO__?.agent;
   if (!api) return () => undefined;
 
   const hook: FintaroTestApi = {
-    persona: () => describePersona(agent.catalogue().context),
+    persona: () => describePersona(persona(), t),
     startTraining: (name) => training.start(name),
     finishTraining: () => {
-      const { t } = agent.catalogue().context;
       return training.finish(
         t('demo.fintaroTrainDefaultName', {
           number: training.state.lessons.length + 1,

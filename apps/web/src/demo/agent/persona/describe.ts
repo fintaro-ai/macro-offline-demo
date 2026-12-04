@@ -1,13 +1,18 @@
-import type { ScriptContext } from '../core/script';
-import { FINTARO_PERSONA } from './persona';
+import type { TranslationKey } from '@app/lib/i18n';
+import type { AgentPersona } from './persona';
 
-/** The persona of a script context, as the tests show it. */
-export function describePersona(context: ScriptContext) {
-  const persona = context.persona ?? FINTARO_PERSONA;
+/**
+ * A persona as the tests see it: who it is and the role in words. It reads
+ * no demo data, so it answers before the demo world has loaded.
+ */
+export function describePersona(
+  persona: AgentPersona,
+  translate: (key: TranslationKey) => string
+) {
   return {
     id: persona.id,
     name: persona.name,
     declaredAi: persona.declaredAi,
-    role: context.t(persona.roleKey),
+    role: translate(persona.roleKey),
   };
 }

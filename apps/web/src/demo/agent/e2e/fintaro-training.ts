@@ -74,13 +74,22 @@ function route(page: Page): string {
 async function openDemo(page: Page, baseUrl: string, locale: Locale) {
   const url = new URL(demoUrl({ baseUrl, locale, reset: true }, '/mail'));
   url.searchParams.set('demo-shell', '');
+  // The live agent is one of the demo's tools.
+  url.searchParams.set('demo-tools', '');
   await page.goto(url.href.replace(/=(?=&|#|$)/g, ''), {
     waitUntil: 'commit',
     timeout: LOAD_TIMEOUT_MS,
   });
   await waitForDemo(page, 600, LOAD_TIMEOUT_MS);
+  await waitForAgent(page);
+}
+
+/** The world is loaded and the agent's hook is there (a reset reloads the page). */
+async function waitForAgent(page: Page) {
   await page.waitForFunction(
-    () => window.__MACRO_DEMO__?.agent?.fintaro !== undefined,
+    () =>
+      window.__MACRO_DEMO__?.isReady === true &&
+      window.__MACRO_DEMO__.agent?.fintaro !== undefined,
     undefined,
     { timeout: LOAD_TIMEOUT_MS }
   );
@@ -271,11 +280,7 @@ async function runLocale(
 
     // The lesson survives a reload; Forget removes it.
     await page.reload({ waitUntil: 'commit', timeout: LOAD_TIMEOUT_MS });
-    await page.waitForFunction(
-      () => window.__MACRO_DEMO__?.agent?.fintaro !== undefined,
-      undefined,
-      { timeout: LOAD_TIMEOUT_MS }
-    );
+    await waitForAgent(page);
     const kept = await page.evaluate(
       () => window.__MACRO_DEMO__?.agent?.fintaro?.lessons().length
     );

@@ -38,7 +38,7 @@ export function LiveAgentProvider(props: ParentProps) {
   const agent = createLiveAgent({ brands, persona });
   onMount(() => {
     onCleanup(exposeAgentApi(agent));
-    onCleanup(exposeFintaroApi(agent, training));
+    onCleanup(exposeFintaroApi(agent, training, persona));
     // The WebMCP tools play the catalogue's commands through this agent.
     onCleanup(connectLiveAgent(agent));
     onCleanup(
