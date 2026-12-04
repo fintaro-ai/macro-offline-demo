@@ -53,7 +53,7 @@ function build(context: ScriptContext): AgentScene[] {
   return [
     scene('open', t('demo.agentDocsSceneOpen'), [
       say(t('demo.agentDocsIntro')),
-      ...openDriveSteps(),
+      ...openDriveSteps(context),
       moveTo(driveRow(folder)),
       click(driveRow(folder), { label: `open the folder ${folder}` }),
       waitFor({ route: /^\/drive\/folder\//, idle: true }),

@@ -129,7 +129,7 @@ const OPEN_DOCUMENT: AgentCommand = {
     if (!document) return [];
     return [
       scene('open', context.t('demo.agentCommandOpenDocument'), [
-        ...openDriveSteps(),
+        ...openDriveSteps(context),
         ...openDocumentSteps(document),
         say(context.t('demo.agentSayOpenDocument', { document: document.name })),
       ]),

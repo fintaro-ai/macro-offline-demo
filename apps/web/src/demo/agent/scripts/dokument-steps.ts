@@ -27,12 +27,18 @@ export const EDITOR: TargetSpec = byRole(
   /document content|dokumentinhalt/i
 );
 
+const ASIDE = byData('view-shell-aside');
+
 /**
- * Opens Drive from the rail. The rail's entry leads to `/documents`, which
- * the app redirects to `/drive`, so `openArea` cannot wait for its route.
+ * Opens Drive at its top level. The rail's entry leads to `/documents`,
+ * which the app redirects to where Drive was left (a folder, an open
+ * document), so `openArea` cannot wait for its route and "My Drive" in the
+ * sidebar leads back to the top.
  */
-export function openDriveSteps(): AgentStep[] {
+export function openDriveSteps(context: ScriptContext): AgentStep[] {
   const entry = byData('sidebar-next-item', 'documents');
+  const top = byRole('button', context.t('drive.myDrive'), { within: ASIDE });
+  const atTop = /^\/drive$/;
   return [
     call(
       async (screen) => {
@@ -43,6 +49,18 @@ export function openDriveSteps(): AgentStep[] {
       { label: 'open Drive' }
     ),
     waitFor({ route: /^\/drive/, idle: true }),
+    click(top, {
+      label: 'go to the top of Drive',
+      when: (screen) => !atTop.test(screen.route()) && Boolean(screen.find(top)),
+    }),
+    call(
+      (screen) => {
+        // Without the sidebar (it can be hidden) the address leads there.
+        if (!atTop.test(screen.route())) location.hash = '#/drive';
+      },
+      { label: 'Drive shows its top level' }
+    ),
+    waitFor({ route: atTop, idle: true }),
   ];
 }
 
