@@ -67,6 +67,7 @@ const VIEWER = 'macro|lena.hofer@alpenblick.example';
 const SEEDED = {
   de: {
     links: ['Erstgespräch 30 min', 'Produktdemo 45 min'],
+    coffee: 'Kaffee-Chat 15 min',
     schedules: ['Arbeitszeiten Wien'],
     team: 'Produktdemo mit dem Vertriebsteam',
     teamName: 'Alpenblick Software GmbH',
@@ -76,6 +77,7 @@ const SEEDED = {
   },
   en: {
     links: ['Intro call 30 min', 'Product demo 45 min'],
+    coffee: 'Coffee chat 15 min',
     schedules: ['Working hours Vienna'],
     team: 'Product demo with the sales team',
     teamName: 'Alpenblick Software GmbH',
@@ -385,6 +387,65 @@ async function hostSteps(run: Run): Promise<void> {
     await run.shot('host-links');
   });
 
+  await run.step('a booking link shows its details', async () => {
+    await page
+      .getByRole('button', { name: run.text.links[0], exact: true })
+      .first()
+      .click();
+    await run.expectText('Booking link details');
+    await run.shot('host-link-details');
+    await page
+      .getByRole('button', { name: 'Close booking link details' })
+      .click();
+  });
+
+  const personal = `Object.values(world.tables.sched_profiles).find((p) => p.id === '${PROFILE_ID}')`;
+
+  await run.step('a booking link switches off and on', async () => {
+    const toggle = page
+      .locator(
+        `xpath=//button[@aria-label="${run.text.coffee}"]/preceding::input[@role="switch"][1]`
+      )
+      .first();
+    const enabled = `${personal}.eventTypes.find((e) => e.title === '${run.text.coffee}').enabled`;
+    for (const wanted of [false, true]) {
+      await toggle.focus();
+      await page.keyboard.press('Space');
+      await run.waitForStore(
+        `${enabled} === ${wanted}`,
+        `the link ${wanted ? 'on' : 'off'}`
+      );
+      await run.settle(300);
+    }
+  });
+
+  await run.step('a new booking link is created', async () => {
+    const before = await run.store<number>(`${personal}.eventTypes.length`);
+    await page
+      .getByRole('button', { name: 'New booking link' })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog').last();
+    await dialog.locator('input').first().fill('Beratung 20 min');
+    await run.shot('host-new-link');
+    for (let step = 0; step < 6; step++) {
+      const primary = dialog.locator('button[type="submit"]').last();
+      if (!(await primary.isVisible().catch(() => false))) break;
+      const last = /Create link/.test(await primary.innerText());
+      if (last) await run.shot('host-new-link-review');
+      await primary.click();
+      await page.waitForTimeout(400);
+      if (last) break;
+    }
+    await run.waitForStore(
+      `${personal}.eventTypes.length === ${before + 1}`,
+      'the new link'
+    );
+    await page.keyboard.press('Escape');
+    await run.go('/scheduling');
+    await run.expectText('Beratung 20 min');
+  });
+
   await run.step('availability shows the schedules', async () => {
     await run.section(/^(Availability|Verfügbarkeit)$/);
     await run.expectText(run.text.schedules[0]);
@@ -394,6 +455,22 @@ async function hostSteps(run: Run): Promise<void> {
     );
     if (holidays < 10)
       throw new Error(`only ${holidays} days off and holidays`);
+  });
+
+  await run.step('a schedule opens in its editor', async () => {
+    await page
+      .getByRole('button', { name: /Edit schedule/ })
+      .first()
+      .click();
+    await page.getByLabel('Schedule name').waitFor({ timeout: 15_000 });
+    // Mariä Empfängnis and Christmas are days off in Vienna.
+    const daysOff = await page
+      .getByRole('button', { name: /unavailable, All day/ })
+      .count();
+    if (daysOff < 1) throw new Error('the month shows no day off');
+    await run.shot('host-schedule-editor');
+    await page.getByRole('button', { name: 'Back to availability' }).click();
+    await run.expectText(run.text.schedules[0]);
   });
 
   await run.step('confirm a pending booking request', async () => {
