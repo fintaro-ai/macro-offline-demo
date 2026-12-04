@@ -134,11 +134,15 @@ export function visibleGroups(
   return catalog.groups.filter((group) => group.tools.length > 0);
 }
 
-/** Whether the page shows `target`: a group's action some tool has, or a tool in the catalog. */
+/**
+ * Whether the page shows `target`: an action's default, a group's action some
+ * tool has, or a tool in the catalog.
+ */
 export function isVisibleTarget(
   catalog: ToolPermissionCatalog,
   target: ToolPermissionTarget
 ): boolean {
+  if (target.kind === 'action') return true;
   if (target.kind === 'group_action') {
     const group = catalog.groups.find((entry) => entry.id === target.group);
     return group !== undefined && hasTools(group, target.action);
@@ -165,6 +169,11 @@ export function actionPermission(
 
 export type GroupSummary = {
   toolCount: number;
+  /**
+   * The state every action the group has tools for is in, when they all
+   * agree ("Asks for everything").
+   */
+  everything?: ToolPermissionState;
   asks: PermissionAction[];
   nevers: PermissionAction[];
   /** Tools in the group with their own saved rule. */
@@ -201,9 +210,12 @@ export function groupSummary(
     return permission ? [permission] : [];
   });
   const groupRules = rules.filter((rule) => ruleGroup(rule, catalogGroup));
+  const states = new Set(actions.map((permission) => permission.state));
+  const [agreed] = states;
 
   return {
     toolCount: catalogGroup.tools.length,
+    ...(states.size === 1 && agreed ? { everything: agreed } : {}),
     asks: actions
       .filter((permission) => permission.state === 'ask')
       .map((permission) => permission.action),
@@ -234,6 +246,8 @@ export function settingCounts(
     /** Every saved setting, including ones on targets no tool has. */
     saved: rules.length,
     total: shown.length,
+    /** Set by a person, not by the agent restricting itself. */
+    byPerson: shown.filter((rule) => !rule.viaAgent).length,
     byAgent: shown.filter((rule) => rule.viaAgent).length,
     tools: shown.filter((rule) => rule.target.kind === 'tool').length,
     /** What Reset clears, hidden settings included. */

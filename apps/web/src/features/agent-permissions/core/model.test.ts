@@ -89,6 +89,7 @@ describe('groupSummary', () => {
           action: 'send' as const,
           state: 'never' as const,
           origin: 'group_action' as const,
+          exception: true,
           tools: 0,
           overrides: [],
         },
@@ -159,6 +160,7 @@ describe('counts', () => {
     expect(settingCounts(CATALOG, VIEW.rules)).toEqual({
       saved: 3,
       total: 2,
+      byPerson: 1,
       byAgent: 1,
       tools: 1,
       reset: { byAgent: 1, tools: 1 },
@@ -196,6 +198,7 @@ describe('counts', () => {
               action: 'send' as const,
               state: 'never' as const,
               origin: 'group_action' as const,
+              exception: true,
               tools: 0,
               overrides: [],
             },
