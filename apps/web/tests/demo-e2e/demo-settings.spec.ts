@@ -396,11 +396,20 @@ class Run {
       snap.route = [];
       for (const route of apply.routes) {
         if (SKIPPED_ROUTES.has(route)) continue;
-        await this.go(ROUTE_SAMPLES[route] ?? `/${route}`);
-        await page.waitForTimeout(300);
-        const landed = await page.evaluate(() => location.hash.split('?')[0]);
+        const visit = async () => {
+          await this.go(ROUTE_SAMPLES[route] ?? `/${route}`);
+          await page.waitForTimeout(300);
+          return page.evaluate(() => location.hash.split('?')[0]);
+        };
+        let landed = await visit();
+        if (landed === '#/home') {
+          // The router may have dropped this hash change (see
+          // settleAfterRedirect): a real fallback lands on the start page twice.
+          await this.settleAfterRedirect();
+          landed = await visit();
+          if (landed === '#/home') await this.settleAfterRedirect();
+        }
         snap.route.push(`${route}:${landed}`);
-        if (landed === '#/home') await this.settleAfterRedirect();
       }
     }
     const direct = await this.direct(part);
