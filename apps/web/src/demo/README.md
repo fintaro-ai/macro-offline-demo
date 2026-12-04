@@ -740,7 +740,11 @@ entry point must do the same or check `DEMO_TOOLS`.
   notifications". Applicant names rotate with the table's row count; the
   routine and the share are made once (see **Replays**).
   The database screens are not translated in the app, so their controls are
-  matched in English in both worlds. All but the demo-world chapter hide on
+  matched in English in both worlds. The table draws rows out of view, and
+  rows while it scrolls, as previews without cell buttons, so a record added
+  on a later run (below the fold) is brought into view before its cells are
+  pressed, and a cell whose list does not open is pressed again (three
+  tries). All but the demo-world chapter hide on
   phone layouts (`touch: false`). The demo backend announces a routine's run
   on the gateway socket (`scheduled_action_update`, started and stopped) and
   stores its result in the shape the app reads, so "Run now" shows the run in
@@ -1000,6 +1004,13 @@ no parked mobile dock views (a performance experiment).
   on the entry before it (app redirects such as `#/component/documents` do
   the same); a hidden route reached twice in a row can need a second click.
 
+- After the Branding Studio applies Original Macro, a database's row in
+  Drive's Shared with me no longer opens on a press (a document's still
+  does), for a visitor too and after a reload; the other kits are not
+  affected. The live agent's full e2e run on desktop therefore fails "add a
+  row to the database" after "switch brand". The cause is not found: the
+  press reaches the row, no error is logged, and the demo settings hide
+  nothing under that kit.
 - The CRM pipeline's table lists nine deals whose companies are not in
   `seed/world.ts` ("Unknown company"); only the companies of the world can be
   named by the command "move deal".

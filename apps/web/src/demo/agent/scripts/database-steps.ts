@@ -88,6 +88,10 @@ const OPEN_ATTEMPTS = 6;
 const OPEN_PRESS_MS = 4000;
 /** How long the database's page has to show after a press. */
 const OPEN_SHOWS_MS = 5000;
+/** How often a cell is pressed before its list counts as not opening. */
+const CELL_ATTEMPTS = 3;
+/** How long a cell's list has to show after a press. */
+const LIST_SHOWS_MS = 3000;
 
 /** The grid of the table on screen. */
 export const GRID = byRole('grid');
@@ -214,9 +218,33 @@ export function pickCellSteps(
   const list = byRole('listbox');
   const choice = byRole('option', option, { within: list });
 
+  const press = click(cell, {
+    label: `open ${option}`,
+    timeoutMs: OPEN_PRESS_MS,
+  });
+  const opened = waitFor({ target: list, timeoutMs: LIST_SHOWS_MS });
+
   return [
-    ...revealRowSteps(record),
-    click(cell, { label: `open ${option}` }),
+    // A row that turns from preview to live while it is pressed draws its
+    // cell again and drops the press: the list does not open. Bring the row
+    // into view again and press again.
+    call(
+      async (screen) => {
+        for (let attempt = 1; ; attempt += 1) {
+          try {
+            for (const step of revealRowSteps(record)) {
+              await screen.perform(step);
+            }
+            await screen.perform(press);
+            await screen.perform(opened);
+            return;
+          } catch (error) {
+            if (attempt >= CELL_ATTEMPTS) throw error;
+          }
+        }
+      },
+      { label: `open ${option}`, timeoutMs: 45_000 }
+    ),
     click(choice, { label: `pick ${option}` }),
     waitFor({ gone: list }),
   ];
