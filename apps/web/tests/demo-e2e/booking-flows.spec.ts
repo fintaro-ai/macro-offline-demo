@@ -48,6 +48,7 @@ type StoredBooking = {
   name: string;
   email: string;
   startsAt: string;
+  endsAt: string;
   timeZone: string;
   hosts: string[];
   status: string;
@@ -191,10 +192,62 @@ class Run {
     )) as T;
   }
 
-  bookings(): Promise<StoredBooking[]> {
-    return this.store<StoredBooking[]>(
-      'Object.values(world.tables.sched_bookings ?? {})'
-    );
+  /**
+   * Every booking as the host's API returns it (personal and team links),
+   * with the calendar event the store keeps for it.
+   */
+  async bookings(): Promise<StoredBooking[]> {
+    return (await this.page.evaluate(async () => {
+      const world = (
+        window as unknown as {
+          __MACRO_DEMO__: {
+            store: {
+              world: {
+                tables: Record<
+                  string,
+                  Record<
+                    string,
+                    { owner?: string; calendarEventId?: string | null }
+                  >
+                >;
+              };
+            };
+          };
+        }
+      ).__MACRO_DEMO__.store.world;
+      const scopes = Object.values(world.tables.sched_profiles ?? {}).map(
+        (profile) =>
+          profile.owner?.startsWith('team:')
+            ? `?teamId=${profile.owner.slice(5)}`
+            : ''
+      );
+      const rows = world.tables.sched_bookings ?? {};
+      const all: unknown[] = [];
+      for (const scope of scopes) {
+        const reply = await window.fetch(
+          `https://demo.invalid/calendar/scheduling/bookings${scope}`
+        );
+        const body = (await reply.json()) as { bookings: { id: string }[] };
+        for (const booking of body.bookings) {
+          all.push({
+            ...booking,
+            calendarEventId: rows[booking.id]?.calendarEventId ?? null,
+          });
+        }
+      }
+      return all;
+    })) as StoredBooking[];
+  }
+
+  /** Opens a tab of the bookings list. */
+  async statusTab(name: 'Upcoming' | 'Unconfirmed' | 'Past'): Promise<void> {
+    const group = this.page.locator('[aria-label="Booking status"]');
+    const scope = (await group.count()) ? group.first() : this.page;
+    await scope
+      .getByText(new RegExp(`^${name}`))
+      .first()
+      .click({ timeout: 10_000 });
+    await this.settle();
   }
 
   async waitForStore(read: string, what: string): Promise<void> {
@@ -258,7 +311,7 @@ async function bookAsGuest(
   if (options.shots) await run.shot(`${options.shots}-event`);
   if (options.zone) {
     await page
-      .getByRole('button', { name: /^(Zeitzone|Time zone)$/ })
+      .getByRole('button', { name: /^(Zeitzone|Timezone|Time zone)$/ })
       .first()
       .click();
     await page.getByRole('combobox').first().fill(options.zone.split('/')[1]!);
@@ -268,7 +321,7 @@ async function bookAsGuest(
       .click();
     await page.waitForTimeout(300);
     const shown = await page
-      .getByRole('button', { name: /^(Zeitzone|Time zone)$/ })
+      .getByRole('button', { name: /^(Zeitzone|Timezone|Time zone)$/ })
       .first()
       .innerText();
     if (!shown.includes(options.zone))
@@ -345,33 +398,23 @@ async function hostSteps(run: Run): Promise<void> {
 
   await run.step('confirm a pending booking request', async () => {
     await run.section(/^(Bookings|Buchungen)$/);
-    await page
-      .getByRole('radio', { name: /^Unconfirmed/ })
-      .or(page.getByRole('tab', { name: /^Unconfirmed/ }))
-      .first()
-      .click();
-    await run.settle();
+    await run.statusTab('Unconfirmed');
     await run.shot('host-unconfirmed');
     const pending = (await run.bookings()).filter(
-      (b) => b.status === 'pending' && Date.parse(b.startsAt) > Date.now()
+      (b) => b.status === 'pending'
     ).length;
     await page
       .getByRole('button', { name: /^Confirm$/ })
       .first()
       .click({ timeout: 10_000 });
     await run.waitForStore(
-      `Object.values(world.tables.sched_bookings).filter((b) => b.status === 'pending' && Date.parse(b.startsAt) > Date.now()).length === ${pending - 1}`,
+      `Object.values(world.tables.sched_bookings).filter((b) => b.status === 'pending').length === ${pending - 1}`,
       'the request confirmed'
     );
   });
 
   await run.step('cancel an upcoming booking', async () => {
-    await page
-      .getByRole('radio', { name: /^Upcoming/ })
-      .or(page.getByRole('tab', { name: /^Upcoming/ }))
-      .first()
-      .click();
-    await run.settle();
+    await run.statusTab('Upcoming');
     await run.shot('host-upcoming');
     const cancelled = (await run.bookings()).filter(
       (b) => b.status === 'cancelled'
@@ -394,12 +437,7 @@ async function hostSteps(run: Run): Promise<void> {
   });
 
   await run.step('record a guest no-show on a past booking', async () => {
-    await page
-      .getByRole('radio', { name: /^Past/ })
-      .or(page.getByRole('tab', { name: /^Past/ }))
-      .first()
-      .click();
-    await run.settle();
+    await run.statusTab('Past');
     await run.shot('host-past');
     const noShows = (await run.bookings()).filter(
       (b) => b.attendance === 'guestNoShow'
@@ -421,8 +459,16 @@ async function hostSteps(run: Run): Promise<void> {
     await run.section(/^(Insights|Auswertungen)$/);
     await page.waitForTimeout(800);
     await run.shot('host-insights');
-    const total = (await run.bookings()).length;
-    if (total < 100) throw new Error(`only ${total} bookings behind Insights`);
+    const all = await run.bookings();
+    if (all.length < 100)
+      throw new Error(`only ${all.length} bookings behind Insights`);
+    // The default range is the last seven days.
+    const recent = all.filter((booking) => {
+      const ended = Date.parse(booking.endsAt);
+      return ended <= Date.now() && ended > Date.now() - 7 * 86_400_000;
+    }).length;
+    if (recent < 5)
+      throw new Error(`only ${recent} bookings in the last seven days`);
   });
 
   await run.step('booking page', async () => {
@@ -489,6 +535,30 @@ async function guestSteps(run: Run): Promise<void> {
   await run.step('the guest reschedules past a public holiday', async () => {
     if (!receipt) throw new Error('no receipt');
     const before = (await run.bookings()).find((b) => b.email === email)!;
+    // Days off and public holidays of the link's schedule, from today on.
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Vienna',
+    }).format(new Date());
+    const daysOff = (
+      await run.store<string[]>(
+        `Object.values(world.tables.sched_profiles).find((p) => p.id === '${PROFILE_ID}').schedules[0].overrides.filter((o) => o.windows.length === 0).map((o) => o.date)`
+      )
+    )
+      .filter((date) => date >= today)
+      .sort();
+    if (!daysOff.length) throw new Error('the schedule has no day off ahead');
+    const offered = await page.evaluate(
+      async ([profile, slug, date]) => {
+        const reply = await window.fetch(
+          `https://demo.invalid/calendar/scheduling/public/${profile}/${slug}/slots?date=${date}&timeZone=Europe/Vienna`
+        );
+        return ((await reply.json()) as { slots: unknown[] }).slots.length;
+      },
+      [PROFILE_ID, run.text.intro, daysOff[0]!] as const
+    );
+    if (offered !== 0)
+      throw new Error(`${daysOff[0]} is a day off but offers ${offered} times`);
+
     await page.goto(receipt);
     await run.expectText(RECEIPT);
     await page
@@ -496,49 +566,84 @@ async function guestSteps(run: Run): Promise<void> {
         name: /^(Reschedule|Verschieben|Termin verschieben)$/,
       })
       .click();
-    await page.getByRole('button', { name: /^Date$/ }).click();
-    // Mariä Empfängnis, 8 December, is a holiday in Vienna.
-    const year = new Date(before.startsAt).getUTCFullYear();
-    const cells = page.locator(
-      '[data-corvu-calendar-celltrigger]:not([disabled])'
-    );
-    const holiday = cells.filter({ hasText: /^8$/ }).first();
-    const month = await page.locator('[data-date-picker-content]').innerText();
-    if (/(Dezember|December)/.test(month) && year === 2026) {
-      await holiday.click();
-      await run.expectText(/No available times on this date/);
-      await run.shot('guest-reschedule-holiday');
-      await page.getByRole('button', { name: /^Date$/ }).click();
-    }
-    const days = await cells.all();
-    let moved = false;
-    for (const day of days.slice(0, 40)) {
-      const label = (await day.innerText()).trim();
-      if (Number(label) <= new Date(before.startsAt).getUTCDate() + 2) continue;
-      await day.click();
-      await page.waitForTimeout(500);
-      const time = page.getByRole('button', { name: /^Time$/ });
-      if (!(await time.isVisible().catch(() => false))) {
-        await page.getByRole('button', { name: /^Date$/ }).click();
-        continue;
+    const dateButton = page.getByRole('button', { name: /^Date$/ });
+    const label = page.locator('[data-corvu-calendar-label]').first();
+    const cell = (day: number) =>
+      page
+        .locator('[data-corvu-calendar-celltrigger]:not([disabled])')
+        .filter({ hasText: new RegExp(`^${day}$`) })
+        .first();
+    const settled = async () => {
+      await page
+        .getByRole('status')
+        .filter({ hasText: /Checking availability/ })
+        .waitFor({ state: 'detached', timeout: 15_000 })
+        .catch(() => undefined);
+      await page.waitForTimeout(250);
+    };
+    // The picker opens on this month; later months are reached from it.
+    const months: string[] = [];
+    const openMonth = async (offset: number) => {
+      await dateButton.click();
+      await label.waitFor({ timeout: 10_000 });
+      let shown = months.indexOf((await label.innerText()).trim());
+      if (shown < 0) {
+        months[0] = (await label.innerText()).trim();
+        shown = 0;
       }
-      await time.click();
-      await page.getByRole('option').first().click();
-      await run.shot('guest-reschedule');
-      await page.getByRole('button', { name: /^Confirm new time$/ }).click();
-      moved = true;
-      break;
+      for (; shown < offset; shown++) {
+        await page.getByRole('button', { name: /^Go to next month$/ }).click();
+        await page.waitForTimeout(200);
+        months[shown + 1] = (await label.innerText()).trim();
+      }
+    };
+
+    const dayOff = daysOff.find(
+      (date) => date.slice(0, 7) === today.slice(0, 7)
+    );
+    if (dayOff) {
+      await openMonth(0);
+      await cell(Number(dayOff.slice(8))).click();
+      await settled();
+      await run.expectText(/No available times on this date/);
+      await run.shot('guest-reschedule-day-off');
+    }
+
+    const [year, month] = today.split('-').map(Number) as [number, number];
+    const earliest = Math.max(
+      Date.parse(before.startsAt) + 2 * 86_400_000,
+      Date.now()
+    );
+    let moved = false;
+    search: for (let offset = 0; offset < 3; offset++) {
+      const days = new Date(Date.UTC(year, month + offset, 0)).getUTCDate();
+      for (let day = 1; day <= days; day++) {
+        if (Date.UTC(year, month - 1 + offset, day) <= earliest) continue;
+        await openMonth(offset);
+        await cell(day).click();
+        await settled();
+        const confirm = page.getByRole('button', {
+          name: /^Confirm new time$/,
+        });
+        if (!(await confirm.isEnabled().catch(() => false))) continue;
+        await run.shot('guest-reschedule');
+        await confirm.click();
+        moved = true;
+        break search;
+      }
     }
     if (!moved) throw new Error('no later day had a free time');
     await run.waitForStore(
-      `Object.values(world.tables.sched_bookings).some((b) => b.email === '${email}' && b.rescheduleCount === ${before.rescheduleCount + 1} && b.startsAt !== '${before.startsAt}')`,
+      `Object.values(world.tables.sched_bookings).some((b) => b.email === '${email}' && b.rescheduleCount === ${before.rescheduleCount + 1})`,
       'the new time'
     );
     const after = (await run.bookings()).find((b) => b.email === email)!;
-    const event = await run.store<{ time?: { startsAt?: string } } | undefined>(
+    if (Date.parse(after.startsAt) <= Date.parse(before.startsAt))
+      throw new Error(`moved from ${before.startsAt} to ${after.startsAt}`);
+    const event = await run.store<{ sequence: number } | undefined>(
       `(world.tables.cal_events ?? {})['${after.calendarEventId}']`
     );
-    if (!event)
+    if (!event || event.sequence < 1)
       throw new Error('the calendar event did not move with the booking');
     await run.settle();
     await run.shot('guest-rescheduled');
