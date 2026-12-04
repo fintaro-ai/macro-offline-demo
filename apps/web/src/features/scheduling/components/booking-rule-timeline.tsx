@@ -35,8 +35,7 @@ export function BookingRuleTimeline(props: {
     );
   const describe = () => {
     if (!Number.isFinite(props.value)) return t('scheduling.setValue');
-    if (props.days)
-      return t('scheduling.amountDays', { count: props.value });
+    if (props.days) return t('scheduling.amountDays', { count: props.value });
     if (!Number.isInteger(props.value))
       return t('scheduling.amountMinutes', { count: props.value });
     return describeBookingValue(props.value, MINUTE_UNITS);

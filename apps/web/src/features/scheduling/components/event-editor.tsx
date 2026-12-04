@@ -423,7 +423,6 @@ export function EventEditor(props: EventEditorProps) {
                 value={props.draft.durationMinutes}
                 min={5}
                 max={480}
-                unit={t('scheduling.unitMin')}
                 units={MINUTE_UNITS}
                 sliderStep={15}
                 disabled={props.saving}

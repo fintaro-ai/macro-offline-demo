@@ -19,8 +19,8 @@ export function BookingValueSlider(props: {
   max: number;
   sliderMax?: number;
   sliderStep?: number;
-  unit: string;
-  units?: readonly BookingValueUnit[];
+  /** The units the value is described in; the first is the stored unit. */
+  units: readonly BookingValueUnit[];
   minLabel?: string;
   maxLabel?: string;
   zeroLabel?: string;
@@ -61,11 +61,7 @@ export function BookingValueSlider(props: {
         Number.isFinite(props.value) ? props.value : props.min
       )
     );
-  const units = () =>
-    props.units ?? [
-      { id: props.unit, label: props.unit, short: props.unit, factor: 1 },
-    ];
-  const describe = (value: number) => describeBookingValue(value, units());
+  const describe = (value: number) => describeBookingValue(value, props.units);
   const overflow = () => props.value > max();
   const maxLabel = () =>
     props.maxLabel ?? `${describe(max())}${max() < props.max ? '+' : ''}`;
@@ -73,9 +69,9 @@ export function BookingValueSlider(props: {
     if (overflow()) return `${describe(max())}+`;
     if (props.value === 0 && props.minLabel) return props.minLabel;
     if (
-      props.unit === 'min' &&
+      props.units[0]?.id === 'minutes' &&
       props.value >= 60 &&
-      units().some((unit) => unit.factor === 60)
+      props.units.some((unit) => unit.id === 'hours')
     ) {
       const hours = Math.floor(props.value / 60);
       const minutes = props.value % 60;
