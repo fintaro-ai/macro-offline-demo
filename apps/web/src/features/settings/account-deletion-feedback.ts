@@ -2,6 +2,7 @@ import type {
   AccountDeletionReason,
   AppEvents,
 } from '@app/lib/analytics/app-events';
+import { t } from '@app/lib/i18n';
 
 export const ACCOUNT_DELETION_FEEDBACK_MAX_LENGTH = 500;
 
@@ -9,23 +10,54 @@ export const ACCOUNT_DELETION_REASON_OPTIONS: ReadonlyArray<{
   value: AccountDeletionReason;
   label: string;
 }> = [
-  { value: 'not_using_enough', label: "I don't use Macro enough" },
-  { value: 'missing_features', label: "I'm missing features I need" },
-  { value: 'difficult_to_use', label: 'Macro is difficult to use' },
+  {
+    value: 'not_using_enough',
+    get label() {
+      return t('settingsAccount.reasonNotUsingEnough');
+    },
+  },
+  {
+    value: 'missing_features',
+    get label() {
+      return t('settingsAccount.reasonMissingFeatures');
+    },
+  },
+  {
+    value: 'difficult_to_use',
+    get label() {
+      return t('settingsAccount.reasonDifficultToUse');
+    },
+  },
   {
     value: 'bugs_or_performance',
-    label: "I've experienced bugs or performance issues",
+    get label() {
+      return t('settingsAccount.reasonBugsOrPerformance');
+    },
   },
-  { value: 'too_expensive', label: 'Macro is too expensive' },
+  {
+    value: 'too_expensive',
+    get label() {
+      return t('settingsAccount.reasonTooExpensive');
+    },
+  },
   {
     value: 'prefer_another_product',
-    label: 'I prefer another product',
+    get label() {
+      return t('settingsAccount.reasonPreferAnotherProduct');
+    },
   },
   {
     value: 'privacy_or_security_concerns',
-    label: 'I have privacy or security concerns',
+    get label() {
+      return t('settingsAccount.reasonPrivacyOrSecurity');
+    },
   },
-  { value: 'other', label: 'Other' },
+  {
+    value: 'other',
+    get label() {
+      return t('settingsAccount.reasonOther');
+    },
+  },
 ];
 
 export function buildAccountDeletionFeedbackPayload(

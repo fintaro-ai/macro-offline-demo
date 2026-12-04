@@ -1,4 +1,5 @@
 import { PLAN_BY_TIER, type PlanTier } from '@app/features/paywall/plans';
+import { t } from '@app/lib/i18n';
 import CaretRightIcon from '@icon/system/regular/caret-right.svg';
 import CreditCardIcon from '@icon/system/regular/credit-card.svg';
 import { Show } from 'solid-js';
@@ -20,11 +21,15 @@ export function CurrentPlanCard(props: {
         <IntegrationRow
           icon={<CreditCardIcon />}
           title={
-            <Show when={props.tier} fallback="Loading plan…">
-              {(tier) => `${PLAN_BY_TIER[tier()].name} plan`}
+            <Show when={props.tier} fallback={t('settingsAccount.loadingPlan')}>
+              {(tier) =>
+                t('settingsAccount.planName', {
+                  name: PLAN_BY_TIER[tier()].name,
+                })
+              }
             </Show>
           }
-          description="See your plan and billing details"
+          description={t('settingsAccount.planDescription')}
         >
           <CaretRightIcon class="size-4 text-ink-extra-muted" />
         </IntegrationRow>

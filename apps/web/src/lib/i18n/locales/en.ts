@@ -73,6 +73,7 @@ import routinesList from './en/routines-list';
 import runtimeSharing from './en/runtime-sharing';
 import searchOperators from './en/search-operators';
 import searchResults from './en/search-results';
+import settingsAccount from './en/settings-account';
 import settingsAppearance from './en/settings-appearance';
 import settingsBilling from './en/settings-billing';
 import settingsDock from './en/settings-dock';
@@ -81,6 +82,7 @@ import settingsEmail from './en/settings-email';
 import settingsLanguage from './en/settings-language';
 import settingsNativeApp from './en/settings-native-app';
 import settingsNav from './en/settings-nav';
+import settingsNotifications from './en/settings-notifications';
 import settingsShortcuts from './en/settings-shortcuts';
 import settingsTeams from './en/settings-teams';
 import shortcuts from './en/shortcuts';
@@ -101,6 +103,8 @@ import viewMenus from './en/view-menus';
  * `./en`; translations in `./<language>.ts` mirror these keys.
  */
 export default {
+  settingsNotifications,
+  settingsAccount,
   agentAutoArchive,
   agentCards,
   agentDashboards,
