@@ -542,7 +542,7 @@ export function useSendMessageMutation(
         },
         onError(error, vars, context) {
           console.error('failed to send message', error);
-          toast.failure('Failed to send message');
+          toast.failure(t('queryToasts.sendMessageFailed'));
           if (context?.insert) {
             rollbackInsertChannelMessage(vars.parent, context.insert);
           }
@@ -625,7 +625,7 @@ export function useDeleteMessageMutation(
         },
         onError(error, vars, context) {
           console.error('failed to delete message', error);
-          toast.failure('Failed to delete message');
+          toast.failure(t('queryToasts.deleteMessageFailed'));
           if (context) {
             rollbackDeleteMessage(vars.parent, context);
           }
@@ -776,7 +776,7 @@ export function usePatchMessageMutation(
         },
         onError(error, vars, context) {
           console.error('failed to update message', error);
-          toast.failure('Failed to update message');
+          toast.failure(t('queryToasts.updateMessageFailed'));
           if (context) {
             rollbackUpdateMessage(vars.parent, context);
           }
@@ -823,7 +823,7 @@ export function usePatchThreadMutation() {
     },
     onError: (_error, input, context) => {
       if (context?.previous) applyThreadState(input.parent, context.previous);
-      toast.failure('Could not update discussion');
+      toast.failure(t('queryToasts.updateDiscussionFailed'));
     },
   }));
 }
@@ -838,6 +838,6 @@ export function useDeleteThreadMutation() {
       applyThreadState(input.parent, state);
       return state;
     },
-    onError: () => toast.failure('Could not delete discussion'),
+    onError: () => toast.failure(t('queryToasts.deleteDiscussionFailed')),
   }));
 }

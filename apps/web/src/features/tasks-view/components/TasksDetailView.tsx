@@ -1,6 +1,7 @@
 import type { EntityDetailTarget } from '@app/components/entity-detail/entity-detail-target';
 import { useListNavigationHotkeys } from '@app/components/entity-detail/use-list-navigation-hotkeys';
 import { useListDetailNavigation } from '@app/components/list';
+import { t } from '@app/lib/i18n';
 import { useRouteParams } from '@app/lib/split-router';
 import { taskDetailRoute } from '@app/routes/routes';
 import { MarkdownDetailBreadcrumbItem } from '@block-md/component/MarkdownDetailBreadcrumbItem';
@@ -36,7 +37,7 @@ export function TasksDetailView(props: {
         : () => source.loadMoreGroup(groupId);
     },
     open: (task) => openTask({ id: task.id, fallbackName: task.name }),
-    onError: () => toast.failure('Unable to open the next or previous task'),
+    onError: () => toast.failure(t('tasksView.neighborFailed')),
   });
   useListNavigationHotkeys({
     scopeId: panel.splitHotkeyScope,

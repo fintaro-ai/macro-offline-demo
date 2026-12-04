@@ -6,6 +6,7 @@ import type {
   EmailThreadCommands,
   EmailThreadListNavigation,
 } from '@app/features/email-thread/context/email-thread-context';
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import type { EntityData } from '@entity';
 import type { Accessor } from 'solid-js';
@@ -44,7 +45,7 @@ export function useEmailDetailListNavigation(
       if (row) list.focus.set(row.id, { reason: 'programmatic' });
       openThread(thread, { replace: true });
     },
-    onError: () => toast.failure('Unable to open the next or previous email'),
+    onError: () => toast.failure(t('mailView.neighborFailed')),
   });
 
   return {

@@ -1,4 +1,5 @@
 import { MobileFilterDrawer, ViewSidebar } from '@app/components/view-shell';
+import { t } from '@app/lib/i18n';
 import { inboxIconProps } from '@core/component/inboxIcon';
 import { UserIcon, type UserIconSize } from '@core/component/UserIcon';
 import { useAddInboxFlow } from '@core/email-link';
@@ -129,10 +130,10 @@ function useInboxSelection() {
     label: () => {
       const sole = selectedOption();
       if (sole) return sole.label;
-      if (isAll()) return 'All inboxes';
+      if (isAll()) return t('mailView.allInboxes');
       const count = state.inboxIds?.length ?? 0;
-      if (count === 0) return 'No inboxes';
-      return count === 1 ? '1 inbox' : `${count} inboxes`;
+      if (count === 0) return t('mailView.noInboxes');
+      return t('mailView.inboxCount', { count });
     },
   };
 }
@@ -168,16 +169,24 @@ function InboxAvatar(props: {
 function InboxOptionLabel(props: { option: InboxOption }) {
   const title = () =>
     props.option.aliasOf
-      ? `${props.option.label}, alias of ${props.option.aliasOf}`
+      ? t('mailView.aliasTitle', {
+          label: props.option.label,
+          inbox: props.option.aliasOf,
+        })
       : props.option.label;
   return (
     <span class="flex min-w-0 flex-1 items-baseline gap-1.5" title={title()}>
       <span class="truncate">{props.option.label}</span>
       <Show when={props.option.aliasAddress}>
         <span class="shrink-0 text-xs text-ink-muted">
-          Alias
+          {t('mailView.alias')}
           <Show when={props.option.aliasOf}>
-            {(inbox) => <span class="sr-only"> of {inbox()}</span>}
+            {(inbox) => (
+              <span class="sr-only">
+                {' '}
+                {t('mailView.aliasOf', { inbox: inbox() })}
+              </span>
+            )}
           </Show>
         </span>
       </Show>
@@ -218,8 +227,8 @@ function InboxAccountGroup(props: {
   return (
     <ViewSidebar.Section
       id="accounts"
-      label="Accounts"
-      aria-label="Email accounts"
+      label={t('mailView.accounts')}
+      aria-label={t('mailView.emailAccounts')}
       pinned
       class={cn(
         'shrink-0 rounded-xl border border-edge-button bg-control not-touch:elevated p-1',
@@ -228,7 +237,7 @@ function InboxAccountGroup(props: {
     >
       <ViewSidebar.SectionHeader>
         <h2 class="px-2 pt-1 pb-1.5 text-xs font-medium text-ink-muted">
-          Accounts
+          {t('mailView.accounts')}
         </h2>
       </ViewSidebar.SectionHeader>
       <Dropdown placement="bottom-start">
@@ -236,7 +245,7 @@ function InboxAccountGroup(props: {
           variant="ghost"
           size="md"
           disabled={selection.options().length === 0}
-          aria-label={`Select inbox: ${label()}`}
+          aria-label={t('mailView.selectInbox', { inbox: label() })}
           title={label()}
           class="w-full min-w-0 justify-start gap-2 rounded-lg px-2 text-ink"
         >
@@ -268,7 +277,7 @@ function InboxAccountGroup(props: {
                   value={ALL_INBOXES_ID}
                   icon={<AllInboxesAvatar options={selection.options()} />}
                 >
-                  All inboxes
+                  {t('mailView.allInboxes')}
                 </InboxRadioItem>
               </Show>
               <For each={selection.options()}>
@@ -293,7 +302,7 @@ function InboxAccountGroup(props: {
           onClick={selection.addInbox}
         >
           <PlusIcon class="size-4" />
-          Connect another account
+          {t('mailView.connectAnotherAccount')}
         </Button>
       </div>
     </ViewSidebar.Section>
@@ -310,7 +319,7 @@ function InboxAccountList(props: {
       class={cn('flex shrink-0 flex-col gap-(--sidebar-row-gap)', props.class)}
     >
       <ViewSidebar.Nav
-        aria-label="Inboxes"
+        aria-label={t('mailView.inboxes')}
         class="max-h-[calc(4*var(--sidebar-row-height)+3*var(--sidebar-row-gap))] overflow-y-auto overscroll-none touch:max-h-[calc(11rem+3*var(--sidebar-row-gap))]"
       >
         <Show when={selection.hasMultipleInboxes()}>
@@ -327,7 +336,7 @@ function InboxAccountList(props: {
                 <CheckIcon class="size-4 text-accent" />
               </Show>
             </ViewSidebar.Icon>
-            <span class="truncate">All inboxes</span>
+            <span class="truncate">{t('mailView.allInboxes')}</span>
           </ViewSidebar.Item>
         </Show>
         <For each={selection.options()}>
@@ -396,7 +405,9 @@ export function EmailInboxFilter(props: { class?: string }) {
             <Dropdown.Trigger
               variant="ghost"
               size="sm"
-              aria-label={`Switch inbox: ${selected().label}`}
+              aria-label={t('mailView.switchInbox', {
+                inbox: selected().label,
+              })}
               class="max-w-[min(16rem,30cqw)] text-sm font-semibold tracking-[-0.03em] text-ink @max-[720px]/view-shell:h-8 @max-[480px]/view-shell:max-w-[min(16rem,60cqw)]"
             >
               <span class="truncate">{selected().label}</span>
@@ -415,7 +426,7 @@ export function EmailInboxFilter(props: { class?: string }) {
                     value={ALL_INBOXES_ID}
                     icon={<AllInboxesAvatar options={selection.options()} />}
                   >
-                    All inboxes
+                    {t('mailView.allInboxes')}
                   </InboxRadioItem>
                   <For each={selection.options()}>
                     {(option) => (
@@ -461,7 +472,7 @@ export function EmailInboxMenu(props: { class?: string; grouped?: boolean }) {
           as={props.grouped ? ButtonGroup.Button : Button}
           variant="ghost"
           size="icon-md"
-          aria-label={`Inbox: ${selection.label()}`}
+          aria-label={t('mailView.inboxNamed', { inbox: selection.label() })}
           tooltip={selection.label()}
           class={cn('shrink-0', props.class)}
         >
@@ -484,7 +495,7 @@ export function EmailInboxMenu(props: { class?: string; grouped?: boolean }) {
                 value={ALL_INBOXES_ID}
                 icon={<AllInboxesAvatar options={selection.options()} />}
               >
-                All inboxes
+                {t('mailView.allInboxes')}
               </InboxRadioItem>
               <For each={selection.options()}>
                 {(option) => (
@@ -548,7 +559,7 @@ export function EmailInboxDrawerSection(props: { value: string }) {
     <Show when={selection.hasMultipleInboxes()}>
       <MobileFilterDrawer.Section
         value={props.value}
-        label="Inbox"
+        label={t('mailView.inbox')}
         activeCount={selection.isAll() ? 0 : 1}
       >
         <div role="group" aria-label="Inbox">
@@ -558,7 +569,7 @@ export function EmailInboxDrawerSection(props: { value: string }) {
             onChange={selection.selectAll}
             icon={<TrayIcon class="size-4" />}
           >
-            All inboxes
+            {t('mailView.allInboxes')}
           </MobileFilterDrawer.Option>
           <For each={selection.options()}>
             {(option) => (

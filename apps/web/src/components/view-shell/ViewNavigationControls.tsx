@@ -44,11 +44,11 @@ export function ViewSidebarToggle(props: {
   const label = () =>
     ws?.aside.isSheet()
       ? props.action === 'expand'
-        ? 'Show sidebar'
-        : 'Hide sidebar'
+        ? t('common.showSidebar')
+        : t('common.hideSidebar')
       : props.action === 'expand'
-        ? 'Show navigation'
-        : 'Hide navigation';
+        ? t('common.showNavigation')
+        : t('common.hideNavigation');
   // A touch sheet or overlay closes from its backdrop; it shows no Hide.
   const dismissesFromBackdrop = () =>
     ws?.aside.isSheet() || (isTouchDevice() && ws?.aside.isOverlay());

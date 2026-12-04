@@ -393,7 +393,7 @@ export function useDeleteEntityPropertyMutation(
         },
         onError(error, variables) {
           console.error('Failed to delete property', error);
-          toast.failure('Failed to delete property');
+          toast.failure(t('queryToasts.deletePropertyFailed'));
           return invalidatePropertiesForEntity(
             variables.entityType,
             variables.entityId
@@ -436,7 +436,7 @@ export function useAddEntityPropertyMutation(
     },
     onError: async (error, variables, context) => {
       console.error('Failed to add property', error);
-      toast.failure('Failed to add property');
+      toast.failure(t('queryToasts.addPropertyFailed'));
       await invalidatePropertiesForEntity(
         variables.entityType,
         variables.entityId
@@ -578,8 +578,8 @@ export function useBulkUpdateEntityPropertyOptionsMutation(
           console.error('Failed to update tags', error);
           toast.failure(
             thrownResultErrorHasCode(error, 'FORBIDDEN')
-              ? 'Edit permissions are required to update tags'
-              : 'Failed to update tags'
+              ? t('queryToasts.tagsPermissionRequired')
+              : t('queryToasts.updateTagsFailed')
           );
           return invalidatePropertiesForEntity(
             variables.entityType,
@@ -729,7 +729,7 @@ async function reportBulkPropertySaveFailure(
       : undefined;
   if (!blockedError) {
     Telemetry.error(error, { surface: 'task-properties' });
-    toast.failure('Failed to save properties');
+    toast.failure(t('queryToasts.savePropertiesFailed'));
     return;
   }
   const item = variables.properties.find(

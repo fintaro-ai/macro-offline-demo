@@ -25,64 +25,60 @@ const EMAIL_DOCS_URL = `${DOCS_BASE}/product/email`;
 function tabCopy(tab: EmailTab): { title: string; description: string } {
   return match(tab)
     .with('important', () => ({
-      title: 'Inbox zero',
-      description:
-        "You're all caught up. New email will appear here as it arrives.",
+      title: t('mailView.emptySignalTitle'),
+      description: t('mailView.emptySignalBody'),
     }))
     .with('noise', () => ({
-      title: 'No noise',
-      description:
-        'Low-priority email like newsletters and notifications collects here. Nothing to clear right now.',
+      title: t('mailView.emptyNoiseTitle'),
+      description: t('mailView.emptyNoiseBody'),
     }))
     .with('favorites', () => ({
-      title: 'No favorite emails',
-      description: 'Star an email to keep it here for easy access.',
+      title: t('mailView.emptyFavoritesTitle'),
+      description: t('mailView.emptyFavoritesBody'),
     }))
     .with('sent', () => ({
-      title: 'No sent email',
-      description: 'Email you send will appear here.',
+      title: t('mailView.emptySentTitle'),
+      description: t('mailView.emptySentBody'),
     }))
     .with('scheduled', () => ({
-      title: 'No scheduled email',
-      description: 'Email you schedule to send later will appear here.',
+      title: t('mailView.emptyScheduledTitle'),
+      description: t('mailView.emptyScheduledBody'),
     }))
     .with('reminders', () => ({
-      title: 'No email reminders',
-      description: 'Use Remind me on an email to return to it later.',
+      title: t('mailView.emptyRemindersTitle'),
+      description: t('mailView.emptyRemindersBody'),
     }))
     .with('calendar', () => ({
-      title: 'No calendar email',
-      description: 'Invitations and event updates will appear here.',
+      title: t('mailView.emptyCalendarTitle'),
+      description: t('mailView.emptyCalendarBody'),
     }))
     .with('drafts', () => ({
-      title: 'No drafts',
-      description: "Email you start but haven't sent will appear here.",
+      title: t('mailView.emptyDraftsTitle'),
+      description: t('mailView.emptyDraftsBody'),
     }))
     .with('shared', () => ({
-      title: 'No shared email',
-      description: 'Threads teammates share with you will appear here.',
+      title: t('mailView.emptySharedTitle'),
+      description: t('mailView.emptySharedBody'),
     }))
     .with('archived', () => ({
-      title: 'No archived email',
-      description: 'Email you archive will appear here.',
+      title: t('mailView.emptyArchivedTitle'),
+      description: t('mailView.emptyArchivedBody'),
     }))
     .with('focus', () => ({
-      title: "You're caught up",
-      description: `Email worth your attention from the last ${FOCUS_WINDOW_DAYS} days appears here.`,
+      title: t('mailView.emptyFocusTitle'),
+      description: t('mailView.emptyFocusBody', { count: FOCUS_WINDOW_DAYS }),
     }))
     .with('spam', () => ({
-      title: 'No spam',
-      description:
-        'Email marked as spam or junk in your connected inboxes appears here.',
+      title: t('mailView.emptySpamTitle'),
+      description: t('mailView.emptySpamBody'),
     }))
     .with('trash', () => ({
-      title: 'Trash is empty',
-      description:
-        'Deleted email from your connected inboxes appears here until it is permanently removed.',
+      title: t('mailView.emptyTrashTitle'),
+      description: t('mailView.emptyTrashBody'),
     }))
     .with('all', () => ({
-      title: 'No email yet',
-      description: 'Everything in your inbox will appear here as it arrives.',
+      title: t('mailView.emptyAllTitle'),
+      description: t('mailView.emptyAllBody'),
     }))
     .exhaustive();
 }
@@ -193,10 +189,10 @@ export function EmailEmptyState(props: {
         <EmptyStatePanel
           centered
           graphic={EmptyStateInboxTrayGraphic}
-          title="No inboxes selected"
-          description="Pick at least one inbox to see its email."
+          title={t('mailView.noInboxesTitle')}
+          description={t('mailView.noInboxesBody')}
           primaryAction={{
-            label: 'Show all inboxes',
+            label: t('mailView.showAllInboxes'),
             onClick: () => setInboxIds(undefined),
           }}
         />
@@ -209,13 +205,16 @@ export function EmailEmptyState(props: {
             graphic={EmptyStateNoSearchMatchGraphic}
             title={
               searchedView()
-                ? `No results for "${search()}" in ${searchedView()}`
-                : `No results for "${search()}"`
+                ? t('mailView.noResultsIn', {
+                    search: search(),
+                    view: searchedView() ?? '',
+                  })
+                : t('mailView.noResults', { search: search() })
             }
             description={
               searchedView()
-                ? 'Search all mail by removing the filter, or try a different query.'
-                : 'Search covers subjects, senders, and message content in all mail except Spam and Trash. Try a different query.'
+                ? t('mailView.noResultsInBody')
+                : t('mailView.noResultsBody')
             }
             documentationUrl={`${DOCS_BASE}/product/search`}
           />
@@ -226,8 +225,8 @@ export function EmailEmptyState(props: {
         <EmptyStatePanel
           centered
           graphic={EmptyStateNoFilterMatchGraphic}
-          title="No email matching the filters"
-          description="Try adjusting or clearing your filters to see more results."
+          title={t('mailView.noFilterMatchTitle')}
+          description={t('mailView.noFilterMatchBody')}
         >
           <FilteredHiddenBanner
             hasHiddenItems={false}
@@ -288,7 +287,7 @@ export function EmailEmptyState(props: {
             primaryAction={
               state.tab === 'focus'
                 ? {
-                    label: 'See the rest of your inbox',
+                    label: t('mailView.seeRestOfInbox'),
                     onClick: () => setTab('important'),
                   }
                 : undefined

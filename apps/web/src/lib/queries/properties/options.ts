@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { createLiveQuery } from '@graphql-cache/solid/create-live-query';
 import type { AddPropertyOptionRequest } from '@service-properties/generated/schemas/addPropertyOptionRequest';
@@ -85,9 +86,9 @@ type DeletePropertyOptionParams = {
   optionId: string;
 };
 
-const updateFailed = () => toast.failure('Failed to update option');
-const deleteFailed = () => toast.failure('Failed to delete option');
-const addFailed = () => toast.failure('Failed to add option');
+const updateFailed = () => toast.failure(t('queryToasts.updateOptionFailed'));
+const deleteFailed = () => toast.failure(t('queryToasts.deleteOptionFailed'));
+const addFailed = () => toast.failure(t('queryToasts.addOptionFailed'));
 
 export function useUpdatePropertyOptionMutation(
   callbacks?: CatalogMutationCallbacks<void, UpdatePropertyOptionParams>

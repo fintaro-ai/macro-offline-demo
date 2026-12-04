@@ -35,12 +35,18 @@ import type {
 export const IMPORT_CATEGORIES: Record<ImportCategory, ImportCategoryConfig> = {
   files: {
     category: 'files',
-    headline: 'Bring your files to Macro',
-    pitch:
-      'Import docs and files from Notion, Google Drive, Dropbox, and more.',
-    action: 'Import files',
-    dialogDescription:
-      'Connect an app, then pick what to bring into your Drive with the agent.',
+    get headline() {
+      return t('connectorImport.filesHeadline');
+    },
+    get pitch() {
+      return t('connectorImport.filesPitch');
+    },
+    get action() {
+      return t('connectorImport.filesAction');
+    },
+    get dialogDescription() {
+      return t('connectorImport.filesDialog');
+    },
     items: 'documents and files',
     destination: 'my Macro Drive',
     providers: [
@@ -93,12 +99,18 @@ export const IMPORT_CATEGORIES: Record<ImportCategory, ImportCategoryConfig> = {
   },
   tasks: {
     category: 'tasks',
-    headline: 'Bring your tasks to Macro',
-    pitch:
-      'Import issues and tasks from Linear, Jira, Asana, GitHub, and more.',
-    action: 'Import tasks',
-    dialogDescription:
-      'Connect an app, then pick which tasks to bring over with the agent.',
+    get headline() {
+      return t('connectorImport.tasksHeadline');
+    },
+    get pitch() {
+      return t('connectorImport.tasksPitch');
+    },
+    get action() {
+      return t('connectorImport.tasksAction');
+    },
+    get dialogDescription() {
+      return t('connectorImport.tasksDialog');
+    },
     items: 'issues and tasks',
     destination: 'Macro tasks',
     providers: [
@@ -190,12 +202,18 @@ export const IMPORT_CATEGORIES: Record<ImportCategory, ImportCategoryConfig> = {
   },
   channels: {
     category: 'channels',
-    headline: 'Create or import channels',
-    pitch:
-      'Import Slack channels and members, with or without message history.',
-    action: 'Import from Slack',
-    dialogDescription:
-      'Connect Slack to pick channels with the agent, or upload an export to bring history.',
+    get headline() {
+      return t('connectorImport.channelsHeadline');
+    },
+    get pitch() {
+      return t('connectorImport.channelsPitch');
+    },
+    get action() {
+      return t('connectorImport.channelsAction');
+    },
+    get dialogDescription() {
+      return t('connectorImport.channelsDialog');
+    },
     items: 'channels',
     destination: 'Macro channels',
     providers: [

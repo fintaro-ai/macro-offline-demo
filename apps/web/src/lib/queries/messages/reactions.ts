@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { type MutationCallbacks, withCallbacks } from '@queries/utils';
 import type { CountedReaction } from '@service-storage/generated/schemas/countedReaction';
@@ -251,7 +252,7 @@ export function useAddReactionMutation(
         },
         onError(error, vars, context) {
           console.error('failed to add reaction', error);
-          toast.failure('Failed to add reaction');
+          toast.failure(t('queryToasts.addReactionFailed'));
           if (context) {
             rollbackAddReaction(vars.parent, context);
           }
@@ -321,7 +322,7 @@ export function useRemoveReactionMutation(
         },
         onError(error, vars, context) {
           console.error('failed to remove reaction', error);
-          toast.failure('Failed to remove reaction');
+          toast.failure(t('queryToasts.removeReactionFailed'));
           if (context) {
             rollbackRemoveReaction(vars.parent, context);
           }

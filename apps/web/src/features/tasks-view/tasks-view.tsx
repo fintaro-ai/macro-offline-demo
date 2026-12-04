@@ -154,7 +154,7 @@ function ImportLinearAction() {
     <ViewTourAction
       onClick={() => openWithSplit({ type: 'component', id: 'import-linear' })}
     >
-      Import from Linear
+      {t('tasksView.importFromLinear')}
     </ViewTourAction>
   );
 }

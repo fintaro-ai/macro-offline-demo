@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useInfiniteScrollSentinel } from '@app/lib/primitives/infinite-scroll-sentinel';
 import SpinnerIcon from '@icon/system/regular/spinner.svg';
 import { Button } from '@ui';
@@ -34,9 +35,9 @@ export function TaskListContinuationRow(props: {
           when={props.failed}
           fallback={<SpinnerIcon class="size-4 animate-spin" />}
         >
-          <span>Couldn’t load more tasks.</span>
+          <span>{t('tasksView.loadMoreFailed')}</span>
           <Button variant="secondary" size="xs" onClick={props.onLoad}>
-            Retry
+            {t('common.retry')}
           </Button>
         </Show>
       </div>

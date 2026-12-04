@@ -1,4 +1,5 @@
 import { supportsEntityAppearance } from '@app/features/entity-appearance/core/appearance';
+import { t } from '@app/lib/i18n';
 import { URL_PARAMS as CHANNEL_PARAMS } from '@block-channel/constants';
 import {
   EntityIcon as CoreEntityIcon,
@@ -135,18 +136,22 @@ export function usePropertyEntityDisplay(
     return !previewItem || previewItem.loading;
   });
 
-  const loadingName = () => options?.loadingName?.() || 'Loading...';
+  const loadingName = () =>
+    options?.loadingName?.() || t('tasksView.loadingName');
 
   const name = createMemo(() =>
     match(entityType())
       .with('INITIATIVE', () => {
         const source = projectSource();
-        if (!source) return 'Project';
+        if (!source) return t('tasksView.projectPlaceholder');
         if (source.isPending) return loadingName();
-        return (!source.isError && source.data?.name) || 'Project unavailable';
+        return (
+          (!source.isError && source.data?.name) ||
+          t('tasksView.projectUnavailable')
+        );
       })
       .with('USER', () => user.name())
-      .with('CHANNEL', () => channelName() || 'Channel')
+      .with('CHANNEL', () => channelName() || t('tasksView.channelPlaceholder'))
       .otherwise(() => {
         const item = preview();
         if (!item || item.loading) return loadingName();

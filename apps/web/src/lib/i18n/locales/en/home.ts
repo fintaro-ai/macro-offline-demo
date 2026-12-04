@@ -44,4 +44,31 @@ export default {
   filterProjects: 'Projects',
   filterGithub: 'GitHub',
   filterCalendar: 'Calendar',
+  // List and sections
+  loadFailed: 'Home couldn’t be loaded.',
+  tryAgain: 'Try again',
+  location: 'Home location',
+  channelLocation: 'Channel location',
+  selectNotification: 'Select a notification to open it here.',
+  sectionFailed: 'Something went wrong',
+  sectionFailedNamed: 'Failed to load {{title}}',
+  sectionFailedBody:
+    'We couldn’t load this section. Try again, or view details if the issue continues.',
+  showDetails: 'Show details',
+  hideDetails: 'Hide details',
+  // Composer tips
+  tips: 'Tips',
+  tipMentionTitle: '@mention anything',
+  tipMentionBody:
+    'Attach files, documents, emails & more as context for the AI',
+  tipBackgroundTitle: 'Send in the background',
+  tipBackgroundBefore: 'Press',
+  tipBackgroundAfter: 'to send and get notified when the AI responds',
+  tipToolsTitle: 'Connect your tools',
+  tipToolsBody: 'Give the agent access to Linear, Notion, PostHog & more',
+  tipAgentsTitle: 'Connect your own agents',
+  tipAgentsBody:
+    'Use Macro as a tool from Claude Code, Cursor, or any MCP client',
+  tipLearnTitle: 'Learn about the agent',
+  tipLearnBody: 'What it can do and how to get the most out of it',
 };

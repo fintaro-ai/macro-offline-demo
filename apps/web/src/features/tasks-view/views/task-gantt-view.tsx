@@ -2,6 +2,7 @@ import type { GanttCreation } from '@app/components/gantt/create-gantt-creation'
 import { Gantt } from '@app/components/gantt/gantt';
 import { deriveGanttRange } from '@app/components/gantt/gantt-date';
 import type { SoupLoadMoreRow } from '@app/features/soup';
+import { t } from '@app/lib/i18n';
 import { useInfiniteScrollSentinel } from '@app/lib/primitives/infinite-scroll-sentinel';
 import { UserIcon } from '@core/component/UserIcon';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -60,12 +61,12 @@ function GanttContinuation(props: {
       fallback={
         <span class="flex items-center gap-1.5 px-2 text-ink-muted">
           <SpinnerIcon class="size-3 animate-spin" />
-          Loading tasks…
+          {t('tasksView.loadingTasks')}
         </span>
       }
     >
       <Button size="sm" variant="ghost" onClick={() => props.onLoad()}>
-        Retry loading tasks
+        {t('tasksView.retryLoading')}
       </Button>
     </Show>
   );
@@ -134,7 +135,7 @@ export function TaskGanttView(props: {
           <div class="grid flex-1 place-items-center text-ink-muted">
             <SpinnerIcon
               aria-hidden={false}
-              aria-label="Loading timeline"
+              aria-label={t('tasksView.loadingTimeline')}
               class="size-5 animate-spin"
             />
           </div>
@@ -144,26 +145,26 @@ export function TaskGanttView(props: {
             role="alert"
             class="flex flex-1 flex-col items-center justify-center gap-3 text-sm text-ink-muted"
           >
-            Tasks couldn’t be loaded.
+            {t('tasksView.loadFailed')}
             <Button
               variant="ghost"
               onClick={() =>
                 fireAndForget(props.source.refresh?.(), 'tasks-view')
               }
             >
-              Try again
+              {t('tasksView.tryAgain')}
             </Button>
           </div>
         </Match>
         <Match when={!props.source.items().length && !props.onCreate}>
           <div class="grid flex-1 place-items-center text-sm text-ink-muted">
-            No matching tasks
+            {t('tasksView.noMatchingTasks')}
           </div>
         </Match>
         <Match when={true}>
           <Show when={error()}>
             <p role="status" class="px-3 py-2 text-xs text-ink-muted">
-              Could not refresh tasks. Showing the last loaded timeline.
+              {t('tasksView.timelineStale')}
             </p>
           </Show>
           <Gantt.Root range={range()} labelWidth={0} hours={props.startDates}>

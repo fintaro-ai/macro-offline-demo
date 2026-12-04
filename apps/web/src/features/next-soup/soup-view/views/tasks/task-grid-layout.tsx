@@ -4,6 +4,7 @@ import {
   PriorityCollapseOverflowSensor,
 } from '@app/components/priority-collapse/PriorityCollapseOverflowSensor';
 import { useMaybeSoupView } from '@app/features/next-soup/soup-view/soup-view-context';
+import { t } from '@app/lib/i18n';
 import {
   Entity,
   type EntityData,
@@ -41,6 +42,7 @@ import {
   TASK_GRID_TEMPLATE_COLUMNS_WIDE,
   TASK_GRID_TEMPLATE_COLUMNS_WIDE_NO_INDICATOR,
   type TaskGridColumn,
+  taskColumnName,
 } from './task-grid-template';
 
 const EPOCH = new Date(0).toISOString();
@@ -54,7 +56,7 @@ function buildStubProperty(col: TaskGridColumn): Property {
     id: `pending:${col.defId}`,
     definition: {
       id: col.defId,
-      display_name: col.label,
+      display_name: taskColumnName(col),
       data_type: col.dataType,
       is_metadata: false,
       is_multi_select: col.isMultiSelect,
@@ -233,7 +235,10 @@ export function TaskGridLayout(props: LayoutProps) {
           class="hidden @min-[1221px]/u-list:flex min-w-0 overflow-hidden ph-no-capture"
         >
           <Badge variant="ghost" size="sm" class="max-w-full gap-1.5">
-            <OwnerLabel ownerId={props.entity.ownerId} viewerLabel="Me" />
+            <OwnerLabel
+              ownerId={props.entity.ownerId}
+              viewerLabel={t('tasksView.ownerMe')}
+            />
           </Badge>
         </Entity.Slot>
 

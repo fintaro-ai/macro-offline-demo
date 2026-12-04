@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { ENABLE_INBOX_SYNC_STATUS } from '@core/constant/featureFlags';
 import { refetchProfilePicture } from '@core/signal/profilePicture';
@@ -102,7 +103,7 @@ export function handleRefreshEmail(payload: unknown): void {
       clearBackfillProgress(event.link_id);
       invalidateEmailLinks();
       if (ENABLE_INBOX_SYNC_STATUS) {
-        toast.failure('Inbox sync failed');
+        toast.failure(t('queryToasts.inboxSyncFailed'));
       }
     }
     return;
@@ -120,7 +121,7 @@ export function handleRefreshEmail(payload: unknown): void {
       clearBackfillProgress(event.link_id);
       invalidateEmailLinks();
       if (ENABLE_INBOX_SYNC_STATUS) {
-        toast.success('Inbox synced');
+        toast.success(t('queryToasts.inboxSynced'));
       }
     } else {
       setBackfillProgress(

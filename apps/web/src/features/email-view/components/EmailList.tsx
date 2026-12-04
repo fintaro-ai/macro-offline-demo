@@ -739,7 +739,7 @@ export function EmailList(props: EmailListProps) {
           props.ref?.(element);
         }}
         role="grid"
-        aria-label="Email"
+        aria-label={t('mailView.list')}
         aria-multiselectable="true"
         aria-activedescendant={list.focus.key()}
         tabIndex={0}
@@ -808,7 +808,7 @@ export function EmailList(props: EmailListProps) {
                 >
                   <SpinnerIcon
                     aria-hidden={false}
-                    aria-label="Loading email"
+                    aria-label={t('mailView.loading')}
                     class="size-5 animate-spin"
                   />
                 </div>
@@ -824,7 +824,7 @@ export function EmailList(props: EmailListProps) {
                   }}
                   class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto text-sm text-ink-muted touch:pt-(--mobile-content-inset-top) touch:pb-(--mobile-content-inset-bottom)"
                 >
-                  <span>Email couldn’t be loaded.</span>
+                  <span>{t('mailView.loadFailed')}</span>
                   <Button
                     variant="secondary"
                     size="sm"
@@ -832,7 +832,7 @@ export function EmailList(props: EmailListProps) {
                       fireAndForget(source.refresh(), 'email-view')
                     }
                   >
-                    Try again
+                    {t('mailView.tryAgain')}
                   </Button>
                 </div>
               </Match>

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { useIsAuthenticated, useUserId } from '@core/context/user';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -143,12 +144,12 @@ function _useCreateTeamMutation(callbacks?: CreateTeamCallbacks) {
       {
         onSuccess: () => {
           invalidateUserTeams();
-          toast.success('Team created');
+          toast.success(t('queryToasts.teamCreated'));
         },
 
         onError: (error) => {
           console.error('Failed to create team', error);
-          toast.failure('Failed to create team');
+          toast.failure(t('queryToasts.createTeamFailed'));
         },
       },
       callbacks
@@ -224,12 +225,12 @@ export function usePatchTeamMutation(callbacks?: PatchTeamCallbacks) {
           }
           fireAndForget(invalidateTeam(teamId), 'team-settings');
           invalidateUserTeams();
-          toast.success('Team updated');
+          toast.success(t('queryToasts.teamUpdated'));
         },
 
         onError: (error) => {
           console.error('Failed to update team', error);
-          toast.failure('Failed to update team');
+          toast.failure(t('queryToasts.updateTeamFailed'));
         },
       },
       callbacks
@@ -296,8 +297,10 @@ export function useToggleAutoJoinDomainMutation(
           invalidateUserTeams();
           toast.success(
             data.auto_join_domain
-              ? `Auto-join enabled for @${data.auto_join_domain}`
-              : 'Auto-join disabled'
+              ? t('queryToasts.autoJoinOnFor', {
+                  domain: data.auto_join_domain,
+                })
+              : t('queryToasts.autoJoinOff')
           );
         },
 
@@ -306,7 +309,7 @@ export function useToggleAutoJoinDomainMutation(
           toast.failure(
             isGenericDomainError(error)
               ? error.message
-              : 'Failed to update auto-join'
+              : t('queryToasts.autoJoinFailed')
           );
         },
       },
@@ -361,14 +364,14 @@ export function useToggleNonAdminInvitesMutation(
           invalidateUserTeams();
           toast.success(
             data.allow_non_admin_invites
-              ? 'All members can now invite'
-              : 'Inviting is now limited to admins'
+              ? t('queryToasts.allMembersInvite')
+              : t('queryToasts.adminsOnlyInvite')
           );
         },
 
         onError: (error) => {
           console.error('Failed to toggle member invites', error);
-          toast.failure('Failed to update member invites');
+          toast.failure(t('queryToasts.memberInvitesFailed'));
         },
       },
       callbacks
@@ -411,12 +414,12 @@ export function useDeleteTeamMutation(callbacks?: DeleteTeamCallbacks) {
 
         onSuccess: () => {
           invalidateUserTeams();
-          toast.success('Team deleted');
+          toast.success(t('queryToasts.teamDeleted'));
         },
 
         onError: (error, _args, context) => {
           console.error('Failed to delete team', error);
-          toast.failure('Failed to delete team');
+          toast.failure(t('queryToasts.deleteTeamFailed'));
 
           if (context?.previousTeams) {
             queryClient.setQueryData(
@@ -547,13 +550,15 @@ export function useCreateTeamWithInvitesMutation(
           invalidateUserTeams();
           const hasInvites = invites && invites.length > 0;
           toast.success(
-            hasInvites ? 'Team created and invitations sent' : 'Team created'
+            hasInvites
+              ? t('queryToasts.teamCreatedInvited')
+              : t('queryToasts.teamCreated')
           );
         },
 
         onError: (error, _args, context) => {
           console.error('Failed to create team', error);
-          toast.failure('Failed to create team');
+          toast.failure(t('queryToasts.createTeamFailed'));
 
           if (context?.previousTeams) {
             queryClient.setQueryData(

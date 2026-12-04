@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { SYSTEM_PROPERTY_IDS } from '@property/constants';
 import { DataType } from '@service-storage/generated/schemas/dataType';
 import { EntityType } from '@service-storage/generated/schemas/entityType';
@@ -75,3 +76,14 @@ export const TASK_GRID_TEMPLATE_AREAS_WIDE_NO_INDICATOR = `"content ${TASK_GRID_
 
 /** @deprecated Use TASK_GRID_TEMPLATE_AREAS_NARROW or TASK_GRID_TEMPLATE_AREAS_WIDE */
 const _TASK_GRID_TEMPLATE_AREAS = TASK_GRID_TEMPLATE_AREAS_NARROW;
+
+const COLUMN_NAME_KEYS: Record<TaskGridColumn['id'], TranslationKey> = {
+  priority: 'viewMenus.priority',
+  status: 'viewMenus.status',
+  assignees: 'tasksView.columnAssignees',
+};
+
+/** A column's name in the interface language, as an empty cell shows it. */
+export function taskColumnName(column: TaskGridColumn): string {
+  return t(COLUMN_NAME_KEYS[column.id]);
+}

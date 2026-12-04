@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { useIsAuthenticated } from '@core/context/user';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -48,12 +49,12 @@ export function useJoinTeamMutation(callbacks?: JoinTeamCallbacks) {
         onSuccess: () => {
           invalidateUserTeams();
           fireAndForget(invalidateUserInvites(), 'team-invitations');
-          toast.success('Joined team');
+          toast.success(t('queryToasts.joinedTeam'));
         },
 
         onError: (error, _vars, context) => {
           console.error('Failed to join team', error);
-          toast.failure('Failed to join team');
+          toast.failure(t('queryToasts.joinTeamFailed'));
 
           if (context?.previousInvites) {
             queryClient.setQueryData(
@@ -97,12 +98,12 @@ export function useRejectInvitationMutation(
       {
         onSuccess: () => {
           fireAndForget(invalidateUserInvites(), 'team-invitations');
-          toast.success('Invitation declined');
+          toast.success(t('queryToasts.invitationDeclined'));
         },
 
         onError: (error, _vars, context) => {
           console.error('Failed to reject invitation', error);
-          toast.failure('Failed to reject invitation');
+          toast.failure(t('queryToasts.rejectInvitationFailed'));
 
           if (context?.previousInvites) {
             queryClient.setQueryData(
@@ -144,11 +145,11 @@ export function useJoinDomainTeamMutation(
       {
         onSuccess: () => {
           invalidateUserTeams();
-          toast.success('Joined team');
+          toast.success(t('queryToasts.joinedTeam'));
         },
         onError: (error) => {
           console.error('Failed to join team', error);
-          toast.failure('Failed to join team');
+          toast.failure(t('queryToasts.joinTeamFailed'));
         },
       },
       callbacks

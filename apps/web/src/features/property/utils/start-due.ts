@@ -4,6 +4,7 @@ import {
   formatCompactCalendarTime,
   formatCompactCalendarTimeRange,
 } from '@app/features/calendar/utils/time-format';
+import { formatLocale } from '@app/lib/i18n';
 import {
   addDays,
   addHours,
@@ -34,16 +35,23 @@ export type StartDue = {
   wholeDay?: DateField;
 };
 
-const DAY_FORMAT = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-});
+// One formatter per interface locale: building one per row would cost a
+// list of a thousand dates a thousand formatters.
+const DAY_FORMATS = new Map<string, Intl.DateTimeFormat>();
 
-const DAY_YEAR_FORMAT = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-});
+function dayFormat(withYear: boolean): Intl.DateTimeFormat {
+  const key = `${formatLocale()}:${withYear}`;
+  let format = DAY_FORMATS.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(formatLocale(), {
+      month: 'short',
+      day: 'numeric',
+      ...(withYear ? { year: 'numeric' } : {}),
+    });
+    DAY_FORMATS.set(key, format);
+  }
+  return format;
+}
 
 /**
  * The text a dates pill shows when a start is set: `Nov 23 → Nov 27`, the
@@ -60,23 +68,21 @@ export function formatStartDue(
   const { start, due } = dates;
   if (!start) return undefined;
   if (!due) {
-    const format =
-      start.getFullYear() === now.getFullYear() ? DAY_FORMAT : DAY_YEAR_FORMAT;
+    const format = dayFormat(start.getFullYear() !== now.getFullYear());
     return `${format.format(start)} →`;
   }
   if (isSameDay(start, due)) {
-    const format =
-      due.getFullYear() === now.getFullYear() ? DAY_FORMAT : DAY_YEAR_FORMAT;
+    const format = dayFormat(due.getFullYear() !== now.getFullYear());
     return format.format(due);
   }
   if (start.getFullYear() !== due.getFullYear()) {
-    return `${DAY_YEAR_FORMAT.format(start)} → ${DAY_YEAR_FORMAT.format(due)}`;
+    return `${dayFormat(true).format(start)} → ${dayFormat(true).format(due)}`;
   }
   const end =
     due.getFullYear() === now.getFullYear()
-      ? DAY_FORMAT.format(due)
-      : DAY_YEAR_FORMAT.format(due);
-  return `${DAY_FORMAT.format(start)} → ${end}`;
+      ? dayFormat(false).format(due)
+      : dayFormat(true).format(due);
+  return `${dayFormat(false).format(start)} → ${end}`;
 }
 
 /** Whether times read on a 12-hour clock, as the calendar shows them. */
@@ -86,7 +92,7 @@ export function clockIs12Hour(): boolean {
 }
 
 function dayTimeFormat(withYear: boolean) {
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(formatLocale(), {
     month: 'short',
     day: 'numeric',
     ...(withYear ? { year: 'numeric' } : {}),
@@ -112,7 +118,7 @@ function timedStartDueText(dates: StartDue, now: Date): string | undefined {
   const thisYear = (date: Date) => date.getFullYear() === now.getFullYear();
   const text = (end: DateField, date: Date, withYear: boolean) =>
     wholeDay === end
-      ? (withYear ? DAY_YEAR_FORMAT : DAY_FORMAT).format(date)
+      ? dayFormat(Boolean(withYear)).format(date)
       : dayTimeFormat(withYear).format(date);
   if (!start) return due ? text('due', due, !thisYear(due)) : undefined;
   if (!due) return `${text('start', start, !thisYear(start))} →`;
@@ -145,8 +151,7 @@ export function formatStartDueCompact(
   const withYear =
     (start && start.getFullYear() !== now.getFullYear()) ||
     (due && due.getFullYear() !== now.getFullYear());
-  const day = (date: Date) =>
-    (withYear ? DAY_YEAR_FORMAT : DAY_FORMAT).format(date);
+  const day = (date: Date) => dayFormat(Boolean(withYear)).format(date);
   const at = (end: DateField, date: Date) =>
     wholeDay === end
       ? day(date)

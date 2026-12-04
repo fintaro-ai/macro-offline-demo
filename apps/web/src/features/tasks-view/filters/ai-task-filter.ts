@@ -2,6 +2,7 @@ import {
   type FacetSelection,
   TAG_FACET_ID,
 } from '@app/features/soup/filters/facets';
+import { inEnglish } from '@app/lib/i18n';
 import type OpenAI from 'openai';
 import { z } from 'zod';
 import {
@@ -53,9 +54,10 @@ export function buildAiTaskFilterSystemPrompt(
     '',
     'Filter groups (each is a list of option ids; an empty list means "no filter on this group"):',
     '- status: options selected are ORed together. Available:',
-    formatOptions(TASK_STATUS_OPTIONS),
+    // The prompt is English whatever the interface language.
+    inEnglish(() => formatOptions(TASK_STATUS_OPTIONS)),
     '- priority: options selected are ORed together. Available:',
-    formatOptions(TASK_PRIORITY_OPTIONS),
+    inEnglish(() => formatOptions(TASK_PRIORITY_OPTIONS)),
     '- assignees: person references copied from the request; the task must have at least one of them assigned.',
     '- createdBy: person references copied from the request; the task must have been created by one of them.',
     `- Use "${TASK_VIEWER}" for "me" or "my tasks". Keep an explicitly supplied email or user id literal, even when it belongs to the requester.`,

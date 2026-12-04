@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { TOKENS } from '@core/hotkey/tokens';
 import StarFillIcon from '@icon/system/fill/star-fill.svg?component-solid';
 import ArrowCounterClockwiseIcon from '@icon/system/regular/arrow-counter-clockwise.svg';
@@ -16,7 +17,7 @@ function EmailActionGroup(
   return (
     <div
       role="group"
-      aria-label="Email actions"
+      aria-label={t('mailView.rowActions')}
       class={cn('flex items-center gap-1', props.class)}
       onPointerDown={(event) => event.stopPropagation()}
       onMouseDown={(event) => event.stopPropagation()}
@@ -114,9 +115,9 @@ export function EmailRowActions(props: {
         </Button>
       </Show>
       <Button
-        aria-label="Open command menu"
+        aria-label={t('mailView.openCommandMenu')}
         tooltip={{
-          content: 'Open command menu',
+          content: t('mailView.openCommandMenu'),
           hotkey: TOKENS.global.commandMenu,
         }}
         variant="ghost"

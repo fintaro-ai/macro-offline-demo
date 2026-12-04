@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { useMacroMentionLinkResolver } from '@components/app/split-layout/split-router/mention-links';
 import { useIsAuthenticated } from '@core/auth';
@@ -516,15 +517,15 @@ export function ForwardToChannel(props: ForwardToChannelProps) {
       }
 
       if (targets.length > 1) {
-        toast.success('Messages sent');
+        toast.success(t('common.messagesSent'));
       } else {
         const result = results[0];
         if (result) {
-          toast.success('Message sent', {
+          toast.success(t('common.messageSent'), {
             dismissStyle: 'icon',
             actions: [
               {
-                label: 'View in channel',
+                label: t('common.viewInChannel'),
                 onClick: result.navigateToChannel,
               },
             ],

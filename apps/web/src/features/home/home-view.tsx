@@ -1,9 +1,9 @@
-import { t } from '@app/lib/i18n';
 import { useViewShell } from '@app/components/view-shell';
 import { SidebarCreateHeader } from '@app/components/view-shell/SidebarCreateButton';
 import { useInlinePreviewLayout } from '@app/components/view-shell/use-inline-preview-layout';
 import { calendarSearch } from '@app/features/calendar-view/calendar-url';
 import { ViewTour } from '@app/features/tours/ViewTour';
+import { t } from '@app/lib/i18n';
 import { createSearchParams, SplitRouter } from '@app/lib/split-router';
 import { TraceFlow } from '@app/observability/flow';
 import { homeCalendarRoute } from '@app/routes/routes';
@@ -142,7 +142,7 @@ function HomeViewRoot() {
                   fallback={() => (
                     <Show when={isTouchDevice()} fallback={<HomeChatStart />}>
                       <div class="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-ink-muted">
-                        Select a notification to open it here.
+                        {t('home.selectNotification')}
                       </div>
                     </Show>
                   )}

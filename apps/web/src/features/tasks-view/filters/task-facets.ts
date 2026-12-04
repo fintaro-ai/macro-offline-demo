@@ -10,6 +10,7 @@ import {
   type TagFacetContext,
   tagFacetOption,
 } from '@app/features/soup/filters/facets';
+import { type TranslationKey, t } from '@app/lib/i18n';
 import type { TaskEntityWithProperties } from '@entity/types/entity';
 import {
   getTaskAssigneeIds,
@@ -62,11 +63,13 @@ const propertyClause = (
 
 const statusOption = (
   id: string,
-  label: string,
+  labelKey: TranslationKey,
   propertyOptionId: string
 ): TaskPropertyFacetOption => ({
   id,
-  label,
+  get label() {
+    return t(labelKey);
+  },
   propertyDefinitionId: SYSTEM_PROPERTY_IDS.STATUS,
   propertyOptionId,
   clause: propertyClause(
@@ -79,11 +82,13 @@ const statusOption = (
 
 const priorityOption = (
   id: string,
-  label: string,
+  labelKey: TranslationKey,
   propertyOptionId: string
 ): TaskPropertyFacetOption => ({
   id,
-  label,
+  get label() {
+    return t(labelKey);
+  },
   propertyDefinitionId: SYSTEM_PROPERTY_IDS.PRIORITY,
   propertyOptionId,
   clause: propertyClause(
@@ -126,24 +131,52 @@ const tagOption = (
 export const TASK_STATUS_OPTIONS = [
   statusOption(
     'not-started',
-    'Not started',
+    'tasksView.filterNotStarted',
     PROPERTY_OPTION_IDS.STATUS.NOT_STARTED
   ),
   statusOption(
     'in-progress',
-    'In progress',
+    'tasksView.filterInProgress',
     PROPERTY_OPTION_IDS.STATUS.IN_PROGRESS
   ),
-  statusOption('in-review', 'In review', PROPERTY_OPTION_IDS.STATUS.IN_REVIEW),
-  statusOption('completed', 'Completed', PROPERTY_OPTION_IDS.STATUS.COMPLETED),
-  statusOption('canceled', 'Canceled', PROPERTY_OPTION_IDS.STATUS.CANCELED),
+  statusOption(
+    'in-review',
+    'tasksView.filterInReview',
+    PROPERTY_OPTION_IDS.STATUS.IN_REVIEW
+  ),
+  statusOption(
+    'completed',
+    'tasksView.statusCompleted',
+    PROPERTY_OPTION_IDS.STATUS.COMPLETED
+  ),
+  statusOption(
+    'canceled',
+    'tasksView.statusCanceled',
+    PROPERTY_OPTION_IDS.STATUS.CANCELED
+  ),
 ];
 
 export const TASK_PRIORITY_OPTIONS = [
-  priorityOption('urgent', 'Urgent', PROPERTY_OPTION_IDS.PRIORITY.URGENT),
-  priorityOption('high', 'High', PROPERTY_OPTION_IDS.PRIORITY.HIGH),
-  priorityOption('medium', 'Medium', PROPERTY_OPTION_IDS.PRIORITY.MEDIUM),
-  priorityOption('low', 'Low', PROPERTY_OPTION_IDS.PRIORITY.LOW),
+  priorityOption(
+    'urgent',
+    'tasksView.priorityUrgent',
+    PROPERTY_OPTION_IDS.PRIORITY.URGENT
+  ),
+  priorityOption(
+    'high',
+    'tasksView.priorityHigh',
+    PROPERTY_OPTION_IDS.PRIORITY.HIGH
+  ),
+  priorityOption(
+    'medium',
+    'tasksView.priorityMedium',
+    PROPERTY_OPTION_IDS.PRIORITY.MEDIUM
+  ),
+  priorityOption(
+    'low',
+    'tasksView.priorityLow',
+    PROPERTY_OPTION_IDS.PRIORITY.LOW
+  ),
 ];
 
 export const TASK_FACETS: Facet<
@@ -157,7 +190,7 @@ export const TASK_FACETS: Facet<
     options: (id) =>
       TASK_STATUS_OPTIONS.find((option) => option.id === id) ??
       (z.string().guid().safeParse(id).success
-        ? statusOption(id, 'Unavailable status', id)
+        ? statusOption(id, 'tasksView.unavailableStatus', id)
         : undefined),
   },
   {
@@ -166,7 +199,7 @@ export const TASK_FACETS: Facet<
     options: (id) =>
       TASK_PRIORITY_OPTIONS.find((option) => option.id === id) ??
       (z.string().guid().safeParse(id).success
-        ? priorityOption(id, 'Unavailable priority', id)
+        ? priorityOption(id, 'tasksView.unavailablePriority', id)
         : undefined),
   },
   {

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { throwOnErr } from '@core/util/result';
@@ -45,7 +46,7 @@ export function getChannelJoinLinkMutationOptions(
       {
         onError(error) {
           console.error('failed to get channel join link', error);
-          toast.failure('Failed to generate channel join link');
+          toast.failure(t('queryToasts.joinLinkFailed'));
         },
       },
       callbacks
@@ -96,7 +97,7 @@ export function joinChannelByCodeMutationOptions(
         },
         onError(error) {
           console.error('failed to join channel by code', error);
-          toast.failure('Failed to join channel');
+          toast.failure(t('queryToasts.joinChannelFailed'));
         },
       },
       callbacks
@@ -161,7 +162,7 @@ export function joinChannelMutationOptions(
         },
         onError(error) {
           console.error('failed to join channel', error);
-          toast.failure('Failed to join channel');
+          toast.failure(t('queryToasts.joinChannelFailed'));
         },
       },
       callbacks

@@ -1,3 +1,4 @@
+import { inEnglish } from '@app/lib/i18n';
 import type { SettingsTab } from '@core/constant/SettingsState';
 import type {
   SettingsTabGroup,
@@ -67,15 +68,19 @@ const SETTINGS: Setting[] = [
     keywords: 'keyboard hotkeys select read unread delete preview',
   },
 
-  ...NOTIFICATION_EVENT_GROUPS.flatMap((group) =>
-    group.events.map((event) => ({
-      tab: 'Notifications' as const,
-      title: `${event.label} · ${group.label}`,
-      target: group.label,
-      keywords: `${group.label} ${event.description}`,
-      macroComputers: event.macroComputers,
-      eventType: event.type,
-    }))
+  // The catalog's labels are translated; search entries and their targets
+  // stay English like the rest of this list.
+  ...inEnglish(() =>
+    NOTIFICATION_EVENT_GROUPS.flatMap((group) =>
+      group.events.map((event) => ({
+        tab: 'Notifications' as const,
+        title: `${event.label} · ${group.label}`,
+        target: group.label,
+        keywords: `${group.label} ${event.description}`,
+        macroComputers: event.macroComputers,
+        eventType: event.type,
+      }))
+    )
   ),
   {
     tab: 'Email',

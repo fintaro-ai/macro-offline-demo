@@ -5,6 +5,7 @@ import {
 } from '@app/features/next-soup/actions';
 import { TasksCreateAction } from '@app/features/tasks-view/tasks-create-action';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
+import { t } from '@app/lib/i18n';
 import { createSearchParams } from '@app/lib/split-router';
 import { usePending } from '@app/observability/flow';
 import { globalSplitManager } from '@app/signal/splitLayout';
@@ -83,9 +84,9 @@ function ProjectsContent(props: ParentProps) {
     <ErrorBoundary
       fallback={(_, reset) => (
         <div role="alert" class="p-4">
-          Could not load projects.{' '}
+          {t('projectsView.loadProjectsFailed')}{' '}
           <Button variant="ghost" onClick={reset}>
-            Try again
+            {t('projectsView.tryAgain')}
           </Button>
         </div>
       )}
@@ -93,7 +94,7 @@ function ProjectsContent(props: ParentProps) {
       <Suspense
         fallback={
           <div role="status" class="p-4 text-ink-muted">
-            Loading projects…
+            {t('projectsView.loadingProjects')}
           </div>
         }
       >

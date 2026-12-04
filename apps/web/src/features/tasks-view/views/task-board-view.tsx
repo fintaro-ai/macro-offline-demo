@@ -1,4 +1,5 @@
 import { TaskTimerCount } from '@app/features/time-tracking/task-timer-count';
+import { t } from '@app/lib/i18n';
 import { useInfiniteScrollSentinel } from '@app/lib/primitives/infinite-scroll-sentinel';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -278,7 +279,7 @@ export function TaskBoardView(props: {
     <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
       <Show when={loading()}>
         <p role="status" class="p-4 text-sm text-ink-muted">
-          Loading tasks…
+          {t('tasksView.loadingTasks')}
         </p>
       </Show>
       <Show when={source.error() || readError()}>
@@ -286,19 +287,19 @@ export function TaskBoardView(props: {
           role="alert"
           class="flex items-center gap-2 px-4 py-2 text-sm text-failure"
         >
-          Could not load all tasks.
+          {t('tasksView.loadAllFailed')}
           <Button
             variant="ghost"
             size="sm"
             onClick={() => fireAndForget(read(source.refresh), 'tasks-view')}
           >
-            Retry
+            {t('common.retry')}
           </Button>
         </div>
       </Show>
       <Show when={props.data.definitionError()}>
         <div role="alert" class="px-4 py-2 text-sm text-failure">
-          Could not load task properties. Moving tasks is unavailable.
+          {t('tasksView.propertiesFailed')}
           <Button
             variant="ghost"
             size="sm"
@@ -306,7 +307,7 @@ export function TaskBoardView(props: {
               fireAndForget(read(props.data.retryDefinitions), 'tasks-view')
             }
           >
-            Retry
+            {t('common.retry')}
           </Button>
         </div>
       </Show>
@@ -350,8 +351,12 @@ export function TaskBoardView(props: {
                 <Show when={props.onCreate}>
                   <div class="ml-auto flex shrink-0">
                     <Button
-                      aria-label={`Add task to ${column().label}`}
-                      tooltip={`Add task to ${column().label}`}
+                      aria-label={t('tasksView.addTaskTo', {
+                        column: column().label,
+                      })}
+                      tooltip={t('tasksView.addTaskTo', {
+                        column: column().label,
+                      })}
                       size="icon-sm"
                       variant="ghost"
                       onClick={() => props.onCreate?.(column().id)}
@@ -365,7 +370,7 @@ export function TaskBoardView(props: {
               <TaskBoard.Cards
                 empty={
                   <p class="px-2 py-6 text-center text-xs text-ink-extra-muted">
-                    No matching tasks
+                    {t('tasksView.noMatchingTasks')}
                   </p>
                 }
                 footer={
@@ -453,9 +458,9 @@ function TaskBoardColumnContinuation(props: {
         when={props.failed}
         fallback={<SpinnerIcon class="size-4 animate-spin" />}
       >
-        <span>Couldn’t load more tasks.</span>
+        <span>{t('tasksView.loadMoreFailed')}</span>
         <Button size="sm" variant="secondary" onClick={() => props.onLoad()}>
-          Retry
+          {t('common.retry')}
         </Button>
       </Show>
     </div>

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import EmptyStateNoFilterMatchGraphic from '@design/empty-state-no-filter-match.svg';
 import { Button } from '@ui/components/Button';
 import {
@@ -131,21 +132,25 @@ function HiddenColumns(props: {
   onReveal(): void;
 }) {
   return (
-    <KanbanBoard.ColumnPlaceholder aria-label="Hidden columns">
+    <KanbanBoard.ColumnPlaceholder aria-label={t('tasksView.hiddenColumns')}>
       <div aria-hidden="true" class="h-20 w-32 shrink-0 text-ink-extra-muted">
         <EmptyStateNoFilterMatchGraphic class="size-full" />
       </div>
       <h2
         class="text-sm font-medium"
         title={
-          props.partial ? `At least ${props.count} hidden columns` : undefined
+          props.partial
+            ? t('tasksView.hiddenColumnsAtLeast', { count: props.count })
+            : undefined
         }
       >
-        {props.count}
-        {props.partial ? '+' : ''} hidden
+        {t('tasksView.hiddenCount', {
+          count: props.count,
+          more: props.partial ? '+' : '',
+        })}
       </h2>
       <Button size="sm" variant="secondary" onClick={props.onReveal}>
-        Reveal hidden columns
+        {t('tasksView.revealHiddenColumns')}
       </Button>
     </KanbanBoard.ColumnPlaceholder>
   );

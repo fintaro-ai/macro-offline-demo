@@ -1,3 +1,5 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
+
 /**
  * Event types the notification service lets a user disable.
  * Keep this list aligned with `BLOCKABLE_NOTIFICATIONS` in
@@ -41,229 +43,374 @@ export const AGENT_PINGS_EVENT_TYPE = 'ping';
 export const NOTIFICATION_EVENT_GROUPS: readonly NotificationEventGroup[] = [
   {
     id: 'sharing',
-    label: 'Sharing',
+    get label() {
+      return t('settingsNotifications.groupSharing');
+    },
     events: [
       {
         type: 'entity_access_requested',
-        label: 'Permission requests',
-        description: 'Requests for more access to items you manage',
+        get label() {
+          return t('settingsNotifications.eventEntityAccessRequested');
+        },
+        get description() {
+          return t('settingsNotifications.eventEntityAccessRequestedHint');
+        },
       },
       {
         type: 'entity_access_granted',
-        label: 'Access granted',
-        description: 'When a permission request is approved',
+        get label() {
+          return t('settingsNotifications.eventEntityAccessGranted');
+        },
+        get description() {
+          return t('settingsNotifications.eventEntityAccessGrantedHint');
+        },
       },
     ],
   },
   {
     id: 'channels',
-    label: 'Channels',
+    get label() {
+      return t('settingsNotifications.groupChannels');
+    },
     events: [
       {
         type: 'channel_message_send',
-        label: 'New messages',
-        description: 'Messages in channels you belong to',
+        get label() {
+          return t('settingsNotifications.eventChannelMessageSend');
+        },
+        get description() {
+          return t('settingsNotifications.eventChannelMessageSendHint');
+        },
       },
       {
         type: 'channel_mention',
-        label: 'Mentions',
-        description: 'When someone mentions you in a channel',
+        get label() {
+          return t('settingsNotifications.eventChannelMention');
+        },
+        get description() {
+          return t('settingsNotifications.eventChannelMentionHint');
+        },
       },
       {
         type: 'channel_message_reply',
-        label: 'Thread replies',
-        description: 'Replies in threads you are part of',
+        get label() {
+          return t('settingsNotifications.eventChannelMessageReply');
+        },
+        get description() {
+          return t('settingsNotifications.eventChannelMessageReplyHint');
+        },
       },
       {
         type: 'channel_message_reaction',
-        label: 'Message reactions',
-        description: 'When someone reacts to one of your messages',
+        get label() {
+          return t('settingsNotifications.eventChannelMessageReaction');
+        },
+        get description() {
+          return t('settingsNotifications.eventChannelMessageReactionHint');
+        },
       },
       {
         type: 'channel_access_requested',
-        label: 'Requests to join',
-        description: 'When someone asks to join a channel you belong to',
+        get label() {
+          return t('settingsNotifications.eventChannelAccessRequested');
+        },
+        get description() {
+          return t('settingsNotifications.eventChannelAccessRequestedHint');
+        },
       },
     ],
   },
   {
     id: 'documents',
-    label: 'Documents',
+    get label() {
+      return t('settingsNotifications.groupDocuments');
+    },
     events: [
       {
         type: 'document_mention',
-        label: 'Document mentions',
-        description: 'When a document is mentioned in a channel',
+        get label() {
+          return t('settingsNotifications.eventDocumentMention');
+        },
+        get description() {
+          return t('settingsNotifications.eventDocumentMentionHint');
+        },
       },
       {
         type: 'mentioned_in_document_comment',
-        label: 'Comment mentions',
-        description: 'When you are mentioned in a document comment',
+        get label() {
+          return t('settingsNotifications.eventMentionedInDocumentComment');
+        },
+        get description() {
+          return t('settingsNotifications.eventMentionedInDocumentCommentHint');
+        },
       },
       {
         type: 'replied_to_document_comment_thread',
-        label: 'Comment replies',
-        description: 'Replies on comment threads you are part of',
+        get label() {
+          return t('settingsNotifications.eventRepliedToDocumentCommentThread');
+        },
+        get description() {
+          return t(
+            'settingsNotifications.eventRepliedToDocumentCommentThreadHint'
+          );
+        },
       },
       {
         type: 'commented_on_document',
-        label: 'New comments',
-        description: 'Comments on documents you own',
+        get label() {
+          return t('settingsNotifications.eventCommentedOnDocument');
+        },
+        get description() {
+          return t('settingsNotifications.eventCommentedOnDocumentHint');
+        },
       },
     ],
   },
   {
     id: 'projects',
-    label: 'Projects',
+    get label() {
+      return t('settingsNotifications.groupProjects');
+    },
     events: [
       {
         type: 'initiative_discussion',
-        label: 'Discussion',
-        description:
-          'Mentions, replies, and comments on projects you own or are assigned to',
+        get label() {
+          return t('settingsNotifications.eventInitiativeDiscussion');
+        },
+        get description() {
+          return t('settingsNotifications.eventInitiativeDiscussionHint');
+        },
       },
     ],
   },
   {
     id: 'crm',
-    label: 'Companies & contacts',
+    get label() {
+      return t('settingsNotifications.groupCrm');
+    },
     events: [
       {
         type: 'crm_discussion',
-        label: 'Discussion',
-        description:
-          'Mentions, replies, and comments on companies you own and their contacts',
+        get label() {
+          return t('settingsNotifications.eventCrmDiscussion');
+        },
+        get description() {
+          return t('settingsNotifications.eventCrmDiscussionHint');
+        },
       },
     ],
   },
   {
     id: 'tasks',
-    label: 'Tasks',
+    get label() {
+      return t('settingsNotifications.groupTasks');
+    },
     events: [
       {
         type: 'task_assigned',
-        label: 'Assignments',
-        description: 'When a task is assigned to you',
+        get label() {
+          return t('settingsNotifications.eventTaskAssigned');
+        },
+        get description() {
+          return t('settingsNotifications.eventTaskAssignedHint');
+        },
       },
     ],
   },
   {
     id: 'calendar',
-    label: 'Calendar',
+    get label() {
+      return t('settingsNotifications.groupCalendar');
+    },
     events: [
       {
         type: 'calendar_event_reminder',
-        label: 'Event reminders',
-        description: 'When a calendar event is about to start',
+        get label() {
+          return t('settingsNotifications.eventCalendarEventReminder');
+        },
+        get description() {
+          return t('settingsNotifications.eventCalendarEventReminderHint');
+        },
       },
       {
         type: 'calendar_event_join_request',
-        label: 'Requests to join',
-        description:
-          'When someone asks to be added to an event you shared in a channel',
+        get label() {
+          return t('settingsNotifications.eventCalendarEventJoinRequest');
+        },
+        get description() {
+          return t('settingsNotifications.eventCalendarEventJoinRequestHint');
+        },
       },
     ],
   },
   {
     id: 'passwords',
-    label: 'Passwords',
+    get label() {
+      return t('settingsNotifications.groupPasswords');
+    },
     events: [
       {
         type: 'password_access_requested',
-        label: 'Agent access requests',
-        description: 'When an agent asks to use a password item you manage',
+        get label() {
+          return t('settingsNotifications.eventPasswordAccessRequested');
+        },
+        get description() {
+          return t('settingsNotifications.eventPasswordAccessRequestedHint');
+        },
       },
     ],
   },
   {
     id: 'email',
-    label: 'Email',
+    get label() {
+      return t('settingsNotifications.groupEmail');
+    },
     events: [
       {
         type: 'new_email',
-        label: 'New email',
-        description: 'When a new email arrives',
+        get label() {
+          return t('settingsNotifications.eventNewEmail');
+        },
+        get description() {
+          return t('settingsNotifications.eventNewEmailHint');
+        },
       },
     ],
   },
   {
     id: 'ai',
-    label: 'AI',
+    get label() {
+      return t('settingsNotifications.groupAi');
+    },
     events: [
       {
         type: 'ai_response',
-        label: 'AI replies',
-        description: 'When an AI chat responds',
+        get label() {
+          return t('settingsNotifications.eventAiResponse');
+        },
+        get description() {
+          return t('settingsNotifications.eventAiResponseHint');
+        },
       },
       {
         type: 'agent_session_settled',
-        label: 'Agent finished',
-        description: 'When an agent session you took part in finishes a turn',
+        get label() {
+          return t('settingsNotifications.eventAgentSessionSettled');
+        },
+        get description() {
+          return t('settingsNotifications.eventAgentSessionSettledHint');
+        },
       },
       {
         type: 'agent_session_waiting_for_input',
-        label: 'Agent needs an answer',
-        description: 'When your agent stops to ask you something',
+        get label() {
+          return t('settingsNotifications.eventAgentSessionWaitingForInput');
+        },
+        get description() {
+          return t(
+            'settingsNotifications.eventAgentSessionWaitingForInputHint'
+          );
+        },
       },
       {
         type: 'agent_session_mentioned',
-        label: 'Agent session mentions',
-        description: 'When someone mentions you in an agent session',
+        get label() {
+          return t('settingsNotifications.eventAgentSessionMentioned');
+        },
+        get description() {
+          return t('settingsNotifications.eventAgentSessionMentionedHint');
+        },
       },
       {
         type: 'routine_run_finished',
-        label: 'Routine runs',
-        description: 'When one of your routines finishes or fails a run',
+        get label() {
+          return t('settingsNotifications.eventRoutineRunFinished');
+        },
+        get description() {
+          return t('settingsNotifications.eventRoutineRunFinishedHint');
+        },
       },
       {
         type: 'agent_sign_in_expiry',
-        label: 'Computer agent sign-ins',
-        description:
-          "When an agent sign-in on your team's computer is about to expire",
+        get label() {
+          return t('settingsNotifications.eventAgentSignInExpiry');
+        },
+        get description() {
+          return t('settingsNotifications.eventAgentSignInExpiryHint');
+        },
         macroComputers: true,
       },
       {
         type: 'computer_setup',
-        label: 'Computer setup',
-        description:
-          'When a computer you bought is ready, or could not be set up',
+        get label() {
+          return t('settingsNotifications.eventComputerSetup');
+        },
+        get description() {
+          return t('settingsNotifications.eventComputerSetupHint');
+        },
         macroComputers: true,
       },
       {
         type: AGENT_PINGS_EVENT_TYPE,
-        label: 'Agent pings',
-        description: 'When an agent or a script pings you',
+        get label() {
+          return t('settingsNotifications.eventPing');
+        },
+        get description() {
+          return t('settingsNotifications.eventPingHint');
+        },
       },
     ],
   },
   {
     id: 'github',
-    label: 'GitHub',
+    get label() {
+      return t('settingsNotifications.groupGithub');
+    },
     events: [
       {
         type: 'github_pr_status_changed',
-        label: 'PR status',
-        description: 'When a pull request changes lifecycle state',
+        get label() {
+          return t('settingsNotifications.eventGithubPrStatusChanged');
+        },
+        get description() {
+          return t('settingsNotifications.eventGithubPrStatusChangedHint');
+        },
       },
       {
         type: 'github_review_requested',
-        label: 'Review requested',
-        description: 'When your review is requested',
+        get label() {
+          return t('settingsNotifications.eventGithubReviewRequested');
+        },
+        get description() {
+          return t('settingsNotifications.eventGithubReviewRequestedHint');
+        },
       },
       {
         type: 'github_pr_comment',
-        label: 'PR comments',
-        description: 'When someone comments on a pull request',
+        get label() {
+          return t('settingsNotifications.eventGithubPrComment');
+        },
+        get description() {
+          return t('settingsNotifications.eventGithubPrCommentHint');
+        },
       },
       {
         type: 'github_pr_mention',
-        label: 'PR mentions',
-        description: 'When you are mentioned on a pull request',
+        get label() {
+          return t('settingsNotifications.eventGithubPrMention');
+        },
+        get description() {
+          return t('settingsNotifications.eventGithubPrMentionHint');
+        },
       },
       {
         type: 'github_pr_review',
-        label: 'PR reviews',
-        description: 'When a review is submitted on your pull request',
+        get label() {
+          return t('settingsNotifications.eventGithubPrReview');
+        },
+        get description() {
+          return t('settingsNotifications.eventGithubPrReviewHint');
+        },
       },
     ],
   },
@@ -290,25 +437,26 @@ export const BLOCKABLE_NOTIFICATION_EVENT_TYPES: readonly string[] =
     group.events.map((event) => event.type)
   );
 
-export const MUTED_ENTITY_TYPE_LABELS: Record<string, string> = {
-  calendar_event: 'Calendar event',
-  call: 'Call',
-  channel: 'Channel',
-  channel_message: 'Thread',
-  chat: 'Chat',
-  document: 'Document',
-  email: 'Email',
-  email_thread: 'Email',
-  foreign: 'GitHub',
-  foreign_entity: 'GitHub',
-  project: 'Folder',
-  initiative: 'Project',
-  crm_company: 'Company',
-  crm_contact: 'Contact',
-  reminder: 'Reminder',
-  team: 'Team',
+export const MUTED_ENTITY_TYPE_LABELS: Record<string, TranslationKey> = {
+  calendar_event: 'settingsNotifications.typeCalendarEvent',
+  call: 'settingsNotifications.typeCall',
+  channel: 'settingsNotifications.typeChannel',
+  channel_message: 'settingsNotifications.typeChannelMessage',
+  chat: 'settingsNotifications.typeChat',
+  document: 'settingsNotifications.typeDocument',
+  email: 'settingsNotifications.typeEmail',
+  email_thread: 'settingsNotifications.typeEmailThread',
+  foreign: 'settingsNotifications.typeForeign',
+  foreign_entity: 'settingsNotifications.typeForeignEntity',
+  project: 'settingsNotifications.typeProject',
+  initiative: 'settingsNotifications.typeInitiative',
+  crm_company: 'settingsNotifications.typeCrmCompany',
+  crm_contact: 'settingsNotifications.typeCrmContact',
+  reminder: 'settingsNotifications.typeReminder',
+  team: 'settingsNotifications.typeTeam',
 };
 
 export function mutedEntityTypeLabel(itemType: string): string {
-  return MUTED_ENTITY_TYPE_LABELS[itemType] ?? itemType.replace(/_/g, ' ');
+  const key = MUTED_ENTITY_TYPE_LABELS[itemType];
+  return key ? t(key) : itemType.replace(/_/g, ' ');
 }

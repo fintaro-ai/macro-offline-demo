@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { modeForKind } from '@app/features/agents-view/core/agent-kind';
 import { agentsRouteId } from '@app/features/agents-view/core/route';
 import { createAgentRosterSource } from '@app/features/agents-view/queries/agent-roster-source';
@@ -510,7 +511,7 @@ export function createInputActions(
           },
         });
         return {
-          message: 'Message sent',
+          message: t('common.messageSent'),
           open: () => host.navigate({ type: 'channel', id: channelId }),
         };
       })

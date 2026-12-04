@@ -463,11 +463,10 @@ function ChannelsViewRoot(props: {
                           <div class="flex min-h-0 flex-1 items-center justify-center px-6 text-center">
                             <div class="flex max-w-sm flex-col gap-2">
                               <h2 class="text-base font-semibold text-ink">
-                                Select a conversation
+                                {t('channelSidebar.selectConversation')}
                               </h2>
                               <p class="text-sm leading-5 text-ink-muted">
-                                Choose a channel or person from the sidebar to
-                                open the conversation here.
+                                {t('channelSidebar.selectConversationHint')}
                               </p>
                               <TutorialPill
                                 tutorial="chat"

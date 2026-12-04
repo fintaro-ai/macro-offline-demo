@@ -113,7 +113,7 @@ function EmailListFallback() {
     >
       <SpinnerIcon
         aria-hidden={false}
-        aria-label="Loading email"
+        aria-label={t('mailView.loading')}
         class="size-5 animate-spin"
       />
     </div>

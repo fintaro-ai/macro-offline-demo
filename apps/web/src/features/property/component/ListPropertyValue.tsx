@@ -7,7 +7,7 @@ import { type Accessor, Match, Show, Switch } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import { SYSTEM_PROPERTY_IDS } from '../constants';
 import { PropertyEmptyIcon } from '../extractors/PropertyEmpty';
-import { formatDate } from '../utils/formatting';
+import { formatLocalDate } from '../utils/formatting';
 import { UserFilterActions } from './UserFilterActions';
 
 /** Shared property cell for unified task and native project lists. */
@@ -96,7 +96,7 @@ function ListPropertyCell(props: {
     const property = props.property();
     if (props.valueText) return `${property.displayName}: ${props.valueText}`;
     if (property.valueType === 'DATE' && property.value) {
-      return `${property.displayName}: ${formatDate(property.value)}`;
+      return `${property.displayName}: ${formatLocalDate(property.value)}`;
     }
     return undefined;
   };

@@ -1,5 +1,6 @@
 import { ViewSidebar } from '@app/components/view-shell';
 import { AgentSessionListItem } from '@app/features/agents-view/views/AgentSessionListItem';
+import { t } from '@app/lib/i18n';
 import { ChannelMutedIndicator } from '@channel/components/ChannelMutedIndicator';
 import { groupChatName, isNamedForPeople } from '@channel/group-chat-name';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
@@ -153,7 +154,7 @@ export function HomeListEntity(props: HomeListEntityProps) {
                 fallback={
                   <Show when={unread()}>
                     <span
-                      aria-label="Unread"
+                      aria-label={t('common.unread')}
                       class="size-1.5 shrink-0 rounded-full bg-accent"
                     />
                   </Show>
@@ -164,7 +165,7 @@ export function HomeListEntity(props: HomeListEntityProps) {
                 <span class="relative flex size-5 shrink-0 items-center justify-center">
                   <Show when={unread()}>
                     <span
-                      aria-label="Unread"
+                      aria-label={t('common.unread')}
                       class="size-1.5 rounded-full bg-accent group-focus-within/home-item:hidden group-hover/home-item:hidden"
                     />
                   </Show>

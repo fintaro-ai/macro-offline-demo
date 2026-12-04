@@ -1,3 +1,4 @@
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { SYSTEM_PROPERTY_IDS } from '@property/constants';
 import { DataType } from '@service-storage/generated/schemas/dataType';
 import { EntityType } from '@service-storage/generated/schemas/entityType';
@@ -81,6 +82,19 @@ export const TASK_PROJECT_COLUMN = {
 export type TaskGridColumn =
   | (typeof TASK_GRID_COLUMNS)[number]
   | typeof TASK_PROJECT_COLUMN;
+
+const COLUMN_NAME_KEYS: Record<TaskGridColumn['id'], TranslationKey> = {
+  status: 'viewMenus.status',
+  priority: 'viewMenus.priority',
+  dueDate: 'viewMenus.dueDate',
+  assignees: 'tasksView.columnAssignees',
+  initiative: 'viewMenus.project',
+};
+
+/** A column's name in the interface language, as an empty cell shows it. */
+export function taskColumnName(column: TaskGridColumn): string {
+  return t(COLUMN_NAME_KEYS[column.id]);
+}
 
 /** Default grid order places Due date, Project, then Assignees. */
 export const DEFAULT_TASK_GRID_COLUMNS = [

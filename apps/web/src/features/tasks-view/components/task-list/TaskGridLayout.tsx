@@ -4,6 +4,7 @@ import {
   PriorityCollapseOverflowSensor,
 } from '@app/components/priority-collapse/PriorityCollapseOverflowSensor';
 import { TaskTimerCount } from '@app/features/time-tracking/task-timer-count';
+import { t } from '@app/lib/i18n';
 import {
   Entity,
   isProjectContainedEntity,
@@ -64,6 +65,7 @@ import {
   TASK_LIST_COLUMNS,
   TASK_PROJECT_COLUMN,
   type TaskGridColumn,
+  taskColumnName,
   taskGridTemplate,
 } from './task-grid-template';
 
@@ -78,7 +80,7 @@ function buildStubProperty(col: TaskGridColumn): Property {
     id: `pending:${col.defId}`,
     definition: {
       id: col.defId,
-      display_name: col.label,
+      display_name: taskColumnName(col),
       data_type: col.dataType,
       is_metadata: false,
       is_multi_select: col.isMultiSelect,
@@ -373,7 +375,7 @@ export function TaskGridLayout(props: TaskGridLayoutProps) {
             >
               <OwnerLabel
                 ownerId={props.entity.ownerId}
-                viewerLabel="Me"
+                viewerLabel={t('tasksView.ownerMe')}
                 iconOnly
                 iconClass="@max-[840px]/u-list:size-5"
               />

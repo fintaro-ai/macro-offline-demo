@@ -1,5 +1,6 @@
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import type { AccountDeletionReason } from '@app/lib/analytics/app-events';
+import { t } from '@app/lib/i18n';
 import { usePending } from '@app/observability/flow';
 import { useHasPaidAccess } from '@core/auth';
 import { useLogout } from '@core/auth/logout';
@@ -71,7 +72,7 @@ async function uploadProfilePicture(
   file: File
 ): Promise<{ id: string; url: string } | void> {
   if (file.size > MAX_PROFILE_PICTURE_SIZE) {
-    toast.failure('Image size too large');
+    toast.failure(t('settingsAccount.imageTooLarge'));
     return;
   }
 
@@ -80,12 +81,12 @@ async function uploadProfilePicture(
     const url = staticFileIdEndpoint(id);
     const response = await authServiceClient.putProfilePicture({ url });
     if (response.isErr()) {
-      toast.failure('Failed to upload profile picture');
+      toast.failure(t('settingsAccount.uploadFailed'));
       return;
     }
     return { id, url };
   } catch (_error) {
-    toast.failure('Failed to upload profile picture');
+    toast.failure(t('settingsAccount.uploadFailed'));
     return;
   }
 }
@@ -94,12 +95,12 @@ async function removeProfilePicture(): Promise<boolean> {
   try {
     const response = await authServiceClient.putProfilePicture({ url: '' });
     if (response.isErr()) {
-      toast.failure('Failed to remove profile picture');
+      toast.failure(t('settingsAccount.removeFailed'));
       return false;
     }
     return true;
   } catch (_error) {
-    toast.failure('Failed to remove profile picture');
+    toast.failure(t('settingsAccount.removeFailed'));
     return false;
   }
 }
@@ -179,7 +180,7 @@ function ProfilePictureRow(props: { userId: string }) {
 
   return (
     <>
-      <Row label="Profile Picture">
+      <Row label={t('settingsAccount.profilePicture')}>
         <div class="relative size-12 shrink-0">
           <Show
             when={profilePictureUrl()}
@@ -189,7 +190,7 @@ function ProfilePictureRow(props: { userId: string }) {
               <span
                 tabindex="0"
                 role="button"
-                aria-label="Upload profile picture"
+                aria-label={t('settingsAccount.uploadProfilePicture')}
                 onClick={pickProfilePicture}
                 class="flex size-full items-center justify-center rounded-full bg-edge text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
@@ -203,7 +204,7 @@ function ProfilePictureRow(props: { userId: string }) {
               <Dropdown.Trigger
                 as="div"
                 tabindex="0"
-                aria-label="Edit profile picture"
+                aria-label={t('settingsAccount.editProfilePicture')}
                 class="group block size-full outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <div class="size-full overflow-hidden rounded-full">
@@ -224,14 +225,14 @@ function ProfilePictureRow(props: { userId: string }) {
                 <Dropdown.Group>
                   <Dropdown.Item onSelect={pickProfilePicture}>
                     <IconUpload class="size-4" />
-                    Upload new picture
+                    {t('settingsAccount.uploadNewPicture')}
                   </Dropdown.Item>
                   <Dropdown.Item
                     class="text-failure"
                     onSelect={() => setShowRemoveConfirmModal(true)}
                   >
                     <TrashIcon class="size-4" />
-                    Remove picture
+                    {t('settingsAccount.removePicture')}
                   </Dropdown.Item>
                 </Dropdown.Group>
               </Dropdown.Content>
@@ -248,12 +249,12 @@ function ProfilePictureRow(props: { userId: string }) {
         <Panel depth={2} class="rounded-xl">
           <Panel.Header class="px-6">
             <Dialog.Title class="text-ink text-sm font-semibold">
-              Remove profile picture
+              {t('settingsAccount.removeProfilePicture')}
             </Dialog.Title>
           </Panel.Header>
           <Panel.Body class="p-6 font-sans flex flex-col gap-3">
             <Dialog.Description class="text-ink-muted text-sm/tight font-normal">
-              Remove your current profile picture?
+              {t('settingsAccount.removeProfilePictureConfirm')}
             </Dialog.Description>
             <div class="pt-3 justify-end items-center gap-3 inline-flex">
               <Button
@@ -261,14 +262,14 @@ function ProfilePictureRow(props: { userId: string }) {
                 disabled={isRemoving()}
                 onClick={() => setShowRemoveConfirmModal(false)}
               >
-                Cancel
+                {t('settingsAccount.cancel')}
               </Button>
               <Button
                 variant="secondary"
                 disabled={isRemoving()}
                 onClick={handleRemove}
               >
-                Remove
+                {t('settingsAccount.remove')}
               </Button>
             </div>
           </Panel.Body>
@@ -381,17 +382,17 @@ export function Account() {
 
       if (!deleted) {
         setIsDeleting(false);
-        toast.failure('Unable to delete your account. Please try again.');
+        toast.failure(t('settingsAccount.deleteFailed'));
       }
     } catch {
       setIsDeleting(false);
-      toast.failure('Unable to delete your account. Please try again.');
+      toast.failure(t('settingsAccount.deleteFailed'));
     }
   };
 
   return (
-    <SettingsPage title="Account">
-      <SettingsSection title="Profile">
+    <SettingsPage title={t('settingsAccount.title')}>
+      <SettingsSection title={t('settingsAccount.profile')} target="Profile">
         <SettingsCard>
           <Show when={ENABLE_PROFILE_PICTURES}>
             <Show when={userId()} keyed>
@@ -399,7 +400,7 @@ export function Account() {
             </Show>
           </Show>
 
-          <Row label="Email">
+          <Row label={t('settingsAccount.email')}>
             <Tooltip
               as="span"
               label={email() ?? ''}
@@ -413,7 +414,7 @@ export function Account() {
             </Tooltip>
           </Row>
 
-          <Row label="First Name">
+          <Row label={t('settingsAccount.firstName')}>
             <NameInput
               value={firstName()}
               onSave={(newValue) =>
@@ -424,11 +425,11 @@ export function Account() {
                   setUpdatedFirstName
                 )
               }
-              placeholder="Enter First Name"
+              placeholder={t('settingsAccount.firstNamePlaceholder')}
             />
           </Row>
 
-          <Row label="Last Name">
+          <Row label={t('settingsAccount.lastName')}>
             <NameInput
               value={lastName()}
               onSave={(newValue) =>
@@ -439,7 +440,7 @@ export function Account() {
                   setUpdatedLastName
                 )
               }
-              placeholder="Enter Last Name"
+              placeholder={t('settingsAccount.lastNamePlaceholder')}
             />
           </Row>
         </SettingsCard>
@@ -452,12 +453,12 @@ export function Account() {
       {/* A bare card like the plan card above, so the two match in height. */}
       <SettingsCard>
         <SettingsRow
-          label="Log out"
-          description="Sign out of Macro on this device."
+          label={t('settingsAccount.logOut')}
+          description={t('settingsAccount.logOutDescription')}
         >
           <Button variant="secondary" size="sm" onClick={() => logout()}>
             <SignOutIcon class="size-4" />
-            Log out
+            {t('settingsAccount.logOut')}
           </Button>
         </SettingsRow>
       </SettingsCard>
@@ -466,8 +467,9 @@ export function Account() {
           Log out. */}
       <SettingsRow
         class="px-5"
-        label="Delete account"
-        description="Permanently delete your account and all associated data."
+        label={t('settingsAccount.deleteAccount')}
+        target="Delete account"
+        description={t('settingsAccount.deleteAccountDescription')}
       >
         <Button
           variant="danger"
@@ -477,7 +479,7 @@ export function Account() {
             setShowDeleteModal(true);
           }}
         >
-          Delete account
+          {t('settingsAccount.deleteAccount')}
         </Button>
       </SettingsRow>
       <Dialog
@@ -492,7 +494,7 @@ export function Account() {
         <Panel depth={2} class="rounded-xl">
           <Panel.Header class="px-6">
             <Dialog.Title class="text-ink text-sm font-semibold">
-              Delete Account
+              {t('settingsAccount.deleteAccountTitle')}
             </Dialog.Title>
           </Panel.Header>
           <Panel.Body class="p-6 font-sans flex flex-col gap-3">
@@ -500,20 +502,22 @@ export function Account() {
               <IrreversibleWarning />
             </Dialog.Description>
             <p class="text-ink-muted text-sm/tight">
-              Only want to sign out?{' '}
+              {t('settingsAccount.onlySignOut')}{' '}
               <button
                 type="button"
                 class="text-ink underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-edge-focus"
                 onClick={() => logout()}
               >
-                Log out instead
+                {t('settingsAccount.logOutInstead')}
               </button>
             </p>
             <div class="flex flex-col gap-3 pt-2">
               <label class="flex flex-col gap-1.5 text-sm" for="delete-reason">
                 <span>
-                  Why are you leaving?{' '}
-                  <span class="text-ink-muted">(optional)</span>
+                  {t('settingsAccount.whyLeaving')}{' '}
+                  <span class="text-ink-muted">
+                    {t('settingsAccount.optional')}
+                  </span>
                 </span>
                 <select
                   id="delete-reason"
@@ -527,7 +531,7 @@ export function Account() {
                     )
                   }
                 >
-                  <option value="">Select a reason</option>
+                  <option value="">{t('settingsAccount.selectReason')}</option>
                   <For each={ACCOUNT_DELETION_REASON_OPTIONS}>
                     {(option) => (
                       <option value={option.value}>{option.label}</option>
@@ -540,8 +544,10 @@ export function Account() {
                 for="delete-feedback"
               >
                 <span>
-                  Anything else you'd like us to know?{' '}
-                  <span class="text-ink-muted">(optional)</span>
+                  {t('settingsAccount.anythingElse')}{' '}
+                  <span class="text-ink-muted">
+                    {t('settingsAccount.optional')}
+                  </span>
                 </span>
                 <textarea
                   id="delete-feedback"
@@ -552,10 +558,10 @@ export function Account() {
                   onInput={(event) =>
                     setDeleteFeedback(event.currentTarget.value)
                   }
-                  placeholder="Your feedback helps us improve Macro"
+                  placeholder={t('settingsAccount.feedbackPlaceholder')}
                 />
                 <span class="text-ink-extra-muted text-xs">
-                  Please don't include sensitive information.
+                  {t('settingsAccount.noSensitiveInfo')}
                 </span>
               </label>
             </div>
@@ -567,7 +573,7 @@ export function Account() {
                   resetDeleteFlow();
                 }}
               >
-                Cancel
+                {t('settingsAccount.cancel')}
               </Button>
               <Button
                 variant="secondary"
@@ -576,7 +582,7 @@ export function Account() {
                   setShowDeleteModal(false);
                 }}
               >
-                Continue
+                {t('settingsAccount.continue')}
               </Button>
             </div>
           </Panel.Body>
@@ -594,14 +600,14 @@ export function Account() {
         <Panel depth={2} class="rounded-xl">
           <Panel.Header class="px-6">
             <Dialog.Title class="text-ink text-sm font-semibold">
-              Are you absolutely sure?
+              {t('settingsAccount.absolutelySure')}
             </Dialog.Title>
           </Panel.Header>
           <Panel.Body class="p-6 font-sans flex flex-col gap-3">
             <Dialog.Description as="div" class="flex flex-col gap-3">
               <IrreversibleWarning />
               <p class="text-ink-muted text-sm/tight">
-                To confirm, press and hold the button below for 5 seconds.
+                {t('settingsAccount.holdToConfirm')}
               </p>
             </Dialog.Description>
             <div class="pt-3 justify-end items-center gap-3 inline-flex">
@@ -613,7 +619,7 @@ export function Account() {
                   resetDeleteFlow();
                 }}
               >
-                Cancel
+                {t('settingsAccount.cancel')}
               </Button>
               <HoldButton
                 variant="danger"
@@ -621,9 +627,12 @@ export function Account() {
                 disabled={isDeleting()}
                 onConfirm={deleteAccountHandler}
               >
-                <Show when={isDeleting()} fallback="Hold to delete my account">
+                <Show
+                  when={isDeleting()}
+                  fallback={t('settingsAccount.holdToDelete')}
+                >
                   <SpinnerIcon class="size-4 animate-spin" />
-                  Deleting…
+                  {t('settingsAccount.deleting')}
                 </Show>
               </HoldButton>
             </div>
@@ -641,11 +650,10 @@ function IrreversibleWarning() {
       <WarningIcon class="size-5 shrink-0 text-failure" />
       <div class="flex flex-col gap-1">
         <span class="font-semibold text-failure">
-          This is permanent and irreversible.
+          {t('settingsAccount.permanentWarning')}
         </span>
         <span class="text-ink">
-          Your account and everything in it, including your documents, messages,
-          files, and settings, will be deleted and cannot be recovered.
+          {t('settingsAccount.permanentWarningBody')}
         </span>
       </div>
     </div>
@@ -755,7 +763,7 @@ function NameInput(props: {
               <CheckIcon class="size-3.5 text-success" />
             </Match>
             <Match when={status() === 'error'}>
-              <Tooltip label="Couldn't save — try again" placement="top">
+              <Tooltip label={t('settingsAccount.saveFailed')} placement="top">
                 <WarningCircleIcon class="size-3.5 text-failure" />
               </Tooltip>
             </Match>

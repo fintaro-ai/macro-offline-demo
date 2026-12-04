@@ -123,7 +123,7 @@ function TaskFavorites(props: {
       preferNewSplit: event.shiftKey,
     });
     if (result.status === 'reused' && result.owner !== result.sourceOwner) {
-      toast.alert('Content already open');
+      toast.alert(t('tasksView.alreadyOpen'));
     }
   };
 
@@ -142,7 +142,7 @@ function TaskFavorites(props: {
           </CollapsibleSection.Trigger>
         </CollapsibleSection.Header>
         <CollapsibleSection.Content>
-          <ViewSidebar.Nav aria-label="Favorite tasks">
+          <ViewSidebar.Nav aria-label={t('tasksView.favoriteTasks')}>
             <For each={favorites()}>
               {(favorite) => (
                 <FavoriteRow favorite={favorite} onOpen={openFavorite} />
@@ -236,17 +236,21 @@ export function TasksSidebar() {
   return (
     <ViewSidebar.Root
       reorderId="tasks"
-      aria-label="Tasks navigation"
+      aria-label={t('tasksView.navigation')}
       class="relative"
     >
       <SidebarCreateHeader
-        title="Tasks"
+        title={t('tasksView.title')}
         createAction={
           !isTouchDevice() ? (
             <TasksCreateAction presentation="sidebar" />
           ) : undefined
         }
-        label={isProjectTab(state.tab) ? t('viewMenus.newProject') : 'New task'}
+        label={
+          isProjectTab(state.tab)
+            ? t('viewMenus.newProject')
+            : t('tasksView.newTask')
+        }
         onCreate={() =>
           layout.popoverSplit({
             type: 'component',
