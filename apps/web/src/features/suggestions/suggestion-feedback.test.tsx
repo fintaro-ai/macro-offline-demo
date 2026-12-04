@@ -7,7 +7,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/solid-query';
 import type { JSX } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DraftOriginBar } from './components/draft-origin-bar';
-import { DoneRow } from './components/suggestion-row';
+import { SuggestionRow } from './components/suggestion-row';
+import type { SuggestionItemParts } from './context/suggestions-source';
+import type { FeedEntry } from './core/lists';
 import { doneSuggestion, draftedReplySuggestion } from './tests/fixtures';
 import { HomePrioritiesView } from './views/home-priorities-view';
 
@@ -32,6 +34,20 @@ vi.mock('@app/features/agent-feedback/queries/client', () => ({
 }));
 
 const { SuggestionFeedback } = await import('./suggestion-feedback');
+
+/** A row Macro finished, as the For you page lists it. */
+const DONE_ENTRY: FeedEntry = {
+  suggestion: doneSuggestion,
+  state: 'done',
+  isNew: false,
+  busy: false,
+  failed: false,
+  changed: false,
+  canUndo: false,
+};
+
+/** The row names its sources through the host; this test has none to read. */
+const PARTS: SuggestionItemParts = { Source: () => null };
 
 let queryClient: QueryClient;
 
@@ -146,15 +162,24 @@ describe('suggestion feedback', () => {
     mocks.flag = { enabled: true, loading: false };
     renderWithQueries(() => (
       <>
-        <DoneRow
-          suggestion={doneSuggestion}
+        <SuggestionRow
+          entry={DONE_ENTRY}
+          parts={PARTS}
           feedback={
             <SuggestionFeedback
               suggestionId={doneSuggestion.id}
               surface="suggestion_row"
             />
           }
+          onAccept={() => undefined}
+          onLook={() => undefined}
           onOpen={() => undefined}
+          onMarkDone={() => undefined}
+          onUndoDone={() => undefined}
+          onStop={() => undefined}
+          onDismiss={() => undefined}
+          onUndoDismiss={() => undefined}
+          onRoutineEnabled={() => undefined}
         />
         <DraftOriginBar
           onRewrite={() => undefined}
