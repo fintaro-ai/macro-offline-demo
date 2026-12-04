@@ -92,6 +92,9 @@ const GUEST = {
 };
 /** A dev server serves every module on its own, so loads take long. */
 const LOAD_MS = 600_000;
+/** How often a step starts again after its page crashed, and the pause before each. */
+const CRASH_RETRIES = 3;
+const CRASH_PAUSE_MS = 45_000;
 const FRAME_MS = 420_000;
 
 function argument(name: string): string | undefined {
@@ -116,7 +119,10 @@ class Run {
   readonly pageErrors: string[] = [];
   /** Steps that ran again after the page crashed. */
   readonly crashes: string[] = [];
+  /** Unhandled demo requests of every document the run opened, by request. */
+  readonly unhandled = new Map<string, DemoIssue>();
   private shots = 0;
+  private pageCrashed = false;
 
   constructor(
     readonly context: BrowserContext,
@@ -138,6 +144,22 @@ class Run {
     page.on('pageerror', (error) =>
       this.pageErrors.push(String(error).slice(0, 300))
     );
+    page.on('crash', () => {
+      this.pageCrashed = true;
+    });
+  }
+
+  /** Keeps what the page's demo backend could not answer; a reload forgets it. */
+  async noteUnhandled(): Promise<void> {
+    try {
+      const issues = await this.page.evaluate(
+        () => window.__MACRO_DEMO__?.unhandled ?? []
+      );
+      for (const issue of issues)
+        this.unhandled.set(`${issue.method} ${issue.key}`, issue);
+    } catch {
+      // A page that is loading or gone has nothing to read.
+    }
   }
 
   log(message: string): void {
@@ -159,16 +181,18 @@ class Run {
     for (let attempt = 0; ; attempt++) {
       try {
         await run();
+        await this.noteUnhandled();
         this.steps.push({ name, ok: true, ms: Date.now() - started });
         this.log(`ok   ${name} (${seconds()} s)`);
         return;
       } catch (error) {
         const detail = String(error).slice(0, 600);
-        const crashed = /crash|has been closed/i.test(detail);
-        if (crashed && route && attempt === 0) {
+        const crashed =
+          this.pageCrashed || /crash|has been closed/i.test(detail);
+        if (crashed && route && attempt < CRASH_RETRIES) {
           this.crashes.push(name);
           this.log(`page crashed in ${name}, opening it again`);
-          await this.reopen(route);
+          await this.reopenAfterCrash(route);
           continue;
         }
         this.steps.push({ name, ok: false, detail, ms: Date.now() - started });
@@ -176,6 +200,20 @@ class Run {
         await this.tryShot(`fail-${name}`);
         return;
       }
+    }
+  }
+
+  /**
+   * Opens the page again once the machine has had a moment to free memory.
+   * A page that crashes while it loads is left for the step's next attempt.
+   */
+  private async reopenAfterCrash(route: string): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve, CRASH_PAUSE_MS));
+    try {
+      await this.reopen(route);
+    } catch (error) {
+      this.pageCrashed = true;
+      this.log(`opening it again failed: ${String(error).slice(0, 200)}`);
     }
   }
 
@@ -187,6 +225,7 @@ class Run {
       this.log('the old page was gone already');
     }
     this.page = await this.context.newPage();
+    this.pageCrashed = false;
     this.watch(this.page);
     await this.open(route, false);
   }
@@ -485,11 +524,58 @@ const connectedCalendars = (run: Run) =>
     `(store) => store.table('cal_calendars').list().filter((row) => String(row.emailLinkKey ?? '').startsWith('connected:')).length`
   );
 
+const SETTINGS_ROUTE = '/settings/calendar';
+
+/** Settings → Calendar is back on screen (a page on desktop, a sheet on a phone). */
+async function settingsCalendarShown(run: Run): Promise<void> {
+  await run.page
+    .getByRole('button', { name: 'Connect account' })
+    .first()
+    .waitFor({ timeout: 120_000 });
+  await run.page.waitForTimeout(2500);
+  await run.settle();
+}
+
+/** Whether the app came back to Settings → Calendar by itself. */
+async function returnedToSettings(run: Run): Promise<boolean> {
+  try {
+    await run.page
+      .getByRole('button', { name: 'Connect account' })
+      .first()
+      .waitFor({ timeout: 30_000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Opens Settings → Calendar unless it is on screen already. */
+async function openSettingsCalendar(run: Run): Promise<void> {
+  const shown = run.page
+    .getByRole('button', { name: 'Connect account' })
+    .first();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (await shown.isVisible()) break;
+    // A phone shows the settings as a sheet; the same route opens it again.
+    if (attempt > 0) await run.go('/');
+    await run.go(SETTINGS_ROUTE);
+    await run.page.waitForTimeout(1500);
+  }
+  await settingsCalendarShown(run);
+}
+
+const connectedProviders = (run: Run) =>
+  run.store<string[]>(
+    `(store) => Object.values(store.kv.get('booking:connected-accounts') ?? {}).map((account) => account.provider)`
+  );
+
 async function connect(
   run: Run,
   provider: 'OUTLOOK' | 'GMAIL',
   menuItem: string
 ): Promise<void> {
+  if ((await connectedProviders(run)).includes(provider)) return;
+  await openSettingsCalendar(run);
   const before = await connectedCount(run);
   const connectButton = run.page
     .getByRole('button', { name: 'Connect account' })
@@ -531,13 +617,7 @@ async function connect(
     [provider, before] as const,
     { timeout: 120_000, polling: 500 }
   );
-  await run.page.waitForFunction(
-    () => location.hash.includes('/settings'),
-    undefined,
-    { timeout: 120_000 }
-  );
-  await run.page.waitForTimeout(2500);
-  await run.settle();
+  await settingsCalendarShown(run);
 }
 
 async function connectionSteps(run: Run): Promise<void> {
@@ -551,10 +631,16 @@ async function connectionSteps(run: Run): Promise<void> {
     await run.shot('settings-calendar-before');
   });
 
-  await run.step('connect-outlook', () =>
-    connect(run, 'OUTLOOK', 'Outlook / Microsoft 365')
+  await run.step(
+    'connect-outlook',
+    () => connect(run, 'OUTLOOK', 'Outlook / Microsoft 365'),
+    SETTINGS_ROUTE
   );
-  await run.step('connect-google', () => connect(run, 'GMAIL', 'Gmail'));
+  await run.step(
+    'connect-google',
+    () => connect(run, 'GMAIL', 'Gmail'),
+    SETTINGS_ROUTE
+  );
 
   await run.step('first-sync', async () => {
     await run.page.waitForFunction(
@@ -586,7 +672,7 @@ async function connectionSteps(run: Run): Promise<void> {
       log.filter((entry) => entry.kind === 'connected').length === 2,
       'the log does not show two connected accounts'
     );
-    await run.go('/settings/calendar');
+    await openSettingsCalendar(run);
     const settings = await run.page.evaluate(() => document.body.innerText);
     expect(
       /techhub-wien\.example/.test(settings) &&
@@ -1007,140 +1093,173 @@ function accountRow(run: Run, name: string) {
 }
 
 async function disconnectStep(run: Run): Promise<void> {
-  await run.step('disconnect', async () => {
-    await run.go('/settings/calendar');
-    await run.page.waitForTimeout(2000);
-    const calendarsBefore = await connectedCalendars(run);
-    const slotsBefore = (await slotCheck(run)).total;
-    const button = accountRow(run, 'Disconnect');
-    await button.scrollIntoViewIfNeeded();
-    await button.click();
-    await run.page.waitForTimeout(800);
-    await run.shot('disconnect-confirm');
-    const confirm = run.page
-      .getByRole('dialog')
-      .or(run.page.getByRole('alertdialog'))
-      .getByRole('button', { name: /Disconnect|Turn off|Trennen/ });
-    if (await confirm.count()) await confirm.last().click();
-    await run.page.waitForFunction(
-      () =>
-        Object.keys(
-          window.__MACRO_DEMO__?.store.kv.get<Record<string, unknown>>(
-            'booking:connected-accounts'
-          ) ?? {}
-        ).length === 1,
-      undefined,
-      { timeout: 60_000, polling: 500 }
-    );
-    await run.page.waitForTimeout(2000);
-    await run.settle();
-    const log = await syncLog(run);
-    run.facts.logAfterDisconnect = log
-      .slice(0, 2)
-      .map((entry) => `${entry.provider}:${entry.kind}:${entry.count}`);
-    expect(
-      log[0]?.kind === 'disconnected' && log[0]?.provider === 'GMAIL',
-      'the Sync log does not end with the disconnected account'
-    );
-    const calendarsAfter = await connectedCalendars(run);
-    const slotsAfter = (await slotCheck(run)).total;
-    run.facts.calendarsAroundDisconnect = [calendarsBefore, calendarsAfter];
-    run.facts.slotsAroundDisconnect = [slotsBefore, slotsAfter];
-    expect(
-      calendarsAfter < calendarsBefore,
-      'the disconnected account kept its calendars'
-    );
-    expect(
-      slotsAfter >= slotsBefore,
-      `disconnecting removed slots (${slotsBefore} → ${slotsAfter})`
-    );
-    // The inbox stays; its row offers the calendar again and lists none.
-    const offer = accountRow(run, 'Connect calendar');
-    await offer.waitFor({ timeout: 30_000 });
-    expect(
-      (await accountRow(run, 'Disconnect').count()) === 0,
-      'the disconnected account still offers "Disconnect"'
-    );
-    await run.shot('settings-calendar-after-disconnect');
-  });
+  // Read once: the step runs again on a new page if the first one crashed.
+  let before: { calendars: number; slots: number } | undefined;
+  await run.step(
+    'disconnect',
+    async () => {
+      await openSettingsCalendar(run);
+      before ??= {
+        calendars: await connectedCalendars(run),
+        slots: (await slotCheck(run)).total,
+      };
+      if ((await connectedCount(run)) > 1) {
+        const button = accountRow(run, 'Disconnect');
+        await button.scrollIntoViewIfNeeded();
+        await button.click();
+        await run.page.waitForTimeout(800);
+        await run.shot('disconnect-confirm');
+        const confirm = run.page
+          .getByRole('dialog')
+          .or(run.page.getByRole('alertdialog'))
+          .getByRole('button', { name: /Disconnect|Turn off|Trennen/ });
+        if (await confirm.count()) await confirm.last().click();
+        await run.page.waitForFunction(
+          () =>
+            Object.keys(
+              window.__MACRO_DEMO__?.store.kv.get<Record<string, unknown>>(
+                'booking:connected-accounts'
+              ) ?? {}
+            ).length === 1,
+          undefined,
+          { timeout: 60_000, polling: 500 }
+        );
+        await run.page.waitForTimeout(2000);
+        await run.settle();
+      }
+      const log = await syncLog(run);
+      run.facts.logAfterDisconnect = log
+        .slice(0, 2)
+        .map((entry) => `${entry.provider}:${entry.kind}:${entry.count}`);
+      expect(
+        log[0]?.kind === 'disconnected' && log[0]?.provider === 'GMAIL',
+        'the Sync log does not end with the disconnected account'
+      );
+      const calendarsAfter = await connectedCalendars(run);
+      const slotsAfter = (await slotCheck(run)).total;
+      run.facts.calendarsAroundDisconnect = [before.calendars, calendarsAfter];
+      run.facts.slotsAroundDisconnect = [before.slots, slotsAfter];
+      expect(
+        calendarsAfter < before.calendars,
+        'the disconnected account kept its calendars'
+      );
+      expect(
+        slotsAfter >= before.slots,
+        `disconnecting removed slots (${before.slots} → ${slotsAfter})`
+      );
+      // The inbox stays; its row offers the calendar again and lists none.
+      const offer = accountRow(run, 'Connect calendar');
+      await offer.waitFor({ timeout: 30_000 });
+      expect(
+        (await accountRow(run, 'Disconnect').count()) === 0,
+        'the disconnected account still offers "Disconnect"'
+      );
+      await offer.scrollIntoViewIfNeeded();
+      await run.shot('settings-calendar-after-disconnect');
+    },
+    SETTINGS_ROUTE
+  );
 }
 
 async function reconnectStep(run: Run): Promise<void> {
-  await run.step('reconnect', async () => {
-    await run.go('/settings/calendar');
-    const logBefore = (await syncLog(run)).length;
-    const offer = accountRow(run, 'Connect calendar');
-    await offer.scrollIntoViewIfNeeded();
-    await offer.click();
-    // The app names the account in the address, which loads the page anew.
-    await run.page.waitForSelector('[data-demo-sign-in]', { timeout: LOAD_MS });
-    await run.page.waitForTimeout(600);
-    const card = await run.page.locator('[data-demo-sign-in]').innerText();
-    run.facts.reconnectAddress = await run.page.evaluate(
-      () => location.search + location.hash
-    );
-    expect(
-      /familie-hofer\.example/.test(card),
-      'the sign-in step does not name the account that connects again'
-    );
-    await run.shot('sign-in-reconnect');
-    await run.page
-      .getByRole('button', { name: run.text.allow, exact: true })
-      .click();
-    await run.page.waitForFunction(
-      (count) => {
-        const log =
-          window.__MACRO_DEMO__?.store.kv.get<{ kind: string }[]>(
-            'booking:sync-log'
-          ) ?? [];
-        return log
-          .slice(0, log.length - count)
-          .some((entry) => entry.kind === 'imported');
-      },
-      logBefore,
-      { timeout: LOAD_MS, polling: 500 }
-    );
-    await run.page.waitForFunction(
-      () => location.hash.includes('/settings'),
-      undefined,
-      { timeout: 120_000 }
-    );
-    await run.page.waitForTimeout(2500);
-    await run.settle();
-    const log = await syncLog(run);
-    run.facts.logAfterReconnect = log
-      .slice(0, log.length - logBefore)
-      .map((entry) => `${entry.provider}:${entry.kind}:${entry.count}`);
-    run.facts.calendarsAfterReconnect = await connectedCalendars(run);
-    expect((await connectedCount(run)) === 2, 'the account did not come back');
-    await accountRow(run, 'Disconnect').waitFor({ timeout: 30_000 });
-    await run.shot('settings-calendar-after-reconnect');
-  });
+  // Read once: the step runs again on a new page if the first one crashed.
+  let logBefore: number | undefined;
+  await run.step(
+    'reconnect',
+    async () => {
+      await openSettingsCalendar(run);
+      logBefore ??= (await syncLog(run)).length;
+      const entriesBefore = logBefore;
+      if ((await connectedCount(run)) < 2) {
+        const offer = accountRow(run, 'Connect calendar');
+        await offer.scrollIntoViewIfNeeded();
+        await run.noteUnhandled();
+        await offer.click();
+        // The app names the account in the address, which loads the page anew.
+        await run.page.waitForSelector('[data-demo-sign-in]', {
+          timeout: LOAD_MS,
+        });
+        await run.page.waitForTimeout(600);
+        const card = await run.page.locator('[data-demo-sign-in]').innerText();
+        run.facts.reconnectAddress = await run.page.evaluate(
+          () => location.search + location.hash
+        );
+        expect(
+          /familie-hofer\.example/.test(card),
+          'the sign-in step does not name the account that connects again'
+        );
+        await run.shot('sign-in-reconnect');
+        await run.page
+          .getByRole('button', { name: run.text.allow, exact: true })
+          .click();
+        await run.page.waitForFunction(
+          (count) => {
+            const log =
+              window.__MACRO_DEMO__?.store.kv.get<{ kind: string }[]>(
+                'booking:sync-log'
+              ) ?? [];
+            return log
+              .slice(0, log.length - count)
+              .some((entry) => entry.kind === 'imported');
+          },
+          entriesBefore,
+          { timeout: LOAD_MS, polling: 500 }
+        );
+        // A phone shows the settings as a sheet, which a page load closes:
+        // there the app returns to the page under it.
+        const returned = await returnedToSettings(run);
+        run.facts.reconnectReturnsToSettings = returned;
+        expect(
+          returned || run.viewport === 'phone',
+          'the app did not return to Settings → Calendar'
+        );
+        await openSettingsCalendar(run);
+      }
+      const log = await syncLog(run);
+      run.facts.logAfterReconnect = log
+        .slice(0, log.length - entriesBefore)
+        .map((entry) => `${entry.provider}:${entry.kind}:${entry.count}`);
+      run.facts.calendarsAfterReconnect = await connectedCalendars(run);
+      expect(
+        (await connectedCount(run)) === 2,
+        'the account did not come back'
+      );
+      const disconnect = accountRow(run, 'Disconnect');
+      await disconnect.waitFor({ timeout: 30_000 });
+      await disconnect.scrollIntoViewIfNeeded();
+      await run.shot('settings-calendar-after-reconnect');
+    },
+    SETTINGS_ROUTE
+  );
 }
 
 async function languageStep(run: Run): Promise<void> {
-  await run.step('language-switch', async () => {
-    await run.go('/booking-simulator');
-    await run.page.waitForSelector('[data-demo-booking-simulator]', {
-      timeout: 120_000,
-    });
-    await run.pick(run.text.otherLanguage);
-    await run.page.waitForFunction(
-      (title) =>
-        document
-          .querySelector('[data-demo-booking-simulator] h1')
-          ?.textContent?.includes(title) === true,
-      run.text.otherTitle,
-      { timeout: LOAD_MS, polling: 1000 }
-    );
-    await run.ready();
-    await run.page.waitForSelector(
-      '[data-demo-device="phone"][data-demo-device-ready]',
-      { timeout: FRAME_MS }
-    );
-    await run.page.waitForTimeout(1500);
-    await run.shot('simulator-other-language');
-  });
+  await run.step(
+    'language-switch',
+    async () => {
+      await run.go('/booking-simulator');
+      await run.page.waitForSelector('[data-demo-booking-simulator]', {
+        timeout: 120_000,
+      });
+      await run.pick(run.text.otherLanguage);
+      await run.page.waitForFunction(
+        (title) =>
+          document
+            .querySelector('[data-demo-booking-simulator] h1')
+            ?.textContent?.includes(title) === true,
+        run.text.otherTitle,
+        { timeout: LOAD_MS, polling: 1000 }
+      );
+      await run.ready();
+      await run.page.waitForSelector(
+        '[data-demo-device="phone"][data-demo-device-ready]',
+        { timeout: FRAME_MS }
+      );
+      await run.page.waitForTimeout(1500);
+      await run.shot('simulator-other-language');
+    },
+    SIMULATOR_ROUTE
+  );
 }
 
 async function runOne(
@@ -1170,12 +1289,8 @@ async function runOne(
     await simulatorSteps(run);
     await disconnectStep(run);
     await reconnectStep(run);
-    await run.step('unhandled', async () => {
-      unhandled = await run.page.evaluate(
-        () => window.__MACRO_DEMO__?.unhandled ?? []
-      );
-    });
     await languageStep(run);
+    unhandled = [...run.unhandled.values()];
   } finally {
     await context.close();
   }

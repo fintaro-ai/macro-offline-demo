@@ -485,7 +485,9 @@ as host and guest (desktop and phone, DE and EN).
 `bun tests/demo-e2e/booking-simulator-sync.spec.ts <url> [--viewport=desktop|phone]
 [--locale=de|en]` connects, syncs, disconnects and reconnects the calendar
 accounts and drives the booking simulator; it opens four copies of the app,
-so run one viewport and language at a time.
+so run one viewport and language at a time. A step whose page runs out of
+memory starts again on a new page, up to three times; the report lists those
+steps under `pageCrashes`.
 
 ## App patches (each guarded by `DEMO_MODE`)
 
