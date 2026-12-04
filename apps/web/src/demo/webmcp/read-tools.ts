@@ -4,11 +4,11 @@
  * own requests are answered from. They change nothing.
  */
 
+import { search } from '../handlers/ai-agents-routines-search/search/engine';
 import {
   type CorpusKind,
-  search,
-} from '../handlers/ai-agents-routines-search/search/engine';
-import { corpus } from '../handlers/ai-agents-routines-search/shared/corpus';
+  corpus,
+} from '../handlers/ai-agents-routines-search/shared/corpus';
 import {
   type CalendarEventRow,
   occurrencesOf,

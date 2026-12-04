@@ -105,11 +105,14 @@ const READ_TOOLS = [
 
 const REAL_API_ARGS = ['--enable-features=WebMCP'];
 
+/** Where a browser offers the model context: the draft's place, or the older one. */
+type ModelContextHolder = 'document' | 'navigator';
+
 /**
  * The minimal model context: enough of the draft's `ModelContext` for a page
  * to register tools and for an agent to list and run them.
  */
-function installTestDouble(holder: 'document' | 'navigator'): void {
+function installTestDouble(holder: ModelContextHolder): void {
   type DoubleTool = {
     name: string;
     title?: string;
@@ -929,9 +932,15 @@ async function runPath(
     locale,
   });
   if (api === 'double')
-    await context.addInitScript(installTestDouble, 'document');
+    await context.addInitScript<ModelContextHolder>(
+      installTestDouble,
+      'document'
+    );
   if (api === 'legacy')
-    await context.addInitScript(installTestDouble, 'navigator');
+    await context.addInitScript<ModelContextHolder>(
+      installTestDouble,
+      'navigator'
+    );
 
   const page = await context.newPage();
   const run = new PathRun(page, api, locale, outDir);
