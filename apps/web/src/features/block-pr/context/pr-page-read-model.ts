@@ -18,9 +18,11 @@ export type PrPageLineAnchor = {
   startSide?: 'additions' | 'deletions';
 };
 
-/** Backend-in-progress review state, layered on the generated comment contract. */
+/**
+ * The generated comment contract, which carries a review's state, with the
+ * diff anchor fields the backend does not send yet.
+ */
 export type PrPageComment = GithubPullRequestComment & {
-  reviewState?: GithubPullRequestReview['state'];
   /** Stub: captured legacy comments omit the diff side; sample drafts retain it. */
   diffSide?: PrPageLineAnchor['diffSide'];
   startLine?: number;
