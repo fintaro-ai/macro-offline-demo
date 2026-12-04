@@ -1,8 +1,17 @@
 // The live agent in the demo shell: its provider, and the layer that draws
-// the cursor, the controls and the panel above everything else.
-import { createMemo, onCleanup, onMount, type ParentProps } from 'solid-js';
+// the cursor, the controls and the panel above everything else. The agent is
+// one of the demo's tools: without `?demo-tools` (`../../tools`) the page has
+// no agent, no test hook and none of its UI.
+import {
+  createMemo,
+  onCleanup,
+  onMount,
+  type ParentComponent,
+  type ParentProps,
+} from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { isOriginalKit, useBrandStudio } from '../../studio/engine';
+import { DEMO_TOOLS } from '../../tools';
 import { onDemoShellRequest } from '../../ui/visibility';
 import { connectLiveAgent } from '../../webmcp/agent-bridge';
 import type { BrandsSnapshot } from '../core/script';
@@ -21,7 +30,7 @@ import { AgentCursor } from './cursor';
 import { RecorderBar } from './fintaro-training';
 
 /** Creates the page's agent and offers it to the shell and to tests. */
-export function LiveAgentProvider(props: ParentProps) {
+function OfferedLiveAgent(props: ParentProps) {
   const studio = useBrandStudio();
   const brands = (): BrandsSnapshot => ({
     activeId: studio.activeKit().id,
@@ -59,13 +68,23 @@ export function LiveAgentProvider(props: ParentProps) {
   );
 }
 
+/** The shell without an agent: what it shows when the demo's tools are off. */
+function NoLiveAgent(props: ParentProps) {
+  return <>{props.children}</>;
+}
+
+/** The page's agent around the demo shell, only with the demo's tools. */
+export const LiveAgentProvider: ParentComponent = DEMO_TOOLS
+  ? OfferedLiveAgent
+  : NoLiveAgent;
+
 /**
  * Everything the agent draws, mounted on the body like the app's dialogs and
  * menus: inside the app's root it would lie under them, and the cursor would
  * vanish whenever one opens. `data-kb-top-layer` keeps an open app dialog
  * from treating a press on the controls as a press outside it.
  */
-export function LiveAgentLayer() {
+function OfferedLiveAgentLayer() {
   const agent = useLiveAgent();
   const marker = { [AGENT_UI_ATTRIBUTE]: '' };
 
@@ -87,3 +106,12 @@ export function LiveAgentLayer() {
     </>
   );
 }
+
+function NoLiveAgentLayer() {
+  return null;
+}
+
+/** The agent's layer; nothing without the demo's tools. */
+export const LiveAgentLayer = DEMO_TOOLS
+  ? OfferedLiveAgentLayer
+  : NoLiveAgentLayer;

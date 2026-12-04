@@ -205,6 +205,8 @@ function shellUrl(baseUrl: string, locale: Locale, route: string): string {
   const url = new URL(demoUrl({ baseUrl, locale, reset: true }, route));
   // The shell, which holds the live agent, is hidden under automation otherwise.
   url.searchParams.set('demo-shell', '');
+  // The live agent is one of the demo's tools.
+  url.searchParams.set('demo-tools', '');
   return url.href.replace(/=(?=&|#|$)/g, '');
 }
 

@@ -83,6 +83,7 @@ The separate Alpenblick form remains transient and resets on reload.
 | `?demo-frame=phone\|tablet` | Only inside an iframe: the app answers pointer and hover media queries as a touch device, so it takes the phone or tablet layout (the Branding Studio's device frames, `studio/frame.ts`; stays in the URL). |
 | `?demo-shell` | Shows the demo shell (start dialog, demo controls, guide) under automation, where it is hidden so other suites see the plain app (stays in the URL). |
 | `?demo-clean` | Hides the demo shell, for screenshots (stays in the URL). |
+| `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [live agent](#live-agent) with its entry points, test hook and the WebMCP action tools. Off by default, so the page shows nothing of them. Stays in the URL and is remembered in the tab's storage (`macro-demo-tools`); `?demo-tools=off` turns them off again. |
 
 ## How it works
 
@@ -366,7 +367,8 @@ is registered and nothing else changes.
   when it has finished: `Done`, `Nothing to do`, `Not started` (the agent is
   showing something else), `Stopped` or `Not finished`. A command added to
   the catalogue is a tool without further code. They exist only while the
-  demo shell is mounted (`?demo-shell` under automation).
+  page has a live agent: with `?demo-tools`, and the demo shell mounted
+  (`?demo-shell` under automation).
 - **Confirmation**: a command whose id says it sends or removes something
   (`isConsequential`: `post`, `send`, `reply`, `delete`, …) carries
   `consequentialHint` and asks the visitor in the page first
@@ -432,7 +434,7 @@ incompatibly without bumping `version` (`runtime/api.ts`).
 | `emit(frame)`, `publish(field, payload)` | Push a gateway frame / a GraphQL subscription payload. |
 | `routes()`, `fileSources()`, `flush()` | Registered routes, file prefixes; save now. |
 | `webmcp` | The WebMCP tools: `state()` and `call(name, input)` (see "WebMCP"). |
-| `agent` | The live agent's test hook, once the demo shell mounted (see [Live agent](#live-agent)). |
+| `agent` | The live agent's test hook, once the demo shell mounted with `?demo-tools` (see [Live agent](#live-agent)). |
 
 ## Demo shell
 
@@ -484,7 +486,8 @@ registerDemoLiveEvent({
 `requestDemoShell('panel' | 'guide' | 'about' | 'start')` (`ui/visibility.ts`)
 opens a surface from anywhere. The shell is hidden under automation
 (`navigator.webdriver`) unless the page has `?demo-shell`, and always with
-`?demo-clean`.
+`?demo-clean`. The live agent's row in the controls, its option in the start
+dialog and `requestDemoShell('agent')` exist only with `?demo-tools`.
 
 ## Live agent
 
@@ -492,6 +495,14 @@ opens a surface from anywhere. The shell is hidden under automation
 flies to controls, clicks, types and explains each step in a speech bubble.
 It never writes to the store or calls a handler; everything it does a visitor
 could do.
+
+The agent is one of the demo's tools: it exists only with `?demo-tools`
+(`tools.ts`). `LiveAgentProvider` and `LiveAgentLayer` (`agent/ui/agent-layer.tsx`)
+are empty without it, so the page then has no agent, no cursor, controls,
+panel, effects or training bar, no `window.__MACRO_DEMO__.agent`, no WebMCP
+action tools, and none of the entry points below. The shell's own components
+read the agent with `useOfferedLiveAgent()`, which is undefined then; a new
+entry point must do the same or check `DEMO_TOOLS`.
 
 - **Autopilot tour**: chapters (`agent/scripts/`, one file each, listed in
   `scripts/index.ts`) made of scenes made of steps (`navigate`, `waitFor`,
@@ -525,8 +536,9 @@ could do.
   reads `agent.stage.state`, the run snapshot and those cues; it animates
   `transform` and `opacity` only, and with `prefers-reduced-motion` every
   state appears at once while captions, spotlight and recaps stay.
-- **Entry points**: the start dialog's guided option, the demo controls, the
-  More menu on phones, and `requestDemoShell('agent')`.
+- **Entry points** (all only with `?demo-tools`): the start dialog's guided
+  option, the demo controls, the rail's help menu, the More menu on phones,
+  and `requestDemoShell('agent')`.
 - **Persona and training** (`agent/persona/`, `agent/lessons/`): the agent
   presents itself as Fintaro, an AI intern. The persona is data (name, role,
   avatar, tone, optional phrases; `declaredAi` is the literal `true`) and the
@@ -586,7 +598,8 @@ could do.
   matched in English in both worlds. All but the demo-world chapter hide on
   phone layouts (`touch: false`).
 
-`window.__MACRO_DEMO__.agent` drives it from tests:
+`window.__MACRO_DEMO__.agent` drives it from tests (open the page with
+`?demo-shell&demo-tools`):
 
 | Member | |
 | --- | --- |
@@ -607,7 +620,8 @@ bun src/demo/agent/fx/fx-check.ts http://localhost:3005/ \
 # In a browser: every chapter and one request per command, desktop and phone, DE and EN.
 bun src/demo/agent/e2e/agent-e2e.ts http://localhost:3005/ \
   [--viewport=desktop|phone] [--locale=de|en] [--chapters=<id>,…] [--only=<command id>,…] \
-  [--commands="<request>|<request>"] [--speed=6] [--out=<dir>] [--json=<file>] [--video=<chapter id>]
+  [--commands="<request>|<request>"] [--interface] [--gate] [--speed=6] [--out=<dir>] [--json=<file>] \
+  [--video=<chapter id>]
 # Training Fintaro like a visitor (panel, real clicks, replay, reload), desktop and phone.
 bun src/demo/agent/e2e/fintaro-training.ts http://localhost:3005/ \
   [--viewport=desktop|phone] [--locale=de|en] [--out=<dir>]
@@ -616,7 +630,9 @@ bun src/demo/agent/e2e/fintaro-training.ts http://localhost:3005/ \
 The e2e passes when every run ends `done` with every step `ok` or
 `not-needed`, the check of the chapter or command in `agent/e2e/checks/`
 finds its result on screen, the page threw nothing and no request left the
-page. A new chapter adds its file, one line in `scripts/index.ts`, its
+page. `--interface` uses the panel and the controls by hand; `--gate` opens a
+page without `?demo-tools` and fails when it finds the hook, the layer or an
+entry point (`e2e/gate.ts`). A new chapter adds its file, one line in `scripts/index.ts`, its
 `demo.agent…` texts in both languages and its check; a new command group adds
 its file, one line in `commands/index.ts` and its check.
 
@@ -653,12 +669,12 @@ shell.
 | `vitest.config.ts` | Project `demo` runs `src/demo/**/*.test.ts(x)`: `bunx vitest run --project demo src/demo`. |
 | `src/routes/Root.tsx` | `DemoBrandRoot` (`studio/brand-root.tsx`): one Branding Studio state above the app, the studio and the demo shell. |
 | `src/routes/Root.tsx` | `DemoShellMount` (`ui/mount.tsx`) beside the router's root frame: the start dialog, demo controls and guide. |
-| `src/components/app/mobile/MobileDockRow.tsx` | The phone's More menu opens the demo controls (`ui/more-menu-item.tsx`). |
+| `src/components/app/mobile/MobileDockRow.tsx` | The phone's More menu opens the demo controls and, with `?demo-tools`, the live agent (`ui/more-menu-item.tsx`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
 | `src/components/app/sidebar-next/nav-items.ts` | The Branding Studio's rail entry after Home (`studio/nav.ts`). |
 | `src/components/app/sidebar-next/single-sidebar-pins.ts` | The single sidebar (`enable-single-sidebar`) pins Home and the Branding Studio first. |
 | `src/features/settings/Appearance.tsx` | Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`); its theme pickers are wide enough for kit theme names. |
-| `src/features/tours/ViewTour.tsx`, `src/features/tours/open-tour.ts`, `src/components/app/sidebar-next/help-menu.tsx` | View tours never open by themselves and show no video: the help menu's "Tour this view" and the demo guide open them with `requestViewTour({ tourId? })` (no id: the active split's tour). |
+| `src/features/tours/ViewTour.tsx`, `src/features/tours/open-tour.ts`, `src/components/app/sidebar-next/help-menu.tsx` | View tours never open by themselves and show no video: the help menu's "Tour this view" and the demo guide open them with `requestViewTour({ tourId? })` (no id: the active split's tour). The help menu also opens the live agent, only with `?demo-tools` (`DEMO_TOOLS` from `tools.ts`). |
 | `src/features/notifications-inbox/components/notification-row.tsx` | While the live agent points at a notification row (`highlighted`), its hover-only Mark done control stays on screen on desktop (`agentPointsHere`, guarded by `DEMO_MODE`). |
 
 ## Feature flags

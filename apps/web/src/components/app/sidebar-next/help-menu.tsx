@@ -1,4 +1,5 @@
 import { DEMO_MODE } from '@app/demo/mode';
+import { DEMO_TOOLS } from '@app/demo/tools';
 import { requestDemoShell } from '@app/demo/ui/visibility';
 import { requestViewTour } from '@app/features/tours/open-tour';
 import { createSupportLink } from '@app/features/video-tutorials/primitives/create-support-link';
@@ -49,14 +50,16 @@ export function HelpMenu() {
               <TourIcon class="size-4 shrink-0 text-ink-muted" />
               {t('tours.tourThisView')}
             </Dropdown.Item>
-            {/* The demo's live agent (src/demo/agent). */}
-            <Dropdown.Item
-              class="gap-2"
-              onSelect={() => requestDemoShell('agent')}
-            >
-              <CursorIcon class="size-4 shrink-0 text-ink-muted" />
-              {t('demo.agentMenuItem')}
-            </Dropdown.Item>
+            {/* The demo's live agent (src/demo/agent), with `?demo-tools`. */}
+            <Show when={DEMO_TOOLS}>
+              <Dropdown.Item
+                class="gap-2"
+                onSelect={() => requestDemoShell('agent')}
+              >
+                <CursorIcon class="size-4 shrink-0 text-ink-muted" />
+                {t('demo.agentMenuItem')}
+              </Dropdown.Item>
+            </Show>
           </Dropdown.Group>
           <Dropdown.Separator />
         </Show>

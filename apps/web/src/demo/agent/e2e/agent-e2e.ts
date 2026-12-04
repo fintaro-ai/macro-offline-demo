@@ -7,7 +7,7 @@
  *     [--out=<screenshot dir>] [--json=<report file>] \
  *     [--viewport=desktop|phone] [--locale=de|en] [--speed=<n>] \
  *     [--chapters=<id>,<id>] [--commands=<request>|<request>] \
- *     [--only=<command id>,<command id>] [--interface] \
+ *     [--only=<command id>,<command id>] [--interface] [--gate] \
  *     [--video=<chapter id>]
  *
  * Without --viewport/--locale it runs all four combinations; without
@@ -15,7 +15,9 @@
  * --commands the request of every case in `checks/` (`--only` narrows them
  * to some commands, `--commands=` runs none), plus one request nobody
  * understands, the agent's own interface (the panel and the controls, also
- * alone with `--interface`) and the language switch. Each run resets the
+ * alone with `--interface`), a page without `?demo-tools`, which must show
+ * nothing of the agent (also alone with `--gate`), and the language switch.
+ * Each run resets the
  * demo. A chapter or command passes when its run ends `done` and every step
  * is `ok` (or was not needed), and its result shows in the UI. Prints one
  * JSON report and exits 1 when a step failed, the page threw, or a request
@@ -35,6 +37,7 @@ import {
 import type { RunResult } from '../core/runner';
 import type { AgentAnswer } from '../runtime/agent';
 import type { ChapterCheck, CheckGroup, CommandCase, Locale } from './check';
+import { checkGate } from './gate';
 import { checkInterface } from './interface';
 
 type Check = {
@@ -65,10 +68,17 @@ function argument(name: string): string | undefined {
     ?.slice(prefix.length);
 }
 
-function shellUrl(baseUrl: string, locale: Locale, route: string): string {
+function shellUrl(
+  baseUrl: string,
+  locale: Locale,
+  route: string,
+  tools = true
+): string {
   const url = new URL(demoUrl({ baseUrl, locale, reset: true }, route));
   // The shell, which holds the agent, is hidden under automation otherwise.
   url.searchParams.set('demo-shell', '');
+  // The live agent is one of the demo's tools: without them there is none.
+  if (tools) url.searchParams.set('demo-tools', '');
   return url.href.replace(/=(?=&|#|$)/g, '');
 }
 
@@ -261,6 +271,41 @@ class Run {
       .catch(() => undefined);
   }
 
+  /**
+   * A page of its own without `?demo-tools`, in a context that never had
+   * them: nothing of the agent shows.
+   */
+  async gate(browser: Browser, baseUrl: string): Promise<void> {
+    const started = Date.now();
+    const { context, collector } = await openDemoContext(browser, {
+      baseUrl,
+      viewport: this.viewport,
+      locale: this.locale,
+    });
+    let problem: string | undefined;
+    try {
+      const page = await context.newPage();
+      await page.goto(shellUrl(baseUrl, this.locale, '/home', false), {
+        waitUntil: 'commit',
+        timeout: LOAD_TIMEOUT_MS,
+      });
+      await waitForDemo(page, 600, LOAD_TIMEOUT_MS);
+      problem = await checkGate(page, this.locale, this.viewport);
+      const file = join(
+        this.outDir,
+        `${this.viewport}-${this.locale}-without-demo-tools.png`
+      );
+      await page.screenshot({ path: file });
+      this.screenshots.push(file);
+      problem ??= collector.pageErrors[0] ?? collector.externalRequests[0];
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      problem = reason.split('\n').slice(0, 2).join(' | ');
+    }
+    await context.close().catch(() => undefined);
+    this.record('without ?demo-tools', started, 0, problem);
+  }
+
   /** A request no command fits gets suggestions, never silence. */
   async unknown(): Promise<void> {
     const started = Date.now();
@@ -338,6 +383,7 @@ async function runOne(
     const wanted = argument('chapters')?.split(',').filter(Boolean);
     for (const chapterId of wanted ?? available) await run.chapter(chapterId);
     if (process.argv.includes('--interface')) await run.interface();
+    if (process.argv.includes('--gate')) await run.gate(browser, baseUrl);
 
     const requests = argument('commands');
     if (requests !== undefined) {
@@ -357,7 +403,10 @@ async function runOne(
       }
       if (!only) {
         await run.unknown();
-        if (wanted === undefined) await run.interface();
+        if (wanted === undefined) {
+          await run.interface();
+          await run.gate(browser, baseUrl);
+        }
         await run.language();
       }
     }

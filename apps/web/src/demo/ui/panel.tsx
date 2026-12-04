@@ -28,7 +28,7 @@ import {
   onMount,
   Show,
 } from 'solid-js';
-import { useLiveAgent } from '../agent/ui/context';
+import { useOfferedLiveAgent } from '../agent/ui/context';
 import type { DemoLocale } from '../store/types';
 import {
   demoLocale,
@@ -162,7 +162,8 @@ function Divider() {
 /** Everything the controls offer; the same on desktop and in the phone sheet. */
 function PanelBody(props: { onClose: () => void }) {
   const shell = useDemoShell();
-  const agent = useLiveAgent();
+  // Undefined without `?demo-tools`: the controls then offer no agent.
+  const agent = useOfferedLiveAgent();
   const navigate = useNavigate();
   const setUserLanguage = useSetUserLanguageMutation();
 
@@ -238,12 +239,16 @@ function PanelBody(props: { onClose: () => void }) {
         description={t('demo.panelGuideDescription')}
         onClick={then(() => shell.openGuide())}
       />
-      <PanelRow
-        icon={CursorIcon}
-        label={t('demo.agentMenuItem')}
-        description={t('demo.agentMenuItemDescription')}
-        onClick={then(() => agent.openPanel())}
-      />
+      <Show when={agent}>
+        {(offered) => (
+          <PanelRow
+            icon={CursorIcon}
+            label={t('demo.agentMenuItem')}
+            description={t('demo.agentMenuItemDescription')}
+            onClick={then(() => offered().openPanel())}
+          />
+        )}
+      </Show>
       <Divider />
       <SectionLabel>{t('demo.panelLiveEvents')}</SectionLabel>
       <For each={slotEvents()}>

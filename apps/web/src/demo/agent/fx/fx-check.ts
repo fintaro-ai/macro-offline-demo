@@ -220,6 +220,8 @@ async function main(): Promise<void> {
 
   const url = new URL(demoUrl({ baseUrl, locale, reset: true }, '/home'));
   url.searchParams.set('demo-shell', '');
+  // The live agent is one of the demo's tools.
+  url.searchParams.set('demo-tools', '');
   await page.goto(url.href.replace(/=(?=&|#|$)/g, ''), {
     waitUntil: 'commit',
     timeout: LOAD_TIMEOUT_MS,

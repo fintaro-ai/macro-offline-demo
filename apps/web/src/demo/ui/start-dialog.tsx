@@ -6,7 +6,7 @@ import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { ActionDialogShell, Button, Dialog, RadioGroup, Tabs } from '@ui';
 import { createSignal, For } from 'solid-js';
 import { rememberAfterReload } from '../agent/runtime/resume';
-import { useLiveAgent } from '../agent/ui/context';
+import { useOfferedLiveAgent } from '../agent/ui/context';
 import { detach } from '../runtime/timing';
 import type { DemoStartFlow } from '../store/meta';
 import type { DemoLocale } from '../store/types';
@@ -54,14 +54,19 @@ export function StartDialog(props: {
   onStarted: () => void;
 }) {
   const shell = useDemoShell();
-  const agent = useLiveAgent();
+  // Undefined without `?demo-tools`: the guided start is not offered then.
+  const agent = useOfferedLiveAgent();
+  const modes = () =>
+    START_MODES.filter(
+      (option) => option.value !== 'agent' || agent !== undefined
+    );
   const [locale, setLocale] = createSignal<DemoLocale>(demoLocale());
   const [mode, setMode] = createSignal<StartChoice>('signed-in');
   const [brandChanged, setBrandChanged] = createSignal(false);
 
   const start = () =>
     shell.run(async () => {
-      const guided = mode() === 'agent';
+      const guided = agent !== undefined && mode() === 'agent';
       const choice = {
         locale: locale(),
         mode: guided ? ('signed-in' as const) : (mode() as DemoStartFlow),
@@ -143,7 +148,7 @@ export function StartDialog(props: {
               <RadioGroup.Label class="text-[13px] font-medium text-ink">
                 {t('demo.startMode')}
               </RadioGroup.Label>
-              <For each={START_MODES}>
+              <For each={modes()}>
                 {(option) => (
                   <RadioGroup.Item value={option.value}>
                     <RadioGroup.ItemControl class="mt-0.5" />

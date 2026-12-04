@@ -5,6 +5,7 @@ import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import CursorIcon from '@icon/system/regular/cursor.svg';
 import PresentationIcon from '@icon/system/regular/presentation.svg';
 import { Show } from 'solid-js';
+import { DEMO_TOOLS } from '../tools';
 import { demoShellVisible, requestDemoShell } from './visibility';
 
 export function DemoMoreMenuItem() {
@@ -19,15 +20,18 @@ export function DemoMoreMenuItem() {
         <PresentationIcon class="size-4 shrink-0" />
         <span>{t('demo.shellMenuItem')}</span>
       </MobileDrawer.Close>
-      <MobileDrawer.Close
-        as={MobileDrawer.Item}
-        aria-label={t('demo.agentMenuItem')}
-        data-demo-more-agent
-        onClick={() => requestDemoShell('agent')}
-      >
-        <CursorIcon class="size-4 shrink-0" />
-        <span>{t('demo.agentMenuItem')}</span>
-      </MobileDrawer.Close>
+      {/* The live agent is one of the demo's tools (`?demo-tools`). */}
+      <Show when={DEMO_TOOLS}>
+        <MobileDrawer.Close
+          as={MobileDrawer.Item}
+          aria-label={t('demo.agentMenuItem')}
+          data-demo-more-agent
+          onClick={() => requestDemoShell('agent')}
+        >
+          <CursorIcon class="size-4 shrink-0" />
+          <span>{t('demo.agentMenuItem')}</span>
+        </MobileDrawer.Close>
+      </Show>
     </Show>
   );
 }
