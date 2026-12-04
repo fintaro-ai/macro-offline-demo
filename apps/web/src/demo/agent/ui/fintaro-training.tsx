@@ -2,11 +2,12 @@
 // task and sees what the agent has learned, and the bar that stays on screen
 // while the agent watches. The agent is always named as an AI here.
 import { t } from '@app/lib/i18n';
+import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import ArrowClockwiseIcon from '@icon/system/regular/arrow-clockwise.svg';
 import CheckIcon from '@icon/system/regular/check.svg';
 import TrashIcon from '@icon/system/regular/trash.svg';
 import XIcon from '@icon/system/regular/x.svg';
-import { Button, Input } from '@ui';
+import { Button, cn, Input } from '@ui';
 import { createSignal, For, Show } from 'solid-js';
 import { detach } from '../../runtime/timing';
 import { getDemoStore } from '../../store/current';
@@ -17,6 +18,15 @@ import { usePersona } from '../persona/context';
 import { type PersonaPhraseId, personaPhrase } from '../persona/persona';
 import { PersonaAvatar } from '../persona/persona-avatar';
 import { useLiveAgent } from './context';
+
+/**
+ * Where the recorder bar sits: at the window's lower edge, and on a phone
+ * above the dock and its New button, which the visitor needs to show a task.
+ */
+const RECORDER_PLACEMENT = {
+  mouse: 'bottom-[calc(16px+var(--safe-bottom,0px))]',
+  touch: 'bottom-[calc(132px+var(--safe-bottom,0px))]',
+};
 
 /** One of the persona's own lines, in the interface language. */
 function usePhrase() {
@@ -120,7 +130,9 @@ export function FintaroTrainingSection() {
                     {lesson.title}
                   </span>
                   <span class="text-xs text-ink-muted">
-                    {t('demo.fintaroTrainSteps', { count: lesson.steps.length })}
+                    {t('demo.fintaroTrainSteps', {
+                      count: lesson.steps.length,
+                    })}
                   </span>
                   <Show when={noteFor(lesson)}>
                     {(note) => (
@@ -194,10 +206,15 @@ export function RecorderBar() {
         data-demo-fintaro-recorder
         role="toolbar"
         aria-label={t('demo.fintaroRecorderLabel', { name: persona().name })}
-        class="menu-surface pointer-events-auto fixed bottom-[calc(16px+var(--safe-bottom,0px))] left-1/2 flex max-w-[calc(100vw-16px)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-2xl px-3 py-2 text-sm text-ink"
+        class={cn(
+          // Centred by its margins: centring by `left-1/2` would cap the
+          // width at half the window and cut the label off on a phone.
+          'menu-surface pointer-events-auto fixed inset-x-2 mx-auto flex w-fit flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-2xl px-3 py-2 text-sm text-ink',
+          isTouchDevice() ? RECORDER_PLACEMENT.touch : RECORDER_PLACEMENT.mouse
+        )}
       >
         <PersonaAvatar />
-        <div class="flex max-w-72 min-w-0 flex-1 flex-col">
+        <div class="flex max-w-72 min-w-52 flex-1 flex-col">
           <span class="flex items-center gap-1.5 text-[13px] font-medium">
             <span class="truncate">
               {t('demo.fintaroRecorderLabel', { name: persona().name })}
