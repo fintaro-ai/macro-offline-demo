@@ -81,12 +81,13 @@ const ROUTE_SAMPLES: Record<string, string> = {
 /**
  * Kinds of entry point a part lists although this layout shows none, so
  * nothing can disappear: Routines have no rail or dock entry, and their
- * Settings tab exists on touch only; recents have no nav entry (only the
+ * Settings tab exists on touch only (the phone's create menu has no
+ * routine either); recents have no nav entry (only the
  * desktop sidebar section, checked directly).
  */
 const NO_ENTRY: Record<DemoViewport, Record<string, readonly string[]>> = {
   desktop: { routines: ['nav', 'settings'], recents: ['nav'] },
-  phone: { routines: ['nav'], recents: ['nav'] },
+  phone: { routines: ['nav', 'create'], recents: ['nav'] },
 };
 
 /** Routes that need an id; their first segment alone is no page. */
@@ -335,7 +336,9 @@ class Run {
           els.map((el) => el.getAttribute('aria-label') ?? '')
         );
       await this.closeOverlays();
-      return [...dock.map((l) => `dock:${l}`), ...more.map((l) => `more:${l}`)];
+      // A view moves between the dock and the More sheet as others leave:
+      // compare the views, not where they sit.
+      return [...new Set([...dock, ...more])].map((label) => `view:${label}`);
     }
     const rail = await page
       .locator('[data-sidebar-next-item]')
