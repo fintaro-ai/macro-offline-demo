@@ -113,12 +113,16 @@ function InlineTaskStatusValue(props: {
       definition: 'definition' in entry ? entry.definition : entry,
     });
   };
-  const save = (property: Property, apiValues: PropertyApiValues) =>
-    saveMutation.mutateAsync({
+  const save = async (property: Property, apiValues: PropertyApiValues) => {
+    await saveMutation.mutateAsync({
       properties: [
         { entityId: props.taskId, entityType: 'TASK', property, apiValues },
       ],
     });
+    // The property root shows the pick until its source catches up; the
+    // status read here is not one the save updates, so read it again.
+    props.refetch();
+  };
 
   return (
     <span
@@ -153,7 +157,6 @@ function InlineTaskStatusValue(props: {
               property={property()}
               canEdit={props.canEdit()}
               onSave={save}
-              onRefresh={props.refetch}
             >
               <InlineStatusTrigger property={property()} />
               <PropertyUI.PopoverEditor />
