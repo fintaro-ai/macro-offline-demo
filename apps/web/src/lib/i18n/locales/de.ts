@@ -5121,6 +5121,10 @@ export default {
     agentSearchType: 'Ich suche nach „{{query}}“.',
     agentSearchHits:
       'Die Treffer erscheinen schon beim Tippen, der beste zuerst.',
+    agentSearchShortcut:
+      'Die Taste „/“ öffnet die Suche aus jeder Ansicht, ohne Griff zur Maus.',
+    agentSearchMarked:
+      'Der Suchbegriff ist in jedem Treffer markiert, im Titel ebenso wie im Text von E-Mails und Dokumenten.',
     agentSearchBroad:
       'Ein Kundenname funktioniert genauso. Ich suche nach „{{query}}“.',
     agentSearchBroadHits:

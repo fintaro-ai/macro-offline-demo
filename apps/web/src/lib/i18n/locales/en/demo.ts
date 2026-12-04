@@ -416,6 +416,10 @@ export default {
     'One search covers documents, mail, channels and tasks. I open it from the bar at the bottom.',
   agentSearchType: 'I search for “{{query}}”.',
   agentSearchHits: 'The hits appear while I type, the best one first.',
+  agentSearchShortcut:
+    'The “/” key opens the search from every view, without reaching for the mouse.',
+  agentSearchMarked:
+    'The search term is marked in every hit, in titles as well as in the text of mails and documents.',
   agentSearchBroad:
     'A customer’s name works just as well. I search for “{{query}}”.',
   agentSearchBroadHits:
