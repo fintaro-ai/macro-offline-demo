@@ -46,6 +46,8 @@ export type JourneysOptions = {
   baseUrl: string;
   outDir: string;
   resume: boolean;
+  /** With `resume`: walk the journeys that failed last time again. */
+  retryFailed: boolean;
   slow: number;
   brandName: string;
   /** Only journeys whose key matches this. */
@@ -277,19 +279,40 @@ const JOURNEYS: JourneyDefinition[] = [
     key: 'sign-in',
     name: 'Sign in with an email code',
     async run(j) {
+      let asksForCode = false;
       await j.step('the sign-in page offers email', async () => {
         await j.open('/login', 'signed-out');
-        await j.button(j.either('auth.continueWithEmail')).click();
+        await j
+          .button(exactly('Continue with email', 'Weiter mit E-Mail'))
+          .click();
         await j.page.locator('input#email').fill(VIEWER_EMAIL);
-        await j.button(j.either('auth.continue')).click();
-        await j.sees(j.l('auth.codeSentTo'));
+        await j.button(exactly('Continue', 'Weiter')).click();
+        // A dev build fills in the code its local backend returns and signs
+        // in at once; a built demo asks for the code.
+        await j.page.waitForFunction(
+          () =>
+            window.__MACRO_DEMO__?.session?.signedIn === true ||
+            document.querySelector('[aria-label="One-time code"]') !== null,
+          undefined,
+          { timeout: 30_000 * j.session.slow }
+        );
+        asksForCode = await j.page
+          .locator('[aria-label="One-time code"]')
+          .first()
+          .isVisible()
+          .catch(() => false);
       });
       await j.step('a wrong code is refused', async () => {
+        if (!asksForCode) return;
+        await j.page.locator('[aria-label="One-time code"]').first().click();
         await j.page.keyboard.type('000000', { delay: 20 });
-        await j.sees(j.l('auth.invalidCode'));
+        await j.sees(/Invalid code|Ungültiger Code/);
       });
       await j.step('a six-digit code signs in', async () => {
-        await j.page.keyboard.type('123456', { delay: 20 });
+        if (asksForCode) {
+          await j.page.locator('[aria-label="One-time code"]').first().click();
+          await j.page.keyboard.type('123456', { delay: 20 });
+        }
         await j.page.waitForFunction(
           () =>
             window.__MACRO_DEMO__?.session?.signedIn === true &&
@@ -318,22 +341,29 @@ const JOURNEYS: JourneyDefinition[] = [
       await j.step('the new hire walks through every step', async () => {
         await j.open('/', 'onboarding');
         const forward = [
-          j.either('onboarding.getStarted'),
-          j.either('onboarding.continue'),
-          j.either('onboarding.skipForNow'),
-          /^(Fertig|Done|Finish|Abschließen|Loslegen|Zum Arbeitsbereich|Go to workspace|Open workspace|Skip|Überspringen|Später|Not now|Maybe later|Vielleicht später|Start|Starten)\b.*$/i,
+          exactly('Get started', 'Loslegen', 'Los geht’s'),
+          exactly('Continue', 'Weiter'),
+          exactly(
+            'Skip for now',
+            'Vorerst überspringen',
+            'Erst einmal überspringen'
+          ),
+          /^(Fertig|Done|Finish|Abschließen|Loslegen|Zum Arbeitsbereich|Weiter zum Arbeitsbereich|Continue to workspace|Go to workspace|Open workspace|Skip|Überspringen|Später|Not now|Maybe later|Vielleicht später|Start|Starten)\b.*$/i,
         ];
         for (let round = 0; round < 40; round += 1) {
-          const done = await j.page.evaluate(() => {
-            type Users = Record<string, { tutorialComplete?: boolean }>;
-            const demo = window.__MACRO_DEMO__;
-            const users = demo?.store.world.tables.users as Users | undefined;
-            const me = demo?.session?.userId;
-            return (
-              Boolean(me && users?.[me]?.tutorialComplete) &&
-              !/onboarding|login|welcome/.test(location.hash)
-            );
-          });
+          // The last step reloads the app: a read during that is "not yet".
+          const done = await j.page
+            .evaluate(() => {
+              type Users = Record<string, { tutorialComplete?: boolean }>;
+              const demo = window.__MACRO_DEMO__;
+              const users = demo?.store.world.tables.users as Users | undefined;
+              const me = demo?.session?.userId;
+              return (
+                Boolean(me && users?.[me]?.tutorialComplete) &&
+                !/onboarding|login|welcome/.test(location.hash)
+              );
+            })
+            .catch(() => false);
           if (done) return;
           let clicked = false;
           for (const name of forward) {
@@ -350,7 +380,7 @@ const JOURNEYS: JourneyDefinition[] = [
               break;
             }
           }
-          await j.settle();
+          await j.settle().catch(() => undefined);
           if (!clicked) await j.page.waitForTimeout(700);
         }
         const buttons = await j.page
@@ -415,6 +445,7 @@ const JOURNEYS: JourneyDefinition[] = [
           'the new name'
         );
         await j.reload();
+        await j.go(`/tasks/${id}`);
         await j.sees(renamed);
       });
       await j.step('delete it', async () => {
@@ -609,14 +640,14 @@ const JOURNEYS: JourneyDefinition[] = [
       let id = '';
       const titleField = () =>
         j.page
-          .getByRole('textbox', { name: j.either('calendar.composerTitle') })
+          .getByRole('textbox', { name: exactly('Title', 'Titel') })
           .first();
       await j.step('create an event', async () => {
         await j.open('/calendar/week');
         await j.newButton().click();
         await j.menuItem(j.either('create.eventLabel')).click();
         await titleField().fill(title);
-        await j.button(j.either('calendar.createEvent')).click();
+        await j.button(exactly('Create event', 'Termin erstellen')).click();
         id = await j.waitWorld<string>(
           `Object.values(tables.cal_events).find((row) => row.title === ${JSON.stringify(title)})?.id`,
           'the new event'
@@ -687,38 +718,43 @@ const JOURNEYS: JourneyDefinition[] = [
         await j.go(`/companies/pipeline/${pipeline.id}`);
         await j.settle();
         before = await j.world<string>(
-          `JSON.stringify(Object.entries(tables).filter(([name]) => /database|db_/.test(name)).map(([name, rows]) => [name, JSON.stringify(rows).length]))`
+          `JSON.stringify(tables.tpd_database_rows)`
         );
       });
       await j.step('change the stage of the first deal', async () => {
-        const stage = j.pane
-          .locator(
-            '[role="row"] button, [role="gridcell"] button, [data-database-cell] button'
-          )
-          .filter({ hasText: /\p{L}/u })
+        // The first deal's stage cell: its name is the column and the value.
+        const stage = j.page
+          .getByRole('button', { name: /^(Phase|Stage): / })
           .first();
+        const current = (await stage.innerText()).replace(/\s+/g, ' ').trim();
         await stage.click();
-        const option = j.page
-          .getByRole('option')
-          .or(j.page.getByRole('menuitemradio'))
-          .or(j.page.getByRole('menuitem'));
-        const count = await option.count();
-        if (count < 2)
-          throw new Error(`the stage menu offers ${count} choices`);
-        await option.nth(count - 1).click();
+        const option = j.page.getByRole('option');
+        await option.first().waitFor({
+          state: 'visible',
+          timeout: 10_000 * j.session.slow,
+        });
+        const names = (await option.allInnerTexts()).map((name) =>
+          name.replace(/\s+/g, ' ').trim()
+        );
+        const other = names.findIndex((name) => name && name !== current);
+        if (names.length < 2 || other < 0)
+          throw new Error(
+            `the stage menu offers ${names.length} choices: ${names.join(', ')}`
+          );
+        await option.nth(other).click();
         await j.settle();
         await j.waitWorld(
-          `JSON.stringify(Object.entries(tables).filter(([name]) => /database|db_/.test(name)).map(([name, rows]) => [name, JSON.stringify(rows).length])) !== ${JSON.stringify(before)}`,
+          `JSON.stringify(tables.tpd_database_rows) !== ${JSON.stringify(before)}`,
           'a changed pipeline row'
         );
       });
       await j.step('the stage is kept after a reload', async () => {
         const after = await j.world<string>(
-          `JSON.stringify(Object.entries(tables).filter(([name]) => /database|db_/.test(name)).map(([name, rows]) => [name, JSON.stringify(rows).length]))`
+          `JSON.stringify(tables.tpd_database_rows)`
         );
         await j.reload();
         const reloaded = await j.world<string>(
-          `JSON.stringify(Object.entries(tables).filter(([name]) => /database|db_/.test(name)).map(([name, rows]) => [name, JSON.stringify(rows).length]))`
+          `JSON.stringify(tables.tpd_database_rows)`
         );
         if (reloaded !== after)
           throw new Error('the pipeline rows changed back after the reload');
@@ -743,7 +779,7 @@ const JOURNEYS: JourneyDefinition[] = [
             .click();
           await j.page
             .getByRole('option', {
-              name: other === 'en' ? /^English$/ : /^Deutsch$/,
+              name: other === 'en' ? /^English\b/ : /^Deutsch\b/,
             })
             .first()
             .click();
@@ -813,12 +849,11 @@ const JOURNEYS: JourneyDefinition[] = [
     async run(j) {
       const text = `${MARK} Nachricht vor dem Zurücksetzen`;
       let channel = '';
-      let seeded = 0;
+      // Colleagues also post on their own after a start (the live moments),
+      // so the journey follows its own message, not the number of messages.
+      const posted = `Object.values(tables.comms_messages).some((row) => row.content.includes(${JSON.stringify(text)}))`;
       await j.step('change something', async () => {
         await j.open('/channels', undefined, true);
-        seeded = await j.world<number>(
-          `Object.keys(tables.comms_messages).length`
-        );
         channel = await j.world<string>(
           `Object.values(tables.comms_channels).filter((row) => row.channelType === 'team')[1].id`
         );
@@ -826,13 +861,14 @@ const JOURNEYS: JourneyDefinition[] = [
         await composer(j).click();
         await j.page.keyboard.type(text, { delay: 10 });
         await j.page.keyboard.press('Enter');
-        await j.waitWorld(
-          `Object.keys(tables.comms_messages).length > ${seeded}`,
-          'the sent message'
-        );
+        await j.waitWorld(posted, 'the sent message');
         await j.page.evaluate(() => window.__MACRO_DEMO__?.flush());
       });
-      await j.step('reset from the demo controls', async () => {
+      await j.step('reset the demo', async () => {
+        const controls = j.page
+          .getByRole('button', { name: j.either('demo.shellTriggerLabel') })
+          .or(j.page.getByText(j.either('demo.shellTriggerLabel')))
+          .first();
         if (j.phone) {
           await j.page
             .getByRole('button', { name: /^(Mehr|More)…?$/ })
@@ -840,24 +876,38 @@ const JOURNEYS: JourneyDefinition[] = [
             .click();
           await j.page.waitForTimeout(400);
         }
-        await j.page
-          .getByRole('button', { name: j.either('demo.shellTriggerLabel') })
-          .or(j.page.getByText(j.either('demo.shellTriggerLabel')))
-          .first()
-          .click();
-        await j.page
-          .getByRole('button', { name: j.either('demo.panelReset') })
-          .first()
-          .click();
-        await j.gather();
-        await j.button(j.either('demo.resetConfirm')).click();
+        if (await controls.isVisible().catch(() => false)) {
+          await controls.click();
+          await j.page
+            .getByRole('button', { name: j.either('demo.panelReset') })
+            .first()
+            .click();
+          await j.gather();
+          await j.button(j.either('demo.resetConfirm')).click();
+        } else {
+          // A build without the demo controls resets by its link
+          // (`?demo-reset`, see src/demo/README.md).
+          if (j.phone) await j.page.keyboard.press('Escape');
+          await j.gather();
+          await j.session.open(`/channels/${channel}`, { reset: true });
+        }
         await j.page.waitForFunction(
-          (count) =>
-            window.__MACRO_DEMO__?.isReady === true &&
-            Object.keys(
-              window.__MACRO_DEMO__.store.world.tables.comms_messages ?? {}
-            ).length === count,
-          seeded,
+          (needle) => {
+            type Messages = Record<string, { content: string }>;
+            const demo = window.__MACRO_DEMO__;
+            const messages = demo?.store.world.tables.comms_messages as
+              | Messages
+              | undefined;
+            return (
+              demo?.isReady === true &&
+              messages !== undefined &&
+              Object.keys(messages).length > 0 &&
+              !Object.values(messages).some((row) =>
+                row.content.includes(needle)
+              )
+            );
+          },
+          text,
           { timeout: 60_000 * j.session.slow }
         );
         await j.session.mark();
@@ -865,15 +915,10 @@ const JOURNEYS: JourneyDefinition[] = [
       });
       await j.step('the change is gone, also after a reload', async () => {
         await j.reload();
-        const count = await j.world<number>(
-          `Object.keys(tables.comms_messages).length`
-        );
-        if (count !== seeded)
-          throw new Error(`${count} messages, ${seeded} were seeded`);
-        const found = await j.world<boolean>(
-          `Object.values(tables.comms_messages).some((row) => row.content.includes(${JSON.stringify(text)}))`
-        );
-        if (found) throw new Error('the message survived the reset');
+        if (await j.world<boolean>(posted))
+          throw new Error('the message survived the reset');
+        await j.go(`/channels/${channel}`);
+        await j.seesNot(text);
       });
     },
   },
@@ -960,7 +1005,8 @@ export async function runJourneys(
   });
   const checkpoint = new Checkpoint<JourneyResult>(
     join(options.outDir, `journeys-${comboName(combo)}.jsonl`),
-    options.resume
+    options.resume,
+    options.retryFailed ? (item) => !item.ok : undefined
   );
   const wanted = JOURNEYS.filter(
     (journey) => !options.only || new RegExp(options.only).test(journey.key)

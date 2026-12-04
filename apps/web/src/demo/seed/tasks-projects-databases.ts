@@ -231,4 +231,4 @@ registerSeed('tasks-projects-databases', (world, ctx) => {
   // import history.
   seedDatabases(world, ctx);
   seedExtras(world, ctx);
-}, { version: 2 });
+}, { version: 3 });

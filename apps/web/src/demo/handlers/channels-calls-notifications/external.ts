@@ -42,7 +42,7 @@ function summary(store: DemoStore, chat: ExternalChatRow) {
     userId: viewerId(store),
     lastMessageAt: chat.lastMessageAt,
     pictureFileId: null,
-    community: chat.community ? { id: ids.uuid(`community:${chat.community}`), name: chat.community } : null,
+    community: chat.community ? { id: ids.uuid(`community:${chat.community}`), name: chat.community, announcements: false } : null,
     sendReason: account(store) ? null : 'account_disconnected',
     backfill: null,
   };
@@ -76,7 +76,8 @@ function detail(store: DemoStore, chat: ExternalChatRow) {
             })),
           }
         : null,
-    sendingIdentity: account(store) ? { phoneNumber: account(store)!.phone } : null,
+    // The caller's own WhatsApp JID; the app reads the phone number out of it.
+    sendingIdentity: account(store) ? `${account(store)!.phone.replace(/\D/g, '')}@s.whatsapp.net` : null,
     sharePermission: { id: ids.uuid(`share:${chat.id}`), owner: viewerId(store), linkShare: null, teamShareAccessLevel: null, channelSharePermissions: [] },
   };
 }

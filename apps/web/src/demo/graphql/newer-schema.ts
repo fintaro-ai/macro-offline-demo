@@ -24,4 +24,5 @@ export const FIELDS_OF_NEWER_SCHEMAS: ReadonlySet<string> = new Set([
   'CompleteMutationRoot.promoteTag',
   'CompleteMutationRoot.mergeTag',
   'CompleteMutationRoot.setEntityAppearance',
+  'CompleteMutationRoot.insertCrmPipelineRows',
 ]);

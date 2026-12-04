@@ -3,7 +3,10 @@
 Tests of the offline demo (`src/demo`, see its `README.md`) in a real browser.
 They are Bun scripts on Playwright and the helpers of
 `src/demo/scripts/smoke.ts`; they need a running demo, a dev server or a
-production demo build served from a folder.
+production demo build served from a folder. Use the build for a full run:
+it is what visitors get, pages load faster, and a dev server in a git
+worktree answers 403 for the font files under the linked `node_modules`,
+which every page then logs as a console error.
 
 ```sh
 cd apps/web
@@ -45,6 +48,13 @@ is listed as "without effect", which is a finding to read, not a failure.
 A journey passes when every step did what it should and the result is still
 there, in the store and on screen, after the page was reloaded.
 
+The journeys use the release's own controls. Where a build has no demo
+controls in the shell (the production base mounts none), the reset journey
+resets through the `?demo-reset` link, and the brand switch opens the
+Branding Studio by its route. The sign-in code is filled in by a dev server;
+a build shows the code step, where the journey first enters a wrong code and
+then a valid one.
+
 ### Options
 
 | Option | |
@@ -54,6 +64,7 @@ there, in the store and on screen, after the page was reloaded.
 | `--out=<dir>` | Reports, checkpoints and screenshots of failures (`demo-e2e-acceptance` by default). |
 | `--jobs=<n>` | Runs in parallel, each in its own browser (1 by default; a run needs about 1 GB). |
 | `--resume` | Continues an interrupted run from the checkpoints in `--out`. |
+| `--retry-failed` | With `--resume`: runs the pages, crawls and journeys that failed last time again and keeps the rest. For the round after a fix. |
 | `--slow=<factor>` | Multiplies every wait, for a loaded machine. |
 | `--max-per-kind=<n>` | `pages`: at most n detail pages per kind (tasks, documents of one type, contacts, …) instead of all. Screens (views, Settings tabs, Studio sections) are always visited. |
 | `--crawl-per-kind=<n>`, `--crawl-limit=<n>` | `crawl`: detail pages crawled per kind (1) and clicks per page (60). |
@@ -61,7 +72,10 @@ there, in the store and on screen, after the page was reloaded.
 | `--brand=<name>` | The product name the demo shows instead of "Macro" (`Kira`, the default kit). |
 | `--screenshots` | A screenshot of every page, not only failing ones. |
 
-A full run takes a few hours on a loaded machine. For a quick check:
+The page suite takes about 20 minutes per language and device with one
+browser, the journeys about 5; the crawl is the long one (two to three seconds
+per click, up to `--crawl-limit` clicks on each of about 110 pages). For a
+quick check:
 
 ```sh
 bun run demo:e2e http://localhost:3005/ --suite=pages --max-per-kind=2 --jobs=2
@@ -83,7 +97,18 @@ pages checked leniently (auth pages, internal tools), with the reasons.
 
 Each entry carries its reason, and `REPORT.md` prints all of them:
 
-- `acceptance/i18n-allow-list.ts`: English text that may show on German pages.
+- `acceptance/production-english.json`: English text the release itself
+  hardcodes. The demo's main interface is the release build unchanged, and
+  that build passes only part of its text through the message catalog; the
+  rest is written in English in the components. Each entry names the file
+  that hardcodes it and is allowed only while that file still contains the
+  text. The list is generated, never edited by hand:
+  `bun tests/demo-e2e/acceptance/production-english.ts <out dir> [more…]`
+  reads the findings of German page and crawl runs, keeps those found in the
+  release's source and prints the rest.
+- `acceptance/i18n-allow-list.ts`: what that list cannot hold, entry by entry:
+  English frames the release fills in at run time (`Type @ to share with
+  <name>`), and English words inside German text of the seeded world.
 - `CONSOLE_ALLOW_LIST` in `acceptance/harness.ts`: console errors that are the
   test browser's, not the app's.
 - `CRAWL_SKIP` in `acceptance/crawl.ts`: controls the crawl does not click.

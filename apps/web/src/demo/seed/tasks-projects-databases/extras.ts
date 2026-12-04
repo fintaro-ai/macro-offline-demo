@@ -3,7 +3,7 @@
  * ledger, in German and English.
  */
 import type { FormRow } from '../../handlers/tasks-projects-databases/forms';
-import type { ImportEntityRow, ImportRunRow } from '../../handlers/tasks-projects-databases/imports';
+import type { ImportEntityRow, ImportRunRow, SlackJob } from '../../handlers/tasks-projects-databases/imports';
 import { dayAt, SYS, TPD, TPD_KV } from '../../handlers/tasks-projects-databases/model';
 import { assignmentId, type PropsRow, V } from '../../handlers/tasks-projects-databases/properties';
 import type { PullRequestRow } from '../../handlers/tasks-projects-databases/reviews-model';
@@ -611,12 +611,37 @@ function seedImports(world: DemoWorld, ctx: DemoSeedContext) {
     notion: { status: 'completed', copy: 40, dataSources: 2, databaseRows: 64, databases: 2, documents: 40, hand: 1, imported: 42, pages: 46, skip: 3, taskRows: 0, tasks: 0, waiting: 0, writing: 0, onTeam: true, sharedWithTeam: 42 },
     linear: { status: 'ready', copy: 5, dataSources: 0, databaseRows: 0, databases: 0, documents: 0, hand: 0, imported: 4, pages: 0, skip: 0, taskRows: 5, tasks: 5, waiting: 5, writing: 0, issues: 9, projects: 1 },
   };
-  world.tables[TPD.slackImports] = {
-    [ctx.ids.uuid('tpd:slack-import:1')]: {
-      id: ctx.ids.uuid('tpd:slack-import:1'), teamId: ctx.ids.uuid(`team:${ctx.team.key}`), status: 'completed',
-      createdAt: ctx.at({ days: -60 }), updatedAt: ctx.at({ days: -60 }), fileName: 'alpenblick-slack-export.zip', parts: 2, channels: 6, messages: 1840,
-    },
+  // The Slack export the team moved over two months ago: six channels, 1,840
+  // messages, each bound to the demo channel of the same name.
+  const slackChannels: [string, string, number, number][] = [
+    ['C01ALLGEMEIN', 'allgemein', 520, 148],
+    ['C02VERTRIEB', 'vertrieb', 410, 96],
+    ['C03PRODUKT', 'produkt', 305, 71],
+    ['C04ENTWICKLUNG', 'entwicklung', 380, 64],
+    ['C05SUPPORT', 'support', 165, 22],
+    ['C06KAFFEEKUECHE', 'kaffeekueche', 60, 87],
+  ];
+  const slackJob: SlackJob = {
+    id: ctx.ids.uuid('tpd:slack-import:1'),
+    teamId: ctx.ids.uuid(`team:${ctx.team.key}`),
+    status: 'completed',
+    createdAt: ctx.at({ days: -60 }),
+    updatedAt: ctx.at({ days: -60 }),
+    fileName: 'alpenblick-slack-export.zip',
+    includeMessageHistory: true,
+    sourceId: 'T04ALPENBLICK',
+    conversations: slackChannels.map(([slackChannelId, key, messages, reactions]) => ({
+      slackChannelId,
+      name: key,
+      kind: 'public_channel',
+      archived: false,
+      channelId: ctx.ids.uuid(`channel:${key}`),
+      messages,
+      reactions,
+    })),
+    revision: 3,
   };
+  world.tables[TPD.slackImports] = { [slackJob.id]: slackJob };
 }
 
 export function seedExtras(world: DemoWorld, ctx: DemoSeedContext): void {

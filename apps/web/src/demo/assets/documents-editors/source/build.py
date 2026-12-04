@@ -4,7 +4,8 @@
 
 Writes `<key>.<de|en>.<ext>` next to this folder: PDFs (reportlab), Word
 (python-docx), PowerPoint (python-pptx), Excel (openpyxl), images (Pillow)
-and a short video (ffmpeg). Everything is fictional (Alpenblick world,
+and a short video (ffmpeg), plus `renditions/<key>.<de|en>.pdf`, the PDF each
+Word file converts to (LibreOffice), which the PDF viewer shows for it. Everything is fictional (Alpenblick world,
 `.example` domains). The outputs are committed; the demo build does not run
 this script.
 """
@@ -481,6 +482,35 @@ def build_xlsx(key, spec, lang):
 BUILDERS = {"pdf": (PDF, build_pdf), "docx": (DOCX, build_docx), "pptx": (PPTX, build_pptx), "xlsx": (XLSX, build_xlsx)}
 
 
+def build_renditions(only):
+    """Converts the Word files to the PDFs the viewer opens them through."""
+    sources = sorted(
+        os.path.join(OUT, name)
+        for name in os.listdir(OUT)
+        if name.endswith(".docx") and (not only or name.split(".")[0] in only)
+    )
+    if not sources:
+        return
+    target = os.path.join(OUT, "renditions")
+    os.makedirs(target, exist_ok=True)
+    with tempfile.TemporaryDirectory() as profile:
+        subprocess.run(
+            [
+                "soffice",
+                "--headless",
+                f"-env:UserInstallation=file://{profile}",
+                "--convert-to",
+                "pdf",
+                "--outdir",
+                target,
+                *sources,
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+        )
+    print(f"{target} {len(sources)} renditions")
+
+
 def main():
     only = set(sys.argv[1:])
     for extension, (specs, build) in BUILDERS.items():
@@ -493,6 +523,7 @@ def main():
                 with open(path, "wb") as handle:
                     handle.write(data)
                 print(f"{path} {len(data)} bytes")
+    build_renditions(only)
     if not only or "media" in only:
         import media
 

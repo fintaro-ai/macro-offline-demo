@@ -10,7 +10,7 @@ import { join, resolve } from 'node:path';
 import type { DemoStart, DemoViewport } from '../../../src/demo/scripts/smoke';
 import type { Locale } from './harness';
 import { message } from './i18n-check';
-import type { RouteDefinition } from './route-table';
+import { type RouteDefinition, routeParamValues } from './route-table';
 
 const WEB_ROOT = resolve(import.meta.dir, '../../..');
 
@@ -55,6 +55,13 @@ export type PageTarget = {
   expectAny?: string[];
   /** Loaded in a fresh page with this start instead of in-app navigation. */
   start?: DemoStart;
+  /**
+   * Loaded in a fresh page, as the link it is: a phone opens Settings from
+   * a URL only when the app starts on it.
+   */
+  fresh?: boolean;
+  /** Failure messages this page is right to show (a tab a phone has not). */
+  mayShow?: string[];
   /** Why the check is lenient, or what the page is. */
   note?: string;
   /** Why the page's language is not checked (developer tools). */
@@ -350,6 +357,16 @@ function channelNames(world: WorldSnapshot): Map<string, string[]> {
   );
 }
 
+/**
+ * What a call's page may be titled: its own name, or the name of the channel
+ * it runs in while it is still going on.
+ */
+function callNames(world: WorldSnapshot, call: EntitySummary): string[] {
+  const row = rows(world, 'comms_calls').find((item) => item.id === call.id);
+  const channel = row ? channelNames(world).get(text(row.channelId)) : [];
+  return names([call.name, ...(channel ?? [])]);
+}
+
 function mailSubjects(world: WorldSnapshot): Map<string, string[]> {
   const subjects = new Map<string, string[]>();
   for (const message of world.tables.email_messages ?? []) {
@@ -515,13 +532,19 @@ const BINDERS: Record<string, Binder> = {
       { mayRedirect: true }
     ),
   ],
-  forYouRoute: (world) => [
-    page(
-      '/for-you',
-      'view',
-      names((world.tables.ai_suggestions ?? []).map((row) => row.title)),
-      { mayRedirect: true }
-    ),
+  forYouRoute: (world, options) => [
+    options.viewport === 'phone'
+      ? lenient(
+          '/for-you',
+          'view',
+          'suggestions are a desktop feature (`useSuggestionsFlag`); a phone shows the page without them'
+        )
+      : page(
+          '/for-you',
+          'view',
+          names((world.tables.ai_suggestions ?? []).map((row) => row.title)),
+          { mayRedirect: true }
+        ),
   ],
   activityRoute: () => [page('/activity', 'view')],
   passwordsRoute: () => [page('/passwords', 'view')],
@@ -583,7 +606,13 @@ const BINDERS: Record<string, Binder> = {
     page(
       '/scheduling',
       'view',
-      names((world.tables.sched_profiles ?? []).map((row) => row.name))
+      names(
+        (world.tables.sched_profiles ?? []).flatMap((row) => [
+          row.name,
+          // A phone lists the event types without their profile's name.
+          ...text(row.eventTypesTitles).split('\n'),
+        ])
+      )
     ),
   ],
   externalRoute: (world) => [
@@ -620,7 +649,7 @@ const BINDERS: Record<string, Binder> = {
     page(
       '/companies',
       'view',
-      names(rows(world, 'crm_companies').map((row) => row.name))
+      names(entities(world, 'CRM_COMPANY').map((row) => row.name))
     ),
   ],
   foldersRoute: (world) => [
@@ -645,7 +674,8 @@ const BINDERS: Record<string, Binder> = {
 
   // --- Parameters with a fixed set of values --------------------------------
   driveTabRoute: (world) =>
-    ['recent', 'shared', 'starred', 'trash'].map((tab) =>
+    // The tabs this build's route accepts (older releases have two of four).
+    routeParamValues('driveTabRoute', 'tab').map((tab) =>
       page(
         `/drive/${tab}`,
         'drive-tab',
@@ -679,12 +709,16 @@ const BINDERS: Record<string, Binder> = {
   tasksTimeRoute: () =>
     ['week', 'team'].map((view) => page(`/tasks/time/${view}`, 'time')),
   settingsRoute: (_world, options) => {
+    // A phone shows Settings as a sheet over the app, opens it from a URL
+    // only when the app starts on that URL, and drops the URL once it has.
+    const phone = options.viewport === 'phone';
+    const sheet = phone ? { mayRedirect: true, fresh: true } : {};
     const pages: Omit<PageTarget, 'routeName'>[] = [
       page(
         '/settings',
         'settings',
         [message(options.locale, 'settingsNav.tabAccount')],
-        { mayRedirect: true }
+        { ...sheet, mayRedirect: true }
       ),
     ];
     for (const [tab, slug] of settingsSlugs()) {
@@ -696,10 +730,7 @@ const BINDERS: Record<string, Binder> = {
             `/settings/${slug}`,
             'settings',
             [message(options.locale, known.label)],
-            {
-              // A phone shows Settings as a sheet over the app and drops the URL.
-              mayRedirect: options.viewport === 'phone',
-            }
+            sheet
           )
         );
       } else {
@@ -707,7 +738,14 @@ const BINDERS: Record<string, Binder> = {
           lenient(
             `/settings/${slug}`,
             'settings',
-            `tab not offered here: ${known?.why ?? SETTINGS_TABS_NOT_IN_WEB[tab] ?? 'not in the settings nav'}`
+            `tab not offered here: ${known?.why ?? SETTINGS_TABS_NOT_IN_WEB[tab] ?? 'not in the settings nav'}`,
+            {
+              ...sheet,
+              // The sheet says so for a tab it does not have.
+              mayShow: [
+                message(options.locale, 'settingsNav.sectionUnavailable'),
+              ],
+            }
           )
         );
       }
@@ -779,7 +817,7 @@ const BINDERS: Record<string, Binder> = {
     return calls
       .slice(0, 2)
       .map((call) =>
-        page(`/drive/call/${call.id}`, 'call', names([call.name]))
+        page(`/drive/call/${call.id}`, 'call', callNames(world, call))
       );
   },
   homeDocumentRoute: (world) =>
@@ -815,7 +853,13 @@ const BINDERS: Record<string, Binder> = {
     ),
   agentsRoute: (world) =>
     rows(world, 'ai_agent_sessions').map((row) =>
-      page(`/agents/${row.id}`, 'agent-session', names([row.name]))
+      row.archivedAt
+        ? lenient(
+            `/agents/${row.id}`,
+            'agent-session',
+            'an archived session: the Agents view opens a new conversation instead'
+          )
+        : page(`/agents/${row.id}`, 'agent-session', names([row.name]))
     ),
   codersRoute: (world) => {
     const session = rows(world, 'ai_agent_sessions')[0];
@@ -915,9 +959,12 @@ const BINDERS: Record<string, Binder> = {
         /PULL_REQUEST|FOREIGN/.test(entity.entityType) && !entity.deleted
     );
     if (!prs.length) return { skip: 'no pull request seeded' };
-    return prs
-      .slice(0, 2)
-      .map((pr) => page(`/pr/${pr.id}`, 'pull-request', names([pr.name])));
+    return prs.slice(0, 2).map((pr) =>
+      // The short link ends on the pull request's page in Reviews.
+      page(`/pr/${pr.id}`, 'pull-request', names([pr.name]), {
+        mayRedirect: true,
+      })
+    );
   },
   externalChatRoute: (world) => {
     const chats = rows(world, 'comms_external_chats');
@@ -928,37 +975,51 @@ const BINDERS: Record<string, Binder> = {
   },
   channelDetailRoute: (world) => {
     const channels = channelNames(world);
-    return rows(world, 'comms_channels').map((row) =>
-      page(`/channels/${row.id}`, 'channel', channels.get(text(row.id)) ?? [])
-    );
+    return rows(world, 'comms_channels').map((row) => {
+      const id = text(row.id);
+      const joined = text(row.participantsUserIds)
+        .split('\n')
+        .includes(world.userId);
+      // The release names a channel from the viewer's own channels. One the
+      // viewer has not joined is titled “New Channel” when it is opened by
+      // its address, so its messages are what shows it is the right one.
+      const messages = joined
+        ? []
+        : rows(world, 'comms_messages')
+            .filter((message) => message.parentId === id)
+            .map((message) => message.content);
+      return page(
+        `/channels/${id}`,
+        'channel',
+        names([...(channels.get(id) ?? []), ...messages])
+      );
+    });
   },
   callsCallRoute: (world) => {
     const calls = entities(world, 'CALL');
     if (!calls.length) return { skip: 'no call seeded' };
     return calls.map((call) =>
-      page(`/calls/call/${call.id}`, 'call', names([call.name]))
+      page(`/calls/call/${call.id}`, 'call', callNames(world, call))
     );
   },
   callDetailRoute: (world) => {
     const calls = entities(world, 'CALL');
     if (!calls.length) return { skip: 'no call seeded' };
-    return calls
-      .slice(0, 3)
-      .map((call) => page(`/call/${call.id}`, 'call', names([call.name])));
+    return calls.slice(0, 3).map((call) =>
+      // The short link ends on the call's page in the Calls view.
+      page(`/call/${call.id}`, 'call', callNames(world, call), {
+        mayRedirect: true,
+      })
+    );
   },
   crmRecordRoute: (world) => [
-    ...rows(world, 'crm_companies')
-      .filter((row) => !row.hidden)
-      .map((row) =>
-        page(`/companies/company/${row.id}`, 'company', names([row.name]))
-      ),
-    ...rows(world, 'crm_contacts')
-      .filter((row) => !row.hidden)
-      .map((row) =>
-        page(`/companies/contact/${row.id}`, 'contact', names([row.name]))
-      ),
-    ...rows(world, 'crm_companies')
-      .filter((row) => !row.hidden)
+    ...entities(world, 'CRM_COMPANY').map((row) =>
+      page(`/companies/company/${row.id}`, 'company', names([row.name]))
+    ),
+    ...entities(world, 'CRM_CONTACT').map((row) =>
+      page(`/companies/contact/${row.id}`, 'contact', names([row.name]))
+    ),
+    ...entities(world, 'CRM_COMPANY')
       .slice(0, 1)
       .flatMap((row) =>
         ['team', 'emails', 'files', 'tasks', 'calls'].map((section) =>
@@ -969,8 +1030,7 @@ const BINDERS: Record<string, Binder> = {
           )
         )
       ),
-    ...rows(world, 'crm_contacts')
-      .filter((row) => !row.hidden)
+    ...entities(world, 'CRM_CONTACT')
       .slice(0, 1)
       .flatMap((row) =>
         ['emails', 'files', 'tasks', 'calls'].map((section) =>
@@ -991,7 +1051,7 @@ const BINDERS: Record<string, Binder> = {
   },
   crmPipelineRecordRoute: (world) => {
     const pipeline = rows(world, 'crm_pipelines')[0];
-    const company = rows(world, 'crm_companies')[0];
+    const company = entities(world, 'CRM_COMPANY')[0];
     if (!pipeline || !company) return { skip: 'no pipeline seeded' };
     return [
       page(
@@ -1013,7 +1073,7 @@ const BINDERS: Record<string, Binder> = {
     ];
   },
   crmRecordItemRoute: (world) => {
-    const company = rows(world, 'crm_companies')[0];
+    const company = entities(world, 'CRM_COMPANY')[0];
     const thread = rows(world, 'email_threads')[0];
     if (!company || !thread)
       return { skip: 'no company or mail thread seeded' };
@@ -1026,7 +1086,7 @@ const BINDERS: Record<string, Binder> = {
     ];
   },
   crmRecordFileItemRoute: (world) => {
-    const company = rows(world, 'crm_companies')[0];
+    const company = entities(world, 'CRM_COMPANY')[0];
     const document = documents(world).find(
       (row) => row.fileType === 'md' && !row.documentSubType
     );
@@ -1040,7 +1100,7 @@ const BINDERS: Record<string, Binder> = {
     ];
   },
   crmRetiredRecordDatabasesRoute: (world) => {
-    const company = rows(world, 'crm_companies')[0];
+    const company = entities(world, 'CRM_COMPANY')[0];
     if (!company) return { skip: 'no company seeded' };
     return [
       lenient(
@@ -1073,9 +1133,9 @@ const BINDERS: Record<string, Binder> = {
     add('channel', channel?.id, channel?.name);
     const project = rows(world, 'tpd_initiatives')[0];
     add('initiative', project?.id, project?.name);
-    const company = rows(world, 'crm_companies')[0];
+    const company = entities(world, 'CRM_COMPANY')[0];
     add('company', company?.id, company?.name);
-    const contact = rows(world, 'crm_contacts')[0];
+    const contact = entities(world, 'CRM_CONTACT')[0];
     add('contact', contact?.id, contact?.name);
     const routine = rows(world, 'ai_routines')[0];
     add('routine', routine?.id, routine?.name);
@@ -1246,6 +1306,23 @@ export function readWorldInPage(): WorldSnapshot {
           slim[key] = value;
         else if (typeof value === 'string')
           slim[key] = value.length > 160 ? value.slice(0, 160) : value;
+        else if (Array.isArray(value)) {
+          // What a row's parts are called (the event types of a booking
+          // profile), one per line.
+          const titles = value.flatMap((part) =>
+            part && typeof (part as { title?: unknown }).title === 'string'
+              ? [(part as { title: string }).title]
+              : []
+          );
+          if (titles.length) slim[`${key}Titles`] = titles.join('\n');
+          // Who a row's people are (a channel's participants).
+          const people = value.flatMap((part) =>
+            part && typeof (part as { userId?: unknown }).userId === 'string'
+              ? [(part as { userId: string }).userId]
+              : []
+          );
+          if (people.length) slim[`${key}UserIds`] = people.join('\n');
+        }
       }
       return slim;
     });

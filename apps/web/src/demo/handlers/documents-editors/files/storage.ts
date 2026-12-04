@@ -16,9 +16,17 @@ import { getDemoStore } from '../../../store/current';
 import type { DemoStore } from '../../../store/store';
 import { DOCS_TABLES } from '../model';
 import { docRoutes } from '../routes';
-import { assetBlob, assetKeyForDocument } from './assets';
+import {
+  assetBlob,
+  assetKeyForDocument,
+  hasRendition,
+  renditionBlob,
+} from './assets';
 
 export const STORAGE_PREFIX = 'doc-storage';
+
+/** Where the PDF a Word document converts to is served from. */
+const RENDITION_PREFIX = 'doc-rendition';
 
 /** Uploaded blobs, kept across reloads. */
 export const UPLOADS = indexedDbFileSource('documents-editors');
@@ -66,6 +74,32 @@ export async function documentBlob(
   }
   if (entry.asset) return assetBlob(entry.asset, store.locale, entry.contentType);
   return undefined;
+}
+
+/**
+ * The shipped asset whose PDF rendition stands for a Word document: the one
+ * its latest version still is. A version the visitor uploaded has none.
+ */
+function renditionKeyFor(
+  store: DemoStore,
+  documentId: string
+): string | undefined {
+  const entry = latestVersion(filesTable(store).get(documentId));
+  if (entry?.blobKey) return undefined;
+  const key = entry?.asset ?? assetKeyForDocument(documentId);
+  return key && hasRendition(key, store.locale) ? key : undefined;
+}
+
+/**
+ * The URL of the PDF a Word document converts to, as the storage service
+ * hands it to the PDF viewer, or `undefined` when the demo ships none.
+ */
+export function renditionUrlFor(
+  store: DemoStore,
+  documentId: string
+): string | undefined {
+  if (!renditionKeyFor(store, documentId)) return undefined;
+  return `${DEMO_ORIGIN}/${RENDITION_PREFIX}/${documentId}?Expires=${EXPIRES}`;
 }
 
 /** Called when an upload's bytes arrive (per document). */
@@ -134,6 +168,14 @@ registerFileSource(STORAGE_PREFIX, {
       documentId,
       version ? Number(version) : undefined
     );
+  },
+});
+
+registerFileSource(RENDITION_PREFIX, {
+  async get(path) {
+    const store = getDemoStore();
+    const key = renditionKeyFor(store, path.split('/')[0] ?? '');
+    return key ? renditionBlob(key, store.locale) : undefined;
   },
 });
 

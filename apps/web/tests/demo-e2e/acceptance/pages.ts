@@ -57,6 +57,8 @@ export type PageResult = {
   details: string[];
   issues: StepIssues;
   english: EnglishFinding[];
+  /** The page showed only after a fresh load (phones). */
+  openedAsLink?: boolean;
   screenshot?: string;
 };
 
@@ -73,6 +75,8 @@ export type PagesOptions = {
   baseUrl: string;
   outDir: string;
   resume: boolean;
+  /** With `resume`: visit the pages that failed last time again. */
+  retryFailed: boolean;
   slow: number;
   maxPerKind?: number;
   /** Only routes matching this. */
@@ -125,6 +129,12 @@ function snapshotInPage(): Snapshot {
     bodyText += ` ${value}`;
     if (!authored && texts.length < 4000) add(value);
   }
+  // A name in a field (the title of a record) is on the page too.
+  for (const field of document.querySelectorAll('input, textarea')) {
+    const input = field as HTMLInputElement;
+    if (input.type === 'password' || input.type === 'hidden') continue;
+    if (input.value.trim() && shown(field)) bodyText += ` ${input.value}`;
+  }
   for (const element of document.querySelectorAll(
     '[placeholder], [aria-label], [title], img[alt]'
   )) {
@@ -169,6 +179,37 @@ function snapshotInPage(): Snapshot {
 const FAILURE_TEXTS = failureTexts();
 const NOT_FOUND_TEXT =
   "Whoops! It doesn't look like a file exists at this link.";
+
+/**
+ * Failure messages the release writes into its components instead of the
+ * catalog, by their wording: a view that says it could not load its item.
+ */
+const FAILURE_PATTERNS = [
+  /Couldn['’]t load (?:this|the|your) [^.!]{2,40}[.!]/,
+  /(?:Failed|Unable) to load (?:this|the|your) [^.!]{2,40}[.!]/,
+];
+
+function shownFailure(
+  body: string,
+  expected: string[] = []
+): string | undefined {
+  const text = FAILURE_TEXTS.find(
+    (candidate) => !expected.includes(candidate) && body.includes(candidate)
+  );
+  if (text) return text;
+  for (const pattern of FAILURE_PATTERNS) {
+    const found = pattern.exec(body)?.[0];
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** The path segments that are ids (UUIDs or other long keys). */
+function itemIds(route: string): string[] {
+  return hashPath(route)
+    .split('/')
+    .filter((segment) => /^[0-9a-f-]{16,}$/i.test(segment));
+}
 
 function hashPath(route: string): string {
   return route.split('?')[0]?.replace(/\/+$/, '') || '/';
@@ -220,37 +261,91 @@ async function checkPage(
   const failures = new Set<PageFailure>();
   const details: string[] = [];
 
-  let settled: boolean;
-  if (target.start) {
-    await session.mark();
-    settled = await session.open(target.route, { start: target.start });
-  } else {
-    await closeLeftovers(session);
-    await session.mark();
-    settled = await session.go(target.route);
-  }
+  const phone = session.options.viewport === 'phone';
+  const strayed = (route: string) => {
+    if (
+      hashPath(route) === hashPath(target.route) ||
+      hashPath(route).startsWith(`${hashPath(target.route)}/`)
+    )
+      return false;
+    // A phone has no list beside the item: the release moves an item opened
+    // inside its list (`/tasks/<id>`) to the item's own page (`/task/<id>`),
+    // and a record's section (`/companies/company/<id>/team`) to the record,
+    // whose sections are a menu there.
+    const landed = itemIds(route).at(-1);
+    return !(phone && landed && itemIds(target.route).includes(landed));
+  };
+  // A page that shows what it should is not empty, however short (an image).
+  const tooShort = (seen: Snapshot) =>
+    seen.body.length < 40 &&
+    !(target.expectAny?.length && expectationMet(target, seen));
 
-  // Lazy views and their queries arrive after the route change: look until
-  // the page is whole, or a few seconds have passed.
-  const deadline = Date.now() + 9_000 * session.slow;
-  let snapshot = await look(session);
-  for (;;) {
-    const whole =
-      snapshot.skeletons === 0 &&
-      (target.check !== 'content' || expectationMet(target, snapshot)) &&
-      (target.check !== 'not-found' || snapshot.body.includes(NOT_FOUND_TEXT));
-    if (whole || Date.now() > deadline) break;
-    await session.page.waitForTimeout(300);
-    await session.settle(300, 4_000);
-    snapshot = await look(session);
-  }
+  /** Goes to the page and looks until it is whole, or a few seconds passed. */
+  const arrive = async (how: 'first' | 'again' | 'link') => {
+    const first = how === 'first';
+    let quiet: boolean;
+    if (target.start || target.fresh) {
+      await session.mark();
+      quiet = await session.open(target.route, { start: target.start });
+    } else if (how === 'link') {
+      quiet = await session.open(target.route);
+    } else {
+      if (first) {
+        await closeLeftovers(session);
+        await session.mark();
+      }
+      // The second try is below, with a second look.
+      quiet = await session.go(target.route, 400, false);
+    }
+    // Lazy views and their queries arrive after the route change.
+    const deadline = Date.now() + 9_000 * session.slow;
+    let seen = await look(session);
+    for (;;) {
+      const whole =
+        seen.skeletons === 0 &&
+        (target.check !== 'content' ||
+          (expectationMet(target, seen) && !tooShort(seen))) &&
+        (target.check !== 'not-found' || seen.body.includes(NOT_FOUND_TEXT));
+      if (whole || Date.now() > deadline) break;
+      await session.page.waitForTimeout(300);
+      await session.settle(300, 4_000);
+      seen = await look(session);
+    }
+    return { quiet, seen, route: await session.route() };
+  };
 
-  const finalRoute = await session.route();
+  let arrival = await arrive('first');
+  let openedAsLink = false;
+  if (!target.start && !target.fresh) {
+    const lost = !target.mayRedirect && strayed(arrival.route);
+    const other =
+      target.check === 'content' && !expectationMet(target, arrival.seen);
+    if (phone && (lost || other)) {
+      // A phone keeps showing the item it has open when only the address
+      // changes to another one (`/contact/<a>` to `/companies/contact/<b>`);
+      // people get there by a tap or by a link, and a link loads the app.
+      arrival = await arrive('link');
+      openedAsLink = true;
+    } else if (lost) {
+      // The page before can still be writing its own address (a view that
+      // normalizes its URL once it has loaded) and win over the new one. A
+      // real redirect ends in the same place again.
+      arrival = await arrive('again');
+    }
+  }
+  const settled = arrival.quiet;
+  const snapshot = arrival.seen;
+  const finalRoute = arrival.route;
   const issues = await session.issues();
 
   if (!settled) {
     // Quiet never came; the checks below say whether that mattered.
     details.push('the page never went quiet (requests kept running)');
+  }
+  if (openedAsLink) {
+    details.push(
+      'opened as a link (a fresh load): the address change inside the app did not show it'
+    );
   }
   if (issues.pageErrors.length) {
     failures.add('page-error');
@@ -282,9 +377,7 @@ async function checkPage(
     );
   }
 
-  const failureText = FAILURE_TEXTS.find((text) =>
-    snapshot.body.includes(text)
-  );
+  const failureText = shownFailure(snapshot.body, target.mayShow);
   if (target.check === 'not-found') {
     if (!snapshot.body.includes(NOT_FOUND_TEXT)) {
       failures.add('expected-not-found');
@@ -316,17 +409,13 @@ async function checkPage(
           .join(', ')}`
       );
     }
-    if (snapshot.body.length < 40) {
+    if (tooShort(snapshot)) {
       failures.add('empty');
       details.push(
         `the page shows almost nothing (${snapshot.body.length} characters)`
       );
     }
-    if (
-      !target.mayRedirect &&
-      hashPath(finalRoute) !== hashPath(target.route) &&
-      !hashPath(finalRoute).startsWith(`${hashPath(target.route)}/`)
-    ) {
+    if (!target.mayRedirect && strayed(finalRoute)) {
       failures.add('redirected');
       details.push(`ended on ${finalRoute}`);
     }
@@ -354,6 +443,11 @@ async function checkPage(
 
   // A page of its own start leaves the session signed out or mid-onboarding.
   if (target.start) await session.open('/home', { start: 'signed-in' });
+  // The app's failure view replaces the whole app and stays through route
+  // changes: load the app again, or every later page would fail with it.
+  // A thrown error can leave the app in a state that fails every later page.
+  else if (failures.has('failure-view') || failures.has('page-error'))
+    await session.open('/home');
 
   return {
     key: target.route,
@@ -368,6 +462,7 @@ async function checkPage(
     details,
     issues,
     english,
+    openedAsLink: openedAsLink || undefined,
     screenshot,
   };
 }
@@ -396,7 +491,8 @@ export async function runPages(
   });
   const checkpoint = new Checkpoint<PageResult>(
     join(options.outDir, `pages-${comboName(combo)}.jsonl`),
-    options.resume
+    options.resume,
+    options.retryFailed ? (item) => item.failures.length > 0 : undefined
   );
   try {
     await session.start();
@@ -425,7 +521,8 @@ export async function runPages(
             await session.open('/home');
           },
           4,
-          60_000
+          // A page with its own start loads the app twice (there and back).
+          target.start ? 180_000 : 60_000
         );
       } catch (error) {
         result = {

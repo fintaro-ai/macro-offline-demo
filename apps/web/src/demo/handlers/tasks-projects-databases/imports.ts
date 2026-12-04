@@ -4,6 +4,15 @@
  * with `import_updated` on the gateway), workspace reports (Notion, Linear,
  * Jira, HubSpot) and Slack export jobs whose upload is answered in the page.
  */
+import type { ConversationKind } from '@service-storage/generated/schemas/conversationKind';
+import type { CreateImport } from '@service-storage/generated/schemas/createImport';
+import type { ImportLimits } from '@service-storage/generated/schemas/importLimits';
+import type { ImportPage } from '@service-storage/generated/schemas/importPage';
+import type { ImportProgress } from '@service-storage/generated/schemas/importProgress';
+import type { JobStatus } from '@service-storage/generated/schemas/jobStatus';
+import type { RegisterUploads } from '@service-storage/generated/schemas/registerUploads';
+import type { UploadGrant } from '@service-storage/generated/schemas/uploadGrant';
+import { status } from '../../runtime/reply';
 import { defineSharedRoutes, defineRoutes } from '../../runtime/router';
 import { scheduleDemoEvent } from '../../runtime/timing';
 import { emitGateway } from '../../runtime/ws/gateway';
@@ -165,92 +174,185 @@ defineRoutes(
 
 // --- Slack export imports (channels sidebar) -----------------------------------------
 
-type SlackJob = {
+/** One selected conversation of a job, as the client sent or the seed wrote it. */
+export type SlackConversationRow = {
+  slackChannelId: string;
+  name: string;
+  kind: ConversationKind;
+  archived: boolean;
+  channelId: string | null;
+  messages: number;
+  reactions: number;
+};
+
+export type SlackJob = {
   id: string;
   teamId: string | null;
-  status: string;
+  status: JobStatus;
   createdAt: string;
   updatedAt: string;
   fileName: string;
-  parts: number;
-  channels: number;
-  messages: number;
+  includeMessageHistory: boolean;
+  sourceId: string | null;
+  conversations: SlackConversationRow[];
+  revision: number;
+};
+
+/** The service's bounds; the client reads them before it scans an export. */
+const SLACK_LIMITS: ImportLimits = {
+  conversations: 500,
+  databaseBatchBytes: 4_000_000,
+  databaseBatchMessages: 1_000,
+  jsonBytes: 64_000_000,
+  partBytes: 32_000_000,
+  partRecords: 10_000,
+  recordBytes: 1_000_000,
+  registrationBatch: 100,
+  selectedBytes: 4_000_000_000,
+  zipEntries: 200_000,
 };
 
 function slackJobs(store: DemoStore) {
   return store.table<SlackJob>(TPD.slackImports);
 }
 
-function progress(job: SlackJob) {
+function progress(job: SlackJob): ImportProgress {
+  const finished =
+    job.status === 'completed' || job.status === 'completed_with_errors';
+  const stopped = job.status === 'cancelled' || job.status === 'failed';
   return {
-    id: job.id,
     jobId: job.id,
-    teamId: job.teamId,
     status: job.status,
-    fileName: job.fileName,
+    revision: job.revision,
     createdAt: job.createdAt,
     updatedAt: job.updatedAt,
-    channelsTotal: job.channels,
-    channelsDone: job.status === 'completed' ? job.channels : 0,
-    messagesTotal: job.messages,
-    messagesDone: job.status === 'completed' ? job.messages : 0,
-    error: null,
+    includeMessageHistory: job.includeMessageHistory,
+    registrationClosedAt: job.status === 'uploading' ? null : job.updatedAt,
+    usersVerified: true,
+    limits: SLACK_LIMITS,
+    source: job.sourceId
+      ? { kind: 'known', sourceId: job.sourceId }
+      : { kind: 'confirmed_unknown' },
+    conversations: job.conversations.map((conversation) => ({
+      slackChannelId: conversation.slackChannelId,
+      name: conversation.name,
+      kind: conversation.kind,
+      archived: conversation.archived,
+      channelId: conversation.channelId,
+      status: finished
+        ? 'completed'
+        : stopped
+          ? 'skipped'
+          : job.status === 'uploading'
+            ? 'awaiting_uploads'
+            : 'importing',
+      counters: {
+        duplicates: 0,
+        imported: finished ? conversation.messages : 0,
+        processed: finished ? conversation.messages : 0,
+        reactions: finished ? conversation.reactions : 0,
+        skipped: 0,
+      },
+      partCount: job.status === 'uploading' ? null : 1,
+      verifiedParts: job.status === 'uploading' ? 0 : 1,
+      search: { status: finished ? 'completed' : 'pending' },
+      error: null,
+      warnings: [],
+    })),
   };
 }
 
+function bump(store: DemoStore, id: string, status: JobStatus) {
+  const job = slackJobs(store).get(id);
+  if (!job) return undefined;
+  return slackJobs(store).update(id, {
+    status,
+    revision: job.revision + 1,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+const SLACK_NOT_FOUND = { code: 'not_found', message: 'import not found' };
+
 defineSharedRoutes('dss', (r) => {
-  r.get('/slack/imports', (ctx) => {
-    const items = slackJobs(ctx.store).list().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(progress);
-    return { items, nextCursor: null };
+  r.get('/slack/imports', (ctx): ImportPage => {
+    const jobs = slackJobs(ctx.store)
+      .list()
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const bound = jobs.find((job) => job.sourceId)?.sourceId;
+    return {
+      jobs: jobs.map(progress),
+      limits: SLACK_LIMITS,
+      nextCursor: null,
+      sourceBinding: bound
+        ? { kind: 'known', sourceId: bound }
+        : { kind: 'unbound' },
+    };
   });
   r.post('/slack/imports', async (ctx) => {
-    const body = (await ctx.json<Record<string, unknown>>()) ?? {};
+    const body = (await ctx.json<Partial<CreateImport>>()) ?? {};
     const now = new Date().toISOString();
+    const source = body.source;
     const job: SlackJob = {
       id: ids.fresh(),
-      teamId: typeof body.teamId === 'string' ? body.teamId : null,
+      teamId: ctx.query.get('team_id'),
       status: 'uploading',
       createdAt: now,
       updatedAt: now,
-      fileName: String(body.fileName ?? 'slack-export.zip'),
-      parts: Number(body.parts ?? 1) || 1,
-      channels: 6,
-      messages: 1840,
+      fileName: 'slack-export.zip',
+      includeMessageHistory: body.includeMessageHistory ?? true,
+      sourceId: source?.kind === 'known' ? source.sourceId : null,
+      conversations: asArray(body.conversations).map((conversation) => ({
+        slackChannelId: conversation.slackChannelId,
+        name: conversation.name,
+        kind: conversation.kind,
+        archived: conversation.archived,
+        channelId: null,
+        messages: conversation.messageCount ?? 0,
+        reactions: 0,
+      })),
+      revision: 0,
     };
     slackJobs(ctx.store).insert(job);
     return progress(job);
   });
   r.get('/slack/imports/:job', (ctx) => {
     const job = slackJobs(ctx.store).get(ctx.params.job ?? '');
-    return job ? progress(job) : { error: 'not found' };
+    return job ? progress(job) : status(404, SLACK_NOT_FOUND);
   });
   r.post('/slack/imports/:job/uploads', async (ctx) => {
-    const body = (await ctx.json<Record<string, unknown>>()) ?? {};
-    const parts = asArray((body.parts ?? body.descriptors ?? [{}]) as unknown[]);
-    return parts.map((descriptor, index) => ({
-      url: `https://demo.invalid/static-file/slack-import/${ctx.params.job}/${index}`,
-      requiredHeaders: {},
-      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
-      descriptor: isRecord(descriptor) ? descriptor : { index },
-    }));
+    const body = (await ctx.json<Partial<RegisterUploads>>()) ?? {};
+    return asArray(body.descriptors).map(
+      (descriptor, index): UploadGrant => ({
+        url: `https://demo.invalid/static-file/slack-import/${ctx.params.job}/${index}`,
+        requiredHeaders: {},
+        expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+        descriptor,
+      })
+    );
   });
   r.post('/slack/imports/:job/uploads/complete', (ctx) => {
     const job = slackJobs(ctx.store).get(ctx.params.job ?? '');
-    return job ? progress(job) : {};
+    return job ? progress(job) : status(404, SLACK_NOT_FOUND);
   });
   r.post('/slack/imports/:job/finalize', (ctx) => {
     const store = ctx.store;
     const id = ctx.params.job ?? '';
-    const job = slackJobs(store).update(id, { status: 'processing', updatedAt: new Date().toISOString() });
+    const job = bump(store, id, 'processing');
     scheduleDemoEvent(3000, () => {
-      const done = slackJobs(store).update(id, { status: 'completed', updatedAt: new Date().toISOString() });
-      if (done) emitGateway({ type: 'slack_import_updated', data: { teamId: done.teamId, jobId: id, status: 'completed' } });
+      const done = bump(store, id, 'completed');
+      if (done) {
+        emitGateway({
+          type: 'slack_import_updated',
+          data: { teamId: done.teamId, jobId: id, status: 'completed' },
+        });
+      }
     });
-    return job ? progress(job) : {};
+    return job ? progress(job) : status(404, SLACK_NOT_FOUND);
   });
   r.post('/slack/imports/:job/cancel', (ctx) => {
-    const job = slackJobs(ctx.store).update(ctx.params.job ?? '', { status: 'canceled', updatedAt: new Date().toISOString() });
-    return job ? progress(job) : {};
+    const job = bump(ctx.store, ctx.params.job ?? '', 'cancelled');
+    return job ? progress(job) : status(404, SLACK_NOT_FOUND);
   });
 }, OWNER);
 

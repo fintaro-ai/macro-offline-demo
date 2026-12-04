@@ -9,17 +9,20 @@
  * them as text: `defineRoute({ id, path })` blocks and `<Route definition>`
  * elements.
  */
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const WEB_ROOT = resolve(import.meta.dir, '../../..');
 
-/** Files that define routes mounted by `app-router-view.tsx`. */
+/**
+ * Files that define routes mounted by `app-router-view.tsx`. The demo's own
+ * are optional: a base without that part of the demo does not have the file.
+ */
 const DEFINITION_FILES = [
   'src/routes/routes.ts',
   'src/demo/studio/route.ts',
   'src/demo/openui/route.ts',
-];
+].filter((file) => existsSync(join(WEB_ROOT, file)));
 
 const TREE_FILE = 'src/routes/app-router-view.tsx';
 
@@ -129,6 +132,27 @@ function definitions(): Map<string, Definition> {
     }
   }
   return found;
+}
+
+/**
+ * The values a route allows for one of its parameters (`z.enum([...])` in its
+ * definition); empty when the parameter is not an enum.
+ */
+export function routeParamValues(routeName: string, param: string): string[] {
+  for (const file of DEFINITION_FILES) {
+    const source = read(file);
+    const start = source.indexOf(`export const ${routeName} = defineRoute(`);
+    if (start < 0) continue;
+    const open = source.indexOf('(', start);
+    const body = source.slice(open, closing(source, open));
+    const values = new RegExp(
+      `\\b${param}:\\s*z\\.enum\\(\\[([^\\]]*)\\]`
+    ).exec(body)?.[1];
+    return values
+      ? [...values.matchAll(/'([^']+)'/g)].map((m) => m[1] as string)
+      : [];
+  }
+  return [];
 }
 
 /** Debug views every build registers: the literals before the gated spreads. */

@@ -4,6 +4,8 @@ import './initiatives';
 import './saved-views';
 import './effects';
 import './time';
+// The Activity view and the activity of a project or initiative.
+import './activity-graphql';
 // Databases (their pages, rows and Soup entity), forms, the import history
 // and pull requests for Reviews.
 import './databases';

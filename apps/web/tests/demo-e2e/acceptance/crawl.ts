@@ -72,6 +72,8 @@ export type CrawlOptions = {
   baseUrl: string;
   outDir: string;
   resume: boolean;
+  /** With `resume`: crawl the pages that had a failing control again. */
+  retryFailed: boolean;
   slow: number;
   /** Detail pages crawled per kind (views, settings tabs and studio sections: all). */
   maxPerKind: number;
@@ -580,7 +582,8 @@ export async function runCrawl(
   };
   const checkpoint = new Checkpoint<CrawlPage>(
     join(options.outDir, `crawl-${comboName(combo)}.jsonl`),
-    options.resume
+    options.resume,
+    options.retryFailed ? (item) => item.failed > 0 : undefined
   );
   const shared = new Set<string>();
   try {

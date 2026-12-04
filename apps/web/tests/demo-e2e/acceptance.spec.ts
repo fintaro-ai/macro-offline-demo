@@ -5,7 +5,7 @@
  *
  *   bun tests/demo-e2e/acceptance.spec.ts <demo URL> \
  *     [--suite=pages,crawl,journeys] [--locale=de|en] [--viewport=desktop|phone] \
- *     [--out=<dir>] [--jobs=<n>] [--resume] [--slow=<factor>] \
+ *     [--out=<dir>] [--jobs=<n>] [--resume] [--retry-failed] [--slow=<factor>] \
  *     [--max-per-kind=<n>] [--only=<route regex>] [--crawl-limit=<n>] \
  *     [--brand=<name>] [--screenshots]
  *
@@ -63,6 +63,7 @@ async function main(): Promise<void> {
     baseUrl,
     outDir,
     resume: flag('resume'),
+    retryFailed: flag('retry-failed'),
     slow: Number(argument('slow') ?? 1),
     brandName: argument('brand') ?? 'Kira',
     screenshots: flag('screenshots'),

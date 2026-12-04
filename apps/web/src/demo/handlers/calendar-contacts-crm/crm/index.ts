@@ -1,6 +1,6 @@
 import { registerSoupEntity } from '../../../graphql/soup/entities';
-import { defineRoutes } from '../../../runtime/router';
 import { status } from '../../../runtime/reply';
+import { defineRoutes } from '../../../runtime/router';
 import { records } from './records';
 
 const row = {
@@ -69,7 +69,11 @@ registerSoupEntity('CRM_CONTACT', {
           lastInteraction: c.lastInteraction,
           createdAt: c.createdAt,
           updatedAt: c.updatedAt,
-          metadata: metadata(data.teamId, c.createdAt, c.companyId ?? undefined),
+          metadata: metadata(
+            data.teamId,
+            c.createdAt,
+            c.companyId ?? undefined
+          ),
         }))
       : [];
   },
@@ -79,7 +83,8 @@ registerSoupEntity('CRM_CONTACT', {
     include: (_, v) => v === true,
     companyId: (e, v) => e.parentCompanyId === v,
     teamId: (e, v) => e.teamId === v,
-    email: (e, v) => String(e.email ?? '').toLowerCase() === String(v).toLowerCase(),
+    email: (e, v) =>
+      String(e.email ?? '').toLowerCase() === String(v).toLowerCase(),
     search: (e, v) =>
       (String(e.name) + ' ' + String(e.email))
         .toLowerCase()
@@ -91,9 +96,10 @@ defineRoutes(
   'dss',
   (r) => {
     r.get('/crm/companies/:companyId', (ctx) => {
-      const company = records(ctx.store, ctx.store.session.userId)?.companies.get(
-        ctx.params.companyId
-      );
+      const company = records(
+        ctx.store,
+        ctx.store.session.userId
+      )?.companies.get(ctx.params.companyId);
       if (!company) return status(404);
       return ctx.query.get('includeContacts') === 'false'
         ? { ...company, contacts: [] }
@@ -101,14 +107,16 @@ defineRoutes(
     });
     r.get('/crm/companies/:companyId/contacts', (ctx) => {
       return (
-        records(ctx.store, ctx.store.session.userId)?.companies.get(ctx.params.companyId)
-          ?.contacts ?? status(404)
+        records(ctx.store, ctx.store.session.userId)?.companies.get(
+          ctx.params.companyId
+        )?.contacts ?? status(404)
       );
     });
     r.get('/crm/companies/:companyId/contacts/page', (ctx) => {
-      const company = records(ctx.store, ctx.store.session.userId)?.companies.get(
-        ctx.params.companyId
-      );
+      const company = records(
+        ctx.store,
+        ctx.store.session.userId
+      )?.companies.get(ctx.params.companyId);
       if (!company) return status(404);
       const filter = (ctx.query.get('query') ?? '').trim().toLowerCase(),
         cursor = ctx.query.get('cursor');
@@ -119,7 +127,10 @@ defineRoutes(
             (c.name + ' ' + c.email).toLowerCase().includes(filter)
         )
         .sort((a, b) => a.id.localeCompare(b.id));
-      const limit = Math.max(1, Math.min(Number(ctx.query.get('limit')) || 50, 100));
+      const limit = Math.max(
+        1,
+        Math.min(Number(ctx.query.get('limit')) || 50, 100)
+      );
       const rows = visible.filter((c) => !cursor || c.id > cursor),
         page = rows.slice(0, limit);
       return {
@@ -127,12 +138,49 @@ defineRoutes(
         nextCursor: rows.length > page.length ? page.at(-1)?.id : null,
       };
     });
+    // Titles of the company and contact chips a page shows; records the
+    // viewer cannot open, or that do not exist, are left out.
+    r.post('/crm/previews', async (ctx) => {
+      const data = records(ctx.store, ctx.store.session.userId);
+      const body =
+        (await ctx.json<{ companyIds?: string[]; contactIds?: string[] }>()) ??
+        {};
+      return {
+        companies: (body.companyIds ?? []).flatMap((id) => {
+          const company = data?.companies.get(id);
+          return company
+            ? [
+                {
+                  id,
+                  name: company.name,
+                  primaryDomain: company.domains[0]?.domain ?? null,
+                  updatedAt: company.updatedAt,
+                },
+              ]
+            : [];
+        }),
+        contacts: (body.contactIds ?? []).flatMap((id) => {
+          const contact = data?.contacts.get(id);
+          return contact
+            ? [
+                {
+                  id,
+                  name: contact.name,
+                  email: contact.email,
+                  updatedAt: contact.updatedAt,
+                },
+              ]
+            : [];
+        }),
+      };
+    });
     r.get('/crm/contacts/by-email', (ctx) => {
       const data = records(ctx.store, ctx.store.session.userId);
       if (!data) return status(403);
       const email = ctx.query.get('email')?.trim().toLowerCase();
       return {
-        contact: [...data.contacts.values()].find((c) => c.email === email) ?? null,
+        contact:
+          [...data.contacts.values()].find((c) => c.email === email) ?? null,
       };
     });
     r.get(
@@ -143,11 +191,14 @@ defineRoutes(
         ) ?? status(404)
     );
     r.get('/crm/contacts/:contactId/phones', (ctx) => {
-      const contact = records(ctx.store, ctx.store.session.userId)?.contacts.get(
-        ctx.params.contactId
-      );
+      const contact = records(
+        ctx.store,
+        ctx.store.session.userId
+      )?.contacts.get(ctx.params.contactId);
       if (!contact) return status(404);
-      return { phones: [{ phone: contact.phone.replace(/\s/g, ''), source: 'manual' }] };
+      return {
+        phones: [{ phone: contact.phone.replace(/\s/g, ''), source: 'manual' }],
+      };
     });
   },
   'calendar-contacts-crm'

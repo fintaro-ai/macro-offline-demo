@@ -108,6 +108,16 @@ export const CONSOLE_ALLOW_LIST: { pattern: RegExp; reason: string }[] = [
       'Sign-in pages: the app opens its GraphQL socket there too, the session refresh is refused because nobody is signed in, and the app reports that as an error. It does the same against a real backend; the socket connects after sign-in.',
   },
   {
+    pattern: /engine: requestUpdatesSince failed/,
+    reason:
+      'A canvas opened a second time starts from its local copy before its sync connection exists (`block-canvas/queries/canvas-session.ts`), so the first catch-up request is refused, logged and repeated two seconds later. The release does the same against a real backend. A canvas that never syncs shows its error view, which fails the content check.',
+  },
+  {
+    pattern: /Scope ID is required for hotkey registration/,
+    reason:
+      'Phone task pages: the release registers the task block’s shortcuts before the block has a hotkey scope (`lib/core/hotkey/hotkeys.ts` reports it and registers nothing). Shortcuts have no use on a touch screen; the page itself is checked for its content.',
+  },
+  {
     pattern: /GPU stall due to ReadPixels|WebGL.*software|GroupMarkerNotSet/i,
     reason:
       'Headless Chromium renders WebGL in software and says so; no graphics card in the test container.',
@@ -238,13 +248,26 @@ export class Session {
     return waitForDemo(this.page, 500, 120_000 * this.slow);
   }
 
-  /** Moves the running app to a hash route without reloading it. */
-  async go(route: string, quietMs = 400): Promise<boolean> {
-    await this.page.evaluate((target) => {
-      location.hash = `#${target}`;
-    }, route);
-    await this.page.waitForTimeout(60);
-    return waitForQuiet(this.page, quietMs, 20_000 * this.slow);
+  /**
+   * Moves the running app to a hash route without reloading it. With
+   * `again`, a move that landed elsewhere is made once more: a view that was
+   * still loading can write its own address after the move and win over it,
+   * and a real redirect ends in the same place again.
+   */
+  async go(route: string, quietMs = 400, again = true): Promise<boolean> {
+    const move = async () => {
+      await this.page.evaluate((target) => {
+        location.hash = `#${target}`;
+      }, route);
+      await this.page.waitForTimeout(60);
+      return waitForQuiet(this.page, quietMs, 20_000 * this.slow);
+    };
+    const quiet = await move();
+    if (!again) return quiet;
+    const wanted = route.split('?')[0] ?? route;
+    const landed = (await this.route()).split('?')[0] ?? '';
+    if (landed !== wanted && !landed.startsWith(`${wanted}/`)) return move();
+    return quiet;
   }
 
   async settle(quietMs = 400, timeoutMs = 15_000): Promise<boolean> {
@@ -368,9 +391,14 @@ export function guardProcess(): void {
 export class Checkpoint<T extends { key: string }> {
   private readonly done = new Map<string, T>();
 
+  /**
+   * `again` names the recorded items that run once more (`--retry-failed`):
+   * they are left out here, and their new result replaces the old one.
+   */
   constructor(
     readonly file: string,
-    resume: boolean
+    resume: boolean,
+    again?: (item: T) => boolean
   ) {
     mkdirSync(dirname(file), { recursive: true });
     if (resume && existsSync(file)) {
@@ -382,6 +410,10 @@ export class Checkpoint<T extends { key: string }> {
         } catch {
           // A line cut off by a kill: the item runs again.
         }
+      }
+      if (again) {
+        for (const [key, item] of this.done)
+          if (again(item)) this.done.delete(key);
       }
     } else {
       writeFileSync(file, '');

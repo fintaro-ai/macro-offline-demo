@@ -12,12 +12,14 @@
  *   strings). The German world's content is German, so it does not trip it.
  *
  * What may stay English is listed in `i18n-allow-list.ts`, each entry with
- * its reason.
+ * its reason, and in `production-english.json`, each text with the file of
+ * the release that hardcodes it.
  */
 import type { PartialDictionary } from '../../../src/lib/i18n/dictionary';
 import de from '../../../src/lib/i18n/locales/de';
 import en from '../../../src/lib/i18n/locales/en';
 import { I18N_ALLOW_LIST } from './i18n-allow-list';
+import { productionEnglishSource } from './production-english';
 
 export type EnglishFinding = {
   text: string;
@@ -164,6 +166,8 @@ function judge(
   if (allowed(text)) return null;
   for (const candidate of variants(text, brandName)) {
     if (GERMAN_TEXTS.has(candidate)) return null;
+    // Written in English in the release's own components.
+    if (productionEnglishSource(candidate)) return null;
     const exact = ENGLISH_TEXTS.get(candidate);
     if (exact) return { text, detector: 'catalog', key: exact };
   }

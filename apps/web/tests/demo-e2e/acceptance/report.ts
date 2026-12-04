@@ -14,6 +14,7 @@ import {
 import { I18N_ALLOW_LIST } from './i18n-allow-list';
 import type { JourneysReport } from './journeys';
 import type { PagesReport } from './pages';
+import { productionEnglishList } from './production-english';
 
 export type AnyReport = PagesReport | CrawlReport | JourneysReport;
 
@@ -180,6 +181,35 @@ function cell(text: string): string {
 }
 
 /** The run's report, in English; `docs/demo/E2E.md` summarizes it in German. */
+
+/**
+ * The texts of `production-english.json` by the file that hardcodes them:
+ * the file is each text's reason.
+ */
+function productionEnglishSection(): string[] {
+  const list = productionEnglishList();
+  if (!list.length) return ['None.'];
+  const bySource = new Map<string, string[]>();
+  for (const entry of list)
+    bySource.set(entry.source, [
+      ...(bySource.get(entry.source) ?? []),
+      entry.text,
+    ]);
+  return [
+    `${list.length} texts in ${bySource.size} files of the release are written in English in the component itself, not through the message catalog, so no German applies to them. Each is allowed exactly as long as the file named still contains it (\`acceptance/production-english.json\`).`,
+    '',
+    table(
+      ['File', 'Texts'],
+      [...bySource]
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([source, texts]) => [
+          cell(source),
+          cell(texts.map((text) => `“${text}”`).join(' ')),
+        ])
+    ),
+  ];
+}
+
 export function writeReport(
   file: string,
   summary: Summary,
@@ -422,6 +452,10 @@ export function writeReport(
           ])
         )
       : 'None.',
+    '',
+    '### English text the release hardcodes',
+    '',
+    ...productionEnglishSection(),
     '',
     '### Console errors ignored',
     '',
