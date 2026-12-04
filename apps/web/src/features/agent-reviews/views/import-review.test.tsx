@@ -1477,14 +1477,22 @@ describe('import review', () => {
       },
     };
     imports.report = ready;
-    setup({ item: { draft: { source: 'salesforce' } } });
+    setup({
+      item: {
+        draft: { source: 'salesforce', excluded: [], shared: [], personal: [] },
+      },
+    });
     expect(screen.getByText('2 of 3')).toBeTruthy();
     expect(screen.getByText('Opportunities without an account')).toBeTruthy();
     cleanup();
 
     // A newer plan replaced this review's run: its owners are not this one's.
     imports.report = { ...ready, reviewId: 'newer' };
-    setup({ item: { draft: { source: 'salesforce' } } });
+    setup({
+      item: {
+        draft: { source: 'salesforce', excluded: [], shared: [], personal: [] },
+      },
+    });
     expect(screen.queryByText('2 of 3')).toBeNull();
     expect(screen.queryByText('Opportunities without an account')).toBeNull();
   });
