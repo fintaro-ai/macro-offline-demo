@@ -284,7 +284,7 @@ describe.each([
       const attribute = vi.spyOn(span, 'setAttr');
       vi.spyOn(Telemetry, 'span').mockReturnValue(span);
       render(() => <ImperativeDialogHost />);
-      let pending: Promise<void> | undefined;
+      let pending: ReturnType<ReturnType<typeof useAddInboxFlow>> | undefined;
       const view = render(() => {
         const connectInbox = useAddInboxFlow();
         const connect: ReturnType<typeof useAddInboxFlow> = (options) => {
