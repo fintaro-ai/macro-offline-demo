@@ -21,6 +21,8 @@ import {
   type TaskRow,
 } from '../handlers/tasks-projects-databases/tasks';
 import { registerSeed } from './registry';
+import { seedDatabases } from './tasks-projects-databases/databases';
+import { seedExtras } from './tasks-projects-databases/extras';
 import {
   LABELS,
   PERSONAL_LABELS,
@@ -225,4 +227,8 @@ registerSeed('tasks-projects-databases', (world, ctx) => {
     assign(id, 'DOCUMENT', values);
   }
   world.kv[TPD_KV.taskCounter] = TASKS.length;
-});
+  // Databases, then pull requests for Reviews, time entries, forms and the
+  // import history.
+  seedDatabases(world, ctx);
+  seedExtras(world, ctx);
+}, { version: 2 });

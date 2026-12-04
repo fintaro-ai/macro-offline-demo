@@ -328,6 +328,7 @@ incompatibly without bumping `version` (`runtime/api.ts`).
 | `reset(locale?)`, `start(flow)`, `switchLocale(locale)` | Reload into a fresh world, a start flow, the other world. |
 | `emit(frame)`, `publish(field, payload)` | Push a gateway frame / a GraphQL subscription payload. |
 | `routes()`, `fileSources()`, `flush()` | Registered routes, file prefixes; save now. |
+| `entities()` | Every Soup entity the viewer can see: `{ entityType, typename, id, name, fileType, subType, deleted }`. |
 
 ## Demo shell
 

@@ -292,6 +292,10 @@ defineRoutes(
       teamMembers(ctx.store).remove(memberId(team.id, ctx.params.userId ?? ''));
       return {};
     });
+
+    // Agent teammates (AI members with their own account and computer): the
+    // demo team has none, so lists and pickers that offer them stay empty.
+    r.get('/team_agents', () => ({ agents: [] }));
   },
   'auth/team'
 );

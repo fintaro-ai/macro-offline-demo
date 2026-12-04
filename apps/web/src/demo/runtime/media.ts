@@ -34,14 +34,20 @@ function isMediaElement(element: Element): boolean {
   );
 }
 
-function placeholderFor(element: Element): string {
+/**
+ * What an element shows until the demo serves its file. Audio and video get
+ * no source at all: `about:blank` is not a media source the demo's
+ * Content-Security-Policy allows, and any unplayable source fires the
+ * element's error event, which players report.
+ */
+function placeholderFor(element: Element): string | undefined {
   if (element instanceof HTMLImageElement) return BLANK_IMAGE;
-  if (
-    element instanceof HTMLSourceElement &&
-    element.parentElement instanceof HTMLPictureElement
-  ) {
-    return BLANK_IMAGE;
+  if (element instanceof HTMLSourceElement) {
+    return element.parentElement instanceof HTMLPictureElement
+      ? BLANK_IMAGE
+      : undefined;
   }
+  if (element instanceof HTMLMediaElement) return undefined;
   return 'about:blank';
 }
 
@@ -83,7 +89,9 @@ function applySource(
   const requested = REQUESTED.get(element) ?? new Map<string, string>();
   requested.set(attribute, value);
   REQUESTED.set(element, requested);
-  write(placeholderFor(element));
+  const placeholder = placeholderFor(element);
+  if (placeholder !== undefined) write(placeholder);
+  else if (element.hasAttribute(attribute)) element.removeAttribute(attribute);
 
   // A third-party host a domain stubs (GitHub avatars) is served like a demo URL.
   if (kind === 'external' && !hasExternalRoutes(url.host)) {

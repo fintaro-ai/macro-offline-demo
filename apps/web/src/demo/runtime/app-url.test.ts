@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { toDemoAppUrl } from './app-url';
+import { toDemoAppUrl, withPageLoad } from './app-url';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -54,6 +54,23 @@ describe('demo return URLs', () => {
     ]) {
       expect(toDemoAppUrl(url)).toBe(url);
     }
+  });
+
+  it('marks a return URL so that navigating to it loads the page again', () => {
+    vi.stubGlobal(
+      'location',
+      new URL('https://demo.invalid/app/?demo-fast#/onboarding')
+    );
+    const url = new URL(
+      withPageLoad(
+        'https://demo.invalid/app/?demo-fast#/onboarding?subscriptionSuccess=true'
+      )
+    );
+    expect(url.searchParams.has('demo-fast')).toBe(true);
+    expect(url.searchParams.get('demo-return')).toEqual(expect.any(String));
+    expect(url.hash).toBe('#/onboarding?subscriptionSuccess=true');
+    // Only the hash differs otherwise, which would not reload the page.
+    expect(url.search).not.toBe(location.search);
   });
 
   it('still maps a served app URL to its demo hash route', () => {

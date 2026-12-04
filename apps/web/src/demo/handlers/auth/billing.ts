@@ -11,7 +11,7 @@ import type {
 } from '@service-auth/ai-billing-types';
 import type { SubscriptionStatus } from '@service-auth/generated/schemas/subscriptionStatus';
 import type { TrialEligibility } from '@service-auth/generated/schemas/trialEligibility';
-import { toDemoAppUrl } from '../../runtime/app-url';
+import { toDemoAppUrl, withPageLoad } from '../../runtime/app-url';
 import { status } from '../../runtime/reply';
 import { type DemoCtx, defineRoutes } from '../../runtime/router';
 import { AUTH_KV, currentUser, teamMembers, teamOf, users } from './model';
@@ -295,8 +295,12 @@ defineRoutes(
       }>();
       const plan = isPaidPlan(body?.plan) ? body.plan : 'premium';
       applyPlan(ctx, plan, body?.onboardingTrial ? 'trialing' : 'active');
+      // The app leaves for this URL and waits for the page to load again
+      // (the plan step stays on "Opening your workspace…" until then), so
+      // the plan must be saved and the URL must reload the page.
+      await ctx.store.flush();
       return {
-        url: toDemoAppUrl(body?.successUrl ?? '/'),
+        url: withPageLoad(toDemoAppUrl(body?.successUrl ?? '/')),
         ...(body?.onboardingTrial ? { trialDays: 30 } : {}),
       };
     });

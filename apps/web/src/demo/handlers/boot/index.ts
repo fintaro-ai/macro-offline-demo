@@ -4,15 +4,16 @@
  * valid, or read from the shared tables. They are placeholders: a domain's
  * own `defineRoutes` for the same route replaces them silently.
  */
-import type { CrmMemberAccessResponse } from '@service-storage/generated/schemas/crmMemberAccessResponse';
+
 import type { Link } from '@service-email/generated/schemas/link';
-import { EMAIL_LINKS_TABLE } from '../../seed/auth';
+import type { CrmMemberAccessResponse } from '@service-storage/generated/schemas/crmMemberAccessResponse';
 import { answerFromOpenApi } from '../../runtime/openapi';
 import { json, status } from '../../runtime/reply';
 import { type DemoCtx, definePlaceholderRoutes } from '../../runtime/router';
+import { EMAIL_LINKS_TABLE } from '../../seed/auth';
 import {
-  PENDING_EMAIL_LINKS_KV,
   type DemoPendingEmailLink,
+  PENDING_EMAIL_LINKS_KV,
 } from '../auth/integrations';
 import { currentUser, memberId, teamMembers, teamOf } from '../auth/model';
 import './graphql';
@@ -56,6 +57,11 @@ function onboardingKey(userId: string): string {
 definePlaceholderRoutes('auth', (r) => {
   // Macro computers stay off until the agents domain serves them.
   r.get('/team/computers/rollout', () => ({ enabled: false }));
+  r.get('/team/computers', () => []);
+  // No other team claims the viewer's email domain, and the team has no
+  // nested teams yet (Settings → Team, Teams).
+  r.get('/team/domain', () => ({ team: null }));
+  r.get('/team/subteams', () => ({ subteams: [] }));
 });
 
 // --- email -----------------------------------------------------------------
@@ -69,6 +75,10 @@ definePlaceholderRoutes('email', (r) => {
 
   r.post('/email/links/health-check', () => ({}));
   r.get('/email/labels', () => ({ labels: [] }));
+  // Nothing waits to be applied at the provider, and opens are not tracked.
+  r.get('/email/settings/operations', () => []);
+  r.get('/email/threads/:threadId/operations', () => []);
+  r.get('/email/threads/:threadId/read-receipts', () => ({ receipts: [] }));
 
   // Completes an inbox link started with POST /auth/link/gmail|outlook, or the
   // first link of a new account (its own address).
@@ -131,6 +141,14 @@ definePlaceholderRoutes('contacts', (r) => {
 // --- document storage ------------------------------------------------------
 
 definePlaceholderRoutes('dss', (r) => {
+  // Settings pages whose lists start empty: API keys, account managers, a
+  // bot's channels, and the team's password vault.
+  r.get('/user-api-keys', () => ({ keys: [] }));
+  r.get('/account-managers', () => ({ grants: [] }));
+  r.get('/bots/:botId/channels', () => []);
+  r.get('/passwords/teams/:teamId/items', () => []);
+  r.get('/passwords/teams/:teamId/folders', () => []);
+
   r.get('/calendar-events', () => ({
     hasMore: false,
     items: [],
@@ -181,6 +199,13 @@ definePlaceholderRoutes('agent-harness', (r) => {
 });
 
 definePlaceholderRoutes('cognition', (r) => {
+  // Dialpad is offered in Settings → Integrations and not connected.
+  r.get('/integrations/dialpad/connection', () => ({
+    state: 'not_connected',
+    issue: null,
+    lastSyncedAt: null,
+  }));
+
   r.get('/connectors', () => []);
   r.get('/onboarding/prompts', () => ({ dismissed: [] }));
   r.get('/import/state', () => ({ runs: [], entities: [] }));
