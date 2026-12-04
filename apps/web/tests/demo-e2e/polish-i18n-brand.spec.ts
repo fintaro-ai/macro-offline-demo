@@ -1,8 +1,9 @@
 /**
  * Demo end-to-end check for the translated, branded entry screens: welcome and
- * sign-in, the start of onboarding, Home (its composer, empty states, filters,
- * tabs and the tour behind the help menu) and Settings → Appearance, on a
- * desktop and a phone, in German and English.
+ * sign-in, the start of onboarding, Home (its composer, empty states, filters
+ * and tabs; the help menu offers no tour without `?demo-tools`, as in the
+ * product) and Settings → Appearance, on a desktop and a phone, in German and
+ * English. The demo opens with the original brand, so every "Macro" stays.
  *
  *   bun tests/demo-e2e/polish-i18n-brand.spec.ts http://localhost:3005/ \
  *     [--out=<screenshot dir>] [--json=<report file>] \
@@ -58,7 +59,7 @@ function argument(name: string): string | undefined {
     ?.slice(prefix.length);
 }
 
-/** A message in `locale` as `t()` shows it, with the default kit's name for "Macro". */
+/** A message in `locale` as `t()` shows it (the original brand keeps "Macro"). */
 function label(
   locale: Locale,
   key: string,
@@ -75,9 +76,7 @@ function label(
       ? value
       : (value as { other: string } | undefined)?.other;
   if (!template) throw new Error(`No message ${key}`);
-  return template
-    .replace(/\bMacro\b/g, 'Kira')
-    .replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, name: string) =>
+  return template.replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, name: string) =>
       String(params[name] ?? `{{${name}}}`)
     );
 }
@@ -148,19 +147,15 @@ class Run {
 
 async function signIn(run: Run): Promise<void> {
   const { page } = run;
-  await run.step('welcome page is translated and branded', async () => {
+  await run.step('welcome page is translated, in the original brand', async () => {
     await run.open('signed-out', '/');
     await run.text(run.l('auth.welcome'));
     await run.text(run.l('auth.tagline'));
     await run.button(run.l('auth.continueWithGoogle')).waitFor();
-    const background = await page.evaluate(
-      () =>
-        getComputedStyle(document.querySelector('.onboarding-flow') as Element)
-          .backgroundColor
+    const kit = await page.evaluate(
+      () => document.documentElement.dataset.brandKit ?? null
     );
-    // The kit's paper, not onboarding.css's cream (#f5f1e8).
-    if (background === 'rgb(245, 241, 232)')
-      throw new Error('auth shell kept its own background');
+    if (kit) throw new Error(`a Branding Studio kit applied: ${kit}`);
     await run.shot('01-welcome');
   });
 
@@ -251,19 +246,17 @@ async function home(run: Run): Promise<void> {
   });
 
   if (run.viewport === 'desktop') {
-    await run.step('help menu opens the Home tour', async () => {
+    await run.step('help menu is the product\'s, without demo items', async () => {
       await page.getByRole('button', { name: run.l('nav.help') }).first().click();
       await page
-        .getByRole('menuitem', { name: run.l('tours.tourThisView') })
-        .click();
-      await run.text(run.l('tours.homeListTitle'));
-      await run.shot('06-tour');
-      await run.button(run.l('tours.next')).click();
-      await run.text(run.l('tours.homeFilterTitle'));
-      await run.button(run.l('tours.dismiss')).click();
-      await page
-        .locator('.view-tour-card')
-        .waitFor({ state: 'hidden', timeout: 10_000 });
+        .getByRole('menuitem', { name: run.l('nav.helpCall') })
+        .waitFor();
+      await run.shot('06-help');
+      for (const key of ['tours.tourThisView', 'demo.agentMenuItem']) {
+        const item = page.getByRole('menuitem', { name: run.l(key) });
+        if ((await item.count()) > 0) throw new Error(`help menu offers ${key}`);
+      }
+      await page.keyboard.press('Escape');
     });
 
     await run.step('home filter menu opens and resets', async () => {

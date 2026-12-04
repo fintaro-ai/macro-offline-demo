@@ -246,11 +246,11 @@ async function desktopRun(run: Run): Promise<void> {
       .waitFor();
   });
 
-  await run.step('opens with Kira A applied', async () => {
+  await run.step('opens with Original Macro applied', async () => {
     await page
       .getByRole('heading', { level: 1, name: run.l('sectionGallery') })
       .waitFor();
-    await run.expectKit('kira-editorial');
+    await run.expectKit(undefined);
     await run.shot('01-gallery');
   });
 
