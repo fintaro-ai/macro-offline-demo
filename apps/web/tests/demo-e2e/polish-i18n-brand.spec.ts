@@ -77,8 +77,8 @@ function label(
       : (value as { other: string } | undefined)?.other;
   if (!template) throw new Error(`No message ${key}`);
   return template.replace(/\{\{\s*(\w+)\s*\}\}/g, (_m, name: string) =>
-      String(params[name] ?? `{{${name}}}`)
-    );
+    String(params[name] ?? `{{${name}}}`)
+  );
 }
 
 class Run {
@@ -115,7 +115,10 @@ class Run {
   }
 
   async shot(name: string): Promise<void> {
-    const file = join(this.outDir, `${this.viewport}-${this.locale}-${name}.png`);
+    const file = join(
+      this.outDir,
+      `${this.viewport}-${this.locale}-${name}.png`
+    );
     await this.page.screenshot({ path: file }).catch(() => undefined);
     this.screenshots.push(file);
   }
@@ -147,17 +150,20 @@ class Run {
 
 async function signIn(run: Run): Promise<void> {
   const { page } = run;
-  await run.step('welcome page is translated, in the original brand', async () => {
-    await run.open('signed-out', '/');
-    await run.text(run.l('auth.welcome'));
-    await run.text(run.l('auth.tagline'));
-    await run.button(run.l('auth.continueWithGoogle')).waitFor();
-    const kit = await page.evaluate(
-      () => document.documentElement.dataset.brandKit ?? null
-    );
-    if (kit) throw new Error(`a Branding Studio kit applied: ${kit}`);
-    await run.shot('01-welcome');
-  });
+  await run.step(
+    'welcome page is translated, in the original brand',
+    async () => {
+      await run.open('signed-out', '/');
+      await run.text(run.l('auth.welcome'));
+      await run.text(run.l('auth.tagline'));
+      await run.button(run.l('auth.continueWithGoogle')).waitFor();
+      const kit = await page.evaluate(
+        () => document.documentElement.dataset.brandKit ?? null
+      );
+      if (kit) throw new Error(`a Branding Studio kit applied: ${kit}`);
+      await run.shot('01-welcome');
+    }
+  );
 
   await run.step('email sign-in: code form, change email, back', async () => {
     await run.button(run.l('auth.continueWithEmail')).click();
@@ -223,7 +229,12 @@ async function home(run: Run): Promise<void> {
     await run.open('signed-in', '/home');
     await run.settle();
     await page.waitForTimeout(1500);
-    if (await page.locator('.view-tour-card').isVisible().catch(() => false))
+    if (
+      await page
+        .locator('.view-tour-card')
+        .isVisible()
+        .catch(() => false)
+    )
       throw new Error('a tour opened by itself');
     if (run.viewport === 'desktop') {
       await run.text(run.l('agentComposer.greetingWork'));
@@ -246,18 +257,25 @@ async function home(run: Run): Promise<void> {
   });
 
   if (run.viewport === 'desktop') {
-    await run.step('help menu is the product\'s, without demo items', async () => {
-      await page.getByRole('button', { name: run.l('nav.help') }).first().click();
-      await page
-        .getByRole('menuitem', { name: run.l('nav.helpCall') })
-        .waitFor();
-      await run.shot('06-help');
-      for (const key of ['tours.tourThisView', 'demo.agentMenuItem']) {
-        const item = page.getByRole('menuitem', { name: run.l(key) });
-        if ((await item.count()) > 0) throw new Error(`help menu offers ${key}`);
+    await run.step(
+      "help menu is the product's, without demo items",
+      async () => {
+        await page
+          .getByRole('button', { name: run.l('nav.help') })
+          .first()
+          .click();
+        await page
+          .getByRole('menuitem', { name: run.l('nav.helpCall') })
+          .waitFor();
+        await run.shot('06-help');
+        for (const key of ['tours.tourThisView', 'demo.agentMenuItem']) {
+          const item = page.getByRole('menuitem', { name: run.l(key) });
+          if ((await item.count()) > 0)
+            throw new Error(`help menu offers ${key}`);
+        }
+        await page.keyboard.press('Escape');
       }
-      await page.keyboard.press('Escape');
-    });
+    );
 
     await run.step('home filter menu opens and resets', async () => {
       await page
@@ -267,7 +285,11 @@ async function home(run: Run): Promise<void> {
       await run.text(run.l('home.filterStatus'));
       await page
         .getByRole('menuitemradio', { name: run.l('home.filterUnread') })
-        .or(page.getByRole('menuitemcheckbox', { name: run.l('home.filterUnread') }))
+        .or(
+          page.getByRole('menuitemcheckbox', {
+            name: run.l('home.filterUnread'),
+          })
+        )
         .or(page.getByRole('menuitem', { name: run.l('home.filterUnread') }))
         .first()
         .click();

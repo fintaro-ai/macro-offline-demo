@@ -4,8 +4,8 @@ import { demoShows } from '@app/demo/settings/access';
 import { DEMO_TOOLS } from '@app/demo/tools';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
-import { enableInAppTours } from '@core/constant/featureFlags';
 import { useSplitPanel } from '@components/app/split-layout/layoutUtils';
+import { enableInAppTours } from '@core/constant/featureFlags';
 import { useSettingsState } from '@core/constant/SettingsState';
 import { useUserId } from '@core/context/user';
 import { createUserScopedStorage } from '@core/util/userScopedStorage';
@@ -16,12 +16,12 @@ import { Button } from '@ui';
 import { Tour, useTour } from '@ui/components/Tour';
 import { createSignal, type JSX, Match, Show, Switch } from 'solid-js';
 import { ViewTourVideo } from './components/ViewTourVideo';
-import { onViewTourRequest } from './open-tour';
 import type {
   ViewTourConnector,
   ViewTour as ViewTourDefinition,
   ViewTourStep,
 } from './core/view-tour';
+import { onViewTourRequest } from './open-tour';
 import './view-tour.css';
 
 /** Tours are a desktop affordance: wide viewports with a fine pointer. */
@@ -55,8 +55,7 @@ export function ViewTour(props: ViewTourProps) {
  * demo hides tours. Otherwise the demo opens tours as the product does.
  */
 const demoHoldsTours = () =>
-  DEMO_MODE &&
-  (DEMO_TOOLS || navigator.webdriver || !demoShows('view-tours'));
+  DEMO_MODE && (DEMO_TOOLS || navigator.webdriver || !demoShows('view-tours'));
 
 // Demo builds behave like the product on localhost too: no tour reopens.
 const isLocalTesting = () =>

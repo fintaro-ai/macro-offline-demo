@@ -8,6 +8,8 @@
  * domain handlers and seeds, which may import app modules, load afterwards
  * and the router waits for them (`store.ready`).
  */
+
+import { applySimulatorFrameEnvironment } from './booking/frame-env';
 import {
   applyBootParams,
   applyPendingWipe,
@@ -18,12 +20,11 @@ import {
 } from './lifecycle';
 import { DEMO_MODE, isStudioOnboardingPreview } from './mode';
 import { exposeDemoApi } from './runtime/api';
-import { applySettingsBootParams, bootChoice } from './settings/choice';
-import { applySimulatorFrameEnvironment } from './booking/frame-env';
 import { recordDemoIssue } from './runtime/diagnostics';
 import { installDemoMedia } from './runtime/media';
 import { installDemoNetwork } from './runtime/network';
 import { detach } from './runtime/timing';
+import { applySettingsBootParams, bootChoice } from './settings/choice';
 import { setDemoStore } from './store/current';
 import { loadHooks } from './store/hooks';
 import { beginOnboardingPreview, readDemoMeta } from './store/meta';

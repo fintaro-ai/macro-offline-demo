@@ -45,7 +45,9 @@ export function HelpMenu() {
         {/* With `?demo-tools`, view tours open only from here and the demo guide. */}
         <Show
           when={
-            DEMO_MODE && DEMO_TOOLS && (demoShows('view-tours') || demoAgentShown())
+            DEMO_MODE &&
+            DEMO_TOOLS &&
+            (demoShows('view-tours') || demoAgentShown())
           }
         >
           <Dropdown.Group>
