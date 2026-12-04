@@ -164,7 +164,7 @@ describe('a finished import opens the chat that ran it', () => {
   const done: ImportJob = {
     key: 'notion:completed:1',
     source: 'notion',
-    phase: { kind: 'completed', partial: false },
+    phase: { kind: 'completed', outcome: { kind: 'all' } },
     sessionId: 'import-chat',
     dismissable: true,
   };
