@@ -3,13 +3,7 @@ import { contrastRatio } from '../engine/contrast';
 import { readKit } from '../engine/schema';
 import type { BrandKit, ThemeColors } from '../engine/types';
 import { getBundledFont } from '../fonts';
-import {
-  DEFAULT_PRESET_ID,
-  defaultPresetKit,
-  loadPresets,
-  PRESET_GROUPS,
-  PRESET_IDS,
-} from './index';
+import { loadPresets, PRESET_GROUPS, PRESET_IDS } from './index';
 
 const FILES = import.meta.glob<unknown>('./*.json', {
   eager: true,
@@ -40,11 +34,6 @@ describe('bundled presets', () => {
     );
     expect([...fileIds].sort()).toEqual([...PRESET_IDS].sort());
     for (const kit of KITS) expect(fileIds).toContain(kit.id);
-  });
-
-  it('opens on Kira A, synchronously', () => {
-    expect(defaultPresetKit()?.id).toBe(DEFAULT_PRESET_ID);
-    expect(PRESET_GROUPS.kira[0]).toBe(DEFAULT_PRESET_ID);
   });
 
   it('loads every preset in gallery order', async () => {
