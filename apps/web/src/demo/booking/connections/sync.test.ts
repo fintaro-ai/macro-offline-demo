@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
-  calendarsTable,
-  eventsTable,
-} from '../../handlers/calendar-contacts-crm/calendar/model';
-import {
   type DemoPendingEmailLink,
   PENDING_EMAIL_LINKS_KV,
 } from '../../handlers/auth/integrations';
+import {
+  calendarsTable,
+  eventsTable,
+} from '../../handlers/calendar-contacts-crm/calendar/model';
 import { handleDemoRequest } from '../../runtime/router';
 import { seedWorld } from '../../seed';
 import '../../seed/auth';

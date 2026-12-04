@@ -441,7 +441,10 @@ opens a surface from anywhere. The shell is hidden under automation
   events (`connections/accounts.ts`), whose busy times leave the booking
   slots. Sync now applies the provider's scripted later changes. Turning the
   calendar off (`DELETE /email/links/:id/calendar`) or removing the link
-  removes what the account brought.
+  removes what the account brought. A turned-off calendar keeps its inbox row
+  with Connect calendar; the app names that account in the sign-in address
+  (`login_hint`), which loads the page anew, so the sign-in page waits for
+  the world and `POST /auth/link/*` saves the pending link before it answers.
 - **Sync log**: a demo controls section (`connections/sync-log-section.tsx`)
   lists connected accounts with Sync now, and the log (connected, N
   imported, changes synced, conflicts, disconnected), kept in kv
@@ -454,6 +457,16 @@ opens a surface from anywhere. The shell is hidden under automation
   Frames have their own store; `booking/bridge.ts` mirrors writes between
   them and the page over a `BroadcastChannel`, so a booking made in a frame
   shows in the host panel and the calendar at once.
+- **Simulator frames**: they load one after the other, each once the one
+  before has posted that it is loaded (`booking/frame-ready.ts`); three
+  copies of the app at once ask for more files than a browser gives one
+  page. A loaded frame keeps its address: another variant or event type
+  reaches it as a message, which it follows through the app's router
+  (`booking/frame-path.ts`); only the color scheme, the time zone and Reload
+  frames load them again. A frame never adds a history entry
+  (`booking/frame-env.ts`): frames share the page's history, and the app's
+  router goes back by a count of entries that is only right for one
+  document.
 
 ## Smoke check and e2e suite
 
@@ -469,6 +482,10 @@ Domain specs live in `tests/demo-e2e/<domain>.spec.ts`, Bun scripts on the
 same helpers: `bun tests/demo-e2e/demo-shell.spec.ts <url>` drives the demo
 shell, and `bun tests/demo-e2e/booking-flows.spec.ts <url>` the booking links
 as host and guest (desktop and phone, DE and EN).
+`bun tests/demo-e2e/booking-simulator-sync.spec.ts <url> [--viewport=desktop|phone]
+[--locale=de|en]` connects, syncs, disconnects and reconnects the calendar
+accounts and drives the booking simulator; it opens four copies of the app,
+so run one viewport and language at a time.
 
 ## App patches (each guarded by `DEMO_MODE`)
 
