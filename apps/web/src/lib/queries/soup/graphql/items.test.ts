@@ -1851,9 +1851,9 @@ describe('createGraphqlSoupAstItemsQuery', () => {
           await Promise.resolve();
           expect(entityFilterMock).not.toHaveBeenCalled();
         }
-        expect(mapGraphqlSoupItemMock).toHaveBeenCalledWith(
+        expect(graphqlSoupEntityMock).toHaveBeenCalledWith(
           expect.objectContaining({ id: 'folder' }),
-          { emailView }
+          { emailView, includeHidden: true }
         );
       } finally {
         dispose();

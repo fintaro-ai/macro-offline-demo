@@ -54,6 +54,7 @@ function row(id: number): Row {
     subType: { __typename: 'GraphqlTaskSubType', isCompleted: false },
     isFavorited: false,
     notifications: [],
+    taskDependencies: null,
     properties: [],
   } as Row;
 }

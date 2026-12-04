@@ -27,6 +27,8 @@ vi.mock('@tanstack/solid-query', () => ({
   useQuery: () => ({ isPending: false, isSuccess: false }),
   useMutationState: () => () => [],
 }));
+// The app reads mutation state through its own wrapper of the library hook.
+vi.mock('../../mutation-state', () => ({ useMutationState: () => () => [] }));
 vi.mock('@queries/client', () => ({ queryClient: {} }));
 vi.mock('../dataloader', () => ({ previewDataLoader: {} }));
 vi.mock('../fetchers', () => ({
@@ -54,6 +56,7 @@ function previewServer(name: string) {
             documentName: name,
             fileType: 'md',
             subType: null,
+            taskDependencies: null,
             properties: [],
             viewerPermission: {
               __typename: 'GraphqlAccessLevelPermission',
