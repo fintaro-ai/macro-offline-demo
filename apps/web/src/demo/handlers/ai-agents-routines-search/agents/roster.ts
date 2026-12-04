@@ -107,7 +107,7 @@ sharedRoutes('dss', (r) => {
       instructions: String(body.instructions ?? ''),
       is_coding: body.is_coding === true,
       is_ephemeral: body.is_ephemeral === true,
-      mcp: body.mcp ?? { scope: 'all' },
+      mcp: body.mcp ?? { scope: 'owner_connections' },
     } as AgentRow;
     agentsTable(ctx.store).insert(row);
     return toAgent(row);

@@ -125,7 +125,7 @@ export function seedAgents(world: DemoWorld, ctx: DemoSeedContext): void {
       harness: 'in-memory',
       instructions: ctx.text(def.instructions),
       is_coding: false,
-      mcp: { scope: 'all' },
+      mcp: { scope: 'owner_connections' },
     } as AgentRow;
   }
   world.tables[TABLES.agents] = agents;
