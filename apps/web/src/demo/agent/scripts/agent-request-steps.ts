@@ -3,6 +3,7 @@
  * its streamed answer. The chapter "agenten" and the command "start agent
  * request" share them.
  */
+import { AGENTS_TOUR } from '@app/features/agents-view/tour';
 import {
   type AgentStep,
   call,
@@ -12,7 +13,7 @@ import {
   type,
   waitFor,
 } from '../core/script';
-import { byRole, type TargetSpec } from '../core/target';
+import { byRole, byTour, type TargetSpec } from '../core/target';
 import { openArea } from './areas';
 
 /** The composer's send and stop buttons are not translated in the app. */
@@ -26,6 +27,9 @@ const NEW_MENU = byRole('button', 'New conversation or agent');
 const ANSWER_TIMEOUT_MS = 60_000;
 
 const AGENTS_ROUTE = /^\/agents(\/|$)/;
+
+/** The Agents entry at the foot of the workspace's own sidebar. */
+const ROSTER = byTour(AGENTS_TOUR.rosterNav);
 
 /** How often the way into the view is tried, and how long one try may take. */
 const OPEN_ATTEMPTS = 3;
@@ -49,8 +53,19 @@ export function openAgentsSteps(context: ScriptContext): AgentStep[] {
         for (let attempt = 0; attempt < OPEN_ATTEMPTS; attempt += 1) {
           if (!inView(screen.route())) {
             try {
-              for (const step of open) {
-                await screen.perform({ ...step, timeoutMs: OPEN_STEP_MS });
+              if (screen.find(ROSTER)) {
+                // On a page of the Agents workspace (Routines, Artifacts)
+                // the rail's entry does nothing; its own Agents entry does.
+                await screen.perform(
+                  click(ROSTER, {
+                    label: 'open the agents',
+                    timeoutMs: OPEN_STEP_MS,
+                  })
+                );
+              } else {
+                for (const step of open) {
+                  await screen.perform({ ...step, timeoutMs: OPEN_STEP_MS });
+                }
               }
             } catch {
               // Not there yet: look again and take the way in once more.
@@ -78,7 +93,13 @@ export function openAgentsSteps(context: ScriptContext): AgentStep[] {
       },
       { label: 'open agents', timeoutMs: 90_000 }
     ),
-    waitFor({ route: AGENTS_ROUTE, idle: true, label: 'agents is open' }),
+    waitFor({
+      route: AGENTS_ROUTE,
+      idle: true,
+      label: 'agents is open',
+      // Stated, so the wait is also bounded when a call performs it.
+      timeoutMs: 12_000,
+    }),
   ];
 }
 

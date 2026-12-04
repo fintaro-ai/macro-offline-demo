@@ -11,12 +11,13 @@ import {
   call,
   click,
   moveTo,
+  navigate,
   type ScriptContext,
   type,
   waitFor,
 } from '../core/script';
 import { byData, byRole, type TargetSpec } from '../core/target';
-import { openAgentsSteps } from './agent-request-steps';
+import { newConversationSteps, openAgentsSteps } from './agent-request-steps';
 
 const NAME_FIELD = byRole('textbox', /^(Routine name|Name der Routine)$/);
 const CREATE = byRole('button', /^(Create routine|Routine erstellen)$/);
@@ -65,19 +66,77 @@ export function showRoutineList(): AgentStep[] {
   ];
 }
 
-/** Opens Routines the way a visitor would: Agents, then its Routines page. */
+/** How often the way to Routines is taken, and how long the page may take to show. */
+const OPEN_ATTEMPTS = 3;
+const PAGE_SHOWS_MS = 5000;
+
+/**
+ * Opens Routines the way a visitor would: Agents, then its Routines page.
+ * From an open conversation that entry changes the address and leaves the
+ * conversation on screen (with a visitor's own click too), so the way there
+ * starts a new, empty conversation first; that is also the way out of that
+ * state.
+ */
 export function openRoutines(context: ScriptContext): AgentStep[] {
   const routines = byRole('button', context.t('agentWork.routines'));
+  const blank = newConversationSteps(context);
+  const list = byRole('region', context.t('routinesList.listLabel'));
   const agents = openAgentsSteps(context);
+
+  /** Whether a Routines page is on screen: the list, or one routine. */
+  const shows = async (screen: CallContext): Promise<boolean> => {
+    if (!screen.route().startsWith('/routines')) return false;
+    if (screen.find(BACK)) return true;
+    try {
+      await screen.perform(waitFor({ target: list, timeoutMs: PAGE_SHOWS_MS }));
+      return true;
+    } catch {
+      return Boolean(screen.find(BACK));
+    }
+  };
+
+  /** The agents' sidebar is on screen, but not at the view's own address. */
+  const inConversation = (screen: CallContext) =>
+    Boolean(screen.find(routines)) && screen.route() !== '/agents';
+
+  /**
+   * Leaves the conversation for a new, empty one, which is the view's own
+   * address; by that address when the menu did not get there.
+   */
+  const leaveConversation = async (screen: CallContext) => {
+    try {
+      for (const step of blank) {
+        await screen.perform({ ...step, timeoutMs: PAGE_SHOWS_MS });
+      }
+      await screen.perform(
+        waitFor({ route: /^\/agents$/, timeoutMs: PAGE_SHOWS_MS })
+      );
+    } catch {
+      await screen.perform(navigate('/agents', { timeoutMs: 15_000 }));
+    }
+  };
 
   return [
     call(
       async (screen) => {
-        if (screen.route().startsWith('/routines')) return;
-        for (const step of agents) await screen.perform(step);
-        await screen.perform(click(routines, { label: 'open Routines' }));
+        for (let attempt = 0; attempt < OPEN_ATTEMPTS; attempt += 1) {
+          if (await shows(screen)) return;
+          if (inConversation(screen)) await leaveConversation(screen);
+          else for (const step of agents) await screen.perform(step);
+          await screen.perform(click(routines, { label: 'open Routines' }));
+          try {
+            await screen.perform(
+              waitFor({ route: '/routines', timeoutMs: PAGE_SHOWS_MS })
+            );
+          } catch {
+            // The next round looks again.
+          }
+        }
+        if (!(await shows(screen))) {
+          throw new Error('the Routines page did not show');
+        }
       },
-      { label: 'open Routines', timeoutMs: 45_000 }
+      { label: 'open Routines', timeoutMs: 90_000 }
     ),
     waitFor({ route: '/routines', idle: true }),
     ...showRoutineList(),
@@ -135,7 +194,7 @@ const RUN_BLOCKED = byData('disabled', undefined, {
 });
 
 /** How often the runs are opened, and how long each press and wait may take. */
-const OPEN_ATTEMPTS = 5;
+const RUNS_ATTEMPTS = 5;
 const PRESS_MS = 4000;
 const RUN_SHOWS_MS = 6000;
 
@@ -150,7 +209,7 @@ function openRuns(): AgentStep {
 
   return call(
     async (screen) => {
-      for (let attempt = 0; attempt < OPEN_ATTEMPTS; attempt += 1) {
+      for (let attempt = 0; attempt < RUNS_ATTEMPTS; attempt += 1) {
         try {
           await screen.perform(
             click(RUNS_TAB, {
