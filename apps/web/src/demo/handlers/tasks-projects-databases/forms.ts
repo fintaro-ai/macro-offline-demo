@@ -5,6 +5,8 @@
  * A submission writes a row and pushes `database_table_changed` and
  * `form_changed`.
  */
+import type { FormTally } from '@service-storage/generated/schemas/formTally';
+import type { QuestionTally } from '@service-storage/generated/schemas/questionTally';
 import { json, status } from '../../runtime/reply';
 import { defineRoutes } from '../../runtime/router';
 import { emitGateway } from '../../runtime/ws/gateway';
@@ -192,13 +194,13 @@ function questionColumns(store: DemoStore, form: FormRow) {
   );
 }
 
-function tally(store: DemoStore, form: FormRow) {
+function tally(store: DemoStore, form: FormRow): FormTally {
   const rows = tableRows(store, form.tableId);
   const respondentOf = new Map(
     form.responses.filter((response) => response.row).map((response) => [response.row!, response.userId])
   );
   return {
-    questions: questionColumns(store, form).flatMap(({ question, column }) => {
+    questions: questionColumns(store, form).flatMap(({ question, column }): QuestionTally[] => {
       const kind = columnKind(store, column);
       if (kind.type === 'boolean') {
         const values = rows.map((row) => valueOf(store, row.id, column.definitionId));

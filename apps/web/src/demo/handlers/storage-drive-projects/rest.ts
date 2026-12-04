@@ -94,12 +94,18 @@ function chatItem(ctx: DemoCtx, entityId: string) {
   };
 }
 
+/** What one history row answers with: its document, folder or chat. */
+type HistoryItem =
+  | ReturnType<typeof restDocumentItem>
+  | ReturnType<typeof restFolderItem>
+  | NonNullable<ReturnType<typeof chatItem>>;
+
 route('get', '/history', (ctx) => {
   const userId = viewer(ctx);
   const rows = historyTable(ctx.store)
     .list((row) => row.userId === userId)
     .sort((a, b) => b.viewedAt.localeCompare(a.viewedAt));
-  const data = rows.flatMap((row) => {
+  const data = rows.flatMap((row): HistoryItem[] => {
     if (row.entityType === 'DOCUMENT') {
       const doc = getDocument(ctx.store, row.entityId);
       if (!doc || doc.deletedAt || !documentAccess(ctx.store, doc, userId)) return [];

@@ -9,6 +9,7 @@ import {
   DB,
   tableRows,
 } from '../../handlers/tasks-projects-databases/databases-model';
+import type { FormRow } from '../../handlers/tasks-projects-databases/forms';
 import {
   type AgentStep,
   assert,
@@ -40,7 +41,7 @@ export function literal(text: string): string {
 function listedDatabases(context: ScriptContext): DatabaseRow[] {
   const forms = new Set(
     context.store
-      .table<{ databaseId?: string }>('tpd_forms')
+      .table<FormRow>('tpd_forms')
       .list()
       .flatMap((form) => (form.databaseId ? [form.databaseId] : []))
   );
