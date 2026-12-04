@@ -273,7 +273,11 @@ class Run {
 
     if (apply.nav?.length) snap.nav = await this.navEntries();
     if (apply.creatables?.length) snap.create = await this.createEntries();
-    if (apply.settingsTabs?.length) snap.settings = await this.settingsTabs();
+    // Phones open Settings as a sheet on one tab; its tab list (the same
+    // availability check) is compared on desktop only.
+    if (apply.settingsTabs?.length && !this.phone) {
+      snap.settings = await this.settingsTabs();
+    }
     if (apply.webmcpTools?.length || part.id === 'demo-webmcp') {
       snap.tools = await page.evaluate(
         () =>
