@@ -1,0 +1,120 @@
+/**
+ * Presets "per demo": named sets of hidden parts a presenter picks in one
+ * click. Data only: a preset lists what it hides, everything else shows.
+ */
+import type { TranslationKey } from '@app/lib/i18n';
+import { DEMO_PARTS, isDemoPartId } from './parts';
+
+export type DemoPreset = {
+  id: string;
+  labelKey: TranslationKey;
+  descriptionKey: TranslationKey;
+  /** Part ids the preset hides. */
+  hidden: readonly string[];
+};
+
+export const ORIGINAL_PRESET_ID = 'original';
+
+/** Connectors, tutorials, onboarding and upgrade hints: noise in any demo. */
+const SETUP_NOISE = [
+  'connect-tools',
+  'invite-team',
+  'tutorial-videos',
+  'view-tours',
+  'setup-prompts',
+  'download-app',
+  'billing',
+  'integrations-settings',
+  'account-connections',
+  'import-cards',
+] as const;
+
+/** Areas for people who build software, and the rarely shown ones. */
+const DEVELOPER_AREAS = [
+  'reviews',
+  'activity',
+  'external',
+  'passwords',
+  'databases',
+] as const;
+
+export const DEMO_PRESETS: readonly DemoPreset[] = [
+  {
+    id: ORIGINAL_PRESET_ID,
+    labelKey: 'demoSettings.presetOriginal',
+    descriptionKey: 'demoSettings.presetOriginalHint',
+    hidden: [],
+  },
+  {
+    // CRM, mail, calendar and booking; no developer areas.
+    id: 'sales',
+    labelKey: 'demoSettings.presetSales',
+    descriptionKey: 'demoSettings.presetSalesHint',
+    hidden: [
+      ...DEVELOPER_AREAS,
+      'agents',
+      'routines',
+      'contracts',
+      'for-you',
+      'model-picker',
+      'tutorial-videos',
+      'view-tours',
+      'setup-prompts',
+      'download-app',
+      'billing',
+      'import-cards',
+    ],
+  },
+  {
+    // Mail, channels and calendar.
+    id: 'communication',
+    labelKey: 'demoSettings.presetCommunication',
+    descriptionKey: 'demoSettings.presetCommunicationHint',
+    hidden: [
+      ...DEVELOPER_AREAS,
+      'tasks',
+      'drive',
+      'crm',
+      'agents',
+      'routines',
+      'contracts',
+      'scheduling',
+      'for-you',
+      'home-composer',
+      'model-picker',
+      'ai-entries',
+      'tutorial-videos',
+      'view-tours',
+      'setup-prompts',
+      'download-app',
+      'billing',
+      'import-cards',
+    ],
+  },
+  {
+    // The whole app, without connectors, tutorials, onboarding and upgrades.
+    id: 'minimal',
+    labelKey: 'demoSettings.presetMinimal',
+    descriptionKey: 'demoSettings.presetMinimalHint',
+    hidden: [...SETUP_NOISE],
+  },
+];
+
+export function demoPreset(id: string): DemoPreset | undefined {
+  return DEMO_PRESETS.find((preset) => preset.id === id);
+}
+
+/** Known part ids only, each once, in the order of the parts list. */
+export function normalizeHidden(ids: Iterable<string>): string[] {
+  const wanted = new Set([...ids].filter(isDemoPartId));
+  return DEMO_PARTS.flatMap((part) => (wanted.has(part.id) ? [part.id] : []));
+}
+
+export function sameHidden(
+  left: readonly string[],
+  right: readonly string[]
+): boolean {
+  const a = normalizeHidden(left);
+  const b = normalizeHidden(right);
+  return a.length === b.length && a.every((id, index) => id === b[index]);
+}

@@ -187,6 +187,149 @@ export default {
     receiptCancelFailed:
       'Die Stornierung ist fehlgeschlagen. Ihre Buchung wurde nicht storniert. Bitte versuchen Sie es erneut.',
   },
+  demoSettings: {
+    title: 'Demo anpassen',
+    subtitle: 'Legen Sie fest, was diese Demo zeigt.',
+    hiddenCount: {
+      one: '{{count}} Teil ausgeblendet',
+      other: '{{count}} Teile ausgeblendet',
+    },
+    nothingHidden: 'Alles wird gezeigt, wie in der Original-App',
+    preset: 'Voreinstellung',
+    presetOwn: 'Eigene Auswahl',
+    parts: 'Einzelne Teile',
+    search: 'Teile suchen',
+    searchEmpty: 'Kein Teil passt zu „{{query}}“.',
+    reset: 'Auf Original zurücksetzen',
+    copyLink: 'Link kopieren',
+    copyLinkHint:
+      'Öffnet die Demo mit dieser Auswahl, ohne die Demo-Steuerung',
+    linkCopied: 'Link kopiert',
+    linkCopyFailed: 'Der Link konnte nicht kopiert werden',
+    needsReload: 'Lädt die Seite neu',
+    reloading: 'Die Seite wird neu geladen, um die Änderung anzuwenden…',
+    savePreset: 'Als Voreinstellung speichern',
+    renamePreset: 'Voreinstellung umbenennen',
+    deletePreset: 'Voreinstellung löschen',
+    presetName: 'Name der Voreinstellung',
+    save: 'Speichern',
+    cancel: 'Abbrechen',
+
+    groupStart: 'Startseite',
+    groupNavigation: 'Navigation',
+    groupAi: 'KI',
+    groupIntegrations: 'Integrationen',
+    groupDemo: 'Demo-Werkzeuge',
+
+    presetOriginal: 'Alles (Original)',
+    presetOriginalHint: 'Die App, wie sie ist; nichts ist ausgeblendet.',
+    presetSales: 'Vertrieb',
+    presetSalesHint:
+      'CRM, E-Mail, Kalender und Terminbuchung; keine Bereiche für Entwickler.',
+    presetCommunication: 'Kommunikation',
+    presetCommunicationHint: 'E-Mail, Chat und Kalender.',
+    presetMinimal: 'Minimal',
+    presetMinimalHint:
+      'Die ganze App ohne Integrationen, Tutorials, Onboarding und Upgrade-Hinweise.',
+
+    connectTools: 'Karte „Tools verbinden“',
+    connectToolsHint:
+      'Die Karte auf der Startseite, die zu den Integrationen führt.',
+    inviteTeam: 'Team einladen',
+    inviteTeamHint:
+      'Die Einladung auf der Karte der Startseite und der Befehl zum Einladen.',
+    tutorialVideos: 'Tutorial-Videos',
+    tutorialVideosHint: 'Der Eintrag „Tutorial ansehen“ oben in jeder Liste.',
+    viewTours: 'Rundgänge',
+    viewToursHint:
+      '„Rundgang durch diese Ansicht“ im Hilfemenü und der Rundgang jeder Ansicht.',
+    setupPrompts: 'Einrichtungshinweise',
+    setupPromptsHint:
+      'Karten, die zum Verbinden von Kalendern oder Repositories auffordern oder Routinen vorschlagen.',
+    downloadApp: 'App herunterladen',
+    downloadAppHint:
+      'Die Download-Schaltfläche in der Seitenleiste und die Seite „Downloads“ in den Einstellungen.',
+    billing: 'Abrechnung und Upgrades',
+    billingHint:
+      '„Abrechnung“ und „Nutzung“ in den Einstellungen sowie der Upgrade-Dialog.',
+
+    mail: 'E-Mail',
+    mailHint:
+      'Der Posteingang, das Schreiben von E-Mails und die E-Mail-Einstellungen.',
+    calendar: 'Kalender',
+    calendarHint: 'Der Kalender und seine Einstellungen.',
+    tasks: 'Aufgaben',
+    tasksHint: 'Aufgaben, Projekte und Zeiterfassung.',
+    drive: 'Drive',
+    driveHint: 'Dokumente, Ordner und das Anlegen neuer Dateien.',
+    databases: 'Datenbanken',
+    databasesHint: 'Das Anlegen und Öffnen von Datenbanken.',
+    channels: 'Chat und Kanäle',
+    channelsHint: 'Kanäle und Direktnachrichten.',
+    crm: 'CRM',
+    crmHint: 'Kunden, die Vertriebspipeline und die CRM-Einstellungen.',
+    agents: 'Agenten',
+    agentsHint:
+      'Der Bereich „Agenten“, das Anlegen von Agenten und ihre Einstellungen.',
+    routines: 'Routinen',
+    routinesHint: 'Routinen, ihre Vorschläge und das Anlegen neuer Routinen.',
+    notifications: 'Benachrichtigungen',
+    notificationsHint: 'Der Bereich „Benachrichtigungen“ in der Navigation.',
+    scheduling: 'Terminplanung',
+    schedulingHint: 'Buchungslinks und ihre Seiten.',
+    calls: 'Anrufe',
+    callsHint: 'Der Bereich „Anrufe“ und das Starten eines Anrufs.',
+    forYou: '„Für Sie“ und Prioritäten',
+    forYouHint: 'Die Seite „Für Sie“ und die Prioritäten auf der Startseite.',
+    contracts: 'Verträge',
+    contractsHint: 'Der Bereich „Verträge“.',
+    passwords: 'Passwörter',
+    passwordsHint: 'Der Passwort-Tresor.',
+    reviews: 'Code-Reviews',
+    reviewsHint: 'Reviews von Pull-Requests, für Software-Teams.',
+    activity: 'Aktivität',
+    activityHint: 'Der Aktivitätsverlauf.',
+    external: 'Externe Chats',
+    externalHint: 'Verknüpfte Messenger.',
+    favorites: 'Favoriten',
+    favoritesHint: 'Die Favoriten in der Seitenleiste.',
+    recents: 'Zuletzt verwendet',
+    recentsHint: 'Die zuletzt verwendeten Elemente in der Seitenleiste.',
+
+    homeComposer: 'Assistent auf der Startseite',
+    homeComposerHint:
+      'Das Eingabefeld für den KI-Assistenten auf der Startseite.',
+    modelPicker: 'Modell- und Agentenauswahl',
+    modelPickerHint:
+      'Die Auswahl von KI-Modell und Agent im Eingabefeld des Assistenten.',
+    voiceInput: 'Spracheingabe',
+    voiceInputHint: 'Das Mikrofon im Eingabefeld des Assistenten.',
+    aiEntries: 'KI-Schaltflächen',
+    aiEntriesHint:
+      'Die Schaltflächen „Chat“, die den Assistenten zu einem Element befragen.',
+
+    integrationsSettings: 'Integrationen in den Einstellungen',
+    integrationsSettingsHint:
+      'Integrationen und verbundene Apps in den Einstellungen.',
+    accountConnections: 'Konten verbinden',
+    accountConnectionsHint: 'Das Hinzufügen von E-Mail- und Kalenderkonten.',
+    importCards: 'Import-Karten',
+    importCardsHint:
+      'Karten, die einen Import aus anderen Tools anbieten, und die laufenden Importe.',
+
+    demoAgent: 'Live-Agent',
+    demoAgentHint:
+      'Der KI-Agent, der die App vorführt, und seine Werkzeuge für andere KI-Agenten.',
+    demoStudio: 'Branding Studio',
+    demoStudioHint: 'Das Branding Studio und seine Einstiege.',
+    demoBookingSimulator: 'Buchungsseiten-Simulator',
+    demoBookingSimulatorHint: 'Der Simulator für Buchungsseiten.',
+    demoWebmcp: 'WebMCP',
+    demoWebmcpHint:
+      'Der Arbeitsbereich als Werkzeuge für KI-Agenten im Browser.',
+    demoStartDialog: 'Startdialog',
+    demoStartDialogHint: 'Die Begrüßung, die fragt, wie die Demo starten soll.',
+  },
   bookingDemo: {
     providerGoogle: 'Google',
     providerOutlook: 'Microsoft Outlook',
