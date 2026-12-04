@@ -5115,6 +5115,8 @@ export default {
     agentSearchSceneOpen: 'Treffer öffnen',
     agentSearchIntro:
       'Eine Suche deckt Dokumente, E-Mails, Kanäle und Aufgaben ab. Ich öffne sie über die Seitenleiste.',
+    agentSearchIntroTouch:
+      'Eine Suche deckt Dokumente, E-Mails, Kanäle und Aufgaben ab. Ich öffne sie über die Leiste am unteren Rand.',
     agentSearchType: 'Ich suche nach „{{query}}“.',
     agentSearchHits:
       'Die Treffer erscheinen schon beim Tippen, der beste zuerst.',
@@ -5156,6 +5158,8 @@ export default {
       'Solange der Arbeitsbereich neu ist, schlägt eine Karte die nächsten Schritte vor, etwa die Einrichtung oder die Einladung von Kolleginnen und Kollegen.',
     agentOnboardInvite:
       'Kolleginnen und Kollegen laden Sie in den Einstellungen ein, unter „Team einladen“.',
+    agentOnboardInviteTouch:
+      'Kolleginnen und Kollegen laden Sie in den Einstellungen ein, unter „Mitglieder“.',
     agentOnboardDemo:
       'Diese Demo hat ein eigenes Onboarding als neue Kollegin. Es liegt in der Demo-Steuerung.',
     agentOnboardClara:

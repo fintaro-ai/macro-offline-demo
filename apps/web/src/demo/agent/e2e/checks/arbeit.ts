@@ -37,17 +37,26 @@ async function isSelected(page: Page, name: RegExp): Promise<boolean> {
     .catch(() => false);
 }
 
+/** Whether the page has the phone layout, where settings are a sheet. */
+function isPhone(page: Page): boolean {
+  return (page.viewportSize()?.width ?? 1440) < 600;
+}
+
 /** Whether some element showing the text is visible (the first match may be hidden). */
-async function someVisible(page: Page, text: string | RegExp): Promise<boolean> {
+async function someVisible(
+  page: Page,
+  text: string | RegExp
+): Promise<boolean> {
   return (await page.getByText(text).filter({ visible: true }).count()) > 0;
 }
 
 const chapters: Record<string, ChapterCheck> = {
   dokumente: async (page, locale) => {
-    if (!/^\/drive\/md\/.+/.test(route(page))) {
+    // A phone opens the document alone (`/md/…`), the desktop in Drive.
+    if (!/^(\/drive)?\/md\/.+/.test(route(page))) {
       return `the route is ${route(page)}`;
     }
-    return (await shows(page, COMMENT[locale]))
+    return (await someVisible(page, COMMENT[locale]))
       ? undefined
       : 'the comment under the document is missing';
   },
@@ -68,17 +77,30 @@ const chapters: Record<string, ChapterCheck> = {
       : 'the note at the customer is missing';
   },
   suche: async (page) =>
-    /^\/drive\/.*md\/.+/.test(route(page))
+    /(^|\/)md\/.+/.test(route(page))
       ? undefined
       : `the route is ${route(page)}`,
-  einstellungen: async (page) =>
-    route(page) === '/settings/appearance'
+  einstellungen: async (page) => {
+    // A phone's settings are a sheet: the chapter closes it at its end.
+    if (isPhone(page)) {
+      return (await page.getByRole('dialog').count()) === 0
+        ? undefined
+        : 'a sheet is still open';
+    }
+    return route(page) === '/settings/appearance'
       ? undefined
-      : `the route is ${route(page)}`,
-  onboarding: async (page) =>
-    route(page).startsWith('/settings')
+      : `the route is ${route(page)}`;
+  },
+  onboarding: async (page) => {
+    if (isPhone(page)) {
+      return (await page.getByRole('dialog').count()) === 0
+        ? undefined
+        : 'a sheet is still open';
+    }
+    return route(page).startsWith('/settings')
       ? undefined
-      : `the route is ${route(page)}`,
+      : `the route is ${route(page)}`;
+  },
 };
 
 const commands: CommandCase[] = [
@@ -88,9 +110,8 @@ const commands: CommandCase[] = [
       de: 'Öffne das Dokument Preisliste 2027',
       en: 'Open the document Price list 2027',
     },
-    touch: false,
     verify: async (page) =>
-      /^\/drive\/.*md\/.+/.test(route(page))
+      /(^|\/)md\/.+/.test(route(page))
         ? undefined
         : `the route is ${route(page)}`,
   },
@@ -105,7 +126,8 @@ const commands: CommandCase[] = [
       if (!/^\/companies\/pipeline\/.+/.test(route(page))) {
         return `the route is ${route(page)}`;
       }
-      const stage = locale === 'de' ? /^Phase: Verhandlung/ : /^Stage: Negotiation/;
+      const stage =
+        locale === 'de' ? /^Phase: Verhandlung/ : /^Stage: Negotiation/;
       const moved = await page
         .getByRole('row', { name: /Donautal Logistik/ })
         .getByRole('button', { name: stage })
@@ -121,7 +143,6 @@ const commands: CommandCase[] = [
       de: 'Suche nach Preisliste',
       en: 'Search for price list',
     },
-    touch: false,
     verify: async (page) => {
       if (route(page) !== '/search') return `the route is ${route(page)}`;
       return (await shows(page, /(Preisliste|Price list) 2027/))
@@ -135,9 +156,9 @@ const commands: CommandCase[] = [
       de: 'Schalte auf den dunklen Modus',
       en: 'Switch to dark mode',
     },
-    touch: false,
     verify: async (page, locale) => {
-      if (route(page) !== '/settings/appearance') {
+      // A phone shows the appearance in the settings sheet, on any route.
+      if (!isPhone(page) && route(page) !== '/settings/appearance') {
         return `the route is ${route(page)}`;
       }
       return (await isSelected(page, DARK[locale]))

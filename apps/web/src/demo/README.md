@@ -567,8 +567,16 @@ entry point must do the same or check `DEMO_TOOLS`.
   where onboarding starts. Each chapter alternates the value it changes
   (status, deal stage, colour scheme), so it also works on a second run. The
   commands are "open document <name>", "move deal <company> [to <stage>]",
-  "search <text>" and "switch theme". The chapters hide on phone layouts
-  (`touch: false`). The language is not switched by a chapter (the page
+  "search <text>" and "switch theme". Phones play the documents, search,
+  settings and onboarding chapters and all commands but "move deal" (`touch:
+  true`): Drive opens from "Files" in the dock's More sheet, the search from
+  the dock, the settings are a sheet, and "open document" goes through the
+  search. The projects and CRM chapters stay on desktop (`touch: false`):
+  they drive the sidebar, the task list's status pill and the pipeline
+  table's stage picker. The document line is appended as the next block at
+  the document's end (caret behind the last character, then a `beforeinput`
+  "insertParagraph" as the browser sends it: the editor leaves Enter to the
+  browser on phones). The language is not switched by a chapter (the page
   reloads and a run has no resume); "Switch to English" does it.
 - **Communication chapters** (`scripts/e-mail.ts`, `kanaele.ts`, `kalender.ts`,
   `ki-assistent.ts`, with the shared steps in `mail-steps.ts`,

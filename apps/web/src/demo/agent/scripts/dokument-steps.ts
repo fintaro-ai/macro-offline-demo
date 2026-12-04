@@ -11,11 +11,12 @@ import {
 import {
   type AgentStep,
   assert,
+  type CallContext,
   call,
   click,
   navigate,
-  type ScriptContext,
   press,
+  type ScriptContext,
   type,
   waitFor,
 } from '../core/script';
@@ -30,28 +31,50 @@ export const EDITOR: TargetSpec = byRole(
 const ASIDE = byData('view-shell-aside');
 
 /**
- * Opens Drive at its top level. The rail's entry leads to `/documents`,
- * which the app redirects to where Drive was left (a folder, an open
- * document), so `openArea` cannot wait for its route and "My Drive" in the
- * sidebar leads back to the top.
+ * Opens Drive at its top level. The rail's entry (on a phone: "Files" in
+ * the dock's More sheet) leads to `/documents`, which the app redirects to
+ * where Drive was left (a folder, an open document), so `openArea` cannot
+ * wait for its route and "My Drive" leads back to the top: in the sidebar
+ * on desktop, in the folder's path on a phone.
  */
 export function openDriveSteps(context: ScriptContext): AgentStep[] {
+  const { t } = context;
   const entry = byData('sidebar-next-item', 'documents');
-  const top = byRole('button', context.t('drive.myDrive'), { within: ASIDE });
+  const more = byRole('button', t('mobile.moreViews'));
+  const files = byRole('button', t('nav.files'), {
+    within: byRole('dialog', t('mobile.moreViews')),
+  });
+  const top = context.touch
+    ? byRole('button', t('drive.myDrive'))
+    : byRole('button', t('drive.myDrive'), { within: ASIDE });
   const atTop = /^\/drive$/;
+
+  const open = async (screen: CallContext) => {
+    if (screen.route().startsWith('/drive')) return;
+    if (!context.touch && screen.find(entry)) {
+      return screen.perform(click(entry));
+    }
+    if (context.touch && screen.find(more)) {
+      await screen.perform(click(more, { label: 'open the other views' }));
+      try {
+        return await screen.perform(
+          click(files, { label: 'open Drive', timeoutMs: 4000 })
+        );
+      } catch {
+        // The visitor took Files out of the sheet: the address leads there.
+        await screen.perform(press('Escape'));
+      }
+    }
+    await screen.perform(navigate('/drive'));
+  };
+
   return [
-    call(
-      async (screen) => {
-        if (screen.route().startsWith('/drive')) return;
-        if (screen.find(entry)) return screen.perform(click(entry));
-        await screen.perform(navigate('/drive'));
-      },
-      { label: 'open Drive' }
-    ),
+    call(open, { label: 'open Drive' }),
     waitFor({ route: /^\/drive/, idle: true }),
     click(top, {
       label: 'go to the top of Drive',
-      when: (screen) => !atTop.test(screen.route()) && Boolean(screen.find(top)),
+      when: (screen) =>
+        !atTop.test(screen.route()) && Boolean(screen.find(top)),
     }),
     call(
       (screen) => {
@@ -79,69 +102,118 @@ export function documentNamed(
   return writtenDocuments(context).find((row) => row.name === name);
 }
 
-/** A row of Drive's list, by what it is called. */
-export function driveRow(name: string): TargetSpec {
-  return byRole('row', name, { contains: true });
+/** Where a document opens: inside Drive on desktop, alone on a phone. */
+export function documentRoute(context: ScriptContext, id: string): string {
+  return context.touch ? `/md/${id}` : `/drive/md/${id}`;
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**
- * Puts the caret behind the last character of the editor, as a click below
- * the text would. The editor reads the new selection like one the visitor made.
+ * An entry of Drive's list, by what it is called: a row of the table on
+ * desktop, a button that starts with the name on a phone.
  */
-export function caretAtEndSteps(): AgentStep[] {
+export function driveRow(context: ScriptContext, name: string): TargetSpec {
+  return context.touch
+    ? byRole('button', new RegExp(`^${escapeRegExp(name)}`), { nth: 0 })
+    : byRole('row', name, { contains: true });
+}
+
+/** How long the editor takes to read a selection made in the page. */
+const SELECTION_MS = 80;
+
+/**
+ * Starts a new block behind the last one of the document, as the End key
+ * and Enter would: the caret goes behind the last character, the editor
+ * reads it on the next task, and the editor is told "new paragraph" the way
+ * the browser tells it (the next item when the document ends with a
+ * checklist). A synthetic Enter key is not enough: on phones the editor
+ * leaves the key to the browser, which ignores an untrusted one.
+ */
+export function newLineAtEndSteps(): AgentStep[] {
   return [
     call(
-      (screen) => {
+      async (screen) => {
         const editor = screen.find(EDITOR);
         if (!(editor instanceof HTMLElement)) {
           throw new Error('the editor is not on screen');
         }
         editor.focus();
-        const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
-        let last: Node | undefined;
-        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          if (node.textContent) last = node;
-        }
-        const range = document.createRange();
-        if (last) range.setStart(last, last.textContent?.length ?? 0);
-        else range.selectNodeContents(editor);
-        range.collapse(true);
         const selection = window.getSelection();
-        selection?.removeAllRanges();
-        selection?.addRange(range);
+        // The editor's own text only: a checklist's counter is not content.
+        const last = [
+          ...editor.querySelectorAll('[data-lexical-text="true"]'),
+        ].at(-1)?.lastChild;
+        if (last) {
+          selection?.collapse(last, last.textContent?.length ?? 0);
+        } else {
+          selection?.selectAllChildren(editor);
+          selection?.collapseToEnd();
+        }
+        await new Promise((resolve) => setTimeout(resolve, SELECTION_MS));
+        editor.dispatchEvent(
+          new InputEvent('beforeinput', {
+            inputType: 'insertParagraph',
+            bubbles: true,
+            cancelable: true,
+          })
+        );
+        await new Promise((resolve) => setTimeout(resolve, SELECTION_MS));
       },
-      { label: 'put the caret at the end of the document' }
+      { label: 'start a new line at the end of the document' }
     ),
   ];
 }
 
+/** Whether the last line of the document on screen is this text. */
+function lastLineIs(screen: CallContext, text: string): boolean {
+  const editor = screen.find(EDITOR);
+  if (!(editor instanceof HTMLElement)) return false;
+  return editor.innerText.trimEnd().split('\n').at(-1)?.trim() === text;
+}
+
 /**
- * Appends a line behind the last block of the document: the caret goes to
- * the end, Enter starts a new block (the next item of a checklist), and the
- * text is typed.
+ * Appends a line behind the last block of the document and checks that it
+ * is the document's last line.
  */
 export function appendLineSteps(text: string): AgentStep[] {
   return [
     click(EDITOR, { label: 'click into the document' }),
-    ...caretAtEndSteps(),
-    press('Enter', { target: EDITOR }),
+    ...newLineAtEndSteps(),
     type(text),
     assert({
-      target: byText(text, { within: EDITOR, contains: true }),
-      message: 'the new line in the document',
+      check: (screen) => lastLineIs(screen, text),
+      message: 'the new line at the end of the document',
+      retries: 2,
     }),
   ];
 }
 
-/** Writes one message into the discussion under the document and sends it. */
+/**
+ * Writes one message into the discussion under the document and sends it.
+ * A phone shows the composer collapsed until it is tapped, and sends with
+ * its button (Enter starts a new line there).
+ */
 export function discussSteps(
   context: ScriptContext,
   message: string
 ): AgentStep[] {
   const composer = byRole('textbox', context.t('common.addToDiscussion'));
+  const collapsed = byRole('button', context.t('common.addToDiscussion'));
+  // The send button's name is not translated in the app.
+  const send = byRole('button', /^(send message|nachricht senden)$/i);
   return [
+    click(collapsed, {
+      label: 'open the discussion',
+      when: (screen) =>
+        !screen.find(composer) && Boolean(screen.find(collapsed)),
+    }),
     type(message, { target: composer, label: 'write the comment' }),
-    press('Enter', { target: composer }),
+    context.touch
+      ? click(send, { label: 'send the comment' })
+      : press('Enter', { target: composer }),
     waitFor({ idle: true }),
     // Typed text also shows in the composer: the sent message is outside it.
     assert({

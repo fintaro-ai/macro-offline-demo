@@ -2,12 +2,12 @@
  * Chapter "Onboarding": where a new colleague's start begins. The setup card
  * on Home, the invitation in the settings and the demo controls, where the
  * real onboarding as a new colleague can be started again. The chapter only
- * points at them, so the visitor stays in this session.
+ * points at them, so the visitor stays in this session. On a phone the
+ * settings are a sheet, and colleagues are invited from its "Members" page.
  */
 import {
   type AgentChapter,
   type AgentScene,
-  type CallContext,
   click,
   moveTo,
   press,
@@ -18,6 +18,7 @@ import {
 } from '../core/script';
 import { byData, byRole } from '../core/target';
 import { openArea } from './areas';
+import { demoControlsSteps, openSettingsSheetSteps } from './einstellungen';
 
 const ASIDE = byData('view-shell-aside');
 
@@ -26,17 +27,28 @@ function build(context: ScriptContext): AgentScene[] {
   const setup = byRole('button', t('home.setupAction'));
   const invite = byRole('button', t('home.setupSecondaryAction'));
   const language = byRole('radiogroup', t('demo.panelLanguage'));
-  const closed = (screen: CallContext) => !screen.find(language);
-  const controls = context.touch
+  // A phone's settings are a sheet without the sidebar's "Invite team":
+  // colleagues are invited from its "Members" page.
+  const team = context.touch
     ? [
-        click(byRole('button', t('mobile.moreViews')), { when: closed }),
-        click(byRole('button', t('demo.shellMenuItem')), { when: closed }),
+        ...openSettingsSheetSteps(context),
+        moveTo(
+          byRole('button', t('settingsNav.tabTeamMembers'), {
+            within: byRole('dialog', t('nav.settings')),
+          })
+        ),
+        say(t('demo.agentOnboardInviteTouch')),
       ]
     : [
-        click(byRole('button', t('demo.shellTriggerLabel')), {
-          label: 'open the demo controls',
-          when: closed,
+        click(byData('sidebar-next-item', 'settings'), {
+          label: 'open the settings',
+          when: (screen) => !screen.route().startsWith('/settings'),
         }),
+        waitFor({ route: '/settings' }),
+        moveTo(
+          byRole('button', t('settingsNav.inviteTeam'), { within: ASIDE })
+        ),
+        say(t('demo.agentOnboardInvite')),
       ];
   const onboarding = byRole('button', t('demo.panelOnboarding'), {
     contains: true,
@@ -55,19 +67,10 @@ function build(context: ScriptContext): AgentScene[] {
       }),
       say(t('demo.agentOnboardSetup')),
     ]),
-    scene('team', t('demo.agentOnboardSceneTeam'), [
-      click(byData('sidebar-next-item', 'settings'), {
-        label: 'open the settings',
-        when: (screen) => !screen.route().startsWith('/settings'),
-      }),
-      waitFor({ route: '/settings' }),
-      moveTo(byRole('button', t('settingsNav.inviteTeam'), { within: ASIDE })),
-      say(t('demo.agentOnboardInvite')),
-    ]),
+    scene('team', t('demo.agentOnboardSceneTeam'), team),
     scene('clara', t('demo.agentOnboardSceneClara'), [
       say(t('demo.agentOnboardDemo')),
-      ...controls,
-      waitFor({ target: language }),
+      ...demoControlsSteps(context),
       moveTo(onboarding),
       say(t('demo.agentOnboardClara')),
       press('Escape'),
@@ -81,7 +84,7 @@ export const ONBOARDING_CHAPTER: AgentChapter = {
   id: 'onboarding',
   titleKey: 'demo.agentChapterOnboardTitle',
   summaryKey: 'demo.agentChapterOnboardSummary',
-  touch: false,
+  touch: true,
   names: ['onboarding', 'einarbeitung', 'einrichtung', 'setup'],
   build,
 };

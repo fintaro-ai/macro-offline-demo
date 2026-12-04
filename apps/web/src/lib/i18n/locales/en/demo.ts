@@ -411,6 +411,8 @@ export default {
   agentSearchSceneOpen: 'Open a hit',
   agentSearchIntro:
     'One search covers documents, mail, channels and tasks. I open it from the sidebar.',
+  agentSearchIntroTouch:
+    'One search covers documents, mail, channels and tasks. I open it from the bar at the bottom.',
   agentSearchType: 'I search for “{{query}}”.',
   agentSearchHits: 'The hits appear while I type, the best one first.',
   agentSearchOpen: 'I open the best hit.',
@@ -450,6 +452,8 @@ export default {
     'As long as the workspace is new, a card suggests the next steps, such as the setup or inviting colleagues.',
   agentOnboardInvite:
     'Colleagues are invited in the settings, under “Invite team”.',
+  agentOnboardInviteTouch:
+    'Colleagues are invited in the settings, under “Members”.',
   agentOnboardDemo:
     'This demo has its own onboarding as a new colleague. It is in the demo controls.',
   agentOnboardClara:

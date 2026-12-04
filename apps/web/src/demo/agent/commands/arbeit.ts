@@ -15,7 +15,6 @@ import {
   waitFor,
 } from '../core/script';
 import { byData, byRole } from '../core/target';
-import { openDriveSteps, writtenDocuments } from '../scripts/dokument-steps';
 import {
   dealRow,
   openPipelineSteps,
@@ -24,13 +23,18 @@ import {
   stageCell,
 } from '../scripts/crm';
 import {
+  documentRoute,
+  openDriveSteps,
+  writtenDocuments,
+} from '../scripts/dokument-steps';
+import {
   modeRadio,
   openAppearanceSteps,
   pickModeSteps,
   type SchemeMode,
 } from '../scripts/einstellungen';
-import { searchSteps } from '../scripts/suche';
 import { openDocumentSteps } from '../scripts/share-steps';
+import { searchSteps } from '../scripts/suche';
 
 /** The stages of the demo's sales pipeline, in order, with what they are called. */
 const STAGES = [
@@ -117,7 +121,7 @@ const OPEN_DOCUMENT: AgentCommand = {
       required: true,
     },
   ],
-  touch: false,
+  touch: true,
   reply: (params, context) =>
     context.t('demo.agentReplyOpenDocument', {
       document: context.label('workDocuments', params.document),
@@ -127,11 +131,24 @@ const OPEN_DOCUMENT: AgentCommand = {
       (row) => row.id === params.document
     );
     if (!document) return [];
+    const done = say(
+      context.t('demo.agentSayOpenDocument', { document: document.name })
+    );
+    // A phone has no sidebar with favourites: the search leads to any
+    // document by its name.
+    const steps = context.touch
+      ? [
+          ...searchSteps(context, document.name),
+          click(byRole('button', document.name, { nth: 0 }), {
+            label: `open ${document.name}`,
+          }),
+          waitFor({ route: documentRoute(context, document.id), idle: true }),
+        ]
+      : [...openDriveSteps(context), ...openDocumentSteps(document)];
     return [
       scene('open', context.t('demo.agentCommandOpenDocument'), [
-        ...openDriveSteps(context),
-        ...openDocumentSteps(document),
-        say(context.t('demo.agentSayOpenDocument', { document: document.name })),
+        ...steps,
+        done,
       ]),
     ];
   },
@@ -191,9 +208,14 @@ const MOVE_DEAL: AgentCommand = {
     return [
       scene('move', context.t('demo.agentCommandMoveDeal'), [
         ...openPipelineSteps(context),
-        click(byRole('button', words.allDeals, { within: byData('view-shell-main') }), {
-          label: 'show the table of all deals',
-        }),
+        click(
+          byRole('button', words.allDeals, {
+            within: byData('view-shell-main'),
+          }),
+          {
+            label: 'show the table of all deals',
+          }
+        ),
         waitFor({ target: dealRow(company) }),
         call(
           (screen) => {
@@ -241,7 +263,7 @@ const SEARCH: AgentCommand = {
       cues: ['nach', 'for', 'suche', 'search', 'finde', 'find'],
     },
   ],
-  touch: false,
+  touch: true,
   reply: (params, context) =>
     context.t('demo.agentReplySearch', { text: params.text ?? '' }),
   build: (params, context) => {
@@ -283,7 +305,7 @@ const SWITCH_THEME: AgentCommand = {
       required: true,
     },
   ],
-  touch: false,
+  touch: true,
   reply: (params, context) =>
     context.t('demo.agentReplySwitchTheme', {
       theme: context.label('themes', params.theme),

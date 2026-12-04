@@ -2,7 +2,7 @@
  * Chapter "Suche": search the whole workspace for a word and open the best
  * hit. The global shortcut cannot be pressed by the agent (the app ignores
  * synthetic keys for hotkeys), so the search opens from its entry in the
- * rail, as the shortcut is named in the narration.
+ * rail (the dock on a phone), as the shortcut is named in the narration.
  */
 import {
   type AgentChapter,
@@ -18,25 +18,47 @@ import {
   type,
   waitFor,
 } from '../core/script';
-import { byData, byRole } from '../core/target';
+import { byData, byRole, type TargetSpec } from '../core/target';
 import { highlight, recap } from '../fx/steps';
 
-/** The search field of the search view; its label is not translated. */
-export const SEARCH_FIELD = byRole('textbox', /^(search|suche)$/i);
+/**
+ * The search field: the search view's field on desktop (its label is not
+ * translated), the bar above the keyboard on a phone.
+ */
+export function searchField(context: ScriptContext): TargetSpec {
+  return context.touch
+    ? byRole('textbox', context.t('commandMenu.mobileSearchOrCreate'))
+    : byRole('textbox', /^(search|suche)$/i);
+}
 
-/** Opens the search view from the rail and types the query into its field. */
+/** A hit of the search by its title: the best one when several match. */
+export function searchHit(context: ScriptContext, title: RegExp): TargetSpec {
+  // A phone lists hits as buttons; the desktop's rows carry the entity.
+  return context.touch
+    ? byRole('button', title, { nth: 0 })
+    : byData('entity', undefined, { nth: 0 });
+}
+
+/**
+ * Opens the search and types the query into its field: from the rail on
+ * desktop, from the dock on a phone.
+ */
 export function searchSteps(
   context: ScriptContext,
   query: string,
   narrate: { type?: AgentStep } = {}
 ): AgentStep[] {
+  const field = searchField(context);
+  const entry = context.touch
+    ? byRole('button', context.t('nav.search'))
+    : byData('sidebar-next-search');
   return [
     navigate('/home'),
-    click(byData('sidebar-next-search'), { label: 'open the search' }),
+    click(entry, { label: 'open the search' }),
     waitFor({ route: '/search' }),
-    waitFor({ target: SEARCH_FIELD }),
+    waitFor({ target: field }),
     ...(narrate.type ? [narrate.type] : []),
-    type(query, { target: SEARCH_FIELD, clear: true, label: 'type the query' }),
+    type(query, { target: field, clear: true, label: 'type the query' }),
     waitFor({ idle: true }),
   ];
 }
@@ -45,12 +67,16 @@ function build(context: ScriptContext): AgentScene[] {
   const { t } = context;
   const query = context.text({ de: 'Preisliste', en: 'Price list' });
   const title = /(preisliste|price list) 2027/i;
-  // The best hit is the first result row; its title is split by the highlight.
-  const hit = byData('entity', undefined, { nth: 0 });
+  // The best hit is the first result; its title is split by the highlight.
+  const hit = searchHit(context, title);
 
   return [
     scene('search', t('demo.agentSearchSceneSearch'), [
-      say(t('demo.agentSearchIntro')),
+      say(
+        t(
+          context.touch ? 'demo.agentSearchIntroTouch' : 'demo.agentSearchIntro'
+        )
+      ),
       ...searchSteps(context, query, {
         type: say(t('demo.agentSearchType', { query })),
       }),
@@ -66,7 +92,8 @@ function build(context: ScriptContext): AgentScene[] {
       ...searchSteps(context, query),
       say(t('demo.agentSearchOpen')),
       click(hit, { label: 'open the best hit' }),
-      waitFor({ route: /^\/drive\/.*\/?md\//, idle: true }),
+      // A phone opens the document alone (`/md/…`), the desktop in Drive.
+      waitFor({ route: /(^|\/)md\//, idle: true }),
       highlight(byRole('textbox', /document content|dokumentinhalt/i)),
       recap(t('demo.agentSearchRecap', { query })),
       say(t('demo.agentSearchDone')),
@@ -78,7 +105,7 @@ export const SEARCH_CHAPTER: AgentChapter = {
   id: 'suche',
   titleKey: 'demo.agentChapterSearchTitle',
   summaryKey: 'demo.agentChapterSearchSummary',
-  touch: false,
+  touch: true,
   names: ['suche', 'search', 'finden', 'find'],
   build,
 };
