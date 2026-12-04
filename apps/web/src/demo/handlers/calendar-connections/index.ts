@@ -16,6 +16,7 @@ import {
   disconnectAccount,
   importAccount,
 } from '../../booking/connections/sync';
+import { announceSimulatorFrameReady } from '../../booking/frame-ready';
 import { refreshBookingViews } from '../../booking/refresh';
 import { noContent, status } from '../../runtime/reply';
 import { defineRoutes } from '../../runtime/router';
@@ -180,8 +181,10 @@ function followLinkChanges(store: DemoStore): void {
 
 registerLoadHook(followLinkChanges);
 
-// A booking simulator frame shares its writes with the page around it.
+// A booking simulator frame shares its writes with the page around it and
+// tells it when it has loaded, so the next frame can start.
 registerLoadHook((store) => {
-  if (isSimulatorFrame())
-    startBookingBridge(store, () => refreshBookingViews(store));
+  if (!isSimulatorFrame()) return;
+  startBookingBridge(store, () => refreshBookingViews(store));
+  announceSimulatorFrameReady();
 });

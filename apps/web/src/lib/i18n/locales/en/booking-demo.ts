@@ -83,6 +83,7 @@ export default {
   simulatorTimeZone: 'Guest time zone',
   simulatorReload: 'Reload frames',
   simulatorDevices: 'Devices',
+  simulatorFrameLoading: 'Loading the booking page…',
   devicePhone: 'Phone',
   deviceTablet: 'Tablet',
   deviceDesktop: 'Desktop',

@@ -5,8 +5,9 @@
  * public booking route as its hash. Boot parameters of the page around it
  * (reset, start, language) are never carried into a frame.
  */
-import { DEMO_CLEAN_PARAM } from '../../ui/visibility';
+
 import { FRAME_PARAM } from '../../mode';
+import { DEMO_CLEAN_PARAM } from '../../ui/visibility';
 import { SIMULATOR_FRAME_PARAM } from '../bridge';
 import { FRAME_SCHEME_PARAM, FRAME_TIME_ZONE_PARAM } from '../frame-env';
 
@@ -16,9 +17,11 @@ export type SimulatorDevice = {
   id: SimulatorDeviceId;
   width: number;
   height: number;
+  /** The largest scale; a narrow page shows the frame smaller. */
   scale: number;
 };
 
+/** Widest first is last: the frames load one after the other in this order. */
 export const SIMULATOR_DEVICES: readonly SimulatorDevice[] = [
   { id: 'phone', width: 390, height: 844, scale: 0.62 },
   { id: 'tablet', width: 820, height: 1180, scale: 0.44 },
@@ -37,7 +40,10 @@ export function simulatorFrameUrl(
   path: string,
   options: FrameOptions
 ): string {
-  const url = new URL(location.origin + location.pathname);
+  // From the full address, so a demo opened as a file frames itself too.
+  const url = new URL(location.href);
+  url.hash = '';
+  url.search = '';
   url.searchParams.set(FRAME_PARAM, device);
   url.searchParams.set(SIMULATOR_FRAME_PARAM, '1');
   url.searchParams.set(DEMO_CLEAN_PARAM, '1');

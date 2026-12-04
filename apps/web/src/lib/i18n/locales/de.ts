@@ -263,6 +263,7 @@ export default {
     simulatorTimeZone: 'Zeitzone des Gasts',
     simulatorReload: 'Rahmen neu laden',
     simulatorDevices: 'Geräte',
+    simulatorFrameLoading: 'Buchungsseite wird geladen …',
     devicePhone: 'Handy',
     deviceTablet: 'Tablet',
     deviceDesktop: 'Desktop',

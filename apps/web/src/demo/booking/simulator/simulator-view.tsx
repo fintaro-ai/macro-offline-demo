@@ -6,17 +6,20 @@
  * host's bookings next to them. A booking made in a frame reaches this
  * page's demo world through the booking bridge and shows here at once.
  */
-import { makePersistedState } from '@app/lib/persistence';
-import { setInterfaceLanguage, t } from '@app/lib/i18n';
+
 import { SettingsSelect } from '@app/features/settings/components/settings-select';
+import { setInterfaceLanguage, t } from '@app/lib/i18n';
+import { makePersistedState } from '@app/lib/persistence';
 import ReloadIcon from '@icon/system/regular/arrow-clockwise.svg';
 import { useSetUserLanguageMutation } from '@queries/auth/user-language';
 import { Button, Tabs } from '@ui';
 import {
+  createEffect,
   createMemo,
   createResource,
   createSignal,
   For,
+  type JSX,
   onCleanup,
   onMount,
   Show,
@@ -34,6 +37,7 @@ import type { DemoStore } from '../../store/store';
 import type { DemoLocale } from '../../store/types';
 import { useBrandStudio } from '../../studio/engine';
 import { startBookingBridge } from '../bridge';
+import { FRAME_READY, whenSimulatorPageLoaded } from '../frame-ready';
 import { refreshBookingViews } from '../refresh';
 import { DeviceFrame, deviceLabel, PortalChrome } from './device-frame';
 import {
@@ -55,6 +59,10 @@ import {
 const STORAGE_KEY = 'macro-demo-booking-simulator';
 const BOOKING_MADE = 'macro:booking-made';
 const ALL_EVENT_TYPES = '';
+/** A frame that never reports ready stops holding the next one back. */
+const FRAME_READY_LIMIT_MS = 75_000;
+/** How often a frame that came up empty loads again by itself. */
+const FRAME_RETRIES = 2;
 
 const settingsSchema = z.object({
   preset: z.enum(['individual', 'team', 'portal']),
@@ -118,6 +126,154 @@ function createProfilesVersion(store: DemoStore) {
   return version;
 }
 
+function messageType(event: MessageEvent): string | undefined {
+  if (event.origin !== location.origin) return undefined;
+  return (event.data as { type?: string } | null)?.type;
+}
+
+/** Whether the framed app started (a failed file load leaves no demo backend). */
+function frameStarted(frame: HTMLIFrameElement): boolean {
+  try {
+    return !!frame.contentWindow && '__MACRO_DEMO__' in frame.contentWindow;
+  } catch {
+    return true;
+  }
+}
+
+function frameIsEmpty(frame: HTMLIFrameElement): boolean {
+  try {
+    const body = frame.contentDocument?.body;
+    return !body || body.innerText.trim() === '';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The three frames. They load one after the other (see `frame-ready.ts`):
+ * the first once this page has its own files, each further one once every
+ * frame before it has reported ready. A frame that comes up empty (the
+ * browser refused some of its files) loads again by itself.
+ * A new path only changes the hash of a loaded frame, which the framed app
+ * follows without loading again.
+ */
+function Devices(props: {
+  path: string;
+  scheme: FrameScheme;
+  timeZone: string;
+  chrome: (device: SimulatorDeviceId) => JSX.Element | undefined;
+  onBooking: (device: SimulatorDeviceId) => void;
+}) {
+  const frames = new Map<SimulatorDeviceId, HTMLIFrameElement>();
+  const [ready, setReady] = createSignal<readonly SimulatorDeviceId[]>([]);
+  const [availableWidth, setAvailableWidth] = createSignal(
+    Number.POSITIVE_INFINITY
+  );
+  let section: HTMLElement | undefined;
+
+  const retries = new Map<SimulatorDeviceId, number>();
+  /** Bumps on a retry, so the frame's time limit starts again. */
+  const [attempt, setAttempt] = createSignal(0);
+
+  const markReady = (device: SimulatorDeviceId) =>
+    setReady((list) => (list.includes(device) ? list : [...list, device]));
+  const retry = (device: SimulatorDeviceId): boolean => {
+    const used = retries.get(device) ?? 0;
+    const frameWindow = frames.get(device)?.contentWindow;
+    if (!frameWindow || used >= FRAME_RETRIES) return false;
+    retries.set(device, used + 1);
+    setAttempt((value) => value + 1);
+    frameWindow.location.reload();
+    return true;
+  };
+  /** The frame is done, or its time is up: empty frames get another try. */
+  const settle = (device: SimulatorDeviceId) => {
+    const frame = frames.get(device);
+    if (frame && frameIsEmpty(frame) && retry(device)) return;
+    markReady(device);
+  };
+  const onFrameLoad = (device: SimulatorDeviceId) => {
+    const frame = frames.get(device);
+    if (!frame || frameStarted(frame)) return;
+    if (!retry(device)) markReady(device);
+  };
+  const deviceOf = (source: MessageEventSource | null) => {
+    for (const [device, frame] of frames) {
+      if (frame.contentWindow === source) return device;
+    }
+    return undefined;
+  };
+  const [pageLoaded, setPageLoaded] = createSignal(false);
+  const started = (index: number) =>
+    pageLoaded() &&
+    SIMULATOR_DEVICES.slice(0, index).every((device) =>
+      ready().includes(device.id)
+    );
+
+  onMount(() => {
+    const onMessage = (event: MessageEvent) => {
+      const type = messageType(event);
+      if (type !== FRAME_READY && type !== BOOKING_MADE) return;
+      const device = deviceOf(event.source);
+      if (!device) return;
+      if (type === FRAME_READY) settle(device);
+      else props.onBooking(device);
+    };
+    window.addEventListener('message', onMessage);
+    onCleanup(() => window.removeEventListener('message', onMessage));
+    void whenSimulatorPageLoaded().then(() => setPageLoaded(true));
+
+    if (!section || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setAvailableWidth(entry.contentRect.width);
+    });
+    observer.observe(section);
+    onCleanup(() => observer.disconnect());
+  });
+
+  return (
+    <section
+      ref={section}
+      aria-label={t('bookingDemo.simulatorDevices')}
+      class="flex min-w-0 flex-1 flex-wrap items-end gap-4"
+    >
+      <For each={SIMULATOR_DEVICES}>
+        {(device, index) => {
+          const isReady = () => ready().includes(device.id);
+          createEffect(() => {
+            attempt();
+            if (!started(index()) || isReady()) return;
+            const timer = setTimeout(
+              () => settle(device.id),
+              FRAME_READY_LIMIT_MS
+            );
+            onCleanup(() => clearTimeout(timer));
+          });
+          return (
+            <DeviceFrame
+              device={device}
+              title={`${deviceLabel(device.id)} · ${t('bookingDemo.simulatorTitle')}`}
+              src={
+                started(index())
+                  ? simulatorFrameUrl(device.id, props.path, {
+                      scheme: props.scheme,
+                      timeZone: props.timeZone,
+                    })
+                  : undefined
+              }
+              ready={isReady()}
+              availableWidth={availableWidth()}
+              ref={(frame) => frames.set(device.id, frame)}
+              onLoad={() => onFrameLoad(device.id)}
+              chrome={props.chrome(device.id)}
+            />
+          );
+        }}
+      </For>
+    </section>
+  );
+}
+
 function Simulator(props: { store: DemoStore }) {
   const store = props.store;
   const studio = useBrandStudio();
@@ -129,7 +285,6 @@ function Simulator(props: { store: DemoStore }) {
   const [generation, setGeneration] = createSignal(0);
   const [lastDevice, setLastDevice] = createSignal<SimulatorDeviceId>();
   const openedAt = Date.now();
-  const frames = new Map<SimulatorDeviceId, HTMLIFrameElement>();
 
   startBookingBridge(store, () => refreshBookingViews(store));
 
@@ -188,19 +343,6 @@ function Simulator(props: { store: DemoStore }) {
     await setUserLanguage.mutateAsync(locale);
   };
 
-  onMount(() => {
-    const onMessage = (event: MessageEvent) => {
-      if (event.origin !== location.origin) return;
-      if ((event.data as { type?: string } | null)?.type !== BOOKING_MADE)
-        return;
-      for (const [device, frame] of frames) {
-        if (frame.contentWindow === event.source) setLastDevice(device);
-      }
-    };
-    window.addEventListener('message', onMessage);
-    onCleanup(() => window.removeEventListener('message', onMessage));
-  });
-
   const lastDeviceNote = () => {
     const device = lastDevice();
     return device
@@ -208,8 +350,16 @@ function Simulator(props: { store: DemoStore }) {
       : undefined;
   };
 
+  // What a frame reads once while it loads; the path is not part of it.
   const frameKey = () =>
-    `${generation()}|${path() ?? ''}|${settings.scheme}|${settings.timeZone}`;
+    `${generation()}|${settings.scheme}|${settings.timeZone}`;
+  const portalChrome = (device: SimulatorDeviceId) =>
+    settings.preset === 'portal' && device === 'desktop' ? (
+      <PortalChrome
+        company={studio.activeKit().name}
+        color={studio.activeKit().colors.primary}
+      />
+    ) : undefined;
 
   return (
     <div
@@ -337,33 +487,13 @@ function Simulator(props: { store: DemoStore }) {
           {(current) => (
             <Show when={frameKey()} keyed>
               {(_key) => (
-                <section
-                  aria-label={t('bookingDemo.simulatorDevices')}
-                  class="flex min-w-0 flex-1 flex-wrap items-end gap-4"
-                >
-                  <For each={SIMULATOR_DEVICES}>
-                    {(device) => (
-                      <DeviceFrame
-                        device={device}
-                        title={`${deviceLabel(device.id)} · ${t('bookingDemo.simulatorTitle')}`}
-                        src={simulatorFrameUrl(device.id, current(), {
-                          scheme: settings.scheme,
-                          timeZone: settings.timeZone,
-                        })}
-                        ref={(frame) => frames.set(device.id, frame)}
-                        chrome={
-                          settings.preset === 'portal' &&
-                          device.id === 'desktop' ? (
-                            <PortalChrome
-                              company={studio.activeKit().name}
-                              color={studio.activeKit().colors.primary}
-                            />
-                          ) : undefined
-                        }
-                      />
-                    )}
-                  </For>
-                </section>
+                <Devices
+                  path={current()}
+                  scheme={settings.scheme}
+                  timeZone={settings.timeZone}
+                  chrome={portalChrome}
+                  onBooking={setLastDevice}
+                />
               )}
             </Show>
           )}
