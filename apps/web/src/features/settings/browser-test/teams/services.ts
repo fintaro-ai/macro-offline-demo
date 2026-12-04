@@ -34,6 +34,7 @@ const team: Team = {
   allow_non_admin_invites: true,
   crm_enabled: false,
   enterprise: false,
+  prevent_completing_blocked_tasks: false,
 };
 
 const workspace: TeamWithMembers = {
@@ -44,6 +45,9 @@ const workspace: TeamWithMembers = {
     role,
     plan: 'premium',
   })),
+  crm_member_access: Object.fromEntries(
+    PEOPLE.map(([user_id]) => [user_id, true])
+  ),
 };
 
 let nextId = 3;

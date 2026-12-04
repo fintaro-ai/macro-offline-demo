@@ -22,6 +22,7 @@ type TeamPatch = {
   slug?: string;
   language?: unknown;
   default_link_share?: DemoTeamRow['default_link_share'];
+  prevent_completing_blocked_tasks?: boolean | null;
   member_crm_access?: Record<string, boolean>;
   user_role_updates?: { user_id: string; role: TeamRole }[];
 };
@@ -103,6 +104,7 @@ defineRoutes(
         enterprise: false,
         default_link_share: null,
         language: null,
+        prevent_completing_blocked_tasks: false,
       };
       teams(ctx.store).insert(team);
       teamMembers(ctx.store).insert({
@@ -130,6 +132,13 @@ defineRoutes(
           : {}),
         ...(body.language !== undefined
           ? { language: isLanguage(body.language) ? body.language : null }
+          : {}),
+        // Omitted or null leaves the preference as it is, like the server's COALESCE.
+        ...(typeof body.prevent_completing_blocked_tasks === 'boolean'
+          ? {
+              prevent_completing_blocked_tasks:
+                body.prevent_completing_blocked_tasks,
+            }
           : {}),
       });
 

@@ -92,6 +92,7 @@ registerSeed(
       default_link_share: null,
       // Each world's team speaks its language, so "automatic" stays in it.
       language: ctx.locale,
+      prevent_completing_blocked_tasks: false,
     };
     world.tables[AUTH_TABLES.teams] = { [teamId]: team };
 
