@@ -32,6 +32,7 @@ import { match } from 'ts-pattern';
 import {
   type DockSize,
   dockAlignment,
+  dockPopoverPlacement,
   dockPosition,
   dockSize,
   isDockHorizontal,
