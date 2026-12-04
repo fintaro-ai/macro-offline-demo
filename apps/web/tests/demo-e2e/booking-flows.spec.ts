@@ -243,10 +243,13 @@ class Run {
 
   /** Opens a tab of the bookings list. */
   async statusTab(name: 'Upcoming' | 'Unconfirmed' | 'Past'): Promise<void> {
-    const group = this.page.locator('[aria-label="Booking status"]');
+    const german = { Upcoming: 'Anstehend', Unconfirmed: 'Unbestätigt', Past: 'Vergangen' };
+    const group = this.page.locator(
+      '[aria-label="Booking status"], [aria-label="Buchungsstatus"]'
+    );
     const scope = (await group.count()) ? group.first() : this.page;
     await scope
-      .getByText(new RegExp(`^${name}`))
+      .getByText(new RegExp(`^(${name}|${german[name]})`))
       .first()
       .click({ timeout: 10_000 });
     await this.settle();
@@ -392,10 +395,12 @@ async function hostSteps(run: Run): Promise<void> {
       .getByRole('button', { name: run.text.links[0], exact: true })
       .first()
       .click();
-    await run.expectText('Booking link details');
+    await run.expectText(/Booking link details|Details zum Buchungslink/);
     await run.shot('host-link-details');
     await page
-      .getByRole('button', { name: 'Close booking link details' })
+      .getByRole('button', {
+        name: /^(Close booking link details|Details zum Buchungslink schließen)$/,
+      })
       .click();
   });
 
@@ -422,7 +427,7 @@ async function hostSteps(run: Run): Promise<void> {
   await run.step('a new booking link is created', async () => {
     const before = await run.store<number>(`${personal}.eventTypes.length`);
     await page
-      .getByRole('button', { name: 'New booking link' })
+      .getByRole('button', { name: /^(New booking link|Neuer Buchungslink)$/ })
       .first()
       .click();
     const dialog = page.getByRole('dialog').last();
@@ -431,7 +436,7 @@ async function hostSteps(run: Run): Promise<void> {
     for (let step = 0; step < 6; step++) {
       const primary = dialog.locator('button[type="submit"]').last();
       if (!(await primary.isVisible().catch(() => false))) break;
-      const last = /Create link/.test(await primary.innerText());
+      const last = /Create link|Link erstellen/.test(await primary.innerText());
       if (last) await run.shot('host-new-link-review');
       await primary.click();
       await page.waitForTimeout(400);
@@ -459,17 +464,26 @@ async function hostSteps(run: Run): Promise<void> {
 
   await run.step('a schedule opens in its editor', async () => {
     await page
-      .getByRole('button', { name: /Edit schedule/ })
+      .getByRole('button', { name: /Edit schedule|Zeitplan bearbeiten/ })
       .first()
       .click();
-    await page.getByLabel('Schedule name').waitFor({ timeout: 15_000 });
+    await page
+      .getByLabel(/^(Schedule name|Name des Zeitplans)$/)
+      .waitFor({ timeout: 15_000 });
     // Mariä Empfängnis and Christmas are days off in Vienna.
     const daysOff = await page
-      .getByRole('button', { name: /unavailable, All day/ })
+      .getByRole('button', {
+        name: /unavailable, All day|nicht verfügbar, Ganztägig/,
+      })
       .count();
     if (daysOff < 1) throw new Error('the month shows no day off');
     await run.shot('host-schedule-editor');
-    await page.getByRole('button', { name: 'Back to availability' }).click();
+    await page
+      .getByRole('button', {
+        name: /^(Back to availability|Zurück zur Verfügbarkeit)$/,
+      })
+      .first()
+      .click();
     await run.expectText(run.text.schedules[0]);
   });
 
@@ -481,7 +495,7 @@ async function hostSteps(run: Run): Promise<void> {
       (b) => b.status === 'pending'
     ).length;
     await page
-      .getByRole('button', { name: /^Confirm$/ })
+      .getByRole('button', { name: /^(Confirm|Bestätigen)$/ })
       .first()
       .click({ timeout: 10_000 });
     await run.waitForStore(
@@ -496,14 +510,17 @@ async function hostSteps(run: Run): Promise<void> {
     const cancelled = (await run.bookings()).filter(
       (b) => b.status === 'cancelled'
     ).length;
-    await page.locator('button[aria-label*=" with "]').first().click();
     await page
-      .getByRole('button', { name: /^Cancel$/ })
+      .locator('button[aria-label*=" with "], button[aria-label*=" mit "]')
+      .first()
+      .click();
+    await page
+      .getByRole('button', { name: /^(Cancel|Absagen)$/ })
       .last()
       .click({ timeout: 10_000 });
     await run.shot('host-cancel-confirm');
     await page
-      .getByRole('button', { name: /^Cancel booking$/ })
+      .getByRole('button', { name: /^(Cancel booking|Buchung absagen)$/ })
       .last()
       .click({ timeout: 10_000 });
     await run.waitForStore(
@@ -519,11 +536,16 @@ async function hostSteps(run: Run): Promise<void> {
     const noShows = (await run.bookings()).filter(
       (b) => b.attendance === 'guestNoShow'
     ).length;
-    await page.locator('button[aria-label*=" with "]').first().click();
     await page
-      .getByRole('button', { name: /^Attendance for / })
+      .locator('button[aria-label*=" with "], button[aria-label*=" mit "]')
+      .first()
+      .click();
+    await page
+      .getByRole('button', { name: /^(Attendance for|Teilnahme von) / })
       .click({ timeout: 10_000 });
-    await page.getByRole('option', { name: 'Guest no-show' }).click();
+    await page
+      .getByRole('option', { name: /^(Guest no-show|Gast nicht erschienen)$/ })
+      .click();
     await run.waitForStore(
       `Object.values(world.tables.sched_bookings).filter((b) => b.attendance === 'guestNoShow').length === ${noShows + 1}`,
       'the no-show recorded'
@@ -643,7 +665,7 @@ async function guestSteps(run: Run): Promise<void> {
         name: /^(Reschedule|Verschieben|Termin verschieben)$/,
       })
       .click();
-    const dateButton = page.getByRole('button', { name: /^Date$/ });
+    const dateButton = page.getByRole('button', { name: /^(Date|Datum)$/ });
     const label = page.locator('[data-corvu-calendar-label]').first();
     const cell = (day: number) =>
       page
@@ -653,7 +675,9 @@ async function guestSteps(run: Run): Promise<void> {
     const settled = async () => {
       await page
         .getByRole('status')
-        .filter({ hasText: /Checking availability/ })
+        .filter({
+          hasText: /Checking availability|Verfügbarkeit wird geprüft/,
+        })
         .waitFor({ state: 'detached', timeout: 15_000 })
         .catch(() => undefined);
       await page.waitForTimeout(250);
@@ -682,7 +706,9 @@ async function guestSteps(run: Run): Promise<void> {
       await openMonth(0);
       await cell(Number(dayOff.slice(8))).click();
       await settled();
-      await run.expectText(/No available times on this date/);
+      await run.expectText(
+        /No available times on this date|An diesem Tag sind keine Zeiten verfügbar/
+      );
       await run.shot('guest-reschedule-day-off');
     }
 
@@ -700,7 +726,7 @@ async function guestSteps(run: Run): Promise<void> {
         await cell(day).click();
         await settled();
         const confirm = page.getByRole('button', {
-          name: /^Confirm new time$/,
+          name: /^(Confirm new time|Neue Zeit bestätigen)$/,
         });
         if (!(await confirm.isEnabled().catch(() => false))) continue;
         await run.shot('guest-reschedule');
