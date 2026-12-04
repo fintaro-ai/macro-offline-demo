@@ -3992,6 +3992,34 @@
         "type": "string",
         "enum": ["document", "image", "channel", "email", "project", "skill"]
       },
+      "CallToolRequest": {
+        "type": "object",
+        "description": "Request body for executing a pending tool call.",
+        "required": ["messageId", "toolCallId"],
+        "properties": {
+          "args": {
+            "description": "Optional updated arguments. Uses original args if omitted."
+          },
+          "messageId": {
+            "type": "string",
+            "description": "The message ID containing the tool call."
+          },
+          "toolCallId": {
+            "type": "string",
+            "description": "The tool call ID to execute."
+          }
+        }
+      },
+      "CallToolResponse": {
+        "type": "object",
+        "description": "Response body for a successful tool call.",
+        "required": ["result"],
+        "properties": {
+          "result": {
+            "description": "The tool execution result."
+          }
+        }
+      },
       "CatalogApp": {
         "type": "object",
         "description": "One connectable app.",

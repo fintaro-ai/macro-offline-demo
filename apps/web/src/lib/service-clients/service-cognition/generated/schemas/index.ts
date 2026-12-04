@@ -39,6 +39,8 @@ export * from './attachmentMetadataOneOfThreeType';
 export * from './attachmentMetadataOneOfType';
 export * from './attachmentType';
 export * from './browseConnectorCatalogParams';
+export * from './callToolRequest';
+export * from './callToolResponse';
 export * from './catalogApp';
 export * from './catalogAppDescription';
 export * from './catalogAppIconUrl';
