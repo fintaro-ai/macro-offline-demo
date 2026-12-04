@@ -3879,10 +3879,6 @@ export default {
     databaseName: 'Name',
     databaseNamePlaceholder: 'Partnerverträge',
     createDatabase: 'Datenbank erstellen',
-    localBanner:
-      'Vorschau: Pakete und Unterschriften bleiben in diesem Browser. Es wird keine E-Mail gesendet. Kopieren Sie einen Signaturlink aus einem Paket, um die Seite der unterzeichnenden Person auszuprobieren.',
-    localNotice:
-      'Vorschau: Dieses Paket bleibt in diesem Browser, und es wird keine E-Mail gesendet.',
     emptyTitle: 'Hier gibt es noch keine Pakete',
     emptyBody:
       'Ein Paket fasst ein oder mehrere PDFs zu einem einzigen Signaturablauf zusammen. Fügen Sie Dokumente hinzu, wählen Sie, wer unterschreibt, und platzieren Sie dann die Felder.',
@@ -3929,8 +3925,6 @@ export default {
     deleteDraftBody:
       'Dieser Entwurf wurde nie gesendet. Das Löschen kann nicht rückgängig gemacht werden.',
     resendReminder: 'Erinnerung erneut senden',
-    reminderRecorded: 'Erinnerung vermerkt',
-    reminderRecordedSubtext: 'In dieser Vorschau wird keine E-Mail gesendet.',
     recipientSignedOffline: 'Außerhalb von Macro unterschrieben',
     fieldKeysHint:
       'Pfeiltasten verschieben das Feld. Umschalt mit einer Pfeiltaste ändert seine Größe.',
@@ -4053,29 +4047,20 @@ export default {
     activityOverridden:
       '{{actor}} hat das Paket als offline unterschrieben markiert',
     stepSetUp: 'Einrichten',
-    stepPlaceFields: '2 · Felder platzieren',
-    stepReview: '3 · Prüfen und senden',
     packetTitle: 'Pakettitel',
-    packetTitlePlaceholder: 'Rahmenvertrag Acme',
     documentsHint: 'Werden gemeinsam in dieser Reihenfolge unterschrieben',
     uploadPdf: 'PDF hochladen',
-    noDocuments:
-      'Laden Sie die zu unterschreibenden PDFs hoch. Sie werden gemeinsam als ein Paket unterschrieben.',
     removeDocument: '{{name}} entfernen',
-    onlyPdf: 'Nur PDF-Dateien können unterschrieben werden',
     onlyPdfNamed: '{{name}} ist kein PDF',
     documentUnreadable: 'Dieses Dokument konnte nicht geöffnet werden',
     documentUnreadableNamed: '{{name}} konnte nicht geöffnet werden',
     loadingDocument: 'Dokument wird geladen…',
-    alsoSigner: 'Ich unterschreibe auch',
-    setSigningOrder: 'Reihenfolge der Unterschriften festlegen',
     recipientName: 'Vollständiger Name',
     recipientEmail: 'E-Mail',
     recipientEmailPlaceholder: 'name@beispiel.de',
     recipientRole: 'Rolle',
     removeRecipient: 'Empfänger entfernen',
     addRecipient: 'Empfänger hinzufügen',
-    youCountersign: 'Sie · unterschreiben zuletzt',
     sequentialHint: 'Jede unterzeichnende Person wird eingeladen, sobald alle vor ihr unterschrieben haben.',
     parallelHint:
       'Alle Unterzeichnenden werden gleichzeitig eingeladen und können in beliebiger Reihenfolge unterschreiben.',
@@ -4084,13 +4069,10 @@ export default {
       one: '{{count}} Datenbank',
       other: '{{count}} Datenbanken',
     },
-    expiresAfter: 'Läuft ab nach',
     days: {
       one: '{{count}} Tag',
       other: '{{count}} Tagen',
     },
-    remindPending: 'Ausstehende Unterzeichnende erinnern',
-    companyPlaceholder: 'Acme GmbH',
     placeFields: 'Felder platzieren',
     problemTitle: 'Geben Sie dem Paket einen Titel.',
     problemDocuments: 'Fügen Sie mindestens ein PDF hinzu.',
