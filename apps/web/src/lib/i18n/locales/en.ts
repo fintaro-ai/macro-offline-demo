@@ -17,7 +17,6 @@ import agentWork from './en/agent-work';
 import appearance from './en/appearance';
 import bookingDemo from './en/booking-demo';
 import bookingUx from './en/booking-ux';
-import brandingStudio from './en/branding-studio';
 import artifacts from './en/artifacts';
 import auth from './en/auth';
 import brandingStudio from './en/branding-studio';
