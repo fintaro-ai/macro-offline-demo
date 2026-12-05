@@ -6920,6 +6920,115 @@ export default {
     fintaroReplyNoLesson:
       '{{name}} hat noch keine Aufgabe gelernt. Starten Sie „{{name}} beibringen“ im Panel des Live-Agenten und zeigen Sie eine.',
     fintaroReplyChapter: 'Gern: {{chapter}}.',
+    // Tastenkürzel: die Vorführung, das Üben und ihre Befehle.
+    agentChapterKeysTitle: 'Tastenkürzel',
+    agentChapterKeysSummary:
+      'Die wichtigsten Tastenkürzel der App, eins nach dem anderen gedrückt: finden und anlegen, navigieren, die Ansicht einrichten.',
+    agentKeysSceneFind: 'Finden und anlegen',
+    agentKeysSceneNavigate: 'Navigieren',
+    agentKeysSceneView: 'Ansicht einrichten',
+    agentKeysIntro:
+      'Das sind die eigenen Tastenkürzel der App. Ich drücke jedes wirklich, damit Sie sehen, was es tut.',
+    agentKeysIntroTouch:
+      'Ein Handy hat keine Tastatur, deshalb zeige ich nur die Tasten. Am Computer funktionieren sie so.',
+    agentKeysNavigate:
+      'Drücken Sie G und danach einen Buchstaben, und Sie springen zu einem Bereich der App.',
+    agentKeysView:
+      'Noch ein paar für die Ansicht selbst: die Navigation, die Liste der Kürzel, die Einstellungen und ein zweites Fenster.',
+    agentKeysRecap: {
+      one: '{{count}} Tastenkürzel gezeigt',
+      other: '{{count}} Tastenkürzel gezeigt',
+    },
+    agentKeysDone:
+      'Das war die Liste. Sagen Sie „Shortcuts üben“, dann sind Sie dran.',
+    agentKeysDoneTouch:
+      'Üben braucht eine Tastatur: Probieren Sie diese am Computer aus.',
+    keysAgentKeysLabel: 'Tastenkürzel',
+    keysThen: 'dann',
+    keysShowCommandMenu:
+      'Das Befehlsmenü findet alles und führt jeden Befehl von einer Stelle aus.',
+    keysShowSearch: 'Das öffnet die Suche im ganzen Arbeitsbereich.',
+    keysShowCreate:
+      'Das öffnet das Menü zum Anlegen: eine Aufgabe, ein Dokument, eine E-Mail.',
+    keysShowGoHome: 'Und zurück zur Startseite.',
+    keysShowGoTasks: 'Direkt zu den Aufgaben.',
+    keysShowGoMail: 'Direkt zu den E-Mails.',
+    keysShowGoCalendar: 'Direkt zum Kalender.',
+    keysShowGoChannels: 'Direkt zu den Kanälen.',
+    keysShowGoFiles: 'Direkt zu den Dateien.',
+    keysShowToggleNavigation:
+      'Das blendet die Navigation aus, damit der Inhalt mehr Platz hat.',
+    keysShowToggleNavigationBack:
+      'Dasselbe Kürzel holt die Navigation zurück.',
+    keysShowShortcuts: 'Die Liste aller Tastenkürzel ist eine Taste entfernt.',
+    keysShowSettings: 'Das öffnet die Einstellungen.',
+    keysShowNewPane:
+      'Das teilt die Ansicht: Neben dem ersten öffnet sich ein zweites Fenster.',
+    keysShowClosePane: 'Und das schließt das zweite Fenster wieder.',
+    keysPromptCommandMenu: 'Befehlsmenü öffnen',
+    keysPromptSearch: 'Suche öffnen',
+    keysPromptCreate: 'Etwas Neues anlegen',
+    keysPromptGoHome: 'Zur Startseite',
+    keysPromptGoTasks: 'Zu den Aufgaben',
+    keysPromptGoMail: 'Zu den E-Mails',
+    keysPromptGoCalendar: 'Zum Kalender',
+    keysPromptGoChannels: 'Zu den Kanälen',
+    keysPromptGoFiles: 'Zu den Dateien',
+    keysPromptToggleNavigation: 'Navigation ausblenden',
+    keysPromptShortcuts: 'Liste der Tastenkürzel zeigen',
+    keysPromptSettings: 'Einstellungen öffnen',
+    keysPromptNewPane: 'Zweites Fenster öffnen',
+    keysPromptClosePane: 'Zweites Fenster schließen',
+    keysPracticeLabel: 'Tastatur üben',
+    keysPracticeYourTurn: 'Du bist dran',
+    keysPracticeProgress: '{{done}}/{{total}}',
+    keysPracticeRight: 'Richtig!',
+    keysPracticeWrong: 'Nicht ganz. Gedrückt:',
+    keysPracticeWaitingNext: 'Und jetzt die nächste Taste …',
+    keysPracticeHintIs: 'Das Kürzel:',
+    keysPracticeHint: 'Tipp',
+    keysPracticeSkip: 'Überspringen',
+    keysPracticeStop: 'Beenden',
+    keysPracticeSummaryTitle: 'Geschafft',
+    keysPracticeSummary:
+      '{{correct}} von {{total}} richtig, {{firstTry}} gleich beim ersten Versuch.',
+    keysPracticeSummarySkipped: {
+      one: '{{count}} übersprungen',
+      other: '{{count}} übersprungen',
+    },
+    keysPracticeSummaryRetry: 'Lohnt sich noch einmal:',
+    keysPracticeAgain: 'Noch einmal üben',
+    keysPracticeClose: 'Schließen',
+    keysPanelTitle: 'Tastenkürzel',
+    keysPanelDescription:
+      'Sehen Sie zu, wie der Agent die wichtigsten Tastenkürzel der App drückt, oder probieren Sie sie selbst aus. Nichts wird aufgezeichnet oder gesendet; Ihr Fortschritt bleibt in diesem Browser.',
+    keysPanelShow: 'Tastenkürzel zeigen',
+    keysPanelShowHint: 'Der Agent drückt jedes Kürzel und zeigt das Ergebnis.',
+    keysPanelShowTouchHint:
+      'Der Agent zeigt die Tasten und sagt, was sie tun.',
+    keysPanelPractice: 'Tastenkürzel üben',
+    keysPanelPracticeHint: 'Der Agent nennt ein Kürzel, Sie drücken es.',
+    keysPanelPracticeTouchHint:
+      'Braucht eine Tastatur: Öffnen Sie die Demo am Computer.',
+    keysPanelKnown: {
+      one: '{{count}} von {{total}} Tastenkürzeln gekonnt',
+      other: '{{count}} von {{total}} Tastenkürzeln gekonnt',
+    },
+    keysPanelForget: 'Fortschritt vergessen',
+    agentCommandShowShortcuts: 'Tastenkürzel zeigen',
+    agentExampleShortcuts: 'Tastenkürzel zeigen',
+    agentReplyShortcuts: 'Ich drücke die wichtigsten Tastenkürzel für Sie.',
+    agentReplyShortcutsTouch:
+      'Ich zeige die wichtigsten Tastenkürzel. Ein Handy hat keine Tastatur, deshalb zeige ich nur die Tasten.',
+    agentCommandPracticeShortcuts: 'Tastenkürzel üben',
+    agentExamplePractice: 'Shortcuts üben',
+    agentReplyPractice: 'Du bist dran: Ich nenne ein Kürzel, Sie drücken es.',
+    agentSayPractice:
+      'Drücken Sie das Kürzel, das ich nenne. In der Leiste gibt es Tipp und Überspringen, falls nötig.',
+    agentReplyPracticeTouch:
+      'Üben braucht eine Tastatur. Auf dem Handy kann ich die Tastenkürzel nur zeigen.',
+    agentReplyPracticeEmpty:
+      'Die App bietet auf dieser Seite gerade keines dieser Tastenkürzel an.',
   },
   databaseSyncs: {
     syncFrom: 'Synchronisieren aus…',

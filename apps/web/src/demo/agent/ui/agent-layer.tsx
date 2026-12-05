@@ -17,6 +17,7 @@ import { onDemoShellRequest } from '../../ui/visibility';
 import { connectLiveAgent } from '../../webmcp/agent-bridge';
 import type { BrandsSnapshot } from '../core/script';
 import { AgentFx } from '../fx/agent-fx';
+import { exposeKeyboardApi } from '../keys/test-hook';
 import { TrainingContext } from '../lessons/context';
 import { exposeFintaroApi } from '../lessons/test-hook';
 import { createTraining } from '../lessons/training';
@@ -29,6 +30,7 @@ import { LiveAgentContext, useLiveAgent } from './context';
 import { AgentControls } from './controls';
 import { AgentCursor } from './cursor';
 import { RecorderBar } from './fintaro-training';
+import { KeyboardPracticeBar } from './keyboard-practice';
 
 /** Creates the page's agent and offers it to the shell and to tests. */
 function OfferedLiveAgent(props: ParentProps) {
@@ -49,6 +51,7 @@ function OfferedLiveAgent(props: ParentProps) {
   onMount(() => {
     onCleanup(exposeAgentApi(agent));
     onCleanup(exposeFintaroApi(agent, training, persona));
+    onCleanup(exposeKeyboardApi());
     // The WebMCP tools play the catalogue's commands through this agent.
     onCleanup(connectLiveAgent(agent));
     onCleanup(
@@ -106,6 +109,7 @@ function OfferedLiveAgentLayer() {
           <AgentFx />
           <AgentControls />
           <RecorderBar />
+          <KeyboardPracticeBar />
           <AgentCursor stage={agent.stage.state} />
         </div>
       </Portal>

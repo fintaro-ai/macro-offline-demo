@@ -1166,4 +1166,109 @@ export default {
   fintaroReplyNoLesson:
     '{{name}} has not learned a task yet. Start “Train {{name}}” in the Live agent panel and show one.',
   fintaroReplyChapter: 'Gladly: {{chapter}}.',
+  // Keyboard shortcuts: the show, the practice and their commands.
+  agentChapterKeysTitle: 'Keyboard shortcuts',
+  agentChapterKeysSummary:
+    'The most important shortcuts of the app, pressed one by one: find and create, move around, arrange the view.',
+  agentKeysSceneFind: 'Find and create',
+  agentKeysSceneNavigate: 'Move around',
+  agentKeysSceneView: 'Arrange the view',
+  agentKeysIntro:
+    'These are the app’s own shortcuts. I press each one for real, so you see what it does.',
+  agentKeysIntroTouch:
+    'A phone has no keyboard, so I only show the keys. On a computer they work like this.',
+  agentKeysNavigate:
+    'Press G, then a letter, and you jump to a part of the app.',
+  agentKeysView:
+    'A few more for the view itself: the navigation, the shortcut list, the settings and a second pane.',
+  agentKeysRecap: {
+    one: '{{count}} shortcut shown',
+    other: '{{count}} shortcuts shown',
+  },
+  agentKeysDone:
+    'That is the list. Say “Practise shortcuts” and it is your turn.',
+  agentKeysDoneTouch: 'Practising needs a keyboard: try these on a computer.',
+  keysAgentKeysLabel: 'Shortcut',
+  keysThen: 'then',
+  keysShowCommandMenu:
+    'The command menu finds anything and runs any command from one place.',
+  keysShowSearch: 'This opens the search across the whole workspace.',
+  keysShowCreate:
+    'This opens the menu to create something new: a task, a document, an email.',
+  keysShowGoHome: 'And back to Home.',
+  keysShowGoTasks: 'Straight to Tasks.',
+  keysShowGoMail: 'Straight to Mail.',
+  keysShowGoCalendar: 'Straight to Calendar.',
+  keysShowGoChannels: 'Straight to Channels.',
+  keysShowGoFiles: 'Straight to Files.',
+  keysShowToggleNavigation:
+    'This hides the navigation, so the content has more room.',
+  keysShowToggleNavigationBack: 'The same shortcut brings the navigation back.',
+  keysShowShortcuts: 'The list of all shortcuts is one key away.',
+  keysShowSettings: 'This opens the settings.',
+  keysShowNewPane:
+    'This splits the view: a second pane opens beside the first.',
+  keysShowClosePane: 'And this closes the second pane again.',
+  keysPromptCommandMenu: 'Open the command menu',
+  keysPromptSearch: 'Open the search',
+  keysPromptCreate: 'Create something new',
+  keysPromptGoHome: 'Go to Home',
+  keysPromptGoTasks: 'Go to Tasks',
+  keysPromptGoMail: 'Go to Mail',
+  keysPromptGoCalendar: 'Go to Calendar',
+  keysPromptGoChannels: 'Go to Channels',
+  keysPromptGoFiles: 'Go to Files',
+  keysPromptToggleNavigation: 'Hide the navigation',
+  keysPromptShortcuts: 'Show the shortcut list',
+  keysPromptSettings: 'Open the settings',
+  keysPromptNewPane: 'Open a second pane',
+  keysPromptClosePane: 'Close the second pane',
+  keysPracticeLabel: 'Keyboard practice',
+  keysPracticeYourTurn: 'Your turn',
+  keysPracticeProgress: '{{done}}/{{total}}',
+  keysPracticeRight: 'Right!',
+  keysPracticeWrong: 'Not quite. Pressed:',
+  keysPracticeWaitingNext: 'And the next key …',
+  keysPracticeHintIs: 'The shortcut:',
+  keysPracticeHint: 'Hint',
+  keysPracticeSkip: 'Skip',
+  keysPracticeStop: 'Stop',
+  keysPracticeSummaryTitle: 'Done',
+  keysPracticeSummary:
+    '{{correct}} of {{total}} right, {{firstTry}} on the first try.',
+  keysPracticeSummarySkipped: {
+    one: '{{count}} skipped',
+    other: '{{count}} skipped',
+  },
+  keysPracticeSummaryRetry: 'Worth another go:',
+  keysPracticeAgain: 'Practise again',
+  keysPracticeClose: 'Close',
+  keysPanelTitle: 'Keyboard shortcuts',
+  keysPanelDescription:
+    'Watch the agent press the app’s most important shortcuts, or try them yourself. Nothing is tracked or sent; your progress stays in this browser.',
+  keysPanelShow: 'Show shortcuts',
+  keysPanelShowHint: 'The agent presses each one and shows the result.',
+  keysPanelShowTouchHint: 'The agent shows the keys and says what they do.',
+  keysPanelPractice: 'Practise shortcuts',
+  keysPanelPracticeHint: 'The agent names a shortcut, you press it.',
+  keysPanelPracticeTouchHint: 'Needs a keyboard: open the demo on a computer.',
+  keysPanelKnown: {
+    one: '{{count}} of {{total}} shortcuts known',
+    other: '{{count}} of {{total}} shortcuts known',
+  },
+  keysPanelForget: 'Forget progress',
+  agentCommandShowShortcuts: 'Show keyboard shortcuts',
+  agentExampleShortcuts: 'Show the keyboard shortcuts',
+  agentReplyShortcuts: 'I press the most important shortcuts for you.',
+  agentReplyShortcutsTouch:
+    'I show the most important shortcuts. A phone has no keyboard, so I only show the keys.',
+  agentCommandPracticeShortcuts: 'Practise keyboard shortcuts',
+  agentExamplePractice: 'Practise shortcuts',
+  agentReplyPractice: 'Your turn: I name a shortcut, you press it.',
+  agentSayPractice:
+    'Press the shortcut I name. The bar has a hint and Skip if you need them.',
+  agentReplyPracticeTouch:
+    'Practising needs a keyboard. On a phone I can only show the shortcuts.',
+  agentReplyPracticeEmpty:
+    'The app offers none of these shortcuts on this page right now.',
 };

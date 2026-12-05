@@ -14,6 +14,7 @@ import { usePersona } from '../persona/context';
 import { PersonaAvatar } from '../persona/persona-avatar';
 import { useLiveAgent } from './context';
 import { FintaroTrainingSection } from './fintaro-training';
+import { KeyboardSection } from './keyboard-practice';
 
 /** The last exchanges, enough to see what the agent answered. */
 const TRANSCRIPT_LENGTH = 4;
@@ -164,6 +165,8 @@ export function AgentPanel() {
           </section>
 
           <FintaroTrainingSection />
+
+          <KeyboardSection />
 
           <section class="flex flex-col gap-2">
             <h3 class="text-[13px] font-medium text-ink">
