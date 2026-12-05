@@ -305,7 +305,8 @@ route('put', '/documents/:id/appearance', async (ctx) => {
     chosen?.icon == null && chosen?.color == null ? null : { icon: chosen.icon ?? null, color: chosen.color ?? null };
   patchDocument(ctx.store, doc.id, { appearance });
   const patched = getDocument(ctx.store, doc.id);
-  if (patched) notifyRestChange([updated(documentEntity(ctx.store, patched, viewer(ctx)))]);
+  const entity = patched ? documentEntity(ctx.store, patched, viewer(ctx)) : undefined;
+  if (entity) notifyRestChange([updated(entity)]);
   return success();
 });
 
