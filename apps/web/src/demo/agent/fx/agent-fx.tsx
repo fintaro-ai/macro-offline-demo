@@ -217,9 +217,10 @@ export function AgentFx() {
           recap={fxCues.recaps[fxCues.recaps.length - 1]}
           summary={openedSummary()}
           narrated={narrated()}
-        />
+        >
+          <KeysView cue={fxCues.keys} side={layout.captionSide} />
+        </CaptionBar>
       </Show>
-      <KeysView cue={fxCues.keys} />
       <ChapterCardView
         card={fxCues.card}
         speed={run()?.speed ?? 1}

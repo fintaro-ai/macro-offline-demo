@@ -6,7 +6,7 @@ import { t } from '@app/lib/i18n';
 import CheckIcon from '@icon/system/regular/check.svg';
 import CheckCircleIcon from '@icon/system/regular/check-circle.svg';
 import { cn } from '@ui';
-import { For, Show } from 'solid-js';
+import { For, type JSX, Show } from 'solid-js';
 import type { Recap } from './cues';
 import type { CaptionSide } from './geometry';
 import type { RunSummary } from './summary';
@@ -142,6 +142,8 @@ export function CaptionBar(props: {
    * the agent carries out): only the recap chip shows, where the bar would be.
    */
   narrated: boolean;
+  /** What floats against the bar, on the side it leaves free (the keys shown). */
+  children?: JSX.Element;
 }) {
   return (
     <For each={[props.side]}>
@@ -165,6 +167,7 @@ export function CaptionBar(props: {
           <Show when={!props.summary}>
             <RecapChip recap={props.recap} side={side} />
           </Show>
+          {props.children}
           <Show when={props.narrated}>
             <div class="menu-surface flex flex-col gap-2.5 rounded-2xl px-5 py-3.5 text-ink mobile:px-4 mobile:py-3">
               <Show

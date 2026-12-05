@@ -694,7 +694,8 @@ entry point must do the same or check `DEMO_TOOLS`.
   current view is left out of the show and the practice, never shown.
   - **Show** (chapter `tastatur`, request "Tastenkürzel zeigen" / "Show
     keyboard shortcuts"): per shortcut the agent clears the page, shows the
-    keys large in the app's `Hotkey` style (`fx/keys-view.tsx`, a `keys` cue),
+    keys large in the app's `Hotkey` style (`fx/keys-view.tsx`, a `keys` cue,
+    drawn against the caption bar on the side the bar leaves free),
     says what they do, presses them as real `KeyboardEvent`s on the focused
     element (`keys/press.ts`), checks the result in the app (a dialog, the
     route, the navigation, a second pane) and holds it for a moment. Three
