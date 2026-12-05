@@ -140,7 +140,7 @@ function routeMatches(route: string | RegExp): boolean {
   return current === route || current.startsWith(`${route}/`);
 }
 
-function openLayer(): Element | undefined {
+export function openLayer(): Element | undefined {
   return [...document.querySelectorAll(OPEN_LAYERS)].find((element) => {
     if (element.closest(`[${AGENT_UI_ATTRIBUTE}]`)) return false;
     const rect = element.getBoundingClientRect();

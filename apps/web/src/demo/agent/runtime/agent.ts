@@ -36,6 +36,7 @@ import {
   say,
 } from '../core/script';
 import { clearMarks, resetCues } from '../fx/cues';
+import type { KeyboardTestApi } from '../keys/test-hook';
 import type { FintaroTestApi } from '../lessons/test-hook';
 import { type AgentPersona, FINTARO_PERSONA } from '../persona/persona';
 import { chaptersFor, tourScenes } from '../scripts';
@@ -184,6 +185,8 @@ export type MacroDemoAgentApi = {
   commands: () => { id: string; examples: string[] }[];
   /** The persona and the training flow (`lessons/test-hook.ts`). */
   fintaro?: FintaroTestApi;
+  /** The keyboard show's shortcuts and the practice (`keys/test-hook.ts`). */
+  keyboard?: KeyboardTestApi;
 };
 
 function personChoices(): Choice[] {

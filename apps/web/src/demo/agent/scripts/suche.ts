@@ -1,8 +1,8 @@
 /**
  * Chapter "Suche": search the whole workspace for a word and open the best
- * hit. The global shortcut cannot be pressed by the agent (the app ignores
- * synthetic keys for hotkeys), so the search opens from its entry in the
- * rail (the dock on a phone), as the shortcut is named in the narration.
+ * hit. The search opens from its entry in the rail (the dock on a phone), as
+ * a visitor would click it; the shortcut itself is named in the narration and
+ * pressed by the keyboard chapter (`tastatur.ts`).
  */
 import {
   type AgentChapter,

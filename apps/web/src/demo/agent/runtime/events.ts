@@ -460,8 +460,9 @@ export function deleteSelection(): void {
  * focus. When no handler takes it, Enter does what the browser would do: it
  * activates a button or link and submits a field's form.
  *
- * The app's hotkeys ignore untrusted key events, so single-key shortcuts
- * (`c` for New) cannot be pressed this way; scripts click instead.
+ * These events are not marked as the agent's own, so the app's hotkeys
+ * ignore them (single-key shortcuts like `c` for New): scripts click
+ * instead, and the keyboard chapter presses shortcuts with `keys/press.ts`.
  */
 export function pressKey(combination: string, target?: Element): void {
   const parts = combination.split('+');

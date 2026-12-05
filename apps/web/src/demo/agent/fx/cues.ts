@@ -38,6 +38,20 @@ export type Recap = { id: number; text: string };
 /** An element with a number that tells its showings apart. */
 export type Marked = { id: number; element: Element };
 
+/**
+ * The shortcut the agent is pressing, drawn large in the app's hotkey style:
+ * one entry per press of a sequence ("g", then "h"), the one pressed now lit.
+ */
+export type KeysCue = {
+  id: number;
+  /** The registry hotkeys of the sequence, in order. */
+  hotkeys: readonly string[];
+  /** The press down now, from 0; -1 before the first and after the last. */
+  pressed: number;
+  /** What the shortcut does, in the interface language. */
+  title: string;
+};
+
 export type FxCues = {
   card: ChapterCard | undefined;
   /** What happened in this run; the newest shows as the recap chip. */
@@ -48,6 +62,8 @@ export type FxCues = {
   gain: (Marked & { amount: number }) | undefined;
   /** The item the cursor drags; its ghost follows the cursor. */
   carried: Element | undefined;
+  /** The shortcut being shown, large, while the agent presses it. */
+  keys: KeysCue | undefined;
 };
 
 const [cues, setCues] = createStore<FxCues>({
@@ -56,6 +72,7 @@ const [cues, setCues] = createStore<FxCues>({
   result: undefined,
   gain: undefined,
   carried: undefined,
+  keys: undefined,
 });
 
 let lastId = 0;
@@ -87,6 +104,19 @@ export function showGain(element: Element, amount: number): void {
   setCues('gain', { id: nextId(), element, amount });
 }
 
+export function showKeys(hotkeys: readonly string[], title: string): void {
+  setCues('keys', { id: nextId(), hotkeys, pressed: -1, title });
+}
+
+/** Lights the press down now; -1 lets them all go. */
+export function pressKeysCue(index: number): void {
+  if (cues.keys) setCues('keys', 'pressed', index);
+}
+
+export function hideKeys(): void {
+  setCues('keys', undefined);
+}
+
 export function carry(element: Element | undefined): void {
   setCues('carried', element);
 }
@@ -97,7 +127,12 @@ export function carry(element: Element | undefined): void {
  * summary.
  */
 export function clearMarks(): void {
-  setCues({ result: undefined, gain: undefined, carried: undefined });
+  setCues({
+    result: undefined,
+    gain: undefined,
+    carried: undefined,
+    keys: undefined,
+  });
 }
 
 /** A new run starts with nothing on screen. */
@@ -108,5 +143,6 @@ export function resetCues(): void {
     result: undefined,
     gain: undefined,
     carried: undefined,
+    keys: undefined,
   });
 }

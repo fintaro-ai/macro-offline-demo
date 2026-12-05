@@ -18,6 +18,7 @@ import { fxCues } from './cues';
 import { CursorFx } from './cursor-fx';
 import { foldSummary, fxDock, openSummary } from './dock';
 import { cutoutBox, fillsWindow, labelPlacement } from './geometry';
+import { KeysView } from './keys-view';
 import { Gain, ResultPulse, Spotlight } from './spotlight';
 import { finishedSummary, summaryHoldMs } from './summary';
 import { createFxTracking } from './tracking';
@@ -218,6 +219,7 @@ export function AgentFx() {
           narrated={narrated()}
         />
       </Show>
+      <KeysView cue={fxCues.keys} />
       <ChapterCardView
         card={fxCues.card}
         speed={run()?.speed ?? 1}
