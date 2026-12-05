@@ -440,6 +440,7 @@ everything else.
 | --- | --- |
 | `macro-demo:settings` | What the demo shows: `{ v: 1, hidden, preset?, origin, kit? }` (`settings/choice.ts`). Kept by starts and locale switches, cleared by `?demo-reset` and „Demo-Daten zurücksetzen“. |
 | `macro-demo:settings-sets` | The presenter's saved sets `{ id, name, hidden }[]`; kept by resets. |
+| `macro-demo:keyboard-practice` | The keyboard practice's progress `{ v: 1, known: string[] }`: the lessons pressed right at the first press (`agent/keys/practice.ts`). Only in this browser; nothing else of the practice is stored or sent. |
 | `sessionStorage['macro-demo:settings-reopen']` | Set before a reload a switch asked for, so the demo controls open again. |
 
 ## `window.__MACRO_DEMO__` (API version 1)
@@ -678,6 +679,53 @@ entry point must do the same or check `DEMO_TOOLS`.
   the element again) as a lesson in localStorage `macro-demo:fintaro-lessons`
   (12 lessons of 60 steps at most) and repeats it with the cursor from the
   panel or by request ("Fintaro, wiederholen Sie das"). Nothing leaves the page.
+- **Keyboard shortcuts** (`agent/keys/`, chapter `scripts/tastatur.ts`,
+  commands `commands/tastatur.ts`): the app's own shortcuts in two modes, both
+  offline. `keys/shortcuts.ts` lists the lessons from the real registry
+  (`@core/hotkey/tokens`; read from `KeyboardShortcutsDialog.tsx` and
+  `GlobalHotkeys.tsx`, nothing invented): command menu `cmd+k`, search `/`,
+  create `c`, go to home/tasks/mail/calendar/channels/files `g` then
+  `h`/`t`/`e`/`r`/`c`/`f`, toggle navigation `cmd+.`, shortcut list `?`
+  (`shift+/`), settings `cmd+;`, a second pane `\` and close it `cmd+escape`
+  (`cmd` is Control away from a Mac, as in the app). Desktop tabs
+  (`shift+cmd+w`) exist only in the macOS app and are left out. Each lesson
+  names its registry token, and `lessonAvailable` reads the live registry
+  (`keys/registry.ts`): a key the app dropped, moved or does not offer in the
+  current view is left out of the show and the practice, never shown.
+  - **Show** (chapter `tastatur`, request "Tastenkürzel zeigen" / "Show
+    keyboard shortcuts"): per shortcut the agent clears the page, shows the
+    keys large in the app's `Hotkey` style (`fx/keys-view.tsx`, a `keys` cue),
+    says what they do, presses them as real `KeyboardEvent`s on the focused
+    element (`keys/press.ts`), checks the result in the app (a dialog, the
+    route, the navigation, a second pane) and holds it for a moment. Three
+    scenes: find and create, move around, arrange the view.
+  - **Practice "Du bist dran"** (request "Shortcuts üben" / "Practise
+    shortcuts", or the panel's Keyboard section): the bar at the window's
+    lower edge names a shortcut and waits for the person's own key press
+    (`keys/practice.ts`, a window capture listener). A right press goes
+    through to the app, so its real result shows ("Right!"), then the page is
+    reset (layers closed, focus off fields, navigation shown, home view) and
+    the next shortcut comes; a wrong press is held back (nothing happens in
+    the app) and named in the feedback, the answer shows after two wrong
+    presses or with Hint; Skip gives a shortcut up; the bar shows x/y and
+    ends with a summary (right, first try, skipped, what to retry) and
+    "Practise again". A sequence (`g`, then `h`) waits two seconds like the
+    app's own leader key. Layout-dependent keys (`\`, `cmd+escape`) are only
+    shown, never asked for. Progress (`known` lessons) is kept only in
+    localStorage `macro-demo:keyboard-practice`; nothing is tracked or sent.
+  - **Phones and tablets** have no hardware keyboard: the practice is not
+    offered (`touch: false`, the panel's button is disabled with a hint,
+    `startPractice()` answers `'touch'`) and a request to practise plays the
+    show, which on touch only shows the keys large and says what they do,
+    without pressing anything.
+  - **How the agent's keys reach the app**: the app's hotkey root ignores
+    untrusted key events. `lib/core/hotkey/hotkeys.ts` lets through those the
+    agent marked itself (`agent-keys.ts`, a `WeakSet` of its own events),
+    only with `DEMO_MODE` and `DEMO_TOOLS`; every other synthetic event stays
+    ignored, as does everything on a page without `?demo-tools`.
+  - Pure parts with unit tests: `shortcuts.ts` (lessons, registry check),
+    `matcher.ts` (key event to registry spelling, sequence), `session.ts`
+    (session, hint, summary, progress), `press.ts` (key events).
 - **Work chapters** (`scripts/dokumente.ts`, `projekte-und-board.ts`, `crm.ts`,
   `suche.ts`, `einstellungen.ts`, `onboarding.ts`; commands in
   `commands/arbeit.ts`): open a document, add a line and comment it; open
@@ -775,6 +823,7 @@ entry point must do the same or check `DEMO_TOOLS`.
 | `motion({ mistakes?, seed? })` | Switches the small mistakes on or off and sets their seed; returns the settings and what the newest run played (`played`: misses, slips, unverified corrections, and what each typed field held). |
 | `chapters()`, `commands()` | Chapter ids and titles of this layout; command ids with example requests. |
 | `fintaro` | The persona and training: `persona()`, `startTraining(name?)`, `finishTraining()` (the saved lesson), `cancelTraining()`, `lessons()`, `replay(lessonId, speed?)`, `forget(lessonId)`. |
+| `keyboard` | The shortcuts and the practice: `lessons()`, `shown()` (what the last show pressed and only showed), `available()`, `startPractice({ all? })` (`'started' \| 'touch' \| 'empty'`), `restartPractice()`, `skip()`, `hint()`, `stop()`, `state()` (lesson asked for, phase, counts, summary, known), `forgetProgress()`. The keys of the practice are pressed with the browser's own keyboard. |
 
 ```sh
 # Unit tests: matcher, runner state machine, target resolution.
@@ -786,7 +835,7 @@ bun src/demo/agent/fx/fx-check.ts http://localhost:3005/ \
 # In a browser: every chapter and one request per command, desktop and phone, DE and EN.
 bun src/demo/agent/e2e/agent-e2e.ts http://localhost:3005/ \
   [--viewport=desktop|phone] [--locale=de|en] [--chapters=<id>,…] [--only=<command id>,…] \
-  [--commands="<request>|<request>"] [--interface] [--gate] [--speed=6] [--out=<dir>] [--json=<file>] \
+  [--commands="<request>|<request>"] [--interface] [--keyboard] [--gate] [--speed=6] [--out=<dir>] [--json=<file>] \
   [--video=<chapter id>] [--mistakes[=<seed>]]
 # Training Fintaro like a visitor (panel, real clicks, replay, reload), desktop and phone.
 bun src/demo/agent/e2e/fintaro-training.ts http://localhost:3005/ \
@@ -796,9 +845,13 @@ bun src/demo/agent/e2e/fintaro-training.ts http://localhost:3005/ \
 The e2e passes when every run ends `done` with every step `ok` or
 `not-needed`, the check of the chapter or command in `agent/e2e/checks/`
 finds its result on screen, the page threw nothing and no request left the
-page. `--interface` uses the panel and the controls by hand; `--gate` opens a
-page without `?demo-tools` and fails when it finds the hook, the layer or an
-entry point (`e2e/gate.ts`). A new chapter adds its file, one line in `scripts/index.ts`, its
+page. `--interface` uses the panel and the controls by hand; `--keyboard`
+plays the practice with Playwright's keyboard (wrong press, hint, right press
+with its real result, skip, a two-key sequence, summary, progress kept; a phone
+must refuse it, `e2e/keyboard.ts`); `--gate` opens a
+page without `?demo-tools` and fails when it finds the hook, the layer, the
+practice bar or an entry point, or when a scripted key press opens anything
+(`e2e/gate.ts`). A new chapter adds its file, one line in `scripts/index.ts`, its
 `demo.agent…` texts in both languages and its check; a new command group adds
 its file, one line in `commands/index.ts` and its check.
 
@@ -997,6 +1050,7 @@ steps under `pageCrashes`.
 | `src/features/settings/Appearance.tsx` | With `?demo-tools`, Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`), unless `demo-studio` is hidden, and its theme pickers are wide enough for kit theme names. |
 | `src/features/tours/ViewTour.tsx`, `src/features/tours/open-tour.ts`, `src/components/app/sidebar-next/help-menu.tsx` | View tours show no video (offline). Without `?demo-tools` they open as in the product and the help menu is the product's. With `?demo-tools`, under automation or with `view-tours` hidden (`demoHoldsTours`) they never open by themselves: the help menu's "Tour this view" and the demo guide open them with `requestViewTour({ tourId? })` (no id: the active split's tour); the help menu also opens the live agent. |
 | `src/features/notifications-inbox/components/notification-row.tsx` | While the live agent points at a notification row (`highlighted`), its hover-only Mark done control stays on screen on desktop (`agentPointsHere`, guarded by `DEMO_MODE`). |
+| `src/lib/core/hotkey/hotkeys.ts` | `shouldIgnoreKeyEvent` also lets through a key event the live agent marked as its own (`agent-keys.ts`), only with `DEMO_MODE` and `DEMO_TOOLS`, so the agent can press the app's real shortcuts. |
 | `src/features/contracts/queries/app-contracts.ts` | Signing links are the demo page's own `#/sign#<secret>` (`handlers/contracts/links.ts`). |
 | `src/demo/install.ts`, `src/demo/lifecycle.ts`, `src/demo/flags.ts` | The demo's choice of parts (`settings/`) is read before the app: `?demo-preset/hide/show` are applied and removed, a reset clears the stored choice, and flags of hidden parts are off. |
 | `src/components/app/sidebar-next/nav-items.ts`, `src/components/app/app-sidebar/sidebar.tsx`, `src/components/app/mobile/mobile-dock-views.ts` | Nav entries of hidden parts leave the rail, the More menu, the old sidebar and the phone dock (`demoNavShown`); the invite hotkey follows `invite-team`. |
