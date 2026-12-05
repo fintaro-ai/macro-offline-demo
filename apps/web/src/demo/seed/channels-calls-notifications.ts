@@ -15,6 +15,7 @@ import {
 import {
   SEED_CHANNELS,
   SEED_SECTIONS,
+  type SeedChannel,
   type SeedMessage,
 } from './channels-calls-notifications/channels';
 import { seedExternal } from './channels-calls-notifications/external';
@@ -53,8 +54,12 @@ registerSeed(
       string
     >;
     const docs = world.tables[DOCUMENTS_TABLE] as
-      Record<string, DemoDocumentRow> | undefined;
-    for (const seed of [...SEED_CHANNELS, ...SLACK_DEMO_CHANNELS]) {
+      | Record<string, DemoDocumentRow>
+      | undefined;
+    for (const seed of [
+      ...SEED_CHANNELS,
+      ...SLACK_DEMO_CHANNELS,
+    ] as readonly SeedChannel[]) {
       const id = ctx.ids.uuid(`channel:${seed.key}`);
       const owner = user(seed.owner);
       const members =
@@ -153,7 +158,8 @@ registerSeed(
         )
           continue;
         let thread:
-          { rootSenderId: string | null; participates: boolean } | undefined;
+          | { rootSenderId: string | null; participates: boolean }
+          | undefined;
         if (message.threadId) {
           const root = channelMessages.find(
             (candidate) => candidate.id === message.threadId
@@ -184,11 +190,16 @@ registerSeed(
     for (const [sortOrder, seed] of SEED_SECTIONS.entries()) {
       const id = ctx.ids.uuid('section:' + seed.key);
       sections[id] = {
-        id, name: ctx.text(seed.name), sortOrder, ownerId: viewer, scope: seed.scope,
+        id,
+        name: ctx.text(seed.name),
+        sortOrder,
+        ownerId: viewer,
+        scope: seed.scope,
         teamId: seed.scope === 'team' ? teamId : null,
-        channelIds: seed.channels.map(key => ctx.ids.uuid('channel:' + key)),
+        channelIds: seed.channels.map((key) => ctx.ids.uuid('channel:' + key)),
         rule: seed.rule ? { attribute: 'name', contains: seed.rule } : null,
-        createdAt: ctx.at({days:-15}), updatedAt: ctx.at({days:-2}),
+        createdAt: ctx.at({ days: -15 }),
+        updatedAt: ctx.at({ days: -2 }),
       } satisfies SectionRow;
     }
   },
