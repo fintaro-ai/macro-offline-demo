@@ -66,13 +66,18 @@ describe('demo domains', () => {
     expect(failures).toEqual([]);
   });
 
-  it.each(['de', 'en'] as const)('seed calls and external chats in %s', (locale) => {
-    const world = seedWorld(locale, new Date('2026-11-29T12:30:00Z'));
-    expect(Object.keys(world.tables[COMMS_TABLES.calls] ?? {}).length).toBeGreaterThan(0);
-    expect(
-      Object.keys(world.tables[COMMS_TABLES.externalChats] ?? {}).length
-    ).toBeGreaterThan(0);
-  });
+  it.each(['de', 'en'] as const)(
+    'seed calls and external chats in %s',
+    (locale) => {
+      const world = seedWorld(locale, new Date('2026-11-29T12:30:00Z'));
+      expect(
+        Object.keys(world.tables[COMMS_TABLES.calls] ?? {}).length
+      ).toBeGreaterThan(0);
+      expect(
+        Object.keys(world.tables[COMMS_TABLES.externalChats] ?? {}).length
+      ).toBeGreaterThan(0);
+    }
+  );
 
   it.each(ANSWERED)('answer %s with their own handler', async (request) => {
     const [method, path] = request.split(' ') as [string, string];
@@ -80,7 +85,9 @@ describe('demo domains', () => {
     const response = await handleDemoRequest(
       new Request(`https://demo.invalid${path}`, { method })
     );
-    expect(DEMO_UNHANDLED.map((issue) => `${issue.kind} ${issue.key}`)).toEqual([]);
+    expect(DEMO_UNHANDLED.map((issue) => `${issue.kind} ${issue.key}`)).toEqual(
+      []
+    );
     expect(response.status).toBeLessThan(500);
   });
 });
