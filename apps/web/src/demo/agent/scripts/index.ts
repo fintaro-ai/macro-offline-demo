@@ -22,6 +22,7 @@ import { ONBOARDING_CHAPTER } from './onboarding';
 import { PROJECTS_CHAPTER } from './projekte-und-board';
 import { ROUTINES_CHAPTER } from './routinen';
 import { SEARCH_CHAPTER } from './suche';
+import { KEYBOARD_CHAPTER } from './tastatur';
 import { TEAM_CHAPTER } from './team-und-freigaben';
 
 export const AGENT_CHAPTERS: readonly AgentChapter[] = [
@@ -30,6 +31,7 @@ export const AGENT_CHAPTERS: readonly AgentChapter[] = [
   PROJECTS_CHAPTER,
   CRM_CHAPTER,
   SEARCH_CHAPTER,
+  KEYBOARD_CHAPTER,
   BRANDING_CHAPTER,
   AGENTS_CHAPTER,
   ROUTINES_CHAPTER,
