@@ -1430,6 +1430,13 @@ defineRoutes(
 
 // AI questions about a database: canned SQL the local engine runs.
 defineSharedRoutes('cognition', (r) => {
+  // What a table can be synced from. The offline demo has no Granola or
+  // Notion connection, so both are offered as not connected.
+  r.get('/databases/syncs/sources', () => ({
+    granola: { connected: false },
+    notion: { connected: false, dataSources: [] },
+  }));
+
   r.post('/database-query', async (ctx) => {
     const body = (await ctx.json<Record<string, unknown>>()) ?? {};
     const question = String(body.question ?? body.prompt ?? '').toLocaleLowerCase();

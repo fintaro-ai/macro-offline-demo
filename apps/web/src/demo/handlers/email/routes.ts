@@ -11,6 +11,7 @@ import {
   type EmailAttachmentRow,
 } from './model';
 import { invitationResolutions } from './invitations';
+import { nowIso } from './ops';
 import { restThread } from './projection';
 
 function link(ctx: DemoCtx) {
@@ -77,6 +78,24 @@ defineRoutes('email', (r) => {
         ).length,
       })),
     };
+  });
+  r.post('/email/links/:linkId/resync', (ctx) => {
+    if (!emailTables(ctx.store).links.get(ctx.params.linkId ?? ''))
+      return status(404, { error: 'not found' });
+    return { already_in_progress: false, backfill_job_id: ctx.ids.fresh() };
+  });
+  // Settings → Email: take over the signature of the connected Gmail account.
+  r.post('/email/settings/import-signature', (ctx) => {
+    const inbox = link(ctx);
+    if (!inbox || inbox.provider !== 'GMAIL')
+      return status(404, { error: 'no signature' });
+    const name = inbox.demo?.displayName ?? inbox.email_address;
+    const signature = `<div><b>${name}</b><br>Alpenblick Software GmbH · Wien<br>${inbox.email_address}</div>`;
+    emailTables(ctx.store).links.update(inbox.id, {
+      settings: { ...inbox.settings, signature },
+      updated_at: nowIso(),
+    });
+    return { settings: { ...inbox.settings, signature } };
   });
   r.get('/email/attachments/:id', (ctx) => {
     const db = emailTables(ctx.store);

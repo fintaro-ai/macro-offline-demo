@@ -554,6 +554,9 @@ docRoutes('dss', (r) => {
       projectId: source.projectId,
       subType: source.subType === 'task' ? null : source.subType,
     });
+    // A copied skill keeps when to use it; the editor needs the line.
+    const skillDescription = extrasOf(ctx, source.id).skillDescription;
+    if (skillDescription) updateExtras(ctx, row.id, { skillDescription });
     if (isSyncDocument(source)) {
       const room = await openRoom(source.id, ctx.store);
       const fork = body?.versionId
