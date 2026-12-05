@@ -1,3 +1,6 @@
+import { isAgentKey } from '@app/demo/agent-keys';
+import { DEMO_MODE } from '@app/demo/mode';
+import { DEMO_TOOLS } from '@app/demo/tools';
 import { IS_MAC } from '@core/constant/isMac';
 import { hotkeyScopeNeutralSelector } from '@core/dom-selectors';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
@@ -636,10 +639,13 @@ export function useHotKeyRoot() {
   // until a modifier keyup clears the set. Tests simulate keypresses with
   // dispatched (untrusted) events, so they stay exempt. Chrome autofill
   // dispatches trusted keydown/keyup events with no `key`; they are not key
-  // presses either.
+  // presses either. Demo builds with the demo's tools also let through the
+  // key events the live agent dispatches to show a shortcut.
   const shouldIgnoreKeyEvent = (e: KeyboardEvent) =>
     typeof e.key !== 'string' ||
-    (!e.isTrusted && import.meta.env.MODE !== 'test');
+    (!e.isTrusted &&
+      import.meta.env.MODE !== 'test' &&
+      !(DEMO_MODE && DEMO_TOOLS && isAgentKey(e)));
 
   // A control marked `data-owns-keyboard` (the agent screen viewer while it
   // drives a remote computer) takes every key itself: no app hotkey may run,
