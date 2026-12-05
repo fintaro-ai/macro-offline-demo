@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Macro Offline · Finanzarbeitsplatz</title>
+<style>
+:root{color-scheme:light;--ink:#172846;--accent:#1554aa;--edge:#d7e3f0;--paper:#fff;--soft:#eff5fc;font:16px/1.48 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:#f3f6fb}header{background:#173256;color:#fff;padding:1rem clamp(1rem,5vw,4rem)}header strong{font-size:1.15rem}header span{display:inline-block;margin-left:1rem;color:#c6def9}main{max-width:1180px;margin:auto;padding:clamp(1rem,4vw,3rem)}h1,h2,h3,p{margin:0 0 .65rem}h1{font-size:clamp(1.7rem,5vw,2.7rem)}h2{font-size:1.2rem}.layout{display:grid;grid-template-columns: minmax(0,2fr) minmax(18rem,1fr);gap:1rem;margin-top:1.25rem}.card{background:var(--paper);border:1px solid var(--edge);border-radius:.7rem;padding:1rem}aside{align-self:start}.toolbar,.steps{display:flex;flex-wrap:wrap;gap:.45rem;margin:.75rem 0}button,select,input{font:inherit;color:inherit;padding:.45rem .65rem;border:1px solid #8da7c3;border-radius:.32rem;background:#fff}button{cursor:pointer}button.primary,button[aria-current=step]{background:var(--accent);color:white;border-color:var(--accent)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #467bea;outline-offset:2px}.hint{color:#495e79;font-size:.9rem}.grid{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:.65rem 0}th,td{text-align:left;padding:.65rem;border-bottom:1px solid var(--edge);white-space:nowrap}th{background:var(--soft)}tr[data-focus]{background:#e8f1ff;outline:2px solid #275c9c;outline-offset:-2px}label{display:block;margin:.5rem 0}input{width:100%}output{display:block;min-height:1.5em;margin:.4rem 0}.notice{padding:.65rem;background:var(--soft);border-radius:.4rem}.status{border-top:1px solid var(--edge);padding-top:.6rem;margin-top:1rem}[hidden]{display:none!important}@media(max-width:720px){.layout{grid-template-columns:1fr}}
+</style></head><body>
+<header><strong>▦ Macro Offline</strong><span>Werkbank / Finanzarbeitsplatz</span></header>
+<main><p class="hint">Privater Prototyp · nur synthetische Daten · kein BMD- oder Microsoft-Produkt</p><h1>Eingangsrechnungen prüfen</h1><p>Beleg, Projektzuordnung und Freigabe an einem Ort. Kein echter Import und keine Zahlung.</p>
+<div class="layout"><section class="card" aria-labelledby="inbox-title"><h2 id="inbox-title">Rechnungseingang</h2>
+<div class="toolbar"><label>Status <select id="filter"><option value="all">Alle</option><option value="review">Zu prüfen</option><option value="ready">Bereit</option></select></label></div>
+<div class="grid"><table><thead><tr><th>Beleg</th><th>Projekt</th><th>Betrag</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+<section id="draft" class="notice" hidden><h3>Aufgabenentwurf</h3><label>Titel <input id="title" maxlength="120"></label><label>Beleg <input id="invoice" readonly></label><div class="toolbar"><button id="save" class="primary">Lokal speichern</button><button id="cancel">Verwerfen</button></div></section>
+<div class="status"><h3>Lokal gespeicherte Aufgaben</h3><ul id="tasks"></ul><output id="message" aria-live="polite"></output></div></section>
+<aside class="card" aria-labelledby="guide-title"><h2 id="guide-title">Live Agent · geführte Demo</h2><p class="hint">Deterministische Schrittführung, kein Modell. Jeder Schritt ist sichtbar und rückgängig machbar.</p>
+<div class="steps" aria-label="Schritte"><button data-step="0">1 Kontext</button><button data-step="1">2 Filtern</button><button data-step="2">3 Entwurf</button></div>
+<p id="guide" class="notice"></p><div class="toolbar"><button id="next" class="primary">Schritt ausführen</button><button id="reset">Tour zurücksetzen</button></div>
+<div class="status"><h3>WebMCP</h3><p class="hint">Optional: Seitenwerkzeuge im unterstützten Browser registrieren. Die Tour funktioniert auch ohne WebMCP.</p><button id="register">WebMCP aktivieren</button><output id="webstatus" aria-live="polite">Nicht aktiviert</output></div>
+</aside></div></main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const seed=Object.freeze([
+ {id:'ER-1042',project:'Solarpark Nord',amount:'€ 4.821,60',status:'review'},
+ {id:'ER-1043',project:'Werkhalle West',amount:'€ 680,00',status:'ready'},
+ {id:'ER-1044',project:'Zuordnung offen',amount:'€ 1.920,50',status:'review'}
+]);
+const labels={all:'Alle',review:'Zu prüfen',ready:'Bereit'};
+const state={filter:'all',step:0,draft:null,tasks:[]};
+const storageKey='macro-offline-finance-guided-v1';
+try {const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))state.tasks=saved.filter(t=>t&&typeof t.id==='string'&&typeof t.title==='string'&&seed.some(r=>r.id===t.invoice));}catch{/* optional file-origin storage */}
+const visible=()=>seed.filter(r=>state.filter==='all'||r.status===state.filter);
+const say=t=>{byId('message').textContent=t;};
+function render(){
+ byId('filter').value=state.filter;
+ byId('rows').replaceChildren(...visible().map(record=>{
+  const tr=document.createElement('tr');
+  if(state.step>0&&record.id==='ER-1042')tr.setAttribute('data-focus','');
+  for(const value of [record.id,record.project,record.amount,labels[record.status]]){const td=document.createElement('td');td.textContent=value;tr.append(td);}
+  return tr;
+ }));
+ byId('tasks').replaceChildren(...state.tasks.map(r=>{const el=document.createElement('li');el.textContent=r.title+' · '+r.invoice+' · '+r.id;return el;}));
+ document.querySelectorAll('[data-step]').forEach((el,i)=>i===state.step?el.setAttribute('aria-current','step'):el.removeAttribute('aria-current'));
+ byId('guide').textContent=['Zeigt Ansicht, aktiven Filter und sichtbare Belegnummern.','Grenzt den Eingang auf Fälle mit offenem Prüfbedarf ein.','Öffnet einen bearbeitbaren Entwurf für ER-1042. Speichern bleibt ein eigener Klick.'][state.step];
+}
+function context(){return {view:'finance-inbox',filter:state.filter,visibleInvoiceIds:visible().map(r=>r.id)};}
+function filter({status}={}){if(!Object.hasOwn(labels,status))throw new Error('Unbekannter Filter');state.filter=status;render();return context();}
+function draft({invoiceId,title}={}){
+ if(!seed.some(r=>r.id===invoiceId)||typeof title!=='string'||!title.trim()||title.length>120)throw new Error('Ungültiger Beleg oder Titel');
+ if(state.draft)throw new Error('Ein Entwurf ist bereits geöffnet');
+ state.draft=invoiceId;byId('title').value=title.trim();byId('invoice').value=invoiceId;byId('draft').hidden=false;byId('title').focus();
+ return {invoiceId,opened:true,saved:false};
+}
+function closeDraft(){state.draft=null;byId('draft').hidden=true;byId('title').value='';}
+function save(){
+ const title=byId('title').value.trim();if(!state.draft||!title||title.length>120){say('Bitte einen gültigen Titel eingeben.');return;}
+ const id='demo-'+crypto.randomUUID();
+ const candidate=[...state.tasks,{id,title,invoice:state.draft}];
+ try {localStorage.setItem(storageKey,JSON.stringify(candidate));}catch{say('Lokales Speichern ist in diesem Browserkontext nicht verfügbar. Entwurf bleibt offen.');return;}
+ state.tasks=candidate;closeDraft();render();say('Gespeichert: '+id);
+}
+function advance(){
+ try{
+  if(state.step===0){say('Finanzansicht: '+context().visibleInvoiceIds.length+' sichtbare Belege.');state.step=1;}
+  else if(state.step===1){say(filter({status:'review'}).visibleInvoiceIds.length+' Belege zu prüfen.');state.step=2;}
+  else{draft({invoiceId:'ER-1042',title:'Projektzuordnung bestätigen'});say('Entwurf geöffnet. Noch nichts gespeichert.');}
+  render();
+ }catch(e){say(e.message);}
+}
+const specs=[
+ {name:'macro_view_context',description:'Read the current synthetic finance demo view and visible invoice IDs.',inputSchema:{type:'object',properties:{},additionalProperties:false},execute:context,annotations:{readOnlyHint:true}},
+ {name:'macro_task_filter',description:'Set the visible synthetic finance inbox filter without saving data.',inputSchema:{type:'object',properties:{status:{type:'string',enum:Object.keys(labels)}},required:['status'],additionalProperties:false},execute:filter},
+ {name:'macro_task_draft',description:'Open a local draft for a synthetic invoice. Does not save.',inputSchema:{type:'object',properties:{invoiceId:{type:'string',enum:seed.map(r=>r.id)},title:{type:'string',minLength:1,maxLength:120}},required:['invoiceId','title'],additionalProperties:false},execute:draft}
+];
+let installed=null;
+async function register(){
+ const button=byId('register'),out=byId('webstatus');
+ if(installed){installed.abort();installed=null;out.textContent='Deaktiviert';button.textContent='WebMCP aktivieren';return;}
+ const api=document.modelContext;
+ if(!api||typeof api.registerTool!=='function'){out.textContent='Keine native API in diesem Browserkontext. Die Tour bleibt verfügbar.';return;}
+ const controller=new AbortController();let ready=false;
+ button.disabled=true;out.textContent='Registrierung läuft …';
+ try{
+  for(const spec of specs){await api.registerTool({...spec,execute:(input)=>{if(!ready||controller.signal.aborted)throw new Error('Demo-Werkzeuge nicht aktiv');return spec.execute(input);}},{signal:controller.signal});}
+  ready=true;installed=controller;out.textContent='3 Anmeldungen von der Browser-API akzeptiert. Agent-Aufruf nicht geprüft.';button.textContent='WebMCP deaktivieren';
+ }catch{controller.abort();out.textContent='Registrierung fehlgeschlagen. Die Tour bleibt verfügbar.';} finally{button.disabled=false;}
+}
+byId('filter').addEventListener('change',e=>filter({status:e.target.value}));
+byId('next').addEventListener('click',advance);
+byId('reset').addEventListener('click',()=>{state.filter='all';state.step=0;render();say('Tour zurückgesetzt; Aufgaben und offener Entwurf bleiben erhalten.');});
+document.querySelectorAll('[data-step]').forEach(el=>el.addEventListener('click',()=>{state.step=Number(el.dataset.step);render();}));
+byId('save').addEventListener('click',save);byId('cancel').addEventListener('click',()=>{closeDraft();say('Entwurf verworfen.');});
+byId('register').addEventListener('click',register);
+window.addEventListener('pagehide',()=>{installed?.abort();installed=null;byId('register').textContent='WebMCP aktivieren';byId('webstatus').textContent='Nicht aktiviert';});
+render();
+</script></body></html>
