@@ -26,6 +26,8 @@ async function agentInPage(page: Page): Promise<string | undefined> {
     if (window.__MACRO_DEMO__?.agent !== undefined) return 'the test hook';
     if (document.querySelector('[data-demo-agent-ui]')) return 'its layer';
     if (document.querySelector('[data-demo-agent-panel]')) return 'its panel';
+    if (document.querySelector('[data-demo-keyboard-practice]'))
+      return 'the keyboard practice';
     return undefined;
   });
 }
@@ -83,6 +85,30 @@ async function phoneEntries(
   return undefined;
 }
 
+/**
+ * The app's hotkeys stay as in macro main: a key event a script dispatches
+ * (not a person's key) opens nothing. The demo lets only the agent's own,
+ * marked key events through, and only with the demo's tools.
+ */
+async function scriptedKeys(page: Page): Promise<string | undefined> {
+  await page.evaluate(() => {
+    for (const type of ['keydown', 'keyup']) {
+      document.body.dispatchEvent(
+        new KeyboardEvent(type, {
+          key: 'k',
+          code: 'KeyK',
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+    }
+  });
+  await page.waitForTimeout(500);
+  const opened = await page.locator('[role="dialog"]').count();
+  return opened > 0 ? 'a scripted key press opens the command menu' : undefined;
+}
+
 /** Shell requests from elsewhere (start dialog, controls, agent) open nothing. */
 async function shellRequests(page: Page): Promise<string | undefined> {
   for (const surface of ['start', 'panel', 'guide', 'about', 'agent']) {
@@ -119,6 +145,10 @@ export async function checkGate(
         ? await phoneEntries(page, locale)
         : await desktopEntries(page, locale);
     if (entry) return `without ?demo-tools ${entry}`;
+
+    stage = 'scripted keys';
+    const scripted = await scriptedKeys(page);
+    if (scripted) return `without ?demo-tools ${scripted}`;
 
     stage = 'shell requests';
     const opened = await shellRequests(page);

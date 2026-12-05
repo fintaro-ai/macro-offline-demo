@@ -7,7 +7,7 @@
  *     [--out=<screenshot dir>] [--json=<report file>] \
  *     [--viewport=desktop|phone] [--locale=de|en] [--speed=<n>] \
  *     [--chapters=<id>,<id>] [--commands=<request>|<request>] \
- *     [--only=<command id>,<command id>] [--interface] [--gate] \
+ *     [--only=<command id>,<command id>] [--interface] [--keyboard] [--gate] \
  *     [--video=<chapter id>] [--mistakes[=<seed>]]
  *
  * Without --viewport/--locale it runs all four combinations; without
@@ -16,7 +16,8 @@
  * to some commands, where `unknown` and `switch-language` name the two checks
  * that follow; `--commands=` runs none), plus one request nobody
  * understands, the agent's own interface (the panel and the controls, also
- * alone with `--interface`), a page without `?demo-tools`, which must show
+ * alone with `--interface`), the keyboard practice pressed with real keys
+ * (also alone with `--keyboard`; a phone must refuse it), a page without `?demo-tools`, which must show
  * nothing of the agent (also alone with `--gate`), and the language switch.
  * Each run resets the
  * demo. A chapter or command passes when its run ends `done` and every step
@@ -48,6 +49,7 @@ import type { HandsRecord } from '../runtime/hands';
 import type { ChapterCheck, CheckGroup, CommandCase, Locale } from './check';
 import { checkGate } from './gate';
 import { checkInterface } from './interface';
+import { checkKeyboard } from './keyboard';
 
 type Check = {
   name: string;
@@ -325,6 +327,14 @@ class Run {
       .catch(() => undefined);
   }
 
+  /** "Du bist dran", pressed with the keyboard; a phone must refuse it. */
+  async keyboard(): Promise<void> {
+    const started = Date.now();
+    const problem = await checkKeyboard(this.page, this.locale, this.viewport);
+    await this.shot('keyboard-practice');
+    this.record('keyboard practice', started, 0, problem);
+  }
+
   /**
    * A page of its own without `?demo-tools`, in a context that never had
    * them: nothing of the agent shows.
@@ -440,6 +450,7 @@ async function runOne(
     const wanted = argument('chapters')?.split(',').filter(Boolean);
     for (const chapterId of wanted ?? available) await run.chapter(chapterId);
     if (process.argv.includes('--interface')) await run.interface();
+    if (process.argv.includes('--keyboard')) await run.keyboard();
     if (process.argv.includes('--gate')) await run.gate(browser, baseUrl);
 
     const requests = argument('commands');
@@ -461,6 +472,7 @@ async function runOne(
       if (!only || only.includes('unknown')) await run.unknown();
       if (!only && wanted === undefined) {
         await run.interface();
+        await run.keyboard();
         await run.gate(browser, baseUrl);
       }
       // Last: it reloads the page into the other world.
