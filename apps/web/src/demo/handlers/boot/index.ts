@@ -75,6 +75,10 @@ definePlaceholderRoutes('email', (r) => {
 
   r.post('/email/links/health-check', () => ({}));
   r.get('/email/labels', () => ({ labels: [] }));
+  // Nothing waits to be applied at the provider, and opens are not tracked.
+  r.get('/email/settings/operations', () => []);
+  r.get('/email/threads/:threadId/operations', () => []);
+  r.get('/email/threads/:threadId/read-receipts', () => ({ receipts: [] }));
 
   // Completes an inbox link started with POST /auth/link/gmail|outlook, or the
   // first link of a new account (its own address).
