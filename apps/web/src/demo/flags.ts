@@ -12,13 +12,11 @@
  * Before all of these, a part of the app the presenter hid in the demo
  * settings (`settings/`) turns its flags off; switching it reloads the page.
  *
- * This module imports only `./tools` and `./settings/choice`, which import
- * no app module: `featureFlags.ts` evaluates it while the analytics module is
+ * This module imports only `./settings/choice`, which imports no app module: `featureFlags.ts` evaluates it while the analytics module is
  * still loading.
  */
 
 import { bootHidesFlag } from './settings/choice';
-import { DEMO_TOOLS } from './tools';
 
 /**
  * Flags the name rule decides wrongly for the demo, keyed by PostHog key
@@ -40,9 +38,6 @@ export const DEMO_FLAG_OVERRIDES: Readonly<Record<string, boolean>> = {
   // A performance experiment, off everywhere until measured: Android keeps
   // hidden dock views mounted. Not a feature to show.
   'enable-mobile-parked-dock-views': false,
-  // Product UI changes the demo shows only with `?demo-tools`, so the default
-  // demo stays identical to production.
-  'enable-booking-quick-wins': DEMO_TOOLS,
 };
 
 type DemoFlagConfig = {
