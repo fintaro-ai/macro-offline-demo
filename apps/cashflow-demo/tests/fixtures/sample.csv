@@ -1,0 +1,21 @@
+date;amount;category;label;status
+01.09.2026;12.500,00;opening;Anfangssaldo Geschäftskonto;booked
+03.09.2026;-1.234,56;personal;Freelancer August;booked
+05.09.2026;1.200,00;abos;Wartungsvertrag September;booked
+15.09.2026;"-845,20";steuer;"Lohnabgaben August; L, DB, DZ";booked
+22.09.2026;4.380,00;kunden;Webshop-Relaunch (RE-2026-101);booked
+30.09.2026;-29,90;buero;Kontoführung;booked
+05.10.2026;1.200,00;abos;Wartungsvertrag Oktober;booked
+14.10.2026;-389,00;ki;KI- & Software-Abos;booked
+
+20.10.2026;3.150,50;kunden;Server-Migration (RE-2026-102);booked
+28.10.2026;-1.800,00;personal;Freelancer Oktober;booked
+2026-11-02;-215,40;infra;Cloud-Server;booked
+05.11.2026;1.200,00;abos;Wartungsvertrag November;booked
+15.11.2026;-1.050,00;sv;SVS-Beiträge Q4/2026;booked
+18.11.2026;-120,00;marketing;Messestand-Anzahlung;booked
+02.12.2026;2.640,00;kunden;Datenschutz-Audit (RE-2026-103);booked
+05.12.2026;1.200,00;abos;Wartungsvertrag Dezember;planned
+15.12.2026;-845,20;steuer;Lohnabgaben November;planned
+20.12.2026;3.600,00;kunden;Buchungsportal (RE-2026-104);
+28.12.2026;-1.800,00;personal;Freelancer Dezember;

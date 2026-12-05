@@ -1,0 +1,28 @@
+Datum;Betrag;Kategorie;Bezeichnung;Status
+01.07.2026;7.250,00;opening;Anfangssaldo Beispielkonto (fiktiv);gebucht
+03.07.2026;-1.450,00;personal;Freelancer Juni – Max Mustermann (fiktiv);gebucht
+06.07.2026;950,00;Wartung & Retainer;Wartungsvertrag Beispiel GmbH Juli;gebucht
+15.07.2026;-612,40;steuer;UVA Q2 – Testwert;gebucht
+21.07.2026;3.480,00;kunden;RE-0001 Musterfirma Alpha – Webseite;gebucht
+28.07.2026;-189,90;ki;KI-Abo Testlizenz;gebucht
+31.07.2026;-142,50;infra;Testserver Juli;gebucht
+05.08.2026;950,00;abos;Wartungsvertrag Beispiel GmbH August;gebucht
+12.08.2026;-1.450,00;personal;Freelancer Juli – Max Mustermann (fiktiv);gebucht
+19.08.2026;2.160,00;kunden;"RE-0002 Musterverein Beta – Schulung; Teil 1";gebucht
+31.08.2026;-1.050,00;sv;SVS Q3 – Beispielbeitrag;gebucht
+07.09.2026;950,00;abos;Wartungsvertrag Beispiel GmbH September;gebucht
+09.09.2026;-74,30;buero;Büromaterial Fantasia-Shop;gebucht
+16.09.2026;4.920,00;kunden;RE-0003 Erfundene AG – App-Prototyp;gebucht
+30.09.2026;-1.450,00;personal;Freelancer August – Max Mustermann (fiktiv);gebucht
+05.10.2026;950,00;abos;Wartungsvertrag Beispiel GmbH Oktober;gebucht
+15.10.2026;-500,00;steuer;KöSt-Vorauszahlung Q4 – Testwert;gebucht
+29.10.2026;1.875,50;kunden;RE-0004 Beispielhotel Gamma – Buchungsmaske;gebucht
+30.10.2026;-1.450,00;personal;Freelancer September – Max Mustermann (fiktiv);gebucht
+05.11.2026;950,00;abos;Wartungsvertrag Beispiel GmbH November;gebucht
+16.11.2026;-215,00;infra;Testserver Q4;gebucht
+20.11.2026;-1.450,00;personal;Freelancer Oktober – Max Mustermann (fiktiv);gebucht
+05.12.2026;950,00;abos;Wartungsvertrag Beispiel GmbH Dezember;geplant
+15.12.2026;-1.180,00;steuer;UVA Q3 – geplant;geplant
+18.12.2026;2.640,00;kunden;RE-0005 Musterfirma Alpha – Wartungspaket;geplant
+31.12.2026;-1.450,00;personal;Freelancer November – Max Mustermann (fiktiv);geplant
+15.01.2027;-500,00;steuer;KöSt-Vorauszahlung Q1 – geplant;geplant

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="de-AT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent-Harness · Cashflow</title>
+<link rel="stylesheet" href="../../src/agent/agent.css">
+<style>
+  /* Smoke-test page for the agent modules only: mock dashboard parts that
+     carry the data-testids the tour needs. Not part of the app. */
+  :root {
+    --surface: #ffffff; --page: #f9f9f9; --ink: #191919; --ink-2: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,.10);
+    --s1: #257de0; --s2: #f47230;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --surface: #191919; --page: #0b0b0b; --ink: #efefef; --ink-2: #9c9c9c;
+      --grid: #303030; --axis: #474747; --border: rgba(255,255,255,.10);
+      --s1: #338ced; --s2: #e76624; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --surface: #191919; --page: #0b0b0b; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,.10);
+    --s1: #338ced; --s2: #e76624; color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 16px 48px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 18px 0; }
+  header h1 { margin: 0 auto 0 0; font-size: 1.4rem; }
+  .badge { padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; font-size: .8rem; color: var(--ink-2); }
+  button.h { min-height: 36px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile, .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .kpi-label { font-size: .82rem; color: var(--ink-2); }
+  .kpi-value { font-size: 1.45rem; font-weight: 700; margin-top: 2px; }
+  .card { margin-bottom: 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 1.05rem; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 8px; }
+  .seg button { border: 0; padding: 6px 12px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--s1); color: #fff; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; }
+  .tip { position: absolute; pointer-events: none; padding: 6px 9px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.15); font-size: .82rem; white-space: nowrap; }
+  .alerts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .alerts li { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: .88rem; }
+  .alerts strong { display: block; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .filler { height: 40px; }
+  @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header data-testid="app-header" aria-label="Kopfzeile">
+    <h1>Cashflow</h1>
+    <span class="badge" data-testid="mode-badge">Offline-Demo</span>
+    <button class="h" type="button" data-testid="theme-toggle">Dunkles Design</button>
+    <button class="h" type="button" data-testid="tour-start">Agent-Tour starten</button>
+    <button class="h" type="button" data-testid="tour-stop">Tour stoppen</button>
+  </header>
+
+  <section aria-labelledby="kpi-h">
+    <h2 id="kpi-h" class="sr">Kennzahlen</h2>
+    <div class="kpis">
+      <div class="tile" data-testid="kpi-balance"><div class="kpi-label">Kontostand</div><div class="kpi-value" id="v-balance"></div></div>
+      <div class="tile" data-testid="kpi-net30"><div class="kpi-label">Netto 30 Tage</div><div class="kpi-value" id="v-net30"></div></div>
+      <div class="tile" data-testid="kpi-burn"><div class="kpi-label">Burn-Rate (Ø 3 Mon.)</div><div class="kpi-value" id="v-burn"></div></div>
+      <div class="tile" data-testid="kpi-runway"><div class="kpi-label">Runway</div><div class="kpi-value" id="v-runway"></div></div>
+      <div class="tile" data-testid="kpi-upcoming"><div class="kpi-label">Geplant 30 Tage</div><div class="kpi-value" id="v-upcoming"></div></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="bal-h">
+    <h2 id="bal-h">Kontoverlauf &amp; Prognose</h2>
+    <div class="seg" role="group" aria-label="Szenario" data-testid="scenario-toggle">
+      <button type="button" data-testid="scenario-base" data-s="base" aria-pressed="true">Basis</button>
+      <button type="button" data-testid="scenario-conservative" data-s="conservative" aria-pressed="false">Vorsichtig</button>
+      <button type="button" data-testid="scenario-optimistic" data-s="optimistic" aria-pressed="false">Optimistisch</button>
+    </div>
+    <div class="chart" data-testid="chart-balance" id="chart-balance"></div>
+  </section>
+
+  <div class="row">
+    <section class="card" aria-labelledby="m-h"><h2 id="m-h">Einnahmen &amp; Ausgaben pro Monat</h2><div class="chart" data-testid="chart-monthly" id="chart-monthly"></div></section>
+    <section class="card" aria-labelledby="c-h"><h2 id="c-h">Ausgaben nach Kategorie (90 Tage)</h2><div class="chart" data-testid="chart-categories" id="chart-categories"></div></section>
+  </div>
+
+  <div class="row">
+    <section class="card" data-testid="alerts" aria-labelledby="a-h"><h2 id="a-h">Hinweise</h2><ul class="alerts" id="alerts"></ul></section>
+    <section class="card" aria-labelledby="u-h"><h2 id="u-h">Anstehende Zahlungen</h2><p class="kpi-label">(Mock)</p></section>
+  </div>
+
+  <section class="card" data-testid="agent-log" aria-labelledby="log-h">
+    <h2 id="log-h">Agent-Protokoll</h2>
+    <div id="agent-panel"></div>
+  </section>
+  <div class="filler"></div>
+</div>
+
+<script type="module">
+  import { createDemoData } from '../../src/data/demo.js';
+  import { balanceSeries, forecastSeries, monthlyTotals, categoryBreakdown, kpis, alerts, formatEUR, formatDate, RESERVE_EUR } from '../../src/data/model.js';
+  import { renderAgentPanel, playDay } from '../../src/agent/panel.js';
+  import { createTour, DEFAULT_STEPS } from '../../src/agent/tour.js';
+
+  const params = new URLSearchParams(location.search);
+  if (params.get('theme')) document.documentElement.dataset.theme = params.get('theme');
+  const ds = createDemoData();
+  const k = kpis(ds);
+  const H = { ds, hovers: 0, tooltipShown: 0, scenario: 'base', createTour, playDay, DEFAULT_STEPS };
+  window.__harness = H;
+
+  document.getElementById('v-balance').textContent = formatEUR(k.balance);
+  document.getElementById('v-net30').textContent = formatEUR(k.net30);
+  document.getElementById('v-burn').textContent = formatEUR(k.burn3m);
+  document.getElementById('v-runway').textContent = k.runwayMonths === null ? 'stabil' : `${String(k.runwayMonths).replace('.', ',')} Monate`;
+  document.getElementById('v-upcoming').textContent = formatEUR(k.upcomingIn30 - k.upcomingOut30);
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const svgEl = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const [a, v] of Object.entries(attrs)) n.setAttribute(a, v); return n; };
+
+  function drawBalance() {
+    const box = document.getElementById('chart-balance');
+    const w = box.clientWidth || 600, h = 240, pl = 56, pr = 12, pt = 10, pb = 24;
+    const hist = balanceSeries(ds), fc = forecastSeries(ds, H.scenario);
+    const all = hist.concat(fc);
+    const lo = Math.min(0, ...all.map((p) => p.balance)), hi = Math.max(...all.map((p) => p.balance));
+    const x = (i) => pl + (i / (all.length - 1)) * (w - pl - pr);
+    const y = (v) => pt + (1 - (v - lo) / (hi - lo)) * (h - pt - pb);
+    const svg = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, height: h, role: 'img', 'aria-label': 'Kontoverlauf und Prognose' });
+    for (let g = 0; g <= 4; g += 1) svg.append(svgEl('line', { x1: pl, x2: w - pr, y1: y(lo + ((hi - lo) * g) / 4), y2: y(lo + ((hi - lo) * g) / 4), stroke: 'var(--grid)' }));
+    svg.append(svgEl('line', { x1: pl, x2: w - pr, y1: y(RESERVE_EUR), y2: y(RESERVE_EUR), stroke: 'var(--ink-2)', 'stroke-dasharray': '2 3' }));
+    const path = (pts, off) => pts.map((p, i) => `${i ? 'L' : 'M'}${x(i + off).toFixed(1)},${y(p.balance).toFixed(1)}`).join('');
+    svg.append(svgEl('path', { d: path(hist, 0), fill: 'none', stroke: 'var(--s1)', 'stroke-width': 2 }));
+    svg.append(svgEl('path', { d: path(fc, hist.length), fill: 'none', stroke: 'var(--s1)', 'stroke-width': 2, 'stroke-dasharray': '5 4', 'data-forecast': H.scenario }));
+    const cross = svgEl('line', { y1: pt, y2: h - pb, stroke: 'var(--axis)', visibility: 'hidden' });
+    svg.append(cross);
+    const tip = document.createElement('div');
+    tip.className = 'tip'; tip.dataset.testid = 'chart-tooltip'; tip.hidden = true;
+    svg.addEventListener('pointermove', (e) => {
+      H.hovers += 1;
+      const r = svg.getBoundingClientRect();
+      const i = Math.round(((e.clientX - r.left - pl) / (r.width - pl - pr)) * (all.length - 1));
+      const p = all[Math.max(0, Math.min(all.length - 1, i))];
+      cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+      tip.textContent = `${formatDate(p.date)}: ${formatEUR(p.balance)}`;
+      tip.hidden = false; H.tooltipShown += 1;
+      tip.style.left = `${Math.min(e.clientX - r.left + 12, r.width - 170)}px`; tip.style.top = '8px';
+    });
+    svg.addEventListener('pointerleave', () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); });
+    box.replaceChildren(svg, tip);
+  }
+
+  function drawMonthly() {
+    const box = document.getElementById('chart-monthly');
+    const w = box.clientWidth || 500, h = 200, data = monthlyTotals(ds);
+    const max = Math.max(...data.flatMap((m) => [m.income, m.expense]));
+    const svg = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, height: h, role: 'img', 'aria-label': 'Monatsbalken' });
+    const bw = (w - 20) / data.length;
+    data.forEach((m, i) => {
+      const hi = (m.income / max) * (h - 30), he = (m.expense / max) * (h - 30);
+      svg.append(svgEl('rect', { x: 10 + i * bw + bw * 0.15, y: h - 20 - hi, width: bw * 0.33, height: hi, rx: 3, fill: 'var(--s1)' }));
+      svg.append(svgEl('rect', { x: 10 + i * bw + bw * 0.52, y: h - 20 - he, width: bw * 0.33, height: he, rx: 3, fill: 'var(--s2)' }));
+    });
+    box.replaceChildren(svg, Object.assign(document.createElement('div'), { hidden: true, className: 'tip' }));
+    box.lastChild.dataset.testid = 'chart-tooltip';
+  }
+
+  function drawCategories() {
+    const box = document.getElementById('chart-categories');
+    const w = box.clientWidth || 500, items = categoryBreakdown(ds), rowH = 28, h = items.length * rowH + 8;
+    const max = Math.max(...items.map((c) => c.total));
+    const svg = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, height: h, role: 'img', 'aria-label': 'Kategorien' });
+    items.forEach((c, i) => {
+      const t = svgEl('text', { x: 0, y: i * rowH + 18, fill: 'var(--ink)', 'font-size': 12 }); t.textContent = c.label; svg.append(t);
+      svg.append(svgEl('rect', { x: 160, y: i * rowH + 8, width: Math.max(2, (c.total / max) * (w - 260)), height: 14, rx: 3, fill: 'var(--s1)' }));
+    });
+    box.replaceChildren(svg, Object.assign(document.createElement('div'), { hidden: true, className: 'tip' }));
+    box.lastChild.dataset.testid = 'chart-tooltip';
+  }
+
+  function drawAlerts() {
+    const ul = document.getElementById('alerts');
+    ul.replaceChildren(...alerts(ds).map((a) => {
+      const li = document.createElement('li'); li.dataset.testid = 'alert-item';
+      const s = document.createElement('strong'); s.textContent = a.title; li.append(s, a.detail); return li;
+    }));
+  }
+
+  for (const b of document.querySelectorAll('[data-testid^="scenario-"][data-s]')) {
+    b.addEventListener('click', () => {
+      H.scenario = b.dataset.s;
+      for (const o of document.querySelectorAll('[data-s]')) o.setAttribute('aria-pressed', String(o === b));
+      drawBalance();
+    });
+  }
+  document.querySelector('[data-testid="theme-toggle"]').addEventListener('click', () => {
+    const d = document.documentElement;
+    d.dataset.theme = d.dataset.theme === 'dark' ? 'light' : 'dark';
+  });
+  // Deliberately naive wiring (a fresh instance per click) to prove the
+  // module keeps a single cursor and that stop() works across instances.
+  const speed = params.get('tourSpeed') === 'fast' ? 'fast' : 'normal';
+  document.querySelector('[data-testid="tour-start"]').addEventListener('click', () => { H.lastRun = createTour({ speed }).start(); });
+  document.querySelector('[data-testid="tour-stop"]').addEventListener('click', () => createTour().stop());
+
+  drawBalance(); drawMonthly(); drawCategories(); drawAlerts();
+  const hour = params.has('hour') ? Number(params.get('hour')) : 18;
+  renderAgentPanel(document.getElementById('agent-panel'), ds, { hour, stepMs: Number(params.get('stepMs') || 500) });
+  window.addEventListener('resize', () => { drawBalance(); drawMonthly(); drawCategories(); });
+  document.body.dataset.ready = '1';
+  if (params.get('tour') === '1') H.lastRun = createTour({ speed }).start();
+</script>
+</body>
+</html>
