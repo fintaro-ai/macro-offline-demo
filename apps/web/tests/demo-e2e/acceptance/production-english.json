@@ -1,0 +1,1486 @@
+[
+  {
+    "text": "(you)",
+    "source": "src/features/calendar-team/components/team-event-details.tsx"
+  },
+  {
+    "text": "3x more AI usage than Pro",
+    "source": "src/features/paywall/plans.ts"
+  },
+  {
+    "text": "A bot is an account your program uses to read and send channel messages. Create a bot, add it to channels, then use its token with the Macro SDK to control it.",
+    "source": "src/features/settings/BotSettingsList.tsx"
+  },
+  {
+    "text": "API Keys",
+    "source": "src/features/settings/ApiKeys.tsx"
+  },
+  {
+    "text": "Account",
+    "source": "src/components/ui/components/SideNav.tsx"
+  },
+  {
+    "text": "Accounts",
+    "source": "src/features/settings/email-settings.tsx"
+  },
+  {
+    "text": "Actions",
+    "source": "src/features/activity/components/action-graph.tsx"
+  },
+  {
+    "text": "Active call",
+    "source": "src/features/channels-view/components/rail/hooks/useChannelRailActivity.ts"
+  },
+  {
+    "text": "Activity",
+    "source": "src/components/app/sidebar-next/nav-items.ts"
+  },
+  {
+    "text": "Add",
+    "source": "src/features/channel/views/channel-invite-modal.tsx"
+  },
+  {
+    "text": "Add agent",
+    "source": "src/features/settings/Agents.tsx"
+  },
+  {
+    "text": "Add an Ask AI step to give it apps.",
+    "source": "src/features/routines/components/routine-connections.tsx"
+  },
+  {
+    "text": "Add another account to see your work and personal calendars together.",
+    "source": "src/features/sidebar-promotion/core/promotions.ts"
+  },
+  {
+    "text": "Add guests",
+    "source": "src/features/calendar-view/components/EventGuests.tsx"
+  },
+  {
+    "text": "Add more GitHub orgs and repositories to review their pull requests right here.",
+    "source": "src/features/sidebar-promotion/core/promotions.ts"
+  },
+  {
+    "text": "Agent tools",
+    "source": "src/features/settings/connections/leftover-row.tsx"
+  },
+  {
+    "text": "Agents",
+    "source": "src/components/app/GlobalHotkeys.tsx"
+  },
+  {
+    "text": "Agents can use this app when you ask them to. Nothing is copied into Macro.",
+    "source": "src/features/settings/connections/leftover-row.tsx"
+  },
+  {
+    "text": "Agents use it through an MCP server",
+    "source": "src/features/settings/connections/integrations-list.tsx"
+  },
+  {
+    "text": "All",
+    "source": "src/components/ui/components/MultiSelectItemContent.tsx"
+  },
+  {
+    "text": "All channels",
+    "source": "src/features/channels-view/components/rail/hooks/section-notification-menus.ts"
+  },
+  {
+    "text": "All models",
+    "source": "src/features/paywall/plans.ts"
+  },
+  {
+    "text": "Already have an account?",
+    "source": "src/features/gtm-invite/InviteWelcome.tsx"
+  },
+  {
+    "text": "Amber",
+    "source": "src/features/onboarding/core/workspace-accent.ts"
+  },
+  {
+    "text": "Anyone with the link",
+    "source": "src/features/routines/views/share-template-dialog.tsx"
+  },
+  {
+    "text": "Appearance",
+    "source": "src/features/block-fig/components/mixed-fields.tsx"
+  },
+  {
+    "text": "Apps Ask AI steps can use, on top of the agent’s own",
+    "source": "src/features/routines/components/routine-editor.tsx"
+  },
+  {
+    "text": "Archive",
+    "source": "src/features/crm/components/record-visibility-action.tsx"
+  },
+  {
+    "text": "Are you an AI agent?",
+    "source": "src/features/onboarding/components/sign-in-instead.tsx"
+  },
+  {
+    "text": "Ask AI",
+    "source": "src/features/next-soup/soup-view/search-ask-ai-button.tsx"
+  },
+  {
+    "text": "Ask Macro",
+    "source": "src/features/channel/Channel/channel-ask-macro.tsx"
+  },
+  {
+    "text": "Assigned to me",
+    "source": "src/features/reviews-view/components/ReviewsSidebar.tsx"
+  },
+  {
+    "text": "Attach files",
+    "source": "src/components/ui/components/CollapsedInput.tsx"
+  },
+  {
+    "text": "Attachments",
+    "source": "src/features/channel/Channel/channel-tabs.ts"
+  },
+  {
+    "text": "Authenticate as yourself from scripts and integrations. Send the key in the",
+    "source": "src/features/settings/ApiKeys.tsx"
+  },
+  {
+    "text": "Automatically added to new emails from this account.",
+    "source": "src/features/settings/components/signature-form.tsx"
+  },
+  {
+    "text": "Back",
+    "source": "src/features/channel/Bots/BotDetailActions.tsx"
+  },
+  {
+    "text": "Back to list / close split",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Back to routines",
+    "source": "src/features/routines/components/routine-editor.tsx"
+  },
+  {
+    "text": "Back to the list, then to Signal",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Billing",
+    "source": "src/features/paywall/PaywallComponent.tsx"
+  },
+  {
+    "text": "Bring in more repositories",
+    "source": "src/features/sidebar-promotion/core/promotions.ts"
+  },
+  {
+    "text": "Bring your own Cursor subscription to Macro. Manage Cursor Cloud sessions directly in the app.",
+    "source": "src/features/settings/Harness.tsx"
+  },
+  {
+    "text": "Bulleted list",
+    "source": "src/features/channel/Input/FormatButtons.tsx"
+  },
+  {
+    "text": "By continuing, you agree to our",
+    "source": "src/features/onboarding/views/signup-journey-view.tsx"
+  },
+  {
+    "text": "Calendar",
+    "source": "src/components/icon/system/IconSystemGallery.tsx"
+  },
+  {
+    "text": "Calendar navigation",
+    "source": "src/features/calendar-view/components/Header.tsx"
+  },
+  {
+    "text": "Calendar settings",
+    "source": "src/features/calendar/components/CalendarSettingsDropdown.tsx"
+  },
+  {
+    "text": "Calendars",
+    "source": "src/features/calendar-view/components/CalendarSidebar.tsx"
+  },
+  {
+    "text": "Call",
+    "source": "src/features/channel/Channel/channel-tabs.ts"
+  },
+  {
+    "text": "Call views",
+    "source": "src/features/calls-view/components/calls-sidebar.tsx"
+  },
+  {
+    "text": "Cancel",
+    "source": "src/components/ui/components/ConfirmDialog.tsx"
+  },
+  {
+    "text": "Canceled",
+    "source": "src/features/next-soup/core/search-options.ts"
+  },
+  {
+    "text": "Cancelled",
+    "source": "src/features/scheduling/components/bookings-panel.tsx"
+  },
+  {
+    "text": "Category",
+    "source": "src/features/settings/connections/integrations-list.tsx"
+  },
+  {
+    "text": "Channel",
+    "source": "src/components/entity-detail/EntityDetailBreadcrumbItem.tsx"
+  },
+  {
+    "text": "Channels",
+    "source": "src/components/app/GlobalHotkeys.tsx"
+  },
+  {
+    "text": "Choose your email alerts and digest delivery.",
+    "source": "src/features/settings/email-settings.tsx"
+  },
+  {
+    "text": "Close",
+    "source": "src/components/app/split-layout/components/SplitPanel.tsx"
+  },
+  {
+    "text": "Closed",
+    "source": "src/features/reviews-view/components/ReviewsStatusTabs.tsx"
+  },
+  {
+    "text": "Coding agents on your computer",
+    "source": "src/features/settings/connections/integration-items.tsx"
+  },
+  {
+    "text": "Collapse item",
+    "source": "src/components/list/use-list-interactions.ts"
+  },
+  {
+    "text": "Comment",
+    "source": "src/components/diff-view/comments/CommentThread.tsx"
+  },
+  {
+    "text": "Comments",
+    "source": "src/features/block-fig/views/comments-panel.tsx"
+  },
+  {
+    "text": "Company",
+    "source": "src/features/database/components/database-mention-label.tsx"
+  },
+  {
+    "text": "Completed",
+    "source": "src/components/app/sidebar-next/app-update.ts"
+  },
+  {
+    "text": "Connect",
+    "source": "src/features/whatsapp-linked/components/account-card.tsx"
+  },
+  {
+    "text": "Connect a calendar",
+    "source": "src/features/sidebar-promotion/core/promotions.ts"
+  },
+  {
+    "text": "Connect another account",
+    "source": "src/features/email-view/components/EmailInboxSelector.tsx"
+  },
+  {
+    "text": "Connect email accounts and manage their sync with Macro.",
+    "source": "src/features/settings/email-settings.tsx"
+  },
+  {
+    "text": "Connect other agents and tools to your Macro workspace.",
+    "source": "src/features/settings/Agent.tsx"
+  },
+  {
+    "text": "Connected",
+    "source": "src/features/whatsapp-linked/components/account-card.tsx"
+  },
+  {
+    "text": "Contact",
+    "source": "src/features/database/components/database-mention-label.tsx"
+  },
+  {
+    "text": "Contacts",
+    "source": "src/features/whatsapp-linked/views/whatsapp-page.tsx"
+  },
+  {
+    "text": "Copy availability",
+    "source": "src/features/calendar/availability/CopyAvailabilityButton.tsx"
+  },
+  {
+    "text": "Copy branch name",
+    "source": "src/features/block-md/component/DispatchAgentMenu.tsx"
+  },
+  {
+    "text": "Core",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Couldn't load this chat. You may need access from its owner.",
+    "source": "src/features/external-chat/views/external-chat-view.tsx"
+  },
+  {
+    "text": "Create a signature for each email account and preview it before sending.",
+    "source": "src/features/settings/email-settings.tsx"
+  },
+  {
+    "text": "Create a split",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Create a split below",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Create an API key in Cursor and paste it here. Macro stores it encrypted.",
+    "source": "src/features/settings/Harness.tsx"
+  },
+  {
+    "text": "Create routine",
+    "source": "src/features/routines/views/routine-new.tsx"
+  },
+  {
+    "text": "Create task",
+    "source": "src/features/channel/Mobile/ActionDrawer.tsx"
+  },
+  {
+    "text": "Created by",
+    "source": "src/features/crm/activity-filters-adapter.tsx"
+  },
+  {
+    "text": "Credits are shared by your entire team.",
+    "source": "src/features/usage/views/usage-settings.tsx"
+  },
+  {
+    "text": "Ctrl",
+    "source": "src/components/ui/components/Hotkey.tsx"
+  },
+  {
+    "text": "Custom assistants with their own name, instructions, model, and place to run.",
+    "source": "src/features/settings/Agents.tsx"
+  },
+  {
+    "text": "Customer",
+    "source": "src/features/crm/views/company-list-header.tsx"
+  },
+  {
+    "text": "Dark",
+    "source": "src/features/settings/Appearance.tsx"
+  },
+  {
+    "text": "Data",
+    "source": "src/features/block-pptx/components/chart-controls.tsx"
+  },
+  {
+    "text": "Databases",
+    "source": "src/features/agent-reviews/core/import-plan.ts"
+  },
+  {
+    "text": "Day",
+    "source": "src/components/gantt/gantt-settings.tsx"
+  },
+  {
+    "text": "Delete email",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Direct messages",
+    "source": "src/features/whatsapp-linked/components/conversation-sections.tsx"
+  },
+  {
+    "text": "Discard draft",
+    "source": "src/features/database/components/database-table-notices.tsx"
+  },
+  {
+    "text": "Discussion",
+    "source": "src/features/block-fig/views/macro-comments.tsx"
+  },
+  {
+    "text": "Display options",
+    "source": "src/features/crm/views/saved-views-menu.tsx"
+  },
+  {
+    "text": "Docs",
+    "source": "src/features/settings/connections/integration-items.tsx"
+  },
+  {
+    "text": "Documentation",
+    "source": "src/components/ui/components/EmptyStatePanel.tsx"
+  },
+  {
+    "text": "Documents",
+    "source": "src/features/channel/Attachments/ChannelAttachmentEntitySection.tsx"
+  },
+  {
+    "text": "Double-check the link you were sent, or ask your Macro contact for a new one.",
+    "source": "src/features/gtm-invite/InviteWelcome.tsx"
+  },
+  {
+    "text": "Double-click to rename",
+    "source": "src/features/database/components/database-column-header.tsx"
+  },
+  {
+    "text": "Download",
+    "source": "src/features/block-psd/psd-block.tsx"
+  },
+  {
+    "text": "Draft",
+    "source": "src/features/agent-reviews/views/review-stack.tsx"
+  },
+  {
+    "text": "Drive files",
+    "source": "src/features/drive-view/views/drive-list.tsx"
+  },
+  {
+    "text": "Drive views",
+    "source": "src/features/drive-view/components/drive-navigation.tsx"
+  },
+  {
+    "text": "Due date",
+    "source": "src/features/universal-input/queries/task-field-source.ts"
+  },
+  {
+    "text": "Earlier this month",
+    "source": "src/features/soup/collection/date-buckets.ts"
+  },
+  {
+    "text": "Earlier today",
+    "source": "src/features/home/queries/home-date-buckets.ts"
+  },
+  {
+    "text": "Edit event",
+    "source": "src/features/calendar-view/components/SelectedEventDetails.tsx"
+  },
+  {
+    "text": "Email",
+    "source": "src/features/database/components/database-mention-label.tsx"
+  },
+  {
+    "text": "Email actions",
+    "source": "src/features/block-email/views/email-thread-parts.tsx"
+  },
+  {
+    "text": "Email drafts",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Email sync",
+    "source": "src/features/crm/components/export-columns.ts"
+  },
+  {
+    "text": "Emails",
+    "source": "src/features/crm/views/company-emails-section.tsx"
+  },
+  {
+    "text": "Empty",
+    "source": "src/features/database/components/grid-cell.tsx"
+  },
+  {
+    "text": "Enable",
+    "source": "src/features/block-psd/views/layers-panel.tsx"
+  },
+  {
+    "text": "Enabled",
+    "source": "src/features/block-psd/views/properties-panel.tsx"
+  },
+  {
+    "text": "Expand all messages",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Expand item",
+    "source": "src/components/list/use-list-interactions.ts"
+  },
+  {
+    "text": "Expand or collapse message",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "External",
+    "source": "src/features/calls-view/core/call-filters.ts"
+  },
+  {
+    "text": "Favorites",
+    "source": "src/features/drive-view/views/drive-sidebar.tsx"
+  },
+  {
+    "text": "Files",
+    "source": "src/components/app/GlobalHotkeys.tsx"
+  },
+  {
+    "text": "Filters",
+    "source": "src/components/view-shell/MobileFilterDrawer.tsx"
+  },
+  {
+    "text": "Fix the routine before turning it on",
+    "source": "src/features/routines/views/routine-detail.tsx"
+  },
+  {
+    "text": "Focus AI chat",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Focus split to the left",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Focus split to the right",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Folders",
+    "source": "src/features/next-soup/route-views.tsx"
+  },
+  {
+    "text": "Font size",
+    "source": "src/features/block-fig/components/type-controls.tsx"
+  },
+  {
+    "text": "For questions about billing,",
+    "source": "src/features/settings/components/billing-settings-view.tsx"
+  },
+  {
+    "text": "From",
+    "source": "src/features/universal-input/views/email-draft.tsx"
+  },
+  {
+    "text": "General",
+    "source": "src/components/ui/components/SideNav.tsx"
+  },
+  {
+    "text": "Go Back",
+    "source": "src/features/email-compose/components/mobile-reply-toolbar.tsx"
+  },
+  {
+    "text": "Go back in current split",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Go back to your agent and ask it for a new connect link.",
+    "source": "src/features/agent-connect/views/agent-connect-page.tsx"
+  },
+  {
+    "text": "Go forward in current split",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Go to Home",
+    "source": "src/features/channel-invitations/ChannelInviteAcceptance.tsx"
+  },
+  {
+    "text": "Go to a tab at the top of the pane by its position, 1 to 9",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Go to a view: then h Home, i Notifications (Home without them), a Agents, e Email (Signal), s Sent, f Files, d Documents, t Tasks, r Calendar, c Channels, o Customers; ? lists every letter, including those behind flags",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Go to next month",
+    "source": "src/components/ui/components/Calendar.tsx"
+  },
+  {
+    "text": "Go to previous month",
+    "source": "src/components/ui/components/Calendar.tsx"
+  },
+  {
+    "text": "Go to search view",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Google Calendar",
+    "source": "src/features/sidebar-promotion/core/promotions.ts"
+  },
+  {
+    "text": "Group",
+    "source": "src/features/whatsapp-linked/core/chat.ts"
+  },
+  {
+    "text": "Group by",
+    "source": "src/features/database/components/timeline-menu.tsx"
+  },
+  {
+    "text": "High",
+    "source": "src/features/next-soup/core/search-options.ts"
+  },
+  {
+    "text": "Import",
+    "source": "src/features/whatsapp-linked/components/history-import-prompt.tsx"
+  },
+  {
+    "text": "Import Granola meetings into Calls to make transcripts available to agents and team-level memory.",
+    "source": "src/features/settings/connections/integration-items.tsx"
+  },
+  {
+    "text": "Import from Slack",
+    "source": "src/features/slack-import/components/slack-import-card.tsx"
+  },
+  {
+    "text": "In Progress",
+    "source": "src/features/next-soup/core/search-options.ts"
+  },
+  {
+    "text": "In Review",
+    "source": "src/features/next-soup/core/search-options.ts"
+  },
+  {
+    "text": "In progress",
+    "source": "src/features/database/core/board-grouping.ts"
+  },
+  {
+    "text": "Inbox",
+    "source": "src/features/email-view/components/EmailInboxSelector.tsx"
+  },
+  {
+    "text": "Integrations",
+    "source": "src/features/settings/connections/integrations-view.tsx"
+  },
+  {
+    "text": "Invite",
+    "source": "src/features/channel/channel-invite-button.tsx"
+  },
+  {
+    "text": "Invite links can only be created from a @macro.com account.",
+    "source": "src/features/gtm-invite/InviteLinksPortal.tsx"
+  },
+  {
+    "text": "It may have been deleted, or the link is wrong.",
+    "source": "src/features/block-form/views/form-page-view.tsx"
+  },
+  {
+    "text": "Item navigation",
+    "source": "src/features/block-email/views/email-thread-parts.tsx"
+  },
+  {
+    "text": "Join",
+    "source": "src/features/channel/Call/discussion/CallRootLine.tsx"
+  },
+  {
+    "text": "Jump to bottom of list",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Jump to top of list",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Keyboard shortcuts",
+    "source": "src/features/block-psd/components/dialogs.tsx"
+  },
+  {
+    "text": "Last 7 days",
+    "source": "src/features/next-soup/soup-view/date-group-heading.tsx"
+  },
+  {
+    "text": "Last few minutes",
+    "source": "src/features/home/queries/home-date-buckets.ts"
+  },
+  {
+    "text": "Last hour",
+    "source": "src/features/home/queries/home-date-buckets.ts"
+  },
+  {
+    "text": "Last month",
+    "source": "src/features/soup/collection/date-buckets.ts"
+  },
+  {
+    "text": "Last run",
+    "source": "src/features/routines/views/routine-detail.tsx"
+  },
+  {
+    "text": "Leave out people who email from gmail.com, outlook.com, and other personal providers. When off, they are added as people without a company.",
+    "source": "src/features/crm/views/email-sync-settings.tsx"
+  },
+  {
+    "text": "Let every team member invite people. When off, only admins and the owner can send invites.",
+    "source": "src/features/settings/TeamMembers.tsx"
+  },
+  {
+    "text": "Light",
+    "source": "src/features/channel/Call/CallControls/CallMediaControls.tsx"
+  },
+  {
+    "text": "List",
+    "source": "src/features/block-agent/ui/ToolErrorCard.tsx"
+  },
+  {
+    "text": "Loading conversation",
+    "source": "src/features/channel/Channel/ChannelLoading.tsx"
+  },
+  {
+    "text": "Loading…",
+    "source": "src/features/channel/Calls/ChannelCallsTab.tsx"
+  },
+  {
+    "text": "Log in",
+    "source": "src/features/gtm-invite/InviteWelcome.tsx"
+  },
+  {
+    "text": "Machines",
+    "source": "src/features/settings/Harness.tsx"
+  },
+  {
+    "text": "Macro AI can create, read, and update Linear issues without leaving Macro.",
+    "source": "src/features/settings/connections/model.ts"
+  },
+  {
+    "text": "Macro AI can search conversations and post updates for you.",
+    "source": "src/features/settings/connections/model.ts"
+  },
+  {
+    "text": "Macro AI can search your pages and wikis.",
+    "source": "src/features/settings/connections/model.ts"
+  },
+  {
+    "text": "Macro in house fast and powerful agent. Uses official Macro tools and MCPs to get the job done.",
+    "source": "src/features/settings/Harness.tsx"
+  },
+  {
+    "text": "Manage",
+    "source": "src/features/settings/components/agent-setup-strips.tsx"
+  },
+  {
+    "text": "Manage the calendars connected to your email accounts.",
+    "source": "src/features/settings/email-settings.tsx"
+  },
+  {
+    "text": "Manage your bots, their channels, and access tokens.",
+    "source": "src/features/settings/BotSettingsList.tsx"
+  },
+  {
+    "text": "Manage your inboxes and the signature you send with each account.",
+    "source": "src/features/settings/email-settings.tsx"
+  },
+  {
+    "text": "Mark as not done",
+    "source": "src/features/block-email/util/emailHotkeys.ts"
+  },
+  {
+    "text": "Mark done",
+    "source": "src/features/ui-gallery/toast-inventory.tsx"
+  },
+  {
+    "text": "Mark read or unread",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Medium",
+    "source": "src/features/next-soup/core/search-options.ts"
+  },
+  {
+    "text": "Members",
+    "source": "src/components/icon/system/IconSystemGallery.tsx"
+  },
+  {
+    "text": "Message",
+    "source": "src/components/ui/components/CollapsedInput.tsx"
+  },
+  {
+    "text": "Messages",
+    "source": "src/features/channel/Channel/channel-tabs.ts"
+  },
+  {
+    "text": "Model",
+    "source": "src/features/block-agent/component/sidepanel/AgentSidePanelSections.tsx"
+  },
+  {
+    "text": "Monday",
+    "source": "src/features/notification-sounds/core/quiet-hours.ts"
+  },
+  {
+    "text": "Moon",
+    "source": "src/features/theme/themes/moon.ts"
+  },
+  {
+    "text": "More",
+    "source": "src/components/app/sidebar-next/more-menu.tsx"
+  },
+  {
+    "text": "Move down",
+    "source": "src/components/list/use-list-interactions.ts"
+  },
+  {
+    "text": "Move up",
+    "source": "src/components/list/use-list-interactions.ts"
+  },
+  {
+    "text": "Mute or unmute",
+    "source": "src/features/channel/Call/primitives/call-hotkeys.ts"
+  },
+  {
+    "text": "Needs attention",
+    "source": "src/features/scheduling/components/bookings-panel.tsx"
+  },
+  {
+    "text": "New",
+    "source": "src/features/channel/Message/MessageFlag.tsx"
+  },
+  {
+    "text": "New email",
+    "source": "src/features/crm/views/company-emails-section.tsx"
+  },
+  {
+    "text": "New routine",
+    "source": "src/features/next-soup/soup-view/empty-states.tsx"
+  },
+  {
+    "text": "New task",
+    "source": "src/features/next-soup/soup-view/empty-states.tsx"
+  },
+  {
+    "text": "New view",
+    "source": "src/features/database/components/database-toolbar.tsx"
+  },
+  {
+    "text": "Next message",
+    "source": "src/features/channel/Channel/create-channel-hotkeys.ts"
+  },
+  {
+    "text": "Next tab at the top of the pane you are in. In a field, an editor or on a button, Tab moves focus as usual",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Next week",
+    "source": "src/features/reminders/reminder-schedule.ts"
+  },
+  {
+    "text": "No items to show",
+    "source": "src/features/next-soup/soup-view/empty-states.tsx"
+  },
+  {
+    "text": "No preview available for",
+    "source": "src/features/block-unknown/component/UnknownContent.tsx"
+  },
+  {
+    "text": "Noise",
+    "source": "src/lib/core/component/AI/component/tool/SetSenderPolicy.tsx"
+  },
+  {
+    "text": "Not Started",
+    "source": "src/features/next-soup/core/search-options.ts"
+  },
+  {
+    "text": "Not connected",
+    "source": "src/features/settings/connections/leftover-row.tsx"
+  },
+  {
+    "text": "Not in any channels yet",
+    "source": "src/features/settings/BotSettingsList.tsx"
+  },
+  {
+    "text": "Not on your calendar.",
+    "source": "src/features/email-message/components/calendar-invite-card.tsx"
+  },
+  {
+    "text": "Not set",
+    "source": "src/features/next-soup/soup-view/soup-view-context.tsx"
+  },
+  {
+    "text": "Notifications",
+    "source": "src/features/block-md/component/sidepanel/MarkdownSidePanelSections.tsx"
+  },
+  {
+    "text": "Numbered list",
+    "source": "src/features/channel/Input/FormatButtons.tsx"
+  },
+  {
+    "text": "Off",
+    "source": "src/features/block-fig/core/design-system.ts"
+  },
+  {
+    "text": "Older",
+    "source": "src/features/soup/collection/date-buckets.ts"
+  },
+  {
+    "text": "Only @macro.com accounts can set the system status.",
+    "source": "src/features/system-status/views/SystemStatusDashboard.tsx"
+  },
+  {
+    "text": "Only people with access",
+    "source": "src/lib/core/component/TopBar/linkShare.ts"
+  },
+  {
+    "text": "Open",
+    "source": "src/features/whatsapp-linked/components/chat-list.tsx"
+  },
+  {
+    "text": "Open filter menu",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Open item in a new split",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Open item in current split",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Open item in place of the preview",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Open pull requests",
+    "source": "src/features/settings/components/coding-preferences-setting.tsx"
+  },
+  {
+    "text": "Open settings panel",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Open the command menu",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Open the create menu",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Organization",
+    "source": "src/lib/core/constant/SettingsState.tsx"
+  },
+  {
+    "text": "Overview",
+    "source": "src/features/routines/components/routine-editor.tsx"
+  },
+  {
+    "text": "Owner",
+    "source": "src/components/app/side-panel/EntityMetadata.tsx"
+  },
+  {
+    "text": "Pair your computer so Macro agents run on Claude Code, Codex, OpenCode, OpenClaw, or Hermes there, with each session streamed into Macro.",
+    "source": "src/features/settings/connections/integration-items.tsx"
+  },
+  {
+    "text": "Participants",
+    "source": "src/features/channel/Channel/channel-tabs.ts"
+  },
+  {
+    "text": "People",
+    "source": "src/components/app/GlobalHotkeys.tsx"
+  },
+  {
+    "text": "Personal",
+    "source": "src/features/next-soup/filters/inbox-filters.ts"
+  },
+  {
+    "text": "Personal signup links for prospects. Each one is good for 48 hours and gives the recipient their first month of Pro free.",
+    "source": "src/features/gtm-invite/InviteLinksPortal.tsx"
+  },
+  {
+    "text": "Preselect a GitHub repository for new coding conversations on this device. Auto-detect chooses from your prompt and recent work.",
+    "source": "src/features/settings/DefaultRepository.tsx"
+  },
+  {
+    "text": "Preview",
+    "source": "src/features/block-psd/components/dialogs.tsx"
+  },
+  {
+    "text": "Preview item",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Previous message",
+    "source": "src/features/channel/Channel/create-channel-hotkeys.ts"
+  },
+  {
+    "text": "Previous tab at the top of the pane",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Primary",
+    "source": "src/features/settings/Email.tsx"
+  },
+  {
+    "text": "Priority",
+    "source": "src/features/next-soup/soup-view/views/tasks/task-grid-template.ts"
+  },
+  {
+    "text": "Private",
+    "source": "src/features/channel/CreateChannelModal.tsx"
+  },
+  {
+    "text": "Profile",
+    "source": "src/features/channel/Bots/BotDetailPage.tsx"
+  },
+  {
+    "text": "Project",
+    "source": "src/features/database/components/database-mention-label.tsx"
+  },
+  {
+    "text": "Project actions",
+    "source": "src/features/projects/views/shared/project-title-parts.tsx"
+  },
+  {
+    "text": "Projects",
+    "source": "src/features/channel/Attachments/ChannelAttachmentEntitySection.tsx"
+  },
+  {
+    "text": "Providers and machines your agents can run on.",
+    "source": "src/features/settings/Harness.tsx"
+  },
+  {
+    "text": "Pull requests",
+    "source": "src/components/icon/system/IconSystemGallery.tsx"
+  },
+  {
+    "text": "Quote",
+    "source": "src/features/block-fig/core/shortcuts.ts"
+  },
+  {
+    "text": "Rain",
+    "source": "src/features/theme/themes/rain.ts"
+  },
+  {
+    "text": "Recent",
+    "source": "src/features/next-soup/route-views.tsx"
+  },
+  {
+    "text": "Redo",
+    "source": "src/features/block-psd/views/psd-editor.tsx"
+  },
+  {
+    "text": "Reloads credits for your entire team.",
+    "source": "src/features/usage/views/usage-settings.tsx"
+  },
+  {
+    "text": "Remind me",
+    "source": "src/features/reminders/components/email-reminder-form.tsx"
+  },
+  {
+    "text": "Remove",
+    "source": "src/features/channel/CreateChannelModal.tsx"
+  },
+  {
+    "text": "Rename",
+    "source": "src/features/database/components/database-table.tsx"
+  },
+  {
+    "text": "Reply",
+    "source": "src/components/diff-view/comments/CommentThread.tsx"
+  },
+  {
+    "text": "Routines",
+    "source": "src/features/settings/SettingsTabContent.tsx"
+  },
+  {
+    "text": "Run now",
+    "source": "src/features/agent-cards/components/routine-card.tsx"
+  },
+  {
+    "text": "Runs stay in this routine’s history unless shown.",
+    "source": "src/features/routines/views/routine-sections.tsx"
+  },
+  {
+    "text": "SSO/SAML, signed DPA, security and IT reviews",
+    "source": "src/features/paywall/plans.ts"
+  },
+  {
+    "text": "Save",
+    "source": "src/features/database/components/formula-editor.tsx"
+  },
+  {
+    "text": "Saved invitation. Open the original email or invitation attachment for more options.",
+    "source": "src/features/email-message/components/calendar-invite-card.tsx"
+  },
+  {
+    "text": "Scroll down a page",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Scroll up a page",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Search",
+    "source": "src/components/view-shell/ViewSidebar.tsx"
+  },
+  {
+    "text": "Search across messages, documents, tasks, and more.",
+    "source": "src/features/next-soup/soup-view/empty-states.tsx"
+  },
+  {
+    "text": "Search chats and contacts",
+    "source": "src/features/whatsapp-linked/views/whatsapp-page.tsx"
+  },
+  {
+    "text": "Search companies",
+    "source": "src/features/crm/views/crm-workspace.tsx"
+  },
+  {
+    "text": "Search email",
+    "source": "src/features/email-view/use-email-search-hotkeys.ts"
+  },
+  {
+    "text": "Search files",
+    "source": "src/features/drive-view/views/drive-header.tsx"
+  },
+  {
+    "text": "Search in current view",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Search projects",
+    "source": "src/features/projects/views/project-assignment.tsx"
+  },
+  {
+    "text": "See when recipients open messages you send.",
+    "source": "src/features/settings/email-settings.tsx"
+  },
+  {
+    "text": "Select down",
+    "source": "src/features/next-soup/soup-view/use-soup-navigation-hotkeys.ts"
+  },
+  {
+    "text": "Select items",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Select up",
+    "source": "src/features/next-soup/soup-view/use-soup-navigation-hotkeys.ts"
+  },
+  {
+    "text": "Send",
+    "source": "src/components/ui/components/SendButton.tsx"
+  },
+  {
+    "text": "Set up",
+    "source": "src/features/settings/components/agent-setup-strips.tsx"
+  },
+  {
+    "text": "Settings",
+    "source": "src/components/icon/system/IconSystemGallery.tsx"
+  },
+  {
+    "text": "Share",
+    "source": "src/components/app/ResponsiveBlockToolbar.tsx"
+  },
+  {
+    "text": "Share with teammates",
+    "source": "src/features/calendar-team/components/team-sharing-settings.tsx"
+  },
+  {
+    "text": "Shared with your team or private to you.",
+    "source": "src/features/settings/Agents.tsx"
+  },
+  {
+    "text": "Sharing",
+    "source": "src/features/channel/channel-invite-button.tsx"
+  },
+  {
+    "text": "Show",
+    "source": "src/components/ui/components/Avatar.tsx"
+  },
+  {
+    "text": "Show details",
+    "source": "src/components/app/side-panel/SidePanel.tsx"
+  },
+  {
+    "text": "Show more",
+    "source": "src/features/channel/Message/context.ts"
+  },
+  {
+    "text": "Show or hide the reading pane",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Show runs in Home and Agents",
+    "source": "src/features/routines/views/routine-sections.tsx"
+  },
+  {
+    "text": "Show shortcuts for the current view",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Show team out of office on the calendar",
+    "source": "src/features/calendar-view/components/CalendarSidebar.tsx"
+  },
+  {
+    "text": "Sidebar",
+    "source": "src/components/view-shell/NavigationSheet.tsx"
+  },
+  {
+    "text": "Signal",
+    "source": "src/features/next-soup/filters/inbox-filters.ts"
+  },
+  {
+    "text": "Signature",
+    "source": "src/features/block-pdf/component/MarkupToolbar.tsx"
+  },
+  {
+    "text": "Sort",
+    "source": "src/features/database/components/database-editor-toolbar.tsx"
+  },
+  {
+    "text": "Splits",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Spotlight split",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Spreadsheet",
+    "source": "src/features/drive-view/filters/use-drive-filters.tsx"
+  },
+  {
+    "text": "Stage requirements",
+    "source": "src/features/crm/pipeline-adapter.tsx"
+  },
+  {
+    "text": "Star or unstar",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Steps",
+    "source": "src/features/agent-activity/components/activity-rows.tsx"
+  },
+  {
+    "text": "Steps and AI act with the owner’s access.",
+    "source": "src/features/routines/views/routine-detail.tsx"
+  },
+  {
+    "text": "Steps and AI act with your access.",
+    "source": "src/features/routines/views/routine-new.tsx"
+  },
+  {
+    "text": "Strikethrough",
+    "source": "src/features/channel/Input/FormatButtons.tsx"
+  },
+  {
+    "text": "Sum",
+    "source": "src/features/database/components/database-table-summary.tsx"
+  },
+  {
+    "text": "Sun",
+    "source": "src/lib/core/util/dateSearch/presets.ts"
+  },
+  {
+    "text": "Sunday",
+    "source": "src/features/notification-sounds/core/quiet-hours.ts"
+  },
+  {
+    "text": "Sync Outlook.com or Microsoft 365 inboxes into Email and Calendar.",
+    "source": "src/features/settings/connections/integration-items.tsx"
+  },
+  {
+    "text": "Sync a Gmail or Google Workspace inbox into Macro Email.",
+    "source": "src/features/settings/Email.tsx"
+  },
+  {
+    "text": "Sync an Outlook.com or Microsoft 365 inbox into Macro Email.",
+    "source": "src/features/settings/Email.tsx"
+  },
+  {
+    "text": "Task",
+    "source": "src/features/channel/Message/ActionMenu.tsx"
+  },
+  {
+    "text": "Task location",
+    "source": "src/components/entity-detail/EntityDetailTopBar.tsx"
+  },
+  {
+    "text": "Tasks",
+    "source": "src/components/app/GlobalHotkeys.tsx"
+  },
+  {
+    "text": "Team members with the link",
+    "source": "src/lib/core/component/AI/component/tool/EntityLifecycle.tsx"
+  },
+  {
+    "text": "Teammates see when you are busy, not what.",
+    "source": "src/features/calendar-team/components/team-sharing-settings.tsx"
+  },
+  {
+    "text": "Templates",
+    "source": "src/features/routines/components/routine-start.tsx"
+  },
+  {
+    "text": "Text color",
+    "source": "src/features/settings/SignatureEditor.tsx"
+  },
+  {
+    "text": "The Stage options on companies. New pipelines start with these stages.",
+    "source": "src/features/crm/views/crm-settings.tsx"
+  },
+  {
+    "text": "The link-sharing scope newly shared items start with. None means link sharing starts off.",
+    "source": "src/features/settings/TeamGeneral.tsx"
+  },
+  {
+    "text": "Then… say what should happen next",
+    "source": "src/features/routines/components/routine-add-step.tsx"
+  },
+  {
+    "text": "These team exclusions stop email contributions and hide matching CRM email threads. Companies, people, and their archive state stay unchanged.",
+    "source": "src/features/crm/views/email-sync-settings.tsx"
+  },
+  {
+    "text": "This afternoon",
+    "source": "src/features/home/queries/home-date-buckets.ts"
+  },
+  {
+    "text": "This channel invitation is invalid or no longer available.",
+    "source": "src/features/channel-invitations/ChannelInviteAcceptance.tsx"
+  },
+  {
+    "text": "This evening",
+    "source": "src/features/home/queries/home-date-buckets.ts"
+  },
+  {
+    "text": "This invite link appears to be invalid or incomplete.",
+    "source": "src/features/team-invitations/TeamInviteAcceptance.tsx"
+  },
+  {
+    "text": "This is your personal monthly usage limit.",
+    "source": "src/features/usage/views/usage-settings.tsx"
+  },
+  {
+    "text": "This morning",
+    "source": "src/features/home/queries/home-date-buckets.ts"
+  },
+  {
+    "text": "This routine has an unsupported task configuration.",
+    "source": "src/features/routines/views/routine-detail.tsx"
+  },
+  {
+    "text": "Today",
+    "source": "src/components/ui/components/Calendar.tsx"
+  },
+  {
+    "text": "Trigger",
+    "source": "src/features/block-fig/components/prototype-panel.tsx"
+  },
+  {
+    "text": "Try again",
+    "source": "src/features/whatsapp-linked/components/pairing-dialog.tsx"
+  },
+  {
+    "text": "Type",
+    "source": "src/components/ui/components/DeleteDialog.tsx"
+  },
+  {
+    "text": "Undo",
+    "source": "src/features/block-psd/views/psd-editor.tsx"
+  },
+  {
+    "text": "Undo the last action",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Unified List",
+    "source": "src/features/settings/Shortcuts.tsx"
+  },
+  {
+    "text": "Unread",
+    "source": "src/features/channel/Thread/ThreadCollapsedIndicator.tsx"
+  },
+  {
+    "text": "Update your signature on desktop.",
+    "source": "src/features/settings/components/signature-workspace.tsx"
+  },
+  {
+    "text": "Updated",
+    "source": "src/components/entity-detail/DocumentTitleHoverCard.tsx"
+  },
+  {
+    "text": "Urgent",
+    "source": "src/features/next-soup/core/search-options.ts"
+  },
+  {
+    "text": "Usage",
+    "source": "src/features/paywall/AiUsageLimitDialog.tsx"
+  },
+  {
+    "text": "Use",
+    "source": "src/features/block-fig/components/libraries-dialog.tsx"
+  },
+  {
+    "text": "Use a key to call Macro on your behalf. The full secret is shown only at creation.",
+    "source": "src/features/settings/ApiKeys.tsx"
+  },
+  {
+    "text": "Use when … ; not … — agents load this skill for requests it describes",
+    "source": "src/features/block-md/component/SkillDescriptionField.tsx"
+  },
+  {
+    "text": "Use your ChatGPT account to run Codex cloud sessions in Macro.",
+    "source": "src/features/settings/codex/components/CodexConnection.tsx"
+  },
+  {
+    "text": "Use your Cursor subscription to run agents in Macro.",
+    "source": "src/features/settings/components/agent-setup-strips.tsx"
+  },
+  {
+    "text": "Use your Macro workspace from Claude Code, Codex, ChatGPT, Claude.ai, and IDEs through the Macro MCP server.",
+    "source": "src/features/settings/connections/integration-items.tsx"
+  },
+  {
+    "text": "View options",
+    "source": "src/features/next-soup/soup-view/soup-view.tsx"
+  },
+  {
+    "text": "Views",
+    "source": "src/features/database/components/database-toolbar.tsx"
+  },
+  {
+    "text": "Void",
+    "source": "src/features/theme/themes/void.ts"
+  },
+  {
+    "text": "We apologize for the inconvenience. Please try again or contact support.",
+    "source": "src/components/app/FatalError.tsx"
+  },
+  {
+    "text": "We could not load this booking. Keep this private link and try again before making another booking.",
+    "source": "src/features/scheduling/views/booking-receipt-view.tsx"
+  },
+  {
+    "text": "What teammates can see in Macro. Sharing in Google Calendar or Outlook stays the same.",
+    "source": "src/features/calendar-team/components/team-sharing-settings.tsx"
+  },
+  {
+    "text": "What your team is called — shown in invitations and billing.",
+    "source": "src/features/settings/TeamGeneral.tsx"
+  },
+  {
+    "text": "When to use this skill",
+    "source": "src/features/block-md/component/SkillDescriptionField.tsx"
+  },
+  {
+    "text": "While Macro isn't operational, every user sees a banner with the status and your message. Changes reach open apps immediately.",
+    "source": "src/features/system-status/views/SystemStatusDashboard.tsx"
+  },
+  {
+    "text": "Write in Rich text or paste your HTML.",
+    "source": "src/features/settings/components/signature-workspace.tsx"
+  },
+  {
+    "text": "Yesterday",
+    "source": "src/features/whatsapp-linked/core/chat.ts"
+  },
+  {
+    "text": "You",
+    "source": "src/components/app/CollaborationStatusIndicator.tsx"
+  },
+  {
+    "text": "You'll finish sign-in on ChatGPT.",
+    "source": "src/features/settings/codex/components/CodexConnection.tsx"
+  },
+  {
+    "text": "Your agents",
+    "source": "src/features/settings/Agents.tsx"
+  },
+  {
+    "text": "Your current billing period ends on",
+    "source": "src/features/settings/components/billing-settings-view.tsx"
+  },
+  {
+    "text": "as the reference prefix in GitHub, then paste this target URL.",
+    "source": "src/features/settings/TeamGeneral.tsx"
+  },
+  {
+    "text": "header. The secret is shown only once when you create a key.",
+    "source": "src/features/settings/ApiKeys.tsx"
+  },
+  {
+    "text": "now",
+    "source": "src/components/date-time-range/time-range.ts"
+  },
+  {
+    "text": "to jump to anything or run a command.",
+    "source": "src/features/next-soup/soup-view/empty-states.tsx"
+  }
+]
