@@ -61,6 +61,23 @@ defineRoutes('email', (r) => {
       return {};
     return invitationResolutions(ctx, thread);
   });
+  // Onboarding ranks the people to invite by how much mail each domain sent.
+  r.post('/email/senders/domain-counts', async (ctx) => {
+    const body = await ctx.json<{ domains?: string[] }>();
+    const received = ctx.store.session.userId
+      ? emailTables(ctx.store).messages.list((row) => !row.isSent && !row.isDraft)
+      : [];
+    return {
+      counts: (body?.domains ?? []).map((domain) => ({
+        domain,
+        messageCount: received.filter((message) =>
+          (message.from?.email ?? '')
+            .toLowerCase()
+            .endsWith(`@${domain.toLowerCase()}`)
+        ).length,
+      })),
+    };
+  });
   r.get('/email/attachments/:id', (ctx) => {
     const db = emailTables(ctx.store);
     for (const m of db.messages.list()) {
