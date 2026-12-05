@@ -38,6 +38,12 @@ DSS's `external_chat_changed` gateway events (`{scope:"chats"}` for the
 account's chat list, `{scope:"chat", chatId}` for one chat) refresh the lists;
 without one, External re-fetches once ~3 s after opening.
 
+## Offline demo
+
+The demo opens with a linked sample WhatsApp account and populated chats.
+**Slack · Demo** links to sample imported conversations in Channels. Both use
+fictional participants and local demo data.
+
 ## WhatsApp page states
 
 | State | What shows |

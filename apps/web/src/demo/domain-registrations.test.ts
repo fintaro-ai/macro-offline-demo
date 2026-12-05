@@ -1,27 +1,27 @@
-import { executeDemoGraphql } from './graphql/executor';
-import { handleDemoRequest } from './runtime/router';
-import { setDemoStore } from './store/current';
-import { DOCS_TABLES } from './handlers/documents-editors/model';
-import { channelEntity } from './handlers/channels-calls-notifications/entities';
-import { DemoStore } from './store/store';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { executeDemoGraphql } from './graphql/executor';
 import { loadDemoDomains } from './handlers';
+import { channelEntity } from './handlers/channels-calls-notifications/entities';
 import {
-  COMMS_TABLES,
   type ChannelRow,
+  COMMS_TABLES,
   type MessageRow,
 } from './handlers/channels-calls-notifications/model';
-import { TPD, SYS } from './handlers/tasks-projects-databases/model';
+import { DOCS_TABLES } from './handlers/documents-editors/model';
+import { SYS, TPD } from './handlers/tasks-projects-databases/model';
 import {
-  referenceIds,
   type PropsRow,
+  referenceIds,
 } from './handlers/tasks-projects-databases/properties';
 import type { TaskRow } from './handlers/tasks-projects-databases/tasks';
-import { listDemoRoutes } from './runtime/router';
+import { handleDemoRequest, listDemoRoutes } from './runtime/router';
 import { loadDemoSeeds, seedWorld } from './seed';
 import { SEED_CHANNELS } from './seed/channels-calls-notifications/channels';
+import { SLACK_DEMO_CHANNELS } from './seed/channels-calls-notifications/slack';
 import { PROJECTS, TASKS } from './seed/tasks-projects-databases/work';
+import { setDemoStore } from './store/current';
 import { ids } from './store/ids';
+import { DemoStore } from './store/store';
 
 describe('channel and task domain registration', () => {
   beforeAll(async () => {
@@ -41,6 +41,71 @@ describe('channel and task domain registration', () => {
     expect(owners.has('channels-calls-notifications')).toBe(true);
     expect(owners.has('tasks-projects-databases')).toBe(true);
   });
+
+  it.each(['de', 'en'] as const)(
+    'opens populated WhatsApp and Slack demo conversations in %s',
+    async (locale) => {
+      const store = new DemoStore(locale);
+      const world = seedWorld(locale, new Date('2026-11-29T12:30:00Z'));
+      await store.load({
+        locale,
+        version: world.version,
+        seed: () => world,
+        hooks: [],
+      });
+      setDemoStore(store);
+
+      const get = (path: string) =>
+        handleDemoRequest(new Request(`https://demo.invalid/dss${path}`));
+      const list = await get('/external-chats');
+      expect(list.status).toBe(200);
+      const chats = await list.json();
+      expect(chats).toHaveLength(8);
+      const chatId = ids.uuid('external-chat:vor-ort-uebergabe');
+      expect(chats).toContainEqual(
+        expect.objectContaining({
+          id: chatId,
+          provider: 'whatsapp',
+          unreadCount: 2,
+        })
+      );
+
+      const linked = await get('/whatsapp/chats');
+      expect(linked.status).toBe(200);
+      expect((await linked.json()).chats).toContainEqual(
+        expect.objectContaining({ added: { id: chatId } })
+      );
+
+      const chat = await get(`/external-chats/${chatId}`);
+      expect(chat.status).toBe(200);
+      expect(await chat.json()).toMatchObject({
+        sendingIdentity: expect.stringMatching(/@s\.whatsapp\.net$/),
+        members: { participants: expect.any(Array) },
+      });
+
+      const history = await get(`/external-chats/${chatId}/messages`);
+      expect(history.status).toBe(200);
+      expect((await history.json()).messages[0]).toMatchObject({
+        body: expect.stringContaining(
+          locale === 'de' ? 'Abholungen' : 'pickups'
+        ),
+      });
+
+      const slackId = ids.uuid('channel:slack-release-koordination');
+      const slack = await get(`/channels/${slackId}`);
+      expect(slack.status).toBe(200);
+      const messages = store.table<MessageRow>(COMMS_TABLES.messages);
+      const reply = messages.get(
+        ids.uuid('channel:slack-release-koordination:message:release-reply')
+      );
+      expect(reply?.content).toContain(
+        locale === 'de' ? 'mobile Ansicht' : 'check mobile'
+      );
+      expect(reply?.threadId).toBe(
+        ids.uuid('channel:slack-release-koordination:message:release-check')
+      );
+    }
+  );
 
   it('projects an unnamed DM with the names of its actual participants', async () => {
     const store = new DemoStore('de');
@@ -115,7 +180,9 @@ describe('channel and task domain registration', () => {
       const messages = Object.values(
         world.tables[COMMS_TABLES.messages]!
       ) as MessageRow[];
-      expect(Object.keys(channels)).toHaveLength(SEED_CHANNELS.length);
+      expect(Object.keys(channels)).toHaveLength(
+        SEED_CHANNELS.length + SLACK_DEMO_CHANNELS.length
+      );
       const first = SEED_CHANNELS[0]!;
       expect(channels[ids.uuid(`channel:${first.key}`)]?.name).toBe(
         first.name![locale]

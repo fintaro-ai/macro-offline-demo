@@ -17,6 +17,8 @@ import {
   SEED_SECTIONS,
   type SeedMessage,
 } from './channels-calls-notifications/channels';
+import { seedExternal } from './channels-calls-notifications/external';
+import { SLACK_DEMO_CHANNELS } from './channels-calls-notifications/slack';
 import { DOC_KEYS_KV } from './documents-editors/rows';
 import { registerSeed, type DemoSeedContext } from './registry';
 
@@ -52,7 +54,7 @@ registerSeed(
     >;
     const docs = world.tables[DOCUMENTS_TABLE] as
       Record<string, DemoDocumentRow> | undefined;
-    for (const seed of SEED_CHANNELS) {
+    for (const seed of [...SEED_CHANNELS, ...SLACK_DEMO_CHANNELS]) {
       const id = ctx.ids.uuid(`channel:${seed.key}`);
       const owner = user(seed.owner);
       const members =
@@ -177,6 +179,7 @@ registerSeed(
         notifications[notification.id] = notification;
       }
     }
+    seedExternal(world, ctx);
     const sections = (world.tables[COMMS_TABLES.sections] ??= {});
     for (const [sortOrder, seed] of SEED_SECTIONS.entries()) {
       const id = ctx.ids.uuid('section:' + seed.key);
@@ -189,5 +192,5 @@ registerSeed(
       } satisfies SectionRow;
     }
   },
-  { order: 160, version: 3 }
+  { order: 160, version: 4 }
 );

@@ -115,10 +115,60 @@ const CHATS: ChatSpec[] = [
   },
 ];
 
+const contacts = new Map(
+  CHATS.flatMap(({ members }) => members.map((member) => [member.key, member] as const))
+);
+
+function contact(key: string) {
+  const member = contacts.get(key);
+  if (!member) throw new Error(`Unknown WhatsApp demo contact: ${key}`);
+  return member;
+}
+
+const EXTRA_CHATS: ChatSpec[] = [
+  {
+    key: 'vor-ort-uebergabe',
+    kind: 'group',
+    name: { de: 'Vor-Ort-Service – Übergabe', en: 'Field service – handover' },
+    community: { de: 'Alpenblick Service', en: 'Alpenblick Service' },
+    members: [ME, contact('hannes'), contact('markus')],
+    unread: 2,
+    messages: [
+      ['me', 'd-1 16:00', { de: 'Die Checkliste für die Übergabe ist fertig. Bitte nächstes Mal auch die Seriennummer am Gerät abgleichen.', en: 'The handover checklist is ready. Next time, please also verify the serial number on the device.' }],
+      ['hannes', 'm-38', { de: 'Das Leihgerät ist zurück im Lager. Die Seriennummer stimmt mit der Liste überein.', en: 'The loan unit is back in stock. Its serial number matches the list.' }],
+      ['markus', 'm-36', { de: 'Danke! Ich übernehme die restlichen Abholungen am Nachmittag.', en: 'Thanks! I will handle the remaining pickups this afternoon.' }],
+    ],
+  },
+  {
+    key: 'techniker-tobias',
+    kind: 'direct',
+    name: { de: 'Tobias Schmid', en: 'Tobias Schmid' },
+    members: [ME, contact('tobias')],
+    unread: 1,
+    messages: [
+      ['tobias', 'd-1 11:10', { de: 'Zwei Tablets für die Einweisung sind vor Ort. Eines braucht noch ein Ladegerät.', en: 'Two tablets are on site for the training. One still needs a charger.' }],
+      ['me', 'd-1 11:20', { de: 'Ich lege ein Ersatzladegerät zur Abholung bereit.', en: 'I will set a spare charger aside for pickup.' }],
+      ['tobias', 'm-31', { de: 'Abgeholt, danke! Beide Tablets sind für die Einweisung einsatzbereit.', en: 'Picked it up, thanks! Both tablets are ready for training.' }],
+    ],
+  },
+  {
+    key: 'messebau-jens',
+    kind: 'direct',
+    name: { de: 'Jens Albers (Messebau Nord)', en: 'Jens Albers (Messebau Nord)' },
+    members: [ME, contact('jens')],
+    unread: 0,
+    messages: [
+      ['jens', 'd-1 13:06', { de: 'Für die Anlieferung gibt es ein separates Zeitfenster. Sind eure Transportkisten beschriftet?', en: 'There is a separate delivery window. Are your transport crates labelled?' }],
+      ['me', 'd-1 13:22', { de: 'Ja, alle vier Kisten tragen die Standnummer. Ich bringe noch zwei Ersatzetiketten mit.', en: 'Yes, all four crates have the booth number. I will bring two spare labels.' }],
+      ['jens', 'd-1 13:25', { de: 'Perfekt, dann kann das Team sie direkt zum Stand bringen.', en: 'Perfect, then the team can take them straight to the booth.' }],
+    ],
+  },
+];
+
 export function seedExternal(world: DemoWorld, ctx: DemoSeedContext): void {
   const chats: Record<string, ExternalChatRow> = {};
   const messages: Record<string, ExternalMessageRow> = {};
-  for (const spec of CHATS) {
+  for (const spec of [...CHATS, ...EXTRA_CHATS]) {
     const id = ctx.ids.uuid(`external-chat:${spec.key}`);
     let last: string | null = null;
     spec.messages.forEach(([from, at, text, kind], index) => {
