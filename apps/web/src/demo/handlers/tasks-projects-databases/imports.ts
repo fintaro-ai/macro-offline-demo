@@ -18,7 +18,8 @@ import { scheduleDemoEvent } from '../../runtime/timing';
 import { emitGateway } from '../../runtime/ws/gateway';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
-import { asArray, isRecord, OWNER, SYS, TPD, TPD_KV, viewerId } from './model';
+import { teamOf } from '../auth/model';
+import { asArray, OWNER, SYS, TPD, TPD_KV, viewerId } from './model';
 import { V } from './properties';
 import { createTask } from './tasks-rest';
 import { PROPERTY_OPTION_IDS } from '@property/constants';
@@ -295,7 +296,7 @@ defineSharedRoutes('dss', (r) => {
     const source = body.source;
     const job: SlackJob = {
       id: ids.fresh(),
-      teamId: ctx.query.get('team_id'),
+      teamId: teamOf(ctx.store, viewerId(ctx))?.id ?? null,
       status: 'uploading',
       createdAt: now,
       updatedAt: now,
@@ -344,7 +345,12 @@ defineSharedRoutes('dss', (r) => {
       if (done) {
         emitGateway({
           type: 'slack_import_updated',
-          data: { teamId: done.teamId, jobId: id, status: 'completed' },
+          data: {
+            teamId: done.teamId,
+            jobId: id,
+            revision: done.revision,
+            status: 'completed',
+          },
         });
       }
     });

@@ -4,23 +4,21 @@
  * actions (merge, draft, close/reopen) and task links. All repositories,
  * people and bots are fictional.
  */
-import {
-  registerSoupEntity,
-  type SoupEntity,
-} from '../../graphql/soup/entities';
+import { registerSoupEntity, type SoupEntity } from '../../graphql/soup/entities';
 import { bytes, status, text } from '../../runtime/reply';
 import { defineExternalRoutes, defineRoutes } from '../../runtime/router';
-import { initialsAvatar } from '../../seed/avatars';
 import { DEMO_PEOPLE } from '../../seed/world';
+import { initialsAvatar } from '../../seed/avatars';
 import type { DemoStore } from '../../store/store';
 import { recordActivity } from './activity';
 import { asArray, isRecord, OWNER, viewerId } from './model';
-import { GITHUB_PEOPLE, REPOSITORIES, VIEWER_GITHUB_ID } from './reviews-ids';
 import {
   type PullRequestRow,
   pullRequestsTable,
   setGithubPullRequestMapper,
 } from './reviews-model';
+
+import { GITHUB_PEOPLE, REPOSITORIES, VIEWER_GITHUB_ID } from './reviews-ids';
 
 export { GITHUB_PEOPLE, REPOSITORIES, VIEWER_GITHUB_ID };
 
@@ -30,10 +28,8 @@ function person(key: string) {
 }
 
 function reviewDecision(pr: PullRequestRow) {
-  if (pr.reviews.some((review) => review.state === 'changes_requested'))
-    return 'changes_requested';
-  if (pr.reviews.some((review) => review.state === 'approved'))
-    return 'approved';
+  if (pr.reviews.some((review) => review.state === 'changes_requested')) return 'changes_requested';
+  if (pr.reviews.some((review) => review.state === 'approved')) return 'approved';
   return pr.reviewerKeys.length ? 'review_required' : null;
 }
 
@@ -119,9 +115,7 @@ export function enrichedMetadata(pr: PullRequestRow) {
     comments: comments(pr),
     assignees: pr.assigneeKeys.map(person),
     requestedReviewers: pr.reviewerKeys.map(person),
-    requestedReviewerGithubUserIds: pr.reviewerKeys.map(
-      (key) => person(key).githubUserId
-    ),
+    requestedReviewerGithubUserIds: pr.reviewerKeys.map((key) => person(key).githubUserId),
     reviews: reviews(pr),
     reviewDecision: reviewDecision(pr),
     participantGithubUserIds: [...participants],
@@ -153,9 +147,7 @@ function storedPullRequest(pr: PullRequestRow) {
     authorLogin: author.login,
     assignees: pr.assigneeKeys.map(person),
     requestedReviewers: pr.reviewerKeys.map(person),
-    requestedReviewerGithubUserIds: pr.reviewerKeys.map(
-      (key) => person(key).githubUserId
-    ),
+    requestedReviewerGithubUserIds: pr.reviewerKeys.map((key) => person(key).githubUserId),
     reviews: reviews(pr),
     reviewDecision: reviewDecision(pr),
     checks: checkRuns(pr),
@@ -175,8 +167,7 @@ function storedPullRequest(pr: PullRequestRow) {
 
 function shaOf(pr: PullRequestRow, side: string) {
   let hash = 0;
-  for (const char of `${pr.githubKey}:${side}`)
-    hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
+  for (const char of `${pr.githubKey}:${side}`) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
   return hash.toString(16).padStart(8, '0').repeat(5);
 }
 
@@ -214,21 +205,11 @@ function toEntity(pr: PullRequestRow, viewer: string): SoupEntity {
     sourceMetadata: enrichedMetadata(pr),
     createdAt: pr.createdAt,
     updatedAt: pr.updatedAt,
-    metadata: {
-      ownerId: viewer,
-      ownerType: 'USER',
-      createdAt: pr.createdAt,
-      updatedAt: pr.updatedAt,
-      viewedAt: null,
-      deletedAt: null,
-    },
+    metadata: { ownerId: viewer, ownerType: 'USER', createdAt: pr.createdAt, updatedAt: pr.updatedAt, viewedAt: null, deletedAt: null },
     properties: [],
     notifications: [],
     isFavorited: false,
-    viewerPermission: {
-      __typename: 'GraphqlAccessLevelPermission',
-      accessLevel: 'VIEW',
-    },
+    viewerPermission: { __typename: 'GraphqlAccessLevelPermission', accessLevel: 'VIEW' },
     activity: [],
     frecencyScore: null,
     cacheProjection: null,
@@ -256,18 +237,11 @@ function prLiteral(pr: PullRequestRow, key: string, value: unknown): boolean {
     case 'assignee':
       return meta.assignees.some((entry) => entry.githubUserId === value);
     case 'label':
-      return pr.labels.some(
-        (label) => label.name.toLowerCase() === String(value).toLowerCase()
-      );
+      return pr.labels.some((label) => label.name.toLowerCase() === String(value).toLowerCase());
     case 'reviewRequested':
-      return (
-        meta.requestedReviewerGithubUserIds.includes(String(value)) &&
-        !meta.reviews.some((review) => review.reviewerGithubUserId === value)
-      );
+      return meta.requestedReviewerGithubUserIds.includes(String(value)) && !meta.reviews.some((review) => review.reviewerGithubUserId === value);
     case 'reviewedBy':
-      return meta.reviews.some(
-        (review) => review.reviewerGithubUserId === value
-      );
+      return meta.reviews.some((review) => review.reviewerGithubUserId === value);
     case 'involves':
       return involves(pr, String(value));
     case 'draft':
@@ -275,14 +249,7 @@ function prLiteral(pr: PullRequestRow, key: string, value: unknown): boolean {
     case 'reviewStatus': {
       const decision = meta.reviewDecision;
       return (
-        (
-          {
-            NONE: decision === null,
-            REQUIRED: decision === 'review_required',
-            APPROVED: decision === 'approved',
-            CHANGES_REQUESTED: decision === 'changes_requested',
-          } as Record<string, boolean>
-        )[String(value)] ?? true
+        ({ NONE: decision === null, REQUIRED: decision === 'review_required', APPROVED: decision === 'approved', CHANGES_REQUESTED: decision === 'changes_requested' } as Record<string, boolean>)[String(value)] ?? true
       );
     }
     default:
@@ -290,24 +257,15 @@ function prLiteral(pr: PullRequestRow, key: string, value: unknown): boolean {
   }
 }
 
-type Expr = {
-  and?: { left: Expr; right: Expr } | null;
-  or?: { left: Expr; right: Expr } | null;
-  not?: Expr | null;
-  literal?: Record<string, unknown> | null;
-};
+type Expr = { and?: { left: Expr; right: Expr } | null; or?: { left: Expr; right: Expr } | null; not?: Expr | null; literal?: Record<string, unknown> | null };
 
 function evaluate(expr: Expr | null | undefined, pr: PullRequestRow): boolean {
   if (!expr) return true;
-  if (expr.and)
-    return evaluate(expr.and.left, pr) && evaluate(expr.and.right, pr);
+  if (expr.and) return evaluate(expr.and.left, pr) && evaluate(expr.and.right, pr);
   if (expr.or) return evaluate(expr.or.left, pr) || evaluate(expr.or.right, pr);
   if (expr.not) return !evaluate(expr.not, pr);
   if (expr.literal) {
-    const [key, value] =
-      Object.entries(expr.literal).find(
-        ([, entry]) => entry !== null && entry !== undefined
-      ) ?? [];
+    const [key, value] = Object.entries(expr.literal).find(([, entry]) => entry !== null && entry !== undefined) ?? [];
     return key === undefined ? true : prLiteral(pr, key, value);
   }
   return true;
@@ -320,12 +278,9 @@ registerSoupEntity(
     list: (context) =>
       pullRequestsTable(context.store)
         .list()
-        .map((pr) =>
-          Object.assign(toEntity(pr, context.viewerId), { __pr: pr })
-        ),
+        .map((pr) => Object.assign(toEntity(pr, context.viewerId), { __pr: pr })),
     literals: {
-      foreignEntitySource: (entity, value) =>
-        entity.foreignEntitySource === value,
+      foreignEntitySource: (entity, value) => entity.foreignEntitySource === value,
       foreignEntityId: (entity, value) => entity.foreignEntityId === value,
       includesMe: (entity, value) => {
         const pr = prOf(entity);
@@ -335,10 +290,7 @@ registerSoupEntity(
     matches: (entity, filters) => {
       const pr = prOf(entity);
       if (!pr || !isRecord(filters)) return true;
-      return evaluate(
-        filters.githubPullRequestFilter as Expr | null | undefined,
-        pr
-      );
+      return evaluate(filters.githubPullRequestFilter as Expr | null | undefined, pr);
     },
   },
   { owner: OWNER }
@@ -367,29 +319,17 @@ defineRoutes(
       const prs = pullRequestsTable(ctx.store).list();
       const count = <T extends string>(values: T[]) => {
         const counts = new Map<T, number>();
-        for (const value of values)
-          counts.set(value, (counts.get(value) ?? 0) + 1);
+        for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
         return [...counts.entries()].sort((a, b) => b[1] - a[1]);
       };
       return {
-        repositories: count(
-          prs.map((pr) => `${pr.repositoryId}|${pr.owner}/${pr.repo}`)
-        ).map(([key, n]) => {
+        repositories: count(prs.map((pr) => `${pr.repositoryId}|${pr.owner}/${pr.repo}`)).map(([key, n]) => {
           const [repositoryId, repository] = key.split('|');
           return { repositoryId, repository, count: n };
         }),
-        authors: count(prs.map((pr) => pr.authorKey)).map(([key, n]) => ({
-          ...person(key),
-          count: n,
-        })),
-        assignees: count(prs.flatMap((pr) => pr.assigneeKeys)).map(
-          ([key, n]) => ({ ...person(key), count: n })
-        ),
-        labels: count(
-          prs.flatMap((pr) =>
-            pr.labels.map((label) => `${label.name}|${label.color}`)
-          )
-        ).map(([key, n]) => {
+        authors: count(prs.map((pr) => pr.authorKey)).map(([key, n]) => ({ ...person(key), count: n })),
+        assignees: count(prs.flatMap((pr) => pr.assigneeKeys)).map(([key, n]) => ({ ...person(key), count: n })),
+        labels: count(prs.flatMap((pr) => pr.labels.map((label) => `${label.name}|${label.color}`))).map(([key, n]) => {
           const [name, color] = key.split('|');
           return { name, color, count: n };
         }),
@@ -398,21 +338,14 @@ defineRoutes(
 
     r.get('/github_pull_requests/:id', (ctx) => {
       const pr = pullRequestsTable(ctx.store).get(ctx.params.id ?? '');
-      return pr
-        ? storedPullRequest(pr)
-        : status(404, { message: 'Pull request not found' });
+      return pr ? storedPullRequest(pr) : status(404, { message: 'Pull request not found' });
     });
 
     r.get('/github_pull_requests/:id/changes', (ctx) => {
       const pr = pullRequestsTable(ctx.store).get(ctx.params.id ?? '');
       if (!pr) return status(404, { message: 'Pull request not found' });
       if (!pr.files.length) {
-        return {
-          error:
-            ctx.locale === 'de'
-              ? 'Für diesen Pull Request liegen keine Änderungen vor.'
-              : 'This pull request has no changes.',
-        };
+        return { error: ctx.locale === 'de' ? 'Für diesen Pull Request liegen keine Änderungen vor.' : 'This pull request has no changes.' };
       }
       return {
         changeset: {
@@ -440,25 +373,19 @@ defineRoutes(
 
     r.get('/github_pull_requests/:id/changes/patch', (ctx) => {
       const pr = pullRequestsTable(ctx.store).get(ctx.params.id ?? '');
-      return pr
-        ? { patch: unifiedPatch(pr) }
-        : status(404, { message: 'Pull request not found' });
+      return pr ? { patch: unifiedPatch(pr) } : status(404, { message: 'Pull request not found' });
     });
 
     r.get('/foreign_entity/by_source/:source/*rest', (ctx) => {
       const key = ctx.params.rest ?? '';
-      const pr = pullRequestsTable(ctx.store).list(
-        (candidate) => candidate.githubKey === key
-      )[0];
+      const pr = pullRequestsTable(ctx.store).list((candidate) => candidate.githubKey === key)[0];
       if (!pr) return status(404, { message: 'not found' });
       return foreignEntity(pr, viewerId(ctx));
     });
 
     r.get('/foreign_entity/:id', (ctx) => {
       const pr = pullRequestsTable(ctx.store).get(ctx.params.id ?? '');
-      return pr
-        ? foreignEntity(pr, viewerId(ctx))
-        : status(404, { message: 'not found' });
+      return pr ? foreignEntity(pr, viewerId(ctx)) : status(404, { message: 'not found' });
     });
   },
   OWNER
@@ -482,90 +409,41 @@ defineRoutes(
   (r) => {
     r.post('/github_pull_requests/enrich', async (ctx) => {
       const body = (await ctx.json<Record<string, unknown>>()) ?? {};
-      const keys = asArray(
-        (body.githubKeys ?? body.pullRequests ?? []) as unknown[]
-      );
+      const keys = asArray((body.githubKeys ?? body.pullRequests ?? []) as unknown[]);
       return {
         pullRequests: keys.flatMap((entry) => {
-          const key =
-            typeof entry === 'string'
-              ? entry
-              : isRecord(entry)
-                ? String(
-                    entry.githubKey ??
-                      `${entry.owner}/${entry.repo}/pull/${entry.number}`
-                  )
-                : '';
-          const pr = pullRequestsTable(ctx.store).list(
-            (candidate) => candidate.githubKey === key
-          )[0];
+          const key = typeof entry === 'string' ? entry : isRecord(entry) ? String(entry.githubKey ?? `${entry.owner}/${entry.repo}/pull/${entry.number}`) : '';
+          const pr = pullRequestsTable(ctx.store).list((candidate) => candidate.githubKey === key)[0];
           return pr ? [enrichedMetadata(pr)] : [];
         }),
       };
     });
 
     r.post('/github_pull_requests/merge', async (ctx) => {
-      const body = (await ctx.json<{
-        owner: string;
-        repo: string;
-        number: number;
-      }>())!;
+      const body = (await ctx.json<{ owner: string; repo: string; number: number }>())!;
       const pr = byKey(ctx.store, body.owner, body.repo, body.number);
       if (!pr) return status(404, { message: 'Pull request not found' });
       if (pr.status !== 'open' || pr.draft) {
-        return status(409, {
-          message:
-            ctx.locale === 'de'
-              ? 'Dieser Pull Request kann nicht zusammengeführt werden.'
-              : 'This pull request cannot be merged.',
-        });
+        return status(409, { message: ctx.locale === 'de' ? 'Dieser Pull Request kann nicht zusammengeführt werden.' : 'This pull request cannot be merged.' });
       }
       const now = new Date().toISOString();
-      const next = pullRequestsTable(ctx.store).update(pr.id, {
-        status: 'merged',
-        mergedAt: now,
-        closedAt: now,
-        updatedAt: now,
-        mergedByKey: 'lena',
-      })!;
+      const next = pullRequestsTable(ctx.store).update(pr.id, { status: 'merged', mergedAt: now, closedAt: now, updatedAt: now, mergedByKey: 'lena' })!;
       for (const taskId of next.taskIds) {
-        recordActivity(ctx.store, {
-          actorId: viewerId(ctx),
-          entityType: 'DOCUMENT',
-          entityId: taskId,
-          action: { __typename: 'GraphqlActivityEdited', nothing: true },
-        });
+        recordActivity(ctx.store, { actorId: viewerId(ctx), entityType: 'DOCUMENT', entityId: taskId, action: { __typename: 'GraphqlActivityEdited', nothing: true } });
       }
-      return {
-        message: 'Pull Request successfully merged',
-        sha: shaOf(next, 'merge'),
-        pullRequest: enrichedMetadata(next),
-      };
+      return { message: 'Pull Request successfully merged', sha: shaOf(next, 'merge'), pullRequest: enrichedMetadata(next) };
     });
 
     r.post('/github_pull_requests/draft', async (ctx) => {
-      const body = (await ctx.json<{
-        owner: string;
-        repo: string;
-        number: number;
-        draft: boolean;
-      }>())!;
+      const body = (await ctx.json<{ owner: string; repo: string; number: number; draft: boolean }>())!;
       const pr = byKey(ctx.store, body.owner, body.repo, body.number);
       if (!pr) return status(404, { message: 'Pull request not found' });
-      const next = pullRequestsTable(ctx.store).update(pr.id, {
-        draft: Boolean(body.draft),
-        updatedAt: new Date().toISOString(),
-      })!;
+      const next = pullRequestsTable(ctx.store).update(pr.id, { draft: Boolean(body.draft), updatedAt: new Date().toISOString() })!;
       return { draft: next.draft, pullRequest: enrichedMetadata(next) };
     });
 
     r.post('/github_pull_requests/state', async (ctx) => {
-      const body = (await ctx.json<{
-        owner: string;
-        repo: string;
-        number: number;
-        state: 'open' | 'closed';
-      }>())!;
+      const body = (await ctx.json<{ owner: string; repo: string; number: number; state: 'open' | 'closed' }>())!;
       const pr = byKey(ctx.store, body.owner, body.repo, body.number);
       if (!pr) return status(404, { message: 'Pull request not found' });
       const now = new Date().toISOString();
@@ -578,28 +456,13 @@ defineRoutes(
     });
 
     r.post('/github_pull_requests/mergeability', async (ctx) => {
-      const body =
-        (await ctx.json<{
-          pullRequests?: { owner: string; repo: string; number: number }[];
-        }>()) ?? {};
+      const body = (await ctx.json<{ pullRequests?: { owner: string; repo: string; number: number }[] }>()) ?? {};
       return {
         pullRequests: asArray(body.pullRequests).flatMap((entry) => {
           const pr = byKey(ctx.store, entry.owner, entry.repo, entry.number);
           if (!pr) return [];
-          const conflicting = pr.labels.some(
-            (label) => label.name === 'konflikt' || label.name === 'conflict'
-          );
-          return [
-            {
-              ...entry,
-              mergeability:
-                pr.status !== 'open'
-                  ? 'unknown'
-                  : conflicting
-                    ? 'conflicting'
-                    : 'mergeable',
-            },
-          ];
+          const conflicting = pr.labels.some((label) => label.name === 'konflikt' || label.name === 'conflict');
+          return [{ ...entry, mergeability: pr.status !== 'open' ? 'unknown' : conflicting ? 'conflicting' : 'mergeable' }];
         }),
       };
     });
@@ -612,38 +475,25 @@ export { text };
 // GitHub avatars, by login (`https://github.com/<login>.png`) and by account
 // id (`https://avatars.githubusercontent.com/u/<id>`): the team's pictures,
 // and initials for bots.
-function githubAvatar(
-  entry: (typeof GITHUB_PEOPLE)[string] | undefined,
-  fallback: string
-) {
-  const person = entry?.userKey
-    ? DEMO_PEOPLE.find((candidate) => candidate.key === entry.userKey)
-    : undefined;
+function githubAvatar(entry: (typeof GITHUB_PEOPLE)[string] | undefined, fallback: string) {
+  const person = entry?.userKey ? DEMO_PEOPLE.find((candidate) => candidate.key === entry.userKey) : undefined;
   const label = (entry?.login ?? fallback).replace(/[-_[\]]+/g, ' ').trim();
   const url = person?.avatarUrl ?? initialsAvatar(label || 'GitHub');
-  const svg = decodeURIComponent(
-    url.replace(/^data:image\/svg\+xml;charset=utf-8,/, '')
-  );
+  const svg = decodeURIComponent(url.replace(/^data:image\/svg\+xml;charset=utf-8,/, ''));
   return bytes(svg, 'image/svg+xml');
 }
 
 defineExternalRoutes('github.com', (r) => {
   r.get('/:file', (ctx) => {
     const login = (ctx.params.file ?? '').replace(/\.png$/, '');
-    const entry = Object.values(GITHUB_PEOPLE).find(
-      (candidate) =>
-        candidate.login === login ||
-        candidate.login.replace('[bot]', '') === login
-    );
+    const entry = Object.values(GITHUB_PEOPLE).find((candidate) => candidate.login === login || candidate.login.replace('[bot]', '') === login);
     return githubAvatar(entry, login);
   });
 });
 
 defineExternalRoutes('avatars.githubusercontent.com', (r) => {
   r.get('/u/:id', (ctx) => {
-    const entry = Object.values(GITHUB_PEOPLE).find(
-      (candidate) => String(candidate.id) === ctx.params.id
-    );
+    const entry = Object.values(GITHUB_PEOPLE).find((candidate) => String(candidate.id) === ctx.params.id);
     return githubAvatar(entry, 'GitHub');
   });
 });
