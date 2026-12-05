@@ -10,6 +10,7 @@ import {
   toBase64,
   type EmailAttachmentRow,
 } from './model';
+import { invitationResolutions } from './invitations';
 import { restThread } from './projection';
 
 function link(ctx: DemoCtx) {
@@ -53,6 +54,12 @@ defineRoutes('email', (r) => {
     const offset = Math.max(0, Number(ctx.query.get('offset')) || 0);
     const limit = Math.min(100, Math.max(1, Number(ctx.query.get('limit')) || 5));
     return { thread: restThread(ctx.store, thread, access.access, offset, limit) };
+  });
+  r.get('/email/threads/:threadId/calendar-invitations', (ctx) => {
+    const thread = emailTables(ctx.store).threads.get(ctx.params.threadId);
+    if (!thread || !threadAccess(ctx.store, ctx.store.session.userId ?? '', thread))
+      return {};
+    return invitationResolutions(ctx, thread);
   });
   r.get('/email/attachments/:id', (ctx) => {
     const db = emailTables(ctx.store);

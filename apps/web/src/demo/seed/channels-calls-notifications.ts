@@ -18,6 +18,7 @@ import {
   type SeedChannel,
   type SeedMessage,
 } from './channels-calls-notifications/channels';
+import { seedCalls } from './channels-calls-notifications/calls';
 import { seedExternal } from './channels-calls-notifications/external';
 import { SLACK_DEMO_CHANNELS } from './channels-calls-notifications/slack';
 import { DOC_KEYS_KV } from './documents-editors/rows';
@@ -185,6 +186,12 @@ registerSeed(
         notifications[notification.id] = notification;
       }
     }
+    // Calls (their channel posts, transcripts and the meetings list) and the
+    // linked WhatsApp account with its chats.
+    world.tables[COMMS_TABLES.notifications] ??= {};
+    seedCalls(world, ctx, {
+      channelId: (key) => ctx.ids.uuid(`channel:${key}`),
+    });
     seedExternal(world, ctx);
     const sections = (world.tables[COMMS_TABLES.sections] ??= {});
     for (const [sortOrder, seed] of SEED_SECTIONS.entries()) {
@@ -203,5 +210,5 @@ registerSeed(
       } satisfies SectionRow;
     }
   },
-  { order: 160, version: 4 }
+  { order: 160, version: 5 }
 );

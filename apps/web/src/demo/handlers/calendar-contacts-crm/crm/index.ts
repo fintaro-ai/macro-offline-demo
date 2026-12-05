@@ -128,6 +128,42 @@ defineRoutes(
         nextCursor: rows.length > page.length ? page.at(-1)?.id : null,
       };
     });
+    // Titles of the company and contact chips a page shows; records the
+    // viewer cannot open, or that do not exist, are left out.
+    r.post('/crm/previews', async (ctx) => {
+      const data = records(ctx.store, ctx.store.session.userId);
+      const body =
+        (await ctx.json<{ companyIds?: string[]; contactIds?: string[] }>()) ??
+        {};
+      return {
+        companies: (body.companyIds ?? []).flatMap((id) => {
+          const company = data?.companies.get(id);
+          return company
+            ? [
+                {
+                  id,
+                  name: company.name,
+                  primaryDomain: company.domains[0]?.domain ?? null,
+                  updatedAt: company.updatedAt,
+                },
+              ]
+            : [];
+        }),
+        contacts: (body.contactIds ?? []).flatMap((id) => {
+          const contact = data?.contacts.get(id);
+          return contact
+            ? [
+                {
+                  id,
+                  name: contact.name,
+                  email: contact.email,
+                  updatedAt: contact.updatedAt,
+                },
+              ]
+            : [];
+        }),
+      };
+    });
     r.get('/crm/contacts/by-email', (ctx) => {
       const data = records(ctx.store, ctx.store.session.userId);
       if (!data) return status(403);

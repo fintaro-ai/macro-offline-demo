@@ -296,6 +296,19 @@ route('post', '/documents/preview', async (ctx) => {
   return { previews };
 });
 
+// A document's icon and color, chosen from its title (`setEntityAppearance`).
+route('put', '/documents/:id/appearance', async (ctx) => {
+  const doc = getDocument(ctx.store, ctx.params.id ?? '');
+  if (!doc) return status(404, { error: true, message: 'Document not found' });
+  const chosen = await ctx.json<{ icon?: unknown; color?: unknown }>();
+  const appearance =
+    chosen?.icon == null && chosen?.color == null ? null : { icon: chosen.icon ?? null, color: chosen.color ?? null };
+  patchDocument(ctx.store, doc.id, { appearance });
+  const patched = getDocument(ctx.store, doc.id);
+  if (patched) notifyRestChange([updated(documentEntity(ctx.store, patched, viewer(ctx)))]);
+  return success();
+});
+
 route('get', '/documents/:id/permissions', (ctx) => {
   const doc = getDocument(ctx.store, ctx.params.id ?? '');
   if (!doc) return status(404, { error: true, message: 'Document not found' });
