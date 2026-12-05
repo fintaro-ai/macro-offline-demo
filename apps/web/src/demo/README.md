@@ -459,6 +459,7 @@ incompatibly without bumping `version` (`runtime/api.ts`).
 | `routes()`, `fileSources()`, `flush()` | Registered routes, file prefixes; save now. |
 | `webmcp` | The WebMCP tools: `state()` and `call(name, input)` (see "WebMCP"). |
 | `agent` | The live agent's test hook, once the demo shell mounted with `?demo-tools` (see [Live agent](#live-agent)). |
+| `entities()` | Every Soup entity the viewer can see: `{ entityType, typename, id, name, fileType, subType, deleted }`. |
 
 ## Demo shell
 

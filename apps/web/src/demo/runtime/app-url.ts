@@ -101,3 +101,20 @@ export function strayAppUrl(url: string): string | undefined {
     return undefined;
   return toDemoAppUrl(parsed.href);
 }
+
+/**
+ * `url` (a demo app URL) marked so that navigating to it loads the page
+ * again, as a return from an outside page (a checkout, an OAuth consent)
+ * does. The app's flows that hand the page away keep their "leaving" state
+ * until that load. `lifecycle.ts` drops the marker on boot.
+ */
+export function withPageLoad(url: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url, location.href);
+  } catch {
+    return url;
+  }
+  parsed.searchParams.set('demo-return', Date.now().toString(36));
+  return parsed.href;
+}

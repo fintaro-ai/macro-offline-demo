@@ -23,7 +23,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import type { Browser, BrowserContext, Page } from 'playwright';
+import type { Browser, BrowserContext, Page, Request } from 'playwright';
 
 type Playwright = typeof import('playwright');
 
@@ -204,15 +204,22 @@ function watchPage(
 ): void {
   const traffic: PageTraffic = { inFlight: 0, lastChange: Date.now() };
   TRAFFIC.set(page, traffic);
-  const started = () => {
-    traffic.inFlight += 1;
+  const open = new Set<Request>();
+  const changed = () => {
+    traffic.inFlight = open.size;
     traffic.lastChange = Date.now();
   };
-  const ended = () => {
-    traffic.inFlight = Math.max(0, traffic.inFlight - 1);
-    traffic.lastChange = Date.now();
+  page.on('request', (request) => {
+    // A new document ends what the old one had in flight (its idle-time
+    // chunk preloads), and those requests never report back.
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame())
+      open.clear();
+    open.add(request);
+    changed();
+  });
+  const ended = (request: Request) => {
+    if (open.delete(request)) changed();
   };
-  page.on('request', started);
   page.on('request', (request) => {
     // blob: URLs carry the page's origin; only served files have a folder.
     const url = new URL(request.url());

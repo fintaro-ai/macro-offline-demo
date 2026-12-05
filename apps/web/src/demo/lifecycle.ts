@@ -29,6 +29,12 @@ import { DEMO_TOOLS, DEMO_TOOLS_STORAGE_KEY } from './tools';
 export const DEMO_RESET_PARAM = 'demo-reset';
 export const DEMO_START_PARAM = 'demo-start';
 export const DEMO_LOCALE_PARAM = 'demo-locale';
+/**
+ * Marks a URL a handler answered with for a full page load (a checkout's
+ * return): a URL that differs only in its hash would not load the page again.
+ * Removed on boot like the others.
+ */
+export const DEMO_RETURN_PARAM = 'demo-return';
 
 const LOGIN_HINT_KEY = 'macro:login';
 const INTERFACE_LANGUAGE_KEY = 'interface-language-v1';
@@ -70,6 +76,7 @@ function urlWithoutBootParams(): string {
   url.searchParams.delete(DEMO_RESET_PARAM);
   url.searchParams.delete(DEMO_START_PARAM);
   url.searchParams.delete(DEMO_LOCALE_PARAM);
+  url.searchParams.delete(DEMO_RETURN_PARAM);
   return url.href;
 }
 
@@ -80,7 +87,13 @@ function urlWithoutBootParams(): string {
  */
 export function applyBootParams(): void {
   const params = readBootParams();
-  if (!params.reset && !params.start && !params.locale) return;
+  if (!params.reset && !params.start && !params.locale) {
+    // A return from a handler's URL (checkout) only has its marker to drop.
+    if (new URLSearchParams(location.search).has(DEMO_RETURN_PARAM)) {
+      history.replaceState(history.state, '', urlWithoutBootParams());
+    }
+    return;
+  }
 
   const meta = readDemoMeta();
   const next: DemoMeta = { ...meta };

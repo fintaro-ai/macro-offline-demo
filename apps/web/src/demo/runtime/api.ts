@@ -1,5 +1,6 @@
 import type { MacroDemoAgentApi } from '../agent/runtime/agent';
 import { publish } from '../graphql/pubsub';
+import { soupEntityMappers } from '../graphql/soup/entities';
 import { resetDemo, restartDemo, switchDemoLocale } from '../lifecycle';
 import type { DemoStartFlow } from '../store/meta';
 import type { DemoStore } from '../store/store';
@@ -62,7 +63,54 @@ export type MacroDemoApi = {
   agent?: MacroDemoAgentApi;
   /** The WebMCP tools (`webmcp/`): what is registered, and a way to call one. */
   webmcp?: MacroDemoWebMcpApi;
+  /**
+   * Every Soup entity the signed-in user can see, by entity type (`DOCUMENT`,
+   * `CHANNEL`, `CALL`, …), trashed ones included. The acceptance suite
+   * builds its detail routes from it.
+   */
+  entities(): DemoEntitySummary[];
 };
+
+/** One Soup entity, reduced to what identifies it. */
+export type DemoEntitySummary = {
+  entityType: string;
+  typename: string;
+  id: string;
+  name: string;
+  fileType: string | null;
+  subType: string | null;
+  deleted: boolean;
+};
+
+function text(value: unknown): string | null {
+  return typeof value === 'string' && value ? value : null;
+}
+
+function listDemoEntities(store: DemoStore): DemoEntitySummary[] {
+  const context = {
+    store,
+    viewerId: store.session.userId ?? '',
+    locale: store.locale,
+    now: new Date(),
+    operationName: undefined,
+  };
+  return soupEntityMappers().flatMap((mapper) =>
+    mapper.list(context).map((entity) => ({
+      entityType: entity.entityType,
+      typename: entity.__typename,
+      id: entity.id,
+      name:
+        text(entity.name) ??
+        text(entity.title) ??
+        text(entity.subject) ??
+        text(entity.displayName) ??
+        '',
+      fileType: text(entity.fileType),
+      subType: text(entity.documentSubType) ?? text(entity.subType),
+      deleted: Boolean(entity.deletedAt),
+    }))
+  );
+}
 
 declare global {
   interface Window {
@@ -100,6 +148,7 @@ export function exposeDemoApi(store: DemoStore): void {
     routes: listDemoRoutes,
     fileSources: registeredFilePrefixes,
     flush: () => store.flush(),
+    entities: () => listDemoEntities(store),
   };
 
   Object.defineProperty(window, '__MACRO_DEMO__', {

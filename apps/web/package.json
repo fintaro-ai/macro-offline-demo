@@ -25,6 +25,7 @@
     "demo:openapi": "bun src/demo/scripts/build-openapi-index.ts",
     "demo:pages:build": "VITE_DEMO_BASE=./ VITE_DEMO_SOURCEMAP=false vite build -c vite.config.ts --mode demo",
     "demo:pages": "bun run demo:pages:build && node ../../scripts/demo-pages/pack.mjs dist ../../site",
+    "demo:e2e": "bun tests/demo-e2e/acceptance.spec.ts",
     "native:e2e:build": "bash tests/native/build.sh",
     "native:e2e": "bash tests/native/run.sh",
     "native:e2e:smoke": "bash tests/native/run.sh --smoke",
