@@ -175,6 +175,10 @@ python3 -m http.server 3006 -d /tmp/demo-serve   # http://localhost:3006/app/
 | `?demo-locale=de` / `en` | Sprache und Demo-Daten wählen; ohne den Parameter folgt der erste Besuch der Browsersprache (Deutsch bei deutschem Browser, sonst Englisch) |
 | `?demo-fast` | Ohne simulierte Wartezeiten |
 
+## Abnahme-Suite
+
+`bun run demo:e2e <URL>` in `apps/web` besucht jede Route der App mit den Ids der Demo-Welt, klickt die Bedienelemente jeder Ansicht und geht die Kernabläufe durch (Anmeldung, Onboarding, Aufgabe, Dokument, Chat-Nachricht, Mail-Antwort, Termin, CRM-Deal, Sprache, Marke, Zurücksetzen), jeweils auf Desktop und Handy in Deutsch und Englisch. Sie scheitert bei Seitenfehlern, Anfragen nach außen, unbeantworteten Demo-Anfragen und englischem Text auf deutschen Seiten. Aufbau, Optionen und Allow-Listen: [`apps/web/tests/demo-e2e/README.md`](../../apps/web/tests/demo-e2e/README.md). Die Suite erwartet unseren Standard (Original Macro, keine Demo-Hülle); der Produktname ist `Macro`.
+
 Technik und Erweiterung (Router, Store, GraphQL, Websockets, Seeds): [`apps/web/src/demo/README.md`](../../apps/web/src/demo/README.md).
 
 ## English summary

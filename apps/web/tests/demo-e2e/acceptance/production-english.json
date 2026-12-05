@@ -964,6 +964,10 @@
     "source": "src/features/settings/DefaultRepository.tsx"
   },
   {
+    "text": "Press",
+    "source": "src/features/next-soup/soup-view/empty-states.tsx"
+  },
+  {
     "text": "Preview",
     "source": "src/features/block-psd/components/dialogs.tsx"
   },

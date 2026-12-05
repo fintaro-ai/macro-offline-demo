@@ -938,6 +938,13 @@ shared static host), `failedRequests` same-origin answers of 400 and above. The 
 `demoUrl`, `waitForDemo`, `waitForQuiet`, `visitRoute` and `runSmoke`.
 `bun src/demo/studio/e2e/studio-e2e.ts <url>` drives every Branding Studio
 section and control on the same helpers, on desktop and phone, in DE and EN.
+`bun run demo:e2e <url> [--suite=pages,crawl,journeys] [--locale=de|en]
+[--viewport=desktop|phone]` is the acceptance suite (`tests/demo-e2e/README.md`):
+it visits every route of the app with the ids of the seeded world, clicks the
+controls of each screen and walks the core journeys, and fails on page errors,
+requests that leave the page, unanswered demo requests and English text on
+German pages. A new route needs a binding in `tests/demo-e2e/acceptance/bindings.ts`
+or the run fails as unbound.
 Domain specs live in `tests/demo-e2e/<domain>.spec.ts`, Bun scripts on the
 same helpers (that the plain URL shows no demo shell is checked by
 `bun src/demo/agent/e2e/agent-e2e.ts <url> --chapters= --commands= --gate`):

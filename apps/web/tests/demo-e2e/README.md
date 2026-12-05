@@ -3,10 +3,18 @@
 Tests of the offline demo (`src/demo`, see its `README.md`) in a real browser.
 They are Bun scripts on Playwright and the helpers of
 `src/demo/scripts/smoke.ts`; they need a running demo, a dev server or a
-production demo build served from a folder. Use the build for a full run:
-it is what visitors get, pages load faster, and a dev server in a git
-worktree answers 403 for the font files under the linked `node_modules`,
-which every page then logs as a console error.
+production demo build served from a folder. A build is what visitors get, but
+it needs every package of the app installed (the OpenUI runtime among them);
+where one is missing the dev server does. In a git worktree whose
+`node_modules` is linked to another checkout the dev server answers 403 for
+the font files, which every page logs as a console error; start it with the
+worktree config instead:
+
+```sh
+cd apps/web
+VITE_DEMO_MODE=true VITE_DISABLE_BROWSER_TURSO_CACHE=true MACRO_DEV_HTTPS=false \
+  bunx vite -c tests/demo-e2e/vite.worktree.config.ts --port 3005 --strictPort
+```
 
 ```sh
 cd apps/web
@@ -48,10 +56,10 @@ is listed as "without effect", which is a finding to read, not a failure.
 A journey passes when every step did what it should and the result is still
 there, in the store and on screen, after the page was reloaded.
 
-The journeys use the release's own controls. Where a build has no demo
-controls in the shell (the production base mounts none), the reset journey
-resets through the `?demo-reset` link, and the brand switch opens the
-Branding Studio by its route. The sign-in code is filled in by a dev server;
+The journeys use the release's own controls. The plain demo has no demo
+controls in the shell (they need `?demo-tools`), so the reset journey resets
+through the `?demo-reset` link, and the brand switch opens the Branding Studio
+by its route. The sign-in code is filled in by a dev server;
 a build shows the code step, where the journey first enters a wrong code and
 then a valid one.
 
@@ -69,7 +77,7 @@ then a valid one.
 | `--max-per-kind=<n>` | `pages`: at most n detail pages per kind (tasks, documents of one type, contacts, …) instead of all. Screens (views, Settings tabs, Studio sections) are always visited. |
 | `--crawl-per-kind=<n>`, `--crawl-limit=<n>` | `crawl`: detail pages crawled per kind (1) and clicks per page (60). |
 | `--only=<regex>` | Only routes (or journey keys) matching it. |
-| `--brand=<name>` | The product name the demo shows instead of "Macro" (`Kira`, the default kit). |
+| `--brand=<name>` | The product name the demo shows instead of "Macro" (`Macro`, the default: the plain demo is Original Macro). |
 | `--screenshots` | A screenshot of every page, not only failing ones. |
 
 The page suite takes about 20 minutes per language and device with one
@@ -125,8 +133,43 @@ one and repeats the step (`browserRestarts` in the totals). A page that stops
 answering for a minute fails as `hung`. Results are written per page, so
 `--resume` continues an interrupted run.
 
+## State of the last runs
+
+Run against the dev server of this branch (5 December 2026), `--max-per-kind=2`
+for the pages, `--crawl-limit=12` for the crawl:
+
+| Run | Result |
+| --- | --- |
+| Desktop, German: pages | 183 pages, 181 pass. Open: `/openui-preview` (the page imports `@openuidev/react-lang`, which this install lacks, so the dev server answers 500 for it) and `/search`, where a hardcoded “Press” was missing from the English list (added). |
+| Desktop, German: journeys | 11 of 11 after the sender-domain route was added. |
+| Desktop, German: crawl | Partial, 47 of 116 pages (25 minutes), 536 controls clicked. Four failed on unanswered routes; all four are answered now and a re-run of those three pages passes. |
+| Desktop, English: journeys, pages | Journeys 11 of 11; pages 181 of 183, open: `/openui-preview` and `/calendar/month` (see below). |
+| Phone, German: journeys | 11 of 11. |
+| Phone, German: pages | Partial, 45 of 183 pages. Every Drive document page fails, see the finding below. |
+| Phone, English | Not run. |
+
+Findings that are not the suite's:
+
+- Phone: every Drive document page (`/drive/md/…`, `/drive/pdf/…`, folders
+  that open a document) logs `ViewBreadcrumbs items must be inside
+  <ViewBreadcrumbs.Root>` (`FileDetailBreadcrumbItem` is rendered without its
+  `Root` on a phone) and the page then shows no content.
+- A page that opens a Markdown document can log `Failed to receive initial
+  sync {timeout, 10000}` (`/calendar/month`, `/calendar/settings`). It did not
+  repeat on its own; it appeared while the machine was busy with a type check.
+- German pages show English text the app writes into its components (about
+  370 texts, listed in `production-english.json` with their source file) and
+  frames like “… · All day” or “Import from …” (`i18n-allow-list.ts`).
+- The mail REST surface in `handlers/email/rest.ts` is not registered (its
+  routes would collide with `routes.ts`); the routes the suite reached were
+  moved to `routes.ts` one by one.
+
 ## Domain specs
 
-Older, narrower specs on the same helpers, each `bun tests/demo-e2e/<name>.spec.ts <url>`:
+Narrower specs on the same helpers, each `bun tests/demo-e2e/<name>.spec.ts <url>`:
 `calendar-contacts-crm`, `tasks-projects-databases`, `polish-i18n-brand`,
-`local-ai-webgpu`.
+`local-ai-webgpu`, `booking-flows`, `booking-simulator-sync`, `demo-settings`
+and `static-hosting`. `src/demo/README.md` lists what each checks. The
+acceptance suite does not replace them: it reaches every page and control
+once, they walk one domain's flows in depth (booking links, the simulator,
+every demo switch, a packed static site).
