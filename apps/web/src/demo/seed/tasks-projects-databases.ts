@@ -265,4 +265,4 @@ registerSeed('tasks-projects-databases', (world, ctx) => {
   seedPullRequests(world, ctx);
   seedForms(world, ctx);
   seedImports(world, ctx);
-}, { version: 2 });
+}, { version: 3 });

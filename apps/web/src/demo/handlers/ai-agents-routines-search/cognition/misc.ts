@@ -71,6 +71,16 @@ function memory(ctx: DemoCtx) {
 }
 
 domainRoutes('cognition', (r) => {
+  // Named yes/no classification (channel triage, meeting intent in mail): no
+  // model runs here, so every question answers "no" under its own key.
+  r.post('/decisions', async (ctx) => {
+    const body = await ctx.json<{ questions?: Record<string, unknown> }>();
+    const probabilities = Object.fromEntries(
+      Object.keys(body?.questions ?? {}).map((key) => [key, 0])
+    );
+    return { probabilities };
+  });
+
   r.post('/chat/completions', async (ctx) => {
     const body = (await ctx.json<CompletionBody>()) ?? {};
     const model = body.model ?? 'demo';

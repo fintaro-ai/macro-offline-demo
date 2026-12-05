@@ -13,6 +13,7 @@ import { registerSoupEntity, type SoupEntity } from '../../graphql/soup/entities
 import type { DemoStore } from '../../store/store';
 import { ids } from '../../store/ids';
 import { entityActivity, recordActivity } from './activity';
+import { formsTable } from './forms';
 import {
   type InitiativeRow,
   initiativesTable,
@@ -72,6 +73,11 @@ defineSharedRoutes('dss', (r) => {
     const id = ctx.params.id ?? '';
     const viewer = ctx.store.session.userId;
     if (!viewer) return status(401);
+    // A form keeps its layout on a surface under the form's own id; every
+    // member of the demo team may edit a form.
+    if (formsTable(ctx.store).get(id)) {
+      return { token: mintDocumentToken(id, viewer, 'edit', ctx.now()) };
+    }
     const project = initiativesTable(ctx.store).get(id);
     const access = descriptionAccess(ctx.store, project, viewer);
     if (!access || !descriptionSurfaces(ctx.store).get(id)) return status(404);

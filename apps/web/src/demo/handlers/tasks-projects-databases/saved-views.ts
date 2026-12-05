@@ -3,8 +3,10 @@
  * personal order. Placeholders, so another domain may take them over; they
  * serve every `config.kind`.
  */
-import { registerPlaceholderResolvers } from '../../graphql/resolvers';
+
 import type { DemoGraphqlContext } from '../../graphql/resolvers';
+import { registerPlaceholderResolvers } from '../../graphql/resolvers';
+import { status } from '../../runtime/reply';
 import { defineRoutes } from '../../runtime/router';
 import { emitGateway } from '../../runtime/ws/gateway';
 import type { DemoStore } from '../../store/store';
@@ -32,7 +34,9 @@ function orderKey(viewer: string, kind: string) {
 }
 
 function visibleViews(context: DemoGraphqlContext, kind?: string | null) {
-  const order = kind ? context.store.kv.get<string[]>(orderKey(context.viewerId, kind)) ?? [] : [];
+  const order = kind
+    ? (context.store.kv.get<string[]>(orderKey(context.viewerId, kind)) ?? [])
+    : [];
   const position = (id: string) => {
     const index = order.indexOf(id);
     return index === -1 ? Number.MAX_SAFE_INTEGER : index;
@@ -45,7 +49,8 @@ function visibleViews(context: DemoGraphqlContext, kind?: string | null) {
     )
     .sort(
       (a, b) =>
-        position(a.id) - position(b.id) || a.createdAt.localeCompare(b.createdAt)
+        position(a.id) - position(b.id) ||
+        a.createdAt.localeCompare(b.createdAt)
     );
 }
 
@@ -145,16 +150,92 @@ registerPlaceholderResolvers({
     },
     reorderSavedViews: (_source, args, context) => {
       const input = args.input as { kind: string; ids: string[] };
-      context.store.kv.set(orderKey(context.viewerId, input.kind), [...input.ids]);
+      context.store.kv.set(orderKey(context.viewerId, input.kind), [
+        ...input.ids,
+      ]);
       changed(input.kind);
       return visibleViews(context, input.kind).map(toGraphql);
     },
   },
 });
 
+/**
+ * The older REST views (`/saved_views`), which Customers still saves its
+ * lists with: the configuration is the client's own and stored as sent.
+ */
+type LegacyViewRow = {
+  id: string;
+  userId: string;
+  name: string;
+  config: unknown;
+  appearance?: unknown;
+  createdAt: string;
+  updatedAt: string;
+};
+
+const LEGACY_VIEWS_TABLE = 'tpd_legacy_views';
+const LEGACY_EXCLUDED_KV = 'tpd:legacy-views-excluded';
+
+function legacyViews(store: DemoStore) {
+  return store.table<LegacyViewRow>(LEGACY_VIEWS_TABLE);
+}
+
 defineRoutes(
   'dss',
   (r) => {
+    r.get('/saved_views', (ctx) => {
+      const viewer = ctx.store.session.userId ?? '';
+      return {
+        views: legacyViews(ctx.store).list((view) => view.userId === viewer),
+        excludedDefaultViews:
+          ctx.store.kv.get<unknown[]>(`${LEGACY_EXCLUDED_KV}:${viewer}`) ?? [],
+      };
+    });
+
+    r.post('/saved_views', async (ctx) => {
+      const body = await ctx.json<Partial<LegacyViewRow>>();
+      const now = new Date().toISOString();
+      const view: LegacyViewRow = {
+        id: ctx.ids.fresh(),
+        userId: ctx.store.session.userId ?? '',
+        name: String(body?.name ?? ''),
+        config: body?.config ?? {},
+        ...(body?.appearance === undefined
+          ? {}
+          : { appearance: body.appearance }),
+        createdAt: now,
+        updatedAt: now,
+      };
+      legacyViews(ctx.store).insert(view);
+      return view;
+    });
+
+    r.post('/saved_views/exclude_default', async (ctx) => {
+      const viewer = ctx.store.session.userId ?? '';
+      const key = `${LEGACY_EXCLUDED_KV}:${viewer}`;
+      const excluded = ctx.store.kv.get<unknown[]>(key) ?? [];
+      ctx.store.kv.set(key, [...excluded, await ctx.json<unknown>()]);
+      return {};
+    });
+
+    r.patch('/saved_views/:id', async (ctx) => {
+      const body = await ctx.json<Partial<LegacyViewRow>>();
+      const updated = legacyViews(ctx.store).update(ctx.params.id ?? '', {
+        ...(typeof body?.name === 'string' ? { name: body.name } : {}),
+        ...(body?.config === undefined ? {} : { config: body.config }),
+        ...(body?.appearance === undefined
+          ? {}
+          : { appearance: body.appearance }),
+        updatedAt: new Date().toISOString(),
+      });
+      return updated ?? status(404, { error: 'not found' });
+    });
+
+    r.delete('/saved_views/:id', (ctx) => {
+      legacyViews(ctx.store).remove(ctx.params.id ?? '');
+      return {};
+    });
+
     r.put('/saved_views/definitions/:id/appearance', async (ctx) => {
       const body = await ctx.json<Record<string, unknown>>();
       const view = savedViewsTable(ctx.store).get(ctx.params.id ?? '');

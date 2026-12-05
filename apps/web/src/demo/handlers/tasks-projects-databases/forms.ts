@@ -12,6 +12,7 @@ import { defineRoutes } from '../../runtime/router';
 import { emitGateway } from '../../runtime/ws/gateway';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
+import { registerSurfaceSeeder } from '../documents-editors/content/registry';
 import { recordActivity } from './activity';
 import { applyOps, cellToValue, createDatabase } from './databases';
 import { DB, type DbColumnRow, tableColumns, tableRows } from './databases-model';
@@ -73,6 +74,26 @@ export type FormRow = {
 export function formsTable(store: DemoStore) {
   return store.table<FormRow>(TPD.forms);
 }
+
+// The form builder edits the layout as a shared document on the surface
+// under the form's own id; its room starts from the form's sections.
+registerSurfaceSeeder(async (store, id) => {
+  const form = formsTable(store).get(id);
+  if (!form) return undefined;
+  const { seedLayout } = await import('@macro-inc/collaboration/forms/layout');
+  return {
+    kind: 'binary',
+    snapshot: seedLayout({
+      sections: form.sections.map((section) => ({
+        id: section.id,
+        kind: section.kind,
+        title: section.title,
+        description: section.description,
+        questions: section.questions.map((question) => ({ ...question })),
+      })),
+    }),
+  };
+});
 
 function restForm(form: FormRow) {
   return {
