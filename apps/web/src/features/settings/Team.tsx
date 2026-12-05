@@ -1,4 +1,5 @@
 import { ListSkeleton } from '@app/components/view-shell/ListSkeleton';
+import { DEMO_MODE } from '@app/demo/mode';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
 import { enableAgentTeammates } from '@core/constant/featureFlags';
@@ -58,7 +59,8 @@ export type InviteKind = 'people' | 'agent';
 /**
  * Whether the viewer may invite an agent teammate: team admins and owners,
  * with agent teammates on and, because adding one buys its computer, Macro
- * computers too. A flag still loading counts as off.
+ * computers too. The offline demo simulates the invitation locally. A flag
+ * still loading counts as off.
  */
 export function useCanInviteAgents(isAdminOrOwner: () => boolean) {
   const agentFlag = useFeatureFlag(enableAgentTeammates);
@@ -67,8 +69,7 @@ export function useCanInviteAgents(isAdminOrOwner: () => boolean) {
     isAdminOrOwner() &&
     !agentFlag().loading &&
     agentFlag().enabled &&
-    !computersFlag().loading &&
-    computersFlag().enabled;
+    (DEMO_MODE || (!computersFlag().loading && computersFlag().enabled));
 }
 
 const EMPTY_INVITE: InviteEntry = { email: '' };

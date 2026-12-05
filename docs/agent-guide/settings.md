@@ -256,6 +256,11 @@ limit; re-inviting the address from **Invite** follows the same rule.
 
 #### Agent teammates
 
+In the offline demo, **Invite Agent** adds a simulated teammate and opens a
+DM with a scripted greeting. The computer option is free and local to the
+demo. No billing or computer provisioning occurs.
+
+
 **Team → Members** has **+ Invite Human** (the people invite dialog) and,
 behind `enable-agent-teammates` (on in dev) and the Macro computers rollout,
 **+ Invite Agent** for owners and admins, beside **Copy invite link**; on a
