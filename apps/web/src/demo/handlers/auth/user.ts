@@ -4,6 +4,7 @@ import {
   type Language,
   resolveInterfaceLanguage,
 } from '@app/lib/i18n/languages';
+import type { UserHotkeyProfiles } from '@service-auth/generated/schemas/userHotkeyProfiles';
 import type { UserName } from '@service-auth/generated/schemas/userName';
 import type { UserProfilePicture } from '@service-auth/generated/schemas/userProfilePicture';
 import { switchDemoLocale } from '../../lifecycle';
@@ -49,6 +50,13 @@ export function followInterfaceLanguage(
     switchDemoLocale(locale, language)
   );
 }
+
+/** The shortcut layouts a person picked (Settings → Shortcuts), per user. */
+function hotkeyProfilesKey(userId: string): string {
+  return `auth:hotkey-profiles:${userId}`;
+}
+
+const MACRO_HOTKEYS: UserHotkeyProfiles = { email: null, tasks: null };
 
 async function readIds(
   read: () => Promise<{ user_ids?: string[]; user_id_list?: string[] }>
@@ -143,6 +151,26 @@ defineRoutes(
         aiDataConsent: body?.aiDataConsent ?? true,
       });
       return {};
+    });
+
+    r.get('/user/hotkey-profiles', (ctx): UserHotkeyProfiles => {
+      const user = currentUser(ctx);
+      const saved = user
+        ? ctx.store.kv.get<UserHotkeyProfiles>(hotkeyProfilesKey(user.id))
+        : undefined;
+      return saved ?? MACRO_HOTKEYS;
+    });
+
+    r.put('/user/hotkey-profiles', async (ctx) => {
+      const user = currentUser(ctx);
+      if (!user) return status(401, { error: 'unauthorized' });
+      const body = await ctx.json<Partial<UserHotkeyProfiles>>();
+      const profiles: UserHotkeyProfiles = {
+        email: body?.email === 'superhuman' ? 'superhuman' : null,
+        tasks: body?.tasks === 'linear' ? 'linear' : null,
+      };
+      ctx.store.kv.set(hotkeyProfilesKey(user.id), profiles);
+      return profiles;
     });
 
     r.get('/user/organization', () => noContent());
