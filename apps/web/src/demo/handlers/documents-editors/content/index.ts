@@ -22,7 +22,7 @@ import { type RoomSeed, setRoomSeeder } from '../sync/rooms';
 import { ids } from '../../../store/ids';
 import { presignedUrlFor } from '../files/storage';
 import { generatedMarkdown } from './generated';
-import { kindSeeder, registerKindSeeder } from './registry';
+import { kindSeeder, registerKindSeeder, surfaceSeed } from './registry';
 
 type ContentModule = { default: { de: string; en: string } };
 
@@ -130,6 +130,8 @@ async function seedMarkdown(
 }
 
 setRoomSeeder(async (store, id, doc) => {
+  const owned = await surfaceSeed(store, id);
+  if (owned) return owned;
   const surface = store
     .table<{ id: string; initialMarkdown: string }>(DOCS_TABLES.surfaces)
     .get(id);

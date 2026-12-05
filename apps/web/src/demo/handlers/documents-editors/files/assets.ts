@@ -18,6 +18,16 @@ const SHIPPED = import.meta.glob<string>(
   { query: '?url', import: 'default' }
 );
 
+/**
+ * PDF renditions of the shipped Word files
+ * (`renditions/<key>.<locale>.pdf`, made by `source/build.py`): the PDF
+ * viewer opens a Word document through the PDF the server converts it to.
+ */
+const RENDITIONS = import.meta.glob<string>(
+  '../../../assets/documents-editors/renditions/*.pdf',
+  { query: '?url', import: 'default' }
+);
+
 const CACHE = new Map<string, Promise<Blob | undefined>>();
 
 let ASSET_BY_ID: Map<string, string> | undefined;
@@ -82,6 +92,37 @@ export function assetBlob(
   let cached = CACHE.get(cacheKey);
   if (!cached) {
     cached = load(key, locale, contentType);
+    CACHE.set(cacheKey, cached);
+    cached.catch(() => CACHE.delete(cacheKey));
+  }
+  return cached;
+}
+
+function renditionPath(key: string, locale: DemoLocale) {
+  return RENDITIONS[
+    `../../../assets/documents-editors/renditions/${key}.${locale}.pdf`
+  ];
+}
+
+export function hasRendition(key: string, locale: DemoLocale): boolean {
+  return renditionPath(key, locale) !== undefined;
+}
+
+/** The PDF a shipped Word file converts to, when one is shipped. */
+export function renditionBlob(
+  key: string,
+  locale: DemoLocale
+): Promise<Blob | undefined> {
+  const cacheKey = `rendition:${key}:${locale}`;
+  let cached = CACHE.get(cacheKey);
+  if (!cached) {
+    cached = (async () => {
+      const url = renditionPath(key, locale);
+      if (!url) return undefined;
+      const response = await fetch(await url());
+      if (!response.ok) return undefined;
+      return new Blob([await response.arrayBuffer()], { type: TYPES.pdf });
+    })();
     CACHE.set(cacheKey, cached);
     cached.catch(() => CACHE.delete(cacheKey));
   }

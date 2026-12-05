@@ -38,6 +38,7 @@ import {
   filesTable,
   latestVersion,
   presignedUrlFor,
+  renditionUrlFor,
   reserveVersion,
   storeVersion,
 } from '../files/storage';
@@ -132,9 +133,13 @@ function locationResponse(ctx: DemoCtx, doc: DocInfo) {
     requested && file?.versions.some((entry) => entry.version === requested)
       ? requested
       : (latest?.version ?? 1);
+  // A Word document opens in the PDF viewer through its converted PDF; the
+  // Word file itself is what `/documents/:id/export` hands out.
+  const rendition =
+    doc.fileType === 'docx' ? renditionUrlFor(ctx.store, doc.id) : undefined;
   return {
     type: 'presignedUrl',
-    presignedUrl: presignedUrlFor(doc.id, version),
+    presignedUrl: rendition ?? presignedUrlFor(doc.id, version),
     metadata,
     content,
   };
