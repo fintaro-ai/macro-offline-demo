@@ -2,6 +2,9 @@
 // instanced to the axes listed) and the app's own @fontsource-variable faces.
 // Regenerate rather than hand-edit. Every family is licensed under the SIL OFL 1.1
 // (<id>/OFL.txt) except Roboto Slab, which the app ships under Apache-2.0.
+// Instrument Sans and Wix Madefor Display are the unchanged static files of
+// @fontsource/instrument-sans and @fontsource/wix-madefor-display 5.3.0, the
+// packages KIRA's own site uses (kira-garage package.json, fonts.site.css).
 import type { BundledFont } from './types';
 
 export const BUNDLED_FONTS_BY_ID = {
@@ -332,6 +335,93 @@ export const BUNDLED_FONTS_BY_ID = {
       copyright: 'Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"',
     },
     aliases: ['IBM Plex Sans Var', 'Plex Sans'],
+  },
+  'instrument-sans': {
+    id: 'instrument-sans',
+    family: 'Instrument Sans',
+    cssFamily: 'Instrument Sans',
+    provider: 'studio',
+    category: 'sans-serif',
+    roles: ['heading', 'body'],
+    variable: false,
+    axes: [],
+    weightRange: [400, 700],
+    weights: [400, 500, 600, 700],
+    italic: false,
+    files: [
+      {
+        file: 'instrument-sans-latin-ext-400-normal.woff2',
+        subset: 'latin-ext',
+        style: 'normal',
+        weight: '400',
+        unicodeRange:
+          'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF',
+      },
+      {
+        file: 'instrument-sans-latin-400-normal.woff2',
+        subset: 'latin',
+        style: 'normal',
+        weight: '400',
+        unicodeRange:
+          'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
+      },
+      {
+        file: 'instrument-sans-latin-ext-500-normal.woff2',
+        subset: 'latin-ext',
+        style: 'normal',
+        weight: '500',
+        unicodeRange:
+          'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF',
+      },
+      {
+        file: 'instrument-sans-latin-500-normal.woff2',
+        subset: 'latin',
+        style: 'normal',
+        weight: '500',
+        unicodeRange:
+          'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
+      },
+      {
+        file: 'instrument-sans-latin-ext-600-normal.woff2',
+        subset: 'latin-ext',
+        style: 'normal',
+        weight: '600',
+        unicodeRange:
+          'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF',
+      },
+      {
+        file: 'instrument-sans-latin-600-normal.woff2',
+        subset: 'latin',
+        style: 'normal',
+        weight: '600',
+        unicodeRange:
+          'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
+      },
+      {
+        file: 'instrument-sans-latin-ext-700-normal.woff2',
+        subset: 'latin-ext',
+        style: 'normal',
+        weight: '700',
+        unicodeRange:
+          'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF',
+      },
+      {
+        file: 'instrument-sans-latin-700-normal.woff2',
+        subset: 'latin',
+        style: 'normal',
+        weight: '700',
+        unicodeRange:
+          'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
+      },
+    ],
+    designers: ['Rodrigo Fuenzalida', 'Jordan Egstad'],
+    license: {
+      spdx: 'OFL-1.1',
+      file: 'OFL.txt',
+      copyright:
+        'Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)',
+    },
+    aliases: [],
   },
   inter: {
     id: 'inter',
@@ -1311,6 +1401,109 @@ export const BUNDLED_FONTS_BY_ID = {
       file: 'OFL.txt',
       copyright:
         'Copyright 2019 The Work Sans Project Authors (https://github.com/weiweihuanghuang/Work-Sans)',
+    },
+    aliases: [],
+  },
+  'wix-madefor-display': {
+    id: 'wix-madefor-display',
+    family: 'Wix Madefor Display',
+    cssFamily: 'Wix Madefor Display',
+    provider: 'studio',
+    category: 'sans-serif',
+    roles: ['heading'],
+    variable: false,
+    axes: [],
+    weightRange: [400, 800],
+    weights: [400, 500, 600, 700, 800],
+    italic: false,
+    files: [
+      {
+        file: 'wix-madefor-display-latin-ext-400-normal.woff2',
+        subset: 'latin-ext',
+        style: 'normal',
+        weight: '400',
+        unicodeRange:
+          'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF',
+      },
+      {
+        file: 'wix-madefor-display-latin-400-normal.woff2',
+        subset: 'latin',
+        style: 'normal',
+        weight: '400',
+        unicodeRange:
+          'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
+      },
+      {
+        file: 'wix-madefor-display-latin-ext-500-normal.woff2',
+        subset: 'latin-ext',
+        style: 'normal',
+        weight: '500',
+        unicodeRange:
+          'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF',
+      },
+      {
+        file: 'wix-madefor-display-latin-500-normal.woff2',
+        subset: 'latin',
+        style: 'normal',
+        weight: '500',
+        unicodeRange:
+          'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
+      },
+      {
+        file: 'wix-madefor-display-latin-ext-600-normal.woff2',
+        subset: 'latin-ext',
+        style: 'normal',
+        weight: '600',
+        unicodeRange:
+          'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF',
+      },
+      {
+        file: 'wix-madefor-display-latin-600-normal.woff2',
+        subset: 'latin',
+        style: 'normal',
+        weight: '600',
+        unicodeRange:
+          'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
+      },
+      {
+        file: 'wix-madefor-display-latin-ext-700-normal.woff2',
+        subset: 'latin-ext',
+        style: 'normal',
+        weight: '700',
+        unicodeRange:
+          'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF',
+      },
+      {
+        file: 'wix-madefor-display-latin-700-normal.woff2',
+        subset: 'latin',
+        style: 'normal',
+        weight: '700',
+        unicodeRange:
+          'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
+      },
+      {
+        file: 'wix-madefor-display-latin-ext-800-normal.woff2',
+        subset: 'latin-ext',
+        style: 'normal',
+        weight: '800',
+        unicodeRange:
+          'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF',
+      },
+      {
+        file: 'wix-madefor-display-latin-800-normal.woff2',
+        subset: 'latin',
+        style: 'normal',
+        weight: '800',
+        unicodeRange:
+          'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD',
+      },
+    ],
+    designers: ['Dalton Maag'],
+    license: {
+      spdx: 'OFL-1.1',
+      file: 'OFL.txt',
+      copyright:
+        'Copyright 2021 The Wix Madefor Project Authors (https://github.com/wix/wixmadefor/)',
     },
     aliases: [],
   },
