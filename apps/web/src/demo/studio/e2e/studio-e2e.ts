@@ -705,13 +705,19 @@ async function runOnce(
   const page = await context.newPage();
   const run = new Run(page, locale, viewport, outDir);
   try {
-    await page.goto(
+    // The studio's sidebar button and settings link are demo tools: without
+    // `?demo-tools` the page is macro main.
+    const url = new URL(
       demoUrl(
         { baseUrl, locale, start: 'signed-in', reset: true },
         '/branding-studio'
-      ),
-      { waitUntil: 'domcontentloaded', timeout: 120_000 }
+      )
     );
+    url.searchParams.set('demo-tools', '');
+    await page.goto(url.href.replace(/=(?=&|#|$)/g, ''), {
+      waitUntil: 'domcontentloaded',
+      timeout: 120_000,
+    });
     await waitForDemo(page);
     if (viewport === 'phone') await phoneRun(run);
     else await desktopRun(run);
