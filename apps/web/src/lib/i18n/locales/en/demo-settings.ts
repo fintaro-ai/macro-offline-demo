@@ -44,7 +44,8 @@ export default {
     'The whole app without connectors, tutorials, onboarding and upgrade hints.',
 
   connectTools: 'Connect your tools card',
-  connectToolsHint: 'The card on the start page that leads to the integrations.',
+  connectToolsHint:
+    'The card on the start page that leads to the integrations.',
   inviteTeam: 'Invite team',
   inviteTeamHint:
     'The invitation on the start page card and the command to send invites.',
@@ -124,6 +125,9 @@ export default {
   demoStudioHint: 'The Branding Studio and its entry points.',
   demoBookingSimulator: 'Booking page simulator',
   demoBookingSimulatorHint: 'The simulator for booking pages.',
+  demoVariants: 'UI kit variants',
+  demoVariantsHint:
+    'Other interfaces built on Macro, such as the Warmthunder window shell.',
   demoWebmcp: 'WebMCP',
   demoWebmcpHint: 'The workspace as tools for AI agents in the browser.',
   demoStartDialog: 'Start dialog',

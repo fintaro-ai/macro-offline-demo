@@ -246,7 +246,13 @@ export const DEMO_PARTS: readonly DemoPart[] = [
     descriptionKey: 'demoSettings.agentsHint',
     apply: {
       nav: ['agents'],
-      routes: ['agents', 'agent-accounts', 'dashboard', 'coders', 'connections'],
+      routes: [
+        'agents',
+        'agent-accounts',
+        'dashboard',
+        'coders',
+        'connections',
+      ],
       creatables: ['agent', 'skill'],
       settingsTabs: ['Agent', 'Agents', 'Harness', 'Bots', 'Artifacts'],
       chapters: ['agenten'],
@@ -455,6 +461,14 @@ export const DEMO_PARTS: readonly DemoPart[] = [
     descriptionKey: 'demoSettings.demoBookingSimulatorHint',
     toolsOnly: true,
     apply: { routes: ['booking-simulator'], direct: true },
+  }),
+  /* @__PURE__ */ part({
+    id: 'demo-variants',
+    group: 'demo',
+    labelKey: 'demoSettings.demoVariants',
+    descriptionKey: 'demoSettings.demoVariantsHint',
+    toolsOnly: true,
+    apply: { routes: ['variants'], direct: true },
   }),
   /* @__PURE__ */ part({
     id: 'demo-webmcp',

@@ -982,6 +982,9 @@ export default {
     demoStudioHint: 'Das Branding Studio und seine Einstiege.',
     demoBookingSimulator: 'Buchungsseiten-Simulator',
     demoBookingSimulatorHint: 'Der Simulator für Buchungsseiten.',
+    demoVariants: 'UI-Kit-Varianten',
+    demoVariantsHint:
+      'Andere Oberflächen auf Macro, etwa die Fensterhülle Warmthunder.',
     demoWebmcp: 'WebMCP',
     demoWebmcpHint:
       'Der Arbeitsbereich als Werkzeuge für KI-Agenten im Browser.',
