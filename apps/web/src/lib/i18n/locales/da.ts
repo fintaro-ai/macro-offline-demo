@@ -138,6 +138,7 @@ export default {
   },
   agentWork: {
     title: 'Arbejde',
+    routines: 'Rutiner',
     needsInput: 'Kræver input',
     failed: 'Mislykkedes',
     startedWorking: '{{name}} er gået i gang',
@@ -716,6 +717,8 @@ export default {
     noMatchingTeamChannels:
       'Ingen teamkanaler, du deltager i, matcher dette navn. Prøv en anden regel, eller brug en personlig sektion.',
     cancel: 'Annuller',
+    mute: 'Slå lyd fra',
+    unmute: 'Slå lyd til',
   },
   commandMenu: {
     categoryAll: 'Alle',
@@ -821,6 +824,7 @@ export default {
       one: '{{completed}} af {{count}} færdig',
       other: '{{completed}} af {{count}} færdige',
     },
+    addToDiscussion: 'Føj til diskussionen…',
     dropToAdd: 'Slip for at tilføje',
     addingItem: 'Tilføjer element…',
     cannotAddDraggedItem: 'Dette element kan ikke tilføjes',
@@ -858,6 +862,8 @@ export default {
       'Cachelagrede muligheder eller valgte navne kan være ufuldstændige.',
     noMatchingOptions: 'Ingen matchende muligheder.',
     settings: 'Indstillinger',
+    nextMonth: 'Gå til næste måned',
+    chooseDateRange: 'Vælg datointerval',
   },
   computers: {
     needsAttention: 'Kræver opmærksomhed – kontakt support',
@@ -1465,6 +1471,7 @@ export default {
     guideDatabase: 'Organiser poster med egne felter og visninger.',
     guideForm: 'Indsaml strukturerede svar via en formular, der kan deles.',
     guideInThisFolder: 'Opret en i denne mappe.',
+    taskCreate: 'Opret opgave',
   },
   crm: {
     policyChange: 'Skift',
@@ -4150,5 +4157,1578 @@ export default {
     savedViewWithStatus: '{{name}}, {{status}}',
     moveUp: 'Flyt op',
     moveDown: 'Flyt ned',
+    newTask: 'Ny opgave',
+  },
+  bookingDemo: {
+    providerGoogle: 'Google',
+    providerOutlook: 'Microsoft Outlook',
+    syncLogTitle: 'Synkroniseringslog for kalender',
+    syncLogEmpty:
+      'Ingen kalender forbundet endnu. Forbind Google eller Microsoft Outlook i Indstillinger → Kalender.',
+    syncLogConnect: 'Forbind en kalender',
+    syncLogConnectDescription:
+      'Indstillinger → Kalender, med et simuleret login',
+    syncLogSimulator: 'Simulator for bookingsider',
+    syncLogSimulatorDescription: 'Telefon, tablet og computer side om side',
+    syncLogSyncNow: 'Synkronisér nu',
+    syncLogSyncNowLabel: 'Synkronisér {{email}} nu',
+    syncLogLastSync: 'Senest synkroniseret {{time}}',
+    syncLogClear: 'Ryd log',
+    syncLogAccounts: 'Forbundne konti',
+    syncLogEntries: 'Log',
+    syncLogNoEntries: 'Intet logget endnu.',
+    syncLogConnected: 'Forbundet',
+    syncLogImported: {
+      one: '{{count}} begivenhed importeret',
+      other: '{{count}} begivenheder importeret',
+    },
+    syncLogUpdated: {
+      one: '{{count}} ændring synkroniseret',
+      other: '{{count}} ændringer synkroniseret',
+    },
+    syncLogUnchanged: 'Synkroniseret, ingen ændringer',
+    syncLogConflicts: {
+      one: '{{count}} konflikt med dine andre kalendere',
+      other: '{{count}} konflikter med dine andre kalendere',
+    },
+    syncLogDisconnected: {
+      one: 'Afbrudt, {{count}} begivenhed fjernet',
+      other: 'Afbrudt, {{count}} begivenheder fjernet',
+    },
+    signInBadge: 'Demo · simuleret login',
+    signInTitle: 'Log ind med {{provider}}',
+    signInDescription:
+      'Dette trin træder i stedet for loginsiden hos {{provider}}. Intet forlader denne browser, og der bruges ingen rigtig konto.',
+    signInAccount: 'Konto',
+    signInOtherAddress: 'Brug en anden adresse',
+    signInAddressLabel: 'E-mailadresse',
+    signInAddressPlaceholder: 'navn@example.com',
+    signInAddressInvalid: 'Indtast en e-mailadresse.',
+    signInReconnecting: 'Forbinder {{email}} igen',
+    signInScopes: 'Macro beder om adgang til:',
+    signInScopeMail: 'Læse, organisere og sende din e-mail',
+    signInScopeCalendar: 'Se og redigere begivenhederne i dine kalendere',
+    signInScopeProfile: 'Se dit navn og dit profilbillede',
+    signInCalendarNote:
+      'Når du har givet adgang, importerer den første synkronisering begivenhederne fra denne konto. Dens optagede tider tilbydes ikke længere på dine bookinglinks.',
+    signInAllow: 'Tillad',
+    signInCancel: 'Annuller',
+    signInExpired:
+      'Dette login er udløbet. Start forfra fra Indstillinger → Kalender.',
+    signInBack: 'Tilbage til Indstillinger',
+    simulatorTitle: 'Simulator for bookingsider',
+    simulatorSubtitle:
+      'Den rigtige bookingside, live på tre enheder. En booking i et af rammerne vises straks ved siden af.',
+    simulatorPresets: 'Varianter',
+    presetIndividual: 'Individuel',
+    presetIndividualDescription: 'Dit eget bookinglink',
+    presetTeam: 'Team round robin',
+    presetTeamDescription: 'Den næste ledige kollega tager mødet',
+    presetPortal: 'Kundeportal',
+    presetPortalDescription:
+      'Indlejret på en virksomheds website med dens branding',
+    simulatorEventType: 'Begivenhedstype',
+    simulatorAllEventTypes: 'Alle begivenhedstyper',
+    simulatorLanguage: 'Sprog',
+    simulatorAppearance: 'Udseende',
+    simulatorLight: 'Lys',
+    simulatorDark: 'Mørk',
+    simulatorBrand: 'Brand',
+    simulatorTimeZone: 'Gæstens tidszone',
+    simulatorReload: 'Genindlæs rammer',
+    simulatorDevices: 'Enheder',
+    simulatorFrameLoading: 'Indlæser bookingsiden…',
+    devicePhone: 'Telefon',
+    deviceTablet: 'Tablet',
+    deviceDesktop: 'Computer',
+    simulatorNoProfile:
+      'Der er endnu intet bookinglink til denne variant. Opret et i Bookinglinks.',
+    simulatorPortalHeading: 'Book en aftale',
+    simulatorPortalNav: 'Kundeportal',
+    simulatorPortalHelp:
+      'Vælg et tidspunkt, der passer dig. Du får en bekræftelse pr. e-mail.',
+    hostTitle: 'Værtsvisning',
+    hostDescription: 'Bookinger via dette link, live fra demobackenden',
+    hostEmpty: 'Ingen bookinger endnu. Book et tidspunkt i en af rammerne.',
+    hostNew: 'Ny',
+    hostOpenCalendar: 'Åbn kalender',
+    hostOpenBookings: 'Åbn bookinglinks',
+    hostLive: 'Live',
+    hostLastDevice: 'Seneste booking kom fra rammen {{device}}',
+    hostStatusConfirmed: 'Bekræftet',
+    hostStatusPending: 'Afventer godkendelse',
+    hostStatusCancelled: 'Aflyst',
+    hostBusyTitle: 'Optagede tider fra forbundne kalendere',
+    hostBusyNone:
+      'Ingen kalender forbundet. Forbind Google eller Outlook for at skjule deres optagede tider.',
+    hostBusyCount: {
+      one: '{{count}} optaget tid i denne uge er skjult for gæster',
+      other: '{{count}} optagede tider i denne uge er skjult for gæster',
+    },
+  },
+  brandingStudio: {
+    sectionGallery: 'Forudindstillinger og temaer',
+    sectionContrast: 'Kontrast',
+    applyBrand: 'Anvend {{name}}',
+    phoneContrast: 'Kontrasttjek',
+  },
+  calendar: {
+    guestSummaryEmpty: 'Tilføj gæster',
+    startTime: 'begivenhedens starttidspunkt',
+    endTime: 'begivenhedens sluttidspunkt',
+    composerTitle: 'Titel',
+    newEvent: 'Ny begivenhed',
+    createEvent: 'Opret begivenhed',
+    addGuests: 'Tilføj personer',
+    guests: 'Gæster',
+  },
+  demo: {
+    externalLinkBlocked: 'Links til andre websteder kan ikke åbnes her',
+    externalLinkBlockedDescription:
+      'Denne side kører offline, så intet forlader den.',
+    switchingToGerman: 'Indlæser det tyske demoindhold…',
+    switchingToEnglish: 'Indlæser det engelske demoindhold…',
+    shellTrigger: 'Demo',
+    shellTriggerLabel: 'Åbn demoindstillingerne',
+    shellMenuItem: 'Demoindstillinger',
+    panelTitle: 'Macro-demo',
+    panelSubtitle: 'Alpenblick Software GmbH · kører offline i denne browser',
+    panelLanguage: 'Sprog',
+    languageGerman: 'Deutsch',
+    languageEnglish: 'English',
+    panelBrand: 'Brand',
+    panelOpenStudio: 'Åbn Branding Studio',
+    panelGuide: 'Guidet rundvisning',
+    panelGuideDescription: 'Tolv kapitler med historier fra hverdagen',
+    panelLiveEvents: 'Simulér livehændelser',
+    panelSession: 'Start forfra',
+    panelRestart: 'Genstart demoen',
+    panelOnboarding: 'Start onboarding igen',
+    panelSignOut: 'Log ud og vis login',
+    panelReset: 'Nulstil demodata',
+    panelAbout: 'Om denne demo',
+    panelPreparing: 'Forbereder demoen…',
+    resetConfirmTitle: 'Nulstil demodataene?',
+    resetConfirmBody:
+      'Alle ændringer i denne browser går tabt: arbejdsområdet vender tilbage til sin oprindelige tilstand på begge sprog, logget ind som Lena Hofer.',
+    resetConfirm: 'Nulstil',
+    cancel: 'Annuller',
+    close: 'Luk',
+    startTitle: 'Macro-demo · Alpenblick Software GmbH',
+    startDescription:
+      'Det komplette arbejdsområde for en fiktiv softwarevirksomhed fra Wien. Vælg et sprog, hvordan du vil starte, og et brand.',
+    startLanguage: 'Sprog',
+    startMode: 'Sådan starter du',
+    startWorkspace: 'Udforsk arbejdsområdet',
+    startWorkspaceDescription:
+      'Logget ind som Lena Hofer, CEO, med hele teamets arbejde.',
+    startOnboarding: 'Start med onboarding',
+    startOnboardingDescription:
+      'Gennemgå den rigtige onboarding som den nyansatte Clara Neumann, og bliv derefter en del af teamet.',
+    startSignIn: 'Vis loginsiden',
+    startSignInDescription:
+      'Den rigtige loginside: enhver e-mailadresse og enhver sekscifret kode logger dig ind.',
+    startBrand: 'Brand',
+    startBrandHint: 'Du kan altid ændre det i Branding Studio.',
+    startPrivacy:
+      'Alle data er fiktive og bliver i denne browser. Der kontaktes ingen servere.',
+    startConfirm: 'Start demoen',
+    startTipDesktop:
+      'Den guidede rundvisning finder du under Demo nederst til venstre',
+    startTipTouch:
+      'Den guidede rundvisning finder du under Mere, i Demoindstillinger',
+    guideTitle: 'Demoguide',
+    guideDescription:
+      'Tolv korte historier viser, hvordan en virksomhed i Tyskland eller Østrig arbejder med Macro. Vælg Vis for at gå til skærmen.',
+    guideShow: 'Vis',
+    guideChapterOf: 'Kapitel {{index}} af {{count}}',
+    guideProgress: {
+      one: '{{seen}} af {{count}} vist',
+      other: '{{seen}} af {{count}} vist',
+    },
+    guideSeen: 'Vist',
+    guideNextChapter: 'Næste kapitel',
+    guidePreviousChapter: 'Forrige kapitel',
+    guideAllChapters: 'Alle kapitler',
+    guideOpen: 'Åbn demoguiden',
+    guideClose: 'Luk demoguiden',
+    guideStartOver: 'Start forfra',
+    guideStepNext: 'Næste',
+    guideStepBack: 'Tilbage',
+    guideStepDone: 'Færdig',
+    guideStepClose: 'Afslut kapitlet',
+    guideStepMissing:
+      'Denne del er ikke på skærmen endnu. Åbn den som beskrevet, så følger markeringen med.',
+    guideWaiting: 'Fortsæt kapitlet her',
+    guideShowSidebar: 'Vis sidepanelet for at fortsætte',
+    guide1Title: 'Hjem: det vigtige i dag',
+    guide1Summary: 'Fokus, omtaler, møder',
+    guide1Story:
+      'Mandag morgen i Wien: Lena Hofer åbner Macro og ser med det samme, hvad der er vigtigt i dag – nye omtaler, kundemails, opgaver med frist og dagens møder. I stedet for at åbne fem værktøjer efter hinanden starter dagen ét sted.',
+    guide1Step1Title: 'Fokus i stedet for indbakkekaos',
+    guide1Step1Body:
+      'Hjem samler omtaler, beskeder, e-mails og opgaver i én liste. Vigtigt viser, hvad der kræver din opmærksomhed; Øvrigt venter, til du har tid.',
+    guide1Step2Title: 'Dagen på et øjeblik',
+    guide1Step2Body:
+      'Ved siden af ser du dagens møder og kan straks gå i gang med AI-assistenten, for eksempel: »Forbered mig på opkaldet med Donautal.«',
+    guide2Title: 'Kanaler og direkte beskeder',
+    guide2Summary: 'Teamsnak i stedet for e-mailping-pong',
+    guide2Story:
+      'I kanalen #vertrieb afstemmer Sophie Wagner fra München tilbuddet til Donautal Logistik AG med teamet. Spørgsmål, beslutninger og dokumenter bliver i tråden med emnet – i stedet for lange kæder af »Re: Re: Fwd:«.',
+    guide2Step1Title: 'Alle samtaler ét sted',
+    guide2Step1Body:
+      'Kanaler til teams og emner, direkte beskeder til samtaler mellem to, og grupper som ledelsesmødet.',
+    guide2Step2Title: 'Tråde bevarer sammenhængen',
+    guide2Step2Body:
+      'Åbn #vertrieb: svar om tilbuddet til Donautal kører i en tråd med reaktioner, omtaler og linkede dokumenter.',
+    guide2Step2Entry: 'Åbn #vertrieb for at fortsætte',
+    guide2Step3Title: 'Skriv, omtal, link',
+    guide2Step3Body:
+      'Skriv @ for at omtale kolleger, agenter eller dokumenter. Tip: under Livehændelser i demoindstillingerne skriver en kollega til dig i realtid.',
+    guide3Title: 'E-mail med Vigtigt og Øvrigt',
+    guide3Summary: 'Kundehenvendelser først, nyhedsbreve senere',
+    guide3Story:
+      'Spørgsmålet fra Donautal Logistik AG om tilbuddet og udbudsmaterialet fra Stadtwerke Feldkirch lander øverst i Vigtigt; branchenyhedsbreve venter i Øvrigt. AI-assistenten skriver udkast til svar i kundens kontekst – du gennemgår og sender.',
+    guide3Step1Title: 'Kundehenvendelser først',
+    guide3Step1Body:
+      'Vigtigt adskiller det, der kræver svar, fra nyhedsbreve og notifikationer, så ingen kundehenvendelse forsvinder i støjen.',
+    guide3Step1Entry: 'Åbn indbakken for at fortsætte',
+    guide3Step2Title: 'Svar med et AI-udkast',
+    guide3Step2Body:
+      'Åbn e-mailen fra Donautal, og lad assistenten skrive et udkast til svar – baseret på tilbuddet og samtalen indtil nu.',
+    guide4Title: 'Redigér dokumenter sammen',
+    guide4Summary: 'Tilbud, GDPR-fortegnelse, kommentarer, versioner',
+    guide4Story:
+      'Tilbuddet til Donautal og GDPR-fortegnelsen over behandlingsaktiviteter skrives i fællesskab: salg, udvikling og ledelse redigerer samtidig, kommenterer afsnit og ser alle versioner. Ikke flere vedhæftninger som »tilbud_endelig_v7_LH.docx«.',
+    guide4Step1Title: 'Al viden ét sted',
+    guide4Step1Body:
+      'Drive rummer tilbud, referater, politikker, regneark og PDF’er – ordnet efter afdeling og søgbare.',
+    guide4Step2Title: 'Kommentarer og versioner',
+    guide4Step2Body:
+      'Åbn tilbuddet til Donautal: kommentarerne sidder lige ved teksten, og tidligere versioner kan altid sammenlignes.',
+    guide5Title: 'Opgaver og projekter',
+    guide5Summary: 'Release 4.3, ISO 27001, tavle og liste',
+    guide5Story:
+      'Release 4.3 »Gletscher« og ISO 27001-certificeringen kører parallelt. Hver opgave har en ansvarlig, en frist og en status – på tavlen, i listen eller på tidslinjen.',
+    guide5Step1Title: 'Projekter på et øjeblik',
+    guide5Step1Body:
+      'Projekter som Release 4.3, Ekspansion Tyskland 2027 og ISO/IEC 27001 & NIS2 samler arbejdet fra flere teams.',
+    guide5Step2Title: 'Ansvarlige og frister',
+    guide5Step2Body:
+      'Sortér og filtrér efter ansvarlig, prioritet og frist; forsinkede opgaver springer straks i øjnene.',
+    guide5Step3Title: 'Etiketter til kunde, fejl, compliance',
+    guide5Step3Body:
+      'Etiketter og gemte visninger giver hvert team sit eget syn på de samme opgaver.',
+    guide6Title: 'CRM og salgspipeline',
+    guide6Summary: 'Deals i euro, faser, kontakter, e-mailhistorik',
+    guide6Story:
+      'Sales DACH på et øjeblik: Donautal Logistik (113.760 €), Stadtwerke Feldkirch (84.000 €) og Hofmann Maschinenbau (66.000 €) i deres faser. Hos hver kunde ser du kontakter, møder og hele e-mailhistorikken – uden at kopiere noget ind i CRM’et.',
+    guide6Step1Title: 'Virksomheder og kontakter',
+    guide6Step1Body:
+      'Alle kunder, emner og partnere med deres kontakter – fra Brauerei Kaltenbach til advokatfirmaet Pichler & Partner.',
+    guide6Step2Title: 'Hele relationen',
+    guide6Step2Body:
+      'Åbn Donautal Logistik: dealfase, kontakter, e-mails og noter på én side.',
+    guide7Title: 'Kalender og bookinglinks',
+    guide7Summary: 'Jour fixe, kundemøder, introsamtale 30 min',
+    guide7Story:
+      'Jour fixe mandag kl. 9.30, torsdagens sprintreview, videoopkaldet med Donautal og aftalen hos Moser Steuerberatung: alle kalendere i én visning. Nye kunder booker selv en ledig tid via linket »Introsamtale 30 min«.',
+    guide7Step1Title: 'Din uge under kontrol',
+    guide7Step1Body:
+      'Møder med gæster, videolinks og noter; diskussionen om et møde bliver ved mødet.',
+    guide7Step2Title: 'Del din tilgængelighed',
+    guide7Step2Body:
+      'Kopiér ledige tider ind i en e-mail, eller del bookinglinket »Introsamtale 30 min«.',
+    guide7Step2Entry: 'Vis kalendersidepanelet for at fortsætte',
+    guide8Title: 'AI-assistent og agenter',
+    guide8Summary: 'Referater, sammenligning af tilbud, supporttriage',
+    guide8Story:
+      'AI-assistenten opsummerer referatet fra jour fixe, sammenligner tilbud og skriver udkast til svar – med henvisning til dine egne dokumenter. Agenter som salgsassistenten og supporttriagen klarer tilbagevendende arbejde i baggrunden.',
+    guide8Step1Title: 'Spørg i din kontekst',
+    guide8Step1Body:
+      'Vælg Auto, Chat eller Code, og spørg for eksempel: »Opsummer referatet fra seneste jour fixe.«',
+    guide8Step2Title: 'Agenter på teamet',
+    guide8Step2Body:
+      'Salgsassistenten, supporttriagen og releasetjekkeren arbejder med de samme rettigheder som dit team.',
+    guide8Step2Entry: 'Åbn Agenter for at fortsætte',
+    guide9Title: 'Rutiner og automatiseringer',
+    guide9Summary: 'Ugerapport, indbakke, åbne tilbud',
+    guide9Story:
+      'Hver mandag kl. 8.00 er den ugentlige salgsrapport klar, hver morgen kl. 7.30 en opsummering af indbakken, og om fredagen tjekker en rutine de åbne tilbud. Tilbagevendende arbejde kører pålideligt, uden at nogen skal huske det.',
+    guide9Step1Title: 'Planlagte rutiner',
+    guide9Step1Body:
+      'Hver rutine har en tidsplan, en instruktion i almindeligt sprog og en liste over sine kørsler med resultater.',
+    guide10Title: 'Teams, rettigheder og privatliv',
+    guide10Summary: 'Roller, deling, gæsteadgang, GDPR',
+    guide10Story:
+      'Roller for ejer, administratorer og medlemmer, deling pr. dokument og kanal, og gæsteadgang for partnere som advokatfirmaet Pichler & Partner. Af hensyn til GDPR dokumenterer Alpenblick sine behandlinger i en fortegnelse over behandlingsaktiviteter. (Demotekst, ikke juridisk rådgivning.)',
+    guide10Step1Title: 'Medlemmer og roller',
+    guide10Step1Body:
+      'Administratorer styrer roller, pladser og invitationer her. Adgang til CRM kan indstilles pr. person.',
+    guide11Title: 'Onboarding af nye medarbejdere',
+    guide11Summary: 'Invitation, tjekliste, indstillinger',
+    guide11Story:
+      'Clara Neumann starter mandag. Hun får en invitation, sætter sin indbakke, sine værktøjer og sit team op i få trin og finder onboardingtjeklisten i Drive. Oplev selv onboardingen – fra Claras perspektiv.',
+    guide11Action: 'Start onboarding som Clara',
+    guide11Step1Title: 'Invitér kolleger',
+    guide11Step1Body:
+      'Invitér giver nye medarbejdere deres adgang; et invitationslink virker for en hel afdeling.',
+    guide12Title: 'Eksperimentelle funktioner',
+    guide12Summary: 'Feature flags og åbne upstream-pull requests',
+    guide12Story:
+      'Denne demo slår alle eksperimentelle funktioner til og indeholder upstream-ændringer, der stadig er under gennemgang. Om denne demo viser alle feature flags og alle integrerede pull requests.',
+    guide12Action: 'Vis flags og pull requests',
+    guide12Step1Title: 'Forslag til dig',
+    guide12Step1Body:
+      'Siden Til dig er en af de eksperimentelle funktioner: Macro foreslår, hvad du kan gøre som det næste.',
+    agentName: 'Liveagent',
+    agentMenuItem: 'Liveagent',
+    agentMenuItemDescription:
+      'En egen markør viser appen eller gør det, du beder om',
+    startAgent: 'Lad liveagenten vise dig rundt',
+    startAgentDescription:
+      'Start som Lena Hofer, og se med: liveagenten bevæger sin egen markør gennem arbejdsområdet, opretter rigtige demodata og forklarer hvert trin.',
+    agentPanelTitle: 'Liveagent',
+    agentPanelDescription:
+      'Skriv, hvad liveagenten skal vise eller gøre. Den svarer kort og gør det derefter på skærmen med sin egen markør. Alt kører offline i denne browser.',
+    agentPanelHint:
+      'Dit eget klik eller tastetryk sætter agenten på pause når som helst.',
+    agentInputLabel: 'Anmodning til liveagenten',
+    agentInputPlaceholder: 'Hvad skal jeg vise eller gøre?',
+    agentSend: 'Send',
+    agentSuggestions: 'Prøv for eksempel',
+    agentChapters: 'Rundvisningens kapitler',
+    agentStart: 'Start',
+    agentStartChapter: 'Start kapitlet {{chapter}}',
+    agentStartTour: 'Start hele rundvisningen',
+    agentThinking: 'Den lokale model vælger…',
+    agentTourTitle: 'Rundvisning på autopilot',
+    agentControls: 'Styring af liveagenten',
+    agentChapter: 'Kapitel',
+    agentSceneOf: 'Trin {{index}} af {{count}} · {{title}}',
+    agentPrevious: 'Forrige trin',
+    agentNext: 'Næste trin',
+    agentPause: 'Pause',
+    agentResume: 'Fortsæt',
+    agentSpeed: 'Hastighed',
+    agentStop: 'Stop liveagenten',
+    agentTakeover: 'Du overtager – fortsæt?',
+    agentDone: 'Færdig',
+    agentStopped: 'Stoppet',
+    agentFailedShort: 'Stoppet: et trin virkede ikke',
+    agentReplay: 'Igen',
+    agentOpenPanel: 'Ny anmodning',
+    agentDismiss: 'Luk',
+    agentStepSkipped: 'Sprunget over: {{step}}',
+    agentTakenUp: 'Jeg er i gang…',
+    agentWaitingPage: 'Venter på, at siden indlæses…',
+    agentWaitingFor: 'Venter på, at »{{name}}« vises…',
+    agentWaitingApp: 'Venter på appen…',
+    agentFailed:
+      'Jeg kan ikke komme forbi »{{step}}« her. Start trinnet igen, eller nulstil demodataene i demoindstillingerne.',
+    agentChapterHomeTitle: 'Hjem og en ny opgave',
+    agentChapterHomeSummary:
+      'Fra Hjem til Opgaver, en opgave med en ansvarlig og en frist, og opgaven i listen.',
+    agentHomeSceneHome: 'Hjem',
+    agentHomeSceneTasks: 'Åbn Opgaver',
+    agentHomeSceneCreate: 'Opret en opgave',
+    agentHomeSceneShow: 'Opgaven i listen',
+    agentHomeWelcome:
+      'Hej, jeg er liveagenten. Jeg bruger appen med min egen markør, ligesom du ville. Dette er Lena Hofers Hjem hos Alpenblick Software.',
+    agentHomeInbox:
+      'Alt, hvad der kræver Lenas opmærksomhed, samles her: e-mails, beskeder, omtaler og opgaver.',
+    agentHomeOpenTasks: 'Nu åbner jeg Opgaver.',
+    agentHomeTasksList:
+      'Lenas åbne opgaver, grupperet efter prioritet, hver med en frist, et projekt og de ansvarlige.',
+    agentHomeCreate:
+      'Jeg opretter en ny opgave: tilbuddet til Donautal skal følges op.',
+    agentHomeAssign: '{{name}} fra salg tager den sammen med Lena.',
+    agentHomeDue: 'Fristen er fredag.',
+    agentHomeSubmit: 'Mere skal der ikke til. Jeg opretter opgaven.',
+    agentHomeUrgent: 'Den haster, så den kommer øverst i listen.',
+    agentHomeDone:
+      'Der er den, øverst, med ansvarlige og frist. Opgaven er rigtige demodata: du kan åbne og redigere den.',
+    agentChapterBrandTitle: 'Branding',
+    agentChapterBrandSummary:
+      'Branding Studio: et andet brand over hele appen, kontrasttjekket og tilbage igen.',
+    agentBrandSceneOpen: 'Åbn Branding Studio',
+    agentBrandSceneSwitch: 'Skift brand',
+    agentBrandSceneContrast: 'Tjek kontrasten',
+    agentBrandSceneRestore: 'Tilbage til dit brand',
+    agentBrandOpen: 'Branding Studio giver hele appen et andet brand.',
+    agentBrandStudio:
+      'Lige nu er »{{name}}« anvendt. Hvert kort er et komplet brand: navn, logo, farver og skrifttyper.',
+    agentBrandSwitch: 'Jeg anvender »{{name}}«.',
+    agentBrandSwitched:
+      'Navigation, knapper og min egen markør følger med med det samme, i alle åbne visninger.',
+    agentBrandContrastOpen: 'Forbliver brandet læsbart? Studioet tjekker det.',
+    agentBrandContrast:
+      'Hver kombination af tekst og flade måles efter WCAG, i lys og mørk.',
+    agentBrandRestore: 'Jeg skifter tilbage til »{{name}}«.',
+    agentBrandDone: 'Alt er som før. Du kan altid ændre brandet.',
+    agentCommandShowArea: 'Vis et område',
+    agentCommandCreateTask: 'Opret en opgave',
+    agentCommandSwitchLanguage: 'Skift sprog',
+    agentCommandSwitchBrand: 'Skift brand',
+    agentCommandStartChapter: 'Start rundvisningen eller et kapitel',
+    agentExampleShowPipeline: 'Vis mig salgspipelinen',
+    agentExampleShowMail: 'Åbn e-mailindbakken',
+    agentExampleCreateTask:
+      'Opret en opgave til Sophie: følg op på tilbuddet, frist fredag',
+    agentExampleLanguage: 'Skift til tysk',
+    agentExampleBrand: 'Skift brandet til Original Macro',
+    agentExampleChapter: 'Start kapitlet Branding',
+    agentExampleTour: 'Start rundvisningen',
+    agentParamArea: 'hvilket område',
+    agentParamTitle: 'titlen efter et kolon',
+    agentParamAssignee: 'til hvem',
+    agentParamDue: 'fristen',
+    agentParamLanguage: 'hvilket sprog',
+    agentParamBrand: 'hvilket brand',
+    agentParamChapter: 'hvilket kapitel',
+    agentReplyShowArea: 'Jeg åbner {{area}}.',
+    agentSayShowArea: 'Dette er {{area}}.',
+    agentReplyTask: 'Jeg opretter opgaven »{{title}}«.',
+    agentReplyTaskFor: 'Jeg opretter opgaven »{{title}}« til {{name}}.',
+    agentReplyTaskDue: 'Jeg opretter opgaven »{{title}}« med frist {{date}}.',
+    agentReplyTaskForDue:
+      'Jeg opretter opgaven »{{title}}« til {{name}} med frist {{date}}.',
+    agentSayTaskCreated:
+      'Færdig: »{{title}}« er oprettet og åben. Du kan fortsætte med at redigere den.',
+    agentReplyLanguage: 'Jeg skifter demoen til {{language}}.',
+    agentReplyLanguageSame: 'Demoen er allerede på {{language}}.',
+    agentSayLanguage:
+      'Sproget vælges i demoindstillingerne. Jeg vælger {{language}}; siden genindlæses med det indhold.',
+    agentSayLanguageDone: 'Færdig: demoen kører nu på {{language}}.',
+    agentReplyBrand: 'Jeg anvender brandet »{{brand}}«.',
+    agentReplyBrandSame: 'Brandet »{{brand}}« er allerede anvendt.',
+    agentSayBrand: 'Færdig: hele appen bærer nu »{{brand}}«.',
+    agentReplyChapter: 'Jeg starter kapitlet »{{chapter}}«.',
+    agentChapterDocsTitle: 'Dokumenter',
+    agentChapterDocsSummary:
+      'Åbn et dokument fra Drive, tilføj en linje, og efterlad en kommentar til teamet.',
+    agentDocsSceneOpen: 'Åbn et dokument',
+    agentDocsSceneWrite: 'Skriv en linje',
+    agentDocsSceneComment: 'Efterlad en kommentar',
+    agentDocsIntro:
+      'Dokumenter ligger i Drive ved siden af dine filer og mapper. Jeg starter der.',
+    agentDocsFolder:
+      'Mapper holder noter og udkast samlet efter emne, som i ethvert filsystem.',
+    agentDocsOpened:
+      'Jeg åbner »{{name}}«. Det åbner lige her, uden download og uden et separat program.',
+    agentDocsWrite:
+      'Nu tilføjer jeg en linje til sidst, præcis som du ville skrive den.',
+    agentDocsWritten:
+      'Teksten gemmes, mens den skrives. Ingen behøver at trykke på »Gem«.',
+    agentDocsRecapStep: 'Tilføjede en linje til »{{name}}«',
+    agentDocsComment:
+      'Spørgsmål til en tekst hører hjemme lige ved den. Jeg efterlader en kommentar til teamet.',
+    agentDocsCommented:
+      'Kommentaren sidder under dokumentet, så svaret bliver ved teksten og ikke forsvinder i en chat.',
+    agentDocsRecapComment: 'Efterlod en kommentar under »{{name}}«',
+    agentChapterProjTitle: 'Projekter og tavle',
+    agentChapterProjSummary:
+      'Åbn projektet Release 4.3, skift status på en opgave, og se den på tavlen.',
+    agentProjSceneOpen: 'Åbn projektet',
+    agentProjSceneStatus: 'Skift en status',
+    agentProjSceneBoard: 'Se tavlen',
+    agentProjIntro:
+      'Et projekt samler opgaverne, beskrivelsen og personerne bag ét mål. Jeg åbner Release 4.3.',
+    agentProjOverview:
+      'Oversigten beskriver målet med ord, så nye kan forstå, hvad projektet handler om.',
+    agentProjTasks: 'Projektets opgaver står her, hver med sin status.',
+    agentProjStatus: 'Jeg sætter »{{title}}« til »{{status}}«.',
+    agentProjStatusDone:
+      'Ét klik på status er nok. Alle i projektet ser det med det samme.',
+    agentProjRecapStatus: '»{{title}}« er nu »{{status}}«',
+    agentProjBoard: 'De samme opgaver som tavle: én kolonne pr. status.',
+    agentProjBoardCard:
+      'Hvert kort er en opgave. Trækker du et kort til en anden kolonne, ændres dets status.',
+    agentProjDone:
+      'Listen passer til en gennemgang, tavlen til det daglige stand-up. Begge viser de samme data.',
+    agentChapterCrmTitle: 'Kunder og pipeline',
+    agentChapterCrmSummary:
+      'Åbn salgspipelinen, flyt en deal til næste fase, og efterlad en note hos kunden.',
+    agentCrmSceneOpen: 'Åbn pipelinen',
+    agentCrmSceneMove: 'Flyt en deal',
+    agentCrmSceneCustomer: 'Åbn kunden',
+    agentCrmSceneNote: 'Efterlad en note',
+    agentCrmIntro:
+      'Din salgspipeline ligger ved siden af dine dokumenter og din mail. Jeg åbner »Sales DACH«.',
+    agentCrmOpened:
+      'Hver deal står i en fase, fra det første lead til vundet eller tabt.',
+    agentCrmBoard:
+      'Som tavle ser du med det samme, hvor dealsene står. Donautal Logistik venter på næste skridt.',
+    agentCrmMoveForward:
+      'Kunden har accepteret tilbuddet. Jeg flytter dealen med {{company}} videre til »{{stage}}«.',
+    agentCrmMoveBack:
+      'For at demoen kan gentages, flytter jeg dealen med {{company}} tilbage til »{{stage}}«.',
+    agentCrmMoved:
+      'Fasen er gemt, og prognoser og rapporter følger automatisk med.',
+    agentCrmRecapStage: 'Dealen med {{company}} er nu i »{{stage}}«',
+    agentCrmCustomer:
+      'Bag hver deal er der en kundepost. Jeg åbner Donautal Logistik.',
+    agentCrmRecord: 'Kontakter, deals, mail og noter for én kunde samles her.',
+    agentCrmNote:
+      'Jeg efterlader en note, så hele teamet ved, hvor forhandlingerne står.',
+    agentCrmNoted:
+      'Noten bliver hos kunden. Den, der ringer næste gang, ved, hvad der blev aftalt.',
+    agentCrmRecapNote: 'Efterlod en note hos {{company}}',
+    agentChapterSearchTitle: 'Søgning',
+    agentChapterSearchSummary:
+      'Søg efter et dokument i hele arbejdsområdet, og åbn det fra resultaterne.',
+    agentSearchSceneSearch: 'Søg',
+    agentSearchSceneBroad: 'Én søgning efter alt',
+    agentSearchSceneOpen: 'Åbn et resultat',
+    agentSearchIntro:
+      'Én søgning dækker dokumenter, mail, kanaler og opgaver. Jeg åbner den fra sidepanelet.',
+    agentSearchIntroTouch:
+      'Én søgning dækker dokumenter, mail, kanaler og opgaver. Jeg åbner den fra bjælken nederst.',
+    agentSearchType: 'Jeg søger efter »{{query}}«.',
+    agentSearchHits: 'Resultaterne vises, mens jeg skriver, det bedste først.',
+    agentSearchShortcut:
+      'Tasten »/« åbner søgningen fra enhver visning, uden at du skal række ud efter musen.',
+    agentSearchMarked:
+      'Søgeordet er markeret i hvert resultat, både i titler og i teksten i mails og dokumenter.',
+    agentSearchBroad:
+      'En kundes navn virker lige så godt. Jeg søger efter »{{query}}«.',
+    agentSearchBroadHits:
+      'Kanalen, tilbuddet, mailen og den åbne opgave vises i én liste. Ingen behøver at huske, hvor noget er gemt.',
+    agentSearchOpen: 'Jeg åbner det bedste resultat.',
+    agentSearchRecap: 'Søgte efter »{{query}}« og åbnede resultatet',
+    agentSearchDone:
+      'Fra spørgsmålet til dokumentet på få sekunder, uden at vide hvilken mappe det ligger i.',
+    agentChapterSettingsTitle: 'Indstillinger og sprog',
+    agentChapterSettingsSummary:
+      'Åbn indstillingerne for udseende, skift til mørkt tema og tilbage, og se, hvor sproget vælges.',
+    agentSettingsSceneOpen: 'Åbn indstillingerne',
+    agentSettingsSceneDark: 'Skift farvetema',
+    agentSettingsSceneRestore: 'Gendan farvetemaet',
+    agentSettingsSceneLanguage: 'Hvor sproget vælges',
+    agentSettingsIntro:
+      'Alle arbejder forskelligt. I indstillingerne tilpasser hver person appen. Jeg åbner dem.',
+    agentSettingsModes:
+      'Under »Udseende« vælger du mellem lys, mørk og din enheds indstilling.',
+    agentSettingsDark: 'Jeg skifter farvetemaet, det kræver ét klik.',
+    agentSettingsDarkDone:
+      'Hele appen følger med med det samme, hvilket er mere skånsomt for øjnene om aftenen.',
+    agentSettingsRecapMode: 'Farvetema: {{mode}}',
+    agentSettingsRestore: 'Jeg sætter farvetemaet tilbage, som jeg fandt det.',
+    agentSettingsRestored: 'Tilbage ved udgangspunktet.',
+    agentSettingsPersonal:
+      'Valget gælder kun dig; dine kolleger beholder deres.',
+    agentSettingsLanguageIntro:
+      'Sproget har sin egen indstilling. Jeg åbner demoindstillingerne.',
+    agentSettingsLanguage:
+      'Her skifter du mellem tysk og engelsk. Siden genindlæses, så det overlader jeg til dig eller til anmodningen »skift til engelsk«.',
+    agentSettingsLanguageWorld:
+      'Demoens indhold følger sproget: dokumenter, mail og opgaver findes på begge.',
+    agentChapterOnboardTitle: 'Onboarding',
+    agentChapterOnboardSummary:
+      'Hvor en ny kollegas start begynder: opsætningskortet, invitationen og demoens egen onboarding.',
+    agentOnboardSceneHome: 'Opsætningskortet',
+    agentOnboardSceneTeam: 'Invitér teamet',
+    agentOnboardSceneClara: 'Onboardingen i demoen',
+    agentOnboardIntro:
+      'En god start afgør, hvor hurtigt en ny kollega bliver produktiv. Det begynder på startsiden.',
+    agentOnboardSetup:
+      'Så længe arbejdsområdet er nyt, foreslår et kort de næste trin, som opsætningen eller at invitere kolleger.',
+    agentOnboardInvite:
+      'Kolleger inviteres i indstillingerne under »Inviter dit team«.',
+    agentOnboardInviteTouch:
+      'Kolleger inviteres i indstillingerne under »Medlemmer«.',
+    agentOnboardInvited:
+      'Den, der inviteres, får en e-mail og sætter indbakke, værktøjer og team op i få trin.',
+    agentOnboardDemo:
+      'Denne demo har sin egen onboarding som ny kollega. Den ligger i demoindstillingerne.',
+    agentOnboardClara:
+      'Her starter du den forfra. Jeg starter den ikke selv, så du bliver i denne session.',
+    agentOnboardChecklist:
+      'På første dag viser en tjekliste i Drive, hvad der kommer, så intet afhænger af, at nogen husker det.',
+    agentOnboardDone: 'Det er der, en ny kollegas start begynder.',
+    agentCommandOpenDocument: 'Åbn et dokument',
+    agentExampleOpenDocument: 'Åbn dokumentet Price list 2027',
+    agentParamDocument: 'hvilket dokument',
+    agentReplyOpenDocument: 'Jeg åbner dokumentet »{{document}}«.',
+    agentSayOpenDocument: 'Dette er »{{document}}«.',
+    agentCommandMoveDeal: 'Flyt en deal',
+    agentExampleMoveDeal: 'Flyt dealen Donautal til Negotiation',
+    agentParamDealCompany: 'hvilken kunde',
+    agentParamDealStage: 'hvilken fase',
+    agentReplyMoveDeal: 'Jeg flytter dealen med {{company}} til »{{stage}}«.',
+    agentReplyMoveDealNext:
+      'Jeg flytter dealen med {{company}} én fase videre.',
+    agentSayMoveDeal: 'Færdig: dealen med {{company}} er nu i »{{stage}}«.',
+    agentCommandSearch: 'Søg',
+    agentExampleSearch: 'Søg efter price list',
+    agentParamSearch: 'hvad der skal søges efter',
+    agentReplySearch: 'Jeg søger efter »{{text}}«.',
+    agentSaySearch: 'Her er resultaterne for »{{text}}«.',
+    agentCommandSwitchTheme: 'Skift farvetema',
+    agentExampleSwitchTheme: 'Skift til mørk tilstand',
+    agentParamTheme: 'hvilket farvetema',
+    agentReplySwitchTheme: 'Jeg skifter til farvetemaet »{{theme}}«.',
+    agentSaySwitchTheme: 'Færdig: farvetemaet er nu »{{theme}}«.',
+    agentReplyTour: 'Jeg starter rundvisningen.',
+    agentReplyIncomplete:
+      'Til »{{command}}« mangler jeg stadig at vide {{missing}}. For eksempel:',
+    agentReplyUnknown:
+      'Det forstod jeg ikke endnu. Det her kan jeg for eksempel:',
+    agentFxVerbPoint: 'Viser',
+    agentFxVerbClick: 'Klikker',
+    agentFxVerbTap: 'Trykker',
+    agentFxVerbOpen: 'Åbner',
+    agentFxVerbType: 'Skriver',
+    agentFxVerbWrite: 'Skriver',
+    agentFxVerbDrag: 'Trækker',
+    agentFxGain: '+{{count}}',
+    agentFxRecapLabel: 'Hvad skete der lige?',
+    agentFxCardChapterOf: 'Kapitel {{index}} af {{count}}',
+    agentFxCardYouWillSee: 'Det skal du se nu',
+    agentFxCardDuration: {
+      one: 'Ca. {{count}} minut',
+      other: 'Ca. {{count}} minutter',
+    },
+    agentFxCardDurationShort: 'Under et minut',
+    agentFxOutroDone: 'Kapitel gennemført',
+    agentFxOutroNext: 'Næste: {{chapter}}',
+    agentFxSummaryTitle: 'Færdig. Det her har du lige set',
+    agentFxSummarySteps: {
+      one: '{{count}} trin',
+      other: '{{count}} trin',
+    },
+    agentFxSummaryClicks: {
+      one: '{{count}} klik',
+      other: '{{count}} klik',
+    },
+    agentFxSummarySeconds: {
+      one: '{{count}} sekund',
+      other: '{{count}} sekunder',
+    },
+    agentHomeRecapTask: 'Opgave oprettet · {{name}} · frist {{date}}',
+    agentBrandRecapSwitched: 'Brand skiftet · {{name}}',
+    agentBrandRecapContrast: 'Kontrast tjekket',
+    agentBrandRecapRestored: 'Brand gendannet · {{name}}',
+    agentChapterAgentsTitle: 'Agenter',
+    agentChapterAgentsSummary:
+      'Salgsassistenten: en session med dens værktøjstrin og en ny anmodning besvaret ud fra dine egne data.',
+    agentAgentsSceneOpen: 'Åbn Agenter',
+    agentAgentsSceneSession: 'Salgsassistentens session',
+    agentAgentsSceneAsk: 'En ny anmodning',
+    agentAgentsIntro:
+      'Agenter er AI-kolleger med deres eget job. Dit salgsteam har en assistent, der kender pipelinen og tilbuddene.',
+    agentAgentsList:
+      'Alle samtaler står til venstre, også dem, rutiner har haft i nattens løb.',
+    agentAgentsSession:
+      'Her har salgsassistenten analyseret decemberpipelinen med tal fra dit CRM i stedet for mavefornemmelse.',
+    agentAgentsTools:
+      'Hvert trin kan efterprøves: det her søgte agenten i, før den svarede.',
+    agentAgentsAsk:
+      'Nu en ny anmodning: jeg beder den forberede mig på opkaldet med {{customer}}.',
+    agentAgentsSend: 'Sendt. Svaret kommer, mens det skrives.',
+    agentAgentsRecap: 'Anmodning besvaret · {{customer}} · med kilder',
+    agentAgentsDone:
+      'Status, værdi, kontakt og næste skridt på få sekunder, med kilderne til at tjekke. En opkaldsforberedelse, som ingen skal samle i hånden.',
+    agentChapterRoutinesTitle: 'Rutiner',
+    agentChapterRoutinesSummary:
+      'En ugentlig rutine fra en skabelon, kørt én gang, med kørslen i historikken.',
+    agentRoutinesSceneOpen: 'Åbn Rutiner',
+    agentRoutinesSceneCreate: 'Opret en ugentlig rutine',
+    agentRoutinesSceneRun: 'Kør den, og se kørslen',
+    agentRoutinesSceneList: 'Tilbage i listen',
+    agentRoutinesIntro:
+      'Rutiner er agenter, der arbejder af sig selv: efter en tidsplan, eller når der sker noget i dit arbejdsområde.',
+    agentRoutinesList:
+      'Disse kører allerede for Alpenblick: indbakkeopsummeringen hver morgen, salgsrapporten hver mandag.',
+    agentRoutinesTemplates:
+      'En ny rutine starter fra en beskrivelse eller en skabelon. Jeg tager den ugentlige salgsrapport.',
+    agentRoutinesCreate:
+      'Den kører hver mandag kl. 8. Jeg giver den sit eget navn og opretter den.',
+    agentRoutinesRecapCreated: 'Rutine oprettet · {{name}} · mandage kl. 8',
+    agentRoutinesRun:
+      'Ingen behøver vente til mandag: jeg kører den én gang lige nu.',
+    agentRoutinesRuns:
+      'Hver kørsel står i historikken med sit resultat. Sådan ser du, hvad der kørte, mens du sad i møde.',
+    agentRoutinesRecapRun: 'Rutine kørt én gang · resultat i historikken',
+    agentRoutinesDone:
+      'Den nye rutine står i listen, slået til. Fra nu af skriver rapporten sig selv.',
+    agentChapterNotifyTitle: 'Notifikationer',
+    agentChapterNotifySummary:
+      'Indbakken for alt, der vedrører dig: læs en, markér den som færdig, og slå lyden fra for en kanal.',
+    agentNotifySceneOpen: 'Åbn indbakken',
+    agentNotifySceneRead: 'Læs en notifikation',
+    agentNotifySceneDone: 'Markér som færdig',
+    agentNotifySceneMute: 'Slå lyden fra for en kanal',
+    agentNotifyIntro:
+      'Omtaler, svar, e-mail, opgaver: alt, der vedrører dig, lander i én indbakke i stedet for fem.',
+    agentNotifyList:
+      'Den nyeste står øverst. En prik markerer det, du ikke har set endnu.',
+    agentNotifyRead:
+      'Et klik åbner den ved siden af listen. Du svarer lige der og bliver i indbakken.',
+    agentNotifyDone:
+      'Det, der er klaret, forlader listen: jeg markerer den øverste som færdig.',
+    agentNotifyRecapDone: 'Notifikation markeret som færdig',
+    agentNotifyCleared:
+      'Væk, med Fortryd, hvis det var den forkerte. En tom indbakke betyder, at intet venter på dig.',
+    agentNotifyMute:
+      'Ikke alle kanaler kræver din opmærksomhed. Jeg slår lyden fra for #{{channel}}.',
+    agentNotifyRecapMuted: 'Lyd slået fra for #{{channel}}',
+    agentNotifyMuted:
+      'Kanalen kan stadig læses, den afbryder bare ikke længere. Omtaler af dig kommer stadig igennem.',
+    agentChapterTeamTitle: 'Team og deling',
+    agentChapterTeamSummary:
+      'Hvem der er på teamet og i hvilken rolle, og et dokument delt med salgskanalen.',
+    agentTeamSceneMembers: 'Teamets medlemmer',
+    agentTeamSceneRoles: 'Roller',
+    agentTeamSceneShare: 'Del et dokument',
+    agentTeamIntro:
+      'Hvem der må se og ændre hvad, afgøres ét sted: teamindstillingerne.',
+    agentTeamMembers:
+      'Hvert medlem med rolle og abonnement. Nedenfor står de åbne invitationer, som den til den nye kollega.',
+    agentTeamRoles:
+      'Medlemmer arbejder, administratorer administrerer også teamet. {{name}}s rolle ændres med ét klik; jeg lader den være.',
+    agentTeamShareIntro:
+      'Deling sker pr. dokument. Tilbuddet til Donautal skal ud til hele salgsteamet.',
+    agentTeamShareRecipient:
+      'Personer, teamet eller en kanal kan modtage det. Jeg vælger #{{channel}}.',
+    agentTeamShareSend:
+      'Alle i kanalen får adgang, og kanalen får en besked med linket.',
+    agentTeamRecapShared: 'Dokument delt · #{{channel}}',
+    agentTeamDone:
+      'Delt. Ingen vedhæftning gik rundt, og der er én version, som alle arbejder i.',
+    agentChapterWorldTitle: 'Skift demoverdenen',
+    agentChapterWorldSummary:
+      'Demoindstillingerne: verdenen på et andet sprog, onboardingen som ny kollega og nulstillingen.',
+    agentWorldSceneControls: 'Demoindstillingerne',
+    agentWorldSceneOnboarding: 'Start onboardingen',
+    agentWorldSceneReset: 'Nulstil demoen',
+    agentWorldIntro:
+      'Dette arbejdsområde er en demoverden, du frit kan ændre. Dens indstillinger er altid her.',
+    agentWorldLanguage:
+      'Hvert sprog har sin egen verden: den tyske med tyske data, den engelske med engelske data.',
+    agentWorldOnboarding:
+      'Dette starter den rigtige onboarding som Clara, en ny kollega på sin første dag. Ét klik, og du ser, hvad nyansatte ser.',
+    agentWorldReset:
+      'Alt, hvad du og jeg har ændret, bliver i denne browser. Nulstillingen bringer den oprindelige verden tilbage.',
+    agentWorldConfirm:
+      'Demoen spørger, før den sletter noget. Jeg annullerer: dine ændringer bliver.',
+    agentWorldDone:
+      'Når du vil starte forfra, bekræfter du her. Demoen genindlæses med de oprindelige data.',
+    agentCommandAgentRequest: 'Start en agentanmodning',
+    agentExampleAgentRequest:
+      'Start en agentanmodning: Hvordan ser vores pipeline ud?',
+    agentParamAgentRequest: 'anmodningen efter et kolon',
+    agentReplyAgentRequest: 'Jeg spørger agenten: »{{text}}«.',
+    agentSayAgentRequest:
+      'Det er svaret, med de trin agenten tog for at nå frem til det.',
+    agentCommandCreateRoutine: 'Opret en rutine',
+    agentExampleCreateRoutine: 'Opret en rutine: Monthly KPIs',
+    agentParamRoutineTemplate: 'hvilken skabelon',
+    agentReplyCreateRoutine:
+      'Jeg opretter rutinen »{{template}}« fra dens skabelon.',
+    agentSayRoutineCreated:
+      '»{{template}}« er oprettet og slået til. Her er, hvornår den kører.',
+    agentCommandShareDocument: 'Del et dokument',
+    agentExampleShareDocument: 'Del dokumentet Q1 2027 OKRs med kanalen sales',
+    agentParamShareDocument: 'hvilket dokument',
+    agentParamShareChannel: 'hvilken kanal',
+    agentReplyShareDocument: 'Jeg deler »{{document}}« med #{{channel}}.',
+    agentSayShared:
+      'Delt med #{{channel}}. Kanalen har fået en besked med linket.',
+    agentCommandShowNotifications: 'Vis, hvad der er nyt',
+    agentExampleShowNotifications: 'Vis mine notifikationer',
+    agentReplyShowNotifications:
+      'Jeg åbner dine notifikationer og viser, hvad der er ulæst.',
+    agentSayNotifications: 'Det her har du ikke set endnu, nyeste først.',
+    agentChapterDatabasesTitle: 'Databaser',
+    agentChapterDatabasesSummary:
+      'Ansøgningsdatabasen: fundet i Drive, en ny ansøger, én celle ændret og de samme rækker som tavle.',
+    agentDatabasesSceneOpen: 'Find databasen',
+    agentDatabasesSceneAdd: 'Tilføj en post',
+    agentDatabasesSceneEdit: 'Ændr en celle',
+    agentDatabasesSceneView: 'En anden visning',
+    agentDatabasesIntro:
+      'En database rummer poster med typede felter, som en tabel, der ved, hvad en dato eller en vurdering er. Ansøgningerne ligger i en sådan.',
+    agentDatabasesListed:
+      'Databaser findes i Drive, her under Delt med mig. Det er den med ansøgningerne.',
+    agentDatabasesGrid:
+      'Én række pr. ansøger, én kolonne pr. felt. Kolonnerne er typede: en fase vælges fra en liste, en vurdering er et tal.',
+    agentDatabasesAdd:
+      'Der er kommet en ny ansøger: {{name}}. En ny post starter med navnet.',
+    agentDatabasesFields:
+      'De andre felter vælges fra deres lister, så ingen staver en fase på tre måder.',
+    agentDatabasesRecapAdded: '{{name}} · {{position}} · {{phase}}',
+    agentDatabasesEdit:
+      'Den første samtale gik godt. {{name}} går videre til Screening, og samtalen får en vurdering.',
+    agentDatabasesRecapEdited: '{{name}} · Screening · vurdering 4',
+    agentDatabasesSaved:
+      'Hver celle gemmes, så snart du forlader den. Der er ingen Gem-knap, og en kollega ser ændringen med det samme.',
+    agentDatabasesView:
+      'De samme poster kan ses på en anden måde. Visningen Pipeline grupperer dem efter fase.',
+    agentDatabasesBoard:
+      'Her er {{name}}, i fasens kolonne. Flytter du et kort, ændres fasen også i tabellen.',
+    agentDatabasesDone:
+      'Tilbage til tabellen. Én sandhedskilde, vist som tabel, som tavle eller som tidslinje.',
+    agentCommandAddDatabaseRow: 'Tilføj en række til en database',
+    agentExampleAddDatabaseRow:
+      'Tilføj en række til databasen Applications: Anna Berger',
+    agentParamDatabase: 'hvilken database',
+    agentParamDatabaseRow: 'rækkens navn efter et kolon',
+    agentReplyAddDatabaseRow:
+      'Jeg tilføjer »{{name}}« til databasen {{database}}.',
+    agentSayAddDatabaseRow:
+      '»{{name}}« er en ny række i {{database}}. Den er allerede gemt.',
+    liveEventsDescription:
+      'Det, der sker, mens du præsenterer: en kollega skriver, en e-mail kommer ind, en opgave tildeles.',
+    liveMessage: 'Sophie skriver i #vertrieb',
+    liveEmail: 'Donautal Logistik svarer pr. e-mail',
+    liveTask: 'Max tildeler dig en opgave',
+    liveAll: 'Alle tre, en ad gangen',
+    liveUnavailable: 'Endnu ikke tilgængelig i denne demo',
+    liveRunning: 'Afspiller…',
+    livePlayed: 'Livehændelse afspillet',
+    liveFailed: 'Livehændelsen kunne ikke afspilles',
+    liveView: 'Vis',
+    aboutTitle: 'Om denne demo',
+    aboutIntro:
+      'Denne demo viser Macro som arbejdsområde for Alpenblick Software GmbH, en fiktiv virksomhed fra Wien. Den kører helt i denne browser: en indbygget demobackend besvarer alle anmodninger med opdigtede data, og intet forlader siden.',
+    aboutTabOverview: 'Oversigt',
+    aboutTabPullRequests: 'Pull requests',
+    aboutTabFlags: 'Feature flags',
+    aboutVersion: 'Appversion',
+    aboutUpstream: 'Upstream',
+    aboutUpstreamValue: '{{repo}} main ved {{commit}}, {{date}}',
+    aboutPullRequests: 'Integrerede pull requests',
+    aboutPullRequestsValue: {
+      one: '{{count}} af {{total}} åben upstream-pull request',
+      other: '{{count}} af {{total}} åbne upstream-pull requests',
+    },
+    aboutPullRequestsBreakdown:
+      '{{scripted}} anvendt uændret, {{resolved}} med løste konflikter, {{skipped}} sprunget over',
+    aboutPending: 'Afventer',
+    aboutPullRequestsPending:
+      'Oversigten over pull requests var ikke tilgængelig, da denne version blev bygget.',
+    aboutFlags: 'Feature flags',
+    aboutFlagsValue: {
+      one: '{{on}} af {{count}} slået til',
+      other: '{{on}} af {{count}} slået til',
+    },
+    aboutStorage: 'Gemt i',
+    aboutStorageIndexedDb: 'IndexedDB i denne browser',
+    aboutStorageLocal: 'Lokal lagring i denne browser',
+    aboutStorageMemory: 'Kun i hukommelsen, tabes ved genindlæsning',
+    aboutBackend: 'Demobackend',
+    aboutBackendValue: {
+      one: '{{count}} rute, {{gaps}} åbne huller',
+      other: '{{count}} ruter, {{gaps}} åbne huller',
+    },
+    aboutContent: 'Indhold',
+    aboutContentGerman: 'Tysk',
+    aboutContentEnglish: 'Engelsk',
+    aboutFiction:
+      'Alle virksomheder, personer og tal er opdigtede. Bemærkninger om GDPR og anden lovgivning er demotekster, ikke juridisk rådgivning.',
+    aboutIntegrated: 'Integreret',
+    aboutSkipped: 'Sprunget over',
+    aboutStatusScripted: 'Anvendt',
+    aboutStatusResolved: 'Konflikter løst',
+    aboutStatusSkipped: 'Sprunget over',
+    aboutFlagsFilter: 'Filtrér flags',
+    aboutFlagsNote:
+      'Demobuilds afgør alle flags uden PostHog: navne, der starter med enable, er slået til, navne, der starter med disable, er slået fra, med få dokumenterede undtagelser.',
+    aboutFlagOn: 'Til',
+    aboutFlagOff: 'Fra',
+    aboutNoFlags: 'Ingen flag matcher',
+    voiceStart: 'Start taleinput',
+    voiceStop: 'Stop taleinput',
+    voiceLoadingLabel: 'Indlæser talemodellen',
+    voiceLoading: 'Indlæser talemodellen… {{percent}} %',
+    voiceListening: 'Lytter…',
+    voiceHearing: 'Jeg hører dig…',
+    voiceLocalNote: 'Tale genkendes i denne browser. Ingen lyd forlader siden.',
+    voiceTranscript: 'Transskription',
+    voiceChooseFolder: 'Vælg mappe med modeller…',
+    voiceUnsupported: 'Denne browser kan ikke optage og genkende tale lokalt.',
+    voiceNoModel:
+      'Talemodellen er ikke på denne enhed endnu. Vælg mappen med modeller.',
+    voiceIncompleteModel:
+      'Mappen med modeller mangler filer fra talemodellen. Vælg en komplet mappe.',
+    voiceMicrophoneDenied:
+      'Mikrofonen blev ikke tilladt. Tillad den i browseren, og prøv igen.',
+    voiceNoMicrophone: 'Der blev ikke fundet nogen mikrofon.',
+    voiceLoadFailed: 'Talemodellen kunne ikke startes.',
+    voiceEngineFailed: 'Taleinput stoppede på grund af en fejl.',
+    voiceLanguage: 'Sprog',
+    voiceLanguageAuto: 'Tysk eller engelsk',
+    voiceLanguageGerman: 'Tysk',
+    voiceLanguageEnglish: 'Engelsk',
+    voiceModel: 'Model',
+    voiceModelFast: 'Hurtig',
+    voiceModelAccurate: 'Præcis',
+    voiceNarration: 'Læs svar højt',
+    voiceNarrationUnavailable:
+      'Der er ingen stemme installeret på denne enhed.',
+    webmcpTitle: 'WebMCP',
+    webmcpAvailable: {
+      one: 'Denne browser understøtter WebMCP. {{count}} værktøj er registreret til AI-agenter.',
+      other:
+        'Denne browser understøtter WebMCP. {{count}} værktøjer er registreret til AI-agenter.',
+    },
+    agentChapterMailTitle: 'E-mail',
+    agentChapterMailSummary:
+      'Indbakken sorteret efter vigtighed, en kundetråd, et kort svar skrevet og sendt, og tråden under Sendt.',
+    agentMailSceneInbox: 'Indbakken',
+    agentMailSceneRead: 'Læs kundetråden',
+    agentMailSceneReply: 'Skriv og send et svar',
+    agentMailSceneSent: 'Svaret under Sendt',
+    agentMailIntro:
+      'E-mail ligger i det samme arbejdsområde som alt andet, så en kundes henvendelse aldrig skal kopieres nogen steder hen.',
+    agentMailInbox:
+      'Indbakken er sorteret efter vigtighed: kundehenvendelser, der kræver svar, kommer først, nyhedsbreve og notifikationer venter nedenunder.',
+    agentMailOpen:
+      'Forslaget til {{company}} har en ny besked. Jeg åbner tråden.',
+    agentMailThread:
+      'Hele samtalen ét sted: vores forslag, spørgsmålene og den seneste henvendelse fra indkøb.',
+    agentMailReply: 'Jeg svarer {{name}} med et kort svar.',
+    agentMailSend:
+      'Læst igennem én gang, og så går det af sted. Jeg sender svaret.',
+    agentMailSent: 'Sendt. Tråden er klaret og har forladt indbakken.',
+    agentMailDone:
+      'Under Sendt er tråden komplet med svaret. Intet blev kopieret, og ingen vedhæftning gik rundt.',
+    agentMailRecapSent: 'Svar sendt til {{name}} · {{subject}}',
+    agentChapterChannelsTitle: 'Kanaler',
+    agentChapterChannelsSummary:
+      'Salgskanalen: læs et åbent spørgsmål, besvar det, reagér med en tommelfinger op, og svar i en tråd.',
+    agentChannelsSceneOpen: 'Find salgskanalen',
+    agentChannelsSceneRead: 'Læs det åbne spørgsmål',
+    agentChannelsScenePost: 'Skriv en besked',
+    agentChannelsSceneReact: 'Reagér på en besked',
+    agentChannelsSceneThread: 'Svar i en tråd',
+    agentChannelsIntro:
+      'Kanaler erstatter den interne e-mailping-pong. Alt om et emne er samlet ét sted, som hele teamet kan læse.',
+    agentChannelsList:
+      'Kanalen »{{channel}}« er der, hvor salg og customer success koordinerer. Jeg åbner den.',
+    agentChannelsQuestion:
+      'En kollega venter på en beslutning her. Fordi den står i kanalen, behøver ingen at spørge to gange.',
+    agentChannelsPost: 'Jeg giver beslutningen i to sætninger, i samme kanal.',
+    agentChannelsSend: 'Enter sender beskeden, ligesom i enhver chat.',
+    agentChannelsPosted: 'Svaret er synligt for alle i kanalen, nu og senere.',
+    agentChannelsRecapPosted: 'Besked skrevet i #{{channel}}',
+    agentChannelsReact:
+      'Til en kort bekræftelse er en reaktion nok. Jeg peger på spørgsmålet.',
+    agentChannelsReacted:
+      'Ét klik i stedet for en hel besked holder kanalen rolig.',
+    agentChannelsRecapReacted: 'Reagerede med en tommelfinger op',
+    agentChannelsThread:
+      'Detaljer, der kun vedrører få personer, hører hjemme i en tråd. Jeg åbner den om demoaftalen.',
+    agentChannelsThreadReply: 'Mit svar går i tråden, ikke i hovedkanalen.',
+    agentChannelsThreadDone:
+      'Tråden holder diskussionen om aftalen samlet, og kanalen forbliver overskuelig.',
+    agentChannelsRecapThread: 'Svarede i tråden',
+    agentChapterCalendarTitle: 'Kalender',
+    agentChapterCalendarSummary:
+      'Et møde med en kundekontakt i næste uge: opret begivenheden med en gæst, og find den i ugen.',
+    agentCalendarSceneOpen: 'Ugen på et øjeblik',
+    agentCalendarSceneCreate: 'Opret begivenheden',
+    agentCalendarSceneShow: 'Find den i ugen',
+    agentCalendarIntro:
+      'Kalenderen ligger ved siden af mail og opgaver. Et kundemøde oprettes samme sted, som tilbuddet ligger.',
+    agentCalendarWeek:
+      'Dette er den aktuelle uge. Det, der mangler for næste uge, er mødet om tilbuddet.',
+    agentCalendarNew: 'Jeg opretter en ny begivenhed.',
+    agentCalendarTitle:
+      'Titlen nævner kunden og anledningen, så alle på teamet kan placere den med det samme.',
+    agentCalendarWhen:
+      '{{day}}, fra {{time}}: jeg vælger dagen og tiderne, som du ville gøre i begivenhedsformularen.',
+    agentCalendarGuest:
+      '{{name}} inviteres pr. e-mail og ser aftalen i sin egen kalender. Adressen kommer fra kundens seneste e-mail.',
+    agentCalendarCreate: 'Ét klik på Opret begivenhed sender invitationen.',
+    agentCalendarCreated: 'Begivenheden er gemt, og invitationen er på vej.',
+    agentCalendarShow:
+      'For at tjekke det går jeg videre til næste uge. Begivenheden står i gitteret.',
+    agentCalendarDone:
+      'Intet skulle kopieres ind i et andet værktøj: aftalen, gæsten og kundetråden holder sammen.',
+    agentCalendarRecap: 'Begivenhed oprettet · {{title}} · {{day}}',
+    agentReplayRecap:
+      'Fra en tidligere kørsel, ikke oprettet to gange · {{item}}',
+    agentCalendarAgain:
+      'Dette møde står allerede i kalenderen {{day}} fra en tidligere kørsel. Jeg opretter det ikke to gange.',
+    agentChannelsPostAgain:
+      'Mit svar står allerede i kanalen fra en tidligere kørsel. Jeg skriver det ikke to gange.',
+    agentChannelsReactAgain:
+      'Min tommelfinger op sidder allerede på beskeden fra en tidligere kørsel. Den samme knap ville fjerne den, så jeg lader den være.',
+    agentChannelsThreadAgain:
+      'Denne tråd har allerede mit svar fra en tidligere kørsel. Jeg lader det blive ved det.',
+    agentRoutinesAgain:
+      '»{{name}}« findes allerede fra en tidligere kørsel. Jeg opretter ikke en til: jeg åbner den og kører den igen.',
+    agentTeamShareAgain:
+      '#{{channel}} har allerede fået dette dokument i en tidligere kørsel: her er beskeden med linket. Jeg deler intet to gange.',
+    agentDocsWriteAgain:
+      'Denne linje står allerede i dokumentet fra en tidligere kørsel. Jeg skriver den ikke to gange.',
+    agentDocsCommentAgain:
+      'Min kommentar står allerede i diskussionen fra en tidligere kørsel. Jeg sender den ikke to gange.',
+    agentMailReplyAgain:
+      '{{name}} har allerede mit svar fra en tidligere kørsel. Jeg sender det ikke to gange.',
+    agentHomeCreateAgain:
+      'Denne opgave står allerede i listen fra en tidligere kørsel. Jeg opretter den ikke to gange.',
+    agentCrmNoteAgain:
+      'Min note ligger allerede hos kunden fra en tidligere kørsel. Jeg skriver den ikke to gange.',
+    agentAgentsAskAgain:
+      'Assistenten har allerede besvaret denne anmodning om {{customer}} i en tidligere kørsel. Jeg spørger ikke to gange: her er svaret.',
+    fintaroBookAgain:
+      '»{{title}}« står allerede i kalenderen fra en tidligere kørsel. Jeg booker det ikke to gange.',
+    fintaroOfferAgain:
+      '{{company}} har allerede mit tilbud fra en tidligere kørsel. Jeg sender det ikke to gange.',
+    agentChapterAiTitle: 'AI-assistent',
+    agentChapterAiSummary:
+      'Spørg assistenten om referatet fra jour fixe, og se opsummeringen strømme ind.',
+    agentAiSceneOpen: 'Åbn referatet',
+    agentAiSceneAsk: 'Spørg assistenten',
+    agentAiSceneAnswer: 'Det streamede svar',
+    agentAiIntro:
+      'Assistenten kender dine dokumenter, din mail og dine aftaler. I stedet for selv at læse referatet lader jeg den nævne hovedpunkterne.',
+    agentAiOpen: 'Jeg åbner »{{name}}«.',
+    agentAiAsk:
+      'Knappen Spørg i dokumentets topbjælke starter en samtale. Dokumentet vedhæftes straks som kilde.',
+    agentAiPrompt: 'Mit spørgsmål: en opsummering i tre sætninger.',
+    agentAiSend: 'Jeg sender spørgsmålet.',
+    agentAiStreaming:
+      'Svaret kommer ord for ord. Assistenten læser dokumentet, viser hvad den læste, og nævner sin kilde til sidst.',
+    agentAiDone:
+      'Åbne punkter og ansvarlige står lige nedenunder, så opfølgningen på mødet næsten ikke tager tid.',
+    agentAiRecap: 'Opsummering oprettet · {{name}}',
+    agentCommandReplyMail: 'Svar på en kundemail',
+    agentExampleReplyMail: 'Svar på mailen fra Donautal',
+    agentParamReplyCompany: 'Hvilken kunde skrev?',
+    agentParamReplyText: 'Hvad skal svaret sige?',
+    agentReplyReplyMail:
+      'Jeg åbner mailen fra {{company}}, skriver et kort svar og sender det.',
+    agentSayReplyMailRead:
+      'Dette er den seneste tråd fra {{company}}. Jeg besvarer den lige her.',
+    agentSayReplyMailDone:
+      'Svaret til {{name}} er sendt, og tråden står under Sendt.',
+    agentCommandPostChannel: 'Skriv i en kanal',
+    agentExamplePostChannel: 'Skriv i salgskanalen: tilbuddet er sendt',
+    agentParamPostChannel: 'Hvilken kanal?',
+    agentParamPostText: 'Hvad skal beskeden sige?',
+    agentReplyPostChannel: 'Jeg skriver »{{text}}« i #{{channel}}.',
+    agentSayPostChannel:
+      'Beskeden står i #{{channel}}, synlig for alle i kanalen.',
+    agentCommandCreateEvent: 'Opret en begivenhed',
+    agentExampleCreateEvent: 'Opret en begivenhed med Donautal i næste uge',
+    agentParamEventGuest: 'Hvilken kunde skal inviteres?',
+    agentParamEventDate: 'Hvilken dag?',
+    agentParamEventTitle: 'Hvad hedder begivenheden?',
+    agentReplyCreateEvent:
+      'Jeg opretter begivenheden {{day}} kl. 10:00 og viser den i kalenderen.',
+    agentSayCreateEvent:
+      'Begivenheden {{day}} er oprettet, og invitationen er sendt.',
+    agentCommandAskAi: 'Spørg AI-assistenten',
+    agentExampleAskAi: 'Bed AI’en om at opsummere referatet fra jour fixe',
+    agentParamAiDocument: 'Om hvilket dokument?',
+    agentParamAiQuestion: 'Hvad skal assistenten svare på?',
+    agentReplyAskAi: 'Jeg åbner »{{name}}« og spørger assistenten om det.',
+    agentSayAskAi: 'Det er assistentens svar, med kilden nævnt til sidst.',
+    webmcpUnavailable: {
+      one: 'Denne browser har ikke WebMCP endnu. {{count}} værktøj kører stadig i værktøjsinspektøren.',
+      other:
+        'Denne browser har ikke WebMCP endnu. {{count}} værktøjer kører stadig i værktøjsinspektøren.',
+    },
+    webmcpSomeRefused: {
+      one: 'Browseren afviste {{count}} værktøj.',
+      other: 'Browseren afviste {{count}} værktøjer.',
+    },
+    webmcpOpenInspector: 'Værktøjsinspektør',
+    webmcpOpenInspectorDescription:
+      'Se, hvad AI-agenter kan gøre her, og kør selv et værktøj',
+    webmcpInspectorTitle: 'WebMCP-værktøjer',
+    webmcpInspectorDescription:
+      'Det, denne side tilbyder AI-agenter i browseren: værktøjer, der læser arbejdsområdet, og værktøjer, som liveagenten udfører på skærmen. Kør et for at se, hvad en agent får tilbage.',
+    webmcpTabTools: 'Værktøjer',
+    webmcpTabCalls: 'Kald',
+    webmcpTabHowTo: 'Slå til i Chrome',
+    webmcpKindRead: 'Læser',
+    webmcpKindAction: 'Handler',
+    webmcpConfirms: 'Spørger først',
+    webmcpSchema: 'Inputskema',
+    webmcpArguments: 'Argumenter (JSON)',
+    webmcpInvalidJson:
+      'Argumenterne skal være et JSON-objekt, f.eks. {"query": "Donautal"}.',
+    webmcpRun: 'Kør værktøj',
+    webmcpRunning: 'Kører…',
+    webmcpResult: 'Resultat',
+    webmcpResultFailed: 'Resultat (ikke udført)',
+    webmcpNoCalls: 'Der er endnu ikke kaldt noget værktøj.',
+    webmcpCallFromAgent: 'Browseragent',
+    webmcpCallFromInspector: 'Inspektør',
+    webmcpStatusRunning: 'Kører',
+    webmcpStatusDone: 'Færdig',
+    webmcpStatusFailed: 'Ikke udført',
+    webmcpHowToIntro:
+      'WebMCP er en foreslået webstandard: en side tilbyder værktøjer, og en AI-agent i browseren kalder dem i stedet for at gætte sig vej gennem skærmen. Chrome har det fra version 149 og Edge fra version 150, i en origin trial og bag et flag. Firefox og Safari har det ikke endnu.',
+    webmcpHowToStep1: 'Åbn chrome://flags/#enable-webmcp-testing i Chrome.',
+    webmcpHowToStep2: 'Sæt flaget til Enabled, og genstart Chrome.',
+    webmcpHowToStep3:
+      'Genindlæs denne side. Demoindstillingerne viser så, hvor mange værktøjer der er registreret.',
+    webmcpHowToStep4:
+      'Åbn DevTools, derefter Application og så WebMCP for at se værktøjerne og køre et, eller lad en agent i browseren bruge dem.',
+    webmcpHowToNote:
+      'Værktøjerne læser og ændrer kun demodataene i denne browser. Intet forlader siden.',
+    webmcpConfirmTitle: 'Vil du tillade AI-agenten at gøre dette?',
+    webmcpConfirmBody: 'En AI-agent bad denne side om at: {{action}}',
+    webmcpConfirmDemoNote: 'Kun demodata: intet sendes i virkeligheden.',
+    webmcpConfirmAllow: 'Tillad',
+    webmcpConfirmDecline: 'Afvis',
+    fintaroRole: 'AI-praktikant',
+    fintaroAiLabel: 'AI',
+    fintaroPanelDescription:
+      '{{name}} er en AI-praktikant under oplæring. Fortæl den, hvad den skal vise eller gøre, eller vis den en opgave én gang herunder, så gentager den den med sin egen markør. Alt kører offline i denne browser.',
+    fintaroCursorTag: '{{name}} · AI',
+    fintaroPhraseGreeting:
+      'Hej, jeg er {{name}}, en AI-praktikant. Vis mig en opgave én gang, så gentager jeg den. Jeg arbejder kun med demodataene i denne browser.',
+    fintaroPhraseLearning:
+      'Jeg ser med. Vis mig opgaven én gang, trin for trin.',
+    fintaroPhraseMyTurn: 'Nu er det min tur: jeg gentager det, jeg har lært.',
+    fintaroPhraseLearned: 'Lært. {{name}} kan nu gentage denne opgave.',
+    fintaroPhraseDone:
+      'Færdig. Tjek venligst mit arbejde: jeg er en AI og lærer stadig.',
+    fintaroPhraseStuck:
+      'Jeg sidder fast ved dette trin. Vis mig det venligst én gang til.',
+    fintaroTrainTitle: 'Træn {{name}}',
+    fintaroTrainDescription:
+      'Vis en opgave én gang i appen. {{name}} følger dine klik og det, du skriver, og gentager den derefter med sin egen markør. Lektionen bliver i denne browser.',
+    fintaroTrainNameLabel: 'Hvad lærer du den?',
+    fintaroTrainNamePlaceholder: 'For eksempel: skriv et tilbud',
+    fintaroTrainStart: 'Begynd at vise',
+    fintaroTrainDefaultName: 'Opgave {{number}}',
+    fintaroTrainLessons: 'Det har {{name}} lært',
+    fintaroTrainNone:
+      'Intet endnu. Start med en kort opgave på tre til seks trin.',
+    fintaroTrainSteps: {
+      one: '{{count}} trin',
+      other: '{{count}} trin',
+    },
+    fintaroTrainReplay: 'Gentag',
+    fintaroTrainReplayLabel: 'Lad {{name}} gentage »{{lesson}}«',
+    fintaroTrainForget: 'Glem',
+    fintaroTrainForgetLabel: 'Få {{name}} til at glemme »{{lesson}}«',
+    fintaroTrainSkipped: {
+      one: '{{count}} handling kunne ikke læres og blev udeladt.',
+      other: '{{count}} handlinger kunne ikke læres og blev udeladt.',
+    },
+    fintaroRecorderLabel: '{{name}} ser med',
+    fintaroRecorderSteps: {
+      one: '{{count}} trin set',
+      other: '{{count}} trin set',
+    },
+    fintaroRecorderDone: 'Færdig',
+    fintaroRecorderCancel: 'Annuller',
+    fintaroReplayTitle: 'Gentager: {{lesson}}',
+    fintaroReplayIntro: 'Jeg gentager »{{lesson}}«, som du viste mig.',
+    fintaroReplayClick: 'Jeg klikker på »{{name}}«.',
+    fintaroReplayType: 'Jeg skriver: {{text}}',
+    fintaroReplayPress: 'Jeg trykker på {{key}}.',
+    fintaroReplayGo: 'Jeg går tilbage til, hvor vi startede.',
+    fintaroReplayDone: {
+      one: '{{count}} trin gentaget.',
+      other: '{{count}} trin gentaget.',
+    },
+    fintaroChapterOfferTitle: 'Fintaro lærer: at skrive et tilbud',
+    fintaroChapterOfferSummary:
+      'En AI-praktikant ser på et tilbud, du har skrevet, og skriver det næste ud fra forberedte byggeklodser.',
+    fintaroOfferSceneMeet: 'Mød AI-praktikanten',
+    fintaroOfferSceneShow: 'Dit eksempel',
+    fintaroOfferSceneWrite: 'Fintaro skriver tilbuddet',
+    fintaroOfferSceneCheck: 'Tjek resultatet',
+    fintaroOfferMeet:
+      'Tænk på en lærling: du viser en opgave én gang, {{name}} gentager den, du tjekker den. Vi starter med tilbud.',
+    fintaroOfferShow:
+      'Sådan skrev du tilbuddet til {{company}}: en hilsen, posterne med prisen og betingelserne.',
+    fintaroOfferShown: 'Jeg har set på opbygningen og husker den.',
+    fintaroOfferWrite: 'Det næste tilbud går til {{company}}.',
+    fintaroOfferBlocks:
+      'Jeg bruger forberedte byggeklodser og prisen fra pipelinen. En lokal AI-model kunne, hvis du indlæser en, formulere det friere.',
+    fintaroOfferSend:
+      'Jeg sender det nu. Formuleringen kan du stadig ændre næste gang.',
+    fintaroOfferGreeting: 'Hej {{name}},',
+    fintaroOfferBody:
+      'tak for din tid. Som aftalt vores tilbud til {{company}}: årspakke til planlægning af feltservice og vedligeholdelse, 70 brugere i Business-abonnementet, {{price}} netto pr. år.',
+    fintaroOfferTerms:
+      'Løbetid 36 måneder, gyldigt til 18. december 2026. Vi gennemgår gerne tilbuddet med dig i et opkald.',
+    fintaroOfferRecap: 'Tilbud sendt · {{company}} · {{price}} pr. år',
+    fintaroOfferChecked: 'Tilbuddet står i tråden og under Sendt.',
+    fintaroChapterMailTitle: 'Fintaro lærer: at sortere indbakken',
+    fintaroChapterMailSummary:
+      'Du lægger én rutinemail væk, AI-praktikanten gentager det og overlader kundemail til dig.',
+    fintaroMailSceneMeet: 'Indbakken',
+    fintaroMailSceneShow: 'Dit eksempel',
+    fintaroMailSceneRepeat: 'Fintaro sorterer',
+    fintaroMailSceneCheck: 'Tjek resultatet',
+    fintaroMailMeet:
+      '{{name}} lærer at holde din indbakke ryddelig. Først et blik på indbakken.',
+    fintaroMailSignal:
+      '»{{tab}}« viser mail fra personer, der forventer et svar. Ind imellem er der notifikationer, som ingen behøver at besvare.',
+    fintaroMailShow:
+      'Du lægger rutinemail væk. Denne er »{{subject}}«: den kræver intet svar, så du markerer den som færdig.',
+    fintaroMailShown:
+      'Markeret som færdig. Jeg lagde mærke til, hvilken slags mail det var.',
+    fintaroMailRepeat:
+      'Samme slags mail: »{{subject}}«. Jeg markerer den som færdig. Kundemail forbliver urørt.',
+    fintaroMailRecap: {
+      one: '{{count}} rutinemail lagt væk',
+      other: '{{count}} rutinemails lagt væk',
+    },
+    fintaroMailChecked: 'Rutinemail er af vejen, kundemail venter på dig.',
+    fintaroMailTidy:
+      'Der er ikke flere rutinemails at sortere. Indbakken er ryddelig.',
+    fintaroChapterBookTitle: 'Fintaro lærer: at booke et møde',
+    fintaroChapterBookSummary:
+      'AI-praktikanten læser, hvilket møde en kunde beder om, og booker det i kalenderen.',
+    fintaroBookSceneRead: 'Læs henvendelsen',
+    fintaroBookSceneBook: 'Fintaro booker',
+    fintaroBookSceneCheck: 'Tjek resultatet',
+    fintaroBookMeet:
+      '{{name}} lærer at booke møder. Først læser den, hvad kunden beder om.',
+    fintaroBookRead:
+      '{{company}} vil gerne have en præsentation. Jeg noterer det og booker det i kalenderen.',
+    fintaroBookDo:
+      'Jeg opretter begivenheden »{{title}}« med kalenderens egen dialog.',
+    fintaroBookDetails:
+      'Kalenderen udfylder resten. Du kan stadig flytte tidspunktet senere.',
+    fintaroBookRecap: 'Møde booket · {{title}}',
+    fintaroBookChecked: 'Mødet står i kalenderen.',
+    fintaroCommandIntroduce: 'Præsentér AI-praktikanten',
+    fintaroCommandTrain: 'Forklar, hvordan man træner AI-praktikanten',
+    fintaroCommandReplay: 'Gentag en lært opgave',
+    fintaroCommandOffer: 'Lad AI-praktikanten skrive et tilbud',
+    fintaroCommandInbox: 'Lad AI-praktikanten sortere indbakken',
+    fintaroCommandBooking: 'Lad AI-praktikanten booke et møde',
+    fintaroExampleIntroduce: 'Hvem er du?',
+    fintaroExampleTrain: 'Hvordan træner jeg Fintaro?',
+    fintaroExampleReplay: 'Fintaro, gentag det, jeg viste dig',
+    fintaroExampleOffer: 'Fintaro, skriv et tilbud',
+    fintaroExampleInbox: 'Fintaro, sortér min indbakke',
+    fintaroExampleBooking: 'Fintaro, book et møde',
+    fintaroParamLesson: 'Lært opgave',
+    fintaroReplyIntroduce: 'Jeg er en AI-praktikant. Sådan arbejder jeg.',
+    fintaroReplyTrain:
+      'Åbn panelet Liveagent, og start »Træn {{name}}« der: vis en opgave én gang, så gentager jeg den.',
+    fintaroReplyReplay: 'Jeg gentager »{{lesson}}«.',
+    fintaroReplyNoLesson:
+      '{{name}} har ikke lært nogen opgave endnu. Start »Træn {{name}}« i panelet Liveagent, og vis en.',
+    fintaroReplyChapter: 'Gerne: {{chapter}}.',
+    agentChapterKeysTitle: 'Tastaturgenveje',
+    agentChapterKeysSummary:
+      'Appens vigtigste genveje, trykket én ad gangen: find og opret, flyt rundt, indret visningen.',
+    agentKeysSceneFind: 'Find og opret',
+    agentKeysSceneNavigate: 'Flyt rundt',
+    agentKeysSceneView: 'Indret visningen',
+    agentKeysIntro:
+      'Dette er appens egne genveje. Jeg trykker på hver enkelt for alvor, så du ser, hvad den gør.',
+    agentKeysIntroTouch:
+      'En telefon har intet tastatur, så jeg viser kun tasterne. På en computer virker de sådan her.',
+    agentKeysNavigate:
+      'Tryk på G og derefter et bogstav, så springer du til en del af appen.',
+    agentKeysView:
+      'Et par stykker mere til selve visningen: navigationen, listen over genveje, indstillingerne og et ekstra panel.',
+    agentKeysRecap: {
+      one: '{{count}} genvej vist',
+      other: '{{count}} genveje vist',
+    },
+    agentKeysDone: 'Det var listen. Sig »Øv genveje«, så er det din tur.',
+    agentKeysDoneTouch: 'Øvelse kræver et tastatur: prøv dem på en computer.',
+    keysAgentKeysLabel: 'Genvej',
+    keysThen: 'derefter',
+    keysShowCommandMenu:
+      'Kommandomenuen finder alt og kører enhver kommando fra ét sted.',
+    keysShowSearch: 'Dette åbner søgningen i hele arbejdsområdet.',
+    keysShowCreate:
+      'Dette åbner menuen til at oprette noget nyt: en opgave, et dokument, en e-mail.',
+    keysShowGoHome: 'Og tilbage til Hjem.',
+    keysShowGoTasks: 'Direkte til Opgaver.',
+    keysShowGoMail: 'Direkte til E-mail.',
+    keysShowGoCalendar: 'Direkte til Kalender.',
+    keysShowGoChannels: 'Direkte til Kanaler.',
+    keysShowGoFiles: 'Direkte til Filer.',
+    keysShowToggleNavigation:
+      'Dette skjuler navigationen, så indholdet får mere plads.',
+    keysShowToggleNavigationBack:
+      'Den samme genvej bringer navigationen tilbage.',
+    keysShowShortcuts: 'Listen over alle genveje er én tast væk.',
+    keysShowSettings: 'Dette åbner indstillingerne.',
+    keysShowNewPane:
+      'Dette deler visningen: et ekstra panel åbner ved siden af det første.',
+    keysShowClosePane: 'Og dette lukker det ekstra panel igen.',
+    keysPromptCommandMenu: 'Åbn kommandomenuen',
+    keysPromptSearch: 'Åbn søgningen',
+    keysPromptCreate: 'Opret noget nyt',
+    keysPromptGoHome: 'Gå til Hjem',
+    keysPromptGoTasks: 'Gå til Opgaver',
+    keysPromptGoMail: 'Gå til E-mail',
+    keysPromptGoCalendar: 'Gå til Kalender',
+    keysPromptGoChannels: 'Gå til Kanaler',
+    keysPromptGoFiles: 'Gå til Filer',
+    keysPromptToggleNavigation: 'Skjul navigationen',
+    keysPromptShortcuts: 'Vis listen over genveje',
+    keysPromptSettings: 'Åbn indstillingerne',
+    keysPromptNewPane: 'Åbn et ekstra panel',
+    keysPromptClosePane: 'Luk det ekstra panel',
+    keysPracticeLabel: 'Tastaturøvelse',
+    keysPracticeYourTurn: 'Din tur',
+    keysPracticeProgress: '{{done}}/{{total}}',
+    keysPracticeRight: 'Rigtigt!',
+    keysPracticeWrong: 'Ikke helt. Trykket:',
+    keysPracticeWaitingNext: 'Og den næste tast …',
+    keysPracticeHintIs: 'Genvejen:',
+    keysPracticeHint: 'Tip',
+    keysPracticeSkip: 'Spring over',
+    keysPracticeStop: 'Stop',
+    keysPracticeSummaryTitle: 'Færdig',
+    keysPracticeSummary:
+      '{{correct}} af {{total}} rigtige, {{firstTry}} i første forsøg.',
+    keysPracticeSummarySkipped: {
+      one: '{{count}} sprunget over',
+      other: '{{count}} sprunget over',
+    },
+    keysPracticeSummaryRetry: 'Værd at prøve igen:',
+    keysPracticeAgain: 'Øv igen',
+    keysPracticeClose: 'Luk',
+    keysPanelTitle: 'Tastaturgenveje',
+    keysPanelDescription:
+      'Se agenten trykke på appens vigtigste genveje, eller prøv dem selv. Intet spores eller sendes; dine fremskridt bliver i denne browser.',
+    keysPanelShow: 'Vis genveje',
+    keysPanelShowHint: 'Agenten trykker på hver enkelt og viser resultatet.',
+    keysPanelShowTouchHint: 'Agenten viser tasterne og fortæller, hvad de gør.',
+    keysPanelPractice: 'Øv genveje',
+    keysPanelPracticeHint: 'Agenten nævner en genvej, du trykker på den.',
+    keysPanelPracticeTouchHint:
+      'Kræver et tastatur: åbn demoen på en computer.',
+    keysPanelKnown: {
+      one: '{{count}} af {{total}} genveje kendt',
+      other: '{{count}} af {{total}} genveje kendt',
+    },
+    keysPanelForget: 'Glem fremskridt',
+    agentCommandShowShortcuts: 'Vis tastaturgenveje',
+    agentExampleShortcuts: 'Vis tastaturgenvejene',
+    agentReplyShortcuts: 'Jeg trykker på de vigtigste genveje for dig.',
+    agentReplyShortcutsTouch:
+      'Jeg viser de vigtigste genveje. En telefon har intet tastatur, så jeg viser kun tasterne.',
+    agentCommandPracticeShortcuts: 'Øv tastaturgenveje',
+    agentExamplePractice: 'Øv genveje',
+    agentReplyPractice: 'Din tur: jeg nævner en genvej, du trykker på den.',
+    agentSayPractice:
+      'Tryk på den genvej, jeg nævner. Bjælken har et tip og Spring over, hvis du får brug for dem.',
+    agentReplyPracticeTouch:
+      'Øvelse kræver et tastatur. På en telefon kan jeg kun vise genvejene.',
+    agentReplyPracticeEmpty:
+      'Appen tilbyder ingen af disse genveje på denne side lige nu.',
+  },
+  demoAgentCommands: {
+    showAreaHints: 'vis|åbn|gå til|naviger',
+    createTaskVerbs: 'opret*|tilføj*|ny|nye|lav',
+    createTaskNouns: 'opgave*|to do',
+    titleCues: 'kaldet|med titlen|med navnet',
+    switchLanguageTopic: 'sprog',
+    switchBrandTopic: 'brand|brands|design|udseende',
+    startChapterTopic: 'rundvisning*|kapitel*|autopilot',
+    startChapterHints: 'start*|vis|kør|afspil',
+    openDocumentVerbs: 'åbn|vis',
+    openDocumentNouns: 'dokument*|fil*',
+    moveDealNouns: 'deal|deals|dealen',
+    moveDealVerbs: 'flyt*|sæt|ryk*',
+    moveDealHints: 'fase*|pipeline*',
+    searchVerbs: 'søg*|find*|led efter',
+    searchCues: 'efter|søg|find',
+    switchThemeTopic: 'tilstand|tema|udseende|mørk*|lys*',
+    fintaroAddressee: 'fintaro|praktikant*|ai praktikant',
+    fintaroIntroduce: 'hvem er du|præsenter dig|hvad er du',
+    fintaroTrain: 'træn*|lær*',
+    fintaroReplay: 'gentag*|igen',
+    fintaroOffer: 'tilbud*',
+    fintaroInbox: 'indbakke*|ryd op|sortér*|sorter*',
+    fintaroBooking: 'møde*|book*|kalender*',
+    replyMailVerbs: 'svar*|besvar*',
+    replyMailNouns: 'mail*|e mail*',
+    replyMailHints: 'fra|kunde*',
+    textCues: 'med teksten|tekst',
+    postChannelVerbs: 'skriv*|send*|post*|besked*',
+    postChannelNouns: 'kanal*',
+    postChannelHints: 'i|til',
+    createEventVerbs: 'opret*|tilføj*|ny|planlæg*|book*|sæt op',
+    createEventNouns: 'begivenhed*|møde*|aftale*',
+    createEventHints: 'kalender*|invit*|gæst*',
+    askAiVerbs: 'spørg*|opsummer*|bed|lad',
+    askAiNouns: 'ai|assistent*|kira|referat*',
+    askAiHints: 'dokument*|opsummer*',
+    askAiCues: 'spørgsmål',
+    agentRequestNouns: 'agent*|salgsassistent*',
+    agentRequestVerbs: 'anmodning*',
+    agentRequestHints: 'start*|send*',
+    agentRequestCues: 'anmodning',
+    createRoutineVerbs: 'opret*|tilføj*|ny|sæt op|lav',
+    createRoutineNouns: 'rutine*|automatisering*',
+    createRoutineHints: 'skabelon*',
+    shareVerbs: 'del',
+    shareHints: 'dokument*|kanal*',
+    addRowVerbs: 'tilføj*|opret*|ny|indsæt*',
+    addRowNouns: 'række*',
+    addRowHints: 'database*',
+    addRowCues: 'kaldet|navn',
+    notificationsTopic: 'notifikation*|hvad er nyt',
+    notificationsHints: 'vis|ulæst*|gået glip af',
+    shortcutsTopic: 'genvej*|tastaturgenvej*|tastatur|taster',
+    shortcutsHints: 'vis|forklar*',
+    practiceWish: 'lær*|øv*|træn*|quiz*|min tur|selv',
+  },
+  demoSettings: {
+    title: 'Tilpas demoen',
+    subtitle: 'Vælg, hvad denne demo viser.',
+    hiddenCount: {
+      one: '{{count}} del skjult',
+      other: '{{count}} dele skjult',
+    },
+    nothingHidden: 'Alt vises, som i den originale app',
+    preset: 'Forudindstilling',
+    presetOwn: 'Eget valg',
+    parts: 'Enkelte dele',
+    search: 'Søg i dele',
+    searchEmpty: 'Ingen del matcher »{{query}}«.',
+    reset: 'Nulstil til original',
+    copyLink: 'Kopiér link',
+    copyLinkHint: 'Åbner demoen med dette valg, uden demoindstillingerne',
+    linkCopied: 'Link kopieret',
+    linkCopyFailed: 'Linket kunne ikke kopieres',
+    needsReload: 'Genindlæser siden',
+    reloading: 'Genindlæser for at anvende ændringen…',
+    savePreset: 'Gem som forudindstilling',
+    renamePreset: 'Omdøb forudindstilling',
+    deletePreset: 'Slet forudindstilling',
+    presetName: 'Forudindstillingens navn',
+    save: 'Gem',
+    cancel: 'Annuller',
+    groupStart: 'Startside',
+    groupNavigation: 'Navigation',
+    groupAi: 'AI',
+    groupIntegrations: 'Integrationer',
+    groupDemo: 'Demoværktøjer',
+    presetOriginal: 'Alt (original)',
+    presetOriginalHint: 'Appen, som den er, intet skjult.',
+    presetSales: 'Salg',
+    presetSalesHint: 'CRM, e-mail, kalender og booking; ingen udviklerområder.',
+    presetCommunication: 'Kommunikation',
+    presetCommunicationHint: 'E-mail, chat og kalender.',
+    presetMinimal: 'Minimal',
+    presetMinimalHint:
+      'Hele appen uden connectorer, tutorials, onboarding og opgraderingstip.',
+    connectTools: 'Kortet Forbind dine værktøjer',
+    connectToolsHint: 'Kortet på startsiden, der fører til integrationerne.',
+    inviteTeam: 'Invitér team',
+    inviteTeamHint:
+      'Invitationen på startsidens kort og kommandoen til at sende invitationer.',
+    tutorialVideos: 'Tutorialvideoer',
+    tutorialVideosHint: 'Punktet »Se tutorial« øverst i hver liste.',
+    viewTours: 'Funktionsrundvisninger',
+    viewToursHint:
+      '»Rundvisning i denne visning« i hjælpemenuen og rundvisningen i hver visning.',
+    setupPrompts: 'Opsætningsforslag',
+    setupPromptsHint:
+      'Kort, der beder om at forbinde kalendere eller repositories eller foreslår rutiner.',
+    downloadApp: 'Download appen',
+    downloadAppHint:
+      'Downloadknappen i sidepanelet og siden Downloads i Indstillinger.',
+    billing: 'Fakturering og opgraderinger',
+    billingHint:
+      'Fakturering og Forbrug i Indstillinger og opgraderingsdialogen.',
+    mail: 'E-mail',
+    mailHint: 'Indbakken, at skrive e-mails og e-mailindstillingerne.',
+    calendar: 'Kalender',
+    calendarHint: 'Kalenderen og dens indstillinger.',
+    tasks: 'Opgaver',
+    tasksHint: 'Opgaver, projekter og tidsregistrering.',
+    drive: 'Drive',
+    driveHint: 'Dokumenter, mapper og oprettelse af nye filer.',
+    databases: 'Databaser',
+    databasesHint: 'Oprettelse og åbning af databaser.',
+    channels: 'Chat og kanaler',
+    channelsHint: 'Kanaler og direkte beskeder.',
+    crm: 'CRM',
+    crmHint: 'Kunder, salgspipelinen og CRM-indstillingerne.',
+    agents: 'Agenter',
+    agentsHint: 'Agentområdet, oprettelse af agenter og deres indstillinger.',
+    routines: 'Rutiner',
+    routinesHint: 'Rutiner, forslag til dem og oprettelse af en.',
+    notifications: 'Notifikationer',
+    notificationsHint: 'Notifikationsområdet i navigationen.',
+    scheduling: 'Planlægning',
+    schedulingHint: 'Bookinglinks og deres sider.',
+    calls: 'Opkald',
+    callsHint: 'Opkaldsområdet og start af et opkald.',
+    forYou: 'Til dig og prioriteter',
+    forYouHint: 'Siden Til dig og prioriteterne på startsiden.',
+    contracts: 'Kontrakter',
+    contractsHint: 'Kontraktområdet.',
+    passwords: 'Adgangskoder',
+    passwordsHint: 'Adgangskodeboksen.',
+    reviews: 'Kodegennemgange',
+    reviewsHint: 'Gennemgang af pull requests, til softwareteams.',
+    activity: 'Aktivitet',
+    activityHint: 'Aktivitetsfeedet.',
+    external: 'Eksterne chats',
+    externalHint: 'Forbundne beskedtjenester.',
+    favorites: 'Favoritter',
+    favoritesHint: 'Favoritterne i sidepanelet.',
+    recents: 'Senest brugt',
+    recentsHint: 'De senest brugte elementer i sidepanelet.',
+    homeComposer: 'Assistent på startsiden',
+    homeComposerHint: 'Indtastningsfeltet til AI-assistenten på startsiden.',
+    modelPicker: 'Model- og agentvælger',
+    modelPickerHint:
+      'Valg af AI-model og agent i assistentens indtastningsfelt.',
+    voiceInput: 'Taleinput',
+    voiceInputHint: 'Mikrofonen i assistentens indtastningsfelt.',
+    aiEntries: 'AI-knapper',
+    aiEntriesHint: 'Knapperne »Chat«, der spørger assistenten om et element.',
+    integrationsSettings: 'Integrationer i Indstillinger',
+    integrationsSettingsHint: 'Connectorer og forbundne apps i Indstillinger.',
+    importCards: 'Importkort',
+    importCardsHint:
+      'Kort, der tilbyder import fra andre værktøjer, og de igangværende importer.',
+    demoAgent: 'Liveagent',
+    demoAgentHint:
+      'AI-agenten, der viser appen, og dens værktøjer til andre AI-agenter.',
+    demoStudio: 'Branding Studio',
+    demoStudioHint: 'Branding Studio og indgangene til det.',
+    demoBookingSimulator: 'Simulator for bookingsider',
+    demoBookingSimulatorHint: 'Simulatoren for bookingsider.',
+    demoWebmcp: 'WebMCP',
+    demoWebmcpHint: 'Arbejdsområdet som værktøjer for AI-agenter i browseren.',
+    demoStartDialog: 'Startdialog',
+    demoStartDialogHint: 'Velkomsten, der spørger, hvordan demoen skal starte.',
+  },
+  drive: {
+    myDrive: 'Mit Drive',
+    sharedWithMe: 'Delt med mig',
+  },
+  routinesList: {
+    create: 'Opret rutine',
+    listLabel: 'Rutiner',
+  },
+  tasksView: {
+    newTask: 'Ny opgave',
+  },
+  teamMembers: {
+    admin: 'Administrator',
+    settingsFor: 'Indstillinger for {{name}}',
+  },
+  agentComposer: {
+    messageAgent: 'Skriv til agenten',
+  },
+  home: {
+    setupAction: 'Forbind værktøjer',
+    setupSecondaryAction: 'Invitér team',
+  },
+  settingsAppearance: {
+    modeSystem: 'System',
+    modeLight: 'Lys',
+    modeDark: 'Mørk',
   },
 } satisfies PartialDictionary;

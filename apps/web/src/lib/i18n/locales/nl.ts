@@ -140,6 +140,7 @@ export default {
   },
   agentWork: {
     title: 'Werk',
+    routines: 'Routines',
     needsInput: 'Invoer nodig',
     failed: 'Mislukt',
     startedWorking: '{{name}} is aan het werk gegaan',
@@ -720,6 +721,8 @@ export default {
     noMatchingTeamChannels:
       'Geen teamkanalen waarvan je lid bent komen overeen met deze naam. Probeer een andere regel of gebruik een persoonlijke sectie.',
     cancel: 'Annuleren',
+    mute: 'Dempen',
+    unmute: 'Dempen opheffen',
   },
   commandMenu: {
     categoryAll: 'Alles',
@@ -825,6 +828,7 @@ export default {
       one: '{{completed}} van {{count}} voltooid',
       other: '{{completed}} van {{count}} voltooid',
     },
+    addToDiscussion: 'Toevoegen aan de discussie…',
     dropToAdd: 'Neerzetten om toe te voegen',
     addingItem: 'Item toevoegen…',
     cannotAddDraggedItem: 'Kan dit item niet toevoegen',
@@ -862,6 +866,8 @@ export default {
       'Opties in de cache of geselecteerde namen zijn mogelijk onvolledig.',
     noMatchingOptions: 'Geen overeenkomende opties.',
     settings: 'Instellingen',
+    nextMonth: 'Naar volgende maand',
+    chooseDateRange: 'Datumbereik kiezen',
   },
   computers: {
     needsAttention: 'Aandacht nodig — neem contact op met support',
@@ -1475,6 +1481,7 @@ export default {
     guideForm:
       'Verzamel gestructureerde antwoorden via een deelbaar formulier.',
     guideInThisFolder: 'Maak er een in deze map.',
+    taskCreate: 'Taak aanmaken',
   },
   crm: {
     policyChange: 'Wijzigen',
@@ -4175,5 +4182,1606 @@ export default {
     savedViewWithStatus: '{{name}}, {{status}}',
     moveUp: 'Omhoog verplaatsen',
     moveDown: 'Omlaag verplaatsen',
+    newTask: 'Nieuwe taak',
+  },
+  bookingDemo: {
+    providerGoogle: 'Google',
+    providerOutlook: 'Microsoft Outlook',
+    syncLogTitle: 'Synchronisatielog van de agenda',
+    syncLogEmpty:
+      'Nog geen agenda gekoppeld. Koppel Google of Microsoft Outlook in Instellingen → Agenda.',
+    syncLogConnect: 'Een agenda koppelen',
+    syncLogConnectDescription:
+      'Instellingen → Agenda, met een gesimuleerde aanmelding',
+    syncLogSimulator: 'Simulator voor boekingspagina’s',
+    syncLogSimulatorDescription: 'Telefoon, tablet en desktop naast elkaar',
+    syncLogSyncNow: 'Nu synchroniseren',
+    syncLogSyncNowLabel: '{{email}} nu synchroniseren',
+    syncLogLastSync: 'Laatst gesynchroniseerd {{time}}',
+    syncLogClear: 'Log wissen',
+    syncLogAccounts: 'Gekoppelde accounts',
+    syncLogEntries: 'Log',
+    syncLogNoEntries: 'Nog niets gelogd.',
+    syncLogConnected: 'Gekoppeld',
+    syncLogImported: {
+      one: '{{count}} afspraak geïmporteerd',
+      other: '{{count}} afspraken geïmporteerd',
+    },
+    syncLogUpdated: {
+      one: '{{count}} wijziging gesynchroniseerd',
+      other: '{{count}} wijzigingen gesynchroniseerd',
+    },
+    syncLogUnchanged: 'Gesynchroniseerd, geen wijzigingen',
+    syncLogConflicts: {
+      one: '{{count}} conflict met je andere agenda’s',
+      other: '{{count}} conflicten met je andere agenda’s',
+    },
+    syncLogDisconnected: {
+      one: 'Ontkoppeld, {{count}} afspraak verwijderd',
+      other: 'Ontkoppeld, {{count}} afspraken verwijderd',
+    },
+    signInBadge: 'Demo · gesimuleerde aanmelding',
+    signInTitle: 'Aanmelden met {{provider}}',
+    signInDescription:
+      'Deze stap vervangt de aanmeldpagina van {{provider}}. Er verlaat niets deze browser, en er wordt geen echt account gebruikt.',
+    signInAccount: 'Account',
+    signInOtherAddress: 'Een ander adres gebruiken',
+    signInAddressLabel: 'E-mailadres',
+    signInAddressPlaceholder: 'naam@example.com',
+    signInAddressInvalid: 'Voer een e-mailadres in.',
+    signInReconnecting: '{{email}} opnieuw koppelen',
+    signInScopes: 'Macro vraagt toegang tot:',
+    signInScopeMail: 'Je e-mail lezen, ordenen en versturen',
+    signInScopeCalendar: 'De afspraken in je agenda’s bekijken en bewerken',
+    signInScopeProfile: 'Je naam en profielfoto bekijken',
+    signInCalendarNote:
+      'Nadat je toegang hebt verleend, importeert de eerste synchronisatie de afspraken van dit account. De bezette tijden ervan worden niet meer aangeboden op je boekingslinks.',
+    signInAllow: 'Toestaan',
+    signInCancel: 'Annuleren',
+    signInExpired:
+      'Deze aanmelding is verlopen. Begin opnieuw vanuit Instellingen → Agenda.',
+    signInBack: 'Terug naar Instellingen',
+    simulatorTitle: 'Simulator voor boekingspagina’s',
+    simulatorSubtitle:
+      'De echte boekingspagina, live op drie apparaten. Een boeking in een van de frames verschijnt meteen ernaast.',
+    simulatorPresets: 'Varianten',
+    presetIndividual: 'Individueel',
+    presetIndividualDescription: 'Je eigen boekingslink',
+    presetTeam: 'Team round robin',
+    presetTeamDescription: 'De volgende vrije collega neemt de afspraak',
+    presetPortal: 'Klantportaal',
+    presetPortalDescription:
+      'Ingebed in een bedrijfswebsite met eigen branding',
+    simulatorEventType: 'Evenementtype',
+    simulatorAllEventTypes: 'Alle evenementtypen',
+    simulatorLanguage: 'Taal',
+    simulatorAppearance: 'Weergave',
+    simulatorLight: 'Licht',
+    simulatorDark: 'Donker',
+    simulatorBrand: 'Merk',
+    simulatorTimeZone: 'Tijdzone van de gast',
+    simulatorReload: 'Frames opnieuw laden',
+    simulatorDevices: 'Apparaten',
+    simulatorFrameLoading: 'Boekingspagina wordt geladen…',
+    devicePhone: 'Telefoon',
+    deviceTablet: 'Tablet',
+    deviceDesktop: 'Desktop',
+    simulatorNoProfile:
+      'Er is nog geen boekingslink voor deze variant. Maak er een aan in Boekingslinks.',
+    simulatorPortalHeading: 'Een afspraak boeken',
+    simulatorPortalNav: 'Klantportaal',
+    simulatorPortalHelp:
+      'Kies een tijd die je uitkomt. Je krijgt een bevestiging per e-mail.',
+    hostTitle: 'Weergave voor de host',
+    hostDescription: 'Boekingen via deze link, live uit de demobackend',
+    hostEmpty: 'Nog geen boekingen. Boek een tijd in een van de frames.',
+    hostNew: 'Nieuw',
+    hostOpenCalendar: 'Agenda openen',
+    hostOpenBookings: 'Boekingslinks openen',
+    hostLive: 'Live',
+    hostLastDevice: 'De laatste boeking kwam uit het frame {{device}}',
+    hostStatusConfirmed: 'Bevestigd',
+    hostStatusPending: 'Wacht op goedkeuring',
+    hostStatusCancelled: 'Geannuleerd',
+    hostBusyTitle: 'Bezette tijden uit gekoppelde agenda’s',
+    hostBusyNone:
+      'Geen agenda gekoppeld. Koppel Google of Outlook om de bezette tijden ervan te verbergen.',
+    hostBusyCount: {
+      one: '{{count}} bezette tijd deze week is verborgen voor gasten',
+      other: '{{count}} bezette tijden deze week zijn verborgen voor gasten',
+    },
+  },
+  brandingStudio: {
+    sectionGallery: 'Voorinstellingen en thema’s',
+    sectionContrast: 'Contrast',
+    applyBrand: '{{name}} toepassen',
+    phoneContrast: 'Contrastcontrole',
+  },
+  calendar: {
+    guestSummaryEmpty: 'Gasten toevoegen',
+    startTime: 'begintijd van de afspraak',
+    endTime: 'eindtijd van de afspraak',
+    composerTitle: 'Titel',
+    newEvent: 'Nieuwe afspraak',
+    createEvent: 'Afspraak maken',
+    addGuests: 'Personen toevoegen',
+    guests: 'Gasten',
+  },
+  demo: {
+    externalLinkBlocked:
+      'Links naar andere sites kunnen hier niet worden geopend',
+    externalLinkBlockedDescription:
+      'Deze pagina werkt offline, dus er gaat niets naar buiten.',
+    switchingToGerman: 'De Duitse democontent wordt geladen…',
+    switchingToEnglish: 'De Engelse democontent wordt geladen…',
+    shellTrigger: 'Demo',
+    shellTriggerLabel: 'Demo-instellingen openen',
+    shellMenuItem: 'Demo-instellingen',
+    panelTitle: 'Macro-demo',
+    panelSubtitle: 'Alpenblick Software GmbH · werkt offline in deze browser',
+    panelLanguage: 'Taal',
+    languageGerman: 'Deutsch',
+    languageEnglish: 'English',
+    panelBrand: 'Merk',
+    panelOpenStudio: 'Branding Studio openen',
+    panelGuide: 'Rondleiding',
+    panelGuideDescription:
+      'Twaalf hoofdstukken met verhalen uit het dagelijkse werk',
+    panelLiveEvents: 'Live gebeurtenissen simuleren',
+    panelSession: 'Opnieuw beginnen',
+    panelRestart: 'Demo opnieuw starten',
+    panelOnboarding: 'Onboarding opnieuw starten',
+    panelSignOut: 'Afmelden en aanmeldpagina tonen',
+    panelReset: 'Demogegevens resetten',
+    panelAbout: 'Over deze demo',
+    panelPreparing: 'De demo wordt voorbereid…',
+    resetConfirmTitle: 'Demogegevens resetten?',
+    resetConfirmBody:
+      'Alle wijzigingen in deze browser gaan verloren: de werkruimte keert in beide talen terug naar de oorspronkelijke staat, aangemeld als Lena Hofer.',
+    resetConfirm: 'Resetten',
+    cancel: 'Annuleren',
+    close: 'Sluiten',
+    startTitle: 'Macro-demo · Alpenblick Software GmbH',
+    startDescription:
+      'De volledige werkruimte van een fictief softwarebedrijf uit Wenen. Kies een taal, hoe je wilt beginnen en een merk.',
+    startLanguage: 'Taal',
+    startMode: 'Hoe wil je beginnen?',
+    startWorkspace: 'Werkruimte verkennen',
+    startWorkspaceDescription:
+      'Aangemeld als Lena Hofer, CEO, met het werk van het hele team.',
+    startOnboarding: 'Beginnen met onboarding',
+    startOnboardingDescription:
+      'Doorloop als nieuwe collega Clara Neumann de echte onboarding en word daarna lid van het team.',
+    startSignIn: 'Aanmeldpagina tonen',
+    startSignInDescription:
+      'De echte aanmeldpagina: met elk e-mailadres en elke zescijferige code word je aangemeld.',
+    startBrand: 'Merk',
+    startBrandHint: 'Je kunt dit altijd wijzigen in de Branding Studio.',
+    startPrivacy:
+      'Alle gegevens zijn fictief en blijven in deze browser. Er worden geen servers benaderd.',
+    startConfirm: 'Demo starten',
+    startTipDesktop: 'De rondleiding vind je linksonder onder Demo',
+    startTipTouch: 'De rondleiding vind je onder Meer, bij Demo-instellingen',
+    guideTitle: 'Demogids',
+    guideDescription:
+      'Twaalf korte verhalen laten zien hoe een bedrijf in Duitsland of Oostenrijk met Macro werkt. Kies Tonen om naar het scherm te gaan.',
+    guideShow: 'Tonen',
+    guideChapterOf: 'Hoofdstuk {{index}} van {{count}}',
+    guideProgress: {
+      one: '{{seen}} van {{count}} getoond',
+      other: '{{seen}} van {{count}} getoond',
+    },
+    guideSeen: 'Getoond',
+    guideNextChapter: 'Volgend hoofdstuk',
+    guidePreviousChapter: 'Vorig hoofdstuk',
+    guideAllChapters: 'Alle hoofdstukken',
+    guideOpen: 'Demogids openen',
+    guideClose: 'Demogids sluiten',
+    guideStartOver: 'Opnieuw beginnen',
+    guideStepNext: 'Volgende',
+    guideStepBack: 'Terug',
+    guideStepDone: 'Klaar',
+    guideStepClose: 'Hoofdstuk beëindigen',
+    guideStepMissing:
+      'Dit onderdeel staat nog niet op het scherm. Open het zoals beschreven, dan volgt de markering.',
+    guideWaiting: 'Ga hier verder met het hoofdstuk',
+    guideShowSidebar: 'Toon de zijbalk om verder te gaan',
+    guide1Title: 'Start: wat vandaag telt',
+    guide1Summary: 'Focus, vermeldingen, vergaderingen',
+    guide1Story:
+      'Maandagochtend in Wenen: Lena Hofer opent Macro en ziet in één oogopslag wat vandaag telt – nieuwe vermeldingen, e-mails van klanten, taken die af moeten en de vergaderingen van de dag. In plaats van vijf tools na elkaar te openen, begint de dag op één plek.',
+    guide1Step1Title: 'Focus in plaats van inboxchaos',
+    guide1Step1Body:
+      'Start verzamelt vermeldingen, berichten, e-mails en taken in één lijst. Belangrijk toont wat je aandacht nodig heeft; Overig wacht tot je tijd hebt.',
+    guide1Step2Title: 'De dag in één oogopslag',
+    guide1Step2Body:
+      'Daarnaast zie je de vergaderingen van vandaag en kun je meteen beginnen met de AI-assistent, bijvoorbeeld: ‘Bereid me voor op het gesprek met Donautal.’',
+    guide2Title: 'Kanalen en directe berichten',
+    guide2Summary: 'Teamoverleg in plaats van e-mailpingpong',
+    guide2Story:
+      'In het kanaal #vertrieb stemt Sophie Wagner uit München de offerte voor Donautal Logistik AG af met het team. Vragen, besluiten en documenten blijven in de thread bij het onderwerp – in plaats van lange ketens van ‘Re: Re: Fwd:’.',
+    guide2Step1Title: 'Elk gesprek op één plek',
+    guide2Step1Body:
+      'Kanalen voor teams en onderwerpen, directe berichten voor gesprekken onder vier ogen, en groepen zoals het managementoverleg.',
+    guide2Step2Title: 'Threads bewaren de context',
+    guide2Step2Body:
+      'Open #vertrieb: reacties over de offerte voor Donautal lopen in een thread, met reacties, vermeldingen en gekoppelde documenten.',
+    guide2Step2Entry: 'Open #vertrieb om verder te gaan',
+    guide2Step3Title: 'Schrijven, vermelden, koppelen',
+    guide2Step3Body:
+      'Typ @ om collega’s, agents of documenten te vermelden. Tip: onder Live gebeurtenissen in de demo-instellingen schrijft een collega je in realtime.',
+    guide3Title: 'E-mail met Belangrijk en Overig',
+    guide3Summary: 'Klantvragen eerst, nieuwsbrieven later',
+    guide3Story:
+      'De vraag van Donautal Logistik AG over de offerte en de aanbestedingsstukken van Stadtwerke Feldkirch komen bovenaan in Belangrijk; nieuwsbrieven uit de branche wachten in Overig. De AI-assistent stelt antwoorden op in de context van de klant – jij controleert en verstuurt.',
+    guide3Step1Title: 'Klantvragen eerst',
+    guide3Step1Body:
+      'Belangrijk scheidt wat een antwoord nodig heeft van nieuwsbrieven en meldingen, zodat geen klantvraag verloren gaat in de ruis.',
+    guide3Step1Entry: 'Open de inbox om verder te gaan',
+    guide3Step2Title: 'Antwoorden met een AI-concept',
+    guide3Step2Body:
+      'Open de e-mail van Donautal en laat de assistent een antwoord opstellen – op basis van de offerte en het gesprek tot nu toe.',
+    guide4Title: 'Samen documenten bewerken',
+    guide4Summary: 'Offerte, AVG-register, opmerkingen, versies',
+    guide4Story:
+      'De offerte voor Donautal en het AVG-register van verwerkingsactiviteiten worden samen geschreven: sales, development en management bewerken tegelijk, plaatsen opmerkingen bij onderdelen en zien elke versie. Geen bijlagen meer als ‘offerte_definitief_v7_LH.docx’.',
+    guide4Step1Title: 'Alle kennis op één plek',
+    guide4Step1Body:
+      'Drive bevat offertes, notulen, beleid, spreadsheets en pdf’s – geordend per afdeling en doorzoekbaar.',
+    guide4Step2Title: 'Opmerkingen en versies',
+    guide4Step2Body:
+      'Open de offerte voor Donautal: opmerkingen staan direct naast de tekst, en eerdere versies kun je altijd vergelijken.',
+    guide5Title: 'Taken en projecten',
+    guide5Summary: 'Release 4.3, ISO 27001, bord en lijst',
+    guide5Story:
+      'Release 4.3 ‘Gletscher’ en de ISO 27001-certificering lopen parallel. Elke taak heeft een eigenaar, een deadline en een status – op het bord, in de lijst of op de tijdlijn.',
+    guide5Step1Title: 'Projecten in één oogopslag',
+    guide5Step1Body:
+      'Projecten zoals Release 4.3, Expansie Duitsland 2027 en ISO/IEC 27001 & NIS2 bundelen het werk van meerdere teams.',
+    guide5Step2Title: 'Eigenaren en deadlines',
+    guide5Step2Body:
+      'Sorteer en filter op eigenaar, prioriteit en deadline; achterstallige taken vallen meteen op.',
+    guide5Step3Title: 'Labels voor klant, bug, compliance',
+    guide5Step3Body:
+      'Labels en opgeslagen weergaven geven elk team een eigen blik op dezelfde taken.',
+    guide6Title: 'CRM en salespijplijn',
+    guide6Summary: 'Deals in euro, fasen, contacten, e-mailgeschiedenis',
+    guide6Story:
+      'Sales DACH in één oogopslag: Donautal Logistik (€ 113.760), Stadtwerke Feldkirch (€ 84.000) en Hofmann Maschinenbau (€ 66.000) in hun fasen. Bij elke klant zie je contacten, vergaderingen en de volledige e-mailgeschiedenis – zonder iets in het CRM te kopiëren.',
+    guide6Step1Title: 'Bedrijven en contacten',
+    guide6Step1Body:
+      'Elke klant, prospect en partner met hun contacten – van Brauerei Kaltenbach tot advocatenkantoor Pichler & Partner.',
+    guide6Step2Title: 'De hele relatie',
+    guide6Step2Body:
+      'Open Donautal Logistik: dealfase, contacten, e-mails en notities op één pagina.',
+    guide7Title: 'Agenda en boekingslinks',
+    guide7Summary: 'Jour fixe, klantafspraken, kennismaking 30 min',
+    guide7Story:
+      'De jour fixe op maandag om 9:30, de sprintreview op donderdag, het videogesprek met Donautal en de afspraak bij Moser Steuerberatung: elke agenda in één weergave. Nieuwe klanten boeken zelf een vrij tijdslot via de link ‘Kennismaking 30 min’.',
+    guide7Step1Title: 'Je week onder controle',
+    guide7Step1Body:
+      'Vergaderingen met gasten, videolinks en notities; de discussie over een vergadering blijft bij de vergadering.',
+    guide7Step2Title: 'Je beschikbaarheid delen',
+    guide7Step2Body:
+      'Kopieer vrije tijden in een e-mail of deel de boekingslink ‘Kennismaking 30 min’.',
+    guide7Step2Entry: 'Toon de agendazijbalk om verder te gaan',
+    guide8Title: 'AI-assistent en agents',
+    guide8Summary: 'Notulen, offertevergelijking, supporttriage',
+    guide8Story:
+      'De AI-assistent vat de notulen van de jour fixe samen, vergelijkt offertes en stelt antwoorden op – met verwijzing naar je eigen documenten. Agents zoals de salesassistent en de supporttriage nemen terugkerend werk op de achtergrond over.',
+    guide8Step1Title: 'Vragen in je eigen context',
+    guide8Step1Body:
+      'Kies Auto, Chat of Code en vraag bijvoorbeeld: ‘Vat de notulen van de laatste jour fixe samen.’',
+    guide8Step2Title: 'Agents in het team',
+    guide8Step2Body:
+      'De salesassistent, de supporttriage en de releasecontrole werken met dezelfde rechten als je team.',
+    guide8Step2Entry: 'Open Agents om verder te gaan',
+    guide9Title: 'Routines en automatiseringen',
+    guide9Summary: 'Weekrapport, inbox, openstaande offertes',
+    guide9Story:
+      'Elke maandag om 8:00 staat het wekelijkse salesrapport klaar, elke ochtend om 7:30 een samenvatting van de inbox, en op vrijdag controleert een routine de openstaande offertes. Terugkerend werk loopt betrouwbaar, zonder dat iemand eraan hoeft te denken.',
+    guide9Step1Title: 'Geplande routines',
+    guide9Step1Body:
+      'Elke routine heeft een schema, een instructie in gewone taal en een lijst van haar runs met hun resultaten.',
+    guide10Title: 'Teams, rechten en privacy',
+    guide10Summary: 'Rollen, delen, gasttoegang, AVG',
+    guide10Story:
+      'Rollen voor eigenaar, beheerders en leden, delen per document en kanaal, en gasttoegang voor partners zoals advocatenkantoor Pichler & Partner. Voor de AVG legt Alpenblick zijn verwerkingen vast in een register van verwerkingsactiviteiten. (Demotekst, geen juridisch advies.)',
+    guide10Step1Title: 'Leden en rollen',
+    guide10Step1Body:
+      'Beheerders beheren hier rollen, licenties en uitnodigingen. Toegang tot het CRM kan per persoon worden ingesteld.',
+    guide11Title: 'Nieuwe medewerkers onboarden',
+    guide11Summary: 'Uitnodiging, checklist, instellingen',
+    guide11Story:
+      'Clara Neumann begint op maandag. Ze krijgt een uitnodiging, richt in een paar stappen haar inbox, tools en team in, en vindt de onboardingchecklist in Drive. Beleef de onboarding zelf – vanuit het perspectief van Clara.',
+    guide11Action: 'Onboarding starten als Clara',
+    guide11Step1Title: 'Collega’s uitnodigen',
+    guide11Step1Body:
+      'Met Uitnodigen krijgen nieuwe medewerkers hun toegang; een uitnodigingslink werkt voor een hele afdeling.',
+    guide12Title: 'Experimentele functies',
+    guide12Summary: 'Feature flags en open upstream-pull requests',
+    guide12Story:
+      'Deze demo zet alle experimentele functies aan en bevat upstream-wijzigingen die nog worden beoordeeld. Over deze demo toont elke feature flag en elke geïntegreerde pull request.',
+    guide12Action: 'Flags en pull requests tonen',
+    guide12Step1Title: 'Suggesties voor jou',
+    guide12Step1Body:
+      'De pagina Voor jou is een van de experimentele functies: Macro stelt voor wat je als volgende kunt doen.',
+    agentName: 'Live-agent',
+    agentMenuItem: 'Live-agent',
+    agentMenuItemDescription:
+      'Een eigen cursor laat de app zien of doet wat je vraagt',
+    startAgent: 'Laat de live-agent je rondleiden',
+    startAgentDescription:
+      'Begin als Lena Hofer en kijk mee: de live-agent beweegt zijn eigen cursor door de werkruimte, maakt echte demogegevens aan en legt elke stap uit.',
+    agentPanelTitle: 'Live-agent',
+    agentPanelDescription:
+      'Schrijf wat de live-agent moet laten zien of doen. Hij antwoordt kort en doet het daarna op het scherm met zijn eigen cursor. Alles werkt offline in deze browser.',
+    agentPanelHint:
+      'Met je eigen klik of toetsaanslag pauzeer je de agent op elk moment.',
+    agentInputLabel: 'Verzoek aan de live-agent',
+    agentInputPlaceholder: 'Wat moet ik laten zien of doen?',
+    agentSend: 'Versturen',
+    agentSuggestions: 'Probeer bijvoorbeeld',
+    agentChapters: 'Hoofdstukken van de rondleiding',
+    agentStart: 'Starten',
+    agentStartChapter: 'Hoofdstuk {{chapter}} starten',
+    agentStartTour: 'Hele rondleiding starten',
+    agentThinking: 'Het lokale model kiest…',
+    agentTourTitle: 'Rondleiding op de automatische piloot',
+    agentControls: 'Bediening van de live-agent',
+    agentChapter: 'Hoofdstuk',
+    agentSceneOf: 'Stap {{index}} van {{count}} · {{title}}',
+    agentPrevious: 'Vorige stap',
+    agentNext: 'Volgende stap',
+    agentPause: 'Pauzeren',
+    agentResume: 'Doorgaan',
+    agentSpeed: 'Snelheid',
+    agentStop: 'Live-agent stoppen',
+    agentTakeover: 'Je neemt het over – doorgaan?',
+    agentDone: 'Klaar',
+    agentStopped: 'Gestopt',
+    agentFailedShort: 'Gestopt: een stap werkte niet',
+    agentReplay: 'Nog eens',
+    agentOpenPanel: 'Nieuw verzoek',
+    agentDismiss: 'Sluiten',
+    agentStepSkipped: 'Overgeslagen: {{step}}',
+    agentTakenUp: 'Ik ben ermee bezig…',
+    agentWaitingPage: 'Wachten tot de pagina is geladen…',
+    agentWaitingFor: 'Wachten tot ‘{{name}}’ verschijnt…',
+    agentWaitingApp: 'Wachten op de app…',
+    agentFailed:
+      'Ik kom hier niet voorbij ‘{{step}}’. Start de stap opnieuw, of reset de demogegevens in de demo-instellingen.',
+    agentChapterHomeTitle: 'Start en een nieuwe taak',
+    agentChapterHomeSummary:
+      'Van Start naar Taken, een taak met een toegewezene en een deadline, en de taak in de lijst.',
+    agentHomeSceneHome: 'Start',
+    agentHomeSceneTasks: 'Taken openen',
+    agentHomeSceneCreate: 'Een taak aanmaken',
+    agentHomeSceneShow: 'De taak in de lijst',
+    agentHomeWelcome:
+      'Hallo, ik ben de live-agent. Ik gebruik de app met mijn eigen cursor, net als jij. Dit is de startpagina van Lena Hofer bij Alpenblick Software.',
+    agentHomeInbox:
+      'Alles wat Lena’s aandacht nodig heeft, komt hier samen: e-mails, berichten, vermeldingen en taken.',
+    agentHomeOpenTasks: 'Nu open ik Taken.',
+    agentHomeTasksList:
+      'Lena’s openstaande taken, gegroepeerd op prioriteit, elk met een deadline, een project en de verantwoordelijken.',
+    agentHomeCreate:
+      'Ik maak een nieuwe taak aan: de offerte voor Donautal heeft een follow-up nodig.',
+    agentHomeAssign: '{{name}} van sales pakt hem samen met Lena op.',
+    agentHomeDue: 'De deadline is vrijdag.',
+    agentHomeSubmit: 'Meer is niet nodig. Ik maak de taak aan.',
+    agentHomeUrgent: 'Hij is dringend, dus hij komt bovenaan de lijst.',
+    agentHomeDone:
+      'Daar staat hij, bovenaan, met toegewezenen en deadline. De taak is echte demodata: je kunt hem openen en bewerken.',
+    agentChapterBrandTitle: 'Branding',
+    agentChapterBrandSummary:
+      'De Branding Studio: een ander merk over de hele app, de contrastcontrole, en weer terug.',
+    agentBrandSceneOpen: 'Branding Studio openen',
+    agentBrandSceneSwitch: 'Merk wisselen',
+    agentBrandSceneContrast: 'Contrast controleren',
+    agentBrandSceneRestore: 'Terug naar je merk',
+    agentBrandOpen: 'De Branding Studio geeft de hele app een ander merk.',
+    agentBrandStudio:
+      'Op dit moment is ‘{{name}}’ toegepast. Elke kaart is een volledig merk: naam, logo, kleuren en lettertypen.',
+    agentBrandSwitch: 'Ik pas ‘{{name}}’ toe.',
+    agentBrandSwitched:
+      'Navigatie, knoppen en mijn eigen cursor volgen meteen, in elke geopende weergave.',
+    agentBrandContrastOpen:
+      'Blijft het merk leesbaar? De studio controleert het.',
+    agentBrandContrast:
+      'Elke combinatie van tekst en achtergrond wordt gemeten volgens WCAG, in licht en donker.',
+    agentBrandRestore: 'Ik schakel terug naar ‘{{name}}’.',
+    agentBrandDone:
+      'Alles is weer zoals het was. Je kunt het merk altijd wijzigen.',
+    agentCommandShowArea: 'Een onderdeel tonen',
+    agentCommandCreateTask: 'Een taak aanmaken',
+    agentCommandSwitchLanguage: 'Van taal wisselen',
+    agentCommandSwitchBrand: 'Van merk wisselen',
+    agentCommandStartChapter: 'De rondleiding of een hoofdstuk starten',
+    agentExampleShowPipeline: 'Toon me de salespijplijn',
+    agentExampleShowMail: 'Open de e-mailinbox',
+    agentExampleCreateTask:
+      'Maak een taak voor Sophie: offerte opvolgen, deadline vrijdag',
+    agentExampleLanguage: 'Schakel over naar Duits',
+    agentExampleBrand: 'Wissel het merk naar Original Macro',
+    agentExampleChapter: 'Start het hoofdstuk Branding',
+    agentExampleTour: 'Start de rondleiding',
+    agentParamArea: 'welk onderdeel',
+    agentParamTitle: 'de titel na een dubbele punt',
+    agentParamAssignee: 'voor wie',
+    agentParamDue: 'de deadline',
+    agentParamLanguage: 'welke taal',
+    agentParamBrand: 'welk merk',
+    agentParamChapter: 'welk hoofdstuk',
+    agentReplyShowArea: 'Ik open {{area}}.',
+    agentSayShowArea: 'Dit is {{area}}.',
+    agentReplyTask: 'Ik maak de taak ‘{{title}}’ aan.',
+    agentReplyTaskFor: 'Ik maak de taak ‘{{title}}’ aan voor {{name}}.',
+    agentReplyTaskDue: 'Ik maak de taak ‘{{title}}’ aan, deadline {{date}}.',
+    agentReplyTaskForDue:
+      'Ik maak de taak ‘{{title}}’ aan voor {{name}}, deadline {{date}}.',
+    agentSayTaskCreated:
+      'Klaar: ‘{{title}}’ is aangemaakt en geopend. Je kunt hem verder bewerken.',
+    agentReplyLanguage: 'Ik schakel de demo over naar {{language}}.',
+    agentReplyLanguageSame: 'De demo staat al op {{language}}.',
+    agentSayLanguage:
+      'De taal staat in de demo-instellingen. Ik kies {{language}}; de pagina wordt opnieuw geladen met die inhoud.',
+    agentSayLanguageDone: 'Klaar: de demo draait nu in {{language}}.',
+    agentReplyBrand: 'Ik pas het merk ‘{{brand}}’ toe.',
+    agentReplyBrandSame: 'Het merk ‘{{brand}}’ is al toegepast.',
+    agentSayBrand: 'Klaar: de hele app draagt nu ‘{{brand}}’.',
+    agentReplyChapter: 'Ik start het hoofdstuk ‘{{chapter}}’.',
+    agentChapterDocsTitle: 'Documenten',
+    agentChapterDocsSummary:
+      'Een document uit Drive openen, er een regel aan toevoegen en een opmerking voor het team achterlaten.',
+    agentDocsSceneOpen: 'Een document openen',
+    agentDocsSceneWrite: 'Een regel schrijven',
+    agentDocsSceneComment: 'Een opmerking achterlaten',
+    agentDocsIntro:
+      'Documenten staan in Drive, naast je bestanden en mappen. Daar begin ik.',
+    agentDocsFolder:
+      'Mappen houden notities en concepten per onderwerp bij elkaar, zoals in elk bestandssysteem.',
+    agentDocsOpened:
+      'Ik open ‘{{name}}’. Het opent gewoon hier, zonder download en zonder apart programma.',
+    agentDocsWrite:
+      'Nu voeg ik aan het eind een regel toe, precies zoals jij die zou typen.',
+    agentDocsWritten:
+      'De tekst wordt opgeslagen terwijl hij wordt geschreven. Niemand hoeft op ‘Opslaan’ te drukken.',
+    agentDocsRecapStep: 'Regel toegevoegd aan ‘{{name}}’',
+    agentDocsComment:
+      'Vragen over een tekst horen er direct naast. Ik laat een opmerking achter voor het team.',
+    agentDocsCommented:
+      'De opmerking staat onder het document, zodat het antwoord bij de tekst blijft en niet verloren gaat in een chat.',
+    agentDocsRecapComment: 'Opmerking achtergelaten onder ‘{{name}}’',
+    agentChapterProjTitle: 'Projecten en bord',
+    agentChapterProjSummary:
+      'Het project Release 4.3 openen, de status van een taak wijzigen en die op het bord zien.',
+    agentProjSceneOpen: 'Het project openen',
+    agentProjSceneStatus: 'Een status wijzigen',
+    agentProjSceneBoard: 'Het bord bekijken',
+    agentProjIntro:
+      'Een project bundelt de taken, de beschrijving en de mensen van één doel. Ik open Release 4.3.',
+    agentProjOverview:
+      'Het overzicht beschrijft het doel in woorden, zodat nieuwkomers begrijpen waar het project over gaat.',
+    agentProjTasks: 'Hier staan de taken van het project, elk met zijn status.',
+    agentProjStatus: 'Ik zet ‘{{title}}’ op ‘{{status}}’.',
+    agentProjStatusDone:
+      'Eén klik op de status is genoeg. Iedereen in het project ziet het meteen.',
+    agentProjRecapStatus: '‘{{title}}’ is nu ‘{{status}}’',
+    agentProjBoard: 'Dezelfde taken als bord: één kolom per status.',
+    agentProjBoardCard:
+      'Elke kaart is een taak. Sleep je een kaart naar een andere kolom, dan verandert de status.',
+    agentProjDone:
+      'De lijst past bij een review, het bord bij de dagelijkse stand-up. Beide tonen dezelfde gegevens.',
+    agentChapterCrmTitle: 'Klanten en pijplijn',
+    agentChapterCrmSummary:
+      'De salespijplijn openen, een deal naar de volgende fase verplaatsen en een notitie bij de klant achterlaten.',
+    agentCrmSceneOpen: 'De pijplijn openen',
+    agentCrmSceneMove: 'Een deal verplaatsen',
+    agentCrmSceneCustomer: 'De klant openen',
+    agentCrmSceneNote: 'Een notitie achterlaten',
+    agentCrmIntro:
+      'Je salespijplijn staat naast je documenten en e-mail. Ik open ‘Sales DACH’.',
+    agentCrmOpened:
+      'Elke deal staat in een fase, van de eerste lead tot gewonnen of verloren.',
+    agentCrmBoard:
+      'Als bord zie je in één oogopslag waar de deals staan. Donautal Logistik wacht op de volgende stap.',
+    agentCrmMoveForward:
+      'De klant heeft de offerte geaccepteerd. Ik verplaats de deal van {{company}} naar ‘{{stage}}’.',
+    agentCrmMoveBack:
+      'Om de demo herhaalbaar te houden, zet ik de deal van {{company}} terug naar ‘{{stage}}’.',
+    agentCrmMoved:
+      'De fase is opgeslagen, en prognoses en rapporten volgen automatisch.',
+    agentCrmRecapStage: 'Deal van {{company}} staat nu in ‘{{stage}}’',
+    agentCrmCustomer:
+      'Achter elke deal zit een klantrecord. Ik open Donautal Logistik.',
+    agentCrmRecord:
+      'Contacten, deals, e-mail en notities van één klant komen hier samen.',
+    agentCrmNote:
+      'Ik laat een notitie achter, zodat het hele team weet hoe de gesprekken ervoor staan.',
+    agentCrmNoted:
+      'De notitie blijft bij de klant. Wie als volgende belt, weet wat er is afgesproken.',
+    agentCrmRecapNote: 'Notitie achtergelaten bij {{company}}',
+    agentChapterSearchTitle: 'Zoeken',
+    agentChapterSearchSummary:
+      'Een document zoeken in de hele werkruimte en het openen vanuit de resultaten.',
+    agentSearchSceneSearch: 'Zoeken',
+    agentSearchSceneBroad: 'Eén zoekopdracht voor alles',
+    agentSearchSceneOpen: 'Een resultaat openen',
+    agentSearchIntro:
+      'Eén zoekfunctie doorzoekt documenten, e-mail, kanalen en taken. Ik open hem vanuit de zijbalk.',
+    agentSearchIntroTouch:
+      'Eén zoekfunctie doorzoekt documenten, e-mail, kanalen en taken. Ik open hem vanuit de balk onderaan.',
+    agentSearchType: 'Ik zoek naar ‘{{query}}’.',
+    agentSearchHits:
+      'De resultaten verschijnen terwijl ik typ, het beste eerst.',
+    agentSearchShortcut:
+      'De toets ‘/’ opent de zoekfunctie vanuit elke weergave, zonder naar de muis te grijpen.',
+    agentSearchMarked:
+      'De zoekterm is in elk resultaat gemarkeerd, in titels en in de tekst van e-mails en documenten.',
+    agentSearchBroad:
+      'De naam van een klant werkt net zo goed. Ik zoek naar ‘{{query}}’.',
+    agentSearchBroadHits:
+      'Het kanaal, de offerte, de e-mail en de openstaande taak verschijnen in één lijst. Niemand hoeft te onthouden waar iets is opgeborgen.',
+    agentSearchOpen: 'Ik open het beste resultaat.',
+    agentSearchRecap: 'Gezocht naar ‘{{query}}’ en het resultaat geopend',
+    agentSearchDone:
+      'Van de vraag naar het document in een paar seconden, zonder te weten in welke map het staat.',
+    agentChapterSettingsTitle: 'Instellingen en taal',
+    agentChapterSettingsSummary:
+      'De weergave-instellingen openen, naar het donkere thema en terug schakelen, en zien waar de taal wordt gekozen.',
+    agentSettingsSceneOpen: 'De instellingen openen',
+    agentSettingsSceneDark: 'Het kleurenthema wijzigen',
+    agentSettingsSceneRestore: 'Het kleurenthema herstellen',
+    agentSettingsSceneLanguage: 'Waar de taal wordt gekozen',
+    agentSettingsIntro:
+      'Iedereen werkt anders. In de instellingen past ieder de app aan. Ik open ze.',
+    agentSettingsModes:
+      'Onder ‘Weergave’ kies je tussen licht, donker en de instelling van je apparaat.',
+    agentSettingsDark: 'Ik wissel het kleurenthema, een kwestie van één klik.',
+    agentSettingsDarkDone:
+      'De hele app volgt meteen, wat ’s avonds prettiger is voor de ogen.',
+    agentSettingsRecapMode: 'Kleurenthema: {{mode}}',
+    agentSettingsRestore: 'Ik zet het kleurenthema terug zoals ik het aantrof.',
+    agentSettingsRestored: 'Terug bij het begin.',
+    agentSettingsPersonal:
+      'De keuze geldt alleen voor jou; je collega’s houden die van hen.',
+    agentSettingsLanguageIntro:
+      'De taal heeft een eigen instelling. Ik open de demo-instellingen.',
+    agentSettingsLanguage:
+      'Hier wissel je tussen Duits en Engels. De pagina wordt opnieuw geladen, dus dat laat ik aan jou over of aan het verzoek ‘schakel over naar Engels’.',
+    agentSettingsLanguageWorld:
+      'De inhoud van de demo volgt de taal: documenten, e-mail en taken bestaan in beide.',
+    agentChapterOnboardTitle: 'Onboarding',
+    agentChapterOnboardSummary:
+      'Waar de start van een nieuwe collega begint: de setupkaart, de uitnodiging en de eigen onboarding van de demo.',
+    agentOnboardSceneHome: 'De setupkaart',
+    agentOnboardSceneTeam: 'Het team uitnodigen',
+    agentOnboardSceneClara: 'De onboarding in de demo',
+    agentOnboardIntro:
+      'Een goede start bepaalt hoe snel een nieuwe collega productief wordt. Het begint op de startpagina.',
+    agentOnboardSetup:
+      'Zolang de werkruimte nieuw is, stelt een kaart de volgende stappen voor, zoals de setup of collega’s uitnodigen.',
+    agentOnboardInvite:
+      'Collega’s nodig je uit in de instellingen, onder ‘Nodig je team uit’.',
+    agentOnboardInviteTouch:
+      'Collega’s nodig je uit in de instellingen, onder ‘Leden’.',
+    agentOnboardInvited:
+      'Wie wordt uitgenodigd, krijgt een e-mail en richt in een paar stappen inbox, tools en team in.',
+    agentOnboardDemo:
+      'Deze demo heeft een eigen onboarding als nieuwe collega. Die staat in de demo-instellingen.',
+    agentOnboardClara:
+      'Hier start je hem opnieuw vanaf het begin. Ik start hem niet zelf, zodat je in deze sessie blijft.',
+    agentOnboardChecklist:
+      'Op de eerste dag staat in Drive een checklist met wat er komt, zodat niets afhangt van iemands geheugen.',
+    agentOnboardDone: 'Daar begint de start van een nieuwe collega.',
+    agentCommandOpenDocument: 'Een document openen',
+    agentExampleOpenDocument: 'Open het document Price list 2027',
+    agentParamDocument: 'welk document',
+    agentReplyOpenDocument: 'Ik open het document ‘{{document}}’.',
+    agentSayOpenDocument: 'Dit is ‘{{document}}’.',
+    agentCommandMoveDeal: 'Een deal verplaatsen',
+    agentExampleMoveDeal: 'Verplaats de deal Donautal naar Negotiation',
+    agentParamDealCompany: 'welke klant',
+    agentParamDealStage: 'welke fase',
+    agentReplyMoveDeal:
+      'Ik verplaats de deal van {{company}} naar ‘{{stage}}’.',
+    agentReplyMoveDealNext:
+      'Ik verplaats de deal van {{company}} één fase verder.',
+    agentSayMoveDeal: 'Klaar: de deal van {{company}} staat nu in ‘{{stage}}’.',
+    agentCommandSearch: 'Zoeken',
+    agentExampleSearch: 'Zoek naar price list',
+    agentParamSearch: 'waarnaar gezocht moet worden',
+    agentReplySearch: 'Ik zoek naar ‘{{text}}’.',
+    agentSaySearch: 'Dit zijn de resultaten voor ‘{{text}}’.',
+    agentCommandSwitchTheme: 'Het kleurenthema wisselen',
+    agentExampleSwitchTheme: 'Schakel over naar de donkere modus',
+    agentParamTheme: 'welk kleurenthema',
+    agentReplySwitchTheme: 'Ik schakel over naar het kleurenthema ‘{{theme}}’.',
+    agentSaySwitchTheme: 'Klaar: het kleurenthema is nu ‘{{theme}}’.',
+    agentReplyTour: 'Ik start de rondleiding.',
+    agentReplyIncomplete:
+      'Voor ‘{{command}}’ moet ik nog weten: {{missing}}. Bijvoorbeeld:',
+    agentReplyUnknown: 'Dat begrijp ik nog niet. Dit kan ik bijvoorbeeld:',
+    agentFxVerbPoint: 'Toont',
+    agentFxVerbClick: 'Klikt',
+    agentFxVerbTap: 'Tikt',
+    agentFxVerbOpen: 'Opent',
+    agentFxVerbType: 'Typt',
+    agentFxVerbWrite: 'Schrijft',
+    agentFxVerbDrag: 'Sleept',
+    agentFxGain: '+{{count}}',
+    agentFxRecapLabel: 'Wat is er net gebeurd?',
+    agentFxCardChapterOf: 'Hoofdstuk {{index}} van {{count}}',
+    agentFxCardYouWillSee: 'Wat je zo gaat zien',
+    agentFxCardDuration: {
+      one: 'Ongeveer {{count}} minuut',
+      other: 'Ongeveer {{count}} minuten',
+    },
+    agentFxCardDurationShort: 'Minder dan een minuut',
+    agentFxOutroDone: 'Hoofdstuk voltooid',
+    agentFxOutroNext: 'Volgende: {{chapter}}',
+    agentFxSummaryTitle: 'Klaar. Dit heb je net gezien',
+    agentFxSummarySteps: {
+      one: '{{count}} stap',
+      other: '{{count}} stappen',
+    },
+    agentFxSummaryClicks: {
+      one: '{{count}} klik',
+      other: '{{count}} klikken',
+    },
+    agentFxSummarySeconds: {
+      one: '{{count}} seconde',
+      other: '{{count}} seconden',
+    },
+    agentHomeRecapTask: 'Taak aangemaakt · {{name}} · deadline {{date}}',
+    agentBrandRecapSwitched: 'Merk gewisseld · {{name}}',
+    agentBrandRecapContrast: 'Contrast gecontroleerd',
+    agentBrandRecapRestored: 'Merk hersteld · {{name}}',
+    agentChapterAgentsTitle: 'Agents',
+    agentChapterAgentsSummary:
+      'De salesassistent: een sessie met zijn toolstappen, en een nieuw verzoek beantwoord vanuit je eigen gegevens.',
+    agentAgentsSceneOpen: 'Agents openen',
+    agentAgentsSceneSession: 'De sessie van de salesassistent',
+    agentAgentsSceneAsk: 'Een nieuw verzoek',
+    agentAgentsIntro:
+      'Agents zijn AI-collega’s met een eigen taak. Je salesteam heeft een assistent die de pijplijn en de offertes kent.',
+    agentAgentsList:
+      'Elk gesprek staat links, ook de gesprekken die routines ’s nachts hebben gevoerd.',
+    agentAgentsSession:
+      'Hier heeft de salesassistent de pijplijn van december geanalyseerd, met cijfers uit je CRM in plaats van op gevoel.',
+    agentAgentsTools:
+      'Elke stap blijft navolgbaar: dit heeft de agent doorzocht voordat hij antwoordde.',
+    agentAgentsAsk:
+      'Nu een nieuw verzoek: ik vraag hem me voor te bereiden op het gesprek met {{customer}}.',
+    agentAgentsSend:
+      'Verstuurd. Het antwoord komt binnen terwijl het wordt geschreven.',
+    agentAgentsRecap: 'Verzoek beantwoord · {{customer}} · met bronnen',
+    agentAgentsDone:
+      'Status, waarde, contactpersoon en volgende stap in seconden, met de bronnen om te controleren. Een gespreksvoorbereiding die niemand met de hand hoeft samen te stellen.',
+    agentChapterRoutinesTitle: 'Routines',
+    agentChapterRoutinesSummary:
+      'Een wekelijkse routine uit een sjabloon, één keer uitgevoerd, met de run in de geschiedenis.',
+    agentRoutinesSceneOpen: 'Routines openen',
+    agentRoutinesSceneCreate: 'Een wekelijkse routine aanmaken',
+    agentRoutinesSceneRun: 'Uitvoeren en de run bekijken',
+    agentRoutinesSceneList: 'Terug in de lijst',
+    agentRoutinesIntro:
+      'Routines zijn agents die zelfstandig werken: volgens een schema, of wanneer er iets gebeurt in je werkruimte.',
+    agentRoutinesList:
+      'Deze draaien al voor Alpenblick: elke ochtend de inboxsamenvatting, elke maandag het salesrapport.',
+    agentRoutinesTemplates:
+      'Een nieuwe routine begint met een beschrijving of een sjabloon. Ik neem het wekelijkse salesrapport.',
+    agentRoutinesCreate:
+      'Hij draait elke maandag om 8 uur. Ik geef hem een eigen naam en maak hem aan.',
+    agentRoutinesRecapCreated:
+      'Routine aangemaakt · {{name}} · maandag om 8 uur',
+    agentRoutinesRun:
+      'Niemand hoeft tot maandag te wachten: ik voer hem nu één keer uit.',
+    agentRoutinesRuns:
+      'Elke run staat in de geschiedenis, met het resultaat. Zo zie je wat er draaide terwijl jij in een vergadering zat.',
+    agentRoutinesRecapRun:
+      'Routine één keer uitgevoerd · resultaat in de geschiedenis',
+    agentRoutinesDone:
+      'De nieuwe routine staat in de lijst, ingeschakeld. Vanaf nu schrijft het rapport zichzelf.',
+    agentChapterNotifyTitle: 'Meldingen',
+    agentChapterNotifySummary:
+      'De inbox voor alles wat jou aangaat: er een lezen, als voltooid markeren en een kanaal dempen.',
+    agentNotifySceneOpen: 'De inbox openen',
+    agentNotifySceneRead: 'Een melding lezen',
+    agentNotifySceneDone: 'Als voltooid markeren',
+    agentNotifySceneMute: 'Een kanaal dempen',
+    agentNotifyIntro:
+      'Vermeldingen, reacties, e-mail, taken: alles wat jou aangaat komt binnen in één inbox in plaats van vijf.',
+    agentNotifyList:
+      'De nieuwste staat bovenaan. Een stip markeert wat je nog niet hebt gezien.',
+    agentNotifyRead:
+      'Een klik opent hem naast de lijst. Je antwoordt meteen daar en blijft in de inbox.',
+    agentNotifyDone:
+      'Wat is afgehandeld, verdwijnt uit de lijst: ik markeer de bovenste als voltooid.',
+    agentNotifyRecapDone: 'Melding als voltooid gemarkeerd',
+    agentNotifyCleared:
+      'Weg, met Ongedaan maken voor het geval het de verkeerde was. Een lege inbox betekent dat er niets op je wacht.',
+    agentNotifyMute:
+      'Niet elk kanaal heeft je aandacht nodig. Ik demp #{{channel}}.',
+    agentNotifyRecapMuted: '#{{channel}} gedempt',
+    agentNotifyMuted:
+      'Het kanaal blijft leesbaar, het onderbreekt alleen niet meer. Vermeldingen van jou komen nog steeds door.',
+    agentChapterTeamTitle: 'Team en delen',
+    agentChapterTeamSummary:
+      'Wie er in het team zit en met welke rol, en een document gedeeld met het saleskanaal.',
+    agentTeamSceneMembers: 'De leden van het team',
+    agentTeamSceneRoles: 'Rollen',
+    agentTeamSceneShare: 'Een document delen',
+    agentTeamIntro:
+      'Wie wat mag zien en wijzigen, wordt op één plek bepaald: de teaminstellingen.',
+    agentTeamMembers:
+      'Elk lid met rol en abonnement. Daaronder staan de openstaande uitnodigingen, zoals die voor de nieuwe collega.',
+    agentTeamRoles:
+      'Leden werken, beheerders beheren ook het team. De rol van {{name}} wijzig je met één klik; ik laat hem zoals hij is.',
+    agentTeamShareIntro:
+      'Delen werkt per document. De offerte voor Donautal moet het hele salesteam bereiken.',
+    agentTeamShareRecipient:
+      'Personen, het team of een kanaal kunnen hem ontvangen. Ik kies #{{channel}}.',
+    agentTeamShareSend:
+      'Iedereen in het kanaal krijgt toegang, en het kanaal krijgt een bericht met de link.',
+    agentTeamRecapShared: 'Document gedeeld · #{{channel}}',
+    agentTeamDone:
+      'Gedeeld. Er ging geen bijlage rond, en er is één versie waar iedereen aan werkt.',
+    agentChapterWorldTitle: 'De demowereld veranderen',
+    agentChapterWorldSummary:
+      'De demo-instellingen: de wereld in een andere taal, de onboarding als nieuwe collega, en de reset.',
+    agentWorldSceneControls: 'De demo-instellingen',
+    agentWorldSceneOnboarding: 'De onboarding starten',
+    agentWorldSceneReset: 'De demo resetten',
+    agentWorldIntro:
+      'Deze werkruimte is een demowereld die je vrij kunt veranderen. De instellingen ervan zijn altijd hier.',
+    agentWorldLanguage:
+      'Elke taal heeft een eigen wereld: de Duitse met Duitse gegevens, de Engelse met Engelse gegevens.',
+    agentWorldOnboarding:
+      'Dit start de echte onboarding als Clara, een nieuwe collega op haar eerste dag. Eén klik, en je ziet wat nieuwe medewerkers zien.',
+    agentWorldReset:
+      'Alles wat jij en ik hebben veranderd, blijft in deze browser. De reset brengt de oorspronkelijke wereld terug.',
+    agentWorldConfirm:
+      'De demo vraagt het eerst voordat hij iets verwijdert. Ik annuleer: je wijzigingen blijven.',
+    agentWorldDone:
+      'Wil je opnieuw beginnen, bevestig dan hier. De demo laadt opnieuw met de oorspronkelijke gegevens.',
+    agentCommandAgentRequest: 'Een agentverzoek starten',
+    agentExampleAgentRequest:
+      'Start een agentverzoek: Hoe ziet onze pijplijn eruit?',
+    agentParamAgentRequest: 'het verzoek na een dubbele punt',
+    agentReplyAgentRequest: 'Ik vraag de agent: ‘{{text}}’.',
+    agentSayAgentRequest:
+      'Dat is het antwoord, met de stappen die de agent daarvoor heeft gezet.',
+    agentCommandCreateRoutine: 'Een routine aanmaken',
+    agentExampleCreateRoutine: 'Maak een routine: Monthly KPIs',
+    agentParamRoutineTemplate: 'welk sjabloon',
+    agentReplyCreateRoutine:
+      'Ik maak de routine ‘{{template}}’ aan vanuit het sjabloon.',
+    agentSayRoutineCreated:
+      '‘{{template}}’ is aangemaakt en ingeschakeld. Dit is wanneer hij draait.',
+    agentCommandShareDocument: 'Een document delen',
+    agentExampleShareDocument:
+      'Deel het document Q1 2027 OKRs met het kanaal sales',
+    agentParamShareDocument: 'welk document',
+    agentParamShareChannel: 'welk kanaal',
+    agentReplyShareDocument: 'Ik deel ‘{{document}}’ met #{{channel}}.',
+    agentSayShared:
+      'Gedeeld met #{{channel}}. Het kanaal heeft een bericht met de link gekregen.',
+    agentCommandShowNotifications: 'Tonen wat er nieuw is',
+    agentExampleShowNotifications: 'Toon mijn meldingen',
+    agentReplyShowNotifications:
+      'Ik open je meldingen en toon wat ongelezen is.',
+    agentSayNotifications: 'Dit heb je nog niet gezien, nieuwste eerst.',
+    agentChapterDatabasesTitle: 'Databases',
+    agentChapterDatabasesSummary:
+      'De database met sollicitaties: gevonden in Drive, een nieuwe sollicitant, één cel gewijzigd en dezelfde rijen als bord.',
+    agentDatabasesSceneOpen: 'De database vinden',
+    agentDatabasesSceneAdd: 'Een record toevoegen',
+    agentDatabasesSceneEdit: 'Een cel wijzigen',
+    agentDatabasesSceneView: 'Een andere weergave',
+    agentDatabasesIntro:
+      'Een database bevat records met getypeerde velden, zoals een tabel die weet wat een datum of een beoordeling is. De sollicitaties worden in zo’n database bijgehouden.',
+    agentDatabasesListed:
+      'Databases vind je in Drive, hier onder Gedeeld met mij. Dit is die met de sollicitaties.',
+    agentDatabasesGrid:
+      'Eén rij per sollicitant, één kolom per veld. De kolommen zijn getypeerd: een fase kies je uit een lijst, een beoordeling is een getal.',
+    agentDatabasesAdd:
+      'Er is een nieuwe sollicitant binnengekomen: {{name}}. Een nieuw record begint met de naam.',
+    agentDatabasesFields:
+      'De andere velden kies je uit hun lijsten, zodat niemand een fase op drie manieren spelt.',
+    agentDatabasesRecapAdded: '{{name}} · {{position}} · {{phase}}',
+    agentDatabasesEdit:
+      'Het eerste gesprek ging goed. {{name}} gaat door naar Screening, en het gesprek krijgt een beoordeling.',
+    agentDatabasesRecapEdited: '{{name}} · Screening · beoordeling 4',
+    agentDatabasesSaved:
+      'Elke cel wordt opgeslagen zodra je hem verlaat. Er is geen Opslaan-knop, en een collega ziet de wijziging meteen.',
+    agentDatabasesView:
+      'Dezelfde records kun je ook anders bekijken. De weergave Pipeline groepeert ze per fase.',
+    agentDatabasesBoard:
+      'Hier staat {{name}}, in de kolom van de fase. Verplaats je een kaart, dan verandert de fase ook in de tabel.',
+    agentDatabasesDone:
+      'Terug naar de tabel. Eén bron van waarheid, getoond als tabel, als bord of als tijdlijn.',
+    agentCommandAddDatabaseRow: 'Een rij aan een database toevoegen',
+    agentExampleAddDatabaseRow:
+      'Voeg een rij toe aan de database Applications: Anna Berger',
+    agentParamDatabase: 'welke database',
+    agentParamDatabaseRow: 'de naam van de rij na een dubbele punt',
+    agentReplyAddDatabaseRow:
+      'Ik voeg ‘{{name}}’ toe aan de database {{database}}.',
+    agentSayAddDatabaseRow:
+      '‘{{name}}’ is een nieuwe rij in {{database}}. Hij is al opgeslagen.',
+    liveEventsDescription:
+      'Wat er gebeurt terwijl je presenteert: een collega schrijft, er komt een e-mail binnen, er wordt een taak toegewezen.',
+    liveMessage: 'Sophie schrijft in #vertrieb',
+    liveEmail: 'Donautal Logistik antwoordt per e-mail',
+    liveTask: 'Max wijst je een taak toe',
+    liveAll: 'Alle drie, na elkaar',
+    liveUnavailable: 'Nog niet beschikbaar in deze demo',
+    liveRunning: 'Wordt afgespeeld…',
+    livePlayed: 'Live gebeurtenis afgespeeld',
+    liveFailed: 'De live gebeurtenis kon niet worden afgespeeld',
+    liveView: 'Bekijken',
+    aboutTitle: 'Over deze demo',
+    aboutIntro:
+      'Deze demo toont Macro als werkruimte van Alpenblick Software GmbH, een fictief bedrijf uit Wenen. Ze draait volledig in deze browser: een ingebouwde demobackend beantwoordt elk verzoek met verzonnen gegevens, en er verlaat niets de pagina.',
+    aboutTabOverview: 'Overzicht',
+    aboutTabPullRequests: 'Pull requests',
+    aboutTabFlags: 'Feature flags',
+    aboutVersion: 'App-versie',
+    aboutUpstream: 'Upstream',
+    aboutUpstreamValue: '{{repo}} main op {{commit}}, {{date}}',
+    aboutPullRequests: 'Geïntegreerde pull requests',
+    aboutPullRequestsValue: {
+      one: '{{count}} van {{total}} open upstream-pull request',
+      other: '{{count}} van {{total}} open upstream-pull requests',
+    },
+    aboutPullRequestsBreakdown:
+      '{{scripted}} ongewijzigd toegepast, {{resolved}} met opgeloste conflicten, {{skipped}} overgeslagen',
+    aboutPending: 'In behandeling',
+    aboutPullRequestsPending:
+      'Het overzicht van pull requests was niet beschikbaar toen deze versie werd gebouwd.',
+    aboutFlags: 'Feature flags',
+    aboutFlagsValue: {
+      one: '{{on}} van {{count}} aan',
+      other: '{{on}} van {{count}} aan',
+    },
+    aboutStorage: 'Opgeslagen in',
+    aboutStorageIndexedDb: 'IndexedDB in deze browser',
+    aboutStorageLocal: 'Lokale opslag in deze browser',
+    aboutStorageMemory: 'Alleen in het geheugen, weg na herladen',
+    aboutBackend: 'Demobackend',
+    aboutBackendValue: {
+      one: '{{count}} route, {{gaps}} open hiaten',
+      other: '{{count}} routes, {{gaps}} open hiaten',
+    },
+    aboutContent: 'Inhoud',
+    aboutContentGerman: 'Duits',
+    aboutContentEnglish: 'Engels',
+    aboutFiction:
+      'Alle bedrijven, personen en cijfers zijn verzonnen. Opmerkingen over de AVG en ander recht zijn demoteksten, geen juridisch advies.',
+    aboutIntegrated: 'Geïntegreerd',
+    aboutSkipped: 'Overgeslagen',
+    aboutStatusScripted: 'Toegepast',
+    aboutStatusResolved: 'Conflicten opgelost',
+    aboutStatusSkipped: 'Overgeslagen',
+    aboutFlagsFilter: 'Flags filteren',
+    aboutFlagsNote:
+      'Demobuilds bepalen elke flag zonder PostHog: namen die met enable beginnen staan aan, namen die met disable beginnen staan uit, op een paar gedocumenteerde uitzonderingen na.',
+    aboutFlagOn: 'Aan',
+    aboutFlagOff: 'Uit',
+    aboutNoFlags: 'Geen flag komt overeen',
+    voiceStart: 'Spraakinvoer starten',
+    voiceStop: 'Spraakinvoer stoppen',
+    voiceLoadingLabel: 'Spraakmodel wordt geladen',
+    voiceLoading: 'Spraakmodel wordt geladen… {{percent}} %',
+    voiceListening: 'Luisteren…',
+    voiceHearing: 'Ik hoor je…',
+    voiceLocalNote:
+      'Spraak wordt in deze browser herkend. Er verlaat geen audio de pagina.',
+    voiceTranscript: 'Transcript',
+    voiceChooseFolder: 'Map met modellen kiezen…',
+    voiceUnsupported:
+      'Deze browser kan spraak niet lokaal opnemen en herkennen.',
+    voiceNoModel:
+      'Het spraakmodel staat nog niet op dit apparaat. Kies de map met modellen.',
+    voiceIncompleteModel:
+      'In de map met modellen ontbreken bestanden van het spraakmodel. Kies een volledige map.',
+    voiceMicrophoneDenied:
+      'De microfoon is niet toegestaan. Sta hem toe in de browser en probeer het opnieuw.',
+    voiceNoMicrophone: 'Er is geen microfoon gevonden.',
+    voiceLoadFailed: 'Het spraakmodel kon niet worden gestart.',
+    voiceEngineFailed: 'Spraakinvoer is gestopt door een fout.',
+    voiceLanguage: 'Taal',
+    voiceLanguageAuto: 'Duits of Engels',
+    voiceLanguageGerman: 'Duits',
+    voiceLanguageEnglish: 'Engels',
+    voiceModel: 'Model',
+    voiceModelFast: 'Snel',
+    voiceModelAccurate: 'Nauwkeurig',
+    voiceNarration: 'Antwoorden voorlezen',
+    voiceNarrationUnavailable: 'Er is geen stem geïnstalleerd op dit apparaat.',
+    webmcpTitle: 'WebMCP',
+    webmcpAvailable: {
+      one: 'Deze browser ondersteunt WebMCP. Er is {{count}} tool geregistreerd voor AI-agents.',
+      other:
+        'Deze browser ondersteunt WebMCP. Er zijn {{count}} tools geregistreerd voor AI-agents.',
+    },
+    agentChapterMailTitle: 'E-mail',
+    agentChapterMailSummary:
+      'De inbox gesorteerd op belang, een klantthread, een kort antwoord geschreven en verstuurd, en de thread onder Verzonden.',
+    agentMailSceneInbox: 'De inbox',
+    agentMailSceneRead: 'De klantthread lezen',
+    agentMailSceneReply: 'Een antwoord schrijven en versturen',
+    agentMailSceneSent: 'Het antwoord onder Verzonden',
+    agentMailIntro:
+      'E-mail staat in dezelfde werkruimte als al het andere, dus een klantvraag hoeft nooit ergens naartoe te worden gekopieerd.',
+    agentMailInbox:
+      'De inbox is gesorteerd op belang: klantvragen die een antwoord nodig hebben komen eerst, nieuwsbrieven en meldingen wachten eronder.',
+    agentMailOpen:
+      'Het voorstel voor {{company}} heeft een nieuw bericht. Ik open de thread.',
+    agentMailThread:
+      'Het hele gesprek op één plek: ons voorstel, de vragen en het laatste verzoek van inkoop.',
+    agentMailReply: 'Ik antwoord {{name}} met een kort bericht.',
+    agentMailSend:
+      'Nog één keer doorlezen, en het gaat de deur uit. Ik verstuur het antwoord.',
+    agentMailSent:
+      'Verstuurd. De thread is afgehandeld en heeft de inbox verlaten.',
+    agentMailDone:
+      'Onder Verzonden staat de thread compleet met het antwoord. Er is niets gekopieerd en er ging geen bijlage rond.',
+    agentMailRecapSent: 'Antwoord verstuurd aan {{name}} · {{subject}}',
+    agentChapterChannelsTitle: 'Kanalen',
+    agentChapterChannelsSummary:
+      'Het saleskanaal: een openstaande vraag lezen, beantwoorden, reageren met een duim omhoog en antwoorden in een thread.',
+    agentChannelsSceneOpen: 'Het saleskanaal vinden',
+    agentChannelsSceneRead: 'De openstaande vraag lezen',
+    agentChannelsScenePost: 'Een bericht plaatsen',
+    agentChannelsSceneReact: 'Op een bericht reageren',
+    agentChannelsSceneThread: 'In een thread antwoorden',
+    agentChannelsIntro:
+      'Kanalen vervangen het interne e-mailpingpong. Alles over een onderwerp staat op één plek die het hele team kan lezen.',
+    agentChannelsList:
+      'In het kanaal ‘{{channel}}’ stemmen sales en customer success af. Ik open het.',
+    agentChannelsQuestion:
+      'Een collega wacht hier op een beslissing. Omdat het in het kanaal staat, hoeft niemand het twee keer te vragen.',
+    agentChannelsPost:
+      'Ik geef de beslissing in twee zinnen, in hetzelfde kanaal.',
+    agentChannelsSend: 'Enter verstuurt het bericht, net als in elke chat.',
+    agentChannelsPosted:
+      'Het antwoord is zichtbaar voor iedereen die in het kanaal zit, nu en later.',
+    agentChannelsRecapPosted: 'Bericht geplaatst in #{{channel}}',
+    agentChannelsReact:
+      'Voor een korte bevestiging is een reactie genoeg. Ik wijs de vraag aan.',
+    agentChannelsReacted:
+      'Eén klik in plaats van een eigen bericht houdt het kanaal rustig.',
+    agentChannelsRecapReacted: 'Gereageerd met een duim omhoog',
+    agentChannelsThread:
+      'Details die maar een paar mensen aangaan, horen in een thread. Ik open die over de demoafspraak.',
+    agentChannelsThreadReply:
+      'Mijn antwoord gaat in de thread, niet in het hoofdkanaal.',
+    agentChannelsThreadDone:
+      'De thread houdt de discussie over de afspraak bij elkaar, en het kanaal blijft overzichtelijk.',
+    agentChannelsRecapThread: 'Geantwoord in de thread',
+    agentChapterCalendarTitle: 'Agenda',
+    agentChapterCalendarSummary:
+      'Een afspraak met een klantcontact volgende week: de afspraak met een gast maken en terugvinden in de week.',
+    agentCalendarSceneOpen: 'De week in één oogopslag',
+    agentCalendarSceneCreate: 'De afspraak maken',
+    agentCalendarSceneShow: 'Hem terugvinden in de week',
+    agentCalendarIntro:
+      'De agenda staat naast e-mail en taken. Een klantafspraak maak je aan op dezelfde plek waar de offerte staat.',
+    agentCalendarWeek:
+      'Dit is de huidige week. Wat voor volgende week nog ontbreekt, is de afspraak over de offerte.',
+    agentCalendarNew: 'Ik maak een nieuwe afspraak.',
+    agentCalendarTitle:
+      'De titel noemt de klant en de aanleiding, zodat iedereen in het team het in één oogopslag kan plaatsen.',
+    agentCalendarWhen:
+      '{{day}}, vanaf {{time}}: ik kies de dag en de tijden zoals jij dat in het afsprakenformulier zou doen.',
+    agentCalendarGuest:
+      '{{name}} wordt per e-mail uitgenodigd en ziet de afspraak in de eigen agenda. Het adres komt uit de laatste e-mail van de klant.',
+    agentCalendarCreate: 'Eén klik op Afspraak maken verstuurt de uitnodiging.',
+    agentCalendarCreated:
+      'De afspraak is opgeslagen en de uitnodiging is onderweg.',
+    agentCalendarShow:
+      'Om het te controleren, ga ik naar volgende week. De afspraak staat in het raster.',
+    agentCalendarDone:
+      'Er hoefde niets in een tweede tool te worden gekopieerd: de afspraak, de gast en de klantthread blijven bij elkaar.',
+    agentCalendarRecap: 'Afspraak gemaakt · {{title}} · {{day}}',
+    agentReplayRecap: 'Uit een eerdere run, niet dubbel aangemaakt · {{item}}',
+    agentCalendarAgain:
+      'Deze afspraak staat al op {{day}} in de agenda, uit een eerdere run. Ik maak hem niet dubbel aan.',
+    agentChannelsPostAgain:
+      'Mijn antwoord staat al in het kanaal uit een eerdere run. Ik plaats het niet twee keer.',
+    agentChannelsReactAgain:
+      'Mijn duim omhoog staat al bij het bericht uit een eerdere run. Dezelfde knop zou hem terugnemen, dus ik laat hem staan.',
+    agentChannelsThreadAgain:
+      'Deze thread heeft al mijn antwoord uit een eerdere run. Ik laat het daarbij.',
+    agentRoutinesAgain:
+      '‘{{name}}’ bestaat al uit een eerdere run. Ik maak geen tweede aan: ik open hem en voer hem opnieuw uit.',
+    agentTeamShareAgain:
+      '#{{channel}} heeft dit document al gekregen in een eerdere run: hier is het bericht met de link. Ik deel niets twee keer.',
+    agentDocsWriteAgain:
+      'Deze regel staat al in het document uit een eerdere run. Ik schrijf hem niet twee keer.',
+    agentDocsCommentAgain:
+      'Mijn opmerking staat al in de discussie uit een eerdere run. Ik verstuur hem niet twee keer.',
+    agentMailReplyAgain:
+      '{{name}} heeft mijn antwoord al uit een eerdere run. Ik verstuur het niet twee keer.',
+    agentHomeCreateAgain:
+      'Deze taak staat al in de lijst uit een eerdere run. Ik maak hem niet dubbel aan.',
+    agentCrmNoteAgain:
+      'Mijn notitie staat al bij de klant uit een eerdere run. Ik schrijf hem niet twee keer.',
+    agentAgentsAskAgain:
+      'De assistent heeft dit verzoek over {{customer}} al beantwoord in een eerdere run. Ik vraag het niet twee keer: hier is het antwoord.',
+    fintaroBookAgain:
+      '‘{{title}}’ staat al in de agenda uit een eerdere run. Ik boek het niet twee keer.',
+    fintaroOfferAgain:
+      '{{company}} heeft mijn offerte al uit een eerdere run. Ik verstuur hem niet twee keer.',
+    agentChapterAiTitle: 'AI-assistent',
+    agentChapterAiSummary:
+      'De assistent vragen naar de notulen van de jour fixe en de samenvatting zien binnenstromen.',
+    agentAiSceneOpen: 'De notulen openen',
+    agentAiSceneAsk: 'De assistent vragen',
+    agentAiSceneAnswer: 'Het gestreamde antwoord',
+    agentAiIntro:
+      'De assistent kent je documenten, e-mail en afspraken. In plaats van de notulen zelf te lezen, laat ik hem de kernpunten noemen.',
+    agentAiOpen: 'Ik open ‘{{name}}’.',
+    agentAiAsk:
+      'De knop Vragen in de documentkop start een gesprek. Het document wordt meteen als bron toegevoegd.',
+    agentAiPrompt: 'Mijn vraag: een samenvatting in drie zinnen.',
+    agentAiSend: 'Ik verstuur de vraag.',
+    agentAiStreaming:
+      'Het antwoord komt woord voor woord binnen. De assistent leest het document, toont wat hij heeft gelezen en noemt aan het eind zijn bron.',
+    agentAiDone:
+      'Openstaande punten en eigenaren staan er direct onder, dus de opvolging van de vergadering kost nauwelijks tijd.',
+    agentAiRecap: 'Samenvatting gemaakt · {{name}}',
+    agentCommandReplyMail: 'Een klantmail beantwoorden',
+    agentExampleReplyMail: 'Beantwoord de mail van Donautal',
+    agentParamReplyCompany: 'Welke klant heeft geschreven?',
+    agentParamReplyText: 'Wat moet er in het antwoord staan?',
+    agentReplyReplyMail:
+      'Ik open de mail van {{company}}, schrijf een kort antwoord en verstuur het.',
+    agentSayReplyMailRead:
+      'Dit is de laatste thread van {{company}}. Ik beantwoord hem meteen hier.',
+    agentSayReplyMailDone:
+      'Het antwoord aan {{name}} is verstuurd en de thread staat onder Verzonden.',
+    agentCommandPostChannel: 'In een kanaal plaatsen',
+    agentExamplePostChannel: 'Plaats in het saleskanaal: offerte is verstuurd',
+    agentParamPostChannel: 'Welk kanaal?',
+    agentParamPostText: 'Wat moet er in het bericht staan?',
+    agentReplyPostChannel: 'Ik plaats ‘{{text}}’ in #{{channel}}.',
+    agentSayPostChannel:
+      'Het bericht staat in #{{channel}}, zichtbaar voor iedereen in het kanaal.',
+    agentCommandCreateEvent: 'Een afspraak maken',
+    agentExampleCreateEvent: 'Maak een afspraak met Donautal volgende week',
+    agentParamEventGuest: 'Welke klant moet worden uitgenodigd?',
+    agentParamEventDate: 'Op welke dag?',
+    agentParamEventTitle: 'Hoe heet de afspraak?',
+    agentReplyCreateEvent:
+      'Ik maak de afspraak voor {{day}} om 10:00 en toon hem in de agenda.',
+    agentSayCreateEvent:
+      'De afspraak voor {{day}} is gemaakt en de uitnodiging is verstuurd.',
+    agentCommandAskAi: 'De AI-assistent iets vragen',
+    agentExampleAskAi:
+      'Vraag de AI de notulen van de jour fixe samen te vatten',
+    agentParamAiDocument: 'Over welk document?',
+    agentParamAiQuestion: 'Wat moet de assistent beantwoorden?',
+    agentReplyAskAi:
+      'Ik open ‘{{name}}’ en stel de assistent er een vraag over.',
+    agentSayAskAi:
+      'Dat is het antwoord van de assistent, met aan het eind de bron.',
+    webmcpUnavailable: {
+      one: 'Deze browser heeft nog geen WebMCP. {{count}} tool werkt nog wel in de toolinspector.',
+      other:
+        'Deze browser heeft nog geen WebMCP. {{count}} tools werken nog wel in de toolinspector.',
+    },
+    webmcpSomeRefused: {
+      one: 'De browser heeft {{count}} tool geweigerd.',
+      other: 'De browser heeft {{count}} tools geweigerd.',
+    },
+    webmcpOpenInspector: 'Toolinspector',
+    webmcpOpenInspectorDescription:
+      'Bekijk wat AI-agents hier kunnen doen, en voer zelf een tool uit',
+    webmcpInspectorTitle: 'WebMCP-tools',
+    webmcpInspectorDescription:
+      'Wat deze pagina aanbiedt aan AI-agents in de browser: tools die de werkruimte lezen en tools die de live-agent op het scherm uitvoert. Voer er een uit om te zien wat een agent terugkrijgt.',
+    webmcpTabTools: 'Tools',
+    webmcpTabCalls: 'Aanroepen',
+    webmcpTabHowTo: 'Inschakelen in Chrome',
+    webmcpKindRead: 'Leest',
+    webmcpKindAction: 'Handelt',
+    webmcpConfirms: 'Vraagt eerst',
+    webmcpSchema: 'Invoerschema',
+    webmcpArguments: 'Argumenten (JSON)',
+    webmcpInvalidJson:
+      'De argumenten moeten een JSON-object zijn, bijv. {"query": "Donautal"}.',
+    webmcpRun: 'Tool uitvoeren',
+    webmcpRunning: 'Wordt uitgevoerd…',
+    webmcpResult: 'Resultaat',
+    webmcpResultFailed: 'Resultaat (niet uitgevoerd)',
+    webmcpNoCalls: 'Er is nog geen tool aangeroepen.',
+    webmcpCallFromAgent: 'Browseragent',
+    webmcpCallFromInspector: 'Inspector',
+    webmcpStatusRunning: 'Bezig',
+    webmcpStatusDone: 'Klaar',
+    webmcpStatusFailed: 'Niet uitgevoerd',
+    webmcpHowToIntro:
+      'WebMCP is een voorgestelde webstandaard: een pagina biedt tools aan, en een AI-agent in de browser roept die aan in plaats van zich al gissend over het scherm te bewegen. Chrome heeft het vanaf versie 149 en Edge vanaf versie 150, in een origin trial en achter een flag. Firefox en Safari hebben het nog niet.',
+    webmcpHowToStep1: 'Open in Chrome chrome://flags/#enable-webmcp-testing.',
+    webmcpHowToStep2: 'Zet de flag op Enabled en start Chrome opnieuw.',
+    webmcpHowToStep3:
+      'Laad deze pagina opnieuw. De demo-instellingen tonen dan hoeveel tools er zijn geregistreerd.',
+    webmcpHowToStep4:
+      'Open DevTools, dan Application, dan WebMCP om de tools te zien en er een uit te voeren, of laat een agent in de browser ze gebruiken.',
+    webmcpHowToNote:
+      'De tools lezen en wijzigen alleen de demogegevens in deze browser. Er verlaat niets de pagina.',
+    webmcpConfirmTitle: 'De AI-agent dit laten doen?',
+    webmcpConfirmBody: 'Een AI-agent heeft deze pagina gevraagd om: {{action}}',
+    webmcpConfirmDemoNote:
+      'Alleen demogegevens: er wordt niets echt verstuurd.',
+    webmcpConfirmAllow: 'Toestaan',
+    webmcpConfirmDecline: 'Weigeren',
+    fintaroRole: 'AI-stagiair',
+    fintaroAiLabel: 'AI',
+    fintaroPanelDescription:
+      '{{name}} is een AI-stagiair in opleiding. Vertel wat hij moet laten zien of doen, of laat hem hieronder één keer een taak zien en hij herhaalt die met zijn eigen cursor. Alles werkt offline in deze browser.',
+    fintaroCursorTag: '{{name}} · AI',
+    fintaroPhraseGreeting:
+      'Hallo, ik ben {{name}}, een AI-stagiair. Laat me een taak één keer zien en ik herhaal hem. Ik werk alleen met de demogegevens in deze browser.',
+    fintaroPhraseLearning:
+      'Ik kijk mee. Laat me de taak één keer zien, stap voor stap.',
+    fintaroPhraseMyTurn:
+      'Nu ben ik aan de beurt: ik herhaal wat ik heb geleerd.',
+    fintaroPhraseLearned: 'Geleerd. {{name}} kan deze taak nu herhalen.',
+    fintaroPhraseDone:
+      'Klaar. Controleer mijn werk alsjeblieft: ik ben een AI en nog aan het leren.',
+    fintaroPhraseStuck:
+      'Ik zit vast bij deze stap. Laat hem me alsjeblieft nog eens zien.',
+    fintaroTrainTitle: '{{name}} trainen',
+    fintaroTrainDescription:
+      'Laat een taak één keer zien in de app. {{name}} volgt je klikken en typen en herhaalt de taak daarna met zijn eigen cursor. De les blijft in deze browser.',
+    fintaroTrainNameLabel: 'Wat leer je hem?',
+    fintaroTrainNamePlaceholder: 'Bijvoorbeeld: een offerte schrijven',
+    fintaroTrainStart: 'Beginnen met voordoen',
+    fintaroTrainDefaultName: 'Taak {{number}}',
+    fintaroTrainLessons: 'Wat {{name}} heeft geleerd',
+    fintaroTrainNone:
+      'Nog niets. Begin met een korte taak van drie tot zes stappen.',
+    fintaroTrainSteps: {
+      one: '{{count}} stap',
+      other: '{{count}} stappen',
+    },
+    fintaroTrainReplay: 'Herhalen',
+    fintaroTrainReplayLabel: '{{name}} ‘{{lesson}}’ laten herhalen',
+    fintaroTrainForget: 'Vergeten',
+    fintaroTrainForgetLabel: '{{name}} ‘{{lesson}}’ laten vergeten',
+    fintaroTrainSkipped: {
+      one: '{{count}} handeling kon niet worden geleerd en is weggelaten.',
+      other:
+        '{{count}} handelingen konden niet worden geleerd en zijn weggelaten.',
+    },
+    fintaroRecorderLabel: '{{name}} kijkt mee',
+    fintaroRecorderSteps: {
+      one: '{{count}} stap gezien',
+      other: '{{count}} stappen gezien',
+    },
+    fintaroRecorderDone: 'Klaar',
+    fintaroRecorderCancel: 'Annuleren',
+    fintaroReplayTitle: 'Herhaalt: {{lesson}}',
+    fintaroReplayIntro:
+      'Ik herhaal ‘{{lesson}}’ zoals je het me hebt laten zien.',
+    fintaroReplayClick: 'Ik klik op ‘{{name}}’.',
+    fintaroReplayType: 'Ik typ: {{text}}',
+    fintaroReplayPress: 'Ik druk op {{key}}.',
+    fintaroReplayGo: 'Ik ga terug naar waar we begonnen.',
+    fintaroReplayDone: {
+      one: '{{count}} stap herhaald.',
+      other: '{{count}} stappen herhaald.',
+    },
+    fintaroChapterOfferTitle: 'Fintaro leert: een offerte schrijven',
+    fintaroChapterOfferSummary:
+      'Een AI-stagiair bekijkt een offerte die jij hebt geschreven en schrijft de volgende uit vooraf klaargezette bouwstenen.',
+    fintaroOfferSceneMeet: 'Maak kennis met de AI-stagiair',
+    fintaroOfferSceneShow: 'Jouw voorbeeld',
+    fintaroOfferSceneWrite: 'Fintaro schrijft de offerte',
+    fintaroOfferSceneCheck: 'Het resultaat controleren',
+    fintaroOfferMeet:
+      'Denk aan een leerling: je laat een taak één keer zien, {{name}} herhaalt hem, jij controleert. We beginnen met offertes.',
+    fintaroOfferShow:
+      'Zo heb je de offerte voor {{company}} geschreven: een begroeting, de posten met de prijs, en de voorwaarden.',
+    fintaroOfferShown: 'Ik heb de opbouw bekeken en onthoud hem.',
+    fintaroOfferWrite: 'De volgende offerte gaat naar {{company}}.',
+    fintaroOfferBlocks:
+      'Ik gebruik vooraf klaargezette bouwstenen en de prijs uit de pijplijn. Een lokaal AI-model, als je er een laadt, zou het vrijer kunnen formuleren.',
+    fintaroOfferSend:
+      'Ik verstuur hem nu. De formulering kun je de volgende keer nog aanpassen.',
+    fintaroOfferGreeting: 'Hallo {{name}},',
+    fintaroOfferBody:
+      'bedankt voor je tijd. Zoals afgesproken onze offerte voor {{company}}: jaarpakket voor buitendienst- en onderhoudsplanning, 70 gebruikers in het Business-abonnement, {{price}} netto per jaar.',
+    fintaroOfferTerms:
+      'Looptijd 36 maanden, geldig tot 18 december 2026. We lichten de offerte graag toe in een gesprek.',
+    fintaroOfferRecap: 'Offerte verstuurd · {{company}} · {{price}} per jaar',
+    fintaroOfferChecked: 'De offerte staat in de thread en onder Verzonden.',
+    fintaroChapterMailTitle: 'Fintaro leert: de inbox sorteren',
+    fintaroChapterMailSummary:
+      'Jij ruimt één routinemail op, de AI-stagiair herhaalt dat en laat klantmail aan jou over.',
+    fintaroMailSceneMeet: 'De inbox',
+    fintaroMailSceneShow: 'Jouw voorbeeld',
+    fintaroMailSceneRepeat: 'Fintaro sorteert',
+    fintaroMailSceneCheck: 'Het resultaat controleren',
+    fintaroMailMeet:
+      '{{name}} leert je inbox opgeruimd te houden. Eerst een blik op de inbox.',
+    fintaroMailSignal:
+      '‘{{tab}}’ toont mail van mensen die een antwoord verwachten. Daartussen staan meldingen die niemand hoeft te beantwoorden.',
+    fintaroMailShow:
+      'Jij ruimt routinemail op. Deze is ‘{{subject}}’: hij heeft geen antwoord nodig, dus je markeert hem als voltooid.',
+    fintaroMailShown:
+      'Als voltooid gemarkeerd. Ik heb gezien wat voor mail het was.',
+    fintaroMailRepeat:
+      'Hetzelfde soort mail: ‘{{subject}}’. Ik markeer hem als voltooid. Klantmail blijft onaangeroerd.',
+    fintaroMailRecap: {
+      one: '{{count}} routinemail opgeruimd',
+      other: '{{count}} routinemails opgeruimd',
+    },
+    fintaroMailChecked: 'Routinemail is uit de weg, klantmail wacht op jou.',
+    fintaroMailTidy:
+      'Er is geen routinemail meer om te sorteren. De inbox is opgeruimd.',
+    fintaroChapterBookTitle: 'Fintaro leert: een afspraak boeken',
+    fintaroChapterBookSummary:
+      'De AI-stagiair leest om welke afspraak een klant vraagt en boekt die in de agenda.',
+    fintaroBookSceneRead: 'Het verzoek lezen',
+    fintaroBookSceneBook: 'Fintaro boekt',
+    fintaroBookSceneCheck: 'Het resultaat controleren',
+    fintaroBookMeet:
+      '{{name}} leert afspraken te boeken. Eerst leest hij waar de klant om vraagt.',
+    fintaroBookRead:
+      '{{company}} wil graag een presentatie. Ik noteer het en boek het in de agenda.',
+    fintaroBookDo:
+      'Ik maak de afspraak ‘{{title}}’ met het eigen dialoogvenster van de agenda.',
+    fintaroBookDetails:
+      'De agenda vult de rest in. De tijd kun je later nog verschuiven.',
+    fintaroBookRecap: 'Afspraak geboekt · {{title}}',
+    fintaroBookChecked: 'De afspraak staat in de agenda.',
+    fintaroCommandIntroduce: 'De AI-stagiair voorstellen',
+    fintaroCommandTrain: 'Uitleggen hoe je de AI-stagiair traint',
+    fintaroCommandReplay: 'Een geleerde taak herhalen',
+    fintaroCommandOffer: 'De AI-stagiair een offerte laten schrijven',
+    fintaroCommandInbox: 'De AI-stagiair de inbox laten sorteren',
+    fintaroCommandBooking: 'De AI-stagiair een afspraak laten boeken',
+    fintaroExampleIntroduce: 'Wie ben jij?',
+    fintaroExampleTrain: 'Hoe train ik Fintaro?',
+    fintaroExampleReplay: 'Fintaro, herhaal wat ik je heb laten zien',
+    fintaroExampleOffer: 'Fintaro, schrijf een offerte',
+    fintaroExampleInbox: 'Fintaro, sorteer mijn inbox',
+    fintaroExampleBooking: 'Fintaro, boek een afspraak',
+    fintaroParamLesson: 'Geleerde taak',
+    fintaroReplyIntroduce: 'Ik ben een AI-stagiair. Zo werk ik.',
+    fintaroReplyTrain:
+      'Open het paneel Live-agent en start daar ‘{{name}} trainen’: laat een taak één keer zien, dan herhaal ik hem.',
+    fintaroReplyReplay: 'Ik herhaal ‘{{lesson}}’.',
+    fintaroReplyNoLesson:
+      '{{name}} heeft nog geen taak geleerd. Start ‘{{name}} trainen’ in het paneel Live-agent en laat er een zien.',
+    fintaroReplyChapter: 'Graag: {{chapter}}.',
+    agentChapterKeysTitle: 'Sneltoetsen',
+    agentChapterKeysSummary:
+      'De belangrijkste sneltoetsen van de app, één voor één ingedrukt: vinden en aanmaken, navigeren, de weergave indelen.',
+    agentKeysSceneFind: 'Vinden en aanmaken',
+    agentKeysSceneNavigate: 'Navigeren',
+    agentKeysSceneView: 'De weergave indelen',
+    agentKeysIntro:
+      'Dit zijn de eigen sneltoetsen van de app. Ik druk ze echt in, zodat je ziet wat ze doen.',
+    agentKeysIntroTouch:
+      'Een telefoon heeft geen toetsenbord, dus ik laat alleen de toetsen zien. Op een computer werken ze zo.',
+    agentKeysNavigate:
+      'Druk op G en dan een letter, en je springt naar een deel van de app.',
+    agentKeysView:
+      'Nog een paar voor de weergave zelf: de navigatie, de lijst met sneltoetsen, de instellingen en een tweede paneel.',
+    agentKeysRecap: {
+      one: '{{count}} sneltoets getoond',
+      other: '{{count}} sneltoetsen getoond',
+    },
+    agentKeysDone:
+      'Dat is de lijst. Zeg ‘Sneltoetsen oefenen’ en dan ben jij aan de beurt.',
+    agentKeysDoneTouch:
+      'Oefenen vraagt om een toetsenbord: probeer deze op een computer.',
+    keysAgentKeysLabel: 'Sneltoets',
+    keysThen: 'dan',
+    keysShowCommandMenu:
+      'Het opdrachtmenu vindt alles en voert elke opdracht uit vanaf één plek.',
+    keysShowSearch: 'Dit opent de zoekfunctie voor de hele werkruimte.',
+    keysShowCreate:
+      'Dit opent het menu om iets nieuws te maken: een taak, een document, een e-mail.',
+    keysShowGoHome: 'En terug naar Start.',
+    keysShowGoTasks: 'Direct naar Taken.',
+    keysShowGoMail: 'Direct naar E-mail.',
+    keysShowGoCalendar: 'Direct naar Agenda.',
+    keysShowGoChannels: 'Direct naar Kanalen.',
+    keysShowGoFiles: 'Direct naar Bestanden.',
+    keysShowToggleNavigation:
+      'Dit verbergt de navigatie, zodat de inhoud meer ruimte krijgt.',
+    keysShowToggleNavigationBack:
+      'Dezelfde sneltoets brengt de navigatie terug.',
+    keysShowShortcuts: 'De lijst met alle sneltoetsen is één toets verwijderd.',
+    keysShowSettings: 'Dit opent de instellingen.',
+    keysShowNewPane:
+      'Dit splitst de weergave: naast het eerste paneel opent een tweede.',
+    keysShowClosePane: 'En dit sluit het tweede paneel weer.',
+    keysPromptCommandMenu: 'Het opdrachtmenu openen',
+    keysPromptSearch: 'De zoekfunctie openen',
+    keysPromptCreate: 'Iets nieuws maken',
+    keysPromptGoHome: 'Naar Start gaan',
+    keysPromptGoTasks: 'Naar Taken gaan',
+    keysPromptGoMail: 'Naar E-mail gaan',
+    keysPromptGoCalendar: 'Naar Agenda gaan',
+    keysPromptGoChannels: 'Naar Kanalen gaan',
+    keysPromptGoFiles: 'Naar Bestanden gaan',
+    keysPromptToggleNavigation: 'De navigatie verbergen',
+    keysPromptShortcuts: 'De lijst met sneltoetsen tonen',
+    keysPromptSettings: 'De instellingen openen',
+    keysPromptNewPane: 'Een tweede paneel openen',
+    keysPromptClosePane: 'Het tweede paneel sluiten',
+    keysPracticeLabel: 'Toetsenbordoefening',
+    keysPracticeYourTurn: 'Jij bent aan de beurt',
+    keysPracticeProgress: '{{done}}/{{total}}',
+    keysPracticeRight: 'Goed!',
+    keysPracticeWrong: 'Niet helemaal. Ingedrukt:',
+    keysPracticeWaitingNext: 'En de volgende toets …',
+    keysPracticeHintIs: 'De sneltoets:',
+    keysPracticeHint: 'Hint',
+    keysPracticeSkip: 'Overslaan',
+    keysPracticeStop: 'Stoppen',
+    keysPracticeSummaryTitle: 'Klaar',
+    keysPracticeSummary:
+      '{{correct}} van {{total}} goed, {{firstTry}} in één keer.',
+    keysPracticeSummarySkipped: {
+      one: '{{count}} overgeslagen',
+      other: '{{count}} overgeslagen',
+    },
+    keysPracticeSummaryRetry: 'Nog een poging waard:',
+    keysPracticeAgain: 'Opnieuw oefenen',
+    keysPracticeClose: 'Sluiten',
+    keysPanelTitle: 'Sneltoetsen',
+    keysPanelDescription:
+      'Kijk hoe de agent de belangrijkste sneltoetsen van de app indrukt, of probeer ze zelf. Er wordt niets bijgehouden of verstuurd; je voortgang blijft in deze browser.',
+    keysPanelShow: 'Sneltoetsen tonen',
+    keysPanelShowHint:
+      'De agent drukt ze een voor een in en toont het resultaat.',
+    keysPanelShowTouchHint: 'De agent toont de toetsen en zegt wat ze doen.',
+    keysPanelPractice: 'Sneltoetsen oefenen',
+    keysPanelPracticeHint: 'De agent noemt een sneltoets, jij drukt hem in.',
+    keysPanelPracticeTouchHint:
+      'Vraagt om een toetsenbord: open de demo op een computer.',
+    keysPanelKnown: {
+      one: '{{count}} van {{total}} sneltoetsen bekend',
+      other: '{{count}} van {{total}} sneltoetsen bekend',
+    },
+    keysPanelForget: 'Voortgang wissen',
+    agentCommandShowShortcuts: 'Sneltoetsen tonen',
+    agentExampleShortcuts: 'Toon de sneltoetsen',
+    agentReplyShortcuts: 'Ik druk de belangrijkste sneltoetsen voor je in.',
+    agentReplyShortcutsTouch:
+      'Ik toon de belangrijkste sneltoetsen. Een telefoon heeft geen toetsenbord, dus ik laat alleen de toetsen zien.',
+    agentCommandPracticeShortcuts: 'Sneltoetsen oefenen',
+    agentExamplePractice: 'Sneltoetsen oefenen',
+    agentReplyPractice:
+      'Jij bent aan de beurt: ik noem een sneltoets, jij drukt hem in.',
+    agentSayPractice:
+      'Druk op de sneltoets die ik noem. In de balk staan een hint en Overslaan als je die nodig hebt.',
+    agentReplyPracticeTouch:
+      'Oefenen vraagt om een toetsenbord. Op een telefoon kan ik de sneltoetsen alleen laten zien.',
+    agentReplyPracticeEmpty:
+      'De app biedt op deze pagina nu geen van deze sneltoetsen aan.',
+  },
+  demoAgentCommands: {
+    showAreaHints: 'toon|laat zien|open|ga naar|navigeer',
+    createTaskVerbs: 'maak*|voeg*|nieuwe|aanmaken|toevoegen',
+    createTaskNouns: 'taak|taken|to do',
+    titleCues: 'genaamd|met de titel|heet',
+    switchLanguageTopic: 'taal|talen',
+    switchBrandTopic: 'merk|merken|design|uiterlijk',
+    startChapterTopic: 'rondleiding|hoofdstuk*|automatische piloot',
+    startChapterHints: 'start*|toon|speel*',
+    openDocumentVerbs: 'open|toon|laat zien',
+    openDocumentNouns: 'document*|bestand*',
+    moveDealNouns: 'deal|deals',
+    moveDealVerbs: 'verplaats*|zet|schuif*',
+    moveDealHints: 'fase*|pijplijn',
+    searchVerbs: 'zoek*|vind*',
+    searchCues: 'naar|zoek|vind',
+    switchThemeTopic: 'modus|thema|weergave|donker*|licht*',
+    fintaroAddressee: 'fintaro|stagiair|ai stagiair',
+    fintaroIntroduce: 'wie ben je|wie ben jij|stel je voor|wat ben je',
+    fintaroTrain: 'train*|leer*',
+    fintaroReplay: 'herhaal*|nog eens|opnieuw',
+    fintaroOffer: 'offerte*',
+    fintaroInbox: 'inbox|opruim*|sorteer*',
+    fintaroBooking: 'afspraak*|boek*|agenda*|vergadering*',
+    replyMailVerbs: 'beantwoord*|antwoord*',
+    replyMailNouns: 'mail*|e mail*',
+    replyMailHints: 'van|klant*',
+    textCues: 'met de tekst|tekst',
+    postChannelVerbs: 'plaats*|post*|stuur*|schrijf*|bericht*',
+    postChannelNouns: 'kanaal|kanalen',
+    postChannelHints: 'in|naar',
+    createEventVerbs: 'maak*|voeg*|nieuw*|plan*|boek*',
+    createEventNouns: 'evenement*|afspraak*|vergadering*|meeting*',
+    createEventHints: 'agenda|nodig*|gast*',
+    askAiVerbs: 'vraag*|vat*|samenvat*|laat',
+    askAiNouns: 'ai|assistent*|kira|notulen',
+    askAiHints: 'document*|samenvat*',
+    askAiCues: 'vraag',
+    agentRequestNouns: 'agent*|salesassistent',
+    agentRequestVerbs: 'verzoek*',
+    agentRequestHints: 'start*|stuur*',
+    agentRequestCues: 'verzoek',
+    createRoutineVerbs: 'maak*|voeg*|nieuwe|stel* in',
+    createRoutineNouns: 'routine*|automatisering*',
+    createRoutineHints: 'sjabloon',
+    shareVerbs: 'deel|delen',
+    shareHints: 'document*|kanaal',
+    addRowVerbs: 'voeg*|maak*|nieuwe',
+    addRowNouns: 'rij*|record*',
+    addRowHints: 'database*',
+    addRowCues: 'genaamd|naam',
+    notificationsTopic: 'melding*|wat is er nieuw',
+    notificationsHints: 'toon|ongelezen|gemist',
+    shortcutsTopic: 'sneltoets*|toetsenbord|toetsen',
+    shortcutsHints: 'toon|uitleg*|leg uit',
+    practiceWish: 'leer*|oefen*|train*|quiz*|mijn beurt|zelf',
+  },
+  demoSettings: {
+    title: 'Demo op maat maken',
+    subtitle: 'Kies wat deze demo laat zien.',
+    hiddenCount: {
+      one: '{{count}} onderdeel verborgen',
+      other: '{{count}} onderdelen verborgen',
+    },
+    nothingHidden: 'Alles wordt getoond, zoals in de originele app',
+    preset: 'Voorinstelling',
+    presetOwn: 'Eigen selectie',
+    parts: 'Afzonderlijke onderdelen',
+    search: 'Onderdelen zoeken',
+    searchEmpty: 'Geen onderdeel komt overeen met ‘{{query}}’.',
+    reset: 'Terugzetten naar origineel',
+    copyLink: 'Link kopiëren',
+    copyLinkHint:
+      'Opent de demo met deze selectie, zonder de demo-instellingen',
+    linkCopied: 'Link gekopieerd',
+    linkCopyFailed: 'De link kon niet worden gekopieerd',
+    needsReload: 'Laadt de pagina opnieuw',
+    reloading: 'Opnieuw laden om de wijziging toe te passen…',
+    savePreset: 'Opslaan als voorinstelling',
+    renamePreset: 'Voorinstelling hernoemen',
+    deletePreset: 'Voorinstelling verwijderen',
+    presetName: 'Naam van de voorinstelling',
+    save: 'Opslaan',
+    cancel: 'Annuleren',
+    groupStart: 'Startpagina',
+    groupNavigation: 'Navigatie',
+    groupAi: 'AI',
+    groupIntegrations: 'Integraties',
+    groupDemo: 'Demotools',
+    presetOriginal: 'Alles (origineel)',
+    presetOriginalHint: 'De app zoals hij is, niets verborgen.',
+    presetSales: 'Sales',
+    presetSalesHint:
+      'CRM, e-mail, agenda en boekingen; geen ontwikkelaarsonderdelen.',
+    presetCommunication: 'Communicatie',
+    presetCommunicationHint: 'E-mail, chat en agenda.',
+    presetMinimal: 'Minimaal',
+    presetMinimalHint:
+      'De hele app zonder connectoren, tutorials, onboarding en upgradetips.',
+    connectTools: 'Kaart ‘Koppel je tools’',
+    connectToolsHint:
+      'De kaart op de startpagina die naar de integraties leidt.',
+    inviteTeam: 'Team uitnodigen',
+    inviteTeamHint:
+      'De uitnodiging op de kaart van de startpagina en de opdracht om uitnodigingen te versturen.',
+    tutorialVideos: 'Tutorialvideo’s',
+    tutorialVideosHint: 'Het item ‘Tutorial bekijken’ bovenaan elke lijst.',
+    viewTours: 'Functierondleidingen',
+    viewToursHint:
+      '‘Rondleiding door deze weergave’ in het helpmenu en de rondleiding van elke weergave.',
+    setupPrompts: 'Setupvoorstellen',
+    setupPromptsHint:
+      'Kaarten die vragen om agenda’s of repository’s te koppelen of routines voorstellen.',
+    downloadApp: 'App downloaden',
+    downloadAppHint:
+      'De downloadknop in de zijbalk en de pagina Downloads in Instellingen.',
+    billing: 'Facturering en upgrades',
+    billingHint:
+      'Facturering en Gebruik in Instellingen en het upgradevenster.',
+    mail: 'E-mail',
+    mailHint: 'De inbox, e-mails schrijven en de e-mailinstellingen.',
+    calendar: 'Agenda',
+    calendarHint: 'De agenda en de instellingen ervan.',
+    tasks: 'Taken',
+    tasksHint: 'Taken, projecten en tijdregistratie.',
+    drive: 'Drive',
+    driveHint: 'Documenten, mappen en nieuwe bestanden maken.',
+    databases: 'Databases',
+    databasesHint: 'Databases maken en openen.',
+    channels: 'Chat en kanalen',
+    channelsHint: 'Kanalen en directe berichten.',
+    crm: 'CRM',
+    crmHint: 'Klanten, de salespijplijn en de CRM-instellingen.',
+    agents: 'Agents',
+    agentsHint: 'Het onderdeel Agents, agents maken en hun instellingen.',
+    routines: 'Routines',
+    routinesHint: 'Routines, voorstellen ervoor en er een maken.',
+    notifications: 'Meldingen',
+    notificationsHint: 'Het onderdeel Meldingen in de navigatie.',
+    scheduling: 'Plannen',
+    schedulingHint: 'Boekingslinks en hun pagina’s.',
+    calls: 'Gesprekken',
+    callsHint: 'Het onderdeel Gesprekken en een gesprek starten.',
+    forYou: 'Voor jou en prioriteiten',
+    forYouHint: 'De pagina Voor jou en de prioriteiten op de startpagina.',
+    contracts: 'Contracten',
+    contractsHint: 'Het onderdeel Contracten.',
+    passwords: 'Wachtwoorden',
+    passwordsHint: 'De wachtwoordkluis.',
+    reviews: 'Codereviews',
+    reviewsHint: 'Reviews van pull requests, voor softwareteams.',
+    activity: 'Activiteit',
+    activityHint: 'De activiteitenfeed.',
+    external: 'Externe chats',
+    externalHint: 'Gekoppelde messengers.',
+    favorites: 'Favorieten',
+    favoritesHint: 'De favorieten in de zijbalk.',
+    recents: 'Recent gebruikt',
+    recentsHint: 'De recent gebruikte items in de zijbalk.',
+    homeComposer: 'Assistent op de startpagina',
+    homeComposerHint: 'Het invoerveld voor de AI-assistent op de startpagina.',
+    modelPicker: 'Model- en agentkiezer',
+    modelPickerHint:
+      'Het AI-model en de agent kiezen in het invoerveld van de assistent.',
+    voiceInput: 'Spraakinvoer',
+    voiceInputHint: 'De microfoon in het invoerveld van de assistent.',
+    aiEntries: 'AI-knoppen',
+    aiEntriesHint:
+      'De knoppen ‘Chat’ die de assistent iets over een item vragen.',
+    integrationsSettings: 'Integraties in Instellingen',
+    integrationsSettingsHint: 'Connectoren en gekoppelde apps in Instellingen.',
+    importCards: 'Importkaarten',
+    importCardsHint:
+      'Kaarten die een import uit andere tools aanbieden, en de lopende imports.',
+    demoAgent: 'Live-agent',
+    demoAgentHint:
+      'De AI-agent die de app laat zien, en zijn tools voor andere AI-agents.',
+    demoStudio: 'Branding Studio',
+    demoStudioHint: 'De Branding Studio en de ingangen ernaartoe.',
+    demoBookingSimulator: 'Simulator voor boekingspagina’s',
+    demoBookingSimulatorHint: 'De simulator voor boekingspagina’s.',
+    demoWebmcp: 'WebMCP',
+    demoWebmcpHint: 'De werkruimte als tools voor AI-agents in de browser.',
+    demoStartDialog: 'Startvenster',
+    demoStartDialogHint: 'De begroeting die vraagt hoe de demo moet beginnen.',
+  },
+  drive: {
+    myDrive: 'Mijn Drive',
+    sharedWithMe: 'Gedeeld met mij',
+  },
+  routinesList: {
+    create: 'Routine aanmaken',
+    listLabel: 'Routines',
+  },
+  tasksView: {
+    newTask: 'Nieuwe taak',
+  },
+  teamMembers: {
+    admin: 'Beheerder',
+    settingsFor: 'Instellingen voor {{name}}',
+  },
+  agentComposer: {
+    messageAgent: 'Bericht aan de agent',
+  },
+  home: {
+    setupAction: 'Tools koppelen',
+    setupSecondaryAction: 'Team uitnodigen',
+  },
+  settingsAppearance: {
+    modeSystem: 'Systeem',
+    modeLight: 'Licht',
+    modeDark: 'Donker',
   },
 } satisfies PartialDictionary;

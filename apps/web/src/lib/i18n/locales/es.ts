@@ -139,6 +139,7 @@ export default {
   },
   agentWork: {
     title: 'Trabajo',
+    routines: 'Rutinas',
     needsInput: 'Necesita respuesta',
     failed: 'Error',
     startedWorking: '{{name}} empezó a trabajar',
@@ -736,6 +737,8 @@ export default {
     noMatchingTeamChannels:
       'Ningún canal del equipo al que te hayas unido coincide con este nombre. Prueba otra regla o usa una sección personal.',
     cancel: 'Cancelar',
+    mute: 'Silenciar',
+    unmute: 'Activar sonido',
   },
   commandMenu: {
     categoryAll: 'Todo',
@@ -842,6 +845,7 @@ export default {
       many: '{{completed}} de {{count}} hechas',
       other: '{{completed}} de {{count}} hechas',
     },
+    addToDiscussion: 'Participar en la conversación…',
     dropToAdd: 'Suelta para añadir',
     addingItem: 'Añadiendo elemento…',
     cannotAddDraggedItem: 'No se puede añadir este elemento',
@@ -879,6 +883,8 @@ export default {
       'Puede que las opciones en caché o los nombres seleccionados estén incompletos.',
     noMatchingOptions: 'No hay opciones que coincidan.',
     settings: 'Configuración',
+    nextMonth: 'Ir al mes siguiente',
+    chooseDateRange: 'Elegir intervalo de fechas',
   },
   computers: {
     needsAttention: 'Requiere atención: contacta con soporte',
@@ -1499,6 +1505,7 @@ export default {
     guideForm:
       'Recopila respuestas estructuradas con un formulario que puedes compartir.',
     guideInThisFolder: 'Crea uno en esta carpeta.',
+    taskCreate: 'Crear tarea',
   },
   crm: {
     policyChange: 'Cambiar',
@@ -4317,5 +4324,1571 @@ export default {
     savedViewWithStatus: '{{name}}, {{status}}',
     moveUp: 'Subir',
     moveDown: 'Bajar',
+  },
+  demo: {
+    externalLinkBlocked: 'Los enlaces a otros sitios no se pueden abrir aquí',
+    externalLinkBlockedDescription:
+      'Esta página funciona sin conexión, así que nada sale de ella.',
+    switchingToGerman: 'Cargando el contenido de la demo en alemán…',
+    switchingToEnglish: 'Cargando el contenido de la demo en inglés…',
+    shellTrigger: 'Demo',
+    shellTriggerLabel: 'Abrir los controles de la demo',
+    shellMenuItem: 'Controles de la demo',
+    panelTitle: 'Demo de Macro',
+    panelSubtitle:
+      'Alpenblick Software GmbH · funciona sin conexión en este navegador',
+    panelLanguage: 'Idioma',
+    languageGerman: 'Deutsch',
+    languageEnglish: 'English',
+    panelBrand: 'Marca',
+    panelOpenStudio: 'Abrir el Branding Studio',
+    panelGuide: 'Visita guiada',
+    panelGuideDescription: 'Doce capítulos con historias del trabajo diario',
+    panelLiveEvents: 'Simular eventos en vivo',
+    panelSession: 'Empezar de nuevo',
+    panelRestart: 'Reiniciar la demo',
+    panelOnboarding: 'Volver a empezar el onboarding',
+    panelSignOut: 'Cerrar sesión y mostrar el inicio de sesión',
+    panelReset: 'Restablecer los datos de la demo',
+    panelAbout: 'Acerca de esta demo',
+    panelPreparing: 'Preparando la demo…',
+    resetConfirmTitle: '¿Restablecer los datos de la demo?',
+    resetConfirmBody:
+      'Se perderán todos los cambios hechos en este navegador: el espacio de trabajo vuelve a su estado original en ambos idiomas, con la sesión de Lena Hofer.',
+    resetConfirm: 'Restablecer',
+    cancel: 'Cancelar',
+    close: 'Cerrar',
+    startTitle: 'Demo de Macro · Alpenblick Software GmbH',
+    startDescription:
+      'El espacio de trabajo completo de una empresa de software ficticia de Viena. Elige un idioma, cómo empezar y una marca.',
+    startLanguage: 'Idioma',
+    startMode: 'Cómo empezar',
+    startWorkspace: 'Explorar el espacio de trabajo',
+    startWorkspaceDescription:
+      'Con la sesión de Lena Hofer, CEO, y el trabajo de todo el equipo.',
+    startOnboarding: 'Empezar con el onboarding',
+    startOnboardingDescription:
+      'Como la nueva incorporación Clara Neumann, recorre el onboarding real y únete después al equipo.',
+    startSignIn: 'Mostrar la página de inicio de sesión',
+    startSignInDescription:
+      'La página de inicio de sesión real: cualquier dirección de correo y cualquier código de seis dígitos te dan acceso.',
+    startBrand: 'Marca',
+    startBrandHint:
+      'Puedes cambiarla en cualquier momento en el Branding Studio.',
+    startPrivacy:
+      'Todos los datos son ficticios y se quedan en este navegador. No se contacta con ningún servidor.',
+    startConfirm: 'Iniciar la demo',
+    startTipDesktop: 'La visita guiada está en Demo, abajo a la izquierda',
+    startTipTouch: 'La visita guiada está en Más, en Controles de la demo',
+    guideTitle: 'Guía de la demo',
+    guideDescription:
+      'Doce historias breves muestran cómo trabaja con Macro una empresa de Alemania o Austria. Elige Mostrar para ir a la pantalla.',
+    guideShow: 'Mostrar',
+    guideChapterOf: 'Capítulo {{index}} de {{count}}',
+    guideProgress: {
+      one: '{{seen}} de {{count}} visto',
+      many: '{{seen}} de {{count}} vistos',
+      other: '{{seen}} de {{count}} vistos',
+    },
+    guideSeen: 'Visto',
+    guideNextChapter: 'Capítulo siguiente',
+    guidePreviousChapter: 'Capítulo anterior',
+    guideAllChapters: 'Todos los capítulos',
+    guideOpen: 'Abrir la guía de la demo',
+    guideClose: 'Cerrar la guía de la demo',
+    guideStartOver: 'Empezar de nuevo',
+    guideStepNext: 'Siguiente',
+    guideStepBack: 'Atrás',
+    guideStepDone: 'Hecho',
+    guideStepClose: 'Terminar el capítulo',
+    guideStepMissing:
+      'Esta parte aún no está en pantalla. Ábrela como se indica y el resaltado la seguirá.',
+    guideWaiting: 'Continúa el capítulo aquí',
+    guideShowSidebar: 'Muestra la barra lateral para continuar',
+    guide1Title: 'Inicio: lo importante de hoy',
+    guide1Summary: 'Enfoque, menciones, reuniones',
+    guide1Story:
+      'Lunes por la mañana en Viena: Lena Hofer abre Macro y ve de un vistazo lo que importa hoy – nuevas menciones, correos de clientes, tareas que vencen y las reuniones del día. En lugar de abrir cinco herramientas una tras otra, el día empieza en un solo lugar.',
+    guide1Step1Title: 'Enfoque en lugar de caos en la bandeja',
+    guide1Step1Body:
+      'Inicio reúne menciones, mensajes, correos y tareas en una sola lista. Importante muestra lo que necesita tu atención; Otros espera hasta que tengas tiempo.',
+    guide1Step2Title: 'El día de un vistazo',
+    guide1Step2Body:
+      'Al lado ves las reuniones de hoy y puedes empezar enseguida con el asistente de IA, por ejemplo: «Prepárame para la llamada con Donautal».',
+    guide2Title: 'Canales y mensajes directos',
+    guide2Summary: 'Conversación en equipo en lugar de ping-pong de correos',
+    guide2Story:
+      'En el canal #vertrieb, Sophie Wagner, desde Múnich, coordina con el equipo la oferta para Donautal Logistik AG. Preguntas, decisiones y documentos se quedan en el hilo del tema – en lugar de largas cadenas de «Re: Re: Fwd:».',
+    guide2Step1Title: 'Todas las conversaciones en un solo lugar',
+    guide2Step1Body:
+      'Canales para equipos y temas, mensajes directos para conversaciones de tú a tú, y grupos como la mesa de dirección.',
+    guide2Step2Title: 'Los hilos mantienen el contexto',
+    guide2Step2Body:
+      'Abre #vertrieb: las respuestas sobre la oferta de Donautal van en un hilo, con reacciones, menciones y documentos vinculados.',
+    guide2Step2Entry: 'Abre #vertrieb para continuar',
+    guide2Step3Title: 'Escribir, mencionar, vincular',
+    guide2Step3Body:
+      'Escribe @ para mencionar a compañeros, agentes o documentos. Consejo: en Eventos en vivo, dentro de los controles de la demo, un compañero te escribe en tiempo real.',
+    guide3Title: 'Correo con Importante y Otros',
+    guide3Summary: 'Primero las solicitudes de clientes, después los boletines',
+    guide3Story:
+      'La pregunta de Donautal Logistik AG sobre la oferta y los pliegos de licitación de Stadtwerke Feldkirch llegan arriba en Importante; los boletines del sector esperan en Otros. El asistente de IA redacta respuestas en el contexto del cliente – tú revisas y envías.',
+    guide3Step1Title: 'Primero las solicitudes de clientes',
+    guide3Step1Body:
+      'Importante separa lo que necesita respuesta de boletines y notificaciones, para que ninguna solicitud de un cliente se pierda entre el ruido.',
+    guide3Step1Entry: 'Abre la bandeja de entrada para continuar',
+    guide3Step2Title: 'Responder con un borrador de IA',
+    guide3Step2Body:
+      'Abre el correo de Donautal y deja que el asistente redacte una respuesta – basada en la oferta y en la conversación hasta ahora.',
+    guide4Title: 'Editar documentos juntos',
+    guide4Summary: 'Oferta, registro RGPD, comentarios, versiones',
+    guide4Story:
+      'La oferta para Donautal y el registro de actividades de tratamiento del RGPD se escriben en equipo: ventas, desarrollo y dirección editan a la vez, comentan apartados y ven cada versión. Se acabaron los adjuntos «oferta_final_v7_LH.docx».',
+    guide4Step1Title: 'Todo el conocimiento en un solo lugar',
+    guide4Step1Body:
+      'Drive guarda ofertas, actas, políticas, hojas de cálculo y PDF – organizados por departamento y fáciles de buscar.',
+    guide4Step2Title: 'Comentarios y versiones',
+    guide4Step2Body:
+      'Abre la oferta de Donautal: los comentarios están justo al lado del texto y las versiones anteriores se pueden comparar en cualquier momento.',
+    guide5Title: 'Tareas y proyectos',
+    guide5Summary: 'Release 4.3, ISO 27001, tablero y lista',
+    guide5Story:
+      'La release 4.3 «Gletscher» y la certificación ISO 27001 avanzan en paralelo. Cada tarea tiene un responsable, una fecha de vencimiento y un estado – en el tablero, en la lista o en la cronología.',
+    guide5Step1Title: 'Los proyectos de un vistazo',
+    guide5Step1Body:
+      'Proyectos como Release 4.3, Expansión Alemania 2027 e ISO/IEC 27001 & NIS2 agrupan el trabajo de varios equipos.',
+    guide5Step2Title: 'Responsables y vencimientos',
+    guide5Step2Body:
+      'Ordena y filtra por responsable, prioridad y vencimiento; las tareas atrasadas destacan al instante.',
+    guide5Step3Title: 'Etiquetas para cliente, error, cumplimiento',
+    guide5Step3Body:
+      'Las etiquetas y las vistas guardadas dan a cada equipo su propia vista de las mismas tareas.',
+    guide6Title: 'CRM y embudo de ventas',
+    guide6Summary:
+      'Oportunidades en euros, etapas, contactos, historial de correos',
+    guide6Story:
+      'Ventas DACH de un vistazo: Donautal Logistik (113.760 €), Stadtwerke Feldkirch (84.000 €) y Hofmann Maschinenbau (66.000 €) en sus etapas. En cada cliente ves contactos, reuniones y todo el historial de correos – sin copiar nada en el CRM.',
+    guide6Step1Title: 'Empresas y contactos',
+    guide6Step1Body:
+      'Cada cliente, cliente potencial y socio con sus contactos – desde la Brauerei Kaltenbach hasta el bufete Pichler & Partner.',
+    guide6Step2Title: 'Toda la relación',
+    guide6Step2Body:
+      'Abre Donautal Logistik: etapa de la oportunidad, contactos, correos y notas en una sola página.',
+    guide7Title: 'Calendario y enlaces de reserva',
+    guide7Summary:
+      'Jour fixe, citas con clientes, llamada de presentación 30 min',
+    guide7Story:
+      'El jour fixe del lunes a las 9:30, la sprint review del jueves, la videollamada con Donautal y la cita en Moser Steuerberatung: todos los calendarios en una vista. Los clientes nuevos reservan ellos mismos un hueco libre con el enlace «Llamada de presentación 30 min».',
+    guide7Step1Title: 'Tu semana bajo control',
+    guide7Step1Body:
+      'Reuniones con invitados, enlaces de vídeo y notas; la conversación sobre una reunión se queda con la reunión.',
+    guide7Step2Title: 'Comparte tu disponibilidad',
+    guide7Step2Body:
+      'Copia tus horas libres en un correo o comparte el enlace de reserva «Llamada de presentación 30 min».',
+    guide7Step2Entry: 'Muestra la barra lateral del calendario para continuar',
+    guide8Title: 'Asistente de IA y agentes',
+    guide8Summary: 'Actas, comparación de ofertas, clasificación del soporte',
+    guide8Story:
+      'El asistente de IA resume el acta del jour fixe, compara ofertas y redacta respuestas – citando tus propios documentos. Agentes como el asistente de ventas y la clasificación del soporte se encargan del trabajo recurrente en segundo plano.',
+    guide8Step1Title: 'Pregunta en tu contexto',
+    guide8Step1Body:
+      'Elige Auto, Chat o Code y pregunta, por ejemplo: «Resume el acta del último jour fixe».',
+    guide8Step2Title: 'Agentes en el equipo',
+    guide8Step2Body:
+      'El asistente de ventas, la clasificación del soporte y el revisor de releases trabajan con los mismos permisos que tu equipo.',
+    guide8Step2Entry: 'Abre Agentes para continuar',
+    guide9Title: 'Rutinas y automatizaciones',
+    guide9Summary: 'Informe semanal, bandeja de entrada, ofertas abiertas',
+    guide9Story:
+      'Cada lunes a las 8:00 está listo el informe semanal de ventas, cada mañana a las 7:30 un resumen de la bandeja de entrada, y los viernes una rutina revisa las ofertas abiertas. El trabajo recurrente se hace de forma fiable sin que nadie tenga que acordarse.',
+    guide9Step1Title: 'Rutinas programadas',
+    guide9Step1Body:
+      'Cada rutina tiene una programación, una instrucción en lenguaje sencillo y una lista de sus ejecuciones con sus resultados.',
+    guide10Title: 'Equipos, permisos y privacidad',
+    guide10Summary: 'Roles, uso compartido, acceso de invitados, RGPD',
+    guide10Story:
+      'Roles para propietario, administradores y miembros, uso compartido por documento y por canal, y acceso de invitado para socios como el bufete Pichler & Partner. Para el RGPD, Alpenblick documenta sus tratamientos en un registro de actividades de tratamiento. (Texto de demo, no es asesoramiento jurídico.)',
+    guide10Step1Title: 'Miembros y roles',
+    guide10Step1Body:
+      'Aquí los administradores gestionan roles, licencias e invitaciones. El acceso al CRM se puede definir por persona.',
+    guide11Title: 'Incorporación de nuevos empleados',
+    guide11Summary: 'Invitación, lista de comprobación, configuración',
+    guide11Story:
+      'Clara Neumann empieza el lunes. Recibe una invitación, configura su bandeja de entrada, herramientas y equipo en pocos pasos y encuentra la lista de incorporación en Drive. Vive tú mismo el onboarding – desde el punto de vista de Clara.',
+    guide11Action: 'Iniciar el onboarding como Clara',
+    guide11Step1Title: 'Invitar a compañeros',
+    guide11Step1Body:
+      'Invitar envía a los nuevos empleados sus accesos; un enlace de invitación sirve para todo un departamento.',
+    guide12Title: 'Funciones experimentales',
+    guide12Summary: 'Feature flags y pull requests abiertas en upstream',
+    guide12Story:
+      'Esta demo activa todas las funciones experimentales e incluye cambios de upstream que aún están en revisión. Acerca de esta demo enumera cada feature flag y cada pull request integrada.',
+    guide12Action: 'Mostrar flags y pull requests',
+    guide12Step1Title: 'Sugerencias para ti',
+    guide12Step1Body:
+      'La página Para ti es una de las funciones experimentales: Macro sugiere qué hacer a continuación.',
+    agentName: 'Agente en vivo',
+    agentMenuItem: 'Agente en vivo',
+    agentMenuItemDescription:
+      'Un cursor propio muestra la app o hace lo que pidas',
+    startAgent: 'Deja que el agente en vivo te guíe',
+    startAgentDescription:
+      'Empieza como Lena Hofer y observa: el agente en vivo mueve su propio cursor por el espacio de trabajo, crea datos de demo reales y explica cada paso.',
+    agentPanelTitle: 'Agente en vivo',
+    agentPanelDescription:
+      'Escribe qué debe mostrar o hacer el agente en vivo. Responde brevemente y luego lo hace en pantalla con su propio cursor. Todo funciona sin conexión en este navegador.',
+    agentPanelHint:
+      'Un clic o una tecla tuya pausan al agente en cualquier momento.',
+    agentInputLabel: 'Petición al agente en vivo',
+    agentInputPlaceholder: '¿Qué debo mostrar o hacer?',
+    agentSend: 'Enviar',
+    agentSuggestions: 'Prueba, por ejemplo',
+    agentChapters: 'Capítulos del recorrido',
+    agentStart: 'Empezar',
+    agentStartChapter: 'Empezar el capítulo {{chapter}}',
+    agentStartTour: 'Empezar el recorrido completo',
+    agentThinking: 'El modelo local está eligiendo…',
+    agentTourTitle: 'Recorrido en piloto automático',
+    agentControls: 'Controles del agente en vivo',
+    agentChapter: 'Capítulo',
+    agentSceneOf: 'Paso {{index}} de {{count}} · {{title}}',
+    agentPrevious: 'Paso anterior',
+    agentNext: 'Paso siguiente',
+    agentPause: 'Pausar',
+    agentResume: 'Continuar',
+    agentSpeed: 'Velocidad',
+    agentStop: 'Detener el agente en vivo',
+    agentTakeover: 'Estás tomando el control – ¿continuar?',
+    agentDone: 'Hecho',
+    agentStopped: 'Detenido',
+    agentFailedShort: 'Detenido: un paso no ha funcionado',
+    agentReplay: 'Otra vez',
+    agentOpenPanel: 'Nueva petición',
+    agentDismiss: 'Cerrar',
+    agentStepSkipped: 'Omitido: {{step}}',
+    agentTakenUp: 'Manos a la obra…',
+    agentWaitingPage: 'Esperando a que cargue la página…',
+    agentWaitingFor: 'Esperando a que aparezca «{{name}}»…',
+    agentWaitingApp: 'Esperando a la app…',
+    agentFailed:
+      'Aquí no consigo pasar de «{{step}}». Vuelve a empezar el paso o restablece los datos de la demo en los controles de la demo.',
+    agentChapterHomeTitle: 'Inicio y una tarea nueva',
+    agentChapterHomeSummary:
+      'De Inicio a Tareas, una tarea con responsable y fecha de vencimiento, y la tarea en la lista.',
+    agentHomeSceneHome: 'Inicio',
+    agentHomeSceneTasks: 'Abrir Tareas',
+    agentHomeSceneCreate: 'Crear una tarea',
+    agentHomeSceneShow: 'La tarea en la lista',
+    agentHomeWelcome:
+      'Hola, soy el agente en vivo. Uso la app con mi propio cursor, igual que lo harías tú. Este es el Inicio de Lena Hofer en Alpenblick Software.',
+    agentHomeInbox:
+      'Aquí se reúne todo lo que necesita la atención de Lena: correos, mensajes, menciones y tareas.',
+    agentHomeOpenTasks: 'Ahora abro Tareas.',
+    agentHomeTasksList:
+      'Las tareas abiertas de Lena, agrupadas por prioridad, cada una con su vencimiento, un proyecto y sus responsables.',
+    agentHomeCreate:
+      'Creo una tarea nueva: hay que hacer seguimiento de la oferta de Donautal.',
+    agentHomeAssign: '{{name}}, de ventas, se encarga con Lena.',
+    agentHomeDue: 'Vence el viernes.',
+    agentHomeSubmit: 'No hace falta nada más. Creo la tarea.',
+    agentHomeUrgent: 'Es urgente, así que irá en primer lugar de la lista.',
+    agentHomeDone:
+      'Ahí está, arriba del todo, con sus responsables y su vencimiento. La tarea es un dato de demo real: puedes abrirla y editarla.',
+    agentChapterBrandTitle: 'Branding',
+    agentChapterBrandSummary:
+      'El Branding Studio: otra marca en toda la app, la comprobación de contraste y vuelta atrás.',
+    agentBrandSceneOpen: 'Abrir el Branding Studio',
+    agentBrandSceneSwitch: 'Cambiar la marca',
+    agentBrandSceneContrast: 'Comprobar el contraste',
+    agentBrandSceneRestore: 'Volver a tu marca',
+    agentBrandOpen: 'El Branding Studio da otra marca a toda la app.',
+    agentBrandStudio:
+      'Ahora mismo está aplicada «{{name}}». Cada tarjeta es una marca completa: nombre, logotipo, colores y tipografías.',
+    agentBrandSwitch: 'Aplico «{{name}}».',
+    agentBrandSwitched:
+      'La navegación, los botones y mi propio cursor cambian al instante, en cada vista abierta.',
+    agentBrandContrastOpen:
+      '¿Sigue siendo legible la marca? El estudio lo comprueba.',
+    agentBrandContrast:
+      'Cada combinación de texto y superficie se mide según las WCAG, en claro y en oscuro.',
+    agentBrandRestore: 'Vuelvo a «{{name}}».',
+    agentBrandDone:
+      'Todo está como antes. Puedes cambiar la marca en cualquier momento.',
+    agentCommandShowArea: 'Mostrar un área',
+    agentCommandCreateTask: 'Crear una tarea',
+    agentCommandSwitchLanguage: 'Cambiar el idioma',
+    agentCommandSwitchBrand: 'Cambiar la marca',
+    agentCommandStartChapter: 'Empezar el recorrido o un capítulo',
+    agentExampleShowPipeline: 'Muéstrame el embudo de ventas',
+    agentExampleShowMail: 'Abre la bandeja de entrada',
+    agentExampleCreateTask:
+      'Crea una tarea para Sophie: hacer seguimiento de la oferta, para el viernes',
+    agentExampleLanguage: 'Cambia a alemán',
+    agentExampleBrand: 'Cambia la marca a Original Macro',
+    agentExampleChapter: 'Empieza el capítulo Branding',
+    agentExampleTour: 'Empieza el recorrido',
+    agentParamArea: 'qué área',
+    agentParamTitle: 'el título después de dos puntos',
+    agentParamAssignee: 'para quién',
+    agentParamDue: 'la fecha de vencimiento',
+    agentParamLanguage: 'qué idioma',
+    agentParamBrand: 'qué marca',
+    agentParamChapter: 'qué capítulo',
+    agentReplyShowArea: 'Abro {{area}}.',
+    agentSayShowArea: 'Esto es {{area}}.',
+    agentReplyTask: 'Creo la tarea «{{title}}».',
+    agentReplyTaskFor: 'Creo la tarea «{{title}}» para {{name}}.',
+    agentReplyTaskDue: 'Creo la tarea «{{title}}», con vencimiento {{date}}.',
+    agentReplyTaskForDue:
+      'Creo la tarea «{{title}}» para {{name}}, con vencimiento {{date}}.',
+    agentSayTaskCreated:
+      'Hecho: «{{title}}» está creada y abierta. Puedes seguir editándola.',
+    agentReplyLanguage: 'Cambio la demo a {{language}}.',
+    agentReplyLanguageSame: 'La demo ya está en {{language}}.',
+    agentSayLanguage:
+      'El idioma se elige en los controles de la demo. Elijo {{language}}; la página se recarga con ese contenido.',
+    agentSayLanguageDone: 'Hecho: la demo ahora funciona en {{language}}.',
+    agentReplyBrand: 'Aplico la marca «{{brand}}».',
+    agentReplyBrandSame: 'La marca «{{brand}}» ya está aplicada.',
+    agentSayBrand: 'Hecho: toda la app lleva ahora «{{brand}}».',
+    agentReplyChapter: 'Empiezo el capítulo «{{chapter}}».',
+    agentChapterDocsTitle: 'Documentos',
+    agentChapterDocsSummary:
+      'Abrir un documento desde Drive, añadirle una línea y dejar un comentario para el equipo.',
+    agentDocsSceneOpen: 'Abrir un documento',
+    agentDocsSceneWrite: 'Escribir una línea',
+    agentDocsSceneComment: 'Dejar un comentario',
+    agentDocsIntro:
+      'Los documentos están en Drive, junto a tus archivos y carpetas. Empiezo por ahí.',
+    agentDocsFolder:
+      'Las carpetas agrupan notas y borradores por tema, como en cualquier sistema de archivos.',
+    agentDocsOpened:
+      'Abro «{{name}}». Se abre aquí mismo, sin descargas ni programas aparte.',
+    agentDocsWrite:
+      'Ahora añado una línea al final, igual que la escribirías tú.',
+    agentDocsWritten:
+      'El texto se guarda mientras se escribe. Nadie tiene que pulsar «Guardar».',
+    agentDocsRecapStep: 'Línea añadida a «{{name}}»',
+    agentDocsComment:
+      'Las preguntas sobre un texto van justo al lado. Dejo un comentario para el equipo.',
+    agentDocsCommented:
+      'El comentario queda debajo del documento, así la respuesta se queda con el texto y no se pierde en un chat.',
+    agentDocsRecapComment: 'Comentario dejado en «{{name}}»',
+    agentChapterProjTitle: 'Proyectos y tablero',
+    agentChapterProjSummary:
+      'Abrir el proyecto Release 4.3, cambiar el estado de una tarea y verla en el tablero.',
+    agentProjSceneOpen: 'Abrir el proyecto',
+    agentProjSceneStatus: 'Cambiar un estado',
+    agentProjSceneBoard: 'Ver el tablero',
+    agentProjIntro:
+      'Un proyecto reúne las tareas, la descripción y las personas de un objetivo. Abro Release 4.3.',
+    agentProjOverview:
+      'El resumen explica el objetivo con palabras, para que quien llegue nuevo entienda de qué va el proyecto.',
+    agentProjTasks:
+      'Aquí aparecen las tareas del proyecto, cada una con su estado.',
+    agentProjStatus: 'Paso «{{title}}» a «{{status}}».',
+    agentProjStatusDone:
+      'Basta un clic en el estado. Todos en el proyecto lo ven al instante.',
+    agentProjRecapStatus: '«{{title}}» ahora está en «{{status}}»',
+    agentProjBoard: 'Las mismas tareas como tablero: una columna por estado.',
+    agentProjBoardCard:
+      'Cada tarjeta es una tarea. Arrastrar una tarjeta a otra columna cambia su estado.',
+    agentProjDone:
+      'La lista va bien para una revisión, el tablero para la reunión diaria. Ambos muestran los mismos datos.',
+    agentChapterCrmTitle: 'Clientes y embudo',
+    agentChapterCrmSummary:
+      'Abrir el embudo de ventas, pasar una oportunidad a la siguiente etapa y dejar una nota en el cliente.',
+    agentCrmSceneOpen: 'Abrir el embudo',
+    agentCrmSceneMove: 'Mover una oportunidad',
+    agentCrmSceneCustomer: 'Abrir el cliente',
+    agentCrmSceneNote: 'Dejar una nota',
+    agentCrmIntro:
+      'Tu embudo de ventas está junto a tus documentos y tu correo. Abro «Sales DACH».',
+    agentCrmOpened:
+      'Cada oportunidad está en una etapa, desde el primer lead hasta ganada o perdida.',
+    agentCrmBoard:
+      'Como tablero ves de un vistazo cómo van las oportunidades. Donautal Logistik espera el siguiente paso.',
+    agentCrmMoveForward:
+      'El cliente ha aceptado la oferta. Paso la oportunidad de {{company}} a «{{stage}}».',
+    agentCrmMoveBack:
+      'Para que la demo se pueda repetir, devuelvo la oportunidad de {{company}} a «{{stage}}».',
+    agentCrmMoved:
+      'La etapa queda guardada, y las previsiones e informes se actualizan solos.',
+    agentCrmRecapStage:
+      'La oportunidad de {{company}} está ahora en «{{stage}}»',
+    agentCrmCustomer:
+      'Detrás de cada oportunidad hay una ficha de cliente. Abro Donautal Logistik.',
+    agentCrmRecord:
+      'Aquí se reúnen contactos, oportunidades, correos y notas de un cliente.',
+    agentCrmNote:
+      'Dejo una nota para que todo el equipo sepa en qué punto están las conversaciones.',
+    agentCrmNoted:
+      'La nota se queda en el cliente. Quien llame la próxima vez sabe qué se acordó.',
+    agentCrmRecapNote: 'Nota dejada en {{company}}',
+    agentChapterSearchTitle: 'Búsqueda',
+    agentChapterSearchSummary:
+      'Buscar un documento en todo el espacio de trabajo y abrirlo desde los resultados.',
+    agentSearchSceneSearch: 'Buscar',
+    agentSearchSceneBroad: 'Una búsqueda para todo',
+    agentSearchSceneOpen: 'Abrir un resultado',
+    agentSearchIntro:
+      'Una sola búsqueda abarca documentos, correo, canales y tareas. La abro desde la barra lateral.',
+    agentSearchIntroTouch:
+      'Una sola búsqueda abarca documentos, correo, canales y tareas. La abro desde la barra inferior.',
+    agentSearchType: 'Busco «{{query}}».',
+    agentSearchHits:
+      'Los resultados aparecen mientras escribo, el mejor primero.',
+    agentSearchShortcut:
+      'La tecla «/» abre la búsqueda desde cualquier vista, sin tocar el ratón.',
+    agentSearchMarked:
+      'El término buscado aparece resaltado en cada resultado, tanto en los títulos como en el texto de correos y documentos.',
+    agentSearchBroad:
+      'El nombre de un cliente funciona igual de bien. Busco «{{query}}».',
+    agentSearchBroadHits:
+      'El canal, la oferta, el correo y la tarea abierta aparecen en una sola lista. Nadie tiene que recordar dónde se archivó algo.',
+    agentSearchOpen: 'Abro el mejor resultado.',
+    agentSearchRecap: 'Búsqueda de «{{query}}» y resultado abierto',
+    agentSearchDone:
+      'De la pregunta al documento en pocos segundos, sin saber en qué carpeta está.',
+    agentChapterSettingsTitle: 'Configuración e idioma',
+    agentChapterSettingsSummary:
+      'Abrir la configuración de apariencia, pasar al tema oscuro y volver, y ver dónde se elige el idioma.',
+    agentSettingsSceneOpen: 'Abrir la configuración',
+    agentSettingsSceneDark: 'Cambiar el tema de color',
+    agentSettingsSceneRestore: 'Restaurar el tema de color',
+    agentSettingsSceneLanguage: 'Dónde se elige el idioma',
+    agentSettingsIntro:
+      'Cada persona trabaja a su manera. La configuración permite que cada uno adapte la app. La abro.',
+    agentSettingsModes:
+      'En «Apariencia» eliges entre claro, oscuro y el ajuste de tu dispositivo.',
+    agentSettingsDark: 'Cambio el tema de color, cuestión de un clic.',
+    agentSettingsDarkDone:
+      'Toda la app cambia al instante, más agradable para la vista por la noche.',
+    agentSettingsRecapMode: 'Tema de color: {{mode}}',
+    agentSettingsRestore: 'Dejo el tema de color como lo encontré.',
+    agentSettingsRestored: 'De vuelta al punto de partida.',
+    agentSettingsPersonal:
+      'La elección solo se aplica a ti; tus compañeros mantienen la suya.',
+    agentSettingsLanguageIntro:
+      'El idioma tiene su propio control. Abro los controles de la demo.',
+    agentSettingsLanguage:
+      'Aquí cambias entre alemán e inglés. La página se recarga, así que te lo dejo a ti o a la petición «cambia a inglés».',
+    agentSettingsLanguageWorld:
+      'El contenido de la demo sigue al idioma: documentos, correos y tareas existen en ambos.',
+    agentChapterOnboardTitle: 'Onboarding',
+    agentChapterOnboardSummary:
+      'Dónde empieza la llegada de un nuevo compañero: la tarjeta de configuración, la invitación y el onboarding propio de la demo.',
+    agentOnboardSceneHome: 'La tarjeta de configuración',
+    agentOnboardSceneTeam: 'Invitar al equipo',
+    agentOnboardSceneClara: 'El onboarding en la demo',
+    agentOnboardIntro:
+      'Un buen comienzo decide lo rápido que un nuevo compañero se vuelve productivo. Empieza en la página de inicio.',
+    agentOnboardSetup:
+      'Mientras el espacio de trabajo es nuevo, una tarjeta sugiere los próximos pasos, como la configuración o invitar a compañeros.',
+    agentOnboardInvite:
+      'Los compañeros se invitan en la configuración, en «Invitar a tu equipo».',
+    agentOnboardInviteTouch:
+      'Los compañeros se invitan en la configuración, en «Miembros».',
+    agentOnboardInvited:
+      'Quien recibe la invitación recibe un correo y configura bandeja de entrada, herramientas y equipo en pocos pasos.',
+    agentOnboardDemo:
+      'Esta demo tiene su propio onboarding como nuevo compañero. Está en los controles de la demo.',
+    agentOnboardClara:
+      'Aquí lo vuelves a empezar desde el principio. No lo inicio yo, para que sigas en esta sesión.',
+    agentOnboardChecklist:
+      'El primer día, una lista de comprobación en Drive indica lo que viene después, para que nada dependa de que alguien se acuerde.',
+    agentOnboardDone: 'Ahí empieza la llegada de un nuevo compañero.',
+    agentCommandOpenDocument: 'Abrir un documento',
+    agentExampleOpenDocument: 'Abre el documento Price list 2027',
+    agentParamDocument: 'qué documento',
+    agentReplyOpenDocument: 'Abro el documento «{{document}}».',
+    agentSayOpenDocument: 'Este es «{{document}}».',
+    agentCommandMoveDeal: 'Mover una oportunidad',
+    agentExampleMoveDeal: 'Mueve la oportunidad de Donautal a Negotiation',
+    agentParamDealCompany: 'qué cliente',
+    agentParamDealStage: 'qué etapa',
+    agentReplyMoveDeal: 'Paso la oportunidad de {{company}} a «{{stage}}».',
+    agentReplyMoveDealNext: 'Avanzo una etapa la oportunidad de {{company}}.',
+    agentSayMoveDeal:
+      'Hecho: la oportunidad de {{company}} está ahora en «{{stage}}».',
+    agentCommandSearch: 'Buscar',
+    agentExampleSearch: 'Busca price list',
+    agentParamSearch: 'qué buscar',
+    agentReplySearch: 'Busco «{{text}}».',
+    agentSaySearch: 'Estos son los resultados para «{{text}}».',
+    agentCommandSwitchTheme: 'Cambiar el tema de color',
+    agentExampleSwitchTheme: 'Cambia al modo oscuro',
+    agentParamTheme: 'qué tema de color',
+    agentReplySwitchTheme: 'Cambio al tema de color «{{theme}}».',
+    agentSaySwitchTheme: 'Hecho: el tema de color es ahora «{{theme}}».',
+    agentReplyTour: 'Empiezo el recorrido.',
+    agentReplyIncomplete:
+      'Para «{{command}}» aún necesito saber {{missing}}. Por ejemplo:',
+    agentReplyUnknown:
+      'Todavía no lo he entendido. Esto es lo que sé hacer, por ejemplo:',
+    agentFxVerbPoint: 'Muestra',
+    agentFxVerbClick: 'Hace clic',
+    agentFxVerbTap: 'Toca',
+    agentFxVerbOpen: 'Abre',
+    agentFxVerbType: 'Escribe',
+    agentFxVerbWrite: 'Redacta',
+    agentFxVerbDrag: 'Arrastra',
+    agentFxGain: '+{{count}}',
+    agentFxRecapLabel: '¿Qué acaba de pasar?',
+    agentFxCardChapterOf: 'Capítulo {{index}} de {{count}}',
+    agentFxCardYouWillSee: 'Lo que vas a ver',
+    agentFxCardDuration: {
+      one: 'Alrededor de {{count}} minuto',
+      many: 'Alrededor de {{count}} de minutos',
+      other: 'Unos {{count}} minutos',
+    },
+    agentFxCardDurationShort: 'Menos de un minuto',
+    agentFxOutroDone: 'Capítulo completado',
+    agentFxOutroNext: 'Siguiente: {{chapter}}',
+    agentFxSummaryTitle: 'Hecho. Esto es lo que acabas de ver',
+    agentFxSummarySteps: {
+      one: '{{count}} paso',
+      many: '{{count}} de pasos',
+      other: '{{count}} pasos',
+    },
+    agentFxSummaryClicks: {
+      one: '{{count}} clic',
+      many: '{{count}} de clics',
+      other: '{{count}} clics',
+    },
+    agentFxSummarySeconds: {
+      one: '{{count}} segundo',
+      many: '{{count}} de segundos',
+      other: '{{count}} segundos',
+    },
+    agentHomeRecapTask: 'Tarea creada · {{name}} · vence {{date}}',
+    agentBrandRecapSwitched: 'Marca cambiada · {{name}}',
+    agentBrandRecapContrast: 'Contraste comprobado',
+    agentBrandRecapRestored: 'Marca restaurada · {{name}}',
+    agentChapterAgentsTitle: 'Agentes',
+    agentChapterAgentsSummary:
+      'El asistente de ventas: una sesión con sus pasos de herramientas y una petición nueva respondida con tus propios datos.',
+    agentAgentsSceneOpen: 'Abrir Agentes',
+    agentAgentsSceneSession: 'La sesión del asistente de ventas',
+    agentAgentsSceneAsk: 'Una petición nueva',
+    agentAgentsIntro:
+      'Los agentes son compañeros de IA con una función propia. Tu equipo de ventas tiene un asistente que conoce el embudo y las ofertas.',
+    agentAgentsList:
+      'Todas las conversaciones están a la izquierda, incluidas las que las rutinas mantuvieron por la noche.',
+    agentAgentsSession:
+      'Aquí el asistente de ventas analizó el embudo de diciembre, con cifras de tu CRM en lugar de a ojo.',
+    agentAgentsTools:
+      'Cada paso queda trazable: esto es lo que buscó el agente antes de responder.',
+    agentAgentsAsk:
+      'Ahora una petición nueva: le pido que me prepare para la llamada con {{customer}}.',
+    agentAgentsSend: 'Enviada. La respuesta llega a medida que se escribe.',
+    agentAgentsRecap: 'Petición respondida · {{customer}} · con fuentes',
+    agentAgentsDone:
+      'Estado, importe, contacto y siguiente paso en segundos, con las fuentes para comprobarlo. Una preparación de llamada que nadie tiene que recopilar a mano.',
+    agentChapterRoutinesTitle: 'Rutinas',
+    agentChapterRoutinesSummary:
+      'Una rutina semanal a partir de una plantilla, ejecutada una vez, con la ejecución en su historial.',
+    agentRoutinesSceneOpen: 'Abrir Rutinas',
+    agentRoutinesSceneCreate: 'Crear una rutina semanal',
+    agentRoutinesSceneRun: 'Ejecutarla y ver la ejecución',
+    agentRoutinesSceneList: 'De vuelta en la lista',
+    agentRoutinesIntro:
+      'Las rutinas son agentes que trabajan solos: según una programación o cuando pasa algo en tu espacio de trabajo.',
+    agentRoutinesList:
+      'Estas ya funcionan para Alpenblick: el resumen de la bandeja cada mañana, el informe de ventas cada lunes.',
+    agentRoutinesTemplates:
+      'Una rutina nueva parte de una descripción o de una plantilla. Tomo el informe semanal de ventas.',
+    agentRoutinesCreate:
+      'Se ejecuta cada lunes a las 8. Le doy un nombre propio y la creo.',
+    agentRoutinesRecapCreated: 'Rutina creada · {{name}} · los lunes a las 8',
+    agentRoutinesRun:
+      'Nadie tiene que esperar al lunes: la ejecuto una vez ahora mismo.',
+    agentRoutinesRuns:
+      'Cada ejecución está en el historial, con su resultado. Así ves lo que se ejecutó mientras estabas en una reunión.',
+    agentRoutinesRecapRun:
+      'Rutina ejecutada una vez · resultado en el historial',
+    agentRoutinesDone:
+      'La rutina nueva está en la lista, activada. A partir de ahora, el informe se escribe solo.',
+    agentChapterNotifyTitle: 'Notificaciones',
+    agentChapterNotifySummary:
+      'La bandeja para todo lo que te concierne: leer una, marcarla como hecha y silenciar un canal.',
+    agentNotifySceneOpen: 'Abrir la bandeja',
+    agentNotifySceneRead: 'Leer una notificación',
+    agentNotifySceneDone: 'Marcar como hecha',
+    agentNotifySceneMute: 'Silenciar un canal',
+    agentNotifyIntro:
+      'Menciones, respuestas, correos, tareas: todo lo que te concierne llega a una sola bandeja en lugar de a cinco.',
+    agentNotifyList:
+      'La más reciente está arriba. Un punto marca lo que aún no has visto.',
+    agentNotifyRead:
+      'Un clic la abre junto a la lista. Respondes ahí mismo y sigues en la bandeja.',
+    agentNotifyDone:
+      'Lo que está resuelto sale de la lista: marco la primera como hecha.',
+    agentNotifyRecapDone: 'Notificación marcada como hecha',
+    agentNotifyCleared:
+      'Fuera, con Deshacer por si era la equivocada. Una bandeja vacía significa que nada te espera.',
+    agentNotifyMute:
+      'No todos los canales necesitan tu atención. Silencio #{{channel}}.',
+    agentNotifyRecapMuted: '#{{channel}} silenciado',
+    agentNotifyMuted:
+      'El canal sigue siendo legible, solo que ya no te interrumpe. Las menciones a ti siguen llegando.',
+    agentChapterTeamTitle: 'Equipo y uso compartido',
+    agentChapterTeamSummary:
+      'Quién está en el equipo y con qué rol, y un documento compartido con el canal de ventas.',
+    agentTeamSceneMembers: 'Los miembros del equipo',
+    agentTeamSceneRoles: 'Roles',
+    agentTeamSceneShare: 'Compartir un documento',
+    agentTeamIntro:
+      'Quién puede ver y cambiar qué se decide en un solo lugar: la configuración del equipo.',
+    agentTeamMembers:
+      'Cada miembro con su rol y su plan. Debajo están las invitaciones aún pendientes, como la de la nueva compañera.',
+    agentTeamRoles:
+      'Los miembros trabajan, los administradores además gestionan el equipo. El rol de {{name}} se cambia con un clic; lo dejo como está.',
+    agentTeamShareIntro:
+      'Se comparte por documento. La oferta de Donautal debe llegar a todo el equipo de ventas.',
+    agentTeamShareRecipient:
+      'Pueden recibirla personas, el equipo o un canal. Elijo #{{channel}}.',
+    agentTeamShareSend:
+      'Todos en el canal obtienen acceso, y el canal recibe un mensaje con el enlace.',
+    agentTeamRecapShared: 'Documento compartido · #{{channel}}',
+    agentTeamDone:
+      'Compartido. No ha circulado ningún adjunto, y hay una sola versión en la que trabaja todo el mundo.',
+    agentChapterWorldTitle: 'Cambiar el mundo de la demo',
+    agentChapterWorldSummary:
+      'Los controles de la demo: el mundo en otro idioma, el onboarding como nuevo compañero y el restablecimiento.',
+    agentWorldSceneControls: 'Los controles de la demo',
+    agentWorldSceneOnboarding: 'Iniciar el onboarding',
+    agentWorldSceneReset: 'Restablecer la demo',
+    agentWorldIntro:
+      'Este espacio de trabajo es un mundo de demo que puedes cambiar libremente. Sus controles están siempre aquí.',
+    agentWorldLanguage:
+      'Cada idioma tiene su propio mundo: el alemán con datos alemanes, el inglés con datos ingleses.',
+    agentWorldOnboarding:
+      'Esto inicia el onboarding real como Clara, una nueva compañera en su primer día. Un clic, y ves lo que ven las nuevas incorporaciones.',
+    agentWorldReset:
+      'Todo lo que tú y yo hemos cambiado se queda en este navegador. El restablecimiento recupera el mundo original.',
+    agentWorldConfirm:
+      'La demo pregunta antes de borrar nada. Cancelo: tus cambios se quedan.',
+    agentWorldDone:
+      'Cuando quieras empezar de cero, confirma aquí. La demo se recarga con los datos originales.',
+    agentCommandAgentRequest: 'Iniciar una petición a un agente',
+    agentExampleAgentRequest:
+      'Inicia una petición a un agente: ¿cómo va nuestro embudo?',
+    agentParamAgentRequest: 'la petición después de dos puntos',
+    agentReplyAgentRequest: 'Le pregunto al agente: «{{text}}».',
+    agentSayAgentRequest:
+      'Esta es la respuesta, con los pasos que siguió el agente para llegar a ella.',
+    agentCommandCreateRoutine: 'Crear una rutina',
+    agentExampleCreateRoutine: 'Crea una rutina: Monthly KPIs',
+    agentParamRoutineTemplate: 'qué plantilla',
+    agentReplyCreateRoutine:
+      'Creo la rutina «{{template}}» a partir de su plantilla.',
+    agentSayRoutineCreated:
+      '«{{template}}» está creada y activada. Aquí ves cuándo se ejecuta.',
+    agentCommandShareDocument: 'Compartir un documento',
+    agentExampleShareDocument:
+      'Comparte el documento Q1 2027 OKRs con el canal sales',
+    agentParamShareDocument: 'qué documento',
+    agentParamShareChannel: 'qué canal',
+    agentReplyShareDocument: 'Comparto «{{document}}» con #{{channel}}.',
+    agentSayShared:
+      'Compartido con #{{channel}}. El canal ha recibido un mensaje con el enlace.',
+    agentCommandShowNotifications: 'Mostrar las novedades',
+    agentExampleShowNotifications: 'Muestra mis notificaciones',
+    agentReplyShowNotifications:
+      'Abro tus notificaciones y te muestro lo que no has leído.',
+    agentSayNotifications:
+      'Esto es lo que aún no has visto, lo más reciente primero.',
+    agentChapterDatabasesTitle: 'Bases de datos',
+    agentChapterDatabasesSummary:
+      'La base de datos de candidaturas: encontrada en Drive, un candidato nuevo, una celda cambiada y las mismas filas como tablero.',
+    agentDatabasesSceneOpen: 'Encontrar la base de datos',
+    agentDatabasesSceneAdd: 'Añadir un registro',
+    agentDatabasesSceneEdit: 'Cambiar una celda',
+    agentDatabasesSceneView: 'Otra vista',
+    agentDatabasesIntro:
+      'Una base de datos guarda registros con campos tipados, como una tabla que sabe qué es una fecha o una valoración. Las candidaturas se guardan en una.',
+    agentDatabasesListed:
+      'Las bases de datos están en Drive, aquí en Compartido conmigo. Esta es la de las candidaturas.',
+    agentDatabasesGrid:
+      'Una fila por candidato, una columna por campo. Las columnas tienen tipo: una etapa se elige de una lista, una valoración es un número.',
+    agentDatabasesAdd:
+      'Ha llegado un candidato nuevo: {{name}}. Un registro nuevo empieza por el nombre.',
+    agentDatabasesFields:
+      'Los demás campos se eligen de sus listas, para que nadie escriba una etapa de tres formas distintas.',
+    agentDatabasesRecapAdded: '{{name}} · {{position}} · {{phase}}',
+    agentDatabasesEdit:
+      'La primera llamada fue bien. {{name}} pasa a Screening y la entrevista recibe una valoración.',
+    agentDatabasesRecapEdited: '{{name}} · Screening · valoración 4',
+    agentDatabasesSaved:
+      'Cada celda se guarda en cuanto la dejas. No hay botón Guardar, y un compañero ve el cambio al instante.',
+    agentDatabasesView:
+      'Los mismos registros se pueden ver de otra forma. La vista Pipeline los agrupa por etapa.',
+    agentDatabasesBoard:
+      'Aquí está {{name}}, en la columna de su etapa. Mover una tarjeta cambia también la etapa en la tabla.',
+    agentDatabasesDone:
+      'De vuelta a la tabla. Una sola fuente de verdad, vista como tabla, como tablero o como cronología.',
+    agentCommandAddDatabaseRow: 'Añadir una fila a una base de datos',
+    agentExampleAddDatabaseRow:
+      'Añade una fila a la base de datos Applications: Anna Berger',
+    agentParamDatabase: 'qué base de datos',
+    agentParamDatabaseRow: 'el nombre de la fila después de dos puntos',
+    agentReplyAddDatabaseRow:
+      'Añado «{{name}}» a la base de datos {{database}}.',
+    agentSayAddDatabaseRow:
+      '«{{name}}» es una fila nueva en {{database}}. Ya está guardada.',
+    liveEventsDescription:
+      'Lo que pasa mientras presentas: un compañero escribe, llega un correo, se asigna una tarea.',
+    liveMessage: 'Sophie escribe en #vertrieb',
+    liveEmail: 'Donautal Logistik responde por correo',
+    liveTask: 'Max te asigna una tarea',
+    liveAll: 'Los tres, uno tras otro',
+    liveUnavailable: 'Aún no disponible en esta demo',
+    liveRunning: 'Reproduciendo…',
+    livePlayed: 'Evento en vivo reproducido',
+    liveFailed: 'No se ha podido reproducir el evento en vivo',
+    liveView: 'Ver',
+    aboutTitle: 'Acerca de esta demo',
+    aboutIntro:
+      'Esta demo muestra Macro como el espacio de trabajo de Alpenblick Software GmbH, una empresa ficticia de Viena. Funciona por completo en este navegador: un backend de demo integrado responde a cada petición con datos inventados, y nada sale de la página.',
+    aboutTabOverview: 'Resumen',
+    aboutTabPullRequests: 'Pull requests',
+    aboutTabFlags: 'Feature flags',
+    aboutVersion: 'Versión de la app',
+    aboutUpstream: 'Upstream',
+    aboutUpstreamValue: '{{repo}} main en {{commit}}, {{date}}',
+    aboutPullRequests: 'Pull requests integradas',
+    aboutPullRequestsValue: {
+      one: '{{count}} de {{total}} pull request abierta en upstream',
+      many: '{{count}} de {{total}} pull requests abiertas en upstream',
+      other: '{{count}} de {{total}} pull requests abiertas en upstream',
+    },
+    aboutPullRequestsBreakdown:
+      '{{scripted}} aplicadas tal cual, {{resolved}} con conflictos resueltos, {{skipped}} omitidas',
+    aboutPending: 'Pendiente',
+    aboutPullRequestsPending:
+      'El inventario de pull requests no estaba disponible cuando se compiló esta versión.',
+    aboutFlags: 'Feature flags',
+    aboutFlagsValue: {
+      one: '{{on}} de {{count}} activado',
+      many: '{{on}} de {{count}} activados',
+      other: '{{on}} de {{count}} activados',
+    },
+    aboutStorage: 'Guardado en',
+    aboutStorageIndexedDb: 'IndexedDB en este navegador',
+    aboutStorageLocal: 'Almacenamiento local en este navegador',
+    aboutStorageMemory: 'Solo en memoria, se pierde al recargar',
+    aboutBackend: 'Backend de demo',
+    aboutBackendValue: {
+      one: '{{count}} ruta, {{gaps}} carencias abiertas',
+      many: '{{count}} de rutas, {{gaps}} carencias abiertas',
+      other: '{{count}} rutas, {{gaps}} carencias abiertas',
+    },
+    aboutContent: 'Contenido',
+    aboutContentGerman: 'Alemán',
+    aboutContentEnglish: 'Inglés',
+    aboutFiction:
+      'Todas las empresas, personas y cifras son inventadas. Las notas sobre el RGPD y otras leyes son textos de demo, no asesoramiento jurídico.',
+    aboutIntegrated: 'Integradas',
+    aboutSkipped: 'Omitidas',
+    aboutStatusScripted: 'Aplicada',
+    aboutStatusResolved: 'Conflictos resueltos',
+    aboutStatusSkipped: 'Omitida',
+    aboutFlagsFilter: 'Filtrar flags',
+    aboutFlagsNote:
+      'Las builds de demo deciden cada flag sin PostHog: los nombres que empiezan por enable están activados, los que empiezan por disable están desactivados, con unas pocas excepciones documentadas.',
+    aboutFlagOn: 'Activado',
+    aboutFlagOff: 'Desactivado',
+    aboutNoFlags: 'Ningún flag coincide',
+    voiceStart: 'Iniciar entrada de voz',
+    voiceStop: 'Detener entrada de voz',
+    voiceLoadingLabel: 'Cargando el modelo de voz',
+    voiceLoading: 'Cargando el modelo de voz… {{percent}} %',
+    voiceListening: 'Escuchando…',
+    voiceHearing: 'Te escucho…',
+    voiceLocalNote:
+      'La voz se reconoce en este navegador. Ningún audio sale de la página.',
+    voiceTranscript: 'Transcripción',
+    voiceChooseFolder: 'Elegir carpeta de modelos…',
+    voiceUnsupported:
+      'Este navegador no puede grabar ni reconocer voz localmente.',
+    voiceNoModel:
+      'El modelo de voz aún no está en este dispositivo. Elige la carpeta de modelos.',
+    voiceIncompleteModel:
+      'A la carpeta de modelos le faltan archivos del modelo de voz. Elige una carpeta completa.',
+    voiceMicrophoneDenied:
+      'No se ha permitido el micrófono. Permítelo en el navegador y vuelve a intentarlo.',
+    voiceNoMicrophone: 'No se ha encontrado ningún micrófono.',
+    voiceLoadFailed: 'No se ha podido iniciar el modelo de voz.',
+    voiceEngineFailed: 'La entrada de voz se ha detenido por un error.',
+    voiceLanguage: 'Idioma',
+    voiceLanguageAuto: 'Alemán o inglés',
+    voiceLanguageGerman: 'Alemán',
+    voiceLanguageEnglish: 'Inglés',
+    voiceModel: 'Modelo',
+    voiceModelFast: 'Rápido',
+    voiceModelAccurate: 'Preciso',
+    voiceNarration: 'Leer las respuestas en voz alta',
+    voiceNarrationUnavailable:
+      'No hay ninguna voz instalada en este dispositivo.',
+    webmcpTitle: 'WebMCP',
+    webmcpAvailable: {
+      one: 'Este navegador ofrece WebMCP. Hay {{count}} herramienta registrada para agentes de IA.',
+      many: 'Este navegador ofrece WebMCP. Hay {{count}} de herramientas registradas para agentes de IA.',
+      other:
+        'Este navegador ofrece WebMCP. Hay {{count}} herramientas registradas para agentes de IA.',
+    },
+    agentChapterMailTitle: 'Correo',
+    agentChapterMailSummary:
+      'La bandeja ordenada por importancia, el hilo de un cliente, una respuesta breve escrita y enviada, y el hilo en Enviados.',
+    agentMailSceneInbox: 'La bandeja de entrada',
+    agentMailSceneRead: 'Leer el hilo del cliente',
+    agentMailSceneReply: 'Escribir y enviar una respuesta',
+    agentMailSceneSent: 'La respuesta en Enviados',
+    agentMailIntro:
+      'El correo está en el mismo espacio de trabajo que todo lo demás, así que la petición de un cliente nunca tiene que copiarse a otro sitio.',
+    agentMailInbox:
+      'La bandeja está ordenada por importancia: primero las peticiones de clientes que necesitan respuesta, abajo esperan boletines y notificaciones.',
+    agentMailOpen:
+      'La propuesta para {{company}} tiene un mensaje nuevo. Abro el hilo.',
+    agentMailThread:
+      'Toda la conversación en un solo lugar: nuestra propuesta, las preguntas y la última petición de compras.',
+    agentMailReply: 'Respondo a {{name}} con una respuesta breve.',
+    agentMailSend: 'Una lectura rápida, y sale. Envío la respuesta.',
+    agentMailSent: 'Enviada. El hilo está resuelto y ha salido de la bandeja.',
+    agentMailDone:
+      'En Enviados, el hilo está completo con la respuesta. No se ha copiado nada ni ha circulado ningún adjunto.',
+    agentMailRecapSent: 'Respuesta enviada a {{name}} · {{subject}}',
+    agentChapterChannelsTitle: 'Canales',
+    agentChapterChannelsSummary:
+      'El canal de ventas: leer una pregunta abierta, responderla, reaccionar con un pulgar arriba y responder en un hilo.',
+    agentChannelsSceneOpen: 'Encontrar el canal de ventas',
+    agentChannelsSceneRead: 'Leer la pregunta abierta',
+    agentChannelsScenePost: 'Publicar un mensaje',
+    agentChannelsSceneReact: 'Reaccionar a un mensaje',
+    agentChannelsSceneThread: 'Responder en un hilo',
+    agentChannelsIntro:
+      'Los canales sustituyen al ping-pong de correos internos. Todo lo que trata de un tema está en un lugar que todo el equipo puede leer.',
+    agentChannelsList:
+      'El canal «{{channel}}» es donde se coordinan ventas y éxito del cliente. Lo abro.',
+    agentChannelsQuestion:
+      'Aquí un compañero espera una decisión. Como está escrito en el canal, nadie tiene que preguntar dos veces.',
+    agentChannelsPost: 'Doy la decisión en dos frases, en el mismo canal.',
+    agentChannelsSend: 'Intro envía el mensaje, como en cualquier chat.',
+    agentChannelsPosted:
+      'La respuesta es visible para todos los miembros del canal, ahora y más adelante.',
+    agentChannelsRecapPosted: 'Mensaje publicado en #{{channel}}',
+    agentChannelsReact:
+      'Para una confirmación breve basta una reacción. Señalo la pregunta.',
+    agentChannelsReacted:
+      'Un clic en lugar de un mensaje aparte mantiene el canal tranquilo.',
+    agentChannelsRecapReacted: 'Reacción con un pulgar arriba',
+    agentChannelsThread:
+      'Los detalles que solo afectan a unas pocas personas van en un hilo. Abro el de la cita de la demo.',
+    agentChannelsThreadReply: 'Mi respuesta va al hilo, no al canal principal.',
+    agentChannelsThreadDone:
+      'El hilo mantiene unida la conversación sobre la cita, y el canal sigue ordenado.',
+    agentChannelsRecapThread: 'Respuesta en el hilo',
+    agentChapterCalendarTitle: 'Calendario',
+    agentChapterCalendarSummary:
+      'Una reunión con un contacto de un cliente la semana que viene: crear el evento con un invitado y encontrarlo en la semana.',
+    agentCalendarSceneOpen: 'La semana de un vistazo',
+    agentCalendarSceneCreate: 'Crear el evento',
+    agentCalendarSceneShow: 'Encontrarlo en la semana',
+    agentCalendarIntro:
+      'El calendario está junto al correo y las tareas. Una reunión con un cliente se crea en el mismo lugar donde está la oferta.',
+    agentCalendarWeek:
+      'Esta es la semana actual. Lo que falta para la semana que viene es la reunión sobre la oferta.',
+    agentCalendarNew: 'Creo un evento nuevo.',
+    agentCalendarTitle:
+      'El título indica el cliente y el motivo, para que todo el equipo lo sitúe de un vistazo.',
+    agentCalendarWhen:
+      '{{day}}, desde las {{time}}: elijo el día y las horas como lo harías tú en el formulario del evento.',
+    agentCalendarGuest:
+      '{{name}} recibe la invitación por correo y ve la cita en su propio calendario. La dirección viene del último correo del cliente.',
+    agentCalendarCreate: 'Un clic en Crear evento envía la invitación.',
+    agentCalendarCreated:
+      'El evento está guardado y la invitación va de camino.',
+    agentCalendarShow:
+      'Para comprobarlo, paso a la semana que viene. El evento está en la cuadrícula.',
+    agentCalendarDone:
+      'No hubo que copiar nada en una segunda herramienta: la cita, el invitado y el hilo del cliente siguen juntos.',
+    agentCalendarRecap: 'Evento creado · {{title}} · {{day}}',
+    agentReplayRecap:
+      'De una ejecución anterior, no creado dos veces · {{item}}',
+    agentCalendarAgain:
+      'Esta reunión ya está en el calendario para el {{day}}, de una ejecución anterior. No la creo dos veces.',
+    agentChannelsPostAgain:
+      'Mi respuesta ya está en el canal de una ejecución anterior. No la publico dos veces.',
+    agentChannelsReactAgain:
+      'Mi pulgar arriba ya está en el mensaje de una ejecución anterior. El mismo botón lo quitaría, así que lo dejo.',
+    agentChannelsThreadAgain:
+      'Este hilo ya tiene mi respuesta de una ejecución anterior. Lo dejo así.',
+    agentRoutinesAgain:
+      '«{{name}}» ya existe de una ejecución anterior. No creo una segunda: la abro y la vuelvo a ejecutar.',
+    agentTeamShareAgain:
+      '#{{channel}} ya recibió este documento en una ejecución anterior: aquí está el mensaje con el enlace. No comparto nada dos veces.',
+    agentDocsWriteAgain:
+      'Esta línea ya está en el documento de una ejecución anterior. No la escribo dos veces.',
+    agentDocsCommentAgain:
+      'Mi comentario ya está en la conversación de una ejecución anterior. No lo envío dos veces.',
+    agentMailReplyAgain:
+      '{{name}} ya tiene mi respuesta de una ejecución anterior. No la envío dos veces.',
+    agentHomeCreateAgain:
+      'Esta tarea ya está en la lista de una ejecución anterior. No la creo dos veces.',
+    agentCrmNoteAgain:
+      'Mi nota ya está en el cliente de una ejecución anterior. No la escribo dos veces.',
+    agentAgentsAskAgain:
+      'El asistente ya respondió a esta petición sobre {{customer}} en una ejecución anterior. No pregunto dos veces: aquí está la respuesta.',
+    fintaroBookAgain:
+      '«{{title}}» ya está en el calendario de una ejecución anterior. No la reservo dos veces.',
+    fintaroOfferAgain:
+      '{{company}} ya tiene mi oferta de una ejecución anterior. No la envío dos veces.',
+    agentChapterAiTitle: 'Asistente de IA',
+    agentChapterAiSummary:
+      'Preguntar al asistente por el acta del jour fixe y ver cómo llega el resumen en directo.',
+    agentAiSceneOpen: 'Abrir el acta',
+    agentAiSceneAsk: 'Preguntar al asistente',
+    agentAiSceneAnswer: 'La respuesta en directo',
+    agentAiIntro:
+      'El asistente conoce tus documentos, correos y citas. En lugar de leer el acta yo mismo, le pido que nombre los puntos clave.',
+    agentAiOpen: 'Abro «{{name}}».',
+    agentAiAsk:
+      'El botón Preguntar en la cabecera del documento inicia una conversación. El documento se adjunta enseguida como fuente.',
+    agentAiPrompt: 'Mi pregunta: un resumen en tres frases.',
+    agentAiSend: 'Envío la pregunta.',
+    agentAiStreaming:
+      'La respuesta llega palabra a palabra. El asistente lee el documento, muestra lo que ha leído y cita su fuente al final.',
+    agentAiDone:
+      'Los puntos pendientes y sus responsables aparecen justo debajo, así que el seguimiento de la reunión apenas lleva tiempo.',
+    agentAiRecap: 'Resumen creado · {{name}}',
+    agentCommandReplyMail: 'Responder al correo de un cliente',
+    agentExampleReplyMail: 'Responde al correo de Donautal',
+    agentParamReplyCompany: '¿Qué cliente escribió?',
+    agentParamReplyText: '¿Qué debe decir la respuesta?',
+    agentReplyReplyMail:
+      'Abro el correo de {{company}}, escribo una respuesta breve y la envío.',
+    agentSayReplyMailRead:
+      'Este es el último hilo de {{company}}. Lo respondo aquí mismo.',
+    agentSayReplyMailDone:
+      'La respuesta a {{name}} está enviada y el hilo está en Enviados.',
+    agentCommandPostChannel: 'Publicar en un canal',
+    agentExamplePostChannel:
+      'Publica en el canal de ventas: la oferta ha salido',
+    agentParamPostChannel: '¿Qué canal?',
+    agentParamPostText: '¿Qué debe decir el mensaje?',
+    agentReplyPostChannel: 'Publico «{{text}}» en #{{channel}}.',
+    agentSayPostChannel:
+      'El mensaje está en #{{channel}}, visible para todos en el canal.',
+    agentCommandCreateEvent: 'Crear un evento',
+    agentExampleCreateEvent: 'Crea un evento con Donautal la semana que viene',
+    agentParamEventGuest: '¿Qué cliente hay que invitar?',
+    agentParamEventDate: '¿Qué día?',
+    agentParamEventTitle: '¿Cómo se llama el evento?',
+    agentReplyCreateEvent:
+      'Creo el evento para el {{day}} a las 10:00 y lo muestro en el calendario.',
+    agentSayCreateEvent:
+      'El evento para el {{day}} está creado y la invitación enviada.',
+    agentCommandAskAi: 'Preguntar al asistente de IA',
+    agentExampleAskAi: 'Pide a la IA que resuma el acta del jour fixe',
+    agentParamAiDocument: '¿Sobre qué documento?',
+    agentParamAiQuestion: '¿Qué debe responder el asistente?',
+    agentReplyAskAi: 'Abro «{{name}}» y le pregunto al asistente sobre él.',
+    agentSayAskAi:
+      'Esta es la respuesta del asistente, con su fuente citada al final.',
+    webmcpUnavailable: {
+      one: 'Este navegador aún no tiene WebMCP. {{count}} herramienta funciona de todos modos en el inspector de herramientas.',
+      many: 'Este navegador aún no tiene WebMCP. {{count}} de herramientas funcionan de todos modos en el inspector de herramientas.',
+      other:
+        'Este navegador aún no tiene WebMCP. {{count}} herramientas funcionan de todos modos en el inspector de herramientas.',
+    },
+    webmcpSomeRefused: {
+      one: 'El navegador rechazó {{count}} herramienta.',
+      many: 'El navegador rechazó {{count}} de herramientas.',
+      other: 'El navegador rechazó {{count}} herramientas.',
+    },
+    webmcpOpenInspector: 'Inspector de herramientas',
+    webmcpOpenInspectorDescription:
+      'Mira lo que pueden hacer aquí los agentes de IA y ejecuta tú mismo una herramienta',
+    webmcpInspectorTitle: 'Herramientas WebMCP',
+    webmcpInspectorDescription:
+      'Lo que esta página ofrece a los agentes de IA del navegador: herramientas que leen el espacio de trabajo y herramientas que el agente en vivo ejecuta en pantalla. Ejecuta una para ver qué recibe un agente.',
+    webmcpTabTools: 'Herramientas',
+    webmcpTabCalls: 'Llamadas',
+    webmcpTabHowTo: 'Activar en Chrome',
+    webmcpKindRead: 'Lee',
+    webmcpKindAction: 'Actúa',
+    webmcpConfirms: 'Pregunta antes',
+    webmcpSchema: 'Esquema de entrada',
+    webmcpArguments: 'Argumentos (JSON)',
+    webmcpInvalidJson:
+      'Los argumentos deben ser un objeto JSON, p. ej. {"query": "Donautal"}.',
+    webmcpRun: 'Ejecutar herramienta',
+    webmcpRunning: 'Ejecutando…',
+    webmcpResult: 'Resultado',
+    webmcpResultFailed: 'Resultado (no realizado)',
+    webmcpNoCalls: 'Aún no se ha llamado a ninguna herramienta.',
+    webmcpCallFromAgent: 'Agente del navegador',
+    webmcpCallFromInspector: 'Inspector',
+    webmcpStatusRunning: 'En curso',
+    webmcpStatusDone: 'Hecho',
+    webmcpStatusFailed: 'No realizado',
+    webmcpHowToIntro:
+      'WebMCP es una propuesta de estándar web: una página ofrece herramientas y un agente de IA del navegador las llama en lugar de adivinar su camino por la pantalla. Chrome lo incluye desde la versión 149 y Edge desde la versión 150, en origin trial y tras un flag. Firefox y Safari aún no lo tienen.',
+    webmcpHowToStep1: 'En Chrome, abre chrome://flags/#enable-webmcp-testing.',
+    webmcpHowToStep2: 'Pon el flag en Enabled y reinicia Chrome.',
+    webmcpHowToStep3:
+      'Recarga esta página. Los controles de la demo mostrarán cuántas herramientas hay registradas.',
+    webmcpHowToStep4:
+      'Abre DevTools, luego Application y luego WebMCP para ver las herramientas y ejecutar una, o deja que las use un agente del navegador.',
+    webmcpHowToNote:
+      'Las herramientas solo leen y cambian los datos de demo de este navegador. Nada sale de la página.',
+    webmcpConfirmTitle: '¿Permitir que el agente de IA haga esto?',
+    webmcpConfirmBody: 'Un agente de IA ha pedido a esta página: {{action}}',
+    webmcpConfirmDemoNote: 'Solo datos de demo: no se envía nada de verdad.',
+    webmcpConfirmAllow: 'Permitir',
+    webmcpConfirmDecline: 'Rechazar',
+    fintaroRole: 'Becario de IA',
+    fintaroAiLabel: 'IA',
+    fintaroPanelDescription:
+      '{{name}} es un becario de IA en formación. Dile qué debe mostrar o hacer, o enséñale abajo una tarea una vez y la repetirá con su propio cursor. Todo funciona sin conexión en este navegador.',
+    fintaroCursorTag: '{{name}} · IA',
+    fintaroPhraseGreeting:
+      'Hola, soy {{name}}, un becario de IA. Enséñame una tarea una vez y la repetiré. Solo trabajo con los datos de demo de este navegador.',
+    fintaroPhraseLearning:
+      'Estoy mirando. Enséñame la tarea una vez, paso a paso.',
+    fintaroPhraseMyTurn: 'Ahora me toca a mí: repito lo que he aprendido.',
+    fintaroPhraseLearned: 'Aprendido. {{name}} ya puede repetir esta tarea.',
+    fintaroPhraseDone:
+      'Hecho. Revisa mi trabajo, por favor: soy una IA y todavía estoy aprendiendo.',
+    fintaroPhraseStuck:
+      'Me he atascado en este paso. Enséñamelo una vez más, por favor.',
+    fintaroTrainTitle: 'Entrenar a {{name}}',
+    fintaroTrainDescription:
+      'Enseña una tarea una vez en la app. {{name}} observa tus clics y lo que escribes, y luego la repite con su propio cursor. La lección se queda en este navegador.',
+    fintaroTrainNameLabel: '¿Qué estás enseñando?',
+    fintaroTrainNamePlaceholder: 'Por ejemplo: redactar una oferta',
+    fintaroTrainStart: 'Empezar a enseñar',
+    fintaroTrainDefaultName: 'Tarea {{number}}',
+    fintaroTrainLessons: 'Lo que ha aprendido {{name}}',
+    fintaroTrainNone:
+      'Todavía nada. Empieza con una tarea corta de tres a seis pasos.',
+    fintaroTrainSteps: {
+      one: '{{count}} paso',
+      many: '{{count}} de pasos',
+      other: '{{count}} pasos',
+    },
+    fintaroTrainReplay: 'Repetir',
+    fintaroTrainReplayLabel: 'Que {{name}} repita «{{lesson}}»',
+    fintaroTrainForget: 'Olvidar',
+    fintaroTrainForgetLabel: 'Que {{name}} olvide «{{lesson}}»',
+    fintaroTrainSkipped: {
+      one: '{{count}} acción no se ha podido aprender y se ha omitido.',
+      many: '{{count}} de acciones no se han podido aprender y se han omitido.',
+      other: '{{count}} acciones no se han podido aprender y se han omitido.',
+    },
+    fintaroRecorderLabel: '{{name}} está mirando',
+    fintaroRecorderSteps: {
+      one: '{{count}} paso visto',
+      many: '{{count}} de pasos vistos',
+      other: '{{count}} pasos vistos',
+    },
+    fintaroRecorderDone: 'Hecho',
+    fintaroRecorderCancel: 'Cancelar',
+    fintaroReplayTitle: 'Repitiendo: {{lesson}}',
+    fintaroReplayIntro: 'Repito «{{lesson}}» como me lo enseñaste.',
+    fintaroReplayClick: 'Hago clic en «{{name}}».',
+    fintaroReplayType: 'Escribo: {{text}}',
+    fintaroReplayPress: 'Pulso {{key}}.',
+    fintaroReplayGo: 'Vuelvo al punto de partida.',
+    fintaroReplayDone: {
+      one: '{{count}} paso repetido.',
+      many: '{{count}} de pasos repetidos.',
+      other: '{{count}} pasos repetidos.',
+    },
+    fintaroChapterOfferTitle: 'Fintaro aprende: redactar una oferta',
+    fintaroChapterOfferSummary:
+      'Un becario de IA mira una oferta que redactaste y escribe la siguiente con bloques de texto preparados.',
+    fintaroOfferSceneMeet: 'Conoce al becario de IA',
+    fintaroOfferSceneShow: 'Tu ejemplo',
+    fintaroOfferSceneWrite: 'Fintaro redacta la oferta',
+    fintaroOfferSceneCheck: 'Revisar el resultado',
+    fintaroOfferMeet:
+      'Piensa en un aprendiz: enseñas una tarea una vez, {{name}} la repite y tú la revisas. Empezamos con las ofertas.',
+    fintaroOfferShow:
+      'Así redactaste la oferta para {{company}}: un saludo, las partidas con su precio y las condiciones.',
+    fintaroOfferShown: 'He mirado la estructura y la recuerdo.',
+    fintaroOfferWrite: 'La siguiente oferta es para {{company}}.',
+    fintaroOfferBlocks:
+      'Uso bloques de texto preparados y el precio del embudo. Un modelo de IA local, si cargas uno, podría redactarla con más libertad.',
+    fintaroOfferSend:
+      'La envío ahora. La próxima vez aún puedes cambiar la redacción.',
+    fintaroOfferGreeting: 'Hola, {{name}}:',
+    fintaroOfferBody:
+      'gracias por su tiempo. Como acordamos, nuestra oferta para {{company}}: paquete anual de planificación de servicio técnico y mantenimiento, 70 usuarios en el plan Business, {{price}} netos al año.',
+    fintaroOfferTerms:
+      'Duración de 36 meses, válida hasta el 18 de diciembre de 2026. Con mucho gusto le presentamos la oferta en una llamada.',
+    fintaroOfferRecap: 'Oferta enviada · {{company}} · {{price}} al año',
+    fintaroOfferChecked: 'La oferta está en el hilo y en Enviados.',
+    fintaroChapterMailTitle: 'Fintaro aprende: ordenar la bandeja de entrada',
+    fintaroChapterMailSummary:
+      'Tú archivas un correo rutinario, el becario de IA lo repite y te deja a ti los correos de clientes.',
+    fintaroMailSceneMeet: 'La bandeja de entrada',
+    fintaroMailSceneShow: 'Tu ejemplo',
+    fintaroMailSceneRepeat: 'Fintaro ordena',
+    fintaroMailSceneCheck: 'Revisar el resultado',
+    fintaroMailMeet:
+      '{{name}} aprende a mantener ordenada tu bandeja de entrada. Primero, un vistazo a la bandeja.',
+    fintaroMailSignal:
+      '«{{tab}}» muestra correos de personas que esperan una respuesta. Entre ellos hay notificaciones que nadie tiene que responder.',
+    fintaroMailShow:
+      'Tú archivas los correos rutinarios. Este es «{{subject}}»: no necesita respuesta, así que lo marcas como hecho.',
+    fintaroMailShown:
+      'Marcado como hecho. Me he fijado en qué tipo de correo era.',
+    fintaroMailRepeat:
+      'El mismo tipo de correo: «{{subject}}». Lo marco como hecho. Los correos de clientes quedan intactos.',
+    fintaroMailRecap: {
+      one: '{{count}} correo rutinario archivado',
+      many: '{{count}} de correos rutinarios archivados',
+      other: '{{count}} correos rutinarios archivados',
+    },
+    fintaroMailChecked:
+      'Los correos rutinarios están fuera de en medio; los de clientes te esperan.',
+    fintaroMailTidy:
+      'No quedan correos rutinarios por ordenar. La bandeja está en orden.',
+    fintaroChapterBookTitle: 'Fintaro aprende: reservar una reunión',
+    fintaroChapterBookSummary:
+      'El becario de IA lee qué reunión pide un cliente y la reserva en el calendario.',
+    fintaroBookSceneRead: 'Leer la petición',
+    fintaroBookSceneBook: 'Fintaro reserva',
+    fintaroBookSceneCheck: 'Revisar el resultado',
+    fintaroBookMeet:
+      '{{name}} aprende a reservar reuniones. Primero lee lo que pide el cliente.',
+    fintaroBookRead:
+      '{{company}} quiere una presentación. Lo anoto y la reservo en el calendario.',
+    fintaroBookDo:
+      'Creo el evento «{{title}}» con el propio diálogo del calendario.',
+    fintaroBookDetails:
+      'El calendario completa el resto. Aún puedes mover la hora más adelante.',
+    fintaroBookRecap: 'Reunión reservada · {{title}}',
+    fintaroBookChecked: 'La reunión está en el calendario.',
+    fintaroCommandIntroduce: 'Presentar al becario de IA',
+    fintaroCommandTrain: 'Explicar cómo entrenar al becario de IA',
+    fintaroCommandReplay: 'Repetir una tarea aprendida',
+    fintaroCommandOffer: 'Que el becario de IA redacte una oferta',
+    fintaroCommandInbox: 'Que el becario de IA ordene la bandeja de entrada',
+    fintaroCommandBooking: 'Que el becario de IA reserve una reunión',
+    fintaroExampleIntroduce: '¿Quién eres?',
+    fintaroExampleTrain: '¿Cómo entreno a Fintaro?',
+    fintaroExampleReplay: 'Fintaro, repite lo que te enseñé',
+    fintaroExampleOffer: 'Fintaro, redacta una oferta',
+    fintaroExampleInbox: 'Fintaro, ordena mi bandeja de entrada',
+    fintaroExampleBooking: 'Fintaro, reserva una reunión',
+    fintaroParamLesson: 'Tarea aprendida',
+    fintaroReplyIntroduce: 'Soy un becario de IA. Así es como trabajo.',
+    fintaroReplyTrain:
+      'Abre el panel Agente en vivo e inicia allí «Entrenar a {{name}}»: enseña una tarea una vez y luego la repito.',
+    fintaroReplyReplay: 'Repito «{{lesson}}».',
+    fintaroReplyNoLesson:
+      '{{name}} todavía no ha aprendido ninguna tarea. Inicia «Entrenar a {{name}}» en el panel Agente en vivo y enséñale una.',
+    fintaroReplyChapter: 'Con gusto: {{chapter}}.',
+    agentChapterKeysTitle: 'Atajos de teclado',
+    agentChapterKeysSummary:
+      'Los atajos más importantes de la app, pulsados uno a uno: buscar y crear, moverse, organizar la vista.',
+    agentKeysSceneFind: 'Buscar y crear',
+    agentKeysSceneNavigate: 'Moverse',
+    agentKeysSceneView: 'Organizar la vista',
+    agentKeysIntro:
+      'Estos son los atajos propios de la app. Pulso cada uno de verdad, para que veas lo que hace.',
+    agentKeysIntroTouch:
+      'Un teléfono no tiene teclado, así que solo muestro las teclas. En un ordenador funcionan así.',
+    agentKeysNavigate:
+      'Pulsa G y luego una letra, y saltas a una parte de la app.',
+    agentKeysView:
+      'Unos cuantos más para la vista en sí: la navegación, la lista de atajos, la configuración y un segundo panel.',
+    agentKeysRecap: {
+      one: '{{count}} atajo mostrado',
+      many: '{{count}} de atajos mostrados',
+      other: '{{count}} atajos mostrados',
+    },
+    agentKeysDone: 'Esa es la lista. Di «Practicar atajos» y te toca a ti.',
+    agentKeysDoneTouch:
+      'Para practicar hace falta un teclado: pruébalos en un ordenador.',
+    keysAgentKeysLabel: 'Atajo',
+    keysThen: 'luego',
+    keysShowCommandMenu:
+      'El menú de comandos encuentra cualquier cosa y ejecuta cualquier comando desde un solo lugar.',
+    keysShowSearch: 'Esto abre la búsqueda en todo el espacio de trabajo.',
+    keysShowCreate:
+      'Esto abre el menú para crear algo nuevo: una tarea, un documento, un correo.',
+    keysShowGoHome: 'Y de vuelta a Inicio.',
+    keysShowGoTasks: 'Directo a Tareas.',
+    keysShowGoMail: 'Directo al correo.',
+    keysShowGoCalendar: 'Directo al calendario.',
+    keysShowGoChannels: 'Directo a los canales.',
+    keysShowGoFiles: 'Directo a los archivos.',
+    keysShowToggleNavigation:
+      'Esto oculta la navegación, para que el contenido tenga más espacio.',
+    keysShowToggleNavigationBack:
+      'El mismo atajo vuelve a mostrar la navegación.',
+    keysShowShortcuts: 'La lista de todos los atajos está a una tecla.',
+    keysShowSettings: 'Esto abre la configuración.',
+    keysShowNewPane:
+      'Esto divide la vista: se abre un segundo panel junto al primero.',
+    keysShowClosePane: 'Y esto vuelve a cerrar el segundo panel.',
+    keysPromptCommandMenu: 'Abrir el menú de comandos',
+    keysPromptSearch: 'Abrir la búsqueda',
+    keysPromptCreate: 'Crear algo nuevo',
+    keysPromptGoHome: 'Ir a Inicio',
+    keysPromptGoTasks: 'Ir a Tareas',
+    keysPromptGoMail: 'Ir al correo',
+    keysPromptGoCalendar: 'Ir al calendario',
+    keysPromptGoChannels: 'Ir a los canales',
+    keysPromptGoFiles: 'Ir a los archivos',
+    keysPromptToggleNavigation: 'Ocultar la navegación',
+    keysPromptShortcuts: 'Mostrar la lista de atajos',
+    keysPromptSettings: 'Abrir la configuración',
+    keysPromptNewPane: 'Abrir un segundo panel',
+    keysPromptClosePane: 'Cerrar el segundo panel',
+    keysPracticeLabel: 'Práctica de teclado',
+    keysPracticeYourTurn: 'Te toca',
+    keysPracticeProgress: '{{done}}/{{total}}',
+    keysPracticeRight: '¡Correcto!',
+    keysPracticeWrong: 'No exactamente. Has pulsado:',
+    keysPracticeWaitingNext: 'Y la siguiente tecla …',
+    keysPracticeHintIs: 'El atajo:',
+    keysPracticeHint: 'Pista',
+    keysPracticeSkip: 'Saltar',
+    keysPracticeStop: 'Parar',
+    keysPracticeSummaryTitle: 'Hecho',
+    keysPracticeSummary:
+      '{{correct}} de {{total}} correctos, {{firstTry}} al primer intento.',
+    keysPracticeSummarySkipped: {
+      one: '{{count}} saltado',
+      many: '{{count}} de saltados',
+      other: '{{count}} saltados',
+    },
+    keysPracticeSummaryRetry: 'Para volver a intentar:',
+    keysPracticeAgain: 'Practicar otra vez',
+    keysPracticeClose: 'Cerrar',
+    keysPanelTitle: 'Atajos de teclado',
+    keysPanelDescription:
+      'Mira cómo el agente pulsa los atajos más importantes de la app, o pruébalos tú mismo. No se registra ni se envía nada; tu progreso se queda en este navegador.',
+    keysPanelShow: 'Mostrar atajos',
+    keysPanelShowHint: 'El agente pulsa cada uno y muestra el resultado.',
+    keysPanelShowTouchHint: 'El agente muestra las teclas y dice lo que hacen.',
+    keysPanelPractice: 'Practicar atajos',
+    keysPanelPracticeHint: 'El agente nombra un atajo y tú lo pulsas.',
+    keysPanelPracticeTouchHint:
+      'Necesita un teclado: abre la demo en un ordenador.',
+    keysPanelKnown: {
+      one: '{{count}} de {{total}} atajos dominado',
+      many: '{{count}} de {{total}} atajos dominados',
+      other: '{{count}} de {{total}} atajos dominados',
+    },
+    keysPanelForget: 'Borrar el progreso',
+    agentCommandShowShortcuts: 'Mostrar los atajos de teclado',
+    agentExampleShortcuts: 'Muestra los atajos de teclado',
+    agentReplyShortcuts: 'Pulso por ti los atajos más importantes.',
+    agentReplyShortcutsTouch:
+      'Muestro los atajos más importantes. Un teléfono no tiene teclado, así que solo muestro las teclas.',
+    agentCommandPracticeShortcuts: 'Practicar atajos de teclado',
+    agentExamplePractice: 'Practicar atajos',
+    agentReplyPractice: 'Te toca: yo nombro un atajo y tú lo pulsas.',
+    agentSayPractice:
+      'Pulsa el atajo que nombro. La barra tiene una pista y Saltar por si los necesitas.',
+    agentReplyPracticeTouch:
+      'Para practicar hace falta un teclado. En un teléfono solo puedo mostrar los atajos.',
+    agentReplyPracticeEmpty:
+      'En este momento la app no ofrece ninguno de estos atajos en esta página.',
+  },
+  agentComposer: {
+    messageAgent: 'Escribe al agente',
+  },
+  brandingStudio: {
+    sectionGallery: 'Ajustes predefinidos y temas',
+    sectionContrast: 'Contraste',
+    applyBrand: 'Aplicar {{name}}',
+    phoneContrast: 'Comprobación de contraste',
+  },
+  calendar: {
+    guestSummaryEmpty: 'Añadir invitados',
+    composerTitle: 'Título',
+    newEvent: 'Nuevo evento',
+    createEvent: 'Crear evento',
+    addGuests: 'Añadir personas',
+    guests: 'Invitados',
+  },
+  drive: {
+    myDrive: 'Mi unidad',
+    sharedWithMe: 'Compartido conmigo',
+  },
+  home: {
+    setupAction: 'Conectar herramientas',
+    setupSecondaryAction: 'Invitar al equipo',
+  },
+  routinesList: {
+    create: 'Crear rutina',
+    listLabel: 'Rutinas',
+  },
+  settingsAppearance: {
+    modeSystem: 'Sistema',
+    modeLight: 'Claro',
+    modeDark: 'Oscuro',
+  },
+  teamMembers: {
+    admin: 'Admin',
+    settingsFor: 'Configuración de {{name}}',
+  },
+  demoSettings: {
+    title: 'Adaptar la demo',
+    subtitle: 'Elige qué muestra esta demo.',
+    hiddenCount: {
+      one: '{{count}} elemento oculto',
+      many: '{{count}} de elementos ocultos',
+      other: '{{count}} elementos ocultos',
+    },
+    nothingHidden: 'Se muestra todo, como en la app original',
+    preset: 'Ajuste predefinido',
+    presetOwn: 'Selección propia',
+    parts: 'Elementos individuales',
+    search: 'Buscar elementos',
+    searchEmpty: 'Ningún elemento coincide con «{{query}}».',
+    reset: 'Restablecer el original',
+    copyLink: 'Copiar enlace',
+    copyLinkHint:
+      'Abre la demo con esta selección, sin los controles de la demo',
+    linkCopied: 'Enlace copiado',
+    linkCopyFailed: 'No se ha podido copiar el enlace',
+    needsReload: 'Recarga la página',
+    reloading: 'Recargando para aplicar el cambio…',
+    savePreset: 'Guardar como ajuste predefinido',
+    renamePreset: 'Cambiar nombre del ajuste',
+    deletePreset: 'Eliminar ajuste',
+    presetName: 'Nombre del ajuste',
+    save: 'Guardar',
+    cancel: 'Cancelar',
+    groupStart: 'Página de inicio',
+    groupNavigation: 'Navegación',
+    groupAi: 'IA',
+    groupIntegrations: 'Integraciones',
+    groupDemo: 'Herramientas de la demo',
+    presetOriginal: 'Todo (original)',
+    presetOriginalHint: 'La app tal cual, sin nada oculto.',
+    presetSales: 'Ventas',
+    presetSalesHint:
+      'CRM, correo, calendario y reservas; sin áreas para desarrolladores.',
+    presetCommunication: 'Comunicación',
+    presetCommunicationHint: 'Correo, chat y calendario.',
+    presetMinimal: 'Mínimo',
+    presetMinimalHint:
+      'Toda la app sin conectores, tutoriales, onboarding ni avisos para mejorar el plan.',
+    connectTools: 'Tarjeta «Conecta tus herramientas»',
+    connectToolsHint:
+      'La tarjeta de la página de inicio que lleva a las integraciones.',
+    inviteTeam: 'Invitar al equipo',
+    inviteTeamHint:
+      'La invitación de la tarjeta de inicio y el comando para enviar invitaciones.',
+    tutorialVideos: 'Vídeos tutoriales',
+    tutorialVideosHint:
+      'La entrada «Ver tutorial» en la parte superior de cada lista.',
+    viewTours: 'Recorridos de funciones',
+    viewToursHint:
+      '«Recorrer esta vista» en el menú de ayuda y el recorrido de cada vista.',
+    setupPrompts: 'Avisos de configuración',
+    setupPromptsHint:
+      'Tarjetas que piden conectar calendarios o repositorios o sugieren rutinas.',
+    downloadApp: 'Descargar la app',
+    downloadAppHint:
+      'El botón de descarga de la barra lateral y la página Descargas de la configuración.',
+    billing: 'Facturación y mejoras de plan',
+    billingHint:
+      'Facturación y Uso en la configuración, y el diálogo para mejorar el plan.',
+    mail: 'Correo',
+    mailHint:
+      'La bandeja de entrada, la redacción de correos y la configuración del correo.',
+    calendar: 'Calendario',
+    calendarHint: 'El calendario y su configuración.',
+    tasks: 'Tareas',
+    tasksHint: 'Tareas, proyectos y registro de tiempo.',
+    drive: 'Drive',
+    driveHint: 'Documentos, carpetas y creación de archivos.',
+    databases: 'Bases de datos',
+    databasesHint: 'Crear y abrir bases de datos.',
+    channels: 'Chat y canales',
+    channelsHint: 'Canales y mensajes directos.',
+    crm: 'CRM',
+    crmHint: 'Clientes, el embudo de ventas y la configuración del CRM.',
+    agents: 'Agentes',
+    agentsHint:
+      'El área de agentes, la creación de agentes y su configuración.',
+    routines: 'Rutinas',
+    routinesHint: 'Las rutinas, sus sugerencias y la creación de una.',
+    notifications: 'Notificaciones',
+    notificationsHint: 'El área de notificaciones de la navegación.',
+    scheduling: 'Programación de citas',
+    schedulingHint: 'Los enlaces de reserva y sus páginas.',
+    calls: 'Llamadas',
+    callsHint: 'El área de llamadas y el inicio de una llamada.',
+    forYou: 'Para ti y prioridades',
+    forYouHint: 'La página Para ti y las prioridades de la página de inicio.',
+    contracts: 'Contratos',
+    contractsHint: 'El área de contratos.',
+    passwords: 'Contraseñas',
+    passwordsHint: 'La bóveda de contraseñas.',
+    reviews: 'Revisiones de código',
+    reviewsHint: 'Revisiones de pull requests, para equipos de software.',
+    activity: 'Actividad',
+    activityHint: 'El feed de actividad.',
+    external: 'Chats externos',
+    externalHint: 'Mensajerías vinculadas.',
+    favorites: 'Favoritos',
+    favoritesHint: 'Los favoritos de la barra lateral.',
+    recents: 'Usados recientemente',
+    recentsHint: 'Los elementos usados recientemente en la barra lateral.',
+    homeComposer: 'Asistente en la página de inicio',
+    homeComposerHint: 'El campo del asistente de IA en la página de inicio.',
+    modelPicker: 'Selector de modelo y agente',
+    modelPickerHint:
+      'La elección del modelo de IA y del agente en el campo del asistente.',
+    voiceInput: 'Entrada de voz',
+    voiceInputHint: 'El micrófono del campo del asistente.',
+    aiEntries: 'Botones de IA',
+    aiEntriesHint:
+      'Los botones «Chat» que preguntan al asistente por un elemento.',
+    integrationsSettings: 'Integraciones en la configuración',
+    integrationsSettingsHint:
+      'Conectores y apps conectadas en la configuración.',
+    importCards: 'Tarjetas de importación',
+    importCardsHint:
+      'Las tarjetas que ofrecen importar desde otras herramientas, y las importaciones en curso.',
+    demoAgent: 'Agente en vivo',
+    demoAgentHint:
+      'El agente de IA que muestra la app, y sus herramientas para otros agentes de IA.',
+    demoStudio: 'Branding Studio',
+    demoStudioHint: 'El Branding Studio y sus puntos de acceso.',
+    demoBookingSimulator: 'Simulador de páginas de reserva',
+    demoBookingSimulatorHint: 'El simulador de las páginas de reserva.',
+    demoWebmcp: 'WebMCP',
+    demoWebmcpHint:
+      'El espacio de trabajo como herramientas para agentes de IA en el navegador.',
+    demoStartDialog: 'Diálogo de inicio',
+    demoStartDialogHint:
+      'La bienvenida que pregunta cómo debe empezar la demo.',
+  },
+  bookingDemo: {
+    providerGoogle: 'Google',
+    providerOutlook: 'Microsoft Outlook',
+    syncLogTitle: 'Registro de sincronización del calendario',
+    syncLogEmpty:
+      'Aún no hay ningún calendario conectado. Conecta Google o Microsoft Outlook en Configuración → Calendario.',
+    syncLogConnect: 'Conectar un calendario',
+    syncLogConnectDescription:
+      'Configuración → Calendario, con un inicio de sesión simulado',
+    syncLogSimulator: 'Simulador de páginas de reserva',
+    syncLogSimulatorDescription:
+      'Teléfono, tableta y ordenador uno al lado del otro',
+    syncLogSyncNow: 'Sincronizar ahora',
+    syncLogSyncNowLabel: 'Sincronizar {{email}} ahora',
+    syncLogLastSync: 'Última sincronización {{time}}',
+    syncLogClear: 'Borrar registro',
+    syncLogAccounts: 'Cuentas conectadas',
+    syncLogEntries: 'Registro',
+    syncLogNoEntries: 'Aún no hay nada registrado.',
+    syncLogConnected: 'Conectado',
+    syncLogImported: {
+      one: '{{count}} evento importado',
+      many: '{{count}} de eventos importados',
+      other: '{{count}} eventos importados',
+    },
+    syncLogUpdated: {
+      one: '{{count}} cambio sincronizado',
+      many: '{{count}} de cambios sincronizados',
+      other: '{{count}} cambios sincronizados',
+    },
+    syncLogUnchanged: 'Sincronizado, sin cambios',
+    syncLogConflicts: {
+      one: '{{count}} conflicto con tus otros calendarios',
+      many: '{{count}} de conflictos con tus otros calendarios',
+      other: '{{count}} conflictos con tus otros calendarios',
+    },
+    syncLogDisconnected: {
+      one: 'Desconectado, {{count}} evento eliminado',
+      many: 'Desconectado, {{count}} de eventos eliminados',
+      other: 'Desconectado, {{count}} eventos eliminados',
+    },
+    signInBadge: 'Demo · inicio de sesión simulado',
+    signInTitle: 'Iniciar sesión con {{provider}}',
+    signInDescription:
+      'Este paso sustituye a la página de inicio de sesión de {{provider}}. Nada sale de este navegador y no se usa ninguna cuenta real.',
+    signInAccount: 'Cuenta',
+    signInOtherAddress: 'Usar otra dirección',
+    signInAddressLabel: 'Dirección de correo',
+    signInAddressPlaceholder: 'nombre@example.com',
+    signInAddressInvalid: 'Introduce una dirección de correo.',
+    signInReconnecting: 'Reconectando {{email}}',
+    signInScopes: 'Macro solicita acceso a:',
+    signInScopeMail: 'Leer, organizar y enviar tu correo',
+    signInScopeCalendar: 'Ver y editar los eventos de tus calendarios',
+    signInScopeProfile: 'Ver tu nombre y tu foto de perfil',
+    signInCalendarNote:
+      'Cuando permitas el acceso, la primera sincronización importará los eventos de esta cuenta. Sus horas ocupadas dejarán de ofrecerse en tus enlaces de reserva.',
+    signInAllow: 'Permitir',
+    signInCancel: 'Cancelar',
+    signInExpired:
+      'Este inicio de sesión ha caducado. Vuelve a empezar desde Configuración → Calendario.',
+    signInBack: 'Volver a la configuración',
+    simulatorTitle: 'Simulador de páginas de reserva',
+    simulatorSubtitle:
+      'La página de reserva real, en vivo en tres dispositivos. Una reserva hecha en cualquier marco aparece al instante al lado.',
+    simulatorPresets: 'Variantes',
+    presetIndividual: 'Individual',
+    presetIndividualDescription: 'Tu propio enlace de reserva',
+    presetTeam: 'Rotación del equipo',
+    presetTeamDescription: 'El siguiente compañero libre atiende la reunión',
+    presetPortal: 'Portal de clientes',
+    presetPortalDescription:
+      'Integrado en la web de una empresa con su imagen de marca',
+    simulatorEventType: 'Tipo de evento',
+    simulatorAllEventTypes: 'Todos los tipos de evento',
+    simulatorLanguage: 'Idioma',
+    simulatorAppearance: 'Apariencia',
+    simulatorLight: 'Claro',
+    simulatorDark: 'Oscuro',
+    simulatorBrand: 'Marca',
+    simulatorTimeZone: 'Zona horaria del invitado',
+    simulatorReload: 'Recargar marcos',
+    simulatorDevices: 'Dispositivos',
+    simulatorFrameLoading: 'Cargando la página de reserva…',
+    devicePhone: 'Teléfono',
+    deviceTablet: 'Tableta',
+    deviceDesktop: 'Ordenador',
+    simulatorNoProfile:
+      'Aún no hay ningún enlace de reserva para esta variante. Crea uno en Enlaces de reserva.',
+    simulatorPortalHeading: 'Reservar una cita',
+    simulatorPortalNav: 'Portal de clientes',
+    simulatorPortalHelp:
+      'Elige la hora que mejor te venga. Recibirás una confirmación por correo.',
+    hostTitle: 'Vista del anfitrión',
+    hostDescription:
+      'Las reservas de este enlace, en vivo desde el backend de la demo',
+    hostEmpty: 'Aún no hay reservas. Reserva una hora en uno de los marcos.',
+    hostNew: 'Nueva',
+    hostOpenCalendar: 'Abrir calendario',
+    hostOpenBookings: 'Abrir enlaces de reserva',
+    hostLive: 'En vivo',
+    hostLastDevice: 'La última reserva llegó desde el marco {{device}}',
+    hostStatusConfirmed: 'Confirmada',
+    hostStatusPending: 'Pendiente de aprobación',
+    hostStatusCancelled: 'Cancelada',
+    hostBusyTitle: 'Horas ocupadas de los calendarios conectados',
+    hostBusyNone:
+      'No hay ningún calendario conectado. Conecta Google u Outlook para ocultar sus horas ocupadas.',
+    hostBusyCount: {
+      one: '{{count}} hora ocupada de esta semana está oculta para los invitados',
+      many: '{{count}} de horas ocupadas de esta semana están ocultas para los invitados',
+      other:
+        '{{count}} horas ocupadas de esta semana están ocultas para los invitados',
+    },
   },
 } satisfies PartialDictionary;
