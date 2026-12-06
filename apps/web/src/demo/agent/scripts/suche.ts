@@ -18,7 +18,7 @@ import {
   type,
   waitFor,
 } from '../core/script';
-import { byData, byRole, type TargetSpec } from '../core/target';
+import { byData, byRole, labelled, type TargetSpec } from '../core/target';
 import { highlight, recap } from '../fx/steps';
 
 /**
@@ -28,7 +28,10 @@ import { highlight, recap } from '../fx/steps';
 export function searchField(context: ScriptContext): TargetSpec {
   return context.touch
     ? byRole('textbox', context.t('commandMenu.mobileSearchOrCreate'))
-    : byRole('textbox', /^(search|suche)$/i);
+    : byRole(
+        'textbox',
+        labelled([context.t('common.search')], /^(search|suche)$/i)
+      );
 }
 
 /** A hit of the search by its title: the best one when several match. */

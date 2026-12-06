@@ -6,7 +6,7 @@
  */
 import type { TranslationKey } from '@app/lib/i18n';
 import type { DemoStore } from '../../store/store';
-import type { DemoLocale } from '../../store/types';
+import { type DemoLocale, isDemoLocale } from '../../store/types';
 import type { AgentPersona } from '../persona/persona';
 import type { Target, TargetSpec } from './target';
 
@@ -128,8 +128,21 @@ export type ScriptContext = {
   locale: DemoLocale;
   /** A phone or tablet layout: the dock instead of the rail, sheets instead of popovers. */
   touch: boolean;
+  /**
+   * The interface language (`fr`, `ja`, …): captions, cards and the UI's
+   * labels are in it, through `t`. The world (`locale`) is German or English.
+   */
+  language: string;
   /** The app's translator, for narration and for the UI's own labels. */
   t: (key: TranslationKey, params?: Record<string, string | number>) => string;
+  /**
+   * A translated message the agent types as demo content (a mail, a post):
+   * in the world's language, so French captions go with English data.
+   */
+  worldT: (
+    key: TranslationKey,
+    params?: Record<string, string | number>
+  ) => string;
   /** Demo content in the world's language, like the seeds' `ctx.text`. */
   text: (choice: { de: string; en: string }) => string;
   /** The loaded world, for reading names and ids only. */
@@ -226,3 +239,12 @@ export const scene = (
   title: string,
   steps: AgentStep[]
 ): AgentScene => ({ id, title, steps });
+
+/**
+ * The language of the persona's own lines (a kit writes them in German and
+ * English): the interface language when it is one of those, else none, and
+ * the translated default line is said instead.
+ */
+export function personaLocale(context: ScriptContext): DemoLocale | undefined {
+  return isDemoLocale(context.language) ? context.language : undefined;
+}

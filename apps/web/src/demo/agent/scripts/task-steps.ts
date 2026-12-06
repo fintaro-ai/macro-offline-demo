@@ -15,7 +15,13 @@ import {
   type,
   waitFor,
 } from '../core/script';
-import { byData, byRole, byText } from '../core/target';
+import {
+  byData,
+  byRole,
+  byText,
+  labelled,
+  type TargetSpec,
+} from '../core/target';
 
 export type TaskDraft = {
   title: string;
@@ -36,7 +42,16 @@ const DATE_FIELD_FORMAT = new Intl.DateTimeFormat('en-US', {
 });
 
 /** The composer: a dialog on desktop, a sheet on touch. */
-const COMPOSER = byRole('dialog', /^(new task|neue aufgabe)$/i);
+function composer(context: ScriptContext): TargetSpec {
+  const { t } = context;
+  return byRole(
+    'dialog',
+    labelled(
+      [t('tasksView.newTask'), t('viewMenus.newTask'), t('mobile.newTask')],
+      /^(new task|neue aufgabe)$/i
+    )
+  );
+}
 
 /** The demo's task properties are named in the world's language. */
 function propertyNames(context: ScriptContext) {
@@ -64,7 +79,7 @@ function urgentSteps(context: ScriptContext): AgentStep[] {
   const option = byText(names.urgent, { within: byRole('menu') });
 
   return [
-    click(byRole('button', names.priority, { within: COMPOSER }), {
+    click(byRole('button', names.priority, { within: composer(context) }), {
       label: 'open priority',
     }),
     // A click that lands while the menu is still arming (a busy machine) is
@@ -99,9 +114,12 @@ function assignSteps(context: ScriptContext, person: DemoPerson): AgentStep[] {
 
   return [
     // The pill shows who is assigned so far: the signed-in person.
-    click(byRole('button', DEMO_VIEWER.firstName, { within: COMPOSER }), {
-      label: 'open assignees',
-    }),
+    click(
+      byRole('button', DEMO_VIEWER.firstName, { within: composer(context) }),
+      {
+        label: 'open assignees',
+      }
+    ),
     type(person.firstName, { target: picker }),
     // The row shows the name with the address beside it.
     click(byText(person.name, { within: list, contains: true }), {
@@ -117,7 +135,7 @@ function dueSteps(context: ScriptContext, due: Date): AgentStep[] {
   const field = byRole('textbox', new RegExp(`^set ${names.due}`, 'i'));
 
   return [
-    click(byRole('button', names.due, { within: COMPOSER }), {
+    click(byRole('button', names.due, { within: composer(context) }), {
       label: 'open due date',
     }),
     type(DATE_FIELD_FORMAT.format(due), { target: field }),
@@ -137,7 +155,9 @@ export function createTaskSteps(
     create?: AgentStep;
   } = {}
 ): AgentStep[] {
-  const clearDraft = byRole('button', 'Clear Draft', { within: COMPOSER });
+  const clearDraft = byRole('button', 'Clear Draft', {
+    within: composer(context),
+  });
   const assignee =
     draft.assignee && draft.assignee.userId !== DEMO_VIEWER.userId
       ? draft.assignee
@@ -145,7 +165,7 @@ export function createTaskSteps(
 
   return [
     ...openComposer(context),
-    waitFor({ target: COMPOSER }),
+    waitFor({ target: composer(context) }),
     // A draft from an earlier, unfinished run would add to what is typed.
     click(clearDraft, {
       label: 'clear an old draft',
@@ -153,7 +173,7 @@ export function createTaskSteps(
       onFail: 'skip',
     }),
     type(draft.title, {
-      target: byRole('textbox', 'Title', { within: COMPOSER }),
+      target: byRole('textbox', 'Title', { within: composer(context) }),
       clear: true,
     }),
     ...(draft.urgent && narrate.urgent ? [narrate.urgent] : []),
@@ -164,9 +184,11 @@ export function createTaskSteps(
     ...(draft.due ? dueSteps(context, draft.due) : []),
     ...(narrate.create ? [narrate.create] : []),
     click(
-      byRole('button', context.t('create.taskCreate'), { within: COMPOSER })
+      byRole('button', context.t('create.taskCreate'), {
+        within: composer(context),
+      })
     ),
-    waitFor({ gone: COMPOSER, idle: true }),
+    waitFor({ gone: composer(context), idle: true }),
   ];
 }
 

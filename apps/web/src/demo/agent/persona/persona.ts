@@ -110,13 +110,14 @@ export function avatarLetter(persona: AgentPersona): string {
 export function personaPhrase(
   persona: AgentPersona,
   id: PersonaPhraseId,
-  locale: DemoLocale,
+  /** Undefined in another interface language: the translated line is said. */
+  locale: DemoLocale | undefined,
   translate: (
     key: TranslationKey,
     params?: Record<string, string | number>
   ) => string
 ): string {
-  const own = persona.phrases?.[id]?.[locale];
+  const own = locale ? persona.phrases?.[id]?.[locale] : undefined;
   if (own) return own.replaceAll('{{name}}', persona.name);
   return translate(DEFAULT_PHRASE_KEYS[id], { name: persona.name });
 }

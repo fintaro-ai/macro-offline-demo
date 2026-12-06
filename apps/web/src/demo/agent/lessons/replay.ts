@@ -3,7 +3,12 @@
  * about to repeat, then repeats each step with its own cursor, narrating the
  * action in the persona's voice. Everything it says is translated.
  */
-import { type AgentScript, type ScriptContext, say } from '../core/script';
+import {
+  type AgentScript,
+  personaLocale,
+  say,
+  type ScriptContext,
+} from '../core/script';
 import { FINTARO_PERSONA, personaPhrase } from '../persona/persona';
 import {
   describeStored,
@@ -41,7 +46,7 @@ export function lessonScript(
       sceneTitle: lesson.title,
       intro: [
         say(
-          `${personaPhrase(persona, 'myTurn', context.locale, t)} ${t('demo.fintaroReplayIntro', { lesson: lesson.title })}`
+          `${personaPhrase(persona, 'myTurn', personaLocale(context), t)} ${t('demo.fintaroReplayIntro', { lesson: lesson.title })}`
         ),
       ],
       steps: (index) => {
@@ -53,7 +58,7 @@ export function lessonScript(
       },
       outro: [
         say(
-          `${t('demo.fintaroReplayDone', { count })} ${personaPhrase(persona, 'done', context.locale, t)}`
+          `${t('demo.fintaroReplayDone', { count })} ${personaPhrase(persona, 'done', personaLocale(context), t)}`
         ),
       ],
     }),

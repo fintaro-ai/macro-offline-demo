@@ -17,7 +17,7 @@ import {
   scene,
   waitFor,
 } from '../core/script';
-import { byData, byRole, byText } from '../core/target';
+import { byData, byRole, byText, labelled } from '../core/target';
 import { addRecap } from '../fx/cues';
 import { highlight } from '../fx/steps';
 import { openArea } from './areas';
@@ -52,9 +52,11 @@ function build(context: ScriptContext): AgentScene[] {
     review: context.text({ de: 'In Prüfung', en: 'In Review' }),
   };
   const row = byRole('row', title, { contains: true, within: MAIN });
-  const pill = byRole('button', /^(status ändern|change status)$/i, {
-    within: row,
-  });
+  const pill = byRole(
+    'button',
+    labelled([t('common.changeStatus')], /^(status ändern|change status)$/i),
+    { within: row }
+  );
   const tasksTab = byRole('radio', /^(aufgaben|tasks)$/i);
   // A run stopped on the board leaves the project's tasks as a board.
   const toTasks = [

@@ -28,8 +28,10 @@ const translate: ScriptContext['t'] = (key) => key;
 function context(locale: Locale, touch: boolean): ScriptContext {
   return {
     locale,
+    language: locale,
     touch,
     t: translate,
+    worldT: translate,
     text: (choice) => choice[locale],
     store: stores[locale],
     brands: { activeId: 'kit', kits: [] },

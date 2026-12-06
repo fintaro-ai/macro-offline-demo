@@ -19,7 +19,13 @@ import {
   type,
   waitFor,
 } from '../core/script';
-import { byData, byRole, byText } from '../core/target';
+import {
+  byData,
+  byRole,
+  byText,
+  labelled,
+  type TargetSpec,
+} from '../core/target';
 import { addRecap } from '../fx/cues';
 import { highlight } from '../fx/steps';
 import { openArea } from './areas';
@@ -60,9 +66,13 @@ export function dealRow(company: string) {
 }
 
 /** The list of companies, the customers area's first entry. */
-const COMPANIES_ENTRY = byRole('button', /^(unternehmen|companies)$/i, {
-  within: ASIDE,
-});
+function companiesEntry(context: ScriptContext): TargetSpec {
+  return byRole(
+    'button',
+    labelled([context.t('crm.companies')], /^(unternehmen|companies)$/i),
+    { within: ASIDE }
+  );
+}
 
 /** How long the table gets to show its rows before the pipeline is reopened. */
 const TABLE_ROWS_MS = 3000;
@@ -86,7 +96,7 @@ export function dealTableSteps(
         const row = () => dealRow(company);
         if (await appears(screen, row, TABLE_ROWS_MS)) return;
         await screen.perform(
-          click(COMPANIES_ENTRY, { label: 'leave the pipeline' })
+          click(companiesEntry(context), { label: 'leave the pipeline' })
         );
         await screen.perform(waitFor({ route: /^\/companies$/, idle: true }));
         await screen.perform(

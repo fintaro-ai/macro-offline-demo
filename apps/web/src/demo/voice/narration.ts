@@ -6,8 +6,6 @@
  */
 import type { SpokenLanguage } from './core/types';
 
-const LOCALES: Record<SpokenLanguage, string> = { de: 'de', en: 'en' };
-
 export type Narration = {
   /** Whether this browser has speech synthesis at all. */
   supported(): boolean;
@@ -26,7 +24,7 @@ export function pickLocalVoice(
   voices: readonly SpeechSynthesisVoice[],
   language: SpokenLanguage
 ): SpeechSynthesisVoice | undefined {
-  const prefix = LOCALES[language];
+  const prefix = language;
   const local = voices.filter(
     (voice) =>
       voice.localService === true &&

@@ -2,12 +2,13 @@
 // its suggestions, or start the tour or a chapter. It closes while the agent
 // works, so the screen is free for its cursor. A request can also be spoken:
 // the microphone (../../voice) turns speech into text in this browser.
-import { t } from '@app/lib/i18n';
+import { interfaceLanguage, t } from '@app/lib/i18n';
 import PaperPlaneIcon from '@icon/system/regular/paper-plane-right.svg';
 import PlayIcon from '@icon/system/regular/play.svg';
 import { ActionDialogShell, Button, Dialog, Input } from '@ui';
 import { createSignal, For, Show } from 'solid-js';
 import { detach } from '../../runtime/timing';
+import { voiceLanguageFor } from '../../voice/core/types';
 import { createVoiceInputState } from '../../voice/create-voice-input';
 import { VoiceButton } from '../../voice/voice-button';
 import { usePersona } from '../persona/context';
@@ -40,7 +41,11 @@ export function AgentPanel() {
   // One spoken request at a time: its final text is sent like a typed one and
   // the microphone closes, because the panel closes while the agent works.
   const voice = createVoiceInputState({
-    options: () => ({ language: 'auto', model: 'fast' }),
+    // Speech in the interface language (`auto` hears German and English).
+    options: () => ({
+      language: voiceLanguageFor(interfaceLanguage()),
+      model: 'fast',
+    }),
     onFinal: (final) => {
       queueMicrotask(() => voice.cancel());
       ask(final.text);

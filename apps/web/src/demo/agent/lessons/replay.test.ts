@@ -26,8 +26,15 @@ const LESSON: Lesson = {
 function context(persona?: AgentPersona): ScriptContext {
   const t: ScriptContext['t'] = (key, params) =>
     `${key}${params ? JSON.stringify(params) : ''}`;
-  // The replay reads only the translator, the locale and the persona.
-  return { locale: 'en', touch: false, t, persona } as ScriptContext;
+  // The replay reads only the translator, the languages and the persona.
+  return {
+    locale: 'en',
+    language: 'en',
+    touch: false,
+    t,
+    worldT: t,
+    persona,
+  } as ScriptContext;
 }
 
 function said(steps: readonly AgentStep[]): string[] {

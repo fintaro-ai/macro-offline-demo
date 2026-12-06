@@ -8,8 +8,10 @@ import { KEYBOARD_CHAPTER } from './tastatur';
 function context(touch: boolean): ScriptContext {
   return {
     locale: 'de',
+    language: 'de',
     touch,
     t: (key) => key,
+    worldT: (key) => key,
     text: (choice) => choice.de,
     store: new DemoStore('de'),
     brands: { activeId: 'kit', kits: [] },

@@ -9,9 +9,10 @@ import {
   type AgentScene,
   moveTo,
   navigate,
-  type ScriptContext,
+  personaLocale,
   say,
   scene,
+  type ScriptContext,
 } from '../core/script';
 import { byRole, byTour } from '../core/target';
 import { recap } from '../fx/steps';
@@ -50,7 +51,7 @@ function build(context: ScriptContext): AgentScene[] {
           navigate('/mail'),
           ...showInboxSteps(context),
           say(
-            `${personaPhrase(persona, 'myTurn', context.locale, t)} ${t('demo.fintaroMailRepeat', { subject: repeated.subject })}`
+            `${personaPhrase(persona, 'myTurn', personaLocale(context), t)} ${t('demo.fintaroMailRepeat', { subject: repeated.subject })}`
           ),
           ...openMailThreadSteps(context, repeated),
           moveTo(byRole('heading', repeated.subject, { contains: true })),
@@ -76,7 +77,7 @@ function build(context: ScriptContext): AgentScene[] {
       ...showInboxSteps(context),
       recap(t('demo.fintaroMailRecap', { count })),
       say(
-        `${count > 0 ? t('demo.fintaroMailChecked') : t('demo.fintaroMailTidy')} ${personaPhrase(persona, 'done', context.locale, t)}`
+        `${count > 0 ? t('demo.fintaroMailChecked') : t('demo.fintaroMailTidy')} ${personaPhrase(persona, 'done', personaLocale(context), t)}`
       ),
     ]),
   ];

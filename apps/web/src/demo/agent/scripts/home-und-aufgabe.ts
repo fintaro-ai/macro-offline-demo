@@ -5,6 +5,7 @@
  */
 import { VIEW_SHELL_TOUR } from '@app/components/view-shell/tour';
 import { HOME_TOUR } from '@app/features/home/tour';
+import { formatLocale } from '@app/lib/i18n';
 import { findDemoPerson } from '../../seed/world';
 import { findDate } from '../core/dates';
 import {
@@ -33,11 +34,12 @@ const URGENT_COUNT = byText(/^\d+$/, {
   within: byRole('button', /^urgent\s*\d+$/i, { within: byRole('grid') }),
 });
 
-/** The due day as the recap names it: "Fri", "Fr". */
-const WEEKDAY = {
-  de: new Intl.DateTimeFormat('de', { weekday: 'short' }),
-  en: new Intl.DateTimeFormat('en', { weekday: 'short' }),
-};
+/** The due day as the recap names it, in the interface language: "Fri", "Fr.", "ven.". */
+function weekday(day: Date): string {
+  return new Intl.DateTimeFormat(formatLocale(), { weekday: 'short' }).format(
+    day
+  );
+}
 
 function build(context: ScriptContext): AgentScene[] {
   const { t } = context;
@@ -99,7 +101,7 @@ function build(context: ScriptContext): AgentScene[] {
         recap(
           t('demo.agentHomeRecapTask', {
             name: assignee?.name ?? '',
-            date: due ? WEEKDAY[context.locale].format(due) : '',
+            date: due ? weekday(due) : '',
           })
         ),
       ]),

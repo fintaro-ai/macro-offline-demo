@@ -106,7 +106,9 @@ function openComposerSteps(context: ScriptContext): AgentStep[] {
  */
 function pickDaySteps(context: ScriptContext, day: Date): AgentStep[] {
   const picker = byRole('dialog', context.t('common.chooseDateRange'));
-  const month = new Intl.DateTimeFormat(context.locale, {
+  // The picker writes its month in the browser's locale
+  // (`formatCalendarMonth`), whatever the interface language: read it so.
+  const month = new Intl.DateTimeFormat(undefined, {
     month: 'long',
     year: 'numeric',
   })

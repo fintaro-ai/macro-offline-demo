@@ -9,9 +9,10 @@ import {
   type AgentScene,
   moveTo,
   navigate,
-  type ScriptContext,
+  personaLocale,
   say,
   scene,
+  type ScriptContext,
 } from '../core/script';
 import { byRole, byText } from '../core/target';
 import { highlight, recap } from '../fx/steps';
@@ -52,7 +53,11 @@ function build(context: ScriptContext): AgentScene[] {
 
   // A replay shows the offer of the earlier run instead of sending it twice.
   const offered = replayOf((screen) =>
-    threadAnswered(screen, nextThread.id, t('demo.fintaroOfferTerms'))
+    threadAnswered(
+      screen,
+      nextThread.id,
+      context.worldT('demo.fintaroOfferTerms')
+    )
   );
 
   const showScene = exampleThread
@@ -82,7 +87,7 @@ function build(context: ScriptContext): AgentScene[] {
       offered.look,
       ...offered.first([
         say(
-          `${personaPhrase(persona, 'myTurn', context.locale, t)} ${t('demo.fintaroOfferWrite', { company: next.name })}`
+          `${personaPhrase(persona, 'myTurn', personaLocale(context), t)} ${t('demo.fintaroOfferWrite', { company: next.name })}`
         ),
         ...openThreadSteps(context, nextThread),
         say(t('demo.fintaroOfferBlocks')),
@@ -107,7 +112,7 @@ function build(context: ScriptContext): AgentScene[] {
         recap(t('demo.agentReplayRecap', { item: nextThread.subject })),
       ]),
       say(
-        `${t('demo.fintaroOfferChecked')} ${personaPhrase(persona, 'done', context.locale, t)}`
+        `${t('demo.fintaroOfferChecked')} ${personaPhrase(persona, 'done', personaLocale(context), t)}`
       ),
     ]),
   ];

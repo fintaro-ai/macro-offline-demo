@@ -85,6 +85,24 @@ export function byData(
 
 export const FOCUSED: FocusedTarget = { by: 'focused' };
 
+function escapeLabel(label: string): string {
+  return label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * A name that is one of the app's labels in the interface language (`t`
+ * values: "Nouvelle tâche" under French) or what `known` matches (the
+ * German and English names the scripts were written against).
+ */
+export function labelled(labels: readonly string[], known: RegExp): RegExp {
+  const own = labels
+    .map((label) => label.trim())
+    .filter((label) => label.length > 0)
+    .map(escapeLabel);
+  if (own.length === 0) return known;
+  return new RegExp(`^(?:${own.join('|')})$|${known.source}`, known.flags);
+}
+
 function show(value: string | RegExp | undefined): string {
   if (value === undefined) return '';
   return typeof value === 'string' ? `"${value}"` : String(value);

@@ -8,9 +8,10 @@ import {
   type AgentScene,
   moveTo,
   navigate,
-  type ScriptContext,
+  personaLocale,
   say,
   scene,
+  type ScriptContext,
 } from '../core/script';
 import { byRole } from '../core/target';
 import { recap } from '../fx/steps';
@@ -62,7 +63,7 @@ function build(context: ScriptContext): AgentScene[] {
       booked.look,
       ...booked.first([
         say(
-          `${personaPhrase(persona, 'myTurn', context.locale, t)} ${t('demo.fintaroBookDo', { title })}`
+          `${personaPhrase(persona, 'myTurn', personaLocale(context), t)} ${t('demo.fintaroBookDo', { title })}`
         ),
         ...bookMeetingSteps(context, { title }),
       ]),
@@ -73,7 +74,7 @@ function build(context: ScriptContext): AgentScene[] {
       ...booked.first([recap(t('demo.fintaroBookRecap', { title }))]),
       ...booked.again([recap(t('demo.agentReplayRecap', { item: title }))]),
       say(
-        `${t('demo.fintaroBookChecked')} ${personaPhrase(persona, 'done', context.locale, t)}`
+        `${t('demo.fintaroBookChecked')} ${personaPhrase(persona, 'done', personaLocale(context), t)}`
       ),
     ]),
   ];

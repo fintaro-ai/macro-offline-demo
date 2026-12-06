@@ -2,6 +2,7 @@
  * Chapter "Kalender": a meeting with a customer's contact next week, created
  * through the event composer, and found again in the week grid.
  */
+import { formatLocale } from '@app/lib/i18n';
 import { eventsTable } from '../../handlers/calendar-contacts-crm/calendar/model';
 import { parseIsoDate } from '../../handlers/calendar-contacts-crm/shared/time';
 import { emailTables } from '../../handlers/email/model';
@@ -68,9 +69,9 @@ export function eventExists(
     );
 }
 
-/** `Dienstag, 8. Dezember` in the interface language. */
-export function dayLabel(context: ScriptContext, day: Date): string {
-  return new Intl.DateTimeFormat(context.locale, {
+/** `Dienstag, 8. Dezember` in the interface language, for captions. */
+export function dayLabel(_context: ScriptContext, day: Date): string {
+  return new Intl.DateTimeFormat(formatLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',

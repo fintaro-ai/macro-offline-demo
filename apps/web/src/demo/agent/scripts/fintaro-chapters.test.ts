@@ -23,8 +23,10 @@ const translate: ScriptContext['t'] = (key, params) =>
 function context(persona: AgentPersona = FINTARO_PERSONA): ScriptContext {
   return {
     locale: 'de',
+    language: 'de',
     touch: false,
     t: translate,
+    worldT: translate,
     text: (choice) => choice.de,
     store,
     brands: { activeId: 'kit', kits: [] },

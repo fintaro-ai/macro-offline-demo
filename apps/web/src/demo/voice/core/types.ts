@@ -3,9 +3,59 @@
  * app or browser code.
  */
 
+/**
+ * The languages the speech model can be asked for, by Whisper's codes: one
+ * for each of Macro's interface languages (`zh` for both Chinese scripts,
+ * `pt` for European Portuguese, `no` for Norwegian bokmål).
+ */
+export const SPOKEN_LANGUAGES = [
+  'de',
+  'en',
+  'fr',
+  'es',
+  'it',
+  'nl',
+  'pt',
+  'sv',
+  'da',
+  'no',
+  'fi',
+  'pl',
+  'ru',
+  'ja',
+  'ko',
+  'zh',
+  'hi',
+  'id',
+  'vi',
+  'th',
+] as const;
+
+export type SpokenLanguage = (typeof SPOKEN_LANGUAGES)[number];
+
 /** `auto` decides between German and English per utterance. */
-export type VoiceLanguage = 'auto' | 'de' | 'en';
-export type SpokenLanguage = Exclude<VoiceLanguage, 'auto'>;
+export type VoiceLanguage = 'auto' | SpokenLanguage;
+
+/** What `auto` tells apart. */
+export type DetectedLanguage = 'de' | 'en';
+
+const WHISPER_CODES: Readonly<Record<string, SpokenLanguage>> = {
+  'zh-Hans': 'zh',
+  'zh-Hant': 'zh',
+  'pt-PT': 'pt',
+  nb: 'no',
+};
+
+/**
+ * What to listen for under an interface language: German and English as
+ * `auto`, which hears either (requests match in both), any other language
+ * as itself, so French speech is written in French.
+ */
+export function voiceLanguageFor(interfaceLanguage: string): VoiceLanguage {
+  if (interfaceLanguage === 'de' || interfaceLanguage === 'en') return 'auto';
+  const code = WHISPER_CODES[interfaceLanguage] ?? interfaceLanguage;
+  return SPOKEN_LANGUAGES.find((language) => language === code) ?? 'auto';
+}
 
 /** `fast` answers sooner, `accurate` hears better; see `catalog.ts`. */
 export type VoiceModelChoice = 'fast' | 'accurate';

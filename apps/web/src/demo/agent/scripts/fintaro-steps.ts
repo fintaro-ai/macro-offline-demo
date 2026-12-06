@@ -16,8 +16,9 @@ import {
   call,
   click,
   moveTo,
-  type ScriptContext,
+  personaLocale,
   say,
+  type ScriptContext,
   type,
   waitFor,
 } from '../core/script';
@@ -39,7 +40,9 @@ export function personaSay(
   context: ScriptContext,
   id: PersonaPhraseId
 ): AgentStep {
-  return say(personaPhrase(personaOf(context), id, context.locale, context.t));
+  return say(
+    personaPhrase(personaOf(context), id, personaLocale(context), context.t)
+  );
 }
 
 const REPLY_PREFIX = /^\s*(?:aw|re|wg|fw|fwd)\s*:\s*/i;
@@ -209,7 +212,7 @@ export function markDoneSteps(thread: MailThread): AgentStep[] {
   ];
 }
 
-/** Money as the interface language writes it ("84.000 €" / "€84,000"). */
+/** Money as the world's language writes it ("84.000 €" / "€84,000"), for typed text. */
 export function euro(context: ScriptContext, amount: number): string {
   return new Intl.NumberFormat(context.locale === 'de' ? 'de-AT' : 'en-IE', {
     style: 'currency',
@@ -228,14 +231,15 @@ export function offerParagraphs(
   recipient: string,
   company: DemoCompanyRow
 ): string[] {
-  const { t } = context;
+  // Typed into the mail: the world's language, not the interface's.
+  const { worldT } = context;
   return [
-    t('demo.fintaroOfferGreeting', { name: recipient }),
-    t('demo.fintaroOfferBody', {
+    worldT('demo.fintaroOfferGreeting', { name: recipient }),
+    worldT('demo.fintaroOfferBody', {
       company: company.name,
       price: euro(context, company.pipelineValueEur ?? 0),
     }),
-    t('demo.fintaroOfferTerms'),
+    worldT('demo.fintaroOfferTerms'),
   ];
 }
 

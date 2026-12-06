@@ -16,7 +16,11 @@ import {
   type Resampler,
 } from '../core/resample';
 import { createSerialQueue } from '../core/serial';
-import type { SpokenLanguage, VoiceLanguage } from '../core/types';
+import type {
+  DetectedLanguage,
+  SpokenLanguage,
+  VoiceLanguage,
+} from '../core/types';
 import { createUtteranceBuffer } from '../core/utterance';
 import {
   createEnergyScorer,
@@ -318,7 +322,7 @@ type Whisper = {
   processor: Processor;
   device: 'webgpu' | 'wasm';
   start: number;
-  languages: Record<SpokenLanguage, number | undefined>;
+  languages: Record<DetectedLanguage, number | undefined>;
   /** Whether a pass may reuse the encoder's output of the language check. */
   reuseEncoder: boolean;
 };
@@ -390,7 +394,7 @@ async function detectLanguage(
   whisper: Whisper,
   features: Tensor,
   encoded: Tensor | undefined
-): Promise<SpokenLanguage> {
+): Promise<DetectedLanguage> {
   const { de, en } = whisper.languages;
   if (de === undefined || en === undefined) return 'en';
   const output = await whisper.model({
