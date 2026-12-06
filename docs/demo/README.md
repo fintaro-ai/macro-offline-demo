@@ -16,7 +16,7 @@ mit `?demo-tools` in der Adresse; eine dort gewählte Marke bleibt gespeichert.
 | **Deutsch und Englisch** | Sprache und Demo-Daten sind umschaltbar. Die sieben Markenansichten verwenden deutsche Texte; einige Fachansichten enthalten englische Bedienelemente. Besonders deutlich ist das im Routinen-Editor. |
 | **Experimentelle Funktionen** | Alle Feature-Flags an (enable-* an, disable-* aus), sechs begründete Ausnahmen. |
 | **Offene Upstream-PRs** | 252 von 300 PRs mit UI-Änderungen integriert; Liste: [upstream-prs.md](upstream-prs.md). |
-| **Branding Studio** (`?demo-tools`) | Marken live wechseln oder neu anlegen: Kira-Vorschläge, Website-Import, Logo Studio, Kontrastprüfung, Export. Ohne Auswahl gilt die Original-Marke. |
+| **Branding Studio** (`?demo-tools`) | Marken live wechseln oder neu anlegen: KIRA und Fintaro aus ihren Markenquellen, Website-Import, Logo Studio, Kontrastprüfung, Export. Ohne Auswahl gilt die Original-Marke. |
 | **Demo-Welt** | Fiktive Alpenblick Software GmbH (Wien) mit Team, Kunden, Projekten; alle Namen und Domains sind erfunden (`.example`). |
 
 ## Finanzarbeitsplatz · Live-Agent-Prototyp
@@ -60,9 +60,11 @@ Jede Zelle öffnet die zugehörige unbeschnittene Originalaufnahme. Der Farbwert
 | Alpenblick Software | [Anmeldung · #1d5aa6](screenshots/branding/alpenblick/login.png) | [Loslegen · #1d5aa6](screenshots/branding/alpenblick/onboarding.png) | [Arbeitsübersicht · 19 Aktivitätszeilen](screenshots/branding/alpenblick/home.png) | [Beide Farbschemanamen vollständig](screenshots/branding/alpenblick/settings.png) | [Löschen · 5,23∶1](screenshots/branding/alpenblick/studio-hell.png) | [Löschen · 7,93∶1](screenshots/branding/alpenblick/studio-dunkel.png) | [30 Aktivitätszeilen · Ganzbild](screenshots/branding/alpenblick/handy.png) |
 | Donautal Logistik | [Anmeldung · #0b4f6c](screenshots/branding/donautal/login.png) | [Loslegen · #0b4f6c](screenshots/branding/donautal/onboarding.png) | [Arbeitsübersicht · 19 Aktivitätszeilen](screenshots/branding/donautal/home.png) | [Beide Farbschemanamen vollständig](screenshots/branding/donautal/settings.png) | [Löschen · 5,21∶1](screenshots/branding/donautal/studio-hell.png) | [Löschen · 8,05∶1](screenshots/branding/donautal/studio-dunkel.png) | [30 Aktivitätszeilen · Ganzbild](screenshots/branding/donautal/handy.png) |
 
-**Empfehlung aus der Prüfung:** Kira · A Editorial oder Kira · C Bento für Kira; Alpenblick wirkt als Kundenmarke am
-stimmigsten. Die drei Kira-Varianten sind Vorschläge: Logo, Schrift und Farben von Kira sind noch nicht entschieden,
-deshalb nur eine Wortmarke und kein erfundenes Logo.
+**Stand 06.12.:** KIRA hat jetzt eine eigene Marke. Das Studio führt sie als „KIRA (offiziell)“ aus `kira-garage`
+(Commit `a50ae0c`: Tokens, Original-Logo, Favicon, Wix Madefor Display und Instrument Sans) und Fintaro als
+„Fintaro · Brand Kit (offiziell)“ aus `brand-kit/core` (Commit `b905786`). Die drei Kira-Varianten oben sind veraltete
+Entwürfe aus der Zeit davor und nur zum Vergleich da; der Fintaro-Ausgangsstand für Kira ist entfernt. Die Aufnahmen
+oben zeigen noch den früheren Stand der Fintaro-Marke und der Entwürfe; neue Aufnahmen der offiziellen Kits fehlen.
 
 ## Funktionen
 
@@ -185,5 +187,5 @@ Technik und Erweiterung (Router, Store, GraphQL, Websockets, Seeds): [`apps/web/
 
 An offline build of the real Macro web client (upstream `macro-inc/macro`, 2026-11-28) with an in-browser demo backend:
 no server, no cloud, zero external requests. German and English interface and demo data, every experimental flag on,
-252 of 300 open upstream UI pull requests integrated, and a Branding Studio with three Kira brand proposals, website
+252 of 300 open upstream UI pull requests integrated, and a Branding Studio with the official KIRA and Fintaro kits (from their brand repositories), website
 import, contrast checks (WCAG 2.2 and APCA) and brand-kit export. The gallery links 56 current branding screenshots and representative domain views. The packaged HTML has a verified local document-editing and reopen path. The domain screenshots and functional acceptance records document their respective coverage.

@@ -127,6 +127,22 @@ Everything the demo could not answer properly is recorded in
 `handler-error`) and logged once as `[demo] unhandled`. That list is a domain's
 to-do list.
 
+### Branding Studio kits
+
+`studio/presets/*.json` are written by `studio/scripts/build-presets.ts`;
+regenerate them rather than editing by hand. The official KIRA (`kira`) and
+Fintaro (`fintaro-workspace`) kits come from their brand repositories at a
+pinned commit, read with `git show`, so pass the checkouts:
+`bun apps/web/src/demo/studio/scripts/build-presets.ts --kira-repo <kira-garage> --fintaro-repo <fintaro>`.
+Without them the script keeps both files unchanged. Each kit's
+`source.notes` names the files it took and the few it derived (a mark in
+`currentColor`, an inverted logo). KIRA's fonts (Wix Madefor Display,
+Instrument Sans) are the `@fontsource` 5.3.0 files KIRA ships, under
+`studio/fonts/<id>/` with their OFL. `fintaro-website` is a website import
+(`studio/scripts/brand-from-url.ts https://fintaro.ai`); the three
+`kira-editorial`/`-sculptural`/`-bento` kits are outdated drafts kept for
+comparison.
+
 ## Adding a domain
 
 Create `src/demo/handlers/<domain>/index.ts` (and `src/demo/seed/<domain>.ts`).
@@ -469,8 +485,8 @@ lazily beside the router's root frame (`ui/mount.tsx`):
 
 - **Start dialog** (`ui/start-dialog.tsx`): language, how to start (the
   workspace as Lena, the onboarding as Clara, the sign-in page) and the brand
-  (Original Macro, the default, and the Branding Studio's Kira proposals,
-  through `studio/engine`). It greets a visitor's first load once
+  (Original Macro, the default, and the Branding Studio's official KIRA and
+  Fintaro kits, `ui/brand-select.tsx`, through `studio/engine`). It greets a visitor's first load once
   (`localStorage['macro-demo:shell']`); a page opened with `?demo-start`,
   `?demo-reset` or `?demo-locale` counts as started. „Demo-Daten
   zurücksetzen“ clears it again.
