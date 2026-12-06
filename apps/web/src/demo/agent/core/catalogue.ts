@@ -12,7 +12,7 @@ export type Choice = {
   /** Shown back to the visitor. */
   label: string;
   /**
-   * What people call it, in German and English. Matched as whole words after
+   * What people call it, in any language a request may use. Matched as words after
    * normalization; a trailing `*` matches any ending (`aufgabe*`).
    */
   names: readonly string[];
