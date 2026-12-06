@@ -188,7 +188,9 @@ describe('state', () => {
     const values = new Map<string, string>();
     const storage = {
       getItem: (key: string) => values.get(key) ?? null,
-      setItem: (key: string, value: string) => void values.set(key, value),
+      setItem: (key: string, value: string) => {
+        values.set(key, value);
+      },
     };
     const state = defaultState();
     state.spaceIndex = 1;

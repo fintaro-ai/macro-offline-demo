@@ -15,11 +15,10 @@ import agentSetup from './en/agent-setup';
 import agentThreadReplies from './en/agent-thread-replies';
 import agentWork from './en/agent-work';
 import appearance from './en/appearance';
-import bookingDemo from './en/booking-demo';
-import demoSettings from './en/demo-settings';
-import bookingUx from './en/booking-ux';
 import artifacts from './en/artifacts';
 import auth from './en/auth';
+import bookingDemo from './en/booking-demo';
+import bookingUx from './en/booking-ux';
 import brandingStudio from './en/branding-studio';
 import calendar from './en/calendar';
 import calendarPrompt from './en/calendar-prompt';
@@ -43,6 +42,8 @@ import databaseAnswers from './en/database-answers';
 import databaseSyncs from './en/database-syncs';
 import dateGroups from './en/date-groups';
 import demo from './en/demo';
+import demoSettings from './en/demo-settings';
+import demoVariants from './en/demo-variants';
 import dialpad from './en/dialpad';
 import dictation from './en/dictation';
 import drive from './en/drive';
@@ -160,6 +161,7 @@ export default {
   databaseAnswers,
   demo,
   demoSettings,
+  demoVariants,
   databaseSyncs,
   dateGroups,
   dictation,

@@ -3,9 +3,11 @@
  * translated label and keywords, accents and case ignored. No AI, no
  * network: "duo", "übersicht" or a window's name.
  */
+import type { IconName } from './icons';
 
 export type WtCommand = {
   id: string;
+  icon?: IconName;
   /** Read where it renders, so it follows the interface language. */
   label: () => string;
   hint?: () => string;

@@ -1,0 +1,1424 @@
+/**
+ * Warmthunder: a window shell on top of Macro (a UI kit variant, see
+ * `../README.md` and `./README.md`).
+ *
+ * The first space puts the real Macro app into every window (`live-frame`),
+ * the second shows the kit's own views over Macro's API (`native-views`);
+ * both spaces work on the same data. The shell owns the arrangement only:
+ * `state.ts` holds it, `layout.ts` turns it into targets, `history.ts` keeps
+ * undo, `commands.ts` matches the command bar.
+ */
+import { formatLocale, type TranslationKey, t } from '@app/lib/i18n';
+import {
+  createMemo,
+  createSignal,
+  For,
+  Match,
+  onCleanup,
+  onMount,
+  Show,
+  Switch,
+} from 'solid-js';
+import { createStore, produce, reconcile, unwrap } from 'solid-js/store';
+import { whenSimulatorPageLoaded } from '../../booking/frame-ready';
+import { detach } from '../../runtime/timing';
+import { getDemoStore } from '../../store/current';
+import { startVariantBridge } from '../frame-env';
+import {
+  MOTIONS,
+  WALLPAPER_IDS,
+  WALLPAPERS,
+  type WtSettings,
+  type WtWallpaperId,
+  windowDef,
+  windowNumber,
+} from './catalog';
+import { matchCommands, type WtCommand } from './commands';
+import { httpTransport } from './data/http-transport';
+import { createMacroBackend } from './data/macro-backend';
+import { HistoryDialog, PaletteDialog, SettingsDialog } from './dialogs';
+import {
+  appendLog,
+  emptyStacks,
+  type LogEntry,
+  recordChange,
+  redoChange,
+  undoChange,
+} from './history';
+import { Icon } from './icons';
+import { Landscape } from './landscape';
+import {
+  COMPACT_MAX_WIDTH,
+  computeLayout,
+  constrain,
+  type LayoutEnv,
+  type Rect,
+  safeBox,
+  sceneClipPath,
+  shownWindows,
+  snapZoneAt,
+  splitBox,
+  toFraction,
+} from './layout';
+import { LiveFrame } from './live-frame';
+import { NativeView } from './native-views';
+import {
+  browserStorage,
+  defaultState,
+  loadState,
+  saveState,
+  type WtMode,
+  type WtSnap,
+  type WtSpace,
+  type WtState,
+} from './state';
+import { WindowFrame } from './window-frame';
+import './warmthunder.css';
+
+type Dialog = 'settings' | 'history' | 'palette';
+
+type Moving = {
+  id: string;
+  kind: 'drag' | 'resize';
+  start: { x: number; y: number };
+  from: Rect;
+  rect: Rect;
+  snap: WtSnap | null;
+};
+
+type Toast = { id: number; text: string };
+
+const TOAST_MS = 2600;
+const CLOCK_MS = 15_000;
+
+/** Live frames kept loaded at once: each is a whole copy of the app. */
+function liveFrameLimit(compact: boolean): number {
+  return compact ? 1 : 3;
+}
+
+function modeLabel(mode: WtMode): string {
+  if (mode === 'stage') return t('demoVariants.wtModeStage');
+  if (mode === 'duo') return t('demoVariants.wtModeDuo');
+  return t('demoVariants.wtModeFree');
+}
+
+function spaceName(space: WtSpace): string {
+  return space.id === 'macro'
+    ? t('demoVariants.wtSpaceMacro')
+    : t('demoVariants.wtSpaceBackend');
+}
+
+function prefersDark(): boolean {
+  return (
+    typeof matchMedia === 'function' &&
+    matchMedia('(prefers-color-scheme: dark)').matches
+  );
+}
+
+function isTyping(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.isContentEditable ||
+    target.tagName === 'INPUT' ||
+    target.tagName === 'TEXTAREA' ||
+    target.tagName === 'SELECT'
+  );
+}
+
+export function WarmthunderShell(props: { onExit: () => void }) {
+  const storage = browserStorage();
+  const [state, setState] = createStore<WtState>(loadState(storage));
+  const space = () => state.spaces[state.spaceIndex] ?? state.spaces[0];
+
+  const [env, setEnv] = createSignal<LayoutEnv>({
+    W: 1200,
+    H: 800,
+    viewportWidth: 1300,
+    compact: false,
+  });
+  const [overview, setOverview] = createSignal(false);
+  const [stagePage, setStagePage] = createSignal(0);
+  const [moving, setMoving] = createSignal<Moving>();
+  const [dialog, setDialog] = createSignal<Dialog>();
+  const [toasts, setToasts] = createSignal<Toast[]>([]);
+  const [log, setLog] = createSignal<LogEntry[]>([]);
+  const [stacks, setStacks] = createSignal(emptyStacks<WtState>());
+  const [revision, setRevision] = createSignal(0);
+  const [dockWidth, setDockWidth] = createSignal(400);
+  const [commandWidth, setCommandWidth] = createSignal(440);
+  const [now, setNow] = createSignal(new Date());
+  const [systemDark, setSystemDark] = createSignal(prefersDark());
+  const [pageLoaded, setPageLoaded] = createSignal(false);
+  const [live, setLive] = createStore<{
+    ready: Record<string, boolean>;
+    location: Record<string, string>;
+  }>({ ready: {}, location: {} });
+  const [command, setCommand] = createSignal('');
+  const navigators = new Map<string, (path: string) => void>();
+
+  const backend = createMacroBackend(httpTransport());
+  const bumpRevision = () => setRevision((value) => value + 1);
+
+  // --- Toasts and history -------------------------------------------------
+
+  let toastSeq = 0;
+  const notify = (text: string) => {
+    const id = ++toastSeq;
+    setToasts((list) => [...list.slice(-2), { id, text }]);
+    setTimeout(
+      () => setToasts((list) => list.filter((toast) => toast.id !== id)),
+      TOAST_MS
+    );
+  };
+
+  const snapshot = (): WtState => structuredClone(unwrap(state));
+  const persist = () => saveState(storage, snapshot());
+
+  /** Every change of arrangement: undoable, logged and saved. */
+  const change = (
+    title: TranslationKey,
+    detail: string,
+    mutate: (draft: WtState) => void
+  ) => {
+    setStacks(recordChange(stacks(), snapshot()));
+    setState(produce(mutate));
+    setLog(appendLog(log(), { title: t(title), detail, at: new Date() }));
+    persist();
+  };
+
+  const restore = (next: WtState) => {
+    setState(reconcile(next));
+    persist();
+  };
+  const undo = () => {
+    const step = undoChange(stacks(), snapshot());
+    if (!step) {
+      notify(t('demoVariants.wtToastNothingUndo'));
+      return;
+    }
+    setStacks(step.stacks);
+    restore(step.restore);
+    notify(t('demoVariants.wtToastUndo'));
+  };
+  const redo = () => {
+    const step = redoChange(stacks(), snapshot());
+    if (!step) {
+      notify(t('demoVariants.wtToastNothingRedo'));
+      return;
+    }
+    setStacks(step.stacks);
+    restore(step.restore);
+    notify(t('demoVariants.wtToastRedo'));
+  };
+
+  // --- Layout --------------------------------------------------------------
+
+  const layout = createMemo(() =>
+    computeLayout({
+      env: env(),
+      space: space(),
+      overview: overview(),
+      gap: state.settings.gap,
+      stageLabels: state.settings.stageLabels,
+      stagePage: stagePage(),
+    })
+  );
+  const activeWindow = () =>
+    space().windows.find((win) => win.id === space().active);
+  const maximized = () =>
+    space().view === 'max' && !overview() && !space().desktop;
+  const showsDesktop = () =>
+    !overview() && (space().desktop || shownWindows(space()).length === 0);
+
+  /**
+   * Live windows to keep loaded, most recently in front first: a live
+   * window joins once it is shown in full and stays while the limit allows,
+   * so a window put on the stage keeps its place in the app.
+   */
+  const livePool = createMemo<string[]>((previous) => {
+    const limit = liveFrameLimit(env().compact);
+    const inSpace = new Set(space().windows.map((win) => win.id));
+    const visible = [...layout().targets.entries()]
+      .filter(
+        ([id, target]) =>
+          (target.type === 'active' || target.type === 'free') &&
+          windowDef(id)?.kind === 'live'
+      )
+      .sort(([, a], [, b]) => b.z - a.z)
+      .map(([id]) => id);
+    const kept = previous.filter(
+      (id) =>
+        inSpace.has(id) &&
+        !space().windows.find((win) => win.id === id)?.closed &&
+        !visible.includes(id)
+    );
+    return [...visible, ...kept].slice(0, limit);
+  }, []);
+  /** Only one frame loads at a time: the first pooled one not yet ready. */
+  const mayStart = (id: string) => {
+    if (!pageLoaded()) return false;
+    const waiting = livePool().filter((other) => !live.ready[other]);
+    return waiting[0] === id || live.ready[id] === true;
+  };
+
+  // --- Actions -------------------------------------------------------------
+
+  const nameOf = (id: string) => {
+    const def = windowDef(id);
+    return def ? t(def.nameKey) : id;
+  };
+
+  const focus = (id: string) => {
+    const win = space().windows.find((entry) => entry.id === id);
+    if (!win) return;
+    const goHome = live.ready[id] ? navigators.get(id) : undefined;
+    const wasActive =
+      space().active === id &&
+      !win.closed &&
+      !win.minimized &&
+      !space().desktop &&
+      !overview();
+    setOverview(false);
+    if (wasActive) {
+      // A second click on an active live window takes it home.
+      const route = windowDef(id)?.route;
+      if (goHome && route) goHome(route);
+      return;
+    }
+    const reopened = win.closed;
+    change('demoVariants.wtLogFocus', nameOf(id), (draft) => {
+      const target = draft.spaces[draft.spaceIndex];
+      if (!target) return;
+      target.active = id;
+      target.desktop = false;
+      const entry = target.windows.find((item) => item.id === id);
+      if (entry) {
+        entry.closed = false;
+        entry.minimized = false;
+      }
+    });
+    if (reopened)
+      notify(t('demoVariants.wtToastReopened', { name: nameOf(id) }));
+  };
+
+  const nextShown = (draft: WtSpace, exclude: string) =>
+    draft.windows.find(
+      (win) => win.id !== exclude && !win.closed && !win.minimized
+    )?.id;
+
+  const closeWindow = (id: string) => {
+    change('demoVariants.wtLogClose', nameOf(id), (draft) => {
+      const target = draft.spaces[draft.spaceIndex];
+      const entry = target?.windows.find((item) => item.id === id);
+      if (!target || !entry) return;
+      entry.closed = true;
+      entry.snap = null;
+      if (target.active === id) target.active = nextShown(target, id) ?? id;
+      if (target.view === 'max') target.view = 'normal';
+    });
+    notify(t('demoVariants.wtToastClosed', { name: nameOf(id) }));
+  };
+
+  const minimize = (id: string) => {
+    change('demoVariants.wtLogMinimize', nameOf(id), (draft) => {
+      const target = draft.spaces[draft.spaceIndex];
+      const entry = target?.windows.find((item) => item.id === id);
+      if (!target || !entry) return;
+      entry.minimized = true;
+      if (target.active === id) target.active = nextShown(target, id) ?? id;
+      if (target.view === 'max') target.view = 'normal';
+    });
+  };
+
+  const toggleMax = (id?: string) => {
+    const wasMax = maximized();
+    change(
+      wasMax ? 'demoVariants.wtLogRestore' : 'demoVariants.wtLogMaximize',
+      nameOf(id ?? space().active),
+      (draft) => {
+        const target = draft.spaces[draft.spaceIndex];
+        if (!target) return;
+        if (id) target.active = id;
+        target.view = wasMax ? 'normal' : 'max';
+        target.desktop = false;
+      }
+    );
+    setOverview(false);
+  };
+
+  const setMode = (mode: WtMode) => {
+    if (space().mode === mode && space().view === 'normal') return;
+    change('demoVariants.wtLogLayout', modeLabel(mode), (draft) => {
+      const target = draft.spaces[draft.spaceIndex];
+      if (!target) return;
+      target.mode = mode;
+      target.view = 'normal';
+      target.desktop = false;
+    });
+    setOverview(false);
+    setStagePage(0);
+    notify(t('demoVariants.wtToastMode', { mode: modeLabel(mode) }));
+  };
+
+  const next = () => {
+    const shown = shownWindows(space());
+    if (shown.length === 0) return;
+    const index = shown.findIndex((win) => win.id === space().active);
+    const following = shown[(index + 1) % shown.length];
+    if (following) focus(following.id);
+  };
+
+  const toggleOverview = () => {
+    setOverview((value) => !value);
+  };
+
+  const toggleDesktop = () => {
+    setOverview(false);
+    change('demoVariants.wtLogDesktop', '', (draft) => {
+      const target = draft.spaces[draft.spaceIndex];
+      if (target) target.desktop = !target.desktop;
+    });
+  };
+
+  const setWallpaper = (id: WtWallpaperId) => {
+    change(
+      'demoVariants.wtLogWallpaper',
+      t(WALLPAPERS[id].nameKey),
+      (draft) => {
+        const target = draft.spaces[draft.spaceIndex];
+        if (target) target.wallpaper = id;
+      }
+    );
+  };
+  const nextWallpaper = () => {
+    const index = WALLPAPER_IDS.indexOf(space().wallpaper);
+    const id = WALLPAPER_IDS[(index + 1) % WALLPAPER_IDS.length] ?? 'alpine';
+    setWallpaper(id);
+    notify(
+      t('demoVariants.wtToastWallpaper', { name: t(WALLPAPERS[id].nameKey) })
+    );
+  };
+
+  const setSpace = (index: number) => {
+    if (index === state.spaceIndex) return;
+    const target = state.spaces[index];
+    if (!target) return;
+    change('demoVariants.wtLogSpace', spaceName(target), (draft) => {
+      draft.spaceIndex = index;
+    });
+    setOverview(false);
+    setStagePage(0);
+    notify(t('demoVariants.wtToastSpace', { name: spaceName(target) }));
+  };
+
+  const updateSettings = (patch: Partial<WtSettings>) => {
+    change('demoVariants.wtLogSettings', '', (draft) => {
+      Object.assign(draft.settings, patch);
+    });
+  };
+
+  const reset = () => {
+    change('demoVariants.wtLogReset', '', (draft) => {
+      Object.assign(draft, defaultState());
+    });
+    setOverview(false);
+    notify(t('demoVariants.wtToastReset'));
+  };
+
+  const theme = () =>
+    state.settings.theme === 'auto'
+      ? systemDark()
+        ? 'dark'
+        : 'light'
+      : state.settings.theme;
+  const toggleTheme = () =>
+    updateSettings({ theme: theme() === 'dark' ? 'light' : 'dark' });
+
+  // --- Dragging and resizing (free mode) -----------------------------------
+
+  const startMove = (id: string, kind: Moving['kind'], event: PointerEvent) => {
+    if (space().mode !== 'free' || maximized() || overview()) return;
+    if (event.button !== 0) return;
+    const target = layout().targets.get(id);
+    if (!target || (target.type !== 'active' && target.type !== 'free')) return;
+    event.preventDefault();
+    const element = event.currentTarget as HTMLElement;
+    element.setPointerCapture(event.pointerId);
+    const from = { x: target.x, y: target.y, w: target.w, h: target.h };
+    setMoving({
+      id,
+      kind,
+      start: { x: event.clientX, y: event.clientY },
+      from,
+      rect: from,
+      snap: null,
+    });
+    const onMove = (move: PointerEvent) => {
+      const current = moving();
+      if (!current) return;
+      const dx = move.clientX - current.start.x;
+      const dy = move.clientY - current.start.y;
+      const rect =
+        current.kind === 'drag'
+          ? { ...current.from, x: current.from.x + dx, y: current.from.y + dy }
+          : {
+              ...current.from,
+              w: Math.max(240, current.from.w + dx),
+              h: Math.max(150, current.from.h + dy),
+            };
+      const workspace = element.closest('.wt-workspace');
+      const left = workspace?.getBoundingClientRect().left ?? 0;
+      const snap =
+        current.kind === 'drag' ? snapZoneAt(env(), move.clientX - left) : null;
+      setMoving({ ...current, rect, snap });
+    };
+    const onUp = () => {
+      element.removeEventListener('pointermove', onMove);
+      element.removeEventListener('pointerup', onUp);
+      element.removeEventListener('pointercancel', onUp);
+      const done = moving();
+      setMoving(undefined);
+      if (!done) return;
+      const moved =
+        Math.abs(done.rect.x - done.from.x) +
+          Math.abs(done.rect.y - done.from.y) +
+          Math.abs(done.rect.w - done.from.w) +
+          Math.abs(done.rect.h - done.from.h) >
+        3;
+      if (!moved) return;
+      const title =
+        done.snap !== null
+          ? 'demoVariants.wtLogSnap'
+          : done.kind === 'drag'
+            ? 'demoVariants.wtLogMove'
+            : 'demoVariants.wtLogResize';
+      const fraction = toFraction(env(), constrain(env(), done.rect));
+      const breakpoint = env().compact ? 'compact' : 'wide';
+      change(title, nameOf(id), (draft) => {
+        const target = draft.spaces[draft.spaceIndex];
+        const entry = target?.windows.find((item) => item.id === id);
+        if (!target || !entry) return;
+        target.active = id;
+        entry.snap = done.snap;
+        if (!done.snap) entry.geo[breakpoint] = fraction;
+      });
+    };
+    element.addEventListener('pointermove', onMove);
+    element.addEventListener('pointerup', onUp);
+    element.addEventListener('pointercancel', onUp);
+  };
+
+  const snapPreview = () => {
+    const current = moving();
+    if (!current?.snap) return undefined;
+    return splitBox(current.snap, safeBox(env()), state.settings.gap);
+  };
+
+  // --- Commands ------------------------------------------------------------
+
+  const windowCommands = (): WtCommand[] =>
+    space().windows.flatMap((win) => {
+      const def = windowDef(win.id);
+      if (!def) return [];
+      return [
+        {
+          id: `open-${def.id}`,
+          icon: def.icon,
+          label: () => t(def.nameKey),
+          hint: () => t(def.moodKey),
+          keywords: [def.id, def.route ?? def.view ?? ''],
+          shortcut: `Alt ${windowNumber(def.id)}`,
+          run: () => focus(def.id),
+        },
+      ];
+    });
+
+  const systemCommands = (): WtCommand[] => [
+    {
+      id: 'overview',
+      icon: 'grid',
+      label: () => t('demoVariants.wtCmdOverview'),
+      keywords: ['overview', 'übersicht', 'alle', 'all', 'expose'],
+      shortcut: 'Alt O',
+      run: () => setOverview(true),
+    },
+    {
+      id: 'desktop',
+      icon: 'brand',
+      label: () => t('demoVariants.wtCmdDesktop'),
+      keywords: ['desktop', 'schreibtisch', 'hide', 'ausblenden'],
+      shortcut: 'Alt D',
+      run: toggleDesktop,
+    },
+    {
+      id: 'stage',
+      icon: 'window',
+      label: () => t('demoVariants.wtCmdStage'),
+      keywords: ['focus', 'fokus', 'stage', 'bühne'],
+      run: () => setMode('stage'),
+    },
+    {
+      id: 'duo',
+      icon: 'split',
+      label: () => t('demoVariants.wtCmdDuo'),
+      keywords: ['duo', 'split', 'nebeneinander', 'side by side', 'zwei'],
+      run: () => setMode('duo'),
+    },
+    {
+      id: 'free',
+      icon: 'layers',
+      label: () => t('demoVariants.wtCmdFree'),
+      keywords: ['free', 'frei', 'float', 'schweben'],
+      run: () => setMode('free'),
+    },
+    {
+      id: 'maximize',
+      icon: 'expand',
+      label: () => t('demoVariants.wtCmdMaximize'),
+      keywords: ['maximize', 'maximieren', 'vollbild', 'groß', 'big'],
+      run: () => toggleMax(),
+    },
+    {
+      id: 'next',
+      icon: 'chevron',
+      label: () => t('demoVariants.wtCmdNext'),
+      keywords: ['next', 'weiter', 'wechseln', 'switch'],
+      run: next,
+    },
+    {
+      id: 'wallpaper',
+      icon: 'sun',
+      label: () => t('demoVariants.wtCmdWallpaper'),
+      keywords: ['mood', 'stimmung', 'wallpaper', 'hintergrund'],
+      run: nextWallpaper,
+    },
+    {
+      id: 'theme',
+      icon: 'moon',
+      label: () => t('demoVariants.wtCmdTheme'),
+      keywords: ['dark', 'dunkel', 'light', 'hell', 'theme', 'nacht'],
+      run: toggleTheme,
+    },
+    ...state.spaces.map(
+      (entry, index): WtCommand => ({
+        id: `space-${entry.id}`,
+        icon: 'layers',
+        label: () => t('demoVariants.wtCmdSpace', { name: spaceName(entry) }),
+        keywords: ['space', 'raum', entry.id, 'backend', 'live'],
+        run: () => setSpace(index),
+      })
+    ),
+    {
+      id: 'settings',
+      icon: 'settings',
+      label: () => t('demoVariants.wtCmdSettings'),
+      keywords: ['settings', 'einstellungen', 'preferences'],
+      run: () => setDialog('settings'),
+    },
+    {
+      id: 'history',
+      icon: 'history',
+      label: () => t('demoVariants.wtCmdHistory'),
+      keywords: ['history', 'verlauf', 'log'],
+      run: () => setDialog('history'),
+    },
+    {
+      id: 'undo',
+      icon: 'undo',
+      label: () => t('demoVariants.wtCmdUndo'),
+      keywords: ['undo', 'rückgängig', 'zurück'],
+      shortcut: '⌘Z',
+      run: undo,
+    },
+    {
+      id: 'redo',
+      icon: 'redo',
+      label: () => t('demoVariants.wtCmdRedo'),
+      keywords: ['redo', 'wiederholen'],
+      shortcut: '⇧⌘Z',
+      run: redo,
+    },
+    {
+      id: 'exit',
+      icon: 'exit',
+      label: () => t('demoVariants.wtCmdExit'),
+      keywords: ['macro', 'exit', 'back', 'zurück', 'verlassen'],
+      run: () => props.onExit(),
+    },
+  ];
+
+  const runCommand = (event: SubmitEvent) => {
+    event.preventDefault();
+    const query = command().trim();
+    if (!query) {
+      setDialog('palette');
+      return;
+    }
+    const [best] = matchCommands(
+      [...windowCommands(), ...systemCommands()],
+      query
+    );
+    if (!best) {
+      notify(t('demoVariants.wtToastNoMatch', { query }));
+      return;
+    }
+    setCommand('');
+    best.run();
+  };
+
+  // --- Outside systems: size, keys, clock, bridge --------------------------
+
+  let workspace: HTMLElement | undefined;
+  let dock: HTMLElement | undefined;
+  let commandBar: HTMLElement | undefined;
+
+  /** Frames start once this page's own files have arrived. */
+  const waitForPage = async () => {
+    await whenSimulatorPageLoaded();
+    setPageLoaded(true);
+  };
+
+  onMount(() => {
+    const bridge = startVariantBridge(getDemoStore());
+    const stopListening = bridge.onApplied(bumpRevision);
+    detach(waitForPage(), 'Warmthunder page load');
+
+    const measure = () => {
+      if (!workspace) return;
+      setEnv({
+        W: workspace.clientWidth,
+        H: workspace.clientHeight,
+        viewportWidth: window.innerWidth,
+        compact: window.innerWidth <= COMPACT_MAX_WIDTH,
+      });
+      if (dock) setDockWidth(dock.offsetWidth);
+      if (commandBar) setCommandWidth(commandBar.offsetWidth);
+    };
+    const observer = new ResizeObserver(measure);
+    for (const element of [workspace, dock, commandBar]) {
+      if (element) observer.observe(element);
+    }
+    measure();
+
+    const clock = setInterval(() => setNow(new Date()), CLOCK_MS);
+    const scheme = matchMedia('(prefers-color-scheme: dark)');
+    const onScheme = () => setSystemDark(scheme.matches);
+    scheme.addEventListener('change', onScheme);
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (dialog()) return;
+      const mod = event.metaKey || event.ctrlKey;
+      if (mod && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setDialog('palette');
+        return;
+      }
+      if (mod && event.key.toLowerCase() === 'z' && !isTyping(event.target)) {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if (event.altKey && !mod) {
+        if (event.code === 'KeyO') {
+          event.preventDefault();
+          toggleOverview();
+          return;
+        }
+        if (event.code === 'KeyD') {
+          event.preventDefault();
+          toggleDesktop();
+          return;
+        }
+        const digit = /^Digit([1-8])$/.exec(event.code)?.[1];
+        const id = digit
+          ? space().windows.find(
+              (win) => windowNumber(win.id) === Number(digit)
+            )?.id
+          : undefined;
+        if (id) {
+          event.preventDefault();
+          focus(id);
+        }
+        return;
+      }
+      if (event.key === 'Escape' && overview()) {
+        event.preventDefault();
+        setOverview(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    onCleanup(() => {
+      stopListening();
+      bridge.stop();
+      observer.disconnect();
+      clearInterval(clock);
+      scheme.removeEventListener('change', onScheme);
+      window.removeEventListener('keydown', onKeyDown);
+    });
+  });
+
+  // --- Derived display -----------------------------------------------------
+
+  const motion = () => MOTIONS[state.settings.motion];
+  const rootStyle = () => ({
+    '--accent': state.settings.accent,
+    '--radius': `${state.settings.radius}px`,
+    '--blur': `${state.settings.wallpaperBlur}px`,
+    '--motion': `${motion().duration}ms`,
+    '--spring': `cubic-bezier(.19, ${1 + motion().elasticity / 100}, .25, 1)`,
+  });
+  const clockText = () =>
+    new Intl.DateTimeFormat(formatLocale(), {
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(now());
+  const statusText = () => {
+    if (maximized())
+      return t('demoVariants.wtStatusMax', { name: nameOf(space().active) });
+    if (space().mode === 'duo') return t('demoVariants.wtStatusDuo');
+    if (space().mode === 'free') return t('demoVariants.wtStatusFree');
+    return t('demoVariants.wtStatusStage');
+  };
+  const activeSize = () => {
+    const target = layout().targets.get(space().active);
+    return target && target.type !== 'hidden'
+      ? `${Math.round(target.w)} × ${Math.round(target.h)}`
+      : '';
+  };
+  const otherSpace = () => (state.spaceIndex === 0 ? 1 : 0);
+
+  return (
+    <div
+      data-wt-root
+      data-theme={theme()}
+      data-reduced-motion={state.settings.reducedMotion ? '' : undefined}
+      style={rootStyle()}
+    >
+      <nav class="wt-rail" aria-label={t('demoVariants.wtRail')}>
+        <button
+          type="button"
+          class="wt-brand"
+          aria-label={t('demoVariants.wtShowDesktop')}
+          title={t('demoVariants.wtShowDesktop')}
+          aria-pressed={space().desktop}
+          onClick={toggleDesktop}
+        >
+          <Icon name="brand" />
+        </button>
+        <div class="wt-mobile-wordmark">
+          warm<span>thunder</span>
+        </div>
+        <div class="wt-rail-group wt-rail-top">
+          <button
+            type="button"
+            class="wt-icon-button"
+            aria-label={t('demoVariants.wtOverview')}
+            title={t('demoVariants.wtOverview')}
+            aria-pressed={overview()}
+            onClick={toggleOverview}
+          >
+            <Icon name="grid" />
+          </button>
+        </div>
+        <div
+          class="wt-spaces"
+          role="group"
+          aria-label={t('demoVariants.wtSpaces')}
+        >
+          <For each={state.spaces}>
+            {(entry, index) => (
+              <button
+                type="button"
+                class="wt-orb"
+                style={{ '--orb': WALLPAPERS[entry.wallpaper].orb }}
+                aria-current={index() === state.spaceIndex}
+                aria-label={spaceName(entry)}
+                title={`${spaceName(entry)} · ${
+                  entry.id === 'macro'
+                    ? t('demoVariants.wtSpaceMacroHint')
+                    : t('demoVariants.wtSpaceBackendHint')
+                }`}
+                data-wt-space={entry.id}
+                onClick={() => setSpace(index())}
+              />
+            )}
+          </For>
+        </div>
+        <div class="wt-rail-group wt-rail-bottom">
+          <button
+            type="button"
+            class="wt-icon-button"
+            aria-label={t('demoVariants.wtOverview')}
+            title={t('demoVariants.wtOverview')}
+            onClick={toggleOverview}
+            style={{ display: env().compact ? undefined : 'none' }}
+          >
+            <Icon name="grid" />
+          </button>
+          <button
+            type="button"
+            class="wt-icon-button"
+            aria-label={t('demoVariants.wtSettings')}
+            title={t('demoVariants.wtSettings')}
+            onClick={() => setDialog('settings')}
+          >
+            <Icon name="settings" />
+          </button>
+          <button
+            type="button"
+            class="wt-icon-button"
+            data-desktop-only
+            aria-label={t('demoVariants.wtHistory')}
+            title={t('demoVariants.wtHistory')}
+            onClick={() => setDialog('history')}
+          >
+            <Icon name="history" />
+          </button>
+          <div class="wt-rail-rule" />
+          <button
+            type="button"
+            class="wt-icon-button"
+            data-wt-exit
+            aria-label={t('demoVariants.wtExit')}
+            title={t('demoVariants.wtExit')}
+            onClick={() => props.onExit()}
+          >
+            <Icon name="exit" />
+          </button>
+        </div>
+      </nav>
+
+      <main
+        ref={workspace}
+        class="wt-workspace"
+        aria-label={t('demoVariants.wtWorkspace')}
+        data-overview={overview() ? '' : undefined}
+        data-max={maximized() ? '' : undefined}
+        data-free={
+          space().mode === 'free' && !overview() && !maximized()
+            ? ''
+            : undefined
+        }
+      >
+        <div
+          class="wt-scene"
+          style={{
+            'clip-path': sceneClipPath(env(), dockWidth(), commandWidth()),
+          }}
+        >
+          <div class="wt-wallpaper">
+            <Landscape wallpaper={space().wallpaper} />
+          </div>
+          <div class="wt-shade" />
+          <div class="wt-vignette" />
+        </div>
+        <div class="wt-wordmark">
+          warm<span>thunder</span>
+        </div>
+        <div class="wt-meta">
+          <span class="wt-meta-dot" />
+          <span>{spaceName(space())}</span>
+          <span class="wt-meta-divider" />
+          <span class="wt-meta-local">{t('demoVariants.wtMetaLocal')}</span>
+          <time>{clockText()}</time>
+        </div>
+
+        <nav
+          ref={dock}
+          class="wt-dock"
+          aria-label={t('demoVariants.wtDock')}
+          data-magnify={state.settings.dockMagnify ? '' : undefined}
+        >
+          <For each={space().windows}>
+            {(win) => {
+              const def = windowDef(win.id);
+              const dockState = () => {
+                if (win.closed) return 'closed';
+                if (win.minimized) return 'minimized';
+                return space().active === win.id ? 'active' : 'open';
+              };
+              return (
+                <Show when={def}>
+                  {(found) => (
+                    <button
+                      type="button"
+                      class="wt-dock-item"
+                      data-state={dockState()}
+                      data-wt-dock={win.id}
+                      aria-label={t(found().nameKey)}
+                      title={`${t(found().nameKey)} · Alt ${windowNumber(win.id)}`}
+                      aria-current={dockState() === 'active'}
+                      onClick={() => focus(win.id)}
+                    >
+                      <span
+                        class="wt-dock-color"
+                        style={{ '--swatch': found().color }}
+                      >
+                        <Icon name={found().icon} />
+                      </span>
+                    </button>
+                  )}
+                </Show>
+              );
+            }}
+          </For>
+          <span class="wt-dock-rule" />
+          <button
+            type="button"
+            class="wt-dock-item"
+            data-state="system"
+            aria-label={t('demoVariants.wtPaletteOpen')}
+            title={`${t('demoVariants.wtPaletteOpen')} · ⌘K`}
+            onClick={() => setDialog('palette')}
+          >
+            <Icon name="search" />
+          </button>
+        </nav>
+
+        <div class="wt-stage-heading">
+          <span>{t('demoVariants.wtStage')}</span>
+          <span class="wt-stage-count">
+            {String(layout().stageCount).padStart(2, '0')}
+          </span>
+        </div>
+
+        <div class="wt-captions">
+          <For each={[...layout().captions.entries()]}>
+            {([id, caption]) => (
+              <button
+                type="button"
+                class="wt-caption"
+                style={{
+                  '--swatch': windowDef(id)?.color,
+                  transform: `translate3d(${caption.x}px, ${caption.y}px, 0)`,
+                  width: `${caption.w}px`,
+                }}
+                aria-label={t('demoVariants.wtWindowStaged', {
+                  name: nameOf(id),
+                })}
+                onClick={() => focus(id)}
+              >
+                <span class="wt-caption-color" />
+                <span>{nameOf(id)}</span>
+                <span class="wt-caption-number">{windowNumber(id)}</span>
+              </button>
+            )}
+          </For>
+        </div>
+
+        <Show when={layout().pages > 1 && !overview()}>
+          <div class="wt-stage-nav">
+            <button
+              type="button"
+              aria-label={t('demoVariants.wtStagePrev')}
+              disabled={layout().page === 0}
+              onClick={() => setStagePage(Math.max(0, layout().page - 1))}
+            >
+              <Icon name="left" />
+            </button>
+            <button
+              type="button"
+              aria-label={t('demoVariants.wtStageNext')}
+              disabled={layout().page >= layout().pages - 1}
+              onClick={() => setStagePage(layout().page + 1)}
+            >
+              <Icon name="chevron" />
+            </button>
+          </div>
+        </Show>
+
+        <div class="wt-window-layer">
+          <For each={space().windows.map((win) => win.id)}>
+            {(id) => {
+              const def = windowDef(id);
+              const target = () => layout().targets.get(id);
+              const pooled = () => livePool().includes(id);
+              const mounted = createMemo<boolean>(
+                (was) => pooled() && (was || mayStart(id)),
+                false
+              );
+              return (
+                <Show when={def && target()}>
+                  <WindowFrame
+                    def={def ?? WINDOW_FALLBACK}
+                    target={target() ?? HIDDEN_TARGET}
+                    moving={moving()?.id === id ? moving()?.rect : undefined}
+                    mode={space().mode}
+                    maximized={maximized() && space().active === id}
+                    location={live.location[id]}
+                    onFocus={() => {
+                      if (space().active !== id || overview()) focus(id);
+                    }}
+                    onClose={() => closeWindow(id)}
+                    onMinimize={() => minimize(id)}
+                    onToggleMax={() => toggleMax(id)}
+                    onDragStart={(event) => startMove(id, 'drag', event)}
+                    onResizeStart={(event) => startMove(id, 'resize', event)}
+                  >
+                    <Switch>
+                      <Match when={def?.kind === 'live' && def}>
+                        {(liveDef) => (
+                          <>
+                            <div
+                              class="wt-poster"
+                              style={{ opacity: live.ready[id] ? 0 : 1 }}
+                            >
+                              <div class="wt-poster-inner">
+                                <Icon name={liveDef().icon} />
+                                <span>
+                                  {t('demoVariants.wtWindowOpening', {
+                                    name: t(liveDef().nameKey),
+                                  })}
+                                </span>
+                              </div>
+                            </div>
+                            <Show when={mounted()}>
+                              <LiveSlot
+                                id={id}
+                                name={t(liveDef().nameKey)}
+                                route={liveDef().route ?? '/home'}
+                                phone={env().compact}
+                                ready={live.ready[id] === true}
+                                onReady={() => setLive('ready', id, true)}
+                                onGone={() => {
+                                  setLive('ready', id, false);
+                                  setLive('location', id, '');
+                                  navigators.delete(id);
+                                }}
+                                onLocation={(path) =>
+                                  setLive('location', id, path)
+                                }
+                                navigator={(open) => navigators.set(id, open)}
+                              />
+                            </Show>
+                          </>
+                        )}
+                      </Match>
+                      <Match when={def?.kind === 'native' && def?.view}>
+                        {(view) => (
+                          <NativeView
+                            view={view()}
+                            backend={backend}
+                            revision={revision}
+                            changed={bumpRevision}
+                            notify={notify}
+                          />
+                        )}
+                      </Match>
+                    </Switch>
+                  </WindowFrame>
+                </Show>
+              );
+            }}
+          </For>
+        </div>
+
+        <Show when={snapPreview()}>
+          {(rect) => (
+            <div
+              class="wt-snap-preview"
+              style={{
+                left: `${rect().x}px`,
+                top: `${rect().y}px`,
+                width: `${rect().w}px`,
+                height: `${rect().h}px`,
+              }}
+            />
+          )}
+        </Show>
+
+        <Show when={overview()}>
+          <div class="wt-overview-heading">
+            <h1>{t('demoVariants.wtOverviewTitle')}</h1>
+            <p>{t('demoVariants.wtOverviewBody')}</p>
+          </div>
+          <button
+            type="button"
+            class="wt-button wt-overview-exit"
+            onClick={() => setOverview(false)}
+          >
+            {t('demoVariants.wtOverviewExit')} <kbd>esc</kbd>
+          </button>
+        </Show>
+
+        <Show when={showsDesktop()}>
+          <div class="wt-desktop-message">
+            <p>{t('demoVariants.wtDesktopKicker')}</p>
+            <h1>
+              {t('demoVariants.wtDesktopTitleTop')}
+              <br />
+              {t('demoVariants.wtDesktopTitleBottom')}
+            </h1>
+            <button
+              type="button"
+              class="wt-button"
+              onClick={() => {
+                if (space().desktop) toggleDesktop();
+                else focus(space().windows[0]?.id ?? '');
+              }}
+            >
+              <Icon name="window" />
+              {t('demoVariants.wtDesktopRestore')}
+            </button>
+          </div>
+        </Show>
+
+        <aside class="wt-panel" aria-label={t('demoVariants.wtArrangement')}>
+          <div class="wt-info-card">
+            <div class="wt-info-glyph">
+              <Icon name="layers" />
+            </div>
+            <h2>{t('demoVariants.wtInfoTitle')}</h2>
+            <p>
+              {space().id === 'macro'
+                ? t('demoVariants.wtInfoBodyMacro')
+                : t('demoVariants.wtInfoBodyBackend')}
+            </p>
+            <button
+              type="button"
+              class="wt-info-switch"
+              onClick={() => setSpace(otherSpace())}
+            >
+              <Icon name="arrow" />
+              {space().id === 'macro'
+                ? t('demoVariants.wtInfoSwitchBackend')
+                : t('demoVariants.wtInfoSwitchMacro')}
+            </button>
+          </div>
+          <div class="wt-panel-between">
+            <Icon name="shield" />
+            {t('demoVariants.wtPanelBetween')}
+          </div>
+          <div class="wt-stage-card">
+            <div class="wt-eyebrow">
+              {t('demoVariants.wtStageCard')}
+              <span class="wt-ready">
+                <i class="wt-dot" /> {t('demoVariants.wtReady')}
+              </span>
+            </div>
+            <div
+              class="wt-segment"
+              role="group"
+              aria-label={t('demoVariants.wtArrangement')}
+            >
+              <For each={['stage', 'duo', 'free'] as const}>
+                {(mode) => (
+                  <button
+                    type="button"
+                    aria-pressed={space().mode === mode && !maximized()}
+                    onClick={() => setMode(mode)}
+                  >
+                    {modeLabel(mode)}
+                  </button>
+                )}
+              </For>
+            </div>
+            <button type="button" class="wt-stage-action" onClick={next}>
+              <span class="wt-action-icon">
+                <Icon name="window" />
+              </span>
+              {t('demoVariants.wtActionNext')}
+              <Icon name="chevron" />
+            </button>
+            <button
+              type="button"
+              class="wt-stage-action"
+              onClick={() => setOverview(true)}
+            >
+              <span class="wt-action-icon">
+                <Icon name="grid" />
+              </span>
+              {t('demoVariants.wtActionOverview')}
+              <Icon name="chevron" />
+            </button>
+            <button
+              type="button"
+              class="wt-stage-action"
+              onClick={() => toggleMax()}
+            >
+              <span class="wt-action-icon">
+                <Icon name={maximized() ? 'contract' : 'expand'} />
+              </span>
+              {maximized()
+                ? t('demoVariants.wtActionRestore')
+                : t('demoVariants.wtActionMaximize')}
+              <Icon name="chevron" />
+            </button>
+            <button
+              type="button"
+              class="wt-stage-action"
+              onClick={nextWallpaper}
+            >
+              <span class="wt-action-icon">
+                <Icon name="sun" />
+              </span>
+              {t('demoVariants.wtActionWallpaper')}
+              <Icon name="chevron" />
+            </button>
+            <div class="wt-inspector">
+              <span
+                class="wt-caption-color"
+                style={{ '--swatch': windowDef(space().active)?.color }}
+              />
+              <span>{activeWindow() ? nameOf(space().active) : ''}</span>
+              <span class="wt-inspector-size">{activeSize()}</span>
+            </div>
+          </div>
+        </aside>
+
+        <button
+          type="button"
+          class="wt-status"
+          onClick={() => setDialog('palette')}
+        >
+          <span class="wt-status-dot" />
+          <span data-wt-status>{statusText()}</span>
+          <span class="wt-status-sep" />
+          <small>{t('demoVariants.wtStatusHint')}</small>
+          <Icon name="chevron" />
+        </button>
+
+        <div ref={commandBar} class="wt-command">
+          <form class="wt-command-form" onSubmit={runCommand}>
+            <button
+              type="button"
+              aria-label={t('demoVariants.wtPaletteOpen')}
+              onClick={() => setDialog('palette')}
+            >
+              <Icon name="search" />
+            </button>
+            <input
+              autocomplete="off"
+              spellcheck={false}
+              aria-label={t('demoVariants.wtCommandLabel')}
+              placeholder={t('demoVariants.wtCommandPlaceholder')}
+              value={command()}
+              onInput={(event) => setCommand(event.currentTarget.value)}
+            />
+            <button
+              type="button"
+              class="wt-command-key"
+              aria-label={t('demoVariants.wtPaletteOpen')}
+              onClick={() => setDialog('palette')}
+            >
+              ⌘ K
+            </button>
+            <button
+              type="submit"
+              class="wt-command-go"
+              aria-label={t('demoVariants.wtCommandRun')}
+            >
+              <Icon name="arrow" />
+            </button>
+          </form>
+        </div>
+
+        <button
+          type="button"
+          class="wt-history-button"
+          onClick={() => setDialog('history')}
+        >
+          <Icon name="history" />
+          {t('demoVariants.wtHistory')}
+        </button>
+        <div class="wt-caption-foot">
+          {t('demoVariants.wtCaption')}
+          <span>/</span>
+          {t('demoVariants.wtCaptionTail')}
+        </div>
+        <div class="wt-mobile-info">
+          {t('demoVariants.wtStageInfo', {
+            count: shownWindows(space()).length,
+            space: spaceName(space()),
+          })}
+        </div>
+
+        <div class="wt-toasts" aria-live="polite">
+          <For each={toasts()}>
+            {(toast) => (
+              <div class="wt-toast" role="status">
+                <Icon name="check" />
+                {toast.text}
+              </div>
+            )}
+          </For>
+        </div>
+      </main>
+
+      <SettingsDialog
+        open={dialog() === 'settings'}
+        onClose={() => setDialog(undefined)}
+        settings={state.settings}
+        wallpaper={space().wallpaper}
+        onSettings={updateSettings}
+        onWallpaper={setWallpaper}
+        onReset={reset}
+      />
+      <HistoryDialog
+        open={dialog() === 'history'}
+        onClose={() => setDialog(undefined)}
+        log={log()}
+        canUndo={stacks().undo.length > 0}
+        canRedo={stacks().redo.length > 0}
+        onUndo={undo}
+        onRedo={redo}
+      />
+      <PaletteDialog
+        open={dialog() === 'palette'}
+        onClose={() => setDialog(undefined)}
+        windows={windowCommands()}
+        commands={systemCommands()}
+      />
+    </div>
+  );
+}
+
+const HIDDEN_TARGET = {
+  x: 0,
+  y: 0,
+  w: 0,
+  h: 0,
+  scale: 0,
+  ry: 0,
+  rz: 0,
+  opacity: 0,
+  type: 'hidden',
+  z: 0,
+} as const;
+
+const WINDOW_FALLBACK = {
+  id: 'unknown',
+  kind: 'native',
+  color: '#93C7BC',
+  icon: 'window',
+  nameKey: 'demoVariants.wtTitle',
+  moodKey: 'demoVariants.wtTitle',
+} as const;
+
+/** A live frame, which says when it goes so its readiness is forgotten. */
+function LiveSlot(props: {
+  id: string;
+  name: string;
+  route: string;
+  phone: boolean;
+  ready: boolean;
+  onReady: () => void;
+  onGone: () => void;
+  onLocation: (path: string) => void;
+  navigator: (open: (path: string) => void) => void;
+}) {
+  onCleanup(() => props.onGone());
+  return (
+    <LiveFrame
+      name={props.name}
+      route={props.route}
+      phone={props.phone}
+      ready={props.ready}
+      onReady={props.onReady}
+      onLocation={props.onLocation}
+      navigator={props.navigator}
+    />
+  );
+}
