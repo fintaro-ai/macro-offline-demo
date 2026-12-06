@@ -1,20 +1,24 @@
 // Builds the Branding Studio's bundled presets (`presets/<id>.json`).
 //
-//   bun apps/web/src/demo/studio/scripts/build-presets.ts
+//   bun apps/web/src/demo/studio/scripts/build-presets.ts \
+//       [--kira-repo <kira-garage checkout>] [--fintaro-repo <fintaro checkout>]
 //
-// - Designs the Kira proposals, Fintaro Workspace and the fictional DACH
-//   companies of the demo world, and lets the engine derive their colour
-//   scales and light/dark themes (`completeKit`).
+// - Builds the official KIRA and Fintaro kits from their brand sources, read
+//   from git at a pinned commit (`KIRA_SOURCE`, `FINTARO_SOURCE`): tokens,
+//   logo files and fonts as the brand defines them. Without a checkout the
+//   kits already in `presets/` are kept as they are.
+// - Designs the outdated Kira drafts and the fictional DACH companies of the
+//   demo world, and lets the engine derive their colour scales and
+//   light/dark themes (`completeKit`).
 // - Applies the review fixes, in place, to the website imports in `presets/`
 //   (fintaro.ai, servas.ai, macro.com). Refresh one with
 //   `bun apps/web/src/demo/studio/scripts/brand-from-url.ts https://servas.ai --id servas --out apps/web/src/demo/studio/presets/servas.json`
 //   and run this script again.
 // - Checks every theme's text and control pairs against WCAG AA.
 //
-// Real brands use only their own verified files (the Fintaro fork's icons,
-// Macro's own wordmark, logos read from the brands' websites) or their name
-// as text. Kira has no logo decision yet, so its proposals are wordmarks set
-// in type; only the invented companies get designed marks.
+// Real brands use only their own verified files (the brand repositories'
+// logos, Macro's own wordmark, logos read from the brands' websites) or their
+// name as text; only the invented companies get designed marks.
 // "Original Macro" is not written here: the engine derives it at runtime
 // from the app's own themes (`engine/original.ts`).
 
@@ -22,7 +26,9 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { contrastRatio } from '../engine/contrast';
+import { parseArgs } from 'node:util';
+import { composite, formatHex, rgbaOf, withAlpha } from '../engine/color';
+import { contrastRatio, fixContrast } from '../engine/contrast';
 import { completeKit, type DeriveOptions } from '../engine/derive';
 import { readKit } from '../engine/schema';
 import type {
@@ -44,12 +50,13 @@ import {
 const SCRIPTS_DIR = fileURLToPath(new URL('.', import.meta.url));
 const REPO_ROOT = resolve(SCRIPTS_DIR, '../../../../../..');
 const PRESETS_DIR = resolve(SCRIPTS_DIR, '../presets');
-const FORK_REF = 'refs/remotes/origin/fin-14515';
 const BUILT_AT = '2026-11-29T00:00:00.000Z';
+const BRANDS_BUILT_AT = '2026-12-06T00:00:00.000Z';
 
-const PROPOSAL_NOTE = {
-  de: 'Vorschlag – nicht freigegeben',
-  en: 'Proposal – not approved',
+// The three Kira directions from before the brand was decided.
+const OUTDATED_DRAFT_NOTE = {
+  de: 'Entwurf (veraltet) – ersetzt durch KIRA (offiziell)',
+  en: 'Draft (outdated) – replaced by the official KIRA kit',
 };
 
 type Localized = { de: string; en: string };
@@ -133,17 +140,16 @@ function buildKit(design: Design): BrandKit {
   };
 }
 
-// --- Kira ------------------------------------------------------------------
-// Kira's name, logo, colours and type are not decided. Three directions, each
-// clearly marked as a proposal, plus the Fintaro starting point as an extra
-// option that is explicitly not a Kira decision.
+// --- Kira drafts (outdated) ---------------------------------------------------
+// Three directions drawn before KIRA had its own brand. Kept for comparison,
+// marked as outdated drafts; the official kit is `kira` below.
 
 const KIRA_EDITORIAL: Design = {
   id: 'kira-editorial',
   name: 'Kira · A Editorial',
   appName: 'Kira',
   status: 'proposal',
-  statusNote: PROPOSAL_NOTE,
+  statusNote: OUTDATED_DRAFT_NOTE,
   // Credibility: ink and paper, a refined serif, room to breathe.
   colors: {
     primary: '#1f4a5c',
@@ -185,7 +191,7 @@ const KIRA_SCULPTURAL: Design = {
   name: 'Kira · B Skulptural',
   appName: 'Kira',
   status: 'proposal',
-  statusNote: PROPOSAL_NOTE,
+  statusNote: OUTDATED_DRAFT_NOTE,
   // Brand impact: one deep, saturated colour, heavy display type, hard edges.
   colors: {
     primary: '#3f1dcb',
@@ -228,7 +234,7 @@ const KIRA_BENTO: Design = {
   name: 'Kira · C Bento',
   appName: 'Kira',
   status: 'proposal',
-  statusNote: PROPOSAL_NOTE,
+  statusNote: OUTDATED_DRAFT_NOTE,
   // Training: soft tiles, a friendly rounded sans, gentle accents.
   colors: {
     primary: '#0e7c74',
@@ -259,95 +265,72 @@ const KIRA_BENTO: Design = {
   derive: { surfaceTint: 0.7 },
 };
 
-// --- Fintaro -----------------------------------------------------------------
+// --- Official brands: KIRA and Fintaro ---------------------------------------
+// Both kits are read from the brand's own repository at a pinned commit, so a
+// rebuild gives the same files whatever the checkout's branch. Logo files go
+// in unchanged; the only derived files swap the brand's dark ink for
+// `currentColor` (the in-app square mark, which must also show on dark
+// surfaces) or for white (an inverted logo the source lacks), and each is
+// named in the kit's `source.notes`.
 
-const FINTARO_COLORS: Design['colors'] = {
-  primary: '#192a6e', // Navy
-  secondary: '#4360b4', // Periwinkle
-  accent: '#99ceeb', // Türkis / Sky (CTA allowed)
-  neutral: '#56637d',
-  success: '#1d6a43',
-  warning: '#8a4600',
-  danger: '#b42318',
+type BrandSource = {
+  id: string;
+  /** Repository as the brand names it, for the kit's source notes. */
+  repository: string;
+  commit: string;
+  /** Path of the brand files inside the repository. */
+  root: string;
 };
 
-// Light surfaces and inks as fintaro.ai sets them (--wash, --paper, --ink,
-// --text-2, --line in assets/site/fintaro.css, read by the importer).
-const FINTARO_LIGHT_SURFACES: Partial<ThemeColors> = {
-  background: '#f5f7fb',
-  surface: '#ffffff',
-  surfaceRaised: '#ffffff',
-  border: '#e7eaf2',
-  text: '#17213c',
-  textMuted: '#56637d',
+const KIRA_SOURCE: BrandSource = {
+  id: 'kira',
+  repository: 'kira-garage',
+  commit: 'a50ae0c',
+  root: '',
 };
 
-// "Fintaro Workspace accent: light Navy, dark Sky."
-const FINTARO_DERIVE: DeriveOptions = {
-  lead: { light: 'primary', dark: 'accent' },
+const FINTARO_SOURCE: BrandSource = {
+  id: 'fintaro-workspace',
+  repository: 'fintaro',
+  commit: 'b905786',
+  root: 'brand-kit/',
 };
 
-function gitShow(path: string): Buffer | undefined {
-  const result = spawnSync('git', [
-    '-C',
-    REPO_ROOT,
-    'show',
-    `${FORK_REF}:${path}`,
-  ]);
-  return result.status === 0 ? result.stdout : undefined;
-}
+type SourceReader = {
+  bytes: (path: string) => Buffer;
+  text: (path: string) => string;
+  svg: (path: string, recolor?: Record<string, string>) => string;
+  png: (path: string) => string;
+};
 
-/** The Fintaro fork's own icons (`apps/web/branding` on the fork branch). */
-function forkLogos(previous: BrandKit | undefined): {
-  logos: BrandKit['logos'];
-  extras: Record<string, unknown>;
-} {
-  const svg = (file: string) => {
-    const markup = gitShow(`apps/web/branding/${file}`)?.toString('utf8');
-    return markup ? sanitizeSvg(markup, { idPrefix: 'fintaro-' }) : undefined;
-  };
-  const png = (file: string) => {
-    const bytes = gitShow(`apps/web/branding/${file}`);
-    return bytes ? imageDataUrl('image/png', new Uint8Array(bytes)) : undefined;
-  };
-
-  const mark = svg('macro-logo.svg');
-  const favicon = svg('macro-favicon.svg');
-  const badge = svg('macro-logo-badge.svg');
-  const ico = gitShow('apps/web/branding/favicon.ico');
-  const app192 = png('logo192.png');
-  const app512 = png('logo512.png');
-  if (!mark || !favicon || !badge || !ico || !app192 || !app512) {
-    if (!previous)
+function sourceReader(source: BrandSource, repo: string): SourceReader {
+  const bytes = (path: string): Buffer => {
+    const result = spawnSync('git', [
+      '-C',
+      repo,
+      'show',
+      `${source.commit}:${source.root}${path}`,
+    ]);
+    if (result.status !== 0)
       throw new Error(
-        `The fork icons need ${FORK_REF} (git fetch origin fin-14515)`
+        `${source.repository}@${source.commit} has no ${source.root}${path}`
       );
-    console.warn(
-      `${FORK_REF} is not available; keeping the fork icons already in the preset`
-    );
-    return { logos: previous.logos, extras: previous.extras ?? {} };
-  }
-
-  // The fork's PNG and ICO icons are plain navy tiles without the mark, so
-  // its SVG app icon (the mark on the navy tile) fills the icon slots; the
-  // raster files travel along unchanged for exports.
+    return result.stdout;
+  };
+  const text = (path: string) => bytes(path).toString('utf8');
   return {
-    logos: {
-      icon: { svg: mark },
-      mono: { svg: mark },
-      favicon: { svg: favicon },
-      appIcon192: { svg: favicon, width: 192, height: 192 },
-      appIcon512: { svg: favicon, width: 512, height: 512 },
+    bytes,
+    text,
+    svg: (path, recolor = {}) => {
+      let markup = text(path);
+      for (const [from, to] of Object.entries(recolor)) {
+        markup = markup.replaceAll(from, to);
+      }
+      const clean = sanitizeSvg(markup, { idPrefix: `${source.id}-` });
+      if (!clean) throw new Error(`${path} is not a usable SVG`);
+      return clean;
     },
-    extras: {
-      forkBranding: {
-        ref: 'origin/fin-14515:apps/web/branding',
-        'macro-logo-badge.svg': badge,
-        'logo192.png': app192,
-        'logo512.png': app512,
-        'favicon.ico': imageDataUrl('image/x-icon', new Uint8Array(ico)),
-      },
-    },
+    png: (path) => imageDataUrl('image/png', new Uint8Array(bytes(path))),
   };
 }
 
@@ -357,85 +340,339 @@ function readPreset(id: string): BrandKit | undefined {
   return readKit(JSON.parse(readFileSync(path, 'utf8')));
 }
 
-function fintaroWorkspace(): Design {
-  const previous = readPreset('fintaro-workspace');
-  const website = readPreset('fintaro-website');
-  const fork = forkLogos(previous);
-  return {
-    id: 'fintaro-workspace',
-    name: 'Fintaro Workspace',
+/** The brand's kit from its repository, or the bundled one without a checkout. */
+function officialBrand(
+  source: BrandSource,
+  repo: string | undefined,
+  build: (read: SourceReader) => BrandKit
+): BrandKit {
+  if (repo) return build(sourceReader(source, repo));
+  // As written, not as the schema reorders it, so the file stays unchanged.
+  const path = resolve(PRESETS_DIR, `${source.id}.json`);
+  const raw: unknown = existsSync(path)
+    ? JSON.parse(readFileSync(path, 'utf8'))
+    : undefined;
+  const previous = readKit(raw) ? (raw as BrandKit) : undefined;
+  if (!previous)
+    throw new Error(
+      `${source.id} needs its brand repository: --${source.repository === 'fintaro' ? 'fintaro' : 'kira'}-repo <checkout>`
+    );
+  console.warn(
+    `no ${source.repository} checkout given; keeping presets/${source.id}.json`
+  );
+  return previous;
+}
+
+function sourceNote(source: BrandSource, paths: string): string {
+  return `${source.repository}@${source.commit}: ${paths}`;
+}
+
+/** A kit whose light theme the brand defines in full and whose dark theme the engine derives. */
+function brandKit(
+  design: Design & { themes: Partial<Record<ThemeMode, Partial<ThemeColors>>> }
+): BrandKit {
+  return { ...buildKit(design), createdAt: BRANDS_BUILT_AT, updatedAt: BRANDS_BUILT_AT };
+}
+
+// KIRA (kira-garage): config/brand.tokens.json, public/brand, ui/styles.
+// Paper ground, ink text and navigation, gold as the accent and the fill of
+// the main action with ink on it, link blue for links and the focus ring.
+// The source defines no dark mode; the engine derives it from ink and slate
+// with gold leading.
+
+function kiraOfficial(read: SourceReader): BrandKit {
+  const tokens = JSON.parse(read.text('config/brand.tokens.json')) as {
+    colors: Record<string, string>;
+    button: { radiusPx: number };
+    fonts: { display: { weight: number }; text: { weight: number } };
+  };
+  const site = JSON.parse(read.text('config/site.json')) as { origin: string };
+  const color = (name: string) => {
+    const value = tokens.colors[`--kira-${name}`];
+    if (!value?.startsWith('#')) throw new Error(`KIRA has no --kira-${name}`);
+    return value.toLowerCase() as `#${string}`;
+  };
+  const ink = color('ink');
+  const gold = color('gold');
+  const paper = color('paper');
+  const white = color('white');
+  const link = color('link');
+  const slate = color('slate');
+  // --kira-muted-text, rgba(39,47,60,0.72), on paper: the lighter of
+  // KIRA's two grounds, so it holds on white as well.
+  const mutedText = formatHex(
+    composite(rgbaOf(withAlpha(ink, 0.72)), rgbaOf(paper))
+  );
+
+  const logo = read.svg('public/brand/kira-logo.svg');
+  const favicon = read.svg('public/brand/favicon.svg');
+  const inkFill = 'fill="#272F3C"';
+  const mark = read.svg('public/brand/favicon.svg', {
+    [inkFill]: 'fill="currentColor"',
+  });
+  const inverted = read.svg('public/brand/kira-logo.svg', {
+    [inkFill]: 'fill="#FFFFFF"',
+  });
+  const mono = read.svg('public/brand/kira-logo.svg', {
+    [inkFill]: 'fill="currentColor"',
+    'fill="#FFAE00"': 'fill="currentColor"',
+  });
+
+  const derive: DeriveOptions = {
+    lead: { light: 'primary', dark: 'accent' },
+    surfaceTint: 1,
+  };
+  const colors: Design['colors'] = {
+    primary: ink,
+    secondary: slate,
+    accent: gold,
+    neutral: slate,
+  };
+  const derivedDark = completeKit(
+    {
+      schema: 'macro-demo-brandkit/1',
+      id: 'kira-dark-probe',
+      name: '',
+      appName: '',
+      status: 'custom',
+      logos: {},
+      colors,
+      typography: {
+        heading: bundledFontRef(bundledFont('wix-madefor-display')),
+        body: bundledFontRef(bundledFont('instrument-sans')),
+        mono: bundledFontRef(bundledFont('roboto-mono')),
+      },
+      shape: { radius: 8, density: 'default' },
+      createdAt: BRANDS_BUILT_AT,
+      updatedAt: BRANDS_BUILT_AT,
+    },
+    derive
+  ).themes.dark;
+  const darkSurfaces = [
+    derivedDark.background,
+    derivedDark.surface,
+    derivedDark.surfaceRaised,
+  ];
+  const darkLink = fixContrast(link, darkSurfaces, { ratio: 4.5 }).color;
+
+  return brandKit({
+    id: KIRA_SOURCE.id,
+    name: 'KIRA (offiziell)',
+    appName: 'KIRA CoWork',
+    status: 'approved',
+    colors,
+    fonts: {
+      heading: 'wix-madefor-display',
+      body: 'instrument-sans',
+      mono: 'roboto-mono',
+    },
+    headingWeight: tokens.fonts.display.weight,
+    shape: {
+      radius: tokens.button.radiusPx,
+      density: 'default',
+      borderWidth: 1,
+      shadow: 'soft',
+      controls: 'rounded',
+      primaryButton: 'accent',
+    },
+    logos: {
+      wordmark: { svg: logo },
+      icon: { svg: mark },
+      mono: { svg: mono },
+      inverted: { svg: inverted },
+      favicon: { svg: favicon },
+      appIcon192: { svg: favicon, width: 192, height: 192 },
+      appIcon512: { svg: favicon, width: 512, height: 512 },
+    },
+    derive,
+    themes: {
+      light: {
+        background: paper,
+        surface: white,
+        surfaceRaised: white,
+        // KIRA outlines controls in slate and draws no other lines; a light
+        // slate keeps the app's dividers neutral on paper.
+        border: formatHex(composite(rgbaOf(withAlpha(slate, 0.18)), rgbaOf(white))),
+        text: ink,
+        textMuted: mutedText,
+        textInverse: white,
+        primary: ink,
+        onPrimary: white,
+        accent: gold,
+        onAccent: ink,
+        link,
+        focus: link,
+        selection: withAlpha(gold, 0.24),
+      },
+      dark: {
+        primary: gold,
+        onPrimary: ink,
+        accent: gold,
+        onAccent: ink,
+        link: darkLink,
+        focus: darkLink,
+        selection: withAlpha(gold, 0.24),
+      },
+    },
+    source: {
+      kind: 'preset',
+      url: site.origin,
+      notes: [
+        sourceNote(
+          KIRA_SOURCE,
+          'config/brand.tokens.json (colours, button radius, type weights), config/site.json (origin), public/brand/kira-logo.svg (wordmark), public/brand/favicon.svg (favicon, app icons).'
+        ),
+        'Fonts: Wix Madefor Display 600 (titles) and Instrument Sans 400 (text), @fontsource 5.3.0 files as KIRA ships them (OFL-1.1). KIRA names no mono face; the app\'s Roboto Mono stands in.',
+        'Derived: the in-app mark is favicon.svg with ink as currentColor (ink in light mode, light text in dark mode); inverted is kira-logo.svg with ink as white; mono is kira-logo.svg in currentColor.',
+        'Muted text is --kira-muted-text composited on paper; borders are slate at 18% on white. Dark mode is derived by the engine (KIRA defines none): gold leads, link blue lightened to 4.5:1.',
+      ],
+    },
+  });
+}
+
+// Fintaro (fintaro, brand-kit/): core/tokens.json is the source of every
+// value, core/brand the logo set, Plus Jakarta Sans the house face.
+
+function fintaroOfficial(read: SourceReader): BrandKit {
+  const tokens = JSON.parse(read.text('core/tokens.json')) as Record<
+    'light' | 'dark',
+    Record<string, string>
+  >;
+  const token = (mode: 'light' | 'dark', name: string) => {
+    const value = tokens[mode][`--${name}`] ?? tokens.light[`--${name}`];
+    if (!value?.startsWith('#'))
+      throw new Error(`brand-kit tokens have no ${mode} --${name}`);
+    return value.toLowerCase() as `#${string}`;
+  };
+  const radius = Number.parseFloat(tokens.light['--radius'] ?? '') * 16;
+  if (!Number.isFinite(radius)) throw new Error('brand-kit --radius changed');
+
+  const iconInk = 'stroke="#1A1A1A"';
+  const iconStop = 'stop-color="#1A1A1A"';
+  const mark = read.svg('core/brand/fintaro-icon-black.svg', {
+    [iconInk]: 'stroke="currentColor"',
+    [iconStop]: 'stop-color="currentColor"',
+  });
+
+  const theme = (mode: 'light' | 'dark'): Partial<ThemeColors> => {
+    const light = mode === 'light';
+    // Primary actions are Navy or Türkis; in dark mode Türkis leads, with
+    // its dark foreground (--accent-foreground).
+    const lead = light ? token(mode, 'primary') : token(mode, 'accent');
+    return {
+      background: token(mode, 'canvas'),
+      surface: token(mode, 'surface'),
+      surfaceRaised: light ? token(mode, 'surface') : token(mode, 'soft-surface'),
+      border: token(mode, 'border'),
+      text: token(mode, 'ink'),
+      textMuted: token(mode, 'muted'),
+      textInverse: light ? token(mode, 'surface') : token(mode, 'canvas'),
+      primary: lead,
+      onPrimary: light
+        ? token(mode, 'primary-foreground')
+        : token(mode, 'accent-foreground'),
+      accent: token(mode, 'accent'),
+      onAccent: token(mode, 'accent-foreground'),
+      link: light ? token(mode, 'primary-text') : token(mode, 'info-text'),
+      focus: token(mode, 'focus-ring'),
+      selection: withAlpha(lead, light ? 0.14 : 0.24),
+      success: token(mode, 'success'),
+      warning: token(mode, 'warning'),
+      danger: token(mode, 'danger'),
+    };
+  };
+
+  return brandKit({
+    id: FINTARO_SOURCE.id,
+    name: 'Fintaro · Brand Kit (offiziell)',
     appName: 'Fintaro Workspace',
     status: 'approved',
     claim: {
       de: 'Fintaro bereitet vor. Sie entscheiden.',
       en: 'Fintaro prepares. You decide.',
     },
-    colors: FINTARO_COLORS,
+    colors: {
+      primary: token('light', 'primary'),
+      secondary: token('light', 'secondary'),
+      accent: token('light', 'accent'),
+      neutral: token('light', 'muted'),
+      success: token('light', 'success'),
+      warning: token('light', 'warning'),
+      danger: token('light', 'danger'),
+      info: token('light', 'info'),
+    },
     fonts: {
       heading: 'plus-jakarta-sans',
       body: 'plus-jakarta-sans',
       mono: 'jetbrains-mono',
     },
-    headingWeight: 700,
+    // GUIDELINES.md: 800 for headings, 400 for text.
+    headingWeight: 800,
     shape: {
-      radius: 10,
+      radius,
       density: 'default',
       borderWidth: 1,
       shadow: 'soft',
       controls: 'rounded',
       primaryButton: 'brand',
     },
-    // The wordmark is the one fintaro.ai draws in its header (white on navy
-    // there; the importer also kept its navy version).
     logos: {
-      ...fork.logos,
-      wordmark:
-        website?.logos.wordmark ??
-        typeWordmark('Fintaro', 'plus-jakarta-sans', 700),
-      inverted: website?.logos.inverted,
+      wordmark: { svg: read.svg('core/brand/fintaro-logo-navy.svg') },
+      inverted: { svg: read.svg('core/brand/fintaro-logo-white.svg') },
+      icon: { svg: mark },
+      mono: { svg: read.svg('core/brand/fintaro-icon-black.svg') },
+      // Its classes renamed so its <style> cannot reach the page it is drawn in.
+      favicon: {
+        svg: read.svg('core/brand/favicon.svg', {
+          '.mark ': '.fintaro-favicon-mark ',
+          'class="mark"': 'class="fintaro-favicon-mark"',
+          '.bar-stop ': '.fintaro-favicon-bar-stop ',
+          'class="bar-stop"': 'class="fintaro-favicon-bar-stop"',
+        }),
+      },
+      appIcon192: {
+        dataUrl: read.png('core/brand/fintaro-icon-black-square-solid.png'),
+        width: 192,
+        height: 192,
+      },
+      appIcon512: {
+        dataUrl: read.png('core/brand/fintaro-icon-black-square-solid.png'),
+        width: 512,
+        height: 512,
+      },
     },
-    derive: FINTARO_DERIVE,
-    themes: { light: FINTARO_LIGHT_SURFACES },
+    themes: { light: theme('light'), dark: theme('dark') },
     source: {
       kind: 'preset',
-      url: 'https://www.fintaro.ai',
+      url: 'https://fintaro.ai',
       notes: [
-        'Icons: Fintaro fork, origin/fin-14515 apps/web/branding.',
-        'Wordmark and light surfaces: import of fintaro.ai.',
+        sourceNote(
+          FINTARO_SOURCE,
+          'brand-kit/core/tokens.json (every colour, both modes, radius), brand-kit/GUIDELINES.md (claim, type weights), brand-kit/core/brand (logos, icons, favicon).'
+        ),
+        'Fonts: Plus Jakarta Sans (titles and text) and JetBrains Mono, the families of brand-kit/core/fonts (OFL-1.1), from the studio\'s own woff2 files of the same families.',
+        'Derived: the in-app mark is fintaro-icon-black.svg with #1A1A1A as currentColor, so it reads as the black icon in light mode and the white one in dark mode. favicon.svg keeps its drawing; its two style classes carry a fintaro-favicon- prefix.',
+        'Website: fintaro.ai, imported separately as fintaro-website.',
       ],
     },
-    extras: fork.extras,
-  };
+    extras: {
+      brandKit: {
+        ref: `${FINTARO_SOURCE.repository}@${FINTARO_SOURCE.commit}:brand-kit/core/brand`,
+        'fintaro-logo-stacked-navy.svg': read.svg(
+          'core/brand/fintaro-logo-stacked-navy.svg'
+        ),
+        'fintaro-icon-white.svg': read.svg('core/brand/fintaro-icon-white.svg'),
+        'fintaro-icon-white-square-solid.png': read.png(
+          'core/brand/fintaro-icon-white-square-solid.png'
+        ),
+        'favicon.ico': imageDataUrl(
+          'image/x-icon',
+          new Uint8Array(read.bytes('core/brand/favicon.ico'))
+        ),
+      },
+    },
+  });
 }
-
-const KIRA_FINTARO_BASELINE: Design = {
-  id: 'kira-fintaro-baseline',
-  name: 'Kira · Fintaro-Ausgangsstand',
-  appName: 'Kira',
-  status: 'proposal',
-  statusNote: {
-    de: 'Fintaro-Ausgangsstand (keine Kira-Vorgabe)',
-    en: 'Fintaro starting point (not a Kira decision)',
-  },
-  colors: FINTARO_COLORS,
-  fonts: {
-    heading: 'plus-jakarta-sans',
-    body: 'plus-jakarta-sans',
-    mono: 'jetbrains-mono',
-  },
-  headingWeight: 700,
-  shape: {
-    radius: 10,
-    density: 'default',
-    borderWidth: 1,
-    shadow: 'soft',
-    controls: 'rounded',
-    primaryButton: 'brand',
-  },
-  logos: { wordmark: typeWordmark('Kira', 'plus-jakarta-sans', 700) },
-  derive: FINTARO_DERIVE,
-  themes: { light: FINTARO_LIGHT_SURFACES },
-};
 
 // --- Fictional companies of the demo world -----------------------------------
 
@@ -702,9 +939,11 @@ type ImportReview = {
 const IMPORT_REVIEWS: ImportReview[] = [
   {
     id: 'fintaro-website',
-    name: 'Fintaro · fintaro.ai',
+    name: 'Fintaro · fintaro.ai (Website-Import)',
     appName: 'Fintaro',
     // Logo, navy/sky/periwinkle and Plus Jakarta Sans were read correctly.
+    // A fresh import on 2026-12-06 read the same values and files; the
+    // official kit (`fintaro-workspace`) comes from the brand kit instead.
     review: (kit) => kit,
   },
   {
@@ -804,21 +1043,31 @@ function main(): void {
   );
   for (const kit of imports) writePreset(kit);
 
+  const { values } = parseArgs({
+    args: process.argv.slice(2),
+    options: {
+      'kira-repo': { type: 'string' },
+      'fintaro-repo': { type: 'string' },
+    },
+  });
+  const brands = [
+    officialBrand(KIRA_SOURCE, values['kira-repo'], kiraOfficial),
+    officialBrand(FINTARO_SOURCE, values['fintaro-repo'], fintaroOfficial),
+  ];
+  for (const kit of brands) writePreset(kit);
+
   const designed = [
     KIRA_EDITORIAL,
     KIRA_SCULPTURAL,
     KIRA_BENTO,
-    KIRA_FINTARO_BASELINE,
-    fintaroWorkspace(),
     ...COMPANIES.map(companyDesign),
   ].map(buildKit);
   for (const kit of designed) writePreset(kit);
 
-  const failures = [...imports, ...designed].flatMap(checkContrast);
+  const written = [...imports, ...brands, ...designed];
+  const failures = written.flatMap(checkContrast);
   for (const failure of failures) console.warn(`contrast: ${failure}`);
-  console.log(
-    `wrote ${imports.length + designed.length} presets to ${PRESETS_DIR}`
-  );
+  console.log(`wrote ${written.length} presets to ${PRESETS_DIR}`);
 }
 
 main();

@@ -12,18 +12,14 @@ import type { BrandKit } from '../engine/types';
 export type PresetGroup = 'kira' | 'brands' | 'demoCompanies';
 
 /**
- * Presets in gallery order. `kira`: the three Kira proposals plus the
- * Fintaro starting point, all marked as not approved. `brands`: Fintaro and
- * the website imports of real companies. `demoCompanies`: the fictional
- * companies of the demo world.
+ * Presets in gallery order. `kira`: the official KIRA kit (from its brand
+ * repository), then the three outdated drafts from before KIRA had a brand.
+ * `brands`: the official Fintaro kit (from its brand kit), the fintaro.ai
+ * website import and the website imports of other real companies.
+ * `demoCompanies`: the fictional companies of the demo world.
  */
 export const PRESET_GROUPS: Readonly<Record<PresetGroup, readonly string[]>> = {
-  kira: [
-    'kira-editorial',
-    'kira-sculptural',
-    'kira-bento',
-    'kira-fintaro-baseline',
-  ],
+  kira: ['kira', 'kira-editorial', 'kira-sculptural', 'kira-bento'],
   brands: ['fintaro-workspace', 'fintaro-website', 'servas', 'macro-website'],
   demoCompanies: [
     'alpenblick',
