@@ -16,6 +16,7 @@ import agentThreadReplies from './en/agent-thread-replies';
 import agentWork from './en/agent-work';
 import appearance from './en/appearance';
 import bookingDemo from './en/booking-demo';
+import demoAgentCommands from './en/demo-agent-commands';
 import demoSettings from './en/demo-settings';
 import bookingUx from './en/booking-ux';
 import artifacts from './en/artifacts';
@@ -159,6 +160,7 @@ export default {
   dynamicUi,
   databaseAnswers,
   demo,
+  demoAgentCommands,
   demoSettings,
   databaseSyncs,
   dateGroups,

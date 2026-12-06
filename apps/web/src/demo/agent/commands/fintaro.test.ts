@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CommandWorld } from '../core/catalogue';
 import { matchCommand } from '../core/matcher';
 import { AGENT_COMMANDS } from './index';
+import { TEST_PHRASES } from './test-phrases';
 
 const NOW = new Date(2026, 11, 2, 10, 30);
 
@@ -31,7 +32,13 @@ const WORLD: CommandWorld = {
 };
 
 function match(request: string, world: CommandWorld = WORLD) {
-  const result = matchCommand(request, AGENT_COMMANDS, world, NOW);
+  const result = matchCommand(
+    request,
+    AGENT_COMMANDS,
+    world,
+    NOW,
+    TEST_PHRASES
+  );
   return result.kind === 'match'
     ? { id: result.command.id, params: result.params }
     : { id: result.kind, params: {} };

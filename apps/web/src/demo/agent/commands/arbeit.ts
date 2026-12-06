@@ -109,8 +109,8 @@ const OPEN_DOCUMENT: AgentCommand = {
   titleKey: 'demo.agentCommandOpenDocument',
   exampleKeys: ['demo.agentExampleOpenDocument'],
   keywords: [
-    ['oeffne*', 'oeffnen', 'zeig*', 'open', 'show', 'display'],
-    ['dokument', 'document', 'datei', 'file'],
+    'demoAgentCommands.openDocumentVerbs',
+    'demoAgentCommands.openDocumentNouns',
   ],
   params: [
     {
@@ -159,21 +159,10 @@ const MOVE_DEAL: AgentCommand = {
   titleKey: 'demo.agentCommandMoveDeal',
   exampleKeys: ['demo.agentExampleMoveDeal'],
   keywords: [
-    ['deal', 'deals'],
-    [
-      'verschieb*',
-      'schieb*',
-      'setz*',
-      'beweg*',
-      'weiter*',
-      'move',
-      'set',
-      'advance',
-      'push',
-      'shift',
-    ],
+    'demoAgentCommands.moveDealNouns',
+    'demoAgentCommands.moveDealVerbs',
   ],
-  hints: ['phase', 'stage', 'pipeline'],
+  hints: 'demoAgentCommands.moveDealHints',
   params: [
     {
       name: 'company',
@@ -244,14 +233,14 @@ const SEARCH: AgentCommand = {
   id: 'search',
   titleKey: 'demo.agentCommandSearch',
   exampleKeys: ['demo.agentExampleSearch'],
-  keywords: [['such*', 'search', 'find*', 'finde*', 'look']],
+  keywords: ['demoAgentCommands.searchVerbs'],
   params: [
     {
       name: 'text',
       labelKey: 'demo.agentParamSearch',
       kind: 'text',
       required: true,
-      cues: ['nach', 'for', 'suche', 'search', 'finde', 'find'],
+      cues: 'demoAgentCommands.searchCues',
     },
   ],
   touch: true,
@@ -272,21 +261,7 @@ const SWITCH_THEME: AgentCommand = {
   id: 'switch-theme',
   titleKey: 'demo.agentCommandSwitchTheme',
   exampleKeys: ['demo.agentExampleSwitchTheme'],
-  keywords: [
-    [
-      'modus',
-      'mode',
-      'theme',
-      'darstellung',
-      'appearance',
-      'dunkel*',
-      'dunkl*',
-      'dark',
-      'hell*',
-      'light',
-      'nachtmodus',
-    ],
-  ],
+  keywords: ['demoAgentCommands.switchThemeTopic'],
   params: [
     {
       name: 'theme',

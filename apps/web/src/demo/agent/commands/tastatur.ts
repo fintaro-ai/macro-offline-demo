@@ -10,40 +10,17 @@ import { call, say, scene } from '../core/script';
 import { tourScenes } from '../scripts';
 
 /** What names the topic: the shortcuts, hotkeys, the keyboard. */
-const TOPIC = [
-  'tastenkuerzel',
-  'tastenkombination*',
-  'tastenbefehl*',
-  'tastaturkuerzel',
-  'kuerzel',
-  'shortcut*',
-  'hotkey*',
-  'tastatur',
-  'keyboard',
-  'keys',
-];
+const TOPIC = 'demoAgentCommands.shortcutsTopic';
 
 /** The wish to try it oneself. */
-const PRACTICE = [
-  'ueb*',
-  'lern*',
-  'learn*',
-  'practi*',
-  'train*',
-  'quiz*',
-  'abfrag*',
-  'du bist dran',
-  'your turn',
-  'selbst',
-  'myself',
-];
+const PRACTICE = 'demoAgentCommands.practiceWish';
 
 const SHOW_SHORTCUTS: AgentCommand = {
   id: 'show-shortcuts',
   titleKey: 'demo.agentCommandShowShortcuts',
   exampleKeys: ['demo.agentExampleShortcuts'],
   keywords: [TOPIC],
-  hints: ['zeig*', 'show', 'erklaer*', 'explain', 'vorfuehr*'],
+  hints: 'demoAgentCommands.shortcutsHints',
   params: [],
   touch: true,
   reply: (_params, context) =>

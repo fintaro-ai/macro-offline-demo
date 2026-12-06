@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CommandWorld } from '../core/catalogue';
 import { matchCommand } from '../core/matcher';
 import { AGENT_COMMANDS } from './index';
+import { TEST_PHRASES } from './test-phrases';
 
 /** Wednesday, 2 December 2026. */
 const NOW = new Date(2026, 11, 2, 10, 30);
@@ -66,7 +67,13 @@ const WORLD: CommandWorld = {
 };
 
 function match(request: string) {
-  const result = matchCommand(request, AGENT_COMMANDS, WORLD, NOW);
+  const result = matchCommand(
+    request,
+    AGENT_COMMANDS,
+    WORLD,
+    NOW,
+    TEST_PHRASES
+  );
   return result.kind === 'match'
     ? { id: result.command.id, params: result.params }
     : { id: result.kind, params: {} };
@@ -109,7 +116,8 @@ describe('the requests of the group "plattform"', () => {
       'Lege eine Routine an',
       AGENT_COMMANDS,
       WORLD,
-      NOW
+      NOW,
+      TEST_PHRASES
     );
     expect(result.kind).toBe('incomplete');
     expect(result.kind === 'incomplete' && result.command.id).toBe(

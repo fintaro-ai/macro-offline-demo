@@ -1,6 +1,13 @@
+import type { TranslationKey } from '@app/lib/i18n';
+import de from '@app/lib/i18n/locales/de';
+import en from '@app/lib/i18n/locales/en';
 import { describe, expect, it } from 'vitest';
+import type { KeywordGroup, Phrases } from '../core/catalogue';
+import { resolvePhrases } from '../core/matcher';
 import { AGENT_CHAPTERS } from '../scripts';
 import { AGENT_COMMANDS, COMMAND_GROUPS } from './index';
+import { phraseLookup } from './phrases';
+import { TEST_PHRASES } from './test-phrases';
 
 /** The sources the agent fills itself (`runtime/agent.ts`). */
 const BUILT_IN_SOURCES = ['areas', 'people', 'brands', 'locales', 'chapters'];
@@ -45,17 +52,42 @@ describe('the command catalogue', () => {
   });
 
   it('writes keywords, hints and names the way requests are normalized', () => {
+    const phrases = (group: Phrases | KeywordGroup | undefined) => {
+      if (group === undefined) return [];
+      const own = typeof group === 'object' && 'orChoices' in group;
+      return resolvePhrases(own ? group.phrases : group, TEST_PHRASES);
+    };
     const words = [
       ...AGENT_COMMANDS.flatMap((command) => [
-        ...command.keywords.flat(),
-        ...(command.hints ?? []),
+        ...command.keywords.flatMap(phrases),
+        ...phrases(command.hints),
+        ...command.params.flatMap((param) =>
+          param.kind === 'text' ? phrases(param.cues) : []
+        ),
       ]),
       ...AGENT_CHAPTERS.flatMap((chapter) => chapter.names ?? []),
     ];
-    // Lower case, umlauts written out, words apart by single spaces.
-    expect(
-      words.filter((word) => !/^[a-z0-9]+\*?( [a-z0-9]+\*?)*$/.test(word))
-    ).toEqual([]);
+    // Lower case, words apart by single spaces, `*` only at a word's end.
+    const word = '[\\p{Ll}\\p{Lo}\\p{M}\\p{N}]+\\*?';
+    const shape = new RegExp(`^${word}( ${word})*$`, 'u');
+    expect(words.filter((entry) => !shape.test(entry))).toEqual([]);
+  });
+
+  it('finds words in English and German for every translated keyword', () => {
+    const keys = AGENT_COMMANDS.flatMap((command) => [
+      ...command.keywords.map((group) =>
+        typeof group === 'object' && 'orChoices' in group
+          ? group.phrases
+          : group
+      ),
+      command.hints,
+    ]).filter((group): group is TranslationKey => typeof group === 'string');
+    const empty = keys.filter(
+      (key) =>
+        phraseLookup([en])(key).length === 0 ||
+        phraseLookup([de])(key).length === 0
+    );
+    expect(empty).toEqual([]);
   });
 });
 

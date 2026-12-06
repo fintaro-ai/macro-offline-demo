@@ -343,8 +343,9 @@ controls section and how its answers reach the AI chat.
 
 ### Local speech input
 
-`voice/` turns speech into text in the browser, in German and English, for
-the Live-Agent, whose panel has the microphone button (a spoken request is
+`voice/` turns speech into text in the browser for the Live-Agent, in the
+interface language (`voiceLanguageFor`: under German or English it tells the
+two apart by itself, any other language is passed to Whisper as its code), whose panel has the microphone button (a spoken request is
 sent like a typed one): `createVoiceInput({ language, model })` with live partial
 text and a final text per utterance, a Solid primitive and a microphone
 button (`VoiceButton`). Whisper runs through ONNX Runtime Web (WebGPU for
@@ -427,8 +428,12 @@ team language change switch worlds (`switchDemoLocale`: a reload with the same
 session, announced by a toast only with `?demo-tools`); each world keeps its
 own changes. A first visit's world follows the browser's languages, as macro
 main's interface does (`initialDemoLocale` in `store/meta.ts`): German for a
-German browser, English otherwise. Sign-out stays in the page (`/login`), as
-does SSO.
+German browser, English otherwise; the interface keeps the browser's own
+language over that world (`bootInterfaceLanguage`), so a French browser sees
+French over the English world. A change between two languages of the same
+world (English to French) switches in place, without a reload (`demoLocaleFor`
+in `store/types.ts` decides the world). Sign-out stays in the page (`/login`),
+as does SSO.
 
 ### Storage keys
 
@@ -475,7 +480,8 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   `?demo-reset` or `?demo-locale` counts as started. „Demo-Daten
   zurücksetzen“ clears it again.
 - **Demo controls** (`ui/panel.tsx`): an island at the bottom left on desktop
-  (clear of the rail), a row in the More menu on phones: language, brand,
+  (clear of the rail), a row in the More menu on phones: language (a select
+  of Macro's 21 interface languages by their own names, `LANGUAGES`), brand,
   guided tour, live events, restart, onboarding, sign-in page, reset, „Über
   diese Demo“.
 - **Demo anpassen / Tailor the demo** (`settings/section.tsx`), in the demo
@@ -541,10 +547,21 @@ entry point must do the same or check `DEMO_TOOLS`.
   (0.5x, 1x, 2x) and stop. Real mouse, keyboard, wheel or touch input pauses
   the run until the visitor resumes. Chapters with `touch: false` are hidden
   on phone and tablet layouts, where the cursor is a tap ring.
-- **Agent on request**: the Live-Agent panel takes a request in German or
-  English. `core/matcher.ts` picks a command from the catalogue
-  (`agent/commands/`, one file per group) by keywords, names from the world
-  and dates; when the optional local model is loaded it may choose instead,
+- **Languages**: the agent speaks the interface language (captions, chapter
+  cards, panel, controls and the keyboard practice through `t()`, dates through
+  `formatLocale()`); what it types into the world (titles, offer text) comes
+  from `context.worldT`, the world's language. A persona's own lines are used
+  only under German or English (`personaLocale`).
+- **Agent on request**: the Live-Agent panel takes a request in the interface
+  language, in English or in German. `core/matcher.ts` picks a command from
+  the catalogue (`agent/commands/`, one file per group) by keywords, names
+  from the world and dates. Keywords are message keys
+  (`demoAgentCommands.*` in `lib/i18n/locales/en/demo-agent-commands.ts`, `|`
+  between synonyms, `*` for any ending), looked up in all three languages
+  (`commands/phrases.ts`); text is folded with NFKC, accents dropped for
+  Latin, Greek and Cyrillic, and Chinese, Japanese, Korean and Thai words
+  matched without spaces. Languages are named by their own, English, German
+  and interface-language names (`commands/languages.ts`); when the optional local model is loaded it may choose instead,
   validated against the catalogue (`core/model.ts`). An unknown or incomplete
   request gets suggestions.
 - **Layers**: `core/` is pure (script and target types, runner, matcher);
@@ -746,7 +763,8 @@ entry point must do the same or check `DEMO_TOOLS`.
   the document's end (caret behind the last character, then a `beforeinput`
   "insertParagraph" as the browser sends it: the editor leaves Enter to the
   browser on phones). The language is not switched by a chapter (the page
-  reloads and a run has no resume); "Switch to English" does it. A run
+  may reload and a run has no resume); "Switch to English" does it, in
+  place when the world stays the same. A run
   stopped midway leaves the screen as it is, so each chapter starts from
   there: the projects chapter switches a board back to the list, and the CRM
   chapter reopens the pipeline when its table shows no rows (Known gaps).
@@ -853,8 +871,10 @@ must refuse it, `e2e/keyboard.ts`); `--gate` opens a
 page without `?demo-tools` and fails when it finds the hook, the layer, the
 practice bar or an entry point, or when a scripted key press opens anything
 (`e2e/gate.ts`). A new chapter adds its file, one line in `scripts/index.ts`, its
-`demo.agent…` texts in both languages and its check; a new command group adds
-its file, one line in `commands/index.ts` and its check.
+`demo.agent…` texts in English and German and its check; a new command group adds
+its file, one line in `commands/index.ts`, its keywords as
+`demoAgentCommands.*` keys in English and German (the catalogue test fails
+without both) and its check.
 
 ## Booking links (`handlers/calendar-contacts-crm/scheduling/`)
 

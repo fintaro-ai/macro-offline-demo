@@ -18,6 +18,20 @@ export type Choice = {
   names: readonly string[];
 };
 
+/**
+ * Words that select a command or stand before a parameter: listed in place
+ * (names and words that read the same in every language), or a translated
+ * message (`demoAgentCommands.*`) whose synonyms are written between `|`.
+ * A message is matched in the interface language, in English and in German.
+ */
+export type Phrases = readonly string[] | TranslationKey;
+
+/**
+ * A keyword group: phrases, or phrases and the names of a world source, any
+ * of which selects (`locales`: "Français" alone means the language).
+ */
+export type KeywordGroup = Phrases | { phrases: Phrases; orChoices: string };
+
 /** The things requests can name right now, by source (`people`, `areas`, …). */
 export type CommandWorld = Readonly<Record<string, readonly Choice[]>>;
 
@@ -39,7 +53,7 @@ export type DateParam = ParamBase & { kind: 'date' };
 /** Free text: quoted, after a colon, or after one of the cue words. */
 export type TextParam = ParamBase & {
   kind: 'text';
-  cues?: readonly string[];
+  cues?: Phrases;
 };
 
 export type ParamSpec = ChoiceParam | DateParam | TextParam;
@@ -53,13 +67,13 @@ export type AgentCommand = {
   /** Requests that select it, offered as suggestions. */
   exampleKeys: readonly TranslationKey[];
   /**
-   * Every group must be found in the request; a group lists synonyms in
-   * German and English (`*` as in `Choice.names`). No group at all means the
-   * command is selected by its required parameters alone.
+   * Every group must be found in the request; a group holds synonyms (`*` as
+   * in `Choice.names`), usually as one translated message. No group at all
+   * means the command is selected by its required parameters alone.
    */
-  keywords: readonly (readonly string[])[];
+  keywords: readonly KeywordGroup[];
   /** Words that make the command more likely without being required. */
-  hints?: readonly string[];
+  hints?: Phrases;
   params: readonly ParamSpec[];
   /** False keeps the command off touch layouts. */
   touch: boolean;

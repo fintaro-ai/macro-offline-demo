@@ -4,7 +4,13 @@
  * demo shell (`ui/agent-layer.tsx`) and reached through its context and
  * through `window.__MACRO_DEMO__.agent`.
  */
-import { t } from '@app/lib/i18n';
+import {
+  inEnglish,
+  interfaceLanguage,
+  nativeLanguageName,
+  isLanguage,
+  t,
+} from '@app/lib/i18n';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { onCleanup } from 'solid-js';
 import { createStore, reconcile, unwrap } from 'solid-js/store';
@@ -18,6 +24,8 @@ import { getDemoStore } from '../../store/current';
 import { updateDemoMeta } from '../../store/meta';
 import type { DemoLocale } from '../../store/types';
 import { AGENT_COMMANDS, groupChoices } from '../commands';
+import { languageChoices } from '../commands/languages';
+import { commandPhrases, loadGermanPhrases } from '../commands/phrases';
 import type {
   AgentCommand,
   Choice,
@@ -213,19 +221,9 @@ function brandChoices(brands: BrandsSnapshot): Choice[] {
   });
 }
 
-function localeChoices(): Choice[] {
-  return [
-    {
-      id: 'de',
-      label: t('demo.languageGerman'),
-      names: ['deutsch', 'german', 'deutsche'],
-    },
-    {
-      id: 'en',
-      label: t('demo.languageEnglish'),
-      names: ['englisch', 'english', 'englische'],
-    },
-  ];
+/** A language by its own name ("Français"), as the language menu shows it. */
+function languageLabel(code: string): string {
+  return isLanguage(code) ? nativeLanguageName(code) : code;
 }
 
 async function collectModelText(
@@ -283,10 +281,18 @@ export function createLiveAgent(options: {
   const scriptContext = (): ScriptContext => {
     const store = getDemoStore();
     const { locale } = store;
+    const language = interfaceLanguage();
     return {
       locale,
+      language,
       touch: isTouchDevice(),
       t,
+      // Typed content follows the world: English data under a French
+      // interface, German data under a German one.
+      worldT: (key, params) =>
+        locale === 'en' && language !== 'en'
+          ? inEnglish(() => t(key, params))
+          : t(key, params),
       text: (choice) => choice[locale],
       store,
       brands: options.brands(),
@@ -300,7 +306,7 @@ export function createLiveAgent(options: {
     areas: areaChoices(),
     people: personChoices(),
     brands: brandChoices(context.brands),
-    locales: localeChoices(),
+    locales: languageChoices(context.language),
     chapters: chaptersFor(context.touch).map((chapter) => ({
       id: chapter.id,
       label: t(chapter.titleKey),
@@ -569,7 +575,8 @@ export function createLiveAgent(options: {
       text,
       commands(context.touch),
       context.world,
-      context.now()
+      context.now(),
+      commandPhrases
     );
     let byModel = false;
     if (match.kind !== 'match') {
@@ -692,16 +699,15 @@ export function createLiveAgent(options: {
     }
 
     setState('resumed', `language:${note.locale}`);
-    const language =
-      note.locale === 'de'
-        ? t('demo.languageGerman')
-        : t('demo.languageEnglish');
+    const language = languageLabel(note.locale);
     stage.show(isTouchDevice() ? 'touch' : 'mouse');
     stage.say(t('demo.agentSayLanguageDone', { language }));
     leaveTimer = setTimeout(leave, RESUME_WORDS_MS);
   };
 
   detach(resumeAfterReload(), 'the live agent after a reload');
+  // Requests also match in German, whatever the interface language.
+  detach(loadGermanPhrases(), 'the German command words');
 
   onCleanup(() => {
     detach(stop(), 'the live agent stop');

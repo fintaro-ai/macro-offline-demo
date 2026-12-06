@@ -5,8 +5,13 @@
  * persona or its role ("Fintaro", "Praktikant", "intern") so they never take
  * over the basic commands.
  */
-import type { AgentCommand, Choice, CommandGroup } from '../core/catalogue';
-import { type AgentChapter, say, scene } from '../core/script';
+import type {
+  AgentCommand,
+  Choice,
+  CommandGroup,
+  Phrases,
+} from '../core/catalogue';
+import { type AgentChapter, personaLocale, say, scene } from '../core/script';
 import { lessonScript } from '../lessons/replay';
 import { loadLessons } from '../lessons/training';
 import { personaPhrase } from '../persona/persona';
@@ -16,30 +21,25 @@ import { personaOf } from '../scripts/fintaro-steps';
 import { FINTARO_BOOKING_CHAPTER } from '../scripts/fintaro-termin';
 
 /** Who a request addresses: the persona's name or its job title. */
-const ADDRESSEE = ['fintaro', 'praktikant*', 'intern', 'ki praktikant*'];
+const ADDRESSEE = 'demoAgentCommands.fintaroAddressee';
 
 const INTRODUCE: AgentCommand = {
   id: 'fintaro-introduce',
   titleKey: 'demo.fintaroCommandIntroduce',
   exampleKeys: ['demo.fintaroExampleIntroduce'],
-  keywords: [
-    [
-      'wer bist du',
-      'stell dich vor',
-      'stellen sie sich vor',
-      'wer sind sie',
-      'who are you',
-      'introduce yourself',
-      'what are you',
-    ],
-  ],
+  keywords: ['demoAgentCommands.fintaroIntroduce'],
   params: [],
   touch: true,
   reply: (_params, context) => context.t('demo.fintaroReplyIntroduce'),
   build: (_params, context) => [
     scene('introduce', context.t('demo.fintaroCommandIntroduce'), [
       say(
-        personaPhrase(personaOf(context), 'greeting', context.locale, context.t)
+        personaPhrase(
+          personaOf(context),
+          'greeting',
+          personaLocale(context),
+          context.t
+        )
       ),
     ]),
   ],
@@ -49,23 +49,7 @@ const TRAIN: AgentCommand = {
   id: 'fintaro-train',
   titleKey: 'demo.fintaroCommandTrain',
   exampleKeys: ['demo.fintaroExampleTrain'],
-  keywords: [
-    ADDRESSEE,
-    [
-      'anlern*',
-      'beibring*',
-      'beizubring*',
-      // "Wie bringe ich Fintaro etwas bei?": the verb is split in a question.
-      'etwas bei',
-      'was bei',
-      'aufgabe* bei',
-      'train*',
-      'teach*',
-      'lehr*',
-      'vormach*',
-      'ausbild*',
-    ],
-  ],
+  keywords: [ADDRESSEE, 'demoAgentCommands.fintaroTrain'],
   params: [],
   touch: true,
   reply: (_params, context) =>
@@ -83,10 +67,7 @@ const REPLAY: AgentCommand = {
   id: 'fintaro-replay-lesson',
   titleKey: 'demo.fintaroCommandReplay',
   exampleKeys: ['demo.fintaroExampleReplay'],
-  keywords: [
-    ADDRESSEE,
-    ['wiederhol*', 'repeat*', 'replay*', 'nochmal', 'erneut', 'again'],
-  ],
+  keywords: [ADDRESSEE, 'demoAgentCommands.fintaroReplay'],
   params: [
     {
       name: 'lesson',
@@ -130,7 +111,7 @@ const REPLAY: AgentCommand = {
 function chapterCommand(
   id: string,
   chapter: AgentChapter,
-  topic: readonly string[],
+  topic: Phrases,
   titleKey: AgentCommand['titleKey'],
   exampleKey: AgentCommand['exampleKeys'][number]
 ): AgentCommand {
@@ -152,7 +133,7 @@ function chapterCommand(
 const OFFER = chapterCommand(
   'fintaro-offer',
   FINTARO_OFFER_CHAPTER,
-  ['angebot*', 'offer*', 'quote*'],
+  'demoAgentCommands.fintaroOffer',
   'demo.fintaroCommandOffer',
   'demo.fintaroExampleOffer'
 );
@@ -160,15 +141,7 @@ const OFFER = chapterCommand(
 const INBOX = chapterCommand(
   'fintaro-inbox',
   FINTARO_MAIL_CHAPTER,
-  [
-    'postfach*',
-    'posteingang*',
-    'inbox',
-    'sortier*',
-    'aufraeum*',
-    'tidy',
-    'sort*',
-  ],
+  'demoAgentCommands.fintaroInbox',
   'demo.fintaroCommandInbox',
   'demo.fintaroExampleInbox'
 );
@@ -176,7 +149,7 @@ const INBOX = chapterCommand(
 const BOOKING = chapterCommand(
   'fintaro-booking',
   FINTARO_BOOKING_CHAPTER,
-  ['termin*', 'meeting*', 'buch*', 'book*', 'kalender*', 'calendar*'],
+  'demoAgentCommands.fintaroBooking',
   'demo.fintaroCommandBooking',
   'demo.fintaroExampleBooking'
 );

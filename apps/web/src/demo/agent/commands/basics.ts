@@ -5,6 +5,7 @@
  */
 import { formatLocale } from '@app/lib/i18n';
 import { findDemoPerson } from '../../seed/world';
+import { demoLocaleFor } from '../../store/types';
 import type {
   AgentCommand,
   CommandContext,
@@ -25,6 +26,7 @@ import { rememberAfterReload } from '../runtime/resume';
 import { tourScenes } from '../scripts';
 import { openArea } from '../scripts/areas';
 import { applyBrandSteps } from '../scripts/branding';
+import { panelLanguageTarget } from '../scripts/einstellungen';
 import { createTaskSteps, openCreatedTaskSteps } from '../scripts/task-steps';
 
 function formatDay(day: Date): string {
@@ -40,16 +42,7 @@ const SHOW_AREA: AgentCommand = {
   titleKey: 'demo.agentCommandShowArea',
   exampleKeys: ['demo.agentExampleShowPipeline', 'demo.agentExampleShowMail'],
   keywords: [],
-  hints: [
-    'zeig*',
-    'oeffne*',
-    'geh*',
-    'wechsl*',
-    'show',
-    'open',
-    'go',
-    'navigate',
-  ],
+  hints: 'demoAgentCommands.showAreaHints',
   params: [
     {
       name: 'area',
@@ -96,18 +89,8 @@ const CREATE_TASK: AgentCommand = {
   titleKey: 'demo.agentCommandCreateTask',
   exampleKeys: ['demo.agentExampleCreateTask'],
   keywords: [
-    [
-      'leg*',
-      'anleg*',
-      'erstell*',
-      'mach*',
-      'neue*',
-      'create',
-      'add',
-      'new',
-      'make',
-    ],
-    ['aufgabe*', 'task*', 'todo*', 'to do'],
+    'demoAgentCommands.createTaskVerbs',
+    'demoAgentCommands.createTaskNouns',
   ],
   params: [
     {
@@ -115,7 +98,7 @@ const CREATE_TASK: AgentCommand = {
       labelKey: 'demo.agentParamTitle',
       kind: 'text',
       required: true,
-      cues: ['namens', 'mit dem titel', 'titel', 'called', 'titled', 'named'],
+      cues: 'demoAgentCommands.titleCues',
     },
     {
       name: 'assignee',
@@ -151,29 +134,52 @@ const CREATE_TASK: AgentCommand = {
   },
 };
 
-/** The language switch of the demo controls, opened the way a visitor would. */
-function languageScene(context: CommandContext, locale: string): AgentScene {
+/**
+ * The language menu of the demo controls, opened the way a visitor would.
+ * A language with the other world (German or English content) reloads the
+ * page, and the agent says so after the reload; any other switches in place.
+ */
+function languageScene(context: CommandContext, language: string): AgentScene {
   const { t } = context;
-  const language =
-    locale === 'de' ? t('demo.languageGerman') : t('demo.languageEnglish');
+  const name = context.label('locales', language);
+  const reloads = demoLocaleFor(language) !== context.locale;
   const controls = context.touch
     ? [
         click(byRole('button', t('mobile.moreViews'))),
         click(byRole('button', t('demo.shellMenuItem'))),
       ]
     : [click(byRole('button', t('demo.shellTriggerLabel')))];
-  const option = byRole('radio', language, {
-    within: byRole('radiogroup', t('demo.panelLanguage')),
+  const menu = byRole('button', undefined, {
+    within: panelLanguageTarget(context),
   });
+  const option = byRole('option', name);
 
   return scene('language', t('demo.agentCommandSwitchLanguage'), [
     ...controls,
+    waitFor({ target: menu }),
+    say(t('demo.agentSayLanguage', { language: name })),
+    click(menu, { label: 'open the language menu' }),
     waitFor({ target: option }),
-    say(t('demo.agentSayLanguage', { language })),
-    // The switch reloads the page into the other world: say so afterwards.
-    call(() => rememberAfterReload({ kind: 'language', locale })),
-    click(option),
-    pause(6000),
+    ...(reloads
+      ? [
+          call(() =>
+            rememberAfterReload({ kind: 'language', locale: language })
+          ),
+          click(option),
+          pause(6000),
+        ]
+      : [
+          click(option),
+          pause(1500),
+          // Read when it is said, so the words are in the new language.
+          call(
+            (screen) =>
+              screen.perform(
+                say(t('demo.agentSayLanguageDone', { language: name }))
+              ),
+            { label: 'say the language is switched' }
+          ),
+        ]),
   ]);
 }
 
@@ -182,7 +188,7 @@ const SWITCH_LANGUAGE: AgentCommand = {
   titleKey: 'demo.agentCommandSwitchLanguage',
   exampleKeys: ['demo.agentExampleLanguage'],
   keywords: [
-    ['sprache', 'language', 'deutsch', 'german', 'englisch', 'english'],
+    { phrases: 'demoAgentCommands.switchLanguageTopic', orChoices: 'locales' },
   ],
   params: [
     {
@@ -196,12 +202,12 @@ const SWITCH_LANGUAGE: AgentCommand = {
   touch: true,
   reply: (params, context) => {
     const language = context.label('locales', params.locale);
-    return params.locale === context.locale
+    return params.locale === context.language
       ? context.t('demo.agentReplyLanguageSame', { language })
       : context.t('demo.agentReplyLanguage', { language });
   },
   build: (params, context) =>
-    !params.locale || params.locale === context.locale
+    !params.locale || params.locale === context.language
       ? []
       : [languageScene(context, params.locale)],
 };
@@ -210,9 +216,7 @@ const SWITCH_BRAND: AgentCommand = {
   id: 'switch-brand',
   titleKey: 'demo.agentCommandSwitchBrand',
   exampleKeys: ['demo.agentExampleBrand'],
-  keywords: [
-    ['marke', 'marken', 'brand', 'brands', 'design', 'look', 'farbschema'],
-  ],
+  keywords: ['demoAgentCommands.switchBrandTopic'],
   params: [
     {
       name: 'brand',
@@ -246,10 +250,8 @@ const START_CHAPTER: AgentCommand = {
   id: 'start-chapter',
   titleKey: 'demo.agentCommandStartChapter',
   exampleKeys: ['demo.agentExampleChapter', 'demo.agentExampleTour'],
-  keywords: [
-    ['tour', 'kapitel', 'chapter', 'rundgang', 'fuehrung', 'autopilot'],
-  ],
-  hints: ['start*', 'zeig*', 'show', 'run', 'play'],
+  keywords: ['demoAgentCommands.startChapterTopic'],
+  hints: 'demoAgentCommands.startChapterHints',
   params: [
     {
       name: 'chapter',
