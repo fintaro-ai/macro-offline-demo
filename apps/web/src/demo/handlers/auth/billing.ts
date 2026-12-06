@@ -86,11 +86,15 @@ function firstOfMonth(now: Date, offset: number): string {
   ).toISOString();
 }
 
-/** A user on no team pays for one seat; a team bills every member. */
+/** A user on no team pays for one seat. Teams only bill human seats. */
 function seatCount(ctx: DemoCtx, userId: string): number {
   const team = teamOf(ctx.store, userId);
   if (!team) return 1;
-  return teamMembers(ctx.store).count((member) => member.team_id === team.id);
+  const userRows = users(ctx.store);
+  return teamMembers(ctx.store).count(
+    (member) =>
+      member.team_id === team.id && !userRows.get(member.user_id)?.isAgent
+  );
 }
 
 function subscription(ctx: DemoCtx): SubscriptionStatus {

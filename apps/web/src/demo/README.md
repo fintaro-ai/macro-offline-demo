@@ -1075,6 +1075,12 @@ the name (`enable-*`, `ENABLE_*`, `USE_*`, `SHOW_*`, `UNIFIED_*` on,
 transport, cookie auth, no pdf.js scripting, no vestigial AI generate hint,
 no parked mobile dock views (a performance experiment).
 
+Team admins and owners can invite an agent in **Settings → Team → Members**.
+The demo offers a simulated computer at no charge, adds the agent to the
+local roster and opens a DM with a scripted greeting. The invitation stays in
+the demo world and neither provisions a computer nor contacts a billing
+provider. The usual option to hide demo parts still applies.
+
 ## Known gaps
 
 - Scheduling in German: the booking agent's prompts and the Insights CSV
