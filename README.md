@@ -31,6 +31,19 @@ Bekannte Lücken: OpenUI-Vorschau (Pakete fehlen), E-Mail-Versand und Verträge 
 
 Der Skill [`demo-ui`](.agents/skills/demo-ui/SKILL.md) legt fest, wie die Oberfläche der Demo geändert wird: zuerst die echte Macro-Oberfläche mit Demo-Daten nutzen, nichts Eigenes bauen, Demo-Werkzeuge nur hinter `?demo-tools`. Er enthält auch die Prüfliste (Desktop und Handy, Deutsch und Englisch).
 
+## Skills
+
+Kurze Anleitungen für wiederkehrende Aufgaben, jeweils eine Datei:
+
+| Skill | Wofür |
+| --- | --- |
+| [`demo-ui`](.agents/skills/demo-ui/SKILL.md) | Oberfläche der Demo ändern, ohne Eigenes zu bauen (echte Macro-Oberfläche, Demo-Werkzeuge nur mit `?demo-tools`) |
+| [`add-tour`](.agents/skills/add-tour/SKILL.md) | Geführte Tour für eine Ansicht anlegen oder ändern |
+| [`update-translations`](.agents/skills/update-translations/SKILL.md) | Deutsche Texte auf den Stand der englischen bringen |
+| [`feature-flags`](.agents/skills/feature-flags/SKILL.md) | Feature-Flag setzen, lesen oder entfernen |
+
+Mit `?demo-tools` gibt es zusätzlich den Agenten, der Kapitel vorführt, darunter das Tastenkürzel-Training (zeigen und selbst üben).
+
 ## Lizenz und Quelltext
 
 Der Webclient stammt von [macro-inc/macro](https://github.com/macro-inc/macro) und steht wie dort unter der [GNU AGPL v3](LICENSE.txt). Der vollständige Quelltext dieser Demo ist dieses Repository. Alle Daten in der Demo sind erfunden.

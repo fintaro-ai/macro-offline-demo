@@ -1269,7 +1269,7 @@ export const enableLinkPreviews = defineFlag({
  * times grouped by part of day with a 12/24-hour switch, a localized and
  * keyboard-navigable month, a jump to the next open day, and add-to-calendar
  * on the confirmation. Follows PostHog (no remote flag yet, so off); the
- * offline demo turns it on by default (`src/demo/flags.ts`).
+ * offline demo turns it on with `?demo-tools` (`src/demo/flags.ts`).
  * Override locally with VITE_ENABLE_BOOKING_QUICK_WINS=true.
  */
 export const enableBookingQuickWins = defineFlag({
