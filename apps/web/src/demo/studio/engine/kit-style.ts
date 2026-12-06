@@ -141,6 +141,19 @@ export function kitShapeVars(
   return vars;
 }
 
+/** Fill and ink of primary buttons, or `undefined` for the app's own neutral ones. */
+function primaryButtonColors(
+  kit: BrandKit,
+  mode: ThemeMode
+): { fill: string; ink: string } | undefined {
+  const theme = kit.themes[mode];
+  if (kit.shape.primaryButton === 'brand')
+    return { fill: theme.primary, ink: theme.onPrimary };
+  if (kit.shape.primaryButton === 'accent')
+    return { fill: theme.accent, ink: theme.onAccent };
+  return undefined;
+}
+
 /** Custom properties that differ between the kit's light and dark appearance. */
 export function kitModeVars(
   kit: BrandKit,
@@ -153,9 +166,10 @@ export function kitModeVars(
     '--brand-accent': theme.accent,
     '--brand-on-accent': theme.onAccent,
   };
-  if (kit.shape.primaryButton === 'brand') {
-    vars['--button-primary-bg'] = theme.primary;
-    vars['--button-primary-ink'] = theme.onPrimary;
+  const button = primaryButtonColors(kit, mode);
+  if (button) {
+    vars['--button-primary-bg'] = button.fill;
+    vars['--button-primary-ink'] = button.ink;
   }
   return vars;
 }
@@ -220,9 +234,10 @@ function authShellRules(kit: BrandKit): string[] {
       `${scope} {\n  color-scheme: ${mode};\n${declarations(vars)}\n}`,
       `${scope} :is(.onboarding-tool-icon, .feature-flow-icon, .feature-flow-core) {\n  background: ${theme.surfaceRaised};\n}`
     );
-    if (kit.shape.primaryButton === 'brand') {
+    const button = primaryButtonColors(kit, mode);
+    if (button) {
       rules.push(
-        `${scope} :is(button, a).bg-ink {\n  background-color: ${theme.primary};\n  color: ${theme.onPrimary};\n}`
+        `${scope} :is(button, a).bg-ink {\n  background-color: ${button.fill};\n  color: ${button.ink};\n}`
       );
     }
   }

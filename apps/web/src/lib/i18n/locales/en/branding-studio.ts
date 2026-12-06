@@ -390,6 +390,7 @@ export default {
   primaryButton: 'Primary buttons',
   primaryNeutral: 'Neutral',
   primaryBrand: 'Brand color',
+  primaryAccent: 'Accent color',
   shapeSample: 'Sample',
   pixels: '{{value}} px',
 

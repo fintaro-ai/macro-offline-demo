@@ -1476,6 +1476,7 @@ export default {
     primaryButton: 'Primäre Schaltflächen',
     primaryNeutral: 'Neutral',
     primaryBrand: 'Markenfarbe',
+    primaryAccent: 'Akzentfarbe',
     shapeSample: 'Beispiel',
     pixels: '{{value}} px',
     contrastMatrix: 'Kontrastmatrix',

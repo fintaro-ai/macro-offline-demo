@@ -119,8 +119,12 @@ export type BrandKit = {
     shadow?: 'none' | 'soft' | 'default' | 'strong';
     /** Engine extension: corners of buttons and single-line inputs. The app's own are pills (default). */
     controls?: 'pill' | 'rounded' | 'square';
-    /** Engine extension: primary buttons in the brand colour instead of the app's solid neutral (default). */
-    primaryButton?: 'neutral' | 'brand';
+    /**
+     * Engine extension: primary buttons in the brand colour (`brand`, the
+     * mode's lead colour) or the accent colour with its ink (`accent`, e.g.
+     * gold with dark text) instead of the app's solid neutral (default).
+     */
+    primaryButton?: 'neutral' | 'brand' | 'accent';
   };
   voice?: {
     tone?: { de?: string; en?: string };
