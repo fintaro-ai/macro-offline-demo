@@ -14,6 +14,7 @@ import { defineRoutes } from '../../runtime/router';
 import { scheduleDemoEvent } from '../../runtime/timing';
 import { updateDemoMeta } from '../../store/meta';
 import type { DemoStore } from '../../store/store';
+import { demoLocaleFor } from '../../store/types';
 import { currentUser, type DemoUserRow, teamOf, users } from './model';
 
 /** How long the app gets to show the new language before the reload. */
@@ -44,7 +45,7 @@ export function followInterfaceLanguage(
   user: DemoUserRow
 ): void {
   const language = effectiveLanguage(store, user);
-  const locale = language === 'de' ? 'de' : 'en';
+  const locale = demoLocaleFor(language);
   if (locale === store.locale) return;
   scheduleDemoEvent(LOCALE_SWITCH_DELAY_MS, () =>
     switchDemoLocale(locale, language)

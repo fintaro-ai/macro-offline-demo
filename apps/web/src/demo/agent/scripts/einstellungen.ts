@@ -173,13 +173,21 @@ export function pickModeSteps(
 }
 
 /**
+ * The language menu of the demo controls (`ui/panel.tsx`): a group named
+ * "Language" around Macro's language select.
+ */
+export function panelLanguageTarget(context: ScriptContext): TargetSpec {
+  return byRole('group', context.t('demo.panelLanguage'));
+}
+
+/**
  * Opens the demo controls, where the language is chosen: the button at the
  * bottom of the rail, or the More sheet of a phone (after its settings
  * sheet is closed).
  */
 export function demoControlsSteps(context: ScriptContext): AgentStep[] {
   const { t } = context;
-  const language = byRole('radiogroup', t('demo.panelLanguage'));
+  const language = panelLanguageTarget(context);
   const closed = (screen: CallContext) => !screen.find(language);
   if (!context.touch) {
     return [
@@ -210,7 +218,7 @@ function build(context: ScriptContext): AgentScene[] {
   let before: SchemeMode = 'system';
   let now: SchemeMode = 'dark';
 
-  const language = byRole('radiogroup', t('demo.panelLanguage'));
+  const language = panelLanguageTarget(context);
   const controls = demoControlsSteps(context);
 
   return [

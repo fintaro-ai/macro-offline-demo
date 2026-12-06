@@ -18,7 +18,11 @@ import {
 } from '../core/script';
 import { byData, byRole } from '../core/target';
 import { openArea } from './areas';
-import { demoControlsSteps, openSettingsSheetSteps } from './einstellungen';
+import {
+  demoControlsSteps,
+  openSettingsSheetSteps,
+  panelLanguageTarget,
+} from './einstellungen';
 
 const ASIDE = byData('view-shell-aside');
 
@@ -26,7 +30,7 @@ function build(context: ScriptContext): AgentScene[] {
   const { t } = context;
   const setup = byRole('button', t('home.setupAction'));
   const invite = byRole('button', t('home.setupSecondaryAction'));
-  const language = byRole('radiogroup', t('demo.panelLanguage'));
+  const language = panelLanguageTarget(context);
   // A phone's settings are a sheet without the sidebar's "Invite team":
   // colleagues are invited from its "Members" page.
   const team = context.touch

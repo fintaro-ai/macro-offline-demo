@@ -7,6 +7,15 @@ export function isDemoLocale(value: unknown): value is DemoLocale {
   return value === 'de' || value === 'en';
 }
 
+/**
+ * The world an interface language shows: German content for German, the
+ * English content for every other of Macro's languages (French, Japanese, …),
+ * whose interface stays in that language.
+ */
+export function demoLocaleFor(language: string | null | undefined): DemoLocale {
+  return language === 'de' ? 'de' : 'en';
+}
+
 /** Who is signed in. `userId` is a Macro id (`macro|<email>`). */
 export type DemoSession = {
   signedIn: boolean;

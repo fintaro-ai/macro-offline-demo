@@ -1,5 +1,10 @@
 import { browserLanguage } from '@app/lib/i18n/languages';
-import { type DemoLocale, type DemoSession, isDemoLocale } from './types';
+import {
+  type DemoLocale,
+  type DemoSession,
+  demoLocaleFor,
+  isDemoLocale,
+} from './types';
 
 /**
  * How a demo start began (`?demo-start=…`): a fresh signed-in user who still
@@ -54,10 +59,29 @@ export function initialDemoLocale(): DemoLocale {
     const preferred = navigator.languages?.length
       ? navigator.languages
       : [navigator.language];
-    return browserLanguage(preferred) === 'de' ? 'de' : 'en';
+    return demoLocaleFor(browserLanguage(preferred));
   } catch {
     return 'en';
   }
+}
+
+/**
+ * The interface language a boot starts in before the account's setting has
+ * loaded: the one picked, else the browser's when its world is the one
+ * loading (French on the English world stays French), else the world's.
+ */
+export function bootInterfaceLanguage(meta: DemoMeta): string {
+  if (meta.language) return meta.language;
+  try {
+    const preferred = navigator.languages?.length
+      ? navigator.languages
+      : [navigator.language];
+    const browser = browserLanguage(preferred);
+    if (browser && demoLocaleFor(browser) === meta.locale) return browser;
+  } catch {
+    // Without the browser's languages the world's language stands.
+  }
+  return meta.locale;
 }
 
 let previewMeta: DemoMeta | undefined;

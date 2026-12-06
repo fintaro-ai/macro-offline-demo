@@ -27,7 +27,11 @@ import { detach } from './runtime/timing';
 import { applySettingsBootParams, bootChoice } from './settings/choice';
 import { setDemoStore } from './store/current';
 import { loadHooks } from './store/hooks';
-import { beginOnboardingPreview, readDemoMeta } from './store/meta';
+import {
+  beginOnboardingPreview,
+  bootInterfaceLanguage,
+  readDemoMeta,
+} from './store/meta';
 import { memoryPersistence } from './store/persistence';
 import { DemoStore } from './store/store';
 import { bootBrand } from './studio/engine/boot';
@@ -118,7 +122,7 @@ function install(): void {
 
   const meta = readDemoMeta();
   if (!isStudioOnboardingPreview()) syncLoginHint(bootSignedIn(meta));
-  setInterfaceLanguageHint(meta.language ?? meta.locale, false);
+  setInterfaceLanguageHint(bootInterfaceLanguage(meta), false);
   // The kit picked in the Branding Studio, if any, before the theme feature
   // reads its storage; otherwise the app stays Original Macro.
   bootBrand();

@@ -1,6 +1,12 @@
 // The demo controls: a small island at the bottom left on desktop (and on
 // touch pages without the dock), a sheet from the More menu on touch.
-import { setInterfaceLanguage, t } from '@app/lib/i18n';
+import {
+  interfaceLanguage,
+  LANGUAGES,
+  type Language,
+  setInterfaceLanguage,
+  t,
+} from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -19,7 +25,7 @@ import UserPlusIcon from '@icon/system/regular/user-plus.svg';
 import { Popover } from '@kobalte/core/popover';
 import { useSetUserLanguageMutation } from '@queries/auth/user-language';
 import { useNavigate } from '@solidjs/router';
-import { Button, cn, NavRow, Tabs } from '@ui';
+import { Button, cn, NavRow, Select } from '@ui';
 import {
   type Component,
   createSignal,
@@ -34,9 +40,7 @@ import { demoShows } from '../settings/access';
 import { DemoSettingsSection } from '../settings/section';
 import { takeDemoSettingsReopen } from '../settings/state';
 import { getDemoStore } from '../store/current';
-import type { DemoLocale } from '../store/types';
 import {
-  demoLocale,
   demoSignedIn,
   restartOnboarding,
   showSignIn,
@@ -160,6 +164,47 @@ function PanelRow(props: {
   );
 }
 
+type LanguageOption = { code: Language; nativeName: string };
+
+/**
+ * The interface languages of Macro's own picker, each by its own name. The
+ * group is what the live agent finds the control by (`panelLanguageTarget`).
+ */
+function LanguageSelect(props: {
+  value: Language;
+  onChange: (language: Language) => void;
+  disabled: boolean;
+}) {
+  const options = [...LANGUAGES];
+  return (
+    <div role="group" aria-label={t('demo.panelLanguage')} class="min-w-0">
+      <Select<LanguageOption>
+        class="min-w-36 max-w-48"
+        options={options}
+        optionValue="code"
+        optionTextValue="nativeName"
+        value={options.find((option) => option.code === props.value) ?? null}
+        onChange={(option) => option && props.onChange(option.code)}
+        disabled={props.disabled}
+        disallowEmptySelection
+      >
+        <Select.Trigger
+          aria-label={t('demo.panelLanguage')}
+          class="settings-input w-full"
+        >
+          <Select.Value<LanguageOption>>
+            {(state) => state.selectedOption().nativeName}
+          </Select.Value>
+          <Select.Icon />
+        </Select.Trigger>
+        <Select.Content class="max-w-[calc(100vw-1rem)]" portalScope="local">
+          <Select.Listbox />
+        </Select.Content>
+      </Select>
+    </div>
+  );
+}
+
 function Divider() {
   return <div class="my-1 h-px shrink-0 bg-edge-muted" />;
 }
@@ -172,11 +217,13 @@ function PanelBody(props: { onClose: () => void }) {
   const navigate = useNavigate();
   const setUserLanguage = useSetUserLanguageMutation();
 
-  const changeLanguage = (locale: DemoLocale) => {
-    if (locale === demoLocale()) return;
+  // Every interface language; the content follows as German or English
+  // (`demoLocaleFor`), reloading only when that world changes.
+  const changeLanguage = (language: Language) => {
+    if (language === interfaceLanguage()) return;
     if (!demoSignedIn()) {
       shell.run(async () => {
-        await switchLanguageSignedOut(locale);
+        await switchLanguageSignedOut(language);
         return true;
       });
       return;
@@ -184,8 +231,8 @@ function PanelBody(props: { onClose: () => void }) {
     // The app's own language setting: the demo backend follows it with the
     // content of that language and reloads into it.
     shell.run(async () => {
-      setInterfaceLanguage(locale);
-      await setUserLanguage.mutateAsync(locale);
+      setInterfaceLanguage(language);
+      await setUserLanguage.mutateAsync(language);
       return true;
     });
   };
@@ -208,16 +255,10 @@ function PanelBody(props: { onClose: () => void }) {
           <span class="text-[13px] font-medium text-ink">
             {t('demo.panelLanguage')}
           </span>
-          <Tabs<DemoLocale>
-            aria-label={t('demo.panelLanguage')}
-            options={[
-              { value: 'de', label: t('demo.languageGerman') },
-              { value: 'en', label: t('demo.languageEnglish') },
-            ]}
-            value={demoLocale()}
+          <LanguageSelect
+            value={interfaceLanguage()}
             onChange={changeLanguage}
             disabled={shell.busy()}
-            size="sm"
           />
         </div>
         <div class="flex flex-col gap-1.5">

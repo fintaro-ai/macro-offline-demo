@@ -17,6 +17,7 @@ import {
   waitFor,
 } from '../core/script';
 import { byRole, type TargetSpec } from '../core/target';
+import { panelLanguageTarget } from './einstellungen';
 
 type Controls = {
   language: TargetSpec;
@@ -28,7 +29,7 @@ type Controls = {
 
 function controls(context: ScriptContext): Controls {
   const { t } = context;
-  const language = byRole('radiogroup', t('demo.panelLanguage'));
+  const language = panelLanguageTarget(context);
   const closed = (screen: CallContext) => !screen.find(language);
   // A phone has the demo controls in the More sheet, a desktop in its island.
   const open = context.touch

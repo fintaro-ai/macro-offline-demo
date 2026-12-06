@@ -3,11 +3,17 @@
  * content language. Everything that clears storage reloads the page through
  * the core lifecycle (`lifecycle.ts`), which wipes before the app runs again.
  */
-import { resetDemo, restartDemo, switchDemoLocale } from '../lifecycle';
+import { type Language, setInterfaceLanguage } from '@app/lib/i18n';
+import {
+  resetDemo,
+  restartDemo,
+  setInterfaceLanguageHint,
+  switchDemoLocale,
+} from '../lifecycle';
 import { DEMO_VIEWER } from '../seed/world';
 import { getDemoStore } from '../store/current';
 import { type DemoStartFlow, updateDemoMeta } from '../store/meta';
-import type { DemoLocale } from '../store/types';
+import { type DemoLocale, demoLocaleFor } from '../store/types';
 import { clearShellState, writeShellState } from './state';
 
 export type DemoStartChoice = { locale: DemoLocale; mode: DemoStartFlow };
@@ -80,15 +86,23 @@ export async function resetDemoData(): Promise<void> {
 }
 
 /**
- * Switches the content and interface language for a visitor who is signed
- * out. Signed in, the panel goes through the app's own language setting
- * instead, which the demo backend follows with the content.
+ * Switches the interface language, and with it the content (German or
+ * English, `demoLocaleFor`), for a visitor who is signed out. A language
+ * whose world is already loaded switches in place, without a reload. Signed
+ * in, the panel goes through the app's own language setting instead, which
+ * the demo backend follows with the content.
  */
 export async function switchLanguageSignedOut(
-  locale: DemoLocale
+  language: Language
 ): Promise<void> {
-  updateDemoMeta({ language: locale });
-  await switchDemoLocale(locale, locale);
+  updateDemoMeta({ language });
+  const locale = demoLocaleFor(language);
+  if (locale === loadedStore()?.locale) {
+    setInterfaceLanguageHint(language, true);
+    setInterfaceLanguage(language);
+    return;
+  }
+  await switchDemoLocale(locale, language);
 }
 
 /** Whether someone is signed in to the demo right now. */
