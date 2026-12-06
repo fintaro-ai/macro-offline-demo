@@ -89,14 +89,16 @@ const commands: CommandCase[] = [
     command: 'switch-brand',
     // The reset demo shows Original Macro, so the command switches away from it.
     request: {
-      de: 'Wechsle die Marke zu Fintaro Workspace',
-      en: 'Switch the brand to Fintaro Workspace',
+      de: 'Wechsle die Marke zu Fintaro Brand Kit',
+      en: 'Switch the brand to Fintaro Brand Kit',
     },
     verify: async (page, locale) => {
       const offered = await brandsToApply(page, locale);
       if (offered.length === 0) return 'the studio offers no brand';
-      return offered.some((name) => /^Fintaro Workspace$/.test(name))
-        ? 'Fintaro Workspace is not applied'
+      return offered.some((name) =>
+        /^Fintaro · Brand Kit \(offiziell\)$/.test(name)
+      )
+        ? 'the official Fintaro kit is not applied'
         : undefined;
     },
   },
