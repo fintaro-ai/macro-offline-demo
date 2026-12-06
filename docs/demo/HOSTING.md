@@ -8,7 +8,7 @@ Es gibt drei Auslieferungen aus demselben Quellstand:
 
 | Auslieferung | Wofür | Größe | Wo sie liegt |
 | --- | --- | --- | --- |
-| **Statische Website** (dieses Dokument) | Ein Link, der in jedem Browser sofort läuft | 275 MB, 2 391 Dateien, größte Datei 20,8 MB | GitHub Pages oder ein beliebiger Webserver |
+| **Statische Website** (dieses Dokument) | Ein Link, der in jedem Browser sofort läuft | 280 MB, 4 205 Dateien, größte Datei 20,8 MB | GitHub Pages oder ein beliebiger Webserver |
 | **Eine HTML-Datei** (`scripts/offline-html`) | Doppelklick ohne Internet und ohne Server | weit über 100 MB in einer Datei | Release-Anhang, siehe [unten](#die-einzelne-html-datei) |
 | **Build unter `/app`** (wie macro.com) | Betrieb hinter einem eigenen Webserver unter `/app/` | 269 MB ohne Source-Maps | eigener Server |
 
@@ -55,7 +55,7 @@ verschiedenen Ordnern desselben Ursprungs teilen sich aus demselben Grund eine D
 | Grenze | Wert | Stand der Demo |
 | --- | --- | --- |
 | Größe einer Datei (Git) | unter 100 MB | größte Datei 20,8 MB (`cache_wasm_bg-….wasm`) |
-| Größe der veröffentlichten Website | höchstens 1 GB | 275 MB, ohne Tutorial-Videos 141 MB |
+| Größe der veröffentlichten Website | höchstens 1 GB | 280 MB, ohne Tutorial-Videos 146 MB |
 | Bandbreite | 100 GB im Monat (weiche Grenze) | ein erster Besuch lädt rund 15 MB, mit 0,5B-Modell weitere 295 MB |
 | Veröffentlichungen | 10 je Stunde (weiche Grenze), Zeitlimit 10 Minuten | ein Lauf je Veröffentlichung |
 | Server-Logik, eigene Antwort-Header | keine | nicht nötig, siehe unten |
@@ -177,19 +177,22 @@ Das ist **auf GitHub-Runnern nicht erprobt** und beim ersten Lauf schwer:
   Standard-Runner voraussichtlich deutlich über eine halbe Stunde. Danach greift der Cache, solange sich die Crates
   nicht ändern.
 - Die Nix-Umgebung wird ohne den privaten Binär-Cache des Upstream-Projekts aufgebaut.
-- Der Vite-Build braucht etwa 8 GB Arbeitsspeicher. Standard-Runner für private Repositories haben 7 GB; dafür gibt es
+- Der Vite-Build braucht etwa 8 GB Arbeitsspeicher und dauert mit fertigen WASM-Paketen lokal rund 70 Sekunden. Standard-Runner für private Repositories haben 7 GB; dafür gibt es
   die Eingabe `runner` (größerer Runner).
 - `bun install` braucht Zugriff auf alle Pakete aus `bun.lock`.
 - `bun install --frozen-lockfile` installiert dort auch die Pakete `@openuidev/*`, die der Build für die
   OpenUI-Vorschau braucht, und genau eine Version von `@tanstack/react-table` (8.21.3, so im Lockfile). Der Schritt
   „Check the installed packages“ (`scripts/demo-pages/preflight.mjs`) bricht ab, bevor die lange WASM-Kompilierung
-  beginnt, wenn ein `@openuidev/*`-Paket fehlt, nur ein lokaler Platzhalter ist oder die Tabellenbibliothek doppelt
-  vorliegt.
+  beginnt, wenn ein `@openuidev/*`-Paket fehlt, eine seiner Abhängigkeiten (`@radix-ui/*`, `zustand`, …) fehlt, es nur
+  ein lokaler Platzhalter ist oder die Tabellenbibliothek doppelt vorliegt.
 - **Lokal ohne diese Pakete** (Sandbox ohne Zugriff auf die Registry): Ein Build bricht in Rolldown ab. Dann die
   Pakete aus dem Lockfile installieren, oder mit einer Wegwerf-Vite-Konfiguration **außerhalb des Repositorys** bauen,
   die `@openuidev/react-ui` auf eine leere Attrappe abbildet (die OpenUI-Vorschau ist dann leer, sonst nichts). Eine
   solche Attrappe wird nie eingecheckt und nie veröffentlicht; `preflight.mjs` lehnt sie ab. Die Pakete mit `npm`
   nachzuladen ist keine Lösung: `@openuidev/react-ui` zieht dann eine zweite Version der Tabellenbibliothek herein.
+  Mit echten Paketen geht es auch ohne `bun install`: `@openuidev/*` samt `@radix-ui/*`, `zustand` und Co. in `node_modules`
+  kopieren und `@tanstack/react-table` mit eigenem `node_modules/@tanstack/table-core` 8.21.3 versehen (so steht es im
+  Lockfile unter `@tanstack/react-table/@tanstack/table-core`); `preflight.mjs` sagt, was noch fehlt.
 - Der Workflow ist von Hand geschrieben. Die Prüfung `cargo x workflows` des Upstream-Projekts meldet jede
   Workflow-Datei, die nicht aus dem Generator stammt; das gilt schon für `self-host-images.yml` und nun auch für
   diese Datei. Wer diese Prüfung im eigenen CI laufen lässt, muss den Workflow dort als Modul nachtragen.
