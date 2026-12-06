@@ -1172,9 +1172,9 @@ export default {
     statusImported: 'Importiert',
     statusCustom: 'Eigene',
     statusOriginal: 'Original',
-    galleryKira: 'Kira-Vorschläge',
+    galleryKira: 'KIRA',
     galleryKiraHint:
-      'Für Kira sind Logo, Farben und Schrift noch nicht freigegeben. Diese Vorschläge sind bearbeitbare Ausgangspunkte; der Name steht als Text, nie als erfundenes Logo.',
+      'KIRA, wie das Marken-Repository es festlegt: Logo, Farben und Schriften. Die drei Entwürfe danach sind veraltet und nur zum Vergleich da.',
     galleryOriginal: 'Original',
     galleryBrands: 'Marken',
     galleryCompanies: 'Demo-Firmen',

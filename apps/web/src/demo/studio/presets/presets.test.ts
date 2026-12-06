@@ -79,13 +79,91 @@ describe('bundled presets', () => {
     }
   });
 
-  it('marks the Kira directions as unapproved proposals with type-only wordmarks', () => {
-    const kira = KITS.filter((kit) => PRESET_GROUPS.kira.includes(kit.id));
-    expect(kira).toHaveLength(PRESET_GROUPS.kira.length);
-    for (const kit of kira) {
+  it('builds KIRA from its brand repository: tokens, logo, fonts', () => {
+    const kira = KITS.find((kit) => kit.id === 'kira');
+    if (!kira) throw new Error('the official KIRA kit is missing');
+
+    expect(kira.status).toBe('approved');
+    expect(kira.appName).toBe('KIRA CoWork');
+    expect(kira.source?.notes?.join(' ')).toContain('kira-garage@a50ae0c');
+    expect(kira.colors).toMatchObject({
+      primary: '#272f3c',
+      accent: '#ffae00',
+      secondary: '#3b475a',
+    });
+    expect(kira.themes.light).toMatchObject({
+      background: '#f2f2f2',
+      surface: '#ffffff',
+      text: '#272f3c',
+      link: '#0055ff',
+      focus: '#0055ff',
+      accent: '#ffae00',
+      // Gold is too light for white text: ink on gold buttons.
+      onAccent: '#272f3c',
+    });
+    expect(kira.shape).toMatchObject({ radius: 8, primaryButton: 'accent' });
+    expect(kira.typography.heading.family).toBe('Wix Madefor Display');
+    expect(kira.typography.headingWeight).toBe(600);
+    expect(kira.typography.body.family).toBe('Instrument Sans');
+
+    // The original two-path logo, and none of Fintaro's colours.
+    const logo = kira.logos.wordmark?.svg ?? '';
+    expect(logo.match(/<path /g)).toHaveLength(2);
+    expect(logo).toContain('#272F3C');
+    expect(logo).toContain('#FFAE00');
+    const kit = JSON.stringify(kira).toLowerCase();
+    for (const fintaro of ['#192a6e', '#99ceeb', '#4360b4']) {
+      expect(kit).not.toContain(fintaro);
+    }
+  });
+
+  it('builds Fintaro from its brand kit: tokens, logo set, house face', () => {
+    const fintaro = KITS.find((kit) => kit.id === 'fintaro-workspace');
+    if (!fintaro) throw new Error('the official Fintaro kit is missing');
+
+    expect(fintaro.status).toBe('approved');
+    expect(fintaro.source?.notes?.join(' ')).toContain('fintaro@b905786');
+    expect(fintaro.colors).toMatchObject({
+      primary: '#192a6e',
+      secondary: '#4360b4',
+      accent: '#99ceeb',
+    });
+    expect(fintaro.themes.light).toMatchObject({
+      background: '#f6f8fc',
+      text: '#1a1a1a',
+      onAccent: '#192a6e',
+    });
+    expect(fintaro.themes.dark).toMatchObject({
+      background: '#0a0f1e',
+      primary: '#99ceeb',
+      onPrimary: '#0a0f1e',
+    });
+    expect(fintaro.typography.heading.family).toBe('Plus Jakarta Sans');
+    expect(fintaro.typography.body.family).toBe('Plus Jakarta Sans');
+    expect(Object.keys(fintaro.logos).sort()).toEqual(
+      [
+        'appIcon192',
+        'appIcon512',
+        'favicon',
+        'icon',
+        'inverted',
+        'mono',
+        'wordmark',
+      ].sort()
+    );
+    expect(fintaro.logos.wordmark?.svg).toContain('#192a6e');
+    expect(fintaro.logos.inverted?.svg).toContain('white');
+  });
+
+  it('marks the old Kira directions as outdated type-only drafts', () => {
+    const drafts = KITS.filter(
+      (kit) => PRESET_GROUPS.kira.includes(kit.id) && kit.id !== 'kira'
+    );
+    expect(drafts).toHaveLength(3);
+    for (const kit of drafts) {
       expect(kit.status).toBe('proposal');
-      expect(kit.statusNote?.de).toBeTruthy();
-      expect(kit.statusNote?.en).toBeTruthy();
+      expect(kit.statusNote?.de).toContain('veraltet');
+      expect(kit.statusNote?.en).toContain('outdated');
       expect(kit.appName).toBe('Kira');
       expect(Object.keys(kit.logos)).toEqual(['wordmark']);
       expect(kit.logos.wordmark?.svg).toBeUndefined();
@@ -93,11 +171,10 @@ describe('bundled presets', () => {
     }
 
     // Three distinct directions: no two share their palette or heading face.
-    const directions = kira.filter((kit) => kit.id !== 'kira-fintaro-baseline');
-    expect(new Set(directions.map((kit) => kit.colors.primary)).size).toBe(3);
+    expect(new Set(drafts.map((kit) => kit.colors.primary)).size).toBe(3);
     expect(
-      new Set(directions.map((kit) => kit.typography.heading.family)).size
+      new Set(drafts.map((kit) => kit.typography.heading.family)).size
     ).toBe(3);
-    expect(new Set(directions.map((kit) => kit.shape.controls)).size).toBe(3);
+    expect(new Set(drafts.map((kit) => kit.shape.controls)).size).toBe(3);
   });
 });

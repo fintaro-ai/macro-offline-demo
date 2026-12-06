@@ -371,7 +371,11 @@ function sourceNote(source: BrandSource, paths: string): string {
 function brandKit(
   design: Design & { themes: Partial<Record<ThemeMode, Partial<ThemeColors>>> }
 ): BrandKit {
-  return { ...buildKit(design), createdAt: BRANDS_BUILT_AT, updatedAt: BRANDS_BUILT_AT };
+  return {
+    ...buildKit(design),
+    createdAt: BRANDS_BUILT_AT,
+    updatedAt: BRANDS_BUILT_AT,
+  };
 }
 
 // KIRA (kira-garage): config/brand.tokens.json, public/brand, ui/styles.
@@ -492,7 +496,9 @@ function kiraOfficial(read: SourceReader): BrandKit {
         surfaceRaised: white,
         // KIRA outlines controls in slate and draws no other lines; a light
         // slate keeps the app's dividers neutral on paper.
-        border: formatHex(composite(rgbaOf(withAlpha(slate, 0.18)), rgbaOf(white))),
+        border: formatHex(
+          composite(rgbaOf(withAlpha(slate, 0.18)), rgbaOf(white))
+        ),
         text: ink,
         textMuted: mutedText,
         textInverse: white,
@@ -522,7 +528,7 @@ function kiraOfficial(read: SourceReader): BrandKit {
           KIRA_SOURCE,
           'config/brand.tokens.json (colours, button radius, type weights), config/site.json (origin), public/brand/kira-logo.svg (wordmark), public/brand/favicon.svg (favicon, app icons).'
         ),
-        'Fonts: Wix Madefor Display 600 (titles) and Instrument Sans 400 (text), @fontsource 5.3.0 files as KIRA ships them (OFL-1.1). KIRA names no mono face; the app\'s Roboto Mono stands in.',
+        "Fonts: Wix Madefor Display 600 (titles) and Instrument Sans 400 (text), @fontsource 5.3.0 files as KIRA ships them (OFL-1.1). KIRA names no mono face; the app's Roboto Mono stands in.",
         'Derived: the in-app mark is favicon.svg with ink as currentColor (ink in light mode, light text in dark mode); inverted is kira-logo.svg with ink as white; mono is kira-logo.svg in currentColor.',
         'Muted text is --kira-muted-text composited on paper; borders are slate at 18% on white. Dark mode is derived by the engine (KIRA defines none): gold leads, link blue lightened to 4.5:1.',
       ],
@@ -562,7 +568,9 @@ function fintaroOfficial(read: SourceReader): BrandKit {
     return {
       background: token(mode, 'canvas'),
       surface: token(mode, 'surface'),
-      surfaceRaised: light ? token(mode, 'surface') : token(mode, 'soft-surface'),
+      surfaceRaised: light
+        ? token(mode, 'surface')
+        : token(mode, 'soft-surface'),
       border: token(mode, 'border'),
       text: token(mode, 'ink'),
       textMuted: token(mode, 'muted'),
@@ -650,7 +658,7 @@ function fintaroOfficial(read: SourceReader): BrandKit {
           FINTARO_SOURCE,
           'brand-kit/core/tokens.json (every colour, both modes, radius), brand-kit/GUIDELINES.md (claim, type weights), brand-kit/core/brand (logos, icons, favicon).'
         ),
-        'Fonts: Plus Jakarta Sans (titles and text) and JetBrains Mono, the families of brand-kit/core/fonts (OFL-1.1), from the studio\'s own woff2 files of the same families.',
+        "Fonts: Plus Jakarta Sans (titles and text) and JetBrains Mono, the families of brand-kit/core/fonts (OFL-1.1), from the studio's own woff2 files of the same families.",
         'Derived: the in-app mark is fintaro-icon-black.svg with #1A1A1A as currentColor, so it reads as the black icon in light mode and the white one in dark mode. favicon.svg keeps its drawing; its two style classes carry a fintaro-favicon- prefix.',
         'Website: fintaro.ai, imported separately as fintaro-website.',
       ],
