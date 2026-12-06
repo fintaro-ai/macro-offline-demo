@@ -116,6 +116,24 @@ If it is an app defect, record it under Known gaps; do not cover it with custom 
 - A probe for the brand switch and the database row exists in the orchestrator
   scratchpad (`polish/brand-db2.cjs`, if present).
 
+## Variants / UI kits
+
+A UI kit variant (`apps/web/src/demo/variants/`, first one `warmthunder/`) is the
+one place where a whole different interface is allowed, because it is a demo
+tool: behind `DEMO_MODE && DEMO_TOOLS` only, opened from the demo controls or
+`?demo-tools#/variants/<id>`, never on the plain URL (the `--gate` check covers
+its route).
+
+- Show the real app inside it (same-origin frames at an app route, joined to the
+  variant bridge) or draw your own views over Macro's API (the endpoints the app
+  calls, answered by the demo handlers). Never re-create a Macro screen as a
+  lookalike inside a variant.
+- Keep it self-contained: styles scoped under the variant's root attribute,
+  text in the `demoVariants` namespace (DE and EN), inline SVG only, no request
+  that leaves the page, a compact phone layout, and no third-party names or
+  marks in the interface.
+- Follow `apps/web/src/demo/variants/warmthunder/README.md` to add one.
+
 ## Feature flags
 
 - Flag defaults on the plain URL equal macro main's. The demo's name rule
