@@ -8,11 +8,15 @@ import {
   bookingSimulatorRoute,
 } from '@app/demo/booking/simulator/route';
 import { DEMO_MODE } from '@app/demo/mode';
-import { openUIPreviewRoute, OpenUIPreviewRouteView } from '@app/demo/openui/route';
+import {
+  OpenUIPreviewRouteView,
+  openUIPreviewRoute,
+} from '@app/demo/openui/route';
 import {
   BrandingStudioRouteView,
   brandingStudioRoute,
 } from '@app/demo/studio/route';
+import { VariantRouteView, variantRoute } from '@app/demo/variants/route';
 import { AgentsViewSkeleton } from '@app/features/agents-view/agents-view-skeleton';
 import { AgentSignup } from '@app/features/auth/auth';
 import { CalendarViewSkeleton } from '@app/features/calendar-view/calendar-view-skeleton';
@@ -55,8 +59,8 @@ import { paneRoute } from './app-route';
 import { BasePathComponent } from './BasePath';
 import {
   ActivityRouteView,
-  AgentScreenRouteView,
   AgentDashboardRouteView,
+  AgentScreenRouteView,
   AgentsRouteView,
   BookingLinksRouteView,
   CalendarRouteView,
@@ -68,9 +72,9 @@ import {
   ChannelDetailRouteView,
   ChannelsRouteView,
   CompaniesRouteView,
-  DashboardRouteView,
   ContractSigningRoutePage,
   ContractsRouteView,
+  DashboardRouteView,
   DriveCallRouteView,
   DriveDetailView,
   DriveRouteView,
@@ -120,8 +124,8 @@ import {
   activityRoute,
   agentChatsRoute,
   agentConnectRoute,
-  agentScreenRoute,
   agentDashboardRoute,
+  agentScreenRoute,
   agentSetupDoneRoute,
   agentSetupRoute,
   agentSignupRoute,
@@ -294,6 +298,10 @@ export function appRouteElements(): JSX.Element {
         definition={meetRoute}
         component={withMeetingShell(MeetingRouter)}
       />
+      {/* Demo builds only: UI kit variants draw their own shell (src/demo/variants). */}
+      {DEMO_MODE && (
+        <Route definition={variantRoute} component={VariantRouteView} />
+      )}
       <Route definition={authRoute} component={AuthShell}>
         <Route definition={taskSlugRoute} component={TaskSlugPage} />
         <Route definition={signupRoute} component={SignupPage} />
@@ -579,7 +587,10 @@ export function appRouteElements(): JSX.Element {
           />
         )}
         {DEMO_MODE && (
-          <Route definition={openUIPreviewRoute} component={OpenUIPreviewRouteView} />
+          <Route
+            definition={openUIPreviewRoute}
+            component={OpenUIPreviewRouteView}
+          />
         )}
         {/* Demo builds only: the booking page simulator (src/demo/booking). */}
         {DEMO_MODE && (

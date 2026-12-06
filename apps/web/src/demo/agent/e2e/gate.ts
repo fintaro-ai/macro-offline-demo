@@ -3,7 +3,7 @@
  * page opened without `?demo-tools` is macro main and nothing else, even with
  * `?demo-shell`. This check opens such a page and looks where they would
  * show: the test hook, the agent's layer, the demo controls, the help menu,
- * the phone's More menu and the start dialog.
+ * the phone's More menu, the start dialog and the UI kit variants' route.
  */
 import type { Page } from 'playwright';
 import type { DemoViewport } from '../../scripts/smoke';
@@ -126,6 +126,23 @@ async function shellRequests(page: Page): Promise<string | undefined> {
 }
 
 /**
+ * The UI kit variants (`src/demo/variants`) are demo tools too: their route
+ * draws nothing of theirs and sends the page home.
+ */
+async function variantRoute(page: Page): Promise<string | undefined> {
+  await page.evaluate(() => {
+    location.hash = '#/variants/warmthunder';
+  });
+  await page.waitForTimeout(1_500);
+  const drawn = await page.evaluate(() =>
+    document.querySelector('[data-wt-root], [data-demo-variant]')
+      ? 'the Warmthunder variant'
+      : undefined
+  );
+  return drawn ? `its route opens ${drawn}` : undefined;
+}
+
+/**
  * Resolves what of the agent or the demo shell a page without `?demo-tools`
  * shows, or undefined when it shows nothing. `page` is on such a page, loaded.
  */
@@ -152,7 +169,11 @@ export async function checkGate(
 
     stage = 'shell requests';
     const opened = await shellRequests(page);
-    return opened ? `without ?demo-tools ${opened}` : undefined;
+    if (opened) return `without ?demo-tools ${opened}`;
+
+    stage = 'variant route';
+    const variant = await variantRoute(page);
+    return variant ? `without ?demo-tools ${variant}` : undefined;
   } catch (error) {
     const reason =
       error instanceof Error ? error.message.split('\n')[0] : String(error);
