@@ -4,12 +4,16 @@
  * camera and microphone come from `getUserMedia` (a drawn stand-in when the
  * browser has none or says no), and the colleagues in the call are drawn on
  * canvases. They take turns speaking (participant `isSpeaking`, silent: the
- * demo plays no fake voices) and now and then send a reaction.
+ * demo plays no fake voices) and now and then send a reaction. A colleague
+ * with a `program` (the live agent called from its conversation) joins as a
+ * program participant: no camera, no turns, its speaking set by whatever
+ * speaks for it through `program-bus.ts` (local speech synthesis).
  *
  * Who is in the call comes from the RTC token the demo backend issues
  * (`demoCallToken` in `../calls.ts`). Only the API surface the app uses is
  * implemented; the values match livekit-client 2.21.
  */
+import { announceProgramParticipant } from './program-bus';
 
 /* ------------------------------------------------------------------ enums */
 
@@ -877,7 +881,13 @@ export type DemoCallTicket = {
   callId: string;
   identity: string;
   name: string;
-  colleagues: { identity: string; name: string; camera?: boolean }[];
+  colleagues: {
+    identity: string;
+    name: string;
+    camera?: boolean;
+    /** Joins as a program participant (`macro.program`), e.g. the agent. */
+    program?: string;
+  }[];
 };
 
 function decodeTicket(token: string): DemoCallTicket | undefined {
@@ -983,6 +993,9 @@ export class Room extends Emitter {
   #join(colleague: DemoCallTicket['colleagues'][number]) {
     if (this.remoteParticipants.has(colleague.identity)) return;
     const participant = new RemoteParticipant(colleague.identity, colleague.name);
+    if (colleague.program) {
+      participant.attributes = { 'macro.program': colleague.program };
+    }
     const microphone = new TrackPublication('audio', 'microphone');
     participant.trackPublications.set(microphone.trackSid, microphone);
     let camera: TrackPublication | undefined;
@@ -1006,6 +1019,43 @@ export class Room extends Emitter {
       { version: 1, event: 'join', senderSid: participant.sid, visitId: crypto.randomUUID() },
       'macro.call-presence.v1'
     );
+    if (colleague.program) this.#announceProgram(participant, colleague.program);
+  }
+
+  /** Hands the program participant to what speaks for it (`program-bus.ts`). */
+  #announceProgram(participant: RemoteParticipant, program: string) {
+    announceProgramParticipant({
+      callId: this.name,
+      identity: participant.identity,
+      program,
+      setSpeaking: (speaking) => {
+        if (this.state !== ConnectionState.Connected) return;
+        participant.setSpeaking(speaking);
+        this.#publishSpeakers();
+      },
+      volume: () => participant.getVolume(),
+      onLeft: (listener) => {
+        const left = (gone?: RemoteParticipant) => {
+          if (gone && gone !== participant) return;
+          this.off(RoomEvent.ParticipantDisconnected, left);
+          this.off(RoomEvent.Disconnected, onDisconnected);
+          listener();
+        };
+        const onDisconnected = () => left();
+        this.on(RoomEvent.ParticipantDisconnected, left);
+        this.on(RoomEvent.Disconnected, onDisconnected);
+        return () => {
+          this.off(RoomEvent.ParticipantDisconnected, left);
+          this.off(RoomEvent.Disconnected, onDisconnected);
+        };
+      },
+    });
+  }
+
+  #publishSpeakers() {
+    const speaking = [...this.remoteParticipants.values()].filter((p) => p.isSpeaking);
+    this.activeSpeakers.splice(0, this.activeSpeakers.length, ...speaking);
+    this.emit(RoomEvent.ActiveSpeakersChanged, [...this.activeSpeakers]);
   }
 
   #data(participant: RemoteParticipant, payload: unknown, topic: string) {
@@ -1016,7 +1066,10 @@ export class Room extends Emitter {
   #scheduleSpeaking() {
     // One colleague talks at a time, for a few seconds, with pauses.
     const step = () => {
-      const people = [...this.remoteParticipants.values()];
+      // A program participant speaks only when what speaks for it says so.
+      const people = [...this.remoteParticipants.values()].filter(
+        (person) => !person.attributes['macro.program']
+      );
       for (const person of people) {
         person.setSpeaking(false);
         this.#feeds.get(person.identity)?.setSpeaking(false);
@@ -1026,8 +1079,7 @@ export class Room extends Emitter {
         pick.setSpeaking(true);
         this.#feeds.get(pick.identity)?.setSpeaking(true);
       }
-      this.activeSpeakers.splice(0, this.activeSpeakers.length, ...people.filter((p) => p.isSpeaking));
-      this.emit(RoomEvent.ActiveSpeakersChanged, [...this.activeSpeakers]);
+      this.#publishSpeakers();
       this.#later(2500 + Math.random() * 3500, step);
     };
     this.#later(1200, step);

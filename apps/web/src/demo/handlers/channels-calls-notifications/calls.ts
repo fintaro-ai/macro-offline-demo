@@ -12,6 +12,7 @@ import { emitGateway } from '../../runtime/ws/gateway';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
 import { registerEntityActions } from '../storage-drive-projects/entity-actions';
+import { callAgentTicket, isAgentCall } from './call-agents';
 import { callDurationMs, callEntity, callName, callStatusOf } from './entities';
 import {
   liveScriptOf,
@@ -53,7 +54,10 @@ export function demoCallToken(
 ): string {
   const colleagues = (call.liveColleagues ?? [])
     .filter((id) => id !== viewer)
-    .map((id) => ({ identity: id, name: displayNameOf(id) }));
+    .map(
+      (id) =>
+        callAgentTicket(store, id) ?? { identity: id, name: displayNameOf(id) }
+    );
   const ticket = {
     callId: call.id,
     identity: viewer,
@@ -105,7 +109,9 @@ export function liveTranscriptOf(
   call: CallRow,
   now = Date.now()
 ): TranscriptSegment[] {
-  if (!call.isActive || call.transcript.length) return call.transcript;
+  // A call agent's call holds what the agent said (`agent/call/`), no script.
+  if (!call.isActive || call.transcript.length || isAgentCall(store, call))
+    return call.transcript;
   const script = liveScriptOf(call, store.locale, viewerId(store));
   return releasedLiveTranscript(
     call,
@@ -312,7 +318,9 @@ export function endCall(store: DemoStore, call: CallRow): CallRow {
   const start = timeOf(call.startedAt);
   const lines = WRAP_UP[locale].flat();
   const spoken = liveTranscriptOf(store, call, timeOf(at));
-  const transcript = spoken.length
+  // An agent's call keeps what it said, even nothing: no made-up wrap-up.
+  const keepSpoken = spoken.length > 0 || isAgentCall(store, call);
+  const transcript = keepSpoken
     ? spoken
     : lines.map((content, index) => ({
         transcriptId: ids.fresh(),

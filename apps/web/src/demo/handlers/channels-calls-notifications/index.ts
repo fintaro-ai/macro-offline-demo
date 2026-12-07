@@ -5,4 +5,5 @@ import './messages';
 import './graphql';
 import './sections';
 import './calls';
+import './call-agents';
 import './dialpad';

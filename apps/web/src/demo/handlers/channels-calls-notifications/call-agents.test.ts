@@ -1,0 +1,165 @@
+/**
+ * The call agent's backend: its account and conversation follow the
+ * persona, its calls put it in the room as a program participant, and their
+ * transcript holds only what it said.
+ *
+ *   bunx vitest run --project demo src/demo/handlers/channels-calls-notifications
+ */
+import { beforeAll, describe, expect, it } from 'vitest';
+import { seedWorld } from '../../seed';
+import { users } from '../auth/model';
+import '../../seed/auth';
+import '../../seed/channels-calls-notifications';
+import { setDemoStore } from '../../store/current';
+import { DemoStore } from '../../store/store';
+import {
+  appendCallTranscript,
+  CALL_AGENT_PROGRAM,
+  callAgentDmId,
+  callAgentUserId,
+  isAgentCall,
+  isCallAgent,
+  syncCallAgent,
+} from './call-agents';
+import { demoCallToken, endCall, liveTranscriptOf, startCall } from './calls';
+import './index';
+import { commsTables, viewerId } from './model';
+
+const FINTARO = { id: 'fintaro', name: 'Fintaro' };
+const KIRA = { id: 'kira', name: 'Kira' };
+
+function ticketOf(token: string) {
+  const binary = atob(token.replace(/^demo\./, ''));
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes)) as {
+    colleagues: {
+      identity: string;
+      name: string;
+      camera?: boolean;
+      program?: string;
+    }[];
+  };
+}
+
+describe('the call agent', () => {
+  const store = new DemoStore('de');
+
+  beforeAll(async () => {
+    setDemoStore(store);
+    await store.load({
+      locale: 'de',
+      version: 41_208,
+      seed: seedWorld,
+      hooks: [],
+    });
+  });
+
+  it('gets an AI-labelled agent account and one conversation with a greeting', () => {
+    expect(syncCallAgent(store, FINTARO)).toBe(true);
+    const id = callAgentUserId('fintaro');
+    expect(users(store).get(id)).toMatchObject({
+      firstName: 'Fintaro',
+      lastName: '· KI',
+      isAgent: true,
+    });
+    expect(isCallAgent(store, id)).toBe(true);
+
+    const dm = commsTables(store).channels.get(callAgentDmId('fintaro'))!;
+    expect(dm.channelType).toBe('direct_message');
+    expect(dm.participants.map((p) => p.userId).sort()).toEqual(
+      [viewerId(store), id].sort()
+    );
+    const messages = commsTables(store).messages.list(
+      (message) => message.parentId === dm.id
+    );
+    expect(messages).toHaveLength(1);
+    expect(messages[0]!.senderId).toBe(id);
+    expect(messages[0]!.content).toContain('Fintaro, eine KI');
+
+    // A second load changes nothing and posts no second greeting.
+    expect(syncCallAgent(store, FINTARO)).toBe(false);
+    expect(
+      commsTables(store).messages.list((message) => message.parentId === dm.id)
+    ).toHaveLength(1);
+  });
+
+  it('swaps to the persona of another kit and is removed without one', () => {
+    syncCallAgent(store, KIRA);
+    expect(users(store).get(callAgentUserId('fintaro'))).toBeUndefined();
+    expect(
+      commsTables(store).channels.get(callAgentDmId('fintaro'))
+    ).toBeUndefined();
+    expect(users(store).get(callAgentUserId('kira'))?.firstName).toBe('Kira');
+
+    syncCallAgent(store, undefined);
+    expect(users(store).get(callAgentUserId('kira'))).toBeUndefined();
+    expect(
+      commsTables(store).channels.get(callAgentDmId('kira'))
+    ).toBeUndefined();
+  });
+
+  it('does not take other agent accounts for call agents', () => {
+    const others = users(store).list((row) => row.isAgent);
+    for (const row of others) expect(isCallAgent(store, row.id)).toBe(false);
+  });
+
+  it('joins its call as a program participant without a camera', () => {
+    syncCallAgent(store, FINTARO);
+    const viewer = viewerId(store);
+    const agentId = callAgentUserId('fintaro');
+    const call = startCall(store, callAgentDmId('fintaro'), viewer);
+    expect(call.liveColleagues).toEqual([agentId]);
+    expect(isAgentCall(store, call)).toBe(true);
+    expect(ticketOf(demoCallToken(store, call, viewer)).colleagues).toEqual([
+      {
+        identity: agentId,
+        name: 'Fintaro · KI',
+        camera: false,
+        program: CALL_AGENT_PROGRAM,
+      },
+    ]);
+    endCall(store, commsTables(store).calls.get(call.id)!);
+  });
+
+  it('keeps exactly what the agent said, live and after the call', () => {
+    const viewer = viewerId(store);
+    const agentId = callAgentUserId('fintaro');
+    const call = startCall(store, callAgentDmId('fintaro'), viewer);
+    // No scripted dialogue plays in an agent call, however long it runs.
+    expect(liveTranscriptOf(store, call, Date.now() + 10 * 60_000)).toEqual([]);
+
+    appendCallTranscript(
+      store,
+      call.id,
+      agentId,
+      'Guten Tag, ich bin Fintaro.'
+    );
+    appendCallTranscript(store, call.id, agentId, 'Hier ist Home.');
+    appendCallTranscript(store, call.id, agentId, '   ');
+    const live = liveTranscriptOf(
+      store,
+      commsTables(store).calls.get(call.id)!
+    );
+    expect(live.map((line) => line.content)).toEqual([
+      'Guten Tag, ich bin Fintaro.',
+      'Hier ist Home.',
+    ]);
+    expect(live.map((line) => line.sequenceNum)).toEqual([0, 1]);
+    expect(live.every((line) => line.speakerId === agentId)).toBe(true);
+
+    const ended = endCall(store, commsTables(store).calls.get(call.id)!);
+    expect(ended.transcript.map((line) => line.content)).toEqual([
+      'Guten Tag, ich bin Fintaro.',
+      'Hier ist Home.',
+    ]);
+    // An ended call takes no more lines.
+    expect(
+      appendCallTranscript(store, call.id, agentId, 'Noch was.')
+    ).toBeUndefined();
+  });
+
+  it('ends a silent agent call without putting words in its mouth', () => {
+    const call = startCall(store, callAgentDmId('fintaro'), viewerId(store));
+    expect(endCall(store, call).transcript).toEqual([]);
+  });
+});
