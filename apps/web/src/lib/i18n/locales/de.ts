@@ -1136,7 +1136,6 @@ export default {
     linkAgentSpeed: 'Tempo des Agenten',
     linkAgentTools:
       'Mit dem Agenten schaltet der Link auch die Demo-Werkzeuge ein.',
-    copyLinkHint: 'Öffnet die Demo mit dieser Auswahl, ohne die Demo-Steuerung',
     linkCopied: 'Link kopiert',
     linkCopyFailed: 'Der Link konnte nicht kopiert werden',
     needsReload: 'Lädt die Seite neu',
