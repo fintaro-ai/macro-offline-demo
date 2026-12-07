@@ -7,6 +7,7 @@
  */
 import type { Page } from 'playwright';
 import type { DemoViewport } from '../../scripts/smoke';
+import { VARIANTS, variantRoutePath } from '../../variants/registry';
 import type { Locale } from './check';
 
 type Labels = Record<Locale, string>;
@@ -126,20 +127,24 @@ async function shellRequests(page: Page): Promise<string | undefined> {
 }
 
 /**
- * The UI kit variants (`src/demo/variants`) are demo tools too: their route
- * draws nothing of theirs and sends the page home.
+ * The UI kit variants (`src/demo/variants`) are demo tools too: each
+ * variant's route draws nothing of a kit (`KitRoot`'s `data-demo-variant`)
+ * and sends the page home.
  */
 async function variantRoute(page: Page): Promise<string | undefined> {
-  await page.evaluate(() => {
-    location.hash = '#/variants/warmthunder';
-  });
-  await page.waitForTimeout(1_500);
-  const drawn = await page.evaluate(() =>
-    document.querySelector('[data-wt-root], [data-demo-variant]')
-      ? 'the Warmthunder variant'
-      : undefined
-  );
-  return drawn ? `its route opens ${drawn}` : undefined;
+  for (const variant of VARIANTS) {
+    await page.evaluate((path) => {
+      location.hash = `#${path}`;
+    }, variantRoutePath(variant.id));
+    await page.waitForTimeout(1_500);
+    const drawn = await page.evaluate(() => {
+      const root = document.querySelector('[data-kit]');
+      return root ? (root.getAttribute('data-demo-variant') ?? '?') : undefined;
+    });
+    if (drawn !== undefined)
+      return `the ${variant.id} route opens the ${drawn} variant`;
+  }
+  return undefined;
 }
 
 /**

@@ -1,12 +1,12 @@
 /**
- * A live window's content: the real Macro app at the window's route, in a
- * same-origin frame (`variants/frame-env.ts` prepares that document). The
- * frame keeps the boot parameters of the page around it out, carries
- * `?demo-variant-frame=warmthunder` so it joins the variant bridge,
- * `?demo-chrome=none` so it draws no sidebar, rail or dock of its own
- * (Warmthunder draws the navigation; `variants/frame-nav.tsx` reports and
- * drives the app's), and `?demo-frame=phone` on phone layouts so it takes
- * the phone layout.
+ * A UI kit's live content: the real Macro app at a route, in a same-origin
+ * frame (`variants/frame-env.ts` prepares that document). The frame keeps
+ * the boot parameters of the page around it out, carries
+ * `?demo-variant-frame=<kit>` so it joins the variant bridge,
+ * `?demo-chrome=none` so it draws no sidebar, rail or dock of its own (the
+ * kit draws the navigation; `variants/frame-nav.tsx` reports and drives the
+ * app's), and `?demo-frame=phone` on phone layouts so it takes the phone
+ * layout.
  *
  * Before the frame starts, the page writes its world to storage
  * (`store.flush()`), so the frame loads what this page shows. The frame
@@ -14,9 +14,11 @@
  * settled (`FRAME_READY`); it reports the route it shows
  * (`VARIANT_LOCATION`), its modules (`VARIANT_NAV`) and the page keys
  * pressed inside it (`VARIANT_KEY`). All are taken only from this frame's
- * window. The span `warmthunder.frame_boot` (`frame.route`, `frame.phone`,
- * `frame.cause`) runs from the address set to the frame's ready, with an event (and `frame.painted_ms`) at its first
- * paint. The frame shows itself at that first paint, not only once ready.
+ * window. The span `<spanPrefix>.frame_boot` (`frame.route`, `frame.phone`,
+ * `frame.cause`) runs from the address set to the frame's ready, with an
+ * event (and `frame.painted_ms`) at its first paint. The frame shows itself
+ * at that first paint, not only once ready. `frame-engine.ts` holds what the
+ * page knows of it.
  */
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Telemetry } from '@macro-inc/observability';
@@ -50,16 +52,28 @@ function frameIsBlank(frame: HTMLIFrameElement | undefined): boolean {
   return body ? body.innerText.trim().length === 0 : false;
 }
 
-/** The address a live window loads: this page, framed, at `route`. */
-export function liveFrameUrl(route: string, phone: boolean): string {
+export type LiveFrameLayout = {
+  /** Macro's phone layout (`?demo-frame=phone`). */
+  phone: boolean;
+};
+
+/**
+ * The address a kit's live frame loads: this page, framed for `kit`, at
+ * `route`.
+ */
+export function liveFrameUrl(
+  kit: string,
+  route: string,
+  layout: LiveFrameLayout
+): string {
   // From the full address, so a demo opened as a file frames itself too.
   const url = new URL(location.href);
   url.hash = '';
   url.search = '';
-  url.searchParams.set(VARIANT_FRAME_PARAM, 'warmthunder');
+  url.searchParams.set(VARIANT_FRAME_PARAM, kit);
   url.searchParams.set(DEMO_CLEAN_PARAM, '1');
   url.searchParams.set(CHROME_PARAM, 'none');
-  if (phone) url.searchParams.set(FRAME_PARAM, 'phone');
+  if (layout.phone) url.searchParams.set(FRAME_PARAM, 'phone');
   return `${url.href}#${route}`;
 }
 
@@ -67,6 +81,12 @@ export function liveFrameUrl(route: string, phone: boolean): string {
 export type FramePost = (message: object) => void;
 
 export type LiveFrameProps = {
+  /** The kit the frame belongs to: its `demo-variant-frame` value. */
+  kit: string;
+  /** The kit's span prefix: the boot span is `<spanPrefix>.frame_boot`. */
+  spanPrefix: string;
+  /** The kit's class for the frame element. */
+  class?: string;
   name: string;
   route: string;
   phone: boolean;
@@ -157,7 +177,8 @@ export function LiveFrame(props: LiveFrameProps) {
     const onPaintLimit = () => {
       if (painted() || reloaded || !frameIsBlank(frame)) return;
       reloaded = true;
-      console.warn('[demo] Warmthunder frame stayed blank, loading again', {
+      console.warn('[demo] UI kit frame stayed blank, loading again', {
+        kit: props.kit,
         route: props.route,
       });
       boot?.event('frame.reload');
@@ -194,7 +215,7 @@ export function LiveFrame(props: LiveFrameProps) {
         await getDemoStore().flush();
       } finally {
         if (frame && !disposed) {
-          boot = Telemetry.span('warmthunder.frame_boot');
+          boot = Telemetry.span(`${props.spanPrefix}.frame_boot`);
           boot.setAttr('frame.route', props.route);
           boot.setAttr('frame.phone', props.phone);
           boot.setAttr('frame.cause', props.cause ?? 'start');
@@ -205,18 +226,18 @@ export function LiveFrame(props: LiveFrameProps) {
       }
     };
     fireAndForget(
-      startFrame(liveFrameUrl(props.route, props.phone)),
-      'warmthunder.frame_start'
+      startFrame(liveFrameUrl(props.kit, props.route, { phone: props.phone })),
+      `${props.spanPrefix}.frame_start`
     );
   });
 
   return (
     <iframe
       ref={frame}
-      class="wt-live"
+      class={props.class}
       title={props.name}
       data-ready={painted() || props.ready ? '' : undefined}
-      data-wt-live-frame
+      data-kit-live-frame={props.kit}
     />
   );
 }

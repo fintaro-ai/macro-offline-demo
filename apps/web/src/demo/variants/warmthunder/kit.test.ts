@@ -16,7 +16,6 @@ import {
   pickTab,
   railIsTablet,
   railMode,
-  restartRoute,
   type StageEnv,
   stagePanes,
 } from './stage';
@@ -125,59 +124,6 @@ describe('stage', () => {
     expect(
       stagePanes({ active: 'tasks', split: 'board' }, at(390)).secondary
     ).toBeUndefined();
-  });
-
-  describe('restartRoute (the window crosses 700 px)', () => {
-    const frame = {
-      tab: 'mail',
-      frameAt: 'mail',
-      settled: true,
-      location: '/mail/inbox/thread-7',
-      href: '/mail',
-    };
-
-    it('keeps the route the settled frame showed', () => {
-      expect(restartRoute(frame)).toBe('/mail/inbox/thread-7');
-    });
-
-    it('starts at the new tab while a switch to it is in flight', () => {
-      // The old frame still reports the module being left.
-      const leaving = {
-        ...frame,
-        tab: 'tasks',
-        frameAt: 'tasks',
-        settled: false,
-        href: '/tasks',
-      };
-      expect(restartRoute(leaving)).toBe('/tasks');
-    });
-
-    it('starts at the new tab while its press is held for the bridge', () => {
-      expect(
-        restartRoute({
-          ...frame,
-          tab: 'tasks',
-          frameAt: 'tasks',
-          settled: false,
-          location: '',
-          href: '/tasks',
-        })
-      ).toBe('/tasks');
-    });
-
-    it('opens a route asked and not yet reported, sent or held', () => {
-      expect(
-        restartRoute({ ...frame, settled: false, askedRoute: '/mail/drafts' })
-      ).toBe('/mail/drafts');
-      expect(restartRoute({ ...frame, askedRoute: '/mail/drafts' })).toBe(
-        '/mail/drafts'
-      );
-    });
-
-    it('falls back to the tab when the frame is elsewhere or reported nothing', () => {
-      expect(restartRoute({ ...frame, frameAt: 'channels' })).toBe('/mail');
-      expect(restartRoute({ ...frame, location: '' })).toBe('/mail');
-    });
   });
 
   it('dims only the pane out of focus, with two panes and the setting on', () => {

@@ -8,13 +8,18 @@
  * with a native one, or two native ones); a module's own navigation stays
  * in its Macro side panel inside the frame.
  *
- * There is exactly one live frame. It stays in one place in the document
- * for the whole session (moving an iframe loads it again): the stage moves
- * it between its grid areas and hides it, never re-parents it. A tab switch
- * presses the module in the frame (`VARIANT_VIEW`), which takes well under
- * a second; once the frame is ready, every other module's code loads at
- * idle, one at a time. The span `warmthunder.tab_switch` runs from the
- * press to the frame reporting the module (or 5 s, `timeout`).
+ * There is exactly one live frame (`../kit/live-frame.tsx`). It stays in
+ * one place in the document for the whole session (moving an iframe loads
+ * it again): the stage moves it between its grid areas and hides it, never
+ * re-parents it. A tab switch presses the module in the frame
+ * (`VARIANT_VIEW`), which takes well under a second; once the frame is
+ * ready, every other module's code loads at idle, one at a time. The kit's
+ * frame engine (`../kit/frame-engine.ts`) holds presses until the frame is
+ * alive and runs the span `warmthunder.tab_switch` from the press to the
+ * frame reporting the module (or 5 s, `timeout`).
+ *
+ * Both variants of the kit (`warmthunder`, `warmthunder-tabs`, see
+ * `../shells.ts`) draw this tab layout for now; the root is `KitRoot`.
  *
  * Tablets (701-1199 px) show the rail as icons; its brand lays the full
  * rail over the stage behind a scrim. Phones (700 px and below) take a
@@ -27,7 +32,6 @@
  * switches), `commands.ts` matches the palette.
  */
 import { type TranslationKey, t } from '@app/lib/i18n';
-import { Telemetry } from '@macro-inc/observability';
 import {
   batch,
   createEffect,
@@ -47,13 +51,15 @@ import { getDemoStore } from '../../store/current';
 import { useBrandStudio } from '../../studio/engine/store';
 import { startVariantBridge } from '../frame-env';
 import {
-  VARIANT_COMMAND,
   VARIANT_ROUTE,
   VARIANT_VIEW,
   type VariantCommand,
   type VariantKey,
   type VariantNavMessage,
 } from '../frame-messages';
+import { createFrameEngine } from '../kit/frame-engine';
+import { createSystemDark, KitRoot, type KitShellProps } from '../kit/kit-root';
+import { LiveFrame } from '../kit/live-frame';
 import { AssistantCard, AssistantChip, assistantLabel } from './assistant';
 import { brandStyle, warmthunderAssistant, warmthunderBrand } from './brand';
 import {
@@ -93,7 +99,6 @@ import {
 import { IntroCard } from './intro-card';
 import { shellKeyOf, type WtKey } from './keys';
 import { Landscape } from './landscape';
-import { type FramePost, LiveFrame } from './live-frame';
 import { NativeView } from './native-views';
 import { StageBars } from './pane-frame';
 import { shownProcessSteps, type WtProcessStep } from './process';
@@ -105,7 +110,6 @@ import {
   pickTab,
   railIsTablet,
   railMode,
-  restartRoute,
   type StageEnv,
   stagePanes,
 } from './stage';
@@ -135,17 +139,8 @@ type Dialog = 'settings' | 'history' | 'palette';
 
 type Toast = { id: number; text: string };
 
-type SwitchSpan = ReturnType<typeof Telemetry.span>;
-
-/** What the page knows of the live frame and the stage, never saved. */
+/** What the page knows of the stage, never saved (the frame's: `frame`). */
 type Runtime = {
-  /** The frame's last report; set once its bridge is alive. */
-  nav?: VariantNavMessage;
-  painted: boolean;
-  ready: boolean;
-  location: string;
-  /** The live tab a switch waits for the frame to show. */
-  pending?: string;
   /** Focus: the rail steps aside, the stage takes the window. */
   focus: boolean;
   focusedPane: PaneArea;
@@ -156,41 +151,9 @@ type Runtime = {
   moreOpen: boolean;
 };
 
-/** Where and how the live frame loads: a new value loads a new frame. */
-type FrameStart = { route: string; phone: boolean; cause: 'start' | 'layout' };
-
 const TOAST_MS = 2600;
-/** A switch the frame has not reported by now ends as timed out. */
-const SWITCH_LIMIT_MS = 5000;
 /** The frame's module while no live tab is in the arrangement. */
 const FALLBACK_LIVE_TAB = 'mail';
-
-/** Whether a message for the frame asks it to open a route. */
-function isRouteMessage(message: object): message is { path: string } {
-  return (
-    'type' in message &&
-    message.type === VARIANT_ROUTE &&
-    'path' in message &&
-    typeof message.path === 'string'
-  );
-}
-
-function prefersDark(): boolean {
-  return (
-    typeof matchMedia === 'function' &&
-    matchMedia('(prefers-color-scheme: dark)').matches
-  );
-}
-
-/** Runs `run` when the browser is idle; returns a cancel. */
-function whenIdle(run: () => void): () => void {
-  if (typeof requestIdleCallback === 'function') {
-    const handle = requestIdleCallback(run, { timeout: 2000 });
-    return () => cancelIdleCallback(handle);
-  }
-  const timer = setTimeout(run, 200);
-  return () => clearTimeout(timer);
-}
 
 /** The link's tab and split, laid over the saved arrangement. */
 function applyLinkTabs(
@@ -203,7 +166,7 @@ function applyLinkTabs(
   return true;
 }
 
-export function WarmthunderShell(props: { onExit: () => void }) {
+export function WarmthunderShell(props: KitShellProps) {
   const storage = browserStorage();
   const link = readIntroLink(location.search, location.hash);
   const initial = loadState(storage);
@@ -224,9 +187,6 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   const [state, setState] = createStore<WtState>(initial);
 
   const [runtime, setRuntime] = createStore<Runtime>({
-    painted: false,
-    ready: false,
-    location: '',
     focus: false,
     focusedPane: 'a',
     width: typeof window === 'undefined' ? 1440 : window.innerWidth,
@@ -239,9 +199,32 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     compact: compact(),
   });
 
+  // --- The live frame -------------------------------------------------------
+
+  // Before the frame reports, the tabs are the demo's order.
+  const bootTabs = liveTabs(undefined);
+  const bootIds = bootTabs.map((item) => item.id);
+  /** The module the frame is started at: its first route. */
+  const startTab =
+    [initial.active, initial.split].find(
+      (id): id is string => !!id && bootIds.includes(id)
+    ) ??
+    bootIds[0] ??
+    FALLBACK_LIVE_TAB;
+  const frame = createFrameEngine({
+    spanPrefix: 'warmthunder',
+    startAt: startTab,
+    route:
+      bootTabs.find((item) => item.id === startTab)?.href ?? `/${startTab}`,
+    phone: untrack(compact),
+    isLive,
+    kindOf: (id) => tabMeta(id).kind,
+    liveIds: () => liveIds(),
+  });
+
   // --- Tabs -----------------------------------------------------------------
 
-  const live = createMemo(() => liveTabs(runtime.nav));
+  const live = createMemo(() => liveTabs(frame.state.nav));
   const groups = createMemo(() => tabGroups(live()));
   const liveIds = () => live().map((item) => item.id);
   const hrefOf = (id: string) =>
@@ -281,7 +264,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   const [log, setLog] = createSignal<LogEntry[]>([]);
   const [stacks, setStacks] = createSignal(emptyStacks<WtState>());
   const [revision, setRevision] = createSignal(0);
-  const [systemDark, setSystemDark] = createSignal(prefersDark());
+  const systemDark = createSystemDark();
   const [assistantOpen, setAssistantOpen] = createSignal(false);
 
   const backend = createMacroBackend(httpTransport());
@@ -304,106 +287,18 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   const logEntry = (title: TranslationKey, detail: string) =>
     setLog(appendLog(log(), { title: t(title), detail, at: new Date() }));
 
-  // --- The live frame -------------------------------------------------------
+  // --- Frame messages -------------------------------------------------------
 
-  /** The module the frame was started at: its first route. */
-  const startTab =
-    [initial.active, initial.split].find(
-      (id): id is string => !!id && untrack(liveIds).includes(id)
-    ) ??
-    untrack(liveIds)[0] ??
-    FALLBACK_LIVE_TAB;
-  /** The module the current frame was started at. */
-  let frameStartTab = startTab;
-  const [frameStart, setFrameStart] = createSignal<FrameStart>({
-    route: untrack(() => hrefOf(startTab)),
-    phone: untrack(compact),
-    cause: 'start',
-  });
-  /** The module the frame shows, or was last told to. */
-  let frameAt = startTab;
-  let post: FramePost | undefined;
-  /** A press or route asked before the bridge was alive; the latest wins. */
-  let held: { message: object; to?: string; from?: string } | undefined;
   /** A route to open in place of the next press of this tab. */
   let routeNext: { tab: string; path: string } | undefined;
-  /** A route sent or held for the frame that it has not reported yet. */
-  let askedRoute: string | undefined;
-  let switchSpan: SwitchSpan | undefined;
-  let switchTimer: ReturnType<typeof setTimeout> | undefined;
-
-  const openSwitchSpan = (id: string, from: string | undefined) => {
-    const span = Telemetry.span('warmthunder.tab_switch');
-    span.setAttr('tab.id', id);
-    span.setAttr('tab.kind', tabMeta(id).kind);
-    span.setAttr('tab.from', from ?? 'none');
-    return span;
-  };
-  const endSwitch = (outcome: string) => {
-    clearTimeout(switchTimer);
-    if (switchSpan) {
-      switchSpan.setAttr('tab.outcome', outcome);
-      switchSpan.end();
-      switchSpan = undefined;
-    }
-    if (runtime.pending !== undefined) setRuntime('pending', undefined);
-  };
-  /** A switch the frame has to carry out: ends when it reports the tab. */
-  const startSwitch = (id: string, from: string | undefined) => {
-    endSwitch('replaced');
-    switchSpan = openSwitchSpan(id, from);
-    setRuntime('pending', id);
-    switchTimer = setTimeout(() => {
-      switchSpan?.setAttr('timeout', true);
-      endSwitch('timeout');
-    }, SWITCH_LIMIT_MS);
-  };
-  /** A switch with nothing to wait for: a native view, or the frame's own. */
-  const instantSwitch = (id: string, from: string) => {
-    endSwitch('replaced');
-    const span = openSwitchSpan(id, from);
-    span.setAttr('tab.outcome', isLive(id) ? 'cached' : 'native');
-    span.end();
-  };
-
-  /** Posts to the frame, or holds a press until its bridge is alive. */
-  const send = (message: object, to?: string, from?: string) => {
-    if (isRouteMessage(message)) askedRoute = message.path;
-    else if ('type' in message && message.type === VARIANT_VIEW)
-      askedRoute = undefined;
-    if (!post || !runtime.nav) {
-      held = { message, to, from };
-      return;
-    }
-    post(message);
-    if (to) startSwitch(to, from);
-  };
-  const flushHeld = () => {
-    const waiting = held;
-    held = undefined;
-    if (waiting) send(waiting.message, waiting.to, waiting.from);
-  };
-  /** Loads a module's code in the frame, without showing it. */
-  const preloadTab = (id: string) => {
-    if (!post || !runtime.nav || id === frameAt || !isLive(id)) return;
-    post({ type: VARIANT_VIEW, viewId: id, preload: true });
-  };
 
   /** Presses the stage's live tab in the frame, when it shows another. */
   const syncFrame = () => {
     const id = frameTab();
-    if (!id || id === frameAt) return;
-    const from = frameAt;
-    frameAt = id;
+    if (!id || id === frame.at()) return;
     const route = routeNext?.tab === id ? routeNext.path : undefined;
     routeNext = undefined;
-    send(
-      route
-        ? { type: VARIANT_ROUTE, path: route }
-        : { type: VARIANT_VIEW, viewId: id },
-      id,
-      from
-    );
+    frame.show(id, route);
   };
   // The frame is the outside system: whatever changes the stage's live tab
   // (a click, a key, the introduction, undo) presses it there.
@@ -411,7 +306,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
 
   /** The frame moved to another module by itself: the stage follows it. */
   const followFrame = (id: string) => {
-    frameAt = id;
+    frame.follow(id);
     const area = panes().liveArea;
     if (area === null) return;
     setState(area === 'a' ? 'active' : 'split', id);
@@ -432,37 +327,16 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   };
 
   const onNav = (nav: VariantNavMessage) => {
-    const first = runtime.nav === undefined;
-    setRuntime('nav', reconcile(nav));
-    if (first) flushHeld();
-    if (runtime.pending && nav.active === runtime.pending) endSwitch('shown');
+    frame.nav(nav);
     if (intro()) return;
     dropUnlisted(nav);
     const active = nav.active;
-    if (
-      active &&
-      isLive(active) &&
-      active !== frameAt &&
-      runtime.pending === undefined &&
-      held === undefined
-    )
+    if (active && isLive(active) && active !== frame.at() && frame.settled())
       followFrame(active);
   };
 
-  /** The frame reports its route: an asked route has arrived once settled. */
-  const onLocation = (path: string) => {
-    setRuntime('location', path);
-    if (runtime.pending === undefined) askedRoute = undefined;
-  };
-
   const onFrameReload = () => {
-    setRuntime({ nav: undefined, painted: false, ready: false });
-    endSwitch('reload');
-    held = undefined;
-    askedRoute = undefined;
-    stopPreload();
-    // The frame loads its first address again.
-    frameAt = frameStartTab;
+    frame.reload();
     syncFrame();
   };
 
@@ -471,47 +345,8 @@ export function WarmthunderShell(props: { onExit: () => void }) {
    * layout, once per crossing, where the old one was (or was asked) to be.
    */
   const restartFrame = (phone: boolean) => {
-    const tab = frameTab() ?? frameAt;
-    const route = restartRoute({
-      tab,
-      frameAt,
-      settled: runtime.pending === undefined && held === undefined,
-      location: runtime.location,
-      askedRoute,
-      href: hrefOf(tab),
-    });
-    setRuntime({ nav: undefined, painted: false, ready: false });
-    endSwitch('remount');
-    held = undefined;
-    askedRoute = undefined;
-    post = undefined;
-    stopPreload();
-    frameStartTab = tab;
-    frameAt = tab;
-    setFrameStart({ route, phone, cause: 'layout' });
-  };
-
-  // Once the frame is ready, every other module loads its code at idle,
-  // one at a time, so a first switch to it is as quick as a later one.
-  let cancelIdle: (() => void) | undefined;
-  const stopPreload = () => {
-    cancelIdle?.();
-    cancelIdle = undefined;
-  };
-  const preloadAll = () => {
-    stopPreload();
-    const queue = liveIds().filter((id) => id !== frameAt);
-    const step = () => {
-      const id = queue.shift();
-      if (!id) return;
-      preloadTab(id);
-      cancelIdle = whenIdle(step);
-    };
-    cancelIdle = whenIdle(step);
-  };
-  const onFrameReady = () => {
-    setRuntime('ready', true);
-    preloadAll();
+    const tab = frameTab() ?? frame.at();
+    frame.restart(phone, tab, hrefOf(tab));
   };
 
   // --- Introduction ---------------------------------------------------------
@@ -545,8 +380,9 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     const run = intro();
     const step = run?.steps[run.index];
     if (!run || !step) return undefined;
-    const shown = runtime.painted || runtime.ready;
-    const waiting = !runtime.nav || runtime.pending !== undefined || !shown;
+    const shown = frame.state.painted || frame.state.ready;
+    const waiting =
+      !frame.state.nav || frame.state.pending !== undefined || !shown;
     if (step.kind === 'tab' && waiting) return undefined;
     return run;
   });
@@ -620,12 +456,12 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     if (id === state.active) return;
     const from = state.active;
     // A native view, or the module the frame shows already, needs no press.
-    const instant = !isLive(id) || frameAt === id;
+    const instant = !isLive(id) || frame.at() === id;
     setState(pickTab(state, id));
     setRuntime('focusedPane', 'a');
     logEntry('demoVariants.wtLogTab', label(id));
     persist();
-    if (instant) instantSwitch(id, from);
+    if (instant) frame.instant(id, from);
   };
 
   const setSplit = (id: string) => {
@@ -651,12 +487,12 @@ export function WarmthunderShell(props: { onExit: () => void }) {
       return;
     }
     const wasIntro = intro() !== undefined;
-    const home = id === state.active && isLive(id) && frameAt === id;
+    const home = id === state.active && isLive(id) && frame.at() === id;
     batch(() => {
       finishIntro();
       selectTab(id);
     });
-    if (home && !wasIntro) send({ type: VARIANT_VIEW, viewId: id });
+    if (home && !wasIntro) frame.send({ type: VARIANT_VIEW, viewId: id });
   };
 
   /**
@@ -672,7 +508,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     }
     if (isLive(id) && frameTab() !== undefined) {
       finishIntro();
-      send({ type: VARIANT_VIEW, viewId: id, split: true });
+      frame.send({ type: VARIANT_VIEW, viewId: id, split: true });
       return;
     }
     if (canSplit(state.active, id, stageEnv())) setSplit(id);
@@ -711,9 +547,9 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   /** Macro's own Search or New, in the frame, which comes forward first. */
   const frameCommand = (command: VariantCommand) => {
     setRuntime({ overlay: false, moreOpen: false });
-    if (frameTab() === undefined) openTab(frameAt, { split: false });
+    if (frameTab() === undefined) openTab(frame.at(), { split: false });
     else finishIntro();
-    send({ type: VARIANT_COMMAND, command });
+    frame.command(command);
   };
 
   const toggleFocusBlur = () => {
@@ -794,7 +630,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     // The tab was in front already: the route opens in place.
     if (!routeNext) return;
     routeNext = undefined;
-    send({ type: VARIANT_ROUTE, path });
+    frame.send({ type: VARIANT_ROUTE, path });
   };
   const openProcessStep = (step: WtProcessStep) => {
     setAssistantOpen(false);
@@ -1067,10 +903,6 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     window.addEventListener('resize', onResize);
     onResize();
 
-    const scheme = matchMedia('(prefers-color-scheme: dark)');
-    const onScheme = () => setSystemDark(scheme.matches);
-    scheme.addEventListener('change', onScheme);
-
     const onKeyDown = (event: KeyboardEvent) => {
       if (dialog() || runtime.moreOpen) return;
       const key = shellKeyOf(event);
@@ -1087,10 +919,8 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     onCleanup(() => {
       stopListening();
       bridge.stop();
-      stopPreload();
-      endSwitch('gone');
+      frame.dispose();
       window.removeEventListener('resize', onResize);
-      scheme.removeEventListener('change', onScheme);
       window.removeEventListener('keydown', onKeyDown);
     });
   });
@@ -1139,8 +969,8 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     );
     return shown.length > 0 ? [...previous, ...shown] : previous;
   }, []);
-  const frameShown = () => runtime.painted || runtime.ready;
-  const posterTab = () => frameTab() ?? frameAt;
+  const frameShown = () => frame.state.painted || frame.state.ready;
+  const posterTab = () => frameTab() ?? frame.at();
 
   // Each bar's tab is read where it renders: a bar stays mounted (with its
   // open split menu) while its tab, the route or the window size changes.
@@ -1148,9 +978,13 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   const secondaryTab = createMemo(() => panes().secondary);
 
   return (
-    <div
+    <KitRoot
+      variant={props.variant}
+      kit={props.kit}
+      layout={props.layout}
+      width={runtime.width}
+      theme={theme()}
       data-wt-root
-      data-theme={theme()}
       data-reduced-motion={state.settings.reducedMotion ? '' : undefined}
       data-demo-trigger-hidden={compact() ? '' : undefined}
       data-rail={rail()}
@@ -1174,7 +1008,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
               tabs={phoneTabs(liveIds())}
               active={view().active}
               spotlight={view().spotlight}
-              unread={runtime.nav?.unread ?? {}}
+              unread={frame.state.nav?.unread ?? {}}
               moreOpen={runtime.moreOpen}
               onTab={(id) => openTab(id, { split: false })}
               onMore={() => setRuntime('moreOpen', (open) => !open)}
@@ -1184,7 +1018,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
               onClose={() => setRuntime('moreOpen', false)}
               groups={groups()}
               active={view().active}
-              unread={runtime.nav?.unread ?? {}}
+              unread={frame.state.nav?.unread ?? {}}
               assistant={assistantLabel(assistant())}
               onTab={(id) => openTab(id, { split: false })}
               onSearch={() => frameCommand('search')}
@@ -1203,12 +1037,12 @@ export function WarmthunderShell(props: { onExit: () => void }) {
           active={view().active}
           split={panes().secondary ?? null}
           spotlight={view().spotlight}
-          unread={runtime.nav?.unread ?? {}}
+          unread={frame.state.nav?.unread ?? {}}
           mode={rail()}
           branded={brand() !== undefined}
           onToggleRail={pressBrand}
           onTab={openTab}
-          onPreload={preloadTab}
+          onPreload={frame.preload}
           onSearch={() => frameCommand('search')}
           onNew={() => frameCommand('create')}
           onPalette={closing(() => setDialog('palette'))}
@@ -1245,7 +1079,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
             primary={primaryTab()}
             secondary={secondaryTab()}
             routeOf={(id) =>
-              isLive(id) ? runtime.location || undefined : undefined
+              isLive(id) ? frame.state.location || undefined : undefined
             }
             candidatesOf={splitCandidates}
             focusedPane={runtime.focusedPane}
@@ -1283,23 +1117,24 @@ export function WarmthunderShell(props: { onExit: () => void }) {
             </div>
           </div>
           {/* A new start (the phone width crossed) loads a new frame here. */}
-          <Show when={frameStart()} keyed>
+          <Show when={frame.start()} keyed>
             {(start) => (
               <LiveFrame
+                kit={props.kit}
+                spanPrefix="warmthunder"
+                class="wt-live"
                 name={label(posterTab())}
                 route={start.route}
                 phone={start.phone}
                 cause={start.cause}
-                ready={runtime.ready}
-                onPainted={() => setRuntime('painted', true)}
-                onReady={onFrameReady}
+                ready={frame.state.ready}
+                onPainted={frame.painted}
+                onReady={frame.ready}
                 onReload={onFrameReload}
-                onLocation={onLocation}
+                onLocation={frame.location}
                 onNav={onNav}
                 onKey={onFrameKey}
-                connect={(postMessage) => {
-                  post = postMessage;
-                }}
+                connect={frame.connect}
               />
             )}
           </Show>
@@ -1409,6 +1244,6 @@ export function WarmthunderShell(props: { onExit: () => void }) {
         tabs={tabCommands()}
         commands={systemCommands()}
       />
-    </div>
+    </KitRoot>
   );
 }

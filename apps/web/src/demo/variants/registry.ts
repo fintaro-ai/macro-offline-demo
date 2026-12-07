@@ -1,7 +1,9 @@
 /**
  * The UI kit variants the demo offers. A variant is another interface built
- * on Macro (see `warmthunder/README.md`); this list names them for the route and the
- * demo controls. Plain data, so the panel can list them without loading one.
+ * on Macro (see `warmthunder/README.md`); this list names them for the
+ * route, `?demo-ui` links and the demo controls. Plain data, so the panel can
+ * list them without loading one; `shells.ts` says which shell, kit and
+ * layout draws each.
  */
 import type { TranslationKey } from '@app/lib/i18n';
 
