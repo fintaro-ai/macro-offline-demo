@@ -631,27 +631,6 @@ export default {
     one: '{{count}} second',
     other: '{{count}} seconds',
   },
-  agentHomeRecapTask: 'Task created · {{name}} · due {{date}}',
-  agentBrandRecapSwitched: 'Brand switched · {{name}}',
-  agentBrandRecapContrast: 'Contrast checked',
-  agentBrandRecapRestored: 'Brand restored · {{name}}',
-
-  // Live agent, group "plattform": chapters agenten, routinen,
-  // benachrichtigungen, team-und-freigaben, demo-welt and their commands.
-  agentChapterAgentsTitle: 'Agents',
-  agentChapterAgentsSummary:
-    'The sales assistant: a session with its tool steps, and a new request answered from your own data.',
-  agentAgentsSceneOpen: 'Open Agents',
-  agentAgentsSceneSession: 'The sales assistant’s session',
-  agentAgentsSceneAsk: 'A new request',
-  agentAgentsIntro:
-    'Agents are AI colleagues with a job of their own. Your sales team has an assistant that knows the pipeline and the offers.',
-  agentAgentsList:
-    'Every conversation is on the left, including the ones routines held overnight.',
-  agentAgentsSession:
-    'Here the sales assistant evaluated the December pipeline, with figures from your CRM instead of a gut feeling.',
-  agentAgentsTools:
-    'Every step stays traceable: this is what the agent searched before it answered.',
   // Callouts beside the element the live agent acts on: what and why.
   agentCalloutTaskTitle: 'Name the task so everyone knows what to do',
   agentCalloutTaskDue: 'Set a due date so nothing slips',
@@ -675,6 +654,27 @@ export default {
   agentCalloutShareOpen: 'Share the document with the team',
   agentCalloutShareSend: 'Share it in the channel',
   agentCalloutTailorCopy: 'Copy the link to share this demo',
+  agentHomeRecapTask: 'Task created · {{name}} · due {{date}}',
+  agentBrandRecapSwitched: 'Brand switched · {{name}}',
+  agentBrandRecapContrast: 'Contrast checked',
+  agentBrandRecapRestored: 'Brand restored · {{name}}',
+
+  // Live agent, group "plattform": chapters agenten, routinen,
+  // benachrichtigungen, team-und-freigaben, demo-welt and their commands.
+  agentChapterAgentsTitle: 'Agents',
+  agentChapterAgentsSummary:
+    'The sales assistant: a session with its tool steps, and a new request answered from your own data.',
+  agentAgentsSceneOpen: 'Open Agents',
+  agentAgentsSceneSession: 'The sales assistant’s session',
+  agentAgentsSceneAsk: 'A new request',
+  agentAgentsIntro:
+    'Agents are AI colleagues with a job of their own. Your sales team has an assistant that knows the pipeline and the offers.',
+  agentAgentsList:
+    'Every conversation is on the left, including the ones routines held overnight.',
+  agentAgentsSession:
+    'Here the sales assistant evaluated the December pipeline, with figures from your CRM instead of a gut feeling.',
+  agentAgentsTools:
+    'Every step stays traceable: this is what the agent searched before it answered.',
   agentAgentsAsk:
     'Now a new request: I ask it to prepare me for the call with {{customer}}.',
   agentAgentsSend: 'Sent. The answer arrives as it is written.',
