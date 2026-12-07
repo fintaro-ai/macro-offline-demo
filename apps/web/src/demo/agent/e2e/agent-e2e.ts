@@ -194,18 +194,18 @@ class Run {
   readonly checks: Check[] = [];
   readonly screenshots: string[] = [];
 
-  /** The world the checks look at; `language` is the interface's. */
+  /** The world the checks look at; `uiLanguage` is the interface's. */
   readonly locale: Locale;
 
   constructor(
     readonly page: Page,
-    readonly language: string,
+    readonly uiLanguage: string,
     readonly viewport: DemoViewport,
     readonly outDir: string,
     readonly speed: number,
     readonly expected: Expected
   ) {
-    this.locale = worldOf(language);
+    this.locale = worldOf(uiLanguage);
   }
 
   record(
@@ -244,7 +244,7 @@ class Run {
   async shot(name: string): Promise<void> {
     const file = join(
       this.outDir,
-      `${this.viewport}-${this.language}-${name.replace(/[^a-z0-9-]+/gi, '-')}.png`
+      `${this.viewport}-${this.uiLanguage}-${name.replace(/[^a-z0-9-]+/gi, '-')}.png`
     );
     await this.page.screenshot({ path: file });
     this.screenshots.push(file);
@@ -273,7 +273,7 @@ class Run {
   async interfaceLanguage(): Promise<void> {
     const started = Date.now();
     const name = new Intl.DisplayNames(['en'], { type: 'language' }).of(
-      this.language
+      this.uiLanguage
     );
     let problem: string | undefined;
     const answer = await this.ask(`Switch to ${name}`).catch(
@@ -290,7 +290,7 @@ class Run {
         (language) =>
           window.__MACRO_DEMO__?.isReady === true &&
           document.documentElement.lang.toLowerCase() === language,
-        this.language.toLowerCase(),
+        this.uiLanguage.toLowerCase(),
         { timeout: 90_000 }
       );
       await waitForAgent(this.page);
@@ -422,7 +422,7 @@ class Run {
       problem = await checkGate(page, this.locale, this.viewport);
       const file = join(
         this.outDir,
-        `${this.viewport}-${this.language}-without-demo-tools.png`
+        `${this.viewport}-${this.uiLanguage}-without-demo-tools.png`
       );
       await page.screenshot({ path: file });
       this.screenshots.push(file);
