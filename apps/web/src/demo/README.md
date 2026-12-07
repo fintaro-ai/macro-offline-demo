@@ -64,6 +64,8 @@ module, worker and asset counts.
 | `?demo-start=signed-out` | Clean app, signed out: the real welcome and login pages. Continue on the email step signs in at once: the backend hands over the code and the app verifies it, so no code is asked for (`email-login.ts`, `auth-requests.ts`); the code step appears only if that fails; Google/Microsoft sign in Lena, sign-up starts Clara's onboarding. |
 | `?demo-locale=de\|en` | Loads that locale's world and interface language. |
 | `?demo-brand=<kit>` | Opens the demo in that Branding Studio kit (`kira`, `fintaro-workspace`, `macro` for Original Macro; `studio/engine/brand-request.ts`). A branded demo (this link, or a kit picked in the studio) opens in German and in light mode unless the visitor chose a language or a mode (`studio/engine/brand-defaults.ts`): a branded boot without `?demo-locale`, for a visitor without a chosen language outside the German world, boots as if the link carried `?demo-locale=de`; with no stored theme mode it stores `light`, and gives the system's mode back once the app is Original Macro again and the mode is still that `light`. Original Macro keeps macro main's defaults. |
+| `?demo-theme=light\|dark\|system` | Opens the demo in that colour mode (`studio/engine/theme-request.ts`; also `hell`, `dunkel`, `auto`): written to the app's theme setting (`macro-theme-mode`, Settings > Appearance), which also picks the applied kit's light or dark theme. Read after the boot wipe, before the branded light default, and counts as the visitor's choice: a branded boot keeps it and an Original Macro boot does not give it back. |
+| `?demo-tour[=<chapter>]` | The live agent plays the whole tour, or one chapter (`agent/runtime/tour-link.ts`), as soon as the demo has loaded, with no click; it turns `?demo-tools` on. The note it leaves the agent lasts five minutes (a reload's one minute), so a cold first load still starts it. `?demo-tour-speed=slow\|normal\|fast` sets its speed. |
 | `?demo-fast` | No simulated latency or scripted delays (stays in the URL). Tests use it. |
 | `?demo-frame=desktop\|phone\|tablet` | Only inside an iframe: a Branding Studio device frame (`studio/frame.ts`; stays in the URL). Phone and tablet answer pointer and hover media queries as a touch device, so the app takes their layout; every frame keeps out of the page's history and takes `?demo-scheme=light\|dark` (below) for its own scheme. |
 | `?demo-frame-kit=draft\|saved` | Only inside a device frame: show the studio's unapplied draft of the applied kit (else the kit as saved), or the kit as saved, for before/after (`studio/engine/draft.ts`). Such a frame only follows the page: it writes no boot snapshot, saved kits or brand request (stays in the URL). |
@@ -1379,6 +1381,20 @@ steps under `pageCrashes`.
 | File | Change |
 | --- | --- |
 | `src/index.tsx` | First import `@app/demo-install`. |
+- **Link for the next visitor** („Link für die nächsten Besucher“,
+  `settings/link-card.tsx`, built by `settings/link.ts`): the parts plus the
+  brand (`?demo-brand`), how the demo starts (`?demo-start`), the language
+  (`?demo-locale`), the colour mode (`?demo-theme`), the page (`#/…`) and the
+  live agent's tour or chapter with its speed (`?demo-tour`,
+  `?demo-tour-speed`). Everything it carries starts on load, with no click: a
+  link with any of these keeps the start dialog closed (`ui/state.ts`,
+  `START_PARAMS`), and the agent starts once the demo has loaded. „Fertiger
+  Link“ offers ready-made links (`DEMO_LINK_PRESETS`); „Kira · Onboarding
+  (hell)“ is Kira Secure Suite in its white light theme, German, in the real
+  onboarding, which the agent walks through step by step (DE/EN captions,
+  `agent/scripts/onboarding-steps.ts`) before it shows Home's setup card:
+  `?demo-preset=original&demo-brand=kira&demo-start=onboarding&demo-locale=de&demo-theme=light&demo-tour=onboarding`
+  (the parts part follows the presenter's choice).
 | `vite.base.ts`, `tsconfig.json` | `@app/demo-install` alias (`install.ts` / `noop.ts`); demo HTML plugin (CSP, no gateway preconnect). |
 | `vite.base.ts`, `src/vite-env.d.ts` | Demo builds only: `VITE_DEMO_BASE` (the base, `./` for static hosts; default `/app`), `VITE_DEMO_SOURCEMAP=false`, `VITE_DEMO_MODELS_URL`. |
 | `src/vite-env.d.ts`, `.env.demo` | `VITE_DEMO_MODE`; the demo build's env. |

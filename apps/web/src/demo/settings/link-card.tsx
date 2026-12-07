@@ -1,7 +1,9 @@
 // "Link for the next visitor": the part of "Tailor the demo" that puts
 // everything a visitor should land in into one link: the parts (the choice
-// above), the brand, how the demo starts, the language, the page and the live
-// agent's tour or chapter and its speed. Built by `demoLink` (./link.ts).
+// above), the brand, how the demo starts, the language, the colour mode, the
+// page and the live agent's tour or chapter and its speed, or one of the
+// ready-made links (`DEMO_LINK_PRESETS`). Built by `demoLink` (./link.ts);
+// the link starts all of it on load, with no click.
 import { SettingsRow } from '@app/features/settings/primitives';
 import { interfaceLanguage, t } from '@app/lib/i18n';
 import { isLanguage, nativeLanguageName } from '@app/lib/i18n/languages';
@@ -22,7 +24,8 @@ import { AGENT_SPEED_STEPS, type AgentSpeedId } from '../agent/runtime/speed';
 import type { DemoStartFlow } from '../store/meta';
 import { ORIGINAL_KIT_ID } from '../studio/engine/original';
 import { useBrandStudio } from '../studio/engine/store';
-import { demoLink } from './link';
+import type { DemoThemeRequest } from '../studio/engine/theme-request';
+import { DEMO_LINK_PRESETS, demoLink } from './link';
 import { demoChoice } from './state';
 
 type Option = { id: string; label: string };
@@ -30,6 +33,21 @@ type Option = { id: string; label: string };
 const KEEP = 'keep';
 const NO_AGENT = 'none';
 const WHOLE_TOUR = 'tour';
+const OWN_CHOICE = 'own';
+
+const THEME_LABELS = {
+  [KEEP]: 'demoSettings.linkThemeKeep',
+  light: 'demoSettings.linkThemeLight',
+  dark: 'demoSettings.linkThemeDark',
+} as const;
+
+type ThemeId = keyof typeof THEME_LABELS;
+
+function isThemeRequest(
+  id: ThemeId
+): id is Exclude<ThemeId, typeof KEEP> & DemoThemeRequest {
+  return id !== KEEP;
+}
 
 const START_LABELS = {
   [KEEP]: 'demoSettings.linkStartKeep',
@@ -137,6 +155,14 @@ export function DemoLinkCard() {
   const [withPage, setWithPage] = createSignal(false);
   const [agent, setAgent] = createSignal(NO_AGENT);
   const [agentSpeed, setAgentSpeed] = createSignal<AgentSpeedId>('normal');
+  const [theme, setTheme] = createSignal<ThemeId>(KEEP);
+  const [presetId, setPresetId] = createSignal(OWN_CHOICE);
+  const preset = () =>
+    DEMO_LINK_PRESETS.find((entry) => entry.id === presetId());
+  const presetHint = () => {
+    const ready = preset();
+    return ready ? t(ready.descriptionKey) : undefined;
+  };
   const [chapters] = createResource(loadChapters, { initialValue: [] });
 
   const language = () => interfaceLanguage();
@@ -156,16 +182,33 @@ export function DemoLinkCard() {
     { id: WHOLE_TOUR, label: t('demoSettings.linkAgentTour') },
     ...chapters(),
   ]);
+  const themeOptions = createMemo<Option[]>(() =>
+    (Object.keys(THEME_LABELS) as ThemeId[]).map((id) => ({
+      id,
+      label: t(THEME_LABELS[id]),
+    }))
+  );
+  const presetOptions = createMemo<Option[]>(() => [
+    { id: OWN_CHOICE, label: t('demoSettings.linkPresetOwn') },
+    ...DEMO_LINK_PRESETS.map((entry) => ({
+      id: entry.id,
+      label: t(entry.labelKey),
+    })),
+  ]);
   const speedOptions = createMemo<Option[]>(() =>
     AGENT_SPEED_STEPS.map((step) => ({ id: step.id, label: t(step.labelKey) }))
   );
 
   const link = () => {
+    const ready = preset();
+    if (ready) return demoLink(location.href, demoChoice(), ready.options);
     const startId = start();
+    const themeId = theme();
     return demoLink(location.href, demoChoice(), {
       brand: withBrand() ? (branded() ? kit().id : 'macro') : undefined,
       start: isStartFlow(startId) ? startId : undefined,
       language: withLanguage() ? language() : undefined,
+      theme: isThemeRequest(themeId) ? themeId : undefined,
       tour: agent() === NO_AGENT ? undefined : agent(),
       tourSpeed: agentSpeed(),
       route: withPage() ? currentRoute() : undefined,
@@ -223,84 +266,107 @@ export function DemoLinkCard() {
       <Show when={expanded()}>
         <div id="demo-link-options" class="flex flex-col">
           <p class="text-xs text-ink-muted">{t('demoSettings.linkSubtitle')}</p>
-          <Row label={t('demoSettings.linkStart')}>
+          <Row label={t('demoSettings.linkPreset')} description={presetHint()}>
             <OptionSelect
-              label={t('demoSettings.linkStart')}
-              data="start"
-              options={startOptions()}
-              value={start()}
-              onChange={(id) => setStart(id as StartId)}
+              label={t('demoSettings.linkPreset')}
+              data="preset"
+              options={presetOptions()}
+              value={presetId()}
+              onChange={setPresetId}
             />
           </Row>
-          <Row
-            label={t('demoSettings.linkBrand')}
-            description={
-              branded()
-                ? t('demoSettings.linkBrandHint', { name: kit().name })
-                : t('demoSettings.linkBrandOriginal')
-            }
-          >
-            <ToggleSwitch
-              size="sm"
-              aria-label={t('demoSettings.linkBrand')}
-              data-demo-link="brand"
-              checked={withBrand()}
-              onChange={setWithBrand}
-            />
-          </Row>
-          <Row
-            label={t('demoSettings.linkLanguage')}
-            description={t('demoSettings.linkLanguageHint', {
-              language: languageName(),
-            })}
-          >
-            <ToggleSwitch
-              size="sm"
-              aria-label={t('demoSettings.linkLanguage')}
-              data-demo-link="language"
-              checked={withLanguage()}
-              onChange={setWithLanguage}
-            />
-          </Row>
-          <Row
-            label={t('demoSettings.linkPage')}
-            description={t('demoSettings.linkPageHint')}
-          >
-            <ToggleSwitch
-              size="sm"
-              aria-label={t('demoSettings.linkPage')}
-              data-demo-link="page"
-              checked={withPage()}
-              onChange={setWithPage}
-            />
-          </Row>
-          <Row label={t('demoSettings.linkAgent')}>
-            <OptionSelect
-              label={t('demoSettings.linkAgent')}
-              data="agent"
-              options={agentOptions()}
-              value={agent()}
-              onChange={setAgent}
-            />
-          </Row>
-          <Show when={agent() !== NO_AGENT}>
-            <Row label={t('demoSettings.linkAgentSpeed')}>
+          <Show when={!preset()}>
+            <Row label={t('demoSettings.linkStart')}>
               <OptionSelect
-                label={t('demoSettings.linkAgentSpeed')}
-                data="agent-speed"
-                options={speedOptions()}
-                value={agentSpeed()}
-                onChange={(id) => {
-                  const step = AGENT_SPEED_STEPS.find(
-                    (entry) => entry.id === id
-                  );
-                  if (step) setAgentSpeed(step.id);
-                }}
+                label={t('demoSettings.linkStart')}
+                data="start"
+                options={startOptions()}
+                value={start()}
+                onChange={(id) => setStart(id as StartId)}
               />
             </Row>
-            <p class="text-xs text-ink-muted">
-              {t('demoSettings.linkAgentTools')}
-            </p>
+            <Row
+              label={t('demoSettings.linkBrand')}
+              description={
+                branded()
+                  ? t('demoSettings.linkBrandHint', { name: kit().name })
+                  : t('demoSettings.linkBrandOriginal')
+              }
+            >
+              <ToggleSwitch
+                size="sm"
+                aria-label={t('demoSettings.linkBrand')}
+                data-demo-link="brand"
+                checked={withBrand()}
+                onChange={setWithBrand}
+              />
+            </Row>
+            <Row
+              label={t('demoSettings.linkLanguage')}
+              description={t('demoSettings.linkLanguageHint', {
+                language: languageName(),
+              })}
+            >
+              <ToggleSwitch
+                size="sm"
+                aria-label={t('demoSettings.linkLanguage')}
+                data-demo-link="language"
+                checked={withLanguage()}
+                onChange={setWithLanguage}
+              />
+            </Row>
+            <Row
+              label={t('demoSettings.linkTheme')}
+              description={t('demoSettings.linkThemeHint')}
+            >
+              <OptionSelect
+                label={t('demoSettings.linkTheme')}
+                data="theme"
+                options={themeOptions()}
+                value={theme()}
+                onChange={(id) => setTheme(id as ThemeId)}
+              />
+            </Row>
+            <Row
+              label={t('demoSettings.linkPage')}
+              description={t('demoSettings.linkPageHint')}
+            >
+              <ToggleSwitch
+                size="sm"
+                aria-label={t('demoSettings.linkPage')}
+                data-demo-link="page"
+                checked={withPage()}
+                onChange={setWithPage}
+              />
+            </Row>
+            <Row label={t('demoSettings.linkAgent')}>
+              <OptionSelect
+                label={t('demoSettings.linkAgent')}
+                data="agent"
+                options={agentOptions()}
+                value={agent()}
+                onChange={setAgent}
+              />
+            </Row>
+            <Show when={agent() !== NO_AGENT}>
+              <Row label={t('demoSettings.linkAgentSpeed')}>
+                <OptionSelect
+                  label={t('demoSettings.linkAgentSpeed')}
+                  data="agent-speed"
+                  options={speedOptions()}
+                  value={agentSpeed()}
+                  onChange={(id) => {
+                    const step = AGENT_SPEED_STEPS.find(
+                      (entry) => entry.id === id
+                    );
+                    if (step) setAgentSpeed(step.id);
+                  }}
+                />
+              </Row>
+              <p class="text-xs text-ink-muted">
+                {t('demoSettings.linkAgentTools')}
+              </p>
+            </Show>
           </Show>
           <code
             data-demo-link-preview

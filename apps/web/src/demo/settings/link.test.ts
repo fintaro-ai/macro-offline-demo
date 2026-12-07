@@ -3,7 +3,7 @@ import { tourChapterId } from '../agent/runtime/tour-link';
 import { brandRequestId } from '../studio/engine/brand-request';
 import { ORIGINAL_KIT_ID } from '../studio/engine/original';
 import { ORIGINAL_CHOICE } from './choice';
-import { demoLink } from './link';
+import { DEMO_LINK_PRESETS, demoLink } from './link';
 
 const HREF = 'https://example.test/demo/?demo-tools#/mail/123';
 
@@ -36,6 +36,22 @@ describe('demoLink', () => {
     expect(
       demoLink(HREF, ORIGINAL_CHOICE, { tourSpeed: 'fast' })
     ).not.toContain('demo-tour-speed');
+  });
+
+  it('carries the colour mode', () => {
+    expect(demoLink(HREF, ORIGINAL_CHOICE, { theme: 'dark' })).toBe(
+      'https://example.test/demo/?demo-preset=original&demo-clean&demo-theme=dark'
+    );
+  });
+
+  it('builds the Kira onboarding link that starts everything on load', () => {
+    const preset = DEMO_LINK_PRESETS.find(
+      (entry) => entry.id === 'kira-onboarding-light'
+    );
+    expect(preset).toBeDefined();
+    expect(demoLink(HREF, ORIGINAL_CHOICE, preset?.options)).toBe(
+      'https://example.test/demo/?demo-preset=original&demo-brand=kira&demo-start=onboarding&demo-locale=de&demo-theme=light&demo-tour=onboarding'
+    );
   });
 
   it('names the whole tour without a value and keeps the controls for it', () => {

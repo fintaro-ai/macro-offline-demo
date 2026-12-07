@@ -6,19 +6,30 @@
  * - `?demo-brand=<kit id>`: the Branding Studio kit (`studio/engine/brand-request.ts`)
  * - `?demo-start=onboarding|signed-in|signed-out`: how the demo starts (`lifecycle.ts`)
  * - `?demo-locale=<language>`: interface language and its world (`lifecycle.ts`)
+ * - `?demo-theme=light|dark|system`: the colour mode, for the app and the
+ *   kit (`studio/engine/theme-request.ts`)
  * - `?demo-tour[=<chapter>]`: the live agent plays the tour or one chapter
  *   (`agent/runtime/tour-link.ts`); it turns the demo tools on
  * - `?demo-tour-speed=slow|normal|fast`: the agent's speed, with a tour only
  * - `#/<route>`: the page the demo opens on
+ *
+ * All of them apply on load, with no click: the start dialog stays closed for
+ * a link that carries any of them (`ui/state.ts`), and the agent starts its
+ * tour once the demo has loaded.
  */
+
+import type { TranslationKey } from '@app/lib/i18n';
 import type { AgentSpeedId } from '../agent/runtime/speed';
 import type { DemoStartFlow } from '../store/meta';
+import type { DemoThemeRequest } from '../studio/engine/theme-request';
 import { choiceLink, type DemoChoice } from './choice';
 
 export type DemoLinkOptions = {
   brand?: string;
   start?: DemoStartFlow;
   language?: string;
+  /** The colour mode; left out keeps the visitor's (or the brand's default). */
+  theme?: DemoThemeRequest;
   /** `tour` for the whole tour, else a chapter id. */
   tour?: string;
   /** How fast the agent plays `tour`; left out without a tour. */
@@ -45,6 +56,7 @@ export function demoLink(
   if (options.language) {
     parts.push(`demo-locale=${encodeURIComponent(options.language)}`);
   }
+  if (options.theme) parts.push(`demo-theme=${options.theme}`);
   if (options.tour) {
     parts.push(
       options.tour === 'tour'
@@ -56,3 +68,29 @@ export function demoLink(
   const route = options.route?.replace(/^#?\/?/, '');
   return `${base}?${parts.join('&')}${route ? `#/${route}` : ''}`;
 }
+
+/** A ready-made link: everything the next visitor lands in, chosen at once. */
+export type DemoLinkPreset = {
+  id: string;
+  labelKey: TranslationKey;
+  descriptionKey: TranslationKey;
+  options: DemoLinkOptions;
+};
+
+export const DEMO_LINK_PRESETS: readonly DemoLinkPreset[] = [
+  {
+    // Kira Secure Suite in its white light theme, in German, starting in the
+    // real onboarding, which the agent walks through and then shows Home's
+    // setup card (`agent/scripts/onboarding.ts`).
+    id: 'kira-onboarding-light',
+    labelKey: 'demoSettings.linkPresetKiraOnboarding',
+    descriptionKey: 'demoSettings.linkPresetKiraOnboardingHint',
+    options: {
+      brand: 'kira',
+      start: 'onboarding',
+      language: 'de',
+      theme: 'light',
+      tour: 'onboarding',
+    },
+  },
+];

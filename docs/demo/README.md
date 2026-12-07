@@ -186,15 +186,16 @@ python3 -m http.server 3006 -d /tmp/demo-serve   # http://localhost:3006/app/
 | `?demo-start=signed-in` | Angemeldet starten, Daten bleiben |
 | `?demo-locale=de` / `en` | Sprache und Demo-Daten wählen; ohne den Parameter folgt der erste Besuch der Browsersprache (Deutsch bei deutschem Browser, sonst Englisch) |
 | `?demo-locale=fr` (jede der 21 Sprachen) | Oberfläche in dieser Sprache, Demo-Daten auf Englisch |
+| `?demo-theme=light` / `dark` / `system` | Hell- oder Dunkelmodus (auch `hell`/`dunkel`); gilt als Wahl des Besuchers, für App und das helle bzw. dunkle Theme der Marke |
 | `?demo-brand=kira` | Marke aus dem Branding Studio (`kira`, `fintaro-workspace`, `fintaro-website`, …; `macro` = Original Macro) |
 | `?demo-preset=sales` | Voreinstellung, was die Demo zeigt (`original`, `sales`, `communication`, `minimal`); `?demo-hide=` / `?demo-show=` schalten einzelne Teile |
 | `?demo-tools` | Demo-Werkzeuge einschalten (`?demo-tools=off` wieder aus) |
-| `?demo-tour` / `?demo-tour=<kapitel>` | Live-Agent spielt die ganze Tour oder ein Kapitel (`demo-anpassen`, `tastatur`, `crm`, …); schaltet die Demo-Werkzeuge ein |
+| `?demo-tour` / `?demo-tour=<kapitel>` | Live-Agent spielt die ganze Tour oder ein Kapitel (`demo-anpassen`, `tastatur`, `crm`, …); schaltet die Demo-Werkzeuge ein und startet beim Laden ohne Klick (kein Startdialog) |
 | `?demo-tour-speed=slow` / `normal` / `fast` | Tempo des Live-Agenten (0,5×, 1×, 1,5×), für diesen Besucher gemerkt wie die Wahl in seiner Steuerung |
 | `#/mail`, `#/calendar`, … | Seite, auf der die Demo öffnet |
 | `?demo-fast` | Ohne simulierte Wartezeiten |
 
-Alles lässt sich kombinieren, zum Beispiel `?demo-brand=kira&demo-start=onboarding&demo-locale=en#/home`. Den fertigen Link baut **Demo anpassen → Link für die nächsten Besucher** in der Demo-Steuerung (mit `?demo-tools`).
+Alles lässt sich kombinieren, zum Beispiel `?demo-brand=kira&demo-start=onboarding&demo-locale=en#/home`. Den fertigen Link baut **Demo anpassen → Link für die nächsten Besucher** in der Demo-Steuerung (mit `?demo-tools`). Fertig ist dort **Kira · Onboarding (hell)**: `?demo-preset=original&demo-brand=kira&demo-start=onboarding&demo-locale=de&demo-theme=light&demo-tour=onboarding` öffnet Kira hell auf Deutsch im echten Onboarding, und der Agent führt sofort durch jeden Schritt bis zur Startseite.
 
 ## Abnahme-Suite
 

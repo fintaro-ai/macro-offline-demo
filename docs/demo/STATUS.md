@@ -116,7 +116,8 @@ Wo es in der Oberfläche liegt:
 | KI & Agent / KI & Live-Agent | Kapitel „E-Mail“ (Angebotsmail beantworten, unter Gesendet finden) | nur mit ?demo-tools | Live-Agent > Kapitel > E-Mail | Desktop DE / Handy EN |  |
 | KI & Agent / KI & Live-Agent | Kapitel „Einstellungen und Sprache“ | nur mit ?demo-tools | Live-Agent > Kapitel > Einstellungen und Sprache | Desktop DE / Handy EN | Kapitel zeigt nur auf den Sprachschalter, wechselt die Sprache nicht (dafür Befehl „Sprache wechseln“). |
 | KI & Agent / KI & Live-Agent | Kapitel „Fintaro lernt: Postfach sortieren“ | nur mit ?demo-tools | Live-Agent > Kapitel > Fintaro lernt: Postfach sortieren | Desktop DE / Handy EN |  |
-| KI & Agent / KI & Live-Agent | Kapitel „Onboarding“ | nur mit ?demo-tools | Live-Agent > Kapitel > Onboarding | Desktop DE / Handy EN |  |
+| KI & Agent / KI & Live-Agent | Kapitel „Onboarding“ | nur mit ?demo-tools | Live-Agent > Kapitel > Onboarding | Desktop DE / Handy EN | Im echten Onboarding (?demo-start=onboarding) geht der Agent zuerst jeden Schritt mit Untertiteln durch (Weiter, „Später“, Free-Plan), dann Startseite. |
+| KI & Agent / KI & Live-Agent | Link „Kira · Onboarding (hell)“: Kira hell, Deutsch, echtes Onboarding, Agent startet beim Laden | nur per Link | Demo anpassen > Link für die nächsten Besucher > Fertiger Link | untested | ?demo-brand=kira&demo-start=onboarding&demo-locale=de&demo-theme=light&demo-tour=onboarding |
 | KI & Agent / KI & Live-Agent | Kapitel „Start und neue Aufgabe“ | nur mit ?demo-tools | Live-Agent > Kapitel wählen > Start und neue Aufgabe | Desktop DE / Handy EN |  |
 | KI & Agent / KI & Live-Agent | Kapitel „Suche“ | nur mit ?demo-tools | Live-Agent > Kapitel > Suche | Desktop DE / Handy EN |  |
 | KI & Agent / KI & Live-Agent | Kleine Fehler: daneben zielen und korrigieren, Tippfehler mit Rücktaste | nur mit ?demo-tools | Läuft automatisch bei 1x (nicht bei >2x, ?demo-fast, reduzierter Bewegung) | Desktop DE / Handy EN |  |
