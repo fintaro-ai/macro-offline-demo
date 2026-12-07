@@ -1,1 +1,0 @@
-export{t as default}from"./CollapseTransition.docs-3xzcAIRb.js";

@@ -1,0 +1,1 @@
+export{hi as initialsAvatar}from"./startup-app-1-azJKn_gC.js";

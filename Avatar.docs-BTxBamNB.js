@@ -1,1 +1,0 @@
-export{t as default}from"./Avatar.docs-DHb8F2cB.js";

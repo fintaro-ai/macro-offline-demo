@@ -1,1 +1,0 @@
-export{Pt as resolveComponent}from"./startup-app-4-px-OvP5c.js";

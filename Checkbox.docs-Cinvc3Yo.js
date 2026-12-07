@@ -1,1 +1,0 @@
-export{t as default}from"./Checkbox.docs-BeKhNt6b.js";

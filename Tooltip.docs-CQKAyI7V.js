@@ -1,1 +1,0 @@
-export{t as default}from"./Tooltip.docs-mv0GlQ54.js";

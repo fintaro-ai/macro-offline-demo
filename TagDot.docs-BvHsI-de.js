@@ -1,0 +1,1 @@
+export{t as default}from"./TagDot.docs-CJT-OsCL.js";

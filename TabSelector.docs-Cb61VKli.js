@@ -1,1 +1,0 @@
-export{t as default}from"./TabSelector.docs-DE-h2w_J.js";

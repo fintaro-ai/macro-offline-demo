@@ -1,0 +1,1 @@
+export{t as default}from"./Checkbox.docs-YrRVRYK7.js";

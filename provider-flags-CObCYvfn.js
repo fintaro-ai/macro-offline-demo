@@ -1,0 +1,1 @@
+import{Vt as e}from"./startup-app-canvasRender-4-CjqqA23P.js";import{n as t,r as n}from"./catalog-KGDiX9X_.js";function r(){let n=new Map(t().map(t=>[t.key,e(t)]));return e=>{if(!e.flag)return!0;let t=n.get(e.flag.key)?.();return t!==void 0&&!t.loading&&t.enabled}}function i(){let e=r();return t=>{let r=n(t);return r&&e(r.provider)?r:void 0}}export{r as n,i as t};

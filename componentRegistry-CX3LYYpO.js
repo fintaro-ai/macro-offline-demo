@@ -1,0 +1,1 @@
+export{Pt as resolveComponent}from"./startup-app-4-Brh45Uvb.js";

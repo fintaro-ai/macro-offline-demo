@@ -1,0 +1,1 @@
+import{r as e}from"./model-ev1UGVou.js";function t(t){return t.table(e.initiatives)}export{t};

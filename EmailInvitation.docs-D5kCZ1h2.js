@@ -1,1 +1,0 @@
-export{t as default}from"./EmailInvitation.docs-DGO70Rxr.js";
