@@ -11,12 +11,15 @@
  * (the kit as saved: the "before" of a before/after). Such a frame only
  * follows: it never writes the boot snapshot, the saved kits or a brand
  * request, so a preview cannot change what the page or other tabs show.
+ *
+ * The drafts sit under the world prefix, like the boot snapshot, so a demo
+ * reset clears them with the brand state; a language switch keeps them.
  */
-import { DEMO_STORAGE_PREFIX } from '../../store/meta';
+import { LOCAL_STORAGE_WORLD_PREFIX } from '../../store/persistence';
 import { readKit } from './schema';
 import type { BrandKit } from './types';
 
-export const STUDIO_DRAFTS_KEY = `${DEMO_STORAGE_PREFIX}studio-drafts`;
+export const STUDIO_DRAFTS_KEY = `${LOCAL_STORAGE_WORLD_PREFIX}studio-drafts`;
 export const FRAME_KIT_PARAM = 'demo-frame-kit';
 
 export type FrameKit = 'draft' | 'saved';

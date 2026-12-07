@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { applyPendingWipe } from '../../lifecycle';
+import { writeDemoMeta } from '../../store/meta';
 import { frameAddress } from '../frame';
 import { completeKit } from './derive';
 import { frameKit, readDrafts, STUDIO_DRAFTS_KEY, writeDrafts } from './draft';
@@ -64,6 +66,25 @@ describe('drafts', () => {
     expect(frameKit()).toBe('saved');
     frame('?demo-frame-kit=other');
     expect(frameKit()).toBeUndefined();
+  });
+});
+
+describe('drafts and the boot wipe', () => {
+  it.each([
+    ['a reset clears them', false, true],
+    ['a language switch keeps them', true, false],
+  ])('%s', (_label, keepWorlds, cleared) => {
+    vi.stubGlobal('indexedDB', { deleteDatabase: vi.fn() });
+    writeDrafts({ [KIT.id]: DRAFT });
+    writeDemoMeta({
+      locale: 'de',
+      pendingWipe: { scope: 'all', databases: [], keepWorlds },
+    });
+
+    applyPendingWipe();
+    vi.unstubAllGlobals();
+
+    expect(readDrafts()[KIT.id] === undefined).toBe(cleared);
   });
 });
 
