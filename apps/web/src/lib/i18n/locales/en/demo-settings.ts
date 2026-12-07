@@ -168,6 +168,9 @@ export default {
     'Other interfaces built on Macro, such as the Warmthunder window shell.',
   demoWebmcp: 'WebMCP',
   demoWebmcpHint: 'The workspace as tools for AI agents in the browser.',
+  demoSimulation: 'Simulation',
+  demoSimulationHint:
+    'Agents at work: the agent teammate Nova writes to you, updates a task and a document, and hands requests to agents, one step at a time.',
   demoStartDialog: 'Start dialog',
   demoStartDialogHint: 'The greeting that asks how the demo should start.',
   demoLauncher: 'Demo button',

@@ -511,6 +511,17 @@ export const DEMO_PARTS: readonly DemoPart[] = [
     apply: { direct: true },
   }),
   /* @__PURE__ */ part({
+    // Opt-in: agents at work in the background (`../simulation/`). Read once
+    // per page by the installer; a link turns it on without the tools.
+    id: 'demo-simulation',
+    group: 'demo',
+    labelKey: 'demoSettings.demoSimulation',
+    descriptionKey: 'demoSettings.demoSimulationHint',
+    shownByDefault: false,
+    toolsOnly: true,
+    apply: { reload: true },
+  }),
+  /* @__PURE__ */ part({
     id: 'demo-start-dialog',
     group: 'demo',
     labelKey: 'demoSettings.demoStartDialog',
@@ -539,6 +550,16 @@ const PART_IDS: ReadonlySet<string> = /* @__PURE__ */ new Set(
 
 export function isDemoPartId(id: string): boolean {
   return PART_IDS.has(id);
+}
+
+/** Short names a link may use for a part (`?demo-show=simulation`). */
+const PART_ALIASES: Readonly<Record<string, string>> = {
+  simulation: 'demo-simulation',
+};
+
+/** The part id a link's name stands for: an alias's part, else the name. */
+export function partIdOf(name: string): string {
+  return Object.hasOwn(PART_ALIASES, name) ? PART_ALIASES[name]! : name;
 }
 
 export function demoPart(id: string): DemoPart | undefined {

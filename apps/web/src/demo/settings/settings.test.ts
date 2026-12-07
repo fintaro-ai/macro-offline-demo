@@ -106,7 +106,7 @@ describe('the model of what a demo shows', () => {
     // Opt-in parts add what the original lacks, so they start off.
     expect(
       DEMO_PARTS.filter((part) => !part.shownByDefault).map((part) => part.id)
-    ).toEqual(['drive-types']);
+    ).toEqual(['drive-types', 'demo-simulation']);
     expect(ORIGINAL_CHOICE.hidden).toEqual([]);
     expect(demoPreset(ORIGINAL_PRESET_ID)?.hidden).toEqual([]);
   });
@@ -183,6 +183,7 @@ describe('the model of what a demo shows', () => {
       'activity',
       'external',
       'demo-agent',
+      'demo-simulation',
     ]);
     expect(reloadParts(['mail', 'reviews', 'for-you'])).toEqual([
       'for-you',
@@ -310,6 +311,12 @@ describe('URL parameters', () => {
       hide: ['mail', 'crm'],
       show: ['reviews'],
     });
+  });
+
+  it('reads the simulation alias as its part', () => {
+    expect(readChoiceParams('?demo-show=simulation')?.show).toEqual([
+      'demo-simulation',
+    ]);
   });
 
   it('applies a preset, then hide, then show', () => {

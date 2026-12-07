@@ -1268,6 +1268,9 @@ export default {
     demoWebmcp: 'WebMCP',
     demoWebmcpHint:
       'Der Arbeitsbereich als Werkzeuge für KI-Agenten im Browser.',
+    demoSimulation: 'Simulation',
+    demoSimulationHint:
+      'Agenten bei der Arbeit: Die Agent-Kollegin Nova schreibt Ihnen, aktualisiert eine Aufgabe und ein Dokument und gibt Anfragen an Agenten weiter, Schritt für Schritt.',
     demoStartDialog: 'Startdialog',
     demoStartDialogHint: 'Die Begrüßung, die fragt, wie die Demo starten soll.',
     demoLauncher: 'Demo-Knopf',

@@ -15,6 +15,7 @@
 import {
   DEMO_PARTS,
   isDemoPartId,
+  partIdOf,
   partNeedsReload,
   partShownIn,
   shownIn,
@@ -157,7 +158,11 @@ export function parseCustomSets(raw: string | null): DemoCustomSet[] {
       if (typeof id !== 'string' || typeof name !== 'string') return [];
       if (!id || !name.trim() || demoPreset(id)) return [];
       return [
-        { id, name: name.trim(), hidden: normalizeHidden(stringList(entry.hidden)) },
+        {
+          id,
+          name: name.trim(),
+          hidden: normalizeHidden(stringList(entry.hidden)),
+        },
       ];
     });
   } catch {
@@ -244,7 +249,7 @@ function idList(value: string | null): string[] {
   if (!value) return [];
   return value
     .split(',')
-    .map((id) => id.trim())
+    .map((id) => partIdOf(id.trim()))
     .filter(isDemoPartId);
 }
 
