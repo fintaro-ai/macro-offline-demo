@@ -149,6 +149,10 @@ never on the plain URL (the `--gate` check covers its route).
   `pagehide` as not ready.
 - Take the variant's module list from the frame's `VARIANT_NAV` (Macro's pins,
   grouped by `DEMO_NAV_GROUPS`), not from a list of its own.
+- On a phone, load the frame with `demo-frame=phone` (Macro's phone layout)
+  and draw the variant's own navigation outside it (Warmthunder: a tab bar
+  and a More sheet, no header of its own over Macro's); load a new frame once
+  when the window crosses the phone width, never on every resize.
 - Leave the demo controls island its bottom-left corner, or hide it with
   `data-demo-trigger-hidden` where the variant fills the screen and has an exit.
 - Follow `apps/web/src/demo/variants/warmthunder/README.md` to add one.

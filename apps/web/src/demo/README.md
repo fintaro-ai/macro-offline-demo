@@ -678,7 +678,10 @@ check (`agent/e2e/gate.ts`) asserts for the plain page. The route is registered 
 build on Macro and how to add another variant. It takes over Macro's
 navigation: every module Macro pins is a tab in its rail (grouped by
 `DEMO_NAV_GROUPS`, `nav-order.ts`), switched in one live frame, beside the
-kit's own views on a stage of one or two panes. It opens with an introduction
+kit's own views on a stage of one or two panes. Tablets get an icon rail that
+opens over the stage, phones a tab bar with a More sheet and the frame in
+Macro's phone layout (`demo-frame=phone`, loaded again once when the window
+crosses 700 px). It opens with an introduction
 on the real tabs the first time and dims the pane out of focus; its own link
 parameters (`wt-intro`, `wt-reveal`, `wt-focus`, `wt-tab`, `wt-split`) and
 settings are in that README. It follows an applied Branding Studio kit

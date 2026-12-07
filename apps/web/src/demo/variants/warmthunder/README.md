@@ -158,13 +158,15 @@ gives this page's address with
 
 `LiveFrame` takes `onPainted`, `onReady`, `onNav`, `onKey` and `onLocation`,
 and hands `connect` a function that posts any of those messages to the
-frame. The span `warmthunder.frame_boot` runs from the address set to ready,
-with an event and `frame.painted_ms` at the first paint.
+frame. The span `warmthunder.frame_boot` (`frame.route`, `frame.phone`,
+`frame.cause`: `start`, or `layout` after crossing the phone width) runs
+from the address set to ready, with an event and `frame.painted_ms` at the
+first paint.
 
 Before the frame starts, the page writes its world to storage
 (`getDemoStore().flush()`), so the frame loads what the page shows. It starts
 at the live tab of the saved arrangement (else the first module) and takes
-the phone layout if the page was phone-sized when it opened. A frame that has
+the phone layout on a phone-sized page (see Tablet and phone). A frame that has
 drawn nothing after 12 s loads once more; one that never says it is ready is
 shown after 20 s. A frame whose document goes (`pagehide`) is marked not
 ready again (`onReload`): its poster returns, a pending switch ends with
@@ -232,19 +234,47 @@ below any `wt-*` parameter (`introFromFocusMode`): `focus` and `stage` turn
 the depth on, `reveal` builds the rail up step by step, `classic` and `quiet`
 leave the kit's settings as they are.
 
-Desktop first: on a phone-sized page the rail shows icons only and the stage
-one pane; a tablet overlay and a phone tab bar come with the phone layout
-(`RailMode` in `stage.ts` is where they join).
+## Tablet and phone
+
+`railMode` in `stage.ts` picks the navigation by width:
+
+- **Desktop (1200 px and wider):** the full rail; its brand collapses it to
+  icons (saved, undoable).
+- **Tablet (701–1199 px):** the rail shows icons only. Its brand lays the
+  full rail over the stage behind a scrim (`overlay`, not saved); a tab,
+  Search, New, a system button, the scrim or Escape closes it. Two panes
+  stand side by side only from 1024 px on (`SPLIT_MIN_WIDTH`). The frame
+  keeps Macro's desktop layout.
+- **Phone (700 px and narrower):** no rail and no stage bar: Macro's mobile
+  header inside the frame names the view, so there is one header. The stage
+  runs from the top safe area (`--safe-top`) to the tab bar, 8 px above it.
+  The tab bar (`tab-bar.tsx`, 64 px plus `--safe-bottom`) holds the first
+  four of Home, Mail, Chat, Tasks and Calendar the frame lists
+  (`phoneTabs`), then **More**; every target is at least 44 px. More opens a
+  sheet (a modal `<dialog>`: backdrop, Escape and Android's Back close it,
+  focus returns to More) with Search and New, every tab in its group, the
+  assistant, Settings, History and the way out. Search there is Macro's
+  mobile search, New Macro's create menu, both in the frame
+  (`VARIANT_COMMAND`). Phones get no split, no Focus and no swipe; the demo
+  controls island is hidden (`data-demo-trigger-hidden`), since the sheet has
+  the exit.
+
+The frame loads with `demo-frame=phone` on a phone (Macro's phone layout,
+touch). Crossing 700 px loads a new frame once, in the other layout, at the
+route the old one showed (`restartFrame`, a keyed `<Show>` around
+`LiveFrame`; `warmthunder.frame_boot` carries `frame.cause=layout`); resizes
+on either side of 700 px keep the frame.
 
 ## Map
 
 | File | Role |
 | --- | --- |
 | `shell.tsx` | The shell: state, the one live frame and its messages, the switch span, idle preload, actions, keyboard, render |
-| `tab-rail.tsx` | The rail: brand, Search, New, grouped tabs with unread and preload, assistant and system buttons |
+| `tab-rail.tsx` | The rail: brand, Search, New, grouped tabs with unread and preload, assistant and system buttons; a tablet's overlay |
+| `tab-bar.tsx` | The phone's tab bar and More sheet |
 | `pane-frame.tsx` | The panes' stage bars: name, kind, route, split menu, Focus, close split |
 | `keys.ts` | The shell's page keys and the ones it leaves to a field being typed in |
-| `tabs.ts` | The tabs from the frame's report (or the demo order), their groups, numbers and looks |
+| `tabs.ts` | The tabs from the frame's report (or the demo order), their groups, numbers and looks, the phone's tab bar (`phoneTabs`) |
 | `stage.ts` | Pure placement: rail mode, which tabs may split, the panes and where the frame goes, picking a tab, the pane depth |
 | `live-frame.tsx` | The live frame and its messages |
 | `native-views.tsx` | Task board, Notes and Agenda over `MacroBackend` |
