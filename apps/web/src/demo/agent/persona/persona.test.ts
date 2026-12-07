@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { PRESET_GROUPS } from '../../studio/presets';
 import {
   type AgentPersona,
   avatarLetter,
   FINTARO_PERSONA,
+  KIRA_KIT_IDS,
+  KIRA_PERSONA,
   personaForKit,
   personaPhrase,
   registerPersona,
@@ -33,6 +36,15 @@ describe('the persona', () => {
     registerPersona('persona-test-kit', other);
     expect(personaForKit('persona-test-kit')).toBe(other);
     expect(avatarLetter(other)).toBe('X');
+  });
+
+  it('is Kira under every Kira Secure Suite kit, an AI as well', () => {
+    expect([...KIRA_KIT_IDS]).toEqual([...PRESET_GROUPS.kira]);
+    for (const kitId of KIRA_KIT_IDS) {
+      expect(personaForKit(kitId)).toBe(KIRA_PERSONA);
+    }
+    expect(KIRA_PERSONA.declaredAi).toBe(true);
+    expect(personaForKit('fintaro-workspace')).toBe(FINTARO_PERSONA);
   });
 
   it('takes the avatar letter from the name when none is given', () => {

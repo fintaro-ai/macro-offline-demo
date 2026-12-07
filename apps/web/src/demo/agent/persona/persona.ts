@@ -68,7 +68,33 @@ export const FINTARO_PERSONA: AgentPersona = {
   },
 };
 
-const registry = new Map<string, AgentPersona>();
+/** The agent of the Kira Secure Suite kits: Kira, an AI as well. */
+export const KIRA_PERSONA: AgentPersona = {
+  id: 'kira',
+  name: 'Kira',
+  declaredAi: true,
+  roleKey: 'demo.fintaroRole',
+  avatar: { kind: 'monogram' },
+  tone: {
+    de: 'ruhig, präzise und sicherheitsbewusst; spricht Sie an und sagt offen, dass sie eine KI ist',
+    en: 'calm, precise and security-minded; addresses people politely and says openly that it is an AI',
+  },
+};
+
+/**
+ * The Branding Studio's Kira Secure Suite kits (`studio/presets`, group
+ * `kira`); `persona.test.ts` keeps the list in step with the presets.
+ */
+export const KIRA_KIT_IDS = [
+  'kira',
+  'kira-editorial',
+  'kira-sculptural',
+  'kira-bento',
+] as const;
+
+const registry = new Map<string, AgentPersona>(
+  KIRA_KIT_IDS.map((kitId) => [kitId, KIRA_PERSONA])
+);
 
 /** Makes `persona` the agent of the Branding Studio kit `kitId`. */
 export function registerPersona(kitId: string, persona: AgentPersona): void {
