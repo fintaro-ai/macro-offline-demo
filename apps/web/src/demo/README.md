@@ -1469,7 +1469,8 @@ running page's signal; app code reads it through one accessor per kind in
   onboarding, which the agent walks through step by step (DE/EN captions,
   `agent/scripts/onboarding-steps.ts`) before it shows Home's setup card:
   `?demo-preset=original&demo-brand=kira&demo-start=onboarding&demo-locale=de&demo-theme=light&demo-tour=onboarding`
-  (the parts part follows the presenter's choice). „Kira · Onboarding (Fokus)“
+  (a ready-made link carries its own parts, `DemoLinkPreset.choice`, here
+  the original ones, whatever the presenter has switched). „Kira · Onboarding (Fokus)“
   and „Kira · Onboarding (Aufbauen)“ are the same link with `&demo-focus=focus`
   and `&demo-focus=reveal`.
 - **Branding Studio kits** may carry `demo: { preset?, hide?, show? }`
