@@ -203,9 +203,7 @@ its route).
   history shows; calendar connections are answered through the app's own
   Settings > Calendar > Connect account flow.
 - Answer every route a screen calls; check `window.__MACRO_DEMO__.unhandled`
-  instead of relying on the OpenAPI sample fallback. Known fallbacks: GET
-  `/auth/user/hotkey-profiles` (no handler) and GET `/dss/external-chats`
-  (`handlers/channels-calls-notifications/external.ts` is never imported).
+  instead of relying on the OpenAPI sample fallback.
 - When one surface changes data (a guest books on the public page), mark the
   affected app queries stale so the original host lists update without reload;
   invalidate the scheduling and calendar queries, which otherwise stay cached
