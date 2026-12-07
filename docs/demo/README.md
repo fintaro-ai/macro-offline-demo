@@ -195,7 +195,7 @@ python3 -m http.server 3006 -d /tmp/demo-serve   # http://localhost:3006/app/
 | `#/mail`, `#/calendar`, … | Seite, auf der die Demo öffnet |
 | `?demo-fast` | Ohne simulierte Wartezeiten |
 
-Alles lässt sich kombinieren, zum Beispiel `?demo-brand=kira&demo-start=onboarding&demo-locale=en#/home`. Den fertigen Link baut **Demo anpassen → Link für die nächsten Besucher** in der Demo-Steuerung (mit `?demo-tools`). Fertig ist dort **Kira · Onboarding (hell)**: `?demo-preset=original&demo-brand=kira&demo-start=onboarding&demo-locale=de&demo-theme=light&demo-tour=onboarding` öffnet Kira hell auf Deutsch im echten Onboarding, und der Agent führt sofort durch jeden Schritt bis zur Startseite.
+Alles lässt sich kombinieren, zum Beispiel `?demo-brand=kira&demo-start=onboarding&demo-locale=en#/home`. Den fertigen Link baut **Demo anpassen → Link für die nächsten Besucher** in der Demo-Steuerung (mit `?demo-tools`). Fertig ist dort **Kira · Onboarding (hell)**: `?demo-preset=original&demo-brand=kira&demo-start=onboarding&demo-locale=de&demo-theme=light&demo-tour=onboarding` öffnet Kira hell auf Deutsch im echten Onboarding, und der Agent führt sofort durch jeden Schritt bis zur Startseite. **Kira · Gesamter Ablauf** und **Fintaro · Gesamter Ablauf** (`?demo-preset=original&demo-brand=kira&demo-start=signed-in&demo-locale=de&demo-theme=light&demo-tour=gesamter-ablauf`, für Fintaro `demo-brand=fintaro-workspace`) öffnen angemeldet, und die Haus-KI der Marke spielt eine Kundin von der Buchung über Mail, Angebot und Vertrag bis zum gewonnenen Deal durch.
 
 ## Abnahme-Suite
 

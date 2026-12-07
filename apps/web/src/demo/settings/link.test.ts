@@ -55,6 +55,22 @@ describe('demoLink', () => {
     expect(presetLink(HREF, preset)).toBe(KIRA_ONBOARDING_LINK);
   });
 
+  it('builds the whole-process links of Kira and Fintaro, signed in', () => {
+    const links = ['kira', 'fintaro-workspace'].map((brand) => {
+      const preset = DEMO_LINK_PRESETS.find(
+        (entry) =>
+          entry.options.brand === brand &&
+          entry.options.tour === 'gesamter-ablauf'
+      );
+      if (!preset) throw new Error(`missing whole-process preset of ${brand}`);
+      return presetLink(HREF, preset);
+    });
+    expect(links).toEqual([
+      'https://example.test/demo/?demo-preset=original&demo-brand=kira&demo-start=signed-in&demo-locale=de&demo-theme=light&demo-tour=gesamter-ablauf',
+      'https://example.test/demo/?demo-preset=original&demo-brand=fintaro-workspace&demo-start=signed-in&demo-locale=de&demo-theme=light&demo-tour=gesamter-ablauf',
+    ]);
+  });
+
   it("keeps a ready-made link whatever parts the presenter's choice hides", () => {
     const preset = DEMO_LINK_PRESETS.find(
       (entry) => entry.id === 'kira-onboarding-light'

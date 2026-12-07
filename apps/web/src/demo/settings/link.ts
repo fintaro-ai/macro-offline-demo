@@ -145,4 +145,34 @@ export const DEMO_LINK_PRESETS: readonly DemoLinkPreset[] = [
       focus: 'reveal',
     },
   },
+  {
+    // Kira signed in, in German: the house AI plays one customer's whole
+    // process, from the booking to the won deal
+    // (`agent/scripts/gesamter-ablauf.ts`).
+    id: 'kira-gesamter-ablauf',
+    labelKey: 'demoSettings.linkPresetKiraProcess',
+    descriptionKey: 'demoSettings.linkPresetKiraProcessHint',
+    choice: ORIGINAL_CHOICE,
+    options: {
+      brand: 'kira',
+      start: 'signed-in',
+      language: 'de',
+      theme: 'light',
+      tour: 'gesamter-ablauf',
+    },
+  },
+  {
+    // The same process under the Fintaro brand, played by Fintaro.
+    id: 'fintaro-gesamter-ablauf',
+    labelKey: 'demoSettings.linkPresetFintaroProcess',
+    descriptionKey: 'demoSettings.linkPresetFintaroProcessHint',
+    choice: ORIGINAL_CHOICE,
+    options: {
+      brand: 'fintaro-workspace',
+      start: 'signed-in',
+      language: 'de',
+      theme: 'light',
+      tour: 'gesamter-ablauf',
+    },
+  },
 ];
