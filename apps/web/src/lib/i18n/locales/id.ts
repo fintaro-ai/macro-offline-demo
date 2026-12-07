@@ -81,6 +81,9 @@ export default {
       'Batalkan arsip untuk mengganti nama sesi atau mengirim pesan.',
     unarchiving: 'Membatalkan arsip…',
   },
+  agentComposer: {
+    messageAgent: 'Kirim pesan ke agen',
+  },
   agentControls: {
     effort: 'Upaya',
     effortValue: 'Upaya: {{value}}',
@@ -140,6 +143,7 @@ export default {
   },
   agentWork: {
     title: 'Pekerjaan',
+    routines: 'Rutinitas',
     needsInput: 'Perlu input',
     failed: 'Gagal',
     startedWorking: '{{name}} mulai bekerja',
@@ -258,6 +262,118 @@ export default {
     indigo: 'Nila',
     purple: 'Ungu',
     pink: 'Merah muda',
+  },
+  bookingDemo: {
+    providerGoogle: 'Google',
+    providerOutlook: 'Microsoft Outlook',
+    syncLogTitle: 'Log sinkronisasi kalender',
+    syncLogEmpty:
+      'Belum ada kalender yang terhubung. Hubungkan Google atau Microsoft Outlook di Setelan → Kalender.',
+    syncLogConnect: 'Hubungkan kalender',
+    syncLogConnectDescription:
+      'Setelan → Kalender, dengan proses masuk simulasi',
+    syncLogSimulator: 'Simulator halaman pemesanan',
+    syncLogSimulatorDescription: 'Ponsel, tablet, dan desktop berdampingan',
+    syncLogSyncNow: 'Sinkronkan sekarang',
+    syncLogSyncNowLabel: 'Sinkronkan {{email}} sekarang',
+    syncLogLastSync: 'Terakhir disinkronkan {{time}}',
+    syncLogClear: 'Hapus log',
+    syncLogAccounts: 'Akun terhubung',
+    syncLogEntries: 'Log',
+    syncLogNoEntries: 'Belum ada yang dicatat.',
+    syncLogConnected: 'Terhubung',
+    syncLogImported: { other: '{{count}} acara diimpor' },
+    syncLogUpdated: { other: '{{count}} perubahan disinkronkan' },
+    syncLogUnchanged: 'Disinkronkan, tidak ada perubahan',
+    syncLogConflicts: {
+      other: '{{count}} bentrok dengan kalender Anda yang lain',
+    },
+    syncLogDisconnected: { other: 'Terputus, {{count}} acara dihapus' },
+    signInBadge: 'Demo · proses masuk simulasi',
+    signInTitle: 'Masuk dengan {{provider}}',
+    signInDescription:
+      'Langkah ini menggantikan halaman masuk {{provider}}. Tidak ada yang keluar dari browser ini, dan tidak ada akun sungguhan yang digunakan.',
+    signInAccount: 'Akun',
+    signInOtherAddress: 'Gunakan alamat lain',
+    signInAddressLabel: 'Alamat email',
+    signInAddressPlaceholder: 'name@example.com',
+    signInAddressInvalid: 'Masukkan alamat email.',
+    signInReconnecting: 'Menghubungkan ulang {{email}}',
+    signInScopes: 'Macro meminta akses ke:',
+    signInScopeMail: 'Membaca, mengatur, dan mengirim email Anda',
+    signInScopeCalendar: 'Melihat dan mengedit acara di kalender Anda',
+    signInScopeProfile: 'Melihat nama dan foto profil Anda',
+    signInCalendarNote:
+      'Setelah Anda mengizinkan akses, sinkronisasi pertama mengimpor acara akun ini. Waktu sibuknya tidak lagi ditawarkan di link pemesanan Anda.',
+    signInAllow: 'Izinkan',
+    signInCancel: 'Batal',
+    signInExpired:
+      'Proses masuk ini sudah kedaluwarsa. Mulai lagi dari Setelan → Kalender.',
+    signInBack: 'Kembali ke Setelan',
+    simulatorTitle: 'Simulator halaman pemesanan',
+    simulatorSubtitle:
+      'Halaman pemesanan sungguhan, langsung di tiga perangkat. Pemesanan di bingkai mana pun langsung muncul di sebelahnya.',
+    simulatorPresets: 'Varian',
+    presetIndividual: 'Perorangan',
+    presetIndividualDescription: 'Link pemesanan Anda sendiri',
+    presetTeam: 'Round robin tim',
+    presetTeamDescription: 'Rekan yang berikutnya senggang mengambil rapat',
+    presetPortal: 'Portal pelanggan',
+    presetPortalDescription:
+      'Disematkan di situs web perusahaan dengan branding-nya',
+    simulatorEventType: 'Jenis acara',
+    simulatorAllEventTypes: 'Semua jenis acara',
+    simulatorLanguage: 'Bahasa',
+    simulatorAppearance: 'Tampilan',
+    simulatorLight: 'Terang',
+    simulatorDark: 'Gelap',
+    simulatorBrand: 'Merek',
+    simulatorTimeZone: 'Zona waktu tamu',
+    simulatorReload: 'Muat ulang bingkai',
+    simulatorDevices: 'Perangkat',
+    simulatorFrameLoading: 'Memuat halaman pemesanan…',
+    devicePhone: 'Ponsel',
+    deviceTablet: 'Tablet',
+    deviceDesktop: 'Desktop',
+    simulatorNoProfile:
+      'Belum ada link pemesanan untuk varian ini. Buat satu di Link pemesanan.',
+    simulatorPortalHeading: 'Pesan janji temu',
+    simulatorPortalNav: 'Portal pelanggan',
+    simulatorPortalHelp:
+      'Pilih waktu yang cocok untuk Anda. Anda akan menerima konfirmasi lewat email.',
+    hostTitle: 'Tampilan penyelenggara',
+    hostDescription: 'Pemesanan dari link ini, langsung dari backend demo',
+    hostEmpty: 'Belum ada pemesanan. Pesan waktu di salah satu bingkai.',
+    hostNew: 'Baru',
+    hostOpenCalendar: 'Buka kalender',
+    hostOpenBookings: 'Buka link pemesanan',
+    hostLive: 'Langsung',
+    hostLastDevice: 'Pemesanan terakhir berasal dari bingkai {{device}}',
+    hostStatusConfirmed: 'Dikonfirmasi',
+    hostStatusPending: 'Menunggu persetujuan',
+    hostStatusCancelled: 'Dibatalkan',
+    hostBusyTitle: 'Waktu sibuk dari kalender terhubung',
+    hostBusyNone:
+      'Tidak ada kalender yang terhubung. Hubungkan Google atau Outlook untuk menyembunyikan waktu sibuknya.',
+    hostBusyCount: {
+      other: '{{count}} waktu sibuk minggu ini disembunyikan dari tamu',
+    },
+  },
+  brandingStudio: {
+    sectionGallery: 'Preset & tema',
+    sectionContrast: 'Kontras',
+    applyBrand: 'Terapkan {{name}}',
+    phoneContrast: 'Pemeriksaan kontras',
+  },
+  calendar: {
+    guestSummaryEmpty: 'Tambahkan tamu',
+    startTime: 'waktu mulai acara',
+    endTime: 'waktu selesai acara',
+    composerTitle: 'Judul',
+    newEvent: 'Acara baru',
+    createEvent: 'Buat acara',
+    addGuests: 'Tambahkan orang',
+    guests: 'Tamu',
   },
   calendarPrompt: {
     enableTitle: 'Aktifkan kalender',
@@ -707,6 +823,8 @@ export default {
     noMatchingTeamChannels:
       'Tidak ada saluran tim yang Anda ikuti yang cocok dengan nama ini. Coba aturan lain atau gunakan bagian pribadi.',
     cancel: 'Batal',
+    mute: 'Bisukan',
+    unmute: 'Bunyikan',
   },
   commandMenu: {
     categoryAll: 'Semua',
@@ -810,6 +928,7 @@ export default {
     progressTasksDone: {
       other: '{{completed}} dari {{count}} selesai',
     },
+    addToDiscussion: 'Tambahkan ke diskusi…',
     dropToAdd: 'Lepaskan untuk menambahkan',
     addingItem: 'Menambahkan item…',
     cannotAddDraggedItem: 'Item ini tidak dapat ditambahkan',
@@ -847,6 +966,8 @@ export default {
       'Opsi dalam cache atau nama yang dipilih mungkin tidak lengkap.',
     noMatchingOptions: 'Tidak ada opsi yang cocok.',
     settings: 'Setelan',
+    nextMonth: 'Ke bulan berikutnya',
+    chooseDateRange: 'Pilih rentang tanggal',
   },
   computers: {
     needsAttention: 'Perlu perhatian — hubungi dukungan',
@@ -1455,6 +1576,7 @@ export default {
     guideForm:
       'Kumpulkan jawaban terstruktur melalui formulir yang dapat dibagikan.',
     guideInThisFolder: 'Buat di folder ini.',
+    taskCreate: 'Buat tugas',
   },
   crm: {
     policyChange: 'Ubah',
@@ -1880,6 +2002,1397 @@ export default {
     findingAnswer: 'Mencari jawaban Anda…',
     viewSql: 'Lihat SQL',
     refresh: 'Segarkan',
+  },
+  demo: {
+    externalLinkBlocked: 'Tautan ke situs lain tidak dapat dibuka di sini',
+    externalLinkBlockedDescription:
+      'Halaman ini berjalan offline, jadi tidak ada yang keluar darinya.',
+    switchingToGerman: 'Memuat konten demo bahasa Jerman…',
+    switchingToEnglish: 'Memuat konten demo bahasa Inggris…',
+    shellTrigger: 'Demo',
+    shellTriggerLabel: 'Buka kontrol demo',
+    shellMenuItem: 'Kontrol demo',
+    panelTitle: 'Demo Macro',
+    panelSubtitle: 'Alpenblick Software GmbH · berjalan offline di browser ini',
+    panelLanguage: 'Bahasa',
+    languageGerman: 'Deutsch',
+    languageEnglish: 'English',
+    panelBrand: 'Merek',
+    panelOpenStudio: 'Buka Branding Studio',
+    panelGuide: 'Tur terpandu',
+    panelGuideDescription:
+      'Dua belas bab berisi cerita dari pekerjaan sehari-hari',
+    panelLiveEvents: 'Simulasikan peristiwa langsung',
+    panelSession: 'Mulai dari awal',
+    panelRestart: 'Mulai ulang demo',
+    panelOnboarding: 'Mulai orientasi lagi',
+    panelSignOut: 'Keluar dan tampilkan halaman masuk',
+    panelReset: 'Reset data demo',
+    panelAbout: 'Tentang demo ini',
+    panelPreparing: 'Menyiapkan demo…',
+    resetConfirmTitle: 'Reset data demo?',
+    resetConfirmBody:
+      'Semua perubahan yang dibuat di browser ini akan hilang: ruang kerja kembali ke keadaan awal dalam kedua bahasa, masuk sebagai Lena Hofer.',
+    resetConfirm: 'Reset',
+    cancel: 'Batal',
+    close: 'Tutup',
+    startTitle: 'Demo Macro · Alpenblick Software GmbH',
+    startDescription:
+      'Ruang kerja lengkap sebuah perusahaan perangkat lunak fiktif dari Wina. Pilih bahasa, cara memulai, dan merek.',
+    startLanguage: 'Bahasa',
+    startMode: 'Cara memulai',
+    startWorkspace: 'Jelajahi ruang kerja',
+    startWorkspaceDescription:
+      'Masuk sebagai Lena Hofer, CEO, dengan pekerjaan seluruh tim.',
+    startOnboarding: 'Mulai dengan orientasi',
+    startOnboardingDescription:
+      'Sebagai karyawan baru Clara Neumann, ikuti orientasi yang sebenarnya, lalu bergabung dengan tim.',
+    startSignIn: 'Tampilkan halaman masuk',
+    startSignInDescription:
+      'Halaman masuk yang sebenarnya: alamat email apa pun dan kode enam digit apa pun akan membuat Anda masuk.',
+    startBrand: 'Merek',
+    startBrandHint: 'Anda dapat mengubahnya kapan saja di Branding Studio.',
+    startPrivacy:
+      'Semua data fiktif dan tetap berada di browser ini. Tidak ada server yang dihubungi.',
+    startConfirm: 'Mulai demo',
+    startTipDesktop: 'Tur terpandu ada di Demo, kiri bawah',
+    startTipTouch: 'Tur terpandu ada di Lainnya, di bawah Kontrol demo',
+    guideTitle: 'Panduan demo',
+    guideDescription:
+      'Dua belas cerita singkat menunjukkan cara sebuah perusahaan di Jerman atau Austria bekerja dengan Macro. Pilih Tampilkan untuk melompat ke layarnya.',
+    guideShow: 'Tampilkan',
+    guideChapterOf: 'Bab {{index}} dari {{count}}',
+    guideProgress: { other: '{{seen}} dari {{count}} ditampilkan' },
+    guideSeen: 'Ditampilkan',
+    guideNextChapter: 'Bab berikutnya',
+    guidePreviousChapter: 'Bab sebelumnya',
+    guideAllChapters: 'Semua bab',
+    guideOpen: 'Buka panduan demo',
+    guideClose: 'Tutup panduan demo',
+    guideStartOver: 'Mulai dari awal',
+    guideStepNext: 'Berikutnya',
+    guideStepBack: 'Kembali',
+    guideStepDone: 'Selesai',
+    guideStepClose: 'Akhiri bab',
+    guideStepMissing:
+      'Bagian ini belum ada di layar. Buka seperti yang dijelaskan dan sorotannya akan mengikuti.',
+    guideWaiting: 'Lanjutkan bab di sini',
+    guideShowSidebar: 'Tampilkan bilah samping untuk melanjutkan',
+    guide1Title: 'Beranda: yang penting hari ini',
+    guide1Summary: 'Fokus, sebutan, rapat',
+    guide1Story:
+      'Senin pagi di Wina: Lena Hofer membuka Macro dan langsung melihat apa yang penting hari ini – sebutan baru, email pelanggan, tugas yang jatuh tempo, dan rapat hari itu. Alih-alih membuka lima alat satu per satu, hari dimulai di satu tempat.',
+    guide1Step1Title: 'Fokus, bukan kekacauan kotak masuk',
+    guide1Step1Body:
+      'Beranda mengumpulkan sebutan, pesan, email, dan tugas dalam satu daftar. Penting menunjukkan apa yang perlu perhatian Anda; Lainnya menunggu sampai Anda punya waktu.',
+    guide1Step2Title: 'Hari ini sekilas',
+    guide1Step2Body:
+      'Di sebelahnya Anda melihat rapat hari ini dan bisa langsung mulai dengan asisten AI, misalnya: “Siapkan saya untuk panggilan dengan Donautal.”',
+    guide2Title: 'Saluran dan pesan langsung',
+    guide2Summary: 'Obrolan tim, bukan email bolak-balik',
+    guide2Story:
+      'Di saluran #vertrieb, Sophie Wagner dari München menyelaraskan penawaran untuk Donautal Logistik AG dengan tim. Pertanyaan, keputusan, dan dokumen tetap berada di utas bersama topiknya – bukan rantai panjang “Re: Re: Fwd:”.',
+    guide2Step1Title: 'Setiap percakapan di satu tempat',
+    guide2Step1Body:
+      'Saluran untuk tim dan topik, pesan langsung untuk obrolan empat mata, dan grup seperti rapat manajemen.',
+    guide2Step2Title: 'Utas menjaga konteks',
+    guide2Step2Body:
+      'Buka #vertrieb: balasan tentang penawaran Donautal berjalan dalam utas, dengan reaksi, sebutan, dan dokumen tertaut.',
+    guide2Step2Entry: 'Buka #vertrieb untuk melanjutkan',
+    guide2Step3Title: 'Tulis, sebut, tautkan',
+    guide2Step3Body:
+      'Ketik @ untuk menyebut rekan kerja, agen, atau dokumen. Tips: di Peristiwa langsung pada kontrol demo, seorang rekan menulis kepada Anda secara real time.',
+    guide3Title: 'Email dengan Penting dan Lainnya',
+    guide3Summary: 'Permintaan pelanggan dulu, buletin belakangan',
+    guide3Story:
+      'Pertanyaan dari Donautal Logistik AG tentang penawaran dan dokumen tender dari Stadtwerke Feldkirch muncul paling atas di Penting; buletin industri menunggu di Lainnya. Asisten AI membuat draf balasan dalam konteks pelanggan – Anda memeriksa dan mengirimnya.',
+    guide3Step1Title: 'Permintaan pelanggan dulu',
+    guide3Step1Body:
+      'Penting memisahkan yang perlu dibalas dari buletin dan notifikasi, sehingga tidak ada permintaan pelanggan yang tenggelam.',
+    guide3Step1Entry: 'Buka kotak masuk untuk melanjutkan',
+    guide3Step2Title: 'Balas dengan draf AI',
+    guide3Step2Body:
+      'Buka email dari Donautal dan biarkan asisten membuat draf balasan – berdasarkan penawaran dan percakapan sejauh ini.',
+    guide4Title: 'Edit dokumen bersama',
+    guide4Summary: 'Penawaran, catatan GDPR, komentar, versi',
+    guide4Story:
+      'Penawaran untuk Donautal dan catatan aktivitas pemrosesan GDPR ditulis bersama: penjualan, engineering, dan manajemen mengedit secara bersamaan, mengomentari bagian, dan melihat setiap versi. Tidak ada lagi lampiran “offer_final_v7_LH.docx”.',
+    guide4Step1Title: 'Semua pengetahuan di satu tempat',
+    guide4Step1Body:
+      'Drive menyimpan penawaran, notulen, kebijakan, spreadsheet, dan PDF – tertata per departemen dan dapat dicari.',
+    guide4Step2Title: 'Komentar dan versi',
+    guide4Step2Body:
+      'Buka penawaran Donautal: komentar berada tepat di samping teks, dan versi sebelumnya dapat dibandingkan kapan saja.',
+    guide5Title: 'Tugas dan proyek',
+    guide5Summary: 'Rilis 4.3, ISO 27001, papan dan daftar',
+    guide5Story:
+      'Rilis 4.3 “Gletscher” dan sertifikasi ISO 27001 berjalan bersamaan. Setiap tugas punya penanggung jawab, tanggal jatuh tempo, dan status – di papan, di daftar, atau di linimasa.',
+    guide5Step1Title: 'Proyek sekilas',
+    guide5Step1Body:
+      'Proyek seperti Rilis 4.3, Expansion Germany 2027, dan ISO/IEC 27001 & NIS2 menyatukan pekerjaan beberapa tim.',
+    guide5Step2Title: 'Penanggung jawab dan tenggat',
+    guide5Step2Body:
+      'Urutkan dan filter menurut penanggung jawab, prioritas, dan tanggal jatuh tempo; tugas yang terlambat langsung terlihat.',
+    guide5Step3Title: 'Label untuk pelanggan, bug, kepatuhan',
+    guide5Step3Body:
+      'Label dan tampilan tersimpan memberi setiap tim tampilannya sendiri atas tugas yang sama.',
+    guide6Title: 'CRM dan pipeline penjualan',
+    guide6Summary: 'Deal dalam euro, tahapan, kontak, riwayat email',
+    guide6Story:
+      'Penjualan DACH sekilas: Donautal Logistik (€113.760), Stadtwerke Feldkirch (€84.000), dan Hofmann Maschinenbau (€66.000) di tahapannya masing-masing. Pada setiap pelanggan Anda melihat kontak, rapat, dan seluruh riwayat email – tanpa menyalin apa pun ke CRM.',
+    guide6Step1Title: 'Perusahaan dan kontak',
+    guide6Step1Body:
+      'Setiap pelanggan, prospek, dan mitra beserta kontaknya – dari Brauerei Kaltenbach hingga firma hukum Pichler & Partner.',
+    guide6Step2Title: 'Seluruh hubungan',
+    guide6Step2Body:
+      'Buka Donautal Logistik: tahapan deal, kontak, email, dan catatan di satu halaman.',
+    guide7Title: 'Kalender dan link pemesanan',
+    guide7Summary: 'Jour fixe, rapat pelanggan, panggilan perkenalan 30 menit',
+    guide7Story:
+      'Jour fixe Senin pukul 9.30, sprint review hari Kamis, panggilan video dengan Donautal, dan janji temu di Moser Steuerberatung: semua kalender dalam satu tampilan. Pelanggan baru memesan slot kosong sendiri melalui tautan “Panggilan perkenalan 30 menit”.',
+    guide7Step1Title: 'Minggu Anda terkendali',
+    guide7Step1Body:
+      'Rapat dengan tamu, tautan video, dan catatan; diskusi tentang sebuah rapat tetap bersama rapat itu.',
+    guide7Step2Title: 'Bagikan ketersediaan Anda',
+    guide7Step2Body:
+      'Salin waktu luang ke dalam email atau bagikan link pemesanan “Panggilan perkenalan 30 menit”.',
+    guide7Step2Entry: 'Tampilkan bilah samping kalender untuk melanjutkan',
+    guide8Title: 'Asisten AI dan agen',
+    guide8Summary: 'Notulen, perbandingan penawaran, triase dukungan',
+    guide8Story:
+      'Asisten AI merangkum notulen jour fixe, membandingkan penawaran, dan membuat draf balasan – dengan mengutip dokumen Anda sendiri. Agen seperti asisten penjualan dan triase dukungan mengerjakan pekerjaan berulang di latar belakang.',
+    guide8Step1Title: 'Bertanya dalam konteks Anda',
+    guide8Step1Body:
+      'Pilih Auto, Chat, atau Code lalu bertanya, misalnya: “Rangkum notulen jour fixe terakhir.”',
+    guide8Step2Title: 'Agen dalam tim',
+    guide8Step2Body:
+      'Asisten penjualan, triase dukungan, dan pemeriksa rilis bekerja dengan izin yang sama seperti tim Anda.',
+    guide8Step2Entry: 'Buka Agen untuk melanjutkan',
+    guide9Title: 'Rutinitas dan otomatisasi',
+    guide9Summary: 'Laporan mingguan, kotak masuk, penawaran terbuka',
+    guide9Story:
+      'Setiap Senin pukul 8.00 laporan penjualan mingguan siap, setiap pagi pukul 7.30 ringkasan kotak masuk, dan pada hari Jumat sebuah rutinitas memeriksa penawaran yang masih terbuka. Pekerjaan berulang berjalan andal tanpa ada yang harus mengingatnya.',
+    guide9Step1Title: 'Rutinitas terjadwal',
+    guide9Step1Body:
+      'Setiap rutinitas punya jadwal, instruksi dalam bahasa sehari-hari, dan daftar eksekusinya beserta hasilnya.',
+    guide10Title: 'Tim, izin, dan privasi',
+    guide10Summary: 'Peran, berbagi, akses tamu, GDPR',
+    guide10Story:
+      'Peran untuk pemilik, admin, dan anggota, berbagi per dokumen dan saluran, serta akses tamu untuk mitra seperti firma hukum Pichler & Partner. Untuk GDPR, Alpenblick mendokumentasikan pemrosesannya dalam catatan aktivitas pemrosesan. (Teks demo, bukan nasihat hukum.)',
+    guide10Step1Title: 'Anggota dan peran',
+    guide10Step1Body:
+      'Admin mengelola peran, kursi, dan undangan di sini. Akses ke CRM dapat diatur per orang.',
+    guide11Title: 'Orientasi karyawan baru',
+    guide11Summary: 'Undangan, daftar periksa, setelan',
+    guide11Story:
+      'Clara Neumann mulai bekerja hari Senin. Ia menerima undangan, menyiapkan kotak masuk, alat, dan timnya dalam beberapa langkah, lalu menemukan daftar periksa orientasi di Drive. Alami sendiri orientasinya – dari sudut pandang Clara.',
+    guide11Action: 'Mulai orientasi sebagai Clara',
+    guide11Step1Title: 'Undang rekan kerja',
+    guide11Step1Body:
+      'Undang mengirimkan akses kepada karyawan baru; satu tautan undangan berlaku untuk seluruh departemen.',
+    guide12Title: 'Fitur eksperimental',
+    guide12Summary: 'Feature flag dan pull request upstream yang terbuka',
+    guide12Story:
+      'Demo ini mengaktifkan setiap fitur eksperimental dan menyertakan perubahan upstream yang masih ditinjau. Tentang demo ini mencantumkan setiap feature flag dan setiap pull request yang diintegrasikan.',
+    guide12Action: 'Tampilkan flag dan pull request',
+    guide12Step1Title: 'Saran untuk Anda',
+    guide12Step1Body:
+      'Halaman Untuk Anda adalah salah satu fitur eksperimental: Macro menyarankan apa yang sebaiknya dilakukan berikutnya.',
+    agentName: 'Agen langsung',
+    agentMenuItem: 'Agen langsung',
+    agentMenuItemDescription:
+      'Kursornya sendiri menunjukkan aplikasi atau mengerjakan permintaan Anda',
+    startAgent: 'Biarkan agen langsung memandu Anda',
+    startAgentDescription:
+      'Mulai sebagai Lena Hofer dan saksikan: agen langsung menggerakkan kursornya sendiri di ruang kerja, membuat data demo nyata, dan menjelaskan setiap langkah.',
+    agentPanelTitle: 'Agen langsung',
+    agentPanelDescription:
+      'Tulis apa yang harus ditunjukkan atau dilakukan agen langsung. Agen menjawab singkat lalu melakukannya di layar dengan kursornya sendiri. Semuanya berjalan offline di browser ini.',
+    agentPanelHint:
+      'Klik atau tombol yang Anda tekan sendiri menjeda agen kapan saja.',
+    agentInputLabel: 'Permintaan ke agen langsung',
+    agentInputPlaceholder: 'Apa yang harus saya tunjukkan atau lakukan?',
+    agentSend: 'Kirim',
+    agentSuggestions: 'Coba, misalnya',
+    agentChapters: 'Bab tur',
+    agentStart: 'Mulai',
+    agentStartChapter: 'Mulai bab {{chapter}}',
+    agentStartTour: 'Mulai seluruh tur',
+    agentThinking: 'Model lokal sedang memilih…',
+    agentTourTitle: 'Tur autopilot',
+    agentControls: 'Kontrol agen langsung',
+    agentChapter: 'Bab',
+    agentSceneOf: 'Langkah {{index}} dari {{count}} · {{title}}',
+    agentPrevious: 'Langkah sebelumnya',
+    agentNext: 'Langkah berikutnya',
+    agentPause: 'Jeda',
+    agentResume: 'Lanjutkan',
+    agentSpeed: 'Kecepatan',
+    agentStop: 'Hentikan agen langsung',
+    agentTakeover: 'Anda mengambil alih – lanjutkan?',
+    agentDone: 'Selesai',
+    agentStopped: 'Dihentikan',
+    agentFailedShort: 'Dihentikan: satu langkah gagal',
+    agentReplay: 'Lagi',
+    agentOpenPanel: 'Permintaan baru',
+    agentDismiss: 'Tutup',
+    agentStepSkipped: 'Dilewati: {{step}}',
+    agentTakenUp: 'Sedang dikerjakan…',
+    agentWaitingPage: 'Menunggu halaman dimuat…',
+    agentWaitingFor: 'Menunggu “{{name}}” muncul…',
+    agentWaitingApp: 'Menunggu aplikasi…',
+    agentFailed:
+      'Saya tidak bisa melewati “{{step}}” di sini. Mulai langkah ini lagi, atau reset data demo di kontrol demo.',
+    agentChapterHomeTitle: 'Beranda dan tugas baru',
+    agentChapterHomeSummary:
+      'Dari Beranda ke Tugas, tugas dengan penerima tugas dan tanggal jatuh tempo, lalu tugas itu di daftar.',
+    agentHomeSceneHome: 'Beranda',
+    agentHomeSceneTasks: 'Buka Tugas',
+    agentHomeSceneCreate: 'Buat tugas',
+    agentHomeSceneShow: 'Tugas di daftar',
+    agentHomeWelcome:
+      'Halo, saya agen langsung. Saya memakai aplikasi dengan kursor saya sendiri, sama seperti Anda. Ini Beranda Lena Hofer di Alpenblick Software.',
+    agentHomeInbox:
+      'Semua yang perlu diperhatikan Lena terkumpul di sini: email, pesan, sebutan, dan tugas.',
+    agentHomeOpenTasks: 'Berikutnya saya buka Tugas.',
+    agentHomeTasksList:
+      'Tugas Lena yang masih terbuka, dikelompokkan menurut prioritas, masing-masing dengan tanggal jatuh tempo, proyek, dan penanggung jawab.',
+    agentHomeCreate:
+      'Saya membuat tugas baru: penawaran Donautal perlu ditindaklanjuti.',
+    agentHomeAssign: '{{name}} dari tim penjualan mengerjakannya bersama Lena.',
+    agentHomeDue: 'Jatuh temponya hari Jumat.',
+    agentHomeSubmit: 'Itu saja yang dibutuhkan. Saya buat tugasnya.',
+    agentHomeUrgent:
+      'Tugas ini mendesak, jadi akan berada paling atas di daftar.',
+    agentHomeDone:
+      'Itu dia, paling atas, dengan penerima tugas dan tanggal jatuh temponya. Tugas ini adalah data demo nyata: Anda dapat membuka dan mengeditnya.',
+    agentChapterBrandTitle: 'Branding',
+    agentChapterBrandSummary:
+      'Branding Studio: merek lain di seluruh aplikasi, pemeriksaan kontras, lalu kembali lagi.',
+    agentBrandSceneOpen: 'Buka Branding Studio',
+    agentBrandSceneSwitch: 'Ganti merek',
+    agentBrandSceneContrast: 'Periksa kontras',
+    agentBrandSceneRestore: 'Kembali ke merek Anda',
+    agentBrandOpen: 'Branding Studio memberi seluruh aplikasi merek lain.',
+    agentBrandStudio:
+      'Saat ini “{{name}}” diterapkan. Setiap kartu adalah merek lengkap: nama, logo, warna, dan jenis huruf.',
+    agentBrandSwitch: 'Saya terapkan “{{name}}”.',
+    agentBrandSwitched:
+      'Navigasi, tombol, dan kursor saya sendiri langsung mengikuti, di setiap tampilan yang terbuka.',
+    agentBrandContrastOpen:
+      'Apakah merek tetap mudah dibaca? Studio memeriksanya.',
+    agentBrandContrast:
+      'Setiap pasangan teks dan permukaan diukur berdasarkan WCAG, dalam mode terang dan gelap.',
+    agentBrandRestore: 'Saya kembali ke “{{name}}”.',
+    agentBrandDone:
+      'Semuanya kembali seperti semula. Anda dapat mengganti merek kapan saja.',
+    agentCommandShowArea: 'Tampilkan sebuah area',
+    agentCommandCreateTask: 'Buat tugas',
+    agentCommandSwitchLanguage: 'Ganti bahasa',
+    agentCommandSwitchBrand: 'Ganti merek',
+    agentCommandStartChapter: 'Mulai tur atau satu bab',
+    agentExampleShowPipeline: 'Tunjukkan pipeline penjualan',
+    agentExampleShowMail: 'Buka kotak masuk email',
+    agentExampleCreateTask:
+      'Buat tugas untuk Sophie: tindak lanjuti penawaran, jatuh tempo Jumat',
+    agentExampleLanguage: 'Ganti ke bahasa Jerman',
+    agentExampleBrand: 'Ganti merek ke Original Macro',
+    agentExampleChapter: 'Mulai bab Branding',
+    agentExampleTour: 'Mulai tur',
+    agentParamArea: 'area mana',
+    agentParamTitle: 'judul setelah titik dua',
+    agentParamAssignee: 'untuk siapa',
+    agentParamDue: 'tanggal jatuh tempo',
+    agentParamLanguage: 'bahasa mana',
+    agentParamBrand: 'merek mana',
+    agentParamChapter: 'bab mana',
+    agentReplyShowArea: 'Saya buka {{area}}.',
+    agentSayShowArea: 'Ini {{area}}.',
+    agentReplyTask: 'Saya buat tugas “{{title}}”.',
+    agentReplyTaskFor: 'Saya buat tugas “{{title}}” untuk {{name}}.',
+    agentReplyTaskDue: 'Saya buat tugas “{{title}}”, jatuh tempo {{date}}.',
+    agentReplyTaskForDue:
+      'Saya buat tugas “{{title}}” untuk {{name}}, jatuh tempo {{date}}.',
+    agentSayTaskCreated:
+      'Selesai: “{{title}}” sudah dibuat dan terbuka. Anda dapat melanjutkan mengeditnya.',
+    agentReplyLanguage: 'Saya ganti demo ke {{language}}.',
+    agentReplyLanguageSame: 'Demo sudah dalam {{language}}.',
+    agentSayLanguage:
+      'Bahasa diatur di kontrol demo. Saya pilih {{language}}; halaman dimuat ulang dengan konten tersebut.',
+    agentSayLanguageDone: 'Selesai: demo sekarang berjalan dalam {{language}}.',
+    agentReplyBrand: 'Saya terapkan merek “{{brand}}”.',
+    agentReplyBrandSame: 'Merek “{{brand}}” sudah diterapkan.',
+    agentSayBrand: 'Selesai: seluruh aplikasi sekarang memakai “{{brand}}”.',
+    agentReplyChapter: 'Saya mulai bab “{{chapter}}”.',
+    agentChapterDocsTitle: 'Dokumen',
+    agentChapterDocsSummary:
+      'Buka dokumen dari Drive, tambahkan satu baris, dan tinggalkan komentar untuk tim.',
+    agentDocsSceneOpen: 'Buka dokumen',
+    agentDocsSceneWrite: 'Tulis satu baris',
+    agentDocsSceneComment: 'Tinggalkan komentar',
+    agentDocsIntro:
+      'Dokumen berada di Drive, di samping file dan folder Anda. Saya mulai dari sana.',
+    agentDocsFolder:
+      'Folder menyatukan catatan dan draf menurut topik, seperti di sistem file mana pun.',
+    agentDocsOpened:
+      'Saya buka “{{name}}”. Dokumen terbuka langsung di sini, tanpa unduhan dan tanpa program terpisah.',
+    agentDocsWrite:
+      'Sekarang saya tambahkan satu baris di akhir, sama seperti Anda mengetiknya.',
+    agentDocsWritten:
+      'Teks disimpan sambil ditulis. Tidak perlu ada yang menekan “Simpan”.',
+    agentDocsRecapStep: 'Menambahkan satu baris ke “{{name}}”',
+    agentDocsComment:
+      'Pertanyaan tentang sebuah teks sebaiknya berada tepat di sampingnya. Saya tinggalkan komentar untuk tim.',
+    agentDocsCommented:
+      'Komentar berada di bawah dokumen, jadi jawabannya tetap bersama teks dan tidak hilang di chat.',
+    agentDocsRecapComment: 'Meninggalkan komentar di bawah “{{name}}”',
+    agentChapterProjTitle: 'Proyek dan papan',
+    agentChapterProjSummary:
+      'Buka proyek Rilis 4.3, ubah status sebuah tugas, dan lihat di papan.',
+    agentProjSceneOpen: 'Buka proyek',
+    agentProjSceneStatus: 'Ubah status',
+    agentProjSceneBoard: 'Lihat papan',
+    agentProjIntro:
+      'Sebuah proyek mengumpulkan tugas, deskripsi, dan orang-orang untuk satu tujuan. Saya buka Rilis 4.3.',
+    agentProjOverview:
+      'Ikhtisar menjelaskan tujuan dengan kata-kata, sehingga pendatang baru memahami tentang apa proyek ini.',
+    agentProjTasks:
+      'Tugas proyek tercantum di sini, masing-masing dengan statusnya.',
+    agentProjStatus: 'Saya set “{{title}}” ke “{{status}}”.',
+    agentProjStatusDone:
+      'Satu klik pada status sudah cukup. Semua orang di proyek langsung melihatnya.',
+    agentProjRecapStatus: '“{{title}}” sekarang “{{status}}”',
+    agentProjBoard: 'Tugas yang sama sebagai papan: satu kolom per status.',
+    agentProjBoardCard:
+      'Setiap kartu adalah tugas. Menyeret kartu ke kolom lain mengubah statusnya.',
+    agentProjDone:
+      'Daftar cocok untuk peninjauan, papan cocok untuk stand-up harian. Keduanya menampilkan data yang sama.',
+    agentChapterCrmTitle: 'Pelanggan dan pipeline',
+    agentChapterCrmSummary:
+      'Buka pipeline penjualan, pindahkan deal ke tahap berikutnya, dan tinggalkan catatan pada pelanggan.',
+    agentCrmSceneOpen: 'Buka pipeline',
+    agentCrmSceneMove: 'Pindahkan deal',
+    agentCrmSceneCustomer: 'Buka pelanggan',
+    agentCrmSceneNote: 'Tinggalkan catatan',
+    agentCrmIntro:
+      'Pipeline penjualan Anda berada di samping dokumen dan email Anda. Saya buka “Sales DACH”.',
+    agentCrmOpened:
+      'Setiap deal berada di satu tahap, dari prospek pertama hingga menang atau kalah.',
+    agentCrmBoard:
+      'Sebagai papan, Anda langsung melihat posisi setiap deal. Donautal Logistik menunggu langkah berikutnya.',
+    agentCrmMoveForward:
+      'Pelanggan telah menerima penawaran. Saya pindahkan deal {{company}} ke “{{stage}}”.',
+    agentCrmMoveBack:
+      'Agar demo bisa diulang, saya pindahkan deal {{company}} kembali ke “{{stage}}”.',
+    agentCrmMoved:
+      'Tahap tersimpan, dan prakiraan serta laporan otomatis menyesuaikan.',
+    agentCrmRecapStage: 'Deal {{company}} sekarang di “{{stage}}”',
+    agentCrmCustomer:
+      'Di balik setiap deal ada catatan pelanggan. Saya buka Donautal Logistik.',
+    agentCrmRecord:
+      'Kontak, deal, email, dan catatan dari satu pelanggan terkumpul di sini.',
+    agentCrmNote:
+      'Saya tinggalkan catatan, agar seluruh tim tahu perkembangan pembicaraan.',
+    agentCrmNoted:
+      'Catatan tetap berada pada pelanggan. Siapa pun yang menelepon berikutnya tahu apa yang telah disepakati.',
+    agentCrmRecapNote: 'Meninggalkan catatan pada {{company}}',
+    agentChapterSearchTitle: 'Pencarian',
+    agentChapterSearchSummary:
+      'Cari dokumen di seluruh ruang kerja dan buka dari hasil pencarian.',
+    agentSearchSceneSearch: 'Pencarian',
+    agentSearchSceneBroad: 'Satu pencarian untuk semuanya',
+    agentSearchSceneOpen: 'Buka satu hasil',
+    agentSearchIntro:
+      'Satu pencarian mencakup dokumen, email, saluran, dan tugas. Saya membukanya dari bilah samping.',
+    agentSearchIntroTouch:
+      'Satu pencarian mencakup dokumen, email, saluran, dan tugas. Saya membukanya dari bilah di bawah.',
+    agentSearchType: 'Saya mencari “{{query}}”.',
+    agentSearchHits:
+      'Hasil muncul saat saya mengetik, yang terbaik paling atas.',
+    agentSearchShortcut:
+      'Tombol “/” membuka pencarian dari tampilan mana pun, tanpa perlu meraih mouse.',
+    agentSearchMarked:
+      'Kata kunci ditandai di setiap hasil, baik di judul maupun di teks email dan dokumen.',
+    agentSearchBroad:
+      'Nama pelanggan juga sama ampuhnya. Saya mencari “{{query}}”.',
+    agentSearchBroadHits:
+      'Saluran, penawaran, email, dan tugas terbuka muncul dalam satu daftar. Tidak ada yang perlu ingat di mana sesuatu disimpan.',
+    agentSearchOpen: 'Saya buka hasil terbaik.',
+    agentSearchRecap: 'Mencari “{{query}}” dan membuka hasilnya',
+    agentSearchDone:
+      'Dari pertanyaan ke dokumen dalam beberapa detik, tanpa perlu tahu di folder mana dokumen itu berada.',
+    agentChapterSettingsTitle: 'Setelan dan bahasa',
+    agentChapterSettingsSummary:
+      'Buka setelan tampilan, beralih ke skema gelap lalu kembali, dan lihat di mana bahasa dipilih.',
+    agentSettingsSceneOpen: 'Buka setelan',
+    agentSettingsSceneDark: 'Ubah skema warna',
+    agentSettingsSceneRestore: 'Pulihkan skema warna',
+    agentSettingsSceneLanguage: 'Tempat memilih bahasa',
+    agentSettingsIntro:
+      'Setiap orang bekerja dengan cara berbeda. Setelan memungkinkan setiap orang menyesuaikan aplikasi. Saya membukanya.',
+    agentSettingsModes:
+      'Di “Tampilan” Anda memilih antara terang, gelap, dan setelan perangkat Anda.',
+    agentSettingsDark: 'Saya ganti skema warna, cukup satu klik.',
+    agentSettingsDarkDone:
+      'Seluruh aplikasi langsung mengikuti, lebih nyaman di mata pada malam hari.',
+    agentSettingsRecapMode: 'Skema warna: {{mode}}',
+    agentSettingsRestore: 'Saya kembalikan skema warna seperti semula.',
+    agentSettingsRestored: 'Kembali ke titik awal.',
+    agentSettingsPersonal:
+      'Pilihan ini hanya berlaku untuk Anda; rekan kerja Anda tetap dengan pilihan mereka.',
+    agentSettingsLanguageIntro:
+      'Bahasa punya kontrolnya sendiri. Saya buka kontrol demo.',
+    agentSettingsLanguage:
+      'Di sini Anda beralih antara bahasa Jerman dan Inggris. Halaman akan dimuat ulang, jadi saya serahkan kepada Anda atau ke permintaan “ganti ke bahasa Inggris”.',
+    agentSettingsLanguageWorld:
+      'Konten demo mengikuti bahasa: dokumen, email, dan tugas tersedia dalam keduanya.',
+    agentChapterOnboardTitle: 'Orientasi',
+    agentChapterOnboardSummary:
+      'Tempat awal seorang rekan baru: kartu penyiapan, undangan, dan orientasi milik demo ini.',
+    agentOnboardSceneHome: 'Kartu penyiapan',
+    agentOnboardSceneTeam: 'Undang tim',
+    agentOnboardSceneClara: 'Orientasi di demo',
+    agentOnboardIntro:
+      'Awal yang baik menentukan seberapa cepat rekan baru menjadi produktif. Semuanya dimulai di beranda.',
+    agentOnboardSetup:
+      'Selama ruang kerja masih baru, sebuah kartu menyarankan langkah berikutnya, seperti penyiapan atau mengundang rekan kerja.',
+    agentOnboardInvite:
+      'Rekan kerja diundang di setelan, di bagian “Undang tim”.',
+    agentOnboardInviteTouch:
+      'Rekan kerja diundang di setelan, di bagian “Anggota”.',
+    agentOnboardInvited:
+      'Siapa pun yang diundang menerima email dan menyiapkan kotak masuk, alat, dan tim dalam beberapa langkah.',
+    agentOnboardDemo:
+      'Demo ini punya orientasi sendiri sebagai rekan baru. Ada di kontrol demo.',
+    agentOnboardClara:
+      'Di sini Anda memulainya lagi dari awal. Saya tidak memulainya sendiri, jadi Anda tetap di sesi ini.',
+    agentOnboardChecklist:
+      'Pada hari pertama, daftar periksa di Drive mencantumkan langkah selanjutnya, sehingga tidak ada yang bergantung pada ingatan seseorang.',
+    agentOnboardDone: 'Di situlah awal seorang rekan baru dimulai.',
+    agentCommandOpenDocument: 'Buka dokumen',
+    agentExampleOpenDocument: 'Buka dokumen Price list 2027',
+    agentParamDocument: 'dokumen mana',
+    agentReplyOpenDocument: 'Saya buka dokumen “{{document}}”.',
+    agentSayOpenDocument: 'Ini “{{document}}”.',
+    agentCommandMoveDeal: 'Pindahkan deal',
+    agentExampleMoveDeal: 'Pindahkan deal Donautal ke Negotiation',
+    agentParamDealCompany: 'pelanggan mana',
+    agentParamDealStage: 'tahap mana',
+    agentReplyMoveDeal: 'Saya pindahkan deal {{company}} ke “{{stage}}”.',
+    agentReplyMoveDealNext: 'Saya majukan deal {{company}} satu tahap.',
+    agentSayMoveDeal: 'Selesai: deal {{company}} sekarang di “{{stage}}”.',
+    agentCommandSearch: 'Cari',
+    agentExampleSearch: 'Cari price list',
+    agentParamSearch: 'apa yang dicari',
+    agentReplySearch: 'Saya mencari “{{text}}”.',
+    agentSaySearch: 'Ini hasil untuk “{{text}}”.',
+    agentCommandSwitchTheme: 'Ganti skema warna',
+    agentExampleSwitchTheme: 'Ganti ke mode gelap',
+    agentParamTheme: 'skema warna mana',
+    agentReplySwitchTheme: 'Saya ganti ke skema warna “{{theme}}”.',
+    agentSaySwitchTheme: 'Selesai: skema warna sekarang “{{theme}}”.',
+    agentReplyTour: 'Saya mulai turnya.',
+    agentReplyIncomplete:
+      'Untuk “{{command}}” saya masih perlu tahu {{missing}}. Misalnya:',
+    agentReplyUnknown:
+      'Saya belum memahami itu. Ini yang bisa saya lakukan, misalnya:',
+    agentFxVerbPoint: 'Menunjukkan',
+    agentFxVerbClick: 'Mengeklik',
+    agentFxVerbTap: 'Mengetuk',
+    agentFxVerbOpen: 'Membuka',
+    agentFxVerbType: 'Mengetik',
+    agentFxVerbWrite: 'Menulis',
+    agentFxVerbDrag: 'Menyeret',
+    agentFxGain: '+{{count}}',
+    agentFxRecapLabel: 'Apa yang baru saja terjadi?',
+    agentFxCardChapterOf: 'Bab {{index}} dari {{count}}',
+    agentFxCardYouWillSee: 'Yang akan Anda lihat',
+    agentFxCardDuration: { other: 'Sekitar {{count}} menit' },
+    agentFxCardDurationShort: 'Kurang dari satu menit',
+    agentFxOutroDone: 'Bab selesai',
+    agentFxOutroNext: 'Berikutnya: {{chapter}}',
+    agentFxSummaryTitle: 'Selesai. Ini yang baru saja Anda lihat',
+    agentFxSummarySteps: { other: '{{count}} langkah' },
+    agentFxSummaryClicks: { other: '{{count}} klik' },
+    agentFxSummarySeconds: { other: '{{count}} detik' },
+    agentHomeRecapTask: 'Tugas dibuat · {{name}} · jatuh tempo {{date}}',
+    agentBrandRecapSwitched: 'Merek diganti · {{name}}',
+    agentBrandRecapContrast: 'Kontras diperiksa',
+    agentBrandRecapRestored: 'Merek dipulihkan · {{name}}',
+    agentChapterAgentsTitle: 'Agen',
+    agentChapterAgentsSummary:
+      'Asisten penjualan: sesi dengan langkah alatnya, dan permintaan baru yang dijawab dari data Anda sendiri.',
+    agentAgentsSceneOpen: 'Buka Agen',
+    agentAgentsSceneSession: 'Sesi asisten penjualan',
+    agentAgentsSceneAsk: 'Permintaan baru',
+    agentAgentsIntro:
+      'Agen adalah rekan kerja AI dengan tugasnya sendiri. Tim penjualan Anda punya asisten yang mengenal pipeline dan penawaran.',
+    agentAgentsList:
+      'Setiap percakapan ada di sebelah kiri, termasuk yang dijalankan rutinitas semalam.',
+    agentAgentsSession:
+      'Di sini asisten penjualan mengevaluasi pipeline Desember, dengan angka dari CRM Anda, bukan firasat.',
+    agentAgentsTools:
+      'Setiap langkah dapat ditelusuri: inilah yang dicari agen sebelum menjawab.',
+    agentAgentsAsk:
+      'Sekarang permintaan baru: saya minta ia menyiapkan saya untuk panggilan dengan {{customer}}.',
+    agentAgentsSend: 'Terkirim. Jawaban muncul selagi ditulis.',
+    agentAgentsRecap: 'Permintaan dijawab · {{customer}} · dengan sumber',
+    agentAgentsDone:
+      'Status, nilai, kontak, dan langkah berikutnya dalam hitungan detik, dengan sumber untuk diperiksa. Persiapan panggilan yang tidak perlu disusun siapa pun secara manual.',
+    agentChapterRoutinesTitle: 'Rutinitas',
+    agentChapterRoutinesSummary:
+      'Rutinitas mingguan dari templat, dijalankan sekali, dengan eksekusinya di riwayat.',
+    agentRoutinesSceneOpen: 'Buka Rutinitas',
+    agentRoutinesSceneCreate: 'Buat rutinitas mingguan',
+    agentRoutinesSceneRun: 'Jalankan dan lihat eksekusinya',
+    agentRoutinesSceneList: 'Kembali ke daftar',
+    agentRoutinesIntro:
+      'Rutinitas adalah agen yang bekerja sendiri: sesuai jadwal, atau saat sesuatu terjadi di ruang kerja Anda.',
+    agentRoutinesList:
+      'Ini sudah berjalan untuk Alpenblick: ringkasan kotak masuk setiap pagi, laporan penjualan setiap Senin.',
+    agentRoutinesTemplates:
+      'Rutinitas baru dimulai dari deskripsi atau templat. Saya ambil laporan penjualan mingguan.',
+    agentRoutinesCreate:
+      'Rutinitas ini berjalan setiap Senin pukul 8. Saya beri nama sendiri lalu membuatnya.',
+    agentRoutinesRecapCreated: 'Rutinitas dibuat · {{name}} · Senin pukul 8',
+    agentRoutinesRun:
+      'Tidak perlu menunggu hari Senin: saya jalankan sekali sekarang juga.',
+    agentRoutinesRuns:
+      'Setiap eksekusi tercatat di riwayat beserta hasilnya. Dari situ Anda melihat apa yang berjalan selama Anda rapat.',
+    agentRoutinesRecapRun: 'Rutinitas dijalankan sekali · hasil di riwayat',
+    agentRoutinesDone:
+      'Rutinitas baru ada di daftar, dalam keadaan aktif. Mulai sekarang laporannya menulis dirinya sendiri.',
+    agentChapterNotifyTitle: 'Notifikasi',
+    agentChapterNotifySummary:
+      'Kotak masuk untuk semua yang menyangkut Anda: baca satu, tandai selesai, dan bisukan saluran.',
+    agentNotifySceneOpen: 'Buka kotak masuk',
+    agentNotifySceneRead: 'Baca notifikasi',
+    agentNotifySceneDone: 'Tandai selesai',
+    agentNotifySceneMute: 'Bisukan saluran',
+    agentNotifyIntro:
+      'Sebutan, balasan, email, tugas: semua yang menyangkut Anda masuk ke satu kotak masuk, bukan lima.',
+    agentNotifyList:
+      'Yang terbaru di atas. Titik menandai yang belum Anda lihat.',
+    agentNotifyRead:
+      'Satu klik membukanya di samping daftar. Anda membalas di sana dan tetap di kotak masuk.',
+    agentNotifyDone:
+      'Yang sudah ditangani keluar dari daftar: saya tandai yang teratas sebagai selesai.',
+    agentNotifyRecapDone: 'Notifikasi ditandai selesai',
+    agentNotifyCleared:
+      'Hilang, dengan Urungkan jika ternyata salah. Kotak masuk kosong berarti tidak ada yang menunggu Anda.',
+    agentNotifyMute:
+      'Tidak setiap saluran perlu perhatian Anda. Saya bisukan #{{channel}}.',
+    agentNotifyRecapMuted: '#{{channel}} dibisukan',
+    agentNotifyMuted:
+      'Saluran tetap dapat dibaca, hanya tidak lagi mengganggu. Sebutan untuk Anda tetap masuk.',
+    agentChapterTeamTitle: 'Tim dan berbagi',
+    agentChapterTeamSummary:
+      'Siapa saja di tim dan dalam peran apa, serta dokumen yang dibagikan ke saluran penjualan.',
+    agentTeamSceneMembers: 'Anggota tim',
+    agentTeamSceneRoles: 'Peran',
+    agentTeamSceneShare: 'Bagikan dokumen',
+    agentTeamIntro:
+      'Siapa boleh melihat dan mengubah apa diputuskan di satu tempat: setelan tim.',
+    agentTeamMembers:
+      'Setiap anggota dengan peran dan paketnya. Di bawahnya ada undangan yang masih terbuka, seperti untuk rekan baru.',
+    agentTeamRoles:
+      'Anggota bekerja, admin juga mengelola tim. Peran {{name}} berubah dengan satu klik; saya biarkan seperti adanya.',
+    agentTeamShareIntro:
+      'Berbagi berlaku per dokumen. Penawaran Donautal harus sampai ke seluruh tim penjualan.',
+    agentTeamShareRecipient:
+      'Orang, tim, atau saluran dapat menerimanya. Saya pilih #{{channel}}.',
+    agentTeamShareSend:
+      'Semua orang di saluran mendapat akses, dan saluran menerima pesan dengan tautannya.',
+    agentTeamRecapShared: 'Dokumen dibagikan · #{{channel}}',
+    agentTeamDone:
+      'Sudah dibagikan. Tidak ada lampiran yang beredar, dan hanya ada satu versi yang dikerjakan semua orang.',
+    agentChapterWorldTitle: 'Ubah dunia demo',
+    agentChapterWorldSummary:
+      'Kontrol demo: dunia dalam bahasa lain, orientasi sebagai rekan baru, dan reset.',
+    agentWorldSceneControls: 'Kontrol demo',
+    agentWorldSceneOnboarding: 'Mulai orientasi',
+    agentWorldSceneReset: 'Reset demo',
+    agentWorldIntro:
+      'Ruang kerja ini adalah dunia demo yang bebas Anda ubah. Kontrolnya selalu ada di sini.',
+    agentWorldLanguage:
+      'Setiap bahasa punya dunianya sendiri: yang Jerman dengan data berbahasa Jerman, yang Inggris dengan data berbahasa Inggris.',
+    agentWorldOnboarding:
+      'Ini memulai orientasi yang sebenarnya sebagai Clara, rekan baru di hari pertamanya. Satu klik, dan Anda melihat apa yang dilihat karyawan baru.',
+    agentWorldReset:
+      'Semua yang Anda dan saya ubah tetap ada di browser ini. Reset mengembalikan dunia aslinya.',
+    agentWorldConfirm:
+      'Demo bertanya dulu sebelum menghapus apa pun. Saya batalkan: perubahan Anda tetap ada.',
+    agentWorldDone:
+      'Saat Anda ingin mulai dari awal, konfirmasikan di sini. Demo dimuat ulang dengan data aslinya.',
+    agentCommandAgentRequest: 'Mulai permintaan agen',
+    agentExampleAgentRequest:
+      'Mulai permintaan agen: Bagaimana kondisi pipeline kita?',
+    agentParamAgentRequest: 'permintaan setelah titik dua',
+    agentReplyAgentRequest: 'Saya bertanya kepada agen: “{{text}}”.',
+    agentSayAgentRequest:
+      'Itulah jawabannya, beserta langkah-langkah yang diambil agen untuk sampai ke sana.',
+    agentCommandCreateRoutine: 'Buat rutinitas',
+    agentExampleCreateRoutine: 'Buat rutinitas: Monthly KPIs',
+    agentParamRoutineTemplate: 'templat mana',
+    agentReplyCreateRoutine:
+      'Saya buat rutinitas “{{template}}” dari templatnya.',
+    agentSayRoutineCreated:
+      '“{{template}}” sudah dibuat dan aktif. Inilah waktu jalannya.',
+    agentCommandShareDocument: 'Bagikan dokumen',
+    agentExampleShareDocument: 'Bagikan dokumen Q1 2027 OKRs ke saluran sales',
+    agentParamShareDocument: 'dokumen mana',
+    agentParamShareChannel: 'saluran mana',
+    agentReplyShareDocument: 'Saya bagikan “{{document}}” ke #{{channel}}.',
+    agentSayShared:
+      'Dibagikan ke #{{channel}}. Saluran menerima pesan dengan tautannya.',
+    agentCommandShowNotifications: 'Tampilkan yang baru',
+    agentExampleShowNotifications: 'Tampilkan notifikasi saya',
+    agentReplyShowNotifications:
+      'Saya buka notifikasi Anda dan menampilkan yang belum dibaca.',
+    agentSayNotifications:
+      'Inilah yang belum Anda lihat, yang terbaru lebih dulu.',
+    agentChapterDatabasesTitle: 'Database',
+    agentChapterDatabasesSummary:
+      'Database lamaran: ditemukan di Drive, satu pelamar baru, satu sel diubah, dan baris yang sama sebagai papan.',
+    agentDatabasesSceneOpen: 'Temukan database',
+    agentDatabasesSceneAdd: 'Tambahkan catatan',
+    agentDatabasesSceneEdit: 'Ubah sel',
+    agentDatabasesSceneView: 'Tampilan lain',
+    agentDatabasesIntro:
+      'Database menyimpan catatan dengan bidang bertipe, seperti tabel yang tahu apa itu tanggal atau penilaian. Lamaran disimpan dalam satu database.',
+    agentDatabasesListed:
+      'Database ada di Drive, di sini di bawah Dibagikan dengan saya. Ini yang berisi lamaran.',
+    agentDatabasesGrid:
+      'Satu baris per pelamar, satu kolom per bidang. Kolomnya bertipe: tahap dipilih dari daftar, penilaian berupa angka.',
+    agentDatabasesAdd:
+      'Ada pelamar baru: {{name}}. Catatan baru dimulai dengan nama.',
+    agentDatabasesFields:
+      'Bidang lainnya dipilih dari daftarnya, jadi tidak ada yang mengetik tahap dengan tiga ejaan berbeda.',
+    agentDatabasesRecapAdded: '{{name}} · {{position}} · {{phase}}',
+    agentDatabasesEdit:
+      'Panggilan pertama berjalan baik. {{name}} lanjut ke Screening, dan wawancaranya mendapat penilaian.',
+    agentDatabasesRecapEdited: '{{name}} · Screening · penilaian 4',
+    agentDatabasesSaved:
+      'Setiap sel tersimpan begitu ditinggalkan. Tidak ada tombol Simpan, dan rekan kerja langsung melihat perubahannya.',
+    agentDatabasesView:
+      'Catatan yang sama bisa dilihat dengan cara lain. Tampilan Pipeline mengelompokkannya menurut tahap.',
+    agentDatabasesBoard:
+      'Ini {{name}}, di kolom tahapnya. Memindahkan kartu juga mengubah tahap di tabel.',
+    agentDatabasesDone:
+      'Kembali ke tabel. Satu sumber kebenaran, ditampilkan sebagai tabel, papan, atau linimasa.',
+    agentCommandAddDatabaseRow: 'Tambahkan baris ke database',
+    agentExampleAddDatabaseRow:
+      'Tambahkan baris ke database Applications: Anna Berger',
+    agentParamDatabase: 'database mana',
+    agentParamDatabaseRow: 'nama baris setelah titik dua',
+    agentReplyAddDatabaseRow:
+      'Saya tambahkan “{{name}}” ke database {{database}}.',
+    agentSayAddDatabaseRow:
+      '“{{name}}” adalah baris baru di {{database}}. Sudah tersimpan.',
+    liveEventsDescription:
+      'Yang terjadi saat Anda presentasi: rekan menulis, email masuk, tugas ditugaskan.',
+    liveMessage: 'Sophie menulis di #vertrieb',
+    liveEmail: 'Donautal Logistik membalas lewat email',
+    liveTask: 'Max memberi Anda tugas',
+    liveAll: 'Ketiganya, satu per satu',
+    liveUnavailable: 'Belum tersedia di demo ini',
+    liveRunning: 'Memutar…',
+    livePlayed: 'Peristiwa langsung diputar',
+    liveFailed: 'Peristiwa langsung tidak dapat diputar',
+    liveView: 'Lihat',
+    aboutTitle: 'Tentang demo ini',
+    aboutIntro:
+      'Demo ini menampilkan Macro sebagai ruang kerja Alpenblick Software GmbH, perusahaan fiktif dari Wina. Semuanya berjalan di browser ini: backend demo bawaan menjawab setiap permintaan dengan data rekaan, dan tidak ada yang keluar dari halaman.',
+    aboutTabOverview: 'Ikhtisar',
+    aboutTabPullRequests: 'Pull request',
+    aboutTabFlags: 'Feature flag',
+    aboutVersion: 'Versi aplikasi',
+    aboutUpstream: 'Upstream',
+    aboutUpstreamValue: '{{repo}} main di {{commit}}, {{date}}',
+    aboutPullRequests: 'Pull request yang diintegrasikan',
+    aboutPullRequestsValue: {
+      other: '{{count}} dari {{total}} pull request upstream yang terbuka',
+    },
+    aboutPullRequestsBreakdown:
+      '{{scripted}} diterapkan apa adanya, {{resolved}} dengan konflik yang diselesaikan, {{skipped}} dilewati',
+    aboutPending: 'Tertunda',
+    aboutPullRequestsPending:
+      'Daftar pull request tidak tersedia saat versi ini dibuat.',
+    aboutFlags: 'Feature flag',
+    aboutFlagsValue: { other: '{{on}} dari {{count}} aktif' },
+    aboutStorage: 'Disimpan di',
+    aboutStorageIndexedDb: 'IndexedDB di browser ini',
+    aboutStorageLocal: 'Penyimpanan lokal di browser ini',
+    aboutStorageMemory: 'Hanya di memori, hilang saat dimuat ulang',
+    aboutBackend: 'Backend demo',
+    aboutBackendValue: { other: '{{count}} rute, {{gaps}} celah terbuka' },
+    aboutContent: 'Konten',
+    aboutContentGerman: 'Jerman',
+    aboutContentEnglish: 'Inggris',
+    aboutFiction:
+      'Semua perusahaan, orang, dan angka adalah rekaan. Catatan tentang GDPR dan hukum lainnya adalah teks demo, bukan nasihat hukum.',
+    aboutIntegrated: 'Diintegrasikan',
+    aboutSkipped: 'Dilewati',
+    aboutStatusScripted: 'Diterapkan',
+    aboutStatusResolved: 'Konflik diselesaikan',
+    aboutStatusSkipped: 'Dilewati',
+    aboutFlagsFilter: 'Filter flag',
+    aboutFlagsNote:
+      'Build demo menentukan setiap flag tanpa PostHog: nama yang diawali enable aktif, nama yang diawali disable nonaktif, dengan beberapa pengecualian yang terdokumentasi.',
+    aboutFlagOn: 'Aktif',
+    aboutFlagOff: 'Nonaktif',
+    aboutNoFlags: 'Tidak ada flag yang cocok',
+    voiceStart: 'Mulai input suara',
+    voiceStop: 'Hentikan input suara',
+    voiceLoadingLabel: 'Memuat model ucapan',
+    voiceLoading: 'Memuat model ucapan… {{percent}} %',
+    voiceListening: 'Mendengarkan…',
+    voiceHearing: 'Mendengar Anda…',
+    voiceLocalNote:
+      'Ucapan dikenali di browser ini. Tidak ada audio yang keluar dari halaman.',
+    voiceTranscript: 'Transkrip',
+    voiceChooseFolder: 'Pilih folder model…',
+    voiceUnsupported:
+      'Browser ini tidak dapat merekam dan mengenali ucapan secara lokal.',
+    voiceNoModel:
+      'Model ucapan belum ada di perangkat ini. Pilih folder model.',
+    voiceIncompleteModel:
+      'Folder model tidak memiliki semua file model ucapan. Pilih folder yang lengkap.',
+    voiceMicrophoneDenied:
+      'Mikrofon tidak diizinkan. Izinkan di browser lalu coba lagi.',
+    voiceNoMicrophone: 'Mikrofon tidak ditemukan.',
+    voiceLoadFailed: 'Model ucapan tidak dapat dijalankan.',
+    voiceEngineFailed: 'Input suara berhenti karena terjadi kesalahan.',
+    voiceLanguage: 'Bahasa',
+    voiceLanguageAuto: 'Jerman atau Inggris',
+    voiceLanguageGerman: 'Jerman',
+    voiceLanguageEnglish: 'Inggris',
+    voiceModel: 'Model',
+    voiceModelFast: 'Cepat',
+    voiceModelAccurate: 'Akurat',
+    voiceNarration: 'Bacakan jawaban',
+    voiceNarrationUnavailable:
+      'Tidak ada suara yang terpasang di perangkat ini.',
+    webmcpTitle: 'WebMCP',
+    webmcpAvailable: {
+      other:
+        'Browser ini menawarkan WebMCP. {{count}} alat terdaftar untuk agen AI.',
+    },
+    agentChapterMailTitle: 'Email',
+    agentChapterMailSummary:
+      'Kotak masuk yang diurutkan menurut kepentingan, utas pelanggan, balasan singkat yang ditulis dan dikirim, dan utas di Terkirim.',
+    agentMailSceneInbox: 'Kotak masuk',
+    agentMailSceneRead: 'Baca utas pelanggan',
+    agentMailSceneReply: 'Tulis dan kirim balasan',
+    agentMailSceneSent: 'Balasan di Terkirim',
+    agentMailIntro:
+      'Email berada di ruang kerja yang sama dengan semua hal lain, jadi permintaan pelanggan tidak perlu disalin ke mana pun.',
+    agentMailInbox:
+      'Kotak masuk diurutkan menurut kepentingan: permintaan pelanggan yang perlu dijawab muncul lebih dulu, buletin dan notifikasi menunggu di bawah.',
+    agentMailOpen:
+      'Proposal untuk {{company}} punya pesan baru. Saya buka utasnya.',
+    agentMailThread:
+      'Seluruh percakapan di satu tempat: proposal kita, pertanyaan-pertanyaan, dan permintaan terbaru dari bagian pengadaan.',
+    agentMailReply: 'Saya membalas {{name}} dengan singkat.',
+    agentMailSend: 'Dibaca sekali, lalu dikirim. Saya kirim balasannya.',
+    agentMailSent: 'Terkirim. Utas selesai dan sudah keluar dari kotak masuk.',
+    agentMailDone:
+      'Di Terkirim, utasnya lengkap dengan balasan. Tidak ada yang disalin dan tidak ada lampiran yang beredar.',
+    agentMailRecapSent: 'Balasan dikirim ke {{name}} · {{subject}}',
+    agentChapterChannelsTitle: 'Saluran',
+    agentChapterChannelsSummary:
+      'Saluran penjualan: baca pertanyaan terbuka, jawab, beri reaksi jempol, dan balas di utas.',
+    agentChannelsSceneOpen: 'Temukan saluran penjualan',
+    agentChannelsSceneRead: 'Baca pertanyaan terbuka',
+    agentChannelsScenePost: 'Kirim pesan',
+    agentChannelsSceneReact: 'Beri reaksi pada pesan',
+    agentChannelsSceneThread: 'Jawab di utas',
+    agentChannelsIntro:
+      'Saluran menggantikan email internal yang bolak-balik. Semua tentang satu topik ada di satu tempat yang bisa dibaca seluruh tim.',
+    agentChannelsList:
+      'Saluran “{{channel}}” adalah tempat tim penjualan dan customer success berkoordinasi. Saya membukanya.',
+    agentChannelsQuestion:
+      'Seorang rekan menunggu keputusan di sini. Karena ditulis di saluran, tidak ada yang perlu bertanya dua kali.',
+    agentChannelsPost:
+      'Saya sampaikan keputusannya dalam dua kalimat, di saluran yang sama.',
+    agentChannelsSend:
+      'Enter mengirim pesan, sama seperti di aplikasi chat mana pun.',
+    agentChannelsPosted:
+      'Jawabannya terlihat oleh semua anggota saluran, sekarang dan nanti.',
+    agentChannelsRecapPosted: 'Pesan dikirim di #{{channel}}',
+    agentChannelsReact:
+      'Untuk konfirmasi singkat, reaksi sudah cukup. Saya arahkan ke pertanyaannya.',
+    agentChannelsReacted:
+      'Satu klik, alih-alih pesan tersendiri, menjaga saluran tetap tenang.',
+    agentChannelsRecapReacted: 'Memberi reaksi jempol',
+    agentChannelsThread:
+      'Detail yang hanya menyangkut beberapa orang sebaiknya di utas. Saya buka utas tentang janji demo.',
+    agentChannelsThreadReply:
+      'Jawaban saya masuk ke utas, bukan ke saluran utama.',
+    agentChannelsThreadDone:
+      'Utas menyatukan diskusi janji temu, dan saluran tetap rapi.',
+    agentChannelsRecapThread: 'Membalas di utas',
+    agentChapterCalendarTitle: 'Kalender',
+    agentChapterCalendarSummary:
+      'Rapat dengan kontak pelanggan minggu depan: buat acara dengan tamu dan temukan di tampilan minggu.',
+    agentCalendarSceneOpen: 'Minggu ini sekilas',
+    agentCalendarSceneCreate: 'Buat acara',
+    agentCalendarSceneShow: 'Temukan di tampilan minggu',
+    agentCalendarIntro:
+      'Kalender berada di samping email dan tugas. Rapat pelanggan dibuat di tempat yang sama dengan penawarannya.',
+    agentCalendarWeek:
+      'Ini minggu berjalan. Yang belum ada untuk minggu depan adalah rapat tentang penawaran.',
+    agentCalendarNew: 'Saya buat acara baru.',
+    agentCalendarTitle:
+      'Judulnya menyebut pelanggan dan keperluannya, sehingga semua orang di tim langsung paham.',
+    agentCalendarWhen:
+      '{{day}}, mulai {{time}}: saya memilih hari dan jam seperti yang Anda lakukan di formulir acara.',
+    agentCalendarGuest:
+      '{{name}} diundang lewat email dan melihat janji temu di kalendernya sendiri. Alamatnya diambil dari email terakhir pelanggan.',
+    agentCalendarCreate: 'Satu klik pada Buat acara mengirimkan undangan.',
+    agentCalendarCreated: 'Acara tersimpan dan undangan sedang dikirim.',
+    agentCalendarShow:
+      'Untuk memeriksanya, saya pindah ke minggu depan. Acaranya ada di kisi.',
+    agentCalendarDone:
+      'Tidak ada yang perlu disalin ke alat kedua: janji temu, tamu, dan utas pelanggan tetap bersama.',
+    agentCalendarRecap: 'Acara dibuat · {{title}} · {{day}}',
+    agentReplayRecap:
+      'Dari eksekusi sebelumnya, tidak dibuat dua kali · {{item}}',
+    agentCalendarAgain:
+      'Rapat ini sudah ada di kalender untuk {{day}} dari eksekusi sebelumnya. Saya tidak membuatnya dua kali.',
+    agentChannelsPostAgain:
+      'Jawaban saya sudah ada di saluran dari eksekusi sebelumnya. Saya tidak mengirimnya dua kali.',
+    agentChannelsReactAgain:
+      'Jempol saya sudah ada di pesan itu dari eksekusi sebelumnya. Tombol yang sama akan menariknya kembali, jadi saya biarkan.',
+    agentChannelsThreadAgain:
+      'Utas ini sudah berisi balasan saya dari eksekusi sebelumnya. Saya cukupkan di situ.',
+    agentRoutinesAgain:
+      '“{{name}}” sudah ada dari eksekusi sebelumnya. Saya tidak membuat yang kedua: saya buka dan jalankan lagi.',
+    agentTeamShareAgain:
+      '#{{channel}} sudah menerima dokumen ini di eksekusi sebelumnya: ini pesannya dengan tautan. Saya tidak membagikan apa pun dua kali.',
+    agentDocsWriteAgain:
+      'Baris ini sudah ada di dokumen dari eksekusi sebelumnya. Saya tidak menulisnya dua kali.',
+    agentDocsCommentAgain:
+      'Komentar saya sudah ada di diskusi dari eksekusi sebelumnya. Saya tidak mengirimnya dua kali.',
+    agentMailReplyAgain:
+      '{{name}} sudah menerima balasan saya dari eksekusi sebelumnya. Saya tidak mengirimnya dua kali.',
+    agentHomeCreateAgain:
+      'Tugas ini sudah ada di daftar dari eksekusi sebelumnya. Saya tidak membuatnya dua kali.',
+    agentCrmNoteAgain:
+      'Catatan saya sudah ada pada pelanggan dari eksekusi sebelumnya. Saya tidak menulisnya dua kali.',
+    agentAgentsAskAgain:
+      'Asisten sudah menjawab permintaan tentang {{customer}} ini di eksekusi sebelumnya. Saya tidak bertanya dua kali: ini jawabannya.',
+    fintaroBookAgain:
+      '“{{title}}” sudah ada di kalender dari eksekusi sebelumnya. Saya tidak memesannya dua kali.',
+    fintaroOfferAgain:
+      '{{company}} sudah menerima penawaran saya dari eksekusi sebelumnya. Saya tidak mengirimnya dua kali.',
+    agentChapterAiTitle: 'Asisten AI',
+    agentChapterAiSummary:
+      'Tanyakan kepada asisten tentang notulen jour fixe dan saksikan ringkasannya mengalir masuk.',
+    agentAiSceneOpen: 'Buka notulen',
+    agentAiSceneAsk: 'Tanya asisten',
+    agentAiSceneAnswer: 'Jawaban yang mengalir',
+    agentAiIntro:
+      'Asisten mengenal dokumen, email, dan janji temu Anda. Alih-alih membaca notulen sendiri, saya biarkan ia menyebutkan poin-poin pentingnya.',
+    agentAiOpen: 'Saya buka “{{name}}”.',
+    agentAiAsk:
+      'Tombol Tanya di kepala dokumen memulai percakapan. Dokumen langsung dilampirkan sebagai sumber.',
+    agentAiPrompt: 'Pertanyaan saya: ringkasan dalam tiga kalimat.',
+    agentAiSend: 'Saya kirim pertanyaannya.',
+    agentAiStreaming:
+      'Jawaban datang kata demi kata. Asisten membaca dokumen, menunjukkan apa yang dibacanya, dan menyebutkan sumbernya di akhir.',
+    agentAiDone:
+      'Hal yang masih terbuka dan penanggung jawabnya tercantum tepat di bawah, jadi tindak lanjut rapat hampir tidak makan waktu.',
+    agentAiRecap: 'Ringkasan dibuat · {{name}}',
+    agentCommandReplyMail: 'Balas email pelanggan',
+    agentExampleReplyMail: 'Balas email dari Donautal',
+    agentParamReplyCompany: 'Pelanggan mana yang menulis?',
+    agentParamReplyText: 'Apa isi balasannya?',
+    agentReplyReplyMail:
+      'Saya buka email dari {{company}}, menulis balasan singkat, lalu mengirimnya.',
+    agentSayReplyMailRead:
+      'Ini utas terbaru dari {{company}}. Saya membalasnya langsung di sini.',
+    agentSayReplyMailDone:
+      'Balasan untuk {{name}} sudah dikirim dan utasnya ada di Terkirim.',
+    agentCommandPostChannel: 'Kirim pesan di saluran',
+    agentExamplePostChannel:
+      'Kirim di saluran penjualan: penawaran sudah dikirim',
+    agentParamPostChannel: 'Saluran mana?',
+    agentParamPostText: 'Apa isi pesannya?',
+    agentReplyPostChannel: 'Saya kirim “{{text}}” di #{{channel}}.',
+    agentSayPostChannel:
+      'Pesannya ada di #{{channel}}, terlihat oleh semua anggota saluran.',
+    agentCommandCreateEvent: 'Buat acara',
+    agentExampleCreateEvent: 'Buat acara dengan Donautal minggu depan',
+    agentParamEventGuest: 'Pelanggan mana yang diundang?',
+    agentParamEventDate: 'Pada hari apa?',
+    agentParamEventTitle: 'Apa nama acaranya?',
+    agentReplyCreateEvent:
+      'Saya buat acara untuk {{day}} pukul 10.00 dan menampilkannya di kalender.',
+    agentSayCreateEvent:
+      'Acara untuk {{day}} sudah dibuat dan undangannya terkirim.',
+    agentCommandAskAi: 'Tanya asisten AI',
+    agentExampleAskAi: 'Minta AI merangkum notulen jour fixe',
+    agentParamAiDocument: 'Tentang dokumen mana?',
+    agentParamAiQuestion: 'Apa yang harus dijawab asisten?',
+    agentReplyAskAi:
+      'Saya buka “{{name}}” dan bertanya kepada asisten tentangnya.',
+    agentSayAskAi: 'Itulah jawaban asisten, dengan sumbernya disebut di akhir.',
+    webmcpUnavailable: {
+      other:
+        'Browser ini belum punya WebMCP. {{count}} alat tetap berjalan di inspektur alat.',
+    },
+    webmcpSomeRefused: { other: 'Browser menolak {{count}} alat.' },
+    webmcpOpenInspector: 'Inspektur alat',
+    webmcpOpenInspectorDescription:
+      'Lihat apa yang bisa dilakukan agen AI di sini, dan jalankan sendiri sebuah alat',
+    webmcpInspectorTitle: 'Alat WebMCP',
+    webmcpInspectorDescription:
+      'Apa yang ditawarkan halaman ini kepada agen AI di browser: alat yang membaca ruang kerja dan alat yang dijalankan agen langsung di layar. Jalankan salah satunya untuk melihat apa yang diterima agen.',
+    webmcpTabTools: 'Alat',
+    webmcpTabCalls: 'Panggilan',
+    webmcpTabHowTo: 'Aktifkan di Chrome',
+    webmcpKindRead: 'Membaca',
+    webmcpKindAction: 'Bertindak',
+    webmcpConfirms: 'Bertanya dulu',
+    webmcpSchema: 'Skema input',
+    webmcpArguments: 'Argumen (JSON)',
+    webmcpInvalidJson:
+      'Argumen harus berupa objek JSON, misalnya {"query": "Donautal"}.',
+    webmcpRun: 'Jalankan alat',
+    webmcpRunning: 'Menjalankan…',
+    webmcpResult: 'Hasil',
+    webmcpResultFailed: 'Hasil (tidak selesai)',
+    webmcpNoCalls: 'Belum ada alat yang dipanggil.',
+    webmcpCallFromAgent: 'Agen browser',
+    webmcpCallFromInspector: 'Inspektur',
+    webmcpStatusRunning: 'Berjalan',
+    webmcpStatusDone: 'Selesai',
+    webmcpStatusFailed: 'Tidak selesai',
+    webmcpHowToIntro:
+      'WebMCP adalah usulan standar web: halaman menawarkan alat, dan agen AI di browser memanggilnya alih-alih menebak-nebak jalannya di layar. Chrome mendukungnya sejak versi 149 dan Edge sejak versi 150, dalam origin trial dan di balik flag. Firefox dan Safari belum mendukungnya.',
+    webmcpHowToStep1: 'Di Chrome, buka chrome://flags/#enable-webmcp-testing.',
+    webmcpHowToStep2: 'Setel flag ke Enabled lalu mulai ulang Chrome.',
+    webmcpHowToStep3:
+      'Muat ulang halaman ini. Kontrol demo lalu menunjukkan berapa banyak alat yang terdaftar.',
+    webmcpHowToStep4:
+      'Buka DevTools, lalu Application, lalu WebMCP untuk melihat alat dan menjalankannya, atau biarkan agen di browser menggunakannya.',
+    webmcpHowToNote:
+      'Alat ini hanya membaca dan mengubah data demo di browser ini. Tidak ada yang keluar dari halaman.',
+    webmcpConfirmTitle: 'Izinkan agen AI melakukan ini?',
+    webmcpConfirmBody: 'Agen AI meminta halaman ini untuk: {{action}}',
+    webmcpConfirmDemoNote:
+      'Hanya data demo: tidak ada yang benar-benar dikirim.',
+    webmcpConfirmAllow: 'Izinkan',
+    webmcpConfirmDecline: 'Tolak',
+    fintaroRole: 'Pekerja magang AI',
+    fintaroAiLabel: 'AI',
+    fintaroPanelDescription:
+      '{{name}} adalah pekerja magang AI yang sedang dilatih. Beri tahu apa yang harus ditunjukkan atau dilakukan, atau tunjukkan sebuah tugas sekali di bawah dan ia mengulanginya dengan kursornya sendiri. Semuanya berjalan offline di browser ini.',
+    fintaroCursorTag: '{{name}} · AI',
+    fintaroPhraseGreeting:
+      'Halo, saya {{name}}, pekerja magang AI. Tunjukkan sebuah tugas sekali dan saya akan mengulanginya. Saya hanya bekerja dengan data demo di browser ini.',
+    fintaroPhraseLearning:
+      'Saya memperhatikan. Tunjukkan tugasnya sekali, langkah demi langkah.',
+    fintaroPhraseMyTurn:
+      'Sekarang giliran saya: saya mengulangi yang sudah saya pelajari.',
+    fintaroPhraseLearned:
+      'Sudah dipelajari. {{name}} sekarang bisa mengulangi tugas ini.',
+    fintaroPhraseDone:
+      'Selesai. Mohon periksa pekerjaan saya: saya AI dan masih belajar.',
+    fintaroPhraseStuck:
+      'Saya tersangkut di langkah ini. Mohon tunjukkan sekali lagi.',
+    fintaroTrainTitle: 'Latih {{name}}',
+    fintaroTrainDescription:
+      'Tunjukkan sebuah tugas sekali di aplikasi. {{name}} memperhatikan klik dan ketikan Anda, lalu mengulanginya dengan kursornya sendiri. Pelajarannya tetap di browser ini.',
+    fintaroTrainNameLabel: 'Apa yang Anda ajarkan?',
+    fintaroTrainNamePlaceholder: 'Misalnya: tulis penawaran',
+    fintaroTrainStart: 'Mulai tunjukkan',
+    fintaroTrainDefaultName: 'Tugas {{number}}',
+    fintaroTrainLessons: 'Yang sudah dipelajari {{name}}',
+    fintaroTrainNone:
+      'Belum ada. Mulailah dengan tugas singkat berisi tiga sampai enam langkah.',
+    fintaroTrainSteps: { other: '{{count}} langkah' },
+    fintaroTrainReplay: 'Ulangi',
+    fintaroTrainReplayLabel: 'Biarkan {{name}} mengulangi “{{lesson}}”',
+    fintaroTrainForget: 'Lupakan',
+    fintaroTrainForgetLabel: 'Buat {{name}} melupakan “{{lesson}}”',
+    fintaroTrainSkipped: {
+      other: '{{count}} tindakan tidak dapat dipelajari dan dilewati.',
+    },
+    fintaroRecorderLabel: '{{name}} sedang memperhatikan',
+    fintaroRecorderSteps: { other: '{{count}} langkah terlihat' },
+    fintaroRecorderDone: 'Selesai',
+    fintaroRecorderCancel: 'Batal',
+    fintaroReplayTitle: 'Mengulangi: {{lesson}}',
+    fintaroReplayIntro:
+      'Saya mengulangi “{{lesson}}” seperti yang Anda tunjukkan.',
+    fintaroReplayClick: 'Saya klik “{{name}}”.',
+    fintaroReplayType: 'Saya ketik: {{text}}',
+    fintaroReplayPress: 'Saya tekan {{key}}.',
+    fintaroReplayGo: 'Saya kembali ke titik awal.',
+    fintaroReplayDone: { other: '{{count}} langkah diulang.' },
+    fintaroChapterOfferTitle: 'Fintaro belajar: menulis penawaran',
+    fintaroChapterOfferSummary:
+      'Pekerja magang AI melihat penawaran yang Anda tulis dan menulis penawaran berikutnya dari blok teks yang sudah disiapkan.',
+    fintaroOfferSceneMeet: 'Kenali pekerja magang AI',
+    fintaroOfferSceneShow: 'Contoh dari Anda',
+    fintaroOfferSceneWrite: 'Fintaro menulis penawaran',
+    fintaroOfferSceneCheck: 'Periksa hasilnya',
+    fintaroOfferMeet:
+      'Bayangkan seorang pemagang: Anda menunjukkan tugas sekali, {{name}} mengulanginya, Anda memeriksanya. Kita mulai dengan penawaran.',
+    fintaroOfferShow:
+      'Beginilah Anda menulis penawaran untuk {{company}}: salam, item beserta harganya, dan ketentuannya.',
+    fintaroOfferShown: 'Saya sudah melihat strukturnya dan mengingatnya.',
+    fintaroOfferWrite: 'Penawaran berikutnya untuk {{company}}.',
+    fintaroOfferBlocks:
+      'Saya memakai blok teks yang sudah disiapkan dan harga dari pipeline. Model AI lokal, jika Anda memuatnya, bisa merangkai kata lebih bebas.',
+    fintaroOfferSend:
+      'Saya kirim sekarang. Lain kali Anda masih bisa mengubah kata-katanya.',
+    fintaroOfferGreeting: 'Halo {{name}},',
+    fintaroOfferBody:
+      'terima kasih atas waktu Anda. Sesuai kesepakatan, berikut penawaran kami untuk {{company}}: paket tahunan untuk perencanaan lapangan dan pemeliharaan, 70 pengguna dalam paket Business, {{price}} neto per tahun.',
+    fintaroOfferTerms:
+      'Masa kontrak 36 bulan, berlaku hingga 18 Desember 2026. Dengan senang hati kami menjelaskan penawaran ini dalam panggilan.',
+    fintaroOfferRecap: 'Penawaran dikirim · {{company}} · {{price}} per tahun',
+    fintaroOfferChecked: 'Penawaran ada di utas dan di Terkirim.',
+    fintaroChapterMailTitle: 'Fintaro belajar: merapikan kotak masuk',
+    fintaroChapterMailSummary:
+      'Anda menyingkirkan satu email rutin, pekerja magang AI mengulanginya dan menyisakan email pelanggan untuk Anda.',
+    fintaroMailSceneMeet: 'Kotak masuk',
+    fintaroMailSceneShow: 'Contoh dari Anda',
+    fintaroMailSceneRepeat: 'Fintaro merapikan',
+    fintaroMailSceneCheck: 'Periksa hasilnya',
+    fintaroMailMeet:
+      '{{name}} belajar menjaga kotak masuk Anda tetap rapi. Pertama, lihat kotak masuknya.',
+    fintaroMailSignal:
+      '“{{tab}}” menampilkan email dari orang yang menunggu jawaban. Di antaranya ada notifikasi yang tidak perlu dijawab siapa pun.',
+    fintaroMailShow:
+      'Anda menyingkirkan email rutin. Yang ini “{{subject}}”: tidak perlu dijawab, jadi Anda menandainya selesai.',
+    fintaroMailShown:
+      'Ditandai selesai. Saya memperhatikan jenis email apa itu.',
+    fintaroMailRepeat:
+      'Jenis email yang sama: “{{subject}}”. Saya tandai selesai. Email pelanggan tidak disentuh.',
+    fintaroMailRecap: { other: '{{count}} email rutin disingkirkan' },
+    fintaroMailChecked:
+      'Email rutin sudah tersingkir, email pelanggan menunggu Anda.',
+    fintaroMailTidy:
+      'Tidak ada lagi email rutin yang perlu dirapikan. Kotak masuk sudah rapi.',
+    fintaroChapterBookTitle: 'Fintaro belajar: memesan rapat',
+    fintaroChapterBookSummary:
+      'Pekerja magang AI membaca rapat apa yang diminta pelanggan dan memesannya di kalender.',
+    fintaroBookSceneRead: 'Baca permintaannya',
+    fintaroBookSceneBook: 'Fintaro memesan',
+    fintaroBookSceneCheck: 'Periksa hasilnya',
+    fintaroBookMeet:
+      '{{name}} belajar memesan rapat. Pertama ia membaca apa yang diminta pelanggan.',
+    fintaroBookRead:
+      '{{company}} ingin sebuah presentasi. Saya catat dan memesannya di kalender.',
+    fintaroBookDo:
+      'Saya buat acara “{{title}}” dengan dialog milik kalender itu sendiri.',
+    fintaroBookDetails:
+      'Kalender mengisi sisanya. Anda masih bisa memindahkan waktunya nanti.',
+    fintaroBookRecap: 'Rapat dipesan · {{title}}',
+    fintaroBookChecked: 'Rapat sudah ada di kalender.',
+    fintaroCommandIntroduce: 'Perkenalkan pekerja magang AI',
+    fintaroCommandTrain: 'Jelaskan cara melatih pekerja magang AI',
+    fintaroCommandReplay: 'Ulangi tugas yang sudah dipelajari',
+    fintaroCommandOffer: 'Biarkan pekerja magang AI menulis penawaran',
+    fintaroCommandInbox: 'Biarkan pekerja magang AI merapikan kotak masuk',
+    fintaroCommandBooking: 'Biarkan pekerja magang AI memesan rapat',
+    fintaroExampleIntroduce: 'Siapa kamu?',
+    fintaroExampleTrain: 'Bagaimana cara melatih Fintaro?',
+    fintaroExampleReplay: 'Fintaro, ulangi yang saya tunjukkan',
+    fintaroExampleOffer: 'Fintaro, tulis penawaran',
+    fintaroExampleInbox: 'Fintaro, rapikan kotak masuk saya',
+    fintaroExampleBooking: 'Fintaro, pesan rapat',
+    fintaroParamLesson: 'Tugas yang dipelajari',
+    fintaroReplyIntroduce: 'Saya pekerja magang AI. Begini cara saya bekerja.',
+    fintaroReplyTrain:
+      'Buka panel Agen langsung dan mulai “Latih {{name}}” di sana: tunjukkan sebuah tugas sekali, lalu saya mengulanginya.',
+    fintaroReplyReplay: 'Saya ulangi “{{lesson}}”.',
+    fintaroReplyNoLesson:
+      '{{name}} belum mempelajari tugas apa pun. Mulai “Latih {{name}}” di panel Agen langsung dan tunjukkan satu tugas.',
+    fintaroReplyChapter: 'Dengan senang hati: {{chapter}}.',
+    agentChapterKeysTitle: 'Pintasan keyboard',
+    agentChapterKeysSummary:
+      'Pintasan terpenting aplikasi, ditekan satu per satu: mencari dan membuat, berpindah, mengatur tampilan.',
+    agentKeysSceneFind: 'Cari dan buat',
+    agentKeysSceneNavigate: 'Berpindah',
+    agentKeysSceneView: 'Atur tampilan',
+    agentKeysIntro:
+      'Ini pintasan bawaan aplikasi. Saya menekan masing-masing sungguhan, agar Anda melihat fungsinya.',
+    agentKeysIntroTouch:
+      'Ponsel tidak punya keyboard, jadi saya hanya menunjukkan tombolnya. Di komputer cara kerjanya seperti ini.',
+    agentKeysNavigate:
+      'Tekan G, lalu satu huruf, dan Anda melompat ke bagian aplikasi.',
+    agentKeysView:
+      'Beberapa lagi untuk tampilannya: navigasi, daftar pintasan, setelan, dan panel kedua.',
+    agentKeysRecap: { other: '{{count}} pintasan ditunjukkan' },
+    agentKeysDone:
+      'Itu daftarnya. Ucapkan “Latih pintasan” dan sekarang giliran Anda.',
+    agentKeysDoneTouch: 'Latihan butuh keyboard: coba di komputer.',
+    keysAgentKeysLabel: 'Pintasan',
+    keysThen: 'lalu',
+    keysShowCommandMenu:
+      'Menu perintah menemukan apa saja dan menjalankan perintah apa pun dari satu tempat.',
+    keysShowSearch: 'Ini membuka pencarian di seluruh ruang kerja.',
+    keysShowCreate:
+      'Ini membuka menu untuk membuat sesuatu yang baru: tugas, dokumen, email.',
+    keysShowGoHome: 'Dan kembali ke Beranda.',
+    keysShowGoTasks: 'Langsung ke Tugas.',
+    keysShowGoMail: 'Langsung ke Email.',
+    keysShowGoCalendar: 'Langsung ke Kalender.',
+    keysShowGoChannels: 'Langsung ke Saluran.',
+    keysShowGoFiles: 'Langsung ke File.',
+    keysShowToggleNavigation:
+      'Ini menyembunyikan navigasi, sehingga konten punya ruang lebih.',
+    keysShowToggleNavigationBack: 'Pintasan yang sama mengembalikan navigasi.',
+    keysShowShortcuts: 'Daftar semua pintasan hanya satu tombol jauhnya.',
+    keysShowSettings: 'Ini membuka setelan.',
+    keysShowNewPane:
+      'Ini membagi tampilan: panel kedua terbuka di samping yang pertama.',
+    keysShowClosePane: 'Dan ini menutup panel kedua lagi.',
+    keysPromptCommandMenu: 'Buka menu perintah',
+    keysPromptSearch: 'Buka pencarian',
+    keysPromptCreate: 'Buat sesuatu yang baru',
+    keysPromptGoHome: 'Ke Beranda',
+    keysPromptGoTasks: 'Ke Tugas',
+    keysPromptGoMail: 'Ke Email',
+    keysPromptGoCalendar: 'Ke Kalender',
+    keysPromptGoChannels: 'Ke Saluran',
+    keysPromptGoFiles: 'Ke File',
+    keysPromptToggleNavigation: 'Sembunyikan navigasi',
+    keysPromptShortcuts: 'Tampilkan daftar pintasan',
+    keysPromptSettings: 'Buka setelan',
+    keysPromptNewPane: 'Buka panel kedua',
+    keysPromptClosePane: 'Tutup panel kedua',
+    keysPracticeLabel: 'Latihan keyboard',
+    keysPracticeYourTurn: 'Giliran Anda',
+    keysPracticeProgress: '{{done}}/{{total}}',
+    keysPracticeRight: 'Benar!',
+    keysPracticeWrong: 'Belum tepat. Yang ditekan:',
+    keysPracticeWaitingNext: 'Dan tombol berikutnya …',
+    keysPracticeHintIs: 'Pintasannya:',
+    keysPracticeHint: 'Petunjuk',
+    keysPracticeSkip: 'Lewati',
+    keysPracticeStop: 'Berhenti',
+    keysPracticeSummaryTitle: 'Selesai',
+    keysPracticeSummary:
+      '{{correct}} dari {{total}} benar, {{firstTry}} pada percobaan pertama.',
+    keysPracticeSummarySkipped: { other: '{{count}} dilewati' },
+    keysPracticeSummaryRetry: 'Layak dicoba lagi:',
+    keysPracticeAgain: 'Latihan lagi',
+    keysPracticeClose: 'Tutup',
+    keysPanelTitle: 'Pintasan keyboard',
+    keysPanelDescription:
+      'Saksikan agen menekan pintasan terpenting aplikasi, atau coba sendiri. Tidak ada yang dilacak atau dikirim; kemajuan Anda tetap di browser ini.',
+    keysPanelShow: 'Tampilkan pintasan',
+    keysPanelShowHint: 'Agen menekan masing-masing dan menunjukkan hasilnya.',
+    keysPanelShowTouchHint:
+      'Agen menunjukkan tombolnya dan menjelaskan fungsinya.',
+    keysPanelPractice: 'Latih pintasan',
+    keysPanelPracticeHint: 'Agen menyebutkan pintasan, Anda menekannya.',
+    keysPanelPracticeTouchHint: 'Butuh keyboard: buka demo di komputer.',
+    keysPanelKnown: { other: '{{count}} dari {{total}} pintasan dikuasai' },
+    keysPanelForget: 'Lupakan kemajuan',
+    agentCommandShowShortcuts: 'Tampilkan pintasan keyboard',
+    agentExampleShortcuts: 'Tampilkan pintasan keyboard',
+    agentReplyShortcuts: 'Saya tekan pintasan terpenting untuk Anda.',
+    agentReplyShortcutsTouch:
+      'Saya tunjukkan pintasan terpenting. Ponsel tidak punya keyboard, jadi saya hanya menunjukkan tombolnya.',
+    agentCommandPracticeShortcuts: 'Latih pintasan keyboard',
+    agentExamplePractice: 'Latih pintasan',
+    agentReplyPractice:
+      'Giliran Anda: saya sebutkan pintasan, Anda menekannya.',
+    agentSayPractice:
+      'Tekan pintasan yang saya sebutkan. Bilah di bawah punya Petunjuk dan Lewati jika Anda membutuhkannya.',
+    agentReplyPracticeTouch:
+      'Latihan butuh keyboard. Di ponsel saya hanya bisa menunjukkan pintasannya.',
+    agentReplyPracticeEmpty:
+      'Aplikasi tidak menawarkan pintasan-pintasan ini di halaman ini saat ini.',
+  },
+  demoAgentCommands: {
+    showAreaHints: 'tampilkan|tunjukkan|buka*|lihat*|pergi ke|ke',
+    createTaskVerbs: 'buat*|membuat|bikin*|tambah*|menambah*|baru',
+    createTaskNouns: 'tugas*|to do',
+    titleCues: 'berjudul|bernama|judul*|dengan nama',
+    switchLanguageTopic: 'bahasa',
+    switchBrandTopic: 'merek|brand|desain|tampilan',
+    startChapterTopic: 'tur|bab|autopilot',
+    startChapterHints: 'mulai*|memulai|tampilkan|jalankan|putar',
+    openDocumentVerbs: 'buka*|membuka|tampilkan|tunjukkan',
+    openDocumentNouns: 'dokumen|berkas|file',
+    moveDealNouns: 'deal|kesepakatan',
+    moveDealVerbs: 'pindah*|memindah*|majukan|geser*|set*|atur*',
+    moveDealHints: 'tahap*|pipeline',
+    searchVerbs: 'cari*|mencari|temukan',
+    searchCues: 'untuk|cari*|tentang',
+    switchThemeTopic: 'mode|tema|tampilan|gelap|terang',
+    fintaroAddressee: 'fintaro|magang|pemagang|magang ai',
+    fintaroIntroduce: 'siapa kamu|siapa anda|perkenalkan diri*|kamu siapa',
+    fintaroTrain: 'latih*|melatih|ajari*|mengajar*',
+    fintaroReplay: 'ulang*|mengulang*|lagi',
+    fintaroOffer: 'penawaran|tawaran|quote',
+    fintaroInbox: 'kotak masuk|rapikan|merapikan|urutkan|sortir',
+    fintaroBooking: 'rapat|pertemuan|pesan*|jadwalkan|kalender',
+    replyMailVerbs: 'balas*|membalas|jawab*|menjawab',
+    replyMailNouns: 'email*|surel|e mail*',
+    replyMailHints: 'dari|pelanggan',
+    textCues: 'berisi|bunyinya|teks*',
+    postChannelVerbs: 'kirim*|mengirim*|tulis*|menulis|posting*',
+    postChannelNouns: 'saluran|channel',
+    postChannelHints: 'di|ke',
+    createEventVerbs: 'buat*|membuat|tambah*|baru|jadwalkan|pesan*|atur*',
+    createEventNouns: 'acara|rapat|pertemuan|janji*',
+    createEventHints: 'kalender|undang*|tamu',
+    askAiVerbs: 'tanya*|bertanya|rangkum*|merangkum|minta*',
+    askAiNouns: 'asisten|notulen',
+    askAiHints: 'dokumen*|rangkum*|ringkas*',
+    askAiCues: 'pertanyaan',
+    agentRequestNouns: 'agen|asisten penjualan',
+    agentRequestVerbs: 'permintaan|minta*',
+    agentRequestHints: 'mulai*|kirim*',
+    agentRequestCues: 'permintaan',
+    createRoutineVerbs: 'buat*|membuat|tambah*|baru|atur*|siapkan',
+    createRoutineNouns: 'rutinitas|otomatisasi',
+    createRoutineHints: 'templat*|template',
+    shareVerbs: 'bagikan|membagikan|bagi*',
+    shareHints: 'dokumen*|saluran',
+    addRowVerbs: 'tambah*|menambah*|buat*|baru|sisipkan',
+    addRowNouns: 'baris|catatan|record',
+    addRowHints: 'database|basis data',
+    addRowCues: 'bernama|nama',
+    notificationsTopic: 'notifikasi*|pemberitahuan|apa yang baru|ada apa baru',
+    notificationsHints: 'tampilkan|belum dibaca|terlewat',
+    shortcutsTopic: 'pintasan|shortcut|keyboard|tombol',
+    shortcutsHints: 'tampilkan|jelaskan',
+    practiceWish: 'belajar|latihan|berlatih|kuis|giliran saya|sendiri',
+  },
+  demoSettings: {
+    title: 'Sesuaikan demo',
+    subtitle: 'Pilih apa yang ditampilkan demo ini.',
+    hiddenCount: { other: '{{count}} bagian disembunyikan' },
+    nothingHidden: 'Semuanya ditampilkan, seperti di aplikasi aslinya',
+    preset: 'Preset',
+    presetOwn: 'Pilihan sendiri',
+    parts: 'Bagian satu per satu',
+    search: 'Cari bagian',
+    searchEmpty: 'Tidak ada bagian yang cocok dengan “{{query}}”.',
+    reset: 'Kembalikan ke asli',
+    copyLink: 'Salin link',
+    copyLinkHint: 'Membuka demo dengan pilihan ini, tanpa kontrol demo',
+    linkCopied: 'Link disalin',
+    linkCopyFailed: 'Link tidak dapat disalin',
+    needsReload: 'Memuat ulang halaman',
+    reloading: 'Memuat ulang untuk menerapkan perubahan…',
+    savePreset: 'Simpan sebagai preset',
+    renamePreset: 'Ganti nama preset',
+    deletePreset: 'Hapus preset',
+    presetName: 'Nama preset',
+    save: 'Simpan',
+    cancel: 'Batal',
+    groupStart: 'Halaman awal',
+    groupNavigation: 'Navigasi',
+    groupAi: 'AI',
+    groupIntegrations: 'Integrasi',
+    groupDemo: 'Alat demo',
+    presetOriginal: 'Semuanya (asli)',
+    presetOriginalHint: 'Aplikasi apa adanya, tidak ada yang disembunyikan.',
+    presetSales: 'Penjualan',
+    presetSalesHint:
+      'CRM, email, kalender, dan pemesanan; tanpa area pengembang.',
+    presetCommunication: 'Komunikasi',
+    presetCommunicationHint: 'Email, chat, dan kalender.',
+    presetMinimal: 'Minimal',
+    presetMinimalHint:
+      'Seluruh aplikasi tanpa konektor, tutorial, orientasi, dan petunjuk upgrade.',
+    connectTools: 'Kartu Hubungkan alat Anda',
+    connectToolsHint: 'Kartu di halaman awal yang mengarah ke integrasi.',
+    inviteTeam: 'Undang tim',
+    inviteTeamHint:
+      'Undangan di kartu halaman awal dan perintah untuk mengirim undangan.',
+    tutorialVideos: 'Video tutorial',
+    tutorialVideosHint: 'Entri “Tonton tutorial” di bagian atas setiap daftar.',
+    viewTours: 'Tur fitur',
+    viewToursHint:
+      '“Tur tampilan ini” di menu bantuan dan tur setiap tampilan.',
+    setupPrompts: 'Ajakan penyiapan',
+    setupPromptsHint:
+      'Kartu yang meminta menghubungkan kalender atau repositori atau menyarankan rutinitas.',
+    downloadApp: 'Unduh aplikasi',
+    downloadAppHint:
+      'Tombol unduh di bilah samping dan halaman Unduhan di Setelan.',
+    billing: 'Tagihan dan upgrade',
+    billingHint: 'Tagihan dan Penggunaan di Setelan serta dialog upgrade.',
+    mail: 'Email',
+    mailHint: 'Kotak masuk, menulis email, dan setelan email.',
+    calendar: 'Kalender',
+    calendarHint: 'Kalender dan setelannya.',
+    tasks: 'Tugas',
+    tasksHint: 'Tugas, proyek, dan pelacakan waktu.',
+    drive: 'Drive',
+    driveHint: 'Dokumen, folder, dan membuat file baru.',
+    databases: 'Database',
+    databasesHint: 'Membuat dan membuka database.',
+    channels: 'Chat dan saluran',
+    channelsHint: 'Saluran dan pesan langsung.',
+    crm: 'CRM',
+    crmHint: 'Pelanggan, pipeline penjualan, dan setelan CRM.',
+    agents: 'Agen',
+    agentsHint: 'Area agen, membuat agen, dan setelannya.',
+    routines: 'Rutinitas',
+    routinesHint: 'Rutinitas, sarannya, dan membuat rutinitas.',
+    notifications: 'Notifikasi',
+    notificationsHint: 'Area notifikasi di navigasi.',
+    scheduling: 'Penjadwalan',
+    schedulingHint: 'Link pemesanan dan halamannya.',
+    calls: 'Panggilan',
+    callsHint: 'Area panggilan dan memulai panggilan.',
+    forYou: 'Untuk Anda dan prioritas',
+    forYouHint: 'Halaman Untuk Anda dan prioritas di halaman awal.',
+    contracts: 'Kontrak',
+    contractsHint: 'Area kontrak.',
+    passwords: 'Kata sandi',
+    passwordsHint: 'Brankas kata sandi.',
+    reviews: 'Tinjauan kode',
+    reviewsHint: 'Tinjauan pull request, untuk tim perangkat lunak.',
+    activity: 'Aktivitas',
+    activityHint: 'Umpan aktivitas.',
+    external: 'Chat eksternal',
+    externalHint: 'Messenger yang ditautkan.',
+    favorites: 'Favorit',
+    favoritesHint: 'Favorit di bilah samping.',
+    recents: 'Baru saja digunakan',
+    recentsHint: 'Item yang baru saja digunakan di bilah samping.',
+    homeComposer: 'Asisten di halaman awal',
+    homeComposerHint: 'Input untuk asisten AI di halaman awal.',
+    modelPicker: 'Pemilih model dan agen',
+    modelPickerHint: 'Memilih model AI dan agen di input asisten.',
+    voiceInput: 'Input suara',
+    voiceInputHint: 'Mikrofon di input asisten.',
+    aiEntries: 'Tombol AI',
+    aiEntriesHint: 'Tombol “Chat” yang menanyakan sebuah item kepada asisten.',
+    integrationsSettings: 'Integrasi di Setelan',
+    integrationsSettingsHint: 'Konektor dan aplikasi terhubung di Setelan.',
+    importCards: 'Kartu impor',
+    importCardsHint:
+      'Kartu yang menawarkan impor dari alat lain, dan impor yang sedang berjalan.',
+    demoAgent: 'Agen langsung',
+    demoAgentHint:
+      'Agen AI yang menunjukkan aplikasi, dan alatnya untuk agen AI lain.',
+    demoStudio: 'Branding Studio',
+    demoStudioHint: 'Branding Studio dan titik masuknya.',
+    demoBookingSimulator: 'Simulator halaman pemesanan',
+    demoBookingSimulatorHint: 'Simulator untuk halaman pemesanan.',
+    demoWebmcp: 'WebMCP',
+    demoWebmcpHint: 'Ruang kerja sebagai alat untuk agen AI di browser.',
+    demoStartDialog: 'Dialog awal',
+    demoStartDialogHint: 'Sapaan yang menanyakan cara demo dimulai.',
+  },
+  drive: {
+    myDrive: 'Drive Saya',
+    sharedWithMe: 'Dibagikan dengan saya',
   },
   emailThread: {
     reply: 'Balas',
@@ -2566,6 +4079,10 @@ export default {
     icon_star: 'Bintang',
     icon_heart: 'Hati',
     'icon_asterisk-simple': 'Asterisk',
+  },
+  home: {
+    setupAction: 'Hubungkan alat',
+    setupSecondaryAction: 'Undang tim',
   },
   importJobs: {
     trayLabel: 'Impor',
@@ -3316,6 +4833,10 @@ export default {
     allAreas: 'Semua',
     noMatches: 'Tidak ada saran yang cocok dengan penelusuran Anda.',
   },
+  routinesList: {
+    create: 'Buat rutinitas',
+    listLabel: 'Rutinitas',
+  },
   runtimeSharing: {
     sharing: 'Berbagi mesin',
     share: 'Bagikan',
@@ -3390,6 +4911,11 @@ export default {
     requested: 'Diminta',
     cancelRequest: 'Batalkan permintaan',
     requestDenied: 'Permintaan ditolak',
+  },
+  settingsAppearance: {
+    modeSystem: 'Sistem',
+    modeLight: 'Terang',
+    modeDark: 'Gelap',
   },
   settingsBilling: {
     priceBreakdown: 'Rincian harga',
@@ -3673,6 +5199,9 @@ export default {
     'project-tasks': 'Tugas',
     projectFallbackName: 'Proyek',
   },
+  tasksView: {
+    newTask: 'Tugas baru',
+  },
   teamAgents: {
     inviteTitle: 'Undang agen',
     agent: 'Agen',
@@ -3760,6 +5289,10 @@ export default {
       '{{name}} akan logout dari Claude dan berjalan dengan kredit Macro tim Anda.',
     useCreditsFailed:
       'Tidak dapat mengalihkan {{name}} ke kredit Macro. Coba lagi.',
+  },
+  teamMembers: {
+    admin: 'Admin',
+    settingsFor: 'Setelan untuk {{name}}',
   },
   tutorials: {
     watchTutorial: 'Tonton tutorial',
@@ -4020,5 +5553,6 @@ export default {
     savedViewWithStatus: '{{name}}, {{status}}',
     moveUp: 'Pindahkan ke atas',
     moveDown: 'Pindahkan ke bawah',
+    newTask: 'Tugas baru',
   },
 } satisfies PartialDictionary;

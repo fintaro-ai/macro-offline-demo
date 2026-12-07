@@ -79,6 +79,9 @@ export default {
     unarchiveToContinue: 'Bỏ lưu trữ để đổi tên phiên hoặc gửi tin nhắn.',
     unarchiving: 'Đang bỏ lưu trữ…',
   },
+  agentComposer: {
+    messageAgent: 'Nhắn tin cho tác nhân',
+  },
   agentControls: {
     effort: 'Mức suy luận',
     effortValue: 'Mức suy luận: {{value}}',
@@ -136,6 +139,7 @@ export default {
   },
   agentWork: {
     title: 'Công việc',
+    routines: 'Quy trình',
     needsInput: 'Cần phản hồi',
     failed: 'Thất bại',
     startedWorking: '{{name}} đã bắt đầu làm việc',
@@ -254,6 +258,117 @@ export default {
     indigo: 'Chàm',
     purple: 'Tím',
     pink: 'Hồng',
+  },
+  bookingDemo: {
+    providerGoogle: 'Google',
+    providerOutlook: 'Microsoft Outlook',
+    syncLogTitle: 'Nhật ký đồng bộ lịch',
+    syncLogEmpty:
+      'Chưa kết nối lịch nào. Hãy kết nối Google hoặc Microsoft Outlook trong Cài đặt → Lịch.',
+    syncLogConnect: 'Kết nối lịch',
+    syncLogConnectDescription: 'Cài đặt → Lịch, với đăng nhập mô phỏng',
+    syncLogSimulator: 'Trình mô phỏng trang đặt lịch',
+    syncLogSimulatorDescription:
+      'Điện thoại, máy tính bảng và máy tính để bàn cạnh nhau',
+    syncLogSyncNow: 'Đồng bộ ngay',
+    syncLogSyncNowLabel: 'Đồng bộ {{email}} ngay',
+    syncLogLastSync: 'Đồng bộ lần cuối {{time}}',
+    syncLogClear: 'Xóa nhật ký',
+    syncLogAccounts: 'Tài khoản đã kết nối',
+    syncLogEntries: 'Nhật ký',
+    syncLogNoEntries: 'Chưa ghi nhận gì.',
+    syncLogConnected: 'Đã kết nối',
+    syncLogImported: { other: 'Đã nhập {{count}} sự kiện' },
+    syncLogUpdated: { other: 'Đã đồng bộ {{count}} thay đổi' },
+    syncLogUnchanged: 'Đã đồng bộ, không có thay đổi',
+    syncLogConflicts: { other: '{{count}} xung đột với các lịch khác của bạn' },
+    syncLogDisconnected: { other: 'Đã ngắt kết nối, đã xóa {{count}} sự kiện' },
+    signInBadge: 'Demo · đăng nhập mô phỏng',
+    signInTitle: 'Đăng nhập bằng {{provider}}',
+    signInDescription:
+      'Bước này thay cho trang đăng nhập của {{provider}}. Không có gì rời khỏi trình duyệt này và không dùng tài khoản thật nào.',
+    signInAccount: 'Tài khoản',
+    signInOtherAddress: 'Dùng địa chỉ khác',
+    signInAddressLabel: 'Địa chỉ email',
+    signInAddressPlaceholder: 'name@example.com',
+    signInAddressInvalid: 'Nhập một địa chỉ email.',
+    signInReconnecting: 'Đang kết nối lại {{email}}',
+    signInScopes: 'Macro yêu cầu quyền truy cập vào:',
+    signInScopeMail: 'Đọc, sắp xếp và gửi email của bạn',
+    signInScopeCalendar: 'Xem và chỉnh sửa sự kiện trong lịch của bạn',
+    signInScopeProfile: 'Xem tên và ảnh hồ sơ của bạn',
+    signInCalendarNote:
+      'Sau khi bạn cho phép truy cập, lần đồng bộ đầu tiên sẽ nhập các sự kiện của tài khoản này. Thời gian bận của nó sẽ không còn được đưa ra trên liên kết đặt lịch của bạn.',
+    signInAllow: 'Cho phép',
+    signInCancel: 'Hủy',
+    signInExpired:
+      'Lượt đăng nhập này đã hết hạn. Hãy bắt đầu lại từ Cài đặt → Lịch.',
+    signInBack: 'Quay lại Cài đặt',
+    simulatorTitle: 'Trình mô phỏng trang đặt lịch',
+    simulatorSubtitle:
+      'Trang đặt lịch thật, trực tiếp trên ba thiết bị. Lượt đặt ở khung nào cũng hiện ngay bên cạnh.',
+    simulatorPresets: 'Biến thể',
+    presetIndividual: 'Cá nhân',
+    presetIndividualDescription: 'Liên kết đặt lịch của riêng bạn',
+    presetTeam: 'Luân phiên trong nhóm',
+    presetTeamDescription: 'Đồng nghiệp rảnh tiếp theo nhận cuộc họp',
+    presetPortal: 'Cổng khách hàng',
+    presetPortalDescription:
+      'Nhúng vào trang web công ty với thương hiệu của công ty',
+    simulatorEventType: 'Loại sự kiện',
+    simulatorAllEventTypes: 'Tất cả loại sự kiện',
+    simulatorLanguage: 'Ngôn ngữ',
+    simulatorAppearance: 'Giao diện',
+    simulatorLight: 'Sáng',
+    simulatorDark: 'Tối',
+    simulatorBrand: 'Thương hiệu',
+    simulatorTimeZone: 'Múi giờ của khách',
+    simulatorReload: 'Tải lại các khung',
+    simulatorDevices: 'Thiết bị',
+    simulatorFrameLoading: 'Đang tải trang đặt lịch…',
+    devicePhone: 'Điện thoại',
+    deviceTablet: 'Máy tính bảng',
+    deviceDesktop: 'Máy tính để bàn',
+    simulatorNoProfile:
+      'Chưa có liên kết đặt lịch cho biến thể này. Hãy tạo một liên kết trong Liên kết đặt lịch.',
+    simulatorPortalHeading: 'Đặt lịch hẹn',
+    simulatorPortalNav: 'Cổng khách hàng',
+    simulatorPortalHelp:
+      'Chọn thời gian phù hợp với bạn. Bạn sẽ nhận được xác nhận qua email.',
+    hostTitle: 'Chế độ xem của người tổ chức',
+    hostDescription: 'Các lượt đặt của liên kết này, trực tiếp từ backend demo',
+    hostEmpty:
+      'Chưa có lượt đặt nào. Hãy đặt một khung giờ ở một trong các khung.',
+    hostNew: 'Mới',
+    hostOpenCalendar: 'Mở lịch',
+    hostOpenBookings: 'Mở liên kết đặt lịch',
+    hostLive: 'Trực tiếp',
+    hostLastDevice: 'Lượt đặt gần nhất đến từ khung {{device}}',
+    hostStatusConfirmed: 'Đã xác nhận',
+    hostStatusPending: 'Đang chờ phê duyệt',
+    hostStatusCancelled: 'Đã hủy',
+    hostBusyTitle: 'Thời gian bận từ các lịch đã kết nối',
+    hostBusyNone:
+      'Chưa kết nối lịch nào. Hãy kết nối Google hoặc Outlook để ẩn thời gian bận của chúng.',
+    hostBusyCount: {
+      other: '{{count}} khung giờ bận trong tuần này được ẩn với khách',
+    },
+  },
+  brandingStudio: {
+    sectionGallery: 'Cấu hình sẵn & chủ đề',
+    sectionContrast: 'Độ tương phản',
+    applyBrand: 'Áp dụng {{name}}',
+    phoneContrast: 'Kiểm tra độ tương phản',
+  },
+  calendar: {
+    guestSummaryEmpty: 'Thêm khách mời',
+    startTime: 'giờ bắt đầu sự kiện',
+    endTime: 'giờ kết thúc sự kiện',
+    composerTitle: 'Tiêu đề',
+    newEvent: 'Sự kiện mới',
+    createEvent: 'Tạo sự kiện',
+    addGuests: 'Thêm người',
+    guests: 'Khách mời',
   },
   calendarPrompt: {
     enableTitle: 'Bật lịch',
@@ -701,6 +816,8 @@ export default {
     noMatchingTeamChannels:
       'Không có kênh nhóm nào bạn đã tham gia khớp với tên này. Hãy thử quy tắc khác hoặc dùng phần cá nhân.',
     cancel: 'Hủy',
+    mute: 'Tắt tiếng',
+    unmute: 'Bật tiếng',
   },
   commandMenu: {
     categoryAll: 'Tất cả',
@@ -804,6 +921,7 @@ export default {
     progressTasksDone: {
       other: 'Đã xong {{completed}}/{{count}}',
     },
+    addToDiscussion: 'Thêm vào thảo luận…',
     dropToAdd: 'Thả để thêm',
     addingItem: 'Đang thêm mục…',
     cannotAddDraggedItem: 'Không thể thêm mục này',
@@ -841,6 +959,8 @@ export default {
       'Tùy chọn đã lưu trong bộ nhớ đệm hoặc tên đã chọn có thể chưa đầy đủ.',
     noMatchingOptions: 'Không có tùy chọn phù hợp.',
     settings: 'Cài đặt',
+    nextMonth: 'Đến tháng sau',
+    chooseDateRange: 'Chọn khoảng ngày',
   },
   computers: {
     needsAttention: 'Cần xử lý — hãy liên hệ bộ phận hỗ trợ',
@@ -1443,6 +1563,7 @@ export default {
     guideDatabase: 'Sắp xếp bản ghi với trường và chế độ xem tùy chỉnh.',
     guideForm: 'Thu thập câu trả lời có cấu trúc qua biểu mẫu có thể chia sẻ.',
     guideInThisFolder: 'Tạo trong thư mục này.',
+    taskCreate: 'Tạo công việc',
   },
   crm: {
     policyChange: 'Thay đổi',
@@ -1866,6 +1987,1390 @@ export default {
     findingAnswer: 'Đang tìm câu trả lời…',
     viewSql: 'Xem SQL',
     refresh: 'Làm mới',
+  },
+  demo: {
+    externalLinkBlocked: 'Không thể mở liên kết đến trang khác tại đây',
+    externalLinkBlockedDescription:
+      'Trang này chạy ngoại tuyến nên không có gì rời khỏi trang.',
+    switchingToGerman: 'Đang tải nội dung demo tiếng Đức…',
+    switchingToEnglish: 'Đang tải nội dung demo tiếng Anh…',
+    shellTrigger: 'Demo',
+    shellTriggerLabel: 'Mở bảng điều khiển demo',
+    shellMenuItem: 'Điều khiển demo',
+    panelTitle: 'Demo Macro',
+    panelSubtitle:
+      'Alpenblick Software GmbH · chạy ngoại tuyến trong trình duyệt này',
+    panelLanguage: 'Ngôn ngữ',
+    languageGerman: 'Deutsch',
+    languageEnglish: 'English',
+    panelBrand: 'Thương hiệu',
+    panelOpenStudio: 'Mở Branding Studio',
+    panelGuide: 'Chuyến tham quan có hướng dẫn',
+    panelGuideDescription:
+      'Mười hai chương với các câu chuyện từ công việc hằng ngày',
+    panelLiveEvents: 'Mô phỏng sự kiện trực tiếp',
+    panelSession: 'Bắt đầu lại',
+    panelRestart: 'Khởi động lại demo',
+    panelOnboarding: 'Bắt đầu lại quy trình làm quen',
+    panelSignOut: 'Đăng xuất và hiện trang đăng nhập',
+    panelReset: 'Đặt lại dữ liệu demo',
+    panelAbout: 'Giới thiệu về demo này',
+    panelPreparing: 'Đang chuẩn bị demo…',
+    resetConfirmTitle: 'Đặt lại dữ liệu demo?',
+    resetConfirmBody:
+      'Mọi thay đổi trong trình duyệt này sẽ mất: không gian làm việc trở về trạng thái ban đầu ở cả hai ngôn ngữ, đăng nhập với tư cách Lena Hofer.',
+    resetConfirm: 'Đặt lại',
+    cancel: 'Hủy',
+    close: 'Đóng',
+    startTitle: 'Demo Macro · Alpenblick Software GmbH',
+    startDescription:
+      'Toàn bộ không gian làm việc của một công ty phần mềm hư cấu ở Vienna. Hãy chọn ngôn ngữ, cách bắt đầu và thương hiệu.',
+    startLanguage: 'Ngôn ngữ',
+    startMode: 'Cách bắt đầu',
+    startWorkspace: 'Khám phá không gian làm việc',
+    startWorkspaceDescription:
+      'Đăng nhập với tư cách Lena Hofer, CEO, cùng công việc của cả nhóm.',
+    startOnboarding: 'Bắt đầu với quy trình làm quen',
+    startOnboardingDescription:
+      'Trong vai nhân viên mới Clara Neumann, hãy đi qua quy trình làm quen thật, rồi tham gia nhóm.',
+    startSignIn: 'Hiện trang đăng nhập',
+    startSignInDescription:
+      'Trang đăng nhập thật: bất kỳ địa chỉ email nào và bất kỳ mã sáu chữ số nào cũng đăng nhập được.',
+    startBrand: 'Thương hiệu',
+    startBrandHint: 'Bạn có thể đổi bất cứ lúc nào trong Branding Studio.',
+    startPrivacy:
+      'Mọi dữ liệu đều hư cấu và chỉ nằm trong trình duyệt này. Không liên hệ máy chủ nào.',
+    startConfirm: 'Bắt đầu demo',
+    startTipDesktop:
+      'Chuyến tham quan có hướng dẫn nằm trong Demo, góc dưới bên trái',
+    startTipTouch:
+      'Chuyến tham quan có hướng dẫn nằm trong Thêm, mục Điều khiển demo',
+    guideTitle: 'Hướng dẫn demo',
+    guideDescription:
+      'Mười hai câu chuyện ngắn cho thấy một công ty ở Đức hoặc Áo làm việc với Macro như thế nào. Chọn Hiện để chuyển đến màn hình đó.',
+    guideShow: 'Hiện',
+    guideChapterOf: 'Chương {{index}}/{{count}}',
+    guideProgress: { other: 'Đã hiện {{seen}}/{{count}}' },
+    guideSeen: 'Đã hiện',
+    guideNextChapter: 'Chương tiếp theo',
+    guidePreviousChapter: 'Chương trước',
+    guideAllChapters: 'Tất cả các chương',
+    guideOpen: 'Mở hướng dẫn demo',
+    guideClose: 'Đóng hướng dẫn demo',
+    guideStartOver: 'Bắt đầu lại',
+    guideStepNext: 'Tiếp',
+    guideStepBack: 'Quay lại',
+    guideStepDone: 'Xong',
+    guideStepClose: 'Kết thúc chương',
+    guideStepMissing:
+      'Phần này chưa có trên màn hình. Hãy mở như mô tả, phần đánh dấu sẽ theo sau.',
+    guideWaiting: 'Tiếp tục chương tại đây',
+    guideShowSidebar: 'Hiện thanh bên để tiếp tục',
+    guide1Title: 'Trang chủ: điều quan trọng hôm nay',
+    guide1Summary: 'Tập trung, lượt nhắc, cuộc họp',
+    guide1Story:
+      'Sáng thứ Hai ở Vienna: Lena Hofer mở Macro và thấy ngay điều gì quan trọng hôm nay – lượt nhắc mới, email khách hàng, công việc đến hạn và các cuộc họp trong ngày. Thay vì mở lần lượt năm công cụ, ngày làm việc bắt đầu ở một nơi.',
+    guide1Step1Title: 'Tập trung thay vì hộp thư hỗn loạn',
+    guide1Step1Body:
+      'Trang chủ gom lượt nhắc, tin nhắn, email và công việc vào một danh sách. Quan trọng cho thấy điều cần bạn chú ý; Khác chờ đến khi bạn có thời gian.',
+    guide1Step2Title: 'Cả ngày trong một cái nhìn',
+    guide1Step2Body:
+      'Bên cạnh, bạn thấy các cuộc họp hôm nay và có thể bắt đầu ngay với trợ lý AI, ví dụ: “Chuẩn bị cho tôi cuộc gọi với Donautal.”',
+    guide2Title: 'Kênh và tin nhắn trực tiếp',
+    guide2Summary: 'Trò chuyện nhóm thay vì email qua lại',
+    guide2Story:
+      'Trong kênh #vertrieb, Sophie Wagner từ Munich thống nhất báo giá cho Donautal Logistik AG với nhóm. Câu hỏi, quyết định và tài liệu nằm trong chuỗi cùng chủ đề – thay vì chuỗi dài “Re: Re: Fwd:”.',
+    guide2Step1Title: 'Mọi cuộc trò chuyện ở một nơi',
+    guide2Step1Body:
+      'Kênh cho nhóm và chủ đề, tin nhắn trực tiếp cho trò chuyện riêng, và nhóm như buổi họp ban lãnh đạo.',
+    guide2Step2Title: 'Chuỗi giữ nguyên ngữ cảnh',
+    guide2Step2Body:
+      'Mở #vertrieb: các phản hồi về báo giá Donautal nằm trong một chuỗi, với cảm xúc, lượt nhắc và tài liệu được liên kết.',
+    guide2Step2Entry: 'Mở #vertrieb để tiếp tục',
+    guide2Step3Title: 'Viết, nhắc, liên kết',
+    guide2Step3Body:
+      'Gõ @ để nhắc đồng nghiệp, tác nhân hoặc tài liệu. Mẹo: trong Sự kiện trực tiếp ở bảng điều khiển demo, một đồng nghiệp sẽ nhắn cho bạn theo thời gian thực.',
+    guide3Title: 'Email với Quan trọng và Khác',
+    guide3Summary: 'Yêu cầu của khách hàng trước, bản tin sau',
+    guide3Story:
+      'Câu hỏi của Donautal Logistik AG về báo giá và hồ sơ mời thầu của Stadtwerke Feldkirch nằm trên cùng trong Quan trọng; bản tin ngành chờ trong Khác. Trợ lý AI soạn thư trả lời theo ngữ cảnh khách hàng – bạn xem lại và gửi.',
+    guide3Step1Title: 'Yêu cầu của khách hàng trước',
+    guide3Step1Body:
+      'Quan trọng tách những gì cần trả lời khỏi bản tin và thông báo, để không yêu cầu nào của khách hàng bị chìm mất.',
+    guide3Step1Entry: 'Mở hộp thư đến để tiếp tục',
+    guide3Step2Title: 'Trả lời bằng bản nháp AI',
+    guide3Step2Body:
+      'Mở email từ Donautal và để trợ lý soạn thư trả lời – dựa trên báo giá và cuộc trao đổi đến nay.',
+    guide4Title: 'Cùng nhau chỉnh sửa tài liệu',
+    guide4Summary: 'Báo giá, hồ sơ GDPR, bình luận, phiên bản',
+    guide4Story:
+      'Báo giá cho Donautal và hồ sơ hoạt động xử lý theo GDPR được viết chung: kinh doanh, kỹ thuật và ban lãnh đạo cùng chỉnh sửa, bình luận từng phần và xem mọi phiên bản. Không còn tệp đính kèm “offer_final_v7_LH.docx”.',
+    guide4Step1Title: 'Mọi kiến thức ở một nơi',
+    guide4Step1Body:
+      'Drive chứa báo giá, biên bản, chính sách, bảng tính và PDF – sắp xếp theo phòng ban và có thể tìm kiếm.',
+    guide4Step2Title: 'Bình luận và phiên bản',
+    guide4Step2Body:
+      'Mở báo giá Donautal: bình luận nằm ngay cạnh văn bản và có thể so sánh các phiên bản trước bất cứ lúc nào.',
+    guide5Title: 'Công việc và dự án',
+    guide5Summary: 'Bản phát hành 4.3, ISO 27001, bảng và danh sách',
+    guide5Story:
+      'Bản phát hành 4.3 “Gletscher” và chứng nhận ISO 27001 chạy song song. Mỗi công việc có người phụ trách, hạn chót và trạng thái – trên bảng, trong danh sách hoặc trên dòng thời gian.',
+    guide5Step1Title: 'Dự án trong một cái nhìn',
+    guide5Step1Body:
+      'Các dự án như Bản phát hành 4.3, Expansion Germany 2027 và ISO/IEC 27001 & NIS2 gom công việc của nhiều nhóm.',
+    guide5Step2Title: 'Người phụ trách và hạn chót',
+    guide5Step2Body:
+      'Sắp xếp và lọc theo người phụ trách, mức ưu tiên và hạn chót; công việc quá hạn nổi bật ngay.',
+    guide5Step3Title: 'Nhãn cho khách hàng, lỗi, tuân thủ',
+    guide5Step3Body:
+      'Nhãn và chế độ xem đã lưu cho mỗi nhóm một góc nhìn riêng về cùng các công việc.',
+    guide6Title: 'CRM và quy trình bán hàng',
+    guide6Summary: 'Thương vụ bằng euro, giai đoạn, liên hệ, lịch sử email',
+    guide6Story:
+      'Kinh doanh DACH trong một cái nhìn: Donautal Logistik (113.760 €), Stadtwerke Feldkirch (84.000 €) và Hofmann Maschinenbau (66.000 €) ở từng giai đoạn. Ở mỗi khách hàng, bạn thấy liên hệ, cuộc họp và toàn bộ lịch sử email – không cần sao chép gì vào CRM.',
+    guide6Step1Title: 'Công ty và liên hệ',
+    guide6Step1Body:
+      'Mọi khách hàng, khách hàng tiềm năng và đối tác cùng các liên hệ của họ – từ Brauerei Kaltenbach đến công ty luật Pichler & Partner.',
+    guide6Step2Title: 'Toàn bộ mối quan hệ',
+    guide6Step2Body:
+      'Mở Donautal Logistik: giai đoạn thương vụ, liên hệ, email và ghi chú trên một trang.',
+    guide7Title: 'Lịch và liên kết đặt lịch',
+    guide7Summary: 'Họp định kỳ, họp khách hàng, cuộc gọi giới thiệu 30 phút',
+    guide7Story:
+      'Buổi họp định kỳ thứ Hai lúc 9:30, buổi sprint review thứ Năm, cuộc gọi video với Donautal và cuộc hẹn tại Moser Steuerberatung: mọi lịch trong một chế độ xem. Khách hàng mới tự đặt khung giờ trống qua liên kết “Cuộc gọi giới thiệu 30 phút”.',
+    guide7Step1Title: 'Kiểm soát tuần của bạn',
+    guide7Step1Body:
+      'Cuộc họp có khách mời, liên kết video và ghi chú; thảo luận về cuộc họp nằm cùng cuộc họp.',
+    guide7Step2Title: 'Chia sẻ thời gian rảnh',
+    guide7Step2Body:
+      'Sao chép thời gian rảnh vào email hoặc chia sẻ liên kết đặt lịch “Cuộc gọi giới thiệu 30 phút”.',
+    guide7Step2Entry: 'Hiện thanh bên lịch để tiếp tục',
+    guide8Title: 'Trợ lý AI và tác nhân',
+    guide8Summary: 'Biên bản, so sánh báo giá, phân loại hỗ trợ',
+    guide8Story:
+      'Trợ lý AI tóm tắt biên bản họp định kỳ, so sánh báo giá và soạn thư trả lời – có trích dẫn tài liệu của chính bạn. Các tác nhân như trợ lý kinh doanh và phân loại hỗ trợ đảm nhận công việc lặp lại ở chế độ nền.',
+    guide8Step1Title: 'Hỏi trong ngữ cảnh của bạn',
+    guide8Step1Body:
+      'Chọn Auto, Chat hoặc Code rồi hỏi, ví dụ: “Tóm tắt biên bản buổi họp định kỳ gần nhất.”',
+    guide8Step2Title: 'Tác nhân trong nhóm',
+    guide8Step2Body:
+      'Trợ lý kinh doanh, phân loại hỗ trợ và trình kiểm tra phát hành làm việc với cùng quyền như nhóm của bạn.',
+    guide8Step2Entry: 'Mở Tác nhân để tiếp tục',
+    guide9Title: 'Quy trình và tự động hóa',
+    guide9Summary: 'Báo cáo tuần, hộp thư đến, báo giá còn mở',
+    guide9Story:
+      'Mỗi thứ Hai lúc 8:00 báo cáo kinh doanh hằng tuần đã sẵn sàng, mỗi sáng lúc 7:30 có bản tóm tắt hộp thư đến, và thứ Sáu một quy trình kiểm tra các báo giá còn mở. Công việc lặp lại chạy ổn định mà không ai phải nhớ.',
+    guide9Step1Title: 'Quy trình theo lịch',
+    guide9Step1Body:
+      'Mỗi quy trình có lịch chạy, một chỉ dẫn bằng ngôn ngữ thông thường và danh sách các lần chạy cùng kết quả.',
+    guide10Title: 'Nhóm, quyền và quyền riêng tư',
+    guide10Summary: 'Vai trò, chia sẻ, quyền truy cập khách, GDPR',
+    guide10Story:
+      'Vai trò cho chủ sở hữu, quản trị viên và thành viên, chia sẻ theo từng tài liệu và kênh, và quyền truy cập khách cho đối tác như công ty luật Pichler & Partner. Theo GDPR, Alpenblick ghi lại việc xử lý dữ liệu trong hồ sơ hoạt động xử lý. (Văn bản demo, không phải tư vấn pháp lý.)',
+    guide10Step1Title: 'Thành viên và vai trò',
+    guide10Step1Body:
+      'Quản trị viên quản lý vai trò, chỗ ngồi và lời mời tại đây. Quyền truy cập CRM có thể đặt cho từng người.',
+    guide11Title: 'Làm quen cho nhân viên mới',
+    guide11Summary: 'Lời mời, danh sách kiểm tra, cài đặt',
+    guide11Story:
+      'Clara Neumann bắt đầu làm việc vào thứ Hai. Cô nhận lời mời, thiết lập hộp thư, công cụ và nhóm trong vài bước, và tìm thấy danh sách kiểm tra làm quen trong Drive. Hãy tự trải nghiệm quy trình làm quen – từ góc nhìn của Clara.',
+    guide11Action: 'Bắt đầu làm quen với tư cách Clara',
+    guide11Step1Title: 'Mời đồng nghiệp',
+    guide11Step1Body:
+      'Mời sẽ gửi quyền truy cập cho nhân viên mới; một liên kết mời dùng được cho cả phòng ban.',
+    guide12Title: 'Tính năng thử nghiệm',
+    guide12Summary: 'Cờ tính năng và pull request upstream đang mở',
+    guide12Story:
+      'Demo này bật mọi tính năng thử nghiệm và bao gồm các thay đổi upstream vẫn đang được xem xét. Giới thiệu về demo này liệt kê mọi cờ tính năng và mọi pull request đã tích hợp.',
+    guide12Action: 'Hiện cờ và pull request',
+    guide12Step1Title: 'Gợi ý cho bạn',
+    guide12Step1Body:
+      'Trang Dành cho bạn là một trong các tính năng thử nghiệm: Macro gợi ý việc nên làm tiếp theo.',
+    agentName: 'Tác nhân trực tiếp',
+    agentMenuItem: 'Tác nhân trực tiếp',
+    agentMenuItemDescription:
+      'Một con trỏ riêng trình bày ứng dụng hoặc làm điều bạn yêu cầu',
+    startAgent: 'Để tác nhân trực tiếp dẫn đường',
+    startAgentDescription:
+      'Bắt đầu với tư cách Lena Hofer và theo dõi: tác nhân trực tiếp di chuyển con trỏ riêng trong không gian làm việc, tạo dữ liệu demo thật và giải thích từng bước.',
+    agentPanelTitle: 'Tác nhân trực tiếp',
+    agentPanelDescription:
+      'Hãy viết điều tác nhân trực tiếp nên trình bày hoặc thực hiện. Tác nhân trả lời ngắn gọn rồi thực hiện trên màn hình bằng con trỏ riêng. Mọi thứ chạy ngoại tuyến trong trình duyệt này.',
+    agentPanelHint:
+      'Một cú nhấp hoặc phím bạn tự bấm sẽ tạm dừng tác nhân bất cứ lúc nào.',
+    agentInputLabel: 'Yêu cầu gửi tác nhân trực tiếp',
+    agentInputPlaceholder: 'Tôi nên trình bày hoặc làm gì?',
+    agentSend: 'Gửi',
+    agentSuggestions: 'Thử, ví dụ',
+    agentChapters: 'Các chương của chuyến tham quan',
+    agentStart: 'Bắt đầu',
+    agentStartChapter: 'Bắt đầu chương {{chapter}}',
+    agentStartTour: 'Bắt đầu toàn bộ chuyến tham quan',
+    agentThinking: 'Mô hình cục bộ đang chọn…',
+    agentTourTitle: 'Tham quan tự động',
+    agentControls: 'Điều khiển tác nhân trực tiếp',
+    agentChapter: 'Chương',
+    agentSceneOf: 'Bước {{index}}/{{count}} · {{title}}',
+    agentPrevious: 'Bước trước',
+    agentNext: 'Bước tiếp theo',
+    agentPause: 'Tạm dừng',
+    agentResume: 'Tiếp tục',
+    agentSpeed: 'Tốc độ',
+    agentStop: 'Dừng tác nhân trực tiếp',
+    agentTakeover: 'Bạn đang tiếp quản – tiếp tục?',
+    agentDone: 'Xong',
+    agentStopped: 'Đã dừng',
+    agentFailedShort: 'Đã dừng: một bước không thành công',
+    agentReplay: 'Lại',
+    agentOpenPanel: 'Yêu cầu mới',
+    agentDismiss: 'Đóng',
+    agentStepSkipped: 'Đã bỏ qua: {{step}}',
+    agentTakenUp: 'Đang xử lý…',
+    agentWaitingPage: 'Đang chờ trang tải…',
+    agentWaitingFor: 'Đang chờ “{{name}}” xuất hiện…',
+    agentWaitingApp: 'Đang chờ ứng dụng…',
+    agentFailed:
+      'Tôi không thể vượt qua “{{step}}” ở đây. Hãy bắt đầu lại bước này hoặc đặt lại dữ liệu demo trong bảng điều khiển demo.',
+    agentChapterHomeTitle: 'Trang chủ và một công việc mới',
+    agentChapterHomeSummary:
+      'Từ Trang chủ đến Công việc, một công việc có người được giao và hạn chót, rồi công việc đó trong danh sách.',
+    agentHomeSceneHome: 'Trang chủ',
+    agentHomeSceneTasks: 'Mở Công việc',
+    agentHomeSceneCreate: 'Tạo công việc',
+    agentHomeSceneShow: 'Công việc trong danh sách',
+    agentHomeWelcome:
+      'Xin chào, tôi là tác nhân trực tiếp. Tôi dùng ứng dụng bằng con trỏ của riêng mình, giống như bạn. Đây là Trang chủ của Lena Hofer tại Alpenblick Software.',
+    agentHomeInbox:
+      'Mọi thứ cần Lena chú ý đều tập trung ở đây: email, tin nhắn, lượt nhắc và công việc.',
+    agentHomeOpenTasks: 'Tiếp theo, tôi mở Công việc.',
+    agentHomeTasksList:
+      'Các công việc còn mở của Lena, nhóm theo mức ưu tiên, mỗi việc có hạn chót, dự án và người phụ trách.',
+    agentHomeCreate:
+      'Tôi tạo một công việc mới: báo giá Donautal cần được theo dõi tiếp.',
+    agentHomeAssign: '{{name}} bên kinh doanh cùng Lena đảm nhận việc này.',
+    agentHomeDue: 'Hạn chót là thứ Sáu.',
+    agentHomeSubmit: 'Chỉ cần vậy thôi. Tôi tạo công việc.',
+    agentHomeUrgent: 'Việc này khẩn cấp nên sẽ đứng đầu danh sách.',
+    agentHomeDone:
+      'Đây rồi, ở trên cùng, với người được giao và hạn chót. Công việc này là dữ liệu demo thật: bạn có thể mở và chỉnh sửa.',
+    agentChapterBrandTitle: 'Thương hiệu',
+    agentChapterBrandSummary:
+      'Branding Studio: một thương hiệu khác cho toàn bộ ứng dụng, kiểm tra độ tương phản, rồi quay lại.',
+    agentBrandSceneOpen: 'Mở Branding Studio',
+    agentBrandSceneSwitch: 'Đổi thương hiệu',
+    agentBrandSceneContrast: 'Kiểm tra độ tương phản',
+    agentBrandSceneRestore: 'Quay lại thương hiệu của bạn',
+    agentBrandOpen:
+      'Branding Studio khoác cho toàn bộ ứng dụng một thương hiệu khác.',
+    agentBrandStudio:
+      'Hiện đang áp dụng “{{name}}”. Mỗi thẻ là một thương hiệu hoàn chỉnh: tên, logo, màu sắc và kiểu chữ.',
+    agentBrandSwitch: 'Tôi áp dụng “{{name}}”.',
+    agentBrandSwitched:
+      'Thanh điều hướng, các nút và cả con trỏ của tôi thay đổi ngay, trong mọi chế độ xem đang mở.',
+    agentBrandContrastOpen:
+      'Thương hiệu có còn dễ đọc không? Studio sẽ kiểm tra.',
+    agentBrandContrast:
+      'Mọi cặp chữ và nền đều được đo theo WCAG, ở chế độ sáng và tối.',
+    agentBrandRestore: 'Tôi chuyển lại về “{{name}}”.',
+    agentBrandDone:
+      'Mọi thứ đã như cũ. Bạn có thể đổi thương hiệu bất cứ lúc nào.',
+    agentCommandShowArea: 'Hiện một khu vực',
+    agentCommandCreateTask: 'Tạo công việc',
+    agentCommandSwitchLanguage: 'Đổi ngôn ngữ',
+    agentCommandSwitchBrand: 'Đổi thương hiệu',
+    agentCommandStartChapter: 'Bắt đầu chuyến tham quan hoặc một chương',
+    agentExampleShowPipeline: 'Cho tôi xem quy trình bán hàng',
+    agentExampleShowMail: 'Mở hộp thư email',
+    agentExampleCreateTask:
+      'Tạo công việc cho Sophie: theo dõi báo giá, hạn thứ Sáu',
+    agentExampleLanguage: 'Chuyển sang tiếng Đức',
+    agentExampleBrand: 'Đổi thương hiệu sang Original Macro',
+    agentExampleChapter: 'Bắt đầu chương Thương hiệu',
+    agentExampleTour: 'Bắt đầu chuyến tham quan',
+    agentParamArea: 'khu vực nào',
+    agentParamTitle: 'tiêu đề sau dấu hai chấm',
+    agentParamAssignee: 'cho ai',
+    agentParamDue: 'hạn chót',
+    agentParamLanguage: 'ngôn ngữ nào',
+    agentParamBrand: 'thương hiệu nào',
+    agentParamChapter: 'chương nào',
+    agentReplyShowArea: 'Tôi mở {{area}}.',
+    agentSayShowArea: 'Đây là {{area}}.',
+    agentReplyTask: 'Tôi tạo công việc “{{title}}”.',
+    agentReplyTaskFor: 'Tôi tạo công việc “{{title}}” cho {{name}}.',
+    agentReplyTaskDue: 'Tôi tạo công việc “{{title}}”, hạn {{date}}.',
+    agentReplyTaskForDue:
+      'Tôi tạo công việc “{{title}}” cho {{name}}, hạn {{date}}.',
+    agentSayTaskCreated:
+      'Xong: “{{title}}” đã được tạo và đang mở. Bạn có thể tiếp tục chỉnh sửa.',
+    agentReplyLanguage: 'Tôi chuyển demo sang {{language}}.',
+    agentReplyLanguageSame: 'Demo đã ở {{language}}.',
+    agentSayLanguage:
+      'Ngôn ngữ nằm trong bảng điều khiển demo. Tôi chọn {{language}}; trang sẽ tải lại với nội dung đó.',
+    agentSayLanguageDone: 'Xong: demo giờ chạy bằng {{language}}.',
+    agentReplyBrand: 'Tôi áp dụng thương hiệu “{{brand}}”.',
+    agentReplyBrandSame: 'Thương hiệu “{{brand}}” đã được áp dụng.',
+    agentSayBrand: 'Xong: toàn bộ ứng dụng giờ mang “{{brand}}”.',
+    agentReplyChapter: 'Tôi bắt đầu chương “{{chapter}}”.',
+    agentChapterDocsTitle: 'Tài liệu',
+    agentChapterDocsSummary:
+      'Mở một tài liệu từ Drive, thêm một dòng và để lại bình luận cho nhóm.',
+    agentDocsSceneOpen: 'Mở tài liệu',
+    agentDocsSceneWrite: 'Viết một dòng',
+    agentDocsSceneComment: 'Để lại bình luận',
+    agentDocsIntro:
+      'Tài liệu nằm trong Drive, cạnh các tệp và thư mục của bạn. Tôi bắt đầu từ đó.',
+    agentDocsFolder:
+      'Thư mục gom ghi chú và bản nháp theo chủ đề, như trong mọi hệ thống tệp.',
+    agentDocsOpened:
+      'Tôi mở “{{name}}”. Tài liệu mở ngay tại đây, không cần tải xuống và không cần chương trình riêng.',
+    agentDocsWrite: 'Giờ tôi thêm một dòng ở cuối, đúng như bạn gõ.',
+    agentDocsWritten:
+      'Văn bản được lưu ngay trong lúc viết. Không ai phải bấm “Lưu”.',
+    agentDocsRecapStep: 'Đã thêm một dòng vào “{{name}}”',
+    agentDocsComment:
+      'Câu hỏi về một đoạn văn nên nằm ngay cạnh nó. Tôi để lại bình luận cho nhóm.',
+    agentDocsCommented:
+      'Bình luận nằm dưới tài liệu, nên câu trả lời ở cùng văn bản và không bị lạc trong một cuộc trò chuyện.',
+    agentDocsRecapComment: 'Đã để lại bình luận dưới “{{name}}”',
+    agentChapterProjTitle: 'Dự án và bảng',
+    agentChapterProjSummary:
+      'Mở dự án Bản phát hành 4.3, đổi trạng thái một công việc và xem trên bảng.',
+    agentProjSceneOpen: 'Mở dự án',
+    agentProjSceneStatus: 'Đổi trạng thái',
+    agentProjSceneBoard: 'Xem bảng',
+    agentProjIntro:
+      'Một dự án gom các công việc, mô tả và con người của một mục tiêu. Tôi mở Bản phát hành 4.3.',
+    agentProjOverview:
+      'Phần tổng quan diễn đạt mục tiêu bằng lời, để người mới hiểu dự án nói về điều gì.',
+    agentProjTasks:
+      'Các công việc của dự án được liệt kê ở đây, mỗi việc kèm trạng thái.',
+    agentProjStatus: 'Tôi đặt “{{title}}” thành “{{status}}”.',
+    agentProjStatusDone:
+      'Chỉ cần một cú nhấp vào trạng thái. Mọi người trong dự án thấy ngay.',
+    agentProjRecapStatus: '“{{title}}” giờ là “{{status}}”',
+    agentProjBoard:
+      'Cùng các công việc đó dưới dạng bảng: mỗi trạng thái một cột.',
+    agentProjBoardCard:
+      'Mỗi thẻ là một công việc. Kéo thẻ sang cột khác sẽ đổi trạng thái.',
+    agentProjDone:
+      'Danh sách hợp để rà soát, bảng hợp cho buổi họp đứng hằng ngày. Cả hai hiện cùng dữ liệu.',
+    agentChapterCrmTitle: 'Khách hàng và quy trình bán hàng',
+    agentChapterCrmSummary:
+      'Mở quy trình bán hàng, chuyển một thương vụ sang giai đoạn tiếp theo và để lại ghi chú ở khách hàng.',
+    agentCrmSceneOpen: 'Mở quy trình bán hàng',
+    agentCrmSceneMove: 'Chuyển thương vụ',
+    agentCrmSceneCustomer: 'Mở khách hàng',
+    agentCrmSceneNote: 'Để lại ghi chú',
+    agentCrmIntro:
+      'Quy trình bán hàng của bạn nằm cạnh tài liệu và thư. Tôi mở “Sales DACH”.',
+    agentCrmOpened:
+      'Mỗi thương vụ nằm ở một giai đoạn, từ khách hàng tiềm năng đầu tiên đến thắng hoặc thua.',
+    agentCrmBoard:
+      'Dưới dạng bảng, bạn thấy ngay các thương vụ đang ở đâu. Donautal Logistik đang chờ bước tiếp theo.',
+    agentCrmMoveForward:
+      'Khách hàng đã chấp nhận báo giá. Tôi chuyển thương vụ của {{company}} sang “{{stage}}”.',
+    agentCrmMoveBack:
+      'Để demo có thể lặp lại, tôi chuyển thương vụ của {{company}} về lại “{{stage}}”.',
+    agentCrmMoved:
+      'Giai đoạn đã được lưu, dự báo và báo cáo tự động cập nhật theo.',
+    agentCrmRecapStage: 'Thương vụ của {{company}} giờ ở “{{stage}}”',
+    agentCrmCustomer:
+      'Sau mỗi thương vụ là một hồ sơ khách hàng. Tôi mở Donautal Logistik.',
+    agentCrmRecord:
+      'Liên hệ, thương vụ, thư và ghi chú của một khách hàng tập trung ở đây.',
+    agentCrmNote: 'Tôi để lại ghi chú để cả nhóm biết tình hình trao đổi.',
+    agentCrmNoted:
+      'Ghi chú nằm ở khách hàng. Ai gọi điện tiếp theo cũng biết đã thống nhất những gì.',
+    agentCrmRecapNote: 'Đã để lại ghi chú ở {{company}}',
+    agentChapterSearchTitle: 'Tìm kiếm',
+    agentChapterSearchSummary:
+      'Tìm một tài liệu trong toàn bộ không gian làm việc và mở từ kết quả.',
+    agentSearchSceneSearch: 'Tìm kiếm',
+    agentSearchSceneBroad: 'Một lần tìm cho mọi thứ',
+    agentSearchSceneOpen: 'Mở một kết quả',
+    agentSearchIntro:
+      'Một ô tìm kiếm bao quát tài liệu, thư, kênh và công việc. Tôi mở nó từ thanh bên.',
+    agentSearchIntroTouch:
+      'Một ô tìm kiếm bao quát tài liệu, thư, kênh và công việc. Tôi mở nó từ thanh phía dưới.',
+    agentSearchType: 'Tôi tìm “{{query}}”.',
+    agentSearchHits: 'Kết quả hiện ra ngay khi tôi gõ, kết quả tốt nhất ở đầu.',
+    agentSearchShortcut:
+      'Phím “/” mở tìm kiếm từ mọi chế độ xem, không cần chạm đến chuột.',
+    agentSearchMarked:
+      'Từ khóa được đánh dấu trong mọi kết quả, cả trong tiêu đề lẫn trong nội dung thư và tài liệu.',
+    agentSearchBroad:
+      'Tên khách hàng cũng hiệu quả như vậy. Tôi tìm “{{query}}”.',
+    agentSearchBroadHits:
+      'Kênh, báo giá, thư và công việc đang mở hiện trong một danh sách. Không ai phải nhớ thứ gì được lưu ở đâu.',
+    agentSearchOpen: 'Tôi mở kết quả tốt nhất.',
+    agentSearchRecap: 'Đã tìm “{{query}}” và mở kết quả',
+    agentSearchDone:
+      'Từ câu hỏi đến tài liệu chỉ trong vài giây, không cần biết nó nằm trong thư mục nào.',
+    agentChapterSettingsTitle: 'Cài đặt và ngôn ngữ',
+    agentChapterSettingsSummary:
+      'Mở cài đặt giao diện, chuyển sang bảng màu tối rồi quay lại, và xem nơi chọn ngôn ngữ.',
+    agentSettingsSceneOpen: 'Mở cài đặt',
+    agentSettingsSceneDark: 'Đổi bảng màu',
+    agentSettingsSceneRestore: 'Khôi phục bảng màu',
+    agentSettingsSceneLanguage: 'Nơi chọn ngôn ngữ',
+    agentSettingsIntro:
+      'Mỗi người làm việc một kiểu. Cài đặt cho phép mỗi người điều chỉnh ứng dụng. Tôi mở cài đặt.',
+    agentSettingsModes:
+      'Trong “Giao diện”, bạn chọn giữa sáng, tối và cài đặt của thiết bị.',
+    agentSettingsDark: 'Tôi đổi bảng màu, chỉ cần một cú nhấp.',
+    agentSettingsDarkDone:
+      'Toàn bộ ứng dụng đổi theo ngay, dễ chịu hơn cho mắt vào buổi tối.',
+    agentSettingsRecapMode: 'Bảng màu: {{mode}}',
+    agentSettingsRestore: 'Tôi đặt bảng màu lại như lúc đầu.',
+    agentSettingsRestored: 'Trở về điểm xuất phát.',
+    agentSettingsPersonal:
+      'Lựa chọn này chỉ áp dụng cho bạn; đồng nghiệp vẫn giữ lựa chọn của họ.',
+    agentSettingsLanguageIntro:
+      'Ngôn ngữ có phần điều khiển riêng. Tôi mở bảng điều khiển demo.',
+    agentSettingsLanguage:
+      'Tại đây bạn chuyển giữa tiếng Đức và tiếng Anh. Trang sẽ tải lại, nên tôi để việc đó cho bạn hoặc cho yêu cầu “chuyển sang tiếng Anh”.',
+    agentSettingsLanguageWorld:
+      'Nội dung demo đi theo ngôn ngữ: tài liệu, thư và công việc đều có ở cả hai.',
+    agentChapterOnboardTitle: 'Làm quen',
+    agentChapterOnboardSummary:
+      'Nơi khởi đầu của một đồng nghiệp mới: thẻ thiết lập, lời mời và quy trình làm quen riêng của demo.',
+    agentOnboardSceneHome: 'Thẻ thiết lập',
+    agentOnboardSceneTeam: 'Mời nhóm',
+    agentOnboardSceneClara: 'Quy trình làm quen trong demo',
+    agentOnboardIntro:
+      'Một khởi đầu tốt quyết định đồng nghiệp mới làm việc hiệu quả nhanh đến đâu. Nó bắt đầu ở trang chủ.',
+    agentOnboardSetup:
+      'Khi không gian làm việc còn mới, một thẻ gợi ý các bước tiếp theo, như thiết lập hoặc mời đồng nghiệp.',
+    agentOnboardInvite: 'Đồng nghiệp được mời trong cài đặt, ở mục “Mời nhóm”.',
+    agentOnboardInviteTouch:
+      'Đồng nghiệp được mời trong cài đặt, ở mục “Thành viên”.',
+    agentOnboardInvited:
+      'Người được mời sẽ nhận email và thiết lập hộp thư, công cụ và nhóm trong vài bước.',
+    agentOnboardDemo:
+      'Demo này có quy trình làm quen riêng trong vai đồng nghiệp mới. Nó nằm trong bảng điều khiển demo.',
+    agentOnboardClara:
+      'Tại đây bạn bắt đầu lại từ đầu. Tôi không tự bắt đầu, để bạn vẫn ở trong phiên này.',
+    agentOnboardChecklist:
+      'Vào ngày đầu tiên, một danh sách kiểm tra trong Drive liệt kê những việc tiếp theo, để không điều gì phụ thuộc vào trí nhớ của ai đó.',
+    agentOnboardDone: 'Đó là nơi khởi đầu của một đồng nghiệp mới.',
+    agentCommandOpenDocument: 'Mở tài liệu',
+    agentExampleOpenDocument: 'Mở tài liệu Price list 2027',
+    agentParamDocument: 'tài liệu nào',
+    agentReplyOpenDocument: 'Tôi mở tài liệu “{{document}}”.',
+    agentSayOpenDocument: 'Đây là “{{document}}”.',
+    agentCommandMoveDeal: 'Chuyển thương vụ',
+    agentExampleMoveDeal: 'Chuyển thương vụ Donautal sang Negotiation',
+    agentParamDealCompany: 'khách hàng nào',
+    agentParamDealStage: 'giai đoạn nào',
+    agentReplyMoveDeal:
+      'Tôi chuyển thương vụ của {{company}} sang “{{stage}}”.',
+    agentReplyMoveDealNext:
+      'Tôi chuyển thương vụ của {{company}} lên một giai đoạn.',
+    agentSayMoveDeal: 'Xong: thương vụ của {{company}} giờ ở “{{stage}}”.',
+    agentCommandSearch: 'Tìm kiếm',
+    agentExampleSearch: 'Tìm price list',
+    agentParamSearch: 'tìm gì',
+    agentReplySearch: 'Tôi tìm “{{text}}”.',
+    agentSaySearch: 'Đây là kết quả cho “{{text}}”.',
+    agentCommandSwitchTheme: 'Đổi bảng màu',
+    agentExampleSwitchTheme: 'Chuyển sang chế độ tối',
+    agentParamTheme: 'bảng màu nào',
+    agentReplySwitchTheme: 'Tôi chuyển sang bảng màu “{{theme}}”.',
+    agentSaySwitchTheme: 'Xong: bảng màu giờ là “{{theme}}”.',
+    agentReplyTour: 'Tôi bắt đầu chuyến tham quan.',
+    agentReplyIncomplete:
+      'Với “{{command}}”, tôi còn cần biết {{missing}}. Ví dụ:',
+    agentReplyUnknown:
+      'Tôi chưa hiểu yêu cầu đó. Đây là những gì tôi có thể làm, ví dụ:',
+    agentFxVerbPoint: 'Đang chỉ',
+    agentFxVerbClick: 'Đang nhấp',
+    agentFxVerbTap: 'Đang chạm',
+    agentFxVerbOpen: 'Đang mở',
+    agentFxVerbType: 'Đang gõ',
+    agentFxVerbWrite: 'Đang viết',
+    agentFxVerbDrag: 'Đang kéo',
+    agentFxGain: '+{{count}}',
+    agentFxRecapLabel: 'Vừa có chuyện gì?',
+    agentFxCardChapterOf: 'Chương {{index}}/{{count}}',
+    agentFxCardYouWillSee: 'Những gì bạn sắp thấy',
+    agentFxCardDuration: { other: 'Khoảng {{count}} phút' },
+    agentFxCardDurationShort: 'Chưa đến một phút',
+    agentFxOutroDone: 'Đã xong chương',
+    agentFxOutroNext: 'Tiếp theo: {{chapter}}',
+    agentFxSummaryTitle: 'Xong. Đây là những gì bạn vừa xem',
+    agentFxSummarySteps: { other: '{{count}} bước' },
+    agentFxSummaryClicks: { other: '{{count}} cú nhấp' },
+    agentFxSummarySeconds: { other: '{{count}} giây' },
+    agentHomeRecapTask: 'Đã tạo công việc · {{name}} · hạn {{date}}',
+    agentBrandRecapSwitched: 'Đã đổi thương hiệu · {{name}}',
+    agentBrandRecapContrast: 'Đã kiểm tra độ tương phản',
+    agentBrandRecapRestored: 'Đã khôi phục thương hiệu · {{name}}',
+    agentChapterAgentsTitle: 'Tác nhân',
+    agentChapterAgentsSummary:
+      'Trợ lý kinh doanh: một phiên với các bước dùng công cụ, và một yêu cầu mới được trả lời từ dữ liệu của chính bạn.',
+    agentAgentsSceneOpen: 'Mở Tác nhân',
+    agentAgentsSceneSession: 'Phiên của trợ lý kinh doanh',
+    agentAgentsSceneAsk: 'Một yêu cầu mới',
+    agentAgentsIntro:
+      'Tác nhân là đồng nghiệp AI có nhiệm vụ riêng. Nhóm kinh doanh của bạn có một trợ lý nắm rõ quy trình bán hàng và các báo giá.',
+    agentAgentsList:
+      'Mọi cuộc trò chuyện nằm bên trái, kể cả những cuộc do quy trình chạy qua đêm.',
+    agentAgentsSession:
+      'Tại đây trợ lý kinh doanh đã đánh giá quy trình bán hàng tháng Mười Hai, bằng số liệu từ CRM thay vì cảm tính.',
+    agentAgentsTools:
+      'Mọi bước đều có thể truy vết: đây là những gì tác nhân đã tìm trước khi trả lời.',
+    agentAgentsAsk:
+      'Giờ là một yêu cầu mới: tôi nhờ nó chuẩn bị cho tôi cuộc gọi với {{customer}}.',
+    agentAgentsSend: 'Đã gửi. Câu trả lời hiện ra ngay khi được viết.',
+    agentAgentsRecap: 'Đã trả lời yêu cầu · {{customer}} · kèm nguồn',
+    agentAgentsDone:
+      'Trạng thái, giá trị, liên hệ và bước tiếp theo chỉ trong vài giây, kèm nguồn để kiểm tra. Một bản chuẩn bị cuộc gọi không ai phải tự tổng hợp.',
+    agentChapterRoutinesTitle: 'Quy trình',
+    agentChapterRoutinesSummary:
+      'Một quy trình hằng tuần từ mẫu, chạy một lần, với lần chạy trong lịch sử.',
+    agentRoutinesSceneOpen: 'Mở Quy trình',
+    agentRoutinesSceneCreate: 'Tạo quy trình hằng tuần',
+    agentRoutinesSceneRun: 'Chạy và xem lần chạy',
+    agentRoutinesSceneList: 'Quay lại danh sách',
+    agentRoutinesIntro:
+      'Quy trình là các tác nhân tự làm việc: theo lịch, hoặc khi có điều gì xảy ra trong không gian làm việc của bạn.',
+    agentRoutinesList:
+      'Những quy trình này đã chạy cho Alpenblick: tóm tắt hộp thư mỗi sáng, báo cáo kinh doanh mỗi thứ Hai.',
+    agentRoutinesTemplates:
+      'Một quy trình mới bắt đầu từ mô tả hoặc từ mẫu. Tôi chọn báo cáo kinh doanh hằng tuần.',
+    agentRoutinesCreate:
+      'Nó chạy mỗi thứ Hai lúc 8 giờ. Tôi đặt cho nó một tên riêng rồi tạo.',
+    agentRoutinesRecapCreated:
+      'Đã tạo quy trình · {{name}} · thứ Hai lúc 8 giờ',
+    agentRoutinesRun:
+      'Không ai phải đợi đến thứ Hai: tôi chạy nó một lần ngay bây giờ.',
+    agentRoutinesRuns:
+      'Mỗi lần chạy đều có trong lịch sử kèm kết quả. Nhờ đó bạn thấy điều gì đã chạy trong lúc bạn họp.',
+    agentRoutinesRecapRun: 'Đã chạy quy trình một lần · kết quả trong lịch sử',
+    agentRoutinesDone:
+      'Quy trình mới đã có trong danh sách, đang bật. Từ nay báo cáo tự viết.',
+    agentChapterNotifyTitle: 'Thông báo',
+    agentChapterNotifySummary:
+      'Hộp thư cho mọi thứ liên quan đến bạn: đọc một thông báo, đánh dấu là xong và tắt tiếng một kênh.',
+    agentNotifySceneOpen: 'Mở hộp thư',
+    agentNotifySceneRead: 'Đọc một thông báo',
+    agentNotifySceneDone: 'Đánh dấu là xong',
+    agentNotifySceneMute: 'Tắt tiếng một kênh',
+    agentNotifyIntro:
+      'Lượt nhắc, phản hồi, email, công việc: mọi thứ liên quan đến bạn về một hộp thư thay vì năm.',
+    agentNotifyList:
+      'Mới nhất ở trên cùng. Dấu chấm đánh dấu những gì bạn chưa xem.',
+    agentNotifyRead:
+      'Một cú nhấp mở nó bên cạnh danh sách. Bạn trả lời ngay tại đó và vẫn ở trong hộp thư.',
+    agentNotifyDone:
+      'Việc đã xử lý sẽ rời danh sách: tôi đánh dấu thông báo trên cùng là xong.',
+    agentNotifyRecapDone: 'Đã đánh dấu thông báo là xong',
+    agentNotifyCleared:
+      'Đã biến mất, kèm Hoàn tác nếu chọn nhầm. Hộp thư trống nghĩa là không có gì đang chờ bạn.',
+    agentNotifyMute:
+      'Không phải kênh nào cũng cần bạn chú ý. Tôi tắt tiếng #{{channel}}.',
+    agentNotifyRecapMuted: 'Đã tắt tiếng #{{channel}}',
+    agentNotifyMuted:
+      'Kênh vẫn đọc được, chỉ không còn làm gián đoạn. Lượt nhắc đến bạn vẫn được gửi tới.',
+    agentChapterTeamTitle: 'Nhóm và chia sẻ',
+    agentChapterTeamSummary:
+      'Ai trong nhóm và với vai trò gì, và một tài liệu được chia sẻ với kênh kinh doanh.',
+    agentTeamSceneMembers: 'Thành viên của nhóm',
+    agentTeamSceneRoles: 'Vai trò',
+    agentTeamSceneShare: 'Chia sẻ tài liệu',
+    agentTeamIntro:
+      'Ai được xem và thay đổi gì được quyết định ở một nơi: cài đặt nhóm.',
+    agentTeamMembers:
+      'Mỗi thành viên với vai trò và gói. Bên dưới là các lời mời còn mở, như lời mời cho đồng nghiệp mới.',
+    agentTeamRoles:
+      'Thành viên làm việc, quản trị viên còn quản lý nhóm. Vai trò của {{name}} đổi chỉ bằng một cú nhấp; tôi để nguyên.',
+    agentTeamShareIntro:
+      'Chia sẻ áp dụng theo từng tài liệu. Báo giá Donautal cần đến được cả nhóm kinh doanh.',
+    agentTeamShareRecipient:
+      'Người, nhóm hoặc một kênh đều có thể nhận. Tôi chọn #{{channel}}.',
+    agentTeamShareSend:
+      'Mọi người trong kênh được cấp quyền truy cập, và kênh nhận một tin nhắn kèm liên kết.',
+    agentTeamRecapShared: 'Đã chia sẻ tài liệu · #{{channel}}',
+    agentTeamDone:
+      'Đã chia sẻ. Không có tệp đính kèm nào bị gửi đi gửi lại, và chỉ có một phiên bản để mọi người cùng làm.',
+    agentChapterWorldTitle: 'Thay đổi thế giới demo',
+    agentChapterWorldSummary:
+      'Bảng điều khiển demo: thế giới bằng ngôn ngữ khác, quy trình làm quen trong vai đồng nghiệp mới, và đặt lại.',
+    agentWorldSceneControls: 'Bảng điều khiển demo',
+    agentWorldSceneOnboarding: 'Bắt đầu quy trình làm quen',
+    agentWorldSceneReset: 'Đặt lại demo',
+    agentWorldIntro:
+      'Không gian làm việc này là một thế giới demo bạn có thể tự do thay đổi. Phần điều khiển luôn ở đây.',
+    agentWorldLanguage:
+      'Mỗi ngôn ngữ có thế giới riêng: bản tiếng Đức với dữ liệu tiếng Đức, bản tiếng Anh với dữ liệu tiếng Anh.',
+    agentWorldOnboarding:
+      'Mục này bắt đầu quy trình làm quen thật trong vai Clara, một đồng nghiệp mới trong ngày đầu tiên. Một cú nhấp, và bạn thấy những gì nhân viên mới thấy.',
+    agentWorldReset:
+      'Mọi thứ bạn và tôi đã thay đổi đều nằm trong trình duyệt này. Đặt lại sẽ mang thế giới ban đầu trở lại.',
+    agentWorldConfirm:
+      'Demo sẽ hỏi trước khi xóa bất cứ thứ gì. Tôi hủy: các thay đổi của bạn vẫn còn.',
+    agentWorldDone:
+      'Khi bạn muốn bắt đầu lại từ đầu, hãy xác nhận ở đây. Demo sẽ tải lại với dữ liệu ban đầu.',
+    agentCommandAgentRequest: 'Bắt đầu yêu cầu cho tác nhân',
+    agentExampleAgentRequest:
+      'Bắt đầu yêu cầu cho tác nhân: Quy trình bán hàng của chúng ta thế nào?',
+    agentParamAgentRequest: 'yêu cầu sau dấu hai chấm',
+    agentReplyAgentRequest: 'Tôi hỏi tác nhân: “{{text}}”.',
+    agentSayAgentRequest:
+      'Đây là câu trả lời, kèm các bước tác nhân đã thực hiện để đi đến đó.',
+    agentCommandCreateRoutine: 'Tạo quy trình',
+    agentExampleCreateRoutine: 'Tạo quy trình: Monthly KPIs',
+    agentParamRoutineTemplate: 'mẫu nào',
+    agentReplyCreateRoutine: 'Tôi tạo quy trình “{{template}}” từ mẫu của nó.',
+    agentSayRoutineCreated:
+      '“{{template}}” đã được tạo và bật. Đây là lúc nó chạy.',
+    agentCommandShareDocument: 'Chia sẻ tài liệu',
+    agentExampleShareDocument: 'Chia sẻ tài liệu Q1 2027 OKRs với kênh sales',
+    agentParamShareDocument: 'tài liệu nào',
+    agentParamShareChannel: 'kênh nào',
+    agentReplyShareDocument: 'Tôi chia sẻ “{{document}}” với #{{channel}}.',
+    agentSayShared:
+      'Đã chia sẻ với #{{channel}}. Kênh đã nhận một tin nhắn kèm liên kết.',
+    agentCommandShowNotifications: 'Hiện những gì mới',
+    agentExampleShowNotifications: 'Hiện thông báo của tôi',
+    agentReplyShowNotifications:
+      'Tôi mở thông báo của bạn và hiện những gì chưa đọc.',
+    agentSayNotifications: 'Đây là những gì bạn chưa xem, mới nhất trước.',
+    agentChapterDatabasesTitle: 'Cơ sở dữ liệu',
+    agentChapterDatabasesSummary:
+      'Cơ sở dữ liệu hồ sơ ứng tuyển: tìm thấy trong Drive, một ứng viên mới, một ô được sửa và cùng các hàng đó dưới dạng bảng.',
+    agentDatabasesSceneOpen: 'Tìm cơ sở dữ liệu',
+    agentDatabasesSceneAdd: 'Thêm bản ghi',
+    agentDatabasesSceneEdit: 'Sửa một ô',
+    agentDatabasesSceneView: 'Chế độ xem khác',
+    agentDatabasesIntro:
+      'Cơ sở dữ liệu chứa các bản ghi có trường được định kiểu, như một bảng biết thế nào là ngày tháng hay điểm đánh giá. Hồ sơ ứng tuyển được lưu trong một cơ sở dữ liệu như vậy.',
+    agentDatabasesListed:
+      'Cơ sở dữ liệu nằm trong Drive, ở đây trong mục Được chia sẻ với tôi. Đây là cơ sở dữ liệu hồ sơ ứng tuyển.',
+    agentDatabasesGrid:
+      'Mỗi ứng viên một hàng, mỗi trường một cột. Các cột được định kiểu: giai đoạn được chọn từ danh sách, điểm đánh giá là một con số.',
+    agentDatabasesAdd:
+      'Có một ứng viên mới: {{name}}. Bản ghi mới bắt đầu bằng tên.',
+    agentDatabasesFields:
+      'Các trường còn lại được chọn từ danh sách, để không ai gõ một giai đoạn theo ba cách viết.',
+    agentDatabasesRecapAdded: '{{name}} · {{position}} · {{phase}}',
+    agentDatabasesEdit:
+      'Cuộc gọi đầu tiên diễn ra tốt. {{name}} chuyển sang Screening, và buổi phỏng vấn được chấm điểm.',
+    agentDatabasesRecapEdited: '{{name}} · Screening · điểm 4',
+    agentDatabasesSaved:
+      'Mỗi ô được lưu ngay khi rời khỏi nó. Không có nút Lưu, và đồng nghiệp thấy thay đổi ngay lập tức.',
+    agentDatabasesView:
+      'Có thể xem cùng các bản ghi theo cách khác. Chế độ xem Pipeline nhóm chúng theo giai đoạn.',
+    agentDatabasesBoard:
+      'Đây là {{name}}, trong cột của giai đoạn. Di chuyển thẻ cũng đổi giai đoạn trong bảng.',
+    agentDatabasesDone:
+      'Quay lại bảng. Một nguồn dữ liệu duy nhất, hiển thị dạng bảng, dạng bảng thẻ hoặc dòng thời gian.',
+    agentCommandAddDatabaseRow: 'Thêm một hàng vào cơ sở dữ liệu',
+    agentExampleAddDatabaseRow:
+      'Thêm một hàng vào cơ sở dữ liệu Applications: Anna Berger',
+    agentParamDatabase: 'cơ sở dữ liệu nào',
+    agentParamDatabaseRow: 'tên của hàng sau dấu hai chấm',
+    agentReplyAddDatabaseRow:
+      'Tôi thêm “{{name}}” vào cơ sở dữ liệu {{database}}.',
+    agentSayAddDatabaseRow:
+      '“{{name}}” là một hàng mới trong {{database}}. Đã được lưu.',
+    liveEventsDescription:
+      'Những gì xảy ra khi bạn trình bày: một đồng nghiệp viết tin, một email đến, một công việc được giao.',
+    liveMessage: 'Sophie viết trong #vertrieb',
+    liveEmail: 'Donautal Logistik trả lời qua email',
+    liveTask: 'Max giao cho bạn một công việc',
+    liveAll: 'Cả ba, lần lượt',
+    liveUnavailable: 'Chưa có trong demo này',
+    liveRunning: 'Đang phát…',
+    livePlayed: 'Đã phát sự kiện trực tiếp',
+    liveFailed: 'Không thể phát sự kiện trực tiếp',
+    liveView: 'Xem',
+    aboutTitle: 'Giới thiệu về demo này',
+    aboutIntro:
+      'Demo này giới thiệu Macro như không gian làm việc của Alpenblick Software GmbH, một công ty hư cấu ở Vienna. Mọi thứ chạy hoàn toàn trong trình duyệt này: một backend demo tích hợp trả lời mọi yêu cầu bằng dữ liệu bịa ra, và không có gì rời khỏi trang.',
+    aboutTabOverview: 'Tổng quan',
+    aboutTabPullRequests: 'Pull request',
+    aboutTabFlags: 'Cờ tính năng',
+    aboutVersion: 'Phiên bản ứng dụng',
+    aboutUpstream: 'Upstream',
+    aboutUpstreamValue: '{{repo}} main tại {{commit}}, {{date}}',
+    aboutPullRequests: 'Pull request đã tích hợp',
+    aboutPullRequestsValue: {
+      other: '{{count}}/{{total}} pull request upstream đang mở',
+    },
+    aboutPullRequestsBreakdown:
+      '{{scripted}} áp dụng nguyên trạng, {{resolved}} đã giải quyết xung đột, {{skipped}} bỏ qua',
+    aboutPending: 'Đang chờ',
+    aboutPullRequestsPending:
+      'Danh sách pull request không có sẵn khi phiên bản này được build.',
+    aboutFlags: 'Cờ tính năng',
+    aboutFlagsValue: { other: 'Bật {{on}}/{{count}}' },
+    aboutStorage: 'Lưu tại',
+    aboutStorageIndexedDb: 'IndexedDB trong trình duyệt này',
+    aboutStorageLocal: 'Bộ nhớ cục bộ trong trình duyệt này',
+    aboutStorageMemory: 'Chỉ trong bộ nhớ, mất khi tải lại',
+    aboutBackend: 'Backend demo',
+    aboutBackendValue: { other: '{{count}} tuyến, {{gaps}} chỗ còn thiếu' },
+    aboutContent: 'Nội dung',
+    aboutContentGerman: 'Tiếng Đức',
+    aboutContentEnglish: 'Tiếng Anh',
+    aboutFiction:
+      'Mọi công ty, con người và số liệu đều là hư cấu. Ghi chú về GDPR và các luật khác là văn bản demo, không phải tư vấn pháp lý.',
+    aboutIntegrated: 'Đã tích hợp',
+    aboutSkipped: 'Đã bỏ qua',
+    aboutStatusScripted: 'Đã áp dụng',
+    aboutStatusResolved: 'Đã giải quyết xung đột',
+    aboutStatusSkipped: 'Đã bỏ qua',
+    aboutFlagsFilter: 'Lọc cờ',
+    aboutFlagsNote:
+      'Bản build demo quyết định mọi cờ mà không cần PostHog: tên bắt đầu bằng enable thì bật, tên bắt đầu bằng disable thì tắt, với một vài ngoại lệ có ghi chép.',
+    aboutFlagOn: 'Bật',
+    aboutFlagOff: 'Tắt',
+    aboutNoFlags: 'Không có cờ nào khớp',
+    voiceStart: 'Bắt đầu nhập bằng giọng nói',
+    voiceStop: 'Dừng nhập bằng giọng nói',
+    voiceLoadingLabel: 'Đang tải mô hình giọng nói',
+    voiceLoading: 'Đang tải mô hình giọng nói… {{percent}} %',
+    voiceListening: 'Đang nghe…',
+    voiceHearing: 'Đang nghe bạn nói…',
+    voiceLocalNote:
+      'Giọng nói được nhận dạng trong trình duyệt này. Không có âm thanh nào rời khỏi trang.',
+    voiceTranscript: 'Bản chép lời',
+    voiceChooseFolder: 'Chọn thư mục mô hình…',
+    voiceUnsupported:
+      'Trình duyệt này không thể ghi âm và nhận dạng giọng nói cục bộ.',
+    voiceNoModel:
+      'Mô hình giọng nói chưa có trên thiết bị này. Hãy chọn thư mục mô hình.',
+    voiceIncompleteModel:
+      'Thư mục mô hình thiếu tệp của mô hình giọng nói. Hãy chọn một thư mục đầy đủ.',
+    voiceMicrophoneDenied:
+      'Micrô chưa được cho phép. Hãy cho phép trong trình duyệt rồi thử lại.',
+    voiceNoMicrophone: 'Không tìm thấy micrô.',
+    voiceLoadFailed: 'Không thể khởi động mô hình giọng nói.',
+    voiceEngineFailed: 'Nhập bằng giọng nói đã dừng do lỗi.',
+    voiceLanguage: 'Ngôn ngữ',
+    voiceLanguageAuto: 'Tiếng Đức hoặc tiếng Anh',
+    voiceLanguageGerman: 'Tiếng Đức',
+    voiceLanguageEnglish: 'Tiếng Anh',
+    voiceModel: 'Mô hình',
+    voiceModelFast: 'Nhanh',
+    voiceModelAccurate: 'Chính xác',
+    voiceNarration: 'Đọc to câu trả lời',
+    voiceNarrationUnavailable: 'Thiết bị này chưa cài giọng đọc nào.',
+    webmcpTitle: 'WebMCP',
+    webmcpAvailable: {
+      other:
+        'Trình duyệt này hỗ trợ WebMCP. {{count}} công cụ đã được đăng ký cho các tác nhân AI.',
+    },
+    agentChapterMailTitle: 'Email',
+    agentChapterMailSummary:
+      'Hộp thư sắp xếp theo mức quan trọng, một chuỗi thư khách hàng, một thư trả lời ngắn được viết và gửi, và chuỗi thư trong Đã gửi.',
+    agentMailSceneInbox: 'Hộp thư đến',
+    agentMailSceneRead: 'Đọc chuỗi thư khách hàng',
+    agentMailSceneReply: 'Viết và gửi thư trả lời',
+    agentMailSceneSent: 'Thư trả lời trong Đã gửi',
+    agentMailIntro:
+      'Email nằm trong cùng không gian làm việc với mọi thứ khác, nên yêu cầu của khách hàng không bao giờ phải sao chép đi đâu.',
+    agentMailInbox:
+      'Hộp thư được sắp xếp theo mức quan trọng: yêu cầu của khách hàng cần trả lời đứng trước, bản tin và thông báo chờ bên dưới.',
+    agentMailOpen: 'Đề xuất cho {{company}} có tin nhắn mới. Tôi mở chuỗi thư.',
+    agentMailThread:
+      'Toàn bộ cuộc trao đổi ở một nơi: đề xuất của chúng ta, các câu hỏi và yêu cầu mới nhất từ bộ phận mua hàng.',
+    agentMailReply: 'Tôi trả lời {{name}} bằng một thư ngắn.',
+    agentMailSend: 'Đọc lại một lượt là gửi đi. Tôi gửi thư trả lời.',
+    agentMailSent: 'Đã gửi. Chuỗi thư đã xong và rời khỏi hộp thư đến.',
+    agentMailDone:
+      'Trong Đã gửi, chuỗi thư đầy đủ cùng thư trả lời. Không sao chép gì và không có tệp đính kèm nào bị gửi đi gửi lại.',
+    agentMailRecapSent: 'Đã gửi thư trả lời cho {{name}} · {{subject}}',
+    agentChapterChannelsTitle: 'Kênh',
+    agentChapterChannelsSummary:
+      'Kênh kinh doanh: đọc một câu hỏi còn bỏ ngỏ, trả lời, bày tỏ cảm xúc bằng ngón cái và trả lời trong chuỗi.',
+    agentChannelsSceneOpen: 'Tìm kênh kinh doanh',
+    agentChannelsSceneRead: 'Đọc câu hỏi còn bỏ ngỏ',
+    agentChannelsScenePost: 'Đăng tin nhắn',
+    agentChannelsSceneReact: 'Bày tỏ cảm xúc với tin nhắn',
+    agentChannelsSceneThread: 'Trả lời trong chuỗi',
+    agentChannelsIntro:
+      'Kênh thay thế những email nội bộ qua lại. Mọi thứ về một chủ đề nằm ở một nơi mà cả nhóm đều đọc được.',
+    agentChannelsList:
+      'Kênh “{{channel}}” là nơi bộ phận kinh doanh và chăm sóc khách hàng phối hợp. Tôi mở kênh.',
+    agentChannelsQuestion:
+      'Một đồng nghiệp đang chờ quyết định ở đây. Vì đã viết trong kênh, không ai phải hỏi lại lần hai.',
+    agentChannelsPost:
+      'Tôi đưa ra quyết định trong hai câu, ngay trong kênh đó.',
+    agentChannelsSend:
+      'Enter gửi tin nhắn, như trong bất kỳ ứng dụng trò chuyện nào.',
+    agentChannelsPosted:
+      'Câu trả lời hiển thị cho mọi thành viên của kênh, bây giờ và sau này.',
+    agentChannelsRecapPosted: 'Đã đăng tin nhắn trong #{{channel}}',
+    agentChannelsReact:
+      'Để xác nhận ngắn gọn, một biểu tượng cảm xúc là đủ. Tôi chỉ vào câu hỏi.',
+    agentChannelsReacted:
+      'Một cú nhấp thay vì một tin nhắn riêng giúp kênh yên tĩnh.',
+    agentChannelsRecapReacted: 'Đã bày tỏ cảm xúc bằng ngón cái',
+    agentChannelsThread:
+      'Chi tiết chỉ liên quan đến vài người nên nằm trong chuỗi. Tôi mở chuỗi về buổi hẹn demo.',
+    agentChannelsThreadReply:
+      'Câu trả lời của tôi vào chuỗi, không vào kênh chính.',
+    agentChannelsThreadDone:
+      'Chuỗi giữ cuộc thảo luận về buổi hẹn ở cùng nhau, và kênh vẫn gọn gàng.',
+    agentChannelsRecapThread: 'Đã trả lời trong chuỗi',
+    agentChapterCalendarTitle: 'Lịch',
+    agentChapterCalendarSummary:
+      'Một cuộc họp với người liên hệ của khách hàng vào tuần sau: tạo sự kiện có khách mời và tìm nó trong tuần.',
+    agentCalendarSceneOpen: 'Cả tuần trong một cái nhìn',
+    agentCalendarSceneCreate: 'Tạo sự kiện',
+    agentCalendarSceneShow: 'Tìm trong tuần',
+    agentCalendarIntro:
+      'Lịch nằm cạnh thư và công việc. Cuộc họp khách hàng được tạo ở cùng nơi với báo giá.',
+    agentCalendarWeek:
+      'Đây là tuần hiện tại. Còn thiếu cho tuần sau là cuộc họp về báo giá.',
+    agentCalendarNew: 'Tôi tạo một sự kiện mới.',
+    agentCalendarTitle:
+      'Tiêu đề ghi tên khách hàng và lý do, để mọi người trong nhóm nhận ra ngay.',
+    agentCalendarWhen:
+      '{{day}}, từ {{time}}: tôi chọn ngày và giờ như bạn làm trong biểu mẫu sự kiện.',
+    agentCalendarGuest:
+      '{{name}} được mời qua email và thấy cuộc hẹn trong lịch của mình. Địa chỉ lấy từ email gần nhất của khách hàng.',
+    agentCalendarCreate: 'Một cú nhấp vào Tạo sự kiện sẽ gửi lời mời.',
+    agentCalendarCreated: 'Sự kiện đã được lưu và lời mời đang được gửi đi.',
+    agentCalendarShow:
+      'Để kiểm tra, tôi chuyển sang tuần sau. Sự kiện nằm trong lưới.',
+    agentCalendarDone:
+      'Không cần sao chép gì sang công cụ thứ hai: cuộc hẹn, khách mời và chuỗi thư khách hàng ở cùng nhau.',
+    agentCalendarRecap: 'Đã tạo sự kiện · {{title}} · {{day}}',
+    agentReplayRecap: 'Từ lần chạy trước, không tạo lại · {{item}}',
+    agentCalendarAgain:
+      'Cuộc họp này đã có trong lịch vào {{day}} từ lần chạy trước. Tôi không tạo lại.',
+    agentChannelsPostAgain:
+      'Câu trả lời của tôi đã có trong kênh từ lần chạy trước. Tôi không đăng lại.',
+    agentChannelsReactAgain:
+      'Ngón cái của tôi đã có trên tin nhắn từ lần chạy trước. Bấm cùng nút sẽ gỡ nó đi, nên tôi để nguyên.',
+    agentChannelsThreadAgain:
+      'Chuỗi này đã có câu trả lời của tôi từ lần chạy trước. Tôi dừng ở đó.',
+    agentRoutinesAgain:
+      '“{{name}}” đã có từ lần chạy trước. Tôi không tạo cái thứ hai: tôi mở và chạy lại nó.',
+    agentTeamShareAgain:
+      '#{{channel}} đã nhận tài liệu này ở lần chạy trước: đây là tin nhắn kèm liên kết. Tôi không chia sẻ gì hai lần.',
+    agentDocsWriteAgain:
+      'Dòng này đã có trong tài liệu từ lần chạy trước. Tôi không viết lại.',
+    agentDocsCommentAgain:
+      'Bình luận của tôi đã có trong phần thảo luận từ lần chạy trước. Tôi không gửi lại.',
+    agentMailReplyAgain:
+      '{{name}} đã nhận thư trả lời của tôi từ lần chạy trước. Tôi không gửi lại.',
+    agentHomeCreateAgain:
+      'Công việc này đã có trong danh sách từ lần chạy trước. Tôi không tạo lại.',
+    agentCrmNoteAgain:
+      'Ghi chú của tôi đã có ở khách hàng từ lần chạy trước. Tôi không viết lại.',
+    agentAgentsAskAgain:
+      'Trợ lý đã trả lời yêu cầu này về {{customer}} ở lần chạy trước. Tôi không hỏi lại: đây là câu trả lời.',
+    fintaroBookAgain:
+      '“{{title}}” đã có trong lịch từ lần chạy trước. Tôi không đặt lại.',
+    fintaroOfferAgain:
+      '{{company}} đã nhận báo giá của tôi từ lần chạy trước. Tôi không gửi lại.',
+    agentChapterAiTitle: 'Trợ lý AI',
+    agentChapterAiSummary:
+      'Hỏi trợ lý về biên bản họp định kỳ và xem bản tóm tắt hiện dần ra.',
+    agentAiSceneOpen: 'Mở biên bản',
+    agentAiSceneAsk: 'Hỏi trợ lý',
+    agentAiSceneAnswer: 'Câu trả lời đang hiện dần',
+    agentAiIntro:
+      'Trợ lý biết tài liệu, thư và lịch hẹn của bạn. Thay vì tự đọc biên bản, tôi để nó nêu các ý chính.',
+    agentAiOpen: 'Tôi mở “{{name}}”.',
+    agentAiAsk:
+      'Nút Hỏi ở đầu tài liệu bắt đầu một cuộc trò chuyện. Tài liệu được đính kèm làm nguồn ngay lập tức.',
+    agentAiPrompt: 'Câu hỏi của tôi: tóm tắt trong ba câu.',
+    agentAiSend: 'Tôi gửi câu hỏi.',
+    agentAiStreaming:
+      'Câu trả lời đến từng chữ. Trợ lý đọc tài liệu, cho thấy nó đã đọc gì và nêu nguồn ở cuối.',
+    agentAiDone:
+      'Các việc còn mở và người phụ trách được liệt kê ngay bên dưới, nên việc theo dõi sau cuộc họp gần như không tốn thời gian.',
+    agentAiRecap: 'Đã tạo bản tóm tắt · {{name}}',
+    agentCommandReplyMail: 'Trả lời thư khách hàng',
+    agentExampleReplyMail: 'Trả lời thư từ Donautal',
+    agentParamReplyCompany: 'Khách hàng nào đã viết?',
+    agentParamReplyText: 'Thư trả lời nên viết gì?',
+    agentReplyReplyMail:
+      'Tôi mở thư từ {{company}}, viết một thư trả lời ngắn và gửi đi.',
+    agentSayReplyMailRead:
+      'Đây là chuỗi thư mới nhất từ {{company}}. Tôi trả lời ngay tại đây.',
+    agentSayReplyMailDone:
+      'Thư trả lời cho {{name}} đã được gửi và chuỗi thư nằm trong Đã gửi.',
+    agentCommandPostChannel: 'Đăng trong một kênh',
+    agentExamplePostChannel: 'Đăng trong kênh kinh doanh: đã gửi báo giá',
+    agentParamPostChannel: 'Kênh nào?',
+    agentParamPostText: 'Tin nhắn nên viết gì?',
+    agentReplyPostChannel: 'Tôi đăng “{{text}}” trong #{{channel}}.',
+    agentSayPostChannel:
+      'Tin nhắn đã ở trong #{{channel}}, mọi thành viên của kênh đều thấy.',
+    agentCommandCreateEvent: 'Tạo sự kiện',
+    agentExampleCreateEvent: 'Tạo sự kiện với Donautal vào tuần sau',
+    agentParamEventGuest: 'Mời khách hàng nào?',
+    agentParamEventDate: 'Vào ngày nào?',
+    agentParamEventTitle: 'Sự kiện tên là gì?',
+    agentReplyCreateEvent:
+      'Tôi tạo sự kiện vào {{day}} lúc 10:00 và hiện nó trong lịch.',
+    agentSayCreateEvent:
+      'Sự kiện vào {{day}} đã được tạo và lời mời đã được gửi.',
+    agentCommandAskAi: 'Hỏi trợ lý AI',
+    agentExampleAskAi: 'Nhờ AI tóm tắt biên bản họp định kỳ',
+    agentParamAiDocument: 'Về tài liệu nào?',
+    agentParamAiQuestion: 'Trợ lý nên trả lời điều gì?',
+    agentReplyAskAi: 'Tôi mở “{{name}}” và hỏi trợ lý về nó.',
+    agentSayAskAi: 'Đây là câu trả lời của trợ lý, có nêu nguồn ở cuối.',
+    webmcpUnavailable: {
+      other:
+        'Trình duyệt này chưa có WebMCP. {{count}} công cụ vẫn chạy trong trình kiểm tra công cụ.',
+    },
+    webmcpSomeRefused: { other: 'Trình duyệt đã từ chối {{count}} công cụ.' },
+    webmcpOpenInspector: 'Trình kiểm tra công cụ',
+    webmcpOpenInspectorDescription:
+      'Xem các tác nhân AI có thể làm gì ở đây và tự chạy một công cụ',
+    webmcpInspectorTitle: 'Công cụ WebMCP',
+    webmcpInspectorDescription:
+      'Những gì trang này cung cấp cho tác nhân AI trong trình duyệt: công cụ đọc không gian làm việc và công cụ mà tác nhân trực tiếp thực hiện trên màn hình. Chạy thử một công cụ để xem tác nhân nhận lại gì.',
+    webmcpTabTools: 'Công cụ',
+    webmcpTabCalls: 'Lượt gọi',
+    webmcpTabHowTo: 'Bật trong Chrome',
+    webmcpKindRead: 'Đọc',
+    webmcpKindAction: 'Thực hiện',
+    webmcpConfirms: 'Hỏi trước',
+    webmcpSchema: 'Lược đồ đầu vào',
+    webmcpArguments: 'Đối số (JSON)',
+    webmcpInvalidJson:
+      'Đối số phải là một đối tượng JSON, ví dụ {"query": "Donautal"}.',
+    webmcpRun: 'Chạy công cụ',
+    webmcpRunning: 'Đang chạy…',
+    webmcpResult: 'Kết quả',
+    webmcpResultFailed: 'Kết quả (chưa hoàn tất)',
+    webmcpNoCalls: 'Chưa có công cụ nào được gọi.',
+    webmcpCallFromAgent: 'Tác nhân trình duyệt',
+    webmcpCallFromInspector: 'Trình kiểm tra',
+    webmcpStatusRunning: 'Đang chạy',
+    webmcpStatusDone: 'Xong',
+    webmcpStatusFailed: 'Chưa hoàn tất',
+    webmcpHowToIntro:
+      'WebMCP là một tiêu chuẩn web được đề xuất: trang cung cấp công cụ, và tác nhân AI trong trình duyệt gọi chúng thay vì mò mẫm trên màn hình. Chrome có từ phiên bản 149 và Edge từ phiên bản 150, trong chương trình origin trial và sau một cờ. Firefox và Safari chưa có.',
+    webmcpHowToStep1: 'Trong Chrome, mở chrome://flags/#enable-webmcp-testing.',
+    webmcpHowToStep2: 'Đặt cờ thành Enabled rồi khởi động lại Chrome.',
+    webmcpHowToStep3:
+      'Tải lại trang này. Bảng điều khiển demo sẽ hiện số công cụ đã đăng ký.',
+    webmcpHowToStep4:
+      'Mở DevTools, rồi Application, rồi WebMCP để xem các công cụ và chạy thử, hoặc để một tác nhân trong trình duyệt sử dụng chúng.',
+    webmcpHowToNote:
+      'Các công cụ chỉ đọc và thay đổi dữ liệu demo trong trình duyệt này. Không có gì rời khỏi trang.',
+    webmcpConfirmTitle: 'Cho phép tác nhân AI làm việc này?',
+    webmcpConfirmBody: 'Một tác nhân AI đã yêu cầu trang này: {{action}}',
+    webmcpConfirmDemoNote: 'Chỉ là dữ liệu demo: không có gì thực sự được gửi.',
+    webmcpConfirmAllow: 'Cho phép',
+    webmcpConfirmDecline: 'Từ chối',
+    fintaroRole: 'Thực tập sinh AI',
+    fintaroAiLabel: 'AI',
+    fintaroPanelDescription:
+      '{{name}} là một thực tập sinh AI đang được đào tạo. Hãy bảo nó trình bày hoặc làm gì, hoặc chỉ cho nó một việc một lần ở bên dưới và nó sẽ lặp lại bằng con trỏ riêng. Mọi thứ chạy ngoại tuyến trong trình duyệt này.',
+    fintaroCursorTag: '{{name}} · AI',
+    fintaroPhraseGreeting:
+      'Xin chào, tôi là {{name}}, một thực tập sinh AI. Hãy chỉ cho tôi một việc một lần và tôi sẽ lặp lại. Tôi chỉ làm việc với dữ liệu demo trong trình duyệt này.',
+    fintaroPhraseLearning:
+      'Tôi đang quan sát. Hãy chỉ cho tôi việc này một lần, từng bước một.',
+    fintaroPhraseMyTurn: 'Giờ đến lượt tôi: tôi lặp lại những gì đã học.',
+    fintaroPhraseLearned: 'Đã học xong. Giờ {{name}} có thể lặp lại việc này.',
+    fintaroPhraseDone:
+      'Xong. Hãy kiểm tra công việc của tôi: tôi là AI và vẫn đang học.',
+    fintaroPhraseStuck:
+      'Tôi bị kẹt ở bước này. Hãy chỉ lại cho tôi một lần nữa.',
+    fintaroTrainTitle: 'Đào tạo {{name}}',
+    fintaroTrainDescription:
+      'Thực hiện một việc một lần trong ứng dụng. {{name}} quan sát các cú nhấp và thao tác gõ của bạn, rồi lặp lại bằng con trỏ riêng. Bài học được lưu trong trình duyệt này.',
+    fintaroTrainNameLabel: 'Bạn đang dạy gì?',
+    fintaroTrainNamePlaceholder: 'Ví dụ: viết báo giá',
+    fintaroTrainStart: 'Bắt đầu chỉ',
+    fintaroTrainDefaultName: 'Việc {{number}}',
+    fintaroTrainLessons: 'Những gì {{name}} đã học',
+    fintaroTrainNone:
+      'Chưa có gì. Hãy bắt đầu với một việc ngắn từ ba đến sáu bước.',
+    fintaroTrainSteps: { other: '{{count}} bước' },
+    fintaroTrainReplay: 'Lặp lại',
+    fintaroTrainReplayLabel: 'Để {{name}} lặp lại “{{lesson}}”',
+    fintaroTrainForget: 'Quên',
+    fintaroTrainForgetLabel: 'Bảo {{name}} quên “{{lesson}}”',
+    fintaroTrainSkipped: {
+      other: '{{count}} thao tác không học được và đã bị bỏ qua.',
+    },
+    fintaroRecorderLabel: '{{name}} đang quan sát',
+    fintaroRecorderSteps: { other: 'Đã thấy {{count}} bước' },
+    fintaroRecorderDone: 'Xong',
+    fintaroRecorderCancel: 'Hủy',
+    fintaroReplayTitle: 'Đang lặp lại: {{lesson}}',
+    fintaroReplayIntro: 'Tôi lặp lại “{{lesson}}” như bạn đã chỉ.',
+    fintaroReplayClick: 'Tôi nhấp vào “{{name}}”.',
+    fintaroReplayType: 'Tôi gõ: {{text}}',
+    fintaroReplayPress: 'Tôi bấm {{key}}.',
+    fintaroReplayGo: 'Tôi quay lại điểm xuất phát.',
+    fintaroReplayDone: { other: 'Đã lặp lại {{count}} bước.' },
+    fintaroChapterOfferTitle: 'Fintaro học: viết báo giá',
+    fintaroChapterOfferSummary:
+      'Một thực tập sinh AI xem báo giá bạn đã viết và viết báo giá tiếp theo từ các khối nội dung soạn sẵn.',
+    fintaroOfferSceneMeet: 'Gặp thực tập sinh AI',
+    fintaroOfferSceneShow: 'Ví dụ của bạn',
+    fintaroOfferSceneWrite: 'Fintaro viết báo giá',
+    fintaroOfferSceneCheck: 'Kiểm tra kết quả',
+    fintaroOfferMeet:
+      'Hãy hình dung một người học việc: bạn chỉ một việc một lần, {{name}} lặp lại, bạn kiểm tra. Chúng ta bắt đầu với báo giá.',
+    fintaroOfferShow:
+      'Đây là cách bạn đã viết báo giá cho {{company}}: lời chào, các hạng mục kèm giá và điều khoản.',
+    fintaroOfferShown: 'Tôi đã xem cấu trúc và ghi nhớ.',
+    fintaroOfferWrite: 'Báo giá tiếp theo gửi cho {{company}}.',
+    fintaroOfferBlocks:
+      'Tôi dùng các khối nội dung soạn sẵn và giá từ quy trình bán hàng. Nếu bạn tải một mô hình AI cục bộ, nó có thể diễn đạt tự do hơn.',
+    fintaroOfferSend:
+      'Tôi gửi ngay bây giờ. Lần sau bạn vẫn có thể đổi cách diễn đạt.',
+    fintaroOfferGreeting: 'Xin chào {{name}},',
+    fintaroOfferBody:
+      'cảm ơn bạn đã dành thời gian. Như đã thống nhất, đây là báo giá của chúng tôi cho {{company}}: gói hằng năm cho lập kế hoạch hiện trường và bảo trì, 70 người dùng trong gói Business, {{price}} chưa thuế mỗi năm.',
+    fintaroOfferTerms:
+      'Thời hạn 36 tháng, có hiệu lực đến ngày 18 tháng 12 năm 2026. Chúng tôi rất sẵn lòng giải thích báo giá trong một cuộc gọi.',
+    fintaroOfferRecap: 'Đã gửi báo giá · {{company}} · {{price}} mỗi năm',
+    fintaroOfferChecked: 'Báo giá nằm trong chuỗi thư và trong Đã gửi.',
+    fintaroChapterMailTitle: 'Fintaro học: sắp xếp hộp thư',
+    fintaroChapterMailSummary:
+      'Bạn dọn một thư thông thường, thực tập sinh AI lặp lại và để thư khách hàng lại cho bạn.',
+    fintaroMailSceneMeet: 'Hộp thư đến',
+    fintaroMailSceneShow: 'Ví dụ của bạn',
+    fintaroMailSceneRepeat: 'Fintaro sắp xếp',
+    fintaroMailSceneCheck: 'Kiểm tra kết quả',
+    fintaroMailMeet:
+      '{{name}} học cách giữ hộp thư của bạn gọn gàng. Trước hết hãy xem hộp thư.',
+    fintaroMailSignal:
+      '“{{tab}}” hiện thư từ những người chờ câu trả lời. Xen giữa là những thông báo không ai cần trả lời.',
+    fintaroMailShow:
+      'Bạn dọn thư thông thường. Thư này là “{{subject}}”: không cần trả lời, nên bạn đánh dấu là xong.',
+    fintaroMailShown:
+      'Đã đánh dấu là xong. Tôi đã ghi nhận đây là loại thư gì.',
+    fintaroMailRepeat:
+      'Cùng loại thư: “{{subject}}”. Tôi đánh dấu là xong. Thư khách hàng không bị động đến.',
+    fintaroMailRecap: { other: 'Đã dọn {{count}} thư thông thường' },
+    fintaroMailChecked:
+      'Thư thông thường đã được dọn, thư khách hàng đang chờ bạn.',
+    fintaroMailTidy:
+      'Không còn thư thông thường nào cần sắp xếp. Hộp thư đã gọn gàng.',
+    fintaroChapterBookTitle: 'Fintaro học: đặt lịch họp',
+    fintaroChapterBookSummary:
+      'Thực tập sinh AI đọc xem khách hàng muốn cuộc họp nào và đặt nó trong lịch.',
+    fintaroBookSceneRead: 'Đọc yêu cầu',
+    fintaroBookSceneBook: 'Fintaro đặt lịch',
+    fintaroBookSceneCheck: 'Kiểm tra kết quả',
+    fintaroBookMeet:
+      '{{name}} học cách đặt lịch họp. Trước hết nó đọc khách hàng yêu cầu gì.',
+    fintaroBookRead:
+      '{{company}} muốn một buổi thuyết trình. Tôi ghi lại và đặt lịch trong lịch.',
+    fintaroBookDo: 'Tôi tạo sự kiện “{{title}}” bằng hộp thoại của chính lịch.',
+    fintaroBookDetails:
+      'Lịch tự điền phần còn lại. Bạn vẫn có thể dời giờ sau.',
+    fintaroBookRecap: 'Đã đặt lịch họp · {{title}}',
+    fintaroBookChecked: 'Cuộc họp đã có trong lịch.',
+    fintaroCommandIntroduce: 'Giới thiệu thực tập sinh AI',
+    fintaroCommandTrain: 'Giải thích cách đào tạo thực tập sinh AI',
+    fintaroCommandReplay: 'Lặp lại một việc đã học',
+    fintaroCommandOffer: 'Để thực tập sinh AI viết báo giá',
+    fintaroCommandInbox: 'Để thực tập sinh AI sắp xếp hộp thư',
+    fintaroCommandBooking: 'Để thực tập sinh AI đặt lịch họp',
+    fintaroExampleIntroduce: 'Bạn là ai?',
+    fintaroExampleTrain: 'Làm sao để đào tạo Fintaro?',
+    fintaroExampleReplay: 'Fintaro, lặp lại những gì tôi đã chỉ',
+    fintaroExampleOffer: 'Fintaro, viết một báo giá',
+    fintaroExampleInbox: 'Fintaro, sắp xếp hộp thư của tôi',
+    fintaroExampleBooking: 'Fintaro, đặt một cuộc họp',
+    fintaroParamLesson: 'Việc đã học',
+    fintaroReplyIntroduce:
+      'Tôi là một thực tập sinh AI. Đây là cách tôi làm việc.',
+    fintaroReplyTrain:
+      'Mở bảng Tác nhân trực tiếp và bắt đầu “Đào tạo {{name}}” ở đó: chỉ một việc một lần, rồi tôi lặp lại.',
+    fintaroReplyReplay: 'Tôi lặp lại “{{lesson}}”.',
+    fintaroReplyNoLesson:
+      '{{name}} chưa học việc nào. Hãy bắt đầu “Đào tạo {{name}}” trong bảng Tác nhân trực tiếp và chỉ một việc.',
+    fintaroReplyChapter: 'Rất sẵn lòng: {{chapter}}.',
+    agentChapterKeysTitle: 'Phím tắt',
+    agentChapterKeysSummary:
+      'Những phím tắt quan trọng nhất của ứng dụng, bấm lần lượt từng cái: tìm và tạo, di chuyển, sắp xếp chế độ xem.',
+    agentKeysSceneFind: 'Tìm và tạo',
+    agentKeysSceneNavigate: 'Di chuyển',
+    agentKeysSceneView: 'Sắp xếp chế độ xem',
+    agentKeysIntro:
+      'Đây là các phím tắt của chính ứng dụng. Tôi bấm thật từng phím để bạn thấy nó làm gì.',
+    agentKeysIntroTouch:
+      'Điện thoại không có bàn phím, nên tôi chỉ hiển thị các phím. Trên máy tính chúng hoạt động như thế này.',
+    agentKeysNavigate:
+      'Bấm G, rồi một chữ cái, là bạn chuyển đến một phần của ứng dụng.',
+    agentKeysView:
+      'Thêm vài phím cho chế độ xem: thanh điều hướng, danh sách phím tắt, cài đặt và khung thứ hai.',
+    agentKeysRecap: { other: 'Đã hiện {{count}} phím tắt' },
+    agentKeysDone:
+      'Danh sách là vậy. Hãy nói “Luyện phím tắt” và đến lượt bạn.',
+    agentKeysDoneTouch: 'Luyện tập cần bàn phím: hãy thử trên máy tính.',
+    keysAgentKeysLabel: 'Phím tắt',
+    keysThen: 'rồi',
+    keysShowCommandMenu: 'Menu lệnh tìm mọi thứ và chạy mọi lệnh từ một nơi.',
+    keysShowSearch: 'Phím này mở tìm kiếm trong toàn bộ không gian làm việc.',
+    keysShowCreate:
+      'Phím này mở menu để tạo thứ mới: công việc, tài liệu, email.',
+    keysShowGoHome: 'Và quay về Trang chủ.',
+    keysShowGoTasks: 'Đi thẳng đến Công việc.',
+    keysShowGoMail: 'Đi thẳng đến Thư.',
+    keysShowGoCalendar: 'Đi thẳng đến Lịch.',
+    keysShowGoChannels: 'Đi thẳng đến Kênh.',
+    keysShowGoFiles: 'Đi thẳng đến Tệp.',
+    keysShowToggleNavigation:
+      'Phím này ẩn thanh điều hướng để nội dung có thêm chỗ.',
+    keysShowToggleNavigationBack:
+      'Cùng phím tắt đó đưa thanh điều hướng trở lại.',
+    keysShowShortcuts: 'Danh sách mọi phím tắt chỉ cách một phím.',
+    keysShowSettings: 'Phím này mở cài đặt.',
+    keysShowNewPane:
+      'Phím này chia chế độ xem: khung thứ hai mở cạnh khung đầu tiên.',
+    keysShowClosePane: 'Và phím này đóng khung thứ hai lại.',
+    keysPromptCommandMenu: 'Mở menu lệnh',
+    keysPromptSearch: 'Mở tìm kiếm',
+    keysPromptCreate: 'Tạo thứ mới',
+    keysPromptGoHome: 'Đến Trang chủ',
+    keysPromptGoTasks: 'Đến Công việc',
+    keysPromptGoMail: 'Đến Thư',
+    keysPromptGoCalendar: 'Đến Lịch',
+    keysPromptGoChannels: 'Đến Kênh',
+    keysPromptGoFiles: 'Đến Tệp',
+    keysPromptToggleNavigation: 'Ẩn thanh điều hướng',
+    keysPromptShortcuts: 'Hiện danh sách phím tắt',
+    keysPromptSettings: 'Mở cài đặt',
+    keysPromptNewPane: 'Mở khung thứ hai',
+    keysPromptClosePane: 'Đóng khung thứ hai',
+    keysPracticeLabel: 'Luyện bàn phím',
+    keysPracticeYourTurn: 'Đến lượt bạn',
+    keysPracticeProgress: '{{done}}/{{total}}',
+    keysPracticeRight: 'Đúng rồi!',
+    keysPracticeWrong: 'Chưa đúng. Đã bấm:',
+    keysPracticeWaitingNext: 'Và phím tiếp theo …',
+    keysPracticeHintIs: 'Phím tắt:',
+    keysPracticeHint: 'Gợi ý',
+    keysPracticeSkip: 'Bỏ qua',
+    keysPracticeStop: 'Dừng',
+    keysPracticeSummaryTitle: 'Xong',
+    keysPracticeSummary:
+      'Đúng {{correct}}/{{total}}, {{firstTry}} lần đúng ngay lần đầu.',
+    keysPracticeSummarySkipped: { other: 'Đã bỏ qua {{count}}' },
+    keysPracticeSummaryRetry: 'Nên thử lại:',
+    keysPracticeAgain: 'Luyện lại',
+    keysPracticeClose: 'Đóng',
+    keysPanelTitle: 'Phím tắt',
+    keysPanelDescription:
+      'Xem tác nhân bấm những phím tắt quan trọng nhất của ứng dụng, hoặc tự thử. Không có gì bị theo dõi hay gửi đi; tiến độ của bạn nằm trong trình duyệt này.',
+    keysPanelShow: 'Hiện phím tắt',
+    keysPanelShowHint: 'Tác nhân bấm từng phím và cho thấy kết quả.',
+    keysPanelShowTouchHint: 'Tác nhân hiển thị các phím và nói chúng làm gì.',
+    keysPanelPractice: 'Luyện phím tắt',
+    keysPanelPracticeHint: 'Tác nhân nêu một phím tắt, bạn bấm nó.',
+    keysPanelPracticeTouchHint: 'Cần bàn phím: hãy mở demo trên máy tính.',
+    keysPanelKnown: { other: 'Đã thuộc {{count}}/{{total}} phím tắt' },
+    keysPanelForget: 'Xóa tiến độ',
+    agentCommandShowShortcuts: 'Hiện phím tắt',
+    agentExampleShortcuts: 'Hiện các phím tắt',
+    agentReplyShortcuts: 'Tôi bấm các phím tắt quan trọng nhất cho bạn.',
+    agentReplyShortcutsTouch:
+      'Tôi hiện các phím tắt quan trọng nhất. Điện thoại không có bàn phím, nên tôi chỉ hiển thị các phím.',
+    agentCommandPracticeShortcuts: 'Luyện phím tắt',
+    agentExamplePractice: 'Luyện phím tắt',
+    agentReplyPractice: 'Đến lượt bạn: tôi nêu một phím tắt, bạn bấm nó.',
+    agentSayPractice:
+      'Hãy bấm phím tắt tôi nêu. Thanh bên dưới có Gợi ý và Bỏ qua nếu bạn cần.',
+    agentReplyPracticeTouch:
+      'Luyện tập cần bàn phím. Trên điện thoại tôi chỉ có thể hiển thị các phím tắt.',
+    agentReplyPracticeEmpty:
+      'Hiện ứng dụng không cung cấp phím tắt nào trong số này trên trang này.',
+  },
+  demoAgentCommands: {
+    showAreaHints: 'hiện|hiển thị|mở|xem|đi đến|chuyển đến|cho tôi xem',
+    createTaskVerbs: 'tạo|thêm|mới|lập',
+    createTaskNouns: 'công việc|việc cần làm|nhiệm vụ|task',
+    titleCues: 'tên là|tiêu đề|có tên',
+    switchLanguageTopic: 'ngôn ngữ|tiếng',
+    switchBrandTopic: 'thương hiệu|nhãn hiệu|thiết kế|giao diện',
+    startChapterTopic: 'tham quan|chương|tự động|autopilot',
+    startChapterHints: 'bắt đầu|chạy|hiện|phát',
+    openDocumentVerbs: 'mở|hiện|hiển thị|xem',
+    openDocumentNouns: 'tài liệu|tệp|file',
+    moveDealNouns: 'thương vụ|giao dịch|deal',
+    moveDealVerbs: 'chuyển|di chuyển|đưa|đặt|đẩy',
+    moveDealHints: 'giai đoạn|quy trình bán hàng|pipeline',
+    searchVerbs: 'tìm|tìm kiếm|kiếm',
+    searchCues: 'về|tìm|kiếm',
+    switchThemeTopic: 'chế độ|chủ đề|giao diện|tối|sáng|bảng màu',
+    fintaroAddressee: 'fintaro|thực tập sinh|thực tập sinh ai',
+    fintaroIntroduce:
+      'bạn là ai|giới thiệu bản thân|giới thiệu về bạn|bạn là gì',
+    fintaroTrain: 'đào tạo|huấn luyện|dạy',
+    fintaroReplay: 'lặp lại|làm lại|lần nữa',
+    fintaroOffer: 'báo giá|chào giá|đề xuất',
+    fintaroInbox: 'hộp thư|dọn dẹp|sắp xếp|phân loại',
+    fintaroBooking: 'cuộc họp|họp|đặt lịch|đặt|lịch',
+    replyMailVerbs: 'trả lời|phản hồi|hồi âm',
+    replyMailNouns: 'thư|email|e mail',
+    replyMailHints: 'từ|khách hàng',
+    textCues: 'nội dung|rằng|với nội dung',
+    postChannelVerbs: 'đăng|gửi|viết|nhắn',
+    postChannelNouns: 'kênh',
+    postChannelHints: 'trong|vào|lên',
+    createEventVerbs: 'tạo|thêm|mới|lên lịch|đặt|sắp xếp',
+    createEventNouns: 'sự kiện|cuộc họp|cuộc hẹn|lịch hẹn',
+    createEventHints: 'lịch|mời|khách',
+    askAiVerbs: 'hỏi|tóm tắt|nhờ',
+    askAiNouns: 'trợ lý|biên bản',
+    askAiHints: 'tài liệu|tóm tắt',
+    askAiCues: 'câu hỏi',
+    agentRequestNouns: 'tác nhân|trợ lý kinh doanh',
+    agentRequestVerbs: 'yêu cầu',
+    agentRequestHints: 'bắt đầu|gửi',
+    agentRequestCues: 'yêu cầu',
+    createRoutineVerbs: 'tạo|thêm|mới|thiết lập|lập',
+    createRoutineNouns: 'quy trình|tự động hóa',
+    createRoutineHints: 'mẫu',
+    shareVerbs: 'chia sẻ',
+    shareHints: 'tài liệu|kênh',
+    addRowVerbs: 'thêm|tạo|mới|chèn',
+    addRowNouns: 'hàng|dòng|bản ghi',
+    addRowHints: 'cơ sở dữ liệu|database',
+    addRowCues: 'tên là|tên',
+    notificationsTopic: 'thông báo|có gì mới|tin mới',
+    notificationsHints: 'hiện|chưa đọc|bỏ lỡ',
+    shortcutsTopic: 'phím tắt|bàn phím|phím',
+    shortcutsHints: 'hiện|giải thích',
+    practiceWish: 'học|luyện|luyện tập|thực hành|câu đố|đến lượt tôi|tự làm',
+  },
+  demoSettings: {
+    title: 'Tùy chỉnh demo',
+    subtitle: 'Chọn những gì demo này hiển thị.',
+    hiddenCount: { other: 'Đã ẩn {{count}} phần' },
+    nothingHidden: 'Mọi thứ đều hiển thị, như ứng dụng gốc',
+    preset: 'Cấu hình sẵn',
+    presetOwn: 'Lựa chọn riêng',
+    parts: 'Từng phần',
+    search: 'Tìm phần',
+    searchEmpty: 'Không có phần nào khớp với “{{query}}”.',
+    reset: 'Đặt lại như gốc',
+    copyLink: 'Sao chép liên kết',
+    copyLinkHint: 'Mở demo với lựa chọn này, không có bảng điều khiển demo',
+    linkCopied: 'Đã sao chép liên kết',
+    linkCopyFailed: 'Không thể sao chép liên kết',
+    needsReload: 'Tải lại trang',
+    reloading: 'Đang tải lại để áp dụng thay đổi…',
+    savePreset: 'Lưu làm cấu hình sẵn',
+    renamePreset: 'Đổi tên cấu hình sẵn',
+    deletePreset: 'Xóa cấu hình sẵn',
+    presetName: 'Tên cấu hình sẵn',
+    save: 'Lưu',
+    cancel: 'Hủy',
+    groupStart: 'Trang bắt đầu',
+    groupNavigation: 'Điều hướng',
+    groupAi: 'AI',
+    groupIntegrations: 'Tích hợp',
+    groupDemo: 'Công cụ demo',
+    presetOriginal: 'Tất cả (gốc)',
+    presetOriginalHint: 'Ứng dụng nguyên bản, không ẩn gì.',
+    presetSales: 'Kinh doanh',
+    presetSalesHint:
+      'CRM, email, lịch và đặt lịch; không có khu vực dành cho nhà phát triển.',
+    presetCommunication: 'Giao tiếp',
+    presetCommunicationHint: 'Email, trò chuyện và lịch.',
+    presetMinimal: 'Tối giản',
+    presetMinimalHint:
+      'Toàn bộ ứng dụng không có trình kết nối, hướng dẫn, quy trình làm quen và gợi ý nâng cấp.',
+    connectTools: 'Thẻ Kết nối công cụ',
+    connectToolsHint: 'Thẻ trên trang bắt đầu dẫn đến phần tích hợp.',
+    inviteTeam: 'Mời nhóm',
+    inviteTeamHint: 'Lời mời trên thẻ ở trang bắt đầu và lệnh gửi lời mời.',
+    tutorialVideos: 'Video hướng dẫn',
+    tutorialVideosHint: 'Mục “Xem hướng dẫn” ở đầu mỗi danh sách.',
+    viewTours: 'Tham quan tính năng',
+    viewToursHint:
+      '“Tham quan chế độ xem này” trong menu trợ giúp và chuyến tham quan của mỗi chế độ xem.',
+    setupPrompts: 'Lời nhắc thiết lập',
+    setupPromptsHint:
+      'Các thẻ đề nghị kết nối lịch hoặc kho mã, hoặc gợi ý quy trình.',
+    downloadApp: 'Tải ứng dụng',
+    downloadAppHint:
+      'Nút tải xuống ở thanh bên và trang Tải xuống trong Cài đặt.',
+    billing: 'Thanh toán và nâng cấp',
+    billingHint:
+      'Thanh toán và Mức sử dụng trong Cài đặt, và hộp thoại nâng cấp.',
+    mail: 'Email',
+    mailHint: 'Hộp thư đến, soạn email và cài đặt email.',
+    calendar: 'Lịch',
+    calendarHint: 'Lịch và cài đặt của lịch.',
+    tasks: 'Công việc',
+    tasksHint: 'Công việc, dự án và theo dõi thời gian.',
+    drive: 'Drive',
+    driveHint: 'Tài liệu, thư mục và tạo tệp mới.',
+    databases: 'Cơ sở dữ liệu',
+    databasesHint: 'Tạo và mở cơ sở dữ liệu.',
+    channels: 'Trò chuyện và kênh',
+    channelsHint: 'Kênh và tin nhắn trực tiếp.',
+    crm: 'CRM',
+    crmHint: 'Khách hàng, quy trình bán hàng và cài đặt CRM.',
+    agents: 'Tác nhân',
+    agentsHint: 'Khu vực tác nhân, tạo tác nhân và cài đặt của chúng.',
+    routines: 'Quy trình',
+    routinesHint: 'Quy trình, gợi ý quy trình và tạo quy trình.',
+    notifications: 'Thông báo',
+    notificationsHint: 'Khu vực thông báo trong thanh điều hướng.',
+    scheduling: 'Đặt lịch',
+    schedulingHint: 'Liên kết đặt lịch và các trang của chúng.',
+    calls: 'Cuộc gọi',
+    callsHint: 'Khu vực cuộc gọi và bắt đầu cuộc gọi.',
+    forYou: 'Dành cho bạn và ưu tiên',
+    forYouHint: 'Trang Dành cho bạn và các ưu tiên trên trang bắt đầu.',
+    contracts: 'Hợp đồng',
+    contractsHint: 'Khu vực hợp đồng.',
+    passwords: 'Mật khẩu',
+    passwordsHint: 'Kho mật khẩu.',
+    reviews: 'Đánh giá mã',
+    reviewsHint: 'Đánh giá pull request, dành cho nhóm phần mềm.',
+    activity: 'Hoạt động',
+    activityHint: 'Bảng tin hoạt động.',
+    external: 'Trò chuyện bên ngoài',
+    externalHint: 'Các ứng dụng nhắn tin đã liên kết.',
+    favorites: 'Mục yêu thích',
+    favoritesHint: 'Mục yêu thích trong thanh bên.',
+    recents: 'Đã dùng gần đây',
+    recentsHint: 'Các mục đã dùng gần đây trong thanh bên.',
+    homeComposer: 'Trợ lý trên trang bắt đầu',
+    homeComposerHint: 'Ô nhập cho trợ lý AI trên trang bắt đầu.',
+    modelPicker: 'Chọn mô hình và tác nhân',
+    modelPickerHint: 'Chọn mô hình AI và tác nhân trong ô nhập của trợ lý.',
+    voiceInput: 'Nhập bằng giọng nói',
+    voiceInputHint: 'Micrô trong ô nhập của trợ lý.',
+    aiEntries: 'Nút AI',
+    aiEntriesHint: 'Các nút “Chat” hỏi trợ lý về một mục.',
+    integrationsSettings: 'Tích hợp trong Cài đặt',
+    integrationsSettingsHint:
+      'Trình kết nối và ứng dụng đã kết nối trong Cài đặt.',
+    importCards: 'Thẻ nhập dữ liệu',
+    importCardsHint:
+      'Các thẻ đề nghị nhập từ công cụ khác, và các lượt nhập đang chạy.',
+    demoAgent: 'Tác nhân trực tiếp',
+    demoAgentHint:
+      'Tác nhân AI trình bày ứng dụng, và các công cụ của nó cho các tác nhân AI khác.',
+    demoStudio: 'Branding Studio',
+    demoStudioHint: 'Branding Studio và các lối vào của nó.',
+    demoBookingSimulator: 'Trình mô phỏng trang đặt lịch',
+    demoBookingSimulatorHint: 'Trình mô phỏng cho các trang đặt lịch.',
+    demoWebmcp: 'WebMCP',
+    demoWebmcpHint:
+      'Không gian làm việc dưới dạng công cụ cho tác nhân AI trong trình duyệt.',
+    demoStartDialog: 'Hộp thoại bắt đầu',
+    demoStartDialogHint: 'Lời chào hỏi demo nên bắt đầu như thế nào.',
+  },
+  drive: {
+    myDrive: 'Drive của tôi',
+    sharedWithMe: 'Được chia sẻ với tôi',
   },
   emailThread: {
     reply: 'Trả lời',
@@ -2552,6 +4057,10 @@ export default {
     icon_star: 'Ngôi sao',
     icon_heart: 'Trái tim',
     'icon_asterisk-simple': 'Dấu sao',
+  },
+  home: {
+    setupAction: 'Kết nối công cụ',
+    setupSecondaryAction: 'Mời nhóm',
   },
   importJobs: {
     trayLabel: 'Nhập dữ liệu',
@@ -3303,6 +4812,10 @@ export default {
     allAreas: 'Tất cả',
     noMatches: 'Không có đề xuất nào khớp với tìm kiếm của bạn.',
   },
+  routinesList: {
+    create: 'Tạo quy trình',
+    listLabel: 'Quy trình',
+  },
   runtimeSharing: {
     sharing: 'Chia sẻ máy',
     share: 'Chia sẻ',
@@ -3378,6 +4891,11 @@ export default {
     requested: 'Đã yêu cầu',
     cancelRequest: 'Hủy yêu cầu',
     requestDenied: 'Yêu cầu bị từ chối',
+  },
+  settingsAppearance: {
+    modeSystem: 'Hệ thống',
+    modeLight: 'Sáng',
+    modeDark: 'Tối',
   },
   settingsBilling: {
     priceBreakdown: 'Chi tiết giá',
@@ -3661,6 +5179,9 @@ export default {
     'project-tasks': 'Công việc',
     projectFallbackName: 'Dự án',
   },
+  tasksView: {
+    newTask: 'Công việc mới',
+  },
   teamAgents: {
     inviteTitle: 'Mời tác nhân',
     agent: 'Tác nhân',
@@ -3749,6 +5270,10 @@ export default {
       '{{name}} sẽ đăng xuất khỏi Claude và chạy bằng tín dụng Macro của nhóm.',
     useCreditsFailed:
       'Không thể chuyển {{name}} sang tín dụng Macro. Hãy thử lại.',
+  },
+  teamMembers: {
+    admin: 'Quản trị viên',
+    settingsFor: 'Cài đặt cho {{name}}',
   },
   tutorials: {
     watchTutorial: 'Xem hướng dẫn',
@@ -4009,5 +5534,6 @@ export default {
     savedViewWithStatus: '{{name}}, {{status}}',
     moveUp: 'Di chuyển lên',
     moveDown: 'Di chuyển xuống',
+    newTask: 'Công việc mới',
   },
 } satisfies PartialDictionary;
