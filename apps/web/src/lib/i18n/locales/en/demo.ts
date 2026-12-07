@@ -361,25 +361,42 @@ export default {
   agentDocsRecapComment: 'Left a comment under “{{name}}”',
   agentChapterProjTitle: 'Projects and board',
   agentChapterProjSummary:
-    'Open the project Release 4.3, change the status of a task and see it on the board.',
+    'Open the project Release 4.3, read its Kanban board, move a task to another status and see the team board and the timelines.',
   agentProjSceneOpen: 'Open the project',
-  agentProjSceneStatus: 'Change a status',
-  agentProjSceneBoard: 'See the board',
+  agentProjSceneTeam: 'See who works on what',
+  agentProjSceneRoadmap: 'Plan on the timeline',
+  agentProjSceneProjects: 'Compare the projects',
   agentProjIntro:
     'A project gathers the tasks, the description and the people of one goal. I open Release 4.3.',
   agentProjOverview:
     'The overview shows the goal in words, so newcomers understand what the project is about.',
+  agentProjKanban:
+    'This saved view shows Release 4.3 as a board: one column per status, completed and canceled work included.',
+  agentProjColumns:
+    'The columns read from left to right: what is waiting, what is being worked on, what is in review and what is done.',
+  agentProjStatus: 'I set “{{title}}” to “{{status}}”.',
+  agentProjRecapStatus: '“{{title}}” is now “{{status}}”',
+  // SceneStatus, Tasks, StatusDone and Board are no longer shown; they stay
+  // until the other languages' entries for them are removed.
+  agentProjSceneStatus: 'Change a status',
   agentProjTasks:
     'The tasks of the project are listed here, each with its status.',
-  agentProjStatus: 'I set “{{title}}” to “{{status}}”.',
   agentProjStatusDone:
     'One click on the status is enough. Everyone on the project sees it at once.',
-  agentProjRecapStatus: '“{{title}}” is now “{{status}}”',
   agentProjBoard: 'The same tasks as a board: one column per status.',
+  agentProjSceneBoard: 'See the board',
   agentProjBoardCard:
     'Each card is a task. Dragging a card to another column changes its status.',
+  agentProjCardMoved:
+    'The card moves to the column of its new status. Everyone on the project sees it at once.',
+  agentProjTeam:
+    'The team board shows the same open tasks with one column per person, so you can see at a glance who has too much on their plate.',
+  agentProjRoadmap:
+    'The roadmap shows every open task as a bar from its start to its due date, grouped by project.',
+  agentProjProjects:
+    'One level up, the project timeline puts the projects side by side, from Release 4.3 to the campaign in the first quarter.',
   agentProjDone:
-    'The list suits a review, the board suits the daily stand-up. Both show the same data.',
+    'The board suits the daily stand-up, the team board the workload and the timelines the planning. All of them show the same tasks.',
   agentChapterCrmTitle: 'Customers and pipeline',
   agentChapterCrmSummary:
     'Open the sales pipeline, move a deal to the next stage and leave a note at the customer.',

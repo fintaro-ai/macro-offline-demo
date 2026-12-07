@@ -1,12 +1,20 @@
 /**
- * Chapter "Projekte und Board": open the project Release 4.3, change the
- * status of one task in the list and watch it on the board. The status
- * alternates between two values, so the chapter changes something visible
- * every time it runs.
+ * Chapter "Projekte und Board": open the project Release 4.3, then read the
+ * seeded saved views of Tasks: the project's Kanban board (one column per
+ * status), where one card changes its status through the card's own status
+ * control, the team board (one column per person), the roadmap timeline, and
+ * the projects' own timeline. The status alternates between two values, so
+ * the chapter changes something visible every time it runs.
+ *
+ * The views come from `seed/tasks-projects-databases/views.ts`; a run after a
+ * visitor deleted or renamed one stops at the sidebar row it cannot find.
  */
+import { TPD } from '../../handlers/tasks-projects-databases/model';
+import type { TaskRow } from '../../handlers/tasks-projects-databases/tasks';
 import {
   type AgentChapter,
   type AgentScene,
+  type AgentStep,
   assert,
   call,
   click,
@@ -17,7 +25,7 @@ import {
   scene,
   waitFor,
 } from '../core/script';
-import { byData, byRole, byText, labelled } from '../core/target';
+import { byData, byRole, byText, type TargetSpec } from '../core/target';
 import { addRecap } from '../fx/cues';
 import { highlight } from '../fx/steps';
 import { openArea } from './areas';
@@ -27,19 +35,47 @@ const MAIN = byData('view-shell-main');
 const ASIDE = byData('view-shell-aside');
 const PROJECT = /release 4\.3/i;
 
-/** The icons of the status pill: one per status the chapter switches between. */
-const ICON = {
-  progress: 'task-in-progress',
-  review: 'task-in-review',
-} as const;
-
 /** How often the status menu is opened, and how long it gets to show a status. */
 const MENU_ATTEMPTS = 3;
 const MENU_MS = 4000;
 
-/** The view buttons are labelled in English in every language. */
-const LIST = byRole('button', /^(list|liste)$/i, { within: MAIN });
-const BOARD = byRole('button', /^(board|tafel)$/i, { within: MAIN });
+/** The two statuses the card switches between. */
+type Status = 'progress' | 'review';
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** A saved view's row in the sidebar; shared views add ", shared with team". */
+function savedView(name: string): TargetSpec {
+  return byRole('button', new RegExp(`^${escapeRegExp(name)}`), {
+    within: ASIDE,
+  });
+}
+
+/** A board column's cards, named by the column's header ("In Arbeit 6"). */
+function column(label: string): TargetSpec {
+  return byRole('region', new RegExp(`^${escapeRegExp(label)}`), {
+    within: MAIN,
+  });
+}
+
+/** The task's id in the visitor's world, which its board card carries. */
+function taskId(context: ScriptContext, title: string): string {
+  return (
+    context.store
+      .table<TaskRow>(TPD.tasks)
+      .list((row) => row.name === title && !row.deletedAt)[0]?.id ?? ''
+  );
+}
+
+/** Opens a saved view of Tasks from the sidebar and waits for it. */
+function openView(name: string, shows: TargetSpec): AgentStep[] {
+  return [
+    click(savedView(name), { label: `open the view ${name}` }),
+    waitFor({ target: shows, idle: true }),
+  ];
+}
 
 function build(context: ScriptContext): AgentScene[] {
   const { t } = context;
@@ -47,28 +83,35 @@ function build(context: ScriptContext): AgentScene[] {
     de: 'Performance: Einsatzplan lädt in unter 1 Sekunde',
     en: 'Performance: schedule loads in under 1 second',
   });
+  const views = {
+    kanban: context.text({
+      de: 'Release 4.3 – Kanban',
+      en: 'Release 4.3 – Kanban',
+    }),
+    team: context.text({ de: 'Team-Board', en: 'Team board' }),
+    roadmap: context.text({
+      de: 'Roadmap – Zeitplan',
+      en: 'Roadmap – Timeline',
+    }),
+    projects: context.text({ de: 'Projekt-Zeitplan', en: 'Project timeline' }),
+  };
+  // The seed's status names, which head the board's columns.
   const status = {
+    waiting: context.text({ de: 'Nicht begonnen', en: 'Not Started' }),
     progress: context.text({ de: 'In Arbeit', en: 'In Progress' }),
     review: context.text({ de: 'In Prüfung', en: 'In Review' }),
+    done: context.text({ de: 'Erledigt', en: 'Completed' }),
   };
-  const row = byRole('row', title, { contains: true, within: MAIN });
-  const pill = byRole(
-    'button',
-    labelled([t('common.changeStatus')], /^(status ändern|change status)$/i),
-    { within: row }
-  );
-  const tasksTab = byRole('radio', /^(aufgaben|tasks)$/i);
-  // A run stopped on the board leaves the project's tasks as a board.
-  const toTasks = [
-    click(tasksTab, { label: 'open the tasks of the project' }),
-    waitFor({ route: /\/tasks\/projects\/[^/]+\/tasks/, idle: true }),
-    waitFor({ target: LIST }),
-    click(LIST, {
-      label: 'show the list',
-      when: (screen) => !screen.find(row),
-    }),
-    waitFor({ target: row }),
-  ];
+  const id = taskId(context, title);
+  const card = byData('kanban-card', id, { within: MAIN });
+  const cardIn = (where: Status) =>
+    byData('kanban-card', id, { within: column(status[where]) });
+  // The card's status control is the property pill named after the property.
+  const pill = byRole('button', context.text({ de: 'Status', en: 'Status' }), {
+    within: card,
+  });
+  const board = byRole('region', 'Task board', { within: MAIN });
+  const bar = byData('gantt-bar', undefined, { within: MAIN });
   const openProject = [
     navigate('/tasks'),
     click(byRole('button', t('viewMenus.allProjects'), { within: ASIDE }), {
@@ -79,8 +122,8 @@ function build(context: ScriptContext): AgentScene[] {
     waitFor({ route: /\/tasks\/projects\/[^/]+\/overview/, idle: true }),
   ];
 
-  // The task moves on to the status it is not in; read when the step runs.
-  let next: keyof typeof status = 'review';
+  // The card moves on to the status it is not in; read when the step runs.
+  let next: Status = 'review';
   const nextStatus = () => status[next];
 
   return [
@@ -91,21 +134,22 @@ function build(context: ScriptContext): AgentScene[] {
       say(t('demo.agentProjOverview')),
       moveTo(byRole('textbox', /project description|projektbeschreibung/i)),
     ]),
-    scene('status', t('demo.agentProjSceneStatus'), [
-      ...openProject,
-      ...toTasks,
-      say(t('demo.agentProjTasks')),
+    scene('kanban', t('demo.agentProjSceneBoard'), [
+      navigate('/tasks'),
+      ...openView(views.kanban, card),
+      say(t('demo.agentProjKanban')),
+      moveTo(column(status.waiting), { onFail: 'skip' }),
+      moveTo(column(status.progress), { onFail: 'skip' }),
+      moveTo(column(status.done), { onFail: 'skip' }),
+      say(t('demo.agentProjColumns')),
+      say(t('demo.agentProjBoardCard')),
       call(
         (screen) => {
-          next = screen.find(
-            byData('macro-icon', ICON.progress, { within: row })
-          )
-            ? 'review'
-            : 'progress';
+          next = screen.find(cardIn('progress')) ? 'review' : 'progress';
         },
-        { label: 'read the status of the task' }
+        { label: 'read the column of the card' }
       ),
-      moveTo(row),
+      moveTo(card),
       call(
         async (screen) => {
           await screen.perform(
@@ -116,12 +160,12 @@ function build(context: ScriptContext): AgentScene[] {
       ),
       call(
         async (screen) => {
-          // The list can redraw its rows under the open menu and close it.
+          // The board can redraw its cards under the open menu and close it.
           const item = () => byText(nextStatus(), { within: byRole('menu') });
           for (let attempt = 0; attempt < MENU_ATTEMPTS; attempt++) {
             if (!screen.find(byRole('menu'))) {
               await screen.perform(
-                click(pill, { label: 'open the status of the task' })
+                click(pill, { label: 'open the status of the card' })
               );
             }
             if (await appears(screen, item, MENU_MS)) {
@@ -137,14 +181,11 @@ function build(context: ScriptContext): AgentScene[] {
       ),
       waitFor({ gone: byRole('menu'), idle: true }),
       assert({
-        check: (screen) =>
-          Boolean(
-            screen.find(byData('macro-icon', ICON[next], { within: row }))
-          ),
-        message: 'the task in its new status',
+        check: (screen) => Boolean(screen.find(cardIn(next))),
+        message: 'the card in the column of its new status',
         retries: 3,
       }),
-      highlight(row),
+      highlight(() => cardIn(next)),
       call(
         () =>
           addRecap(
@@ -152,19 +193,25 @@ function build(context: ScriptContext): AgentScene[] {
           ),
         { label: 'recap' }
       ),
-      say(t('demo.agentProjStatusDone')),
+      say(t('demo.agentProjCardMoved')),
     ]),
-    scene('board', t('demo.agentProjSceneBoard'), [
-      ...openProject,
-      ...toTasks,
-      say(t('demo.agentProjBoard')),
-      click(BOARD, { label: 'show the board' }),
-      waitFor({
-        target: byRole('button', title, { contains: true, within: MAIN }),
-      }),
-      moveTo(byRole('button', title, { contains: true, within: MAIN })),
-      say(t('demo.agentProjBoardCard')),
-      click(LIST, { label: 'back to the list' }),
+    scene('team', t('demo.agentProjSceneTeam'), [
+      navigate('/tasks'),
+      ...openView(views.team, board),
+      say(t('demo.agentProjTeam')),
+      moveTo(board, { onFail: 'skip' }),
+    ]),
+    scene('roadmap', t('demo.agentProjSceneRoadmap'), [
+      navigate('/tasks'),
+      ...openView(views.roadmap, bar),
+      say(t('demo.agentProjRoadmap')),
+      moveTo(bar, { onFail: 'skip' }),
+    ]),
+    scene('projects', t('demo.agentProjSceneProjects'), [
+      navigate('/tasks'),
+      ...openView(views.projects, bar),
+      say(t('demo.agentProjProjects')),
+      moveTo(byText(PROJECT, { within: MAIN }), { onFail: 'skip' }),
       say(t('demo.agentProjDone')),
     ]),
   ];
@@ -175,6 +222,16 @@ export const PROJECTS_CHAPTER: AgentChapter = {
   titleKey: 'demo.agentChapterProjTitle',
   summaryKey: 'demo.agentChapterProjSummary',
   touch: false,
-  names: ['projekt*', 'projects', 'project', 'board', 'release'],
+  names: [
+    'projekt*',
+    'projects',
+    'project',
+    'board',
+    'kanban',
+    'roadmap',
+    'zeitplan',
+    'timeline',
+    'release',
+  ],
   build,
 };

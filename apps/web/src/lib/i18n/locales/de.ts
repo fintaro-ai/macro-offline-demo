@@ -6206,25 +6206,40 @@ export default {
     agentDocsRecapComment: 'Kommentar unter „{{name}}“ hinterlassen',
     agentChapterProjTitle: 'Projekte und Board',
     agentChapterProjSummary:
-      'Das Projekt Release 4.3 öffnen, den Status einer Aufgabe ändern und sie auf dem Board sehen.',
+      'Das Projekt Release 4.3 öffnen, sein Kanban-Board lesen, eine Aufgabe in einen anderen Status setzen und Team-Board und Zeitpläne ansehen.',
     agentProjSceneOpen: 'Projekt öffnen',
-    agentProjSceneStatus: 'Status ändern',
-    agentProjSceneBoard: 'Board ansehen',
+    agentProjSceneTeam: 'Sehen, wer woran arbeitet',
+    agentProjSceneRoadmap: 'Im Zeitplan planen',
+    agentProjSceneProjects: 'Projekte vergleichen',
     agentProjIntro:
       'Ein Projekt bündelt Aufgaben, Beschreibung und Beteiligte eines Ziels. Ich öffne Release 4.3.',
     agentProjOverview:
       'Die Übersicht beschreibt das Ziel in Worten, damit auch Neue verstehen, worum es geht.',
+    agentProjKanban:
+      'Diese gespeicherte Ansicht zeigt Release 4.3 als Board: eine Spalte je Status, auch für erledigte und abgebrochene Aufgaben.',
+    agentProjColumns:
+      'Die Spalten lesen sich von links nach rechts: was wartet, woran gearbeitet wird, was geprüft wird und was erledigt ist.',
+    agentProjStatus: 'Ich setze „{{title}}“ auf „{{status}}“.',
+    agentProjRecapStatus: '„{{title}}“ steht jetzt auf „{{status}}“',
+    agentProjSceneStatus: 'Status ändern',
     agentProjTasks:
       'Hier stehen die Aufgaben des Projekts, jede mit ihrem Status.',
-    agentProjStatus: 'Ich setze „{{title}}“ auf „{{status}}“.',
     agentProjStatusDone:
       'Ein Klick auf den Status genügt. Alle im Projekt sehen es sofort.',
-    agentProjRecapStatus: '„{{title}}“ steht jetzt auf „{{status}}“',
     agentProjBoard: 'Dieselben Aufgaben als Board: eine Spalte je Status.',
+    agentProjSceneBoard: 'Board ansehen',
     agentProjBoardCard:
       'Jede Karte ist eine Aufgabe. Eine Karte in eine andere Spalte zu ziehen ändert ihren Status.',
+    agentProjCardMoved:
+      'Die Karte wandert in die Spalte ihres neuen Status. Alle im Projekt sehen es sofort.',
+    agentProjTeam:
+      'Das Team-Board zeigt dieselben offenen Aufgaben mit einer Spalte je Person. So sehen Sie auf einen Blick, wer zu viel auf dem Tisch hat.',
+    agentProjRoadmap:
+      'Die Roadmap zeigt jede offene Aufgabe als Balken vom Start bis zur Fälligkeit, nach Projekten gruppiert.',
+    agentProjProjects:
+      'Eine Ebene höher stellt der Projekt-Zeitplan die Projekte nebeneinander, von Release 4.3 bis zur Kampagne im ersten Quartal.',
     agentProjDone:
-      'Die Liste eignet sich für den Überblick, das Board für das tägliche Stand-up. Beide zeigen dieselben Daten.',
+      'Das Board eignet sich für das tägliche Stand-up, das Team-Board für die Auslastung und die Zeitpläne für die Planung. Alle zeigen dieselben Aufgaben.',
     agentChapterCrmTitle: 'Kunden und Pipeline',
     agentChapterCrmSummary:
       'Die Vertriebspipeline öffnen, einen Deal eine Phase weiterschieben und beim Kunden eine Notiz hinterlassen.',

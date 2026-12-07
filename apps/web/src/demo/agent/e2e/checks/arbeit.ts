@@ -60,9 +60,13 @@ const chapters: Record<string, ChapterCheck> = {
       ? undefined
       : 'the comment under the document is missing';
   },
+  // The chapter ends on the saved view "Project timeline" of Tasks.
   'projekte-und-board': async (page) => {
-    if (!/^\/tasks\/projects\/.+/.test(route(page))) {
+    if (!/^\/tasks(\/|$)/.test(route(page))) {
       return `the route is ${route(page)}`;
+    }
+    if ((await page.locator('[data-gantt-bar]').count()) === 0) {
+      return 'the project timeline shows no bars';
     }
     return (await someVisible(page, /Release 4\.3/))
       ? undefined

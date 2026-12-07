@@ -728,6 +728,7 @@ entry point must do the same or check `DEMO_TOOLS`.
   | `agenten` | the request in the sales assistant's session | points at the earlier answer |
   | `fintaro-angebot`, `fintaro-termin` | the offer reply, the booked event | says so and shows it under Sent, in the calendar |
   | `datenbanken` | nothing: each run adds another applicant | five names rotate with the row count and repeat from the sixth run |
+  | `projekte-und-board` | nothing: the card alternates between In Progress and In Review | moves the card to the other status; a view the visitor deleted or renamed stops the run at its sidebar row |
 
   Left as they are: `ki-assistent` starts a new conversation through the
   document's Ask button on every run, as it does for a visitor;
@@ -804,9 +805,11 @@ entry point must do the same or check `DEMO_TOOLS`.
 - **Work chapters** (`scripts/dokumente.ts`, `projekte-und-board.ts`, `crm.ts`,
   `suche.ts`, `einstellungen.ts`, `onboarding.ts`; commands in
   `commands/arbeit.ts`): open a document, add a line and comment it; open
-  Release 4.3 and change a task's status; move a deal and leave a note at the
-  customer; search a document and a customer's name and open a hit; switch
-  the colour scheme and restore it;
+  Release 4.3, read the saved view "Release 4.3 – Kanban" (one column per
+  status) and move a card to another status through its status control,
+  then the views "Team board", "Roadmap – Timeline" and "Project timeline";
+  move a deal and leave a note at the customer; search a document and a
+  customer's name and open a hit; switch the colour scheme and restore it;
   where onboarding starts. Each chapter alternates the value it changes
   (status, deal stage, colour scheme), so it also works on a second run. The
   commands are "open document <name>", "move deal <company> [to <stage>]",
@@ -815,8 +818,9 @@ entry point must do the same or check `DEMO_TOOLS`.
   true`): Drive opens from "Files" in the dock's More sheet, the search from
   the dock, the settings are a sheet, and "open document" goes through the
   search. The projects and CRM chapters stay on desktop (`touch: false`):
-  they drive the sidebar, the task list's status pill and the pipeline
-  table's stage picker. The CRM chapter reaches the company list through the
+  they drive the sidebar, the seeded saved views, a board card's status pill
+  (the driver has no drag) and the pipeline table's stage picker. The CRM
+  chapter reaches the company list through the
   sidebar's Companies entry and opens the company only when its page is not
   already on screen (`openCompanySteps`), so the note scene stays where the
   previous scene ended. The document line is appended as the next block at
