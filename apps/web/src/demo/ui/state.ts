@@ -64,6 +64,7 @@ export const START_PARAMS = [
   'demo-brand',
   'demo-theme',
   'demo-tour',
+  'demo-ui',
 ];
 
 /**

@@ -51,6 +51,7 @@ import { applyThemeBootParam } from './studio/engine/theme-request';
 import { applyStudioFrameEnvironment } from './studio/frame';
 import { DEMO_TOOLS } from './tools';
 import { applyVariantFrameEnvironment } from './variants/frame-env';
+import { applyUiBootParam } from './variants/ui-request';
 // Socket servers register now: the app opens its sockets before any domain loads.
 import './runtime/ws/gateway';
 import './runtime/ws/graphql';
@@ -153,6 +154,8 @@ function install(): void {
     // after the wipe so a reset link can carry them too.
     applyBrandBootParam();
     applyTourBootParam();
+    // A link's UI kit (`?demo-ui=warmthunder`) opens its route, without tools.
+    applyUiBootParam();
     // A link's colour mode (`?demo-theme=`) counts as the visitor's choice ...
     applyThemeBootParam();
     // ... else a branded demo opens in light unless the visitor chose a mode.

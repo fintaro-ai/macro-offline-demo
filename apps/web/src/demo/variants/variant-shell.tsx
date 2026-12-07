@@ -1,8 +1,8 @@
 /**
  * The route view of `#/variants/<variant>`: picks the variant and draws it
- * instead of the app shell. Without `?demo-tools`, with the part hidden, or
- * for an unknown variant it goes to `/home`, so the normal demo never shows
- * a variant.
+ * instead of the app shell. Without `?demo-tools` and without a
+ * `?demo-ui=<variant>` link, with the part hidden, or for an unknown variant
+ * it goes to `/home`, so the normal demo never shows a variant.
  */
 import { dismissBootShell } from '@app/components/app/boot-shell';
 import { useRouteParams } from '@app/lib/split-router';
@@ -17,7 +17,8 @@ export function VariantRouteView() {
   const params = useRouteParams(variantRoute);
   const navigate = useNavigate();
   onMount(dismissBootShell);
-  const shown = () => variantsAvailable() && isVariant(params.variant);
+  const shown = () =>
+    isVariant(params.variant) && variantsAvailable(params.variant);
   return (
     <Switch fallback={<Navigate href="/home" />}>
       <Match when={shown() && params.variant === 'warmthunder'}>
