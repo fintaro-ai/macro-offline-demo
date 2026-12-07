@@ -525,15 +525,17 @@ function DesktopPanel(props: {
           </Tooltip>
         </LauncherCorner>
       </Show>
-      <Popover.Portal>
-        <Popover.Content
-          data-demo-panel
-          class="menu-surface z-modal flex max-h-[min(720px,calc(100dvh-72px))] w-84 flex-col overflow-y-auto p-2 outline-none animate-menu-open"
-        >
-          <PanelHeader />
-          <PanelBody onClose={() => shell.closePanel()} />
-        </Popover.Content>
-      </Popover.Portal>
+      <Show when={shell.panelOpen()}>
+        <Popover.Portal>
+          <Popover.Content
+            data-demo-panel
+            class="menu-surface z-modal flex max-h-[min(720px,calc(100dvh-72px))] w-84 flex-col overflow-y-auto p-2 outline-none animate-menu-open"
+          >
+            <PanelHeader />
+            <PanelBody onClose={() => shell.closePanel()} />
+          </Popover.Content>
+        </Popover.Portal>
+      </Show>
     </Popover>
   );
 }

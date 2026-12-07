@@ -49,7 +49,9 @@ function build(context: ScriptContext): AgentScene[] {
         moveTo(
           byRole('button', t('settingsNav.tabTeamMembers'), {
             within: byRole('dialog', t('nav.settings')),
-          })
+          }),
+          // A new colleague may have no "Members" page of their own.
+          { timeoutMs: INVITE_MS, onFail: 'skip' }
         ),
         say(t('demo.agentOnboardInviteTouch')),
         say(t('demo.agentOnboardInvited')),
