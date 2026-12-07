@@ -110,6 +110,7 @@ export function ShapesSection() {
             options={[
               { value: 'neutral', label: t('brandingStudio.primaryNeutral') },
               { value: 'brand', label: t('brandingStudio.primaryBrand') },
+              { value: 'accent', label: t('brandingStudio.primaryAccent') },
             ]}
             value={shape().primaryButton ?? 'neutral'}
             onChange={(primaryButton) => setShape({ primaryButton })}

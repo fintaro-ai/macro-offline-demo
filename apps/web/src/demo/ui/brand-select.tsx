@@ -1,26 +1,29 @@
-// The brand picker the start dialog and the demo controls share: the Kira
-// proposals and Original Macro (plus the active kit), applied live through
-// the Branding Studio's public engine API.
+// The brand picker the start dialog and the demo controls share: Original
+// Macro and the official KIRA and Fintaro kits (plus the active kit), applied
+// live through the Branding Studio's public engine API.
 import { Select } from '@ui';
 import { createMemo, Show } from 'solid-js';
 import type { DemoLocale } from '../store/types';
 import { type BrandKit, isOriginalKit, useBrandStudio } from '../studio/engine';
 import { demoLocale } from './actions';
 
-/** The kits a visitor picks from first: the Kira proposals and the original. */
+/** The official brand kits (`studio/presets`), offered beside the original. */
+const FEATURED_KIT_IDS: readonly string[] = ['kira', 'fintaro-workspace'];
+
+/** The kits a visitor picks from first: the original and the official brands. */
 function featuredKits(
   kits: readonly BrandKit[],
   active: BrandKit
 ): readonly BrandKit[] {
   const featured = kits.filter(
-    (kit) => kit.status === 'proposal' || isOriginalKit(kit)
+    (kit) => FEATURED_KIT_IDS.includes(kit.id) || isOriginalKit(kit)
   );
   return featured.some((kit) => kit.id === active.id)
     ? featured
     : [active, ...featured];
 }
 
-/** The kit's own note (e.g. „Vorschlag – nicht freigegeben“) in the interface language. */
+/** The kit's own note (e.g. „Entwurf (veraltet)“) in the interface language. */
 export function kitNote(kit: BrandKit, locale: DemoLocale): string | undefined {
   return kit.statusNote?.[locale] ?? kit.statusNote?.de;
 }

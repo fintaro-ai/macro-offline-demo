@@ -83,9 +83,9 @@ export default {
   statusCustom: 'Custom',
   statusOriginal: 'Original',
 
-  galleryKira: 'Kira proposals',
+  galleryKira: 'KIRA',
   galleryKiraHint:
-    'Kira has no approved logo, colors or font yet. These proposals are editable starting points; the name is set as text, never as a made-up logo.',
+    'KIRA as its brand repository defines it: logo, colors and fonts. The three drafts after it are outdated and kept only for comparison.',
   galleryOriginal: 'Original',
   galleryBrands: 'Brands',
   galleryCompanies: 'Demo companies',
@@ -390,6 +390,7 @@ export default {
   primaryButton: 'Primary buttons',
   primaryNeutral: 'Neutral',
   primaryBrand: 'Brand color',
+  primaryAccent: 'Accent color',
   shapeSample: 'Sample',
   pixels: '{{value}} px',
 

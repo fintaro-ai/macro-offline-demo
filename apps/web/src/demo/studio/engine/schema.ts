@@ -137,7 +137,7 @@ export const brandKitSchema = z.object({
     borderWidth: z.number().min(0).max(4).optional(),
     shadow: z.enum(['none', 'soft', 'default', 'strong']).optional(),
     controls: z.enum(['pill', 'rounded', 'square']).optional(),
-    primaryButton: z.enum(['neutral', 'brand']).optional(),
+    primaryButton: z.enum(['neutral', 'brand', 'accent']).optional(),
   }),
   voice: z
     .object({

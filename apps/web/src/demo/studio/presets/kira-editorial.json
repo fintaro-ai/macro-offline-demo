@@ -5,8 +5,8 @@
   "appName": "Kira",
   "status": "proposal",
   "statusNote": {
-    "de": "Vorschlag – nicht freigegeben",
-    "en": "Proposal – not approved"
+    "de": "Entwurf (veraltet) – ersetzt durch KIRA (offiziell)",
+    "en": "Draft (outdated) – replaced by the official KIRA kit"
   },
   "source": {
     "kind": "preset"

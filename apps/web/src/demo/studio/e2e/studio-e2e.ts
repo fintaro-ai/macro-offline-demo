@@ -254,9 +254,9 @@ async function desktopRun(run: Run): Promise<void> {
     await run.shot('01-gallery');
   });
 
-  await run.step('gallery applies Fintaro, Original and Kira', async () => {
+  await run.step('gallery applies Fintaro, Original and KIRA', async () => {
     await run
-      .button(run.l('applyBrand', { name: 'Fintaro Workspace' }))
+      .button(run.l('applyBrand', { name: 'Fintaro · Brand Kit (offiziell)' }))
       .click();
     await run.expectKit('fintaro-workspace');
     await run.shot('02-fintaro');
@@ -266,10 +266,8 @@ async function desktopRun(run: Run): Promise<void> {
       .button(run.l('applyBrand', { name: 'Kira · B Skulptural' }))
       .click();
     await run.expectKit('kira-sculptural');
-    await run
-      .button(run.l('applyBrand', { name: 'Kira · A Editorial' }))
-      .click();
-    await run.expectKit('kira-editorial');
+    await run.button(run.l('applyBrand', { name: 'KIRA (offiziell)' })).click();
+    await run.expectKit('kira');
   });
 
   await run.step('gallery applies a built-in app theme', async () => {
@@ -667,16 +665,14 @@ async function phoneRun(run: Run): Promise<void> {
     await page.getByRole('region', { name: run.l('phoneContrast') }).waitFor();
     await run.shot('01-phone');
   });
-  await run.step('phone: switch to Fintaro and back to Kira', async () => {
+  await run.step('phone: switch to Fintaro and back to KIRA', async () => {
     await run
-      .button(run.l('applyBrand', { name: 'Fintaro Workspace' }))
+      .button(run.l('applyBrand', { name: 'Fintaro · Brand Kit (offiziell)' }))
       .click();
     await run.expectKit('fintaro-workspace');
     await run.shot('02-phone-fintaro');
-    await run
-      .button(run.l('applyBrand', { name: 'Kira · A Editorial' }))
-      .click();
-    await run.expectKit('kira-editorial');
+    await run.button(run.l('applyBrand', { name: 'KIRA (offiziell)' })).click();
+    await run.expectKit('kira');
   });
   await run.step('phone: dark mode and every pair', async () => {
     await run.choose(run.l('appearanceMode'), run.l('modeDark'));
@@ -705,13 +701,19 @@ async function runOnce(
   const page = await context.newPage();
   const run = new Run(page, locale, viewport, outDir);
   try {
-    await page.goto(
+    // The studio's sidebar button and settings link are demo tools: without
+    // `?demo-tools` the page is macro main.
+    const url = new URL(
       demoUrl(
         { baseUrl, locale, start: 'signed-in', reset: true },
         '/branding-studio'
-      ),
-      { waitUntil: 'domcontentloaded', timeout: 120_000 }
+      )
     );
+    url.searchParams.set('demo-tools', '');
+    await page.goto(url.href.replace(/=(?=&|#|$)/g, ''), {
+      waitUntil: 'domcontentloaded',
+      timeout: 120_000,
+    });
     await waitForDemo(page);
     if (viewport === 'phone') await phoneRun(run);
     else await desktopRun(run);
