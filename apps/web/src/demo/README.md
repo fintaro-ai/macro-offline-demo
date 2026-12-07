@@ -160,6 +160,22 @@ preset (the app starts as Macro until the studio applies the current kit),
 so a kit change never paints the old colours or name. Bump the kit's
 `updatedAt` in the script whenever its colours, name or fonts change.
 
+**Create brand** (Gallery > Create brand, `ui/sections/create-brand.tsx`)
+builds a new custom kit from a website address, pasted page source, an
+uploaded logo, brand colours and a bundled font, in any mix.
+`studio/import/create.ts` runs the pipeline: the site importer
+(`import/site.ts`; offline a bare address fails and creation carries on with
+the other inputs), logo placement (a white twin by `recolorSvg`, or an inked
+light-mode copy of a white logo; a square mark also fills the icon slots), the
+brand colour on primary buttons, and `fixAllPairs` on both themes. Its report
+lists the recognition checks (logo top left, brand colour on primary, brand
+font) and the contrast checks (text 4.5:1, controls 3:1), plus every automatic
+fix with the before and after colour; the kit keeps it in
+`extras.brandCheck`. `scripts/brand-from-url.ts --check` prints the same
+report on the command line. The `demo-brand-kit` skill
+(`.agents/skills/demo-brand-kit/SKILL.md`) walks a coding agent through
+adding a bundled preset end to end.
+
 ## Adding a domain
 
 Create `src/demo/handlers/<domain>/index.ts` (and `src/demo/seed/<domain>.ts`).
