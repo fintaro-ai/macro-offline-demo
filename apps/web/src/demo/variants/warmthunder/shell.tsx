@@ -150,9 +150,11 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   const [systemDark, setSystemDark] = createSignal(prefersDark());
   const [pageLoaded, setPageLoaded] = createSignal(false);
   const [live, setLive] = createStore<{
+    /** Frames on the page, loaded or not. */
+    started: Record<string, boolean>;
     ready: Record<string, boolean>;
     location: Record<string, string>;
-  }>({ ready: {}, location: {} });
+  }>({ started: {}, ready: {}, location: {} });
   const [command, setCommand] = createSignal('');
   const navigators = new Map<string, (path: string) => void>();
 
@@ -254,11 +256,21 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     );
     return [...visible, ...kept].slice(0, limit);
   }, []);
-  /** Only one frame loads at a time: the first pooled one not yet ready. */
+  /**
+   * Only one frame loads at a time: the first pooled one not yet ready, and
+   * only while no other frame is still loading. A window both spaces show
+   * keeps its frame across a switch, loaded or not, so it can still be
+   * loading when the other space's front window wants to start.
+   */
   const mayStart = (id: string) => {
     if (!pageLoaded()) return false;
+    if (live.ready[id]) return true;
+    const loading = livePool().some(
+      (other) => other !== id && live.started[other] && !live.ready[other]
+    );
+    if (loading) return false;
     const waiting = livePool().filter((other) => !live.ready[other]);
-    return waiting[0] === id || live.ready[id] === true;
+    return waiting[0] === id;
   };
 
   // --- Actions -------------------------------------------------------------
@@ -1082,7 +1094,9 @@ export function WarmthunderShell(props: { onExit: () => void }) {
                                 phone={env().compact}
                                 ready={live.ready[id] === true}
                                 onReady={() => setLive('ready', id, true)}
+                                onStart={() => setLive('started', id, true)}
                                 onGone={() => {
+                                  setLive('started', id, false);
                                   setLive('ready', id, false);
                                   setLive('location', id, '');
                                   navigators.delete(id);
@@ -1405,10 +1419,12 @@ function LiveSlot(props: {
   phone: boolean;
   ready: boolean;
   onReady: () => void;
+  onStart: () => void;
   onGone: () => void;
   onLocation: (path: string) => void;
   navigator: (open: (path: string) => void) => void;
 }) {
+  onMount(() => props.onStart());
   onCleanup(() => props.onGone());
   return (
     <LiveFrame

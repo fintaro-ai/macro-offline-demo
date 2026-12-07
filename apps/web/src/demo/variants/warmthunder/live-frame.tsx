@@ -18,8 +18,18 @@ import { DEMO_CLEAN_PARAM } from '../../ui/visibility';
 import { VARIANT_FRAME_PARAM } from '../frame-env';
 import { VARIANT_LOCATION, VARIANT_ROUTE } from '../frame-messages';
 
-/** A frame that never says it is ready shows itself after this long. */
+/**
+ * A frame that never says it is ready shows itself after this long; one
+ * still blank by then (its files were refused, see `booking/frame-ready.ts`)
+ * loads once more first.
+ */
 const READY_LIMIT_MS = 45_000;
+
+/** Whether a frame still shows nothing: no text in its document. */
+function frameIsBlank(frame: HTMLIFrameElement | undefined): boolean {
+  const body = frame?.contentDocument?.body;
+  return body ? body.innerText.trim().length === 0 : false;
+}
 
 /** The address a live window loads: this page, framed, at `route`. */
 export function liveFrameUrl(route: string, phone: boolean): string {
@@ -56,7 +66,20 @@ export function LiveFrame(props: LiveFrameProps) {
         props.onLocation(data.path);
     };
     window.addEventListener('message', onMessage);
-    const limit = setTimeout(() => props.onReady(), READY_LIMIT_MS);
+    let reloaded = false;
+    const onLimit = () => {
+      if (!props.ready && !reloaded && frameIsBlank(frame)) {
+        reloaded = true;
+        console.warn('[demo] Warmthunder frame stayed blank, loading again', {
+          route: props.route,
+        });
+        frame?.contentWindow?.location.reload();
+        limit = setTimeout(onLimit, READY_LIMIT_MS);
+        return;
+      }
+      props.onReady();
+    };
+    let limit = setTimeout(onLimit, READY_LIMIT_MS);
     onCleanup(() => {
       window.removeEventListener('message', onMessage);
       clearTimeout(limit);
