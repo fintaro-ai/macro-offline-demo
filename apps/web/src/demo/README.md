@@ -1424,7 +1424,16 @@ tools-only phone participants below. Every number is a fictional 555 number.
   DACH companies of the world, scripted through the real lifecycle: a draft,
   sent, partially signed (the sender's turn), signed, signed offline,
   declined, voided and expired.
-- `handlers/contracts/contracts.test.ts` drives every route (`bunx vitest run
+- The simulated counterpart (`counterpart.ts`): a packet sent while the demo
+  runs (marked in kv `contracts:counterpart`) is viewed, agreed to and signed
+  by each outside signer 15 s after their link was issued (at once under
+  `?demo-fast`), through the same lifecycle steps, with a typed signature and
+  their CRM role in text fields. The sender's own signature (the
+  countersignature) is never given for them. The signature lands on the next
+  read of the packet, and a timer marks the Contracts queries stale when it is
+  due (`refresh.ts`). Seeded packets are left in their states.
+- `handlers/contracts/contracts.test.ts` drives every route, and
+  `counterpart.test.ts` the counterpart's timing (`bunx vitest run
   --project demo src/demo/handlers/contracts`).
 
 ### Tailor the demo

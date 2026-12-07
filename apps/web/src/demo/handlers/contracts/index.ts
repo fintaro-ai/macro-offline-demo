@@ -42,10 +42,19 @@ import { isInFlight, packetStatus } from '@app/features/contracts/core/status';
 import type { Result } from 'neverthrow';
 import { bytes, noContent } from '../../runtime/reply';
 import { type DemoCtx, defineRoutes } from '../../runtime/router';
-import { delay } from '../../runtime/timing';
+import { delay, scheduleDemoEvent } from '../../runtime/timing';
+import type { DemoCompanyRow } from '../../seed/world';
+import { getDemoStore } from '../../store/current';
 import { registerLoadHook } from '../../store/hooks';
+import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
 import { currentUser, type DemoUserRow } from '../auth/model';
+import {
+  counterpartSigns,
+  isCounterpartPacket,
+  markCounterpart,
+  nextCounterpartAt,
+} from './counterpart';
 import { documentBytes, dropUpload, keepUpload } from './documents';
 import {
   CHANGES_LIMIT,
@@ -76,6 +85,7 @@ import {
   wholePacket,
   wirePacket,
 } from './model';
+import { refreshContractViews } from './refresh';
 
 const SIGNING_LINK_HEADER = 'x-macro-signing-link';
 const DOCUMENT_NAME_HEADER = 'x-macro-document-name';
@@ -93,23 +103,73 @@ function displayName(user: DemoUserRow): string {
   return `${user.firstName} ${user.lastName}`.trim() || user.email;
 }
 
-/** A packet's row, brought up to date with what is due by now. */
-function current(ctx: DemoCtx, row: ContractPacketRow): ContractPacketRow {
-  const kept = upkeep(row.packet, contextOf(ctx));
+/** What a contact writes into a text field when signing: their role. */
+function roleOf(store: DemoStore, email: string): string | undefined {
+  const address = email.toLowerCase();
+  for (const company of store.table<DemoCompanyRow>('companies').list()) {
+    const contact = company.contacts.find(
+      (entry) => entry.email.toLowerCase() === address
+    );
+    if (contact) return contact.role[store.locale === 'de' ? 'de' : 'en'];
+  }
+  return undefined;
+}
+
+/**
+ * A packet's row, brought up to date with what is due by `now`: expiry,
+ * reminders, and the simulated counterpart's signature (`counterpart.ts`).
+ */
+function settle(
+  store: DemoStore,
+  row: ContractPacketRow,
+  now: string
+): ContractPacketRow {
+  const context = lifecycleContext(now, () => ids.fresh());
+  let kept = upkeep(row.packet, context);
+  if (isCounterpartPacket(store, row.id)) {
+    kept = counterpartSigns(
+      kept,
+      context,
+      (signer) => roleOf(store, signer.email) ?? signer.name
+    );
+  }
   if (kept === row.packet) return row;
-  const next = { ...row, packet: kept, updatedAt: nowOf(ctx) };
-  packetsTable(ctx.store).upsert(next);
+  const next = { ...row, packet: kept, updatedAt: now };
+  packetsTable(store).upsert(next);
   return next;
+}
+
+function current(ctx: DemoCtx, row: ContractPacketRow): ContractPacketRow {
+  return settle(ctx.store, row, nowOf(ctx));
+}
+
+/**
+ * Wakes the open workspace when the packet's next outside signer is due, so
+ * their signature shows without waiting for the workspace's own refresh.
+ */
+function watchCounterpart(store: DemoStore, row: ContractPacketRow): void {
+  if (!isCounterpartPacket(store, row.id)) return;
+  const now = Date.now();
+  const due = nextCounterpartAt(row.packet, new Date(now).toISOString());
+  if (due === undefined) return;
+  scheduleDemoEvent(Math.max(0, due - now) + 250, () => {
+    if (getDemoStore() !== store) return;
+    const stored = packetsTable(store).get(row.id);
+    if (!stored) return;
+    const next = settle(store, stored, new Date().toISOString());
+    if (next !== stored) {
+      refreshContractViews();
+      watchCounterpart(store, next);
+    }
+  });
 }
 
 /** Keep a changed packet, sealed, and answer it as the engine does. */
 function save(ctx: DemoCtx, row: ContractPacketRow, packet: Packet): Packet {
   const sealed = sealPacket(packet);
-  packetsTable(ctx.store).upsert({
-    ...row,
-    packet: sealed,
-    updatedAt: nowOf(ctx),
-  });
+  const next = { ...row, packet: sealed, updatedAt: nowOf(ctx) };
+  packetsTable(ctx.store).upsert(next);
+  watchCounterpart(ctx.store, next);
   return sealed;
 }
 
@@ -391,9 +451,16 @@ defineRoutes(
 
     r.post(
       '/contracts/packets/:packetId/send',
-      asSender((sender) =>
-        step(sender, (packet) => sendPacket(packet, contextOf(sender.ctx)))
-      )
+      asSender((sender) => {
+        // A packet sent here is signed by its outside signers on their own.
+        const id = sender.ctx.params.packetId ?? '';
+        if (ownPacket(sender.ctx, sender.user)) {
+          markCounterpart(sender.ctx.store, id);
+        }
+        return step(sender, (packet) =>
+          sendPacket(packet, contextOf(sender.ctx))
+        );
+      })
     );
 
     r.post(
