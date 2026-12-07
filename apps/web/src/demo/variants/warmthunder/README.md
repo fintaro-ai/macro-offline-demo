@@ -251,8 +251,9 @@ leave the kit's settings as they are.
   The tab bar (`tab-bar.tsx`, 64 px plus `--safe-bottom`) holds the first
   four of Home, Mail, Chat, Tasks and Calendar the frame lists
   (`phoneTabs`), then **More**; every target is at least 44 px. More opens a
-  sheet (a modal `<dialog>`: backdrop, Escape and Android's Back close it,
-  focus returns to More) with Search and New, every tab in its group, the
+  sheet (a modal `<dialog>`: dragging its handle down past 96 px or flicking
+  it, the backdrop, Escape and Android's Back close it, a shorter drag snaps
+  back, focus returns to More) with Search and New, every tab in its group, the
   assistant, Settings, History and the way out. Search there is Macro's
   mobile search, New Macro's create menu, both in the frame
   (`VARIANT_COMMAND`). Phones get no split, no Focus and no swipe; the demo
@@ -263,7 +264,10 @@ The frame loads with `demo-frame=phone` on a phone (Macro's phone layout,
 touch). Crossing 700 px loads a new frame once, in the other layout, at the
 route the old one showed (`restartFrame`, a keyed `<Show>` around
 `LiveFrame`; `warmthunder.frame_boot` carries `frame.cause=layout`); resizes
-on either side of 700 px keep the frame.
+on either side of 700 px keep the frame. While a tab switch or a route is
+still in flight (sent or held, not yet reported), the new frame starts where
+it was asked to go instead (`restartRoute` in `stage.ts`), so a rotation
+right after a tap keeps the tap.
 
 ## Map
 

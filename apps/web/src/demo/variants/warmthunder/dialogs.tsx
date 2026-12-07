@@ -35,6 +35,8 @@ type DialogProps = {
   class: string;
   label?: string;
   labelledBy?: string;
+  /** Inline style, e.g. a sheet's offset while it is dragged. */
+  style?: JSX.CSSProperties;
   children: JSX.Element;
 };
 
@@ -53,6 +55,7 @@ export function WtDialog(props: DialogProps) {
     <dialog
       ref={dialog}
       class={props.class}
+      style={props.style}
       aria-label={props.label}
       aria-labelledby={props.labelledBy}
       onClose={() => props.onClose()}

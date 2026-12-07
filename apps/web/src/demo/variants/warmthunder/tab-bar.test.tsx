@@ -4,7 +4,14 @@
  */
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MoreList, type MoreListProps, TabBar } from './tab-bar';
+import {
+  MoreList,
+  type MoreListProps,
+  MoreSheet,
+  SHEET_DISMISS_PX,
+  sheetDragCloses,
+  TabBar,
+} from './tab-bar';
 import { tabMeta, type WtTabGroup } from './tabs';
 
 afterEach(cleanup);
@@ -113,5 +120,89 @@ describe('MoreList', () => {
       handlers.onExit,
     ])
       expect(handler).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('MoreSheet drag', () => {
+  it('closes past the threshold or on a flick, else snaps back', () => {
+    expect(sheetDragCloses(SHEET_DISMISS_PX, 0)).toBe(true);
+    expect(sheetDragCloses(SHEET_DISMISS_PX - 1, 0.1)).toBe(false);
+    expect(sheetDragCloses(30, 1)).toBe(true);
+    expect(sheetDragCloses(10, 2)).toBe(false);
+  });
+
+  function renderSheet() {
+    // jsdom has no modal dialogs or pointer capture.
+    HTMLDialogElement.prototype.showModal ??= function (
+      this: HTMLDialogElement
+    ) {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.removeAttribute('open');
+    };
+    HTMLElement.prototype.setPointerCapture ??= () => {};
+    const onClose = vi.fn();
+    const noop = () => {};
+    const { container } = render(() => (
+      <MoreSheet
+        open
+        onClose={onClose}
+        groups={GROUPS}
+        active="mail"
+        unread={{}}
+        assistant="Assistant"
+        onTab={noop}
+        onSearch={noop}
+        onNew={noop}
+        onAssistant={noop}
+        onSettings={noop}
+        onHistory={noop}
+        onExit={noop}
+      />
+    ));
+    const grab = container.querySelector<HTMLElement>('.wt-more-grab');
+    const sheet = container.querySelector<HTMLElement>('dialog');
+    if (!grab || !sheet) throw new Error('sheet not rendered');
+    return { grab, sheet, onClose };
+  }
+
+  /** jsdom has no PointerEvent: a mouse event with the pointer's fields. */
+  function pointer(target: HTMLElement, type: string, y: number, at: number) {
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      button: 0,
+      clientY: y,
+    });
+    Object.defineProperties(event, {
+      pointerId: { value: 1 },
+      isPrimary: { value: true },
+      timeStamp: { value: at },
+    });
+    target.dispatchEvent(event);
+  }
+
+  function drag(grab: HTMLElement, to: number, ms: number) {
+    pointer(grab, 'pointerdown', 100, 0);
+    pointer(grab, 'pointermove', 100 + to, ms);
+  }
+
+  it('follows the finger and closes when dragged far enough', () => {
+    const { grab, sheet, onClose } = renderSheet();
+    drag(grab, 140, 400);
+    expect(sheet.style.transform).toBe('translateY(140px)');
+    pointer(grab, 'pointerup', 240, 420);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(sheet.style.transform).toBe('');
+  });
+
+  it('snaps back after a short, slow drag or a cancelled one', () => {
+    const { grab, sheet, onClose } = renderSheet();
+    drag(grab, 40, 400);
+    pointer(grab, 'pointerup', 140, 800);
+    expect(sheet.style.transform).toBe('');
+    drag(grab, 200, 100);
+    pointer(grab, 'pointercancel', 300, 120);
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

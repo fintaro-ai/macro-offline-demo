@@ -1955,16 +1955,27 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
   max-height: calc(100dvh - var(--safe-top, 0px) - 24px);
   border-radius: 22px 22px 0 0;
   border-bottom: 0;
+  /* A drag that does not close it slides it home. */
+  transition: transform 0.22s var(--ease);
 }
 [data-wt-root] dialog.wt-more-sheet[open] {
   display: flex;
   flex-direction: column;
 }
-[data-wt-root] .wt-more-handle {
+/* The handle's grab zone: the sheet's full width, 32 px high. */
+[data-wt-root] .wt-more-grab {
   flex-shrink: 0;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  height: 32px;
+  padding-top: 10px;
+  touch-action: none;
+  cursor: grab;
+}
+[data-wt-root] .wt-more-handle {
   width: 38px;
   height: 5px;
-  margin: 8px auto 4px;
   border-radius: 3px;
   background: color-mix(in srgb, var(--ink) 22%, transparent);
 }

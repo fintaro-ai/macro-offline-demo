@@ -10,7 +10,7 @@
  * area. Phones get no split, no Focus and no swipe between tabs.
  */
 import { t } from '@app/lib/i18n';
-import { For, type JSX, Show } from 'solid-js';
+import { createSignal, For, type JSX, Show } from 'solid-js';
 import type { VariantNavUnread } from '../frame-messages';
 import { WtDialog } from './dialogs';
 import { Icon, type IconName } from './icons';
@@ -202,21 +202,85 @@ export function MoreList(props: MoreListProps) {
   );
 }
 
+/** A drag down the handle past this many pixels closes the sheet. */
+export const SHEET_DISMISS_PX = 96;
+/** A flick at least this far down, at least this fast, closes it too. */
+const SHEET_FLICK_PX = 24;
+const SHEET_FLICK_PX_PER_MS = 0.6;
+
+/** Whether a drag that ends `dy` px down at `speed` px/ms closes the sheet. */
+export function sheetDragCloses(dy: number, speed: number): boolean {
+  if (dy >= SHEET_DISMISS_PX) return true;
+  return dy >= SHEET_FLICK_PX && speed >= SHEET_FLICK_PX_PER_MS;
+}
+
+type SheetPointer = PointerEvent & { currentTarget: HTMLDivElement };
+
 /**
  * The sheet itself: a modal dialog at the foot of the screen with a handle,
- * closed by a tap on the backdrop, Escape (Android's Back) or a choice.
+ * closed by dragging the handle down, a tap on the backdrop, Escape
+ * (Android's Back) or a choice. A short drag snaps back.
  */
 export function MoreSheet(
   props: MoreListProps & { open: boolean; onClose: () => void }
 ): JSX.Element {
+  const [offset, setOffset] = createSignal(0);
+  const [dragging, setDragging] = createSignal(false);
+  let drag: { id: number; from: number; y: number; at: number } | undefined;
+  let speed = 0;
+
+  const onDown = (event: SheetPointer) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    drag = {
+      id: event.pointerId,
+      from: event.clientY,
+      y: event.clientY,
+      at: event.timeStamp,
+    };
+    speed = 0;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging(true);
+  };
+  const onMove = (event: SheetPointer) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const elapsed = event.timeStamp - drag.at;
+    if (elapsed > 0) speed = (event.clientY - drag.y) / elapsed;
+    drag.y = event.clientY;
+    drag.at = event.timeStamp;
+    setOffset(Math.max(0, event.clientY - drag.from));
+  };
+  const onEnd = (event: SheetPointer, cancelled: boolean) => {
+    if (!drag || event.pointerId !== drag.id) return;
+    drag = undefined;
+    const close = !cancelled && sheetDragCloses(offset(), speed);
+    // Back to rest: a kept sheet slides home, a closed one opens there next.
+    setDragging(false);
+    setOffset(0);
+    if (close) props.onClose();
+  };
+
   return (
     <WtDialog
       open={props.open}
       onClose={props.onClose}
       class="wt-more-sheet"
       label={t('demoVariants.wtMore')}
+      style={
+        dragging()
+          ? { transform: `translateY(${offset()}px)`, transition: 'none' }
+          : undefined
+      }
     >
-      <div class="wt-more-handle" aria-hidden="true" />
+      <div
+        class="wt-more-grab"
+        aria-hidden="true"
+        onPointerDown={onDown}
+        onPointerMove={onMove}
+        onPointerUp={(event) => onEnd(event, false)}
+        onPointerCancel={(event) => onEnd(event, true)}
+      >
+        <div class="wt-more-handle" />
+      </div>
       <MoreList {...props} />
     </WtDialog>
   );
