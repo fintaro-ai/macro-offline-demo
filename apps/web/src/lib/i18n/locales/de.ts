@@ -1342,6 +1342,7 @@ export default {
     sectionContrast: 'Kontrast',
     sectionAccessibility: 'Barrierefreiheit',
     sectionComponents: 'Komponenten',
+    sectionLive: 'Komponenten live',
     sectionDevices: 'Geräte',
     sectionTemplates: 'Vorlagen',
     sectionExport: 'Export',
@@ -1362,6 +1363,8 @@ export default {
       'Sehen Sie die ganze App, wie Menschen mit Farbsehschwäche sie sehen, ohne Bewegung oder mit größerer Schrift.',
     descriptionComponents:
       'Die Komponenten der App in der aktiven Marke, hell und dunkel nebeneinander.',
+    descriptionLive:
+      'Die Beispiele aus der Komponentengalerie der App, zum Anklicken, in der aktiven Marke: hell und dunkel nebeneinander.',
     descriptionDevices:
       'Die echte App in Desktop-, Handy- und Tablet-Größe mit Ihren Änderungen: hell und dunkel nebeneinander oder vorher und nachher.',
     descriptionTemplates:
@@ -1806,6 +1809,19 @@ export default {
     boardMarkdown: 'Markdown',
     boardMedia: 'Medien',
     boardFiles: 'Dateien',
+    livePageButtons: 'Schaltflächen',
+    livePageInputs: 'Textfelder',
+    livePageSelects: 'Auswahlfelder',
+    livePageMenus: 'Menüs',
+    livePageToggles: 'Schalter',
+    livePageCheckboxes: 'Kontrollkästchen',
+    livePageRadios: 'Optionsfelder',
+    livePageTabs: 'Tabs',
+    livePageCards: 'Karten',
+    livePageBadges: 'Badges',
+    livePageToasts: 'Hinweise',
+    livePageDialogs: 'Dialoge',
+    liveDemoFailed: 'Dieses Beispiel konnte nicht angezeigt werden.',
     sampleSave: 'Speichern',
     sampleSend: 'Senden',
     sampleCancel: 'Abbrechen',

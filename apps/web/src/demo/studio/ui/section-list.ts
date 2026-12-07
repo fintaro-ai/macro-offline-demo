@@ -1,5 +1,6 @@
 import { t } from '@app/lib/i18n';
 import CircleHalfIcon from '@icon/system/regular/circle-half.svg';
+import CursorIcon from '@icon/system/regular/cursor.svg';
 import DesktopIcon from '@icon/system/regular/desktop.svg';
 import DownloadIcon from '@icon/system/regular/download-simple.svg';
 import EyeIcon from '@icon/system/regular/eye.svg';
@@ -24,6 +25,7 @@ export const SECTION_IDS = [
   'contrast',
   'accessibility',
   'components',
+  'live',
   'devices',
   'templates',
   'export',
@@ -149,6 +151,17 @@ const COMPONENTS: StudioSection = {
   },
 };
 
+const LIVE: StudioSection = {
+  id: 'live',
+  icon: CursorIcon,
+  get label() {
+    return t('brandingStudio.sectionLive');
+  },
+  get description() {
+    return t('brandingStudio.descriptionLive');
+  },
+};
+
 const DEVICES: StudioSection = {
   id: 'devices',
   icon: DesktopIcon,
@@ -203,7 +216,7 @@ export const SECTION_GROUPS: readonly SectionGroup[] = [
     get label() {
       return t('brandingStudio.groupReview');
     },
-    sections: [CONTRAST, ACCESSIBILITY, COMPONENTS, DEVICES],
+    sections: [CONTRAST, ACCESSIBILITY, COMPONENTS, LIVE, DEVICES],
   },
   {
     id: 'deliver',

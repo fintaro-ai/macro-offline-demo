@@ -22,6 +22,7 @@ export default {
   sectionContrast: 'Contrast',
   sectionAccessibility: 'Accessibility',
   sectionComponents: 'Components',
+  sectionLive: 'Live components',
   sectionDevices: 'Devices',
   sectionTemplates: 'Templates',
   sectionExport: 'Export',
@@ -41,6 +42,8 @@ export default {
     'See the whole app as people with color vision deficiencies see it, without motion, or with larger text.',
   descriptionComponents:
     'The app’s own components in the active brand, light and dark side by side.',
+  descriptionLive:
+    'The examples from the app’s component gallery, ready to click, in the active brand: light and dark side by side.',
   descriptionDevices:
     'The real app at desktop, phone and tablet size with your changes: light and dark side by side, or before and after.',
   descriptionTemplates:
@@ -493,6 +496,19 @@ export default {
   boardMarkdown: 'Markdown',
   boardMedia: 'Media',
   boardFiles: 'Files',
+  livePageButtons: 'Buttons',
+  livePageInputs: 'Text fields',
+  livePageSelects: 'Selects',
+  livePageMenus: 'Menus',
+  livePageToggles: 'Switches',
+  livePageCheckboxes: 'Checkboxes',
+  livePageRadios: 'Radio buttons',
+  livePageTabs: 'Tabs',
+  livePageCards: 'Cards',
+  livePageBadges: 'Badges',
+  livePageToasts: 'Toasts',
+  livePageDialogs: 'Dialogs',
+  liveDemoFailed: 'This example could not be shown.',
   sampleSave: 'Save',
   sampleSend: 'Send',
   sampleCancel: 'Cancel',

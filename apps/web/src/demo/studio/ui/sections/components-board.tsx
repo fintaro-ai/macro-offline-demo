@@ -14,11 +14,11 @@ import {
   ToggleSwitch,
 } from '@ui';
 import { For, type JSX } from 'solid-js';
-import { kitPreviewStyle } from '../../engine';
 import type { ThemeMode } from '../../engine/types';
 import { StudioPage } from '../components/studio-page';
 import { useStudioUi } from '../context';
 import { modeLabel } from '../labels';
+import { scopedKitStyle } from '../scoped-kit';
 import { sectionById } from '../section-list';
 
 function Specimen(props: { title: string; children: JSX.Element }) {
@@ -81,32 +81,6 @@ function SampleChart() {
   );
 }
 
-/**
- * Tokens index.css derives once, at the root (`@theme`), from the theme
- * ramps. A scoped preview sets its own ramps, so it derives them again;
- * otherwise inputs, cards and panels would keep the page's colors.
- */
-function scopedDerivedVars(mode: ThemeMode): Record<string, string> {
-  return {
-    '--color-panel': 'var(--theme-panel, var(--color-surface-1))',
-    '--color-surface': 'var(--color-surface-1)',
-    '--layer-surface': 'var(--color-surface-1)',
-    '--color-list-control': 'var(--color-surface-2)',
-    '--color-control': 'var(--color-list-control)',
-    '--color-control-raised':
-      'color-mix(in oklch, var(--color-surface-2) 95%, var(--color-content-0))',
-    '--color-composer':
-      mode === 'light' ? 'var(--color-surface-4)' : 'var(--color-surface-2)',
-    '--color-composer-ink': 'var(--color-ink)',
-    '--layer-inset': 'var(--color-surface-0)',
-    '--color-inset': 'var(--layer-inset)',
-    '--color-edge-frame':
-      'color-mix(in oklch, var(--color-content-0) 8%, transparent)',
-    '--color-edge-button':
-      'color-mix(in oklch, var(--color-content-0) 5%, transparent)',
-  };
-}
-
 const FILES = [
   { type: 'pdf', name: () => t('brandingStudio.filePdf') },
   { type: 'docx', name: () => t('brandingStudio.fileDocx') },
@@ -125,10 +99,7 @@ function Board(props: { mode: ThemeMode }) {
       aria-label={modeLabel(props.mode)}
       data-theme-light={String(props.mode === 'light')}
       data-board-mode={props.mode}
-      style={{
-        ...kitPreviewStyle(ui.kit(), props.mode),
-        ...scopedDerivedVars(props.mode),
-      }}
+      style={scopedKitStyle(ui.kit(), props.mode)}
       // A specimen, not a form: its controls show the look and do nothing.
       inert
       class="flex min-w-0 flex-col gap-6 rounded-xl border border-edge-muted bg-page p-5 text-ink"

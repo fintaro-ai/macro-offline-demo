@@ -123,6 +123,18 @@ phone or tablet size: the draft in light and dark side by side, or the saved kit
 beside the draft (before and after) in the page's mode. Two frames at most, since
 each runs the whole app; frames follow draft changes through storage events.
 
+**Live components** (`#/branding-studio/live`, `ui/sections/live-components.tsx`)
+renders the examples of the app's component gallery (`/app/component/ui`, the
+`*.docs.tsx` pages of Button, Input, Select, Dropdown, Toggle Switch, Checkbox,
+RadioGroup, Tabs, Card, Badge, Toast and Dialog) in the draft kit, light and dark
+side by side, usable. Each board scopes the kit with inline variables and
+`data-theme-light` (`ui/scoped-kit.ts`, shared with **Components**), so the
+studio keeps its own look; menus, selects, dialogs and tooltips a board opens
+portal to `<body>` and get the board's look from `ui/portal-scope.ts`. The
+examples keep the gallery's English sample text; the section loads lazily.
+`live-components.test.tsx` checks that every listed example still exists in the
+gallery, that the boards mount and follow kit changes, and the overlay scoping.
+
 ### Branding Studio kits
 
 `studio/presets/*.json` are written by `studio/scripts/build-presets.ts`;

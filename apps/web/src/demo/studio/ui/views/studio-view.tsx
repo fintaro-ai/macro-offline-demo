@@ -2,6 +2,7 @@ import { ViewShell } from '@app/components/view-shell';
 import { useNavigate, useParams } from '@app/lib/split-router';
 import { SplitPanel } from '@components/app/split-panel';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { lazy } from '@core/util/lazy';
 import { Match, Switch } from 'solid-js';
 import { StudioSidebar } from '../components/studio-sidebar';
 import { StudioTopBar } from '../components/studio-top-bar';
@@ -19,6 +20,9 @@ import { LogoSection } from '../sections/logo/logo-section';
 import { ShapesSection } from '../sections/shapes';
 import { TemplatesSection } from '../sections/templates';
 import { TypographySection } from '../sections/typography';
+
+/** The live gallery pulls in the component gallery's pages; load them only when opened. */
+const LiveComponentsSection = lazy(() => import('../sections/live-components'));
 
 /**
  * The views the Preview menu opens beside the studio start their own feature
@@ -94,6 +98,9 @@ export function StudioView() {
                 </Match>
                 <Match when={section() === 'components'}>
                   <ComponentsSection />
+                </Match>
+                <Match when={section() === 'live'}>
+                  <LiveComponentsSection />
                 </Match>
                 <Match when={section() === 'devices'}>
                   <DevicesSection />
