@@ -170,6 +170,9 @@ export function FontBrowser(props: FontBrowserProps) {
   let lastPointer = 'mouse';
   let pointerInList = false;
   let pointerAt: { x: number; y: number } | undefined;
+  // Scrolls the code makes (arrow keys, a new search) preview nothing; the
+  // person's next wheel, swipe or press on the list clears it.
+  let programmaticScroll = false;
   const listId = `font-list-${crypto.randomUUID().slice(0, 8)}`;
 
   const entries = createMemo(() => [
@@ -291,6 +294,7 @@ export function FontBrowser(props: FontBrowserProps) {
 
   const resetList = () => {
     setLimit(PAGE);
+    if (listEl && listEl.scrollTop !== 0) programmaticScroll = true;
     listEl?.scrollTo?.({ top: 0 });
   };
   const setText = (value: string) => {
@@ -350,6 +354,7 @@ export function FontBrowser(props: FontBrowserProps) {
 
   const onListScroll = () => {
     growNearEnd();
+    if (programmaticScroll) return;
     // Touch scrolling previews the middle row; a mouse previews by hovering.
     if (
       lastPointer === 'touch' ||
@@ -373,6 +378,7 @@ export function FontBrowser(props: FontBrowserProps) {
     const item = list[next];
     if (!item) return;
     show(item);
+    programmaticScroll = true;
     rowElement(item.key)?.scrollIntoView?.({ block: 'nearest' });
     if (next >= list.length - 5) setLimit((current) => current + PAGE);
   };
@@ -527,8 +533,15 @@ export function FontBrowser(props: FontBrowserProps) {
         class="max-h-[min(60vh,30rem)] min-h-40 overflow-y-auto overscroll-contain rounded-xl border border-edge-muted bg-panel"
         onKeyDown={onKeyDown}
         onScroll={onListScroll}
+        onWheel={() => {
+          programmaticScroll = false;
+        }}
+        onTouchMove={() => {
+          programmaticScroll = false;
+        }}
         onPointerDown={(event) => {
           lastPointer = event.pointerType;
+          programmaticScroll = false;
         }}
         onPointerEnter={(event) => {
           lastPointer = event.pointerType;

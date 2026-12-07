@@ -129,6 +129,32 @@ describe('FontBrowser', () => {
     expect(calls.commits[0]?.[1].family).toBe(first);
   });
 
+  it('keeps the keyboard row when its own scrolling moves the list', async () => {
+    const { calls } = renderBrowser();
+    const box = search('Sans');
+    const list = screen.getByRole('listbox');
+    const rows = list.querySelectorAll<HTMLElement>('[data-font-key]');
+    const middle = rows[rows.length - 1];
+    if (!middle) throw new Error('no rows');
+    const original = document.elementFromPoint;
+    document.elementFromPoint = () => middle;
+    try {
+      fireEvent.keyDown(box, { key: 'ArrowDown' });
+      fireEvent.scroll(list);
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      const first = rows[0]?.dataset.fontKey ?? '';
+      expect(box.getAttribute('aria-activedescendant')).toContain(first);
+      expect(calls.previews.map(([, ref]) => ref?.family)).toEqual([
+        calls.previews[0]?.[1]?.family,
+      ]);
+
+      fireEvent.keyDown(box, { key: 'Enter' });
+      expect(calls.commits[0]?.[1].key).toBe(first);
+    } finally {
+      document.elementFromPoint = original;
+    }
+  });
+
   it('previews the role picked in the tabs', async () => {
     const { calls } = renderBrowser();
     fireEvent.click(screen.getByRole('radio', { name: /^Body text/ }));
