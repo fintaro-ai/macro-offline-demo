@@ -24,6 +24,25 @@ describe('DEMO_NAV_ORDER', () => {
     expect(new Set(DEMO_NAV_ORDER).size).toBe(DEMO_NAV_ORDER.length);
     expect([...DEMO_NAV_ORDER].sort()).toEqual([...products].sort());
   });
+
+  it('starts with Home and groups communication before planning and work', () => {
+    expect(DEMO_NAV_ORDER.slice(0, 6)).toEqual([
+      'home',
+      'notifications',
+      'mail',
+      'channels',
+      'calls',
+      // Messengers (WhatsApp) sit with the other conversations.
+      'external',
+    ]);
+    expect(DEMO_NAV_ORDER.slice(6, 11)).toEqual([
+      'calendar',
+      'booking-links',
+      'tasks',
+      'documents',
+      'agents',
+    ]);
+  });
 });
 
 describe('inDemoNavOrder', () => {

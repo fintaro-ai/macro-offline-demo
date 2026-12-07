@@ -1,31 +1,39 @@
 /**
- * The demo's navigation with the flag `demo-all-products-nav` (on with
- * `?demo-tools`, `flags.ts`): every product, grouped (inbox and talk, time,
- * work, customers, the rest). The single sidebar pins these, the icon rail
- * shows them in this order with nothing hidden, and the phone dock orders its
- * views by them. Flag off, Macro's defaults apply. Saved changes still win; ids the account can't
- * see are skipped where the list is shown.
+ * The demo's navigation with the flag `demo-all-products-nav` (on in every
+ * demo, `flags.ts`): every product, Home first, then grouped: communication
+ * (notifications, mail, chat, calls, messengers), planning (calendar,
+ * scheduling, tasks), work (Drive, agents), customers (CRM, contracts), and
+ * the rest (For you, passwords, activity, code reviews). The single sidebar
+ * pins these, the icon rail shows them in this order with nothing hidden, and
+ * the phone dock orders its views by them. Flag off, Macro's defaults apply.
+ * Saved changes still win (until `?demo-reset`); ids the account can't see are
+ * skipped where the list is shown.
  *
  * Import-free on purpose: sidebar and dock modules load it at startup.
  */
 export const DEMO_NAV_ORDER: readonly string[] = [
   'home',
+  // Communication
   'notifications',
   'mail',
   'channels',
   'calls',
+  'external',
+  // Planning
   'calendar',
   'booking-links',
   'tasks',
+  // Work
   'documents',
   'agents',
+  // Customers
   'companies',
   'contracts',
+  // The rest
   'for-you',
   'passwords',
-  'reviews',
   'activity',
-  'external',
+  'reviews',
 ];
 
 /**
