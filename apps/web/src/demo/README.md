@@ -673,6 +673,12 @@ check (`agent/e2e/gate.ts`) asserts for the plain page. The route is registered 
   booking simulator keeps its own rule (`booking/frame-ready.ts`).
 - A variant's own views use Macro as the backend over the app's endpoints,
   answered by the same handlers.
+- The page runs outside `AppProviders`, so Macro's account language sync
+  never runs there: `page-language.ts` shows it in the stored interface
+  language when it opens (holding the boot shell until those messages load)
+  and follows every language a frame stores. Without it a first German link
+  painted the kit in English over a German frame (see Known gaps for why
+  the page starts in the wrong language).
 
 `variants/warmthunder/` is the first kit; its README explains the two ways to
 build on Macro and how to add another variant. It takes over Macro's
@@ -1781,6 +1787,15 @@ walks through it (desktop only).
 
 ## Known gaps
 
+- Production builds start the interface in the language stored before the
+  boot parameters applied: `startupChunks()` (`vite.base.ts`) puts
+  `lib/i18n/i18n.ts` in a shared startup chunk that the installer's chunk
+  imports, so it reads `interface-language-v1` before the installer has wiped
+  storage and written the boot language. A first `?demo-locale=de` (or
+  branded) link therefore paints the app in the browser's language until the
+  account language sync switches it (about 2.3 s); a reload starts in German.
+  The dev server keeps the installer first. UI kit pages adopt the stored
+  language themselves (`variants/page-language.ts`).
 - Shortcuts on a keyboard layout that types `/` or `;` with Shift (German,
   French): in the app, as in production, Shift+7 (`/`) does not open the
   search and Control/Command+Shift+comma (`cmd+;`) does not open the

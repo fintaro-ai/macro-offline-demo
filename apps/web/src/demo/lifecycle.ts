@@ -42,7 +42,8 @@ export const DEMO_LOCALE_PARAM = 'demo-locale';
 export const DEMO_RETURN_PARAM = 'demo-return';
 
 const LOGIN_HINT_KEY = 'macro:login';
-const INTERFACE_LANGUAGE_KEY = 'interface-language-v1';
+/** Where `lib/i18n/i18n.ts` remembers the interface language on this device. */
+export const INTERFACE_LANGUAGE_KEY = 'interface-language-v1';
 /** The query persistence scope: a new one leaves every persisted query behind. */
 const CACHE_SCOPE_KEY = 'graphql-cache:scope';
 
