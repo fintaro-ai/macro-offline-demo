@@ -106,10 +106,15 @@ response schema, else `404 {error: 'demo_unhandled'}`. Same-origin, `data:`
 and `blob:` URLs go to the network as usual; any other host gets a stub
 (`defineExternalRoutes`) or a 404, never the network. A Content-Security-Policy
 in demo HTML (`vite-plugin.ts`) blocks whatever would slip past. Its
-`connect-src` allows one remote origin, `https://api.anthropic.com`, which
-only `fetchModelProvider` (`runtime/network.ts`) calls, for the live agent's
+`connect-src` allows `https://api.anthropic.com`, which only
+`fetchModelProvider` (`runtime/network.ts`) calls, for the live agent's
 Claude backend; it refuses any URL but `/v1/messages` and `/v1/models` there
-and sends no cookies or referrer.
+and sends no cookies or referrer. It also allows the Branding Studio's
+optional font catalog, `https://api.fontsource.org` and
+`https://cdn.jsdelivr.net`, which only `fetchFontCatalog` calls, for the
+family list and latin font files, and only after a presenter loads the
+catalog ([Branding Studio fonts](#branding-studio-fonts)); it refuses every
+other address there and sends no cookies or referrer.
 
 Everything the demo could not answer properly is recorded in
 `window.__MACRO_DEMO__.unhandled` (kinds `openapi-fallback`, `not-found`,
@@ -199,6 +204,67 @@ Create `src/demo/handlers/<domain>/index.ts` (and `src/demo/seed/<domain>.ts`).
 Nothing shared needs editing: both folders are loaded by glob. A domain module
 may import app modules (types, mappers); keep it free of side effects beyond
 registering.
+
+### Branding Studio fonts
+
+The studio bundles two tiers of open-source fonts, all self-hosted:
+
+- **Core faces** (`studio/fonts/<id>/`, `registry-data.ts`, about 30 families
+  in latin and latin-ext): what kits, the logo editor and Create brand use
+  (`BUNDLED_FONTS`).
+- **Library** (`studio/fonts/library/<id>/`, 225 OFL-1.1 or Apache-2.0
+  families: 64 sans, 39 serif, 13 slab, 27 mono, 44 display, 38
+  handwriting): latin woff2 only, about 6.6 MB of font files, each family
+  with its licence file. `library-data.ts` records each family's licence,
+  copyright, `@fontsource` package and version, weights and file sizes.
+  `bun apps/web/src/demo/studio/scripts/build-font-library.ts` writes it from
+  the families named in `library-list.ts` (which also holds the "Popular"
+  order), from pinned `@fontsource` / `@fontsource-variable` versions on
+  jsDelivr; it takes a variable file when it is at most 1.4× the static
+  regular and bold pair. `--only id,id` rebuilds some families, `--latin-ext`
+  adds that subset (about 11 MB in all). Edit the list and rerun it rather
+  than editing the data. `ensureBundledFontFaces` registers every face's
+  `@font-face` rule; a face costs nothing until something renders it, so the
+  build grows but the boot does not.
+
+**Font library** (Typography page, `ui/sections/font-library.tsx`,
+`font-browser.tsx`): role tabs (headings, body text, monospace), search,
+category and sort (popular, A–Z) over every bundled family, uploads and the
+system font. Each row shows the family's name and a sample in its own face,
+loaded when the row nears the viewport (one `IntersectionObserver`) with a
+shimmer until then; rows scrolled past cancel their load. Pointing at a row,
+moving to it with the arrow keys, or the row in the middle of the list while
+scrolling shows that family for the role over the whole app (`previewFont`
+in `ui/context.tsx`, which rewrites only the kit stylesheet with
+`showKitStyle`), after a short debounce and once its regular and bold faces
+have loaded; leaving the list or Escape shows the kit's font again, and a
+click, Enter or **Use** puts it into the draft. On touch the first tap
+previews and shows **Use**, the second tap commits. A pairing card shows the
+headings over body text in the fonts on screen, and the picked family's
+licence and package show under it. `fonts/loader.ts` loads faces through a
+queue (four at a time, previews first), keeps each face loaded once, and
+records one `studio.font.load` span per family load (`font.family`,
+`font.source` bundled or catalog, `font.purpose`, `font.faces`,
+`font.bytes`, `font.duration_ms`, `font.outcome`), nothing about the person
+or workspace.
+
+**Online catalog** (`fonts/catalog.ts`, opt-in): under the list, "Load the
+full open-source catalog — fetches fonts from jsDelivr" adds Fontsource's
+catalog (about 1,800 more families) from `https://api.fontsource.org/v1/fonts`,
+with latin faces from `https://cdn.jsdelivr.net/fontsource/fonts/`. Nothing
+is fetched until a presenter clicks it; the choice is per browser
+(`macro-demo:studio-font-catalog`, `'on'`) and **Turn off catalog** removes
+it. Requests go through `fetchFontCatalog`, which allows only those exact
+addresses, without cookies, referrer, query or anything about the person or
+workspace. Picking a catalog family downloads its faces into the person's
+uploaded fonts (`studio.font_catalog.add` span), so the kit works offline
+from then on; `studio.font_catalog.load` times the list.
+
+Tests: `fonts/fonts.test.ts` (library contents and licences),
+`fonts/loader.test.ts` (queue, priority, cancellation, cache, span),
+`fonts/catalog.test.ts` (addresses, parsing, weights, search, category,
+sort) and `ui/sections/font-browser.test.tsx` (hover, keyboard and touch
+preview, restore and commit).
 
 ### Routes
 
@@ -547,6 +613,7 @@ everything else.
 | `macro-demo:focus-mode` | The viewer's [focus mode](#focus-modes-focus) (`focus/mode.ts`); absent means `classic`. Cleared by a full reset, kept by a language switch. |
 | `macro-demo:logo-variant` | The viewer's [logo variant](#url-parameters-read-before-the-hash-removed-once-applied) for a kit's sidebar (`studio/engine/logo-request.ts`); absent means `workspace`. Cleared by a full reset. |
 | `macro-demo:brand-light-default` | Set while the stored theme mode `light` was the branded demo's choice, not the visitor's (`studio/engine/brand-defaults.ts`). |
+| `macro-demo:studio-font-catalog` | `'on'` once a presenter loaded the Branding Studio's online font catalog in this browser ([Branding Studio fonts](#branding-studio-fonts)); **Turn off catalog** removes it. Absent: the studio never contacts the catalog. |
 | `sessionStorage['macro-demo:settings-reopen']` | Set before a reload a switch asked for, so the demo controls open again. |
 | `macro-demo:simulation` | The simulation's pace `{ speed, paused }` (`simulation/instance.ts`); the pause applies only with `?demo-tools`, so a visitor link never starts frozen. Its progress is in the world (`kv['sim:progress']`), so a reset starts it over. |
 

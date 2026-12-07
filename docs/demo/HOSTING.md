@@ -122,7 +122,10 @@ node scripts/demo-pages/serve.mjs site --base=/macro-offline-demo/ --port=4173
 ohne Angabe erkennt sie Projektseiten auf `*.github.io` selbst), `--models=<Ordner>`, `--models-url=./models/`,
 `--source-url=<Adresse>`, `--no-videos` (lässt die Tutorial-Videos weg, 134 MB).
 
-Die Content-Security-Policy der Demo-Seite erlaubt nur die eigene Herkunft sowie `data:` und `blob:`. Sie gilt
+Die Content-Security-Policy der Demo-Seite erlaubt die eigene Herkunft sowie `data:` und `blob:`. Verbindungen
+nach außen erlaubt sie nur zu `https://api.anthropic.com` (Live-Agent mit eigenem API-Schlüssel) und zu
+`https://api.fontsource.org` und `https://cdn.jsdelivr.net` (der optionale Schriftkatalog des Branding Studios, den
+erst ein Klick auf „Katalog laden“ lädt). Ohne diese Schritte lädt die Seite nichts von fremden Servern. Sie gilt
 unabhängig vom Ordner.
 
 ## Lokale KI auf der gehosteten Seite
@@ -137,7 +140,7 @@ Die lokale KI (WebLLM auf WebGPU) lädt ihr Modell aus einem von zwei Orten:
    hat Vorrang vor dem Ordner der Website.
 
 Der Ordner muss zur selben Herkunft gehören wie die Seite. Eine Adresse auf einem anderen Host wird ignoriert: Die
-Demo lädt nichts von fremden Servern, und die Content-Security-Policy würde es blockieren.
+Demo lädt keine Modelle von fremden Servern, und die Content-Security-Policy würde es blockieren.
 
 | Modell | Größe | Größte Datei | Auf Pages |
 | --- | --- | --- | --- |

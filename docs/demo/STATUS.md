@@ -7,7 +7,7 @@ Stand: Inventur vom 4. Dezember 2026, Branch `integration/demo-next`. Die Invent
 | geht | 156 |
 | teilweise | 64 |
 | in Arbeit | 14 |
-| ungeprüft | 56 |
+| ungeprüft | 57 |
 | kaputt | 2 |
 | fehlt | 3 |
 
@@ -18,7 +18,7 @@ Wo es in der Oberfläche liegt:
 | Erreichbar | Anzahl |
 |---|---|
 | sichtbar (Standard) | 140 |
-| nur mit ?demo-tools | 125 |
+| nur mit ?demo-tools | 126 |
 | nicht erreichbar | 10 |
 | nur per URL-Parameter | 8 |
 | nur Agent/WebMCP | 8 |
@@ -289,10 +289,11 @@ Wo es in der Oberfläche liegt:
 | Termine & Buchung / Kalender-Synchronisierung | Einstellungen > Kalender auf Deutsch | sichtbar (Standard) | Einstellungen > Kalender | untested | Im Code übersetzt, aber noch kein deutscher Screenshot danach; der letzte Screenshot zeigt noch 'Disconnect', 'Busy', 'Primary' auf Englisch. |
 | Termine & Buchung / Terminplanung Deutsch | Terminplanung (Gastgeber- und Gastseiten) komplett auf Deutsch | sichtbar (Standard) | ?demo-locale=de oder deutsche Demo-Welt | Desktop DE / Desktop EN / Handy DE | Agent scheduling-de läuft noch: Handy EN und alle Simulator-Läufe stehen aus; Rest siehe '30 minutes'/Sonntag-Start im Gast-Picker und Datumsauswahl-Knöpfe ('Go to next month'). |
 
-## ungeprüft (56)
+## ungeprüft (57)
 
 | Bereich | Funktion | Erreichbar | Weg | Geprüft auf | Lücke |
 |---|---|---|---|---|---|
+| Demo-Hülle & Branding / Branding Studio | Schriftbibliothek: 225 mitgelieferte Open-Source-Familien (Serifen, Grotesk, Slab, Mono, Display, Handschrift) mit Suche, Kategorie und Sortierung; Zeigen, Pfeiltasten oder Scrollen zeigt die Schrift sofort in der ganzen App, Klick, Eingabe oder „Verwenden“ übernimmt sie, Wegbewegen oder Escape stellt die alte wieder her; auf Touch erst tippen für die Vorschau, dann noch einmal. Optional der Fontsource-Katalog (~1.800 Familien) per Klick | nur mit ?demo-tools | Branding Studio > Typografie > Schriftbibliothek | Tests (studio/fonts, ui/sections/font-browser.test.tsx) | Im Browser nicht abgenommen (Desktop/Handy, hell/dunkel). Der Online-Katalog braucht Netz zu api.fontsource.org und cdn.jsdelivr.net. |
 | Demo-Hülle & Branding / Fokusmodus | Fokusmodus: Klassisch (Standard, Original), Schritt für Schritt aufbauen (Leiste, Seitenleiste, Kopfzeilen, Dock und weitere Splits erscheinen, wenn die Tour sie erreicht, man in ihre Nähe klickt oder Escape drückt), Fokus (Unschärfe und Abdunkeln außerhalb des Bereichs im Fokus), Bühne (andere Bereiche treten zurück), Ruhig (Leisten blenden nach 3,5 s aus) | URL-Parameter (?demo-focus=reveal\|focus\|stage\|quiet) oder Demo anpassen (nur mit ?demo-tools) | Demo > Demo anpassen > Fokusmodus | Tests (src/demo/focus, settings/link-focus.test.ts) | Im Browser nicht abgenommen (Desktop/Handy, hell/dunkel, alle Marken). Ebene über Struktur-Markern der App (`src/demo/focus/regions.ts`), ohne App-Patch. |
 | KI & Agent / KI & Live-Agent | Links „Kira · Onboarding (Fokus)“ und „Kira · Onboarding (Aufbauen)“: wie „Kira · Onboarding (hell)“, mit ?demo-focus=focus bzw. ?demo-focus=reveal | nur per Link | Demo anpassen > Link für die nächsten Besucher > Fertiger Link | Tests (settings/link-focus.test.ts) | Der Agent-Durchlauf mit Fokusmodus ist im Browser nicht geprüft. |
 | App / Navigation | Seitenleiste zeigt alle Produkte, Start zuerst, dann gruppiert: Kommunikation (Benachrichtigungen, E-Mail, Kanäle, Anrufe, Messenger), Planung (Kalender, Terminplanung, Aufgaben), Arbeit (Drive, Agenten), Kunden (Kunden, Verträge), Rest (Für Sie, Passwörter, Aktivität, Reviews); „Extern“ heißt in der Demo „Messenger“ (EN „Messengers“); Leiste (eingeklappt) und Handy-Dock in derselben Reihenfolge | sichtbar (Standard) | Sidebar (angeheftete Einträge); eingeklappte Leiste; Handy-Dock | ungeprüft | Flag `demo-all-products-nav` (in jeder Demo an); ohne zeigt die Seitenleiste wie Macro E-Mail, Kalender, Aufgaben und Drive. Gespeicherte Anpassungen gehen vor. Mit dem Flag scrollen Pins, Favoriten und Zuletzt verwendet gemeinsam, die Fußleiste bleibt sichtbar. Unit-Tests grün, Browser-Prüfung (1280x720, 1440x900, hell und dunkel) steht aus. |
