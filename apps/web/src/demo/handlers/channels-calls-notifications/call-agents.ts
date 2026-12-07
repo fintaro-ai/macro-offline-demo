@@ -4,7 +4,8 @@
  * Kira, Fintaro) is its own person: an agent account (`isAgent`, the
  * original Agent tag), a member of the viewer's team, in the directory for
  * mentions and assignees, and a direct message that greets the viewer
- * (`house-ai.ts` answers it). With the demo's tools and the live agent
+ * (`house-ai.ts` answers it), and that DM offers no call
+ * (`silentCallChannels`). With the demo's tools and the live agent
  * offered, the brand's live agent persona (`personaForKit`: also Fintaro
  * under Original Macro) has that account, and the conversation's own Call
  * button calls it (`agent/call/`). Its calls join the agent to the fake room as a program
@@ -17,7 +18,10 @@
 import { bootKitId } from '../../agent/persona/current';
 import { housePersonaForKit, personaForKit } from '../../agent/persona/persona';
 import { initialsAvatar } from '../../seed/avatars';
-import { demoAgentOffered } from '../../settings/access';
+import {
+  demoAgentOffered,
+  setDemoSilentCallChannels,
+} from '../../settings/access';
 import { registerLoadHook } from '../../store/hooks';
 import { ids, macroUserId } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
@@ -331,7 +335,21 @@ export function bootAgentPersona(
   return calls ? personaForKit(kitId) : housePersonaForKit(kitId);
 }
 
+/**
+ * The conversations whose call nobody would answer: the house AI's DM while
+ * calls are not offered (no live agent speaks). The app hides calling there
+ * (`demoCallOffered`), as macro main does in an agent DM.
+ */
+export function silentCallChannels(
+  persona: CallAgentPersona | undefined,
+  calls: boolean
+): string[] {
+  return persona && !calls ? [callAgentDmId(persona.id)] : [];
+}
+
 registerLoadHook((store) => {
   const calls = callsOffered();
-  syncCallAgent(store, bootAgentPersona(bootKitId(), calls), { calls });
+  const persona = bootAgentPersona(bootKitId(), calls);
+  syncCallAgent(store, persona, { calls });
+  setDemoSilentCallChannels(silentCallChannels(persona, calls));
 });

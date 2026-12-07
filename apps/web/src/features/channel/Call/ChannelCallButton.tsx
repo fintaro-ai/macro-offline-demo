@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoCallOffered } from '@app/demo/settings/access';
 import { t } from '@app/lib/i18n';
 import { HeaderActionButton } from '@components/app/HeaderActionButton';
 import { isMobile } from '@core/mobile/isMobile';
@@ -16,7 +18,12 @@ export function ChannelCallButton(props: {
   const call = useStartChannelCall(() => props.channelId);
   const start = () => fireAndForget(call.start(), 'channel-call');
   return (
-    <Show when={!call.isInThisChannel()}>
+    <Show
+      when={
+        !call.isInThisChannel() &&
+        (!DEMO_MODE || demoCallOffered(props.channelId))
+      }
+    >
       <Show
         when={call.isCallInProgress()}
         fallback={

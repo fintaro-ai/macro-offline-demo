@@ -4,6 +4,7 @@
  * part of a product build. Read them in a reactive scope: they follow the
  * demo controls without a reload.
  */
+import { createSignal } from 'solid-js';
 import { bootShows } from './choice';
 import { partShownIn, shownIn } from './parts';
 import { demoChoice } from './state';
@@ -56,6 +57,25 @@ export function demoToolOffered(toolName: string): boolean {
  */
 export function demoAgentOffered(): boolean {
   return bootShows('demo-agent');
+}
+
+const [silentCallChannels, setSilentCallChannels] = createSignal<
+  readonly string[]
+>([]);
+
+/**
+ * Whether a conversation offers a call. Not the house AI's DM while no live
+ * agent would speak in the call (a branded world without the demo's tools):
+ * there the original Call button, the composer's call action and a call link's
+ * auto-join stay away, as in a macro main agent DM.
+ */
+export function demoCallOffered(channelId: string): boolean {
+  return !silentCallChannels().includes(channelId);
+}
+
+/** Set on every world load by the call agent's hook (`call-agents.ts`). */
+export function setDemoSilentCallChannels(channelIds: readonly string[]): void {
+  setSilentCallChannels(channelIds);
 }
 
 /** The first segment of an app path: `/tasks/board?x=1` gives `tasks`. */

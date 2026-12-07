@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoCallOffered } from '@app/demo/settings/access';
 import {
   AgentConversationContextBoundary,
   AgentConversationMessageStatus,
@@ -1465,7 +1467,10 @@ export function Channel(props: ChannelProps) {
                                 }}
                                 onSend={onSend}
                                 onStartCall={
-                                  ENABLE_CALLS && !channelCall.isInThisChannel()
+                                  ENABLE_CALLS &&
+                                  !channelCall.isInThisChannel() &&
+                                  (!DEMO_MODE ||
+                                    demoCallOffered(props.channelId))
                                     ? () =>
                                         fireAndForget(
                                           channelCall.start(),

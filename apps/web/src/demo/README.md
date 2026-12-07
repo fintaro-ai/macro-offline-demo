@@ -1242,15 +1242,18 @@ so the plain URL never lists it or an orphaned call. The kit is read at boot
 (`?demo-brand` first, then the stored studio kit): a kit switched in the
 Branding Studio swaps the persona on the next load. The account and the
 conversation are reused across calls and replays; `?demo-reset` creates them
-again. Known gap: in a branded demo without the tools the DM still shows the
-original Call button (the demo answers `agentDm: null`), and a call there has
-no agent speaking.
+again. Without the tools nobody would speak in a call there, so the hook
+also marks that DM as silent (`silentCallChannels`, read by
+`settings/access.ts` `demoCallOffered`): the app then hides the Call button,
+the composer's call action and a call link's auto-join in it, as macro main
+does in an agent DM.
 
 - **The original call UI.** The conversation's own Call button starts the call
   (`GET /call/:channelId`). Deliberate difference from macro main: main hides
   calling in agent DMs (`ChannelDetail.tsx`, `!channel()?.agentDm`); the demo's
   channels answer `agentDm: null`, so the button shows. This difference exists
-  only with `?demo-tools`, because only then does an agent DM exist. The RTC
+  only with `?demo-tools` and the live agent: without them the house AI's DM
+  offers no call (`demoCallOffered`, above). The RTC
   ticket gives the agent `program` (`demo-live-agent`) and no camera: the fake
   room (`livekit/fake-livekit.ts`) joins it with the `macro.program` attribute,
   so the original tile and participants list show the Agent badge and no join
@@ -1714,6 +1717,7 @@ steps under `pageCrashes`.
 `flags.ts`: an explicit `VITE_<ENV>` wins, then `DEMO_FLAG_OVERRIDES`, then
 the name (`enable-*`, `ENABLE_*`, `USE_*`, `SHOW_*`, `UNIFIED_*` on,
 `disable-*`, `DISABLE_*` off). Overrides: browser cache off, one sync
+| `src/features/channel/Call/ChannelCallButton.tsx`, `src/features/channel/Channel/Channel.tsx`, `src/lib/core/context/channels.ts` | The Call button, the composer's call action and `useChannelCanCall` (a call link's auto-join) leave out a conversation the demo marks silent (`demoCallOffered`): the house AI's DM without the tools, where no live agent would speak (`handlers/channels-calls-notifications/call-agents.ts`). Elsewhere, and outside the demo, unchanged. |
 transport, cookie auth, no pdf.js scripting, no vestigial AI generate hint,
 no parked mobile dock views (a performance experiment), HTML code mode off as
 in production (`enable-html-code-mode`, on only in dev builds: HTML artifacts

@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoCallOffered } from '@app/demo/settings/access';
 import { useFlowTrace } from '@app/observability/flow';
 import type { DateValue } from '@core/util/date';
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -274,7 +276,11 @@ export function useChannelCanCall(
   const lookup = useChannelLookup(channelId);
   return createMemo(() => {
     const result = lookup();
-    if (result.status === 'loaded') return !result.channel.agentDm;
+    if (result.status === 'loaded')
+      return (
+        !result.channel.agentDm &&
+        (!DEMO_MODE || demoCallOffered(result.channel.id))
+      );
     return result.status === 'pending' ? undefined : true;
   });
 }

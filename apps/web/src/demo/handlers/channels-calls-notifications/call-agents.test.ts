@@ -8,6 +8,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { offerPersonaHandOver } from '../../agent/persona/hand-over';
 import { seedWorld } from '../../seed';
+import {
+  demoCallOffered,
+  setDemoSilentCallChannels,
+} from '../../settings/access';
 import { memberId, teamMembers, teamOf, users } from '../auth/model';
 import '../../seed/auth';
 import '../../seed/channels-calls-notifications';
@@ -21,6 +25,7 @@ import {
   callAgentUserId,
   isAgentCall,
   isCallAgent,
+  silentCallChannels,
   syncCallAgent,
 } from './call-agents';
 import { demoCallToken, endCall, liveTranscriptOf, startCall } from './calls';
@@ -229,6 +234,18 @@ describe('the house AI as its own person', () => {
     // With the tools the live agent is called, Fintaro under Original Macro.
     expect(bootAgentPersona(undefined, true)?.name).toBe('Fintaro');
     expect(bootAgentPersona('kira', true)?.name).toBe('Kira');
+  });
+
+  it('offers no call in its DM while no live agent would speak there', () => {
+    const dm = callAgentDmId(KIRA.id);
+    expect(silentCallChannels(KIRA, false)).toEqual([dm]);
+    expect(silentCallChannels(KIRA, true)).toEqual([]);
+    expect(silentCallChannels(undefined, false)).toEqual([]);
+    setDemoSilentCallChannels(silentCallChannels(KIRA, false));
+    expect(demoCallOffered(dm)).toBe(false);
+    expect(demoCallOffered('another-channel')).toBe(true);
+    setDemoSilentCallChannels(silentCallChannels(KIRA, true));
+    expect(demoCallOffered(dm)).toBe(true);
   });
 
   it('is a member of the team with an avatar and a DM that greets the viewer', () => {
