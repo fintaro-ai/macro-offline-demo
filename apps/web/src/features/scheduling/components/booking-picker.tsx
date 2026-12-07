@@ -1,5 +1,6 @@
 import {
   defaultGuestTimeZone,
+  guestHourCycle,
   guestWeekStart,
 } from '@app/demo/booking/guest-defaults';
 import { formatLocale, t } from '@app/lib/i18n';
@@ -179,6 +180,7 @@ export function BookingPicker(props: {
                     timeZone: zone(),
                     dateStyle: 'full',
                     timeStyle: 'short',
+                    ...guestHourCycle(),
                   })}
                 </p>
               </div>
@@ -454,6 +456,7 @@ export function BookingPicker(props: {
                                   timeZone: zone(),
                                   hour: 'numeric',
                                   minute: '2-digit',
+                                  ...guestHourCycle(),
                                 }
                               )}
                             </Button>

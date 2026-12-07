@@ -1,4 +1,7 @@
-import { defaultGuestTimeZone } from '@app/demo/booking/guest-defaults';
+import {
+  defaultGuestTimeZone,
+  guestHourCycle,
+} from '@app/demo/booking/guest-defaults';
 import { formatLocale, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button, DatePicker } from '@ui';
@@ -124,6 +127,7 @@ export function RescheduleForm(props: {
                   timeZone: zone(),
                   hour: 'numeric',
                   minute: '2-digit',
+                  ...guestHourCycle(),
                 }),
               }))}
             />

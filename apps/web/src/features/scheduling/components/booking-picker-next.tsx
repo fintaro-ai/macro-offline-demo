@@ -1,4 +1,8 @@
-import { defaultGuestTimeZone } from '@app/demo/booking/guest-defaults';
+import {
+  defaultGuestTimeZone,
+  guestTwelveHour,
+  guestWeekStart,
+} from '@app/demo/booking/guest-defaults';
 import { formatLocale, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import CaretLeft from '@icon/system/regular/caret-left.svg';
@@ -157,7 +161,7 @@ export function BookingPickerNext(props: {
   const [date, setDate] = createSignal('');
   const [zone, setZone] = createSignal(defaultGuestTimeZone());
   const [clock, setClock] = createSignal<Clock>(
-    prefersTwelveHour(formatLocale()) ? '12h' : '24h'
+    guestTwelveHour(prefersTwelveHour(formatLocale())) ? '12h' : '24h'
   );
   const [name, setName] = createSignal('');
   const [email, setEmail] = createSignal(props.guest?.email ?? '');
@@ -177,7 +181,8 @@ export function BookingPickerNext(props: {
   const today = () => zonedDay(zone());
   const currentMonth = () => today().slice(0, 7);
   const [month, setMonth] = createSignal(currentMonth());
-  const weekStart = () => weekStartsOn(formatLocale());
+  // The demo's weeks start on Monday in either language (`guestWeekStart`).
+  const weekStart = () => guestWeekStart(weekStartsOn(formatLocale()));
   const days = () => monthGrid(`${month()}-01`, weekStart());
   const headers = () => weekdayHeaders(formatLocale(), weekStart());
   const groups = () => groupSlotsByDayPart(flow.slots(), zone());

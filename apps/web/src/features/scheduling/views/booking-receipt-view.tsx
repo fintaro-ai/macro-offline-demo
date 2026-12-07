@@ -1,3 +1,4 @@
+import { guestHourCycle } from '@app/demo/booking/guest-defaults';
 import { formatLocale, type TranslationKey, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button, cn } from '@ui';
@@ -126,6 +127,7 @@ export function BookingReceiptView(props: {
                         dateStyle: 'full',
                         timeStyle: 'short',
                         timeZone: r().booking.timeZone,
+                        ...guestHourCycle(),
                       }
                     )}
                   </dd>

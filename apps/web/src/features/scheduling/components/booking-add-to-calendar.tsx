@@ -1,3 +1,4 @@
+import { guestHourCycle } from '@app/demo/booking/guest-defaults';
 import { downloadFile } from '@app/lib/filesystem/download';
 import { formatLocale, t } from '@app/lib/i18n';
 import { writeClipboardData } from '@core/util/dataTransfer';
@@ -24,6 +25,7 @@ function bookingSummaryText(booking: Booking): string {
     dateStyle: 'full',
     timeStyle: 'short',
     timeZone: booking.timeZone,
+    ...guestHourCycle(),
   }).format(new Date(booking.startsAt));
   return [
     booking.title,
