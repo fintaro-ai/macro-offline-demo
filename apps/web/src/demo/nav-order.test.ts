@@ -7,12 +7,11 @@ import { defaultSidebarPrefs } from '@components/app/sidebar-next/use-sidebar-pr
 import { describe, expect, it } from 'vitest';
 import { demoFlagValue } from './flags';
 import { DEMO_NAV_ORDER, inDemoNavOrder } from './nav-order';
-import { DEMO_TOOLS } from './tools';
 
 describe('sidebar demo flags', () => {
-  it('follow the tools switch, so the plain demo keeps the product sidebar', () => {
-    expect(demoFlagValue({ key: 'demo-all-products-nav' })).toBe(DEMO_TOOLS);
-    expect(demoFlagValue({ key: 'demo-compact-recents' })).toBe(DEMO_TOOLS);
+  it('are on in every demo, plain link included', () => {
+    expect(demoFlagValue({ key: 'demo-all-products-nav' })).toBe(true);
+    expect(demoFlagValue({ key: 'demo-compact-recents' })).toBe(true);
   });
 });
 
