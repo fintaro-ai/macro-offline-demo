@@ -102,6 +102,13 @@ export default {
   routinesHint: 'Routines, their suggestions and creating one.',
   notifications: 'Notifications',
   notificationsHint: 'The notifications area in the navigation.',
+  driveTypes: 'Drive types in navigation',
+  driveTypesHint:
+    'Databases, forms, canvases and spreadsheets get their own entries after Drive, each opening Drive filtered to its type.',
+  driveTypeDatabases: 'Databases',
+  driveTypeForms: 'Forms',
+  driveTypeCanvases: 'Canvases',
+  driveTypeSpreadsheets: 'Spreadsheets',
   scheduling: 'Scheduling',
   schedulingHint: 'Booking links and their pages.',
   calls: 'Calls',

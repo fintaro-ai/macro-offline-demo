@@ -1,4 +1,6 @@
 import type { ViewSwitcherProps } from '@app/components/view-shell';
+import { demoDriveNavActive } from '@app/demo/drive-types';
+import { DEMO_MODE } from '@app/demo/mode';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import {
   navigateToSidebarView,
@@ -47,6 +49,10 @@ export function ViewSwitcher(props: ViewSwitcherProps) {
   const analytics = useAnalytics();
   const hiddenItems = () => moreMenuItems(gates());
   const isCurrent = (item: SidebarNextMenuItem) =>
+    // Demo builds: Drive and its type entries (src/demo/drive-types.ts).
+    (DEMO_MODE
+      ? demoDriveNavActive(item.id, panel.handle.content())
+      : undefined) ??
     sidebarContent(item.id, item.params).id === panel.handle.content().id;
 
   // Capture shift before onSelect fires (which omits the event).

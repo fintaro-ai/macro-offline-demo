@@ -24,7 +24,7 @@ import {
   writeChoice,
   writeCustomSets,
 } from './choice';
-import { isDemoPartId, shownIn } from './parts';
+import { isDemoPartId, partShownIn, shownIn, withPartShown } from './parts';
 import { sameHidden } from './presets';
 
 type Signals = {
@@ -182,10 +182,8 @@ function commit(next: DemoChoice): void {
 export function setDemoPartShown(id: string, shown: boolean): void {
   if (!isDemoPartId(id)) return;
   const current = demoChoice();
-  if (current.hidden.includes(id) !== shown) return;
-  const hidden = shown
-    ? current.hidden.filter((entry) => entry !== id)
-    : [...current.hidden, id];
+  if (partShownIn(current.hidden, id) === shown) return;
+  const hidden = withPartShown(current.hidden, id, shown);
   commit(manualChoice(current, hidden, demoCustomSets()));
 }
 

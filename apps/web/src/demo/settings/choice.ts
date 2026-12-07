@@ -12,7 +12,14 @@
  * `?demo-preset=<id>` starts from a preset, `?demo-hide=<id,id>` hides more
  * parts and `?demo-show=<id,id>` shows parts again.
  */
-import { DEMO_PARTS, isDemoPartId, partNeedsReload, shownIn } from './parts';
+import {
+  DEMO_PARTS,
+  isDemoPartId,
+  partNeedsReload,
+  partShownIn,
+  shownIn,
+  withPartShown,
+} from './parts';
 import {
   DEMO_PRESETS,
   demoPreset,
@@ -42,7 +49,10 @@ const STORAGE_VERSION = 1;
 export type DemoChoiceOrigin = 'default' | 'manual' | 'kit';
 
 export type DemoChoice = {
-  /** Hidden part ids; everything else shows. */
+  /**
+   * Part ids switched away from their default: hidden for the parts shown by
+   * default, on for the opt-in ones (`partShownIn`).
+   */
   hidden: readonly string[];
   /** The preset or saved set applied last, while the choice still equals it. */
   preset?: string;
@@ -266,15 +276,17 @@ export function applyChoiceParams(
   const start = params.reset ? ORIGINAL_CHOICE : stored;
   const fromPreset = params.preset ? hiddenOf(params.preset, sets) : undefined;
   const changes =
-    fromPreset !== undefined || params.hide.length > 0 || params.show.length > 0;
+    fromPreset !== undefined ||
+    params.hide.length > 0 ||
+    params.show.length > 0;
   if (!changes) return start;
 
-  const hidden = new Set(fromPreset ?? start.hidden);
-  for (const id of params.hide) hidden.add(id);
-  for (const id of params.show) hidden.delete(id);
+  let hidden: readonly string[] = fromPreset ?? start.hidden;
+  for (const id of params.hide) hidden = withPartShown(hidden, id, false);
+  for (const id of params.show) hidden = withPartShown(hidden, id, true);
   return manualChoice(
     start,
-    [...hidden],
+    hidden,
     sets,
     fromPreset !== undefined ? params.preset : undefined
   );
@@ -295,9 +307,20 @@ export function choiceLink(href: string, choice: DemoChoice): string {
     demoPreset(ORIGINAL_PRESET_ID);
   const baseHidden = base?.hidden ?? [];
   const hidden = normalizeHidden(choice.hidden);
-  const hide = hidden.filter((id) => !baseHidden.includes(id));
-  const show = normalizeHidden(baseHidden).filter(
-    (id) => !hidden.includes(id)
+  // Per part, what differs from the base: an opt-in part that is on is
+  // written as `show`, like a part the base hides.
+  const differs = DEMO_PARTS.filter(
+    (part) => partShownIn(hidden, part.id) !== partShownIn(baseHidden, part.id)
+  );
+  const hide = normalizeHidden(
+    differs
+      .filter((part) => !partShownIn(hidden, part.id))
+      .map((part) => part.id)
+  );
+  const show = normalizeHidden(
+    differs
+      .filter((part) => partShownIn(hidden, part.id))
+      .map((part) => part.id)
   );
 
   // Written by hand: part ids need no escaping, and commas stay readable.
@@ -337,9 +360,11 @@ export function kitChoice(
       : { ...current, kit: kit.id };
   }
   const preset = kit.demo.preset ? demoPreset(kit.demo.preset) : undefined;
-  const hidden = new Set(preset?.hidden ?? []);
-  for (const id of kit.demo.hide ?? []) hidden.add(id);
-  for (const id of kit.demo.show ?? []) hidden.delete(id);
+  let hidden: readonly string[] = preset?.hidden ?? [];
+  for (const id of kit.demo.hide ?? [])
+    hidden = withPartShown(hidden, id, false);
+  for (const id of kit.demo.show ?? [])
+    hidden = withPartShown(hidden, id, true);
   const normalized = normalizeHidden(hidden);
   return {
     hidden: normalized,
@@ -409,7 +434,7 @@ export function bootHidesFlag(name: string | undefined): boolean {
  * what the page booted with, not the current choice, which reloads first.
  */
 export function bootShows(partId: string): boolean {
-  return !bootChoice().hidden.includes(partId);
+  return partShownIn(bootChoice().hidden, partId);
 }
 
 /** The hidden parts decided at boot: a change among them needs a reload. */

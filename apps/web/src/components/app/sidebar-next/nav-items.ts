@@ -1,4 +1,5 @@
 import { EXTERNAL_VIEW_PATH, LIST_VIEW_PATHS } from '@app/constants/list-views';
+import { DRIVE_TYPE_NAV_ITEMS } from '@app/demo/drive-types';
 import { DEMO_MODE } from '@app/demo/mode';
 import { demoNavShown } from '@app/demo/settings/access';
 import { BRANDING_STUDIO_NAV_ITEM } from '@app/demo/studio/nav';
@@ -117,6 +118,9 @@ export const SIDEBAR_NEXT_NAV_ITEMS = [
     hotkey: 'f',
     hotkeyToken: TOKENS.sidebar.goTo.documents,
   },
+  // Demo builds only: Drive's types as entries, behind the opt-in part
+  // `drive-types` (src/demo/drive-types.ts).
+  ...(DEMO_MODE ? DRIVE_TYPE_NAV_ITEMS : []),
   {
     id: 'mail',
     get label() {
@@ -307,6 +311,20 @@ const withPasswords = (order: readonly string[]): readonly string[] => {
 };
 
 /**
+ * Demo builds: a saved order without the drive type entries (src/demo)
+ * places them right after Drive instead of last.
+ */
+const withDriveTypes = (order: readonly string[]): readonly string[] => {
+  if (!DEMO_MODE) return order;
+  const drive = order.indexOf('documents');
+  const missing = DRIVE_TYPE_NAV_ITEMS.map((item) => item.id).filter(
+    (id) => !order.includes(id)
+  );
+  if (drive === -1 || missing.length === 0) return order;
+  return [...order.slice(0, drive + 1), ...missing, ...order.slice(drive + 1)];
+};
+
+/**
  * Apply the user's custom order. Home stays first. Ids absent from `order`
  * keep their relative catalog position after ordered ones.
  */
@@ -333,7 +351,7 @@ export const orderNavItems = (
     used.add('for-you');
   }
 
-  for (const id of withPasswords(order)) {
+  for (const id of withDriveTypes(withPasswords(order))) {
     if (id === 'home' || used.has(id)) continue;
     const item = byId.get(id);
     if (item) {

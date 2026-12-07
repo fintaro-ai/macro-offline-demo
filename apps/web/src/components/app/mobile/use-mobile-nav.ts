@@ -1,4 +1,11 @@
 import type { ListView } from '@app/constants/list-views';
+import {
+  type DriveTypeNavId,
+  demoDriveSearch,
+  driveTypeNavIdOf,
+  isDriveTypeNavId,
+} from '@app/demo/drive-types';
+import { DEMO_MODE } from '@app/demo/mode';
 import { CALENDAR_VIEW_ID } from '@app/features/calendar-view/types';
 import type { MobileSearchRouteState } from '@app/features/command/mobile/mobile-search-route-state';
 import { useUnifiedNotificationsFlag } from '@app/features/notifications-inbox/use-unified-notifications-flag';
@@ -29,7 +36,9 @@ export type MobileDockNavId =
   | 'booking-links'
   | 'external'
   | 'passwords'
-  | 'settings';
+  | 'settings'
+  // Demo builds: Drive's type entries (src/demo/drive-types.ts).
+  | DriveTypeNavId;
 
 function mobileNavContent(id: Exclude<MobileDockNavId, 'settings'>) {
   if (id === 'projects') {
@@ -52,6 +61,18 @@ function mobileNavContent(id: Exclude<MobileDockNavId, 'settings'>) {
       entryMetadata: {
         route: paneRoute({ id: 'view-tasks', params: {} }),
         search: { tasks: { tab: ['my-tasks'] } },
+      },
+    };
+  }
+  // Demo builds: a type entry opens Drive's root, where its Type filter
+  // applies (Recent lists no databases or forms and has no Type filter).
+  if (DEMO_MODE && isDriveTypeNavId(id)) {
+    return {
+      type: 'component' as const,
+      id: 'documents',
+      entryMetadata: {
+        route: paneRoute({ id: 'drive', params: {} }),
+        search: demoDriveSearch(id),
       },
     };
   }
@@ -110,12 +131,36 @@ export function useForegroundMobileView(): Accessor<
 }
 
 /**
+ * The dock button the foreground view lights: the foreground view, or in demo
+ * builds the drive type entry Drive is filtered to.
+ */
+export function useForegroundMobileDockView(): Accessor<
+  MobileNavViewId | DriveTypeNavId | undefined
+> {
+  const view = useForegroundMobileView();
+  return () => {
+    const current = view();
+    if (!DEMO_MODE || current !== 'documents') return current;
+    const content = globalSplitManager()?.activeSplit()?.content();
+    return driveTypeNavIdOf(content?.entryMetadata) ?? current;
+  };
+}
+
+/**
  * Navigate to a nav view from the pill row. Native mobile stacks panes, and
  * the stack resets to just that view: nav views never show a back button,
  * so nothing may sit behind them.
  * Otherwise switching between nav views replaces in place (mergeHistory), and
  * from an entity it navigates forward. Settings toggles the settings split.
  */
+function resumes(id: MobileDockNavId): boolean {
+  if (id === 'search') return false;
+  // Demo builds: Drive and its type entries open where the entry points, not
+  // on a list one of them left filtered (src/demo/drive-types.ts).
+  if (DEMO_MODE && demoDriveSearch(id) !== undefined) return false;
+  return true;
+}
+
 export function useMobileNavNavigate(): (id: MobileDockNavId) => void {
   const { openWithSplit, replaceAllSplits } = useSplitLayout();
   const dockParking = useContext(SplitLayoutContext)?.dockParking;
@@ -136,7 +181,7 @@ export function useMobileNavNavigate(): (id: MobileDockNavId) => void {
       const routeState: MobileSearchRouteState | undefined =
         id === 'search' ? { sessionId: crypto.randomUUID() } : undefined;
       // Search taps intentionally start a new search session.
-      const replaceOptions = { routeState, resume: id !== 'search' };
+      const replaceOptions = { routeState, resume: resumes(id) };
       // The bell opens one of Home and Notifications; the other (Home is
       // where the app starts) is never shown by the dock again.
       const bellElsewhere = unifiedNotifications() ? 'home' : 'notifications';
@@ -152,12 +197,14 @@ export function useMobileNavNavigate(): (id: MobileDockNavId) => void {
     const fgContent = globalSplitManager()?.activeSplit()?.content();
     const isOnNavView = fgContent?.type === 'component';
     openWithSplit(content, {
-      resume: id !== 'search',
+      resume: resumes(id),
       mergeHistory: isOnNavView,
       // Route through the router so an existing pane receives the default tab.
-      search: ['documents', 'reviews', 'projects', 'tasks'].includes(id)
-        ? {}
-        : undefined,
+      search:
+        ['documents', 'reviews', 'projects', 'tasks'].includes(id) ||
+        (DEMO_MODE && isDriveTypeNavId(id))
+          ? {}
+          : undefined,
     });
   };
 }

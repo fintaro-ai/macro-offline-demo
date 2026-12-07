@@ -1197,6 +1197,13 @@ export default {
       'Karten, die einen Import aus anderen Tools anbieten, und die laufenden Importe.',
 
     demoAgent: 'Live-Agent',
+    driveTypes: 'Dateitypen in der Navigation',
+    driveTypesHint:
+      'Datenbanken, Formulare, Canvas und Tabellen erhalten eigene Einträge nach Drive, die Drive nach ihrem Typ gefiltert öffnen.',
+    driveTypeDatabases: 'Datenbanken',
+    driveTypeForms: 'Formulare',
+    driveTypeCanvases: 'Canvas',
+    driveTypeSpreadsheets: 'Tabellen',
     demoAgentHint:
       'Der KI-Agent, der die App vorführt, und seine Werkzeuge für andere KI-Agenten.',
     demoStudio: 'Branding Studio',

@@ -15,6 +15,7 @@ import {
   type DemoPart,
   type DemoPartGroup,
   partNeedsReload,
+  partShownIn,
 } from './parts';
 import { DEMO_PRESETS, demoPreset } from './presets';
 import {
@@ -58,7 +59,7 @@ function matches(part: DemoPart, query: string): boolean {
 }
 
 function PartRow(props: { part: DemoPart }) {
-  const shown = () => !demoChoice().hidden.includes(props.part.id);
+  const shown = () => partShownIn(demoChoice().hidden, props.part.id);
   return (
     <SettingsRow
       class="min-h-0 gap-3 px-0 py-1.5"
@@ -177,8 +178,12 @@ export function DemoSettingsSection() {
   const [naming, setNaming] = createSignal<Naming>();
 
   const hiddenCount = () =>
-    offeredParts().filter((part) => demoChoice().hidden.includes(part.id))
-      .length;
+    // Parts the original shows that are off; an opt-in part that is on is
+    // not hidden.
+    offeredParts().filter(
+      (part) =>
+        part.shownByDefault && !partShownIn(demoChoice().hidden, part.id)
+    ).length;
   const selectedId = () => demoChoice().preset ?? OWN_SELECTION;
   const selectedSet = () =>
     demoCustomSets().find((set) => set.id === demoChoice().preset);

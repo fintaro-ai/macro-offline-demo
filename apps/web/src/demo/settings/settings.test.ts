@@ -103,7 +103,10 @@ describe('the model of what a demo shows', () => {
   });
 
   it('shows every part by default, so an untouched demo is the original app', () => {
-    expect(DEMO_PARTS.every((part) => part.shownByDefault)).toBe(true);
+    // Opt-in parts add what the original lacks, so they start off.
+    expect(
+      DEMO_PARTS.filter((part) => !part.shownByDefault).map((part) => part.id)
+    ).toEqual(['drive-types']);
     expect(ORIGINAL_CHOICE.hidden).toEqual([]);
     expect(demoPreset(ORIGINAL_PRESET_ID)?.hidden).toEqual([]);
   });

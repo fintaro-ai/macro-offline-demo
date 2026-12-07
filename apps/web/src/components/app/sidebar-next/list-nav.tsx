@@ -1,3 +1,5 @@
+import { demoDriveNavActive } from '@app/demo/drive-types';
+import { DEMO_MODE } from '@app/demo/mode';
 import { parseAgentsRoute } from '@app/features/agents-view/core/route';
 import { NextMeetingBadgePill } from '@app/features/meetings/components/next-meeting-badge-pill';
 import { unreadLabel } from '@app/features/notifications-inbox/core/inbox-unread';
@@ -44,6 +46,11 @@ export type ListNavProps = {
 function isNavItemActive(item: SidebarNextNavItem) {
   const activeContent = globalSplitManager()?.activeSplit()?.content();
   if (!activeContent) return false;
+  // Demo builds: Drive and its type entries (src/demo/drive-types.ts).
+  const demoActive = DEMO_MODE
+    ? demoDriveNavActive(item.id, activeContent)
+    : undefined;
+  if (demoActive !== undefined) return demoActive;
   const expected = sidebarContent(item.id, item.params);
   if (
     item.id === 'agents' &&

@@ -7,6 +7,10 @@ import { defaultSidebarPrefs } from '@components/app/sidebar-next/use-sidebar-pr
 import { describe, expect, it } from 'vitest';
 import { demoFlagValue } from './flags';
 import { DEMO_NAV_ORDER, inDemoNavOrder } from './nav-order';
+import { DRIVE_TYPE_NAV_IDS } from './settings/parts';
+
+/** Demo-only entries the catalog lists only in demo builds. */
+const DEMO_ONLY_IDS: readonly string[] = DRIVE_TYPE_NAV_IDS;
 
 describe('sidebar demo flags', () => {
   it('are on in every demo, plain link included', () => {
@@ -18,11 +22,14 @@ describe('sidebar demo flags', () => {
 describe('DEMO_NAV_ORDER', () => {
   it('lists every product of the sidebar catalog once', () => {
     const products = SIDEBAR_NEXT_NAV_ITEMS.map((item) => item.id).filter(
-      // The demo-only Branding Studio is not a product.
-      (id) => id !== 'branding-studio'
+      // The demo-only Branding Studio is not a product, and the drive type
+      // entries are in the catalog only in demo builds.
+      (id) => id !== 'branding-studio' && !DEMO_ONLY_IDS.includes(id)
     );
     expect(new Set(DEMO_NAV_ORDER).size).toBe(DEMO_NAV_ORDER.length);
-    expect([...DEMO_NAV_ORDER].sort()).toEqual([...products].sort());
+    expect(
+      DEMO_NAV_ORDER.filter((id) => !DEMO_ONLY_IDS.includes(id)).sort()
+    ).toEqual([...products].sort());
   });
 
   it('starts with Home and groups communication before planning and work', () => {
@@ -35,11 +42,16 @@ describe('DEMO_NAV_ORDER', () => {
       // Messengers (WhatsApp) sit with the other conversations.
       'external',
     ]);
-    expect(DEMO_NAV_ORDER.slice(6, 11)).toEqual([
+    expect(DEMO_NAV_ORDER.slice(6, 15)).toEqual([
       'calendar',
       'booking-links',
       'tasks',
       'documents',
+      // Drive's opt-in type entries follow Drive.
+      'drive-databases',
+      'drive-forms',
+      'drive-canvases',
+      'drive-spreadsheets',
       'agents',
     ]);
   });
@@ -60,8 +72,11 @@ describe('defaultSingleSidebarPins', () => {
       demoTools: false,
     });
     expect(pins).toEqual(DEMO_NAV_ORDER);
-    // Every default pin survives normalization against the catalog.
-    expect(normalizePins(pins)).toEqual(pins);
+    // Every default pin survives normalization against the catalog (the
+    // drive type entries are in it only in demo builds).
+    expect(normalizePins(pins)).toEqual(
+      pins.filter((id) => !DEMO_ONLY_IDS.includes(id))
+    );
   });
 
   it('puts the Branding Studio after Home with demo tools', () => {

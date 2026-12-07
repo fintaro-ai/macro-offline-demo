@@ -5,14 +5,14 @@
  * demo controls without a reload.
  */
 import { bootShows } from './choice';
-import { shownIn } from './parts';
+import { partShownIn, shownIn } from './parts';
 import { demoChoice } from './state';
 
 const hidden = () => demoChoice().hidden;
 
 /** Whether a part shows (`./parts.ts` lists the ids). */
 export function demoShows(partId: string): boolean {
-  return !hidden().includes(partId);
+  return partShownIn(hidden(), partId);
 }
 
 /** A rail, More, dock or "go to" entry, by the app's nav id. */

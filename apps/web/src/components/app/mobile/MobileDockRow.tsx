@@ -38,7 +38,7 @@ import {
 } from './mobile-dock-views';
 import {
   type MobileDockNavId,
-  useForegroundMobileView,
+  useForegroundMobileDockView,
   useMobileNavNavigate,
 } from './use-mobile-nav';
 
@@ -203,7 +203,7 @@ function MoreViewsDrawer(props: {
  */
 function MobileNavigationDockRow(props: { vertical?: boolean }) {
   const navigate = useMobileNavNavigate();
-  const foregroundView = useForegroundMobileView();
+  const foregroundView = useForegroundMobileDockView();
   // Projects keeps its create action but belongs to the Tasks dock destination.
   const activeView = () =>
     foregroundView() === 'projects' ? 'tasks' : foregroundView();

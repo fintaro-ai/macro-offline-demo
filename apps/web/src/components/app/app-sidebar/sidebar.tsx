@@ -4,6 +4,7 @@ import {
   LIST_VIEW_PATHS,
   type ListView,
 } from '@app/constants/list-views';
+import { demoDriveSearch, isDriveTypeNavId } from '@app/demo/drive-types';
 import { DEMO_MODE } from '@app/demo/mode';
 import { demoNavShown, demoShows } from '@app/demo/settings/access';
 import { useActivityFeedFlag } from '@app/features/activity/use-activity-feed-flag';
@@ -221,6 +222,10 @@ export function sidebarContent(
   viewId: SidebarItem['id'],
   params?: SidebarItem['params']
 ): SplitContent {
+  // Demo builds: a drive type entry is Drive (src/demo/drive-types.ts).
+  if (DEMO_MODE && isDriveTypeNavId(viewId)) {
+    return { type: 'component', id: 'documents', params };
+  }
   return {
     type: 'component',
     id: viewId === 'calendar' ? CALENDAR_VIEW_ID : viewId,
@@ -241,15 +246,11 @@ export function navigateToSidebarView(args: {
   referredFrom?: ReferredFrom;
   onApplied?: () => void;
 }): SplitHandle | undefined {
-  const {
-    viewId,
-    params,
-    search,
-    shiftKey,
-    openWithSplit,
-    referredFrom,
-    onApplied,
-  } = args;
+  const { viewId, params, shiftKey, openWithSplit, referredFrom, onApplied } =
+    args;
+  // Demo builds: drive type entries open Drive filtered (src/demo/drive-types.ts).
+  const search =
+    args.search ?? (DEMO_MODE ? demoDriveSearch(viewId) : undefined);
 
   return openWithSplit(sidebarContent(viewId, params), {
     preferNewSplit: shiftKey,

@@ -4,15 +4,26 @@
  * feature flags (`../flags.ts`), the boot parameters and the tests can read
  * it before any app module runs.
  *
- * Every part is shown by default: an untouched demo is the original app.
- * `apply` lists the app's own switches a hidden part turns (nav items,
- * routes, create-menu entries, settings tabs, promotion cards, feature
- * flags) and the demo's (WebMCP tools, the live agent's chapters and
- * commands). A part with `direct` is also read by a condition in app code
- * through `demoShows(id)` (`./access.ts`); the README's App patches table
- * lists each one.
+ * Every part defaults to what the original app does: an untouched demo is the
+ * original app. Most parts are shown by default; an opt-in part
+ * (`shownByDefault: false`) adds something the original lacks and starts
+ * off. The stored choice lists the parts switched away from their default,
+ * so an opt-in part in that list is on (`partShownIn`). `apply` lists the
+ * app's own switches a hidden part turns (nav items, routes, create-menu
+ * entries, settings tabs, promotion cards, feature flags) and the demo's
+ * (WebMCP tools, the live agent's chapters and commands). A part with
+ * `direct` is also read by a condition in app code through `demoShows(id)`
+ * (`./access.ts`); the README's App patches table lists each one.
  */
 import type { TranslationKey } from '@app/lib/i18n';
+
+/** The nav ids of the `drive-types` part (`../drive-types.ts`). */
+export const DRIVE_TYPE_NAV_IDS = [
+  'drive-databases',
+  'drive-forms',
+  'drive-canvases',
+  'drive-spreadsheets',
+] as const;
 
 export type DemoPartGroup =
   | 'start'
@@ -59,18 +70,23 @@ export type DemoPart = {
   group: DemoPartGroup;
   labelKey: TranslationKey;
   descriptionKey: TranslationKey;
-  /** What the original app does. Every part is shown by default. */
-  shownByDefault: true;
+  /**
+   * What the original app does. False for an opt-in part, which adds what
+   * the original lacks; the stored list then names it when it is on.
+   */
+  shownByDefault: boolean;
   /** Only meaningful with the demo's tools (`?demo-tools`). */
   toolsOnly?: true;
   apply: DemoPartApply;
 };
 
-type PartInput = Omit<DemoPart, 'shownByDefault'>;
+type PartInput = Omit<DemoPart, 'shownByDefault'> & {
+  shownByDefault?: false;
+};
 
 const part = (input: PartInput): DemoPart => ({
   ...input,
-  shownByDefault: true,
+  shownByDefault: input.shownByDefault ?? true,
 });
 
 export const DEMO_PARTS: readonly DemoPart[] = [
@@ -181,7 +197,7 @@ export const DEMO_PARTS: readonly DemoPart[] = [
     labelKey: 'demoSettings.drive',
     descriptionKey: 'demoSettings.driveHint',
     apply: {
-      nav: ['documents'],
+      nav: ['documents', ...DRIVE_TYPE_NAV_IDS],
       routes: ['documents', 'drive', 'folders', 'folder'],
       creatables: [
         'md',
@@ -205,11 +221,22 @@ export const DEMO_PARTS: readonly DemoPart[] = [
     labelKey: 'demoSettings.databases',
     descriptionKey: 'demoSettings.databasesHint',
     apply: {
+      nav: ['drive-databases'],
       routes: ['database'],
       creatables: ['database'],
       chapters: ['datenbanken'],
       commands: ['add-database-row'],
     },
+  }),
+  /* @__PURE__ */ part({
+    // Opt-in: the original has no such entries. Each opens Drive filtered
+    // to its type (`../drive-types.ts`); Drive and Databases still gate them.
+    id: 'drive-types',
+    group: 'navigation',
+    labelKey: 'demoSettings.driveTypes',
+    descriptionKey: 'demoSettings.driveTypesHint',
+    shownByDefault: false,
+    apply: { nav: DRIVE_TYPE_NAV_IDS },
   }),
   /* @__PURE__ */ part({
     id: 'channels',
@@ -546,11 +573,33 @@ export function partsFor(kind: ApplyList, key: string): readonly string[] {
   return [...exact, ...byPrefix];
 }
 
-/** Whether nothing a switch depends on is in `hidden`. */
+/**
+ * Whether a part shows under a stored list of parts switched away from their
+ * default: a part shown by default shows unless listed, an opt-in part only
+ * when listed. Unknown ids count as shown by default.
+ */
+export function partShownIn(list: readonly string[], partId: string): boolean {
+  const optIn = demoPart(partId)?.shownByDefault === false;
+  return optIn ? list.includes(partId) : !list.includes(partId);
+}
+
+/** `list` with the part shown or not, as `partShownIn` reads it. */
+export function withPartShown(
+  list: readonly string[],
+  partId: string,
+  shown: boolean
+): string[] {
+  if (partShownIn(list, partId) === shown) return [...list];
+  return list.includes(partId)
+    ? list.filter((entry) => entry !== partId)
+    : [...list, partId];
+}
+
+/** Whether every part a switch depends on shows under the stored list. */
 export function shownIn(
   hidden: readonly string[],
   kind: ApplyList,
   key: string
 ): boolean {
-  return partsFor(kind, key).every((id) => !hidden.includes(id));
+  return partsFor(kind, key).every((id) => partShownIn(hidden, id));
 }

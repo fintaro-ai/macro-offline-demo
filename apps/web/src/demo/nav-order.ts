@@ -2,7 +2,8 @@
  * The demo's navigation with the flag `demo-all-products-nav` (on in every
  * demo, `flags.ts`): every product, Home first, then grouped: communication
  * (notifications, mail, chat, calls, messengers), planning (calendar,
- * scheduling, tasks), work (Drive, agents), customers (CRM, contracts), and
+ * scheduling, tasks), work (Drive with its opt-in type entries, agents),
+ * customers (CRM, contracts), and
  * the rest (For you, passwords, activity, code reviews). The single sidebar
  * pins these, the icon rail shows them in this order with nothing hidden, and
  * the phone dock orders its views by them. Flag off, Macro's defaults apply.
@@ -25,6 +26,12 @@ export const DEMO_NAV_ORDER: readonly string[] = [
   'tasks',
   // Work
   'documents',
+  // Drive's types, demo-only entries the opt-in part `drive-types` shows
+  // (`drive-types.ts`); skipped while it is off.
+  'drive-databases',
+  'drive-forms',
+  'drive-canvases',
+  'drive-spreadsheets',
   'agents',
   // Customers
   'companies',

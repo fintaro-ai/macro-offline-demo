@@ -1173,7 +1173,7 @@ in); a fresh world or `?demo-reset` is unaffected.
 
 `settings/` decides which parts of the app a demo shows. `parts.ts` lists
 every switchable part (id, group, label and description through `t()`,
-shown by default) and how it is hidden: nav ids, routes, create-menu
+shown by default unless it is opt-in) and how it is hidden: nav ids, routes, create-menu
 entries, Settings tabs, promotion cards, feature flags, WebMCP tools, live
 agent chapters and commands, or a direct check in app code. Groups: start
 page, navigation, AI, integrations and the demo layer (offered only with
@@ -1270,7 +1270,7 @@ steps under `pageCrashes`.
 | `src/features/scheduling/components/booking-picker.tsx`, `booking-picker-next.tsx`, `reschedule-form.tsx` | Guests start in Vienna time instead of the browser's zone, except in a simulator frame with `?demo-tz`, and the booking picker's month grid starts on Monday (`booking/guest-defaults.ts`). |
 | `src/demo/install.ts` | Simulator frames apply their own color scheme and time zone (`booking/frame-env.ts`). The brand boots as Original Macro unless a kit was picked in the Branding Studio (`studio/engine/boot.ts`). WebMCP registers only with `?demo-tools`. |
 | `src/components/app/sidebar-next/nav-items.ts` | The Branding Studio's rail entry after Home (`studio/nav.ts`). |
-| `src/components/app/sidebar-next/single-sidebar-pins.ts` | With `?demo-tools` the Branding Studio follows Home in the single sidebar (`enable-single-sidebar`). With the flag `demo-all-products-nav` (on in every demo, `flags.ts`) it pins every product, grouped in `DEMO_NAV_ORDER` (`nav-order.ts`): Home first, then communication (Notifications, Mail, Channels, Calls, Messengers), planning (Calendar, Scheduling, Tasks), work (Drive, Agents), customers (Customers, Contracts) and the rest (For you, Passwords, Activity, Reviews); unavailable or hidden ones are skipped. Flag off: Macro's four pins. Saved pins win. |
+| `src/components/app/sidebar-next/single-sidebar-pins.ts` | With `?demo-tools` the Branding Studio follows Home in the single sidebar (`enable-single-sidebar`). With the flag `demo-all-products-nav` (on in every demo, `flags.ts`) it pins every product, grouped in `DEMO_NAV_ORDER` (`nav-order.ts`): Home first, then communication (Notifications, Mail, Channels, Calls, Messengers), planning (Calendar, Scheduling, Tasks), work (Drive with its opt-in type entries, Agents), customers (Customers, Contracts) and the rest (For you, Passwords, Activity, Reviews); unavailable or hidden ones are skipped. Flag off: Macro's four pins. Saved pins win. |
 | `src/components/app/sidebar-next/use-sidebar-prefs.ts` | With `demo-all-products-nav` the collapsed rail hides nothing and uses the same order (`defaultSidebarPrefs`), the studio right after Home (id from the import-free `studio/ui/route-path.ts`). Overflow still goes to More; saved prefs win. |
 | `src/components/app/mobile/mobile-dock-order.ts` | With `demo-all-products-nav` the phone dock's default order follows `DEMO_NAV_ORDER` (`inDemoNavOrder`); a saved order wins. |
 | `src/components/app/sidebar-next/favorites-section.tsx` | With `demo-all-products-nav` the single sidebar lists every favorite instead of the first 8 (`FAVORITES_LIMIT`), so the seeded one-per-kind list shows whole. |
@@ -1369,6 +1369,15 @@ walks through it (desktop only).
   named by the command "move deal".
 - A pipeline table that was shown, left for the board and shown again can
   come back without its rows (header and sums only), for a visitor too;
+- **Opt-in parts**: a part with `shownByDefault: false` adds what the
+  original lacks and starts off; the stored list then names it while it is
+  on (`partShownIn`, `withPartShown`), and a link writes it as `demo-show`.
+  The only one is `drive-types` (navigation group, „Dateitypen in der
+  Navigation“): Datenbanken, Formulare, Canvas and Tabellen as entries after
+  Drive, each opening Drive filtered to its type (`drive-types.ts`). The seed
+  has at least three of each type in Drive (three databases plus the forms'
+  own, three forms, three canvases, six spreadsheets). Share it with
+  `?demo-show=drive-types`.
   leaving the pipeline and opening it again fills it. The cause is in the
   app's table, not in the demo backend, and is not patched; the CRM chapter
   and "move deal" reopen the pipeline when that happens (`dealTableSteps`).
@@ -1405,3 +1414,4 @@ walks through it (desktop only).
   mailed by the service, so the demo has no way to open one. Two tabs of the
   demo do not share live state, so open signing links in the same tab.
   Creating packets is desktop only, as in the app.
+| `src/components/app/sidebar-next/nav-items.ts`, `src/components/app/app-sidebar/sidebar.tsx`, `src/components/app/sidebar-next/list-nav.tsx`, `src/components/app/sidebar-next/view-switcher.tsx`, `src/components/app/mobile/mobile-dock-views.ts`, `src/components/app/mobile/use-mobile-nav.ts`, `src/components/app/mobile/MobileDockRow.tsx` | Drive's types as nav entries (`drive-types.ts`), behind the opt-in part `drive-types` (off by default, so the plain demo is unchanged): Databases, Forms, Canvases and Spreadsheets after Drive in the catalog, rail, single sidebar, More, view switcher and phone dock (`DEMO_NAV_ORDER`; a saved rail order gets them after Drive too). Each opens the original Drive at its root with the Type filter and All files (`demoDriveSearch`, no resume), the phone too (not Recent, which lists no databases or forms); only the entry Drive is filtered to is active (`demoDriveNavActive`), and Drive itself opens unfiltered while the entries show. Drive and Databases still hide them. |

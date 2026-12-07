@@ -687,6 +687,9 @@ async function runSwitches(run: Run) {
   const results: Record<string, unknown> = {};
   for (const part of parts) {
     await run.step(`switch ${part.id}`, async () => {
+      // An opt-in part (`drive-types`) starts off: switch it on first.
+      const optIn = !part.shownByDefault;
+      if (optIn) await run.setPart(part, true);
       const shown = await run.snapshot(part);
       await run.setPart(part, false);
       const hidden = await run.snapshot(part);
@@ -694,6 +697,8 @@ async function runSwitches(run: Run) {
       await run.setPart(part, true);
       const again = await run.snapshot(part);
       problems.push(...sameSnapshot(shown, again));
+      // Back to the original app for the next part.
+      if (optIn) await run.setPart(part, false);
       // The part's main route is a page while it is shown.
       const main = shown.route?.find(
         (entry) => !ENTITY_ROUTES.has(entry.slice(0, entry.indexOf(':')))

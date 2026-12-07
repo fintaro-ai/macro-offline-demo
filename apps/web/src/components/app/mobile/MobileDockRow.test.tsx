@@ -79,6 +79,7 @@ vi.mock('@solid-primitives/resize-observer', () => ({
 }));
 vi.mock('./use-mobile-nav', () => ({
   useForegroundMobileView: () => () => foreground.id,
+  useForegroundMobileDockView: () => () => foreground.id,
   useMobileNavNavigate: () => navigate,
 }));
 vi.mock('./mobile-dock-views', () => ({

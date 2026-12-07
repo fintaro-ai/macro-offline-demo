@@ -1,3 +1,8 @@
+import {
+  DRIVE_TYPE_ENTRIES,
+  type DriveTypeNavId,
+  driveTypeLabel,
+} from '@app/demo/drive-types';
 import { DEMO_MODE } from '@app/demo/mode';
 import { demoNavShown } from '@app/demo/settings/access';
 import { externalViewLabel } from '@app/features/external-view/view-label';
@@ -37,7 +42,8 @@ import type { MobileDockIcon } from './MobileDockButton';
 import type { MobileNavViewId } from './mobile-nav-views';
 
 export type MobileDockView = {
-  id: Exclude<MobileNavViewId, 'search' | 'settings'>;
+  /** Demo builds add Drive's type entries (src/demo/drive-types.ts). */
+  id: Exclude<MobileNavViewId, 'search' | 'settings'> | DriveTypeNavId;
   label: string;
   /** Phosphor glyph for this view. */
   icon: MobileDockIcon;
@@ -97,6 +103,19 @@ export const MOBILE_DOCK_VIEWS: readonly MobileDockView[] = [
     icon: FolderSimpleIcon,
     iconActive: FolderSimpleFillIcon,
   },
+  // Demo builds only: Drive's types, behind the opt-in part `drive-types`.
+  ...(DEMO_MODE
+    ? DRIVE_TYPE_ENTRIES.map(
+        (entry): MobileDockView => ({
+          id: entry.id,
+          get label() {
+            return driveTypeLabel(entry.id);
+          },
+          icon: entry.icon,
+          iconActive: entry.iconActive,
+        })
+      )
+    : []),
   {
     id: 'passwords',
     get label() {
