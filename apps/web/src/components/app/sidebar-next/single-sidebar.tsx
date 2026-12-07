@@ -18,6 +18,7 @@ import {
   isFeatureEnabled,
 } from '@core/constant/featureFlags';
 import { hotkeyScopeNeutralAttribute } from '@core/dom-selectors';
+import { lazy } from '@core/util/lazy';
 import { lazyNamed } from '@core/util/lazyNamed';
 import { UnreadCount } from '@entity/components/UnreadCount';
 import { UnreadIndicator } from '@entity/components/UnreadIndicator';
@@ -56,6 +57,11 @@ const FavoritesSection = lazyNamed(
 const RecentsSection = lazyNamed(
   () => import('./recents-section'),
   'RecentsSection'
+);
+// Demo builds only: a Branding Studio kit's wordmark beside the collapse
+// button; nothing while the app is Original Macro.
+const DemoSidebarBrand = /* @__PURE__ */ lazy(
+  () => import('@app/demo/studio/sidebar-brand')
 );
 
 type PinnedRowProps = {
@@ -289,6 +295,11 @@ export function SingleSidebar(props: { onCollapse: () => void }) {
         >
           <SidebarIcon class="size-4" />
         </Button>
+        {DEMO_MODE && (
+          <Suspense>
+            <DemoSidebarBrand />
+          </Suspense>
+        )}
       </div>
 
       <ViewSidebar.Nav class="px-(--sidebar-gutter) pt-1">
