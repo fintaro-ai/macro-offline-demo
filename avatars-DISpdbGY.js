@@ -1,0 +1,1 @@
+export{gi as initialsAvatar}from"./startup-app-1-3MC8Hb7a.js";

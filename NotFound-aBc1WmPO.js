@@ -1,1 +1,0 @@
-export{jr as default}from"./startup-app-canvasRender-4-Bp8e_1DV.js";

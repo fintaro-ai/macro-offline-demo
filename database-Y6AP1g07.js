@@ -1,1 +1,0 @@
-var e=[`green`,`violet`,`amber`,`cyan`,`blue`,`pink`],t=[{name:`Customer Agreements`,color:`green`},{name:`Vendor MSAs`,color:`violet`},{name:`NDAs`,color:`amber`},{name:`Offer Letters`,color:`cyan`}];function n(t){let n=new Set(t.map(e=>e.color));return e.find(e=>!n.has(e))??e[t.length%e.length]}export{t as n,n as r,e as t};

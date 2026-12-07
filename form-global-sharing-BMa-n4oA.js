@@ -1,1 +1,0 @@
-export{n as openFormShareModal}from"./form-global-sharing-Dle2WYf2.js";

@@ -1,1 +1,0 @@
-export{pt as Card}from"./startup-app-canvasRender-2-Dctqvrvc.js";

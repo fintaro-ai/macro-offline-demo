@@ -1,0 +1,1 @@
+export{t as default}from"./Tooltip.docs-DU8Ofaf2.js";

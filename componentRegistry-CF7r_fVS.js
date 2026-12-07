@@ -1,0 +1,1 @@
+export{zn as resolveComponent}from"./startup-app-4-ClH4HQyh.js";

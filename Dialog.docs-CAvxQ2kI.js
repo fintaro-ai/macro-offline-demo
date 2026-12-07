@@ -1,0 +1,1 @@
+export{t as default}from"./Dialog.docs-V6Uw7Feo.js";

@@ -1,0 +1,1 @@
+import{$n as e,tr as t}from"./startup-app-1-3MC8Hb7a.js";import{l as n,s as r}from"./persona-2acuTAuQ.js";function i(){let n=e();if(n)return n;let r=t();return r?.kind===`kit`?r.kit.id:r?.kitId}function a(){return n(i())}function o(){return r(i())}export{i as n,a as r,o as t};

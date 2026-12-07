@@ -1,0 +1,1 @@
+export{c as Slider}from"./startup-app-canvasRender-2-lESpixjo.js";

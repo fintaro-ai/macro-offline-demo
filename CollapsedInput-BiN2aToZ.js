@@ -1,0 +1,1 @@
+export{rt as CollapsedInput}from"./startup-app-canvasRender-2-lESpixjo.js";

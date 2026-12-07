@@ -1,0 +1,1 @@
+import{r as e}from"./model-Dsioi-W5.js";function t(t){return t.table(e.initiatives)}export{t};

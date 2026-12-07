@@ -1,1 +1,0 @@
-export{zn as resolveComponent}from"./startup-app-4-MNpwh-ay.js";

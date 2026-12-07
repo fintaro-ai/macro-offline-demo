@@ -1,1 +1,0 @@
-var e=`macro:demo-variant-route`,t=`macro:demo-variant-location`;export{e as n,t};

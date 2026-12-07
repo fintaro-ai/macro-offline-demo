@@ -1,0 +1,1 @@
+import{bo as e}from"./startup-app-canvasRender-6-C0C2Uqn6.js";async function t(t){return await e(t).map(e=>({...e,userAccessLevel:e.grant}))}export{t as loadDatabase};

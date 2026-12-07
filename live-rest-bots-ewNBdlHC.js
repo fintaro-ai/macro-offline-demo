@@ -1,1 +1,0 @@
-import{ms as e}from"./startup-app-canvasRender-4-Bp8e_1DV.js";function t(t){let n=e(()=>t().map(e=>e.id));return()=>t().map(e=>{let t=n(e.id);return t?{...e,name:t.name,handle:t.handle||e.handle,avatar_url:t.avatarUrl??null}:e})}export{t};
