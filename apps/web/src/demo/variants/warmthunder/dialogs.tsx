@@ -6,6 +6,7 @@
 import { formatLocale, type TranslationKey, t } from '@app/lib/i18n';
 import {
   createEffect,
+  createMemo,
   createSignal,
   For,
   type JSX,
@@ -481,7 +482,9 @@ export type PaletteDialogProps = {
 function PaletteBody(props: Omit<PaletteDialogProps, 'open'>) {
   const [query, setQuery] = createSignal('');
   const [selected, setSelected] = createSignal(0);
-  const groups = (): PaletteGroup[] =>
+  // One memo, so the rows and the keyboard selection share their command
+  // objects: the shell builds fresh ones on every read of its props.
+  const groups = createMemo((): PaletteGroup[] =>
     [
       {
         label: t('demoVariants.wtPaletteWindows'),
@@ -491,8 +494,9 @@ function PaletteBody(props: Omit<PaletteDialogProps, 'open'>) {
         label: t('demoVariants.wtPaletteCommands'),
         commands: matchCommands(props.commands, query()),
       },
-    ].filter((group) => group.commands.length > 0);
-  const flat = () => groups().flatMap((group) => group.commands);
+    ].filter((group) => group.commands.length > 0)
+  );
+  const flat = createMemo(() => groups().flatMap((group) => group.commands));
   const setQueryAndReset = (value: string) => {
     setQuery(value);
     setSelected(0);
@@ -563,8 +567,12 @@ function PaletteBody(props: Omit<PaletteDialogProps, 'open'>) {
                     type="button"
                     class="wt-palette-result"
                     role="option"
-                    aria-selected={flat()[selected()] === command}
-                    onMouseEnter={() => setSelected(flat().indexOf(command))}
+                    aria-selected={flat()[selected()]?.id === command.id}
+                    onMouseEnter={() =>
+                      setSelected(
+                        flat().findIndex((entry) => entry.id === command.id)
+                      )
+                    }
                     onClick={() => run(command)}
                   >
                     <Icon name={command.icon ?? 'arrow'} />
