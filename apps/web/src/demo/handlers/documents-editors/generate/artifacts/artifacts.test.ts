@@ -197,7 +197,11 @@ describe('HTML artifact pages', () => {
 
   it('agrees with the Drive ticket statistics', () => {
     const days = supportDays();
-    expect(days).toHaveLength(20);
+    // November 2026 has 21 working days; none of them falls on a weekend.
+    expect(days).toHaveLength(21);
+    for (const { day } of days) {
+      expect([0, 6]).not.toContain(new Date(2026, 10, day).getDay());
+    }
     const { dom, document } = render(
       HTML_ARTIFACTS['artefakt-support-kpis']!('en')
     );

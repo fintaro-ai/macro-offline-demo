@@ -24,7 +24,8 @@ type Day = {
 export function supportDays(): Day[] {
   const days: Day[] = [];
   for (let day = 1; day <= 30; day += 1) {
-    const weekday = (day + 5) % 7;
+    // 0 = Sunday: November 1, 2026 is a Sunday.
+    const weekday = (day + 6) % 7;
     if (weekday === 0 || weekday === 6) continue;
     const created = 14 + ((day * 7) % 11);
     days.push({
