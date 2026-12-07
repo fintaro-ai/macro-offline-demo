@@ -842,10 +842,10 @@ entry point must do the same or check `DEMO_TOOLS`.
   | `fintaro-angebot`, `fintaro-termin` | the offer reply, the booked event | says so and shows it under Sent, in the calendar |
   | `datenbanken` | nothing: each run adds another applicant | five names rotate with the row count and repeat from the sixth run |
   | `projekte-und-board` | nothing: the card alternates between In Progress and In Review | moves the card to the other status; a view the visitor deleted or renamed stops the run at its sidebar row |
+  | `onboarding` | Clara's onboarding (her steps, the team she joins, Free), when the run starts in it (`?demo-start=onboarding`) | the walk is left out once the onboarding is done; the chapter starts at Home's setup card. `?demo-start=onboarding` (or the demo controls' Onboarding) starts it fresh |
 
   Left as they are: `ki-assistent` starts a new conversation through the
   document's Ask button on every run, as it does for a visitor;
-  | `onboarding` | Clara's onboarding (her steps, the team she joins, Free), when the run starts in it (`?demo-start=onboarding`) | the walk is left out once the onboarding is done; the chapter starts at Home's setup card. `?demo-start=onboarding` (or the demo controls' Onboarding) starts it fresh |
   `benachrichtigungen` marks the next notification done; `fintaro-postfach`
   puts away the next routine mail it finds. Requests in the panel ("create
   an event …") create what was asked every time.
@@ -1330,6 +1330,20 @@ running page's signal; app code reads it through one accessor per kind in
 - **Links**: „Link kopieren“ writes `?demo-preset=…&demo-hide=…&demo-show=…&demo-clean`
   (no `?demo-tools`): the visitor sees the original app minus the hidden
   parts, without demo controls.
+- **Link for the next visitor** („Link für die nächsten Besucher“,
+  `settings/link-card.tsx`, built by `settings/link.ts`): the parts plus the
+  brand (`?demo-brand`), how the demo starts (`?demo-start`), the language
+  (`?demo-locale`), the colour mode (`?demo-theme`), the page (`#/…`) and the
+  live agent's tour or chapter with its speed (`?demo-tour`,
+  `?demo-tour-speed`). Everything it carries starts on load, with no click: a
+  link with any of these keeps the start dialog closed (`ui/state.ts`,
+  `START_PARAMS`), and the agent starts once the demo has loaded. „Fertiger
+  Link“ offers ready-made links (`DEMO_LINK_PRESETS`); „Kira · Onboarding
+  (hell)“ is Kira Secure Suite in its white light theme, German, in the real
+  onboarding, which the agent walks through step by step (DE/EN captions,
+  `agent/scripts/onboarding-steps.ts`) before it shows Home's setup card:
+  `?demo-preset=original&demo-brand=kira&demo-start=onboarding&demo-locale=de&demo-theme=light&demo-tour=onboarding`
+  (the parts part follows the presenter's choice).
 - **Branding Studio kits** may carry `demo: { preset?, hide?, show? }`
   (`studio/engine/types.ts`); an applied kit applies it unless the presenter
   switched parts by hand. „Zurücksetzen“ hands the choice back to the kits.
@@ -1381,20 +1395,6 @@ steps under `pageCrashes`.
 | File | Change |
 | --- | --- |
 | `src/index.tsx` | First import `@app/demo-install`. |
-- **Link for the next visitor** („Link für die nächsten Besucher“,
-  `settings/link-card.tsx`, built by `settings/link.ts`): the parts plus the
-  brand (`?demo-brand`), how the demo starts (`?demo-start`), the language
-  (`?demo-locale`), the colour mode (`?demo-theme`), the page (`#/…`) and the
-  live agent's tour or chapter with its speed (`?demo-tour`,
-  `?demo-tour-speed`). Everything it carries starts on load, with no click: a
-  link with any of these keeps the start dialog closed (`ui/state.ts`,
-  `START_PARAMS`), and the agent starts once the demo has loaded. „Fertiger
-  Link“ offers ready-made links (`DEMO_LINK_PRESETS`); „Kira · Onboarding
-  (hell)“ is Kira Secure Suite in its white light theme, German, in the real
-  onboarding, which the agent walks through step by step (DE/EN captions,
-  `agent/scripts/onboarding-steps.ts`) before it shows Home's setup card:
-  `?demo-preset=original&demo-brand=kira&demo-start=onboarding&demo-locale=de&demo-theme=light&demo-tour=onboarding`
-  (the parts part follows the presenter's choice).
 | `vite.base.ts`, `tsconfig.json` | `@app/demo-install` alias (`install.ts` / `noop.ts`); demo HTML plugin (CSP, no gateway preconnect). |
 | `vite.base.ts`, `src/vite-env.d.ts` | Demo builds only: `VITE_DEMO_BASE` (the base, `./` for static hosts; default `/app`), `VITE_DEMO_SOURCEMAP=false`, `VITE_DEMO_MODELS_URL`. |
 | `src/vite-env.d.ts`, `.env.demo` | `VITE_DEMO_MODE`; the demo build's env. |
