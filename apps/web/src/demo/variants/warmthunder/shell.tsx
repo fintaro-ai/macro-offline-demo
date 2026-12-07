@@ -25,8 +25,13 @@ import { createStore, produce, reconcile, unwrap } from 'solid-js/store';
 import { whenSimulatorPageLoaded } from '../../booking/frame-ready';
 import { readFocusMode } from '../../focus/mode';
 import { detach } from '../../runtime/timing';
+import { demoRouteShown } from '../../settings/access';
 import { getDemoStore } from '../../store/current';
+import BrandMark from '../../studio/engine/brand-mark';
+import { useBrandStudio } from '../../studio/engine/store';
 import { startVariantBridge } from '../frame-env';
+import { AssistantCard, AssistantChip, assistantLabel } from './assistant';
+import { brandStyle, warmthunderAssistant, warmthunderBrand } from './brand';
 import {
   MOTIONS,
   WALLPAPER_IDS,
@@ -79,6 +84,7 @@ import {
 } from './layout';
 import { LiveFrame } from './live-frame';
 import { NativeView } from './native-views';
+import { shownProcessSteps, type WtProcessStep } from './process';
 import {
   browserStorage,
   defaultState,
@@ -208,6 +214,9 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   }>({ started: {}, ready: {}, location: {} });
   const [command, setCommand] = createSignal('');
   const navigators = new Map<string, (path: string) => void>();
+  /** Routes asked of a live window before its frame was ready. */
+  const pendingRoutes = new Map<string, string>();
+  const [assistantOpen, setAssistantOpen] = createSignal(false);
 
   const backend = createMacroBackend(httpTransport());
   const bumpRevision = () => setRevision((value) => value + 1);
@@ -559,6 +568,52 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   const toggleTheme = () =>
     updateSettings({ theme: theme() === 'dark' ? 'light' : 'dark' });
 
+  // --- Brand and assistant -------------------------------------------------
+
+  const studio = useBrandStudio();
+  const uploadedFont = (id: string) =>
+    studio.fonts().find((font) => font.id === id);
+  /** What the applied kit lends the desktop, unless the person turned it off. */
+  const brand = createMemo(() =>
+    state.settings.followBrand
+      ? warmthunderBrand(studio.activeKit(), theme(), uploadedFont)
+      : undefined
+  );
+  /** The applied kit's name, for the settings' switch (followed or not). */
+  const brandName = () =>
+    warmthunderBrand(studio.activeKit(), 'light')?.appName;
+  const assistant = () => warmthunderAssistant(studio.activeKit().id);
+  const processSteps = () => shownProcessSteps(demoRouteShown);
+
+  /**
+   * Opens `route` in the live window `windowId`: its space comes forward,
+   * the window takes the front, and the frame follows the route at once or,
+   * still loading, as soon as it is ready.
+   */
+  const openRoute = (windowId: string, route: string) => {
+    const holds = (index: number) =>
+      state.spaces[index]?.windows.some((win) => win.id === windowId) === true;
+    const index = holds(state.spaceIndex)
+      ? state.spaceIndex
+      : state.spaces.findIndex((_, other) => holds(other));
+    if (index < 0) return;
+    setSpace(index);
+    focus(windowId);
+    const open = live.ready[windowId] ? navigators.get(windowId) : undefined;
+    if (open) open(route);
+    else pendingRoutes.set(windowId, route);
+  };
+  const openProcessStep = (step: WtProcessStep) => {
+    setAssistantOpen(false);
+    openRoute(step.windowId, step.route);
+    notify(
+      t('demoVariants.wtToastProcess', {
+        name: assistant().name,
+        step: t(step.labelKey),
+      })
+    );
+  };
+
   // --- Dragging and resizing (free mode) -----------------------------------
 
   const startMove = (id: string, kind: Moving['kind'], event: PointerEvent) => {
@@ -659,6 +714,32 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     });
 
   const systemCommands = (): WtCommand[] => [
+    {
+      id: 'assistant',
+      icon: 'chat',
+      label: () => assistantLabel(assistant()),
+      hint: () => t('demoVariants.wtAssistantHint'),
+      keywords: [
+        assistant().name,
+        'assistent',
+        'assistant',
+        'ki',
+        'ai',
+        'ablauf',
+        'process',
+      ],
+      run: () => setAssistantOpen(true),
+    },
+    ...processSteps().map(
+      (step): WtCommand => ({
+        id: `process-${step.id}`,
+        icon: step.icon,
+        label: () => t(step.labelKey),
+        hint: () => t(step.hintKey),
+        keywords: step.keywords,
+        run: () => openProcessStep(step),
+      })
+    ),
     {
       id: 'overview',
       icon: 'grid',
@@ -919,7 +1000,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
 
   const motion = () => MOTIONS[state.settings.motion];
   const rootStyle = () => ({
-    '--accent': state.settings.accent,
+    ...brandStyle(brand(), state.settings.accent),
     '--radius': `${state.settings.radius}px`,
     '--blur': `${state.settings.wallpaperBlur}px`,
     '--motion': `${motion().duration}ms`,
@@ -962,7 +1043,9 @@ export function WarmthunderShell(props: { onExit: () => void }) {
           aria-pressed={space().desktop}
           onClick={toggleDesktop}
         >
-          <Icon name="brand" />
+          <Show when={brand()} fallback={<Icon name="brand" />}>
+            <BrandMark class="wt-brand-mark" aria-hidden="true" />
+          </Show>
         </button>
         <div class="wt-mobile-wordmark">
           warm<span>thunder</span>
@@ -1074,6 +1157,16 @@ export function WarmthunderShell(props: { onExit: () => void }) {
           warm<span>thunder</span>
         </div>
         <div class="wt-meta">
+          <Show when={brand()}>
+            {(applied) => (
+              <>
+                <span class="wt-meta-brand" data-wt-brand={applied().kitId}>
+                  {applied().appName}
+                </span>
+                <span class="wt-meta-divider" />
+              </>
+            )}
+          </Show>
           <span class="wt-meta-dot" />
           <span>{spaceName(space())}</span>
           <span class="wt-meta-divider" />
@@ -1256,7 +1349,13 @@ export function WarmthunderShell(props: { onExit: () => void }) {
                                   route={liveDef().route ?? '/home'}
                                   phone={env().compact}
                                   ready={live.ready[id] === true}
-                                  onReady={() => setLive('ready', id, true)}
+                                  onReady={() => {
+                                    setLive('ready', id, true);
+                                    const pending = pendingRoutes.get(id);
+                                    if (!pending) return;
+                                    pendingRoutes.delete(id);
+                                    navigators.get(id)?.(pending);
+                                  }}
                                   onReload={() => setLive('ready', id, false)}
                                   onStart={() => setLive('started', id, true)}
                                   onGone={() => {
@@ -1478,13 +1577,11 @@ export function WarmthunderShell(props: { onExit: () => void }) {
 
         <div ref={commandBar} class="wt-command">
           <form class="wt-command-form" onSubmit={runCommand}>
-            <button
-              type="button"
-              aria-label={t('demoVariants.wtPaletteOpen')}
-              onClick={() => setDialog('palette')}
-            >
-              <Icon name="search" />
-            </button>
+            <AssistantChip
+              persona={assistant()}
+              open={assistantOpen()}
+              onToggle={() => setAssistantOpen((open) => !open)}
+            />
             <input
               autocomplete="off"
               spellcheck={false}
@@ -1531,6 +1628,15 @@ export function WarmthunderShell(props: { onExit: () => void }) {
           })}
         </div>
 
+        <Show when={assistantOpen()}>
+          <AssistantCard
+            persona={assistant()}
+            steps={processSteps()}
+            onStep={openProcessStep}
+            onClose={() => setAssistantOpen(false)}
+          />
+        </Show>
+
         <div class="wt-toasts" aria-live="polite">
           <For each={toasts()}>
             {(toast) => (
@@ -1552,6 +1658,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
         onWallpaper={setWallpaper}
         onReset={reset}
         onIntro={startIntro}
+        brandName={brandName()}
       />
       <HistoryDialog
         open={dialog() === 'history'}

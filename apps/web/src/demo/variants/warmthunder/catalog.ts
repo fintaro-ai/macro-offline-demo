@@ -260,6 +260,11 @@ export type WtSettings = {
   focusBlur: boolean;
   /** The introduction builds the desktop up one window at a time. */
   introReveal: boolean;
+  /**
+   * An applied Branding Studio kit lends its colour, fonts and mark
+   * (`brand.ts`); off keeps Warmthunder's own accent under every kit.
+   */
+  followBrand: boolean;
 };
 
 export const DEFAULT_SETTINGS: WtSettings = {
@@ -274,6 +279,7 @@ export const DEFAULT_SETTINGS: WtSettings = {
   dockMagnify: true,
   focusBlur: true,
   introReveal: true,
+  followBrand: true,
 };
 
 /** Bounds for the numeric settings. */

@@ -185,6 +185,8 @@ export type SettingsDialogProps = {
   onReset: () => void;
   /** Closes the settings and runs the introduction again. */
   onIntro: () => void;
+  /** The applied kit's product name, when a kit other than Macro is applied. */
+  brandName?: string;
 };
 
 export function SettingsDialog(props: SettingsDialogProps) {
@@ -242,6 +244,22 @@ export function SettingsDialog(props: SettingsDialogProps) {
                 )}
               </For>
             </div>
+            <Show when={props.brandName}>
+              {(name) => (
+                <div class="wt-group">
+                  <Toggle
+                    label={t('demoVariants.wtFollowBrand', { name: name() })}
+                    hint={t('demoVariants.wtFollowBrandHint', {
+                      name: name(),
+                    })}
+                    checked={props.settings.followBrand}
+                    onChange={(followBrand) =>
+                      props.onSettings({ followBrand })
+                    }
+                  />
+                </div>
+              )}
+            </Show>
             <div class="wt-section-title">{t('demoVariants.wtAccent')}</div>
             <div class="wt-accents">
               <For each={ACCENTS}>

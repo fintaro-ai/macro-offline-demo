@@ -13219,5 +13219,23 @@ export default {
     wtIntroNext: 'Weiter',
     wtIntroSkip: 'Überspringen',
     wtIntroDone: 'Los geht’s',
+    wtAssistantOpen: '{{name}}: der Ablauf, Schritt für Schritt',
+    wtAssistantClose: 'Assistenz schließen',
+    wtAssistantHint: 'Die Haus-KI: der ganze Weg eines Kunden durch Macro',
+    wtAssistantIntro:
+      'Ich bin {{name}}, die KI dieses Arbeitsplatzes. Wählen Sie einen Schritt, und ich öffne die Macro-Ansicht, in der er stattfindet. Alles läuft mit den Demodaten in diesem Browser.',
+    wtProcessTitle: 'EIN KUNDE, VON DER BUCHUNG BIS ZUM VERTRAG',
+    wtProcessBook: 'Termin buchen',
+    wtProcessBookHint: 'Buchungslinks im Kalender',
+    wtProcessWrite: 'Dem Unternehmen schreiben',
+    wtProcessWriteHint: 'Mail, mit den Verläufen des Kunden',
+    wtProcessOffer: 'Angebot vorbereiten',
+    wtProcessOfferHint: 'Dokumente und Vorlagen',
+    wtProcessContract: 'Vertrag senden',
+    wtProcessContractHint: 'Verträge zur Unterschrift',
+    wtToastProcess: '{{name}} hat geöffnet: {{step}}',
+    wtFollowBrand: 'Marke {{name}} übernehmen',
+    wtFollowBrandHint:
+      'Farbe, Schriften und Zeichen kommen aus dem Marken-Kit {{name}}; Warmthunder behält eigenen Namen und Aufbau.',
   },
 } satisfies PartialDictionary;

@@ -286,4 +286,22 @@ export default {
   wtIntroNext: 'Next',
   wtIntroSkip: 'Skip',
   wtIntroDone: 'Start',
+  wtAssistantOpen: '{{name}}: the process, step by step',
+  wtAssistantClose: 'Close the assistant',
+  wtAssistantHint: 'The house AI: a customer’s whole way through Macro',
+  wtAssistantIntro:
+    'I am {{name}}, the AI of this workspace. Pick a step and I open the Macro screen where it happens. Everything runs on the demo data in this browser.',
+  wtProcessTitle: 'ONE CUSTOMER, FROM BOOKING TO CONTRACT',
+  wtProcessBook: 'Book an appointment',
+  wtProcessBookHint: 'Booking links in the calendar',
+  wtProcessWrite: 'Write to the company',
+  wtProcessWriteHint: 'Mail, with the customer’s threads',
+  wtProcessOffer: 'Prepare the offer',
+  wtProcessOfferHint: 'Documents and templates',
+  wtProcessContract: 'Send the contract',
+  wtProcessContractHint: 'Contracts for signature',
+  wtToastProcess: '{{name}} opened: {{step}}',
+  wtFollowBrand: 'Follow the {{name}} brand',
+  wtFollowBrandHint:
+    'Colour, fonts and mark come from the {{name}} brand kit; Warmthunder keeps its own name and layout.',
 };

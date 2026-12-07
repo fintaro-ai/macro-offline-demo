@@ -132,6 +132,7 @@ function readSettings(value: unknown): WtSettings {
     'dockMagnify',
     'focusBlur',
     'introReveal',
+    'followBrand',
   ] as const) {
     if (typeof value[key] === 'boolean') out[key] = value[key];
   }
