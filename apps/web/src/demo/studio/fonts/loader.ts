@@ -10,7 +10,9 @@
  * - A queue runs at most `concurrency` faces at once; previews jump it.
  * - A request with an `AbortSignal` that aborts before its face starts leaves
  *   the queue; a face nobody waits for any more aborts its fetch.
- * - A face loads once per page; later requests answer from memory.
+ * - A face loads once per page; later requests answer from memory. The
+ *   backend may evict catalog faces nobody uses (`onFaceEvicted`); those
+ *   load again on the next request.
  * - Each family load that does work is one `studio.font.load` span: family,
  *   source, purpose, bytes, duration and outcome. Nothing about the person or
  *   the workspace is recorded or sent.
@@ -60,8 +62,20 @@ export type FontBackend = {
   ): Promise<number>;
   /** Fetches a catalog face's file. */
   fetchFile(url: string, signal: AbortSignal): Promise<ArrayBuffer>;
-  /** Adds fetched bytes as a face of `family` and waits until it is usable. */
-  addFace(family: string, data: ArrayBuffer, weight: string): Promise<void>;
+  /**
+   * Adds fetched bytes as a face of `family` and waits until it is usable;
+   * adds nothing once `signal` aborts.
+   */
+  addFace(
+    family: string,
+    data: ArrayBuffer,
+    weight: string,
+    signal: AbortSignal
+  ): Promise<void>;
+  /** Marks an added face as used again, so it is evicted last. */
+  touchFace?(family: string, weight: string): void;
+  /** Tells the loader when the backend dropped an added face to save memory. */
+  onFaceEvicted?(listener: (family: string, weight: string) => void): void;
   /** The transferred size of a file the page loaded, when the browser reports it. */
   resourceBytes?(url: string | undefined): number;
   now(): number;
@@ -130,6 +144,15 @@ export function createFontLoader(
   const concurrency = options.concurrency ?? 4;
   const loaded = new Map<string, number>();
   const tasks = new Map<string, FaceTask>();
+  // Added faces by `family|weight`, so an evicted one loads again on request.
+  const addedFaces = new Map<string, string>();
+  backend.onFaceEvicted?.((family, weight) => {
+    const key = `${family}|${weight}`;
+    const id = addedFaces.get(key);
+    if (id === undefined) return;
+    addedFaces.delete(key);
+    loaded.delete(id);
+  });
   const queue: FaceTask[] = [];
   let running = 0;
 
@@ -185,7 +208,9 @@ export function createFontLoader(
       if (!face.url) throw new Error('catalog face without a file');
       const data = await backend.fetchFile(face.url, signal);
       if (signal.aborted) throw new Error('aborted');
-      await backend.addFace(font.cssFamily, data, face.weight);
+      await backend.addFace(font.cssFamily, data, face.weight, signal);
+      if (signal.aborted) throw new Error('aborted');
+      addedFaces.set(`${font.cssFamily}|${face.weight}`, faceId(font, face));
       return data.byteLength;
     };
   };
@@ -199,7 +224,12 @@ export function createFontLoader(
   ): Promise<Result<number, FontLoadError>> => {
     const id = faceId(font, face);
     const done = loaded.get(id);
-    if (done !== undefined) return Promise.resolve(ok(0));
+    if (done !== undefined) {
+      if (font.source === 'catalog') {
+        backend.touchFace?.(font.cssFamily, face.weight);
+      }
+      return Promise.resolve(ok(0));
+    }
 
     let task = tasks.get(id);
     if (!task) {
@@ -255,6 +285,11 @@ export function createFontLoader(
     if (signal?.aborted) return err(ABORTED);
     const faces = facesFor(font, purpose);
     if (faces.every((face) => loaded.has(faceId(font, face)))) {
+      if (font.source === 'catalog') {
+        for (const face of faces) {
+          backend.touchFace?.(font.cssFamily, face.weight);
+        }
+      }
       return ok({ bytes: 0, ms: 0, cached: true });
     }
 

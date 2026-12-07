@@ -636,6 +636,15 @@ function FontRow(props: {
   }, SAMPLE_DELAY_MS);
 
   const onVisible = (visible: boolean) => {
+    // A catalog face evicted while the row was away loads again.
+    if (
+      visible &&
+      state() === 'loaded' &&
+      loadable &&
+      !props.loader.isLoaded(loadable, 'sample')
+    ) {
+      setState('idle');
+    }
     if (state() === 'loaded' || state() === 'failed') return;
     if (visible) {
       request();
@@ -649,7 +658,7 @@ function FontRow(props: {
   };
 
   onMount(() => {
-    if (!element || state() === 'loaded') return;
+    if (!element || !loadable) return;
     const stop = props.observe(element, onVisible);
     onCleanup(stop);
   });

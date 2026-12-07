@@ -19,6 +19,8 @@ function fakeBackend() {
   const pending: Pending[] = [];
   const started: string[] = [];
   const added: string[] = [];
+  const touched: string[] = [];
+  const evictListeners: Array<(family: string, weight: string) => void> = [];
   const spans: Array<{ name: string; attrs: Record<string, unknown> }> = [];
   let clock = 0;
   const wait = (id: string, signal: AbortSignal) =>
@@ -44,6 +46,12 @@ function fakeBackend() {
     },
     addFace: async (family, _data, weight) => {
       added.push(`${family}|${weight}`);
+    },
+    touchFace: (family, weight) => {
+      touched.push(`${family}|${weight}`);
+    },
+    onFaceEvicted: (listener) => {
+      evictListeners.push(listener);
     },
     now: () => clock,
     span: (name) => {
@@ -76,6 +84,10 @@ function fakeBackend() {
     pending,
     started,
     added,
+    touched,
+    evict: (family: string, weight: string) => {
+      for (const listener of evictListeners) listener(family, weight);
+    },
     spans,
     settle,
     fail,
@@ -267,3 +279,35 @@ describe('createFontLoader', () => {
 function fireLoad(promise: Promise<unknown>): void {
   promise.catch(() => undefined);
 }
+
+describe('evicted catalog faces', () => {
+  it('touches a cached catalog face and loads an evicted one again', async () => {
+    const fake = fakeBackend();
+    const loader = createFontLoader(fake.backend);
+    const font = catalog('Abel');
+    const first = loader.load(font, 'sample');
+    await flush();
+    fake.settle('https://cdn/Abel-400.woff2');
+    await first;
+    expect(loader.isLoaded(font, 'sample')).toBe(true);
+
+    await loader.load(font, 'sample');
+    expect(fake.touched).toEqual(['Abel|400']);
+    const preview = loader.load(font, 'preview');
+    await flush();
+    expect(fake.touched).toEqual(['Abel|400', 'Abel|400']);
+    fake.settle('https://cdn/Abel-700.woff2');
+    await preview;
+
+    fake.evict('Abel', '400');
+    expect(loader.isLoaded(font, 'sample')).toBe(false);
+    expect(loader.isLoaded(font, 'preview')).toBe(false);
+    const again = loader.load(font, 'sample');
+    await flush();
+    expect(
+      fake.started.filter((id) => id.endsWith('Abel-400.woff2'))
+    ).toHaveLength(2);
+    fake.settle('https://cdn/Abel-400.woff2');
+    expect((await again).isOk()).toBe(true);
+  });
+});

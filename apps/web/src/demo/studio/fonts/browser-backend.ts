@@ -35,8 +35,44 @@ function resourceBytes(url: string | undefined): number {
   return entry?.encodedBodySize ?? 0;
 }
 
+/** Catalog faces kept in `document.fonts` before the oldest unused one goes. */
+export const CATALOG_FACE_LIMIT = 150;
+
+let keptFamilies: () => readonly string[] = () => [];
+
+/**
+ * The families whose catalog faces are never evicted: the kit's and the
+ * one previewed. The font library sets it while it is open.
+ */
+export function keepCatalogFamilies(families: () => readonly string[]): void {
+  keptFamilies = families;
+}
+
 /** The page's own font backend: `@font-face` rules, the catalog fetch, `FontFace`. */
-export function browserFontBackend(doc: Document = document): FontBackend {
+export function browserFontBackend(
+  doc: Document = document,
+  options: { limit?: number } = {}
+): FontBackend {
+  const limit = options.limit ?? CATALOG_FACE_LIMIT;
+  // Catalog faces by `family|weight`, oldest use first.
+  const faces = new Map<
+    string,
+    { face: FontFace; family: string; weight: string }
+  >();
+  const evictListeners: Array<(family: string, weight: string) => void> = [];
+  const evict = () => {
+    if (faces.size <= limit) return;
+    const kept = new Set(keptFamilies());
+    for (const [key, entry] of faces) {
+      if (faces.size <= limit) return;
+      if (kept.has(entry.family)) continue;
+      doc.fonts.delete(entry.face);
+      faces.delete(key);
+      for (const listener of evictListeners) {
+        listener(entry.family, entry.weight);
+      }
+    }
+  };
   return {
     loadRegistered: async (family, weight, signal) => {
       ensureBundledFontFaces(doc);
@@ -53,14 +89,34 @@ export function browserFontBackend(doc: Document = document): FontBackend {
       if (!response.ok) throw new Error(`font file: ${response.status}`);
       return await response.arrayBuffer();
     },
-    addFace: async (family, data, weight) => {
+    addFace: async (family, data, weight, signal) => {
+      const key = `${family}|${weight}`;
+      const existing = faces.get(key);
+      if (existing) {
+        faces.delete(key);
+        faces.set(key, existing);
+        return;
+      }
       const face = new FontFace(family, data, {
         weight,
         style: 'normal',
         display: 'swap',
       });
       await face.load();
+      if (signal.aborted) throw new Error('aborted');
       doc.fonts.add(face);
+      faces.set(key, { face, family, weight });
+      evict();
+    },
+    touchFace: (family, weight) => {
+      const key = `${family}|${weight}`;
+      const entry = faces.get(key);
+      if (!entry) return;
+      faces.delete(key);
+      faces.set(key, entry);
+    },
+    onFaceEvicted: (listener) => {
+      evictListeners.push(listener);
     },
     resourceBytes,
     now: () => performance.now(),

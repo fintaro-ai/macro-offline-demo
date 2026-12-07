@@ -16,7 +16,11 @@ import { createStore } from 'solid-js/store';
 import { fontFamilyValue, registerAllUploadedFonts } from '../../engine';
 import type { FontRef } from '../../engine/types';
 import { getBundledFont } from '../../fonts';
-import { loadCatalogList, pageFontLoader } from '../../fonts/browser-backend';
+import {
+  keepCatalogFamilies,
+  loadCatalogList,
+  pageFontLoader,
+} from '../../fonts/browser-backend';
 import {
   type CatalogFamily,
   readCatalogEnabled,
@@ -239,6 +243,20 @@ export function FontLibrary(props: { loader?: FontLoader }) {
     onFailed: (family) =>
       toast.failure(t('brandingStudio.fontCatalogAddFailed', { family })),
   });
+  // The kit's and the previewed family's catalog faces stay in memory.
+  keepCatalogFamilies(() => {
+    const kit = ui.kit().typography;
+    const shown = ui.shownKit().typography;
+    return [
+      kit.heading,
+      kit.body,
+      kit.mono,
+      shown.heading,
+      shown.body,
+      shown.mono,
+    ].map((ref) => ref.family);
+  });
+  onCleanup(() => keepCatalogFamilies(() => []));
   // A download for one kit never lands in another, nor after leaving.
   createEffect(
     on(() => ui.studio.activeKit().id, commits.cancel, { defer: true })
