@@ -20,6 +20,7 @@ import {
   syncBrandThemes,
   unregisterKitThemes,
 } from './apply';
+import { takeBrandRequest } from './brand-request';
 import { ORIGINAL_KIT_ID, originalMacroKit } from './original';
 import {
   BOOT_SNAPSHOT_KEY,
@@ -436,7 +437,13 @@ export function BrandStudioProvider(props: {
     }
     setState('status', 'ready');
     syncBrandThemes(kits());
-    applyActive();
+    // A link's `?demo-brand=` (brand-request.ts) wins over the saved kit.
+    const requested = takeBrandRequest();
+    if (requested && kit(requested) && requested !== state.activeKitId) {
+      activate(requested);
+    } else {
+      applyActive();
+    }
   }
 
   // Another document (a second tab, the studio's phone frame) applied a kit:

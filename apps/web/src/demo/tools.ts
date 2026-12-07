@@ -6,14 +6,17 @@
  * them on and remembers it in localStorage (shared by the origin's tabs),
  * `?demo-tools=off` turns them off again. The demo's wipes keep the choice
  * (`lifecycle.ts`), so it survives `?demo-locale`, `?demo-reset` and
- * `?demo-start` in the same URL.
+ * `?demo-start` in the same URL. `?demo-tour` (the live agent, a demo tool)
+ * turns them on like `?demo-tools`.
  */
 export const DEMO_TOOLS_STORAGE_KEY = 'macro-demo-tools';
 const KEY = DEMO_TOOLS_STORAGE_KEY;
 
 function read(): boolean {
   try {
-    const param = new URLSearchParams(location.search).get('demo-tools');
+    const params = new URLSearchParams(location.search);
+    const param =
+      params.get('demo-tools') ?? (params.has('demo-tour') ? '' : null);
     if (param !== null) {
       const on = param !== 'off' && param !== '0' && param !== 'false';
       if (on) localStorage.setItem(KEY, '1');

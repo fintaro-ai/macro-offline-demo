@@ -923,8 +923,30 @@ export default {
     searchEmpty: 'Kein Teil passt zu „{{query}}“.',
     reset: 'Auf Original zurücksetzen',
     copyLink: 'Link kopieren',
-    copyLinkHint:
-      'Öffnet die Demo mit dieser Auswahl, ohne die Demo-Steuerung',
+    copyLinkHint: 'Öffnet die Demo mit allem, was hier gewählt ist',
+    linkTitle: 'Link für die nächsten Besucher',
+    linkSubtitle:
+      'Marke, Start, Sprache, Seite und Live-Agent: Ein Link öffnet die Demo mit allem zusammen.',
+    linkStart: 'Start',
+    linkStartHint: 'Wie Besucher ankommen.',
+    linkStartKeep: 'Wie zuletzt',
+    linkStartOnboarding: 'Onboarding',
+    linkStartSignedIn: 'Angemeldet',
+    linkStartSignedOut: 'Abgemeldet',
+    linkBrand: 'Marke',
+    linkBrandHint: 'Öffnet mit der Marke {{name}}.',
+    linkBrandOriginal: 'Öffnet als Original Macro.',
+    linkLanguage: 'Sprache',
+    linkLanguageHint: 'Öffnet auf {{language}}.',
+    linkPage: 'Diese Seite',
+    linkPageHint: 'Öffnet auf der Seite, auf der Sie gerade sind.',
+    linkAgent: 'Live-Agent',
+    linkAgentHint:
+      'Zeigt die Tour oder ein Kapitel von selbst, sobald die Demo bereit ist.',
+    linkAgentNone: 'Kein Agent',
+    linkAgentTour: 'Ganze Tour',
+    linkAgentTools:
+      'Mit dem Agenten schaltet der Link auch die Demo-Werkzeuge ein.',
     linkCopied: 'Link kopiert',
     linkCopyFailed: 'Der Link konnte nicht kopiert werden',
     needsReload: 'Lädt die Seite neu',
@@ -6477,6 +6499,29 @@ export default {
       'Die Demo fragt nach, bevor sie etwas löscht. Ich breche ab: Ihre Änderungen bleiben.',
     agentWorldDone:
       'Wenn Sie neu beginnen möchten, bestätigen Sie hier. Die Demo lädt dann mit den ursprünglichen Daten.',
+
+    agentChapterTailorTitle: 'Demo anpassen',
+    agentChapterTailorSummary:
+      'Was sich einstellen lässt: die Marke, was die Demo zeigt, und ein Link, der alles für die nächsten Besucher öffnet.',
+    agentTailorSceneBrand: 'Marke wählen',
+    agentTailorSceneParts: 'Auswählen, was die Demo zeigt',
+    agentTailorSceneLink: 'Ein Link für alles',
+    agentTailorIntro:
+      'Sie können diese Demo für die nächsten Zuschauer vorbereiten. Alles dafür steckt in der Demo-Steuerung.',
+    agentTailorBrand:
+      'Zuerst die Marke: Original Macro oder ein Kit aus dem Branding Studio. Die ganze App übernimmt Farben, Schriften und Logo.',
+    agentTailorPreset:
+      'Eine Voreinstellung legt fest, was die Demo zeigt: alles, Vertrieb, Kommunikation oder eine schlanke App.',
+    agentTailorParts:
+      'Darunter lässt sich jeder Teil einzeln schalten: E-Mail, Kalender, CRM, Connectoren, Tutorials. Ihre Auswahl können Sie als Voreinstellung speichern.',
+    agentTailorLinkStart:
+      'Und das ist der Link für die nächsten Besucher. Hier wählen Sie, wie sie ankommen: im Onboarding, angemeldet oder abgemeldet.',
+    agentTailorLinkBrand:
+      'Marke, Sprache und die Seite, auf der Sie gerade sind, nimmt der Link per Schalter mit.',
+    agentTailorLinkAgent:
+      'Wählen Sie hier ein Kapitel, dann zeige ich es den Besuchern von selbst, sobald die Demo bereit ist.',
+    agentTailorDone:
+      'Link kopieren, verschicken, fertig. Wer ihn öffnet, landet genau in dieser Demo.',
 
     agentCommandAgentRequest: 'Eine Agenten-Anfrage starten',
     agentExampleAgentRequest:

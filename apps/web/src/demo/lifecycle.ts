@@ -4,6 +4,7 @@
  * page only records what the next boot clears (`pendingWipe`) and reloads.
  */
 
+import { isLanguage } from '@app/lib/i18n/languages';
 import { delay } from './runtime/timing';
 import { DEMO_SETTINGS_STORAGE_KEY } from './settings/choice';
 import { getDemoStore } from './store/current';
@@ -17,13 +18,15 @@ import {
   writeDemoMeta,
 } from './store/meta';
 import { DEMO_DATABASE, LOCAL_STORAGE_WORLD_PREFIX } from './store/persistence';
-import { type DemoLocale, isDemoLocale } from './store/types';
+import { type DemoLocale, demoLocaleFor, isDemoLocale } from './store/types';
 import { DEMO_TOOLS, DEMO_TOOLS_STORAGE_KEY } from './tools';
 
 /**
  * One-shot URL parameters, read before the hash: `?demo-reset` reseeds,
  * `?demo-start=onboarding|signed-out|signed-in` picks how the demo starts,
- * `?demo-locale=de|en` picks the world and interface language. The installer
+ * `?demo-locale=de|en` picks the world and interface language; any other of
+ * Macro's interface languages (`fr`, `ja`, …) picks that interface over the
+ * world it shows (`demoLocaleFor`). The installer
  * removes them from the URL once applied. (`?demo-fast` stays: see timing.ts.)
  */
 export const DEMO_RESET_PARAM = 'demo-reset';
@@ -58,16 +61,21 @@ export type DemoBootParams = {
   reset: boolean;
   start?: DemoStartFlow;
   locale?: DemoLocale;
+  /** The interface language, when the link names one; else the locale's. */
+  language?: string;
 };
 
 export function readBootParams(): DemoBootParams {
   const params = new URLSearchParams(location.search);
   const start = params.get(DEMO_START_PARAM);
   const locale = params.get(DEMO_LOCALE_PARAM);
+  const language =
+    isDemoLocale(locale) || isLanguage(locale) ? locale : undefined;
   return {
     reset: params.has(DEMO_RESET_PARAM),
     start: isStartFlow(start) ? start : undefined,
-    locale: isDemoLocale(locale) ? locale : undefined,
+    locale: language ? demoLocaleFor(language) : undefined,
+    language,
   };
 }
 
@@ -99,7 +107,7 @@ export function applyBootParams(): void {
   const next: DemoMeta = { ...meta };
   if (params.locale) {
     next.locale = params.locale;
-    next.language = params.locale;
+    next.language = params.language ?? params.locale;
   }
   if (params.reset) {
     next.session = undefined;

@@ -9,6 +9,7 @@
  * and the router waits for them (`store.ready`).
  */
 
+import { applyTourBootParam } from './agent/runtime/tour-link';
 import { applySimulatorFrameEnvironment } from './booking/frame-env';
 import {
   applyBootParams,
@@ -35,6 +36,7 @@ import {
 import { memoryPersistence } from './store/persistence';
 import { DemoStore } from './store/store';
 import { bootBrand } from './studio/engine/boot';
+import { applyBrandBootParam } from './studio/engine/brand-request';
 import { emulateFrameDevice } from './studio/frame';
 import { DEMO_TOOLS } from './tools';
 // Socket servers register now: the app opens its sockets before any domain loads.
@@ -118,6 +120,10 @@ function install(): void {
     applyBootParams();
     applyPendingWipe();
     applySettingsBootParams();
+    // A link's kit and agent chapter (`?demo-brand=`, `?demo-tour=`), kept
+    // after the wipe so a reset link can carry them too.
+    applyBrandBootParam();
+    applyTourBootParam();
   }
 
   const meta = readDemoMeta();

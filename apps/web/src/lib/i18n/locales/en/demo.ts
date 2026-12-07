@@ -652,6 +652,29 @@ export default {
   agentWorldDone:
     'When you want a fresh start, confirm here. The demo reloads with the original data.',
 
+  agentChapterTailorTitle: 'Tailor the demo',
+  agentChapterTailorSummary:
+    'What a presenter can set: the brand, what the demo shows, and one link that opens it all for the next visitor.',
+  agentTailorSceneBrand: 'Pick the brand',
+  agentTailorSceneParts: 'Choose what shows',
+  agentTailorSceneLink: 'One link for everything',
+  agentTailorIntro:
+    'You can set this demo up for whoever watches next. Everything for it is in the demo controls.',
+  agentTailorBrand:
+    'First the brand: Original Macro, or a kit from the Branding Studio. The whole app takes its colours, fonts and logo.',
+  agentTailorPreset:
+    'A preset decides what the demo shows: everything, sales, communication, or a minimal app.',
+  agentTailorParts:
+    'Below it every part switches on its own: email, calendar, CRM, connectors, tutorials. Your own selection can be saved as a preset.',
+  agentTailorLinkStart:
+    'And this is the link for the next visitor. Here you choose how they arrive: onboarding, signed in or signed out.',
+  agentTailorLinkBrand:
+    'The brand, the language and the page you are on go along with a switch each.',
+  agentTailorLinkAgent:
+    'Pick a chapter here, and I show it to them by myself as soon as the demo is ready.',
+  agentTailorDone:
+    'Copy the link, send it, done. Whoever opens it lands exactly in this demo.',
+
   agentCommandAgentRequest: 'Start an agent request',
   agentExampleAgentRequest:
     'Start an agent request: What does our pipeline look like?',

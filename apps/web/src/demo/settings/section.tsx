@@ -4,14 +4,11 @@
 // controls' popover) and on a phone (their sheet).
 import { SettingsRow } from '@app/features/settings/primitives';
 import { t } from '@app/lib/i18n';
-import { toast } from '@core/component/Toast/Toast';
-import { fireAndForget } from '@core/util/fireAndForget';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
-import LinkIcon from '@icon/system/regular/link.svg';
 import { Button, cn, Input, Select, ToggleSwitch } from '@ui';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { DEMO_TOOLS } from '../tools';
-import { choiceLink } from './choice';
+import { DemoLinkCard } from './link-card';
 import {
   DEMO_PART_GROUPS,
   DEMO_PARTS,
@@ -174,16 +171,6 @@ function NameForm(props: {
   );
 }
 
-async function copyLink(): Promise<void> {
-  const link = choiceLink(location.href, demoChoice());
-  try {
-    await navigator.clipboard.writeText(link);
-    toast.success(t('demoSettings.linkCopied'));
-  } catch {
-    toast.failure(t('demoSettings.linkCopyFailed'));
-  }
-}
-
 export function DemoSettingsSection() {
   const [expanded, setExpanded] = createSignal(demoSettingsReopened());
   const [query, setQuery] = createSignal('');
@@ -307,16 +294,6 @@ export function DemoSettingsSection() {
       </Show>
 
       <div class="flex flex-wrap items-center gap-1.5">
-        <Button
-          variant="secondary"
-          size="xs"
-          data-demo-settings-copy
-          tooltip={{ content: t('demoSettings.copyLinkHint') }}
-          onClick={() => fireAndForget(copyLink(), 'demo-settings-link')}
-        >
-          <LinkIcon class="size-3.5 shrink-0" />
-          {t('demoSettings.copyLink')}
-        </Button>
         <Show when={!named() && hiddenCount() > 0}>
           <Button
             variant="ghost"
@@ -398,6 +375,8 @@ export function DemoSettingsSection() {
           <PartGroups query={query()} />
         </div>
       </Show>
+
+      <DemoLinkCard />
     </section>
   );
 }

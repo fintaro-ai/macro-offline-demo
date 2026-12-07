@@ -27,7 +27,8 @@ type Controls = {
   open: AgentStep[];
 };
 
-function controls(context: ScriptContext): Controls {
+/** The demo controls and the steps that open them (desktop island or phone sheet). */
+export function demoControls(context: ScriptContext): Controls {
   const { t } = context;
   const language = panelLanguageTarget(context);
   const closed = (screen: CallContext) => !screen.find(language);
@@ -58,7 +59,7 @@ function controls(context: ScriptContext): Controls {
 
 function build(context: ScriptContext): AgentScene[] {
   const { t } = context;
-  const panel = controls(context);
+  const panel = demoControls(context);
   const cancel = byRole('button', t('demo.cancel'), {
     within: panel.confirmation,
   });

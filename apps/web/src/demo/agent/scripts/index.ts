@@ -7,6 +7,7 @@ import { NOTIFICATIONS_CHAPTER } from './benachrichtigungen';
 import { BRANDING_CHAPTER } from './branding';
 import { CRM_CHAPTER } from './crm';
 import { DATABASES_CHAPTER } from './datenbanken';
+import { TAILOR_CHAPTER } from './demo-anpassen';
 import { DEMO_WORLD_CHAPTER } from './demo-welt';
 import { DOCUMENTS_CHAPTER } from './dokumente';
 import { MAIL_CHAPTER } from './e-mail';
@@ -39,6 +40,7 @@ export const AGENT_CHAPTERS: readonly AgentChapter[] = [
   TEAM_CHAPTER,
   NOTIFICATIONS_CHAPTER,
   DEMO_WORLD_CHAPTER,
+  TAILOR_CHAPTER,
   SETTINGS_CHAPTER,
   ONBOARDING_CHAPTER,
   MAIL_CHAPTER,
