@@ -51,12 +51,24 @@ export function clearShellState(): void {
   }
 }
 
-/** The boot parameters that decide how the demo starts (`lifecycle.ts`). */
-const START_PARAMS = ['demo-start', 'demo-reset', 'demo-locale'];
+/**
+ * The boot parameters that decide how the demo starts: the start, reset and
+ * language (`lifecycle.ts`), and what a copied link adds (`settings/link.ts`):
+ * the kit, the colour mode and the live agent's tour, which the start dialog
+ * would otherwise cover.
+ */
+export const START_PARAMS = [
+  'demo-start',
+  'demo-reset',
+  'demo-locale',
+  'demo-brand',
+  'demo-theme',
+  'demo-tour',
+];
 
 /**
- * Whether this page was opened with a start already chosen
- * (`?demo-start=…`, `?demo-reset`, `?demo-locale=…`): a shared link or a
+ * Whether this page was opened with a start already chosen (any of
+ * `START_PARAMS`): a shared link or a
  * test, which the start dialog must not second-guess. The installer removes
  * those parameters before the app runs, so read the document's navigation
  * entry, which keeps the URL it was requested with.

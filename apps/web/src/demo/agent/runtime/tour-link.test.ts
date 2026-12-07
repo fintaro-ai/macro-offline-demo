@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { takeResumeNote } from './resume';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { rememberAfterReload, takeResumeNote } from './resume';
 import { rememberedAgentSpeed } from './speed';
 import { applyTourBootParam } from './tour-link';
 
@@ -8,6 +8,7 @@ function visit(search: string): void {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   localStorage.clear();
   visit('');
 });
@@ -26,6 +27,7 @@ describe('applyTourBootParam', () => {
       kind: 'run',
       chapterId: 'tastatur',
       speed: 0.5,
+      link: true,
     });
     expect(rememberedAgentSpeed()).toBe(0.5);
   });
@@ -45,7 +47,7 @@ describe('applyTourBootParam', () => {
     applyTourBootParam();
 
     expect(location.search).toBe('');
-    expect(takeResumeNote()).toEqual({ kind: 'run' });
+    expect(takeResumeNote()).toEqual({ kind: 'run', link: true });
     expect(rememberedAgentSpeed()).toBe(1.5);
   });
 
@@ -54,6 +56,38 @@ describe('applyTourBootParam', () => {
     applyTourBootParam();
 
     expect(location.search).toBe('?demo-tools');
+    expect(takeResumeNote()).toBeUndefined();
+  });
+});
+
+describe("a link's tour note", () => {
+  it('waits for a cold first load longer than a reload note does', () => {
+    vi.useFakeTimers({ now: 0 });
+    visit('?demo-tour=onboarding');
+    applyTourBootParam();
+
+    vi.setSystemTime(2 * 60_000);
+    expect(takeResumeNote()).toEqual({
+      kind: 'run',
+      chapterId: 'onboarding',
+      link: true,
+    });
+  });
+
+  it('is gone after five minutes', () => {
+    vi.useFakeTimers({ now: 0 });
+    visit('?demo-tour');
+    applyTourBootParam();
+
+    vi.setSystemTime(5 * 60_000 + 1);
+    expect(takeResumeNote()).toBeUndefined();
+  });
+
+  it('leaves a reload note its one minute', () => {
+    vi.useFakeTimers({ now: 0 });
+    rememberAfterReload({ kind: 'run', chapterId: 'tastatur' });
+
+    vi.setSystemTime(60_000 + 1);
     expect(takeResumeNote()).toBeUndefined();
   });
 });

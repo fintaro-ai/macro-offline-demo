@@ -40,5 +40,7 @@ export function applyTourBootParam(): void {
   history.replaceState(history.state, '', url.href);
 
   if (speed !== undefined) rememberAgentSpeed(speed);
-  if (hasTour) rememberAfterReload({ kind: 'run', chapterId, speed });
+  if (hasTour) {
+    rememberAfterReload({ kind: 'run', chapterId, speed, link: true });
+  }
 }

@@ -11,6 +11,12 @@ const RESUME_KEY = `${DEMO_STORAGE_PREFIX}agent-resume`;
 
 /** A note older than this belongs to a reload that never happened. */
 const MAX_AGE_MS = 60_000;
+/**
+ * A link's tour (`tour-link.ts`) is noted before the app has loaded at all:
+ * a cold first load (a dev server, a slow phone) can take longer than a
+ * reload, and the agent only reads the note once the demo shell has mounted.
+ */
+const LINK_MAX_AGE_MS = 5 * 60_000;
 
 const resumeSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -18,6 +24,8 @@ const resumeSchema = z.discriminatedUnion('kind', [
     /** Undefined runs the whole tour. */
     chapterId: z.string().optional(),
     speed: z.number().positive().optional(),
+    /** Asked for by a link, not by a page before a reload. */
+    link: z.boolean().optional(),
   }),
   z.object({ kind: z.literal('language'), locale: z.string() }),
 ]);
@@ -43,8 +51,11 @@ export function takeResumeNote(): ResumeNote | undefined {
 
     const stored = storedSchema.safeParse(JSON.parse(raw));
     if (!stored.success) return undefined;
-    if (Date.now() - stored.data.at > MAX_AGE_MS) return undefined;
-    return stored.data.note;
+    const note = stored.data.note;
+    const maxAge =
+      note.kind === 'run' && note.link ? LINK_MAX_AGE_MS : MAX_AGE_MS;
+    if (Date.now() - stored.data.at > maxAge) return undefined;
+    return note;
   } catch {
     return undefined;
   }
