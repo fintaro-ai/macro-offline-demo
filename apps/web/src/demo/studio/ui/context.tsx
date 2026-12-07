@@ -1,7 +1,15 @@
 import { useSplitPanel } from '@components/app/split-layout/layoutUtils';
-import { createContext, type JSX, onCleanup, useContext } from 'solid-js';
-import { createStore } from 'solid-js/store';
 import {
+  createContext,
+  createEffect,
+  type JSX,
+  on,
+  onCleanup,
+  useContext,
+} from 'solid-js';
+import { createStore, produce, unwrap } from 'solid-js/store';
+import {
+  applyBrandKit,
   type BrandKit,
   type BrandStudio,
   type CvdKind,
@@ -11,6 +19,7 @@ import {
   setTextScale,
   useBrandStudio,
 } from '../engine';
+import { readDrafts, writeDrafts } from '../engine/draft';
 import {
   createPreviewOpener,
   type PaneTarget,
@@ -32,12 +41,27 @@ export type CreatedDocument = { id: string; name: string };
 
 export type StudioUi = {
   studio: BrandStudio;
-  /** The kit the studio edits: always the applied one. */
+  /** The kit the studio edits: the applied one, with its draft when it has one. */
   kit(): BrandKit;
+  /** The applied kit as saved, before the draft's changes. */
+  savedKit(): BrandKit;
   /** False for Original Macro, which is the app as it ships. */
   editable(): boolean;
-  /** Changes the applied kit; the app follows live. */
+  /**
+   * Changes the applied kit's draft. The page and the device frames show the
+   * draft live; other tabs and the next boot keep the saved kit until
+   * `applyDraft`.
+   */
   edit(change: (kit: BrandKit) => BrandKit): void;
+  /** Whether the applied kit has changes not applied yet. */
+  hasDraft(): boolean;
+  /** Saves the draft as the kit: every tab and the next boot show it. */
+  applyDraft(): void;
+  /** Drops the draft; the page shows the saved kit again. */
+  discardDraft(): void;
+  /** True while the page shows the saved kit instead of the draft (before/after). */
+  showingBefore(): boolean;
+  setShowingBefore(before: boolean): void;
   simulations: Simulations;
   setCvd(kind: CvdKind | null): void;
   setReducedMotion(on: boolean): void;
@@ -60,6 +84,9 @@ type StudioUiState = {
   simulations: Simulations;
   createdDocuments: CreatedDocument[];
   deviceTarget: PreviewTarget;
+  /** Unapplied edits, by kit id (kept in localStorage, `engine/draft.ts`). */
+  drafts: Record<string, BrandKit>;
+  showingBefore: boolean;
 };
 
 /**
@@ -74,6 +101,8 @@ export function StudioUiProvider(props: { children: JSX.Element }) {
     simulations: { cvd: null, reducedMotion: false, textScale: 1 },
     createdDocuments: [],
     deviceTarget: 'home',
+    drafts: readDrafts(),
+    showingBefore: false,
   });
   const panel = useSplitPanel();
   const openBeside = createPreviewOpener(() => panel?.handle);
@@ -86,14 +115,98 @@ export function StudioUiProvider(props: { children: JSX.Element }) {
   };
   onCleanup(resetSimulations);
 
+  const draftOf = (kit: BrandKit) => state.drafts[kit.id];
+  const currentKit = () => {
+    const saved = studio.activeKit();
+    return draftOf(saved) ?? saved;
+  };
+  // What the page shows: the draft, or the saved kit while "before" is held.
+  // Never saved as the boot snapshot (`persist: false`).
+  const showOnPage = () => {
+    const saved = studio.activeKit();
+    const shown = state.showingBefore ? saved : currentKit();
+    applyBrandKit(unwrap(shown), { fonts: studio.fonts(), persist: false });
+  };
+  const saveDrafts = () => writeDrafts(structuredClone(unwrap(state.drafts)));
+  const dropDraft = (id: string) => {
+    setState(
+      produce((draft) => {
+        delete draft.drafts[id];
+        draft.showingBefore = false;
+      })
+    );
+    saveDrafts();
+  };
+
+  // A kit picked (or the studio opened on a kit with a draft) shows with its
+  // draft. Applying a kit is the page's external state, not derived here. A
+  // microtask lets the store finish applying the saved kit first.
+  createEffect(
+    on(
+      () => [studio.state.status, studio.activeKit().id] as const,
+      ([status, id]) => {
+        setState('showingBefore', false);
+        if (status !== 'ready' || !state.drafts[id]) return;
+        queueMicrotask(() => {
+          if (studio.activeKit().id === id && state.drafts[id]) showOnPage();
+        });
+      }
+    )
+  );
+  // Closing the studio leaves the app as saved; the draft waits for the next visit.
+  onCleanup(() => {
+    if (draftOf(studio.activeKit())) {
+      applyBrandKit(studio.activeKit(), {
+        fonts: studio.fonts(),
+        persist: false,
+      });
+    }
+  });
+
   const ui: StudioUi = {
     studio,
-    kit: () => studio.activeKit(),
+    kit: currentKit,
+    savedKit: () => studio.activeKit(),
     editable: () => !isOriginalKit(studio.activeKit()),
     edit: (change) => {
-      const kit = studio.activeKit();
-      if (isOriginalKit(kit)) return;
-      studio.update(kit.id, change);
+      const saved = studio.activeKit();
+      if (isOriginalKit(saved)) return;
+      const base = structuredClone(unwrap(currentKit()));
+      const next: BrandKit = {
+        ...change(base),
+        id: saved.id,
+        updatedAt: new Date().toISOString(),
+      };
+      setState(
+        produce((draft) => {
+          draft.drafts[saved.id] = next;
+          draft.showingBefore = false;
+        })
+      );
+      saveDrafts();
+      showOnPage();
+    },
+    hasDraft: () => draftOf(studio.activeKit()) !== undefined,
+    applyDraft: () => {
+      const saved = studio.activeKit();
+      const draft = draftOf(saved);
+      if (!draft) return;
+      const kit = structuredClone(unwrap(draft));
+      dropDraft(saved.id);
+      // The store saves the kit and applies it with the boot snapshot.
+      studio.update(saved.id, () => kit);
+    },
+    discardDraft: () => {
+      const saved = studio.activeKit();
+      if (!draftOf(saved)) return;
+      dropDraft(saved.id);
+      showOnPage();
+    },
+    showingBefore: () => state.showingBefore,
+    setShowingBefore: (before) => {
+      if (!draftOf(studio.activeKit())) return;
+      setState('showingBefore', before);
+      showOnPage();
     },
     simulations: state.simulations,
     setCvd: (kind) => {

@@ -42,7 +42,10 @@ export function EditNotice() {
               aria-label={t('brandingStudio.resetBrand', {
                 name: ui.kit().name,
               })}
-              onClick={() => ui.studio.reset(ui.kit().id)}
+              onClick={() => {
+                ui.discardDraft();
+                ui.studio.reset(ui.kit().id);
+              }}
             >
               {t('brandingStudio.reset')}
             </Button>

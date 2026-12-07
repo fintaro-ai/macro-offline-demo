@@ -10,7 +10,7 @@ import { PRESET_GROUPS } from '../../../presets';
 import { applyKit } from '../../actions';
 import { ContrastTable } from '../../components/contrast-table';
 import { KitMark } from '../../components/kit-logo';
-import { ModeSwitch } from '../../components/studio-top-bar';
+import { DraftActions, ModeSwitch } from '../../components/studio-top-bar';
 import { useStudioUi } from '../../context';
 import { localized } from '../../kit-text';
 import { modeLabel } from '../../labels';
@@ -119,6 +119,11 @@ export function StudioPhoneView() {
               {t('brandingStudio.phoneHint')}
             </p>
             <ModeSwitch />
+            <Show when={ui.hasDraft()}>
+              <div class="flex flex-wrap items-center gap-2">
+                <DraftActions />
+              </div>
+            </Show>
 
             <section
               aria-label={t('brandingStudio.phoneTitle')}

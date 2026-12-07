@@ -1,6 +1,7 @@
 import { readDemoMeta } from '../../store/meta';
 import { openDemoPersistence } from '../../store/persistence';
 import type { DemoWorld } from '../../store/types';
+import { frameKit, readDrafts } from './draft';
 import { readKit, readUploadedFont } from './schema';
 import type { BrandKit, UploadedFont } from './types';
 
@@ -88,7 +89,19 @@ export type BootSnapshot =
   | { kind: 'original'; kitId: string }
   | { kind: 'kit'; kit: BrandKit };
 
+/**
+ * The kit this document boots with. A studio frame that shows the draft
+ * (`?demo-frame-kit=draft`, `draft.ts`) gets the applied kit's draft when
+ * there is one.
+ */
 export function readBootSnapshot(): BootSnapshot | undefined {
+  const stored = readStoredBootSnapshot();
+  if (stored?.kind !== 'kit' || frameKit() !== 'draft') return stored;
+  const draft = readDrafts()[stored.kit.id];
+  return draft ? { kind: 'kit', kit: draft } : stored;
+}
+
+function readStoredBootSnapshot(): BootSnapshot | undefined {
   try {
     const raw = localStorage.getItem(BOOT_SNAPSHOT_KEY);
     if (!raw) return undefined;
@@ -113,7 +126,9 @@ export function readBootSnapshot(): BootSnapshot | undefined {
   return undefined;
 }
 
+/** Saves the kit the next boot applies; a studio frame only follows and never saves. */
 export function writeBootSnapshot(snapshot: BootSnapshot): void {
+  if (frameKit()) return;
   try {
     localStorage.setItem(BOOT_SNAPSHOT_KEY, JSON.stringify(snapshot));
   } catch {

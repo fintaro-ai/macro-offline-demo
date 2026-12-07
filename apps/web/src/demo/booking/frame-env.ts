@@ -28,7 +28,7 @@ export const FRAME_TIME_ZONE_PARAM = 'demo-tz';
 const THEME_MODE_KEY = 'macro-theme-mode';
 const SCHEME_QUERY = /\(\s*prefers-color-scheme:\s*(dark|light)\s*\)/;
 
-type FrameScheme = 'light' | 'dark';
+export type FrameScheme = 'light' | 'dark';
 
 /** The frame's scheme once `applyScheme` ran; the queries read it live. */
 let frameScheme: FrameScheme | undefined;
@@ -73,7 +73,8 @@ class SchemeQueryList {
   }
 }
 
-function applyScheme(scheme: FrameScheme): void {
+/** Answers the colour-scheme query with `scheme` (studio frames use it too). */
+export function applyScheme(scheme: FrameScheme): void {
   frameScheme = scheme;
   const matchMedia = window.matchMedia.bind(window);
   window.matchMedia = (query: string) => {
@@ -154,7 +155,7 @@ export function setFrameTimeZone(zone: string): boolean {
 
 /**
  * Navigation inside the frame replaces its one history entry. Also used by
- * the UI kit variants' frames (`variants/frame-env.ts`).
+ * the studio frames and the UI kit variants' frames (`variants/frame-env.ts`).
  */
 export function keepOutOfHistory(): void {
   const replaceState = window.history.replaceState.bind(window.history);

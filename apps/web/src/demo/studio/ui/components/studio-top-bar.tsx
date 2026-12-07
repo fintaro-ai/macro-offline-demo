@@ -6,7 +6,7 @@ import CheckIcon from '@icon/system/regular/check.svg';
 import SplitIcon from '@icon/system/regular/square-split-horizontal.svg';
 import { setThemeMode, themeMode } from '@theme/signals/themeSignals';
 import { applyTheme, resolveActiveThemeId } from '@theme/utils/themeUtils';
-import { Dropdown, Tabs } from '@ui';
+import { Button, Dropdown, Tabs } from '@ui';
 import { For, Show } from 'solid-js';
 import { isOriginalKit } from '../../engine';
 import type { BrandKit } from '../../engine/types';
@@ -118,6 +118,41 @@ export function ModeSwitch() {
   );
 }
 
+/**
+ * While the applied kit has unapplied edits: hold "Before" to see the kit as
+ * saved, discard the draft, or apply it for every tab and the next visit.
+ */
+export function DraftActions() {
+  const ui = useStudioUi();
+  return (
+    <Show when={ui.hasDraft()}>
+      <span class="text-xs text-ink-muted" data-ui="studio-draft-status">
+        {t('brandingStudio.draftStatus')}
+      </span>
+      <Button
+        size="sm"
+        variant="secondary"
+        aria-pressed={ui.showingBefore()}
+        tooltip={{ content: t('brandingStudio.draftBeforeHint') }}
+        onClick={() => ui.setShowingBefore(!ui.showingBefore())}
+      >
+        {t('brandingStudio.draftBefore')}
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => ui.discardDraft()}>
+        {t('brandingStudio.draftDiscard')}
+      </Button>
+      <Button
+        size="sm"
+        variant="primary"
+        tooltip={{ content: t('brandingStudio.draftApplyHint') }}
+        onClick={() => ui.applyDraft()}
+      >
+        {t('brandingStudio.draftApply')}
+      </Button>
+    </Show>
+  );
+}
+
 /** Opens a real view beside the studio; Onboarding opens in the device frames. */
 export function PreviewMenu(props: { onShowDevices: () => void }) {
   const ui = useStudioUi();
@@ -165,7 +200,7 @@ export function PreviewMenu(props: { onShowDevices: () => void }) {
   );
 }
 
-/** The studio's bar: the applied kit, the app's appearance and the Preview menu. */
+/** The studio's bar: the applied kit, its draft, the app's appearance and the Preview menu. */
 export function StudioTopBar(props: {
   onSelectSection: (section: SectionId) => void;
 }) {
@@ -175,6 +210,7 @@ export function StudioTopBar(props: {
         <KitSwitcher />
       </ViewShell.TopBarTitle>
       <ViewShell.TopBarActions>
+        <DraftActions />
         <ModeSwitch />
         <PreviewMenu onShowDevices={() => props.onSelectSection('devices')} />
       </ViewShell.TopBarActions>

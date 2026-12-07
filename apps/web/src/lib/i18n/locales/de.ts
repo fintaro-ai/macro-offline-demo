@@ -1362,7 +1362,8 @@ export default {
       'Sehen Sie die ganze App, wie Menschen mit Farbsehschwäche sie sehen, ohne Bewegung oder mit größerer Schrift.',
     descriptionComponents:
       'Die Komponenten der App in der aktiven Marke, hell und dunkel nebeneinander.',
-    descriptionDevices: 'Die echte App in Handy- und Tablet-Größe.',
+    descriptionDevices:
+      'Die echte App in Desktop-, Handy- und Tablet-Größe mit Ihren Änderungen: hell und dunkel nebeneinander oder vorher und nachher.',
     descriptionTemplates:
       'Schreiben Sie einen Brand-Guide und gebrandete Vorlagen in die Demo, wo Dokumente und Drive sie anzeigen.',
     descriptionExport:
@@ -1848,12 +1849,27 @@ export default {
     fileVideo: 'Produkttour.mp4',
     devicePhone: 'Handy',
     deviceTablet: 'Tablet',
+    deviceDesktop: 'Desktop',
     deviceView: 'Ansicht in den Rahmen',
     deviceReload: 'Vorschau neu laden',
     deviceKind: 'Gerät',
     deviceFrame: '{{device}}-Vorschau von {{view}}',
     deviceHint:
-      'Jeder Rahmen zeigt die echte App mit den Demo-Daten und folgt der aktiven Marke.',
+      'Jeder Rahmen zeigt die echte App mit den Demo-Daten und Ihre Änderungen live, bevor Sie sie übernehmen.',
+    deviceCompare: 'Vergleich',
+    compareSchemes: 'Hell und dunkel',
+    compareBeforeAfter: 'Vorher und nachher',
+    compareNoDraft:
+      'Noch keine offenen Änderungen: Beide Rahmen zeigen die Marke wie gespeichert.',
+    frameBefore: 'Vorher',
+    frameAfter: 'Nachher',
+    draftStatus: 'Nicht übernommene Änderungen',
+    draftBefore: 'Vorher',
+    draftBeforeHint: 'Marke wie gespeichert zeigen, ohne Ihre Änderungen',
+    draftDiscard: 'Verwerfen',
+    draftApply: 'Übernehmen',
+    draftApplyHint:
+      'Änderungen speichern: Auch andere Tabs und der nächste Besuch zeigen sie',
     templatesBrandGuide: 'Brand-Guide',
     templatesBrandGuideHint:
       'Logo-Einsatz, Palette mit Kontrastwerten, Typografie, Tonalität sowie So ja und So nicht – als Dokument.',

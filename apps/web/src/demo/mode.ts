@@ -27,7 +27,7 @@ export function isStudioOnboardingPreview(): boolean {
   const params = new URLSearchParams(window.location.search);
   const device = params.get(FRAME_PARAM);
   return (
-    (device === 'phone' || device === 'tablet') &&
+    (device === 'desktop' || device === 'phone' || device === 'tablet') &&
     params.get('demo-frame-onboarding') === '1'
   );
 }

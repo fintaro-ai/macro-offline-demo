@@ -41,7 +41,8 @@ export default {
     'See the whole app as people with color vision deficiencies see it, without motion, or with larger text.',
   descriptionComponents:
     'The app’s own components in the active brand, light and dark side by side.',
-  descriptionDevices: 'The real app at phone and tablet size.',
+  descriptionDevices:
+    'The real app at desktop, phone and tablet size with your changes: light and dark side by side, or before and after.',
   descriptionTemplates:
     'Write a brand guide and branded templates into the demo, where Docs and Drive list them.',
   descriptionExport:
@@ -536,12 +537,27 @@ export default {
 
   devicePhone: 'Phone',
   deviceTablet: 'Tablet',
+  deviceDesktop: 'Desktop',
   deviceView: 'View in the frames',
   deviceReload: 'Reload preview',
   deviceKind: 'Device',
   deviceFrame: '{{device}} preview of {{view}}',
   deviceHint:
-    'Each frame runs the real app with the demo data. It follows the active brand.',
+    'Each frame runs the real app with the demo data and shows your changes live, before you apply them.',
+  deviceCompare: 'Compare',
+  compareSchemes: 'Light and dark',
+  compareBeforeAfter: 'Before and after',
+  compareNoDraft:
+    'No unapplied changes yet: both frames show the brand as saved.',
+  frameBefore: 'Before',
+  frameAfter: 'After',
+  draftStatus: 'Unapplied changes',
+  draftBefore: 'Before',
+  draftBeforeHint: 'Show the brand as saved, without your changes',
+  draftDiscard: 'Discard',
+  draftApply: 'Apply',
+  draftApplyHint:
+    'Save the changes: other tabs and the next visit show them too',
 
   templatesBrandGuide: 'Brand guide',
   templatesBrandGuideHint:

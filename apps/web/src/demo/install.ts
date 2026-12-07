@@ -42,7 +42,7 @@ import {
   bootOpensBranded,
 } from './studio/engine/brand-defaults';
 import { applyBrandBootParam } from './studio/engine/brand-request';
-import { emulateFrameDevice } from './studio/frame';
+import { applyStudioFrameEnvironment } from './studio/frame';
 import { DEMO_TOOLS } from './tools';
 import { applyVariantFrameEnvironment } from './variants/frame-env';
 // Socket servers register now: the app opens its sockets before any domain loads.
@@ -113,8 +113,9 @@ async function loadDemo(store: DemoStore): Promise<void> {
 }
 
 function install(): void {
-  // A Branding Studio device frame gets a touch device's layout (studio/frame.ts).
-  emulateFrameDevice();
+  // A Branding Studio device frame gets its device's layout, its own scheme
+  // and no entries in the page's history (studio/frame.ts).
+  applyStudioFrameEnvironment();
   // A booking simulator frame keeps its own scheme and guest zone (booking/frame-env.ts).
   applySimulatorFrameEnvironment();
   if (isStudioOnboardingPreview()) {

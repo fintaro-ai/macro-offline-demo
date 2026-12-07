@@ -21,6 +21,7 @@ import {
   unregisterKitThemes,
 } from './apply';
 import { takeBrandRequest } from './brand-request';
+import { frameKit, STUDIO_DRAFTS_KEY } from './draft';
 import { followPickedKitAppearance } from './kit-appearance';
 import { ORIGINAL_KIT_ID, originalMacroKit } from './original';
 import {
@@ -197,7 +198,8 @@ export function BrandStudioProvider(props: {
   };
 
   const saveNow = async () => {
-    if (!storage) return;
+    // A studio frame shows a version and never saves (draft.ts).
+    if (!storage || frameKit()) return;
     await storage.save(savedState());
   };
   const scheduleSave = debounce(() => {
@@ -448,6 +450,11 @@ export function BrandStudioProvider(props: {
     }
     setState('status', 'ready');
     syncBrandThemes(kits());
+    // A studio frame shows the version it names, saved or draft (draft.ts).
+    if (frameKit()) {
+      applyFrameKit();
+      return;
+    }
     // A link's `?demo-brand=` (brand-request.ts) wins over the saved kit.
     const requested = takeBrandRequest();
     if (requested && kit(requested) && requested !== state.activeKitId) {
@@ -457,11 +464,33 @@ export function BrandStudioProvider(props: {
     }
   }
 
+  // In a studio frame: the page's kit, or its draft, without saving anything.
+  function applyFrameKit(): void {
+    const shown = readBootSnapshot();
+    if (!shown) return;
+    if (shown.kind === 'original') {
+      setState('activeKitId', shown.kitId);
+      applyBrandKit(kit(shown.kitId) ?? originalMacroKit(), {
+        fonts: fonts(),
+      });
+      return;
+    }
+    setState('activeKitId', shown.kit.id);
+    applyBrandKit(shown.kit, { fonts: fonts() });
+  }
+
   // Another document (a second tab, the studio's phone frame) applied a kit:
   // show the same one. Applying it here writes the same snapshot, which fires
   // no further storage event, so documents never echo each other.
   const followOtherDocument = (event: StorageEvent) => {
-    if (event.key !== BOOT_SNAPSHOT_KEY || state.status !== 'ready') return;
+    if (state.status !== 'ready') return;
+    if (frameKit()) {
+      if (event.key === BOOT_SNAPSHOT_KEY || event.key === STUDIO_DRAFTS_KEY) {
+        applyFrameKit();
+      }
+      return;
+    }
+    if (event.key !== BOOT_SNAPSHOT_KEY) return;
     const next = readBootSnapshot();
     if (!next) return;
     if (next.kind === 'original') {

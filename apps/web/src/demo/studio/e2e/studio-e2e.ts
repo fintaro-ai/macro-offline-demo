@@ -130,8 +130,10 @@ class Run {
    * once with the section's own button.
    */
   async frameBooted(device: string): Promise<void> {
+    // The section shows the draft light and dark side by side; the light frame
+    // stands for both.
     const touchRoot = this.page
-      .frameLocator(`iframe[title*="${device}"]`)
+      .frameLocator(`iframe[title*="${device}"][data-frame-scheme="light"]`)
       .locator('html[data-touch-device="true"]');
     try {
       await touchRoot.waitFor({ state: 'attached', timeout: 45_000 });
@@ -612,7 +614,7 @@ async function desktopRun(run: Run): Promise<void> {
           await run.choose(run.l('deviceKind'), run.l(device));
         }
         const title = run.l('deviceFrame', {
-          device: run.l(device),
+          device: `${run.l(device)} · ${run.l('modeLight')}`,
           view: run.l('previewOnboarding'),
         });
         const frame = page.frameLocator(`iframe[title="${title}"]`);

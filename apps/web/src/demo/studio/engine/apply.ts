@@ -36,6 +36,12 @@ const CHROME_ATTRIBUTE = 'data-brand-chrome';
 export type ApplyOptions = {
   /** Uploaded fonts the kit may name (`FontRef.source: 'uploaded'`). */
   fonts?: readonly UploadedFont[];
+  /**
+   * False shows the kit on this page only (a studio draft, its "before"):
+   * the boot snapshot, which the next boot, other tabs and the device frames
+   * read, keeps the saved kit. Default true.
+   */
+  persist?: boolean;
 };
 
 function uploadedLookup(
@@ -258,7 +264,7 @@ function setPerModeThemes(ids: Readonly<Record<ThemeMode, string>>): void {
  */
 export function applyBrandKit(kit: BrandKit, options: ApplyOptions = {}): void {
   if (isOriginalKit(kit)) {
-    restoreOriginalBrand(kit.id);
+    restoreOriginalBrand(kit.id, options);
     return;
   }
 
@@ -286,16 +292,21 @@ export function applyBrandKit(kit: BrandKit, options: ApplyOptions = {}): void {
   setAppliedIdentity(kitIdentity(kit, uploaded));
   setBrandTextSwap(kit.appName);
   applyDocumentChrome(kit);
-  writeBootSnapshot({ kind: 'kit', kit });
+  if (options.persist !== false) writeBootSnapshot({ kind: 'kit', kit });
 }
 
 /** Hands the app back its own identity: Macro Light / Macro Dark, fonts, name and mark. */
-export function restoreOriginalBrand(originalKitId = ORIGINAL_KIT_ID): void {
+export function restoreOriginalBrand(
+  originalKitId = ORIGINAL_KIT_ID,
+  options: Pick<ApplyOptions, 'persist'> = {}
+): void {
   setPerModeThemes(ORIGINAL_THEME_IDS);
   writeStyleSheet(undefined);
   delete document.documentElement.dataset.brandKit;
   setAppliedIdentity(undefined);
   setBrandTextSwap(undefined);
   restoreDocumentChrome();
-  writeBootSnapshot({ kind: 'original', kitId: originalKitId });
+  if (options.persist !== false) {
+    writeBootSnapshot({ kind: 'original', kitId: originalKitId });
+  }
 }

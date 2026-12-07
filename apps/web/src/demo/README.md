@@ -65,7 +65,8 @@ module, worker and asset counts.
 | `?demo-locale=de\|en` | Loads that locale's world and interface language. |
 | `?demo-brand=<kit>` | Opens the demo in that Branding Studio kit (`kira`, `fintaro-workspace`, `macro` for Original Macro; `studio/engine/brand-request.ts`). A branded demo (this link, or a kit picked in the studio) opens in German and in light mode unless the visitor chose a language or a mode (`studio/engine/brand-defaults.ts`): a branded boot without `?demo-locale`, for a visitor without a chosen language outside the German world, boots as if the link carried `?demo-locale=de`; with no stored theme mode it stores `light`, and gives the system's mode back once the app is Original Macro again and the mode is still that `light`. Original Macro keeps macro main's defaults. |
 | `?demo-fast` | No simulated latency or scripted delays (stays in the URL). Tests use it. |
-| `?demo-frame=phone\|tablet` | Only inside an iframe: the app answers pointer and hover media queries as a touch device, so it takes the phone or tablet layout (the Branding Studio's device frames, `studio/frame.ts`; stays in the URL). |
+| `?demo-frame=desktop\|phone\|tablet` | Only inside an iframe: a Branding Studio device frame (`studio/frame.ts`; stays in the URL). Phone and tablet answer pointer and hover media queries as a touch device, so the app takes their layout; every frame keeps out of the page's history and takes `?demo-scheme=light\|dark` (below) for its own scheme. |
+| `?demo-frame-kit=draft\|saved` | Only inside a device frame: show the studio's unapplied draft of the applied kit (else the kit as saved), or the kit as saved, for before/after (`studio/engine/draft.ts`). Such a frame only follows the page: it writes no boot snapshot, saved kits or brand request (stays in the URL). |
 | `?demo-shell` | With `?demo-tools`, shows the demo shell under automation (`navigator.webdriver`), where it is hidden so other suites see the plain app. Never shows it without `?demo-tools` (stays in the URL). |
 | `?demo-clean` | Hides the demo shell, for screenshots (stays in the URL). Without `?demo-tools` it is hidden anyway. |
 | `?demo-sim` | Only inside an iframe: marks a booking simulator frame, which joins the simulator's store bridge (`booking/bridge.ts`; stays in the URL). |
@@ -109,6 +110,18 @@ Everything the demo could not answer properly is recorded in
 `external`, `socket`, `graphql-default`, `graphql-error`, `blocked-navigation`,
 `handler-error`) and logged once as `[demo] unhandled`. That list is a domain's
 to-do list.
+
+### Branding Studio drafts and live preview
+
+Edits in the studio are a draft (`ui/context.tsx`, `engine/draft.ts`): the
+page shows it at once (applied with `persist: false`, so the boot snapshot keeps
+the saved kit), and the studio's top bar offers **Before** (hold the saved kit on
+the page), **Discard** and **Apply** (save it as the kit, for every tab and the
+next boot). Closing the studio shows the saved kit again; the draft waits for the
+next visit. **Devices** shows the real app in iframes at desktop (1440 × 900),
+phone or tablet size: the draft in light and dark side by side, or the saved kit
+beside the draft (before and after) in the page's mode. Two frames at most, since
+each runs the whole app; frames follow draft changes through storage events.
 
 ### Branding Studio kits
 
@@ -471,6 +484,7 @@ everything else.
 | `macro-demo:live-agent-backend` | The live agent's model backend `{ backend: 'scripted' \| 'chrome' \| 'anthropic', claudeModel }` (`agent/backend/choice.ts`); no secret in it. Kept by resets. |
 | `macro-demo:live-agent-key` | The presenter's Claude API key, only under this key (`agent/backend/key.ts`): never in links, worlds, settings, exports, `window.__MACRO_DEMO__` or logs, sent only in the `x-api-key` header to `api.anthropic.com`. Removed with **Remove** or a full reset (`?demo-reset`, „Demo-Daten zurücksetzen“); a language switch keeps it. |
 | `macro-demo:keyboard-practice` | The keyboard practice's progress `{ v: 1, known: string[] }`: the lessons pressed right at the first press (`agent/keys/practice.ts`). Only in this browser; nothing else of the practice is stored or sent. |
+| `macro-demo:studio-drafts` | The Branding Studio's unapplied edits, one draft kit per kit id (`studio/engine/draft.ts`): the page and the device frames show them live, other tabs and the next boot keep the saved kit until **Apply**. |
 | `macro-demo:brand-light-default` | Set while the stored theme mode `light` was the branded demo's choice, not the visitor's (`studio/engine/brand-defaults.ts`). |
 | `sessionStorage['macro-demo:settings-reopen']` | Set before a reload a switch asked for, so the demo controls open again. |
 
