@@ -235,6 +235,7 @@ export function ModelSelectionList(props: {
             />
             <Input
               ref={search}
+              variant="bare"
               value={nav.query()}
               aria-label={
                 nav.page() === 'agentModels'
