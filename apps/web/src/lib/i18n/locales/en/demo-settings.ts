@@ -79,8 +79,9 @@ export default {
   inviteTeam: 'Invite team',
   inviteTeamHint:
     'The invitation on the start page card and the command to send invites.',
-  tutorialVideos: 'Tutorial videos',
-  tutorialVideosHint: 'The “Watch tutorial” entry at the top of each list.',
+  tutorialVideos: 'Macro videos',
+  tutorialVideosHint:
+    'Macro’s tutorial videos: the “Learn how to use” rows at the top of lists, the buttons in empty views, the sidebar entries and the “More videos from Macro” shelf. When off, none of them shows. Desktop only, as in Macro.',
   viewTours: 'Feature tours',
   viewToursHint: '“Tour this view” in the help menu and the tour of each view.',
   setupPrompts: 'Setup prompts',

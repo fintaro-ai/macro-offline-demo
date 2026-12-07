@@ -1170,8 +1170,9 @@ export default {
     inviteTeam: 'Team einladen',
     inviteTeamHint:
       'Die Einladung auf der Karte der Startseite und der Befehl zum Einladen.',
-    tutorialVideos: 'Tutorial-Videos',
-    tutorialVideosHint: 'Der Eintrag „Tutorial ansehen“ oben in jeder Liste.',
+    tutorialVideos: 'Macro-Videos',
+    tutorialVideosHint:
+      'Die Tutorial-Videos von Macro: die Zeilen „So nutzen Sie …“ oben in Listen, die Schaltflächen in leeren Ansichten, die Einträge in Seitenleisten und die Leiste „Weitere Videos von Macro“. Ausgeschaltet erscheint keines davon. Nur am Desktop, wie in Macro.',
     viewTours: 'Rundgänge',
     viewToursHint:
       '„Rundgang durch diese Ansicht“ im Hilfemenü und der Rundgang jeder Ansicht.',

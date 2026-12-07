@@ -105,6 +105,10 @@ export const DEMO_PARTS: readonly DemoPart[] = [
     descriptionKey: 'demoSettings.inviteTeamHint',
     apply: { direct: true },
   }),
+  // "Macro videos": every bundled tutorial video and each of its entry points
+  // (list rows, empty-state pills, sidebar items, the dialog and its shelf),
+  // all through `availableTutorial` in `video-tutorials/views/BlockTutorial.tsx`.
+  // The id stays `tutorial-videos` so presets and shared links keep working.
   /* @__PURE__ */ part({
     id: 'tutorial-videos',
     group: 'start',
