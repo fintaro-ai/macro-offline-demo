@@ -171,6 +171,18 @@ frame. The span `warmthunder.frame_boot` (`frame.route`, `frame.phone`,
 from the address set to ready, with an event and `frame.painted_ms` at the
 first paint.
 
+Measured on a static build at 1440x900, cold, 13 runs (DE/EN, brands,
+tablet, phone): painted 2.2–3.1 s after the address was set, the mail list
+3.1–4.1 s, ready 3.4–4.5 s (it was 9.5–10.6 s with the window desktop).
+Painted stays above 1.5 s because the frame parses and starts the whole
+app bundle a second time (from the HTTP cache) before Macro draws its first
+view. Tab switches show the first change in the frame after 15–755 ms,
+never the poster. The JS heap after visiting every module is about 181 MB,
+against 158 MB for plain Macro over the same views: the page itself runs
+the app bundle and its own copy of the world (for the kit's views and the
+bridge), about 45 MB with no frame. Macro's own split inside the frame
+mounts a second pane (about 280 MB).
+
 Before the frame starts, the page writes its world to storage
 (`getDemoStore().flush()`), so the frame loads what the page shows. It starts
 at the live tab of the saved arrangement (else the first module) and takes
