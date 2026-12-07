@@ -577,6 +577,11 @@ export default {
   draftApply: 'Apply',
   draftApplyHint:
     'Save the changes: other tabs and the next visit show them too',
+  brandLanguageOffer: 'Branded demos open in German',
+  brandLanguageOfferHint:
+    'Switch now, or keep this language. Without a choice, the next visit opens in German.',
+  brandLanguageSwitch: 'Switch to German',
+  brandLanguageKeep: 'Keep language',
 
   templatesBrandGuide: 'Brand guide',
   templatesBrandGuideHint:

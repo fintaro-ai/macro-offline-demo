@@ -6,6 +6,7 @@ import {
   BRAND_LIGHT_DEFAULT_KEY,
   bootOpensBranded,
   pickedKitAppearance,
+  pickedKitLanguageOfferDue,
   THEME_MODE_KEY,
 } from './brand-defaults';
 import { completeKit } from './derive';
@@ -97,6 +98,18 @@ describe('applyBrandedLanguageDefault', () => {
     writeDemoMeta({ locale: 'de' });
     applyBrandedLanguageDefault(true);
     expect(locale()).toBeNull();
+  });
+});
+
+describe('pickedKitLanguageOfferDue', () => {
+  it('offers German only for a branded kit, no chosen language, outside the German world', () => {
+    writeDemoMeta({ locale: 'en' });
+    expect(pickedKitLanguageOfferDue(false)).toBe(true);
+    expect(pickedKitLanguageOfferDue(true)).toBe(false);
+    writeDemoMeta({ locale: 'en', language: 'en' });
+    expect(pickedKitLanguageOfferDue(false)).toBe(false);
+    writeDemoMeta({ locale: 'de' });
+    expect(pickedKitLanguageOfferDue(false)).toBe(false);
   });
 });
 

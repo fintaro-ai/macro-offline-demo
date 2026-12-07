@@ -3,8 +3,9 @@
  * Branding Studio) opens light and in German unless the visitor chose
  * otherwise; Original Macro keeps macro main's defaults (the system's scheme,
  * the browser's language). The installer calls the boot half before any app
- * module reads the theme or the language; the store calls `followKitAppearance`
- * when someone picks a kit.
+ * module reads the theme or the language; the store calls
+ * `followPickedKitAppearance` and `offerPickedKitLanguage` when someone picks
+ * a kit: the mode changes at once, the language is offered (a switch reloads).
  *
  * - Language: a branded boot whose link names no language, for a visitor who
  *   never picked one (`DemoMeta.language` unset), gets `?demo-locale=de`, so
@@ -70,6 +71,22 @@ export function applyBrandedLanguageDefault(branded: boolean): void {
     history.replaceState(history.state, '', url.href);
   } catch {
     // Without storage or history the demo keeps the browser's language.
+  }
+}
+
+/**
+ * Whether someone who just picked a kit gets asked to switch to German now:
+ * a branded kit, on the page itself, for a visitor who never chose a
+ * language and is not in the German world. Without an answer the next boot
+ * applies German (`applyBrandedLanguageDefault`).
+ */
+export function pickedKitLanguageOfferDue(original: boolean): boolean {
+  if (original || framed()) return false;
+  try {
+    const meta = readDemoMeta();
+    return meta.language === undefined && meta.locale !== 'de';
+  } catch {
+    return false;
   }
 }
 

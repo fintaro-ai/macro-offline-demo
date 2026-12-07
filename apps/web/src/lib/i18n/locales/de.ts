@@ -1980,6 +1980,11 @@ export default {
     officeFilesHint:
       'Gebrandete Beispieldateien in Schriften und Farben der Marke, im Browser erstellt.',
     downloadFile: '{{name}} herunterladen',
+    brandLanguageOffer: 'Marken-Demos öffnen auf Deutsch',
+    brandLanguageOfferHint:
+      'Wechseln Sie jetzt oder behalten Sie diese Sprache. Ohne Auswahl öffnet der nächste Besuch auf Deutsch.',
+    brandLanguageSwitch: 'Auf Deutsch wechseln',
+    brandLanguageKeep: 'Sprache behalten',
     exportZip: 'Brand-Kit',
     exportZipHint:
       'Logos als SVG, PNG und ICO, brand.json, CSS-Variablen, ein Tailwind-Preset, Design-Tokens, ein druckbarer Brand-Guide und der branding-Ordner des Forks mit seinen .env-Zeilen.',

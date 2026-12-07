@@ -23,6 +23,7 @@ import {
 import { takeBrandRequest } from './brand-request';
 import { frameKit, STUDIO_DRAFTS_KEY } from './draft';
 import { followPickedKitAppearance } from './kit-appearance';
+import { offerPickedKitLanguage } from './kit-language';
 import { ORIGINAL_KIT_ID, originalMacroKit } from './original';
 import {
   BOOT_SNAPSHOT_KEY,
@@ -246,12 +247,20 @@ export function BrandStudioProvider(props: {
   };
 
   // Someone picked a kit (not a link or another tab applying one): a branded
-  // kit opens light unless a mode was chosen (`brand-defaults.ts`).
+  // kit opens light unless a mode was chosen, and German is offered to a
+  // visitor without a chosen language (`brand-defaults.ts`).
   const pick = (id: string) => {
     activate(id);
     const picked = kit(id);
     if (picked && state.activeKitId === picked.id) {
       followPickedKitAppearance(picked);
+      fireAndForget(
+        offerPickedKitLanguage(picked, async () => {
+          scheduleSave.clear();
+          await saveNow();
+        }),
+        'branding-language-offer'
+      );
     }
   };
 
