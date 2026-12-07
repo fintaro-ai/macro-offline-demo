@@ -85,7 +85,8 @@ them side by side: Shift-click a tab, or the split button in the stage bar.
   what `demoNavShown` hides, so it paints at once. Names and icons are
   Macro's (`SIDEBAR_NEXT_NAV_ITEMS`) on Warmthunder's colours (`LIVE_STYLE`
   in `catalog.ts`). Unread counts show as pills; the first nine tabs open
-  with Alt+1…9.
+  with Alt+1…9 (`keys.ts`; while a text field or editor has focus the Alt
+  keys and ⌘Z stay the field's, as in the frame).
 - **Pressing a tab**: a click brings it to the front; a second click on the
   module in front takes it to its home route; Shift-click opens it beside (a
   live tab beside a live one is Macro's own split inside the frame; every
@@ -96,7 +97,9 @@ them side by side: Shift-click a tab, or the split button in the stage bar.
   live tab with a native one, or two native ones: there is one frame). Each
   pane has a bar with the tab's name, its kind, the frame's route and its
   actions: open beside (a menu of the tabs that may), Focus (Alt+F; the rail
-  steps aside, Escape leaves) and close the split. With focus depth on, a
+  steps aside, Escape leaves) and close the split. The bars mount once and
+  read their tabs where they render (`StageBars`), so a swap or a new split
+  relabels them in place. With focus depth on, a
   veil dims the pane out of focus; a click on it focuses that pane.
 - **One frame**: the stage keeps exactly one live frame in one place in the
   document for the whole session. It moves between the panes' grid areas and
@@ -239,7 +242,8 @@ one pane; a tablet overlay and a phone tab bar come with the phone layout
 | --- | --- |
 | `shell.tsx` | The shell: state, the one live frame and its messages, the switch span, idle preload, actions, keyboard, render |
 | `tab-rail.tsx` | The rail: brand, Search, New, grouped tabs with unread and preload, assistant and system buttons |
-| `pane-frame.tsx` | A pane's stage bar: name, kind, route, split menu, Focus, close split |
+| `pane-frame.tsx` | The panes' stage bars: name, kind, route, split menu, Focus, close split |
+| `keys.ts` | The shell's page keys and the ones it leaves to a field being typed in |
 | `tabs.ts` | The tabs from the frame's report (or the demo order), their groups, numbers and looks |
 | `stage.ts` | Pure placement: rail mode, which tabs may split, the panes and where the frame goes, picking a tab, the pane depth |
 | `live-frame.tsx` | The live frame and its messages |

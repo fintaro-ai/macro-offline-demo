@@ -85,10 +85,11 @@ import {
   startIntroRun,
 } from './intro';
 import { IntroCard } from './intro-card';
+import { shellKeyOf, type WtKey } from './keys';
 import { Landscape } from './landscape';
 import { type FramePost, LiveFrame } from './live-frame';
 import { NativeView } from './native-views';
-import { PaneBar } from './pane-frame';
+import { StageBars } from './pane-frame';
 import { shownProcessSteps, type WtProcessStep } from './process';
 import {
   COMPACT_MAX_WIDTH,
@@ -151,16 +152,6 @@ function prefersDark(): boolean {
   return (
     typeof matchMedia === 'function' &&
     matchMedia('(prefers-color-scheme: dark)').matches
-  );
-}
-
-function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.isContentEditable ||
-    target.tagName === 'INPUT' ||
-    target.tagName === 'TEXTAREA' ||
-    target.tagName === 'SELECT'
   );
 }
 
@@ -958,6 +949,15 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     return false;
   };
 
+  /** A page key the shell takes for itself (Escape aside). */
+  const runKey = (key: Exclude<WtKey, { key: 'escape' }>) => {
+    if (key.key === 'palette') setDialog('palette');
+    else if (key.key === 'undo') undo();
+    else if (key.key === 'redo') redo();
+    else if (key.key === 'focus') toggleFocus();
+    else openNumber(key.n);
+  };
+
   /** The page keys the frame passes on while it has focus. */
   const onFrameKey = (key: VariantKey) => {
     if (dialog()) return;
@@ -982,33 +982,14 @@ export function WarmthunderShell(props: { onExit: () => void }) {
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (dialog()) return;
-      if (event.key === 'Escape') {
+      const key = shellKeyOf(event);
+      if (!key) return;
+      if (key.key === 'escape') {
         if (pressEscape()) event.preventDefault();
         return;
       }
-      const mod = event.metaKey || event.ctrlKey;
-      if (mod && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        setDialog('palette');
-        return;
-      }
-      if (mod && event.key.toLowerCase() === 'z' && !isTyping(event.target)) {
-        event.preventDefault();
-        if (event.shiftKey) redo();
-        else undo();
-        return;
-      }
-      if (!event.altKey || mod) return;
-      // By key position: Alt+digit types other characters on a Mac.
-      if (event.code === 'KeyF') {
-        event.preventDefault();
-        toggleFocus();
-        return;
-      }
-      const digit = /^Digit([1-9])$/.exec(event.code)?.[1];
-      if (!digit) return;
       event.preventDefault();
-      openNumber(Number(digit));
+      runKey(key);
     };
     window.addEventListener('keydown', onKeyDown);
 
@@ -1059,21 +1040,10 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   const frameShown = () => runtime.painted || runtime.ready;
   const posterTab = () => frameTab() ?? frameAt;
 
-  const paneBar = (area: PaneArea, id: string) => (
-    <PaneBar
-      area={area}
-      tab={id}
-      route={isLive(id) ? runtime.location || undefined : undefined}
-      split={split()}
-      focused={runtime.focusedPane === area}
-      candidates={area === 'a' ? splitCandidates(id) : []}
-      focus={runtime.focus}
-      onSplit={setSplit}
-      onCloseSplit={closeSplit}
-      onToggleFocus={toggleFocus}
-      onFocusPane={() => setRuntime('focusedPane', area)}
-    />
-  );
+  // Each bar's tab is read where it renders: a bar stays mounted (with its
+  // open split menu) while its tab, the route or the window size changes.
+  const primaryTab = createMemo(() => panes().primary);
+  const secondaryTab = createMemo(() => panes().secondary);
 
   return (
     <div
@@ -1127,8 +1097,20 @@ export function WarmthunderShell(props: { onExit: () => void }) {
         data-split={split() ? '' : undefined}
         data-wt-active={panes().primary}
       >
-        {paneBar('a', panes().primary)}
-        <Show when={panes().secondary}>{(id) => paneBar('b', id())}</Show>
+        <StageBars
+          primary={primaryTab()}
+          secondary={secondaryTab()}
+          routeOf={(id) =>
+            isLive(id) ? runtime.location || undefined : undefined
+          }
+          candidatesOf={splitCandidates}
+          focusedPane={runtime.focusedPane}
+          focus={runtime.focus}
+          onSplit={setSplit}
+          onCloseSplit={closeSplit}
+          onToggleFocus={toggleFocus}
+          onFocusPane={(area) => setRuntime('focusedPane', area)}
+        />
 
         <div class="wt-pane-card" style={{ 'grid-area': 'a' }} />
         <Show when={split()}>

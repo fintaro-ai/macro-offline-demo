@@ -173,3 +173,51 @@ export function PaneBar(props: PaneBarProps) {
     </div>
   );
 }
+
+export type StageBarsProps = {
+  /** The tab in front, in pane a. */
+  primary: string;
+  /** The tab beside it, in pane b, when the stage is split. */
+  secondary?: string;
+  /** The route a tab's bar shows (the live frame's, for a live tab). */
+  routeOf: (id: string) => string | undefined;
+  /** Tabs that may open beside `id`, in rail order. */
+  candidatesOf: (id: string) => readonly string[];
+  focusedPane: PaneArea;
+  focus: boolean;
+  onSplit: (id: string) => void;
+  onCloseSplit: () => void;
+  onToggleFocus: () => void;
+  onFocusPane: (area: PaneArea) => void;
+};
+
+/**
+ * Both panes' bars. Each bar mounts once and reads its tab where it renders,
+ * so a swap of the tabs (the one beside clicked in the rail), a split
+ * replaced by another or an undo relabels the bar in place, and an open
+ * split menu survives a resize.
+ */
+export function StageBars(props: StageBarsProps) {
+  const split = () => props.secondary !== undefined;
+  const bar = (area: PaneArea, tab: () => string) => (
+    <PaneBar
+      area={area}
+      tab={tab()}
+      route={props.routeOf(tab())}
+      split={split()}
+      focused={props.focusedPane === area}
+      candidates={area === 'a' ? props.candidatesOf(tab()) : []}
+      focus={props.focus}
+      onSplit={props.onSplit}
+      onCloseSplit={props.onCloseSplit}
+      onToggleFocus={props.onToggleFocus}
+      onFocusPane={() => props.onFocusPane(area)}
+    />
+  );
+  return (
+    <>
+      {bar('a', () => props.primary)}
+      <Show when={props.secondary}>{(id) => bar('b', id)}</Show>
+    </>
+  );
+}
