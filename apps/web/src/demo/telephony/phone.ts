@@ -27,7 +27,8 @@ export const DEMO_DIAL_IN_CALLERS = [
 /** A number the presenter dials out to by default (a CRM contact's line). */
 export const DEMO_DIAL_OUT_NUMBER = '+49 89 555 4710';
 
-const PHONE_PATTERN = /^\+?[\d\s()/-]{6,20}$/;
+/** International numbers only: a leading `+` and the country code. */
+const PHONE_PATTERN = /^\+[1-9][\d\s()/-]{5,19}$/;
 
 export function validPhone(value: string): boolean {
   const trimmed = value.trim();
@@ -36,13 +37,15 @@ export function validPhone(value: string): boolean {
 
 /**
  * The number as the call shows it: country and area code, the rest hidden
- * but the last two digits (`+43 664 ••• ••18`).
+ * but the last two digits (`+43 664 ••• ••18`). A number without a `+` keeps
+ * its own prefix: no country code is made up for it.
  */
 export function maskPhone(phone: string): string {
   const groups = phone.trim().split(/\s+/);
   if (groups.length < 3) {
+    const plus = phone.trim().startsWith('+') ? '+' : '';
     const digits = phone.replace(/\D/g, '');
-    return `+${digits.slice(0, 2)} •••• ${digits.slice(-2)}`;
+    return `${plus}${digits.slice(0, 2)} •••• ${digits.slice(-2)}`;
   }
   const kept = groups.slice(0, 2);
   const rest = groups.slice(2).join('');

@@ -16,7 +16,7 @@ export default {
   dialOutLabel: 'Number to call',
   dialOut: 'Call number',
   ringing: 'Calling {{number}}…',
-  invalidNumber: 'Enter a phone number.',
+  invalidNumber: 'Enter a phone number with its country code, e.g. +43.',
   phoneParticipant: 'Phone {{number}}',
   hangUp: 'Hang up',
   hangUpLabel: 'Hang up {{name}}',

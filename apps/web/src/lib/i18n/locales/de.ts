@@ -1062,7 +1062,7 @@ export default {
     dialOutLabel: 'Anzurufende Nummer',
     dialOut: 'Nummer anrufen',
     ringing: '{{number}} wird angerufen…',
-    invalidNumber: 'Geben Sie eine Telefonnummer ein.',
+    invalidNumber: 'Geben Sie eine Telefonnummer mit Ländervorwahl ein, z. B. +43.',
     phoneParticipant: 'Telefon {{number}}',
     hangUp: 'Auflegen',
     hangUpLabel: '{{name}} auflegen',

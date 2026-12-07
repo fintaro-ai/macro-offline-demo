@@ -82,7 +82,12 @@ async function openRoom(): Promise<Room> {
 describe('numbers', () => {
   it('accepts phone numbers and nothing else', () => {
     expect(validPhone('+43 1 555 0100')).toBe(true);
-    expect(validPhone('(089) 555-4710')).toBe(true);
+    expect(validPhone('+49 (89) 555-4710')).toBe(true);
+    // National numbers lack the country code the fields ask for.
+    expect(validPhone('(089) 555-4710')).toBe(false);
+    expect(validPhone('0664 1234567')).toBe(false);
+    expect(validPhone('06641234567')).toBe(false);
+    expect(validPhone('+0664 1234567')).toBe(false);
     expect(validPhone('12')).toBe(false);
     expect(validPhone('call me')).toBe(false);
   });
@@ -91,6 +96,10 @@ describe('numbers', () => {
     expect(maskPhone('+43 664 555 3318')).toBe('+43 664 ••• ••18');
     expect(maskPhone('+49 89 555 0177')).toBe('+49 89 ••• ••77');
     expect(maskPhone('+4366455533')).toBe('+43 •••• 33');
+  });
+
+  it('adds no country code to a national number', () => {
+    expect(maskPhone('06641234567')).toBe('06 •••• 67');
   });
 
   it('names a phone participant by digits, never by a user id', () => {

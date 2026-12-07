@@ -1235,7 +1235,8 @@ tools-only phone participants below. Every number is a fictional 555 number.
   `#/demo-sign-in?connect=dialpad&enrollment=<id>`, which the original
   connect flow opens in the tab it reserved: a consent page marked as a demo
   (`telephony/dialpad-consent.tsx`, mounted by `booking/connections/sign-in-view.tsx`)
-  where the visitor picks the demo line `+43 1 555 0142` or types a number.
+  where the visitor picks the demo line `+43 1 555 0142` or types a number
+  with its country code (a leading `+`; national numbers are refused).
   Its answer goes to localStorage (Storage keys), and the app's 4 s
   `complete` poll connects the line and imports the calls the chosen
   backfill reaches (week, month, quarter); when it imported any, the Soup
@@ -1259,7 +1260,8 @@ tools-only phone participants below. Every number is a fictional 555 number.
 - **Telephony section of the demo controls** (`telephony/panel.tsx`,
   `?demo-tools` only): **New phone call (Dialpad)** imports a call that just
   ended on the connected line and opens it. While a Macro call is open,
-  **Simulate a phone dial-in** and **Call number** add a phone participant to
+  **Simulate a phone dial-in** and **Call number** (international numbers
+  only, with a `+`) add a phone participant to
   the call's fake LiveKit room (`telephony/phone.ts`): a SIP participant
   without a camera named by its masked number (`Phone +43 664 ••• ••18`),
   so the original tiles and participant list show it, and a guest with that
