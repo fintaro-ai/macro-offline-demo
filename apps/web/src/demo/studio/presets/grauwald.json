@@ -1,0 +1,210 @@
+{
+  "schema": "macro-demo-brandkit/1",
+  "id": "grauwald",
+  "name": "Grauwald Rechtsanwälte GmbH",
+  "appName": "Grauwald",
+  "claim": {
+    "de": "Wirtschaftsrecht in klarer Sprache – aus Wien.",
+    "en": "Business law in plain language – from Vienna."
+  },
+  "status": "approved",
+  "source": {
+    "kind": "preset",
+    "notes": [
+      "Fictional example brand; its mark is drawn in scripts/company-logos.ts."
+    ]
+  },
+  "logos": {
+    "wordmark": {
+      "wordmark": {
+        "text": "GRAUWALD",
+        "fontFamily": "Libre Baskerville",
+        "weight": 700,
+        "letterSpacing": 0.08,
+        "case": "upper"
+      }
+    },
+    "icon": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M4 22 L32 5 L60 22 Z\" fill=\"#6b1f33\"/><rect x=\"6\" y=\"25\" width=\"52\" height=\"5\" fill=\"#6b1f33\"/><rect x=\"11\" y=\"33\" width=\"8\" height=\"17\" fill=\"#6b1f33\"/><rect x=\"28\" y=\"33\" width=\"8\" height=\"17\" fill=\"#6b1f33\"/><rect x=\"45\" y=\"33\" width=\"8\" height=\"17\" fill=\"#6b1f33\"/><rect x=\"4\" y=\"53\" width=\"56\" height=\"6\" fill=\"#6b1f33\"/><circle cx=\"32\" cy=\"16\" r=\"3.4\" fill=\"#b8924a\"/></svg>",
+      "width": 64,
+      "height": 64
+    },
+    "mono": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><mask id=\"grauwald-mono\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"black\"/><path d=\"M4 22 L32 5 L60 22 Z\" fill=\"white\"/><rect x=\"6\" y=\"25\" width=\"52\" height=\"5\" fill=\"white\"/><rect x=\"11\" y=\"33\" width=\"8\" height=\"17\" fill=\"white\"/><rect x=\"28\" y=\"33\" width=\"8\" height=\"17\" fill=\"white\"/><rect x=\"45\" y=\"33\" width=\"8\" height=\"17\" fill=\"white\"/><rect x=\"4\" y=\"53\" width=\"56\" height=\"6\" fill=\"white\"/><circle cx=\"32\" cy=\"16\" r=\"3.4\" fill=\"black\"/></mask></defs><rect width=\"64\" height=\"64\" fill=\"currentColor\" mask=\"url(#grauwald-mono)\"/></svg>",
+      "width": 64,
+      "height": 64
+    },
+    "favicon": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><path d=\"M4 22 L32 5 L60 22 Z\" fill=\"#6b1f33\"/><rect x=\"6\" y=\"25\" width=\"52\" height=\"5\" fill=\"#6b1f33\"/><rect x=\"11\" y=\"33\" width=\"8\" height=\"17\" fill=\"#6b1f33\"/><rect x=\"28\" y=\"33\" width=\"8\" height=\"17\" fill=\"#6b1f33\"/><rect x=\"45\" y=\"33\" width=\"8\" height=\"17\" fill=\"#6b1f33\"/><rect x=\"4\" y=\"53\" width=\"56\" height=\"6\" fill=\"#6b1f33\"/><circle cx=\"32\" cy=\"16\" r=\"3.4\" fill=\"#b8924a\"/></svg>",
+      "width": 64,
+      "height": 64
+    },
+    "appIcon192": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><mask id=\"grauwald-app\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"black\"/><path d=\"M4 22 L32 5 L60 22 Z\" fill=\"white\"/><rect x=\"6\" y=\"25\" width=\"52\" height=\"5\" fill=\"white\"/><rect x=\"11\" y=\"33\" width=\"8\" height=\"17\" fill=\"white\"/><rect x=\"28\" y=\"33\" width=\"8\" height=\"17\" fill=\"white\"/><rect x=\"45\" y=\"33\" width=\"8\" height=\"17\" fill=\"white\"/><rect x=\"4\" y=\"53\" width=\"56\" height=\"6\" fill=\"white\"/><circle cx=\"32\" cy=\"16\" r=\"3.4\" fill=\"black\"/></mask></defs><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#6b1f33\"/><g transform=\"translate(12 12) scale(0.625)\"><rect width=\"64\" height=\"64\" fill=\"#ffffff\" mask=\"url(#grauwald-app)\"/></g></svg>",
+      "width": 192,
+      "height": 192
+    },
+    "appIcon512": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><mask id=\"grauwald-app\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"black\"/><path d=\"M4 22 L32 5 L60 22 Z\" fill=\"white\"/><rect x=\"6\" y=\"25\" width=\"52\" height=\"5\" fill=\"white\"/><rect x=\"11\" y=\"33\" width=\"8\" height=\"17\" fill=\"white\"/><rect x=\"28\" y=\"33\" width=\"8\" height=\"17\" fill=\"white\"/><rect x=\"45\" y=\"33\" width=\"8\" height=\"17\" fill=\"white\"/><rect x=\"4\" y=\"53\" width=\"56\" height=\"6\" fill=\"white\"/><circle cx=\"32\" cy=\"16\" r=\"3.4\" fill=\"black\"/></mask></defs><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#6b1f33\"/><g transform=\"translate(12 12) scale(0.625)\"><rect width=\"64\" height=\"64\" fill=\"#ffffff\" mask=\"url(#grauwald-app)\"/></g></svg>",
+      "width": 512,
+      "height": 512
+    }
+  },
+  "colors": {
+    "primary": "#6b1f33",
+    "secondary": "#36455a",
+    "accent": "#b8924a",
+    "neutral": "#5f5a57",
+    "scales": {
+      "primary": {
+        "50": "#fef2f4",
+        "100": "#fde2e6",
+        "200": "#fbcbd2",
+        "300": "#f5a8b4",
+        "400": "#e77a90",
+        "500": "#d45674",
+        "600": "#bb3b5d",
+        "700": "#a32d4e",
+        "800": "#862540",
+        "900": "#6b1f33",
+        "950": "#491321"
+      },
+      "neutral": {
+        "50": "#fcf9f8",
+        "100": "#f7f3f1",
+        "200": "#e9e4e1",
+        "300": "#d8d3d0",
+        "400": "#a5a09c",
+        "500": "#77726f",
+        "600": "#5f5a57",
+        "700": "#443f3c",
+        "800": "#292523",
+        "900": "#1a1614",
+        "950": "#0c0908"
+      },
+      "secondary": {
+        "50": "#f3f6f9",
+        "100": "#e5eaf1",
+        "200": "#d0dae7",
+        "300": "#b2c2d7",
+        "400": "#8da3c1",
+        "500": "#7089ac",
+        "600": "#597295",
+        "700": "#4a6181",
+        "800": "#3d4f69",
+        "900": "#36455a",
+        "950": "#1f2a39"
+      },
+      "accent": {
+        "50": "#f9f5ee",
+        "100": "#f1e9da",
+        "200": "#e7d7bb",
+        "300": "#d7bc8d",
+        "400": "#b8924a",
+        "500": "#ab7f1c",
+        "600": "#916800",
+        "700": "#7c5900",
+        "800": "#664800",
+        "900": "#573d00",
+        "950": "#382600"
+      }
+    }
+  },
+  "typography": {
+    "heading": {
+      "family": "Libre Baskerville",
+      "source": "bundled",
+      "fileIds": [
+        "libre-baskerville"
+      ],
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ],
+      "fallback": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, serif"
+    },
+    "body": {
+      "family": "Lato",
+      "source": "bundled",
+      "fileIds": [
+        "lato"
+      ],
+      "weights": [
+        300,
+        400,
+        700,
+        900
+      ],
+      "fallback": "-apple-system, BlinkMacSystemFont, Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+    },
+    "mono": {
+      "family": "IBM Plex Mono",
+      "source": "bundled",
+      "fileIds": [
+        "ibm-plex-mono"
+      ],
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ],
+      "fallback": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace"
+    },
+    "baseSize": 14,
+    "headingWeight": 700,
+    "bodyWeight": 400
+  },
+  "shape": {
+    "radius": 2,
+    "density": "default",
+    "borderWidth": 1,
+    "shadow": "none",
+    "controls": "square",
+    "primaryButton": "brand"
+  },
+  "createdAt": "2026-11-29T00:00:00.000Z",
+  "updatedAt": "2026-12-07T18:00:00.000Z",
+  "themes": {
+    "light": {
+      "background": "#f7f5f4",
+      "surface": "#fcfbfa",
+      "surfaceRaised": "#ffffff",
+      "border": "#e2dfdd",
+      "text": "#191513",
+      "textMuted": "#5e5a58",
+      "textInverse": "#ffffff",
+      "primary": "#6b1f33",
+      "onPrimary": "#ffffff",
+      "accent": "#ae8840",
+      "onAccent": "#000000",
+      "link": "#6b1f33",
+      "focus": "#6b1f33",
+      "selection": "#6b1f3324",
+      "success": "#3f9c58",
+      "warning": "#c47f1a",
+      "danger": "#c45c56"
+    },
+    "dark": {
+      "background": "#100e0d",
+      "surface": "#171413",
+      "surfaceRaised": "#201e1c",
+      "border": "#343231",
+      "text": "#f4f3f2",
+      "textMuted": "#afadac",
+      "textInverse": "#100e0d",
+      "primary": "#b8924a",
+      "onPrimary": "#000000",
+      "accent": "#b8924a",
+      "onAccent": "#000000",
+      "link": "#b8924a",
+      "focus": "#b8924a",
+      "selection": "#b8924a3d",
+      "success": "#67c27c",
+      "warning": "#f4ad53",
+      "danger": "#e67a73"
+    }
+  }
+}

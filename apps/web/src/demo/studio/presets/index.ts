@@ -9,7 +9,7 @@
 import { readKit } from '../engine/schema';
 import type { BrandKit } from '../engine/types';
 
-export type PresetGroup = 'kira' | 'brands' | 'demoCompanies';
+export type PresetGroup = 'kira' | 'brands' | 'demoCompanies' | 'examples';
 
 /**
  * Presets in gallery order. `kira`: the official Kira Secure Suite kit (from
@@ -18,6 +18,8 @@ export type PresetGroup = 'kira' | 'brands' | 'demoCompanies';
  * `brands`: the official Fintaro kit (from its brand kit), the fintaro.ai
  * website import and the website imports of other real companies.
  * `demoCompanies`: the fictional companies of the demo world.
+ * `examples`: fictional example brands from other industries (law firm,
+ * clinic, joinery, payments, hotel, architecture), not in the demo data.
  */
 export const PRESET_GROUPS: Readonly<Record<PresetGroup, readonly string[]>> = {
   kira: ['kira', 'kira-editorial', 'kira-sculptural', 'kira-bento'],
@@ -29,6 +31,14 @@ export const PRESET_GROUPS: Readonly<Record<PresetGroup, readonly string[]>> = {
     'feldkirch',
     'hofmann',
     'steinbauer',
+  ],
+  examples: [
+    'grauwald',
+    'auenfeld',
+    'fichtenried',
+    'brueckwerk',
+    'mirensee',
+    'hangweg',
   ],
 };
 

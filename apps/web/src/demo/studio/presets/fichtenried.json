@@ -1,0 +1,216 @@
+{
+  "schema": "macro-demo-brandkit/1",
+  "id": "fichtenried",
+  "name": "Tischlerei Fichtenried GmbH",
+  "appName": "Fichtenried",
+  "claim": {
+    "de": "Massivholzmöbel nach Maß aus dem Bregenzerwald.",
+    "en": "Made-to-measure solid wood furniture from the Bregenz Forest."
+  },
+  "status": "approved",
+  "source": {
+    "kind": "preset",
+    "notes": [
+      "Fictional example brand; its mark is drawn in scripts/company-logos.ts."
+    ]
+  },
+  "logos": {
+    "wordmark": {
+      "wordmark": {
+        "text": "Fichtenried",
+        "fontFamily": "Roboto Slab Variable",
+        "weight": 700,
+        "case": "as-is"
+      }
+    },
+    "icon": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"29\" fill=\"#2f5d3a\"/><circle cx=\"31\" cy=\"33\" r=\"22.5\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.2\"/><path d=\"M30 15 L39 29 H34.5 L41 40 H32.5 V47 H27.5 V40 H19 L25.5 29 H21 Z\" fill=\"#c27c2c\"/></svg>",
+      "width": 64,
+      "height": 64
+    },
+    "mono": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><mask id=\"fichtenried-mono\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"black\"/><circle cx=\"32\" cy=\"32\" r=\"29\" fill=\"white\"/><circle cx=\"31\" cy=\"33\" r=\"22.5\" fill=\"none\" stroke=\"black\" stroke-width=\"2.2\"/><path d=\"M30 15 L39 29 H34.5 L41 40 H32.5 V47 H27.5 V40 H19 L25.5 29 H21 Z\" fill=\"black\"/></mask></defs><rect width=\"64\" height=\"64\" fill=\"currentColor\" mask=\"url(#fichtenried-mono)\"/></svg>",
+      "width": 64,
+      "height": 64
+    },
+    "favicon": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"29\" fill=\"#2f5d3a\"/><circle cx=\"31\" cy=\"33\" r=\"22.5\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.2\"/><path d=\"M30 15 L39 29 H34.5 L41 40 H32.5 V47 H27.5 V40 H19 L25.5 29 H21 Z\" fill=\"#c27c2c\"/></svg>",
+      "width": 64,
+      "height": 64
+    },
+    "appIcon192": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><mask id=\"fichtenried-app\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"black\"/><circle cx=\"32\" cy=\"32\" r=\"29\" fill=\"white\"/><circle cx=\"31\" cy=\"33\" r=\"22.5\" fill=\"none\" stroke=\"black\" stroke-width=\"2.2\"/><path d=\"M30 15 L39 29 H34.5 L41 40 H32.5 V47 H27.5 V40 H19 L25.5 29 H21 Z\" fill=\"black\"/></mask></defs><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#2f5d3a\"/><g transform=\"translate(12 12) scale(0.625)\"><rect width=\"64\" height=\"64\" fill=\"#ffffff\" mask=\"url(#fichtenried-app)\"/></g></svg>",
+      "width": 192,
+      "height": 192
+    },
+    "appIcon512": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><mask id=\"fichtenried-app\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"black\"/><circle cx=\"32\" cy=\"32\" r=\"29\" fill=\"white\"/><circle cx=\"31\" cy=\"33\" r=\"22.5\" fill=\"none\" stroke=\"black\" stroke-width=\"2.2\"/><path d=\"M30 15 L39 29 H34.5 L41 40 H32.5 V47 H27.5 V40 H19 L25.5 29 H21 Z\" fill=\"black\"/></mask></defs><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#2f5d3a\"/><g transform=\"translate(12 12) scale(0.625)\"><rect width=\"64\" height=\"64\" fill=\"#ffffff\" mask=\"url(#fichtenried-app)\"/></g></svg>",
+      "width": 512,
+      "height": 512
+    }
+  },
+  "colors": {
+    "primary": "#2f5d3a",
+    "secondary": "#7a5230",
+    "accent": "#c27c2c",
+    "neutral": "#646b5f",
+    "scales": {
+      "primary": {
+        "50": "#f2f7f3",
+        "100": "#e2ede4",
+        "200": "#cbe0ce",
+        "300": "#a8cbae",
+        "400": "#7daf87",
+        "500": "#5c9769",
+        "600": "#438052",
+        "700": "#366e44",
+        "800": "#2f5d3a",
+        "900": "#274c30",
+        "950": "#16301c"
+      },
+      "neutral": {
+        "50": "#f8fcf5",
+        "100": "#f1f6ee",
+        "200": "#e1e8dd",
+        "300": "#d0d7cb",
+        "400": "#9ca497",
+        "500": "#646b5f",
+        "600": "#4e5549",
+        "700": "#3c4237",
+        "800": "#23281f",
+        "900": "#141910",
+        "950": "#080c05"
+      },
+      "secondary": {
+        "50": "#f9f5f1",
+        "100": "#f1e8e1",
+        "200": "#e7d6c8",
+        "300": "#d6baa5",
+        "400": "#bf9879",
+        "500": "#a97c58",
+        "600": "#916541",
+        "700": "#7a5230",
+        "800": "#67462a",
+        "900": "#563c26",
+        "950": "#372515"
+      },
+      "accent": {
+        "50": "#fbf4ee",
+        "100": "#f5e7da",
+        "200": "#eed4bb",
+        "300": "#e2b78f",
+        "400": "#cf9255",
+        "500": "#c27c2c",
+        "600": "#a05f00",
+        "700": "#895000",
+        "800": "#714100",
+        "900": "#603700",
+        "950": "#3e2200"
+      }
+    }
+  },
+  "typography": {
+    "heading": {
+      "family": "Roboto Slab Variable",
+      "source": "bundled",
+      "fileIds": [
+        "roboto-slab"
+      ],
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "fallback": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, serif"
+    },
+    "body": {
+      "family": "Lato",
+      "source": "bundled",
+      "fileIds": [
+        "lato"
+      ],
+      "weights": [
+        300,
+        400,
+        700,
+        900
+      ],
+      "fallback": "-apple-system, BlinkMacSystemFont, Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+    },
+    "mono": {
+      "family": "Roboto Mono Variable",
+      "source": "bundled",
+      "fileIds": [
+        "roboto-mono"
+      ],
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700
+      ],
+      "fallback": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace"
+    },
+    "baseSize": 14,
+    "headingWeight": 700,
+    "bodyWeight": 400
+  },
+  "shape": {
+    "radius": 4,
+    "density": "default",
+    "shadow": "none",
+    "controls": "rounded",
+    "primaryButton": "brand"
+  },
+  "createdAt": "2026-11-29T00:00:00.000Z",
+  "updatedAt": "2026-12-07T18:00:00.000Z",
+  "themes": {
+    "light": {
+      "background": "#f4f7f2",
+      "surface": "#fafcf9",
+      "surfaceRaised": "#ffffff",
+      "border": "#dde1da",
+      "text": "#13180f",
+      "textMuted": "#575d54",
+      "textInverse": "#ffffff",
+      "primary": "#2f5d3a",
+      "onPrimary": "#ffffff",
+      "accent": "#c27c2c",
+      "onAccent": "#000000",
+      "link": "#2f5d3a",
+      "focus": "#2f5d3a",
+      "selection": "#2f5d3a24",
+      "success": "#4c9a5e",
+      "warning": "#be8234",
+      "danger": "#bd615b"
+    },
+    "dark": {
+      "background": "#0d0f0a",
+      "surface": "#131611",
+      "surfaceRaised": "#1c1f1a",
+      "border": "#31342f",
+      "text": "#f2f4f1",
+      "textMuted": "#acafaa",
+      "textInverse": "#0d0f0a",
+      "primary": "#45734f",
+      "onPrimary": "#ffffff",
+      "accent": "#c27c2c",
+      "onAccent": "#000000",
+      "link": "#61906a",
+      "focus": "#45734f",
+      "selection": "#45734f3d",
+      "success": "#71c082",
+      "warning": "#eeb064",
+      "danger": "#df8078"
+    }
+  }
+}

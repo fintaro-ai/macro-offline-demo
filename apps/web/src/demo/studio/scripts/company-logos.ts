@@ -108,6 +108,76 @@ const STEINBAUER: MarkShape = {
   monoAccent: 'cut',
 };
 
+// --- Example brands (one per industry, not in the demo world's data) --------
+
+// Grauwald Rechtsanwälte: a portico with three columns and a seal in the gable.
+const GRAUWALD: MarkShape = {
+  body: [
+    '<path d="M4 22 L32 5 L60 22 Z" fill="{primary}"/>',
+    '<rect x="6" y="25" width="52" height="5" fill="{primary}"/>',
+    '<rect x="11" y="33" width="8" height="17" fill="{primary}"/>',
+    '<rect x="28" y="33" width="8" height="17" fill="{primary}"/>',
+    '<rect x="45" y="33" width="8" height="17" fill="{primary}"/>',
+    '<rect x="4" y="53" width="56" height="6" fill="{primary}"/>',
+    '<circle cx="32" cy="16" r="3.4" fill="{accent}"/>',
+  ].join(''),
+  monoAccent: 'cut',
+};
+
+// Praxisklinik Auenfeld: a rounded cross with a meadow leaf at its centre.
+const AUENFELD: MarkShape = {
+  body: [
+    '<rect x="22" y="4" width="20" height="56" rx="7" fill="{primary}"/>',
+    '<rect x="4" y="22" width="56" height="20" rx="7" fill="{primary}"/>',
+    '<path d="M23 41 C23 30 30 23 41 23 C41 34 34 41 23 41 Z" fill="{accent}"/>',
+    '<path d="M25.5 38.5 L36 28" fill="none" stroke="{paper}" stroke-width="1.6" stroke-linecap="round"/>',
+  ].join(''),
+  monoAccent: 'cut',
+};
+
+// Tischlerei Fichtenried: a log's end grain, one growth ring and a fir.
+const FICHTENRIED: MarkShape = {
+  body: [
+    '<circle cx="32" cy="32" r="29" fill="{primary}"/>',
+    '<circle cx="31" cy="33" r="22.5" fill="none" stroke="{paper}" stroke-width="2.2"/>',
+    '<path d="M30 15 L39 29 H34.5 L41 40 H32.5 V47 H27.5 V40 H19 L25.5 29 H21 Z" fill="{accent}"/>',
+  ].join(''),
+  monoAccent: 'cut',
+};
+
+// Brückwerk Pay: an arch bridge on a rounded tile, a coin rising above it.
+const BRUECKWERK: MarkShape = {
+  body: [
+    '<rect x="4" y="4" width="56" height="56" rx="16" fill="{primary}"/>',
+    '<path d="M13 44 C17 27 47 27 51 44" fill="none" stroke="{paper}" stroke-width="5" stroke-linecap="round"/>',
+    '<path d="M10 44 H54" fill="none" stroke="{paper}" stroke-width="4" stroke-linecap="round"/>',
+    '<path d="M22 37 V44 M32 32.5 V44 M42 37 V44" fill="none" stroke="{paper}" stroke-width="2.4"/>',
+    '<circle cx="32" cy="17" r="5" fill="{accent}"/>',
+  ].join(''),
+  monoAccent: 'cut',
+};
+
+// Hotel Mirensee: the sun on the lake's horizon and its reflection.
+const MIRENSEE: MarkShape = {
+  body: [
+    '<circle cx="32" cy="32" r="29" fill="{primary}"/>',
+    '<path d="M17 33 A15 15 0 0 1 47 33 Z" fill="{accent}"/>',
+    '<path d="M14 39 H50 M20 45.5 H44 M26 52 H38" fill="none" stroke="{paper}" stroke-width="3" stroke-linecap="round"/>',
+  ].join(''),
+  monoAccent: 'cut',
+};
+
+// Hangweg Architekten: three houses stepping up a slope, the path across them.
+const HANGWEG: MarkShape = {
+  body: [
+    '<path d="M5 59 V42 L13.5 35 L22 42 V59 Z" fill="{primary}"/>',
+    '<path d="M24 59 V30 L32.5 22 L41 30 V59 Z" fill="{primary}"/>',
+    '<path d="M43 59 V16 L51 9 L59 16 V59 Z" fill="{primary}"/>',
+    '<path d="M5 55 L59 21" fill="none" stroke="{accent}" stroke-width="3.5"/>',
+  ].join(''),
+  monoAccent: 'cut',
+};
+
 export const COMPANY_MARKS = {
   alpenblick: ALPENBLICK,
   donautal: DONAUTAL,
@@ -115,6 +185,12 @@ export const COMPANY_MARKS = {
   feldkirch: FELDKIRCH,
   hofmann: HOFMANN,
   steinbauer: STEINBAUER,
+  grauwald: GRAUWALD,
+  auenfeld: AUENFELD,
+  fichtenried: FICHTENRIED,
+  brueckwerk: BRUECKWERK,
+  mirensee: MIRENSEE,
+  hangweg: HANGWEG,
 } satisfies Record<string, MarkShape>;
 
 export type CompanyMark = keyof typeof COMPANY_MARKS;

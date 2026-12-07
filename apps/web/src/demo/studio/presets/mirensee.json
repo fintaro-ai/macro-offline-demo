@@ -1,0 +1,221 @@
+{
+  "schema": "macro-demo-brandkit/1",
+  "id": "mirensee",
+  "name": "Hotel Mirensee",
+  "appName": "Hotel Mirensee",
+  "claim": {
+    "de": "Ankommen am See – Ihr Hotel im Salzkammergut.",
+    "en": "Arrive by the lake – your hotel in the Salzkammergut."
+  },
+  "status": "approved",
+  "source": {
+    "kind": "preset",
+    "notes": [
+      "Fictional example brand; its mark is drawn in scripts/company-logos.ts."
+    ]
+  },
+  "logos": {
+    "wordmark": {
+      "wordmark": {
+        "text": "MIRENSEE",
+        "fontFamily": "Newsreader",
+        "weight": 500,
+        "letterSpacing": 0.14,
+        "case": "upper"
+      }
+    },
+    "icon": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"29\" fill=\"#5b2a5e\"/><path d=\"M17 33 A15 15 0 0 1 47 33 Z\" fill=\"#d4a24c\"/><path d=\"M14 39 H50 M20 45.5 H44 M26 52 H38\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+      "width": 64,
+      "height": 64
+    },
+    "mono": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><mask id=\"mirensee-mono\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"black\"/><circle cx=\"32\" cy=\"32\" r=\"29\" fill=\"white\"/><path d=\"M17 33 A15 15 0 0 1 47 33 Z\" fill=\"black\"/><path d=\"M14 39 H50 M20 45.5 H44 M26 52 H38\" fill=\"none\" stroke=\"black\" stroke-width=\"3\" stroke-linecap=\"round\"/></mask></defs><rect width=\"64\" height=\"64\" fill=\"currentColor\" mask=\"url(#mirensee-mono)\"/></svg>",
+      "width": 64,
+      "height": 64
+    },
+    "favicon": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"29\" fill=\"#5b2a5e\"/><path d=\"M17 33 A15 15 0 0 1 47 33 Z\" fill=\"#d4a24c\"/><path d=\"M14 39 H50 M20 45.5 H44 M26 52 H38\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+      "width": 64,
+      "height": 64
+    },
+    "appIcon192": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><mask id=\"mirensee-app\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"black\"/><circle cx=\"32\" cy=\"32\" r=\"29\" fill=\"white\"/><path d=\"M17 33 A15 15 0 0 1 47 33 Z\" fill=\"black\"/><path d=\"M14 39 H50 M20 45.5 H44 M26 52 H38\" fill=\"none\" stroke=\"black\" stroke-width=\"3\" stroke-linecap=\"round\"/></mask></defs><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#5b2a5e\"/><g transform=\"translate(12 12) scale(0.625)\"><rect width=\"64\" height=\"64\" fill=\"#ffffff\" mask=\"url(#mirensee-app)\"/></g></svg>",
+      "width": 192,
+      "height": 192
+    },
+    "appIcon512": {
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\"><defs><mask id=\"mirensee-app\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"64\" height=\"64\"><rect width=\"64\" height=\"64\" fill=\"black\"/><circle cx=\"32\" cy=\"32\" r=\"29\" fill=\"white\"/><path d=\"M17 33 A15 15 0 0 1 47 33 Z\" fill=\"black\"/><path d=\"M14 39 H50 M20 45.5 H44 M26 52 H38\" fill=\"none\" stroke=\"black\" stroke-width=\"3\" stroke-linecap=\"round\"/></mask></defs><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#5b2a5e\"/><g transform=\"translate(12 12) scale(0.625)\"><rect width=\"64\" height=\"64\" fill=\"#ffffff\" mask=\"url(#mirensee-app)\"/></g></svg>",
+      "width": 512,
+      "height": 512
+    }
+  },
+  "colors": {
+    "primary": "#5b2a5e",
+    "secondary": "#2f5f74",
+    "accent": "#d4a24c",
+    "neutral": "#69606b",
+    "scales": {
+      "primary": {
+        "50": "#faf3fa",
+        "100": "#f4e4f4",
+        "200": "#ecceed",
+        "300": "#deade0",
+        "400": "#c984cc",
+        "500": "#b463b8",
+        "600": "#9c4aa1",
+        "700": "#883c8c",
+        "800": "#6f3173",
+        "900": "#5b2a5e",
+        "950": "#3c193e"
+      },
+      "neutral": {
+        "50": "#fdf8fe",
+        "100": "#f8f2f9",
+        "200": "#eae2ec",
+        "300": "#dad1dc",
+        "400": "#a79da9",
+        "500": "#69606b",
+        "600": "#574f59",
+        "700": "#453d47",
+        "800": "#2b232c",
+        "900": "#1b141c",
+        "950": "#0d080f"
+      },
+      "secondary": {
+        "50": "#f2f6f8",
+        "100": "#e2ecf0",
+        "200": "#cbdce5",
+        "300": "#a9c5d4",
+        "400": "#7ea8bc",
+        "500": "#5d8fa6",
+        "600": "#44788f",
+        "700": "#2f5f74",
+        "800": "#2d5465",
+        "900": "#284755",
+        "950": "#172d36"
+      },
+      "accent": {
+        "50": "#faf5ed",
+        "100": "#f4e8d7",
+        "200": "#ebd6b5",
+        "300": "#ddbb84",
+        "400": "#d4a24c",
+        "500": "#b17c00",
+        "600": "#946700",
+        "700": "#7e5800",
+        "800": "#684700",
+        "900": "#583c00",
+        "950": "#392500"
+      }
+    }
+  },
+  "typography": {
+    "heading": {
+      "family": "Newsreader",
+      "source": "bundled",
+      "fileIds": [
+        "newsreader"
+      ],
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "fallback": "ui-serif, Georgia, Cambria, \"Times New Roman\", Times, serif"
+    },
+    "body": {
+      "family": "DM Sans",
+      "source": "bundled",
+      "fileIds": [
+        "dm-sans"
+      ],
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900,
+        1000
+      ],
+      "fallback": "-apple-system, BlinkMacSystemFont, Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+    },
+    "mono": {
+      "family": "Roboto Mono Variable",
+      "source": "bundled",
+      "fileIds": [
+        "roboto-mono"
+      ],
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700
+      ],
+      "fallback": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace"
+    },
+    "baseSize": 14,
+    "headingWeight": 600,
+    "bodyWeight": 400
+  },
+  "shape": {
+    "radius": 8,
+    "density": "comfortable",
+    "shadow": "soft",
+    "controls": "rounded",
+    "primaryButton": "brand"
+  },
+  "createdAt": "2026-11-29T00:00:00.000Z",
+  "updatedAt": "2026-12-07T18:00:00.000Z",
+  "themes": {
+    "light": {
+      "background": "#f8f4f9",
+      "surface": "#fcfafd",
+      "surfaceRaised": "#ffffff",
+      "border": "#e3dde4",
+      "text": "#1a131c",
+      "textMuted": "#5f5860",
+      "textInverse": "#ffffff",
+      "primary": "#5b2a5e",
+      "onPrimary": "#ffffff",
+      "accent": "#b6852b",
+      "onAccent": "#000000",
+      "link": "#5b2a5e",
+      "focus": "#5b2a5e",
+      "selection": "#5b2a5e24",
+      "success": "#429c59",
+      "warning": "#c3801f",
+      "danger": "#c25d57"
+    },
+    "dark": {
+      "background": "#110d11",
+      "surface": "#171318",
+      "surfaceRaised": "#201d21",
+      "border": "#353136",
+      "text": "#f5f2f5",
+      "textMuted": "#b0acb1",
+      "textInverse": "#110d11",
+      "primary": "#d4a24c",
+      "onPrimary": "#000000",
+      "accent": "#d4a24c",
+      "onAccent": "#000000",
+      "link": "#d4a24c",
+      "focus": "#d4a24c",
+      "selection": "#d4a24c3d",
+      "success": "#69c27d",
+      "warning": "#f3ae56",
+      "danger": "#e57b74"
+    }
+  }
+}

@@ -220,6 +220,56 @@ describe('bundled presets', () => {
     expect(new Set(drafts.map((kit) => kit.shape.controls)).size).toBe(3);
   });
 
+  it('adds six fictional example brands, each with its own drawn mark', () => {
+    const examples = PRESET_GROUPS.examples.map((id) => {
+      const kit = KITS.find((candidate) => candidate.id === id);
+      if (!kit) throw new Error(`example brand ${id} is missing`);
+      return kit;
+    });
+    expect(examples).toHaveLength(6);
+    // Not mixed into the demo world's companies.
+    for (const id of PRESET_GROUPS.examples) {
+      expect(PRESET_GROUPS.demoCompanies).not.toContain(id);
+    }
+
+    for (const kit of examples) {
+      expect(kit.status, kit.id).toBe('approved');
+      expect(kit.appName, kit.id).toBeTruthy();
+      expect(kit.claim?.de, kit.id).toBeTruthy();
+      expect(kit.claim?.en, kit.id).toBeTruthy();
+      expect(kit.source?.notes?.join(' '), kit.id).toContain(
+        'Fictional example brand'
+      );
+      expect(kit.shape.primaryButton, kit.id).toBe('brand');
+      // A text wordmark in the heading face, and a mark drawn as inline SVG
+      // in the brand colours, one colour and as an app icon.
+      expect(kit.logos.wordmark?.wordmark?.fontFamily, kit.id).toBe(
+        kit.typography.heading.family
+      );
+      for (const slot of [
+        'icon',
+        'mono',
+        'favicon',
+        'appIcon192',
+        'appIcon512',
+      ] as const) {
+        const svg = kit.logos[slot]?.svg ?? '';
+        expect(svg, `${kit.id} ${slot}`).toMatch(
+          /^<svg [^>]*viewBox="0 0 64 64"/
+        );
+        expect(svg, `${kit.id} ${slot}`).not.toMatch(/<(?:image|text|use)\b/);
+      }
+      expect(kit.logos.icon?.svg, kit.id).toContain(kit.colors.primary);
+      expect(kit.logos.mono?.svg, kit.id).toContain('currentColor');
+    }
+
+    // Six different trades: no two share their brand colour or heading face.
+    expect(new Set(examples.map((kit) => kit.colors.primary)).size).toBe(6);
+    expect(
+      new Set(examples.map((kit) => kit.typography.heading.family)).size
+    ).toBe(6);
+  });
+
   describe.each([
     ['kira', 'Wix Madefor Display', 'Instrument Sans'],
     ['fintaro-workspace', 'Plus Jakarta Sans', 'Plus Jakarta Sans'],

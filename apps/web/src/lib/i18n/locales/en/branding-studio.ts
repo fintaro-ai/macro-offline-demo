@@ -93,6 +93,9 @@ export default {
   galleryOriginal: 'Original',
   galleryBrands: 'Brands',
   galleryCompanies: 'Demo companies',
+  galleryExamples: 'Example brands',
+  galleryExamplesHint:
+    'Fictional businesses from other industries: a law firm, a clinic, a joinery, a payments company, a hotel and an architecture office.',
   galleryCustom: 'Your brands',
   galleryCustomEmpty: 'Brands you create, import or duplicate appear here.',
   galleryThemes: 'App themes',

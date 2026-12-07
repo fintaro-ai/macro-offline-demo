@@ -7,9 +7,9 @@
 //   from git at a pinned commit (`KIRA_SOURCE`, `FINTARO_SOURCE`): tokens,
 //   logo files and fonts as the brand defines them. Without a checkout the
 //   kits already in `presets/` are kept as they are.
-// - Designs the outdated Kira drafts and the fictional DACH companies of the
-//   demo world, and lets the engine derive their colour scales and
-//   light/dark themes (`completeKit`).
+// - Designs the outdated Kira drafts, the fictional DACH companies of the
+//   demo world and the example brands by industry, and lets the engine
+//   derive their colour scales and light/dark themes (`completeKit`).
 // - Applies the review fixes, in place, to the website imports in `presets/`
 //   (fintaro.ai, servas.ai, macro.com). Refresh one with
 //   `bun apps/web/src/demo/studio/scripts/brand-from-url.ts https://servas.ai --id servas --out apps/web/src/demo/studio/presets/servas.json`
@@ -68,6 +68,9 @@ const BRANDS_CREATED_AT = '2026-12-06T00:00:00.000Z';
 const BRANDS_BUILT_AT = '2026-12-07T00:00:00.000Z';
 // The Kira kit and drafts changed again: renamed to Kira Secure Suite.
 const KIRA_RENAMED_AT = '2026-12-07T16:00:00.000Z';
+
+// The example brands by industry were added.
+const EXAMPLES_ADDED_AT = '2026-12-07T18:00:00.000Z';
 
 /** Kira's product and kit name. */
 const KIRA_NAME = 'Kira Secure Suite';
@@ -748,7 +751,14 @@ type Company = {
   shape: BrandKit['shape'];
 };
 
-function companyDesign(company: Company): Design {
+const DEMO_WORLD_NOTE = 'Fictional company of the demo world.';
+const EXAMPLE_NOTE =
+  'Fictional example brand; its mark is drawn in scripts/company-logos.ts.';
+
+function companyDesign(
+  company: Company,
+  options: { note: string; updatedAt?: string } = { note: DEMO_WORLD_NOTE }
+): Design {
   const markColors = {
     primary: company.colors.primary,
     accent: company.colors.accent,
@@ -777,7 +787,8 @@ function companyDesign(company: Company): Design {
       appIcon192: { svg: appIcon, width: 192, height: 192 },
       appIcon512: { svg: appIcon, width: 512, height: 512 },
     },
-    source: { kind: 'preset', notes: ['Fictional company of the demo world.'] },
+    source: { kind: 'preset', notes: [options.note] },
+    updatedAt: options.updatedAt,
   };
 }
 
@@ -967,6 +978,195 @@ const COMPANIES: Company[] = [
   },
 ];
 
+// --- Example brands by industry ----------------------------------------------
+// Invented DACH businesses that show what a kit looks like in other trades:
+// a law firm, a clinic, a joinery, a payments company, a hotel and an
+// architecture office. They have no records in the demo world's data; the
+// gallery lists them under their own heading (`PRESET_GROUPS.examples`).
+
+const EXAMPLE_COMPANIES: Company[] = [
+  {
+    id: 'grauwald',
+    mark: 'grauwald',
+    name: 'Grauwald Rechtsanwälte GmbH',
+    appName: 'Grauwald',
+    claim: {
+      de: 'Wirtschaftsrecht in klarer Sprache – aus Wien.',
+      en: 'Business law in plain language – from Vienna.',
+    },
+    colors: {
+      primary: '#6b1f33',
+      secondary: '#36455a',
+      accent: '#b8924a',
+      neutral: '#5f5a57',
+    },
+    fonts: {
+      heading: 'libre-baskerville',
+      body: 'lato',
+      mono: 'ibm-plex-mono',
+    },
+    headingWeight: 700,
+    wordmark: typeWordmark('GRAUWALD', 'libre-baskerville', 700, {
+      letterSpacing: 0.08,
+      case: 'upper',
+    }),
+    shape: {
+      radius: 2,
+      density: 'default',
+      borderWidth: 1,
+      shadow: 'none',
+      controls: 'square',
+      primaryButton: 'brand',
+    },
+  },
+  {
+    id: 'auenfeld',
+    mark: 'auenfeld',
+    name: 'Praxisklinik Auenfeld',
+    appName: 'Praxisklinik Auenfeld',
+    claim: {
+      de: 'Tageschirurgie und Physiotherapie in Graz – Termine online.',
+      en: 'Day surgery and physiotherapy in Graz – book online.',
+    },
+    colors: {
+      primary: '#0e7490',
+      secondary: '#4d7c0f',
+      accent: '#65a30d',
+      neutral: '#5b6b70',
+    },
+    fonts: { heading: 'figtree', body: 'open-sans', mono: 'roboto-mono' },
+    headingWeight: 700,
+    wordmark: typeWordmark('Auenfeld', 'figtree', 700, {
+      letterSpacing: -0.01,
+    }),
+    shape: {
+      radius: 12,
+      density: 'comfortable',
+      shadow: 'soft',
+      controls: 'pill',
+      primaryButton: 'brand',
+    },
+  },
+  {
+    id: 'fichtenried',
+    mark: 'fichtenried',
+    name: 'Tischlerei Fichtenried GmbH',
+    appName: 'Fichtenried',
+    claim: {
+      de: 'Massivholzmöbel nach Maß aus dem Bregenzerwald.',
+      en: 'Made-to-measure solid wood furniture from the Bregenz Forest.',
+    },
+    colors: {
+      primary: '#2f5d3a',
+      secondary: '#7a5230',
+      accent: '#c27c2c',
+      neutral: '#646b5f',
+    },
+    fonts: { heading: 'roboto-slab', body: 'lato', mono: 'roboto-mono' },
+    headingWeight: 700,
+    wordmark: typeWordmark('Fichtenried', 'roboto-slab', 700),
+    shape: {
+      radius: 4,
+      density: 'default',
+      shadow: 'none',
+      controls: 'rounded',
+      primaryButton: 'brand',
+    },
+  },
+  {
+    id: 'brueckwerk',
+    mark: 'brueckwerk',
+    name: 'Brückwerk Pay AG',
+    appName: 'Brückwerk Pay',
+    claim: {
+      de: 'Zahlungen und Rechnungen für KMU in der Schweiz, Deutschland und Österreich.',
+      en: 'Payments and invoicing for SMEs in Switzerland, Germany and Austria.',
+    },
+    colors: {
+      primary: '#a3195b',
+      secondary: '#1f2440',
+      accent: '#2ec4b6',
+      neutral: '#5d5a66',
+    },
+    fonts: {
+      heading: 'space-grotesk',
+      body: 'inter',
+      mono: 'jetbrains-mono',
+    },
+    headingWeight: 700,
+    wordmark: typeWordmark('brückwerk', 'space-grotesk', 700, {
+      letterSpacing: -0.02,
+      case: 'lower',
+    }),
+    shape: {
+      radius: 10,
+      density: 'default',
+      shadow: 'soft',
+      controls: 'pill',
+      primaryButton: 'brand',
+    },
+  },
+  {
+    id: 'mirensee',
+    mark: 'mirensee',
+    name: 'Hotel Mirensee',
+    appName: 'Hotel Mirensee',
+    claim: {
+      de: 'Ankommen am See – Ihr Hotel im Salzkammergut.',
+      en: 'Arrive by the lake – your hotel in the Salzkammergut.',
+    },
+    colors: {
+      primary: '#5b2a5e',
+      secondary: '#2f5f74',
+      accent: '#d4a24c',
+      neutral: '#69606b',
+    },
+    fonts: { heading: 'newsreader', body: 'dm-sans', mono: 'roboto-mono' },
+    headingWeight: 600,
+    wordmark: typeWordmark('MIRENSEE', 'newsreader', 500, {
+      letterSpacing: 0.14,
+      case: 'upper',
+    }),
+    shape: {
+      radius: 8,
+      density: 'comfortable',
+      shadow: 'soft',
+      controls: 'rounded',
+      primaryButton: 'brand',
+    },
+  },
+  {
+    id: 'hangweg',
+    mark: 'hangweg',
+    name: 'Hangweg Architekten ZT GmbH',
+    appName: 'Hangweg',
+    claim: {
+      de: 'Bauen am Hang – Wohnbau und Sanierung in Tirol.',
+      en: 'Building on the slope – housing and renovation in Tyrol.',
+    },
+    colors: {
+      primary: '#b3401f',
+      secondary: '#8a7f72',
+      accent: '#2e3a46',
+      neutral: '#64615e',
+    },
+    fonts: { heading: 'outfit', body: 'work-sans', mono: 'ibm-plex-mono' },
+    headingWeight: 600,
+    wordmark: typeWordmark('hangweg', 'outfit', 600, {
+      letterSpacing: 0.02,
+      case: 'lower',
+    }),
+    shape: {
+      radius: 0,
+      density: 'compact',
+      borderWidth: 1,
+      shadow: 'none',
+      controls: 'square',
+      primaryButton: 'brand',
+    },
+  },
+];
+
 // --- Website imports: review fixes -------------------------------------------
 
 /** The MACRO wordmark exactly as the app draws it (`MacroLogo.tsx`). */
@@ -1145,7 +1345,13 @@ function main(): void {
     KIRA_EDITORIAL,
     KIRA_SCULPTURAL,
     KIRA_BENTO,
-    ...COMPANIES.map(companyDesign),
+    ...COMPANIES.map((company) => companyDesign(company)),
+    ...EXAMPLE_COMPANIES.map((company) =>
+      companyDesign(company, {
+        note: EXAMPLE_NOTE,
+        updatedAt: EXAMPLES_ADDED_AT,
+      })
+    ),
   ].map(buildKit);
   for (const kit of designed) writePreset(kit);
 

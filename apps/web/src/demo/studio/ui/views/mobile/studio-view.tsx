@@ -82,6 +82,7 @@ export function StudioPhoneView() {
         .map((kit) => kit.id),
       ...PRESET_GROUPS.brands,
       ...PRESET_GROUPS.demoCompanies,
+      ...PRESET_GROUPS.examples,
     ];
     const listed = order
       .map((id) => ui.studio.kit(id))

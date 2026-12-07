@@ -22,6 +22,7 @@ is the coding-agent path that ships a kit with the build.
 | Official brand | The brand's own repository at a pinned commit, read with `git show` (`BrandSource`, `sourceReader`) | `kira`, `fintaro-workspace` |
 | Website import | `scripts/brand-from-url.ts`, then a review in `IMPORT_REVIEWS` | `fintaro-website`, `servas` |
 | Fictional demo company | Designed in `COMPANIES` with a mark from `scripts/company-logos.ts` | `alpenblick`, `steinbauer` |
+| Fictional example brand (another industry, not in the seed) | Designed in `EXAMPLE_COMPANIES`, mark from `scripts/company-logos.ts`, group `examples` | `grauwald`, `hangweg` |
 
 - Real brands use only their own verified files (repository logos, logos read
   from their website) or their name set as text. Never draw, trace or "improve"

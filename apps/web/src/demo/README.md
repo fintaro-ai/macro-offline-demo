@@ -156,7 +156,15 @@ periwinkle in light mode and black with the blue of navy's scale in dark mode.
 buttons at 4.5:1 in both modes. `fintaro-website` is a website import
 (`studio/scripts/brand-from-url.ts https://fintaro.ai`); the three
 `kira-editorial`/`-sculptural`/`-bento` kits are outdated drafts kept for
-comparison. The script also writes `studio/presets/revisions.ts`, each
+comparison. The script also designs the fictional companies: the demo world's
+(`COMPANIES`, gallery "Demo companies") and six example brands by industry
+(`EXAMPLE_COMPANIES`, gallery "Example brands", `PRESET_GROUPS.examples`): a
+law firm (`grauwald`), a clinic (`auenfeld`), a joinery (`fichtenried`), a
+payments company (`brueckwerk`), a hotel (`mirensee`) and an architecture
+office (`hangweg`). They have no records in the seed; each mark is drawn from
+plain shapes in `studio/scripts/company-logos.ts` (brand colours, one colour,
+app icon), the wordmark is set in the kit's bundled heading font, and the
+engine derives both themes. The script also writes `studio/presets/revisions.ts`, each
 preset's `updatedAt`: boot skips a stored snapshot of an older revision of a
 preset (the app starts as Macro until the studio applies the current kit),
 so a kit change never paints the old colours or name. Bump the kit's

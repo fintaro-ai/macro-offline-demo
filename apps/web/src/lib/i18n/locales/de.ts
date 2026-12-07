@@ -1476,6 +1476,9 @@ export default {
     galleryOriginal: 'Original',
     galleryBrands: 'Marken',
     galleryCompanies: 'Demo-Firmen',
+    galleryExamples: 'Beispielmarken',
+    galleryExamplesHint:
+      'Erfundene Betriebe aus anderen Branchen: eine Kanzlei, eine Klinik, eine Tischlerei, ein Zahlungsdienstleister, ein Hotel und ein Architekturbüro.',
     galleryCustom: 'Eigene Marken',
     galleryCustomEmpty:
       'Marken, die Sie erstellen, importieren oder duplizieren, erscheinen hier.',

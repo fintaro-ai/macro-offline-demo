@@ -154,6 +154,7 @@ const GROUP_LABELS: Record<PresetGroup, () => string> = {
   kira: () => t('brandingStudio.galleryKira'),
   brands: () => t('brandingStudio.galleryBrands'),
   demoCompanies: () => t('brandingStudio.galleryCompanies'),
+  examples: () => t('brandingStudio.galleryExamples'),
 };
 
 /** Presets, your own brands and every built-in app theme, one click from applied. */
@@ -257,6 +258,17 @@ export function GallerySection() {
         <StudioSection title={GROUP_LABELS.demoCompanies()}>
           <KitGrid>
             <For each={presetGroup('demoCompanies')}>
+              {(kit) => <GalleryKit kit={kit} />}
+            </For>
+          </KitGrid>
+        </StudioSection>
+
+        <StudioSection
+          title={GROUP_LABELS.examples()}
+          description={t('brandingStudio.galleryExamplesHint')}
+        >
+          <KitGrid>
+            <For each={presetGroup('examples')}>
               {(kit) => <GalleryKit kit={kit} />}
             </For>
           </KitGrid>

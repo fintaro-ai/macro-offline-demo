@@ -32,6 +32,7 @@ export function KitSwitcher() {
       { id: 'original', kits: kits().filter(isOriginalKit) },
       { id: 'brands', kits: byIds(PRESET_GROUPS.brands) },
       { id: 'companies', kits: byIds(PRESET_GROUPS.demoCompanies) },
+      { id: 'examples', kits: byIds(PRESET_GROUPS.examples) },
       {
         id: 'custom',
         kits: kits().filter(
