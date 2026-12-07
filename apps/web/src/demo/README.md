@@ -390,11 +390,14 @@ handlers answers unchanged and is recorded.
 - `scheduleDemoEvent(ms, fn)` (`runtime/timing.ts`) for scripted moments ("a
   colleague replied"); immediate under `?demo-fast`.
 - Mail answers (`handlers/email/scripted.ts`): a sent mail to a colleague or a
-  CRM contact of the world is answered in its thread 20 s after it went out
+  CRM contact of the world (read from the live `people` and `companies`
+  tables, so a guest the booking link added as a contact answers too) is
+  answered in its thread 20 s after it went out
   (`send.ts` calls `answerSentMail` when a send turns `SENT`), once per thread,
   plus once more for a mail about an offer, whose answer asks for the contract
   (`offerAnswerLine`). The answer arrives as inbound mail (`refresh_email`,
-  `new_email`) and shows on the company's CRM record through its domain. The
+  `new_email`) and shows on the company's CRM record through its domain and
+  on the contact's through the address. The
   new inquiry in the shared sales inbox comes only with `?demo-tools`. Tests:
   `scripted.test.ts`.
 

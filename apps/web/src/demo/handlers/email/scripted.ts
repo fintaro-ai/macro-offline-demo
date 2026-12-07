@@ -7,7 +7,12 @@
  */
 
 import { detach, scheduleDemoEvent } from '../../runtime/timing';
-import { DEMO_COMPANIES, DEMO_PEOPLE } from '../../seed/world';
+import {
+  DEMO_COMPANIES,
+  DEMO_PEOPLE,
+  type DemoCompanyRow,
+  type DemoPersonRow,
+} from '../../seed/world';
 import { getDemoStore } from '../../store/current';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
@@ -31,11 +36,26 @@ import {
 export const REPLY_DELAY_MS = 20_000;
 const INQUIRY_DELAY_MS = 90_000;
 
-type Known = { contact: EmailContact; internal: boolean; formal: string };
+export type Known = {
+  contact: EmailContact;
+  internal: boolean;
+  formal: string;
+};
 
-function knownContact(email: string): Known | undefined {
-  const address = email.toLowerCase();
-  const person = DEMO_PEOPLE.find((candidate) => candidate.email === address);
+/**
+ * The colleague or CRM contact behind an address, read from the live world:
+ * a contact the booking link or the CRM added answers like a seeded one. The
+ * seed constants stand in only for a world without those tables.
+ */
+export function knownContact(
+  store: DemoStore,
+  email: string
+): Known | undefined {
+  const address = email.trim().toLowerCase();
+  const people = store.table<DemoPersonRow>('people').list();
+  const person = (people.length ? people : DEMO_PEOPLE).find(
+    (candidate) => candidate.email.toLowerCase() === address
+  );
   if (person) {
     return {
       contact: {
@@ -47,9 +67,10 @@ function knownContact(email: string): Known | undefined {
       formal: person.firstName,
     };
   }
-  for (const company of DEMO_COMPANIES) {
+  const live = store.table<DemoCompanyRow>('companies').list();
+  for (const company of live.length ? live : DEMO_COMPANIES) {
     const contact = company.contacts.find(
-      (candidate) => candidate.email === address
+      (candidate) => candidate.email.toLowerCase() === address
     );
     if (contact) {
       return {
@@ -161,7 +182,7 @@ export async function scriptReply(
   const message = emailTables(store).messages.get(send.messageId);
   if (!message) return;
   const recipient = message.to
-    .map((contact) => knownContact(contact.email))
+    .map((contact) => knownContact(store, contact.email))
     .find(Boolean);
   if (!recipient) return;
   const topic = replyTopic(

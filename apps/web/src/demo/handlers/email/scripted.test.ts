@@ -12,10 +12,12 @@ import { handleDemoRequest } from '../../runtime/router';
 import { loadDemoSeeds, seedWorld } from '../../seed';
 import type { DemoCompanyRow } from '../../seed/world';
 import { setDemoStore } from '../../store/current';
+import { ids } from '../../store/ids';
 import { DemoStore } from '../../store/store';
 import { loadDemoDomains } from '..';
 import { emailTables } from './model';
 import {
+  knownContact,
   offerAnswerLine,
   REPLY_DELAY_MS,
   replyTopic,
@@ -44,7 +46,8 @@ let contactEmail: string;
 async function send(
   draftId: string,
   attemptId: string,
-  message: { subject: string; bodyText: string; threadDbId?: string }
+  message: { subject: string; bodyText: string; threadDbId?: string },
+  to: string = contactEmail
 ): Promise<string> {
   const linkId = emailTables(store).links.list()[0]!.id;
   const result = await executeDemoGraphql({
@@ -52,7 +55,7 @@ async function send(
     variables: {
       input: {
         attempt: { linkId, attemptId },
-        message: { draftId, to: [{ email: contactEmail }], ...message },
+        message: { draftId, to: [{ email: to }], ...message },
         attachmentIds: [],
         forwardedAttachmentIds: [],
       },
@@ -72,13 +75,61 @@ async function settle(): Promise<void> {
   for (let turn = 0; turn < 5; turn++) await Promise.resolve();
 }
 
-function inboundFrom(threadId: string) {
+function inboundFrom(threadId: string, from: string = contactEmail) {
   return emailTables(store).messages.list(
     (message) =>
       message.threadId === threadId &&
       !message.isSent &&
-      message.from?.email === contactEmail
+      message.from?.email === from
   );
+}
+
+async function demoJson<T>(
+  path: string,
+  body?: unknown
+): Promise<{ status: number; body: T }> {
+  const response = await handleDemoRequest(
+    new Request(`https://demo.invalid${path}`, {
+      method: body ? 'POST' : 'GET',
+      headers: body ? { 'content-type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  );
+  const text = await response.text();
+  return { status: response.status, body: (text ? JSON.parse(text) : {}) as T };
+}
+
+/**
+ * A guest books the intro call on the public booking link with an address
+ * at the company's domain; the booking route adds her as a new CRM contact.
+ */
+async function bookAsGuest(name: string, email: string): Promise<void> {
+  const base = `/calendar/scheduling/public/${ids.uuid('scheduling-profile:lena')}/${ids.uuid('scheduling-event:intro')}`;
+  const zone = 'Europe/Vienna';
+  for (let ahead = 1; ahead <= 14; ahead++) {
+    const day = new Intl.DateTimeFormat('en-CA', {
+      timeZone: zone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date(Date.now() + ahead * 86_400_000));
+    const slots = await demoJson<{ slots?: { startsAt: string }[] }>(
+      `${base}/slots?date=${day}&timeZone=${encodeURIComponent(zone)}`
+    );
+    const slot = slots.body.slots?.[0];
+    if (!slot) continue;
+    const booked = await demoJson(`${base}/book`, {
+      name,
+      email,
+      startsAt: slot.startsAt,
+      timeZone: zone,
+      requestId: `scripted-test:${email}`,
+      answers: {},
+    });
+    expect(booked.status).toBe(200);
+    return;
+  }
+  throw new Error('no free slot on the booking link');
 }
 
 beforeAll(async () => {
@@ -171,5 +222,60 @@ describe('the scripted answer', () => {
       contact: { email: string } | null;
     };
     expect(found.contact?.email).toBe(contactEmail);
+  });
+});
+
+describe('a contact the booking link added', () => {
+  const guest = {
+    name: 'Lisa Hammerl',
+    email: 'l.hammerl@baeckerei-steinbauer.example',
+  };
+
+  it('answers mail to a guest the booking route made a CRM contact', async () => {
+    expect(knownContact(store, guest.email)).toBeUndefined();
+    await bookAsGuest(guest.name, guest.email);
+    // The booking route added her to the company's contacts in the store.
+    expect(knownContact(store, guest.email)?.contact.name).toBe(guest.name);
+
+    scheduled.length = 0;
+    const threadId = await send(
+      'ba911111-1111-4211-8111-333333333333',
+      'ba933333-3333-4333-8333-555555555555',
+      { subject: 'Ihr Kennenlerntermin', bodyText: 'Danke für die Buchung.' },
+      guest.email
+    );
+    await settle();
+    const reply = scheduled.find((entry) => entry.delayMs === REPLY_DELAY_MS);
+    expect(reply).toBeDefined();
+    expect(inboundFrom(threadId, guest.email)).toHaveLength(0);
+    await reply?.run();
+    const [answer] = inboundFrom(threadId, guest.email);
+    expect(answer?.subject).toBe('AW: Ihr Kennenlerntermin');
+    expect(answer?.bodyText).toContain(guest.name);
+
+    // The thread shows on her own CRM record, through her address.
+    const record = await handleDemoRequest(
+      new Request('https://demo.invalid/dss/items/soup/ast', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          limit: 100,
+          emailView: 'all',
+          eca: [guest.email],
+        }),
+      })
+    );
+    expect(record.status).toBe(200);
+    expect(await record.text()).toContain(threadId);
+    const contact = await handleDemoRequest(
+      new Request(
+        `https://demo.invalid/dss/crm/contacts/by-email?email=${encodeURIComponent(guest.email)}`
+      )
+    );
+    const found = (await contact.json()) as {
+      contact: { email: string; companyId?: string } | null;
+    };
+    expect(found.contact?.email).toBe(guest.email);
+    expect(found.contact?.companyId).toBe(company.id);
   });
 });
