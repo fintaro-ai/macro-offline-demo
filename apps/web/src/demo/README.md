@@ -1717,13 +1717,13 @@ steps under `pageCrashes`.
 | `src/features/contracts/contracts.tsx` | Sign now opens the signing page in the same tab (`openInThisTab`), so the sender signs in the page that holds the demo's data. |
 | `src/components/app/PreviewPanel.tsx` | Not demo-specific, a fix: the preview's focus containment ignores focus in a dialog its content portals out (the phone's full-screen reply composer of a CRM record's email with a draft), which looped with the dialog's focus trap into "Maximum call stack size exceeded". |
 | `src/features/agent-screen/screen-reference.ts` | Not demo-specific, a fix: a screen link written as the app path alone (`/app/screen/<id>`) is read without the page's origin, which is `null` for a page opened from a file, so an agent's screen chip shows there too. |
+| `src/features/channel/Call/ChannelCallButton.tsx`, `src/features/channel/Channel/Channel.tsx`, `src/lib/core/context/channels.ts` | The Call button, the composer's call action and `useChannelCanCall` (a call link's auto-join) leave out a conversation the demo marks silent (`demoCallOffered`): the house AI's DM without the tools, where no live agent would speak (`handlers/channels-calls-notifications/call-agents.ts`). Elsewhere, and outside the demo, unchanged. |
 
 ## Feature flags
 
 `flags.ts`: an explicit `VITE_<ENV>` wins, then `DEMO_FLAG_OVERRIDES`, then
 the name (`enable-*`, `ENABLE_*`, `USE_*`, `SHOW_*`, `UNIFIED_*` on,
 `disable-*`, `DISABLE_*` off). Overrides: browser cache off, one sync
-| `src/features/channel/Call/ChannelCallButton.tsx`, `src/features/channel/Channel/Channel.tsx`, `src/lib/core/context/channels.ts` | The Call button, the composer's call action and `useChannelCanCall` (a call link's auto-join) leave out a conversation the demo marks silent (`demoCallOffered`): the house AI's DM without the tools, where no live agent would speak (`handlers/channels-calls-notifications/call-agents.ts`). Elsewhere, and outside the demo, unchanged. |
 transport, cookie auth, no pdf.js scripting, no vestigial AI generate hint,
 no parked mobile dock views (a performance experiment), HTML code mode off as
 in production (`enable-html-code-mode`, on only in dev builds: HTML artifacts
