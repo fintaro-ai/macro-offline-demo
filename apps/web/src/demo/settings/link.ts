@@ -15,6 +15,8 @@
  *   itself, in the tour and while it is used (`focus/mode.ts`)
  * - `?demo-ui=warmthunder`: the demo opens in a UI kit variant instead of
  *   Macro's own interface, without the demo tools (`variants/ui-request.ts`)
+ * - `?demo-logo=workspace|classic`: where a kit puts its logo in the
+ *   sidebar (`studio/engine/logo-request.ts`)
  * - `#/<route>`: the page the demo opens on
  *
  * All of them apply on load, with no click: the start dialog stays closed for
@@ -26,6 +28,10 @@ import type { TranslationKey } from '@app/lib/i18n';
 import type { AgentSpeedId } from '../agent/runtime/speed';
 import { DEMO_FOCUS_PARAM, type DemoFocusMode } from '../focus/mode';
 import type { DemoStartFlow } from '../store/meta';
+import {
+  DEMO_LOGO_PARAM,
+  type DemoLogoVariant,
+} from '../studio/engine/logo-request';
 import type { DemoThemeRequest } from '../studio/engine/theme-request';
 import { DEMO_UI_PARAM } from '../variants/ui-request';
 import { choiceLink, type DemoChoice, ORIGINAL_CHOICE } from './choice';
@@ -47,6 +53,8 @@ export type DemoLinkOptions = {
    * interface. It takes the place of `route`.
    */
   ui?: string;
+  /** Where a kit puts its logo; left out keeps the visitor's. */
+  logo?: DemoLogoVariant;
   /** A hash route such as `/mail`. */
   route?: string;
 };
@@ -82,6 +90,7 @@ export function demoLink(
   if (options.ui) {
     parts.push(`${DEMO_UI_PARAM}=${encodeURIComponent(options.ui)}`);
   }
+  if (options.logo) parts.push(`${DEMO_LOGO_PARAM}=${options.logo}`);
   // The variant puts the page on its own route (`variants/ui-request.ts`).
   const route = options.ui ? undefined : options.route?.replace(/^#?\/?/, '');
   return `${base}?${parts.join('&')}${route ? `#/${route}` : ''}`;

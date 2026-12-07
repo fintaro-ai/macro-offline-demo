@@ -21,6 +21,7 @@ import {
 } from './store/meta';
 import { DEMO_DATABASE, LOCAL_STORAGE_WORLD_PREFIX } from './store/persistence';
 import { type DemoLocale, demoLocaleFor, isDemoLocale } from './store/types';
+import { DEMO_LOGO_STORAGE_KEY } from './studio/engine/logo-request';
 import { DEMO_TOOLS, DEMO_TOOLS_STORAGE_KEY } from './tools';
 
 /**
@@ -154,6 +155,8 @@ function clearLocalStorage(wipe: DemoWipe): void {
     if (!wipe.keepWorlds && key === LIVE_AGENT_KEY_STORAGE_KEY) continue;
     // ... and the original look: the focus mode goes back to `classic`.
     if (!wipe.keepWorlds && key === DEMO_FOCUS_STORAGE_KEY) continue;
+    // ... and a kit's logo goes back to the workspace header.
+    if (!wipe.keepWorlds && key === DEMO_LOGO_STORAGE_KEY) continue;
     kept.push([key, localStorage.getItem(key) ?? '']);
   }
   localStorage.clear();

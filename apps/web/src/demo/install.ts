@@ -47,6 +47,7 @@ import {
   bootOpensBranded,
 } from './studio/engine/brand-defaults';
 import { applyBrandBootParam } from './studio/engine/brand-request';
+import { applyLogoBootParam } from './studio/engine/logo-request';
 import { applyThemeBootParam } from './studio/engine/theme-request';
 import { applyStudioFrameEnvironment } from './studio/frame';
 import { DEMO_TOOLS } from './tools';
@@ -156,6 +157,8 @@ function install(): void {
     applyTourBootParam();
     // A link's UI kit (`?demo-ui=warmthunder`) opens its route, without tools.
     applyUiBootParam();
+    // A link's logo variant (`?demo-logo=workspace|classic`) for a kit's sidebar.
+    applyLogoBootParam();
     // A link's colour mode (`?demo-theme=`) counts as the visitor's choice ...
     applyThemeBootParam();
     // ... else a branded demo opens in light unless the visitor chose a mode.
