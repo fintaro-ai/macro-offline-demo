@@ -7,7 +7,9 @@
  * - `VARIANT_NAV` (frame → page): the modules the single sidebar would list
  *   (its pins, filtered by what the account may see, or the rail's list
  *   while the single sidebar is off), the one shown now, and their unread
- *   state. Sent on every change, once per task, only when it differs. The
+ *   state with the marks the sidebar's rows add (Chat's ongoing call,
+ *   Calendar's next meeting; their sources mount only while those modules
+ *   are listed, as the rows do). Sent on every change, once per task, only when it differs. The
  *   first one says the bridge is alive.
  * - `VARIANT_VIEW` (page → frame): presses a module as its sidebar row would
  *   (`useListNavAction`: cancels a pending open, Shift opens a split,
@@ -26,6 +28,8 @@
  * Page messages count only from the page around the frame, same origin.
  */
 
+import { useCalendarPreferences } from '@app/features/calendar/utils/preferences';
+import { useHasActiveChannelsCall } from '@app/features/channels-view/use-has-active-call';
 import { setCreateMenuOpen } from '@app/features/command/Launcher';
 import { SearchState } from '@app/features/command/mobile/mobileSearchState';
 import { CommandState } from '@app/features/command/state';
@@ -40,6 +44,7 @@ import {
   type SidebarNextNavItem,
   visibleNavItems,
 } from '@components/app/sidebar-next/nav-items';
+import { useNextMeetingBadge } from '@components/app/sidebar-next/queries/use-next-meeting-badge';
 import { useSingleSidebarPins } from '@components/app/sidebar-next/single-sidebar-pins';
 import { useNavItemGates } from '@components/app/sidebar-next/use-nav-item-gates';
 import { useSplitLayout } from '@components/app/split-layout/layout';
@@ -52,9 +57,12 @@ import { isEditableInput } from '@core/util/isEditableInput';
 import {
   createEffect,
   createMemo,
+  createSignal,
   mapArray,
   onCleanup,
   onMount,
+  Show,
+  Suspense,
   untrack,
 } from 'solid-js';
 import { openRouteInPlace } from '../booking/frame-path';
@@ -115,19 +123,26 @@ export function pinnedNavItems(
     .filter((item): item is SidebarNextNavItem => item !== undefined);
 }
 
+/** The marks the single sidebar's rows show beyond unread. */
+export type NavMarks = { activeCall: boolean; badge?: string };
+
 /** The `VARIANT_NAV` message for `items`, the shown one and their unread. */
 export function navPayload(
   items: readonly Pick<SidebarNextNavItem, 'id' | 'href'>[],
   active: string | undefined,
-  unread: UnreadSource
+  unread: UnreadSource,
+  marks: NavMarks = { activeCall: false }
 ): VariantNavMessage {
   const states: Record<string, VariantNavUnread> = {};
   for (const item of items) {
     const count = unread.count(item.id);
-    states[item.id] =
+    const state: VariantNavUnread =
       count === undefined
         ? { has: unread.has(item.id) }
         : { has: unread.has(item.id), count };
+    if (item.id === 'channels' && marks.activeCall) state.activeCall = true;
+    if (item.id === 'calendar' && marks.badge) state.badge = marks.badge;
+    states[item.id] = state;
   }
   return {
     type: VARIANT_NAV,
@@ -200,6 +215,24 @@ function createNavReporter() {
   };
 }
 
+/** Chat's row mark: an ongoing call, as `ChannelsPinnedRow` reads it. */
+function ChannelsCallMark(props: { onChange: (active: boolean) => void }) {
+  const hasActiveCall = useHasActiveChannelsCall();
+  createEffect(() => props.onChange(hasActiveCall()));
+  onCleanup(() => props.onChange(false));
+  return null;
+}
+
+/** Calendar's row mark: the next meeting, as `CalendarPinnedRow` reads it. */
+function CalendarBadgeMark(props: {
+  onChange: (badge: string | undefined) => void;
+}) {
+  const badge = useNextMeetingBadge();
+  createEffect(() => props.onChange(badge()?.label));
+  onCleanup(() => props.onChange(undefined));
+  return null;
+}
+
 export function FrameNavBridge() {
   const gates = useNavItemGates();
   const pins = useSingleSidebarPins();
@@ -233,8 +266,22 @@ export function FrameNavBridge() {
       handles().find((handle) => handle.isActive())?.item.id ?? previous
   );
 
+  // The row marks come from their own sources, mounted below while their
+  // module is listed (and, for Calendar, while its badge is on).
+  const [activeCall, setActiveCall] = createSignal(false);
+  const [badge, setBadge] = createSignal<string>();
+  const [calendarPreferences] = useCalendarPreferences();
+  const lists = (id: string) => items().some((item) => item.id === id);
+
   const report = createNavReporter();
-  createEffect(() => report(navPayload(items(), active(), unread)));
+  createEffect(() =>
+    report(
+      navPayload(items(), active(), unread, {
+        activeCall: activeCall(),
+        badge: badge(),
+      })
+    )
+  );
 
   // The shown module's home: the whole address while it is the only pane,
   // else only the active split, so a split beside it stays. A search (even
@@ -325,5 +372,20 @@ export function FrameNavBridge() {
     });
   });
 
-  return null;
+  return (
+    <>
+      <Show when={lists('channels')}>
+        <Suspense>
+          <ChannelsCallMark onChange={setActiveCall} />
+        </Suspense>
+      </Show>
+      <Show
+        when={lists('calendar') && calendarPreferences.showNextMeetingBadge}
+      >
+        <Suspense>
+          <CalendarBadgeMark onChange={setBadge} />
+        </Suspense>
+      </Show>
+    </>
+  );
 }

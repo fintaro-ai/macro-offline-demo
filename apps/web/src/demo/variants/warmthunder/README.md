@@ -87,7 +87,8 @@ them side by side: Shift-click a tab, or the split button in the stage bar.
   scroll. Until the first report the rail shows `DEMO_NAV_ORDER` without
   what `demoNavShown` hides, so it paints at once. Names and icons are
   Macro's (`SIDEBAR_NEXT_NAV_ITEMS`) on Warmthunder's colours (`LIVE_STYLE`
-  in `catalog.ts`). Unread counts show as pills; the first nine tabs open
+  in `catalog.ts`). Unread counts show as pills, as Macro's rows show them: an ongoing call
+  on Chat shows Macro's call icon instead, Calendar the next meeting's time; the first nine tabs open
   with Alt+1…9 (`keys.ts`; while a text field or editor has focus the Alt
   keys and ⌘Z stay the field's, as in the frame).
 - **Pressing a tab**: a click brings it to the front; a second click on the
@@ -145,7 +146,8 @@ gives this page's address with
   parameter;
 - mounts `FrameNavBridge` (`variants/frame-nav.tsx`) where the sidebar sat: it
   reports the modules the sidebar would list, the one shown and their unread
-  state (`VARIANT_NAV`), presses a module as its sidebar row would
+  state with the rows' marks (Chat's ongoing call, Calendar's next meeting:
+  `VARIANT_NAV`), presses a module as its sidebar row would
   (`VARIANT_VIEW`; Shift with `split`, `preload` on hover; the module already
   shown opens its home route, in the active split only when there are
   several), opens Macro's command menu or New menu (`VARIANT_COMMAND`), and

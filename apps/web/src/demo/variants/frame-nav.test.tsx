@@ -28,6 +28,8 @@ const state = vi.hoisted(() => ({
   panes: ['p0'] as string[],
   sidebarNavs: [] as { viewId: string; search: unknown; shiftKey: boolean }[],
   touch: false,
+  activeCall: false,
+  badge: undefined as string | undefined,
   createOpen: vi.fn(),
   commandOpen: vi.fn(),
   searchOpen: vi.fn(),
@@ -51,6 +53,7 @@ vi.mock('@components/app/sidebar-next/nav-items', () => {
       item('calendar', '/calendar'),
       item('mail', '/mail'),
       item('tasks', '/tasks'),
+      item('channels', '/channels'),
       item('drive-forms', '/drive'),
     ],
     isNavItemAvailable: (entry: { id: string }) => !state.hidden.has(entry.id),
@@ -77,6 +80,16 @@ vi.mock('@components/app/sidebar-next/list-nav', () => ({
         detail: event.detail,
       }),
   }),
+}));
+vi.mock('@app/features/channels-view/use-has-active-call', () => ({
+  useHasActiveChannelsCall: () => () => state.activeCall,
+}));
+vi.mock('@components/app/sidebar-next/queries/use-next-meeting-badge', () => ({
+  useNextMeetingBadge: () => () =>
+    state.badge ? { label: state.badge } : undefined,
+}));
+vi.mock('@app/features/calendar/utils/preferences', () => ({
+  useCalendarPreferences: () => [{ showNextMeetingBadge: true }],
 }));
 vi.mock('@app/lib/analytics/posthog', () => ({
   useFeatureFlag: () => () => ({ enabled: true }),
@@ -164,6 +177,8 @@ beforeEach(() => {
   state.pins = ['home', 'mail', 'tasks', 'calendar'];
   state.hidden = new Set();
   state.touch = false;
+  state.activeCall = false;
+  state.badge = undefined;
   // jsdom has no window focus; the bridge focuses the frame for a command.
   vi.spyOn(window, 'focus').mockImplementation(() => undefined);
   vi.spyOn(window.parent, 'postMessage').mockImplementation(
@@ -193,6 +208,20 @@ describe('FrameNavBridge', () => {
     expect(report?.active).toBe('mail');
     expect(report?.unread.mail).toEqual({ has: true, count: 8 });
     expect(report?.unread.tasks).toEqual({ has: false });
+  });
+
+  it('reports the marks the sidebar rows add: a call on Chat, the next meeting on Calendar', async () => {
+    state.pins = ['mail', 'channels', 'calendar'];
+    state.activeCall = true;
+    state.badge = '12m';
+    mount();
+    await vi.waitFor(() =>
+      expect(navReports().at(-1)?.unread.channels?.activeCall).toBe(true)
+    );
+    const report = navReports().at(-1);
+    expect(report?.unread.calendar?.badge).toBe('12m');
+    expect(report?.unread.mail?.activeCall).toBeUndefined();
+    expect(report?.unread.mail?.badge).toBeUndefined();
   });
 
   it('reports again when the shown module changes, keeping it on other routes', async () => {

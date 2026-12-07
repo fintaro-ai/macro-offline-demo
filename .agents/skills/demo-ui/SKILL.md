@@ -148,7 +148,13 @@ never on the plain URL (the `--gate` check covers its route).
   and `inert`, never re-parent, filter or transform it, and treat its
   `pagehide` as not ready.
 - Take the variant's module list from the frame's `VARIANT_NAV` (Macro's pins,
-  grouped by `DEMO_NAV_GROUPS`), not from a list of its own.
+  grouped by `DEMO_NAV_GROUPS`), not from a list of its own, and each row's
+  marks from it too (unread, Chat's ongoing call, Calendar's next meeting), so
+  they match Macro's sidebar.
+- A variant page runs outside `AppProviders`, so Macro's account language
+  sync never reaches it: keep `variants/page-language.ts` (stored language on
+  open, then the frame's changes). In production builds `i18n.ts` reads the
+  stored language before the installer applies `?demo-locale`.
 - On a phone, load the frame with `demo-frame=phone` (Macro's phone layout)
   and draw the variant's own navigation outside it (Warmthunder: a tab bar
   and a More sheet, no header of its own over Macro's); load a new frame once

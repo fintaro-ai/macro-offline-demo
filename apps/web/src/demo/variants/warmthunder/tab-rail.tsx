@@ -14,6 +14,7 @@
  * resting the pointer on a module for a moment loads its code in the frame.
  */
 import { t } from '@app/lib/i18n';
+import PhoneCallIcon from '@icon/system/fill/phone-call-fill.svg';
 import { createEffect, For, type JSX, on, onCleanup, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import BrandMark from '../../studio/engine/brand-mark';
@@ -49,14 +50,53 @@ export function TabGlyph(props: { meta: WtTabMeta; class?: string }) {
   );
 }
 
-/** The unread state as the pill shows it: a number, a dot or nothing. */
+/**
+ * The pill as Macro's sidebar row shows it: the next meeting's time, else a
+ * number, a dot (`''`) or nothing. An ongoing call shows instead of all of
+ * them (`TabMark`).
+ */
 export function unreadText(
   unread: VariantNavUnread | undefined
 ): string | undefined {
+  if (unread?.badge) return unread.badge;
   if (!unread?.has) return undefined;
   if (unread.count !== undefined && unread.count > 0)
     return unread.count > 99 ? '99+' : String(unread.count);
   return '';
+}
+
+/** What the mark says, for a tab's title (Macro's row descriptions). */
+export function markDescription(
+  unread: VariantNavUnread | undefined
+): string | undefined {
+  if (unread?.activeCall) return t('nav.activeCall');
+  if (unread?.badge) return t('nav.nextMeeting', { time: unread.badge });
+  return undefined;
+}
+
+/** A tab's mark: Macro's ongoing-call icon, or the pill. */
+export function TabMark(props: { unread: VariantNavUnread | undefined }) {
+  const pill = () => unreadText(props.unread);
+  return (
+    <Show
+      when={!props.unread?.activeCall}
+      fallback={
+        <span class="wt-tab-call" aria-hidden="true">
+          <PhoneCallIcon />
+        </span>
+      }
+    >
+      <Show when={pill() !== undefined}>
+        <span
+          class="wt-tab-unread"
+          data-dot={pill() === '' ? '' : undefined}
+          data-badge={props.unread?.badge ? '' : undefined}
+        >
+          {pill()}
+        </span>
+      </Show>
+    </Show>
+  );
 }
 
 export type TabRailProps = {
@@ -108,10 +148,14 @@ export function TabRail(props: TabRailProps) {
     const meta = tabMeta(id);
     const number = () => tabNumber(id, props.groups);
     const title = () =>
-      [meta.label(), meta.mood(), number() ? `Alt ${number()}` : undefined]
+      [
+        meta.label(),
+        markDescription(props.unread[id]),
+        meta.mood(),
+        number() ? `Alt ${number()}` : undefined,
+      ]
         .filter(Boolean)
         .join(' · ');
-    const pill = () => unreadText(props.unread[id]);
     return (
       <Show when={shown(id)}>
         <button
@@ -130,14 +174,7 @@ export function TabRail(props: TabRailProps) {
         >
           <TabGlyph meta={meta} />
           <span class="wt-rail-label">{meta.label()}</span>
-          <Show when={pill() !== undefined}>
-            <span
-              class="wt-tab-unread"
-              data-dot={pill() === '' ? '' : undefined}
-            >
-              {pill()}
-            </span>
-          </Show>
+          <TabMark unread={props.unread[id]} />
         </button>
       </Show>
     );

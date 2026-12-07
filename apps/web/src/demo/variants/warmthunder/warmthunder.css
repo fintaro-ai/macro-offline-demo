@@ -440,6 +440,17 @@
   height: 8px;
   padding: 0;
 }
+/* An ongoing call on Chat: Macro's own call icon, in place of the pill. */
+[data-wt-root] .wt-tab-call {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+[data-wt-root] .wt-tab-call svg {
+  width: 14px;
+  height: 14px;
+}
 [data-wt-root] .wt-rail-bottom {
   display: flex;
   flex-direction: column;
@@ -520,6 +531,15 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
   [data-wt-root] .wt-tab-pinned {
     padding-top: 6px;
   }
+}
+[data-wt-root] .wt-rail[data-collapsed] .wt-tab-call {
+  position: absolute;
+  top: 0;
+  right: 2px;
+}
+[data-wt-root] .wt-rail[data-collapsed] .wt-tab-call svg {
+  width: 11px;
+  height: 11px;
 }
 [data-wt-root] .wt-rail[data-collapsed] .wt-tab-unread {
   position: absolute;
@@ -1963,6 +1983,11 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
   height: 15px;
   padding: 0 4px;
   font-size: 8.5px;
+}
+[data-wt-root] .wt-tabbar-glyph .wt-tab-call {
+  position: absolute;
+  top: -5px;
+  right: -8px;
 }
 [data-wt-root] .wt-tabbar-glyph .wt-tab-unread[data-dot] {
   top: -2px;

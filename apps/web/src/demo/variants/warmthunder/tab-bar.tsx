@@ -14,21 +14,10 @@ import { createSignal, For, type JSX, Show } from 'solid-js';
 import type { VariantNavUnread } from '../frame-messages';
 import { WtDialog } from './dialogs';
 import { Icon, type IconName } from './icons';
-import { TabGlyph, unreadText } from './tab-rail';
+import { TabGlyph, TabMark } from './tab-rail';
 import { groupLabel, tabMeta, type WtTabGroup } from './tabs';
 
 type Unread = Readonly<Record<string, VariantNavUnread>>;
-
-function UnreadPill(props: { unread: VariantNavUnread | undefined }) {
-  const pill = () => unreadText(props.unread);
-  return (
-    <Show when={pill() !== undefined}>
-      <span class="wt-tab-unread" data-dot={pill() === '' ? '' : undefined}>
-        {pill()}
-      </span>
-    </Show>
-  );
-}
 
 export type TabBarProps = {
   /** The bar's tabs, in order (`phoneTabs`). */
@@ -61,7 +50,7 @@ export function TabBar(props: TabBarProps) {
             >
               <span class="wt-tabbar-glyph">
                 <TabGlyph meta={meta} />
-                <UnreadPill unread={props.unread[id]} />
+                <TabMark unread={props.unread[id]} />
               </span>
               <span class="wt-tabbar-label">{meta.label()}</span>
             </button>
@@ -164,7 +153,7 @@ export function MoreList(props: MoreListProps) {
                   >
                     <TabGlyph meta={meta} />
                     <span class="wt-more-label">{meta.label()}</span>
-                    <UnreadPill unread={props.unread[id]} />
+                    <TabMark unread={props.unread[id]} />
                   </button>
                 );
               }}

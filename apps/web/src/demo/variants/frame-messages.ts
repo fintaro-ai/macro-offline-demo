@@ -46,8 +46,18 @@ export const VARIANT_KEY = 'macro:demo-variant-key';
 /** One module the frame's navigation lists: its view id and home route. */
 export type VariantNavItem = { id: string; href: string };
 
-/** What a module holds unread: a dot, and the number beside it if shown. */
-export type VariantNavUnread = { has: boolean; count?: number };
+/**
+ * What a module's sidebar row shows beside its name: unread as a dot, and
+ * the number if shown; on Chat an ongoing call (`activeCall`), on Calendar
+ * the next meeting's time (`badge`, e.g. `Now`, `12m`). Macro's row shows
+ * the call first, then the badge, then the number, then the dot.
+ */
+export type VariantNavUnread = {
+  has: boolean;
+  count?: number;
+  activeCall?: boolean;
+  badge?: string;
+};
 
 export type VariantNavMessage = {
   type: typeof VARIANT_NAV;

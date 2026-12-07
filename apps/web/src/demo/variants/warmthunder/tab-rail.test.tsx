@@ -63,6 +63,23 @@ describe('TabRail', () => {
     expect(moduleTab('mail').title).toContain('Alt 2');
   });
 
+  it('shows Macro’s marks: the call on Chat over its number, the next meeting', () => {
+    renderRail({
+      unread: {
+        channels: { has: true, count: 17, activeCall: true },
+        mail: { has: true, count: 3, badge: 'Now' },
+      },
+    });
+    const chat = moduleTab('channels');
+    expect(chat.querySelector('.wt-tab-call')).toBeTruthy();
+    expect(chat.querySelector('.wt-tab-unread')).toBeNull();
+    expect(chat.title).toContain('Active call');
+    expect(moduleTab('mail').querySelector('.wt-tab-unread')?.textContent).toBe(
+      'Now'
+    );
+    expect(moduleTab('mail').title).toContain('Next meeting: Now');
+  });
+
   it('keeps the kit’s views pinned below the scrolling modules', () => {
     renderRail({ active: 'notes' });
     const list = document.querySelector('.wt-tab-list');
