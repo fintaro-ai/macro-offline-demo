@@ -524,8 +524,17 @@ class Run {
         return desktopOnly([text.tutorial]);
       case 'favorites':
         return desktopOnly([text.favorites]);
-      case 'recents':
+      case 'recents': {
+        if (this.phone) return undefined;
+        // With `?demo-tools` Recents hides until its rows load
+        // (`demoCompactRecents`): wait for its nav before sampling.
+        await page
+          .locator(`[aria-label="${text.recents}"]`)
+          .first()
+          .waitFor({ state: 'attached', timeout: 5000 })
+          .catch(() => undefined);
         return desktopOnly([text.recents]);
+      }
       case 'home-composer':
         return desktopOnly([text.composer]);
       case 'voice-input': {
