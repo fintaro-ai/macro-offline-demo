@@ -21,6 +21,10 @@ const FILE_RETURN_PATHS = new Set([
   '/onboarding',
 ]);
 
+// App routes the app links to from its origin and never real files: a form's
+// respond page and its Preview (`${origin}/app/form/<id>/respond`).
+const FILE_APP_ROUTE = /^\/app\/form\//;
+
 /**
  * The demo form of an absolute app URL the app built for the web
  * (`${origin}/onboarding?subscriptionSuccess=true`); other URLs are returned
@@ -32,7 +36,10 @@ export function toDemoAppUrl(url: string): string {
     // Chromium exposes file:// as location.origin; other engines return null.
     if (location.origin === 'file://' && url.startsWith('file:///')) {
       const route = url.slice('file://'.length);
-      if (FILE_RETURN_PATHS.has(route.split(/[?#]/, 1)[0])) {
+      if (
+        FILE_RETURN_PATHS.has(route.split(/[?#]/, 1)[0]) ||
+        FILE_APP_ROUTE.test(route)
+      ) {
         return demoAppUrl(route);
       }
       return url;
@@ -100,6 +107,19 @@ export function strayAppUrl(url: string): string | undefined {
   if (parsed.pathname.startsWith(folder) && FILE_NAME.test(parsed.pathname))
     return undefined;
   return toDemoAppUrl(parsed.href);
+}
+
+/**
+ * Where a window or tab the app opens on `url` belongs: a stray app path's
+ * hash route in this page (`strayAppUrl`) and, on a page opened from disk,
+ * an app URL built from the file origin (`file:///app/form/<id>/respond`,
+ * or `null/app/…` where that origin is `null`). `undefined` leaves the URL
+ * as it is.
+ */
+export function demoWindowUrl(url: string): string | undefined {
+  if (location.protocol !== 'file:') return strayAppUrl(url);
+  const next = toDemoAppUrl(url);
+  return next === url ? undefined : next;
 }
 
 /**

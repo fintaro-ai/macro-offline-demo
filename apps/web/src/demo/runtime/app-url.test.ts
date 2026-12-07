@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { strayAppUrl, toDemoAppUrl, withPageLoad } from './app-url';
+import {
+  demoWindowUrl,
+  strayAppUrl,
+  toDemoAppUrl,
+  withPageLoad,
+} from './app-url';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -141,5 +146,42 @@ describe('same-origin URLs that leave the served page', () => {
       'https://demo.example/#/settings/billing'
     );
     expect(strayAppUrl('/manifest.json')).toBeUndefined();
+  });
+});
+
+describe('windows the app opens on its own pages', () => {
+  it('lands a form respond or preview link on the downloaded page (Chromium)', () => {
+    const page = 'file:///Downloads/Demo.html?demo-fast';
+    vi.stubGlobal('location', {
+      href: `${page}#/form/f1`,
+      protocol: 'file:',
+      origin: 'file://',
+    });
+    expect(demoWindowUrl('file:///app/form/f1/respond?preview=true')).toBe(
+      `${page}#/form/f1/respond?preview=true`
+    );
+    expect(toDemoAppUrl('file:///app/form/f1/respond')).toBe(
+      `${page}#/form/f1/respond`
+    );
+    // Real files and other app paths stay as they are.
+    expect(demoWindowUrl('file:///app/notes.txt')).toBeUndefined();
+    expect(demoWindowUrl('file:///Downloads/form/report.pdf')).toBeUndefined();
+  });
+
+  it('lands a link built from a null file origin on the downloaded page', () => {
+    const page = 'file:///Downloads/Demo.html';
+    vi.stubGlobal('location', new URL(`${page}#/form/f1`));
+    expect(demoWindowUrl('null/app/form/f1/respond?preview=true')).toBe(
+      `${page}#/form/f1/respond?preview=true`
+    );
+    expect(demoWindowUrl('about:blank')).toBeUndefined();
+    expect(demoWindowUrl('file:///Downloads/other.html')).toBeUndefined();
+  });
+
+  it('keeps served pages on strayAppUrl', () => {
+    vi.stubGlobal('location', new URL('https://demo.example/app/#/form/f1'));
+    expect(demoWindowUrl('/app/form/f1/respond?preview=true')).toBe(
+      'https://demo.example/app/#/form/f1/respond?preview=true'
+    );
   });
 });

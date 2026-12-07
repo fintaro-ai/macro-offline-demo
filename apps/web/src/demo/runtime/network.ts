@@ -1,8 +1,9 @@
 import { isModelProviderUrl } from '../agent/backend/provider-host';
 import { trackDemoWork } from './activity';
-import { strayAppUrl, toDemoAppUrl } from './app-url';
+import { demoWindowUrl, strayAppUrl, toDemoAppUrl } from './app-url';
 import { classifyUrl } from './classify';
 import { notifyBlockedNavigation } from './notify';
+import { announceDemoWindow } from './opened-windows';
 import { DemoEventSource, DemoWebSocket } from './realtime';
 import { handleDemoRequest } from './router';
 import { detach } from './timing';
@@ -415,8 +416,10 @@ function patchBeaconAndPopups(): void {
 
   window.open = (url?: string | URL, target?: string, features?: string) => {
     if (url === undefined || url === '' || classifyUrl(url).kind === 'local') {
-      const stray = url ? strayAppUrl(String(url)) : undefined;
+      const stray = url ? demoWindowUrl(String(url)) : undefined;
       const child = NATIVE_OPEN(stray ?? url, target, features);
+      // `noopener` opens return null; the tab is open all the same.
+      if (url) announceDemoWindow(stray ?? String(url));
       return child ? guardChildWindow(child) : child;
     }
     const href = String(url);
@@ -473,17 +476,21 @@ async function demoNavigationTarget(href: string): Promise<string | undefined> {
   return blobUrl;
 }
 
-/** Sends `win` to `href` if it stays in the demo; `onBlocked` otherwise. */
-function navigateWithin(
-  win: Window,
-  href: string,
-  onBlocked: () => void
-): void {
+/**
+ * Sends `win` to `url` (as the app wrote it) if it stays in the demo;
+ * `onBlocked` otherwise.
+ */
+function navigateWithin(win: Window, url: string, onBlocked: () => void): void {
+  const href = new URL(url, document.baseURI).href;
   const { kind } = classifyUrl(href);
   if (kind === 'local') {
     // An app path (`/app/form/<id>/respond`, the Forms preview) is no file
-    // on a static host: it lands on this page's hash route instead.
-    win.location.assign(strayAppUrl(href) ?? href);
+    // on a static host or on disk: it lands on this page's hash route. The
+    // URL as written counts, since `null/app/…` (a page opened from disk
+    // where the origin is `null`) resolves into the page's folder.
+    const next = demoWindowUrl(url) ?? href;
+    announceDemoWindow(next);
+    win.location.assign(next);
     return;
   }
   if (kind === 'external') {
@@ -578,9 +585,7 @@ function guardNavigations(): void {
  */
 function guardChildWindow(child: Window): Window {
   const send = (url: unknown) =>
-    navigateWithin(child, new URL(String(url), document.baseURI).href, () =>
-      child.close()
-    );
+    navigateWithin(child, String(url), () => child.close());
   const bound = (target: object, property: PropertyKey) => {
     const value: unknown = Reflect.get(target, property);
     return typeof value === 'function' ? value.bind(target) : value;
