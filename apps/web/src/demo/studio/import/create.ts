@@ -43,11 +43,16 @@ export type BrandColorInput = 'primary' | 'secondary' | 'accent';
 /** A logo file someone brought (already sanitized). */
 export type BrandLogoInput = {
   logo: BrandLogo;
-  /**
-   * The drawing in white, for dark surfaces. Raster logos need a canvas for
-   * it, so the caller makes it; an SVG logo gets one here.
-   */
+  /** The brand's own file for dark surfaces; used as it is. */
   inverted?: BrandLogo;
+  /**
+   * One-colour copies of a raster drawing, which need a canvas, so the
+   * caller makes them: white for dark surfaces, black for light ones. Each
+   * is used only when the drawing itself cannot be seen there; an SVG logo
+   * gets its copies here.
+   */
+  white?: BrandLogo;
+  dark?: BrandLogo;
   /** A square version (favicon, app icon), when the caller made one. */
   icon?: BrandLogo;
   /** The drawing's main colours by area; computed here for SVG when absent. */
@@ -147,6 +152,10 @@ const DEFAULT_FONT: BundledFontId = 'inter';
 const MONO_FONT: BundledFontId = 'roboto-mono';
 // A logo shape at least this wide is a wordmark; narrower ones are marks.
 const WORDMARK_ASPECT = 1.6;
+// OKLCH lightness above which an uncoloured paint counts as white.
+const KNOCKOUT_LIGHTNESS = 0.9;
+const WHITE: ColorHex = '#ffffff';
+const BLACK: ColorHex = '#000000';
 
 // ---------------------------------------------------------------------------
 // SVG recolouring
@@ -219,6 +228,15 @@ function isLightPaint(paint: readonly ColorHex[] | undefined): boolean {
   );
 }
 
+/**
+ * Near-white, uncoloured paint. In a logo made for light pages it only shows
+ * on the logo's own filled shapes: lettering in a badge, a cut-out.
+ */
+function isKnockout(color: ColorHex): boolean {
+  const { l, c } = toOklch(color);
+  return l > KNOCKOUT_LIGHTNESS && c < CHROMATIC;
+}
+
 /** How well a logo stands out on `background`: its strongest paint. */
 function logoContrast(
   paint: readonly ColorHex[] | undefined,
@@ -228,6 +246,23 @@ function logoContrast(
   if (paint === undefined) return contrastRatio(text, background);
   if (paint.length === 0) return 0;
   return Math.max(...paint.map((color) => contrastRatio(color, background)));
+}
+
+/**
+ * How well every part of a logo's outline stands out on `background`: its
+ * weakest paint, leaving out white lettering that sits on the logo's own
+ * fills (it is read against them, not against the page).
+ */
+function outlineContrast(
+  paint: readonly ColorHex[] | undefined,
+  background: ColorHex,
+  text: ColorHex
+): number {
+  if (paint === undefined) return contrastRatio(text, background);
+  const outline = paint.filter((color) => !isKnockout(color));
+  const shown = outline.length > 0 ? outline : paint;
+  if (shown.length === 0) return 0;
+  return Math.min(...shown.map((color) => contrastRatio(color, background)));
 }
 
 function textWordmark(name: string, family: string, weight: number): BrandLogo {
@@ -246,14 +281,21 @@ type LogoPlan = {
 
 /**
  * Puts a logo file into every slot the app shows: the wordmark (top left),
- * its inverted twin for dark mode, and for a square drawing the mark,
- * favicon and app icons too. A light-only drawing is the inverted file, and
- * the light-mode wordmark becomes the same drawing in `ink`.
+ * a dark-mode file when the drawing cannot be seen on the dark sidebar, and
+ * for a square drawing the mark, favicon and app icons too. A light-only
+ * drawing is the dark-mode file, and the light-mode wordmark becomes the
+ * same drawing in `ink` (SVG) or the caller's black copy (raster).
+ *
+ * A drawing that already stands out on `dark` keeps its colours in dark
+ * mode. One with white lettering on its own fills (a badge) gets no white
+ * copy either, since one colour would fill the lettering in; the logo check
+ * then warns if its fills fade into the dark sidebar.
  */
 function placeLogo(
   input: BrandLogoInput,
   base: BrandKit['logos'],
-  ink: ColorHex
+  ink: ColorHex,
+  dark: ThemeColors
 ): LogoPlan {
   const logos: BrandKit['logos'] = { ...base };
   const fixes: BrandFix[] = [];
@@ -268,23 +310,34 @@ function placeLogo(
   let lightLogo = input.logo;
   let lightPaint = paint;
   let inverted = input.inverted;
-  let darkPaint: readonly ColorHex[] | undefined = inverted
-    ? ['#ffffff']
-    : paint;
+  let darkPaint: readonly ColorHex[] | undefined = inverted ? [WHITE] : paint;
 
   if (isLightPaint(paint)) {
     // White lettering: it is the dark-mode file; light mode needs ink.
     inverted = input.logo;
     darkPaint = paint;
-    if (input.logo.svg) {
-      lightLogo = { ...input.logo, svg: recolorSvg(input.logo.svg, ink) };
-      lightPaint = [ink];
+    const darkCopy = input.logo.svg
+      ? { ...input.logo, svg: recolorSvg(input.logo.svg, ink) }
+      : input.dark;
+    if (darkCopy) {
+      lightLogo = darkCopy;
+      lightPaint = [input.logo.svg ? ink : BLACK];
       fixes.push({ kind: 'darkLogo' });
     }
-  } else if (!inverted && input.logo.svg && paint !== undefined) {
-    inverted = { ...input.logo, svg: recolorSvg(input.logo.svg, '#ffffff') };
-    darkPaint = ['#ffffff'];
-    fixes.push({ kind: 'invertedLogo' });
+  } else if (
+    !inverted &&
+    paint !== undefined &&
+    !paint.some(isKnockout) &&
+    outlineContrast(paint, dark.background, dark.text) < WCAG.uiComponent
+  ) {
+    const white = input.logo.svg
+      ? { ...input.logo, svg: recolorSvg(input.logo.svg, WHITE) }
+      : input.white;
+    if (white) {
+      inverted = white;
+      darkPaint = [WHITE];
+      fixes.push({ kind: 'invertedLogo' });
+    }
   }
 
   logos.wordmark = lightLogo;
@@ -640,7 +693,7 @@ export async function createBrandKit(
   let lightPaint: readonly ColorHex[] | undefined;
   let darkPaint: readonly ColorHex[] | undefined;
   if (sources.logo) {
-    const plan = placeLogo(sources.logo, kit.logos, ink);
+    const plan = placeLogo(sources.logo, kit.logos, ink, kit.themes.dark);
     kit = { ...kit, logos: plan.logos };
     ({ lightPaint, darkPaint } = plan);
     fixes.push(...plan.fixes);
@@ -648,7 +701,8 @@ export async function createBrandKit(
     const plan = placeLogo(
       { logo: kit.logos.wordmark, inverted: kit.logos.inverted },
       kit.logos,
-      ink
+      ink,
+      kit.themes.dark
     );
     kit = { ...kit, logos: plan.logos };
     ({ lightPaint, darkPaint } = plan);
@@ -676,7 +730,7 @@ export async function createBrandKit(
   const { light, dark } = kit.themes;
   const logoRatio = Math.min(
     logoContrast(lightPaint, light.background, light.text),
-    logoContrast(darkPaint, dark.background, dark.text)
+    outlineContrast(darkPaint, dark.background, dark.text)
   );
   const logoFixed = fixes.some(
     (fix) => fix.kind === 'invertedLogo' || fix.kind === 'darkLogo'

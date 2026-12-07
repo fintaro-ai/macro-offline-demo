@@ -201,6 +201,109 @@ describe('createBrandKit', () => {
     expect(kit.source?.kind).toBe('upload');
   });
 
+  it('keeps a badge logo in dark mode instead of filling its lettering in', async () => {
+    const badge =
+      '<svg viewBox="0 0 120 40"><rect width="120" height="40" fill="#1d4ed8"/><text x="10" y="28" fill="#ffffff">ACME</text></svg>';
+    const { kit, report } = await createBrandKit({
+      name: 'Acme Badge',
+      logo: { logo: { svg: badge } },
+      now: NOW,
+    });
+
+    expect(kit.logos.wordmark?.svg).toBe(badge);
+    expect(kit.logos.inverted).toBeUndefined();
+    expect(report.fixes).not.toContainEqual({ kind: 'invertedLogo' });
+    // The blue fill fades into the dark sidebar, so the check says so.
+    const logo = check(report.checks, 'logo');
+    expect(logo.status).toBe('warn');
+    expect(logo.ratio).toBeLessThan(3);
+  });
+
+  it('keeps a coloured logo that already stands out on the dark sidebar', async () => {
+    const bright =
+      '<svg viewBox="0 0 120 30"><path d="M0 0h120v30H0z" fill="#d9480f"/></svg>';
+    const { kit, report } = await createBrandKit({
+      name: 'Glutorange',
+      logo: { logo: { svg: bright } },
+      now: NOW,
+    });
+
+    expect(kit.logos.wordmark?.svg).toBe(bright);
+    expect(kit.logos.inverted).toBeUndefined();
+    expect(report.fixes).not.toContainEqual({ kind: 'invertedLogo' });
+    expect(check(report.checks, 'logo').status).toBe('pass');
+    expect(check(report.checks, 'logo').ratio).toBeGreaterThanOrEqual(3);
+  });
+
+  it('uses the black copy of a white raster logo in light mode', async () => {
+    const white = {
+      dataUrl: 'data:image/png;base64,d2hpdGU=',
+      width: 300,
+      height: 60,
+    };
+    const black = {
+      dataUrl: 'data:image/png;base64,YmxhY2s=',
+      width: 300,
+      height: 60,
+    };
+    const silhouette = {
+      dataUrl: 'data:image/png;base64,c2lsaA==',
+      width: 300,
+      height: 60,
+    };
+    const { kit, report } = await createBrandKit({
+      name: 'Nachtfalke Foto',
+      logo: {
+        logo: white,
+        colors: ['#ffffff'],
+        white: silhouette,
+        dark: black,
+      },
+      colors: { primary: '#5b3fd1' },
+      now: NOW,
+    });
+
+    expect(kit.logos.wordmark).toEqual(black);
+    expect(kit.logos.inverted).toEqual(white);
+    expect(report.fixes).toContainEqual({ kind: 'darkLogo' });
+    expect(check(report.checks, 'logo')).toMatchObject({
+      status: 'fixed',
+      file: true,
+    });
+    expect(check(report.checks, 'logo').ratio).toBeGreaterThanOrEqual(3);
+  });
+
+  it('uses the white silhouette of a raster logo only when it fades on dark', async () => {
+    const navy = {
+      dataUrl: 'data:image/png;base64,bmF2eQ==',
+      width: 300,
+      height: 60,
+    };
+    const silhouette = {
+      dataUrl: 'data:image/png;base64,c2lsaA==',
+      width: 300,
+      height: 60,
+    };
+    const dark = await createBrandKit({
+      name: 'Tiefsee',
+      logo: { logo: navy, colors: ['#0b1f4d'], white: silhouette },
+      now: NOW,
+    });
+    expect(dark.kit.logos.inverted).toEqual(silhouette);
+    expect(dark.report.fixes).toContainEqual({ kind: 'invertedLogo' });
+    expect(check(dark.report.checks, 'logo').status).toBe('fixed');
+
+    const orange = { ...navy, dataUrl: 'data:image/png;base64,b3Jhbmdl' };
+    const bright = await createBrandKit({
+      name: 'Glutorange',
+      logo: { logo: orange, colors: ['#d9480f'], white: silhouette },
+      now: NOW,
+    });
+    expect(bright.kit.logos.wordmark).toEqual(orange);
+    expect(bright.kit.logos.inverted).toBeUndefined();
+    expect(check(bright.report.checks, 'logo').status).toBe('pass');
+  });
+
   it('takes the brand colour from an uploaded logo and fills the icon slots from a square one', async () => {
     const square =
       '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#c2410c"/><path d="M10 20h20" stroke="#1c1917"/></svg>';

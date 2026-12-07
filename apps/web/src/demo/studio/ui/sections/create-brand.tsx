@@ -68,8 +68,9 @@ function readAsDataUrl(file: File): Promise<string | undefined> {
 
 /**
  * Reads a logo file for the kit: SVG sanitized (the engine recolours it for
- * dark mode itself), a raster with its colours, a white silhouette for dark
- * surfaces and a square icon, which need the canvas.
+ * dark mode itself), a raster with its colours, white and black
+ * silhouettes (the kit uses one only when the logo cannot be seen on that
+ * surface) and a square icon, which need the canvas.
  */
 async function readLogo(
   file: File
@@ -107,8 +108,13 @@ async function readLogo(
       logo,
       colors: palette,
       aspect: height > 0 ? width / height : undefined,
-      inverted: {
+      white: {
         dataUrl: silhouette(image.value, 'white'),
+        width,
+        height,
+      },
+      dark: {
+        dataUrl: silhouette(image.value, 'black'),
         width,
         height,
       },

@@ -39,7 +39,9 @@ is the coding-agent path that ships a kit with the build.
   Fill `wordmark` (top left of the sidebar), `inverted` (white, for dark mode),
   `icon` (square mark, 24 px slots), `favicon`, `appIcon192`, `appIcon512`
   where the source has them. Missing inverted SVG: `recolorSvg(svg, '#ffffff')`
-  from `import/create.ts` (keeps masks); a mark that must follow the theme uses
+  from `import/create.ts` (keeps masks), only when the logo fades on the dark
+  sidebar; a badge (white lettering on its own fill) keeps its original in
+  dark mode, since one colour fills the lettering in; a mark that must follow the theme uses
   `currentColor`. Name every derived file in `source.notes`.
 - **Colours**: the brand's own tokens. `primary` is the colour people recognise;
   `secondary`/`accent` only when the brand really uses them; `neutral` tints

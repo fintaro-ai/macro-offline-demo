@@ -175,8 +175,11 @@ builds a new custom kit from a website address, pasted page source, an
 uploaded logo, brand colours and a bundled font, in any mix.
 `studio/import/create.ts` runs the pipeline: the site importer
 (`import/site.ts`; offline a bare address fails and creation carries on with
-the other inputs), logo placement (a white twin by `recolorSvg`, or an inked
-light-mode copy of a white logo; a square mark also fills the icon slots), the
+the other inputs), logo placement (a white twin by `recolorSvg` or a raster
+silhouette only when the logo fades on the dark sidebar, never for white
+lettering on its own fills, which keeps the original and warns instead; an
+inked or black light-mode copy of a white logo; a square mark also fills the
+icon slots), the
 brand colour on primary buttons, and `fixAllPairs` on both themes. Its report
 lists the recognition checks (logo top left, brand colour on primary, brand
 font) and the contrast checks (text 4.5:1, controls 3:1), plus every automatic
