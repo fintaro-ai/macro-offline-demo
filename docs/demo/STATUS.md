@@ -7,7 +7,7 @@ Stand: Inventur vom 4. Dezember 2026, Branch `integration/demo-next`. Die Invent
 | geht | 156 |
 | teilweise | 64 |
 | in Arbeit | 14 |
-| ungeprüft | 47 |
+| ungeprüft | 53 |
 | kaputt | 2 |
 | fehlt | 3 |
 
@@ -17,11 +17,11 @@ Wo es in der Oberfläche liegt:
 
 | Erreichbar | Anzahl |
 |---|---|
-| sichtbar (Standard) | 136 |
-| nur mit ?demo-tools | 124 |
+| sichtbar (Standard) | 140 |
+| nur mit ?demo-tools | 125 |
 | nicht erreichbar | 10 |
 | nur per URL-Parameter | 8 |
-| nur Agent/WebMCP | 7 |
+| nur Agent/WebMCP | 8 |
 | unklar | 1 |
 
 ## geht (156)
@@ -280,7 +280,7 @@ Wo es in der Oberfläche liegt:
 | Termine & Buchung / Kalender-Synchronisierung | Einstellungen > Kalender auf Deutsch | sichtbar (Standard) | Einstellungen > Kalender | untested | Im Code übersetzt, aber noch kein deutscher Screenshot danach; der letzte Screenshot zeigt noch 'Disconnect', 'Busy', 'Primary' auf Englisch. |
 | Termine & Buchung / Terminplanung Deutsch | Terminplanung (Gastgeber- und Gastseiten) komplett auf Deutsch | sichtbar (Standard) | ?demo-locale=de oder deutsche Demo-Welt | Desktop DE / Desktop EN / Handy DE | Agent scheduling-de läuft noch: Handy EN und alle Simulator-Läufe stehen aus; Rest siehe '30 minutes'/Sonntag-Start im Gast-Picker und Datumsauswahl-Knöpfe ('Go to next month'). |
 
-## ungeprüft (47)
+## ungeprüft (53)
 
 | Bereich | Funktion | Erreichbar | Weg | Geprüft auf | Lücke |
 |---|---|---|---|---|---|
@@ -331,6 +331,12 @@ Wo es in der Oberfläche liegt:
 | Termine & Buchung / Terminplanung | Verbesserte Gäste-Buchungsseite (erster freier Tag, Vormittag/Nachmittag, 12/24h, „Nächster freier Tag“, Kalender-Datei .ics, „Details kopieren“) | nur mit ?demo-tools | mit ?demo-tools: Buchungsseite eines Links öffnen | untested | Hängt am Flag enable-booking-quick-wins, das nur mit ?demo-tools an ist. Belegt nur durch Komponenten-Unit-Tests, nicht im Browser. Die Profilseite („Find a time to connect“) bleibt englisch. |
 | Termine & Buchung / Terminplanung (Gastgeber) | Ausnahmen für einzelne Tage anlegen (abweichende Zeiten / frei) | sichtbar (Standard) | Terminplanung > Verfügbarkeit > Zeitplan > Ausnahme (Ausnahme-Dialog) | untested | Kein Test und kein Screenshot klickt den Ausnahme-Dialog; nur die Berechnung (availability.ts) ist abgedeckt. |
 | Termine & Buchung / Terminplanung (Gastgeber) | KI-Buchungsassistent in der Terminplanung (Funkel-Symbol) | sichtbar (Standard) | Terminplanung > Funkel-Symbol oben rechts | untested | Nicht getestet; die Vorschläge/Prompts des Assistenten bleiben laut README englisch. |
+| Termine & Buchung / Terminplanung | Gemeinsamer Team-Link „Gespräch mit Lena und Jonas“ (alle Gastgeber, Start täglich 10:30–21:00 Wien, 24.12.–06.01. gesperrt, 24 h Vorlauf, 60 Tage, max. 5 pro Tag, Pflichtfrage „Firma / Thema“, sofort bestätigt) | sichtbar (Standard) | Buchungsseite des Teams > Gespräch mit Lena und Jonas; Terminplanung > Team | Tests (collective-link.test.ts) | Im Browser nicht abgenommen. Arbeitszeiten je Gastgeber gelten nicht (wie im Server), nur belegte Zeiten. |
+| Termine & Buchung / Buchungsseite (Gast) | Gast startet in Europe/Vienna (auch im UTC-Browser), Woche ab Montag, 24 h | sichtbar (Standard) | Direkter Buchungslink | Tests (guest-defaults.test.ts) | Im Browser nicht abgenommen. Simulator-Rahmen mit ?demo-tz behalten ihre Zone. |
+| Termine & Buchung / Buchungsseite (Gast) | Bestätigungsmail der Buchung im Posteingang des Gastgebers | sichtbar (Standard) | Nach der Buchung: E-Mail > Posteingang | Tests (collective-link.test.ts) | Im Browser nicht abgenommen. Nur für Buchungen, bei denen Lena Gastgeberin ist. |
+| Termine & Buchung / Buchungsseite (Gast) | Buchung am CRM-Kontakt mit Nachfass-Aufgabe | sichtbar (Standard) | Kunden > Kontakt > Aufgaben; Aufgaben | Tests (collective-link.test.ts) | Im Browser nicht abgenommen. Gäste mit unbekannter Domain bekommen keinen Kontakt, nur die Aufgabe. |
+| Termine & Buchung / Teamkalender | Team-Verfügbarkeit mit Buchungen der Kolleginnen und Kollegen; Teamkalender (nur belegt) antwortet | nur Agent/WebMCP | KI-Werkzeug Team-Verfügbarkeit; SDK teamPage | Tests (collective-link.test.ts) | Die App selbst liest den Teamkalender nicht. |
+| Termine & Buchung / Buchungsseiten-Simulator | Variante „Team gemeinsam“ (gemeinsamer Link) | nur mit ?demo-tools | Simulator > Varianten > Team gemeinsam | Tests (presets.test.ts) | Im Browser nicht abgenommen. |
 | Verträge / Verträge | Erinnern, Dokument ersetzen, Pakete zusammenführen | unklar | Paket-Aktionen (Lage im UI nicht geprüft) | untested | Nur das Demo-Backend ist per Unit-Test abgedeckt, kein Klick im UI belegt. |
 | Verträge / Verträge | Offline unterschriebenes Paket (Chip 'OFFLINE') | sichtbar (Standard) | Verträge > Alle Pakete > Zeile 7 | Desktop DE | Zeile zeigt 'Unterschrieben' mit Chip 'OFFLINE' aber '0 von 2' Unterzeichnende; offen, ob das so gewollt ist. |
 

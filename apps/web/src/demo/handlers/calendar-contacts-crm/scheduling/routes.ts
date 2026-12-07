@@ -22,7 +22,6 @@ import {
   calendarsTable,
   eventsTable,
   occurrencesOf,
-  teamOutOfOfficeTable,
   timingEndMs,
   timingStartMs,
 } from '../calendar/model';
@@ -33,6 +32,7 @@ import {
   visibleEvents,
   yearsBetween,
 } from '../calendar/store';
+import { absenceBusy, bookingBusy, eventBusy } from '../calendar/team-busy';
 import { viewerOf } from '../shared/people';
 import {
   addDays,
@@ -54,6 +54,7 @@ import {
   roundRobinHost,
   type Slot,
 } from './availability';
+import { applyBookingEffects } from './booking-effects';
 import { isHolidayFor, withHolidays } from './holidays';
 import {
   type BookingRow,
@@ -68,6 +69,12 @@ import {
   toBooking,
   toProfile,
 } from './model';
+import {
+  closedByRule,
+  isRuleDate,
+  refreshScheduleRules,
+  scheduleRules,
+} from './schedule-rules';
 
 function viewerScope(
   ctx: DemoCtx
@@ -98,7 +105,8 @@ function emptyProfile(ctx: DemoCtx, owner: string, name: string): ProfileRow {
 /**
  * Each host's busy times: the signed-in host's calendars that count for
  * availability (their bookings are on them), every host's bookings that
- * are not on that calendar, and teammates' out-of-office time.
+ * are not on that calendar, and teammates' meetings the viewer can see and
+ * their out-of-office time.
  */
 function hostBusy(
   store: DemoStore,
@@ -147,25 +155,26 @@ function hostBusy(
       }
     }
   }
-  for (const booking of bookingsTable(store).list()) {
-    if (booking.id === ignoreBooking) continue;
-    if (booking.status === 'cancelled' || booking.status === 'failed') continue;
-    const start = localToUtcMs(booking.day, booking.start, booking.timeZone);
-    const end = localToUtcMs(booking.day, booking.end, booking.timeZone);
-    if (end < fromMs || start > toMs) continue;
-    for (const host of booking.hosts) {
-      if (!busy[host]) continue;
-      // The signed-in host's booking is on their calendar already.
-      if (host === viewer?.userId && booking.calendarEventId) continue;
-      busy[host]!.push({ start, end });
-    }
-  }
-  for (const absence of teamOutOfOfficeTable(store).list()) {
-    if (!busy[absence.ownerId] || absence.ownerId === viewer?.userId) continue;
-    busy[absence.ownerId]!.push({
-      start: timingStartMs(absence.timing),
-      end: timingEndMs(absence.timing),
-    });
+  // Teammates' meetings the viewer can see, their bookings and time off.
+  // A booking being moved does not block itself (co-hosts attend its event).
+  const movingEvent = ignoreBooking
+    ? bookingsTable(store).get(ignoreBooking)?.calendarEventId
+    : undefined;
+  const rows =
+    viewer && hosts.some((host) => host !== viewer.userId)
+      ? visibleEvents(store, viewer, yearsBetween(fromMs, toMs)).filter(
+          (row) => row.id !== movingEvent
+        )
+      : [];
+  for (const host of hosts) {
+    busy[host]!.push(
+      ...bookingBusy(store, host, viewer, fromMs, toMs, ignoreBooking)
+    );
+    if (!viewer || host === viewer.userId) continue;
+    busy[host]!.push(
+      ...eventBusy(rows, host, viewer, fromMs, toMs),
+      ...absenceBusy(store, host, fromMs, toMs)
+    );
   }
   return busy;
 }
@@ -203,6 +212,7 @@ function slotsFor(
       row.status !== 'cancelled' &&
       row.status !== 'failed'
   );
+  const rules = scheduleRules(store);
   return freeSlots({
     schedule,
     eventType,
@@ -216,7 +226,15 @@ function slotsFor(
           utcToLocal(localToUtcMs(row.day, row.start, row.timeZone), zone)
             .day === day
       ).length,
-  });
+  }).filter(
+    // A yearly closure holds even when the host removed its days off.
+    (slot) =>
+      !closedByRule(
+        rules,
+        schedule.id,
+        utcToLocal(Date.parse(slot.startsAt), zone).day
+      )
+  );
 }
 
 /** The free slot that starts at `startMs`, looked up on the guest's day. */
@@ -610,6 +628,8 @@ defineRoutes(
       };
       row.calendarEventId = syncBookingEvent(ctx.store, row);
       bookingsTable(ctx.store).insert(row);
+      // Confirmation mail, CRM contact and follow-up; none can fail the booking.
+      applyBookingEffects(ctx.store, row);
       refreshBookingViews(ctx.store);
       return receipt(row);
     });
@@ -618,38 +638,40 @@ defineRoutes(
 );
 
 // Bookings and dated exceptions (time off) move with the calendar's weeks;
-// public holidays stay on their dates, and the coming year's are added.
+// public holidays and yearly closures stay on their dates, and the coming
+// year's are added. A schedule whose rule leaves out holidays gets none.
 registerCalendarWeekShift((store, days) => {
   const table = bookingsTable(store);
   for (const row of table.list())
     table.upsert({ ...row, day: addDays(row.day, days) });
   const from = addDays(mondayOf(todayIn(new Date())), -7);
+  const rules = scheduleRules(store);
   const profiles = profilesTable(store);
   for (const profile of profiles.list()) {
     profiles.upsert({
       ...profile,
-      schedules: profile.schedules.map((schedule) =>
-        withHolidays(
-          {
-            ...schedule,
-            overrides: schedule.overrides
-              .map((override) => {
-                const day = parseIsoDate(override.date);
-                return day === undefined ||
-                  isHolidayFor(schedule, override.date)
-                  ? override
-                  : { ...override, date: isoDate(addDays(day, days)) };
-              })
-              // One exception per date (time off moved onto a holiday).
-              .filter(
-                (override, index, all) =>
-                  all.findIndex((other) => other.date === override.date) ===
-                  index
-              ),
-          },
-          from
-        )
-      ),
+      schedules: profile.schedules.map((schedule) => {
+        const rule = rules[schedule.id];
+        const shifted = {
+          ...schedule,
+          overrides: schedule.overrides
+            .map((override) => {
+              const day = parseIsoDate(override.date);
+              return day === undefined ||
+                isHolidayFor(schedule, override.date) ||
+                isRuleDate(rule, override.date)
+                ? override
+                : { ...override, date: isoDate(addDays(day, days)) };
+            })
+            // One exception per date (time off moved onto a holiday).
+            .filter(
+              (override, index, all) =>
+                all.findIndex((other) => other.date === override.date) === index
+            ),
+        };
+        return rule?.holidays === false ? shifted : withHolidays(shifted, from);
+      }),
     });
   }
+  refreshScheduleRules(store, new Date());
 });

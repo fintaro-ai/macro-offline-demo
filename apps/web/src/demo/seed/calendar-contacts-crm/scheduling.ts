@@ -2,9 +2,12 @@
  * Booking links. Lena's own: „Erstgespräch 30 min“, a product demo that
  * needs confirmation, a support slot from the Berlin support desk, a coffee
  * chat and a customer check-in draft. The team's: a round-robin demo over
- * three salespeople, a collective project kick-off and an internal
+ * three salespeople, a collective conversation with Lena and Jonas (every
+ * day 10:30–22:00 Vienna time, so starts run until 21:00, and closed from
+ * 24 December to 6 January), a collective project kick-off and an internal
  * interview link. Schedules in Vienna and Berlin keep the public holidays
- * of Austria and Germany (Berlin) as days off. Bookings: hand-written ones
+ * of Austria and Germany (Berlin) as days off, except the conversation
+ * hours, which are open every day outside the closure. Bookings: hand-written ones
  * over the last and the coming weeks (pending, cancelled, no-shows,
  * rescheduled), plus a quarter of history so Insights has real numbers.
  */
@@ -29,6 +32,13 @@ import {
   type ProfileRow,
   SCHEDULING_TABLES,
 } from '../../handlers/calendar-contacts-crm/scheduling/model';
+import {
+  applyScheduleRule,
+  isClosureDay,
+  SCHEDULE_RULES_KV,
+  type ScheduleRule,
+  type ScheduleRules,
+} from '../../handlers/calendar-contacts-crm/scheduling/schedule-rules';
 import {
   addDays,
   type DayNumber,
@@ -62,6 +72,7 @@ type EventKey =
   | 'support'
   | 'coffee'
   | 'teamDemo'
+  | 'talk'
   | 'kickoff'
   | 'interview';
 
@@ -471,6 +482,24 @@ const BOOKINGS: BookingSeed[] = [
       goals: {
         de: 'Rollout Einsatzplanung an drei Standorten bis März',
         en: 'Roll out scheduling at three sites by March',
+      },
+    },
+  },
+  {
+    key: 'talk-lindner',
+    type: 'talk',
+    name: 'Stefan Lindner',
+    email: 'stefan.lindner@donautal-logistik.example',
+    // After Jonas's leave early that week.
+    week: 1,
+    weekday: 4,
+    start: '18:30',
+    status: 'confirmed',
+    guestTimeZone: BERLIN,
+    answers: {
+      'company-topic': {
+        de: 'Donautal Logistik AG – Telematik-Schnittstelle',
+        en: 'Donautal Logistik AG – telematics interface',
       },
     },
   },
@@ -887,6 +916,31 @@ export function seedScheduling(world: DemoWorld, ctx: DemoSeedContext): void {
       (override) => override.windows.length === 0
     ),
   };
+  // Every day 10:30–22:00, so a 60-minute conversation starts by 21:00; no
+  // holidays, but closed over Christmas and New Year.
+  const talkRule: ScheduleRule = {
+    closures: [{ from: '12-24', to: '01-06' }],
+    holidays: false,
+    closureDates: [],
+  };
+  const talkSchedule = applyScheduleRule(
+    {
+      id: ctx.ids.uuid('scheduling-schedule:talk-hours'),
+      name: ctx.text({
+        de: 'Gesprächszeiten Wien',
+        en: 'Meeting hours Vienna',
+      }),
+      timeZone: DEMO_TIME_ZONE,
+      weekly: weekly(
+        Object.fromEntries(
+          [0, 1, 2, 3, 4, 5, 6].map((day) => [day, [['10:30', '22:00']]])
+        ) as Record<number, [string, string][]>
+      ),
+      overrides: [],
+    } satisfies AvailabilitySchedule,
+    talkRule,
+    holidaysFrom
+  );
   const interviewHours: AvailabilitySchedule = withHolidays(
     {
       id: ctx.ids.uuid('scheduling-schedule:interviews-berlin'),
@@ -936,6 +990,41 @@ export function seedScheduling(world: DemoWorld, ctx: DemoSeedContext): void {
     requiresConfirmation: false,
     questions: [questions.company, questions.team],
     afterMinutes: 15,
+  };
+  const talk: EventType = {
+    ...base,
+    id: ctx.ids.uuid('scheduling-event:talk'),
+    title: ctx.text({
+      de: 'Gespräch mit Lena und Jonas',
+      en: 'Meeting with Lena and Jonas',
+    }),
+    slug: ctx.text({ de: 'lena-und-jonas', en: 'lena-and-jonas' }),
+    description: ctx.text({
+      de: 'Eine Stunde mit Lena Hofer (Vertrieb) und Jonas Berger (Customer Success) im Macro Call – auch abends. Beide sind dabei, Sie bekommen die Bestätigung sofort.',
+      en: 'An hour with Lena Hofer (sales) and Jonas Berger (customer success) in a Macro Call – evenings too. Both join, and you get the confirmation right away.',
+    }),
+    durationMinutes: 60,
+    location: '',
+    macroCall: true,
+    googleMeet: false,
+    enabled: true,
+    scheduleId: talkSchedule.schedule.id,
+    mode: 'collective',
+    hosts: [viewer.userId, jonas.userId],
+    requiresConfirmation: false,
+    questions: [
+      {
+        id: 'company-topic',
+        label: ctx.text({ de: 'Firma / Thema', en: 'Company / topic' }),
+        required: true,
+      },
+    ],
+    beforeMinutes: 15,
+    afterMinutes: 15,
+    noticeMinutes: 1440,
+    horizonDays: 60,
+    intervalMinutes: 30,
+    dailyLimit: 5,
   };
   const kickoff: EventType = {
     ...base,
@@ -1006,15 +1095,18 @@ export function seedScheduling(world: DemoWorld, ctx: DemoSeedContext): void {
       de: 'Termine mit dem Team von Alpenblick Software: Vertrieb, Projektstart und Bewerbungsgespräche.',
       en: 'Meetings with the Alpenblick Software team: sales, project start and interviews.',
     }),
-    schedules: [teamSchedule, interviewHours],
+    schedules: [teamSchedule, talkSchedule.schedule, interviewHours],
     defaultScheduleId: teamSchedule.id,
-    eventTypes: [teamDemo, kickoff, interview],
-    revision: 3,
+    eventTypes: [teamDemo, talk, kickoff, interview],
+    revision: 4,
   };
   world.tables[SCHEDULING_TABLES.profiles] = {
     [lenaProfile.id]: lenaProfile,
     [teamProfile.id]: teamProfile,
   };
+  world.kv[SCHEDULE_RULES_KV] = {
+    [talkSchedule.schedule.id]: talkSchedule.rule,
+  } satisfies ScheduleRules;
 
   const types: Record<
     EventKey,
@@ -1044,6 +1136,11 @@ export function seedScheduling(world: DemoWorld, ctx: DemoSeedContext): void {
       eventType: teamDemo,
       profile: teamProfile,
       zone: teamSchedule.timeZone,
+    },
+    talk: {
+      eventType: talk,
+      profile: teamProfile,
+      zone: talkSchedule.schedule.timeZone,
     },
     kickoff: {
       eventType: kickoff,
@@ -1119,8 +1216,11 @@ export function seedScheduling(world: DemoWorld, ctx: DemoSeedContext): void {
   for (const seed of BOOKINGS) {
     const { zone } = types[seed.type];
     let day = dayAt(seed.week, seed.weekday);
-    // Coming bookings never fall on a holiday or weekend where the schedule is.
+    // Coming bookings never fall on a holiday or weekend where the schedule
+    // is, nor into a closure.
     if (day >= today) day = workday(day, zone);
+    if (seed.type === 'talk')
+      while (isClosureDay(talkRule.closures, day)) day = addDays(day, 7);
     handWrittenIds.add(addBooking({ ...seed, day }).id);
     if (types[seed.type].profile === lenaProfile) {
       handWritten.add(`${seed.week}:${seed.weekday}:${seed.start}`);

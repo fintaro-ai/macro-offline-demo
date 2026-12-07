@@ -1066,6 +1066,35 @@ in); a fresh world or `?demo-reset` is unaffected.
   state and a deterministic history of twelve weeks plus the running week up
   to yesterday (`scheduling-history.ts`), so Insights' last seven days are
   never nearly empty.
+- The team's collective link „Gespräch mit Lena und Jonas“ (slug
+  `lena-und-jonas`): 60 minutes in a Macro Call, starts every 30 minutes,
+  15 minutes' buffer either side, 24 hours' notice, 60 days ahead, at most 5
+  a day, required question „Firma / Thema“, confirmed at once. Its schedule
+  „Gesprächszeiten Wien“ is open every day 10:30–22:00 (so starts run until
+  21:00) and keeps no public holidays, but closes from 24 December to
+  6 January. That yearly closure and the holiday choice are schedule rules
+  in kv `scheduling:schedule-rules` (`schedule-rules.ts`): they show in the
+  host's settings as days off, slots check the closure again, and a load
+  hook writes the days anew after the world's time shift.
+- Hosts' busy times (`calendar/team-busy.ts`): for teammates, the meetings
+  on calendars the viewer can see that they organize or attend, their
+  out-of-office time and the bookings they host. Booking links, team
+  availability (`POST /dss/calendar-events/team/availability`) and the team
+  calendar (`GET /dss/calendar-events/team`, busy blocks only, no details)
+  read it, so a collective link offers only times every host has free.
+  Per-host working hours are not applied, as on the server.
+- A booking the viewer hosts sets off what the service does
+  (`booking-effects.ts`, each step on its own so none fails the booking):
+  the confirmation (or, for a link that needs approval, the request) as a
+  new thread from `buchungen@macro.com` in the viewer's primary inbox; the
+  guest's CRM contact, found by address or added to the company whose domain
+  the address has (an unknown domain gets none); and a follow-up task
+  „Nachfassen: …“ for the day after, assigned to the viewer and linked to
+  the contact and company, so it shows on the contact.
+- Guests (`booking/guest-defaults.ts`): a guest link opens in Vienna time,
+  even in a browser set to UTC, and its month grid starts on Monday; a
+  simulator frame with `?demo-tz` keeps its zone. Times are 24-hour in
+  German. Choosing another zone keeps each slot's instant.
 - Meeting links of seeded, booked and synced events are the demo's own
   invalid host (`seed/calendar-contacts-crm/meeting-link.ts`,
   `<demo origin>/video-meeting/abc-defg-hij`), so they are plainly fictional
@@ -1097,8 +1126,8 @@ in); a fresh world or `?demo-reset` is unaffected.
 - **Booking page simulator** (`booking/simulator/`, `#/booking-simulator`,
   linked from the sync log when `?demo-tools` is set): the real public
   booking page in phone, tablet and desktop iframes, with variants
-  (individual, team round robin, customer portal with a company's brand
-  kit), event type, language, light/dark, brand kit and guest time zone.
+  (individual, team round robin, team together for a collective link,
+  customer portal with a company's brand kit), event type, language, light/dark, brand kit and guest time zone.
   Frames have their own store; `booking/bridge.ts` mirrors writes between
   them and the page over a `BroadcastChannel`, so a booking made in a frame
   shows in the host panel and the calendar at once.
@@ -1238,6 +1267,7 @@ steps under `pageCrashes`.
 | `src/components/app/mobile/MobileDockRow.tsx` | With `?demo-tools`, the phone's More menu opens the demo controls and the live agent (`ui/more-menu-item.tsx`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The simulated calendar sign-in `#/demo-sign-in` (`booking/connections/sign-in-route.ts`) and the booking page simulator `#/booking-simulator` with its split view (`booking/simulator/route.ts`). |
+| `src/features/scheduling/components/booking-picker.tsx`, `booking-picker-next.tsx`, `reschedule-form.tsx` | Guests start in Vienna time instead of the browser's zone, except in a simulator frame with `?demo-tz`, and the booking picker's month grid starts on Monday (`booking/guest-defaults.ts`). |
 | `src/demo/install.ts` | Simulator frames apply their own color scheme and time zone (`booking/frame-env.ts`). The brand boots as Original Macro unless a kit was picked in the Branding Studio (`studio/engine/boot.ts`). WebMCP registers only with `?demo-tools`. |
 | `src/components/app/sidebar-next/nav-items.ts` | The Branding Studio's rail entry after Home (`studio/nav.ts`). |
 | `src/components/app/sidebar-next/single-sidebar-pins.ts` | With `?demo-tools` the Branding Studio follows Home in the single sidebar (`enable-single-sidebar`). With the flag `demo-all-products-nav` (on in every demo, `flags.ts`) it pins every product, grouped in `DEMO_NAV_ORDER` (`nav-order.ts`): Home first, then communication (Notifications, Mail, Channels, Calls, Messengers), planning (Calendar, Scheduling, Tasks), work (Drive, Agents), customers (Customers, Contracts) and the rest (For you, Passwords, Activity, Reviews); unavailable or hidden ones are skipped. Flag off: Macro's four pins. Saved pins win. |
