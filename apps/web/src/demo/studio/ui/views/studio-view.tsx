@@ -3,7 +3,8 @@ import { useNavigate, useParams } from '@app/lib/split-router';
 import { SplitPanel } from '@components/app/split-panel';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { lazy } from '@core/util/lazy';
-import { Match, Switch } from 'solid-js';
+import { Spinner } from '@ui/components/Spinner';
+import { Match, Suspense, Switch } from 'solid-js';
 import { StudioSidebar } from '../components/studio-sidebar';
 import { StudioTopBar } from '../components/studio-top-bar';
 import { BRANDING_STUDIO_PATH } from '../route-path';
@@ -21,8 +22,20 @@ import { ShapesSection } from '../sections/shapes';
 import { TemplatesSection } from '../sections/templates';
 import { TypographySection } from '../sections/typography';
 
-/** The live gallery pulls in the component gallery's pages; load them only when opened. */
+/**
+ * The live gallery pulls in the component gallery's pages; load them only when
+ * opened. Its own Suspense boundary keeps the wait inside the section area:
+ * the next one up wraps the whole split, sidebar and top bar included.
+ */
 const LiveComponentsSection = lazy(() => import('../sections/live-components'));
+
+function SectionLoading() {
+  return (
+    <div class="flex h-full items-center justify-center text-ink-muted">
+      <Spinner />
+    </div>
+  );
+}
 
 /**
  * The views the Preview menu opens beside the studio start their own feature
@@ -100,7 +113,9 @@ export function StudioView() {
                   <ComponentsSection />
                 </Match>
                 <Match when={section() === 'live'}>
-                  <LiveComponentsSection />
+                  <Suspense fallback={<SectionLoading />}>
+                    <LiveComponentsSection />
+                  </Suspense>
                 </Match>
                 <Match when={section() === 'devices'}>
                   <DevicesSection />
