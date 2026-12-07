@@ -521,6 +521,10 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail {
   opacity: 0.45;
   font-size: 8px;
 }
+/* In the overview a caption spans its window, as in the reference. */
+[data-wt-root] [data-overview] .wt-caption {
+  max-width: none;
+}
 [data-wt-root] .wt-stage-nav {
   position: absolute;
   left: 25px;
@@ -2133,11 +2137,16 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail {
     color: rgba(233, 252, 252, 0.7);
     letter-spacing: 0.03em;
   }
+  /* The arrows share the History row, as in the reference; the window count
+     gives way to them so neither covers the stage captions. */
   [data-wt-root] .wt-stage-nav {
     left: auto;
     right: 15px;
-    bottom: 40px;
+    bottom: 13px;
     gap: 4px;
+  }
+  [data-wt-root] .wt-workspace:has(.wt-stage-nav) .wt-mobile-info {
+    display: none;
   }
   [data-wt-root] .wt-stage-nav button {
     width: 36px;
