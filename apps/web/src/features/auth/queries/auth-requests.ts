@@ -1,8 +1,9 @@
-import { t } from '@app/lib/i18n';
+import { DEMO_MODE } from '@app/demo/mode';
 import {
   appendMetaClickIds,
   metaClickHeaders,
 } from '@app/lib/analytics/metaClickIds';
+import { t } from '@app/lib/i18n';
 import { takeSignInAttempt } from '@core/auth/sign-in-attempt';
 import { SERVER_HOSTS } from '@core/constant/servers';
 import { platformFetch } from '@core/util/platformFetch';
@@ -44,8 +45,7 @@ export async function sendEmailCode(input: {
     return tokens.isErr()
       ? {
           t: 'failed',
-          message:
-            t('auth.passwordFailed'),
+          message: t('auth.passwordFailed'),
         }
       : { t: 'signed-in' };
   }
@@ -93,8 +93,9 @@ export async function sendEmailCode(input: {
     return { t: 'redirected' };
   }
 
-  // Local backends return the code so seeded persona logins skip the inbox.
-  if (import.meta.env.DEV) {
+  // Local backends return the code so seeded persona logins skip the inbox;
+  // the offline demo's sign-in is not simulated, its email step signs in.
+  if (import.meta.env.DEV || DEMO_MODE) {
     const body = (await response.json().catch(() => undefined)) as
       | { code?: string }
       | undefined;

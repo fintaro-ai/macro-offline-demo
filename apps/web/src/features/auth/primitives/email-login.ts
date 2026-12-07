@@ -1,4 +1,4 @@
-import { t, type TranslationKey } from '@app/lib/i18n';
+import { type TranslationKey, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createSignal, onCleanup } from 'solid-js';
 import type {
@@ -137,12 +137,17 @@ export function createEmailLogin(
         case 'code-sent':
           setEmail(address);
           setCode('');
-          setStep('verify');
           startResendCountdown();
           if (result.autoCode) {
+            // The backend handed the code over (local backends, the offline
+            // demo): sign in from the email step; only a failure shows the
+            // code step.
             setCode(result.autoCode);
-            fireAndForget(verify(result.autoCode), 'email-login');
+            await verify(result.autoCode);
+            if (verifyError()) setStep('verify');
+            return true;
           }
+          setStep('verify');
           return true;
         case 'password-required':
           setPasswordRequired(true);

@@ -60,7 +60,7 @@ module, worker and asset counts.
 | `?demo-reset` | Reseeds every world, clears the app's storage, signs in as Lena. |
 | `?demo-start=signed-in` | Clean app, signed in as Lena (the default). |
 | `?demo-start=onboarding` | Clean app, signed in as the new hire Clara Neumann (`tutorialComplete: false`): the real onboarding runs. |
-| `?demo-start=signed-out` | Clean app, signed out: the real welcome and login pages. Any six-digit code signs in (`000000` shows the wrong-code error); Google/Microsoft sign in Lena, sign-up starts Clara's onboarding. |
+| `?demo-start=signed-out` | Clean app, signed out: the real welcome and login pages. Continue on the email step signs in at once: the backend hands over the code and the app verifies it, so no code is asked for (`email-login.ts`, `auth-requests.ts`); the code step appears only if that fails; Google/Microsoft sign in Lena, sign-up starts Clara's onboarding. |
 | `?demo-locale=de\|en` | Loads that locale's world and interface language. |
 | `?demo-brand=<kit>` | Opens the demo in that Branding Studio kit (`kira`, `fintaro-workspace`, `macro` for Original Macro; `studio/engine/brand-request.ts`). A branded demo (this link, or a kit picked in the studio) opens in German and in light mode unless the visitor chose a language or a mode (`studio/engine/brand-defaults.ts`): a branded boot without `?demo-locale`, for a visitor without a chosen language outside the German world, boots as if the link carried `?demo-locale=de`; with no stored theme mode it stores `light`, and gives the system's mode back once the app is Original Macro again and the mode is still that `light`. Original Macro keeps macro main's defaults. |
 | `?demo-fast` | No simulated latency or scripted delays (stays in the URL). Tests use it. |
@@ -1143,6 +1143,7 @@ steps under `pageCrashes`.
 | `src/lib/constants/routerBase.ts`, `src/routes/Root.tsx`, `src/routes/app-router-view.tsx`, `src/components/app/SessionExpiredRedirect.tsx` | Hash routing with base `/`, as in the desktop app. |
 | `src/lib/core/auth/logout.ts` | Sign-out stays in the page, as in the desktop app. |
 | `src/features/auth/useSsoLogin.ts` | SSO returns in the page with a demo session code. |
+| `src/features/auth/queries/auth-requests.ts`, `src/features/auth/primitives/email-login.ts` | In demo builds, as in dev builds, the passwordless request returned code is verified at once from the email step; the code step shows only after a failure. |
 | `package.json` | `demo:openapi` regenerates `generated/openapi-index.json`. |
 | `src/lib/i18n/i18n.ts`, `src/lib/core/signal/tabTitle.ts`, `src/lib/utils/favicon.ts` | The applied Branding Studio kit's name and mark instead of "Macro" (`studio/engine/identity.ts`); every `t()` message, the sign-in page's included. |
 | `vite.base.ts` | `demoBrandAssets()` (`studio/vite-plugin.ts`) points `@icon/macro-logo.svg` and the sign-in `MacroMarkIcon` at the studio's brand marks. |

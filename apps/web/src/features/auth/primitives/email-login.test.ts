@@ -134,3 +134,43 @@ it('does not carry late verification into a replacement attempt', async () => {
     dispose();
   }
 });
+
+it('signs in from the email step when the backend hands over the code', async () => {
+  const { login, dispose, context, completeLogin, verified } = setup();
+  try {
+    completeLogin.mockReset().mockResolvedValue(undefined);
+    context.sendEmailCode.mockResolvedValueOnce({
+      t: 'code-sent',
+      autoCode: '424242',
+    } as never);
+    login.submitEmail();
+    await pending.at(-1);
+    expect(context.verifyEmailCode).toHaveBeenCalledWith({
+      email: 'user@example.com',
+      code: '424242',
+    });
+    expect(verified).toHaveBeenCalledOnce();
+    expect(login.step()).not.toBe('verify');
+  } finally {
+    dispose();
+  }
+});
+
+it('shows the code step when the handed-over code fails', async () => {
+  const { login, dispose, context } = setup();
+  try {
+    context.verifyEmailCode
+      .mockReset()
+      .mockResolvedValue({ t: 'invalid-code' });
+    context.sendEmailCode.mockResolvedValueOnce({
+      t: 'code-sent',
+      autoCode: '424242',
+    } as never);
+    login.submitEmail();
+    await pending.at(-1);
+    expect(login.step()).toBe('verify');
+    expect(login.verifyError()).toBeTruthy();
+  } finally {
+    dispose();
+  }
+});
