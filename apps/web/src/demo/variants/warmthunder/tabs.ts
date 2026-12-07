@@ -161,3 +161,23 @@ export function tabMeta(id: string): WtTabMeta {
     icon: item ? undefined : 'window',
   };
 }
+
+/** The modules a phone's tab bar may hold, in its order. */
+export const PHONE_TAB_IDS: readonly string[] = [
+  'home',
+  'mail',
+  'channels',
+  'tasks',
+  'calendar',
+];
+
+/** How many tabs the phone's tab bar holds beside More. */
+export const PHONE_TAB_COUNT = 4;
+
+/** The phone's tab bar: the first four of its modules the frame lists. */
+export function phoneTabs(liveIds: readonly string[]): string[] {
+  return PHONE_TAB_IDS.filter((id) => liveIds.includes(id)).slice(
+    0,
+    PHONE_TAB_COUNT
+  );
+}

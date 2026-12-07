@@ -5,6 +5,9 @@
  * modules as the frame reports them, then the kit's native views), and the
  * assistant, Settings, History, the command palette and the way out.
  *
+ * On a tablet the rail shows icons only and its brand lays the full rail
+ * over the stage (`overlay`); the shell closes it again on a choice.
+ *
  * A tab press is the shell's: a click opens the tab (a second click on the
  * one in front takes a module home), Shift-click opens it beside, and
  * resting the pointer on a module for a moment loads its code in the frame.
@@ -81,7 +84,8 @@ export type TabRailProps = {
 };
 
 export function TabRail(props: TabRailProps) {
-  const collapsed = () => props.mode !== 'expanded';
+  // The overlay is the full rail, laid over the stage.
+  const collapsed = () => props.mode === 'collapsed' || props.mode === 'hidden';
   const shown = (id: string) =>
     props.revealed === undefined || props.revealed.includes(id);
 

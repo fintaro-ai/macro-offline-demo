@@ -9,9 +9,11 @@ import {
   undoChange,
 } from './history';
 import {
+  COMPACT_MAX_WIDTH,
   canSplit,
   paneDepth,
   pickTab,
+  railIsTablet,
   railMode,
   type StageEnv,
   stagePanes,
@@ -88,6 +90,38 @@ describe('stage', () => {
     expect(railMode(1100, open)).toBe('collapsed');
     expect(railMode(1440, { ...open, railCollapsed: true })).toBe('collapsed');
     expect(railMode(1440, { ...open, focus: true })).toBe('hidden');
+  });
+
+  it('gives tablets an icon rail that opens over the stage, phones a tab bar', () => {
+    const open = { railCollapsed: false, focus: false };
+    // Phone: the tab bar, whatever else is asked.
+    expect(railMode(390, open)).toBe('bar');
+    expect(railMode(390, { ...open, focus: true, overlay: true })).toBe('bar');
+    expect(railMode(COMPACT_MAX_WIDTH, open)).toBe('bar');
+    // Tablet: icons, or the full rail laid over the stage.
+    expect(railMode(900, open)).toBe('collapsed');
+    expect(railMode(900, { ...open, overlay: true })).toBe('overlay');
+    expect(railMode(1100, { ...open, overlay: true })).toBe('overlay');
+    expect(railMode(1100, { ...open, focus: true })).toBe('hidden');
+    // Desktop: the overlay is a tablet's only.
+    expect(railMode(1440, { ...open, overlay: true })).toBe('expanded');
+    expect(railIsTablet(390)).toBe(false);
+    expect(railIsTablet(900)).toBe(true);
+    expect(railIsTablet(1100)).toBe(true);
+    expect(railIsTablet(1440)).toBe(false);
+  });
+
+  it('splits from 1024 px on, never on a phone', () => {
+    const at = (width: number) => ({
+      width,
+      compact: width <= COMPACT_MAX_WIDTH,
+    });
+    expect(canSplit('tasks', 'board', at(1023))).toBe(false);
+    expect(canSplit('tasks', 'board', at(1024))).toBe(true);
+    expect(canSplit('board', 'notes', at(390))).toBe(false);
+    expect(
+      stagePanes({ active: 'tasks', split: 'board' }, at(390)).secondary
+    ).toBeUndefined();
   });
 
   it('dims only the pane out of focus, with two panes and the setting on', () => {

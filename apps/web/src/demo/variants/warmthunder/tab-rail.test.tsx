@@ -107,4 +107,18 @@ describe('TabRail', () => {
     expect(handlers.onNew).toHaveBeenCalledTimes(1);
     expect(handlers.onExit).toHaveBeenCalledTimes(1);
   });
+
+  it('shows a tablet’s icon rail and its full rail over the stage', () => {
+    renderRail({ mode: 'collapsed' });
+    const rail = screen.getByRole('navigation');
+    expect(rail.hasAttribute('data-collapsed')).toBe(true);
+    fireEvent.click(tab('Expand the rail'));
+    cleanup();
+    const handlers = renderRail({ mode: 'overlay' });
+    const overlay = screen.getByRole('navigation');
+    expect(overlay.getAttribute('data-mode')).toBe('overlay');
+    expect(overlay.hasAttribute('data-collapsed')).toBe(false);
+    fireEvent.click(tab('Collapse the rail'));
+    expect(handlers.onToggleRail).toHaveBeenCalledTimes(1);
+  });
 });

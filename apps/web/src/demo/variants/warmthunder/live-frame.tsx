@@ -14,8 +14,8 @@
  * settled (`FRAME_READY`); it reports the route it shows
  * (`VARIANT_LOCATION`), its modules (`VARIANT_NAV`) and the page keys
  * pressed inside it (`VARIANT_KEY`). All are taken only from this frame's
- * window. The span `warmthunder.frame_boot` runs from the address set to
- * the frame's ready, with an event (and `frame.painted_ms`) at its first
+ * window. The span `warmthunder.frame_boot` (`frame.route`, `frame.phone`,
+ * `frame.cause`) runs from the address set to the frame's ready, with an event (and `frame.painted_ms`) at its first
  * paint. The frame shows itself at that first paint, not only once ready.
  */
 import { fireAndForget } from '@core/util/fireAndForget';
@@ -70,6 +70,8 @@ export type LiveFrameProps = {
   name: string;
   route: string;
   phone: boolean;
+  /** Why this frame loads: the kit started, or the phone width was crossed. */
+  cause?: 'start' | 'layout';
   ready: boolean;
   /** The first view has drawn: the poster may go. */
   onPainted?: () => void;
@@ -195,6 +197,7 @@ export function LiveFrame(props: LiveFrameProps) {
           boot = Telemetry.span('warmthunder.frame_boot');
           boot.setAttr('frame.route', props.route);
           boot.setAttr('frame.phone', props.phone);
+          boot.setAttr('frame.cause', props.cause ?? 'start');
           bootStart = performance.now();
           armLimits();
           frame.src = src;

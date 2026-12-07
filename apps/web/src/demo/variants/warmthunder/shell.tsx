@@ -16,6 +16,12 @@
  * idle, one at a time. The span `warmthunder.tab_switch` runs from the
  * press to the frame reporting the module (or 5 s, `timeout`).
  *
+ * Tablets (701-1199 px) show the rail as icons; its brand lays the full
+ * rail over the stage behind a scrim. Phones (700 px and below) take a
+ * tab bar and a More sheet instead (`tab-bar.tsx`), one pane with no stage
+ * bar, and a frame in Macro's phone layout: crossing 700 px loads the frame
+ * once more in the other layout, at the route it showed.
+ *
  * The shell owns the arrangement only: `state.ts` holds it, `stage.ts`
  * places it, `history.ts` keeps undo (of the arrangement, not of tab
  * switches), `commands.ts` matches the palette.
@@ -97,6 +103,7 @@ import {
   type PaneArea,
   paneDepth,
   pickTab,
+  railIsTablet,
   railMode,
   type StageEnv,
   stagePanes,
@@ -109,10 +116,12 @@ import {
   validSplit,
   type WtState,
 } from './state';
+import { MoreSheet, TabBar } from './tab-bar';
 import { TabRail } from './tab-rail';
 import {
   liveTabs,
   orderedTabs,
+  phoneTabs,
   stepTab,
   tabAt,
   tabGroups,
@@ -140,7 +149,14 @@ type Runtime = {
   focus: boolean;
   focusedPane: PaneArea;
   width: number;
+  /** A tablet's rail is open over the stage. */
+  overlay: boolean;
+  /** A phone's More sheet is open. */
+  moreOpen: boolean;
 };
+
+/** Where and how the live frame loads: a new value loads a new frame. */
+type FrameStart = { route: string; phone: boolean; cause: 'start' | 'layout' };
 
 const TOAST_MS = 2600;
 /** A switch the frame has not reported by now ends as timed out. */
@@ -203,6 +219,8 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     focus: false,
     focusedPane: 'a',
     width: typeof window === 'undefined' ? 1440 : window.innerWidth,
+    overlay: false,
+    moreOpen: false,
   });
   const compact = () => runtime.width <= COMPACT_MAX_WIDTH;
   const stageEnv = (): StageEnv => ({
@@ -284,8 +302,13 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     ) ??
     untrack(liveIds)[0] ??
     FALLBACK_LIVE_TAB;
-  const startRoute = untrack(() => hrefOf(startTab));
-  const startPhone = untrack(compact);
+  /** The module the current frame was started at. */
+  let frameStartTab = startTab;
+  const [frameStart, setFrameStart] = createSignal<FrameStart>({
+    route: untrack(() => hrefOf(startTab)),
+    phone: untrack(compact),
+    cause: 'start',
+  });
   /** The module the frame shows, or was last told to. */
   let frameAt = startTab;
   let post: FramePost | undefined;
@@ -416,8 +439,25 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     held = undefined;
     stopPreload();
     // The frame loads its first address again.
-    frameAt = startTab;
+    frameAt = frameStartTab;
     syncFrame();
+  };
+
+  /**
+   * The window crossed the phone width: a new frame loads in the other
+   * layout, at the route the old one showed, once per crossing.
+   */
+  const restartFrame = (phone: boolean) => {
+    const tab = frameTab() ?? frameAt;
+    const route = runtime.location || hrefOf(tab);
+    setRuntime({ nav: undefined, painted: false, ready: false });
+    endSwitch('remount');
+    held = undefined;
+    post = undefined;
+    stopPreload();
+    frameStartTab = tab;
+    frameAt = tab;
+    setFrameStart({ route, phone, cause: 'layout' });
   };
 
   // Once the frame is ready, every other module loads its code at idle,
@@ -573,7 +613,9 @@ export function WarmthunderShell(props: { onExit: () => void }) {
 
   /** A rail press: open the tab; again on the one in front, a module goes home. */
   const openTab = (id: string, options: { split: boolean }) => {
-    if (options.split) {
+    setRuntime({ overlay: false, moreOpen: false });
+    // Phones show one pane: no split there.
+    if (options.split && !compact()) {
       splitTab(id);
       return;
     }
@@ -592,7 +634,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
    * beside, the split closes.
    */
   const splitTab = (id: string) => {
-    if (id === state.active) return;
+    if (id === state.active || compact()) return;
     if (id === state.split) {
       closeSplit();
       return;
@@ -619,6 +661,8 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   };
 
   const toggleFocus = () => {
+    // A phone has no rail to step aside: no Focus there.
+    if (compact()) return;
     finishIntro();
     setRuntime('focus', (value) => !value);
   };
@@ -635,6 +679,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
 
   /** Macro's own Search or New, in the frame, which comes forward first. */
   const frameCommand = (command: VariantCommand) => {
+    setRuntime({ overlay: false, moreOpen: false });
     if (frameTab() === undefined) openTab(frameAt, { split: false });
     else finishIntro();
     send({ type: VARIANT_COMMAND, command });
@@ -936,8 +981,12 @@ export function WarmthunderShell(props: { onExit: () => void }) {
 
   // --- Keys -------------------------------------------------------------------
 
-  /** Escape: the introduction ends, else Focus does. */
+  /** Escape: a tablet's open rail closes, else the introduction, else Focus. */
   const pressEscape = (): boolean => {
+    if (runtime.overlay) {
+      setRuntime('overlay', false);
+      return true;
+    }
     if (intro()) {
       finishIntro();
       return true;
@@ -960,7 +1009,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
 
   /** The page keys the frame passes on while it has focus. */
   const onFrameKey = (key: VariantKey) => {
-    if (dialog()) return;
+    if (dialog() || runtime.moreOpen) return;
     if (key.key === 'tab') openNumber(key.n);
     else if (key.key === 'focus') toggleFocus();
     else pressEscape();
@@ -972,7 +1021,18 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     const bridge = startVariantBridge(getDemoStore());
     const stopListening = bridge.onApplied(bumpRevision);
 
-    const onResize = () => setRuntime('width', window.innerWidth);
+    const onResize = () => {
+      const width = window.innerWidth;
+      const phone = width <= COMPACT_MAX_WIDTH;
+      const crossed = phone !== compact();
+      batch(() => {
+        setRuntime('width', width);
+        if (!railIsTablet(width)) setRuntime('overlay', false);
+        if (!phone) setRuntime('moreOpen', false);
+        if (phone) setRuntime('focus', false);
+        if (crossed) restartFrame(phone);
+      });
+    };
     window.addEventListener('resize', onResize);
     onResize();
 
@@ -981,7 +1041,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     scheme.addEventListener('change', onScheme);
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (dialog()) return;
+      if (dialog() || runtime.moreOpen) return;
       const key = shellKeyOf(event);
       if (!key) return;
       if (key.key === 'escape') {
@@ -1019,7 +1079,18 @@ export function WarmthunderShell(props: { onExit: () => void }) {
     railMode(runtime.width, {
       railCollapsed: state.railCollapsed,
       focus: runtime.focus,
+      overlay: runtime.overlay,
     });
+  /** The brand: a tablet's opens the full rail over the stage. */
+  const pressBrand = () => {
+    if (railIsTablet(runtime.width)) setRuntime('overlay', (open) => !open);
+    else toggleRail();
+  };
+  /** A choice from the rail or the More sheet closes them first. */
+  const closing = (run: () => void) => () => {
+    setRuntime({ overlay: false, moreOpen: false });
+    run();
+  };
   const split = () => panes().secondary !== undefined;
   const depth = (area: PaneArea) =>
     paneDepth(area, runtime.focusedPane, split(), state.settings.focusBlur);
@@ -1064,32 +1135,73 @@ export function WarmthunderShell(props: { onExit: () => void }) {
         <div class="wt-shade" />
       </div>
 
-      <TabRail
-        groups={groups()}
-        revealed={view().revealed}
-        active={view().active}
-        split={panes().secondary ?? null}
-        spotlight={view().spotlight}
-        unread={runtime.nav?.unread ?? {}}
-        mode={rail()}
-        branded={brand() !== undefined}
-        onToggleRail={toggleRail}
-        onTab={openTab}
-        onPreload={preloadTab}
-        onSearch={() => frameCommand('search')}
-        onNew={() => frameCommand('create')}
-        onPalette={() => setDialog('palette')}
-        onSettings={() => setDialog('settings')}
-        onHistory={() => setDialog('history')}
-        onExit={() => props.onExit()}
-        assistant={
-          <AssistantChip
-            persona={assistant()}
-            open={assistantOpen()}
-            onToggle={() => setAssistantOpen((open) => !open)}
-          />
+      <Show
+        when={!compact()}
+        fallback={
+          <>
+            <TabBar
+              tabs={phoneTabs(liveIds())}
+              active={view().active}
+              spotlight={view().spotlight}
+              unread={runtime.nav?.unread ?? {}}
+              moreOpen={runtime.moreOpen}
+              onTab={(id) => openTab(id, { split: false })}
+              onMore={() => setRuntime('moreOpen', (open) => !open)}
+            />
+            <MoreSheet
+              open={runtime.moreOpen}
+              onClose={() => setRuntime('moreOpen', false)}
+              groups={groups()}
+              active={view().active}
+              unread={runtime.nav?.unread ?? {}}
+              assistant={assistantLabel(assistant())}
+              onTab={(id) => openTab(id, { split: false })}
+              onSearch={() => frameCommand('search')}
+              onNew={() => frameCommand('create')}
+              onAssistant={closing(() => setAssistantOpen(true))}
+              onSettings={closing(() => setDialog('settings'))}
+              onHistory={closing(() => setDialog('history'))}
+              onExit={closing(() => props.onExit())}
+            />
+          </>
         }
-      />
+      >
+        <TabRail
+          groups={groups()}
+          revealed={view().revealed}
+          active={view().active}
+          split={panes().secondary ?? null}
+          spotlight={view().spotlight}
+          unread={runtime.nav?.unread ?? {}}
+          mode={rail()}
+          branded={brand() !== undefined}
+          onToggleRail={pressBrand}
+          onTab={openTab}
+          onPreload={preloadTab}
+          onSearch={() => frameCommand('search')}
+          onNew={() => frameCommand('create')}
+          onPalette={closing(() => setDialog('palette'))}
+          onSettings={closing(() => setDialog('settings'))}
+          onHistory={closing(() => setDialog('history'))}
+          onExit={() => props.onExit()}
+          assistant={
+            <AssistantChip
+              persona={assistant()}
+              open={assistantOpen()}
+              onToggle={closing(() => setAssistantOpen((open) => !open))}
+            />
+          }
+        />
+        <Show when={rail() === 'overlay'}>
+          <button
+            type="button"
+            class="wt-rail-scrim"
+            tabIndex={-1}
+            aria-label={t('demoVariants.wtRailCollapse')}
+            onClick={() => setRuntime('overlay', false)}
+          />
+        </Show>
+      </Show>
 
       <main
         class="wt-stage"
@@ -1097,20 +1209,22 @@ export function WarmthunderShell(props: { onExit: () => void }) {
         data-split={split() ? '' : undefined}
         data-wt-active={panes().primary}
       >
-        <StageBars
-          primary={primaryTab()}
-          secondary={secondaryTab()}
-          routeOf={(id) =>
-            isLive(id) ? runtime.location || undefined : undefined
-          }
-          candidatesOf={splitCandidates}
-          focusedPane={runtime.focusedPane}
-          focus={runtime.focus}
-          onSplit={setSplit}
-          onCloseSplit={closeSplit}
-          onToggleFocus={toggleFocus}
-          onFocusPane={(area) => setRuntime('focusedPane', area)}
-        />
+        <Show when={!compact()}>
+          <StageBars
+            primary={primaryTab()}
+            secondary={secondaryTab()}
+            routeOf={(id) =>
+              isLive(id) ? runtime.location || undefined : undefined
+            }
+            candidatesOf={splitCandidates}
+            focusedPane={runtime.focusedPane}
+            focus={runtime.focus}
+            onSplit={setSplit}
+            onCloseSplit={closeSplit}
+            onToggleFocus={toggleFocus}
+            onFocusPane={(area) => setRuntime('focusedPane', area)}
+          />
+        </Show>
 
         <div class="wt-pane-card" style={{ 'grid-area': 'a' }} />
         <Show when={split()}>
@@ -1137,21 +1251,27 @@ export function WarmthunderShell(props: { onExit: () => void }) {
               </span>
             </div>
           </div>
-          <LiveFrame
-            name={label(posterTab())}
-            route={startRoute}
-            phone={startPhone}
-            ready={runtime.ready}
-            onPainted={() => setRuntime('painted', true)}
-            onReady={onFrameReady}
-            onReload={onFrameReload}
-            onLocation={(path) => setRuntime('location', path)}
-            onNav={onNav}
-            onKey={onFrameKey}
-            connect={(postMessage) => {
-              post = postMessage;
-            }}
-          />
+          {/* A new start (the phone width crossed) loads a new frame here. */}
+          <Show when={frameStart()} keyed>
+            {(start) => (
+              <LiveFrame
+                name={label(posterTab())}
+                route={start.route}
+                phone={start.phone}
+                cause={start.cause}
+                ready={runtime.ready}
+                onPainted={() => setRuntime('painted', true)}
+                onReady={onFrameReady}
+                onReload={onFrameReload}
+                onLocation={(path) => setRuntime('location', path)}
+                onNav={onNav}
+                onKey={onFrameKey}
+                connect={(postMessage) => {
+                  post = postMessage;
+                }}
+              />
+            )}
+          </Show>
         </div>
 
         <div class="wt-native-hosts">

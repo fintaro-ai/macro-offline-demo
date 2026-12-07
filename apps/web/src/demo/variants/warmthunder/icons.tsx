@@ -27,6 +27,13 @@ const PATHS = {
       <rect x="14" y="14" width="7" height="7" rx="2" />
     </>
   ),
+  more: () => (
+    <>
+      <circle cx="5.5" cy="12" r="1.6" />
+      <circle cx="12" cy="12" r="1.6" />
+      <circle cx="18.5" cy="12" r="1.6" />
+    </>
+  ),
   layers: () => <path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5" />,
   close: () => <path d="m6 6 12 12M6 18 18 6" />,
   minus: () => <path d="M5 12h14" />,

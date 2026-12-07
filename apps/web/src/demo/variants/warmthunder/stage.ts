@@ -15,18 +15,26 @@ export const RAIL_COLLAPSE_WIDTH = 1200;
 export const SPLIT_MIN_WIDTH = 1024;
 
 /**
- * How the rail shows: full, icons only, or not at all (Focus). Tablet's
- * overlay and the phone's tab bar join here with the phone layout.
+ * How the navigation shows: the full rail, icons only, the full rail laid
+ * over the stage (a tablet's icon rail opened from its brand), not at all
+ * (Focus), or the phone's tab bar at the foot of the screen.
  */
-export type RailMode = 'expanded' | 'collapsed' | 'hidden';
+export type RailMode = 'expanded' | 'collapsed' | 'overlay' | 'hidden' | 'bar';
 
 export function railMode(
   width: number,
-  options: { railCollapsed: boolean; focus: boolean }
+  options: { railCollapsed: boolean; focus: boolean; overlay?: boolean }
 ): RailMode {
-  if (options.focus && width > COMPACT_MAX_WIDTH) return 'hidden';
-  if (options.railCollapsed || width < RAIL_COLLAPSE_WIDTH) return 'collapsed';
-  return 'expanded';
+  if (width <= COMPACT_MAX_WIDTH) return 'bar';
+  if (options.focus) return 'hidden';
+  if (width < RAIL_COLLAPSE_WIDTH)
+    return options.overlay ? 'overlay' : 'collapsed';
+  return options.railCollapsed ? 'collapsed' : 'expanded';
+}
+
+/** Whether the rail shows icons only at this width (a tablet's rail). */
+export function railIsTablet(width: number): boolean {
+  return width > COMPACT_MAX_WIDTH && width < RAIL_COLLAPSE_WIDTH;
 }
 
 export type StageEnv = { width: number; compact: boolean };

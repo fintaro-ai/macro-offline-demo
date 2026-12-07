@@ -13141,6 +13141,7 @@ export default {
       'Farbe, Schriften und Zeichen kommen aus dem Marken-Kit {{name}}; Warmthunder behält eigenen Namen und Aufbau.',
     wtSearch: 'Suchen',
     wtNew: 'Neu',
+    wtMore: 'Mehr',
     wtRailCollapse: 'Leiste einklappen',
     wtRailExpand: 'Leiste ausklappen',
     wtGroupComm: 'Kommunikation',

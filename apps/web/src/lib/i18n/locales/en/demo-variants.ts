@@ -199,6 +199,7 @@ export default {
     'Colour, fonts and mark come from the {{name}} brand kit; Warmthunder keeps its own name and layout.',
   wtSearch: 'Search',
   wtNew: 'New',
+  wtMore: 'More',
   wtRailCollapse: 'Collapse the rail',
   wtRailExpand: 'Expand the rail',
   wtGroupComm: 'Communication',

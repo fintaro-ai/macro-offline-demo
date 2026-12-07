@@ -5,6 +5,7 @@ import {
   groupLabel,
   liveTabs,
   orderedTabs,
+  phoneTabs,
   stepTab,
   tabAt,
   tabGroups,
@@ -96,5 +97,23 @@ describe('tab meta', () => {
     expect(board.label()).toBe('Task board');
     expect(board.icon).toBe('check');
     expect(tabMeta('mystery')).toMatchObject({ kind: 'live', icon: 'window' });
+  });
+});
+
+describe('phone tabs', () => {
+  it('takes the first four of Home, Mail, Chat, Tasks and Calendar listed', () => {
+    expect(phoneTabs(DEMO_NAV_ORDER)).toEqual([
+      'home',
+      'mail',
+      'channels',
+      'tasks',
+    ]);
+    // A module the frame does not list makes room for the next.
+    expect(phoneTabs(['calendar', 'tasks', 'mail', 'documents'])).toEqual([
+      'mail',
+      'tasks',
+      'calendar',
+    ]);
+    expect(phoneTabs([])).toEqual([]);
   });
 });
