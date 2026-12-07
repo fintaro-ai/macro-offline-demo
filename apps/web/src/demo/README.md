@@ -130,7 +130,7 @@ to-do list.
 ### Branding Studio kits
 
 `studio/presets/*.json` are written by `studio/scripts/build-presets.ts`;
-regenerate them rather than editing by hand. The official Kira Security
+regenerate them rather than editing by hand. The official Kira Secure Suite
 (`kira`) and Fintaro (`fintaro-workspace`) kits come from their brand repositories at a
 pinned commit, read with `git show`, so pass the checkouts:
 `bun apps/web/src/demo/studio/scripts/build-presets.ts --kira-repo <kira-garage> --fintaro-repo <fintaro>`.
@@ -139,7 +139,7 @@ Without them the script keeps both files unchanged. Each kit's
 `currentColor`, an inverted logo). KIRA's fonts (Wix Madefor Display,
 Instrument Sans) are the `@fontsource` 5.3.0 files KIRA ships, under
 `studio/fonts/<id>/` with their OFL. Both kits set every light and dark
-theme colour themselves: Kira Security's dark mode (KIRA defines none) is
+theme colour themselves: Kira Secure Suite's dark mode (KIRA defines none) is
 built on KIRA's ink, slate, paper and gold; Fintaro is white with navy and
 periwinkle in light mode and black with the blue of navy's scale in dark mode.
 `studio/presets/presets.test.ts` checks text, muted text, links and primary

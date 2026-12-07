@@ -1,8 +1,8 @@
 {
   "schema": "macro-demo-brandkit/1",
   "id": "kira",
-  "name": "Kira Security",
-  "appName": "Kira Security",
+  "name": "Kira Secure Suite",
+  "appName": "Kira Secure Suite",
   "status": "approved",
   "source": {
     "kind": "preset",
@@ -162,7 +162,7 @@
     "primaryButton": "accent"
   },
   "createdAt": "2026-12-06T00:00:00.000Z",
-  "updatedAt": "2026-12-07T00:00:00.000Z",
+  "updatedAt": "2026-12-07T16:00:00.000Z",
   "themes": {
     "light": {
       "background": "#f2f2f2",

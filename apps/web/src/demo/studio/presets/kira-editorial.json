@@ -1,12 +1,12 @@
 {
   "schema": "macro-demo-brandkit/1",
   "id": "kira-editorial",
-  "name": "Kira Security · A Editorial",
-  "appName": "Kira Security",
+  "name": "Kira Secure Suite · A Editorial",
+  "appName": "Kira Secure Suite",
   "status": "proposal",
   "statusNote": {
-    "de": "Entwurf (veraltet) – ersetzt durch Kira Security",
-    "en": "Draft (outdated) – replaced by the official Kira Security kit"
+    "de": "Entwurf (veraltet) – ersetzt durch Kira Secure Suite",
+    "en": "Draft (outdated) – replaced by the official Kira Secure Suite kit"
   },
   "source": {
     "kind": "preset"
@@ -14,7 +14,7 @@
   "logos": {
     "wordmark": {
       "wordmark": {
-        "text": "Kira Security",
+        "text": "Kira Secure Suite",
         "fontFamily": "Newsreader",
         "weight": 500,
         "letterSpacing": -0.01,
@@ -155,7 +155,7 @@
     }
   },
   "createdAt": "2026-11-29T00:00:00.000Z",
-  "updatedAt": "2026-12-07T00:00:00.000Z",
+  "updatedAt": "2026-12-07T16:00:00.000Z",
   "themes": {
     "light": {
       "background": "#f8f5f1",

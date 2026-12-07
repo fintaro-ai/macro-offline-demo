@@ -33,7 +33,7 @@ Die Adresse legt fest, wie die Demo öffnet. Beispiele für die [Live-Demo](http
 
 | Link | Öffnet |
 |---|---|
-| [`?demo-brand=kira`](https://fintaro-ai.github.io/macro-offline-demo/?demo-brand=kira) | im offiziellen Branding von Kira Security |
+| [`?demo-brand=kira`](https://fintaro-ai.github.io/macro-offline-demo/?demo-brand=kira) | im offiziellen Branding von Kira Secure Suite |
 | [`?demo-brand=fintaro-workspace&demo-start=onboarding`](https://fintaro-ai.github.io/macro-offline-demo/?demo-brand=fintaro-workspace&demo-start=onboarding) | im Fintaro-Branding mit dem echten Onboarding |
 | [`?demo-locale=en#/mail`](https://fintaro-ai.github.io/macro-offline-demo/?demo-locale=en#/mail) | auf Englisch im Postfach |
 | [`?demo-tour=demo-anpassen`](https://fintaro-ai.github.io/macro-offline-demo/?demo-tour=demo-anpassen) | mit dem Live-Agenten, der zeigt, was sich einstellen lässt |

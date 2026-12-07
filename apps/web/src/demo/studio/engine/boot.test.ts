@@ -35,7 +35,8 @@ describe('bootBrand', () => {
 
   it('does not paint a snapshot of an older revision of a preset', async () => {
     const kit = await loadPreset('kira');
-    if (!kit) throw new Error('The bundled preset Kira Security is missing.');
+    if (!kit)
+      throw new Error('The bundled preset Kira Secure Suite is missing.');
     // As a visitor picked it before the kit changed: old name and colours.
     writeBootSnapshot({
       kind: 'kit',

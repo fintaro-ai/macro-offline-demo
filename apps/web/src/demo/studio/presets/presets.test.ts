@@ -89,13 +89,13 @@ describe('bundled presets', () => {
     }
   });
 
-  it('builds Kira Security from its brand repository: tokens, logo, fonts', () => {
+  it('builds Kira Secure Suite from its brand repository: tokens, logo, fonts', () => {
     const kira = KITS.find((kit) => kit.id === 'kira');
-    if (!kira) throw new Error('the official Kira Security kit is missing');
+    if (!kira) throw new Error('the official Kira Secure Suite kit is missing');
 
     expect(kira.status).toBe('approved');
-    expect(kira.name).toBe('Kira Security');
-    expect(kira.appName).toBe('Kira Security');
+    expect(kira.name).toBe('Kira Secure Suite');
+    expect(kira.appName).toBe('Kira Secure Suite');
     expect(kira.source?.notes?.join(' ')).toContain('kira-garage@a50ae0c');
     expect(kira.colors).toMatchObject({
       primary: '#272f3c',
@@ -205,8 +205,8 @@ describe('bundled presets', () => {
       expect(kit.status).toBe('proposal');
       expect(kit.statusNote?.de).toContain('veraltet');
       expect(kit.statusNote?.en).toContain('outdated');
-      expect(kit.name).toMatch(/^Kira Security · [ABC] /);
-      expect(kit.appName).toBe('Kira Security');
+      expect(kit.name).toMatch(/^Kira Secure Suite · [ABC] /);
+      expect(kit.appName).toBe('Kira Secure Suite');
       expect(Object.keys(kit.logos)).toEqual(['wordmark']);
       expect(kit.logos.wordmark?.svg).toBeUndefined();
       expect(kit.logos.wordmark?.dataUrl).toBeUndefined();

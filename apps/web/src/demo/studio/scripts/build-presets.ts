@@ -3,7 +3,7 @@
 //   bun apps/web/src/demo/studio/scripts/build-presets.ts \
 //       [--kira-repo <kira-garage checkout>] [--fintaro-repo <fintaro checkout>]
 //
-// - Builds the official Kira Security and Fintaro kits from their brand sources, read
+// - Builds the official Kira Secure Suite and Fintaro kits from their brand sources, read
 //   from git at a pinned commit (`KIRA_SOURCE`, `FINTARO_SOURCE`): tokens,
 //   logo files and fonts as the brand defines them. Without a checkout the
 //   kits already in `presets/` are kept as they are.
@@ -61,14 +61,16 @@ const SCRIPTS_DIR = fileURLToPath(new URL('.', import.meta.url));
 const REPO_ROOT = resolve(SCRIPTS_DIR, '../../../../../..');
 const PRESETS_DIR = resolve(SCRIPTS_DIR, '../presets');
 const BUILT_AT = '2026-11-29T00:00:00.000Z';
-// Kits changed on this date (Kira Security's name, both official kits'
-// light and dark themes). A kit's `updatedAt` is its revision: the boot
-// snapshot of an older revision is not painted (`presets/revisions.ts`).
+// Kits changed on this date (both official kits' light and dark themes).
+// A kit's `updatedAt` is its revision: the boot snapshot of an older
+// revision is not painted (`presets/revisions.ts`).
 const BRANDS_CREATED_AT = '2026-12-06T00:00:00.000Z';
 const BRANDS_BUILT_AT = '2026-12-07T00:00:00.000Z';
+// The Kira kit and drafts changed again: renamed to Kira Secure Suite.
+const KIRA_RENAMED_AT = '2026-12-07T16:00:00.000Z';
 
 /** Kira's product and kit name. */
-const KIRA_NAME = 'Kira Security';
+const KIRA_NAME = 'Kira Secure Suite';
 
 // The three Kira directions from before the brand was decided.
 const OUTDATED_DRAFT_NOTE = {
@@ -169,7 +171,7 @@ const KIRA_EDITORIAL: Design = {
   appName: KIRA_NAME,
   status: 'proposal',
   statusNote: OUTDATED_DRAFT_NOTE,
-  updatedAt: BRANDS_BUILT_AT,
+  updatedAt: KIRA_RENAMED_AT,
   // Credibility: ink and paper, a refined serif, room to breathe.
   colors: {
     primary: '#1f4a5c',
@@ -214,7 +216,7 @@ const KIRA_SCULPTURAL: Design = {
   appName: KIRA_NAME,
   status: 'proposal',
   statusNote: OUTDATED_DRAFT_NOTE,
-  updatedAt: BRANDS_BUILT_AT,
+  updatedAt: KIRA_RENAMED_AT,
   // Brand impact: one deep, saturated colour, heavy display type, hard edges.
   colors: {
     primary: '#3f1dcb',
@@ -258,7 +260,7 @@ const KIRA_BENTO: Design = {
   appName: KIRA_NAME,
   status: 'proposal',
   statusNote: OUTDATED_DRAFT_NOTE,
-  updatedAt: BRANDS_BUILT_AT,
+  updatedAt: KIRA_RENAMED_AT,
   // Training: soft tiles, a friendly rounded sans, gentle accents.
   colors: {
     primary: '#0e7c74',
@@ -400,11 +402,11 @@ function brandKit(
   return {
     ...buildKit(design),
     createdAt: BRANDS_CREATED_AT,
-    updatedAt: BRANDS_BUILT_AT,
+    updatedAt: design.updatedAt ?? BRANDS_BUILT_AT,
   };
 }
 
-// Kira Security (kira-garage): config/brand.tokens.json, public/brand,
+// Kira Secure Suite (kira-garage): config/brand.tokens.json, public/brand,
 // ui/styles. Light: paper ground, white cards, ink text and navigation, gold
 // as the accent and the fill of the main action with ink on it, link blue for
 // links and the focus ring. The source defines no dark mode; this kit sets
@@ -475,6 +477,7 @@ function kiraOfficial(read: SourceReader): BrandKit {
     name: KIRA_NAME,
     appName: KIRA_NAME,
     status: 'approved',
+    updatedAt: KIRA_RENAMED_AT,
     colors,
     fonts: {
       heading: 'wix-madefor-display',
