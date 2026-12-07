@@ -63,6 +63,17 @@ describe('TabRail', () => {
     expect(moduleTab('mail').title).toContain('Alt 2');
   });
 
+  it('keeps the kit’s views pinned below the scrolling modules', () => {
+    renderRail({ active: 'notes' });
+    const list = document.querySelector('.wt-tab-list');
+    const pinned = document.querySelector('.wt-tab-pinned');
+    expect(list?.querySelector('[data-wt-tab="mail"]')).toBeTruthy();
+    expect(list?.querySelector('[data-wt-tab="board"]')).toBeNull();
+    expect(pinned?.querySelector('[data-wt-tab="board"]')).toBeTruthy();
+    expect(tab('Notes').getAttribute('aria-current')).toBe('page');
+    expect(tab('Notes').title).toContain('Alt 5');
+  });
+
   it('opens a tab on click and beside on Shift-click', () => {
     const handlers = renderRail();
     fireEvent.click(tab('Task board'));

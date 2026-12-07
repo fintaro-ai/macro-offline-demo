@@ -80,8 +80,11 @@ them side by side: Shift-click a tab, or the split button in the stage bar.
   reports (`VARIANT_NAV`: the single sidebar's pins, minus what the account
   or the demo settings hide), in that order and grouped as the demo groups
   its navigation (`DEMO_NAV_GROUPS` in `demo/nav-order.ts`: Home, then
-  communication, planning, work, customers, more); the Warmthunder views
-  follow. Until the first report the rail shows `DEMO_NAV_ORDER` without
+  communication, planning, work, customers, more). The modules scroll; the
+  Warmthunder views stay pinned below them, and the tab in front scrolls
+  into view. Under 1000 px of height a pointer gets denser rows (touch keeps
+  its larger ones), so at 1440x900 only the last module group needs the
+  scroll. Until the first report the rail shows `DEMO_NAV_ORDER` without
   what `demoNavShown` hides, so it paints at once. Names and icons are
   Macro's (`SIDEBAR_NEXT_NAV_ITEMS`) on Warmthunder's colours (`LIVE_STYLE`
   in `catalog.ts`). Unread counts show as pills; the first nine tabs open
@@ -296,7 +299,7 @@ right after a tap keeps the tap.
 | `warmthunder.css` | All styles, scoped under `[data-wt-root]`, classes prefixed `wt-` |
 | `data/` | `MacroBackend` and its HTTP transport |
 | `kit.test.ts`, `tabs.test.ts`, `data/macro-backend.test.ts` | Unit tests for the stage, state and migration, history, commands, tabs and groups, and the data adapter |
-| `tab-rail.test.tsx` | The rail: click, Shift-click, preload on rest, reveal, collapse |
+| `tab-rail.test.tsx` | The rail: the pinned kit views, click, Shift-click, preload on rest, reveal, collapse |
 | `intro.test.ts`, `intro-card.test.tsx` | The introduction's sequence, view, link and start rule, the focus option's state; the card's buttons |
 | `brand.test.ts`, `assistant.test.tsx` | The brand mapping per kit and mode, the persona per kit, the process steps; the assistant's chip and card |
 | `../ui-request.test.ts` | `?demo-ui`: reading, removing and remembering it, and the access rule |

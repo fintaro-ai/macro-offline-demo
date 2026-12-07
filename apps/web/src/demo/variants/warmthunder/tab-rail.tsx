@@ -3,7 +3,8 @@
  * sidebar. Top to bottom: the brand (collapses the rail), Search and New
  * (Macro's own, inside the live frame), the tabs in their groups (Macro's
  * modules as the frame reports them, then the kit's native views), and the
- * assistant, Settings, History, the command palette and the way out.
+ * assistant, Settings, History, the command palette and the way out. The
+ * modules scroll; the kit's views stay pinned below them.
  *
  * On a tablet the rail shows icons only and its brand lays the full rail
  * over the stage (`overlay`); the shell closes it again on a choice.
@@ -13,7 +14,7 @@
  * resting the pointer on a module for a moment loads its code in the frame.
  */
 import { t } from '@app/lib/i18n';
-import { For, type JSX, onCleanup, Show } from 'solid-js';
+import { createEffect, For, type JSX, on, onCleanup, Show } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
 import BrandMark from '../../studio/engine/brand-mark';
 import type { VariantNavUnread } from '../frame-messages';
@@ -98,6 +99,80 @@ export function TabRail(props: TabRailProps) {
     preload = setTimeout(() => props.onPreload(meta.id), PRELOAD_DELAY_MS);
   };
 
+  // The kit's own views stay in view below the scrolling modules: on a
+  // shorter window the last module groups scroll, never the kit's views.
+  const scrolling = () => props.groups.filter((group) => group.id !== 'native');
+  const pinned = () => props.groups.find((group) => group.id === 'native');
+
+  const renderTab = (id: string) => {
+    const meta = tabMeta(id);
+    const number = () => tabNumber(id, props.groups);
+    const title = () =>
+      [meta.label(), meta.mood(), number() ? `Alt ${number()}` : undefined]
+        .filter(Boolean)
+        .join(' · ');
+    const pill = () => unreadText(props.unread[id]);
+    return (
+      <Show when={shown(id)}>
+        <button
+          type="button"
+          class="wt-tab"
+          data-wt-tab={id}
+          data-kind={meta.kind}
+          data-split={props.split === id ? '' : undefined}
+          data-spotlight={props.spotlight === id ? '' : undefined}
+          aria-current={props.active === id ? 'page' : undefined}
+          aria-label={meta.label()}
+          title={title()}
+          onClick={(event) => props.onTab(id, { split: event.shiftKey })}
+          onPointerEnter={() => armPreload(meta)}
+          onPointerLeave={stopPreload}
+        >
+          <TabGlyph meta={meta} />
+          <span class="wt-rail-label">{meta.label()}</span>
+          <Show when={pill() !== undefined}>
+            <span
+              class="wt-tab-unread"
+              data-dot={pill() === '' ? '' : undefined}
+            >
+              {pill()}
+            </span>
+          </Show>
+        </button>
+      </Show>
+    );
+  };
+
+  const renderGroup = (group: WtTabGroup) => (
+    <Show when={group.ids.some(shown)}>
+      <section
+        class="wt-tab-group"
+        data-wt-group={group.id}
+        aria-label={groupLabel(group.id) ?? undefined}
+      >
+        <Show when={groupLabel(group.id)}>
+          {(label) => <h2 class="wt-tab-group-label">{label()}</h2>}
+        </Show>
+        <For each={group.ids}>{(id) => renderTab(id)}</For>
+      </section>
+    </Show>
+  );
+
+  // A tab opened from elsewhere (a key, the palette, the frame) is scrolled
+  // into the rail's view, so the one in front is never below the fold.
+  let list: HTMLDivElement | undefined;
+  createEffect(
+    on(
+      () => props.active,
+      (active) => {
+        const button = list?.querySelector<HTMLElement>(
+          `[data-wt-tab="${active}"]`
+        );
+        button?.scrollIntoView?.({ block: 'nearest' });
+      }
+    )
+  );
+
   const railLabel = () =>
     collapsed()
       ? t('demoVariants.wtRailExpand')
@@ -151,73 +226,12 @@ export function TabRail(props: TabRailProps) {
         </button>
       </div>
 
-      <div class="wt-tab-list">
-        <For each={props.groups}>
-          {(group) => (
-            <Show when={group.ids.some(shown)}>
-              <section
-                class="wt-tab-group"
-                data-wt-group={group.id}
-                aria-label={groupLabel(group.id) ?? undefined}
-              >
-                <Show when={groupLabel(group.id)}>
-                  {(label) => <h2 class="wt-tab-group-label">{label()}</h2>}
-                </Show>
-                <For each={group.ids}>
-                  {(id) => {
-                    const meta = tabMeta(id);
-                    const number = () => tabNumber(id, props.groups);
-                    const title = () =>
-                      [
-                        meta.label(),
-                        meta.mood(),
-                        number() ? `Alt ${number()}` : undefined,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ');
-                    const pill = () => unreadText(props.unread[id]);
-                    return (
-                      <Show when={shown(id)}>
-                        <button
-                          type="button"
-                          class="wt-tab"
-                          data-wt-tab={id}
-                          data-kind={meta.kind}
-                          data-split={props.split === id ? '' : undefined}
-                          data-spotlight={
-                            props.spotlight === id ? '' : undefined
-                          }
-                          aria-current={
-                            props.active === id ? 'page' : undefined
-                          }
-                          aria-label={meta.label()}
-                          title={title()}
-                          onClick={(event) =>
-                            props.onTab(id, { split: event.shiftKey })
-                          }
-                          onPointerEnter={() => armPreload(meta)}
-                          onPointerLeave={stopPreload}
-                        >
-                          <TabGlyph meta={meta} />
-                          <span class="wt-rail-label">{meta.label()}</span>
-                          <Show when={pill() !== undefined}>
-                            <span
-                              class="wt-tab-unread"
-                              data-dot={pill() === '' ? '' : undefined}
-                            >
-                              {pill()}
-                            </span>
-                          </Show>
-                        </button>
-                      </Show>
-                    );
-                  }}
-                </For>
-              </section>
-            </Show>
-          )}
-        </For>
+      <div class="wt-tab-list" ref={list}>
+        <For each={scrolling()}>{(group) => renderGroup(group)}</For>
       </div>
+      <Show when={pinned()}>
+        {(group) => <div class="wt-tab-pinned">{renderGroup(group())}</div>}
+      </Show>
 
       <div class="wt-rail-bottom">
         {props.assistant}

@@ -353,6 +353,12 @@
   flex-direction: column;
   gap: 1px;
 }
+/* The kit's own views stay in view below the scrolling modules. */
+[data-wt-root] .wt-tab-pinned {
+  flex-shrink: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
 [data-wt-root] .wt-tab-group-label {
   margin: 0 0 3px 9px;
   font-size: 9.5px;
@@ -485,6 +491,35 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
 [data-wt-root] .wt-rail[data-collapsed] .wt-tab-group + .wt-tab-group {
   border-top: 1px solid var(--line);
   padding-top: 8px;
+}
+/* A window under 1000 px tall (a 1440x900 laptop) gets denser rows, so
+   every module group but the last fits above the pinned views. Touch keeps
+   its larger targets. */
+@media (max-height: 1000px) and (pointer: fine) {
+  [data-wt-root] .wt-rail {
+    gap: 8px;
+    padding-block: 10px;
+  }
+  [data-wt-root] .wt-brand {
+    height: 38px;
+  }
+  [data-wt-root] :is(.wt-rail-row, .wt-tab) {
+    min-height: 30px;
+  }
+  [data-wt-root] .wt-tab-glyph {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+  }
+  [data-wt-root] .wt-tab-list {
+    gap: 8px;
+  }
+  [data-wt-root] .wt-tab-group-label {
+    margin-bottom: 2px;
+  }
+  [data-wt-root] .wt-tab-pinned {
+    padding-top: 6px;
+  }
 }
 [data-wt-root] .wt-rail[data-collapsed] .wt-tab-unread {
   position: absolute;
