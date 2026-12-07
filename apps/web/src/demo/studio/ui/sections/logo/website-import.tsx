@@ -26,7 +26,7 @@ import { useStudioUi } from '../../context';
 const CLI = 'bun apps/web/src/demo/studio/scripts/brand-from-url.ts';
 
 /** The page's own fetch: in the demo it answers other hosts with a stub, never the network. */
-async function browserFetch(url: string): Promise<FetchedResource> {
+export async function browserFetch(url: string): Promise<FetchedResource> {
   const response = await fetch(url, { redirect: 'follow' });
   return {
     url: response.url || url,
@@ -98,7 +98,8 @@ export function noteText(note: ImportNote): string {
     .exhaustive();
 }
 
-function errorText(error: BrandImportError): string {
+/** Why the website could not be read, in words. */
+export function importErrorText(error: BrandImportError): string {
   if (error.kind === 'invalidUrl') {
     return t('brandingStudio.importErrorInvalidUrl', { url: error.url });
   }
@@ -143,7 +144,11 @@ export function WebsiteImport() {
     setState({ step: 'running' });
     const result = await importBrandFromUrl(site, browserFetch);
     if (result.isErr()) {
-      setState({ step: 'offline', url: site, reason: errorText(result.error) });
+      setState({
+        step: 'offline',
+        url: site,
+        reason: importErrorText(result.error),
+      });
       return;
     }
     setState({

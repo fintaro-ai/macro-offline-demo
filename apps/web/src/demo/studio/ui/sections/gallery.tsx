@@ -4,6 +4,7 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import ResetIcon from '@icon/system/regular/arrow-counter-clockwise.svg';
 import CopyIcon from '@icon/system/regular/copy.svg';
 import DownloadIcon from '@icon/system/regular/download-simple.svg';
+import MagicWandIcon from '@icon/system/regular/magic-wand.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import TrashIcon from '@icon/system/regular/trash.svg';
 import UploadIcon from '@icon/system/regular/upload-simple.svg';
@@ -13,7 +14,7 @@ import type { ThemeV3 } from '@theme/types/themeTypes';
 import { themeCssVars } from '@theme/utils/themeCssVars';
 import { applyTheme, pinTheme } from '@theme/utils/themeUtils';
 import { Badge, Button, cn, Dropdown, Tooltip } from '@ui';
-import { createMemo, For, type JSX, Show } from 'solid-js';
+import { createMemo, createSignal, For, type JSX, Show } from 'solid-js';
 import { isOriginalKit } from '../../engine';
 import type { BrandKit } from '../../engine/types';
 import { PRESET_GROUPS, type PresetGroup } from '../../presets';
@@ -29,6 +30,7 @@ import { KitCard, KitCardMenu } from '../components/kit-card';
 import { StudioPage, StudioSection } from '../components/studio-page';
 import { useStudioUi } from '../context';
 import { sectionById } from '../section-list';
+import { CreateBrand } from './create-brand';
 
 function KitGrid(props: { children: JSX.Element }) {
   return (
@@ -170,6 +172,8 @@ export function GallerySection() {
       .filter((kit) => !ui.studio.isPreset(kit.id) && !isOriginalKit(kit))
   );
 
+  const [creating, setCreating] = createSignal(false);
+
   const createBrand = () => {
     const kit = ui.studio.create({ name: t('brandingStudio.newBrandName') });
     ui.studio.activate(kit.id);
@@ -182,6 +186,15 @@ export function GallerySection() {
       description={section.description}
       actions={
         <>
+          <Button
+            size="sm"
+            variant="primary"
+            aria-pressed={creating()}
+            onClick={() => setCreating((open) => !open)}
+          >
+            <MagicWandIcon class="size-4" />
+            {t('brandingStudio.createOpen')}
+          </Button>
           <Button size="sm" variant="secondary" onClick={createBrand}>
             <PlusIcon class="size-4" />
             {t('brandingStudio.newBrand')}
@@ -204,6 +217,10 @@ export function GallerySection() {
           <p class="text-sm text-ink-muted">{t('brandingStudio.loading')}</p>
         }
       >
+        <Show when={creating()}>
+          <CreateBrand onClose={() => setCreating(false)} />
+        </Show>
+
         <StudioSection
           title={GROUP_LABELS.kira()}
           description={t('brandingStudio.galleryKiraHint')}

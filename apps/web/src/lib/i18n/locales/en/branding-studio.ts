@@ -704,4 +704,76 @@ export default {
   tplItemSupport: 'Priority support',
   tplTotal: 'Total (net)',
   tplOfferTerms: 'Valid for 30 days. Prices plus VAT. Payment within 14 days.',
+  createOpen: 'Create brand',
+  createTitle: 'Create brand',
+  createHint:
+    'From a website, its page source, a logo file, brand colors and a font: a complete kit with logo and inverted logo, colors for light and dark, fonts and corners. It is then checked so the brand is recognized at a glance and stays readable, and fixed where it fails.',
+  createClose: 'Close Create brand',
+  createName: 'Name',
+  createNamePlaceholder: 'Your company',
+  createWebsite: 'Website',
+  createSource: 'Page source (optional)',
+  createSourceHint:
+    'The offline demo cannot load websites: open the site in your browser, view its page source and paste it here.',
+  createLogo: 'Logo',
+  createLogoRemove: 'Remove logo',
+  createColors: 'Brand colors',
+  createColorsHint:
+    'Optional. Without them the colors come from the logo, then from the website.',
+  createColorAdd: 'Add {{role}}',
+  createColorRemove: 'Remove {{role}}',
+  createFont: 'Brand font',
+  createFontAuto: 'Automatic (from the website)',
+  createRun: 'Create and check',
+  createRunning: 'Creating the kit and checking it…',
+  createBrandFailed: 'The brand could not be created.',
+  createResult: '{{name}}: kit created and checked',
+  createWebsiteOffline:
+    'The website could not be loaded here, so the kit uses your other inputs.',
+  createChecks: 'Checks',
+  createFixes: 'Changed automatically',
+  createStatusPass: 'Passed',
+  createStatusFixed: 'Fixed',
+  createStatusWarn: 'Check',
+  createCheckLogoTitle: 'Logo top left',
+  createCheckLogo:
+    'The logo stands out in the sidebar in light and dark mode (at least {{ratio}}).',
+  createCheckLogoText:
+    'No logo file: the name, set in the brand font, is the logo.',
+  createCheckLogoWeak:
+    'The logo is hard to see in the sidebar ({{ratio}}). Upload a version with more contrast.',
+  createCheckPrimaryTitle: 'Brand color on primary',
+  createCheckPrimary:
+    'Primary buttons, links and the focus ring use the brand color {{color}}.',
+  createCheckPrimaryMissing:
+    'No brand color found. Add one so the brand is recognized.',
+  createCheckPrimaryMoved:
+    'The brand color {{color}} had to change too much to stay readable in light mode. Check Colors.',
+  createCheckFontTitle: 'Brand font',
+  createCheckFont: 'Headings and the wordmark use {{family}}.',
+  createCheckFontSubstitute:
+    'The website’s font is not available offline; {{family}} is the closest match.',
+  createCheckFontMissing:
+    'No brand font found, so {{family}} is used. Pick the brand’s font.',
+  createCheckTextTitle: 'Text contrast',
+  createCheckText:
+    'All text reaches 4.5:1 in light and dark mode (weakest {{ratio}}).',
+  createCheckTextFailing: {
+    one: '{{count}} text pair stays below 4.5:1.',
+    other: '{{count}} text pairs stay below 4.5:1.',
+  },
+  createCheckUiTitle: 'Control contrast',
+  createCheckUi:
+    'Buttons, focus rings and status colors reach 3:1 in light and dark mode (weakest {{ratio}}).',
+  createCheckUiFailing: {
+    one: '{{count}} control color stays below 3:1.',
+    other: '{{count}} control colors stay below 3:1.',
+  },
+  createFixInverted: 'Made a white logo for dark mode.',
+  createFixDarkLogo:
+    'The logo is white: it is used in dark mode, and a dark version was made for light mode.',
+  createFixPrimaryButton: 'Primary buttons now carry the brand color.',
+  createFixWordmarkFont: 'Set the wordmark in {{family}}.',
+  createFixContrast:
+    '{{mode}} · {{token}}: {{from}} → {{to}} ({{before}} → {{after}}, needs {{target}})',
 };

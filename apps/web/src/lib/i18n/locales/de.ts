@@ -2027,6 +2027,79 @@ export default {
     tplTotal: 'Summe (netto)',
     tplOfferTerms:
       '30 Tage gültig. Preise zuzüglich USt. Zahlbar innerhalb von 14 Tagen.',
+    createOpen: 'Marke anlegen',
+    createTitle: 'Marke anlegen',
+    createHint:
+      'Aus einer Website, ihrem Seitenquelltext, einer Logodatei, Markenfarben und einer Schrift: ein vollständiges Kit mit Logo und invertiertem Logo, Farben für hell und dunkel, Schriften und Ecken. Danach wird geprüft, dass die Marke auf einen Blick erkannt wird und lesbar bleibt, und korrigiert, wo sie das nicht tut.',
+    createClose: 'Marke anlegen schließen',
+    createName: 'Name',
+    createNamePlaceholder: 'Ihr Unternehmen',
+    createWebsite: 'Website',
+    createSource: 'Seitenquelltext (optional)',
+    createSourceHint:
+      'Die Offline-Demo kann keine Websites laden: Öffnen Sie die Seite im Browser, lassen Sie sich den Seitenquelltext anzeigen und fügen Sie ihn hier ein.',
+    createLogo: 'Logo',
+    createLogoRemove: 'Logo entfernen',
+    createColors: 'Markenfarben',
+    createColorsHint:
+      'Optional. Ohne Angabe kommen die Farben aus dem Logo, danach aus der Website.',
+    createColorAdd: '{{role}} hinzufügen',
+    createColorRemove: '{{role}} entfernen',
+    createFont: 'Markenschrift',
+    createFontAuto: 'Automatisch (aus der Website)',
+    createRun: 'Anlegen und prüfen',
+    createRunning: 'Kit wird angelegt und geprüft …',
+    createBrandFailed: 'Die Marke konnte nicht angelegt werden.',
+    createResult: '{{name}}: Kit angelegt und geprüft',
+    createWebsiteOffline:
+      'Die Website konnte hier nicht geladen werden; das Kit verwendet Ihre übrigen Angaben.',
+    createChecks: 'Prüfungen',
+    createFixes: 'Automatisch geändert',
+    createStatusPass: 'Bestanden',
+    createStatusFixed: 'Korrigiert',
+    createStatusWarn: 'Prüfen',
+    createCheckLogoTitle: 'Logo oben links',
+    createCheckLogo:
+      'Das Logo hebt sich in der Seitenleiste im hellen und dunklen Modus ab (mindestens {{ratio}}).',
+    createCheckLogoText:
+      'Keine Logodatei: Der Name in der Markenschrift ist das Logo.',
+    createCheckLogoWeak:
+      'Das Logo ist in der Seitenleiste schwer zu erkennen ({{ratio}}). Laden Sie eine Fassung mit mehr Kontrast hoch.',
+    createCheckPrimaryTitle: 'Markenfarbe auf Primär',
+    createCheckPrimary:
+      'Primäre Schaltflächen, Links und der Fokusring verwenden die Markenfarbe {{color}}.',
+    createCheckPrimaryMissing:
+      'Keine Markenfarbe gefunden. Fügen Sie eine hinzu, damit die Marke erkannt wird.',
+    createCheckPrimaryMoved:
+      'Die Markenfarbe {{color}} musste für den hellen Modus zu stark angepasst werden, um lesbar zu bleiben. Prüfen Sie „Farben“.',
+    createCheckFontTitle: 'Markenschrift',
+    createCheckFont: 'Überschriften und Wortmarke verwenden {{family}}.',
+    createCheckFontSubstitute:
+      'Die Schrift der Website ist offline nicht verfügbar; {{family}} kommt ihr am nächsten.',
+    createCheckFontMissing:
+      'Keine Markenschrift gefunden, daher wird {{family}} verwendet. Wählen Sie die Schrift der Marke.',
+    createCheckTextTitle: 'Textkontrast',
+    createCheckText:
+      'Jeder Text erreicht 4,5:1 im hellen und dunklen Modus (schwächstes Paar {{ratio}}).',
+    createCheckTextFailing: {
+      one: '{{count}} Textpaar bleibt unter 4,5:1.',
+      other: '{{count}} Textpaare bleiben unter 4,5:1.',
+    },
+    createCheckUiTitle: 'Kontrast der Bedienelemente',
+    createCheckUi:
+      'Schaltflächen, Fokusringe und Statusfarben erreichen 3:1 im hellen und dunklen Modus (schwächstes Paar {{ratio}}).',
+    createCheckUiFailing: {
+      one: '{{count}} Bedienfarbe bleibt unter 3:1.',
+      other: '{{count}} Bedienfarben bleiben unter 3:1.',
+    },
+    createFixInverted: 'Weißes Logo für den dunklen Modus erstellt.',
+    createFixDarkLogo:
+      'Das Logo ist weiß: Es wird im dunklen Modus verwendet, für den hellen Modus wurde eine dunkle Fassung erstellt.',
+    createFixPrimaryButton:
+      'Primäre Schaltflächen tragen jetzt die Markenfarbe.',
+    createFixWordmarkFont: 'Wortmarke in {{family}} gesetzt.',
+    createFixContrast:
+      '{{mode}} · {{token}}: {{from}} → {{to}} ({{before}} → {{after}}, nötig {{target}})',
   },
   agentControls: {
     thinking: 'Nachdenken',
