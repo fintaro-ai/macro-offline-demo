@@ -5,7 +5,7 @@
  *
  *   bunx vitest run --project demo src/demo/handlers/channels-calls-notifications/dialpad.test.ts
  */
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleDemoRequest } from '../../runtime/router';
 import { seedWorld } from '../../seed';
 import '../../seed/auth';
@@ -24,6 +24,9 @@ import {
 } from './dialpad';
 import './index';
 import { COMMS_KV, commsTables } from './model';
+
+const soup = vi.hoisted(() => ({ invalidateAllSoup: vi.fn() }));
+vi.mock('@queries/soup/normalized-cache', () => soup);
 
 const store = new DemoStore('de');
 
@@ -113,7 +116,10 @@ describe('the seeded line', () => {
 });
 
 describe('connecting', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    soup.invalidateAllSoup.mockClear();
+  });
 
   it('stays connecting until the consent page answers', async () => {
     await request('DELETE', CONNECTION);
@@ -141,6 +147,10 @@ describe('connecting', () => {
     expect(imported).toContain(dialpadCallId(ids, 'kaltenbach-lieferung'));
     expect(imported).not.toContain(dialpadCallId(ids, 'petersen-angebot'));
     expect(imported).toHaveLength(4);
+    // Cached Calls lists read again, so the backfilled call shows at once.
+    await vi.waitFor(() =>
+      expect(soup.invalidateAllSoup).toHaveBeenCalledTimes(1)
+    );
   });
 
   it('is not connected after the visitor cancels', async () => {
@@ -152,6 +162,8 @@ describe('connecting', () => {
       state: 'not_connected',
     });
     expect(dialpadCallIds()).toHaveLength(4);
+    // Nothing imported, nothing to refresh.
+    expect(soup.invalidateAllSoup).not.toHaveBeenCalled();
   });
 });
 

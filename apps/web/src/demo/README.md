@@ -1238,7 +1238,9 @@ tools-only phone participants below. Every number is a fictional 555 number.
   where the visitor picks the demo line `+43 1 555 0142` or types a number.
   Its answer goes to localStorage (Storage keys), and the app's 4 s
   `complete` poll connects the line and imports the calls the chosen
-  backfill reaches (week, month, quarter). Disconnecting keeps the calls.
+  backfill reaches (week, month, quarter); when it imported any, the Soup
+  lists read again (`invalidateAllSoup`), so a cached Calls list shows them
+  at once. Disconnecting keeps the calls.
 - **Imported calls** (`seed/channels-calls-notifications/dialpad.ts`, seed
   version 7): the line is seeded as connected three days ago with three
   calls since; two older ones come with a backfill. Each is a private call

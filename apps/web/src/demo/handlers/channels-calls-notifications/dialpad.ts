@@ -8,6 +8,7 @@
  * imports the phone calls the backfill covers into Calls, as the server does.
  * Disconnecting keeps the imported calls.
  */
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { DialpadBackfill } from '@service-cognition/generated/schemas/dialpadBackfill';
 import { match } from 'ts-pattern';
 import { DEMO_SIGN_IN_PATH } from '../../booking/connections/paths';
@@ -166,6 +167,17 @@ export function importLiveDialpadCall(
   return row;
 }
 
+/**
+ * The Calls lists read again, so backfilled calls show at once: the demo
+ * backend has no Soup push for rows it writes itself, and a cached list
+ * would otherwise keep its old rows until a reload. Loaded lazily: it
+ * reaches app modules.
+ */
+async function refreshCallLists(): Promise<void> {
+  const { invalidateAllSoup } = await import('@queries/soup/normalized-cache');
+  invalidateAllSoup();
+}
+
 /** Finishes a pending connect once the consent page answered. */
 export function completeDialpadConnect(
   store: DemoStore,
@@ -178,7 +190,9 @@ export function completeDialpadConnect(
   forgetConsent(sync.enrollmentId);
   if (!answer.startsWith('allowed:')) return setSync(store, NOT_CONNECTED);
   const line = answer.slice('allowed:'.length).trim() || DIALPAD_DEMO_LINE;
-  importDialpadBackfill(store, sync.backfill, line, now);
+  if (importDialpadBackfill(store, sync.backfill, line, now) > 0) {
+    fireAndForget(refreshCallLists(), 'demo-dialpad');
+  }
   return setSync(store, {
     state: 'connected',
     line,
