@@ -8,9 +8,11 @@
  * same channel apply it without posting it again; then they refresh their
  * views, as the server's push would.
  *
- * Used by the booking simulator (`booking/bridge.ts`) and the UI kit
- * variants (`variants/frame-env.ts`). A bridge only runs where one of them
- * starts it, never in an ordinary tab, so two demo tabs stay independent.
+ * Used by the booking simulator (`booking/bridge.ts`), the UI kit variants
+ * (`variants/frame-env.ts`) and a form's builder with the respond tab it
+ * opens (`handlers/tasks-projects-databases/forms-bridge.ts`). A bridge only
+ * runs where one of them starts it, never in other tabs, so unrelated demo
+ * tabs stay independent.
  *
  * A bridge may start before the store has loaded (a frame opens its channel
  * as early as it can): writes from other documents wait until `store.ready`

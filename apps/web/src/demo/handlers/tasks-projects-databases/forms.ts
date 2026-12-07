@@ -195,7 +195,8 @@ export function formDetail(store: DemoStore, form: FormRow, viewer: string) {
   };
 }
 
-function changed(store: DemoStore, form: FormRow) {
+/** Pushes what the forms service pings after a write to `form`. */
+export function changed(store: DemoStore, form: FormRow) {
   emitGateway({ type: 'form_changed', data: { formId: form.id } });
   const table = DB.tables(store).get(form.tableId);
   if (table) {

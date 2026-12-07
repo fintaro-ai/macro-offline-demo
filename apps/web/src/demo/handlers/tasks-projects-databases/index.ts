@@ -10,6 +10,8 @@ import './activity-graphql';
 // and pull requests for Reviews.
 import './databases';
 import './forms';
+// A form's builder and the respond tab it opens share one world.
+import './forms-bridge';
 import './imports';
 import './reviews';
 // Rename, trash, restore, delete and duplicate for tasks, projects, databases

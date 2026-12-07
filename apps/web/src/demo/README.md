@@ -1738,17 +1738,27 @@ walks through it (desktop only).
   (`strayAppUrl`, `runtime/app-url.ts`), also when a window opened empty is
   sent there later (the Forms builder's Preview); a same-origin `fetch` of such a path
   still goes to the host and is counted as a stray request by the smoke check.
+  Opened from disk (`file://`), only a form's respond and preview links
+  (`file:///app/form/…`, or `null/app/form/…` where the file origin is
+  `null`) land on the page's hash route (`demoWindowUrl`); other file URLs
+  stay real files.
 - Forms Preview: `POST /forms/:id/collaboration` publishes the builder's
   shared layout (its sync room) into the form, as the forms service does,
   and saves the world at once, so the preview and the respond page show the
   edited questions (`publishLayout`, `handlers/tasks-projects-databases/forms.ts`).
   The preview opens in a second tab, as in the product: a second demo
-  instance that shares the world only through IndexedDB (last write wins),
-  and that boots slowly under the dev server. A preview submission stays in
-  the tab ("Preview complete"); Open form submits for real. In the single
-  HTML file (`file://`) the app builds `file:///app/form/…` links, which are
-  not mapped into the page, so Preview and Open form do not reach the
-  respond page there.
+  instance with its own store, which boots slowly under the dev server.
+  That tab and the builder share their writes over the world bridge on the
+  forms channel (`forms-bridge.ts`, started in a page booted on
+  `#/form/<id>/respond` and in the page that opens one), so a response sent
+  through Open form shows in the builder's Responses without a reload and
+  survives the builder's next save. Other demo tabs stay independent. A
+  preview submission stays in the tab ("Preview complete"), as in the
+  product. Open form in the single HTML file under Chromium does nothing:
+  the app's `openExternalUrl` refuses its `file:///app/form/…` link
+  (`file:` is not an openable scheme) before the demo sees it; Preview works
+  there, and both work where the file origin is `null`. BroadcastChannel
+  between two `file://` tabs is unverified.
 - Storage is per origin, not per folder: on a host that serves several sites
   from one origin, a demo reset clears their storage too
   (docs/demo/HOSTING.md).
