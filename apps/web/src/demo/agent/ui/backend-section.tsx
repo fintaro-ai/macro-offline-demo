@@ -170,7 +170,9 @@ function ClaudeOptions() {
   };
 
   const remove = () => {
+    // Drop the check too, so its aborted answer cannot overwrite the note.
     checking?.abort();
+    checking = undefined;
     forgetLiveAgentKey();
     setSaved(false);
     setDraft('');
