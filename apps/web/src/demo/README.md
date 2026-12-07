@@ -1160,8 +1160,9 @@ in); a fresh world or `?demo-reset` is unaffected.
 ## Calling the agent (`agent/call/`, `handlers/channels-calls-notifications/call-agents.ts`)
 
 Only with `?demo-tools` and the live agent offered (part `demo-agent`): the
-brand's agent persona (Fintaro; Kira under the four Kira Secure Suite kits,
-`agent/persona/persona.ts`) has an agent account (`<persona>@call-agents.demo.invalid`,
+brand's agent persona (`agent/persona/persona.ts`: Fintaro for every kit until a
+kit registers its own; the chapter titles, examples and the German role
+"KI-Praktikant" still name Fintaro, so no kit does yet) has an agent account (`<persona>@call-agents.demo.invalid`,
 named "Fintaro · KI" / "Fintaro · AI", `isAgent`) and a direct message with the
 viewer that greets with an invitation to call. A load hook makes the persona of
 the kit the page boots with the one call agent on every world load, and removes

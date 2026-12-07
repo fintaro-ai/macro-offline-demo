@@ -1,6 +1,6 @@
 /**
  * Calling the live agent (`agent/call/`): with the demo's tools the brand's
- * agent persona (Fintaro, Kira under a Kira kit) has an agent account and a
+ * agent persona (`personaForKit`, Fintaro by default) has an agent account and a
  * direct message with the viewer, so the conversation's own Call button
  * calls it. Its calls join the agent to the fake room as a program
  * participant (`macro.program`, the original Agent badge, no camera, no
