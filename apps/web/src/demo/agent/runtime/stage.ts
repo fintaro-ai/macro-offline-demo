@@ -12,6 +12,7 @@ import {
   leanDegrees,
   planFlight,
 } from '../fx/motion';
+import { publishAgentAttention } from './attention';
 import type { Point, PointerKind } from './events';
 
 export type StageState = {
@@ -162,6 +163,7 @@ export function createStage(): Stage {
 
   const show = (kind: PointerKind) => {
     touch();
+    publishAgentAttention({ active: true });
     if (state.visible) {
       setState({ kind, done: false });
       return;
@@ -268,6 +270,7 @@ export function createStage(): Stage {
     show,
     hide: () => {
       focused = undefined;
+      publishAgentAttention({ active: false, target: undefined });
       flightNumber += 1;
       setState({
         visible: false,
@@ -302,6 +305,7 @@ export function createStage(): Stage {
     explain: (text) => setState('callout', text),
     focus: (element, intent = 'point') => {
       focused = element;
+      publishAgentAttention({ target: element });
       const rect = element?.getBoundingClientRect();
       setState({
         intent,
