@@ -1,6 +1,7 @@
 import { registerSoupEntity } from '../../../graphql/soup/entities';
 import { defineRoutes } from '../../../runtime/router';
 import { status } from '../../../runtime/reply';
+import { contactPhones, saveContactPhones } from './phones';
 import './pipelines';
 import { records } from './records';
 
@@ -184,7 +185,19 @@ defineRoutes(
         ctx.params.contactId
       );
       if (!contact) return status(404);
-      return { phones: [{ phone: contact.phone.replace(/\s/g, ''), source: 'manual' }] };
+      return { phones: contactPhones(ctx.store, contact.id, contact) };
+    });
+    r.put('/crm/contacts/:contactId/phones', async (ctx) => {
+      const contact = records(ctx.store, ctx.store.session.userId)?.contacts.get(
+        ctx.params.contactId
+      );
+      if (!contact) return status(404);
+      const body = await ctx.json<{ phones?: string[] }>();
+      if (!Array.isArray(body?.phones)) return status(400);
+      const current = contactPhones(ctx.store, contact.id, contact);
+      return {
+        phones: saveContactPhones(ctx.store, contact.id, current, body.phones),
+      };
     });
   },
   'calendar-contacts-crm'
