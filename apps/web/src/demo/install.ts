@@ -42,6 +42,7 @@ import {
   bootOpensBranded,
 } from './studio/engine/brand-defaults';
 import { applyBrandBootParam } from './studio/engine/brand-request';
+import { applyThemeBootParam } from './studio/engine/theme-request';
 import { applyStudioFrameEnvironment } from './studio/frame';
 import { DEMO_TOOLS } from './tools';
 import { applyVariantFrameEnvironment } from './variants/frame-env';
@@ -135,7 +136,9 @@ function install(): void {
     // after the wipe so a reset link can carry them too.
     applyBrandBootParam();
     applyTourBootParam();
-    // ... and in light unless the visitor chose a mode.
+    // A link's colour mode (`?demo-theme=`) counts as the visitor's choice ...
+    applyThemeBootParam();
+    // ... else a branded demo opens in light unless the visitor chose a mode.
     applyBrandedThemeDefault(branded);
   }
 
