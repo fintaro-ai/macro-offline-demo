@@ -234,6 +234,58 @@ export default {
   agentStartChapter: 'Start the chapter {{chapter}}',
   agentStartTour: 'Start the whole tour',
   agentThinking: 'The local model is choosing…',
+  agentThinkingChrome: 'Chrome’s built-in model is choosing…',
+  agentThinkingClaude: '{{model}} is choosing…',
+
+  // The live agent's model (src/demo/agent/ui/backend-section.tsx).
+  agentBackendTitle: 'Model',
+  agentBackendScripted: 'Scripted',
+  agentBackendScriptedHint:
+    'Matches requests to the tour’s commands in this browser. Nothing leaves the page.',
+  agentBackendChrome: 'Chrome built-in AI',
+  agentBackendChromeHint:
+    'Chrome’s model on this device picks the command. Nothing leaves the page.',
+  agentBackendClaude: 'Claude with your API key',
+  agentBackendClaudeHint:
+    'Claude picks the command. Your key and the request go from this browser to api.anthropic.com only, and usage is billed to your Anthropic account.',
+  agentBackendChromeChecking:
+    'Checking whether Chrome’s built-in AI is available…',
+  agentBackendChromeUnsupported:
+    'Not available in this browser. It needs a recent Chrome with built-in AI (the Prompt API) turned on.',
+  agentBackendChromeUnavailable:
+    'Chrome cannot run its built-in model on this device.',
+  agentBackendChromeDownloadable:
+    'Chrome has to download its model once before it can answer.',
+  agentBackendChromeDownload: 'Download model',
+  agentBackendChromeDownloading:
+    'Chrome is downloading its model… {{percent}}%',
+  agentBackendChromeReady: 'Ready. Runs on this device.',
+  agentBackendClaudeModel: 'Claude model',
+  agentBackendKeyLabel: 'Anthropic API key',
+  agentBackendKeySave: 'Save key',
+  agentBackendKeyCheck: 'Test key',
+  agentBackendKeyRemove: 'Remove key',
+  agentBackendKeySaved: 'Key saved in this browser.',
+  agentBackendKeyShape:
+    'This doesn’t look like an Anthropic API key (it starts with {{prefix}}).',
+  agentBackendKeyStorage:
+    'This browser can’t store the key (a private window or blocked storage).',
+  agentBackendKeyChecking: 'Testing the key…',
+  agentBackendKeyValid: 'The key works.',
+  agentBackendKeyPrivacy:
+    'The key stays in this browser until you remove it or reset the demo. It is never part of links, exports or the demo data. Anyone using this browser profile can use it.',
+  agentBackendKeyMissing: 'Without a key the agent uses the scripted matcher.',
+  agentBackendFellBack:
+    '{{reason}} The agent used the scripted matcher instead.',
+  agentBackendErrorUnauthorized: 'The key was refused.',
+  agentBackendErrorRateLimited:
+    'Too many requests, or no credit left on the account.',
+  agentBackendErrorOverloaded: 'The model provider is busy right now.',
+  agentBackendErrorRefused: 'The model declined this request.',
+  agentBackendErrorBadAnswer: 'The model gave no usable answer.',
+  agentBackendErrorNetwork: 'The model provider couldn’t be reached.',
+  agentBackendErrorTimeout: 'The model took too long.',
+  agentBackendErrorUnavailable: 'The model isn’t available.',
   agentTourTitle: 'Autopilot tour',
   agentControls: 'Live agent controls',
   agentChapter: 'Chapter',

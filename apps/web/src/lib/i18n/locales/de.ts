@@ -6319,6 +6319,57 @@ export default {
     agentReplyShowArea: 'Ich öffne {{area}}.',
     agentSayShowArea: 'Das ist {{area}}.',
     agentReplyTask: 'Ich lege die Aufgabe „{{title}}“ an.',
+    agentThinkingChrome: 'Das integrierte Modell von Chrome wählt aus …',
+    agentThinkingClaude: '{{model}} wählt aus …',
+    agentBackendTitle: 'Modell',
+    agentBackendScripted: 'Vorbereitet',
+    agentBackendScriptedHint:
+      'Ordnet Anfragen in diesem Browser den Befehlen der Tour zu. Nichts verlässt die Seite.',
+    agentBackendChrome: 'Integrierte KI von Chrome',
+    agentBackendChromeHint:
+      'Das Modell von Chrome auf diesem Gerät wählt den Befehl. Nichts verlässt die Seite.',
+    agentBackendClaude: 'Claude mit Ihrem API-Schlüssel',
+    agentBackendClaudeHint:
+      'Claude wählt den Befehl. Ihr Schlüssel und die Anfrage gehen aus diesem Browser nur an api.anthropic.com; die Nutzung wird Ihrem Anthropic-Konto berechnet.',
+    agentBackendChromeChecking:
+      'Es wird geprüft, ob die integrierte KI von Chrome verfügbar ist …',
+    agentBackendChromeUnsupported:
+      'In diesem Browser nicht verfügbar. Dafür ist ein aktuelles Chrome mit eingeschalteter integrierter KI (Prompt API) nötig.',
+    agentBackendChromeUnavailable:
+      'Chrome kann sein integriertes Modell auf diesem Gerät nicht ausführen.',
+    agentBackendChromeDownloadable:
+      'Chrome muss sein Modell einmal herunterladen, bevor es antworten kann.',
+    agentBackendChromeDownload: 'Modell herunterladen',
+    agentBackendChromeDownloading:
+      'Chrome lädt sein Modell herunter … {{percent}} %',
+    agentBackendChromeReady: 'Bereit. Läuft auf diesem Gerät.',
+    agentBackendClaudeModel: 'Claude-Modell',
+    agentBackendKeyLabel: 'Anthropic-API-Schlüssel',
+    agentBackendKeySave: 'Schlüssel speichern',
+    agentBackendKeyCheck: 'Schlüssel testen',
+    agentBackendKeyRemove: 'Schlüssel entfernen',
+    agentBackendKeySaved: 'Schlüssel in diesem Browser gespeichert.',
+    agentBackendKeyShape:
+      'Das sieht nicht nach einem Anthropic-API-Schlüssel aus (er beginnt mit {{prefix}}).',
+    agentBackendKeyStorage:
+      'Dieser Browser kann den Schlüssel nicht speichern (privates Fenster oder blockierter Speicher).',
+    agentBackendKeyChecking: 'Der Schlüssel wird getestet …',
+    agentBackendKeyValid: 'Der Schlüssel funktioniert.',
+    agentBackendKeyPrivacy:
+      'Der Schlüssel bleibt in diesem Browser, bis Sie ihn entfernen oder die Demo zurücksetzen. Er ist nie Teil von Links, Exporten oder Demodaten. Wer dieses Browserprofil nutzt, kann ihn verwenden.',
+    agentBackendKeyMissing:
+      'Ohne Schlüssel nutzt der Agent die vorbereitete Zuordnung.',
+    agentBackendFellBack:
+      '{{reason}} Der Agent hat stattdessen die vorbereitete Zuordnung genutzt.',
+    agentBackendErrorUnauthorized: 'Der Schlüssel wurde abgelehnt.',
+    agentBackendErrorRateLimited:
+      'Zu viele Anfragen oder kein Guthaben mehr auf dem Konto.',
+    agentBackendErrorOverloaded: 'Der Modellanbieter ist gerade ausgelastet.',
+    agentBackendErrorRefused: 'Das Modell hat diese Anfrage abgelehnt.',
+    agentBackendErrorBadAnswer: 'Das Modell hat keine verwertbare Antwort gegeben.',
+    agentBackendErrorNetwork: 'Der Modellanbieter ist nicht erreichbar.',
+    agentBackendErrorTimeout: 'Das Modell hat zu lange gebraucht.',
+    agentBackendErrorUnavailable: 'Das Modell ist nicht verfügbar.',
     agentReplyTaskFor: 'Ich lege die Aufgabe „{{title}}“ für {{name}} an.',
     agentReplyTaskDue:
       'Ich lege die Aufgabe „{{title}}“ an, fällig am {{date}}.',

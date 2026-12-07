@@ -7,12 +7,15 @@ import PaperPlaneIcon from '@icon/system/regular/paper-plane-right.svg';
 import PlayIcon from '@icon/system/regular/play.svg';
 import { ActionDialogShell, Button, Dialog, Input } from '@ui';
 import { createSignal, For, Show } from 'solid-js';
+import { match } from 'ts-pattern';
 import { detach } from '../../runtime/timing';
 import { voiceLanguageFor } from '../../voice/core/types';
 import { createVoiceInputState } from '../../voice/create-voice-input';
 import { VoiceButton } from '../../voice/voice-button';
+import { backendChoice, claudeModelName } from '../backend/choice';
 import { usePersona } from '../persona/context';
 import { PersonaAvatar } from '../persona/persona-avatar';
+import { AgentBackendSection } from './backend-section';
 import { useLiveAgent } from './context';
 import { FintaroTrainingSection } from './fintaro-training';
 import { KeyboardSection } from './keyboard-practice';
@@ -67,6 +70,17 @@ export function AgentPanel() {
     return offered.length > 0 ? offered : agent.suggestions();
   };
   const transcript = () => agent.state.transcript.slice(-TRANSCRIPT_LENGTH);
+  /** Who is choosing: the model picked in the Model section. */
+  const thinkingText = () =>
+    match(backendChoice().backend)
+      .with('chrome', () => t('demo.agentThinkingChrome'))
+      .with('anthropic', () =>
+        t('demo.agentThinkingClaude', {
+          model: claudeModelName(backendChoice().claudeModel),
+        })
+      )
+      .with('scripted', () => t('demo.agentThinking'))
+      .exhaustive();
 
   return (
     <Dialog
@@ -116,7 +130,7 @@ export function AgentPanel() {
               </For>
               <Show when={agent.state.thinking}>
                 <li class="self-start text-xs text-ink-muted">
-                  {t('demo.agentThinking')}
+                  {thinkingText()}
                 </li>
               </Show>
             </ul>
@@ -173,6 +187,8 @@ export function AgentPanel() {
           <FintaroTrainingSection />
 
           <KeyboardSection />
+
+          <AgentBackendSection />
 
           <section class="flex flex-col gap-2">
             <h3 class="text-[13px] font-medium text-ink">

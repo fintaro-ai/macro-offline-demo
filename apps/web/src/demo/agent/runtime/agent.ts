@@ -7,14 +7,13 @@
 import {
   inEnglish,
   interfaceLanguage,
-  nativeLanguageName,
   isLanguage,
+  nativeLanguageName,
   t,
 } from '@app/lib/i18n';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { onCleanup } from 'solid-js';
 import { createStore, reconcile, unwrap } from 'solid-js/store';
-import { localAiEngine } from '../../ai/local-model';
 import { switchDemoLocale } from '../../lifecycle';
 import { whenDemoIdle } from '../../runtime/activity';
 import { delay, detach } from '../../runtime/timing';
@@ -23,6 +22,7 @@ import { demoCommandOffered } from '../../settings/access';
 import { getDemoStore } from '../../store/current';
 import { updateDemoMeta } from '../../store/meta';
 import type { DemoLocale } from '../../store/types';
+import { activePlanner, type LiveAgentPlanner } from '../backend/planner';
 import { AGENT_COMMANDS, groupChoices } from '../commands';
 import { languageChoices } from '../commands/languages';
 import { commandPhrases, loadGermanPhrases } from '../commands/phrases';
@@ -34,7 +34,11 @@ import type {
   CommandWorld,
 } from '../core/catalogue';
 import { type MatchResult, matchCommand, normalizeText } from '../core/matcher';
-import { buildModelPrompt, readModelAnswer } from '../core/model';
+import {
+  buildModelPrompt,
+  commandAnswerSchema,
+  readModelAnswer,
+} from '../core/model';
 import { type RunResult, type RunSnapshot, ScriptRunner } from '../core/runner';
 import {
   type AgentScene,
@@ -63,9 +67,6 @@ import { rememberAgentSpeed, rememberedAgentSpeed } from './speed';
 import { createStage, prefersReducedMotion, type Stage } from './stage';
 import { watchTakeover } from './takeover';
 
-/** How long the model may think before the deterministic answer stands. */
-const MODEL_TIMEOUT_MS = 8000;
-const MODEL_MAX_TOKENS = 160;
 /** The cursor leaves a moment after the last step, so its end is seen. */
 const LEAVE_AFTER_MS = 1400;
 const RESUME_WORDS_MS = 6000;
@@ -86,7 +87,7 @@ export type AgentAnswer = {
   reply: string;
   /** Requests it offers instead, when it did not understand or needs more. */
   suggestions: string[];
-  /** The local model chose the command (validated against the catalogue). */
+  /** A model chose the command (validated against the catalogue). */
   byModel: boolean;
   /** How the run went, when the command played scenes. */
   result?: RunResult;
@@ -111,7 +112,7 @@ export type AgentViewState = {
   pressesBefore: number;
   speed: number;
   panelOpen: boolean;
-  /** The local model is choosing a command. */
+  /** A model is choosing a command (`../backend/planner.ts`). */
   thinking: boolean;
   transcript: TranscriptEntry[];
   lastAnswer: AgentAnswer | undefined;
@@ -223,32 +224,6 @@ function brandChoices(brands: BrandsSnapshot): Choice[] {
 /** A language by its own name ("Français"), as the language menu shows it. */
 function languageLabel(code: string): string {
   return isLanguage(code) ? nativeLanguageName(code) : code;
-}
-
-async function collectModelText(
-  messages: { role: 'system' | 'user'; content: string }[]
-): Promise<string | undefined> {
-  const engine = localAiEngine();
-  if (!engine) return undefined;
-
-  const thinking = new AbortController();
-  const timer = setTimeout(() => thinking.abort(), MODEL_TIMEOUT_MS);
-  let text = '';
-  try {
-    const chunks = engine.generate(messages, thinking.signal, {
-      temperature: 0,
-      maxTokens: MODEL_MAX_TOKENS,
-    });
-    for await (const chunk of chunks) {
-      if (chunk.type === 'text') text += chunk.text;
-    }
-    return text;
-  } catch (error) {
-    console.warn('[demo] the local model did not choose a command', error);
-    return undefined;
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 export function createLiveAgent(options: {
@@ -500,19 +475,22 @@ export function createLiveAgent(options: {
     );
   };
 
-  /** Lets the local model choose when the matcher could not, if it is loaded. */
+  /**
+   * Lets the chosen model pick a command (`../backend/planner.ts`); its answer
+   * counts only when the catalogue allows it.
+   */
   const askModel = async (
     text: string,
-    context: CommandContext
+    context: CommandContext,
+    planner: LiveAgentPlanner
   ): Promise<MatchResult | undefined> => {
-    if (!localAiEngine()) return undefined;
-
     setState('thinking', true);
     try {
       const available = commands(context.touch);
       const now = context.now();
-      const answer = await collectModelText(
-        buildModelPrompt(text, available, context.world, now)
+      const answer = await planner.choose(
+        buildModelPrompt(text, available, context.world, now),
+        commandAnswerSchema(available)
       );
       const chosen = answer
         ? readModelAnswer(answer, available, context.world, now)
@@ -571,16 +549,24 @@ export function createLiveAgent(options: {
       { from: 'visitor', text },
     ]);
 
-    let match = matchCommand(
-      text,
-      commands(context.touch),
-      context.world,
-      context.now(),
-      commandPhrases
-    );
-    let byModel = false;
-    if (match.kind !== 'match') {
-      const chosen = await askModel(text, context);
+    // A live model (Chrome's, Claude) answers first and the matcher stands in
+    // when it cannot; the local WebGPU model only helps where the matcher fails.
+    const planner = activePlanner();
+    const chosenFirst = planner?.first
+      ? await askModel(text, context, planner)
+      : undefined;
+    let match =
+      chosenFirst ??
+      matchCommand(
+        text,
+        commands(context.touch),
+        context.world,
+        context.now(),
+        commandPhrases
+      );
+    let byModel = chosenFirst !== undefined;
+    if (match.kind !== 'match' && planner && !planner.first) {
+      const chosen = await askModel(text, context, planner);
       if (chosen) {
         match = chosen;
         byModel = true;
