@@ -73,7 +73,7 @@ module, worker and asset counts.
 | `?demo-frame-kit=draft\|saved` | Only inside a device frame: show the studio's unapplied draft of the applied kit (else the kit as saved), or the kit as saved, for before/after (`studio/engine/draft.ts`). Such a frame only follows the page: it writes no boot snapshot, saved kits or brand request (stays in the URL). |
 | `?demo-shell` | With `?demo-tools`, shows the demo shell under automation (`navigator.webdriver`), where it is hidden so other suites see the plain app. Never shows it without `?demo-tools` (stays in the URL). |
 | `?demo-clean` | Hides the demo shell, for screenshots (stays in the URL). Without `?demo-tools` it is hidden anyway. |
-| `?demo-chrome=none` | Only inside an iframe: the app draws no navigation chrome (no single sidebar, rail or phone dock) and its content card fills the frame; `variants/frame-nav.tsx` reports and drives the navigation for the page around it instead (`mode.ts`, `demoFrameChromeless`; stays in the URL). Warmthunder's live frames load with it. |
+| `?demo-chrome=none` | Only inside an iframe: the app draws no navigation chrome (no single sidebar, rail or phone dock) and its content card fills the frame; `variants/frame-nav.tsx` reports and drives the navigation for the page around it instead (`mode.ts`, `demoFrameChromeless`; stays in the URL). Warmthunder's live frame loads with it. |
 | `?demo-sim` | Only inside an iframe: marks a booking simulator frame, which joins the simulator's store bridge (`booking/bridge.ts`; stays in the URL). |
 | `?demo-scheme=light\|dark`, `?demo-tz=<zone>` | Only inside an iframe: the frame's color scheme and default time zone, independent of the parent page (`booking/frame-env.ts`; stay in the URL). |
 | `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`) or a saved set of this browser. Applied, stored and removed from the URL before the app loads. |
@@ -659,10 +659,11 @@ check (`agent/e2e/gate.ts`) asserts for the plain page. The route is registered 
 
 - `registry.ts` lists the variants, `variant-shell.tsx` renders the chosen
   one, `panel.tsx` adds the panel section (`handlers/variants/index.ts`).
-- A variant's live windows are the app in same-origin frames
-  (`?demo-variant-frame=<id>`, `frame-env.ts`), which join a BroadcastChannel
+- A variant's live content is the app in a same-origin frame
+  (`?demo-variant-frame=<id>`, `frame-env.ts`), which joins a BroadcastChannel
   bridge to the page's store (`startVariantBridge`), so a write anywhere
-  shows everywhere.
+  shows everywhere. Keep one frame for the session and switch modules in it
+  (`VARIANT_VIEW`): moving an iframe in the document loads it again.
 - Loaded with `?demo-chrome=none`, a frame draws none of Macro's navigation:
   `FrameNavBridge` (`frame-nav.tsx`, mounted by `Layout.tsx` where the
   sidebar sits) reports the sidebar's modules, the one shown and their unread
@@ -674,12 +675,16 @@ check (`agent/e2e/gate.ts`) asserts for the plain page. The route is registered 
   answered by the same handlers.
 
 `variants/warmthunder/` is the first kit; its README explains the two ways to
-build on Macro and how to add another variant. It opens with an introduction
-the first time and blurs windows out of focus; its own link parameters
-(`wt-intro`, `wt-reveal`, `wt-focus`) and settings are in that README. It
-follows an applied Branding Studio kit (colour, fonts, mark) and has the
-brand's house AI (Kira, Fintaro) as its assistant, which opens the business
-process (booking, mail, offer, contract) in Macro's live windows.
+build on Macro and how to add another variant. It takes over Macro's
+navigation: every module Macro pins is a tab in its rail (grouped by
+`DEMO_NAV_GROUPS`, `nav-order.ts`), switched in one live frame, beside the
+kit's own views on a stage of one or two panes. It opens with an introduction
+on the real tabs the first time and dims the pane out of focus; its own link
+parameters (`wt-intro`, `wt-reveal`, `wt-focus`, `wt-tab`, `wt-split`) and
+settings are in that README. It follows an applied Branding Studio kit
+(colour, fonts, mark) and has the brand's house AI (Kira, Fintaro) as its
+assistant, which opens the business process (booking, mail, offer, contract)
+in Macro's live tabs.
 
 ## Live agent
 

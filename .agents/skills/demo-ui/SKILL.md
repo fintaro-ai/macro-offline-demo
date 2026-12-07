@@ -119,9 +119,9 @@ If it is an app defect, record it under Known gaps; do not cover it with custom 
 
 A UI kit variant (`apps/web/src/demo/variants/`, first one `warmthunder/`) is the
 one place where a whole different interface is allowed, because it is a demo
-tool: behind `DEMO_MODE && DEMO_TOOLS` only, opened from the demo controls or
-`?demo-tools#/variants/<id>`, never on the plain URL (the `--gate` check covers
-its route).
+tool: demo builds only, opened from the demo controls,
+`?demo-tools#/variants/<id>` or a `?demo-ui=<id>` link (`variants/access.ts`),
+never on the plain URL (the `--gate` check covers its route).
 
 - Show the real app inside it (same-origin frames at an app route, joined to the
   variant bridge) or draw your own views over Macro's API (the endpoints the app
@@ -138,13 +138,17 @@ its route).
   reaching into the frame's DOM; keep the core guards (`Layout.tsx`,
   `SplitLayout.tsx`) inert outside a framed page with that parameter.
 - Lift a frame's poster on `VARIANT_PAINTED`, and treat `FRAME_READY`
-  (`variants/frame-readiness.ts`) as settled. Load app frames one at a time and
-  recover one that stays blank: two app copies loading at once get requests
-  refused and a frame can stay empty. The booking simulator keeps its own
-  readiness rule (`booking/frame-ready.ts`).
-- Never let a frame move in the DOM: moving an iframe reloads it. Give each
-  window a fixed wrapper element instead of a keyed list whose order changes,
-  and treat a frame's `pagehide` as not ready.
+  (`variants/frame-readiness.ts`) as settled. Use one app frame for the whole
+  variant and switch modules in it (`VARIANT_VIEW`, preloaded at idle), not a
+  frame per view: two app copies loading at once get requests refused and a
+  frame can stay empty. Recover one that stays blank. The booking simulator
+  keeps its own readiness rule (`booking/frame-ready.ts`).
+- Never let the frame move in the DOM: moving an iframe reloads it. Keep it in
+  one static element, place it with grid areas and hide it with `visibility`
+  and `inert`, never re-parent, filter or transform it, and treat its
+  `pagehide` as not ready.
+- Take the variant's module list from the frame's `VARIANT_NAV` (Macro's pins,
+  grouped by `DEMO_NAV_GROUPS`), not from a list of its own.
 - Leave the demo controls island its bottom-left corner, or hide it with
   `data-demo-trigger-hidden` where the variant fills the screen and has an exit.
 - Follow `apps/web/src/demo/variants/warmthunder/README.md` to add one.

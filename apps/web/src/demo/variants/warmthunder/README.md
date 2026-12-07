@@ -1,8 +1,10 @@
 # Warmthunder: a UI kit on top of Macro
 
-Warmthunder is an example of a different interface built on Macro: a calm
-window manager with a rail, a dock, a stage of windows, a command bar, an
-overview and a desktop. It exists to show the two ways of building on Macro,
+Warmthunder is an example of a different interface built on Macro: it takes
+over Macro's navigation. Its rail lists every module Macro pins as a tab,
+grouped, and a large stage shows one tab, or two side by side. A module's own
+navigation (its folders, filters and lists) stays in the module's Macro side
+panel inside the frame. It exists to show the two ways of building on Macro,
 side by side, on the same data. Use it as a template for further variants.
 
 Open it in a demo build:
@@ -34,52 +36,99 @@ studio's active kit, so it follows a kit switched while the kit is open):
   (`--accent`, `--accent-ink`),
 - the kit's body and heading fonts (`--wt-font-body`, `--wt-font-heading`;
   the Warmthunder wordmark keeps its own type),
-- the kit's mark in the rail's brand button and its product name in the meta
-  row.
+- the kit's mark in the rail's brand button.
 
 **Settings → Appearance → Follow the … brand** (`followBrand`, on by default)
 turns it off; under Original Macro the switch is not shown and Warmthunder
 looks as it always did.
 
-The command bar starts with the desktop's assistant: the brand's house AI
+The foot of the rail holds the kit's assistant: the brand's house AI
 (`agent/persona`): Kira under the Kira kits, Fintaro under the Fintaro kits
 and Fintaro, the demo's live agent, under every other kit. Its chip shows the
 avatar, the name and the AI label (`assistant.tsx`); it never reads as a
-person. The chip opens a card with the business process (`process.ts`): book
-an appointment (booking links, Calendar window), write to the company (Mail
-window), prepare the offer (Documents window), send the contract (Contracts,
-Documents window). A step brings the Macro live space forward, puts the
-window in front and opens the route in its frame, at once or as soon as the
-frame is ready, so the process is played in the real Macro screens (the same
-ones the main demo and its live agent use). A step whose part the demo
-settings hide is left out. The palette and the command bar find the
-assistant and every step too ("vertrag", "booking", the persona's name).
-Nothing here calls a model or the network.
+person. The chip opens a card beside the rail with the business process
+(`process.ts`): book an appointment (the Booking links tab), write to the
+company (Mail), prepare the offer (Documents), send the contract (Contracts).
+A step brings the module's tab to the front and opens the step's route in
+the frame (`VARIANT_ROUTE`, held until the frame's bridge is alive), so the
+process is played in the real Macro screens (the same ones the main demo and
+its live agent use). A step whose part the demo settings hide is left out.
+The palette finds the assistant and every step too ("vertrag", "booking",
+the persona's name). Nothing here calls a model or the network.
 
 ## Two ways to build on Macro
 
 | | Shell around Macro | Macro as the backend |
 | --- | --- | --- |
-| Space | **Macro live** (Mail, Documents, Channels, Tasks, Calendar) | **Macro as backend** (Task board, Notes, Agenda) |
-| What draws the content | The Macro app itself, in a same-origin frame | The kit's own components (`native-views.tsx`) |
+| Tabs | **Live**: every module Macro pins (Home, Email, Chat, Calendar, Tasks, Documents, …), as the frame reports them | **Warmthunder views**: Task board, Notes, Agenda |
+| What draws the content | The Macro app itself, in one same-origin frame | The kit's own components (`native-views.tsx`) |
 | How it gets data | Like the app: the frame *is* the app | Macro's API: the endpoints the app calls (`data/macro-backend.ts`) |
-| What you own | Window chrome, layout, motion, commands | All of the UI; Macro owns the data |
-| Cost per window | A whole app instance (frames load one at a time, at most 3 on desktop and 1 on a phone) | One component and a few requests |
+| What you own | Navigation, stage, motion, commands | All of the UI; Macro owns the data |
+| Cost | One app instance for every live tab; a switch presses the module in it | One component and a few requests |
 | When to use | Re-skin or re-arrange Macro without rewriting its views | A focused surface of your own (a board, a widget, a kiosk) |
 
 Both work on one world: a task ticked off on the board shows as done in the
-live Tasks window at once, and a task completed there moves on the board.
+live Tasks tab at once, and a task completed there moves on the board. Open
+them side by side: Shift-click a tab, or the split button in the stage bar.
+
+## Tabs and stage
+
+- **Rail** (`tab-rail.tsx`): the brand button (collapses the rail to icons;
+  below 1200 px it is collapsed anyway), **Search** and **New** (Macro's own
+  command menu and New menu, in the frame, which comes to the front first),
+  then the tabs. The live tabs are the modules the frame's `FrameNavBridge`
+  reports (`VARIANT_NAV`: the single sidebar's pins, minus what the account
+  or the demo settings hide), in that order and grouped as the demo groups
+  its navigation (`DEMO_NAV_GROUPS` in `demo/nav-order.ts`: Home, then
+  communication, planning, work, customers, more); the Warmthunder views
+  follow. Until the first report the rail shows `DEMO_NAV_ORDER` without
+  what `demoNavShown` hides, so it paints at once. Names and icons are
+  Macro's (`SIDEBAR_NEXT_NAV_ITEMS`) on Warmthunder's colours (`LIVE_STYLE`
+  in `catalog.ts`). Unread counts show as pills; the first nine tabs open
+  with Alt+1…9.
+- **Pressing a tab**: a click brings it to the front; a second click on the
+  module in front takes it to its home route; Shift-click opens it beside (a
+  live tab beside a live one is Macro's own split inside the frame; every
+  other pair stands side by side on the stage; Shift-click on the tab beside
+  closes the split). Resting the pointer on a module for 120 ms loads its
+  code (`VARIANT_VIEW` with `preload`).
+- **Stage** (`stage.ts`, `pane-frame.tsx`): one pane, or two from 1024 px (a
+  live tab with a native one, or two native ones: there is one frame). Each
+  pane has a bar with the tab's name, its kind, the frame's route and its
+  actions: open beside (a menu of the tabs that may), Focus (Alt+F; the rail
+  steps aside, Escape leaves) and close the split. With focus depth on, a
+  veil dims the pane out of focus; a click on it focuses that pane.
+- **One frame**: the stage keeps exactly one live frame in one place in the
+  document for the whole session. It moves between the panes' grid areas and
+  is hidden (`visibility: hidden`, `inert`) when no live tab shows; nothing
+  re-parents, filters or transforms it, since either would load or composite
+  it again. Native views stay mounted once shown. Once the frame is ready,
+  every other module's code loads at idle, one per idle callback, so a first
+  switch is as quick as a later one.
+- **Switching**: a tab press posts `VARIANT_VIEW`, held until the frame's
+  first `VARIANT_NAV` (the latest press wins). The span
+  `warmthunder.tab_switch` (`tab.id`, `tab.kind`, `tab.from`,
+  `tab.outcome`) runs from the press to the frame reporting the module, or
+  ends after 5 s with `timeout`; a native view or the module the frame shows
+  already ends it at once (`native`, `cached`). When the frame moves to
+  another module by itself (Macro's command menu, a link), the stage follows.
+- **State** (`state.ts`, `localStorage` under
+  `macro-demo-variant-warmthunder`, schema `…/v2`): the tab in front, the one
+  beside, the collapsed rail, the wallpaper and the settings. A `…/v1` save
+  of the old window desktop keeps its introduction mark, settings, wallpaper
+  and front window. Undo and redo (⌘Z, ⇧⌘Z) cover the arrangement (split,
+  rail, wallpaper, settings, reset), not tab switches; History lists both.
 
 ### Shell around Macro (`live-frame.tsx`)
 
-A live window is the app at a route, framed: `liveFrameUrl('/mail', phone)`
+The live frame is the app at a route, framed: `liveFrameUrl('/mail', phone)`
 gives this page's address with
 `?demo-variant-frame=warmthunder&demo-clean=1&demo-chrome=none` (plus
 `&demo-frame=phone` on a phone) and `#/mail`. The frame:
 
 - boots without demo chrome and joins the variant bridge
-  (`variants/frame-env.ts`, `startVariantBridge`): every write in any frame or
-  in the page reaches the others;
+  (`variants/frame-env.ts`, `startVariantBridge`): every write in the frame
+  or in the page reaches the other;
 - draws none of Macro's navigation chrome (`?demo-chrome=none`,
   `demoFrameChromeless` in `mode.ts`): no single sidebar, rail or phone dock,
   and the content card fills the frame. Two guarded lines in `Layout.tsx` and
@@ -95,36 +144,28 @@ gives this page's address with
   is the page's here, not Macro's favorite key; Alt keys typed into a field
   or editor stay there, since Option+digit types `[`, `|`, `{` on a German
   Mac);
-- says when its first view has drawn (`VARIANT_PAINTED`; the poster fades
-  and the frame shows itself then) and when the demo backend has gone quiet as well (`FRAME_READY`;
-  `variants/frame-readiness.ts`, files the route warm-up prefetches do not
-  hold it back), and reports the route it shows (`VARIANT_LOCATION`); the
-  shell opens routes in it with `VARIANT_ROUTE`. The whole message table is
-  in `variants/frame-messages.ts`. Messages are taken only from the frame's
-  own window.
+- says when its first view has drawn (`VARIANT_PAINTED`; the poster fades and
+  the frame shows itself then) and when the demo backend has gone quiet as
+  well (`FRAME_READY`; `variants/frame-readiness.ts`, files the route warm-up
+  prefetches do not hold it back), and reports the route it shows
+  (`VARIANT_LOCATION`, shown in the stage bar); the shell opens routes in it
+  with `VARIANT_ROUTE`. The whole message table is in
+  `variants/frame-messages.ts`. Messages are taken only from the frame's own
+  window.
 
 `LiveFrame` takes `onPainted`, `onReady`, `onNav`, `onKey` and `onLocation`,
 and hands `connect` a function that posts any of those messages to the
 frame. The span `warmthunder.frame_boot` runs from the address set to ready,
 with an event and `frame.painted_ms` at the first paint.
 
-Before a frame starts, the page writes its world to storage
-(`getDemoStore().flush()`), so the frame loads what the page shows.
-
-Frames load one at a time (`mayStart` in `shell.tsx`): a frame starts only
-while no other is still loading, also when a window both spaces show keeps its
-frame across a space switch. Two copies of the app loading at once have
-requests refused ("insufficient resources", see `booking/frame-ready.ts`). A
-frame that has drawn nothing after 12 s loads once more; one that never says
-it is ready is shown after 20 s.
-
-Moving an iframe in the document loads it again, so the window layer renders
-every window of every space in one fixed slot each (`.wt-window-slot`,
-`display: contents`) and a space change only shows and hides windows. A frame
-whose document goes anyway (`pagehide`) is marked not ready again
-(`onReload`), so its poster returns and no other frame starts beside it.
-Frames no longer wait for the page's own files first: the page sets the first
-frame's address right after it wrote its world.
+Before the frame starts, the page writes its world to storage
+(`getDemoStore().flush()`), so the frame loads what the page shows. It starts
+at the live tab of the saved arrangement (else the first module) and takes
+the phone layout if the page was phone-sized when it opened. A frame that has
+drawn nothing after 12 s loads once more; one that never says it is ready is
+shown after 20 s. A frame whose document goes (`pagehide`) is marked not
+ready again (`onReload`): its poster returns, a pending switch ends with
+`reload`, and the stage's live tab is pressed again once the bridge is back.
 
 ### Macro as the backend (`data/`)
 
@@ -136,36 +177,38 @@ demo the demo network answers the same URLs from the handlers the app's own
 requests reach, so nothing leaves the browser. Tests pass a stand-in transport
 (`data/macro-backend.test.ts`).
 
-When Macro's data changes elsewhere (a live window, another tab), the bridge's
+When Macro's data changes elsewhere (the live frame, another browser tab), the
+bridge's
 `onApplied` bumps a revision and the native views read again
 (`createMacroRead` in `native-views.tsx`).
 
 ## Introduction and focus
 
-When the kit opens fresh in a browser, an introduction ("Einstieg") runs: the
-desktop starts calm and empty, then the windows of the current space arrive
-one by one, each with a short caption (what it is, live Macro or Macro data),
-and a last card explains the two spaces. Steps move on by themselves
-(`INTRO_CALM_MS`, `INTRO_WINDOW_MS`); the card has Next and Skip, Escape
-skips, and arranging anything (a dock click, a layout, a space) takes over.
-The introduction saves nothing of its own: the shell lays out
-`introView(…)` instead of the space while it runs, and only marks it seen
-(`introSeen` in the kit's state) when it ends. Undo and Reset keep that mark;
+When the kit opens fresh in a browser, an introduction ("Einstieg") runs on
+the real tabs: a calm start, the rail, the first four live tabs one by one
+(each really pressed in the frame and timed from the frame showing it,
+`INTRO_TAB_MS`), a native view (the Task board), and a last card that offers
+the split: **Show split** ends the introduction with Tasks (or the first
+module) and the Task board side by side, **Start** ends it as it is. Steps
+move on by themselves (`INTRO_CALM_MS`, `INTRO_RAIL_MS`, `INTRO_TAB_MS`,
+`INTRO_NATIVE_MS`); the card has Next and Skip, Escape skips, and a tab press
+or any change of arrangement takes over. The introduction saves nothing of
+its own: the stage shows `introView(…)` instead of the arrangement while it
+runs, and only marks it seen (`introSeen`) when it ends; the frame then goes
+back to the arrangement's live tab. Undo and Reset keep that mark;
 **Settings → Focus → Show the introduction again** or the palette command
 **Show the introduction** runs it again.
 
-Focus blur: windows that are shown but not in front (the stage thumbnails,
-the second window of Duo, the other windows of Free) soften and dim like a
-shallow depth of field (`frameDepth`, `[data-depth='back']` in the CSS);
-hovering one with a pointer brings it half back. Phones get a lighter blur,
-and with reduced motion (the system's or the kit's setting) everything
-switches at once. Both are settings under **Settings → Focus**:
+Focus depth: with two panes side by side, the one out of focus steps back
+under a veil (`paneDepth` in `stage.ts`); a click on it focuses it. Nothing
+filters the live frame. With reduced motion (the system's or the kit's
+setting) everything switches at once. The settings:
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Blur windows out of focus (`focusBlur`) | on | The depth of field above |
+| Dim the pane out of focus (`focusBlur`, Focus) | on | The veil above |
 | Follow the brand (`followBrand`, Appearance) | on | An applied kit's colour, fonts and mark (see Brand and assistant) |
-| Build the desktop step by step (`introReveal`) | on | Off: the introduction starts with every window on the stage and walks the focus through them |
+| Build the rail step by step (`introReveal`, Focus) | on | Off: the introduction starts with every tab in the rail and walks the light through them |
 
 Link parameters (before the hash, or in the hash's query), read by
 `readIntroLink` in `intro.ts`:
@@ -175,42 +218,45 @@ Link parameters (before the hash, or in the hash's query), read by
 | `wt-intro=1` / `wt-intro=0` | Run the introduction on this load / never on this load |
 | `wt-reveal=1\|0` | Writes `introReveal` into the kit's settings |
 | `wt-focus=1\|0` | Writes `focusBlur` into the kit's settings |
+| `wt-tab=<id>` | Puts that tab in front (a module's nav id such as `tasks`, or `board`, `notes`, `agenda`) |
+| `wt-split=<id>` | Puts that tab beside it (dropped when both are live) |
 
-Example: `?demo-tools&wt-intro=1&wt-focus=1#/variants/warmthunder`. Under
-automation (`navigator.webdriver`) the introduction does not start by itself;
-`wt-intro=1` starts it there too. The demo-wide focus mode (`?demo-focus`,
-`demo/focus`) also reaches the kit, for the load only and below any `wt-*`
-parameter (`introFromFocusMode`): `focus` and `stage` turn the blur on,
-`reveal` builds the desktop up step by step, `classic` and `quiet` leave the
-kit's settings as they are.
+Example: `?demo-tools&wt-intro=0&wt-tab=tasks&wt-split=board#/variants/warmthunder`.
+Under automation (`navigator.webdriver`) the introduction does not start by
+itself; `wt-intro=1` starts it there too. The demo-wide focus mode
+(`?demo-focus`, `demo/focus`) also reaches the kit, for the load only and
+below any `wt-*` parameter (`introFromFocusMode`): `focus` and `stage` turn
+the depth on, `reveal` builds the rail up step by step, `classic` and `quiet`
+leave the kit's settings as they are.
 
-A live window beyond the live-frame limit (3 on desktop, 1 on a phone; Free
-and phone Duo can show more) says it is resting and opens when clicked,
-instead of showing "Opening …" for good. The window in focus always takes a
-frame first (`frontIds` in `layout.ts`), whatever its stacking: phone Duo puts
-the second window above it.
+Desktop first: on a phone-sized page the rail shows icons only and the stage
+one pane; a tablet overlay and a phone tab bar come with the phone layout
+(`RailMode` in `stage.ts` is where they join).
 
 ## Map
 
 | File | Role |
 | --- | --- |
-| `shell.tsx` | The shell: state, live-frame pool, actions, keyboard, render |
-| `window-frame.tsx` | One window: title bar, controls, resize grip |
-| `live-frame.tsx` | A live window's frame and its messages |
+| `shell.tsx` | The shell: state, the one live frame and its messages, the switch span, idle preload, actions, keyboard, render |
+| `tab-rail.tsx` | The rail: brand, Search, New, grouped tabs with unread and preload, assistant and system buttons |
+| `pane-frame.tsx` | A pane's stage bar: name, kind, route, split menu, Focus, close split |
+| `tabs.ts` | The tabs from the frame's report (or the demo order), their groups, numbers and looks |
+| `stage.ts` | Pure placement: rail mode, which tabs may split, the panes and where the frame goes, picking a tab, the pane depth |
+| `live-frame.tsx` | The live frame and its messages |
 | `native-views.tsx` | Task board, Notes and Agenda over `MacroBackend` |
 | `dialogs.tsx` | Settings, History and the command palette |
-| `intro.ts`, `intro-card.tsx` | The introduction's steps, view, link and start rule, the focus depth; its caption card |
-| `layout.ts` | Pure geometry: stage, duo and free layouts, snapping, constraints |
-| `state.ts`, `history.ts` | Persisted kit state (`localStorage`), undo and redo |
-| `commands.ts` | Command matching for the bar and the palette (DE and EN keywords) |
+| `intro.ts`, `intro-card.tsx` | The introduction's steps, view, link and start rule; its caption card |
+| `state.ts`, `history.ts` | Persisted kit state (`localStorage`, v1 migration), undo and redo |
+| `commands.ts` | Command matching for the palette (DE and EN keywords) |
 | `brand.ts` | What an applied brand kit lends the kit, and which house AI is its assistant |
-| `assistant.tsx`, `process.ts` | The assistant's chip and card; the business process steps and their windows and routes |
-| `catalog.ts` | Windows, wallpapers, motion presets, accents, settings |
+| `assistant.tsx`, `process.ts` | The assistant's chip and card; the business process steps, their tabs and routes |
+| `catalog.ts` | Native tabs, module colours, wallpapers, motion presets, accents, settings |
 | `icons.tsx`, `landscape.tsx` | Inline SVG icons and wallpapers (no assets, no requests) |
 | `warmthunder.css` | All styles, scoped under `[data-wt-root]`, classes prefixed `wt-` |
 | `data/` | `MacroBackend` and its HTTP transport |
-| `kit.test.ts`, `data/macro-backend.test.ts` | Unit tests for layout, state, history, commands and the data adapter |
-| `intro.test.ts`, `intro-card.test.tsx` | The introduction's sequence, link and start rule, the focus option's state; the card's buttons |
+| `kit.test.ts`, `tabs.test.ts`, `data/macro-backend.test.ts` | Unit tests for the stage, state and migration, history, commands, tabs and groups, and the data adapter |
+| `tab-rail.test.tsx` | The rail: click, Shift-click, preload on rest, reveal, collapse |
+| `intro.test.ts`, `intro-card.test.tsx` | The introduction's sequence, view, link and start rule, the focus option's state; the card's buttons |
 | `brand.test.ts`, `assistant.test.tsx` | The brand mapping per kit and mode, the persona per kit, the process steps; the assistant's chip and card |
 | `../ui-request.test.ts` | `?demo-ui`: reading, removing and remembering it, and the access rule |
 
@@ -253,11 +299,14 @@ Text is in `src/lib/i18n/locales/en/demo-variants.ts` (German in `de.ts`).
      onPainted={() => setPainted(true)}
      onReady={() => setReady(true)}
      onLocation={setLocation}
+     onNav={setNav}
      connect={(post) => (postToFrame = post)}
    />
    ```
 
-   Generalize `liveFrameUrl`'s variant id when a second variant uses it.
+   Keep one frame for the whole session and drive it with `VARIANT_VIEW` and
+   `VARIANT_ROUTE`; never re-parent it. Generalize `liveFrameUrl`'s variant
+   id when a second variant uses it.
 
 4. Use Macro as the backend where you draw your own UI:
 
