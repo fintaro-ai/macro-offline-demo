@@ -1243,7 +1243,7 @@ tools-only phone participants below. Every number is a fictional 555 number.
   lists read again (`invalidateAllSoup`), so a cached Calls list shows them
   at once. Disconnecting keeps the calls.
 - **Imported calls** (`seed/channels-calls-notifications/dialpad.ts`, seed
-  version 7): the line is seeded as connected three days ago with three
+  version 8): the line is seeded as connected three days ago with three
   calls since; two older ones come with a backfill. Each is a private call
   ("Anruf mit …"/"Call with …") with the viewer as participant, the caller as
   a guest with a phone number, a DE/EN transcript and Dialpad's recap with

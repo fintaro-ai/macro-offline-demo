@@ -144,7 +144,7 @@ export const DIALPAD_CALLS: readonly DialpadCallSpec[] = [
       [
         'me',
         'Natürlich. Geht der Dienstag darauf, gleiche Uhrzeit?',
-        'Of course. Does the Tuesday after work, same time?',
+        'Of course. Does the following Tuesday work, same time?',
       ],
       [
         'caller',
