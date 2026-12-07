@@ -103,7 +103,7 @@ describe('the read tools over the seeded German workspace', () => {
     expect(openData.items.every((task) => !task.done)).toBe(true);
 
     const all = await call('list_tasks', { status: 'all', limit: 1 });
-    expect((all.data as Listed<unknown>).total).toBe(93);
+    expect((all.data as Listed<unknown>).total).toBe(125);
 
     const task = await call('get_task', { task: 'ALP-1' });
     expect(task.ok).toBe(true);

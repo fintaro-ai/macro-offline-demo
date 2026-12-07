@@ -237,6 +237,14 @@ registerSeed('documents', (world, ctx) => {
 - `ctx.store.session` (`{ signedIn, userId }`); `currentUser(ctx)` in
   `handlers/auth/model.ts`.
 - `registerLoadHook(store => …)` (`store/hooks.ts`) runs after every load.
+- Tasks and Projects start with saved views shared with the team
+  (`seed/tasks-projects-databases/views.ts`): a Kanban per active project,
+  boards by project, person and priority, "My tasks – Kanban", a roadmap
+  timeline, and the project views "Project timeline" and "Active projects",
+  with their sidebar order in `tpd:saved-view-order:<viewer>:<kind>`. Their
+  configurations are the canonical form the app saves, which
+  `views.test.ts` checks with the app's own decoders. Every open task has a
+  start date (`withStartDate` in `work.ts`), so the timeline has a bar for it.
 
 ### GraphQL
 

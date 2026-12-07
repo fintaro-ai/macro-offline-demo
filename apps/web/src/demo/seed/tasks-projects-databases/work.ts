@@ -190,7 +190,7 @@ export const PROJECTS: ProjectSeed[] = [
 
 const T = (de: string, en: string): DemoText => ({ de, en });
 
-export const TASKS: TaskSeed[] = [
+const LISTED_TASKS: TaskSeed[] = [
   // --- Release 4.3 ---------------------------------------------------------------
   { key: 'r43-offline', project: 'r43', t: T('Offline-Modus Techniker-App', 'Offline mode for the technician app'), s: 'p', p: 'h', a: ['david'], by: 'max', start: -25, due: 20, tags: ['feature'], effort: 'L', points: 21, age: 30,
     md: T('## Ziel\n\nTechnikerinnen und Techniker sollen Einsätze auch **ohne Netz** (Keller, Umspannwerk) dokumentieren können. Änderungen werden synchronisiert, sobald wieder Empfang besteht.\n\n## Teilaufgaben\n\n- Lokale Datenbank in der App\n- Konfliktauflösung\n- Sync-Status in der Oberfläche\n- Feldtest mit Stadtwerke Feldkirch\n\n## Akzeptanzkriterien\n\n- [ ] 7 Tage offline ohne Datenverlust\n- [ ] Konflikte werden nachvollziehbar angezeigt\n- [ ] Akkuverbrauch +5 % maximal',
@@ -309,4 +309,57 @@ export const TASKS: TaskSeed[] = [
   { key: 'okr', t: T('OKR-Check-in Q4 mit den Teamleads', 'Q4 OKR check-in with the team leads'), s: 'b', p: 'm', a: ['lena'], due: 5, tags: ['intern'] },
   { key: 'partner-tag', t: T('Wettbewerbsanalyse Einsatzplanung (3 Anbieter)', 'Competitor analysis for scheduling (3 vendors)'), s: 'b', p: 'l', a: ['lena'], due: 11 },
   { key: 'canceled-fax', t: T('Faxanbindung für Bestandskunden', 'Fax integration for existing customers'), s: 'x', p: 'l', a: ['tobias'], due: -9, age: 30 },
+  // --- Board and timeline: subtasks, finished and canceled work per project --------
+  // Appended, so the numbers (ALP-n) of the tasks above stay the same.
+  { key: 'r43-sso-saml', project: 'r43', parent: 'r43-sso', t: T('SAML-Metadaten von Entra ID importieren', 'Import the SAML metadata from Entra ID'), s: 'd', p: 'h', a: ['max'], start: -12, due: -3, tags: ['feature'] },
+  { key: 'r43-sso-oidc', project: 'r43', parent: 'r43-sso', t: T('OIDC-Anmeldung mit Testkonten prüfen', 'Test the OIDC sign-in with test accounts'), s: 'p', p: 'h', a: ['david'], start: -2, due: 2, tags: ['feature'] },
+  { key: 'r43-sso-scim', project: 'r43', parent: 'r43-sso', t: T('Benutzer-Provisionierung per SCIM', 'User provisioning via SCIM'), s: 'b', p: 'm', a: ['felix'], due: 8, tags: ['feature'] },
+  { key: 'r43-crash', project: 'r43', t: T('Bug: Absturz beim Foto-Upload über 20 MB', 'Bug: crash when uploading photos over 20 MB'), s: 'd', p: 'h', a: ['felix'], start: -7, due: -4, tags: ['bug'], age: 9 },
+  { key: 'r43-changelog', project: 'r43', t: T('Changelog-Vorlage auf die neuen Kategorien umstellen', 'Switch the changelog template to the new categories'), s: 'd', p: 'l', a: ['lukas'], start: -14, due: -9, age: 16 },
+  { key: 'r43-design', project: 'r43', t: T('Design-Review des Offline-Hinweises', 'Design review of the offline notice'), s: 'd', p: 'm', a: ['elif', 'lena'], start: -12, due: -10, age: 14 },
+  { key: 'r43-ie11', project: 'r43', t: T('Unterstützung für Internet Explorer 11 prüfen', 'Evaluate support for Internet Explorer 11'), s: 'x', p: 'l', a: ['tobias'], due: -5, age: 20 },
+  { key: 'exp-partner-modell', project: 'exp27', parent: 'exp-partner', t: T('Provisionsmodell mit drei Stufen entwerfen', 'Draft a three-tier commission model'), s: 'd', p: 'h', a: ['sophie'], start: -10, due: -4, tags: ['vertrieb'] },
+  { key: 'exp-partner-seite', project: 'exp27', parent: 'exp-partner', t: T('Anmeldeseite für Partner texten', 'Write the partner sign-up page'), s: 'p', p: 'm', a: ['katharina'], start: -2, due: 4, tags: ['marketing'] },
+  { key: 'exp-partner-recht', project: 'exp27', parent: 'exp-partner', t: T('Konditionen rechtlich prüfen lassen', 'Have the terms reviewed by legal'), s: 'r', p: 'h', a: ['lena'], due: 5, tags: ['vertrieb'] },
+  { key: 'exp-markt', project: 'exp27', t: T('Marktanalyse Bayern und Baden-Württemberg abschließen', 'Finish the market analysis for Bavaria and Baden-Württemberg'), s: 'd', p: 'h', a: ['sophie'], start: -28, due: -15, tags: ['vertrieb'], age: 32 },
+  { key: 'exp-impressum', project: 'exp27', t: T('Impressum und AGB für Deutschland anpassen', 'Adapt the imprint and terms for Germany'), s: 'd', p: 'm', a: ['anna'], start: -12, due: -6, tags: ['compliance'], age: 15 },
+  { key: 'exp-konto', project: 'exp27', t: T('Geschäftskonto für die Niederlassung München eröffnen', 'Open a business account for the Munich branch'), s: 'd', p: 'm', a: ['anna'], start: -14, due: -10, age: 18 },
+  { key: 'exp-berlin', project: 'exp27', t: T('Zweites Büro in Berlin prüfen', 'Evaluate a second office in Berlin'), s: 'x', p: 'm', a: ['sophie'], due: -3, age: 25 },
+  { key: 'iso-risk-katalog', project: 'iso', parent: 'iso-risk', t: T('Bedrohungskatalog übernehmen und anpassen', 'Adopt and adapt the threat catalogue'), s: 'd', p: 'h', a: ['max'], start: -20, due: -8, tags: ['compliance'] },
+  { key: 'iso-risk-bewertung', project: 'iso', parent: 'iso-risk', t: T('Risiken bewerten (Eintritt × Auswirkung)', 'Rate the risks (likelihood × impact)'), s: 'p', p: 'u', a: ['lena'], start: -5, due: 2, tags: ['compliance'] },
+  { key: 'iso-risk-massnahmen', project: 'iso', parent: 'iso-risk', t: T('Maßnahmen und Verantwortliche festlegen', 'Set the measures and their owners'), s: 'b', p: 'h', a: ['lena', 'max'], due: 6, tags: ['compliance'] },
+  { key: 'iso-assets', project: 'iso', t: T('Inventar der Informationswerte erstellen', 'Create the information asset inventory'), s: 'd', p: 'h', a: ['tobias'], start: -30, due: -16, tags: ['compliance'], age: 35 },
+  { key: 'iso-rollen', project: 'iso', t: T('Rollen und Verantwortlichkeiten im ISMS festlegen', 'Define the roles and responsibilities in the ISMS'), s: 'd', p: 'm', a: ['max'], start: -35, due: -24, tags: ['compliance'], age: 40 },
+  { key: 'iso-grc', project: 'iso', t: T('Eigenes GRC-Werkzeug evaluieren', 'Evaluate a dedicated GRC tool'), s: 'x', p: 'l', a: ['felix'], due: -7, age: 30 },
+  { key: 'portal-alt', project: 'portal', parent: 'portal-bfsg', t: T('Alternativtexte für alle Grafiken ergänzen', 'Add alternative texts to all images'), s: 'd', p: 'm', a: ['katharina'], start: -6, due: -1, tags: ['compliance'] },
+  { key: 'portal-tastatur', project: 'portal', parent: 'portal-bfsg', t: T('Tastaturbedienung aller Formulare prüfen', 'Check keyboard use of every form'), s: 'p', p: 'h', a: ['elif'], start: -3, due: 3, tags: ['compliance'] },
+  { key: 'portal-cookie', project: 'portal', t: T('Cookie-Banner und Datenschutzhinweise abstimmen', 'Agree on the cookie banner and privacy notices'), s: 'p', p: 'h', a: ['katharina', 'lena'], due: -1, tags: ['compliance'] },
+  { key: 'portal-start', project: 'portal', t: T('Entwürfe der Startseite freigeben', 'Sign off the home page drafts'), s: 'r', p: 'h', a: ['lukas'], due: 0, tags: ['feature'] },
+  { key: 'portal-styleguide', project: 'portal', t: T('Styleguide für die Komponenten abstimmen', 'Agree on the component style guide'), s: 'd', p: 'm', a: ['elif'], start: -14, due: -8, age: 18 },
+  { key: 'portal-hosting', project: 'portal', t: T('Hosting-Umgebung für das Portal bereitstellen', 'Provision the hosting environment for the portal'), s: 'd', p: 'h', a: ['tobias'], start: -10, due: -5, age: 12 },
+  { key: 'portal-altlogin', project: 'portal', t: T('Anmeldung über Kundenkonten des Altsystems', 'Sign-in with the legacy system’s customer accounts'), s: 'x', p: 'm', a: ['david'], due: -2, age: 22 },
+  { key: 'ja-lohn', project: 'ja26', t: T('Lohnabrechnung Dezember freigeben', 'Approve the December payroll'), s: 'p', p: 'h', a: ['lena', 'anna'], due: 0 },
+  { key: 'ja-kasse', project: 'ja26', t: T('Kassenbuch November abschließen', 'Close the November cash book'), s: 'd', p: 'm', a: ['anna'], start: -6, due: -4, age: 8 },
+  { key: 'ja-bank', project: 'ja26', t: T('Bankabstimmung Oktober und November', 'Bank reconciliation for October and November'), s: 'd', p: 'h', a: ['anna'], start: -5, due: -2, age: 7 },
+  { key: 'ja-reise', project: 'ja26', t: T('Reisekostenabrechnungen Q4 einsammeln', 'Collect the Q4 travel expense reports'), s: 'd', p: 'l', a: ['felix'], start: -7, due: -1, age: 9 },
+  { key: 'ja-software', project: 'ja26', t: T('Wechsel der Buchhaltungssoftware prüfen', 'Evaluate a switch of accounting software'), s: 'x', p: 'l', a: ['anna'], due: -3, age: 12 },
 ];
+
+/** Days between start and due of an open task without its own start date. */
+function leadDays(key: string): number {
+  return 2 + (key.length % 4);
+}
+
+/**
+ * Every open task has a start date, so the timeline shows a bar for it: it
+ * starts two to five days before it is due, and a task already in progress
+ * or in review started yesterday at the latest.
+ */
+export function withStartDate(task: TaskSeed): TaskSeed {
+  if (task.start !== undefined || task.due === undefined) return task;
+  if (task.s === 'd' || task.s === 'x') return task;
+  const start = task.due - leadDays(task.key);
+  return { ...task, start: task.s === 'b' ? start : Math.min(start, -1) };
+}
+
+export const TASKS: TaskSeed[] = LISTED_TASKS.map(withStartDate);

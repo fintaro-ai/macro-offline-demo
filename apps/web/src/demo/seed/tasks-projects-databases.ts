@@ -28,6 +28,7 @@ import {
   seedImports,
   seedPullRequests,
 } from './tasks-projects-databases/extras';
+import { seedSavedViews } from './tasks-projects-databases/views';
 import {
   LABELS,
   PERSONAL_LABELS,
@@ -265,4 +266,5 @@ registerSeed('tasks-projects-databases', (world, ctx) => {
   seedPullRequests(world, ctx);
   seedForms(world, ctx);
   seedImports(world, ctx);
-}, { version: 3 });
+  seedSavedViews(world, ctx);
+}, { version: 4 });
