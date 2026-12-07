@@ -29,7 +29,6 @@ export type DriveFolderSeed = {
   updated: number;
   viewed?: number;
   trashed?: number;
-  favorite?: boolean;
 };
 
 export type DriveItemSeed = {
@@ -45,7 +44,6 @@ export type DriveItemSeed = {
   updated: number;
   viewed?: number;
   trashed?: number;
-  favorite?: boolean;
   /** Who edited last, when not the owner. */
   editor?: string;
   /** Uploaded from a mail: the sender's address. */
@@ -113,7 +111,6 @@ export const DRIVE_FOLDERS: readonly DriveFolderSeed[] = [
     created: 95,
     updated: 1,
     viewed: 0.4,
-    favorite: true,
   },
   {
     key: 'gf-compliance',
@@ -143,7 +140,6 @@ export const DRIVE_FOLDERS: readonly DriveFolderSeed[] = [
     created: 560,
     updated: 0.2,
     viewed: 0.2,
-    favorite: true,
   },
   {
     key: 'vt-angebote',
@@ -202,7 +198,6 @@ export const DRIVE_FOLDERS: readonly DriveFolderSeed[] = [
     created: 620,
     updated: 0.5,
     viewed: 1,
-    favorite: true,
   },
   {
     key: 'pd-release',
@@ -397,7 +392,6 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     created: 180,
     updated: 0.25,
     viewed: 0.05,
-    favorite: true,
     editor: 'max',
     tags: ['intern'],
   },
@@ -411,7 +405,6 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     created: 21,
     updated: 1,
     viewed: 0.3,
-    favorite: true,
     tags: ['freigegeben'],
   },
   {
@@ -439,7 +432,6 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     created: 12,
     updated: 3,
     viewed: 1,
-    favorite: true,
     tags: ['vertraulich'],
     sizeKb: 4_820,
   },
@@ -540,7 +532,6 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     created: 150,
     updated: 0.5,
     viewed: 0.2,
-    favorite: true,
     editor: 'anna',
   },
   {
@@ -619,7 +610,6 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     created: 9,
     updated: 0.15,
     viewed: 0.15,
-    favorite: true,
     editor: 'lena',
     tags: ['kunde', 'entwurf'],
   },
@@ -695,7 +685,6 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     created: 33,
     updated: 8,
     viewed: 2,
-    favorite: true,
     tags: ['freigegeben'],
   },
   {
@@ -907,7 +896,6 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     created: 75,
     updated: 2,
     viewed: 1,
-    favorite: true,
     tags: ['freigegeben'],
   },
   {
@@ -986,7 +974,6 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     created: 130,
     updated: 5,
     viewed: 3,
-    favorite: true,
   },
   {
     key: 'adr-offline',
@@ -1220,7 +1207,6 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     created: 48,
     updated: 2,
     viewed: 0.6,
-    favorite: true,
     editor: 'sophie',
   },
   {

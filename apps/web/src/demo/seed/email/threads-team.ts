@@ -78,7 +78,6 @@ Lukas`,
     mailbox: 'lena',
     subject: { de: 'Pipeline-Update KW 48', en: 'Pipeline update week 48' },
     labels: ['intern'],
-    favorite: true,
     messages: [
       {
         from: 'sophie',
@@ -448,7 +447,6 @@ David`,
       en: 'Customer portal prototype: results from 6 user interviews',
     },
     labels: ['intern'],
-    favorite: true,
     messages: [
       {
         from: 'elif',

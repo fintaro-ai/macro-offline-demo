@@ -73,5 +73,6 @@ registerSeed(
         };
     }
   },
-  { version: 1 }
+  // 2: favorite threads come from the Drive seed's favorites list.
+  { version: 2 }
 );

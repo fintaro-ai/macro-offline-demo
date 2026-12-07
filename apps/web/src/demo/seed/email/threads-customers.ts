@@ -14,7 +14,6 @@ export const CUSTOMER_THREADS: ThreadSpec[] = [
     },
     labels: ['kunden-donautal', 'angebote'],
     unread: true,
-    favorite: true,
     focus: { category: 'CUSTOMER', importance: 94, needsReply: true, needsFollowUp: false, importanceTrend: 'UP', dueInDays: 1 },
     messages: [
       {

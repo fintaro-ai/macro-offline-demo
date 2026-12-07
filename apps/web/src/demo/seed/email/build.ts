@@ -89,6 +89,7 @@ export type ThreadSpec = {
   done?: boolean;
   junk?: boolean;
   trash?: boolean;
+  /** Starred by the mailbox owner; the seeded favorites are `storage-drive-projects/favorites.ts`. */
   favorite?: boolean;
   focus?: Omit<EmailFocusRow, 'isFocus' | 'classifiedAt' | 'dueOn'> & {
     dueInDays?: number;

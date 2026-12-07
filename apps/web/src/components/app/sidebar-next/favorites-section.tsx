@@ -1,4 +1,5 @@
 import { ViewSidebar } from '@app/components/view-shell';
+import { DEMO_MODE } from '@app/demo/mode';
 import { FavoriteContextMenu } from '@app/features/favorites/FavoriteContextMenu';
 import { FavoriteIcon } from '@app/features/favorites/FavoriteIcon';
 import { FavoriteUnreadIndicator } from '@app/features/favorites/FavoriteUnreadIndicator';
@@ -12,8 +13,11 @@ import type { Favorite } from '@service-storage/generated/schemas/favorite';
 import { For, Show, Suspense } from 'solid-js';
 import { useSplitLayout } from '../split-layout/layout';
 
-/** The single sidebar lists this many favorites, in the user's order. */
-const FAVORITES_LIMIT = 8;
+/**
+ * The single sidebar lists this many favorites, in the user's order. The
+ * offline demo lists all of them: its favorites hold one item of each kind.
+ */
+const FAVORITES_LIMIT = DEMO_MODE ? Number.POSITIVE_INFINITY : 8;
 
 function FavoriteRow(props: { favorite: Favorite }) {
   const layout = useSplitLayout();

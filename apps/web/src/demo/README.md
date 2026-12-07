@@ -307,7 +307,14 @@ senders and labels, channel types, call status, PR metadata, …); a mapper's
 own `literals` win. Drive storage (`handlers/storage-drive-projects`) owns
 the shared `documents` table's Drive fields, folders (`drive_folders`),
 favorites and history: `favoritesOnly` and `isFavorited` read its favorites
-for every type. The generic entity mutations (`renameEntities`,
+for every type. The seeded favorites are one ordered list,
+`seed/storage-drive-projects/favorites.ts`: one item per kind a presenter
+opens (Word, PDF, Excel, Macro sheet, PowerPoint, note, canvas, image, video,
+contract PDF, code file, folder, task project, database, form, channel, mail
+thread, call, CRM company); `favorites.test.ts` beside it checks that each
+resolves in both languages. A favorite type without a Soup entity (database,
+form) is toggled with no Soup effects, as the service answers it. The
+generic entity mutations (`renameEntities`,
 `moveEntities`, `trashEntities`, `restoreEntities`,
 `deleteEntitiesPermanently`, `duplicateEntities`,
 `updateEntitySharePolicies`) dispatch by entity type: a domain answers them
@@ -1088,6 +1095,7 @@ steps under `pageCrashes`.
 | `src/components/app/sidebar-next/single-sidebar-pins.ts` | The single sidebar (`enable-single-sidebar`) pins every product by default, grouped in `DEMO_NAV_ORDER` (`nav-order.ts`): Home, Notifications, Mail, Channels, Calls, Calendar, Scheduling, Tasks, Drive, Agents, Customers, Contracts, For you, Passwords, Reviews, Activity, External; unavailable or hidden ones are skipped. With `?demo-tools` the Branding Studio follows Home. Saved pins win. |
 | `src/components/app/sidebar-next/use-sidebar-prefs.ts` | The collapsed rail hides nothing by default and uses the same order (`defaultSidebarPrefs`); with `?demo-tools` the studio and OpenUI follow Home. Overflow still goes to More; saved prefs win. |
 | `src/components/app/mobile/mobile-dock-order.ts` | The phone dock's default order follows `DEMO_NAV_ORDER` (`inDemoNavOrder`); a saved order wins. |
+| `src/components/app/sidebar-next/favorites-section.tsx` | The single sidebar lists every favorite instead of the first 8 (`FAVORITES_LIMIT`), so the seeded one-per-kind list shows whole. |
 | `src/components/app/sidebar-next/single-sidebar.tsx`, `recents-section.tsx` | Not gated (layout fixes to the upstream single sidebar): pins, Favorites and Recents share one scroll region so the footer stays on screen; Recents' unread filter is a ghost icon toggle (`aria-pressed`, tooltip "Unread only"), and the section hides while empty with the filter off (`recents-visibility.ts`). |
 | `src/features/settings/Appearance.tsx` | With `?demo-tools`, Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`), unless `demo-studio` is hidden, and its theme pickers are wide enough for kit theme names. |
 | `src/features/tours/ViewTour.tsx`, `src/features/tours/open-tour.ts`, `src/components/app/sidebar-next/help-menu.tsx` | View tours show no video (offline). Without `?demo-tools` they open as in the product and the help menu is the product's. With `?demo-tools`, under automation or with `view-tours` hidden (`demoHoldsTours`) they never open by themselves: the help menu's "Tour this view" and the demo guide open them with `requestViewTour({ tourId? })` (no id: the active split's tour); the help menu also opens the live agent. |

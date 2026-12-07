@@ -22,9 +22,15 @@ import {
   type DriveShareSeed,
   TAGS,
 } from './storage-drive-projects/catalog';
+import {
+  DRIVE_FAVORITES,
+  type DriveFavoriteSeed,
+  FAVORITE_ID_PREFIX,
+} from './storage-drive-projects/favorites';
 import type { DemoSeedContext } from './registry';
 
-export const DRIVE_SEED_VERSION = 1;
+/** 2: favorites come from one list (`storage-drive-projects/favorites.ts`). */
+export const DRIVE_SEED_VERSION = 2;
 
 export function driveFolderId(ctx: Pick<DemoSeedContext, 'ids'>, key: string) {
   return ctx.ids.uuid(`drive-folder:${key}`);
@@ -99,6 +105,22 @@ function shaOf(ctx: DemoSeedContext, key: string): string {
   return ctx.ids.uuid(`sha:${key}`).replaceAll('-', '');
 }
 
+/**
+ * The id of a seeded favorite: a Drive item's resolved id, a Drive folder's
+ * id, or the id the owning domain's seed gives the key.
+ */
+export function favoriteEntityId(
+  ctx: Pick<DemoSeedContext, 'ids'>,
+  seed: DriveFavoriteSeed,
+  documentIdByKey: ReadonlyMap<string, string> = new Map()
+): string {
+  if (seed.entityType === 'DOCUMENT') {
+    return documentIdByKey.get(seed.key) ?? driveDocumentId(ctx, seed.key);
+  }
+  if (seed.entityType === 'PROJECT') return driveFolderId(ctx, seed.key);
+  return ctx.ids.uuid(`${FAVORITE_ID_PREFIX[seed.entityType]}${seed.key}`);
+}
+
 function normalizeName(name: unknown): string {
   return typeof name === 'string'
     ? name.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
@@ -157,8 +179,10 @@ registerSeed(
         directAccess,
       };
       view('PROJECT', id, seed.viewed);
-      if (seed.favorite) favorite('PROJECT', id);
     }
+
+    // The id each Drive item ended up with (another domain's, when adopted).
+    const documentIdByKey = new Map<string, string>();
 
     // Documents other domains already seeded, by id and by name.
     const byName = new Map<string, string>();
@@ -219,7 +243,11 @@ registerSeed(
           }
         : row;
       view('DOCUMENT', id, seed.viewed);
-      if (seed.favorite) favorite('DOCUMENT', id);
+      documentIdByKey.set(seed.key, id);
+    }
+
+    for (const seed of DRIVE_FAVORITES) {
+      favorite(seed.entityType, favoriteEntityId(ctx, seed, documentIdByKey));
     }
 
     // A teammate asks for access to Lena's private notes.

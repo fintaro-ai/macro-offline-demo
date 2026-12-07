@@ -22,7 +22,9 @@ type FavoriteRow = {
   createdAt: string;
 };
 
-// Once per world: the threads the seed marked as favorites become favorites.
+// Once per world: threads marked `favorited` become favorites (skipping ones
+// already listed). The seed marks none: its favorite threads are in the Drive
+// seed's list (`seed/storage-drive-projects/favorites.ts`).
 registerLoadHook((store) => {
   if (store.kv.get<boolean>(FAVORITES_MOVED_KV)) return;
   const userId = store.session.userId;
