@@ -544,6 +544,27 @@ main and nothing else; reset and language stay reachable there through
 hidden under automation (`navigator.webdriver`) unless the page has
 `?demo-shell`, and always with `?demo-clean`.
 
+## UI kit variants (`variants/`)
+
+A variant is another interface over the same demo world, opened from **Demo
+controls → UI kit variants** or `?demo-tools#/variants/<id>`. Both exist only
+with the demo's tools (`variants/access.ts`: `DEMO_MODE && DEMO_TOOLS` and the
+`demo-variants` part); without them the route sends the page home, which the
+gate check (`agent/e2e/gate.ts`) asserts. The route is registered in
+`routes/app-router-view.tsx` behind `DEMO_MODE` and loads lazily.
+
+- `registry.ts` lists the variants, `variant-shell.tsx` renders the chosen
+  one, `panel.tsx` adds the panel section (`handlers/variants/index.ts`).
+- A variant's live windows are the app in same-origin frames
+  (`?demo-variant-frame=<id>`, `frame-env.ts`), which join a BroadcastChannel
+  bridge to the page's store (`startVariantBridge`), so a write anywhere
+  shows everywhere.
+- A variant's own views use Macro as the backend over the app's endpoints,
+  answered by the same handlers.
+
+`variants/warmthunder/` is the first kit; its README explains the two ways to
+build on Macro and how to add another variant.
+
 ## Live agent
 
 `agent/` is a visible agent that works the real UI with its own cursor: it

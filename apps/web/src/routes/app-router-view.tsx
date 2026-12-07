@@ -12,6 +12,7 @@ import {
   BrandingStudioRouteView,
   brandingStudioRoute,
 } from '@app/demo/studio/route';
+import { VariantRouteView, variantRoute } from '@app/demo/variants/route';
 import { AgentsViewSkeleton } from '@app/features/agents-view/agents-view-skeleton';
 import { AgentSignup } from '@app/features/auth/auth';
 import { CalendarViewSkeleton } from '@app/features/calendar-view/calendar-view-skeleton';
@@ -293,6 +294,10 @@ export function appRouteElements(): JSX.Element {
         definition={meetRoute}
         component={withMeetingShell(MeetingRouter)}
       />
+      {/* Demo builds only: UI kit variants draw their own shell (src/demo/variants). */}
+      {DEMO_MODE && (
+        <Route definition={variantRoute} component={VariantRouteView} />
+      )}
       <Route definition={authRoute} component={AuthShell}>
         <Route definition={taskSlugRoute} component={TaskSlugPage} />
         <Route definition={signupRoute} component={SignupPage} />

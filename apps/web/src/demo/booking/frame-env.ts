@@ -152,8 +152,11 @@ export function setFrameTimeZone(zone: string): boolean {
   return true;
 }
 
-/** Navigation inside the frame replaces its one history entry. */
-function keepOutOfHistory(): void {
+/**
+ * Navigation inside the frame replaces its one history entry. Also used by
+ * the UI kit variants' frames (`variants/frame-env.ts`).
+ */
+export function keepOutOfHistory(): void {
   const replaceState = window.history.replaceState.bind(window.history);
   window.history.pushState = (state, unused, url) =>
     replaceState(state, unused, url);

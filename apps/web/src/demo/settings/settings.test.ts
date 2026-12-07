@@ -155,6 +155,7 @@ describe('the model of what a demo shows', () => {
       'demo-agent',
       'demo-studio',
       'demo-booking-simulator',
+      'demo-variants',
       'demo-webmcp',
       'demo-start-dialog',
     ]) {

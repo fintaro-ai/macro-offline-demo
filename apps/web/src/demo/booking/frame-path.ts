@@ -61,6 +61,16 @@ function openInPlace(path: string): void {
   const current = window.location.hash.slice(1);
   if (current === path) return;
   forgetOtherLink(current, path);
+  openRouteInPlace(path);
+}
+
+/**
+ * Opens `path` as a click on a link would, through the app's router and in
+ * place of the current history entry. Also used by the UI kit variants'
+ * frames (`variants/frame-runtime.ts`).
+ */
+export function openRouteInPlace(path: string): void {
+  if (window.location.hash.slice(1) === path) return;
   const link = document.createElement('a');
   link.href = `#${path}`;
   // The router's own link attributes: replace the entry, an explicit link.

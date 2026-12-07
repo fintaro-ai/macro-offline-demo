@@ -44,6 +44,7 @@ import {
 import { applyBrandBootParam } from './studio/engine/brand-request';
 import { emulateFrameDevice } from './studio/frame';
 import { DEMO_TOOLS } from './tools';
+import { applyVariantFrameEnvironment } from './variants/frame-env';
 // Socket servers register now: the app opens its sockets before any domain loads.
 import './runtime/ws/gateway';
 import './runtime/ws/graphql';
@@ -146,6 +147,8 @@ function install(): void {
 
   const store = new DemoStore(meta.locale);
   setDemoStore(store);
+  // A UI kit variant's live frame shares the page's world (variants/frame-env.ts).
+  applyVariantFrameEnvironment(store);
   installDemoNetwork();
   installDemoMedia();
   installAnalyticsStubs();

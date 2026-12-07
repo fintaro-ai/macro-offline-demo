@@ -190,15 +190,19 @@ export default {
   scheduling: {
     title: 'Terminplanung',
     tabLinks: 'Buchungslinks',
-    tabLinksHint: 'Erstellen Sie einen Link, legen Sie Ihre Verfügbarkeit fest und lassen Sie andere Termine bei Ihnen buchen.',
+    tabLinksHint:
+      'Erstellen Sie einen Link, legen Sie Ihre Verfügbarkeit fest und lassen Sie andere Termine bei Ihnen buchen.',
     tabAvailability: 'Verfügbarkeit',
-    tabAvailabilityHint: 'Legen Sie Ihre Arbeitszeiten fest und machen Sie Ausnahmen für bestimmte Tage.',
+    tabAvailabilityHint:
+      'Legen Sie Ihre Arbeitszeiten fest und machen Sie Ausnahmen für bestimmte Tage.',
     tabBookings: 'Buchungen',
-    tabBookingsHint: 'Anstehende und vergangene Termine, die über Ihre Links gebucht wurden.',
+    tabBookingsHint:
+      'Anstehende und vergangene Termine, die über Ihre Links gebucht wurden.',
     tabInsights: 'Auswertungen',
     tabInsightsHint: 'Sehen Sie, wie Ihre Buchungslinks genutzt werden.',
     tabPage: 'Buchungsseite',
-    tabPageHint: 'Gestalten Sie Ihre öffentliche Buchungsseite, sehen Sie sich die Vorschau an und teilen Sie ihren Link.',
+    tabPageHint:
+      'Gestalten Sie Ihre öffentliche Buchungsseite, sehen Sie sich die Vorschau an und teilen Sie ihren Link.',
     aboutTab: 'Über {{tab}}',
     loadingTab: '{{tab}}: wird geladen…',
     navigation: 'Navigation der Terminplanung',
@@ -216,7 +220,8 @@ export default {
     searchLinksPlaceholder: 'Buchungslinks durchsuchen…',
     new: 'Neu',
     tryAgain: 'Erneut versuchen',
-    teamEditOnly: 'Nur Inhaber und Admins des Teams können die Terminplanung von {{team}} bearbeiten.',
+    teamEditOnly:
+      'Nur Inhaber und Admins des Teams können die Terminplanung von {{team}} bearbeiten.',
     backToAvailability: 'Zurück zur Verfügbarkeit',
     views: 'Ansichten der Terminplanung',
     calendarOwner: 'Kalenderinhaber',
@@ -225,12 +230,14 @@ export default {
     noActiveLinks: 'Keine aktiven Buchungslinks',
     searchScheduling: 'Terminplanung durchsuchen',
     copyLink: 'Link kopieren',
-    savePageBeforeSharing: 'Speichern Sie Ihre Buchungsseite, bevor Sie sie teilen',
+    savePageBeforeSharing:
+      'Speichern Sie Ihre Buchungsseite, bevor Sie sie teilen',
     editBookingLink: 'Buchungslink bearbeiten',
     newPersonalLink: 'Neuer persönlicher Buchungslink',
     newTeamLink: 'Neuer Team-Buchungslink',
     ownerSection: '{{owner}}: {{section}}',
-    moveLinksFirst: 'Verschieben Sie die Buchungslinks zuerst in einen anderen Zeitplan.',
+    moveLinksFirst:
+      'Verschieben Sie die Buchungslinks zuerst in einen anderen Zeitplan.',
     preview: 'Vorschau',
     edit: 'Bearbeiten',
     duplicate: 'Duplizieren',
@@ -238,7 +245,8 @@ export default {
     noMatchingLinks: 'Keine passenden Buchungslinks',
     firstLinkTitle: 'Erstellen Sie Ihren ersten Buchungslink',
     noMatchingLinksHint: 'Versuchen Sie einen anderen Titel oder Link.',
-    firstLinkHint: 'Wählen Sie Dauer und Verfügbarkeit und teilen Sie dann Ihren Link.',
+    firstLinkHint:
+      'Wählen Sie Dauer und Verfügbarkeit und teilen Sie dann Ihren Link.',
     acceptBookingsFor: 'Buchungen für {{title}} annehmen',
     linkActionsFor: 'Link-Aktionen für {{title}}',
     openInNewTab: 'In neuem Tab öffnen',
@@ -247,7 +255,8 @@ export default {
     modeCollective: 'Gemeinsam',
     modeRoundRobin: 'Reihum',
     optionsFor: 'Optionen für {{title}}',
-    deleteLinkConfirm: 'Diesen Buchungslink löschen? Bestehende Buchungen bleiben erhalten.',
+    deleteLinkConfirm:
+      'Diesen Buchungslink löschen? Bestehende Buchungen bleiben erhalten.',
     keep: 'Behalten',
     deleteLink: 'Buchungslink löschen',
     linkActions: 'Aktionen für Buchungslinks',
@@ -263,7 +272,8 @@ export default {
     titlePlaceholder: 'Termin, 30 Minuten',
     editLink: 'Link bearbeiten',
     customLink: 'Eigener Link',
-    customLinkHint: 'Optional. Leer lassen, um den Titel des Termins zu verwenden.',
+    customLinkHint:
+      'Optional. Leer lassen, um den Titel des Termins zu verwenden.',
     resetToTitle: 'Auf Titel zurücksetzen',
     fieldDescription: 'Beschreibung',
     descriptionPlaceholder: 'Was sollten Gäste vor der Buchung wissen?',
@@ -275,17 +285,20 @@ export default {
     locationPlaceholder: 'Adresse, Telefonnummer oder Meeting-URL',
     joiningInstructions: 'Hinweise zur Teilnahme',
     joiningPlaceholder: 'Zusätzliche Hinweise oder ein Ersatz-Meeting-Link',
-    busyExcluded: 'Belegte Zeiten in verbundenen Kalendern werden automatisch ausgeschlossen.',
+    busyExcluded:
+      'Belegte Zeiten in verbundenen Kalendern werden automatisch ausgeschlossen.',
     availabilitySchedule: 'Zeitplan für die Verfügbarkeit',
     teamScheduling: 'Teamplanung',
     resetTeamSettings: 'Team-Einstellungen zurücksetzen',
     schedulingType: 'Art der Planung',
     teamHosts: 'Gastgeber im Team',
     teamHostsHint: 'Gastgeber brauchen einen verbundenen Kalender.',
-    removeFormerMembers: 'Entfernen Sie ehemalige Teammitglieder aus den Gastgebern, bevor Sie speichern.',
+    removeFormerMembers:
+      'Entfernen Sie ehemalige Teammitglieder aus den Gastgebern, bevor Sie speichern.',
     addQuestion: 'Frage hinzufügen',
     enabled: 'Aktiv',
-    legacyPaused: 'Dieser ältere Link ist pausiert, bis die automatische Bestätigung aktiviert ist.',
+    legacyPaused:
+      'Dieser ältere Link ist pausiert, bis die automatische Bestätigung aktiviert ist.',
     useAutoConfirmation: 'Automatische Bestätigung verwenden',
     nameEmailCollected: 'Name und E-Mail-Adresse werden immer abgefragt.',
     cancel: 'Abbrechen',
@@ -320,12 +333,16 @@ export default {
     ruleNotice: '{{amount}} Vorlauf',
     ruleAhead: '{{amount}} im Voraus',
     ruleInterval: '{{amount}} Intervall',
-    rulePerDay: { one: '{{count}} Buchung pro Tag', other: '{{count}} Buchungen pro Tag' },
+    rulePerDay: {
+      one: '{{count}} Buchung pro Tag',
+      other: '{{count}} Buchungen pro Tag',
+    },
     noCustomRules: 'Keine eigenen Regeln',
     unitAuto: 'Automatisch',
     decreaseValue: '{{label}} verringern',
     increaseValue: '{{label}} erhöhen',
-    valueInUnits: 'Wert in {{unit}}. Gespeichert wird in ganzen {{base}}. Beträge werden auf die Genauigkeit der Einheit gerundet.',
+    valueInUnits:
+      'Wert in {{unit}}. Gespeichert wird in ganzen {{base}}. Beträge werden auf die Genauigkeit der Einheit gerundet.',
     defaultScheduleName: 'Arbeitszeiten',
     defaultLinkTitle: 'Buchungslink von {{name}}',
     defaultLinkTitleOwn: 'Mein Buchungslink',
@@ -335,18 +352,25 @@ export default {
     scheduleBadZone: 'Wählen Sie eine gültige Zeitzone.',
     rangeEndsAfterStart: 'Jeder Zeitraum muss nach seinem Beginn enden.',
     rangesOverlap: 'Zeiträume dürfen sich nicht überschneiden.',
-    maxTimeOff: { one: 'Verwenden Sie höchstens {{count}} Abwesenheit pro Tag.', other: 'Verwenden Sie höchstens {{count}} Abwesenheiten pro Tag.' },
-    hoursOverlapTimeOff: 'Verfügbare Zeiten und Abwesenheiten dürfen sich nicht überschneiden.',
+    maxTimeOff: {
+      one: 'Verwenden Sie höchstens {{count}} Abwesenheit pro Tag.',
+      other: 'Verwenden Sie höchstens {{count}} Abwesenheiten pro Tag.',
+    },
+    hoursOverlapTimeOff:
+      'Verfügbare Zeiten und Abwesenheiten dürfen sich nicht überschneiden.',
     oneOverridePerDate: 'Verwenden Sie pro Datum nur eine Ausnahme.',
     eventNeedsTitle: 'Geben Sie diesem Termin einen Titel.',
-    slugFormat: 'Verwenden Sie für den Link Kleinbuchstaben, Ziffern und Bindestriche.',
+    slugFormat:
+      'Verwenden Sie für den Link Kleinbuchstaben, Ziffern und Bindestriche.',
     slugTaken: 'Dieser Link wird bereits von einem anderen Termin verwendet.',
     needsHost: 'Wählen Sie mindestens einen Gastgeber.',
     durationRange: 'Die Dauer muss zwischen 5 Minuten und 8 Stunden liegen.',
     intervalRange: 'Das Intervall der Zeitfenster muss 5–480 Minuten betragen.',
     horizonRange: 'Der Buchungszeitraum muss 1–365 Tage betragen.',
-    bufferRange: 'Puffer und Vorlaufzeit müssen zwischen 0 und {{max}} Minuten liegen.',
-    horizonBeyondNotice: 'Der Buchungszeitraum muss über die Vorlaufzeit hinausreichen.',
+    bufferRange:
+      'Puffer und Vorlaufzeit müssen zwischen 0 und {{max}} Minuten liegen.',
+    horizonBeyondNotice:
+      'Der Buchungszeitraum muss über die Vorlaufzeit hinausreichen.',
     dailyLimitRange: 'Das Tageslimit muss 1–100 Buchungen betragen.',
     questionNeedsLabel: 'Jede Buchungsfrage braucht eine Bezeichnung.',
     everyDay: 'Jeden Tag',
@@ -358,23 +382,36 @@ export default {
     availabilitySchedules: 'Zeitpläne für Verfügbarkeit',
     noMatchingSchedules: 'Keine passenden Zeitpläne',
     setWorkingHours: 'Legen Sie Ihre Arbeitszeiten fest',
-    tryOtherSchedule: 'Versuchen Sie einen anderen Namen oder eine andere Zeitzone.',
-    createScheduleToStart: 'Erstellen Sie einen Zeitplan, um Buchungen anzunehmen.',
+    tryOtherSchedule:
+      'Versuchen Sie einen anderen Namen oder eine andere Zeitzone.',
+    createScheduleToStart:
+      'Erstellen Sie einen Zeitplan, um Buchungen anzunehmen.',
     default: 'Standard',
     actionsFor: 'Aktionen für {{name}}',
     weeklyAvailability: 'Wöchentliche Verfügbarkeit',
     dayHours: '{{day}}: {{hours}}',
     additionalHours: 'Weitere Zeiten',
-    moreInPreview: { one: '+{{count}} weitere in der Vorschau', other: '+{{count}} weitere in der Vorschau' },
-    bookingLinkCount: { one: '{{count}} Buchungslink', other: '{{count}} Buchungslinks' },
-    dateExceptionCount: { one: '{{count}} Ausnahme', other: '{{count}} Ausnahmen' },
+    moreInPreview: {
+      one: '+{{count}} weitere in der Vorschau',
+      other: '+{{count}} weitere in der Vorschau',
+    },
+    bookingLinkCount: {
+      one: '{{count}} Buchungslink',
+      other: '{{count}} Buchungslinks',
+    },
+    dateExceptionCount: {
+      one: '{{count}} Ausnahme',
+      other: '{{count}} Ausnahmen',
+    },
     scheduleActions: 'Aktionen für Zeitplan',
     schedule: 'Zeitplan',
     closeScheduleActions: 'Aktionen für Zeitplan schließen',
     scheduleInUse: 'Zeitplan wird verwendet',
     deleteScheduleQuestion: 'Zeitplan löschen?',
-    moveLinksBeforeDelete: 'Verschieben Sie {{links}} in einen anderen Zeitplan, bevor Sie diesen löschen.',
-    deleteNamedConfirm: '„{{name}}“ löschen? Das kann nicht rückgängig gemacht werden.',
+    moveLinksBeforeDelete:
+      'Verschieben Sie {{links}} in einen anderen Zeitplan, bevor Sie diesen löschen.',
+    deleteNamedConfirm:
+      '„{{name}}“ löschen? Das kann nicht rückgängig gemacht werden.',
     gotIt: 'Verstanden',
     deleteSchedule: 'Zeitplan löschen',
     previewNamed: 'Vorschau von {{name}}',
@@ -384,33 +421,46 @@ export default {
     unavailable: 'Nicht verfügbar',
     availabilityCalendar: 'Kalender der Verfügbarkeit',
     editRecurringHours: '{{day}}: {{state}}. Wiederkehrende Zeiten bearbeiten',
-    dragToSelectDates: '{{date}}. Klicken oder ziehen Sie, um Tage auszuwählen.',
+    dragToSelectDates:
+      '{{date}}. Klicken oder ziehen Sie, um Tage auszuwählen.',
     override: 'Ausnahme',
     availableBar: '{{date}}, verfügbar, {{hours}}',
     unavailableBar: '{{date}}, nicht verfügbar, {{hours}}',
-    rangeOvernight: 'Jeder Zeitraum muss nach seinem Beginn enden. Verwenden Sie für Zeiten über Nacht getrennte Zeiträume.',
-    rangeOverlapsExisting: 'Diese Zeiten überschneiden sich mit einem vorhandenen Zeitraum. Passen Sie die Zeiten an oder führen Sie die Zeiträume zusammen.',
-    maxRangesPerDay: { one: 'Verwenden Sie höchstens {{count}} Zeitraum pro Tag.', other: 'Verwenden Sie höchstens {{count}} Zeiträume pro Tag.' },
-    scheduleNameTooLong: 'Der Name des Zeitplans darf höchstens 100 Zeichen lang sein.',
+    rangeOvernight:
+      'Jeder Zeitraum muss nach seinem Beginn enden. Verwenden Sie für Zeiten über Nacht getrennte Zeiträume.',
+    rangeOverlapsExisting:
+      'Diese Zeiten überschneiden sich mit einem vorhandenen Zeitraum. Passen Sie die Zeiten an oder führen Sie die Zeiträume zusammen.',
+    maxRangesPerDay: {
+      one: 'Verwenden Sie höchstens {{count}} Zeitraum pro Tag.',
+      other: 'Verwenden Sie höchstens {{count}} Zeiträume pro Tag.',
+    },
+    scheduleNameTooLong:
+      'Der Name des Zeitplans darf höchstens 100 Zeichen lang sein.',
     eachWeekdayOnce: 'Jeder Wochentag muss genau einmal enthalten sein.',
     maxOverrides: 'Verwenden Sie höchstens 366 Ausnahmen.',
     validOverrideDates: 'Wählen Sie für jede Ausnahme ein gültiges Datum.',
     chooseWeekday: 'Wählen Sie einen Wochentag.',
     chooseOverrideDate: 'Wählen Sie ein gültiges Datum für die Ausnahme.',
-    maxOverridesRemove: 'Verwenden Sie höchstens 366 Ausnahmen. Entfernen Sie eine, bevor Sie eine weitere hinzufügen.',
+    maxOverridesRemove:
+      'Verwenden Sie höchstens 366 Ausnahmen. Entfernen Sie eine, bevor Sie eine weitere hinzufügen.',
     currentlyUnavailable: 'Derzeit nicht verfügbar: {{hours}}.',
     currentlyAvailable: 'Derzeit verfügbar: {{hours}}.',
     selectRangeAgain: 'Wählen Sie erneut einen gültigen Zeitraum.',
-    rangeChanged: 'Dieser Zeitraum hat sich geändert. Wählen Sie den aktuellen Zeitraum erneut.',
-    rangeGone: 'Dieser Zeitraum ist nicht mehr vorhanden. Wählen Sie erneut einen Zeitraum.',
+    rangeChanged:
+      'Dieser Zeitraum hat sich geändert. Wählen Sie den aktuellen Zeitraum erneut.',
+    rangeGone:
+      'Dieser Zeitraum ist nicht mehr vorhanden. Wählen Sie erneut einen Zeitraum.',
     stateUnset: 'nicht festgelegt',
     stateAvailable: 'verfügbar',
     stateUnavailable: 'nicht verfügbar',
     allDay: 'Ganztägig',
-    overlapsUnavailable: 'Diese Auswahl überschneidet sich mit nicht verfügbaren Zeiten ({{hours}}).',
-    overlapsAvailable: 'Diese Auswahl überschneidet sich mit verfügbaren Zeiten ({{hours}}).',
+    overlapsUnavailable:
+      'Diese Auswahl überschneidet sich mit nicht verfügbaren Zeiten ({{hours}}).',
+    overlapsAvailable:
+      'Diese Auswahl überschneidet sich mit verfügbaren Zeiten ({{hours}}).',
     scheduleDetails: 'Angaben zum Zeitplan',
-    clearScheduleHint: 'Wöchentliche Zeiten und Ausnahmen aus diesem Entwurf entfernen. Zum Übernehmen speichern.',
+    clearScheduleHint:
+      'Wöchentliche Zeiten und Ausnahmen aus diesem Entwurf entfernen. Zum Übernehmen speichern.',
     clearSchedule: 'Zeitplan leeren',
     timeZone: 'Zeitzone',
     timeFormat: 'Zeitformat',
@@ -419,18 +469,23 @@ export default {
     addDayHours: 'Zeiten für {{day}} hinzufügen',
     repeatsWeekly: 'Wird jede Woche wiederholt. Ausnahmen bleiben unverändert.',
     applyWeeklyHours: 'Wöchentliche Zeiten übernehmen',
-    notSetHint: '„Nicht festgelegt“ bleibt leer und ist nicht buchbar. Fügen Sie nicht verfügbare Zeiten hinzu, um Abwesenheit ausdrücklich zu markieren.',
+    notSetHint:
+      '„Nicht festgelegt“ bleibt leer und ist nicht buchbar. Fügen Sie nicht verfügbare Zeiten hinzu, um Abwesenheit ausdrücklich zu markieren.',
     calendarPreview: 'Kalendervorschau',
     previousMonth: 'Vorheriger Monat',
     nextMonth: 'Nächster Monat',
-    calendarPreviewHint: 'Wählen Sie Tage aus, um eine Ausnahme hinzuzufügen. Wählen Sie einen Wochentag in der Kopfzeile, um wiederkehrende Zeiten zu bearbeiten.',
-    dateExceptionsHint: 'Abweichende Zeiten oder Abwesenheit an bestimmten Tagen.',
+    calendarPreviewHint:
+      'Wählen Sie Tage aus, um eine Ausnahme hinzuzufügen. Wählen Sie einen Wochentag in der Kopfzeile, um wiederkehrende Zeiten zu bearbeiten.',
+    dateExceptionsHint:
+      'Abweichende Zeiten oder Abwesenheit an bestimmten Tagen.',
     addException: 'Ausnahme hinzufügen',
-    noExceptions: 'Keine Ausnahmen. Jeder Tag folgt Ihren wöchentlichen Zeiten.',
+    noExceptions:
+      'Keine Ausnahmen. Jeder Tag folgt Ihren wöchentlichen Zeiten.',
     weeklyHoursDontApply: 'Wöchentliche Zeiten gelten nicht.',
     editExceptionOn: 'Ausnahme am {{date}} bearbeiten',
     removeExceptionOn: 'Ausnahme am {{date}} entfernen',
-    removeExceptionHint: 'Ausnahme entfernen und wieder die wöchentlichen Zeiten verwenden',
+    removeExceptionHint:
+      'Ausnahme entfernen und wieder die wöchentlichen Zeiten verwenden',
     editWeeklyHours: 'Wöchentliche Zeiten bearbeiten',
     editDateException: 'Ausnahme bearbeiten',
     editDateExceptions: 'Ausnahmen bearbeiten',
@@ -442,24 +497,37 @@ export default {
     end: 'Ende',
     startTimeN: 'Beginn {{number}}',
     endTimeN: 'Ende {{number}}',
-    noHoursSet: 'Keine Zeiten festgelegt. Diese Zeit bleibt leer und ist nicht buchbar.',
-    mixedHours: 'Diese Tage haben unterschiedliche Zeiten. Fügen Sie Zeiten hinzu, um sie gemeinsam zu ersetzen.',
-    breaksHint: 'Für Pausen deaktivieren Sie „Ganztägig“ und verwenden getrennte Zeiträume.',
-    finishLastRange: 'Schließen Sie den letzten Zeitraum ab und lassen Sie Platz für eine weitere volle Stunde.',
+    noHoursSet:
+      'Keine Zeiten festgelegt. Diese Zeit bleibt leer und ist nicht buchbar.',
+    mixedHours:
+      'Diese Tage haben unterschiedliche Zeiten. Fügen Sie Zeiten hinzu, um sie gemeinsam zu ersetzen.',
+    breaksHint:
+      'Für Pausen deaktivieren Sie „Ganztägig“ und verwenden getrennte Zeiträume.',
+    finishLastRange:
+      'Schließen Sie den letzten Zeitraum ab und lassen Sie Platz für eine weitere volle Stunde.',
     addHours: 'Zeiten hinzufügen',
-    exceptionHint: 'Legen Sie abweichende Zeiten oder Abwesenheit fest, ohne Ihre wöchentlichen Zeiten zu ändern.',
+    exceptionHint:
+      'Legen Sie abweichende Zeiten oder Abwesenheit fest, ohne Ihre wöchentlichen Zeiten zu ändern.',
     exceptionDate: 'Datum der Ausnahme',
     datesToEdit: 'Zu bearbeitende Tage',
-    allSelectedDates: { one: 'Alle {{count}} ausgewählten Tage', other: 'Alle {{count}} ausgewählten Tage' },
+    allSelectedDates: {
+      one: 'Alle {{count}} ausgewählten Tage',
+      other: 'Alle {{count}} ausgewählten Tage',
+    },
     clearSelectedHours: 'Ausgewählte Zeiten leeren',
-    clearSelectedHoursHint: 'Diese Tage leer und nicht buchbar lassen, statt die wöchentlichen Zeiten zu verwenden',
-    applyToDates: { one: 'Auf {{count}} Tag anwenden', other: 'Auf {{count}} Tage anwenden' },
+    clearSelectedHoursHint:
+      'Diese Tage leer und nicht buchbar lassen, statt die wöchentlichen Zeiten zu verwenden',
+    applyToDates: {
+      one: 'Auf {{count}} Tag anwenden',
+      other: 'Auf {{count}} Tage anwenden',
+    },
     applyException: 'Ausnahme übernehmen',
     apply: 'Übernehmen',
     backToAvailabilityLong: 'Zurück zur Verfügbarkeit',
     availability: 'Verfügbarkeit',
     aboutAvailability: 'Über Verfügbarkeit',
-    aboutAvailabilityHint: 'Legen Sie Ihre verfügbaren Zeiten fest und machen Sie Ausnahmen für bestimmte Tage.',
+    aboutAvailabilityHint:
+      'Legen Sie Ihre verfügbaren Zeiten fest und machen Sie Ausnahmen für bestimmte Tage.',
     available: 'Verfügbar',
     scheduleName: 'Name des Zeitplans',
     chooseAvailabilityMonth: 'Monat für Verfügbarkeit wählen',
@@ -475,7 +543,8 @@ export default {
     unitBookings: 'Buchungen',
     amountBookings: { one: '{{count}} Buchung', other: '{{count}} Buchungen' },
     shortBookings: { one: 'Buchung', other: 'Buchungen' },
-    copyLinkError: 'Der Buchungslink konnte nicht kopiert werden. Versuchen Sie es erneut.',
+    copyLinkError:
+      'Der Buchungslink konnte nicht kopiert werden. Versuchen Sie es erneut.',
     noDescription: 'Keine Beschreibung',
     fieldLink: 'Link',
     copyBookingLink: 'Buchungslink kopieren',
@@ -502,17 +571,21 @@ export default {
     horizonPlus: '30+ Tage (genauer Wert {{value}})',
     meetingTimesGuestsChoose: 'Termine, die Gäste wählen können',
     bookingRange: 'Buchungsspanne',
-    bookingRangeHint: 'Links: wie bald ein Termin nach der Buchung beginnen kann. Rechts: wie viele Tage im Voraus Gäste buchen können.',
+    bookingRangeHint:
+      'Links: wie bald ein Termin nach der Buchung beginnen kann. Rechts: wie viele Tage im Voraus Gäste buchen können.',
     earliestQuestion: 'Wie kurzfristig kann jemand frühestens buchen?',
     latestQuestion: 'Wie weit im Voraus kann jemand höchstens buchen?',
     earliestBookingTime: 'Frühester Buchungszeitpunkt',
     latestBookingTime: 'Spätester Buchungszeitpunkt',
     bookingFrequency: 'Buchungshäufigkeit',
-    slotIntervalHint: 'Abstand zwischen den Startzeiten, die Gäste wählen können.',
+    slotIntervalHint:
+      'Abstand zwischen den Startzeiten, die Gäste wählen können.',
     presetMinutes: { one: '{{count}} Min.', other: '{{count}} Min.' },
-    dailyLimitHint: 'Die maximale Zahl an Terminen, die Gäste pro Tag buchen können.',
+    dailyLimitHint:
+      'Die maximale Zahl an Terminen, die Gäste pro Tag buchen können.',
     noLimit: 'Kein Limit',
-    buffersHint: 'Fügen Sie Zeit vor einem Termin zur Vorbereitung oder danach für eine Pause hinzu.',
+    buffersHint:
+      'Fügen Sie Zeit vor einem Termin zur Vorbereitung oder danach für eine Pause hinzu.',
     beforeEachMeeting: 'Vor jedem Termin',
     afterEachMeeting: 'Nach jedem Termin',
     durationHours: 'Dauer in Stunden',
@@ -540,30 +613,38 @@ export default {
     introduction: 'Einleitung',
     introductionPlaceholder: 'Fügen Sie eine Einleitung für Ihre Gäste hinzu',
     saveBookingPageQuestion: 'Änderungen an der Buchungsseite speichern?',
-    saveBookingPageHint: 'Ihre Buchungsseite hat nicht gespeicherte Änderungen. Speichern oder verwerfen Sie sie, bevor Sie die Seite verlassen.',
+    saveBookingPageHint:
+      'Ihre Buchungsseite hat nicht gespeicherte Änderungen. Speichern oder verwerfen Sie sie, bevor Sie die Seite verlassen.',
     keepEditing: 'Weiter bearbeiten',
     discard: 'Verwerfen',
     setValue: 'Wert festlegen',
-    sliderHintMinutes: 'Pfeiltasten ändern den Wert um eine Minute. Im Eingabefeld darunter können Sie genaue Werte eingeben.',
-    sliderHintDays: 'Pfeiltasten ändern den Wert um einen Tag. Im Eingabefeld darunter können Sie genaue Werte eingeben.',
+    sliderHintMinutes:
+      'Pfeiltasten ändern den Wert um eine Minute. Im Eingabefeld darunter können Sie genaue Werte eingeben.',
+    sliderHintDays:
+      'Pfeiltasten ändern den Wert um einen Tag. Im Eingabefeld darunter können Sie genaue Werte eingeben.',
     scaledTime: 'Skalierte Zeitachse.',
     custom: 'Benutzerdefiniert',
     exactValueOf: '{{label}}, genauer Wert',
-    durationEntryHint: 'Geben Sie ganze Stunden und Minuten ein, zum Beispiel 1 h 30 m. Zahlen ohne Einheit bedeuten Minuten.',
+    durationEntryHint:
+      'Geben Sie ganze Stunden und Minuten ein, zum Beispiel 1 h 30 m. Zahlen ohne Einheit bedeuten Minuten.',
     valueWithExact: '{{value}}, genauer Wert {{exact}}',
     setupProgress: 'Fortschritt der Einrichtung',
     stepOf: 'Schritt {{position}} von {{total}}: {{heading}}',
     jumpToStep: 'Zu Schritt springen',
-    jumpToStepCurrent: 'Zu Schritt springen, aktueller Schritt {{position}} von {{total}}',
+    jumpToStepCurrent:
+      'Zu Schritt springen, aktueller Schritt {{position}} von {{total}}',
     stepN: 'Schritt {{number}}: {{heading}}',
-    removeFormerHostsFirst: 'Entfernen Sie ehemalige Teammitglieder aus den Gastgebern, bevor Sie speichern.',
+    removeFormerHostsFirst:
+      'Entfernen Sie ehemalige Teammitglieder aus den Gastgebern, bevor Sie speichern.',
     saveLinkError: 'Dieser Buchungslink konnte nicht gespeichert werden.',
-    latestChangesUnsaved: 'Ihre letzten Änderungen müssen noch gespeichert werden.',
+    latestChangesUnsaved:
+      'Ihre letzten Änderungen müssen noch gespeichert werden.',
     saveBookingPageError: 'Ihre Buchungsseite konnte nicht gespeichert werden.',
     bookingLinkDetails: 'Details zum Buchungslink',
     closeBookingLinkDetails: 'Details zum Buchungslink schließen',
     discardChangesQuestion: 'Änderungen verwerfen?',
-    linkChangesUnsaved: 'Ihre Änderungen an diesem Buchungslink wurden nicht gespeichert.',
+    linkChangesUnsaved:
+      'Ihre Änderungen an diesem Buchungslink wurden nicht gespeichert.',
     discardChanges: 'Änderungen verwerfen',
     tabUpcoming: 'Anstehend',
     tabUnconfirmed: 'Unbestätigt',
@@ -571,22 +652,30 @@ export default {
     tabCancelled: 'Abgesagt',
     tabNeedsAttention: 'Prüfung nötig',
     allBookingLinks: 'Alle Buchungslinks',
-    needsAttentionHint: 'Diese Buchungen warten auf die Synchronisierung mit dem Kalender oder brauchen Hilfe. Es sind keine bestätigten Termine.',
+    needsAttentionHint:
+      'Diese Buchungen warten auf die Synchronisierung mit dem Kalender oder brauchen Hilfe. Es sind keine bestätigten Termine.',
     noMatchingBookings: 'Keine passenden Buchungen',
     noBookingsNeedAttention: 'Keine Buchungen brauchen Ihre Prüfung',
     noUpcomingBookings: 'Keine anstehenden Buchungen',
     noUnconfirmedBookings: 'Keine unbestätigten Buchungen',
     noPastBookings: 'Keine vergangenen Buchungen',
     noCancelledBookings: 'Keine abgesagten Buchungen',
-    tryOtherBookingSearch: 'Versuchen Sie einen anderen Namen, eine andere E-Mail-Adresse oder einen anderen Buchungslink.',
-    upcomingEmptyHint: 'Termine, die über Ihre Links gebucht werden, erscheinen hier.',
-    unconfirmedEmptyHint: 'Buchungsanfragen, die eine Bestätigung brauchen, erscheinen hier.',
-    pastEmptyHint: 'Ihre vergangenen Termine erscheinen hier, sobald sie beendet sind.',
+    tryOtherBookingSearch:
+      'Versuchen Sie einen anderen Namen, eine andere E-Mail-Adresse oder einen anderen Buchungslink.',
+    upcomingEmptyHint:
+      'Termine, die über Ihre Links gebucht werden, erscheinen hier.',
+    unconfirmedEmptyHint:
+      'Buchungsanfragen, die eine Bestätigung brauchen, erscheinen hier.',
+    pastEmptyHint:
+      'Ihre vergangenen Termine erscheinen hier, sobald sie beendet sind.',
     cancelledEmptyHint: 'Abgesagte und abgelehnte Buchungen erscheinen hier.',
     bookingsUpToDate: 'Ihre Buchungen sind auf dem neuesten Stand.',
     clearFilters: 'Filter zurücksetzen',
     calendarHost: 'Gastgeber',
-    bookingsFooter: { one: '{{count}} Buchung · Zeiten in {{zone}}', other: '{{count}} Buchungen · Zeiten in {{zone}}' },
+    bookingsFooter: {
+      one: '{{count}} Buchung · Zeiten in {{zone}}',
+      other: '{{count}} Buchungen · Zeiten in {{zone}}',
+    },
     bookingStatus: 'Buchungsstatus',
     statusUnconfirmed: 'Unbestätigt',
     statusNotOnCalendar: 'Nicht im Kalender',
@@ -631,7 +720,8 @@ export default {
     closeBookingDetails: 'Details zur Buchung schließen',
     declineRequestQuestion: 'Diese Buchungsanfrage ablehnen?',
     cancelBookingQuestion: 'Diese Buchung absagen?',
-    releasesTime: 'Dadurch wird die reservierte Zeit freigegeben. Das kann nicht rückgängig gemacht werden.',
+    releasesTime:
+      'Dadurch wird die reservierte Zeit freigegeben. Das kann nicht rückgängig gemacht werden.',
     keepBooking: 'Buchung behalten',
     declineBooking: 'Buchung ablehnen',
     cancelBooking: 'Buchung absagen',
@@ -646,17 +736,25 @@ export default {
     attendanceFor: 'Teilnahme von {{name}}',
     attendanceAuto: 'Automatisch / nicht erfasst',
     noResponse: 'Keine Antwort',
-    abandonedOwn: 'Diese Buchung konnte nicht in Ihren Kalender eingetragen werden und ist daher nicht bestätigt. Sagen Sie sie ab, um die Zeit freizugeben.',
-    abandonedHost: 'Diese Buchung konnte nicht in den Kalender des Gastgebers eingetragen werden und ist daher nicht bestätigt. Ein Gastgeber kann sie absagen, um die Zeit freizugeben.',
-    syncFailedHint: 'Die Synchronisierung mit dem Kalender ist fehlgeschlagen. Diese Buchung ist nicht bestätigt. Wenden Sie sich an den Support, bevor Sie einen Ersatz anlegen, damit keine doppelten Kalendereinträge entstehen.',
-    syncingHint: 'Diese Buchung wird noch mit dem Kalender synchronisiert. Sie erscheint unter „Anstehend“, sobald sie bestätigt ist.',
+    abandonedOwn:
+      'Diese Buchung konnte nicht in Ihren Kalender eingetragen werden und ist daher nicht bestätigt. Sagen Sie sie ab, um die Zeit freizugeben.',
+    abandonedHost:
+      'Diese Buchung konnte nicht in den Kalender des Gastgebers eingetragen werden und ist daher nicht bestätigt. Ein Gastgeber kann sie absagen, um die Zeit freizugeben.',
+    syncFailedHint:
+      'Die Synchronisierung mit dem Kalender ist fehlgeschlagen. Diese Buchung ist nicht bestätigt. Wenden Sie sich an den Support, bevor Sie einen Ersatz anlegen, damit keine doppelten Kalendereinträge entstehen.',
+    syncingHint:
+      'Diese Buchung wird noch mit dem Kalender synchronisiert. Sie erscheint unter „Anstehend“, sobald sie bestätigt ist.',
     lastChanged: 'Zuletzt geändert am {{date}}',
     disconnectedAccount: 'Getrenntes Konto',
     primaryAccount: 'Hauptkonto',
-    accountGone: 'Dieses Konto ist nicht mehr verbunden. Wählen Sie ein anderes Konto für Buchungen.',
-    accountNoVideo: '{{account}} kann keine Videotermine anlegen. Wählen Sie einen Macro-Anruf oder einen eigenen Ort.',
-    calendarAccountHint: 'Buchungen werden in den Kalender dieses Kontos eingetragen, und Einladungen kommen von seiner Adresse. Belegte Zeiten in allen verbundenen Kalendern zählen weiterhin.',
-    reconnectAccount: 'Verbinden Sie {{account}} unter Einstellungen → Kalender erneut. Bis dahin bietet dieser Link keine Zeiten an.',
+    accountGone:
+      'Dieses Konto ist nicht mehr verbunden. Wählen Sie ein anderes Konto für Buchungen.',
+    accountNoVideo:
+      '{{account}} kann keine Videotermine anlegen. Wählen Sie einen Macro-Anruf oder einen eigenen Ort.',
+    calendarAccountHint:
+      'Buchungen werden in den Kalender dieses Kontos eingetragen, und Einladungen kommen von seiner Adresse. Belegte Zeiten in allen verbundenen Kalendern zählen weiterhin.',
+    reconnectAccount:
+      'Verbinden Sie {{account}} unter Einstellungen → Kalender erneut. Bis dahin bietet dieser Link keine Zeiten an.',
     seriesScheduled: 'Geplant',
     seriesCompleted: 'Abgeschlossen',
     seriesRescheduled: 'Verschoben',
@@ -666,7 +764,8 @@ export default {
     fromLastPeriod: 'gegenüber dem Vorzeitraum',
     eventTrends: 'Entwicklung der Termine',
     visibleSeries: 'Sichtbare Datenreihen',
-    trendsChartLabel: 'Diagramm zur Entwicklung der Termine. Mit den Pfeiltasten links und rechts wechseln Sie zwischen den Tagen.',
+    trendsChartLabel:
+      'Diagramm zur Entwicklung der Termine. Mit den Pfeiltasten links und rechts wechseln Sie zwischen den Tagen.',
     dailyTotals: 'Buchungen und Ergebnisse pro Tag',
     seriesValue: '{{label}}: {{value}}',
     viewDailyData: 'Tägliche Daten anzeigen',
@@ -687,34 +786,49 @@ export default {
     loadingInsights: 'Auswertungen werden geladen…',
     events: 'Termine',
     totalEvents: 'Termine gesamt',
-    totalEventsDef: 'Buchungen mit Beginn in diesem Zeitraum, einschließlich ausstehender und abgesagter Buchungen. Fehlgeschlagene und laufende Anfragen sind nicht enthalten.',
+    totalEventsDef:
+      'Buchungen mit Beginn in diesem Zeitraum, einschließlich ausstehender und abgesagter Buchungen. Fehlgeschlagene und laufende Anfragen sind nicht enthalten.',
     eventsCompleted: 'Abgeschlossene Termine',
-    eventsCompletedDef: 'Bestätigte, beendete Buchungen ohne Nichterscheinen. Ein Abschluss allein belegt keine Teilnahme.',
+    eventsCompletedDef:
+      'Bestätigte, beendete Buchungen ohne Nichterscheinen. Ein Abschluss allein belegt keine Teilnahme.',
     eventsRescheduled: 'Verschobene Termine',
-    eventsRescheduledDef: 'Buchungen mit Beginn in diesem Zeitraum und mindestens einer Verschiebung. Jede Buchung zählt einmal.',
+    eventsRescheduledDef:
+      'Buchungen mit Beginn in diesem Zeitraum und mindestens einer Verschiebung. Jede Buchung zählt einmal.',
     eventsCancelled: 'Abgesagte Termine',
-    eventsCancelledDef: 'Abgesagte Buchungen mit geplantem Beginn in diesem Zeitraum.',
+    eventsCancelledDef:
+      'Abgesagte Buchungen mit geplantem Beginn in diesem Zeitraum.',
     performance: 'Leistung',
     hoursInMeetings: 'Stunden in Terminen',
-    hoursInMeetingsDef: 'Geplante Gesamtdauer abgeschlossener Termine. Die tatsächliche Anrufdauer wird nicht erfasst.',
+    hoursInMeetingsDef:
+      'Geplante Gesamtdauer abgeschlossener Termine. Die tatsächliche Anrufdauer wird nicht erfasst.',
     unitHrs: 'Std.',
     averageDuration: 'Durchschnittliche Dauer',
-    averageDurationDef: 'Durchschnittliche geplante Dauer bestätigter Buchungen mit Beginn in diesem Zeitraum, in Minuten.',
+    averageDurationDef:
+      'Durchschnittliche geplante Dauer bestätigter Buchungen mit Beginn in diesem Zeitraum, in Minuten.',
     unitMin: 'Min.',
-    hostNoShowDef: 'Buchungen, bei denen der Gastgeber als nicht erschienen markiert ist oder dies aus der Teilnahme an einem erfassten Macro-Anruf erkannt wurde. Unbekannte Teilnahme gilt nicht als Nichterscheinen.',
-    guestNoShowDef: 'Buchungen, bei denen der Gast als nicht erschienen markiert ist oder dies aus der Teilnahme an einem erfassten Macro-Anruf erkannt wurde. Unbekannte Teilnahme gilt nicht als Nichterscheinen.',
-    noInsightBookings: 'Keine Buchungen passen zu diesem Zeitraum und diesen Filtern. Wählen Sie einen anderen Zeitraum oder setzen Sie die Filter zurück.',
+    hostNoShowDef:
+      'Buchungen, bei denen der Gastgeber als nicht erschienen markiert ist oder dies aus der Teilnahme an einem erfassten Macro-Anruf erkannt wurde. Unbekannte Teilnahme gilt nicht als Nichterscheinen.',
+    guestNoShowDef:
+      'Buchungen, bei denen der Gast als nicht erschienen markiert ist oder dies aus der Teilnahme an einem erfassten Macro-Anruf erkannt wurde. Unbekannte Teilnahme gilt nicht als Nichterscheinen.',
+    noInsightBookings:
+      'Keine Buchungen passen zu diesem Zeitraum und diesen Filtern. Wählen Sie einen anderen Zeitraum oder setzen Sie die Filter zurück.',
     popularEventTypes: 'Beliebte Terminarten',
     popularEventTypesHint: 'Anzahl der Buchungen pro Terminart',
     noEventTypesBooked: 'In diesem Zeitraum wurden keine Terminarten gebucht.',
     bookingsByHost: 'Buchungen pro Gastgeber',
-    bookingsByHostHint: 'Gemeinsame Buchungen zählen für jeden beteiligten Gastgeber',
+    bookingsByHostHint:
+      'Gemeinsame Buchungen zählen für jeden beteiligten Gastgeber',
     noHostBookings: 'Keine Gastgeber mit Buchungen in diesem Zeitraum.',
-    insightsFootnote: 'Verglichen mit {{from}} – {{to}}. Alle Diagramme verwenden das aktuelle Startdatum der Buchung in {{zone}}. Eine Buchung kann zugleich verschoben und abgeschlossen oder abgesagt sein.',
+    insightsFootnote:
+      'Verglichen mit {{from}} – {{to}}. Alle Diagramme verwenden das aktuelle Startdatum der Buchung in {{zone}}. Eine Buchung kann zugleich verschoben und abgeschlossen oder abgesagt sein.',
     comparisonNew: 'Neu',
-    hourTip: { one: '{{hour}}: {{count}} Buchung', other: '{{hour}}: {{count}} Buchungen' },
+    hourTip: {
+      one: '{{hour}}: {{count}} Buchung',
+      other: '{{hour}}: {{count}} Buchungen',
+    },
     bookingStartDate: 'Startdatum der Buchung',
-    chartFailed: 'Das Diagramm konnte nicht geladen werden. Die Daten finden Sie darunter.',
+    chartFailed:
+      'Das Diagramm konnte nicht geladen werden. Die Daten finden Sie darunter.',
     customInsightsRange: 'Eigener Zeitraum für Auswertungen',
     startDate: 'Startdatum',
     endDate: 'Enddatum',
@@ -734,18 +848,24 @@ export default {
     filterHosts: 'Gastgeber filtern',
     searchHosts: 'Gastgeber suchen',
     allHosts: 'Alle Gastgeber',
-    loadInsightsError: 'Die Auswertungen konnten nicht geladen werden. Versuchen Sie es erneut.',
+    loadInsightsError:
+      'Die Auswertungen konnten nicht geladen werden. Versuchen Sie es erneut.',
     teamOwner: 'Team · {{name}}',
     personal: 'Persönlich',
-    teamMembersOnly: 'Nur Teammitglieder können die Terminplanung des Teams bearbeiten.',
+    teamMembersOnly:
+      'Nur Teammitglieder können die Terminplanung des Teams bearbeiten.',
     pageStillSaving: 'Ihre Buchungsseite wird noch gespeichert.',
     pageNotReady: 'Ihre Buchungsseite ist noch nicht verfügbar.',
     saveChangesError: 'Ihre Änderungen konnten nicht gespeichert werden.',
-    scheduleBeforeLink: 'Wählen Sie einen Zeitplan für die Verfügbarkeit, bevor Sie einen Link erstellen.',
+    scheduleBeforeLink:
+      'Wählen Sie einen Zeitplan für die Verfügbarkeit, bevor Sie einen Link erstellen.',
     settingsNotReady: 'Die Buchungseinstellungen sind noch nicht verfügbar.',
-    schedulingLoadError: 'Die Terminplanung konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
-    bookingsLoadError: 'Die Buchungen konnten nicht geladen werden. Wählen Sie einen kürzeren Zeitraum oder prüfen Sie Ihre Verbindung.',
-    cancelNotSynced: 'Die Absage hat Ihren Kalender nicht erreicht. Prüfen Sie seine Verbindung und versuchen Sie es erneut.',
+    schedulingLoadError:
+      'Die Terminplanung konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
+    bookingsLoadError:
+      'Die Buchungen konnten nicht geladen werden. Wählen Sie einen kürzeren Zeitraum oder prüfen Sie Ihre Verbindung.',
+    cancelNotSynced:
+      'Die Absage hat Ihren Kalender nicht erreicht. Prüfen Sie seine Verbindung und versuchen Sie es erneut.',
   },
   schedulingGuest: {
     pageUnavailable: 'Diese Buchungsseite ist nicht verfügbar.',
@@ -760,8 +880,10 @@ export default {
     chooseMeeting: 'Wählen Sie einen Termin',
     noBookableEvents: 'Derzeit gibt es keine buchbaren Termine.',
     loadTimesError: 'Ersatztermine konnten nicht geladen werden.',
-    rescheduleRefused: 'Der Kalender Ihres Gastgebers konnte die neue Zeit nicht übernehmen. Ihre Buchung bleibt zur ursprünglichen Zeit.',
-    rescheduleError: 'Dieser Termin konnte nicht verschoben werden. Laden Sie die Seite neu, bevor Sie es erneut versuchen.',
+    rescheduleRefused:
+      'Der Kalender Ihres Gastgebers konnte die neue Zeit nicht übernehmen. Ihre Buchung bleibt zur ursprünglichen Zeit.',
+    rescheduleError:
+      'Dieser Termin konnte nicht verschoben werden. Laden Sie die Seite neu, bevor Sie es erneut versuchen.',
     chooseNewTime: 'Wählen Sie eine neue Zeit',
     yourTimeZone: 'Ihre Zeitzone',
     date: 'Datum',
@@ -775,8 +897,10 @@ export default {
     slowTitle: 'Ihre Buchung wird noch abgeschlossen',
     pausedTitle: 'Wir konnten Ihre Buchung noch nicht abschließen',
     finishingHint: 'Das dauert einen Moment. Lassen Sie diese Seite geöffnet.',
-    slowHint: 'Das dauert länger als üblich. Lassen Sie diese Seite geöffnet und prüfen Sie Ihre Verbindung.',
-    pausedHint: 'Ihre Zeit ist möglicherweise schon reserviert. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut. Ein erneuter Versuch bucht nie doppelt.',
+    slowHint:
+      'Das dauert länger als üblich. Lassen Sie diese Seite geöffnet und prüfen Sie Ihre Verbindung.',
+    pausedHint:
+      'Ihre Zeit ist möglicherweise schon reserviert. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut. Ein erneuter Versuch bucht nie doppelt.',
     selectedTime: 'Ihre gewählte Zeit',
     bookingProgress: 'Fortschritt der Buchung',
     stepDateTime: 'Datum und Uhrzeit',
@@ -800,18 +924,25 @@ export default {
     availableTimes: 'Verfügbare Zeiten',
     refresh: 'Aktualisieren',
     checkingCalendars: 'Kalender werden geprüft…',
-    noTimesChooseAnother: 'Keine Zeiten verfügbar. Bitte wählen Sie ein anderes Datum.',
-    availabilityLoadError: 'Die Verfügbarkeit konnte nicht geladen werden. Versuchen Sie es erneut oder wenden Sie sich an den Gastgeber.',
-    incompleteResponse: 'Die Antwort auf die Buchung ist unvollständig. Wiederholen Sie die ursprüngliche Anfrage.',
-    requestRejected: 'Die Anfrage wurde nicht angenommen. Prüfen Sie Ihre Angaben und aktualisieren Sie die Verfügbarkeit, bevor Sie es erneut versuchen.',
+    noTimesChooseAnother:
+      'Keine Zeiten verfügbar. Bitte wählen Sie ein anderes Datum.',
+    availabilityLoadError:
+      'Die Verfügbarkeit konnte nicht geladen werden. Versuchen Sie es erneut oder wenden Sie sich an den Gastgeber.',
+    incompleteResponse:
+      'Die Antwort auf die Buchung ist unvollständig. Wiederholen Sie die ursprüngliche Anfrage.',
+    requestRejected:
+      'Die Anfrage wurde nicht angenommen. Prüfen Sie Ihre Angaben und aktualisieren Sie die Verfügbarkeit, bevor Sie es erneut versuchen.',
   },
   calendarSettings: {
     title: 'Kalender',
-    description: 'Verwalten Sie verbundene Konten, die Sichtbarkeit und Farben Ihrer Kalender und welche Kalender Sie als belegt markieren.',
+    description:
+      'Verwalten Sie verbundene Konten, die Sichtbarkeit und Farben Ihrer Kalender und welche Kalender Sie als belegt markieren.',
     loadingConnections: 'Kalenderverbindungen werden geladen…',
-    busySaveError: 'Es konnte nicht gespeichert werden, welche Kalender Sie als belegt markieren',
+    busySaveError:
+      'Es konnte nicht gespeichert werden, welche Kalender Sie als belegt markieren',
     connectedCalendars: 'Verbundene Kalender',
-    connectedCalendarsHint: 'Verbinden Sie Ihre Konten und wählen Sie, welche Kalender in Macro erscheinen und welche Sie als belegt markieren.',
+    connectedCalendarsHint:
+      'Verbinden Sie Ihre Konten und wählen Sie, welche Kalender in Macro erscheinen und welche Sie als belegt markieren.',
     calendarAccounts: 'Kalenderkonten',
     keepTogether: 'Berufliche und private Kalender an einem Ort.',
     giveAccess: 'Geben Sie Macro Zugriff auf {{email}}.',
@@ -824,23 +955,31 @@ export default {
     defaultColorFor: 'Standardfarbe für {{email}}',
     connectCalendar: 'Kalender verbinden',
     disconnect: 'Trennen',
-    connectToGiveAccess: 'Verbinden Sie das Konto, um Macro Zugriff auf diesen Kalender zu geben.',
-    calendarsAfterSync: 'Ihre Kalender erscheinen hier nach der Synchronisierung.',
+    connectToGiveAccess:
+      'Verbinden Sie das Konto, um Macro Zugriff auf diesen Kalender zu geben.',
+    calendarsAfterSync:
+      'Ihre Kalender erscheinen hier nach der Synchronisierung.',
     primary: 'Hauptkalender',
     syncFailed: 'Synchronisierung fehlgeschlagen: {{error}}',
     colorFor: 'Farbe für {{name}} ({{email}})',
     busy: 'Belegt',
     countsAsBusy: '{{name}} zählt als belegt',
-    busyExplainer: 'Kalenderfarben folgen Ihrem Konto. Sichtbarkeit und Standardfarbe des Kontos werden in diesem Browser gespeichert. „Belegt“ wird in Ihrem Konto gespeichert: Termine in einem belegten Kalender sperren Ihre Buchungslinks und Ihre Verfügbarkeit, ob sichtbar oder ausgeblendet. Deaktivieren Sie „Belegt“ für Kalender, die nicht Ihr Zeitplan sind, etwa den einer Kollegin, dem Sie folgen. Termine, zu denen Sie eingeladen sind oder die Sie mit Gästen planen, zählen weiterhin, außer Sie lehnen sie ab.',
-    busyLoadError: 'Es konnte nicht geladen werden, welche Kalender Sie als belegt markieren.',
+    busyExplainer:
+      'Kalenderfarben folgen Ihrem Konto. Sichtbarkeit und Standardfarbe des Kontos werden in diesem Browser gespeichert. „Belegt“ wird in Ihrem Konto gespeichert: Termine in einem belegten Kalender sperren Ihre Buchungslinks und Ihre Verfügbarkeit, ob sichtbar oder ausgeblendet. Deaktivieren Sie „Belegt“ für Kalender, die nicht Ihr Zeitplan sind, etwa den einer Kollegin, dem Sie folgen. Termine, zu denen Sie eingeladen sind oder die Sie mit Gästen planen, zählen weiterhin, außer Sie lehnen sie ab.',
+    busyLoadError:
+      'Es konnte nicht geladen werden, welche Kalender Sie als belegt markieren.',
     sidebar: 'Seitenleiste',
     nextMeetingCountdown: 'Countdown bis zum nächsten Termin',
-    nextMeetingCountdownHint: 'Zeigt am Kalendersymbol der Seitenleiste die Zeit bis zum nächsten Termin und „Jetzt“, während einer läuft.',
+    nextMeetingCountdownHint:
+      'Zeigt am Kalendersymbol der Seitenleiste die Zeit bis zum nächsten Termin und „Jetzt“, während einer läuft.',
     turnedOff: 'Kalender deaktiviert',
-    turnOffError: 'Der Kalender konnte nicht deaktiviert werden. Bitte versuchen Sie es erneut.',
+    turnOffError:
+      'Der Kalender konnte nicht deaktiviert werden. Bitte versuchen Sie es erneut.',
     turnOffTitle: 'Kalender deaktivieren',
-    turnOffBody: 'Kalender für {{email}} deaktivieren? Macro löscht seine Kopie dieser Termine und gibt den Kalenderzugriff auf. Ihr Kalender beim Anbieter bleibt unverändert und E-Mails werden weiter synchronisiert. Um den Kalender wieder zu aktivieren, müssen Sie den Zugriff erneut erteilen.',
-    turningOffProgress: 'Kalender wird deaktiviert und synchronisierte Termine werden entfernt…',
+    turnOffBody:
+      'Kalender für {{email}} deaktivieren? Macro löscht seine Kopie dieser Termine und gibt den Kalenderzugriff auf. Ihr Kalender beim Anbieter bleibt unverändert und E-Mails werden weiter synchronisiert. Um den Kalender wieder zu aktivieren, müssen Sie den Zugriff erneut erteilen.',
+    turningOffProgress:
+      'Kalender wird deaktiviert und synchronisierte Termine werden entfernt…',
     cancel: 'Abbrechen',
     turningOff: 'Wird deaktiviert…',
     turnOff: 'Deaktivieren',
@@ -945,6 +1084,7 @@ export default {
     linkAgentSpeed: 'Tempo des Agenten',
     linkAgentTools:
       'Mit dem Agenten schaltet der Link auch die Demo-Werkzeuge ein.',
+    copyLinkHint: 'Öffnet die Demo mit dieser Auswahl, ohne die Demo-Steuerung',
     linkCopied: 'Link kopiert',
     linkCopyFailed: 'Der Link konnte nicht kopiert werden',
     needsReload: 'Lädt die Seite neu',
@@ -1063,6 +1203,9 @@ export default {
     demoStudioHint: 'Das Branding Studio und seine Einstiege.',
     demoBookingSimulator: 'Buchungsseiten-Simulator',
     demoBookingSimulatorHint: 'Der Simulator für Buchungsseiten.',
+    demoVariants: 'UI-Kit-Varianten',
+    demoVariantsHint:
+      'Andere Oberflächen auf Macro, etwa die Fensterhülle Warmthunder.',
     demoWebmcp: 'WebMCP',
     demoWebmcpHint:
       'Der Arbeitsbereich als Werkzeuge für KI-Agenten im Browser.',
@@ -1076,7 +1219,8 @@ export default {
     syncLogEmpty:
       'Noch kein Kalender verbunden. Verbinden Sie Google oder Microsoft Outlook unter Einstellungen → Kalender.',
     syncLogConnect: 'Kalender verbinden',
-    syncLogConnectDescription: 'Einstellungen → Kalender, mit simulierter Anmeldung',
+    syncLogConnectDescription:
+      'Einstellungen → Kalender, mit simulierter Anmeldung',
     syncLogSimulator: 'Buchungsseiten-Simulator',
     syncLogSimulatorDescription: 'Handy, Tablet und Desktop nebeneinander',
     syncLogSyncNow: 'Jetzt synchronisieren',
@@ -1132,9 +1276,11 @@ export default {
     presetIndividual: 'Einzelperson',
     presetIndividualDescription: 'Ihr eigener Buchungslink',
     presetTeam: 'Team (Round Robin)',
-    presetTeamDescription: 'Die nächste freie Person im Team übernimmt den Termin',
+    presetTeamDescription:
+      'Die nächste freie Person im Team übernimmt den Termin',
     presetPortal: 'Kundenportal',
-    presetPortalDescription: 'Eingebettet in eine Firmenwebsite mit deren Branding',
+    presetPortalDescription:
+      'Eingebettet in eine Firmenwebsite mit deren Branding',
     simulatorEventType: 'Terminart',
     simulatorAllEventTypes: 'Alle Terminarten',
     simulatorLanguage: 'Sprache',
@@ -1157,7 +1303,8 @@ export default {
       'Wählen Sie eine passende Zeit. Sie erhalten eine Bestätigung per E-Mail.',
     hostTitle: 'Gastgeber-Ansicht',
     hostDescription: 'Buchungen dieses Links, live aus dem Demo-Backend',
-    hostEmpty: 'Noch keine Buchungen. Buchen Sie eine Zeit in einem der Rahmen.',
+    hostEmpty:
+      'Noch keine Buchungen. Buchen Sie eine Zeit in einem der Rahmen.',
     hostNew: 'Neu',
     hostOpenCalendar: 'Kalender öffnen',
     hostOpenBookings: 'Buchungslinks öffnen',
@@ -1171,7 +1318,8 @@ export default {
       'Kein Kalender verbunden. Verbinden Sie Google oder Outlook, um deren belegte Zeiten auszublenden.',
     hostBusyCount: {
       one: '{{count}} belegte Zeit dieser Woche ist für Gäste ausgeblendet',
-      other: '{{count}} belegte Zeiten dieser Woche sind für Gäste ausgeblendet',
+      other:
+        '{{count}} belegte Zeiten dieser Woche sind für Gäste ausgeblendet',
     },
   },
   brandingStudio: {
@@ -6119,7 +6267,8 @@ export default {
       'Lenas offene Aufgaben, nach Priorität gruppiert, jede mit Fälligkeit, Projekt und Zuständigen.',
     agentHomeCreate:
       'Ich lege eine neue Aufgabe an: Das Angebot für Donautal muss nachgefasst werden.',
-    agentHomeAssign: '{{name}} aus dem Vertrieb übernimmt sie gemeinsam mit Lena.',
+    agentHomeAssign:
+      '{{name}} aus dem Vertrieb übernimmt sie gemeinsam mit Lena.',
     agentHomeDue: 'Fällig ist sie am Freitag.',
     agentHomeSubmit: 'Mehr braucht es nicht. Ich erstelle die Aufgabe.',
     agentHomeUrgent: 'Sie ist dringend und steht damit ganz oben in der Liste.',
@@ -6133,14 +6282,14 @@ export default {
     agentBrandSceneSwitch: 'Marke wechseln',
     agentBrandSceneContrast: 'Kontrast prüfen',
     agentBrandSceneRestore: 'Zurück zu Ihrer Marke',
-    agentBrandOpen: 'Das Branding Studio gibt der ganzen App eine andere Marke.',
+    agentBrandOpen:
+      'Das Branding Studio gibt der ganzen App eine andere Marke.',
     agentBrandStudio:
       'Gerade ist „{{name}}“ aktiv. Jede Karte ist eine vollständige Marke: Name, Logo, Farben und Schriften.',
     agentBrandSwitch: 'Ich wende „{{name}}“ an.',
     agentBrandSwitched:
       'Navigation, Schaltflächen und mein eigener Cursor ziehen sofort mit, in jeder geöffneten Ansicht.',
-    agentBrandContrastOpen:
-      'Bleibt die Marke lesbar? Das Studio prüft es.',
+    agentBrandContrastOpen: 'Bleibt die Marke lesbar? Das Studio prüft es.',
     agentBrandContrast:
       'Jede Kombination aus Text und Fläche wird nach WCAG gemessen, in Hell und Dunkel.',
     agentBrandRestore: 'Ich wechsle zurück zu „{{name}}“.',
@@ -6421,7 +6570,10 @@ export default {
     agentFxOutroDone: 'Kapitel abgeschlossen',
     agentFxOutroNext: 'Als Nächstes: {{chapter}}',
     agentFxSummaryTitle: 'Geschafft. Das haben Sie gerade gesehen',
-    agentFxSummarySteps: { one: '{{count}} Schritt', other: '{{count}} Schritte' },
+    agentFxSummarySteps: {
+      one: '{{count}} Schritt',
+      other: '{{count}} Schritte',
+    },
     agentFxSummaryClicks: { one: '{{count}} Klick', other: '{{count}} Klicks' },
     agentFxSummarySeconds: {
       one: '{{count}} Sekunde',
@@ -6447,7 +6599,8 @@ export default {
       'Jeder Schritt bleibt nachvollziehbar: Das hat der Agent durchsucht, bevor er geantwortet hat.',
     agentAgentsAsk:
       'Jetzt eine neue Anfrage: Er soll mich auf das Gespräch mit {{customer}} vorbereiten.',
-    agentAgentsSend: 'Abgeschickt. Die Antwort erscheint, während sie entsteht.',
+    agentAgentsSend:
+      'Abgeschickt. Die Antwort erscheint, während sie entsteht.',
     agentAgentsRecap: 'Anfrage beantwortet · {{customer}} · mit Quellen',
     agentAgentsDone:
       'Status, Wert, Ansprechpartner und nächster Schritt in Sekunden, mit Quellen zum Nachlesen. Diese Gesprächsvorbereitung muss niemand mehr von Hand zusammentragen.',
@@ -6574,7 +6727,8 @@ export default {
     agentCommandCreateRoutine: 'Eine Routine anlegen',
     agentExampleCreateRoutine: 'Lege eine Routine an: Monats-KPIs',
     agentParamRoutineTemplate: 'welche Vorlage',
-    agentReplyCreateRoutine: 'Ich lege die Routine „{{template}}“ aus ihrer Vorlage an.',
+    agentReplyCreateRoutine:
+      'Ich lege die Routine „{{template}}“ aus ihrer Vorlage an.',
     agentSayRoutineCreated:
       '„{{template}}“ ist angelegt und eingeschaltet. Hier steht, wann sie läuft.',
     agentCommandShareDocument: 'Ein Dokument freigeben',
@@ -6583,10 +6737,12 @@ export default {
     agentParamShareDocument: 'welches Dokument',
     agentParamShareChannel: 'welcher Kanal',
     agentReplyShareDocument: 'Ich gebe „{{document}}“ für #{{channel}} frei.',
-    agentSayShared: 'Für #{{channel}} freigegeben. Der Kanal hat eine Nachricht mit dem Link bekommen.',
+    agentSayShared:
+      'Für #{{channel}} freigegeben. Der Kanal hat eine Nachricht mit dem Link bekommen.',
     agentCommandShowNotifications: 'Zeigen, was neu ist',
     agentExampleShowNotifications: 'Zeig mir meine Benachrichtigungen',
-    agentReplyShowNotifications: 'Ich öffne Ihre Benachrichtigungen und zeige, was ungelesen ist.',
+    agentReplyShowNotifications:
+      'Ich öffne Ihre Benachrichtigungen und zeige, was ungelesen ist.',
     agentSayNotifications:
       'Das haben Sie noch nicht gesehen, das Neueste zuerst.',
 
@@ -6624,7 +6780,8 @@ export default {
       'Füge in der Datenbank Bewerbungen eine Zeile hinzu: Anna Berger',
     agentParamDatabase: 'welche Datenbank',
     agentParamDatabaseRow: 'der Name der Zeile nach einem Doppelpunkt',
-    agentReplyAddDatabaseRow: 'Ich lege „{{name}}“ in der Datenbank {{database}} an.',
+    agentReplyAddDatabaseRow:
+      'Ich lege „{{name}}“ in der Datenbank {{database}} an.',
     agentSayAddDatabaseRow:
       '„{{name}}“ ist eine neue Zeile in {{database}}. Sie ist schon gespeichert.',
     liveEventsDescription:
@@ -6742,8 +6899,10 @@ export default {
     agentMailThread:
       'Das ganze Gespräch an einem Ort: unser Angebot, die Rückfragen und der neueste Wunsch aus dem Einkauf.',
     agentMailReply: 'Ich antworte {{name}} mit einer kurzen Nachricht.',
-    agentMailSend: 'Einmal durchlesen, dann geht sie raus. Ich sende die Antwort.',
-    agentMailSent: 'Gesendet. Der Thread ist erledigt und hat den Posteingang verlassen.',
+    agentMailSend:
+      'Einmal durchlesen, dann geht sie raus. Ich sende die Antwort.',
+    agentMailSent:
+      'Gesendet. Der Thread ist erledigt und hat den Posteingang verlassen.',
     agentMailDone:
       'Unter Gesendet steht der Thread vollständig mit der Antwort. Es wurde nichts kopiert, und kein Anhang ging herum.',
     agentMailRecapSent: 'Antwort an {{name}} gesendet · {{subject}}',
@@ -6762,7 +6921,8 @@ export default {
       'Im Kanal "{{channel}}" stimmen sich Vertrieb und Kundenbetreuung ab. Ich öffne ihn.',
     agentChannelsQuestion:
       'Hier wartet eine Kollegin auf eine Entscheidung. Weil sie im Kanal steht, muss niemand zweimal nachfragen.',
-    agentChannelsPost: 'Ich gebe die Entscheidung in zwei Sätzen, direkt im selben Kanal.',
+    agentChannelsPost:
+      'Ich gebe die Entscheidung in zwei Sätzen, direkt im selben Kanal.',
     agentChannelsSend: 'Mit Enter geht die Nachricht raus, wie in jedem Chat.',
     agentChannelsPosted:
       'Die Antwort sehen alle, die im Kanal sind, jetzt und auch später.',
@@ -6774,7 +6934,8 @@ export default {
     agentChannelsRecapReacted: 'Mit einem Daumen reagiert',
     agentChannelsThread:
       'Details, die nur wenige betreffen, gehören in einen Thread. Ich öffne den zur Demo-Terminfrage.',
-    agentChannelsThreadReply: 'Meine Antwort geht in den Thread und nicht in den Hauptkanal.',
+    agentChannelsThreadReply:
+      'Meine Antwort geht in den Thread und nicht in den Hauptkanal.',
     agentChannelsThreadDone:
       'Der Thread hält die Terminabstimmung zusammen, und der Kanal bleibt aufgeräumt.',
     agentChannelsRecapThread: 'Im Thread geantwortet',
@@ -6796,14 +6957,18 @@ export default {
       '{{day}}, ab {{time}} Uhr: Tag und Uhrzeiten wähle ich so, wie Sie es in der Terminmaske tun würden.',
     agentCalendarGuest:
       '{{name}} wird per E-Mail eingeladen und sieht den Termin im eigenen Kalender. Die Adresse stammt aus der letzten E-Mail des Kunden.',
-    agentCalendarCreate: 'Ein Klick auf Termin erstellen verschickt die Einladung.',
-    agentCalendarCreated: 'Der Termin ist gespeichert und die Einladung unterwegs.',
-    agentCalendarShow: 'Zur Kontrolle gehe ich in die nächste Woche. Dort steht der Termin im Raster.',
+    agentCalendarCreate:
+      'Ein Klick auf Termin erstellen verschickt die Einladung.',
+    agentCalendarCreated:
+      'Der Termin ist gespeichert und die Einladung unterwegs.',
+    agentCalendarShow:
+      'Zur Kontrolle gehe ich in die nächste Woche. Dort steht der Termin im Raster.',
     agentCalendarDone:
       'Nichts musste in ein zweites Werkzeug übertragen werden: Termin, Gast und Kundenthread bleiben zusammen.',
     agentCalendarRecap: 'Termin angelegt · {{title}} · {{day}}',
 
-    agentReplayRecap: 'Aus einem früheren Durchlauf, nicht doppelt angelegt · {{item}}',
+    agentReplayRecap:
+      'Aus einem früheren Durchlauf, nicht doppelt angelegt · {{item}}',
     agentCalendarAgain:
       'Dieser Termin steht aus einem früheren Durchlauf schon für {{day}} im Kalender. Ich lege ihn nicht doppelt an.',
     agentChannelsPostAgain:
@@ -6856,28 +7021,36 @@ export default {
     agentExampleReplyMail: 'Antworte auf die Mail von Donautal',
     agentParamReplyCompany: 'Welcher Kunde hat geschrieben?',
     agentParamReplyText: 'Was soll in der Antwort stehen?',
-    agentReplyReplyMail: 'Ich öffne die Mail von {{company}}, schreibe eine kurze Antwort und sende sie.',
-    agentSayReplyMailRead: 'Das ist der neueste Thread von {{company}}. Ich antworte gleich hier.',
-    agentSayReplyMailDone: 'Die Antwort an {{name}} ist gesendet, der Thread liegt unter Gesendet.',
+    agentReplyReplyMail:
+      'Ich öffne die Mail von {{company}}, schreibe eine kurze Antwort und sende sie.',
+    agentSayReplyMailRead:
+      'Das ist der neueste Thread von {{company}}. Ich antworte gleich hier.',
+    agentSayReplyMailDone:
+      'Die Antwort an {{name}} ist gesendet, der Thread liegt unter Gesendet.',
     agentCommandPostChannel: 'In einem Kanal schreiben',
     agentExamplePostChannel: 'Schreibe in den Kanal Vertrieb: Angebot ist raus',
     agentParamPostChannel: 'In welchem Kanal?',
     agentParamPostText: 'Was soll die Nachricht sagen?',
     agentReplyPostChannel: 'Ich schreibe „{{text}}“ in #{{channel}}.',
-    agentSayPostChannel: 'Die Nachricht steht in #{{channel}} und ist für alle im Kanal sichtbar.',
+    agentSayPostChannel:
+      'Die Nachricht steht in #{{channel}} und ist für alle im Kanal sichtbar.',
     agentCommandCreateEvent: 'Einen Termin anlegen',
-    agentExampleCreateEvent: 'Lege einen Termin mit Donautal für nächste Woche an',
+    agentExampleCreateEvent:
+      'Lege einen Termin mit Donautal für nächste Woche an',
     agentParamEventGuest: 'Welcher Kunde soll eingeladen werden?',
     agentParamEventDate: 'An welchem Tag?',
     agentParamEventTitle: 'Wie heißt der Termin?',
-    agentReplyCreateEvent: 'Ich lege den Termin für {{day}} um 10:00 Uhr an und zeige ihn im Kalender.',
-    agentSayCreateEvent: 'Der Termin für {{day}} ist angelegt und die Einladung verschickt.',
+    agentReplyCreateEvent:
+      'Ich lege den Termin für {{day}} um 10:00 Uhr an und zeige ihn im Kalender.',
+    agentSayCreateEvent:
+      'Der Termin für {{day}} ist angelegt und die Einladung verschickt.',
     agentCommandAskAi: 'Den KI-Assistenten fragen',
     agentExampleAskAi: 'Lass die KI das Jour-fixe-Protokoll zusammenfassen',
     agentParamAiDocument: 'Zu welchem Dokument?',
     agentParamAiQuestion: 'Was soll der Assistent beantworten?',
     agentReplyAskAi: 'Ich öffne „{{name}}“ und frage den Assistenten dazu.',
-    agentSayAskAi: 'Das ist die Antwort des Assistenten, am Ende mit seiner Quelle.',
+    agentSayAskAi:
+      'Das ist die Antwort des Assistenten, am Ende mit seiner Quelle.',
 
     webmcpUnavailable: {
       one: 'Dieser Browser hat noch kein WebMCP. {{count}} Werkzeug läuft trotzdem im Werkzeug-Inspektor.',
@@ -6916,7 +7089,8 @@ export default {
     webmcpStatusFailed: 'Nicht erledigt',
     webmcpHowToIntro:
       'WebMCP ist ein vorgeschlagener Webstandard: Eine Seite bietet Werkzeuge an, und ein KI-Agent im Browser ruft sie auf, statt sich durch die Oberfläche zu raten. Chrome hat es ab Version 149 und Edge ab Version 150, in einem Origin Trial und hinter einem Flag. Firefox und Safari haben es noch nicht.',
-    webmcpHowToStep1: 'Öffnen Sie in Chrome chrome://flags/#enable-webmcp-testing.',
+    webmcpHowToStep1:
+      'Öffnen Sie in Chrome chrome://flags/#enable-webmcp-testing.',
     webmcpHowToStep2:
       'Stellen Sie das Flag auf „Enabled“ und starten Sie Chrome neu.',
     webmcpHowToStep3:
@@ -6941,8 +7115,10 @@ export default {
       'Guten Tag, ich bin {{name}}, ein KI-Praktikant. Zeigen Sie mir eine Aufgabe einmal, dann wiederhole ich sie. Ich arbeite nur mit den Demo-Daten in diesem Browser.',
     fintaroPhraseLearning:
       'Ich schaue zu. Zeigen Sie mir die Aufgabe einmal, Schritt für Schritt.',
-    fintaroPhraseMyTurn: 'Jetzt bin ich dran: Ich wiederhole, was ich gelernt habe.',
-    fintaroPhraseLearned: 'Gelernt. {{name}} kann diese Aufgabe jetzt wiederholen.',
+    fintaroPhraseMyTurn:
+      'Jetzt bin ich dran: Ich wiederhole, was ich gelernt habe.',
+    fintaroPhraseLearned:
+      'Gelernt. {{name}} kann diese Aufgabe jetzt wiederholen.',
     fintaroPhraseDone:
       'Fertig. Bitte prüfen Sie meine Arbeit: Ich bin eine KI und lerne noch.',
     fintaroPhraseStuck:
@@ -6957,7 +7133,10 @@ export default {
     fintaroTrainLessons: 'Das hat {{name}} gelernt',
     fintaroTrainNone:
       'Noch nichts. Beginnen Sie mit einer kurzen Aufgabe aus drei bis sechs Schritten.',
-    fintaroTrainSteps: { one: '{{count}} Schritt', other: '{{count}} Schritte' },
+    fintaroTrainSteps: {
+      one: '{{count}} Schritt',
+      other: '{{count}} Schritte',
+    },
     fintaroTrainReplay: 'Wiederholen',
     fintaroTrainReplayLabel: '{{name}} „{{lesson}}“ wiederholen lassen',
     fintaroTrainForget: 'Vergessen',
@@ -6975,7 +7154,8 @@ export default {
     fintaroRecorderDone: 'Fertig',
     fintaroRecorderCancel: 'Abbrechen',
     fintaroReplayTitle: 'Wiederholt: {{lesson}}',
-    fintaroReplayIntro: 'Ich wiederhole „{{lesson}}“, so wie Sie es mir gezeigt haben.',
+    fintaroReplayIntro:
+      'Ich wiederhole „{{lesson}}“, so wie Sie es mir gezeigt haben.',
     fintaroReplayClick: 'Ich klicke „{{name}}“.',
     fintaroReplayType: 'Ich tippe: {{text}}',
     fintaroReplayPress: 'Ich drücke {{key}}.',
@@ -7021,7 +7201,8 @@ export default {
       'Unter „{{tab}}“ steht Post von Menschen, die eine Antwort erwarten. Dazwischen liegen Benachrichtigungen, die niemand beantworten muss.',
     fintaroMailShow:
       'Sie legen Routine-Mails ab. Diese hier heißt „{{subject}}“: Sie braucht keine Antwort, also markieren Sie sie als erledigt.',
-    fintaroMailShown: 'Erledigt. Ich habe mir gemerkt, um welche Art Mail es ging.',
+    fintaroMailShown:
+      'Erledigt. Ich habe mir gemerkt, um welche Art Mail es ging.',
     fintaroMailRepeat:
       'Dieselbe Art Mail: „{{subject}}“. Ich markiere sie als erledigt. Kundenpost bleibt unberührt.',
     fintaroMailRecap: {
@@ -7056,7 +7237,8 @@ export default {
     fintaroCommandBooking: 'KI-Praktikant bucht einen Termin',
     fintaroExampleIntroduce: 'Wer sind Sie?',
     fintaroExampleTrain: 'Wie bringe ich Fintaro etwas bei?',
-    fintaroExampleReplay: 'Fintaro, wiederholen Sie, was ich Ihnen gezeigt habe',
+    fintaroExampleReplay:
+      'Fintaro, wiederholen Sie, was ich Ihnen gezeigt habe',
     fintaroExampleOffer: 'Fintaro, schreiben Sie ein Angebot',
     fintaroExampleInbox: 'Fintaro, sortieren Sie mein Postfach',
     fintaroExampleBooking: 'Fintaro, buchen Sie einen Termin',
@@ -7106,8 +7288,7 @@ export default {
     keysShowGoFiles: 'Direkt zu den Dateien.',
     keysShowToggleNavigation:
       'Das blendet die Navigation aus, damit der Inhalt mehr Platz hat.',
-    keysShowToggleNavigationBack:
-      'Dasselbe Kürzel holt die Navigation zurück.',
+    keysShowToggleNavigationBack: 'Dasselbe Kürzel holt die Navigation zurück.',
     keysShowShortcuts: 'Die Liste aller Tastenkürzel ist eine Taste entfernt.',
     keysShowSettings: 'Das öffnet die Einstellungen.',
     keysShowNewPane:
@@ -7152,8 +7333,7 @@ export default {
       'Sehen Sie zu, wie der Agent die wichtigsten Tastenkürzel der App drückt, oder probieren Sie sie selbst aus. Nichts wird aufgezeichnet oder gesendet; Ihr Fortschritt bleibt in diesem Browser.',
     keysPanelShow: 'Tastenkürzel zeigen',
     keysPanelShowHint: 'Der Agent drückt jedes Kürzel und zeigt das Ergebnis.',
-    keysPanelShowTouchHint:
-      'Der Agent zeigt die Tasten und sagt, was sie tun.',
+    keysPanelShowTouchHint: 'Der Agent zeigt die Tasten und sagt, was sie tun.',
     keysPanelPractice: 'Tastenkürzel üben',
     keysPanelPracticeHint: 'Der Agent nennt ein Kürzel, Sie drücken es.',
     keysPanelPracticeTouchHint:
@@ -12321,5 +12501,246 @@ export default {
     once: 'Einmalig',
     onceAt: '{{date}} um {{time}}',
     custom: 'Eigener Zeitplan ({{cron}})',
+  },
+  demoVariants: {
+    panelTitle: 'UI-Kit-Varianten',
+    panelHint: 'Andere Oberflächen auf Macro',
+    panelWarmthunder: 'Warmthunder',
+    panelWarmthunderHint: 'Eine Fensterhülle um Macro, mit Macro als Backend',
+
+    wtTitle: 'Warmthunder',
+    wtRail: 'Systemnavigation',
+    wtShowDesktop: 'Schreibtisch zeigen · Alt D',
+    wtOverview: 'Alle Fenster · Alt O',
+    wtSettings: 'Einstellungen',
+    wtHistory: 'Verlauf',
+    wtAbout: 'Über dieses Kit',
+    wtExit: 'Zurück zu Macro',
+    wtSpaces: 'Arbeitsräume',
+    wtSpaceMacro: 'Macro live',
+    wtSpaceMacroHint: 'Die echte Macro-App in jedem Fenster',
+    wtSpaceBackend: 'Macro als Backend',
+    wtSpaceBackendHint: 'Eigene Ansichten des Kits auf Macro-Daten',
+    wtMetaLocal: 'Demodaten in diesem Browser',
+    wtStage: 'BÜHNE',
+    wtDock: 'Fenster-Dock',
+    wtWorkspace: 'Warmthunder-Schreibtisch',
+
+    wtWindowMail: 'Mail',
+    wtWindowDocuments: 'Dokumente',
+    wtWindowChannels: 'Kanäle',
+    wtWindowTasks: 'Aufgaben',
+    wtWindowCalendar: 'Kalender',
+    wtWindowBoard: 'Aufgabenboard',
+    wtWindowNotes: 'Notizen',
+    wtWindowAgenda: 'Agenda',
+    wtMoodMail: 'Ihr Posteingang',
+    wtMoodDocuments: 'Dateien und Dokumente',
+    wtMoodChannels: 'Gespräche im Team',
+    wtMoodTasks: 'Alles, was zu tun ist',
+    wtMoodCalendar: 'Ihre Woche',
+    wtMoodBoard: 'Aufgaben, hier abgehakt',
+    wtMoodNotes: 'Notizen, in Macro gespeichert',
+    wtMoodAgenda: 'Die nächsten sieben Tage',
+    wtKindLive: 'MACRO LIVE',
+    wtKindNative: 'MACRO-DATEN',
+
+    wtWallAlpine: 'Alpen',
+    wtWallCoast: 'Küste',
+    wtWallDune: 'Düne',
+    wtWallAurora: 'Polarlicht',
+    wtWallNight: 'Nacht',
+    wtWallCloud: 'Wolke',
+    wtMotionSilk: 'Seide',
+    wtMotionSpring: 'Feder',
+    wtMotionPrecise: 'Präzise',
+    wtMotionSilkHint: 'Ruhig und weich',
+    wtMotionSpringHint: 'Ein wenig Schwung',
+    wtMotionPreciseHint: 'Kurz und direkt',
+
+    wtInfoTitle: 'Echtes Macro in jedem Fenster.',
+    wtInfoBodyMacro:
+      'Jedes Fenster hier ist die Macro-App selbst. Ändern Sie etwas in einem, folgen die anderen.',
+    wtInfoBodyBackend:
+      'Diese Fenster sind eigene Ansichten des Kits. Sie lesen und schreiben über die API von Macro.',
+    wtInfoSwitchBackend: 'Macro als Backend ansehen',
+    wtInfoSwitchMacro: 'Macro live ansehen',
+    wtPanelBetween: 'Fenster von Warmthunder. Daten von Macro.',
+    wtStageCard: 'IHRE BÜHNE',
+    wtReady: 'BEREIT',
+    wtArrangement: 'Fensteranordnung',
+    wtModeStage: 'Fokus',
+    wtModeDuo: 'Duo',
+    wtModeFree: 'Frei',
+    wtActionNext: 'Fenster wechseln',
+    wtActionOverview: 'Alles überblicken',
+    wtActionMaximize: 'Raum einnehmen',
+    wtActionRestore: 'Raum zurückgeben',
+    wtActionWallpaper: 'Stimmung wechseln',
+
+    wtStatusStage: 'Die Bühne gehört Ihnen.',
+    wtStatusDuo: 'Zwei Fenster nebeneinander.',
+    wtStatusFree: 'Legen Sie Fenster, wohin Sie möchten.',
+    wtStatusMax: '{{name}} nimmt den Raum ein.',
+    wtStatusHint: 'Befehle',
+    wtCommandPlaceholder: 'Fenster, Layout oder Stimmung …',
+    wtCommandLabel: 'Fensterbefehl, zum Beispiel Übersicht, Duo oder Mail',
+    wtCommandRun: 'Befehl ausführen',
+    wtPaletteOpen: 'Befehlspalette öffnen',
+    wtPaletteLabel: 'Befehlspalette',
+    wtPaletteSearch: 'Wohin soll es gehen?',
+    wtPaletteEmpty: 'Kein Befehl passt.',
+    wtPaletteClose: 'Befehlspalette schließen',
+    wtPaletteChoose: 'wählen',
+    wtPaletteRun: 'ausführen',
+    wtPaletteLocal: 'LOKALE FENSTERBEFEHLE · KEINE KI',
+    wtPaletteWindows: 'FENSTER',
+    wtPaletteCommands: 'BEFEHLE',
+
+    wtOverviewTitle: 'Alles im Blick.',
+    wtOverviewBody: 'Ein Fenster wählen. Der Rest tritt zurück.',
+    wtOverviewExit: 'Zurück zur Bühne',
+    wtDesktopKicker: 'IHR RAUM. IHR RHYTHMUS.',
+    wtDesktopTitleTop: 'Mehr Raum.',
+    wtDesktopTitleBottom: 'Weniger Reibung.',
+    wtDesktopRestore: 'Fenster zurückholen',
+    wtCaption: 'UI-KIT-VARIANTE',
+    wtCaptionTail: 'MACRO DARUNTER.',
+    wtStageInfo: {
+      one: '{{count}} Fenster · {{space}}',
+      other: '{{count}} Fenster · {{space}}',
+    },
+    wtStagePrev: 'Vorherige Fenster',
+    wtStageNext: 'Weitere Fenster',
+    wtWindowMinimize: 'Minimieren',
+    wtWindowMaximize: 'Maximieren',
+    wtWindowRestore: 'Wiederherstellen',
+    wtWindowClose: 'Schließen',
+    wtWindowOpening: '{{name}} wird geöffnet …',
+    wtWindowStaged: 'Holt {{name}} nach vorn',
+    wtWindowResize: 'Größe ändern',
+
+    wtToastMode: 'Layout: {{mode}}',
+    wtToastWallpaper: 'Stimmung: {{name}}',
+    wtToastClosed: '{{name}} geschlossen',
+    wtToastReopened: '{{name}} ist zurück',
+    wtToastUndo: 'Rückgängig gemacht',
+    wtToastRedo: 'Wiederholt',
+    wtToastNothingUndo: 'Nichts rückgängig zu machen',
+    wtToastNothingRedo: 'Nichts zu wiederholen',
+    wtToastNoMatch: 'Kein Befehl für „{{query}}“',
+    wtToastSpace: 'Arbeitsraum: {{name}}',
+    wtToastReset: 'Warmthunder zurückgesetzt',
+
+    wtCmdOverview: 'Übersicht',
+    wtCmdDesktop: 'Schreibtisch zeigen',
+    wtCmdStage: 'Fokus-Layout',
+    wtCmdDuo: 'Duo-Layout',
+    wtCmdFree: 'Freies Layout',
+    wtCmdMaximize: 'Fenster maximieren',
+    wtCmdNext: 'Nächstes Fenster',
+    wtCmdWallpaper: 'Nächste Stimmung',
+    wtCmdTheme: 'Hell und dunkel wechseln',
+    wtCmdSettings: 'Einstellungen öffnen',
+    wtCmdHistory: 'Verlauf öffnen',
+    wtCmdUndo: 'Rückgängig',
+    wtCmdRedo: 'Wiederholen',
+    wtCmdSpace: 'Zu {{name}} wechseln',
+    wtCmdOpen: '{{name}} öffnen',
+    wtCmdExit: 'Zurück zu Macro',
+
+    wtHistoryTitle: 'Ihr Verlauf',
+    wtHistoryTag: 'DIESE SITZUNG',
+    wtHistoryClose: 'Verlauf schließen',
+    wtHistoryEmpty: 'Noch ist nichts passiert.',
+    wtUndo: 'Rückgängig',
+    wtRedo: 'Wiederholen',
+    wtLogLayout: 'Layout geändert',
+    wtLogFocus: 'Fenster im Fokus',
+    wtLogClose: 'Fenster geschlossen',
+    wtLogMinimize: 'Fenster minimiert',
+    wtLogMaximize: 'Fenster maximiert',
+    wtLogRestore: 'Fenster wiederhergestellt',
+    wtLogMove: 'Fenster verschoben',
+    wtLogResize: 'Fenstergröße geändert',
+    wtLogSnap: 'Fenster angedockt',
+    wtLogWallpaper: 'Stimmung geändert',
+    wtLogSpace: 'Arbeitsraum gewechselt',
+    wtLogDesktop: 'Schreibtisch',
+    wtLogSettings: 'Einstellungen geändert',
+    wtLogReset: 'Zurückgesetzt',
+
+    wtSettingsTag: 'IHR WARMTHUNDER',
+    wtSettingsClose: 'Einstellungen schließen',
+    wtSettingsSections: 'Bereiche der Einstellungen',
+    wtSectionAppearance: 'Erscheinungsbild',
+    wtSectionMotion: 'Bewegung',
+    wtSectionWindows: 'Fenster',
+    wtSectionAbout: 'Über',
+    wtAppearanceKicker: 'LOOK',
+    wtAppearanceTitle: 'Licht, Farbe, Stimmung.',
+    wtAppearanceBody:
+      'Die Hülle ändert sich; was die Fenster zeigen, bleibt Macro.',
+    wtThemeLight: 'Hell',
+    wtThemeDark: 'Dunkel',
+    wtThemeAuto: 'Automatisch',
+    wtAccent: 'Akzent',
+    wtAccentChoice: 'Akzent {{index}}',
+    wtWallpaper: 'Hintergrund dieses Arbeitsraums',
+    wtWallpaperBlur: 'Unschärfe des Hintergrunds',
+    wtWallpaperBlurHint: 'Wie weich die Landschaft hinter den Fenstern ist',
+    wtMotionKicker: 'BEWEGUNG',
+    wtMotionTitle: 'Wie Fenster sich bewegen.',
+    wtMotionBody: 'Jeder Layoutwechsel ist eine Bewegung, nie ein Sprung.',
+    wtReducedMotion: 'Bewegung reduzieren',
+    wtReducedMotionHint: 'Fenster wechseln den Platz, ohne sich zu bewegen',
+    wtWindowsKicker: 'FENSTER',
+    wtWindowsTitle: 'Raum zwischen den Dingen.',
+    wtWindowsBody: 'Abstände, Ecken und die Bühne.',
+    wtGap: 'Abstand',
+    wtGapHint: 'Raum zwischen Fenstern nebeneinander',
+    wtRadius: 'Eckenradius',
+    wtRadiusHint: 'Wie rund die Fenster sind',
+    wtStageLabels: 'Namen auf der Bühne',
+    wtStageLabelsHint: 'Zeigt über jedem wartenden Fenster seinen Namen',
+    wtDockMagnify: 'Dock vergrößern',
+    wtDockMagnifyHint: 'Symbole wachsen unter dem Zeiger',
+    wtReset: 'Warmthunder zurücksetzen',
+    wtAboutKicker: 'ÜBER',
+    wtAboutTitle: 'Eine Hülle, darunter Macro.',
+    wtAboutBody:
+      'Warmthunder zeigt zwei Wege, auf Macro aufzubauen. Im ersten Arbeitsraum ist jedes Fenster die Macro-App selbst. Im zweiten zeichnet das Kit eigene Ansichten und nutzt Macro als Backend. Beide arbeiten auf denselben Daten: Haken Sie hier eine Aufgabe ab, zeigt Macro es sofort.',
+    wtAboutOffline:
+      'Alles läuft in diesem Browser mit Demodaten. Nichts wird von anderswo geladen.',
+    wtShortcuts: 'Tastenkürzel',
+    wtShortcutPalette: 'Befehlspalette',
+    wtShortcutWindow: 'Fenster nach Nummer',
+    wtShortcutOverview: 'Übersicht',
+    wtShortcutDesktop: 'Schreibtisch',
+    wtShortcutUndo: 'Rückgängig',
+    wtShortcutRedo: 'Wiederholen',
+    wtShortcutEscape: 'Schließen, Übersicht verlassen',
+
+    wtLoading: 'Wird aus Macro geladen …',
+    wtLoadError: 'Macro hat nicht geantwortet.',
+    wtRetry: 'Erneut versuchen',
+    wtViaApi: 'Gelesen und geschrieben über die API von Macro',
+    wtBoardOpen: 'Offen',
+    wtBoardDone: 'Erledigt',
+    wtBoardEmpty: 'Hier ist nichts.',
+    wtBoardMarkDone: '„{{name}}“ als erledigt markieren',
+    wtBoardReopen: '„{{name}}“ wieder öffnen',
+    wtBoardCount: { one: '{{count}} Aufgabe', other: '{{count}} Aufgaben' },
+    wtNotesNew: 'Neue Notiz',
+    wtNotesTitle: 'Titel',
+    wtNotesBody: 'Etwas schreiben …',
+    wtNotesCreate: 'In Macro speichern',
+    wtNotesCreated: 'In Macro gespeichert',
+    wtNotesEmpty: 'Noch keine Notizen.',
+    wtNotesUntitled: 'Ohne Titel',
+    wtAgendaEmpty: 'Nichts geplant.',
+    wtAgendaAllDay: 'Ganztägig',
+    wtAgendaToday: 'Heute',
+    wtWriteFailed: 'Macro hat die Änderung nicht übernommen.',
   },
 } satisfies PartialDictionary;
