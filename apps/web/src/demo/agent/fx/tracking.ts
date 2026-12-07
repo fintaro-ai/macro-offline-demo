@@ -29,6 +29,7 @@ import {
   type Measured,
   measuredBox,
   tightTarget,
+  typesInto,
   typingTarget,
 } from './tighten';
 
@@ -67,6 +68,11 @@ export type FxLayout = {
   label: Size | undefined;
   /** The callout's size, once it is drawn. */
   callout: Size | undefined;
+  /**
+   * What the callout may never lie on, measured only while it shows: the
+   * caption bar where it is, the agent's controls and the phone's dock.
+   */
+  calloutBlocked: Box[];
   /** How far the caption bar keeps from its side of the window. */
   captionInset: number;
   resting: boolean;
@@ -193,6 +199,7 @@ export function createFxTracking(sources: TrackingSources): FxLayout {
     captionSide: 'bottom',
     label: undefined,
     callout: undefined,
+    calloutBlocked: [],
     captionInset: WINDOW_EDGE,
     resting: false,
   });
@@ -260,7 +267,9 @@ export function createFxTracking(sources: TrackingSources): FxLayout {
     if (focused) lastWorked = focused;
     const typing = sources.typing();
     let focus: Box | undefined;
-    if (focused && typing) {
+    // An editor the agent holds is marked like one it types into, also
+    // while its callout is read before the first key.
+    if (focused && (typing || typesInto(focused))) {
       focus = measuredBox(typingTarget(focused, viewport));
     } else if (focused) {
       const intent = sources.intent();
@@ -361,6 +370,25 @@ export function createFxTracking(sources: TrackingSources): FxLayout {
         homeFreeSince !== undefined && now - homeFreeSince >= CAPTION_RETURN_MS;
       side = captionSide(side, zones, avoid, homeSettled);
     }
+    // What the callout keeps off; the dock is looked up only while it shows.
+    const blocked: Box[] = [];
+    if (callout && !finished) {
+      if (controls) blocked.push(controls);
+      if (caption) {
+        const inset = captionInset ?? insets[side];
+        const at = { top: inset, bottom: inset };
+        blocked.push(captionZones(caption, viewport, at)[side]);
+      }
+      const chrome = bottomChromeHeight(viewport);
+      if (chrome > 0) {
+        blocked.push({
+          left: 0,
+          top: viewport.height - chrome,
+          width: viewport.width,
+          height: chrome,
+        });
+      }
+    }
 
     // Writes.
     if (focused !== lastFocused) {
@@ -388,6 +416,14 @@ export function createFxTracking(sources: TrackingSources): FxLayout {
       callout?.height !== layout.callout?.height
     ) {
       setLayout('callout', callout);
+    }
+    if (
+      blocked.length !== layout.calloutBlocked.length ||
+      blocked.some(
+        (box, index) => !sameOptionalBox(box, layout.calloutBlocked[index])
+      )
+    ) {
+      setLayout('calloutBlocked', blocked);
     }
     setLayout({
       captionSide: side,

@@ -196,6 +196,40 @@ describe('calloutPlacement', () => {
     expect(place?.side).not.toBe('below');
   });
 
+  it('never lies on the caption bar, the controls or the phone dock', () => {
+    // A row low in a phone window: below it lie the caption bar and the dock.
+    const cutout = cutoutBox(
+      { left: 16, top: 560, width: 300, height: 40 },
+      PHONE
+    );
+    const caption = { left: 20, top: 610, width: 350, height: 44 };
+    const dock = { left: 0, top: 712, width: PHONE.width, height: 132 };
+    const free = calloutPlacement(cutout, CALLOUT, PHONE, []);
+    expect(free?.side).toBe('below');
+
+    const place = calloutPlacement(cutout, CALLOUT, PHONE, [], [caption, dock]);
+    expect(place?.side).toBe('above');
+    if (!place) return;
+    const box = { left: place.left, top: place.top, ...CALLOUT };
+    expect(overlapArea(box, caption)).toBe(0);
+    expect(overlapArea(box, dock)).toBe(0);
+    expect(overlapArea(box, cutout)).toBe(0);
+  });
+
+  it('stays away rather than lie on the caption bar', () => {
+    const cutout = cutoutBox(BUTTON, DESKTOP);
+    const everywhere = { left: 0, top: 0, ...DESKTOP };
+    const around = [
+      { ...everywhere, height: cutout.top },
+      { ...everywhere, top: cutout.top + cutout.height },
+      { ...everywhere, width: cutout.left },
+      { ...everywhere, left: cutout.left + cutout.width },
+    ];
+    expect(
+      calloutPlacement(cutout, CALLOUT, DESKTOP, [], around)
+    ).toBeUndefined();
+  });
+
   it('stays away when no side has room rather than covering the target', () => {
     const cutout = cutoutBox(
       { left: 0, top: 0, width: 390, height: 844 },

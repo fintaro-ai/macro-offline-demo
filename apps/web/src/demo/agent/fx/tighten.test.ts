@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { measuredBox, tightTarget, typingTarget } from './tighten';
+import { measuredBox, tightTarget, typesInto, typingTarget } from './tighten';
 
 const VIEWPORT = { width: 1440, height: 900 };
 
@@ -119,6 +119,48 @@ describe('typingTarget', () => {
 
     const tight = typingTarget(editor, VIEWPORT);
     expect(measuredBox(tight)).toEqual(rangeBox);
+  });
+
+  it('marks an editor the agent holds by its paragraph before the first key', () => {
+    const editor = document.createElement('div');
+    editor.contentEditable = 'true';
+    editor.tabIndex = 0;
+    const line = document.createElement('p');
+    line.textContent = 'Agenda for Thursday';
+    editor.append(line);
+    document.body.append(editor);
+    Object.defineProperty(editor, 'isContentEditable', { value: true });
+    place(editor, { left: 280, top: 80, width: 900, height: 760 });
+    place(line, { left: 300, top: 100, width: 860, height: 24 });
+    rangeBox = { left: 300, top: 102, width: 170, height: 20 };
+
+    // Not yet held: the spotlight leaves the large editor to the ring.
+    expect(typesInto(editor)).toBe(false);
+
+    editor.focus();
+    const text = line.firstChild;
+    if (!text) throw new Error('no text');
+    getSelection()?.collapse(text, 6);
+
+    // Held, typing not started: already narrowed to the caret's paragraph.
+    expect(typesInto(editor)).toBe(true);
+    expect(measuredBox(typingTarget(editor, VIEWPORT))).toEqual(rangeBox);
+  });
+
+  it('does not treat a held plain field or a pane around the editor as typed into', () => {
+    const input = document.createElement('input');
+    document.body.append(input);
+    input.focus();
+    expect(typesInto(input)).toBe(false);
+
+    const pane = document.createElement('section');
+    const editor = document.createElement('div');
+    editor.tabIndex = 0;
+    Object.defineProperty(editor, 'isContentEditable', { value: true });
+    pane.append(editor);
+    document.body.append(pane);
+    editor.focus();
+    expect(typesInto(pane)).toBe(false);
   });
 
   it('marks a plain field whole', () => {

@@ -161,7 +161,9 @@ export function AgentFx() {
   });
 
   // The step's callout: beside the cut-out, clear of the verb, the cursor
-  // and the bubble, and only while the agent itself works.
+  // and the bubble, never on the caption bar, the controls or the phone's
+  // dock, and only while the agent itself works. It yields to the caption
+  // bar rather than moving it, so the narration does not jump per step.
   const calloutText = () => (spotlit() ? stage.callout : undefined);
   const calloutPlace = createMemo(() => {
     const around = cutout();
@@ -178,7 +180,13 @@ export function AgentFx() {
       ...(layout.bubble ? [layout.bubble] : []),
       ...(label && layout.label ? [{ ...layout.label, ...label }] : []),
     ];
-    return calloutPlacement(around, layout.callout, layout.viewport, keepClear);
+    return calloutPlacement(
+      around,
+      layout.callout,
+      layout.viewport,
+      keepClear,
+      layout.calloutBlocked
+    );
   });
 
   const scene = () => agent.state.scenes[run()?.sceneIndex ?? 0];

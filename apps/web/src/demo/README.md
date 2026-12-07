@@ -747,15 +747,18 @@ entry point must do the same or check `DEMO_TOOLS`.
   `highlight(target)` from `fx/steps.ts` where a result shows.
   Spotlight and result pulse hug the smallest meaningful element
   (`fx/tighten.ts`): the control a press reaches, a row, a short line's text,
-  the paragraph or selection being typed into. What is still larger than 12%
+  the paragraph or selection being typed into, already while a `type` step's
+  callout is read before the first key (`typesInto`). What is still larger than 12%
   of the window or 40% of its height gets a small ring at the cursor instead
   (`focusMark` in `fx/geometry.ts`). Key steps of the main chapters carry a
   callout: a `moveTo`, `click`, `type` or `press` with `callout` (or one put
   on a shared builder's step by label with `explainSteps` from
   `core/script.ts`) shows a tooltip-styled bubble beside its element, one
   short line of what and why (`agent.demo.agentCallout*`), placed where it
-  covers neither the element, the cursor nor the action label
-  (`calloutPlacement`) and never taking a click; the agent waits until it
+  covers neither the element, the cursor nor the action label, and never
+  lies on the caption bar, the agent's controls or the phone's dock (it
+  yields to them and stays away when no side is free; `calloutPlacement`),
+  never taking a click; the agent waits until it
   can be read, at the run's speed (`fx/callout-timing.ts`). The layer only
   reads `agent.stage.state`, the run snapshot and those cues; it animates
   `transform` and `opacity` only, and with `prefers-reduced-motion` every

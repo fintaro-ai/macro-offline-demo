@@ -280,14 +280,17 @@ export type CalloutPlacement = { left: number; top: number; side: CalloutSide };
  * fit, the one that covers least of what must stay readable (the verb
  * label, the cursor and its name tag, the bubble). A bubble beside the
  * target lines up with its top edge, one above or below it with its leading
- * edge, sliding along it to stay in the window. Undefined when no side has
- * room: the callout then stays away rather than covering the target.
+ * edge, sliding along it to stay in the window. `blocked` is what it may
+ * never lie on, like the target: the caption bar, the agent's controls and
+ * the phone's dock. Undefined when no side has room: the callout then stays
+ * away rather than covering the target or them.
  */
 export function calloutPlacement(
   cutout: Box,
   callout: Size,
   viewport: Size,
-  avoid: readonly Box[]
+  avoid: readonly Box[],
+  blocked: readonly Box[] = []
 ): CalloutPlacement | undefined {
   const along = (left: number) =>
     clamp(left, WINDOW_EDGE, viewport.width - WINDOW_EDGE - callout.width);
@@ -323,7 +326,8 @@ export function calloutPlacement(
       place.top >= WINDOW_EDGE &&
       right(box) <= viewport.width - WINDOW_EDGE &&
       bottom(box) <= viewport.height - WINDOW_EDGE &&
-      overlapArea(box, cutout) === 0
+      overlapArea(box, cutout) === 0 &&
+      coveredArea(box, blocked) === 0
     );
   };
 

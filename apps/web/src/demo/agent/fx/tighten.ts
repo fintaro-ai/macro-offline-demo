@@ -176,6 +176,20 @@ export function tightTarget(
 }
 
 /**
+ * Whether `element` is the editor the page's focus is in. The agent marks
+ * it as it marks typing (`typingTarget`) from the moment it holds it, so a
+ * callout read before the first key already sits beside the paragraph
+ * rather than a ring that jumps there once typing starts.
+ */
+export function typesInto(element: Element): boolean {
+  return (
+    element === document.activeElement &&
+    element instanceof HTMLElement &&
+    element.isContentEditable === true
+  );
+}
+
+/**
  * What the spotlight marks while the agent types into `field`: the selected
  * text when there is a selection in it, else the paragraph (or list item,
  * heading, cell) the caret is in, else the field.
