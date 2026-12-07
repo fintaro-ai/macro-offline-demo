@@ -1,0 +1,81 @@
+import { SIDEBAR_NEXT_NAV_ITEMS } from '@components/app/sidebar-next/nav-items';
+import {
+  defaultSingleSidebarPins,
+  normalizePins,
+} from '@components/app/sidebar-next/single-sidebar-pins';
+import { defaultSidebarPrefs } from '@components/app/sidebar-next/use-sidebar-prefs';
+import { describe, expect, it } from 'vitest';
+import { DEMO_NAV_ORDER, inDemoNavOrder } from './nav-order';
+
+describe('DEMO_NAV_ORDER', () => {
+  it('lists every product of the sidebar catalog once', () => {
+    const products = SIDEBAR_NEXT_NAV_ITEMS.map((item) => item.id).filter(
+      // Demo-only entries (studio, OpenUI) are not products.
+      (id) => id !== 'branding-studio' && id !== 'openui-preview'
+    );
+    expect(new Set(DEMO_NAV_ORDER).size).toBe(DEMO_NAV_ORDER.length);
+    expect([...DEMO_NAV_ORDER].sort()).toEqual([...products].sort());
+  });
+});
+
+describe('inDemoNavOrder', () => {
+  it('sorts known ids by the demo order and keeps others after them', () => {
+    expect(
+      inDemoNavOrder(['tasks', 'unknown', 'mail', 'home', 'other'])
+    ).toEqual(['home', 'mail', 'tasks', 'unknown', 'other']);
+  });
+});
+
+describe('defaultSingleSidebarPins', () => {
+  it('pins every product in demo order in demo builds', () => {
+    const pins = defaultSingleSidebarPins({ demoMode: true, demoTools: false });
+    expect(pins).toEqual(DEMO_NAV_ORDER);
+    // Every default pin survives normalization against the catalog.
+    expect(normalizePins(pins)).toEqual(pins);
+  });
+
+  it('puts the Branding Studio after Home with demo tools', () => {
+    const pins = defaultSingleSidebarPins({ demoMode: true, demoTools: true });
+    expect(pins.slice(0, 3)).toEqual([
+      'home',
+      'branding-studio',
+      'notifications',
+    ]);
+    expect(pins).toHaveLength(DEMO_NAV_ORDER.length + 1);
+  });
+
+  it('keeps the product defaults outside demo builds', () => {
+    expect(
+      defaultSingleSidebarPins({ demoMode: false, demoTools: false })
+    ).toEqual(['mail', 'calendar', 'tasks', 'documents']);
+  });
+});
+
+describe('defaultSidebarPrefs', () => {
+  it('shows every rail item in demo order in demo builds', () => {
+    const prefs = defaultSidebarPrefs(true, []);
+    expect([...prefs.hidden]).toEqual([]);
+    expect(prefs.order).toEqual(DEMO_NAV_ORDER);
+  });
+
+  it('keeps demo tool entries right after Home', () => {
+    const prefs = defaultSidebarPrefs(true, ['branding-studio']);
+    expect(prefs.order.slice(0, 3)).toEqual([
+      'home',
+      'branding-studio',
+      'notifications',
+    ]);
+  });
+
+  it('keeps the product defaults outside demo builds', () => {
+    const prefs = defaultSidebarPrefs(false, []);
+    expect([...prefs.hidden]).toEqual([
+      'calls',
+      'reviews',
+      'booking-links',
+      'activity',
+      'contracts',
+    ]);
+    expect(prefs.order).toEqual([]);
+  });
+});

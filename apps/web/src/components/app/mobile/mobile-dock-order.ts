@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { inDemoNavOrder } from '@app/demo/nav-order';
 import { makePersistedState } from '@app/lib/persistence';
 import { createUserScopedStorage } from '@core/util/userScopedStorage';
 import { createSignal } from 'solid-js';
@@ -17,8 +19,10 @@ export function normalizeDockOrder(
 
 export function createMobileDockOrder(
   userId: string | undefined,
-  defaults: readonly string[]
+  catalog: readonly string[]
 ) {
+  // Demo builds start in the sidebar's grouped product order.
+  const defaults = DEMO_MODE ? inDemoNavOrder(catalog) : catalog;
   const [order, setOrder] = makePersistedState(createSignal([...defaults]), {
     storages: {
       restore: () => {

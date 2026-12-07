@@ -1,3 +1,8 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { DEMO_NAV_ORDER } from '@app/demo/nav-order';
+import { OPENUI_PREVIEW_ID } from '@app/demo/openui/route';
+import { BRANDING_STUDIO_VIEW_ID } from '@app/demo/studio/ui/route-path';
+import { DEMO_TOOLS } from '@app/demo/tools';
 import { createAssertedContextProvider } from '@core/context/createContext';
 import { createSignal, onMount } from 'solid-js';
 
@@ -26,7 +31,24 @@ type StoredPrefs = {
   order?: string[];
 };
 
-function defaultPrefs(): SidebarPrefs {
+/** Demo-only rail entries (`?demo-tools`), kept right after Home. */
+const DEMO_TOOL_NAV_IDS: readonly string[] =
+  DEMO_MODE && DEMO_TOOLS ? [BRANDING_STUDIO_VIEW_ID, OPENUI_PREVIEW_ID] : [];
+
+/**
+ * The rail before anyone customizes it. Demo builds show every product in
+ * the demo's grouped order (`DEMO_NAV_ORDER`); overflow still goes to More.
+ */
+export function defaultSidebarPrefs(
+  demoMode = DEMO_MODE,
+  demoToolIds = DEMO_TOOL_NAV_IDS
+): SidebarPrefs {
+  if (demoMode) {
+    return {
+      hidden: new Set(),
+      order: [...new Set(['home', ...demoToolIds, ...DEMO_NAV_ORDER])],
+    };
+  }
   return {
     hidden: new Set(DEFAULT_HIDDEN_IDS),
     order: [],
@@ -73,7 +95,7 @@ function loadPrefs(): SidebarPrefs {
   } catch {
     // Ignore parse errors
   }
-  return defaultPrefs();
+  return defaultSidebarPrefs();
 }
 
 function savePrefs(prefs: SidebarPrefs): void {
@@ -91,7 +113,7 @@ function savePrefs(prefs: SidebarPrefs): void {
 
 export const [SidebarPrefsProvider, useSidebarPrefs] =
   createAssertedContextProvider('SidebarPrefs', () => {
-    const [prefs, setPrefs] = createSignal<SidebarPrefs>(defaultPrefs());
+    const [prefs, setPrefs] = createSignal<SidebarPrefs>(defaultSidebarPrefs());
     onMount(() => setPrefs(loadPrefs()));
 
     function updatePrefs(
