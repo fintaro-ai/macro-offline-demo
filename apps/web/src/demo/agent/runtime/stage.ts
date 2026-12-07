@@ -25,6 +25,11 @@ export type StageState = {
   bubble: string | undefined;
   /** A short remark under the narration, e.g. a skipped step. */
   note: string | undefined;
+  /**
+   * One short line beside the element the agent acts on: what it does there
+   * and why (`fx/callout.tsx`). Set by a step that carries one.
+   */
+  callout: string | undefined;
   /** The element the cursor works on or points at, in window coordinates. */
   focus: FocusRect | undefined;
   /** Characters are being typed. */
@@ -75,6 +80,8 @@ export type Stage = {
   hold: (down: boolean) => void;
   say: (text: string | undefined) => void;
   note: (text: string | undefined) => void;
+  /** Shows the step's callout beside its target; undefined takes it away. */
+  explain: (text: string | undefined) => void;
   /** Marks what the cursor works on; undefined once it is done there. */
   focus: (element: Element | undefined, intent?: FocusIntent) => void;
   /** The element `state.focus` was measured on, for effects that follow it. */
@@ -131,6 +138,7 @@ export function createStage(): Stage {
     presses: 0,
     bubble: undefined,
     note: undefined,
+    callout: undefined,
     focus: undefined,
     typing: false,
     intent: 'point',
@@ -265,6 +273,7 @@ export function createStage(): Stage {
         visible: false,
         bubble: undefined,
         note: undefined,
+        callout: undefined,
         focus: undefined,
         typing: false,
         moving: false,
@@ -290,6 +299,7 @@ export function createStage(): Stage {
       setState({ bubble: text, note: undefined });
     },
     note: (text) => setState('note', text),
+    explain: (text) => setState('callout', text),
     focus: (element, intent = 'point') => {
       focused = element;
       const rect = element?.getBoundingClientRect();

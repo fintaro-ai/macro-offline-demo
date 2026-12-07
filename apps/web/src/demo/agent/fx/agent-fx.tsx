@@ -12,12 +12,18 @@ import {
 } from 'solid-js';
 import { watchTakeover } from '../runtime/takeover';
 import { useLiveAgent } from '../ui/context';
+import { Callout } from './callout';
 import { CaptionBar } from './caption-bar';
 import { ChapterCardView } from './chapter-card';
 import { fxCues } from './cues';
 import { CursorFx } from './cursor-fx';
 import { foldSummary, fxDock, openSummary } from './dock';
-import { cutoutBox, fillsWindow, labelPlacement } from './geometry';
+import {
+  calloutPlacement,
+  focusCutout,
+  focusMark,
+  labelPlacement,
+} from './geometry';
 import { KeysView } from './keys-view';
 import { Gain, ResultPulse, Spotlight } from './spotlight';
 import { finishedSummary, summaryHoldMs } from './summary';
@@ -42,6 +48,7 @@ export function AgentFx() {
   const [root, setRoot] = createSignal<HTMLElement>();
   const [caption, setCaption] = createSignal<HTMLElement>();
   const [label, setLabel] = createSignal<HTMLElement>();
+  const [calloutRef, setCalloutRef] = createSignal<HTMLElement>();
 
   // When the cursor last moved: read by the frame loop, never rendered.
   let movedAt = performance.now();
@@ -89,6 +96,8 @@ export function AgentFx() {
     layer: () => root()?.parentElement ?? undefined,
     caption,
     label,
+    callout: calloutRef,
+    intent: () => stage.intent,
     bubbleHidden: () => bubbleHidden(),
     focused: () => (stage.focus ? agent.stage.focused() : undefined),
     result: () => fxCues.result?.element,
@@ -102,12 +111,25 @@ export function AgentFx() {
   // screen (pause, takeover) and while a card covers it.
   const spotlit = () =>
     running() && stage.visible && stage.focus !== undefined && !fxCues.card;
+  // Where the work is on a target too large to frame: the caret while
+  // typing, else the cursor (`focusMark` checks that it is on the target).
+  const anchor = () =>
+    layout.caret
+      ? { x: layout.caret.left, y: layout.caret.top + layout.caret.height / 2 }
+      : { x: stage.x, y: stage.y };
   const cutout = createMemo(() => {
     if (!spotlit() || !layout.focus) return undefined;
-    return cutoutBox(layout.focus, layout.viewport);
+    return focusCutout(layout.focus, layout.viewport, anchor());
   });
-  const dim = () =>
-    layout.focus !== undefined && !fillsWindow(layout.focus, layout.viewport);
+  // A ring stands for a large target: dimming all but a dot says nothing.
+  const dim = () => cutout()?.ring === false;
+  const resultMark = createMemo(() => {
+    if (!layout.result) return undefined;
+    return focusMark(layout.result, layout.viewport, {
+      x: stage.x,
+      y: stage.y,
+    });
+  });
   // Read again whenever the agent turns to another element.
   const traits = createMemo(
     on(
@@ -136,6 +158,27 @@ export function AgentFx() {
     };
     const keepClear = layout.bubble ? [cursor, layout.bubble] : [cursor];
     return labelPlacement(around, layout.label, layout.viewport, keepClear);
+  });
+
+  // The step's callout: beside the cut-out, clear of the verb, the cursor
+  // and the bubble, and only while the agent itself works.
+  const calloutText = () => (spotlit() ? stage.callout : undefined);
+  const calloutPlace = createMemo(() => {
+    const around = cutout();
+    if (!around || !calloutText() || !layout.callout) return undefined;
+
+    const cursor = {
+      ...CURSOR_FOOTPRINT,
+      left: stage.x + CURSOR_FOOTPRINT.left,
+      top: stage.y + CURSOR_FOOTPRINT.top,
+    };
+    const label = labelPlace();
+    const keepClear = [
+      cursor,
+      ...(layout.bubble ? [layout.bubble] : []),
+      ...(label && layout.label ? [{ ...layout.label, ...label }] : []),
+    ];
+    return calloutPlacement(around, layout.callout, layout.viewport, keepClear);
   });
 
   const scene = () => agent.state.scenes[run()?.sceneIndex ?? 0];
@@ -179,7 +222,12 @@ export function AgentFx() {
         label={labelPlace()}
         labelRef={setLabel}
       />
-      <ResultPulse id={fxCues.result?.id} box={layout.result} />
+      <Callout
+        text={calloutText()}
+        place={calloutPlace()}
+        ref={setCalloutRef}
+      />
+      <ResultPulse id={fxCues.result?.id} box={resultMark()} />
       <Gain
         id={fxCues.gain?.id}
         amount={fxCues.gain?.amount ?? 0}

@@ -16,14 +16,21 @@ import {
   captionSide,
   captionZones,
   coveredArea,
-  cutoutBox,
   dockSide,
   dockZones,
+  focusCutout,
   type Obstacle,
+  type Point,
   type Size,
   sameBox,
 } from './geometry';
 import { bottomChromeHeight, obstaclesIn } from './keep-clear';
+import {
+  type Measured,
+  measuredBox,
+  tightTarget,
+  typingTarget,
+} from './tighten';
 
 /** The cursor counts as resting once it has not moved for this long. */
 const REST_AFTER_MS = 70;
@@ -44,6 +51,10 @@ export type FxLayout = {
   viewport: Size;
   /** Counts the elements the cursor has worked on, so effects can restart. */
   focusId: number;
+  /**
+   * The smallest meaningful part of what the cursor works on (`tighten.ts`):
+   * the control a press reaches, the paragraph typed into, the text.
+   */
   focus: Box | undefined;
   bubble: Box | undefined;
   result: Box | undefined;
@@ -54,6 +65,8 @@ export type FxLayout = {
   captionSide: CaptionSide;
   /** The verb label's size, once it is drawn. */
   label: Size | undefined;
+  /** The callout's size, once it is drawn. */
+  callout: Size | undefined;
   /** How far the caption bar keeps from its side of the window. */
   captionInset: number;
   resting: boolean;
@@ -71,6 +84,9 @@ export type TrackingSources = {
   layer: () => Element | undefined;
   caption: () => HTMLElement | undefined;
   label: () => HTMLElement | undefined;
+  callout: () => HTMLElement | undefined;
+  /** Whether the cursor only points at the focused element or presses it. */
+  intent: () => 'point' | 'press';
   /** The caption bar says what the bubble would: it is not on screen. */
   bubbleHidden: () => boolean;
   focused: () => Element | undefined;
@@ -176,11 +192,21 @@ export function createFxTracking(sources: TrackingSources): FxLayout {
     caret: undefined,
     captionSide: 'bottom',
     label: undefined,
+    callout: undefined,
     captionInset: WINDOW_EDGE,
     resting: false,
   });
 
   let lastFocused: Element | undefined;
+  /**
+   * The tight part of an element the cursor points at or presses, and of
+   * the marked result: looked up once per element and intent, then only
+   * measured. A typed-into field is looked up every frame (the caret moves).
+   */
+  let tight:
+    | { source: Element; intent: 'point' | 'press'; measured: Measured }
+    | undefined;
+  let tightResult: { source: Element; measured: Measured } | undefined;
   /** What the run worked on and marked last; kept after it let go of them. */
   let lastWorked: Element | undefined;
   let lastMarked: Element | undefined;
@@ -232,17 +258,39 @@ export function createFxTracking(sources: TrackingSources): FxLayout {
     const finished = sources.finished();
     const focused = sources.focused();
     if (focused) lastWorked = focused;
-    const focus = boxOf(focused);
+    const typing = sources.typing();
+    let focus: Box | undefined;
+    if (focused && typing) {
+      focus = measuredBox(typingTarget(focused, viewport));
+    } else if (focused) {
+      const intent = sources.intent();
+      if (tight?.source !== focused || tight.intent !== intent) {
+        tight = {
+          source: focused,
+          intent,
+          measured: tightTarget(focused, intent, viewport),
+        };
+      }
+      focus = measuredBox(tight.measured) ?? boxOf(focused);
+    }
     const bubble = sources.bubbleHidden()
       ? undefined
       : boxOf(layer?.querySelector('[data-demo-agent-bubble]'));
     const controls = boxOf(layer?.querySelector('[data-demo-agent-controls]'));
     const marked = sources.result();
     if (marked) lastMarked = marked;
-    const result = boxOf(marked);
+    if (marked && tightResult?.source !== marked) {
+      tightResult = {
+        source: marked,
+        measured: tightTarget(marked, 'point', viewport),
+      };
+    }
+    const result = marked
+      ? (measuredBox(tightResult?.measured) ?? boxOf(marked))
+      : undefined;
     const gain = boxOf(sources.gain());
     const carried = boxOf(sources.carried());
-    const caret = sources.typing() ? caretBox() : undefined;
+    const caret = typing ? caretBox() : undefined;
     const captionElement = sources.caption();
     const caption = captionElement && {
       width: captionElement.offsetWidth,
@@ -253,6 +301,14 @@ export function createFxTracking(sources: TrackingSources): FxLayout {
       width: labelElement.offsetWidth,
       height: labelElement.offsetHeight,
     };
+    const calloutElement = sources.callout();
+    const callout =
+      calloutElement && calloutElement.offsetWidth > 0
+        ? {
+            width: calloutElement.offsetWidth,
+            height: calloutElement.offsetHeight,
+          }
+        : undefined;
     const cursor = sources.cursor();
     const resting = performance.now() - cursor.movedAt > REST_AFTER_MS;
 
@@ -286,7 +342,14 @@ export function createFxTracking(sources: TrackingSources): FxLayout {
         left: cursor.x + CURSOR_FOOTPRINT.left,
         top: cursor.y + CURSOR_FOOTPRINT.top,
       };
-      const working = [focus && cutoutBox(focus, viewport), bubble, reach];
+      const anchor: Point = caret
+        ? { x: caret.left, y: caret.top + caret.height / 2 }
+        : { x: cursor.x, y: cursor.y };
+      const working = [
+        focus && focusCutout(focus, viewport, anchor),
+        bubble,
+        reach,
+      ];
       const avoid = working.filter((box) => box !== undefined);
       const zones = captionZones(caption, viewport, insets);
 
@@ -319,6 +382,12 @@ export function createFxTracking(sources: TrackingSources): FxLayout {
       label?.height !== layout.label?.height
     ) {
       setLayout('label', label);
+    }
+    if (
+      callout?.width !== layout.callout?.width ||
+      callout?.height !== layout.callout?.height
+    ) {
+      setLayout('callout', callout);
     }
     setLayout({
       captionSide: side,

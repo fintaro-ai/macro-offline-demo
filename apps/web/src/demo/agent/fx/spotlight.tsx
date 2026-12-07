@@ -114,10 +114,13 @@ export function Spotlight(props: {
   );
 }
 
-/** The new or changed item: a frame that pulses once around it. */
+/**
+ * The new or changed item: a frame that pulses once around it, or a ring
+ * where it is when it is too large to frame (`focusMark`).
+ */
 export function ResultPulse(props: {
   id: number | undefined;
-  box: Box | undefined;
+  box: (Box & { ring?: boolean }) | undefined;
 }) {
   const marked = () => (props.id !== undefined && props.box ? [props.id] : []);
 
@@ -136,7 +139,12 @@ export function ResultPulse(props: {
               }}
             >
               <div
-                class="demo-fx-result rounded-xl border-2 border-accent bg-accent/10"
+                data-ring={box().ring ? '' : undefined}
+                class="demo-fx-result border-2 border-accent bg-accent/10"
+                classList={{
+                  'rounded-full': box().ring === true,
+                  'rounded-xl': box().ring !== true,
+                }}
                 style={{
                   width: `${box().width + 8}px`,
                   height: `${box().height + 8}px`,

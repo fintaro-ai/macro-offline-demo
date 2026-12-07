@@ -52,14 +52,89 @@ export function sameBox(first: Box, second: Box): boolean {
   );
 }
 
+/** A point in window coordinates: the cursor, the caret. */
+export type Point = { x: number; y: number };
+
+/**
+ * A highlight never marks more than this share of the window's area or this
+ * share of its height: what is larger (a pane, a column, an editor) gets the
+ * small ring at the cursor instead. Width alone says nothing: a list row or
+ * a phone's field spans the window and is still one thing.
+ */
+const MARK_MAX_AREA = 0.12;
+const MARK_MAX_HEIGHT = 0.4;
+/** The ring that stands in for a target too large to frame. */
+export const FOCUS_RING = 36;
+
+/** The part of `box` inside the window; undefined when none is. */
+export function visiblePart(box: Box, viewport: Size): Box | undefined {
+  const left = Math.max(box.left, 0);
+  const top = Math.max(box.top, 0);
+  const width = Math.min(right(box), viewport.width) - left;
+  const height = Math.min(bottom(box), viewport.height) - top;
+  if (width <= 0 || height <= 0) return undefined;
+  return { left, top, width, height };
+}
+
+/**
+ * Whether framing `box` would mark too much of the window to say what the
+ * agent works on. Only the part inside the window counts.
+ */
+export function oversized(box: Box, viewport: Size): boolean {
+  const shown = visiblePart(box, viewport);
+  if (!shown) return false;
+  return (
+    shown.width * shown.height >
+      viewport.width * viewport.height * MARK_MAX_AREA ||
+    shown.height > viewport.height * MARK_MAX_HEIGHT
+  );
+}
+
+/** What a highlight marks: the target's box, or a ring where the work is. */
+export type FocusMark = Box & { ring: boolean };
+
+/**
+ * What the spotlight or the pulse marks for a target: its box while that is
+ * small enough to say something, else a small ring at `anchor` (the cursor
+ * resting on it, the caret) when that lies on the target, or at the middle
+ * of its visible part. Undefined when nothing of it is in the window.
+ */
+export function focusMark(
+  target: Box,
+  viewport: Size,
+  anchor?: Point
+): FocusMark | undefined {
+  const shown = visiblePart(target, viewport);
+  if (!shown) return undefined;
+  if (!oversized(target, viewport)) return { ...target, ring: false };
+
+  const onTarget =
+    anchor !== undefined &&
+    anchor.x >= shown.left &&
+    anchor.x <= right(shown) &&
+    anchor.y >= shown.top &&
+    anchor.y <= bottom(shown);
+  const centre = onTarget
+    ? anchor
+    : { x: shown.left + shown.width / 2, y: shown.top + shown.height / 2 };
+  return {
+    left: centre.x - FOCUS_RING / 2,
+    top: centre.y - FOCUS_RING / 2,
+    width: FOCUS_RING,
+    height: FOCUS_RING,
+    ring: true,
+  };
+}
+
 /**
  * The spotlight's cut-out: the element's box with room around it, grown to a
  * minimum size around its centre and kept inside the window. The part of an
- * element outside the window is left out.
+ * element outside the window is left out. A ring (`focusMark`) is a circle.
  */
 export function cutoutBox(
   target: Box,
-  viewport: Size
+  viewport: Size,
+  ring = false
 ): Box & { radius: number } {
   const width = Math.max(target.width + CUTOUT_PADDING * 2, CUTOUT_MIN);
   const height = Math.max(target.height + CUTOUT_PADDING * 2, CUTOUT_MIN);
@@ -80,8 +155,23 @@ export function cutoutBox(
     width: Math.max(rightEdge - left, 0),
     height: Math.max(bottomEdge - top, 0),
   };
-  const radius = Math.min(CUTOUT_RADIUS, box.width / 2, box.height / 2);
+  const corner = ring ? Number.POSITIVE_INFINITY : CUTOUT_RADIUS;
+  const radius = Math.min(corner, box.width / 2, box.height / 2);
   return { ...box, radius };
+}
+
+/**
+ * The spotlight's cut-out for a target, from `focusMark`: around the target
+ * when it is small enough, a circle at the anchor when it is not.
+ */
+export function focusCutout(
+  target: Box,
+  viewport: Size,
+  anchor?: Point
+): (Box & { radius: number; ring: boolean }) | undefined {
+  const mark = focusMark(target, viewport, anchor);
+  if (!mark) return undefined;
+  return { ...cutoutBox(mark, viewport, mark.ring), ring: mark.ring };
 }
 
 /**
@@ -175,6 +265,81 @@ export function labelPlacement(
     }
   }
   return best ?? { side: 'inside', left: cutout.left, top: cutout.top };
+}
+
+/** The room a callout keeps from what it explains. */
+const CALLOUT_GAP = 10;
+
+export type CalloutSide = 'below' | 'after' | 'above' | 'before';
+
+export type CalloutPlacement = { left: number; top: number; side: CalloutSide };
+
+/**
+ * Where the callout bubble goes: next to the cut-out, in the window, never
+ * over it. Below first, then above, after and before; of the places that
+ * fit, the one that covers least of what must stay readable (the verb
+ * label, the cursor and its name tag, the bubble). A bubble beside the
+ * target lines up with its top edge, one above or below it with its leading
+ * edge, sliding along it to stay in the window. Undefined when no side has
+ * room: the callout then stays away rather than covering the target.
+ */
+export function calloutPlacement(
+  cutout: Box,
+  callout: Size,
+  viewport: Size,
+  avoid: readonly Box[]
+): CalloutPlacement | undefined {
+  const along = (left: number) =>
+    clamp(left, WINDOW_EDGE, viewport.width - WINDOW_EDGE - callout.width);
+  const beside = (top: number) =>
+    clamp(top, WINDOW_EDGE, viewport.height - WINDOW_EDGE - callout.height);
+  const options: CalloutPlacement[] = [
+    {
+      side: 'below',
+      left: along(cutout.left),
+      top: bottom(cutout) + CALLOUT_GAP,
+    },
+    {
+      side: 'above',
+      left: along(cutout.left),
+      top: cutout.top - CALLOUT_GAP - callout.height,
+    },
+    {
+      side: 'after',
+      left: right(cutout) + CALLOUT_GAP,
+      top: beside(cutout.top),
+    },
+    {
+      side: 'before',
+      left: cutout.left - CALLOUT_GAP - callout.width,
+      top: beside(cutout.top),
+    },
+  ];
+
+  const fits = (place: CalloutPlacement) => {
+    const box = { left: place.left, top: place.top, ...callout };
+    return (
+      place.left >= WINDOW_EDGE &&
+      place.top >= WINDOW_EDGE &&
+      right(box) <= viewport.width - WINDOW_EDGE &&
+      bottom(box) <= viewport.height - WINDOW_EDGE &&
+      overlapArea(box, cutout) === 0
+    );
+  };
+
+  let best: CalloutPlacement | undefined;
+  let least = Number.POSITIVE_INFINITY;
+  for (const place of options.filter(fits)) {
+    const area = coveredArea(
+      { left: place.left, top: place.top, ...callout },
+      avoid
+    );
+    if (area < least) {
+      best = place;
+      least = area;
+    }
+  }
+  return best;
 }
 
 export type CaptionSide = 'top' | 'bottom';
