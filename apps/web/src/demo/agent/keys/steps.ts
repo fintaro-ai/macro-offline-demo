@@ -6,6 +6,7 @@
  * nothing is pressed.
  */
 import type { TranslationKey } from '@app/lib/i18n';
+import type { RunResult } from '../core/runner';
 import {
   type AgentStep,
   assert,
@@ -73,17 +74,20 @@ export function resetShownLessons(): AgentStep {
 }
 
 /**
- * Puts the page back after a show that was stopped or failed half-way: the
+ * Ends any run's part in a show, called once per run with how it ended. A
+ * show that was stopped or failed half-way gets the page put back: the
  * navigation shown again, a second pane closed and, when a lesson was cut
- * off, its menu or dialog closed. A show that ran to its end leaves the page
- * tidy itself, and a page the show never pressed a key on is left alone.
- * Synchronous, so a run started right after it cannot interleave.
+ * off, its menu or dialog closed. A show that ran to its end tidied the page
+ * itself, so only its state is forgotten; otherwise a later run of another
+ * chapter that is stopped would act on it and close a second pane or show a
+ * navigation the person chose. A page the show never pressed a key on is
+ * left alone. Synchronous, so a run started right after it cannot interleave.
  */
-export function restoreAfterShow(): void {
-  if (!showState.pressed) return;
-  const inLesson = showState.inLesson;
+export function settleShow(status: RunResult['status']): void {
+  const { pressed, inLesson } = showState;
   showState.pressed = false;
   showState.inLesson = false;
+  if (status === 'done' || !pressed) return;
   showNavigation();
   closeSecondPane();
   if (inLesson && openLayer()) pressKey('Escape');

@@ -905,9 +905,11 @@ entry point must do the same or check `DEMO_TOOLS`.
     element (`keys/press.ts`), checks the result in the app (a dialog, the
     route, the navigation, a second pane) and holds it for a moment. Three
     scenes: find and create, move around, arrange the view. A show stopped
-    or failed half-way puts the page back (`restoreAfterShow`: navigation
+    or failed half-way puts the page back (`settleShow`: navigation
     shown, a second pane closed, a cut-off lesson's menu closed); a show
-    paused or taken over is left as it is, since it may resume.
+    paused or taken over is left as it is, since it may resume. Every run's
+    end clears the show's state, so a later run of another chapter that is
+    stopped leaves a second pane or a hidden navigation alone.
   - **Practice "Du bist dran"** (request "Shortcuts üben" / "Practise
     shortcuts", or the panel's Keyboard section): the bar at the window's
     lower edge names a shortcut and waits for the person's own key press

@@ -49,7 +49,7 @@ import {
 } from '../core/script';
 import { clearMarks, resetCues } from '../fx/cues';
 import { endPractice, practiceState } from '../keys/practice';
-import { restoreAfterShow } from '../keys/steps';
+import { settleShow } from '../keys/steps';
 import type { KeyboardTestApi } from '../keys/test-hook';
 import type { FintaroTestApi } from '../lessons/test-hook';
 import { type AgentPersona, FINTARO_PERSONA } from '../persona/persona';
@@ -414,8 +414,8 @@ export function createLiveAgent(options: {
     unwatch();
 
     // A keyboard show cut off half-way leaves no hidden navigation, second
-    // pane or open menu behind.
-    if (result.status !== 'done') restoreAfterShow();
+    // pane or open menu behind; one that ran to its end is only forgotten.
+    settleShow(result.status);
     if (result.status === 'failed') {
       const failedScene = script.scenes[current.snapshot().sceneIndex];
       stage.say(t('demo.agentFailed', { step: failedScene?.title ?? '' }));
