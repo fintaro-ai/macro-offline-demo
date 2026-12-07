@@ -355,11 +355,17 @@ async function desktopRun(run: Run): Promise<void> {
   await run.step('typography: heading font and base size', async () => {
     await run.openSection('sectionTypography');
     await page
-      .getByRole('button', {
-        name: run.l('fontPick', { role: run.l('fontHeading') }),
+      .getByRole('combobox', { name: run.l('fontSearch') })
+      .fill('Lora');
+    await page.getByRole('option', { name: /^Lora/ }).first().click();
+    await page
+      .getByRole('radio', {
+        name: run.l('fontRoleTab', {
+          role: run.l('fontHeading'),
+          family: 'Lora',
+        }),
       })
-      .click();
-    await page.getByRole('option', { name: 'Lora' }).click();
+      .waitFor();
     const slider = page
       .getByRole('slider', { name: run.l('baseSize') })
       .first();

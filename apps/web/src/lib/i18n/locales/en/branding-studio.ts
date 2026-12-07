@@ -348,7 +348,6 @@ export default {
   fontHeading: 'Headings',
   fontBody: 'Body text',
   fontMono: 'Monospace',
-  fontPick: 'Font for {{role}}',
   fontSystem: 'System font',
   fontUploaded: 'Uploaded',
   fontUpload: 'Upload a font',
