@@ -16,6 +16,7 @@ import agentThreadReplies from './en/agent-thread-replies';
 import agentWork from './en/agent-work';
 import appearance from './en/appearance';
 import demoAgentCommands from './en/demo-agent-commands';
+import demoTelephony from './en/demo-telephony';
 import artifacts from './en/artifacts';
 import auth from './en/auth';
 import bookingDemo from './en/booking-demo';
@@ -163,6 +164,7 @@ export default {
   demo,
   demoAgentCommands,
   demoSettings,
+  demoTelephony,
   demoVariants,
   databaseSyncs,
   dateGroups,

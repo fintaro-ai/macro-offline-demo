@@ -7,3 +7,4 @@ import './sections';
 import './calls';
 import './call-agents';
 import './dialpad';
+import '../../telephony/panel';

@@ -967,6 +967,7 @@ export class Room extends Emitter {
     this.#setState(ConnectionState.Connected);
     this.emit(RoomEvent.SignalConnected);
     this.emit(RoomEvent.Connected);
+    setCurrentRoom(this);
     const colleagues = ticket?.colleagues ?? [];
     colleagues.forEach((colleague, index) => {
       // The first is already there; the others drop in over a few seconds.
@@ -990,9 +991,13 @@ export class Room extends Emitter {
     );
   }
 
-  #join(colleague: DemoCallTicket['colleagues'][number]) {
+  #join(
+    colleague: DemoCallTicket['colleagues'][number],
+    kind: ParticipantKind = ParticipantKind.STANDARD
+  ) {
     if (this.remoteParticipants.has(colleague.identity)) return;
     const participant = new RemoteParticipant(colleague.identity, colleague.name);
+    participant.kind = kind;
     if (colleague.program) {
       participant.attributes = { 'macro.program': colleague.program };
     }
@@ -1085,6 +1090,40 @@ export class Room extends Emitter {
     this.#later(1200, step);
   }
 
+  /**
+   * Demo telephony (`src/demo/telephony`): someone joins this call by phone,
+   * a SIP participant without a camera. False when the room is not live or
+   * the caller is already in it.
+   */
+  joinByPhone(identity: string, name: string): boolean {
+    if (this.state !== ConnectionState.Connected) return false;
+    if (this.remoteParticipants.has(identity)) return false;
+    this.#join({ identity, name, camera: false }, ParticipantKind.SIP);
+    notifyRoomChange();
+    return true;
+  }
+
+  /** Demo telephony: the phone participant hangs up. */
+  hangUpPhone(identity: string): boolean {
+    const participant = this.remoteParticipants.get(identity);
+    if (!participant || participant.kind !== ParticipantKind.SIP) return false;
+    for (const publication of participant.trackPublications.values()) {
+      this.emit(RoomEvent.TrackUnpublished, publication, participant);
+    }
+    this.remoteParticipants.delete(identity);
+    participant.setSpeaking(false);
+    this.emit(RoomEvent.ParticipantDisconnected, participant);
+    notifyRoomChange();
+    return true;
+  }
+
+  /** Demo telephony: the phone participants in the call. */
+  phoneParticipants(): RemoteParticipant[] {
+    return [...this.remoteParticipants.values()].filter(
+      (participant) => participant.kind === ParticipantKind.SIP
+    );
+  }
+
   /** A reaction the viewer sent; sometimes a colleague answers with one. */
   onLocalData(data: Uint8Array, topic?: string) {
     if (topic !== 'macro.call.reaction.v1') return;
@@ -1112,6 +1151,7 @@ export class Room extends Emitter {
     for (const person of people) this.emit(RoomEvent.ParticipantDisconnected, person);
     this.#setState(ConnectionState.Disconnected);
     this.emit(RoomEvent.Disconnected, DisconnectReason.CLIENT_INITIATED);
+    if (currentRoom === this) setCurrentRoom(undefined);
   }
 
   async switchActiveDevice(kind: MediaDeviceKind, deviceId: string): Promise<boolean> {
@@ -1144,3 +1184,30 @@ export class Room extends Emitter {
 }
 
 export type { Participant };
+
+/* ------------------------------------------------------ demo telephony */
+
+let currentRoom: Room | undefined;
+const roomListeners = new Set<() => void>();
+
+function notifyRoomChange(): void {
+  for (const listener of roomListeners) listener();
+}
+
+function setCurrentRoom(room: Room | undefined): void {
+  currentRoom = room;
+  notifyRoomChange();
+}
+
+/** The call connected in this page, for the demo's phone simulation. */
+export function currentDemoRoom(): Room | undefined {
+  return currentRoom?.state === ConnectionState.Connected
+    ? currentRoom
+    : undefined;
+}
+
+/** Runs `listener` when a call connects, ends, or a phone joins or leaves. */
+export function onDemoRoomChange(listener: () => void): () => void {
+  roomListeners.add(listener);
+  return () => roomListeners.delete(listener);
+}

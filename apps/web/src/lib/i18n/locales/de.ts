@@ -1047,6 +1047,48 @@ export default {
     shortcutsHints: 'zeig*|erklär*|vorführ*',
     practiceWish: 'üb*|lern*|abfrag*|du bist dran|selbst',
   },
+  demoTelephony: {
+    title: 'Telefonie (Simulation)',
+    note: 'Macro hat keinen eigenen Telefondienst. Echte Nummern kommen über Dialpad (Einstellungen → Integrationen) und WhatsApp. Alles hier wird nur in diesem Browser simuliert.',
+    dialpadConnected: 'Dialpad verbunden: {{line}}',
+    dialpadNotConnected: 'Dialpad ist nicht verbunden',
+    importCall: 'Neuer Telefonanruf (Dialpad)',
+    connectDialpad: 'In den Einstellungen verbinden',
+    callHeading: 'Im offenen Anruf',
+    noCall:
+      'Starten Sie einen Anruf oder treten Sie einem bei, um Telefonteilnehmende zu simulieren.',
+    dialInInfo: 'Einwahl: {{number}} · PIN {{pin}}',
+    dialIn: 'Telefon-Einwahl simulieren',
+    dialOutLabel: 'Anzurufende Nummer',
+    dialOut: 'Nummer anrufen',
+    ringing: '{{number}} wird angerufen…',
+    invalidNumber: 'Geben Sie eine Telefonnummer ein.',
+    phoneParticipant: 'Telefon {{number}}',
+    hangUp: 'Auflegen',
+    hangUpLabel: '{{name}} auflegen',
+    consentTitle: 'Dialpad mit Macro verbinden',
+    consentDescription:
+      'Macro importiert die Anrufe Ihrer Dialpad-Nummer mit Transkripten und Zusammenfassungen in „Anrufe“.',
+    consentLine: 'Telefonnummer',
+    consentDemoLine: 'Demo-Leitung',
+    consentOwnNumber: 'Meine eigene Nummer',
+    consentOwnNumberPlaceholder: '+43 1 555 0100',
+    consentInvalid: 'Geben Sie eine Telefonnummer mit Ländervorwahl ein.',
+    consentScopes: 'Macro darf dann:',
+    consentScopeCalls: 'Ihre Anrufliste lesen',
+    consentScopeTranscripts:
+      'Transkripte und KI-Zusammenfassungen angenommener Anrufe lesen',
+    consentScopeContacts: 'Die Namen Ihrer Dialpad-Kontakte lesen',
+    consentNote:
+      'Simulation: Es wird keine Verbindung zu Dialpad hergestellt, und nichts verlässt diesen Browser.',
+    consentDone:
+      'Dialpad ist verbunden. Sie können diesen Tab schließen; Macro schließt die Einrichtung in wenigen Sekunden ab.',
+    consentCancelled:
+      'Das Verbinden wurde abgebrochen. Sie können diesen Tab schließen.',
+    consentBack: 'Zurück zu Macro',
+    consentExpired:
+      'Diese Verbindungsanfrage ist abgelaufen. Starten Sie erneut unter Einstellungen → Integrationen.',
+  },
   demoSettings: {
     title: 'Demo anpassen',
     subtitle: 'Legen Sie fest, was diese Demo zeigt.',

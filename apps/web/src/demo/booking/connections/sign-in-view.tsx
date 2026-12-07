@@ -4,7 +4,9 @@
  * copied page or logo. The visitor picks the account (the scripted one, or
  * any address), sees what Macro asks for, and allows or cancels; the page
  * then returns to the app's own `/inbox-link-callback`, as the provider
- * would, and `POST /email/init` runs the first sync.
+ * would, and `POST /email/init` runs the first sync. With
+ * `?connect=dialpad` it shows the simulated Dialpad consent instead
+ * (`telephony/dialpad-consent.tsx`).
  */
 import { t } from '@app/lib/i18n';
 import {
@@ -25,6 +27,10 @@ import {
 } from '../../handlers/auth/integrations';
 import { getDemoStore } from '../../store/current';
 import type { DemoStore } from '../../store/store';
+import {
+  DialpadConsent,
+  DialpadExpired,
+} from '../../telephony/dialpad-consent';
 import { accountTemplate } from './accounts';
 import { providerName } from './labels';
 
@@ -270,7 +276,18 @@ function dropLoginHint(): void {
   window.history.replaceState(window.history.state, '', url);
 }
 
-export function DemoSignInView() {
+/** `?connect=dialpad&enrollment=<id>`: the Dialpad connect, not an inbox link. */
+function DialpadSignIn(props: { enrollment: string | undefined }) {
+  return (
+    <div class="flex min-h-full w-full items-center justify-center bg-page p-4">
+      <Show when={props.enrollment} keyed fallback={<DialpadExpired />}>
+        {(enrollment) => <DialpadConsent enrollment={enrollment} />}
+      </Show>
+    </div>
+  );
+}
+
+function InboxSignIn() {
   const [params] = useSearchParams();
   const [store] = createResource(loadedStore);
   onMount(dropLoginHint);
@@ -289,5 +306,16 @@ export function DemoSignInView() {
         </Show>
       </Show>
     </div>
+  );
+}
+
+export function DemoSignInView() {
+  const [params] = useSearchParams();
+  const enrollment = () =>
+    typeof params.enrollment === 'string' ? params.enrollment : undefined;
+  return (
+    <Show when={params.connect === 'dialpad'} fallback={<InboxSignIn />}>
+      <DialpadSignIn enrollment={enrollment()} />
+    </Show>
   );
 }

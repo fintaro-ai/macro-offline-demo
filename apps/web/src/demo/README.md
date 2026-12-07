@@ -513,6 +513,7 @@ everything else.
 | `macro-demo:live-agent-key` | The presenter's Claude API key, only under this key (`agent/backend/key.ts`): never in links, worlds, settings, exports, `window.__MACRO_DEMO__` or logs, sent only in the `x-api-key` header to `api.anthropic.com`. Removed with **Remove** or a full reset (`?demo-reset`, „Demo-Daten zurücksetzen“); a language switch keeps it. |
 | `macro-demo:keyboard-practice` | The keyboard practice's progress `{ v: 1, known: string[] }`: the lessons pressed right at the first press (`agent/keys/practice.ts`). Only in this browser; nothing else of the practice is stored or sent. |
 | `macro-demo:studio-drafts` | The Branding Studio's unapplied edits, one draft kit per kit id (`studio/engine/draft.ts`): the page and the device frames show them live, other tabs and the next boot keep the saved kit until **Apply**. |
+| `macro-demo:dialpad-consent:<enrollment>` | The simulated Dialpad consent page's answer (`allowed:<line>` or `cancelled`, `telephony/dialpad-consent.tsx`). The page runs in its own tab with its own copy of the world, so the app's `complete` poll reads the answer here and removes it. |
 | `macro-demo:brand-light-default` | Set while the stored theme mode `light` was the branded demo's choice, not the visitor's (`studio/engine/brand-defaults.ts`). |
 | `sessionStorage['macro-demo:settings-reopen']` | Set before a reload a switch asked for, so the demo controls open again. |
 
@@ -1134,6 +1135,49 @@ again.
   `handlers/channels-calls-notifications/call-agents.test.ts`. No browser check
   covers the flow yet.
 
+## Phone numbers and calls (`handlers/channels-calls-notifications/dialpad.ts`, `telephony/`)
+
+Macro has no phone service and no SMS of its own; a real number reaches it
+through the Dialpad integration (phone calls) and WhatsApp (Messenger). The
+demo shows both offline and simulates nothing Macro does not have, except the
+tools-only phone participants below. Every number is a fictional 555 number.
+
+- **Dialpad** (`dialpad.ts`): Settings → Integrations' own Dialpad row
+  (`enable-dialpad`, on by the demo's flag name rule). `GET/POST/DELETE
+  /cognition/integrations/dialpad/connection` and `POST …/complete` hold the
+  line in kv `comms:dialpad`. Connect answers with
+  `#/demo-sign-in?connect=dialpad&enrollment=<id>`, which the original
+  connect flow opens in the tab it reserved: a consent page marked as a demo
+  (`telephony/dialpad-consent.tsx`, mounted by `booking/connections/sign-in-view.tsx`)
+  where the visitor picks the demo line `+43 1 555 0142` or types a number.
+  Its answer goes to localStorage (Storage keys), and the app's 4 s
+  `complete` poll connects the line and imports the calls the chosen
+  backfill reaches (week, month, quarter). Disconnecting keeps the calls.
+- **Imported calls** (`seed/channels-calls-notifications/dialpad.ts`, seed
+  version 7): the line is seeded as connected three days ago with three
+  calls since; two older ones come with a backfill. Each is a private call
+  ("Anruf mit …"/"Call with …") with the viewer as participant, the caller as
+  a guest with a phone number, a DE/EN transcript and Dialpad's recap with
+  action items as the summary; the record's `source.provider` is `dialpad`,
+  so the call detail shows the Dialpad badge. A CRM contact lists a number it
+  called from as a `call` number (`crm/phones.ts`, `GET/PUT
+  /crm/contacts/:id/phones`, saved lists in kv `crm:contact-phones`). A
+  record's Calls list shows them, as it shows every call: the demo does not
+  evaluate Soup's CRM association filter (Known gaps).
+- **WhatsApp call lines**: an external message of kind `call` is served as
+  the original system call line (`rich.action: 'call'`, answered or missed,
+  voice or video); the seed has one in a group and a missed one from a
+  customer.
+- **Telephony section of the demo controls** (`telephony/panel.tsx`,
+  `?demo-tools` only): **New phone call (Dialpad)** imports a call that just
+  ended on the connected line and opens it. While a Macro call is open,
+  **Simulate a phone dial-in** and **Call number** add a phone participant to
+  the call's fake LiveKit room (`telephony/phone.ts`): a SIP participant
+  without a camera named by its masked number (`Phone +43 664 ••• ••18`),
+  so the original tiles and participant list show it, and a guest with that
+  number on the call record; **Hang up** removes it. Macro has no PSTN
+  dial-in or dial-out; this is a demo simulation only.
+
 ## Booking links (`handlers/calendar-contacts-crm/scheduling/`)
 
 - `routes.ts` answers `/calendar/scheduling/…` for the host (settings,
@@ -1501,3 +1545,12 @@ walks through it (desktop only).
   demo do not share live state, so open signing links in the same tab.
   Creating packets is desktop only, as in the app.
 | `src/components/app/sidebar-next/nav-items.ts`, `src/components/app/app-sidebar/sidebar.tsx`, `src/components/app/sidebar-next/list-nav.tsx`, `src/components/app/sidebar-next/view-switcher.tsx`, `src/components/app/mobile/mobile-dock-views.ts`, `src/components/app/mobile/use-mobile-nav.ts`, `src/components/app/mobile/MobileDockRow.tsx` | Drive's types as nav entries (`drive-types.ts`), behind the opt-in part `drive-types` (off by default, so the plain demo is unchanged): Databases, Forms, Canvases and Spreadsheets after Drive in the catalog, rail, single sidebar, More, view switcher and phone dock (`DEMO_NAV_ORDER`; a saved rail order gets them after Drive too). Each opens the original Drive at its root with the Type filter and All files (`demoDriveSearch`, no resume), the phone too (not Recent, which lists no databases or forms); only the entry Drive is filtered to is active (`demoDriveNavActive`), and Drive itself opens unfiltered while the entries show. Drive and Databases still hide them. |
+- Phone numbers: Macro has no SMS, so the demo sends none. Dial-in and
+  dial-out of a Macro call exist only as the tools-only simulation, not in
+  the product. The calls list draws no Dialpad badge on a row under GraphQL
+  Soup (its call rows carry no provider; the call detail does), and
+  WhatsApp's call lines stay English in German, like the rest of the
+  untranslated Messenger surface. A CRM record's Calls list is not narrowed
+  to the record (no handler evaluates `crmAssociation`; `crm/soup.ts`, which
+  has that logic, is not imported), so a phone call is not matched to a
+  contact by number there; only the contact's numbers list matches it.
