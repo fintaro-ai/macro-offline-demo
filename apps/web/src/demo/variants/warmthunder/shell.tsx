@@ -23,6 +23,7 @@ import {
 } from 'solid-js';
 import { createStore, produce, reconcile, unwrap } from 'solid-js/store';
 import { whenSimulatorPageLoaded } from '../../booking/frame-ready';
+import { readFocusMode } from '../../focus/mode';
 import { detach } from '../../runtime/timing';
 import { getDemoStore } from '../../store/current';
 import { startVariantBridge } from '../frame-env';
@@ -54,6 +55,7 @@ import {
   frameDepth,
   type IntroRun,
   introDelay,
+  introFromFocusMode,
   introView,
   readIntroLink,
   shouldRunIntro,
@@ -149,6 +151,13 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   if (link.focusBlur !== undefined) initial.settings.focusBlur = link.focusBlur;
   if (link.reveal !== undefined || link.focusBlur !== undefined)
     saveState(storage, initial);
+  // The demo-wide focus mode turns the matching options on for this load;
+  // a `wt-*` parameter above wins over it.
+  const demoFocus = introFromFocusMode(readFocusMode());
+  if (link.reveal === undefined && demoFocus.reveal !== undefined)
+    initial.settings.introReveal = demoFocus.reveal;
+  if (link.focusBlur === undefined && demoFocus.focusBlur !== undefined)
+    initial.settings.focusBlur = demoFocus.focusBlur;
   const [state, setState] = createStore<WtState>(initial);
   const space = () => state.spaces[state.spaceIndex] ?? state.spaces[0];
   const [intro, setIntro] = createSignal<IntroRun | undefined>(

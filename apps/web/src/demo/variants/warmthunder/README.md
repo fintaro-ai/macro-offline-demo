@@ -105,9 +105,11 @@ Link parameters (before the hash, or in the hash's query), read by
 
 Example: `?demo-tools&wt-intro=1&wt-focus=1#/variants/warmthunder`. Under
 automation (`navigator.webdriver`) the introduction does not start by itself;
-`wt-intro=1` starts it there too. The demo-wide `?demo-focus` parameter does
-not exist yet; when it lands, map it in `readIntroLink` rather than adding a
-second switch.
+`wt-intro=1` starts it there too. The demo-wide focus mode (`?demo-focus`,
+`demo/focus`) also reaches the kit, for the load only and below any `wt-*`
+parameter (`introFromFocusMode`): `focus` and `stage` turn the blur on,
+`reveal` builds the desktop up step by step, `classic` and `quiet` leave the
+kit's settings as they are.
 
 A live window beyond the live-frame limit (3 on desktop, 1 on a phone; Free
 and phone Duo can show more) says it is resting and opens when clicked,

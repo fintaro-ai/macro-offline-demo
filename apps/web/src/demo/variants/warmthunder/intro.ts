@@ -13,8 +13,11 @@
  * - `wt-intro=1` runs it now, `wt-intro=0` never on this load;
  * - `wt-reveal=1|0` builds the desktop up step by step, or not;
  * - `wt-focus=1|0` turns the focus blur on or off.
- * `wt-reveal` and `wt-focus` are written into the kit's settings.
+ * `wt-reveal` and `wt-focus` are written into the kit's settings. The
+ * demo-wide focus mode (`introFromFocusMode`) applies for the load only,
+ * and a `wt-*` parameter wins over it.
  */
+import type { DemoFocusMode } from '../../focus/mode';
 import type { TargetType } from './layout';
 import type { WtSpace } from './state';
 
@@ -103,6 +106,18 @@ function flag(value: string | null): boolean | undefined {
   if (value === null) return undefined;
   if (['0', 'false', 'off', 'no'].includes(value.toLowerCase())) return false;
   return true;
+}
+
+/**
+ * What the demo-wide focus mode (`?demo-focus`, stored by `demo/focus`)
+ * asks of the kit for this load: focus and stage turn the blur on, reveal
+ * builds the desktop up step by step. Classic and quiet ask nothing, so the
+ * kit's own settings apply. Nothing of this is saved into the kit.
+ */
+export function introFromFocusMode(mode: DemoFocusMode): IntroLink {
+  if (mode === 'focus' || mode === 'stage') return { focusBlur: true };
+  if (mode === 'reveal') return { reveal: true };
+  return {};
 }
 
 /** What the link asks for, from the search and the hash's query. */

@@ -7,6 +7,7 @@ import {
   INTRO_WINDOW_MS,
   type IntroRun,
   introDelay,
+  introFromFocusMode,
   introSteps,
   introView,
   readIntroLink,
@@ -212,5 +213,15 @@ describe('focus option', () => {
       introSeen: true,
       settings: { focusBlur: false },
     });
+  });
+});
+
+describe('introFromFocusMode', () => {
+  it('maps the demo-wide focus mode onto the kit options', () => {
+    expect(introFromFocusMode('focus')).toEqual({ focusBlur: true });
+    expect(introFromFocusMode('stage')).toEqual({ focusBlur: true });
+    expect(introFromFocusMode('reveal')).toEqual({ reveal: true });
+    expect(introFromFocusMode('classic')).toEqual({});
+    expect(introFromFocusMode('quiet')).toEqual({});
   });
 });
