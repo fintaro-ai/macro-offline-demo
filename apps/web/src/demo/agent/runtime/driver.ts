@@ -11,14 +11,17 @@ import {
   type StepEnv,
   sayHoldMs,
 } from '../core/runner';
-import type {
-  AgentStep,
-  AssertStep,
-  CallContext,
-  ScriptContext,
-  WaitForStep,
+import {
+  type AgentStep,
+  type AssertStep,
+  type CallContext,
+  type ExplainableStep,
+  isExplainable,
+  type ScriptContext,
+  type WaitForStep,
 } from '../core/script';
 import { describeTarget, type Target, type TargetSpec } from '../core/target';
+import { calloutLeftMs } from '../fx/callout-timing';
 import {
   fieldTakesSlips,
   type Keystroke,
@@ -219,6 +222,31 @@ export function createDriver(options: DriverOptions): Driver {
     return Math.max(owed.ms - passed, 0);
   };
 
+  /** The callout of the step under way, and since when it shows beside its target. */
+  let callout: { text: string; since: number | undefined } | undefined;
+
+  /** The spotlight is on the step's target: its callout shows from now. */
+  const calloutShown = () => {
+    if (callout && callout.since === undefined) {
+      callout.since = performance.now();
+    }
+  };
+
+  /**
+   * Waits until the step's callout has been read, before the agent presses,
+   * types or moves on; at a higher speed sooner, skipping ahead not at all.
+   */
+  const readCallout = async (env: StepEnv) => {
+    if (!callout || env.instant()) return;
+    const since = callout.since ?? performance.now();
+    const left = calloutLeftMs(
+      callout.text,
+      performance.now() - since,
+      env.speed()
+    );
+    if (left > 0) await rest(left, env);
+  };
+
   /** Waits for the target to show; the step's timeout ends the wait. */
   const locate = async (target: Target, env: StepEnv): Promise<Element> => {
     const spec = resolveLazy(target);
@@ -257,6 +285,7 @@ export function createDriver(options: DriverOptions): Driver {
     await reach(element, spec, env);
     // The eye is there first: the spotlight, then the hand.
     stage.focus(element, intent);
+    calloutShown();
 
     const random = hands.next();
     const aim = aimPoint(element);
@@ -304,10 +333,19 @@ export function createDriver(options: DriverOptions): Driver {
     return { hit, point };
   };
 
-  const clickTarget = async (target: Target, env: StepEnv) => {
+  /**
+   * `keepFocus` leaves the spotlight on what was pressed: the field a `type`
+   * step clicks into before it types there, so its callout stays.
+   */
+  const clickTarget = async (
+    target: Target,
+    env: StepEnv,
+    keepFocus = false
+  ) => {
     const { hit, point } = await approach(target, env, 'press');
     const hesitates = hit.closest(CONSEQUENTIAL) !== null;
     await rest(HOVER_PAUSE_MS + (hesitates ? HESITATION_MS : 0), env);
+    await readCallout(env);
 
     stage.press();
     stage.hold(true);
@@ -320,7 +358,7 @@ export function createDriver(options: DriverOptions): Driver {
     }
     release();
     // What was pressed may be gone or elsewhere now.
-    stage.focus(undefined);
+    if (!keepFocus) stage.focus(undefined);
     await env.sleep(AFTER_CLICK_MS);
   };
 
@@ -441,7 +479,7 @@ export function createDriver(options: DriverOptions): Driver {
       const focused =
         document.activeElement === element ||
         element.contains(document.activeElement);
-      if (!focused) await clickTarget(spec, env);
+      if (!focused) await clickTarget(spec, env, callout !== undefined);
     }
 
     if (step.clear && focusedHasText()) {
@@ -457,6 +495,8 @@ export function createDriver(options: DriverOptions): Driver {
 
     const text = typeof step.text === 'function' ? step.text() : step.text;
     stage.focus(document.activeElement ?? undefined);
+    calloutShown();
+    await readCallout(env);
     stage.typing(true);
     try {
       await typeCharacters(text, env, step.pace);
@@ -657,6 +697,31 @@ export function createDriver(options: DriverOptions): Driver {
     }
   };
 
+  /** Points at, clicks, types into or presses a key on the step's target. */
+  const actOnTarget = async (
+    step: ExplainableStep,
+    env: StepEnv
+  ): Promise<void> => {
+    if (step.kind === 'moveTo') {
+      await approach(step.target, env);
+      await readCallout(env);
+      return;
+    }
+    if (step.kind === 'click') return clickTarget(step.target, env);
+    if (step.kind === 'type') return typeText(step, env);
+    const element = step.target ? await locate(step.target, env) : undefined;
+    // A key with a callout marks the element it goes to while it is read.
+    const marked = callout !== undefined && element !== undefined;
+    if (marked) {
+      stage.focus(element, 'press');
+      calloutShown();
+      await readCallout(env);
+    }
+    pressKey(step.key, element);
+    if (marked) stage.focus(undefined);
+    await env.sleep(AFTER_CLICK_MS);
+  };
+
   const act = async (step: AgentStep, env: StepEnv): Promise<void> => {
     if (step.kind === 'navigate') {
       stage.focus(undefined);
@@ -668,18 +733,19 @@ export function createDriver(options: DriverOptions): Driver {
       return;
     }
     if (step.kind === 'waitFor') return waitForStep(step, env);
-    if (step.kind === 'moveTo') {
-      await approach(step.target, env);
+    if (isExplainable(step) && step.callout) {
+      // The callout stays beside the target for the whole step.
+      callout = { text: step.callout, since: undefined };
+      stage.explain(step.callout);
+      try {
+        await actOnTarget(step, env);
+      } finally {
+        callout = undefined;
+        stage.explain(undefined);
+      }
       return;
     }
-    if (step.kind === 'click') return clickTarget(step.target, env);
-    if (step.kind === 'type') return typeText(step, env);
-    if (step.kind === 'press') {
-      const element = step.target ? await locate(step.target, env) : undefined;
-      pressKey(step.key, element);
-      await env.sleep(AFTER_CLICK_MS);
-      return;
-    }
+    if (isExplainable(step)) return actOnTarget(step, env);
     if (step.kind === 'say') {
       const holdMs = step.holdMs ?? sayHoldMs(step.text);
       // The words before these get the rest of their time first.

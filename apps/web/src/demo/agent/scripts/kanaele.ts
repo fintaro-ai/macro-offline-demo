@@ -6,6 +6,7 @@ import { commsTables } from '../../handlers/channels-calls-notifications/model';
 import {
   type AgentChapter,
   type AgentScene,
+  explainSteps,
   moveTo,
   type ScriptContext,
   say,
@@ -110,9 +111,12 @@ function build(context: ScriptContext): AgentScene[] {
       posted.look,
       ...posted.first([
         say(t('demo.agentChannelsPost')),
-        ...postMessageSteps(answer, {
-          send: say(t('demo.agentChannelsSend')),
-        }),
+        ...explainSteps(
+          postMessageSteps(answer, {
+            send: say(t('demo.agentChannelsSend')),
+          }),
+          { 'write the message': t('demo.agentCalloutChannelsWrite') }
+        ),
         highlight(byText(answer, { contains: true })),
         recap(t('demo.agentChannelsRecapPosted', { channel: channel.name })),
       ]),
@@ -145,9 +149,12 @@ function build(context: ScriptContext): AgentScene[] {
       say(t('demo.agentChannelsThread')),
       replied.look,
       ...replied.first([
-        ...threadReplySteps(threadRoot, threadAnswer, {
-          write: say(t('demo.agentChannelsThreadReply')),
-        }),
+        ...explainSteps(
+          threadReplySteps(threadRoot, threadAnswer, {
+            write: say(t('demo.agentChannelsThreadReply')),
+          }),
+          { 'reply in the thread': t('demo.agentCalloutChannelsThread') }
+        ),
         highlight(byText(threadAnswer, { contains: true })),
         recap(t('demo.agentChannelsRecapThread')),
       ]),

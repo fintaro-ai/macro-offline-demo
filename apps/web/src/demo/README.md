@@ -688,7 +688,19 @@ entry point must do the same or check `DEMO_TOOLS`.
   cursor then stays for requests, where the agent answers briefly); each
   chapter opens with a card (title, three scenes, estimated duration), and a
   finished run sums up what happened. Scripts add `recap(text)` and
-  `highlight(target)` from `fx/steps.ts` where a result shows. The layer only
+  `highlight(target)` from `fx/steps.ts` where a result shows.
+  Spotlight and result pulse hug the smallest meaningful element
+  (`fx/tighten.ts`): the control a press reaches, a row, a short line's text,
+  the paragraph or selection being typed into. What is still larger than 12%
+  of the window or 40% of its height gets a small ring at the cursor instead
+  (`focusMark` in `fx/geometry.ts`). Key steps of the main chapters carry a
+  callout: a `moveTo`, `click`, `type` or `press` with `callout` (or one put
+  on a shared builder's step by label with `explainSteps` from
+  `core/script.ts`) shows a tooltip-styled bubble beside its element, one
+  short line of what and why (`agent.demo.agentCallout*`), placed where it
+  covers neither the element, the cursor nor the action label
+  (`calloutPlacement`) and never taking a click; the agent waits until it
+  can be read, at the run's speed (`fx/callout-timing.ts`). The layer only
   reads `agent.stage.state`, the run snapshot and those cues; it animates
   `transform` and `opacity` only, and with `prefers-reduced-motion` every
   state appears at once while captions, spotlight and recaps stay.

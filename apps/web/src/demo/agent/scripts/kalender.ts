@@ -10,6 +10,7 @@ import type { DemoCompanyRow } from '../../seed/world';
 import {
   type AgentChapter,
   type AgentScene,
+  explainSteps,
   moveTo,
   type ScriptContext,
   say,
@@ -111,12 +112,19 @@ function build(context: ScriptContext): AgentScene[] {
       replay.look,
       ...replay.first([
         say(t('demo.agentCalendarNew')),
-        ...createEventSteps(context, draft, {
-          title: say(t('demo.agentCalendarTitle')),
-          when: say(t('demo.agentCalendarWhen', { day, time: draft.start })),
-          guest: say(t('demo.agentCalendarGuest', { name: contact.name })),
-          create: say(t('demo.agentCalendarCreate')),
-        }),
+        ...explainSteps(
+          createEventSteps(context, draft, {
+            title: say(t('demo.agentCalendarTitle')),
+            when: say(t('demo.agentCalendarWhen', { day, time: draft.start })),
+            guest: say(t('demo.agentCalendarGuest', { name: contact.name })),
+            create: say(t('demo.agentCalendarCreate')),
+          }),
+          {
+            'write the title': t('demo.agentCalloutCalendarTitle'),
+            'write the guest address': t('demo.agentCalloutCalendarGuest'),
+            'create the event': t('demo.agentCalloutCalendarCreate'),
+          }
+        ),
         say(t('demo.agentCalendarCreated')),
       ]),
       ...replay.again([say(t('demo.agentCalendarAgain', { day }))]),

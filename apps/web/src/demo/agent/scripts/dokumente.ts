@@ -10,6 +10,7 @@ import {
   assert,
   type CallContext,
   click,
+  explainSteps,
   moveTo,
   navigate,
   type ScriptContext,
@@ -111,7 +112,10 @@ function build(context: ScriptContext): AgentScene[] {
       written.look,
       ...written.first([
         say(t('demo.agentDocsWrite')),
-        ...appendLineSteps(step),
+        ...explainSteps(appendLineSteps(step), {
+          'click into the document': t('demo.agentCalloutDocsClick'),
+          'write the line': t('demo.agentCalloutDocsWrite'),
+        }),
         highlight(byText(step, { within: EDITOR, contains: true })),
         recap(t('demo.agentDocsRecapStep', { name })),
       ]),
@@ -130,7 +134,9 @@ function build(context: ScriptContext): AgentScene[] {
       commented.look,
       ...commented.first([
         say(t('demo.agentDocsComment')),
-        ...discussSteps(context, comment),
+        ...explainSteps(discussSteps(context, comment), {
+          'send the comment': t('demo.agentCalloutDocsComment'),
+        }),
         highlight(byText(comment, { contains: true })),
         recap(t('demo.agentDocsRecapComment', { name })),
       ]),

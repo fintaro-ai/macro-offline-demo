@@ -175,6 +175,7 @@ export function createTaskSteps(
     type(draft.title, {
       target: byRole('textbox', 'Title', { within: composer(context) }),
       clear: true,
+      label: 'write the title',
     }),
     ...(draft.urgent && narrate.urgent ? [narrate.urgent] : []),
     ...(draft.urgent ? urgentSteps(context) : []),
@@ -186,7 +187,8 @@ export function createTaskSteps(
     click(
       byRole('button', context.t('create.taskCreate'), {
         within: composer(context),
-      })
+      }),
+      { label: 'create the task' }
     ),
     waitFor({ gone: composer(context), idle: true }),
   ];

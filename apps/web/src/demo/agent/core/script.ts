@@ -40,31 +40,46 @@ export type WaitForStep = StepBase & {
   idle?: boolean;
 };
 
-export type MoveToStep = StepBase & { kind: 'moveTo'; target: Target };
-
-export type ClickStep = StepBase & { kind: 'click'; target: Target };
-
-export type TypeStep = StepBase & {
-  kind: 'type';
-  text: string | (() => string);
-  /** Clicked first to focus it; without it the focused element is typed into. */
-  target?: Target;
-  /** Empties the field first: a draft or an earlier run may have filled it. */
-  clear?: boolean;
-  /**
-   * `calm` types slower than the usual pace, with more pauses and no wrong
-   * key, for a walkthrough the visitor reads along with (`fx/human.ts`).
-   * Both paces follow the run's speed.
-   */
-  pace?: 'calm';
+/**
+ * A step that acts on an element may explain itself: a small bubble beside
+ * the element says in one short line what the agent does there and why
+ * ("Copy the link to share it in the chat"). The agent waits for it to be
+ * read before it presses or types, at the run's speed (`fx/callout.tsx`).
+ */
+type Explained = {
+  /** Already in the interface language (`context.t(...)`). */
+  callout?: string;
 };
 
-export type PressStep = StepBase & {
-  kind: 'press';
-  /** A `KeyboardEvent.key`, with modifiers as in `Shift+Enter`. */
-  key: string;
-  target?: Target;
-};
+export type MoveToStep = StepBase &
+  Explained & { kind: 'moveTo'; target: Target };
+
+export type ClickStep = StepBase &
+  Explained & { kind: 'click'; target: Target };
+
+export type TypeStep = StepBase &
+  Explained & {
+    kind: 'type';
+    text: string | (() => string);
+    /** Clicked first to focus it; without it the focused element is typed into. */
+    target?: Target;
+    /** Empties the field first: a draft or an earlier run may have filled it. */
+    clear?: boolean;
+    /**
+     * `calm` types slower than the usual pace, with more pauses and no wrong
+     * key, for a walkthrough the visitor reads along with (`fx/human.ts`).
+     * Both paces follow the run's speed.
+     */
+    pace?: 'calm';
+  };
+
+export type PressStep = StepBase &
+  Explained & {
+    kind: 'press';
+    /** A `KeyboardEvent.key`, with modifiers as in `Shift+Enter`. */
+    key: string;
+    target?: Target;
+  };
 
 export type SayStep = StepBase & {
   kind: 'say';
@@ -253,6 +268,36 @@ export function calmly(steps: readonly AgentStep[]): AgentStep[] {
   return steps.map((step) =>
     step.kind === 'type' ? { ...step, pace: 'calm' } : step
   );
+}
+
+/** The steps that act on an element and can carry a callout. */
+export type ExplainableStep = MoveToStep | ClickStep | TypeStep | PressStep;
+
+export function isExplainable(step: AgentStep): step is ExplainableStep {
+  return (
+    step.kind === 'moveTo' ||
+    step.kind === 'click' ||
+    step.kind === 'type' ||
+    step.kind === 'press'
+  );
+}
+
+/**
+ * The steps with a callout on the first explainable step of each label in
+ * `callouts`, for steps a shared builder made: `{ send: t('…') }` explains
+ * the step labelled `send`. A label no step has changes nothing.
+ */
+export function explainSteps(
+  steps: readonly AgentStep[],
+  callouts: Readonly<Record<string, string>>
+): AgentStep[] {
+  const left = new Map(Object.entries(callouts));
+  return steps.map((step) => {
+    const text = step.label === undefined ? undefined : left.get(step.label);
+    if (text === undefined || !isExplainable(step)) return step;
+    left.delete(step.label ?? '');
+    return { ...step, callout: text };
+  });
 }
 
 export const scene = (

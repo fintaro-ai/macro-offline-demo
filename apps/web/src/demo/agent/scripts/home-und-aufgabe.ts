@@ -11,6 +11,7 @@ import { findDate } from '../core/dates';
 import {
   type AgentChapter,
   type AgentScene,
+  explainSteps,
   moveTo,
   navigate,
   type ScriptContext,
@@ -74,16 +75,23 @@ function build(context: ScriptContext): AgentScene[] {
       replay.look,
       ...replay.first([
         say(t('demo.agentHomeCreate')),
-        ...createTaskSteps(
-          context,
-          { title, urgent: true, assignee, due },
+        ...explainSteps(
+          createTaskSteps(
+            context,
+            { title, urgent: true, assignee, due },
+            {
+              urgent: say(t('demo.agentHomeUrgent')),
+              assignee: say(
+                t('demo.agentHomeAssign', { name: assignee?.firstName ?? '' })
+              ),
+              due: say(t('demo.agentHomeDue')),
+              create: say(t('demo.agentHomeSubmit')),
+            }
+          ),
           {
-            urgent: say(t('demo.agentHomeUrgent')),
-            assignee: say(
-              t('demo.agentHomeAssign', { name: assignee?.firstName ?? '' })
-            ),
-            due: say(t('demo.agentHomeDue')),
-            create: say(t('demo.agentHomeSubmit')),
+            'write the title': t('demo.agentCalloutTaskTitle'),
+            'open due date': t('demo.agentCalloutTaskDue'),
+            'create the task': t('demo.agentCalloutTaskCreate'),
           }
         ),
       ]),

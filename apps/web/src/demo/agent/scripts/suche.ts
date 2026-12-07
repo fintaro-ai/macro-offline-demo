@@ -10,6 +10,7 @@ import {
   type AgentStep,
   assert,
   click,
+  explainSteps,
   moveTo,
   navigate,
   type ScriptContext,
@@ -90,9 +91,12 @@ function build(context: ScriptContext): AgentScene[] {
           context.touch ? 'demo.agentSearchIntroTouch' : 'demo.agentSearchIntro'
         )
       ),
-      ...searchSteps(context, query, {
-        type: say(t('demo.agentSearchType', { query })),
-      }),
+      ...explainSteps(
+        searchSteps(context, query, {
+          type: say(t('demo.agentSearchType', { query })),
+        }),
+        { 'type the query': t('demo.agentCalloutSearchQuery') }
+      ),
       assert({
         check: (screen) => title.test(screen.find(hit)?.textContent ?? ''),
         message: 'the price list as the best hit',
@@ -119,7 +123,10 @@ function build(context: ScriptContext): AgentScene[] {
     scene('open', t('demo.agentSearchSceneOpen'), [
       ...searchSteps(context, query),
       say(t('demo.agentSearchOpen')),
-      click(hit, { label: 'open the best hit' }),
+      click(hit, {
+        label: 'open the best hit',
+        callout: t('demo.agentCalloutSearchOpen'),
+      }),
       // A phone opens the document alone (`/md/…`), the desktop in Drive.
       waitFor({ route: /(^|\/)md\//, idle: true }),
       highlight(byRole('textbox', /document content|dokumentinhalt/i)),

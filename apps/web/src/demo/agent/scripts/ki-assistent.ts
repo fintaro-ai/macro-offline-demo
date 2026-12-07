@@ -10,6 +10,7 @@ import {
   assert,
   call,
   click,
+  explainSteps,
   moveTo,
   type ScriptContext,
   say,
@@ -124,11 +125,17 @@ function build(context: ScriptContext): AgentScene[] {
     ]),
     scene('ask', t('demo.agentAiSceneAsk'), [
       ...openDocumentSteps(context, name),
-      ...askAboutDocumentSteps(context, prompt, {
-        ask: say(t('demo.agentAiAsk')),
-        prompt: say(t('demo.agentAiPrompt')),
-        send: say(t('demo.agentAiSend')),
-      }),
+      ...explainSteps(
+        askAboutDocumentSteps(context, prompt, {
+          ask: say(t('demo.agentAiAsk')),
+          prompt: say(t('demo.agentAiPrompt')),
+          send: say(t('demo.agentAiSend')),
+        }),
+        {
+          'ask about the document': t('demo.agentCalloutAiAsk'),
+          'send the question': t('demo.agentCalloutAiSend'),
+        }
+      ),
     ]),
     scene('answer', t('demo.agentAiSceneAnswer'), [
       say(t('demo.agentAiStreaming')),

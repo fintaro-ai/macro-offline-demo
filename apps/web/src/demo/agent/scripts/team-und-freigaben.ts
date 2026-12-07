@@ -14,6 +14,7 @@ import {
   type AgentStep,
   call,
   click,
+  explainSteps,
   moveTo,
   navigate,
   press,
@@ -152,10 +153,16 @@ function shareScene(
     replay.look,
     ...replay.first([
       ...openDocumentSteps(offer),
-      ...shareWithChannelSteps(channel, {
-        recipient: say(t('demo.agentTeamShareRecipient', { channel })),
-        share: say(t('demo.agentTeamShareSend')),
-      }),
+      ...explainSteps(
+        shareWithChannelSteps(channel, {
+          recipient: say(t('demo.agentTeamShareRecipient', { channel })),
+          share: say(t('demo.agentTeamShareSend')),
+        }),
+        {
+          'open Share': t('demo.agentCalloutShareOpen'),
+          share: t('demo.agentCalloutShareSend'),
+        }
+      ),
       recap(t('demo.agentTeamRecapShared', { channel })),
     ]),
     ...replay.again([

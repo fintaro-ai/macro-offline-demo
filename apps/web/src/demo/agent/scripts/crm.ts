@@ -12,6 +12,7 @@ import {
   type CallContext,
   call,
   click,
+  explainSteps,
   moveTo,
   navigate,
   type ScriptContext,
@@ -269,7 +270,9 @@ function build(context: ScriptContext): AgentScene[] {
         },
         { label: 'say where the deal goes', timeoutMs: 20_000 }
       ),
-      ...pickStageSteps(COMPANY, toStage),
+      ...explainSteps(pickStageSteps(COMPANY, toStage), {
+        [`open the stage of ${COMPANY}`]: t('demo.agentCalloutCrmStage'),
+      }),
       highlight(dealRow(COMPANY)),
       call(
         () =>
@@ -303,7 +306,9 @@ function build(context: ScriptContext): AgentScene[] {
       noted.look,
       ...noted.first([
         say(t('demo.agentCrmNote')),
-        ...noteSteps(context, note),
+        ...explainSteps(noteSteps(context, note), {
+          'write the note': t('demo.agentCalloutCrmNote'),
+        }),
         highlight(byText(note, { contains: true })),
         call(
           () => addRecap(t('demo.agentCrmRecapNote', { company: COMPANY })),

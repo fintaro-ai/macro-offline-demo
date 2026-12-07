@@ -182,7 +182,7 @@ export function appendLineSteps(text: string): AgentStep[] {
   return [
     click(EDITOR, { label: 'click into the document' }),
     ...newLineAtEndSteps(),
-    type(text),
+    type(text, { label: 'write the line' }),
     assert({
       check: (screen) => lastLineIs(screen, text),
       message: 'the new line at the end of the document',
@@ -213,7 +213,7 @@ export function discussSteps(
     type(message, { target: composer, label: 'write the comment' }),
     context.touch
       ? click(send, { label: 'send the comment' })
-      : press('Enter', { target: composer }),
+      : press('Enter', { target: composer, label: 'send the comment' }),
     waitFor({ idle: true }),
     // Typed text also shows in the composer: the sent message is outside it.
     assert({

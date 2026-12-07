@@ -64,7 +64,7 @@ function build(context: ScriptContext): AgentScene[] {
       say(t('demo.agentTailorLinkBrand')),
       moveTo(linkAgent),
       say(t('demo.agentTailorLinkAgent')),
-      moveTo(copy),
+      moveTo(copy, { callout: t('demo.agentCalloutTailorCopy') }),
       say(t('demo.agentTailorDone')),
     ]),
   ];

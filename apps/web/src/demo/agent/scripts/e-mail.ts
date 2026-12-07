@@ -7,6 +7,7 @@ import { EMAIL_TOUR } from '@app/features/email-view/tour';
 import {
   type AgentChapter,
   type AgentScene,
+  explainSteps,
   moveTo,
   navigate,
   type ScriptContext,
@@ -87,10 +88,14 @@ function build(context: ScriptContext): AgentScene[] {
       replay.look,
       ...replay.first([
         say(t('demo.agentMailReply', { name: thread.sender })),
-        ...replySteps(
-          context,
-          replyParagraphs(context, thread.sender, answer),
-          { send: say(t('demo.agentMailSend')) }
+        ...explainSteps(
+          replySteps(context, replyParagraphs(context, thread.sender, answer), {
+            send: say(t('demo.agentMailSend')),
+          }),
+          {
+            'write the reply': t('demo.agentCalloutMailWrite'),
+            send: t('demo.agentCalloutMailSend'),
+          }
         ),
         say(t('demo.agentMailSent')),
       ]),
