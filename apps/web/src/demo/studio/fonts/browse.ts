@@ -5,7 +5,8 @@
  */
 import { type CatalogFamily, catalogLoadable } from './catalog';
 import { bundledFontFileUrl } from './font-faces';
-import { ALL_BUNDLED_FONTS, BUNDLED_FONTS } from './index';
+import { BUNDLED_FONTS } from './index';
+import { ALL_BUNDLED_FONTS } from './library';
 import { LIBRARY_FAMILIES, POPULAR_FIRST } from './library-list';
 import type { LoadableFace, LoadableFont } from './loader';
 import type {

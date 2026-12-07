@@ -11,7 +11,7 @@ import {
 import type { ThemeV3 } from '@theme/types/themeTypes';
 import { applyTheme, resolveActiveThemeId } from '@theme/utils/themeUtils';
 import { batch } from 'solid-js';
-import { ensureBundledFontFaces } from '../fonts/font-faces';
+import { ensureKitFontFaces } from '../fonts/font-faces';
 import {
   brandThemeId,
   isBrandThemeId,
@@ -276,7 +276,7 @@ export function applyBrandKit(kit: BrandKit, options: ApplyOptions = {}): void {
     dark: brandThemeId(kit.id, 'dark'),
   });
 
-  ensureBundledFontFaces(document);
+  ensureKitFontFaces(document, kit);
   const named = new Set(
     [kit.typography.heading, kit.typography.body, kit.typography.mono]
       .filter((ref) => ref.source === 'uploaded')
@@ -308,7 +308,7 @@ export function showKitStyle(
 ): void {
   if (isOriginalKit(kit)) return;
   const fonts = options.fonts ?? [];
-  ensureBundledFontFaces(document);
+  ensureKitFontFaces(document, kit);
   const named = new Set(
     [kit.typography.heading, kit.typography.body, kit.typography.mono]
       .filter((ref) => ref.source === 'uploaded')

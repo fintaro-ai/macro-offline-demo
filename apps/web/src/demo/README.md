@@ -215,17 +215,24 @@ The studio bundles two tiers of open-source fonts, all self-hosted:
 - **Library** (`studio/fonts/library/<id>/`, 225 OFL-1.1 or Apache-2.0
   families: 64 sans, 39 serif, 13 slab, 27 mono, 44 display, 38
   handwriting): latin woff2 only, about 6.6 MB of font files, each family
-  with its licence file. `library-data.ts` records each family's licence,
-  copyright, `@fontsource` package and version, weights and file sizes.
+  with its licence file (which holds the copyright notice).
+  `library-data.ts` records each family's SPDX licence, `@fontsource`
+  package and version, weights and file sizes.
   `bun apps/web/src/demo/studio/scripts/build-font-library.ts` writes it from
   the families named in `library-list.ts` (which also holds the "Popular"
-  order), from pinned `@fontsource` / `@fontsource-variable` versions on
-  jsDelivr; it takes a variable file when it is at most 1.4× the static
-  regular and bold pair. `--only id,id` rebuilds some families, `--latin-ext`
-  adds that subset (about 11 MB in all). Edit the list and rerun it rather
-  than editing the data. `ensureBundledFontFaces` registers every face's
-  `@font-face` rule; a face costs nothing until something renders it, so the
-  build grows but the boot does not.
+  order), from `@fontsource` / `@fontsource-variable` on jsDelivr; it takes a
+  variable file when it is at most 1.4× the static regular and bold pair. A
+  family already in the data keeps the package and version its `source`
+  names, so a rerun writes the same files; `--update` takes the latest
+  versions, and new families always do. `--only id,id` rebuilds some
+  families, `--latin-ext` adds that subset (about 11 MB in all). Edit the
+  list and rerun it rather than editing the data. The library stays out of
+  the startup bundle: `fonts/index.ts` and `font-faces.ts` know only the core
+  faces until `fonts/library.ts` loads and registers the library's lookups,
+  files and `@font-face` rules. The studio imports it (`ui/route-view.tsx`);
+  boot and `applyBrandKit` call `ensureKitFontFaces`, which loads it lazily
+  only for a kit naming a library family. A face costs nothing until
+  something renders it.
 
 **Font library** (Typography page, `ui/sections/font-library.tsx`,
 `font-browser.tsx`): role tabs (headings, body text, monospace), search,

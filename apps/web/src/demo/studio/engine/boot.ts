@@ -1,5 +1,5 @@
 import type { ThemeV3 } from '@theme/types/themeTypes';
-import { ensureBundledFontFaces } from '../fonts/font-faces';
+import { ensureKitFontFaces } from '../fonts/font-faces';
 import { PRESET_REVISIONS } from '../presets/revisions';
 import {
   bootShellColors,
@@ -127,7 +127,7 @@ export function bootBrand(): void {
     seedModeTheme(LIGHT_THEME_KEY, themes.light.id);
     seedModeTheme(DARK_THEME_KEY, themes.dark.id);
 
-    ensureBundledFontFaces(document);
+    ensureKitFontFaces(document, kit);
     const style = document.createElement('style');
     style.id = STYLE_ID;
     style.textContent = kitStyleSheet(kit);

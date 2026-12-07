@@ -2,13 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { bundledFontFaceCss } from './font-faces';
-import {
-  ALL_BUNDLED_FONTS,
-  BUNDLED_FONTS,
-  findBundledFont,
-  getBundledFont,
-} from './index';
-import { LIBRARY_FONTS } from './library';
+import { BUNDLED_FONTS, findBundledFont, getBundledFont } from './index';
+import { ALL_BUNDLED_FONTS, LIBRARY_FONTS } from './library';
 import { LIBRARY_FAMILIES } from './library-list';
 import type { BundledFont } from './types';
 

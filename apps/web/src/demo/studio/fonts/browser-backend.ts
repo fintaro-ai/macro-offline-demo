@@ -7,7 +7,7 @@ import {
   parseCatalog,
 } from './catalog';
 import { ensureBundledFontFaces } from './font-faces';
-import { ALL_BUNDLED_FONTS } from './index';
+import { ALL_BUNDLED_FONTS } from './library';
 import {
   createFontLoader,
   type FontBackend,
