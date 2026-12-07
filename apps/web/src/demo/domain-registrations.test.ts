@@ -16,6 +16,7 @@ import {
 import type { TaskRow } from './handlers/tasks-projects-databases/tasks';
 import { handleDemoRequest, listDemoRoutes } from './runtime/router';
 import { loadDemoSeeds, seedWorld } from './seed';
+import { NOVA_IDS } from './seed/agent-teammates';
 import { SEED_CHANNELS } from './seed/channels-calls-notifications/channels';
 import { SLACK_DEMO_CHANNELS } from './seed/channels-calls-notifications/slack';
 import { PROJECTS, TASKS } from './seed/tasks-projects-databases/work';
@@ -180,9 +181,11 @@ describe('channel and task domain registration', () => {
       const messages = Object.values(
         world.tables[COMMS_TABLES.messages]!
       ) as MessageRow[];
+      // The seeded channels, the Slack demo ones and the agent teammate's DM.
       expect(Object.keys(channels)).toHaveLength(
-        SEED_CHANNELS.length + SLACK_DEMO_CHANNELS.length
+        SEED_CHANNELS.length + SLACK_DEMO_CHANNELS.length + 1
       );
+      expect(channels[ids.uuid(NOVA_IDS.dm)]).toBeDefined();
       const first = SEED_CHANNELS[0]!;
       expect(channels[ids.uuid(`channel:${first.key}`)]?.name).toBe(
         first.name![locale]

@@ -226,7 +226,7 @@ export const AGENT_SCREEN_CHAPTER: AgentChapter = {
   summaryKey: 'demo.agentChapterScreenSummary',
   touch: false,
   names: [
-    'agent-bildschirm',
+    'agent bildschirm',
     'agent screen',
     'bildschirm*',
     'screen',

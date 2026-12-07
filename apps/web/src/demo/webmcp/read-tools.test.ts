@@ -183,12 +183,14 @@ describe('the read tools over the seeded German workspace', () => {
     const data = list.data as Listed<{
       name: string;
       stage: string;
+      stages: string[];
       pipeline: string;
     }>;
     expect(data.items[0]?.name).toBe('Donautal Logistik AG');
-    // No pipeline is served here: the stage is the seeded one, by its key.
-    expect(data.items[0]?.stage).toMatch(/^[a-z]+$/);
-    expect(data.items[0]?.pipeline).toBe('');
+    // The seed puts Donautal in a sales pipeline: the stage is the one its
+    // board names, among that pipeline's stages.
+    expect(data.items[0]?.pipeline).not.toBe('');
+    expect(data.items[0]?.stages).toContain(data.items[0]?.stage);
     expect(list.text).toContain(`Deal stages: `);
     expect(list.text).toContain(`deal stage: ${data.items[0]?.stage}`);
 
