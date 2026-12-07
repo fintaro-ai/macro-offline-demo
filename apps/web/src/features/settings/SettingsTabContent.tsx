@@ -31,6 +31,11 @@ const ArtifactsSettings = lazyNamed(
   () => import('../artifacts/artifacts-page'),
   'ArtifactsSettings'
 );
+// Demo tools only (`enableDemoSyncLogin`).
+const SyncLoginSettings = lazyNamed(
+  () => import('@app/demo/synclogin/settings-page'),
+  'SyncLoginSettings'
+);
 const RoutineSettings = lazyNamed(
   () => import('../routines/routine-settings'),
   'RoutineSettings'
@@ -57,6 +62,9 @@ export function SettingsTabContent(props: {
     >
       <Show when={isCurrentTab('Account')}>
         <Account />
+      </Show>
+      <Show when={isCurrentTab('SyncLogin')}>
+        <SyncLoginSettings />
       </Show>
       <Show when={isCurrentTab('Email')}>
         <EmailSettings displayOptions={!props.phone} />

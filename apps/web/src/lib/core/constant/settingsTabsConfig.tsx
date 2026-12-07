@@ -18,6 +18,7 @@ import GaugeIcon from '@icon/system/regular/gauge.svg';
 import HardDrivesIcon from '@icon/system/regular/hard-drives.svg';
 import KeyIcon from '@icon/system/regular/key.svg';
 import KeyboardIcon from '@icon/system/regular/keyboard.svg';
+import LockKeyIcon from '@icon/system/regular/lock-key.svg';
 import PlugIcon from '@icon/system/regular/plug.svg';
 import BotIcon from '@icon/system/regular/robot.svg';
 import SidebarIcon from '@icon/system/regular/sidebar-simple.svg';
@@ -36,7 +37,11 @@ import { isMobile } from '../mobile/isMobile';
 import { isNativeMobilePlatform } from '../mobile/isNativeMobilePlatform';
 import { isTouchDevice } from '../mobile/isTouchDevice';
 import { getPlatform, isPlatform } from '../util/platform';
-import { DEV_MODE_ENV, ENABLE_EMAIL } from './featureFlags';
+import {
+  DEV_MODE_ENV,
+  ENABLE_EMAIL,
+  enableDemoSyncLogin,
+} from './featureFlags';
 import { PERMISSION_IDS } from './permissions';
 import type { SettingsTab } from './SettingsState';
 
@@ -226,6 +231,12 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
         icon: UserIconPhosphor,
         keywords: ['profile', 'user', 'email', 'name'],
       }),
+      // Demo tools only (`enableDemoSyncLogin`).
+      tabItem('tabSyncLogin', {
+        tab: 'SyncLogin',
+        icon: LockKeyIcon,
+        keywords: ['sign in', 'login', 'passkey', 'devices', 'apps', 'sso'],
+      }),
       tabItem('tabAppearance', {
         tab: 'Appearance',
         icon: SwatchesIcon,
@@ -377,6 +388,7 @@ export const SETTINGS_TAB_GROUPS: SettingsTabGroup[] = [
  */
 const SETTINGS_TAB_SLUGS: Record<SettingsTab, string> = {
   Account: 'account',
+  SyncLogin: 'synclogin',
   'API Keys': 'api-keys',
   'Account Managers': 'account-managers',
   Notifications: 'notifications',
@@ -463,6 +475,8 @@ export const useSettingsTabAvailable = () => {
       case 'Usage':
       case 'Billing':
         return true;
+      case 'SyncLogin':
+        return enableDemoSyncLogin.enabled;
       case 'Email':
         return ENABLE_EMAIL;
       case 'Calendar':

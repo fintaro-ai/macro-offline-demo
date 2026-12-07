@@ -15,6 +15,7 @@ import { settingsTabToSlug } from './settingsTabsConfig';
 export type SettingsTab =
   | 'Calendar'
   | 'Account'
+  | 'SyncLogin'
   | 'API Keys'
   | 'Account Managers'
   | 'Notifications'
