@@ -508,6 +508,210 @@ export function seedForms(world: DemoWorld, ctx: DemoSeedContext) {
     created: -9,
   });
 
+  // Request form: time off, answered by the team and approved by HR.
+  const requests: [string, string, number, number, string, DemoText][] = [
+    [
+      'jonas',
+      'urlaub',
+      21,
+      32,
+      'max',
+      T('Skiurlaub in Saalbach.', 'Skiing holiday in Saalbach.'),
+    ],
+    [
+      'sophie',
+      'zeitausgleich',
+      9,
+      9,
+      'anna',
+      T('Überstunden aus dem Release 4.3.', 'Overtime from release 4.3.'),
+    ],
+    ['elif', 'urlaub', 44, 53, 'katharina', T('', '')],
+    [
+      'tobias',
+      'sonderurlaub',
+      16,
+      17,
+      'jonas',
+      T('Umzug in die neue Wohnung.', 'Moving to the new flat.'),
+    ],
+    [
+      'anna',
+      'urlaub',
+      60,
+      74,
+      'lena',
+      T(
+        'Elternzeit-Übergang, bitte mit Lena abstimmen.',
+        'Parental leave handover, please align with Lena.'
+      ),
+    ],
+  ];
+  const leaveSpec: DbSpec = {
+    key: 'urlaubsantrag',
+    name: T('Urlaubsantrag 2027', 'Time-off request 2027'),
+    owner: 'miriam',
+    created: -30,
+    tables: [
+      {
+        key: 'antworten',
+        name: T('Antworten', 'Responses'),
+        columns: [
+          {
+            key: 'person',
+            name: T('Antrag von', 'Requested by'),
+            type: 'person',
+          },
+          {
+            key: 'art',
+            name: T('Art der Abwesenheit', 'Type of absence'),
+            type: 'select',
+            options: [
+              { key: 'urlaub', label: T('Urlaub', 'Holiday'), color: 'green' },
+              {
+                key: 'zeitausgleich',
+                label: T('Zeitausgleich', 'Time in lieu'),
+                color: 'blue',
+              },
+              {
+                key: 'sonderurlaub',
+                label: T('Sonderurlaub', 'Special leave'),
+                color: 'purple',
+              },
+            ],
+          },
+          { key: 'von', name: T('Erster Tag', 'First day'), type: 'date' },
+          { key: 'bis', name: T('Letzter Tag', 'Last day'), type: 'date' },
+          { key: 'vertretung', name: T('Vertretung', 'Cover'), type: 'person' },
+          { key: 'anmerkung', name: T('Anmerkung', 'Note'), type: 'text' },
+          {
+            key: 'status',
+            name: T('Status', 'Status'),
+            type: 'select',
+            options: [
+              { key: 'offen', label: T('Offen', 'Open'), color: 'amber' },
+              {
+                key: 'genehmigt',
+                label: T('Genehmigt', 'Approved'),
+                color: 'green',
+              },
+            ],
+          },
+          {
+            key: 'eingereicht',
+            name: T('Eingereicht', 'Submitted'),
+            type: 'date',
+          },
+        ],
+        rows: requests.map(([who, kind, from, to, cover, note], index) => ({
+          person: { person: who },
+          art: { opt: kind },
+          von: { date: from },
+          bis: { date: to },
+          vertretung: { person: cover },
+          anmerkung: note.de ? note : null,
+          status: { opt: index < 3 ? 'genehmigt' : 'offen' },
+          eingereicht: { date: -Math.max(0, 12 - index * 3) },
+        })),
+        views: [
+          {
+            key: 'alle',
+            name: T('Alle Anträge', 'All requests'),
+            kind: 'table',
+            sort: [{ column: 'von', direction: 'ascending' }],
+          },
+          {
+            key: 'status',
+            name: T('Nach Status', 'By status'),
+            kind: 'board',
+            groupBy: 'status',
+            cardFields: ['art', 'von', 'bis'],
+          },
+        ],
+      },
+    ],
+  };
+  const leave = writeDatabase(world, ctx, leaveSpec);
+  const lq = (
+    key: string,
+    required: boolean,
+    widget: string | null,
+    help: DemoText = T('', '')
+  ) => ({
+    id: ctx.ids.uuid(`tpd:form-question:urlaub:${key}`),
+    column: leave.column('antworten', key),
+    helpText: ctx.text(help),
+    required,
+    widget,
+  });
+  writeForm(world, ctx, {
+    id: ctx.ids.uuid('tpd:form:urlaubsantrag'),
+    databaseId: leave.db,
+    tableId: leave.table('antworten'),
+    name: ctx.text(leaveSpec.name),
+    description: ctx.text(
+      T(
+        'Bitte beantragen Sie Abwesenheiten mindestens zwei Wochen im Voraus. Die Personalabteilung bestätigt jeden Antrag per E-Mail.',
+        'Please request time off at least two weeks ahead. HR confirms every request by email.'
+      )
+    ),
+    ownerId: personId('miriam'),
+    anonymous: false,
+    audience: 'members',
+    closesAt: null,
+    confirmationMessage: ctx.text(
+      T(
+        'Danke! Ihr Antrag ist eingegangen, die Personalabteilung meldet sich innerhalb von zwei Werktagen.',
+        'Thanks! Your request has arrived; HR will get back to you within two working days.'
+      )
+    ),
+    status: 'open',
+    responsesVisible: false,
+    tallyVisible: false,
+    accentColor: '#2f7d4f',
+    isHiddenInDrive: false,
+    respondentColumnId: leave.column('antworten', 'person'),
+    submittedColumnId: leave.column('antworten', 'eingereicht'),
+    sections: [
+      {
+        id: ctx.ids.uuid('tpd:form-section:urlaub:1'),
+        kind: 'questions',
+        title: ctx.text(T('Zeitraum', 'Dates')),
+        description: '',
+        questions: [
+          lq('art', true, 'choice'),
+          lq('von', true, 'date'),
+          lq('bis', true, 'date'),
+        ],
+      },
+      {
+        id: ctx.ids.uuid('tpd:form-section:urlaub:2'),
+        kind: 'questions',
+        title: ctx.text(T('Übergabe', 'Handover')),
+        description: '',
+        questions: [
+          lq(
+            'anmerkung',
+            false,
+            'paragraph',
+            T(
+              'Wer übernimmt Ihre Termine und offenen Aufgaben?',
+              'Who covers your meetings and open tasks?'
+            )
+          ),
+        ],
+      },
+    ],
+    responses: requests.map(([who], index) => ({
+      id: ctx.ids.uuid(`tpd:form-response:urlaub:${index}`),
+      userId: personId(who),
+      row: leave.row('antworten', index),
+      submittedAt: ctx.at({ days: -Math.max(0, 12 - index * 3) }),
+      updatedAt: ctx.at({ days: -Math.max(0, 12 - index * 3) }),
+    })),
+    created: -30,
+  });
+
   // Channel poll: which date for the Christmas party.
   const votes: [string, string][] = [['max', 'fr19'], ['sophie', 'do18'], ['jonas', 'fr19'], ['anna', 'fr19'], ['katharina', 'do18'], ['elif', 'fr19'], ['tobias', 'fr12'], ['felix', 'fr19']];
   const pollSpec: DbSpec = {
