@@ -397,8 +397,7 @@ domainRoutes('agent-harness', (r) => {
   r.put('/agent-feedback/suggestions/:id', (ctx) => writeStored(ctx, `ai:feedback:suggestion:${ctx.params.id}`));
   r.delete('/agent-feedback/suggestions/:id', () => ({}));
 
-  // Agent computers' screens and voices stay off in the demo.
-  r.post('/computers/:harnessId/screen/tickets', () => status(403, { code: 'rollout_disabled' }));
+  // Agent computers' screens: `screen.ts`. Voices stay off in the demo.
   r.get('/voices', () => []);
 });
 

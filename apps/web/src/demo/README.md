@@ -1253,6 +1253,7 @@ steps under `pageCrashes`.
 | `src/features/agents-view/model-selector.tsx`, `src/features/dictation/availability.ts`, `src/features/chat/ChatWithAgentButton.tsx` | The model picker, voice input and Chat with Agent buttons follow `model-picker`, `voice-input` and `ai-entries`. |
 | `src/features/contracts/contracts.tsx` | Sign now opens the signing page in the same tab (`openInThisTab`), so the sender signs in the page that holds the demo's data. |
 | `src/components/app/PreviewPanel.tsx` | Not demo-specific, a fix: the preview's focus containment ignores focus in a dialog its content portals out (the phone's full-screen reply composer of a CRM record's email with a draft), which looped with the dialog's focus trap into "Maximum call stack size exceeded". |
+| `src/features/agent-screen/screen-reference.ts` | Not demo-specific, a fix: a screen link written as the app path alone (`/app/screen/<id>`) is read without the page's origin, which is `null` for a page opened from a file, so an agent's screen chip shows there too. |
 
 ## Feature flags
 
@@ -1268,10 +1269,29 @@ region) and `demo-compact-recents` (Recents' icon filter, hidden while empty).
 per page; switching the tools needs a reload.
 
 Team admins and owners can invite an agent in **Settings → Team → Members**.
-The demo offers a simulated computer at no charge, adds the agent to the
-local roster and opens a DM with a scripted greeting. The invitation stays in
-the demo world and neither provisions a computer nor contacts a billing
-provider. The usual option to hide demo parts still applies.
+The offer has real-looking prices (standard 49 €, large 89 € a month, in
+minor units and EUR, `handlers/auth/computers-model.ts`); Add adds the agent
+to the local roster, gives its computer a harness that names the agent
+(`team_agent_user_id`) and opens a DM whose greeting links its screen
+(`/app/screen/<harness id>`). Nothing is billed and no provider is contacted.
+The Macro computers rollout is on in every demo, plain URL included
+(`auth/computers.ts`): Settings → Machines lists the team's computers with a
+usage chart, and Buy a computer, power, cancel and release work offline. The
+seed `seed/agent-teammates.ts` hires one agent, Nova, with a ready computer and
+a DM about a purchasing task.
+
+An agent's **Screen** (DM header, member card, the chip in its messages) is
+served by `handlers/ai-agents-routines-search/agents/screen.ts`: the ticket
+route and a page socket (`registerSocket`) that speaks the harness's JSON
+control (`state`, `error`, `ended`; `takeOver`, `handBack`, `stop`) and an
+RFB 3.8 stream (`screen-rfb.ts`: security None, Raw dirty rectangles) to the
+app's own noVNC viewer. The desktop is drawn on a canvas
+(`screen-desktop.ts`, loaded when a screen opens, so there are no image
+assets): a fictional supplier portal where the agent enters orders. Take over
+pauses the agent and lets only the driving socket's keys and pointer reach the
+desktop; Hand back resumes it, keeps what the person typed, and the agent
+answers in its DM with the note. The live agent's chapter `agent-bildschirm`
+walks through it (desktop only).
 
 ## Known gaps
 

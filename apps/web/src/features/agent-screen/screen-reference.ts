@@ -7,6 +7,13 @@ export type ScreenReference = { harnessId: string };
 const HARNESS_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** The path under `/app`, for a pathname that stays there. */
+function appPath(pathname: string): string | undefined {
+  return pathname.startsWith('/app/')
+    ? pathname.slice('/app'.length)
+    : undefined;
+}
+
 /**
  * The screen a link points at: an app link the app opens here (this origin,
  * as `parseInternalAppLink` decides; never another site) to
@@ -15,12 +22,13 @@ const HARNESS_ID =
  * Undefined for any other link.
  */
 export function parseScreenReference(url: string): ScreenReference | undefined {
-  const absolute = url.startsWith('/app/')
-    ? `${window.location.origin}${url}`
-    : url;
-  const link = parseInternalAppLink(absolute);
-  if (!link) return undefined;
-  const segment = /^\/screen\/([^/]+)\/?$/.exec(link.path)?.[1];
+  // The app path alone is this app's own, also where the origin is opaque
+  // (`null` for a page opened from a file), which no absolute URL matches.
+  const path = url.startsWith('/app/')
+    ? appPath(new URL(url, 'https://app.invalid').pathname)
+    : parseInternalAppLink(url)?.path;
+  if (!path) return undefined;
+  const segment = /^\/screen\/([^/]+)\/?$/.exec(path)?.[1];
   if (!segment) return undefined;
   let harnessId: string;
   try {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parseScreenReference, screenPath } from './screen-reference';
 
 const harnessId = '01a1ff9c-c73e-7c62-8c23-20a668f2f355';
@@ -15,6 +15,19 @@ describe('parseScreenReference', () => {
     expect(parseScreenReference(`/app/screen/${harnessId}`)).toEqual({
       harnessId,
     });
+  });
+
+  it('reads the app path alone where the origin is opaque', () => {
+    const location = vi
+      .spyOn(window, 'location', 'get')
+      .mockReturnValue({ ...window.location, origin: 'null', hostname: '' });
+    try {
+      expect(parseScreenReference(`/app/screen/${harnessId}`)).toEqual({
+        harnessId,
+      });
+    } finally {
+      location.mockRestore();
+    }
   });
 
   it('drops the query, so a reference never asks to drive', () => {

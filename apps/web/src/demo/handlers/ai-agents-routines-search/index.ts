@@ -11,6 +11,7 @@ import { search } from './search/engine';
 import './agents/harness';
 import './agents/graphql';
 import './agents/roster';
+import './agents/screen';
 import './search/routes';
 import './search/universal-input';
 import './routines/routines';
