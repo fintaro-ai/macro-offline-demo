@@ -29,6 +29,7 @@ import type { AgentSpeedId } from '../agent/runtime/speed';
 import { DEMO_FOCUS_PARAM, type DemoFocusMode } from '../focus/mode';
 import type { DemoStartFlow } from '../store/meta';
 import {
+  DEFAULT_LOGO_VARIANT,
   DEMO_LOGO_PARAM,
   type DemoLogoVariant,
 } from '../studio/engine/logo-request';
@@ -58,6 +59,18 @@ export type DemoLinkOptions = {
   /** A hash route such as `/mail`. */
   route?: string;
 };
+
+/**
+ * The presenter's logo variant for a link: carried with a kit unless it is
+ * the default, as the link card carries the presenter's focus mode. A link
+ * without a kit, or for Original Macro, has no logo to place.
+ */
+export function presenterLogo(
+  variant: DemoLogoVariant,
+  carriesKit: boolean
+): DemoLogoVariant | undefined {
+  return carriesKit && variant !== DEFAULT_LOGO_VARIANT ? variant : undefined;
+}
 
 /** `?demo-clean` hides the demo controls, which a link with the agent needs. */
 const CLEAN = 'demo-clean';

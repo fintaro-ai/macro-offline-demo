@@ -1637,7 +1637,9 @@ running page's signal; app code reads it through one accessor per kind in
   `settings/link-card.tsx`, built by `settings/link.ts`): the parts plus the
   brand (`?demo-brand`), how the demo starts (`?demo-start`), the language
   (`?demo-locale`), the colour mode (`?demo-theme`), the focus mode
-  (`?demo-focus`, the presenter's own unless it is `classic`), the page (`#/…`) and the
+  (`?demo-focus`, the presenter's own unless it is `classic`), the logo
+  variant (`?demo-logo`, the presenter's own with a kit unless it is
+  `workspace`), the page (`#/…`) and the
   live agent's tour or chapter with its speed (`?demo-tour`,
   `?demo-tour-speed`), and the interface (`?demo-ui`, **Interface**: Macro or
   a UI kit; a kit drops the page). Everything it carries starts on load, with no click: a

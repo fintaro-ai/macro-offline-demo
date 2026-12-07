@@ -1,10 +1,11 @@
 // "Link for the next visitor": the part of "Tailor the demo" that puts
 // everything a visitor should land in into one link: the parts (the choice
 // above), the brand, how the demo starts, the language, the colour mode, the
-// focus mode (`../focus/`), the interface (Macro or a UI kit variant such as
-// Warmthunder, `../variants/`), the page and the live agent's tour or
-// chapter and its speed, or one of the ready-made links (`DEMO_LINK_PRESETS`). Built by
-// `demoLink` (./link.ts); the link starts all of it on load, with no click.
+// focus mode (`../focus/`), the presenter's logo variant with a kit, the
+// interface (Macro or a UI kit variant such as Warmthunder, `../variants/`),
+// the page and the live agent's tour or chapter and its speed, or one of the
+// ready-made links (`DEMO_LINK_PRESETS`). Built by `demoLink` (./link.ts);
+// the link starts all of it on load, with no click.
 import { SettingsRow } from '@app/features/settings/primitives';
 import { interfaceLanguage, t } from '@app/lib/i18n';
 import { isLanguage, nativeLanguageName } from '@app/lib/i18n/languages';
@@ -26,11 +27,12 @@ import { FOCUS_MODE_LABELS } from '../focus/control';
 import { DEMO_FOCUS_MODES, isDemoFocusMode } from '../focus/mode';
 import { demoFocusMode } from '../focus/state';
 import type { DemoStartFlow } from '../store/meta';
+import { demoLogoVariant } from '../studio/engine/logo-variant';
 import { ORIGINAL_KIT_ID } from '../studio/engine/original';
 import { useBrandStudio } from '../studio/engine/store';
 import type { DemoThemeRequest } from '../studio/engine/theme-request';
 import { VARIANTS } from '../variants/registry';
-import { DEMO_LINK_PRESETS, demoLink, presetLink } from './link';
+import { DEMO_LINK_PRESETS, demoLink, presenterLogo, presetLink } from './link';
 import { demoChoice } from './state';
 
 type Option = { id: string; label: string };
@@ -248,6 +250,7 @@ export function DemoLinkCard() {
       tourSpeed: agentSpeed(),
       route: withPage() ? currentRoute() : undefined,
       ui: ui() === MACRO_UI ? undefined : ui(),
+      logo: presenterLogo(demoLogoVariant(), withBrand() && branded()),
     });
   };
 

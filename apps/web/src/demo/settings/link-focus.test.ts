@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { applyFocusBootParam, readFocusMode } from '../focus/mode';
 import { ORIGINAL_CHOICE } from './choice';
-import { DEMO_LINK_PRESETS, demoLink, presetLink } from './link';
+import { DEMO_LINK_PRESETS, demoLink, presenterLogo, presetLink } from './link';
 
 const HREF = 'https://example.test/demo/?demo-tools#/mail/123';
 
@@ -54,5 +54,28 @@ describe('the focus mode in a link', () => {
     expect(presetLink(HREF, preset('kira-onboarding-light'))).not.toContain(
       'demo-focus'
     );
+  });
+});
+
+describe('the logo variant in a presenter link', () => {
+  it("carries a classic presenter's variant with a kit", () => {
+    const link = new URL(
+      demoLink(HREF, ORIGINAL_CHOICE, {
+        brand: 'kira',
+        logo: presenterLogo('classic', true),
+      })
+    );
+    expect(link.searchParams.get('demo-logo')).toBe('classic');
+  });
+
+  it('leaves the default out, and the variant without a kit', () => {
+    expect(presenterLogo('workspace', true)).toBeUndefined();
+    expect(presenterLogo('classic', false)).toBeUndefined();
+    expect(
+      demoLink(HREF, ORIGINAL_CHOICE, {
+        brand: 'kira',
+        logo: presenterLogo('workspace', true),
+      })
+    ).not.toContain('demo-logo');
   });
 });
