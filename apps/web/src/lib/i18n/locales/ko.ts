@@ -135,6 +135,7 @@ export default {
   },
   agentWork: {
     title: '작업',
+    routines: '루틴',
     needsInput: '입력 필요',
     failed: '실패',
     startedWorking: '{{name}}이(가) 작업을 시작했습니다',
@@ -695,6 +696,8 @@ export default {
     noMatchingTeamChannels:
       '이 이름과 일치하는 참여 중인 팀 채널이 없습니다. 다른 규칙을 사용하거나 개인 섹션을 사용하세요.',
     cancel: '취소',
+    mute: '음소거',
+    unmute: '음소거 해제',
   },
   commandMenu: {
     categoryAll: '전체',
@@ -795,6 +798,7 @@ export default {
     emptyTags: '아직 추가된 태그가 없습니다',
     progressNoTasks: '작업 없음',
     progressAllDone: '모두 완료',
+    addToDiscussion: '토론에 추가…',
     dropToAdd: '놓아서 추가',
     addingItem: '항목 추가 중…',
     cannotAddDraggedItem: '이 항목을 추가할 수 없습니다',
@@ -830,6 +834,8 @@ export default {
     optionsIncomplete: '캐시된 옵션이나 선택한 이름이 불완전할 수 있습니다.',
     noMatchingOptions: '일치하는 옵션이 없습니다.',
     settings: '설정',
+    nextMonth: '다음 달로 이동',
+    chooseDateRange: '날짜 범위 선택',
   },
   computers: {
     needsAttention: '확인 필요 — 지원팀에 문의하세요',
@@ -1427,6 +1433,7 @@ export default {
     guideDatabase: '맞춤 필드와 보기로 레코드를 정리합니다.',
     guideForm: '공유 가능한 양식으로 구조화된 응답을 수집합니다.',
     guideInThisFolder: '이 폴더에 만듭니다.',
+    taskCreate: '작업 만들기',
   },
   crm: {
     policyChange: '변경',
@@ -3941,5 +3948,1529 @@ export default {
     savedViewWithStatus: '{{name}}, {{status}}',
     moveUp: '위로 이동',
     moveDown: '아래로 이동',
+    newTask: '새 작업',
+  },
+  bookingDemo: {
+    providerGoogle: 'Google',
+    providerOutlook: 'Microsoft Outlook',
+    syncLogTitle: '캘린더 동기화 로그',
+    syncLogEmpty:
+      '아직 연결된 캘린더가 없습니다. 설정 → 캘린더에서 Google 또는 Microsoft Outlook을 연결하세요.',
+    syncLogConnect: '캘린더 연결',
+    syncLogConnectDescription: '설정 → 캘린더, 시뮬레이션 로그인 사용',
+    syncLogSimulator: '예약 페이지 시뮬레이터',
+    syncLogSimulatorDescription: '휴대폰, 태블릿, 데스크톱을 나란히 표시',
+    syncLogSyncNow: '지금 동기화',
+    syncLogSyncNowLabel: '{{email}} 지금 동기화',
+    syncLogLastSync: '마지막 동기화: {{time}}',
+    syncLogClear: '로그 지우기',
+    syncLogAccounts: '연결된 계정',
+    syncLogEntries: '로그',
+    syncLogNoEntries: '아직 기록된 항목이 없습니다.',
+    syncLogConnected: '연결됨',
+    syncLogImported: {
+      other: '일정 {{count}}개를 가져왔습니다',
+    },
+    syncLogUpdated: {
+      other: '변경 사항 {{count}}개를 동기화했습니다',
+    },
+    syncLogUnchanged: '동기화됨, 변경 사항 없음',
+    syncLogConflicts: {
+      other: '다른 캘린더와 충돌 {{count}}개',
+    },
+    syncLogDisconnected: {
+      other: '연결 해제됨, 일정 {{count}}개 삭제됨',
+    },
+    signInBadge: '데모 · 시뮬레이션 로그인',
+    signInTitle: '{{provider}}(으)로 로그인',
+    signInDescription:
+      '이 단계는 {{provider}} 로그인 페이지를 대신합니다. 어떤 데이터도 이 브라우저 밖으로 나가지 않으며 실제 계정은 사용되지 않습니다.',
+    signInAccount: '계정',
+    signInOtherAddress: '다른 주소 사용',
+    signInAddressLabel: '이메일 주소',
+    signInAddressPlaceholder: 'name@example.com',
+    signInAddressInvalid: '이메일 주소를 입력하세요.',
+    signInReconnecting: '{{email}} 다시 연결 중',
+    signInScopes: 'Macro가 다음 항목에 대한 액세스를 요청합니다.',
+    signInScopeMail: '이메일 읽기, 정리 및 보내기',
+    signInScopeCalendar: '캘린더의 일정 보기 및 편집',
+    signInScopeProfile: '이름 및 프로필 사진 보기',
+    signInCalendarNote:
+      '액세스를 허용하면 첫 동기화에서 이 계정의 일정을 가져옵니다. 이 계정의 바쁜 시간은 예약 링크에 더 이상 표시되지 않습니다.',
+    signInAllow: '허용',
+    signInCancel: '취소',
+    signInExpired:
+      '이 로그인은 만료되었습니다. 설정 → 캘린더에서 다시 시작하세요.',
+    signInBack: '설정으로 돌아가기',
+    simulatorTitle: '예약 페이지 시뮬레이터',
+    simulatorSubtitle:
+      '실제 예약 페이지를 세 가지 기기에서 실시간으로 보여 줍니다. 어느 프레임에서 예약하든 바로 옆에 즉시 표시됩니다.',
+    simulatorPresets: '변형',
+    presetIndividual: '개인',
+    presetIndividualDescription: '나의 예약 링크',
+    presetTeam: '팀 라운드 로빈',
+    presetTeamDescription: '다음으로 시간이 되는 동료가 회의를 맡습니다',
+    presetPortal: '고객 포털',
+    presetPortalDescription: '회사 웹사이트에 해당 브랜딩으로 삽입',
+    simulatorEventType: '이벤트 유형',
+    simulatorAllEventTypes: '모든 이벤트 유형',
+    simulatorLanguage: '언어',
+    simulatorAppearance: '모양',
+    simulatorLight: '라이트',
+    simulatorDark: '다크',
+    simulatorBrand: '브랜드',
+    simulatorTimeZone: '게스트 시간대',
+    simulatorReload: '프레임 새로고침',
+    simulatorDevices: '기기',
+    simulatorFrameLoading: '예약 페이지를 불러오는 중…',
+    devicePhone: '휴대폰',
+    deviceTablet: '태블릿',
+    deviceDesktop: '데스크톱',
+    simulatorNoProfile:
+      '이 변형에 대한 예약 링크가 아직 없습니다. 예약 링크에서 만드세요.',
+    simulatorPortalHeading: '예약하기',
+    simulatorPortalNav: '고객 포털',
+    simulatorPortalHelp: '편한 시간을 선택하세요. 이메일로 확인을 받게 됩니다.',
+    hostTitle: '호스트 보기',
+    hostDescription: '이 링크의 예약, 데모 백엔드에서 실시간 표시',
+    hostEmpty: '아직 예약이 없습니다. 프레임 중 하나에서 시간을 예약하세요.',
+    hostNew: '새 예약',
+    hostOpenCalendar: '캘린더 열기',
+    hostOpenBookings: '예약 링크 열기',
+    hostLive: '실시간',
+    hostLastDevice: '마지막 예약은 {{device}} 프레임에서 왔습니다',
+    hostStatusConfirmed: '확정됨',
+    hostStatusPending: '승인 대기 중',
+    hostStatusCancelled: '취소됨',
+    hostBusyTitle: '연결된 캘린더의 바쁜 시간',
+    hostBusyNone:
+      '연결된 캘린더가 없습니다. Google 또는 Outlook을 연결하면 바쁜 시간이 숨겨집니다.',
+    hostBusyCount: {
+      other: '이번 주 바쁜 시간 {{count}}개가 게스트에게 숨겨져 있습니다',
+    },
+  },
+  brandingStudio: {
+    sectionGallery: '프리셋 및 테마',
+    sectionContrast: '대비',
+    applyBrand: '{{name}} 적용',
+    phoneContrast: '대비 검사',
+  },
+  calendar: {
+    guestSummaryEmpty: '게스트 추가',
+    startTime: '일정 시작 시간',
+    endTime: '일정 종료 시간',
+    composerTitle: '제목',
+    newEvent: '새 일정',
+    createEvent: '일정 만들기',
+    addGuests: '사람 추가',
+    guests: '게스트',
+  },
+  demo: {
+    externalLinkBlocked: '다른 사이트로 가는 링크는 여기서 열 수 없습니다',
+    externalLinkBlockedDescription:
+      '이 페이지는 오프라인으로 실행되므로 아무것도 밖으로 나가지 않습니다.',
+    switchingToGerman: '독일어 데모 콘텐츠를 불러오는 중…',
+    switchingToEnglish: '영어 데모 콘텐츠를 불러오는 중…',
+    shellTrigger: '데모',
+    shellTriggerLabel: '데모 컨트롤 열기',
+    shellMenuItem: '데모 컨트롤',
+    panelTitle: 'Macro 데모',
+    panelSubtitle:
+      'Alpenblick Software GmbH · 이 브라우저에서 오프라인으로 실행',
+    panelLanguage: '언어',
+    languageGerman: 'Deutsch',
+    languageEnglish: 'English',
+    panelBrand: '브랜드',
+    panelOpenStudio: 'Branding Studio 열기',
+    panelGuide: '가이드 투어',
+    panelGuideDescription: '일상 업무 이야기로 구성된 12개 챕터',
+    panelLiveEvents: '실시간 이벤트 시뮬레이션',
+    panelSession: '처음부터 다시 시작',
+    panelRestart: '데모 다시 시작',
+    panelOnboarding: '온보딩 다시 시작',
+    panelSignOut: '로그아웃하고 로그인 화면 표시',
+    panelReset: '데모 데이터 초기화',
+    panelAbout: '이 데모 정보',
+    panelPreparing: '데모를 준비하는 중…',
+    resetConfirmTitle: '데모 데이터를 초기화할까요?',
+    resetConfirmBody:
+      '이 브라우저에서 변경한 모든 내용이 사라집니다. 워크스페이스는 두 언어 모두 원래 상태로 돌아가며 Lena Hofer로 로그인됩니다.',
+    resetConfirm: '초기화',
+    cancel: '취소',
+    close: '닫기',
+    startTitle: 'Macro 데모 · Alpenblick Software GmbH',
+    startDescription:
+      '빈에 있는 가상의 소프트웨어 회사의 전체 워크스페이스입니다. 언어, 시작 방법, 브랜드를 선택하세요.',
+    startLanguage: '언어',
+    startMode: '시작 방법',
+    startWorkspace: '워크스페이스 둘러보기',
+    startWorkspaceDescription:
+      'CEO Lena Hofer로 로그인하여 팀 전체의 작업을 봅니다.',
+    startOnboarding: '온보딩으로 시작',
+    startOnboardingDescription:
+      '신입 직원 Clara Neumann으로 실제 온보딩을 거친 다음 팀에 합류합니다.',
+    startSignIn: '로그인 페이지 표시',
+    startSignInDescription:
+      '실제 로그인 페이지입니다. 아무 이메일 주소와 아무 6자리 코드로나 로그인할 수 있습니다.',
+    startBrand: '브랜드',
+    startBrandHint: 'Branding Studio에서 언제든지 변경할 수 있습니다.',
+    startPrivacy:
+      '모든 데이터는 가상이며 이 브라우저에만 저장됩니다. 서버에 연결하지 않습니다.',
+    startConfirm: '데모 시작',
+    startTipDesktop: '가이드 투어는 왼쪽 아래 데모에 있습니다',
+    startTipTouch: '가이드 투어는 더보기의 데모 컨트롤에 있습니다',
+    guideTitle: '데모 가이드',
+    guideDescription:
+      '12개의 짧은 이야기로 독일이나 오스트리아의 회사가 Macro로 어떻게 일하는지 보여 줍니다. 표시를 선택하면 해당 화면으로 이동합니다.',
+    guideShow: '표시',
+    guideChapterOf: '챕터 {{index}}/{{count}}',
+    guideProgress: {
+      other: '{{count}}개 중 {{seen}}개 표시함',
+    },
+    guideSeen: '표시함',
+    guideNextChapter: '다음 챕터',
+    guidePreviousChapter: '이전 챕터',
+    guideAllChapters: '모든 챕터',
+    guideOpen: '데모 가이드 열기',
+    guideClose: '데모 가이드 닫기',
+    guideStartOver: '처음부터 다시 시작',
+    guideStepNext: '다음',
+    guideStepBack: '뒤로',
+    guideStepDone: '완료',
+    guideStepClose: '챕터 종료',
+    guideStepMissing:
+      '이 부분은 아직 화면에 없습니다. 설명대로 열면 강조 표시가 따라갑니다.',
+    guideWaiting: '여기에서 챕터를 계속하세요',
+    guideShowSidebar: '계속하려면 사이드바를 표시하세요',
+    guide1Title: '홈: 오늘 중요한 일',
+    guide1Summary: '집중, 멘션, 회의',
+    guide1Story:
+      '빈의 월요일 아침, Lena Hofer가 Macro를 열면 새 멘션, 고객 이메일, 마감인 작업, 오늘의 회의 등 오늘 중요한 일을 한눈에 볼 수 있습니다. 다섯 개의 도구를 차례로 여는 대신 한곳에서 하루를 시작합니다.',
+    guide1Step1Title: '받은편지함 혼란 대신 집중',
+    guide1Step1Body:
+      '홈은 멘션, 메시지, 이메일, 작업을 하나의 목록으로 모읍니다. 중요에는 주의가 필요한 항목이 표시되고, 기타는 시간이 날 때까지 기다립니다.',
+    guide1Step2Title: '하루를 한눈에',
+    guide1Step2Body:
+      '옆에는 오늘의 회의가 표시되고 AI 어시스턴트로 바로 시작할 수 있습니다. 예: “Donautal 통화 준비를 도와줘.”',
+    guide2Title: '채널 및 다이렉트 메시지',
+    guide2Summary: '이메일 핑퐁 대신 팀 대화',
+    guide2Story:
+      '#vertrieb 채널에서 뮌헨의 Sophie Wagner가 Donautal Logistik AG에 보낼 견적을 팀과 조율합니다. 질문, 결정, 문서는 “Re: Re: Fwd:”의 긴 체인 대신 주제별 스레드에 남습니다.',
+    guide2Step1Title: '모든 대화를 한곳에',
+    guide2Step1Body:
+      '팀과 주제별 채널, 일대일 대화를 위한 다이렉트 메시지, 경영진 회의 같은 그룹이 있습니다.',
+    guide2Step2Title: '스레드가 맥락을 유지합니다',
+    guide2Step2Body:
+      '#vertrieb을 여세요. Donautal 견적에 대한 답장은 반응, 멘션, 연결된 문서와 함께 스레드에서 이어집니다.',
+    guide2Step2Entry: '계속하려면 #vertrieb을 여세요',
+    guide2Step3Title: '작성, 멘션, 링크',
+    guide2Step3Body:
+      '@를 입력하면 동료, 에이전트, 문서를 멘션할 수 있습니다. 팁: 데모 컨트롤의 실시간 이벤트에서 동료가 실시간으로 메시지를 보냅니다.',
+    guide3Title: '중요와 기타로 나뉜 이메일',
+    guide3Summary: '고객 요청 먼저, 뉴스레터는 나중에',
+    guide3Story:
+      'Donautal Logistik AG의 견적 문의와 Stadtwerke Feldkirch의 입찰 서류는 중요 맨 위에 도착하고, 업계 뉴스레터는 기타에서 기다립니다. AI 어시스턴트가 고객 맥락에 맞춰 답장 초안을 작성하면 검토 후 보내면 됩니다.',
+    guide3Step1Title: '고객 요청 먼저',
+    guide3Step1Body:
+      '중요는 답장이 필요한 항목을 뉴스레터와 알림에서 분리하므로 고객 요청이 묻히지 않습니다.',
+    guide3Step1Entry: '계속하려면 받은편지함을 여세요',
+    guide3Step2Title: 'AI 초안으로 답장',
+    guide3Step2Body:
+      'Donautal에서 온 이메일을 열고 어시스턴트에게 답장 초안을 맡기세요. 견적과 지금까지의 대화를 바탕으로 작성합니다.',
+    guide4Title: '문서 함께 편집하기',
+    guide4Summary: '견적, GDPR 기록, 댓글, 버전',
+    guide4Story:
+      'Donautal 견적과 GDPR 처리 활동 기록은 함께 작성합니다. 영업, 개발, 경영진이 동시에 편집하고 섹션에 댓글을 달며 모든 버전을 볼 수 있습니다. 더 이상 “offer_final_v7_LH.docx” 첨부 파일은 없습니다.',
+    guide4Step1Title: '모든 지식을 한곳에',
+    guide4Step1Body:
+      '드라이브에는 견적, 회의록, 정책, 스프레드시트, PDF가 부서별로 정리되어 있으며 검색할 수 있습니다.',
+    guide4Step2Title: '댓글과 버전',
+    guide4Step2Body:
+      'Donautal 견적을 여세요. 댓글은 본문 바로 옆에 있고 이전 버전과 언제든지 비교할 수 있습니다.',
+    guide5Title: '작업 및 프로젝트',
+    guide5Summary: '릴리스 4.3, ISO 27001, 보드와 목록',
+    guide5Story:
+      '릴리스 4.3 “Gletscher”와 ISO 27001 인증이 동시에 진행됩니다. 모든 작업에는 담당자, 마감일, 상태가 있으며 보드, 목록, 타임라인에서 볼 수 있습니다.',
+    guide5Step1Title: '프로젝트를 한눈에',
+    guide5Step1Body:
+      '릴리스 4.3, 독일 확장 2027, ISO/IEC 27001 & NIS2 같은 프로젝트가 여러 팀의 작업을 묶습니다.',
+    guide5Step2Title: '담당자와 마감일',
+    guide5Step2Body:
+      '담당자, 우선순위, 마감일로 정렬하고 필터링할 수 있으며 기한이 지난 작업은 바로 눈에 띕니다.',
+    guide5Step3Title: '고객, 버그, 규정 준수 라벨',
+    guide5Step3Body:
+      '라벨과 저장된 보기로 각 팀은 같은 작업을 자신만의 보기로 볼 수 있습니다.',
+    guide6Title: 'CRM 및 영업 파이프라인',
+    guide6Summary: '유로화 거래, 단계, 연락처, 이메일 기록',
+    guide6Story:
+      'DACH 영업을 한눈에: Donautal Logistik(€113,760), Stadtwerke Feldkirch(€84,000), Hofmann Maschinenbau(€66,000)가 각 단계에 있습니다. 고객마다 연락처, 회의, 전체 이메일 기록을 CRM에 아무것도 복사하지 않고 볼 수 있습니다.',
+    guide6Step1Title: '회사와 연락처',
+    guide6Step1Body:
+      'Brauerei Kaltenbach부터 법률 사무소 Pichler & Partner까지, 모든 고객, 잠재 고객, 파트너와 그 연락처.',
+    guide6Step2Title: '관계의 전체 모습',
+    guide6Step2Body:
+      'Donautal Logistik을 여세요. 거래 단계, 연락처, 이메일, 메모가 한 페이지에 있습니다.',
+    guide7Title: '캘린더 및 예약 링크',
+    guide7Summary: '정기 회의, 고객 미팅, 30분 소개 통화',
+    guide7Story:
+      '월요일 9:30 정기 회의, 목요일 스프린트 리뷰, Donautal과의 화상 통화, Moser Steuerberatung 약속까지 모든 캘린더를 하나의 보기에서 확인합니다. 신규 고객은 “소개 통화 30분” 링크로 빈 시간을 직접 예약합니다.',
+    guide7Step1Title: '한 주를 한눈에 관리',
+    guide7Step1Body:
+      '게스트, 화상 링크, 메모가 있는 회의. 회의에 대한 논의는 회의와 함께 남습니다.',
+    guide7Step2Title: '가능한 시간 공유',
+    guide7Step2Body:
+      '빈 시간을 이메일에 복사하거나 “소개 통화 30분” 예약 링크를 공유하세요.',
+    guide7Step2Entry: '계속하려면 캘린더 사이드바를 표시하세요',
+    guide8Title: 'AI 어시스턴트와 에이전트',
+    guide8Summary: '회의록, 견적 비교, 지원 분류',
+    guide8Story:
+      'AI 어시스턴트는 정기 회의록을 요약하고 견적을 비교하며 답장 초안을 작성합니다. 이때 우리 문서를 인용합니다. 영업 어시스턴트와 지원 분류 같은 에이전트는 반복 업무를 백그라운드에서 맡습니다.',
+    guide8Step1Title: '맥락 속에서 질문하기',
+    guide8Step1Body:
+      '자동, 채팅, 코드 중에서 선택하고 질문하세요. 예: “지난 정기 회의록을 요약해 줘.”',
+    guide8Step2Title: '팀의 에이전트',
+    guide8Step2Body:
+      '영업 어시스턴트, 지원 분류, 릴리스 검사기는 팀과 같은 권한으로 작동합니다.',
+    guide8Step2Entry: '계속하려면 에이전트를 여세요',
+    guide9Title: '루틴 및 자동화',
+    guide9Summary: '주간 보고서, 받은편지함, 미결 견적',
+    guide9Story:
+      '매주 월요일 8:00에 주간 영업 보고서가 준비되고, 매일 아침 7:30에 받은편지함 요약이, 금요일에는 루틴이 미결 견적을 확인합니다. 누군가 기억하지 않아도 반복 업무가 확실하게 실행됩니다.',
+    guide9Step1Title: '예약된 루틴',
+    guide9Step1Body:
+      '각 루틴에는 일정, 쉬운 말로 된 지시, 실행 목록과 결과가 있습니다.',
+    guide10Title: '팀, 권한, 개인정보 보호',
+    guide10Summary: '역할, 공유, 게스트 액세스, GDPR',
+    guide10Story:
+      '소유자, 관리자, 멤버 역할, 문서와 채널별 공유, 법률 사무소 Pichler & Partner 같은 파트너를 위한 게스트 액세스. GDPR을 위해 Alpenblick은 처리 활동 기록에 처리 내용을 문서화합니다. (데모 텍스트이며 법률 자문이 아닙니다.)',
+    guide10Step1Title: '멤버와 역할',
+    guide10Step1Body:
+      '관리자는 여기에서 역할, 좌석, 초대를 관리합니다. CRM 액세스는 사람마다 설정할 수 있습니다.',
+    guide11Title: '신입 직원 온보딩',
+    guide11Summary: '초대, 체크리스트, 설정',
+    guide11Story:
+      'Clara Neumann은 월요일에 입사합니다. 초대를 받고 몇 단계 만에 받은편지함, 도구, 팀을 설정한 뒤 드라이브에서 온보딩 체크리스트를 찾습니다. Clara의 시점에서 온보딩을 직접 경험해 보세요.',
+    guide11Action: 'Clara로 온보딩 시작',
+    guide11Step1Title: '동료 초대',
+    guide11Step1Body:
+      '초대를 통해 신입 직원에게 액세스 권한을 보냅니다. 초대 링크는 부서 전체에 사용할 수 있습니다.',
+    guide12Title: '실험적 기능',
+    guide12Summary: '기능 플래그 및 열려 있는 업스트림 풀 리퀘스트',
+    guide12Story:
+      '이 데모는 모든 실험적 기능을 켜고 아직 검토 중인 업스트림 변경 사항도 포함합니다. 이 데모 정보에 모든 기능 플래그와 통합된 풀 리퀘스트가 나열됩니다.',
+    guide12Action: '플래그 및 풀 리퀘스트 표시',
+    guide12Step1Title: '맞춤 제안',
+    guide12Step1Body:
+      '추천 페이지는 실험적 기능 중 하나입니다. Macro가 다음에 할 일을 제안합니다.',
+    agentName: '라이브 에이전트',
+    agentMenuItem: '라이브 에이전트',
+    agentMenuItemDescription: '전용 커서로 앱을 보여 주거나 요청한 일을 합니다',
+    startAgent: '라이브 에이전트의 안내 받기',
+    startAgentDescription:
+      'Lena Hofer로 시작해서 지켜보세요. 라이브 에이전트가 전용 커서로 워크스페이스를 이동하며 실제 데모 데이터를 만들고 각 단계를 설명합니다.',
+    agentPanelTitle: '라이브 에이전트',
+    agentPanelDescription:
+      '라이브 에이전트가 보여 주거나 할 일을 입력하세요. 짧게 답한 뒤 전용 커서로 화면에서 직접 실행합니다. 모든 것이 이 브라우저에서 오프라인으로 실행됩니다.',
+    agentPanelHint:
+      '직접 클릭하거나 키를 누르면 언제든지 에이전트가 일시 중지됩니다.',
+    agentInputLabel: '라이브 에이전트에게 요청',
+    agentInputPlaceholder: '무엇을 보여 주거나 할까요?',
+    agentSend: '보내기',
+    agentSuggestions: '예를 들어 이렇게 해 보세요',
+    agentChapters: '투어 챕터',
+    agentStart: '시작',
+    agentStartChapter: '챕터 “{{chapter}}” 시작',
+    agentStartTour: '전체 투어 시작',
+    agentThinking: '로컬 모델이 선택하는 중…',
+    agentTourTitle: '자동 조종 투어',
+    agentControls: '라이브 에이전트 컨트롤',
+    agentChapter: '챕터',
+    agentSceneOf: '단계 {{index}}/{{count}} · {{title}}',
+    agentPrevious: '이전 단계',
+    agentNext: '다음 단계',
+    agentPause: '일시 중지',
+    agentResume: '계속',
+    agentSpeed: '속도',
+    agentStop: '라이브 에이전트 중지',
+    agentTakeover: '직접 조작 중입니다. 계속할까요?',
+    agentDone: '완료',
+    agentStopped: '중지됨',
+    agentFailedShort: '중지됨: 한 단계가 실패했습니다',
+    agentReplay: '다시',
+    agentOpenPanel: '새 요청',
+    agentDismiss: '닫기',
+    agentStepSkipped: '건너뜀: {{step}}',
+    agentTakenUp: '작업 중…',
+    agentWaitingPage: '페이지가 로드되기를 기다리는 중…',
+    agentWaitingFor: '“{{name}}”이(가) 나타나기를 기다리는 중…',
+    agentWaitingApp: '앱을 기다리는 중…',
+    agentFailed:
+      '여기서 “{{step}}” 단계를 넘어갈 수 없습니다. 단계를 다시 시작하거나 데모 컨트롤에서 데모 데이터를 초기화하세요.',
+    agentChapterHomeTitle: '홈과 새 작업',
+    agentChapterHomeSummary:
+      '홈에서 작업으로 이동해 담당자와 마감일이 있는 작업을 만들고 목록에서 확인합니다.',
+    agentHomeSceneHome: '홈',
+    agentHomeSceneTasks: '작업 열기',
+    agentHomeSceneCreate: '작업 만들기',
+    agentHomeSceneShow: '목록의 작업',
+    agentHomeWelcome:
+      '안녕하세요, 라이브 에이전트입니다. 여러분처럼 전용 커서로 앱을 사용합니다. 이곳은 Alpenblick Software에 있는 Lena Hofer의 홈입니다.',
+    agentHomeInbox:
+      'Lena가 신경 써야 할 이메일, 메시지, 멘션, 작업이 모두 여기에 모입니다.',
+    agentHomeOpenTasks: '다음으로 작업을 엽니다.',
+    agentHomeTasksList:
+      'Lena의 미완료 작업입니다. 우선순위별로 묶여 있고 각각 마감일, 프로젝트, 담당자가 있습니다.',
+    agentHomeCreate:
+      '새 작업을 만듭니다. Donautal 견적에 후속 조치가 필요합니다.',
+    agentHomeAssign: '영업팀의 {{name}}이(가) Lena와 함께 맡습니다.',
+    agentHomeDue: '마감일은 금요일입니다.',
+    agentHomeSubmit: '필요한 건 이게 전부입니다. 작업을 만듭니다.',
+    agentHomeUrgent: '긴급하므로 목록 맨 위에 표시됩니다.',
+    agentHomeDone:
+      '맨 위에 담당자와 마감일과 함께 표시되었습니다. 이 작업은 실제 데모 데이터이므로 열어서 편집할 수 있습니다.',
+    agentChapterBrandTitle: '브랜딩',
+    agentChapterBrandSummary:
+      'Branding Studio: 앱 전체에 다른 브랜드를 적용하고 대비를 확인한 뒤 다시 되돌립니다.',
+    agentBrandSceneOpen: 'Branding Studio 열기',
+    agentBrandSceneSwitch: '브랜드 전환',
+    agentBrandSceneContrast: '대비 확인',
+    agentBrandSceneRestore: '내 브랜드로 돌아가기',
+    agentBrandOpen: 'Branding Studio는 앱 전체에 다른 브랜드를 입힙니다.',
+    agentBrandStudio:
+      '현재 “{{name}}”이(가) 적용되어 있습니다. 각 카드는 이름, 로고, 색상, 서체를 갖춘 완전한 브랜드입니다.',
+    agentBrandSwitch: '“{{name}}”을(를) 적용합니다.',
+    agentBrandSwitched:
+      '내비게이션, 버튼, 그리고 제 커서까지 열려 있는 모든 보기에서 즉시 바뀝니다.',
+    agentBrandContrastOpen:
+      '브랜드가 계속 읽기 쉬울까요? 스튜디오가 확인합니다.',
+    agentBrandContrast:
+      '텍스트와 배경의 모든 조합을 라이트와 다크 모두에서 WCAG 기준으로 측정합니다.',
+    agentBrandRestore: '“{{name}}”(으)로 되돌립니다.',
+    agentBrandDone:
+      '모든 것이 원래대로입니다. 브랜드는 언제든지 바꿀 수 있습니다.',
+    agentCommandShowArea: '영역 표시',
+    agentCommandCreateTask: '작업 만들기',
+    agentCommandSwitchLanguage: '언어 전환',
+    agentCommandSwitchBrand: '브랜드 전환',
+    agentCommandStartChapter: '투어 또는 챕터 시작',
+    agentExampleShowPipeline: '영업 파이프라인을 보여 줘',
+    agentExampleShowMail: '이메일 받은편지함을 열어 줘',
+    agentExampleCreateTask:
+      'Sophie 앞으로 작업 만들기: 견적 후속 조치, 마감 금요일',
+    agentExampleLanguage: '독일어로 언어 전환',
+    agentExampleBrand: '브랜드를 Original Macro로 전환',
+    agentExampleChapter: '브랜딩 챕터 시작',
+    agentExampleTour: '투어 시작',
+    agentParamArea: '어느 영역',
+    agentParamTitle: '콜론 뒤의 제목',
+    agentParamAssignee: '누구에게',
+    agentParamDue: '마감일',
+    agentParamLanguage: '어느 언어',
+    agentParamBrand: '어느 브랜드',
+    agentParamChapter: '어느 챕터',
+    agentReplyShowArea: '{{area}}을(를) 엽니다.',
+    agentSayShowArea: '여기가 {{area}}입니다.',
+    agentReplyTask: '작업 “{{title}}”을(를) 만듭니다.',
+    agentReplyTaskFor: '{{name}}에게 작업 “{{title}}”을(를) 만듭니다.',
+    agentReplyTaskDue: '마감일이 {{date}}인 작업 “{{title}}”을(를) 만듭니다.',
+    agentReplyTaskForDue:
+      '{{name}}에게 마감일이 {{date}}인 작업 “{{title}}”을(를) 만듭니다.',
+    agentSayTaskCreated:
+      '완료: “{{title}}”이(가) 만들어지고 열렸습니다. 계속 편집할 수 있습니다.',
+    agentReplyLanguage: '데모를 {{language}}(으)로 전환합니다.',
+    agentReplyLanguageSame: '데모가 이미 {{language}}입니다.',
+    agentSayLanguage:
+      '언어는 데모 컨트롤에 있습니다. {{language}}을(를) 선택하면 해당 콘텐츠로 페이지가 새로고침됩니다.',
+    agentSayLanguageDone: '완료: 이제 데모가 {{language}}(으)로 실행됩니다.',
+    agentReplyBrand: '브랜드 “{{brand}}”을(를) 적용합니다.',
+    agentReplyBrandSame: '브랜드 “{{brand}}”이(가) 이미 적용되어 있습니다.',
+    agentSayBrand: '완료: 이제 앱 전체에 “{{brand}}”이(가) 적용되었습니다.',
+    agentReplyChapter: '챕터 “{{chapter}}”을(를) 시작합니다.',
+    agentChapterDocsTitle: '문서',
+    agentChapterDocsSummary:
+      '드라이브에서 문서를 열고 한 줄을 추가한 뒤 팀에 댓글을 남깁니다.',
+    agentDocsSceneOpen: '문서 열기',
+    agentDocsSceneWrite: '한 줄 쓰기',
+    agentDocsSceneComment: '댓글 남기기',
+    agentDocsIntro:
+      '문서는 드라이브에 파일, 폴더와 함께 있습니다. 거기서 시작합니다.',
+    agentDocsFolder:
+      '폴더는 여느 파일 시스템처럼 메모와 초안을 주제별로 모아 둡니다.',
+    agentDocsOpened:
+      '“{{name}}”을(를) 엽니다. 다운로드나 별도 프로그램 없이 바로 여기에서 열립니다.',
+    agentDocsWrite: '이제 여러분이 입력하듯이 끝에 한 줄을 추가합니다.',
+    agentDocsWritten:
+      '텍스트는 입력하는 동안 저장됩니다. 아무도 “저장”을 누를 필요가 없습니다.',
+    agentDocsRecapStep: '“{{name}}”에 한 줄을 추가함',
+    agentDocsComment:
+      '텍스트에 대한 질문은 바로 옆에 두는 것이 좋습니다. 팀에 댓글을 남깁니다.',
+    agentDocsCommented:
+      '댓글은 문서 아래에 있으므로 답변이 텍스트와 함께 남아 채팅에 묻히지 않습니다.',
+    agentDocsRecapComment: '“{{name}}”에 댓글을 남김',
+    agentChapterProjTitle: '프로젝트와 보드',
+    agentChapterProjSummary:
+      '프로젝트 릴리스 4.3을 열고 작업 상태를 바꾼 뒤 보드에서 확인합니다.',
+    agentProjSceneOpen: '프로젝트 열기',
+    agentProjSceneStatus: '상태 변경',
+    agentProjSceneBoard: '보드 보기',
+    agentProjIntro:
+      '프로젝트는 하나의 목표에 대한 작업, 설명, 사람들을 모읍니다. 릴리스 4.3을 엽니다.',
+    agentProjOverview:
+      '개요는 목표를 글로 보여 주므로 새로 온 사람도 프로젝트가 무엇인지 이해할 수 있습니다.',
+    agentProjTasks: '프로젝트의 작업이 상태와 함께 여기에 나열됩니다.',
+    agentProjStatus: '“{{title}}”을(를) “{{status}}”(으)로 설정합니다.',
+    agentProjStatusDone:
+      '상태를 한 번 클릭하면 충분합니다. 프로젝트의 모든 사람이 바로 볼 수 있습니다.',
+    agentProjRecapStatus: '“{{title}}”이(가) 이제 “{{status}}”입니다',
+    agentProjBoard: '같은 작업을 보드로 보면 상태마다 열이 하나씩 있습니다.',
+    agentProjBoardCard:
+      '각 카드는 작업입니다. 카드를 다른 열로 끌면 상태가 바뀝니다.',
+    agentProjDone:
+      '목록은 검토에, 보드는 일일 스탠드업에 적합합니다. 둘 다 같은 데이터를 보여 줍니다.',
+    agentChapterCrmTitle: '고객과 파이프라인',
+    agentChapterCrmSummary:
+      '영업 파이프라인을 열고 거래를 다음 단계로 옮긴 뒤 고객에게 메모를 남깁니다.',
+    agentCrmSceneOpen: '파이프라인 열기',
+    agentCrmSceneMove: '거래 이동',
+    agentCrmSceneCustomer: '고객 열기',
+    agentCrmSceneNote: '메모 남기기',
+    agentCrmIntro:
+      '영업 파이프라인은 문서와 메일 바로 옆에 있습니다. “Sales DACH”를 엽니다.',
+    agentCrmOpened:
+      '모든 거래는 첫 리드부터 성사 또는 실패까지 하나의 단계에 있습니다.',
+    agentCrmBoard:
+      '보드로 보면 거래가 어디에 있는지 한눈에 알 수 있습니다. Donautal Logistik은 다음 단계를 기다리고 있습니다.',
+    agentCrmMoveForward:
+      '고객이 견적을 수락했습니다. {{company}}의 거래를 “{{stage}}”(으)로 옮깁니다.',
+    agentCrmMoveBack:
+      '데모를 반복할 수 있도록 {{company}}의 거래를 “{{stage}}”(으)로 되돌립니다.',
+    agentCrmMoved: '단계가 저장되고 예측과 보고서도 자동으로 반영됩니다.',
+    agentCrmRecapStage: '{{company}}의 거래가 이제 “{{stage}}” 단계입니다',
+    agentCrmCustomer:
+      '모든 거래 뒤에는 고객 레코드가 있습니다. Donautal Logistik을 엽니다.',
+    agentCrmRecord: '한 고객의 연락처, 거래, 메일, 메모가 여기에 모입니다.',
+    agentCrmNote: '팀 전체가 협의 상황을 알 수 있도록 메모를 남깁니다.',
+    agentCrmNoted:
+      '메모는 고객에게 남습니다. 다음에 전화하는 사람도 무엇이 합의되었는지 알 수 있습니다.',
+    agentCrmRecapNote: '{{company}}에 메모를 남김',
+    agentChapterSearchTitle: '검색',
+    agentChapterSearchSummary:
+      '워크스페이스 전체에서 문서를 검색하고 검색 결과에서 엽니다.',
+    agentSearchSceneSearch: '검색',
+    agentSearchSceneBroad: '하나의 검색으로 모든 것을',
+    agentSearchSceneOpen: '검색 결과 열기',
+    agentSearchIntro:
+      '하나의 검색으로 문서, 메일, 채널, 작업을 모두 찾습니다. 사이드바에서 엽니다.',
+    agentSearchIntroTouch:
+      '하나의 검색으로 문서, 메일, 채널, 작업을 모두 찾습니다. 아래쪽 바에서 엽니다.',
+    agentSearchType: '“{{query}}”을(를) 검색합니다.',
+    agentSearchHits:
+      '입력하는 동안 검색 결과가 나타나며 가장 적합한 결과가 맨 위에 옵니다.',
+    agentSearchShortcut:
+      '“/” 키를 누르면 마우스를 잡지 않고도 어느 보기에서나 검색이 열립니다.',
+    agentSearchMarked:
+      '검색어는 모든 결과에서 제목뿐 아니라 메일과 문서 본문에도 표시됩니다.',
+    agentSearchBroad:
+      '고객 이름으로도 똑같이 검색됩니다. “{{query}}”을(를) 검색합니다.',
+    agentSearchBroadHits:
+      '채널, 견적, 메일, 미완료 작업이 하나의 목록에 나타납니다. 어디에 저장했는지 기억할 필요가 없습니다.',
+    agentSearchOpen: '가장 적합한 결과를 엽니다.',
+    agentSearchRecap: '“{{query}}”을(를) 검색하고 결과를 열었음',
+    agentSearchDone:
+      '어느 폴더에 있는지 몰라도 몇 초 만에 질문에서 문서까지 도달합니다.',
+    agentChapterSettingsTitle: '설정과 언어',
+    agentChapterSettingsSummary:
+      '모양 설정을 열고 다크 모드로 바꿨다가 되돌린 뒤 언어를 선택하는 곳을 확인합니다.',
+    agentSettingsSceneOpen: '설정 열기',
+    agentSettingsSceneDark: '색 구성 변경',
+    agentSettingsSceneRestore: '색 구성 복원',
+    agentSettingsSceneLanguage: '언어를 선택하는 곳',
+    agentSettingsIntro:
+      '일하는 방식은 사람마다 다릅니다. 설정에서 각자 앱을 자신에게 맞출 수 있습니다. 설정을 엽니다.',
+    agentSettingsModes: '“모양”에서 라이트, 다크, 기기 설정 중에서 선택합니다.',
+    agentSettingsDark: '색 구성을 바꿉니다. 클릭 한 번이면 됩니다.',
+    agentSettingsDarkDone: '앱 전체가 즉시 바뀌어 저녁에 눈이 더 편합니다.',
+    agentSettingsRecapMode: '색 구성: {{mode}}',
+    agentSettingsRestore: '색 구성을 원래대로 되돌립니다.',
+    agentSettingsRestored: '처음 상태로 돌아왔습니다.',
+    agentSettingsPersonal:
+      '이 선택은 나에게만 적용되며 동료들은 각자의 설정을 유지합니다.',
+    agentSettingsLanguageIntro:
+      '언어에는 별도의 컨트롤이 있습니다. 데모 컨트롤을 엽니다.',
+    agentSettingsLanguage:
+      '여기에서 독일어와 영어를 전환합니다. 페이지가 새로고침되므로 직접 하시거나 “영어로 언어 전환”이라고 요청하세요.',
+    agentSettingsLanguageWorld:
+      '데모 콘텐츠는 언어를 따릅니다. 문서, 메일, 작업이 두 언어 모두로 준비되어 있습니다.',
+    agentChapterOnboardTitle: '온보딩',
+    agentChapterOnboardSummary:
+      '새 동료의 시작이 이루어지는 곳: 설정 카드, 초대, 그리고 데모 자체의 온보딩.',
+    agentOnboardSceneHome: '설정 카드',
+    agentOnboardSceneTeam: '팀 초대',
+    agentOnboardSceneClara: '데모의 온보딩',
+    agentOnboardIntro:
+      '좋은 시작이 새 동료가 얼마나 빨리 성과를 내는지를 좌우합니다. 시작은 홈 페이지입니다.',
+    agentOnboardSetup:
+      '워크스페이스가 새것인 동안에는 설정이나 동료 초대 같은 다음 단계를 카드가 제안합니다.',
+    agentOnboardInvite: '동료는 설정의 “팀 초대”에서 초대합니다.',
+    agentOnboardInviteTouch: '동료는 설정의 “멤버”에서 초대합니다.',
+    agentOnboardInvited:
+      '초대받은 사람은 이메일을 받고 몇 단계 만에 받은편지함, 도구, 팀을 설정합니다.',
+    agentOnboardDemo:
+      '이 데모에는 새 동료로서 경험하는 자체 온보딩이 있습니다. 데모 컨트롤에 있습니다.',
+    agentOnboardClara:
+      '여기에서 처음부터 다시 시작할 수 있습니다. 이 세션에 계속 머무를 수 있도록 제가 직접 시작하지는 않습니다.',
+    agentOnboardChecklist:
+      '첫날에는 드라이브의 체크리스트에 다음 할 일이 나와 있어 누군가 기억할 필요가 없습니다.',
+    agentOnboardDone: '새 동료의 시작은 바로 여기서 시작됩니다.',
+    agentCommandOpenDocument: '문서 열기',
+    agentExampleOpenDocument: 'Price list 2027 문서 열기',
+    agentParamDocument: '어느 문서',
+    agentReplyOpenDocument: '문서 “{{document}}”을(를) 엽니다.',
+    agentSayOpenDocument: '이것이 “{{document}}”입니다.',
+    agentCommandMoveDeal: '거래 이동',
+    agentExampleMoveDeal: 'Donautal 거래를 Negotiation 단계로 이동',
+    agentParamDealCompany: '어느 고객',
+    agentParamDealStage: '어느 단계',
+    agentReplyMoveDeal: '{{company}}의 거래를 “{{stage}}”(으)로 옮깁니다.',
+    agentReplyMoveDealNext: '{{company}}의 거래를 한 단계 앞으로 옮깁니다.',
+    agentSayMoveDeal: '완료: {{company}}의 거래가 이제 “{{stage}}” 단계입니다.',
+    agentCommandSearch: '검색',
+    agentExampleSearch: '“price list” 검색',
+    agentParamSearch: '무엇을 검색할지',
+    agentReplySearch: '“{{text}}”을(를) 검색합니다.',
+    agentSaySearch: '“{{text}}”에 대한 검색 결과입니다.',
+    agentCommandSwitchTheme: '색 구성 전환',
+    agentExampleSwitchTheme: '다크 모드로 전환',
+    agentParamTheme: '어느 색 구성',
+    agentReplySwitchTheme: '색 구성을 “{{theme}}”(으)로 전환합니다.',
+    agentSaySwitchTheme: '완료: 이제 색 구성이 “{{theme}}”입니다.',
+    agentReplyTour: '투어를 시작합니다.',
+    agentReplyIncomplete:
+      '“{{command}}”을(를) 하려면 아직 {{missing}}을(를) 알아야 합니다. 예를 들어:',
+    agentReplyUnknown:
+      '아직 이해하지 못했습니다. 예를 들어 이런 일을 할 수 있습니다.',
+    agentFxVerbPoint: '가리킴',
+    agentFxVerbClick: '클릭',
+    agentFxVerbTap: '탭',
+    agentFxVerbOpen: '열기',
+    agentFxVerbType: '입력',
+    agentFxVerbWrite: '작성',
+    agentFxVerbDrag: '끌기',
+    agentFxGain: '+{{count}}',
+    agentFxRecapLabel: '방금 무슨 일이 있었나요?',
+    agentFxCardChapterOf: '챕터 {{index}}/{{count}}',
+    agentFxCardYouWillSee: '곧 보게 될 내용',
+    agentFxCardDuration: {
+      other: '약 {{count}}분',
+    },
+    agentFxCardDurationShort: '1분 미만',
+    agentFxOutroDone: '챕터 완료',
+    agentFxOutroNext: '다음: {{chapter}}',
+    agentFxSummaryTitle: '완료. 방금 본 내용입니다',
+    agentFxSummarySteps: {
+      other: '{{count}}단계',
+    },
+    agentFxSummaryClicks: {
+      other: '클릭 {{count}}회',
+    },
+    agentFxSummarySeconds: {
+      other: '{{count}}초',
+    },
+    agentHomeRecapTask: '작업 생성됨 · {{name}} · 마감 {{date}}',
+    agentBrandRecapSwitched: '브랜드 전환됨 · {{name}}',
+    agentBrandRecapContrast: '대비 확인됨',
+    agentBrandRecapRestored: '브랜드 복원됨 · {{name}}',
+    agentChapterAgentsTitle: '에이전트',
+    agentChapterAgentsSummary:
+      '영업 어시스턴트: 도구 단계가 포함된 세션과 우리 데이터로 답하는 새 요청.',
+    agentAgentsSceneOpen: '에이전트 열기',
+    agentAgentsSceneSession: '영업 어시스턴트의 세션',
+    agentAgentsSceneAsk: '새 요청',
+    agentAgentsIntro:
+      '에이전트는 자신만의 업무를 가진 AI 동료입니다. 영업팀에는 파이프라인과 견적을 아는 어시스턴트가 있습니다.',
+    agentAgentsList:
+      '왼쪽에 모든 대화가 있으며, 루틴이 밤사이 나눈 대화도 포함됩니다.',
+    agentAgentsSession:
+      '여기서 영업 어시스턴트가 감 대신 CRM의 수치로 12월 파이프라인을 평가했습니다.',
+    agentAgentsTools:
+      '모든 단계를 추적할 수 있습니다. 이것은 에이전트가 답하기 전에 검색한 내용입니다.',
+    agentAgentsAsk:
+      '이제 새 요청입니다. {{customer}}와(과)의 통화 준비를 부탁합니다.',
+    agentAgentsSend: '보냈습니다. 답변은 작성되는 대로 도착합니다.',
+    agentAgentsRecap: '요청에 답변함 · {{customer}} · 출처 포함',
+    agentAgentsDone:
+      '상태, 금액, 담당자, 다음 단계를 확인할 출처와 함께 몇 초 만에 얻습니다. 누구도 손으로 정리할 필요가 없는 통화 준비입니다.',
+    agentChapterRoutinesTitle: '루틴',
+    agentChapterRoutinesSummary:
+      '템플릿으로 주간 루틴을 만들고 한 번 실행한 뒤 기록에서 실행 내역을 확인합니다.',
+    agentRoutinesSceneOpen: '루틴 열기',
+    agentRoutinesSceneCreate: '주간 루틴 만들기',
+    agentRoutinesSceneRun: '실행하고 결과 보기',
+    agentRoutinesSceneList: '목록으로 돌아가기',
+    agentRoutinesIntro:
+      '루틴은 스스로 일하는 에이전트입니다. 일정에 따라, 또는 워크스페이스에서 어떤 일이 일어날 때 작동합니다.',
+    agentRoutinesList:
+      'Alpenblick에서는 이미 매일 아침 받은편지함 요약과 매주 월요일 영업 보고서가 실행되고 있습니다.',
+    agentRoutinesTemplates:
+      '새 루틴은 설명이나 템플릿에서 시작합니다. 주간 영업 보고서를 선택합니다.',
+    agentRoutinesCreate:
+      '매주 월요일 8시에 실행됩니다. 고유한 이름을 붙여 만듭니다.',
+    agentRoutinesRecapCreated: '루틴 생성됨 · {{name}} · 매주 월요일 8시',
+    agentRoutinesRun:
+      '월요일까지 기다릴 필요는 없습니다. 지금 바로 한 번 실행합니다.',
+    agentRoutinesRuns:
+      '모든 실행이 결과와 함께 기록에 남습니다. 회의 중에 무엇이 실행됐는지 이렇게 확인할 수 있습니다.',
+    agentRoutinesRecapRun: '루틴 1회 실행 · 결과는 기록에',
+    agentRoutinesDone:
+      '새 루틴이 켜진 상태로 목록에 있습니다. 이제부터 보고서는 저절로 작성됩니다.',
+    agentChapterNotifyTitle: '알림',
+    agentChapterNotifySummary:
+      '나와 관련된 모든 것을 위한 받은편지함: 하나를 읽고 완료로 표시한 뒤 채널을 음소거합니다.',
+    agentNotifySceneOpen: '받은편지함 열기',
+    agentNotifySceneRead: '알림 읽기',
+    agentNotifySceneDone: '완료로 표시',
+    agentNotifySceneMute: '채널 음소거',
+    agentNotifyIntro:
+      '멘션, 답글, 이메일, 작업 등 나와 관련된 모든 것이 다섯 곳이 아닌 하나의 받은편지함으로 옵니다.',
+    agentNotifyList:
+      '가장 최근 항목이 맨 위에 있습니다. 점은 아직 보지 않은 항목을 표시합니다.',
+    agentNotifyRead:
+      '클릭하면 목록 옆에 열립니다. 그 자리에서 답하고 받은편지함에 머무릅니다.',
+    agentNotifyDone:
+      '처리된 항목은 목록에서 사라집니다. 맨 위 항목을 완료로 표시합니다.',
+    agentNotifyRecapDone: '알림을 완료로 표시함',
+    agentNotifyCleared:
+      '사라졌습니다. 잘못 선택했을 때를 위해 실행 취소도 있습니다. 받은편지함이 비어 있으면 기다리는 일이 없다는 뜻입니다.',
+    agentNotifyMute:
+      '모든 채널에 신경 쓸 필요는 없습니다. #{{channel}}을(를) 음소거합니다.',
+    agentNotifyRecapMuted: '#{{channel}} 음소거됨',
+    agentNotifyMuted:
+      '채널은 계속 읽을 수 있지만 더 이상 방해하지 않습니다. 나를 멘션한 내용은 계속 전달됩니다.',
+    agentChapterTeamTitle: '팀과 공유',
+    agentChapterTeamSummary:
+      '팀에 누가 어떤 역할로 있는지, 그리고 영업 채널과 공유한 문서.',
+    agentTeamSceneMembers: '팀 멤버',
+    agentTeamSceneRoles: '역할',
+    agentTeamSceneShare: '문서 공유',
+    agentTeamIntro:
+      '누가 무엇을 보고 바꿀 수 있는지는 팀 설정 한곳에서 정합니다.',
+    agentTeamMembers:
+      '각 멤버의 역할과 요금제입니다. 아래에는 새 동료를 위한 초대처럼 아직 대기 중인 초대가 있습니다.',
+    agentTeamRoles:
+      '멤버는 일을 하고, 관리자는 팀도 관리합니다. {{name}}의 역할은 클릭 한 번으로 바뀌지만 그대로 둡니다.',
+    agentTeamShareIntro:
+      '공유는 문서마다 이루어집니다. Donautal 견적은 영업팀 전체가 봐야 합니다.',
+    agentTeamShareRecipient:
+      '사람, 팀, 채널 모두 받을 수 있습니다. #{{channel}}을(를) 선택합니다.',
+    agentTeamShareSend:
+      '채널의 모든 사람이 액세스 권한을 얻고, 채널에는 링크가 담긴 메시지가 올라갑니다.',
+    agentTeamRecapShared: '문서 공유됨 · #{{channel}}',
+    agentTeamDone:
+      '공유했습니다. 첨부 파일이 돌지 않고 모두가 작업하는 버전은 하나뿐입니다.',
+    agentChapterWorldTitle: '데모 세계 바꾸기',
+    agentChapterWorldSummary:
+      '데모 컨트롤: 다른 언어의 세계, 새 동료로서의 온보딩, 그리고 초기화.',
+    agentWorldSceneControls: '데모 컨트롤',
+    agentWorldSceneOnboarding: '온보딩 시작',
+    agentWorldSceneReset: '데모 초기화',
+    agentWorldIntro:
+      '이 워크스페이스는 자유롭게 바꿀 수 있는 데모 세계입니다. 컨트롤은 항상 여기에 있습니다.',
+    agentWorldLanguage:
+      '언어마다 고유한 세계가 있습니다. 독일어 세계에는 독일어 데이터, 영어 세계에는 영어 데이터가 있습니다.',
+    agentWorldOnboarding:
+      '여기서 입사 첫날을 맞은 새 동료 Clara로 실제 온보딩을 시작합니다. 클릭 한 번이면 신입 직원이 보는 화면을 볼 수 있습니다.',
+    agentWorldReset:
+      '여러분과 제가 바꾼 모든 것은 이 브라우저에 남습니다. 초기화하면 원래 세계로 돌아갑니다.',
+    agentWorldConfirm:
+      '데모는 무엇이든 삭제하기 전에 묻습니다. 취소하므로 변경 내용은 그대로 남습니다.',
+    agentWorldDone:
+      '새로 시작하고 싶으면 여기에서 확인하세요. 데모가 원래 데이터로 새로고침됩니다.',
+    agentCommandAgentRequest: '에이전트 요청 시작',
+    agentExampleAgentRequest: '에이전트 요청 시작: 파이프라인은 어떤 상황이야?',
+    agentParamAgentRequest: '콜론 뒤의 요청',
+    agentReplyAgentRequest: '에이전트에게 묻습니다: “{{text}}”',
+    agentSayAgentRequest:
+      '이것이 답변이며, 에이전트가 거기까지 거친 단계도 함께 있습니다.',
+    agentCommandCreateRoutine: '루틴 만들기',
+    agentExampleCreateRoutine: '루틴 만들기: Monthly KPIs',
+    agentParamRoutineTemplate: '어느 템플릿',
+    agentReplyCreateRoutine: '템플릿으로 루틴 “{{template}}”을(를) 만듭니다.',
+    agentSayRoutineCreated:
+      '“{{template}}”이(가) 만들어지고 켜졌습니다. 실행 시점은 여기 있습니다.',
+    agentCommandShareDocument: '문서 공유',
+    agentExampleShareDocument: 'Q1 2027 OKRs 문서를 sales 채널에 공유',
+    agentParamShareDocument: '어느 문서',
+    agentParamShareChannel: '어느 채널',
+    agentReplyShareDocument: '“{{document}}”을(를) #{{channel}}에 공유합니다.',
+    agentSayShared:
+      '#{{channel}}에 공유했습니다. 채널에 링크가 담긴 메시지가 올라갔습니다.',
+    agentCommandShowNotifications: '새 소식 표시',
+    agentExampleShowNotifications: '내 알림 표시',
+    agentReplyShowNotifications: '알림을 열고 읽지 않은 항목을 보여 드립니다.',
+    agentSayNotifications: '아직 보지 않은 항목입니다. 최신순입니다.',
+    agentChapterDatabasesTitle: '데이터베이스',
+    agentChapterDatabasesSummary:
+      '지원자 데이터베이스: 드라이브에서 찾고, 새 지원자를 추가하고, 셀 하나를 바꾸고, 같은 행을 보드로 봅니다.',
+    agentDatabasesSceneOpen: '데이터베이스 찾기',
+    agentDatabasesSceneAdd: '레코드 추가',
+    agentDatabasesSceneEdit: '셀 변경',
+    agentDatabasesSceneView: '다른 보기',
+    agentDatabasesIntro:
+      '데이터베이스는 유형이 지정된 필드를 가진 레코드를 담습니다. 날짜나 평점이 무엇인지 아는 표와 같습니다. 지원서는 그중 하나에 보관됩니다.',
+    agentDatabasesListed:
+      '데이터베이스는 드라이브의 공유 문서함 아래에 있습니다. 이것이 지원서가 담긴 데이터베이스입니다.',
+    agentDatabasesGrid:
+      '지원자마다 행 하나, 필드마다 열 하나입니다. 열에는 유형이 있어 단계는 목록에서 고르고 평점은 숫자입니다.',
+    agentDatabasesAdd:
+      '새 지원자 {{name}}이(가) 들어왔습니다. 새 레코드는 이름으로 시작합니다.',
+    agentDatabasesFields:
+      '다른 필드는 목록에서 고르므로 단계를 세 가지 철자로 입력하는 사람이 없습니다.',
+    agentDatabasesRecapAdded: '{{name}} · {{position}} · {{phase}}',
+    agentDatabasesEdit:
+      '첫 통화가 잘 진행되었습니다. {{name}}은(는) Screening 단계로 넘어가고 면접에 평점이 매겨집니다.',
+    agentDatabasesRecapEdited: '{{name}} · Screening · 평점 4',
+    agentDatabasesSaved:
+      '셀은 벗어나는 즉시 저장됩니다. 저장 버튼이 없으며 동료도 변경 내용을 바로 봅니다.',
+    agentDatabasesView:
+      '같은 레코드를 다른 방식으로 볼 수 있습니다. Pipeline 보기는 단계별로 묶습니다.',
+    agentDatabasesBoard:
+      '{{name}}이(가) 여기, 해당 단계의 열에 있습니다. 카드를 옮기면 표의 단계도 바뀝니다.',
+    agentDatabasesDone:
+      '표로 돌아갑니다. 하나의 신뢰할 수 있는 원본을 표, 보드, 타임라인으로 보여 줍니다.',
+    agentCommandAddDatabaseRow: '데이터베이스에 행 추가',
+    agentExampleAddDatabaseRow:
+      'Applications 데이터베이스에 행 추가: Anna Berger',
+    agentParamDatabase: '어느 데이터베이스',
+    agentParamDatabaseRow: '콜론 뒤의 행 이름',
+    agentReplyAddDatabaseRow:
+      '{{database}} 데이터베이스에 “{{name}}”을(를) 추가합니다.',
+    agentSayAddDatabaseRow:
+      '“{{name}}”이(가) {{database}}의 새 행이 되었습니다. 이미 저장되었습니다.',
+    liveEventsDescription:
+      '발표하는 동안 일어나는 일: 동료가 메시지를 쓰고, 이메일이 도착하고, 작업이 할당됩니다.',
+    liveMessage: 'Sophie가 #vertrieb에 글을 씀',
+    liveEmail: 'Donautal Logistik이 이메일로 답장',
+    liveTask: 'Max가 작업을 할당함',
+    liveAll: '세 가지 모두 차례로',
+    liveUnavailable: '이 데모에서는 아직 사용할 수 없습니다',
+    liveRunning: '재생 중…',
+    livePlayed: '실시간 이벤트를 재생했습니다',
+    liveFailed: '실시간 이벤트를 재생할 수 없습니다',
+    liveView: '보기',
+    aboutTitle: '이 데모 정보',
+    aboutIntro:
+      '이 데모는 빈의 가상 회사 Alpenblick Software GmbH의 워크스페이스로 Macro를 보여 줍니다. 전부 이 브라우저에서 실행됩니다. 내장 데모 백엔드가 모든 요청에 가상의 데이터로 응답하며, 아무것도 페이지 밖으로 나가지 않습니다.',
+    aboutTabOverview: '개요',
+    aboutTabPullRequests: '풀 리퀘스트',
+    aboutTabFlags: '기능 플래그',
+    aboutVersion: '앱 버전',
+    aboutUpstream: '업스트림',
+    aboutUpstreamValue: '{{repo}} main, {{commit}}, {{date}}',
+    aboutPullRequests: '통합된 풀 리퀘스트',
+    aboutPullRequestsValue: {
+      other: '열려 있는 업스트림 풀 리퀘스트 {{total}}개 중 {{count}}개',
+    },
+    aboutPullRequestsBreakdown:
+      '{{scripted}}개는 그대로 적용, {{resolved}}개는 충돌 해결 후 적용, {{skipped}}개는 건너뜀',
+    aboutPending: '대기 중',
+    aboutPullRequestsPending:
+      '이 버전을 빌드할 때 풀 리퀘스트 목록을 사용할 수 없었습니다.',
+    aboutFlags: '기능 플래그',
+    aboutFlagsValue: {
+      other: '{{count}}개 중 {{on}}개 켜짐',
+    },
+    aboutStorage: '저장 위치',
+    aboutStorageIndexedDb: '이 브라우저의 IndexedDB',
+    aboutStorageLocal: '이 브라우저의 로컬 저장소',
+    aboutStorageMemory: '메모리에만 저장, 새로고침하면 사라짐',
+    aboutBackend: '데모 백엔드',
+    aboutBackendValue: {
+      other: '경로 {{count}}개, 미해결 공백 {{gaps}}개',
+    },
+    aboutContent: '콘텐츠',
+    aboutContentGerman: '독일어',
+    aboutContentEnglish: '영어',
+    aboutFiction:
+      '모든 회사, 인물, 수치는 가상입니다. GDPR 및 기타 법률에 관한 내용은 데모 텍스트이며 법률 자문이 아닙니다.',
+    aboutIntegrated: '통합됨',
+    aboutSkipped: '건너뜀',
+    aboutStatusScripted: '적용됨',
+    aboutStatusResolved: '충돌 해결됨',
+    aboutStatusSkipped: '건너뜀',
+    aboutFlagsFilter: '플래그 필터',
+    aboutFlagsNote:
+      '데모 빌드는 PostHog 없이 모든 플래그를 결정합니다. enable로 시작하는 이름은 켜지고 disable로 시작하는 이름은 꺼지며, 문서화된 몇 가지 예외가 있습니다.',
+    aboutFlagOn: '켜짐',
+    aboutFlagOff: '꺼짐',
+    aboutNoFlags: '일치하는 플래그가 없습니다',
+    voiceStart: '음성 입력 시작',
+    voiceStop: '음성 입력 중지',
+    voiceLoadingLabel: '음성 모델을 불러오는 중',
+    voiceLoading: '음성 모델을 불러오는 중… {{percent}}%',
+    voiceListening: '듣는 중…',
+    voiceHearing: '음성을 인식하는 중…',
+    voiceLocalNote:
+      '음성은 이 브라우저에서 인식됩니다. 오디오는 페이지 밖으로 나가지 않습니다.',
+    voiceTranscript: '받아쓰기',
+    voiceChooseFolder: '모델 폴더 선택…',
+    voiceUnsupported:
+      '이 브라우저에서는 음성을 로컬에서 녹음하고 인식할 수 없습니다.',
+    voiceNoModel:
+      '음성 모델이 아직 이 기기에 없습니다. 모델 폴더를 선택하세요.',
+    voiceIncompleteModel:
+      '모델 폴더에 음성 모델 파일이 빠져 있습니다. 완전한 폴더를 선택하세요.',
+    voiceMicrophoneDenied:
+      '마이크가 허용되지 않았습니다. 브라우저에서 허용한 후 다시 시도하세요.',
+    voiceNoMicrophone: '마이크를 찾을 수 없습니다.',
+    voiceLoadFailed: '음성 모델을 시작할 수 없습니다.',
+    voiceEngineFailed: '오류로 인해 음성 입력이 중지되었습니다.',
+    voiceLanguage: '언어',
+    voiceLanguageAuto: '독일어 또는 영어',
+    voiceLanguageGerman: '독일어',
+    voiceLanguageEnglish: '영어',
+    voiceModel: '모델',
+    voiceModelFast: '빠름',
+    voiceModelAccurate: '정확',
+    voiceNarration: '답변 소리 내어 읽기',
+    voiceNarrationUnavailable: '이 기기에 설치된 음성이 없습니다.',
+    webmcpTitle: 'WebMCP',
+    webmcpAvailable: {
+      other:
+        '이 브라우저는 WebMCP를 지원합니다. AI 에이전트용 도구 {{count}}개가 등록되어 있습니다.',
+    },
+    agentChapterMailTitle: '이메일',
+    agentChapterMailSummary:
+      '중요도순으로 정렬된 받은편지함, 고객 스레드, 짧은 답장 작성 및 보내기, 그리고 보낸편지함의 스레드.',
+    agentMailSceneInbox: '받은편지함',
+    agentMailSceneRead: '고객 스레드 읽기',
+    agentMailSceneReply: '답장 작성 및 보내기',
+    agentMailSceneSent: '보낸편지함의 답장',
+    agentMailIntro:
+      '이메일은 다른 모든 것과 같은 워크스페이스에 있으므로 고객 요청을 어디에도 복사할 필요가 없습니다.',
+    agentMailInbox:
+      '받은편지함은 중요도순으로 정렬됩니다. 답이 필요한 고객 요청이 먼저 오고 뉴스레터와 알림은 아래에서 기다립니다.',
+    agentMailOpen:
+      '{{company}} 제안서에 새 메시지가 있습니다. 스레드를 엽니다.',
+    agentMailThread:
+      '우리 제안, 질문, 구매 부서의 최신 요청까지 전체 대화가 한곳에 있습니다.',
+    agentMailReply: '{{name}}에게 짧게 답장합니다.',
+    agentMailSend: '한 번 읽어 보고 보냅니다. 답장을 보냅니다.',
+    agentMailSent: '보냈습니다. 스레드가 완료되어 받은편지함에서 사라졌습니다.',
+    agentMailDone:
+      '보낸편지함에서 답장까지 포함된 스레드 전체를 볼 수 있습니다. 아무것도 복사하지 않았고 첨부 파일도 돌지 않았습니다.',
+    agentMailRecapSent: '{{name}}에게 답장 보냄 · {{subject}}',
+    agentChapterChannelsTitle: '채널',
+    agentChapterChannelsSummary:
+      '영업 채널: 미해결 질문을 읽고 답한 뒤 엄지척으로 반응하고 스레드에 답글을 답니다.',
+    agentChannelsSceneOpen: '영업 채널 찾기',
+    agentChannelsSceneRead: '미해결 질문 읽기',
+    agentChannelsScenePost: '메시지 게시',
+    agentChannelsSceneReact: '메시지에 반응',
+    agentChannelsSceneThread: '스레드에 답글',
+    agentChannelsIntro:
+      '채널은 사내 이메일 핑퐁을 대신합니다. 한 주제에 관한 모든 것이 팀 전체가 읽을 수 있는 한곳에 있습니다.',
+    agentChannelsList:
+      '“{{channel}}” 채널에서 영업팀과 고객 성공팀이 협의합니다. 채널을 엽니다.',
+    agentChannelsQuestion:
+      '여기서 동료가 결정을 기다리고 있습니다. 채널에 적혀 있으니 누구도 두 번 물을 필요가 없습니다.',
+    agentChannelsPost: '같은 채널에서 두 문장으로 결정을 전합니다.',
+    agentChannelsSend: '여느 채팅처럼 Enter를 누르면 메시지가 전송됩니다.',
+    agentChannelsPosted:
+      '답변은 지금도 나중에도 채널의 모든 사람에게 보입니다.',
+    agentChannelsRecapPosted: '#{{channel}}에 메시지 게시함',
+    agentChannelsReact: '짧은 확인에는 반응이면 충분합니다. 질문을 가리킵니다.',
+    agentChannelsReacted:
+      '메시지를 따로 쓰는 대신 클릭 한 번이면 채널이 조용하게 유지됩니다.',
+    agentChannelsRecapReacted: '엄지척으로 반응함',
+    agentChannelsThread:
+      '몇몇 사람에게만 해당하는 세부 사항은 스레드에 둡니다. 데모 일정에 관한 스레드를 엽니다.',
+    agentChannelsThreadReply:
+      '제 답변은 메인 채널이 아니라 스레드에 들어갑니다.',
+    agentChannelsThreadDone:
+      '스레드가 일정 논의를 한데 모아 두고 채널은 깔끔하게 유지됩니다.',
+    agentChannelsRecapThread: '스레드에 답글을 담',
+    agentChapterCalendarTitle: '캘린더',
+    agentChapterCalendarSummary:
+      '다음 주 고객 담당자와의 회의: 게스트와 함께 일정을 만들고 주간 보기에서 찾습니다.',
+    agentCalendarSceneOpen: '한 주를 한눈에',
+    agentCalendarSceneCreate: '일정 만들기',
+    agentCalendarSceneShow: '주간 보기에서 찾기',
+    agentCalendarIntro:
+      '캘린더는 메일과 작업 옆에 있습니다. 고객 회의는 견적이 있는 바로 그곳에서 만듭니다.',
+    agentCalendarWeek:
+      '이번 주입니다. 다음 주에 빠진 것은 견적에 관한 회의입니다.',
+    agentCalendarNew: '새 일정을 만듭니다.',
+    agentCalendarTitle:
+      '제목에 고객과 용건을 적으면 팀의 누구나 한눈에 알 수 있습니다.',
+    agentCalendarWhen:
+      '{{day}}, {{time}}부터: 일정 양식에서 여러분이 하듯이 날짜와 시간을 고릅니다.',
+    agentCalendarGuest:
+      '{{name}}은(는) 이메일로 초대를 받고 자신의 캘린더에서 일정을 봅니다. 주소는 고객의 최근 이메일에서 가져옵니다.',
+    agentCalendarCreate: '“일정 만들기”를 한 번 클릭하면 초대가 전송됩니다.',
+    agentCalendarCreated: '일정이 저장되었고 초대가 전송되고 있습니다.',
+    agentCalendarShow:
+      '확인하기 위해 다음 주로 이동합니다. 일정이 그리드에 있습니다.',
+    agentCalendarDone:
+      '다른 도구에 아무것도 복사할 필요가 없었습니다. 일정, 게스트, 고객 스레드가 함께 남습니다.',
+    agentCalendarRecap: '일정 생성됨 · {{title}} · {{day}}',
+    agentReplayRecap: '이전 실행에서 만든 항목, 중복 생성 안 함 · {{item}}',
+    agentCalendarAgain:
+      '이 회의는 이전 실행에서 이미 {{day}} 캘린더에 들어 있습니다. 두 번 만들지 않습니다.',
+    agentChannelsPostAgain:
+      '제 답변은 이전 실행에서 이미 채널에 있습니다. 두 번 게시하지 않습니다.',
+    agentChannelsReactAgain:
+      '제 엄지척은 이전 실행에서 이미 메시지에 달려 있습니다. 같은 버튼을 누르면 취소되므로 그대로 둡니다.',
+    agentChannelsThreadAgain:
+      '이 스레드에는 이전 실행에서 이미 제 답글이 있습니다. 그대로 둡니다.',
+    agentRoutinesAgain:
+      '“{{name}}”은(는) 이전 실행에서 이미 만들어졌습니다. 하나 더 만들지 않고 열어서 다시 실행합니다.',
+    agentTeamShareAgain:
+      '#{{channel}}은(는) 이전 실행에서 이미 이 문서를 받았습니다. 링크가 담긴 메시지가 여기 있습니다. 아무것도 두 번 공유하지 않습니다.',
+    agentDocsWriteAgain:
+      '이 줄은 이전 실행에서 이미 문서에 있습니다. 두 번 쓰지 않습니다.',
+    agentDocsCommentAgain:
+      '제 댓글은 이전 실행에서 이미 토론에 있습니다. 두 번 보내지 않습니다.',
+    agentMailReplyAgain:
+      '{{name}}은(는) 이전 실행에서 이미 제 답장을 받았습니다. 두 번 보내지 않습니다.',
+    agentHomeCreateAgain:
+      '이 작업은 이전 실행에서 이미 목록에 있습니다. 두 번 만들지 않습니다.',
+    agentCrmNoteAgain:
+      '제 메모는 이전 실행에서 이미 고객에게 남아 있습니다. 두 번 쓰지 않습니다.',
+    agentAgentsAskAgain:
+      '어시스턴트가 이전 실행에서 이미 {{customer}}에 관한 이 요청에 답했습니다. 두 번 묻지 않고 답변을 보여 드립니다.',
+    fintaroBookAgain:
+      '“{{title}}”은(는) 이전 실행에서 이미 캘린더에 있습니다. 두 번 예약하지 않습니다.',
+    fintaroOfferAgain:
+      '{{company}}은(는) 이전 실행에서 이미 제 견적을 받았습니다. 두 번 보내지 않습니다.',
+    agentChapterAiTitle: 'AI 어시스턴트',
+    agentChapterAiSummary:
+      '정기 회의록에 대해 어시스턴트에게 묻고 요약이 스트리밍되는 것을 지켜봅니다.',
+    agentAiSceneOpen: '회의록 열기',
+    agentAiSceneAsk: '어시스턴트에게 묻기',
+    agentAiSceneAnswer: '스트리밍되는 답변',
+    agentAiIntro:
+      '어시스턴트는 문서, 메일, 일정을 알고 있습니다. 회의록을 직접 읽는 대신 핵심을 정리하게 합니다.',
+    agentAiOpen: '“{{name}}”을(를) 엽니다.',
+    agentAiAsk:
+      '문서 헤더의 질문 버튼으로 대화를 시작합니다. 문서는 바로 출처로 첨부됩니다.',
+    agentAiPrompt: '제 질문: 세 문장으로 요약해 줘.',
+    agentAiSend: '질문을 보냅니다.',
+    agentAiStreaming:
+      '답변이 한 단어씩 도착합니다. 어시스턴트는 문서를 읽고 읽은 내용을 보여 주며 마지막에 출처를 밝힙니다.',
+    agentAiDone:
+      '미해결 항목과 담당자가 바로 아래에 나열되므로 회의 후속 조치에 시간이 거의 걸리지 않습니다.',
+    agentAiRecap: '요약 생성됨 · {{name}}',
+    agentCommandReplyMail: '고객 메일에 답장',
+    agentExampleReplyMail: 'Donautal에서 온 메일에 답장',
+    agentParamReplyCompany: '어느 고객이 보냈나요?',
+    agentParamReplyText: '답장에 무엇을 쓸까요?',
+    agentReplyReplyMail:
+      '{{company}}에서 온 메일을 열고 짧은 답장을 써서 보냅니다.',
+    agentSayReplyMailRead:
+      '{{company}}의 최신 스레드입니다. 여기서 바로 답장합니다.',
+    agentSayReplyMailDone:
+      '{{name}}에게 답장을 보냈고 스레드는 보낸편지함에 있습니다.',
+    agentCommandPostChannel: '채널에 게시',
+    agentExamplePostChannel: '영업 채널에 게시: 견적 발송 완료',
+    agentParamPostChannel: '어느 채널인가요?',
+    agentParamPostText: '메시지에 무엇을 쓸까요?',
+    agentReplyPostChannel: '#{{channel}}에 “{{text}}”을(를) 게시합니다.',
+    agentSayPostChannel:
+      '메시지가 #{{channel}}에 있으며 채널의 모든 사람에게 보입니다.',
+    agentCommandCreateEvent: '일정 만들기',
+    agentExampleCreateEvent: '다음 주 Donautal과의 회의 일정 만들기',
+    agentParamEventGuest: '어느 고객을 초대할까요?',
+    agentParamEventDate: '어느 날짜인가요?',
+    agentParamEventTitle: '일정 이름은 무엇인가요?',
+    agentReplyCreateEvent: '{{day}} 10:00에 일정을 만들고 캘린더에 표시합니다.',
+    agentSayCreateEvent: '{{day}} 일정이 만들어지고 초대가 전송되었습니다.',
+    agentCommandAskAi: 'AI 어시스턴트에게 묻기',
+    agentExampleAskAi: 'AI에게 정기 회의록 요약 요청',
+    agentParamAiDocument: '어느 문서에 대해서인가요?',
+    agentParamAiQuestion: '어시스턴트가 무엇에 답해야 하나요?',
+    agentReplyAskAi: '“{{name}}”을(를) 열고 어시스턴트에게 묻습니다.',
+    agentSayAskAi:
+      '이것이 어시스턴트의 답변이며, 마지막에 출처가 나와 있습니다.',
+    webmcpUnavailable: {
+      other:
+        '이 브라우저에는 아직 WebMCP가 없습니다. 도구 {{count}}개는 도구 검사기에서 계속 실행됩니다.',
+    },
+    webmcpSomeRefused: {
+      other: '브라우저가 도구 {{count}}개를 거부했습니다.',
+    },
+    webmcpOpenInspector: '도구 검사기',
+    webmcpOpenInspectorDescription:
+      'AI 에이전트가 여기서 무엇을 할 수 있는지 보고 직접 도구를 실행하세요',
+    webmcpInspectorTitle: 'WebMCP 도구',
+    webmcpInspectorDescription:
+      '이 페이지가 브라우저의 AI 에이전트에게 제공하는 것: 워크스페이스를 읽는 도구와 라이브 에이전트가 화면에서 실행하는 도구. 하나를 실행해 에이전트가 무엇을 돌려받는지 확인하세요.',
+    webmcpTabTools: '도구',
+    webmcpTabCalls: '호출',
+    webmcpTabHowTo: 'Chrome에서 켜기',
+    webmcpKindRead: '읽기',
+    webmcpKindAction: '실행',
+    webmcpConfirms: '먼저 확인',
+    webmcpSchema: '입력 스키마',
+    webmcpArguments: '인수(JSON)',
+    webmcpInvalidJson: '인수는 JSON 객체여야 합니다. 예: {"query": "Donautal"}',
+    webmcpRun: '도구 실행',
+    webmcpRunning: '실행 중…',
+    webmcpResult: '결과',
+    webmcpResultFailed: '결과(완료되지 않음)',
+    webmcpNoCalls: '아직 호출된 도구가 없습니다.',
+    webmcpCallFromAgent: '브라우저 에이전트',
+    webmcpCallFromInspector: '검사기',
+    webmcpStatusRunning: '실행 중',
+    webmcpStatusDone: '완료',
+    webmcpStatusFailed: '완료되지 않음',
+    webmcpHowToIntro:
+      'WebMCP는 제안된 웹 표준입니다. 페이지가 도구를 제공하면 브라우저의 AI 에이전트가 화면을 추측하며 헤매는 대신 도구를 호출합니다. Chrome은 버전 149부터, Edge는 버전 150부터 오리진 트라이얼과 플래그 뒤에서 지원합니다. Firefox와 Safari는 아직 지원하지 않습니다.',
+    webmcpHowToStep1:
+      'Chrome에서 chrome://flags/#enable-webmcp-testing을 엽니다.',
+    webmcpHowToStep2: '플래그를 Enabled로 설정하고 Chrome을 다시 시작합니다.',
+    webmcpHowToStep3:
+      '이 페이지를 새로고침합니다. 그러면 데모 컨트롤에 등록된 도구 수가 표시됩니다.',
+    webmcpHowToStep4:
+      'DevTools를 열고 Application, WebMCP를 차례로 열어 도구를 보고 실행하거나, 브라우저의 에이전트가 사용하게 하세요.',
+    webmcpHowToNote:
+      '도구는 이 브라우저의 데모 데이터만 읽고 변경합니다. 아무것도 페이지 밖으로 나가지 않습니다.',
+    webmcpConfirmTitle: 'AI 에이전트가 이 작업을 하도록 허용할까요?',
+    webmcpConfirmBody:
+      'AI 에이전트가 이 페이지에 다음 작업을 요청했습니다: {{action}}',
+    webmcpConfirmDemoNote:
+      '데모 데이터만 해당: 실제로는 아무것도 전송되지 않습니다.',
+    webmcpConfirmAllow: '허용',
+    webmcpConfirmDecline: '거부',
+    fintaroRole: 'AI 인턴',
+    fintaroAiLabel: 'AI',
+    fintaroPanelDescription:
+      '{{name}}은(는) 교육 중인 AI 인턴입니다. 보여 주거나 할 일을 말하거나, 아래에서 작업을 한 번 보여 주면 전용 커서로 반복합니다. 모든 것이 이 브라우저에서 오프라인으로 실행됩니다.',
+    fintaroCursorTag: '{{name}} · AI',
+    fintaroPhraseGreeting:
+      '안녕하세요, AI 인턴 {{name}}입니다. 작업을 한 번 보여 주시면 반복하겠습니다. 이 브라우저의 데모 데이터로만 일합니다.',
+    fintaroPhraseLearning:
+      '보고 있습니다. 작업을 한 번, 한 단계씩 보여 주세요.',
+    fintaroPhraseMyTurn: '이제 제 차례입니다. 배운 것을 반복합니다.',
+    fintaroPhraseLearned:
+      '배웠습니다. 이제 {{name}}이(가) 이 작업을 반복할 수 있습니다.',
+    fintaroPhraseDone:
+      '완료했습니다. 제 작업을 확인해 주세요. 저는 AI이고 아직 배우는 중입니다.',
+    fintaroPhraseStuck: '이 단계에서 막혔습니다. 한 번 더 보여 주세요.',
+    fintaroTrainTitle: '{{name}} 교육하기',
+    fintaroTrainDescription:
+      '앱에서 작업을 한 번 보여 주세요. {{name}}이(가) 클릭과 입력을 지켜본 뒤 전용 커서로 반복합니다. 학습 내용은 이 브라우저에 남습니다.',
+    fintaroTrainNameLabel: '무엇을 가르치나요?',
+    fintaroTrainNamePlaceholder: '예: 견적 작성',
+    fintaroTrainStart: '보여 주기 시작',
+    fintaroTrainDefaultName: '작업 {{number}}',
+    fintaroTrainLessons: '{{name}}이(가) 배운 것',
+    fintaroTrainNone: '아직 없습니다. 3~6단계의 짧은 작업으로 시작하세요.',
+    fintaroTrainSteps: {
+      other: '{{count}}단계',
+    },
+    fintaroTrainReplay: '반복',
+    fintaroTrainReplayLabel: '{{name}}에게 “{{lesson}}” 반복시키기',
+    fintaroTrainForget: '잊게 하기',
+    fintaroTrainForgetLabel: '{{name}}이(가) “{{lesson}}”을(를) 잊게 하기',
+    fintaroTrainSkipped: {
+      other: '동작 {{count}}개는 배울 수 없어 제외했습니다.',
+    },
+    fintaroRecorderLabel: '{{name}}이(가) 보고 있습니다',
+    fintaroRecorderSteps: {
+      other: '{{count}}단계 확인함',
+    },
+    fintaroRecorderDone: '완료',
+    fintaroRecorderCancel: '취소',
+    fintaroReplayTitle: '반복 중: {{lesson}}',
+    fintaroReplayIntro: '보여 주신 대로 “{{lesson}}”을(를) 반복합니다.',
+    fintaroReplayClick: '“{{name}}”을(를) 클릭합니다.',
+    fintaroReplayType: '입력합니다: {{text}}',
+    fintaroReplayPress: '{{key}} 키를 누릅니다.',
+    fintaroReplayGo: '처음 시작한 곳으로 돌아갑니다.',
+    fintaroReplayDone: {
+      other: '{{count}}단계를 반복했습니다.',
+    },
+    fintaroChapterOfferTitle: 'Fintaro가 배웁니다: 견적 작성',
+    fintaroChapterOfferSummary:
+      'AI 인턴이 여러분이 작성한 견적을 보고 준비된 문구 블록으로 다음 견적을 작성합니다.',
+    fintaroOfferSceneMeet: 'AI 인턴 소개',
+    fintaroOfferSceneShow: '나의 예시',
+    fintaroOfferSceneWrite: 'Fintaro가 견적 작성',
+    fintaroOfferSceneCheck: '결과 확인',
+    fintaroOfferMeet:
+      '견습생을 떠올려 보세요. 작업을 한 번 보여 주면 {{name}}이(가) 반복하고 여러분이 확인합니다. 견적부터 시작합니다.',
+    fintaroOfferShow:
+      '{{company}} 견적은 이렇게 작성하셨습니다: 인사말, 가격이 있는 항목, 조건.',
+    fintaroOfferShown: '구조를 살펴보고 기억했습니다.',
+    fintaroOfferWrite: '다음 견적은 {{company}}에 보냅니다.',
+    fintaroOfferBlocks:
+      '준비된 문구 블록과 파이프라인의 가격을 사용합니다. 로컬 AI 모델을 불러오면 더 자유롭게 표현할 수 있습니다.',
+    fintaroOfferSend: '지금 보냅니다. 다음번에는 문구를 바꿀 수 있습니다.',
+    fintaroOfferGreeting: '{{name}}님, 안녕하세요.',
+    fintaroOfferBody:
+      '시간 내 주셔서 감사합니다. 말씀드린 대로 {{company}}을(를) 위한 견적을 보내 드립니다: 현장 및 유지보수 계획 연간 패키지, Business 요금제 사용자 70명, 연간 {{price}}(세전).',
+    fintaroOfferTerms:
+      '계약 기간 36개월, 2026년 12월 18일까지 유효합니다. 통화로 견적을 자세히 안내해 드리겠습니다.',
+    fintaroOfferRecap: '견적 보냄 · {{company}} · 연간 {{price}}',
+    fintaroOfferChecked: '견적이 스레드와 보낸편지함에 있습니다.',
+    fintaroChapterMailTitle: 'Fintaro가 배웁니다: 받은편지함 정리',
+    fintaroChapterMailSummary:
+      '여러분이 일상적인 메일 하나를 정리하면 AI 인턴이 이를 반복하고 고객 메일은 여러분에게 남겨 둡니다.',
+    fintaroMailSceneMeet: '받은편지함',
+    fintaroMailSceneShow: '나의 예시',
+    fintaroMailSceneRepeat: 'Fintaro가 정리',
+    fintaroMailSceneCheck: '결과 확인',
+    fintaroMailMeet:
+      '{{name}}이(가) 받은편지함을 정리하는 법을 배웁니다. 먼저 받은편지함을 살펴봅니다.',
+    fintaroMailSignal:
+      '“{{tab}}”에는 답을 기다리는 사람들의 메일이 표시됩니다. 그 사이에 아무도 답할 필요 없는 알림이 섞여 있습니다.',
+    fintaroMailShow:
+      '일상적인 메일은 정리합니다. 이것은 “{{subject}}”입니다. 답할 필요가 없으니 완료로 표시합니다.',
+    fintaroMailShown: '완료로 표시했습니다. 어떤 종류의 메일인지 기억했습니다.',
+    fintaroMailRepeat:
+      '같은 종류의 메일 “{{subject}}”입니다. 완료로 표시합니다. 고객 메일은 건드리지 않습니다.',
+    fintaroMailRecap: {
+      other: '일상 메일 {{count}}통 정리함',
+    },
+    fintaroMailChecked:
+      '일상 메일은 정리되었고 고객 메일이 여러분을 기다립니다.',
+    fintaroMailTidy:
+      '정리할 일상 메일이 더 이상 없습니다. 받은편지함이 깔끔합니다.',
+    fintaroChapterBookTitle: 'Fintaro가 배웁니다: 회의 예약',
+    fintaroChapterBookSummary:
+      'AI 인턴이 고객이 요청한 회의를 읽고 캘린더에 예약합니다.',
+    fintaroBookSceneRead: '요청 읽기',
+    fintaroBookSceneBook: 'Fintaro가 예약',
+    fintaroBookSceneCheck: '결과 확인',
+    fintaroBookMeet:
+      '{{name}}이(가) 회의 예약을 배웁니다. 먼저 고객이 무엇을 요청하는지 읽습니다.',
+    fintaroBookRead:
+      '{{company}}이(가) 프레젠테이션을 원합니다. 기록해 두고 캘린더에 예약합니다.',
+    fintaroBookDo: '캘린더 자체 대화 상자로 일정 “{{title}}”을(를) 만듭니다.',
+    fintaroBookDetails:
+      '나머지는 캘린더가 채웁니다. 시간은 나중에 옮길 수 있습니다.',
+    fintaroBookRecap: '회의 예약됨 · {{title}}',
+    fintaroBookChecked: '회의가 캘린더에 들어 있습니다.',
+    fintaroCommandIntroduce: 'AI 인턴 소개',
+    fintaroCommandTrain: 'AI 인턴 교육 방법 설명',
+    fintaroCommandReplay: '배운 작업 반복',
+    fintaroCommandOffer: 'AI 인턴에게 견적 작성 맡기기',
+    fintaroCommandInbox: 'AI 인턴에게 받은편지함 정리 맡기기',
+    fintaroCommandBooking: 'AI 인턴에게 회의 예약 맡기기',
+    fintaroExampleIntroduce: '누구세요?',
+    fintaroExampleTrain: 'Fintaro 교육은 어떻게 하나요?',
+    fintaroExampleReplay: 'Fintaro, 보여 준 것을 반복해 줘',
+    fintaroExampleOffer: 'Fintaro, 견적을 작성해 줘',
+    fintaroExampleInbox: 'Fintaro, 받은편지함을 정리해 줘',
+    fintaroExampleBooking: 'Fintaro, 회의를 예약해 줘',
+    fintaroParamLesson: '배운 작업',
+    fintaroReplyIntroduce: '저는 AI 인턴입니다. 제가 일하는 방식은 이렇습니다.',
+    fintaroReplyTrain:
+      '라이브 에이전트 패널을 열고 거기서 “{{name}} 교육하기”를 시작하세요. 작업을 한 번 보여 주시면 제가 반복합니다.',
+    fintaroReplyReplay: '“{{lesson}}”을(를) 반복합니다.',
+    fintaroReplyNoLesson:
+      '{{name}}은(는) 아직 배운 작업이 없습니다. 라이브 에이전트 패널에서 “{{name}} 교육하기”를 시작하고 작업을 보여 주세요.',
+    fintaroReplyChapter: '좋습니다: {{chapter}}.',
+    agentChapterKeysTitle: '키보드 단축키',
+    agentChapterKeysSummary:
+      '앱의 가장 중요한 단축키를 하나씩 누릅니다: 찾기와 만들기, 이동, 보기 정리.',
+    agentKeysSceneFind: '찾기와 만들기',
+    agentKeysSceneNavigate: '이동',
+    agentKeysSceneView: '보기 정리',
+    agentKeysIntro:
+      '앱 고유의 단축키입니다. 실제로 하나씩 눌러서 어떤 동작을 하는지 보여 드립니다.',
+    agentKeysIntroTouch:
+      '휴대폰에는 키보드가 없으므로 키만 보여 드립니다. 컴퓨터에서는 이렇게 작동합니다.',
+    agentKeysNavigate:
+      'G를 누른 다음 문자 키를 누르면 앱의 해당 영역으로 이동합니다.',
+    agentKeysView:
+      '보기 자체를 위한 단축키도 몇 가지 있습니다: 내비게이션, 단축키 목록, 설정, 두 번째 창.',
+    agentKeysRecap: {
+      other: '단축키 {{count}}개를 보여 줌',
+    },
+    agentKeysDone:
+      '목록은 여기까지입니다. “단축키 연습”이라고 말하면 여러분 차례입니다.',
+    agentKeysDoneTouch: '연습하려면 키보드가 필요합니다. 컴퓨터에서 해 보세요.',
+    keysAgentKeysLabel: '단축키',
+    keysThen: '다음',
+    keysShowCommandMenu:
+      '명령 메뉴는 무엇이든 찾고 어떤 명령이든 한곳에서 실행합니다.',
+    keysShowSearch: '워크스페이스 전체 검색이 열립니다.',
+    keysShowCreate: '새로 만들기 메뉴가 열립니다: 작업, 문서, 이메일.',
+    keysShowGoHome: '그리고 홈으로 돌아갑니다.',
+    keysShowGoTasks: '작업으로 바로 이동.',
+    keysShowGoMail: '메일로 바로 이동.',
+    keysShowGoCalendar: '캘린더로 바로 이동.',
+    keysShowGoChannels: '채널로 바로 이동.',
+    keysShowGoFiles: '파일로 바로 이동.',
+    keysShowToggleNavigation: '내비게이션을 숨겨 콘텐츠 공간을 넓힙니다.',
+    keysShowToggleNavigationBack: '같은 단축키로 내비게이션이 다시 나타납니다.',
+    keysShowShortcuts: '모든 단축키 목록은 키 하나면 열립니다.',
+    keysShowSettings: '설정이 열립니다.',
+    keysShowNewPane: '보기가 분할되어 첫 번째 창 옆에 두 번째 창이 열립니다.',
+    keysShowClosePane: '그리고 이것으로 두 번째 창을 다시 닫습니다.',
+    keysPromptCommandMenu: '명령 메뉴 열기',
+    keysPromptSearch: '검색 열기',
+    keysPromptCreate: '새로 만들기',
+    keysPromptGoHome: '홈으로 이동',
+    keysPromptGoTasks: '작업으로 이동',
+    keysPromptGoMail: '메일로 이동',
+    keysPromptGoCalendar: '캘린더로 이동',
+    keysPromptGoChannels: '채널로 이동',
+    keysPromptGoFiles: '파일로 이동',
+    keysPromptToggleNavigation: '내비게이션 숨기기',
+    keysPromptShortcuts: '단축키 목록 표시',
+    keysPromptSettings: '설정 열기',
+    keysPromptNewPane: '두 번째 창 열기',
+    keysPromptClosePane: '두 번째 창 닫기',
+    keysPracticeLabel: '키보드 연습',
+    keysPracticeYourTurn: '여러분 차례',
+    keysPracticeProgress: '{{done}}/{{total}}',
+    keysPracticeRight: '정답!',
+    keysPracticeWrong: '아쉽네요. 누른 키:',
+    keysPracticeWaitingNext: '다음 키는…',
+    keysPracticeHintIs: '단축키:',
+    keysPracticeHint: '힌트',
+    keysPracticeSkip: '건너뛰기',
+    keysPracticeStop: '중지',
+    keysPracticeSummaryTitle: '완료',
+    keysPracticeSummary:
+      '{{total}}개 중 {{correct}}개 정답, {{firstTry}}개는 첫 시도에 맞힘.',
+    keysPracticeSummarySkipped: {
+      other: '{{count}}개 건너뜀',
+    },
+    keysPracticeSummaryRetry: '다시 해 볼 만한 것:',
+    keysPracticeAgain: '다시 연습',
+    keysPracticeClose: '닫기',
+    keysPanelTitle: '키보드 단축키',
+    keysPanelDescription:
+      '에이전트가 앱의 가장 중요한 단축키를 누르는 모습을 보거나 직접 해 보세요. 아무것도 추적되거나 전송되지 않으며 진행 상황은 이 브라우저에 남습니다.',
+    keysPanelShow: '단축키 보기',
+    keysPanelShowHint: '에이전트가 하나씩 누르고 결과를 보여 줍니다.',
+    keysPanelShowTouchHint:
+      '에이전트가 키를 보여 주고 무엇을 하는지 설명합니다.',
+    keysPanelPractice: '단축키 연습',
+    keysPanelPracticeHint: '에이전트가 단축키를 말하면 여러분이 누릅니다.',
+    keysPanelPracticeTouchHint:
+      '키보드가 필요합니다. 컴퓨터에서 데모를 여세요.',
+    keysPanelKnown: {
+      other: '단축키 {{total}}개 중 {{count}}개 익힘',
+    },
+    keysPanelForget: '진행 상황 지우기',
+    agentCommandShowShortcuts: '키보드 단축키 보기',
+    agentExampleShortcuts: '키보드 단축키를 보여 줘',
+    agentReplyShortcuts: '가장 중요한 단축키를 눌러 보여 드립니다.',
+    agentReplyShortcutsTouch:
+      '가장 중요한 단축키를 보여 드립니다. 휴대폰에는 키보드가 없으므로 키만 보여 드립니다.',
+    agentCommandPracticeShortcuts: '키보드 단축키 연습',
+    agentExamplePractice: '단축키 연습',
+    agentReplyPractice: '여러분 차례입니다. 제가 단축키를 말하면 누르세요.',
+    agentSayPractice:
+      '제가 말하는 단축키를 누르세요. 필요하면 바에 힌트와 건너뛰기가 있습니다.',
+    agentReplyPracticeTouch:
+      '연습하려면 키보드가 필요합니다. 휴대폰에서는 단축키를 보여 드리는 것만 가능합니다.',
+    agentReplyPracticeEmpty:
+      '지금 이 페이지에서는 이 단축키를 하나도 사용할 수 없습니다.',
+  },
+  demoSettings: {
+    title: '데모 맞춤 설정',
+    subtitle: '이 데모에서 보여 줄 항목을 선택하세요.',
+    hiddenCount: {
+      other: '{{count}}개 항목 숨김',
+    },
+    nothingHidden: '원래 앱처럼 모두 표시',
+    preset: '프리셋',
+    presetOwn: '직접 선택',
+    parts: '개별 항목',
+    search: '항목 검색',
+    searchEmpty: '“{{query}}”과(와) 일치하는 항목이 없습니다.',
+    reset: '원래대로 재설정',
+    copyLink: '링크 복사',
+    copyLinkHint: '이 선택으로 데모 컨트롤 없이 데모를 엽니다',
+    linkCopied: '링크를 복사했습니다',
+    linkCopyFailed: '링크를 복사할 수 없습니다',
+    needsReload: '페이지를 새로고침합니다',
+    reloading: '변경 사항을 적용하기 위해 새로고침하는 중…',
+    savePreset: '프리셋으로 저장',
+    renamePreset: '프리셋 이름 변경',
+    deletePreset: '프리셋 삭제',
+    presetName: '프리셋 이름',
+    save: '저장',
+    cancel: '취소',
+    groupStart: '시작 페이지',
+    groupNavigation: '내비게이션',
+    groupAi: 'AI',
+    groupIntegrations: '통합',
+    groupDemo: '데모 도구',
+    presetOriginal: '전체(원본)',
+    presetOriginalHint: '있는 그대로의 앱, 숨긴 항목 없음.',
+    presetSales: '영업',
+    presetSalesHint: 'CRM, 이메일, 캘린더, 예약. 개발자 영역 없음.',
+    presetCommunication: '커뮤니케이션',
+    presetCommunicationHint: '이메일, 채팅, 캘린더.',
+    presetMinimal: '최소',
+    presetMinimalHint:
+      '커넥터, 튜토리얼, 온보딩, 업그레이드 안내를 뺀 앱 전체.',
+    connectTools: '도구 연결 카드',
+    connectToolsHint: '시작 페이지에서 통합으로 안내하는 카드.',
+    inviteTeam: '팀 초대',
+    inviteTeamHint: '시작 페이지 카드의 초대와 초대를 보내는 명령.',
+    tutorialVideos: '튜토리얼 동영상',
+    tutorialVideosHint: '각 목록 맨 위의 “튜토리얼 보기” 항목.',
+    viewTours: '기능 투어',
+    viewToursHint: '도움말 메뉴의 “이 보기 둘러보기”와 각 보기의 투어.',
+    setupPrompts: '설정 안내',
+    setupPromptsHint: '캘린더나 저장소 연결을 요청하거나 루틴을 제안하는 카드.',
+    downloadApp: '앱 다운로드',
+    downloadAppHint: '사이드바의 다운로드 버튼과 설정의 다운로드 페이지.',
+    billing: '결제 및 업그레이드',
+    billingHint: '설정의 결제 및 사용량, 업그레이드 대화 상자.',
+    mail: '이메일',
+    mailHint: '받은편지함, 이메일 작성, 이메일 설정.',
+    calendar: '캘린더',
+    calendarHint: '캘린더와 그 설정.',
+    tasks: '작업',
+    tasksHint: '작업, 프로젝트, 시간 추적.',
+    drive: '드라이브',
+    driveHint: '문서, 폴더, 새 파일 만들기.',
+    databases: '데이터베이스',
+    databasesHint: '데이터베이스 만들기 및 열기.',
+    channels: '채팅 및 채널',
+    channelsHint: '채널과 다이렉트 메시지.',
+    crm: 'CRM',
+    crmHint: '고객, 영업 파이프라인, CRM 설정.',
+    agents: '에이전트',
+    agentsHint: '에이전트 영역, 에이전트 만들기 및 설정.',
+    routines: '루틴',
+    routinesHint: '루틴, 루틴 제안, 루틴 만들기.',
+    notifications: '알림',
+    notificationsHint: '내비게이션의 알림 영역.',
+    scheduling: '일정 예약',
+    schedulingHint: '예약 링크와 해당 페이지.',
+    calls: '통화',
+    callsHint: '통화 영역과 통화 시작.',
+    forYou: '추천 및 우선순위',
+    forYouHint: '추천 페이지와 시작 페이지의 우선순위.',
+    contracts: '계약',
+    contractsHint: '계약 영역.',
+    passwords: '비밀번호',
+    passwordsHint: '비밀번호 보관함.',
+    reviews: '코드 리뷰',
+    reviewsHint: '소프트웨어 팀을 위한 풀 리퀘스트 리뷰.',
+    activity: '활동',
+    activityHint: '활동 피드.',
+    external: '외부 채팅',
+    externalHint: '연결된 메신저.',
+    favorites: '즐겨찾기',
+    favoritesHint: '사이드바의 즐겨찾기.',
+    recents: '최근 사용',
+    recentsHint: '사이드바의 최근 사용 항목.',
+    homeComposer: '시작 페이지의 어시스턴트',
+    homeComposerHint: '시작 페이지의 AI 어시스턴트 입력란.',
+    modelPicker: '모델 및 에이전트 선택',
+    modelPickerHint: '어시스턴트 입력란에서 AI 모델과 에이전트 선택.',
+    voiceInput: '음성 입력',
+    voiceInputHint: '어시스턴트 입력란의 마이크.',
+    aiEntries: 'AI 버튼',
+    aiEntriesHint: '항목에 대해 어시스턴트에게 묻는 “채팅” 버튼.',
+    integrationsSettings: '설정의 통합',
+    integrationsSettingsHint: '설정의 커넥터와 연결된 앱.',
+    importCards: '가져오기 카드',
+    importCardsHint:
+      '다른 도구에서 가져오기를 제안하는 카드와 진행 중인 가져오기.',
+    demoAgent: '라이브 에이전트',
+    demoAgentHint: '앱을 보여 주는 AI 에이전트와 다른 AI 에이전트를 위한 도구.',
+    demoStudio: 'Branding Studio',
+    demoStudioHint: 'Branding Studio와 진입점.',
+    demoBookingSimulator: '예약 페이지 시뮬레이터',
+    demoBookingSimulatorHint: '예약 페이지용 시뮬레이터.',
+    demoWebmcp: 'WebMCP',
+    demoWebmcpHint: '브라우저의 AI 에이전트를 위한 도구로서의 워크스페이스.',
+    demoStartDialog: '시작 대화 상자',
+    demoStartDialogHint: '데모를 어떻게 시작할지 묻는 인사 화면.',
+  },
+  drive: {
+    myDrive: '내 드라이브',
+    sharedWithMe: '공유 문서함',
+  },
+  routinesList: {
+    create: '루틴 만들기',
+    listLabel: '루틴',
+  },
+  tasksView: {
+    newTask: '새 작업',
+  },
+  teamMembers: {
+    admin: '관리자',
+    settingsFor: '{{name}} 설정',
+  },
+  agentComposer: {
+    messageAgent: '에이전트에게 메시지 보내기',
+  },
+  home: {
+    setupAction: '도구 연결',
+    setupSecondaryAction: '팀 초대',
+  },
+  settingsAppearance: {
+    modeSystem: '시스템',
+    modeLight: '라이트',
+    modeDark: '다크',
+  },
+  demoAgentCommands: {
+    showAreaHints: '보여|열어|열기|이동|가 줘',
+    createTaskVerbs: '만들|추가|새',
+    createTaskNouns: '작업|할 일|todo',
+    titleCues: '제목|이름',
+    switchLanguageTopic: '언어',
+    switchBrandTopic: '브랜드|디자인|모양',
+    startChapterTopic: '투어|챕터|자동 조종',
+    startChapterHints: '시작|보여|재생',
+    openDocumentVerbs: '열어|열기|보여',
+    openDocumentNouns: '문서|파일',
+    moveDealNouns: '거래|딜',
+    moveDealVerbs: '이동|옮겨|진행|설정',
+    moveDealHints: '단계|파이프라인',
+    searchVerbs: '검색|찾아|찾기',
+    searchCues: '검색|찾아',
+    switchThemeTopic: '모드|테마|모양|다크|라이트|색 구성',
+    fintaroAddressee: 'fintaro|핀타로|인턴|ai 인턴',
+    fintaroIntroduce: '누구세요|누구야|자기소개|소개해',
+    fintaroTrain: '교육|가르치|훈련',
+    fintaroReplay: '반복|다시',
+    fintaroOffer: '견적',
+    fintaroInbox: '받은편지함|정리',
+    fintaroBooking: '회의|미팅|예약|캘린더',
+    replyMailVerbs: '답장|회신|답해',
+    replyMailNouns: '메일|이메일',
+    replyMailHints: '에서 온|고객',
+    textCues: '내용|텍스트',
+    postChannelVerbs: '게시|보내|써|메시지',
+    postChannelNouns: '채널',
+    postChannelHints: '채널에',
+    createEventVerbs: '만들|추가|새|예약|잡아',
+    createEventNouns: '일정|회의|미팅|약속|이벤트',
+    createEventHints: '캘린더|초대|게스트',
+    askAiVerbs: '물어|질문|요약|정리',
+    askAiNouns: 'ai|어시스턴트|kira|회의록',
+    askAiHints: '문서|요약',
+    askAiCues: '질문',
+    agentRequestNouns: '에이전트|영업 어시스턴트',
+    agentRequestVerbs: '요청',
+    agentRequestHints: '시작|보내',
+    agentRequestCues: '요청',
+    createRoutineVerbs: '만들|추가|새|설정',
+    createRoutineNouns: '루틴|자동화',
+    createRoutineHints: '템플릿',
+    shareVerbs: '공유',
+    shareHints: '문서|채널',
+    addRowVerbs: '추가|만들|새|삽입',
+    addRowNouns: '행을|행 추가|레코드',
+    addRowHints: '데이터베이스',
+    addRowCues: '이름',
+    notificationsTopic: '알림|새 소식',
+    notificationsHints: '보여|읽지 않은|놓친',
+    shortcutsTopic: '단축키|키보드|키',
+    shortcutsHints: '보여|설명',
+    practiceWish: '연습|배우|퀴즈|직접|내 차례',
   },
 } satisfies PartialDictionary;

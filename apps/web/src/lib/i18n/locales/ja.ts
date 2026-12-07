@@ -139,6 +139,7 @@ export default {
   },
   agentWork: {
     title: '作業',
+    routines: 'ルーティン',
     needsInput: '入力が必要',
     failed: '失敗',
     startedWorking: '{{name}}が作業を開始しました',
@@ -704,6 +705,8 @@ export default {
     noMatchingTeamChannels:
       'この名前に一致する参加中のチームのチャンネルはありません。別のルールを試すか、個人セクションを使用してください。',
     cancel: 'キャンセル',
+    mute: 'ミュート',
+    unmute: 'ミュートを解除',
   },
   commandMenu: {
     categoryAll: 'すべて',
@@ -804,6 +807,7 @@ export default {
     emptyTags: 'まだタグは追加されていません',
     progressNoTasks: 'タスクなし',
     progressAllDone: 'すべて完了',
+    addToDiscussion: 'ディスカッションに追加…',
     dropToAdd: 'ドロップして追加',
     addingItem: '項目を追加中…',
     cannotAddDraggedItem: 'この項目は追加できません',
@@ -841,6 +845,8 @@ export default {
       'キャッシュされたオプションや選択済みの名前が不完全な可能性があります。',
     noMatchingOptions: '一致するオプションはありません。',
     settings: '設定',
+    nextMonth: '翌月へ',
+    chooseDateRange: '期間を選択',
   },
   computers: {
     needsAttention: '対応が必要です — サポートにお問い合わせください',
@@ -1450,6 +1456,7 @@ export default {
     guideDatabase: 'カスタムフィールドとビューでレコードを整理します。',
     guideForm: '共有できるフォームで構造化された回答を集めます。',
     guideInThisFolder: 'このフォルダに作成します。',
+    taskCreate: 'タスクを作成',
   },
   crm: {
     policyChange: '変更',
@@ -3991,5 +3998,1561 @@ export default {
     savedViewWithStatus: '{{name}}、{{status}}',
     moveUp: '上に移動',
     moveDown: '下に移動',
+    newTask: '新規タスク',
+  },
+  bookingDemo: {
+    providerGoogle: 'Google',
+    providerOutlook: 'Microsoft Outlook',
+    syncLogTitle: 'カレンダー同期ログ',
+    syncLogEmpty:
+      'カレンダーはまだ接続されていません。「設定」→「カレンダー」でGoogleまたはMicrosoft Outlookを接続してください。',
+    syncLogConnect: 'カレンダーを接続',
+    syncLogConnectDescription:
+      '「設定」→「カレンダー」、サインインはシミュレーション',
+    syncLogSimulator: '予約ページシミュレーター',
+    syncLogSimulatorDescription:
+      'スマートフォン、タブレット、デスクトップを並べて表示',
+    syncLogSyncNow: '今すぐ同期',
+    syncLogSyncNowLabel: '{{email}}を今すぐ同期',
+    syncLogLastSync: '最終同期: {{time}}',
+    syncLogClear: 'ログを消去',
+    syncLogAccounts: '接続済みアカウント',
+    syncLogEntries: 'ログ',
+    syncLogNoEntries: 'まだログはありません。',
+    syncLogConnected: '接続済み',
+    syncLogImported: {
+      other: '{{count}}件の予定をインポートしました',
+    },
+    syncLogUpdated: {
+      other: '{{count}}件の変更を同期しました',
+    },
+    syncLogUnchanged: '同期しました。変更はありません',
+    syncLogConflicts: {
+      other: '他のカレンダーとの重複が{{count}}件あります',
+    },
+    syncLogDisconnected: {
+      other: '接続を解除し、{{count}}件の予定を削除しました',
+    },
+    signInBadge: 'デモ · サインインはシミュレーション',
+    signInTitle: '{{provider}}でサインイン',
+    signInDescription:
+      'このステップは{{provider}}のサインインページの代わりです。データはこのブラウザーの外に出ず、実際のアカウントは使用しません。',
+    signInAccount: 'アカウント',
+    signInOtherAddress: '別のアドレスを使用',
+    signInAddressLabel: 'メールアドレス',
+    signInAddressPlaceholder: 'name@example.com',
+    signInAddressInvalid: 'メールアドレスを入力してください。',
+    signInReconnecting: '{{email}}を再接続しています',
+    signInScopes: 'Macroが次へのアクセスを求めています:',
+    signInScopeMail: 'メールの閲覧、整理、送信',
+    signInScopeCalendar: 'カレンダーの予定の表示と編集',
+    signInScopeProfile: '名前とプロフィール写真の表示',
+    signInCalendarNote:
+      'アクセスを許可すると、最初の同期でこのアカウントの予定がインポートされます。その予定がある時間帯は予約リンクに表示されなくなります。',
+    signInAllow: '許可',
+    signInCancel: 'キャンセル',
+    signInExpired:
+      'このサインインは期限切れです。「設定」→「カレンダー」からやり直してください。',
+    signInBack: '設定に戻る',
+    simulatorTitle: '予約ページシミュレーター',
+    simulatorSubtitle:
+      '実際の予約ページを3台のデバイスでライブ表示します。どのフレームで予約しても、すぐ横に表示されます。',
+    simulatorPresets: 'バリエーション',
+    presetIndividual: '個人',
+    presetIndividualDescription: '自分の予約リンク',
+    presetTeam: 'チームのラウンドロビン',
+    presetTeamDescription: '次に空いている同僚が会議を担当します',
+    presetPortal: '顧客ポータル',
+    presetPortalDescription: '企業サイトにそのブランドで埋め込み',
+    simulatorEventType: 'イベントタイプ',
+    simulatorAllEventTypes: 'すべてのイベントタイプ',
+    simulatorLanguage: '言語',
+    simulatorAppearance: '外観',
+    simulatorLight: 'ライト',
+    simulatorDark: 'ダーク',
+    simulatorBrand: 'ブランド',
+    simulatorTimeZone: 'ゲストのタイムゾーン',
+    simulatorReload: 'フレームを再読み込み',
+    simulatorDevices: 'デバイス',
+    simulatorFrameLoading: '予約ページを読み込んでいます…',
+    devicePhone: 'スマートフォン',
+    deviceTablet: 'タブレット',
+    deviceDesktop: 'デスクトップ',
+    simulatorNoProfile:
+      'このバリエーションの予約リンクはまだありません。「予約リンク」で作成してください。',
+    simulatorPortalHeading: '予約する',
+    simulatorPortalNav: '顧客ポータル',
+    simulatorPortalHelp:
+      'ご都合のよい時間を選んでください。確認メールが届きます。',
+    hostTitle: 'ホストビュー',
+    hostDescription: 'このリンクの予約（デモバックエンドからライブ表示）',
+    hostEmpty:
+      'まだ予約はありません。いずれかのフレームで時間を予約してください。',
+    hostNew: '新規',
+    hostOpenCalendar: 'カレンダーを開く',
+    hostOpenBookings: '予約リンクを開く',
+    hostLive: 'ライブ',
+    hostLastDevice: '直近の予約は{{device}}のフレームからでした',
+    hostStatusConfirmed: '確定',
+    hostStatusPending: '承認待ち',
+    hostStatusCancelled: 'キャンセル済み',
+    hostBusyTitle: '接続済みカレンダーの予定あり時間',
+    hostBusyNone:
+      'カレンダーが接続されていません。GoogleまたはOutlookを接続すると、その予定あり時間が非表示になります。',
+    hostBusyCount: {
+      other: '今週の予定あり時間{{count}}件がゲストに非表示になっています',
+    },
+  },
+  brandingStudio: {
+    sectionGallery: 'プリセットとテーマ',
+    sectionContrast: 'コントラスト',
+    applyBrand: '{{name}}を適用',
+    phoneContrast: 'コントラストチェック',
+  },
+  calendar: {
+    guestSummaryEmpty: 'ゲストを追加',
+    startTime: '予定の開始時刻',
+    endTime: '予定の終了時刻',
+    composerTitle: 'タイトル',
+    newEvent: '新規予定',
+    createEvent: '予定を作成',
+    addGuests: 'ユーザーを追加',
+    guests: 'ゲスト',
+  },
+  demo: {
+    externalLinkBlocked: '他のサイトへのリンクはここでは開けません',
+    externalLinkBlockedDescription:
+      'このページはオフラインで動作するため、外部には何も送信されません。',
+    switchingToGerman: 'ドイツ語のデモコンテンツを読み込んでいます…',
+    switchingToEnglish: '英語のデモコンテンツを読み込んでいます…',
+    shellTrigger: 'デモ',
+    shellTriggerLabel: 'デモコントロールを開く',
+    shellMenuItem: 'デモコントロール',
+    panelTitle: 'Macroデモ',
+    panelSubtitle: 'Alpenblick Software GmbH · このブラウザーでオフライン動作',
+    panelLanguage: '言語',
+    languageGerman: 'Deutsch',
+    languageEnglish: 'English',
+    panelBrand: 'ブランド',
+    panelOpenStudio: 'Branding Studioを開く',
+    panelGuide: 'ガイドツアー',
+    panelGuideDescription: '日常業務のストーリーで構成された12のチャプター',
+    panelLiveEvents: 'ライブイベントをシミュレート',
+    panelSession: '最初からやり直す',
+    panelRestart: 'デモを再起動',
+    panelOnboarding: 'オンボーディングをもう一度始める',
+    panelSignOut: 'サインアウトしてサインイン画面を表示',
+    panelReset: 'デモデータをリセット',
+    panelAbout: 'このデモについて',
+    panelPreparing: 'デモを準備しています…',
+    resetConfirmTitle: 'デモデータをリセットしますか？',
+    resetConfirmBody:
+      'このブラウザーで行った変更はすべて失われます。ワークスペースは両方の言語で初期状態に戻り、Lena Hoferとしてサインインした状態になります。',
+    resetConfirm: 'リセット',
+    cancel: 'キャンセル',
+    close: '閉じる',
+    startTitle: 'Macroデモ · Alpenblick Software GmbH',
+    startDescription:
+      'ウィーンにある架空のソフトウェア会社のワークスペース一式です。言語、開始方法、ブランドを選んでください。',
+    startLanguage: '言語',
+    startMode: '開始方法',
+    startWorkspace: 'ワークスペースを見る',
+    startWorkspaceDescription:
+      'CEOのLena Hoferとしてサインインし、チーム全体の仕事を表示します。',
+    startOnboarding: 'オンボーディングから始める',
+    startOnboardingDescription:
+      '新入社員のClara Neumannとして実際のオンボーディングを体験し、チームに参加します。',
+    startSignIn: 'サインインページを表示',
+    startSignInDescription:
+      '実際のサインインページです。任意のメールアドレスと任意の6桁のコードでサインインできます。',
+    startBrand: 'ブランド',
+    startBrandHint: 'Branding Studioでいつでも変更できます。',
+    startPrivacy:
+      'データはすべて架空のもので、このブラウザー内にとどまります。サーバーには接続しません。',
+    startConfirm: 'デモを開始',
+    startTipDesktop: 'ガイドツアーは左下の「デモ」にあります',
+    startTipTouch: 'ガイドツアーは「その他」の「デモコントロール」にあります',
+    guideTitle: 'デモガイド',
+    guideDescription:
+      '12の短いストーリーで、ドイツやオーストリアの企業がMacroでどのように仕事をしているかを紹介します。「表示」を選ぶとその画面に移動します。',
+    guideShow: '表示',
+    guideChapterOf: 'チャプター{{index}}/{{count}}',
+    guideProgress: {
+      other: '{{count}}件中{{seen}}件を表示済み',
+    },
+    guideSeen: '表示済み',
+    guideNextChapter: '次のチャプター',
+    guidePreviousChapter: '前のチャプター',
+    guideAllChapters: 'すべてのチャプター',
+    guideOpen: 'デモガイドを開く',
+    guideClose: 'デモガイドを閉じる',
+    guideStartOver: '最初からやり直す',
+    guideStepNext: '次へ',
+    guideStepBack: '戻る',
+    guideStepDone: '完了',
+    guideStepClose: 'チャプターを終了',
+    guideStepMissing:
+      'この部分はまだ画面に表示されていません。説明どおりに開くと、ハイライトが追従します。',
+    guideWaiting: 'ここでチャプターを続けてください',
+    guideShowSidebar: '続けるにはサイドバーを表示してください',
+    guide1Title: 'ホーム: 今日大切なこと',
+    guide1Summary: 'フォーカス、メンション、会議',
+    guide1Story:
+      'ウィーンの月曜の朝。Lena HoferがMacroを開くと、新しいメンション、顧客からのメール、期限のタスク、その日の会議など、今日大切なことがひと目でわかります。5つのツールを順に開く代わりに、1か所で一日が始まります。',
+    guide1Step1Title: '受信トレイの混乱ではなくフォーカスを',
+    guide1Step1Body:
+      'ホームはメンション、メッセージ、メール、タスクを1つのリストにまとめます。「重要」には対応が必要なものが表示され、「その他」は時間ができるまで待機します。',
+    guide1Step2Title: '一日をひと目で',
+    guide1Step2Body:
+      'その横には今日の会議が表示され、AIアシスタントですぐに始められます。例: 「Donautalとの通話の準備をして」',
+    guide2Title: 'チャンネルとダイレクトメッセージ',
+    guide2Summary: 'メールの往復ではなくチームの会話',
+    guide2Story:
+      '#vertriebチャンネルでは、ミュンヘンのSophie WagnerがDonautal Logistik AG向けの見積もりをチームと調整しています。質問、決定、ドキュメントはテーマごとのスレッドに残り、「Re: Re: Fwd:」の長い連鎖になりません。',
+    guide2Step1Title: 'すべての会話を1か所に',
+    guide2Step1Body:
+      'チームやテーマごとのチャンネル、1対1のダイレクトメッセージ、経営会議などのグループがあります。',
+    guide2Step2Title: 'スレッドで文脈を保つ',
+    guide2Step2Body:
+      '#vertriebを開いてください。Donautalの見積もりへの返信は、リアクション、メンション、リンクされたドキュメントとともにスレッドで進みます。',
+    guide2Step2Entry: '続けるには#vertriebを開いてください',
+    guide2Step3Title: '書く、メンションする、リンクする',
+    guide2Step3Body:
+      '@を入力すると、同僚、エージェント、ドキュメントをメンションできます。ヒント: デモコントロールの「ライブイベント」で、同僚がリアルタイムでメッセージを送ってきます。',
+    guide3Title: '「重要」と「その他」に分かれたメール',
+    guide3Summary: '顧客の依頼を先に、ニュースレターは後で',
+    guide3Story:
+      'Donautal Logistik AGからの見積もりに関する質問と、Stadtwerke Feldkirchからの入札書類は「重要」の上位に届き、業界ニュースレターは「その他」で待機します。AIアシスタントが顧客の文脈で返信の下書きを作成し、確認して送信するだけです。',
+    guide3Step1Title: '顧客の依頼を先に',
+    guide3Step1Body:
+      '「重要」は返信が必要なものをニュースレターや通知から分けるので、顧客の依頼が埋もれません。',
+    guide3Step1Entry: '続けるには受信トレイを開いてください',
+    guide3Step2Title: 'AIの下書きで返信',
+    guide3Step2Body:
+      'Donautalからのメールを開き、アシスタントに返信の下書きを作成させます。見積もりとこれまでのやり取りに基づきます。',
+    guide4Title: 'ドキュメントを共同編集',
+    guide4Summary: '見積もり、GDPR記録、コメント、バージョン',
+    guide4Story:
+      'Donautal向けの見積もりとGDPRの処理活動記録は共同で作成されます。営業、開発、経営陣が同時に編集し、セクションにコメントし、すべてのバージョンを確認できます。「offer_final_v7_LH.docx」のような添付ファイルはもう不要です。',
+    guide4Step1Title: 'すべての知識を1か所に',
+    guide4Step1Body:
+      'ドライブには見積もり、議事録、ポリシー、スプレッドシート、PDFが部署ごとに整理され、検索できます。',
+    guide4Step2Title: 'コメントとバージョン',
+    guide4Step2Body:
+      'Donautalの見積もりを開いてください。コメントは本文のすぐ横にあり、以前のバージョンといつでも比較できます。',
+    guide5Title: 'タスクとプロジェクト',
+    guide5Summary: 'リリース4.3、ISO 27001、ボードとリスト',
+    guide5Story:
+      'リリース4.3「Gletscher」とISO 27001認証が並行して進んでいます。すべてのタスクに担当者、期限、ステータスがあり、ボード、リスト、タイムラインで確認できます。',
+    guide5Step1Title: 'プロジェクトをひと目で',
+    guide5Step1Body:
+      'リリース4.3、ドイツ進出2027、ISO/IEC 27001 & NIS2などのプロジェクトが、複数チームの仕事をまとめます。',
+    guide5Step2Title: '担当者と期限',
+    guide5Step2Body:
+      '担当者、優先度、期限で並べ替えや絞り込みができ、期限切れのタスクはすぐに目立ちます。',
+    guide5Step3Title: '顧客、バグ、コンプライアンスのラベル',
+    guide5Step3Body:
+      'ラベルと保存済みビューで、各チームが同じタスクを独自のビューで見られます。',
+    guide6Title: 'CRMと営業パイプライン',
+    guide6Summary: 'ユーロ建ての商談、ステージ、連絡先、メール履歴',
+    guide6Story:
+      'DACH営業をひと目で: Donautal Logistik（113,760ユーロ）、Stadtwerke Feldkirch（84,000ユーロ）、Hofmann Maschinenbau（66,000ユーロ）がそれぞれのステージにあります。各顧客の連絡先、会議、メール履歴のすべてを、CRMに何もコピーせずに確認できます。',
+    guide6Step1Title: '会社と連絡先',
+    guide6Step1Body:
+      'Brauerei Kaltenbachから法律事務所Pichler & Partnerまで、すべての顧客、見込み客、パートナーとその連絡先。',
+    guide6Step2Title: '関係の全体像',
+    guide6Step2Body:
+      'Donautal Logistikを開いてください。商談ステージ、連絡先、メール、メモが1ページにまとまっています。',
+    guide7Title: 'カレンダーと予約リンク',
+    guide7Summary: '定例会議、顧客との打ち合わせ、30分の初回通話',
+    guide7Story:
+      '月曜9:30の定例会議、木曜のスプリントレビュー、Donautalとのビデオ通話、Moser Steuerberatungでの予定。すべてのカレンダーが1つのビューに。新規顧客は「初回通話30分」のリンクから空き枠を自分で予約します。',
+    guide7Step1Title: '一週間を把握',
+    guide7Step1Body:
+      'ゲスト、ビデオリンク、メモ付きの会議。会議についての話し合いは会議と一緒に残ります。',
+    guide7Step2Title: '空き時間を共有',
+    guide7Step2Body:
+      '空き時間をメールにコピーするか、「初回通話30分」の予約リンクを共有します。',
+    guide7Step2Entry: '続けるにはカレンダーのサイドバーを表示してください',
+    guide8Title: 'AIアシスタントとエージェント',
+    guide8Summary: '議事録、見積もり比較、サポートのトリアージ',
+    guide8Story:
+      'AIアシスタントは定例会議の議事録を要約し、見積もりを比較し、返信の下書きを作成します。その際、自社のドキュメントを引用します。営業アシスタントやサポートのトリアージなどのエージェントは、定型業務をバックグラウンドで引き受けます。',
+    guide8Step1Title: '文脈の中で質問',
+    guide8Step1Body:
+      '自動、チャット、コードのいずれかを選んで質問します。例: 「前回の定例会議の議事録を要約して」',
+    guide8Step2Title: 'チームのエージェント',
+    guide8Step2Body:
+      '営業アシスタント、サポートのトリアージ、リリースチェッカーは、チームと同じ権限で動作します。',
+    guide8Step2Entry: '続けるには「エージェント」を開いてください',
+    guide9Title: 'ルーティンと自動化',
+    guide9Summary: '週次レポート、受信トレイ、未決の見積もり',
+    guide9Story:
+      '毎週月曜8:00に週次営業レポートが用意され、毎朝7:30に受信トレイの要約が届き、金曜にはルーティンが未決の見積もりを確認します。誰かが覚えておかなくても、定型業務が確実に実行されます。',
+    guide9Step1Title: 'スケジュールされたルーティン',
+    guide9Step1Body:
+      '各ルーティンにはスケジュール、平易な言葉での指示、実行履歴とその結果があります。',
+    guide10Title: 'チーム、権限、プライバシー',
+    guide10Summary: '役割、共有、ゲストアクセス、GDPR',
+    guide10Story:
+      'オーナー、管理者、メンバーの役割、ドキュメントやチャンネルごとの共有、法律事務所Pichler & Partnerのようなパートナー向けのゲストアクセス。GDPRに対応するため、Alpenblickは処理活動記録に処理内容を記録しています。（デモ用の文章であり、法的助言ではありません。）',
+    guide10Step1Title: 'メンバーと役割',
+    guide10Step1Body:
+      '管理者はここで役割、シート、招待を管理します。CRMへのアクセスは個人ごとに設定できます。',
+    guide11Title: '新入社員のオンボーディング',
+    guide11Summary: '招待、チェックリスト、設定',
+    guide11Story:
+      'Clara Neumannは月曜から勤務を開始します。招待を受け取り、数ステップで受信トレイ、ツール、チームを設定し、ドライブでオンボーディングのチェックリストを見つけます。Claraの視点でオンボーディングを体験してください。',
+    guide11Action: 'Claraとしてオンボーディングを開始',
+    guide11Step1Title: '同僚を招待',
+    guide11Step1Body:
+      '「招待」で新入社員にアクセス権を送ります。招待リンクは部署全体で使えます。',
+    guide12Title: '試験的な機能',
+    guide12Summary: '機能フラグと未マージのアップストリームのプルリクエスト',
+    guide12Story:
+      'このデモでは試験的な機能をすべて有効にし、まだレビュー中のアップストリームの変更も含めています。「このデモについて」に、すべての機能フラグと統合されたプルリクエストが一覧表示されます。',
+    guide12Action: 'フラグとプルリクエストを表示',
+    guide12Step1Title: 'あなたへのおすすめ',
+    guide12Step1Body:
+      '「おすすめ」ページは試験的な機能の1つです。Macroが次にやるべきことを提案します。',
+    agentName: 'ライブエージェント',
+    agentMenuItem: 'ライブエージェント',
+    agentMenuItemDescription:
+      '専用のカーソルでアプリを案内したり、依頼を実行したりします',
+    startAgent: 'ライブエージェントに案内してもらう',
+    startAgentDescription:
+      'Lena Hoferとして開始して見てみましょう。ライブエージェントが専用のカーソルでワークスペースを動き回り、実際のデモデータを作成し、各ステップを説明します。',
+    agentPanelTitle: 'ライブエージェント',
+    agentPanelDescription:
+      'ライブエージェントに見せてほしいこと、やってほしいことを書いてください。短く返答した後、専用のカーソルで画面上で実行します。すべてこのブラウザーでオフラインで動作します。',
+    agentPanelHint:
+      '自分でクリックするかキーを押すと、いつでもエージェントを一時停止できます。',
+    agentInputLabel: 'ライブエージェントへの依頼',
+    agentInputPlaceholder: '何を見せましょうか？何をしましょうか？',
+    agentSend: '送信',
+    agentSuggestions: '例えばこんな依頼',
+    agentChapters: 'ツアーのチャプター',
+    agentStart: '開始',
+    agentStartChapter: 'チャプター「{{chapter}}」を開始',
+    agentStartTour: 'ツアー全体を開始',
+    agentThinking: 'ローカルモデルが選択しています…',
+    agentTourTitle: 'オートパイロットツアー',
+    agentControls: 'ライブエージェントのコントロール',
+    agentChapter: 'チャプター',
+    agentSceneOf: 'ステップ{{index}}/{{count}} · {{title}}',
+    agentPrevious: '前のステップ',
+    agentNext: '次のステップ',
+    agentPause: '一時停止',
+    agentResume: '続行',
+    agentSpeed: '速度',
+    agentStop: 'ライブエージェントを停止',
+    agentTakeover: '操作を引き継いでいます。続行しますか？',
+    agentDone: '完了',
+    agentStopped: '停止しました',
+    agentFailedShort: '停止: うまくいかないステップがありました',
+    agentReplay: 'もう一度',
+    agentOpenPanel: '新しい依頼',
+    agentDismiss: '閉じる',
+    agentStepSkipped: 'スキップ: {{step}}',
+    agentTakenUp: '対応しています…',
+    agentWaitingPage: 'ページの読み込みを待っています…',
+    agentWaitingFor: '「{{name}}」が表示されるのを待っています…',
+    agentWaitingApp: 'アプリを待っています…',
+    agentFailed:
+      'ここで「{{step}}」を先に進められません。ステップをやり直すか、デモコントロールでデモデータをリセットしてください。',
+    agentChapterHomeTitle: 'ホームと新しいタスク',
+    agentChapterHomeSummary:
+      'ホームからタスクへ移動し、担当者と期限付きのタスクを作成して、リストで確認します。',
+    agentHomeSceneHome: 'ホーム',
+    agentHomeSceneTasks: 'タスクを開く',
+    agentHomeSceneCreate: 'タスクを作成',
+    agentHomeSceneShow: 'リスト内のタスク',
+    agentHomeWelcome:
+      'こんにちは、ライブエージェントです。皆さんと同じように、専用のカーソルでアプリを操作します。ここはAlpenblick SoftwareのLena Hoferのホームです。',
+    agentHomeInbox:
+      'Lenaが対応すべきメール、メッセージ、メンション、タスクがすべてここに集まります。',
+    agentHomeOpenTasks: '次にタスクを開きます。',
+    agentHomeTasksList:
+      'Lenaの未完了のタスクです。優先度別にまとめられ、それぞれに期限、プロジェクト、担当者があります。',
+    agentHomeCreate:
+      '新しいタスクを作成します。Donautalの見積もりにフォローアップが必要です。',
+    agentHomeAssign: '営業の{{name}}がLenaと一緒に担当します。',
+    agentHomeDue: '期限は金曜日です。',
+    agentHomeSubmit: '必要なのはこれだけです。タスクを作成します。',
+    agentHomeUrgent: '緊急なので、リストの先頭に表示されます。',
+    agentHomeDone:
+      '一番上に、担当者と期限付きで表示されました。このタスクは実際のデモデータなので、開いて編集できます。',
+    agentChapterBrandTitle: 'ブランディング',
+    agentChapterBrandSummary:
+      'Branding Studio: アプリ全体に別のブランドを適用し、コントラストを確認して、元に戻します。',
+    agentBrandSceneOpen: 'Branding Studioを開く',
+    agentBrandSceneSwitch: 'ブランドを切り替える',
+    agentBrandSceneContrast: 'コントラストを確認',
+    agentBrandSceneRestore: '自分のブランドに戻す',
+    agentBrandOpen:
+      'Branding Studioでは、アプリ全体に別のブランドを適用できます。',
+    agentBrandStudio:
+      '現在は「{{name}}」が適用されています。各カードは名前、ロゴ、色、書体を備えた完全なブランドです。',
+    agentBrandSwitch: '「{{name}}」を適用します。',
+    agentBrandSwitched:
+      'ナビゲーション、ボタン、そして専用のカーソルも、開いているすべてのビューで即座に切り替わります。',
+    agentBrandContrastOpen:
+      'ブランドは読みやすいままでしょうか？スタジオが確認します。',
+    agentBrandContrast:
+      'テキストと背景のすべての組み合わせを、ライトとダークの両方でWCAG基準に照らして測定します。',
+    agentBrandRestore: '「{{name}}」に戻します。',
+    agentBrandDone: 'すべて元どおりです。ブランドはいつでも変更できます。',
+    agentCommandShowArea: 'エリアを表示',
+    agentCommandCreateTask: 'タスクを作成',
+    agentCommandSwitchLanguage: '言語を切り替える',
+    agentCommandSwitchBrand: 'ブランドを切り替える',
+    agentCommandStartChapter: 'ツアーまたはチャプターを開始',
+    agentExampleShowPipeline: '営業パイプラインを表示して',
+    agentExampleShowMail: 'メールの受信トレイを開いて',
+    agentExampleCreateTask:
+      'Sophie 向けにタスクを作成: 見積もりのフォローアップ、期限は金曜日',
+    agentExampleLanguage: 'ドイツ語に切り替えて',
+    agentExampleBrand: 'ブランドをOriginal Macroに切り替えて',
+    agentExampleChapter: 'チャプター「ブランディング」を開始して',
+    agentExampleTour: 'ツアーを開始して',
+    agentParamArea: 'どのエリアか',
+    agentParamTitle: 'コロンの後のタイトル',
+    agentParamAssignee: '誰のためか',
+    agentParamDue: '期限',
+    agentParamLanguage: 'どの言語か',
+    agentParamBrand: 'どのブランドか',
+    agentParamChapter: 'どのチャプターか',
+    agentReplyShowArea: '{{area}}を開きます。',
+    agentSayShowArea: 'これが{{area}}です。',
+    agentReplyTask: 'タスク「{{title}}」を作成します。',
+    agentReplyTaskFor: '{{name}}のタスク「{{title}}」を作成します。',
+    agentReplyTaskDue: '期限{{date}}のタスク「{{title}}」を作成します。',
+    agentReplyTaskForDue:
+      '{{name}}のタスク「{{title}}」を期限{{date}}で作成します。',
+    agentSayTaskCreated:
+      '完了: 「{{title}}」を作成して開きました。続けて編集できます。',
+    agentReplyLanguage: 'デモを{{language}}に切り替えます。',
+    agentReplyLanguageSame: 'デモはすでに{{language}}です。',
+    agentSayLanguage:
+      '言語はデモコントロールにあります。{{language}}を選ぶと、そのコンテンツでページが再読み込みされます。',
+    agentSayLanguageDone: '完了: デモは{{language}}で動作しています。',
+    agentReplyBrand: 'ブランド「{{brand}}」を適用します。',
+    agentReplyBrandSame: 'ブランド「{{brand}}」はすでに適用されています。',
+    agentSayBrand: '完了: アプリ全体が「{{brand}}」になりました。',
+    agentReplyChapter: 'チャプター「{{chapter}}」を開始します。',
+    agentChapterDocsTitle: 'ドキュメント',
+    agentChapterDocsSummary:
+      'ドライブからドキュメントを開き、1行追加して、チームにコメントを残します。',
+    agentDocsSceneOpen: 'ドキュメントを開く',
+    agentDocsSceneWrite: '1行書く',
+    agentDocsSceneComment: 'コメントを残す',
+    agentDocsIntro:
+      'ドキュメントはドライブに、ファイルやフォルダと並んで保存されています。そこから始めます。',
+    agentDocsFolder:
+      'フォルダは、どのファイルシステムとも同じように、メモや下書きをテーマごとにまとめます。',
+    agentDocsOpened:
+      '「{{name}}」を開きます。ダウンロードも別のプログラムも不要で、ここですぐに開きます。',
+    agentDocsWrite:
+      '次に、皆さんが入力するのと同じように、最後に1行追加します。',
+    agentDocsWritten:
+      'テキストは入力中に保存されます。「保存」を押す必要はありません。',
+    agentDocsRecapStep: '「{{name}}」に1行追加しました',
+    agentDocsComment:
+      'テキストに関する質問は、そのすぐ横に置くのが一番です。チームにコメントを残します。',
+    agentDocsCommented:
+      'コメントはドキュメントの下に付くので、回答はテキストと一緒に残り、チャットに埋もれません。',
+    agentDocsRecapComment: '「{{name}}」にコメントを残しました',
+    agentChapterProjTitle: 'プロジェクトとボード',
+    agentChapterProjSummary:
+      'プロジェクト「リリース4.3」を開き、タスクのステータスを変更して、ボードで確認します。',
+    agentProjSceneOpen: 'プロジェクトを開く',
+    agentProjSceneStatus: 'ステータスを変更',
+    agentProjSceneBoard: 'ボードを見る',
+    agentProjIntro:
+      'プロジェクトは、1つの目標に関するタスク、説明、メンバーをまとめます。リリース4.3を開きます。',
+    agentProjOverview:
+      '概要には目標が文章で書かれているので、新しく加わった人もプロジェクトの内容を理解できます。',
+    agentProjTasks:
+      'プロジェクトのタスクがここに一覧表示され、それぞれにステータスがあります。',
+    agentProjStatus: '「{{title}}」を「{{status}}」に設定します。',
+    agentProjStatusDone:
+      'ステータスを1回クリックするだけです。プロジェクトの全員にすぐ反映されます。',
+    agentProjRecapStatus: '「{{title}}」は「{{status}}」になりました',
+    agentProjBoard: '同じタスクをボードで表示: ステータスごとに1列です。',
+    agentProjBoardCard:
+      '各カードがタスクです。カードを別の列にドラッグするとステータスが変わります。',
+    agentProjDone:
+      'リストはレビューに、ボードは毎日のスタンドアップに向いています。どちらも同じデータを表示します。',
+    agentChapterCrmTitle: '顧客とパイプライン',
+    agentChapterCrmSummary:
+      '営業パイプラインを開き、商談を次のステージに移動して、顧客にメモを残します。',
+    agentCrmSceneOpen: 'パイプラインを開く',
+    agentCrmSceneMove: '商談を移動',
+    agentCrmSceneCustomer: '顧客を開く',
+    agentCrmSceneNote: 'メモを残す',
+    agentCrmIntro:
+      '営業パイプラインはドキュメントやメールと並んでいます。「Sales DACH」を開きます。',
+    agentCrmOpened:
+      'すべての商談は、最初のリードから受注または失注まで、いずれかのステージにあります。',
+    agentCrmBoard:
+      'ボードで見ると、商談の状況がひと目でわかります。Donautal Logistikは次のステップを待っています。',
+    agentCrmMoveForward:
+      '顧客が見積もりを承諾しました。{{company}}の商談を「{{stage}}」に進めます。',
+    agentCrmMoveBack:
+      'デモを繰り返せるように、{{company}}の商談を「{{stage}}」に戻します。',
+    agentCrmMoved: 'ステージが保存され、予測とレポートも自動的に反映されます。',
+    agentCrmRecapStage: '{{company}}の商談は「{{stage}}」になりました',
+    agentCrmCustomer:
+      'すべての商談の背後には顧客レコードがあります。Donautal Logistikを開きます。',
+    agentCrmRecord: '1社の顧客の連絡先、商談、メール、メモがここに集まります。',
+    agentCrmNote: 'チーム全員が商談の状況を把握できるように、メモを残します。',
+    agentCrmNoted:
+      'メモは顧客のレコードに残ります。次に電話をする人も、何が合意されたかがわかります。',
+    agentCrmRecapNote: '{{company}}にメモを残しました',
+    agentChapterSearchTitle: '検索',
+    agentChapterSearchSummary:
+      'ワークスペース全体でドキュメントを検索し、検索結果から開きます。',
+    agentSearchSceneSearch: '検索',
+    agentSearchSceneBroad: 'すべてを1つの検索で',
+    agentSearchSceneOpen: '検索結果を開く',
+    agentSearchIntro:
+      '1つの検索でドキュメント、メール、チャンネル、タスクを探せます。サイドバーから開きます。',
+    agentSearchIntroTouch:
+      '1つの検索でドキュメント、メール、チャンネル、タスクを探せます。下部のバーから開きます。',
+    agentSearchType: '「{{query}}」を検索します。',
+    agentSearchHits:
+      '入力中に検索結果が表示され、最も一致するものが先頭に来ます。',
+    agentSearchShortcut:
+      '「/」キーを押すと、どのビューからでもマウスに手を伸ばさずに検索を開けます。',
+    agentSearchMarked:
+      '検索語は、タイトルにもメールやドキュメントの本文にも、すべての検索結果でハイライトされます。',
+    agentSearchBroad:
+      '顧客名でも同じように検索できます。「{{query}}」を検索します。',
+    agentSearchBroadHits:
+      'チャンネル、見積もり、メール、未完了のタスクが1つのリストに表示されます。どこに保存したかを覚えておく必要はありません。',
+    agentSearchOpen: '最も一致する結果を開きます。',
+    agentSearchRecap: '「{{query}}」を検索して結果を開きました',
+    agentSearchDone:
+      'どのフォルダにあるかを知らなくても、数秒で質問からドキュメントにたどり着けます。',
+    agentChapterSettingsTitle: '設定と言語',
+    agentChapterSettingsSummary:
+      '外観の設定を開き、ダークモードに切り替えてから元に戻し、言語を選ぶ場所を確認します。',
+    agentSettingsSceneOpen: '設定を開く',
+    agentSettingsSceneDark: '配色を変更',
+    agentSettingsSceneRestore: '配色を元に戻す',
+    agentSettingsSceneLanguage: '言語を選ぶ場所',
+    agentSettingsIntro:
+      '働き方は人それぞれです。設定で、各自がアプリを自分に合わせられます。設定を開きます。',
+    agentSettingsModes:
+      '「外観」では、ライト、ダーク、デバイスの設定から選べます。',
+    agentSettingsDark: '配色を切り替えます。クリック1回で完了です。',
+    agentSettingsDarkDone:
+      'アプリ全体がすぐに切り替わり、夜間でも目に優しくなります。',
+    agentSettingsRecapMode: '配色: {{mode}}',
+    agentSettingsRestore: '配色を元の状態に戻します。',
+    agentSettingsRestored: '最初の状態に戻りました。',
+    agentSettingsPersonal:
+      'この選択は自分だけに適用され、同僚はそれぞれの設定のままです。',
+    agentSettingsLanguageIntro:
+      '言語には専用のコントロールがあります。デモコントロールを開きます。',
+    agentSettingsLanguage:
+      'ここでドイツ語と英語を切り替えます。ページが再読み込みされるので、操作は皆さんにお任せするか、「英語に切り替えて」と依頼してください。',
+    agentSettingsLanguageWorld:
+      'デモのコンテンツは言語に合わせて切り替わります。ドキュメント、メール、タスクは両方の言語で用意されています。',
+    agentChapterOnboardTitle: 'オンボーディング',
+    agentChapterOnboardSummary:
+      '新しい同僚のスタート地点: セットアップカード、招待、そしてデモ独自のオンボーディング。',
+    agentOnboardSceneHome: 'セットアップカード',
+    agentOnboardSceneTeam: 'チームを招待',
+    agentOnboardSceneClara: 'デモのオンボーディング',
+    agentOnboardIntro:
+      '良いスタートが、新しい同僚がどれだけ早く力を発揮できるかを左右します。それはホームページから始まります。',
+    agentOnboardSetup:
+      'ワークスペースが新しいうちは、セットアップや同僚の招待など、次のステップをカードが提案します。',
+    agentOnboardInvite: '同僚は設定の「チームを招待」から招待します。',
+    agentOnboardInviteTouch: '同僚は設定の「メンバー」から招待します。',
+    agentOnboardInvited:
+      '招待された人はメールを受け取り、数ステップで受信トレイ、ツール、チームを設定します。',
+    agentOnboardDemo:
+      'このデモには、新しい同僚として体験できる独自のオンボーディングがあります。デモコントロールにあります。',
+    agentOnboardClara:
+      'ここから最初からやり直せます。このセッションにとどまれるよう、自分では開始しません。',
+    agentOnboardChecklist:
+      '初日にはドライブのチェックリストに次のステップが載っているので、誰かが覚えている必要はありません。',
+    agentOnboardDone: '新しい同僚のスタートは、ここから始まります。',
+    agentCommandOpenDocument: 'ドキュメントを開く',
+    agentExampleOpenDocument: 'ドキュメント「Price list 2027」を開いて',
+    agentParamDocument: 'どのドキュメントか',
+    agentReplyOpenDocument: 'ドキュメント「{{document}}」を開きます。',
+    agentSayOpenDocument: 'これが「{{document}}」です。',
+    agentCommandMoveDeal: '商談を移動',
+    agentExampleMoveDeal: 'Donautalの商談をNegotiationに移動して',
+    agentParamDealCompany: 'どの顧客か',
+    agentParamDealStage: 'どのステージか',
+    agentReplyMoveDeal: '{{company}}の商談を「{{stage}}」に移動します。',
+    agentReplyMoveDealNext: '{{company}}の商談を次のステージに進めます。',
+    agentSayMoveDeal: '完了: {{company}}の商談は「{{stage}}」になりました。',
+    agentCommandSearch: '検索',
+    agentExampleSearch: '「price list」を検索して',
+    agentParamSearch: '何を検索するか',
+    agentReplySearch: '「{{text}}」を検索します。',
+    agentSaySearch: '「{{text}}」の検索結果です。',
+    agentCommandSwitchTheme: '配色を切り替える',
+    agentExampleSwitchTheme: 'ダークモードに切り替えて',
+    agentParamTheme: 'どの配色か',
+    agentReplySwitchTheme: '配色を「{{theme}}」に切り替えます。',
+    agentSaySwitchTheme: '完了: 配色は「{{theme}}」になりました。',
+    agentReplyTour: 'ツアーを開始します。',
+    agentReplyIncomplete:
+      '「{{command}}」には、{{missing}}がまだ必要です。例えば:',
+    agentReplyUnknown:
+      'まだ理解できませんでした。例えば、次のようなことができます:',
+    agentFxVerbPoint: '表示',
+    agentFxVerbClick: 'クリック',
+    agentFxVerbTap: 'タップ',
+    agentFxVerbOpen: '開く',
+    agentFxVerbType: '入力',
+    agentFxVerbWrite: '書き込み',
+    agentFxVerbDrag: 'ドラッグ',
+    agentFxGain: '+{{count}}',
+    agentFxRecapLabel: '今何が起きた？',
+    agentFxCardChapterOf: 'チャプター{{index}}/{{count}}',
+    agentFxCardYouWillSee: 'これから見る内容',
+    agentFxCardDuration: {
+      other: '約{{count}}分',
+    },
+    agentFxCardDurationShort: '1分未満',
+    agentFxOutroDone: 'チャプター完了',
+    agentFxOutroNext: '次: {{chapter}}',
+    agentFxSummaryTitle: '完了しました。今ご覧いただいた内容です',
+    agentFxSummarySteps: {
+      other: '{{count}}ステップ',
+    },
+    agentFxSummaryClicks: {
+      other: '{{count}}回のクリック',
+    },
+    agentFxSummarySeconds: {
+      other: '{{count}}秒',
+    },
+    agentHomeRecapTask: 'タスクを作成 · {{name}} · 期限{{date}}',
+    agentBrandRecapSwitched: 'ブランドを切り替え · {{name}}',
+    agentBrandRecapContrast: 'コントラストを確認済み',
+    agentBrandRecapRestored: 'ブランドを復元 · {{name}}',
+    agentChapterAgentsTitle: 'エージェント',
+    agentChapterAgentsSummary:
+      '営業アシスタント: ツールのステップを含むセッションと、自社のデータから回答される新しい依頼。',
+    agentAgentsSceneOpen: 'エージェントを開く',
+    agentAgentsSceneSession: '営業アシスタントのセッション',
+    agentAgentsSceneAsk: '新しい依頼',
+    agentAgentsIntro:
+      'エージェントは、独自の役割を持つAIの同僚です。営業チームには、パイプラインと見積もりを把握しているアシスタントがいます。',
+    agentAgentsList:
+      '左側にはすべての会話があり、ルーティンが夜間に行ったものも含まれます。',
+    agentAgentsSession:
+      'ここでは営業アシスタントが、勘ではなくCRMの数値を使って12月のパイプラインを評価しました。',
+    agentAgentsTools:
+      'すべてのステップを追跡できます。これは、エージェントが回答する前に検索した内容です。',
+    agentAgentsAsk:
+      'では新しい依頼です。{{customer}}との通話の準備を頼みます。',
+    agentAgentsSend: '送信しました。回答は書かれるそばから届きます。',
+    agentAgentsRecap: '依頼に回答 · {{customer}} · 出典付き',
+    agentAgentsDone:
+      'ステータス、金額、担当者、次のステップが数秒で、確認用の出典付きでわかります。誰も手作業でまとめる必要のない通話準備です。',
+    agentChapterRoutinesTitle: 'ルーティン',
+    agentChapterRoutinesSummary:
+      'テンプレートから週次ルーティンを作成し、1回実行して、その実行を履歴で確認します。',
+    agentRoutinesSceneOpen: 'ルーティンを開く',
+    agentRoutinesSceneCreate: '週次ルーティンを作成',
+    agentRoutinesSceneRun: '実行して結果を確認',
+    agentRoutinesSceneList: 'リストに戻る',
+    agentRoutinesIntro:
+      'ルーティンは自動で動くエージェントです。スケジュールに従って、またはワークスペースで何かが起きたときに動作します。',
+    agentRoutinesList:
+      'Alpenblickではすでに、毎朝の受信トレイの要約と毎週月曜の営業レポートが動いています。',
+    agentRoutinesTemplates:
+      '新しいルーティンは、説明またはテンプレートから作成します。週次営業レポートを選びます。',
+    agentRoutinesCreate:
+      '毎週月曜8時に実行されます。独自の名前を付けて作成します。',
+    agentRoutinesRecapCreated: 'ルーティンを作成 · {{name}} · 毎週月曜8時',
+    agentRoutinesRun: '月曜まで待つ必要はありません。今すぐ1回実行します。',
+    agentRoutinesRuns:
+      'すべての実行が結果とともに履歴に残ります。会議中に何が実行されたかもこれでわかります。',
+    agentRoutinesRecapRun: 'ルーティンを1回実行 · 結果は履歴に',
+    agentRoutinesDone:
+      '新しいルーティンは有効になった状態でリストにあります。これからはレポートが自動で作成されます。',
+    agentChapterNotifyTitle: '通知',
+    agentChapterNotifySummary:
+      '自分に関するすべての受信トレイ: 1件読んで完了にし、チャンネルをミュートします。',
+    agentNotifySceneOpen: '受信トレイを開く',
+    agentNotifySceneRead: '通知を読む',
+    agentNotifySceneDone: '完了にする',
+    agentNotifySceneMute: 'チャンネルをミュート',
+    agentNotifyIntro:
+      'メンション、返信、メール、タスクなど、自分に関するすべてが5つではなく1つの受信トレイに届きます。',
+    agentNotifyList:
+      '最新のものが一番上です。ドットはまだ見ていないものを示します。',
+    agentNotifyRead:
+      'クリックするとリストの横に開きます。その場で返信でき、受信トレイから離れません。',
+    agentNotifyDone:
+      '対応済みのものはリストから消えます。一番上のものを完了にします。',
+    agentNotifyRecapDone: '通知を完了にしました',
+    agentNotifyCleared:
+      '消えました。間違えた場合に備えて「元に戻す」もあります。受信トレイが空なら、待っているものは何もありません。',
+    agentNotifyMute:
+      'すべてのチャンネルに注意を払う必要はありません。#{{channel}}をミュートします。',
+    agentNotifyRecapMuted: '#{{channel}}をミュートしました',
+    agentNotifyMuted:
+      'チャンネルは引き続き読めますが、割り込んでくることはなくなります。自分へのメンションは引き続き届きます。',
+    agentChapterTeamTitle: 'チームと共有',
+    agentChapterTeamSummary:
+      'チームに誰がどの役割でいるか、そして営業チャンネルと共有したドキュメント。',
+    agentTeamSceneMembers: 'チームのメンバー',
+    agentTeamSceneRoles: '役割',
+    agentTeamSceneShare: 'ドキュメントを共有',
+    agentTeamIntro:
+      '誰が何を閲覧・変更できるかは、チーム設定の1か所で決まります。',
+    agentTeamMembers:
+      '各メンバーの役割とプランです。下には、新しい同僚向けのものなど、まだ保留中の招待があります。',
+    agentTeamRoles:
+      'メンバーは作業を行い、管理者はチームの管理も行います。{{name}}の役割はクリック1回で変更できますが、このままにしておきます。',
+    agentTeamShareIntro:
+      '共有はドキュメントごとに行います。Donautalの見積もりは営業チーム全員に届けたいところです。',
+    agentTeamShareRecipient:
+      '個人、チーム、チャンネルのいずれにも共有できます。#{{channel}}を選びます。',
+    agentTeamShareSend:
+      'チャンネルの全員がアクセス権を得て、チャンネルにはリンク付きのメッセージが届きます。',
+    agentTeamRecapShared: 'ドキュメントを共有 · #{{channel}}',
+    agentTeamDone:
+      '共有しました。添付ファイルは出回らず、全員が作業するバージョンは1つだけです。',
+    agentChapterWorldTitle: 'デモの世界を変える',
+    agentChapterWorldSummary:
+      'デモコントロール: 別の言語の世界、新しい同僚としてのオンボーディング、そしてリセット。',
+    agentWorldSceneControls: 'デモコントロール',
+    agentWorldSceneOnboarding: 'オンボーディングを開始',
+    agentWorldSceneReset: 'デモをリセット',
+    agentWorldIntro:
+      'このワークスペースは自由に変更できるデモの世界です。そのコントロールはいつでもここにあります。',
+    agentWorldLanguage:
+      '言語ごとに独自の世界があります。ドイツ語の世界にはドイツ語のデータ、英語の世界には英語のデータがあります。',
+    agentWorldOnboarding:
+      'ここから、入社初日の新しい同僚Claraとして実際のオンボーディングが始まります。クリック1回で、新入社員が見るものを確認できます。',
+    agentWorldReset:
+      '皆さんと私が変更したものはすべてこのブラウザーに残ります。リセットすると元の世界に戻ります。',
+    agentWorldConfirm:
+      'デモは何かを削除する前に確認します。キャンセルするので、変更はそのまま残ります。',
+    agentWorldDone:
+      '最初からやり直したいときは、ここで確定してください。デモが元のデータで再読み込みされます。',
+    agentCommandAgentRequest: 'エージェントへの依頼を開始',
+    agentExampleAgentRequest: 'エージェントに依頼: パイプラインの状況は？',
+    agentParamAgentRequest: 'コロンの後の依頼内容',
+    agentReplyAgentRequest: 'エージェントに質問します: 「{{text}}」',
+    agentSayAgentRequest:
+      'これが回答です。エージェントがそこに至るまでのステップも表示されます。',
+    agentCommandCreateRoutine: 'ルーティンを作成',
+    agentExampleCreateRoutine: 'ルーティンを作成: Monthly KPIs',
+    agentParamRoutineTemplate: 'どのテンプレートか',
+    agentReplyCreateRoutine:
+      'テンプレートからルーティン「{{template}}」を作成します。',
+    agentSayRoutineCreated:
+      '「{{template}}」を作成して有効にしました。実行されるタイミングはこちらです。',
+    agentCommandShareDocument: 'ドキュメントを共有',
+    agentExampleShareDocument:
+      'ドキュメントQ1 2027 OKRsをチャンネルsalesと共有して',
+    agentParamShareDocument: 'どのドキュメントか',
+    agentParamShareChannel: 'どのチャンネルか',
+    agentReplyShareDocument: '「{{document}}」を#{{channel}}と共有します。',
+    agentSayShared:
+      '#{{channel}}と共有しました。チャンネルにはリンク付きのメッセージが届きました。',
+    agentCommandShowNotifications: '新着を表示',
+    agentExampleShowNotifications: '通知を表示して',
+    agentReplyShowNotifications: '通知を開いて、未読のものを表示します。',
+    agentSayNotifications: 'まだ見ていないものです。新しい順に並んでいます。',
+    agentChapterDatabasesTitle: 'データベース',
+    agentChapterDatabasesSummary:
+      '応募者データベース: ドライブで見つけ、新しい応募者を追加し、セルを1つ変更して、同じ行をボードで表示します。',
+    agentDatabasesSceneOpen: 'データベースを探す',
+    agentDatabasesSceneAdd: 'レコードを追加',
+    agentDatabasesSceneEdit: 'セルを変更',
+    agentDatabasesSceneView: '別のビュー',
+    agentDatabasesIntro:
+      'データベースは型付きフィールドを持つレコードを保持します。日付や評価が何かを理解している表のようなものです。応募情報はその1つで管理されています。',
+    agentDatabasesListed:
+      'データベースはドライブにあり、ここでは「共有アイテム」の下にあります。これが応募者のデータベースです。',
+    agentDatabasesGrid:
+      '応募者ごとに1行、フィールドごとに1列です。列には型があり、ステージはリストから選び、評価は数値です。',
+    agentDatabasesAdd:
+      '新しい応募者{{name}}さんが来ました。新しいレコードは名前から始めます。',
+    agentDatabasesFields:
+      '他のフィールドはリストから選ぶので、ステージを3通りの書き方で入力する人はいません。',
+    agentDatabasesRecapAdded: '{{name}} · {{position}} · {{phase}}',
+    agentDatabasesEdit:
+      '最初の電話はうまくいきました。{{name}}さんはScreeningに進み、面接に評価が付きます。',
+    agentDatabasesRecapEdited: '{{name}} · Screening · 評価4',
+    agentDatabasesSaved:
+      'セルは離れたとたんに保存されます。保存ボタンはなく、同僚にもすぐに変更が見えます。',
+    agentDatabasesView:
+      '同じレコードを別の見方で表示できます。Pipelineビューではステージごとにまとめられます。',
+    agentDatabasesBoard:
+      '{{name}}さんはここ、そのステージの列にいます。カードを移動すると、表のステージも変わります。',
+    agentDatabasesDone:
+      '表に戻ります。信頼できる情報源は1つで、表、ボード、タイムラインとして表示できます。',
+    agentCommandAddDatabaseRow: 'データベースに行を追加',
+    agentExampleAddDatabaseRow:
+      'データベースApplicationsに行を追加: Anna Berger',
+    agentParamDatabase: 'どのデータベースか',
+    agentParamDatabaseRow: 'コロンの後の行の名前',
+    agentReplyAddDatabaseRow:
+      'データベース{{database}}に「{{name}}」を追加します。',
+    agentSayAddDatabaseRow:
+      '「{{name}}」が{{database}}の新しい行になりました。すでに保存されています。',
+    liveEventsDescription:
+      'プレゼン中に起きること: 同僚がメッセージを書き、メールが届き、タスクが割り当てられます。',
+    liveMessage: 'Sophieが#vertriebに書き込む',
+    liveEmail: 'Donautal Logistikがメールで返信',
+    liveTask: 'Maxがタスクを割り当てる',
+    liveAll: '3つすべてを順番に',
+    liveUnavailable: 'このデモではまだ利用できません',
+    liveRunning: '再生中…',
+    livePlayed: 'ライブイベントを再生しました',
+    liveFailed: 'ライブイベントを再生できませんでした',
+    liveView: '表示',
+    aboutTitle: 'このデモについて',
+    aboutIntro:
+      'このデモでは、ウィーンの架空の会社Alpenblick Software GmbHのワークスペースとしてMacroを紹介します。すべてこのブラウザー内で動作します。内蔵のデモバックエンドがすべてのリクエストに架空のデータで応答し、ページの外には何も出ません。',
+    aboutTabOverview: '概要',
+    aboutTabPullRequests: 'プルリクエスト',
+    aboutTabFlags: '機能フラグ',
+    aboutVersion: 'アプリのバージョン',
+    aboutUpstream: 'アップストリーム',
+    aboutUpstreamValue: '{{repo}} main（{{commit}}、{{date}}）',
+    aboutPullRequests: '統合されたプルリクエスト',
+    aboutPullRequestsValue: {
+      other:
+        '未マージのアップストリームのプルリクエスト{{total}}件中{{count}}件',
+    },
+    aboutPullRequestsBreakdown:
+      '{{scripted}}件はそのまま適用、{{resolved}}件は競合を解決して適用、{{skipped}}件はスキップ',
+    aboutPending: '保留中',
+    aboutPullRequestsPending:
+      'このバージョンのビルド時には、プルリクエストの一覧を取得できませんでした。',
+    aboutFlags: '機能フラグ',
+    aboutFlagsValue: {
+      other: '{{count}}件中{{on}}件がオン',
+    },
+    aboutStorage: '保存先',
+    aboutStorageIndexedDb: 'このブラウザーのIndexedDB',
+    aboutStorageLocal: 'このブラウザーのローカルストレージ',
+    aboutStorageMemory: 'メモリのみ（再読み込みで消えます）',
+    aboutBackend: 'デモバックエンド',
+    aboutBackendValue: {
+      other: '{{count}}個のルート、未対応{{gaps}}件',
+    },
+    aboutContent: 'コンテンツ',
+    aboutContentGerman: 'ドイツ語',
+    aboutContentEnglish: '英語',
+    aboutFiction:
+      '会社、人物、数値はすべて架空のものです。GDPRやその他の法律に関する記述はデモ用の文章であり、法的助言ではありません。',
+    aboutIntegrated: '統合済み',
+    aboutSkipped: 'スキップ',
+    aboutStatusScripted: '適用済み',
+    aboutStatusResolved: '競合を解決済み',
+    aboutStatusSkipped: 'スキップ',
+    aboutFlagsFilter: 'フラグを絞り込む',
+    aboutFlagsNote:
+      'デモビルドでは、PostHogを使わずにすべてのフラグを決定します。enableで始まる名前はオン、disableで始まる名前はオフです（文書化された例外がいくつかあります）。',
+    aboutFlagOn: 'オン',
+    aboutFlagOff: 'オフ',
+    aboutNoFlags: '一致するフラグはありません',
+    voiceStart: '音声入力を開始',
+    voiceStop: '音声入力を停止',
+    voiceLoadingLabel: '音声モデルを読み込んでいます',
+    voiceLoading: '音声モデルを読み込んでいます… {{percent}}%',
+    voiceListening: '聞き取っています…',
+    voiceHearing: '音声を認識しています…',
+    voiceLocalNote:
+      '音声はこのブラウザー内で認識されます。音声データはページの外に出ません。',
+    voiceTranscript: '文字起こし',
+    voiceChooseFolder: 'モデルフォルダを選択…',
+    voiceUnsupported:
+      'このブラウザーでは、音声をローカルで録音・認識できません。',
+    voiceNoModel:
+      '音声モデルはまだこのデバイスにありません。モデルフォルダを選択してください。',
+    voiceIncompleteModel:
+      'モデルフォルダに音声モデルのファイルが不足しています。完全なフォルダを選択してください。',
+    voiceMicrophoneDenied:
+      'マイクが許可されませんでした。ブラウザーで許可してから、もう一度お試しください。',
+    voiceNoMicrophone: 'マイクが見つかりませんでした。',
+    voiceLoadFailed: '音声モデルを起動できませんでした。',
+    voiceEngineFailed: 'エラーのため音声入力が停止しました。',
+    voiceLanguage: '言語',
+    voiceLanguageAuto: 'ドイツ語または英語',
+    voiceLanguageGerman: 'ドイツ語',
+    voiceLanguageEnglish: '英語',
+    voiceModel: 'モデル',
+    voiceModelFast: '高速',
+    voiceModelAccurate: '高精度',
+    voiceNarration: '回答を読み上げる',
+    voiceNarrationUnavailable:
+      'このデバイスには音声がインストールされていません。',
+    webmcpTitle: 'WebMCP',
+    webmcpAvailable: {
+      other:
+        'このブラウザーはWebMCPに対応しています。AIエージェント向けに{{count}}個のツールが登録されています。',
+    },
+    agentChapterMailTitle: 'メール',
+    agentChapterMailSummary:
+      '重要度順に並んだ受信トレイ、顧客とのスレッド、短い返信の作成と送信、そして「送信済み」のスレッド。',
+    agentMailSceneInbox: '受信トレイ',
+    agentMailSceneRead: '顧客とのスレッドを読む',
+    agentMailSceneReply: '返信を書いて送信',
+    agentMailSceneSent: '「送信済み」の返信',
+    agentMailIntro:
+      'メールは他のすべてと同じワークスペースにあるので、顧客の依頼をどこかにコピーする必要はありません。',
+    agentMailInbox:
+      '受信トレイは重要度順です。返信が必要な顧客の依頼が先頭に来て、ニュースレターや通知は下で待機します。',
+    agentMailOpen:
+      '{{company}}向けの提案に新しいメッセージがあります。スレッドを開きます。',
+    agentMailThread:
+      'こちらの提案、質問、購買部門からの最新の依頼まで、会話全体が1か所にあります。',
+    agentMailReply: '{{name}}さんに短く返信します。',
+    agentMailSend: '一度読み直したら送ります。返信を送信します。',
+    agentMailSent: '送信しました。スレッドは完了し、受信トレイから消えました。',
+    agentMailDone:
+      '「送信済み」では、返信を含むスレッド全体が確認できます。何もコピーせず、添付ファイルも出回っていません。',
+    agentMailRecapSent: '{{name}}さんに返信を送信 · {{subject}}',
+    agentChapterChannelsTitle: 'チャンネル',
+    agentChapterChannelsSummary:
+      '営業チャンネル: 未解決の質問を読んで回答し、サムズアップでリアクションして、スレッドで返信します。',
+    agentChannelsSceneOpen: '営業チャンネルを探す',
+    agentChannelsSceneRead: '未解決の質問を読む',
+    agentChannelsScenePost: 'メッセージを投稿',
+    agentChannelsSceneReact: 'メッセージにリアクション',
+    agentChannelsSceneThread: 'スレッドで返信',
+    agentChannelsIntro:
+      'チャンネルは社内メールの往復に代わるものです。テーマに関するすべてが、チーム全員が読める1か所にまとまります。',
+    agentChannelsList:
+      'チャンネル「{{channel}}」では、営業とカスタマーサクセスが調整を行っています。開きます。',
+    agentChannelsQuestion:
+      'ここで同僚が決定を待っています。チャンネルに書かれているので、誰も二度聞く必要はありません。',
+    agentChannelsPost: '同じチャンネルで、2文で決定を伝えます。',
+    agentChannelsSend:
+      'どのチャットとも同じように、Enterでメッセージを送信します。',
+    agentChannelsPosted:
+      '回答は、今もこれからも、チャンネルの全員に表示されます。',
+    agentChannelsRecapPosted: '#{{channel}}にメッセージを投稿しました',
+    agentChannelsReact: '短い確認ならリアクションで十分です。質問を指します。',
+    agentChannelsReacted:
+      'メッセージを書く代わりにクリック1回で済ませれば、チャンネルが静かに保たれます。',
+    agentChannelsRecapReacted: 'サムズアップでリアクションしました',
+    agentChannelsThread:
+      '一部の人だけに関わる詳細はスレッドで扱います。デモの予定に関するスレッドを開きます。',
+    agentChannelsThreadReply:
+      '返信はメインのチャンネルではなく、スレッドに入れます。',
+    agentChannelsThreadDone:
+      'スレッドが予定についての話し合いをまとめ、チャンネルはすっきりしたままです。',
+    agentChannelsRecapThread: 'スレッドで返信しました',
+    agentChapterCalendarTitle: 'カレンダー',
+    agentChapterCalendarSummary:
+      '来週の顧客担当者との会議: ゲスト付きで予定を作成し、週の中で確認します。',
+    agentCalendarSceneOpen: '一週間をひと目で',
+    agentCalendarSceneCreate: '予定を作成',
+    agentCalendarSceneShow: '週の中で見つける',
+    agentCalendarIntro:
+      'カレンダーはメールやタスクの横にあります。顧客との会議は、見積もりがあるのと同じ場所で作成します。',
+    agentCalendarWeek:
+      'これが今週です。来週に足りないのは、見積もりについての会議です。',
+    agentCalendarNew: '新しい予定を作成します。',
+    agentCalendarTitle:
+      'タイトルに顧客名と用件を入れておくと、チームの誰もがひと目で把握できます。',
+    agentCalendarWhen:
+      '{{day}}、{{time}}から: 予定のフォームで皆さんがするように、日付と時刻を選びます。',
+    agentCalendarGuest:
+      '{{name}}さんにはメールで招待が届き、自分のカレンダーで予定を確認できます。アドレスは顧客からの最新のメールから取得しています。',
+    agentCalendarCreate:
+      '「予定を作成」を1回クリックすると招待が送信されます。',
+    agentCalendarCreated: '予定が保存され、招待が送信されました。',
+    agentCalendarShow:
+      '確認のため、来週に移動します。予定がグリッドにあります。',
+    agentCalendarDone:
+      '別のツールに何かをコピーする必要はありませんでした。予定、ゲスト、顧客とのスレッドはまとまったままです。',
+    agentCalendarRecap: '予定を作成 · {{title}} · {{day}}',
+    agentReplayRecap: '以前の実行で作成済み、重複作成なし · {{item}}',
+    agentCalendarAgain:
+      'この会議は以前の実行で{{day}}のカレンダーにすでに入っています。重複して作成しません。',
+    agentChannelsPostAgain:
+      '返信は以前の実行ですでにチャンネルにあります。重複して投稿しません。',
+    agentChannelsReactAgain:
+      'サムズアップは以前の実行ですでにメッセージに付いています。同じボタンを押すと取り消されるので、そのままにします。',
+    agentChannelsThreadAgain:
+      'このスレッドには以前の実行ですでに返信があります。そのままにしておきます。',
+    agentRoutinesAgain:
+      '「{{name}}」は以前の実行ですでに存在します。2つ目は作成せず、開いてもう一度実行します。',
+    agentTeamShareAgain:
+      '#{{channel}}には以前の実行でこのドキュメントがすでに共有されています。リンク付きのメッセージはこちらです。重複して共有はしません。',
+    agentDocsWriteAgain:
+      'この行は以前の実行ですでにドキュメントにあります。重複して書きません。',
+    agentDocsCommentAgain:
+      'コメントは以前の実行ですでにディスカッションにあります。重複して送信しません。',
+    agentMailReplyAgain:
+      '{{name}}さんには以前の実行ですでに返信しています。重複して送信しません。',
+    agentHomeCreateAgain:
+      'このタスクは以前の実行ですでにリストにあります。重複して作成しません。',
+    agentCrmNoteAgain:
+      'メモは以前の実行ですでに顧客に残しています。重複して書きません。',
+    agentAgentsAskAgain:
+      '{{customer}}に関するこの依頼には、以前の実行でアシスタントがすでに回答しています。重複して質問せず、その回答をお見せします。',
+    fintaroBookAgain:
+      '「{{title}}」は以前の実行ですでにカレンダーにあります。重複して予約しません。',
+    fintaroOfferAgain:
+      '{{company}}には以前の実行ですでに見積もりを送っています。重複して送信しません。',
+    agentChapterAiTitle: 'AIアシスタント',
+    agentChapterAiSummary:
+      '定例会議の議事録についてアシスタントに質問し、要約がストリーミングで届く様子を見ます。',
+    agentAiSceneOpen: '議事録を開く',
+    agentAiSceneAsk: 'アシスタントに質問',
+    agentAiSceneAnswer: 'ストリーミングで届く回答',
+    agentAiIntro:
+      'アシスタントはドキュメント、メール、予定を把握しています。議事録を自分で読む代わりに、要点を挙げてもらいます。',
+    agentAiOpen: '「{{name}}」を開きます。',
+    agentAiAsk:
+      'ドキュメントのヘッダーにある「質問」ボタンで会話を始めます。ドキュメントはすぐにソースとして添付されます。',
+    agentAiPrompt: '質問: 3文で要約してください。',
+    agentAiSend: '質問を送信します。',
+    agentAiStreaming:
+      '回答は1語ずつ届きます。アシスタントはドキュメントを読み、読んだ内容を示し、最後に出典を挙げます。',
+    agentAiDone:
+      '未解決の項目と担当者がすぐ下に一覧表示されるので、会議のフォローアップにほとんど時間がかかりません。',
+    agentAiRecap: '要約を作成 · {{name}}',
+    agentCommandReplyMail: '顧客のメールに返信',
+    agentExampleReplyMail: 'Donautalからのメールに返信して',
+    agentParamReplyCompany: 'どの顧客からのメールか',
+    agentParamReplyText: '返信に何を書くか',
+    agentReplyReplyMail:
+      '{{company}}からのメールを開き、短い返信を書いて送信します。',
+    agentSayReplyMailRead:
+      '{{company}}からの最新のスレッドです。ここでそのまま返信します。',
+    agentSayReplyMailDone:
+      '{{name}}さんへの返信を送信し、スレッドは「送信済み」にあります。',
+    agentCommandPostChannel: 'チャンネルに投稿',
+    agentExamplePostChannel: '営業チャンネルに投稿: 見積もりを送付しました',
+    agentParamPostChannel: 'どのチャンネルか',
+    agentParamPostText: 'メッセージに何を書くか',
+    agentReplyPostChannel: '#{{channel}}に「{{text}}」を投稿します。',
+    agentSayPostChannel:
+      'メッセージは#{{channel}}にあり、チャンネルの全員に表示されます。',
+    agentCommandCreateEvent: '予定を作成',
+    agentExampleCreateEvent: '来週Donautalとの会議の予定を作成して',
+    agentParamEventGuest: 'どの顧客を招待するか',
+    agentParamEventDate: '何日か',
+    agentParamEventTitle: '予定の名前',
+    agentReplyCreateEvent:
+      '{{day}} 10:00に予定を作成し、カレンダーに表示します。',
+    agentSayCreateEvent: '{{day}}の予定を作成し、招待を送信しました。',
+    agentCommandAskAi: 'AIアシスタントに質問',
+    agentExampleAskAi: 'AIに定例会議の議事録を要約してもらって',
+    agentParamAiDocument: 'どのドキュメントについてか',
+    agentParamAiQuestion: 'アシスタントに何に答えてもらうか',
+    agentReplyAskAi: '「{{name}}」を開いて、アシスタントに質問します。',
+    agentSayAskAi: 'これがアシスタントの回答です。最後に出典が示されています。',
+    webmcpUnavailable: {
+      other:
+        'このブラウザーはまだWebMCPに対応していません。{{count}}個のツールはツールインスペクターで引き続き実行できます。',
+    },
+    webmcpSomeRefused: {
+      other: 'ブラウザーが{{count}}個のツールを拒否しました。',
+    },
+    webmcpOpenInspector: 'ツールインスペクター',
+    webmcpOpenInspectorDescription:
+      'AIエージェントがここで何をできるかを確認し、自分でツールを実行します',
+    webmcpInspectorTitle: 'WebMCPツール',
+    webmcpInspectorDescription:
+      'このページがブラウザー内のAIエージェントに提供するもの: ワークスペースを読み取るツールと、ライブエージェントが画面上で実行するツール。1つ実行すると、エージェントが受け取る結果を確認できます。',
+    webmcpTabTools: 'ツール',
+    webmcpTabCalls: '呼び出し',
+    webmcpTabHowTo: 'Chromeで有効にする',
+    webmcpKindRead: '読み取り',
+    webmcpKindAction: '操作',
+    webmcpConfirms: '事前に確認',
+    webmcpSchema: '入力スキーマ',
+    webmcpArguments: '引数（JSON）',
+    webmcpInvalidJson:
+      '引数はJSONオブジェクトである必要があります。例: {"query": "Donautal"}',
+    webmcpRun: 'ツールを実行',
+    webmcpRunning: '実行中…',
+    webmcpResult: '結果',
+    webmcpResultFailed: '結果（未完了）',
+    webmcpNoCalls: 'まだツールは呼び出されていません。',
+    webmcpCallFromAgent: 'ブラウザーエージェント',
+    webmcpCallFromInspector: 'インスペクター',
+    webmcpStatusRunning: '実行中',
+    webmcpStatusDone: '完了',
+    webmcpStatusFailed: '未完了',
+    webmcpHowToIntro:
+      'WebMCPは提案中のWeb標準です。ページがツールを提供し、ブラウザー内のAIエージェントは画面を手探りする代わりにそれを呼び出します。Chromeはバージョン149から、Edgeはバージョン150から、オリジントライアルとフラグの背後で対応しています。FirefoxとSafariはまだ対応していません。',
+    webmcpHowToStep1:
+      'Chromeでchrome://flags/#enable-webmcp-testingを開きます。',
+    webmcpHowToStep2: 'フラグをEnabledに設定し、Chromeを再起動します。',
+    webmcpHowToStep3:
+      'このページを再読み込みします。デモコントロールに、登録されているツールの数が表示されます。',
+    webmcpHowToStep4:
+      'DevToolsを開き、Application、WebMCPの順に開いてツールを確認・実行するか、ブラウザー内のエージェントに使わせます。',
+    webmcpHowToNote:
+      'ツールが読み取り・変更するのは、このブラウザー内のデモデータだけです。ページの外には何も出ません。',
+    webmcpConfirmTitle: 'AIエージェントにこの操作を許可しますか？',
+    webmcpConfirmBody:
+      'AIエージェントがこのページに次の操作を依頼しました: {{action}}',
+    webmcpConfirmDemoNote: 'デモデータのみ: 実際には何も送信されません。',
+    webmcpConfirmAllow: '許可',
+    webmcpConfirmDecline: '拒否',
+    fintaroRole: 'AIインターン',
+    fintaroAiLabel: 'AI',
+    fintaroPanelDescription:
+      '{{name}}は研修中のAIインターンです。見せてほしいこと、やってほしいことを伝えるか、下でタスクを一度見せると、専用のカーソルでそれを繰り返します。すべてこのブラウザーでオフラインで動作します。',
+    fintaroCursorTag: '{{name}} · AI',
+    fintaroPhraseGreeting:
+      'こんにちは、AIインターンの{{name}}です。タスクを一度見せていただければ、繰り返します。このブラウザー内のデモデータだけを扱います。',
+    fintaroPhraseLearning:
+      '見ています。タスクを一度、1ステップずつ見せてください。',
+    fintaroPhraseMyTurn: '今度は私の番です。学んだことを繰り返します。',
+    fintaroPhraseLearned:
+      '覚えました。{{name}}はこのタスクを繰り返せるようになりました。',
+    fintaroPhraseDone:
+      '完了しました。結果を確認してください。私はAIで、まだ学習中です。',
+    fintaroPhraseStuck:
+      'このステップで止まってしまいました。もう一度見せてください。',
+    fintaroTrainTitle: '{{name}}をトレーニング',
+    fintaroTrainDescription:
+      'アプリでタスクを一度見せてください。{{name}}はクリックと入力を見て、専用のカーソルで繰り返します。レッスンはこのブラウザーに保存されます。',
+    fintaroTrainNameLabel: '何を教えますか？',
+    fintaroTrainNamePlaceholder: '例: 見積もりを書く',
+    fintaroTrainStart: '見せ始める',
+    fintaroTrainDefaultName: 'タスク{{number}}',
+    fintaroTrainLessons: '{{name}}が覚えたこと',
+    fintaroTrainNone:
+      'まだありません。3〜6ステップの短いタスクから始めてください。',
+    fintaroTrainSteps: {
+      other: '{{count}}ステップ',
+    },
+    fintaroTrainReplay: '繰り返す',
+    fintaroTrainReplayLabel: '{{name}}に「{{lesson}}」を繰り返させる',
+    fintaroTrainForget: '忘れさせる',
+    fintaroTrainForgetLabel: '{{name}}に「{{lesson}}」を忘れさせる',
+    fintaroTrainSkipped: {
+      other: '{{count}}件の操作は覚えられなかったため、除外しました。',
+    },
+    fintaroRecorderLabel: '{{name}}が見ています',
+    fintaroRecorderSteps: {
+      other: '{{count}}ステップを確認',
+    },
+    fintaroRecorderDone: '完了',
+    fintaroRecorderCancel: 'キャンセル',
+    fintaroReplayTitle: '繰り返し中: {{lesson}}',
+    fintaroReplayIntro:
+      '見せていただいたとおりに「{{lesson}}」を繰り返します。',
+    fintaroReplayClick: '「{{name}}」をクリックします。',
+    fintaroReplayType: '入力します: {{text}}',
+    fintaroReplayPress: '{{key}}を押します。',
+    fintaroReplayGo: '開始した場所に戻ります。',
+    fintaroReplayDone: {
+      other: '{{count}}ステップを繰り返しました。',
+    },
+    fintaroChapterOfferTitle: 'Fintaroが学ぶ: 見積もりの作成',
+    fintaroChapterOfferSummary:
+      'AIインターンが、あなたが書いた見積もりを見て、用意された文例から次の見積もりを書きます。',
+    fintaroOfferSceneMeet: 'AIインターンの紹介',
+    fintaroOfferSceneShow: 'あなたの例',
+    fintaroOfferSceneWrite: 'Fintaroが見積もりを書く',
+    fintaroOfferSceneCheck: '結果を確認',
+    fintaroOfferMeet:
+      '見習いを思い浮かべてください。タスクを一度見せると、{{name}}がそれを繰り返し、あなたが確認します。まずは見積もりから始めます。',
+    fintaroOfferShow:
+      '{{company}}向けの見積もりは、このように書かれていました: あいさつ、価格付きの項目、条件。',
+    fintaroOfferShown: '構成を確認して覚えました。',
+    fintaroOfferWrite: '次の見積もりは{{company}}宛てです。',
+    fintaroOfferBlocks:
+      '用意された文例とパイプラインの価格を使います。ローカルAIモデルを読み込めば、もっと自由な表現で書けます。',
+    fintaroOfferSend: '今から送信します。次回は文面を変更できます。',
+    fintaroOfferGreeting: '{{name}}様',
+    fintaroOfferBody:
+      'お時間をいただきありがとうございました。お約束どおり、{{company}}様向けのお見積もりをお送りします: フィールド業務・保守計画の年間パッケージ、Businessプラン70ユーザー、年額{{price}}（税抜）。',
+    fintaroOfferTerms:
+      '契約期間36か月、有効期限2026年12月18日。お見積もりの内容は、通話でご説明いたします。',
+    fintaroOfferRecap: '見積もりを送信 · {{company}} · 年額{{price}}',
+    fintaroOfferChecked: '見積もりはスレッドと「送信済み」にあります。',
+    fintaroChapterMailTitle: 'Fintaroが学ぶ: 受信トレイの整理',
+    fintaroChapterMailSummary:
+      'あなたが定型メールを1通片付けると、AIインターンがそれを繰り返し、顧客からのメールはあなたに任せます。',
+    fintaroMailSceneMeet: '受信トレイ',
+    fintaroMailSceneShow: 'あなたの例',
+    fintaroMailSceneRepeat: 'Fintaroが整理',
+    fintaroMailSceneCheck: '結果を確認',
+    fintaroMailMeet:
+      '{{name}}は受信トレイを整理することを学びます。まずは受信トレイを見てみましょう。',
+    fintaroMailSignal:
+      '「{{tab}}」には、返信を待っている人からのメールが表示されます。その間に、誰も返信する必要のない通知が混ざっています。',
+    fintaroMailShow:
+      '定型メールは片付けます。これは「{{subject}}」です。返信は不要なので、完了にします。',
+    fintaroMailShown:
+      '完了にしました。どんな種類のメールだったかを覚えました。',
+    fintaroMailRepeat:
+      '同じ種類のメール「{{subject}}」です。完了にします。顧客からのメールには手を付けません。',
+    fintaroMailRecap: {
+      other: '定型メールを{{count}}通片付けました',
+    },
+    fintaroMailChecked:
+      '定型メールは片付き、顧客からのメールはあなたを待っています。',
+    fintaroMailTidy:
+      '整理する定型メールはもう残っていません。受信トレイはすっきりしています。',
+    fintaroChapterBookTitle: 'Fintaroが学ぶ: 会議の予約',
+    fintaroChapterBookSummary:
+      'AIインターンが、顧客が求めている会議を読み取り、カレンダーに予約します。',
+    fintaroBookSceneRead: '依頼を読む',
+    fintaroBookSceneBook: 'Fintaroが予約',
+    fintaroBookSceneCheck: '結果を確認',
+    fintaroBookMeet:
+      '{{name}}は会議の予約を学びます。まずは顧客が何を求めているかを読みます。',
+    fintaroBookRead:
+      '{{company}}がプレゼンテーションを希望しています。メモして、カレンダーに予約します。',
+    fintaroBookDo:
+      'カレンダー標準のダイアログで予定「{{title}}」を作成します。',
+    fintaroBookDetails:
+      '残りはカレンダーが入力します。時間は後から変更できます。',
+    fintaroBookRecap: '会議を予約 · {{title}}',
+    fintaroBookChecked: '会議はカレンダーに入っています。',
+    fintaroCommandIntroduce: 'AIインターンを紹介',
+    fintaroCommandTrain: 'AIインターンのトレーニング方法を説明',
+    fintaroCommandReplay: '覚えたタスクを繰り返す',
+    fintaroCommandOffer: 'AIインターンに見積もりを書かせる',
+    fintaroCommandInbox: 'AIインターンに受信トレイを整理させる',
+    fintaroCommandBooking: 'AIインターンに会議を予約させる',
+    fintaroExampleIntroduce: 'あなたは誰？',
+    fintaroExampleTrain: 'Fintaro、トレーニングの方法を教えて',
+    fintaroExampleReplay: 'Fintaro、見せたことを繰り返して',
+    fintaroExampleOffer: 'Fintaro、見積もりを書いて',
+    fintaroExampleInbox: 'Fintaro、受信トレイを整理して',
+    fintaroExampleBooking: 'Fintaro、会議を予約して',
+    fintaroParamLesson: '覚えたタスク',
+    fintaroReplyIntroduce: '私はAIインターンです。仕事の進め方をご紹介します。',
+    fintaroReplyTrain:
+      'ライブエージェントのパネルを開き、そこで「{{name}}をトレーニング」を開始してください。タスクを一度見せていただければ、繰り返します。',
+    fintaroReplyReplay: '「{{lesson}}」を繰り返します。',
+    fintaroReplyNoLesson:
+      '{{name}}はまだタスクを覚えていません。ライブエージェントのパネルで「{{name}}をトレーニング」を開始して、タスクを見せてください。',
+    fintaroReplyChapter: '喜んで: {{chapter}}',
+    agentChapterKeysTitle: 'キーボードショートカット',
+    agentChapterKeysSummary:
+      'アプリの最も重要なショートカットを1つずつ押します: 検索と作成、移動、ビューの調整。',
+    agentKeysSceneFind: '検索と作成',
+    agentKeysSceneNavigate: '移動',
+    agentKeysSceneView: 'ビューの調整',
+    agentKeysIntro:
+      'これがアプリ独自のショートカットです。実際に1つずつ押すので、何が起きるかを確認できます。',
+    agentKeysIntroTouch:
+      'スマートフォンにはキーボードがないので、キーを表示するだけにします。パソコンではこのように動作します。',
+    agentKeysNavigate:
+      'Gを押してから文字キーを押すと、アプリの各エリアにジャンプします。',
+    agentKeysView:
+      'ビュー自体のためのショートカットもいくつかあります: ナビゲーション、ショートカット一覧、設定、2つ目のペイン。',
+    agentKeysRecap: {
+      other: '{{count}}個のショートカットを紹介しました',
+    },
+    agentKeysDone:
+      '一覧は以上です。「ショートカットを練習」と言えば、あなたの番です。',
+    agentKeysDoneTouch:
+      '練習にはキーボードが必要です。パソコンで試してください。',
+    keysAgentKeysLabel: 'ショートカット',
+    keysThen: '次に',
+    keysShowCommandMenu:
+      'コマンドメニューでは、何でも検索し、どのコマンドも1か所から実行できます。',
+    keysShowSearch: 'ワークスペース全体の検索が開きます。',
+    keysShowCreate:
+      '新規作成メニューが開きます: タスク、ドキュメント、メール。',
+    keysShowGoHome: 'そしてホームに戻ります。',
+    keysShowGoTasks: 'タスクへ直接移動。',
+    keysShowGoMail: 'メールへ直接移動。',
+    keysShowGoCalendar: 'カレンダーへ直接移動。',
+    keysShowGoChannels: 'チャンネルへ直接移動。',
+    keysShowGoFiles: 'ファイルへ直接移動。',
+    keysShowToggleNavigation:
+      'ナビゲーションを非表示にして、コンテンツの表示領域を広げます。',
+    keysShowToggleNavigationBack:
+      '同じショートカットでナビゲーションが戻ります。',
+    keysShowShortcuts:
+      'すべてのショートカットの一覧は、キー1つで表示できます。',
+    keysShowSettings: '設定が開きます。',
+    keysShowNewPane: 'ビューが分割され、1つ目の横に2つ目のペインが開きます。',
+    keysShowClosePane: 'そして、これで2つ目のペインを閉じます。',
+    keysPromptCommandMenu: 'コマンドメニューを開く',
+    keysPromptSearch: '検索を開く',
+    keysPromptCreate: '新規作成',
+    keysPromptGoHome: 'ホームへ移動',
+    keysPromptGoTasks: 'タスクへ移動',
+    keysPromptGoMail: 'メールへ移動',
+    keysPromptGoCalendar: 'カレンダーへ移動',
+    keysPromptGoChannels: 'チャンネルへ移動',
+    keysPromptGoFiles: 'ファイルへ移動',
+    keysPromptToggleNavigation: 'ナビゲーションを非表示',
+    keysPromptShortcuts: 'ショートカット一覧を表示',
+    keysPromptSettings: '設定を開く',
+    keysPromptNewPane: '2つ目のペインを開く',
+    keysPromptClosePane: '2つ目のペインを閉じる',
+    keysPracticeLabel: 'キーボード練習',
+    keysPracticeYourTurn: 'あなたの番です',
+    keysPracticeProgress: '{{done}}/{{total}}',
+    keysPracticeRight: '正解！',
+    keysPracticeWrong: '惜しい。押したキー:',
+    keysPracticeWaitingNext: '次のキーは…',
+    keysPracticeHintIs: 'ショートカット:',
+    keysPracticeHint: 'ヒント',
+    keysPracticeSkip: 'スキップ',
+    keysPracticeStop: '終了',
+    keysPracticeSummaryTitle: '完了',
+    keysPracticeSummary:
+      '{{total}}問中{{correct}}問正解、うち{{firstTry}}問は1回目で正解。',
+    keysPracticeSummarySkipped: {
+      other: '{{count}}問スキップ',
+    },
+    keysPracticeSummaryRetry: 'もう一度試す価値あり:',
+    keysPracticeAgain: 'もう一度練習',
+    keysPracticeClose: '閉じる',
+    keysPanelTitle: 'キーボードショートカット',
+    keysPanelDescription:
+      'エージェントがアプリの最も重要なショートカットを押すのを見るか、自分で試してみてください。何も追跡・送信されず、進捗はこのブラウザーに保存されます。',
+    keysPanelShow: 'ショートカットを表示',
+    keysPanelShowHint: 'エージェントが1つずつ押して、結果を見せます。',
+    keysPanelShowTouchHint:
+      'エージェントがキーを表示し、何をするかを説明します。',
+    keysPanelPractice: 'ショートカットを練習',
+    keysPanelPracticeHint:
+      'エージェントがショートカットを挙げ、あなたが押します。',
+    keysPanelPracticeTouchHint:
+      'キーボードが必要です。パソコンでデモを開いてください。',
+    keysPanelKnown: {
+      other: '{{total}}個中{{count}}個のショートカットを習得',
+    },
+    keysPanelForget: '進捗を消去',
+    agentCommandShowShortcuts: 'キーボードショートカットを表示',
+    agentExampleShortcuts: 'キーボードショートカットを見せて',
+    agentReplyShortcuts: '最も重要なショートカットを押してお見せします。',
+    agentReplyShortcutsTouch:
+      '最も重要なショートカットを紹介します。スマートフォンにはキーボードがないので、キーを表示するだけです。',
+    agentCommandPracticeShortcuts: 'キーボードショートカットを練習',
+    agentExamplePractice: 'ショートカットを練習',
+    agentReplyPractice:
+      'あなたの番です。ショートカットを挙げるので、押してください。',
+    agentSayPractice:
+      '挙げたショートカットを押してください。必要ならバーにヒントとスキップがあります。',
+    agentReplyPracticeTouch:
+      '練習にはキーボードが必要です。スマートフォンではショートカットを表示することしかできません。',
+    agentReplyPracticeEmpty:
+      'このページでは現在、これらのショートカットはどれも使えません。',
+  },
+  demoSettings: {
+    title: 'デモをカスタマイズ',
+    subtitle: 'このデモで表示するものを選びます。',
+    hiddenCount: {
+      other: '{{count}}個の項目を非表示',
+    },
+    nothingHidden: '元のアプリと同じく、すべて表示',
+    preset: 'プリセット',
+    presetOwn: 'カスタム',
+    parts: '個別の項目',
+    search: '項目を検索',
+    searchEmpty: '「{{query}}」に一致する項目はありません。',
+    reset: '元に戻す',
+    copyLink: 'リンクをコピー',
+    copyLinkHint: 'この選択内容で、デモコントロールなしでデモを開きます',
+    linkCopied: 'リンクをコピーしました',
+    linkCopyFailed: 'リンクをコピーできませんでした',
+    needsReload: 'ページを再読み込みします',
+    reloading: '変更を適用するために再読み込みしています…',
+    savePreset: 'プリセットとして保存',
+    renamePreset: 'プリセットの名前を変更',
+    deletePreset: 'プリセットを削除',
+    presetName: 'プリセットの名前',
+    save: '保存',
+    cancel: 'キャンセル',
+    groupStart: 'スタートページ',
+    groupNavigation: 'ナビゲーション',
+    groupAi: 'AI',
+    groupIntegrations: '連携',
+    groupDemo: 'デモツール',
+    presetOriginal: 'すべて（オリジナル）',
+    presetOriginalHint: 'そのままのアプリ。何も非表示にしません。',
+    presetSales: '営業',
+    presetSalesHint:
+      'CRM、メール、カレンダー、予約。開発者向けのエリアはなし。',
+    presetCommunication: 'コミュニケーション',
+    presetCommunicationHint: 'メール、チャット、カレンダー。',
+    presetMinimal: '最小限',
+    presetMinimalHint:
+      'コネクター、チュートリアル、オンボーディング、アップグレードの案内を除いたアプリ全体。',
+    connectTools: '「ツールを接続」カード',
+    connectToolsHint: 'スタートページにある、連携へ案内するカード。',
+    inviteTeam: 'チームを招待',
+    inviteTeamHint:
+      'スタートページのカードにある招待と、招待を送信するコマンド。',
+    tutorialVideos: 'チュートリアル動画',
+    tutorialVideosHint: '各リストの上部にある「チュートリアルを見る」。',
+    viewTours: '機能ツアー',
+    viewToursHint:
+      'ヘルプメニューの「このビューのツアー」と、各ビューのツアー。',
+    setupPrompts: 'セットアップの案内',
+    setupPromptsHint:
+      'カレンダーやリポジトリの接続を求めたり、ルーティンを提案したりするカード。',
+    downloadApp: 'アプリをダウンロード',
+    downloadAppHint:
+      'サイドバーのダウンロードボタンと、設定の「ダウンロード」ページ。',
+    billing: '請求とアップグレード',
+    billingHint: '設定の「請求」と「使用状況」、アップグレードのダイアログ。',
+    mail: 'メール',
+    mailHint: '受信トレイ、メールの作成、メールの設定。',
+    calendar: 'カレンダー',
+    calendarHint: 'カレンダーとその設定。',
+    tasks: 'タスク',
+    tasksHint: 'タスク、プロジェクト、時間管理。',
+    drive: 'ドライブ',
+    driveHint: 'ドキュメント、フォルダ、新しいファイルの作成。',
+    databases: 'データベース',
+    databasesHint: 'データベースの作成と表示。',
+    channels: 'チャットとチャンネル',
+    channelsHint: 'チャンネルとダイレクトメッセージ。',
+    crm: 'CRM',
+    crmHint: '顧客、営業パイプライン、CRMの設定。',
+    agents: 'エージェント',
+    agentsHint: 'エージェントのエリア、エージェントの作成とその設定。',
+    routines: 'ルーティン',
+    routinesHint: 'ルーティン、その提案、ルーティンの作成。',
+    notifications: '通知',
+    notificationsHint: 'ナビゲーションの通知エリア。',
+    scheduling: '日程調整',
+    schedulingHint: '予約リンクとそのページ。',
+    calls: '通話',
+    callsHint: '通話エリアと通話の開始。',
+    forYou: 'おすすめと優先事項',
+    forYouHint: '「おすすめ」ページとスタートページの優先事項。',
+    contracts: '契約',
+    contractsHint: '契約エリア。',
+    passwords: 'パスワード',
+    passwordsHint: 'パスワード保管庫。',
+    reviews: 'コードレビュー',
+    reviewsHint: 'ソフトウェアチーム向けのプルリクエストのレビュー。',
+    activity: 'アクティビティ',
+    activityHint: 'アクティビティフィード。',
+    external: '外部チャット',
+    externalHint: '連携しているメッセンジャー。',
+    favorites: 'お気に入り',
+    favoritesHint: 'サイドバーのお気に入り。',
+    recents: '最近使用した項目',
+    recentsHint: 'サイドバーの最近使用した項目。',
+    homeComposer: 'スタートページのアシスタント',
+    homeComposerHint: 'スタートページにあるAIアシスタントの入力欄。',
+    modelPicker: 'モデルとエージェントの選択',
+    modelPickerHint: 'アシスタントの入力欄でのAIモデルとエージェントの選択。',
+    voiceInput: '音声入力',
+    voiceInputHint: 'アシスタントの入力欄にあるマイク。',
+    aiEntries: 'AIボタン',
+    aiEntriesHint: '項目についてアシスタントに質問する「チャット」ボタン。',
+    integrationsSettings: '設定の連携',
+    integrationsSettingsHint: '設定のコネクターと接続済みアプリ。',
+    importCards: 'インポートカード',
+    importCardsHint:
+      '他のツールからのインポートを提案するカードと、実行中のインポート。',
+    demoAgent: 'ライブエージェント',
+    demoAgentHint:
+      'アプリを案内するAIエージェントと、他のAIエージェント向けのツール。',
+    demoStudio: 'Branding Studio',
+    demoStudioHint: 'Branding Studioとその入口。',
+    demoBookingSimulator: '予約ページシミュレーター',
+    demoBookingSimulatorHint: '予約ページのシミュレーター。',
+    demoWebmcp: 'WebMCP',
+    demoWebmcpHint:
+      'ブラウザー内のAIエージェント向けツールとしてのワークスペース。',
+    demoStartDialog: '開始ダイアログ',
+    demoStartDialogHint: 'デモの開始方法を尋ねるあいさつ画面。',
+  },
+  drive: {
+    myDrive: 'マイドライブ',
+    sharedWithMe: '共有アイテム',
+  },
+  routinesList: {
+    create: 'ルーティンを作成',
+    listLabel: 'ルーティン',
+  },
+  tasksView: {
+    newTask: '新規タスク',
+  },
+  teamMembers: {
+    admin: '管理者',
+    settingsFor: '{{name}}の設定',
+  },
+  agentComposer: {
+    messageAgent: 'エージェントにメッセージを送信',
+  },
+  home: {
+    setupAction: 'ツールを接続',
+    setupSecondaryAction: 'チームを招待',
+  },
+  settingsAppearance: {
+    modeSystem: 'システム',
+    modeLight: 'ライト',
+    modeDark: 'ダーク',
+  },
+  demoAgentCommands: {
+    showAreaHints: '表示|見せて|開いて|開く|移動|行って',
+    createTaskVerbs: '作成|作って|追加|新しい|新規',
+    createTaskNouns: 'タスク|やること|todo',
+    titleCues: 'タイトル|という名前|名前',
+    switchLanguageTopic: '言語',
+    switchBrandTopic: 'ブランド|デザイン|見た目',
+    startChapterTopic: 'ツアー|チャプター|オートパイロット',
+    startChapterHints: '開始|始めて|スタート|見せて|再生',
+    openDocumentVerbs: '開いて|開く|表示|見せて',
+    openDocumentNouns: 'ドキュメント|ファイル|文書',
+    moveDealNouns: '商談|案件|ディール',
+    moveDealVerbs: '移動|動かして|進めて|設定',
+    moveDealHints: 'ステージ|パイプライン|段階',
+    searchVerbs: '検索|探して|探す|見つけて',
+    searchCues: '検索|探して',
+    switchThemeTopic: 'モード|テーマ|外観|ダーク|ライト|配色',
+    fintaroAddressee: 'fintaro|フィンタロ|インターン|aiインターン',
+    fintaroIntroduce: 'あなたは誰|誰ですか|自己紹介',
+    fintaroTrain: 'トレーニング|教える|教えて|訓練',
+    fintaroReplay: '繰り返して|繰り返す|もう一度|再現',
+    fintaroOffer: '見積もり|見積',
+    fintaroInbox: '受信トレイ|整理|片付け',
+    fintaroBooking: '会議|予約|カレンダー|ミーティング',
+    replyMailVerbs: '返信|返事|回答',
+    replyMailNouns: 'メール|eメール',
+    replyMailHints: 'からのメール|顧客',
+    textCues: '内容|テキスト|本文',
+    postChannelVerbs: '投稿|送信|書いて|メッセージ',
+    postChannelNouns: 'チャンネル',
+    postChannelHints: 'チャンネルに|に投稿',
+    createEventVerbs: '作成|作って|追加|新しい|予約|設定',
+    createEventNouns: '予定|会議|ミーティング|イベント|アポ',
+    createEventHints: 'カレンダー|招待|ゲスト',
+    askAiVerbs: '質問|聞いて|要約|まとめて',
+    askAiNouns: 'ai|アシスタント|kira|議事録',
+    askAiHints: 'ドキュメント|要約',
+    askAiCues: '質問',
+    agentRequestNouns: 'エージェント|営業アシスタント',
+    agentRequestVerbs: '依頼|リクエスト',
+    agentRequestHints: '開始|送信',
+    agentRequestCues: '依頼',
+    createRoutineVerbs: '作成|作って|追加|新しい|設定',
+    createRoutineNouns: 'ルーティン|自動化',
+    createRoutineHints: 'テンプレート',
+    shareVerbs: '共有',
+    shareHints: 'ドキュメント|チャンネル',
+    addRowVerbs: '追加|作成|新しい|挿入',
+    addRowNouns: '行を|行に|行追加|レコード',
+    addRowHints: 'データベース',
+    addRowCues: '名前|という',
+    notificationsTopic: '通知|新着|新しいこと',
+    notificationsHints: '表示|見せて|未読|見逃した',
+    shortcutsTopic: 'ショートカット|キーボード|キー',
+    shortcutsHints: '表示|見せて|説明',
+    practiceWish: '練習|覚えたい|学びたい|クイズ|自分で|私の番',
   },
 } satisfies PartialDictionary;
