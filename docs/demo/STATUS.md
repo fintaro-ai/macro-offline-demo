@@ -7,7 +7,7 @@ Stand: Inventur vom 4. Dezember 2026, Branch `integration/demo-next`. Die Invent
 | geht | 156 |
 | teilweise | 64 |
 | in Arbeit | 14 |
-| ungeprüft | 54 |
+| ungeprüft | 56 |
 | kaputt | 2 |
 | fehlt | 3 |
 
@@ -289,7 +289,7 @@ Wo es in der Oberfläche liegt:
 | Termine & Buchung / Kalender-Synchronisierung | Einstellungen > Kalender auf Deutsch | sichtbar (Standard) | Einstellungen > Kalender | untested | Im Code übersetzt, aber noch kein deutscher Screenshot danach; der letzte Screenshot zeigt noch 'Disconnect', 'Busy', 'Primary' auf Englisch. |
 | Termine & Buchung / Terminplanung Deutsch | Terminplanung (Gastgeber- und Gastseiten) komplett auf Deutsch | sichtbar (Standard) | ?demo-locale=de oder deutsche Demo-Welt | Desktop DE / Desktop EN / Handy DE | Agent scheduling-de läuft noch: Handy EN und alle Simulator-Läufe stehen aus; Rest siehe '30 minutes'/Sonntag-Start im Gast-Picker und Datumsauswahl-Knöpfe ('Go to next month'). |
 
-## ungeprüft (54)
+## ungeprüft (56)
 
 | Bereich | Funktion | Erreichbar | Weg | Geprüft auf | Lücke |
 |---|---|---|---|---|---|
@@ -361,6 +361,8 @@ Wo es in der Oberfläche liegt:
 | App / Aufgaben | Aufgaben-Tastenkürzel: Status, Priorität, Zuständige (Strg/⌘+Umschalt+S/P/A), erledigt (e), Gehe zu Aufgaben (g, t) | sichtbar (Standard) | Aufgaben > Zeile wählen > Tastenkürzel | ungeprüft | Speichern beantworten die Demo-Handler (`properties-graphql.ts`); keine Demo-e2e drückt diese Tasten. Ob Chrome unter Windows Strg+Umschalt+A selbst nimmt, ist offen. |
 | Demo-Hülle & Branding / Simulation | Simulation „Agenten bei der Arbeit“ (Teil `demo-simulation`, standardmäßig aus, lädt neu): Agenten-Teammitglied Nova schreibt in ihrer Direktnachricht, übernimmt und erledigt die Aufgabe „IT-Ausstattung Büro München bestellen“, gibt zwei Anfragen an Vertriebs- und Support-Agenten (Sitzungen mit live gestreamten Schritten, Benachrichtigung in der Agenten-Zeile) und ergänzt die „Onboarding-Checkliste“ mit Präsenz im Kopf; Texte DE/EN; Steuerung (Pause, Tempo 0,5×–4×, nächster Schritt, Neu starten) | URL-Parameter (?demo-show=simulation, auch ohne ?demo-tools) oder Demo anpassen (nur mit ?demo-tools) | Demo > Demo anpassen > Demo-Ebene > Simulation; Steuerung unter Demo > Simulation | ungeprüft | Nur per Unit-Test geprüft (`simulation/clock.test.ts`, `simulation/engine.test.ts`: ganze Runde, Zurücksetzen, Pause); Browser-Prüfung (Desktop und Handy, DE/EN) steht aus. Der Antworttext einer Sitzung streamt unabhängig vom Tempo; eine Pause greift zwischen zwei Schritten. |
 | Demo-Hülle & Branding / UI-Kit Warmthunder | Einstieg beim ersten Öffnen (ruhiger, leerer Schreibtisch, dann erscheinen die Fenster nacheinander mit kurzen Erklärungen DE/EN, zum Schluss die zwei Arbeitsräume; Weiter, Überspringen, Esc) und Fokus-Unschärfe (Fenster außerhalb des Fokus weich und gedimmt, auf dem Handy leichter, reduzierte Bewegung respektiert); beides in Warmthunder unter Einstellungen > Fokus schaltbar | nur mit ?demo-tools (Einstieg erzwingen: ?wt-intro=1, Unschärfe: ?wt-focus=0\|1, Aufbau: ?wt-reveal=0\|1) | Demo > UI-Kit-Varianten > Warmthunder; Einstellungen > Fokus > Einstieg noch einmal zeigen | ungeprüft | Nur Unit-Tests (`variants/warmthunder/intro.test.ts`, `intro-card.test.tsx`); Browser-Prüfung (Desktop und Handy, DE/EN, hell/dunkel, reduzierte Bewegung) steht aus. Unter Automatisierung startet der Einstieg nur mit ?wt-intro=1. |
+| Demo-Hülle & Branding / UI-Kit Warmthunder | Teilbarer Link `?demo-ui=warmthunder` öffnet Warmthunder ohne Demo-Werkzeuge (Parameter verschwindet aus der Adresse, Neuladen bleibt im Kit, `?demo-ui=macro` oder `?demo-reset` vergisst es); in „Link für die nächsten Besucher“ als Oberfläche und als fertiger Link „Warmthunder“ | URL-Parameter (?demo-ui=warmthunder, auch ohne ?demo-tools) | Demo anpassen > Link für die nächsten Besucher > Oberfläche / Fertiger Link | ungeprüft | Nur Unit-Tests (`variants/ui-request.test.ts`, `settings/link-ui.test.ts`); Browser-Prüfung steht aus. |
+| Demo-Hülle & Branding / UI-Kit Warmthunder | Haus-KI als Assistenz (Kira bei den Kira-Kits, Fintaro bei Fintaro und sonst; immer als KI gekennzeichnet) mit dem Ablauf Termin buchen, dem Unternehmen schreiben, Angebot, Vertrag in den Macro-Fenstern; Warmthunder übernimmt Farbe, Schriften und Zeichen eines angewendeten Marken-Kits (Einstellungen > Darstellung > Marke übernehmen) | mit ?demo-ui=warmthunder oder ?demo-tools | Befehlsleiste > Chip der Haus-KI; Palette („Vertrag“, „buchen“) | ungeprüft | Nur Unit-Tests (`variants/warmthunder/brand.test.ts`, `assistant.test.tsx`); Browser-Prüfung (Desktop und Handy, DE/EN, hell/dunkel, Kira und Fintaro) steht aus. |
 
 ## kaputt (2)
 

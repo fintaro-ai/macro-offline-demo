@@ -66,6 +66,7 @@ module, worker and asset counts.
 | `?demo-brand=<kit>` | Opens the demo in that Branding Studio kit (`kira`, `fintaro-workspace`, `macro` for Original Macro; `studio/engine/brand-request.ts`). A branded demo (this link, or a kit picked in the studio) opens in German and in light mode unless the visitor chose a language or a mode (`studio/engine/brand-defaults.ts`): a branded boot without `?demo-locale`, for a visitor without a chosen language outside the German world, boots as if the link carried `?demo-locale=de`; with no stored theme mode it stores `light`, and gives the system's mode back once the app is Original Macro again and the mode is still that `light`. Picking a branded kit switches the mode at once; the language it only offers, once per page, in a toast (`studio/engine/kit-language.ts`), since a reload would end a live agent run or the booking simulator's kit swap: **Switch to German** saves the studio and reloads into the German world, **Keep language** records the current language as chosen, and without an answer the next boot opens in German. Original Macro keeps macro main's defaults. |
 | `?demo-theme=light\|dark\|system` | Opens the demo in that colour mode (`studio/engine/theme-request.ts`; also `hell`, `dunkel`, `auto`): written to the app's theme setting (`macro-theme-mode`, Settings > Appearance), which also picks the applied kit's light or dark theme. Read after the boot wipe, before the branded light default, and counts as the visitor's choice: a branded boot keeps it and an Original Macro boot does not give it back. |
 | `?demo-tour[=<chapter>]` | The live agent plays the whole tour, or one chapter (`agent/runtime/tour-link.ts`), as soon as the demo has loaded, with no click; it turns `?demo-tools` on. The note it leaves the agent lasts five minutes (a reload's one minute), so a cold first load still starts it. `?demo-tour-speed=slow\|normal\|fast` sets its speed. |
+| `?demo-ui=<kit>` | Opens a [UI kit variant](#ui-kit-variants-variants) (`warmthunder`) without the demo's tools (`variants/ui-request.ts`): read once after the boot wipe, removed from the address, remembered under the world prefix (`macro-demo:world:ui-kit`) and the page moved to `#/variants/<kit>`, so a reload stays in the kit. Only the kit the link named opens; the panel list stays a tool. `macro` (also `original`, `off`) forgets it; `?demo-reset` does too. Combines with `?demo-brand`, `?demo-locale`, `?demo-theme`. |
 | `?demo-focus=classic\|reveal\|focus\|stage\|quiet` | How the demo presents itself, in the tour and while it is used ([Focus modes](#focus-modes-focus); also `aufbauen`, `fokus`, `bühne`, `ruhig`, `klassisch`). Stored for this viewer (`macro-demo:focus-mode`), read after the boot wipe so a reset link can carry it; an unknown value changes nothing. Works without `?demo-tools`. |
 | `?demo-fast` | No simulated latency or scripted delays (stays in the URL). Tests use it. |
 | `?demo-frame=desktop\|phone\|tablet` | Only inside an iframe: a Branding Studio device frame (`studio/frame.ts`; stays in the URL). Phone and tablet answer pointer and hover media queries as a touch device, so the app takes their layout; every frame keeps out of the page's history and takes `?demo-scheme=light\|dark` (below) for its own scheme. |
@@ -536,6 +537,7 @@ everything else.
 | `macro-demo:keyboard-practice` | The keyboard practice's progress `{ v: 1, known: string[] }`: the lessons pressed right at the first press (`agent/keys/practice.ts`). Only in this browser; nothing else of the practice is stored or sent. |
 | `macro-demo:world:studio-drafts` | The Branding Studio's unapplied edits, one draft kit per kit id (`studio/engine/draft.ts`): the page and the device frames show them live, other tabs and the next boot keep the saved kit until **Apply**. Under the world prefix, like the boot snapshot: a full reset (`?demo-reset`, „Demo-Daten zurücksetzen“) clears them with the brand state, a language switch keeps them. |
 | `macro-demo:dialpad-consent:<enrollment>` | The simulated Dialpad consent page's answer (`allowed:<line>` or `cancelled`, `telephony/dialpad-consent.tsx`). The page runs in its own tab with its own copy of the world, so the app's `complete` poll reads the answer here and removes it. |
+| `macro-demo:world:ui-kit` | The UI kit a `?demo-ui` link asked for (`variants/ui-request.ts`); it lets `#/variants/<kit>` open for that kit without the demo's tools. Cleared by a full reset and by `?demo-ui=macro`. |
 | `macro-demo:focus-mode` | The viewer's [focus mode](#focus-modes-focus) (`focus/mode.ts`); absent means `classic`. Cleared by a full reset, kept by a language switch. |
 | `macro-demo:brand-light-default` | Set while the stored theme mode `light` was the branded demo's choice, not the visitor's (`studio/engine/brand-defaults.ts`). |
 | `sessionStorage['macro-demo:settings-reopen']` | Set before a reload a switch asked for, so the demo controls open again. |
@@ -643,10 +645,12 @@ Alt+Shift+D shortcut is registered (`ui/mount.tsx`); it draws nothing.
 ## UI kit variants (`variants/`)
 
 A variant is another interface over the same demo world, opened from **Demo
-controls → UI kit variants** or `?demo-tools#/variants/<id>`. Both exist only
-with the demo's tools (`variants/access.ts`: `DEMO_MODE && DEMO_TOOLS` and the
-`demo-variants` part); without them the route sends the page home, which the
-gate check (`agent/e2e/gate.ts`) asserts. The route is registered in
+controls → UI kit variants** or `?demo-tools#/variants/<id>`, or shared as
+`?demo-ui=<id>`. The panel list exists only with the demo's tools; the route
+opens with them, or without them for the one kit a `?demo-ui` link named
+(`variants/access.ts`: `DEMO_MODE`, the `demo-variants` part, and `DEMO_TOOLS`
+or that request). Otherwise the route sends the page home, which the gate
+check (`agent/e2e/gate.ts`) asserts for the plain page. The route is registered in
 `routes/app-router-view.tsx` behind `DEMO_MODE` and loads lazily.
 
 - `registry.ts` lists the variants, `variant-shell.tsx` renders the chosen
@@ -661,7 +665,10 @@ gate check (`agent/e2e/gate.ts`) asserts. The route is registered in
 `variants/warmthunder/` is the first kit; its README explains the two ways to
 build on Macro and how to add another variant. It opens with an introduction
 the first time and blurs windows out of focus; its own link parameters
-(`wt-intro`, `wt-reveal`, `wt-focus`) and settings are in that README.
+(`wt-intro`, `wt-reveal`, `wt-focus`) and settings are in that README. It
+follows an applied Branding Studio kit (colour, fonts, mark) and has the
+brand's house AI (Kira, Fintaro) as its assistant, which opens the business
+process (booking, mail, offer, contract) in Macro's live windows.
 
 ## Live agent
 
@@ -1531,7 +1538,8 @@ running page's signal; app code reads it through one accessor per kind in
   (`?demo-locale`), the colour mode (`?demo-theme`), the focus mode
   (`?demo-focus`, the presenter's own unless it is `classic`), the page (`#/…`) and the
   live agent's tour or chapter with its speed (`?demo-tour`,
-  `?demo-tour-speed`). Everything it carries starts on load, with no click: a
+  `?demo-tour-speed`), and the interface (`?demo-ui`, **Interface**: Macro or
+  a UI kit; a kit drops the page). Everything it carries starts on load, with no click: a
   link with any of these keeps the start dialog closed (`ui/state.ts`,
   `START_PARAMS`), and the agent starts once the demo has loaded. „Fertiger
   Link“ offers ready-made links (`DEMO_LINK_PRESETS`); „Kira · Onboarding
@@ -1546,7 +1554,11 @@ running page's signal; app code reads it through one accessor per kind in
   Ablauf“ start signed in, German and light under their brand, and the
   brand's house AI plays the chapter `gesamter-ablauf`:
   `?demo-preset=original&demo-brand=kira&demo-start=signed-in&demo-locale=de&demo-theme=light&demo-tour=gesamter-ablauf`
-  (Fintaro: `demo-brand=fintaro-workspace`).
+  (Fintaro: `demo-brand=fintaro-workspace`). „Warmthunder“ opens the
+  Warmthunder kit, German and light, without the tools:
+  `?demo-preset=original&demo-locale=de&demo-theme=light&demo-ui=warmthunder`;
+  with an applied Kira or Fintaro kit (`&demo-brand=kira`) the desktop wears
+  that brand and its house AI waits in the command bar.
 - **Branding Studio kits** may carry `demo: { preset?, hide?, show? }`
   (`studio/engine/types.ts`); an applied kit applies it unless the presenter
   switched parts by hand. „Zurücksetzen“ hands the choice back to the kits.

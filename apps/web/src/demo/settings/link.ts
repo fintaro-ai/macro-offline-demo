@@ -13,6 +13,8 @@
  * - `?demo-tour-speed=slow|normal|fast`: the agent's speed, with a tour only
  * - `?demo-focus=classic|reveal|focus|stage|quiet`: how the demo presents
  *   itself, in the tour and while it is used (`focus/mode.ts`)
+ * - `?demo-ui=warmthunder`: the demo opens in a UI kit variant instead of
+ *   Macro's own interface, without the demo tools (`variants/ui-request.ts`)
  * - `#/<route>`: the page the demo opens on
  *
  * All of them apply on load, with no click: the start dialog stays closed for
@@ -25,6 +27,7 @@ import type { AgentSpeedId } from '../agent/runtime/speed';
 import { DEMO_FOCUS_PARAM, type DemoFocusMode } from '../focus/mode';
 import type { DemoStartFlow } from '../store/meta';
 import type { DemoThemeRequest } from '../studio/engine/theme-request';
+import { DEMO_UI_PARAM } from '../variants/ui-request';
 import { choiceLink, type DemoChoice, ORIGINAL_CHOICE } from './choice';
 
 export type DemoLinkOptions = {
@@ -39,6 +42,11 @@ export type DemoLinkOptions = {
   tourSpeed?: AgentSpeedId;
   /** The focus mode; left out keeps the visitor's. */
   focus?: DemoFocusMode;
+  /**
+   * A UI kit variant to open in (`warmthunder`); left out opens Macro's own
+   * interface. It takes the place of `route`.
+   */
+  ui?: string;
   /** A hash route such as `/mail`. */
   route?: string;
 };
@@ -71,7 +79,11 @@ export function demoLink(
     if (options.tourSpeed) parts.push(`demo-tour-speed=${options.tourSpeed}`);
   }
   if (options.focus) parts.push(`${DEMO_FOCUS_PARAM}=${options.focus}`);
-  const route = options.route?.replace(/^#?\/?/, '');
+  if (options.ui) {
+    parts.push(`${DEMO_UI_PARAM}=${encodeURIComponent(options.ui)}`);
+  }
+  // The variant puts the page on its own route (`variants/ui-request.ts`).
+  const route = options.ui ? undefined : options.route?.replace(/^#?\/?/, '');
   return `${base}?${parts.join('&')}${route ? `#/${route}` : ''}`;
 }
 
@@ -173,6 +185,21 @@ export const DEMO_LINK_PRESETS: readonly DemoLinkPreset[] = [
       language: 'de',
       theme: 'light',
       tour: 'gesamter-ablauf',
+    },
+  },
+  {
+    // Warmthunder, the demo's own window desktop over Macro: a clean link
+    // without the demo tools. The brand the presenter applied, if any,
+    // goes with it through the link card's brand switch; this preset keeps
+    // the visitor's brand.
+    id: 'warmthunder',
+    labelKey: 'demoSettings.linkPresetWarmthunder',
+    descriptionKey: 'demoSettings.linkPresetWarmthunderHint',
+    choice: ORIGINAL_CHOICE,
+    options: {
+      language: 'de',
+      theme: 'light',
+      ui: 'warmthunder',
     },
   },
 ];

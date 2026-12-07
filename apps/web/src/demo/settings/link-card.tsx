@@ -1,8 +1,9 @@
 // "Link for the next visitor": the part of "Tailor the demo" that puts
 // everything a visitor should land in into one link: the parts (the choice
 // above), the brand, how the demo starts, the language, the colour mode, the
-// focus mode (`../focus/`), the page and the live agent's tour or chapter and
-// its speed, or one of the ready-made links (`DEMO_LINK_PRESETS`). Built by
+// focus mode (`../focus/`), the interface (Macro or a UI kit variant such as
+// Warmthunder, `../variants/`), the page and the live agent's tour or
+// chapter and its speed, or one of the ready-made links (`DEMO_LINK_PRESETS`). Built by
 // `demoLink` (./link.ts); the link starts all of it on load, with no click.
 import { SettingsRow } from '@app/features/settings/primitives';
 import { interfaceLanguage, t } from '@app/lib/i18n';
@@ -28,6 +29,7 @@ import type { DemoStartFlow } from '../store/meta';
 import { ORIGINAL_KIT_ID } from '../studio/engine/original';
 import { useBrandStudio } from '../studio/engine/store';
 import type { DemoThemeRequest } from '../studio/engine/theme-request';
+import { VARIANTS } from '../variants/registry';
 import { DEMO_LINK_PRESETS, demoLink, presetLink } from './link';
 import { demoChoice } from './state';
 
@@ -37,6 +39,8 @@ const KEEP = 'keep';
 const NO_AGENT = 'none';
 const WHOLE_TOUR = 'tour';
 const OWN_CHOICE = 'own';
+/** The interface option for Macro's own (no `?demo-ui`). */
+const MACRO_UI = 'macro';
 
 const THEME_LABELS = {
   [KEEP]: 'demoSettings.linkThemeKeep',
@@ -170,6 +174,7 @@ export function DemoLinkCard() {
   const [focus, setFocus] = createSignal<string>(
     demoFocusMode() === 'classic' ? KEEP : demoFocusMode()
   );
+  const [ui, setUi] = createSignal(MACRO_UI);
   const [presetId, setPresetId] = createSignal(OWN_CHOICE);
   const preset = () =>
     DEMO_LINK_PRESETS.find((entry) => entry.id === presetId());
@@ -209,6 +214,13 @@ export function DemoLinkCard() {
       label: t(FOCUS_MODE_LABELS[id].label),
     })),
   ]);
+  const uiOptions = createMemo<Option[]>(() => [
+    { id: MACRO_UI, label: t('demoSettings.linkUiMacro') },
+    ...VARIANTS.map((variant) => ({
+      id: variant.id,
+      label: t(variant.nameKey),
+    })),
+  ]);
   const presetOptions = createMemo<Option[]>(() => [
     { id: OWN_CHOICE, label: t('demoSettings.linkPresetOwn') },
     ...DEMO_LINK_PRESETS.map((entry) => ({
@@ -235,6 +247,7 @@ export function DemoLinkCard() {
       tour: agent() === NO_AGENT ? undefined : agent(),
       tourSpeed: agentSpeed(),
       route: withPage() ? currentRoute() : undefined,
+      ui: ui() === MACRO_UI ? undefined : ui(),
     });
   };
 
@@ -357,6 +370,18 @@ export function DemoLinkCard() {
                 options={focusOptions()}
                 value={focus()}
                 onChange={setFocus}
+              />
+            </Row>
+            <Row
+              label={t('demoSettings.linkUi')}
+              description={t('demoSettings.linkUiHint')}
+            >
+              <OptionSelect
+                label={t('demoSettings.linkUi')}
+                data="ui"
+                options={uiOptions()}
+                value={ui()}
+                onChange={setUi}
               />
             </Row>
             <Row

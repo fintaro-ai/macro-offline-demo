@@ -1156,6 +1156,13 @@ export default {
     linkPresetFintaroProcess: 'Fintaro · Gesamter Ablauf',
     linkPresetFintaroProcessHint:
       'Fintaro auf Deutsch, angemeldet: Fintaro spielt eine Kundin von der Buchung bis zum gewonnenen Deal durch.',
+    linkPresetWarmthunder: 'Warmthunder',
+    linkPresetWarmthunderHint:
+      'Öffnet direkt Warmthunder, den Fenster-Desktop über Macro, auf Deutsch und hell, ohne die Demo-Werkzeuge. Die Haus-KI wartet in der Befehlsleiste.',
+    linkUi: 'Oberfläche',
+    linkUiHint:
+      'Macro selbst oder ein UI-Kit über den Daten von Macro. Ein Kit öffnet ohne die Demo-Werkzeuge.',
+    linkUiMacro: 'Macro',
     linkTheme: 'Darstellung',
     linkThemeHint: 'Hell oder dunkel, für die App und die Marke.',
     linkThemeKeep: 'Wie beim Besucher eingestellt',

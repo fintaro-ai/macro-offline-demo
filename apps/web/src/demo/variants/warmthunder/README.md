@@ -5,11 +5,56 @@ window manager with a rail, a dock, a stage of windows, a command bar, an
 overview and a desktop. It exists to show the two ways of building on Macro,
 side by side, on the same data. Use it as a template for further variants.
 
-Open it in a demo build with the demo's tools:
-`http://localhost:3005/?demo-tools#/variants/warmthunder`, or **Demo controls
-→ UI kit variants → Warmthunder**. Without `?demo-tools` the route sends the
-page home and the panel entry does not exist (`variants/access.ts`); the gate
-check (`agent/e2e/gate.ts`, `--gate`) asserts this.
+Open it in a demo build:
+
+- **Shareable link, no demo tools:** `http://localhost:3071/?demo-ui=warmthunder`.
+  The installer reads `?demo-ui` once (`variants/ui-request.ts`), removes it,
+  remembers the kit under the world prefix and moves the page to
+  `#/variants/warmthunder`, so the address stays clean and a reload stays in
+  the kit. `?demo-ui=macro` forgets it, and `?demo-reset` forgets it with the
+  worlds. It combines with the other link parameters, e.g.
+  `?demo-ui=warmthunder&demo-brand=kira&demo-locale=de` for Warmthunder in the
+  Kira brand. **Tailor the demo → Link for the next visitor** builds it
+  (**Interface**, or the ready-made **Warmthunder** link).
+- **With the demo's tools:** `?demo-tools#/variants/warmthunder`, or **Demo
+  controls → UI kit variants → Warmthunder**.
+
+Without either the route sends the page home and the panel entry does not
+exist (`variants/access.ts`: tools for every variant, a `?demo-ui` link for
+the one it named); the gate check (`agent/e2e/gate.ts`, `--gate`) asserts
+this for the plain page. Macro's own screens are unchanged either way.
+
+## Brand and assistant
+
+Warmthunder keeps its own name, layout, wallpapers and shapes. A Branding
+Studio kit other than Original Macro lends it (`brand.ts`, read from the
+studio's active kit, so it follows a kit switched while the kit is open):
+
+- the mode's lead colour as the accent and the colour on it
+  (`--accent`, `--accent-ink`),
+- the kit's body and heading fonts (`--wt-font-body`, `--wt-font-heading`;
+  the Warmthunder wordmark keeps its own type),
+- the kit's mark in the rail's brand button and its product name in the meta
+  row.
+
+**Settings → Appearance → Follow the … brand** (`followBrand`, on by default)
+turns it off; under Original Macro the switch is not shown and Warmthunder
+looks as it always did.
+
+The command bar starts with the desktop's assistant: the brand's house AI
+(`agent/persona`): Kira under the Kira kits, Fintaro under the Fintaro kits
+and Fintaro, the demo's live agent, under every other kit. Its chip shows the
+avatar, the name and the AI label (`assistant.tsx`); it never reads as a
+person. The chip opens a card with the business process (`process.ts`): book
+an appointment (booking links, Calendar window), write to the company (Mail
+window), prepare the offer (Documents window), send the contract (Contracts,
+Documents window). A step brings the Macro live space forward, puts the
+window in front and opens the route in its frame, at once or as soon as the
+frame is ready, so the process is played in the real Macro screens (the same
+ones the main demo and its live agent use). A step whose part the demo
+settings hide is left out. The palette and the command bar find the
+assistant and every step too ("vertrag", "booking", the persona's name).
+Nothing here calls a model or the network.
 
 ## Two ways to build on Macro
 
@@ -92,6 +137,7 @@ switches at once. Both are settings under **Settings → Focus**:
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Blur windows out of focus (`focusBlur`) | on | The depth of field above |
+| Follow the brand (`followBrand`, Appearance) | on | An applied kit's colour, fonts and mark (see Brand and assistant) |
 | Build the desktop step by step (`introReveal`) | on | Off: the introduction starts with every window on the stage and walks the focus through them |
 
 Link parameters (before the hash, or in the hash's query), read by
@@ -130,12 +176,16 @@ the second window above it.
 | `layout.ts` | Pure geometry: stage, duo and free layouts, snapping, constraints |
 | `state.ts`, `history.ts` | Persisted kit state (`localStorage`), undo and redo |
 | `commands.ts` | Command matching for the bar and the palette (DE and EN keywords) |
+| `brand.ts` | What an applied brand kit lends the kit, and which house AI is its assistant |
+| `assistant.tsx`, `process.ts` | The assistant's chip and card; the business process steps and their windows and routes |
 | `catalog.ts` | Windows, wallpapers, motion presets, accents, settings |
 | `icons.tsx`, `landscape.tsx` | Inline SVG icons and wallpapers (no assets, no requests) |
 | `warmthunder.css` | All styles, scoped under `[data-wt-root]`, classes prefixed `wt-` |
 | `data/` | `MacroBackend` and its HTTP transport |
 | `kit.test.ts`, `data/macro-backend.test.ts` | Unit tests for layout, state, history, commands and the data adapter |
 | `intro.test.ts`, `intro-card.test.tsx` | The introduction's sequence, link and start rule, the focus option's state; the card's buttons |
+| `brand.test.ts`, `assistant.test.tsx` | The brand mapping per kit and mode, the persona per kit, the process steps; the assistant's chip and card |
+| `../ui-request.test.ts` | `?demo-ui`: reading, removing and remembering it, and the access rule |
 
 Text is in `src/lib/i18n/locales/en/demo-variants.ts` (German in `de.ts`).
 
@@ -208,8 +258,11 @@ Text is in `src/lib/i18n/locales/en/demo-variants.ts` (German in `de.ts`).
 
 ## Rules
 
-- Demo builds and `?demo-tools` only; the normal demo stays macro main.
+- Demo builds only, with `?demo-tools` or a `?demo-ui` link; the normal demo
+  stays macro main.
 - No requests outside the page: icons and wallpapers are inline SVG, no fonts
   or images are fetched.
 - No third-party names or marks in the interface; the kit is called
-  Warmthunder.
+  Warmthunder. Ideas from public AI-workspace desktops are fine, never
+  another company's name, logo, wordmark, text, CSS or assets. The only
+  marks it shows besides its own are the demo's brand kits'.

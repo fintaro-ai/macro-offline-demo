@@ -40,6 +40,13 @@ export default {
   linkPresetFintaroProcess: 'Fintaro · Whole process',
   linkPresetFintaroProcessHint:
     'Fintaro in German, signed in: Fintaro plays one customer from the booking to the won deal.',
+  linkPresetWarmthunder: 'Warmthunder',
+  linkPresetWarmthunderHint:
+    'Opens straight into Warmthunder, the window desktop over Macro, in German and light mode, without the demo tools. The house AI waits in its command bar.',
+  linkUi: 'Interface',
+  linkUiHint:
+    'Macro itself, or a UI kit over Macro’s data. A kit opens without the demo tools.',
+  linkUiMacro: 'Macro',
   linkTheme: 'Appearance',
   linkThemeHint: 'Light or dark, for the app and the brand.',
   linkThemeKeep: 'As the visitor has it',
