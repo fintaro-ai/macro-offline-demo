@@ -1,8 +1,8 @@
 /**
  * The desktop's assistant: the brand's house AI (Kira, Fintaro) as a person
- * in Warmthunder's command bar, with its avatar, its name and the AI label,
- * and a card that offers the business process (`process.ts`). A step opens
- * the Macro screen where it happens in a live window; nothing here talks to
+ * at the foot of Warmthunder's tab rail, with its avatar, its name and the AI
+ * label, and a card that offers the business process (`process.ts`). A step
+ * opens the Macro tab where it happens; nothing here talks to
  * a model or the network. The persona is always shown as an AI.
  */
 import { t } from '@app/lib/i18n';
@@ -36,7 +36,7 @@ export function assistantLabel(persona: AgentPersona): string {
   return `${persona.name} · ${t('demo.fintaroAiLabel')}`;
 }
 
-/** The persona's chip in the command bar; opens and closes the card. */
+/** The persona's chip at the foot of the rail; opens and closes the card. */
 export function AssistantChip(props: {
   persona: AgentPersona;
   open: boolean;
@@ -64,7 +64,7 @@ export function AssistantChip(props: {
   );
 }
 
-/** The card above the command bar: who the assistant is and the process. */
+/** The card beside the rail's foot: who the assistant is and the process. */
 export function AssistantCard(props: {
   persona: AgentPersona;
   steps: readonly WtProcessStep[];

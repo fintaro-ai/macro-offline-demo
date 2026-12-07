@@ -188,7 +188,7 @@ export const DEMO_LINK_PRESETS: readonly DemoLinkPreset[] = [
     },
   },
   {
-    // Warmthunder, the demo's own window desktop over Macro: a clean link
+    // Warmthunder, the demo's own tab rail over Macro: a clean link
     // without the demo tools. The brand the presenter applied, if any,
     // goes with it through the link card's brand switch; this preset keeps
     // the visitor's brand.

@@ -42,7 +42,7 @@ export default {
     'Fintaro in German, signed in: Fintaro plays one customer from the booking to the won deal.',
   linkPresetWarmthunder: 'Warmthunder',
   linkPresetWarmthunderHint:
-    'Opens straight into Warmthunder, the window desktop over Macro, in German and light mode, without the demo tools. The house AI waits in its command bar.',
+    "Opens straight into Warmthunder, with Macro's modules as tabs in its own rail, in German and light mode, without the demo tools. The house AI waits at the foot of the rail.",
   linkUi: 'Interface',
   linkUiHint:
     'Macro itself, or a UI kit over Macro’s data. A kit opens without the demo tools.',
@@ -178,7 +178,7 @@ export default {
   demoBookingSimulatorHint: 'The simulator for booking pages.',
   demoVariants: 'UI kit variants',
   demoVariantsHint:
-    'Other interfaces built on Macro, such as the Warmthunder window shell.',
+    "Other interfaces built on Macro, such as Warmthunder with Macro's modules as tabs.",
   demoWebmcp: 'WebMCP',
   demoWebmcpHint: 'The workspace as tools for AI agents in the browser.',
   demoSimulation: 'Simulation',

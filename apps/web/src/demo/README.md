@@ -1579,8 +1579,8 @@ running page's signal; app code reads it through one accessor per kind in
   (Fintaro: `demo-brand=fintaro-workspace`). „Warmthunder“ opens the
   Warmthunder kit, German and light, without the tools:
   `?demo-preset=original&demo-locale=de&demo-theme=light&demo-ui=warmthunder`;
-  with an applied Kira or Fintaro kit (`&demo-brand=kira`) the desktop wears
-  that brand and its house AI waits in the command bar.
+  with an applied Kira or Fintaro kit (`&demo-brand=kira`) the tab rail wears
+  that brand and its house AI waits at the foot of the rail.
 - **Branding Studio kits** may carry `demo: { preset?, hide?, show? }`
   (`studio/engine/types.ts`); an applied kit applies it unless the presenter
   switched parts by hand. „Zurücksetzen“ hands the choice back to the kits.

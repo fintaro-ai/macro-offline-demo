@@ -1,7 +1,7 @@
 /**
- * The command bar and palette: local window commands matched by their
- * translated label and keywords, accents and case ignored. No AI, no
- * network: "duo", "übersicht" or a window's name.
+ * The palette: local commands matched by their translated label and
+ * keywords, accents and case ignored. No AI, no network: "split",
+ * "fokus" or a tab's name.
  */
 import type { IconName } from './icons';
 

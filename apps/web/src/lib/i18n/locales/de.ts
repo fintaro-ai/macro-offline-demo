@@ -1158,7 +1158,7 @@ export default {
       'Fintaro auf Deutsch, angemeldet: Fintaro spielt eine Kundin von der Buchung bis zum gewonnenen Deal durch.',
     linkPresetWarmthunder: 'Warmthunder',
     linkPresetWarmthunderHint:
-      'Öffnet direkt Warmthunder, den Fenster-Desktop über Macro, auf Deutsch und hell, ohne die Demo-Werkzeuge. Die Haus-KI wartet in der Befehlsleiste.',
+      'Öffnet direkt Warmthunder, mit Macros Modulen als Tabs in einer eigenen Leiste, auf Deutsch und hell, ohne die Demo-Werkzeuge. Die Haus-KI wartet unten in der Leiste.',
     linkUi: 'Oberfläche',
     linkUiHint:
       'Macro selbst oder ein UI-Kit über den Daten von Macro. Ein Kit öffnet ohne die Demo-Werkzeuge.',
@@ -1304,7 +1304,7 @@ export default {
     demoBookingSimulatorHint: 'Der Simulator für Buchungsseiten.',
     demoVariants: 'UI-Kit-Varianten',
     demoVariantsHint:
-      'Andere Oberflächen auf Macro, etwa die Fensterhülle Warmthunder.',
+      'Andere Oberflächen auf Macro, etwa Warmthunder mit Macros Modulen als Tabs.',
     demoWebmcp: 'WebMCP',
     demoWebmcpHint:
       'Der Arbeitsbereich als Werkzeuge für KI-Agenten im Browser.',

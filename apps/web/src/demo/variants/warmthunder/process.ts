@@ -18,7 +18,7 @@ export type WtProcessStep = {
   icon: IconName;
   labelKey: TranslationKey;
   hintKey: TranslationKey;
-  /** Words that find it in the command bar, in German and English. */
+  /** Words that find it in the palette, in German and English. */
   keywords: readonly string[];
 };
 
