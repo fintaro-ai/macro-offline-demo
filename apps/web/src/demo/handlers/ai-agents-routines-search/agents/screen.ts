@@ -16,7 +16,7 @@
 import { type DemoSocketSide, registerSocket } from '../../../runtime/realtime';
 import { status } from '../../../runtime/reply';
 import { getDemoStore } from '../../../store/current';
-import type { DemoStore } from '../../../store/types';
+import type { DemoStore } from '../../../store/store';
 import { computerOfHarness, harnessesTable } from '../../auth/computers-model';
 import { users } from '../../auth/model';
 import { directMessageChannelId } from '../../channels-calls-notifications/channels';

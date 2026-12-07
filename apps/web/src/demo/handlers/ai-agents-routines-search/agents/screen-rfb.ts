@@ -240,6 +240,8 @@ export function createRfbServer(options: RfbServerOptions) {
   let requested = false;
   let updates = 0;
 
+  // A function, so the loop rereads a stage that a step it called changed.
+  const closed = () => stage === 'closed';
   const fail = (message: string) => {
     stage = 'closed';
     options.onProtocolError?.(message);
@@ -392,10 +394,10 @@ export function createRfbServer(options: RfbServerOptions) {
     },
     /** Bytes from the client, in any chunking. */
     receive(chunk: Uint8Array) {
-      if (stage === 'closed') return;
+      if (closed()) return;
       const joined = concat([buffer, chunk]);
       let rest: Uint8Array = joined;
-      while (rest.length > 0 && stage !== 'closed') {
+      while (rest.length > 0 && !closed()) {
         if (stage !== 'normal') {
           const next = handshake(rest);
           if (next === undefined) break;
