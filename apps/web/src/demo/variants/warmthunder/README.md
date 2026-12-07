@@ -42,6 +42,12 @@ gives this page's address with `?demo-variant-frame=warmthunder&demo-clean=1`
 Before a frame starts, the page writes its world to storage
 (`getDemoStore().flush()`), so the frame loads what the page shows.
 
+Frames load one at a time (`mayStart` in `shell.tsx`): a frame starts only
+while no other is still loading, also when a window both spaces show keeps its
+frame across a space switch. Two copies of the app loading at once have
+requests refused ("insufficient resources", see `booking/frame-ready.ts`). A
+frame still blank when its time is up loads once more before it is shown.
+
 ### Macro as the backend (`data/`)
 
 `createMacroBackend(transport)` is the kit's whole data layer: list tasks, tick
@@ -139,7 +145,9 @@ Text is in `src/lib/i18n/locales/en/demo-variants.ts` (German in `de.ts`).
 5. Put text in `demoVariants` (English in `en/demo-variants.ts`, German in
    `de.ts`, then `bun run i18n:status`), scope styles under your own root
    attribute, load nothing from outside the page, and give the variant a
-   compact phone layout.
+   compact phone layout. The demo controls island sits in the bottom-left
+   corner: leave it room, or mark the root `data-demo-trigger-hidden` where
+   there is none (Warmthunder does on phones) and give the variant an exit.
 
 ## Rules
 

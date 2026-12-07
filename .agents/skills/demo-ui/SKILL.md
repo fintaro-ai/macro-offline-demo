@@ -132,6 +132,10 @@ its route).
   text in the `demoVariants` namespace (DE and EN), inline SVG only, no request
   that leaves the page, a compact phone layout, and no third-party names or
   marks in the interface.
+- Load app frames one at a time and recover one that stays blank: two app
+  copies loading at once get requests refused and a frame can stay empty.
+- Leave the demo controls island its bottom-left corner, or hide it with
+  `data-demo-trigger-hidden` where the variant fills the screen and has an exit.
 - Follow `apps/web/src/demo/variants/warmthunder/README.md` to add one.
 
 ## Feature flags
