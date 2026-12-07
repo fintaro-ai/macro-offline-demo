@@ -105,6 +105,7 @@ import {
   pickTab,
   railIsTablet,
   railMode,
+  restartRoute,
   type StageEnv,
   stagePanes,
 } from './stage';
@@ -163,6 +164,16 @@ const TOAST_MS = 2600;
 const SWITCH_LIMIT_MS = 5000;
 /** The frame's module while no live tab is in the arrangement. */
 const FALLBACK_LIVE_TAB = 'mail';
+
+/** Whether a message for the frame asks it to open a route. */
+function isRouteMessage(message: object): message is { path: string } {
+  return (
+    'type' in message &&
+    message.type === VARIANT_ROUTE &&
+    'path' in message &&
+    typeof message.path === 'string'
+  );
+}
 
 function prefersDark(): boolean {
   return (
@@ -316,6 +327,8 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   let held: { message: object; to?: string; from?: string } | undefined;
   /** A route to open in place of the next press of this tab. */
   let routeNext: { tab: string; path: string } | undefined;
+  /** A route sent or held for the frame that it has not reported yet. */
+  let askedRoute: string | undefined;
   let switchSpan: SwitchSpan | undefined;
   let switchTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -355,6 +368,9 @@ export function WarmthunderShell(props: { onExit: () => void }) {
 
   /** Posts to the frame, or holds a press until its bridge is alive. */
   const send = (message: object, to?: string, from?: string) => {
+    if (isRouteMessage(message)) askedRoute = message.path;
+    else if ('type' in message && message.type === VARIANT_VIEW)
+      askedRoute = undefined;
     if (!post || !runtime.nav) {
       held = { message, to, from };
       return;
@@ -433,10 +449,17 @@ export function WarmthunderShell(props: { onExit: () => void }) {
       followFrame(active);
   };
 
+  /** The frame reports its route: an asked route has arrived once settled. */
+  const onLocation = (path: string) => {
+    setRuntime('location', path);
+    if (runtime.pending === undefined) askedRoute = undefined;
+  };
+
   const onFrameReload = () => {
     setRuntime({ nav: undefined, painted: false, ready: false });
     endSwitch('reload');
     held = undefined;
+    askedRoute = undefined;
     stopPreload();
     // The frame loads its first address again.
     frameAt = frameStartTab;
@@ -445,14 +468,22 @@ export function WarmthunderShell(props: { onExit: () => void }) {
 
   /**
    * The window crossed the phone width: a new frame loads in the other
-   * layout, at the route the old one showed, once per crossing.
+   * layout, once per crossing, where the old one was (or was asked) to be.
    */
   const restartFrame = (phone: boolean) => {
     const tab = frameTab() ?? frameAt;
-    const route = runtime.location || hrefOf(tab);
+    const route = restartRoute({
+      tab,
+      frameAt,
+      settled: runtime.pending === undefined && held === undefined,
+      location: runtime.location,
+      askedRoute,
+      href: hrefOf(tab),
+    });
     setRuntime({ nav: undefined, painted: false, ready: false });
     endSwitch('remount');
     held = undefined;
+    askedRoute = undefined;
     post = undefined;
     stopPreload();
     frameStartTab = tab;
@@ -1263,7 +1294,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
                 onPainted={() => setRuntime('painted', true)}
                 onReady={onFrameReady}
                 onReload={onFrameReload}
-                onLocation={(path) => setRuntime('location', path)}
+                onLocation={onLocation}
                 onNav={onNav}
                 onKey={onFrameKey}
                 connect={(postMessage) => {

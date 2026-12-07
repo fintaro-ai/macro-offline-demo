@@ -99,3 +99,32 @@ export function paneDepth(
 ): 'back' | undefined {
   return focusBlur && split && area !== focused ? 'back' : undefined;
 }
+
+/** What the shell knows about its frame when the window crosses 700 px. */
+export type FrameRestart = {
+  /** The live tab the stage shows: the new frame starts there. */
+  tab: string;
+  /** The tab the old frame shows, or was last told to show. */
+  frameAt: string;
+  /** No switch is waiting for the old frame and none is held for it. */
+  settled: boolean;
+  /** The route the old frame last reported. */
+  location: string;
+  /** A route the old frame was asked to open and has not reported yet. */
+  askedRoute?: string;
+  /** The tab's own address. */
+  href: string;
+};
+
+/**
+ * The route a new frame starts at after the window crossed the phone width.
+ * A route asked and not yet reported wins; the old frame's own route counts
+ * only once it has settled on the tab, since while a switch is in flight it
+ * still names the module being left. Otherwise the tab's own address.
+ */
+export function restartRoute(frame: FrameRestart): string {
+  if (frame.askedRoute) return frame.askedRoute;
+  if (frame.settled && frame.frameAt === frame.tab && frame.location)
+    return frame.location;
+  return frame.href;
+}
