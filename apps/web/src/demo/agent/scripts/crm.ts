@@ -288,7 +288,11 @@ function build(context: ScriptContext): AgentScene[] {
           screen.route() !== '/companies' &&
           Boolean(screen.find(companiesEntry(context))),
       }),
-      navigate('/companies'),
+      // Only when the click did not land there (no sidebar entry).
+      navigate('/companies', {
+        label: 'the list of companies',
+        when: (screen) => screen.route() !== '/companies',
+      }),
       say(t('demo.agentCrmCustomer')),
       ...openCompanySteps(context, COMPANY),
       say(t('demo.agentCrmRecord')),
