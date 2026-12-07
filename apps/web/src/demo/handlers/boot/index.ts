@@ -55,7 +55,8 @@ function onboardingKey(userId: string): string {
 // --- auth (other domains' settings surfaces) --------------------------------
 
 definePlaceholderRoutes('auth', (r) => {
-  // Macro computers stay off until the agents domain serves them.
+  // Macro computers: `auth/computers.ts` serves them (rolled out); these
+  // answer only if that module failed to load.
   r.get('/team/computers/rollout', () => ({ enabled: false }));
   r.get('/team/computers', () => []);
   // No other team claims the viewer's email domain, and the team has no

@@ -23,6 +23,11 @@ export type HarnessRow = {
   updated_at: string;
   connected: boolean;
   last_connected_at: string | null;
+  /** The Macro computer this harness runs on (`auth_team_computers` / `auth_team_agents`). */
+  computer_id?: string | null;
+  /** The agent teammate whose computer this is: its DM and member card offer Screen. */
+  team_agent_user_id?: string | null;
+  claude_mode?: 'macro_credits' | 'own_account';
 };
 
 function harnesses(ctx: DemoCtx) {

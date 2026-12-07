@@ -257,8 +257,10 @@ limit; re-inviting the address from **Invite** follows the same rule.
 #### Agent teammates
 
 In the offline demo, **Invite Agent** adds a simulated teammate and opens a
-DM with a scripted greeting. The computer option is free and local to the
-demo. No billing or computer provisioning occurs.
+DM with a scripted greeting that links its screen. The computer sizes show
+monthly prices (49 € and 89 €), but nothing is billed and no computer is
+provisioned: the agent's **Screen** shows a desktop the demo draws, which
+**Take over** and **Hand back** drive like a real one.
 
 
 **Team → Members** has **+ Invite Human** (the people invite dialog) and,

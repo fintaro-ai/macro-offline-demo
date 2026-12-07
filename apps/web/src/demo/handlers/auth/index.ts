@@ -6,6 +6,7 @@ import './session';
 import './user';
 import './team';
 import './team-agents';
+import './computers';
 import './billing';
 import './status';
 import './integrations';
