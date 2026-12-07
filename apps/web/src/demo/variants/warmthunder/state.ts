@@ -48,6 +48,8 @@ export type WtSpace = {
 
 export type WtState = {
   schema: typeof SCHEMA;
+  /** The introduction (`intro.ts`) has run or was skipped in this browser. */
+  introSeen: boolean;
   settings: WtSettings;
   spaceIndex: number;
   spaces: WtSpace[];
@@ -63,6 +65,7 @@ function newWindow(id: string): WtWindowState {
 export function defaultState(): WtState {
   return {
     schema: SCHEMA,
+    introSeen: false,
     settings: { ...DEFAULT_SETTINGS },
     spaceIndex: 0,
     spaces: [
@@ -123,7 +126,13 @@ function readSettings(value: unknown): WtSettings {
     out.accent = value.accent;
   if (typeof value.motion === 'string' && value.motion in MOTIONS)
     out.motion = value.motion as WtSettings['motion'];
-  for (const key of ['reducedMotion', 'stageLabels', 'dockMagnify'] as const) {
+  for (const key of [
+    'reducedMotion',
+    'stageLabels',
+    'dockMagnify',
+    'focusBlur',
+    'introReveal',
+  ] as const) {
     if (typeof value[key] === 'boolean') out[key] = value[key];
   }
   for (const [key, [min, max]] of Object.entries(SETTING_RANGES) as [
@@ -182,6 +191,7 @@ export function validateState(data: unknown): WtState {
   const spaces = Array.isArray(data.spaces) ? data.spaces : [];
   return {
     schema: SCHEMA,
+    introSeen: data.introSeen === true,
     settings: readSettings(data.settings),
     spaceIndex:
       typeof data.spaceIndex === 'number' && Number.isInteger(data.spaceIndex)

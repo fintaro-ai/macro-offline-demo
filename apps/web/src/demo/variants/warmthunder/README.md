@@ -68,6 +68,51 @@ When Macro's data changes elsewhere (a live window, another tab), the bridge's
 `onApplied` bumps a revision and the native views read again
 (`createMacroRead` in `native-views.tsx`).
 
+## Introduction and focus
+
+When the kit opens fresh in a browser, an introduction ("Einstieg") runs: the
+desktop starts calm and empty, then the windows of the current space arrive
+one by one, each with a short caption (what it is, live Macro or Macro data),
+and a last card explains the two spaces. Steps move on by themselves
+(`INTRO_CALM_MS`, `INTRO_WINDOW_MS`); the card has Next and Skip, Escape
+skips, and arranging anything (a dock click, a layout, a space) takes over.
+The introduction saves nothing of its own: the shell lays out
+`introView(…)` instead of the space while it runs, and only marks it seen
+(`introSeen` in the kit's state) when it ends. Undo and Reset keep that mark;
+**Settings → Focus → Show the introduction again** or the palette command
+**Show the introduction** runs it again.
+
+Focus blur: windows that are shown but not in front (the stage thumbnails,
+the second window of Duo, the other windows of Free) soften and dim like a
+shallow depth of field (`frameDepth`, `[data-depth='back']` in the CSS);
+hovering one with a pointer brings it half back. Phones get a lighter blur,
+and with reduced motion (the system's or the kit's setting) everything
+switches at once. Both are settings under **Settings → Focus**:
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Blur windows out of focus (`focusBlur`) | on | The depth of field above |
+| Build the desktop step by step (`introReveal`) | on | Off: the introduction starts with every window on the stage and walks the focus through them |
+
+Link parameters (before the hash, or in the hash's query), read by
+`readIntroLink` in `intro.ts`:
+
+| Parameter | Effect |
+| --- | --- |
+| `wt-intro=1` / `wt-intro=0` | Run the introduction on this load / never on this load |
+| `wt-reveal=1\|0` | Writes `introReveal` into the kit's settings |
+| `wt-focus=1\|0` | Writes `focusBlur` into the kit's settings |
+
+Example: `?demo-tools&wt-intro=1&wt-focus=1#/variants/warmthunder`. Under
+automation (`navigator.webdriver`) the introduction does not start by itself;
+`wt-intro=1` starts it there too. The demo-wide `?demo-focus` parameter does
+not exist yet; when it lands, map it in `readIntroLink` rather than adding a
+second switch.
+
+A live window beyond the live-frame limit (3 on desktop, 1 on a phone; Free
+and phone Duo can show more) says it is resting and opens when clicked,
+instead of showing "Opening …" for good.
+
 ## Map
 
 | File | Role |
@@ -77,6 +122,7 @@ When Macro's data changes elsewhere (a live window, another tab), the bridge's
 | `live-frame.tsx` | A live window's frame and its messages |
 | `native-views.tsx` | Task board, Notes and Agenda over `MacroBackend` |
 | `dialogs.tsx` | Settings, History and the command palette |
+| `intro.ts`, `intro-card.tsx` | The introduction's steps, view, link and start rule, the focus depth; its caption card |
 | `layout.ts` | Pure geometry: stage, duo and free layouts, snapping, constraints |
 | `state.ts`, `history.ts` | Persisted kit state (`localStorage`), undo and redo |
 | `commands.ts` | Command matching for the bar and the palette (DE and EN keywords) |
@@ -85,6 +131,7 @@ When Macro's data changes elsewhere (a live window, another tab), the bridge's
 | `warmthunder.css` | All styles, scoped under `[data-wt-root]`, classes prefixed `wt-` |
 | `data/` | `MacroBackend` and its HTTP transport |
 | `kit.test.ts`, `data/macro-backend.test.ts` | Unit tests for layout, state, history, commands and the data adapter |
+| `intro.test.ts`, `intro-card.test.tsx` | The introduction's sequence, link and start rule, the focus option's state; the card's buttons |
 
 Text is in `src/lib/i18n/locales/en/demo-variants.ts` (German in `de.ts`).
 

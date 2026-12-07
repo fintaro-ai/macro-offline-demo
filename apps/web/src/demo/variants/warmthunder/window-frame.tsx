@@ -17,6 +17,8 @@ export type WindowFrameProps = {
   /** Live geometry while the window is dragged or resized. */
   moving?: Rect;
   mode: WtMode;
+  /** `back`: out of focus, softly blurred and dimmed (`intro.ts`, `frameDepth`). */
+  depth?: 'back';
   maximized: boolean;
   /** Where a live window is, e.g. `/mail`. */
   location?: string;
@@ -49,6 +51,7 @@ export function WindowFrame(props: WindowFrameProps) {
       data-wt-window={props.def.id}
       data-type={props.target.type}
       data-mode={props.mode}
+      data-depth={props.moving ? undefined : props.depth}
       data-moving={props.moving ? '' : undefined}
       aria-label={name()}
       aria-hidden={props.target.type === 'hidden' ? 'true' : undefined}

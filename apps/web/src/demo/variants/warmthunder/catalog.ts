@@ -256,6 +256,10 @@ export type WtSettings = {
   wallpaperBlur: number;
   stageLabels: boolean;
   dockMagnify: boolean;
+  /** Windows out of focus soften and dim (depth of field). */
+  focusBlur: boolean;
+  /** The introduction builds the desktop up one window at a time. */
+  introReveal: boolean;
 };
 
 export const DEFAULT_SETTINGS: WtSettings = {
@@ -268,6 +272,8 @@ export const DEFAULT_SETTINGS: WtSettings = {
   wallpaperBlur: 19,
   stageLabels: true,
   dockMagnify: true,
+  focusBlur: true,
+  introReveal: true,
 };
 
 /** Bounds for the numeric settings. */

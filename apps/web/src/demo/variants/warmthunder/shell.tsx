@@ -10,10 +10,12 @@
  */
 import { formatLocale, type TranslationKey, t } from '@app/lib/i18n';
 import {
+  createEffect,
   createMemo,
   createSignal,
   For,
   Match,
+  on,
   onCleanup,
   onMount,
   Show,
@@ -47,6 +49,17 @@ import {
   undoChange,
 } from './history';
 import { Icon } from './icons';
+import {
+  advanceIntroRun,
+  frameDepth,
+  type IntroRun,
+  introDelay,
+  introView,
+  readIntroLink,
+  shouldRunIntro,
+  startIntroRun,
+} from './intro';
+import { IntroCard } from './intro-card';
 import { Landscape } from './landscape';
 import {
   COMPACT_MAX_WIDTH,
@@ -128,8 +141,35 @@ function isTyping(target: EventTarget | null): boolean {
 
 export function WarmthunderShell(props: { onExit: () => void }) {
   const storage = browserStorage();
-  const [state, setState] = createStore<WtState>(loadState(storage));
+  const link = readIntroLink(location.search, location.hash);
+  const initial = loadState(storage);
+  // `wt-reveal` and `wt-focus` set the kit's own settings, as a link would.
+  if (link.reveal !== undefined) initial.settings.introReveal = link.reveal;
+  if (link.focusBlur !== undefined) initial.settings.focusBlur = link.focusBlur;
+  if (link.reveal !== undefined || link.focusBlur !== undefined)
+    saveState(storage, initial);
+  const [state, setState] = createStore<WtState>(initial);
   const space = () => state.spaces[state.spaceIndex] ?? state.spaces[0];
+  const [intro, setIntro] = createSignal<IntroRun | undefined>(
+    shouldRunIntro({
+      link,
+      introSeen: initial.introSeen,
+      automated: navigator.webdriver === true,
+    })
+      ? startIntroRun(space())
+      : undefined
+  );
+  /** What the desktop shows: the space, or the introduction's view of it. */
+  const view = () => {
+    const run = intro();
+    return run
+      ? introView(space(), run.steps, run.index, state.settings.introReveal)
+      : space();
+  };
+  const introStep = () => {
+    const run = intro();
+    return run?.steps[run.index];
+  };
 
   const [env, setEnv] = createSignal<LayoutEnv>({
     W: 1200,
@@ -177,12 +217,49 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   const snapshot = (): WtState => structuredClone(unwrap(state));
   const persist = () => saveState(storage, snapshot());
 
+  // --- Introduction ---------------------------------------------------------
+
+  /** Ends the introduction; the arrangement is as it was before. */
+  const finishIntro = () => {
+    if (!intro()) return;
+    setIntro(undefined);
+    if (!state.introSeen) {
+      setState('introSeen', true);
+      persist();
+    }
+  };
+  const advanceIntro = () => {
+    const run = intro();
+    if (!run) return;
+    const next = advanceIntroRun(run);
+    if (next) setIntro(next);
+    else finishIntro();
+  };
+  const startIntro = () => {
+    setOverview(false);
+    setDialog(undefined);
+    setStagePage(0);
+    setIntro(startIntroRun(space()));
+  };
+  // The introduction's clock is the outside system: each step that moves on
+  // by itself schedules the next.
+  createEffect(
+    on(intro, (run) => {
+      const delay = introDelay(run?.steps[run.index]);
+      if (delay === undefined) return;
+      const timer = setTimeout(advanceIntro, delay);
+      onCleanup(() => clearTimeout(timer));
+    })
+  );
+
   /** Every change of arrangement: undoable, logged and saved. */
   const change = (
     title: TranslationKey,
     detail: string,
     mutate: (draft: WtState) => void
   ) => {
+    // Arranging anything takes over from the introduction.
+    finishIntro();
     setStacks(recordChange(stacks(), snapshot()));
     setState(produce(mutate));
     setLog(appendLog(log(), { title: t(title), detail, at: new Date() }));
@@ -190,7 +267,8 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   };
 
   const restore = (next: WtState) => {
-    setState(reconcile(next));
+    // Undo moves windows; it never brings a finished introduction back.
+    setState(reconcile({ ...next, introSeen: state.introSeen }));
     persist();
   };
   const undo = () => {
@@ -219,7 +297,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   const layout = createMemo(() =>
     computeLayout({
       env: env(),
-      space: space(),
+      space: view(),
       overview: overview(),
       gap: state.settings.gap,
       stageLabels: state.settings.stageLabels,
@@ -231,7 +309,9 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   const maximized = () =>
     space().view === 'max' && !overview() && !space().desktop;
   const showsDesktop = () =>
-    !overview() && (space().desktop || shownWindows(space()).length === 0);
+    !intro() &&
+    !overview() &&
+    (space().desktop || shownWindows(space()).length === 0);
 
   /**
    * Live windows to keep loaded, most recently in front first: a live
@@ -288,6 +368,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   const focus = (id: string) => {
     const win = space().windows.find((entry) => entry.id === id);
     if (!win) return;
+    finishIntro();
     const goHome = live.ready[id] ? navigators.get(id) : undefined;
     const wasActive =
       space().active === id &&
@@ -386,7 +467,20 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   };
 
   const toggleOverview = () => {
+    finishIntro();
     setOverview((value) => !value);
+  };
+  const openOverview = () => {
+    finishIntro();
+    setOverview(true);
+  };
+
+  const toggleFocusBlur = () => {
+    const on = !state.settings.focusBlur;
+    updateSettings({ focusBlur: on });
+    notify(
+      on ? t('demoVariants.wtToastFocusOn') : t('demoVariants.wtToastFocusOff')
+    );
   };
 
   const toggleDesktop = () => {
@@ -436,7 +530,9 @@ export function WarmthunderShell(props: { onExit: () => void }) {
 
   const reset = () => {
     change('demoVariants.wtLogReset', '', (draft) => {
-      Object.assign(draft, defaultState());
+      // A reset puts the windows back; the introduction stays seen (Settings
+      // shows it again on request).
+      Object.assign(draft, { ...defaultState(), introSeen: draft.introSeen });
     });
     setOverview(false);
     notify(t('demoVariants.wtToastReset'));
@@ -557,7 +653,33 @@ export function WarmthunderShell(props: { onExit: () => void }) {
       label: () => t('demoVariants.wtCmdOverview'),
       keywords: ['overview', 'übersicht', 'alle', 'all', 'expose'],
       shortcut: 'Alt O',
-      run: () => setOverview(true),
+      run: openOverview,
+    },
+    {
+      id: 'intro',
+      icon: 'info',
+      label: () => t('demoVariants.wtCmdIntro'),
+      keywords: [
+        'intro',
+        'einstieg',
+        'tour',
+        'onboarding',
+        'welcome',
+        'willkommen',
+        'start',
+      ],
+      run: startIntro,
+    },
+    {
+      id: 'focus-blur',
+      icon: 'layers',
+      label: () =>
+        state.settings.focusBlur
+          ? t('demoVariants.wtCmdFocusBlurOff')
+          : t('demoVariants.wtCmdFocusBlurOn'),
+      // Not "focus": that word belongs to the Focus layout.
+      keywords: ['blur', 'unschärfe', 'tiefe', 'depth', 'weich', 'soft'],
+      run: toggleFocusBlur,
     },
     {
       id: 'desktop',
@@ -724,6 +846,11 @@ export function WarmthunderShell(props: { onExit: () => void }) {
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (dialog()) return;
+      if (event.key === 'Escape' && intro()) {
+        event.preventDefault();
+        finishIntro();
+        return;
+      }
       const mod = event.metaKey || event.ctrlKey;
       if (mod && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -912,6 +1039,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
         ref={workspace}
         class="wt-workspace"
         aria-label={t('demoVariants.wtWorkspace')}
+        data-intro={introStep()?.kind}
         data-overview={overview() ? '' : undefined}
         data-max={maximized() ? '' : undefined}
         data-free={
@@ -952,10 +1080,14 @@ export function WarmthunderShell(props: { onExit: () => void }) {
           <For each={space().windows}>
             {(win) => {
               const def = windowDef(win.id);
+              // The dock follows what the desktop shows, so it builds up with
+              // the introduction too.
+              const shown = () =>
+                view().windows.find((entry) => entry.id === win.id) ?? win;
               const dockState = () => {
-                if (win.closed) return 'closed';
-                if (win.minimized) return 'minimized';
-                return space().active === win.id ? 'active' : 'open';
+                if (shown().closed) return 'closed';
+                if (shown().minimized) return 'minimized';
+                return view().active === win.id ? 'active' : 'open';
               };
               return (
                 <Show when={def}>
@@ -1066,7 +1198,12 @@ export function WarmthunderShell(props: { onExit: () => void }) {
                       def={def ?? WINDOW_FALLBACK}
                       target={target() ?? HIDDEN_TARGET}
                       moving={moving()?.id === id ? moving()?.rect : undefined}
-                      mode={space().mode}
+                      mode={view().mode}
+                      depth={frameDepth(
+                        target()?.type ?? 'hidden',
+                        overview(),
+                        state.settings.focusBlur
+                      )}
                       maximized={maximized() && space().active === id}
                       location={live.location[id]}
                       onFocus={() => {
@@ -1088,10 +1225,17 @@ export function WarmthunderShell(props: { onExit: () => void }) {
                               >
                                 <div class="wt-poster-inner">
                                   <Icon name={liveDef().icon} />
+                                  {/* A window beyond the live-frame limit
+                                      waits for a click instead of claiming
+                                      to open forever. */}
                                   <span>
-                                    {t('demoVariants.wtWindowOpening', {
-                                      name: t(liveDef().nameKey),
-                                    })}
+                                    {pooled()
+                                      ? t('demoVariants.wtWindowOpening', {
+                                          name: t(liveDef().nameKey),
+                                        })
+                                      : t('demoVariants.wtWindowResting', {
+                                          name: t(liveDef().nameKey),
+                                        })}
                                   </span>
                                 </div>
                               </div>
@@ -1190,6 +1334,23 @@ export function WarmthunderShell(props: { onExit: () => void }) {
           </div>
         </Show>
 
+        <Show when={intro()} keyed>
+          {(run) => (
+            <IntroCard
+              step={run.steps[run.index] ?? { kind: 'calm' }}
+              index={run.index}
+              total={run.steps.length}
+              space={space().id}
+              onNext={advanceIntro}
+              onSkip={finishIntro}
+              onOtherSpace={() => {
+                finishIntro();
+                setSpace(otherSpace());
+              }}
+            />
+          )}
+        </Show>
+
         <aside class="wt-panel" aria-label={t('demoVariants.wtArrangement')}>
           <div class="wt-info-card">
             <div class="wt-info-glyph">
@@ -1250,7 +1411,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
             <button
               type="button"
               class="wt-stage-action"
-              onClick={() => setOverview(true)}
+              onClick={openOverview}
             >
               <span class="wt-action-icon">
                 <Icon name="grid" />
@@ -1380,6 +1541,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
         onSettings={updateSettings}
         onWallpaper={setWallpaper}
         onReset={reset}
+        onIntro={startIntro}
       />
       <HistoryDialog
         open={dialog() === 'history'}

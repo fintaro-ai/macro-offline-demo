@@ -13073,5 +13073,53 @@ export default {
     wtAgendaAllDay: 'Ganztägig',
     wtAgendaToday: 'Heute',
     wtWriteFailed: 'Macro hat die Änderung nicht übernommen.',
+
+    wtWindowResting: '{{name}} ruht. Zum Öffnen klicken.',
+    wtSectionFocus: 'Fokus',
+    wtFocusKicker: 'FOKUS',
+    wtFocusTitle: 'Tiefe und ein ruhiger Einstieg.',
+    wtFocusBody:
+      'Das vordere Fenster bleibt scharf, die anderen treten zurück. Der Einstieg zeigt jedes Fenster einmal.',
+    wtFocusBlur: 'Fenster außerhalb des Fokus weichzeichnen',
+    wtFocusBlurHint: 'Fenster hinter dem vorderen werden weich und dunkler',
+    wtIntroReveal: 'Schreibtisch Schritt für Schritt aufbauen',
+    wtIntroRevealHint: 'Im Einstieg erscheinen die Fenster nacheinander',
+    wtIntroReplay: 'Einstieg noch einmal zeigen',
+    wtCmdIntro: 'Einstieg zeigen',
+    wtCmdFocusBlurOn: 'Fokus-Unschärfe einschalten',
+    wtCmdFocusBlurOff: 'Fokus-Unschärfe ausschalten',
+    wtToastFocusOn: 'Fokus-Unschärfe an',
+    wtToastFocusOff: 'Fokus-Unschärfe aus',
+    wtIntroLabel: 'Einstieg',
+    wtIntroKicker: 'WILLKOMMEN BEI WARMTHUNDER',
+    wtIntroCalmTitle: 'Ein ruhiger Schreibtisch, Macro darunter.',
+    wtIntroCalmBody:
+      'Ihre Fenster kommen nacheinander. Jedes ist ein Teil von Macro.',
+    wtIntroMail:
+      'Der echte Macro-Posteingang, live im Fenster. Lesen, antworten und ablegen wie in Macro.',
+    wtIntroDocuments:
+      'Alle Dateien und Dokumente in Macro. Was Sie öffnen, bleibt in diesem Fenster.',
+    wtIntroChannels:
+      'Gespräche im Team. Eine Nachricht von hier ist sofort in Macro.',
+    wtIntroTasks:
+      'Alle Ihre Aufgaben, wie Macro sie führt. Ändern Sie eine, folgen alle Fenster.',
+    wtIntroCalendar:
+      'Ihre Woche im Kalender von Macro, mit jedem Termin darin.',
+    wtIntroBoard:
+      'Das eigene Board des Kits über den Aufgaben von Macro. Abgehakt ist es auch in Macro.',
+    wtIntroNotes:
+      'Kurze Notizen, vom Kit geschrieben und als Dokumente in Macro gespeichert.',
+    wtIntroAgenda:
+      'Die nächsten sieben Tage aus dem Kalender von Macro auf einen Blick.',
+    wtIntroSpacesKicker: 'ZWEI ARBEITSRÄUME',
+    wtIntroSpacesTitle: 'Dieselben Daten, zwei Wege.',
+    wtIntroSpacesBodyMacro:
+      'Hier ist jedes Fenster die Macro-App selbst. Der zweite Arbeitsraum zeichnet eigene Ansichten und nutzt Macro als Backend.',
+    wtIntroSpacesBodyBackend:
+      'Hier zeichnet das Kit eigene Ansichten über die API von Macro. Der erste Arbeitsraum zeigt in jedem Fenster die Macro-App selbst.',
+    wtIntroProgress: '{{step}} von {{total}}',
+    wtIntroNext: 'Weiter',
+    wtIntroSkip: 'Überspringen',
+    wtIntroDone: 'Los geht’s',
   },
 } satisfies PartialDictionary;

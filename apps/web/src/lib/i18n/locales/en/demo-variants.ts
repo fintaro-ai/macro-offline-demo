@@ -240,4 +240,50 @@ export default {
   wtAgendaAllDay: 'All day',
   wtAgendaToday: 'Today',
   wtWriteFailed: 'Macro did not take the change.',
+
+  wtWindowResting: '{{name}} is resting. Click to open it.',
+  wtSectionFocus: 'Focus',
+  wtFocusKicker: 'FOCUS',
+  wtFocusTitle: 'Depth and a calm start.',
+  wtFocusBody:
+    'The window in front stays sharp; the others step back. The introduction shows each window once.',
+  wtFocusBlur: 'Blur windows out of focus',
+  wtFocusBlurHint: 'Windows behind the one in front soften and dim',
+  wtIntroReveal: 'Build the desktop step by step',
+  wtIntroRevealHint: 'In the introduction, windows appear one at a time',
+  wtIntroReplay: 'Show the introduction again',
+  wtCmdIntro: 'Show the introduction',
+  wtCmdFocusBlurOn: 'Turn focus blur on',
+  wtCmdFocusBlurOff: 'Turn focus blur off',
+  wtToastFocusOn: 'Focus blur on',
+  wtToastFocusOff: 'Focus blur off',
+  wtIntroLabel: 'Introduction',
+  wtIntroKicker: 'WELCOME TO WARMTHUNDER',
+  wtIntroCalmTitle: 'A calm desk, Macro underneath.',
+  wtIntroCalmBody:
+    'Your windows arrive one at a time. Each one is a part of Macro.',
+  wtIntroMail:
+    'The real Macro inbox, live in a window. Read, reply and file as you do in Macro.',
+  wtIntroDocuments:
+    'Every file and document in Macro. Open one and it stays in this window.',
+  wtIntroChannels:
+    'Team conversations. A message sent here is in Macro at once.',
+  wtIntroTasks:
+    'All your tasks, as Macro lists them. Change one and every window follows.',
+  wtIntroCalendar: 'Your week in Macro’s calendar, with every meeting in it.',
+  wtIntroBoard:
+    'The kit’s own board over Macro’s tasks. Tick one off and Macro has it.',
+  wtIntroNotes:
+    'Quick notes, written by the kit and saved as documents in Macro.',
+  wtIntroAgenda: 'The next seven days from Macro’s calendar, at a glance.',
+  wtIntroSpacesKicker: 'TWO SPACES',
+  wtIntroSpacesTitle: 'The same data, two ways.',
+  wtIntroSpacesBodyMacro:
+    'Here every window is the Macro app itself. The second space draws its own views and uses Macro as the backend.',
+  wtIntroSpacesBodyBackend:
+    'Here the kit draws its own views over Macro’s API. The first space shows the Macro app itself in every window.',
+  wtIntroProgress: '{{step}} of {{total}}',
+  wtIntroNext: 'Next',
+  wtIntroSkip: 'Skip',
+  wtIntroDone: 'Start',
 };

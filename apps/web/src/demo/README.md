@@ -643,7 +643,9 @@ gate check (`agent/e2e/gate.ts`) asserts. The route is registered in
   answered by the same handlers.
 
 `variants/warmthunder/` is the first kit; its README explains the two ways to
-build on Macro and how to add another variant.
+build on Macro and how to add another variant. It opens with an introduction
+the first time and blurs windows out of focus; its own link parameters
+(`wt-intro`, `wt-reveal`, `wt-focus`) and settings are in that README.
 
 ## Live agent
 

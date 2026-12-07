@@ -93,11 +93,12 @@ function DialogTop(props: {
   );
 }
 
-type SettingsSection = 'appearance' | 'motion' | 'windows' | 'about';
+type SettingsSection = 'appearance' | 'motion' | 'focus' | 'windows' | 'about';
 
 const SECTIONS: { id: SettingsSection; icon: IconName }[] = [
   { id: 'appearance', icon: 'sun' },
   { id: 'motion', icon: 'motion' },
+  { id: 'focus', icon: 'layers' },
   { id: 'windows', icon: 'window' },
   { id: 'about', icon: 'info' },
 ];
@@ -105,6 +106,7 @@ const SECTIONS: { id: SettingsSection; icon: IconName }[] = [
 function sectionLabel(id: SettingsSection): string {
   if (id === 'appearance') return t('demoVariants.wtSectionAppearance');
   if (id === 'motion') return t('demoVariants.wtSectionMotion');
+  if (id === 'focus') return t('demoVariants.wtSectionFocus');
   if (id === 'windows') return t('demoVariants.wtSectionWindows');
   return t('demoVariants.wtSectionAbout');
 }
@@ -181,6 +183,8 @@ export type SettingsDialogProps = {
   onSettings: (patch: Partial<WtSettings>) => void;
   onWallpaper: (id: WtWallpaperId) => void;
   onReset: () => void;
+  /** Closes the settings and runs the introduction again. */
+  onIntro: () => void;
 };
 
 export function SettingsDialog(props: SettingsDialogProps) {
@@ -321,6 +325,35 @@ export function SettingsDialog(props: SettingsDialogProps) {
                 }
               />
             </div>
+          </Show>
+          <Show when={section() === 'focus'}>
+            <p class="wt-kicker">{t('demoVariants.wtFocusKicker')}</p>
+            <h2>{t('demoVariants.wtFocusTitle')}</h2>
+            <p class="wt-description">{t('demoVariants.wtFocusBody')}</p>
+            <div class="wt-group">
+              <Toggle
+                label={t('demoVariants.wtFocusBlur')}
+                hint={t('demoVariants.wtFocusBlurHint')}
+                checked={props.settings.focusBlur}
+                onChange={(focusBlur) => props.onSettings({ focusBlur })}
+              />
+              <Toggle
+                label={t('demoVariants.wtIntroReveal')}
+                hint={t('demoVariants.wtIntroRevealHint')}
+                checked={props.settings.introReveal}
+                onChange={(introReveal) => props.onSettings({ introReveal })}
+              />
+            </div>
+            <div class="wt-section-title" />
+            <button
+              type="button"
+              class="wt-button"
+              data-wt-intro-replay
+              onClick={() => props.onIntro()}
+            >
+              <Icon name="info" />
+              {t('demoVariants.wtIntroReplay')}
+            </button>
           </Show>
           <Show when={section() === 'windows'}>
             <p class="wt-kicker">{t('demoVariants.wtWindowsKicker')}</p>
