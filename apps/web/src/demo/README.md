@@ -1277,6 +1277,31 @@ tools-only phone participants below. Every number is a fictional 555 number.
   router goes back by a count of entries that is only right for one
   document.
 
+## HTML artifacts (`handlers/documents-editors/generate/artifacts/`)
+
+- Agents → Artifacts (phone: Settings → Artifacts) is the original page; it
+  lists every HTML document (`fileType` html/htm, no mail attachments). The
+  Drive seeds five (`seed/storage-drive-projects/catalog.ts`, keys
+  `artefakt-*`, in their department folders): sales pipeline, support KPIs,
+  project portfolio status, 12-month cash flow plan and an ROI calculator.
+  A row opens in the original Code block, which renders HTML in its sandboxed
+  `srcdoc` frame (Code/Render toggle for the source).
+- Each page is generated per locale (`registerAssetGenerator`) and is
+  self-contained: inline CSS, plain ES5 script and inline SVG charts, no
+  external URL, font, image or request, so it renders offline under the demo
+  CSP. The frame gets no app theme, so pages follow `prefers-color-scheme`.
+  Numbers and dates use `Intl` with `de-DE`/`en-US`; dates are relative to
+  today. Data matches the world (CRM companies, people, projects, the Drive's
+  pipeline export and ticket statistics). Charts have hover tooltips and
+  tables; filters, sliders and inputs work in the frame.
+- `enable-html-code-mode` stays off (Feature flags), as in production; if a
+  build turns it on, `GET /agent-harness/documents/:id/build` answers
+  `{ status: 'plain' }`, so the preview still shows the stored page.
+- `generate/artifacts/artifacts.test.ts` checks that every page is
+  self-contained, runs its script in a DOM in DE and EN (tiles, charts,
+  filters, inputs), and that the Artifacts query lists exactly these
+  documents with their bytes and a plain build.
+
 ## Contracts (`handlers/contracts/`)
 
 - The in-page contracts service: the workspace, packets, field placement,

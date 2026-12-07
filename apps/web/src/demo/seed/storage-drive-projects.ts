@@ -29,8 +29,11 @@ import {
 } from './storage-drive-projects/favorites';
 import type { DemoSeedContext } from './registry';
 
-/** 2: favorites come from one list (`storage-drive-projects/favorites.ts`). */
-export const DRIVE_SEED_VERSION = 2;
+/**
+ * 2: favorites come from one list (`storage-drive-projects/favorites.ts`).
+ * 3: five HTML artifacts (dashboards) for Agents > Artifacts.
+ */
+export const DRIVE_SEED_VERSION = 3;
 
 export function driveFolderId(ctx: Pick<DemoSeedContext, 'ids'>, key: string) {
   return ctx.ids.uuid(`drive-folder:${key}`);

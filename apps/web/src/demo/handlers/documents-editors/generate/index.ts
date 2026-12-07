@@ -4,6 +4,7 @@
  */
 import type { DemoLocale } from '../../../store/types';
 import { registerAssetGenerator } from '../files/assets';
+import './artifacts';
 
 function textBlob(text: string, type: string): Blob {
   return new Blob([text], { type });
