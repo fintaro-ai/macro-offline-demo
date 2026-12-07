@@ -1043,7 +1043,7 @@ export default {
     notificationsTopic: 'benachrichtigung*|neuigkeiten|was ist neu',
     notificationsHints: 'zeig*|ungelesen*|verpasst',
     shortcutsTopic:
-      'tastenkürzel|tastenkombination*|tastenbefehl*|tastaturkürzel|kürzel|tastatur',
+      'tastenkürzel*|tastenkombination*|tastenbefehl*|tastaturkürzel*|kürzel*|tastatur',
     shortcutsHints: 'zeig*|erklär*|vorführ*',
     practiceWish: 'üb*|lern*|abfrag*|du bist dran|selbst',
   },
