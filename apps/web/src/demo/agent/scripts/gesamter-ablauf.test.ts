@@ -9,9 +9,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadDemoDomains } from '../../handlers';
 import { bookingsTable } from '../../handlers/calendar-contacts-crm/scheduling/model';
+import { catalogMarkdown } from '../../handlers/documents-editors/content';
 import { emailTables } from '../../handlers/email/model';
 import { tasksTable } from '../../handlers/tasks-projects-databases/tasks';
 import { loadDemoSeeds, seedWorld } from '../../seed';
+import { DEMO_COMPANIES } from '../../seed/world';
 import { setDemoStore } from '../../store/current';
 import { loadHooks } from '../../store/hooks';
 import { DemoStore } from '../../store/store';
@@ -20,7 +22,9 @@ import { type AgentPersona, FINTARO_PERSONA } from '../persona/persona';
 import { documentNamed } from './dokument-steps';
 import {
   bookAsProspect,
+  OFFER_TEMPLATE_KEY,
   offerFromTemplate,
+  offerTemplate,
   PROCESS_BOOKING_ID,
   PROCESS_COMPANY,
   PROCESS_CONFIRMATION_ID,
@@ -29,6 +33,7 @@ import {
 } from './gesamter-ablauf';
 import { AGENT_CHAPTERS, chaptersFor } from './index';
 import { findCompanyByKey } from './mail-steps';
+import { shareableDocuments } from './share-steps';
 
 const store = new DemoStore('de');
 
@@ -146,11 +151,27 @@ describe('what the chapter does outside the screens', () => {
     expect(bookingsTable(store).list()).toHaveLength(count);
   });
 
+  it('starts from a neutral template that names no customer', async () => {
+    const template = offerTemplate(context());
+    expect(template?.name).toBe('Vorlage Angebot');
+    for (const locale of ['de', 'en'] as const) {
+      const markdown = await catalogMarkdown(OFFER_TEMPLATE_KEY, locale);
+      expect(markdown).toBeTruthy();
+      for (const company of DEMO_COMPANIES) {
+        expect(markdown).not.toContain(company.name.split(' ')[0]);
+      }
+    }
+  });
+
   it('copies the offer template once, under the customer’s name', async () => {
     const name = 'Angebot Bäckerei Steinbauer GmbH';
     expect(documentNamed(context(), name)).toBeUndefined();
+    const before = new Set(shareableDocuments(context()).map((row) => row.id));
     const first = await offerFromTemplate(context(), name);
     expect(first?.name).toBe(name);
+    expect(before.has(first?.id ?? '')).toBe(false);
+    // The template itself stays as it was.
+    expect(offerTemplate(context())?.name).toBe('Vorlage Angebot');
     const again = await offerFromTemplate(context(), name);
     expect(again?.id).toBe(first?.id);
   });

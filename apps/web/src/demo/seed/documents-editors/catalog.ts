@@ -18,11 +18,7 @@ const MANAGEMENT = ['Geschäftsführung', 'Management', 'Leadership'];
 const MARKETING = ['Marketing'];
 const PEOPLE = ['People', 'People & Recruiting', 'HR', 'Personal'];
 const FINANCE = ['Finanzen', 'Finance', 'Buchhaltung'];
-const SUCCESS = [
-  'Customer Success & Support',
-  'Customer Success',
-  'Support',
-];
+const SUCCESS = ['Customer Success & Support', 'Customer Success', 'Support'];
 const COMPLIANCE = ['ISO 27001', 'Compliance', 'Datenschutz', 'Recht', 'Legal'];
 
 export const DEMO_DOC_SPECS: readonly DemoDocSpec[] = [
@@ -225,7 +221,10 @@ export const DEMO_DOC_SPECS: readonly DemoDocSpec[] = [
       },
       {
         key: 'donautal-sla',
-        phrase: { de: 'Reaktionszeit von 4 Stunden', en: 'response time of 4 hours' },
+        phrase: {
+          de: 'Reaktionszeit von 4 Stunden',
+          en: 'response time of 4 hours',
+        },
         author: 'tobias',
         text: {
           de: 'Für Prio-1-Störungen schaffen wir 4 Stunden nur mit Rufbereitschaft am Wochenende. Das sollten wir separat bepreisen.',
@@ -234,6 +233,18 @@ export const DEMO_DOC_SPECS: readonly DemoDocSpec[] = [
         hoursAgo: 8,
       },
     ],
+  },
+  {
+    // The sales team's neutral offer template: a new offer starts as its
+    // copy (agent chapter "gesamter-ablauf").
+    key: 'angebot-vorlage',
+    fileType: 'md',
+    name: { de: 'Vorlage Angebot', en: 'Offer template' },
+    owner: 'sophie',
+    folder: SALES,
+    createdDaysAgo: 58,
+    updatedHoursAgo: 21 * 24,
+    history: [{ person: 'sophie', hoursAgo: 58 * 24 }],
   },
   {
     key: 'jour-fixe',
@@ -496,7 +507,10 @@ export const DEMO_DOC_SPECS: readonly DemoDocSpec[] = [
   {
     key: 'brand-guidelines',
     fileType: 'md',
-    name: { de: 'Brand-Guidelines (Kurzfassung)', en: 'Brand guidelines (short)' },
+    name: {
+      de: 'Brand-Guidelines (Kurzfassung)',
+      en: 'Brand guidelines (short)',
+    },
     owner: 'katharina',
     folder: MARKETING,
     createdDaysAgo: 150,
@@ -562,7 +576,10 @@ export const DEMO_DOC_SPECS: readonly DemoDocSpec[] = [
     key: 'skill-protokoll',
     fileType: 'md',
     subType: 'skill',
-    name: { de: 'Besprechungsprotokoll erstellen', en: 'Write meeting minutes' },
+    name: {
+      de: 'Besprechungsprotokoll erstellen',
+      en: 'Write meeting minutes',
+    },
     owner: 'lena',
     folder: MANAGEMENT,
     createdDaysAgo: 38,
@@ -622,7 +639,10 @@ export const DEMO_DOC_SPECS: readonly DemoDocSpec[] = [
   {
     key: 'investor-update-q4',
     fileType: 'pptx',
-    name: { de: 'Investor-Update Q4 2026.pptx', en: 'Investor Update Q4 2026.pptx' },
+    name: {
+      de: 'Investor-Update Q4 2026.pptx',
+      en: 'Investor Update Q4 2026.pptx',
+    },
     owner: 'lena',
     folder: MANAGEMENT,
     createdDaysAgo: 6,
@@ -653,7 +673,6 @@ export const DEMO_DOC_SPECS: readonly DemoDocSpec[] = [
     updatedHoursAgo: 8 * 24,
     viewedHoursAgo: 6 * 24,
   },
-
 ];
 
 /** The spec for a document key. */

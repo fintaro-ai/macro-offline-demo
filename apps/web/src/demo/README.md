@@ -922,7 +922,10 @@ entry point must do the same or check `DEMO_TOOLS`.
   customer (Bäckerei Steinbauer) through the whole process: the prospect
   books Lena's intro call on the public booking route (confirmation, CRM
   contact, follow-up task), the house AI thanks her by mail, copies the
-  offer template (`POST /dss/documents/:id/copy`), adds a line, shares it
+  sales team's neutral offer template „Vorlage Angebot“ / "Offer template"
+  (seed key `angebot-vorlage`, no customer in it; `POST
+  /dss/documents/:id/copy`), adds the customer's line under „Ihr Angebot“,
+  shares it
   with the sales channel and mails it; the customer answers and asks for
   the contract (`handlers/email/scripted.ts`); the AI sends the seeded order
   form from Contracts, the customer signs on her own

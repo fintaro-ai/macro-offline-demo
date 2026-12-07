@@ -14,14 +14,14 @@ import {
 } from '../handlers/documents-editors/model';
 import type { DemoWorld } from '../store/types';
 import { DEMO_DOC_SPECS } from './documents-editors/catalog';
+import { seedPdfAnnotations } from './documents-editors/pdf-annotations';
 import {
   buildCommentRows,
-  DOC_KEYS_KV,
   type DemoDocExtras,
   type DemoDocFile,
+  DOC_KEYS_KV,
   FILE_CONTENT_TYPES,
 } from './documents-editors/rows';
-import { seedPdfAnnotations } from './documents-editors/pdf-annotations';
 import { registerSeed } from './registry';
 import { DEMO_PEOPLE } from './world';
 
@@ -184,5 +184,6 @@ registerSeed(
     world.kv[DOC_KEYS_KV] = keys;
     seedPdfAnnotations(world, ctx);
   },
-  { order: 150, version: 1 }
+  // 2: the sales team's offer template (`angebot-vorlage`).
+  { order: 150, version: 2 }
 );

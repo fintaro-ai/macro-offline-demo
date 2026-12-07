@@ -19,6 +19,7 @@ import { bookingsTable } from '../../handlers/calendar-contacts-crm/scheduling/m
 import { packetsTable } from '../../handlers/contracts/model';
 import { offerAnswerLine } from '../../handlers/email/scripted';
 import { handleDemoRequest } from '../../runtime/router';
+import { DOC_KEYS_KV } from '../../seed/documents-editors/rows';
 import type { DemoCompanyRow } from '../../seed/world';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
@@ -92,8 +93,12 @@ const GUEST_TIME_ZONE = 'Europe/Vienna';
 /** How many days ahead the guest looks for a free slot. */
 const LOOK_AHEAD_DAYS = 14;
 
-/** The offer the sales team works from, as either world names it. */
-const TEMPLATE = /^(Angebot|Proposal) Donautal Logistik – /;
+/**
+ * The sales team's neutral offer template (`seed/documents-editors/catalog.ts`):
+ * no customer and no deal figures, it ends on "Ihr Angebot" / "Your offer",
+ * under which the copy gets the customer's line.
+ */
+export const OFFER_TEMPLATE_KEY = 'angebot-vorlage';
 /** The channel the offer is shared with, as either world names it. */
 const SALES_CHANNEL = { de: 'vertrieb', en: 'sales' };
 
@@ -169,6 +174,18 @@ export async function bookAsProspect(
   return false;
 }
 
+/** The team's offer template, unless a visitor deleted it. */
+export function offerTemplate(
+  context: ScriptContext
+): { id: string; name: string } | undefined {
+  const keys = context.store.world.kv[DOC_KEYS_KV] as
+    | Record<string, string>
+    | undefined;
+  const id = keys?.[OFFER_TEMPLATE_KEY];
+  if (!id) return undefined;
+  return shareableDocuments(context).find((row) => row.id === id);
+}
+
 /**
  * The offer for the customer: a copy of the team's template under its own
  * name, made once per world (a replay finds it by its name). Returns the
@@ -180,9 +197,7 @@ export async function offerFromTemplate(
 ): Promise<{ id: string; name: string } | undefined> {
   const existing = documentNamed(context, name);
   if (existing) return existing;
-  const template = shareableDocuments(context).find((row) =>
-    TEMPLATE.test(row.name)
-  );
+  const template = offerTemplate(context);
   if (!template) return undefined;
   const copied = await demoJson<{
     data?: { documentMetadata?: { documentId?: string; id?: string } };
