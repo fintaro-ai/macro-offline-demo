@@ -6,8 +6,11 @@
  * keyboard needs a hardware keyboard.
  */
 
-import { anyDesktopSnapshot } from '../../handlers/ai-agents-routines-search/agents/screen-registry';
-import { teamAgentsTable } from '../../handlers/auth/computers-model';
+import { desktopSnapshot } from '../../handlers/ai-agents-routines-search/agents/screen-registry';
+import {
+  harnessesTable,
+  teamAgentsTable,
+} from '../../handlers/auth/computers-model';
 import { directMessageChannelId } from '../../handlers/channels-calls-notifications/channels';
 import { viewerId } from '../../handlers/channels-calls-notifications/model';
 import {
@@ -58,6 +61,22 @@ function hiredAgent(screen: Pick<CallContext, 'store'>): string | undefined {
   return teamAgentsTable(screen.store)
     .list((row) => !row.removed && row.agent.name === AGENT_NAME)
     .at(0)?.agent.userId;
+}
+
+/**
+ * The note field on the hired agent's own desktop. Read by harness, because
+ * another agent's screen (the seeded teammate's) can be open too.
+ */
+export function typedNote(
+  screen: Pick<CallContext, 'store'>
+): string | undefined {
+  const agent = hiredAgent(screen);
+  const harness = agent
+    ? harnessesTable(screen.store)
+        .list((row) => row.team_agent_user_id === agent)
+        .at(0)
+    : undefined;
+  return harness ? desktopSnapshot(harness.id)?.fields.note : undefined;
 }
 
 function openMembers(context: ScriptContext): AgentStep[] {
@@ -174,8 +193,8 @@ function build(context: ScriptContext): AgentScene[] {
       click(stage, { label: 'click into the note field' }),
       type(desktopText),
       assert({
-        check: () =>
-          anyDesktopSnapshot()?.fields.note?.includes(desktopText) ||
+        check: (screen) =>
+          typedNote(screen)?.includes(desktopText) ||
           'the typed text is not in the note field',
         message: 'the typed text reached the agent’s desktop',
         timeoutMs: 10_000,

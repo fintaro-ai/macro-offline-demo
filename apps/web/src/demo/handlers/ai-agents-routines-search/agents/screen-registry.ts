@@ -27,9 +27,3 @@ export function desktopSnapshot(
 ): DesktopSnapshot | undefined {
   return SNAPSHOTS.get(harnessId)?.();
 }
-
-/** Any open desktop (the chapter does not know the hired agent's harness id). */
-export function anyDesktopSnapshot(): DesktopSnapshot | undefined {
-  const [first] = SNAPSHOTS.values();
-  return first?.();
-}
