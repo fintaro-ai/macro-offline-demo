@@ -5,7 +5,10 @@
  * a press matches here exactly when the app would match it. Pure: no DOM,
  * no timers (the caller passes the clock).
  */
-import { EVENT_MODIFIER_KEYS } from '@core/hotkey/constants';
+import {
+  EVENT_MODIFIER_KEYS,
+  shiftPunctuationMap,
+} from '@core/hotkey/constants';
 import { normalizeEventKeyPress } from '@core/hotkey/utils';
 
 const MODIFIER_ORDER = ['ctrl', 'opt', 'shift', 'cmd'] as const;
@@ -38,6 +41,23 @@ export function hotkeyOf(input: KeyInput, mac: boolean): string | undefined {
   return [...modifiers, key].join('+');
 }
 
+/**
+ * The hotkey a press means when the keyboard layout needed Shift only to type
+ * its character, or undefined when Shift was the person's own choice. On a
+ * German layout `/` is Shift+7 and `;` is Shift+comma: the event says key `/`
+ * with Shift held, which the hotkey root spells `shift+/` (the shortcut list,
+ * not the search). A US layout's shifted punctuation (`?` for `/`) and an
+ * upper-case letter keep their Shift: those are the registry's own spelling.
+ */
+export function layoutAlias(input: KeyInput, mac: boolean): string | undefined {
+  if (!input.shiftKey) return undefined;
+  const key = input.key;
+  if (key.length !== 1 || key.trim() === '') return undefined;
+  if (key.toLowerCase() !== key.toUpperCase()) return undefined;
+  if (key in shiftPunctuationMap) return undefined;
+  return hotkeyOf({ ...input, shiftKey: false }, mac);
+}
+
 /** Waiting longer than this between two presses starts the sequence over (the app's "g" leader waits as long). */
 export const SEQUENCE_TIMEOUT_MS = 2000;
 
@@ -63,14 +83,19 @@ export function createSequenceMatcher(
 ): SequenceMatcher {
   let index = 0;
   let last = 0;
+  const timedOut = (now: number) => index > 0 && now - last > timeoutMs;
 
   return {
     feed: (hotkey, now) => {
-      if (index > 0 && now - last > timeoutMs) index = 0;
+      if (timedOut(now)) index = 0;
       last = now;
       if (expected[index] !== hotkey) {
-        index = 0;
-        return 'wrong';
+        // The first key again starts the sequence over: "g", "g", "h" ends
+        // on the "h" (the practice takes the app out of its leader scope
+        // first, so the app reads the second "g" as a new leader too).
+        const restart = index > 0 && expected[0] === hotkey;
+        index = restart ? 1 : 0;
+        return restart ? 'progress' : 'wrong';
       }
       index += 1;
       if (index < expected.length) return 'progress';

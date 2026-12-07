@@ -3,6 +3,7 @@ import {
   createSequenceMatcher,
   hotkeyOf,
   type KeyInput,
+  layoutAlias,
   SEQUENCE_TIMEOUT_MS,
 } from './matcher';
 
@@ -64,6 +65,47 @@ describe('the hotkey of a key press', () => {
   });
 });
 
+describe('a key a layout needs Shift for', () => {
+  it('reads a German slash (Shift+7) as the slash', () => {
+    const slash = press('/', { code: 'Digit7', shiftKey: true });
+    // The app spells it with the Shift, which is the shortcut list's key.
+    expect(hotkeyOf(slash, false)).toBe('shift+/');
+    expect(layoutAlias(slash, false)).toBe('/');
+    expect(layoutAlias(slash, true)).toBe('/');
+  });
+
+  it('reads a German semicolon (Shift+comma) with Control as cmd+;', () => {
+    const settings = press(';', {
+      code: 'Comma',
+      shiftKey: true,
+      ctrlKey: true,
+    });
+    expect(hotkeyOf(settings, false)).toBe('shift+cmd+;');
+    expect(layoutAlias(settings, false)).toBe('cmd+;');
+    const mac = press(';', { code: 'Comma', shiftKey: true, metaKey: true });
+    expect(layoutAlias(mac, true)).toBe('cmd+;');
+  });
+
+  it('keeps the Shift of a US question mark and of a capital letter', () => {
+    expect(
+      layoutAlias(press('?', { code: 'Slash', shiftKey: true }), false)
+    ).toBeUndefined();
+    expect(
+      layoutAlias(press('?', { code: 'Minus', shiftKey: true }), false)
+    ).toBeUndefined();
+    expect(layoutAlias(press('G', { shiftKey: true }), false)).toBeUndefined();
+    expect(layoutAlias(press('Ä', { shiftKey: true }), false)).toBeUndefined();
+  });
+
+  it('reads nothing without Shift, for Shift+Space or a named key', () => {
+    expect(layoutAlias(press('/', { code: 'Slash' }), false)).toBeUndefined();
+    expect(layoutAlias(press(' ', { shiftKey: true }), false)).toBeUndefined();
+    expect(
+      layoutAlias(press('Escape', { shiftKey: true }), false)
+    ).toBeUndefined();
+  });
+});
+
 describe('a sequence matcher', () => {
   it('matches a single key at once', () => {
     const matcher = createSequenceMatcher(['cmd+k']);
@@ -93,6 +135,21 @@ describe('a sequence matcher', () => {
     // The first key counts again as the start of the sequence.
     expect(matcher.feed('g', 200)).toBe('progress');
     expect(matcher.feed('h', 300)).toBe('match');
+  });
+
+  it('starts over at the first key pressed again', () => {
+    const matcher = createSequenceMatcher(['g', 'h']);
+    matcher.feed('g', 0);
+    expect(matcher.feed('g', 100)).toBe('progress');
+    expect(matcher.matched()).toBe(1);
+    expect(matcher.feed('h', 200)).toBe('match');
+  });
+
+  it('follows g, x, g, h to the end', () => {
+    const matcher = createSequenceMatcher(['g', 'h']);
+    expect(
+      ['g', 'x', 'g', 'h'].map((key, index) => matcher.feed(key, index * 100))
+    ).toEqual(['progress', 'wrong', 'progress', 'match']);
   });
 
   it('starts over when the second key comes too late', () => {

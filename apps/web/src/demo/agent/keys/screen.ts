@@ -54,17 +54,32 @@ export function showNavigation(): void {
     ?.click();
 }
 
+/** A second pane shows in the route as `/home/~/home`. */
+export const SPLIT_MARK = '/~/';
+
+/** Closes a second pane the show opened with its shortcut, keeping the first. */
+export function closeSecondPane(): void {
+  if (!location.hash.includes(SPLIT_MARK)) return;
+  const manager = globalSplitManager();
+  const splits = manager?.splits() ?? [];
+  const last = splits.at(-1);
+  if (manager && last && splits.length > 1) manager.removeSplit(last.id);
+}
+
 /** The hash route on screen without its query, `/home`. */
 export function currentRoute(): string {
   return location.hash.replace(/^#/, '').split('?')[0] || '/';
 }
 
-/** The screen every shortcut starts from. */
-export async function tidyScreen(): Promise<void> {
+/**
+ * The screen every shortcut starts from: the home view, or `route` for a
+ * shortcut whose result would not show from there ("go home").
+ */
+export async function tidyScreen(route = '/home'): Promise<void> {
   clearFocus();
   await closeLayers();
   showNavigation();
-  if (currentRoute() !== '/home') location.hash = '#/home';
+  if (currentRoute() !== route) location.hash = `#${route}`;
   await wait(SETTLE_WAIT_MS);
   clearFocus();
 }

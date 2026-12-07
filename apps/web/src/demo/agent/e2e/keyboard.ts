@@ -2,9 +2,9 @@
  * End-to-end check of "Du bist dran": the practice runs in the real page and
  * the keys are pressed with Playwright's keyboard (trusted events, like a
  * person's). One session covers a wrong press, the hint after two, a right
- * press with its real result on screen, a skip, a two-key sequence, the
- * summary and its progress kept locally. A phone has no keyboard: the practice
- * refuses there.
+ * press with its real result on screen, a German keyboard's slash (Shift+7),
+ * a two-key sequence with a quick retry, skips, the summary and its progress
+ * kept locally. A phone has no keyboard: the practice refuses there.
  */
 import type { Page } from 'playwright';
 import type { DemoViewport } from '../../scripts/smoke';
@@ -80,6 +80,49 @@ async function press(page: Page, keys: string): Promise<void> {
   await page.waitForTimeout(150);
 }
 
+/** The hash route on screen, without its query. */
+function routeOf(page: Page): Promise<string> {
+  return page.evaluate(
+    () => location.hash.replace(/^#/, '').split('?')[0] ?? ''
+  );
+}
+
+/**
+ * A slash typed on a German keyboard: Shift+7, which the browser reports as
+ * key "/" with Shift held. Playwright's keyboard has a US layout, so the
+ * press goes through the DevTools protocol (trusted, like a person's).
+ */
+async function pressGermanSlash(page: Page): Promise<void> {
+  const cdp = await page.context().newCDPSession(page);
+  const key = {
+    key: '/',
+    code: 'Digit7',
+    windowsVirtualKeyCode: 55,
+    modifiers: 8,
+  };
+  await cdp.send('Input.dispatchKeyEvent', {
+    type: 'rawKeyDown',
+    key: 'Shift',
+    code: 'ShiftLeft',
+    windowsVirtualKeyCode: 16,
+    modifiers: 8,
+  });
+  await cdp.send('Input.dispatchKeyEvent', {
+    type: 'keyDown',
+    text: '/',
+    ...key,
+  });
+  await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
+  await cdp.send('Input.dispatchKeyEvent', {
+    type: 'keyUp',
+    key: 'Shift',
+    code: 'ShiftLeft',
+    windowsVirtualKeyCode: 16,
+  });
+  await cdp.detach();
+  await page.waitForTimeout(150);
+}
+
 /** The step the check is at, to say where a wait ran out. */
 let stage = 'start';
 
@@ -127,9 +170,15 @@ async function desktop(page: Page): Promise<string | undefined> {
     return 'the next lesson started with the command menu still open';
   }
 
-  stage = 'skip';
-  // Skip gives the lesson up.
-  await page.locator('[data-demo-keys-skip]').click();
+  stage = 'german slash';
+  // A German keyboard types "/" with Shift: it counts, and the search opens.
+  await pressGermanSlash(page);
+  await waitVisible(page, '[data-demo-keys-feedback="right"]');
+  await page.waitForFunction(
+    () => location.hash.startsWith('#/search'),
+    undefined,
+    { timeout: WAIT_MS }
+  );
   await waitForLesson(page, 'create');
 
   stage = 'single key';
@@ -140,6 +189,9 @@ async function desktop(page: Page): Promise<string | undefined> {
   await waitForLesson(page, 'go-home');
 
   stage = 'sequence';
+  // "Go home" starts away from home, so its result shows.
+  const start = await routeOf(page);
+  if (!start.startsWith('/tasks')) return `go home starts on ${start}`;
   // A sequence: the first key waits for the second, a wrong one starts over.
   await press(page, 'g');
   await waitVisible(page, '[data-demo-keys-feedback="partial"]');
@@ -149,10 +201,15 @@ async function desktop(page: Page): Promise<string | undefined> {
   await waitVisible(page, '[data-demo-keys-feedback="wrong"]');
   if ((await stateOf(page))?.matched !== 0)
     return 'a wrong key kept the sequence';
-  await page.waitForTimeout(2300);
+  // A quick retry: the app left its "go to" scope with the wrong key.
   await press(page, 'g');
   await press(page, 'h');
   await waitVisible(page, '[data-demo-keys-feedback="right"]');
+  await page.waitForFunction(
+    () => location.hash.startsWith('#/home'),
+    undefined,
+    { timeout: WAIT_MS }
+  );
 
   stage = 'skip the rest';
   // Skip the rest: the summary counts what happened.
@@ -182,10 +239,10 @@ async function desktop(page: Page): Promise<string | undefined> {
     | undefined;
   if (!summary) return 'no summary at the end';
   if (summary.total !== total) return `the summary counts ${summary.total}`;
-  if (summary.correct !== 3) return `${summary.correct} right, expected 3`;
-  if (summary.firstTry !== 1)
-    return `${summary.firstTry} at the first press, expected 1`;
-  if (summary.skipped !== total - 3) return `${summary.skipped} skipped`;
+  if (summary.correct !== 4) return `${summary.correct} right, expected 4`;
+  if (summary.firstTry !== 2)
+    return `${summary.firstTry} at the first press, expected 2`;
+  if (summary.skipped !== total - 4) return `${summary.skipped} skipped`;
 
   stage = 'progress kept';
   // Only what was right at the first press is kept, and only in this browser.
@@ -193,7 +250,7 @@ async function desktop(page: Page): Promise<string | undefined> {
     (key) => localStorage.getItem(key),
     PROGRESS_KEY
   );
-  if (!kept || JSON.parse(kept).known?.join() !== 'create') {
+  if (!kept || JSON.parse(kept).known?.join() !== 'search,create') {
     return `the progress kept is ${kept}`;
   }
 

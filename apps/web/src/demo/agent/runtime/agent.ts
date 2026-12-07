@@ -48,6 +48,8 @@ import {
   say,
 } from '../core/script';
 import { clearMarks, resetCues } from '../fx/cues';
+import { endPractice, practiceState } from '../keys/practice';
+import { restoreAfterShow } from '../keys/steps';
 import type { KeyboardTestApi } from '../keys/test-hook';
 import type { FintaroTestApi } from '../lessons/test-hook';
 import { type AgentPersona, FINTARO_PERSONA } from '../persona/persona';
@@ -356,6 +358,9 @@ export function createLiveAgent(options: {
     if (script.scenes.length === 0) {
       return { status: 'failed', outcomes: [], error: 'nothing to play' };
     }
+    // The practice holds the person's keys back and tidies the page between
+    // its lessons: it would fight the run, so a run ends it.
+    if (practiceState.active) await endPractice();
 
     const context = scriptContext();
     const pointer = context.touch ? 'touch' : 'mouse';
@@ -408,6 +413,9 @@ export function createLiveAgent(options: {
     const result = await running;
     unwatch();
 
+    // A keyboard show cut off half-way leaves no hidden navigation, second
+    // pane or open menu behind.
+    if (result.status !== 'done') restoreAfterShow();
     if (result.status === 'failed') {
       const failedScene = script.scenes[current.snapshot().sceneIndex];
       stage.say(t('demo.agentFailed', { step: failedScene?.title ?? '' }));

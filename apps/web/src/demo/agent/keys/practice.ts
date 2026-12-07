@@ -10,12 +10,15 @@
  * One practice per page, like the agent's effects (`../fx/cues.ts`): the
  * agent's commands, the panel, the bar and the test hook all share it.
  */
+import { GO_TO_COMMAND_SCOPE } from '@app/constants/hotkeys';
+import { activeScope, clearPressedKeys } from '@core/hotkey/state';
+import { activateClosestDOMScope } from '@core/hotkey/utils';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { createStore } from 'solid-js/store';
 import { isAgentKey } from '../../agent-keys';
 import { detach } from '../../runtime/timing';
-import { createSequenceMatcher, hotkeyOf } from './matcher';
-import { isMacPlatform } from './press';
+import { createSequenceMatcher, hotkeyOf, layoutAlias } from './matcher';
+import { isMacPlatform, pressHotkey } from './press';
 import { REGISTRY_LOOKUP } from './registry';
 import { isOwnUi, tidyScreen } from './screen';
 import {
@@ -146,13 +149,25 @@ function clearTimers(): void {
 }
 
 /**
+ * Where a lesson starts when the home view would hide its result: "go home"
+ * from the home view changes nothing on screen.
+ */
+const START_ROUTES: Readonly<Record<string, string>> = { 'go-home': '/tasks' };
+
+/** The route the lesson asked for next starts from. */
+export function startRouteOf(session: Session | undefined): string {
+  const item = session ? currentItem(session) : undefined;
+  return (item && START_ROUTES[item.id]) ?? '/home';
+}
+
+/**
  * The screen every lesson starts from (`screen.ts`). No press counts while it
  * is being tidied.
  */
-export async function resetScreen(): Promise<void> {
+export async function resetScreen(route?: string): Promise<void> {
   setState('settling', true);
   try {
-    await tidyScreen();
+    await tidyScreen(route);
   } finally {
     setState('settling', false);
   }
@@ -163,11 +178,28 @@ function isOwnKey(event: KeyboardEvent): boolean {
   return !event.isTrusted || isAgentKey(event);
 }
 
-/** The bar's keys (Tab to a button, Enter, Space) keep working for the keyboard. */
-function isBarNavigation(event: KeyboardEvent): boolean {
-  if (!(event.target instanceof Element) || !isOwnUi(event.target))
-    return false;
+/**
+ * Keys meant for the practice's or the agent's own UI: Tab, Enter and Space
+ * on the bar, and anything typed into a field of the agent (a request).
+ */
+function isOwnUiKey(event: KeyboardEvent): boolean {
+  const target = event.target;
+  if (!(target instanceof HTMLElement) || !isOwnUi(target)) return false;
+  if (target.isContentEditable || target.matches('input, textarea, select'))
+    return true;
   return ['Tab', 'Enter', ' '].includes(event.key);
+}
+
+/**
+ * Takes the app out of the "go to" scope its leader key ("g") opened, the
+ * way the app leaves it itself (`go-to-leader.ts`). The practice holds a
+ * wrong second key back, so the app would otherwise wait there for two
+ * seconds and read the next try's "g" as the end of the first.
+ */
+function leaveLeaderScope(): void {
+  if (activeScope() !== GO_TO_COMMAND_SCOPE) return;
+  clearPressedKeys();
+  activateClosestDOMScope();
 }
 
 function holdBack(event: KeyboardEvent): void {
@@ -180,6 +212,8 @@ function finishIfOver(): void {
   if (!session || session.phase !== 'finished') return;
   const progress = updateProgress(state.progress, session);
   saveProgress(progress);
+  // The summary asks for nothing: the person's keys reach the app again.
+  unlisten();
   setState({ summary: summarize(session), progress, matched: 0 });
 }
 
@@ -199,23 +233,34 @@ function enterLesson(next: Session): void {
 /** Resets the screen, then asks for the next lesson (or ends the session). */
 async function moveOn(from: Session, token: number): Promise<void> {
   const next = advance(from);
-  if (next.phase !== 'finished') await resetScreen();
+  if (next.phase !== 'finished') await resetScreen(startRouteOf(next));
   if (token !== generation || !state.active) return;
   enterLesson(next);
   if (next.phase === 'finished') await resetScreen();
 }
 
-function onKeyDown(event: KeyboardEvent): void {
+/** What one key press asks of the practice; exported for the tests. */
+export function handlePracticeKey(event: KeyboardEvent): void {
   if (!state.active || !state.session || isOwnKey(event)) return;
-  if (event.repeat || isBarNavigation(event)) return;
+  if (event.repeat || isOwnUiKey(event)) return;
+  // The summary asks for nothing.
+  if (state.session.phase === 'finished') return;
   if (state.settling) {
     holdBack(event);
     return;
   }
 
-  const hotkey = hotkeyOf(event, isMacPlatform());
+  const mac = isMacPlatform();
+  const typed = hotkeyOf(event, mac);
   // A modifier on its own is no answer, and the app has nothing to do with it.
-  if (hotkey === undefined) return;
+  if (typed === undefined) return;
+
+  // Escape closes what is open, as in the app; it is no answer and no mistake.
+  if (typed === 'escape') {
+    matcher.reset();
+    setState('matched', 0);
+    return;
+  }
 
   const session = state.session;
   if (session.phase !== 'asking') {
@@ -224,8 +269,27 @@ function onKeyDown(event: KeyboardEvent): void {
     return;
   }
 
+  // A layout that needs Shift for a key's character (`/` is Shift+7 on a
+  // German keyboard) typed that key: the Shift is the layout's, not the
+  // person's. The app would read it with the Shift (`shift+/`, which it
+  // leaves alone unless the key is a real `?`), so a right one is replayed.
+  const alias = layoutAlias(event, mac);
+  const hotkey = alias ?? typed;
+
+  const before = matcher.matched();
   const feed = matcher.feed(hotkey, event.timeStamp);
   setState('matched', matcher.matched());
+  // A sequence broken off half-way: the app leaves its leader scope too, so
+  // a new first key starts it over there as well.
+  if (before > 0 && (feed === 'wrong' || matcher.matched() === 1)) {
+    leaveLeaderScope();
+  }
+
+  if (feed !== 'wrong' && alias !== undefined) {
+    // The app gets the key that was asked for, as the agent presses keys.
+    holdBack(event);
+    pressHotkey(hotkey);
+  }
 
   if (feed === 'progress') return;
   if (feed === 'match') {
@@ -242,6 +306,7 @@ function onKeyDown(event: KeyboardEvent): void {
   }
 
   holdBack(event);
+  // Named as the key cap reads: `/` on a German keyboard, not `?`.
   const wrong = markWrong(session, hotkey);
   setState({ session: wrong, wrongShown: true, matched: 0 });
   clearTimeout(wrongTimer);
@@ -251,13 +316,13 @@ function onKeyDown(event: KeyboardEvent): void {
 function listen(): void {
   if (listening) return;
   // Capture on the window: wrong keys are held back before any app handler.
-  window.addEventListener('keydown', onKeyDown, true);
+  window.addEventListener('keydown', handlePracticeKey, true);
   listening = true;
 }
 
 function unlisten(): void {
   if (!listening) return;
-  window.removeEventListener('keydown', onKeyDown, true);
+  window.removeEventListener('keydown', handlePracticeKey, true);
   listening = false;
 }
 
@@ -267,7 +332,8 @@ export async function startPractice(
 ): Promise<PracticeStart> {
   if (isTouchDevice()) return 'touch';
 
-  stopPractice();
+  // The screen is tidied below; a practice running is only ended.
+  halt();
   generation += 1;
   const token = generation;
   const progress = loadProgress();
@@ -285,8 +351,14 @@ export async function startPractice(
     progress,
     options.all ?? false
   );
+  const session = startSession(ids);
+  const route = startRouteOf(session);
+  if (route !== '/home') {
+    await resetScreen(route);
+    if (token !== generation) return 'started';
+  }
   listen();
-  enterLesson(startSession(ids));
+  enterLesson(session);
   return 'started';
 }
 
@@ -301,7 +373,8 @@ export function skipLesson(): void {
   // `skip` already moved on: show the next lesson from a clean screen.
   detach(
     (async () => {
-      if (skipped.phase !== 'finished') await resetScreen();
+      if (skipped.phase !== 'finished')
+        await resetScreen(startRouteOf(skipped));
       if (token !== generation || !state.active) return;
       enterLesson(skipped);
       if (skipped.phase === 'finished') await resetScreen();
@@ -315,15 +388,28 @@ export function toggleHint(): void {
   setState('hintRequested', (requested) => !requested);
 }
 
-/** Ends the practice (a finished one included) and leaves the screen tidy. */
-export function stopPractice(): void {
+/** Ends the practice at once; returns whether one was running. */
+function halt(): boolean {
   const wasActive = state.active;
   generation += 1;
   clearTimers();
   unlisten();
   matcher = createSequenceMatcher([]);
   setState({ ...emptyState(state.progress), progress: state.progress });
-  if (wasActive) detach(resetScreen(), 'the keyboard practice');
+  return wasActive;
+}
+
+/**
+ * Ends the practice (a finished one included) and resolves once the screen
+ * is tidy, so whatever comes next (an agent run) starts from it.
+ */
+export async function endPractice(): Promise<void> {
+  if (halt()) await resetScreen();
+}
+
+/** Ends the practice and leaves the screen tidy (the bar's Stop). */
+export function stopPractice(): void {
+  detach(endPractice(), 'the keyboard practice');
 }
 
 /** The practice again, over every lesson. */

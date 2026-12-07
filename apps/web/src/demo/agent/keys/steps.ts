@@ -19,9 +19,17 @@ import {
 } from '../core/script';
 import { hideKeys, pressKeysCue, showKeys } from '../fx/cues';
 import { openLayer } from '../runtime/driver';
+import { pressKey } from '../runtime/events';
 import { pressHotkey } from './press';
 import { REGISTRY_LOOKUP } from './registry';
-import { clearFocus, closeLayers, showNavigation, wait } from './screen';
+import {
+  clearFocus,
+  closeLayers,
+  closeSecondPane,
+  SPLIT_MARK,
+  showNavigation,
+  wait,
+} from './screen';
 import { type KeyLesson, lessonAvailable } from './shortcuts';
 
 /** How long a key stays down in the cue, and the gap between two presses of a sequence. */
@@ -44,15 +52,41 @@ export function shownLessons(): { pressed: string[]; explained: string[] } {
   return { pressed: [...shown.pressed], explained: [...shown.explained] };
 }
 
+/**
+ * What a show stopped half-way may have left: `pressed` once the agent
+ * pressed a key of the app, `inLesson` while a lesson's keys are shown (its
+ * result, a menu or a dialog, may still be open).
+ */
+const showState = { pressed: false, inLesson: false };
+
 /** Starts a show with an empty log. */
 export function resetShownLessons(): AgentStep {
   return call(
     () => {
       shown.pressed = [];
       shown.explained = [];
+      showState.pressed = false;
+      showState.inLesson = false;
     },
     { label: 'start the shortcut log' }
   );
+}
+
+/**
+ * Puts the page back after a show that was stopped or failed half-way: the
+ * navigation shown again, a second pane closed and, when a lesson was cut
+ * off, its menu or dialog closed. A show that ran to its end leaves the page
+ * tidy itself, and a page the show never pressed a key on is left alone.
+ * Synchronous, so a run started right after it cannot interleave.
+ */
+export function restoreAfterShow(): void {
+  if (!showState.pressed) return;
+  const inLesson = showState.inLesson;
+  showState.pressed = false;
+  showState.inLesson = false;
+  showNavigation();
+  closeSecondPane();
+  if (inLesson && openLayer()) pressKey('Escape');
 }
 
 /** What shows that a lesson's shortcut did its work. */
@@ -77,9 +111,6 @@ const LAYER_OUTCOME: Outcome = {
 
 /** Lessons whose result is a view that is not the start page. */
 const LEAVES_HOME = new Set(['search', 'settings']);
-
-/** A second pane shows in the route as `/home/~/home`. */
-const SPLIT_MARK = '/~/';
 
 /** The result of each lesson, as the real app shows it. */
 export const OUTCOMES: Readonly<Record<string, Outcome>> = {
@@ -132,6 +163,7 @@ export function pressLessonSteps(lesson: KeyLesson): AgentStep[] {
   return lesson.keys.map((key, index) =>
     call(
       async () => {
+        showState.pressed = true;
         if (index === 0) shown.pressed.push(lesson.id);
         else await wait(SEQUENCE_GAP_MS);
         pressKeysCue(index);
@@ -152,6 +184,7 @@ export function showKeysStep(
   return call(
     () => {
       shown.explained.push(lesson.id);
+      showState.inLesson = true;
       showKeys(lesson.keys, context.t(lesson.promptKey));
     },
     { label: `show the keys of ${lesson.id}` }
@@ -159,7 +192,13 @@ export function showKeysStep(
 }
 
 export function hideKeysStep(): AgentStep {
-  return call(() => hideKeys(), { label: 'hide the keys' });
+  return call(
+    () => {
+      showState.inLesson = false;
+      hideKeys();
+    },
+    { label: 'hide the keys' }
+  );
 }
 
 /** The navigation shown again, after `cmd+.` hid it. */
@@ -181,8 +220,11 @@ export type LessonOptions = {
 /**
  * One shortcut, start to end: keys shown, said, pressed, the result checked
  * and held for a moment. A phone shows and explains the keys only. On a
- * desktop a shortcut the app does not hold in this view is left out whole,
- * so the show never presses a key that does nothing.
+ * desktop a shortcut the app's registry no longer holds is left out whole,
+ * so the show never presses a key that does nothing. Whether it is held is
+ * read once, as the lesson starts: a registration that comes or goes while
+ * it runs (the go-to links register again as flags load) never cuts it in
+ * half.
  */
 export function lessonSteps(
   context: ScriptContext,
@@ -220,8 +262,19 @@ export function lessonSteps(
     // The search and the settings are views of their own: back to the start.
     ...(LEAVES_HOME.has(lesson.id) ? [navigate('/home')] : []),
   ];
-  return steps.map((step) => ({
+  let available: boolean | undefined;
+  const read = () => lessonAvailable(lesson, REGISTRY_LOOKUP);
+  return steps.map((step, index) => ({
     ...step,
-    when: () => lessonAvailable(lesson, REGISTRY_LOOKUP),
+    when:
+      index === 0
+        ? () => {
+            available = read();
+            return available;
+          }
+        : () => {
+            available ??= read();
+            return available;
+          },
   }));
 }

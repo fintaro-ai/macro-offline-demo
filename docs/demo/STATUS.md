@@ -350,6 +350,8 @@ Wo es in der Oberfläche liegt:
 | Verträge / Verträge | Offline unterschriebenes Paket (Chip 'OFFLINE') | sichtbar (Standard) | Verträge > Alle Pakete > Zeile 7 | Desktop DE | Zeile zeigt 'Unterschrieben' mit Chip 'OFFLINE' aber '0 von 2' Unterzeichnende; offen, ob das so gewollt ist. |
 
 ## kaputt (2)
+| KI & Agent / Tastenkürzel | Üben „Du bist dran“ auf deutscher Tastatur: `/` (Umschalt+7) öffnet die Suche, Strg/⌘+Umschalt+Komma die Einstellungen, eine falsche zweite Taste nach „g“ lässt sofort einen neuen Versuch zu, Escape zählt nicht, „Gehe zu Start“ beginnt in Aufgaben | nur mit ?demo-tools | Live-Agent > „Shortcuts üben“ oder Panel > Tastatur > Starten | ungeprüft | Unit-Tests (`agent/keys/practice.test.ts`, `matcher.test.ts`); die Agent-e2e `--keyboard` sendet Umschalt+7 über das DevTools-Protokoll, ein Lauf im Browser steht aus. In der App selbst (wie in main) öffnet `/` auf deutscher Tastatur die Suche nicht (Known gaps im Demo-README). |
+| App / Aufgaben | Aufgaben-Tastenkürzel: Status, Priorität, Zuständige (Strg/⌘+Umschalt+S/P/A), erledigt (e), Gehe zu Aufgaben (g, t) | sichtbar (Standard) | Aufgaben > Zeile wählen > Tastenkürzel | ungeprüft | Speichern beantworten die Demo-Handler (`properties-graphql.ts`); keine Demo-e2e drückt diese Tasten. Ob Chrome unter Windows Strg+Umschalt+A selbst nimmt, ist offen. |
 
 | Bereich | Funktion | Erreichbar | Weg | Geprüft auf | Lücke |
 |---|---|---|---|---|---|

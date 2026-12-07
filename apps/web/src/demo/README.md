@@ -880,8 +880,10 @@ entry point must do the same or check `DEMO_TOOLS`.
   (`cmd` is Control away from a Mac, as in the app). Desktop tabs
   (`shift+cmd+w`) exist only in the macOS app and are left out. Each lesson
   names its registry token, and `lessonAvailable` reads the live registry
-  (`keys/registry.ts`): a key the app dropped, moved or does not offer in the
-  current view is left out of the show and the practice, never shown.
+  (`keys/registry.ts`, every scope): a key the app dropped or moved is left
+  out of the show and the practice, never shown. The show reads it once per
+  lesson, so a registration that comes or goes mid-lesson never cuts one in
+  half.
   - **Show** (chapter `tastatur`, request "Tastenkürzel zeigen" / "Show
     keyboard shortcuts"): per shortcut the agent clears the page, shows the
     keys large in the app's `Hotkey` style (`fx/keys-view.tsx`, a `keys` cue,
@@ -889,20 +891,33 @@ entry point must do the same or check `DEMO_TOOLS`.
     says what they do, presses them as real `KeyboardEvent`s on the focused
     element (`keys/press.ts`), checks the result in the app (a dialog, the
     route, the navigation, a second pane) and holds it for a moment. Three
-    scenes: find and create, move around, arrange the view.
+    scenes: find and create, move around, arrange the view. A show stopped
+    or failed half-way puts the page back (`restoreAfterShow`: navigation
+    shown, a second pane closed, a cut-off lesson's menu closed); a show
+    paused or taken over is left as it is, since it may resume.
   - **Practice "Du bist dran"** (request "Shortcuts üben" / "Practise
     shortcuts", or the panel's Keyboard section): the bar at the window's
     lower edge names a shortcut and waits for the person's own key press
     (`keys/practice.ts`, a window capture listener). A right press goes
     through to the app, so its real result shows ("Right!"), then the page is
-    reset (layers closed, focus off fields, navigation shown, home view) and
+    reset (layers closed, focus off fields, navigation shown, home view;
+    Tasks for "go home", whose result would not show from home) and
     the next shortcut comes; a wrong press is held back (nothing happens in
     the app) and named in the feedback, the answer shows after two wrong
     presses or with Hint; Skip gives a shortcut up; the bar shows x/y and
     ends with a summary (right, first try, skipped, what to retry) and
     "Practise again". A sequence (`g`, then `h`) waits two seconds like the
-    app's own leader key. Layout-dependent keys (`\`, `cmd+escape`) are only
-    shown, never asked for. Progress (`known` lessons) is kept only in
+    app's own leader key; a wrong second key also takes the app out of its
+    "go to" scope, and the first key pressed again starts over in both, so a
+    quick retry works. A key a layout types with Shift (`/` is Shift+7 and
+    `;` Shift+comma on a German keyboard, which the app reads as `shift+/`
+    and `shift+cmd+;`) counts as that key (`layoutAlias`), not as the
+    shortcut list; when it is the one asked for, the practice gives it to
+    the app as an agent key, so the real command runs. Escape is no
+    answer: it reaches the app and is not counted. Keys typed into the
+    agent's own fields reach them, and the summary hands the keyboard back.
+    Any agent run ends the practice first. Layout-dependent keys (`\`,
+    `cmd+escape`) are only shown, never asked for. Progress (`known` lessons) is kept only in
     localStorage `macro-demo:keyboard-practice`; nothing is tracked or sent.
   - **Phones and tablets** have no hardware keyboard: the practice is not
     offered (`touch: false`, the panel's button is disabled with a hint,
@@ -1047,7 +1062,9 @@ page. `--locale=fr` (any other interface language) opens the English world,
 asks the agent to switch to that language, checks the interface is in it, and
 runs only the chapters, `--commands` and `--gate`. `--interface` uses the panel and the controls by hand; `--keyboard`
 plays the practice with Playwright's keyboard (wrong press, hint, right press
-with its real result, skip, a two-key sequence, summary, progress kept; a phone
+with its real result, a German keyboard's Shift+7 slash sent through the
+DevTools protocol, a two-key sequence retried at once from Tasks to home,
+skips, summary, progress kept; a phone
 must refuse it, `e2e/keyboard.ts`); `--gate` opens a
 page without `?demo-tools` and fails when it finds the hook, the layer, the
 practice bar or an entry point, or when a scripted key press opens anything
@@ -1534,6 +1551,14 @@ walks through it (desktop only).
   not production's PostHog values, so flagged features can show that
   production has off. Changing the language between German and any other
   reloads the page once (macro main switches in place), because the content
+- Shortcuts on a keyboard layout that types `/` or `;` with Shift (German,
+  French): in the app, as in production, Shift+7 (`/`) does not open the
+  search and Control/Command+Shift+comma (`cmd+;`) does not open the
+  settings, because the hotkey root reads the Shift; `#` (its own key on a
+  German keyboard) does not delete, since the registry holds `shift+3`. The
+  keyboard practice counts and replays those keys (Live agent, Keyboard
+  shortcuts); the app itself is left as in main.
+
   of the other locale's world comes with it. A link to another site shows a
   toast that it cannot open offline, where macro main would open it. Under this worktree's dev server one Inter font file
   under the shared `node_modules` is refused (403, outside Vite's allowed
