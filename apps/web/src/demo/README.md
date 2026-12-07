@@ -468,6 +468,8 @@ everything else.
 | --- | --- |
 | `macro-demo:settings` | What the demo shows: `{ v: 1, hidden, preset?, origin, kit? }` (`settings/choice.ts`). Kept by starts and locale switches, cleared by `?demo-reset` and „Demo-Daten zurücksetzen“. |
 | `macro-demo:settings-sets` | The presenter's saved sets `{ id, name, hidden }[]`; kept by resets. |
+| `macro-demo:live-agent-backend` | The live agent's model backend `{ backend: 'scripted' \| 'chrome' \| 'anthropic', claudeModel }` (`agent/backend/choice.ts`); no secret in it. Kept by resets. |
+| `macro-demo:live-agent-key` | The presenter's Claude API key, only under this key (`agent/backend/key.ts`): never in links, worlds, settings, exports, `window.__MACRO_DEMO__` or logs, sent only in the `x-api-key` header to `api.anthropic.com`. Removed with **Remove** or a full reset (`?demo-reset`, „Demo-Daten zurücksetzen“); a language switch keeps it. |
 | `macro-demo:keyboard-practice` | The keyboard practice's progress `{ v: 1, known: string[] }`: the lessons pressed right at the first press (`agent/keys/practice.ts`). Only in this browser; nothing else of the practice is stored or sent. |
 | `macro-demo:brand-light-default` | Set while the stored theme mode `light` was the branded demo's choice, not the visitor's (`studio/engine/brand-defaults.ts`). |
 | `sessionStorage['macro-demo:settings-reopen']` | Set before a reload a switch asked for, so the demo controls open again. |
@@ -481,8 +483,6 @@ incompatibly without bumping `version` (`runtime/api.ts`).
 | --- | --- |
 | `version` | `1` |
 | `ready`, `isReady` | Store loaded and every domain registered. |
-| `macro-demo:live-agent-backend` | The live agent's model backend `{ backend: 'scripted' \| 'chrome' \| 'anthropic', claudeModel }` (`agent/backend/choice.ts`); no secret in it. Kept by resets. |
-| `macro-demo:live-agent-key` | The presenter's Claude API key, only under this key (`agent/backend/key.ts`): never in links, worlds, settings, exports, `window.__MACRO_DEMO__` or logs, sent only in the `x-api-key` header to `api.anthropic.com`. Removed with **Remove** or a full reset (`?demo-reset`, „Demo-Daten zurücksetzen“); a language switch keeps it. |
 | `store`, `locale`, `session` | The loaded world, its locale (`de`/`en`), `{ signedIn, userId }`. |
 | `unhandled`, `clearUnhandled()` | Recorded gaps: `{ kind, method, key, example, count, detail? }`. |
 | `activity()`, `idle(quietMs?, timeoutMs?)` | Demo requests in flight / answered; resolves `true` once quiet. |
