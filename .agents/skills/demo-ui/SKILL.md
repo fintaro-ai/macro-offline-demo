@@ -131,8 +131,17 @@ its route).
   text in the `demoVariants` namespace (DE and EN), inline SVG only, no request
   that leaves the page, a compact phone layout, and no third-party names or
   marks in the interface.
-- Load app frames one at a time and recover one that stays blank: two app
-  copies loading at once get requests refused and a frame can stay empty.
+- Load a live frame with `?demo-chrome=none` (`demoFrameChromeless`): Macro
+  then draws no sidebar, rail or dock inside it, and `variants/frame-nav.tsx`
+  reports the sidebar's modules and presses them for the variant. Drive the
+  app only through the messages in `variants/frame-messages.ts`, never by
+  reaching into the frame's DOM; keep the core guards (`Layout.tsx`,
+  `SplitLayout.tsx`) inert outside a framed page with that parameter.
+- Lift a frame's poster on `VARIANT_PAINTED`, and treat `FRAME_READY`
+  (`variants/frame-readiness.ts`) as settled. Load app frames one at a time and
+  recover one that stays blank: two app copies loading at once get requests
+  refused and a frame can stay empty. The booking simulator keeps its own
+  readiness rule (`booking/frame-ready.ts`).
 - Never let a frame move in the DOM: moving an iframe reloads it. Give each
   window a fixed wrapper element instead of a keyed list whose order changes,
   and treat a frame's `pagehide` as not ready.

@@ -2,28 +2,47 @@
  * A live window's content: the real Macro app at the window's route, in a
  * same-origin frame (`variants/frame-env.ts` prepares that document). The
  * frame keeps the boot parameters of the page around it out, carries
- * `?demo-variant-frame=warmthunder` so it joins the variant bridge, and
- * `?demo-frame=phone` on phone layouts so it takes the phone layout.
+ * `?demo-variant-frame=warmthunder` so it joins the variant bridge,
+ * `?demo-chrome=none` so it draws no sidebar, rail or dock of its own
+ * (Warmthunder draws the navigation; `variants/frame-nav.tsx` reports and
+ * drives the app's), and `?demo-frame=phone` on phone layouts so it takes
+ * the phone layout.
  *
  * Before the frame starts, the page writes its world to storage
- * (`store.flush()`), so the frame loads what this page shows. The frame says
- * when it has loaded (`FRAME_READY`) and reports the route it shows
- * (`VARIANT_LOCATION`); both are taken only from this frame's window.
+ * (`store.flush()`), so the frame loads what this page shows. The frame
+ * says when its first view has drawn (`VARIANT_PAINTED`) and when it has
+ * settled (`FRAME_READY`); it reports the route it shows
+ * (`VARIANT_LOCATION`), its modules (`VARIANT_NAV`) and the page keys
+ * pressed inside it (`VARIANT_KEY`). All are taken only from this frame's
+ * window. The span `warmthunder.frame_boot` runs from the address set to
+ * the frame's ready, with an event (and `frame.painted_ms`) at its first
+ * paint.
  */
+import { fireAndForget } from '@core/util/fireAndForget';
+import { Telemetry } from '@macro-inc/observability';
 import { onCleanup, onMount } from 'solid-js';
 import { FRAME_READY, ownOrigin } from '../../booking/frame-ready';
-import { FRAME_PARAM } from '../../mode';
+import { CHROME_PARAM, FRAME_PARAM } from '../../mode';
 import { getDemoStore } from '../../store/current';
 import { DEMO_CLEAN_PARAM } from '../../ui/visibility';
 import { VARIANT_FRAME_PARAM } from '../frame-env';
-import { VARIANT_LOCATION, VARIANT_ROUTE } from '../frame-messages';
+import {
+  asKeyMessage,
+  asNavMessage,
+  VARIANT_LOCATION,
+  VARIANT_PAINTED,
+  type VariantKey,
+  type VariantNavMessage,
+} from '../frame-messages';
 
 /**
- * A frame that never says it is ready shows itself after this long; one
- * still blank by then (its files were refused, see `booking/frame-ready.ts`)
- * loads once more first.
+ * A frame that has drawn nothing by now (its files were refused, see
+ * `booking/frame-ready.ts`) loads once more.
  */
-const READY_LIMIT_MS = 45_000;
+const PAINT_LIMIT_MS = 12_000;
+
+/** A frame that never says it is ready shows itself after this long. */
+const READY_LIMIT_MS = 20_000;
 
 /** Whether a frame still shows nothing: no text in its document. */
 function frameIsBlank(frame: HTMLIFrameElement | undefined): boolean {
@@ -39,21 +58,31 @@ export function liveFrameUrl(route: string, phone: boolean): string {
   url.search = '';
   url.searchParams.set(VARIANT_FRAME_PARAM, 'warmthunder');
   url.searchParams.set(DEMO_CLEAN_PARAM, '1');
+  url.searchParams.set(CHROME_PARAM, 'none');
   if (phone) url.searchParams.set(FRAME_PARAM, 'phone');
   return `${url.href}#${route}`;
 }
+
+/** Sends a message to the frame's window, same origin. */
+export type FramePost = (message: object) => void;
 
 export type LiveFrameProps = {
   name: string;
   route: string;
   phone: boolean;
   ready: boolean;
+  /** The first view has drawn: the poster may go. */
+  onPainted?: () => void;
   onReady: () => void;
   /** The frame's document went away (it loads again): it is not ready now. */
   onReload: () => void;
   onLocation: (path: string) => void;
-  /** Receives a function that opens a route inside the frame. */
-  navigator?: (open: (path: string) => void) => void;
+  /** The modules the frame's app lists, the one shown and their unread. */
+  onNav?: (nav: VariantNavMessage) => void;
+  /** A page key pressed while the frame had focus. */
+  onKey?: (key: VariantKey) => void;
+  /** Receives a function that posts a message to the frame. */
+  connect?: (post: FramePost) => void;
 };
 
 export function LiveFrame(props: LiveFrameProps) {
@@ -62,6 +91,14 @@ export function LiveFrame(props: LiveFrameProps) {
   onMount(() => {
     let disposed = false;
     let reloaded = false;
+    let painted = false;
+    let boot: ReturnType<typeof Telemetry.span> | undefined;
+    let bootStart = 0;
+    const endBoot = (outcome: string) => {
+      boot?.setAttr('frame.outcome', outcome);
+      boot?.end();
+      boot = undefined;
+    };
     // A ready document that goes (the frame was moved in the page, or loads
     // again) takes its readiness with it, so the poster shows and the next
     // frame waits until this one is back. Keyed by document: the frame's
@@ -72,63 +109,101 @@ export function LiveFrame(props: LiveFrameProps) {
       watched.add(view.document);
       view.addEventListener('pagehide', () => {
         if (disposed) return;
+        painted = false;
         props.onReload();
-        reloaded = false;
-        clearTimeout(limit);
-        limit = setTimeout(onLimit, READY_LIMIT_MS);
+        armLimits();
       });
     };
     const onMessage = (event: MessageEvent) => {
       if (!frame || event.source !== frame.contentWindow) return;
       const data = event.data as { type?: unknown; path?: unknown } | null;
-      if (data?.type === FRAME_READY) {
+      if (data?.type === VARIANT_PAINTED) {
+        painted = true;
+        clearTimeout(paintLimit);
         if (frame.contentWindow) watchDocument(frame.contentWindow);
-        props.onReady();
-      }
-      if (data?.type === VARIANT_LOCATION && typeof data.path === 'string')
-        props.onLocation(data.path);
-    };
-    window.addEventListener('message', onMessage);
-    const onLimit = () => {
-      if (!props.ready && !reloaded && frameIsBlank(frame)) {
-        reloaded = true;
-        console.warn('[demo] Warmthunder frame stayed blank, loading again', {
-          route: props.route,
-        });
-        frame?.contentWindow?.location.reload();
-        limit = setTimeout(onLimit, READY_LIMIT_MS);
+        boot?.event('frame.painted');
+        boot?.setAttr(
+          'frame.painted_ms',
+          Math.round(performance.now() - bootStart)
+        );
+        props.onPainted?.();
         return;
       }
+      if (data?.type === FRAME_READY) {
+        if (frame.contentWindow) watchDocument(frame.contentWindow);
+        clearTimeout(readyLimit);
+        endBoot(painted ? 'ready' : 'ready_unpainted');
+        props.onReady();
+        return;
+      }
+      if (data?.type === VARIANT_LOCATION && typeof data.path === 'string') {
+        props.onLocation(data.path);
+        return;
+      }
+      const nav = asNavMessage(event.data);
+      if (nav) {
+        props.onNav?.(nav);
+        return;
+      }
+      const key = asKeyMessage(event.data);
+      if (key) props.onKey?.(key);
+    };
+    window.addEventListener('message', onMessage);
+
+    const onPaintLimit = () => {
+      if (painted || reloaded || !frameIsBlank(frame)) return;
+      reloaded = true;
+      console.warn('[demo] Warmthunder frame stayed blank, loading again', {
+        route: props.route,
+      });
+      boot?.event('frame.reload');
+      frame?.contentWindow?.location.reload();
+    };
+    const onReadyLimit = () => {
+      if (props.ready) return;
+      endBoot('limit');
       props.onReady();
     };
-    let limit = setTimeout(onLimit, READY_LIMIT_MS);
+    let paintLimit: ReturnType<typeof setTimeout> | undefined;
+    let readyLimit: ReturnType<typeof setTimeout> | undefined;
+    const armLimits = () => {
+      clearTimeout(paintLimit);
+      clearTimeout(readyLimit);
+      paintLimit = setTimeout(onPaintLimit, PAINT_LIMIT_MS);
+      readyLimit = setTimeout(onReadyLimit, READY_LIMIT_MS);
+    };
     onCleanup(() => {
       disposed = true;
       window.removeEventListener('message', onMessage);
-      clearTimeout(limit);
+      clearTimeout(paintLimit);
+      clearTimeout(readyLimit);
+      endBoot('gone');
     });
 
-    props.navigator?.((path) => {
-      frame?.contentWindow?.postMessage(
-        { type: VARIANT_ROUTE, path },
-        ownOrigin()
-      );
+    props.connect?.((message) => {
+      frame?.contentWindow?.postMessage(message, ownOrigin());
     });
 
-    const src = liveFrameUrl(props.route, props.phone);
-    startFrame(src).catch((error: unknown) =>
-      console.error('[demo] Warmthunder frame could not start', error)
+    /** Sets the address once the world is on disk, never earlier. */
+    const startFrame = async (src: string) => {
+      try {
+        await getDemoStore().flush();
+      } finally {
+        if (frame && !disposed) {
+          boot = Telemetry.span('warmthunder.frame_boot');
+          boot.setAttr('frame.route', props.route);
+          boot.setAttr('frame.phone', props.phone);
+          bootStart = performance.now();
+          armLimits();
+          frame.src = src;
+        }
+      }
+    };
+    fireAndForget(
+      startFrame(liveFrameUrl(props.route, props.phone)),
+      'warmthunder.frame_start'
     );
   });
-
-  /** Sets the address once the world is on disk, never earlier. */
-  const startFrame = async (src: string) => {
-    try {
-      await getDemoStore().flush();
-    } finally {
-      if (frame) frame.src = src;
-    }
-  };
 
   return (
     <iframe

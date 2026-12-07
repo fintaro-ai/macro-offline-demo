@@ -22,14 +22,13 @@ import {
   Switch,
 } from 'solid-js';
 import { createStore, produce, reconcile, unwrap } from 'solid-js/store';
-import { whenSimulatorPageLoaded } from '../../booking/frame-ready';
 import { readFocusMode } from '../../focus/mode';
-import { detach } from '../../runtime/timing';
 import { demoRouteShown } from '../../settings/access';
 import { getDemoStore } from '../../store/current';
 import BrandMark from '../../studio/engine/brand-mark';
 import { useBrandStudio } from '../../studio/engine/store';
 import { startVariantBridge } from '../frame-env';
+import { VARIANT_ROUTE } from '../frame-messages';
 import { AssistantCard, AssistantChip, assistantLabel } from './assistant';
 import { brandStyle, warmthunderAssistant, warmthunderBrand } from './brand';
 import {
@@ -82,7 +81,7 @@ import {
   splitBox,
   toFraction,
 } from './layout';
-import { LiveFrame } from './live-frame';
+import { type FramePost, LiveFrame } from './live-frame';
 import { NativeView } from './native-views';
 import { shownProcessSteps, type WtProcessStep } from './process';
 import {
@@ -205,13 +204,14 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   const [commandWidth, setCommandWidth] = createSignal(440);
   const [now, setNow] = createSignal(new Date());
   const [systemDark, setSystemDark] = createSignal(prefersDark());
-  const [pageLoaded, setPageLoaded] = createSignal(false);
   const [live, setLive] = createStore<{
     /** Frames on the page, loaded or not. */
     started: Record<string, boolean>;
+    /** The frame's first view has drawn: its poster goes. */
+    painted: Record<string, boolean>;
     ready: Record<string, boolean>;
     location: Record<string, string>;
-  }>({ started: {}, ready: {}, location: {} });
+  }>({ started: {}, painted: {}, ready: {}, location: {} });
   const [command, setCommand] = createSignal('');
   const navigators = new Map<string, (path: string) => void>();
   /** Routes asked of a live window before its frame was ready. */
@@ -364,7 +364,6 @@ export function WarmthunderShell(props: { onExit: () => void }) {
    * loading when the other space's front window wants to start.
    */
   const mayStart = (id: string) => {
-    if (!pageLoaded()) return false;
     if (live.ready[id]) return true;
     const loading = livePool().some(
       (other) => other !== id && live.started[other] && !live.ready[other]
@@ -904,16 +903,9 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   let dock: HTMLElement | undefined;
   let commandBar: HTMLDivElement | undefined;
 
-  /** Frames start once this page's own files have arrived. */
-  const waitForPage = async () => {
-    await whenSimulatorPageLoaded();
-    setPageLoaded(true);
-  };
-
   onMount(() => {
     const bridge = startVariantBridge(getDemoStore());
     const stopListening = bridge.onApplied(bumpRevision);
-    detach(waitForPage(), 'Warmthunder page load');
 
     const measure = () => {
       if (!workspace) return;
@@ -1324,7 +1316,10 @@ export function WarmthunderShell(props: { onExit: () => void }) {
                             <>
                               <div
                                 class="wt-poster"
-                                style={{ opacity: live.ready[id] ? 0 : 1 }}
+                                style={{
+                                  opacity:
+                                    live.painted[id] || live.ready[id] ? 0 : 1,
+                                }}
                               >
                                 <div class="wt-poster-inner">
                                   <Icon name={liveDef().icon} />
@@ -1356,10 +1351,15 @@ export function WarmthunderShell(props: { onExit: () => void }) {
                                     pendingRoutes.delete(id);
                                     navigators.get(id)?.(pending);
                                   }}
-                                  onReload={() => setLive('ready', id, false)}
+                                  onPainted={() => setLive('painted', id, true)}
+                                  onReload={() => {
+                                    setLive('painted', id, false);
+                                    setLive('ready', id, false);
+                                  }}
                                   onStart={() => setLive('started', id, true)}
                                   onGone={() => {
                                     setLive('started', id, false);
+                                    setLive('painted', id, false);
                                     setLive('ready', id, false);
                                     setLive('location', id, '');
                                     navigators.delete(id);
@@ -1367,7 +1367,11 @@ export function WarmthunderShell(props: { onExit: () => void }) {
                                   onLocation={(path) =>
                                     setLive('location', id, path)
                                   }
-                                  navigator={(open) => navigators.set(id, open)}
+                                  connect={(post) =>
+                                    navigators.set(id, (path) =>
+                                      post({ type: VARIANT_ROUTE, path })
+                                    )
+                                  }
                                 />
                               </Show>
                             </>
@@ -1728,12 +1732,13 @@ function LiveSlot(props: {
   route: string;
   phone: boolean;
   ready: boolean;
+  onPainted: () => void;
   onReady: () => void;
   onReload: () => void;
   onStart: () => void;
   onGone: () => void;
   onLocation: (path: string) => void;
-  navigator: (open: (path: string) => void) => void;
+  connect: (post: FramePost) => void;
 }) {
   onMount(() => props.onStart());
   onCleanup(() => props.onGone());
@@ -1743,10 +1748,11 @@ function LiveSlot(props: {
       route={props.route}
       phone={props.phone}
       ready={props.ready}
+      onPainted={props.onPainted}
       onReady={props.onReady}
       onReload={props.onReload}
       onLocation={props.onLocation}
-      navigator={props.navigator}
+      connect={props.connect}
     />
   );
 }

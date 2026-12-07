@@ -73,16 +73,37 @@ live Tasks window at once, and a task completed there moves on the board.
 ### Shell around Macro (`live-frame.tsx`)
 
 A live window is the app at a route, framed: `liveFrameUrl('/mail', phone)`
-gives this page's address with `?demo-variant-frame=warmthunder&demo-clean=1`
-(plus `&demo-frame=phone` on a phone) and `#/mail`. The frame:
+gives this page's address with
+`?demo-variant-frame=warmthunder&demo-clean=1&demo-chrome=none` (plus
+`&demo-frame=phone` on a phone) and `#/mail`. The frame:
 
 - boots without demo chrome and joins the variant bridge
   (`variants/frame-env.ts`, `startVariantBridge`): every write in any frame or
   in the page reaches the others;
-- says when it has loaded (`FRAME_READY`) and reports the route it shows
-  (`VARIANT_LOCATION`); the shell opens routes in it with `VARIANT_ROUTE`
-  (`variants/frame-messages.ts`). Messages are taken only from the frame's own
-  window.
+- draws none of Macro's navigation chrome (`?demo-chrome=none`,
+  `demoFrameChromeless` in `mode.ts`): no single sidebar, rail or phone dock,
+  and the content card fills the frame. Two guarded lines in `Layout.tsx` and
+  one in `SplitLayout.tsx` do it, inert outside a framed demo with the
+  parameter;
+- mounts `FrameNavBridge` (`variants/frame-nav.tsx`) where the sidebar sat: it
+  reports the modules the sidebar would list, the one shown and their unread
+  state (`VARIANT_NAV`), presses a module as its sidebar row would
+  (`VARIANT_VIEW`; Shift with `split`, `preload` on hover; the module already
+  shown opens its home route), opens Macro's command menu or New menu
+  (`VARIANT_COMMAND`), and forwards Alt+1…9, Alt+F and Escape pressed inside
+  it (`VARIANT_KEY`; Alt+F is the page's here, not Macro's favorite key);
+- says when its first view has drawn (`VARIANT_PAINTED`; the poster fades
+  then) and when the demo backend has gone quiet as well (`FRAME_READY`;
+  `variants/frame-readiness.ts`, files the route warm-up prefetches do not
+  hold it back), and reports the route it shows (`VARIANT_LOCATION`); the
+  shell opens routes in it with `VARIANT_ROUTE`. The whole message table is
+  in `variants/frame-messages.ts`. Messages are taken only from the frame's
+  own window.
+
+`LiveFrame` takes `onPainted`, `onReady`, `onNav`, `onKey` and `onLocation`,
+and hands `connect` a function that posts any of those messages to the
+frame. The span `warmthunder.frame_boot` runs from the address set to ready,
+with an event and `frame.painted_ms` at the first paint.
 
 Before a frame starts, the page writes its world to storage
 (`getDemoStore().flush()`), so the frame loads what the page shows.
@@ -91,13 +112,16 @@ Frames load one at a time (`mayStart` in `shell.tsx`): a frame starts only
 while no other is still loading, also when a window both spaces show keeps its
 frame across a space switch. Two copies of the app loading at once have
 requests refused ("insufficient resources", see `booking/frame-ready.ts`). A
-frame still blank when its time is up loads once more before it is shown.
+frame that has drawn nothing after 12 s loads once more; one that never says
+it is ready is shown after 20 s.
 
 Moving an iframe in the document loads it again, so the window layer renders
 every window of every space in one fixed slot each (`.wt-window-slot`,
 `display: contents`) and a space change only shows and hides windows. A frame
 whose document goes anyway (`pagehide`) is marked not ready again
 (`onReload`), so its poster returns and no other frame starts beside it.
+Frames no longer wait for the page's own files first: the page sets the first
+frame's address right after it wrote its world.
 
 ### Macro as the backend (`data/`)
 
@@ -223,8 +247,10 @@ Text is in `src/lib/i18n/locales/en/demo-variants.ts` (German in `de.ts`).
      route="/mail"
      phone={isMobile()}
      ready={ready()}
+     onPainted={() => setPainted(true)}
      onReady={() => setReady(true)}
      onLocation={setLocation}
+     connect={(post) => (postToFrame = post)}
    />
    ```
 
