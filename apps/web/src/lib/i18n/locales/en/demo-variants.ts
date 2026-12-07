@@ -1,12 +1,15 @@
 // Demo builds only (src/demo/variants): UI kit variants, other interfaces
-// built on Macro. Warmthunder takes over Macro's navigation; its texts start
-// with `wt`.
+// built on Macro. Warmthunder takes over Macro's navigation (two variants:
+// `warmthunder` and `warmthunder-tabs`); its texts start with `wt`.
 export default {
   panelTitle: 'UI kit variants',
   panelHint: 'Other interfaces on top of Macro',
   panelWarmthunder: 'Warmthunder',
   panelWarmthunderHint:
     'Macro’s modules as tabs in a calm shell, with Macro as its backend',
+  panelWarmthunderTabs: 'Warmthunder (tabs)',
+  panelWarmthunderTabsHint:
+    'The same kit with Macro’s modules as tabs on one stage',
 
   wtRail: 'Navigation',
   wtSettings: 'Settings',

@@ -9,6 +9,17 @@ describe('variant shells', () => {
     );
   });
 
+  it('offers Warmthunder in two layouts of one kit', () => {
+    expect(shellOf('warmthunder')?.kit).toBe('warmthunder');
+    expect(shellOf('warmthunder-tabs')).toMatchObject({
+      kit: 'warmthunder',
+      layout: 'tabs',
+    });
+    expect(shellOf('warmthunder-tabs')?.component).toBe(
+      shellOf('warmthunder')?.component
+    );
+  });
+
   it('knows no shell for an unknown or inherited id', () => {
     expect(shellOf(undefined)).toBeUndefined();
     expect(shellOf('macro')).toBeUndefined();

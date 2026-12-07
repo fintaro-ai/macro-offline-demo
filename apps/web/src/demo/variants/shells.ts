@@ -4,7 +4,9 @@
  * route's variant with `<Dynamic>`; a new kit adds one entry here (and one
  * in `registry.ts`), never a `<Match>` there.
  *
- * Several variants can share a kit, each in its own layout.
+ * Several variants can share a kit: `warmthunder` and `warmthunder-tabs` are
+ * one kit in two layouts. Until Warmthunder's window desktop lands, both
+ * show its tab layout.
  */
 import type { Component } from 'solid-js';
 import type { KitLayout, KitShellProps } from './kit/kit-root';
@@ -20,6 +22,11 @@ export const SHELLS: Readonly<Record<string, KitShell>> = {
   warmthunder: {
     kit: 'warmthunder',
     // The floating-window desktop replaces the tabs here when it lands.
+    layout: 'tabs',
+    component: WarmthunderShell,
+  },
+  'warmthunder-tabs': {
+    kit: 'warmthunder',
     layout: 'tabs',
     component: WarmthunderShell,
   },

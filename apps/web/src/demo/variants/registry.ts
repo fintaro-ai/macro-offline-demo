@@ -19,6 +19,11 @@ export const VARIANTS: readonly VariantInfo[] = [
     nameKey: 'demoVariants.panelWarmthunder',
     hintKey: 'demoVariants.panelWarmthunderHint',
   },
+  {
+    id: 'warmthunder-tabs',
+    nameKey: 'demoVariants.panelWarmthunderTabs',
+    hintKey: 'demoVariants.panelWarmthunderTabsHint',
+  },
 ];
 
 export function variantRoutePath(id: string): string {

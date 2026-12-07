@@ -1771,7 +1771,6 @@ export default {
     fontHeading: 'Überschriften',
     fontBody: 'Fließtext',
     fontMono: 'Monospace',
-    fontPick: 'Schrift für {{role}}',
     fontSystem: 'Systemschrift',
     fontUploaded: 'Hochgeladen',
     fontUpload: 'Schrift hochladen',
@@ -12997,6 +12996,9 @@ export default {
     panelWarmthunder: 'Warmthunder',
     panelWarmthunderHint:
       'Die Module von Macro als Tabs in einer ruhigen Hülle, mit Macro als Backend',
+    panelWarmthunderTabs: 'Warmthunder (Tabs)',
+    panelWarmthunderTabsHint:
+      'Dasselbe Kit mit den Modulen von Macro als Tabs auf einer Bühne',
 
     wtRail: 'Navigation',
     wtSettings: 'Einstellungen',
