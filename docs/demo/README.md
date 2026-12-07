@@ -169,13 +169,24 @@ mkdir -p /tmp/demo-serve && ln -sfn "$PWD/dist" /tmp/demo-serve/app
 python3 -m http.server 3006 -d /tmp/demo-serve   # http://localhost:3006/app/
 ```
 
+### URL-Parameter
+
 | URL-Parameter | Wirkung |
 | --- | --- |
 | `?demo-reset` | Demo-Daten neu anlegen, angemeldet als Lena Hofer |
 | `?demo-start=onboarding` | Neue Mitarbeiterin durchläuft das echte Onboarding |
 | `?demo-start=signed-out` | Echte Login-Seite |
+| `?demo-start=signed-in` | Angemeldet starten, Daten bleiben |
 | `?demo-locale=de` / `en` | Sprache und Demo-Daten wählen; ohne den Parameter folgt der erste Besuch der Browsersprache (Deutsch bei deutschem Browser, sonst Englisch) |
+| `?demo-locale=fr` (jede der 21 Sprachen) | Oberfläche in dieser Sprache, Demo-Daten auf Englisch |
+| `?demo-brand=kira` | Marke aus dem Branding Studio (`kira`, `fintaro-workspace`, `fintaro-website`, …; `macro` = Original Macro) |
+| `?demo-preset=sales` | Voreinstellung, was die Demo zeigt (`original`, `sales`, `communication`, `minimal`); `?demo-hide=` / `?demo-show=` schalten einzelne Teile |
+| `?demo-tools` | Demo-Werkzeuge einschalten (`?demo-tools=off` wieder aus) |
+| `?demo-tour` / `?demo-tour=<kapitel>` | Live-Agent spielt die ganze Tour oder ein Kapitel (`demo-anpassen`, `tastatur`, `crm`, …); schaltet die Demo-Werkzeuge ein |
+| `#/mail`, `#/calendar`, … | Seite, auf der die Demo öffnet |
 | `?demo-fast` | Ohne simulierte Wartezeiten |
+
+Alles lässt sich kombinieren, zum Beispiel `?demo-brand=kira&demo-start=onboarding&demo-locale=en#/home`. Den fertigen Link baut **Demo anpassen → Link für die nächsten Besucher** in der Demo-Steuerung (mit `?demo-tools`).
 
 ## Abnahme-Suite
 

@@ -2,7 +2,7 @@
 
 Die eigenständige Offline-Demo von Fintaro enthält den Macro-Webclient, das Branding Studio und synthetische DACH-Daten auf Deutsch und Englisch.
 
-**[Offline-Demo herunterladen](https://github.com/fintaro-ai/macro-offline-demo/releases/download/offline-demo-2026-11-30-4f74c67e/macro-offline-demo-4f74c67e-f780bbbe7240.html.zip)** · **[Galerie mit acht Marken und 56 Ansichten](docs/demo/README.md)** · **[Build und Prüfungen](apps/web/src/demo/README.md)**
+**[Live im Browser öffnen](https://fintaro-ai.github.io/macro-offline-demo/)** · **[Offline-Demo herunterladen](https://github.com/fintaro-ai/macro-offline-demo/releases/download/offline-demo-2026-11-30-4f74c67e/macro-offline-demo-4f74c67e-f780bbbe7240.html.zip)** · **[Galerie mit acht Marken und 56 Ansichten](docs/demo/README.md)** · **[Build und Prüfungen](apps/web/src/demo/README.md)**
 
 Das ZIP entpacken und `Macro-Offline.html` im Browser öffnen. Für diese Fassung ist kein Webserver erforderlich. Dieses Paket enthält den zusammengeführten Showcase und das Branding Studio. Zum Download gehört der [geprüfte Quellstand `4f74c67e`](https://github.com/fintaro-ai/macro-offline-demo/commit/4f74c67e08816350a30bf0874e262975d34bd175).
 
@@ -25,7 +25,21 @@ Die normale Adresse zeigt den Macro-Webclient wie Macro main (Original-Marke, ke
 
 **[Vollständige Liste mit allen 287 Funktionen →](docs/demo/STATUS.md)**
 
-Bekannte Lücken: OpenUI-Vorschau (Pakete fehlen), E-Mail-Versand und Verträge per Mail (nur lokal), englische Restexte in einzelnen Ansichten, GitHub Pages noch nicht eingeschaltet.
+Bekannte Lücken: OpenUI-Vorschau (Pakete fehlen), E-Mail-Versand und Verträge per Mail (nur lokal), englische Restexte in einzelnen Ansichten.
+
+## Links mit fertiger Einstellung
+
+Die Adresse legt fest, wie die Demo öffnet. Beispiele für die [Live-Demo](https://fintaro-ai.github.io/macro-offline-demo/):
+
+| Link | Öffnet |
+|---|---|
+| [`?demo-brand=kira`](https://fintaro-ai.github.io/macro-offline-demo/?demo-brand=kira) | im offiziellen KIRA-Branding |
+| [`?demo-brand=fintaro-workspace&demo-start=onboarding`](https://fintaro-ai.github.io/macro-offline-demo/?demo-brand=fintaro-workspace&demo-start=onboarding) | im Fintaro-Branding mit dem echten Onboarding |
+| [`?demo-locale=en#/mail`](https://fintaro-ai.github.io/macro-offline-demo/?demo-locale=en#/mail) | auf Englisch im Postfach |
+| [`?demo-tour=demo-anpassen`](https://fintaro-ai.github.io/macro-offline-demo/?demo-tour=demo-anpassen) | mit dem Live-Agenten, der zeigt, was sich einstellen lässt |
+| [`?demo-preset=sales&demo-tour`](https://fintaro-ai.github.io/macro-offline-demo/?demo-preset=sales&demo-tour) | als Vertriebs-Demo mit der ganzen Agenten-Tour |
+
+Alle Parameter: [URL-Parameter](docs/demo/README.md#url-parameter). In der Demo baut **Demo anpassen → Link für die nächsten Besucher** den Link per Klick.
 
 ## Für alle, die an der Oberfläche weiterbauen
 

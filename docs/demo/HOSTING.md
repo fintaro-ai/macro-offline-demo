@@ -14,6 +14,18 @@ Es gibt drei Auslieferungen aus demselben Quellstand:
 
 ## Kurzfassung für die Veröffentlichung
 
+**Aktueller Stand:** Die Demo läuft unter https://fintaro-ai.github.io/macro-offline-demo/ aus dem Branch `gh-pages`
+(Settings → Pages → Source: „Deploy from a branch“). Den Branch füllt ein lokaler Build, ohne GitHub Actions:
+
+```sh
+cd apps/web && VITE_DEMO_BASE=./ VITE_DEMO_SOURCEMAP=false bunx vite build -c vite.config.ts --mode demo
+node ../../scripts/demo-pages/pack.mjs dist /tmp/site --base-path=/macro-offline-demo/
+cd /tmp/site && git init -b gh-pages && git add -A && git commit -m "publish" && git push -f <remote> gh-pages
+```
+
+Der Weg über den Workflow unten braucht eingeschaltete Actions im Repository (Settings → Actions → General); bisher
+lief dort kein einziger Lauf.
+
 1. **Settings → Pages → Build and deployment → Source: „GitHub Actions“** wählen. Mehr ist in den Einstellungen nicht
    nötig. Ohne diesen Schritt bricht der Workflow im Schritt „Configure Pages“ ab.
 2. **Actions → Demo Pages → Run workflow** starten (Branch wählen, Eingaben siehe [unten](#der-workflow)).
