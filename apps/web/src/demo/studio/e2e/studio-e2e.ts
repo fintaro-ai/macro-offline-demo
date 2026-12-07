@@ -254,21 +254,26 @@ async function desktopRun(run: Run): Promise<void> {
     await run.shot('01-gallery');
   });
 
-  await run.step('gallery applies Fintaro, Original and KIRA', async () => {
-    await run
-      .button(run.l('applyBrand', { name: 'Fintaro · Brand Kit (offiziell)' }))
-      .click();
-    await run.expectKit('fintaro-workspace');
-    await run.shot('02-fintaro');
-    await run.button(run.l('applyBrand', { name: 'Original Macro' })).click();
-    await run.expectKit(undefined);
-    await run
-      .button(run.l('applyBrand', { name: 'Kira · B Skulptural' }))
-      .click();
-    await run.expectKit('kira-sculptural');
-    await run.button(run.l('applyBrand', { name: 'KIRA (offiziell)' })).click();
-    await run.expectKit('kira');
-  });
+  await run.step(
+    'gallery applies Fintaro, Original and Kira Security',
+    async () => {
+      await run
+        .button(
+          run.l('applyBrand', { name: 'Fintaro · Brand Kit (offiziell)' })
+        )
+        .click();
+      await run.expectKit('fintaro-workspace');
+      await run.shot('02-fintaro');
+      await run.button(run.l('applyBrand', { name: 'Original Macro' })).click();
+      await run.expectKit(undefined);
+      await run
+        .button(run.l('applyBrand', { name: 'Kira Security · B Skulptural' }))
+        .click();
+      await run.expectKit('kira-sculptural');
+      await run.button(run.l('applyBrand', { name: 'Kira Security' })).click();
+      await run.expectKit('kira');
+    }
+  );
 
   await run.step('gallery applies a built-in app theme', async () => {
     await run.button(run.l('applyTheme', { name: 'Satsuma' })).click();
@@ -280,7 +285,9 @@ async function desktopRun(run: Run): Promise<void> {
 
   await run.step('kit switcher and appearance mode', async () => {
     await run.button(run.l('activeBrand')).click();
-    await page.getByRole('menuitemradio', { name: 'Kira · C Bento' }).click();
+    await page
+      .getByRole('menuitemradio', { name: 'Kira Security · C Bento' })
+      .click();
     await run.expectKit('kira-bento');
     await run.choose(run.l('appearanceMode'), run.l('modeDark'));
     await page.waitForFunction(
@@ -290,7 +297,7 @@ async function desktopRun(run: Run): Promise<void> {
     await run.choose(run.l('appearanceMode'), run.l('modeLight'));
     await run.button(run.l('activeBrand')).click();
     await page
-      .getByRole('menuitemradio', { name: 'Kira · A Editorial' })
+      .getByRole('menuitemradio', { name: 'Kira Security · A Editorial' })
       .click();
     await run.expectKit('kira-editorial');
   });
@@ -665,15 +672,20 @@ async function phoneRun(run: Run): Promise<void> {
     await page.getByRole('region', { name: run.l('phoneContrast') }).waitFor();
     await run.shot('01-phone');
   });
-  await run.step('phone: switch to Fintaro and back to KIRA', async () => {
-    await run
-      .button(run.l('applyBrand', { name: 'Fintaro · Brand Kit (offiziell)' }))
-      .click();
-    await run.expectKit('fintaro-workspace');
-    await run.shot('02-phone-fintaro');
-    await run.button(run.l('applyBrand', { name: 'KIRA (offiziell)' })).click();
-    await run.expectKit('kira');
-  });
+  await run.step(
+    'phone: switch to Fintaro and back to Kira Security',
+    async () => {
+      await run
+        .button(
+          run.l('applyBrand', { name: 'Fintaro · Brand Kit (offiziell)' })
+        )
+        .click();
+      await run.expectKit('fintaro-workspace');
+      await run.shot('02-phone-fintaro');
+      await run.button(run.l('applyBrand', { name: 'Kira Security' })).click();
+      await run.expectKit('kira');
+    }
+  );
   await run.step('phone: dark mode and every pair', async () => {
     await run.choose(run.l('appearanceMode'), run.l('modeDark'));
     await page.waitForFunction(

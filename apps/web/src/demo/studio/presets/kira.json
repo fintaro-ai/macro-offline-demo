@@ -1,8 +1,8 @@
 {
   "schema": "macro-demo-brandkit/1",
   "id": "kira",
-  "name": "KIRA (offiziell)",
-  "appName": "KIRA CoWork",
+  "name": "Kira Security",
+  "appName": "Kira Security",
   "status": "approved",
   "source": {
     "kind": "preset",
@@ -11,7 +11,8 @@
       "kira-garage@a50ae0c: config/brand.tokens.json (colours, button radius, type weights), config/site.json (origin), public/brand/kira-logo.svg (wordmark), public/brand/favicon.svg (favicon, app icons).",
       "Fonts: Wix Madefor Display 600 (titles) and Instrument Sans 400 (text), @fontsource 5.3.0 files as KIRA ships them (OFL-1.1). KIRA names no mono face; the app's Roboto Mono stands in.",
       "Derived: the in-app mark is favicon.svg with ink as currentColor (ink in light mode, light text in dark mode); inverted is kira-logo.svg with ink as white; mono is kira-logo.svg in currentColor.",
-      "Muted text is --kira-muted-text composited on paper; borders are slate at 18% on white. Dark mode is derived by the engine (KIRA defines none): gold leads, link blue lightened to 4.5:1."
+      "Light: muted text is --kira-muted-text composited on paper; borders are slate at 18% on white; status colours are chosen for 4.5:1 on paper (warning from the gold scale).",
+      "Dark (KIRA defines none): ink deepened toward black for the page, ink for raised surfaces, slate lines, paper text, paper at 72% on ink as muted text, gold leading with ink on it, link blue lightened to 4.5:1 on ink, --kira-gold-soft as warning."
     ]
   },
   "logos": {
@@ -161,7 +162,7 @@
     "primaryButton": "accent"
   },
   "createdAt": "2026-12-06T00:00:00.000Z",
-  "updatedAt": "2026-12-06T00:00:00.000Z",
+  "updatedAt": "2026-12-07T00:00:00.000Z",
   "themes": {
     "light": {
       "background": "#f2f2f2",
@@ -178,28 +179,28 @@
       "link": "#0055ff",
       "focus": "#0055ff",
       "selection": "#ffae003d",
-      "success": "#519961",
-      "warning": "#ba833d",
-      "danger": "#b9645e"
+      "success": "#2f7d4b",
+      "warning": "#976500",
+      "danger": "#c0392b"
     },
     "dark": {
-      "background": "#070e1a",
-      "surface": "#0e1521",
-      "surfaceRaised": "#171e2a",
-      "border": "#2c333f",
-      "text": "#eff4fc",
-      "textMuted": "#a7aeba",
-      "textInverse": "#070e1a",
+      "background": "#141921",
+      "surface": "#1d242e",
+      "surfaceRaised": "#272f3c",
+      "border": "#3b475a",
+      "text": "#f2f2f2",
+      "textMuted": "#b9bcbf",
+      "textInverse": "#272f3c",
       "primary": "#ffae00",
       "onPrimary": "#272f3c",
       "accent": "#ffae00",
       "onAccent": "#272f3c",
-      "link": "#417fff",
-      "focus": "#417fff",
+      "link": "#5d93ff",
+      "focus": "#5d93ff",
       "selection": "#ffae003d",
-      "success": "#76be85",
-      "warning": "#ebb16c",
-      "danger": "#da827b"
+      "success": "#6cc58a",
+      "warning": "#fdba5f",
+      "danger": "#ff8a80"
     }
   }
 }

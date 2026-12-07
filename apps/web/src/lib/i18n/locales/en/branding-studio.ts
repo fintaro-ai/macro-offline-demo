@@ -83,9 +83,9 @@ export default {
   statusCustom: 'Custom',
   statusOriginal: 'Original',
 
-  galleryKira: 'KIRA',
+  galleryKira: 'Kira Security',
   galleryKiraHint:
-    'KIRA as its brand repository defines it: logo, colors and fonts. The three drafts after it are outdated and kept only for comparison.',
+    'Kira Security as its brand repository defines it: logo, colors and fonts, in light and dark mode. The three drafts after it are outdated and kept only for comparison.',
   galleryOriginal: 'Original',
   galleryBrands: 'Brands',
   galleryCompanies: 'Demo companies',

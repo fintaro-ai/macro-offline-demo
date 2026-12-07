@@ -1252,9 +1252,9 @@ export default {
     statusImported: 'Importiert',
     statusCustom: 'Eigene',
     statusOriginal: 'Original',
-    galleryKira: 'KIRA',
+    galleryKira: 'Kira Security',
     galleryKiraHint:
-      'KIRA, wie das Marken-Repository es festlegt: Logo, Farben und Schriften. Die drei Entwürfe danach sind veraltet und nur zum Vergleich da.',
+      'Kira Security, wie das Marken-Repository es festlegt: Logo, Farben und Schriften, im hellen und im dunklen Modus. Die drei Entwürfe danach sind veraltet und nur zum Vergleich da.',
     galleryOriginal: 'Original',
     galleryBrands: 'Marken',
     galleryCompanies: 'Demo-Firmen',

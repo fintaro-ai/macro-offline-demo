@@ -1,5 +1,5 @@
 // The brand picker the start dialog and the demo controls share: Original
-// Macro and the official KIRA and Fintaro kits (plus the active kit), applied
+// Macro and the official Kira Security and Fintaro kits (plus the active kit), applied
 // live through the Branding Studio's public engine API.
 import { Select } from '@ui';
 import { createMemo, Show } from 'solid-js';

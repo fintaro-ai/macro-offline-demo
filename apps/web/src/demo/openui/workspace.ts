@@ -123,8 +123,8 @@ export function mountDemoWorkspace(
       heading(
         t('Werkstatt Kieselprobe', 'Kieselprobe workshop'),
         t(
-          'Kira CoWork · KO-PILOT-01 · Synthetisches Beispielgespräch',
-          'Kira CoWork · KO-PILOT-01 · Synthetic example conversation, translated from German'
+          'Kira Security · KO-PILOT-01 · Synthetisches Beispielgespräch',
+          'Kira Security · KO-PILOT-01 · Synthetic example conversation, translated from German'
         )
       );
       const list = document.createElement('ol');
@@ -195,8 +195,8 @@ export function mountDemoWorkspace(
           ? t('Gespeicherte Artefakte', 'Saved artifacts')
           : sample.title,
         t(
-          'Lokaler Demospeicher · Kira CoWork',
-          'Local demo storage · Kira CoWork'
+          'Lokaler Demospeicher · Kira Security',
+          'Local demo storage · Kira Security'
         )
       );
       try {

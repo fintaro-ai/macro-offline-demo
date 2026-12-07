@@ -3,7 +3,7 @@
 //   bun apps/web/src/demo/studio/scripts/build-presets.ts \
 //       [--kira-repo <kira-garage checkout>] [--fintaro-repo <fintaro checkout>]
 //
-// - Builds the official KIRA and Fintaro kits from their brand sources, read
+// - Builds the official Kira Security and Fintaro kits from their brand sources, read
 //   from git at a pinned commit (`KIRA_SOURCE`, `FINTARO_SOURCE`): tokens,
 //   logo files and fonts as the brand defines them. Without a checkout the
 //   kits already in `presets/` are kept as they are.
@@ -27,9 +27,19 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { composite, formatHex, rgbaOf, withAlpha } from '../engine/color';
+import {
+  composite,
+  formatHex,
+  mixOklch,
+  rgbaOf,
+  withAlpha,
+} from '../engine/color';
 import { contrastRatio, fixContrast } from '../engine/contrast';
-import { completeKit, type DeriveOptions } from '../engine/derive';
+import {
+  completeKit,
+  type DeriveOptions,
+  deriveScales,
+} from '../engine/derive';
 import { readKit } from '../engine/schema';
 import type {
   BrandColors,
@@ -51,12 +61,19 @@ const SCRIPTS_DIR = fileURLToPath(new URL('.', import.meta.url));
 const REPO_ROOT = resolve(SCRIPTS_DIR, '../../../../../..');
 const PRESETS_DIR = resolve(SCRIPTS_DIR, '../presets');
 const BUILT_AT = '2026-11-29T00:00:00.000Z';
-const BRANDS_BUILT_AT = '2026-12-06T00:00:00.000Z';
+// Kits changed on this date (Kira Security's name, both official kits'
+// light and dark themes). A kit's `updatedAt` is its revision: the boot
+// snapshot of an older revision is not painted (`presets/revisions.ts`).
+const BRANDS_CREATED_AT = '2026-12-06T00:00:00.000Z';
+const BRANDS_BUILT_AT = '2026-12-07T00:00:00.000Z';
+
+/** Kira's product and kit name. */
+const KIRA_NAME = 'Kira Security';
 
 // The three Kira directions from before the brand was decided.
 const OUTDATED_DRAFT_NOTE = {
-  de: 'Entwurf (veraltet) – ersetzt durch KIRA (offiziell)',
-  en: 'Draft (outdated) – replaced by the official KIRA kit',
+  de: `Entwurf (veraltet) – ersetzt durch ${KIRA_NAME}`,
+  en: `Draft (outdated) – replaced by the official ${KIRA_NAME} kit`,
 };
 
 type Localized = { de: string; en: string };
@@ -80,6 +97,8 @@ type Design = {
   themes?: Partial<Record<ThemeMode, Partial<ThemeColors>>>;
   source?: BrandKit['source'];
   extras?: Record<string, unknown>;
+  /** The kit's revision when it changed after `BUILT_AT`. */
+  updatedAt?: string;
 };
 
 /** A wordmark set in the kit's heading font: the name, no drawn logo. */
@@ -126,7 +145,7 @@ function buildKit(design: Design): BrandKit {
       voice: design.tone ? { tone: design.tone } : undefined,
       extras: design.extras,
       createdAt: BUILT_AT,
-      updatedAt: BUILT_AT,
+      updatedAt: design.updatedAt ?? BUILT_AT,
     },
     design.derive
   );
@@ -146,10 +165,11 @@ function buildKit(design: Design): BrandKit {
 
 const KIRA_EDITORIAL: Design = {
   id: 'kira-editorial',
-  name: 'Kira · A Editorial',
-  appName: 'Kira',
+  name: `${KIRA_NAME} · A Editorial`,
+  appName: KIRA_NAME,
   status: 'proposal',
   statusNote: OUTDATED_DRAFT_NOTE,
+  updatedAt: BRANDS_BUILT_AT,
   // Credibility: ink and paper, a refined serif, room to breathe.
   colors: {
     primary: '#1f4a5c',
@@ -176,7 +196,9 @@ const KIRA_EDITORIAL: Design = {
     primaryButton: 'brand',
   },
   logos: {
-    wordmark: typeWordmark('Kira', 'newsreader', 500, { letterSpacing: -0.01 }),
+    wordmark: typeWordmark(KIRA_NAME, 'newsreader', 500, {
+      letterSpacing: -0.01,
+    }),
   },
   tone: {
     de: 'Ruhig, präzise, glaubwürdig – sachlich statt laut.',
@@ -188,10 +210,11 @@ const KIRA_EDITORIAL: Design = {
 
 const KIRA_SCULPTURAL: Design = {
   id: 'kira-sculptural',
-  name: 'Kira · B Skulptural',
-  appName: 'Kira',
+  name: `${KIRA_NAME} · B Skulptural`,
+  appName: KIRA_NAME,
   status: 'proposal',
   statusNote: OUTDATED_DRAFT_NOTE,
+  updatedAt: BRANDS_BUILT_AT,
   // Brand impact: one deep, saturated colour, heavy display type, hard edges.
   colors: {
     primary: '#3f1dcb',
@@ -217,7 +240,7 @@ const KIRA_SCULPTURAL: Design = {
     primaryButton: 'brand',
   },
   logos: {
-    wordmark: typeWordmark('KIRA', 'bricolage-grotesque', 800, {
+    wordmark: typeWordmark(KIRA_NAME, 'bricolage-grotesque', 800, {
       letterSpacing: -0.02,
       case: 'upper',
     }),
@@ -231,10 +254,11 @@ const KIRA_SCULPTURAL: Design = {
 
 const KIRA_BENTO: Design = {
   id: 'kira-bento',
-  name: 'Kira · C Bento',
-  appName: 'Kira',
+  name: `${KIRA_NAME} · C Bento`,
+  appName: KIRA_NAME,
   status: 'proposal',
   statusNote: OUTDATED_DRAFT_NOTE,
+  updatedAt: BRANDS_BUILT_AT,
   // Training: soft tiles, a friendly rounded sans, gentle accents.
   colors: {
     primary: '#0e7c74',
@@ -257,7 +281,9 @@ const KIRA_BENTO: Design = {
     controls: 'pill',
     primaryButton: 'brand',
   },
-  logos: { wordmark: typeWordmark('kira', 'nunito', 800, { case: 'lower' }) },
+  logos: {
+    wordmark: typeWordmark(KIRA_NAME, 'nunito', 800, { case: 'lower' }),
+  },
   tone: {
     de: 'Freundlich, ermutigend, klar – wie eine gute Trainerin.',
     en: 'Friendly, encouraging, clear – like a good coach.',
@@ -367,22 +393,24 @@ function sourceNote(source: BrandSource, paths: string): string {
   return `${source.repository}@${source.commit}: ${paths}`;
 }
 
-/** A kit whose light theme the brand defines in full and whose dark theme the engine derives. */
+/** An official brand's kit: both themes set in full by its build function. */
 function brandKit(
   design: Design & { themes: Partial<Record<ThemeMode, Partial<ThemeColors>>> }
 ): BrandKit {
   return {
     ...buildKit(design),
-    createdAt: BRANDS_BUILT_AT,
+    createdAt: BRANDS_CREATED_AT,
     updatedAt: BRANDS_BUILT_AT,
   };
 }
 
-// KIRA (kira-garage): config/brand.tokens.json, public/brand, ui/styles.
-// Paper ground, ink text and navigation, gold as the accent and the fill of
-// the main action with ink on it, link blue for links and the focus ring.
-// The source defines no dark mode; the engine derives it from ink and slate
-// with gold leading.
+// Kira Security (kira-garage): config/brand.tokens.json, public/brand,
+// ui/styles. Light: paper ground, white cards, ink text and navigation, gold
+// as the accent and the fill of the main action with ink on it, link blue for
+// links and the focus ring. The source defines no dark mode; this kit sets
+// one on KIRA's own colours: ink deepened for the page, ink itself for raised
+// surfaces, slate lines, paper text, gold leading with ink on it, and link
+// blue lightened until it reads on ink.
 
 function kiraOfficial(read: SourceReader): BrandKit {
   const tokens = JSON.parse(read.text('config/brand.tokens.json')) as {
@@ -398,6 +426,7 @@ function kiraOfficial(read: SourceReader): BrandKit {
   };
   const ink = color('ink');
   const gold = color('gold');
+  const goldSoft = color('gold-soft');
   const paper = color('paper');
   const white = color('white');
   const link = color('link');
@@ -422,47 +451,29 @@ function kiraOfficial(read: SourceReader): BrandKit {
     'fill="#FFAE00"': 'fill="currentColor"',
   });
 
-  const derive: DeriveOptions = {
-    lead: { light: 'primary', dark: 'accent' },
-    surfaceTint: 1,
-  };
   const colors: Design['colors'] = {
     primary: ink,
     secondary: slate,
     accent: gold,
     neutral: slate,
   };
-  const derivedDark = completeKit(
-    {
-      schema: 'macro-demo-brandkit/1',
-      id: 'kira-dark-probe',
-      name: '',
-      appName: '',
-      status: 'custom',
-      logos: {},
-      colors,
-      typography: {
-        heading: bundledFontRef(bundledFont('wix-madefor-display')),
-        body: bundledFontRef(bundledFont('instrument-sans')),
-        mono: bundledFontRef(bundledFont('roboto-mono')),
-      },
-      shape: { radius: 8, density: 'default' },
-      createdAt: BRANDS_BUILT_AT,
-      updatedAt: BRANDS_BUILT_AT,
-    },
-    derive
-  ).themes.dark;
-  const darkSurfaces = [
-    derivedDark.background,
-    derivedDark.surface,
-    derivedDark.surfaceRaised,
-  ];
+  const goldScale = deriveScales(colors).accent;
+  if (!goldScale) throw new Error('KIRA gold has no scale');
+
+  // Dark grounds: ink deepened toward black, ink itself for raised surfaces.
+  const darkBackground = mixOklch(ink, '#000000', 0.3);
+  const darkSurface = mixOklch(ink, '#000000', 0.15);
+  const darkSurfaces = [darkBackground, darkSurface, ink];
   const darkLink = fixContrast(link, darkSurfaces, { ratio: 4.5 }).color;
+  // The light rule mirrored: paper at 72% on ink, the lighter dark ground.
+  const darkMutedText = formatHex(
+    composite(rgbaOf(withAlpha(paper, 0.72)), rgbaOf(ink))
+  );
 
   return brandKit({
     id: KIRA_SOURCE.id,
-    name: 'KIRA (offiziell)',
-    appName: 'KIRA CoWork',
+    name: KIRA_NAME,
+    appName: KIRA_NAME,
     status: 'approved',
     colors,
     fonts: {
@@ -488,7 +499,6 @@ function kiraOfficial(read: SourceReader): BrandKit {
       appIcon192: { svg: favicon, width: 192, height: 192 },
       appIcon512: { svg: favicon, width: 512, height: 512 },
     },
-    derive,
     themes: {
       light: {
         background: paper,
@@ -509,8 +519,20 @@ function kiraOfficial(read: SourceReader): BrandKit {
         link,
         focus: link,
         selection: withAlpha(gold, 0.24),
+        // KIRA names no status colours: calm ones that pass 4.5:1 on paper,
+        // warning from the gold scale.
+        success: '#2f7d4b',
+        warning: goldScale['600'],
+        danger: '#c0392b',
       },
       dark: {
+        background: darkBackground,
+        surface: darkSurface,
+        surfaceRaised: ink,
+        border: slate,
+        text: paper,
+        textMuted: darkMutedText,
+        textInverse: ink,
         primary: gold,
         onPrimary: ink,
         accent: gold,
@@ -518,6 +540,9 @@ function kiraOfficial(read: SourceReader): BrandKit {
         link: darkLink,
         focus: darkLink,
         selection: withAlpha(gold, 0.24),
+        success: '#6cc58a',
+        warning: goldSoft,
+        danger: '#ff8a80',
       },
     },
     source: {
@@ -530,7 +555,8 @@ function kiraOfficial(read: SourceReader): BrandKit {
         ),
         "Fonts: Wix Madefor Display 600 (titles) and Instrument Sans 400 (text), @fontsource 5.3.0 files as KIRA ships them (OFL-1.1). KIRA names no mono face; the app's Roboto Mono stands in.",
         'Derived: the in-app mark is favicon.svg with ink as currentColor (ink in light mode, light text in dark mode); inverted is kira-logo.svg with ink as white; mono is kira-logo.svg in currentColor.',
-        'Muted text is --kira-muted-text composited on paper; borders are slate at 18% on white. Dark mode is derived by the engine (KIRA defines none): gold leads, link blue lightened to 4.5:1.',
+        'Light: muted text is --kira-muted-text composited on paper; borders are slate at 18% on white; status colours are chosen for 4.5:1 on paper (warning from the gold scale).',
+        'Dark (KIRA defines none): ink deepened toward black for the page, ink for raised surfaces, slate lines, paper text, paper at 72% on ink as muted text, gold leading with ink on it, link blue lightened to 4.5:1 on ink, --kira-gold-soft as warning.',
       ],
     },
   });
@@ -560,34 +586,54 @@ function fintaroOfficial(read: SourceReader): BrandKit {
     [iconStop]: 'stop-color="currentColor"',
   });
 
-  const theme = (mode: 'light' | 'dark'): Partial<ThemeColors> => {
-    const light = mode === 'light';
-    // Primary actions are Navy or Türkis; in dark mode Türkis leads, with
-    // its dark foreground (--accent-foreground).
-    const lead = light ? token(mode, 'primary') : token(mode, 'accent');
-    return {
-      background: token(mode, 'canvas'),
-      surface: token(mode, 'surface'),
-      surfaceRaised: light
-        ? token(mode, 'surface')
-        : token(mode, 'soft-surface'),
-      border: token(mode, 'border'),
-      text: token(mode, 'ink'),
-      textMuted: token(mode, 'muted'),
-      textInverse: light ? token(mode, 'surface') : token(mode, 'canvas'),
-      primary: lead,
-      onPrimary: light
-        ? token(mode, 'primary-foreground')
-        : token(mode, 'accent-foreground'),
-      accent: token(mode, 'accent'),
-      onAccent: token(mode, 'accent-foreground'),
-      link: light ? token(mode, 'primary-text') : token(mode, 'info-text'),
-      focus: token(mode, 'focus-ring'),
-      selection: withAlpha(lead, light ? 0.14 : 0.24),
-      success: token(mode, 'success'),
-      warning: token(mode, 'warning'),
-      danger: token(mode, 'danger'),
-    };
+  const navy = token('light', 'primary');
+  const periwinkle = token('light', 'secondary');
+  const turquoise = token('light', 'accent');
+  const blue = deriveScales({ primary: navy }).primary;
+  if (!blue) throw new Error('Fintaro navy has no scale');
+  const statuses = {
+    success: token('light', 'success'),
+    warning: token('light', 'warning'),
+    danger: token('light', 'danger'),
+  };
+  // Light: white everywhere, cool-grey lines, navy for primary actions,
+  // periwinkle (the brand's blue text colour) for links and focus, ink text.
+  const light: ThemeColors = {
+    background: token('light', 'surface'),
+    surface: token('light', 'surface'),
+    surfaceRaised: token('light', 'surface'),
+    border: token('light', 'border'),
+    text: token('light', 'ink'),
+    textMuted: token('light', 'muted'),
+    textInverse: token('light', 'surface'),
+    primary: navy,
+    onPrimary: token('light', 'primary-foreground'),
+    accent: turquoise,
+    onAccent: token('light', 'accent-foreground'),
+    link: token('light', 'secondary-text'),
+    focus: token('light', 'focus-ring'),
+    selection: withAlpha(periwinkle, 0.16),
+    ...statuses,
+  };
+  // Dark: black with Fintaro blue. Neutral near-black surfaces (no navy
+  // tint), dark grey lines, the blue of navy's scale that reads on black for
+  // actions, a lighter step for links and focus, Türkis as the accent.
+  const dark: ThemeColors = {
+    background: '#050608',
+    surface: '#0c0d10',
+    surfaceRaised: '#15171b',
+    border: '#2a2d33',
+    text: token('dark', 'ink'),
+    textMuted: '#a3a8b2',
+    textInverse: '#050608',
+    primary: blue['500'],
+    onPrimary: '#050608',
+    accent: turquoise,
+    onAccent: '#050608',
+    link: blue['400'],
+    focus: blue['400'],
+    selection: withAlpha(blue['500'], 0.28),
+    ...statuses,
   };
 
   return brandKit({
@@ -649,7 +695,7 @@ function fintaroOfficial(read: SourceReader): BrandKit {
         height: 512,
       },
     },
-    themes: { light: theme('light'), dark: theme('dark') },
+    themes: { light, dark },
     source: {
       kind: 'preset',
       url: 'https://fintaro.ai',
@@ -660,6 +706,8 @@ function fintaroOfficial(read: SourceReader): BrandKit {
         ),
         "Fonts: Plus Jakarta Sans (titles and text) and JetBrains Mono, the families of brand-kit/core/fonts (OFL-1.1), from the studio's own woff2 files of the same families.",
         'Derived: the in-app mark is fintaro-icon-black.svg with #1A1A1A as currentColor, so it reads as the black icon in light mode and the white one in dark mode. favicon.svg keeps its drawing; its two style classes carry a fintaro-favicon- prefix.',
+        'Light: white page and surfaces, --border lines, navy (--primary) for primary actions, --secondary-text links, --focus-ring focus.',
+        "Dark: black (#050608) with near-black neutral surfaces instead of the tokens' navy ones; primary is step 500 of navy's scale (#547aff) with black on it, links and focus step 400, Türkis as accent; ink and status colours from the tokens.",
         'Website: fintaro.ai, imported separately as fintaro-website.',
       ],
     },
@@ -1045,6 +1093,32 @@ function writePreset(kit: BrandKit): void {
   );
 }
 
+/**
+ * `presets/revisions.ts`: each preset's `updatedAt`, small enough for the
+ * boot path, which must not load the presets themselves.
+ */
+function writeRevisions(kits: readonly BrandKit[]): void {
+  const entries = [...kits]
+    .sort((a, b) => a.id.localeCompare(b.id))
+    // Quoted only where needed, as the formatter writes it.
+    .map((kit) => {
+      const key = /^[a-z_$][\w$]*$/i.test(kit.id) ? kit.id : `'${kit.id}'`;
+      return `  ${key}: '${kit.updatedAt}',`;
+    })
+    .join('\n');
+  writeFileSync(
+    resolve(PRESETS_DIR, 'revisions.ts'),
+    `// Written by scripts/build-presets.ts: each bundled preset's revision (its
+// \`updatedAt\`). Boot reads it to skip a snapshot of an older revision
+// (\`engine/boot.ts\`); regenerate it with the presets, never by hand.
+
+export const PRESET_REVISIONS: Readonly<Record<string, string>> = {
+${entries}
+};
+`
+  );
+}
+
 function main(): void {
   const imports = IMPORT_REVIEWS.map(reviewImport).filter(
     (kit): kit is BrandKit => Boolean(kit)
@@ -1073,6 +1147,7 @@ function main(): void {
   for (const kit of designed) writePreset(kit);
 
   const written = [...imports, ...brands, ...designed];
+  writeRevisions(written);
   const failures = written.flatMap(checkContrast);
   for (const failure of failures) console.warn(`contrast: ${failure}`);
   console.log(`wrote ${written.length} presets to ${PRESETS_DIR}`);

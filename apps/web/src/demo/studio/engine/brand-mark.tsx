@@ -128,10 +128,20 @@ function WordmarkText(props: { brand: AppliedIdentity; class?: string }) {
   );
 }
 
+function withClass(base: string | undefined, extra: string): string {
+  return base ? `${base} ${extra}` : extra;
+}
+
+/** A logo file that exists (SVG or image), else `undefined`. */
+function logoFile(logo: BrandLogo | undefined): BrandLogo | undefined {
+  return logo?.svg || logo?.dataUrl ? logo : undefined;
+}
+
 /**
- * The applied kit's wordmark: its wordmark file, else its name set in the
- * heading font (the rule for brands without verified logo files); "Macro"
- * while no kit is applied. Sized by the caller's font size.
+ * The applied kit's wordmark: its wordmark file (its inverted file in dark
+ * mode, when it has one), else its name set in the heading font (the rule
+ * for brands without verified logo files); "Macro" while no kit is applied.
+ * Sized by the caller's font size.
  */
 export function BrandWordmark(props: { class?: string }) {
   return (
@@ -140,21 +150,45 @@ export function BrandWordmark(props: { class?: string }) {
       fallback={<span class={props.class}>Macro</span>}
     >
       {(brand) => {
-        const file = () => {
-          const wordmark = brand().wordmark;
-          return wordmark?.svg || wordmark?.dataUrl ? wordmark : undefined;
-        };
+        const file = () => logoFile(brand().wordmark);
+        const text = () => <WordmarkText brand={brand()} class={props.class} />;
         return (
-          <Show
-            when={file()}
-            fallback={<WordmarkText brand={brand()} class={props.class} />}
-          >
+          <Show when={file()} fallback={text()}>
             {(logo) => (
-              <LogoSvg
-                svg={{ class: props.class, height: '1em' }}
-                logo={logo()}
-                fallback={<WordmarkText brand={brand()} class={props.class} />}
-              />
+              <Show
+                when={logoFile(brand().inverted)}
+                fallback={
+                  <LogoSvg
+                    svg={{ class: props.class, height: '1em' }}
+                    logo={logo()}
+                    fallback={text()}
+                  />
+                }
+              >
+                {(inverted) => (
+                  <>
+                    <LogoSvg
+                      svg={{
+                        class: withClass(props.class, 'dark-mode:hidden'),
+                        height: '1em',
+                      }}
+                      logo={logo()}
+                      fallback={text()}
+                    />
+                    <LogoSvg
+                      svg={{
+                        class: withClass(
+                          props.class,
+                          'hidden dark-mode:inline'
+                        ),
+                        height: '1em',
+                      }}
+                      logo={inverted()}
+                      fallback={text()}
+                    />
+                  </>
+                )}
+              </Show>
             )}
           </Show>
         );

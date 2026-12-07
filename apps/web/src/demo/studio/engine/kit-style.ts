@@ -364,6 +364,7 @@ export function kitIdentity(
     icon: kit.logos.icon,
     favicon: kit.logos.favicon,
     wordmark: kit.logos.wordmark,
+    inverted: kit.logos.inverted,
     headingFamily: fontFamilyValue(kit.typography.heading, uploaded),
     headingWeight: kit.typography.headingWeight,
   };

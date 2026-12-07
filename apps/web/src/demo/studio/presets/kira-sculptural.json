@@ -1,12 +1,12 @@
 {
   "schema": "macro-demo-brandkit/1",
   "id": "kira-sculptural",
-  "name": "Kira · B Skulptural",
-  "appName": "Kira",
+  "name": "Kira Security · B Skulptural",
+  "appName": "Kira Security",
   "status": "proposal",
   "statusNote": {
-    "de": "Entwurf (veraltet) – ersetzt durch KIRA (offiziell)",
-    "en": "Draft (outdated) – replaced by the official KIRA kit"
+    "de": "Entwurf (veraltet) – ersetzt durch Kira Security",
+    "en": "Draft (outdated) – replaced by the official Kira Security kit"
   },
   "source": {
     "kind": "preset"
@@ -14,7 +14,7 @@
   "logos": {
     "wordmark": {
       "wordmark": {
-        "text": "KIRA",
+        "text": "Kira Security",
         "fontFamily": "Bricolage Grotesque",
         "weight": 800,
         "letterSpacing": -0.02,
@@ -147,7 +147,7 @@
     }
   },
   "createdAt": "2026-11-29T00:00:00.000Z",
-  "updatedAt": "2026-11-29T00:00:00.000Z",
+  "updatedAt": "2026-12-07T00:00:00.000Z",
   "themes": {
     "light": {
       "background": "#f6f5f8",

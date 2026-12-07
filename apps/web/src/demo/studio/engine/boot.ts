@@ -1,5 +1,6 @@
 import type { ThemeV3 } from '@theme/types/themeTypes';
 import { ensureBundledFontFaces } from '../fonts/font-faces';
+import { PRESET_REVISIONS } from '../presets/revisions';
 import {
   bootShellColors,
   isBrandThemeId,
@@ -40,6 +41,18 @@ function activeMode(): ThemeMode {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches
     ? 'dark'
     : 'light';
+}
+
+/**
+ * A snapshot of a bundled preset from before its current revision (a kit
+ * picked before the demo was updated): its colours, name or fonts may be
+ * stale. An edited preset carries the time of the edit, so it stays.
+ */
+export function isOutdatedPreset(
+  kit: Pick<BrandKit, 'id' | 'updatedAt'>
+): boolean {
+  const revision = PRESET_REVISIONS[kit.id];
+  return revision !== undefined && kit.updatedAt < revision;
 }
 
 /** Points a mode at `id` unless the person picked another (non-brand) theme for it. */
@@ -94,14 +107,16 @@ function paintBootShell(kit: BrandKit, mode: ThemeMode): void {
  * draws is already branded. The demo installer calls it. Without a kit picked
  * in the Branding Studio the app stays Original Macro, as it ships. Never
  * throws: a failure leaves the app as Macro, and the studio applies the kit
- * once it loads.
+ * once it loads. A snapshot of an outdated preset is not painted either: the
+ * app starts as Macro and the studio applies the preset's current revision
+ * once the presets load, instead of the old colours and name.
  */
 export function bootBrand(): void {
   try {
     const snapshot = readBootSnapshot();
     const kit = snapshot?.kind === 'kit' ? snapshot.kit : undefined;
 
-    if (!kit || isOriginalKit(kit)) {
+    if (!kit || isOriginalKit(kit) || isOutdatedPreset(kit)) {
       seedModeTheme(LIGHT_THEME_KEY, ORIGINAL_THEME_IDS.light);
       seedModeTheme(DARK_THEME_KEY, ORIGINAL_THEME_IDS.dark);
       return;

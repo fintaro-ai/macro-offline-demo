@@ -93,10 +93,17 @@ export function KitMark(props: { kit: BrandKit; class?: string }) {
   );
 }
 
-/** A kit's wordmark: its wordmark file, else its name set in the heading font. */
+/**
+ * A kit's wordmark: its wordmark file (its inverted file in dark mode, when
+ * it has one), else its name set in the heading font.
+ */
 export function KitWordmark(props: { kit: BrandKit; class?: string }) {
   const file = () => {
     const logo = props.kit.logos.wordmark;
+    return logo?.svg || logo?.dataUrl ? logo : undefined;
+  };
+  const inverted = () => {
+    const logo = props.kit.logos.inverted;
     return logo?.svg || logo?.dataUrl ? logo : undefined;
   };
   const settings = () => props.kit.logos.wordmark?.wordmark;
@@ -121,6 +128,22 @@ export function KitWordmark(props: { kit: BrandKit; class?: string }) {
         </span>
       }
     >
+      <Match when={file() && inverted()}>
+        {(dark) => (
+          <>
+            <LogoFile
+              logo={file() ?? dark()}
+              label={props.kit.appName}
+              class={cn(props.class, 'dark-mode:hidden')}
+            />
+            <LogoFile
+              logo={dark()}
+              label={props.kit.appName}
+              class={cn(props.class, 'hidden dark-mode:inline')}
+            />
+          </>
+        )}
+      </Match>
       <Match when={file()}>
         {(logo) => (
           <LogoFile

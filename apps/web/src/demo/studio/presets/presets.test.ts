@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { kitThemeTokens } from '../engine/app-theme';
+import { isColorHex, toOklch } from '../engine/color';
 import { contrastRatio } from '../engine/contrast';
+import { kitModeVars, kitShapeVars } from '../engine/kit-style';
 import { readKit } from '../engine/schema';
 import type { BrandKit, ThemeColors } from '../engine/types';
 import { getBundledFont } from '../fonts';
 import { loadPresets, PRESET_GROUPS, PRESET_IDS } from './index';
+import { PRESET_REVISIONS } from './revisions';
 
 const FILES = import.meta.glob<unknown>('./*.json', {
   eager: true,
@@ -34,6 +38,12 @@ describe('bundled presets', () => {
     );
     expect([...fileIds].sort()).toEqual([...PRESET_IDS].sort());
     for (const kit of KITS) expect(fileIds).toContain(kit.id);
+  });
+
+  it('records the revision of each preset for the boot path', () => {
+    expect(PRESET_REVISIONS).toEqual(
+      Object.fromEntries(KITS.map((kit) => [kit.id, kit.updatedAt]))
+    );
   });
 
   it('loads every preset in gallery order', async () => {
@@ -79,12 +89,13 @@ describe('bundled presets', () => {
     }
   });
 
-  it('builds KIRA from its brand repository: tokens, logo, fonts', () => {
+  it('builds Kira Security from its brand repository: tokens, logo, fonts', () => {
     const kira = KITS.find((kit) => kit.id === 'kira');
-    if (!kira) throw new Error('the official KIRA kit is missing');
+    if (!kira) throw new Error('the official Kira Security kit is missing');
 
     expect(kira.status).toBe('approved');
-    expect(kira.appName).toBe('KIRA CoWork');
+    expect(kira.name).toBe('Kira Security');
+    expect(kira.appName).toBe('Kira Security');
     expect(kira.source?.notes?.join(' ')).toContain('kira-garage@a50ae0c');
     expect(kira.colors).toMatchObject({
       primary: '#272f3c',
@@ -100,6 +111,19 @@ describe('bundled presets', () => {
       accent: '#ffae00',
       // Gold is too light for white text: ink on gold buttons.
       onAccent: '#272f3c',
+    });
+    // Dark mode on KIRA's own colours: ink grounds, slate lines, paper text,
+    // gold leading with ink on it.
+    expect(kira.themes.dark).toMatchObject({
+      surfaceRaised: '#272f3c',
+      border: '#3b475a',
+      text: '#f2f2f2',
+      textInverse: '#272f3c',
+      primary: '#ffae00',
+      onPrimary: '#272f3c',
+      accent: '#ffae00',
+      onAccent: '#272f3c',
+      warning: '#fdba5f',
     });
     expect(kira.shape).toMatchObject({ radius: 8, primaryButton: 'accent' });
     expect(kira.typography.heading.family).toBe('Wix Madefor Display');
@@ -128,16 +152,33 @@ describe('bundled presets', () => {
       secondary: '#4360b4',
       accent: '#99ceeb',
     });
+    // Light: lots of white, navy actions, blue links.
     expect(fintaro.themes.light).toMatchObject({
-      background: '#f6f8fc',
+      background: '#ffffff',
+      surface: '#ffffff',
+      surfaceRaised: '#ffffff',
       text: '#1a1a1a',
+      primary: '#192a6e',
+      onPrimary: '#ffffff',
+      link: '#4360b4',
+      accent: '#99ceeb',
       onAccent: '#192a6e',
     });
+    // Dark: black with Fintaro blue, Türkis as the accent.
     expect(fintaro.themes.dark).toMatchObject({
-      background: '#0a0f1e',
-      primary: '#99ceeb',
-      onPrimary: '#0a0f1e',
+      background: '#050608',
+      primary: '#547aff',
+      onPrimary: '#050608',
+      link: '#789bff',
+      focus: '#789bff',
+      accent: '#99ceeb',
     });
+    for (const surface of ['background', 'surface', 'surfaceRaised'] as const) {
+      const { l, c } = toOklch(fintaro.themes.dark[surface]);
+      expect(l, surface).toBeLessThan(0.22);
+      // Neutral near-black, no navy tint.
+      expect(c, surface).toBeLessThan(0.01);
+    }
     expect(fintaro.typography.heading.family).toBe('Plus Jakarta Sans');
     expect(fintaro.typography.body.family).toBe('Plus Jakarta Sans');
     expect(Object.keys(fintaro.logos).sort()).toEqual(
@@ -164,7 +205,8 @@ describe('bundled presets', () => {
       expect(kit.status).toBe('proposal');
       expect(kit.statusNote?.de).toContain('veraltet');
       expect(kit.statusNote?.en).toContain('outdated');
-      expect(kit.appName).toBe('Kira');
+      expect(kit.name).toMatch(/^Kira Security · [ABC] /);
+      expect(kit.appName).toBe('Kira Security');
       expect(Object.keys(kit.logos)).toEqual(['wordmark']);
       expect(kit.logos.wordmark?.svg).toBeUndefined();
       expect(kit.logos.wordmark?.dataUrl).toBeUndefined();
@@ -176,5 +218,94 @@ describe('bundled presets', () => {
       new Set(drafts.map((kit) => kit.typography.heading.family)).size
     ).toBe(3);
     expect(new Set(drafts.map((kit) => kit.shape.controls)).size).toBe(3);
+  });
+
+  describe.each([
+    ['kira', 'Wix Madefor Display', 'Instrument Sans'],
+    ['fintaro-workspace', 'Plus Jakarta Sans', 'Plus Jakarta Sans'],
+  ])('%s in light and dark', (id, headingFamily, bodyFamily) => {
+    const kit = KITS.find((candidate) => candidate.id === id);
+    if (!kit) throw new Error(`${id} is missing`);
+    const tokens = [
+      'background',
+      'surface',
+      'surfaceRaised',
+      'border',
+      'text',
+      'textMuted',
+      'textInverse',
+      'primary',
+      'onPrimary',
+      'accent',
+      'onAccent',
+      'link',
+      'focus',
+      'selection',
+      'success',
+      'warning',
+      'danger',
+    ] as const satisfies readonly (keyof ThemeColors)[];
+
+    it.each(['light', 'dark'] as const)('sets every %s token', (mode) => {
+      const theme = kit.themes[mode];
+      expect(Object.keys(theme).sort()).toEqual([...tokens].sort());
+      for (const token of tokens) {
+        expect(isColorHex(theme[token]), `${mode} ${token}`).toBe(true);
+      }
+    });
+
+    it.each(['light', 'dark'] as const)('reads in %s mode', (mode) => {
+      const theme = kit.themes[mode];
+      const surfaces = ['background', 'surface', 'surfaceRaised'] as const;
+      const ratio = (foreground: keyof ThemeColors, background: string) =>
+        contrastRatio(theme[foreground], background);
+      for (const surface of surfaces) {
+        const ground = theme[surface];
+        for (const text of ['text', 'textMuted', 'link'] as const) {
+          expect(
+            ratio(text, ground),
+            `${text} on ${surface}`
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+        for (const control of ['primary', 'focus'] as const) {
+          expect(
+            ratio(control, ground),
+            `${control} on ${surface}`
+          ).toBeGreaterThanOrEqual(3);
+        }
+      }
+      // Primary buttons: brand fill (Fintaro) or gold accent fill (Kira).
+      expect(ratio('onPrimary', theme.primary)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio('onAccent', theme.accent)).toBeGreaterThanOrEqual(4.5);
+      const button = kitModeVars(kit, mode);
+      expect(
+        contrastRatio(
+          button['--button-primary-ink'] ?? '',
+          button['--button-primary-bg'] ?? ''
+        )
+      ).toBeGreaterThanOrEqual(4.5);
+
+      // The app tokens the engine writes keep the kit's colours.
+      const app = kitThemeTokens(kit, mode);
+      expect(app['surface-0']).toBe(theme.background);
+      expect(app['content-0']).toBe(theme.text);
+      expect(app.link).toBe(theme.link);
+      expect(app.accent).toBe(theme.primary);
+      expect(app['edge-focus']).toBe(theme.focus);
+    });
+
+    it('sets its type in both modes', () => {
+      expect(kit.typography.heading.family).toBe(headingFamily);
+      expect(kit.typography.body.family).toBe(bodyFamily);
+      // Fonts live on :root, not in a mode's variables.
+      const shape = kitShapeVars(kit);
+      expect(shape['--brand-font-heading']).toContain(headingFamily);
+      expect(shape['--font-sans']).toContain(bodyFamily);
+      for (const mode of ['light', 'dark'] as const) {
+        expect(Object.keys(kitModeVars(kit, mode))).not.toContain(
+          '--font-sans'
+        );
+      }
+    });
   });
 });

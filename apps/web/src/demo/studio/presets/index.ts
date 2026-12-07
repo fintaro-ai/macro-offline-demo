@@ -12,8 +12,9 @@ import type { BrandKit } from '../engine/types';
 export type PresetGroup = 'kira' | 'brands' | 'demoCompanies';
 
 /**
- * Presets in gallery order. `kira`: the official KIRA kit (from its brand
- * repository), then the three outdated drafts from before KIRA had a brand.
+ * Presets in gallery order. `kira`: the official Kira Security kit (from
+ * KIRA's brand repository), then the three outdated drafts from before KIRA
+ * had a brand.
  * `brands`: the official Fintaro kit (from its brand kit), the fintaro.ai
  * website import and the website imports of other real companies.
  * `demoCompanies`: the fictional companies of the demo world.

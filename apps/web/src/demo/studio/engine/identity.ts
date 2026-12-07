@@ -16,6 +16,8 @@ export type AppliedIdentity = {
   icon?: BrandLogo;
   favicon?: BrandLogo;
   wordmark?: BrandLogo;
+  /** The wordmark for dark surfaces (e.g. white lettering), when the kit has one. */
+  inverted?: BrandLogo;
   /** CSS family for monogram and wordmark text. */
   headingFamily: string;
   headingWeight?: number;

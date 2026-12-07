@@ -130,18 +130,27 @@ to-do list.
 ### Branding Studio kits
 
 `studio/presets/*.json` are written by `studio/scripts/build-presets.ts`;
-regenerate them rather than editing by hand. The official KIRA (`kira`) and
-Fintaro (`fintaro-workspace`) kits come from their brand repositories at a
+regenerate them rather than editing by hand. The official Kira Security
+(`kira`) and Fintaro (`fintaro-workspace`) kits come from their brand repositories at a
 pinned commit, read with `git show`, so pass the checkouts:
 `bun apps/web/src/demo/studio/scripts/build-presets.ts --kira-repo <kira-garage> --fintaro-repo <fintaro>`.
 Without them the script keeps both files unchanged. Each kit's
 `source.notes` names the files it took and the few it derived (a mark in
 `currentColor`, an inverted logo). KIRA's fonts (Wix Madefor Display,
 Instrument Sans) are the `@fontsource` 5.3.0 files KIRA ships, under
-`studio/fonts/<id>/` with their OFL. `fintaro-website` is a website import
+`studio/fonts/<id>/` with their OFL. Both kits set every light and dark
+theme colour themselves: Kira Security's dark mode (KIRA defines none) is
+built on KIRA's ink, slate, paper and gold; Fintaro is white with navy and
+periwinkle in light mode and black with the blue of navy's scale in dark mode.
+`studio/presets/presets.test.ts` checks text, muted text, links and primary
+buttons at 4.5:1 in both modes. `fintaro-website` is a website import
 (`studio/scripts/brand-from-url.ts https://fintaro.ai`); the three
 `kira-editorial`/`-sculptural`/`-bento` kits are outdated drafts kept for
-comparison.
+comparison. The script also writes `studio/presets/revisions.ts`, each
+preset's `updatedAt`: boot skips a stored snapshot of an older revision of a
+preset (the app starts as Macro until the studio applies the current kit),
+so a kit change never paints the old colours or name. Bump the kit's
+`updatedAt` in the script whenever its colours, name or fonts change.
 
 ## Adding a domain
 
@@ -505,8 +514,8 @@ lazily beside the router's root frame (`ui/mount.tsx`):
 
 - **Start dialog** (`ui/start-dialog.tsx`): language, how to start (the
   workspace as Lena, the onboarding as Clara, the sign-in page) and the brand
-  (Original Macro, the default, and the Branding Studio's official KIRA and
-  Fintaro kits, `ui/brand-select.tsx`, through `studio/engine`). It greets a visitor's first load once
+  (Original Macro, the default, and the Branding Studio's official Kira
+  Security and Fintaro kits, `ui/brand-select.tsx`, through `studio/engine`). It greets a visitor's first load once
   (`localStorage['macro-demo:shell']`); a page opened with `?demo-start`,
   `?demo-reset` or `?demo-locale` counts as started. „Demo-Daten
   zurücksetzen“ clears it again.
