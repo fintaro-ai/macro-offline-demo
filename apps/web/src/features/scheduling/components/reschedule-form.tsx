@@ -1,3 +1,4 @@
+import { defaultGuestTimeZone } from '@app/demo/booking/guest-defaults';
 import { formatLocale, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button, DatePicker } from '@ui';
@@ -13,9 +14,7 @@ export function RescheduleForm(props: {
   submit: (startsAt: string) => Promise<void>;
   onCancel: () => void;
 }) {
-  const [zone, setZone] = createSignal(
-    Intl.DateTimeFormat().resolvedOptions().timeZone
-  );
+  const [zone, setZone] = createSignal(defaultGuestTimeZone());
   const [date, setDate] = createSignal('');
   const [slots, setSlots] = createSignal<
     { startsAt: string; endsAt: string }[]

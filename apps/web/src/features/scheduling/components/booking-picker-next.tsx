@@ -1,3 +1,4 @@
+import { defaultGuestTimeZone } from '@app/demo/booking/guest-defaults';
 import { formatLocale, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import CaretLeft from '@icon/system/regular/caret-left.svg';
@@ -154,9 +155,7 @@ export function BookingPickerNext(props: {
   const eventId = createMemo(() => event().id);
   const locked = () => flow.submitting() || flow.finishing();
   const [date, setDate] = createSignal('');
-  const [zone, setZone] = createSignal(
-    Intl.DateTimeFormat().resolvedOptions().timeZone
-  );
+  const [zone, setZone] = createSignal(defaultGuestTimeZone());
   const [clock, setClock] = createSignal<Clock>(
     prefersTwelveHour(formatLocale()) ? '12h' : '24h'
   );

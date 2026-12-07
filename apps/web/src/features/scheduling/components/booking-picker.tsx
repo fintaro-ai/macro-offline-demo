@@ -1,3 +1,7 @@
+import {
+  defaultGuestTimeZone,
+  guestWeekStart,
+} from '@app/demo/booking/guest-defaults';
 import { formatLocale, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button, Spinner } from '@ui';
@@ -14,6 +18,7 @@ import {
   availabilityMonth,
   shiftAvailabilityMonth,
 } from '../core/availability-month';
+import { monthGrid } from '../core/booking-slots';
 import {
   type BookingReceipt,
   meetingPlaceLabel,
@@ -95,9 +100,7 @@ export function BookingPicker(props: {
   const eventId = createMemo(() => event().id);
   const locked = () => flow.submitting() || flow.finishing();
   const [date, setDate] = createSignal('');
-  const [zone, setZone] = createSignal(
-    Intl.DateTimeFormat().resolvedOptions().timeZone
-  );
+  const [zone, setZone] = createSignal(defaultGuestTimeZone());
   const [name, setName] = createSignal('');
   const [email, setEmail] = createSignal(props.guest?.email ?? '');
   const [answers, setAnswers] = createSignal<Record<string, string>>({});
@@ -119,7 +122,12 @@ export function BookingPicker(props: {
     setMonth(shiftAvailabilityMonth(`${month()}-01`, by).slice(0, 7));
   // Complete weeks, including the neighboring month, so a week that crosses
   // the boundary stays selectable.
-  const days = () => availabilityMonth(`${month()}-01`);
+  // The demo's weeks start on Monday (`guestWeekStart`), Macro's on Sunday.
+  const weekStart = guestWeekStart();
+  const days = () =>
+    weekStart === 0
+      ? availabilityMonth(`${month()}-01`)
+      : monthGrid(`${month()}-01`, weekStart);
   const choose = (value: string) => {
     setDate(value);
     fireAndForget(flow.chooseDate(event().id, value, zone()), 'scheduling');
@@ -365,7 +373,11 @@ export function BookingPicker(props: {
                     </div>
                   </div>
                   <div class="mt-3 grid grid-cols-7 gap-1">
-                    <For each={[0, 1, 2, 3, 4, 5, 6]}>
+                    <For
+                      each={[0, 1, 2, 3, 4, 5, 6].map(
+                        (index) => (index + weekStart) % 7
+                      )}
+                    >
                       {(day) => (
                         <span class="py-2 text-center text-xs text-ink-muted">
                           {weekdayName(day, 'narrow')}
