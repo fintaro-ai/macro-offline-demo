@@ -3,9 +3,12 @@ import { tourChapterId } from '../agent/runtime/tour-link';
 import { brandRequestId } from '../studio/engine/brand-request';
 import { ORIGINAL_KIT_ID } from '../studio/engine/original';
 import { ORIGINAL_CHOICE } from './choice';
-import { DEMO_LINK_PRESETS, demoLink } from './link';
+import { DEMO_LINK_PRESETS, demoLink, presetLink } from './link';
+import { DEMO_PRESETS } from './presets';
 
 const HREF = 'https://example.test/demo/?demo-tools#/mail/123';
+const KIRA_ONBOARDING_LINK =
+  'https://example.test/demo/?demo-preset=original&demo-brand=kira&demo-start=onboarding&demo-locale=de&demo-theme=light&demo-tour=onboarding';
 
 describe('demoLink', () => {
   it('is the choice link without anything else', () => {
@@ -48,10 +51,28 @@ describe('demoLink', () => {
     const preset = DEMO_LINK_PRESETS.find(
       (entry) => entry.id === 'kira-onboarding-light'
     );
-    expect(preset).toBeDefined();
-    expect(demoLink(HREF, ORIGINAL_CHOICE, preset?.options)).toBe(
-      'https://example.test/demo/?demo-preset=original&demo-brand=kira&demo-start=onboarding&demo-locale=de&demo-theme=light&demo-tour=onboarding'
+    if (!preset) throw new Error('missing preset');
+    expect(presetLink(HREF, preset)).toBe(KIRA_ONBOARDING_LINK);
+  });
+
+  it("keeps a ready-made link whatever parts the presenter's choice hides", () => {
+    const preset = DEMO_LINK_PRESETS.find(
+      (entry) => entry.id === 'kira-onboarding-light'
     );
+    if (!preset) throw new Error('missing preset');
+    const minimal = DEMO_PRESETS.find((entry) => entry.id === 'minimal');
+    if (!minimal) throw new Error('missing minimal preset');
+    // The presenter is on the minimal preset, with the live agent off: the
+    // copied preset link must still carry the original parts.
+    expect(
+      demoLink(
+        HREF,
+        { hidden: [...minimal.hidden, 'demo-agent'], origin: 'manual' },
+        preset.options
+      )
+    ).not.toBe(KIRA_ONBOARDING_LINK);
+    expect(presetLink(HREF, preset)).toBe(KIRA_ONBOARDING_LINK);
+    expect(presetLink(HREF, preset)).not.toContain('demo-hide');
   });
 
   it('names the whole tour without a value and keeps the controls for it', () => {

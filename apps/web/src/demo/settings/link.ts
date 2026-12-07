@@ -22,7 +22,7 @@ import type { TranslationKey } from '@app/lib/i18n';
 import type { AgentSpeedId } from '../agent/runtime/speed';
 import type { DemoStartFlow } from '../store/meta';
 import type { DemoThemeRequest } from '../studio/engine/theme-request';
-import { choiceLink, type DemoChoice } from './choice';
+import { choiceLink, type DemoChoice, ORIGINAL_CHOICE } from './choice';
 
 export type DemoLinkOptions = {
   brand?: string;
@@ -69,13 +69,24 @@ export function demoLink(
   return `${base}?${parts.join('&')}${route ? `#/${route}` : ''}`;
 }
 
-/** A ready-made link: everything the next visitor lands in, chosen at once. */
+/**
+ * A ready-made link: everything the next visitor lands in, chosen at once.
+ * It carries its own parts choice, so the link stays the same whatever the
+ * presenter has switched on or off (a preset that hides the setup card or
+ * the live agent would break it).
+ */
 export type DemoLinkPreset = {
   id: string;
   labelKey: TranslationKey;
   descriptionKey: TranslationKey;
+  choice: DemoChoice;
   options: DemoLinkOptions;
 };
+
+/** The link a ready-made preset builds, independent of the presenter's choice. */
+export function presetLink(href: string, preset: DemoLinkPreset): string {
+  return demoLink(href, preset.choice, preset.options);
+}
 
 export const DEMO_LINK_PRESETS: readonly DemoLinkPreset[] = [
   {
@@ -85,6 +96,9 @@ export const DEMO_LINK_PRESETS: readonly DemoLinkPreset[] = [
     id: 'kira-onboarding-light',
     labelKey: 'demoSettings.linkPresetKiraOnboarding',
     descriptionKey: 'demoSettings.linkPresetKiraOnboardingHint',
+    // The original parts: Home's setup card, the team invite and the live
+    // agent the chapter needs are all shown.
+    choice: ORIGINAL_CHOICE,
     options: {
       brand: 'kira',
       start: 'onboarding',

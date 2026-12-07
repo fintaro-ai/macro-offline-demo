@@ -25,7 +25,7 @@ import type { DemoStartFlow } from '../store/meta';
 import { ORIGINAL_KIT_ID } from '../studio/engine/original';
 import { useBrandStudio } from '../studio/engine/store';
 import type { DemoThemeRequest } from '../studio/engine/theme-request';
-import { DEMO_LINK_PRESETS, demoLink } from './link';
+import { DEMO_LINK_PRESETS, demoLink, presetLink } from './link';
 import { demoChoice } from './state';
 
 type Option = { id: string; label: string };
@@ -201,7 +201,7 @@ export function DemoLinkCard() {
 
   const link = () => {
     const ready = preset();
-    if (ready) return demoLink(location.href, demoChoice(), ready.options);
+    if (ready) return presetLink(location.href, ready);
     const startId = start();
     const themeId = theme();
     return demoLink(location.href, demoChoice(), {
