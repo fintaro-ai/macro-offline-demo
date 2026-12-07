@@ -9,7 +9,7 @@
 // @tanstack/react-table for the whole tree). On a machine without them, either
 // install from the lockfile, or build with a throwaway Vite config kept
 // OUTSIDE the repository that aliases the package to a stub (docs/demo/HOSTING.md).
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -32,6 +32,22 @@ for (const name of wanted) {
   const entry = pkg.module ?? pkg.main;
   if (entry && !existsSync(join(dir, entry))) problems.push(`${name}@${pkg.version}: entry ${entry} is missing`);
   if (existsSync(join(dir, 'dist.real'))) problems.push(`${name} is a local stand-in (dist.real exists); not for a published build`);
+
+  // Everything the package imports must resolve from where it really lives
+  // (a partial local install has the package but not its @radix-ui, zustand, ...).
+  const optional = pkg.peerDependenciesMeta ?? {};
+  const needed = [...Object.keys(pkg.dependencies ?? {}), ...Object.keys(pkg.peerDependencies ?? {}).filter((d) => !optional[d]?.optional)];
+  for (const dep of needed) {
+    let at = realpathSync(dir);
+    let found = false;
+    for (;;) {
+      if (existsSync(join(at, 'node_modules', dep, 'package.json'))) { found = true; break; }
+      const up = dirname(at);
+      if (up === at) break;
+      at = up;
+    }
+    if (!found) problems.push(`${name}: its dependency ${dep} is not installed`);
+  }
 }
 
 // Two copies of the table library are what broke the earlier local attempt.
