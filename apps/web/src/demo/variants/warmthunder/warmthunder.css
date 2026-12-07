@@ -245,6 +245,11 @@
   align-items: center;
   z-index: 70;
 }
+/* The demo's controls island sits in the bottom-left corner: the rail ends
+   above it (desktop; phones hide the island, see data-demo-trigger-hidden). */
+body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail {
+  bottom: 60px;
+}
 [data-wt-root] .wt-brand {
   width: 44px;
   height: 44px;

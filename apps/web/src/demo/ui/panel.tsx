@@ -66,6 +66,11 @@ type TriggerPlacement = { show: boolean; left: number; bottom: number };
 const EDGE = 12;
 
 function measureTrigger(): TriggerPlacement {
+  // A page that fills a phone with its own chrome (a UI kit variant) has no
+  // free corner for the island; it marks itself and leaves via its own exit.
+  if (document.querySelector('[data-demo-trigger-hidden]')) {
+    return { show: false, left: EDGE, bottom: EDGE };
+  }
   // On touch the dock's More menu holds the controls; the island only shows
   // on pages without the dock (sign-in, onboarding).
   if (isTouchDevice() && document.querySelector('[data-mobile-dock-island]')) {

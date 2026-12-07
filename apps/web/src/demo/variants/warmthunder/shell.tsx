@@ -806,6 +806,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
       data-wt-root
       data-theme={theme()}
       data-reduced-motion={state.settings.reducedMotion ? '' : undefined}
+      data-demo-trigger-hidden={env().compact ? '' : undefined}
       style={rootStyle()}
     >
       <nav class="wt-rail" aria-label={t('demoVariants.wtRail')}>
