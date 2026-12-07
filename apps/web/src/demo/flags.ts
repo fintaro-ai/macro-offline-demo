@@ -40,6 +40,10 @@ export const DEMO_FLAG_OVERRIDES: Readonly<Record<string, boolean>> = {
   // A performance experiment, off everywhere until measured: Android keeps
   // hidden dock views mounted. Not a feature to show.
   'enable-mobile-parked-dock-views': false,
+  // HTML code mode builds a page's programs on the agent harness; production
+  // has it off (on in dev only), so an HTML artifact renders as a plain
+  // sandboxed frame, as here. The demo has no build backend.
+  'enable-html-code-mode': false,
   // Product UI changes the demo shows only with `?demo-tools`, so the default
   // demo stays identical to production.
   'enable-booking-quick-wins': DEMO_TOOLS,

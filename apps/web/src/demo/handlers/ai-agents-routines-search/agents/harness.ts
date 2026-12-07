@@ -122,6 +122,13 @@ domainRoutes('agent-harness', (r) => {
   // The Home and Agents composers reserve a hidden session; the demo creates on send.
   r.post('/agent-sessions/warm', () => ({ session: null }));
 
+  // HTML code mode (off in the demo, as in production): with it on, the
+  // preview asks for the page's build; "plain" shows the stored page as it is.
+  r.get('/documents/:id/build', (ctx) => ({
+    status: 'plain',
+    sourceHash: `demo:${ctx.params.id ?? ''}`,
+  }));
+
   r.post('/agent-models/load', async (ctx) => {
     const body = (await ctx.json<{ harness?: string }>()) ?? {};
     if (body.harness && body.harness !== 'in-memory') {

@@ -1476,7 +1476,9 @@ steps under `pageCrashes`.
 the name (`enable-*`, `ENABLE_*`, `USE_*`, `SHOW_*`, `UNIFIED_*` on,
 `disable-*`, `DISABLE_*` off). Overrides: browser cache off, one sync
 transport, cookie auth, no pdf.js scripting, no vestigial AI generate hint,
-no parked mobile dock views (a performance experiment). Two product UI
+no parked mobile dock views (a performance experiment), HTML code mode off as
+in production (`enable-html-code-mode`, on only in dev builds: HTML artifacts
+render as a plain sandboxed frame). Two product UI
 changes are on in every demo, plain URL included: `demo-all-products-nav`
 (every product in the sidebar, rail and dock, every favorite, one scroll
 region) and `demo-compact-recents` (Recents' icon filter, hidden while empty).
