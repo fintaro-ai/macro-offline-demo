@@ -159,6 +159,13 @@ export function bookingEventRow(
     recurrence: [],
     attendees: [
       { email: host.email, organizer: true, response: 'accepted' },
+      // A collective link's other hosts join the meeting too.
+      ...row.hosts
+        .filter((userId) => userId !== host.userId)
+        .map((userId) => ({
+          email: userId.replace(/^macro\|/, ''),
+          response: 'accepted' as const,
+        })),
       {
         email: row.email,
         name: row.name,

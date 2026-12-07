@@ -17,6 +17,8 @@ import type { CalendarMentionPreviewRequest } from '@service-storage/generated/s
 import type { CalendarOccurrenceItem } from '@service-storage/generated/schemas/calendarOccurrenceItem';
 import type { TeamAvailability } from '@service-storage/generated/schemas/teamAvailability';
 import type { TeamAvailabilityRequest } from '@service-storage/generated/schemas/teamAvailabilityRequest';
+import type { TeamCalendarItem } from '@service-storage/generated/schemas/teamCalendarItem';
+import type { TeamCalendarPage } from '@service-storage/generated/schemas/teamCalendarPage';
 import type { TeamOutOfOfficeItem } from '@service-storage/generated/schemas/teamOutOfOfficeItem';
 import { bytes, json, noContent, status } from '../../../runtime/reply';
 import {
@@ -63,6 +65,7 @@ import {
   visibleEvents,
   yearsBetween,
 } from './store';
+import { absenceBusy, bookingBusy, eventBusy } from './team-busy';
 
 type CalendarErrorCode =
   | 'not_found'
@@ -702,42 +705,15 @@ async function teamAvailability(ctx: DemoCtx): Promise<unknown> {
   const members = userIds
     .filter((id) => team.includes(id))
     .map((userId) => {
-      const email = userId.replace(/^macro\|/, '');
-      const busy: { start: string; end: string }[] = [];
-      for (const row of rows) {
-        if (row.transparency === 'transparent') continue;
-        const attends =
-          row.organizerEmail === email ||
-          row.attendees.some(
-            (attendee) =>
-              attendee.email === email && attendee.response !== 'declined'
-          ) ||
-          (userId === viewer.userId && row.attendees.length === 0);
-        if (!attends) continue;
-        for (const occurrence of occurrencesOf(row, startMs, endMs)) {
-          if (occurrence.timing.allDay) continue;
-          busy.push({
-            start: new Date(
-              Math.max(timingStartMs(occurrence.timing), startMs)
-            ).toISOString(),
-            end: new Date(
-              Math.min(timingEndMs(occurrence.timing), endMs)
-            ).toISOString(),
-          });
-        }
-      }
-      for (const absence of teamOutOfOfficeTable(ctx.store).list(
-        (row) => row.ownerId === userId
-      )) {
-        const from = Math.max(timingStartMs(absence.timing), startMs);
-        const to = Math.min(timingEndMs(absence.timing), endMs);
-        if (from < to) {
-          busy.push({
-            start: new Date(from).toISOString(),
-            end: new Date(to).toISOString(),
-          });
-        }
-      }
+      // Meetings, time off and the booking-link appointments the person hosts.
+      const busy = [
+        ...eventBusy(rows, userId, viewer, startMs, endMs),
+        ...absenceBusy(ctx.store, userId, startMs, endMs),
+        ...bookingBusy(ctx.store, userId, viewer, startMs, endMs),
+      ].map((span) => ({
+        start: new Date(Math.max(span.start, startMs)).toISOString(),
+        end: new Date(Math.min(span.end, endMs)).toISOString(),
+      }));
       busy.sort((a, b) => a.start.localeCompare(b.start));
       return {
         userId,
@@ -758,6 +734,58 @@ async function teamAvailability(ctx: DemoCtx): Promise<unknown> {
     unknownUserIds,
   };
   return availability;
+}
+
+/**
+ * The team calendar (`GET /calendar-events/team`): teammates' meetings and
+ * booking-link appointments as busy blocks, never their details, with the
+ * roster sharing busy times only.
+ */
+function teamCalendar(ctx: DemoCtx): unknown {
+  const viewer = requireViewer(ctx);
+  if (viewer instanceof Response) return viewer;
+  const startMs = Date.parse(ctx.query.get('start') ?? '');
+  const endMs = Date.parse(ctx.query.get('end') ?? '');
+  if (Number.isNaN(startMs) || Number.isNaN(endMs) || endMs <= startMs) {
+    return status(400, {
+      code: 'invalid_request',
+      message: 'Invalid interval',
+    });
+  }
+  const limit = Math.min(Number(ctx.query.get('limit') ?? 2000) || 0, 2000);
+  const team = DEMO_PEOPLE.map((person) => person.userId);
+  const rows = visibleEvents(ctx.store, viewer, yearsBetween(startMs, endMs));
+  const items: TeamCalendarItem[] = [];
+  for (const userId of team) {
+    if (userId === viewer.userId) continue;
+    const spans = [
+      ...eventBusy(rows, userId, viewer, startMs, endMs),
+      ...bookingBusy(ctx.store, userId, viewer, startMs, endMs),
+    ].sort((a, b) => a.start - b.start);
+    for (const span of spans) {
+      items.push({
+        id: ctx.ids.uuid(`team-calendar:${userId}:${span.start}:${span.end}`),
+        ownerId: userId,
+        kind: 'busy',
+        contributesToAvailability: true,
+        time: {
+          kind: 'timed',
+          startsAt: new Date(span.start).toISOString(),
+          endsAt: new Date(span.end).toISOString(),
+        },
+      });
+    }
+  }
+  const page: TeamCalendarPage = {
+    items: limit > 0 ? items.slice(0, limit) : [],
+    members: team.map((userId) => ({
+      userId,
+      sharing: 'busy_only',
+      coverage: 'ready',
+    })),
+    nextCursor: null,
+  };
+  return page;
 }
 
 // --- downloads and previews -----------------------------------------------
@@ -963,6 +991,7 @@ defineRoutes(
 
     r.get('/calendar-events/team-out-of-office', teamOutOfOffice);
     r.post('/calendar-events/team/availability', teamAvailability);
+    r.get('/calendar-events/team', teamCalendar);
 
     r.get('/calendar-events/:id/join-requests', (ctx) => {
       const viewer = viewerOf(ctx.store);
