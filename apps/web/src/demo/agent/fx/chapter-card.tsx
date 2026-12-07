@@ -21,7 +21,7 @@ function durationText(durationMs: number): string {
   });
 }
 
-function Intro(props: { card: IntroCard }) {
+function Intro(props: { card: IntroCard; speed: number }) {
   const number = (index: number) =>
     new Intl.NumberFormat(formatLocale()).format(index + 1);
 
@@ -64,7 +64,7 @@ function Intro(props: { card: IntroCard }) {
       </div>
       <p class="flex items-center gap-1.5 text-sm text-ink-muted">
         <ClockIcon class="size-4 shrink-0" />
-        {durationText(props.card.durationMs)}
+        {durationText(props.card.durationMs / Math.max(props.speed, 0.1))}
       </p>
     </>
   );
@@ -103,7 +103,10 @@ function Outro(props: { card: OutroCard }) {
 
 export function ChapterCardView(props: {
   card: ChapterCard | undefined;
-  /** The run's speed: the countdown takes the card's hold at that speed. */
+  /**
+   * The run's speed: the countdown takes the card's hold at that speed, and
+   * the chapter's length is told at that speed.
+   */
   speed: number;
   /** The run is paused: the countdown waits with it. */
   held: boolean;
@@ -121,7 +124,7 @@ export function ChapterCardView(props: {
           <div class="demo-fx-card elevated-surface relative flex w-[min(34rem,100%)] flex-col gap-5 overflow-hidden rounded-2xl p-7 text-ink mobile:p-5">
             <Switch>
               <Match when={card.kind === 'intro' && card}>
-                {(intro) => <Intro card={intro()} />}
+                {(intro) => <Intro card={intro()} speed={props.speed} />}
               </Match>
               <Match when={card.kind === 'outro' && card}>
                 {(outro) => <Outro card={outro()} />}

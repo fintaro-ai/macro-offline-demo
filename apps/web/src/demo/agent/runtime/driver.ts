@@ -44,6 +44,7 @@ import {
   unhover,
 } from './events';
 import type { Hands } from './hands';
+import { atSpeed } from './speed';
 import { type FocusIntent, prefersReducedMotion, type Stage } from './stage';
 import {
   AGENT_UI_ATTRIBUTE,
@@ -312,7 +313,8 @@ export function createDriver(options: DriverOptions): Driver {
     stage.hold(true);
     const release = pressPointer(hit, point, pointer);
     try {
-      await tick(PRESS_HOLD_MS, env.signal);
+      // Real time, so the app sees the press, but as short as the speed says.
+      await tick(atSpeed(PRESS_HOLD_MS, env.speed()), env.signal);
     } finally {
       stage.hold(false);
     }

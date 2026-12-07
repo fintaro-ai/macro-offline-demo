@@ -1,7 +1,7 @@
 // "Link for the next visitor": the part of "Tailor the demo" that puts
 // everything a visitor should land in into one link: the parts (the choice
 // above), the brand, how the demo starts, the language, the page and the live
-// agent's tour or chapter. Built by `demoLink` (./link.ts).
+// agent's tour or chapter and its speed. Built by `demoLink` (./link.ts).
 import { SettingsRow } from '@app/features/settings/primitives';
 import { interfaceLanguage, t } from '@app/lib/i18n';
 import { isLanguage, nativeLanguageName } from '@app/lib/i18n/languages';
@@ -18,6 +18,7 @@ import {
   type JSX,
   Show,
 } from 'solid-js';
+import { AGENT_SPEED_STEPS, type AgentSpeedId } from '../agent/runtime/speed';
 import type { DemoStartFlow } from '../store/meta';
 import { ORIGINAL_KIT_ID } from '../studio/engine/original';
 import { useBrandStudio } from '../studio/engine/store';
@@ -135,6 +136,7 @@ export function DemoLinkCard() {
   const [withLanguage, setWithLanguage] = createSignal(false);
   const [withPage, setWithPage] = createSignal(false);
   const [agent, setAgent] = createSignal(NO_AGENT);
+  const [agentSpeed, setAgentSpeed] = createSignal<AgentSpeedId>('normal');
   const [chapters] = createResource(loadChapters, { initialValue: [] });
 
   const language = () => interfaceLanguage();
@@ -154,6 +156,9 @@ export function DemoLinkCard() {
     { id: WHOLE_TOUR, label: t('demoSettings.linkAgentTour') },
     ...chapters(),
   ]);
+  const speedOptions = createMemo<Option[]>(() =>
+    AGENT_SPEED_STEPS.map((step) => ({ id: step.id, label: t(step.labelKey) }))
+  );
 
   const link = () => {
     const startId = start();
@@ -162,6 +167,7 @@ export function DemoLinkCard() {
       start: isStartFlow(startId) ? startId : undefined,
       language: withLanguage() ? language() : undefined,
       tour: agent() === NO_AGENT ? undefined : agent(),
+      tourSpeed: agentSpeed(),
       route: withPage() ? currentRoute() : undefined,
     });
   };
@@ -278,6 +284,20 @@ export function DemoLinkCard() {
             />
           </Row>
           <Show when={agent() !== NO_AGENT}>
+            <Row label={t('demoSettings.linkAgentSpeed')}>
+              <OptionSelect
+                label={t('demoSettings.linkAgentSpeed')}
+                data="agent-speed"
+                options={speedOptions()}
+                value={agentSpeed()}
+                onChange={(id) => {
+                  const step = AGENT_SPEED_STEPS.find(
+                    (entry) => entry.id === id
+                  );
+                  if (step) setAgentSpeed(step.id);
+                }}
+              />
+            </Row>
             <p class="text-xs text-ink-muted">
               {t('demoSettings.linkAgentTools')}
             </p>

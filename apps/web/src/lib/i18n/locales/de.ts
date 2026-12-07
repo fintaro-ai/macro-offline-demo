@@ -942,6 +942,7 @@ export default {
     linkAgent: 'Live-Agent',
     linkAgentNone: 'Kein Agent',
     linkAgentTour: 'Ganze Tour',
+    linkAgentSpeed: 'Tempo des Agenten',
     linkAgentTools:
       'Mit dem Agenten schaltet der Link auch die Demo-Werkzeuge ein.',
     linkCopied: 'Link kopiert',
@@ -6083,6 +6084,9 @@ export default {
     agentPause: 'Pause',
     agentResume: 'Fortsetzen',
     agentSpeed: 'Tempo',
+    agentSpeedSlow: 'Langsam',
+    agentSpeedNormal: 'Normal',
+    agentSpeedFast: 'Schnell',
     agentStop: 'Live-Agenten stoppen',
     agentTakeover: 'Sie übernehmen – Fortsetzen?',
     agentDone: 'Fertig',

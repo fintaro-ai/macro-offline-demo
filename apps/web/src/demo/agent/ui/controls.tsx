@@ -11,21 +11,17 @@ import PauseIcon from '@icon/system/regular/pause.svg';
 import PlayIcon from '@icon/system/regular/play.svg';
 import StopIcon from '@icon/system/regular/stop.svg';
 import XIcon from '@icon/system/regular/x.svg';
-import { Button, cn, Select, Tabs } from '@ui';
+import { Button, cn, Select } from '@ui';
 import { createMemo, type JSX, Match, Show, Switch } from 'solid-js';
 import { detach } from '../../runtime/timing';
 import { summaryCounts } from '../fx/caption-bar';
 import { fxDock } from '../fx/dock';
 import { finishedSummary } from '../fx/summary';
-import { AGENT_SPEEDS, type SceneInfo } from '../runtime/agent';
+import type { SceneInfo } from '../runtime/agent';
 import { useLiveAgent } from './context';
+import { AgentSpeedTabs } from './speed-tabs';
 
 type ChapterOption = { id: string; title: string };
-
-const SPEED_OPTIONS = AGENT_SPEEDS.map((speed) => ({
-  value: String(speed),
-  label: `${speed}×`,
-}));
 
 /** Above the phone's dock and its New button, or the window's edge on desktop. */
 const BAR_PLACEMENT = {
@@ -249,13 +245,7 @@ export function AgentControls() {
               <CaretRightIcon class="size-4 shrink-0" />
             </Button>
           </div>
-          <Tabs<string>
-            aria-label={t('demo.agentSpeed')}
-            options={SPEED_OPTIONS}
-            value={String(agent.state.speed)}
-            onChange={(value) => agent.setSpeed(Number(value))}
-            size="sm"
-          />
+          <AgentSpeedTabs />
           <Button
             variant="ghost"
             size="icon-sm"

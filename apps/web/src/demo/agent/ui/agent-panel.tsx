@@ -16,6 +16,7 @@ import { PersonaAvatar } from '../persona/persona-avatar';
 import { useLiveAgent } from './context';
 import { FintaroTrainingSection } from './fintaro-training';
 import { KeyboardSection } from './keyboard-practice';
+import { AgentSpeedTabs } from './speed-tabs';
 
 /** The last exchanges, enough to see what the agent answered. */
 const TRANSCRIPT_LENGTH = 4;
@@ -215,6 +216,7 @@ export function AgentPanel() {
           <p class="mr-auto min-w-0 flex-1 text-xs leading-5 text-ink-muted max-sm:basis-full">
             {t('demo.agentPanelHint')}
           </p>
+          <AgentSpeedTabs />
           <Button
             type="button"
             variant="primary"

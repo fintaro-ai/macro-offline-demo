@@ -8,8 +8,10 @@
  * - `?demo-locale=<language>`: interface language and its world (`lifecycle.ts`)
  * - `?demo-tour[=<chapter>]`: the live agent plays the tour or one chapter
  *   (`agent/runtime/tour-link.ts`); it turns the demo tools on
+ * - `?demo-tour-speed=slow|normal|fast`: the agent's speed, with a tour only
  * - `#/<route>`: the page the demo opens on
  */
+import type { AgentSpeedId } from '../agent/runtime/speed';
 import type { DemoStartFlow } from '../store/meta';
 import { choiceLink, type DemoChoice } from './choice';
 
@@ -19,6 +21,8 @@ export type DemoLinkOptions = {
   language?: string;
   /** `tour` for the whole tour, else a chapter id. */
   tour?: string;
+  /** How fast the agent plays `tour`; left out without a tour. */
+  tourSpeed?: AgentSpeedId;
   /** A hash route such as `/mail`. */
   route?: string;
 };
@@ -47,6 +51,7 @@ export function demoLink(
         ? 'demo-tour'
         : `demo-tour=${encodeURIComponent(options.tour)}`
     );
+    if (options.tourSpeed) parts.push(`demo-tour-speed=${options.tourSpeed}`);
   }
   const route = options.route?.replace(/^#?\/?/, '');
   return `${base}?${parts.join('&')}${route ? `#/${route}` : ''}`;

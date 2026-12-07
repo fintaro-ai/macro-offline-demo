@@ -15,7 +15,7 @@ export type IntroCard = {
   summary: string;
   /** What the visitor is about to see, at most three lines. */
   bullets: readonly string[];
-  /** How long the chapter plays at the run's speed. */
+  /** How long the chapter plays at speed 1; the card divides it by the run's speed. */
   durationMs: number;
   /** How long the card stays; draws its countdown. */
   holdMs: number;

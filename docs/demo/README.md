@@ -190,6 +190,7 @@ python3 -m http.server 3006 -d /tmp/demo-serve   # http://localhost:3006/app/
 | `?demo-preset=sales` | Voreinstellung, was die Demo zeigt (`original`, `sales`, `communication`, `minimal`); `?demo-hide=` / `?demo-show=` schalten einzelne Teile |
 | `?demo-tools` | Demo-Werkzeuge einschalten (`?demo-tools=off` wieder aus) |
 | `?demo-tour` / `?demo-tour=<kapitel>` | Live-Agent spielt die ganze Tour oder ein Kapitel (`demo-anpassen`, `tastatur`, `crm`, …); schaltet die Demo-Werkzeuge ein |
+| `?demo-tour-speed=slow` / `normal` / `fast` | Tempo des Live-Agenten (0,5×, 1×, 1,5×), für diesen Besucher gemerkt wie die Wahl in seiner Steuerung |
 | `#/mail`, `#/calendar`, … | Seite, auf der die Demo öffnet |
 | `?demo-fast` | Ohne simulierte Wartezeiten |
 

@@ -34,6 +34,7 @@ export default {
   linkAgent: 'Live agent',
   linkAgentNone: 'No agent',
   linkAgentTour: 'Whole tour',
+  linkAgentSpeed: 'Agent speed',
   linkAgentTools: 'With the agent, the link also turns on the demo tools.',
   linkCopied: 'Link copied',
   linkCopyFailed: 'The link could not be copied',

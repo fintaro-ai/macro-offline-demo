@@ -59,10 +59,9 @@ import {
   type MotionSettings,
 } from './hands';
 import { rememberAfterReload, takeResumeNote } from './resume';
+import { rememberAgentSpeed, rememberedAgentSpeed } from './speed';
 import { createStage, prefersReducedMotion, type Stage } from './stage';
 import { watchTakeover } from './takeover';
-
-export const AGENT_SPEEDS = [0.5, 1, 2] as const;
 
 /** How long the model may think before the deterministic answer stands. */
 const MODEL_TIMEOUT_MS = 8000;
@@ -263,7 +262,8 @@ export function createLiveAgent(options: {
     title: '',
     scenes: [],
     pressesBefore: 0,
-    speed: 1,
+    // The speed this viewer picked last (`speed.ts`).
+    speed: rememberedAgentSpeed(),
     panelOpen: false,
     thinking: false,
     transcript: [],
@@ -744,7 +744,9 @@ export function createLiveAgent(options: {
     previous: () => runner?.previous(),
     goToChapter,
     setSpeed: (speed) => {
+      if (!(speed > 0)) return;
       setState('speed', speed);
+      rememberAgentSpeed(speed);
       runner?.setSpeed(speed);
     },
     stop,

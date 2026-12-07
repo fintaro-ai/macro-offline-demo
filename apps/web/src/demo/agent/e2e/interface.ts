@@ -20,6 +20,7 @@ const PAUSE: Labels = { de: 'Pause', en: 'Pause' };
 const RESUME: Labels = { de: 'Fortsetzen', en: 'Continue' };
 const NEXT: Labels = { de: 'Nächster Schritt', en: 'Next step' };
 const STOP: Labels = { de: 'Live-Agenten stoppen', en: 'Stop the live agent' };
+const FAST: Labels = { de: 'Schnell', en: 'Fast' };
 const CLOSE: Labels = { de: 'Schließen', en: 'Close' };
 const UNKNOWN_REQUEST: Labels = {
   de: 'Bitte einen Kaffee kochen',
@@ -123,8 +124,8 @@ export async function checkInterface(
     await waitForStatus(page, 'running');
 
     stage = 'speed';
-    await controls.getByText('2×', { exact: true }).click();
-    if ((await runView(page)).speed !== 2) return 'the speed did not change';
+    await controls.getByText(FAST[locale], { exact: true }).click();
+    if ((await runView(page)).speed !== 1.5) return 'the speed did not change';
 
     stage = 'next step';
     const before = (await runView(page)).sceneIndex ?? 0;

@@ -27,6 +27,17 @@ describe('demoLink', () => {
     );
   });
 
+  it('carries the agent speed with a tour, and only then', () => {
+    expect(
+      demoLink(HREF, ORIGINAL_CHOICE, { tour: 'tastatur', tourSpeed: 'slow' })
+    ).toBe(
+      'https://example.test/demo/?demo-preset=original&demo-tour=tastatur&demo-tour-speed=slow'
+    );
+    expect(
+      demoLink(HREF, ORIGINAL_CHOICE, { tourSpeed: 'fast' })
+    ).not.toContain('demo-tour-speed');
+  });
+
   it('names the whole tour without a value and keeps the controls for it', () => {
     const link = demoLink(HREF, ORIGINAL_CHOICE, { tour: 'tour' });
     expect(link).toContain('&demo-tour');

@@ -584,7 +584,13 @@ entry point must do the same or check `DEMO_TOOLS`.
   `scripts/index.ts`) made of scenes made of steps (`navigate`, `waitFor`,
   `moveTo`, `click`, `type`, `press`, `say`, `pause`, `assert`, `call`). The
   controls pause, resume, step by scene, choose a chapter, set the speed
-  (0.5x, 1x, 2x) and stop. Real mouse, keyboard, wheel or touch input pauses
+  (Slow 0.5x, Normal 1x, Fast 1.5x; also in the agent panel's footer) and
+  stop. The speed is remembered per viewer (`macro-demo:agent-speed`, kept
+  by resets) and can come from a link, `?demo-tour-speed=slow|normal|fast`
+  (`agent/runtime/speed.ts`, read and removed by `tour-link.ts`; the link card
+  offers it next to the agent choice). The runner divides every scripted wait
+  by it: pauses, caption and card holds, cursor flights, clicks, press holds
+  and each typed key, so the intro card's length estimate is shown at it. Real mouse, keyboard, wheel or touch input pauses
   the run until the visitor resumes. Chapters with `touch: false` are hidden
   on phone and tablet layouts, where the cursor is a tap ring. The tour order
   in `AGENT_CHAPTERS` groups chapters by area (Home and Tasks with Projects;
