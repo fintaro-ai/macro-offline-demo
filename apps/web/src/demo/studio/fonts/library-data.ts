@@ -17,8 +17,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Noto Sans',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic) NotoSans-Italic[wdth,wght].ttf: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)',
     source: '@fontsource-variable/noto-sans@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -37,8 +35,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Rubik',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik) Rubik-Italic[wght].ttf: Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)',
     source: '@fontsource-variable/rubik@5.3.1',
     variable: true,
     weightRange: [300, 900],
@@ -57,8 +53,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Nunito Sans',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2016 The Nunito Sans Project Authors (https://github.com/Fonthausen/NunitoSans) NunitoSans-Italic[YTLC,opsz,wdth,wght].ttf: Copyright 2016 The Nunito Sans Project Authors (https://github.com/Fonthausen/NunitoSans)',
     source: '@fontsource-variable/nunito-sans@5.3.1',
     variable: true,
     weightRange: [200, 1000],
@@ -77,8 +71,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Mulish',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2016 The Mulish Project Authors (https://github.com/googlefonts/mulish) Mulish-Italic[wght].ttf: Copyright 2016 The Mulish Project Authors (https://github.com/googlefonts/mulish)',
     source: '@fontsource-variable/mulish@5.3.1',
     variable: true,
     weightRange: [200, 1000],
@@ -97,8 +89,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Kanit',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-ThinItalic.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-ExtraLight.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-ExtraLightItalic.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-Light.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-LightItalic.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-Regular.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-Italic.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-Medium.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-MediumItalic.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-SemiBold.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-SemiBoldItalic.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-Bold.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-BoldItalic.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-ExtraBold.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-ExtraBoldItalic.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-Black.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit) Kanit-BlackItalic.ttf: Copyright 2020 The Kanit Project Authors (https://github.com/cadsondemak/kanit)',
     source: '@fontsource/kanit@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -123,8 +113,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'PT Sans',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright © 2009 ParaType Ltd. All rights reserved. PT_Sans-Web-Italic.ttf: Copyright © 2009 ParaType Ltd. All rights reserved. PT_Sans-Web-Bold.ttf: Copyright © 2009 ParaType Ltd. All rights reserved. PT_Sans-Web-BoldItalic.ttf: Copyright © 2009 ParaType Ltd. All rights reserved.',
     source: '@fontsource/pt-sans@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -149,8 +137,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Josefin Sans',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2010 The Josefin Sans Project Authors (https://github.com/ThomasJockin/JosefinSansFont-master), with Reserved Font Name "Josefin Sans". JosefinSans-Italic[wght].ttf: Copyright 2010 The Josefin Sans Project Authors (https://github.com/ThomasJockin/JosefinSansFont-master), with Reserved Font Name "Josefin Sans".',
     source: '@fontsource-variable/josefin-sans@5.3.1',
     variable: true,
     weightRange: [100, 700],
@@ -169,8 +155,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Quicksand',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2019 The Quicksand Project Authors (https://github.com/andrew-paglinawan/QuicksandFamily.git), with Reserved Font Name "Quicksand"',
     source: '@fontsource-variable/quicksand@5.3.1',
     variable: true,
     weightRange: [300, 700],
@@ -189,8 +173,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Barlow',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-ThinItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-ExtraLight.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-ExtraLightItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-Light.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-LightItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-Regular.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-Italic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-Medium.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-MediumItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-SemiBold.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-SemiBoldItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-Bold.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-BoldItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-ExtraBold.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-ExtraBoldItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-Black.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) Barlow-BlackItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)',
     source: '@fontsource/barlow@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -215,8 +197,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Heebo',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2014 The Heebo Project Authors (https://github.com/OdedEzer/heebo)',
     source: '@fontsource-variable/heebo@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -235,8 +215,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Karla',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2019 The Karla Project Authors (https://github.com/googlefonts/karla) Karla-Italic[wght].ttf: Copyright 2019 The Karla Project Authors (https://github.com/googlefonts/karla)',
     source: '@fontsource-variable/karla@5.3.1',
     variable: true,
     weightRange: [200, 800],
@@ -255,8 +233,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Titillium Web',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2009-2011 by Accademia di Belle Arti di Urbino and students of MA course of Visual design. Some rights reserved. TitilliumWeb-ExtraLightItalic.ttf: Copyright (c) 2009-2011 by Accademia di Belle Arti di Urbino and students of MA course of Visual design. Some rights reserved. TitilliumWeb-Light.ttf: Copyright (c) 2009-2011 by Accademia di Belle Arti di Urbino and students of MA course of Visual design. Some rights reserved. TitilliumWeb-LightItalic.ttf: Copyright (c) 2009-2011 by Accademia di Belle Arti di Urbino and students of MA course of Visual design. Some rights reserved. TitilliumWeb-Regular.ttf: Copyright (c) 2009-2011 by Accademia di Belle Arti di Urbino and students of MA course of Visual design. Some rights reserved. TitilliumWeb-Italic.ttf: Copyright (c) 2009-2011 by Accademia di Belle Arti di Urbino and students of MA course of Visual design. Some rights reserved. TitilliumWeb-SemiBold.ttf: Copyright (c) 2009-2011 by Accademia di Belle Arti di Urbino and students of MA course of Visual design. Some rights reserved. TitilliumWeb-SemiBoldItalic.ttf: Copyright (c) 2009-2011 by Accademia di Belle Arti di Urbino and students of MA course of Visual design. Some rights reserved. TitilliumWeb-Bold.ttf: Copyright (c) 2009-2011 by Accademia di Belle Arti di Urbino and students of MA course of Visual design. Some rights reserved. TitilliumWeb-BoldItalic.ttf: Copyright (c) 2009-2011 by Accademia di Belle Arti di Urbino and students of MA course of Visual design. Some rights reserved. TitilliumWeb-Black.ttf: Copyright (c) 2009-2011 by Accademia di Belle Arti di Urbino and students of MA course of Visual design. Some rights reserved.',
     source: '@fontsource/titillium-web@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -281,8 +257,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Mukta',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2014, Girish Dalvi, Ek Type. All rights reserved. Mukta-Light.ttf: Copyright (c) 2014, Girish Dalvi, Ek Type. All rights reserved. Mukta-Regular.ttf: Copyright (c) 2014, Girish Dalvi, Ek Type. All rights reserved. Mukta-Medium.ttf: Copyright (c) 2014, Girish Dalvi, Ek Type. All rights reserved. Mukta-SemiBold.ttf: Copyright (c) 2014, Girish Dalvi, Ek Type. All rights reserved. Mukta-Bold.ttf: Copyright (c) 2014, Girish Dalvi, Ek Type. All rights reserved. Mukta-ExtraBold.ttf: Copyright (c) 2014, Girish Dalvi, Ek Type. All rights reserved.',
     source: '@fontsource/mukta@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -307,8 +281,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Cabin',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2018 The Cabin Project Authors (https://github.com/impallari/Cabin) Cabin-Italic[wdth,wght].ttf: Copyright 2018 The Cabin Project Authors (https://github.com/impallari/Cabin)',
     source: '@fontsource-variable/cabin@5.3.1',
     variable: true,
     weightRange: [400, 700],
@@ -327,8 +299,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Hind',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com) Hind-Regular.ttf: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com) Hind-Medium.ttf: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com) Hind-SemiBold.ttf: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com) Hind-Bold.ttf: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)',
     source: '@fontsource/hind@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -353,8 +323,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Archivo',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo) Archivo-Italic[wdth,wght].ttf: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)',
     source: '@fontsource-variable/archivo@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -373,8 +341,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Red Hat Display',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2024 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont) RedHatDisplay-Italic[wght].ttf: Copyright 2024 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont)',
     source: '@fontsource-variable/red-hat-display@5.3.1',
     variable: true,
     weightRange: [300, 900],
@@ -393,8 +359,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Lexend',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend)',
     source: '@fontsource-variable/lexend@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -413,8 +377,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Assistant',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      "Copyright 2020 The Assistant Project Authors (https://github.com/hafontia/Assistant). Copyright 2010 The Source Sans Pro Authors (https://github.com/adobe-fonts/source-sans-pro), with Reserved Font Name 'Source'. Source is a trademark of Adobe Systems Incorporated in the United States and/or other countries.",
     source: '@fontsource-variable/assistant@5.3.1',
     variable: true,
     weightRange: [200, 800],
@@ -433,8 +395,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Oxygen',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      "Copyright (c) 2012, Vernon Adams (vern@newtypography.co.uk), with Reserved Font Names 'Oxygen' Oxygen-Regular.ttf: Copyright (c) 2012, Vernon Adams (vern@newtypography.co.uk), with Reserved Font Names 'Oxygen' Oxygen-Bold.ttf: Copyright (c) 2012, Vernon Adams (vern@newtypography.co.uk), with Reserved Font Names 'Oxygen'",
     source: '@fontsource/oxygen@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -459,8 +419,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Exo 2',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2013 The Exo 2 Project Authors (https://github.com/googlefonts/Exo-2.0) Exo2-Italic[wght].ttf: Copyright 2013 The Exo 2 Project Authors (https://github.com/googlefonts/Exo-2.0)',
     source: '@fontsource-variable/exo-2@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -479,8 +437,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Libre Franklin',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Libre Franklin Project Authors (https://github.com/googlefonts/Libre-Franklin) LibreFranklin-Italic[wght].ttf: Copyright 2020 The Libre Franklin Project Authors (https://github.com/googlefonts/Libre-Franklin)',
     source: '@fontsource-variable/libre-franklin@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -499,8 +455,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Inter Tight',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2022 The Inter Project Authors (https://github.com/rsms/inter-tight) InterTight-Italic[wght].ttf: Copyright 2022 The Inter Project Authors (https://github.com/rsms/inter-tight)',
     source: '@fontsource-variable/inter-tight@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -519,8 +473,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Public Sans',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2015 The Public Sans Project Authors (https://github.com/uswds/public-sans) PublicSans-Italic[wght].ttf: Copyright 2015 The Public Sans Project Authors (https://github.com/uswds/public-sans)',
     source: '@fontsource-variable/public-sans@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -539,8 +491,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Sora',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)',
     source: '@fontsource-variable/sora@5.3.1',
     variable: true,
     weightRange: [100, 800],
@@ -559,8 +509,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Urbanist',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2021 The Urbanist Project Authors (https://github.com/coreyhu/Urbanist) Urbanist-Italic[wght].ttf: Copyright 2021 The Urbanist Project Authors (https://github.com/coreyhu/Urbanist)',
     source: '@fontsource-variable/urbanist@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -579,8 +527,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Be Vietnam Pro',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-ThinItalic.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-ExtraLight.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-ExtraLightItalic.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-Light.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-LightItalic.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-Regular.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-Italic.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-Medium.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-MediumItalic.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-SemiBold.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-SemiBoldItalic.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-Bold.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-BoldItalic.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-ExtraBold.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-ExtraBoldItalic.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-Black.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro) BeVietnamPro-BlackItalic.ttf: Copyright 2021 The Be Vietnam Pro Project Authors (https://github.com/bettergui/BeVietnamPro)',
     source: '@fontsource/be-vietnam-pro@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -605,8 +551,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Overpass',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2021 The Overpass Project Authors (https://github.com/RedHatOfficial/Overpass) Overpass-Italic[wght].ttf: Copyright 2021 The Overpass Project Authors (https://github.com/RedHatOfficial/Overpass)',
     source: '@fontsource-variable/overpass@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -625,8 +569,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Signika',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2018 The Signika Project Authors (https://github.com/googlefonts/Signika).',
     source: '@fontsource-variable/signika@5.3.1',
     variable: true,
     weightRange: [300, 700],
@@ -645,8 +587,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Albert Sans',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2021 The Albert Sans Project Authors (https://github.com/usted/Albert-Sans) AlbertSans-Italic[wght].ttf: Copyright 2021 The Albert Sans Project Authors (https://github.com/usted/Albert-Sans)',
     source: '@fontsource/albert-sans@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -671,8 +611,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Onest',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2021 The Onest Project Authors (https://github.com/simpals/onest)',
     source: '@fontsource-variable/onest@5.3.2',
     variable: true,
     weightRange: [100, 900],
@@ -691,8 +629,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Geist',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font) Geist-Italic[wght].ttf: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)',
     source: '@fontsource-variable/geist@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -711,8 +647,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Hanken Grotesk',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk) HankenGrotesk-Italic[wght].ttf: Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)',
     source: '@fontsource-variable/hanken-grotesk@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -731,8 +665,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Schibsted Grotesk',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2023 The Schibsted-Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk) SchibstedGrotesk-Italic[wght].ttf: Copyright 2023 The Schibsted-Grotesk Project Authors (https://github.com/schibsted/schibsted-grotesk)',
     source: '@fontsource-variable/schibsted-grotesk@5.3.1',
     variable: true,
     weightRange: [400, 900],
@@ -751,8 +683,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Epilogue',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Epilogue Project Authors (https://github.com/Etcetera-Type-Co/Epilogue) Epilogue-Italic[wght].ttf: Copyright 2020 The Epilogue Project Authors (https://github.com/Etcetera-Type-Co/Epilogue)',
     source: '@fontsource-variable/epilogue@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -771,8 +701,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Atkinson Hyperlegible',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 Braille Institute of America, Inc. AtkinsonHyperlegible-Italic.ttf: Copyright 2020 Braille Institute of America, Inc. AtkinsonHyperlegible-Bold.ttf: Copyright 2020 Braille Institute of America, Inc. AtkinsonHyperlegible-BoldItalic.ttf: Copyright 2020 Braille Institute of America, Inc.',
     source: '@fontsource/atkinson-hyperlegible@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -797,8 +725,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Asap',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2018 The Asap Project Authors (https://github.com/Omnibus-Type/Asap) Asap-Italic[wdth,wght].ttf: Copyright 2018 The Asap Project Authors (https://github.com/Omnibus-Type/Asap)',
     source: '@fontsource-variable/asap@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -817,8 +743,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Varela Round',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2023 The Varela Round Project Authors (https://github.com/alefalefalef/Varela-Round-Hebrew/), with Reserved Font Names Varela and Varela Round.',
     source: '@fontsource/varela-round@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -837,8 +761,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Maven Pro',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2011 The Maven Pro Project Authors (https://github.com/m4rc1e/mavenproFont), with Reserved Font Name "Maven Pro".',
     source: '@fontsource-variable/maven-pro@5.3.1',
     variable: true,
     weightRange: [400, 900],
@@ -857,8 +779,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Questrial',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2011 The Questrial Project Authors (https://github.com/googlefonts/questrial)',
     source: '@fontsource/questrial@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -877,8 +797,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Catamaran',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Catamaran Project Authors (https://github.com/VanillaandCream/Catamaran-Tamil)',
     source: '@fontsource/catamaran@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -903,8 +821,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Prompt',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-ThinItalic.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-ExtraLight.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-ExtraLightItalic.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-Light.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-LightItalic.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-Regular.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-Italic.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-Medium.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-MediumItalic.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-SemiBold.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-SemiBoldItalic.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-Bold.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-BoldItalic.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-ExtraBold.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-ExtraBoldItalic.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-Black.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com) Prompt-BlackItalic.ttf: Copyright (c) 2015, Cadson Demak (info@cadsondemak.com)',
     source: '@fontsource/prompt@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -929,8 +845,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Dosis',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2011 The Dosis Project Authors (https://github.com/googlefonts/dosis-vf)',
     source: '@fontsource-variable/dosis@5.3.1',
     variable: true,
     weightRange: [200, 800],
@@ -949,8 +863,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Chivo',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2019 The Chivo Project Authors (https://github.com/Omnibus-Type/Chivo) Chivo-Italic[wght].ttf: Copyright 2019 The Chivo Project Authors (https://github.com/Omnibus-Type/Chivo)',
     source: '@fontsource-variable/chivo@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -969,8 +881,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Commissioner',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2019 The Commissioner Project Authors (github.com/kosbarts/Commissioner)',
     source: '@fontsource-variable/commissioner@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -989,8 +899,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Golos Text',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2019 The Golos Text Project Authors (https://github.com/googlefonts/golos-text)',
     source: '@fontsource/golos-text@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -1015,8 +923,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Red Hat Text',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2024 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont) RedHatText-Italic[wght].ttf: Copyright 2024 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont)',
     source: '@fontsource-variable/red-hat-text@5.3.1',
     variable: true,
     weightRange: [300, 700],
@@ -1035,8 +941,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Encode Sans',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      "Copyright 2020 The Encode Project Authors (https://github.com/thundernixon/Encode-Sans), with Reserved Font Name 'Encode Sans'.",
     source: '@fontsource-variable/encode-sans@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -1055,8 +959,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Saira',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Saira Project Authors (https://github.com/Omnibus-Type/Saira) Saira-Italic[wdth,wght].ttf: Copyright 2020 The Saira Project Authors (https://github.com/Omnibus-Type/Saira)',
     source: '@fontsource-variable/saira@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -1075,8 +977,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Lexend Deca',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend)',
     source: '@fontsource-variable/lexend-deca@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -1095,8 +995,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Mona Sans',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2022 The Mona Sans Project Authors (https://github.com/github/mona-sans), with Reserved Font Name "Mona" MonaSans-Italic[wdth,wght].ttf: Copyright 2022 The Mona Sans Project Authors (https://github.com/github/mona-sans), with Reserved Font Name "Mona"',
     source: '@fontsource-variable/mona-sans@5.3.1',
     variable: true,
     weightRange: [200, 900],
@@ -1115,8 +1013,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Hubot Sans',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2021 The Hubot Sans Project Authors (https://github.com/github/hubot-sans), with Reserved Font Name "Hubot" HubotSans-Italic[wdth,wght].ttf: Copyright 2021 The Hubot Sans Project Authors (https://github.com/github/hubot-sans), with Reserved Font Name "Hubot"',
     source: '@fontsource-variable/hubot-sans@5.3.1',
     variable: true,
     weightRange: [200, 900],
@@ -1135,8 +1031,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Darker Grotesque',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2019 The Darker Grotesque Project Authors (https://github.com/bettergui/DarkerGrotesque)',
     source: '@fontsource-variable/darker-grotesque@5.3.1',
     variable: true,
     weightRange: [300, 900],
@@ -1155,8 +1049,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Familjen Grotesk',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2021 The Familjen Grotesk Project Authors (https://github.com/Familjen-Sthlm/Familjen-Grotesk) FamiljenGrotesk-Italic[wght].ttf: Copyright 2021 The Familjen Grotesk Project Authors (https://github.com/Familjen-Sthlm/Familjen-Grotesk)',
     source: '@fontsource-variable/familjen-grotesk@5.3.1',
     variable: true,
     weightRange: [400, 700],
@@ -1175,8 +1067,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Reddit Sans',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2020-2023, Reddit, Inc. (https://github.com/reddit/redditsans) RedditSans-Italic[wght].ttf: Copyright (c) 2020-2023, Reddit, Inc. (https://github.com/reddit/redditsans)',
     source: '@fontsource-variable/reddit-sans@5.3.1',
     variable: true,
     weightRange: [200, 900],
@@ -1195,8 +1085,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Funnel Sans',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2023 The Funnel Project Authors (https://github.com/Dicotype/Funnel) FunnelSans-Italic[wght].ttf: Copyright 2023 The Funnel Project Authors (https://github.com/Dicotype/Funnel)',
     source: '@fontsource-variable/funnel-sans@5.3.1',
     variable: true,
     weightRange: [300, 800],
@@ -1215,8 +1103,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Host Grotesk',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2023 The Host Grotesk Project Authors (https://github.com/Element-Type/HostGrotesk) HostGrotesk-Italic[wght].ttf: Copyright 2023 The Host Grotesk Project Authors (https://github.com/Element-Type/HostGrotesk)',
     source: '@fontsource-variable/host-grotesk@5.3.1',
     variable: true,
     weightRange: [300, 800],
@@ -1235,8 +1121,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Rethink Sans',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2022 The Rethink Sans Project Authors (https://github.com/hans-thiessen/Rethink-Sans) RethinkSans-Italic[wght].ttf: Copyright 2022 The Rethink Sans Project Authors (https://github.com/hans-thiessen/Rethink-Sans)',
     source: '@fontsource-variable/rethink-sans@5.3.1',
     variable: true,
     weightRange: [400, 800],
@@ -1255,8 +1139,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Geologica',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Geologica Project Authors (https://github.com/googlefonts/geologica)',
     source: '@fontsource-variable/geologica@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -1275,8 +1157,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Archivo Narrow',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2019 The Archivo Narrow Project Authors (https://github.com/Omnibus-Type/ArchivoNarrow) ArchivoNarrow-Italic[wght].ttf: Copyright 2019 The Archivo Narrow Project Authors (https://github.com/Omnibus-Type/ArchivoNarrow)',
     source: '@fontsource-variable/archivo-narrow@5.3.1',
     variable: true,
     weightRange: [400, 700],
@@ -1295,8 +1175,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Barlow Condensed',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-ThinItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-ExtraLight.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-ExtraLightItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Light.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-LightItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Regular.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Italic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Medium.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-MediumItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-SemiBold.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-SemiBoldItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Bold.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-BoldItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-ExtraBold.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-ExtraBoldItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Black.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-BlackItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)',
     source: '@fontsource/barlow-condensed@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -1321,8 +1199,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Noto Sans Display',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2015 Google Inc. All Rights Reserved. NotoSansDisplay-Italic[wdth,wght].ttf: Copyright 2015 Google Inc. All Rights Reserved.',
     source: '@fontsource/noto-sans-display@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -1347,8 +1223,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Sarabun',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun) Sarabun-ThinItalic.ttf: Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun) Sarabun-ExtraLight.ttf: Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun) Sarabun-ExtraLightItalic.ttf: Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun) Sarabun-Light.ttf: Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun) Sarabun-LightItalic.ttf: Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun) Sarabun-Regular.ttf: Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun) Sarabun-Italic.ttf: Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun) Sarabun-Medium.ttf: Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun) Sarabun-MediumItalic.ttf: Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun) Sarabun-SemiBold.ttf: Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun) Sarabun-SemiBoldItalic.ttf: Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun) Sarabun-Bold.ttf: Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun) Sarabun-BoldItalic.ttf: Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun) Sarabun-ExtraBold.ttf: Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun) Sarabun-ExtraBoldItalic.ttf: Copyright 2018 The Sarabun Project Authors (https://github.com/cadsondemak/Sarabun)',
     source: '@fontsource/sarabun@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -1373,8 +1247,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Gantari',
     category: 'sans-serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2022 The Gantari Project Authors (https://github.com/Lafontype/Gantari) Gantari-Italic[wght].ttf: Copyright 2022 The Gantari Project Authors (https://github.com/Lafontype/Gantari)',
     source: '@fontsource/gantari@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -1399,8 +1271,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Noto Serif',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic) NotoSerif-Italic[wdth,wght].ttf: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)',
     source: '@fontsource-variable/noto-serif@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -1419,8 +1289,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'PT Serif',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright © 2010 ParaType Ltd. All rights reserved. PT_Serif-Web-Italic.ttf: Copyright © 2010 ParaType Ltd. All rights reserved. PT_Serif-Web-Bold.ttf: Copyright © 2010 ParaType Ltd. All rights reserved. PT_Serif-Web-BoldItalic.ttf: Copyright © 2010 ParaType Ltd. All rights reserved.',
     source: '@fontsource/pt-serif@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -1445,8 +1313,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'EB Garamond',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12) EBGaramond-Italic[wght].ttf: Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)',
     source: '@fontsource-variable/eb-garamond@5.3.1',
     variable: true,
     weightRange: [400, 800],
@@ -1465,8 +1331,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Cormorant Garamond',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant) CormorantGaramond-Italic[wght].ttf: Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)',
     source: '@fontsource-variable/cormorant-garamond@5.3.1',
     variable: true,
     weightRange: [300, 700],
@@ -1485,8 +1349,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Crimson Text',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2010 The Crimson Text Project Authors (https://github.com/googlefonts/Crimson) CrimsonText-Italic.ttf: Copyright 2010 The Crimson Text Project Authors (https://github.com/googlefonts/Crimson) CrimsonText-SemiBold.ttf: Copyright 2010 The Crimson Text Project Authors (https://github.com/googlefonts/Crimson) CrimsonText-SemiBoldItalic.ttf: Copyright 2010 The Crimson Text Project Authors (https://github.com/googlefonts/Crimson) CrimsonText-Bold.ttf: Copyright 2010 The Crimson Text Project Authors (https://github.com/googlefonts/Crimson) CrimsonText-BoldItalic.ttf: Copyright 2010 The Crimson Text Project Authors (https://github.com/googlefonts/Crimson)',
     source: '@fontsource/crimson-text@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -1511,8 +1373,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Crimson Pro',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2018 The Crimson Pro Project Authors (https://github.com/Fonthausen/CrimsonPro) CrimsonPro-Italic[wght].ttf: Copyright 2018 The Crimson Pro Project Authors (https://github.com/Fonthausen/CrimsonPro)',
     source: '@fontsource-variable/crimson-pro@5.3.1',
     variable: true,
     weightRange: [200, 900],
@@ -1531,7 +1391,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Source Serif 4',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright: 'Google Inc.',
     source: '@fontsource-variable/source-serif-4@5.3.2',
     variable: true,
     weightRange: [200, 900],
@@ -1550,8 +1409,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Libre Caslon Text',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2012 The Libre Caslon Text Project Authors (https://github.com/impallari/Libre-Caslon-Text) LibreCaslonText-Italic.ttf: Copyright 2012 The Libre Caslon Text Project Authors (https://github.com/impallari/Libre-Caslon-Text) LibreCaslonText-Bold.ttf: Copyright 2012 The Libre Caslon Text Project Authors (https://github.com/impallari/Libre-Caslon-Text)',
     source: '@fontsource/libre-caslon-text@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -1576,8 +1433,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Spectral',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral) Spectral-ExtraLightItalic.ttf: Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral) Spectral-Light.ttf: Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral) Spectral-LightItalic.ttf: Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral) Spectral-Regular.ttf: Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral) Spectral-Italic.ttf: Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral) Spectral-Medium.ttf: Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral) Spectral-MediumItalic.ttf: Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral) Spectral-SemiBold.ttf: Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral) Spectral-SemiBoldItalic.ttf: Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral) Spectral-Bold.ttf: Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral) Spectral-BoldItalic.ttf: Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral) Spectral-ExtraBold.ttf: Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral) Spectral-ExtraBoldItalic.ttf: Copyright 2017 The Spectral Project Authors (https://github.com/productiontype/Spectral)',
     source: '@fontsource/spectral@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -1602,8 +1457,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Cardo',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2002-2011, David J. Perry (hospes02@scholarsfonts.net) Cardo-Italic.ttf: Copyright (c) 2002-2011, David J. Perry (hospes02@scholarsfonts.net) Cardo-Bold.ttf: Copyright (c) 2002-2011, David J. Perry (hospes02@scholarsfonts.net)',
     source: '@fontsource/cardo@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -1628,8 +1481,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'DM Serif Text',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      "Copyright 2014 - 2017 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'. Copyright 2019 Google LLC. DMSerifText-Italic.ttf: Copyright 2014 - 2017 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'. Copyright 2019 Google LLC.",
     source: '@fontsource/dm-serif-text@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -1648,8 +1499,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Frank Ruhl Libre',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2015 The Frank Ruhl Libre Project Authors (https://github.com/fontef/frankruhllibre)',
     source: '@fontsource/frank-ruhl-libre@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -1674,8 +1523,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Alegreya',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya) Alegreya-Italic[wght].ttf: Copyright 2011 The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya)',
     source: '@fontsource-variable/alegreya@5.3.1',
     variable: true,
     weightRange: [400, 900],
@@ -1694,8 +1541,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Vollkorn',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2018 The Vollkorn Project Authors (https://github.com/FAlthausen/Vollkorn-Typeface) Vollkorn-Italic[wght].ttf: Copyright 2018 The Vollkorn Project Authors (https://github.com/FAlthausen/Vollkorn-Typeface)',
     source: '@fontsource-variable/vollkorn@5.3.1',
     variable: true,
     weightRange: [400, 900],
@@ -1714,8 +1559,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Old Standard TT',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2011 The Old Standard Project Authors (amkryukov@gmail.com) OldStandard-Italic.ttf: Copyright 2011 The Old Standard Project Authors (amkryukov@gmail.com) OldStandard-Bold.ttf: Copyright 2011 The Old Standard Project Authors (amkryukov@gmail.com)',
     source: '@fontsource/old-standard-tt@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -1740,8 +1583,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Gelasio',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2022 The Gelasio Project Authors (https://github.com/SorkinType/Gelasio) Gelasio-Italic[wght].ttf: Copyright 2022 The Gelasio Project Authors (https://github.com/SorkinType/Gelasio)',
     source: '@fontsource-variable/gelasio@5.3.1',
     variable: true,
     weightRange: [400, 700],
@@ -1760,8 +1601,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Literata',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2017 The Literata Project Authors (https://github.com/googlefonts/literata) Literata-Italic[opsz,wght].ttf: Copyright 2017 The Literata Project Authors (https://github.com/googlefonts/literata)',
     source: '@fontsource-variable/literata@5.3.1',
     variable: true,
     weightRange: [200, 900],
@@ -1780,8 +1619,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Fraunces',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces) Fraunces-Italic[SOFT,WONK,opsz,wght].ttf: Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)',
     source: '@fontsource-variable/fraunces@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -1800,8 +1637,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Instrument Serif',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif) InstrumentSerif-Italic.ttf: Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)',
     source: '@fontsource/instrument-serif@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -1820,8 +1655,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Young Serif',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2023 The Young Serif Project Authors (https://github.com/noirblancrouge/YoungSerif)',
     source: '@fontsource/young-serif@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -1840,8 +1673,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Bodoni Moda',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni) BodoniModa-Italic[opsz,wght].ttf: Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)',
     source: '@fontsource-variable/bodoni-moda@5.3.1',
     variable: true,
     weightRange: [400, 900],
@@ -1860,7 +1691,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Prata',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright: 'Copyright 2011 The Prata Project Authors (contact@cyreal.org)',
     source: '@fontsource/prata@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -1879,8 +1709,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Cormorant',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant) Cormorant-Italic[wght].ttf: Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)',
     source: '@fontsource-variable/cormorant@5.3.1',
     variable: true,
     weightRange: [300, 700],
@@ -1899,8 +1727,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Libre Bodoni',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2012 The Libre Bodoni Project Authors (https://github.com/googlefonts/Libre-Bodoni/) LibreBodoni-Italic[wght].ttf: Copyright 2012 The Libre Bodoni Project Authors (https://github.com/googlefonts/Libre-Bodoni/)',
     source: '@fontsource-variable/libre-bodoni@5.3.1',
     variable: true,
     weightRange: [400, 700],
@@ -1919,8 +1745,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'IBM Plex Serif',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 IBM Corp. All rights reserved. IBMPlexSerif-ThinItalic.ttf: Copyright 2020 IBM Corp. All rights reserved. IBMPlexSerif-ExtraLight.ttf: Copyright 2020 IBM Corp. All rights reserved. IBMPlexSerif-ExtraLightItalic.ttf: Copyright 2020 IBM Corp. All rights reserved. IBMPlexSerif-Light.ttf: Copyright 2020 IBM Corp. All rights reserved. IBMPlexSerif-LightItalic.ttf: Copyright 2020 IBM Corp. All rights reserved. IBMPlexSerif-Regular.ttf: Copyright 2020 IBM Corp. All rights reserved. IBMPlexSerif-Italic.ttf: Copyright 2020 IBM Corp. All rights reserved. IBMPlexSerif-Medium.ttf: Copyright 2020 IBM Corp. All rights reserved. IBMPlexSerif-MediumItalic.ttf: Copyright 2020 IBM Corp. All rights reserved. IBMPlexSerif-SemiBold.ttf: Copyright 2020 IBM Corp. All rights reserved. IBMPlexSerif-SemiBoldItalic.ttf: Copyright 2020 IBM Corp. All rights reserved. IBMPlexSerif-Bold.ttf: Copyright 2020 IBM Corp. All rights reserved. IBMPlexSerif-BoldItalic.ttf: Copyright 2020 IBM Corp. All rights reserved.',
     source: '@fontsource/ibm-plex-serif@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -1945,8 +1769,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Petrona',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2019 The Petrona Project Authors (https://github.com/RingoSeeber/Petrona) Petrona-Italic[wght].ttf: Copyright 2019 The Petrona Project Authors (https://github.com/RingoSeeber/Petrona)',
     source: '@fontsource-variable/petrona@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -1965,8 +1787,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Besley',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Besley Project Authors (https://github.com/indestructible-type) Besley-Italic[wght].ttf: Copyright 2020 The Besley Project Authors (https://github.com/indestructible-type)',
     source: '@fontsource-variable/besley@5.3.1',
     variable: true,
     weightRange: [400, 900],
@@ -1985,8 +1805,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Brygada 1918',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Brygada 1918 Project Authors (https://github.com/kosmynkab/Brygada-1918) Brygada1918-Italic[wght].ttf: Copyright 2020 The Brygada 1918 Project Authors (https://github.com/kosmynkab/Brygada-1918)',
     source: '@fontsource-variable/brygada-1918@5.3.1',
     variable: true,
     weightRange: [400, 700],
@@ -2005,8 +1823,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Domine',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Domine Project Authors (https://github.com/googlefonts/domine)',
     source: '@fontsource-variable/domine@5.3.1',
     variable: true,
     weightRange: [400, 700],
@@ -2025,8 +1841,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Tinos',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2026 The Tinos Project Authors (https://github.com/googlefonts/tinos) Tinos-Italic.ttf: Copyright 2026 The Tinos Project Authors (https://github.com/googlefonts/tinos) Tinos-Bold.ttf: Copyright 2026 The Tinos Project Authors (https://github.com/googlefonts/tinos) Tinos-BoldItalic.ttf: Copyright 2026 The Tinos Project Authors (https://github.com/googlefonts/tinos)',
     source: '@fontsource/tinos@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -2051,8 +1865,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Lusitana',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011 by Ana Paula Megda (www.anamegda.com|anapbm@gmail.com), with Reserved Font Name Lusitana. Lusitana-Bold.ttf: Copyright (c) 2011 by Ana Paula Megda (www.anamegda.com|anapbm@gmail.com), with Reserved Font Name Lusitana.',
     source: '@fontsource/lusitana@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -2077,8 +1889,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Noticia Text',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011 JM Sole (info@jmsole.cl), with Reserved Font Name "Noticia Text". NoticiaText-Italic.ttf: Copyright (c) 2011 JM Sole (info@jmsole.cl), with Reserved Font Name "Noticia Text". NoticiaText-Bold.ttf: Copyright (c) 2011 JM Sole (info@jmsole.cl), with Reserved Font Name "Noticia Text". NoticiaText-BoldItalic.ttf: Copyright (c) 2011 JM Sole (info@jmsole.cl), with Reserved Font Name "Noticia Text".',
     source: '@fontsource/noticia-text@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -2103,8 +1913,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Unna',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2016 The Unna Project Authors (omnibus.type@gmail.com) Unna-Italic.ttf: Copyright 2016 The Unna Project Authors (omnibus.type@gmail.com) Unna-Bold.ttf: Copyright 2016 The Unna Project Authors (omnibus.type@gmail.com) Unna-BoldItalic.ttf: Copyright 2016 The Unna Project Authors (omnibus.type@gmail.com)',
     source: '@fontsource/unna@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -2129,8 +1937,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Roboto Serif',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Roboto Serif Project Authors (https://github.com/googlefonts/RobotoSerif) RobotoSerif-Italic[GRAD,opsz,wdth,wght].ttf: Copyright 2020 The Roboto Serif Project Authors (https://github.com/googlefonts/RobotoSerif)',
     source: '@fontsource-variable/roboto-serif@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -2149,8 +1955,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Noto Serif Display',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2016 Google Inc. All Rights Reserved. NotoSerifDisplay-Italic[wdth,wght].ttf: Copyright 2016 Google Inc. All Rights Reserved.',
     source: '@fontsource/noto-serif-display@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -2175,8 +1979,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Castoro',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Castoro Project Authors (https://github.com/TiroTypeworks/Castoro) Castoro-Italic[wght].ttf: Copyright 2020 The Castoro Project Authors (https://github.com/TiroTypeworks/Castoro)',
     source: '@fontsource-variable/castoro@5.3.2',
     variable: true,
     weightRange: [400, 700],
@@ -2195,8 +1997,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Piazzolla',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2018 The Piazzolla Project Authors (https://github.com/huertatipografica/piazzolla) Piazzolla-Italic[opsz,wght].ttf: Copyright 2018 The Piazzolla Project Authors (https://github.com/huertatipografica/piazzolla)',
     source: '@fontsource-variable/piazzolla@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -2215,8 +2015,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Eczar',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2014 The Eczar Project Authors (https://github.com/rosettatype/eczar)',
     source: '@fontsource-variable/eczar@5.3.1',
     variable: true,
     weightRange: [400, 800],
@@ -2235,8 +2033,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Sorts Mill Goudy',
     category: 'serif',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2010, Barry Schwartz (chemoelectric@chemoelectric.org) SortsMillGoudy-Italic.ttf: Copyright (c) 2010, Barry Schwartz (chemoelectric@chemoelectric.org)',
     source: '@fontsource/sorts-mill-goudy@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -2255,8 +2051,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Zilla Slab',
     category: 'slab',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2017, The Mozilla Foundation ZillaSlab-LightItalic.ttf: Copyright 2017, The Mozilla Foundation ZillaSlab-Regular.ttf: Copyright 2017, The Mozilla Foundation ZillaSlab-Italic.ttf: Copyright 2017, The Mozilla Foundation ZillaSlab-Medium.ttf: Copyright 2017, The Mozilla Foundation ZillaSlab-MediumItalic.ttf: Copyright 2017, The Mozilla Foundation ZillaSlab-SemiBold.ttf: Copyright 2017, The Mozilla Foundation ZillaSlab-SemiBoldItalic.ttf: Copyright 2017, The Mozilla Foundation ZillaSlab-Bold.ttf: Copyright 2017, The Mozilla Foundation ZillaSlab-BoldItalic.ttf: Copyright 2017, The Mozilla Foundation',
     source: '@fontsource/zilla-slab@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -2281,8 +2075,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Bitter',
     category: 'slab',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2011 The Bitter Project Authors (https://github.com/solmatas/BitterPro) Bitter-Italic[wght].ttf: Copyright 2011 The Bitter Project Authors (https://github.com/solmatas/BitterPro)',
     source: '@fontsource-variable/bitter@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -2301,8 +2093,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Arvo',
     category: 'slab',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2010 Anton Koovit. Arvo-Italic.ttf: Copyright 2010 Anton Koovit, Yassin Baggar. Arvo-Bold.ttf: Copyright (c) 2010 by Anton Koovit. Arvo-BoldItalic.ttf: Copyright 2010 Anton Koovit, Yassin Baggar.',
     source: '@fontsource/arvo@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -2327,7 +2117,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Slabo 27px',
     category: 'slab',
     license: 'OFL-1.1',
-    copyright: 'Copyright (c) 2013, Tiro Typeworks Ltd (www.tiro.com).',
     source: '@fontsource/slabo-27px@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -2346,8 +2135,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Rokkitt',
     category: 'slab',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2016 The Rokkit Project Authors (https://github.com/googlefonts/RokkittFont) Rokkitt-Italic[wght].ttf: Copyright 2016 The Rokkit Project Authors (https://github.com/googlefonts/RokkittFont)',
     source: '@fontsource-variable/rokkitt@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -2366,8 +2153,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Josefin Slab',
     category: 'slab',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Josefin Slab Project Authors (https://github.com/googlefonts/josefinslab/), with Reserved Font Name Josefin. JosefinSlab-Italic[wght].ttf: Copyright 2020 The Josefin Slab Project Authors (https://github.com/googlefonts/josefinslab/), with Reserved Font Name Josefin.',
     source: '@fontsource-variable/josefin-slab@5.3.1',
     variable: true,
     weightRange: [100, 700],
@@ -2386,8 +2171,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Crete Round',
     category: 'slab',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011, TypeTogether (www.type-together.com info@type-together.com), with Reserved Font Names "Crete" and "Crete Round" CreteRound-Italic.ttf: Copyright (c) 2011, TypeTogether (www.type-together.com info@type-together.com), with Reserved Font Names "Crete" and "Crete Round"',
     source: '@fontsource/crete-round@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -2406,8 +2189,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Aleo',
     category: 'slab',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2013 The Aleo Project Authors (https://github.com/AlessioLaiso/aleo) Aleo-Italic[wght].ttf: Copyright 2013 The Aleo Project Authors (https://github.com/AlessioLaiso/aleo)',
     source: '@fontsource-variable/aleo@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -2426,8 +2207,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Kreon',
     category: 'slab',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2018 The Kreon Project Authors (https://github.com/googlefonts/kreon), with Reserved Font Name "Kreon"',
     source: '@fontsource-variable/kreon@5.3.1',
     variable: true,
     weightRange: [300, 700],
@@ -2446,8 +2225,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Podkova',
     category: 'slab',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2011 The Podkova Project Authors (https://github.com/cyrealtype/Podkova)',
     source: '@fontsource-variable/podkova@5.3.1',
     variable: true,
     weightRange: [400, 800],
@@ -2466,8 +2243,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Patua One',
     category: 'slab',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011 by LatinoType Limitada (info@latinotype.com), with Reserved Font Names "Patua" and "Patua One"',
     source: '@fontsource/patua-one@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -2486,8 +2261,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Bree Serif',
     category: 'slab',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011, TypeTogether (www.type-together.com), with Reserved Font Names "Bree" and "Bree Serif"',
     source: '@fontsource/bree-serif@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -2506,8 +2279,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Enriqueta',
     category: 'slab',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2018 The Enriqueta Project Authors (https://github.com/vv-monsalve/Enriqueta_2019) Enriqueta-Medium.ttf: Copyright 2018 The Enriqueta Project Authors (https://github.com/vv-monsalve/Enriqueta_2019) Enriqueta-SemiBold.ttf: Copyright 2018 The Enriqueta Project Authors (https://github.com/vv-monsalve/Enriqueta_2019) Enriqueta-Bold.ttf: Copyright 2018 The Enriqueta Project Authors (https://github.com/vv-monsalve/Enriqueta_2019)',
     source: '@fontsource/enriqueta@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -2532,8 +2303,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Fira Code',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2014-2020 The Fira Code Project Authors (https://github.com/tonsky/FiraCode)',
     source: '@fontsource-variable/fira-code@5.3.1',
     variable: true,
     weightRange: [300, 700],
@@ -2552,7 +2321,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Source Code Pro',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright: 'Google Inc.',
     source: '@fontsource-variable/source-code-pro@5.3.2',
     variable: true,
     weightRange: [200, 900],
@@ -2571,8 +2339,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Space Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono) SpaceMono-Italic.ttf: Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono) SpaceMono-Bold.ttf: Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono) SpaceMono-BoldItalic.ttf: Copyright 2016 The Space Mono Project Authors (https://github.com/googlefonts/spacemono)',
     source: '@fontsource/space-mono@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -2597,8 +2363,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Inconsolata',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2006 The Inconsolata Project Authors (https://github.com/cyrealtype/Inconsolata)',
     source: '@fontsource-variable/inconsolata@5.3.1',
     variable: true,
     weightRange: [200, 900],
@@ -2617,8 +2381,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'DM Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono) DMMono-LightItalic.ttf: Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono) DMMono-Regular.ttf: Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono) DMMono-Italic.ttf: Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono) DMMono-Medium.ttf: Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono) DMMono-MediumItalic.ttf: Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)',
     source: '@fontsource/dm-mono@5.3.1',
     variable: false,
     weightRange: [400, 500],
@@ -2643,8 +2405,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Red Hat Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2024 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont) RedHatMono-Italic[wght].ttf: Copyright 2024 The Red Hat Project Authors (https://github.com/RedHatOfficial/RedHatFont)',
     source: '@fontsource-variable/red-hat-mono@5.3.1',
     variable: true,
     weightRange: [300, 700],
@@ -2663,8 +2423,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Overpass Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2021 The Overpass Project Authors (https://github.com/RedHatOfficial/Overpass)',
     source: '@fontsource-variable/overpass-mono@5.3.1',
     variable: true,
     weightRange: [300, 700],
@@ -2683,8 +2441,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Anonymous Pro',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) Mark Simonson 2009-2010. All rights reserved. AnonymousPro-Italic.ttf: Copyright (c) Mark Simonson 2009-2010. All rights reserved. AnonymousPro-Bold.ttf: Copyright (c) Mark Simonson 2009-2010. All rights reserved. AnonymousPro-BoldItalic.ttf: Copyright (c) Mark Simonson 2009-2010. All rights reserved.',
     source: '@fontsource/anonymous-pro@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -2709,8 +2465,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Cousine',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2026 The Cousine Project Authors (https://github.com/googlefonts/cousine) Cousine-Italic.ttf: Copyright 2026 The Cousine Project Authors (https://github.com/googlefonts/cousine) Cousine-Bold.ttf: Copyright 2026 The Cousine Project Authors (https://github.com/googlefonts/cousine) Cousine-BoldItalic.ttf: Copyright 2026 The Cousine Project Authors (https://github.com/googlefonts/cousine)',
     source: '@fontsource/cousine@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -2735,8 +2489,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Noto Sans Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)',
     source: '@fontsource/noto-sans-mono@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -2761,8 +2513,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Martian Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Martian Mono Project Authors (https://github.com/evilmartians/mono)',
     source: '@fontsource-variable/martian-mono@5.3.1',
     variable: true,
     weightRange: [100, 800],
@@ -2781,8 +2531,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Geist Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git) GeistMono-Italic[wght].ttf: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)',
     source: '@fontsource-variable/geist-mono@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -2801,8 +2549,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Victor Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2023 The Victor Mono Project Authors (https://github.com/rubjo/victor-mono-font) VictorMono-Italic[wght].ttf: Copyright 2023 The Victor Mono Project Authors (https://github.com/rubjo/victor-mono-font)',
     source: '@fontsource-variable/victor-mono@5.3.1',
     variable: true,
     weightRange: [100, 700],
@@ -2821,8 +2567,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Azeret Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2021 The Azeret Project Authors (https://github.com/displaay/azeret) AzeretMono-Italic[wght].ttf: Copyright 2021 The Azeret Project Authors (https://github.com/displaay/azeret)',
     source: '@fontsource-variable/azeret-mono@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -2841,8 +2585,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Sometype Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2018 The Sometype Mono Project Authors (https://github.com/googlefonts/sometype-mono) SometypeMono-Italic[wght].ttf: Copyright 2018 The Sometype Mono Project Authors (https://github.com/googlefonts/sometype-mono)',
     source: '@fontsource-variable/sometype-mono@5.3.1',
     variable: true,
     weightRange: [400, 700],
@@ -2861,8 +2603,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Spline Sans Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2022 The Spline Sans Mono Project Authors (https://github.com/SorkinType/SplineSansMono) SplineSansMono-Italic[wght].ttf: Copyright 2022 The Spline Sans Mono Project Authors (https://github.com/SorkinType/SplineSansMono)',
     source: '@fontsource/spline-sans-mono@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -2887,8 +2627,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Chivo Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2018 The Chivo Project Authors (https://github.com/Omnibus-Type/Chivo) ChivoMono-Italic[wght].ttf: Copyright 2018 The Chivo Project Authors (https://github.com/Omnibus-Type/Chivo)',
     source: '@fontsource-variable/chivo-mono@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -2907,8 +2645,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Fragment Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2022 The Fragment-Mono Project Authors (https://github.com/weiweihuanghuang/fragment-mono) FragmentMono-Italic.ttf: Copyright 2022 The Fragment-Mono Project Authors (https://github.com/weiweihuanghuang/fragment-mono)',
     source: '@fontsource/fragment-mono@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -2927,8 +2663,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Courier Prime',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime). CourierPrime-Italic.ttf: Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime). CourierPrime-Bold.ttf: Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime). CourierPrime-BoldItalic.ttf: Copyright 2015 The Courier Prime Project Authors (https://github.com/quoteunquoteapps/CourierPrime).',
     source: '@fontsource/courier-prime@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -2953,8 +2687,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Xanh Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The XanhMono Project Authors (https://github.com/yellow-type-foundry/xanhmono) XanhMono-Italic.ttf: Copyright 2020 The XanhMono Project Authors (https://github.com/yellow-type-foundry/xanhmono)',
     source: '@fontsource/xanh-mono@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -2973,8 +2705,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'B612 Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612) B612Mono-Italic.ttf: Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612) B612Mono-Bold.ttf: Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612) B612Mono-BoldItalic.ttf: Copyright 2012 The B612 Project Authors (https://github.com/polarsys/b612)',
     source: '@fontsource/b612-mono@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -2999,8 +2729,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Share Tech Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      "Copyright (c) 2012, Carrois Type Design, Ralph du Carrois (www.carrois.com post@carrois.com), with Reserved Font Name 'Share'",
     source: '@fontsource/share-tech-mono@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3019,8 +2747,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Cutive Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2012 The Cutive Project Authors (https://github.com/googlefonts/cutivemono)',
     source: '@fontsource/cutive-mono@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3039,8 +2765,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'PT Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright © 2010 ParaType Inc., ParaType Ltd. All rights reserved.',
     source: '@fontsource/pt-mono@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3059,8 +2783,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Kode Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2023 The Kode Mono Project Authors (https://github.com/isaozler/kode-mono)',
     source: '@fontsource-variable/kode-mono@5.3.2',
     variable: true,
     weightRange: [400, 700],
@@ -3079,8 +2801,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Reddit Mono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2020-2023, Reddit, Inc. (https://github.com/reddit/redditsans)',
     source: '@fontsource-variable/reddit-mono@5.3.1',
     variable: true,
     weightRange: [200, 900],
@@ -3099,8 +2819,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Sono',
     category: 'monospace',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Sono Project Authors (https://github.com/sursly/sono)',
     source: '@fontsource-variable/sono@5.3.1',
     variable: true,
     weightRange: [200, 800],
@@ -3119,8 +2837,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Bebas Neue',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2019 The Bebas Neue Project Authors (https://github.com/dharmatype/Bebas-Neue)',
     source: '@fontsource/bebas-neue@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3139,8 +2855,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Anton',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)',
     source: '@fontsource/anton@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3159,8 +2873,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Oswald',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)',
     source: '@fontsource-variable/oswald@5.3.1',
     variable: true,
     weightRange: [200, 700],
@@ -3179,8 +2891,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Abril Fatface',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011, Copyright (c) 2011, TypeTogether (www.type-together.com info@type-together.com), with Reserved Font Names "Abril" and "Abril Fatface"',
     source: '@fontsource/abril-fatface@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3199,8 +2909,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'DM Serif Display',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      "Copyright 2014 - 2017 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'. Copyright 2019 Google LLC. DMSerifDisplay-Italic.ttf: Copyright 2014 - 2017 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'. Copyright 2019 Google LLC.",
     source: '@fontsource/dm-serif-display@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3219,8 +2927,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Archivo Black',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack)',
     source: '@fontsource/archivo-black@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3239,8 +2945,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Righteous',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Righteous"',
     source: '@fontsource/righteous@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3259,8 +2963,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Lobster',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2010 The Lobster Project Authors (https://github.com/impallari/The-Lobster-Font), with Reserved Font Name "Lobster".',
     source: '@fontsource/lobster@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3279,8 +2981,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Comfortaa',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2011 The Comfortaa Project Authors (https://github.com/alexeiva/comfortaa), with Reserved Font Name "Comfortaa".',
     source: '@fontsource-variable/comfortaa@5.3.1',
     variable: true,
     weightRange: [300, 700],
@@ -3299,8 +2999,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Fredoka',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)',
     source: '@fontsource-variable/fredoka@5.3.1',
     variable: true,
     weightRange: [300, 700],
@@ -3319,8 +3017,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Bungee',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)',
     source: '@fontsource/bungee@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3339,8 +3035,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Staatliches',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2018 The Staatliches Project Authors (https://github.com/googlefonts/staatliches)',
     source: '@fontsource/staatliches@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3359,8 +3053,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Passion One',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011 Fontstage (info@fontstage.com), with Reserved Font Name "Passion" PassionOne-Bold.ttf: Copyright (c) 2011 Fontstage (info@fontstage.com), with Reserved Font Name "Passion" PassionOne-Black.ttf: Copyright (c) 2011 Fontstage (info@fontstage.com), with Reserved Font Name "Passion"',
     source: '@fontsource/passion-one@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -3385,8 +3077,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Russo One',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011-2012, Jovanny Lemonad (lemonad@jovanny.ru), with Reserved Font Name "Russo"',
     source: '@fontsource/russo-one@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3405,8 +3095,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Black Ops One',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2022 The PinyonScript Project Authors (https://github.com/SorkinType/Black-Ops)',
     source: '@fontsource/black-ops-one@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3425,8 +3113,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Monoton',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      "Copyright (c) 2011, Vernon Adams (vern@newtypography.co.uk) with Reserved Font Name 'Monoton'. All rights reserved.",
     source: '@fontsource/monoton@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3445,8 +3131,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Lilita One',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), with Reserved Font Names "Lilita One"',
     source: '@fontsource/lilita-one@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3465,8 +3149,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Titan One',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011 Rodrigo Fuenzalida (hello@rfuenzalida.com), with Reserved Font Name "Titan One"',
     source: '@fontsource/titan-one@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3485,8 +3167,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Alfa Slab One',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl | info@jmsole.cl), with Reserved Font Name "Alfa Slab".',
     source: '@fontsource/alfa-slab-one@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3505,8 +3185,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Unbounded',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)',
     source: '@fontsource-variable/unbounded@5.3.1',
     variable: true,
     weightRange: [200, 900],
@@ -3525,8 +3203,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Syne',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2019 The Syne Project Authors (https://gitlab.com/bonjour-monde/fonderie/syne-typeface)',
     source: '@fontsource-variable/syne@5.3.1',
     variable: true,
     weightRange: [400, 800],
@@ -3545,8 +3221,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Dela Gothic One',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)',
     source: '@fontsource/dela-gothic-one@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3565,8 +3239,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Rubik Mono One',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2015 The Rubik Project Authors (mail@hubertfischer.com)',
     source: '@fontsource/rubik-mono-one@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3585,7 +3257,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Big Shoulders Display',
     category: 'display',
     license: 'OFL-1.1',
-    copyright: 'Google Inc.',
     source: '@fontsource-variable/big-shoulders-display@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -3604,8 +3275,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'League Spartan',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The League Spartan Project Authors (https://github.com/theleagueof/league-spartan)',
     source: '@fontsource-variable/league-spartan@5.3.1',
     variable: true,
     weightRange: [100, 900],
@@ -3624,8 +3293,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'League Gothic',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The League Gothic Project Authors (https://github.com/theleagueof/league-gothic)',
     source: '@fontsource/league-gothic@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3644,8 +3311,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Teko',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2023 The Teko Project Authors (https://www.github.com/googlefonts/teko)',
     source: '@fontsource-variable/teko@5.3.1',
     variable: true,
     weightRange: [300, 700],
@@ -3664,8 +3329,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Cinzel',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)',
     source: '@fontsource-variable/cinzel@5.3.1',
     variable: true,
     weightRange: [400, 900],
@@ -3684,8 +3347,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Yeseva One',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2012 The Yeseva One Project Authors (lemonad@jovanny.ru), with Reserved Font Name "Yeseva".',
     source: '@fontsource/yeseva-one@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3704,8 +3365,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Ultra',
     category: 'display',
     license: 'Apache-2.0',
-    copyright:
-      'Apache License Version 2.0, January 2004 http://www.apache.org/licenses/',
     source: '@fontsource/ultra@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3724,8 +3383,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Press Start 2P',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P"',
     source: '@fontsource/press-start-2p@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3744,8 +3401,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Silkscreen',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen) Silkscreen-Bold.ttf: Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen)',
     source: '@fontsource/silkscreen@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -3770,8 +3425,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'VT323',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com)',
     source: '@fontsource/vt323@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3790,8 +3443,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Audiowide',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Audiowide"',
     source: '@fontsource/audiowide@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3810,8 +3461,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Orbitron',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron)',
     source: '@fontsource-variable/orbitron@5.3.1',
     variable: true,
     weightRange: [400, 900],
@@ -3830,8 +3479,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Michroma',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2011 The Michroma Project Authors (https://github.com/googlefonts/Michroma-font)',
     source: '@fontsource/michroma@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3850,8 +3497,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Krona One',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011, Sorkin Type Co (www.sorkintype.com) with Reserved Font Name "Krona".',
     source: '@fontsource/krona-one@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3870,8 +3515,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Shrikhand',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2015 Jonny Pinhorn (jonpinhorn.typedesign@gmail.com)',
     source: '@fontsource/shrikhand@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3890,8 +3533,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Zen Dots',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2021 The Dots Project Authors (https://github.com/googlefonts/zen-dots)',
     source: '@fontsource/zen-dots@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3910,8 +3551,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Tilt Warp',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2019 The Tilt Project Authors (https://github.com/googlefonts/Tilt-Fonts)',
     source: '@fontsource/tilt-warp@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3930,8 +3569,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Bagel Fat One',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2022 The Bagel Fat Project Authors (https://github.com/JAMO-TYPEFACE/BagelFat)',
     source: '@fontsource/bagel-fat-one@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3950,8 +3587,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Gloock',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2022 The Gloock Project Authors (https://github.com/duartp/gloock)',
     source: '@fontsource/gloock@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3970,8 +3605,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Six Caps',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      "Copyright (c) 2010 by vernon adams (vern@newtypography.co.uk) with Reserved Font Names 'Six Caps'. All rights reserved.",
     source: '@fontsource/six-caps@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -3990,8 +3623,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Bowlby One',
     category: 'display',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011 by vernon adams (vern@newtypography.co.uk), with Reserved Font Names "Bowlby" "Bowlby One" and "Bowlby One SC". This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL',
     source: '@fontsource/bowlby-one@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4010,8 +3641,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Dancing Script',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      "Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name 'Dancing Script'.",
     source: '@fontsource-variable/dancing-script@5.3.1',
     variable: true,
     weightRange: [400, 700],
@@ -4030,8 +3659,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Pacifico',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)',
     source: '@fontsource/pacifico@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4050,8 +3677,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Caveat',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)',
     source: '@fontsource-variable/caveat@5.3.1',
     variable: true,
     weightRange: [400, 700],
@@ -4070,8 +3695,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Satisfy',
     category: 'handwriting',
     license: 'Apache-2.0',
-    copyright:
-      'Apache License Version 2.0, January 2004 http://www.apache.org/licenses/',
     source: '@fontsource/satisfy@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4090,8 +3713,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Great Vibes',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2010 The Great Vibes Pro Project Authors (https://github.com/googlefonts/great-vibes)',
     source: '@fontsource/great-vibes@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4110,8 +3731,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Shadows Into Light',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com kimberlygeswein@gmail.com)',
     source: '@fontsource/shadows-into-light@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4130,7 +3749,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Indie Flower',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright: 'Copyright 2010 The Indie Flower Authors (kimberlygeswein.com)',
     source: '@fontsource/indie-flower@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4149,8 +3767,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Amatic SC',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2015 The Amatic SC Project Authors (https://github.com/googlefonts/AmaticSC) AmaticSC-Bold.ttf: Copyright 2015 The Amatic SC Project Authors (https://github.com/googlefonts/AmaticSC)',
     source: '@fontsource/amatic-sc@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -4175,8 +3791,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Kalam',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com) Kalam-Regular.ttf: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com) Kalam-Bold.ttf: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)',
     source: '@fontsource/kalam@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -4201,8 +3815,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Permanent Marker',
     category: 'handwriting',
     license: 'Apache-2.0',
-    copyright:
-      'Apache License Version 2.0, January 2004 http://www.apache.org/licenses/',
     source: '@fontsource/permanent-marker@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4221,8 +3833,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Sacramento',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      "Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name 'Sacramento'",
     source: '@fontsource/sacramento@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4241,8 +3851,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Patrick Hand',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)',
     source: '@fontsource/patrick-hand@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4261,8 +3869,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Courgette',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2012, Sorkin Type Co (www.sorkintype.com eben@eyebytes.com) with Reserved Font Name "Courgette".',
     source: '@fontsource/courgette@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4281,8 +3887,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Kaushan Script',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011, Pablo Impallari (www.impallari.com|impallari@gmail.com), Copyright (c) 2011, Igino Marini. (www.ikern.com|mail@iginomarini.com), with Reserved Font Name Kaushan Script.',
     source: '@fontsource/kaushan-script@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4301,8 +3905,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Cookie',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011 by Ania Kruk (hello@aniakruk.com), with Reserved Font Name Cookie.',
     source: '@fontsource/cookie@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4321,8 +3923,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Gochi Hand',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011, HT Fonts (www.htfonts.com info@htfonts.com), with Reserved Font Names "Gochi" and "Gochi Hand"',
     source: '@fontsource/gochi-hand@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4341,7 +3941,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Architects Daughter',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright: 'Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)',
     source: '@fontsource/architects-daughter@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4360,8 +3959,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Homemade Apple',
     category: 'handwriting',
     license: 'Apache-2.0',
-    copyright:
-      'Apache License Version 2.0, January 2004 http://www.apache.org/licenses/',
     source: '@fontsource/homemade-apple@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4380,8 +3977,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Allura',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2010 The Allura Project Authors (https://github.com/googlefonts/allura)',
     source: '@fontsource/allura@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4400,8 +3995,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Parisienne',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Parisienne"',
     source: '@fontsource/parisienne@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4420,8 +4013,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Yellowtail',
     category: 'handwriting',
     license: 'Apache-2.0',
-    copyright:
-      'Apache License Version 2.0, January 2004 http://www.apache.org/licenses/',
     source: '@fontsource/yellowtail@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4440,8 +4031,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Marck Script',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011, Denis Masharov <denis.masharov@gmail.com>, Marck Fogel, with Reserved Font Names "Marck Script".',
     source: '@fontsource/marck-script@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4460,8 +4049,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Handlee',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2011, Admix Designs (http://www.admixdesigns.com joe@admixdesigns.com) with Reserved Font Name Handlee.',
     source: '@fontsource/handlee@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4480,8 +4067,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Reenie Beanie',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2010 Typeco (james@typeco.com). All rights reserved.',
     source: '@fontsource/reenie-beanie@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4500,8 +4085,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Rock Salt',
     category: 'handwriting',
     license: 'Apache-2.0',
-    copyright:
-      'Apache License Version 2.0, January 2004 http://www.apache.org/licenses/',
     source: '@fontsource/rock-salt@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4520,7 +4103,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Covered By Your Grace',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright: 'Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)',
     source: '@fontsource/covered-by-your-grace@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4539,8 +4121,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Gloria Hallelujah',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com kimberlygeswein@gmail.com)',
     source: '@fontsource/gloria-hallelujah@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4559,8 +4139,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Just Another Hand',
     category: 'handwriting',
     license: 'Apache-2.0',
-    copyright:
-      'Apache License Version 2.0, January 2004 http://www.apache.org/licenses/',
     source: '@fontsource/just-another-hand@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4579,8 +4157,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'La Belle Aurore',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com kimberlygeswein@gmail.com)',
     source: '@fontsource/la-belle-aurore@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4599,8 +4175,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Mr Dafoe',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2004 Alejandro Paul (sudtipos@sudtipos.com), with Reserved Font Name "Mr Dafoe"',
     source: '@fontsource/mr-dafoe@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4619,8 +4193,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Alex Brush',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2011 The Alex Brush Project Authors (https://github.com/googlefonts/alex-brush)',
     source: '@fontsource/alex-brush@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4639,8 +4211,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Pinyon Script',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright 2022 The PinyonScript Project Authors (https://github.com/SorkinType/Pinyon)',
     source: '@fontsource/pinyon-script@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4659,8 +4229,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Tangerine',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2010 by Toshi Omagari. All rights reserved. Tangerine-Bold.ttf: Copyright (c) 2010 by Toshi Omagari. All rights reserved.',
     source: '@fontsource/tangerine@5.3.1',
     variable: false,
     weightRange: [400, 700],
@@ -4685,8 +4253,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Nothing You Could Do',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com kimberlygeswein@gmail.com). This Font Software is licensed under the SIL Open Font License, Version 1.1. This license available with a FAQ at: http://scripts.sil.org/OFL',
     source: '@fontsource/nothing-you-could-do@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4705,7 +4271,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Caveat Brush',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright: 'Copyright 2015 Google Inc. All Rights Reserved.',
     source: '@fontsource/caveat-brush@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4724,8 +4289,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Kristi',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2010, Birgit Pulk (birgitpulk@gmail.com). All rights reserved. Licenced under SIL OFL v1.1',
     source: '@fontsource/kristi@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4744,8 +4307,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Zeyada',
     category: 'handwriting',
     license: 'OFL-1.1',
-    copyright:
-      'Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com kimberlygeswein@gmail.com)',
     source: '@fontsource/zeyada@5.3.1',
     variable: false,
     weightRange: [400, 400],
@@ -4764,8 +4325,6 @@ export const LIBRARY_FONT_RECORDS: readonly LibraryFontRecord[] = [
     family: 'Schoolbell',
     category: 'handwriting',
     license: 'Apache-2.0',
-    copyright:
-      'Apache License Version 2.0, January 2004 http://www.apache.org/licenses/',
     source: '@fontsource/schoolbell@5.3.1',
     variable: false,
     weightRange: [400, 400],

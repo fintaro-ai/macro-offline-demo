@@ -62,7 +62,8 @@ export type BundledFont = {
   license: {
     spdx: 'OFL-1.1' | 'Apache-2.0';
     file: 'OFL.txt' | 'LICENSE.txt';
-    copyright: string;
+    /** Core faces; a library family's notice is in its licence file. */
+    copyright?: string;
   };
   /** Library families: compressed bytes of the latin files, for the browser. */
   bytes?: number;

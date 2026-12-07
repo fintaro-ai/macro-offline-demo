@@ -36,8 +36,8 @@ function toBundledFont(record: LibraryFontRecord): BundledFont {
     designers: [],
     license: {
       spdx: record.license,
+      // The notice is in the licence file beside the woff2.
       file: record.license === 'OFL-1.1' ? 'OFL.txt' : 'LICENSE.txt',
-      copyright: record.copyright,
     },
     bytes: record.files
       .filter((file) => file.subset === 'latin')

@@ -3,7 +3,7 @@
 // their licence, and `fonts/library-data.ts` describing them.
 //
 //   bun apps/web/src/demo/studio/scripts/build-font-library.ts [--only <id,id>]
-//       [--latin-ext]
+//       [--latin-ext] [--update]
 //
 // By default each family ships its latin subset only (every German and
 // English character, about 30 KB a family); `--latin-ext` adds latin-ext
@@ -11,9 +11,14 @@
 // The 30 core faces in `registry-data.ts` always ship both.
 //
 // Each family comes unchanged from its npm package, read through jsDelivr's
-// npm mirror at a pinned version: `@fontsource-variable/<id>` (one `wght`
-// file per subset) when it is not much larger than the static pair, else
-// `@fontsource/<id>` at 400 and the boldest of 700/600/800/500 the family has.
+// npm mirror: `@fontsource-variable/<id>` (one `wght` file per subset) when it
+// is not much larger than the static pair, else `@fontsource/<id>` at 400 and
+// the boldest of 700/600/800/500 the family has. A family already in
+// `library-data.ts` keeps the package and version recorded in its `source`,
+// so a rerun writes the same files; `--update` takes each package's latest
+// version and chooses between variable and static again. New families take
+// the latest version. The licence notice stays in the licence file copied
+// beside the woff2; the data records only the SPDX id.
 // Families whose licence is not OFL-1.1 or Apache-2.0 are skipped, and so are
 // families without a latin subset. Network access is needed for this script
 // only; the demo never fetches these files from anywhere but its own build.
@@ -23,6 +28,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { LIBRARY_FONT_RECORDS } from '../fonts/library-data';
 import {
   LIBRARY_CATEGORIES,
   LIBRARY_FAMILIES,
@@ -74,7 +80,6 @@ type LibraryRecord = {
   family: string;
   category: LibraryCategory;
   license: License;
-  copyright: string;
   source: string;
   variable: boolean;
   weightRange: [number, number];
@@ -94,10 +99,33 @@ async function getBytes(url: string): Promise<Uint8Array> {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-async function packageFiles(name: string): Promise<PackageFiles | undefined> {
-  const latest = await fetch(`${NPM_REGISTRY}/${name}/latest`);
-  if (!latest.ok) return undefined;
-  const { version } = (await latest.json()) as { version: string };
+/** Package and version of each family built before, by id (`source`). */
+type Pin = { name: string; version: string };
+let PINS = new Map<string, Pin>();
+
+function pinsFromData(): Map<string, Pin> {
+  const pins = new Map<string, Pin>();
+  for (const record of LIBRARY_FONT_RECORDS) {
+    const at = record.source.lastIndexOf('@');
+    if (at <= 0) continue;
+    pins.set(record.id, {
+      name: record.source.slice(0, at),
+      version: record.source.slice(at + 1),
+    });
+  }
+  return pins;
+}
+
+async function packageFiles(
+  name: string,
+  pinned?: string
+): Promise<PackageFiles | undefined> {
+  let version = pinned;
+  if (!version) {
+    const latest = await fetch(`${NPM_REGISTRY}/${name}/latest`);
+    if (!latest.ok) return undefined;
+    ({ version } = (await latest.json()) as { version: string });
+  }
   const listing = await getJson<{ files: { name: string; size: number }[] }>(
     `${JSDELIVR_DATA}/${name}@${version}?structure=flat`
   );
@@ -109,12 +137,6 @@ async function packageFiles(name: string): Promise<PackageFiles | undefined> {
 
 function boldOf(weights: readonly number[]): number | undefined {
   return BOLD_CANDIDATES.find((weight) => weights.includes(weight));
-}
-
-/** The first lines of a licence file, before the licence text itself. */
-function copyrightOf(license: string): string {
-  const head = license.split(/\n\s*\n/)[0] ?? '';
-  return head.replace(/\s+/g, ' ').trim();
 }
 
 async function buildFamily(
@@ -131,7 +153,13 @@ async function buildFamily(
   const bold = boldOf(info.weights.filter((weight) => weight !== regular));
   const staticWeights = bold ? [regular, bold] : [regular];
 
-  const staticPkg = await packageFiles(`@fontsource/${id}`);
+  const pin = PINS.get(id);
+  const staticPackage = `@fontsource/${id}`;
+  const variablePackage = `@fontsource-variable/${id}`;
+  const staticPkg = await packageFiles(
+    staticPackage,
+    pin?.name === staticPackage ? pin.version : undefined
+  );
   if (!staticPkg) return 'no @fontsource package';
   const staticName = (subset: Subset, weight: number) =>
     `${id}-${subset}-${weight}-normal.woff2`;
@@ -145,8 +173,12 @@ async function buildFamily(
 
   let variable: PackageFiles | undefined;
   let axisRange: [number, number] | undefined;
-  if (info.variable && staticWeights.length > 1) {
-    variable = await packageFiles(`@fontsource-variable/${id}`);
+  const pinnedStatic = pin?.name === staticPackage;
+  if (info.variable && staticWeights.length > 1 && !pinnedStatic) {
+    variable = await packageFiles(
+      variablePackage,
+      pin?.name === variablePackage ? pin.version : undefined
+    );
     const axes = await fetch(`${API}/variable/${id}`);
     if (axes.ok) {
       const body = (await axes.json()) as {
@@ -160,13 +192,16 @@ async function buildFamily(
   const variableName = (subset: Subset) => `${id}-${subset}-wght-normal.woff2`;
   const variableSize = (subset: Subset) =>
     variable?.sizes.get(`/files/${variableName(subset)}`) ?? 0;
+  // A pinned variable family stays variable; the size test chooses otherwise.
+  const pinnedVariable = pin?.name === variablePackage;
   const useVariable =
     variable !== undefined &&
     axisRange !== undefined &&
     subsets.every(
       (subset) =>
         variableSize(subset) > 0 &&
-        variableSize(subset) <= staticSize(subset) * VARIABLE_SIZE_FACTOR
+        (pinnedVariable ||
+          variableSize(subset) <= staticSize(subset) * VARIABLE_SIZE_FACTOR)
     );
 
   const pkg = useVariable && variable ? variable : staticPkg;
@@ -229,7 +264,6 @@ async function buildFamily(
     family: info.family,
     category,
     license,
-    copyright: copyrightOf(licenseText),
     source: `${pkgName}@${pkg.version}`,
     variable: useVariable,
     weightRange,
@@ -281,7 +315,6 @@ function writeData(records: readonly LibraryRecord[]): void {
         `    family: ${JSON.stringify(record.family)},`,
         `    category: '${record.category}',`,
         `    license: '${record.license}',`,
-        `    copyright: ${JSON.stringify(record.copyright)},`,
         `    source: ${JSON.stringify(record.source)},`,
         `    variable: ${record.variable},`,
         `    weightRange: [${record.weightRange.join(', ')}],`,
@@ -305,9 +338,11 @@ async function main(): Promise<void> {
     options: {
       only: { type: 'string' },
       'latin-ext': { type: 'boolean', default: false },
+      update: { type: 'boolean', default: false },
     },
   });
   if (values['latin-ext']) SUBSETS = ALL_SUBSETS;
+  PINS = values.update ? new Map() : pinsFromData();
   const only = values.only ? new Set(values.only.split(',')) : undefined;
   const core = new Set(Object.keys(BUNDLED_FONTS_BY_ID));
   mkdirSync(LIBRARY_DIR, { recursive: true });
