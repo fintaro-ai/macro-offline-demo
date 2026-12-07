@@ -7,6 +7,7 @@ import type {
 import { GraphQLError } from 'graphql';
 import { registerResolvers, type DemoGraphqlContext } from '../../graphql/resolvers';
 import { decodeBase64Url, emailTables, type EmailSendRow } from './model';
+import { answerSentMail } from './ops';
 import { graphqlMessage } from './projection';
 import { findThread } from './threads';
 import { saveDraft } from './drafts';
@@ -43,7 +44,9 @@ function settle(ctx: DemoGraphqlContext, row: EmailSendRow) {
     scheduledSendStatus: null,
   });
   db.threads.update(row.threadId, { updatedAt: now });
-  return db.sends.update(row.id, { status: 'SENT', updatedAt: now })!;
+  const sent = db.sends.update(row.id, { status: 'SENT', updatedAt: now })!;
+  answerSentMail(ctx.store, sent);
+  return sent;
 }
 
 function payload(ctx: DemoGraphqlContext, row: EmailSendRow) {

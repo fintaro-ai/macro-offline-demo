@@ -540,6 +540,11 @@ function finalizeSend(store: DemoStore, send: EmailSendRow): void {
   }
   tables.sends.update(send.id, { status: 'SENT', updatedAt: nowIso() });
   emitRefreshEmail('upsert_message', send.linkId);
+  answerSentMail(store, send);
+}
+
+/** Lets the scripted answer to a mail that just went out run on its own. */
+export function answerSentMail(store: DemoStore, send: EmailSendRow): void {
   detach(scriptReplyAfterSend(store, send), 'email scripted reply');
 }
 

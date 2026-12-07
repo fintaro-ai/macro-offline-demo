@@ -388,6 +388,14 @@ handlers answers unchanged and is recorded.
   `socket.close`. Sockets without a handler open and stay silent (recorded).
 - `scheduleDemoEvent(ms, fn)` (`runtime/timing.ts`) for scripted moments ("a
   colleague replied"); immediate under `?demo-fast`.
+- Mail answers (`handlers/email/scripted.ts`): a sent mail to a colleague or a
+  CRM contact of the world is answered in its thread 20 s after it went out
+  (`send.ts` calls `answerSentMail` when a send turns `SENT`), once per thread,
+  plus once more for a mail about an offer, whose answer asks for the contract
+  (`offerAnswerLine`). The answer arrives as inbound mail (`refresh_email`,
+  `new_email`) and shows on the company's CRM record through its domain. The
+  new inquiry in the shared sales inbox comes only with `?demo-tools`. Tests:
+  `scripted.test.ts`.
 
 ### Third-party hosts
 
