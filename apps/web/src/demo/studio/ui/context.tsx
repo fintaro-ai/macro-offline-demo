@@ -17,9 +17,11 @@ import {
   setCvdSimulation,
   setReducedMotionSimulation,
   setTextScale,
+  showKitStyle,
   useBrandStudio,
 } from '../engine';
 import { readDrafts, writeDrafts } from '../engine/draft';
+import type { FontRef } from '../engine/types';
 import {
   createPreviewOpener,
   type PaneTarget,
@@ -36,6 +38,21 @@ export type Simulations = {
   textScale: number;
 };
 
+/** A kit font role the font browser previews and picks for. */
+export type FontRole = 'heading' | 'body' | 'mono';
+
+/** A family shown for a moment over the whole app, not yet in the kit. */
+export type FontPreview = { role: FontRole; ref: FontRef };
+
+/** The kit with one role's font replaced. */
+export function withFont(
+  kit: BrandKit,
+  role: FontRole,
+  ref: FontRef
+): BrandKit {
+  return { ...kit, typography: { ...kit.typography, [role]: ref } };
+}
+
 /** A document the studio wrote into the demo during this visit. */
 export type CreatedDocument = { id: string; name: string };
 
@@ -45,6 +62,15 @@ export type StudioUi = {
   kit(): BrandKit;
   /** The applied kit as saved, before the draft's changes. */
   savedKit(): BrandKit;
+  /** What the page shows: `kit()` with the font browser's preview, if any. */
+  shownKit(): BrandKit;
+  /**
+   * Shows `ref` for `role` over the whole app at once (the page's kit
+   * stylesheet only, `showKitStyle`), or, with `undefined`, the kit's own
+   * font again. Never saved; editable kits only.
+   */
+  previewFont(role: FontRole, ref: FontRef | undefined): void;
+  fontPreview(): FontPreview | undefined;
   /** False for Original Macro, which is the app as it ships. */
   editable(): boolean;
   /**
@@ -87,6 +113,7 @@ type StudioUiState = {
   /** Unapplied edits, by kit id (kept in localStorage, `engine/draft.ts`). */
   drafts: Record<string, BrandKit>;
   showingBefore: boolean;
+  fontPreview: FontPreview | undefined;
 };
 
 /**
@@ -103,6 +130,7 @@ export function StudioUiProvider(props: { children: JSX.Element }) {
     deviceTarget: 'home',
     drafts: readDrafts(),
     showingBefore: false,
+    fontPreview: undefined,
   });
   const panel = useSplitPanel();
   const openBeside = createPreviewOpener(() => panel?.handle);
@@ -127,6 +155,15 @@ export function StudioUiProvider(props: { children: JSX.Element }) {
     const shown = state.showingBefore ? saved : currentKit();
     applyBrandKit(unwrap(shown), { fonts: studio.fonts(), persist: false });
   };
+  const shownKit = () => {
+    const preview = state.fontPreview;
+    const kit = currentKit();
+    return preview ? withFont(kit, preview.role, preview.ref) : kit;
+  };
+  // Drops a preview without touching the page; the caller applies what follows.
+  const forgetPreview = () => {
+    if (state.fontPreview) setState('fontPreview', undefined);
+  };
   const saveDrafts = () => writeDrafts(structuredClone(unwrap(state.drafts)));
   const dropDraft = (id: string) => {
     setState(
@@ -146,6 +183,7 @@ export function StudioUiProvider(props: { children: JSX.Element }) {
       () => [studio.state.status, studio.activeKit().id] as const,
       ([status, id]) => {
         setState('showingBefore', false);
+        forgetPreview();
         if (status !== 'ready' || !state.drafts[id]) return;
         queueMicrotask(() => {
           if (studio.activeKit().id === id && state.drafts[id]) showOnPage();
@@ -155,7 +193,7 @@ export function StudioUiProvider(props: { children: JSX.Element }) {
   );
   // Closing the studio leaves the app as saved; the draft waits for the next visit.
   onCleanup(() => {
-    if (draftOf(studio.activeKit())) {
+    if (draftOf(studio.activeKit()) || state.fontPreview) {
       applyBrandKit(studio.activeKit(), {
         fonts: studio.fonts(),
         persist: false,
@@ -167,6 +205,19 @@ export function StudioUiProvider(props: { children: JSX.Element }) {
     studio,
     kit: currentKit,
     savedKit: () => studio.activeKit(),
+    shownKit,
+    fontPreview: () => state.fontPreview,
+    previewFont: (role, ref) => {
+      if (isOriginalKit(studio.activeKit())) return;
+      if (!ref && !state.fontPreview) return;
+      setState(
+        produce((draft) => {
+          draft.fontPreview = ref ? { role, ref } : undefined;
+          draft.showingBefore = false;
+        })
+      );
+      showKitStyle(unwrap(shownKit()), { fonts: studio.fonts() });
+    },
     editable: () => !isOriginalKit(studio.activeKit()),
     edit: (change) => {
       const saved = studio.activeKit();
@@ -181,6 +232,7 @@ export function StudioUiProvider(props: { children: JSX.Element }) {
         produce((draft) => {
           draft.drafts[saved.id] = next;
           draft.showingBefore = false;
+          draft.fontPreview = undefined;
         })
       );
       saveDrafts();
@@ -192,6 +244,7 @@ export function StudioUiProvider(props: { children: JSX.Element }) {
       const draft = draftOf(saved);
       if (!draft) return;
       const kit = structuredClone(unwrap(draft));
+      forgetPreview();
       dropDraft(saved.id);
       // The store saves the kit and applies it with the boot snapshot.
       studio.update(saved.id, () => kit);
@@ -199,12 +252,14 @@ export function StudioUiProvider(props: { children: JSX.Element }) {
     discardDraft: () => {
       const saved = studio.activeKit();
       if (!draftOf(saved)) return;
+      forgetPreview();
       dropDraft(saved.id);
       showOnPage();
     },
     showingBefore: () => state.showingBefore,
     setShowingBefore: (before) => {
       if (!draftOf(studio.activeKit())) return;
+      forgetPreview();
       setState('showingBefore', before);
       showOnPage();
     },

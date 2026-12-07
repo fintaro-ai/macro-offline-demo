@@ -295,6 +295,42 @@ export function applyBrandKit(kit: BrandKit, options: ApplyOptions = {}): void {
   if (options.persist !== false) writeBootSnapshot({ kind: 'kit', kit });
 }
 
+/**
+ * Rewrites only the kit's stylesheet (fonts, sizes, shape, colours) for a
+ * moment's preview, such as the font browser's hovered family: no theme
+ * registration, identity, name, chrome or boot snapshot, so it is cheap
+ * enough to run on every hover. `applyBrandKit` with the real kit restores
+ * the rest; the original kit has no stylesheet and is left alone.
+ */
+export function showKitStyle(
+  kit: BrandKit,
+  options: Pick<ApplyOptions, 'fonts'> = {}
+): void {
+  if (isOriginalKit(kit)) return;
+  const fonts = options.fonts ?? [];
+  ensureBundledFontFaces(document);
+  const named = new Set(
+    [kit.typography.heading, kit.typography.body, kit.typography.mono]
+      .filter((ref) => ref.source === 'uploaded')
+      .flatMap((ref) => ref.fileIds ?? [])
+  );
+  fireAndForget(
+    registerUploadedFonts(fonts.filter((font) => named.has(font.id))),
+    'branding-uploaded-fonts'
+  );
+  writeStyleSheet(kitStyleSheet(kit, uploadedLookup(fonts)));
+}
+
+/**
+ * Adds every uploaded face to the page, so lists can show each in its own
+ * family (the font browser's rows). Each face is added once.
+ */
+export async function registerAllUploadedFonts(
+  fonts: readonly UploadedFont[]
+): Promise<void> {
+  await registerUploadedFonts(fonts);
+}
+
 /** Hands the app back its own identity: Macro Light / Macro Dark, fonts, name and mark. */
 export function restoreOriginalBrand(
   originalKitId = ORIGINAL_KIT_ID,

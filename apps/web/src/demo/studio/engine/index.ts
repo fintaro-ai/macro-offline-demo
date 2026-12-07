@@ -15,8 +15,10 @@ export {
 } from './app-theme';
 export {
   applyBrandKit,
+  registerAllUploadedFonts,
   registerKitThemes,
   restoreOriginalBrand,
+  showKitStyle,
   syncBrandThemes,
   unregisterKitThemes,
 } from './apply';

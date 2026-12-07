@@ -6,26 +6,16 @@ import TrashIcon from '@icon/system/regular/trash.svg';
 import { Button, TextField } from '@ui';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { type FontUploadError, fontFamilyValue, typeScale } from '../../engine';
-import type { BrandKit, FontRef, UploadedFont } from '../../engine/types';
-import {
-  BUNDLED_FONTS,
-  bundledFontRef,
-  FONT_FALLBACKS,
-  findBundledFont,
-  getBundledFont,
-} from '../../fonts';
-import type { BundledFontRole } from '../../fonts/types';
+import type { BrandKit } from '../../engine/types';
 import { DropZone } from '../components/drop-zone';
 import { EditNotice } from '../components/edit-notice';
 import { LabeledSlider } from '../components/labeled-slider';
 import { StudioPage, StudioSection } from '../components/studio-page';
 import { useStudioUi } from '../context';
 import { sectionById } from '../section-list';
+import { FontLibrary } from './font-library';
 
 type FontSlot = 'heading' | 'body' | 'mono';
-
-const SYSTEM_OPTION = 'system';
-const UPLOADED_PREFIX = 'uploaded:';
 
 const RATIOS = [
   { value: 1.067, key: 'ratioMinorSecond' },
@@ -48,116 +38,12 @@ function ratioLabel(key: (typeof RATIOS)[number]['key']): string {
   return labels[key]();
 }
 
-function slotLabel(slot: FontSlot): string {
-  if (slot === 'heading') return t('brandingStudio.fontHeading');
-  if (slot === 'body') return t('brandingStudio.fontBody');
-  return t('brandingStudio.fontMono');
-}
-
-/** Which option a kit's font reference matches in the picker. */
-function optionOf(ref: FontRef): string {
-  if (ref.source === 'uploaded' && ref.fileIds?.[0]) {
-    return `${UPLOADED_PREFIX}${ref.fileIds[0]}`;
-  }
-  if (ref.source === 'system') return SYSTEM_OPTION;
-  const bundled =
-    getBundledFont(ref.fileIds?.[0] ?? '') ?? findBundledFont(ref.family);
-  return bundled?.id ?? SYSTEM_OPTION;
-}
-
-/** The font reference an option stands for. */
-function refOf(
-  option: string,
-  slot: FontSlot,
-  uploaded: readonly UploadedFont[]
-): FontRef | undefined {
-  const fallback =
-    slot === 'mono' ? FONT_FALLBACKS.monospace : FONT_FALLBACKS['sans-serif'];
-  if (option === SYSTEM_OPTION) {
-    return {
-      family: slot === 'mono' ? 'ui-monospace' : 'system-ui',
-      source: 'system',
-      fallback,
-    };
-  }
-  if (option.startsWith(UPLOADED_PREFIX)) {
-    const font = uploaded.find(
-      (candidate) => `${UPLOADED_PREFIX}${candidate.id}` === option
-    );
-    return font
-      ? {
-          family: font.family,
-          source: 'uploaded',
-          fileIds: [font.id],
-          fallback,
-        }
-      : undefined;
-  }
-  const bundled = getBundledFont(option);
-  return bundled ? bundledFontRef(bundled) : undefined;
-}
-
 function uploadErrorText(error: FontUploadError): string {
   if (error.kind === 'too-large') return t('brandingStudio.fontTooLarge');
   if (error.kind === 'unsupported-format') {
     return t('brandingStudio.fontUnsupported');
   }
   return t('brandingStudio.fontInvalid');
-}
-
-/** A font picker for one slot: bundled families for that role, uploads, the system font. */
-function FontPicker(props: {
-  slot: FontSlot;
-  kit: BrandKit;
-  disabled: boolean;
-}) {
-  const ui = useStudioUi();
-  const role = (): BundledFontRole => props.slot;
-  const options = createMemo(() => [
-    ...BUNDLED_FONTS.filter((font) => font.roles.includes(role())).map(
-      (font) => ({ id: font.id, name: font.family })
-    ),
-    ...ui.studio.fonts().map((font) => ({
-      id: `${UPLOADED_PREFIX}${font.id}`,
-      name: `${font.family} · ${t('brandingStudio.fontUploaded')}`,
-    })),
-    { id: SYSTEM_OPTION, name: t('brandingStudio.fontSystem') },
-  ]);
-  const ref = () => props.kit.typography[props.slot];
-  const bundled = () => getBundledFont(optionOf(ref()));
-
-  return (
-    <div class="flex min-w-0 flex-col gap-1.5">
-      <span class="text-sm text-ink">{slotLabel(props.slot)}</span>
-      <SettingsSelect
-        label={t('brandingStudio.fontPick', { role: slotLabel(props.slot) })}
-        options={options()}
-        value={optionOf(ref())}
-        disabled={props.disabled}
-        onChange={(option) => {
-          // The select reports its value again when it re-renders.
-          if (option === optionOf(ref())) return;
-          const next = refOf(option, props.slot, ui.studio.fonts());
-          if (!next) return;
-          ui.edit((kit) => ({
-            ...kit,
-            typography: { ...kit.typography, [props.slot]: next },
-          }));
-        }}
-      />
-      <Show when={bundled()}>
-        {(font) => (
-          <span class="text-xs text-ink-muted">
-            {t('brandingStudio.license', { license: font().license.spdx })}
-            {' · '}
-            {t('brandingStudio.fontDesigners', {
-              designers: font().designers.join(', '),
-            })}
-          </span>
-        )}
-      </Show>
-    </div>
-  );
 }
 
 /** Fonts, sizes and weights of the applied kit, with a live preview. */
@@ -173,7 +59,7 @@ export function TypographySection() {
   const uploaded = (id: string) =>
     ui.studio.fonts().find((font) => font.id === id);
   const family = (slot: FontSlot) =>
-    fontFamilyValue(kit().typography[slot], uploaded);
+    fontFamilyValue(ui.shownKit().typography[slot], uploaded);
   const sizes = createMemo(() => typeScale(kit()));
   const ratioOptions = createMemo(() =>
     RATIOS.map((ratio) => ({
@@ -209,14 +95,11 @@ export function TypographySection() {
     <StudioPage title={section.label} description={section.description}>
       <EditNotice />
 
+      <StudioSection title={t('brandingStudio.fontLibrary')}>
+        <FontLibrary />
+      </StudioSection>
+
       <StudioSection title={t('brandingStudio.fonts')}>
-        <div class="grid gap-4 rounded-xl border border-edge-muted bg-panel p-4 @[720px]/studio:grid-cols-3">
-          <For each={['heading', 'body', 'mono'] as const}>
-            {(slot) => (
-              <FontPicker slot={slot} kit={kit()} disabled={disabled()} />
-            )}
-          </For>
-        </div>
         <div class="grid gap-5 rounded-xl border border-edge-muted bg-panel p-4 @[720px]/studio:grid-cols-2">
           <LabeledSlider
             label={t('brandingStudio.baseSize')}
