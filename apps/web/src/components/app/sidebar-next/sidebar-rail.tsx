@@ -60,6 +60,9 @@ import { useNavItemGates } from './use-nav-item-gates';
 const DemoRailBrandGlyph = /* @__PURE__ */ lazy(
   () => import('@app/demo/studio/rail-brand')
 );
+// Loaded with this module, so the expand button does not swap glyphs on its
+// first render. A failed load is retried on mount.
+if (DEMO_MODE) DemoRailBrandGlyph.preload().catch(() => undefined);
 const RunningTimerRail = lazyNamed(
   () => import('../../../features/time-tracking/running-timer-indicator'),
   'RunningTimerRail'

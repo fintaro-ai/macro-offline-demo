@@ -71,3 +71,23 @@ it('renders at once after preload resolves', async () => {
 
   expect(container.textContent).toBe('Pick your size');
 });
+
+it('mounts a preloaded component without passing through its fallback', async () => {
+  const Header = lazy(() =>
+    Promise.resolve({ default: () => <div data-ui="header">Header</div> })
+  );
+  await Header.preload();
+  let fallbackRendered = false;
+  const Fallback = () => {
+    fallbackRendered = true;
+    return <div>Fallback</div>;
+  };
+  const { container } = render(() => (
+    <Suspense fallback={<Fallback />}>
+      <Header />
+    </Suspense>
+  ));
+
+  expect(container.textContent).toBe('Header');
+  expect(fallbackRendered).toBe(false);
+});

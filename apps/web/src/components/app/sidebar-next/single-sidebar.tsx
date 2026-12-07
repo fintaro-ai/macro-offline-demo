@@ -63,6 +63,10 @@ const RecentsSection = lazyNamed(
 const DemoSidebarHeader = /* @__PURE__ */ lazy(
   () => import('@app/demo/studio/sidebar-brand')
 );
+// Loaded with this module, so the first render has it: through the Suspense
+// fallback (Macro's 40px row) a kit's 56px header would push the nav down.
+// A failed load is retried on mount.
+if (DEMO_MODE) DemoSidebarHeader.preload().catch(() => undefined);
 
 type PinnedRowProps = {
   item: SidebarNextNavItem;
