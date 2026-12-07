@@ -40,13 +40,14 @@ const PAGE = `<!doctype html>
 const WHITE_LOGO =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 30"><path d="M0 0h120v30H0z" fill="#ffffff"/></svg>';
 
+// An intersection, not Extract: the two contrast checks share one member.
 function check<T extends BrandCheck['id']>(
   checks: readonly BrandCheck[],
   id: T
-): Extract<BrandCheck, { id: T }> {
+): BrandCheck & { id: T } {
   const found = checks.find((entry) => entry.id === id);
   if (!found) throw new Error(`no ${id} check`);
-  return found as Extract<BrandCheck, { id: T }>;
+  return found as BrandCheck & { id: T };
 }
 
 function expectReadable(kit: BrandKit) {

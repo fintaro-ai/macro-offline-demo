@@ -191,7 +191,7 @@ export function recolorSvg(svg: string, color: string): string {
 // ---------------------------------------------------------------------------
 // Logo
 
-function isFile(logo: BrandLogo | undefined): logo is BrandLogo {
+function isFile(logo: BrandLogo | undefined): boolean {
   return Boolean(logo?.svg || logo?.dataUrl);
 }
 
@@ -644,7 +644,7 @@ export async function createBrandKit(
     kit = { ...kit, logos: plan.logos };
     ({ lightPaint, darkPaint } = plan);
     fixes.push(...plan.fixes);
-  } else if (isFile(kit.logos.wordmark)) {
+  } else if (kit.logos.wordmark && isFile(kit.logos.wordmark)) {
     const plan = placeLogo(
       { logo: kit.logos.wordmark, inverted: kit.logos.inverted },
       kit.logos,
