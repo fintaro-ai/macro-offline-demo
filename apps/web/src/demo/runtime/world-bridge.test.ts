@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { memoryPersistence } from '../store/persistence';
 import { DemoStore } from '../store/store';
-import type { DemoLocale, DemoWorld } from '../store/types';
+import type { DemoLocale, DemoRow, DemoWorld } from '../store/types';
 import {
   applyBridgeChange,
   bridgeChangeFor,
@@ -88,7 +88,7 @@ describe('applyBridgeChange', () => {
       table: 'tasks',
       op: 'insert',
       id: 't2',
-      row: { id: 't2', title: 'Two' },
+      row: { id: 't2', title: 'Two' } as DemoRow,
     });
     expect(tasks.get('t2')?.title).toBe('Two');
     applyBridgeChange(store, {

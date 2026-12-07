@@ -670,7 +670,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
 
   let workspace: HTMLElement | undefined;
   let dock: HTMLElement | undefined;
-  let commandBar: HTMLElement | undefined;
+  let commandBar: HTMLDivElement | undefined;
 
   /** Frames start once this page's own files have arrived. */
   const waitForPage = async () => {

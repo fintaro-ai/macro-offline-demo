@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SoupEntity } from '../graphql/soup/entities';
+import type { DemoRow } from '../store/types';
 import { affectedEntityIds, soupPatchesFor } from './soup-patches';
 
 const doc = (id: string): SoupEntity => ({
@@ -24,7 +25,7 @@ describe('affectedEntityIds', () => {
           table: 'props',
           op: 'update',
           id: 'p1',
-          row: { id: 'p1', entityId: 'a', document_id: 'b' },
+          row: { id: 'p1', entityId: 'a', document_id: 'b' } as DemoRow,
         },
         { kind: 'row', table: 'tasks', op: 'remove', id: 'c' },
         { kind: 'kv', op: 'update', id: 'k', value: 1 },
