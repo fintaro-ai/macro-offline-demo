@@ -112,7 +112,7 @@ function systemRef(role: FontRole): FontRef {
   };
 }
 
-function entryItem(entry: FontEntry): FontBrowserItem {
+function buildEntryItem(entry: FontEntry): FontBrowserItem {
   if (entry.source === 'bundled') {
     return {
       key: entry.key,
@@ -126,7 +126,9 @@ function entryItem(entry: FontEntry): FontBrowserItem {
   return {
     key: entry.key,
     family: entry.family,
-    badge: t('brandingStudio.fontSourceOnline'),
+    get badge() {
+      return t('brandingStudio.fontSourceOnline');
+    },
     loadable: entry.loadable,
     // Registered under its name by the loader; becomes an upload on a pick.
     previewRef: {
@@ -137,6 +139,18 @@ function entryItem(entry: FontEntry): FontBrowserItem {
     },
     entry,
   };
+}
+
+// Rows are keyed by item identity (`<For>`): an entry keeps its item, so a
+// role switch, a new upload or the catalog arriving remounts no other row.
+const ENTRY_ITEMS = new WeakMap<FontEntry, FontBrowserItem>();
+function entryItem(entry: FontEntry): FontBrowserItem {
+  let item = ENTRY_ITEMS.get(entry);
+  if (!item) {
+    item = buildEntryItem(entry);
+    ENTRY_ITEMS.set(entry, item);
+  }
+  return item;
 }
 
 let bundledCache: readonly FontEntry[] | undefined;
@@ -179,31 +193,46 @@ export function FontBrowser(props: FontBrowserProps) {
     ...allBundledEntries(),
     ...catalogEntries(props.catalog),
   ]);
+  const uploadItems = new WeakMap<UploadedFont, FontBrowserItem>();
+  const uploadItem = (font: UploadedFont): FontBrowserItem => {
+    let item = uploadItems.get(font);
+    if (!item) {
+      item = {
+        key: `uploaded:${font.id}`,
+        family: font.family,
+        get badge() {
+          return t('brandingStudio.fontUploaded');
+        },
+        previewRef: {
+          family: font.family,
+          source: 'uploaded',
+          fileIds: [font.id],
+          fallback: FONT_FALLBACKS['sans-serif'],
+        },
+        uploaded: font,
+      };
+      uploadItems.set(font, item);
+    }
+    return item;
+  };
+  // One object for every role: its name and face follow the locale and role.
+  const systemItem: FontBrowserItem = {
+    key: 'system',
+    get family() {
+      return t('brandingStudio.fontSystem');
+    },
+    get previewRef() {
+      return systemRef(role());
+    },
+  };
   const extraItems = createMemo((): FontBrowserItem[] => {
     const query = fold(text());
     if (category() !== 'all') return [];
     const uploads = props.uploaded
       .filter((font) => !query || fold(font.family).includes(query))
-      .map(
-        (font): FontBrowserItem => ({
-          key: `uploaded:${font.id}`,
-          family: font.family,
-          badge: t('brandingStudio.fontUploaded'),
-          previewRef: {
-            family: font.family,
-            source: 'uploaded',
-            fileIds: [font.id],
-            fallback: FONT_FALLBACKS['sans-serif'],
-          },
-          uploaded: font,
-        })
-      );
-    const system = t('brandingStudio.fontSystem');
-    const systemItem: FontBrowserItem[] =
-      !query || fold(system).includes(query)
-        ? [{ key: 'system', family: system, previewRef: systemRef(role()) }]
-        : [];
-    return [...uploads, ...systemItem];
+      .map(uploadItem);
+    const showSystem = !query || fold(systemItem.family).includes(query);
+    return showSystem ? [...uploads, systemItem] : uploads;
   });
   const items = createMemo(() => [
     ...extraItems(),

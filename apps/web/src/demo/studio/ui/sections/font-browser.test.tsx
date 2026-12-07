@@ -164,6 +164,15 @@ describe('FontBrowser', () => {
     expect(calls.previews[0]?.[0]).toBe('body');
   });
 
+  it('keeps every row mounted when the role changes', () => {
+    renderBrowser();
+    const inter = row('bundled:inter');
+    const system = row('system');
+    fireEvent.click(screen.getByRole('radio', { name: /^Body text/ }));
+    expect(row('bundled:inter')).toBe(inter);
+    expect(row('system')).toBe(system);
+  });
+
   it('on touch previews on the first tap and commits on the second', async () => {
     const { calls } = renderBrowser();
     search('Lora');
