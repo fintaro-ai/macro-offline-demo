@@ -229,7 +229,7 @@ function WayButton(props: {
     <button
       type="button"
       onClick={props.onClick}
-      class="flex flex-col items-center gap-2 rounded-2xl px-1 py-2 text-ink outline-none transition-colors hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-ink"
+      class="flex flex-col items-center gap-2 rounded-2xl px-1 py-2 text-ink outline-none transition-colors not-touch:hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-ink"
     >
       <span class="flex size-12 items-center justify-center rounded-full border border-edge">
         <props.icon class="size-5" />
@@ -244,7 +244,7 @@ function BackLink(props: { onClick: () => void; label?: string }) {
     <button
       type="button"
       onClick={props.onClick}
-      class="mx-auto mt-5 rounded-md px-2 py-1 text-sm text-ink-muted underline-offset-2 outline-none hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-ink"
+      class="mx-auto mt-5 rounded-md px-2 py-1 text-sm text-ink-muted underline-offset-2 outline-none not-touch:hover:text-ink not-touch:hover:underline focus-visible:outline-2 focus-visible:outline-ink"
     >
       {props.label ?? t('demoSynclogin.back')}
     </button>
