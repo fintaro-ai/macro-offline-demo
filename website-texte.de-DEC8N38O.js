@@ -1,0 +1,1 @@
+var e=new URL(`assets/website-texte.de-D8cjRgqJ.pdf`,import.meta.url).href;export{e as default};

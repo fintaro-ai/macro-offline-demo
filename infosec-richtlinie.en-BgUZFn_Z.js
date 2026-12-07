@@ -1,0 +1,1 @@
+var e=new URL(`assets/infosec-richtlinie.en-kK9wO3BQ.pdf`,import.meta.url).href;export{e as default};

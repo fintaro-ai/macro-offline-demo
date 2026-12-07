@@ -1,0 +1,1 @@
+var e=new URL(`assets/investor-update-q4.en-Cht4Vh9w.pptx`,import.meta.url).href;export{e as default};

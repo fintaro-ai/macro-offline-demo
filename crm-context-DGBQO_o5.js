@@ -1,0 +1,1 @@
+import{Ft as e,sn as t}from"./vendor-1-Ciz2DD2k.js";var n=e(),r=n.Provider;function i(){let e=t(n);if(!e)throw Error(`CRM views require a CrmProvider`);return e}export{i as n,r as t};

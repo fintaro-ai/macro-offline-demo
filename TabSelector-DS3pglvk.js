@@ -1,0 +1,1 @@
+export{g as TabSelector}from"./startup-app-canvasRender-2-DYnCkcEp.js";

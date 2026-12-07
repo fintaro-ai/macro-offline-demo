@@ -1,0 +1,1 @@
+import{Nt as e}from"./vendor-1-Ciz2DD2k.js";import{mi as t}from"./startup-app-canvasRender-13-C6qD7Bbm.js";import{Zt as n}from"./startup-app-4-CAyk8s8b.js";import{Tt as r}from"./startup-app-canvasRender-5-2tQZBOvn.js";function i(){return e(n,{get to(){return t(r())},mergeHistory:!0})}export{i as default};

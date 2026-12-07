@@ -1,0 +1,1 @@
+export{n as __iconNode,t as default}from"./square-pen-DAaKh1wV.js";

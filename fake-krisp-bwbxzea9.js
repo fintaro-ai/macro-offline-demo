@@ -1,0 +1,1 @@
+var e=()=>!1,t=e=>({name:`demo-noise-filter`,options:e,init:async()=>void 0,restart:async()=>void 0,destroy:async()=>void 0,setEnabled:async e=>void 0,isEnabled:()=>!1,processedTrack:void 0});export{t as KrispNoiseFilter,e as isKrispNoiseFilterSupported};

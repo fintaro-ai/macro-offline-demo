@@ -1,0 +1,1 @@
+export{G as DeleteDialog}from"./startup-app-canvasRender-2-DYnCkcEp.js";

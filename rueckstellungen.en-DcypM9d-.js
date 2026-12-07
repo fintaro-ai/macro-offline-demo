@@ -1,0 +1,1 @@
+var e=new URL(`assets/rueckstellungen.en-CGGZtNvk.xlsx`,import.meta.url).href;export{e as default};

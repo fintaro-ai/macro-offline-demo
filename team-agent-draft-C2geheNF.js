@@ -1,0 +1,1 @@
+function e(e){let t=e.name.trim();if(!t)return`name`;if(Array.from(t).length>64)return`name_too_long`;if(!e.size)return`size`}function t(t){if(!e(t)&&t.size)return{name:t.name.trim(),jobDescription:``,personality:``,size:t.size,avatarUrl:null,purchaseKey:t.purchaseKey}}export{t as n,e as t};

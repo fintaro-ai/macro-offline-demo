@@ -1,0 +1,1 @@
+export{mt as default}from"./startup-app-canvasRender-11-BKXOlTFT.js";

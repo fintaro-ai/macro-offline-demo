@@ -1,0 +1,1 @@
+var e=new URL(`assets/rueckstellungen.de-GWOhy3cp.xlsx`,import.meta.url).href;export{e as default};

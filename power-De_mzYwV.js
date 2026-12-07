@@ -1,0 +1,1 @@
+import{ht as e,vt as t}from"./vendor-1-Ciz2DD2k.js";var n=t(`<svg xmlns=http://www.w3.org/2000/svg fill=none stroke=currentColor stroke-linecap=round stroke-linejoin=round stroke-width=2 aria-hidden=true data-macro-icon=power viewBox="0 0 24 24"><path d="M12 3v9M7.2 5.75a8.5 8.5 0 1 0 9.6 0">`),r=(t={})=>(()=>{var r=n();return e(r,t,!0,!0),r})();export{r as default};

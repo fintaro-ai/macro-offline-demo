@@ -1,0 +1,1 @@
+export{t as Routine}from"./routine-detail-BaMgDOp2.js";

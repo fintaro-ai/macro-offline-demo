@@ -1,0 +1,1 @@
+export{n as __iconNode,t as default}from"./copy-C_IKKIq0.js";

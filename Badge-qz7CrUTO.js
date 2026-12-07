@@ -1,0 +1,1 @@
+export{$t as Badge,en as CountBadge,tn as badgeClasses,nn as badgeTriggerClasses,rn as badgeVariants}from"./startup-app-canvasRender-2-DYnCkcEp.js";

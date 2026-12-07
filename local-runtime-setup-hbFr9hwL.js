@@ -1,0 +1,1 @@
+export{t as LocalRuntimeSetup}from"./local-runtime-setup-Blnv6x3t.js";

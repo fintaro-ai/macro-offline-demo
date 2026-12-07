@@ -1,0 +1,1 @@
+var e=new URL(`assets/budget-kostenstellen.de-C2JT0hjG.xlsx`,import.meta.url).href;export{e as default};

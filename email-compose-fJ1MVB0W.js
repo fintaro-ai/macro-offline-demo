@@ -1,0 +1,1 @@
+export{t as EmailCompose}from"./email-compose-CcqlVcwn.js";

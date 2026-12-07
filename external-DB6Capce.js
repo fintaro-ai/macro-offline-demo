@@ -1,0 +1,1 @@
+import{Gr as e}from"./startup-app-1-C7Ld_eUF.js";e(`api.github.com`,e=>{e.get(`/repos/macro-inc/macro`,()=>({stargazers_count:12345}))});

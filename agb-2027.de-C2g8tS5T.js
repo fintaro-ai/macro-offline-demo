@@ -1,0 +1,1 @@
+var e=new URL(`assets/agb-2027.de-CK4nMMlW.pdf`,import.meta.url).href;export{e as default};

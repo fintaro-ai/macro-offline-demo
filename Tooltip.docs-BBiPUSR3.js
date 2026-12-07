@@ -1,0 +1,1 @@
+export{t as default}from"./Tooltip.docs-CkEotoP2.js";

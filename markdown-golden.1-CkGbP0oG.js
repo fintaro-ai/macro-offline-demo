@@ -1,0 +1,1 @@
+export{t as MARKDOWN_GOLDEN}from"./markdown-golden.1-Dngt8g25.js";
