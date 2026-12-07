@@ -63,6 +63,44 @@ export function buildModelPrompt(
   ];
 }
 
+/**
+ * The JSON Schema an answer must fit, for models that constrain their output
+ * (Claude's `output_config.format`, Chrome's `responseConstraint`): a command
+ * id of the catalogue or `none`, and string parameters by name. Which
+ * parameters a command needs and which values they take is still checked by
+ * `readModelAnswer`; the schema only keeps the answer readable.
+ */
+export function commandAnswerSchema(commands: readonly AgentCommand[]): {
+  type: 'object';
+  properties: Record<string, object>;
+  required: string[];
+  additionalProperties: false;
+} {
+  const names = [
+    ...new Set(
+      commands.flatMap((command) => command.params.map((p) => p.name))
+    ),
+  ];
+  return {
+    type: 'object',
+    properties: {
+      command: {
+        type: 'string',
+        enum: [...commands.map((command) => command.id), 'none'],
+      },
+      params: {
+        type: 'object',
+        properties: Object.fromEntries(
+          names.map((name) => [name, { type: 'string' }])
+        ),
+        additionalProperties: false,
+      },
+    },
+    required: ['command'],
+    additionalProperties: false,
+  };
+}
+
 function readParam(
   param: ParamSpec,
   value: unknown,

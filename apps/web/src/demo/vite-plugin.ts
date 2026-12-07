@@ -8,6 +8,13 @@ import type { Plugin } from 'vite';
  */
 const LOCAL = "'self' file: data: blob:";
 
+/**
+ * The one remote origin a page may connect to: the model provider's API, used
+ * only after a presenter enters a key for the live agent (`?demo-tools`,
+ * `agent/backend/`). Without a key the page sends nothing there.
+ */
+const MODEL_PROVIDER = 'https://api.anthropic.com';
+
 export const DEMO_CONTENT_SECURITY_POLICY = [
   `default-src ${LOCAL}`,
   // The boot-shell script in index.html is inline; WebAssembly needs its own grant.
@@ -16,7 +23,7 @@ export const DEMO_CONTENT_SECURITY_POLICY = [
   `img-src ${LOCAL}`,
   `font-src ${LOCAL}`,
   `media-src ${LOCAL}`,
-  `connect-src ${LOCAL}`,
+  `connect-src ${LOCAL} ${MODEL_PROVIDER}`,
   `worker-src ${LOCAL}`,
   `frame-src ${LOCAL} about:`,
   "object-src 'none'",

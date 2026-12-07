@@ -1,3 +1,4 @@
+import { isModelProviderUrl } from '../agent/backend/provider-host';
 import { trackDemoWork } from './activity';
 import { strayAppUrl, toDemoAppUrl } from './app-url';
 import { classifyUrl } from './classify';
@@ -113,6 +114,27 @@ async function demoFetch(
   const target = input instanceof Request ? input.url : input;
   if (classifyUrl(target).kind === 'local') return NATIVE_FETCH(input, init);
   return fetchInPage(new Request(input, init));
+}
+
+/**
+ * The one request that leaves the page: the live agent's call to the model
+ * provider the presenter gave a key (`agent/backend/anthropic.ts`). Anything
+ * but the provider's endpoints is refused before a request starts; no
+ * cookies or referrer go with it. Every other caller keeps `demoFetch`.
+ */
+export function fetchModelProvider(
+  url: string,
+  init: RequestInit
+): Promise<Response> {
+  if (!isModelProviderUrl(url)) {
+    return Promise.reject(new Error('[demo] not a model provider endpoint'));
+  }
+  return NATIVE_FETCH(url, {
+    ...init,
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    cache: 'no-store',
+  });
 }
 
 type DemoXhrState = {

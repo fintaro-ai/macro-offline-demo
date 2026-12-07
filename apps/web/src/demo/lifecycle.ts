@@ -5,6 +5,7 @@
  */
 
 import { isLanguage } from '@app/lib/i18n/languages';
+import { LIVE_AGENT_KEY_STORAGE_KEY } from './agent/backend/key';
 import { delay } from './runtime/timing';
 import { DEMO_SETTINGS_STORAGE_KEY } from './settings/choice';
 import { getDemoStore } from './store/current';
@@ -147,6 +148,8 @@ function clearLocalStorage(wipe: DemoWipe): void {
       continue;
     // A reset also brings back everything the demo settings hid.
     if (!wipe.keepWorlds && key === DEMO_SETTINGS_STORAGE_KEY) continue;
+    // A presenter's model key does not outlive a reset (`agent/backend/key.ts`).
+    if (!wipe.keepWorlds && key === LIVE_AGENT_KEY_STORAGE_KEY) continue;
     kept.push([key, localStorage.getItem(key) ?? '']);
   }
   localStorage.clear();
