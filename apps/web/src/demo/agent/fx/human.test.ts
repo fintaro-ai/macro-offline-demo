@@ -3,6 +3,7 @@ import {
   APPROACHES_BETWEEN_MISSES,
   CALM_TYPING_FACTOR,
   createRandom,
+  expectedTypingMs,
   fieldTakesSlips,
   type Keystroke,
   mistakesAllowed,
@@ -13,6 +14,7 @@ import {
   seedOf,
   typedText,
   typingMs,
+  USUAL_TYPING_FACTOR,
 } from './human';
 
 const REPLY =
@@ -295,19 +297,35 @@ describe('planTyping', () => {
     };
 
     // "u" inside a word, the space after "Guten", the full stop.
-    expect(pause(1)).toBeLessThan(45);
-    expect(pause(5)).toBeGreaterThanOrEqual(55);
-    expect(pause(9)).toBeGreaterThanOrEqual(170);
+    expect(pause(1)).toBeLessThan(42 * USUAL_TYPING_FACTOR);
+    expect(pause(5)).toBeGreaterThanOrEqual(55 * USUAL_TYPING_FACTOR);
+    expect(pause(9)).toBeGreaterThanOrEqual(170 * USUAL_TYPING_FACTOR);
   });
 
-  it('types a sentence faster than a steady 50 ms a key', () => {
+  it('types a sentence at a pace one can read along: 50 to 90 ms a key', () => {
     let total = 0;
     for (let seed = 1; seed <= 50; seed++) {
       total += typingMs(
         planTyping(REPLY, { random: createRandom(seed), slips: false })
       );
     }
-    expect(total / 50 / REPLY.length).toBeLessThan(50);
+    const perKey = total / 50 / REPLY.length;
+    expect(perKey).toBeGreaterThan(50);
+    expect(perKey).toBeLessThan(90);
+  });
+
+  it('is estimated close to what it plays', () => {
+    for (const pace of [undefined, 'calm'] as const) {
+      let total = 0;
+      for (let seed = 1; seed <= 100; seed++) {
+        total += typingMs(
+          planTyping(REPLY, { random: createRandom(seed), slips: false, pace })
+        );
+      }
+      const ratio = total / 100 / expectedTypingMs(REPLY, pace);
+      expect(ratio).toBeGreaterThan(0.95);
+      expect(ratio).toBeLessThan(1.05);
+    }
   });
 
   it('costs about half a second a slip', () => {
@@ -334,7 +352,7 @@ describe('planTyping at the calm pace', () => {
     }
   });
 
-  it('types about half as fast as the usual pace', () => {
+  it('types clearly slower than the usual pace, but not twice as slow', () => {
     let brisk = 0;
     let slow = 0;
     for (let seed = 1; seed <= 50; seed++) {
@@ -343,8 +361,8 @@ describe('planTyping at the calm pace', () => {
       );
       slow += typingMs(calm(seed));
     }
-    expect(slow / brisk).toBeGreaterThan(2);
-    expect(slow / brisk).toBeLessThan(3);
+    expect(slow / brisk).toBeGreaterThan(1.4);
+    expect(slow / brisk).toBeLessThan(2);
   });
 
   it('thinks before more words than the usual pace', () => {
@@ -362,7 +380,7 @@ describe('planTyping at the calm pace', () => {
     for (let seed = 1; seed <= 100; seed++) {
       brisk += thoughts(
         planTyping(REPLY, { random: createRandom(seed), slips: false }),
-        1
+        USUAL_TYPING_FACTOR
       );
       slow += thoughts(calm(seed), CALM_TYPING_FACTOR);
     }

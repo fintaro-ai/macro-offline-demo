@@ -670,11 +670,12 @@ entry point must do the same or check `DEMO_TOOLS`.
   spotlight is on the target a beat before a long flight starts; the cursor
   rests briefly on what it presses, a little longer before a primary,
   submit or danger button. Typing has a rhythm: bursts inside words, pauses
-  at spaces and punctuation, now and then a thought before a word. A `type`
-  step with `pace: 'calm'` (or every step passed through `calmly()`) types
-  at under half the speed (every pause 2.25 times longer, a thought before
-  about every third word) and never slips; the intro card's estimate counts
-  it at that pace.
+  at spaces and punctuation, now and then a thought before a word; at the
+  usual pace every pause is 1.45 times the quick rhythm (about 15 characters
+  a second at 1x). A `type` step with `pace: 'calm'` (or every step passed
+  through `calmly()`) types slower still (every pause 2.25 times longer, a
+  thought before about every third word) and never slips. Both paces follow
+  the speed; the intro card estimates them with `expectedTypingMs`.
 - **Small mistakes**, seeded per chapter or command (`agent.motion({ seed })`,
   default 2027: the same run plays the same way): now and then the pointer
   lands beside a small target or at the end of a long flight, rests, and

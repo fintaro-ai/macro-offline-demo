@@ -170,7 +170,8 @@ export type KeyboardLayout = 'qwertz' | 'qwerty';
 
 /**
  * How fast the hand types. `calm` is for a walkthrough the visitor reads
- * along with: about half the speed, more pauses to think, and no wrong key.
+ * along with: slower than the usual pace, more pauses to think, and no wrong
+ * key. Both follow the run's speed.
  */
 export type TypingPace = 'calm';
 
@@ -179,7 +180,7 @@ export type TypingOptions = {
   /** Whether wrong keys are played; the rhythm is always there. */
   slips: boolean;
   layout?: KeyboardLayout;
-  /** Unset is the usual brisk pace. */
+  /** Unset is the usual pace. */
   pace?: TypingPace;
 };
 
@@ -205,9 +206,14 @@ const AFTER_COMMA_MS = { from: 110, span: 80 };
 const AFTER_SENTENCE_MS = { from: 170, span: 120 };
 const AFTER_LINE_MS = { from: 180, span: 80 };
 /** Now and then the next word takes a thought. */
-const THOUGHT_CHANCE = 0.12;
+const THOUGHT_CHANCE = 0.16;
 const THOUGHT_MS = { from: 190, span: 150 };
 const NOTICE_MS = { from: 230, span: 170 };
+/**
+ * The usual pace stretches the quick rhythm above by this much: brisk, but
+ * slow enough to read along: about 15 characters a second at speed 1.
+ */
+export const USUAL_TYPING_FACTOR = 1.45;
 /** The calm pace stretches every pause by this much. */
 export const CALM_TYPING_FACTOR = 2.25;
 /** The calm pace thinks before about every third word. */
@@ -259,17 +265,56 @@ function brisk(
   return character === previous ? within * REPEAT_FACTOR : within;
 }
 
+function typingFactor(pace: TypingPace | undefined): number {
+  return pace === 'calm' ? CALM_TYPING_FACTOR : USUAL_TYPING_FACTOR;
+}
+
+function thoughtChance(pace: TypingPace | undefined): number {
+  return pace === 'calm' ? CALM_THOUGHT_CHANCE : THOUGHT_CHANCE;
+}
+
+/**
+ * The pause after a key at speed 1. The runner divides it by the run's speed
+ * like every other wait, so both paces follow the speed the visitor picked.
+ */
 function pauseAfter(
   character: string,
   previous: string | undefined,
   random: () => number,
   pace: TypingPace | undefined
 ): number {
-  if (pace !== 'calm')
-    return brisk(character, previous, random, THOUGHT_CHANCE);
   return (
-    brisk(character, previous, random, CALM_THOUGHT_CHANCE) * CALM_TYPING_FACTOR
+    brisk(character, previous, random, thoughtChance(pace)) * typingFactor(pace)
   );
+}
+
+function middle(range: { from: number; span: number }): number {
+  return range.from + range.span / 2;
+}
+
+/**
+ * About how long `text` takes to type at speed 1 at `pace`, without slips:
+ * each pause at the middle of its range, thoughts by their chance. What the
+ * chapter cards estimate with (`steps.ts`).
+ */
+export function expectedTypingMs(text: string, pace?: TypingPace): number {
+  const characters = [...text];
+  let total = 0;
+  for (const [index, character] of characters.entries()) {
+    let ms: number;
+    if (character === '\n') ms = middle(AFTER_LINE_MS);
+    else if (/[.!?]/.test(character)) ms = middle(AFTER_SENTENCE_MS);
+    else if (/[,;:]/.test(character)) ms = middle(AFTER_COMMA_MS);
+    else if (/\s/.test(character)) {
+      ms = middle(AFTER_SPACE_MS) + thoughtChance(pace) * middle(THOUGHT_MS);
+    } else {
+      const within = middle(WITHIN_WORD_MS);
+      ms =
+        character === characters[index - 1] ? within * REPEAT_FACTOR : within;
+    }
+    total += ms * typingFactor(pace);
+  }
+  return total;
 }
 
 /**

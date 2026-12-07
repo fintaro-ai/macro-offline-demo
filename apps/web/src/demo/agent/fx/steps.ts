@@ -16,7 +16,7 @@ import {
   showCard,
   showGain,
 } from './cues';
-import { CALM_TYPING_FACTOR } from './human';
+import { expectedTypingMs } from './human';
 import { cardHoldMs } from './motion';
 
 /** What a step takes at speed 1 beside its own waits, by kind. */
@@ -32,7 +32,6 @@ const STEP_MS: Record<AgentStep['kind'], number> = {
   assert: 300,
   call: 1500,
 };
-const TYPE_MS_PER_CHARACTER = 55;
 const MAX_BULLETS = 3;
 const OUTRO_RECAPS = 3;
 const LIST_ITEMS = '[role="row"], [role="listitem"], [role="option"], li, tr';
@@ -82,7 +81,10 @@ export function dropGhost(): AgentStep {
   return call(() => carry(undefined), { label: 'drop' });
 }
 
-/** About how long the scenes play at speed 1. */
+/**
+ * About how long the scenes play at speed 1; the chapter card divides it by
+ * the run's speed (`chapter-card.tsx`), as the runner divides every wait.
+ */
 export function scenesMs(scenes: readonly AgentScene[]): number {
   let total = 0;
   for (const entry of scenes) {
@@ -91,11 +93,7 @@ export function scenesMs(scenes: readonly AgentScene[]): number {
       if (step.kind === 'say') total += step.holdMs ?? sayHoldMs(step.text);
       if (step.kind === 'pause') total += step.ms;
       if (step.kind === 'type' && typeof step.text === 'string') {
-        const perCharacter =
-          step.pace === 'calm'
-            ? TYPE_MS_PER_CHARACTER * CALM_TYPING_FACTOR
-            : TYPE_MS_PER_CHARACTER;
-        total += Math.round(step.text.length * perCharacter);
+        total += Math.round(expectedTypingMs(step.text, step.pace));
       }
     }
   }

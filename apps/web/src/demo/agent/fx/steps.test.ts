@@ -10,6 +10,7 @@ import {
 } from '../core/script';
 import { byRole } from '../core/target';
 import { fxCues, resetCues } from './cues';
+import { expectedTypingMs } from './human';
 import { cardBullets, recap, scenesMs, withChapterCards } from './steps';
 
 type Step = AgentScene['steps'][number];
@@ -66,19 +67,20 @@ describe('scenesMs', () => {
       ]),
     ];
 
-    // say 1200 + 4 * 240, click 1300, type 900 + 10 * 55, pause 500.
-    expect(scenesMs(scenes)).toBe(2160 + 1300 + 1450 + 500);
+    // say 1200 + 4 * 240, click 1300, type 900 + 10 keys of 30 ms at the
+    // usual pace (* 1.45), pause 500.
+    expect(scenesMs(scenes)).toBe(2160 + 1300 + 900 + 435 + 500);
   });
 
-  it('counts a calm type step at its slower pace', () => {
-    const brisk = scenesMs([scene('one', 'One', [type('0123456789')])]);
+  it('counts a type step at the pace it plays', () => {
+    const usual = scenesMs([scene('one', 'One', [type('0123456789')])]);
     const calm = scenesMs([
       scene('one', 'One', [type('0123456789', { pace: 'calm' })]),
     ]);
 
-    // type 900 + 10 * 55 * 2.25.
-    expect(brisk).toBe(1450);
-    expect(calm).toBe(900 + 1238);
+    expect(usual).toBe(900 + Math.round(expectedTypingMs('0123456789')));
+    // type 900 + 10 keys of 30 ms * 2.25.
+    expect(calm).toBe(900 + 675);
   });
 });
 

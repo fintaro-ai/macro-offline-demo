@@ -52,8 +52,9 @@ export type TypeStep = StepBase & {
   /** Empties the field first: a draft or an earlier run may have filled it. */
   clear?: boolean;
   /**
-   * `calm` types at about half the speed with more pauses and no wrong key,
-   * for a walkthrough the visitor reads along with (`fx/human.ts`).
+   * `calm` types slower than the usual pace, with more pauses and no wrong
+   * key, for a walkthrough the visitor reads along with (`fx/human.ts`).
+   * Both paces follow the run's speed.
    */
   pace?: 'calm';
 };
