@@ -18,6 +18,8 @@ export default {
   reviews: 'Reviews',
   scheduling: 'Scheduling',
   external: 'External',
+  // The demo's name for External (linked messengers such as WhatsApp).
+  messengers: 'Messengers',
   activity: 'Activity',
   forYou: 'For you',
   recent: 'Recent',

@@ -1,5 +1,6 @@
 import { DEMO_MODE } from '@app/demo/mode';
 import { demoNavShown } from '@app/demo/settings/access';
+import { externalViewLabel } from '@app/features/external-view/view-label';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
 import { getIconConfig } from '@core/component/EntityIcon';
@@ -146,7 +147,7 @@ export const MOBILE_DOCK_VIEWS: readonly MobileDockView[] = [
   {
     id: 'external',
     get label() {
-      return t('nav.external');
+      return externalViewLabel();
     },
     icon: PlugIcon,
     iconActive: PlugFillIcon,

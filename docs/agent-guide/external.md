@@ -10,6 +10,9 @@ The WhatsApp page opens with the WhatsApp `TutorialSidebarItem` (from `features/
 
 ## Where it is
 
+The offline demo names this view **Messengers** (German **Messenger**)
+everywhere External appears below; the route and ids stay `external`.
+
 - Desktop: the **External** plug button on the sidebar rail (shown by default,
   hideable in **More → Customize sidebar**), or `g x`, or **Go to External** in
   the command menu.

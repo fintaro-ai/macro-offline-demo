@@ -1,5 +1,6 @@
 import { ViewShell } from '@app/components/view-shell';
 import { ViewSkeleton } from '@app/components/view-shell/ViewSkeleton';
+import { externalViewLabel } from './view-label';
 
 /** External while its code or the rollout flag loads. */
 export function ExternalViewSkeleton() {
@@ -11,7 +12,7 @@ export function ExternalViewSkeleton() {
       aside={{ preserveDuringResize: false }}
       main={{}}
     >
-      <ViewSkeleton.Sidebar title="External" />
+      <ViewSkeleton.Sidebar title={externalViewLabel()} />
       <ViewSkeleton.Main title="WhatsApp">
         <ViewShell.Header class="hidden touch:block touch:pb-2">
           <h1 class="text-lg font-semibold text-ink">WhatsApp</h1>

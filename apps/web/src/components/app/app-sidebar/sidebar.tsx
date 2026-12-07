@@ -1,16 +1,17 @@
 import { GO_TO_COMMAND_SCOPE } from '@app/constants/hotkeys';
-import { DEMO_MODE } from '@app/demo/mode';
-import { demoNavShown, demoShows } from '@app/demo/settings/access';
 import {
   EXTERNAL_VIEW_PATH,
   LIST_VIEW_PATHS,
   type ListView,
 } from '@app/constants/list-views';
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoNavShown, demoShows } from '@app/demo/settings/access';
 import { useActivityFeedFlag } from '@app/features/activity/use-activity-feed-flag';
 import { calendarPath } from '@app/features/calendar-view/calendar-url';
 import { CALENDAR_VIEW_ID } from '@app/features/calendar-view/types';
 import { DEFAULT_EMAIL_TAB } from '@app/features/email-view/constants';
 import { emailTabSearchUpdate } from '@app/features/email-view/email-route';
+import { externalViewLabel } from '@app/features/external-view/view-label';
 import { requestSearchFocus } from '@app/features/next-soup/soup-view/search-controllers';
 import { useRecentViewFlag } from '@app/features/next-soup/use-recent-view-flag';
 import { useUnifiedNotificationsFlag } from '@app/features/notifications-inbox/use-unified-notifications-flag';
@@ -450,7 +451,7 @@ const REVIEWS_LINK: SidebarItem = {
 const EXTERNAL_LINK: SidebarItem = {
   id: 'external',
   get label() {
-    return t('nav.external');
+    return externalViewLabel();
   },
   href: EXTERNAL_VIEW_PATH,
   icon: PlugIcon,

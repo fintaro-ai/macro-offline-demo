@@ -64,7 +64,8 @@ export default {
     'The whole app without connectors, tutorials, onboarding and upgrade hints.',
 
   connectTools: 'Connect your tools card',
-  connectToolsHint: 'The card on the start page that leads to the integrations.',
+  connectToolsHint:
+    'The card on the start page that leads to the integrations.',
   inviteTeam: 'Invite team',
   inviteTeamHint:
     'The invitation on the start page card and the command to send invites.',
@@ -115,8 +116,8 @@ export default {
   reviewsHint: 'Pull request reviews, for software teams.',
   activity: 'Activity',
   activityHint: 'The activity feed.',
-  external: 'External chats',
-  externalHint: 'Linked messengers.',
+  external: 'Messengers',
+  externalHint: 'WhatsApp and other linked messengers.',
   favorites: 'Favorites',
   favoritesHint: 'The favorites in the sidebar.',
   recents: 'Recently used',

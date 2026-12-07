@@ -31,6 +31,7 @@ import { externalChatApi } from '../external-chat/queries/production-api';
 import { createOpenSections } from '../whatsapp-linked/primitives/open-sections';
 import { WhatsAppLinked } from '../whatsapp-linked/whatsapp-linked';
 import { InMacroChats, UnreadCount } from './components/in-macro-section';
+import { externalViewLabel } from './view-label';
 
 const PROVIDERS = Object.values(ExternalChatProvider);
 
@@ -72,7 +73,7 @@ function SlackDemoChats() {
  * WhatsApp is the only provider today, so its account page is the default.
  */
 export function ExternalView() {
-  useSplitDisplayName(() => 'External');
+  useSplitDisplayName(externalViewLabel);
   // Read once: the pairing id is consumed, then dropped from the URL.
   const [search, setSearch] = useSearchParams();
   const handedOffPairing = z.uuid().safeParse(search.whatsappPairing).data;
@@ -195,7 +196,7 @@ export function ExternalView() {
               <ViewSidebar.Header>
                 <div class="flex min-w-0 items-center gap-1">
                   <ViewSidebar.CloseButton class="shrink-0" />
-                  <ViewSidebar.Title>External</ViewSidebar.Title>
+                  <ViewSidebar.Title>{externalViewLabel()}</ViewSidebar.Title>
                 </div>
               </ViewSidebar.Header>
               <ViewSidebar.Content>

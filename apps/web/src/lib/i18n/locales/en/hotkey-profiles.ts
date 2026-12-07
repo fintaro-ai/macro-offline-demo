@@ -144,6 +144,7 @@ export default {
   replacedGoToSearch: 'Go to Search',
   replacedGoToAgents: 'Go to Agents',
   replacedGoToExternal: 'Go to External',
+  replacedGoToMessengers: 'Go to Messengers',
   replacedGoToEmail: 'Go to Email',
   replacedGoToDocuments: 'Go to Documents',
   replacedSort: 'Sort tasks',

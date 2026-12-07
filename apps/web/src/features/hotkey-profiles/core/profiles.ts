@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import { t } from '@app/lib/i18n';
 import type { HotkeyToken } from '@core/hotkey/tokens';
 import { TOKENS } from '@core/hotkey/tokens';
@@ -481,7 +482,11 @@ export const LINEAR = {
       keys: [['g', 'x']],
       description: () => t('hotkeyProfiles.goToClosed'),
       target: { action: 'showClosed' },
-      replaces: () => t('hotkeyProfiles.replacedGoToExternal'),
+      // The demo names External "Messengers" (external-view/view-label.ts).
+      replaces: () =>
+        DEMO_MODE
+          ? t('hotkeyProfiles.replacedGoToMessengers')
+          : t('hotkeyProfiles.replacedGoToExternal'),
     },
     {
       section: SECTION.navigation,

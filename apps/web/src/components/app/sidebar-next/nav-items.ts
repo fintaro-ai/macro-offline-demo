@@ -7,6 +7,7 @@ import CodeIcon from '@icon/system/regular/code.svg';
 import CodeFillIcon from '@phosphor-fill/code-fill.svg';
 import { BRANDING_STUDIO_NAV_ITEM } from '@app/demo/studio/nav';
 import { calendarPath } from '@app/features/calendar-view/calendar-url';
+import { externalViewLabel } from '@app/features/external-view/view-label';
 import { t } from '@app/lib/i18n';
 import type { SidebarItem } from '@components/app/app-sidebar/sidebar';
 import { TOKENS } from '@core/hotkey/tokens';
@@ -238,7 +239,9 @@ export const SIDEBAR_NEXT_NAV_ITEMS = [
   },
   {
     id: 'activity',
-    label: 'Activity',
+    get label() {
+      return t('nav.activity');
+    },
     href: '/activity',
     icon: PulseIcon,
     iconActive: PulseFillIcon,
@@ -257,7 +260,7 @@ export const SIDEBAR_NEXT_NAV_ITEMS = [
   {
     id: 'external',
     get label() {
-      return t('nav.external');
+      return externalViewLabel();
     },
     href: EXTERNAL_VIEW_PATH,
     icon: PlugIcon,
