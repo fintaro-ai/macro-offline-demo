@@ -140,6 +140,7 @@ export default {
   },
   agentWork: {
     title: 'Arbete',
+    routines: 'Rutiner',
     needsInput: 'Behöver svar',
     failed: 'Misslyckades',
     startedWorking: '{{name}} började arbeta',
@@ -721,6 +722,8 @@ export default {
     noMatchingTeamChannels:
       'Inga teamkanaler som du är med i matchar det här namnet. Prova en annan regel eller använd en personlig sektion.',
     cancel: 'Avbryt',
+    mute: 'Stäng av ljud',
+    unmute: 'Slå på ljud',
   },
   commandMenu: {
     categoryAll: 'Alla',
@@ -826,6 +829,7 @@ export default {
       one: '{{completed}} av {{count}} klar',
       other: '{{completed}} av {{count}} klara',
     },
+    addToDiscussion: 'Lägg till i diskussionen…',
     dropToAdd: 'Släpp för att lägga till',
     addingItem: 'Lägger till objekt…',
     cannotAddDraggedItem: 'Det här objektet kan inte läggas till',
@@ -863,6 +867,8 @@ export default {
       'Cachade alternativ eller valda namn kan vara ofullständiga.',
     noMatchingOptions: 'Inga matchande alternativ.',
     settings: 'Inställningar',
+    nextMonth: 'Gå till nästa månad',
+    chooseDateRange: 'Välj datumintervall',
   },
   computers: {
     needsAttention: 'Behöver åtgärdas – kontakta supporten',
@@ -1469,6 +1475,7 @@ export default {
     guideDatabase: 'Ordna poster med egna fält och vyer.',
     guideForm: 'Samla in strukturerade svar via ett delbart formulär.',
     guideInThisFolder: 'Skapa en i den här mappen.',
+    taskCreate: 'Skapa uppgift',
   },
   crm: {
     policyChange: 'Ändra',
@@ -4167,5 +4174,1589 @@ export default {
     savedViewWithStatus: '{{name}}, {{status}}',
     moveUp: 'Flytta upp',
     moveDown: 'Flytta ned',
+    newTask: 'Ny uppgift',
+  },
+  bookingDemo: {
+    providerGoogle: 'Google',
+    providerOutlook: 'Microsoft Outlook',
+    syncLogTitle: 'Synkroniseringslogg för kalender',
+    syncLogEmpty:
+      'Ingen kalender ansluten än. Anslut Google eller Microsoft Outlook i Inställningar → Kalender.',
+    syncLogConnect: 'Anslut en kalender',
+    syncLogConnectDescription:
+      'Inställningar → Kalender, med en simulerad inloggning',
+    syncLogSimulator: 'Simulator för bokningssidor',
+    syncLogSimulatorDescription: 'Telefon, surfplatta och dator sida vid sida',
+    syncLogSyncNow: 'Synkronisera nu',
+    syncLogSyncNowLabel: 'Synkronisera {{email}} nu',
+    syncLogLastSync: 'Senast synkroniserad {{time}}',
+    syncLogClear: 'Rensa logg',
+    syncLogAccounts: 'Anslutna konton',
+    syncLogEntries: 'Logg',
+    syncLogNoEntries: 'Inget loggat än.',
+    syncLogConnected: 'Ansluten',
+    syncLogImported: {
+      one: '{{count}} händelse importerad',
+      other: '{{count}} händelser importerade',
+    },
+    syncLogUpdated: {
+      one: '{{count}} ändring synkroniserad',
+      other: '{{count}} ändringar synkroniserade',
+    },
+    syncLogUnchanged: 'Synkroniserad, inga ändringar',
+    syncLogConflicts: {
+      one: '{{count}} konflikt med dina andra kalendrar',
+      other: '{{count}} konflikter med dina andra kalendrar',
+    },
+    syncLogDisconnected: {
+      one: 'Frånkopplad, {{count}} händelse borttagen',
+      other: 'Frånkopplad, {{count}} händelser borttagna',
+    },
+    signInBadge: 'Demo · simulerad inloggning',
+    signInTitle: 'Logga in med {{provider}}',
+    signInDescription:
+      'Det här steget ersätter inloggningssidan hos {{provider}}. Ingenting lämnar den här webbläsaren, och inget riktigt konto används.',
+    signInAccount: 'Konto',
+    signInOtherAddress: 'Använd en annan adress',
+    signInAddressLabel: 'E-postadress',
+    signInAddressPlaceholder: 'namn@example.com',
+    signInAddressInvalid: 'Ange en e-postadress.',
+    signInReconnecting: 'Ansluter {{email}} igen',
+    signInScopes: 'Macro ber om åtkomst till:',
+    signInScopeMail: 'Läsa, ordna och skicka din e-post',
+    signInScopeCalendar: 'Se och redigera händelserna i dina kalendrar',
+    signInScopeProfile: 'Se ditt namn och din profilbild',
+    signInCalendarNote:
+      'När du har gett åtkomst importerar den första synkroniseringen händelserna från det här kontot. Dess upptagna tider erbjuds inte längre på dina bokningslänkar.',
+    signInAllow: 'Tillåt',
+    signInCancel: 'Avbryt',
+    signInExpired:
+      'Den här inloggningen har gått ut. Börja om från Inställningar → Kalender.',
+    signInBack: 'Tillbaka till Inställningar',
+    simulatorTitle: 'Simulator för bokningssidor',
+    simulatorSubtitle:
+      'Den riktiga bokningssidan, live på tre enheter. En bokning i en av ramarna syns direkt bredvid.',
+    simulatorPresets: 'Varianter',
+    presetIndividual: 'Individuell',
+    presetIndividualDescription: 'Din egen bokningslänk',
+    presetTeam: 'Team round robin',
+    presetTeamDescription: 'Nästa lediga kollega tar mötet',
+    presetPortal: 'Kundportal',
+    presetPortalDescription:
+      'Inbäddad på ett företags webbplats med dess varumärke',
+    simulatorEventType: 'Händelsetyp',
+    simulatorAllEventTypes: 'Alla händelsetyper',
+    simulatorLanguage: 'Språk',
+    simulatorAppearance: 'Utseende',
+    simulatorLight: 'Ljust',
+    simulatorDark: 'Mörkt',
+    simulatorBrand: 'Varumärke',
+    simulatorTimeZone: 'Gästens tidszon',
+    simulatorReload: 'Ladda om ramar',
+    simulatorDevices: 'Enheter',
+    simulatorFrameLoading: 'Läser in bokningssidan…',
+    devicePhone: 'Telefon',
+    deviceTablet: 'Surfplatta',
+    deviceDesktop: 'Dator',
+    simulatorNoProfile:
+      'Det finns ingen bokningslänk för den här varianten än. Skapa en under Bokningslänkar.',
+    simulatorPortalHeading: 'Boka en tid',
+    simulatorPortalNav: 'Kundportal',
+    simulatorPortalHelp:
+      'Välj en tid som passar dig. Du får en bekräftelse via e-post.',
+    hostTitle: 'Värdvy',
+    hostDescription: 'Bokningar via den här länken, live från demobackenden',
+    hostEmpty: 'Inga bokningar än. Boka en tid i en av ramarna.',
+    hostNew: 'Ny',
+    hostOpenCalendar: 'Öppna kalender',
+    hostOpenBookings: 'Öppna bokningslänkar',
+    hostLive: 'Live',
+    hostLastDevice: 'Senaste bokningen kom från ramen {{device}}',
+    hostStatusConfirmed: 'Bekräftad',
+    hostStatusPending: 'Väntar på godkännande',
+    hostStatusCancelled: 'Avbokad',
+    hostBusyTitle: 'Upptagna tider från anslutna kalendrar',
+    hostBusyNone:
+      'Ingen kalender ansluten. Anslut Google eller Outlook för att dölja deras upptagna tider.',
+    hostBusyCount: {
+      one: '{{count}} upptagen tid den här veckan är dold för gäster',
+      other: '{{count}} upptagna tider den här veckan är dolda för gäster',
+    },
+  },
+  brandingStudio: {
+    sectionGallery: 'Förinställningar och teman',
+    sectionContrast: 'Kontrast',
+    applyBrand: 'Använd {{name}}',
+    phoneContrast: 'Kontrastkontroll',
+  },
+  calendar: {
+    guestSummaryEmpty: 'Lägg till gäster',
+    startTime: 'händelsens starttid',
+    endTime: 'händelsens sluttid',
+    composerTitle: 'Titel',
+    newEvent: 'Ny händelse',
+    createEvent: 'Skapa händelse',
+    addGuests: 'Lägg till personer',
+    guests: 'Gäster',
+  },
+  demo: {
+    externalLinkBlocked: 'Länkar till andra webbplatser kan inte öppnas här',
+    externalLinkBlockedDescription:
+      'Den här sidan körs offline, så ingenting lämnar den.',
+    switchingToGerman: 'Läser in det tyska demoinnehållet…',
+    switchingToEnglish: 'Läser in det engelska demoinnehållet…',
+    shellTrigger: 'Demo',
+    shellTriggerLabel: 'Öppna demoinställningarna',
+    shellMenuItem: 'Demoinställningar',
+    panelTitle: 'Macro-demo',
+    panelSubtitle:
+      'Alpenblick Software GmbH · körs offline i den här webbläsaren',
+    panelLanguage: 'Språk',
+    languageGerman: 'Deutsch',
+    languageEnglish: 'English',
+    panelBrand: 'Varumärke',
+    panelOpenStudio: 'Öppna Branding Studio',
+    panelGuide: 'Guidad visning',
+    panelGuideDescription: 'Tolv kapitel med berättelser från vardagen',
+    panelLiveEvents: 'Simulera livehändelser',
+    panelSession: 'Börja om',
+    panelRestart: 'Starta om demon',
+    panelOnboarding: 'Starta onboarding igen',
+    panelSignOut: 'Logga ut och visa inloggningen',
+    panelReset: 'Återställ demodata',
+    panelAbout: 'Om den här demon',
+    panelPreparing: 'Förbereder demon…',
+    resetConfirmTitle: 'Återställa demodatan?',
+    resetConfirmBody:
+      'Alla ändringar i den här webbläsaren går förlorade: arbetsytan återgår till sitt ursprungliga skick på båda språken, inloggad som Lena Hofer.',
+    resetConfirm: 'Återställ',
+    cancel: 'Avbryt',
+    close: 'Stäng',
+    startTitle: 'Macro-demo · Alpenblick Software GmbH',
+    startDescription:
+      'Hela arbetsytan för ett fiktivt mjukvaruföretag från Wien. Välj ett språk, hur du vill börja och ett varumärke.',
+    startLanguage: 'Språk',
+    startMode: 'Så börjar du',
+    startWorkspace: 'Utforska arbetsytan',
+    startWorkspaceDescription:
+      'Inloggad som Lena Hofer, vd, med hela teamets arbete.',
+    startOnboarding: 'Börja med onboarding',
+    startOnboardingDescription:
+      'Gå igenom den riktiga onboardingen som den nyanställda Clara Neumann och gå sedan med i teamet.',
+    startSignIn: 'Visa inloggningssidan',
+    startSignInDescription:
+      'Den riktiga inloggningssidan: vilken e-postadress och vilken sexsiffrig kod som helst loggar in dig.',
+    startBrand: 'Varumärke',
+    startBrandHint: 'Du kan ändra det när som helst i Branding Studio.',
+    startPrivacy:
+      'Alla data är fiktiva och stannar i den här webbläsaren. Inga servrar kontaktas.',
+    startConfirm: 'Starta demon',
+    startTipDesktop:
+      'Den guidade visningen finns under Demo längst ned till vänster',
+    startTipTouch: 'Den guidade visningen finns under Mer, i Demoinställningar',
+    guideTitle: 'Demoguide',
+    guideDescription:
+      'Tolv korta berättelser visar hur ett företag i Tyskland eller Österrike arbetar med Macro. Välj Visa för att gå till skärmen.',
+    guideShow: 'Visa',
+    guideChapterOf: 'Kapitel {{index}} av {{count}}',
+    guideProgress: {
+      one: '{{seen}} av {{count}} visade',
+      other: '{{seen}} av {{count}} visade',
+    },
+    guideSeen: 'Visad',
+    guideNextChapter: 'Nästa kapitel',
+    guidePreviousChapter: 'Föregående kapitel',
+    guideAllChapters: 'Alla kapitel',
+    guideOpen: 'Öppna demoguiden',
+    guideClose: 'Stäng demoguiden',
+    guideStartOver: 'Börja om',
+    guideStepNext: 'Nästa',
+    guideStepBack: 'Tillbaka',
+    guideStepDone: 'Klar',
+    guideStepClose: 'Avsluta kapitlet',
+    guideStepMissing:
+      'Den här delen finns inte på skärmen än. Öppna den enligt beskrivningen, så följer markeringen med.',
+    guideWaiting: 'Fortsätt kapitlet här',
+    guideShowSidebar: 'Visa sidofältet för att fortsätta',
+    guide1Title: 'Hem: det som är viktigt i dag',
+    guide1Summary: 'Fokus, omnämnanden, möten',
+    guide1Story:
+      'Måndag morgon i Wien: Lena Hofer öppnar Macro och ser direkt vad som är viktigt i dag – nya omnämnanden, kundmejl, uppgifter som ska vara klara och dagens möten. I stället för att öppna fem verktyg efter varandra börjar dagen på ett ställe.',
+    guide1Step1Title: 'Fokus i stället för inkorgskaos',
+    guide1Step1Body:
+      'Hem samlar omnämnanden, meddelanden, mejl och uppgifter i en lista. Viktigt visar det som behöver din uppmärksamhet; Övrigt väntar tills du har tid.',
+    guide1Step2Title: 'Dagen i korthet',
+    guide1Step2Body:
+      'Bredvid ser du dagens möten och kan börja direkt med AI-assistenten, till exempel: ”Förbered mig inför samtalet med Donautal.”',
+    guide2Title: 'Kanaler och direktmeddelanden',
+    guide2Summary: 'Teamprat i stället för mejlpingis',
+    guide2Story:
+      'I kanalen #vertrieb stämmer Sophie Wagner från München av offerten till Donautal Logistik AG med teamet. Frågor, beslut och dokument stannar i tråden med ämnet – i stället för långa kedjor av ”Re: Re: Fwd:”.',
+    guide2Step1Title: 'Alla samtal på ett ställe',
+    guide2Step1Body:
+      'Kanaler för team och ämnen, direktmeddelanden för samtal mellan två, och grupper som ledningsgruppen.',
+    guide2Step2Title: 'Trådar behåller sammanhanget',
+    guide2Step2Body:
+      'Öppna #vertrieb: svar om offerten till Donautal går i en tråd, med reaktioner, omnämnanden och länkade dokument.',
+    guide2Step2Entry: 'Öppna #vertrieb för att fortsätta',
+    guide2Step3Title: 'Skriv, nämn, länka',
+    guide2Step3Body:
+      'Skriv @ för att nämna kollegor, agenter eller dokument. Tips: under Livehändelser i demoinställningarna skriver en kollega till dig i realtid.',
+    guide3Title: 'E-post med Viktigt och Övrigt',
+    guide3Summary: 'Kundförfrågningar först, nyhetsbrev senare',
+    guide3Story:
+      'Frågan från Donautal Logistik AG om offerten och anbudsunderlaget från Stadtwerke Feldkirch hamnar överst i Viktigt; branschnyhetsbrev väntar i Övrigt. AI-assistenten skriver utkast till svar i kundens sammanhang – du granskar och skickar.',
+    guide3Step1Title: 'Kundförfrågningar först',
+    guide3Step1Body:
+      'Viktigt skiljer det som behöver ett svar från nyhetsbrev och aviseringar, så att ingen kundförfrågan försvinner i bruset.',
+    guide3Step1Entry: 'Öppna inkorgen för att fortsätta',
+    guide3Step2Title: 'Svara med ett AI-utkast',
+    guide3Step2Body:
+      'Öppna mejlet från Donautal och låt assistenten skriva ett utkast till svar – utifrån offerten och samtalet hittills.',
+    guide4Title: 'Redigera dokument tillsammans',
+    guide4Summary: 'Offert, GDPR-register, kommentarer, versioner',
+    guide4Story:
+      'Offerten till Donautal och GDPR-registret över behandlingar skrivs tillsammans: sälj, utveckling och ledning redigerar samtidigt, kommenterar avsnitt och ser varje version. Inga fler bilagor som ”offert_slutlig_v7_LH.docx”.',
+    guide4Step1Title: 'All kunskap på ett ställe',
+    guide4Step1Body:
+      'Drive innehåller offerter, protokoll, policyer, kalkylblad och PDF:er – ordnade per avdelning och sökbara.',
+    guide4Step2Title: 'Kommentarer och versioner',
+    guide4Step2Body:
+      'Öppna offerten till Donautal: kommentarerna sitter precis bredvid texten, och tidigare versioner kan jämföras när som helst.',
+    guide5Title: 'Uppgifter och projekt',
+    guide5Summary: 'Release 4.3, ISO 27001, tavla och lista',
+    guide5Story:
+      'Release 4.3 ”Gletscher” och ISO 27001-certifieringen pågår parallellt. Varje uppgift har en ansvarig, ett förfallodatum och en status – på tavlan, i listan eller på tidslinjen.',
+    guide5Step1Title: 'Projekt i korthet',
+    guide5Step1Body:
+      'Projekt som Release 4.3, Expansion Tyskland 2027 och ISO/IEC 27001 & NIS2 samlar flera teams arbete.',
+    guide5Step2Title: 'Ansvariga och förfallodatum',
+    guide5Step2Body:
+      'Sortera och filtrera efter ansvarig, prioritet och förfallodatum; försenade uppgifter syns direkt.',
+    guide5Step3Title: 'Etiketter för kund, bugg, efterlevnad',
+    guide5Step3Body:
+      'Etiketter och sparade vyer ger varje team sin egen vy av samma uppgifter.',
+    guide6Title: 'CRM och säljpipeline',
+    guide6Summary: 'Affärer i euro, steg, kontakter, mejlhistorik',
+    guide6Story:
+      'Sales DACH i korthet: Donautal Logistik (113 760 €), Stadtwerke Feldkirch (84 000 €) och Hofmann Maschinenbau (66 000 €) i sina steg. Hos varje kund ser du kontakter, möten och hela mejlhistoriken – utan att kopiera något till CRM:et.',
+    guide6Step1Title: 'Företag och kontakter',
+    guide6Step1Body:
+      'Varje kund, prospekt och partner med sina kontakter – från Brauerei Kaltenbach till advokatbyrån Pichler & Partner.',
+    guide6Step2Title: 'Hela relationen',
+    guide6Step2Body:
+      'Öppna Donautal Logistik: affärssteg, kontakter, mejl och anteckningar på en sida.',
+    guide7Title: 'Kalender och bokningslänkar',
+    guide7Summary: 'Jour fixe, kundmöten, introsamtal 30 min',
+    guide7Story:
+      'Jour fixe på måndag kl. 9.30, torsdagens sprintgenomgång, videosamtalet med Donautal och mötet hos Moser Steuerberatung: alla kalendrar i en vy. Nya kunder bokar själva en ledig tid via länken ”Introsamtal 30 min”.',
+    guide7Step1Title: 'Din vecka under kontroll',
+    guide7Step1Body:
+      'Möten med gäster, videolänkar och anteckningar; diskussionen om ett möte stannar vid mötet.',
+    guide7Step2Title: 'Dela din tillgänglighet',
+    guide7Step2Body:
+      'Kopiera lediga tider till ett mejl eller dela bokningslänken ”Introsamtal 30 min”.',
+    guide7Step2Entry: 'Visa kalenderns sidofält för att fortsätta',
+    guide8Title: 'AI-assistent och agenter',
+    guide8Summary: 'Protokoll, jämförelse av offerter, supporttriage',
+    guide8Story:
+      'AI-assistenten sammanfattar protokollet från jour fixe, jämför offerter och skriver utkast till svar – med hänvisning till dina egna dokument. Agenter som säljassistenten och supporttriagen tar hand om återkommande arbete i bakgrunden.',
+    guide8Step1Title: 'Fråga i ditt sammanhang',
+    guide8Step1Body:
+      'Välj Auto, Chat eller Code och fråga till exempel: ”Sammanfatta protokollet från senaste jour fixe.”',
+    guide8Step2Title: 'Agenter i teamet',
+    guide8Step2Body:
+      'Säljassistenten, supporttriagen och releasekontrollen arbetar med samma behörigheter som ditt team.',
+    guide8Step2Entry: 'Öppna Agenter för att fortsätta',
+    guide9Title: 'Rutiner och automatiseringar',
+    guide9Summary: 'Veckorapport, inkorg, öppna offerter',
+    guide9Story:
+      'Varje måndag kl. 8.00 är den veckovisa säljrapporten klar, varje morgon kl. 7.30 en sammanfattning av inkorgen, och på fredagar kontrollerar en rutin öppna offerter. Återkommande arbete körs pålitligt utan att någon behöver komma ihåg det.',
+    guide9Step1Title: 'Schemalagda rutiner',
+    guide9Step1Body:
+      'Varje rutin har ett schema, en instruktion på vanligt språk och en lista över sina körningar med resultat.',
+    guide10Title: 'Team, behörigheter och integritet',
+    guide10Summary: 'Roller, delning, gäståtkomst, GDPR',
+    guide10Story:
+      'Roller för ägare, administratörer och medlemmar, delning per dokument och kanal, och gäståtkomst för partner som advokatbyrån Pichler & Partner. För GDPR dokumenterar Alpenblick sina behandlingar i ett register över behandlingar. (Demotext, inte juridisk rådgivning.)',
+    guide10Step1Title: 'Medlemmar och roller',
+    guide10Step1Body:
+      'Administratörer hanterar roller, licenser och inbjudningar här. Åtkomst till CRM kan ställas in per person.',
+    guide11Title: 'Onboarding av nyanställda',
+    guide11Summary: 'Inbjudan, checklista, inställningar',
+    guide11Story:
+      'Clara Neumann börjar på måndag. Hon får en inbjudan, ställer in sin inkorg, sina verktyg och sitt team i några steg och hittar onboardingchecklistan i Drive. Upplev onboardingen själv – ur Claras perspektiv.',
+    guide11Action: 'Starta onboarding som Clara',
+    guide11Step1Title: 'Bjud in kollegor',
+    guide11Step1Body:
+      'Bjud in skickar nyanställda deras åtkomst; en inbjudningslänk fungerar för en hel avdelning.',
+    guide12Title: 'Experimentella funktioner',
+    guide12Summary: 'Funktionsflaggor och öppna uppströms-pull requests',
+    guide12Story:
+      'Den här demon slår på alla experimentella funktioner och innehåller uppströmsändringar som fortfarande granskas. Om den här demon listar varje funktionsflagga och varje integrerad pull request.',
+    guide12Action: 'Visa flaggor och pull requests',
+    guide12Step1Title: 'Förslag till dig',
+    guide12Step1Body:
+      'Sidan För dig är en av de experimentella funktionerna: Macro föreslår vad du kan göra härnäst.',
+    agentName: 'Liveagent',
+    agentMenuItem: 'Liveagent',
+    agentMenuItemDescription:
+      'En egen markör visar appen eller gör det du ber om',
+    startAgent: 'Låt liveagenten guida dig',
+    startAgentDescription:
+      'Börja som Lena Hofer och titta på: liveagenten flyttar sin egen markör genom arbetsytan, skapar riktiga demodata och förklarar varje steg.',
+    agentPanelTitle: 'Liveagent',
+    agentPanelDescription:
+      'Skriv vad liveagenten ska visa eller göra. Den svarar kort och gör det sedan på skärmen med sin egen markör. Allt körs offline i den här webbläsaren.',
+    agentPanelHint:
+      'Ditt eget klick eller tangenttryck pausar agenten när som helst.',
+    agentInputLabel: 'Begäran till liveagenten',
+    agentInputPlaceholder: 'Vad ska jag visa eller göra?',
+    agentSend: 'Skicka',
+    agentSuggestions: 'Prova till exempel',
+    agentChapters: 'Visningens kapitel',
+    agentStart: 'Starta',
+    agentStartChapter: 'Starta kapitlet {{chapter}}',
+    agentStartTour: 'Starta hela visningen',
+    agentThinking: 'Den lokala modellen väljer…',
+    agentTourTitle: 'Visning på autopilot',
+    agentControls: 'Styrning av liveagenten',
+    agentChapter: 'Kapitel',
+    agentSceneOf: 'Steg {{index}} av {{count}} · {{title}}',
+    agentPrevious: 'Föregående steg',
+    agentNext: 'Nästa steg',
+    agentPause: 'Pausa',
+    agentResume: 'Fortsätt',
+    agentSpeed: 'Hastighet',
+    agentStop: 'Stoppa liveagenten',
+    agentTakeover: 'Du tar över – fortsätta?',
+    agentDone: 'Klar',
+    agentStopped: 'Stoppad',
+    agentFailedShort: 'Stoppad: ett steg fungerade inte',
+    agentReplay: 'Igen',
+    agentOpenPanel: 'Ny begäran',
+    agentDismiss: 'Stäng',
+    agentStepSkipped: 'Hoppade över: {{step}}',
+    agentTakenUp: 'Jag jobbar på det…',
+    agentWaitingPage: 'Väntar på att sidan ska läsas in…',
+    agentWaitingFor: 'Väntar på att ”{{name}}” ska visas…',
+    agentWaitingApp: 'Väntar på appen…',
+    agentFailed:
+      'Jag kommer inte förbi ”{{step}}” här. Starta steget igen eller återställ demodatan i demoinställningarna.',
+    agentChapterHomeTitle: 'Hem och en ny uppgift',
+    agentChapterHomeSummary:
+      'Från Hem till Uppgifter, en uppgift med en ansvarig och ett förfallodatum, och uppgiften i listan.',
+    agentHomeSceneHome: 'Hem',
+    agentHomeSceneTasks: 'Öppna Uppgifter',
+    agentHomeSceneCreate: 'Skapa en uppgift',
+    agentHomeSceneShow: 'Uppgiften i listan',
+    agentHomeWelcome:
+      'Hej, jag är liveagenten. Jag använder appen med min egen markör, precis som du skulle göra. Det här är Lena Hofers Hem på Alpenblick Software.',
+    agentHomeInbox:
+      'Allt som behöver Lenas uppmärksamhet samlas här: mejl, meddelanden, omnämnanden och uppgifter.',
+    agentHomeOpenTasks: 'Nu öppnar jag Uppgifter.',
+    agentHomeTasksList:
+      'Lenas öppna uppgifter, grupperade efter prioritet, var och en med förfallodatum, projekt och ansvariga.',
+    agentHomeCreate:
+      'Jag skapar en ny uppgift: offerten till Donautal behöver följas upp.',
+    agentHomeAssign: '{{name}} från sälj tar den tillsammans med Lena.',
+    agentHomeDue: 'Den ska vara klar på fredag.',
+    agentHomeSubmit: 'Mer behövs inte. Jag skapar uppgiften.',
+    agentHomeUrgent: 'Den är brådskande, så den hamnar överst i listan.',
+    agentHomeDone:
+      'Där är den, överst, med ansvariga och förfallodatum. Uppgiften är riktiga demodata: du kan öppna och redigera den.',
+    agentChapterBrandTitle: 'Varumärke',
+    agentChapterBrandSummary:
+      'Branding Studio: ett annat varumärke över hela appen, kontrastkontrollen och tillbaka igen.',
+    agentBrandSceneOpen: 'Öppna Branding Studio',
+    agentBrandSceneSwitch: 'Byt varumärke',
+    agentBrandSceneContrast: 'Kontrollera kontrasten',
+    agentBrandSceneRestore: 'Tillbaka till ditt varumärke',
+    agentBrandOpen: 'Branding Studio ger hela appen ett annat varumärke.',
+    agentBrandStudio:
+      'Just nu används ”{{name}}”. Varje kort är ett komplett varumärke: namn, logotyp, färger och typsnitt.',
+    agentBrandSwitch: 'Jag använder ”{{name}}”.',
+    agentBrandSwitched:
+      'Navigering, knappar och min egen markör följer med direkt, i varje öppen vy.',
+    agentBrandContrastOpen:
+      'Förblir varumärket läsbart? Studion kontrollerar det.',
+    agentBrandContrast:
+      'Varje kombination av text och yta mäts enligt WCAG, i ljust och mörkt.',
+    agentBrandRestore: 'Jag byter tillbaka till ”{{name}}”.',
+    agentBrandDone: 'Allt är som förut. Du kan ändra varumärket när som helst.',
+    agentCommandShowArea: 'Visa ett område',
+    agentCommandCreateTask: 'Skapa en uppgift',
+    agentCommandSwitchLanguage: 'Byt språk',
+    agentCommandSwitchBrand: 'Byt varumärke',
+    agentCommandStartChapter: 'Starta visningen eller ett kapitel',
+    agentExampleShowPipeline: 'Visa säljpipelinen',
+    agentExampleShowMail: 'Öppna inkorgen',
+    agentExampleCreateTask:
+      'Skapa en uppgift åt Sophie: följ upp offerten, klar på fredag',
+    agentExampleLanguage: 'Byt till tyska',
+    agentExampleBrand: 'Byt varumärket till Original Macro',
+    agentExampleChapter: 'Starta kapitlet Varumärke',
+    agentExampleTour: 'Starta visningen',
+    agentParamArea: 'vilket område',
+    agentParamTitle: 'titeln efter ett kolon',
+    agentParamAssignee: 'åt vem',
+    agentParamDue: 'förfallodatumet',
+    agentParamLanguage: 'vilket språk',
+    agentParamBrand: 'vilket varumärke',
+    agentParamChapter: 'vilket kapitel',
+    agentReplyShowArea: 'Jag öppnar {{area}}.',
+    agentSayShowArea: 'Det här är {{area}}.',
+    agentReplyTask: 'Jag skapar uppgiften ”{{title}}”.',
+    agentReplyTaskFor: 'Jag skapar uppgiften ”{{title}}” åt {{name}}.',
+    agentReplyTaskDue: 'Jag skapar uppgiften ”{{title}}”, klar {{date}}.',
+    agentReplyTaskForDue:
+      'Jag skapar uppgiften ”{{title}}” åt {{name}}, klar {{date}}.',
+    agentSayTaskCreated:
+      'Klart: ”{{title}}” är skapad och öppen. Du kan fortsätta redigera den.',
+    agentReplyLanguage: 'Jag byter demon till {{language}}.',
+    agentReplyLanguageSame: 'Demon är redan på {{language}}.',
+    agentSayLanguage:
+      'Språket väljs i demoinställningarna. Jag väljer {{language}}; sidan läses in igen med det innehållet.',
+    agentSayLanguageDone: 'Klart: demon körs nu på {{language}}.',
+    agentReplyBrand: 'Jag använder varumärket ”{{brand}}”.',
+    agentReplyBrandSame: 'Varumärket ”{{brand}}” används redan.',
+    agentSayBrand: 'Klart: hela appen bär nu ”{{brand}}”.',
+    agentReplyChapter: 'Jag startar kapitlet ”{{chapter}}”.',
+    agentChapterDocsTitle: 'Dokument',
+    agentChapterDocsSummary:
+      'Öppna ett dokument från Drive, lägg till en rad och lämna en kommentar till teamet.',
+    agentDocsSceneOpen: 'Öppna ett dokument',
+    agentDocsSceneWrite: 'Skriv en rad',
+    agentDocsSceneComment: 'Lämna en kommentar',
+    agentDocsIntro:
+      'Dokument finns i Drive, bredvid dina filer och mappar. Jag börjar där.',
+    agentDocsFolder:
+      'Mappar håller ihop anteckningar och utkast per ämne, som i vilket filsystem som helst.',
+    agentDocsOpened:
+      'Jag öppnar ”{{name}}”. Det öppnas direkt här, utan nedladdning och utan separat program.',
+    agentDocsWrite:
+      'Nu lägger jag till en rad i slutet, precis som du skulle skriva den.',
+    agentDocsWritten:
+      'Texten sparas medan den skrivs. Ingen behöver trycka på ”Spara”.',
+    agentDocsRecapStep: 'La till en rad i ”{{name}}”',
+    agentDocsComment:
+      'Frågor om en text hör hemma precis bredvid den. Jag lämnar en kommentar till teamet.',
+    agentDocsCommented:
+      'Kommentaren sitter under dokumentet, så svaret stannar vid texten och försvinner inte i en chatt.',
+    agentDocsRecapComment: 'Lämnade en kommentar under ”{{name}}”',
+    agentChapterProjTitle: 'Projekt och tavla',
+    agentChapterProjSummary:
+      'Öppna projektet Release 4.3, ändra status på en uppgift och se den på tavlan.',
+    agentProjSceneOpen: 'Öppna projektet',
+    agentProjSceneStatus: 'Ändra en status',
+    agentProjSceneBoard: 'Se tavlan',
+    agentProjIntro:
+      'Ett projekt samlar uppgifterna, beskrivningen och personerna bakom ett mål. Jag öppnar Release 4.3.',
+    agentProjOverview:
+      'Översikten beskriver målet med ord, så att nya förstår vad projektet handlar om.',
+    agentProjTasks:
+      'Projektets uppgifter listas här, var och en med sin status.',
+    agentProjStatus: 'Jag sätter ”{{title}}” till ”{{status}}”.',
+    agentProjStatusDone:
+      'Ett klick på statusen räcker. Alla i projektet ser det direkt.',
+    agentProjRecapStatus: '”{{title}}” är nu ”{{status}}”',
+    agentProjBoard: 'Samma uppgifter som tavla: en kolumn per status.',
+    agentProjBoardCard:
+      'Varje kort är en uppgift. Drar du ett kort till en annan kolumn ändras dess status.',
+    agentProjDone:
+      'Listan passar en genomgång, tavlan det dagliga stand-up-mötet. Båda visar samma data.',
+    agentChapterCrmTitle: 'Kunder och pipeline',
+    agentChapterCrmSummary:
+      'Öppna säljpipelinen, flytta en affär till nästa steg och lämna en anteckning hos kunden.',
+    agentCrmSceneOpen: 'Öppna pipelinen',
+    agentCrmSceneMove: 'Flytta en affär',
+    agentCrmSceneCustomer: 'Öppna kunden',
+    agentCrmSceneNote: 'Lämna en anteckning',
+    agentCrmIntro:
+      'Din säljpipeline finns bredvid dina dokument och din e-post. Jag öppnar ”Sales DACH”.',
+    agentCrmOpened:
+      'Varje affär står i ett steg, från första lead till vunnen eller förlorad.',
+    agentCrmBoard:
+      'Som tavla ser du direkt var affärerna står. Donautal Logistik väntar på nästa steg.',
+    agentCrmMoveForward:
+      'Kunden har accepterat offerten. Jag flyttar affären med {{company}} vidare till ”{{stage}}”.',
+    agentCrmMoveBack:
+      'För att demon ska gå att upprepa flyttar jag affären med {{company}} tillbaka till ”{{stage}}”.',
+    agentCrmMoved:
+      'Steget är sparat, och prognoser och rapporter följer med automatiskt.',
+    agentCrmRecapStage: 'Affären med {{company}} är nu i ”{{stage}}”',
+    agentCrmCustomer:
+      'Bakom varje affär finns en kundpost. Jag öppnar Donautal Logistik.',
+    agentCrmRecord:
+      'Kontakter, affärer, e-post och anteckningar för en kund samlas här.',
+    agentCrmNote:
+      'Jag lämnar en anteckning, så att hela teamet vet hur samtalen står.',
+    agentCrmNoted:
+      'Anteckningen stannar hos kunden. Den som ringer härnäst vet vad som avtalats.',
+    agentCrmRecapNote: 'Lämnade en anteckning hos {{company}}',
+    agentChapterSearchTitle: 'Sök',
+    agentChapterSearchSummary:
+      'Sök efter ett dokument i hela arbetsytan och öppna det från träffarna.',
+    agentSearchSceneSearch: 'Sök',
+    agentSearchSceneBroad: 'En sökning för allt',
+    agentSearchSceneOpen: 'Öppna en träff',
+    agentSearchIntro:
+      'En sökning täcker dokument, e-post, kanaler och uppgifter. Jag öppnar den från sidofältet.',
+    agentSearchIntroTouch:
+      'En sökning täcker dokument, e-post, kanaler och uppgifter. Jag öppnar den från fältet längst ned.',
+    agentSearchType: 'Jag söker efter ”{{query}}”.',
+    agentSearchHits: 'Träffarna visas medan jag skriver, den bästa först.',
+    agentSearchShortcut:
+      'Tangenten ”/” öppnar sökningen från varje vy, utan att du behöver ta musen.',
+    agentSearchMarked:
+      'Söktermen är markerad i varje träff, både i titlar och i texten i mejl och dokument.',
+    agentSearchBroad:
+      'En kunds namn fungerar lika bra. Jag söker efter ”{{query}}”.',
+    agentSearchBroadHits:
+      'Kanalen, offerten, mejlet och den öppna uppgiften visas i en lista. Ingen behöver komma ihåg var något har sparats.',
+    agentSearchOpen: 'Jag öppnar den bästa träffen.',
+    agentSearchRecap: 'Sökte efter ”{{query}}” och öppnade träffen',
+    agentSearchDone:
+      'Från frågan till dokumentet på några sekunder, utan att veta vilken mapp det ligger i.',
+    agentChapterSettingsTitle: 'Inställningar och språk',
+    agentChapterSettingsSummary:
+      'Öppna utseendeinställningarna, byt till mörkt tema och tillbaka, och se var språket väljs.',
+    agentSettingsSceneOpen: 'Öppna inställningarna',
+    agentSettingsSceneDark: 'Ändra färgtema',
+    agentSettingsSceneRestore: 'Återställ färgtemat',
+    agentSettingsSceneLanguage: 'Var språket väljs',
+    agentSettingsIntro:
+      'Alla arbetar olika. I inställningarna anpassar var och en appen. Jag öppnar dem.',
+    agentSettingsModes:
+      'Under ”Utseende” väljer du mellan ljust, mörkt och enhetens inställning.',
+    agentSettingsDark: 'Jag byter färgtema, det kräver bara ett klick.',
+    agentSettingsDarkDone:
+      'Hela appen följer med direkt, vilket är skonsammare för ögonen på kvällen.',
+    agentSettingsRecapMode: 'Färgtema: {{mode}}',
+    agentSettingsRestore: 'Jag ställer tillbaka färgtemat som jag hittade det.',
+    agentSettingsRestored: 'Tillbaka där vi började.',
+    agentSettingsPersonal:
+      'Valet gäller bara dig; dina kollegor behåller sina.',
+    agentSettingsLanguageIntro:
+      'Språket har en egen inställning. Jag öppnar demoinställningarna.',
+    agentSettingsLanguage:
+      'Här byter du mellan tyska och engelska. Sidan läses in igen, så det lämnar jag åt dig eller åt begäran ”byt till engelska”.',
+    agentSettingsLanguageWorld:
+      'Demons innehåll följer språket: dokument, e-post och uppgifter finns på båda.',
+    agentChapterOnboardTitle: 'Onboarding',
+    agentChapterOnboardSummary:
+      'Där en ny kollegas start börjar: konfigurationskortet, inbjudan och demons egen onboarding.',
+    agentOnboardSceneHome: 'Konfigurationskortet',
+    agentOnboardSceneTeam: 'Bjud in teamet',
+    agentOnboardSceneClara: 'Onboardingen i demon',
+    agentOnboardIntro:
+      'En bra start avgör hur snabbt en ny kollega blir produktiv. Det börjar på startsidan.',
+    agentOnboardSetup:
+      'Så länge arbetsytan är ny föreslår ett kort nästa steg, som konfigurationen eller att bjuda in kollegor.',
+    agentOnboardInvite:
+      'Kollegor bjuds in i inställningarna, under ”Bjud in ditt team”.',
+    agentOnboardInviteTouch:
+      'Kollegor bjuds in i inställningarna, under ”Medlemmar”.',
+    agentOnboardInvited:
+      'Den som bjuds in får ett mejl och ställer in inkorg, verktyg och team i några steg.',
+    agentOnboardDemo:
+      'Den här demon har en egen onboarding som ny kollega. Den finns i demoinställningarna.',
+    agentOnboardClara:
+      'Här startar du den från början igen. Jag startar den inte själv, så att du stannar i den här sessionen.',
+    agentOnboardChecklist:
+      'Första dagen listar en checklista i Drive vad som kommer härnäst, så att inget hänger på att någon kommer ihåg det.',
+    agentOnboardDone: 'Det är där en ny kollegas start börjar.',
+    agentCommandOpenDocument: 'Öppna ett dokument',
+    agentExampleOpenDocument: 'Öppna dokumentet Price list 2027',
+    agentParamDocument: 'vilket dokument',
+    agentReplyOpenDocument: 'Jag öppnar dokumentet ”{{document}}”.',
+    agentSayOpenDocument: 'Det här är ”{{document}}”.',
+    agentCommandMoveDeal: 'Flytta en affär',
+    agentExampleMoveDeal: 'Flytta affären Donautal till Negotiation',
+    agentParamDealCompany: 'vilken kund',
+    agentParamDealStage: 'vilket steg',
+    agentReplyMoveDeal: 'Jag flyttar affären med {{company}} till ”{{stage}}”.',
+    agentReplyMoveDealNext:
+      'Jag flyttar affären med {{company}} ett steg vidare.',
+    agentSayMoveDeal: 'Klart: affären med {{company}} är nu i ”{{stage}}”.',
+    agentCommandSearch: 'Sök',
+    agentExampleSearch: 'Sök efter price list',
+    agentParamSearch: 'vad som ska sökas efter',
+    agentReplySearch: 'Jag söker efter ”{{text}}”.',
+    agentSaySearch: 'Här är träffarna för ”{{text}}”.',
+    agentCommandSwitchTheme: 'Byt färgtema',
+    agentExampleSwitchTheme: 'Byt till mörkt läge',
+    agentParamTheme: 'vilket färgtema',
+    agentReplySwitchTheme: 'Jag byter till färgtemat ”{{theme}}”.',
+    agentSaySwitchTheme: 'Klart: färgtemat är nu ”{{theme}}”.',
+    agentReplyTour: 'Jag startar visningen.',
+    agentReplyIncomplete:
+      'För ”{{command}}” behöver jag fortfarande veta {{missing}}. Till exempel:',
+    agentReplyUnknown:
+      'Det förstod jag inte än. Det här kan jag till exempel göra:',
+    agentFxVerbPoint: 'Visar',
+    agentFxVerbClick: 'Klickar',
+    agentFxVerbTap: 'Trycker',
+    agentFxVerbOpen: 'Öppnar',
+    agentFxVerbType: 'Skriver',
+    agentFxVerbWrite: 'Skriver',
+    agentFxVerbDrag: 'Drar',
+    agentFxGain: '+{{count}}',
+    agentFxRecapLabel: 'Vad hände nyss?',
+    agentFxCardChapterOf: 'Kapitel {{index}} av {{count}}',
+    agentFxCardYouWillSee: 'Det här får du se',
+    agentFxCardDuration: {
+      one: 'Cirka {{count}} minut',
+      other: 'Cirka {{count}} minuter',
+    },
+    agentFxCardDurationShort: 'Mindre än en minut',
+    agentFxOutroDone: 'Kapitlet är klart',
+    agentFxOutroNext: 'Nästa: {{chapter}}',
+    agentFxSummaryTitle: 'Klart. Det här såg du nyss',
+    agentFxSummarySteps: {
+      one: '{{count}} steg',
+      other: '{{count}} steg',
+    },
+    agentFxSummaryClicks: {
+      one: '{{count}} klick',
+      other: '{{count}} klick',
+    },
+    agentFxSummarySeconds: {
+      one: '{{count}} sekund',
+      other: '{{count}} sekunder',
+    },
+    agentHomeRecapTask: 'Uppgift skapad · {{name}} · klar {{date}}',
+    agentBrandRecapSwitched: 'Varumärke bytt · {{name}}',
+    agentBrandRecapContrast: 'Kontrast kontrollerad',
+    agentBrandRecapRestored: 'Varumärke återställt · {{name}}',
+    agentChapterAgentsTitle: 'Agenter',
+    agentChapterAgentsSummary:
+      'Säljassistenten: en session med dess verktygssteg, och en ny begäran besvarad utifrån dina egna data.',
+    agentAgentsSceneOpen: 'Öppna Agenter',
+    agentAgentsSceneSession: 'Säljassistentens session',
+    agentAgentsSceneAsk: 'En ny begäran',
+    agentAgentsIntro:
+      'Agenter är AI-kollegor med ett eget jobb. Ditt säljteam har en assistent som kan pipelinen och offerterna.',
+    agentAgentsList:
+      'Alla samtal finns till vänster, även de som rutiner har haft under natten.',
+    agentAgentsSession:
+      'Här analyserade säljassistenten decemberpipelinen, med siffror från ditt CRM i stället för magkänsla.',
+    agentAgentsTools:
+      'Varje steg går att följa: det här sökte agenten i innan den svarade.',
+    agentAgentsAsk:
+      'Nu en ny begäran: jag ber den förbereda mig inför samtalet med {{customer}}.',
+    agentAgentsSend: 'Skickat. Svaret kommer medan det skrivs.',
+    agentAgentsRecap: 'Begäran besvarad · {{customer}} · med källor',
+    agentAgentsDone:
+      'Status, värde, kontakt och nästa steg på några sekunder, med källorna att kontrollera. En samtalsförberedelse som ingen behöver sammanställa för hand.',
+    agentChapterRoutinesTitle: 'Rutiner',
+    agentChapterRoutinesSummary:
+      'En veckorutin från en mall, körd en gång, med körningen i historiken.',
+    agentRoutinesSceneOpen: 'Öppna Rutiner',
+    agentRoutinesSceneCreate: 'Skapa en veckorutin',
+    agentRoutinesSceneRun: 'Kör den och se körningen',
+    agentRoutinesSceneList: 'Tillbaka i listan',
+    agentRoutinesIntro:
+      'Rutiner är agenter som arbetar på egen hand: enligt ett schema, eller när något händer i din arbetsyta.',
+    agentRoutinesList:
+      'De här körs redan för Alpenblick: inkorgssammanfattningen varje morgon, säljrapporten varje måndag.',
+    agentRoutinesTemplates:
+      'En ny rutin börjar med en beskrivning eller en mall. Jag tar den veckovisa säljrapporten.',
+    agentRoutinesCreate:
+      'Den körs varje måndag kl. 8. Jag ger den ett eget namn och skapar den.',
+    agentRoutinesRecapCreated: 'Rutin skapad · {{name}} · måndagar kl. 8',
+    agentRoutinesRun:
+      'Ingen behöver vänta till måndag: jag kör den en gång just nu.',
+    agentRoutinesRuns:
+      'Varje körning finns i historiken, med sitt resultat. Så ser du vad som kördes medan du satt i möte.',
+    agentRoutinesRecapRun: 'Rutin körd en gång · resultat i historiken',
+    agentRoutinesDone:
+      'Den nya rutinen finns i listan, påslagen. Från och med nu skriver rapporten sig själv.',
+    agentChapterNotifyTitle: 'Aviseringar',
+    agentChapterNotifySummary:
+      'Inkorgen för allt som rör dig: läs en, markera den som klar och stäng av ljudet för en kanal.',
+    agentNotifySceneOpen: 'Öppna inkorgen',
+    agentNotifySceneRead: 'Läs en avisering',
+    agentNotifySceneDone: 'Markera som klar',
+    agentNotifySceneMute: 'Stäng av ljudet för en kanal',
+    agentNotifyIntro:
+      'Omnämnanden, svar, e-post, uppgifter: allt som rör dig hamnar i en inkorg i stället för fem.',
+    agentNotifyList:
+      'Den senaste ligger överst. En prick markerar det du inte har sett än.',
+    agentNotifyRead:
+      'Ett klick öppnar den bredvid listan. Du svarar direkt där och stannar i inkorgen.',
+    agentNotifyDone:
+      'Det som är hanterat lämnar listan: jag markerar den översta som klar.',
+    agentNotifyRecapDone: 'Avisering markerad som klar',
+    agentNotifyCleared:
+      'Borta, med Ångra om det var fel. En tom inkorg betyder att inget väntar på dig.',
+    agentNotifyMute:
+      'Alla kanaler behöver inte din uppmärksamhet. Jag stänger av ljudet för #{{channel}}.',
+    agentNotifyRecapMuted: 'Ljudet avstängt för #{{channel}}',
+    agentNotifyMuted:
+      'Kanalen går fortfarande att läsa, den avbryter bara inte längre. Omnämnanden av dig kommer fortfarande fram.',
+    agentChapterTeamTitle: 'Team och delning',
+    agentChapterTeamSummary:
+      'Vem som finns i teamet och med vilken roll, och ett dokument delat med säljkanalen.',
+    agentTeamSceneMembers: 'Teamets medlemmar',
+    agentTeamSceneRoles: 'Roller',
+    agentTeamSceneShare: 'Dela ett dokument',
+    agentTeamIntro:
+      'Vem som får se och ändra vad bestäms på ett ställe: teaminställningarna.',
+    agentTeamMembers:
+      'Varje medlem med roll och abonnemang. Nedanför finns de öppna inbjudningarna, som den till den nya kollegan.',
+    agentTeamRoles:
+      'Medlemmar arbetar, administratörer hanterar också teamet. Rollen för {{name}} ändras med ett klick; jag låter den vara.',
+    agentTeamShareIntro:
+      'Delning sker per dokument. Offerten till Donautal ska nå hela säljteamet.',
+    agentTeamShareRecipient:
+      'Personer, teamet eller en kanal kan ta emot det. Jag väljer #{{channel}}.',
+    agentTeamShareSend:
+      'Alla i kanalen får åtkomst, och kanalen får ett meddelande med länken.',
+    agentTeamRecapShared: 'Dokument delat · #{{channel}}',
+    agentTeamDone:
+      'Delat. Ingen bilaga skickades runt, och det finns en version som alla arbetar i.',
+    agentChapterWorldTitle: 'Ändra demovärlden',
+    agentChapterWorldSummary:
+      'Demoinställningarna: världen på ett annat språk, onboardingen som ny kollega och återställningen.',
+    agentWorldSceneControls: 'Demoinställningarna',
+    agentWorldSceneOnboarding: 'Starta onboardingen',
+    agentWorldSceneReset: 'Återställ demon',
+    agentWorldIntro:
+      'Den här arbetsytan är en demovärld som du fritt kan ändra. Dess inställningar finns alltid här.',
+    agentWorldLanguage:
+      'Varje språk har en egen värld: den tyska med tyska data, den engelska med engelska data.',
+    agentWorldOnboarding:
+      'Det här startar den riktiga onboardingen som Clara, en ny kollega på sin första dag. Ett klick, och du ser vad nyanställda ser.',
+    agentWorldReset:
+      'Allt som du och jag har ändrat stannar i den här webbläsaren. Återställningen tar tillbaka den ursprungliga världen.',
+    agentWorldConfirm:
+      'Demon frågar innan den raderar något. Jag avbryter: dina ändringar finns kvar.',
+    agentWorldDone:
+      'När du vill börja om bekräftar du här. Demon läses in igen med de ursprungliga data.',
+    agentCommandAgentRequest: 'Starta en agentbegäran',
+    agentExampleAgentRequest:
+      'Starta en agentbegäran: Hur ser vår pipeline ut?',
+    agentParamAgentRequest: 'begäran efter ett kolon',
+    agentReplyAgentRequest: 'Jag frågar agenten: ”{{text}}”.',
+    agentSayAgentRequest:
+      'Det är svaret, med stegen som agenten tog för att komma dit.',
+    agentCommandCreateRoutine: 'Skapa en rutin',
+    agentExampleCreateRoutine: 'Skapa en rutin: Monthly KPIs',
+    agentParamRoutineTemplate: 'vilken mall',
+    agentReplyCreateRoutine:
+      'Jag skapar rutinen ”{{template}}” från dess mall.',
+    agentSayRoutineCreated:
+      '”{{template}}” är skapad och påslagen. Så här ofta körs den.',
+    agentCommandShareDocument: 'Dela ett dokument',
+    agentExampleShareDocument: 'Dela dokumentet Q1 2027 OKRs med kanalen sales',
+    agentParamShareDocument: 'vilket dokument',
+    agentParamShareChannel: 'vilken kanal',
+    agentReplyShareDocument: 'Jag delar ”{{document}}” med #{{channel}}.',
+    agentSayShared:
+      'Delat med #{{channel}}. Kanalen fick ett meddelande med länken.',
+    agentCommandShowNotifications: 'Visa vad som är nytt',
+    agentExampleShowNotifications: 'Visa mina aviseringar',
+    agentReplyShowNotifications:
+      'Jag öppnar dina aviseringar och visar det som är oläst.',
+    agentSayNotifications: 'Det här har du inte sett än, senaste först.',
+    agentChapterDatabasesTitle: 'Databaser',
+    agentChapterDatabasesSummary:
+      'Databasen med ansökningar: hittad i Drive, en ny sökande, en cell ändrad och samma rader som tavla.',
+    agentDatabasesSceneOpen: 'Hitta databasen',
+    agentDatabasesSceneAdd: 'Lägg till en post',
+    agentDatabasesSceneEdit: 'Ändra en cell',
+    agentDatabasesSceneView: 'En annan vy',
+    agentDatabasesIntro:
+      'En databas innehåller poster med typade fält, som en tabell som vet vad ett datum eller ett betyg är. Ansökningarna finns i en sådan.',
+    agentDatabasesListed:
+      'Databaser finns i Drive, här under Delat med mig. Det här är den med ansökningarna.',
+    agentDatabasesGrid:
+      'En rad per sökande, en kolumn per fält. Kolumnerna är typade: ett steg väljs från en lista, ett betyg är ett tal.',
+    agentDatabasesAdd:
+      'En ny sökande har kommit in: {{name}}. En ny post börjar med namnet.',
+    agentDatabasesFields:
+      'De andra fälten väljs från sina listor, så att ingen stavar ett steg på tre sätt.',
+    agentDatabasesRecapAdded: '{{name}} · {{position}} · {{phase}}',
+    agentDatabasesEdit:
+      'Det första samtalet gick bra. {{name}} går vidare till Screening, och intervjun får ett betyg.',
+    agentDatabasesRecapEdited: '{{name}} · Screening · betyg 4',
+    agentDatabasesSaved:
+      'Varje cell sparas så fort du lämnar den. Det finns ingen Spara-knapp, och en kollega ser ändringen direkt.',
+    agentDatabasesView:
+      'Samma poster kan visas på ett annat sätt. Vyn Pipeline grupperar dem efter steg.',
+    agentDatabasesBoard:
+      'Här är {{name}}, i stegets kolumn. Flyttar du ett kort ändras steget även i tabellen.',
+    agentDatabasesDone:
+      'Tillbaka till tabellen. En källa till sanning, visad som tabell, som tavla eller som tidslinje.',
+    agentCommandAddDatabaseRow: 'Lägg till en rad i en databas',
+    agentExampleAddDatabaseRow:
+      'Lägg till en rad i databasen Applications: Anna Berger',
+    agentParamDatabase: 'vilken databas',
+    agentParamDatabaseRow: 'radens namn efter ett kolon',
+    agentReplyAddDatabaseRow:
+      'Jag lägger till ”{{name}}” i databasen {{database}}.',
+    agentSayAddDatabaseRow:
+      '”{{name}}” är en ny rad i {{database}}. Den är redan sparad.',
+    liveEventsDescription:
+      'Det som händer medan du presenterar: en kollega skriver, ett mejl kommer in, en uppgift tilldelas.',
+    liveMessage: 'Sophie skriver i #vertrieb',
+    liveEmail: 'Donautal Logistik svarar via mejl',
+    liveTask: 'Max tilldelar dig en uppgift',
+    liveAll: 'Alla tre, en i taget',
+    liveUnavailable: 'Inte tillgängligt i den här demon än',
+    liveRunning: 'Spelas upp…',
+    livePlayed: 'Livehändelse uppspelad',
+    liveFailed: 'Livehändelsen kunde inte spelas upp',
+    liveView: 'Visa',
+    aboutTitle: 'Om den här demon',
+    aboutIntro:
+      'Den här demon visar Macro som arbetsyta för Alpenblick Software GmbH, ett fiktivt företag från Wien. Den körs helt i den här webbläsaren: en inbyggd demobackend besvarar varje begäran med påhittade data, och ingenting lämnar sidan.',
+    aboutTabOverview: 'Översikt',
+    aboutTabPullRequests: 'Pull requests',
+    aboutTabFlags: 'Funktionsflaggor',
+    aboutVersion: 'Appversion',
+    aboutUpstream: 'Uppströms',
+    aboutUpstreamValue: '{{repo}} main vid {{commit}}, {{date}}',
+    aboutPullRequests: 'Integrerade pull requests',
+    aboutPullRequestsValue: {
+      one: '{{count}} av {{total}} öppen uppströms-pull request',
+      other: '{{count}} av {{total}} öppna uppströms-pull requests',
+    },
+    aboutPullRequestsBreakdown:
+      '{{scripted}} tillämpade som de är, {{resolved}} med lösta konflikter, {{skipped}} överhoppade',
+    aboutPending: 'Väntar',
+    aboutPullRequestsPending:
+      'Förteckningen över pull requests var inte tillgänglig när den här versionen byggdes.',
+    aboutFlags: 'Funktionsflaggor',
+    aboutFlagsValue: {
+      one: '{{on}} av {{count}} på',
+      other: '{{on}} av {{count}} på',
+    },
+    aboutStorage: 'Sparad i',
+    aboutStorageIndexedDb: 'IndexedDB i den här webbläsaren',
+    aboutStorageLocal: 'Lokal lagring i den här webbläsaren',
+    aboutStorageMemory: 'Bara i minnet, försvinner vid omladdning',
+    aboutBackend: 'Demobackend',
+    aboutBackendValue: {
+      one: '{{count}} route, {{gaps}} öppna luckor',
+      other: '{{count}} routes, {{gaps}} öppna luckor',
+    },
+    aboutContent: 'Innehåll',
+    aboutContentGerman: 'Tyska',
+    aboutContentEnglish: 'Engelska',
+    aboutFiction:
+      'Alla företag, personer och siffror är påhittade. Anmärkningar om GDPR och annan lag är demotexter, inte juridisk rådgivning.',
+    aboutIntegrated: 'Integrerade',
+    aboutSkipped: 'Överhoppade',
+    aboutStatusScripted: 'Tillämpad',
+    aboutStatusResolved: 'Konflikter lösta',
+    aboutStatusSkipped: 'Överhoppad',
+    aboutFlagsFilter: 'Filtrera flaggor',
+    aboutFlagsNote:
+      'Demobyggen avgör varje flagga utan PostHog: namn som börjar med enable är på, namn som börjar med disable är av, med några få dokumenterade undantag.',
+    aboutFlagOn: 'På',
+    aboutFlagOff: 'Av',
+    aboutNoFlags: 'Ingen flagga matchar',
+    voiceStart: 'Starta röstinmatning',
+    voiceStop: 'Stoppa röstinmatning',
+    voiceLoadingLabel: 'Läser in talmodellen',
+    voiceLoading: 'Läser in talmodellen… {{percent}} %',
+    voiceListening: 'Lyssnar…',
+    voiceHearing: 'Jag hör dig…',
+    voiceLocalNote:
+      'Tal känns igen i den här webbläsaren. Inget ljud lämnar sidan.',
+    voiceTranscript: 'Transkription',
+    voiceChooseFolder: 'Välj mapp med modeller…',
+    voiceUnsupported:
+      'Den här webbläsaren kan inte spela in och känna igen tal lokalt.',
+    voiceNoModel:
+      'Talmodellen finns inte på den här enheten än. Välj mappen med modeller.',
+    voiceIncompleteModel:
+      'Mappen med modeller saknar filer från talmodellen. Välj en fullständig mapp.',
+    voiceMicrophoneDenied:
+      'Mikrofonen tilläts inte. Tillåt den i webbläsaren och försök igen.',
+    voiceNoMicrophone: 'Ingen mikrofon hittades.',
+    voiceLoadFailed: 'Talmodellen kunde inte startas.',
+    voiceEngineFailed: 'Röstinmatningen stoppades på grund av ett fel.',
+    voiceLanguage: 'Språk',
+    voiceLanguageAuto: 'Tyska eller engelska',
+    voiceLanguageGerman: 'Tyska',
+    voiceLanguageEnglish: 'Engelska',
+    voiceModel: 'Modell',
+    voiceModelFast: 'Snabb',
+    voiceModelAccurate: 'Noggrann',
+    voiceNarration: 'Läs upp svar',
+    voiceNarrationUnavailable: 'Ingen röst är installerad på den här enheten.',
+    webmcpTitle: 'WebMCP',
+    webmcpAvailable: {
+      one: 'Den här webbläsaren har stöd för WebMCP. {{count}} verktyg är registrerat för AI-agenter.',
+      other:
+        'Den här webbläsaren har stöd för WebMCP. {{count}} verktyg är registrerade för AI-agenter.',
+    },
+    agentChapterMailTitle: 'E-post',
+    agentChapterMailSummary:
+      'Inkorgen sorterad efter vikt, en kundtråd, ett kort svar skrivet och skickat, och tråden under Skickat.',
+    agentMailSceneInbox: 'Inkorgen',
+    agentMailSceneRead: 'Läs kundtråden',
+    agentMailSceneReply: 'Skriv och skicka ett svar',
+    agentMailSceneSent: 'Svaret under Skickat',
+    agentMailIntro:
+      'E-post finns i samma arbetsyta som allt annat, så en kunds förfrågan behöver aldrig kopieras någonstans.',
+    agentMailInbox:
+      'Inkorgen är sorterad efter vikt: kundförfrågningar som behöver svar kommer först, nyhetsbrev och aviseringar väntar längre ned.',
+    agentMailOpen:
+      'Förslaget till {{company}} har ett nytt meddelande. Jag öppnar tråden.',
+    agentMailThread:
+      'Hela samtalet på ett ställe: vårt förslag, frågorna och den senaste förfrågan från inköp.',
+    agentMailReply: 'Jag svarar {{name}} med ett kort svar.',
+    agentMailSend: 'Läs igenom en gång, så går det iväg. Jag skickar svaret.',
+    agentMailSent: 'Skickat. Tråden är klar och har lämnat inkorgen.',
+    agentMailDone:
+      'Under Skickat är tråden komplett med svaret. Inget kopierades och ingen bilaga skickades runt.',
+    agentMailRecapSent: 'Svar skickat till {{name}} · {{subject}}',
+    agentChapterChannelsTitle: 'Kanaler',
+    agentChapterChannelsSummary:
+      'Säljkanalen: läs en öppen fråga, svara på den, reagera med tummen upp och svara i en tråd.',
+    agentChannelsSceneOpen: 'Hitta säljkanalen',
+    agentChannelsSceneRead: 'Läs den öppna frågan',
+    agentChannelsScenePost: 'Skriv ett meddelande',
+    agentChannelsSceneReact: 'Reagera på ett meddelande',
+    agentChannelsSceneThread: 'Svara i en tråd',
+    agentChannelsIntro:
+      'Kanaler ersätter den interna mejlpingisen. Allt om ett ämne finns på ett ställe som hela teamet kan läsa.',
+    agentChannelsList:
+      'I kanalen ”{{channel}}” samordnar sälj och customer success. Jag öppnar den.',
+    agentChannelsQuestion:
+      'En kollega väntar på ett beslut här. Eftersom det står i kanalen behöver ingen fråga två gånger.',
+    agentChannelsPost: 'Jag ger beslutet i två meningar, i samma kanal.',
+    agentChannelsSend:
+      'Enter skickar meddelandet, precis som i vilken chatt som helst.',
+    agentChannelsPosted:
+      'Svaret syns för alla som är med i kanalen, nu och senare.',
+    agentChannelsRecapPosted: 'Meddelande skrivet i #{{channel}}',
+    agentChannelsReact:
+      'För en kort bekräftelse räcker en reaktion. Jag pekar på frågan.',
+    agentChannelsReacted:
+      'Ett klick i stället för ett eget meddelande håller kanalen lugn.',
+    agentChannelsRecapReacted: 'Reagerade med tummen upp',
+    agentChannelsThread:
+      'Detaljer som bara rör ett fåtal hör hemma i en tråd. Jag öppnar den om demomötet.',
+    agentChannelsThreadReply: 'Mitt svar hamnar i tråden, inte i huvudkanalen.',
+    agentChannelsThreadDone:
+      'Tråden håller ihop diskussionen om mötet, och kanalen förblir överskådlig.',
+    agentChannelsRecapThread: 'Svarade i tråden',
+    agentChapterCalendarTitle: 'Kalender',
+    agentChapterCalendarSummary:
+      'Ett möte med en kundkontakt nästa vecka: skapa händelsen med en gäst och hitta den i veckan.',
+    agentCalendarSceneOpen: 'Veckan i korthet',
+    agentCalendarSceneCreate: 'Skapa händelsen',
+    agentCalendarSceneShow: 'Hitta den i veckan',
+    agentCalendarIntro:
+      'Kalendern finns bredvid e-post och uppgifter. Ett kundmöte skapas på samma ställe där offerten finns.',
+    agentCalendarWeek:
+      'Det här är den aktuella veckan. Det som saknas för nästa vecka är mötet om offerten.',
+    agentCalendarNew: 'Jag skapar en ny händelse.',
+    agentCalendarTitle:
+      'Titeln nämner kunden och anledningen, så att alla i teamet kan placera den direkt.',
+    agentCalendarWhen:
+      '{{day}}, från {{time}}: jag väljer dag och tider som du skulle göra i händelseformuläret.',
+    agentCalendarGuest:
+      '{{name}} bjuds in via mejl och ser mötet i sin egen kalender. Adressen kommer från kundens senaste mejl.',
+    agentCalendarCreate: 'Ett klick på Skapa händelse skickar inbjudan.',
+    agentCalendarCreated: 'Händelsen är sparad och inbjudan är på väg.',
+    agentCalendarShow:
+      'För att kontrollera går jag till nästa vecka. Händelsen finns i rutnätet.',
+    agentCalendarDone:
+      'Inget behövde kopieras till ett annat verktyg: mötet, gästen och kundtråden hänger ihop.',
+    agentCalendarRecap: 'Händelse skapad · {{title}} · {{day}}',
+    agentReplayRecap:
+      'Från en tidigare körning, inte skapad två gånger · {{item}}',
+    agentCalendarAgain:
+      'Det här mötet finns redan i kalendern på {{day}}, från en tidigare körning. Jag skapar det inte två gånger.',
+    agentChannelsPostAgain:
+      'Mitt svar finns redan i kanalen från en tidigare körning. Jag skriver det inte två gånger.',
+    agentChannelsReactAgain:
+      'Min tumme upp finns redan på meddelandet från en tidigare körning. Samma knapp skulle ta bort den, så jag låter den vara.',
+    agentChannelsThreadAgain:
+      'Den här tråden har redan mitt svar från en tidigare körning. Jag låter det vara så.',
+    agentRoutinesAgain:
+      '”{{name}}” finns redan från en tidigare körning. Jag skapar ingen till: jag öppnar den och kör den igen.',
+    agentTeamShareAgain:
+      '#{{channel}} fick redan det här dokumentet i en tidigare körning: här är meddelandet med länken. Jag delar inget två gånger.',
+    agentDocsWriteAgain:
+      'Den här raden finns redan i dokumentet från en tidigare körning. Jag skriver den inte två gånger.',
+    agentDocsCommentAgain:
+      'Min kommentar finns redan i diskussionen från en tidigare körning. Jag skickar den inte två gånger.',
+    agentMailReplyAgain:
+      '{{name}} har redan mitt svar från en tidigare körning. Jag skickar det inte två gånger.',
+    agentHomeCreateAgain:
+      'Den här uppgiften finns redan i listan från en tidigare körning. Jag skapar den inte två gånger.',
+    agentCrmNoteAgain:
+      'Min anteckning finns redan hos kunden från en tidigare körning. Jag skriver den inte två gånger.',
+    agentAgentsAskAgain:
+      'Assistenten har redan besvarat den här begäran om {{customer}} i en tidigare körning. Jag frågar inte två gånger: här är svaret.',
+    fintaroBookAgain:
+      '”{{title}}” finns redan i kalendern från en tidigare körning. Jag bokar det inte två gånger.',
+    fintaroOfferAgain:
+      '{{company}} har redan min offert från en tidigare körning. Jag skickar den inte två gånger.',
+    agentChapterAiTitle: 'AI-assistent',
+    agentChapterAiSummary:
+      'Fråga assistenten om protokollet från jour fixe och se sammanfattningen strömma in.',
+    agentAiSceneOpen: 'Öppna protokollet',
+    agentAiSceneAsk: 'Fråga assistenten',
+    agentAiSceneAnswer: 'Det strömmade svaret',
+    agentAiIntro:
+      'Assistenten känner till dina dokument, din e-post och dina möten. I stället för att läsa protokollet själv låter jag den nämna huvudpunkterna.',
+    agentAiOpen: 'Jag öppnar ”{{name}}”.',
+    agentAiAsk:
+      'Knappen Fråga i dokumentets sidhuvud startar ett samtal. Dokumentet bifogas direkt som källa.',
+    agentAiPrompt: 'Min fråga: en sammanfattning i tre meningar.',
+    agentAiSend: 'Jag skickar frågan.',
+    agentAiStreaming:
+      'Svaret kommer ord för ord. Assistenten läser dokumentet, visar vad den läste och nämner sin källa i slutet.',
+    agentAiDone:
+      'Öppna punkter och ansvariga listas direkt nedanför, så uppföljningen av mötet tar knappt någon tid.',
+    agentAiRecap: 'Sammanfattning skapad · {{name}}',
+    agentCommandReplyMail: 'Svara på ett kundmejl',
+    agentExampleReplyMail: 'Svara på mejlet från Donautal',
+    agentParamReplyCompany: 'Vilken kund skrev?',
+    agentParamReplyText: 'Vad ska svaret säga?',
+    agentReplyReplyMail:
+      'Jag öppnar mejlet från {{company}}, skriver ett kort svar och skickar det.',
+    agentSayReplyMailRead:
+      'Det här är den senaste tråden från {{company}}. Jag svarar direkt här.',
+    agentSayReplyMailDone:
+      'Svaret till {{name}} är skickat och tråden finns under Skickat.',
+    agentCommandPostChannel: 'Skriv i en kanal',
+    agentExamplePostChannel: 'Skriv i säljkanalen: offerten är skickad',
+    agentParamPostChannel: 'Vilken kanal?',
+    agentParamPostText: 'Vad ska meddelandet säga?',
+    agentReplyPostChannel: 'Jag skriver ”{{text}}” i #{{channel}}.',
+    agentSayPostChannel:
+      'Meddelandet finns i #{{channel}}, synligt för alla i kanalen.',
+    agentCommandCreateEvent: 'Skapa en händelse',
+    agentExampleCreateEvent: 'Skapa en händelse med Donautal nästa vecka',
+    agentParamEventGuest: 'Vilken kund ska bjudas in?',
+    agentParamEventDate: 'Vilken dag?',
+    agentParamEventTitle: 'Vad heter händelsen?',
+    agentReplyCreateEvent:
+      'Jag skapar händelsen på {{day}} kl. 10:00 och visar den i kalendern.',
+    agentSayCreateEvent:
+      'Händelsen på {{day}} är skapad och inbjudan är skickad.',
+    agentCommandAskAi: 'Fråga AI-assistenten',
+    agentExampleAskAi: 'Be AI:n sammanfatta protokollet från jour fixe',
+    agentParamAiDocument: 'Om vilket dokument?',
+    agentParamAiQuestion: 'Vad ska assistenten svara på?',
+    agentReplyAskAi: 'Jag öppnar ”{{name}}” och frågar assistenten om det.',
+    agentSayAskAi: 'Det är assistentens svar, med källan nämnd i slutet.',
+    webmcpUnavailable: {
+      one: 'Den här webbläsaren har inte WebMCP än. {{count}} verktyg körs ändå i verktygsinspektören.',
+      other:
+        'Den här webbläsaren har inte WebMCP än. {{count}} verktyg körs ändå i verktygsinspektören.',
+    },
+    webmcpSomeRefused: {
+      one: 'Webbläsaren avvisade {{count}} verktyg.',
+      other: 'Webbläsaren avvisade {{count}} verktyg.',
+    },
+    webmcpOpenInspector: 'Verktygsinspektör',
+    webmcpOpenInspectorDescription:
+      'Se vad AI-agenter kan göra här och kör ett verktyg själv',
+    webmcpInspectorTitle: 'WebMCP-verktyg',
+    webmcpInspectorDescription:
+      'Det som den här sidan erbjuder AI-agenter i webbläsaren: verktyg som läser arbetsytan och verktyg som liveagenten utför på skärmen. Kör ett för att se vad en agent får tillbaka.',
+    webmcpTabTools: 'Verktyg',
+    webmcpTabCalls: 'Anrop',
+    webmcpTabHowTo: 'Slå på i Chrome',
+    webmcpKindRead: 'Läser',
+    webmcpKindAction: 'Agerar',
+    webmcpConfirms: 'Frågar först',
+    webmcpSchema: 'Indataschema',
+    webmcpArguments: 'Argument (JSON)',
+    webmcpInvalidJson:
+      'Argumenten måste vara ett JSON-objekt, t.ex. {"query": "Donautal"}.',
+    webmcpRun: 'Kör verktyg',
+    webmcpRunning: 'Körs…',
+    webmcpResult: 'Resultat',
+    webmcpResultFailed: 'Resultat (inte utfört)',
+    webmcpNoCalls: 'Inget verktyg har anropats än.',
+    webmcpCallFromAgent: 'Webbläsaragent',
+    webmcpCallFromInspector: 'Inspektör',
+    webmcpStatusRunning: 'Körs',
+    webmcpStatusDone: 'Klart',
+    webmcpStatusFailed: 'Inte utfört',
+    webmcpHowToIntro:
+      'WebMCP är en föreslagen webbstandard: en sida erbjuder verktyg, och en AI-agent i webbläsaren anropar dem i stället för att gissa sig fram över skärmen. Chrome har det från version 149 och Edge från version 150, i en origin trial och bakom en flagga. Firefox och Safari har det inte än.',
+    webmcpHowToStep1: 'Öppna chrome://flags/#enable-webmcp-testing i Chrome.',
+    webmcpHowToStep2: 'Ställ flaggan på Enabled och starta om Chrome.',
+    webmcpHowToStep3:
+      'Ladda om den här sidan. Demoinställningarna visar sedan hur många verktyg som är registrerade.',
+    webmcpHowToStep4:
+      'Öppna DevTools, sedan Application och sedan WebMCP för att se verktygen och köra ett, eller låt en agent i webbläsaren använda dem.',
+    webmcpHowToNote:
+      'Verktygen läser och ändrar bara demodata i den här webbläsaren. Ingenting lämnar sidan.',
+    webmcpConfirmTitle: 'Vill du tillåta AI-agenten att göra detta?',
+    webmcpConfirmBody: 'En AI-agent bad den här sidan att: {{action}}',
+    webmcpConfirmDemoNote: 'Bara demodata: ingenting skickas på riktigt.',
+    webmcpConfirmAllow: 'Tillåt',
+    webmcpConfirmDecline: 'Avböj',
+    fintaroRole: 'AI-praktikant',
+    fintaroAiLabel: 'AI',
+    fintaroPanelDescription:
+      '{{name}} är en AI-praktikant under upplärning. Säg vad den ska visa eller göra, eller visa den en uppgift en gång nedan, så upprepar den uppgiften med sin egen markör. Allt körs offline i den här webbläsaren.',
+    fintaroCursorTag: '{{name}} · AI',
+    fintaroPhraseGreeting:
+      'Hej, jag är {{name}}, en AI-praktikant. Visa mig en uppgift en gång, så upprepar jag den. Jag arbetar bara med demodata i den här webbläsaren.',
+    fintaroPhraseLearning:
+      'Jag tittar. Visa mig uppgiften en gång, steg för steg.',
+    fintaroPhraseMyTurn:
+      'Nu är det min tur: jag upprepar det jag har lärt mig.',
+    fintaroPhraseLearned: 'Inlärt. {{name}} kan nu upprepa den här uppgiften.',
+    fintaroPhraseDone:
+      'Klart. Kontrollera gärna mitt arbete: jag är en AI och lär mig fortfarande.',
+    fintaroPhraseStuck:
+      'Jag har fastnat på det här steget. Visa mig det en gång till.',
+    fintaroTrainTitle: 'Träna {{name}}',
+    fintaroTrainDescription:
+      'Visa en uppgift en gång i appen. {{name}} följer dina klick och det du skriver, och upprepar sedan uppgiften med sin egen markör. Lektionen stannar i den här webbläsaren.',
+    fintaroTrainNameLabel: 'Vad lär du den?',
+    fintaroTrainNamePlaceholder: 'Till exempel: skriv en offert',
+    fintaroTrainStart: 'Börja visa',
+    fintaroTrainDefaultName: 'Uppgift {{number}}',
+    fintaroTrainLessons: 'Det här har {{name}} lärt sig',
+    fintaroTrainNone:
+      'Inget än. Börja med en kort uppgift på tre till sex steg.',
+    fintaroTrainSteps: {
+      one: '{{count}} steg',
+      other: '{{count}} steg',
+    },
+    fintaroTrainReplay: 'Upprepa',
+    fintaroTrainReplayLabel: 'Låt {{name}} upprepa ”{{lesson}}”',
+    fintaroTrainForget: 'Glöm',
+    fintaroTrainForgetLabel: 'Låt {{name}} glömma ”{{lesson}}”',
+    fintaroTrainSkipped: {
+      one: '{{count}} åtgärd kunde inte läras in och hoppades över.',
+      other: '{{count}} åtgärder kunde inte läras in och hoppades över.',
+    },
+    fintaroRecorderLabel: '{{name}} tittar',
+    fintaroRecorderSteps: {
+      one: '{{count}} steg sett',
+      other: '{{count}} steg sedda',
+    },
+    fintaroRecorderDone: 'Klar',
+    fintaroRecorderCancel: 'Avbryt',
+    fintaroReplayTitle: 'Upprepar: {{lesson}}',
+    fintaroReplayIntro: 'Jag upprepar ”{{lesson}}” som du visade mig.',
+    fintaroReplayClick: 'Jag klickar på ”{{name}}”.',
+    fintaroReplayType: 'Jag skriver: {{text}}',
+    fintaroReplayPress: 'Jag trycker på {{key}}.',
+    fintaroReplayGo: 'Jag går tillbaka dit vi började.',
+    fintaroReplayDone: {
+      one: '{{count}} steg upprepat.',
+      other: '{{count}} steg upprepade.',
+    },
+    fintaroChapterOfferTitle: 'Fintaro lär sig: skriva en offert',
+    fintaroChapterOfferSummary:
+      'En AI-praktikant tittar på en offert som du har skrivit och skriver nästa utifrån förberedda byggstenar.',
+    fintaroOfferSceneMeet: 'Möt AI-praktikanten',
+    fintaroOfferSceneShow: 'Ditt exempel',
+    fintaroOfferSceneWrite: 'Fintaro skriver offerten',
+    fintaroOfferSceneCheck: 'Kontrollera resultatet',
+    fintaroOfferMeet:
+      'Tänk dig en lärling: du visar en uppgift en gång, {{name}} upprepar den, du kontrollerar den. Vi börjar med offerter.',
+    fintaroOfferShow:
+      'Så här skrev du offerten till {{company}}: en hälsning, posterna med priset och villkoren.',
+    fintaroOfferShown: 'Jag har tittat på uppbyggnaden och kommer ihåg den.',
+    fintaroOfferWrite: 'Nästa offert går till {{company}}.',
+    fintaroOfferBlocks:
+      'Jag använder förberedda byggstenar och priset från pipelinen. En lokal AI-modell skulle, om du läser in en, kunna formulera den friare.',
+    fintaroOfferSend:
+      'Jag skickar den nu. Formuleringen kan du fortfarande ändra nästa gång.',
+    fintaroOfferGreeting: 'Hej {{name}},',
+    fintaroOfferBody:
+      'tack för din tid. Som överenskommet, vår offert till {{company}}: årspaket för planering av fältservice och underhåll, 70 användare i Business-abonnemanget, {{price}} netto per år.',
+    fintaroOfferTerms:
+      'Löptid 36 månader, giltig till 18 december 2026. Vi går gärna igenom offerten med dig i ett samtal.',
+    fintaroOfferRecap: 'Offert skickad · {{company}} · {{price}} per år',
+    fintaroOfferChecked: 'Offerten finns i tråden och under Skickat.',
+    fintaroChapterMailTitle: 'Fintaro lär sig: sortera inkorgen',
+    fintaroChapterMailSummary:
+      'Du lägger undan ett rutinmejl, AI-praktikanten upprepar det och lämnar kundmejl åt dig.',
+    fintaroMailSceneMeet: 'Inkorgen',
+    fintaroMailSceneShow: 'Ditt exempel',
+    fintaroMailSceneRepeat: 'Fintaro sorterar',
+    fintaroMailSceneCheck: 'Kontrollera resultatet',
+    fintaroMailMeet:
+      '{{name}} lär sig hålla ordning i din inkorg. Först en titt på inkorgen.',
+    fintaroMailSignal:
+      '”{{tab}}” visar mejl från personer som väntar på svar. Däremellan finns aviseringar som ingen behöver svara på.',
+    fintaroMailShow:
+      'Du lägger undan rutinmejl. Det här är ”{{subject}}”: det kräver inget svar, så du markerar det som klart.',
+    fintaroMailShown:
+      'Markerat som klart. Jag noterade vilken sorts mejl det var.',
+    fintaroMailRepeat:
+      'Samma sorts mejl: ”{{subject}}”. Jag markerar det som klart. Kundmejl lämnas orörda.',
+    fintaroMailRecap: {
+      one: '{{count}} rutinmejl undanlagt',
+      other: '{{count}} rutinmejl undanlagda',
+    },
+    fintaroMailChecked: 'Rutinmejlen är ur vägen, kundmejlen väntar på dig.',
+    fintaroMailTidy:
+      'Det finns inga fler rutinmejl att sortera. Inkorgen är i ordning.',
+    fintaroChapterBookTitle: 'Fintaro lär sig: boka ett möte',
+    fintaroChapterBookSummary:
+      'AI-praktikanten läser vilket möte en kund ber om och bokar det i kalendern.',
+    fintaroBookSceneRead: 'Läs förfrågan',
+    fintaroBookSceneBook: 'Fintaro bokar',
+    fintaroBookSceneCheck: 'Kontrollera resultatet',
+    fintaroBookMeet:
+      '{{name}} lär sig boka möten. Först läser den vad kunden ber om.',
+    fintaroBookRead:
+      '{{company}} vill ha en presentation. Jag noterar det och bokar det i kalendern.',
+    fintaroBookDo:
+      'Jag skapar händelsen ”{{title}}” med kalenderns egen dialog.',
+    fintaroBookDetails:
+      'Kalendern fyller i resten. Du kan fortfarande flytta tiden senare.',
+    fintaroBookRecap: 'Möte bokat · {{title}}',
+    fintaroBookChecked: 'Mötet finns i kalendern.',
+    fintaroCommandIntroduce: 'Presentera AI-praktikanten',
+    fintaroCommandTrain: 'Förklara hur man tränar AI-praktikanten',
+    fintaroCommandReplay: 'Upprepa en inlärd uppgift',
+    fintaroCommandOffer: 'Låt AI-praktikanten skriva en offert',
+    fintaroCommandInbox: 'Låt AI-praktikanten sortera inkorgen',
+    fintaroCommandBooking: 'Låt AI-praktikanten boka ett möte',
+    fintaroExampleIntroduce: 'Vem är du?',
+    fintaroExampleTrain: 'Hur tränar jag Fintaro?',
+    fintaroExampleReplay: 'Fintaro, upprepa det jag visade dig',
+    fintaroExampleOffer: 'Fintaro, skriv en offert',
+    fintaroExampleInbox: 'Fintaro, sortera min inkorg',
+    fintaroExampleBooking: 'Fintaro, boka ett möte',
+    fintaroParamLesson: 'Inlärd uppgift',
+    fintaroReplyIntroduce: 'Jag är en AI-praktikant. Så här arbetar jag.',
+    fintaroReplyTrain:
+      'Öppna panelen Liveagent och starta ”Träna {{name}}” där: visa en uppgift en gång, så upprepar jag den.',
+    fintaroReplyReplay: 'Jag upprepar ”{{lesson}}”.',
+    fintaroReplyNoLesson:
+      '{{name}} har inte lärt sig någon uppgift än. Starta ”Träna {{name}}” i panelen Liveagent och visa en.',
+    fintaroReplyChapter: 'Gärna: {{chapter}}.',
+    agentChapterKeysTitle: 'Kortkommandon',
+    agentChapterKeysSummary:
+      'Appens viktigaste kortkommandon, tryckta ett i taget: hitta och skapa, ta dig runt, ordna vyn.',
+    agentKeysSceneFind: 'Hitta och skapa',
+    agentKeysSceneNavigate: 'Ta dig runt',
+    agentKeysSceneView: 'Ordna vyn',
+    agentKeysIntro:
+      'Det här är appens egna kortkommandon. Jag trycker på vart och ett på riktigt, så att du ser vad det gör.',
+    agentKeysIntroTouch:
+      'En telefon har inget tangentbord, så jag visar bara tangenterna. På en dator fungerar de så här.',
+    agentKeysNavigate:
+      'Tryck på G och sedan en bokstav, så hoppar du till en del av appen.',
+    agentKeysView:
+      'Några till för själva vyn: navigeringen, listan över kortkommandon, inställningarna och en extra panel.',
+    agentKeysRecap: {
+      one: '{{count}} kortkommando visat',
+      other: '{{count}} kortkommandon visade',
+    },
+    agentKeysDone:
+      'Det var listan. Säg ”Öva kortkommandon”, så är det din tur.',
+    agentKeysDoneTouch:
+      'Att öva kräver ett tangentbord: prova dem på en dator.',
+    keysAgentKeysLabel: 'Kortkommando',
+    keysThen: 'sedan',
+    keysShowCommandMenu:
+      'Kommandomenyn hittar allt och kör vilket kommando som helst från ett ställe.',
+    keysShowSearch: 'Det här öppnar sökningen i hela arbetsytan.',
+    keysShowCreate:
+      'Det här öppnar menyn för att skapa något nytt: en uppgift, ett dokument, ett mejl.',
+    keysShowGoHome: 'Och tillbaka till Hem.',
+    keysShowGoTasks: 'Direkt till Uppgifter.',
+    keysShowGoMail: 'Direkt till E-post.',
+    keysShowGoCalendar: 'Direkt till Kalender.',
+    keysShowGoChannels: 'Direkt till Kanaler.',
+    keysShowGoFiles: 'Direkt till Filer.',
+    keysShowToggleNavigation:
+      'Det här döljer navigeringen, så att innehållet får mer plats.',
+    keysShowToggleNavigationBack:
+      'Samma kortkommando tar tillbaka navigeringen.',
+    keysShowShortcuts: 'Listan över alla kortkommandon är en tangent bort.',
+    keysShowSettings: 'Det här öppnar inställningarna.',
+    keysShowNewPane:
+      'Det här delar vyn: en extra panel öppnas bredvid den första.',
+    keysShowClosePane: 'Och det här stänger den extra panelen igen.',
+    keysPromptCommandMenu: 'Öppna kommandomenyn',
+    keysPromptSearch: 'Öppna sökningen',
+    keysPromptCreate: 'Skapa något nytt',
+    keysPromptGoHome: 'Gå till Hem',
+    keysPromptGoTasks: 'Gå till Uppgifter',
+    keysPromptGoMail: 'Gå till E-post',
+    keysPromptGoCalendar: 'Gå till Kalender',
+    keysPromptGoChannels: 'Gå till Kanaler',
+    keysPromptGoFiles: 'Gå till Filer',
+    keysPromptToggleNavigation: 'Dölj navigeringen',
+    keysPromptShortcuts: 'Visa listan över kortkommandon',
+    keysPromptSettings: 'Öppna inställningarna',
+    keysPromptNewPane: 'Öppna en extra panel',
+    keysPromptClosePane: 'Stäng den extra panelen',
+    keysPracticeLabel: 'Tangentbordsövning',
+    keysPracticeYourTurn: 'Din tur',
+    keysPracticeProgress: '{{done}}/{{total}}',
+    keysPracticeRight: 'Rätt!',
+    keysPracticeWrong: 'Inte riktigt. Tryckt:',
+    keysPracticeWaitingNext: 'Och nästa tangent …',
+    keysPracticeHintIs: 'Kortkommandot:',
+    keysPracticeHint: 'Tips',
+    keysPracticeSkip: 'Hoppa över',
+    keysPracticeStop: 'Stoppa',
+    keysPracticeSummaryTitle: 'Klart',
+    keysPracticeSummary:
+      '{{correct}} av {{total}} rätt, {{firstTry}} på första försöket.',
+    keysPracticeSummarySkipped: {
+      one: '{{count}} överhoppat',
+      other: '{{count}} överhoppade',
+    },
+    keysPracticeSummaryRetry: 'Värda att prova igen:',
+    keysPracticeAgain: 'Öva igen',
+    keysPracticeClose: 'Stäng',
+    keysPanelTitle: 'Kortkommandon',
+    keysPanelDescription:
+      'Se agenten trycka på appens viktigaste kortkommandon, eller prova dem själv. Inget spåras eller skickas; dina framsteg stannar i den här webbläsaren.',
+    keysPanelShow: 'Visa kortkommandon',
+    keysPanelShowHint: 'Agenten trycker på vart och ett och visar resultatet.',
+    keysPanelShowTouchHint:
+      'Agenten visar tangenterna och berättar vad de gör.',
+    keysPanelPractice: 'Öva kortkommandon',
+    keysPanelPracticeHint:
+      'Agenten nämner ett kortkommando, du trycker på det.',
+    keysPanelPracticeTouchHint:
+      'Kräver ett tangentbord: öppna demon på en dator.',
+    keysPanelKnown: {
+      one: '{{count}} av {{total}} kortkommandon kända',
+      other: '{{count}} av {{total}} kortkommandon kända',
+    },
+    keysPanelForget: 'Glöm framsteg',
+    agentCommandShowShortcuts: 'Visa kortkommandon',
+    agentExampleShortcuts: 'Visa kortkommandona',
+    agentReplyShortcuts: 'Jag trycker på de viktigaste kortkommandona åt dig.',
+    agentReplyShortcutsTouch:
+      'Jag visar de viktigaste kortkommandona. En telefon har inget tangentbord, så jag visar bara tangenterna.',
+    agentCommandPracticeShortcuts: 'Öva kortkommandon',
+    agentExamplePractice: 'Öva kortkommandon',
+    agentReplyPractice:
+      'Din tur: jag nämner ett kortkommando, du trycker på det.',
+    agentSayPractice:
+      'Tryck på kortkommandot som jag nämner. Fältet har ett tips och Hoppa över om du behöver dem.',
+    agentReplyPracticeTouch:
+      'Att öva kräver ett tangentbord. På en telefon kan jag bara visa kortkommandona.',
+    agentReplyPracticeEmpty:
+      'Appen erbjuder inget av de här kortkommandona på den här sidan just nu.',
+  },
+  demoAgentCommands: {
+    showAreaHints: 'visa|öppna|gå till|navigera',
+    createTaskVerbs: 'skapa*|lägg till|ny|nytt|nya|gör',
+    createTaskNouns: 'uppgift*|att göra',
+    titleCues: 'kallad|kallas|med titeln|med namnet',
+    switchLanguageTopic: 'språk',
+    switchBrandTopic: 'varumärke*|design|utseende',
+    startChapterTopic: 'tur*|rundtur*|kapitel*|autopilot',
+    startChapterHints: 'starta*|visa|kör|spela upp',
+    openDocumentVerbs: 'öppna|visa',
+    openDocumentNouns: 'dokument*|fil*',
+    moveDealNouns: 'affär*|deal*',
+    moveDealVerbs: 'flytta*|sätt|lägg',
+    moveDealHints: 'steg*|fas*|pipeline*',
+    searchVerbs: 'sök*|hitta*|leta efter',
+    searchCues: 'efter|sök|hitta',
+    switchThemeTopic: 'läge|tema|utseende|mörk*|ljus*',
+    fintaroAddressee: 'fintaro|praktikant*|ai praktikant*',
+    fintaroIntroduce: 'vem är du|presentera dig|vad är du',
+    fintaroTrain: 'träna*|lär*',
+    fintaroReplay: 'upprepa*|igen',
+    fintaroOffer: 'offert*',
+    fintaroInbox: 'inkorg*|städa|sortera*',
+    fintaroBooking: 'möte*|boka*|kalender*',
+    replyMailVerbs: 'svara*|besvara*',
+    replyMailNouns: 'mejl*|mail*|e post*',
+    replyMailHints: 'från|kund*',
+    textCues: 'med texten|text',
+    postChannelVerbs: 'skriv*|skicka*|posta*|meddela*',
+    postChannelNouns: 'kanal*',
+    postChannelHints: 'i|till',
+    createEventVerbs: 'skapa*|lägg till|ny|nytt|planera*|boka*|sätt upp',
+    createEventNouns: 'händelse*|möte*|möten*|avtalad tid',
+    createEventHints: 'kalender*|bjud*|inbjud*|gäst*',
+    askAiVerbs: 'fråga*|sammanfatta*|be|låt',
+    askAiNouns: 'ai|assistent*|kira|protokoll*',
+    askAiHints: 'dokument*|sammanfatta*',
+    askAiCues: 'fråga',
+    agentRequestNouns: 'agent*|säljassistent*',
+    agentRequestVerbs: 'begäran*|förfrågan*',
+    agentRequestHints: 'starta*|skicka*',
+    agentRequestCues: 'begäran',
+    createRoutineVerbs: 'skapa*|lägg till|ny|nya|sätt upp|gör',
+    createRoutineNouns: 'rutin*|automatisering*',
+    createRoutineHints: 'mall*',
+    shareVerbs: 'dela',
+    shareHints: 'dokument*|kanal*',
+    addRowVerbs: 'lägg till|skapa*|ny|nya|infoga*',
+    addRowNouns: 'rad|rader|raden',
+    addRowHints: 'databas*',
+    addRowCues: 'kallad|namn',
+    notificationsTopic: 'avisering*|vad är nytt',
+    notificationsHints: 'visa|oläst*|missat',
+    shortcutsTopic: 'kortkommando*|tangentbord*|tangenter',
+    shortcutsHints: 'visa|förklara*',
+    practiceWish: 'lär*|öva*|träna*|quiz*|min tur|själv',
+  },
+  demoSettings: {
+    title: 'Anpassa demon',
+    subtitle: 'Välj vad den här demon visar.',
+    hiddenCount: {
+      one: '{{count}} del dold',
+      other: '{{count}} delar dolda',
+    },
+    nothingHidden: 'Allt visas, som i den ursprungliga appen',
+    preset: 'Förinställning',
+    presetOwn: 'Eget val',
+    parts: 'Enskilda delar',
+    search: 'Sök delar',
+    searchEmpty: 'Ingen del matchar ”{{query}}”.',
+    reset: 'Återställ till original',
+    copyLink: 'Kopiera länk',
+    copyLinkHint: 'Öppnar demon med det här valet, utan demoinställningarna',
+    linkCopied: 'Länk kopierad',
+    linkCopyFailed: 'Länken kunde inte kopieras',
+    needsReload: 'Laddar om sidan',
+    reloading: 'Laddar om för att tillämpa ändringen…',
+    savePreset: 'Spara som förinställning',
+    renamePreset: 'Byt namn på förinställning',
+    deletePreset: 'Ta bort förinställning',
+    presetName: 'Förinställningens namn',
+    save: 'Spara',
+    cancel: 'Avbryt',
+    groupStart: 'Startsida',
+    groupNavigation: 'Navigering',
+    groupAi: 'AI',
+    groupIntegrations: 'Integrationer',
+    groupDemo: 'Demoverktyg',
+    presetOriginal: 'Allt (original)',
+    presetOriginalHint: 'Appen som den är, inget dolt.',
+    presetSales: 'Försäljning',
+    presetSalesHint:
+      'CRM, e-post, kalender och bokning; inga utvecklarområden.',
+    presetCommunication: 'Kommunikation',
+    presetCommunicationHint: 'E-post, chatt och kalender.',
+    presetMinimal: 'Minimal',
+    presetMinimalHint:
+      'Hela appen utan kopplingar, guider, onboarding och uppgraderingstips.',
+    connectTools: 'Kortet Anslut dina verktyg',
+    connectToolsHint: 'Kortet på startsidan som leder till integrationerna.',
+    inviteTeam: 'Bjud in team',
+    inviteTeamHint:
+      'Inbjudan på startsidans kort och kommandot för att skicka inbjudningar.',
+    tutorialVideos: 'Guidevideor',
+    tutorialVideosHint: 'Posten ”Se guiden” överst i varje lista.',
+    viewTours: 'Funktionsturer',
+    viewToursHint: '”Tur genom den här vyn” i hjälpmenyn och turen i varje vy.',
+    setupPrompts: 'Konfigurationsförslag',
+    setupPromptsHint:
+      'Kort som ber dig ansluta kalendrar eller repositories eller föreslår rutiner.',
+    downloadApp: 'Ladda ned appen',
+    downloadAppHint:
+      'Nedladdningsknappen i sidofältet och sidan Nedladdningar i Inställningar.',
+    billing: 'Fakturering och uppgraderingar',
+    billingHint:
+      'Fakturering och Användning i Inställningar och uppgraderingsdialogen.',
+    mail: 'E-post',
+    mailHint: 'Inkorgen, att skriva mejl och e-postinställningarna.',
+    calendar: 'Kalender',
+    calendarHint: 'Kalendern och dess inställningar.',
+    tasks: 'Uppgifter',
+    tasksHint: 'Uppgifter, projekt och tidrapportering.',
+    drive: 'Drive',
+    driveHint: 'Dokument, mappar och att skapa nya filer.',
+    databases: 'Databaser',
+    databasesHint: 'Att skapa och öppna databaser.',
+    channels: 'Chatt och kanaler',
+    channelsHint: 'Kanaler och direktmeddelanden.',
+    crm: 'CRM',
+    crmHint: 'Kunder, säljpipelinen och CRM-inställningarna.',
+    agents: 'Agenter',
+    agentsHint: 'Agentområdet, att skapa agenter och deras inställningar.',
+    routines: 'Rutiner',
+    routinesHint: 'Rutiner, förslag på dem och att skapa en.',
+    notifications: 'Aviseringar',
+    notificationsHint: 'Aviseringsområdet i navigeringen.',
+    scheduling: 'Schemaläggning',
+    schedulingHint: 'Bokningslänkar och deras sidor.',
+    calls: 'Samtal',
+    callsHint: 'Samtalsområdet och att starta ett samtal.',
+    forYou: 'För dig och prioriteringar',
+    forYouHint: 'Sidan För dig och prioriteringarna på startsidan.',
+    contracts: 'Avtal',
+    contractsHint: 'Avtalsområdet.',
+    passwords: 'Lösenord',
+    passwordsHint: 'Lösenordsvalvet.',
+    reviews: 'Kodgranskningar',
+    reviewsHint: 'Granskning av pull requests, för mjukvaruteam.',
+    activity: 'Aktivitet',
+    activityHint: 'Aktivitetsflödet.',
+    external: 'Externa chattar',
+    externalHint: 'Anslutna meddelandetjänster.',
+    favorites: 'Favoriter',
+    favoritesHint: 'Favoriterna i sidofältet.',
+    recents: 'Senaste',
+    recentsHint: 'De senast använda objekten i sidofältet.',
+    homeComposer: 'Assistent på startsidan',
+    homeComposerHint: 'Inmatningsfältet för AI-assistenten på startsidan.',
+    modelPicker: 'Modell- och agentväljare',
+    modelPickerHint:
+      'Val av AI-modell och agent i assistentens inmatningsfält.',
+    voiceInput: 'Röstinmatning',
+    voiceInputHint: 'Mikrofonen i assistentens inmatningsfält.',
+    aiEntries: 'AI-knappar',
+    aiEntriesHint: 'Knapparna ”Chatt” som frågar assistenten om ett objekt.',
+    integrationsSettings: 'Integrationer i Inställningar',
+    integrationsSettingsHint: 'Kopplingar och anslutna appar i Inställningar.',
+    importCards: 'Importkort',
+    importCardsHint:
+      'Kort som erbjuder import från andra verktyg, och pågående importer.',
+    demoAgent: 'Liveagent',
+    demoAgentHint:
+      'AI-agenten som visar appen, och dess verktyg för andra AI-agenter.',
+    demoStudio: 'Branding Studio',
+    demoStudioHint: 'Branding Studio och ingångarna till den.',
+    demoBookingSimulator: 'Simulator för bokningssidor',
+    demoBookingSimulatorHint: 'Simulatorn för bokningssidor.',
+    demoWebmcp: 'WebMCP',
+    demoWebmcpHint: 'Arbetsytan som verktyg för AI-agenter i webbläsaren.',
+    demoStartDialog: 'Startdialog',
+    demoStartDialogHint: 'Välkomstrutan som frågar hur demon ska starta.',
+  },
+  drive: {
+    myDrive: 'Min Drive',
+    sharedWithMe: 'Delat med mig',
+  },
+  routinesList: {
+    create: 'Skapa rutin',
+    listLabel: 'Rutiner',
+  },
+  tasksView: {
+    newTask: 'Ny uppgift',
+  },
+  teamMembers: {
+    admin: 'Administratör',
+    settingsFor: 'Inställningar för {{name}}',
+  },
+  agentComposer: {
+    messageAgent: 'Skriv till agenten',
+  },
+  home: {
+    setupAction: 'Anslut verktyg',
+    setupSecondaryAction: 'Bjud in ditt team',
+  },
+  settingsAppearance: {
+    modeSystem: 'System',
+    modeLight: 'Ljust',
+    modeDark: 'Mörkt',
   },
 } satisfies PartialDictionary;

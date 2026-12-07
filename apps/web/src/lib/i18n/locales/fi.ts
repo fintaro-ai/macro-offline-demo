@@ -138,6 +138,7 @@ export default {
   },
   agentWork: {
     title: 'Työ',
+    routines: 'Rutiinit',
     needsInput: 'Tarvitsee syötettä',
     failed: 'Epäonnistui',
     startedWorking: '{{name}} aloitti työn',
@@ -716,6 +717,8 @@ export default {
     noMatchingTeamChannels:
       'Mikään tiimin kanava, johon olet liittynyt, ei vastaa tätä nimeä. Kokeile toista sääntöä tai käytä henkilökohtaista osiota.',
     cancel: 'Peruuta',
+    mute: 'Mykistä',
+    unmute: 'Poista mykistys',
   },
   commandMenu: {
     categoryAll: 'Kaikki',
@@ -820,6 +823,7 @@ export default {
       one: '{{completed}}/{{count}} valmiina',
       other: '{{completed}}/{{count}} valmiina',
     },
+    addToDiscussion: 'Lisää keskusteluun…',
     dropToAdd: 'Lisää pudottamalla',
     addingItem: 'Lisätään kohdetta…',
     cannotAddDraggedItem: 'Tätä kohdetta ei voi lisätä',
@@ -857,6 +861,8 @@ export default {
       'Välimuistissa olevat vaihtoehdot tai valitut nimet voivat olla puutteellisia.',
     noMatchingOptions: 'Ei vastaavia vaihtoehtoja.',
     settings: 'Asetukset',
+    nextMonth: 'Siirry seuraavaan kuukauteen',
+    chooseDateRange: 'Valitse aikaväli',
   },
   computers: {
     needsAttention: 'Vaatii huomiota – ota yhteyttä tukeen',
@@ -1467,6 +1473,7 @@ export default {
     guideDatabase: 'Järjestä tietueita mukautetuilla kentillä ja näkymillä.',
     guideForm: 'Kerää jäsenneltyjä vastauksia jaettavalla lomakkeella.',
     guideInThisFolder: 'Luo sellainen tähän kansioon.',
+    taskCreate: 'Luo tehtävä',
   },
   crm: {
     policyChange: 'Muuta',
@@ -4161,5 +4168,1590 @@ export default {
     savedViewWithStatus: '{{name}}, {{status}}',
     moveUp: 'Siirrä ylös',
     moveDown: 'Siirrä alas',
+    newTask: 'Uusi tehtävä',
+  },
+  bookingDemo: {
+    providerGoogle: 'Google',
+    providerOutlook: 'Microsoft Outlook',
+    syncLogTitle: 'Kalenterin synkronointiloki',
+    syncLogEmpty:
+      'Kalenteria ei ole vielä yhdistetty. Yhdistä Google tai Microsoft Outlook kohdassa Asetukset → Kalenteri.',
+    syncLogConnect: 'Yhdistä kalenteri',
+    syncLogConnectDescription:
+      'Asetukset → Kalenteri, simuloidulla kirjautumisella',
+    syncLogSimulator: 'Varaussivujen simulaattori',
+    syncLogSimulatorDescription: 'Puhelin, tabletti ja tietokone rinnakkain',
+    syncLogSyncNow: 'Synkronoi nyt',
+    syncLogSyncNowLabel: 'Synkronoi {{email}} nyt',
+    syncLogLastSync: 'Synkronoitu viimeksi {{time}}',
+    syncLogClear: 'Tyhjennä loki',
+    syncLogAccounts: 'Yhdistetyt tilit',
+    syncLogEntries: 'Loki',
+    syncLogNoEntries: 'Lokissa ei vielä ole mitään.',
+    syncLogConnected: 'Yhdistetty',
+    syncLogImported: {
+      one: '{{count}} tapahtuma tuotu',
+      other: '{{count}} tapahtumaa tuotu',
+    },
+    syncLogUpdated: {
+      one: '{{count}} muutos synkronoitu',
+      other: '{{count}} muutosta synkronoitu',
+    },
+    syncLogUnchanged: 'Synkronoitu, ei muutoksia',
+    syncLogConflicts: {
+      one: '{{count}} päällekkäisyys muiden kalenteriesi kanssa',
+      other: '{{count}} päällekkäisyyttä muiden kalenteriesi kanssa',
+    },
+    syncLogDisconnected: {
+      one: 'Yhteys katkaistu, {{count}} tapahtuma poistettu',
+      other: 'Yhteys katkaistu, {{count}} tapahtumaa poistettu',
+    },
+    signInBadge: 'Demo · simuloitu kirjautuminen',
+    signInTitle: 'Kirjaudu palvelulla {{provider}}',
+    signInDescription:
+      'Tämä vaihe korvaa palvelun {{provider}} kirjautumissivun. Mikään ei poistu tästä selaimesta, eikä oikeaa tiliä käytetä.',
+    signInAccount: 'Tili',
+    signInOtherAddress: 'Käytä toista osoitetta',
+    signInAddressLabel: 'Sähköpostiosoite',
+    signInAddressPlaceholder: 'nimi@example.com',
+    signInAddressInvalid: 'Anna sähköpostiosoite.',
+    signInReconnecting: 'Yhdistetään {{email}} uudelleen',
+    signInScopes: 'Macro pyytää oikeutta:',
+    signInScopeMail: 'Lukea, järjestää ja lähettää sähköpostiasi',
+    signInScopeCalendar: 'Nähdä ja muokata kalenteriesi tapahtumia',
+    signInScopeProfile: 'Nähdä nimesi ja profiilikuvasi',
+    signInCalendarNote:
+      'Kun olet antanut oikeuden, ensimmäinen synkronointi tuo tämän tilin tapahtumat. Sen varattuja aikoja ei enää tarjota varauslinkeissäsi.',
+    signInAllow: 'Salli',
+    signInCancel: 'Peruuta',
+    signInExpired:
+      'Tämä kirjautuminen on vanhentunut. Aloita alusta kohdasta Asetukset → Kalenteri.',
+    signInBack: 'Takaisin asetuksiin',
+    simulatorTitle: 'Varaussivujen simulaattori',
+    simulatorSubtitle:
+      'Oikea varaussivu livenä kolmella laitteella. Yhdessä kehyksessä tehty varaus näkyy heti vieressä.',
+    simulatorPresets: 'Muunnelmat',
+    presetIndividual: 'Henkilökohtainen',
+    presetIndividualDescription: 'Oma varauslinkkisi',
+    presetTeam: 'Tiimin round robin',
+    presetTeamDescription: 'Seuraava vapaa kollega ottaa tapaamisen',
+    presetPortal: 'Asiakasportaali',
+    presetPortalDescription:
+      'Upotettu yrityksen verkkosivustolle sen brändillä',
+    simulatorEventType: 'Tapahtumatyyppi',
+    simulatorAllEventTypes: 'Kaikki tapahtumatyypit',
+    simulatorLanguage: 'Kieli',
+    simulatorAppearance: 'Ulkoasu',
+    simulatorLight: 'Vaalea',
+    simulatorDark: 'Tumma',
+    simulatorBrand: 'Brändi',
+    simulatorTimeZone: 'Vieraan aikavyöhyke',
+    simulatorReload: 'Lataa kehykset uudelleen',
+    simulatorDevices: 'Laitteet',
+    simulatorFrameLoading: 'Ladataan varaussivua…',
+    devicePhone: 'Puhelin',
+    deviceTablet: 'Tabletti',
+    deviceDesktop: 'Tietokone',
+    simulatorNoProfile:
+      'Tälle muunnelmalle ei ole vielä varauslinkkiä. Luo sellainen kohdassa Varauslinkit.',
+    simulatorPortalHeading: 'Varaa aika',
+    simulatorPortalNav: 'Asiakasportaali',
+    simulatorPortalHelp:
+      'Valitse sinulle sopiva aika. Saat vahvistuksen sähköpostilla.',
+    hostTitle: 'Isännän näkymä',
+    hostDescription:
+      'Tämän linkin kautta tehdyt varaukset livenä demotaustapalvelusta',
+    hostEmpty: 'Ei vielä varauksia. Varaa aika jossakin kehyksessä.',
+    hostNew: 'Uusi',
+    hostOpenCalendar: 'Avaa kalenteri',
+    hostOpenBookings: 'Avaa varauslinkit',
+    hostLive: 'Live',
+    hostLastDevice: 'Viimeisin varaus tuli kehyksestä {{device}}',
+    hostStatusConfirmed: 'Vahvistettu',
+    hostStatusPending: 'Odottaa hyväksyntää',
+    hostStatusCancelled: 'Peruttu',
+    hostBusyTitle: 'Varatut ajat yhdistetyistä kalentereista',
+    hostBusyNone:
+      'Kalenteria ei ole yhdistetty. Yhdistä Google tai Outlook piilottaaksesi niiden varatut ajat.',
+    hostBusyCount: {
+      one: '{{count}} varattu aika tällä viikolla on piilotettu vierailta',
+      other: '{{count}} varattua aikaa tällä viikolla on piilotettu vierailta',
+    },
+  },
+  brandingStudio: {
+    sectionGallery: 'Esiasetukset ja teemat',
+    sectionContrast: 'Kontrasti',
+    applyBrand: 'Ota käyttöön: {{name}}',
+    phoneContrast: 'Kontrastin tarkistus',
+  },
+  calendar: {
+    guestSummaryEmpty: 'Lisää vieraita',
+    startTime: 'tapahtuman alkamisaika',
+    endTime: 'tapahtuman päättymisaika',
+    composerTitle: 'Otsikko',
+    newEvent: 'Uusi tapahtuma',
+    createEvent: 'Luo tapahtuma',
+    addGuests: 'Lisää henkilöitä',
+    guests: 'Vieraat',
+  },
+  demo: {
+    externalLinkBlocked: 'Muiden sivustojen linkkejä ei voi avata täällä',
+    externalLinkBlockedDescription:
+      'Tämä sivu toimii offline-tilassa, joten mikään ei poistu siltä.',
+    switchingToGerman: 'Ladataan saksankielistä demosisältöä…',
+    switchingToEnglish: 'Ladataan englanninkielistä demosisältöä…',
+    shellTrigger: 'Demo',
+    shellTriggerLabel: 'Avaa demon asetukset',
+    shellMenuItem: 'Demon asetukset',
+    panelTitle: 'Macro-demo',
+    panelSubtitle:
+      'Alpenblick Software GmbH · toimii offline-tilassa tässä selaimessa',
+    panelLanguage: 'Kieli',
+    languageGerman: 'Deutsch',
+    languageEnglish: 'English',
+    panelBrand: 'Brändi',
+    panelOpenStudio: 'Avaa Branding Studio',
+    panelGuide: 'Opastettu esittely',
+    panelGuideDescription: 'Kaksitoista lukua tarinoineen arjesta',
+    panelLiveEvents: 'Simuloi live-tapahtumia',
+    panelSession: 'Aloita alusta',
+    panelRestart: 'Käynnistä demo uudelleen',
+    panelOnboarding: 'Aloita perehdytys uudelleen',
+    panelSignOut: 'Kirjaudu ulos ja näytä kirjautuminen',
+    panelReset: 'Palauta demotiedot',
+    panelAbout: 'Tietoja tästä demosta',
+    panelPreparing: 'Valmistellaan demoa…',
+    resetConfirmTitle: 'Palautetaanko demotiedot?',
+    resetConfirmBody:
+      'Kaikki tässä selaimessa tehdyt muutokset menetetään: työtila palaa alkuperäiseen tilaansa molemmilla kielillä, ja sisäänkirjautuneena on Lena Hofer.',
+    resetConfirm: 'Palauta',
+    cancel: 'Peruuta',
+    close: 'Sulje',
+    startTitle: 'Macro-demo · Alpenblick Software GmbH',
+    startDescription:
+      'Kuvitteellisen wieniläisen ohjelmistoyrityksen koko työtila. Valitse kieli, aloitustapa ja brändi.',
+    startLanguage: 'Kieli',
+    startMode: 'Näin aloitat',
+    startWorkspace: 'Tutustu työtilaan',
+    startWorkspaceDescription:
+      'Kirjautuneena Lena Hoferina, toimitusjohtajana, koko tiimin työn kanssa.',
+    startOnboarding: 'Aloita perehdytyksellä',
+    startOnboardingDescription:
+      'Käy läpi oikea perehdytys uutena työntekijänä Clara Neumannina ja liity sitten tiimiin.',
+    startSignIn: 'Näytä kirjautumissivu',
+    startSignInDescription:
+      'Oikea kirjautumissivu: mikä tahansa sähköpostiosoite ja kuusinumeroinen koodi kirjaavat sinut sisään.',
+    startBrand: 'Brändi',
+    startBrandHint: 'Voit vaihtaa sen milloin tahansa Branding Studiossa.',
+    startPrivacy:
+      'Kaikki tiedot ovat kuvitteellisia ja pysyvät tässä selaimessa. Mihinkään palvelimeen ei oteta yhteyttä.',
+    startConfirm: 'Käynnistä demo',
+    startTipDesktop:
+      'Opastettu esittely löytyy kohdasta Demo vasemmasta alakulmasta',
+    startTipTouch:
+      'Opastettu esittely löytyy kohdasta Lisää, demon asetuksista',
+    guideTitle: 'Demo-opas',
+    guideDescription:
+      'Kaksitoista lyhyttä tarinaa näyttää, miten yritys Saksassa tai Itävallassa työskentelee Macron kanssa. Valitse Näytä siirtyäksesi näkymään.',
+    guideShow: 'Näytä',
+    guideChapterOf: 'Luku {{index}}/{{count}}',
+    guideProgress: {
+      one: '{{seen}}/{{count}} katsottu',
+      other: '{{seen}}/{{count}} katsottu',
+    },
+    guideSeen: 'Katsottu',
+    guideNextChapter: 'Seuraava luku',
+    guidePreviousChapter: 'Edellinen luku',
+    guideAllChapters: 'Kaikki luvut',
+    guideOpen: 'Avaa demo-opas',
+    guideClose: 'Sulje demo-opas',
+    guideStartOver: 'Aloita alusta',
+    guideStepNext: 'Seuraava',
+    guideStepBack: 'Takaisin',
+    guideStepDone: 'Valmis',
+    guideStepClose: 'Lopeta luku',
+    guideStepMissing:
+      'Tämä osa ei ole vielä näkyvissä. Avaa se kuvatulla tavalla, niin korostus seuraa.',
+    guideWaiting: 'Jatka lukua tästä',
+    guideShowSidebar: 'Näytä sivupalkki jatkaaksesi',
+    guide1Title: 'Etusivu: mikä on tänään tärkeää',
+    guide1Summary: 'Fokus, maininnat, kokoukset',
+    guide1Story:
+      'Maanantaiaamu Wienissä: Lena Hofer avaa Macron ja näkee heti, mikä on tänään tärkeää – uudet maininnat, asiakkaiden sähköpostit, erääntyvät tehtävät ja päivän kokoukset. Sen sijaan, että hän avaisi viisi työkalua peräkkäin, päivä alkaa yhdestä paikasta.',
+    guide1Step1Title: 'Fokus postilaatikkokaaoksen sijaan',
+    guide1Step1Body:
+      'Etusivu kokoaa maininnat, viestit, sähköpostit ja tehtävät yhteen luetteloon. Tärkeät näyttää sen, mikä vaatii huomiotasi; Muut odottaa, kunnes sinulla on aikaa.',
+    guide1Step2Title: 'Päivä yhdellä silmäyksellä',
+    guide1Step2Body:
+      'Vieressä näet päivän kokoukset ja voit aloittaa suoraan tekoälyavustajan kanssa, esimerkiksi: ”Valmistele minut Donautalin puheluun.”',
+    guide2Title: 'Kanavat ja yksityisviestit',
+    guide2Summary: 'Tiimikeskustelu sähköpostipingiksen sijaan',
+    guide2Story:
+      'Kanavalla #vertrieb Sophie Wagner Münchenistä sopii tiimin kanssa Donautal Logistik AG:n tarjouksesta. Kysymykset, päätökset ja dokumentit pysyvät aiheen ketjussa – pitkien ”Re: Re: Fwd:” -ketjujen sijaan.',
+    guide2Step1Title: 'Kaikki keskustelut yhdessä paikassa',
+    guide2Step1Body:
+      'Kanavat tiimeille ja aiheille, yksityisviestit kahdenkeskisille keskusteluille ja ryhmät, kuten johtoryhmä.',
+    guide2Step2Title: 'Ketjut pitävät asiayhteyden',
+    guide2Step2Body:
+      'Avaa #vertrieb: Donautalin tarjousta koskevat vastaukset menevät ketjuun reaktioineen, mainintoineen ja linkitettyine dokumentteineen.',
+    guide2Step2Entry: 'Avaa #vertrieb jatkaaksesi',
+    guide2Step3Title: 'Kirjoita, mainitse, linkitä',
+    guide2Step3Body:
+      'Kirjoita @ mainitaksesi kollegoita, agentteja tai dokumentteja. Vinkki: demon asetusten kohdassa Live-tapahtumat kollega kirjoittaa sinulle reaaliajassa.',
+    guide3Title: 'Sähköposti: Tärkeät ja Muut',
+    guide3Summary: 'Asiakaskyselyt ensin, uutiskirjeet myöhemmin',
+    guide3Story:
+      'Donautal Logistik AG:n kysymys tarjouksesta ja Stadtwerke Feldkirchin tarjouspyyntöasiakirjat nousevat Tärkeisiin ylimmäksi; alan uutiskirjeet odottavat Muissa. Tekoälyavustaja laatii vastausluonnoksia asiakkaan asiayhteydessä – sinä tarkistat ja lähetät.',
+    guide3Step1Title: 'Asiakaskyselyt ensin',
+    guide3Step1Body:
+      'Tärkeät erottaa vastausta vaativat viestit uutiskirjeistä ja ilmoituksista, joten yksikään asiakaskysely ei huku hälyyn.',
+    guide3Step1Entry: 'Avaa saapuneet jatkaaksesi',
+    guide3Step2Title: 'Vastaa tekoälyluonnoksella',
+    guide3Step2Body:
+      'Avaa Donautalin sähköposti ja anna avustajan laatia vastausluonnos – tarjouksen ja tähänastisen keskustelun pohjalta.',
+    guide4Title: 'Muokatkaa dokumentteja yhdessä',
+    guide4Summary: 'Tarjous, GDPR-seloste, kommentit, versiot',
+    guide4Story:
+      'Donautalin tarjous ja GDPR:n mukainen käsittelytoimien seloste kirjoitetaan yhdessä: myynti, kehitys ja johto muokkaavat samanaikaisesti, kommentoivat kappaleita ja näkevät jokaisen version. Ei enää liitteitä kuten ”tarjous_lopullinen_v7_LH.docx”.',
+    guide4Step1Title: 'Kaikki tieto yhdessä paikassa',
+    guide4Step1Body:
+      'Drive sisältää tarjoukset, pöytäkirjat, ohjeet, laskentataulukot ja PDF:t – osastoittain järjestettyinä ja haettavina.',
+    guide4Step2Title: 'Kommentit ja versiot',
+    guide4Step2Body:
+      'Avaa Donautalin tarjous: kommentit ovat aivan tekstin vieressä, ja aiempia versioita voi verrata milloin tahansa.',
+    guide5Title: 'Tehtävät ja projektit',
+    guide5Summary: 'Release 4.3, ISO 27001, taulu ja luettelo',
+    guide5Story:
+      'Release 4.3 ”Gletscher” ja ISO 27001 -sertifiointi etenevät rinnakkain. Jokaisella tehtävällä on vastuuhenkilö, määräpäivä ja tila – taululla, luettelossa tai aikajanalla.',
+    guide5Step1Title: 'Projektit yhdellä silmäyksellä',
+    guide5Step1Body:
+      'Projektit, kuten Release 4.3, Laajentuminen Saksaan 2027 ja ISO/IEC 27001 & NIS2, kokoavat useiden tiimien työn.',
+    guide5Step2Title: 'Vastuuhenkilöt ja määräpäivät',
+    guide5Step2Body:
+      'Lajittele ja suodata vastuuhenkilön, prioriteetin ja määräpäivän mukaan; myöhässä olevat tehtävät näkyvät heti.',
+    guide5Step3Title:
+      'Tunnisteet asiakkaalle, virheelle, vaatimustenmukaisuudelle',
+    guide5Step3Body:
+      'Tunnisteet ja tallennetut näkymät antavat jokaiselle tiimille oman näkymän samoihin tehtäviin.',
+    guide6Title: 'CRM ja myyntiputki',
+    guide6Summary:
+      'Kaupat euroina, vaiheet, yhteyshenkilöt, sähköpostihistoria',
+    guide6Story:
+      'Sales DACH yhdellä silmäyksellä: Donautal Logistik (113 760 €), Stadtwerke Feldkirch (84 000 €) ja Hofmann Maschinenbau (66 000 €) vaiheissaan. Jokaisen asiakkaan kohdalla näet yhteyshenkilöt, kokoukset ja koko sähköpostihistorian – kopioimatta mitään CRM:ään.',
+    guide6Step1Title: 'Yritykset ja yhteyshenkilöt',
+    guide6Step1Body:
+      'Jokainen asiakas, liidi ja kumppani yhteyshenkilöineen – Brauerei Kaltenbachista asianajotoimisto Pichler & Partneriin.',
+    guide6Step2Title: 'Koko asiakassuhde',
+    guide6Step2Body:
+      'Avaa Donautal Logistik: kaupan vaihe, yhteyshenkilöt, sähköpostit ja muistiinpanot yhdellä sivulla.',
+    guide7Title: 'Kalenteri ja varauslinkit',
+    guide7Summary: 'Jour fixe, asiakastapaamiset, esittelypuhelu 30 min',
+    guide7Story:
+      'Jour fixe maanantaina klo 9.30, torstain sprinttikatselmointi, videopuhelu Donautalin kanssa ja tapaaminen Moser Steuerberatungilla: kaikki kalenterit yhdessä näkymässä. Uudet asiakkaat varaavat itse vapaan ajan linkillä ”Esittelypuhelu 30 min”.',
+    guide7Step1Title: 'Viikkosi hallinnassa',
+    guide7Step1Body:
+      'Kokoukset vieraineen, videolinkkeineen ja muistiinpanoineen; kokousta koskeva keskustelu pysyy kokouksen yhteydessä.',
+    guide7Step2Title: 'Jaa saatavuutesi',
+    guide7Step2Body:
+      'Kopioi vapaat ajat sähköpostiin tai jaa varauslinkki ”Esittelypuhelu 30 min”.',
+    guide7Step2Entry: 'Näytä kalenterin sivupalkki jatkaaksesi',
+    guide8Title: 'Tekoälyavustaja ja agentit',
+    guide8Summary: 'Pöytäkirjat, tarjousvertailu, tuen triage',
+    guide8Story:
+      'Tekoälyavustaja tiivistää jour fixen pöytäkirjan, vertailee tarjouksia ja laatii vastausluonnoksia – viitaten omiin dokumentteihisi. Agentit, kuten myyntiavustaja ja tuen triage, hoitavat toistuvaa työtä taustalla.',
+    guide8Step1Title: 'Kysy omassa asiayhteydessäsi',
+    guide8Step1Body:
+      'Valitse Auto, Chat tai Code ja kysy esimerkiksi: ”Tiivistä viimeisimmän jour fixen pöytäkirja.”',
+    guide8Step2Title: 'Agentit tiimissä',
+    guide8Step2Body:
+      'Myyntiavustaja, tuen triage ja julkaisutarkistus toimivat samoilla käyttöoikeuksilla kuin tiimisi.',
+    guide8Step2Entry: 'Avaa Agentit jatkaaksesi',
+    guide9Title: 'Rutiinit ja automaatiot',
+    guide9Summary: 'Viikkoraportti, saapuneet, avoimet tarjoukset',
+    guide9Story:
+      'Joka maanantai klo 8.00 viikoittainen myyntiraportti on valmis, joka aamu klo 7.30 tiivistelmä saapuneista, ja perjantaisin rutiini tarkistaa avoimet tarjoukset. Toistuva työ hoituu luotettavasti ilman, että kenenkään tarvitsee muistaa sitä.',
+    guide9Step1Title: 'Ajastetut rutiinit',
+    guide9Step1Body:
+      'Jokaisella rutiinilla on aikataulu, ohje tavallisella kielellä ja luettelo ajoistaan tuloksineen.',
+    guide10Title: 'Tiimi, käyttöoikeudet ja tietosuoja',
+    guide10Summary: 'Roolit, jakaminen, vieraskäyttö, GDPR',
+    guide10Story:
+      'Roolit omistajille, ylläpitäjille ja jäsenille, jakaminen dokumentti- ja kanavakohtaisesti sekä vieraskäyttö kumppaneille, kuten asianajotoimisto Pichler & Partnerille. GDPR:ää varten Alpenblick dokumentoi käsittelytoimensa selosteeseen. (Demoteksti, ei oikeudellista neuvontaa.)',
+    guide10Step1Title: 'Jäsenet ja roolit',
+    guide10Step1Body:
+      'Ylläpitäjät hallitsevat täällä rooleja, lisenssejä ja kutsuja. CRM-käyttöoikeuden voi asettaa henkilökohtaisesti.',
+    guide11Title: 'Uusien työntekijöiden perehdytys',
+    guide11Summary: 'Kutsu, tarkistuslista, käyttöönotto',
+    guide11Story:
+      'Clara Neumann aloittaa maanantaina. Hän saa kutsun, ottaa sähköpostin, työkalut ja tiimin käyttöön muutamassa vaiheessa ja löytää perehdytyksen tarkistuslistan Drivesta. Koe perehdytys itse – Claran näkökulmasta.',
+    guide11Action: 'Aloita perehdytys Clarana',
+    guide11Step1Title: 'Kutsu kollegoita',
+    guide11Step1Body:
+      'Kutsu lähettää uusille työntekijöille heidän käyttöoikeutensa; yksi kutsulinkki toimii koko osastolle.',
+    guide12Title: 'Kokeelliset ominaisuudet',
+    guide12Summary: 'Ominaisuusliput ja avoimet upstream-pull requestit',
+    guide12Story:
+      'Tämä demo ottaa käyttöön kaikki kokeelliset ominaisuudet ja sisältää upstream-muutoksia, jotka ovat vielä katselmoinnissa. Tietoja tästä demosta luettelee jokaisen ominaisuuslipun ja jokaisen integroidun pull requestin.',
+    guide12Action: 'Näytä liput ja pull requestit',
+    guide12Step1Title: 'Ehdotuksia sinulle',
+    guide12Step1Body:
+      'Sinulle-sivu on yksi kokeellisista ominaisuuksista: Macro ehdottaa, mitä voisit tehdä seuraavaksi.',
+    agentName: 'Live-agentti',
+    agentMenuItem: 'Live-agentti',
+    agentMenuItemDescription:
+      'Oma kohdistin esittelee sovelluksen tai tekee pyytämäsi',
+    startAgent: 'Anna live-agentin esitellä',
+    startAgentDescription:
+      'Aloita Lena Hoferina ja katso: live-agentti liikuttaa omaa kohdistintaan työtilassa, luo oikeita demotietoja ja selittää jokaisen vaiheen.',
+    agentPanelTitle: 'Live-agentti',
+    agentPanelDescription:
+      'Kirjoita, mitä live-agentin pitää näyttää tai tehdä. Se vastaa lyhyesti ja tekee sen sitten näytöllä omalla kohdistimellaan. Kaikki toimii offline-tilassa tässä selaimessa.',
+    agentPanelHint:
+      'Oma napsautuksesi tai näppäinpainalluksesi keskeyttää agentin milloin tahansa.',
+    agentInputLabel: 'Pyyntö live-agentille',
+    agentInputPlaceholder: 'Mitä näytän tai teen?',
+    agentSend: 'Lähetä',
+    agentSuggestions: 'Kokeile esimerkiksi',
+    agentChapters: 'Esittelyn luvut',
+    agentStart: 'Aloita',
+    agentStartChapter: 'Aloita luku {{chapter}}',
+    agentStartTour: 'Aloita koko esittely',
+    agentThinking: 'Paikallinen malli valitsee…',
+    agentTourTitle: 'Esittely autopilotilla',
+    agentControls: 'Live-agentin ohjaimet',
+    agentChapter: 'Luku',
+    agentSceneOf: 'Vaihe {{index}}/{{count}} · {{title}}',
+    agentPrevious: 'Edellinen vaihe',
+    agentNext: 'Seuraava vaihe',
+    agentPause: 'Keskeytä',
+    agentResume: 'Jatka',
+    agentSpeed: 'Nopeus',
+    agentStop: 'Pysäytä live-agentti',
+    agentTakeover: 'Otat ohjat – jatketaanko?',
+    agentDone: 'Valmis',
+    agentStopped: 'Pysäytetty',
+    agentFailedShort: 'Pysäytetty: vaihe ei onnistunut',
+    agentReplay: 'Uudelleen',
+    agentOpenPanel: 'Uusi pyyntö',
+    agentDismiss: 'Sulje',
+    agentStepSkipped: 'Ohitettu: {{step}}',
+    agentTakenUp: 'Työskentelen sen parissa…',
+    agentWaitingPage: 'Odotetaan sivun latautumista…',
+    agentWaitingFor: 'Odotetaan, että ”{{name}}” tulee näkyviin…',
+    agentWaitingApp: 'Odotetaan sovellusta…',
+    agentFailed:
+      'En pääse tässä vaiheen ”{{step}}” ohi. Aloita vaihe uudelleen tai palauta demotiedot demon asetuksista.',
+    agentChapterHomeTitle: 'Etusivu ja uusi tehtävä',
+    agentChapterHomeSummary:
+      'Etusivulta Tehtäviin, tehtävä vastuuhenkilöineen ja määräpäivineen, ja tehtävä luettelossa.',
+    agentHomeSceneHome: 'Etusivu',
+    agentHomeSceneTasks: 'Avaa Tehtävät',
+    agentHomeSceneCreate: 'Luo tehtävä',
+    agentHomeSceneShow: 'Tehtävä luettelossa',
+    agentHomeWelcome:
+      'Hei, olen live-agentti. Käytän sovellusta omalla kohdistimellani, aivan kuten sinäkin. Tämä on Lena Hoferin etusivu Alpenblick Softwarella.',
+    agentHomeInbox:
+      'Kaikki Lenan huomiota vaativa kootaan tähän: sähköpostit, viestit, maininnat ja tehtävät.',
+    agentHomeOpenTasks: 'Nyt avaan Tehtävät.',
+    agentHomeTasksList:
+      'Lenan avoimet tehtävät prioriteetin mukaan ryhmiteltyinä, jokaisella määräpäivä, projekti ja vastuuhenkilöt.',
+    agentHomeCreate: 'Luon uuden tehtävän: Donautalin tarjousta pitää seurata.',
+    agentHomeAssign: '{{name}} myynnistä ottaa sen yhdessä Lenan kanssa.',
+    agentHomeDue: 'Sen pitää olla valmis perjantaina.',
+    agentHomeSubmit: 'Muuta ei tarvita. Luon tehtävän.',
+    agentHomeUrgent: 'Se on kiireellinen, joten se nousee luettelon kärkeen.',
+    agentHomeDone:
+      'Siinä se on, ylimpänä, vastuuhenkilöineen ja määräpäivineen. Tehtävä on oikeaa demodataa: voit avata ja muokata sitä.',
+    agentChapterBrandTitle: 'Brändi',
+    agentChapterBrandSummary:
+      'Branding Studio: toinen brändi koko sovellukseen, kontrastin tarkistus ja takaisin.',
+    agentBrandSceneOpen: 'Avaa Branding Studio',
+    agentBrandSceneSwitch: 'Vaihda brändi',
+    agentBrandSceneContrast: 'Tarkista kontrasti',
+    agentBrandSceneRestore: 'Takaisin omaan brändiisi',
+    agentBrandOpen: 'Branding Studio antaa koko sovellukselle toisen brändin.',
+    agentBrandStudio:
+      'Käytössä on nyt ”{{name}}”. Jokainen kortti on kokonainen brändi: nimi, logo, värit ja fontti.',
+    agentBrandSwitch: 'Otan käyttöön brändin ”{{name}}”.',
+    agentBrandSwitched:
+      'Navigointi, painikkeet ja oma kohdistimeni muuttuvat heti jokaisessa avoimessa näkymässä.',
+    agentBrandContrastOpen: 'Pysyykö brändi luettavana? Studio tarkistaa sen.',
+    agentBrandContrast:
+      'Jokainen tekstin ja pinnan yhdistelmä mitataan WCAG:n mukaan, vaaleassa ja tummassa tilassa.',
+    agentBrandRestore: 'Vaihdan takaisin brändiin ”{{name}}”.',
+    agentBrandDone:
+      'Kaikki on kuten ennenkin. Voit vaihtaa brändiä milloin tahansa.',
+    agentCommandShowArea: 'Näytä osio',
+    agentCommandCreateTask: 'Luo tehtävä',
+    agentCommandSwitchLanguage: 'Vaihda kieli',
+    agentCommandSwitchBrand: 'Vaihda brändi',
+    agentCommandStartChapter: 'Aloita esittely tai luku',
+    agentExampleShowPipeline: 'Näytä myyntiputki',
+    agentExampleShowMail: 'Avaa saapuneet',
+    agentExampleCreateTask:
+      'Luo tehtävä Sophielle: seuraa tarjousta, määräpäivä perjantai',
+    agentExampleLanguage: 'Vaihda saksaksi',
+    agentExampleBrand: 'Vaihda brändiksi Original Macro',
+    agentExampleChapter: 'Aloita luku Brändi',
+    agentExampleTour: 'Aloita esittely',
+    agentParamArea: 'mikä osio',
+    agentParamTitle: 'otsikko kaksoispisteen jälkeen',
+    agentParamAssignee: 'kenelle',
+    agentParamDue: 'määräpäivä',
+    agentParamLanguage: 'mikä kieli',
+    agentParamBrand: 'mikä brändi',
+    agentParamChapter: 'mikä luku',
+    agentReplyShowArea: 'Avaan osion {{area}}.',
+    agentSayShowArea: 'Tämä on {{area}}.',
+    agentReplyTask: 'Luon tehtävän ”{{title}}”.',
+    agentReplyTaskFor: 'Luon tehtävän ”{{title}}” (vastuuhenkilö: {{name}}).',
+    agentReplyTaskDue: 'Luon tehtävän ”{{title}}”, määräpäivä {{date}}.',
+    agentReplyTaskForDue:
+      'Luon tehtävän ”{{title}}” (vastuuhenkilö: {{name}}), määräpäivä {{date}}.',
+    agentSayTaskCreated:
+      'Valmis: ”{{title}}” on luotu ja auki. Voit jatkaa sen muokkaamista.',
+    agentReplyLanguage: 'Vaihdan demon kieleksi: {{language}}.',
+    agentReplyLanguageSame: 'Demon kieli on jo {{language}}.',
+    agentSayLanguage:
+      'Kieli valitaan demon asetuksista. Valitsen kielen {{language}}; sivu latautuu uudelleen sillä sisällöllä.',
+    agentSayLanguageDone: 'Valmis: demon kieli on nyt {{language}}.',
+    agentReplyBrand: 'Otan käyttöön brändin ”{{brand}}”.',
+    agentReplyBrandSame: 'Brändi ”{{brand}}” on jo käytössä.',
+    agentSayBrand: 'Valmis: koko sovelluksessa on nyt brändi ”{{brand}}”.',
+    agentReplyChapter: 'Aloitan luvun ”{{chapter}}”.',
+    agentChapterDocsTitle: 'Dokumentit',
+    agentChapterDocsSummary:
+      'Avaa dokumentti Drivesta, lisää rivi ja jätä kommentti tiimille.',
+    agentDocsSceneOpen: 'Avaa dokumentti',
+    agentDocsSceneWrite: 'Kirjoita rivi',
+    agentDocsSceneComment: 'Jätä kommentti',
+    agentDocsIntro:
+      'Dokumentit ovat Drivessa tiedostojesi ja kansioidesi vieressä. Aloitan sieltä.',
+    agentDocsFolder:
+      'Kansiot pitävät muistiinpanot ja luonnokset aiheittain yhdessä, kuten missä tahansa tiedostojärjestelmässä.',
+    agentDocsOpened:
+      'Avaan dokumentin ”{{name}}”. Se aukeaa suoraan tähän, ilman latausta ja ilman erillistä ohjelmaa.',
+    agentDocsWrite:
+      'Nyt lisään loppuun rivin, aivan kuten sinä kirjoittaisit sen.',
+    agentDocsWritten:
+      'Teksti tallentuu kirjoitettaessa. Kenenkään ei tarvitse painaa ”Tallenna”.',
+    agentDocsRecapStep: 'Lisäsi rivin dokumenttiin ”{{name}}”',
+    agentDocsComment:
+      'Tekstiä koskevat kysymykset kuuluvat aivan sen viereen. Jätän kommentin tiimille.',
+    agentDocsCommented:
+      'Kommentti on dokumentin alla, joten vastaus pysyy tekstin luona eikä huku chattiin.',
+    agentDocsRecapComment: 'Jätti kommentin dokumenttiin ”{{name}}”',
+    agentChapterProjTitle: 'Projektit ja taulu',
+    agentChapterProjSummary:
+      'Avaa projekti Release 4.3, muuta tehtävän tilaa ja katso se taululla.',
+    agentProjSceneOpen: 'Avaa projekti',
+    agentProjSceneStatus: 'Muuta tilaa',
+    agentProjSceneBoard: 'Katso taulua',
+    agentProjIntro:
+      'Projekti kokoaa tavoitteen tehtävät, kuvauksen ja ihmiset. Avaan Release 4.3:n.',
+    agentProjOverview:
+      'Yleiskatsaus kuvaa tavoitteen sanoin, jotta uudet ymmärtävät, mistä projektissa on kyse.',
+    agentProjTasks: 'Projektin tehtävät ovat tässä, jokainen tiloineen.',
+    agentProjStatus: 'Asetan tehtävän ”{{title}}” tilaksi ”{{status}}”.',
+    agentProjStatusDone:
+      'Yksi napsautus tilaan riittää. Kaikki projektissa näkevät sen heti.',
+    agentProjRecapStatus: '”{{title}}” on nyt tilassa ”{{status}}”',
+    agentProjBoard: 'Samat tehtävät tauluna: yksi sarake tilaa kohden.',
+    agentProjBoardCard:
+      'Jokainen kortti on tehtävä. Kun vedät kortin toiseen sarakkeeseen, sen tila muuttuu.',
+    agentProjDone:
+      'Luettelo sopii katselmointiin, taulu päivittäiseen palaveriin. Molemmat näyttävät samat tiedot.',
+    agentChapterCrmTitle: 'Asiakkaat ja myyntiputki',
+    agentChapterCrmSummary:
+      'Avaa myyntiputki, siirrä kauppa seuraavaan vaiheeseen ja jätä muistiinpano asiakkaalle.',
+    agentCrmSceneOpen: 'Avaa myyntiputki',
+    agentCrmSceneMove: 'Siirrä kauppa',
+    agentCrmSceneCustomer: 'Avaa asiakas',
+    agentCrmSceneNote: 'Jätä muistiinpano',
+    agentCrmIntro:
+      'Myyntiputkesi on dokumenttiesi ja sähköpostisi vieressä. Avaan putken ”Sales DACH”.',
+    agentCrmOpened:
+      'Jokainen kauppa on jossakin vaiheessa ensimmäisestä liidistä voitettuun tai hävittyyn.',
+    agentCrmBoard:
+      'Tauluna näet heti, missä kaupat ovat. Donautal Logistik odottaa seuraavaa askelta.',
+    agentCrmMoveForward:
+      'Asiakas on hyväksynyt tarjouksen. Siirrän asiakkaan {{company}} kaupan eteenpäin vaiheeseen ”{{stage}}”.',
+    agentCrmMoveBack:
+      'Jotta demon voi toistaa, siirrän asiakkaan {{company}} kaupan takaisin vaiheeseen ”{{stage}}”.',
+    agentCrmMoved:
+      'Vaihe on tallennettu, ja ennusteet ja raportit päivittyvät automaattisesti.',
+    agentCrmRecapStage:
+      'Asiakkaan {{company}} kauppa on nyt vaiheessa ”{{stage}}”',
+    agentCrmCustomer:
+      'Jokaisen kaupan takana on asiakastietue. Avaan Donautal Logistikin.',
+    agentCrmRecord:
+      'Yhden asiakkaan yhteyshenkilöt, kaupat, sähköpostit ja muistiinpanot kootaan tähän.',
+    agentCrmNote:
+      'Jätän muistiinpanon, jotta koko tiimi tietää neuvottelujen tilanteen.',
+    agentCrmNoted:
+      'Muistiinpano pysyy asiakkaan luona. Seuraavaksi soittava tietää, mitä on sovittu.',
+    agentCrmRecapNote: 'Jätti muistiinpanon asiakkaalle {{company}}',
+    agentChapterSearchTitle: 'Haku',
+    agentChapterSearchSummary:
+      'Hae dokumenttia koko työtilasta ja avaa se hakutuloksista.',
+    agentSearchSceneSearch: 'Hae',
+    agentSearchSceneBroad: 'Yksi haku kaikelle',
+    agentSearchSceneOpen: 'Avaa hakutulos',
+    agentSearchIntro:
+      'Yksi haku kattaa dokumentit, sähköpostit, kanavat ja tehtävät. Avaan sen sivupalkista.',
+    agentSearchIntroTouch:
+      'Yksi haku kattaa dokumentit, sähköpostit, kanavat ja tehtävät. Avaan sen alareunan palkista.',
+    agentSearchType: 'Haen: ”{{query}}”.',
+    agentSearchHits: 'Tulokset näkyvät kirjoittaessani, paras ensin.',
+    agentSearchShortcut:
+      'Näppäin ”/” avaa haun jokaisesta näkymästä ilman hiirtä.',
+    agentSearchMarked:
+      'Hakusana on korostettu jokaisessa tuloksessa, sekä otsikoissa että sähköpostien ja dokumenttien tekstissä.',
+    agentSearchBroad: 'Asiakkaan nimi toimii yhtä hyvin. Haen: ”{{query}}”.',
+    agentSearchBroadHits:
+      'Kanava, tarjous, sähköposti ja avoin tehtävä näkyvät yhdessä luettelossa. Kenenkään ei tarvitse muistaa, minne jotain on tallennettu.',
+    agentSearchOpen: 'Avaan parhaan tuloksen.',
+    agentSearchRecap: 'Haki ”{{query}}” ja avasi tuloksen',
+    agentSearchDone:
+      'Kysymyksestä dokumenttiin muutamassa sekunnissa tietämättä, missä kansiossa se on.',
+    agentChapterSettingsTitle: 'Asetukset ja kieli',
+    agentChapterSettingsSummary:
+      'Avaa ulkoasun asetukset, vaihda tummaan tilaan ja takaisin ja katso, mistä kieli valitaan.',
+    agentSettingsSceneOpen: 'Avaa asetukset',
+    agentSettingsSceneDark: 'Vaihda väritila',
+    agentSettingsSceneRestore: 'Palauta väritila',
+    agentSettingsSceneLanguage: 'Mistä kieli valitaan',
+    agentSettingsIntro:
+      'Jokainen työskentelee eri tavalla. Asetuksissa jokainen mukauttaa sovelluksen. Avaan ne.',
+    agentSettingsModes:
+      'Kohdassa ”Ulkoasu” valitset vaalean, tumman tai laitteen asetuksen.',
+    agentSettingsDark: 'Vaihdan väritilaa, se vaatii vain yhden napsautuksen.',
+    agentSettingsDarkDone:
+      'Koko sovellus muuttuu heti, mikä on illalla silmille armollisempaa.',
+    agentSettingsRecapMode: 'Väritila: {{mode}}',
+    agentSettingsRestore: 'Palautan väritilan sellaiseksi kuin se oli.',
+    agentSettingsRestored: 'Takaisin siellä, mistä aloitimme.',
+    agentSettingsPersonal:
+      'Valinta koskee vain sinua; kollegasi pitävät omansa.',
+    agentSettingsLanguageIntro:
+      'Kielellä on oma asetuksensa. Avaan demon asetukset.',
+    agentSettingsLanguage:
+      'Täällä vaihdat saksan ja englannin välillä. Sivu latautuu uudelleen, joten jätän sen sinulle tai pyynnölle ”vaihda englanniksi”.',
+    agentSettingsLanguageWorld:
+      'Demon sisältö seuraa kieltä: dokumentit, sähköpostit ja tehtävät ovat olemassa molemmilla kielillä.',
+    agentChapterOnboardTitle: 'Perehdytys',
+    agentChapterOnboardSummary:
+      'Mistä uuden kollegan aloitus alkaa: käyttöönottokortti, kutsu ja demon oma perehdytys.',
+    agentOnboardSceneHome: 'Käyttöönottokortti',
+    agentOnboardSceneTeam: 'Kutsu tiimi',
+    agentOnboardSceneClara: 'Perehdytys demossa',
+    agentOnboardIntro:
+      'Hyvä alku ratkaisee, kuinka nopeasti uusi kollega pääsee vauhtiin. Se alkaa etusivulta.',
+    agentOnboardSetup:
+      'Niin kauan kuin työtila on uusi, kortti ehdottaa seuraavaa askelta, kuten käyttöönottoa tai kollegoiden kutsumista.',
+    agentOnboardInvite:
+      'Kollegat kutsutaan asetuksista kohdasta ”Kutsu tiimisi”.',
+    agentOnboardInviteTouch:
+      'Kollegat kutsutaan asetuksista kohdasta ”Jäsenet”.',
+    agentOnboardInvited:
+      'Kutsuttu saa sähköpostin ja ottaa sähköpostin, työkalut ja tiimin käyttöön muutamassa vaiheessa.',
+    agentOnboardDemo:
+      'Tällä demolla on oma perehdytyksensä uutena kollegana. Se löytyy demon asetuksista.',
+    agentOnboardClara:
+      'Täältä aloitat sen uudelleen alusta. En käynnistä sitä itse, jotta pysyt tässä istunnossa.',
+    agentOnboardChecklist:
+      'Ensimmäisenä päivänä Driven tarkistuslista kertoo, mitä seuraavaksi, joten mikään ei jää jonkun muistin varaan.',
+    agentOnboardDone: 'Siitä uuden kollegan aloitus alkaa.',
+    agentCommandOpenDocument: 'Avaa dokumentti',
+    agentExampleOpenDocument: 'Avaa dokumentti Price list 2027',
+    agentParamDocument: 'mikä dokumentti',
+    agentReplyOpenDocument: 'Avaan dokumentin ”{{document}}”.',
+    agentSayOpenDocument: 'Tämä on ”{{document}}”.',
+    agentCommandMoveDeal: 'Siirrä kauppa',
+    agentExampleMoveDeal: 'Siirrä kauppa Donautal vaiheeseen Negotiation',
+    agentParamDealCompany: 'mikä asiakas',
+    agentParamDealStage: 'mikä vaihe',
+    agentReplyMoveDeal:
+      'Siirrän asiakkaan {{company}} kaupan vaiheeseen ”{{stage}}”.',
+    agentReplyMoveDealNext:
+      'Siirrän asiakkaan {{company}} kauppaa yhden vaiheen eteenpäin.',
+    agentSayMoveDeal:
+      'Valmis: asiakkaan {{company}} kauppa on nyt vaiheessa ”{{stage}}”.',
+    agentCommandSearch: 'Hae',
+    agentExampleSearch: 'Hae price list',
+    agentParamSearch: 'mitä haetaan',
+    agentReplySearch: 'Haen: ”{{text}}”.',
+    agentSaySearch: 'Tässä ovat tulokset haulle ”{{text}}”.',
+    agentCommandSwitchTheme: 'Vaihda väritila',
+    agentExampleSwitchTheme: 'Vaihda tummaan tilaan',
+    agentParamTheme: 'mikä väritila',
+    agentReplySwitchTheme: 'Vaihdan väritilaan ”{{theme}}”.',
+    agentSaySwitchTheme: 'Valmis: väritila on nyt ”{{theme}}”.',
+    agentReplyTour: 'Aloitan esittelyn.',
+    agentReplyIncomplete:
+      'Komentoa ”{{command}}” varten minun pitää vielä tietää {{missing}}. Esimerkiksi:',
+    agentReplyUnknown:
+      'En vielä ymmärtänyt sitä. Voin esimerkiksi tehdä näitä:',
+    agentFxVerbPoint: 'Näyttää',
+    agentFxVerbClick: 'Napsauttaa',
+    agentFxVerbTap: 'Napauttaa',
+    agentFxVerbOpen: 'Avaa',
+    agentFxVerbType: 'Kirjoittaa',
+    agentFxVerbWrite: 'Kirjoittaa',
+    agentFxVerbDrag: 'Vetää',
+    agentFxGain: '+{{count}}',
+    agentFxRecapLabel: 'Mitä juuri tapahtui?',
+    agentFxCardChapterOf: 'Luku {{index}}/{{count}}',
+    agentFxCardYouWillSee: 'Näet tämän',
+    agentFxCardDuration: {
+      one: 'Noin {{count}} minuutti',
+      other: 'Noin {{count}} minuuttia',
+    },
+    agentFxCardDurationShort: 'Alle minuutti',
+    agentFxOutroDone: 'Luku valmis',
+    agentFxOutroNext: 'Seuraavaksi: {{chapter}}',
+    agentFxSummaryTitle: 'Valmis. Tämän juuri näit',
+    agentFxSummarySteps: {
+      one: '{{count}} vaihe',
+      other: '{{count}} vaihetta',
+    },
+    agentFxSummaryClicks: {
+      one: '{{count}} napsautus',
+      other: '{{count}} napsautusta',
+    },
+    agentFxSummarySeconds: {
+      one: '{{count}} sekunti',
+      other: '{{count}} sekuntia',
+    },
+    agentHomeRecapTask: 'Tehtävä luotu · {{name}} · määräpäivä {{date}}',
+    agentBrandRecapSwitched: 'Brändi vaihdettu · {{name}}',
+    agentBrandRecapContrast: 'Kontrasti tarkistettu',
+    agentBrandRecapRestored: 'Brändi palautettu · {{name}}',
+    agentChapterAgentsTitle: 'Agentit',
+    agentChapterAgentsSummary:
+      'Myyntiavustaja: istunto työkaluvaiheineen ja uusi pyyntö, johon vastataan omien tietojesi pohjalta.',
+    agentAgentsSceneOpen: 'Avaa Agentit',
+    agentAgentsSceneSession: 'Myyntiavustajan istunto',
+    agentAgentsSceneAsk: 'Uusi pyyntö',
+    agentAgentsIntro:
+      'Agentit ovat tekoälykollegoita, joilla on oma tehtävänsä. Myyntitiimilläsi on avustaja, joka tuntee myyntiputken ja tarjoukset.',
+    agentAgentsList:
+      'Kaikki keskustelut ovat vasemmalla, myös ne, joita rutiinit ovat käyneet yön aikana.',
+    agentAgentsSession:
+      'Tässä myyntiavustaja analysoi joulukuun myyntiputken CRM:si luvuilla eikä mutulla.',
+    agentAgentsTools:
+      'Jokaista vaihetta voi seurata: näistä agentti haki ennen vastaamista.',
+    agentAgentsAsk:
+      'Nyt uusi pyyntö: pyydän sitä valmistelemaan minut keskusteluun asiakkaan {{customer}} kanssa.',
+    agentAgentsSend:
+      'Lähetetty. Vastaus saapuu sitä mukaa kuin se kirjoitetaan.',
+    agentAgentsRecap: 'Pyyntöön vastattu · {{customer}} · lähteineen',
+    agentAgentsDone:
+      'Tila, arvo, yhteyshenkilö ja seuraava askel muutamassa sekunnissa, lähteet tarkistettavissa. Puhelun valmistelu, jota kenenkään ei tarvitse koota käsin.',
+    agentChapterRoutinesTitle: 'Rutiinit',
+    agentChapterRoutinesSummary:
+      'Viikoittainen rutiini mallista, ajettu kerran, ja ajo historiassa.',
+    agentRoutinesSceneOpen: 'Avaa Rutiinit',
+    agentRoutinesSceneCreate: 'Luo viikoittainen rutiini',
+    agentRoutinesSceneRun: 'Aja se ja katso ajo',
+    agentRoutinesSceneList: 'Takaisin luettelossa',
+    agentRoutinesIntro:
+      'Rutiinit ovat agentteja, jotka työskentelevät itsenäisesti: aikataulun mukaan tai kun työtilassasi tapahtuu jotain.',
+    agentRoutinesList:
+      'Nämä ovat jo käynnissä Alpenblickille: saapuneiden tiivistelmä joka aamu, myyntiraportti joka maanantai.',
+    agentRoutinesTemplates:
+      'Uusi rutiini alkaa kuvauksesta tai mallista. Valitsen viikoittaisen myyntiraportin.',
+    agentRoutinesCreate:
+      'Se ajetaan joka maanantai klo 8. Annan sille oman nimen ja luon sen.',
+    agentRoutinesRecapCreated: 'Rutiini luotu · {{name}} · maanantaisin klo 8',
+    agentRoutinesRun:
+      'Kenenkään ei tarvitse odottaa maanantaihin: ajan sen kerran nyt heti.',
+    agentRoutinesRuns:
+      'Jokainen ajo on historiassa tuloksineen. Näin näet, mitä ajettiin, kun olit kokouksessa.',
+    agentRoutinesRecapRun: 'Rutiini ajettu kerran · tulos historiassa',
+    agentRoutinesDone:
+      'Uusi rutiini on luettelossa päällä. Tästä lähtien raportti kirjoittaa itse itsensä.',
+    agentChapterNotifyTitle: 'Ilmoitukset',
+    agentChapterNotifySummary:
+      'Saapuneet kaikelle, mikä koskee sinua: lue yksi, merkitse se valmiiksi ja mykistä kanava.',
+    agentNotifySceneOpen: 'Avaa saapuneet',
+    agentNotifySceneRead: 'Lue ilmoitus',
+    agentNotifySceneDone: 'Merkitse valmiiksi',
+    agentNotifySceneMute: 'Mykistä kanava',
+    agentNotifyIntro:
+      'Maininnat, vastaukset, sähköpostit, tehtävät: kaikki sinua koskeva päätyy yhteen saapuneiden kansioon viiden sijaan.',
+    agentNotifyList:
+      'Uusin on ylimpänä. Piste merkitsee sen, mitä et ole vielä nähnyt.',
+    agentNotifyRead:
+      'Yksi napsautus avaa sen luettelon viereen. Vastaat suoraan siinä ja pysyt saapuneissa.',
+    agentNotifyDone:
+      'Hoidettu poistuu luettelosta: merkitsen ylimmän valmiiksi.',
+    agentNotifyRecapDone: 'Ilmoitus merkitty valmiiksi',
+    agentNotifyCleared:
+      'Poissa, ja Kumoa on tarjolla, jos se oli virhe. Tyhjä saapuneet tarkoittaa, että mikään ei odota sinua.',
+    agentNotifyMute:
+      'Kaikki kanavat eivät tarvitse huomiotasi. Mykistän kanavan #{{channel}}.',
+    agentNotifyRecapMuted: '#{{channel}} mykistetty',
+    agentNotifyMuted:
+      'Kanavaa voi yhä lukea, se ei vain enää keskeytä. Sinua koskevat maininnat tulevat edelleen perille.',
+    agentChapterTeamTitle: 'Tiimi ja jakaminen',
+    agentChapterTeamSummary:
+      'Ketkä ovat tiimissä ja millä roolilla, ja dokumentti jaettuna myyntikanavalle.',
+    agentTeamSceneMembers: 'Tiimin jäsenet',
+    agentTeamSceneRoles: 'Roolit',
+    agentTeamSceneShare: 'Jaa dokumentti',
+    agentTeamIntro:
+      'Kuka saa nähdä ja muuttaa mitä, päätetään yhdessä paikassa: tiimin asetuksissa.',
+    agentTeamMembers:
+      'Jokainen jäsen roolin ja tilauksen kanssa. Alla ovat avoimet kutsut, kuten uuden kollegan kutsu.',
+    agentTeamRoles:
+      'Jäsenet tekevät työtä, ylläpitäjät hallitsevat myös tiimiä. Henkilön {{name}} rooli vaihtuu yhdellä napsautuksella; jätän sen ennalleen.',
+    agentTeamShareIntro:
+      'Jakaminen tehdään dokumenttikohtaisesti. Donautalin tarjouksen pitää tavoittaa koko myyntitiimi.',
+    agentTeamShareRecipient:
+      'Vastaanottajana voi olla henkilöitä, tiimi tai kanava. Valitsen kanavan #{{channel}}.',
+    agentTeamShareSend:
+      'Kaikki kanavalla saavat käyttöoikeuden, ja kanavalle tulee viesti linkin kanssa.',
+    agentTeamRecapShared: 'Dokumentti jaettu · #{{channel}}',
+    agentTeamDone:
+      'Jaettu. Liitteitä ei lähetetty ympäriinsä, ja on yksi versio, jossa kaikki työskentelevät.',
+    agentChapterWorldTitle: 'Muuta demomaailmaa',
+    agentChapterWorldSummary:
+      'Demon asetukset: maailma toisella kielellä, perehdytys uutena kollegana ja palautus.',
+    agentWorldSceneControls: 'Demon asetukset',
+    agentWorldSceneOnboarding: 'Aloita perehdytys',
+    agentWorldSceneReset: 'Palauta demo',
+    agentWorldIntro:
+      'Tämä työtila on demomaailma, jota voit muuttaa vapaasti. Sen asetukset ovat aina täällä.',
+    agentWorldLanguage:
+      'Jokaisella kielellä on oma maailmansa: saksankielinen saksankielisillä tiedoilla, englanninkielinen englanninkielisillä.',
+    agentWorldOnboarding:
+      'Tämä käynnistää oikean perehdytyksen Clarana, uutena kollegana ensimmäisenä päivänään. Yksi napsautus, ja näet, mitä uudet työntekijät näkevät.',
+    agentWorldReset:
+      'Kaikki, mitä sinä ja minä olemme muuttaneet, pysyy tässä selaimessa. Palautus tuo alkuperäisen maailman takaisin.',
+    agentWorldConfirm:
+      'Demo kysyy ennen kuin poistaa mitään. Peruutan: muutoksesi säilyvät.',
+    agentWorldDone:
+      'Kun haluat aloittaa alusta, vahvistat täällä. Demo latautuu uudelleen alkuperäisillä tiedoilla.',
+    agentCommandAgentRequest: 'Aloita agenttipyyntö',
+    agentExampleAgentRequest:
+      'Aloita agenttipyyntö: Miltä myyntiputkemme näyttää?',
+    agentParamAgentRequest: 'pyyntö kaksoispisteen jälkeen',
+    agentReplyAgentRequest: 'Kysyn agentilta: ”{{text}}”.',
+    agentSayAgentRequest:
+      'Tämä on vastaus ja vaiheet, joiden kautta agentti päätyi siihen.',
+    agentCommandCreateRoutine: 'Luo rutiini',
+    agentExampleCreateRoutine: 'Luo rutiini: Monthly KPIs',
+    agentParamRoutineTemplate: 'mikä malli',
+    agentReplyCreateRoutine: 'Luon rutiinin ”{{template}}” sen mallista.',
+    agentSayRoutineCreated:
+      '”{{template}}” on luotu ja päällä. Näin usein se ajetaan.',
+    agentCommandShareDocument: 'Jaa dokumentti',
+    agentExampleShareDocument: 'Jaa dokumentti Q1 2027 OKRs kanavalle sales',
+    agentParamShareDocument: 'mikä dokumentti',
+    agentParamShareChannel: 'mikä kanava',
+    agentReplyShareDocument:
+      'Jaan dokumentin ”{{document}}” kanavalle #{{channel}}.',
+    agentSayShared:
+      'Jaettu kanavalle #{{channel}}. Kanava sai viestin linkin kanssa.',
+    agentCommandShowNotifications: 'Näytä, mitä uutta on',
+    agentExampleShowNotifications: 'Näytä ilmoitukseni',
+    agentReplyShowNotifications: 'Avaan ilmoituksesi ja näytän lukemattomat.',
+    agentSayNotifications: 'Näitä et ole vielä nähnyt, uusimmat ensin.',
+    agentChapterDatabasesTitle: 'Tietokannat',
+    agentChapterDatabasesSummary:
+      'Hakemusten tietokanta: löydetty Drivesta, uusi hakija, solu muutettu ja samat rivit tauluna.',
+    agentDatabasesSceneOpen: 'Etsi tietokanta',
+    agentDatabasesSceneAdd: 'Lisää tietue',
+    agentDatabasesSceneEdit: 'Muuta solua',
+    agentDatabasesSceneView: 'Toinen näkymä',
+    agentDatabasesIntro:
+      'Tietokanta sisältää tietueita tyypitettyine kenttineen, kuin taulukko, joka tietää, mikä on päivämäärä tai arvosana. Hakemukset ovat sellaisessa.',
+    agentDatabasesListed:
+      'Tietokannat ovat Drivessa, tässä kohdassa Jaettu kanssani. Tämä on hakemusten tietokanta.',
+    agentDatabasesGrid:
+      'Yksi rivi hakijaa kohden, yksi sarake kenttää kohden. Sarakkeet ovat tyypitettyjä: vaihe valitaan luettelosta, arvosana on luku.',
+    agentDatabasesAdd:
+      'Uusi hakija on tullut: {{name}}. Uusi tietue alkaa nimestä.',
+    agentDatabasesFields:
+      'Muut kentät valitaan niiden luetteloista, jotta kukaan ei kirjoita vaihetta kolmella tavalla.',
+    agentDatabasesRecapAdded: '{{name}} · {{position}} · {{phase}}',
+    agentDatabasesEdit:
+      'Ensimmäinen keskustelu meni hyvin. {{name}} siirtyy vaiheeseen Screening, ja haastattelu saa arvosanan.',
+    agentDatabasesRecapEdited: '{{name}} · Screening · arvosana 4',
+    agentDatabasesSaved:
+      'Jokainen solu tallentuu heti, kun poistut siitä. Tallenna-painiketta ei ole, ja kollega näkee muutoksen heti.',
+    agentDatabasesView:
+      'Samat tietueet voi näyttää toisin. Näkymä Pipeline ryhmittelee ne vaiheen mukaan.',
+    agentDatabasesBoard:
+      'Tässä on {{name}} vaiheensa sarakkeessa. Kun siirrät korttia, vaihe muuttuu myös taulukossa.',
+    agentDatabasesDone:
+      'Takaisin taulukkoon. Yksi totuuden lähde, näytettynä taulukkona, tauluna tai aikajanana.',
+    agentCommandAddDatabaseRow: 'Lisää rivi tietokantaan',
+    agentExampleAddDatabaseRow:
+      'Lisää rivi tietokantaan Applications: Anna Berger',
+    agentParamDatabase: 'mikä tietokanta',
+    agentParamDatabaseRow: 'rivin nimi kaksoispisteen jälkeen',
+    agentReplyAddDatabaseRow:
+      'Lisään rivin ”{{name}}” tietokantaan {{database}}.',
+    agentSayAddDatabaseRow:
+      '”{{name}}” on uusi rivi tietokannassa {{database}}. Se on jo tallennettu.',
+    liveEventsDescription:
+      'Mitä tapahtuu esittelysi aikana: kollega kirjoittaa, sähköposti saapuu, tehtävä osoitetaan.',
+    liveMessage: 'Sophie kirjoittaa kanavalle #vertrieb',
+    liveEmail: 'Donautal Logistik vastaa sähköpostilla',
+    liveTask: 'Max osoittaa sinulle tehtävän',
+    liveAll: 'Kaikki kolme, yksi kerrallaan',
+    liveUnavailable: 'Ei vielä käytettävissä tässä demossa',
+    liveRunning: 'Toistetaan…',
+    livePlayed: 'Live-tapahtuma toistettu',
+    liveFailed: 'Live-tapahtumaa ei voitu toistaa',
+    liveView: 'Näytä',
+    aboutTitle: 'Tietoja tästä demosta',
+    aboutIntro:
+      'Tämä demo esittelee Macron Alpenblick Software GmbH:n työtilana; yritys on kuvitteellinen ja kotoisin Wienistä. Demo toimii kokonaan tässä selaimessa: sisäänrakennettu demotaustapalvelu vastaa jokaiseen pyyntöön keksityillä tiedoilla, eikä mikään poistu sivulta.',
+    aboutTabOverview: 'Yleiskatsaus',
+    aboutTabPullRequests: 'Pull requestit',
+    aboutTabFlags: 'Ominaisuusliput',
+    aboutVersion: 'Sovelluksen versio',
+    aboutUpstream: 'Upstream',
+    aboutUpstreamValue: '{{repo}} main kohdassa {{commit}}, {{date}}',
+    aboutPullRequests: 'Integroidut pull requestit',
+    aboutPullRequestsValue: {
+      one: '{{count}}/{{total}} avoimesta upstream-pull requestista',
+      other: '{{count}}/{{total}} avoimesta upstream-pull requestista',
+    },
+    aboutPullRequestsBreakdown:
+      '{{scripted}} sellaisenaan, {{resolved}} ristiriidat ratkaistuina, {{skipped}} ohitettu',
+    aboutPending: 'Odottaa',
+    aboutPullRequestsPending:
+      'Pull request -luettelo ei ollut saatavilla, kun tämä versio koottiin.',
+    aboutFlags: 'Ominaisuusliput',
+    aboutFlagsValue: {
+      one: '{{on}}/{{count}} päällä',
+      other: '{{on}}/{{count}} päällä',
+    },
+    aboutStorage: 'Tallennettu',
+    aboutStorageIndexedDb: 'IndexedDB tässä selaimessa',
+    aboutStorageLocal: 'Paikallinen tallennustila tässä selaimessa',
+    aboutStorageMemory: 'Vain muistissa, katoaa uudelleenlatauksessa',
+    aboutBackend: 'Demotaustapalvelu',
+    aboutBackendValue: {
+      one: '{{count}} reitti, {{gaps}} avointa aukkoa',
+      other: '{{count}} reittiä, {{gaps}} avointa aukkoa',
+    },
+    aboutContent: 'Sisältö',
+    aboutContentGerman: 'Saksa',
+    aboutContentEnglish: 'Englanti',
+    aboutFiction:
+      'Kaikki yritykset, henkilöt ja luvut ovat keksittyjä. GDPR:ää ja muuta lainsäädäntöä koskevat huomautukset ovat demotekstejä, eivät oikeudellista neuvontaa.',
+    aboutIntegrated: 'Integroitu',
+    aboutSkipped: 'Ohitettu',
+    aboutStatusScripted: 'Sovellettu',
+    aboutStatusResolved: 'Ristiriidat ratkaistu',
+    aboutStatusSkipped: 'Ohitettu',
+    aboutFlagsFilter: 'Suodata lippuja',
+    aboutFlagsNote:
+      'Demoversiot ratkaisevat jokaisen lipun ilman PostHogia: enable-alkuiset nimet ovat päällä, disable-alkuiset pois päältä, muutamaa dokumentoitua poikkeusta lukuun ottamatta.',
+    aboutFlagOn: 'Päällä',
+    aboutFlagOff: 'Pois',
+    aboutNoFlags: 'Mikään lippu ei vastaa hakua',
+    voiceStart: 'Aloita puhesyöte',
+    voiceStop: 'Lopeta puhesyöte',
+    voiceLoadingLabel: 'Ladataan puhemallia',
+    voiceLoading: 'Ladataan puhemallia… {{percent}} %',
+    voiceListening: 'Kuunnellaan…',
+    voiceHearing: 'Kuulen sinut…',
+    voiceLocalNote:
+      'Puhe tunnistetaan tässä selaimessa. Ääntä ei lähde sivulta.',
+    voiceTranscript: 'Litterointi',
+    voiceChooseFolder: 'Valitse mallikansio…',
+    voiceUnsupported:
+      'Tämä selain ei pysty tallentamaan ja tunnistamaan puhetta paikallisesti.',
+    voiceNoModel:
+      'Puhemallia ei ole vielä tällä laitteella. Valitse mallikansio.',
+    voiceIncompleteModel:
+      'Mallikansiosta puuttuu puhemallin tiedostoja. Valitse täydellinen kansio.',
+    voiceMicrophoneDenied:
+      'Mikrofonia ei sallittu. Salli se selaimessa ja yritä uudelleen.',
+    voiceNoMicrophone: 'Mikrofonia ei löytynyt.',
+    voiceLoadFailed: 'Puhemallia ei voitu käynnistää.',
+    voiceEngineFailed: 'Puhesyöte pysähtyi virheen vuoksi.',
+    voiceLanguage: 'Kieli',
+    voiceLanguageAuto: 'Saksa tai englanti',
+    voiceLanguageGerman: 'Saksa',
+    voiceLanguageEnglish: 'Englanti',
+    voiceModel: 'Malli',
+    voiceModelFast: 'Nopea',
+    voiceModelAccurate: 'Tarkka',
+    voiceNarration: 'Lue vastaukset ääneen',
+    voiceNarrationUnavailable: 'Tälle laitteelle ei ole asennettu ääntä.',
+    webmcpTitle: 'WebMCP',
+    webmcpAvailable: {
+      one: 'Tämä selain tukee WebMCP:tä. {{count}} työkalu on rekisteröity tekoälyagenteille.',
+      other:
+        'Tämä selain tukee WebMCP:tä. {{count}} työkalua on rekisteröity tekoälyagenteille.',
+    },
+    agentChapterMailTitle: 'Sähköposti',
+    agentChapterMailSummary:
+      'Saapuneet tärkeysjärjestyksessä, asiakasketju, lyhyt vastaus kirjoitettuna ja lähetettynä, ja ketju Lähetetyissä.',
+    agentMailSceneInbox: 'Saapuneet',
+    agentMailSceneRead: 'Lue asiakasketju',
+    agentMailSceneReply: 'Kirjoita ja lähetä vastaus',
+    agentMailSceneSent: 'Vastaus Lähetetyissä',
+    agentMailIntro:
+      'Sähköposti on samassa työtilassa kuin kaikki muukin, joten asiakkaan kyselyä ei tarvitse koskaan kopioida minnekään.',
+    agentMailInbox:
+      'Saapuneet on järjestetty tärkeyden mukaan: vastausta vaativat asiakaskyselyt tulevat ensin, uutiskirjeet ja ilmoitukset odottavat alempana.',
+    agentMailOpen:
+      'Tarjouksessa asiakkaalle {{company}} on uusi viesti. Avaan ketjun.',
+    agentMailThread:
+      'Koko keskustelu yhdessä paikassa: tarjouksemme, kysymykset ja hankinnan viimeisin kysely.',
+    agentMailReply: 'Vastaan henkilölle {{name}} lyhyesti.',
+    agentMailSend: 'Luet kerran läpi, ja se lähtee. Lähetän vastauksen.',
+    agentMailSent: 'Lähetetty. Ketju on hoidettu ja poistunut saapuneista.',
+    agentMailDone:
+      'Lähetetyissä ketju on vastauksen kanssa täydellinen. Mitään ei kopioitu, eikä liitteitä lähetetty ympäriinsä.',
+    agentMailRecapSent: 'Vastaus lähetetty: {{name}} · {{subject}}',
+    agentChapterChannelsTitle: 'Kanavat',
+    agentChapterChannelsSummary:
+      'Myyntikanava: lue avoin kysymys, vastaa siihen, reagoi peukulla ja vastaa ketjussa.',
+    agentChannelsSceneOpen: 'Etsi myyntikanava',
+    agentChannelsSceneRead: 'Lue avoin kysymys',
+    agentChannelsScenePost: 'Kirjoita viesti',
+    agentChannelsSceneReact: 'Reagoi viestiin',
+    agentChannelsSceneThread: 'Vastaa ketjussa',
+    agentChannelsIntro:
+      'Kanavat korvaavat sisäisen sähköpostipingiksen. Kaikki yhdestä aiheesta on yhdessä paikassa, jota koko tiimi voi lukea.',
+    agentChannelsList:
+      'Kanavalla ”{{channel}}” myynti ja asiakasmenestys sopivat asioista. Avaan sen.',
+    agentChannelsQuestion:
+      'Kollega odottaa täällä päätöstä. Koska se on kanavalla, kenenkään ei tarvitse kysyä kahdesti.',
+    agentChannelsPost: 'Kerron päätöksen kahdella lauseella samalla kanavalla.',
+    agentChannelsSend: 'Enter lähettää viestin, kuten missä tahansa chatissa.',
+    agentChannelsPosted:
+      'Vastaus näkyy kaikille kanavalla oleville, nyt ja myöhemmin.',
+    agentChannelsRecapPosted: 'Viesti kirjoitettu kanavalle #{{channel}}',
+    agentChannelsReact:
+      'Lyhyeen kuittaukseen riittää reaktio. Osoitan kysymystä.',
+    agentChannelsReacted:
+      'Yksi napsautus oman viestin sijaan pitää kanavan rauhallisena.',
+    agentChannelsRecapReacted: 'Reagoi peukulla',
+    agentChannelsThread:
+      'Vain harvoja koskevat yksityiskohdat kuuluvat ketjuun. Avaan demotapaamista koskevan ketjun.',
+    agentChannelsThreadReply: 'Vastaukseni menee ketjuun, ei pääkanavalle.',
+    agentChannelsThreadDone:
+      'Ketju pitää tapaamista koskevan keskustelun koossa, ja kanava pysyy selkeänä.',
+    agentChannelsRecapThread: 'Vastasi ketjussa',
+    agentChapterCalendarTitle: 'Kalenteri',
+    agentChapterCalendarSummary:
+      'Tapaaminen asiakkaan yhteyshenkilön kanssa ensi viikolla: luo tapahtuma vieraan kanssa ja löydä se viikosta.',
+    agentCalendarSceneOpen: 'Viikko yhdellä silmäyksellä',
+    agentCalendarSceneCreate: 'Luo tapahtuma',
+    agentCalendarSceneShow: 'Löydä se viikosta',
+    agentCalendarIntro:
+      'Kalenteri on sähköpostin ja tehtävien vieressä. Asiakastapaaminen luodaan samassa paikassa, jossa tarjous on.',
+    agentCalendarWeek:
+      'Tämä on kuluva viikko. Ensi viikolta puuttuu vielä tarjousta koskeva tapaaminen.',
+    agentCalendarNew: 'Luon uuden tapahtuman.',
+    agentCalendarTitle:
+      'Otsikko mainitsee asiakkaan ja syyn, jotta kaikki tiimissä tunnistavat sen heti.',
+    agentCalendarWhen:
+      '{{day}}, alkaen {{time}}: valitsen päivän ja kellonajat kuten sinä valitsisit tapahtumalomakkeessa.',
+    agentCalendarGuest:
+      '{{name}} kutsutaan sähköpostilla ja näkee tapaamisen omassa kalenterissaan. Osoite tulee asiakkaan viimeisimmästä sähköpostista.',
+    agentCalendarCreate: 'Napsautus kohtaan Luo tapahtuma lähettää kutsun.',
+    agentCalendarCreated: 'Tapahtuma on tallennettu, ja kutsu on matkalla.',
+    agentCalendarShow:
+      'Tarkistaakseni siirryn ensi viikkoon. Tapahtuma on ruudukossa.',
+    agentCalendarDone:
+      'Mitään ei tarvinnut kopioida toiseen työkaluun: tapaaminen, vieras ja asiakasketju liittyvät toisiinsa.',
+    agentCalendarRecap: 'Tapahtuma luotu · {{title}} · {{day}}',
+    agentReplayRecap: 'Aiemmasta ajosta, ei luotu kahdesti · {{item}}',
+    agentCalendarAgain:
+      'Tämä tapaaminen on jo kalenterissa ({{day}}) aiemmasta ajosta. En luo sitä kahdesti.',
+    agentChannelsPostAgain:
+      'Vastaukseni on jo kanavalla aiemmasta ajosta. En kirjoita sitä kahdesti.',
+    agentChannelsReactAgain:
+      'Peukaloni on jo viestissä aiemmasta ajosta. Sama painike poistaisi sen, joten jätän sen ennalleen.',
+    agentChannelsThreadAgain:
+      'Tässä ketjussa on jo vastaukseni aiemmasta ajosta. Jätän sen sellaiseksi.',
+    agentRoutinesAgain:
+      '”{{name}}” on jo olemassa aiemmasta ajosta. En luo toista: avaan sen ja ajan sen uudelleen.',
+    agentTeamShareAgain:
+      '#{{channel}} sai tämän dokumentin jo aiemmassa ajossa: tässä on viesti linkin kanssa. En jaa mitään kahdesti.',
+    agentDocsWriteAgain:
+      'Tämä rivi on jo dokumentissa aiemmasta ajosta. En kirjoita sitä kahdesti.',
+    agentDocsCommentAgain:
+      'Kommenttini on jo keskustelussa aiemmasta ajosta. En lähetä sitä kahdesti.',
+    agentMailReplyAgain:
+      '{{name}} on jo saanut vastaukseni aiemmassa ajossa. En lähetä sitä kahdesti.',
+    agentHomeCreateAgain:
+      'Tämä tehtävä on jo luettelossa aiemmasta ajosta. En luo sitä kahdesti.',
+    agentCrmNoteAgain:
+      'Muistiinpanoni on jo asiakkaan luona aiemmasta ajosta. En kirjoita sitä kahdesti.',
+    agentAgentsAskAgain:
+      'Avustaja vastasi jo tähän pyyntöön asiakkaasta {{customer}} aiemmassa ajossa. En kysy kahdesti: tässä on vastaus.',
+    fintaroBookAgain:
+      '”{{title}}” on jo kalenterissa aiemmasta ajosta. En varaa sitä kahdesti.',
+    fintaroOfferAgain:
+      '{{company}} on jo saanut tarjoukseni aiemmassa ajossa. En lähetä sitä kahdesti.',
+    agentChapterAiTitle: 'Tekoälyavustaja',
+    agentChapterAiSummary:
+      'Kysy avustajalta jour fixen pöytäkirjasta ja katso, kun tiivistelmä virtaa sisään.',
+    agentAiSceneOpen: 'Avaa pöytäkirja',
+    agentAiSceneAsk: 'Kysy avustajalta',
+    agentAiSceneAnswer: 'Virtaava vastaus',
+    agentAiIntro:
+      'Avustaja tuntee dokumenttisi, sähköpostisi ja kokouksesi. Sen sijaan, että lukisin pöytäkirjan itse, annan sen kertoa pääkohdat.',
+    agentAiOpen: 'Avaan dokumentin ”{{name}}”.',
+    agentAiAsk:
+      'Dokumentin yläpalkin Kysy-painike aloittaa keskustelun. Dokumentti liitetään heti lähteeksi.',
+    agentAiPrompt: 'Kysymykseni: tiivistelmä kolmella lauseella.',
+    agentAiSend: 'Lähetän kysymyksen.',
+    agentAiStreaming:
+      'Vastaus saapuu sana sanalta. Avustaja lukee dokumentin, näyttää, mitä luki, ja mainitsee lähteensä lopussa.',
+    agentAiDone:
+      'Avoimet kohdat ja vastuuhenkilöt ovat suoraan alla, joten kokouksen jälkityöt vievät tuskin aikaa.',
+    agentAiRecap: 'Tiivistelmä luotu · {{name}}',
+    agentCommandReplyMail: 'Vastaa asiakkaan sähköpostiin',
+    agentExampleReplyMail: 'Vastaa Donautalin sähköpostiin',
+    agentParamReplyCompany: 'Mikä asiakas kirjoitti?',
+    agentParamReplyText: 'Mitä vastauksessa pitää sanoa?',
+    agentReplyReplyMail:
+      'Avaan asiakkaan {{company}} sähköpostin, kirjoitan lyhyen vastauksen ja lähetän sen.',
+    agentSayReplyMailRead:
+      'Tämä on asiakkaan {{company}} viimeisin ketju. Vastaan suoraan tässä.',
+    agentSayReplyMailDone:
+      'Vastaus henkilölle {{name}} on lähetetty, ja ketju on Lähetetyissä.',
+    agentCommandPostChannel: 'Kirjoita kanavalle',
+    agentExamplePostChannel: 'Kirjoita myyntikanavalle: tarjous on lähetetty',
+    agentParamPostChannel: 'Mikä kanava?',
+    agentParamPostText: 'Mitä viestissä pitää sanoa?',
+    agentReplyPostChannel: 'Kirjoitan ”{{text}}” kanavalle #{{channel}}.',
+    agentSayPostChannel:
+      'Viesti on kanavalla #{{channel}}, kaikkien kanavalla olevien nähtävissä.',
+    agentCommandCreateEvent: 'Luo tapahtuma',
+    agentExampleCreateEvent: 'Luo tapahtuma Donautalin kanssa ensi viikolla',
+    agentParamEventGuest: 'Mikä asiakas kutsutaan?',
+    agentParamEventDate: 'Mikä päivä?',
+    agentParamEventTitle: 'Mikä tapahtuman nimi on?',
+    agentReplyCreateEvent:
+      'Luon tapahtuman ({{day}} klo 10.00) ja näytän sen kalenterissa.',
+    agentSayCreateEvent: 'Tapahtuma ({{day}}) on luotu ja kutsu lähetetty.',
+    agentCommandAskAi: 'Kysy tekoälyavustajalta',
+    agentExampleAskAi: 'Pyydä tekoälyä tiivistämään jour fixen pöytäkirja',
+    agentParamAiDocument: 'Mistä dokumentista?',
+    agentParamAiQuestion: 'Mihin avustajan pitää vastata?',
+    agentReplyAskAi: 'Avaan dokumentin ”{{name}}” ja kysyn avustajalta siitä.',
+    agentSayAskAi: 'Tämä on avustajan vastaus, ja lähde mainitaan lopussa.',
+    webmcpUnavailable: {
+      one: 'Tässä selaimessa ei ole vielä WebMCP:tä. {{count}} työkalu toimii silti työkalutarkastimessa.',
+      other:
+        'Tässä selaimessa ei ole vielä WebMCP:tä. {{count}} työkalua toimii silti työkalutarkastimessa.',
+    },
+    webmcpSomeRefused: {
+      one: 'Selain hylkäsi {{count}} työkalun.',
+      other: 'Selain hylkäsi {{count}} työkalua.',
+    },
+    webmcpOpenInspector: 'Työkalutarkastin',
+    webmcpOpenInspectorDescription:
+      'Katso, mitä tekoälyagentit voivat tehdä täällä, ja aja työkalu itse',
+    webmcpInspectorTitle: 'WebMCP-työkalut',
+    webmcpInspectorDescription:
+      'Mitä tämä sivu tarjoaa selaimen tekoälyagenteille: työkaluja, jotka lukevat työtilaa, ja työkaluja, jotka live-agentti suorittaa näytöllä. Aja yksi nähdäksesi, mitä agentti saa takaisin.',
+    webmcpTabTools: 'Työkalut',
+    webmcpTabCalls: 'Kutsut',
+    webmcpTabHowTo: 'Ota käyttöön Chromessa',
+    webmcpKindRead: 'Lukee',
+    webmcpKindAction: 'Toimii',
+    webmcpConfirms: 'Kysyy ensin',
+    webmcpSchema: 'Syöteskeema',
+    webmcpArguments: 'Argumentit (JSON)',
+    webmcpInvalidJson:
+      'Argumenttien pitää olla JSON-objekti, esim. {"query": "Donautal"}.',
+    webmcpRun: 'Aja työkalu',
+    webmcpRunning: 'Käynnissä…',
+    webmcpResult: 'Tulos',
+    webmcpResultFailed: 'Tulos (ei suoritettu)',
+    webmcpNoCalls: 'Yhtään työkalua ei ole vielä kutsuttu.',
+    webmcpCallFromAgent: 'Selainagentti',
+    webmcpCallFromInspector: 'Tarkastin',
+    webmcpStatusRunning: 'Käynnissä',
+    webmcpStatusDone: 'Valmis',
+    webmcpStatusFailed: 'Ei suoritettu',
+    webmcpHowToIntro:
+      'WebMCP on ehdotettu verkkostandardi: sivu tarjoaa työkaluja, ja selaimen tekoälyagentti kutsuu niitä sen sijaan, että arvailisi tiensä näytön läpi. Chromessa se on versiosta 149 ja Edgessä versiosta 150 alkaen, origin trial -kokeiluna ja lipun takana. Firefoxissa ja Safarissa sitä ei vielä ole.',
+    webmcpHowToStep1: 'Avaa Chromessa chrome://flags/#enable-webmcp-testing.',
+    webmcpHowToStep2:
+      'Aseta lippu tilaan Enabled ja käynnistä Chrome uudelleen.',
+    webmcpHowToStep3:
+      'Lataa tämä sivu uudelleen. Demon asetukset näyttävät sitten, montako työkalua on rekisteröity.',
+    webmcpHowToStep4:
+      'Avaa DevTools, sitten Application ja sitten WebMCP nähdäksesi työkalut ja ajaaksesi yhden, tai anna selaimen agentin käyttää niitä.',
+    webmcpHowToNote:
+      'Työkalut lukevat ja muuttavat vain tämän selaimen demotietoja. Mikään ei poistu sivulta.',
+    webmcpConfirmTitle: 'Sallitaanko tekoälyagentin tehdä tämä?',
+    webmcpConfirmBody: 'Tekoälyagentti pyysi tätä sivua: {{action}}',
+    webmcpConfirmDemoNote: 'Vain demotietoja: mitään ei oikeasti lähetetä.',
+    webmcpConfirmAllow: 'Salli',
+    webmcpConfirmDecline: 'Hylkää',
+    fintaroRole: 'tekoälyharjoittelija',
+    fintaroAiLabel: 'Tekoäly',
+    fintaroPanelDescription:
+      '{{name}} on tekoälyharjoittelija, jota koulutetaan. Kerro, mitä sen pitää näyttää tai tehdä, tai näytä sille tehtävä kerran alla, niin se toistaa tehtävän omalla kohdistimellaan. Kaikki toimii offline-tilassa tässä selaimessa.',
+    fintaroCursorTag: '{{name}} · tekoäly',
+    fintaroPhraseGreeting:
+      'Hei, olen {{name}}, tekoälyharjoittelija. Näytä minulle tehtävä kerran, niin toistan sen. Käsittelen vain tämän selaimen demotietoja.',
+    fintaroPhraseLearning:
+      'Katson. Näytä minulle tehtävä kerran, vaihe vaiheelta.',
+    fintaroPhraseMyTurn: 'Nyt on minun vuoroni: toistan sen, mitä opin.',
+    fintaroPhraseLearned: 'Opittu. {{name}} osaa nyt toistaa tämän tehtävän.',
+    fintaroPhraseDone:
+      'Valmis. Tarkista työni: olen tekoäly ja opettelen vielä.',
+    fintaroPhraseStuck:
+      'Jäin jumiin tähän vaiheeseen. Näytä se minulle vielä kerran.',
+    fintaroTrainTitle: 'Kouluta: {{name}}',
+    fintaroTrainDescription:
+      'Näytä tehtävä kerran sovelluksessa. {{name}} seuraa napsautuksiasi ja kirjoittamaasi ja toistaa tehtävän sitten omalla kohdistimellaan. Oppitunti pysyy tässä selaimessa.',
+    fintaroTrainNameLabel: 'Mitä opetat sille?',
+    fintaroTrainNamePlaceholder: 'Esimerkiksi: kirjoita tarjous',
+    fintaroTrainStart: 'Aloita näyttäminen',
+    fintaroTrainDefaultName: 'Tehtävä {{number}}',
+    fintaroTrainLessons: '{{name}} on oppinut nämä',
+    fintaroTrainNone:
+      'Ei vielä mitään. Aloita lyhyellä, 3–6 vaiheen tehtävällä.',
+    fintaroTrainSteps: {
+      one: '{{count}} vaihe',
+      other: '{{count}} vaihetta',
+    },
+    fintaroTrainReplay: 'Toista',
+    fintaroTrainReplayLabel: 'Anna agentin {{name}} toistaa ”{{lesson}}”',
+    fintaroTrainForget: 'Unohda',
+    fintaroTrainForgetLabel: 'Anna agentin {{name}} unohtaa ”{{lesson}}”',
+    fintaroTrainSkipped: {
+      one: '{{count}} toimintoa ei voitu oppia, ja se ohitettiin.',
+      other: '{{count}} toimintoa ei voitu oppia, ja ne ohitettiin.',
+    },
+    fintaroRecorderLabel: '{{name}} katsoo',
+    fintaroRecorderSteps: {
+      one: '{{count}} vaihe nähty',
+      other: '{{count}} vaihetta nähty',
+    },
+    fintaroRecorderDone: 'Valmis',
+    fintaroRecorderCancel: 'Peruuta',
+    fintaroReplayTitle: 'Toistetaan: {{lesson}}',
+    fintaroReplayIntro:
+      'Toistan tehtävän ”{{lesson}}” niin kuin näytit sen minulle.',
+    fintaroReplayClick: 'Napsautan kohtaa ”{{name}}”.',
+    fintaroReplayType: 'Kirjoitan: {{text}}',
+    fintaroReplayPress: 'Painan näppäintä {{key}}.',
+    fintaroReplayGo: 'Palaan sinne, mistä aloitimme.',
+    fintaroReplayDone: {
+      one: '{{count}} vaihe toistettu.',
+      other: '{{count}} vaihetta toistettu.',
+    },
+    fintaroChapterOfferTitle: 'Fintaro oppii: tarjouksen kirjoittaminen',
+    fintaroChapterOfferSummary:
+      'Tekoälyharjoittelija katsoo kirjoittamaasi tarjousta ja kirjoittaa seuraavan valmiiden rakennuspalikoiden pohjalta.',
+    fintaroOfferSceneMeet: 'Tutustu tekoälyharjoittelijaan',
+    fintaroOfferSceneShow: 'Esimerkkisi',
+    fintaroOfferSceneWrite: 'Fintaro kirjoittaa tarjouksen',
+    fintaroOfferSceneCheck: 'Tarkista tulos',
+    fintaroOfferMeet:
+      'Ajattele oppipoikaa: näytät tehtävän kerran, {{name}} toistaa sen, sinä tarkistat sen. Aloitamme tarjouksista.',
+    fintaroOfferShow:
+      'Näin kirjoitit tarjouksen asiakkaalle {{company}}: tervehdys, rivit hintoineen ja ehdot.',
+    fintaroOfferShown: 'Katsoin rakenteen ja muistan sen.',
+    fintaroOfferWrite: 'Seuraava tarjous menee asiakkaalle {{company}}.',
+    fintaroOfferBlocks:
+      'Käytän valmiita rakennuspalikoita ja myyntiputken hintaa. Paikallinen tekoälymalli voisi, jos lataat sellaisen, muotoilla sen vapaammin.',
+    fintaroOfferSend:
+      'Lähetän sen nyt. Muotoilua voit yhä muuttaa ensi kerralla.',
+    fintaroOfferGreeting: 'Hei {{name}},',
+    fintaroOfferBody:
+      'kiitos ajastasi. Kuten sovittiin, tässä tarjouksemme asiakkaalle {{company}}: vuosipaketti kenttähuollon ja kunnossapidon suunnitteluun, 70 käyttäjää Business-tilauksella, {{price}} netto vuodessa.',
+    fintaroOfferTerms:
+      'Sopimuskausi 36 kuukautta, voimassa 18. joulukuuta 2026 asti. Käymme tarjouksen mielellämme läpi kanssasi puhelussa.',
+    fintaroOfferRecap: 'Tarjous lähetetty · {{company}} · {{price}} vuodessa',
+    fintaroOfferChecked: 'Tarjous on ketjussa ja Lähetetyissä.',
+    fintaroChapterMailTitle: 'Fintaro oppii: saapuneiden lajittelu',
+    fintaroChapterMailSummary:
+      'Siirrät yhden rutiiniviestin syrjään, tekoälyharjoittelija toistaa sen ja jättää asiakasviestit sinulle.',
+    fintaroMailSceneMeet: 'Saapuneet',
+    fintaroMailSceneShow: 'Esimerkkisi',
+    fintaroMailSceneRepeat: 'Fintaro lajittelee',
+    fintaroMailSceneCheck: 'Tarkista tulos',
+    fintaroMailMeet:
+      '{{name}} opettelee pitämään saapuneesi siistinä. Ensin katsaus saapuneisiin.',
+    fintaroMailSignal:
+      '”{{tab}}” näyttää viestit ihmisiltä, jotka odottavat vastausta. Välissä on ilmoituksia, joihin kenenkään ei tarvitse vastata.',
+    fintaroMailShow:
+      'Siirrät rutiiniviestit syrjään. Tämä on ”{{subject}}”: se ei vaadi vastausta, joten merkitset sen valmiiksi.',
+    fintaroMailShown:
+      'Merkitty valmiiksi. Panin merkille, millainen viesti se oli.',
+    fintaroMailRepeat:
+      'Samanlainen viesti: ”{{subject}}”. Merkitsen sen valmiiksi. Asiakasviesteihin en koske.',
+    fintaroMailRecap: {
+      one: '{{count}} rutiiniviesti siirretty syrjään',
+      other: '{{count}} rutiiniviestiä siirretty syrjään',
+    },
+    fintaroMailChecked:
+      'Rutiiniviestit ovat poissa tieltä, asiakasviestit odottavat sinua.',
+    fintaroMailTidy:
+      'Lajiteltavia rutiiniviestejä ei ole enempää. Saapuneet on siisti.',
+    fintaroChapterBookTitle: 'Fintaro oppii: tapaamisen varaaminen',
+    fintaroChapterBookSummary:
+      'Tekoälyharjoittelija lukee, mitä tapaamista asiakas pyytää, ja varaa sen kalenteriin.',
+    fintaroBookSceneRead: 'Lue pyyntö',
+    fintaroBookSceneBook: 'Fintaro varaa',
+    fintaroBookSceneCheck: 'Tarkista tulos',
+    fintaroBookMeet:
+      '{{name}} opettelee varaamaan tapaamisia. Ensin se lukee, mitä asiakas pyytää.',
+    fintaroBookRead:
+      '{{company}} haluaa esittelyn. Kirjaan sen ja varaan sen kalenteriin.',
+    fintaroBookDo: 'Luon tapahtuman ”{{title}}” kalenterin omalla ikkunalla.',
+    fintaroBookDetails:
+      'Kalenteri täyttää loput. Voit yhä siirtää ajankohtaa myöhemmin.',
+    fintaroBookRecap: 'Tapaaminen varattu · {{title}}',
+    fintaroBookChecked: 'Tapaaminen on kalenterissa.',
+    fintaroCommandIntroduce: 'Esittele tekoälyharjoittelija',
+    fintaroCommandTrain: 'Selitä, miten tekoälyharjoittelijaa koulutetaan',
+    fintaroCommandReplay: 'Toista opittu tehtävä',
+    fintaroCommandOffer: 'Anna tekoälyharjoittelijan kirjoittaa tarjous',
+    fintaroCommandInbox: 'Anna tekoälyharjoittelijan lajitella saapuneet',
+    fintaroCommandBooking: 'Anna tekoälyharjoittelijan varata tapaaminen',
+    fintaroExampleIntroduce: 'Kuka olet?',
+    fintaroExampleTrain: 'Miten koulutan Fintaron?',
+    fintaroExampleReplay: 'Fintaro, toista se, minkä näytin sinulle',
+    fintaroExampleOffer: 'Fintaro, kirjoita tarjous',
+    fintaroExampleInbox: 'Fintaro, lajittele saapuneeni',
+    fintaroExampleBooking: 'Fintaro, varaa tapaaminen',
+    fintaroParamLesson: 'Opittu tehtävä',
+    fintaroReplyIntroduce: 'Olen tekoälyharjoittelija. Näin työskentelen.',
+    fintaroReplyTrain:
+      'Avaa Live-agentti-paneeli ja aloita siellä ”Kouluta: {{name}}”: näytä tehtävä kerran, niin toistan sen.',
+    fintaroReplyReplay: 'Toistan tehtävän ”{{lesson}}”.',
+    fintaroReplyNoLesson:
+      '{{name}} ei ole vielä oppinut yhtään tehtävää. Aloita Live-agentti-paneelissa ”Kouluta: {{name}}” ja näytä yksi.',
+    fintaroReplyChapter: 'Mielelläni: {{chapter}}.',
+    agentChapterKeysTitle: 'Pikanäppäimet',
+    agentChapterKeysSummary:
+      'Sovelluksen tärkeimmät pikanäppäimet yksi kerrallaan painettuina: etsi ja luo, liiku, järjestä näkymä.',
+    agentKeysSceneFind: 'Etsi ja luo',
+    agentKeysSceneNavigate: 'Liiku',
+    agentKeysSceneView: 'Järjestä näkymä',
+    agentKeysIntro:
+      'Nämä ovat sovelluksen omat pikanäppäimet. Painan jokaista oikeasti, jotta näet, mitä se tekee.',
+    agentKeysIntroTouch:
+      'Puhelimessa ei ole näppäimistöä, joten näytän vain näppäimet. Tietokoneella ne toimivat näin.',
+    agentKeysNavigate:
+      'Paina G ja sitten kirjainta, niin siirryt sovelluksen osaan.',
+    agentKeysView:
+      'Muutama lisää itse näkymälle: navigointi, pikanäppäinluettelo, asetukset ja lisäruutu.',
+    agentKeysRecap: {
+      one: '{{count}} pikanäppäin näytetty',
+      other: '{{count}} pikanäppäintä näytetty',
+    },
+    agentKeysDone:
+      'Siinä luettelo. Sano ”Harjoittele pikanäppäimiä”, niin on sinun vuorosi.',
+    agentKeysDoneTouch:
+      'Harjoittelu vaatii näppäimistön: kokeile niitä tietokoneella.',
+    keysAgentKeysLabel: 'Pikanäppäin',
+    keysThen: 'sitten',
+    keysShowCommandMenu:
+      'Komentovalikko löytää kaiken ja suorittaa minkä tahansa komennon yhdestä paikasta.',
+    keysShowSearch: 'Tämä avaa haun koko työtilasta.',
+    keysShowCreate:
+      'Tämä avaa valikon uuden luomiseen: tehtävä, dokumentti, sähköposti.',
+    keysShowGoHome: 'Ja takaisin Etusivulle.',
+    keysShowGoTasks: 'Suoraan Tehtäviin.',
+    keysShowGoMail: 'Suoraan Sähköpostiin.',
+    keysShowGoCalendar: 'Suoraan Kalenteriin.',
+    keysShowGoChannels: 'Suoraan Kanaviin.',
+    keysShowGoFiles: 'Suoraan Tiedostoihin.',
+    keysShowToggleNavigation:
+      'Tämä piilottaa navigoinnin, jotta sisällölle jää enemmän tilaa.',
+    keysShowToggleNavigationBack: 'Sama pikanäppäin tuo navigoinnin takaisin.',
+    keysShowShortcuts:
+      'Kaikkien pikanäppäinten luettelo on yhden näppäimen päässä.',
+    keysShowSettings: 'Tämä avaa asetukset.',
+    keysShowNewPane:
+      'Tämä jakaa näkymän: lisäruutu avautuu ensimmäisen viereen.',
+    keysShowClosePane: 'Ja tämä sulkee lisäruudun taas.',
+    keysPromptCommandMenu: 'Avaa komentovalikko',
+    keysPromptSearch: 'Avaa haku',
+    keysPromptCreate: 'Luo jotain uutta',
+    keysPromptGoHome: 'Siirry Etusivulle',
+    keysPromptGoTasks: 'Siirry Tehtäviin',
+    keysPromptGoMail: 'Siirry Sähköpostiin',
+    keysPromptGoCalendar: 'Siirry Kalenteriin',
+    keysPromptGoChannels: 'Siirry Kanaviin',
+    keysPromptGoFiles: 'Siirry Tiedostoihin',
+    keysPromptToggleNavigation: 'Piilota navigointi',
+    keysPromptShortcuts: 'Näytä pikanäppäinluettelo',
+    keysPromptSettings: 'Avaa asetukset',
+    keysPromptNewPane: 'Avaa lisäruutu',
+    keysPromptClosePane: 'Sulje lisäruutu',
+    keysPracticeLabel: 'Näppäinharjoitus',
+    keysPracticeYourTurn: 'Sinun vuorosi',
+    keysPracticeProgress: '{{done}}/{{total}}',
+    keysPracticeRight: 'Oikein!',
+    keysPracticeWrong: 'Ei aivan. Painettu:',
+    keysPracticeWaitingNext: 'Ja seuraava näppäin …',
+    keysPracticeHintIs: 'Pikanäppäin:',
+    keysPracticeHint: 'Vihje',
+    keysPracticeSkip: 'Ohita',
+    keysPracticeStop: 'Lopeta',
+    keysPracticeSummaryTitle: 'Valmis',
+    keysPracticeSummary:
+      '{{correct}}/{{total}} oikein, {{firstTry}} ensimmäisellä yrityksellä.',
+    keysPracticeSummarySkipped: {
+      one: '{{count}} ohitettu',
+      other: '{{count}} ohitettu',
+    },
+    keysPracticeSummaryRetry: 'Kannattaa kokeilla uudelleen:',
+    keysPracticeAgain: 'Harjoittele uudelleen',
+    keysPracticeClose: 'Sulje',
+    keysPanelTitle: 'Pikanäppäimet',
+    keysPanelDescription:
+      'Katso, kun agentti painaa sovelluksen tärkeimpiä pikanäppäimiä, tai kokeile niitä itse. Mitään ei seurata tai lähetetä; edistymisesi pysyy tässä selaimessa.',
+    keysPanelShow: 'Näytä pikanäppäimet',
+    keysPanelShowHint: 'Agentti painaa jokaista ja näyttää tuloksen.',
+    keysPanelShowTouchHint:
+      'Agentti näyttää näppäimet ja kertoo, mitä ne tekevät.',
+    keysPanelPractice: 'Harjoittele pikanäppäimiä',
+    keysPanelPracticeHint: 'Agentti nimeää pikanäppäimen, sinä painat sitä.',
+    keysPanelPracticeTouchHint: 'Vaatii näppäimistön: avaa demo tietokoneella.',
+    keysPanelKnown: {
+      one: '{{count}}/{{total}} pikanäppäimestä hallussa',
+      other: '{{count}}/{{total}} pikanäppäimestä hallussa',
+    },
+    keysPanelForget: 'Unohda edistyminen',
+    agentCommandShowShortcuts: 'Näytä pikanäppäimet',
+    agentExampleShortcuts: 'Näytä pikanäppäimet',
+    agentReplyShortcuts: 'Painan tärkeimpiä pikanäppäimiä puolestasi.',
+    agentReplyShortcutsTouch:
+      'Näytän tärkeimmät pikanäppäimet. Puhelimessa ei ole näppäimistöä, joten näytän vain näppäimet.',
+    agentCommandPracticeShortcuts: 'Harjoittele pikanäppäimiä',
+    agentExamplePractice: 'Harjoittele pikanäppäimiä',
+    agentReplyPractice:
+      'Sinun vuorosi: nimeän pikanäppäimen, sinä painat sitä.',
+    agentSayPractice:
+      'Paina nimeämääni pikanäppäintä. Palkissa on vihje ja Ohita, jos tarvitset niitä.',
+    agentReplyPracticeTouch:
+      'Harjoittelu vaatii näppäimistön. Puhelimessa voin vain näyttää pikanäppäimet.',
+    agentReplyPracticeEmpty:
+      'Sovellus ei tarjoa mitään näistä pikanäppäimistä tällä sivulla juuri nyt.',
+  },
+  demoAgentCommands: {
+    showAreaHints: 'näytä|avaa|siirry*|mene*',
+    createTaskVerbs: 'luo|lisää|uusi|uuden|tee',
+    createTaskNouns: 'tehtävä*',
+    titleCues: 'nimeltä|otsikolla|otsikko',
+    switchLanguageTopic: 'kieli*|kiele*',
+    switchBrandTopic: 'brändi*|bränd*|design|ulkoasu*',
+    startChapterTopic: 'esittely*|kierros*|luku|luvu*|autopilot*',
+    startChapterHints: 'aloita|käynnistä|näytä|toista',
+    openDocumentVerbs: 'avaa|näytä',
+    openDocumentNouns: 'dokument*|asiakirja*|tiedosto*',
+    moveDealNouns: 'kauppa*|kaupa*|diili*',
+    moveDealVerbs: 'siirrä|vie|aseta',
+    moveDealHints: 'vaihe*|myyntiputk*|pipeline*',
+    searchVerbs: 'hae|etsi',
+    searchCues: 'hae|etsi|haku',
+    switchThemeTopic: 'väritila*|teema*|ulkoasu*|tumma*|vaalea*',
+    fintaroAddressee: 'fintaro*|harjoittelija*|tekoälyharjoittelija*',
+    fintaroIntroduce: 'kuka olet|esittele itsesi|mikä olet',
+    fintaroTrain: 'kouluta*|opeta*|opi*',
+    fintaroReplay: 'toista|uudelleen|taas',
+    fintaroOffer: 'tarjou*',
+    fintaroInbox: 'saapune*|siivoa|lajittele*|järjestä',
+    fintaroBooking: 'tapaami*|kokou*|varaa|kalenteri*',
+    replyMailVerbs: 'vastaa',
+    replyMailNouns: 'sähköpost*|viesti*|maili*',
+    replyMailHints: 'asiakka*|lähettäjä*',
+    textCues: 'tekstillä|teksti',
+    postChannelVerbs: 'kirjoita|lähetä|julkaise|postaa',
+    postChannelNouns: 'kanava*',
+    postChannelHints: 'kanavalle|kanavaan',
+    createEventVerbs: 'luo|lisää|uusi|suunnittele|varaa|järjestä',
+    createEventNouns: 'tapahtuma*|tapaami*|kokou*',
+    createEventHints: 'kalenteri*|kutsu*|viera*',
+    askAiVerbs: 'kysy|tiivistä|pyydä|anna',
+    askAiNouns: 'tekoäly*|ai|avustaja*|kira|pöytäkirja*',
+    askAiHints: 'dokument*|tiivistä|tiivistelmä*',
+    askAiCues: 'kysymys',
+    agentRequestNouns: 'agentti*|agenti*|myyntiavustaja*',
+    agentRequestVerbs: 'pyyntö*|pyynnö*',
+    agentRequestHints: 'aloita|lähetä',
+    agentRequestCues: 'pyyntö',
+    createRoutineVerbs: 'luo|lisää|uusi|uuden|tee',
+    createRoutineNouns: 'rutiini*|automaatio*',
+    createRoutineHints: 'malli*',
+    shareVerbs: 'jaa',
+    shareHints: 'dokument*|kanava*',
+    addRowVerbs: 'lisää|luo|uusi|uuden',
+    addRowNouns: 'rivi*',
+    addRowHints: 'tietokan*',
+    addRowCues: 'nimeltä|nimi',
+    notificationsTopic: 'ilmoitu*|mitä uutta',
+    notificationsHints: 'näytä|lukemattom*|ohi mennyt*',
+    shortcutsTopic: 'pikanäppäi*|näppäimistö*|näppäim*',
+    shortcutsHints: 'näytä|selitä',
+    practiceWish: 'harjoittele*|harjoitu*|opettele*|visa*|minun vuoro*|itse',
+  },
+  demoSettings: {
+    title: 'Mukauta demoa',
+    subtitle: 'Valitse, mitä tämä demo näyttää.',
+    hiddenCount: {
+      one: '{{count}} osa piilotettu',
+      other: '{{count}} osaa piilotettu',
+    },
+    nothingHidden: 'Kaikki näkyy kuten alkuperäisessä sovelluksessa',
+    preset: 'Esiasetus',
+    presetOwn: 'Oma valinta',
+    parts: 'Yksittäiset osat',
+    search: 'Hae osia',
+    searchEmpty: 'Mikään osa ei vastaa hakua ”{{query}}”.',
+    reset: 'Palauta alkuperäinen',
+    copyLink: 'Kopioi linkki',
+    copyLinkHint: 'Avaa demon tällä valinnalla ilman demon asetuksia',
+    linkCopied: 'Linkki kopioitu',
+    linkCopyFailed: 'Linkkiä ei voitu kopioida',
+    needsReload: 'Lataa sivun uudelleen',
+    reloading: 'Ladataan uudelleen muutoksen käyttöön ottamiseksi…',
+    savePreset: 'Tallenna esiasetukseksi',
+    renamePreset: 'Nimeä esiasetus uudelleen',
+    deletePreset: 'Poista esiasetus',
+    presetName: 'Esiasetuksen nimi',
+    save: 'Tallenna',
+    cancel: 'Peruuta',
+    groupStart: 'Aloitussivu',
+    groupNavigation: 'Navigointi',
+    groupAi: 'Tekoäly',
+    groupIntegrations: 'Integraatiot',
+    groupDemo: 'Demotyökalut',
+    presetOriginal: 'Kaikki (alkuperäinen)',
+    presetOriginalHint: 'Sovellus sellaisenaan, mitään ei piilotettu.',
+    presetSales: 'Myynti',
+    presetSalesHint:
+      'CRM, sähköposti, kalenteri ja varaukset; ei kehittäjäosioita.',
+    presetCommunication: 'Viestintä',
+    presetCommunicationHint: 'Sähköposti, chat ja kalenteri.',
+    presetMinimal: 'Minimaalinen',
+    presetMinimalHint:
+      'Koko sovellus ilman liittimiä, opetusohjelmia, perehdytystä ja päivitysvihjeitä.',
+    connectTools: 'Kortti Yhdistä työkalusi',
+    connectToolsHint: 'Aloitussivun kortti, joka vie integraatioihin.',
+    inviteTeam: 'Kutsu tiimi',
+    inviteTeamHint:
+      'Aloitussivun kortin kutsu ja kutsujen lähettämisen komento.',
+    tutorialVideos: 'Opetusvideot',
+    tutorialVideosHint:
+      'Kohta ”Katso opetusvideo” jokaisen luettelon yläosassa.',
+    viewTours: 'Ominaisuuskierrokset',
+    viewToursHint:
+      '”Kierros tässä näkymässä” ohjevalikossa ja kierros jokaisessa näkymässä.',
+    setupPrompts: 'Käyttöönottoehdotukset',
+    setupPromptsHint:
+      'Kortit, jotka pyytävät yhdistämään kalentereita tai repositorioita tai ehdottavat rutiineja.',
+    downloadApp: 'Lataa sovellus',
+    downloadAppHint: 'Sivupalkin latauspainike ja asetusten Lataukset-sivu.',
+    billing: 'Laskutus ja päivitykset',
+    billingHint: 'Asetusten Laskutus ja Käyttö sekä päivitysikkuna.',
+    mail: 'Sähköposti',
+    mailHint: 'Saapuneet, sähköpostien kirjoittaminen ja sähköpostiasetukset.',
+    calendar: 'Kalenteri',
+    calendarHint: 'Kalenteri ja sen asetukset.',
+    tasks: 'Tehtävät',
+    tasksHint: 'Tehtävät, projektit ja ajanseuranta.',
+    drive: 'Drive',
+    driveHint: 'Dokumentit, kansiot ja uusien tiedostojen luominen.',
+    databases: 'Tietokannat',
+    databasesHint: 'Tietokantojen luominen ja avaaminen.',
+    channels: 'Chat ja kanavat',
+    channelsHint: 'Kanavat ja yksityisviestit.',
+    crm: 'CRM',
+    crmHint: 'Asiakkaat, myyntiputki ja CRM-asetukset.',
+    agents: 'Agentit',
+    agentsHint: 'Agenttiosio, agenttien luominen ja niiden asetukset.',
+    routines: 'Rutiinit',
+    routinesHint: 'Rutiinit, ehdotukset niistä ja rutiinin luominen.',
+    notifications: 'Ilmoitukset',
+    notificationsHint: 'Navigoinnin ilmoitusosio.',
+    scheduling: 'Ajanvaraus',
+    schedulingHint: 'Varauslinkit ja niiden sivut.',
+    calls: 'Puhelut',
+    callsHint: 'Puheluosio ja puhelun aloittaminen.',
+    forYou: 'Sinulle ja prioriteetit',
+    forYouHint: 'Sinulle-sivu ja aloitussivun prioriteetit.',
+    contracts: 'Sopimukset',
+    contractsHint: 'Sopimusosio.',
+    passwords: 'Salasanat',
+    passwordsHint: 'Salasanaholvi.',
+    reviews: 'Koodikatselmoinnit',
+    reviewsHint: 'Pull requestien katselmointi ohjelmistotiimeille.',
+    activity: 'Toiminta',
+    activityHint: 'Toimintasyöte.',
+    external: 'Ulkoiset chatit',
+    externalHint: 'Yhdistetyt viestipalvelut.',
+    favorites: 'Suosikit',
+    favoritesHint: 'Sivupalkin suosikit.',
+    recents: 'Viimeisimmät',
+    recentsHint: 'Sivupalkin viimeksi käytetyt kohteet.',
+    homeComposer: 'Avustaja aloitussivulla',
+    homeComposerHint: 'Aloitussivun tekoälyavustajan syöttökenttä.',
+    modelPicker: 'Mallin ja agentin valitsin',
+    modelPickerHint:
+      'Tekoälymallin ja agentin valinta avustajan syöttökentässä.',
+    voiceInput: 'Puhesyöte',
+    voiceInputHint: 'Avustajan syöttökentän mikrofoni.',
+    aiEntries: 'Tekoälypainikkeet',
+    aiEntriesHint: '”Chat”-painikkeet, jotka kysyvät avustajalta kohteesta.',
+    integrationsSettings: 'Integraatiot asetuksissa',
+    integrationsSettingsHint:
+      'Liittimet ja yhdistetyt sovellukset asetuksissa.',
+    importCards: 'Tuontikortit',
+    importCardsHint:
+      'Kortit, jotka tarjoavat tuontia muista työkaluista, ja käynnissä olevat tuonnit.',
+    demoAgent: 'Live-agentti',
+    demoAgentHint:
+      'Sovellusta esittelevä tekoälyagentti ja sen työkalut muille tekoälyagenteille.',
+    demoStudio: 'Branding Studio',
+    demoStudioHint: 'Branding Studio ja sen sisäänkäynnit.',
+    demoBookingSimulator: 'Varaussivujen simulaattori',
+    demoBookingSimulatorHint: 'Varaussivujen simulaattori.',
+    demoWebmcp: 'WebMCP',
+    demoWebmcpHint: 'Työtila työkaluina selaimen tekoälyagenteille.',
+    demoStartDialog: 'Aloitusikkuna',
+    demoStartDialogHint: 'Tervetuloikkuna, joka kysyy, miten demo aloitetaan.',
+  },
+  drive: {
+    myDrive: 'Oma Drive',
+    sharedWithMe: 'Jaettu kanssani',
+  },
+  routinesList: {
+    create: 'Luo rutiini',
+    listLabel: 'Rutiinit',
+  },
+  tasksView: {
+    newTask: 'Uusi tehtävä',
+  },
+  teamMembers: {
+    admin: 'Ylläpitäjä',
+    settingsFor: 'Asetukset: {{name}}',
+  },
+  agentComposer: {
+    messageAgent: 'Kirjoita agentille',
+  },
+  home: {
+    setupAction: 'Yhdistä työkalut',
+    setupSecondaryAction: 'Kutsu tiimisi',
+  },
+  settingsAppearance: {
+    modeSystem: 'Järjestelmä',
+    modeLight: 'Vaalea',
+    modeDark: 'Tumma',
   },
 } satisfies PartialDictionary;
