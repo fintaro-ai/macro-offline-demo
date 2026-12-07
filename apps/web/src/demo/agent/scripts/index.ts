@@ -2,6 +2,7 @@
 import { demoChapterOffered } from '../../settings/access';
 import type { AgentChapter, AgentScene, ScriptContext } from '../core/script';
 import { withChapterCards } from '../fx/steps';
+import { AGENT_SCREEN_CHAPTER } from './agent-bildschirm';
 import { AGENTS_CHAPTER } from './agenten';
 import { NOTIFICATIONS_CHAPTER } from './benachrichtigungen';
 import { BRANDING_CHAPTER } from './branding';
@@ -50,6 +51,7 @@ export const AGENT_CHAPTERS: readonly AgentChapter[] = [
   KEYBOARD_CHAPTER,
   AI_CHAPTER,
   AGENTS_CHAPTER,
+  AGENT_SCREEN_CHAPTER,
   ROUTINES_CHAPTER,
   DATABASES_CHAPTER,
   TEAM_CHAPTER,

@@ -823,6 +823,7 @@ entry point must do the same or check `DEMO_TOOLS`.
   panel or by request ("Fintaro, wiederholen Sie das"). Nothing leaves the page.
 - **Keyboard shortcuts** (`agent/keys/`, chapter `scripts/tastatur.ts`,
   commands `commands/tastatur.ts`): the app's own shortcuts in two modes, both
+  | `agent-bildschirm` | the agent teammate Lotta (Invite Agent) | opens the DM with the agent hired earlier; taking over and handing back play on every run |
   offline. `keys/shortcuts.ts` lists the lessons from the real registry
   (`@core/hotkey/tokens`; read from `KeyboardShortcutsDialog.tsx` and
   `GlobalHotkeys.tsx`, nothing invented): command menu `cmd+k`, search `/`,

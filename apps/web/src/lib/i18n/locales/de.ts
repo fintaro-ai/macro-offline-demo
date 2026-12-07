@@ -6796,6 +6796,34 @@ export default {
       'Zuerst die Marke: Original Macro oder ein Kit aus dem Branding Studio. Die ganze App übernimmt Farben, Schriften und Logo.',
     agentTailorPreset:
       'Eine Voreinstellung legt fest, was die Demo zeigt: alles, Vertrieb, Kommunikation oder eine schlanke App.',
+    agentChapterScreenTitle: 'Ein Agent mit eigenem Computer',
+    agentChapterScreenSummary:
+      'Einen Agenten mit Computer zum festen Monatspreis einstellen, seinen Bildschirm live verfolgen, übernehmen, tippen und mit einer Notiz zurückgeben.',
+    agentScreenSceneHire: 'Einen Agenten einstellen',
+    agentScreenSceneWatch: 'Den Bildschirm ansehen',
+    agentScreenSceneTakeOver: 'Übernehmen',
+    agentScreenSceneHandBack: 'Mit Notiz zurückgeben',
+    agentScreenIntro:
+      'Ein Agent ist ein Mitglied Ihres Teams mit eigenem Computer. Er arbeitet in jeder Web-App, so wie eine Kollegin es täte.',
+    agentScreenPrice:
+      'Der Preis steht da, bevor etwas gekauft wird: Der Computer wird monatlich mit Ihrem Teamplan abgerechnet.',
+    agentScreenHired:
+      '{{name}} ist im Team und begrüßt Sie in einer Direktnachricht, mit einem Link zum Bildschirm.',
+    agentScreenHiredBefore:
+      '{{name}} wurde in einem früheren Durchlauf eingestellt: Hier ist die Unterhaltung.',
+    agentScreenWatch:
+      'Das ist der Desktop von {{name}}, live: Gerade entsteht eine Bestellung im Lieferantenportal.',
+    agentScreenTakeOver:
+      'Jetzt steuern Sie: {{name}} pausiert, während Ihre Maus und Tastatur den Computer bedienen.',
+    agentScreenTyped:
+      'Was Sie tippen, landet auf dem Desktop des Agenten. Ihre Eingabe bleibt, wenn er weitermacht.',
+    agentScreenHandBack:
+      'Zurückgegeben: {{name}} macht dort weiter, wo Sie aufgehört haben.',
+    agentScreenReply:
+      '{{name}} bestätigt in der Direktnachricht, mit Ihrer Notiz.',
+    agentScreenRecap:
+      'Agent eingestellt · {{name}} · Bildschirm angesehen, übernommen, zurückgegeben',
+
     agentTailorParts:
       'Darunter lässt sich jeder Teil einzeln schalten: E-Mail, Kalender, CRM, Connectoren, Tutorials. Ihre Auswahl können Sie als Voreinstellung speichern.',
     agentTailorLinkStart:

@@ -703,6 +703,33 @@ export default {
     'Every run is in the history, with its result. That is how you see what ran while you were in a meeting.',
   agentRoutinesRecapRun: 'Routine run once · result in the history',
   agentRoutinesDone:
+  agentChapterScreenTitle: 'An agent with its own computer',
+  agentChapterScreenSummary:
+    'Hire an agent teammate with a computer at a fixed monthly price, watch its screen live, take over, type, and hand back with a note.',
+  agentScreenSceneHire: 'Hire an agent',
+  agentScreenSceneWatch: 'Watch its screen',
+  agentScreenSceneTakeOver: 'Take over',
+  agentScreenSceneHandBack: 'Hand back with a note',
+  agentScreenIntro:
+    'An agent teammate is a member of your team with its own computer. It works in any web app, just like a colleague would.',
+  agentScreenPrice:
+    'The price shows before anything is bought: the computer is billed monthly with your team plan.',
+  agentScreenHired:
+    '{{name}} is on the team and greets you in a direct message, with a link to its screen.',
+  agentScreenHiredBefore:
+    '{{name}} was hired in an earlier run: here is the conversation with it.',
+  agentScreenWatch:
+    'This is {{name}}’s desktop, live: it is entering an order in the supplier portal.',
+  agentScreenTakeOver:
+    'You’re driving now: {{name}} pauses while your mouse and keyboard reach its computer.',
+  agentScreenTyped:
+    'What you type lands on the agent’s desktop. It keeps your input when it carries on.',
+  agentScreenHandBack:
+    'Handed back: {{name}} carries on from where you left off.',
+  agentScreenReply: '{{name}} confirms in the DM, with your note.',
+  agentScreenRecap:
+    'Agent hired · {{name}} · screen watched, taken over, handed back',
+
     'The new routine is in the list, switched on. From now on the report writes itself.',
 
   agentChapterNotifyTitle: 'Notifications',
