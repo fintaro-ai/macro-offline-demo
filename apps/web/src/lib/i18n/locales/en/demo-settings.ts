@@ -34,6 +34,12 @@ export default {
   linkPresetKiraOnboarding: 'Kira · Onboarding (light)',
   linkPresetKiraOnboardingHint:
     'Kira Secure Suite in light mode and German: the onboarding starts, and the agent walks through it.',
+  linkPresetKiraProcess: 'Kira · Whole process',
+  linkPresetKiraProcessHint:
+    'Kira Secure Suite in German, signed in: Kira plays one customer from the booking to the won deal.',
+  linkPresetFintaroProcess: 'Fintaro · Whole process',
+  linkPresetFintaroProcessHint:
+    'Fintaro in German, signed in: Fintaro plays one customer from the booking to the won deal.',
   linkTheme: 'Appearance',
   linkThemeHint: 'Light or dark, for the app and the brand.',
   linkThemeKeep: 'As the visitor has it',

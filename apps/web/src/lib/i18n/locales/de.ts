@@ -1003,7 +1003,8 @@ export default {
     searchVerbs: 'such*|finde*',
     searchCues: 'nach|suche|finde',
     switchThemeTopic: 'modus|darstellung|dunkel*|dunkl*|hell*|nachtmodus',
-    fintaroAddressee: 'fintaro|praktikant*|ki praktikant*',
+    fintaroAddressee:
+      'fintaro|kira|praktikant*|ki praktikant*|ki in ausbildung',
     fintaroIntroduce:
       'wer bist du|stell dich vor|stellen sie sich vor|wer sind sie',
     fintaroTrain:
@@ -1149,6 +1150,12 @@ export default {
     linkPresetKiraOnboarding: 'Kira · Onboarding (hell)',
     linkPresetKiraOnboardingHint:
       'Kira Secure Suite hell und auf Deutsch: Das Onboarding startet, und der Agent führt hindurch.',
+    linkPresetKiraProcess: 'Kira · Gesamter Ablauf',
+    linkPresetKiraProcessHint:
+      'Kira Secure Suite auf Deutsch, angemeldet: Kira spielt eine Kundin von der Buchung bis zum gewonnenen Deal durch.',
+    linkPresetFintaroProcess: 'Fintaro · Gesamter Ablauf',
+    linkPresetFintaroProcessHint:
+      'Fintaro auf Deutsch, angemeldet: Fintaro spielt eine Kundin von der Buchung bis zum gewonnenen Deal durch.',
     linkTheme: 'Darstellung',
     linkThemeHint: 'Hell oder dunkel, für die App und die Marke.',
     linkThemeKeep: 'Wie beim Besucher eingestellt',
@@ -7459,15 +7466,17 @@ export default {
     webmcpConfirmDemoNote: 'Nur Demo-Daten: Es wird nichts wirklich gesendet.',
     webmcpConfirmAllow: 'Erlauben',
     webmcpConfirmDecline: 'Ablehnen',
-    // Fintaro, die Persona des Live-Agenten: ein offen als KI erkennbarer
-    // Praktikant, den Besucher anlernen (src/demo/agent/persona, lessons).
-    fintaroRole: 'KI-Praktikant',
+    // Die Persona des Live-Agenten (Fintaro, unter den Kira-Kits Kira): eine
+    // offen als KI erkennbare KI in Ausbildung, die Besucher anlernen
+    // (src/demo/agent/persona, lessons). Ohne „er“ oder „sie“ für die Persona:
+    // `{{name}}` ist ihr Name, „die KI“ passt zu jeder.
+    fintaroRole: 'KI in Ausbildung',
     fintaroAiLabel: 'KI',
     fintaroPanelDescription:
-      '{{name}} ist ein KI-Praktikant in Ausbildung. Schreiben Sie, was er zeigen oder tun soll, oder zeigen Sie ihm unten eine Aufgabe einmal: Er wiederholt sie mit seinem eigenen Cursor. Alles läuft offline in diesem Browser.',
+      '{{name}} ist eine KI in Ausbildung. Schreiben Sie, was die KI zeigen oder tun soll, oder zeigen Sie unten eine Aufgabe einmal vor: {{name}} wiederholt sie mit dem eigenen Cursor. Alles läuft offline in diesem Browser.',
     fintaroCursorTag: '{{name}} · KI',
     fintaroPhraseGreeting:
-      'Guten Tag, ich bin {{name}}, ein KI-Praktikant. Zeigen Sie mir eine Aufgabe einmal, dann wiederhole ich sie. Ich arbeite nur mit den Demo-Daten in diesem Browser.',
+      'Guten Tag, ich bin {{name}}, eine KI in Ausbildung. Zeigen Sie mir eine Aufgabe einmal, dann wiederhole ich sie. Ich arbeite nur mit den Demo-Daten in diesem Browser.',
     fintaroPhraseLearning:
       'Ich schaue zu. Zeigen Sie mir die Aufgabe einmal, Schritt für Schritt.',
     fintaroPhraseMyTurn:
@@ -7483,7 +7492,7 @@ export default {
     agentCallGoodbye: 'Das war die kurze Tour. Sie können jederzeit auflegen.',
     fintaroTrainTitle: '{{name}} beibringen',
     fintaroTrainDescription:
-      'Zeigen Sie eine Aufgabe einmal in der App. {{name}} sieht Ihre Klicks und Eingaben und wiederholt sie dann mit seinem eigenen Cursor. Die Lektion bleibt in diesem Browser.',
+      'Zeigen Sie eine Aufgabe einmal in der App. {{name}} sieht Ihre Klicks und Eingaben und wiederholt sie dann mit dem eigenen Cursor. Die Lektion bleibt in diesem Browser.',
     fintaroTrainNameLabel: 'Was bringen Sie bei?',
     fintaroTrainNamePlaceholder: 'Zum Beispiel: Angebot schreiben',
     fintaroTrainStart: 'Vormachen starten',
@@ -7522,12 +7531,73 @@ export default {
       one: '{{count}} Schritt wiederholt.',
       other: '{{count}} Schritte wiederholt.',
     },
-    fintaroChapterOfferTitle: 'Fintaro lernt: Angebot schreiben',
+    wholeFlowChapterTitle: '{{name}} spielt den ganzen Ablauf',
+    wholeFlowChapterSummary:
+      'Eine Kundin von Anfang bis Ende: ein gebuchtes Erstgespräch, eine Mail, ein Angebot aus der Vorlage, der Vertrag zur Unterschrift und der gewonnene Deal.',
+    wholeFlowSceneBook: 'Ein Termin wird gebucht',
+    wholeFlowSceneWrite: 'Der Kundin schreiben',
+    wholeFlowSceneOffer: 'Angebot erstellen und teilen',
+    wholeFlowSceneContract: 'Vertrag zur Unterschrift',
+    wholeFlowScenePipeline: 'Deal abschließen',
+    wholeFlowSceneRecap: 'Rückblick',
+    wholeFlowIntro:
+      'Ich bin {{name}}, die KI in Ihrem Team. Spielen wir den ganzen Ablauf mit einer Kundin durch, von der Buchung bis zum gewonnenen Deal.',
+    wholeFlowBooking:
+      '{{customer}} von {{company}} bucht gerade über Ihren Buchungslink ein Erstgespräch.',
+    wholeFlowBookedAgain:
+      'Ein früherer Durchgang hat das Erstgespräch schon gebucht. Hier ist die Bestätigung.',
+    wholeFlowBooked:
+      'Die Bestätigung liegt im Posteingang, der Kontakt im CRM und eine Aufgabe zum Nachfassen in Ihrer Liste.',
+    wholeFlowWrite:
+      'Jetzt schreibe ich {{customer}} und bedanke mich für die Buchung.',
+    wholeFlowWriteAgain:
+      'Diese Mail steht schon von einem früheren Durchgang im Verlauf.',
+    wholeFlowWritten:
+      '{{customer}} antwortet gleich von selbst; Sie sehen es im Posteingang.',
+    wholeFlowOffer:
+      'Für das Angebot nehme ich die Vorlage des Teams und lege eine Kopie für {{company}} an.',
+    wholeFlowOfferAgain:
+      'Ein früherer Durchgang hat das Angebot schon angelegt. Ich arbeite damit weiter.',
+    wholeFlowOfferLine:
+      'Eine Zeile für {{company}}, dann teile ich es mit dem Vertrieb.',
+    wholeFlowOfferShare: 'Ich teile das Angebot in #{{channel}}.',
+    wholeFlowOfferMailSay: 'Und das Angebot geht per Mail an {{customer}}.',
+    wholeFlowWaitReply: 'Warten wir kurz auf die Antwort von {{customer}}.',
+    wholeFlowReplied: '{{customer}} ist einverstanden und bittet um den Vertrag.',
+    wholeFlowContract:
+      'Das Bestellformular für {{company}} liegt in Verträge bereit. Ich prüfe die Felder und sende es zur Unterschrift.',
+    wholeFlowContractSent:
+      '{{customer}} unterschreibt in ein paar Sekunden von selbst. Die Gegenzeichnung bleibt bei Ihnen.',
+    wholeFlowContractAgain:
+      'Ein früherer Durchgang hat den Vertrag schon zur Unterschrift gesendet.',
+    wholeFlowContractSigned: '{{customer}} hat unterschrieben.',
+    wholeFlowPipeline:
+      'Zum Schluss setze ich den Deal von {{company}} auf „{{stage}}“.',
+    wholeFlowTask: 'Und hier ist die Aufgabe zum Nachfassen aus der Buchung.',
+    wholeFlowDone:
+      'Das war der ganze Ablauf. Jeden Schritt, den ich gemacht habe, können Sie selbst in denselben Ansichten machen.',
+    wholeFlowCalloutSend: 'An {{customer}} senden',
+    wholeFlowCalloutPlaceFields: 'Die Felder prüfen, bevor er rausgeht',
+    wholeFlowCalloutStage: 'Die Phase direkt in der Tabelle ändern',
+    wholeFlowRecapBooked: 'Erstgespräch gebucht · {{customer}}',
+    wholeFlowRecapWritten: 'Mail gesendet · {{customer}}',
+    wholeFlowRecapOffer: 'Angebot erstellt und geteilt · #{{channel}}',
+    wholeFlowRecapContract: 'Vertrag zur Unterschrift gesendet · {{customer}}',
+    wholeFlowRecapWon: 'Deal gewonnen · {{company}}',
+    wholeFlowMailGreeting: 'Guten Tag {{customer}},',
+    wholeFlowMailThanks:
+      'vielen Dank für die Buchung des Erstgesprächs. Ich bereite den Umstieg aller Filialen auf Business für Sie vor.',
+    wholeFlowOfferName: 'Angebot {{company}}',
+    wholeFlowOfferDocLine:
+      'Für {{company}}: 10 Nutzer im Tarif Business, {{price}} netto pro Jahr.',
+    wholeFlowOfferMail:
+      'anbei unser Angebot für den Umstieg auf Business: {{price}} netto pro Jahr. Das Dokument „{{document}}“ liegt für Sie bereit.',
+    fintaroChapterOfferTitle: '{{name}} lernt: Angebot schreiben',
     fintaroChapterOfferSummary:
-      'Ein KI-Praktikant sieht sich ein Angebot von Ihnen an und schreibt das nächste aus vorbereiteten Bausteinen.',
-    fintaroOfferSceneMeet: 'Den KI-Praktikanten kennenlernen',
+      'Eine KI in Ausbildung sieht sich ein Angebot von Ihnen an und schreibt das nächste aus vorbereiteten Bausteinen.',
+    fintaroOfferSceneMeet: '{{name}} kennenlernen',
     fintaroOfferSceneShow: 'Ihr Beispiel',
-    fintaroOfferSceneWrite: 'Fintaro schreibt das Angebot',
+    fintaroOfferSceneWrite: '{{name}} schreibt das Angebot',
     fintaroOfferSceneCheck: 'Ergebnis prüfen',
     fintaroOfferMeet:
       'Denken Sie an einen Auszubildenden: Sie zeigen eine Aufgabe einmal, {{name}} wiederholt sie, Sie prüfen sie. Wir beginnen mit Angeboten.',
@@ -7546,12 +7616,12 @@ export default {
       'Laufzeit 36 Monate, gültig bis 18. Dezember 2026. Gerne gehen wir das Angebot mit Ihnen in einem Gespräch durch.',
     fintaroOfferRecap: 'Angebot gesendet · {{company}} · {{price}} pro Jahr',
     fintaroOfferChecked: 'Das Angebot steht im Verlauf und unter Gesendet.',
-    fintaroChapterMailTitle: 'Fintaro lernt: Postfach sortieren',
+    fintaroChapterMailTitle: '{{name}} lernt: Postfach sortieren',
     fintaroChapterMailSummary:
-      'Sie legen eine Routine-Mail ab, der KI-Praktikant wiederholt es und überlässt Kundenpost Ihnen.',
+      'Sie legen eine Routine-Mail ab, die KI wiederholt es und überlässt Kundenpost Ihnen.',
     fintaroMailSceneMeet: 'Der Posteingang',
     fintaroMailSceneShow: 'Ihr Beispiel',
-    fintaroMailSceneRepeat: 'Fintaro sortiert',
+    fintaroMailSceneRepeat: '{{name}} sortiert',
     fintaroMailSceneCheck: 'Ergebnis prüfen',
     fintaroMailMeet:
       '{{name}} lernt, Ihr Postfach aufgeräumt zu halten. Zuerst ein Blick in den Posteingang.',
@@ -7571,14 +7641,14 @@ export default {
       'Die Routine-Post ist aus dem Weg, Kundenpost wartet auf Sie.',
     fintaroMailTidy:
       'Es gibt keine Routine-Mail mehr zu sortieren. Das Postfach ist aufgeräumt.',
-    fintaroChapterBookTitle: 'Fintaro lernt: Termin buchen',
+    fintaroChapterBookTitle: '{{name}} lernt: Termin buchen',
     fintaroChapterBookSummary:
-      'Der KI-Praktikant liest, welchen Termin ein Kunde wünscht, und bucht ihn im Kalender.',
+      'Die KI liest, welchen Termin ein Kunde wünscht, und bucht ihn im Kalender.',
     fintaroBookSceneRead: 'Anfrage lesen',
-    fintaroBookSceneBook: 'Fintaro bucht',
+    fintaroBookSceneBook: '{{name}} bucht',
     fintaroBookSceneCheck: 'Ergebnis prüfen',
     fintaroBookMeet:
-      '{{name}} lernt, Termine zu buchen. Zuerst liest er, was der Kunde wünscht.',
+      '{{name}} lernt, Termine zu buchen. Zuerst liest {{name}}, was der Kunde wünscht.',
     fintaroBookRead:
       '{{company}} wünscht eine Präsentation. Ich merke mir das und buche sie im Kalender.',
     fintaroBookDo:
@@ -7587,21 +7657,22 @@ export default {
       'Den Rest füllt der Kalender aus. Die Uhrzeit können Sie später noch verschieben.',
     fintaroBookRecap: 'Termin gebucht · {{title}}',
     fintaroBookChecked: 'Der Termin steht im Kalender.',
-    fintaroCommandIntroduce: 'KI-Praktikant vorstellen',
-    fintaroCommandTrain: 'Erklären, wie man den KI-Praktikanten anlernt',
+    fintaroCommandIntroduce: '{{name}} vorstellen',
+    fintaroCommandTrain: 'Erklären, wie man {{name}} anlernt',
     fintaroCommandReplay: 'Gelernte Aufgabe wiederholen',
-    fintaroCommandOffer: 'KI-Praktikant schreibt ein Angebot',
-    fintaroCommandInbox: 'KI-Praktikant sortiert das Postfach',
-    fintaroCommandBooking: 'KI-Praktikant bucht einen Termin',
+    fintaroCommandOffer: '{{name}} schreibt ein Angebot',
+    fintaroCommandInbox: '{{name}} sortiert das Postfach',
+    fintaroCommandBooking: '{{name}} bucht einen Termin',
     fintaroExampleIntroduce: 'Wer sind Sie?',
-    fintaroExampleTrain: 'Wie bringe ich Fintaro etwas bei?',
+    fintaroExampleTrain: 'Wie bringe ich {{name}} etwas bei?',
     fintaroExampleReplay:
-      'Fintaro, wiederholen Sie, was ich Ihnen gezeigt habe',
-    fintaroExampleOffer: 'Fintaro, schreiben Sie ein Angebot',
-    fintaroExampleInbox: 'Fintaro, sortieren Sie mein Postfach',
-    fintaroExampleBooking: 'Fintaro, buchen Sie einen Termin',
+      '{{name}}, wiederholen Sie, was ich Ihnen gezeigt habe',
+    fintaroExampleOffer: '{{name}}, schreiben Sie ein Angebot',
+    fintaroExampleInbox: '{{name}}, sortieren Sie mein Postfach',
+    fintaroExampleBooking: '{{name}}, buchen Sie einen Termin',
     fintaroParamLesson: 'Gelernte Aufgabe',
-    fintaroReplyIntroduce: 'Ich bin ein KI-Praktikant. So arbeite ich.',
+    fintaroReplyIntroduce:
+      'Ich bin {{name}}, eine KI in Ausbildung. So arbeite ich.',
     fintaroReplyTrain:
       'Öffnen Sie das Panel des Live-Agenten und starten Sie dort „{{name}} beibringen“: Zeigen Sie eine Aufgabe einmal, dann wiederhole ich sie.',
     fintaroReplyReplay: 'Ich wiederhole „{{lesson}}“.',

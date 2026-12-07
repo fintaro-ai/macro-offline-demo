@@ -34,7 +34,7 @@ export type AgentPersona = {
   name: string;
   /** An AI, always. The type keeps a persona from claiming otherwise. */
   declaredAi: true;
-  /** The role in words, shown beside the name ("KI-Praktikant"). */
+  /** The role in words, shown beside the name ("KI in Ausbildung"). */
   roleKey: TranslationKey;
   avatar: PersonaAvatar;
   /**
@@ -68,16 +68,82 @@ export const FINTARO_PERSONA: AgentPersona = {
   },
 };
 
-const registry = new Map<string, AgentPersona>();
+/**
+ * The house AI of the Kira Secure Suite kits: Kira, an AI as well. Never in
+ * Fintaro's colours or wordmark: the avatar is the kit's accent with her
+ * initial, the AI label beside her name.
+ */
+export const KIRA_PERSONA: AgentPersona = {
+  id: 'kira',
+  name: 'Kira',
+  declaredAi: true,
+  roleKey: 'demo.fintaroRole',
+  avatar: { kind: 'monogram' },
+  tone: {
+    de: 'ruhig, präzise und sicherheitsbewusst; spricht Sie an und sagt offen, dass sie eine KI ist',
+    en: 'calm, precise and security-minded; addresses people politely and says openly that it is an AI',
+  },
+};
+
+/**
+ * The Branding Studio's Kira Secure Suite kits (`studio/presets`, group
+ * `kira`); `persona.test.ts` keeps the list in step with the presets.
+ */
+export const KIRA_KIT_IDS = [
+  'kira',
+  'kira-editorial',
+  'kira-sculptural',
+  'kira-bento',
+] as const;
+
+/** The Fintaro kits (`studio/presets`, group `brands`): Fintaro is their house AI. */
+export const FINTARO_KIT_IDS = [
+  'fintaro-workspace',
+  'fintaro-website',
+] as const;
+
+const registry = new Map<string, AgentPersona>([
+  ...KIRA_KIT_IDS.map((kitId) => [kitId, KIRA_PERSONA] as const),
+  ...FINTARO_KIT_IDS.map((kitId) => [kitId, FINTARO_PERSONA] as const),
+]);
 
 /** Makes `persona` the agent of the Branding Studio kit `kitId`. */
 export function registerPersona(kitId: string, persona: AgentPersona): void {
   registry.set(kitId, persona);
 }
 
-/** The persona of a kit: its registered one, else Fintaro. */
+/**
+ * The house AI a kit brings as its own person in the workspace (Kira under
+ * the Kira kits, Fintaro under the Fintaro kits); undefined for Original
+ * Macro and every other kit.
+ */
+export function housePersonaForKit(
+  kitId: string | undefined
+): AgentPersona | undefined {
+  return kitId ? registry.get(kitId) : undefined;
+}
+
+/**
+ * The persona of a kit: its house AI, else Fintaro (the live agent under
+ * Original Macro and every kit without its own).
+ */
 export function personaForKit(kitId: string | undefined): AgentPersona {
-  return (kitId && registry.get(kitId)) || FINTARO_PERSONA;
+  return housePersonaForKit(kitId) ?? FINTARO_PERSONA;
+}
+
+/** A known persona by its id (an agent account's address names it). */
+export function personaById(id: string): AgentPersona | undefined {
+  if (id === FINTARO_PERSONA.id) return FINTARO_PERSONA;
+  return [...registry.values()].find((persona) => persona.id === id);
+}
+
+/**
+ * The parameters every agent title takes (`demo.fintaroChapter*Title`,
+ * scene titles, commands, examples): `{{name}}` is the persona's name.
+ * Pass them at every `t(titleKey)`; other titles ignore them.
+ */
+export function personaParams(persona: AgentPersona): { name: string } {
+  return { name: persona.name };
 }
 
 /** The kit fields a persona reads; a `BrandKit` satisfies it. */

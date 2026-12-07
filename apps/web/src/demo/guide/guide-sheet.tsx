@@ -11,6 +11,8 @@ import XIcon from '@icon/system/regular/x.svg';
 import { Button, cn } from '@ui';
 import { createSignal, createUniqueId, For, onMount, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
+import { bootPersona } from '../agent/persona/current';
+import { personaParams } from '../agent/persona/persona';
 import type { GuideChapterAction } from './chapters';
 import { GUIDE_CHAPTERS, type GuideChapter } from './chapters';
 
@@ -73,10 +75,10 @@ function ChapterItem(props: {
         </span>
         <span class="flex min-w-0 flex-1 flex-col gap-0.5">
           <span class="text-sm font-medium text-ink">
-            {t(props.chapter.titleKey)}
+            {t(props.chapter.titleKey, personaParams(bootPersona()))}
           </span>
           <span class="text-xs text-ink-muted">
-            {t(props.chapter.summaryKey)}
+            {t(props.chapter.summaryKey, personaParams(bootPersona()))}
           </span>
         </span>
         <CaretDownIcon

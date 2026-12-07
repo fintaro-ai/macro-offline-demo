@@ -24,7 +24,7 @@ export default {
   searchVerbs: 'search|find*|look',
   searchCues: 'for|search|find',
   switchThemeTopic: 'mode|theme|appearance|dark|light',
-  fintaroAddressee: 'fintaro|intern|ai intern',
+  fintaroAddressee: 'fintaro|kira|intern|ai intern',
   fintaroIntroduce: 'who are you|introduce yourself|what are you',
   fintaroTrain: 'train*|teach*',
   fintaroReplay: 'repeat*|replay*|again',

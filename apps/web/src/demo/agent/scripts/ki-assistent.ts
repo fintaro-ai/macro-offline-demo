@@ -152,6 +152,7 @@ export const AI_CHAPTER: AgentChapter = {
   titleKey: 'demo.agentChapterAiTitle',
   summaryKey: 'demo.agentChapterAiSummary',
   touch: false,
-  names: ['ki*', 'assistent', 'assistant', 'ai', 'kira'],
+  // Not the persona's name: "Kira, …" addresses the house AI under the Kira kits.
+  names: ['ki*', 'assistent', 'assistant', 'ai'],
   build,
 };

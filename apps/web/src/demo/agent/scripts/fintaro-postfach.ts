@@ -10,9 +10,9 @@ import {
   moveTo,
   navigate,
   personaLocale,
+  type ScriptContext,
   say,
   scene,
-  type ScriptContext,
 } from '../core/script';
 import { byRole, byTour } from '../core/target';
 import { recap } from '../fx/steps';
@@ -47,16 +47,20 @@ function build(context: ScriptContext): AgentScene[] {
 
   const repeatScene = repeated
     ? [
-        scene('repeat', t('demo.fintaroMailSceneRepeat'), [
-          navigate('/mail'),
-          ...showInboxSteps(context),
-          say(
-            `${personaPhrase(persona, 'myTurn', personaLocale(context), t)} ${t('demo.fintaroMailRepeat', { subject: repeated.subject })}`
-          ),
-          ...openMailThreadSteps(context, repeated),
-          moveTo(byRole('heading', repeated.subject, { contains: true })),
-          ...markDoneSteps(repeated),
-        ]),
+        scene(
+          'repeat',
+          t('demo.fintaroMailSceneRepeat', { name: persona.name }),
+          [
+            navigate('/mail'),
+            ...showInboxSteps(context),
+            say(
+              `${personaPhrase(persona, 'myTurn', personaLocale(context), t)} ${t('demo.fintaroMailRepeat', { subject: repeated.subject })}`
+            ),
+            ...openMailThreadSteps(context, repeated),
+            moveTo(byRole('heading', repeated.subject, { contains: true })),
+            ...markDoneSteps(repeated),
+          ]
+        ),
       ]
     : [];
 

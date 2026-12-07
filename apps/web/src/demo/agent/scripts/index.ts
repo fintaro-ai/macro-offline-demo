@@ -2,6 +2,7 @@
 import { demoChapterOffered } from '../../settings/access';
 import type { AgentChapter, AgentScene, ScriptContext } from '../core/script';
 import { withChapterCards } from '../fx/steps';
+import { FINTARO_PERSONA, personaParams } from '../persona/persona';
 import { AGENT_SCREEN_CHAPTER } from './agent-bildschirm';
 import { AGENTS_CHAPTER } from './agenten';
 import { NOTIFICATIONS_CHAPTER } from './benachrichtigungen';
@@ -17,6 +18,7 @@ import { SETTINGS_CHAPTER } from './einstellungen';
 import { FINTARO_OFFER_CHAPTER } from './fintaro-angebot';
 import { FINTARO_MAIL_CHAPTER } from './fintaro-postfach';
 import { FINTARO_BOOKING_CHAPTER } from './fintaro-termin';
+import { WHOLE_PROCESS_CHAPTER } from './gesamter-ablauf';
 import { HOME_AND_TASK_CHAPTER } from './home-und-aufgabe';
 import { CALENDAR_CHAPTER } from './kalender';
 import { CHANNELS_CHAPTER } from './kanaele';
@@ -44,6 +46,7 @@ export const AGENT_CHAPTERS: readonly AgentChapter[] = [
   FINTARO_MAIL_CHAPTER,
   FINTARO_OFFER_CHAPTER,
   FINTARO_BOOKING_CHAPTER,
+  WHOLE_PROCESS_CHAPTER,
   CALENDAR_CHAPTER,
   CHANNELS_CHAPTER,
   CRM_CHAPTER,
@@ -86,8 +89,10 @@ export function tourScenes(
       : chapter.id === chapterId
   );
 
+  // Titles name the persona ("Kira lernt: …").
+  const named = personaParams(context.persona ?? FINTARO_PERSONA);
   return chapters.flatMap((chapter, index) => {
-    const title = context.t(chapter.titleKey);
+    const title = context.t(chapter.titleKey, named);
     const scenes = chapter.build(context).map((entry) => ({
       ...entry,
       id: `${chapter.id}:${entry.id}`,
@@ -99,11 +104,11 @@ export function tourScenes(
     // Each chapter opens with a card, and closes with one before the next.
     return withChapterCards(
       scenes,
-      { title, summary: context.t(chapter.summaryKey) },
+      { title, summary: context.t(chapter.summaryKey, named) },
       {
         index: index + 1,
         count: chapters.length,
-        next: next && context.t(next.titleKey),
+        next: next && context.t(next.titleKey, named),
       }
     );
   });

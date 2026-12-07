@@ -2,8 +2,9 @@
  * What the agent does on request as its persona: introduce itself as an AI
  * intern, explain how to train it, repeat a lesson the visitor showed it, and
  * run its three training chapters (offer, inbox, booking). Requests name the
- * persona or its role ("Fintaro", "Praktikant", "intern") so they never take
- * over the basic commands.
+ * persona or its role ("Fintaro", "Kira", "Praktikant", "intern") so they
+ * never take over the basic commands. Every title and example names the
+ * persona through `{{name}}`.
  */
 import type {
   AgentCommand,
@@ -14,7 +15,7 @@ import type {
 import { type AgentChapter, personaLocale, say, scene } from '../core/script';
 import { lessonScript } from '../lessons/replay';
 import { loadLessons } from '../lessons/training';
-import { personaPhrase } from '../persona/persona';
+import { personaParams, personaPhrase } from '../persona/persona';
 import { FINTARO_OFFER_CHAPTER } from '../scripts/fintaro-angebot';
 import { FINTARO_MAIL_CHAPTER } from '../scripts/fintaro-postfach';
 import { personaOf } from '../scripts/fintaro-steps';
@@ -30,18 +31,26 @@ const INTRODUCE: AgentCommand = {
   keywords: ['demoAgentCommands.fintaroIntroduce'],
   params: [],
   touch: true,
-  reply: (_params, context) => context.t('demo.fintaroReplyIntroduce'),
+  reply: (_params, context) =>
+    context.t('demo.fintaroReplyIntroduce', personaParams(personaOf(context))),
   build: (_params, context) => [
-    scene('introduce', context.t('demo.fintaroCommandIntroduce'), [
-      say(
-        personaPhrase(
-          personaOf(context),
-          'greeting',
-          personaLocale(context),
-          context.t
-        )
+    scene(
+      'introduce',
+      context.t(
+        'demo.fintaroCommandIntroduce',
+        personaParams(personaOf(context))
       ),
-    ]),
+      [
+        say(
+          personaPhrase(
+            personaOf(context),
+            'greeting',
+            personaLocale(context),
+            context.t
+          )
+        ),
+      ]
+    ),
   ],
 };
 
@@ -55,11 +64,15 @@ const TRAIN: AgentCommand = {
   reply: (_params, context) =>
     context.t('demo.fintaroReplyTrain', { name: personaOf(context).name }),
   build: (_params, context) => [
-    scene('train', context.t('demo.fintaroCommandTrain'), [
-      say(
-        context.t('demo.fintaroReplyTrain', { name: personaOf(context).name })
-      ),
-    ]),
+    scene(
+      'train',
+      context.t('demo.fintaroCommandTrain', personaParams(personaOf(context))),
+      [
+        say(
+          context.t('demo.fintaroReplyTrain', { name: personaOf(context).name })
+        ),
+      ]
+    ),
   ],
 };
 
@@ -124,7 +137,7 @@ function chapterCommand(
     touch: chapter.touch,
     reply: (_params, context) =>
       context.t('demo.fintaroReplyChapter', {
-        chapter: context.t(chapter.titleKey),
+        chapter: context.t(chapter.titleKey, personaParams(personaOf(context))),
       }),
     build: (_params, context) => chapter.build(context),
   };

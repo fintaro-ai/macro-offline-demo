@@ -67,10 +67,17 @@ function isStartFlow(id: StartId): id is DemoStartFlow {
 
 /** The chapters the agent can play here, loaded with the agent's scripts. */
 async function loadChapters(): Promise<Option[]> {
-  const { chaptersFor } = await import('../agent/scripts');
+  const [{ chaptersFor }, { bootPersona }, { personaParams }] =
+    await Promise.all([
+      import('../agent/scripts'),
+      import('../agent/persona/current'),
+      import('../agent/persona/persona'),
+    ]);
+  // Titles name the brand's persona ("Kira lernt: …").
+  const named = personaParams(bootPersona());
   return chaptersFor(isTouchDevice()).map((chapter) => ({
     id: chapter.id,
-    label: t(chapter.titleKey),
+    label: t(chapter.titleKey, named),
   }));
 }
 

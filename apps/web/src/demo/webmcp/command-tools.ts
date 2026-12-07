@@ -15,6 +15,8 @@ import type {
 } from '../agent/core/catalogue';
 import { findDate, isoDay, parseIsoDay } from '../agent/core/dates';
 import { findChoice, foldText, normalizeText } from '../agent/core/matcher';
+import { bootPersona } from '../agent/persona/current';
+import { personaParams } from '../agent/persona/persona';
 import { detach } from '../runtime/timing';
 import { type CheckedInput, checkInput, ToolInputError } from './input';
 import type {
@@ -182,11 +184,14 @@ export function commandInputSchema(
   };
 }
 
+/** Titles and examples name the brand's persona (`{{name}}`). */
+const named = () => personaParams(bootPersona());
+
 function commandDescription(command: AgentCommand, consequential: boolean) {
-  const title = english(() => t(command.titleKey));
+  const title = english(() => t(command.titleKey, named()));
   const examples = command.exampleKeys
     .slice(0, MAX_EXAMPLES)
-    .map((key) => `"${english(() => t(key))}"`);
+    .map((key) => `"${english(() => t(key, named()))}"`);
 
   return [
     `${title}.`,
@@ -319,7 +324,7 @@ function commandTool(
 
   return {
     name: commandToolName(command),
-    title: english(() => t(command.titleKey)),
+    title: english(() => t(command.titleKey, named())),
     description: commandDescription(command, consequential),
     kind: 'action',
     inputSchema,
@@ -348,7 +353,7 @@ function commandTool(
       if (consequential) {
         const allowed = await confirm(
           {
-            action: t(current.titleKey),
+            action: t(current.titleKey, named()),
             details: detailsOf(current, params, world),
           },
           signal
@@ -365,7 +370,7 @@ function commandTool(
       }
 
       if (bridge.reloads(current, params)) {
-        const reply = english(() => t(current.titleKey));
+        const reply = english(() => t(current.titleKey, named()));
         // Not awaited: the page is gone before the run could report its end.
         detach(bridge.perform(current, params), 'the live agent run');
         return {

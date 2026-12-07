@@ -7,11 +7,16 @@ import { setDemoStore } from '../../store/current';
 import { loadHooks } from '../../store/hooks';
 import { DemoStore } from '../../store/store';
 import type { ScriptContext } from '../core/script';
-import { type AgentPersona, FINTARO_PERSONA } from '../persona/persona';
+import {
+  type AgentPersona,
+  FINTARO_PERSONA,
+  KIRA_PERSONA,
+} from '../persona/persona';
 import { FINTARO_OFFER_CHAPTER } from './fintaro-angebot';
 import { FINTARO_MAIL_CHAPTER } from './fintaro-postfach';
 import { inInbox, offerParagraphs, routineThreads } from './fintaro-steps';
 import { FINTARO_BOOKING_CHAPTER } from './fintaro-termin';
+import { tourScenes } from './index';
 import { findCompanyByKey, findCompanyThread } from './mail-steps';
 
 const store = new DemoStore('de');
@@ -198,6 +203,32 @@ describe("the agent's three training chapters", () => {
       const lines = said(chapter, context(other)).join('\n');
       expect(lines, chapter.id).toContain('"name":"Berta"');
       expect(lines, chapter.id).not.toContain('Fintaro');
+    }
+  });
+
+  it('names Kira in every chapter, scene and card title under a Kira kit', () => {
+    const kira = context(KIRA_PERSONA);
+    const titles = [
+      FINTARO_OFFER_CHAPTER,
+      FINTARO_MAIL_CHAPTER,
+      FINTARO_BOOKING_CHAPTER,
+    ].flatMap((chapter) =>
+      tourScenes({ ...kira, touch: false }, chapter.id).flatMap((scene) => [
+        scene.title,
+        scene.chapterTitle ?? '',
+      ])
+    );
+    const named = titles.filter((title) => title.includes('{"name"'));
+    // Each chapter title, and the scenes whose title names the persona.
+    expect(named.length).toBeGreaterThan(0);
+    for (const title of named) expect(title).toContain('"name":"Kira"');
+    expect(titles.join('\n')).not.toContain('Fintaro');
+    for (const title of titles.filter((entry) =>
+      /fintaro(Chapter\w+Title|OfferSceneMeet|OfferSceneWrite|MailSceneRepeat|BookSceneBook)/.test(
+        entry
+      )
+    )) {
+      expect(title).toContain('"name":"Kira"');
     }
   });
 });

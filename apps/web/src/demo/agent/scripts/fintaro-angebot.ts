@@ -10,9 +10,9 @@ import {
   moveTo,
   navigate,
   personaLocale,
+  type ScriptContext,
   say,
   scene,
-  type ScriptContext,
 } from '../core/script';
 import { byRole, byText } from '../core/target';
 import { highlight, recap } from '../fx/steps';
@@ -74,14 +74,14 @@ function build(context: ScriptContext): AgentScene[] {
     : [];
 
   return [
-    scene('meet', t('demo.fintaroOfferSceneMeet'), [
+    scene('meet', t('demo.fintaroOfferSceneMeet', { name: persona.name }), [
       personaSay(context, 'greeting'),
       ...openArea(context, 'mail'),
       ...backToMailListSteps(context),
       say(t('demo.fintaroOfferMeet', { name: persona.name })),
     ]),
     ...showScene,
-    scene('write', t('demo.fintaroOfferSceneWrite'), [
+    scene('write', t('demo.fintaroOfferSceneWrite', { name: persona.name }), [
       navigate('/mail'),
       ...backToMailListSteps(context),
       offered.look,

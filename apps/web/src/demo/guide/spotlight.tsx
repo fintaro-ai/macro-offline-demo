@@ -14,6 +14,8 @@ import {
   onMount,
   Show,
 } from 'solid-js';
+import { bootPersona } from '../agent/persona/current';
+import { personaParams } from '../agent/persona/persona';
 import { GUIDE_CHAPTERS, type GuideChapter } from './chapters';
 import './guide.css';
 
@@ -48,7 +50,7 @@ function SpotlightCard(props: {
             })}
           </span>
           <span class="truncate text-xs text-ink-extra-muted">
-            {t(props.chapter.titleKey)}
+            {t(props.chapter.titleKey, personaParams(bootPersona()))}
           </span>
         </div>
         <Tour.Close
@@ -131,7 +133,7 @@ export function GuideSpotlight(props: {
       target: definition.target,
       entry: definition.entry,
       placement: definition.placement,
-      title: t(definition.titleKey),
+      title: t(definition.titleKey, personaParams(bootPersona())),
       description: t(definition.bodyKey),
       entryLabel: definition.entryKey ? t(definition.entryKey) : undefined,
       missingHint: t('demo.guideStepMissing'),

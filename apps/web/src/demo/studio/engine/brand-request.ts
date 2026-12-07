@@ -44,6 +44,18 @@ export function applyBrandBootParam(): void {
   }
 }
 
+/**
+ * The kit a link asked for and the studio has not applied yet, without
+ * forgetting it: what this boot opens with before the studio's store loads.
+ */
+export function peekBrandRequest(): string | undefined {
+  try {
+    return localStorage.getItem(REQUEST_KEY) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Reads and forgets the kit a link asked for. */
 export function takeBrandRequest(): string | undefined {
   try {

@@ -9,9 +9,9 @@ import {
   moveTo,
   navigate,
   personaLocale,
+  type ScriptContext,
   say,
   scene,
-  type ScriptContext,
 } from '../core/script';
 import { byRole } from '../core/target';
 import { recap } from '../fx/steps';
@@ -58,7 +58,7 @@ function build(context: ScriptContext): AgentScene[] {
       moveTo(byRole('heading', thread.subject, { contains: true })),
       say(t('demo.fintaroBookRead', { company: company.name })),
     ]),
-    scene('book', t('demo.fintaroBookSceneBook'), [
+    scene('book', t('demo.fintaroBookSceneBook', { name: persona.name }), [
       ...openArea(context, 'calendar'),
       booked.look,
       ...booked.first([

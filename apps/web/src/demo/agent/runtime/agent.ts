@@ -52,7 +52,11 @@ import { endPractice, practiceState } from '../keys/practice';
 import { settleShow } from '../keys/steps';
 import type { KeyboardTestApi } from '../keys/test-hook';
 import type { FintaroTestApi } from '../lessons/test-hook';
-import { type AgentPersona, FINTARO_PERSONA } from '../persona/persona';
+import {
+  type AgentPersona,
+  FINTARO_PERSONA,
+  personaParams,
+} from '../persona/persona';
 import { chaptersFor, tourScenes } from '../scripts';
 import { areaChoices } from '../scripts/areas';
 import { type Awaited, createDriver, type Driver } from './driver';
@@ -255,6 +259,10 @@ export function createLiveAgent(options: {
   /** The hands of the newest run, for what they played. */
   let hands: Hands | undefined;
 
+  /** Who the agent is right now, and its name for every title (`{{name}}`). */
+  const persona = () => options.persona?.() ?? FINTARO_PERSONA;
+  const named = () => personaParams(persona());
+
   const scriptContext = (): ScriptContext => {
     const store = getDemoStore();
     const { locale } = store;
@@ -274,7 +282,7 @@ export function createLiveAgent(options: {
       store,
       brands: options.brands(),
       now: () => new Date(),
-      persona: options.persona?.() ?? FINTARO_PERSONA,
+      persona: persona(),
     };
   };
 
@@ -286,8 +294,12 @@ export function createLiveAgent(options: {
     locales: languageChoices(context.language),
     chapters: chaptersFor(context.touch).map((chapter) => ({
       id: chapter.id,
-      label: t(chapter.titleKey),
-      names: [t(chapter.titleKey), chapter.id, ...(chapter.names ?? [])],
+      label: t(chapter.titleKey, named()),
+      names: [
+        t(chapter.titleKey, named()),
+        chapter.id,
+        ...(chapter.names ?? []),
+      ],
     })),
   });
 
@@ -462,7 +474,7 @@ export function createLiveAgent(options: {
     return play(
       {
         id: chapter.id,
-        title: t(chapter.titleKey),
+        title: t(chapter.titleKey, named()),
         scenes: tourScenes(context, chapter.id),
       },
       'chapter',
@@ -511,7 +523,7 @@ export function createLiveAgent(options: {
 
   const exampleTexts = (list: readonly AgentCommand[]): string[] =>
     list
-      .flatMap((command) => command.exampleKeys.map((key) => t(key)))
+      .flatMap((command) => command.exampleKeys.map((key) => t(key, named())))
       .slice(0, MAX_SUGGESTIONS);
 
   const describe = (match: MatchResult, context: CommandContext) => {
@@ -527,7 +539,7 @@ export function createLiveAgent(options: {
       );
       return {
         reply: t('demo.agentReplyIncomplete', {
-          command: t(match.command.titleKey),
+          command: t(match.command.titleKey, named()),
           missing: missing ? t(missing.labelKey) : '',
         }),
         suggestions: exampleTexts([match.command]),
@@ -623,7 +635,7 @@ export function createLiveAgent(options: {
     const result = await play(
       {
         id: `command:${command.id}`,
-        title: isTour ? t('demo.agentTourTitle') : t(command.titleKey),
+        title: isTour ? t('demo.agentTourTitle') : t(command.titleKey, named()),
         scenes: isTour ? scenes : [opening, ...rest],
       },
       isTour ? 'tour' : 'command',
@@ -714,8 +726,8 @@ export function createLiveAgent(options: {
     chapters: () =>
       chaptersFor(isTouchDevice()).map((chapter) => ({
         id: chapter.id,
-        title: t(chapter.titleKey),
-        summary: t(chapter.summaryKey),
+        title: t(chapter.titleKey, named()),
+        summary: t(chapter.summaryKey, named()),
       })),
     suggestions: () => exampleTexts(commands(isTouchDevice())),
     runChapter,
@@ -771,7 +783,12 @@ export function exposeAgentApi(agent: LiveAgent): () => void {
     commands: () =>
       AGENT_COMMANDS.map((command) => ({
         id: command.id,
-        examples: command.exampleKeys.map((key) => t(key)),
+        examples: command.exampleKeys.map((key) =>
+          t(
+            key,
+            personaParams(agent.catalogue().context.persona ?? FINTARO_PERSONA)
+          )
+        ),
       })),
   };
   demo.agent = api;

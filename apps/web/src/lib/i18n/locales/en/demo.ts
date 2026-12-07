@@ -1242,8 +1242,9 @@ export default {
   webmcpConfirmDemoNote: 'Demo data only: nothing is really sent.',
   webmcpConfirmAllow: 'Allow',
   webmcpConfirmDecline: 'Decline',
-  // Fintaro, the live agent's persona: an openly declared AI intern that the
-  // visitor trains (src/demo/agent/persona, lessons and the fintaro chapters).
+  // The live agent's persona (Fintaro, Kira under the Kira kits): an openly
+  // declared AI intern that the visitor trains (src/demo/agent/persona,
+  // lessons and the fintaro chapters). `{{name}}` is the persona's name.
   fintaroRole: 'AI intern',
   fintaroAiLabel: 'AI',
   fintaroPanelDescription:
@@ -1300,12 +1301,70 @@ export default {
     one: '{{count}} step repeated.',
     other: '{{count}} steps repeated.',
   },
-  fintaroChapterOfferTitle: 'Fintaro learns: writing an offer',
+  wholeFlowChapterTitle: 'The whole process with {{name}}',
+  wholeFlowChapterSummary:
+    'One customer from start to finish: a booked intro call, a mail, an offer from the template, the contract for signature and the won deal.',
+  wholeFlowSceneBook: 'A call is booked',
+  wholeFlowSceneWrite: 'Write to the customer',
+  wholeFlowSceneOffer: 'Create and share the offer',
+  wholeFlowSceneContract: 'Contract for signature',
+  wholeFlowScenePipeline: 'Close the deal',
+  wholeFlowSceneRecap: 'Recap',
+  wholeFlowIntro:
+    'I’m {{name}}, the AI on your team. Let’s play through one customer’s whole process, from the booking to the won deal.',
+  wholeFlowBooking:
+    '{{customer}} from {{company}} is booking an intro call through your booking link right now.',
+  wholeFlowBookedAgain:
+    'An earlier run already booked the intro call. Here is its confirmation.',
+  wholeFlowBooked:
+    'The confirmation is in your inbox, the contact is in the CRM and a follow-up task is in your list.',
+  wholeFlowWrite: 'Now I write to {{customer}} and say thanks for the booking.',
+  wholeFlowWriteAgain: 'This mail is already in the thread from an earlier run.',
+  wholeFlowWritten:
+    '{{customer}} answers on their own in a moment; you’ll see it in the inbox.',
+  wholeFlowOffer:
+    'For the offer I take the team’s template and make a copy for {{company}}.',
+  wholeFlowOfferAgain:
+    'An earlier run already made the offer. I keep working with it.',
+  wholeFlowOfferLine:
+    'One line for {{company}}, then I share it with the sales team.',
+  wholeFlowOfferShare: 'I share the offer in #{{channel}}.',
+  wholeFlowOfferMailSay: 'And the offer goes to {{customer}} by mail.',
+  wholeFlowWaitReply: 'Let’s wait a moment for {{customer}}’s answer.',
+  wholeFlowReplied: '{{customer}} agrees and asks for the contract.',
+  wholeFlowContract:
+    'The order form for {{company}} is ready in Contracts. I check its fields and send it for signature.',
+  wholeFlowContractSent:
+    '{{customer}} signs on their own in a few seconds. The countersignature stays with you.',
+  wholeFlowContractAgain:
+    'An earlier run already sent the contract for signature.',
+  wholeFlowContractSigned: '{{customer}} has signed.',
+  wholeFlowPipeline: 'Last, I move the {{company}} deal to “{{stage}}”.',
+  wholeFlowTask: 'And here is the follow-up task the booking made.',
+  wholeFlowDone:
+    'That was the whole process. You can do every step I took yourself, in the same screens.',
+  wholeFlowCalloutSend: 'Send it to {{customer}}',
+  wholeFlowCalloutPlaceFields: 'Check the fields before it goes out',
+  wholeFlowCalloutStage: 'Change the stage right in the table',
+  wholeFlowRecapBooked: 'Intro call booked · {{customer}}',
+  wholeFlowRecapWritten: 'Mail sent · {{customer}}',
+  wholeFlowRecapOffer: 'Offer created and shared · #{{channel}}',
+  wholeFlowRecapContract: 'Contract sent for signature · {{customer}}',
+  wholeFlowRecapWon: 'Deal won · {{company}}',
+  wholeFlowMailGreeting: 'Hello {{customer}},',
+  wholeFlowMailThanks:
+    'thank you for booking the intro call. I am preparing the move of all your branches to Business.',
+  wholeFlowOfferName: 'Proposal {{company}}',
+  wholeFlowOfferDocLine:
+    'For {{company}}: 10 users on the Business plan, {{price}} net per year.',
+  wholeFlowOfferMail:
+    'here is our offer for the move to Business: {{price}} net per year. The document “{{document}}” is ready for you.',
+  fintaroChapterOfferTitle: '{{name}} learns: writing an offer',
   fintaroChapterOfferSummary:
     'An AI intern looks at an offer you wrote and writes the next one from prepared building blocks.',
-  fintaroOfferSceneMeet: 'Meet the AI intern',
+  fintaroOfferSceneMeet: 'Meet {{name}}',
   fintaroOfferSceneShow: 'Your example',
-  fintaroOfferSceneWrite: 'Fintaro writes the offer',
+  fintaroOfferSceneWrite: '{{name}} writes the offer',
   fintaroOfferSceneCheck: 'Check the result',
   fintaroOfferMeet:
     'Think of an apprentice: you show a task once, {{name}} repeats it, you check it. We start with offers.',
@@ -1324,12 +1383,12 @@ export default {
     'Term 36 months, valid until 18 December 2026. We are happy to walk you through the offer in a call.',
   fintaroOfferRecap: 'Offer sent · {{company}} · {{price}} per year',
   fintaroOfferChecked: 'The offer is in the thread and under Sent.',
-  fintaroChapterMailTitle: 'Fintaro learns: sorting the inbox',
+  fintaroChapterMailTitle: '{{name}} learns: sorting the inbox',
   fintaroChapterMailSummary:
     'You put one routine mail away, the AI intern repeats it and leaves customer mail to you.',
   fintaroMailSceneMeet: 'The inbox',
   fintaroMailSceneShow: 'Your example',
-  fintaroMailSceneRepeat: 'Fintaro sorts',
+  fintaroMailSceneRepeat: '{{name}} sorts',
   fintaroMailSceneCheck: 'Check the result',
   fintaroMailMeet:
     '{{name}} learns to keep your inbox tidy. First a look at the inbox.',
@@ -1347,11 +1406,11 @@ export default {
   fintaroMailChecked:
     'Routine mail is out of the way, customer mail waits for you.',
   fintaroMailTidy: 'There is no routine mail left to sort. The inbox is tidy.',
-  fintaroChapterBookTitle: 'Fintaro learns: booking a meeting',
+  fintaroChapterBookTitle: '{{name}} learns: booking a meeting',
   fintaroChapterBookSummary:
     'The AI intern reads which meeting a customer asks for and books it in the calendar.',
   fintaroBookSceneRead: 'Read the request',
-  fintaroBookSceneBook: 'Fintaro books',
+  fintaroBookSceneBook: '{{name}} books',
   fintaroBookSceneCheck: 'Check the result',
   fintaroBookMeet:
     '{{name}} learns to book meetings. First it reads what the customer asks for.',
@@ -1363,20 +1422,20 @@ export default {
     'The calendar fills in the rest. You can still move the time later.',
   fintaroBookRecap: 'Meeting booked · {{title}}',
   fintaroBookChecked: 'The meeting is in the calendar.',
-  fintaroCommandIntroduce: 'Introduce the AI intern',
-  fintaroCommandTrain: 'Explain how to train the AI intern',
+  fintaroCommandIntroduce: 'Introduce {{name}}',
+  fintaroCommandTrain: 'Explain how to train {{name}}',
   fintaroCommandReplay: 'Repeat a learned task',
-  fintaroCommandOffer: 'Let the AI intern write an offer',
-  fintaroCommandInbox: 'Let the AI intern sort the inbox',
-  fintaroCommandBooking: 'Let the AI intern book a meeting',
+  fintaroCommandOffer: 'Let {{name}} write an offer',
+  fintaroCommandInbox: 'Let {{name}} sort the inbox',
+  fintaroCommandBooking: 'Let {{name}} book a meeting',
   fintaroExampleIntroduce: 'Who are you?',
-  fintaroExampleTrain: 'How do I train Fintaro?',
-  fintaroExampleReplay: 'Fintaro, repeat what I showed you',
-  fintaroExampleOffer: 'Fintaro, write an offer',
-  fintaroExampleInbox: 'Fintaro, sort my inbox',
-  fintaroExampleBooking: 'Fintaro, book a meeting',
+  fintaroExampleTrain: 'How do I train {{name}}?',
+  fintaroExampleReplay: '{{name}}, repeat what I showed you',
+  fintaroExampleOffer: '{{name}}, write an offer',
+  fintaroExampleInbox: '{{name}}, sort my inbox',
+  fintaroExampleBooking: '{{name}}, book a meeting',
   fintaroParamLesson: 'Learned task',
-  fintaroReplyIntroduce: 'I am an AI intern. Here is how I work.',
+  fintaroReplyIntroduce: 'I am {{name}}, an AI intern. Here is how I work.',
   fintaroReplyTrain:
     'Open the Live agent panel and start “Train {{name}}” there: show a task once, then I repeat it.',
   fintaroReplyReplay: 'I repeat “{{lesson}}”.',

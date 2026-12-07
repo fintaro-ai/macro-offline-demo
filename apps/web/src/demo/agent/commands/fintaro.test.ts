@@ -88,6 +88,20 @@ describe('the requests of the persona', () => {
   ])('plays a training chapter for "%s"', (request, id) => {
     expect(match(request).id).toBe(id);
   });
+
+  // Under the Kira kits the house AI is Kira: requests name her the same way.
+  it.each([
+    ['Wie bringe ich Kira etwas bei?', 'fintaro-train'],
+    ['How do I train Kira?', 'fintaro-train'],
+    ['Kira, wiederholen Sie das nochmal', 'fintaro-replay-lesson'],
+    ['Kira, schreibe ein Angebot', 'fintaro-offer'],
+    ['Kira, write an offer', 'fintaro-offer'],
+    ['Kira, sortieren Sie mein Postfach', 'fintaro-inbox'],
+    ['Kira, book a meeting', 'fintaro-booking'],
+    ['Ich möchte die KI in Ausbildung anlernen', 'fintaro-train'],
+  ])('answers to Kira for "%s"', (request, id) => {
+    expect(match(request).id).toBe(id);
+  });
 });
 
 describe('what the persona leaves to the basic commands', () => {
