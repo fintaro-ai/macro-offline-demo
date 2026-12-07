@@ -35,7 +35,8 @@ export const REVEAL_SELECTORS: Record<RevealPart, string> = {
 
 /**
  * Where the focus modes look for focus: the parts above and every split.
- * Only the innermost ones are dimmed (`focusLeaves`).
+ * A split out of focus is dimmed as a whole, inside the focused one only
+ * the innermost regions (`regionsToDim`).
  */
 export const FOCUS_REGION_SELECTOR = [
   REVEAL_SELECTORS.rail,
@@ -112,6 +113,34 @@ export function leavesToDim(
     }
     return true;
   });
+}
+
+const PANE_SELECTOR = '[data-split-pane]';
+
+/**
+ * What to dim while `focused` is in focus: every split that neither holds
+ * it nor lies inside it, as a whole (its content is often no marked
+ * region: a document, a chat, a channel), and the leaves outside those
+ * splits by `leavesToDim`. A split holding an open overlay is never dimmed
+ * as a whole; its leaves follow `leavesToDim`.
+ */
+export function regionsToDim(
+  focused: Element | undefined,
+  root: ParentNode = document
+): Element[] {
+  const panes = [...root.querySelectorAll(PANE_SELECTOR)].filter(
+    (pane) =>
+      !pane.parentElement?.closest(OVERLAY_SELECTOR) &&
+      !holdsOverlay(pane) &&
+      !(focused && (pane.contains(focused) || focused.contains(pane)))
+  );
+  const wholes = panes.filter(
+    (pane) => !panes.some((other) => other !== pane && other.contains(pane))
+  );
+  const leaves = focusLeaves(root).filter(
+    (leaf) => !wholes.some((pane) => pane.contains(leaf))
+  );
+  return [...wholes, ...leavesToDim(leaves, focused)];
 }
 
 /** Whether `point` lies within `slack` pixels of `rect`. */

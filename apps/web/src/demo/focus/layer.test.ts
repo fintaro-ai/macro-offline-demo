@@ -181,11 +181,12 @@ describe('focus and stage', () => {
     start('stage');
     press(byId('doc'));
     vi.runOnlyPendingTimers();
-    expect(dimmedIds()).toEqual(['rail', 'header', 'list']);
+    // The other split steps back as a whole.
+    expect(dimmedIds()).toEqual(['rail', 'first']);
 
     publishAgentAttention({ active: true, target: byId('home') });
     vi.runOnlyPendingTimers();
-    expect(dimmedIds()).toEqual(['header', 'list', 'second']);
+    expect(dimmedIds()).toEqual(['first', 'second']);
 
     // The visitor takes over: their press wins over the agent's target.
     press(byId('row'));
@@ -200,7 +201,27 @@ describe('focus and stage', () => {
     );
     vi.advanceTimersByTime(500);
     expect(dimmedIds()).not.toContain('rail');
-    expect(dimmedIds()).toContain('list');
+    expect(dimmedIds()).toEqual(['first', 'second']);
+  });
+
+  it('keeps the target of the agent in focus while the pointer rests elsewhere', () => {
+    start('focus');
+    publishAgentAttention({ active: true, target: byId('home') });
+    vi.runOnlyPendingTimers();
+    expect(byId('rail').hasAttribute(FOCUS_ON_ATTRIBUTE)).toBe(true);
+    byId('row').dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+    vi.advanceTimersByTime(500);
+    byId('row').focus();
+    vi.advanceTimersByTime(500);
+    expect(byId('rail').hasAttribute(FOCUS_ON_ATTRIBUTE)).toBe(true);
+    expect(byId('list').hasAttribute(FOCUS_ON_ATTRIBUTE)).toBe(false);
+    expect(dimmedIds()).toEqual(['first', 'second']);
+
+    // Once the agent is done, hover follows the pointer again.
+    publishAgentAttention({ active: false, target: undefined });
+    byId('doc').dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+    vi.advanceTimersByTime(500);
+    expect(byId('second').hasAttribute(FOCUS_ON_ATTRIBUTE)).toBe(true);
   });
 });
 

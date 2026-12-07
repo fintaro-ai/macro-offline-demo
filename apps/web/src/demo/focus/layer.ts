@@ -7,10 +7,12 @@
  *   root. A part shows when the live agent targets something in it, a tap
  *   lands within `NEAR_PX` of it, the keyboard tabs into it, on Escape and
  *   when the agent's run ends.
- * - `focus`, `stage`: marks the app's regions out of focus. In focus is
- *   what the agent works on; without the agent, the region last pressed,
- *   focused or hovered (after a short dwell); before any of that the first
- *   split.
+ * - `focus`, `stage`: marks the app's regions out of focus: every split
+ *   that does not hold the focus as a whole, and inside the focused split
+ *   its other regions. In focus is what the agent works on, unless the
+ *   visitor presses something meanwhile (hover and focus never take it
+ *   from the agent); without the agent, the region last pressed, focused
+ *   or hovered (after a short dwell); before any of that the first split.
  * - `quiet`: marks the root idle after `QUIET_AFTER_MS` without movement,
  *   key or tap, never while the agent works.
  *
@@ -21,13 +23,12 @@ import './focus.css';
 import { agentAttention, onAgentAttention } from '../agent/runtime/attention';
 import type { DemoFocusMode } from './mode';
 import {
-  focusLeaves,
-  leavesToDim,
   nearRect,
   OVERLAY_SELECTOR,
   REVEAL_SELECTORS,
   type RevealPart,
   regionOf,
+  regionsToDim,
   revealPartsOf,
 } from './regions';
 import { createRevealBook } from './reveal';
@@ -151,7 +152,7 @@ export function startFocusLayer(
       : (regionOf(element ?? null) ??
         document.querySelector('[data-split-pane]') ??
         undefined);
-    const next = leavesToDim(focusLeaves(), region);
+    const next = regionsToDim(region);
     for (const element of dimmed) {
       if (!next.includes(element)) element.removeAttribute(FOCUS_DIM_ATTRIBUTE);
     }
@@ -221,6 +222,12 @@ export function startFocusLayer(
     if (!trusted(event)) return;
     if (mode === 'quiet') activity();
     if (!marksFocus(mode) || event.pointerType === 'touch') return;
+    // While the agent works its target keeps focus: a resting or drifting
+    // pointer is no takeover (only a press or a key pauses the agent).
+    if (agentAttention().active) {
+      hoverRegion = undefined;
+      return;
+    }
     const target = event.target instanceof Element ? event.target : null;
     const region = regionOf(target);
     if (region === hoverRegion) return;
@@ -228,6 +235,7 @@ export function startFocusLayer(
     if (hoverTimer !== undefined) clearTimeout(hoverTimer);
     hoverTimer = setTimeout(() => {
       hoverTimer = undefined;
+      if (agentAttention().active) return;
       if (region && hoverRegion === region) chooseFocus(target);
     }, HOVER_DWELL_MS);
   };

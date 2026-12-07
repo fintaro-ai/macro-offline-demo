@@ -1498,9 +1498,12 @@ app and the default: the plain URL and a reset load none of the layer.
   The parts shown are `data-demo-focus-revealed` on `<html>` (`reveal.ts`).
 - **Fokus** (`focus`): depth of field. In focus is the agent's target,
   else the region last pressed, keyboard-focused or hovered for 180 ms, else
-  the first split; every other innermost region is blurred 3 px and dimmed
-  (phones: 1.25 px and dimming only, blur is costly there), its own split's
-  header stays sharp. A visitor who presses while the agent works wins.
+  the first split. Every split that does not hold it is blurred 3 px and
+  dimmed as a whole (whatever it shows: a document, a chat, a list), and
+  inside the focused split its other regions are, while its own header stays
+  sharp (phones: 1.25 px and dimming only, blur is costly there). A visitor
+  who presses while the agent works wins; hover and keyboard focus never
+  take focus from the agent's target (`regionsToDim` in `regions.ts`).
 - **Bühne** (`stage`): the same focus; the others step back (scale 0.97,
   dimmed, desaturated) and the region in focus gets the menu shadow.
 - **Ruhig** (`quiet`): after 3.5 s without movement, key or tap, rail,

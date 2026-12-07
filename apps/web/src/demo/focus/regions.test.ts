@@ -4,6 +4,7 @@ import {
   leavesToDim,
   nearRect,
   regionOf,
+  regionsToDim,
   revealPartsOf,
 } from './regions';
 
@@ -91,6 +92,44 @@ describe('leavesToDim', () => {
     const dimmed = leavesToDim(focusLeaves(), undefined);
     expect(dimmed).toContain(byId('list'));
     expect(dimmed).not.toContain(byId('folders'));
+  });
+});
+
+describe('regionsToDim', () => {
+  it('dims a split out of focus as a whole, also its unmarked content', () => {
+    mountApp();
+    const dimmed = regionsToDim(regionOf(byId('row')));
+    expect(dimmed).toContain(byId('second'));
+    // Its header and document are dimmed with it, not one by one.
+    expect(dimmed).not.toContain(byId('second-header'));
+    expect(dimmed).toContain(byId('folders'));
+    expect(dimmed).not.toContain(byId('list'));
+    expect(dimmed).not.toContain(byId('title').parentElement);
+    expect(dimmed).not.toContain(byId('dialog').firstElementChild);
+  });
+
+  it('dims every split when the rail is in focus', () => {
+    mountApp();
+    const dimmed = regionsToDim(regionOf(byId('home')));
+    expect(dimmed).toContain(byId('second'));
+    expect(dimmed).toContain(byId('second').previousElementSibling);
+    expect(dimmed.some((region) => region.matches('[data-ui]'))).toBe(false);
+  });
+
+  it('keeps the focused split sharp and dims the other', () => {
+    mountApp();
+    const dimmed = regionsToDim(regionOf(byId('document')));
+    expect(dimmed).not.toContain(byId('second'));
+    expect(dimmed).not.toContain(byId('second-header'));
+    expect(dimmed).toContain(byId('second').previousElementSibling);
+  });
+
+  it('leaves a split holding an open menu to its leaves', () => {
+    mountApp();
+    byId('document').insertAdjacentHTML('beforeend', '<div role="menu"></div>');
+    const dimmed = regionsToDim(regionOf(byId('row')));
+    expect(dimmed).not.toContain(byId('second'));
+    expect(dimmed).toContain(byId('second-header'));
   });
 });
 
