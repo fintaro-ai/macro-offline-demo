@@ -420,6 +420,37 @@ function layoutFrom(store: DemoStore, form: FormRow, body: Record<string, unknow
     }));
 }
 
+/**
+ * `POST /forms/:id/collaboration`: publishes what the builder's shared
+ * layout (the sync room under the form's id) holds into the form, as the
+ * forms service does, so the preview and the respond page show the edited
+ * questions. Before the first edit there is no room and nothing changes.
+ * The world is saved at once: the Preview opens a second tab, which reads
+ * it from IndexedDB. Dynamic imports keep `loro-crdt` out of install.
+ */
+async function publishLayout(store: DemoStore, form: FormRow, viewer: string) {
+  const { roomIfExists } = await import('../documents-editors/sync/rooms');
+  const pending = roomIfExists(form.id, store);
+  if (!pending) return { detail: formDetail(store, form, viewer) };
+  const room = await pending;
+  const { readLayout } = await import('@macro-inc/collaboration/forms/layout');
+  let layout: Record<string, unknown>;
+  try {
+    layout = readLayout(room.doc) as unknown as Record<string, unknown>;
+  } catch {
+    await store.flush();
+    return { detail: formDetail(store, form, viewer), publicationError: { kind: 'invalidDraft' } };
+  }
+  const sections = layoutFrom(store, form, layout);
+  let next = form;
+  if (JSON.stringify(sections) !== JSON.stringify(form.sections)) {
+    next = formsTable(store).update(form.id, { sections, updatedAt: new Date().toISOString() })!;
+    changed(store, next);
+  }
+  await store.flush();
+  return { detail: formDetail(store, next, viewer) };
+}
+
 function share(form: FormRow) {
   return {
     id: form.id,
@@ -466,9 +497,10 @@ defineRoutes(
       return form ? formDetail(ctx.store, form, viewerId(ctx)) : status(404, { code: 'not_found', message: 'Form not found' });
     });
 
-    r.post('/forms/:id/collaboration', (ctx) => {
+    r.post('/forms/:id/collaboration', async (ctx) => {
       const form = formsTable(ctx.store).get(ctx.params.id ?? '');
-      return form ? { detail: formDetail(ctx.store, form, viewerId(ctx)) } : status(404, { code: 'not_found', message: 'Form not found' });
+      if (!form) return status(404, { code: 'not_found', message: 'Form not found' });
+      return publishLayout(ctx.store, form, viewerId(ctx));
     });
 
     r.patch('/forms/:id', async (ctx) => {
