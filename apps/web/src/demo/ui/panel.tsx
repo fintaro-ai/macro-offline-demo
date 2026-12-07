@@ -1,5 +1,5 @@
-// The demo controls: a small island at the bottom left on desktop (and on
-// touch pages without the dock), a sheet from the More menu on touch.
+// The demo controls: a faint launcher button at the bottom right (above the
+// phone dock on touch) opens a popover on desktop and a sheet on touch.
 import {
   interfaceLanguage,
   LANGUAGES,
@@ -25,7 +25,7 @@ import UserPlusIcon from '@icon/system/regular/user-plus.svg';
 import { Popover } from '@kobalte/core/popover';
 import { useSetUserLanguageMutation } from '@queries/auth/user-language';
 import { useNavigate } from '@solidjs/router';
-import { Button, cn, NavRow, Select } from '@ui';
+import { Button, cn, NavRow, Select, Tooltip } from '@ui';
 import {
   type Component,
   createSignal,
@@ -50,6 +50,12 @@ import { BrandSelect } from './brand-select';
 import { useDemoShell } from './context';
 import { type DemoLiveEvent, demoPanelSections } from './extensions';
 import {
+  createLauncherGuard,
+  DEMO_LAUNCHER_HOTKEY,
+  LAUNCHER_WAKE_MS,
+  launcherPressOf,
+} from './launcher';
+import {
   liveEventAvailable,
   playLiveEvent,
   playLiveSequence,
@@ -64,59 +70,61 @@ const LIVE_EVENT_ICONS: Record<string, Component<{ class?: string }>> = {
   task: CheckSquareIcon,
 };
 
-/** Where the island sits: clear of the rail, above a bottom dock. */
-type TriggerPlacement = { show: boolean; left: number; bottom: number };
+/**
+ * Where the launcher sits: the bottom right corner, clear of a rail docked
+ * right or at the bottom (`--dock-inset-*`) and of the safe areas; on a phone
+ * above the dock. `aboveDock` is the dock's distance from the bottom edge.
+ */
+type TriggerPlacement = { aboveDock: number | undefined; hidden?: boolean };
 
-const EDGE = 12;
+/** The corner gap: tight on desktop, a thumb's width more on touch. */
+const EDGE = 8;
+const TOUCH_EDGE = 12;
+const DOCK_GAP = 8;
 
 function measureTrigger(): TriggerPlacement {
   // A page that fills a phone with its own chrome (a UI kit variant) has no
-  // free corner for the island; it marks itself and leaves via its own exit.
+  // free corner for the launcher; it marks itself and leaves via its own exit.
   if (document.querySelector('[data-demo-trigger-hidden]')) {
-    return { show: false, left: EDGE, bottom: EDGE };
+    return { aboveDock: undefined, hidden: true };
   }
-  // On touch the dock's More menu holds the controls; the island only shows
-  // on pages without the dock (sign-in, onboarding).
-  if (isTouchDevice() && document.querySelector('[data-mobile-dock-island]')) {
-    return { show: false, left: EDGE, bottom: EDGE };
+  if (!isTouchDevice()) return { aboveDock: undefined };
+  const dock = document.querySelector('[data-mobile-dock-island]');
+  const box = dock?.getBoundingClientRect();
+  // A dock slid away below the screen leaves the corner free.
+  if (!box || box.height === 0 || box.top >= window.innerHeight) {
+    return { aboveDock: undefined };
   }
-  const rail = document.querySelector<HTMLElement>('[data-ui="sidebar-rail"]');
-  const box = rail?.getBoundingClientRect();
-  if (box && box.width > 0 && box.height > 0) {
-    if (box.height >= box.width && box.left < EDGE * 2) {
-      return { show: true, left: Math.round(box.right) + 8, bottom: EDGE };
-    }
-    if (box.width > box.height && box.bottom >= window.innerHeight - 2) {
-      return {
-        show: true,
-        left: EDGE,
-        bottom: Math.round(window.innerHeight - box.top) + 8,
-      };
-    }
-  }
-  return { show: true, left: EDGE, bottom: EDGE };
+  return { aboveDock: Math.round(window.innerHeight - box.top) + DOCK_GAP };
+}
+
+function triggerStyle(placement: TriggerPlacement): JSX.CSSProperties {
+  const edge = isTouchDevice() ? TOUCH_EDGE : EDGE;
+  return {
+    right: `calc(${edge}px + var(--safe-right, 0px) + var(--dock-inset-right, 0px))`,
+    bottom:
+      placement.aboveDock === undefined
+        ? `calc(${edge}px + var(--safe-bottom, 0px) + var(--dock-inset-bottom, 0px))`
+        : `${placement.aboveDock}px`,
+  };
 }
 
 const PLACEMENT_POLL_MS = 1000;
 
-/** Follows the app chrome around the island (the rail, the phone dock). */
+/** Follows the phone dock and pages that take the corner, which come and go. */
 function createTriggerPlacement() {
-  const [placement, setPlacement] = createSignal<TriggerPlacement>({
-    show: false,
-    left: EDGE,
-    bottom: EDGE,
-  });
+  const [placement, setPlacement] = createSignal<TriggerPlacement>(
+    measureTrigger()
+  );
   onMount(() => {
     const update = () => {
       const next = measureTrigger();
       const current = placement();
       if (
-        next.show !== current.show ||
-        next.left !== current.left ||
-        next.bottom !== current.bottom
-      ) {
+        next.aboveDock !== current.aboveDock ||
+        next.hidden !== current.hidden
+      )
         setPlacement(next);
-      }
     };
     update();
     const timer = setInterval(update, PLACEMENT_POLL_MS);
@@ -401,34 +409,108 @@ function PanelHeader() {
   );
 }
 
-/** The island and its popover on desktop. */
-function DesktopPanel(props: { placement: TriggerPlacement }) {
+/**
+ * The launcher's dwell guard (`launcher.ts`) and the awake state a quick
+ * first press shows until the second.
+ */
+function createLauncher() {
+  const guard = createLauncherGuard();
+  const [awake, setAwake] = createSignal(false);
+  let sleep: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(sleep));
+  /** Whether this press opens the controls; a quick one only wakes. */
+  const opens = (event: MouseEvent): boolean => {
+    clearTimeout(sleep);
+    if (guard.press(launcherPressOf(event)) === 'open') {
+      setAwake(false);
+      return true;
+    }
+    setAwake(true);
+    sleep = setTimeout(() => setAwake(false), LAUNCHER_WAKE_MS);
+    return false;
+  };
+  return {
+    awake,
+    opens,
+    onPointerEnter: () => guard.enter(),
+    onPointerLeave: () => guard.leave(),
+  };
+}
+
+/**
+ * The launcher's corner: faint at rest, full while hovered (it fades in over
+ * the dwell time, so it is ready when it is solid), focused, awake or open.
+ * The attribute is what the specs and scripts find it by.
+ */
+function LauncherCorner(props: {
+  placement: TriggerPlacement;
+  awake: boolean;
+  children: JSX.Element;
+}) {
+  return (
+    <div
+      data-demo-shell-trigger
+      data-awake={props.awake ? '' : undefined}
+      class="fixed z-float opacity-30 transition-opacity duration-300 ease-out focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100 data-awake:opacity-100 motion-reduce:transition-none not-touch:hover:opacity-100"
+      style={triggerStyle(props.placement)}
+    >
+      {props.children}
+    </div>
+  );
+}
+
+/** The launcher and its popover on desktop. */
+function DesktopPanel(props: {
+  placement: TriggerPlacement;
+  launcherShown: boolean;
+}) {
   const shell = useDemoShell();
+  const launcher = createLauncher();
+  // Set by the trigger's click, read by the open request the click makes.
+  let pressOpens = false;
   return (
     <Popover
       open={shell.panelOpen()}
-      onOpenChange={(open) => (open ? shell.openPanel() : shell.closePanel())}
-      placement="top-start"
+      onOpenChange={(open) => {
+        if (!open) shell.closePanel();
+        else if (pressOpens) shell.openPanel();
+        pressOpens = false;
+      }}
+      placement="top-end"
       gutter={8}
     >
-      <div
-        data-demo-shell-trigger
-        class="fixed z-float"
-        style={{
-          left: `calc(${props.placement.left}px + var(--safe-left, 0px))`,
-          bottom: `calc(${props.placement.bottom}px + var(--safe-bottom, 0px))`,
-        }}
-      >
-        <Popover.Trigger
-          as={Button}
-          variant="secondary"
-          size="sm"
-          aria-label={t('demo.shellTriggerLabel')}
-        >
-          <PresentationIcon class="size-3.5 shrink-0" />
-          {t('demo.shellTrigger')}
-        </Popover.Trigger>
-      </div>
+      {/* The popover's anchor covers the button and stays in the corner
+          while the button is hidden, so Alt+Shift+D opens the controls in
+          the same place. */}
+      <Popover.Anchor
+        aria-hidden="true"
+        class="pointer-events-none fixed size-7"
+        style={triggerStyle(props.placement)}
+      />
+      <Show when={props.launcherShown}>
+        <LauncherCorner placement={props.placement} awake={launcher.awake()}>
+          <Tooltip
+            label={t('demo.shellMenuItem')}
+            shortcut={DEMO_LAUNCHER_HOTKEY}
+            placement="left"
+            as="span"
+          >
+            <Popover.Trigger
+              as={Button}
+              variant="secondary"
+              size="icon-sm"
+              aria-label={t('demo.shellTriggerLabel')}
+              onPointerEnter={launcher.onPointerEnter}
+              onPointerLeave={launcher.onPointerLeave}
+              onClick={(event: MouseEvent) => {
+                pressOpens = shell.panelOpen() || launcher.opens(event);
+              }}
+            >
+              <PresentationIcon class="size-4 shrink-0" />
+            </Popover.Trigger>
+          </Tooltip>
+        </LauncherCorner>
+      </Show>
       <Popover.Portal>
         <Popover.Content
           data-demo-panel
@@ -476,32 +558,36 @@ function TouchPanel() {
   );
 }
 
-/** The island on touch pages without the dock: it opens the sheet. */
+/**
+ * The launcher on touch: above the dock, or in the corner on pages without
+ * it. A long press or a second tap opens the sheet.
+ */
 function TouchTrigger(props: { placement: TriggerPlacement }) {
   const shell = useDemoShell();
+  const launcher = createLauncher();
   return (
-    <div
-      data-demo-shell-trigger
-      class="fixed z-float"
-      style={{
-        left: `calc(${props.placement.left}px + var(--safe-left, 0px))`,
-        bottom: `calc(${props.placement.bottom}px + var(--safe-bottom, 0px))`,
-      }}
-    >
+    <LauncherCorner placement={props.placement} awake={launcher.awake()}>
       <Button
-        variant="secondary"
-        size="sm"
+        variant="ghost"
+        finish="island"
+        size="icon-sm"
         aria-label={t('demo.shellTriggerLabel')}
-        onClick={() => shell.openPanel()}
+        onPointerEnter={launcher.onPointerEnter}
+        onPointerLeave={launcher.onPointerLeave}
+        onClick={(event: MouseEvent) => {
+          if (launcher.opens(event)) shell.openPanel();
+        }}
       >
-        <PresentationIcon class="size-5 shrink-0" />
-        {t('demo.shellTrigger')}
+        <PresentationIcon class="size-6 shrink-0" />
       </Button>
-    </div>
+    </LauncherCorner>
   );
 }
 
-export function DemoPanel() {
+export function DemoPanel(props: {
+  /** The launcher button (`launcher.ts`, `demoLauncherShown`). */
+  launcherShown: boolean;
+}) {
   const placement = createTriggerPlacement();
   const shell = useDemoShell();
   // A switch that needed a reload reopens the controls it was changed in,
@@ -520,12 +606,13 @@ export function DemoPanel() {
     <Show
       when={isTouchDevice()}
       fallback={
-        <Show when={placement().show}>
-          <DesktopPanel placement={placement()} />
-        </Show>
+        <DesktopPanel
+          placement={placement()}
+          launcherShown={props.launcherShown && !placement().hidden}
+        />
       }
     >
-      <Show when={placement().show}>
+      <Show when={props.launcherShown && !placement().hidden}>
         <TouchTrigger placement={placement()} />
       </Show>
       <TouchPanel />

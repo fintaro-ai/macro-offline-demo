@@ -1218,6 +1218,9 @@ export default {
       'Der Arbeitsbereich als Werkzeuge für KI-Agenten im Browser.',
     demoStartDialog: 'Startdialog',
     demoStartDialogHint: 'Die Begrüßung, die fragt, wie die Demo starten soll.',
+    demoLauncher: 'Demo-Knopf',
+    demoLauncherHint:
+      'Der blasse Knopf unten rechts, der diese Steuerung öffnet. Alt+Umschalt+D öffnet sie in jedem Fall.',
   },
   bookingDemo: {
     providerGoogle: 'Google',

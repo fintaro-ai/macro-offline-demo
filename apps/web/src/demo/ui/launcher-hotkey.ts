@@ -1,0 +1,63 @@
+/**
+ * Alt+Shift+D (⌥⇧D): the demo launcher's shortcut, through the app's own
+ * hotkey system. With the demo shell mounted it opens and closes the demo
+ * controls (`shell.tsx`). On the plain demo, where nothing of the demo shows,
+ * it turns the demo's tools on and opens the page again with the controls
+ * open (`mount.tsx`). It stays out of Macro's shortcut list and command menu.
+ */
+import { t } from '@app/lib/i18n';
+import { registerHotkey } from '@core/hotkey/hotkeys';
+import type { RegisterHotkeyReturn } from '@core/hotkey/types';
+import { DEMO_SETTINGS_REOPEN_KEY } from '../settings/state';
+import { DEMO_TOOLS_STORAGE_KEY } from '../tools';
+import { DEMO_LAUNCHER_HOTKEY, demoToolsUrl } from './launcher';
+
+/** Registers the shortcut on the app's global scope. */
+export function registerDemoLauncherHotkey(
+  onPress: () => void
+): RegisterHotkeyReturn {
+  return registerHotkey({
+    scopeId: 'global',
+    hotkey: DEMO_LAUNCHER_HOTKEY,
+    description: () => t('demo.shellMenuItem'),
+    // No `hotkeyToken`: Macro's shortcut list and the agent's keyboard
+    // lessons only show tokens; `hide` keeps it out of the command menu.
+    hide: true,
+    runWithInputFocused: true,
+    keyDownHandler: () => {
+      onPress();
+      return true;
+    },
+  });
+}
+
+/** Tests replace the navigation; returns a function that restores it. */
+let navigate = (url: string): void => {
+  if (url === location.href) location.reload();
+  else location.replace(url);
+};
+
+export function setDemoLauncherNavigator(
+  next: (url: string) => void
+): () => void {
+  const previous = navigate;
+  navigate = next;
+  return () => {
+    navigate = previous;
+  };
+}
+
+/**
+ * Turns the demo's tools on and opens the page again with the demo controls
+ * open: the tools are read once per page (`tools.ts`), so only a new page
+ * shows them.
+ */
+export function openDemoToolsPage(): void {
+  try {
+    localStorage.setItem(DEMO_TOOLS_STORAGE_KEY, '1');
+    sessionStorage.setItem(DEMO_SETTINGS_REOPEN_KEY, '1');
+  } catch {
+    // Without storage `?demo-tools` in the address still turns them on.
+  }
+  navigate(demoToolsUrl(location.href, navigator.webdriver === true));
+}

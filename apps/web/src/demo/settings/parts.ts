@@ -514,6 +514,19 @@ export const DEMO_PARTS: readonly DemoPart[] = [
     toolsOnly: true,
     apply: { direct: true },
   }),
+  /* @__PURE__ */ part({
+    id: 'demo-launcher',
+    group: 'demo',
+    labelKey: 'demoSettings.demoLauncher',
+    descriptionKey: 'demoSettings.demoLauncherHint',
+    toolsOnly: true,
+    // The live agent opens the demo controls through the button on desktop.
+    apply: {
+      direct: true,
+      chapters: ['einstellungen', 'demo-welt', 'demo-anpassen', 'onboarding'],
+      commands: ['switch-language'],
+    },
+  }),
 ];
 
 const PART_IDS: ReadonlySet<string> = /* @__PURE__ */ new Set(

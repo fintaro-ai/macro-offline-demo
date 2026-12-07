@@ -161,6 +161,7 @@ describe('the model of what a demo shows', () => {
       'demo-variants',
       'demo-webmcp',
       'demo-start-dialog',
+      'demo-launcher',
     ]) {
       expect(demoPart(id), id).toBeDefined();
     }

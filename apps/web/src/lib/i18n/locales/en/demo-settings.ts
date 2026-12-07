@@ -159,4 +159,7 @@ export default {
   demoWebmcpHint: 'The workspace as tools for AI agents in the browser.',
   demoStartDialog: 'Start dialog',
   demoStartDialogHint: 'The greeting that asks how the demo should start.',
+  demoLauncher: 'Demo button',
+  demoLauncherHint:
+    'The faint button at the bottom right that opens these controls. Alt+Shift+D opens them either way.',
 };

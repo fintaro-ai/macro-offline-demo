@@ -531,8 +531,22 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   (`localStorage['macro-demo:shell']`); a page opened with `?demo-start`,
   `?demo-reset` or `?demo-locale` counts as started. „Demo-Daten
   zurücksetzen“ clears it again.
-- **Demo controls** (`ui/panel.tsx`): an island at the bottom left on desktop
-  (clear of the rail), a row in the More menu on phones: language (a select
+- **Demo controls** (`ui/panel.tsx`): opened by the launcher, a small icon
+  button at the bottom right (`[data-demo-shell-trigger]`, named „Demo-Steuerung
+  öffnen“; clear of a rail docked right or at the bottom, the safe areas and,
+  on touch, above the phone dock), and by a row in the More menu on phones. The
+  launcher sits at 30% opacity until hovered, focused or open, and opens only
+  after the pointer rested on it for 300 ms; a quicker click (a tap on touch)
+  only wakes it for 3 s, and the next press opens. A long press, the keyboard,
+  the live agent's events and automated browsers open at once
+  (`ui/launcher.ts`). It steps aside while the guide sheet or a guide chapter
+  shows, and the tools-only part `demo-launcher` hides it. **Alt+Shift+D**
+  (⌥⇧D, `ui/launcher-hotkey.ts`, the app's `registerHotkey` on the global
+  scope, kept out of the shortcut list and command menu) opens and closes the
+  controls in the same corner, also while the button is hidden. On the plain
+  demo it turns the tools on (`macro-demo-tools`) and opens the page again with
+  `?demo-tools` (without `?demo-clean`, with `?demo-shell` under automation)
+  and the controls open. The controls hold: language (a select
   of Macro's 21 interface languages by their own names, `LANGUAGES`), brand,
   guided tour, live events, restart, onboarding, sign-in page, reset, „Über
   diese Demo“.
@@ -575,7 +589,8 @@ mounts only with `?demo-tools` (`demoShellVisible`), so the plain URL is macro
 main and nothing else; reset and language stay reachable there through
 `?demo-reset`, `?demo-locale` and Settings → Appearance. With the tools it is
 hidden under automation (`navigator.webdriver`) unless the page has
-`?demo-shell`, and always with `?demo-clean`.
+`?demo-shell`, and always with `?demo-clean`. Without the shell only the
+Alt+Shift+D shortcut is registered (`ui/mount.tsx`); it draws nothing.
 
 ## UI kit variants (`variants/`)
 

@@ -16,6 +16,8 @@ import { demoShows } from '../settings/access';
 import { AboutDialog } from './about-dialog';
 import { resetDemoData, restartOnboarding } from './actions';
 import { type AboutTab, type DemoShellApi, DemoShellContext } from './context';
+import { demoLauncherShown } from './launcher';
+import { registerDemoLauncherHotkey } from './launcher-hotkey';
 import { DemoPanel } from './panel';
 import { StartDialog } from './start-dialog';
 import {
@@ -140,6 +142,12 @@ export default function DemoShell() {
       // 'agent' opens the Live-Agent panel, which its provider handles.
     });
     onCleanup(stop);
+    // Alt+Shift+D opens and closes the demo controls, also while the
+    // launcher button is hidden.
+    const launcher = registerDemoLauncherHotkey(() =>
+      state.panel ? api.closePanel() : api.openPanel()
+    );
+    onCleanup(launcher.dispose);
   });
 
   const nextChapter = () => {
@@ -154,7 +162,13 @@ export default function DemoShell() {
   return (
     <DemoShellContext.Provider value={api}>
       <LiveAgentProvider>
-        <DemoPanel />
+        <DemoPanel
+          launcherShown={demoLauncherShown({
+            partShown: demoShows('demo-launcher'),
+            guideOpen: state.guide,
+            chapterRunning: state.chapter !== undefined,
+          })}
+        />
         <StartDialog
           open={state.start}
           onDismiss={() => {
