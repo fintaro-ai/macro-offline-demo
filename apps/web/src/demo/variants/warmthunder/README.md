@@ -116,8 +116,11 @@ them side by side: Shift-click a tab, or the split button in the stage bar.
   already ends it at once (`native`, `cached`). When the frame moves to
   another module by itself (Macro's command menu, a link), the stage follows.
 - **State** (`state.ts`, `localStorage` under
-  `macro-demo-variant-warmthunder`, schema `…/v2`): the tab in front, the one
-  beside, the collapsed rail, the wallpaper and the settings. A `…/v1` save
+  `macro-demo:world:variant-warmthunder`, schema `…/v2`): the tab in front,
+  the one beside, the collapsed rail, the wallpaper and the settings. The
+  world prefix keeps it through `?demo-locale` and `?demo-start` and clears it
+  with `?demo-reset`; a save under the old key (`macro-demo-variant-warmthunder`,
+  which every boot parameter wiped) is read once and removed. A `…/v1` save
   of the old window desktop keeps its introduction mark, settings, wallpaper
   and front window. Undo and redo (⌘Z, ⇧⌘Z) cover the arrangement (split,
   rail, wallpaper, settings, reset), not tab switches; History lists both.

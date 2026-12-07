@@ -1,11 +1,15 @@
 /**
  * Warmthunder's state: the tab in front, the one beside it, the rail and the
- * settings. Saved per browser under `macro-demo-variant-warmthunder` (a
+ * settings. Saved per browser under `macro-demo:world:variant-warmthunder` (a
  * per-viewer convenience: what the kit shows, never Macro data); anything
- * unreadable falls back to the defaults. A save of the window desktop before
- * it (`…/v1`) keeps its introduction mark, settings, wallpaper and front
- * window, whose ids are the tab ids.
+ * unreadable falls back to the defaults. The world prefix keeps it through a
+ * language or start switch (`?demo-locale`, `?demo-start`) and clears it with
+ * `?demo-reset` (`lifecycle.ts`), as the link's UI kit (`ui-request.ts`). A
+ * save of the window desktop before it (`…/v1`, under the old key) keeps its
+ * introduction mark, settings, wallpaper and front window, whose ids are the
+ * tab ids.
  */
+import { LOCAL_STORAGE_WORLD_PREFIX } from '../../store/persistence';
 import {
   DEFAULT_SETTINGS,
   isLive,
@@ -16,7 +20,9 @@ import {
   type WtWallpaperId,
 } from './catalog';
 
-export const STORAGE_KEY = 'macro-demo-variant-warmthunder';
+export const STORAGE_KEY = `${LOCAL_STORAGE_WORLD_PREFIX}variant-warmthunder`;
+/** The key before it, which every boot parameter's wipe cleared; read once. */
+export const LEGACY_STORAGE_KEY = 'macro-demo-variant-warmthunder';
 export const SCHEMA = 'macro-demo-variant-warmthunder/v2';
 /** The window desktop's save, read once to carry its choices over. */
 export const SCHEMA_V1 = 'macro-demo-variant-warmthunder/v1';
@@ -151,7 +157,8 @@ export function loadState(
   storage: Pick<Storage, 'getItem'> | undefined
 ): WtState {
   try {
-    const raw = storage?.getItem(STORAGE_KEY);
+    const raw =
+      storage?.getItem(STORAGE_KEY) ?? storage?.getItem(LEGACY_STORAGE_KEY);
     return raw ? validateState(JSON.parse(raw)) : defaultState();
   } catch {
     return defaultState();
@@ -159,11 +166,14 @@ export function loadState(
 }
 
 export function saveState(
-  storage: Pick<Storage, 'setItem'> | undefined,
+  storage:
+    | (Pick<Storage, 'setItem'> & Partial<Pick<Storage, 'removeItem'>>)
+    | undefined,
   state: WtState
 ): void {
   try {
     storage?.setItem(STORAGE_KEY, JSON.stringify(state));
+    storage?.removeItem?.(LEGACY_STORAGE_KEY);
   } catch {
     // Private windows and full storage: the kit works, it just forgets.
   }

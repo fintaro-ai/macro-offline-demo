@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LOCAL_STORAGE_WORLD_PREFIX } from '../../store/persistence';
 import { matchCommands, normalize, type WtCommand } from './commands';
 import {
   appendLog,
@@ -21,6 +22,7 @@ import {
 } from './stage';
 import {
   defaultState,
+  LEGACY_STORAGE_KEY,
   loadState,
   SCHEMA,
   SCHEMA_V1,
@@ -262,6 +264,31 @@ describe('state', () => {
     };
     expect(loadState(broken)).toEqual(defaultState());
     expect(() => saveState(broken, state)).not.toThrow();
+  });
+
+  it('keeps its save through a language switch and reads the old key once', () => {
+    // The world prefix survives `?demo-locale` and goes with `?demo-reset`.
+    expect(STORAGE_KEY.startsWith(LOCAL_STORAGE_WORLD_PREFIX)).toBe(true);
+    const values = new Map<string, string>([
+      [
+        LEGACY_STORAGE_KEY,
+        JSON.stringify({ ...defaultState(), active: 'tasks' }),
+      ],
+    ]);
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        values.set(key, value);
+      },
+      removeItem: (key: string) => {
+        values.delete(key);
+      },
+    };
+    const state = loadState(storage);
+    expect(state.active).toBe('tasks');
+    saveState(storage, state);
+    expect(values.has(LEGACY_STORAGE_KEY)).toBe(false);
+    expect(loadState(storage).active).toBe('tasks');
   });
 });
 
