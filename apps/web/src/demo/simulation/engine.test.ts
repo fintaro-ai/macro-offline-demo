@@ -34,6 +34,31 @@ import { simulationApi } from './index';
 import { registerSimulationProvider } from './provider';
 import { SIM_DOCUMENT_KEY, SIM_SCRIPT, SIM_TASK_KEY } from './script';
 
+// Records the gateway frames the demo sends, presence among them.
+const gatewayFrames = vi.hoisted((): { type: string; data: unknown }[] => []);
+vi.mock('../runtime/ws/gateway', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../runtime/ws/gateway')>();
+  return {
+    ...actual,
+    emitGateway: (frame: { type: string; data: unknown }) => {
+      gatewayFrames.push(frame);
+      return actual.emitGateway(frame);
+    },
+  };
+});
+
+/** The user ids of each presence frame sent for a document, in order. */
+function presenceFrames(documentId: string): string[][] {
+  return gatewayFrames.flatMap((frame) => {
+    if (frame.type !== 'user_tracking_change') return [];
+    const data = JSON.parse(String(frame.data)) as {
+      entity_id: string;
+      user_ids: string[];
+    };
+    return data.entity_id === documentId ? [data.user_ids] : [];
+  });
+}
+
 beforeAll(async () => {
   for (const failures of await Promise.all([
     loadDemoSeeds(),
@@ -253,6 +278,51 @@ describe('SimulationEngine', () => {
     expect(settledNotifications(store)).toHaveLength(1);
     // English world, English texts.
     expect(novaMessages(store).at(-1)?.content).toContain('Munich');
+    done();
+  }, 180_000);
+
+  it('adds Nova to the document header and keeps its colleagues', async () => {
+    const store = await freshStore('de');
+    const { engine, done } = setup(store);
+    const documentStep = SIM_SCRIPT.findIndex(
+      (step) => step.kind === 'document'
+    );
+    gatewayFrames.length = 0;
+    engine.start();
+    await playUntil(engine, documentStep + 1);
+    const frames = presenceFrames(DOCUMENT_ID);
+    expect(frames).toHaveLength(2);
+    const [during, after] = frames as [string[], string[]];
+    const viewer = store.session.userId;
+    // The viewer and at least one seeded colleague, as when the room opens.
+    expect(after).toContain(viewer);
+    expect(after.length).toBeGreaterThan(1);
+    expect(after).not.toContain(NOVA_USER_ID);
+    expect(during).toEqual([...after, NOVA_USER_ID]);
+    done();
+  }, 180_000);
+
+  it('takes Nova out of the header when stopped mid-edit', async () => {
+    const store = await freshStore('en');
+    const { engine, done } = setup(store);
+    const documentStep = SIM_SCRIPT.findIndex(
+      (step) => step.kind === 'document'
+    );
+    engine.start();
+    await playUntil(engine, documentStep);
+    engine.clock.pause();
+    await vi.waitFor(() => expect(engine.clock.pending('gap')).toBe(1));
+    gatewayFrames.length = 0;
+    expect(engine.step()).toBe(true);
+    // Paused, the step holds in its first beat with Nova shown.
+    await vi.waitFor(() =>
+      expect(presenceFrames(DOCUMENT_ID).at(-1)).toContain(NOVA_USER_ID)
+    );
+    await engine.stop();
+    const frames = presenceFrames(DOCUMENT_ID);
+    expect(frames).toHaveLength(2);
+    expect(frames.at(-1)).not.toContain(NOVA_USER_ID);
+    expect(frames.at(-1)).toContain(store.session.userId);
     done();
   }, 180_000);
 

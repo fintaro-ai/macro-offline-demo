@@ -4,16 +4,19 @@
  * a connection, with the viewer and one or two colleagues who worked on the
  * document recently, so the header shows live avatars as in a busy team.
  */
+
+import { hashString, scheduleDemoEvent } from '../../runtime/timing';
 import { emitGateway } from '../../runtime/ws/gateway';
 import { DEMO_PEOPLE } from '../../seed/world';
-import { getDemoStore } from '../../store/current';
-import { hashString, scheduleDemoEvent } from '../../runtime/timing';
 import type { SyncRoom } from './sync/rooms';
 
 const RECENT_MS = 3 * 24 * 60 * 60 * 1000;
 
-function colleaguesFor(documentId: string, room: SyncRoom): string[] {
-  const viewer = getDemoStore().session.userId;
+function colleaguesFor(
+  documentId: string,
+  room: SyncRoom,
+  viewer: string | null | undefined
+): string[] {
   const authors = Object.values(room.peers).filter(
     (userId) => userId !== viewer && userId.startsWith('macro|')
   );
@@ -43,10 +46,20 @@ export function emitPresence(
   });
 }
 
+/**
+ * Who a document's header shows: the viewer and the colleagues picked for
+ * its room. Callers that add someone for a while (the simulation's agent
+ * teammate) send this set plus that person, then this set again.
+ */
+export function presenceFor(documentId: string, room: SyncRoom): string[] {
+  const viewer = room.store.session.userId;
+  return [
+    ...(viewer ? [viewer] : []),
+    ...colleaguesFor(documentId, room, viewer),
+  ];
+}
+
 export function onRoomConnected(documentId: string, room: SyncRoom): void {
-  const viewer = getDemoStore().session.userId;
-  const colleagues = colleaguesFor(documentId, room);
-  scheduleDemoEvent(400, () =>
-    emitPresence(documentId, [...(viewer ? [viewer] : []), ...colleagues])
-  );
+  const userIds = presenceFor(documentId, room);
+  scheduleDemoEvent(400, () => emitPresence(documentId, userIds));
 }

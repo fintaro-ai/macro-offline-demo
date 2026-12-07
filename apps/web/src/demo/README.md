@@ -1115,7 +1115,10 @@ the backend would push them:
   in the inbox's agent row when each turn ends;
 - she adds a section to „Onboarding-Checkliste“ through the document's sync
   room (`simulation/document.ts`, a Loro fork under her peer), with her
-  presence in the header while she edits.
+  presence in the header while she edits: she joins the viewer and the
+  colleagues the room shows (`presenceFor` in
+  `handlers/documents-editors/presence.ts`) and leaves again, also when the
+  simulation stops or starts over mid-edit.
 
 `install.ts` starts it once the store is loaded when `bootShows('demo-simulation')`,
 and not in frames. `simulation/clock.ts` paces it (`SimClock`: gaps between

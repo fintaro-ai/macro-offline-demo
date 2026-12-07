@@ -43,7 +43,11 @@ import {
   notify,
   setNotificationState,
 } from '../handlers/channels-calls-notifications/notify';
-import { emitPresence } from '../handlers/documents-editors/presence';
+import {
+  emitPresence,
+  presenceFor,
+} from '../handlers/documents-editors/presence';
+import { openRoom } from '../handlers/documents-editors/sync/rooms';
 import { SYS } from '../handlers/tasks-projects-databases/model';
 import {
   type PropertyValue,
@@ -443,20 +447,30 @@ export class SimulationEngine {
     generation: number
   ): Promise<void> {
     const documentId = ids.uuid(`doc:${step.document}`);
-    const viewer = this.viewer();
-    emitPresence(documentId, [viewer, NOVA_USER_ID]);
-    await this.clock.wait(1_500, 'beat');
+    // The header's usual set (viewer and colleagues), taken before Nova
+    // edits: afterwards her blame would count her as a colleague.
+    const room = await openRoom(documentId, this.store);
     if (generation !== this.generation) return;
-    const blockIds = await appendMarkdown(
-      this.store,
-      documentId,
-      `sim:${this.progress().run}:${step.key}`,
-      text(this.store, step.markdown),
-      NOVA_USER_ID
+    const present = presenceFor(documentId, room).filter(
+      (userId) => userId !== NOVA_USER_ID
     );
-    if (blockIds) this.record({ kind: 'document', documentId, blockIds });
-    await this.clock.wait(4_000, 'beat');
-    emitPresence(documentId, [viewer]);
+    emitPresence(documentId, [...present, NOVA_USER_ID]);
+    try {
+      await this.clock.wait(1_500, 'beat');
+      if (generation !== this.generation) return;
+      const blockIds = await appendMarkdown(
+        this.store,
+        documentId,
+        `sim:${this.progress().run}:${step.key}`,
+        text(this.store, step.markdown),
+        NOVA_USER_ID
+      );
+      if (blockIds) this.record({ kind: 'document', documentId, blockIds });
+      await this.clock.wait(4_000, 'beat');
+    } finally {
+      // Also on a stop or Start over mid-step, so Nova never stays shown.
+      emitPresence(documentId, present);
+    }
   }
 
   /* ------------------------------------------------------------ undo */
