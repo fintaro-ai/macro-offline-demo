@@ -161,6 +161,11 @@ never on the plain URL (the `--gate` check covers its route).
   when the window crosses the phone width, never on every resize.
 - Leave the demo controls island its bottom-left corner, or hide it with
   `data-demo-trigger-hidden` where the variant fills the screen and has an exit.
+- Register a variant in `variants/registry.ts` and its shell, kit and layout
+  in `variants/shells.ts`; `variant-shell.tsx` draws it with `<Dynamic>`, so
+  never add a `<Match>` there. Build the shell on `variants/kit/`: `KitRoot`
+  as its root, one `LiveFrame` driven by `createFrameEngine`. Several variants
+  may share a kit (`warmthunder`, `warmthunder-tabs`).
 - Follow `apps/web/src/demo/variants/warmthunder/README.md` to add one.
 
 ## Feature flags

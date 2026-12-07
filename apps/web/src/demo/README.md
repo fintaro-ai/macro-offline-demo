@@ -66,7 +66,7 @@ module, worker and asset counts.
 | `?demo-brand=<kit>` | Opens the demo in that Branding Studio kit (`kira`, `fintaro-workspace`, `macro` for Original Macro; `studio/engine/brand-request.ts`). A branded demo (this link, or a kit picked in the studio) opens in German and in light mode unless the visitor chose a language or a mode (`studio/engine/brand-defaults.ts`): a branded boot without `?demo-locale`, for a visitor without a chosen language outside the German world, boots as if the link carried `?demo-locale=de`; with no stored theme mode it stores `light`, and gives the system's mode back once the app is Original Macro again and the mode is still that `light`. Picking a branded kit switches the mode at once; the language it only offers, once per page, in a toast (`studio/engine/kit-language.ts`), since a reload would end a live agent run or the booking simulator's kit swap: **Switch to German** saves the studio and reloads into the German world, **Keep language** records the current language as chosen, and without an answer the next boot opens in German. Original Macro keeps macro main's defaults. |
 | `?demo-theme=light\|dark\|system` | Opens the demo in that colour mode (`studio/engine/theme-request.ts`; also `hell`, `dunkel`, `auto`): written to the app's theme setting (`macro-theme-mode`, Settings > Appearance), which also picks the applied kit's light or dark theme. Read after the boot wipe, before the branded light default, and counts as the visitor's choice: a branded boot keeps it and an Original Macro boot does not give it back. |
 | `?demo-tour[=<chapter>]` | The live agent plays the whole tour, or one chapter (`agent/runtime/tour-link.ts`), as soon as the demo has loaded, with no click; it turns `?demo-tools` on. The note it leaves the agent lasts five minutes (a reload's one minute), so a cold first load still starts it. `?demo-tour-speed=slow\|normal\|fast` sets its speed. |
-| `?demo-ui=<kit>` | Opens a [UI kit variant](#ui-kit-variants-variants) (`warmthunder`) without the demo's tools (`variants/ui-request.ts`): read once after the boot wipe, removed from the address, remembered under the world prefix (`macro-demo:world:ui-kit`) and the page moved to `#/variants/<kit>`, so a reload stays in the kit. Only the kit the link named opens; the panel list stays a tool. `macro` (also `original`, `off`) forgets it; `?demo-reset` does too. Combines with `?demo-brand`, `?demo-locale`, `?demo-theme`. |
+| `?demo-ui=<kit>` | Opens a [UI kit variant](#ui-kit-variants-variants) (`warmthunder`, `warmthunder-tabs`) without the demo's tools (`variants/ui-request.ts`): read once after the boot wipe, removed from the address, remembered under the world prefix (`macro-demo:world:ui-kit`) and the page moved to `#/variants/<kit>`, so a reload stays in the kit. Only the kit the link named opens; the panel list stays a tool. `macro` (also `original`, `off`) forgets it; `?demo-reset` does too. Combines with `?demo-brand`, `?demo-locale`, `?demo-theme`. |
 | `?demo-focus=classic\|reveal\|focus\|stage\|quiet` | How the demo presents itself, in the tour and while it is used ([Focus modes](#focus-modes-focus); also `aufbauen`, `fokus`, `bühne`, `ruhig`, `klassisch`). Stored for this viewer (`macro-demo:focus-mode`), read after the boot wipe so a reset link can carry it; an unknown value changes nothing. Works without `?demo-tools`. |
 | `?demo-logo=workspace\|classic` | Where a Branding Studio kit puts its logo in the desktop sidebar (`studio/engine/logo-request.ts`; also `kopfzeile`, `klassisch`). `workspace`, the default: a 56px workspace header with the 22px wordmark at the nav icon column, level with the pane titles, the collapse button shown on hover or keyboard focus, and the kit's mark on the collapsed rail's expand button (the icon comes back on hover). `classic`: the wordmark beside the collapse button and no mark on the rail. Original Macro renders Macro's own header with either. Stored for this viewer (`macro-demo:logo-variant`), read after the boot wipe, removed from the address; `?demo-reset` brings `workspace` back; an unknown value changes nothing. Works without `?demo-tools`. |
 | `?demo-fast` | No simulated latency or scripted delays (stays in the URL). Tests use it. |
@@ -724,11 +724,25 @@ controls → UI kit variants** or `?demo-tools#/variants/<id>`, or shared as
 opens with them, or without them for the one kit a `?demo-ui` link named
 (`variants/access.ts`: `DEMO_MODE`, the `demo-variants` part, and `DEMO_TOOLS`
 or that request). Otherwise the route sends the page home, which the gate
-check (`agent/e2e/gate.ts`) asserts for the plain page. The route is registered in
+check (`agent/e2e/gate.ts`) asserts for the plain page on every variant's
+route (no `[data-kit]` root). The route is registered in
 `routes/app-router-view.tsx` behind `DEMO_MODE` and loads lazily.
 
-- `registry.ts` lists the variants, `variant-shell.tsx` renders the chosen
-  one, `panel.tsx` adds the panel section (`handlers/variants/index.ts`).
+- `registry.ts` lists the variants (plain data), `shells.ts` names each
+  one's shell, kit and layout (`tabs`, `windows`, `pane`), and
+  `variant-shell.tsx` draws the chosen entry with `<Dynamic>`, keyed by the
+  entry so two variants of one kit never share a mounted shell; `panel.tsx`
+  adds the panel section (`handlers/variants/index.ts`). A new kit adds one
+  entry to each list, never a `<Match>`.
+- `kit/` holds what every kit shares: `live-frame.tsx` (the one frame,
+  `liveFrameUrl(kit, route, { phone })`, the boot span
+  `<spanPrefix>.frame_boot`), `frame-engine.ts` (holding messages until the
+  frame is alive, the latest one winning; the switch span
+  `<spanPrefix>.tab_switch`; asked routes; idle preload; reload and the
+  700 px restart, `restartRoute`) and `kit-root.tsx` (`KitRoot`, the root
+  every shell draws: `data-demo-variant`, `data-kit`, `data-kit-layout`,
+  `data-kit-viewport` from the shared 700/1200 px breakpoints, `data-theme`;
+  `createSystemDark`).
 - A variant's live content is the app in a same-origin frame
   (`?demo-variant-frame=<id>`, `frame-env.ts`), which joins a BroadcastChannel
   bridge to the page's store (`startVariantBridge`), so a write anywhere
@@ -750,7 +764,10 @@ check (`agent/e2e/gate.ts`) asserts for the plain page. The route is registered 
   painted the kit in English over a German frame (see Known gaps for why
   the page starts in the wrong language).
 
-`variants/warmthunder/` is the first kit; its README explains the two ways to
+`variants/warmthunder/` is the first kit, offered as two variants:
+`warmthunder` and `warmthunder-tabs` (`?demo-ui=warmthunder-tabs`,
+`#/variants/warmthunder-tabs`), one kit in two layouts; both draw the tab
+layout until the window desktop lands. Its README explains the two ways to
 build on Macro and how to add another variant. It takes over Macro's
 navigation: every module Macro pins is a tab in its rail (grouped by
 `DEMO_NAV_GROUPS`, `nav-order.ts`), switched in one live frame, beside the

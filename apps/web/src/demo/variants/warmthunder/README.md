@@ -20,6 +20,12 @@ Open it in a demo build:
   (**Interface**, or the ready-made **Warmthunder** link).
 - **With the demo's tools:** `?demo-tools#/variants/warmthunder`, or **Demo
   controls → UI kit variants → Warmthunder**.
+- **Two variants, one kit:** `warmthunder` and `warmthunder-tabs`
+  (`?demo-ui=warmthunder-tabs`, `#/variants/warmthunder-tabs`, **Warmthunder
+  (tabs)** in the panel) are the same kit in two layouts (`../shells.ts`).
+  Both draw the tab layout described here until the window desktop replaces
+  it in `warmthunder`; `warmthunder-tabs` keeps it. Both share one saved
+  state.
 
 Without either the route sends the page home and the panel entry does not
 exist (`variants/access.ts`: tools for every variant, a `?demo-ui` link for
@@ -129,10 +135,10 @@ them side by side: Shift-click a tab, or the split button in the stage bar.
   and front window. Undo and redo (⌘Z, ⇧⌘Z) cover the arrangement (split,
   rail, wallpaper, settings, reset), not tab switches; History lists both.
 
-### Shell around Macro (`live-frame.tsx`)
+### Shell around Macro (`../kit/live-frame.tsx`)
 
-The live frame is the app at a route, framed: `liveFrameUrl('/mail', phone)`
-gives this page's address with
+The live frame is the app at a route, framed:
+`liveFrameUrl('warmthunder', '/mail', { phone })` gives this page's address with
 `?demo-variant-frame=warmthunder&demo-clean=1&demo-chrome=none` (plus
 `&demo-frame=phone` on a phone) and `#/mail`. The frame:
 
@@ -286,21 +292,21 @@ route the old one showed (`restartFrame`, a keyed `<Show>` around
 `LiveFrame`; `warmthunder.frame_boot` carries `frame.cause=layout`); resizes
 on either side of 700 px keep the frame. While a tab switch or a route is
 still in flight (sent or held, not yet reported), the new frame starts where
-it was asked to go instead (`restartRoute` in `stage.ts`), so a rotation
-right after a tap keeps the tap.
+it was asked to go instead (`restartRoute` in `../kit/frame-engine.ts`), so
+a rotation right after a tap keeps the tap.
 
 ## Map
 
 | File | Role |
 | --- | --- |
-| `shell.tsx` | The shell: state, the one live frame and its messages, the switch span, idle preload, actions, keyboard, render |
+| `shell.tsx` | The shell: state, the arrangement the frame follows, actions, keyboard, render (on `KitRoot`) |
+| `../kit/live-frame.tsx`, `../kit/frame-engine.ts`, `../kit/kit-root.tsx` | Shared with every kit: the live frame, what the page knows of it (held messages, the switch span, idle preload, reload, the 700 px restart) and the root element |
 | `tab-rail.tsx` | The rail: brand, Search, New, grouped tabs with unread and preload, assistant and system buttons; a tablet's overlay |
 | `tab-bar.tsx` | The phone's tab bar and More sheet |
 | `pane-frame.tsx` | The panes' stage bars: name, kind, route, split menu, Focus, close split |
 | `keys.ts` | The shell's page keys and the ones it leaves to a field being typed in |
 | `tabs.ts` | The tabs from the frame's report (or the demo order), their groups, numbers and looks, the phone's tab bar (`phoneTabs`) |
 | `stage.ts` | Pure placement: rail mode, which tabs may split, the panes and where the frame goes, picking a tab, the pane depth |
-| `live-frame.tsx` | The live frame and its messages |
 | `native-views.tsx` | Task board, Notes and Agenda over `MacroBackend` |
 | `dialogs.tsx` | Settings, History and the command palette |
 | `intro.ts`, `intro-card.tsx` | The introduction's steps, view, link and start rule; its caption card |
@@ -313,6 +319,7 @@ right after a tap keeps the tap.
 | `warmthunder.css` | All styles, scoped under `[data-wt-root]`, classes prefixed `wt-` |
 | `data/` | `MacroBackend` and its HTTP transport |
 | `kit.test.ts`, `tabs.test.ts`, `data/macro-backend.test.ts` | Unit tests for the stage, state and migration, history, commands, tabs and groups, and the data adapter |
+| `../kit/frame-engine.test.ts`, `../shells.test.ts` | The frame engine (holding, switches, preload, reload, restart, `restartRoute`); a shell for every registered variant |
 | `tab-rail.test.tsx` | The rail: the pinned kit views, click, Shift-click, preload on rest, reveal, collapse |
 | `intro.test.ts`, `intro-card.test.tsx` | The introduction's sequence, view, link and start rule, the focus option's state; the card's buttons |
 | `brand.test.ts`, `assistant.test.tsx` | The brand mapping per kit and mode, the persona per kit, the process steps; the assistant's chip and card |
@@ -326,7 +333,7 @@ Text is in `src/lib/i18n/locales/en/demo-variants.ts` (German in `de.ts`).
 
    ```ts
    export const VARIANTS: readonly VariantInfo[] = [
-     // … warmthunder
+     // … warmthunder, warmthunder-tabs
      {
        id: 'focus',
        nameKey: 'demoVariants.panelFocus',
@@ -335,36 +342,56 @@ Text is in `src/lib/i18n/locales/en/demo-variants.ts` (German in `de.ts`).
    ];
    ```
 
-2. Render it in `variants/variant-shell.tsx`, lazily so it costs nothing until
-   opened:
+2. Name its shell, kit and layout in `variants/shells.ts` (the route draws it
+   with `<Dynamic>`; `variant-shell.tsx` needs no change):
 
-   ```tsx
-   <Match when={shown() && params.variant === 'focus'}>
-     <FocusShell onExit={() => navigate('/home')} />
-   </Match>
+   ```ts
+   focus: { kit: 'focus', layout: 'pane', component: FocusShell },
    ```
 
-3. Embed Macro where you want the app itself (shell around Macro):
+   The shell gets `KitShellProps` (`variant`, `kit`, `layout`, `onExit`) and
+   draws `KitRoot` (`../kit/kit-root.tsx`) as its root.
+
+3. Embed Macro where you want the app itself (shell around Macro): one
+   `LiveFrame` driven by a frame engine.
 
    ```tsx
-   import { LiveFrame } from '../warmthunder/live-frame';
+   import { createFrameEngine } from '../kit/frame-engine';
+   import { LiveFrame } from '../kit/live-frame';
 
-   <LiveFrame
-     name={t('demoVariants.focusInbox')}
-     route="/mail"
-     phone={isMobile()}
-     ready={ready()}
-     onPainted={() => setPainted(true)}
-     onReady={() => setReady(true)}
-     onLocation={setLocation}
-     onNav={setNav}
-     connect={(post) => (postToFrame = post)}
-   />
+   const frame = createFrameEngine({
+     spanPrefix: 'focus',
+     startAt: 'mail',
+     route: '/mail',
+     phone: isMobile(),
+     isLive: (id) => id !== 'today',
+     kindOf: (id) => (id === 'today' ? 'native' : 'live'),
+     liveIds: () => frame.state.nav?.items.map((item) => item.id) ?? [],
+   });
+
+   <Show when={frame.start()} keyed>
+     {(start) => (
+       <LiveFrame
+         kit={props.kit}
+         spanPrefix="focus"
+         name={t('demoVariants.focusInbox')}
+         route={start.route}
+         phone={start.phone}
+         cause={start.cause}
+         ready={frame.state.ready}
+         onPainted={frame.painted}
+         onReady={frame.ready}
+         onReload={frame.reload}
+         onLocation={frame.location}
+         onNav={frame.nav}
+         connect={frame.connect}
+       />
+     )}
+   </Show>
    ```
 
-   Keep one frame for the whole session and drive it with `VARIANT_VIEW` and
-   `VARIANT_ROUTE`; never re-parent it. Generalize `liveFrameUrl`'s variant
-   id when a second variant uses it.
+   Keep one frame for the whole session and drive it through the engine
+   (`frame.show(id)`, `frame.command('search')`); never re-parent it.
 
 4. Use Macro as the backend where you draw your own UI:
 
