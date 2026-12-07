@@ -6,7 +6,12 @@
  * snake_case only where they are served unchanged.
  */
 import type { DemoCtx } from '../../runtime/router';
-import { findDemoPerson, DEMO_NEW_HIRE, DEMO_PEOPLE, type DemoPerson } from '../../seed/world';
+import {
+  findDemoPerson,
+  DEMO_NEW_HIRE,
+  DEMO_PEOPLE,
+  type DemoPerson,
+} from '../../seed/world';
 import type { DemoStore } from '../../store/store';
 
 export const COMMS_TABLES = {
@@ -83,7 +88,14 @@ export type MessageAttachmentRow = {
 
 export type ReactionRow = { emoji: string; users: string[] };
 
-export type ParentType = 'channel' | 'call' | 'document' | 'initiative' | 'crm_company' | 'crm_contact' | string;
+export type ParentType =
+  | 'channel'
+  | 'call'
+  | 'document'
+  | 'initiative'
+  | 'crm_company'
+  | 'crm_contact'
+  | string;
 
 export type MessageRow = {
   id: string;
@@ -192,7 +204,12 @@ export type CallRow = {
   endedAt: string | null;
   isActive: boolean;
   participants: { userId: string; joinedAt: string; leftAt: string | null }[];
-  guests: { id: string; displayName: string; joinedAt: string; leftAt: string | null }[];
+  guests: {
+    id: string;
+    displayName: string;
+    joinedAt: string;
+    leftAt: string | null;
+  }[];
   /** Who was invited (rang): missed when they never joined. */
   invitees: string[];
   declinedBy: string[];
@@ -204,6 +221,13 @@ export type CallRow = {
   recording: boolean;
   /** Colleagues present in a live call (synthetic). */
   liveColleagues?: string[];
+  /** This call's own live dialogue; without it the generic one plays (`live-transcript.ts`). */
+  liveScript?: { speakerId: string; content: string }[];
+  /**
+   * When the live dialogue's first line starts: the call's start for calls
+   * started in the demo, set on the first look for one seeded as running.
+   */
+  liveScriptFrom?: string;
 };
 
 export type MeetingRow = {
@@ -246,7 +270,13 @@ export type ExternalMessageRow = {
   kind: 'text' | 'image' | 'voice' | 'system' | 'document';
   replyTo?: string | null;
   reactions?: { emoji: string; senderName: string }[];
-  attachment?: { name: string; mimeType: string; size: number; url?: string; durationSeconds?: number } | null;
+  attachment?: {
+    name: string;
+    mimeType: string;
+    size: number;
+    url?: string;
+    durationSeconds?: number;
+  } | null;
   status?: 'sent' | 'delivered' | 'read';
 };
 
@@ -262,7 +292,9 @@ export function commsTables(store: DemoStore) {
     calls: store.table<CallRow>(COMMS_TABLES.calls),
     meetings: store.table<MeetingRow>(COMMS_TABLES.meetings),
     externalChats: store.table<ExternalChatRow>(COMMS_TABLES.externalChats),
-    externalMessages: store.table<ExternalMessageRow>(COMMS_TABLES.externalMessages),
+    externalMessages: store.table<ExternalMessageRow>(
+      COMMS_TABLES.externalMessages
+    ),
   };
 }
 
@@ -283,13 +315,17 @@ export function personOf(userId: string): DemoPerson | undefined {
   return findDemoPerson(userId);
 }
 
-export const ALL_PEOPLE: readonly DemoPerson[] = [...DEMO_PEOPLE, DEMO_NEW_HIRE];
+export const ALL_PEOPLE: readonly DemoPerson[] = [
+  ...DEMO_PEOPLE,
+  DEMO_NEW_HIRE,
+];
 
 export function displayNameOf(userId: string | null | undefined): string {
   if (!userId) return '';
   const person = personOf(userId);
   if (person) return person.name;
-  if (userId.startsWith('macro|')) return userId.slice(6).split('@')[0] ?? userId;
+  if (userId.startsWith('macro|'))
+    return userId.slice(6).split('@')[0] ?? userId;
   return userId;
 }
 
@@ -335,13 +371,18 @@ export function plainText(content: string, max = 280): string {
         return '@';
       }
     })
-    .replace(/<m-document-mention>(\{[^<]*?\})<\/m-document-mention>/g, (_all, json: string) => {
-      try {
-        return (JSON.parse(json) as { documentName?: string }).documentName ?? '';
-      } catch {
-        return '';
+    .replace(
+      /<m-document-mention>(\{[^<]*?\})<\/m-document-mention>/g,
+      (_all, json: string) => {
+        try {
+          return (
+            (JSON.parse(json) as { documentName?: string }).documentName ?? ''
+          );
+        } catch {
+          return '';
+        }
       }
-    })
+    )
     .replace(/<m-[a-z-]+>[\s\S]*?<\/m-[a-z-]+>/g, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -359,7 +400,10 @@ export function isParticipant(channel: ChannelRow, userId: string): boolean {
 }
 
 /** The name a DM or unnamed group shows: the other people. */
-export function channelDisplayName(channel: ChannelRow, viewer: string): string {
+export function channelDisplayName(
+  channel: ChannelRow,
+  viewer: string
+): string {
   if (channel.name) return channel.name;
   const others = activeParticipants(channel)
     .map((participant) => participant.userId)
@@ -375,5 +419,6 @@ export function timeOf(iso: string | null | undefined): number {
 }
 
 export function byNewest<T>(time: (row: T) => string, id: (row: T) => string) {
-  return (a: T, b: T) => timeOf(time(b)) - timeOf(time(a)) || id(b).localeCompare(id(a));
+  return (a: T, b: T) =>
+    timeOf(time(b)) - timeOf(time(a)) || id(b).localeCompare(id(a));
 }

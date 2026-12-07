@@ -13,7 +13,18 @@ import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
 import { registerEntityActions } from '../storage-drive-projects/entity-actions';
 import { callDurationMs, callEntity, callName, callStatusOf } from './entities';
-import { apiMessage, emitMessageEvent, listItem, postMessage, recordActivity } from './messages';
+import {
+  liveScriptOf,
+  liveScriptStartFor,
+  releasedLiveTranscript,
+} from './live-transcript';
+import {
+  apiMessage,
+  emitMessageEvent,
+  listItem,
+  postMessage,
+  recordActivity,
+} from './messages';
 import {
   activeParticipants,
   type CallRow,
@@ -25,6 +36,7 @@ import {
   type MessageRow,
   nowIso,
   personOf,
+  type TranscriptSegment,
   timeOf,
   viewerId,
 } from './model';
@@ -34,11 +46,20 @@ const RTC_URL = 'wss://rtc.demo.invalid';
 
 /* ---------------------------------------------------------------- token */
 
-export function demoCallToken(store: DemoStore, call: CallRow, viewer: string): string {
+export function demoCallToken(
+  store: DemoStore,
+  call: CallRow,
+  viewer: string
+): string {
   const colleagues = (call.liveColleagues ?? [])
     .filter((id) => id !== viewer)
     .map((id) => ({ identity: id, name: displayNameOf(id) }));
-  const ticket = { callId: call.id, identity: viewer, name: displayNameOf(viewer), colleagues };
+  const ticket = {
+    callId: call.id,
+    identity: viewer,
+    name: displayNameOf(viewer),
+    colleagues,
+  };
   const bytes = new TextEncoder().encode(JSON.stringify(ticket));
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -46,7 +67,13 @@ export function demoCallToken(store: DemoStore, call: CallRow, viewer: string): 
   return `demo.${btoa(binary)}`;
 }
 
-function tokenResponse(store: DemoStore, call: CallRow, viewer: string, started: boolean, shareToken?: string) {
+function tokenResponse(
+  store: DemoStore,
+  call: CallRow,
+  viewer: string,
+  started: boolean,
+  shareToken?: string
+) {
   return {
     callId: call.id,
     channelId: call.channelId,
@@ -59,10 +86,42 @@ function tokenResponse(store: DemoStore, call: CallRow, viewer: string, started:
   };
 }
 
+/* ------------------------------------------------------- live transcript */
+
+/**
+ * When the call's live dialogue began. A call seeded as running gets it on
+ * the first look, so a few lines are already there and the rest follow.
+ */
+function liveScriptFrom(store: DemoStore, call: CallRow, now: number): string {
+  if (call.liveScriptFrom) return call.liveScriptFrom;
+  const from = liveScriptStartFor(call.startedAt, now);
+  commsTables(store).calls.update(call.id, { liveScriptFrom: from });
+  return from;
+}
+
+/** The lines of a running call's dialogue spoken by `now`. */
+export function liveTranscriptOf(
+  store: DemoStore,
+  call: CallRow,
+  now = Date.now()
+): TranscriptSegment[] {
+  if (!call.isActive || call.transcript.length) return call.transcript;
+  const script = liveScriptOf(call, store.locale, viewerId(store));
+  return releasedLiveTranscript(
+    call,
+    script,
+    liveScriptFrom(store, call, now),
+    now
+  );
+}
+
 /* --------------------------------------------------------------- shapes */
 
 function apiCallRecord(store: DemoStore, call: CallRow, viewer: string) {
-  const channel = call.channelId ? commsTables(store).channels.get(call.channelId) : undefined;
+  const transcript = liveTranscriptOf(store, call);
+  const channel = call.channelId
+    ? commsTables(store).channels.get(call.channelId)
+    : undefined;
   return {
     callId: call.id,
     channelId: call.channelId,
@@ -72,7 +131,11 @@ function apiCallRecord(store: DemoStore, call: CallRow, viewer: string) {
     discussion:
       call.discussion === 'call_chat' || !call.channelId
         ? { kind: 'call_chat', call_id: call.id }
-        : { kind: 'channel_thread', channel_id: call.channelId, root_id: call.id },
+        : {
+            kind: 'channel_thread',
+            channel_id: call.channelId,
+            root_id: call.id,
+          },
     durationMs: callDurationMs(call),
     endedAt: call.endedAt,
     guests: call.guests,
@@ -82,21 +145,33 @@ function apiCallRecord(store: DemoStore, call: CallRow, viewer: string) {
     recordingPreviewUrl: null,
     recordingStartedAt: null,
     roomName: `room-${call.id}`,
-    sessions: call.isActive || !call.endedAt ? [] : [{ startedAt: call.startedAt, endedAt: call.endedAt }],
+    sessions:
+      call.isActive || !call.endedAt
+        ? []
+        : [{ startedAt: call.startedAt, endedAt: call.endedAt }],
     shareWithTeam: call.shareWithTeam,
     source: { provider: 'macro' },
     startedAt: call.startedAt,
     status: call.isActive ? null : callStatusOf(call, viewer),
     summary: call.isActive ? null : call.summary,
     teamShareAccessLevel: call.shareWithTeam ? 'view' : null,
-    transcript: call.transcript.map((segment) => ({ ...segment, diarizedSpeakerId: null, segmentId: null })),
+    transcript: transcript.map((segment) => ({
+      ...segment,
+      diarizedSpeakerId: null,
+      segmentId: null,
+    })),
     userAccessLevel: call.createdBy === viewer ? 'owner' : 'edit',
     viewerHasDeclined: call.declinedBy.includes(viewer),
   };
 }
 
-function activeCallOf(store: DemoStore, channelId: string): CallRow | undefined {
-  return commsTables(store).calls.list((call) => call.isActive && call.channelId === channelId)[0];
+function activeCallOf(
+  store: DemoStore,
+  channelId: string
+): CallRow | undefined {
+  return commsTables(store).calls.list(
+    (call) => call.isActive && call.channelId === channelId
+  )[0];
 }
 
 function activeSummary(call: CallRow) {
@@ -105,7 +180,10 @@ function activeSummary(call: CallRow) {
     channelId: call.channelId,
     createdAt: call.startedAt,
     createdBy: call.createdBy,
-    participantCount: Math.max(1, call.participants.filter((participant) => !participant.leftAt).length),
+    participantCount: Math.max(
+      1,
+      call.participants.filter((participant) => !participant.leftAt).length
+    ),
   };
 }
 
@@ -121,9 +199,14 @@ export function startCall(
   const tables = commsTables(store);
   const channel = tables.channels.get(channelId);
   const at = nowIso();
-  const members = channel ? activeParticipants(channel).map((participant) => participant.userId) : [];
+  const members = channel
+    ? activeParticipants(channel).map((participant) => participant.userId)
+    : [];
   const colleagues =
-    options.colleagues ?? members.filter((id) => id !== startedBy && id !== viewerId(store)).slice(0, 2);
+    options.colleagues ??
+    members
+      .filter((id) => id !== startedBy && id !== viewerId(store))
+      .slice(0, 2);
   const call: CallRow = {
     id: ids.fresh(),
     channelId,
@@ -142,7 +225,13 @@ export function startCall(
     discussion: 'channel_thread',
     meetingId: null,
     recording: false,
-    liveColleagues: [...new Set([...(startedBy === viewerId(store) ? [] : [startedBy]), ...colleagues])],
+    liveColleagues: [
+      ...new Set([
+        ...(startedBy === viewerId(store) ? [] : [startedBy]),
+        ...colleagues,
+      ]),
+    ],
+    liveScriptFrom: at,
   };
   tables.calls.insert(call);
   const root: MessageRow = {
@@ -164,15 +253,24 @@ export function startCall(
   tables.messages.insert(root);
   emitGateway({
     type: 'call_started',
-    data: JSON.stringify({ channel_id: channelId, call_id: call.id, created_by: startedBy }),
+    data: JSON.stringify({
+      channel_id: channelId,
+      call_id: call.id,
+      created_by: startedBy,
+    }),
   });
-  emitMessageEvent({ type: 'channel', id: channelId }, startedBy, { type: 'call_root_posted', message: apiMessage(root) });
+  emitMessageEvent({ type: 'channel', id: channelId }, startedBy, {
+    type: 'call_root_posted',
+    message: apiMessage(root),
+  });
   return call;
 }
 
 function joinCall(store: DemoStore, call: CallRow, userId: string): CallRow {
   const at = nowIso();
-  const participants = call.participants.filter((participant) => participant.userId !== userId || participant.leftAt);
+  const participants = call.participants.filter(
+    (participant) => participant.userId !== userId || participant.leftAt
+  );
   participants.push({ userId, joinedAt: at, leftAt: null });
   // The colleagues in the room join the record as they appear.
   for (const colleague of call.liveColleagues ?? []) {
@@ -185,28 +283,42 @@ function joinCall(store: DemoStore, call: CallRow, userId: string): CallRow {
 
 const WRAP_UP: Record<'de' | 'en', [string, string][]> = {
   de: [
-    ['Danke, dass ihr so schnell Zeit hattet.', 'Kurz zusammengefasst: Wir gehen wie besprochen vor.'],
-    ['Ich schreibe die nächsten Schritte in den Kanal.', 'Passt, dann bis später!'],
+    [
+      'Danke, dass ihr so schnell Zeit hattet.',
+      'Kurz zusammengefasst: Wir gehen wie besprochen vor.',
+    ],
+    [
+      'Ich schreibe die nächsten Schritte in den Kanal.',
+      'Passt, dann bis später!',
+    ],
   ],
   en: [
-    ['Thanks for making time so quickly.', 'In short: we go ahead as discussed.'],
+    [
+      'Thanks for making time so quickly.',
+      'In short: we go ahead as discussed.',
+    ],
     ['I will post the next steps in the channel.', 'Sounds good, talk later!'],
   ],
 };
 
-/** Ends a live call: archived record with transcript and summary, `call_ended`. */
+/**
+ * Ends a live call: archived record with summary and the transcript spoken
+ * so far (a short wrap-up when nothing was), `call_ended`.
+ */
 export function endCall(store: DemoStore, call: CallRow): CallRow {
   const at = nowIso();
   const locale = store.locale;
   const speakers = call.participants.map((participant) => participant.userId);
   const start = timeOf(call.startedAt);
   const lines = WRAP_UP[locale].flat();
-  const transcript = call.transcript.length
-    ? call.transcript
+  const spoken = liveTranscriptOf(store, call, timeOf(at));
+  const transcript = spoken.length
+    ? spoken
     : lines.map((content, index) => ({
         transcriptId: ids.fresh(),
         sequenceNum: index,
-        speakerId: speakers[index % Math.max(speakers.length, 1)] ?? call.createdBy,
+        speakerId:
+          speakers[index % Math.max(speakers.length, 1)] ?? call.createdBy,
         content,
         startedAt: new Date(start + index * 4000).toISOString(),
         endedAt: new Date(start + index * 4000 + 3500).toISOString(),
@@ -219,18 +331,33 @@ export function endCall(store: DemoStore, call: CallRow): CallRow {
   const updated = commsTables(store).calls.update(call.id, {
     isActive: false,
     endedAt: at,
-    participants: call.participants.map((participant) => ({ ...participant, leftAt: participant.leftAt ?? at })),
+    participants: call.participants.map((participant) => ({
+      ...participant,
+      leftAt: participant.leftAt ?? at,
+    })),
     transcript,
     summary: call.summary ?? summary,
     customName:
-      call.customName ?? (locale === 'de' ? `Call ${new Date(at).toLocaleDateString('de-AT')}` : `Call ${new Date(at).toLocaleDateString('en-US')}`),
+      call.customName ??
+      (locale === 'de'
+        ? `Call ${new Date(at).toLocaleDateString('de-AT')}`
+        : `Call ${new Date(at).toLocaleDateString('en-US')}`),
   })!;
   commsTables(store).messages.update(call.id, { updatedAt: at });
-  emitGateway({ type: 'call_ended', data: JSON.stringify({ channel_id: call.channelId, call_id: call.id }) });
+  emitGateway({
+    type: 'call_ended',
+    data: JSON.stringify({ channel_id: call.channelId, call_id: call.id }),
+  });
   if (call.channelId) {
-    recordActivity(store, { type: 'channel', id: call.channelId }, call.createdBy, 'call_ended', {
-      duration_ms: Math.max(0, timeOf(at) - start),
-    });
+    recordActivity(
+      store,
+      { type: 'channel', id: call.channelId },
+      call.createdBy,
+      'call_ended',
+      {
+        duration_ms: Math.max(0, timeOf(at) - start),
+      }
+    );
   }
   return updated;
 }
@@ -238,12 +365,15 @@ export function endCall(store: DemoStore, call: CallRow): CallRow {
 function leaveCall(store: DemoStore, call: CallRow, userId: string): boolean {
   const at = nowIso();
   const participants = call.participants.map((participant) =>
-    participant.userId === userId && !participant.leftAt ? { ...participant, leftAt: at } : participant
+    participant.userId === userId && !participant.leftAt
+      ? { ...participant, leftAt: at }
+      : participant
   );
   const updated = commsTables(store).calls.update(call.id, { participants })!;
   // A call the viewer started with the drawn colleagues ends with them;
   // a colleague's call goes on without the viewer.
-  const othersStay = (updated.liveColleagues ?? []).length > 0 && updated.createdBy !== userId;
+  const othersStay =
+    (updated.liveColleagues ?? []).length > 0 && updated.createdBy !== userId;
   if (othersStay) return false;
   endCall(store, updated);
   return true;
@@ -263,13 +393,24 @@ function apiMeeting(meeting: MeetingRow) {
   };
 }
 
-function meetingByToken(store: DemoStore, token: string): MeetingRow | undefined {
-  return commsTables(store).meetings.list((meeting) => meeting.shareToken === token && !meeting.cancelled)[0];
+function meetingByToken(
+  store: DemoStore,
+  token: string
+): MeetingRow | undefined {
+  return commsTables(store).meetings.list(
+    (meeting) => meeting.shareToken === token && !meeting.cancelled
+  )[0];
 }
 
-function meetingCall(store: DemoStore, meeting: MeetingRow, viewer: string): CallRow {
+function meetingCall(
+  store: DemoStore,
+  meeting: MeetingRow,
+  viewer: string
+): CallRow {
   const tables = commsTables(store);
-  const existing = meeting.callId ? tables.calls.get(meeting.callId) : undefined;
+  const existing = meeting.callId
+    ? tables.calls.get(meeting.callId)
+    : undefined;
   if (existing?.isActive) return existing;
   const at = nowIso();
   const call: CallRow = {
@@ -291,6 +432,7 @@ function meetingCall(store: DemoStore, meeting: MeetingRow, viewer: string): Cal
     meetingId: meeting.id,
     recording: false,
     liveColleagues: meeting.invitees.slice(0, 3),
+    liveScriptFrom: at,
   };
   tables.calls.insert(call);
   tables.meetings.update(meeting.id, { callId: call.id });
@@ -312,7 +454,11 @@ defineRoutes(
         .calls.list((call) => {
           if (!call.isActive || !call.channelId) return false;
           const channel = commsTables(ctx.store).channels.get(call.channelId);
-          return Boolean(channel?.participants.some((participant) => participant.userId === ctxViewer(ctx)));
+          return Boolean(
+            channel?.participants.some(
+              (participant) => participant.userId === ctxViewer(ctx)
+            )
+          );
         })
         .map(activeSummary),
     }));
@@ -326,9 +472,12 @@ defineRoutes(
     r.get('/call/:channelId', (ctx) => {
       const viewer = ctxViewer(ctx);
       const channelId = ctx.params.channelId ?? '';
-      if (!commsTables(ctx.store).channels.get(channelId)) return status(404, { message: 'channel not found' });
+      if (!commsTables(ctx.store).channels.get(channelId))
+        return status(404, { message: 'channel not found' });
       const existing = activeCallOf(ctx.store, channelId);
-      const call = existing ? joinCall(ctx.store, existing, viewer) : joinCall(ctx.store, startCall(ctx.store, channelId, viewer), viewer);
+      const call = existing
+        ? joinCall(ctx.store, existing, viewer)
+        : joinCall(ctx.store, startCall(ctx.store, channelId, viewer), viewer);
       return tokenResponse(ctx.store, call, viewer, !existing);
     });
 
@@ -345,7 +494,9 @@ defineRoutes(
         previews: (body.callIds ?? []).map((callId) => {
           const call = commsTables(ctx.store).calls.get(callId);
           if (!call) return { type: 'does_not_exist', callId };
-          const channel = call.channelId ? commsTables(ctx.store).channels.get(call.channelId) : undefined;
+          const channel = call.channelId
+            ? commsTables(ctx.store).channels.get(call.channelId)
+            : undefined;
           return {
             type: 'exists',
             callId,
@@ -373,7 +524,11 @@ defineRoutes(
       const joined = joinCall(ctx.store, call, viewer);
       emitGateway({
         type: 'call_answered',
-        data: JSON.stringify({ channel_id: call.channelId, call_id: call.id, user_id: viewer }),
+        data: JSON.stringify({
+          channel_id: call.channelId,
+          call_id: call.id,
+          user_id: viewer,
+        }),
       });
       return tokenResponse(ctx.store, joined, viewer, false);
     });
@@ -383,10 +538,16 @@ defineRoutes(
       if (call instanceof Response) return call;
       if (!call.isActive) return status(404, { message: 'call ended' });
       const viewer = ctxViewer(ctx);
-      commsTables(ctx.store).calls.update(call.id, { declinedBy: [...new Set([...call.declinedBy, viewer])] });
+      commsTables(ctx.store).calls.update(call.id, {
+        declinedBy: [...new Set([...call.declinedBy, viewer])],
+      });
       emitGateway({
         type: 'call_declined',
-        data: JSON.stringify({ channel_id: call.channelId, call_id: call.id, user_id: viewer }),
+        data: JSON.stringify({
+          channel_id: call.channelId,
+          call_id: call.id,
+          user_id: viewer,
+        }),
       });
       return {};
     });
@@ -398,7 +559,12 @@ defineRoutes(
       commsTables(ctx.store).calls.update(call.id, { shareWithTeam: next });
       emitGateway({
         type: 'call_share_with_team_toggled',
-        data: JSON.stringify({ channel_id: call.channelId, call_id: call.id, share_with_team: next, toggled_by: ctxViewer(ctx) }),
+        data: JSON.stringify({
+          channel_id: call.channelId,
+          call_id: call.id,
+          share_with_team: next,
+          toggled_by: ctxViewer(ctx),
+        }),
       });
       return json(next);
     });
@@ -407,7 +573,9 @@ defineRoutes(
       const call = callOr404(ctx);
       if (call instanceof Response) return call;
       const tables = commsTables(ctx.store);
-      let meeting = call.meetingId ? tables.meetings.get(call.meetingId) : undefined;
+      let meeting = call.meetingId
+        ? tables.meetings.get(call.meetingId)
+        : undefined;
       if (!meeting) {
         meeting = {
           id: ids.fresh(),
@@ -418,7 +586,9 @@ defineRoutes(
           createdAt: nowIso(),
           scheduledStart: null,
           scheduledEnd: null,
-          invitees: call.participants.map((participant) => participant.userId).filter((id) => id !== ctxViewer(ctx)),
+          invitees: call.participants
+            .map((participant) => participant.userId)
+            .filter((id) => id !== ctxViewer(ctx)),
         };
         tables.meetings.insert(meeting);
         tables.calls.update(call.id, { meetingId: meeting.id });
@@ -427,14 +597,24 @@ defineRoutes(
     });
 
     /* meetings */
-    r.post('/call/meetings/prepare', () => ({ id: ids.fresh(), expiresAt: new Date(Date.now() + 10 * 60_000).toISOString() }));
+    r.post('/call/meetings/prepare', () => ({
+      id: ids.fresh(),
+      expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+    }));
     r.delete('/call/meetings/prepare/:preparationId', () => ({}));
 
     r.post('/call/meetings', async (ctx) => {
-      const body = await ctx.json<{ title?: string; preparationId?: string; scheduledStart?: string; scheduledEnd?: string }>();
+      const body = await ctx.json<{
+        title?: string;
+        preparationId?: string;
+        scheduledStart?: string;
+        scheduledEnd?: string;
+      }>();
       const meeting: MeetingRow = {
         id: body?.preparationId ?? ids.fresh(),
-        title: body?.title?.trim() || (ctx.locale === 'de' ? 'Spontaner Call' : 'Quick call'),
+        title:
+          body?.title?.trim() ||
+          (ctx.locale === 'de' ? 'Spontaner Call' : 'Quick call'),
         shareToken: ids.fresh().replace(/-/g, '').slice(0, 16),
         callId: null,
         createdBy: ctxViewer(ctx),
@@ -449,7 +629,10 @@ defineRoutes(
 
     r.get('/call/meetings', (ctx) => ({
       meetings: commsTables(ctx.store)
-        .meetings.list((meeting) => meeting.createdBy === ctxViewer(ctx) && !meeting.cancelled)
+        .meetings.list(
+          (meeting) =>
+            meeting.createdBy === ctxViewer(ctx) && !meeting.cancelled
+        )
         .sort((a, b) => timeOf(b.createdAt) - timeOf(a.createdAt))
         .map(apiMeeting),
     }));
@@ -460,25 +643,51 @@ defineRoutes(
       return {
         meetings: tables.meetings
           .list((meeting) => {
-            const call = meeting.callId ? tables.calls.get(meeting.callId) : undefined;
-            return Boolean(call?.isActive) && (meeting.createdBy === viewer || meeting.invitees.includes(viewer));
+            const call = meeting.callId
+              ? tables.calls.get(meeting.callId)
+              : undefined;
+            return (
+              Boolean(call?.isActive) &&
+              (meeting.createdBy === viewer ||
+                meeting.invitees.includes(viewer))
+            );
           })
-          .map((meeting) => ({ ...apiMeeting(meeting), createdBy: meeting.createdBy })),
+          .map((meeting) => ({
+            ...apiMeeting(meeting),
+            createdBy: meeting.createdBy,
+          })),
       };
     });
 
     r.patch('/call/meetings/:meetingId', async (ctx) => {
-      const body = await ctx.json<{ title?: string; scheduledStart?: string | null; scheduledEnd?: string | null }>();
-      const meeting = commsTables(ctx.store).meetings.update(ctx.params.meetingId ?? '', (current) => ({
-        title: body?.title ?? current.title,
-        scheduledStart: body?.scheduledStart !== undefined ? body.scheduledStart : current.scheduledStart,
-        scheduledEnd: body?.scheduledEnd !== undefined ? body.scheduledEnd : current.scheduledEnd,
-      }));
-      return meeting ? apiMeeting(meeting) : status(404, { message: 'meeting not found' });
+      const body = await ctx.json<{
+        title?: string;
+        scheduledStart?: string | null;
+        scheduledEnd?: string | null;
+      }>();
+      const meeting = commsTables(ctx.store).meetings.update(
+        ctx.params.meetingId ?? '',
+        (current) => ({
+          title: body?.title ?? current.title,
+          scheduledStart:
+            body?.scheduledStart !== undefined
+              ? body.scheduledStart
+              : current.scheduledStart,
+          scheduledEnd:
+            body?.scheduledEnd !== undefined
+              ? body.scheduledEnd
+              : current.scheduledEnd,
+        })
+      );
+      return meeting
+        ? apiMeeting(meeting)
+        : status(404, { message: 'meeting not found' });
     });
 
     r.delete('/call/meetings/:meetingId', (ctx) => {
-      commsTables(ctx.store).meetings.update(ctx.params.meetingId ?? '', { cancelled: true });
+      commsTables(ctx.store).meetings.update(ctx.params.meetingId ?? '', {
+        cancelled: true,
+      });
       return {};
     });
 
@@ -494,20 +703,31 @@ defineRoutes(
 
     r.get('/call/join/:shareToken', (ctx) => {
       const meeting = meetingByToken(ctx.store, ctx.params.shareToken ?? '');
-      return meeting ? apiMeeting(meeting) : status(404, { message: 'meeting not found' });
+      return meeting
+        ? apiMeeting(meeting)
+        : status(404, { message: 'meeting not found' });
     });
 
     const participantsOf = (ctx: DemoCtx) => {
       const meeting = meetingByToken(ctx.store, ctx.params.shareToken ?? '');
-      const call = meeting?.callId ? commsTables(ctx.store).calls.get(meeting.callId) : undefined;
+      const call = meeting?.callId
+        ? commsTables(ctx.store).calls.get(meeting.callId)
+        : undefined;
       if (!call?.isActive) return { participants: [] };
       return {
         participants: [
-          ...call.participants.filter((participant) => !participant.leftAt).map((participant) => ({
-            displayName: displayNameOf(participant.userId),
-            avatarUrl: personOf(participant.userId)?.avatarUrl ?? null,
-          })),
-          ...call.guests.filter((guest) => !guest.leftAt).map((guest) => ({ displayName: guest.displayName, avatarUrl: null })),
+          ...call.participants
+            .filter((participant) => !participant.leftAt)
+            .map((participant) => ({
+              displayName: displayNameOf(participant.userId),
+              avatarUrl: personOf(participant.userId)?.avatarUrl ?? null,
+            })),
+          ...call.guests
+            .filter((guest) => !guest.leftAt)
+            .map((guest) => ({
+              displayName: guest.displayName,
+              avatarUrl: null,
+            })),
         ],
       };
     };
@@ -518,8 +738,18 @@ defineRoutes(
       const meeting = meetingByToken(ctx.store, ctx.params.shareToken ?? '');
       if (!meeting) return status(404, { message: 'meeting not found' });
       const viewer = ctxViewer(ctx);
-      const call = joinCall(ctx.store, meetingCall(ctx.store, meeting, viewer), viewer);
-      return tokenResponse(ctx.store, call, viewer, call.participants.length <= 1, meeting.shareToken);
+      const call = joinCall(
+        ctx.store,
+        meetingCall(ctx.store, meeting, viewer),
+        viewer
+      );
+      return tokenResponse(
+        ctx.store,
+        call,
+        viewer,
+        call.participants.length <= 1,
+        meeting.shareToken
+      );
     });
 
     r.post('/call/join/:shareToken', async (ctx) => {
@@ -529,15 +759,28 @@ defineRoutes(
       const call = meetingCall(ctx.store, meeting, meeting.createdBy);
       const guestId = `guest|${ids.fresh()}`;
       commsTables(ctx.store).calls.update(call.id, {
-        guests: [...call.guests, { id: guestId, displayName: body?.displayName ?? 'Gast', joinedAt: nowIso(), leftAt: null }],
+        guests: [
+          ...call.guests,
+          {
+            id: guestId,
+            displayName: body?.displayName ?? 'Gast',
+            joinedAt: nowIso(),
+            leftAt: null,
+          },
+        ],
       });
       const fresh = commsTables(ctx.store).calls.get(call.id)!;
-      return { ...tokenResponse(ctx.store, fresh, guestId, false, meeting.shareToken), participantId: guestId };
+      return {
+        ...tokenResponse(ctx.store, fresh, guestId, false, meeting.shareToken),
+        participantId: guestId,
+      };
     });
 
     r.post('/call/join/:shareToken/leave', (ctx) => {
       const meeting = meetingByToken(ctx.store, ctx.params.shareToken ?? '');
-      const call = meeting?.callId ? commsTables(ctx.store).calls.get(meeting.callId) : undefined;
+      const call = meeting?.callId
+        ? commsTables(ctx.store).calls.get(meeting.callId)
+        : undefined;
       if (!call?.isActive) return { callEnded: true };
       return { callEnded: leaveCall(ctx.store, call, ctxViewer(ctx)) };
     });
@@ -548,11 +791,22 @@ defineRoutes(
       if (call instanceof Response) return call;
       const root = commsTables(ctx.store).messages.get(call.id);
       const replies = commsTables(ctx.store)
-        .messages.list((row) => row.parentType === 'call' && row.parentId === call.id && !row.deletedAt)
+        .messages.list(
+          (row) =>
+            row.parentType === 'call' &&
+            row.parentId === call.id &&
+            !row.deletedAt
+        )
         .sort((a, b) => timeOf(a.createdAt) - timeOf(b.createdAt));
       return {
         viewer_id: ctxViewer(ctx),
-        thread: root ? { root: apiMessage(root), replies: replies.map(apiMessage), state: listItem(ctx.store, root).state } : null,
+        thread: root
+          ? {
+              root: apiMessage(root),
+              replies: replies.map(apiMessage),
+              state: listItem(ctx.store, root).state,
+            }
+          : null,
       };
     });
     r.post('/call/guest-chat/:callId/messages', async (ctx) => {
@@ -581,22 +835,38 @@ registerSoupEntity('CALL', {
   list: (context) =>
     commsTables(context.store)
       .calls.list((call) => {
-        if (call.participants.some((participant) => participant.userId === context.viewerId)) return true;
+        if (
+          call.participants.some(
+            (participant) => participant.userId === context.viewerId
+          )
+        )
+          return true;
         if (call.invitees.includes(context.viewerId)) return true;
         if (!call.channelId) return call.createdBy === context.viewerId;
         const channel = commsTables(context.store).channels.get(call.channelId);
-        return Boolean(channel?.participants.some((participant) => participant.userId === context.viewerId)) && call.shareWithTeam;
+        return (
+          Boolean(
+            channel?.participants.some(
+              (participant) => participant.userId === context.viewerId
+            )
+          ) && call.shareWithTeam
+        );
       })
       .map((call) => callEntity(context.store, call, context.viewerId)),
   literals: {
     callId: (entity, value) => entity.id === value,
     channelId: (entity, value) => entity.channelId === value,
-    speaker: (entity, value) => Array.isArray(entity.speakers) && entity.speakers.includes(value),
+    speaker: (entity, value) =>
+      Array.isArray(entity.speakers) && entity.speakers.includes(value),
     status: (entity, value) => entity.status === value,
     attended: (entity, value) => entity.attended === value,
   },
   sortValue: (entity, method) => {
-    if (method === 'CREATED_AT' || method === 'UPDATED_AT' || method === 'VIEWED_UPDATED') {
+    if (
+      method === 'CREATED_AT' ||
+      method === 'UPDATED_AT' ||
+      method === 'VIEWED_UPDATED'
+    ) {
       return timeOf(entity.startedAt as string);
     }
     return undefined;
@@ -605,18 +875,30 @@ registerSoupEntity('CALL', {
 
 registerEntityActions('CALL', {
   rename: (id, name, context) => {
-    const call = commsTables(context.store).calls.update(id, { customName: name.trim() || null });
-    return call ? (callEntity(context.store, call, context.viewerId) as never) : null;
+    const call = commsTables(context.store).calls.update(id, {
+      customName: name.trim() || null,
+    });
+    return call
+      ? (callEntity(context.store, call, context.viewerId) as never)
+      : null;
   },
   deletePermanently: (id, context) => {
     if (!commsTables(context.store).calls.remove(id)) return null;
     commsTables(context.store).messages.update(id, { deletedAt: nowIso() });
-    return [{ __typename: 'GraphqlCacheDeletion', graphqlTypeName: 'GraphqlSoupCall', entityId: id }];
+    return [
+      {
+        __typename: 'GraphqlCacheDeletion',
+        graphqlTypeName: 'GraphqlSoupCall',
+        entityId: id,
+      },
+    ];
   },
   setSharePolicy: (id, policy, context) => {
     const call = commsTables(context.store).calls.update(id, {
       shareWithTeam: Boolean(policy.teamShareAccessLevel),
     });
-    return call ? (callEntity(context.store, call, context.viewerId) as never) : null;
+    return call
+      ? (callEntity(context.store, call, context.viewerId) as never)
+      : null;
   },
 });

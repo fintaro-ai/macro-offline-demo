@@ -901,6 +901,27 @@ its file, one line in `commands/index.ts`, its keywords as
 `demoAgentCommands.*` keys in English and German (the catalogue test fails
 without both) and its check.
 
+## Live call transcripts (`handlers/channels-calls-notifications/live-transcript.ts`)
+
+A running call's record (`GET /call/record/:id`) carries a scripted dialogue
+that grows line by line: one line every 5 to 7 seconds after the dialogue
+began, ids `<callId>:live:<n>`, times relative to the call so the original
+transcript shows timestamps. Calls started in the demo use a generic dialogue
+(DE/EN by the world's language) with the colleagues in the room and the
+caller speaking in turn, not the viewer unless only one voice is left; a call
+row's `liveScript` replaces it (the seeded "Pairing Kartenansicht" in
+#entwicklung). A call seeded as running starts its dialogue on the first
+read (`liveScriptFrom`), with six lines already spoken. Ending a call keeps
+exactly the lines spoken so far, or a short wrap-up when there were none.
+No app code changed: the original call record view (Sidebar > Calls > the
+live call, tabs Summary/Transcript) shows the lines, and the app refetches
+the record every 15 s only while it is joined to the call or the channel
+is open in another split (`useLiveCallRecordQuery`); otherwise the record
+view shows what was spoken when it loaded and refreshes only when opened again
+after its 60 s stale time (no refetch on window focus). The live call screen itself has no
+captions, as in Macro. Demo calls do not record (`recording: false`), so the
+record shows no player; the transcript does not depend on it.
+
 ## Booking links (`handlers/calendar-contacts-crm/scheduling/`)
 
 - `routes.ts` answers `/calendar/scheduling/…` for the host (settings,
