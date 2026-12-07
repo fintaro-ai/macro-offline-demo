@@ -535,12 +535,9 @@ export const DEMO_PARTS: readonly DemoPart[] = [
     labelKey: 'demoSettings.demoLauncher',
     descriptionKey: 'demoSettings.demoLauncherHint',
     toolsOnly: true,
-    // The live agent opens the demo controls through the button on desktop.
-    apply: {
-      direct: true,
-      chapters: ['einstellungen', 'demo-welt', 'demo-anpassen', 'onboarding'],
-      commands: ['switch-language'],
-    },
+    // Without the button the live agent opens the controls through the shell
+    // (`desktopDemoControlsSteps`), so no chapter goes away with it.
+    apply: { direct: true },
   }),
 ];
 

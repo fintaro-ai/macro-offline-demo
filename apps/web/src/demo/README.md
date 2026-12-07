@@ -571,12 +571,18 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   on touch, above the phone dock), and by a row in the More menu on phones. The
   launcher sits at 30% opacity until hovered, focused or open, and opens only
   after the pointer rested on it for 300 ms; a quicker click (a tap on touch)
-  only wakes it for 3 s, and the next press opens. A long press, the keyboard,
+  only wakes it for 3 s, and the next press opens. A long press on touch
+  (300 ms, timed from the finger going down to it coming up or to the
+  browser's long-press menu, which the button suppresses), the keyboard,
   the live agent's events and automated browsers open at once
   (`ui/launcher.ts`). It steps aside while the guide sheet or a guide chapter
-  shows, and the tools-only part `demo-launcher` hides it. **Alt+Shift+D**
+  shows, and the tools-only part `demo-launcher` hides it; the live agent's
+  chapters then open the controls through the shell
+  (`desktopDemoControlsSteps` in `agent/scripts/einstellungen.ts`), so none
+  goes away with the button. **Alt+Shift+D**
   (⌥⇧D, `ui/launcher-hotkey.ts`, the app's `registerHotkey` on the global
-  scope, kept out of the shortcut list and command menu) opens and closes the
+  scope, kept out of the command menu with `hide` and out of the shortcut
+  sheet with `sheetHidden`) opens and closes the
   controls in the same corner, also while the button is hidden. On the plain
   demo it turns the tools on (`macro-demo-tools`) and opens the page again with
   `?demo-tools` (without `?demo-clean`, with `?demo-shell` under automation)

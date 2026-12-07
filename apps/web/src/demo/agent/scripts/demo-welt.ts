@@ -17,7 +17,7 @@ import {
   waitFor,
 } from '../core/script';
 import { byRole, type TargetSpec } from '../core/target';
-import { panelLanguageTarget } from './einstellungen';
+import { desktopDemoControlsSteps, panelLanguageTarget } from './einstellungen';
 
 type Controls = {
   language: TargetSpec;
@@ -38,12 +38,7 @@ export function demoControls(context: ScriptContext): Controls {
         click(byRole('button', t('mobile.moreViews')), { when: closed }),
         click(byRole('button', t('demo.shellMenuItem')), { when: closed }),
       ]
-    : [
-        click(byRole('button', t('demo.shellTriggerLabel')), {
-          label: 'open the demo controls',
-          when: closed,
-        }),
-      ];
+    : desktopDemoControlsSteps(context, closed);
 
   return {
     language,

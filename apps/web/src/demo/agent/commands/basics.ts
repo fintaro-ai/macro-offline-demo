@@ -26,7 +26,10 @@ import { rememberAfterReload } from '../runtime/resume';
 import { tourScenes } from '../scripts';
 import { openArea } from '../scripts/areas';
 import { applyBrandSteps } from '../scripts/branding';
-import { panelLanguageTarget } from '../scripts/einstellungen';
+import {
+  desktopDemoControlsSteps,
+  panelLanguageTarget,
+} from '../scripts/einstellungen';
 import { createTaskSteps, openCreatedTaskSteps } from '../scripts/task-steps';
 
 function formatDay(day: Date): string {
@@ -143,15 +146,15 @@ function languageScene(context: CommandContext, language: string): AgentScene {
   const { t } = context;
   const name = context.label('locales', language);
   const reloads = demoLocaleFor(language) !== context.locale;
+  const menu = byRole('button', undefined, {
+    within: panelLanguageTarget(context),
+  });
   const controls = context.touch
     ? [
         click(byRole('button', t('mobile.moreViews'))),
         click(byRole('button', t('demo.shellMenuItem'))),
       ]
-    : [click(byRole('button', t('demo.shellTriggerLabel')))];
-  const menu = byRole('button', undefined, {
-    within: panelLanguageTarget(context),
-  });
+    : desktopDemoControlsSteps(context, (screen) => !screen.find(menu));
   const option = byRole('option', name);
 
   return scene('language', t('demo.agentCommandSwitchLanguage'), [

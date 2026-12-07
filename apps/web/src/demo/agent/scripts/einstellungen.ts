@@ -6,6 +6,8 @@
  * "switch language" performs it. On a phone the settings are a sheet opened
  * from the dock's More sheet.
  */
+
+import { requestDemoShell } from '../../ui/visibility';
 import {
   type AgentChapter,
   type AgentScene,
@@ -181,9 +183,32 @@ export function panelLanguageTarget(context: ScriptContext): TargetSpec {
 }
 
 /**
- * Opens the demo controls, where the language is chosen: the button at the
- * bottom of the rail, or the More sheet of a phone (after its settings
- * sheet is closed).
+ * Opens the demo controls on desktop: with a click on the launcher button
+ * at the bottom right, or, while the `demo-launcher` part hides it, through
+ * the shell itself, as Alt+Shift+D would (scripts never press global
+ * hotkeys). Hiding the button so leaves every chapter working.
+ */
+export function desktopDemoControlsSteps(
+  context: ScriptContext,
+  closed: (screen: CallContext) => boolean
+): AgentStep[] {
+  const trigger = byRole('button', context.t('demo.shellTriggerLabel'));
+  return [
+    click(trigger, {
+      label: 'open the demo controls',
+      when: (screen) => closed(screen) && screen.find(trigger) !== undefined,
+    }),
+    call(() => requestDemoShell('panel'), {
+      label: 'open the demo controls without the button',
+      when: (screen) => closed(screen) && screen.find(trigger) === undefined,
+    }),
+  ];
+}
+
+/**
+ * Opens the demo controls, where the language is chosen: the launcher
+ * button (`desktopDemoControlsSteps`), or the More sheet of a phone (after
+ * its settings sheet is closed).
  */
 export function demoControlsSteps(context: ScriptContext): AgentStep[] {
   const { t } = context;
@@ -191,10 +216,7 @@ export function demoControlsSteps(context: ScriptContext): AgentStep[] {
   const closed = (screen: CallContext) => !screen.find(language);
   if (!context.touch) {
     return [
-      click(byRole('button', t('demo.shellTriggerLabel')), {
-        label: 'open the demo controls',
-        when: closed,
-      }),
+      ...desktopDemoControlsSteps(context, closed),
       waitFor({ target: language }),
     ];
   }
