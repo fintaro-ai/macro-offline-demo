@@ -1,9 +1,7 @@
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { Telemetry } from '@macro-inc/observability';
 import { Button } from '@ui';
-import { err, ok, type Result } from 'neverthrow';
 import {
   createEffect,
   createSignal,
@@ -16,27 +14,18 @@ import {
 } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { fontFamilyValue, registerAllUploadedFonts } from '../../engine';
-import type { FontRef, UploadedFont } from '../../engine/types';
-import { bundledFontRef, FONT_FALLBACKS, getBundledFont } from '../../fonts';
-import {
-  downloadCatalogFaces,
-  loadCatalogList,
-  pageFontLoader,
-} from '../../fonts/browser-backend';
+import type { FontRef } from '../../engine/types';
+import { getBundledFont } from '../../fonts';
+import { loadCatalogList, pageFontLoader } from '../../fonts/browser-backend';
 import {
   type CatalogFamily,
-  catalogWeights,
   readCatalogEnabled,
   writeCatalogEnabled,
 } from '../../fonts/catalog';
 import type { FontLoader } from '../../fonts/loader';
-import { type FontRole, useStudioUi, withFont } from '../context';
-import {
-  FontBrowser,
-  type FontBrowserItem,
-  refKey,
-  roleLabel,
-} from './font-browser';
+import { type FontRole, useStudioUi } from '../context';
+import { FontBrowser, refKey, roleLabel } from './font-browser';
+import { createFontCommits } from './font-commits';
 
 type CatalogStatus = 'off' | 'loading' | 'ready' | 'failed';
 
@@ -44,48 +33,6 @@ type CatalogState = {
   status: CatalogStatus;
   families: CatalogFamily[];
 };
-
-type CatalogAddError = { kind: 'download' } | { kind: 'store' };
-
-/**
- * Saves a catalog family's faces as uploads, so a kit that uses it works
- * offline from then on; a family saved before is reused.
- */
-async function storeCatalogFamily(
-  catalog: CatalogFamily,
-  item: FontBrowserItem,
-  uploaded: readonly UploadedFont[],
-  addFont: ReturnType<typeof useStudioUi>['studio']['addFont']
-): Promise<Result<FontRef, CatalogAddError>> {
-  const fallback = FONT_FALLBACKS[catalog.category];
-  const prefix = `${catalog.id}-latin-`;
-  const kept = uploaded.filter((font) => font.fileName.startsWith(prefix));
-  const weights = catalogWeights(catalog.weights);
-  const ref = (fonts: readonly UploadedFont[]): FontRef => ({
-    family: catalog.family,
-    source: 'uploaded',
-    fileIds: fonts.map((font) => font.id),
-    weights,
-    fallback,
-  });
-  if (kept.length > 0) return ok(ref(kept));
-  if (!item.loadable) return err({ kind: 'download' });
-
-  const faces = await downloadCatalogFaces(item.loadable, catalog.id);
-  if (faces.isErr() || faces.value.length === 0) {
-    return err({ kind: 'download' });
-  }
-  const added: UploadedFont[] = [];
-  for (const face of faces.value) {
-    const font = await addFont(face.file, {
-      family: catalog.family,
-      weight: face.weight,
-    });
-    if (font.isErr()) return err({ kind: 'store' });
-    added.push(font.value);
-  }
-  return ok(ref(added));
-}
 
 /** The licence, designers and package of a bundled family, under the list. */
 function FontFacts(props: { fontRef: FontRef }) {
@@ -234,7 +181,6 @@ export function FontLibrary(props: { loader?: FontLoader }) {
   const ui = useStudioUi();
   const loader = props.loader ?? pageFontLoader();
   const [role, setRole] = createSignal<FontRole>('heading');
-  const [adding, setAdding] = createSignal<string>();
   const [catalog, setCatalog] = createStore<CatalogState>({
     status: 'off',
     families: [],
@@ -277,65 +223,29 @@ export function FontLibrary(props: { loader?: FontLoader }) {
     }
   });
 
-  const addCatalogFamily = async (
-    forRole: FontRole,
-    item: FontBrowserItem,
-    family: CatalogFamily
-  ) => {
-    setAdding(family.family);
-    const stored = await Telemetry.span(
-      'studio.font_catalog.add',
-      async (span) => {
-        span.setAttr('font.family', family.family);
-        span.setAttr('font.role', forRole);
-        const result = await storeCatalogFamily(
+  const commits = createFontCommits({
+    activeKitId: () => ui.studio.activeKit().id,
+    fonts: () => ui.studio.fonts(),
+    addFont: (file, options) => ui.studio.addFont(file, options),
+    edit: (change) => ui.edit(change),
+    previewFont: (forRole, ref) => ui.previewFont(forRole, ref),
+    onAdded: (family, forRole) =>
+      toast.success(
+        t('brandingStudio.fontCatalogAdded', {
           family,
-          item,
-          ui.studio.fonts(),
-          ui.studio.addFont
-        );
-        span.setAttr(
-          'font.outcome',
-          result.isOk() ? 'added' : result.error.kind
-        );
-        return result;
-      }
-    );
-    setAdding(undefined);
-    if (stored.isErr()) {
-      ui.previewFont(forRole, undefined);
-      toast.failure(
-        t('brandingStudio.fontCatalogAddFailed', { family: family.family })
-      );
-      return;
-    }
-    ui.edit((kit) => withFont(kit, forRole, stored.value));
-    toast.success(
-      t('brandingStudio.fontCatalogAdded', {
-        family: family.family,
-        role: roleLabel(forRole),
-      })
-    );
-  };
-
-  const commit = (forRole: FontRole, item: FontBrowserItem) => {
-    const entry = item.entry;
-    if (entry?.source === 'catalog') {
-      fireAndForget(
-        addCatalogFamily(forRole, item, entry.catalog),
-        'branding-font-catalog-add'
-      );
-      return;
-    }
-    const ref =
-      entry?.source === 'bundled'
-        ? bundledFontRef(entry.font)
-        : item.previewRef;
-    ui.edit((kit) => withFont(kit, forRole, ref));
-  };
-
+          role: roleLabel(forRole),
+        })
+      ),
+    onFailed: (family) =>
+      toast.failure(t('brandingStudio.fontCatalogAddFailed', { family })),
+  });
+  // A download for one kit never lands in another, nor after leaving.
+  createEffect(
+    on(() => ui.studio.activeKit().id, commits.cancel, { defer: true })
+  );
+  onCleanup(commits.cancel);
   const status = () => {
-    const family = adding();
+    const family = commits.adding();
     if (family) return t('brandingStudio.fontCatalogAdding', { family });
     const preview = ui.fontPreview();
     return preview
@@ -359,7 +269,7 @@ export function FontLibrary(props: { loader?: FontLoader }) {
           disabled={!ui.editable()}
           loader={loader}
           onPreview={(forRole, ref) => ui.previewFont(forRole, ref)}
-          onCommit={commit}
+          onCommit={commits.commit}
           onRoleChange={setRole}
           footer={
             <CatalogControls state={catalog} onLoad={turnOn} onOff={turnOff} />

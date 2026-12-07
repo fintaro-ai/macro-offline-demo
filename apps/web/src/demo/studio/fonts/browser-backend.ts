@@ -136,14 +136,16 @@ export type DownloadedFace = { weight: string; file: File };
 /** Downloads a catalog family's faces (the HTTP cache usually answers). */
 export async function downloadCatalogFaces(
   font: LoadableFont,
-  id: string
+  id: string,
+  signal?: AbortSignal
 ): Promise<Result<DownloadedFace[], CatalogLoadError>> {
   const faces: DownloadedFace[] = [];
   for (const face of font.faces) {
     if (!face.url) continue;
+    if (signal?.aborted) return err({ kind: 'failed', reason: 'aborted' });
     const url = face.url;
     const response = await ResultAsync.fromPromise(
-      fetchFontCatalog(url),
+      fetchFontCatalog(url, signal),
       (error): CatalogLoadError => ({ kind: 'failed', reason: String(error) })
     );
     if (response.isErr()) return err(response.error);
