@@ -875,6 +875,7 @@ entry point must do the same or check `DEMO_TOOLS`.
   | `agenten` | the request in the sales assistant's session | points at the earlier answer |
   | `agent-bildschirm` | the agent teammate Lotta (Invite Agent) | opens the DM with the agent hired earlier; taking over and handing back play on every run |
   | `fintaro-angebot`, `fintaro-termin` | the offer reply, the booked event | says so and shows it under Sent, in the calendar |
+  | `gesamter-ablauf` | the prospect's booking (one request id per world), the thank-you mail, the offer document (by its name), its share and the offer mail, the sent order form | shows the booking's confirmation, the thread, the offer; leaves a sent contract and a won deal as they are |
   | `datenbanken` | nothing: each run adds another applicant | five names rotate with the row count and repeat from the sixth run |
   | `projekte-und-board` | nothing: the card alternates between In Progress and In Review | moves the card to the other status; a view the visitor deleted or renamed stops the run at its sidebar row |
   | `onboarding` | Clara's onboarding (her steps, the team she joins, Free), when the run starts in it (`?demo-start=onboarding`) | the walk is left out once the onboarding is done; the chapter starts at Home's setup card. `?demo-start=onboarding` (or the demo controls' Onboarding) starts it fresh |
@@ -906,7 +907,19 @@ entry point must do the same or check `DEMO_TOOLS`.
   model. Routine mail is a single notice that waits for no reply and is not
   from a customer (the seeded inbox has no Noise). Phones play the inbox
   chapter only: the offer and the booking drive the desktop's reply composer
-  and calendar dialog. "Train Fintaro" in the panel records what the visitor does once
+  and calendar dialog. The chapter `gesamter-ablauf` ("{{name}} spielt den
+  ganzen Ablauf", desktop, played on request: `inTour: false`) walks one
+  customer (Bäckerei Steinbauer) through the whole process: the prospect
+  books Lena's intro call on the public booking route (confirmation, CRM
+  contact, follow-up task), the house AI thanks her by mail, copies the
+  offer template (`POST /dss/documents/:id/copy`), adds a line, shares it
+  with the sales channel and mails it; the customer answers and asks for
+  the contract (`handlers/email/scripted.ts`); the AI sends the seeded order
+  form from Contracts, the customer signs on her own
+  (`handlers/contracts/counterpart.ts`), the AI moves the deal to Won and
+  points at the follow-up task. The countersignature stays with the
+  visitor. Every step works by hand too; the ready-made links „Kira ·
+  Gesamter Ablauf“ and „Fintaro · Gesamter Ablauf“ start it signed in. "Train Fintaro" in the panel records what the visitor does once
   (real clicks, typed text, Enter/Escape; targets are kept only when they find
   the element again) as a lesson in localStorage `macro-demo:fintaro-lessons`
   (12 lessons of 60 steps at most) and repeats it with the cursor from the
@@ -1529,7 +1542,11 @@ running page's signal; app code reads it through one accessor per kind in
   (a ready-made link carries its own parts, `DemoLinkPreset.choice`, here
   the original ones, whatever the presenter has switched). „Kira · Onboarding (Fokus)“
   and „Kira · Onboarding (Aufbauen)“ are the same link with `&demo-focus=focus`
-  and `&demo-focus=reveal`.
+  and `&demo-focus=reveal`. „Kira · Gesamter Ablauf“ and „Fintaro · Gesamter
+  Ablauf“ start signed in, German and light under their brand, and the
+  brand's house AI plays the chapter `gesamter-ablauf`:
+  `?demo-preset=original&demo-brand=kira&demo-start=signed-in&demo-locale=de&demo-theme=light&demo-tour=gesamter-ablauf`
+  (Fintaro: `demo-brand=fintaro-workspace`).
 - **Branding Studio kits** may carry `demo: { preset?, hide?, show? }`
   (`studio/engine/types.ts`); an applied kit applies it unless the presenter
   switched parts by hand. „Zurücksetzen“ hands the choice back to the kits.
