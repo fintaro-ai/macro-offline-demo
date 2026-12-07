@@ -479,14 +479,18 @@ function graphqlFavorite(context: DemoGraphqlContext, row: ReturnType<typeof vie
   };
 }
 
-function entityAfterFavorite(context: DemoGraphqlContext, ref: Ref, favorite: boolean): SoupEntity {
+/**
+ * The Soup entity a favorite change updates, or undefined for favorite types
+ * without one (databases, forms, routines …): the service answers those
+ * with no effects, as the client's own optimistic answer does.
+ */
+function entityAfterFavorite(context: DemoGraphqlContext, ref: Ref, favorite: boolean): SoupEntity | undefined {
+  const typename = Object.entries(TYPE_OF_TYPENAME).find(([, type]) => type === ref.type)?.[0];
+  if (!typename) return undefined;
   const entity =
     (ref.type === 'DOCUMENT' ? docEntity(context, ref.id) : undefined) ??
     (ref.type === 'PROJECT' ? folderEntityOf(context, ref.id) : undefined) ??
-    (SOUP_TYPES.has(ref.type) ? findSoupEntity({ entityType: ref.type, entityId: ref.id }, context) : null);
-  const typename =
-    Object.entries(TYPE_OF_TYPENAME).find(([, type]) => type === ref.type)?.[0] ??
-    'GraphqlSoupDocument';
+    findSoupEntity({ entityType: ref.type, entityId: ref.id }, context);
   return {
     ...(entity ?? { __typename: typename, id: ref.id, entityType: ref.type }),
     isFavorited: favorite,
@@ -511,7 +515,7 @@ function setFavorite(context: DemoGraphqlContext, ref: Ref, favorite: boolean) {
     table.remove(key);
   }
   const item = entityAfterFavorite(context, ref, favorite);
-  const effects: SoupPatch[] = [updated(item)];
+  const effects: SoupPatch[] = item ? [updated(item)] : [];
   notifyDriveChange(context, ref, effects);
   const row = table.get(key);
   return {

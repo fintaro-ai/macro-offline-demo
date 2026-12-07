@@ -28,7 +28,7 @@ import {
   tableRows,
   tableViews,
 } from './databases-model';
-import { asArray, isRecord, OWNER, viewerId } from './model';
+import { asArray, isFavorite, isRecord, OWNER, viewerId } from './model';
 import {
   type DefinitionRow,
   definitions,
@@ -286,7 +286,7 @@ function toRowEntity(store: DemoStore, row: DbRowRow): SoupEntity {
     metadata: { ownerId: row.ownerId, ownerType: 'USER', createdAt: row.createdAt, updatedAt: row.updatedAt, viewedAt: null, deletedAt: null },
     properties: entityProperties(store, row.id),
     notifications: [],
-    isFavorited: false,
+    isFavorited: isFavorite(store, store.session.userId ?? '', 'DATABASE_ROW', row.id),
     viewerPermission: { __typename: 'GraphqlAccessLevelPermission', accessLevel: 'EDIT' },
     activity: [],
     frecencyScore: null,
