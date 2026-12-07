@@ -1,1 +1,0 @@
-import{Bt as e,Vt as t}from"./vendor-11-B9o7TJNz.js";function n(n,r){let i,a=r?.in;return n.forEach(n=>{!a&&typeof n==`object`&&(a=t.bind(null,n));let r=e(n,a);(!i||i<r||isNaN(+r))&&(i=r)}),t(a,i||NaN)}function r(n,r){let i,a=r?.in;return n.forEach(n=>{!a&&typeof n==`object`&&(a=t.bind(null,n));let r=e(n,a);(!i||i>r||isNaN(+r))&&(i=r)}),t(a,i||NaN)}export{n,r as t};

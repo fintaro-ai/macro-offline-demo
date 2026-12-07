@@ -1,1 +1,0 @@
-export{mi as initialsAvatar}from"./startup-app-1-C7Ld_eUF.js";

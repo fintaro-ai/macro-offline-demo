@@ -1,0 +1,1 @@
+import{Kr as e}from"./startup-app-1-BhiScYrx.js";e(`api.github.com`,e=>{e.get(`/repos/macro-inc/macro`,()=>({stargazers_count:12345}))});

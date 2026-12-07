@@ -1,0 +1,1 @@
+import{ts as e}from"./api-schemas-3-B5dZYI4h.js";function t(t){return t===e.admin||t===e.owner}function n(e,n){return t(e)||n}function r(n,r,i){return n!==void 0&&t(r)&&i.user_id!==n&&i.role!==e.owner}export{r as n,t as r,n as t};

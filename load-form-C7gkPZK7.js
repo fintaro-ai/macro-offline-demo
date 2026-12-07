@@ -1,0 +1,1 @@
+import{S as e}from"./startup-app-canvasRender-7-CrUi4z25.js";async function t(t){return(await e(t)).map(e=>({...e,userAccessLevel:e.access}))}export{t as loadForm};

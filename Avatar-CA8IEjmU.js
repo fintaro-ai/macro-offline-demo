@@ -1,1 +1,0 @@
-export{in as Avatar,an as AvatarGroup,on as avatarClasses,sn as avatarShapeClasses,cn as avatarVariants}from"./startup-app-canvasRender-2-DYnCkcEp.js";

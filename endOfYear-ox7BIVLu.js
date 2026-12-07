@@ -1,1 +1,0 @@
-import{Bt as e}from"./vendor-11-B9o7TJNz.js";function t(t,n){let r=e(t,n?.in),i=r.getFullYear();return r.setFullYear(i+1,0,0),r.setHours(23,59,59,999),r}export{t};

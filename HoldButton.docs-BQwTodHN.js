@@ -1,1 +1,0 @@
-export{t as default}from"./HoldButton.docs-DCN0lhkP.js";

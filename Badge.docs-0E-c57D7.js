@@ -1,0 +1,1 @@
+export{t as default}from"./Badge.docs-CU5NYTgS.js";

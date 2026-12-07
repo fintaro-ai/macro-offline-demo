@@ -1,0 +1,1 @@
+import{Gt as e,Kt as t}from"./vendor-1-CP3C3bZc.js";function n(n,r){let{setSize:i,setInitialized:a}=r(),o=new ResizeObserver(e=>{let t=e.at(0);t&&i(t.contentRect)});t(()=>{i(n.getBoundingClientRect()),a?.(!0),o.observe(n)}),e(()=>o.disconnect())}export{n as t};

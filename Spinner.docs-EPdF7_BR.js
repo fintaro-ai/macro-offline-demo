@@ -1,1 +1,0 @@
-export{t as default}from"./Spinner.docs-pjYCt4-8.js";

@@ -1,1 +1,0 @@
-export{t as default}from"./Avatar.docs-Dkv2j-U9.js";

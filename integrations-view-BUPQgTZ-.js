@@ -1,1 +1,0 @@
-export{t as IntegrationsView}from"./integrations-view-De5qiHq5.js";

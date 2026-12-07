@@ -1,0 +1,1 @@
+export{ia as UserMessageBubble}from"./startup-app-canvasRender-3-BRBpQedE.js";

@@ -1,0 +1,1 @@
+export{di as registerSeed,fi as registeredSeedDomains,pi as runSeeds,mi as seedVersion}from"./startup-app-1-BhiScYrx.js";
