@@ -703,27 +703,6 @@ export default {
   agentAgentsDone:
     'Status, value, contact and next step in seconds, with the sources to check. That is a call preparation nobody has to compile by hand.',
 
-  agentChapterRoutinesTitle: 'Routines',
-  agentChapterRoutinesSummary:
-    'A weekly routine from a template, run once, with the run in its history.',
-  agentRoutinesSceneOpen: 'Open Routines',
-  agentRoutinesSceneCreate: 'Create a weekly routine',
-  agentRoutinesSceneRun: 'Run it and see the run',
-  agentRoutinesSceneList: 'Back in the list',
-  agentRoutinesIntro:
-    'Routines are agents that work by themselves: on a schedule, or when something happens in your workspace.',
-  agentRoutinesList:
-    'These already run for Alpenblick: the inbox summary every morning, the sales report every Monday.',
-  agentRoutinesTemplates:
-    'A new routine starts from a description or from a template. I take the weekly sales report.',
-  agentRoutinesCreate:
-    'It runs every Monday at 8. I give it a name of its own and create it.',
-  agentRoutinesRecapCreated: 'Routine created · {{name}} · Mondays at 8',
-  agentRoutinesRun: 'Nobody has to wait until Monday: I run it once right now.',
-  agentRoutinesRuns:
-    'Every run is in the history, with its result. That is how you see what ran while you were in a meeting.',
-  agentRoutinesRecapRun: 'Routine run once · result in the history',
-  agentRoutinesDone:
   agentChapterScreenTitle: 'An agent with its own computer',
   agentChapterScreenSummary:
     'Hire an agent teammate with a computer at a fixed monthly price, watch its screen live, take over, type, and hand back with a note.',
@@ -751,6 +730,27 @@ export default {
   agentScreenRecap:
     'Agent hired · {{name}} · screen watched, taken over, handed back',
 
+  agentChapterRoutinesTitle: 'Routines',
+  agentChapterRoutinesSummary:
+    'A weekly routine from a template, run once, with the run in its history.',
+  agentRoutinesSceneOpen: 'Open Routines',
+  agentRoutinesSceneCreate: 'Create a weekly routine',
+  agentRoutinesSceneRun: 'Run it and see the run',
+  agentRoutinesSceneList: 'Back in the list',
+  agentRoutinesIntro:
+    'Routines are agents that work by themselves: on a schedule, or when something happens in your workspace.',
+  agentRoutinesList:
+    'These already run for Alpenblick: the inbox summary every morning, the sales report every Monday.',
+  agentRoutinesTemplates:
+    'A new routine starts from a description or from a template. I take the weekly sales report.',
+  agentRoutinesCreate:
+    'It runs every Monday at 8. I give it a name of its own and create it.',
+  agentRoutinesRecapCreated: 'Routine created · {{name}} · Mondays at 8',
+  agentRoutinesRun: 'Nobody has to wait until Monday: I run it once right now.',
+  agentRoutinesRuns:
+    'Every run is in the history, with its result. That is how you see what ran while you were in a meeting.',
+  agentRoutinesRecapRun: 'Routine run once · result in the history',
+  agentRoutinesDone:
     'The new routine is in the list, switched on. From now on the report writes itself.',
 
   agentChapterNotifyTitle: 'Notifications',
@@ -1197,7 +1197,8 @@ export default {
   simSpeed: 'Speed',
   simSpeedValue: '{{speed}}×',
   simReset: 'Start over',
-  simResetDescription: 'Takes back what the simulation changed, then plays it again',
+  simResetDescription:
+    'Takes back what the simulation changed, then plays it again',
   simStepMessage: 'Nova writes to you',
   simStepTaskStart: 'Nova starts a task',
   simStepSession: 'An agent works on a request from Nova',

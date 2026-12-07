@@ -1452,6 +1452,18 @@ running page's signal; app code reads it through one accessor per kind in
   middleware, and a live switch leaves its route), its WebMCP tools and its
   live agent chapters and commands are not offered. Nothing is covered with
   CSS.
+- **Opt-in parts**: a part with `shownByDefault: false` adds what the
+  original lacks and starts off; the stored list then names it while it is
+  on (`partShownIn`, `withPartShown`), and a link writes it as `demo-show`.
+  There are two. `drive-types` (navigation group, „Dateitypen in der
+  Navigation“): Datenbanken, Formulare, Canvas and Tabellen as entries after
+  Drive, each opening Drive filtered to its type (`drive-types.ts`). The seed
+  has at least three of each type in Drive (three databases plus the forms'
+  own, three forms, three canvases, six spreadsheets). Share it with
+  `?demo-show=drive-types`. `demo-simulation` (demo tools group,
+  „Simulation“, reloads): agents at work in the background (see
+  [Simulation](#simulation-simulation)); share it with
+  `?demo-show=simulation`, which works without `?demo-tools`.
 - **Links**: „Link kopieren“ writes `?demo-preset=…&demo-hide=…&demo-show=…&demo-clean`
   (no `?demo-tools`): the visitor sees the original app minus the hidden
   parts, without demo controls.
@@ -1608,6 +1620,7 @@ steps under `pageCrashes`.
 | `src/features/contracts/queries/app-contracts.ts` | Signing links are the demo page's own `#/sign#<secret>` (`handlers/contracts/links.ts`). |
 | `src/demo/install.ts`, `src/demo/lifecycle.ts`, `src/demo/flags.ts` | The demo's choice of parts (`settings/`) is read before the app: `?demo-preset/hide/show` are applied and removed, a reset clears the stored choice, and flags of hidden parts are off. |
 | `src/components/app/sidebar-next/nav-items.ts`, `src/components/app/app-sidebar/sidebar.tsx`, `src/components/app/mobile/mobile-dock-views.ts` | Nav entries of hidden parts leave the rail, the More menu, the old sidebar and the phone dock (`demoNavShown`); the invite hotkey follows `invite-team`. |
+| `src/components/app/sidebar-next/nav-items.ts`, `src/components/app/app-sidebar/sidebar.tsx`, `src/components/app/sidebar-next/list-nav.tsx`, `src/components/app/sidebar-next/view-switcher.tsx`, `src/components/app/mobile/mobile-dock-views.ts`, `src/components/app/mobile/use-mobile-nav.ts`, `src/components/app/mobile/MobileDockRow.tsx` | Drive's types as nav entries (`drive-types.ts`), behind the opt-in part `drive-types` (off by default, so the plain demo is unchanged): Databases, Forms, Canvases and Spreadsheets after Drive in the catalog, rail, single sidebar, More, view switcher and phone dock (`DEMO_NAV_ORDER`; a saved rail order gets them after Drive too). Each opens the original Drive at its root with the Type filter and All files (`demoDriveSearch`, no resume), the phone too (not Recent, which lists no databases or forms); only the entry Drive is filtered to is active (`demoDriveNavActive`), and Drive itself opens unfiltered while the entries show. Drive and Databases still hide them. |
 | `src/features/external-view/view-label.ts` (used by `sidebar-next/nav-items.ts`, `app-sidebar/sidebar.tsx`, `mobile/mobile-dock-views.ts`, `external-view.tsx`, `external-view-skeleton.tsx`), `src/features/hotkey-profiles/core/profiles.ts` | The External view (linked messengers such as WhatsApp) is named Messengers / Messenger in every demo, plain URL included, because the user asked: sidebar, rail, dock, split header, view title, skeleton and the Linear profile's "Go to" hint (`DEMO_MODE`; outside the demo it stays External). The view title and skeleton were hard-coded English and now go through `t()`; the rail's Activity label too (`nav.activity`, English unchanged). |
 | `src/components/app/split-layout/split-router/app-middleware.ts` | `redirectDemoHiddenRoutes`: a hidden part's route shows the start page (`demoRouteShown`). |
 | `src/features/command/Launcher.tsx` | Create entries, their commands and hotkeys of hidden parts are disabled (`withDemoParts`, `demoCreatableShown`). |
@@ -1666,6 +1679,14 @@ walks through it (desktop only).
 
 ## Known gaps
 
+- Shortcuts on a keyboard layout that types `/` or `;` with Shift (German,
+  French): in the app, as in production, Shift+7 (`/`) does not open the
+  search and Control/Command+Shift+comma (`cmd+;`) does not open the
+  settings, because the hotkey root reads the Shift; `#` (its own key on a
+  German keyboard) does not delete, since the registry holds `shift+3`. The
+  keyboard practice counts and replays those keys (Live agent, Keyboard
+  shortcuts); the app itself is left as in main.
+
 - Simulation: a session's answer text streams at its normal pace whatever
   the speed, and a pause takes hold between beats, not inside one. Nova's
   document section is appended at the end of the document.
@@ -1691,14 +1712,6 @@ walks through it (desktop only).
   not production's PostHog values, so flagged features can show that
   production has off. Changing the language between German and any other
   reloads the page once (macro main switches in place), because the content
-- Shortcuts on a keyboard layout that types `/` or `;` with Shift (German,
-  French): in the app, as in production, Shift+7 (`/`) does not open the
-  search and Control/Command+Shift+comma (`cmd+;`) does not open the
-  settings, because the hotkey root reads the Shift; `#` (its own key on a
-  German keyboard) does not delete, since the registry holds `shift+3`. The
-  keyboard practice counts and replays those keys (Live agent, Keyboard
-  shortcuts); the app itself is left as in main.
-
   of the other locale's world comes with it. A link to another site shows a
   toast that it cannot open offline, where macro main would open it. Under this worktree's dev server one Inter font file
   under the shared `node_modules` is refused (403, outside Vite's allowed
@@ -1708,18 +1721,6 @@ walks through it (desktop only).
   named by the command "move deal".
 - A pipeline table that was shown, left for the board and shown again can
   come back without its rows (header and sums only), for a visitor too;
-- **Opt-in parts**: a part with `shownByDefault: false` adds what the
-  original lacks and starts off; the stored list then names it while it is
-  on (`partShownIn`, `withPartShown`), and a link writes it as `demo-show`.
-  There are two. `drive-types` (navigation group, „Dateitypen in der
-  Navigation“): Datenbanken, Formulare, Canvas and Tabellen as entries after
-  Drive, each opening Drive filtered to its type (`drive-types.ts`). The seed
-  has at least three of each type in Drive (three databases plus the forms'
-  own, three forms, three canvases, six spreadsheets). Share it with
-  `?demo-show=drive-types`. `demo-simulation` (demo tools group,
-  „Simulation“, reloads): agents at work in the background (see
-  [Simulation](#simulation-simulation)); share it with
-  `?demo-show=simulation`, which works without `?demo-tools`.
   leaving the pipeline and opening it again fills it. The cause is in the
   app's table, not in the demo backend, and is not patched; the CRM chapter
   and "move deal" reopen the pipeline when that happens (`dealTableSteps`).
@@ -1778,7 +1779,6 @@ walks through it (desktop only).
   mailed by the service, so the demo has no way to open one. Two tabs of the
   demo do not share live state, so open signing links in the same tab.
   Creating packets is desktop only, as in the app.
-| `src/components/app/sidebar-next/nav-items.ts`, `src/components/app/app-sidebar/sidebar.tsx`, `src/components/app/sidebar-next/list-nav.tsx`, `src/components/app/sidebar-next/view-switcher.tsx`, `src/components/app/mobile/mobile-dock-views.ts`, `src/components/app/mobile/use-mobile-nav.ts`, `src/components/app/mobile/MobileDockRow.tsx` | Drive's types as nav entries (`drive-types.ts`), behind the opt-in part `drive-types` (off by default, so the plain demo is unchanged): Databases, Forms, Canvases and Spreadsheets after Drive in the catalog, rail, single sidebar, More, view switcher and phone dock (`DEMO_NAV_ORDER`; a saved rail order gets them after Drive too). Each opens the original Drive at its root with the Type filter and All files (`demoDriveSearch`, no resume), the phone too (not Recent, which lists no databases or forms); only the entry Drive is filtered to is active (`demoDriveNavActive`), and Drive itself opens unfiltered while the entries show. Drive and Databases still hide them. |
 - Phone numbers: Macro has no SMS, so the demo sends none. Dial-in and
   dial-out of a Macro call exist only as the tools-only simulation, not in
   the product. The calls list draws no Dialpad badge on a row under GraphQL

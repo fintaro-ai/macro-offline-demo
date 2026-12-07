@@ -1062,7 +1062,8 @@ export default {
     dialOutLabel: 'Anzurufende Nummer',
     dialOut: 'Nummer anrufen',
     ringing: '{{number}} wird angerufen…',
-    invalidNumber: 'Geben Sie eine Telefonnummer mit Ländervorwahl ein, z. B. +43.',
+    invalidNumber:
+      'Geben Sie eine Telefonnummer mit Ländervorwahl ein, z. B. +43.',
     phoneParticipant: 'Telefon {{number}}',
     hangUp: 'Auflegen',
     hangUpLabel: '{{name}} auflegen',
@@ -1098,7 +1099,8 @@ export default {
     modeRevealHint:
       'Seitenleiste, Kopfzeilen und Dock erscheinen, sobald die Tour sie erreicht oder Sie in ihre Nähe klicken. Escape zeigt alles.',
     modeFocus: 'Fokus',
-    modeFocusHint: 'Was nicht im Fokus ist, wird sanft unscharf und abgedunkelt.',
+    modeFocusHint:
+      'Was nicht im Fokus ist, wird sanft unscharf und abgedunkelt.',
     modeStage: 'Bühne',
     modeStageHint:
       'Der Bereich im Fokus bleibt, wo er ist; die anderen treten zurück.',
@@ -1221,6 +1223,13 @@ export default {
     driveHint: 'Dokumente, Ordner und das Anlegen neuer Dateien.',
     databases: 'Datenbanken',
     databasesHint: 'Das Anlegen und Öffnen von Datenbanken.',
+    driveTypes: 'Dateitypen in der Navigation',
+    driveTypesHint:
+      'Datenbanken, Formulare, Canvas und Tabellen erhalten eigene Einträge nach Drive, die Drive nach ihrem Typ gefiltert öffnen.',
+    driveTypeDatabases: 'Datenbanken',
+    driveTypeForms: 'Formulare',
+    driveTypeCanvases: 'Canvas',
+    driveTypeSpreadsheets: 'Tabellen',
     channels: 'Chat und Kanäle',
     channelsHint: 'Kanäle und Direktnachrichten.',
     crm: 'CRM',
@@ -1273,13 +1282,6 @@ export default {
       'Karten, die einen Import aus anderen Tools anbieten, und die laufenden Importe.',
 
     demoAgent: 'Live-Agent',
-    driveTypes: 'Dateitypen in der Navigation',
-    driveTypesHint:
-      'Datenbanken, Formulare, Canvas und Tabellen erhalten eigene Einträge nach Drive, die Drive nach ihrem Typ gefiltert öffnen.',
-    driveTypeDatabases: 'Datenbanken',
-    driveTypeForms: 'Formulare',
-    driveTypeCanvases: 'Canvas',
-    driveTypeSpreadsheets: 'Tabellen',
     demoAgentHint:
       'Der KI-Agent, der die App vorführt, und seine Werkzeuge für andere KI-Agenten.',
     demoStudio: 'Branding Studio',
@@ -1981,6 +1983,11 @@ export default {
     draftApply: 'Übernehmen',
     draftApplyHint:
       'Änderungen speichern: Auch andere Tabs und der nächste Besuch zeigen sie',
+    brandLanguageOffer: 'Marken-Demos öffnen auf Deutsch',
+    brandLanguageOfferHint:
+      'Wechseln Sie jetzt oder behalten Sie diese Sprache. Ohne Auswahl öffnet der nächste Besuch auf Deutsch.',
+    brandLanguageSwitch: 'Auf Deutsch wechseln',
+    brandLanguageKeep: 'Sprache behalten',
     templatesBrandGuide: 'Brand-Guide',
     templatesBrandGuideHint:
       'Logo-Einsatz, Palette mit Kontrastwerten, Typografie, Tonalität sowie So ja und So nicht – als Dokument.',
@@ -2004,11 +2011,6 @@ export default {
     officeFilesHint:
       'Gebrandete Beispieldateien in Schriften und Farben der Marke, im Browser erstellt.',
     downloadFile: '{{name}} herunterladen',
-    brandLanguageOffer: 'Marken-Demos öffnen auf Deutsch',
-    brandLanguageOfferHint:
-      'Wechseln Sie jetzt oder behalten Sie diese Sprache. Ohne Auswahl öffnet der nächste Besuch auf Deutsch.',
-    brandLanguageSwitch: 'Auf Deutsch wechseln',
-    brandLanguageKeep: 'Sprache behalten',
     exportZip: 'Brand-Kit',
     exportZipHint:
       'Logos als SVG, PNG und ICO, brand.json, CSS-Variablen, ein Tailwind-Preset, Design-Tokens, ein druckbarer Brand-Guide und der branding-Ordner des Forks mit seinen .env-Zeilen.',
@@ -6475,7 +6477,8 @@ export default {
       'Zu viele Anfragen oder kein Guthaben mehr auf dem Konto.',
     agentBackendErrorOverloaded: 'Der Modellanbieter ist gerade ausgelastet.',
     agentBackendErrorRefused: 'Das Modell hat diese Anfrage abgelehnt.',
-    agentBackendErrorBadAnswer: 'Das Modell hat keine verwertbare Antwort gegeben.',
+    agentBackendErrorBadAnswer:
+      'Das Modell hat keine verwertbare Antwort gegeben.',
     agentBackendErrorNetwork: 'Der Modellanbieter ist nicht erreichbar.',
     agentBackendErrorTimeout: 'Das Modell hat zu lange gebraucht.',
     agentBackendErrorUnavailable: 'Das Modell ist nicht verfügbar.',
@@ -6757,15 +6760,6 @@ export default {
     agentChapterOnboardTitle: 'Onboarding',
     agentChapterOnboardSummary:
       'Wo der Start einer neuen Kollegin oder eines neuen Kollegen beginnt: die Einrichtungskarte, die Einladung und das Onboarding der Demo.',
-    agentOnboardSceneHome: 'Die Einrichtungskarte',
-    agentOnboardSceneTeam: 'Team einladen',
-    agentOnboardSceneClara: 'Das Onboarding in der Demo',
-    agentOnboardIntro:
-      'Ein guter Start entscheidet, wie schnell eine neue Kollegin oder ein neuer Kollege produktiv wird. Er beginnt auf der Startseite.',
-    agentOnboardSetup:
-      'Solange der Arbeitsbereich neu ist, schlägt eine Karte die nächsten Schritte vor, etwa die Einrichtung oder die Einladung von Kolleginnen und Kollegen.',
-    agentOnboardInvite:
-      'Kolleginnen und Kollegen laden Sie in den Einstellungen ein, unter „Team einladen“.',
     agentOnboardSceneSteps: 'Die Schritte des Onboardings',
     agentOnboardStepsIntro:
       'Sie starten als neue Kollegin. Ich führe Sie Schritt für Schritt durch das Onboarding.',
@@ -6787,6 +6781,15 @@ export default {
       'Zuletzt übernehmen Routinen wiederkehrende Arbeit. Jetzt geht es in den Arbeitsbereich.',
     agentOnboardWalked:
       'Geschafft: Der Arbeitsbereich ist bereit. Die Startseite zeigt, was als Nächstes kommt.',
+    agentOnboardSceneHome: 'Die Einrichtungskarte',
+    agentOnboardSceneTeam: 'Team einladen',
+    agentOnboardSceneClara: 'Das Onboarding in der Demo',
+    agentOnboardIntro:
+      'Ein guter Start entscheidet, wie schnell eine neue Kollegin oder ein neuer Kollege produktiv wird. Er beginnt auf der Startseite.',
+    agentOnboardSetup:
+      'Solange der Arbeitsbereich neu ist, schlägt eine Karte die nächsten Schritte vor, etwa die Einrichtung oder die Einladung von Kolleginnen und Kollegen.',
+    agentOnboardInvite:
+      'Kolleginnen und Kollegen laden Sie in den Einstellungen ein, unter „Team einladen“.',
     agentOnboardInviteTouch:
       'Kolleginnen und Kollegen laden Sie in den Einstellungen ein, unter „Mitglieder“.',
     agentOnboardInvited:
@@ -6869,7 +6872,8 @@ export default {
     agentCalloutCalendarGuest: 'Den Kunden als Gast einladen',
     agentCalloutCalendarCreate: 'Termin im Kalender speichern',
     agentCalloutChannelsWrite: 'Die Frage im Kanal beantworten',
-    agentCalloutChannelsThread: 'Im Thread antworten, damit der Kanal übersichtlich bleibt',
+    agentCalloutChannelsThread:
+      'Im Thread antworten, damit der Kanal übersichtlich bleibt',
     agentCalloutCrmStage: 'Den Deal in die nächste Phase schieben',
     agentCalloutCrmNote: 'Notiz beim Kunden, damit das Team Bescheid weiß',
     agentCalloutSearchQuery: 'Mails, Dateien und Chats auf einmal durchsuchen',
@@ -6904,6 +6908,34 @@ export default {
     agentAgentsRecap: 'Anfrage beantwortet · {{customer}} · mit Quellen',
     agentAgentsDone:
       'Status, Wert, Ansprechpartner und nächster Schritt in Sekunden, mit Quellen zum Nachlesen. Diese Gesprächsvorbereitung muss niemand mehr von Hand zusammentragen.',
+
+    agentChapterScreenTitle: 'Ein Agent mit eigenem Computer',
+    agentChapterScreenSummary:
+      'Einen Agenten mit Computer zum festen Monatspreis einstellen, seinen Bildschirm live verfolgen, übernehmen, tippen und mit einer Notiz zurückgeben.',
+    agentScreenSceneHire: 'Einen Agenten einstellen',
+    agentScreenSceneWatch: 'Den Bildschirm ansehen',
+    agentScreenSceneTakeOver: 'Übernehmen',
+    agentScreenSceneHandBack: 'Mit Notiz zurückgeben',
+    agentScreenIntro:
+      'Ein Agent ist ein Mitglied Ihres Teams mit eigenem Computer. Er arbeitet in jeder Web-App, so wie eine Kollegin es täte.',
+    agentScreenPrice:
+      'Der Preis steht da, bevor etwas gekauft wird: Der Computer wird monatlich mit Ihrem Teamplan abgerechnet.',
+    agentScreenHired:
+      '{{name}} ist im Team und begrüßt Sie in einer Direktnachricht, mit einem Link zum Bildschirm.',
+    agentScreenHiredBefore:
+      '{{name}} wurde in einem früheren Durchlauf eingestellt: Hier ist die Unterhaltung.',
+    agentScreenWatch:
+      'Das ist der Desktop von {{name}}, live: Gerade entsteht eine Bestellung im Lieferantenportal.',
+    agentScreenTakeOver:
+      'Jetzt steuern Sie: {{name}} pausiert, während Ihre Maus und Tastatur den Computer bedienen.',
+    agentScreenTyped:
+      'Was Sie tippen, landet auf dem Desktop des Agenten. Ihre Eingabe bleibt, wenn er weitermacht.',
+    agentScreenHandBack:
+      'Zurückgegeben: {{name}} macht dort weiter, wo Sie aufgehört haben.',
+    agentScreenReply:
+      '{{name}} bestätigt in der Direktnachricht, mit Ihrer Notiz.',
+    agentScreenRecap:
+      'Agent eingestellt · {{name}} · Bildschirm angesehen, übernommen, zurückgegeben',
 
     agentChapterRoutinesTitle: 'Routinen',
     agentChapterRoutinesSummary:
@@ -7006,34 +7038,6 @@ export default {
       'Zuerst die Marke: Original Macro oder ein Kit aus dem Branding Studio. Die ganze App übernimmt Farben, Schriften und Logo.',
     agentTailorPreset:
       'Eine Voreinstellung legt fest, was die Demo zeigt: alles, Vertrieb, Kommunikation oder eine schlanke App.',
-    agentChapterScreenTitle: 'Ein Agent mit eigenem Computer',
-    agentChapterScreenSummary:
-      'Einen Agenten mit Computer zum festen Monatspreis einstellen, seinen Bildschirm live verfolgen, übernehmen, tippen und mit einer Notiz zurückgeben.',
-    agentScreenSceneHire: 'Einen Agenten einstellen',
-    agentScreenSceneWatch: 'Den Bildschirm ansehen',
-    agentScreenSceneTakeOver: 'Übernehmen',
-    agentScreenSceneHandBack: 'Mit Notiz zurückgeben',
-    agentScreenIntro:
-      'Ein Agent ist ein Mitglied Ihres Teams mit eigenem Computer. Er arbeitet in jeder Web-App, so wie eine Kollegin es täte.',
-    agentScreenPrice:
-      'Der Preis steht da, bevor etwas gekauft wird: Der Computer wird monatlich mit Ihrem Teamplan abgerechnet.',
-    agentScreenHired:
-      '{{name}} ist im Team und begrüßt Sie in einer Direktnachricht, mit einem Link zum Bildschirm.',
-    agentScreenHiredBefore:
-      '{{name}} wurde in einem früheren Durchlauf eingestellt: Hier ist die Unterhaltung.',
-    agentScreenWatch:
-      'Das ist der Desktop von {{name}}, live: Gerade entsteht eine Bestellung im Lieferantenportal.',
-    agentScreenTakeOver:
-      'Jetzt steuern Sie: {{name}} pausiert, während Ihre Maus und Tastatur den Computer bedienen.',
-    agentScreenTyped:
-      'Was Sie tippen, landet auf dem Desktop des Agenten. Ihre Eingabe bleibt, wenn er weitermacht.',
-    agentScreenHandBack:
-      'Zurückgegeben: {{name}} macht dort weiter, wo Sie aufgehört haben.',
-    agentScreenReply:
-      '{{name}} bestätigt in der Direktnachricht, mit Ihrer Notiz.',
-    agentScreenRecap:
-      'Agent eingestellt · {{name}} · Bildschirm angesehen, übernommen, zurückgegeben',
-
     agentTailorParts:
       'Darunter lässt sich jeder Teil einzeln schalten: E-Mail, Kalender, CRM, Connectoren, Tutorials. Ihre Auswahl können Sie als Voreinstellung speichern.',
     agentTailorLinkStart:
@@ -7392,10 +7396,6 @@ export default {
     webmcpOpenInspector: 'Werkzeug-Inspektor',
     webmcpOpenInspectorDescription:
       'Ansehen, was KI-Agenten hier tun können, und ein Werkzeug selbst ausführen',
-    webmcpInspectorTitle: 'WebMCP-Werkzeuge',
-    webmcpInspectorDescription:
-      'Was diese Seite KI-Agenten im Browser anbietet: Werkzeuge, die den Arbeitsbereich lesen, und Werkzeuge, die der Live-Agent sichtbar ausführt. Führen Sie eines aus und sehen Sie, was ein Agent zurückbekommt.',
-    webmcpTabTools: 'Werkzeuge',
     simTitle: 'Simulation',
     simStatusNext: 'Schritt {{step}} von {{total}} · Als Nächstes: {{next}}',
     simStatusPlaying: 'Schritt {{step}} von {{total}} · {{next}} …',
@@ -7419,6 +7419,10 @@ export default {
     simStepSession: 'Ein Agent bearbeitet eine Anfrage von Nova',
     simStepDocument: 'Nova bearbeitet ein Dokument',
     simStepTaskDone: 'Nova schließt die Aufgabe ab',
+    webmcpInspectorTitle: 'WebMCP-Werkzeuge',
+    webmcpInspectorDescription:
+      'Was diese Seite KI-Agenten im Browser anbietet: Werkzeuge, die den Arbeitsbereich lesen, und Werkzeuge, die der Live-Agent sichtbar ausführt. Führen Sie eines aus und sehen Sie, was ein Agent zurückbekommt.',
+    webmcpTabTools: 'Werkzeuge',
     webmcpTabCalls: 'Aufrufe',
     webmcpTabHowTo: 'In Chrome einschalten',
     webmcpKindRead: 'Liest',
@@ -7476,8 +7480,7 @@ export default {
       'Bei diesem Schritt komme ich nicht weiter. Bitte zeigen Sie ihn mir noch einmal.',
     agentCallGreeting:
       'Guten Tag, ich bin {{name}}, eine KI. Während wir sprechen, zeige ich Ihnen Macro.',
-    agentCallGoodbye:
-      'Das war die kurze Tour. Sie können jederzeit auflegen.',
+    agentCallGoodbye: 'Das war die kurze Tour. Sie können jederzeit auflegen.',
     fintaroTrainTitle: '{{name}} beibringen',
     fintaroTrainDescription:
       'Zeigen Sie eine Aufgabe einmal in der App. {{name}} sieht Ihre Klicks und Eingaben und wiederholt sie dann mit seinem eigenen Cursor. Die Lektion bleibt in diesem Browser.',
