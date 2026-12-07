@@ -31,6 +31,7 @@ function toBundledFont(record: LibraryFontRecord): BundledFont {
       style: 'normal',
       weight: file.weight,
       unicodeRange: LIBRARY_UNICODE_RANGES[file.subset],
+      bytes: file.bytes,
     })),
     designers: [],
     license: {

@@ -7,6 +7,8 @@ export type BundledFontFile = {
   /** CSS `font-weight` descriptor: a range (`'200 800'`) for variable files. */
   weight: string;
   unicodeRange: string;
+  /** Compressed size, when the generator recorded it (library files). */
+  bytes?: number;
 };
 
 export type BundledFontCategory =

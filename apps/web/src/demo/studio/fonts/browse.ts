@@ -63,6 +63,8 @@ export function bundledFaces(font: BundledFont): LoadableFace[] {
   const face = (file: (typeof latin)[number]): LoadableFace => ({
     weight: file.weight,
     url: bundledFontFileUrl(font, file.file),
+    // Resource Timing is empty on file:// and once its buffer is full.
+    bytes: file.bytes,
   });
   return bold ? [face(regular), face(bold)] : [face(regular)];
 }

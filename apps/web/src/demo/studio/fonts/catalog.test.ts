@@ -161,3 +161,14 @@ describe('queryEntries', () => {
     expect(popular[0]?.source).toBe('bundled');
   });
 });
+
+describe('bundledEntries', () => {
+  it('gives library faces their recorded size, for the load span', () => {
+    const garamond = bundledEntries().find(
+      (entry) => entry.key === 'bundled:eb-garamond'
+    );
+    const faces = garamond?.loadable.faces ?? [];
+    expect(faces.length).toBeGreaterThan(0);
+    expect(faces.every((face) => (face.bytes ?? 0) > 0)).toBe(true);
+  });
+});
