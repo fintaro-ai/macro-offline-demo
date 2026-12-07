@@ -157,6 +157,20 @@ describe('FontBrowser', () => {
     expect(calls.commits).toHaveLength(1);
   });
 
+  it('on touch restores the kit font after a tap outside the list', async () => {
+    const { calls } = renderBrowser();
+    search('Lora');
+    fireEvent.pointerDown(screen.getByRole('listbox'), {
+      pointerType: 'touch',
+    });
+    fireEvent.click(row('bundled:lora'));
+    await waitFor(() => expect(calls.previews).toHaveLength(1));
+
+    fireEvent.pointerDown(document.body, { pointerType: 'touch' });
+    expect(calls.previews.at(-1)).toEqual(['heading', undefined]);
+    expect(calls.commits).toHaveLength(0);
+  });
+
   it('marks the kit font and previews nothing while disabled', async () => {
     const { calls } = renderBrowser({ disabled: true });
     search('Inter');

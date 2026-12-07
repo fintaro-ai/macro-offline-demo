@@ -274,6 +274,19 @@ export function FontBrowser(props: FontBrowserProps) {
 
   onCleanup(restore);
 
+  // A touch preview (a tap, or the middle row while scrolling) has no
+  // pointer leaving the list: a tap anywhere else ends it.
+  const onOutsidePointer = (event: PointerEvent) => {
+    if (event.target instanceof Node && rootEl?.contains(event.target)) return;
+    restore();
+  };
+  onMount(() => {
+    document.addEventListener('pointerdown', onOutsidePointer, true);
+  });
+  onCleanup(() =>
+    document.removeEventListener('pointerdown', onOutsidePointer, true)
+  );
+
   // --- Controls ------------------------------------------------------------
 
   const resetList = () => {
