@@ -1,0 +1,110 @@
+/**
+ * The rail, driven as a person would: click, Shift-click, rest the pointer,
+ * and the brand that collapses it.
+ */
+import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PRELOAD_DELAY_MS, TabRail, type TabRailProps } from './tab-rail';
+import { tabMeta, type WtTabGroup } from './tabs';
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const GROUPS: WtTabGroup[] = [
+  { id: 'start', ids: ['home'] },
+  { id: 'communication', ids: ['mail', 'channels'] },
+  { id: 'native', ids: ['board', 'notes'] },
+];
+
+function renderRail(patch: Partial<TabRailProps> = {}) {
+  const handlers = {
+    onToggleRail: vi.fn(),
+    onTab: vi.fn(),
+    onPreload: vi.fn(),
+    onSearch: vi.fn(),
+    onNew: vi.fn(),
+    onPalette: vi.fn(),
+    onSettings: vi.fn(),
+    onHistory: vi.fn(),
+    onExit: vi.fn(),
+  };
+  render(() => (
+    <TabRail
+      groups={GROUPS}
+      active="mail"
+      split={null}
+      unread={{ mail: { has: true, count: 3 }, channels: { has: true } }}
+      mode="expanded"
+      branded={false}
+      assistant={<span />}
+      {...handlers}
+      {...patch}
+    />
+  ));
+  return handlers;
+}
+
+const tab = (name: string) => screen.getByRole('button', { name });
+/** A module's button, by Macro's own name for it. */
+const moduleTab = (id: string) => tab(tabMeta(id).label());
+
+describe('TabRail', () => {
+  it('lists the tabs in their groups, the one in front marked', () => {
+    renderRail();
+    expect(moduleTab('mail').getAttribute('aria-current')).toBe('page');
+    expect(moduleTab('home').getAttribute('aria-current')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Communication' })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { name: 'Warmthunder views' })
+    ).toBeTruthy();
+    expect(moduleTab('mail').textContent).toContain('3');
+    expect(moduleTab('mail').title).toContain('Alt 2');
+  });
+
+  it('opens a tab on click and beside on Shift-click', () => {
+    const handlers = renderRail();
+    fireEvent.click(tab('Task board'));
+    expect(handlers.onTab).toHaveBeenLastCalledWith('board', { split: false });
+    fireEvent.click(tab('Notes'), { shiftKey: true });
+    expect(handlers.onTab).toHaveBeenLastCalledWith('notes', { split: true });
+  });
+
+  it('loads a module’s code once the pointer rests on it', () => {
+    vi.useFakeTimers();
+    const handlers = renderRail();
+    fireEvent.pointerEnter(moduleTab('home'));
+    vi.advanceTimersByTime(PRELOAD_DELAY_MS - 1);
+    expect(handlers.onPreload).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(handlers.onPreload).toHaveBeenCalledWith('home');
+    // Passing over a tab loads nothing; a native view has no code to load.
+    fireEvent.pointerEnter(moduleTab('channels'));
+    fireEvent.pointerLeave(moduleTab('channels'));
+    fireEvent.pointerEnter(tab('Task board'));
+    vi.advanceTimersByTime(PRELOAD_DELAY_MS * 2);
+    expect(handlers.onPreload).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows only the tabs the introduction has brought in', () => {
+    renderRail({ revealed: ['home'] });
+    expect(moduleTab('home')).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: tabMeta('mail').label() })
+    ).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Communication' })).toBeNull();
+  });
+
+  it('collapses from the brand and reaches Search, New and the rest', () => {
+    const handlers = renderRail();
+    fireEvent.click(tab('Collapse the rail'));
+    expect(handlers.onToggleRail).toHaveBeenCalledTimes(1);
+    fireEvent.click(tab('Search'));
+    fireEvent.click(tab('New'));
+    fireEvent.click(tab('Back to Macro'));
+    expect(handlers.onSearch).toHaveBeenCalledTimes(1);
+    expect(handlers.onNew).toHaveBeenCalledTimes(1);
+    expect(handlers.onExit).toHaveBeenCalledTimes(1);
+  });
+});

@@ -392,18 +392,6 @@ export function SettingsDialog(props: SettingsDialogProps) {
                 range={SETTING_RANGES.radius}
                 onChange={(radius) => props.onSettings({ radius })}
               />
-              <Toggle
-                label={t('demoVariants.wtStageLabels')}
-                hint={t('demoVariants.wtStageLabelsHint')}
-                checked={props.settings.stageLabels}
-                onChange={(stageLabels) => props.onSettings({ stageLabels })}
-              />
-              <Toggle
-                label={t('demoVariants.wtDockMagnify')}
-                hint={t('demoVariants.wtDockMagnifyHint')}
-                checked={props.settings.dockMagnify}
-                onChange={(dockMagnify) => props.onSettings({ dockMagnify })}
-              />
             </div>
             <div class="wt-section-title" />
             <button
@@ -424,12 +412,12 @@ export function SettingsDialog(props: SettingsDialogProps) {
             <div class="wt-shortcuts">
               <span>{t('demoVariants.wtShortcutPalette')}</span>
               <kbd>⌘/Ctrl K</kbd>
-              <span>{t('demoVariants.wtShortcutWindow')}</span>
-              <kbd>Alt 1–8</kbd>
-              <span>{t('demoVariants.wtShortcutOverview')}</span>
-              <kbd>Alt O</kbd>
-              <span>{t('demoVariants.wtShortcutDesktop')}</span>
-              <kbd>Alt D</kbd>
+              <span>{t('demoVariants.wtShortcutTab')}</span>
+              <kbd>Alt 1–9</kbd>
+              <span>{t('demoVariants.wtShortcutSplit')}</span>
+              <kbd>⇧ Click</kbd>
+              <span>{t('demoVariants.wtShortcutFocus')}</span>
+              <kbd>Alt F</kbd>
               <span>{t('demoVariants.wtShortcutUndo')}</span>
               <kbd>⌘/Ctrl Z</kbd>
               <span>{t('demoVariants.wtShortcutRedo')}</span>
@@ -526,7 +514,7 @@ export type PaletteGroup = { label: string; commands: readonly WtCommand[] };
 export type PaletteDialogProps = {
   open: boolean;
   onClose: () => void;
-  windows: readonly WtCommand[];
+  tabs: readonly WtCommand[];
   commands: readonly WtCommand[];
 };
 
@@ -538,8 +526,8 @@ function PaletteBody(props: Omit<PaletteDialogProps, 'open'>) {
   const groups = createMemo((): PaletteGroup[] =>
     [
       {
-        label: t('demoVariants.wtPaletteWindows'),
-        commands: matchCommands(props.windows, query()),
+        label: t('demoVariants.wtPaletteTabs'),
+        commands: matchCommands(props.tabs, query()),
       },
       {
         label: t('demoVariants.wtPaletteCommands'),
@@ -662,7 +650,7 @@ export function PaletteDialog(props: PaletteDialogProps) {
     >
       <PaletteBody
         onClose={props.onClose}
-        windows={props.windows}
+        tabs={props.tabs}
         commands={props.commands}
       />
     </WtDialog>

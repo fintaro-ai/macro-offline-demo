@@ -1,18 +1,18 @@
 /**
- * The business process the desktop's assistant offers: one customer's way
+ * The business process the kit's assistant offers: one customer's way
  * through Macro, from the booking to the signed contract. Each step opens
- * the Macro screen where it happens in the live window that fits it, so the
- * whole process is played in the real app (the same screens as the main
- * demo and its live agent), only arranged on Warmthunder's desktop. Plain
- * data, no UI.
+ * the Macro module where it happens as Warmthunder's tab and the step's
+ * route in the live frame, so the whole process is played in the real app
+ * (the same screens as the main demo and its live agent). Plain data, no
+ * UI.
  */
 import type { TranslationKey } from '@app/lib/i18n';
 import type { IconName } from './icons';
 
 export type WtProcessStep = {
   id: 'book' | 'write' | 'offer' | 'contract';
-  /** The live window (`catalog.ts`) the step opens in. */
-  windowId: string;
+  /** The Macro module (its nav id) whose tab the step opens. */
+  tabId: string;
   /** The Macro route it opens there. */
   route: string;
   icon: IconName;
@@ -25,7 +25,7 @@ export type WtProcessStep = {
 export const PROCESS_STEPS: readonly WtProcessStep[] = [
   {
     id: 'book',
-    windowId: 'calendar',
+    tabId: 'booking-links',
     route: '/scheduling',
     icon: 'calendar',
     labelKey: 'demoVariants.wtProcessBook',
@@ -34,7 +34,7 @@ export const PROCESS_STEPS: readonly WtProcessStep[] = [
   },
   {
     id: 'write',
-    windowId: 'mail',
+    tabId: 'mail',
     route: '/mail',
     icon: 'mail',
     labelKey: 'demoVariants.wtProcessWrite',
@@ -43,7 +43,7 @@ export const PROCESS_STEPS: readonly WtProcessStep[] = [
   },
   {
     id: 'offer',
-    windowId: 'documents',
+    tabId: 'documents',
     route: '/drive',
     icon: 'document',
     labelKey: 'demoVariants.wtProcessOffer',
@@ -52,7 +52,7 @@ export const PROCESS_STEPS: readonly WtProcessStep[] = [
   },
   {
     id: 'contract',
-    windowId: 'documents',
+    tabId: 'contracts',
     route: '/contracts',
     icon: 'shield',
     labelKey: 'demoVariants.wtProcessContract',

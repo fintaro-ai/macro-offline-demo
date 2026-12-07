@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from './catalog';
 import {
   advanceIntroRun,
-  frameDepth,
   INTRO_CALM_MS,
-  INTRO_WINDOW_MS,
+  INTRO_NATIVE_MS,
+  INTRO_RAIL_MS,
+  INTRO_TAB_MS,
+  INTRO_TABS,
   type IntroRun,
   introDelay,
   introFromFocusMode,
@@ -14,37 +16,16 @@ import {
   shouldRunIntro,
   startIntroRun,
 } from './intro';
-import { computeLayout, type LayoutEnv } from './layout';
 import {
   defaultState,
   loadState,
   SCHEMA,
   saveState,
   validateState,
-  type WtSpace,
 } from './state';
 
-const WIDE: LayoutEnv = {
-  W: 1300,
-  H: 820,
-  viewportWidth: 1400,
-  compact: false,
-};
-
-function macroSpace(patch: Partial<WtSpace> = {}): WtSpace {
-  return { ...defaultState().spaces[0]!, ...patch };
-}
-
-function targetsAt(space: WtSpace, run: IntroRun, reveal: boolean) {
-  return computeLayout({
-    env: WIDE,
-    space: introView(space, run.steps, run.index, reveal),
-    overview: false,
-    gap: 16,
-    stageLabels: true,
-    stagePage: 0,
-  }).targets;
-}
+const LIVE = ['home', 'mail', 'channels', 'calendar', 'tasks', 'documents'];
+const SAVED = { active: 'board', split: 'tasks' };
 
 /** Plays a run the way the shell's clock does: each delay, then advance. */
 function play(run: IntroRun): { ms: number; seen: string[]; last: IntroRun } {
@@ -53,7 +34,7 @@ function play(run: IntroRun): { ms: number; seen: string[]; last: IntroRun } {
   const seen: string[] = [];
   for (;;) {
     const step = current.steps[current.index]!;
-    seen.push(step.kind === 'window' ? step.id : step.kind);
+    seen.push('id' in step ? step.id : step.kind);
     const delay = introDelay(step);
     if (delay === undefined) return { ms, seen, last: current };
     ms += delay;
@@ -64,75 +45,82 @@ function play(run: IntroRun): { ms: number; seen: string[]; last: IntroRun } {
 }
 
 describe('introduction sequence', () => {
-  it('starts calm, shows every shown window in order, then the spaces', () => {
-    const space = macroSpace();
-    space.windows = space.windows.map((win) =>
-      win.id === 'tasks' ? { ...win, minimized: true } : win
-    );
-    expect(introSteps(space)).toEqual([
+  it('starts calm, shows the rail, the first live tabs, a native view, the split', () => {
+    expect(introSteps(LIVE)).toEqual([
       { kind: 'calm' },
-      { kind: 'window', id: 'mail' },
-      { kind: 'window', id: 'documents' },
-      { kind: 'window', id: 'channels' },
-      { kind: 'window', id: 'calendar' },
-      { kind: 'spaces' },
+      { kind: 'rail' },
+      { kind: 'tab', id: 'home' },
+      { kind: 'tab', id: 'mail' },
+      { kind: 'tab', id: 'channels' },
+      { kind: 'tab', id: 'calendar' },
+      { kind: 'native', id: 'board' },
+      { kind: 'split' },
     ]);
+    expect(introSteps(['mail'])).toHaveLength(5);
   });
 
   it('moves on by itself and waits on the last card', () => {
-    const { ms, seen, last } = play(startIntroRun(macroSpace()));
+    const { ms, seen, last } = play(startIntroRun(LIVE));
     expect(seen).toEqual([
       'calm',
+      'rail',
+      'home',
       'mail',
-      'documents',
       'channels',
-      'tasks',
       'calendar',
-      'spaces',
+      'board',
+      'split',
     ]);
-    expect(ms).toBe(INTRO_CALM_MS + 5 * INTRO_WINDOW_MS);
+    expect(ms).toBe(
+      INTRO_CALM_MS +
+        INTRO_RAIL_MS +
+        INTRO_TABS * INTRO_TAB_MS +
+        INTRO_NATIVE_MS
+    );
     expect(last.index).toBe(last.steps.length - 1);
     expect(introDelay(last.steps[last.index])).toBeUndefined();
     expect(advanceIntroRun(last)).toBeUndefined();
   });
 
-  it('builds the desktop up one window at a time', () => {
-    const space = macroSpace({ mode: 'duo', active: 'calendar' });
-    const run = startIntroRun(space);
-
-    const calm = targetsAt(space, run, true);
-    expect([...calm.values()].every((t) => t.type === 'hidden')).toBe(true);
-
-    const second = { ...run, index: 2 };
-    const targets = targetsAt(space, second, true);
-    expect(targets.get('documents')?.type).toBe('active');
-    expect(targets.get('mail')?.type).toBe('stage');
-    expect(targets.get('channels')?.type).toBe('hidden');
-    expect(targets.get('calendar')?.type).toBe('hidden');
+  it('builds the rail up one tab at a time, the tab in front lit', () => {
+    const run = startIntroRun(LIVE);
+    expect(introView(SAVED, run.steps, 0, true)).toEqual({
+      revealed: [],
+      active: 'board',
+      split: null,
+    });
+    const second = introView(SAVED, run.steps, 3, true);
+    expect(second).toEqual({
+      revealed: ['home', 'mail'],
+      active: 'mail',
+      split: null,
+      spotlight: 'mail',
+    });
+    const native = introView(SAVED, run.steps, 6, true);
+    expect(native.revealed).toEqual([
+      'home',
+      'mail',
+      'channels',
+      'calendar',
+      'board',
+      'notes',
+      'agenda',
+    ]);
+    expect(native.active).toBe('board');
   });
 
-  it('walks the focus through every window without building up', () => {
-    const space = macroSpace();
-    const run = startIntroRun(space);
-    const calm = targetsAt(space, run, false);
-    expect([...calm.values()].every((t) => t.type === 'stage')).toBe(true);
-    const third = targetsAt(space, { ...run, index: 3 }, false);
-    expect(third.get('channels')?.type).toBe('active');
-    expect(third.get('calendar')?.type).toBe('stage');
+  it('walks the light through every tab without building up', () => {
+    const run = startIntroRun(LIVE);
+    const view = introView(SAVED, run.steps, 4, false);
+    expect(view.revealed).toBeUndefined();
+    expect(view.spotlight).toBe('channels');
   });
 
-  it('ends on the space as it is, without saving anything of its own', () => {
-    const space = macroSpace({ mode: 'free', view: 'max', active: 'tasks' });
-    const run = startIntroRun(space);
+  it('ends on the arrangement as it is, without saving anything of its own', () => {
+    const run = startIntroRun(LIVE);
     const last = run.steps.length - 1;
-    expect(introView(space, run.steps, last, true)).toBe(space);
-    const mid = introView(space, run.steps, 1, true);
-    // A replay over a maximized free space shows the stage, not max/free.
-    expect(mid.mode).toBe('stage');
-    expect(mid.view).toBe('normal');
-    expect(space.mode).toBe('free');
-    expect(space.view).toBe('max');
-    expect(space.windows.every((win) => !win.closed)).toBe(true);
+    expect(introView(SAVED, run.steps, last, true)).toEqual(SAVED);
+    expect(SAVED).toEqual({ active: 'board', split: 'tasks' });
   });
 });
 
@@ -142,11 +130,21 @@ describe('introduction start and link', () => {
       intro: true,
       reveal: undefined,
       focusBlur: false,
+      tab: undefined,
+      split: undefined,
     });
     expect(
       readIntroLink('?demo-tools', '#/variants/warmthunder?wt-reveal=off')
-    ).toEqual({ intro: undefined, reveal: false, focusBlur: undefined });
+    ).toMatchObject({ intro: undefined, reveal: false, focusBlur: undefined });
     expect(readIntroLink('?wt-intro=0', '#/x?wt-intro=1').intro).toBe(false);
+  });
+
+  it('reads a tab and a split, and nothing that is no tab id', () => {
+    expect(readIntroLink('?wt-tab=tasks&wt-split=board')).toMatchObject({
+      tab: 'tasks',
+      split: 'board',
+    });
+    expect(readIntroLink('?wt-tab=%3Cscript%3E').tab).toBeUndefined();
   });
 
   it('runs once per browser, when the link asks, and not under automation', () => {
@@ -177,15 +175,6 @@ describe('introduction start and link', () => {
 });
 
 describe('focus option', () => {
-  it('steps back the windows out of focus only while it is on', () => {
-    expect(frameDepth('stage', false, true)).toBe('back');
-    expect(frameDepth('free', false, true)).toBe('back');
-    expect(frameDepth('active', false, true)).toBeUndefined();
-    expect(frameDepth('overview', true, true)).toBeUndefined();
-    expect(frameDepth('stage', true, true)).toBeUndefined();
-    expect(frameDepth('stage', false, false)).toBeUndefined();
-  });
-
   it('defaults to on and keeps its settings and the seen mark', () => {
     expect(DEFAULT_SETTINGS.focusBlur).toBe(true);
     expect(DEFAULT_SETTINGS.introReveal).toBe(true);
@@ -194,7 +183,6 @@ describe('focus option', () => {
       schema: SCHEMA,
       introSeen: true,
       settings: { focusBlur: false, introReveal: 'yes' },
-      spaces: [],
     });
     expect(state.introSeen).toBe(true);
     expect(state.settings.focusBlur).toBe(false);

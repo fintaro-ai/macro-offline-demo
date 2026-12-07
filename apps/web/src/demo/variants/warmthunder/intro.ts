@@ -1,55 +1,68 @@
 /**
- * Warmthunder's introduction ("Einstieg") and its focus option, as plain
- * functions the shell drives and the tests check.
+ * Warmthunder's introduction ("Einstieg") and the kit's link parameters, as
+ * plain functions the shell drives and the tests check.
  *
- * The introduction runs once when the kit opens fresh: the desktop starts
- * calm and empty, then the windows of the current space appear one by one,
- * each with a short caption, and a last card points at the second space.
- * It changes nothing that is saved: the shell lays out `introView(…)`
- * instead of the space while it runs, so finishing or skipping it leaves
- * the arrangement as it was.
+ * The introduction runs once when the kit opens fresh: a calm start, the
+ * rail, then the first live tabs one by one (each really opened in the
+ * live frame, so it is fast now), a native view, and a last card that
+ * offers the split (a live tab beside a native one). It saves nothing: the
+ * shell shows `introView(…)` instead of the saved arrangement while it
+ * runs, so finishing or skipping it leaves that as it was.
  *
  * Link parameters (before the hash, or in the hash's own query):
  * - `wt-intro=1` runs it now, `wt-intro=0` never on this load;
- * - `wt-reveal=1|0` builds the desktop up step by step, or not;
- * - `wt-focus=1|0` turns the focus blur on or off.
- * `wt-reveal` and `wt-focus` are written into the kit's settings. The
- * demo-wide focus mode (`introFromFocusMode`) applies for the load only,
- * and a `wt-*` parameter wins over it.
+ * - `wt-reveal=1|0` brings the tabs in one at a time, or not;
+ * - `wt-focus=1|0` turns the focus depth on or off;
+ * - `wt-tab=<id>` opens a tab, `wt-split=<id>` puts one beside it.
+ * `wt-reveal` and `wt-focus` are written into the kit's settings, `wt-tab`
+ * and `wt-split` into its arrangement. The demo-wide focus mode
+ * (`introFromFocusMode`) applies for the load only, and a `wt-*` parameter
+ * wins over it.
  */
 import type { DemoFocusMode } from '../../focus/mode';
-import type { TargetType } from './layout';
-import type { WtSpace } from './state';
+import { NATIVE_TABS } from './catalog';
 
 export const INTRO_PARAM = 'wt-intro';
 export const REVEAL_PARAM = 'wt-reveal';
 export const FOCUS_PARAM = 'wt-focus';
+export const TAB_PARAM = 'wt-tab';
+export const SPLIT_PARAM = 'wt-split';
 
 export type IntroStep =
   | { kind: 'calm' }
-  | { kind: 'window'; id: string }
-  | { kind: 'spaces' };
+  | { kind: 'rail' }
+  | { kind: 'tab'; id: string }
+  | { kind: 'native'; id: string }
+  | { kind: 'split' };
 
 /** How long a step stays before the next one; the last waits for a click. */
 export const INTRO_CALM_MS = 2400;
-export const INTRO_WINDOW_MS = 3400;
+export const INTRO_RAIL_MS = 2600;
+/** Counted from the frame's first paint: a tab switch takes well under 1 s. */
+export const INTRO_TAB_MS = 1800;
+export const INTRO_NATIVE_MS = 3200;
+/** Live tabs the introduction walks through. */
+export const INTRO_TABS = 4;
 
-/** The calm desktop, every shown window of the space in order, the spaces. */
-export function introSteps(space: WtSpace): IntroStep[] {
+/** Calm, the rail, the first live tabs, a native view, the split. */
+export function introSteps(liveIds: readonly string[]): IntroStep[] {
+  const native = NATIVE_TABS[0]?.id ?? 'board';
   return [
     { kind: 'calm' },
-    ...space.windows
-      .filter((win) => !win.closed && !win.minimized)
-      .map((win): IntroStep => ({ kind: 'window', id: win.id })),
-    { kind: 'spaces' },
+    { kind: 'rail' },
+    ...liveIds
+      .slice(0, INTRO_TABS)
+      .map((id): IntroStep => ({ kind: 'tab', id })),
+    { kind: 'native', id: native },
+    { kind: 'split' },
   ];
 }
 
 /** A running introduction: its steps, fixed when it starts, and where it is. */
 export type IntroRun = { steps: IntroStep[]; index: number };
 
-export function startIntroRun(space: WtSpace): IntroRun {
-  return { steps: introSteps(space), index: 0 };
+export function startIntroRun(liveIds: readonly string[]): IntroRun {
+  return { steps: introSteps(liveIds), index: 0 };
 }
 
 /** The next step, or `undefined` once the last one is done. */
@@ -61,46 +74,62 @@ export function advanceIntroRun(run: IntroRun): IntroRun | undefined {
 
 /** Milliseconds until the step moves on by itself; `undefined` waits. */
 export function introDelay(step: IntroStep | undefined): number | undefined {
-  if (!step || step.kind === 'spaces') return undefined;
-  return step.kind === 'calm' ? INTRO_CALM_MS : INTRO_WINDOW_MS;
+  if (!step) return undefined;
+  if (step.kind === 'calm') return INTRO_CALM_MS;
+  if (step.kind === 'rail') return INTRO_RAIL_MS;
+  if (step.kind === 'tab') return INTRO_TAB_MS;
+  if (step.kind === 'native') return INTRO_NATIVE_MS;
+  return undefined;
 }
 
+/** What the introduction shows at a step, over the saved arrangement. */
+export type IntroView = {
+  /** The tabs the rail shows; all of them when undefined. */
+  revealed?: readonly string[];
+  /** The tab in front, and the one the rail lights up. */
+  active: string;
+  split: string | null;
+  spotlight?: string;
+};
+
 /**
- * The space the shell lays out at step `index`: the windows reached so far
- * (all of them without `reveal`) in focus mode with the step's window in
- * front. On the calm step nothing shows with `reveal`; without it every
- * window waits on the stage. The last step is the space itself.
+ * The view at step `index`. With `reveal` the rail gains each tab as its
+ * step comes (the native group with its step); without it every tab is
+ * there and the light moves. The last step shows the saved arrangement.
  */
 export function introView(
-  space: WtSpace,
+  saved: { active: string; split: string | null },
   steps: readonly IntroStep[],
   index: number,
   reveal: boolean
-): WtSpace {
+): IntroView {
   const step = steps[index];
-  if (!step || step.kind === 'spaces') return space;
-  const reached = new Set(
-    steps
-      .slice(0, index + 1)
-      .flatMap((entry) => (entry.kind === 'window' ? [entry.id] : []))
-  );
-  return {
-    ...space,
-    mode: 'stage',
-    view: 'normal',
-    desktop: step.kind === 'calm' && !reveal,
-    active: step.kind === 'window' ? step.id : space.active,
-    windows: space.windows.map((win) =>
-      reveal && !reached.has(win.id) ? { ...win, closed: true } : win
-    ),
-  };
+  if (!step || step.kind === 'split') return { ...saved };
+  const reached = steps.slice(0, index + 1);
+  const revealed = reveal
+    ? reached.flatMap((entry) => {
+        if (entry.kind === 'tab') return [entry.id];
+        if (entry.kind === 'native') return NATIVE_TABS.map((tab) => tab.id);
+        return [];
+      })
+    : undefined;
+  if (step.kind === 'tab' || step.kind === 'native')
+    return { revealed, active: step.id, split: null, spotlight: step.id };
+  return { revealed, active: saved.active, split: null };
 }
 
 export type IntroLink = {
   intro?: boolean;
   reveal?: boolean;
   focusBlur?: boolean;
+  tab?: string;
+  split?: string;
 };
+
+/** A tab id from a link, as Macro's nav ids spell them. */
+function tabId(value: string | null): string | undefined {
+  return value && /^[a-z][a-z0-9-]{0,39}$/.test(value) ? value : undefined;
+}
 
 function flag(value: string | null): boolean | undefined {
   if (value === null) return undefined;
@@ -110,8 +139,8 @@ function flag(value: string | null): boolean | undefined {
 
 /**
  * What the demo-wide focus mode (`?demo-focus`, stored by `demo/focus`)
- * asks of the kit for this load: focus and stage turn the blur on, reveal
- * builds the desktop up step by step. Classic and quiet ask nothing, so the
+ * asks of the kit for this load: focus and stage turn the depth on, reveal
+ * brings the tabs in step by step. Classic and quiet ask nothing, so the
  * kit's own settings apply. Nothing of this is saved into the kit.
  */
 export function introFromFocusMode(mode: DemoFocusMode): IntroLink {
@@ -131,6 +160,8 @@ export function readIntroLink(search: string, hash = ''): IntroLink {
     intro: flag(params.get(INTRO_PARAM)),
     reveal: flag(params.get(REVEAL_PARAM)),
     focusBlur: flag(params.get(FOCUS_PARAM)),
+    tab: tabId(params.get(TAB_PARAM)),
+    split: tabId(params.get(SPLIT_PARAM)),
   };
 }
 
@@ -146,18 +177,4 @@ export function shouldRunIntro(options: {
 }): boolean {
   if (options.link.intro !== undefined) return options.link.intro;
   return !options.introSeen && !options.automated;
-}
-
-/**
- * A window steps back (soft blur, dimmed) when focus blur is on and it is
- * shown but not the one in focus: waiting on the stage, or the other
- * windows of duo and free. The overview shows every window alike.
- */
-export function frameDepth(
-  type: TargetType,
-  overview: boolean,
-  focusBlur: boolean
-): 'back' | undefined {
-  if (!focusBlur || overview) return undefined;
-  return type === 'stage' || type === 'free' ? 'back' : undefined;
 }

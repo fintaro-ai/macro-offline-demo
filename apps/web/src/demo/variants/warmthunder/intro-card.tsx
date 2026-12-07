@@ -1,17 +1,19 @@
 /**
- * The introduction's caption card (`intro.ts` drives it): what the current
- * window is, how far the introduction has come, and Next / Skip. On the calm
- * first step it sits in the middle of the empty desktop; after that it rests
- * at the bottom, clear of the window in front.
+ * The introduction's caption card (`intro.ts` drives it): the calm start,
+ * the rail, each tab as it opens, and the split at the end, with how far
+ * the introduction has come and Next / Skip. On the calm first step it sits
+ * in the middle of the stage; after that it rests at the bottom, clear of
+ * the tab in front.
  */
 import { type TranslationKey, t } from '@app/lib/i18n';
 import { For, Match, Show, Switch } from 'solid-js';
-import { windowDef } from './catalog';
 import { Icon } from './icons';
 import type { IntroStep } from './intro';
-import type { WtSpaceId } from './state';
+import { TabGlyph } from './tab-rail';
+import { tabMeta } from './tabs';
 
-const WINDOW_TEXT: Record<string, TranslationKey> = {
+const TAB_TEXT: Record<string, TranslationKey> = {
+  home: 'demoVariants.wtIntroHome',
   mail: 'demoVariants.wtIntroMail',
   documents: 'demoVariants.wtIntroDocuments',
   channels: 'demoVariants.wtIntroChannels',
@@ -26,18 +28,17 @@ export type IntroCardProps = {
   step: IntroStep;
   index: number;
   total: number;
-  space: WtSpaceId;
   onNext: () => void;
   onSkip: () => void;
-  /** Ends the introduction in the other space. */
-  onOtherSpace: () => void;
+  /** Ends the introduction with a live tab and a native one side by side. */
+  onShowSplit: () => void;
 };
 
 export function IntroCard(props: IntroCardProps) {
-  const windowStep = () => {
+  const tabStep = () => {
     const step = props.step;
-    if (step.kind !== 'window') return undefined;
-    return windowDef(step.id);
+    if (step.kind !== 'tab' && step.kind !== 'native') return undefined;
+    return tabMeta(step.id);
   };
   const last = () => props.index >= props.total - 1;
   return (
@@ -54,37 +55,40 @@ export function IntroCard(props: IntroCardProps) {
           <h2 class="wt-intro-title">{t('demoVariants.wtIntroCalmTitle')}</h2>
           <p class="wt-intro-body">{t('demoVariants.wtIntroCalmBody')}</p>
         </Match>
-        <Match when={windowStep()}>
-          {(def) => (
+        <Match when={props.step.kind === 'rail'}>
+          <p class="wt-intro-kicker">{t('demoVariants.wtIntroRailKicker')}</p>
+          <h2 class="wt-intro-title">{t('demoVariants.wtIntroRailTitle')}</h2>
+          <p class="wt-intro-body">{t('demoVariants.wtIntroRailBody')}</p>
+        </Match>
+        <Match when={tabStep()}>
+          {(meta) => (
             <>
               <div class="wt-intro-head">
-                <span
-                  class="wt-intro-swatch"
-                  style={{ '--swatch': def().color }}
-                >
-                  <Icon name={def().icon} />
-                </span>
-                <h2 class="wt-intro-title">{t(def().nameKey)}</h2>
+                <TabGlyph meta={meta()} class="wt-intro-swatch" />
+                <h2 class="wt-intro-title">{meta().label()}</h2>
                 <span class="wt-tag">
-                  {def().kind === 'live'
+                  {meta().kind === 'live'
                     ? t('demoVariants.wtKindLive')
                     : t('demoVariants.wtKindNative')}
                 </span>
               </div>
               <p class="wt-intro-body">
-                {t(WINDOW_TEXT[def().id] ?? def().moodKey)}
+                <Show
+                  when={TAB_TEXT[meta().id]}
+                  fallback={t('demoVariants.wtIntroTab', {
+                    name: meta().label(),
+                  })}
+                >
+                  {(key) => t(key())}
+                </Show>
               </p>
             </>
           )}
         </Match>
-        <Match when={props.step.kind === 'spaces'}>
-          <p class="wt-intro-kicker">{t('demoVariants.wtIntroSpacesKicker')}</p>
-          <h2 class="wt-intro-title">{t('demoVariants.wtIntroSpacesTitle')}</h2>
-          <p class="wt-intro-body">
-            {props.space === 'macro'
-              ? t('demoVariants.wtIntroSpacesBodyMacro')
-              : t('demoVariants.wtIntroSpacesBodyBackend')}
-          </p>
+        <Match when={props.step.kind === 'split'}>
+          <p class="wt-intro-kicker">{t('demoVariants.wtIntroSplitKicker')}</p>
+          <h2 class="wt-intro-title">{t('demoVariants.wtIntroSplitTitle')}</h2>
+          <p class="wt-intro-body">{t('demoVariants.wtIntroSplitBody')}</p>
         </Match>
       </Switch>
       <div class="wt-intro-foot">
@@ -130,11 +134,11 @@ export function IntroCard(props: IntroCardProps) {
           <button
             type="button"
             class="wt-button wt-intro-skip"
-            onClick={() => props.onOtherSpace()}
+            data-wt-intro-split
+            onClick={() => props.onShowSplit()}
           >
-            {props.space === 'macro'
-              ? t('demoVariants.wtInfoSwitchBackend')
-              : t('demoVariants.wtInfoSwitchMacro')}
+            <Icon name="split" />
+            {t('demoVariants.wtIntroShowSplit')}
           </button>
           <button
             type="button"

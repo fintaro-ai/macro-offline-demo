@@ -1,0 +1,262 @@
+/**
+ * Warmthunder's rail: the app's navigation, taken over from Macro's
+ * sidebar. Top to bottom: the brand (collapses the rail), Search and New
+ * (Macro's own, inside the live frame), the tabs in their groups (Macro's
+ * modules as the frame reports them, then the kit's native views), and the
+ * assistant, Settings, History, the command palette and the way out.
+ *
+ * A tab press is the shell's: a click opens the tab (a second click on the
+ * one in front takes a module home), Shift-click opens it beside, and
+ * resting the pointer on a module for a moment loads its code in the frame.
+ */
+import { t } from '@app/lib/i18n';
+import { For, type JSX, onCleanup, Show } from 'solid-js';
+import { Dynamic } from 'solid-js/web';
+import BrandMark from '../../studio/engine/brand-mark';
+import type { VariantNavUnread } from '../frame-messages';
+import { Icon } from './icons';
+import type { RailMode } from './stage';
+import {
+  groupLabel,
+  tabMeta,
+  tabNumber,
+  type WtTabGroup,
+  type WtTabMeta,
+} from './tabs';
+
+/** How long the pointer rests on a module before its code loads. */
+export const PRELOAD_DELAY_MS = 120;
+
+/** A tab's glyph: Macro's icon for a module, on Warmthunder's colour disc. */
+export function TabGlyph(props: { meta: WtTabMeta; class?: string }) {
+  return (
+    <span
+      class={`wt-tab-glyph ${props.class ?? ''}`}
+      style={{ '--swatch': props.meta.color }}
+      aria-hidden="true"
+    >
+      <Show
+        when={props.meta.macroIcon}
+        fallback={<Icon name={props.meta.icon ?? 'window'} />}
+      >
+        {(icon) => <Dynamic component={icon()} class="wt-macro-icon" />}
+      </Show>
+    </span>
+  );
+}
+
+/** The unread state as the pill shows it: a number, a dot or nothing. */
+export function unreadText(
+  unread: VariantNavUnread | undefined
+): string | undefined {
+  if (!unread?.has) return undefined;
+  if (unread.count !== undefined && unread.count > 0)
+    return unread.count > 99 ? '99+' : String(unread.count);
+  return '';
+}
+
+export type TabRailProps = {
+  groups: readonly WtTabGroup[];
+  /** The tabs shown; all when undefined (the introduction brings them in). */
+  revealed?: readonly string[];
+  active: string;
+  split: string | null;
+  /** The tab the introduction lights up. */
+  spotlight?: string;
+  unread: Readonly<Record<string, VariantNavUnread>>;
+  mode: RailMode;
+  /** An applied brand lends its mark to the brand button. */
+  branded: boolean;
+  onToggleRail: () => void;
+  onTab: (id: string, options: { split: boolean }) => void;
+  onPreload: (id: string) => void;
+  onSearch: () => void;
+  onNew: () => void;
+  onPalette: () => void;
+  onSettings: () => void;
+  onHistory: () => void;
+  onExit: () => void;
+  /** The assistant's chip (`assistant.tsx`). */
+  assistant: JSX.Element;
+};
+
+export function TabRail(props: TabRailProps) {
+  const collapsed = () => props.mode !== 'expanded';
+  const shown = (id: string) =>
+    props.revealed === undefined || props.revealed.includes(id);
+
+  let preload: ReturnType<typeof setTimeout> | undefined;
+  const stopPreload = () => clearTimeout(preload);
+  onCleanup(stopPreload);
+  const armPreload = (meta: WtTabMeta) => {
+    stopPreload();
+    if (meta.kind !== 'live' || meta.id === props.active) return;
+    preload = setTimeout(() => props.onPreload(meta.id), PRELOAD_DELAY_MS);
+  };
+
+  const railLabel = () =>
+    collapsed()
+      ? t('demoVariants.wtRailExpand')
+      : t('demoVariants.wtRailCollapse');
+
+  return (
+    <nav
+      class="wt-rail"
+      aria-label={t('demoVariants.wtRail')}
+      data-mode={props.mode}
+      data-collapsed={collapsed() ? '' : undefined}
+    >
+      <button
+        type="button"
+        class="wt-brand"
+        aria-label={railLabel()}
+        title={railLabel()}
+        aria-expanded={!collapsed()}
+        onClick={() => props.onToggleRail()}
+      >
+        <span class="wt-brand-glyph">
+          <Show when={props.branded} fallback={<Icon name="brand" />}>
+            <BrandMark class="wt-brand-mark" aria-hidden="true" />
+          </Show>
+        </span>
+        <span class="wt-wordmark">
+          warm<span>thunder</span>
+        </span>
+      </button>
+
+      <div class="wt-rail-actions">
+        <button
+          type="button"
+          class="wt-rail-row"
+          data-wt-rail-search
+          title={t('demoVariants.wtSearch')}
+          onClick={() => props.onSearch()}
+        >
+          <Icon name="search" />
+          <span class="wt-rail-label">{t('demoVariants.wtSearch')}</span>
+        </button>
+        <button
+          type="button"
+          class="wt-rail-row"
+          data-wt-rail-new
+          title={t('demoVariants.wtNew')}
+          onClick={() => props.onNew()}
+        >
+          <Icon name="plus" />
+          <span class="wt-rail-label">{t('demoVariants.wtNew')}</span>
+        </button>
+      </div>
+
+      <div class="wt-tab-list">
+        <For each={props.groups}>
+          {(group) => (
+            <Show when={group.ids.some(shown)}>
+              <section
+                class="wt-tab-group"
+                data-wt-group={group.id}
+                aria-label={groupLabel(group.id) ?? undefined}
+              >
+                <Show when={groupLabel(group.id)}>
+                  {(label) => <h2 class="wt-tab-group-label">{label()}</h2>}
+                </Show>
+                <For each={group.ids}>
+                  {(id) => {
+                    const meta = tabMeta(id);
+                    const number = () => tabNumber(id, props.groups);
+                    const title = () =>
+                      [
+                        meta.label(),
+                        meta.mood(),
+                        number() ? `Alt ${number()}` : undefined,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ');
+                    const pill = () => unreadText(props.unread[id]);
+                    return (
+                      <Show when={shown(id)}>
+                        <button
+                          type="button"
+                          class="wt-tab"
+                          data-wt-tab={id}
+                          data-kind={meta.kind}
+                          data-split={props.split === id ? '' : undefined}
+                          data-spotlight={
+                            props.spotlight === id ? '' : undefined
+                          }
+                          aria-current={
+                            props.active === id ? 'page' : undefined
+                          }
+                          aria-label={meta.label()}
+                          title={title()}
+                          onClick={(event) =>
+                            props.onTab(id, { split: event.shiftKey })
+                          }
+                          onPointerEnter={() => armPreload(meta)}
+                          onPointerLeave={stopPreload}
+                        >
+                          <TabGlyph meta={meta} />
+                          <span class="wt-rail-label">{meta.label()}</span>
+                          <Show when={pill() !== undefined}>
+                            <span
+                              class="wt-tab-unread"
+                              data-dot={pill() === '' ? '' : undefined}
+                            >
+                              {pill()}
+                            </span>
+                          </Show>
+                        </button>
+                      </Show>
+                    );
+                  }}
+                </For>
+              </section>
+            </Show>
+          )}
+        </For>
+      </div>
+
+      <div class="wt-rail-bottom">
+        {props.assistant}
+        <div class="wt-rail-buttons">
+          <button
+            type="button"
+            class="wt-icon-button"
+            aria-label={t('demoVariants.wtPaletteOpen')}
+            title={`${t('demoVariants.wtPaletteOpen')} · ⌘K`}
+            onClick={() => props.onPalette()}
+          >
+            <Icon name="grid" />
+          </button>
+          <button
+            type="button"
+            class="wt-icon-button"
+            aria-label={t('demoVariants.wtSettings')}
+            title={t('demoVariants.wtSettings')}
+            onClick={() => props.onSettings()}
+          >
+            <Icon name="settings" />
+          </button>
+          <button
+            type="button"
+            class="wt-icon-button"
+            aria-label={t('demoVariants.wtHistory')}
+            title={t('demoVariants.wtHistory')}
+            onClick={() => props.onHistory()}
+          >
+            <Icon name="history" />
+          </button>
+          <button
+            type="button"
+            class="wt-icon-button"
+            data-wt-exit
+            aria-label={t('demoVariants.wtExit')}
+            title={t('demoVariants.wtExit')}
+            onClick={() => props.onExit()}
+          >
+            <Icon name="exit" />
+          </button>
+        </div>
+      </div>
+    </nav>
+  );
+}

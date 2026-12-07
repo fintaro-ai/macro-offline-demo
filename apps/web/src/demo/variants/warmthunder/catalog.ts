@@ -1,82 +1,32 @@
 /**
- * What Warmthunder offers: its windows, wallpapers, motions, accents and
- * default settings. Plain data, no UI.
+ * What Warmthunder offers: its native tabs, the look it gives Macro's
+ * modules, wallpapers, motions, accents and default settings. Plain data, no
+ * UI.
  *
- * Two kinds of window show the two ways to use Macro:
- * - `live`: the real Macro app at `route`, in a same-origin frame (Macro
- *   inside a shell of its own);
+ * Two kinds of tab show the two ways to use Macro:
+ * - `live`: a Macro module (by its nav id: `mail`, `tasks`, …) in the one
+ *   same-origin frame of the real app; which modules there are, and their
+ *   names and icons, come from the app (`tabs.ts`);
  * - `native`: a view of the kit's own over Macro's endpoints
  *   (`data/macro-backend.ts`: Macro as the backend).
  */
 import type { TranslationKey } from '@app/lib/i18n';
 import type { IconName } from './icons';
 
-export type WtWindowKind = 'live' | 'native';
+export type WtTabKind = 'live' | 'native';
 export type WtNativeView = 'board' | 'notes' | 'agenda';
 
-export type WtWindowDef = {
-  id: string;
-  kind: WtWindowKind;
-  /** The app route a live window opens. */
-  route?: string;
-  /** The kit's own view a native window renders. */
-  view?: WtNativeView;
+export type WtNativeTab = {
+  id: WtNativeView;
   color: string;
   icon: IconName;
   nameKey: TranslationKey;
   moodKey: TranslationKey;
 };
 
-export const WINDOWS: readonly WtWindowDef[] = [
-  {
-    id: 'mail',
-    kind: 'live',
-    route: '/mail',
-    color: '#91B5CA',
-    icon: 'mail',
-    nameKey: 'demoVariants.wtWindowMail',
-    moodKey: 'demoVariants.wtMoodMail',
-  },
-  {
-    id: 'documents',
-    kind: 'live',
-    route: '/drive',
-    color: '#A7C4B2',
-    icon: 'document',
-    nameKey: 'demoVariants.wtWindowDocuments',
-    moodKey: 'demoVariants.wtMoodDocuments',
-  },
-  {
-    id: 'channels',
-    kind: 'live',
-    route: '/channels',
-    color: '#B5ACCE',
-    icon: 'chat',
-    nameKey: 'demoVariants.wtWindowChannels',
-    moodKey: 'demoVariants.wtMoodChannels',
-  },
-  {
-    id: 'tasks',
-    kind: 'live',
-    route: '/tasks',
-    color: '#D7BC82',
-    icon: 'tasks',
-    nameKey: 'demoVariants.wtWindowTasks',
-    moodKey: 'demoVariants.wtMoodTasks',
-  },
-  {
-    id: 'calendar',
-    kind: 'live',
-    route: '/calendar/week',
-    color: '#D4A295',
-    icon: 'calendar',
-    nameKey: 'demoVariants.wtWindowCalendar',
-    moodKey: 'demoVariants.wtMoodCalendar',
-  },
+export const NATIVE_TABS: readonly WtNativeTab[] = [
   {
     id: 'board',
-    kind: 'native',
-    view: 'board',
     color: '#93C7BC',
     icon: 'check',
     nameKey: 'demoVariants.wtWindowBoard',
@@ -84,8 +34,6 @@ export const WINDOWS: readonly WtWindowDef[] = [
   },
   {
     id: 'notes',
-    kind: 'native',
-    view: 'notes',
     color: '#B7D6DC',
     icon: 'note',
     nameKey: 'demoVariants.wtWindowNotes',
@@ -93,8 +41,6 @@ export const WINDOWS: readonly WtWindowDef[] = [
   },
   {
     id: 'agenda',
-    kind: 'native',
-    view: 'agenda',
     color: '#627695',
     icon: 'agenda',
     nameKey: 'demoVariants.wtWindowAgenda',
@@ -102,15 +48,51 @@ export const WINDOWS: readonly WtWindowDef[] = [
   },
 ];
 
-const BY_ID = new Map(WINDOWS.map((def) => [def.id, def]));
-
-export function windowDef(id: string): WtWindowDef | undefined {
-  return BY_ID.get(id);
+export function nativeTab(id: string): WtNativeTab | undefined {
+  return NATIVE_TABS.find((tab) => tab.id === id);
 }
 
-/** The 1-based number Alt+number focuses. */
-export function windowNumber(id: string): number {
-  return WINDOWS.findIndex((def) => def.id === id) + 1;
+/** Whether a tab is a Macro module in the live frame (not a native view). */
+export function isLive(id: string): boolean {
+  return nativeTab(id) === undefined;
+}
+
+/** Warmthunder's colour, and a mood line, for a Macro module. */
+export type WtLiveStyle = { color: string; moodKey?: TranslationKey };
+
+const DRIVE_STYLE: WtLiveStyle = {
+  color: '#A7C4B2',
+  moodKey: 'demoVariants.wtMoodDocuments',
+};
+
+export const LIVE_STYLE: Readonly<Record<string, WtLiveStyle>> = {
+  home: { color: '#C8B9A6', moodKey: 'demoVariants.wtMoodHome' },
+  notifications: { color: '#A9BCD0' },
+  mail: { color: '#91B5CA', moodKey: 'demoVariants.wtMoodMail' },
+  channels: { color: '#B5ACCE', moodKey: 'demoVariants.wtMoodChannels' },
+  calls: { color: '#9EC1B8' },
+  external: { color: '#B9C59A' },
+  calendar: { color: '#D4A295', moodKey: 'demoVariants.wtMoodCalendar' },
+  'booking-links': {
+    color: '#C7A2B4',
+    moodKey: 'demoVariants.wtMoodScheduling',
+  },
+  tasks: { color: '#D7BC82', moodKey: 'demoVariants.wtMoodTasks' },
+  documents: DRIVE_STYLE,
+  'drive-databases': DRIVE_STYLE,
+  'drive-forms': DRIVE_STYLE,
+  'drive-canvases': DRIVE_STYLE,
+  'drive-spreadsheets': DRIVE_STYLE,
+  agents: { color: '#B3A6CF' },
+  companies: { color: '#9FB7A0', moodKey: 'demoVariants.wtMoodCustomers' },
+  contracts: { color: '#B8A58C', moodKey: 'demoVariants.wtMoodContracts' },
+};
+
+/** The look of a module Warmthunder has no colour of its own for. */
+export const NEUTRAL_LIVE_STYLE: WtLiveStyle = { color: '#A9B4BC' };
+
+export function liveStyle(id: string): WtLiveStyle {
+  return LIVE_STYLE[id] ?? NEUTRAL_LIVE_STYLE;
 }
 
 export type WtWallpaper = {
@@ -254,11 +236,9 @@ export type WtSettings = {
   gap: number;
   radius: number;
   wallpaperBlur: number;
-  stageLabels: boolean;
-  dockMagnify: boolean;
-  /** Windows out of focus soften and dim (depth of field). */
+  /** The pane out of focus in a split dims (depth, without blur). */
   focusBlur: boolean;
-  /** The introduction builds the desktop up one window at a time. */
+  /** The introduction brings the tabs in one at a time. */
   introReveal: boolean;
   /**
    * An applied Branding Studio kit lends its colour, fonts and mark
@@ -275,8 +255,6 @@ export const DEFAULT_SETTINGS: WtSettings = {
   gap: 16,
   radius: 17,
   wallpaperBlur: 19,
-  stageLabels: true,
-  dockMagnify: true,
   focusBlur: true,
   introReveal: true,
   followBrand: true,

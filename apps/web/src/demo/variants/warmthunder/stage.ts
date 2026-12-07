@@ -1,0 +1,93 @@
+/**
+ * Where things go on Warmthunder's stage, as pure functions the shell and
+ * the tests share. The stage shows one tab, or two side by side; the one
+ * live frame takes the pane of the live tab and hides when neither is live.
+ * Two live tabs never share the stage: Macro's own split (Shift-click)
+ * does that inside the frame.
+ */
+import { isLive } from './catalog';
+
+/** At or below this width the kit takes its phone layout. */
+export const COMPACT_MAX_WIDTH = 700;
+/** Below this width the rail shows icons only. */
+export const RAIL_COLLAPSE_WIDTH = 1200;
+/** Two panes need at least this width. */
+export const SPLIT_MIN_WIDTH = 1024;
+
+/**
+ * How the rail shows: full, icons only, or not at all (Focus). Tablet's
+ * overlay and the phone's tab bar join here with the phone layout.
+ */
+export type RailMode = 'expanded' | 'collapsed' | 'hidden';
+
+export function railMode(
+  width: number,
+  options: { railCollapsed: boolean; focus: boolean }
+): RailMode {
+  if (options.focus && width > COMPACT_MAX_WIDTH) return 'hidden';
+  if (options.railCollapsed || width < RAIL_COLLAPSE_WIDTH) return 'collapsed';
+  return 'expanded';
+}
+
+export type StageEnv = { width: number; compact: boolean };
+
+/** Whether `a` and `b` may stand side by side here. */
+export function canSplit(a: string, b: string, env: StageEnv): boolean {
+  if (a === b || env.compact || env.width < SPLIT_MIN_WIDTH) return false;
+  return !(isLive(a) && isLive(b));
+}
+
+export type PaneArea = 'a' | 'b';
+
+export type StagePanes = {
+  primary: string;
+  secondary?: string;
+  /** The pane the live frame fills, or none when no live tab shows. */
+  liveArea: PaneArea | null;
+};
+
+/** The panes the stage shows for the state, at this size. */
+export function stagePanes(
+  state: { active: string; split: string | null },
+  env: StageEnv
+): StagePanes {
+  const secondary =
+    state.split && canSplit(state.active, state.split, env)
+      ? state.split
+      : undefined;
+  let liveArea: PaneArea | null = null;
+  if (isLive(state.active)) liveArea = 'a';
+  else if (secondary && isLive(secondary)) liveArea = 'b';
+  return { primary: state.active, secondary, liveArea };
+}
+
+/**
+ * The arrangement after picking tab `id`: it comes to the front; picked
+ * from beside the front tab, the two swap; a split that would make two live
+ * panes is dropped.
+ */
+export function pickTab(
+  state: { active: string; split: string | null },
+  id: string
+): { active: string; split: string | null } {
+  if (id === state.active) return state;
+  if (id === state.split) return { active: id, split: state.active };
+  const split =
+    state.split && !(isLive(id) && isLive(state.split)) ? state.split : null;
+  return { active: id, split };
+}
+
+/**
+ * A pane steps back when focus blur is on, the stage shows two panes and it
+ * is not the one in focus. A veil over it dims it: nothing filters or
+ * transforms the live frame, which would make the browser composite it
+ * offscreen.
+ */
+export function paneDepth(
+  area: PaneArea,
+  focused: PaneArea,
+  split: boolean,
+  focusBlur: boolean
+): 'back' | undefined {
+  return focusBlur && split && area !== focused ? 'back' : undefined;
+}

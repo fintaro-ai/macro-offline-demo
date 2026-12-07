@@ -9,148 +9,92 @@ import {
   undoChange,
 } from './history';
 import {
-  baseBox,
-  computeLayout,
-  duoIds,
-  frontIds,
-  type LayoutEnv,
-  sceneClipPath,
-  snapZoneAt,
-} from './layout';
+  canSplit,
+  paneDepth,
+  pickTab,
+  railMode,
+  type StageEnv,
+  stagePanes,
+} from './stage';
 import {
   defaultState,
   loadState,
   SCHEMA,
+  SCHEMA_V1,
   STORAGE_KEY,
   saveState,
   validateState,
-  type WtSpace,
+  validSplit,
 } from './state';
 
-const WIDE: LayoutEnv = {
-  W: 1300,
-  H: 820,
-  viewportWidth: 1400,
-  compact: false,
-};
-const PHONE: LayoutEnv = { W: 372, H: 680, viewportWidth: 390, compact: true };
+const WIDE: StageEnv = { width: 1440, compact: false };
+const NARROW: StageEnv = { width: 900, compact: false };
+const PHONE: StageEnv = { width: 390, compact: true };
 
-function space(patch: Partial<WtSpace> = {}): WtSpace {
-  return { ...defaultState().spaces[0]!, ...patch };
-}
-
-function layout(env: LayoutEnv, s: WtSpace, overview = false) {
-  return computeLayout({
-    env,
-    space: s,
-    overview,
-    gap: 16,
-    stageLabels: true,
-    stagePage: 0,
-  });
-}
-
-describe('layout', () => {
-  it('puts the active window on stage and the rest as thumbnails', () => {
-    const result = layout(WIDE, space());
-    expect(result.targets.get('mail')?.type).toBe('active');
-    const thumbs = [...result.targets.values()].filter(
-      (t) => t.type === 'stage'
-    );
-    expect(thumbs).toHaveLength(4);
-    for (const thumb of thumbs) expect(thumb.scale).toBeLessThan(0.3);
-    expect(result.stageCount).toBe(4);
-    expect(result.captions.size).toBe(4);
-  });
-
-  it('pages the stage on phones, three at a time', () => {
-    const result = layout(PHONE, space());
-    expect(result.pages).toBe(2);
-    expect(
-      [...result.targets.values()].filter((t) => t.type === 'stage')
-    ).toHaveLength(3);
-  });
-
-  it('shows two windows side by side in duo', () => {
-    const s = space({ mode: 'duo', active: 'tasks' });
-    expect(duoIds(s)).toEqual(['tasks', 'mail']);
-    const result = layout(WIDE, s);
-    const left = result.targets.get('tasks')!;
-    const right = result.targets.get('mail')!;
-    expect(left.type).toBe('active');
-    expect(right.type).toBe('free');
-    expect(right.x).toBeCloseTo(left.x + left.w + 16);
-    expect(left.h).toBe(right.h);
-  });
-
-  it('stacks duo windows on phones', () => {
-    const result = layout(PHONE, space({ mode: 'duo' }));
-    const [a, b] = duoIds(space({ mode: 'duo' })).map(
-      (id) => result.targets.get(id)!
-    );
-    expect(a!.x).toBe(b!.x);
-    expect(b!.y).toBeGreaterThan(a!.y + a!.h);
-  });
-
-  it('puts the active duo window first on phones, above the other in z', () => {
-    const s = space({ mode: 'duo', active: 'tasks' });
-    const targets = layout(PHONE, s).targets;
-    const other = duoIds(s).find((id) => id !== 'tasks')!;
-    // Phone duo stacks the second window above the active one.
-    expect(targets.get(other)!.z).toBeGreaterThan(targets.get('tasks')!.z);
-    // With one live frame on phones, the active window must come first.
-    expect(frontIds(targets, 'tasks')).toEqual(['tasks', other]);
-  });
-
-  it('fills the safe area when maximized and hides minimized windows', () => {
-    const s = space({ view: 'max' });
-    s.windows = s.windows.map((w) =>
-      w.id === 'documents' ? { ...w, minimized: true } : w
-    );
-    const result = layout(WIDE, s);
-    expect(result.targets.get('mail')).toMatchObject({
-      x: 21,
-      y: 80,
-      type: 'active',
+describe('stage', () => {
+  it('shows one tab, the live frame in its pane', () => {
+    expect(stagePanes({ active: 'mail', split: null }, WIDE)).toEqual({
+      primary: 'mail',
+      secondary: undefined,
+      liveArea: 'a',
     });
-    expect(result.targets.get('documents')?.type).toBe('hidden');
+    expect(stagePanes({ active: 'board', split: null }, WIDE).liveArea).toBe(
+      null
+    );
   });
 
-  it('lays every open window out in the overview grid', () => {
-    const result = layout(WIDE, space(), true);
-    const types = [...result.targets.values()].map((t) => t.type);
-    expect(types.every((type) => type === 'overview')).toBe(true);
-    expect(result.captions.get('mail')?.overview).toBe(true);
+  it('puts a live tab beside a native one, the frame where the live one is', () => {
+    expect(stagePanes({ active: 'board', split: 'tasks' }, WIDE)).toEqual({
+      primary: 'board',
+      secondary: 'tasks',
+      liveArea: 'b',
+    });
+    expect(stagePanes({ active: 'notes', split: 'board' }, WIDE)).toEqual({
+      primary: 'notes',
+      secondary: 'board',
+      liveArea: null,
+    });
   });
 
-  it('puts everything on the stage on the desktop', () => {
-    const result = layout(WIDE, space({ desktop: true }));
-    expect(result.targets.get('mail')?.type).toBe('stage');
+  it('never splits two live tabs, a narrow stage or a phone', () => {
+    expect(canSplit('mail', 'tasks', WIDE)).toBe(false);
+    expect(canSplit('mail', 'board', WIDE)).toBe(true);
+    expect(canSplit('board', 'board', WIDE)).toBe(false);
+    expect(canSplit('mail', 'board', NARROW)).toBe(false);
+    expect(canSplit('mail', 'board', PHONE)).toBe(false);
+    expect(
+      stagePanes({ active: 'mail', split: 'board' }, NARROW).secondary
+    ).toBeUndefined();
   });
 
-  it('keeps free windows inside the workspace', () => {
-    const s = space({ mode: 'free' });
-    s.windows[0] = {
-      ...s.windows[0]!,
-      geo: { wide: { x: 0.98, y: 0.95, w: 1, h: 1 } },
-    };
-    const t = layout(WIDE, s).targets.get('mail')!;
-    expect(t.x + t.w).toBeLessThanOrEqual(WIDE.W);
-    expect(t.y + t.h).toBeLessThanOrEqual(WIDE.H);
+  it('brings a picked tab forward and swaps with the one beside', () => {
+    const state = { active: 'board', split: 'tasks' };
+    expect(pickTab(state, 'board')).toBe(state);
+    expect(pickTab(state, 'tasks')).toEqual({
+      active: 'tasks',
+      split: 'board',
+    });
+    expect(pickTab(state, 'notes')).toEqual({
+      active: 'notes',
+      split: 'tasks',
+    });
+    // A second live tab would share the one frame: the split goes.
+    expect(pickTab(state, 'mail')).toEqual({ active: 'mail', split: null });
   });
 
-  it('snaps near the edges on wide screens only', () => {
-    expect(snapZoneAt(WIDE, 10)).toBe('left');
-    expect(snapZoneAt(WIDE, WIDE.W - 5)).toBe('right');
-    expect(snapZoneAt(WIDE, 600)).toBeNull();
-    expect(snapZoneAt(PHONE, 5)).toBeNull();
+  it('collapses the rail on request or below its width, hides it in Focus', () => {
+    const open = { railCollapsed: false, focus: false };
+    expect(railMode(1440, open)).toBe('expanded');
+    expect(railMode(1100, open)).toBe('collapsed');
+    expect(railMode(1440, { ...open, railCollapsed: true })).toBe('collapsed');
+    expect(railMode(1440, { ...open, focus: true })).toBe('hidden');
   });
 
-  it('cuts the scene out around dock and command bar, not on phones', () => {
-    expect(sceneClipPath(WIDE, 400, 440)).toMatch(/^path\("M 35 0/);
-    expect(sceneClipPath(PHONE, 300, 300)).toBeUndefined();
-    const box = baseBox(WIDE);
-    expect(box.w).toBeLessThanOrEqual(1080);
+  it('dims only the pane out of focus, with two panes and the setting on', () => {
+    expect(paneDepth('b', 'a', true, true)).toBe('back');
+    expect(paneDepth('a', 'a', true, true)).toBeUndefined();
+    expect(paneDepth('b', 'a', false, true)).toBeUndefined();
+    expect(paneDepth('b', 'a', true, false)).toBeUndefined();
   });
 });
 
@@ -160,39 +104,49 @@ describe('state', () => {
     expect(validateState({ schema: 'other' })).toEqual(defaultState());
   });
 
-  it('bounds settings and drops unknown or doubled windows', () => {
+  it('bounds settings and drops a split that cannot stand', () => {
     const state = validateState({
       schema: SCHEMA,
-      spaceIndex: 9,
       settings: { gap: 999, accent: 'red', theme: 'dark', motion: 'nope' },
-      spaces: [
-        {
-          id: 'macro',
-          active: 'ghost',
-          mode: 'free',
-          wallpaper: 'dune',
-          windows: [
-            { id: 'mail' },
-            { id: 'mail' },
-            { id: 'ghost' },
-            { id: 'tasks', snap: 'left' },
-          ],
-        },
-      ],
+      active: 'tasks',
+      split: 'mail',
+      railCollapsed: true,
+      wallpaper: 'dune',
     });
-    expect(state.spaceIndex).toBe(1);
     expect(state.settings).toMatchObject({
       gap: 32,
       accent: '#327B82',
       theme: 'dark',
       motion: 'silk',
     });
-    const macro = state.spaces[0]!;
-    expect(macro.windows.map((w) => w.id)).toEqual(['mail', 'tasks']);
-    expect(macro.active).toBe('mail');
-    expect(macro.mode).toBe('free');
-    expect(macro.windows[1]?.snap).toBe('left');
-    expect(state.spaces[1]).toEqual(defaultState().spaces[1]);
+    expect(state.active).toBe('tasks');
+    expect(state.split).toBeNull();
+    expect(state.railCollapsed).toBe(true);
+    expect(state.wallpaper).toBe('dune');
+    expect(validateState({ schema: SCHEMA, active: '<b>' }).active).toBe(
+      'mail'
+    );
+    expect(validSplit('tasks', 'board')).toBe('board');
+    expect(validSplit('board', 'board')).toBeNull();
+  });
+
+  it('carries a window desktop save over: seen mark, settings, wallpaper, front', () => {
+    const state = validateState({
+      schema: SCHEMA_V1,
+      introSeen: true,
+      spaceIndex: 1,
+      settings: { focusBlur: false, radius: 12 },
+      spaces: [
+        { id: 'macro', active: 'tasks', wallpaper: 'night' },
+        { id: 'backend', active: 'board', wallpaper: 'dune' },
+      ],
+    });
+    expect(state.schema).toBe(SCHEMA);
+    expect(state.introSeen).toBe(true);
+    expect(state.settings).toMatchObject({ focusBlur: false, radius: 12 });
+    expect(state.wallpaper).toBe('night');
+    expect(state.active).toBe('board');
+    expect(state.split).toBeNull();
   });
 
   it('round-trips through storage and survives a broken one', () => {
@@ -203,11 +157,13 @@ describe('state', () => {
         values.set(key, value);
       },
     };
-    const state = defaultState();
-    state.spaceIndex = 1;
+    const state = { ...defaultState(), active: 'board', split: 'tasks' };
     saveState(storage, state);
     expect(values.has(STORAGE_KEY)).toBe(true);
-    expect(loadState(storage).spaceIndex).toBe(1);
+    expect(loadState(storage)).toMatchObject({
+      active: 'board',
+      split: 'tasks',
+    });
     const broken = {
       getItem: () => {
         throw new Error('denied');
@@ -262,7 +218,7 @@ describe('commands', () => {
   });
   const all = [
     command('overview', 'Übersicht', ['overview', 'alle']),
-    command('duo', 'Duo-Layout', ['split', 'nebeneinander']),
+    command('split', 'Open beside', ['split', 'nebeneinander']),
     command('mail', 'Mail', ['email', 'post']),
   ];
 
@@ -272,7 +228,7 @@ describe('commands', () => {
 
   it('finds commands by label and keyword, best first', () => {
     expect(matchCommands(all, 'uber').map((c) => c.id)).toEqual(['overview']);
-    expect(matchCommands(all, 'split').map((c) => c.id)).toEqual(['duo']);
+    expect(matchCommands(all, 'split').map((c) => c.id)).toEqual(['split']);
     expect(matchCommands(all, 'mail').map((c) => c.id)[0]).toBe('mail');
     expect(matchCommands(all, '')).toHaveLength(3);
     expect(matchCommands(all, 'xyz')).toEqual([]);

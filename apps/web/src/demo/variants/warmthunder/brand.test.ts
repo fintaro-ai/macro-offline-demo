@@ -3,7 +3,7 @@ import { originalMacroKit } from '../../studio/engine/original';
 import type { BrandKit } from '../../studio/engine/types';
 import { loadPreset } from '../../studio/presets';
 import { brandStyle, warmthunderAssistant, warmthunderBrand } from './brand';
-import { WINDOWS } from './catalog';
+import { isLive } from './catalog';
 import { PROCESS_STEPS, shownProcessSteps } from './process';
 
 async function preset(id: string): Promise<BrandKit> {
@@ -82,10 +82,9 @@ describe('the business process', () => {
     ]);
   });
 
-  it('opens every step in one of the kit’s live windows', () => {
+  it('opens every step in one of Macro’s modules, a live tab', () => {
     for (const step of PROCESS_STEPS) {
-      const window = WINDOWS.find((def) => def.id === step.windowId);
-      expect(window?.kind, step.id).toBe('live');
+      expect(isLive(step.tabId), step.id).toBe(true);
       expect(step.route.startsWith('/'), step.id).toBe(true);
     }
   });

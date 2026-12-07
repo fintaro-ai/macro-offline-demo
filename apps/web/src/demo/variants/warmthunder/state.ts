@@ -1,95 +1,52 @@
 /**
- * Warmthunder's state: two spaces of windows, how each is arranged, and the
+ * Warmthunder's state: the tab in front, the one beside it, the rail and the
  * settings. Saved per browser under `macro-demo-variant-warmthunder` (a
  * per-viewer convenience: what the kit shows, never Macro data); anything
- * unreadable falls back to the defaults.
+ * unreadable falls back to the defaults. A save of the window desktop before
+ * it (`…/v1`) keeps its introduction mark, settings, wallpaper and front
+ * window, whose ids are the tab ids.
  */
 import {
   DEFAULT_SETTINGS,
+  isLive,
   MOTIONS,
   SETTING_RANGES,
   WALLPAPERS,
   type WtSettings,
   type WtWallpaperId,
-  windowDef,
 } from './catalog';
 
 export const STORAGE_KEY = 'macro-demo-variant-warmthunder';
-export const SCHEMA = 'macro-demo-variant-warmthunder/v1';
-
-export type WtMode = 'stage' | 'duo' | 'free';
-export type WtView = 'normal' | 'max';
-export type WtSnap = 'left' | 'right';
-
-/** A rectangle as fractions of the workspace, so it survives resizes. */
-export type WtFraction = { x: number; y: number; w: number; h: number };
-
-export type WtWindowState = {
-  id: string;
-  closed: boolean;
-  minimized: boolean;
-  /** Where the window was put in free mode, per breakpoint. */
-  geo: { wide?: WtFraction; compact?: WtFraction };
-  snap: WtSnap | null;
-};
-
-export type WtSpaceId = 'macro' | 'backend';
-
-export type WtSpace = {
-  id: WtSpaceId;
-  wallpaper: WtWallpaperId;
-  active: string;
-  mode: WtMode;
-  view: WtView;
-  /** All windows put away (the brand button). */
-  desktop: boolean;
-  windows: WtWindowState[];
-};
+export const SCHEMA = 'macro-demo-variant-warmthunder/v2';
+/** The window desktop's save, read once to carry its choices over. */
+export const SCHEMA_V1 = 'macro-demo-variant-warmthunder/v1';
 
 export type WtState = {
   schema: typeof SCHEMA;
   /** The introduction (`intro.ts`) has run or was skipped in this browser. */
   introSeen: boolean;
   settings: WtSettings;
-  spaceIndex: number;
-  spaces: WtSpace[];
+  wallpaper: WtWallpaperId;
+  /**
+   * The tab in front: a Macro module's nav id (live) or a native view
+   * (`board`, `notes`, `agenda`).
+   */
+  active: string;
+  /** The tab beside it, or none. Never a second live tab: there is one frame. */
+  split: string | null;
+  /** The rail shows icons only. */
+  railCollapsed: boolean;
 };
-
-const SPACE_IDS: readonly WtSpaceId[] = ['macro', 'backend'];
-const MODES: readonly WtMode[] = ['stage', 'duo', 'free'];
-
-function newWindow(id: string): WtWindowState {
-  return { id, closed: false, minimized: false, geo: {}, snap: null };
-}
 
 export function defaultState(): WtState {
   return {
     schema: SCHEMA,
     introSeen: false,
     settings: { ...DEFAULT_SETTINGS },
-    spaceIndex: 0,
-    spaces: [
-      {
-        id: 'macro',
-        wallpaper: 'alpine',
-        active: 'mail',
-        mode: 'stage',
-        view: 'normal',
-        desktop: false,
-        windows: ['mail', 'documents', 'channels', 'tasks', 'calendar'].map(
-          newWindow
-        ),
-      },
-      {
-        id: 'backend',
-        wallpaper: 'coast',
-        active: 'board',
-        mode: 'duo',
-        view: 'normal',
-        desktop: false,
-        windows: ['board', 'tasks', 'notes', 'agenda'].map(newWindow),
-      },
-    ],
+    wallpaper: 'alpine',
+    active: 'mail',
+    split: null,
+    railCollapsed: false,
   };
 }
 
@@ -100,17 +57,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));
 
-function readFraction(value: unknown): WtFraction | undefined {
-  if (!isRecord(value)) return undefined;
-  const { x, y, w, h } = value;
-  if (![x, y, w, h].every((n) => typeof n === 'number' && Number.isFinite(n)))
-    return undefined;
-  return {
-    x: clamp(x as number, 0, 0.98),
-    y: clamp(y as number, 0, 0.95),
-    w: clamp(w as number, 0.12, 1),
-    h: clamp(h as number, 0.12, 1),
-  };
+/** A tab id as Macro's nav ids and the native views spell them. */
+function readTabId(value: unknown): string | undefined {
+  return typeof value === 'string' && /^[a-z][a-z0-9-]{0,39}$/.test(value)
+    ? value
+    : undefined;
+}
+
+function readWallpaper(value: unknown): WtWallpaperId | undefined {
+  return typeof value === 'string' && value in WALLPAPERS
+    ? (value as WtWallpaperId)
+    : undefined;
 }
 
 function readSettings(value: unknown): WtSettings {
@@ -128,8 +85,6 @@ function readSettings(value: unknown): WtSettings {
     out.motion = value.motion as WtSettings['motion'];
   for (const key of [
     'reducedMotion',
-    'stageLabels',
-    'dockMagnify',
     'focusBlur',
     'introReveal',
     'followBrand',
@@ -147,63 +102,48 @@ function readSettings(value: unknown): WtSettings {
   return out;
 }
 
-function readSpace(value: unknown, fallback: WtSpace): WtSpace {
-  if (!isRecord(value) || !Array.isArray(value.windows)) return fallback;
-  const seen = new Set<string>();
-  const windows: WtWindowState[] = [];
-  for (const raw of value.windows) {
-    if (!isRecord(raw) || typeof raw.id !== 'string') continue;
-    if (!windowDef(raw.id) || seen.has(raw.id)) continue;
-    seen.add(raw.id);
-    const geo = isRecord(raw.geo) ? raw.geo : {};
-    windows.push({
-      id: raw.id,
-      closed: raw.closed === true,
-      minimized: raw.minimized === true,
-      geo: { wide: readFraction(geo.wide), compact: readFraction(geo.compact) },
-      snap: raw.snap === 'left' || raw.snap === 'right' ? raw.snap : null,
-    });
-  }
-  if (windows.length === 0) return fallback;
-  const active =
-    typeof value.active === 'string' && seen.has(value.active)
-      ? value.active
-      : windows[0]!.id;
+/** The split that may stand beside `active`: another tab, not a second live one. */
+export function validSplit(
+  active: string,
+  split: string | null | undefined
+): string | null {
+  if (!split || split === active) return null;
+  return isLive(active) && isLive(split) ? null : split;
+}
+
+/** A v1 save's choices: the seen mark, settings, wallpaper, front window. */
+function migrateV1(data: Record<string, unknown>): WtState {
+  const fresh = defaultState();
+  const spaces = Array.isArray(data.spaces) ? data.spaces.filter(isRecord) : [];
+  const index =
+    typeof data.spaceIndex === 'number' && Number.isInteger(data.spaceIndex)
+      ? data.spaceIndex
+      : 0;
+  const front = spaces[index] ?? spaces[0];
   return {
-    id: fallback.id,
-    wallpaper:
-      typeof value.wallpaper === 'string' && value.wallpaper in WALLPAPERS
-        ? (value.wallpaper as WtWallpaperId)
-        : fallback.wallpaper,
-    active,
-    mode: MODES.includes(value.mode as WtMode)
-      ? (value.mode as WtMode)
-      : fallback.mode,
-    view: 'normal',
-    desktop: false,
-    windows,
+    ...fresh,
+    introSeen: data.introSeen === true,
+    settings: readSettings(data.settings),
+    wallpaper: readWallpaper(spaces[0]?.wallpaper) ?? fresh.wallpaper,
+    active: readTabId(front?.active) ?? fresh.active,
   };
 }
 
 /** A saved state made safe: unknown fields dropped, the rest bounded. */
 export function validateState(data: unknown): WtState {
   const fresh = defaultState();
-  if (!isRecord(data) || data.schema !== SCHEMA) return fresh;
-  const spaces = Array.isArray(data.spaces) ? data.spaces : [];
+  if (!isRecord(data)) return fresh;
+  if (data.schema === SCHEMA_V1) return migrateV1(data);
+  if (data.schema !== SCHEMA) return fresh;
+  const active = readTabId(data.active) ?? fresh.active;
   return {
     schema: SCHEMA,
     introSeen: data.introSeen === true,
     settings: readSettings(data.settings),
-    spaceIndex:
-      typeof data.spaceIndex === 'number' && Number.isInteger(data.spaceIndex)
-        ? clamp(data.spaceIndex, 0, SPACE_IDS.length - 1)
-        : 0,
-    spaces: fresh.spaces.map((space) =>
-      readSpace(
-        spaces.find((entry) => isRecord(entry) && entry.id === space.id),
-        space
-      )
-    ),
+    wallpaper: readWallpaper(data.wallpaper) ?? fresh.wallpaper,
+    active,
+    split: validSplit(active, readTabId(data.split)),
+    railCollapsed: data.railCollapsed === true,
   };
 }
 
