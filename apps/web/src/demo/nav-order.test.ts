@@ -18,8 +18,8 @@ describe('sidebar demo flags', () => {
 describe('DEMO_NAV_ORDER', () => {
   it('lists every product of the sidebar catalog once', () => {
     const products = SIDEBAR_NEXT_NAV_ITEMS.map((item) => item.id).filter(
-      // Demo-only entries (studio, OpenUI) are not products.
-      (id) => id !== 'branding-studio' && id !== 'openui-preview'
+      // The demo-only Branding Studio is not a product.
+      (id) => id !== 'branding-studio'
     );
     expect(new Set(DEMO_NAV_ORDER).size).toBe(DEMO_NAV_ORDER.length);
     expect([...DEMO_NAV_ORDER].sort()).toEqual([...products].sort());

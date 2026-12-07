@@ -8,7 +8,6 @@ import {
   bookingSimulatorRoute,
 } from '@app/demo/booking/simulator/route';
 import { DEMO_MODE } from '@app/demo/mode';
-import { openUIPreviewRoute, OpenUIPreviewRouteView } from '@app/demo/openui/route';
 import {
   BrandingStudioRouteView,
   brandingStudioRoute,
@@ -55,8 +54,8 @@ import { paneRoute } from './app-route';
 import { BasePathComponent } from './BasePath';
 import {
   ActivityRouteView,
-  AgentScreenRouteView,
   AgentDashboardRouteView,
+  AgentScreenRouteView,
   AgentsRouteView,
   BookingLinksRouteView,
   CalendarRouteView,
@@ -68,9 +67,9 @@ import {
   ChannelDetailRouteView,
   ChannelsRouteView,
   CompaniesRouteView,
-  DashboardRouteView,
   ContractSigningRoutePage,
   ContractsRouteView,
+  DashboardRouteView,
   DriveCallRouteView,
   DriveDetailView,
   DriveRouteView,
@@ -120,8 +119,8 @@ import {
   activityRoute,
   agentChatsRoute,
   agentConnectRoute,
-  agentScreenRoute,
   agentDashboardRoute,
+  agentScreenRoute,
   agentSetupDoneRoute,
   agentSetupRoute,
   agentSignupRoute,
@@ -577,9 +576,6 @@ export function appRouteElements(): JSX.Element {
             definition={brandingStudioRoute}
             component={BrandingStudioRouteView}
           />
-        )}
-        {DEMO_MODE && (
-          <Route definition={openUIPreviewRoute} component={OpenUIPreviewRouteView} />
         )}
         {/* Demo builds only: the booking page simulator (src/demo/booking). */}
         {DEMO_MODE && (

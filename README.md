@@ -23,9 +23,9 @@ Die normale Adresse zeigt den Macro-Webclient wie Macro main (Original-Marke, ke
 | kaputt | 4 |
 | fehlt | 3 |
 
-**[Vollständige Liste mit allen 287 Funktionen →](docs/demo/STATUS.md)**
+**[Vollständige Liste mit allen 286 Funktionen →](docs/demo/STATUS.md)**
 
-Bekannte Lücken: OpenUI-Vorschau (Pakete fehlen), E-Mail-Versand und Verträge per Mail (nur lokal), englische Restexte in einzelnen Ansichten.
+Bekannte Lücken: E-Mail-Versand und Verträge per Mail (nur lokal), englische Restexte in einzelnen Ansichten.
 
 ## Links mit fertiger Einstellung
 

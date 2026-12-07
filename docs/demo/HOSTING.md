@@ -192,19 +192,6 @@ Das ist **auf GitHub-Runnern nicht erprobt** und beim ersten Lauf schwer:
 - Der Vite-Build braucht etwa 8 GB Arbeitsspeicher und dauert mit fertigen WASM-Paketen lokal rund 70 Sekunden. Standard-Runner für private Repositories haben 7 GB; dafür gibt es
   die Eingabe `runner` (größerer Runner).
 - `bun install` braucht Zugriff auf alle Pakete aus `bun.lock`.
-- `bun install --frozen-lockfile` installiert dort auch die Pakete `@openuidev/*`, die der Build für die
-  OpenUI-Vorschau braucht, und genau eine Version von `@tanstack/react-table` (8.21.3, so im Lockfile). Der Schritt
-  „Check the installed packages“ (`scripts/demo-pages/preflight.mjs`) bricht ab, bevor die lange WASM-Kompilierung
-  beginnt, wenn ein `@openuidev/*`-Paket fehlt, eine seiner Abhängigkeiten (`@radix-ui/*`, `zustand`, …) fehlt, es nur
-  ein lokaler Platzhalter ist oder die Tabellenbibliothek doppelt vorliegt.
-- **Lokal ohne diese Pakete** (Sandbox ohne Zugriff auf die Registry): Ein Build bricht in Rolldown ab. Dann die
-  Pakete aus dem Lockfile installieren, oder mit einer Wegwerf-Vite-Konfiguration **außerhalb des Repositorys** bauen,
-  die `@openuidev/react-ui` auf eine leere Attrappe abbildet (die OpenUI-Vorschau ist dann leer, sonst nichts). Eine
-  solche Attrappe wird nie eingecheckt und nie veröffentlicht; `preflight.mjs` lehnt sie ab. Die Pakete mit `npm`
-  nachzuladen ist keine Lösung: `@openuidev/react-ui` zieht dann eine zweite Version der Tabellenbibliothek herein.
-  Mit echten Paketen geht es auch ohne `bun install`: `@openuidev/*` samt `@radix-ui/*`, `zustand` und Co. in `node_modules`
-  kopieren und `@tanstack/react-table` mit eigenem `node_modules/@tanstack/table-core` 8.21.3 versehen (so steht es im
-  Lockfile unter `@tanstack/react-table/@tanstack/table-core`); `preflight.mjs` sagt, was noch fehlt.
 - Der Workflow ist von Hand geschrieben. Die Prüfung `cargo x workflows` des Upstream-Projekts meldet jede
   Workflow-Datei, die nicht aus dem Generator stammt; das gilt schon für `self-host-images.yml` und nun auch für
   diese Datei. Wer diese Prüfung im eigenen CI laufen lässt, muss den Workflow dort als Modul nachtragen.

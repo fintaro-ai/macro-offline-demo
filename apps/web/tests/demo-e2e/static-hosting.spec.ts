@@ -73,7 +73,6 @@ const ROUTES = [
   '/settings/billing',
   '/branding-studio',
   '/branding-studio/logo',
-  '/openui-preview',
 ];
 
 type Step = {

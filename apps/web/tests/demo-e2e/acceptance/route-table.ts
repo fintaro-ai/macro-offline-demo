@@ -21,7 +21,6 @@ const WEB_ROOT = resolve(import.meta.dir, '../../..');
 const DEFINITION_FILES = [
   'src/routes/routes.ts',
   'src/demo/studio/route.ts',
-  'src/demo/openui/route.ts',
   'src/demo/booking/connections/sign-in-route.ts',
   'src/demo/booking/simulator/route.ts',
 ].filter((file) => existsSync(join(WEB_ROOT, file)));

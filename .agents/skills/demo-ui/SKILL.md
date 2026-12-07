@@ -60,7 +60,7 @@ If it is an app defect, record it under Known gaps; do not cover it with custom 
 - Without `?demo-tools` show none of: Demo button or island, phone More "Demo"
   row, start dialog, guide, live-event toasts, About this demo, Customize demo /
   demo settings, WebMCP panel or tools, local-AI panel, live agent, Branding
-  Studio entry or route, booking simulator, OpenUI preview, demo help-menu items.
+  Studio entry or route, booking simulator, demo help-menu items.
 - Gate demo-owned UI on `DEMO_MODE && DEMO_TOOLS` (`apps/web/src/demo/tools.ts`),
   never on `DEMO_MODE` alone. Gate what only makes the offline app work on `DEMO_MODE`.
 - Look for debug-looking artefacts on the plain URL (an "OFFLINE" chip in a
@@ -73,8 +73,7 @@ If it is an app defect, record it under Known gaps; do not cover it with custom 
   check (`src/demo/agent/e2e/gate.ts`) asserts that a plain page (with
   `?demo-shell`, without `?demo-tools`) has no Demo button, controls, start dialog,
   phone More "Demo" row, agent, or demo help-menu items.
-- Gate routes too: `#/branding-studio`, `#/booking-simulator`, `#/openui-preview`
-  are registered for every demo build (`componentRegistry.tsx`,
+- Gate routes too: `#/branding-studio` and `#/booking-simulator` are registered for every demo build (`componentRegistry.tsx`,
   `app-router-view.tsx`). Only `#/demo-sign-in` (part of the real Settings >
   Calendar connect flow) stays ungated. Gate the studio's "open" button in the
   demo controls too, not only the sidebar entry: the `demo-studio` part is shown
@@ -336,8 +335,8 @@ If it is an app defect, record it under Known gaps; do not cover it with custom 
 - Never run tsc yourself, and do not wrap it again yourself (a self-written
   wrapper deadlocked: the wrapper already takes the browser lock and restarts
   3071). Write paths to `$S/integ/tsc-request.txt`, read `$S/integ-tsc.txt`. The
-  wrapper returns 75 while tsc is paused; "exit 137" means killed. Baseline: 13
-  errors in `src/features/openui/runtime`; any other error in your files is yours.
+  wrapper returns 75 while tsc is paused; "exit 137" means killed. The baseline has
+  unrelated errors; any error in your files is yours.
 - Production demo build: one at a time, under the memory gate (about 1.5 min,
   385 MB with source maps): from `apps/web`, `bunx vite build -c vite.config.ts
   --mode demo`, served from a folder whose `app/` is the build, at

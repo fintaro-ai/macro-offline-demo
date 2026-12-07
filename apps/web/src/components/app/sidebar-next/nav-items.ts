@@ -1,11 +1,8 @@
 import { EXTERNAL_VIEW_PATH, LIST_VIEW_PATHS } from '@app/constants/list-views';
 import { DEMO_MODE } from '@app/demo/mode';
 import { demoNavShown } from '@app/demo/settings/access';
-import { DEMO_TOOLS } from '@app/demo/tools';
-import { OPENUI_PREVIEW_ID } from '@app/demo/openui/route';
-import CodeIcon from '@icon/system/regular/code.svg';
-import CodeFillIcon from '@phosphor-fill/code-fill.svg';
 import { BRANDING_STUDIO_NAV_ITEM } from '@app/demo/studio/nav';
+import { DEMO_TOOLS } from '@app/demo/tools';
 import { calendarPath } from '@app/features/calendar-view/calendar-url';
 import { externalViewLabel } from '@app/features/external-view/view-label';
 import { t } from '@app/lib/i18n';
@@ -88,18 +85,7 @@ export const SIDEBAR_NEXT_NAV_ITEMS = [
     hotkeyToken: TOKENS.sidebar.goTo.home,
   },
   // Demo builds only: the Branding Studio (src/demo/studio).
-  ...(DEMO_MODE && DEMO_TOOLS
-    ? [
-        BRANDING_STUDIO_NAV_ITEM,
-        {
-          id: OPENUI_PREVIEW_ID,
-          label: 'OpenUI',
-          href: '/' + OPENUI_PREVIEW_ID,
-          icon: CodeIcon,
-          iconActive: CodeFillIcon,
-        },
-      ]
-    : []),
+  ...(DEMO_MODE && DEMO_TOOLS ? [BRANDING_STUDIO_NAV_ITEM] : []),
   {
     id: 'for-you',
     get label() {

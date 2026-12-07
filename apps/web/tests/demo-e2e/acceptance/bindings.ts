@@ -672,7 +672,6 @@ const BINDERS: Record<string, Binder> = {
       )
     ),
   ],
-  openUIPreviewRoute: () => [page('/openui-preview', 'view')],
   bookingSimulatorRoute: () => [
     page('/booking-simulator', 'view', [
       'Buchungsseiten-Simulator',

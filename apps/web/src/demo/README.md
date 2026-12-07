@@ -53,29 +53,6 @@ Double-click `Macro-Offline.html` to use the full client with the synthetic
 demo workspace. The adjacent `.report.json` records the bundled entry,
 module, worker and asset counts.
 
-### OpenUI preview
-
-In a demo build, open **OpenUI** in the sidebar or visit `#/openui-preview`.
-The official OpenUI renderer uses Macro's `macro-openui-v1` catalog, validation
-and lifecycle controller. The Alpenblick project overview, editable note and review
-button use only in-memory state. Reopening the preview starts with the seeded
-data. The normal demo route uses the selected demo language.
-
-Run `bun run demo:openui:file` from `apps/web` to produce
-`dist-openui/openui-preview.html`. Double-click the file for the same preview
-in German; `?demo-locale=en` selects English. The HTML embeds its JavaScript and
-CSS and applies a policy that forbids all network connections. This build covers
-the OpenUI preview. For the full client, use the production build and packaging command above.
-
-The Workshop chat opens KO-PILOT-01, a labeled synthetic conversation from Kira
-CoWork (source document 01a22935-dd25-7575-984c-55a24a470446). Its prepared
-proposal is a fixture. Save it explicitly to store the OpenUI definition,
-document ID and version 1 in this browser for the current demo language.
-Open it again from Saved artifacts. In the downloaded file the artifact also
-has a local hash link for reload and a second tab. Use the same browser profile
-and the same file path. Browser storage restrictions are reported on screen.
-The separate Alpenblick form remains transient and resets on reload.
-
 ### URL parameters (read before the hash, removed once applied)
 
 | Parameter | Effect |
@@ -1178,7 +1155,7 @@ steps under `pageCrashes`.
 | `src/demo/install.ts` | Simulator frames apply their own color scheme and time zone (`booking/frame-env.ts`). The brand boots as Original Macro unless a kit was picked in the Branding Studio (`studio/engine/boot.ts`). WebMCP registers only with `?demo-tools`. |
 | `src/components/app/sidebar-next/nav-items.ts` | The Branding Studio's rail entry after Home (`studio/nav.ts`). |
 | `src/components/app/sidebar-next/single-sidebar-pins.ts` | With `?demo-tools` the Branding Studio follows Home in the single sidebar (`enable-single-sidebar`). With the flag `demo-all-products-nav` (on in every demo, `flags.ts`) it pins every product, grouped in `DEMO_NAV_ORDER` (`nav-order.ts`): Home first, then communication (Notifications, Mail, Channels, Calls, Messengers), planning (Calendar, Scheduling, Tasks), work (Drive, Agents), customers (Customers, Contracts) and the rest (For you, Passwords, Activity, Reviews); unavailable or hidden ones are skipped. Flag off: Macro's four pins. Saved pins win. |
-| `src/components/app/sidebar-next/use-sidebar-prefs.ts` | With `demo-all-products-nav` the collapsed rail hides nothing and uses the same order (`defaultSidebarPrefs`), the studio and OpenUI right after Home (ids from the import-free `studio/ui/route-path.ts` and `openui/ids.ts`). Overflow still goes to More; saved prefs win. |
+| `src/components/app/sidebar-next/use-sidebar-prefs.ts` | With `demo-all-products-nav` the collapsed rail hides nothing and uses the same order (`defaultSidebarPrefs`), the studio right after Home (id from the import-free `studio/ui/route-path.ts`). Overflow still goes to More; saved prefs win. |
 | `src/components/app/mobile/mobile-dock-order.ts` | With `demo-all-products-nav` the phone dock's default order follows `DEMO_NAV_ORDER` (`inDemoNavOrder`); a saved order wins. |
 | `src/components/app/sidebar-next/favorites-section.tsx` | With `demo-all-products-nav` the single sidebar lists every favorite instead of the first 8 (`FAVORITES_LIMIT`), so the seeded one-per-kind list shows whole. |
 | `src/components/app/sidebar-next/single-sidebar.tsx` | With `demo-all-products-nav` pins, Favorites and Recents share one scroll region, so 17 pins never push the footer off a short window. Flag off: the wrapper is `display: contents` and only the sections scroll, as in Macro. |
@@ -1240,8 +1217,8 @@ provider. The usual option to hide demo parts still applies.
   on the entry before it (app redirects such as `#/component/documents` do
   the same); a hidden route reached twice in a row can need a second click.
 
-- Plain demo versus macro main: the demo-only routes `#/branding-studio`,
-  `#/booking-simulator` and `#/openui-preview` still open when typed without
+- Plain demo versus macro main: the demo-only routes `#/branding-studio` and
+  `#/booking-simulator` still open when typed without
   `?demo-tools` (no entry point leads there; suites open them directly).
   Feature flags follow the demo's name rule (`flags.ts`: every `enable-*` on),
   not production's PostHog values, so flagged features can show that

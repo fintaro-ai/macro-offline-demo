@@ -114,7 +114,6 @@ Die Bilder zeigen den deutschsprachigen synthetischen Arbeitsbereich. Die vier C
 | Agenten | [Agentenbereich mit Übersicht der gespeicherten Sitzungen](screenshots/bereiche/agenten.png) |
 | Dokumenteditor · frühere Funktionsbelege | [Quelldatei wieder geöffnet](screenshots/offline-document-reopened-file.png) · `7688c612`. [Statischer Webstart](screenshots/offline-document-reopened-static.png) · `1c9cd6ed`. Beide Bilder enthalten den damaligen Benachrichtigungshinweis. |
 | SQL-Editor · früherer Funktionsbeleg | [SQL-Abfrage mit Ergebnisdaten](screenshots/offline-sql-editor.png) · `37c4e939`. Das Bild zeigt die eigenständige Editor-Prüfansicht. |
-| Kira-Werkstatt · früherer Funktionsbeleg | [Gespeichertes Artefakt](screenshots/kira-workshop-artifact.png) · `bb5b4a59`. [Prüfprotokoll](screenshots/kira-workshop-artifact.json) mit Artefakt-ID und Version. |
 
 ## Neue Funktionen aus offenen Upstream-PRs (Auswahl)
 

@@ -7,8 +7,8 @@ Stand: Inventur vom 4. Dezember 2026, Branch `integration/demo-next`. Die Invent
 | geht | 156 |
 | teilweise | 64 |
 | in Arbeit | 14 |
-| ungeprüft | 49 |
-| kaputt | 4 |
+| ungeprüft | 47 |
+| kaputt | 2 |
 | fehlt | 3 |
 
 Bedeutung: **geht** = im Browser geprüft; **teilweise** = geht mit Lücken (Spalte Lücke); **in Arbeit** = ein Agent baut gerade daran; **ungeprüft** = vorhanden, aber nicht im Browser abgenommen; **kaputt** = bekannter Fehler; **fehlt** = noch nicht gebaut.
@@ -17,9 +17,9 @@ Wo es in der Oberfläche liegt:
 
 | Erreichbar | Anzahl |
 |---|---|
-| sichtbar (Standard) | 137 |
-| nur mit ?demo-tools | 126 |
-| nicht erreichbar | 11 |
+| sichtbar (Standard) | 136 |
+| nur mit ?demo-tools | 124 |
+| nicht erreichbar | 10 |
 | nur per URL-Parameter | 8 |
 | nur Agent/WebMCP | 7 |
 | unklar | 1 |
@@ -244,7 +244,7 @@ Wo es in der Oberfläche liegt:
 | Plattform & Qualität / Packaging | Eine einzelne HTML-Datei per Doppelklick (file://, ohne Server und Internet) | sichtbar (Standard) | Macro-Offline.html doppelklicken | Desktop DE, Handy (älterer Branch) | 307 MB groß; nur auf dem älteren Pages-Branch gepackt und geöffnet, auf integration/demo-next nicht erneut gebaut. |
 | Plattform & Qualität / Qualität | Bekannte Konsolenfehler | nicht erreichbar | Browser-Konsole | Desktop DE | Bekannt: 'update listeners endlessly enqueueing' ab 101 Zeichen im Diskussions-Editor, TypeError 'rowId' in der Datenbank-Ansicht; GET /auth/user/hotkey-profiles und /dss/external-chats bleiben ohne eigenen Handler. |
 | Plattform & Qualität / Qualität | Keine Seitenfehler (page errors) bei den geprüften Abläufen | sichtbar (Standard) | automatisch | Desktop DE / Handy EN / Handy DE | Im Commit-Stand ruft availability-month-picker.tsx:71 'format' ohne Import auf; das Wählen eines Datums dort würde einen Fehler werfen (Arbeit scheduling-de läuft noch). |
-| Plattform & Qualität / Qualität | Typprüfung (tsc) | nicht erreichbar | Entwickler: Typecheck | untested | Letzter Lauf 14:25: 15 Fehler (13 in openui/runtime wegen fehlender @openuidev-Pakete und React 18/19, plus 2 neue in scheduling: availability-month-picker, booking-value-slider). |
+| Plattform & Qualität / Qualität | Typprüfung (tsc) | nicht erreichbar | Entwickler: Typecheck | untested | Lauf vom 7.12. nach dem Entfernen von OpenUI: 17 Fehler, alle in Demo-Dateien, an denen andere Arbeiten noch laufen (ui/panel.tsx, ui/shell.tsx, agents/screen*.ts, artifacts.test.ts); die 13 OpenUI-Fehler sind weg. |
 | Plattform & Qualität / Qualität | Unit-Tests der Demo (vitest Projekt demo) | nicht erreichbar | Entwickler: bunx vitest run --project demo src/demo | untested | 170/171: webmcp/read-tools.test schlägt fehl ('Angebot'), tools-step.test 2 von 5 rot; Ursache nicht untersucht. |
 | Termine & Buchung / Buchungsseite (Gast) | Datum und Uhrzeit wählen, mit eigener Zeitzone | sichtbar (Standard) | Buchungsseite > Terminart wählen | Desktop DE / Desktop EN / Handy DE | Im Standard-Picker steht auf Deutsch noch '30 minutes' und die Woche beginnt am Sonntag (S M D M D F S). |
 | Termine & Buchung / Kalender-Synchronisierung | Kalender trennen und wieder verbinden | sichtbar (Standard) | Einstellungen > Kalender > Trennen / Kalender verbinden | Desktop DE / Desktop EN / Handy DE / Handy EN | Auf dem Handy landet man nach dem Wiederverbinden unter dem Einstellungsblatt statt in Einstellungen > Kalender. |
@@ -273,7 +273,7 @@ Wo es in der Oberfläche liegt:
 | Termine & Buchung / Kalender-Synchronisierung | Einstellungen > Kalender auf Deutsch | sichtbar (Standard) | Einstellungen > Kalender | untested | Im Code übersetzt, aber noch kein deutscher Screenshot danach; der letzte Screenshot zeigt noch 'Disconnect', 'Busy', 'Primary' auf Englisch. |
 | Termine & Buchung / Terminplanung Deutsch | Terminplanung (Gastgeber- und Gastseiten) komplett auf Deutsch | sichtbar (Standard) | ?demo-locale=de oder deutsche Demo-Welt | Desktop DE / Desktop EN / Handy DE | Agent scheduling-de läuft noch: Handy EN und alle Simulator-Läufe stehen aus; Rest siehe '30 minutes'/Sonntag-Start im Gast-Picker und Datumsauswahl-Knöpfe ('Go to next month'). |
 
-## ungeprüft (49)
+## ungeprüft (47)
 
 | Bereich | Funktion | Erreichbar | Weg | Geprüft auf | Lücke |
 |---|---|---|---|---|---|
@@ -310,7 +310,6 @@ Wo es in der Oberfläche liegt:
 | KI & Agent / KI & Live-Agent | Lokale KI über WebGPU (Qwen im Browser, Abschnitt „Lokale KI (WebGPU)“) | sichtbar (Standard) | Demo-Schaltfläche unten links > Lokale KI (WebGPU) > Modellordner wählen / Ordner hochladen > Schalter | untested | Echte Textausgabe nie geprüft (keine GPU auf der Maschine); nur ein Dummy-Modellordner wurde ausgeliefert; Modell ~0,9 GB muss vorher geholt werden. |
 | KI & Agent / KI & Live-Agent | Lokales Modell im Modell-Picker („Qwen 2.5 1.5B · lokal (WebGPU)“) | sichtbar (Standard) | KI-Chat > Modellauswahl (nur wenn das lokale Modell geladen ist) | untested | Ohne geladenes Modell nicht zu sehen; nie geprüft. |
 | KI & Agent / KI & Live-Agent | Mikrofon im Home-Composer der App (Diktat) | sichtbar (Standard) | Start > Eingabefeld > Mikrofon-Symbol | untested | Kein Demo-Handler für Diktat gefunden; ob es offline etwas tut, ist nicht belegt. |
-| KI & Agent / KI & Live-Agent | OpenUI als einzelne HTML-Datei (openui-preview.html) | nicht erreichbar | Nur per Build-Befehl bun run demo:openui:file | untested | Auf integ nicht gebaut oder geöffnet. |
 | KI & Agent / KI & Live-Agent | Optionales lokales Modell wählt den Agent-Befehl | nur mit ?demo-tools | Live-Agent > Anfrage, wenn die lokale KI geladen ist | untested | Nie mit echtem Modell geprüft. |
 | KI & Agent / KI & Live-Agent | Rückfall auf vorbereitete Antworten, wenn das lokale Modell fehlt oder ausfällt | sichtbar (Standard) | Lokale KI einschalten ohne fertiges Modell | untested | Nur Unit-Test, kein Browser-Beleg. |
 | KI & Agent / KI & Live-Agent | WebMCP-Aktionswerkzeuge (24, je Agent-Befehl einer; Cursor führt sie sichtbar aus) | nur mit ?demo-tools | Nur für KI-Agenten im Browser, Seite mit ?demo-tools | untested | WebMCP-e2e lief nur mit 9 Aktionswerkzeugen auf einem älteren Build; die 24 Werkzeuge auf integ sind nicht geprüft. |
@@ -319,7 +318,6 @@ Wo es in der Oberfläche liegt:
 | Plattform & Qualität / E2E | Buchungslinks und Buchungs-Simulator E2E | sichtbar (Standard) | Kalender > Buchungsseiten; Simulator nur mit ?demo-tools | untested | Letzte Zahlen (76/76) stammen vom älteren Branch; auf integration/demo-next nach den scheduling-de-Änderungen nicht belegt. |
 | Plattform & Qualität / E2E | WebMCP-Werkzeuge E2E | nur Agent/WebMCP | Browser-Agent über document.modelContext (Aktionswerkzeuge nur mit ?demo-tools) | untested | 26/26 und 28/28 nur auf älterem Branch; auf Integration fällt read-tools.test durch. |
 | Plattform & Qualität / Hosting | Fertigen Build über ein Release veröffentlichen (prebuilt_release) | nicht erreichbar | GitHub > Actions > Demo Pages > Run workflow, Eingabe prebuilt_release | untested | Kein Lauf und kein Release-Anhang macro-demo-dist.tar.gz belegt. |
-| Plattform & Qualität / Packaging | OpenUI-Vorschau als eigene HTML-Datei | sichtbar (Standard) | dist-openui/openui-preview.html doppelklicken (bzw. Sidebar > OpenUI / #/openui-preview) | untested | demo:openui:file wurde auf dem Integrationsstand nicht ausgeführt; @openuidev-Pakete sind lokal nicht installiert. |
 | Plattform & Qualität / Performance | Erster Seitenaufruf (Ladegröße) | sichtbar (Standard) | Demo-Link öffnen | untested | Nur geschätzt (ca. 15 MB beim ersten Besuch); keine gemessene Ladezeit. |
 | Termine & Buchung / Terminplanung | Verbesserte Gäste-Buchungsseite (erster freier Tag, Vormittag/Nachmittag, 12/24h, „Nächster freier Tag“, Kalender-Datei .ics, „Details kopieren“) | nur mit ?demo-tools | mit ?demo-tools: Buchungsseite eines Links öffnen | untested | Hängt am Flag enable-booking-quick-wins, das nur mit ?demo-tools an ist. Belegt nur durch Komponenten-Unit-Tests, nicht im Browser. Die Profilseite („Find a time to connect“) bleibt englisch. |
 | Termine & Buchung / Terminplanung (Gastgeber) | Ausnahmen für einzelne Tage anlegen (abweichende Zeiten / frei) | sichtbar (Standard) | Terminplanung > Verfügbarkeit > Zeitplan > Ausnahme (Ausnahme-Dialog) | untested | Kein Test und kein Screenshot klickt den Ausnahme-Dialog; nur die Berechnung (availability.ts) ist abgedeckt. |
@@ -327,13 +325,11 @@ Wo es in der Oberfläche liegt:
 | Verträge / Verträge | Erinnern, Dokument ersetzen, Pakete zusammenführen | unklar | Paket-Aktionen (Lage im UI nicht geprüft) | untested | Nur das Demo-Backend ist per Unit-Test abgedeckt, kein Klick im UI belegt. |
 | Verträge / Verträge | Offline unterschriebenes Paket (Chip 'OFFLINE') | sichtbar (Standard) | Verträge > Alle Pakete > Zeile 7 | Desktop DE | Zeile zeigt 'Unterschrieben' mit Chip 'OFFLINE' aber '0 von 2' Unterzeichnende; offen, ob das so gewollt ist. |
 
-## kaputt (4)
+## kaputt (2)
 
 | Bereich | Funktion | Erreichbar | Weg | Geprüft auf | Lücke |
 |---|---|---|---|---|---|
 | App / Kontakte/CRM | E-Mail aus Kunden-Aktivität oder Firmen-E-Mails öffnen (Handy) | sichtbar (Standard) | Kunden > Firma > E-Mails > Mail antippen | Handy DE / Handy EN | Seitenfehler „RangeError: Maximum call stack size exceeded“ auf dem Handy; auf dem Desktop geht es. |
-| KI & Agent / KI & Live-Agent | OpenUI-Vorschau (generative UI: Projektübersicht, Werkstattchat, gespeicherte Artefakte) | nur mit ?demo-tools | Leiste > OpenUI (nur mit ?demo-tools), sonst nur per URL #/openui-preview | Desktop DE | Auf dieser Maschine fehlen die @openuidev-Pakete: Vorschau zeigt „Vorschau nicht verfügbar“; mit echter Installation (CI) ungeprüft. |
-| KI & Agent / OpenUI | OpenUI-Vorschau (Projektübersicht, Werkstattchat, gespeicherte Artefakte) | nur mit ?demo-tools | Seitenleiste > OpenUI (nur mit ?demo-tools) oder Adresse #/openui-preview | Desktop DE (älterer Lauf) | Ein früherer Lauf zeigte „Vorschau nicht verfügbar“. Im integ-Checkout fehlen die Pakete @openuidev/*, daher gibt es 13 Typfehler. Die Einzeldatei (demo:openui:file) wurde nicht gebaut. |
 | Plattform & Qualität / Qualität | Unit-Tests der App | nicht erreichbar | Entwickler: vitest | untested | 95 Tests in 15 Dateien rot (settings/Agents 52, soup-entity 12, AgentComposer 6, Billing 5 …) und 94 Suites laden hier nicht ('Denied ID' bei Icons); ob alt, ist nicht geklärt. |
 
 ## fehlt (3)

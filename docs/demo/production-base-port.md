@@ -13,7 +13,7 @@ Why: the showcase branch (`demo/offline-showcase`) sits on upstream main
 
 - `apps/web/src/demo/**` from `origin/demo/offline-showcase` (runtime, router,
   store, GraphQL executor, Soup engine, handlers and seeds for every domain,
-  Branding Studio, demo shell and guide, local AI), minus the OpenUI preview.
+  Branding Studio, demo shell and guide, local AI).
 - The DEMO_MODE-guarded app patches of `src/demo/README.md`, applied by 3-way
   patch onto the production files (all applied cleanly), plus `ViewTour`
   (tours open on request only), the help menu's "Tour this view" and the demo
@@ -51,8 +51,6 @@ Why: the showcase branch (`demo/offline-showcase`) sits on upstream main
 - Standalone offline HTML packaging: `scripts/offline-html/pack.cjs`, `boot.js`,
   `docs/demo/offline-document-file-acceptance.json`, the file-origin return
   URL handling, the `vite build --base ./` flow.
-- OpenUI preview and Kira workshop artifacts: `apps/web/src/demo/openui/**`
-  (needs `features/openui`, not in production).
 - Synthetic mail changes in the app (`features/email-*`, prepared bodies) and
   the localized Home (`features/home/home-view.tsx`, `login-card` copy beyond
   the brand mark). The mail handlers are in `src/demo/handlers/email`.
@@ -60,7 +58,7 @@ Why: the showcase branch (`demo/offline-showcase`) sits on upstream main
   `src/demo` (theme labels, destructive action contrast, mobile top fade).
 - `agent-fold` metadata defaults (needs a fold wasm older than production's).
 - The single-sidebar pins patch (the single sidebar is not in production).
-- Dependency additions (`react`, `@openuidev/*`) and the lexical patch.
+- The lexical patch.
 - Screenshots in `docs/demo/screenshots` (they show the newer UI).
 
 ## Known gaps

@@ -4,8 +4,8 @@ Tests of the offline demo (`src/demo`, see its `README.md`) in a real browser.
 They are Bun scripts on Playwright and the helpers of
 `src/demo/scripts/smoke.ts`; they need a running demo, a dev server or a
 production demo build served from a folder. A build is what visitors get, but
-it needs every package of the app installed (the OpenUI runtime among them);
-where one is missing the dev server does. In a git worktree whose
+it needs every package of the app installed; where one is missing the dev
+server does. In a git worktree whose
 `node_modules` is linked to another checkout the dev server answers 403 for
 the font files, which every page logs as a console error; start it with the
 worktree config instead:
@@ -140,7 +140,7 @@ for the pages, `--crawl-limit=12` for the crawl:
 
 | Run | Result |
 | --- | --- |
-| Desktop, German: pages | 183 pages, 181 pass. Open: `/openui-preview` (the page imports `@openuidev/react-lang`, which this install lacks, so the dev server answers 500 for it) and `/search`, where a hardcoded “Press” was missing from the English list (added). |
+| Desktop, German: pages | 183 pages, 181 pass. Open: `/openui-preview` (removed since, with the OpenUI preview) and `/search`, where a hardcoded “Press” was missing from the English list (added). |
 | Desktop, German: journeys | 11 of 11 after the sender-domain route was added. |
 | Desktop, German: crawl | Partial, 47 of 116 pages (25 minutes), 536 controls clicked. Four failed on unanswered routes; all four are answered now and a re-run of those three pages passes. |
 | Desktop, English: journeys, pages | Journeys 11 of 11; pages 181 of 183, open: `/openui-preview` and `/calendar/month` (see below). |
