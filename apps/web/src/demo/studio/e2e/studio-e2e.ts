@@ -701,9 +701,12 @@ async function runOnce(
   const page = await context.newPage();
   const run = new Run(page, locale, viewport, outDir);
   try {
+    // The studio's entry points show only with the demo's tools on.
+    const withTools = new URL(baseUrl);
+    withTools.searchParams.set('demo-tools', '');
     await page.goto(
       demoUrl(
-        { baseUrl, locale, start: 'signed-in', reset: true },
+        { baseUrl: withTools.href, locale, start: 'signed-in', reset: true },
         '/branding-studio'
       ),
       { waitUntil: 'domcontentloaded', timeout: 120_000 }
