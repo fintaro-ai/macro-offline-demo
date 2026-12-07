@@ -1089,6 +1089,30 @@ export default {
     consentExpired:
       'Diese Verbindungsanfrage ist abgelaufen. Starten Sie erneut unter Einstellungen → Integrationen.',
   },
+  demoFocus: {
+    title: 'Fokusmodus',
+    hint: 'Wie sich die Demo zeigt, in der Tour und bei der Nutzung. Gilt sofort.',
+    modeClassic: 'Klassisch',
+    modeClassicHint: 'Die Original-App, unverändert.',
+    modeReveal: 'Schritt für Schritt aufbauen',
+    modeRevealHint:
+      'Seitenleiste, Kopfzeilen und Dock erscheinen, sobald die Tour sie erreicht oder Sie in ihre Nähe klicken. Escape zeigt alles.',
+    modeFocus: 'Fokus',
+    modeFocusHint: 'Was nicht im Fokus ist, wird sanft unscharf und abgedunkelt.',
+    modeStage: 'Bühne',
+    modeStageHint:
+      'Der Bereich im Fokus bleibt, wo er ist; die anderen treten zurück.',
+    modeQuiet: 'Ruhig',
+    modeQuietHint:
+      'Seitenleiste, Kopfzeilen und Dock blenden nach einigen ruhigen Sekunden aus und kehren bei der nächsten Bewegung zurück.',
+    linkKeep: 'Wie beim Besucher eingestellt',
+    linkPresetKiraFocus: 'Kira · Onboarding (Fokus)',
+    linkPresetKiraFocusHint:
+      'Wie der helle Onboarding-Link, im Fokusmodus: Was der Agent gerade nicht bearbeitet, wird sanft unscharf.',
+    linkPresetKiraReveal: 'Kira · Onboarding (Aufbauen)',
+    linkPresetKiraRevealHint:
+      'Wie der helle Onboarding-Link, Schritt für Schritt aufgebaut: Seitenleiste, Kopfzeilen und Dock erscheinen, sobald der Agent sie erreicht.',
+  },
   demoSettings: {
     title: 'Demo anpassen',
     subtitle: 'Legen Sie fest, was diese Demo zeigt.',

@@ -44,6 +44,7 @@ import databaseAnswers from './en/database-answers';
 import databaseSyncs from './en/database-syncs';
 import dateGroups from './en/date-groups';
 import demo from './en/demo';
+import demoFocus from './en/demo-focus';
 import demoSettings from './en/demo-settings';
 import demoVariants from './en/demo-variants';
 import dialpad from './en/dialpad';
@@ -163,6 +164,7 @@ export default {
   databaseAnswers,
   demo,
   demoAgentCommands,
+  demoFocus,
   demoSettings,
   demoTelephony,
   demoVariants,

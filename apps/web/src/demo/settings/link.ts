@@ -11,6 +11,8 @@
  * - `?demo-tour[=<chapter>]`: the live agent plays the tour or one chapter
  *   (`agent/runtime/tour-link.ts`); it turns the demo tools on
  * - `?demo-tour-speed=slow|normal|fast`: the agent's speed, with a tour only
+ * - `?demo-focus=classic|reveal|focus|stage|quiet`: how the demo presents
+ *   itself, in the tour and while it is used (`focus/mode.ts`)
  * - `#/<route>`: the page the demo opens on
  *
  * All of them apply on load, with no click: the start dialog stays closed for
@@ -20,6 +22,7 @@
 
 import type { TranslationKey } from '@app/lib/i18n';
 import type { AgentSpeedId } from '../agent/runtime/speed';
+import { DEMO_FOCUS_PARAM, type DemoFocusMode } from '../focus/mode';
 import type { DemoStartFlow } from '../store/meta';
 import type { DemoThemeRequest } from '../studio/engine/theme-request';
 import { choiceLink, type DemoChoice, ORIGINAL_CHOICE } from './choice';
@@ -34,6 +37,8 @@ export type DemoLinkOptions = {
   tour?: string;
   /** How fast the agent plays `tour`; left out without a tour. */
   tourSpeed?: AgentSpeedId;
+  /** The focus mode; left out keeps the visitor's. */
+  focus?: DemoFocusMode;
   /** A hash route such as `/mail`. */
   route?: string;
 };
@@ -65,6 +70,7 @@ export function demoLink(
     );
     if (options.tourSpeed) parts.push(`demo-tour-speed=${options.tourSpeed}`);
   }
+  if (options.focus) parts.push(`${DEMO_FOCUS_PARAM}=${options.focus}`);
   const route = options.route?.replace(/^#?\/?/, '');
   return `${base}?${parts.join('&')}${route ? `#/${route}` : ''}`;
 }
@@ -105,6 +111,38 @@ export const DEMO_LINK_PRESETS: readonly DemoLinkPreset[] = [
       language: 'de',
       theme: 'light',
       tour: 'onboarding',
+    },
+  },
+  {
+    // The same onboarding, with what the agent is not working on softly
+    // blurred (`focus/`).
+    id: 'kira-onboarding-focus',
+    labelKey: 'demoFocus.linkPresetKiraFocus',
+    descriptionKey: 'demoFocus.linkPresetKiraFocusHint',
+    choice: ORIGINAL_CHOICE,
+    options: {
+      brand: 'kira',
+      start: 'onboarding',
+      language: 'de',
+      theme: 'light',
+      tour: 'onboarding',
+      focus: 'focus',
+    },
+  },
+  {
+    // The same onboarding, built step by step: the app's chrome appears as
+    // the agent reaches it (`focus/`).
+    id: 'kira-onboarding-reveal',
+    labelKey: 'demoFocus.linkPresetKiraReveal',
+    descriptionKey: 'demoFocus.linkPresetKiraRevealHint',
+    choice: ORIGINAL_CHOICE,
+    options: {
+      brand: 'kira',
+      start: 'onboarding',
+      language: 'de',
+      theme: 'light',
+      tour: 'onboarding',
+      focus: 'reveal',
     },
   },
 ];

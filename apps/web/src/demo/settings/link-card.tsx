@@ -1,9 +1,9 @@
 // "Link for the next visitor": the part of "Tailor the demo" that puts
 // everything a visitor should land in into one link: the parts (the choice
 // above), the brand, how the demo starts, the language, the colour mode, the
-// page and the live agent's tour or chapter and its speed, or one of the
-// ready-made links (`DEMO_LINK_PRESETS`). Built by `demoLink` (./link.ts);
-// the link starts all of it on load, with no click.
+// focus mode (`../focus/`), the page and the live agent's tour or chapter and
+// its speed, or one of the ready-made links (`DEMO_LINK_PRESETS`). Built by
+// `demoLink` (./link.ts); the link starts all of it on load, with no click.
 import { SettingsRow } from '@app/features/settings/primitives';
 import { interfaceLanguage, t } from '@app/lib/i18n';
 import { isLanguage, nativeLanguageName } from '@app/lib/i18n/languages';
@@ -21,6 +21,9 @@ import {
   Show,
 } from 'solid-js';
 import { AGENT_SPEED_STEPS, type AgentSpeedId } from '../agent/runtime/speed';
+import { FOCUS_MODE_LABELS } from '../focus/control';
+import { DEMO_FOCUS_MODES, isDemoFocusMode } from '../focus/mode';
+import { demoFocusMode } from '../focus/state';
 import type { DemoStartFlow } from '../store/meta';
 import { ORIGINAL_KIT_ID } from '../studio/engine/original';
 import { useBrandStudio } from '../studio/engine/store';
@@ -156,6 +159,10 @@ export function DemoLinkCard() {
   const [agent, setAgent] = createSignal(NO_AGENT);
   const [agentSpeed, setAgentSpeed] = createSignal<AgentSpeedId>('normal');
   const [theme, setTheme] = createSignal<ThemeId>(KEEP);
+  // The presenter's own focus mode goes into the link unless it is `classic`.
+  const [focus, setFocus] = createSignal<string>(
+    demoFocusMode() === 'classic' ? KEEP : demoFocusMode()
+  );
   const [presetId, setPresetId] = createSignal(OWN_CHOICE);
   const preset = () =>
     DEMO_LINK_PRESETS.find((entry) => entry.id === presetId());
@@ -188,6 +195,13 @@ export function DemoLinkCard() {
       label: t(THEME_LABELS[id]),
     }))
   );
+  const focusOptions = createMemo<Option[]>(() => [
+    { id: KEEP, label: t('demoFocus.linkKeep') },
+    ...DEMO_FOCUS_MODES.map((id) => ({
+      id,
+      label: t(FOCUS_MODE_LABELS[id].label),
+    })),
+  ]);
   const presetOptions = createMemo<Option[]>(() => [
     { id: OWN_CHOICE, label: t('demoSettings.linkPresetOwn') },
     ...DEMO_LINK_PRESETS.map((entry) => ({
@@ -204,7 +218,9 @@ export function DemoLinkCard() {
     if (ready) return presetLink(location.href, ready);
     const startId = start();
     const themeId = theme();
+    const focusId = focus();
     return demoLink(location.href, demoChoice(), {
+      focus: isDemoFocusMode(focusId) ? focusId : undefined,
       brand: withBrand() ? (branded() ? kit().id : 'macro') : undefined,
       start: isStartFlow(startId) ? startId : undefined,
       language: withLanguage() ? language() : undefined,
@@ -325,6 +341,15 @@ export function DemoLinkCard() {
                 options={themeOptions()}
                 value={theme()}
                 onChange={(id) => setTheme(id as ThemeId)}
+              />
+            </Row>
+            <Row label={t('demoFocus.title')}>
+              <OptionSelect
+                label={t('demoFocus.title')}
+                data="focus"
+                options={focusOptions()}
+                value={focus()}
+                onChange={setFocus}
               />
             </Row>
             <Row

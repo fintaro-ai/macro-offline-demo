@@ -66,6 +66,7 @@ module, worker and asset counts.
 | `?demo-brand=<kit>` | Opens the demo in that Branding Studio kit (`kira`, `fintaro-workspace`, `macro` for Original Macro; `studio/engine/brand-request.ts`). A branded demo (this link, or a kit picked in the studio) opens in German and in light mode unless the visitor chose a language or a mode (`studio/engine/brand-defaults.ts`): a branded boot without `?demo-locale`, for a visitor without a chosen language outside the German world, boots as if the link carried `?demo-locale=de`; with no stored theme mode it stores `light`, and gives the system's mode back once the app is Original Macro again and the mode is still that `light`. Picking a branded kit switches the mode at once; the language it only offers, once per page, in a toast (`studio/engine/kit-language.ts`), since a reload would end a live agent run or the booking simulator's kit swap: **Switch to German** saves the studio and reloads into the German world, **Keep language** records the current language as chosen, and without an answer the next boot opens in German. Original Macro keeps macro main's defaults. |
 | `?demo-theme=light\|dark\|system` | Opens the demo in that colour mode (`studio/engine/theme-request.ts`; also `hell`, `dunkel`, `auto`): written to the app's theme setting (`macro-theme-mode`, Settings > Appearance), which also picks the applied kit's light or dark theme. Read after the boot wipe, before the branded light default, and counts as the visitor's choice: a branded boot keeps it and an Original Macro boot does not give it back. |
 | `?demo-tour[=<chapter>]` | The live agent plays the whole tour, or one chapter (`agent/runtime/tour-link.ts`), as soon as the demo has loaded, with no click; it turns `?demo-tools` on. The note it leaves the agent lasts five minutes (a reload's one minute), so a cold first load still starts it. `?demo-tour-speed=slow\|normal\|fast` sets its speed. |
+| `?demo-focus=classic\|reveal\|focus\|stage\|quiet` | How the demo presents itself, in the tour and while it is used ([Focus modes](#focus-modes-focus); also `aufbauen`, `fokus`, `bühne`, `ruhig`, `klassisch`). Stored for this viewer (`macro-demo:focus-mode`), read after the boot wipe so a reset link can carry it; an unknown value changes nothing. Works without `?demo-tools`. |
 | `?demo-fast` | No simulated latency or scripted delays (stays in the URL). Tests use it. |
 | `?demo-frame=desktop\|phone\|tablet` | Only inside an iframe: a Branding Studio device frame (`studio/frame.ts`; stays in the URL). Phone and tablet answer pointer and hover media queries as a touch device, so the app takes their layout; every frame keeps out of the page's history and takes `?demo-scheme=light\|dark` (below) for its own scheme. |
 | `?demo-frame-kit=draft\|saved` | Only inside a device frame: show the studio's unapplied draft of the applied kit (else the kit as saved), or the kit as saved, for before/after (`studio/engine/draft.ts`). Such a frame only follows the page: it writes no boot snapshot, saved kits or brand request (stays in the URL). |
@@ -527,6 +528,7 @@ everything else.
 | `macro-demo:keyboard-practice` | The keyboard practice's progress `{ v: 1, known: string[] }`: the lessons pressed right at the first press (`agent/keys/practice.ts`). Only in this browser; nothing else of the practice is stored or sent. |
 | `macro-demo:world:studio-drafts` | The Branding Studio's unapplied edits, one draft kit per kit id (`studio/engine/draft.ts`): the page and the device frames show them live, other tabs and the next boot keep the saved kit until **Apply**. Under the world prefix, like the boot snapshot: a full reset (`?demo-reset`, „Demo-Daten zurücksetzen“) clears them with the brand state, a language switch keeps them. |
 | `macro-demo:dialpad-consent:<enrollment>` | The simulated Dialpad consent page's answer (`allowed:<line>` or `cancelled`, `telephony/dialpad-consent.tsx`). The page runs in its own tab with its own copy of the world, so the app's `complete` poll reads the answer here and removes it. |
+| `macro-demo:focus-mode` | The viewer's [focus mode](#focus-modes-focus) (`focus/mode.ts`); absent means `classic`. Cleared by a full reset, kept by a language switch. |
 | `macro-demo:brand-light-default` | Set while the stored theme mode `light` was the branded demo's choice, not the visitor's (`studio/engine/brand-defaults.ts`). |
 | `sessionStorage['macro-demo:settings-reopen']` | Set before a reload a switch asked for, so the demo controls open again. |
 | `macro-demo:simulation` | The simulation's pace `{ speed, paused }` (`simulation/instance.ts`); the pause applies only with `?demo-tools`, so a visitor link never starts frozen. Its progress is in the world (`kv['sim:progress']`), so a reset starts it over. |
@@ -1447,7 +1449,8 @@ running page's signal; app code reads it through one accessor per kind in
 - **Link for the next visitor** („Link für die nächsten Besucher“,
   `settings/link-card.tsx`, built by `settings/link.ts`): the parts plus the
   brand (`?demo-brand`), how the demo starts (`?demo-start`), the language
-  (`?demo-locale`), the colour mode (`?demo-theme`), the page (`#/…`) and the
+  (`?demo-locale`), the colour mode (`?demo-theme`), the focus mode
+  (`?demo-focus`, the presenter's own unless it is `classic`), the page (`#/…`) and the
   live agent's tour or chapter with its speed (`?demo-tour`,
   `?demo-tour-speed`). Everything it carries starts on load, with no click: a
   link with any of these keeps the start dialog closed (`ui/state.ts`,
@@ -1457,10 +1460,56 @@ running page's signal; app code reads it through one accessor per kind in
   onboarding, which the agent walks through step by step (DE/EN captions,
   `agent/scripts/onboarding-steps.ts`) before it shows Home's setup card:
   `?demo-preset=original&demo-brand=kira&demo-start=onboarding&demo-locale=de&demo-theme=light&demo-tour=onboarding`
-  (the parts part follows the presenter's choice).
+  (the parts part follows the presenter's choice). „Kira · Onboarding (Fokus)“
+  and „Kira · Onboarding (Aufbauen)“ are the same link with `&demo-focus=focus`
+  and `&demo-focus=reveal`.
 - **Branding Studio kits** may carry `demo: { preset?, hide?, show? }`
   (`studio/engine/types.ts`); an applied kit applies it unless the presenter
   switched parts by hand. „Zurücksetzen“ hands the choice back to the kits.
+
+### Focus modes (`focus/`)
+
+How the demo presents itself, in the onboarding tour and, if chosen, while
+it is used. Picked with `?demo-focus=` or in „Demo anpassen“ (Fokusmodus,
+`focus/control.tsx`, applies at once, no reload). `classic` is the original
+app and the default: the plain URL and a reset load none of the layer.
+
+- **Layer, no app patch**: the mode is `data-demo-focus` on `<html>`, and
+  `focus/focus.css` targets the app's existing markers (`regions.ts`): the
+  rail or single sidebar (`data-ui`), a view's own sidebar
+  (`data-view-shell-aside`, never the touch navigation sheet), headers
+  (`data-split-header`, `data-view-shell-top-bar`, `data-view-shell-header`,
+  touch `data-header-island`), the phone dock (`data-float-region="dock"`)
+  and split panes (`data-split-pane`). Dialogs, sheets, menus, toasts, the
+  demo controls and the live agent are portaled outside them; a region
+  holding an open dialog, menu or listbox is never dimmed. Only opacity,
+  transform and filter change; with reduced motion states switch at once
+  and nothing scales.
+- **Schritt für Schritt aufbauen** (`reveal`): rail, sidebar, headers, dock
+  and every split after the first start hidden (opacity, no layout change)
+  and fade in when the live agent targets something in them, a tap lands
+  within 32 px, the keyboard tabs into them, on Escape and when the agent's
+  run ends. Hidden parts take no taps (a tap reaches the page beneath)
+  except while the agent works, whose targets must stay reachable. On
+  touch the header islands and the dock appear instead of a sidebar.
+  The parts shown are `data-demo-focus-revealed` on `<html>` (`reveal.ts`).
+- **Fokus** (`focus`): depth of field. In focus is the agent's target,
+  else the region last pressed, keyboard-focused or hovered for 180 ms, else
+  the first split; every other innermost region is blurred 3 px and dimmed
+  (phones: 1.25 px and dimming only, blur is costly there), its own split's
+  header stays sharp. A visitor who presses while the agent works wins.
+- **Bühne** (`stage`): the same focus; the others step back (scale 0.97,
+  dimmed, desaturated) and the region in focus gets the menu shadow.
+- **Ruhig** (`quiet`): after 3.5 s without movement, key or tap, rail,
+  sidebar, headers and dock fade out (still tappable); the next movement
+  brings them back, and a part under the pointer or holding focus stays.
+  Never while the agent works.
+- **The agent's target** comes from `agent/runtime/attention.ts`, which the
+  stage publishes (`show`, `hide`, `focus`); the layer never loads the
+  agent and does not change its highlight. Only trusted events count as the
+  visitor's.
+- Not in Branding Studio or simulator frames. Tests:
+  `bunx vitest run --project demo src/demo/focus src/demo/settings/link-focus.test.ts`.
 
 ## Smoke check and e2e suite
 

@@ -1,0 +1,221 @@
+/* The demo's focus modes (src/demo/README.md, "Focus modes"): a layer over the real
+   app, keyed on the document root's `data-demo-focus` and the app's own
+   structural markers (`regions.ts`). Nothing here applies in `classic`, the
+   default, or on a page that never loads the layer. Dialogs, sheets, menus,
+   toasts, the demo controls and the live agent are portaled outside these
+   parts and are never touched. Only opacity, transform and filter change;
+   with reduced motion every state appears at once and nothing moves. */
+
+:root[data-demo-focus] {
+  /* The app's easing for an agent's motion: moving at once, settling softly. */
+  --demo-focus-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --demo-focus-time: 460ms;
+}
+
+/* ---- Build step by step (`reveal`) ------------------------------------
+   Each part is hidden until the tour reaches it, a tap lands near it, the
+   keyboard tabs into it, Escape is pressed or the tour ends. The parts it
+   has shown are listed in `data-demo-focus-revealed`. */
+
+:root[data-demo-focus='reveal']
+  :is(
+    [data-ui='sidebar-rail'],
+    [data-ui='single-sidebar'],
+    [data-view-shell-aside]:not([data-view-shell-navigation-sheet]),
+    [data-split-header],
+    [data-view-shell-top-bar],
+    [data-view-shell-header],
+    [data-header-island],
+    [data-float-region='dock'],
+    [data-split-pane] ~ [data-split-pane]
+  ) {
+  transition:
+    opacity var(--demo-focus-time) var(--demo-focus-ease),
+    transform var(--demo-focus-time) var(--demo-focus-ease);
+}
+
+:root[data-demo-focus='reveal']:not([data-demo-focus-revealed~='rail'])
+  :is([data-ui='sidebar-rail'], [data-ui='single-sidebar']),
+:root[data-demo-focus='reveal']:not([data-demo-focus-revealed~='sidebar'])
+  [data-view-shell-aside]:not([data-view-shell-navigation-sheet]),
+:root[data-demo-focus='reveal']:not([data-demo-focus-revealed~='header'])
+  :is(
+    [data-split-header],
+    [data-view-shell-top-bar],
+    [data-view-shell-header],
+    [data-header-island]
+  ),
+:root[data-demo-focus='reveal']:not([data-demo-focus-revealed~='dock'])
+  [data-float-region='dock'],
+:root[data-demo-focus='reveal']:not([data-demo-focus-revealed~='panes'])
+  [data-split-pane]
+  ~ [data-split-pane] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-demo-focus='reveal']:not([data-demo-focus-revealed~='rail'])
+    :is([data-ui='sidebar-rail'], [data-ui='single-sidebar']),
+  :root[data-demo-focus='reveal']:not([data-demo-focus-revealed~='sidebar'])
+    [data-view-shell-aside]:not([data-view-shell-navigation-sheet]),
+  :root[data-demo-focus='reveal']:not([data-demo-focus-revealed~='header'])
+    :is(
+      [data-split-header],
+      [data-view-shell-top-bar],
+      [data-view-shell-header],
+      [data-header-island]
+    ),
+  :root[data-demo-focus='reveal']:not([data-demo-focus-revealed~='dock'])
+    [data-float-region='dock'],
+  :root[data-demo-focus='reveal']:not([data-demo-focus-revealed~='panes'])
+    [data-split-pane]
+    ~ [data-split-pane] {
+    transform: scale(0.98);
+  }
+}
+
+/* A hidden part takes no taps (its own and its children's, which may turn
+   pointer events back on): a tap on the page beneath reaches the page, and
+   one near the part shows it (`layer.ts`). While the agent works its
+   targets must stay reachable, so the rule waits for it to leave. */
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='rail'])
+  [data-ui='sidebar-rail'],
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='rail'])
+  [data-ui='sidebar-rail'] *,
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='rail'])
+  [data-ui='single-sidebar'],
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='rail'])
+  [data-ui='single-sidebar'] *,
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='sidebar'])
+  [data-view-shell-aside]:not([data-view-shell-navigation-sheet]),
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='sidebar'])
+  [data-view-shell-aside]:not([data-view-shell-navigation-sheet]) *,
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='header'])
+  [data-split-header],
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='header'])
+  [data-split-header] *,
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='header'])
+  [data-view-shell-top-bar],
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='header'])
+  [data-view-shell-top-bar] *,
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='header'])
+  [data-view-shell-header],
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='header'])
+  [data-view-shell-header] *,
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='header'])
+  [data-header-island],
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='header'])
+  [data-header-island] *,
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='dock'])
+  [data-float-region='dock'],
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='dock'])
+  [data-float-region='dock'] *,
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='panes'])
+  [data-split-pane] ~ [data-split-pane],
+:root[data-demo-focus='reveal']:not([data-demo-focus-agent]):not([data-demo-focus-revealed~='panes'])
+  [data-split-pane] ~ [data-split-pane] * {
+  pointer-events: none;
+}
+
+/* ---- Focus and Stage (`focus`, `stage`) -------------------------------
+   `layer.ts` marks the parts out of focus with `data-demo-focus-dim` and
+   the one in focus with `data-demo-focus-on`. */
+
+:root:is([data-demo-focus='focus'], [data-demo-focus='stage'])
+  :is(
+    [data-ui='sidebar-rail'],
+    [data-ui='single-sidebar'],
+    [data-view-shell-aside],
+    [data-view-shell-main],
+    [data-view-shell-list],
+    [data-view-shell-detail],
+    [data-split-header],
+    [data-header-island],
+    [data-float-region='dock'],
+    [data-split-pane]
+  ) {
+  transition:
+    filter var(--demo-focus-time) var(--demo-focus-ease),
+    opacity var(--demo-focus-time) var(--demo-focus-ease),
+    transform var(--demo-focus-time) var(--demo-focus-ease),
+    box-shadow var(--demo-focus-time) var(--demo-focus-ease);
+}
+
+/* Depth of field: soft, not smeared, so what is out of focus still reads. */
+:root[data-demo-focus='focus'] [data-demo-focus-dim] {
+  filter: blur(3px) saturate(0.85);
+  opacity: 0.5;
+}
+
+/* Phones: mostly dimming, with a lighter blur (blur is costly there). */
+:root[data-demo-focus='focus'][data-touch-device='true'] [data-demo-focus-dim] {
+  filter: blur(1.25px);
+  opacity: 0.55;
+}
+
+/* The pane in focus stays where it is; the others step back. */
+:root[data-demo-focus='stage'] [data-demo-focus-dim] {
+  filter: saturate(0.6);
+  opacity: 0.4;
+}
+
+:root[data-demo-focus='stage']:not([data-touch-device='true'])
+  [data-demo-focus-on] {
+  box-shadow: var(--shadow-menu);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-demo-focus='stage'] [data-demo-focus-dim] {
+    transform: scale(0.97);
+  }
+}
+
+/* ---- Quiet (`quiet`) --------------------------------------------------
+   After a few idle seconds (`data-demo-focus-idle`) the chrome fades out;
+   the next movement, key or tap brings it back. A part under the pointer
+   or holding focus stays. It still takes taps. */
+
+:root[data-demo-focus='quiet']
+  :is(
+    [data-ui='sidebar-rail'],
+    [data-ui='single-sidebar'],
+    [data-view-shell-aside]:not([data-view-shell-navigation-sheet]),
+    [data-split-header],
+    [data-view-shell-top-bar],
+    [data-view-shell-header],
+    [data-header-island],
+    [data-float-region='dock']
+  ) {
+  transition: opacity 220ms ease-out;
+}
+
+:root[data-demo-focus='quiet'][data-demo-focus-idle]
+  :is(
+    [data-ui='sidebar-rail'],
+    [data-ui='single-sidebar'],
+    [data-view-shell-aside]:not([data-view-shell-navigation-sheet]),
+    [data-split-header],
+    [data-view-shell-top-bar],
+    [data-view-shell-header],
+    [data-header-island],
+    [data-float-region='dock']
+  ):not(:hover, :focus-within) {
+  opacity: 0;
+  transition: opacity 1200ms ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-demo-focus] [data-ui],
+  :root[data-demo-focus] [data-view-shell-aside],
+  :root[data-demo-focus] [data-view-shell-main],
+  :root[data-demo-focus] [data-view-shell-list],
+  :root[data-demo-focus] [data-view-shell-detail],
+  :root[data-demo-focus] [data-view-shell-top-bar],
+  :root[data-demo-focus] [data-view-shell-header],
+  :root[data-demo-focus] [data-split-header],
+  :root[data-demo-focus] [data-header-island],
+  :root[data-demo-focus] [data-float-region],
+  :root[data-demo-focus] [data-split-pane] {
+    transition: none !important;
+  }
+}

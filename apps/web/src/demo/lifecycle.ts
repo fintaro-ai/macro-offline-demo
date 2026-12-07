@@ -6,6 +6,7 @@
 
 import { isLanguage } from '@app/lib/i18n/languages';
 import { LIVE_AGENT_KEY_STORAGE_KEY } from './agent/backend/key';
+import { DEMO_FOCUS_STORAGE_KEY } from './focus/mode';
 import { delay } from './runtime/timing';
 import { DEMO_SETTINGS_STORAGE_KEY } from './settings/choice';
 import { getDemoStore } from './store/current';
@@ -150,6 +151,8 @@ function clearLocalStorage(wipe: DemoWipe): void {
     if (!wipe.keepWorlds && key === DEMO_SETTINGS_STORAGE_KEY) continue;
     // A presenter's model key does not outlive a reset (`agent/backend/key.ts`).
     if (!wipe.keepWorlds && key === LIVE_AGENT_KEY_STORAGE_KEY) continue;
+    // ... and the original look: the focus mode goes back to `classic`.
+    if (!wipe.keepWorlds && key === DEMO_FOCUS_STORAGE_KEY) continue;
     kept.push([key, localStorage.getItem(key) ?? '']);
   }
   localStorage.clear();

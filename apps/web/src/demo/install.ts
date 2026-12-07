@@ -11,6 +11,7 @@
 
 import { applyTourBootParam } from './agent/runtime/tour-link';
 import { applySimulatorFrameEnvironment } from './booking/frame-env';
+import { bootDemoFocus } from './focus/state';
 import {
   applyBootParams,
   applyPendingWipe,
@@ -156,6 +157,8 @@ function install(): void {
     applyThemeBootParam();
     // ... else a branded demo opens in light unless the visitor chose a mode.
     applyBrandedThemeDefault(branded);
+    // A link's focus mode (`?demo-focus=`), after the wipe; `classic` loads nothing.
+    bootDemoFocus();
   }
 
   const meta = readDemoMeta();
