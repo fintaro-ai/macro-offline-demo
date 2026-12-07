@@ -16,14 +16,14 @@ Die normale Adresse zeigt den Macro-Webclient wie Macro main (Original-Marke, ke
 
 | Status | Anzahl |
 |---|---|
-| geht (im Browser geprüft) | 158 |
+| geht (im Browser geprüft) | 156 |
 | teilweise | 64 |
 | in Arbeit | 14 |
-| ungeprüft | 44 |
-| kaputt | 4 |
+| ungeprüft | 54 |
+| kaputt | 2 |
 | fehlt | 3 |
 
-**[Vollständige Liste mit allen 286 Funktionen →](docs/demo/STATUS.md)**
+**[Vollständige Liste mit allen 293 Funktionen →](docs/demo/STATUS.md)**
 
 Bekannte Lücken: E-Mail-Versand und Verträge per Mail (nur lokal), englische Restexte in einzelnen Ansichten.
 
