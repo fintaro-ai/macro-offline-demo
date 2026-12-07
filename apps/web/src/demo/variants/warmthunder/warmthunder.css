@@ -555,6 +555,11 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail {
   pointer-events: none;
   perspective: 1700px;
 }
+
+/* One slot per window keeps each frame in place; it draws no box itself. */
+[data-wt-root] .wt-window-slot {
+  display: contents;
+}
 [data-wt-root] .wt-frame {
   position: absolute;
   left: 0;

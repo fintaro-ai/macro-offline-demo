@@ -48,6 +48,12 @@ frame across a space switch. Two copies of the app loading at once have
 requests refused ("insufficient resources", see `booking/frame-ready.ts`). A
 frame still blank when its time is up loads once more before it is shown.
 
+Moving an iframe in the document loads it again, so the window layer renders
+every window of every space in one fixed slot each (`.wt-window-slot`,
+`display: contents`) and a space change only shows and hides windows. A frame
+whose document goes anyway (`pagehide`) is marked not ready again
+(`onReload`), so its poster returns and no other frame starts beside it.
+
 ### Macro as the backend (`data/`)
 
 `createMacroBackend(transport)` is the kit's whole data layer: list tasks, tick

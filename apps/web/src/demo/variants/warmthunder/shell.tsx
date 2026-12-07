@@ -28,6 +28,7 @@ import {
   MOTIONS,
   WALLPAPER_IDS,
   WALLPAPERS,
+  WINDOWS,
   type WtSettings,
   type WtWallpaperId,
   windowDef,
@@ -237,6 +238,10 @@ export function WarmthunderShell(props: { onExit: () => void }) {
    * window joins once it is shown in full and stays while the limit allows,
    * so a window put on the stage keeps its place in the app.
    */
+  const layerIds = createMemo<string[]>(
+    (previous) => windowLayerIds(previous, state.spaces),
+    []
+  );
   const livePool = createMemo<string[]>((previous) => {
     const limit = liveFrameLimit(env().compact);
     const inSpace = new Set(space().windows.map((win) => win.id));
@@ -1043,7 +1048,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
         </Show>
 
         <div class="wt-window-layer">
-          <For each={space().windows.map((win) => win.id)}>
+          <For each={layerIds()}>
             {(id) => {
               const def = windowDef(id);
               const target = () => layout().targets.get(id);
@@ -1052,79 +1057,84 @@ export function WarmthunderShell(props: { onExit: () => void }) {
                 (was) => pooled() && (was || mayStart(id)),
                 false
               );
+              // A fixed slot per window: the layer's own children never
+              // change, so showing one window never moves another's frame.
               return (
-                <Show when={def && target()}>
-                  <WindowFrame
-                    def={def ?? WINDOW_FALLBACK}
-                    target={target() ?? HIDDEN_TARGET}
-                    moving={moving()?.id === id ? moving()?.rect : undefined}
-                    mode={space().mode}
-                    maximized={maximized() && space().active === id}
-                    location={live.location[id]}
-                    onFocus={() => {
-                      if (space().active !== id || overview()) focus(id);
-                    }}
-                    onClose={() => closeWindow(id)}
-                    onMinimize={() => minimize(id)}
-                    onToggleMax={() => toggleMax(id)}
-                    onDragStart={(event) => startMove(id, 'drag', event)}
-                    onResizeStart={(event) => startMove(id, 'resize', event)}
-                  >
-                    <Switch>
-                      <Match when={def?.kind === 'live' && def}>
-                        {(liveDef) => (
-                          <>
-                            <div
-                              class="wt-poster"
-                              style={{ opacity: live.ready[id] ? 0 : 1 }}
-                            >
-                              <div class="wt-poster-inner">
-                                <Icon name={liveDef().icon} />
-                                <span>
-                                  {t('demoVariants.wtWindowOpening', {
-                                    name: t(liveDef().nameKey),
-                                  })}
-                                </span>
+                <div class="wt-window-slot">
+                  <Show when={def && target()}>
+                    <WindowFrame
+                      def={def ?? WINDOW_FALLBACK}
+                      target={target() ?? HIDDEN_TARGET}
+                      moving={moving()?.id === id ? moving()?.rect : undefined}
+                      mode={space().mode}
+                      maximized={maximized() && space().active === id}
+                      location={live.location[id]}
+                      onFocus={() => {
+                        if (space().active !== id || overview()) focus(id);
+                      }}
+                      onClose={() => closeWindow(id)}
+                      onMinimize={() => minimize(id)}
+                      onToggleMax={() => toggleMax(id)}
+                      onDragStart={(event) => startMove(id, 'drag', event)}
+                      onResizeStart={(event) => startMove(id, 'resize', event)}
+                    >
+                      <Switch>
+                        <Match when={def?.kind === 'live' && def}>
+                          {(liveDef) => (
+                            <>
+                              <div
+                                class="wt-poster"
+                                style={{ opacity: live.ready[id] ? 0 : 1 }}
+                              >
+                                <div class="wt-poster-inner">
+                                  <Icon name={liveDef().icon} />
+                                  <span>
+                                    {t('demoVariants.wtWindowOpening', {
+                                      name: t(liveDef().nameKey),
+                                    })}
+                                  </span>
+                                </div>
                               </div>
-                            </div>
-                            <Show when={mounted()}>
-                              <LiveSlot
-                                id={id}
-                                name={t(liveDef().nameKey)}
-                                route={liveDef().route ?? '/home'}
-                                phone={env().compact}
-                                ready={live.ready[id] === true}
-                                onReady={() => setLive('ready', id, true)}
-                                onStart={() => setLive('started', id, true)}
-                                onGone={() => {
-                                  setLive('started', id, false);
-                                  setLive('ready', id, false);
-                                  setLive('location', id, '');
-                                  navigators.delete(id);
-                                }}
-                                onLocation={(path) =>
-                                  setLive('location', id, path)
-                                }
-                                navigator={(open) => navigators.set(id, open)}
-                              />
-                            </Show>
-                          </>
-                        )}
-                      </Match>
-                      <Match when={def?.kind === 'native' && def?.view}>
-                        {(view) => (
-                          <NativeView
-                            view={view()}
-                            backend={backend}
-                            revision={revision}
-                            changed={bumpRevision}
-                            notify={notify}
-                          />
-                        )}
-                      </Match>
-                    </Switch>
-                  </WindowFrame>
-                </Show>
+                              <Show when={mounted()}>
+                                <LiveSlot
+                                  id={id}
+                                  name={t(liveDef().nameKey)}
+                                  route={liveDef().route ?? '/home'}
+                                  phone={env().compact}
+                                  ready={live.ready[id] === true}
+                                  onReady={() => setLive('ready', id, true)}
+                                  onReload={() => setLive('ready', id, false)}
+                                  onStart={() => setLive('started', id, true)}
+                                  onGone={() => {
+                                    setLive('started', id, false);
+                                    setLive('ready', id, false);
+                                    setLive('location', id, '');
+                                    navigators.delete(id);
+                                  }}
+                                  onLocation={(path) =>
+                                    setLive('location', id, path)
+                                  }
+                                  navigator={(open) => navigators.set(id, open)}
+                                />
+                              </Show>
+                            </>
+                          )}
+                        </Match>
+                        <Match when={def?.kind === 'native' && def?.view}>
+                          {(view) => (
+                            <NativeView
+                              view={view()}
+                              backend={backend}
+                              revision={revision}
+                              changed={bumpRevision}
+                              notify={notify}
+                            />
+                          )}
+                        </Match>
+                      </Switch>
+                    </WindowFrame>
+                  </Show>
+                </div>
               );
             }}
           </For>
@@ -1412,6 +1422,26 @@ const WINDOW_FALLBACK = {
   moodKey: 'demoVariants.wtTitle',
 } as const;
 
+/**
+ * Every window id of every space, catalog windows first, in an order that
+ * only grows. Moving or replacing an iframe in the document loads it again,
+ * so the window layer keeps one place per window for good and a space change
+ * only shows and hides windows; they stack by `z-index`, not document order.
+ */
+function windowLayerIds(
+  previous: readonly string[],
+  spaces: readonly { windows: readonly { id: string }[] }[]
+): string[] {
+  const ids = [...previous];
+  for (const id of [
+    ...WINDOWS.map((def) => def.id),
+    ...spaces.flatMap((entry) => entry.windows.map((win) => win.id)),
+  ]) {
+    if (!ids.includes(id)) ids.push(id);
+  }
+  return ids.length === previous.length ? (previous as string[]) : ids;
+}
+
 /** A live frame, which says when it goes so its readiness is forgotten. */
 function LiveSlot(props: {
   id: string;
@@ -1420,6 +1450,7 @@ function LiveSlot(props: {
   phone: boolean;
   ready: boolean;
   onReady: () => void;
+  onReload: () => void;
   onStart: () => void;
   onGone: () => void;
   onLocation: (path: string) => void;
@@ -1434,6 +1465,7 @@ function LiveSlot(props: {
       phone={props.phone}
       ready={props.ready}
       onReady={props.onReady}
+      onReload={props.onReload}
       onLocation={props.onLocation}
       navigator={props.navigator}
     />

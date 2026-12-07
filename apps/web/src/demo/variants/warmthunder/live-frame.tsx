@@ -49,6 +49,8 @@ export type LiveFrameProps = {
   phone: boolean;
   ready: boolean;
   onReady: () => void;
+  /** The frame's document went away (it loads again): it is not ready now. */
+  onReload: () => void;
   onLocation: (path: string) => void;
   /** Receives a function that opens a route inside the frame. */
   navigator?: (open: (path: string) => void) => void;
@@ -58,15 +60,35 @@ export function LiveFrame(props: LiveFrameProps) {
   let frame: HTMLIFrameElement | undefined;
 
   onMount(() => {
+    let disposed = false;
+    let reloaded = false;
+    // A ready document that goes (the frame was moved in the page, or loads
+    // again) takes its readiness with it, so the poster shows and the next
+    // frame waits until this one is back. Keyed by document: the frame's
+    // window object stays the same across loads.
+    const watched = new WeakSet<Document>();
+    const watchDocument = (view: Window) => {
+      if (watched.has(view.document)) return;
+      watched.add(view.document);
+      view.addEventListener('pagehide', () => {
+        if (disposed) return;
+        props.onReload();
+        reloaded = false;
+        clearTimeout(limit);
+        limit = setTimeout(onLimit, READY_LIMIT_MS);
+      });
+    };
     const onMessage = (event: MessageEvent) => {
       if (!frame || event.source !== frame.contentWindow) return;
       const data = event.data as { type?: unknown; path?: unknown } | null;
-      if (data?.type === FRAME_READY) props.onReady();
+      if (data?.type === FRAME_READY) {
+        if (frame.contentWindow) watchDocument(frame.contentWindow);
+        props.onReady();
+      }
       if (data?.type === VARIANT_LOCATION && typeof data.path === 'string')
         props.onLocation(data.path);
     };
     window.addEventListener('message', onMessage);
-    let reloaded = false;
     const onLimit = () => {
       if (!props.ready && !reloaded && frameIsBlank(frame)) {
         reloaded = true;
@@ -81,6 +103,7 @@ export function LiveFrame(props: LiveFrameProps) {
     };
     let limit = setTimeout(onLimit, READY_LIMIT_MS);
     onCleanup(() => {
+      disposed = true;
       window.removeEventListener('message', onMessage);
       clearTimeout(limit);
     });

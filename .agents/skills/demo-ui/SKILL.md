@@ -134,6 +134,9 @@ its route).
   marks in the interface.
 - Load app frames one at a time and recover one that stays blank: two app
   copies loading at once get requests refused and a frame can stay empty.
+- Never let a frame move in the DOM: moving an iframe reloads it. Give each
+  window a fixed wrapper element instead of a keyed list whose order changes,
+  and treat a frame's `pagehide` as not ready.
 - Leave the demo controls island its bottom-left corner, or hide it with
   `data-demo-trigger-hidden` where the variant fills the screen and has an exit.
 - Follow `apps/web/src/demo/variants/warmthunder/README.md` to add one.
