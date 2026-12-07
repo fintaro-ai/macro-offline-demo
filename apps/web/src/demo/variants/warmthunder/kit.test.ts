@@ -12,6 +12,7 @@ import {
   baseBox,
   computeLayout,
   duoIds,
+  frontIds,
   type LayoutEnv,
   sceneClipPath,
   snapZoneAt,
@@ -89,6 +90,16 @@ describe('layout', () => {
     );
     expect(a!.x).toBe(b!.x);
     expect(b!.y).toBeGreaterThan(a!.y + a!.h);
+  });
+
+  it('puts the active duo window first on phones, above the other in z', () => {
+    const s = space({ mode: 'duo', active: 'tasks' });
+    const targets = layout(PHONE, s).targets;
+    const other = duoIds(s).find((id) => id !== 'tasks')!;
+    // Phone duo stacks the second window above the active one.
+    expect(targets.get(other)!.z).toBeGreaterThan(targets.get('tasks')!.z);
+    // With one live frame on phones, the active window must come first.
+    expect(frontIds(targets, 'tasks')).toEqual(['tasks', other]);
   });
 
   it('fills the safe area when maximized and hides minimized windows', () => {

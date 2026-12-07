@@ -111,7 +111,9 @@ second switch.
 
 A live window beyond the live-frame limit (3 on desktop, 1 on a phone; Free
 and phone Duo can show more) says it is resting and opens when clicked,
-instead of showing "Opening …" for good.
+instead of showing "Opening …" for good. The window in focus always takes a
+frame first (`frontIds` in `layout.ts`), whatever its stacking: phone Duo puts
+the second window above it.
 
 ## Map
 

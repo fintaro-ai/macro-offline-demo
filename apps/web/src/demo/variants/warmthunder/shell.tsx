@@ -65,6 +65,7 @@ import {
   COMPACT_MAX_WIDTH,
   computeLayout,
   constrain,
+  frontIds,
   type LayoutEnv,
   type Rect,
   safeBox,
@@ -306,8 +307,10 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   );
   const activeWindow = () =>
     space().windows.find((win) => win.id === space().active);
+  // Read from the view, so a replayed introduction over a maximized or free
+  // space looks like a fresh one.
   const maximized = () =>
-    space().view === 'max' && !overview() && !space().desktop;
+    view().view === 'max' && !overview() && !view().desktop;
   const showsDesktop = () =>
     !intro() &&
     !overview() &&
@@ -325,14 +328,9 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   const livePool = createMemo<string[]>((previous) => {
     const limit = liveFrameLimit(env().compact);
     const inSpace = new Set(space().windows.map((win) => win.id));
-    const visible = [...layout().targets.entries()]
-      .filter(
-        ([id, target]) =>
-          (target.type === 'active' || target.type === 'free') &&
-          windowDef(id)?.kind === 'live'
-      )
-      .sort(([, a], [, b]) => b.z - a.z)
-      .map(([id]) => id);
+    const visible = frontIds(layout().targets, view().active).filter(
+      (id) => windowDef(id)?.kind === 'live'
+    );
     const kept = previous.filter(
       (id) =>
         inSpace.has(id) &&
@@ -445,7 +443,12 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   };
 
   const setMode = (mode: WtMode) => {
-    if (space().mode === mode && space().view === 'normal') return;
+    if (space().mode === mode && space().view === 'normal') {
+      // The introduction shows its own arrangement: picking the saved one
+      // ends it, so the click still shows what it names.
+      finishIntro();
+      return;
+    }
     change('demoVariants.wtLogLayout', modeLabel(mode), (draft) => {
       const target = draft.spaces[draft.spaceIndex];
       if (!target) return;
@@ -550,7 +553,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
   // --- Dragging and resizing (free mode) -----------------------------------
 
   const startMove = (id: string, kind: Moving['kind'], event: PointerEvent) => {
-    if (space().mode !== 'free' || maximized() || overview()) return;
+    if (view().mode !== 'free' || maximized() || overview()) return;
     if (event.button !== 0) return;
     const target = layout().targets.get(id);
     if (!target || (target.type !== 'active' && target.type !== 'free')) return;
@@ -1043,9 +1046,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
         data-overview={overview() ? '' : undefined}
         data-max={maximized() ? '' : undefined}
         data-free={
-          space().mode === 'free' && !overview() && !maximized()
-            ? ''
-            : undefined
+          view().mode === 'free' && !overview() && !maximized() ? '' : undefined
         }
       >
         <div
@@ -1204,7 +1205,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
                         overview(),
                         state.settings.focusBlur
                       )}
-                      maximized={maximized() && space().active === id}
+                      maximized={maximized() && view().active === id}
                       location={live.location[id]}
                       onFocus={() => {
                         if (space().active !== id || overview()) focus(id);
@@ -1393,7 +1394,7 @@ export function WarmthunderShell(props: { onExit: () => void }) {
                 {(mode) => (
                   <button
                     type="button"
-                    aria-pressed={space().mode === mode && !maximized()}
+                    aria-pressed={view().mode === mode && !maximized()}
                     onClick={() => setMode(mode)}
                   >
                     {modeLabel(mode)}

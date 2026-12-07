@@ -121,13 +121,16 @@ describe('introduction sequence', () => {
   });
 
   it('ends on the space as it is, without saving anything of its own', () => {
-    const space = macroSpace({ mode: 'free', active: 'tasks' });
+    const space = macroSpace({ mode: 'free', view: 'max', active: 'tasks' });
     const run = startIntroRun(space);
     const last = run.steps.length - 1;
     expect(introView(space, run.steps, last, true)).toBe(space);
     const mid = introView(space, run.steps, 1, true);
+    // A replay over a maximized free space shows the stage, not max/free.
     expect(mid.mode).toBe('stage');
+    expect(mid.view).toBe('normal');
     expect(space.mode).toBe('free');
+    expect(space.view).toBe('max');
     expect(space.windows.every((win) => !win.closed)).toBe(true);
   });
 });

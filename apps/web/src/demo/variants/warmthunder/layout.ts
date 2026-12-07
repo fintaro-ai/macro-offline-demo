@@ -159,6 +159,24 @@ export function duoIds(space: WtSpace): string[] {
   );
 }
 
+/**
+ * The windows shown in full, the active one first and then front to back.
+ * The active window leads whatever its z: phone duo puts the second window
+ * above it, and with one live frame allowed the active window must get it.
+ */
+export function frontIds(
+  targets: ReadonlyMap<string, Target>,
+  active: string
+): string[] {
+  return [...targets.entries()]
+    .filter(([, target]) => target.type === 'active' || target.type === 'free')
+    .sort(
+      ([a, ta], [b, tb]) =>
+        Number(b === active) - Number(a === active) || tb.z - ta.z
+    )
+    .map(([id]) => id);
+}
+
 function at(rect: Rect, type: TargetType, z: number): Target {
   return { ...rect, scale: 1, ry: 0, rz: 0, opacity: 1, type, z };
 }
