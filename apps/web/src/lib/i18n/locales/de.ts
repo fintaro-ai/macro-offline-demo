@@ -928,7 +928,6 @@ export default {
     linkSubtitle:
       'Marke, Start, Sprache, Seite und Live-Agent: Ein Link öffnet die Demo mit allem zusammen.',
     linkStart: 'Start',
-    linkStartHint: 'Wie Besucher ankommen.',
     linkStartKeep: 'Wie zuletzt',
     linkStartOnboarding: 'Onboarding',
     linkStartSignedIn: 'Angemeldet',
@@ -941,8 +940,6 @@ export default {
     linkPage: 'Diese Seite',
     linkPageHint: 'Öffnet auf der Seite, auf der Sie gerade sind.',
     linkAgent: 'Live-Agent',
-    linkAgentHint:
-      'Zeigt die Tour oder ein Kapitel von selbst, sobald die Demo bereit ist.',
     linkAgentNone: 'Kein Agent',
     linkAgentTour: 'Ganze Tour',
     linkAgentTools:

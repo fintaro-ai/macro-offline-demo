@@ -8,8 +8,9 @@ import { isLanguage, nativeLanguageName } from '@app/lib/i18n/languages';
 import { toast } from '@core/component/Toast/Toast';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
+import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import LinkIcon from '@icon/system/regular/link.svg';
-import { Button, Select, ToggleSwitch } from '@ui';
+import { Button, cn, Select, ToggleSwitch } from '@ui';
 import {
   createMemo,
   createResource,
@@ -105,14 +106,18 @@ function OptionSelect(props: {
 
 function Row(props: {
   label: string;
-  description: string;
+  description?: string;
   children: JSX.Element;
 }) {
   return (
     <SettingsRow
       class="min-h-0 gap-3 px-0 py-1.5"
       label={<span class="text-[13px]">{props.label}</span>}
-      description={<span class="text-xs">{props.description}</span>}
+      description={
+        props.description ? (
+          <span class="text-xs">{props.description}</span>
+        ) : undefined
+      }
     >
       {props.children}
     </SettingsRow>
@@ -124,6 +129,7 @@ export function DemoLinkCard() {
   const kit = () => studio.activeKit();
   const branded = () => kit().id !== ORIGINAL_KIT_ID;
 
+  const [expanded, setExpanded] = createSignal(false);
   const [start, setStart] = createSignal<StartId>(KEEP);
   const [withBrand, setWithBrand] = createSignal(true);
   const [withLanguage, setWithLanguage] = createSignal(false);
@@ -152,7 +158,7 @@ export function DemoLinkCard() {
   const link = () => {
     const startId = start();
     return demoLink(location.href, demoChoice(), {
-      brand: withBrand() ? kit().id : undefined,
+      brand: withBrand() ? (branded() ? kit().id : 'macro') : undefined,
       start: isStartFlow(startId) ? startId : undefined,
       language: withLanguage() ? language() : undefined,
       tour: agent() === NO_AGENT ? undefined : agent(),
@@ -173,100 +179,117 @@ export function DemoLinkCard() {
     <section
       data-demo-link-card
       aria-labelledby="demo-link-title"
-      class="flex flex-col gap-1 pt-1"
+      class="flex flex-col gap-1"
     >
-      <h4 id="demo-link-title" class="text-[13px] font-medium text-ink">
-        {t('demoSettings.linkTitle')}
-      </h4>
-      <p class="text-xs text-ink-muted">{t('demoSettings.linkSubtitle')}</p>
+      <div class="flex items-center justify-between gap-2">
+        <Button
+          variant="ghost"
+          size="xs"
+          class="min-w-0"
+          data-demo-link-toggle
+          aria-expanded={expanded()}
+          aria-controls="demo-link-options"
+          onClick={() => setExpanded((open) => !open)}
+        >
+          <CaretDownIcon
+            class={cn(
+              'size-3.5 shrink-0 -rotate-90 transition-transform',
+              expanded() && 'rotate-0'
+            )}
+          />
+          <span id="demo-link-title" class="truncate">
+            {t('demoSettings.linkTitle')}
+          </span>
+        </Button>
+        <Button
+          variant="secondary"
+          size="xs"
+          class="shrink-0"
+          data-demo-settings-copy
+          tooltip={{ content: t('demoSettings.copyLinkHint') }}
+          onClick={() => fireAndForget(copy(), 'demo-settings-link')}
+        >
+          <LinkIcon class="size-3.5 shrink-0" />
+          {t('demoSettings.copyLink')}
+        </Button>
+      </div>
 
-      <Row
-        label={t('demoSettings.linkStart')}
-        description={t('demoSettings.linkStartHint')}
-      >
-        <OptionSelect
-          label={t('demoSettings.linkStart')}
-          data="start"
-          options={startOptions()}
-          value={start()}
-          onChange={(id) => setStart(id as StartId)}
-        />
-      </Row>
-      <Row
-        label={t('demoSettings.linkBrand')}
-        description={
-          branded()
-            ? t('demoSettings.linkBrandHint', { name: kit().name })
-            : t('demoSettings.linkBrandOriginal')
-        }
-      >
-        <ToggleSwitch
-          size="sm"
-          aria-label={t('demoSettings.linkBrand')}
-          data-demo-link="brand"
-          checked={withBrand()}
-          onChange={setWithBrand}
-        />
-      </Row>
-      <Row
-        label={t('demoSettings.linkLanguage')}
-        description={t('demoSettings.linkLanguageHint', {
-          language: languageName(),
-        })}
-      >
-        <ToggleSwitch
-          size="sm"
-          aria-label={t('demoSettings.linkLanguage')}
-          data-demo-link="language"
-          checked={withLanguage()}
-          onChange={setWithLanguage}
-        />
-      </Row>
-      <Row
-        label={t('demoSettings.linkPage')}
-        description={t('demoSettings.linkPageHint')}
-      >
-        <ToggleSwitch
-          size="sm"
-          aria-label={t('demoSettings.linkPage')}
-          data-demo-link="page"
-          checked={withPage()}
-          onChange={setWithPage}
-        />
-      </Row>
-      <Row
-        label={t('demoSettings.linkAgent')}
-        description={t('demoSettings.linkAgentHint')}
-      >
-        <OptionSelect
-          label={t('demoSettings.linkAgent')}
-          data="agent"
-          options={agentOptions()}
-          value={agent()}
-          onChange={setAgent}
-        />
-      </Row>
-
-      <code
-        data-demo-link-preview
-        class="mt-1 block max-h-16 overflow-y-auto break-all rounded-md bg-ink/4 px-2 py-1 text-[11px] text-ink-muted"
-      >
-        {link()}
-      </code>
-      <Show when={agent() !== NO_AGENT}>
-        <p class="text-xs text-ink-muted">{t('demoSettings.linkAgentTools')}</p>
+      <Show when={expanded()}>
+        <div id="demo-link-options" class="flex flex-col">
+          <p class="text-xs text-ink-muted">{t('demoSettings.linkSubtitle')}</p>
+          <Row label={t('demoSettings.linkStart')}>
+            <OptionSelect
+              label={t('demoSettings.linkStart')}
+              data="start"
+              options={startOptions()}
+              value={start()}
+              onChange={(id) => setStart(id as StartId)}
+            />
+          </Row>
+          <Row
+            label={t('demoSettings.linkBrand')}
+            description={
+              branded()
+                ? t('demoSettings.linkBrandHint', { name: kit().name })
+                : t('demoSettings.linkBrandOriginal')
+            }
+          >
+            <ToggleSwitch
+              size="sm"
+              aria-label={t('demoSettings.linkBrand')}
+              data-demo-link="brand"
+              checked={withBrand()}
+              onChange={setWithBrand}
+            />
+          </Row>
+          <Row
+            label={t('demoSettings.linkLanguage')}
+            description={t('demoSettings.linkLanguageHint', {
+              language: languageName(),
+            })}
+          >
+            <ToggleSwitch
+              size="sm"
+              aria-label={t('demoSettings.linkLanguage')}
+              data-demo-link="language"
+              checked={withLanguage()}
+              onChange={setWithLanguage}
+            />
+          </Row>
+          <Row
+            label={t('demoSettings.linkPage')}
+            description={t('demoSettings.linkPageHint')}
+          >
+            <ToggleSwitch
+              size="sm"
+              aria-label={t('demoSettings.linkPage')}
+              data-demo-link="page"
+              checked={withPage()}
+              onChange={setWithPage}
+            />
+          </Row>
+          <Row label={t('demoSettings.linkAgent')}>
+            <OptionSelect
+              label={t('demoSettings.linkAgent')}
+              data="agent"
+              options={agentOptions()}
+              value={agent()}
+              onChange={setAgent}
+            />
+          </Row>
+          <Show when={agent() !== NO_AGENT}>
+            <p class="text-xs text-ink-muted">
+              {t('demoSettings.linkAgentTools')}
+            </p>
+          </Show>
+          <code
+            data-demo-link-preview
+            class="mt-1 block max-h-16 overflow-y-auto break-all rounded-md bg-ink/4 px-2 py-1 text-[11px] text-ink-muted"
+          >
+            {link()}
+          </code>
+        </div>
       </Show>
-      <Button
-        variant="secondary"
-        size="xs"
-        class="self-start"
-        data-demo-settings-copy
-        tooltip={{ content: t('demoSettings.copyLinkHint') }}
-        onClick={() => fireAndForget(copy(), 'demo-settings-link')}
-      >
-        <LinkIcon class="size-3.5 shrink-0" />
-        {t('demoSettings.copyLink')}
-      </Button>
     </section>
   );
 }

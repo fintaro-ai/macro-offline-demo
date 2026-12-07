@@ -93,7 +93,11 @@ export function BrandSelect(props: {
         </Select.Item>
       )}
     >
-      <Select.Trigger aria-label={props.label} class="w-full">
+      <Select.Trigger
+        aria-label={props.label}
+        data-demo-panel-brand
+        class="w-full"
+      >
         <Select.Value<BrandKit>>
           {(state) => (
             <span class="flex min-w-0 items-center gap-2">

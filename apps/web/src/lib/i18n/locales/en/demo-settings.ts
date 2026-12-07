@@ -20,7 +20,6 @@ export default {
   linkSubtitle:
     'Brand, start, language, page and the live agent: one link opens the demo with all of it.',
   linkStart: 'Start',
-  linkStartHint: 'How the visitor arrives.',
   linkStartKeep: 'As they left it',
   linkStartOnboarding: 'Onboarding',
   linkStartSignedIn: 'Signed in',
@@ -33,8 +32,6 @@ export default {
   linkPage: 'This page',
   linkPageHint: 'Opens on the page you are on now.',
   linkAgent: 'Live agent',
-  linkAgentHint:
-    'Shows the tour or one chapter by itself once the demo is ready.',
   linkAgentNone: 'No agent',
   linkAgentTour: 'Whole tour',
   linkAgentTools: 'With the agent, the link also turns on the demo tools.',

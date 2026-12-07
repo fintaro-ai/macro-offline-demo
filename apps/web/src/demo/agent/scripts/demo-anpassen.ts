@@ -16,18 +16,19 @@ import {
   scene,
   waitFor,
 } from '../core/script';
-import { byData, byRole } from '../core/target';
+import { byData } from '../core/target';
 import { demoControls } from './demo-welt';
 
 function build(context: ScriptContext): AgentScene[] {
   const { t } = context;
   const panel = demoControls(context);
-  const brand = byRole('button', t('demo.panelBrand'));
+  const brand = byData('demo-panel-brand');
   const preset = byData('demo-settings-preset');
   const partsToggle = byData('demo-settings-toggle');
   const firstPart = byData('demo-settings-part', 'mail');
   const partsClosed = (screen: CallContext) => !screen.find(firstPart);
   const linkCard = byData('demo-link-card');
+  const linkToggle = byData('demo-link-toggle');
   const linkStart = byData('demo-link', 'start');
   const linkBrand = byData('demo-link', 'brand');
   const linkAgent = byData('demo-link', 'agent');
@@ -52,6 +53,11 @@ function build(context: ScriptContext): AgentScene[] {
     scene('link', t('demo.agentTailorSceneLink'), [
       ...panel.open,
       waitFor({ target: linkCard }),
+      click(linkToggle, {
+        label: 'show the link options',
+        when: (screen) => !screen.find(linkStart),
+      }),
+      waitFor({ target: linkStart }),
       moveTo(linkStart),
       say(t('demo.agentTailorLinkStart')),
       moveTo(linkBrand),
