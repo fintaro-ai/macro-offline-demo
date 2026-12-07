@@ -1605,7 +1605,8 @@ walks through it (desktop only).
 - The app links to itself with web paths (`/app/settings/billing`). Served
   over http(s), a navigation, link or popup to a same-origin path that is not
   the page or a file of its folder becomes the hash route in the page
-  (`strayAppUrl`, `runtime/app-url.ts`); a same-origin `fetch` of such a path
+  (`strayAppUrl`, `runtime/app-url.ts`), also when a window opened empty is
+  sent there later (the Forms builder's Preview); a same-origin `fetch` of such a path
   still goes to the host and is counted as a stray request by the smoke check.
 - Storage is per origin, not per folder: on a host that serves several sites
   from one origin, a demo reset clears their storage too

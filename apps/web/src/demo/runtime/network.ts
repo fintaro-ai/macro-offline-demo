@@ -481,7 +481,9 @@ function navigateWithin(
 ): void {
   const { kind } = classifyUrl(href);
   if (kind === 'local') {
-    win.location.assign(href);
+    // An app path (`/app/form/<id>/respond`, the Forms preview) is no file
+    // on a static host: it lands on this page's hash route instead.
+    win.location.assign(strayAppUrl(href) ?? href);
     return;
   }
   if (kind === 'external') {
