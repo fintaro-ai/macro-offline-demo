@@ -40,6 +40,8 @@ export const COMMS_KV = {
   scripted: 'comms:scripted',
   /** Read and done state of other domains' notifications. */
   foreignStates: 'comms:foreign-notification-states',
+  /** The Dialpad call sync (`dialpad.ts`): state and the connected line. */
+  dialpad: 'comms:dialpad',
 } as const;
 
 export type ChannelType = 'public' | 'private' | 'direct_message' | 'team';
@@ -209,6 +211,8 @@ export type CallRow = {
     displayName: string;
     joinedAt: string;
     leftAt: string | null;
+    /** A caller's number: Dialpad imports and phone participants. */
+    phone?: string;
   }[];
   /** Who was invited (rang): missed when they never joined. */
   invitees: string[];
@@ -228,6 +232,8 @@ export type CallRow = {
    * started in the demo, set on the first look for one seeded as running.
    */
   liveScriptFrom?: string;
+  /** Where the call came from; absent for Macro's own calls. */
+  provider?: 'macro' | 'dialpad';
 };
 
 export type MeetingRow = {
@@ -267,7 +273,13 @@ export type ExternalMessageRow = {
   fromMe: boolean;
   text: string;
   sentAt: string;
-  kind: 'text' | 'image' | 'voice' | 'system' | 'document';
+  kind: 'text' | 'image' | 'voice' | 'system' | 'document' | 'call';
+  /** A WhatsApp call (`kind: 'call'`), drawn as a centred line. */
+  call?: {
+    outcome: 'answered' | 'missed' | 'rejected';
+    video: boolean;
+    durationSeconds?: number;
+  };
   replyTo?: string | null;
   reactions?: { emoji: string; senderName: string }[];
   attachment?: {

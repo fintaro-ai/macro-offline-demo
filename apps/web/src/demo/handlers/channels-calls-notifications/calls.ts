@@ -150,7 +150,7 @@ function apiCallRecord(store: DemoStore, call: CallRow, viewer: string) {
         ? []
         : [{ startedAt: call.startedAt, endedAt: call.endedAt }],
     shareWithTeam: call.shareWithTeam,
-    source: { provider: 'macro' },
+    source: { provider: call.provider ?? 'macro', externalUrl: null },
     startedAt: call.startedAt,
     status: call.isActive ? null : callStatusOf(call, viewer),
     summary: call.isActive ? null : call.summary,
@@ -334,6 +334,10 @@ export function endCall(store: DemoStore, call: CallRow): CallRow {
     participants: call.participants.map((participant) => ({
       ...participant,
       leftAt: participant.leftAt ?? at,
+    })),
+    guests: call.guests.map((guest) => ({
+      ...guest,
+      leftAt: guest.leftAt ?? at,
     })),
     transcript,
     summary: call.summary ?? summary,

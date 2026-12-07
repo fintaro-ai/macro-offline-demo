@@ -85,8 +85,10 @@ function detail(store: DemoStore, chat: ExternalChatRow) {
 function apiMessage(store: DemoStore, row: ExternalMessageRow) {
   return {
     id: row.id,
-    kind: row.kind === 'system' ? 'system' : 'message',
-    body: row.kind === 'image' || row.kind === 'voice' || row.kind === 'document' ? (row.kind === 'image' ? row.text : '') : row.text,
+    kind: row.kind === 'system' || row.kind === 'call' ? 'system' : 'message',
+    body: row.kind === 'image' || row.kind === 'voice' || row.kind === 'document' || row.kind === 'call' ? (row.kind === 'image' ? row.text : '') : row.text,
+    // A WhatsApp call: the centred line the original chat draws for it.
+    rich: row.kind === 'call' && row.call ? { type: 'system', action: 'call', participants: [], call: row.call } : null,
     deleted: false,
     deliveryState: row.fromMe ? 'accepted' : null,
     editedAt: null,

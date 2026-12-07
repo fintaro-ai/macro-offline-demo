@@ -4,6 +4,7 @@
  * share links.
  */
 import {
+  COMMS_KV,
   COMMS_TABLES,
   type CallRow,
   type MeetingRow,
@@ -14,6 +15,12 @@ import type { DemoWorld } from '../../store/types';
 import type { DemoSeedContext } from '../registry';
 import { DEMO_PEOPLE } from '../world';
 import type { SeedText } from './channels';
+import {
+  DIALPAD_CONNECTED_AT,
+  DIALPAD_DEMO_LINE,
+  dialpadCallRow,
+  dialpadCallsSince,
+} from './dialpad';
 import { resolveSeedTime } from './shared';
 
 type Line = [speaker: string, de: string, en: string];
@@ -837,6 +844,28 @@ export function seedCalls(
       invitees: spec.invitees.map((key) => person(key).userId),
     };
   }
+
+  // The business line is connected through Dialpad ("new calls only"):
+  // the phone calls made since then are imported into Calls.
+  const connectedAt = resolveSeedTime(DIALPAD_CONNECTED_AT, ctx);
+  for (const spec of dialpadCallsSince(connectedAt, ctx.now)) {
+    const row = dialpadCallRow(spec, {
+      ids: ctx.ids,
+      locale: ctx.locale,
+      now: ctx.now,
+      viewer: lena.userId,
+      line: DIALPAD_DEMO_LINE,
+    });
+    calls[row.id] = row;
+  }
+  world.kv[COMMS_KV.dialpad] = {
+    state: 'connected',
+    line: DIALPAD_DEMO_LINE,
+    connectedAt,
+    lastSyncedAt: ctx.at({ minutes: -140 }),
+    enrollmentId: null,
+    backfill: null,
+  };
 
   world.tables[COMMS_TABLES.calls] = calls;
   world.tables[COMMS_TABLES.meetings] = meetings;

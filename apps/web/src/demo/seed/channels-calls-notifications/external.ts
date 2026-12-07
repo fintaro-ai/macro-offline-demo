@@ -13,7 +13,15 @@ import type { DemoSeedContext } from '../registry';
 import type { SeedText } from './channels';
 import { resolveSeedTime } from './shared';
 
-type ChatMessage = [from: string, at: string, text: SeedText, kind?: ExternalMessageRow['kind']];
+type ChatMessage = [
+  from: string,
+  at: string,
+  text: SeedText,
+  kind?: ExternalMessageRow['kind'],
+  call?: ExternalMessageRow['call'],
+];
+
+const NO_TEXT: SeedText = { de: '', en: '' };
 
 type ChatSpec = {
   key: string;
@@ -49,6 +57,7 @@ const CHATS: ChatSpec[] = [
       ['hannes', 'm-48', { de: 'Kurze Info: Stau auf der Südosttangente, ich komme 20 Min. später zu Kaltenbach.', en: 'Quick info: traffic jam on the A23, I will be 20 min late to Kaltenbach.' }],
       ['hannes', 'm-47', { de: 'Sprachnachricht', en: 'Voice message' }, 'voice'],
       ['markus', 'm-15', { de: 'Einsatz Urfahr erledigt ✅ Bericht ist im System.', en: 'Urfahr job done ✅ The report is in the system.' }],
+      ['hannes', 'd-1 07:05', NO_TEXT, 'call', { outcome: 'answered', video: false, durationSeconds: 252 }],
     ],
   },
   {
@@ -149,6 +158,7 @@ const EXTRA_CHATS: ChatSpec[] = [
       ['tobias', 'd-1 11:10', { de: 'Zwei Tablets für die Einweisung sind vor Ort. Eines braucht noch ein Ladegerät.', en: 'Two tablets are on site for the training. One still needs a charger.' }],
       ['me', 'd-1 11:20', { de: 'Ich lege ein Ersatzladegerät zur Abholung bereit.', en: 'I will set a spare charger aside for pickup.' }],
       ['tobias', 'm-31', { de: 'Abgeholt, danke! Beide Tablets sind für die Einweisung einsatzbereit.', en: 'Picked it up, thanks! Both tablets are ready for training.' }],
+      ['monika', 'm-175', NO_TEXT, 'call', { outcome: 'missed', video: false }],
     ],
   },
   {
@@ -171,7 +181,7 @@ export function seedExternal(world: DemoWorld, ctx: DemoSeedContext): void {
   for (const spec of [...CHATS, ...EXTRA_CHATS]) {
     const id = ctx.ids.uuid(`external-chat:${spec.key}`);
     let last: string | null = null;
-    spec.messages.forEach(([from, at, text, kind], index) => {
+    spec.messages.forEach(([from, at, text, kind, call], index) => {
       const member = spec.members.find((candidate) => candidate.key === from) ?? ME;
       const sentAt = resolveSeedTime(at, ctx);
       if (!last || Date.parse(sentAt) > Date.parse(last)) last = sentAt;
@@ -194,6 +204,7 @@ export function seedExternal(world: DemoWorld, ctx: DemoSeedContext): void {
                 ? { name: 'Standplan_Alpenblick_final.pdf', mimeType: 'application/pdf', size: 912_440 }
                 : null,
         status: from === 'me' ? 'read' : undefined,
+        ...(call ? { call } : {}),
       };
     });
     chats[id] = {

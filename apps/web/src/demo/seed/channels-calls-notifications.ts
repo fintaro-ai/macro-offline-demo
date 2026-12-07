@@ -210,5 +210,5 @@ registerSeed(
       } satisfies SectionRow;
     }
   },
-  { order: 160, version: 6 }
+  { order: 160, version: 7 }
 );

@@ -200,13 +200,6 @@ definePlaceholderRoutes('agent-harness', (r) => {
 });
 
 definePlaceholderRoutes('cognition', (r) => {
-  // Dialpad is offered in Settings → Integrations and not connected.
-  r.get('/integrations/dialpad/connection', () => ({
-    state: 'not_connected',
-    issue: null,
-    lastSyncedAt: null,
-  }));
-
   r.get('/connectors', () => []);
   r.get('/onboarding/prompts', () => ({ dismissed: [] }));
   r.get('/import/state', () => ({ runs: [], entities: [] }));
