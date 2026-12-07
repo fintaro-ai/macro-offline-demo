@@ -71,6 +71,9 @@ export default {
   presetIndividualDescription: 'Your own booking link',
   presetTeam: 'Team round robin',
   presetTeamDescription: 'The next free colleague takes the meeting',
+  presetCollective: 'Team together',
+  presetCollectiveDescription:
+    'Every host joins; only times all of them have free',
   presetPortal: 'Customer portal',
   presetPortalDescription: 'Embedded in a company website with its branding',
   simulatorEventType: 'Event type',

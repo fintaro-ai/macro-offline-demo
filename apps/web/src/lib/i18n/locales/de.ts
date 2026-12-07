@@ -1278,6 +1278,9 @@ export default {
     presetTeam: 'Team (Round Robin)',
     presetTeamDescription:
       'Die nächste freie Person im Team übernimmt den Termin',
+    presetCollective: 'Team gemeinsam',
+    presetCollectiveDescription:
+      'Alle Gastgeber sind dabei; nur Zeiten, an denen alle frei sind',
     presetPortal: 'Kundenportal',
     presetPortalDescription:
       'Eingebettet in eine Firmenwebsite mit deren Branding',

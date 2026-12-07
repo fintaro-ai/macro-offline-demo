@@ -69,7 +69,7 @@ const FRAME_READY_LIMIT_MS = 75_000;
 const FRAME_RETRIES = 2;
 
 const settingsSchema = z.object({
-  preset: z.enum(['individual', 'team', 'portal']),
+  preset: z.enum(['individual', 'team', 'collective', 'portal']),
   slug: z.string().optional(),
   scheme: z.enum(['light', 'dark']),
   timeZone: z.string(),
@@ -107,6 +107,7 @@ function writeSettings(value: SimulatorSettings): void {
 function presetLabel(preset: SimulatorPreset): string {
   if (preset === 'individual') return t('bookingDemo.presetIndividual');
   if (preset === 'team') return t('bookingDemo.presetTeam');
+  if (preset === 'collective') return t('bookingDemo.presetCollective');
   return t('bookingDemo.presetPortal');
 }
 
@@ -114,6 +115,8 @@ function presetDescription(preset: SimulatorPreset): string {
   if (preset === 'individual')
     return t('bookingDemo.presetIndividualDescription');
   if (preset === 'team') return t('bookingDemo.presetTeamDescription');
+  if (preset === 'collective')
+    return t('bookingDemo.presetCollectiveDescription');
   return t('bookingDemo.presetPortalDescription');
 }
 

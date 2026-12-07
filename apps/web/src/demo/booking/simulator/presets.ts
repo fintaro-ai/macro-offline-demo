@@ -4,11 +4,12 @@
  * store (`presets.test.ts`).
  */
 
-export type SimulatorPreset = 'individual' | 'team' | 'portal';
+export type SimulatorPreset = 'individual' | 'team' | 'collective' | 'portal';
 
 export const SIMULATOR_PRESETS: readonly SimulatorPreset[] = [
   'individual',
   'team',
+  'collective',
   'portal',
 ];
 
@@ -62,6 +63,19 @@ export function presetTarget(
       enabled(profile).find((candidate) => candidate.mode === 'roundRobin') ??
       enabled(profile)[0];
     return { profileId: profile.id, slug: eventType?.slug };
+  }
+  if (preset === 'collective') {
+    // The team's shared link where every host joins (the team profile first).
+    const candidates = team
+      ? [team, ...profiles.filter((profile) => profile !== team)]
+      : profiles;
+    for (const profile of candidates) {
+      const eventType = enabled(profile).find(
+        (candidate) => candidate.mode === 'collective'
+      );
+      if (eventType) return { profileId: profile.id, slug: eventType.slug };
+    }
+    return undefined;
   }
   if (!own) return undefined;
   const eventTypes = enabled(own);

@@ -62,6 +62,26 @@ describe('presetTarget', () => {
     });
   });
 
+  it('opens the team’s collective event type for the collective variant', () => {
+    const profiles: ProfileLike[] = [
+      PROFILES[0],
+      {
+        id: 'p-team',
+        owner: 'team:t1',
+        eventTypes: [
+          event('sales-demo', 'roundRobin'),
+          event('off-panel', 'collective', false),
+          event('lena-and-jonas', 'collective'),
+        ],
+      },
+    ];
+    expect(presetTarget('collective', profiles, 'user-1')).toEqual({
+      profileId: 'p-team',
+      slug: 'lena-and-jonas',
+    });
+    expect(presetTarget('collective', PROFILES, 'user-1')).toBeUndefined();
+  });
+
   it('answers nothing when the world has no matching link', () => {
     expect(
       presetTarget('individual', PROFILES, 'someone-else')
