@@ -1,0 +1,1 @@
+export{li as initialsAvatar}from"./startup-app-1-CXF4tOzH.js";

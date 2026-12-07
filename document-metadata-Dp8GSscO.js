@@ -1,0 +1,1 @@
+export{Gs as fetchDocumentMetadata}from"./startup-app-canvasRender-8-D60iPhFg.js";

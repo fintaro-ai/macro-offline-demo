@@ -1,1 +1,0 @@
-export{Ir as default}from"./startup-app-canvasRender-4-CjqqA23P.js";

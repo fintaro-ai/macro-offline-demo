@@ -1,0 +1,1 @@
+import{Et as e,Ft as t}from"./vendor-11-DNu7lQyi.js";function n(t,n){let[r,i]=e(t,n.start,n.end);return{start:r,end:i}}function r(e,r){let{start:i,end:a}=n(r?.in,e),o=+i>+a,s=o?+i:+a,c=o?a:i;c.setHours(0,0,0,0);let l=r?.step??1;if(!l)return[];l<0&&(l=-l,o=!o);let u=[];for(;+c<=s;)u.push(t(i,c)),c.setDate(c.getDate()+l),c.setHours(0,0,0,0);return o?u.reverse():u}export{n,r as t};

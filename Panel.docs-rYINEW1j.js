@@ -1,1 +1,0 @@
-export{t as default}from"./Panel.docs-B2TYzBYo.js";

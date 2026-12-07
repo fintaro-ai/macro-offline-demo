@@ -1,1 +1,0 @@
-import{$t as e,Dt as t}from"./vendor-1-CP3C3bZc.js";var n=t(),r=n.Provider,i=()=>e(n);function a(){let e=i();if(!e)throw Error(`CRM workspace views require a CrmWorkspaceProvider`);return e}export{a as n,i as r,r as t};

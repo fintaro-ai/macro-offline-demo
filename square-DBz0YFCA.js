@@ -1,1 +1,0 @@
-export{n as __iconNode,t as default}from"./square-DMi1yF4T.js";

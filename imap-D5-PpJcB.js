@@ -1,1 +1,0 @@
-import{m as e,p as t}from"./startup-app-canvasRender-4-CjqqA23P.js";function n(e){if(e)try{let t=new URL(e);if(t.protocol===`https:`)return t.href}catch{return}}function r(t){return t.map(({code:e})=>e).find(e)}var{imapDiscover:i,imapConnect:a,getImapMailboxSettings:o,updateImapMailboxSettings:s}=t;export{s as a,r as i,a as n,n as o,i as r,o as t};

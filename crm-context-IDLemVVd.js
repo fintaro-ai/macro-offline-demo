@@ -1,1 +1,0 @@
-import{$t as e,Dt as t}from"./vendor-1-CP3C3bZc.js";var n=t(),r=n.Provider;function i(){let t=e(n);if(!t)throw Error(`CRM views require a CrmProvider`);return t}export{i as n,r as t};

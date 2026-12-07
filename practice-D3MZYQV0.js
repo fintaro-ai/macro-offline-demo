@@ -1,0 +1,1 @@
+export{m as startPractice}from"./practice-n-IEup9J.js";

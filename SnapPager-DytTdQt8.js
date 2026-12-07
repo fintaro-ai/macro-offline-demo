@@ -1,0 +1,1 @@
+export{t as SnapPager,n as SnapPagerPage,r as SnapPagerRoot,i as SnapPagerViewport,a as createSnapPager,o as useSnapPager}from"./SnapPager-BplCLpnO.js";

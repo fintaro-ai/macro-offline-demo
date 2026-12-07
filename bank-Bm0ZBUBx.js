@@ -1,1 +1,0 @@
-import{st as e,ut as t}from"./vendor-1-CP3C3bZc.js";var n=t(`<svg xmlns=http://www.w3.org/2000/svg fill=none stroke=currentColor stroke-linecap=round stroke-linejoin=round stroke-width=2 aria-hidden=true data-macro-icon=bank viewBox="0 0 24 24"><path d="m3 8.5 9-5 9 5zm3 3v6m4-6v6m4-6v6m4-6v6m-15 3h18">`),r=(t={})=>(()=>{var r=n();return e(r,t,!0,!0),r})();export{r as default};
