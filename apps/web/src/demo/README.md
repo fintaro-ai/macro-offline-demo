@@ -852,6 +852,7 @@ entry point must do the same or check `DEMO_TOOLS`.
   | `crm` | the note at the customer | points at the note; the deal's stage alternates as before |
   | `durchtippen` | the task, the paragraph, the channel message, the reply, the event and the company note (each its own text, distinct from the area chapters) | points at each and says it is there from an earlier run |
   | `agenten` | the request in the sales assistant's session | points at the earlier answer |
+  | `agent-bildschirm` | the agent teammate Lotta (Invite Agent) | opens the DM with the agent hired earlier; taking over and handing back play on every run |
   | `fintaro-angebot`, `fintaro-termin` | the offer reply, the booked event | says so and shows it under Sent, in the calendar |
   | `datenbanken` | nothing: each run adds another applicant | five names rotate with the row count and repeat from the sixth run |
   | `projekte-und-board` | nothing: the card alternates between In Progress and In Review | moves the card to the other status; a view the visitor deleted or renamed stops the run at its sidebar row |
@@ -883,7 +884,6 @@ entry point must do the same or check `DEMO_TOOLS`.
   panel or by request ("Fintaro, wiederholen Sie das"). Nothing leaves the page.
 - **Keyboard shortcuts** (`agent/keys/`, chapter `scripts/tastatur.ts`,
   commands `commands/tastatur.ts`): the app's own shortcuts in two modes, both
-  | `agent-bildschirm` | the agent teammate Lotta (Invite Agent) | opens the DM with the agent hired earlier; taking over and handing back play on every run |
   offline. `keys/shortcuts.ts` lists the lessons from the real registry
   (`@core/hotkey/tokens`; read from `KeyboardShortcutsDialog.tsx` and
   `GlobalHotkeys.tsx`, nothing invented): command menu `cmd+k`, search `/`,
