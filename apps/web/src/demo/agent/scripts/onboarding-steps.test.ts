@@ -142,6 +142,24 @@ describe('walkOnboardingSteps', () => {
     ]);
   });
 
+  it('goes on in the browser from the desktop hint a phone ends on', async () => {
+    SCREENS.push(
+      '<h1>Macro is better on desktop.</h1><a href="https://apps.apple.com/">Download mobile app</a><button>Continue in browser</button>'
+    );
+    try {
+      show(9);
+      const { said, clicked, run } = walk();
+      await run();
+
+      expect(clicked).toEqual(['Continue to workspace', 'Continue in browser']);
+      expect(route).toBe('/');
+      // The routines caption already says where the walk goes.
+      expect(said).toEqual(['demo.agentOnboardStepRoutines', 'walked']);
+    } finally {
+      SCREENS.pop();
+    }
+  });
+
   it('starts at the step on screen after a reload in the middle', async () => {
     show(7);
     const { clicked, run } = walk();

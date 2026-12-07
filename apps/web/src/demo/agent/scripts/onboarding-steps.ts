@@ -5,7 +5,8 @@
  * agent says what each step is for and takes the way a visitor would: the
  * step's own Continue, Skip for now where an account would be connected, Free
  * on the plan step (a trial leaves for checkout, which reloads the page and
- * ends the run), and the routines step's button into the workspace.
+ * ends the run), and the routines step's button into the workspace (in a
+ * phone browser, then Continue in browser on the desktop hint).
  *
  * The steps are read from what is on screen, not counted: which steps show
  * depends on the account (an invitation, a licence, connected inboxes). The
@@ -65,6 +66,7 @@ function stepsOf(context: ScriptContext): readonly OnboardingStep[] {
   const free = button(/^Continue with Free$/);
   const join = button(/^Join$/);
   const workspace = button(/^(Continue to workspace|Turn on \d+ routines?)$/);
+  const browser = button(/^Continue in browser$/);
   return [
     {
       id: 'welcome',
@@ -114,6 +116,14 @@ function stepsOf(context: ScriptContext): readonly OnboardingStep[] {
       id: 'routines',
       marker: workspace,
       forward: [workspace],
+    },
+    {
+      // A phone browser ends on "… is better on desktop"
+      // (`components/desktop-handoff.tsx`): the browser still goes on into
+      // the workspace, which the routines caption already announced.
+      id: 'routines',
+      marker: browser,
+      forward: [browser],
     },
   ];
 }
