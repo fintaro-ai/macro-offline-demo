@@ -1,4 +1,5 @@
 import { ViewSidebar } from '@app/components/view-shell';
+import { DEMO_MODE } from '@app/demo/mode';
 import {
   compileToAst,
   queryStateFrom,
@@ -11,7 +12,11 @@ import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
 import { usePreference } from '@app/preferences/use-preference';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
-import { enableSupportedSoupForeignEntities } from '@core/constant/featureFlags';
+import {
+  demoCompactRecents,
+  enableSupportedSoupForeignEntities,
+  isFeatureEnabled,
+} from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Entity, type EntityData } from '@entity';
@@ -22,12 +27,15 @@ import {
   useSoupAstItemsQuery,
 } from '@queries/soup/items';
 import FunnelIcon from '@icon/system/regular/funnel-simple.svg';
-import { Button } from '@ui';
+import { Button, ToggleSwitch } from '@ui';
 import { createMemo, For, Show } from 'solid-js';
 import { recentsSectionShown } from './recents-visibility';
 
 /** How many recent items the sidebar lists. */
 const RECENTS_LIMIT = 30;
+
+/** Offline demo with `?demo-tools`: icon filter toggle, hidden while empty. */
+const COMPACT = DEMO_MODE && isFeatureEnabled(demoCompactRecents);
 
 // Home's All tab: everything Home lists, by when it last changed.
 function recentsQueryArgs(userId: string | undefined): SoupAstItemsQueryArgs {
@@ -48,8 +56,9 @@ function recentsQueryArgs(userId: string | undefined): SoupAstItemsQueryArgs {
 
 /**
  * The single sidebar's Recents: everything Home's All tab lists, newest change
- * first, opening where a row of that kind opens. Hidden while it has nothing
- * to list (`recentsSectionShown`).
+ * first, opening where a row of that kind opens. With `demoCompactRecents`
+ * the filter is an icon toggle and the section hides while it has nothing to
+ * list (`recentsSectionShown`).
  */
 export function RecentsSection() {
   const userId = useUserId();
@@ -92,26 +101,49 @@ export function RecentsSection() {
 
   return (
     <Show
-      when={recentsSectionShown({
-        rows: entities().length,
-        unreadOnly: unreadOnly(),
-        failed: failed(),
-      })}
+      when={
+        !COMPACT ||
+        recentsSectionShown({
+          rows: entities().length,
+          unreadOnly: unreadOnly(),
+          failed: failed(),
+        })
+      }
     >
       <ViewSidebar.Nav aria-label={t('nav.recents')} class="pt-4">
-        <div class="flex h-6 shrink-0 items-center justify-between gap-2 pl-(--sidebar-item-inset)">
-          <h3 class="text-xs font-medium text-ink-muted">{t('nav.recents')}</h3>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={t('nav.unreadOnly')}
-            aria-pressed={unreadOnly()}
-            tooltip={{ content: t('nav.unreadOnly') }}
-            onClick={() => setUnreadOnly(!unreadOnly())}
-          >
-            <FunnelIcon class="size-3.5" />
-          </Button>
-        </div>
+        <Show
+          when={COMPACT}
+          fallback={
+            <div class="flex h-6 shrink-0 items-center justify-between gap-2 px-(--sidebar-item-inset)">
+              <h3 class="text-xs font-medium text-ink-muted">
+                {t('nav.recents')}
+              </h3>
+              <ToggleSwitch
+                size="xs"
+                label={t('nav.unreadOnly')}
+                labelClass="text-xs text-ink-muted"
+                checked={unreadOnly()}
+                onChange={setUnreadOnly}
+              />
+            </div>
+          }
+        >
+          <div class="flex h-6 shrink-0 items-center justify-between gap-2 pl-(--sidebar-item-inset)">
+            <h3 class="text-xs font-medium text-ink-muted">
+              {t('nav.recents')}
+            </h3>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={t('nav.unreadOnly')}
+              aria-pressed={unreadOnly()}
+              tooltip={{ content: t('nav.unreadOnly') }}
+              onClick={() => setUnreadOnly(!unreadOnly())}
+            >
+              <FunnelIcon class="size-3.5" />
+            </Button>
+          </div>
+        </Show>
         <For each={listed()}>
           {(entity) => (
             <ViewSidebar.Item

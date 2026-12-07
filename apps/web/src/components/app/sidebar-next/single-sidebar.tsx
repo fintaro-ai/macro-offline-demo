@@ -13,6 +13,10 @@ import {
   sidebarContent,
 } from '@components/app/app-sidebar/sidebar';
 import { MenuItem, MenuSeparator } from '@core/component/ContextMenu';
+import {
+  demoAllProductsNav,
+  isFeatureEnabled,
+} from '@core/constant/featureFlags';
 import { hotkeyScopeNeutralAttribute } from '@core/dom-selectors';
 import { lazyNamed } from '@core/util/lazyNamed';
 import { UnreadCount } from '@entity/components/UnreadCount';
@@ -40,6 +44,9 @@ import { ReturnToCallButton } from './return-to-call-button';
 import { SearchSidebarRow } from './search-bar-button';
 import { useSingleSidebarPins } from './single-sidebar-pins';
 import { useNavItemGates } from './use-nav-item-gates';
+
+/** Offline demo with every product pinned: pins scroll with the sections. */
+const SHARED_SCROLL = DEMO_MODE && isFeatureEnabled(demoAllProductsNav);
 
 // Both read entity lists; keep them out of the startup bundle.
 const FavoritesSection = lazyNamed(
@@ -289,9 +296,17 @@ export function SingleSidebar(props: { onCollapse: () => void }) {
         <SearchSidebarRow />
       </ViewSidebar.Nav>
 
-      {/* Pins, favorites and recents scroll together, so many pins never
-          push the sections or the footer out of a short window. */}
-      <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      {/* With every product pinned (`demoAllProductsNav`), pins, favorites
+          and recents scroll together, so many pins never push the sections
+          or the footer out of a short window. Otherwise this wrapper is
+          `contents` and only the sections scroll, as in the product. */}
+      <div
+        class={
+          SHARED_SCROLL
+            ? 'flex min-h-0 flex-1 flex-col overflow-y-auto'
+            : 'contents'
+        }
+      >
         <ViewSidebar.Nav
           aria-label={t('nav.appNavigation')}
           class="px-(--sidebar-gutter) pt-4"
@@ -332,7 +347,13 @@ export function SingleSidebar(props: { onCollapse: () => void }) {
           />
         </ViewSidebar.Nav>
 
-        <div class="flex flex-col px-(--sidebar-gutter) pb-2">
+        <div
+          class={
+            SHARED_SCROLL
+              ? 'flex flex-col px-(--sidebar-gutter) pb-2'
+              : 'flex min-h-0 flex-1 flex-col overflow-y-auto px-(--sidebar-gutter) pb-2'
+          }
+        >
           <Show when={!DEMO_MODE || demoShows('favorites')}>
             <Suspense>
               <FavoritesSection />

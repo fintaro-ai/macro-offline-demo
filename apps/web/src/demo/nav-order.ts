@@ -1,8 +1,9 @@
 /**
- * The demo's default navigation: every product, grouped (inbox and talk,
- * time, work, customers, the rest). The single sidebar pins these, the icon
- * rail shows them in this order with nothing hidden, and the phone dock
- * orders its views by them. Saved changes still win; ids the account can't
+ * The demo's navigation with the flag `demo-all-products-nav` (on with
+ * `?demo-tools`, `flags.ts`): every product, grouped (inbox and talk, time,
+ * work, customers, the rest). The single sidebar pins these, the icon rail
+ * shows them in this order with nothing hidden, and the phone dock orders its
+ * views by them. Flag off, Macro's defaults apply. Saved changes still win; ids the account can't
  * see are skipped where the list is shown.
  *
  * Import-free on purpose: sidebar and dock modules load it at startup.

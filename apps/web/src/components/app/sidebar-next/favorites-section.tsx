@@ -8,16 +8,24 @@ import {
   favoriteSplitContent,
   useFavoriteDisplayName,
 } from '@app/util/favorites';
+import {
+  demoAllProductsNav,
+  isFeatureEnabled,
+} from '@core/constant/featureFlags';
 import { useFavoritesData } from '@queries/favorites/favorites';
 import type { Favorite } from '@service-storage/generated/schemas/favorite';
 import { For, Show, Suspense } from 'solid-js';
 import { useSplitLayout } from '../split-layout/layout';
 
 /**
- * The single sidebar lists this many favorites, in the user's order. The
- * offline demo lists all of them: its favorites hold one item of each kind.
+ * The single sidebar lists this many favorites, in the user's order. With
+ * `demoAllProductsNav` the offline demo lists all of them: its favorites hold
+ * one item of each kind.
  */
-const FAVORITES_LIMIT = DEMO_MODE ? Number.POSITIVE_INFINITY : 8;
+const FAVORITES_LIMIT =
+  DEMO_MODE && isFeatureEnabled(demoAllProductsNav)
+    ? Number.POSITIVE_INFINITY
+    : 8;
 
 function FavoriteRow(props: { favorite: Favorite }) {
   const layout = useSplitLayout();

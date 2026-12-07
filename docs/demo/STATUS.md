@@ -4,10 +4,10 @@ Stand: Inventur vom 4. Dezember 2026, Branch `integration/demo-next`. Die Invent
 
 | Status | Anzahl |
 |---|---|
-| geht | 158 |
+| geht | 156 |
 | teilweise | 64 |
 | in Arbeit | 14 |
-| ungeprüft | 45 |
+| ungeprüft | 49 |
 | kaputt | 4 |
 | fehlt | 3 |
 
@@ -17,14 +17,14 @@ Wo es in der Oberfläche liegt:
 
 | Erreichbar | Anzahl |
 |---|---|
-| sichtbar (Standard) | 136 |
-| nur mit ?demo-tools | 124 |
+| sichtbar (Standard) | 137 |
+| nur mit ?demo-tools | 126 |
 | nicht erreichbar | 11 |
 | nur per URL-Parameter | 8 |
 | nur Agent/WebMCP | 7 |
 | unklar | 1 |
 
-## geht (158)
+## geht (156)
 
 | Bereich | Funktion | Erreichbar | Weg | Geprüft auf | Lücke |
 |---|---|---|---|---|---|
@@ -50,15 +50,12 @@ Wo es in der Oberfläche liegt:
 | App / Kanäle/Chat | Externe Chats (WhatsApp-Verknüpfung) | sichtbar (Standard) | Sidebar > Extern | Desktop DE / Desktop EN / Handy DE / Handy EN | Nur Anzeige geprüft. |
 | App / Kanäle/Chat | Kanäle lesen und Nachricht schreiben (Threads, Reaktionen) | sichtbar (Standard) | Sidebar > Kanäle / Chat | Desktop DE / Desktop EN / Handy DE / Handy EN | Englisch: „Invite“, Tabs „Attachments/Call/Participants“, Nachrichtenmenüs und der Dialog „Kanal anlegen“. |
 | App / Kontakte/CRM | Personenverzeichnis (Empfänger, Erwähnungen, Zuständige) | sichtbar (Standard) | überall in Empfänger-/@-Auswahl | Desktop DE / Desktop EN |  |
-| App / Navigation | Favoriten in der Seitenleiste: je ein Element pro Art (Word, PDF, Excel, Macro-Tabelle, PowerPoint, Notiz, Canvas, Bild, Video, Vertrag, Code, Ordner, Projekt, Datenbank, Formular, Kanal, E-Mail, Anruf, Firma), alle sichtbar | sichtbar (Standard) | Sidebar > Abschnitt Favoriten | untested | Liste in `seed/storage-drive-projects/favorites.ts`; Unit-Test prüft, dass jeder Favorit in DE und EN existiert und vom Demo-Backend beantwortet wird. Excel und Video öffnen wie im Produkt ohne Vorschau (Herunterladen). Browser-Prüfung steht aus. Auf dem Handy gibt es keine Favoriten-Leiste (README). |
-| App / Navigation | Seitenleiste zeigt alle Produkte (Standard): Start, Benachrichtigungen, E-Mail, Kanäle, Anrufe, Kalender, Terminplanung, Aufgaben, Drive, Agenten, Kunden, Verträge, Für Sie, Passwörter, Reviews, Aktivität, Extern; Leiste (eingeklappt) und Handy-Dock in derselben Reihenfolge | sichtbar (Standard) | Sidebar (angeheftete Einträge); eingeklappte Leiste; Handy-Dock | untested | Nur in der Demo; gespeicherte Anpassungen gehen vor. Pins, Favoriten und Zuletzt aktiv scrollen gemeinsam, die Fußleiste bleibt sichtbar. Unit-Tests grün, Browser-Prüfung (1280x720, 1440x900) steht aus. |
 | App / Neu-Menü | Neu-Menü (Dokument, Tabelle, Aufgabe, Termin, Kanal … anlegen) | sichtbar (Standard) | Sidebar > Neu (Taste C) oder „+ Neu“ in jeder Ansicht | Desktop DE / Desktop EN / Handy DE / Handy EN | Eintrag „Hochladen“ nicht geprüft. |
 | App / Sonstiges | Passwörter | sichtbar (Standard) | Sidebar > Passwörter | Desktop DE / Desktop EN | Nur Anzeige geprüft. |
 | App / Start/Home | Für Sie (vorgeschlagene Aufgaben/Prioritäten) | sichtbar (Standard) | Start > „Alles in ‚Für Sie‘“ oder Sidebar > Für Sie | Desktop DE / Desktop EN | Auf dem Handy kein Navigationseintrag (README NO_ENTRY). |
 | App / Start/Home | Startseite (Begrüßung, Eingabefeld, Tagesleiste, wichtigste Prioritäten) | sichtbar (Standard) | Sidebar > Start (Taste g h) | Desktop DE / Desktop EN / Handy DE / Handy EN | Seit macro-pure ist die Standardmarke Original Macro (Macro-Logo, „Macro“ in den Texten); Kira und die anderen Marken gibt es nur im Branding Studio mit ?demo-tools. |
 | App / Start/Home | Startseite: Seitenleiste „Zuletzt“ (Letzte Stunde, Heute Morgen …) mit ungelesenen Punkten | sichtbar (Standard) | Sidebar > Start, mittlere Spalte | Desktop DE / Desktop EN |  |
 | App / Suche | Suche (Suchseite und Sprung per / bzw. Cmd-K) | sichtbar (Standard) | Sidebar > Suche (Taste /) | Desktop DE / Desktop EN / Handy DE / Handy EN | Filter-/Facettenbegriffe („All channels“, „Created by“, „Ask AI“, Status „In Progress“) und Leerzustände bleiben englisch (fest im Code). |
-| App / Verlauf | Zuletzt aktiv (Seitenleiste und Seite /recent, Filter „Nur ungelesene“ als Symbolknopf mit Tooltip) | sichtbar (Standard) | Sidebar > Zuletzt aktiv | Desktop DE / Desktop EN | Der Abschnitt ist ausgeblendet, solange er leer ist und der Filter aus ist. Nach dem Umbau nicht erneut im Browser geprüft. |
 | Demo-Hülle & Branding / Branding Studio | Barrierefreiheit: Farbsehschwäche-Simulation, Bewegung, Textgröße | nur mit ?demo-tools | Branding Studio > Barrierefreiheit | Desktop DE / Desktop EN |  |
 | Demo-Hülle & Branding / Branding Studio | Branding Studio öffnen (Seitenleisten-Eintrag) | nur mit ?demo-tools | Seitenleiste > Branding Studio (nur mit ?demo-tools) | Desktop DE / Desktop EN | Ohne ?demo-tools gibt es keinen Eintrag und keine Demo-Steuerung; nur die eingetippte Adresse #/branding-studio öffnet das Studio noch (README Known gaps). |
 | Demo-Hülle & Branding / Branding Studio | Branding Studio über die Demo-Steuerung öffnen (ohne ?demo-tools) | nur mit ?demo-tools | Knopf „Demo“ > Marke > „Studio öffnen“ (die Demo-Steuerung gibt es nur mit ?demo-tools) | untested | Überholt durch macro-pure: ohne ?demo-tools gibt es keine Demo-Steuerung und keinen Eintrag; nur die eingetippte Adresse #/branding-studio öffnet das Studio noch (README Known gaps). |
@@ -199,7 +196,6 @@ Wo es in der Oberfläche liegt:
 | App / Kalender | Kalender ansehen (Tag, Woche, Monat, Agenda, Mini-Monat) | sichtbar (Standard) | Sidebar > Kalender | Desktop DE / Desktop EN / Handy DE / Handy EN | Funktioniert, aber Teile sind fest englisch: Überschrift „Calendar“, „Upcoming events“, „Connect more calendars“, „Settings“, „Previous week“. |
 | App / Kalender | Team-Kalender (Abwesenheiten, Verfügbarkeit, Freigabe ans Team) | sichtbar (Standard) | Kalender > Seitenleiste; Einstellungen > Kalender | untested | Die Freigabe-Einstellungen hängen an einem Flag, das in der Demo aus ist, und sind unübersetzt. „Show team out of office on the calendar“ ist englisch. |
 | App / Kanäle/Chat | Anrufe: Liste, Aufzeichnung, Transkript, Zusammenfassung | sichtbar (Standard) | Sidebar > Anrufe; Kanal > Beitreten | Desktop DE / Desktop EN | Echtes Beitreten mit Kamera/Mikrofon (/meet) wurde nicht getestet; die Medien sind ein Fake-LiveKit. |
-| App / Kanäle/Chat | Live-Transkript eines laufenden Anrufs (Zeile für Zeile, alle 5–7 s; Pairing Kartenansicht mit eigenem Dialog) | sichtbar (Standard) | Sidebar > Anrufe > laufenden Anruf öffnen > Transkript | untested | Nur Demo-Backend (`live-transcript.ts`), Unit-Tests grün; Browser-Prüfung steht aus. Neue Zeilen erscheinen nur, wenn die App den Datensatz neu lädt: alle 15 s, solange man im Anruf ist oder der Kanal in einem zweiten Split offen ist, sonst erst beim erneuten Öffnen nach 60 s. Im Anruf-Bildschirm selbst gibt es wie in Macro keine Untertitel. |
 | App / Kontakte/CRM | Deals-Pipeline (Tabelle/Board, Phase verschieben) | sichtbar (Standard) | Kunden > Pipelines > Vertrieb DACH | Desktop DE / Desktop EN / Handy DE / Handy EN | 9 Deals zeigen „Unknown company“. Die Tabelle kommt nach Board und zurück manchmal ohne Zeilen. Die Werkzeugleiste ist englisch. |
 | App / Kontakte/CRM | Kunden: Unternehmen und Personen mit E-Mails, Dateien, Aufgaben, Anrufen, Team | sichtbar (Standard) | Sidebar > Kunden | Desktop DE / Desktop EN / Handy DE / Handy EN | Viel Englisch („All records“, „Share“, „Add deal“, „Emails“, „New email“, Import-Karte „Bring your customers to …“). Anlegen eines Unternehmens ist nicht belegt. |
 | App / Routinen | Routinen: Liste, aus Vorlage anlegen, an/aus, „Jetzt ausführen“, Verlauf | sichtbar (Standard) | Sidebar > Agenten > Routinen | Desktop DE / Desktop EN | Die Liste ist jetzt deutsch; im Editor bleibt Englisch („Next run:“, „Back to routines“, „Create routine“, „Templates“). Aus einer offenen Unterhaltung heraus ändert der Wechsel zu Routinen nur die Adresse. Auf dem Handy nicht geprüft. |
@@ -277,10 +273,14 @@ Wo es in der Oberfläche liegt:
 | Termine & Buchung / Kalender-Synchronisierung | Einstellungen > Kalender auf Deutsch | sichtbar (Standard) | Einstellungen > Kalender | untested | Im Code übersetzt, aber noch kein deutscher Screenshot danach; der letzte Screenshot zeigt noch 'Disconnect', 'Busy', 'Primary' auf Englisch. |
 | Termine & Buchung / Terminplanung Deutsch | Terminplanung (Gastgeber- und Gastseiten) komplett auf Deutsch | sichtbar (Standard) | ?demo-locale=de oder deutsche Demo-Welt | Desktop DE / Desktop EN / Handy DE | Agent scheduling-de läuft noch: Handy EN und alle Simulator-Läufe stehen aus; Rest siehe '30 minutes'/Sonntag-Start im Gast-Picker und Datumsauswahl-Knöpfe ('Go to next month'). |
 
-## ungeprüft (45)
+## ungeprüft (49)
 
 | Bereich | Funktion | Erreichbar | Weg | Geprüft auf | Lücke |
 |---|---|---|---|---|---|
+| App / Navigation | Seitenleiste zeigt alle Produkte: Start, Benachrichtigungen, E-Mail, Kanäle, Anrufe, Kalender, Terminplanung, Aufgaben, Drive, Agenten, Kunden, Verträge, Für Sie, Passwörter, Reviews, Aktivität, Extern; Leiste (eingeklappt) und Handy-Dock in derselben Reihenfolge | nur mit ?demo-tools | Sidebar (angeheftete Einträge); eingeklappte Leiste; Handy-Dock | ungeprüft | Flag `demo-all-products-nav` (an mit ?demo-tools); ohne zeigt die Seitenleiste wie Macro E-Mail, Kalender, Aufgaben und Drive. Gespeicherte Anpassungen gehen vor. Mit dem Flag scrollen Pins, Favoriten und Zuletzt verwendet gemeinsam, die Fußleiste bleibt sichtbar. Unit-Tests grün, Browser-Prüfung (1280x720, 1440x900, hell und dunkel) steht aus. |
+| App / Navigation | Favoriten in der Seitenleiste: je ein Element pro Art (Word, PDF, Excel, Macro-Tabelle, PowerPoint, Notiz, Canvas, Bild, Video, Vertrag, Code, Ordner, Projekt, Datenbank, Formular, Kanal, E-Mail, Anruf, Firma); wie in Macro die ersten 8, mit ?demo-tools alle | sichtbar (Standard) | Sidebar > Abschnitt Favoriten | ungeprüft | Liste in `seed/storage-drive-projects/favorites.ts`; Unit-Test prüft, dass jeder Favorit in DE und EN existiert und vom Demo-Backend beantwortet wird. Alle statt 8 nur mit dem Flag `demo-all-products-nav` (an mit ?demo-tools). Excel und Video öffnen wie im Produkt ohne Vorschau (Herunterladen). Browser-Prüfung steht aus. Auf dem Handy gibt es keine Favoriten-Leiste (README). |
+| App / Verlauf | Zuletzt verwendet (Seitenleiste und Seite /recent, Filter „Nur Ungelesene“) | sichtbar (Standard) | Sidebar > Zuletzt verwendet | ungeprüft | Ohne ?demo-tools wie Macro: Schalter „Nur Ungelesene“, Abschnitt immer sichtbar. Mit ?demo-tools (Flag `demo-compact-recents`) ist der Filter ein Symbolknopf mit Tooltip, und der Abschnitt bleibt ausgeblendet, solange er leer ist (auch während des Ladens). Nach dem Umbau nicht erneut im Browser geprüft. |
+| App / Kanäle/Chat | Live-Transkript eines laufenden Anrufs (Zeile für Zeile, alle 5–7 s; Pairing Kartenansicht mit eigenem Dialog) | sichtbar (Standard) | Sidebar > Anrufe > laufenden Anruf öffnen > Transkript | ungeprüft | Nur Demo-Backend (`live-transcript.ts`), Unit-Tests grün; Browser-Prüfung steht aus. Neue Zeilen erscheinen nur, wenn die App den Datensatz neu lädt: alle 15 s, solange man im Anruf ist oder der Kanal in einem zweiten Split offen ist, sonst erst beim erneuten Öffnen nach 60 s. Im Anruf-Bildschirm selbst gibt es wie in Macro keine Untertitel. Ein als laufend geseedeter Anruf behält seine Startzeit aus dem Seed, der Dialog beginnt erst beim ersten Lesen: in einer gespeicherten Welt, die Stunden oder Tage später geöffnet wird, sind die Zeitstempel der Zeilen um diese Spanne verschoben (README, Live call transcripts). |
 | KI & Agent / KI & Live-Agent | Kapitel „Tipp-Tour“ (`durchtippen`): je Bereich einmal über die Sidebar öffnen und in ruhigem Tempo eintippen (Aufgabe, Absatz, Kanalnachricht, Mail-Antwort, Termin mit Gast, Notiz beim Kunden) | nur mit ?demo-tools | Live-Agent > Kapitel > Tipp-Tour, oder Anfrage „durchtippen“ | – | Neu; nur Desktop, nicht Teil der ganzen Tour. Nur Unit-Tests gelaufen, im Browser noch nicht abgespielt. |
 | App / Datenbanken | Formulare / Umfragen (Antwortseite) | sichtbar (Standard) | Drive > Formular, öffentliche Seite /form/…/respond | untested | Die Abnahme meldet „the demo seeds no form“ für /form/demo-form/respond; die Spec tasks-projects-databases deckt das ab, aber kein Ergebnis ist abgelegt. |
 | App / Dokumente | Dokument-Versionsverlauf | sichtbar (Standard) | Dokument > Menü > Verlauf | untested | Keine Prüfung gefunden. |

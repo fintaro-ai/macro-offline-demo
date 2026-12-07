@@ -1,6 +1,10 @@
 import { DEMO_MODE } from '@app/demo/mode';
 import { inDemoNavOrder } from '@app/demo/nav-order';
 import { makePersistedState } from '@app/lib/persistence';
+import {
+  demoAllProductsNav,
+  isFeatureEnabled,
+} from '@core/constant/featureFlags';
 import { createUserScopedStorage } from '@core/util/userScopedStorage';
 import { createSignal } from 'solid-js';
 import { z } from 'zod';
@@ -21,8 +25,11 @@ export function createMobileDockOrder(
   userId: string | undefined,
   catalog: readonly string[]
 ) {
-  // Demo builds start in the sidebar's grouped product order.
-  const defaults = DEMO_MODE ? inDemoNavOrder(catalog) : catalog;
+  // With `demoAllProductsNav` the dock starts in the sidebar's grouped order.
+  const defaults =
+    DEMO_MODE && isFeatureEnabled(demoAllProductsNav)
+      ? inDemoNavOrder(catalog)
+      : catalog;
   const [order, setOrder] = makePersistedState(createSignal([...defaults]), {
     storages: {
       restore: () => {

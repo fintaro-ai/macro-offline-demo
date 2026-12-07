@@ -1,7 +1,8 @@
 import { defineRoute } from '@app/lib/split-router';
 import { lazyNamed } from '@core/util/lazyNamed';
+import { OPENUI_PREVIEW_ID } from './ids';
 
-export const OPENUI_PREVIEW_ID = 'openui-preview';
+export { OPENUI_PREVIEW_ID };
 
 export const openUIPreviewRoute = defineRoute({
   id: 'view-openui-preview',

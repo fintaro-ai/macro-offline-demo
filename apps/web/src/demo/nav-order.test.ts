@@ -5,7 +5,16 @@ import {
 } from '@components/app/sidebar-next/single-sidebar-pins';
 import { defaultSidebarPrefs } from '@components/app/sidebar-next/use-sidebar-prefs';
 import { describe, expect, it } from 'vitest';
+import { demoFlagValue } from './flags';
 import { DEMO_NAV_ORDER, inDemoNavOrder } from './nav-order';
+import { DEMO_TOOLS } from './tools';
+
+describe('sidebar demo flags', () => {
+  it('follow the tools switch, so the plain demo keeps the product sidebar', () => {
+    expect(demoFlagValue({ key: 'demo-all-products-nav' })).toBe(DEMO_TOOLS);
+    expect(demoFlagValue({ key: 'demo-compact-recents' })).toBe(DEMO_TOOLS);
+  });
+});
 
 describe('DEMO_NAV_ORDER', () => {
   it('lists every product of the sidebar catalog once', () => {
@@ -27,15 +36,21 @@ describe('inDemoNavOrder', () => {
 });
 
 describe('defaultSingleSidebarPins', () => {
-  it('pins every product in demo order in demo builds', () => {
-    const pins = defaultSingleSidebarPins({ demoMode: true, demoTools: false });
+  it('pins every product in demo order with demoAllProductsNav', () => {
+    const pins = defaultSingleSidebarPins({
+      allProducts: true,
+      demoTools: false,
+    });
     expect(pins).toEqual(DEMO_NAV_ORDER);
     // Every default pin survives normalization against the catalog.
     expect(normalizePins(pins)).toEqual(pins);
   });
 
   it('puts the Branding Studio after Home with demo tools', () => {
-    const pins = defaultSingleSidebarPins({ demoMode: true, demoTools: true });
+    const pins = defaultSingleSidebarPins({
+      allProducts: true,
+      demoTools: true,
+    });
     expect(pins.slice(0, 3)).toEqual([
       'home',
       'branding-studio',
@@ -44,15 +59,25 @@ describe('defaultSingleSidebarPins', () => {
     expect(pins).toHaveLength(DEMO_NAV_ORDER.length + 1);
   });
 
-  it('keeps the product defaults outside demo builds', () => {
+  it('keeps the product defaults with the flag off', () => {
     expect(
-      defaultSingleSidebarPins({ demoMode: false, demoTools: false })
+      defaultSingleSidebarPins({ allProducts: false, demoTools: false })
     ).toEqual(['mail', 'calendar', 'tasks', 'documents']);
+    expect(
+      defaultSingleSidebarPins({ allProducts: false, demoTools: true })
+    ).toEqual([
+      'home',
+      'branding-studio',
+      'mail',
+      'calendar',
+      'tasks',
+      'documents',
+    ]);
   });
 });
 
 describe('defaultSidebarPrefs', () => {
-  it('shows every rail item in demo order in demo builds', () => {
+  it('shows every rail item in demo order with demoAllProductsNav', () => {
     const prefs = defaultSidebarPrefs(true, []);
     expect([...prefs.hidden]).toEqual([]);
     expect(prefs.order).toEqual(DEMO_NAV_ORDER);
@@ -67,7 +92,7 @@ describe('defaultSidebarPrefs', () => {
     ]);
   });
 
-  it('keeps the product defaults outside demo builds', () => {
+  it('keeps the product defaults with the flag off', () => {
     const prefs = defaultSidebarPrefs(false, []);
     expect([...prefs.hidden]).toEqual([
       'calls',

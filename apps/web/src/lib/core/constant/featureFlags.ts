@@ -1276,3 +1276,18 @@ export const enableBookingQuickWins = defineFlag({
   key: 'enable-booking-quick-wins',
   env: 'ENABLE_BOOKING_QUICK_WINS',
 });
+
+/**
+ * Offline demo only: the single sidebar pins every product, the rail hides
+ * none, the phone dock follows the same grouped order (`src/demo/nav-order.ts`),
+ * Favorites lists every favorite, and pins scroll with Favorites and Recents.
+ * No PostHog flag; the demo turns it on with `?demo-tools` (`src/demo/flags.ts`).
+ */
+export const demoAllProductsNav = defineFlag({ key: 'demo-all-products-nav' });
+
+/**
+ * Offline demo only: the single sidebar's Recents header shows its unread
+ * filter as an icon toggle, and the section hides while it has no rows. No
+ * PostHog flag; the demo turns it on with `?demo-tools` (`src/demo/flags.ts`).
+ */
+export const demoCompactRecents = defineFlag({ key: 'demo-compact-recents' });

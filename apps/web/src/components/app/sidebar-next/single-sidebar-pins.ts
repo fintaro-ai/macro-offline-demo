@@ -3,6 +3,10 @@ import { DEMO_NAV_ORDER } from '@app/demo/nav-order';
 import { BRANDING_STUDIO_VIEW_ID } from '@app/demo/studio/ui/route-path';
 import { DEMO_TOOLS } from '@app/demo/tools';
 import { makePersistedState } from '@app/lib/persistence';
+import {
+  demoAllProductsNav,
+  isFeatureEnabled,
+} from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { createUserScopedStorage } from '@core/util/userScopedStorage';
 import { createMemo, createSignal } from 'solid-js';
@@ -11,24 +15,26 @@ import { SIDEBAR_NEXT_NAV_ITEMS } from './nav-items';
 
 /**
  * Pinned until someone changes them: Email, Calendar, Tasks, Drive. Demo
- * builds pin every product, grouped (`DEMO_NAV_ORDER`); with `?demo-tools`
- * the Branding Studio follows Home (src/demo/studio).
+ * builds with `?demo-tools` pin Home and the Branding Studio first
+ * (src/demo/studio) and, with `demoAllProductsNav`, every product, grouped
+ * (`DEMO_NAV_ORDER`).
  */
 export function defaultSingleSidebarPins(build: {
-  demoMode: boolean;
+  allProducts: boolean;
   demoTools: boolean;
 }): string[] {
-  if (!build.demoMode) return ['mail', 'calendar', 'tasks', 'documents'];
-  return [
-    ...new Set([
-      ...(build.demoTools ? ['home', BRANDING_STUDIO_VIEW_ID] : []),
-      ...DEMO_NAV_ORDER,
-    ]),
-  ];
+  const tools = build.demoTools ? ['home', BRANDING_STUDIO_VIEW_ID] : [];
+  if (!build.allProducts) {
+    return [...tools, 'mail', 'calendar', 'tasks', 'documents'];
+  }
+  return [...new Set([...tools, ...DEMO_NAV_ORDER])];
 }
 
 export const DEFAULT_SINGLE_SIDEBAR_PINS: readonly string[] =
-  defaultSingleSidebarPins({ demoMode: DEMO_MODE, demoTools: DEMO_TOOLS });
+  defaultSingleSidebarPins({
+    allProducts: DEMO_MODE && isFeatureEnabled(demoAllProductsNav),
+    demoTools: DEMO_MODE && DEMO_TOOLS,
+  });
 
 const pinsSchema = z.array(z.string());
 const storage = createUserScopedStorage('macro:single-sidebar:pins');

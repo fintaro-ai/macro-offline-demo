@@ -970,7 +970,12 @@ is open in another split (`useLiveCallRecordQuery`); otherwise the record
 view shows what was spoken when it loaded and refreshes only when opened again
 after its 60 s stale time (no refetch on window focus). The live call screen itself has no
 captions, as in Macro. Demo calls do not record (`recording: false`), so the
-record shows no player; the transcript does not depend on it.
+record shows no player; the transcript does not depend on it. Known edge
+case: the seeded running call keeps the `startedAt` of its seed, while its
+dialogue begins on the first read, and the app places lines relative to
+`startedAt`. In a saved world opened hours or days after seeding the line
+timestamps are offset by that gap (e.g. 26:14:03 instead of about 8 minutes
+in); a fresh world or `?demo-reset` is unaffected.
 
 ## Booking links (`handlers/calendar-contacts-crm/scheduling/`)
 
@@ -1163,11 +1168,12 @@ steps under `pageCrashes`.
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The simulated calendar sign-in `#/demo-sign-in` (`booking/connections/sign-in-route.ts`) and the booking page simulator `#/booking-simulator` with its split view (`booking/simulator/route.ts`). |
 | `src/demo/install.ts` | Simulator frames apply their own color scheme and time zone (`booking/frame-env.ts`). The brand boots as Original Macro unless a kit was picked in the Branding Studio (`studio/engine/boot.ts`). WebMCP registers only with `?demo-tools`. |
 | `src/components/app/sidebar-next/nav-items.ts` | The Branding Studio's rail entry after Home (`studio/nav.ts`). |
-| `src/components/app/sidebar-next/single-sidebar-pins.ts` | The single sidebar (`enable-single-sidebar`) pins every product by default, grouped in `DEMO_NAV_ORDER` (`nav-order.ts`): Home, Notifications, Mail, Channels, Calls, Calendar, Scheduling, Tasks, Drive, Agents, Customers, Contracts, For you, Passwords, Reviews, Activity, External; unavailable or hidden ones are skipped. With `?demo-tools` the Branding Studio follows Home. Saved pins win. |
-| `src/components/app/sidebar-next/use-sidebar-prefs.ts` | The collapsed rail hides nothing by default and uses the same order (`defaultSidebarPrefs`); with `?demo-tools` the studio and OpenUI follow Home. Overflow still goes to More; saved prefs win. |
-| `src/components/app/mobile/mobile-dock-order.ts` | The phone dock's default order follows `DEMO_NAV_ORDER` (`inDemoNavOrder`); a saved order wins. |
-| `src/components/app/sidebar-next/favorites-section.tsx` | The single sidebar lists every favorite instead of the first 8 (`FAVORITES_LIMIT`), so the seeded one-per-kind list shows whole. |
-| `src/components/app/sidebar-next/single-sidebar.tsx`, `recents-section.tsx` | Not gated (layout fixes to the upstream single sidebar): pins, Favorites and Recents share one scroll region so the footer stays on screen; Recents' unread filter is a ghost icon toggle (`aria-pressed`, tooltip "Unread only"), and the section hides while empty with the filter off (`recents-visibility.ts`). |
+| `src/components/app/sidebar-next/single-sidebar-pins.ts` | With `?demo-tools` the Branding Studio follows Home in the single sidebar (`enable-single-sidebar`). With the flag `demo-all-products-nav` (on with `?demo-tools`, `flags.ts`) it pins every product, grouped in `DEMO_NAV_ORDER` (`nav-order.ts`): Home, Notifications, Mail, Channels, Calls, Calendar, Scheduling, Tasks, Drive, Agents, Customers, Contracts, For you, Passwords, Reviews, Activity, External; unavailable or hidden ones are skipped. Flag off: Macro's four pins. Saved pins win. |
+| `src/components/app/sidebar-next/use-sidebar-prefs.ts` | With `demo-all-products-nav` the collapsed rail hides nothing and uses the same order (`defaultSidebarPrefs`), the studio and OpenUI right after Home (ids from the import-free `studio/ui/route-path.ts` and `openui/ids.ts`). Overflow still goes to More; saved prefs win. |
+| `src/components/app/mobile/mobile-dock-order.ts` | With `demo-all-products-nav` the phone dock's default order follows `DEMO_NAV_ORDER` (`inDemoNavOrder`); a saved order wins. |
+| `src/components/app/sidebar-next/favorites-section.tsx` | With `demo-all-products-nav` the single sidebar lists every favorite instead of the first 8 (`FAVORITES_LIMIT`), so the seeded one-per-kind list shows whole. |
+| `src/components/app/sidebar-next/single-sidebar.tsx` | With `demo-all-products-nav` pins, Favorites and Recents share one scroll region, so 17 pins never push the footer off a short window. Flag off: the wrapper is `display: contents` and only the sections scroll, as in Macro. |
+| `src/components/app/sidebar-next/recents-section.tsx` | With the flag `demo-compact-recents` (on with `?demo-tools`) Recents' unread filter is a ghost icon toggle (`aria-pressed`, tooltip "Unread only") and the section hides while it has no rows and the filter is off (`recents-visibility.ts`), including while its query loads. Flag off: Macro's header with the "Unread only" switch, always shown. |
 | `src/features/settings/Appearance.tsx` | With `?demo-tools`, Settings → Appearance links to the Branding Studio (`studio/settings-link.tsx`), unless `demo-studio` is hidden, and its theme pickers are wide enough for kit theme names. |
 | `src/features/tours/ViewTour.tsx`, `src/features/tours/open-tour.ts`, `src/components/app/sidebar-next/help-menu.tsx` | View tours show no video (offline). Without `?demo-tools` they open as in the product and the help menu is the product's. With `?demo-tools`, under automation or with `view-tours` hidden (`demoHoldsTours`) they never open by themselves: the help menu's "Tour this view" and the demo guide open them with `requestViewTour({ tourId? })` (no id: the active split's tour); the help menu also opens the live agent. |
 | `src/features/notifications-inbox/components/notification-row.tsx` | While the live agent points at a notification row (`highlighted`), its hover-only Mark done control stays on screen on desktop (`agentPointsHere`, guarded by `DEMO_MODE`). |
@@ -1193,7 +1199,12 @@ steps under `pageCrashes`.
 the name (`enable-*`, `ENABLE_*`, `USE_*`, `SHOW_*`, `UNIFIED_*` on,
 `disable-*`, `DISABLE_*` off). Overrides: browser cache off, one sync
 transport, cookie auth, no pdf.js scripting, no vestigial AI generate hint,
-no parked mobile dock views (a performance experiment).
+no parked mobile dock views (a performance experiment). Product UI changes
+the demo shows only with `?demo-tools` (off on the plain URL, so it equals
+Macro): `enable-booking-quick-wins`, `demo-all-products-nav` (every product
+in the sidebar, rail and dock, every favorite, one scroll region) and
+`demo-compact-recents` (Recents' icon filter, hidden while empty). They are
+read once per page; switching the tools needs a reload.
 
 Team admins and owners can invite an agent in **Settings → Team → Members**.
 The demo offers a simulated computer at no charge, adds the agent to the
