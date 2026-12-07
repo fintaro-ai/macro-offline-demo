@@ -5,10 +5,15 @@
  *
  *   bun src/demo/agent/e2e/agent-e2e.ts http://localhost:3005/ \
  *     [--out=<screenshot dir>] [--json=<report file>] \
- *     [--viewport=desktop|phone] [--locale=de|en] [--speed=<n>] \
+ *     [--viewport=desktop|phone] [--locale=de|en|<language>] [--speed=<n>] \
  *     [--chapters=<id>,<id>] [--commands=<request>|<request>] \
  *     [--only=<command id>,<command id>] [--interface] [--keyboard] [--gate] \
  *     [--video=<chapter id>] [--mistakes[=<seed>]]
+ *
+ * `--locale` takes any interface language (`fr`, `ja`, `zh-Hans`): another
+ * one than German or English opens the English world, asks the agent to
+ * switch to it, checks the interface is in it, and runs only the chapters,
+ * `--commands` and `--gate` (the built-in requests are German and English).
  *
  * Without --viewport/--locale it runs all four combinations; without
  * --chapters every chapter of the layout (`--chapters=` runs none); without
@@ -65,7 +70,8 @@ type Check = {
 
 type RunReport = {
   viewport: DemoViewport;
-  locale: Locale;
+  /** The interface language; the world is German for `de`, else English. */
+  language: string;
   checks: Check[];
   externalRequests: string[];
   pageErrors: string[];
@@ -83,6 +89,16 @@ function argument(name: string): string | undefined {
   return process.argv
     .find((arg) => arg.startsWith(prefix))
     ?.slice(prefix.length);
+}
+
+/** The world an interface language opens: German, or English for any other. */
+function worldOf(language: string): Locale {
+  return language === 'de' ? 'de' : 'en';
+}
+
+/** Whether the run's interface language is one the built-in checks speak. */
+function checkedLanguage(language: string): language is Locale {
+  return language === 'de' || language === 'en';
 }
 
 function shellUrl(
@@ -178,14 +194,19 @@ class Run {
   readonly checks: Check[] = [];
   readonly screenshots: string[] = [];
 
+  /** The world the checks look at; `language` is the interface's. */
+  readonly locale: Locale;
+
   constructor(
     readonly page: Page,
-    readonly locale: Locale,
+    readonly language: string,
     readonly viewport: DemoViewport,
     readonly outDir: string,
     readonly speed: number,
     readonly expected: Expected
-  ) {}
+  ) {
+    this.locale = worldOf(language);
+  }
 
   record(
     name: string,
@@ -223,7 +244,7 @@ class Run {
   async shot(name: string): Promise<void> {
     const file = join(
       this.outDir,
-      `${this.viewport}-${this.locale}-${name.replace(/[^a-z0-9-]+/gi, '-')}.png`
+      `${this.viewport}-${this.language}-${name.replace(/[^a-z0-9-]+/gi, '-')}.png`
     );
     await this.page.screenshot({ path: file });
     this.screenshots.push(file);
@@ -243,6 +264,50 @@ class Run {
       await waitForAgent(this.page);
       return work();
     }
+  }
+
+  /**
+   * A run in another language asks for it in English ("Switch to French"):
+   * the interface must then be in it, the world still English.
+   */
+  async interfaceLanguage(): Promise<void> {
+    const started = Date.now();
+    const name = new Intl.DisplayNames(['en'], { type: 'language' }).of(
+      this.language
+    );
+    let problem: string | undefined;
+    const answer = await this.ask(`Switch to ${name}`).catch(
+      (error: unknown) => {
+        const reason = error instanceof Error ? error.message : String(error);
+        // A world that changes reloads the page, which ends the evaluation.
+        if (!/context was destroyed|navigation/i.test(reason))
+          problem = reason.split('\n')[0];
+        return undefined;
+      }
+    );
+    try {
+      await this.page.waitForFunction(
+        (language) =>
+          window.__MACRO_DEMO__?.isReady === true &&
+          document.documentElement.lang.toLowerCase() === language,
+        this.language.toLowerCase(),
+        { timeout: 90_000 }
+      );
+      await waitForAgent(this.page);
+    } catch {
+      const shown = await this.page
+        .evaluate(() => document.documentElement.lang)
+        .catch(() => undefined);
+      problem = `the interface is in ${shown || 'no language'} (${answer?.kind ?? 'reloaded'})`;
+    }
+    const world = await this.page
+      .evaluate(() => window.__MACRO_DEMO__?.locale)
+      .catch(() => undefined);
+    if (!problem && world !== this.locale)
+      problem = `the world is ${world}, expected ${this.locale}`;
+    await waitForQuiet(this.page);
+    await this.shot('interface-language');
+    this.record('interface language', started, 0, problem);
   }
 
   async chapter(chapterId: string): Promise<void> {
@@ -357,7 +422,7 @@ class Run {
       problem = await checkGate(page, this.locale, this.viewport);
       const file = join(
         this.outDir,
-        `${this.viewport}-${this.locale}-without-demo-tools.png`
+        `${this.viewport}-${this.language}-without-demo-tools.png`
       );
       await page.screenshot({ path: file });
       this.screenshots.push(file);
@@ -425,24 +490,26 @@ async function runOne(
   browser: Browser,
   baseUrl: string,
   viewport: DemoViewport,
-  locale: Locale,
+  language: string,
   outDir: string,
   expected: Expected
 ): Promise<RunReport> {
+  const checked = checkedLanguage(language);
   const { context, collector } = await openDemoContext(browser, {
     baseUrl,
     viewport,
-    locale,
+    locale: worldOf(language),
   });
   const page = await context.newPage();
   const speed = Number(
     argument('speed') ??
       (mistakesOption().mistakes ? MISTAKES_SPEED : DEFAULT_SPEED)
   );
-  const run = new Run(page, locale, viewport, outDir, speed, expected);
+  const run = new Run(page, language, viewport, outDir, speed, expected);
 
   try {
-    await openDemo(page, shellUrl(baseUrl, locale, '/home'));
+    await openDemo(page, shellUrl(baseUrl, worldOf(language), '/home'));
+    if (!checked) await run.interfaceLanguage();
 
     const available = await page.evaluate(
       () => window.__MACRO_DEMO__?.agent?.chapters().map(({ id }) => id) ?? []
@@ -463,7 +530,10 @@ async function runOne(
         });
       }
     } else {
-      const only = argument('only')?.split(',').filter(Boolean);
+      const only = checked
+        ? argument('only')?.split(',').filter(Boolean)
+        : // The built-in requests are German and English only.
+          [];
       for (const test of expected.commands) {
         if (viewport === 'phone' && test.touch === false) continue;
         if (only && !only.includes(test.command)) continue;
@@ -491,7 +561,7 @@ async function runOne(
   await context.close().catch(() => undefined);
   return {
     viewport,
-    locale,
+    language,
     checks: run.checks,
     externalRequests: collector.externalRequests,
     pageErrors: collector.pageErrors,
@@ -516,7 +586,7 @@ function crashed(report: RunReport): boolean {
 async function runSteady(
   baseUrl: string,
   viewport: DemoViewport,
-  locale: Locale,
+  language: string,
   outDir: string,
   expected: Expected
 ): Promise<RunReport> {
@@ -529,7 +599,7 @@ async function runSteady(
         browser,
         baseUrl,
         viewport,
-        locale,
+        language,
         outDir,
         expected
       );
@@ -537,7 +607,7 @@ async function runSteady(
       await browser.close().catch(() => undefined);
     }
     if (!crashed(report)) return report;
-    console.error(`${viewport} ${locale}: the browser went away, again`);
+    console.error(`${viewport} ${language}: the browser went away, again`);
   }
   if (!report) throw new Error('no run');
   return report;
@@ -589,7 +659,7 @@ async function main(): Promise<void> {
     'desktop',
     'phone',
   ]) as DemoViewport[];
-  const locales = (argument('locale')?.split(',') ?? ['de', 'en']) as Locale[];
+  const locales = argument('locale')?.split(',') ?? ['de', 'en'];
 
   const expected = await loadExpected();
   const runs: RunReport[] = [];
@@ -602,7 +672,7 @@ async function main(): Promise<void> {
         browser,
         baseUrl,
         videoChapter,
-        locales[0] ?? 'de',
+        worldOf(locales[0] ?? 'de'),
         outDir
       );
     } finally {
