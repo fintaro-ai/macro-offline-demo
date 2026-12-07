@@ -6721,6 +6721,27 @@ export default {
       'Solange der Arbeitsbereich neu ist, schlägt eine Karte die nächsten Schritte vor, etwa die Einrichtung oder die Einladung von Kolleginnen und Kollegen.',
     agentOnboardInvite:
       'Kolleginnen und Kollegen laden Sie in den Einstellungen ein, unter „Team einladen“.',
+    agentOnboardSceneSteps: 'Die Schritte des Onboardings',
+    agentOnboardStepsIntro:
+      'Sie starten als neue Kollegin. Ich führe Sie Schritt für Schritt durch das Onboarding.',
+    agentOnboardStepWelcome:
+      'Zuerst der Arbeitsbereich: Er bekommt eine eigene Akzentfarbe.',
+    agentOnboardStepFeatures:
+      'Hier wählt die neue Kollegin, was sie zuerst ausprobieren möchte, etwa E-Mail, CRM oder Dokumente.',
+    agentOnboardStepSecurity:
+      'Was mit den Daten geschieht: verschlüsselt, geprüft, nie verkauft.',
+    agentOnboardStepEmail:
+      'Hier wird das Arbeitspostfach verbunden. Die Demo verbindet kein echtes Konto, deshalb überspringe ich das.',
+    agentOnboardStepTools:
+      'Dann die Werkzeuge, die das Team schon nutzt, mit einem Klick verbunden.',
+    agentOnboardStepTeam:
+      'Die Einladung wartet schon: ein Klick, und sie ist im Team.',
+    agentOnboardStepPlan:
+      'Der Tarif: Die Demo geht mit Free weiter, ohne Zahlungsdaten.',
+    agentOnboardStepRoutines:
+      'Zuletzt übernehmen Routinen wiederkehrende Arbeit. Jetzt geht es in den Arbeitsbereich.',
+    agentOnboardWalked:
+      'Geschafft: Der Arbeitsbereich ist bereit. Die Startseite zeigt, was als Nächstes kommt.',
     agentOnboardInviteTouch:
       'Kolleginnen und Kollegen laden Sie in den Einstellungen ein, unter „Mitglieder“.',
     agentOnboardInvited:

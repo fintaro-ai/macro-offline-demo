@@ -843,6 +843,7 @@ entry point must do the same or check `DEMO_TOOLS`.
 
   Left as they are: `ki-assistent` starts a new conversation through the
   document's Ask button on every run, as it does for a visitor;
+  | `onboarding` | Clara's onboarding (her steps, the team she joins, Free), when the run starts in it (`?demo-start=onboarding`) | the walk is left out once the onboarding is done; the chapter starts at Home's setup card. `?demo-start=onboarding` (or the demo controls' Onboarding) starts it fresh |
   `benachrichtigungen` marks the next notification done; `fintaro-postfach`
   puts away the next routine mail it finds. Requests in the panel ("create
   an event …") create what was asked every time.

@@ -556,6 +556,27 @@ export default {
   agentChapterOnboardTitle: 'Onboarding',
   agentChapterOnboardSummary:
     'Where a new colleague’s start begins: the setup card, the invitation and the demo’s own onboarding.',
+  agentOnboardSceneSteps: 'The onboarding steps',
+  agentOnboardStepsIntro:
+    'You are starting as a new colleague. I will walk you through the onboarding, step by step.',
+  agentOnboardStepWelcome:
+    'First the workspace: it gets an accent colour of its own.',
+  agentOnboardStepFeatures:
+    'Here a new colleague picks what they want to try first, such as mail, CRM or documents.',
+  agentOnboardStepSecurity:
+    'What happens with the data: encrypted, audited, never sold.',
+  agentOnboardStepEmail:
+    'Here the work inbox is connected. The demo connects no real account, so I skip it.',
+  agentOnboardStepTools:
+    'Then the tools the team already uses, connected in one click.',
+  agentOnboardStepTeam:
+    'The invitation is waiting: one click and she is in the team.',
+  agentOnboardStepPlan:
+    'The plan: the demo goes on with Free, without payment details.',
+  agentOnboardStepRoutines:
+    'Last, routines take over recurring work. Now into the workspace.',
+  agentOnboardWalked:
+    'Done: the workspace is ready. Home shows what comes next.',
   agentOnboardSceneHome: 'The setup card',
   agentOnboardSceneTeam: 'Invite the team',
   agentOnboardSceneClara: 'The onboarding in the demo',
