@@ -97,7 +97,7 @@ function WorkspaceHeader(props: {
           focus; touch screens, which cannot hover, always show it. */}
       <CollapseButton
         onCollapse={props.onCollapse}
-        class="ml-auto opacity-0 transition-opacity focus-visible:opacity-100 touch:opacity-100 [[data-ui=single-sidebar]:hover_&]:opacity-100"
+        class="ml-auto opacity-0 transition-opacity duration-120 focus-visible:opacity-100 motion-reduce:transition-none touch:opacity-100 [[data-ui=single-sidebar]:hover_&]:opacity-100"
       />
     </div>
   );

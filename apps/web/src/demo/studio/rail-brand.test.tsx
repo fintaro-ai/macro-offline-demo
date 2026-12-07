@@ -50,6 +50,20 @@ describe('RailBrandGlyph', () => {
     );
   });
 
+  it('shows the icon instead of the mark on touch screens, which cannot hover', () => {
+    setAppliedIdentity({
+      kitId: 'fintaro-workspace',
+      appName: 'Fintaro',
+      icon: { svg: ICON },
+      headingFamily: 'Inter',
+    });
+    renderGlyph();
+    expect(mark()?.getAttribute('class')).toContain('touch:hidden');
+    expect(
+      screen.getByTestId('sidebar-icon').parentElement?.className
+    ).toContain('touch:contents');
+  });
+
   it("shows a kit's monogram when it has no icon file", () => {
     setAppliedIdentity({
       kitId: 'servas',
