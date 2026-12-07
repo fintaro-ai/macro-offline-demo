@@ -1311,3 +1311,12 @@ export const demoAllProductsNav = defineFlag({ key: 'demo-all-products-nav' });
  * PostHog flag; the demo turns it on with `?demo-tools` (`src/demo/flags.ts`).
  */
 export const demoCompactRecents = defineFlag({ key: 'demo-compact-recents' });
+
+/**
+ * SyncLogin in the offline demo (`src/demo/synclogin`): a sign-in choice and a
+ * Settings tab. On only with the demo's tools (`src/demo/flags.ts`); off in
+ * every other build.
+ */
+export const enableDemoSyncLogin = defineFlag({
+  env: 'ENABLE_DEMO_SYNCLOGIN',
+});

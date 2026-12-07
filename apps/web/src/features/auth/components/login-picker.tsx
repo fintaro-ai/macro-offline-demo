@@ -2,7 +2,7 @@ import { t } from '@app/lib/i18n';
 import IconApple from '@icon/macro-apple.svg';
 import IconGoogle from '@icon/macro-google.svg';
 import IconMicrosoft from '@icon/microsoft-color.svg';
-import { Show } from 'solid-js';
+import { type JSX, Show } from 'solid-js';
 import { AuthButton } from './form-fields';
 
 export function LoginPicker(props: {
@@ -13,10 +13,17 @@ export function LoginPicker(props: {
   onMicrosoft: () => void;
   onApple: () => void;
   onEmail: () => void;
+  /** A choice above Google that then leads; Google steps back to outlined. */
+  leading?: JSX.Element;
 }) {
   return (
     <div class="flex flex-col gap-3">
-      <AuthButton autofocus onClick={props.onGoogle}>
+      {props.leading}
+      <AuthButton
+        autofocus={!props.leading}
+        variant={props.leading ? 'secondary' : undefined}
+        onClick={props.onGoogle}
+      >
         <IconGoogle
           viewBox="0 0 24 24"
           class="size-5 shrink-0"

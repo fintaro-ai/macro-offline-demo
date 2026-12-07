@@ -52,6 +52,7 @@ import demoLiveRecords from './en/demo-live-records';
 import demoLiveTeam from './en/demo-live-team';
 import demoOverview from './en/demo-overview';
 import demoSettings from './en/demo-settings';
+import demoSynclogin from './en/demo-synclogin';
 import demoTelephony from './en/demo-telephony';
 import demoVariants from './en/demo-variants';
 import demoWorkspaceTheme from './en/demo-workspace-theme';
@@ -193,6 +194,7 @@ export default {
   demoTelephony,
   demoVariants,
   demoWorkspaceTheme,
+  demoSynclogin,
   databaseSyncs,
   dateGroups,
   dictation,

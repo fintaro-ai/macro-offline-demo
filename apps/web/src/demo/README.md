@@ -2661,6 +2661,8 @@ steps under `pageCrashes`.
 | `src/routes/Root.tsx` | `DemoBrandRoot` (`studio/brand-root.tsx`): one Branding Studio state above the app, the studio and the demo shell. |
 | `src/routes/Root.tsx` | `DemoShellMount` (`ui/mount.tsx`) beside the router's root frame: the start dialog, demo controls and guide. |
 | `src/components/app/tab-layout/desktop-tabs-support.ts`, `DesktopTabsController.tsx`, `DesktopTitleBar.tsx`, `Layout.tsx` | The one seam for Desktop tabs: `desktopTabsSupported()` (was inline in the controller), `hasDesktopTitleBar()` and `titleBarHasWindowControls()` ask the demo (`desktop-tabs/active.ts`) only behind `DEMO_MODE`. Outside the demo they answer exactly what the macOS-only checks answered before; the flag `enable-desktop-tabs` still decides per user. |
+| `src/features/auth/views/auth-view.tsx`, `src/features/auth/components/login-picker.tsx` | Behind `enableDemoSyncLogin` (`ENABLE_DEMO_SYNCLOGIN`, on only with `?demo-tools`): **Continue with SyncLogin** above Google, which then turns outlined, and the simulated SyncLogin steps (`synclogin/login-flow.tsx`) in the same sign-in card. Flag off, the original picker renders. |
+| `src/lib/core/constant/SettingsState.tsx`, `settingsTabsConfig.tsx`, `src/features/settings/SettingsTabContent.tsx` | Settings tab **SyncLogin** (`synclogin/settings-page.tsx`) under Personal, available only while `enableDemoSyncLogin` is on. |
 | `src/components/app/mobile/MobileDockRow.tsx` | With `?demo-tools`, the phone's More menu opens the demo controls and the live agent (`ui/more-menu-item.tsx`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The simulated calendar sign-in `#/demo-sign-in` (`booking/connections/sign-in-route.ts`) and the booking page simulator `#/booking-simulator` with its split view (`booking/simulator/route.ts`). |
@@ -2721,6 +2723,15 @@ region) and `demo-compact-recents` (Recents' icon filter, hidden while empty).
 shortcut profiles (`enable-hotkey-profiles`, on only in dev builds of
 production: Settings → Shortcuts' profile section). They are read once
 per page; switching the tools needs a reload.
+
+SyncLogin (`synclogin/`, `ENABLE_DEMO_SYNCLOGIN: DEMO_TOOLS`) shows only with
+`?demo-tools`: a sign-in choice in Macro's own card (the known account, a
+passkey prompt, company sign-in, what Macro receives) and Settings → SyncLogin
+(sign-in methods, apps with access, agent approvals, devices, your data).
+Every step is simulated and labelled **Demo · simulated**; allowing signs in
+the demo user through the demo's passwordless routes. The consent step shows
+on every SyncLogin sign-in so it can be presented; settings changes live in
+the page and reset on reload.
 
 Team admins and owners can invite an agent in **Settings → Team → Members**.
 The offer has real-looking prices (standard 49 €, large 89 € a month, in

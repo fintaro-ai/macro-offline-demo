@@ -56,6 +56,8 @@ export const DEMO_FLAG_OVERRIDES: Readonly<Record<string, boolean>> = {
   'demo-all-products-nav': true,
   // Recents' icon filter toggle; the section hides while empty.
   'demo-compact-recents': true,
+  // SyncLogin's sign-in choice and Settings tab (src/demo/synclogin).
+  ENABLE_DEMO_SYNCLOGIN: DEMO_TOOLS,
 };
 
 type DemoFlagConfig = {

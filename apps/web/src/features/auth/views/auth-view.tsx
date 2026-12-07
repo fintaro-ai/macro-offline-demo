@@ -1,11 +1,15 @@
+import { enableDemoSyncLogin } from '@core/constant/featureFlags';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { lazyNamed } from '@core/util/lazyNamed';
 import { Stepper } from '@ui/components/Stepper';
 import {
   type Accessor,
+  createSignal,
   type JSX,
   Match,
   onMount,
   Show,
+  Suspense,
   Switch,
 } from 'solid-js';
 import { EmailForm } from '../components/email-form';
@@ -22,6 +26,16 @@ import {
   createSessionIdentity,
   redeemSessionToken,
 } from '../primitives/session';
+
+// Demo tools only (`enableDemoSyncLogin`): SyncLogin in Macro's sign-in card.
+const SyncLoginFlow = lazyNamed(
+  () => import('@app/demo/synclogin/login-flow'),
+  'SyncLoginFlow'
+);
+const SyncLoginButton = lazyNamed(
+  () => import('@app/demo/synclogin/login-flow'),
+  'SyncLoginButton'
+);
 
 /** What desktop sign-up hands onboarding's opening slides. */
 export type SignupJourneySlots = {
@@ -84,6 +98,13 @@ export function AuthView(props: {
     () => props.appHandoffId
   );
   onMount(() => context.pageView(props.intent));
+  const [syncLogin, setSyncLogin] = createSignal(false);
+  const leaveSyncLogin = (email?: string) => {
+    setSyncLogin(false);
+    if (email === undefined) return;
+    login.setEmail(email);
+    login.chooseEmail();
+  };
 
   const user = () => {
     const session = context.session();
@@ -126,39 +147,62 @@ export function AuthView(props: {
           compact={props.compact}
           agentSignup={props.intent === 'agent-signup'}
         >
-          <Stepper
-            step={STEP_INDEX[login.step()]}
-            transition={Stepper.transitions.scale}
+          <Show
+            when={enableDemoSyncLogin.enabled && syncLogin()}
+            fallback={
+              <Stepper
+                step={STEP_INDEX[login.step()]}
+                transition={Stepper.transitions.scale}
+              >
+                <Stepper.Step>
+                  <LoginPicker
+                    leading={
+                      enableDemoSyncLogin.enabled ? (
+                        <Suspense>
+                          <SyncLoginButton onClick={() => setSyncLogin(true)} />
+                        </Suspense>
+                      ) : undefined
+                    }
+                    showApple={props.showApple}
+                    showMicrosoft={props.showMicrosoft === true}
+                    onGoogle={() =>
+                      fireAndForget(
+                        context.startSso('google', props.intent),
+                        'auth'
+                      )
+                    }
+                    onMicrosoft={() =>
+                      fireAndForget(
+                        context.startSso('microsoft', props.intent),
+                        'auth'
+                      )
+                    }
+                    onApple={() =>
+                      fireAndForget(
+                        context.startSso('apple', props.intent),
+                        'auth'
+                      )
+                    }
+                    onEmail={login.chooseEmail}
+                  />
+                </Stepper.Step>
+                <Stepper.Step>
+                  <EmailStep login={login} />
+                </Stepper.Step>
+                <Stepper.Step>
+                  <VerifyStep login={login} />
+                </Stepper.Step>
+              </Stepper>
+            }
           >
-            <Stepper.Step>
-              <LoginPicker
-                showApple={props.showApple}
-                showMicrosoft={props.showMicrosoft === true}
-                onGoogle={() =>
-                  fireAndForget(
-                    context.startSso('google', props.intent),
-                    'auth'
-                  )
-                }
-                onMicrosoft={() =>
-                  fireAndForget(
-                    context.startSso('microsoft', props.intent),
-                    'auth'
-                  )
-                }
-                onApple={() =>
-                  fireAndForget(context.startSso('apple', props.intent), 'auth')
-                }
-                onEmail={login.chooseEmail}
+            <Suspense>
+              <SyncLoginFlow
+                onExit={() => leaveSyncLogin()}
+                onEmail={(email) => leaveSyncLogin(email ?? '')}
+                onVerified={props.onVerified}
               />
-            </Stepper.Step>
-            <Stepper.Step>
-              <EmailStep login={login} />
-            </Stepper.Step>
-            <Stepper.Step>
-              <VerifyStep login={login} />
-            </Stepper.Step>
-          </Stepper>
+            </Suspense>
+          </Show>
         </LoginCard>
       </Match>
     </Switch>

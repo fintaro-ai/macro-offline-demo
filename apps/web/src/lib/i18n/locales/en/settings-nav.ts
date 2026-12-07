@@ -18,6 +18,7 @@ export default {
   tabArtifacts: 'Artifacts',
   tabCrm: 'CRM',
   tabAccount: 'Account',
+  tabSyncLogin: 'SyncLogin',
   tabAppearance: 'Appearance',
   tabDock: 'Dock',
   tabNotifications: 'Notifications',
