@@ -33,6 +33,7 @@ import {
 import {
   DEMO_PARTS,
   type DemoPart,
+  DRIVE_TYPE_NAV_IDS,
   partNeedsReload,
 } from '../../src/demo/settings/parts';
 import { DEMO_PRESETS } from '../../src/demo/settings/presets';
@@ -690,6 +691,16 @@ async function runSwitches(run: Run) {
       // An opt-in part (`drive-types`) starts off: switch it on first.
       const optIn = !part.shownByDefault;
       if (optIn) await run.setPart(part, true);
+      // A part whose only nav entries are Drive type entries (Databases)
+      // has them only while the opt-in `drive-types` part shows.
+      const typeEntries =
+        !optIn &&
+        (part.apply.nav?.length ?? 0) > 0 &&
+        (part.apply.nav ?? []).every((id) =>
+          (DRIVE_TYPE_NAV_IDS as readonly string[]).includes(id)
+        );
+      const driveTypes = DEMO_PARTS.find((each) => each.id === 'drive-types');
+      if (typeEntries && driveTypes) await run.setPart(driveTypes, true);
       const shown = await run.snapshot(part);
       await run.setPart(part, false);
       const hidden = await run.snapshot(part);
@@ -699,6 +710,7 @@ async function runSwitches(run: Run) {
       problems.push(...sameSnapshot(shown, again));
       // Back to the original app for the next part.
       if (optIn) await run.setPart(part, false);
+      if (typeEntries && driveTypes) await run.setPart(driveTypes, false);
       // The part's main route is a page while it is shown.
       const main = shown.route?.find(
         (entry) => !ENTITY_ROUTES.has(entry.slice(0, entry.indexOf(':')))
