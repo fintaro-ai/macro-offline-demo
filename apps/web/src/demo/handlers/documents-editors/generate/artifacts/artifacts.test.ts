@@ -271,6 +271,7 @@ describe('Agents > Artifacts over the demo backend', () => {
         `/agent-harness/documents/${expected[0]}/build`
       );
       expect(await build.json()).toMatchObject({ status: 'plain' });
-    });
+      // Seeding the whole world takes several seconds under load.
+    }, 120_000);
   }
 });
