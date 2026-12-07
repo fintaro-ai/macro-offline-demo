@@ -72,7 +72,7 @@ const BRANDS_BUILT_AT = '2026-12-07T00:00:00.000Z';
 const KIRA_RENAMED_AT = '2026-12-07T13:00:00.000Z';
 
 // The example brands by industry were added.
-const EXAMPLES_ADDED_AT = '2026-12-07T18:00:00.000Z';
+const EXAMPLES_ADDED_AT = '2026-12-07T15:00:00.000Z';
 
 /** Kira's product and kit name. */
 const KIRA_NAME = 'Kira Secure Suite';
