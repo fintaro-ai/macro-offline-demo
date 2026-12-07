@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   APPROACHES_BETWEEN_MISSES,
+  CALM_TYPING_FACTOR,
   createRandom,
   fieldTakesSlips,
   type Keystroke,
@@ -318,6 +319,54 @@ describe('planTyping', () => {
     const extra = typingMs(plan) - typingMs(clean);
 
     expect(Math.abs(extra)).toBeLessThan(slipsOf(plan).length * 1200 + 600);
+  });
+});
+
+describe('planTyping at the calm pace', () => {
+  const calm = (seed: number, slips = true) =>
+    planTyping(REPLY, { random: createRandom(seed), slips, pace: 'calm' });
+
+  it('spells the text exactly and never slips, even with slips on', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const plan = calm(seed);
+      expect(slipsOf(plan)).toHaveLength(0);
+      expect(typedText(plan)).toBe(REPLY);
+    }
+  });
+
+  it('types about half as fast as the usual pace', () => {
+    let brisk = 0;
+    let slow = 0;
+    for (let seed = 1; seed <= 50; seed++) {
+      brisk += typingMs(
+        planTyping(REPLY, { random: createRandom(seed), slips: false })
+      );
+      slow += typingMs(calm(seed));
+    }
+    expect(slow / brisk).toBeGreaterThan(2);
+    expect(slow / brisk).toBeLessThan(3);
+  });
+
+  it('thinks before more words than the usual pace', () => {
+    // A pause after a space longer than the longest plain one (55 + 60 ms).
+    const thoughts = (plan: readonly Keystroke[], factor: number) =>
+      plan.filter(
+        (stroke, index) =>
+          stroke.kind === 'key' &&
+          stroke.character === ' ' &&
+          index > 0 &&
+          stroke.afterMs > 115 * factor
+      ).length;
+    let brisk = 0;
+    let slow = 0;
+    for (let seed = 1; seed <= 100; seed++) {
+      brisk += thoughts(
+        planTyping(REPLY, { random: createRandom(seed), slips: false }),
+        1
+      );
+      slow += thoughts(calm(seed), CALM_TYPING_FACTOR);
+    }
+    expect(slow).toBeGreaterThan(brisk * 1.5);
   });
 });
 

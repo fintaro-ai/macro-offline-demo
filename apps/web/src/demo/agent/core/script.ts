@@ -51,6 +51,11 @@ export type TypeStep = StepBase & {
   target?: Target;
   /** Empties the field first: a draft or an earlier run may have filled it. */
   clear?: boolean;
+  /**
+   * `calm` types at about half the speed with more pauses and no wrong key,
+   * for a walkthrough the visitor reads along with (`fx/human.ts`).
+   */
+  pace?: 'calm';
 };
 
 export type PressStep = StepBase & {
@@ -233,6 +238,16 @@ export const call = (
   run: CallStep['run'],
   options: Partial<Options<CallStep>> = {}
 ): CallStep => ({ kind: 'call', run, ...options });
+
+/**
+ * The steps with every `type` among them at the calm pace. Steps a `call`
+ * performs at run time keep their own pace.
+ */
+export function calmly(steps: readonly AgentStep[]): AgentStep[] {
+  return steps.map((step) =>
+    step.kind === 'type' ? { ...step, pace: 'calm' } : step
+  );
+}
 
 export const scene = (
   id: string,

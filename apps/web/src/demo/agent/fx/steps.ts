@@ -16,6 +16,7 @@ import {
   showCard,
   showGain,
 } from './cues';
+import { CALM_TYPING_FACTOR } from './human';
 import { cardHoldMs } from './motion';
 
 /** What a step takes at speed 1 beside its own waits, by kind. */
@@ -90,7 +91,11 @@ export function scenesMs(scenes: readonly AgentScene[]): number {
       if (step.kind === 'say') total += step.holdMs ?? sayHoldMs(step.text);
       if (step.kind === 'pause') total += step.ms;
       if (step.kind === 'type' && typeof step.text === 'string') {
-        total += step.text.length * TYPE_MS_PER_CHARACTER;
+        const perCharacter =
+          step.pace === 'calm'
+            ? TYPE_MS_PER_CHARACTER * CALM_TYPING_FACTOR
+            : TYPE_MS_PER_CHARACTER;
+        total += Math.round(step.text.length * perCharacter);
       }
     }
   }

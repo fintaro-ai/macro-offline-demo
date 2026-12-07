@@ -168,11 +168,19 @@ export type Keystroke =
 
 export type KeyboardLayout = 'qwertz' | 'qwerty';
 
+/**
+ * How fast the hand types. `calm` is for a walkthrough the visitor reads
+ * along with: about half the speed, more pauses to think, and no wrong key.
+ */
+export type TypingPace = 'calm';
+
 export type TypingOptions = {
   random: () => number;
   /** Whether wrong keys are played; the rhythm is always there. */
   slips: boolean;
   layout?: KeyboardLayout;
+  /** Unset is the usual brisk pace. */
+  pace?: TypingPace;
 };
 
 const ROWS: Record<KeyboardLayout, readonly string[]> = {
@@ -200,6 +208,10 @@ const AFTER_LINE_MS = { from: 180, span: 80 };
 const THOUGHT_CHANCE = 0.12;
 const THOUGHT_MS = { from: 190, span: 150 };
 const NOTICE_MS = { from: 230, span: 170 };
+/** The calm pace stretches every pause by this much. */
+export const CALM_TYPING_FACTOR = 2.25;
+/** The calm pace thinks before about every third word. */
+const CALM_THOUGHT_CHANCE = 0.3;
 const BACKSPACE_MS = { from: 60, span: 40 };
 
 function isLetter(character: string | undefined): boolean {
@@ -230,34 +242,51 @@ function span(range: { from: number; span: number }, random: () => number) {
   return range.from + random() * range.span;
 }
 
-function pauseAfter(
+function brisk(
   character: string,
   previous: string | undefined,
-  random: () => number
+  random: () => number,
+  thoughtChance: number
 ): number {
   if (character === '\n') return span(AFTER_LINE_MS, random);
   if (/[.!?]/.test(character)) return span(AFTER_SENTENCE_MS, random);
   if (/[,;:]/.test(character)) return span(AFTER_COMMA_MS, random);
   if (/\s/.test(character)) {
-    const thought = random() < THOUGHT_CHANCE ? span(THOUGHT_MS, random) : 0;
+    const thought = random() < thoughtChance ? span(THOUGHT_MS, random) : 0;
     return span(AFTER_SPACE_MS, random) + thought;
   }
   const within = span(WITHIN_WORD_MS, random);
   return character === previous ? within * REPEAT_FACTOR : within;
 }
 
+function pauseAfter(
+  character: string,
+  previous: string | undefined,
+  random: () => number,
+  pace: TypingPace | undefined
+): number {
+  if (pace !== 'calm')
+    return brisk(character, previous, random, THOUGHT_CHANCE);
+  return (
+    brisk(character, previous, random, CALM_THOUGHT_CHANCE) * CALM_TYPING_FACTOR
+  );
+}
+
 /**
  * Plans the keys for `text`: a rhythm of quick bursts inside words, short
  * pauses between them and longer ones after punctuation, and, when `slips`
  * are on and the text is long enough, an occasional wrong key in the middle
- * of a word. The `key` entries of the plan always spell `text` exactly.
+ * of a word. The calm pace is slower, thinks more often and never slips.
+ * The `key` entries of the plan always spell `text` exactly.
  */
 export function planTyping(text: string, options: TypingOptions): Keystroke[] {
-  const { random } = options;
+  const { random, pace } = options;
   const layout = options.layout ?? 'qwertz';
   const characters = [...text];
   const canSlip =
-    options.slips && characters.length >= SHORTEST_TEXT_WITH_SLIPS;
+    options.slips &&
+    pace !== 'calm' &&
+    characters.length >= SHORTEST_TEXT_WITH_SLIPS;
 
   const plan: Keystroke[] = [];
   let slips = 0;
@@ -301,7 +330,7 @@ export function planTyping(text: string, options: TypingOptions): Keystroke[] {
     plan.push({
       kind: 'key',
       character,
-      afterMs: pauseAfter(character, previous, random),
+      afterMs: pauseAfter(character, previous, random, pace),
     });
   }
   return plan;

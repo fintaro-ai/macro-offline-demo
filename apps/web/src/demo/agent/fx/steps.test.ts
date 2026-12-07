@@ -69,6 +69,17 @@ describe('scenesMs', () => {
     // say 1200 + 4 * 240, click 1300, type 900 + 10 * 55, pause 500.
     expect(scenesMs(scenes)).toBe(2160 + 1300 + 1450 + 500);
   });
+
+  it('counts a calm type step at its slower pace', () => {
+    const brisk = scenesMs([scene('one', 'One', [type('0123456789')])]);
+    const calm = scenesMs([
+      scene('one', 'One', [type('0123456789', { pace: 'calm' })]),
+    ]);
+
+    // type 900 + 10 * 55 * 2.25.
+    expect(brisk).toBe(1450);
+    expect(calm).toBe(900 + 1238);
+  });
 });
 
 describe('withChapterCards', () => {

@@ -24,6 +24,7 @@ import {
   type Keystroke,
   planMiss,
   planTyping,
+  type TypingPace,
 } from '../fx/human';
 import {
   deleteBackward,
@@ -398,7 +399,11 @@ export function createDriver(options: DriverOptions): Driver {
     hands.giveUp();
   };
 
-  const typeCharacters = async (text: string, env: StepEnv) => {
+  const typeCharacters = async (
+    text: string,
+    env: StepEnv,
+    pace: TypingPace | undefined
+  ) => {
     const traits = focusedFieldTraits();
     const slips =
       hands.mistakes(env) && traits !== undefined && fieldTakesSlips(traits);
@@ -406,6 +411,7 @@ export function createDriver(options: DriverOptions): Driver {
       random: hands.next(),
       slips,
       layout: hands.layout,
+      pace,
     });
 
     let typed = 0;
@@ -451,7 +457,7 @@ export function createDriver(options: DriverOptions): Driver {
     stage.focus(document.activeElement ?? undefined);
     stage.typing(true);
     try {
-      await typeCharacters(text, env);
+      await typeCharacters(text, env, step.pace);
     } finally {
       stage.typing(false);
       stage.focus(undefined);
