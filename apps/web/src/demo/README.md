@@ -265,7 +265,12 @@ it. Requests go through `fetchFontCatalog`, which allows only those exact
 addresses, without cookies, referrer, query or anything about the person or
 workspace. Picking a catalog family downloads its faces into the person's
 uploaded fonts (`studio.font_catalog.add` span), so the kit works offline
-from then on; `studio.font_catalog.load` times the list.
+from then on; `studio.font_catalog.load` times the list. Only the latest
+pick lands: a later pick, a kit switch or leaving the section cancels a
+download still running. The page keeps the 150 most recently used catalog
+faces in `document.fonts` (`CATALOG_FACE_LIMIT` in `browser-backend.ts`),
+never evicting the kit's or the previewed family; an evicted row loads again
+when it scrolls back into view.
 
 Tests: `fonts/fonts.test.ts` (library contents and licences),
 `fonts/loader.test.ts` (queue, priority, cancellation, cache, span),
