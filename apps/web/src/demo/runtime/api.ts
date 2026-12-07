@@ -2,6 +2,7 @@ import type { MacroDemoAgentApi } from '../agent/runtime/agent';
 import { publish } from '../graphql/pubsub';
 import { soupEntityMappers } from '../graphql/soup/entities';
 import { resetDemo, restartDemo, switchDemoLocale } from '../lifecycle';
+import type { MacroDemoSimulationApi } from '../simulation';
 import type { DemoStartFlow } from '../store/meta';
 import type { DemoStore } from '../store/store';
 import type { DemoLocale, DemoSession } from '../store/types';
@@ -63,6 +64,11 @@ export type MacroDemoApi = {
   agent?: MacroDemoAgentApi;
   /** The WebMCP tools (`webmcp/`): what is registered, and a way to call one. */
   webmcp?: MacroDemoWebMcpApi;
+  /**
+   * The simulation (`simulation/`), on a page that runs it
+   * (`?demo-show=demo-simulation`): its state, pause, speed, step, reset.
+   */
+  simulation?: MacroDemoSimulationApi;
   /**
    * Every Soup entity the signed-in user can see, by entity type (`DOCUMENT`,
    * `CHANNEL`, `CALL`, …), trashed ones included. The acceptance suite

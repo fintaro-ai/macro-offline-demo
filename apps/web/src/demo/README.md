@@ -74,7 +74,7 @@ module, worker and asset counts.
 | `?demo-sim` | Only inside an iframe: marks a booking simulator frame, which joins the simulator's store bridge (`booking/bridge.ts`; stays in the URL). |
 | `?demo-scheme=light\|dark`, `?demo-tz=<zone>` | Only inside an iframe: the frame's color scheme and default time zone, independent of the parent page (`booking/frame-env.ts`; stay in the URL). |
 | `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`) or a saved set of this browser. Applied, stored and removed from the URL before the app loads. |
-| `?demo-hide=<id>,…`, `?demo-show=<id>,…` | Parts (`settings/parts.ts`) hidden or shown on top of the preset (or of the stored choice without one). With `?demo-reset` they apply after the reset. Removed once applied. |
+| `?demo-hide=<id>,…`, `?demo-show=<id>,…` | Parts (`settings/parts.ts`) hidden or shown on top of the preset (or of the stored choice without one). With `?demo-reset` they apply after the reset. Removed once applied. `simulation` is an alias of `demo-simulation` (`PART_ALIASES`), so `?demo-show=simulation` starts the [simulation](#simulation-simulation). |
 | `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [demo shell](#demo-shell), the [live agent](#live-agent) with its entry points and test hook, the Branding Studio's entry points, WebMCP and the local-AI panel. Off by default: the plain URL is macro main with the original brand and nothing else. Stays in the URL and is remembered in localStorage (`macro-demo-tools`, shared by the origin's tabs); `?demo-tools=off` turns them off again. |
 
 ## How it works
@@ -526,6 +526,7 @@ everything else.
 | `macro-demo:dialpad-consent:<enrollment>` | The simulated Dialpad consent page's answer (`allowed:<line>` or `cancelled`, `telephony/dialpad-consent.tsx`). The page runs in its own tab with its own copy of the world, so the app's `complete` poll reads the answer here and removes it. |
 | `macro-demo:brand-light-default` | Set while the stored theme mode `light` was the branded demo's choice, not the visitor's (`studio/engine/brand-defaults.ts`). |
 | `sessionStorage['macro-demo:settings-reopen']` | Set before a reload a switch asked for, so the demo controls open again. |
+| `macro-demo:simulation` | The simulation's pace `{ speed, paused }` (`simulation/instance.ts`); the pause applies only with `?demo-tools`, so a visitor link never starts frozen. Its progress is in the world (`kv['sim:progress']`), so a reset starts it over. |
 
 ## `window.__MACRO_DEMO__` (API version 1)
 
@@ -544,6 +545,7 @@ incompatibly without bumping `version` (`runtime/api.ts`).
 | `routes()`, `fileSources()`, `flush()` | Registered routes, file prefixes; save now. |
 | `webmcp` | The WebMCP tools: `state()` and `call(name, input)` (see "WebMCP"). |
 | `agent` | The live agent's test hook, once the demo shell mounted with `?demo-tools` (see [Live agent](#live-agent)). |
+| `simulation` | While the simulation runs: `state()` (`cursor`, `total`, `paused`, `speed`, `busy`, `done`, `next`), `pause()`, `resume()`, `setSpeed(0.5 \| 1 \| 2 \| 4)`, `step()` (play the next step now), `reset()` (see [Simulation](#simulation-simulation)). |
 | `entities()` | Every Soup entity the viewer can see: `{ entityType, typename, id, name, fileType, subType, deleted }`. |
 
 ## Demo shell
@@ -1082,6 +1084,48 @@ its file, one line in `commands/index.ts`, its keywords as
 `demoAgentCommands.*` keys in English and German (the catalogue test fails
 without both) and its check.
 
+## Simulation (`simulation/`)
+
+An opt-in part (`demo-simulation`, alias `simulation`) that shows agents at
+work while the presenter clicks around: the seeded agent teammate Nova
+(`seed/agent-teammates.ts`) plays a short round, one step every 8–20 s, all
+through the domains' own write paths, so the original screens update the way
+the backend would push them:
+
+- Nova types in her DM with the viewer, then writes (`postMessage`: message,
+  push, notification);
+- she takes over the task „IT-Ausstattung Büro München bestellen“, sets it in
+  progress and later done (`setValue` on status and assignees: activity,
+  list refresh);
+- she hands two requests to seeded agents (sales: Donautal Logistik; support:
+  the new tickets) as `AGENT` sessions (`createSession`, `startPrompt`); their
+  tool steps stream live, and an `agent_session_settled` notification lands
+  in the inbox's agent row when each turn ends;
+- she adds a section to „Onboarding-Checkliste“ through the document's sync
+  room (`simulation/document.ts`, a Loro fork under her peer), with her
+  presence in the header while she edits.
+
+`install.ts` starts it once the store is loaded when `bootShows('demo-simulation')`,
+and not in frames. `simulation/clock.ts` paces it (`SimClock`: gaps between
+steps, beats inside one; pause, speeds 0.5×–4×, `step()`); `?demo-fast` makes
+gaps wait for `step()` and beats end at once. `simulation/provider.ts` answers
+only the simulation's sessions (priority 1000) with the scripted beats, paced
+on the same clock, so a pause also holds a running turn between beats.
+Progress lives in the world (`kv['sim:progress']`, `{ run, cursor, records }`):
+a reload resumes at the next step, a demo reset starts over. **Start over**
+takes every recorded change back through the same paths (messages deleted,
+task status and assignees restored, sessions deleted, notifications done,
+document blocks removed) and plays again under new ids (`run`). Texts are in
+both worlds' languages (`simulation/script.ts`); the panel strings are
+`demo.sim*`.
+
+With `?demo-tools` the demo controls get a **Simulation** section
+(`simulation/section.tsx`, order 350): what plays next, Pause/Resume, „next
+step now“, speed and „Start over“. Without the tools there are no controls;
+the round plays at the stored speed. Tests: `simulation/clock.test.ts` (the
+scheduler) and `simulation/engine.test.ts` (a whole round on a seeded world,
+reset, pause).
+
 ## Live call transcripts (`handlers/channels-calls-notifications/live-transcript.ts`)
 
 A running call's record (`GET /call/record/:id`) carries a scripted dialogue
@@ -1541,6 +1585,9 @@ walks through it (desktop only).
 
 ## Known gaps
 
+- Simulation: a session's answer text streams at its normal pace whatever
+  the speed, and a pause takes hold between beats, not inside one. Nova's
+  document section is appended at the end of the document.
 - Scheduling in German: the booking agent's prompts and the Insights CSV
   export stay English (sent elsewhere); the team calendar sharing settings
   (behind a flag that is off in the demo) and the shared date picker's month
@@ -1583,12 +1630,15 @@ walks through it (desktop only).
 - **Opt-in parts**: a part with `shownByDefault: false` adds what the
   original lacks and starts off; the stored list then names it while it is
   on (`partShownIn`, `withPartShown`), and a link writes it as `demo-show`.
-  The only one is `drive-types` (navigation group, „Dateitypen in der
+  There are two. `drive-types` (navigation group, „Dateitypen in der
   Navigation“): Datenbanken, Formulare, Canvas and Tabellen as entries after
   Drive, each opening Drive filtered to its type (`drive-types.ts`). The seed
   has at least three of each type in Drive (three databases plus the forms'
   own, three forms, three canvases, six spreadsheets). Share it with
-  `?demo-show=drive-types`.
+  `?demo-show=drive-types`. `demo-simulation` (demo tools group,
+  „Simulation“, reloads): agents at work in the background (see
+  [Simulation](#simulation-simulation)); share it with
+  `?demo-show=simulation`, which works without `?demo-tools`.
   leaving the pipeline and opening it again fills it. The cause is in the
   app's table, not in the demo backend, and is not patched; the CRM chapter
   and "move deal" reopen the pipeline when that happens (`dealTableSteps`).

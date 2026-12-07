@@ -7,7 +7,7 @@ Stand: Inventur vom 4. Dezember 2026, Branch `integration/demo-next`. Die Invent
 | geht | 156 |
 | teilweise | 64 |
 | in Arbeit | 14 |
-| ungeprüft | 53 |
+| ungeprüft | 54 |
 | kaputt | 2 |
 | fehlt | 3 |
 
@@ -285,7 +285,7 @@ Wo es in der Oberfläche liegt:
 | Termine & Buchung / Kalender-Synchronisierung | Einstellungen > Kalender auf Deutsch | sichtbar (Standard) | Einstellungen > Kalender | untested | Im Code übersetzt, aber noch kein deutscher Screenshot danach; der letzte Screenshot zeigt noch 'Disconnect', 'Busy', 'Primary' auf Englisch. |
 | Termine & Buchung / Terminplanung Deutsch | Terminplanung (Gastgeber- und Gastseiten) komplett auf Deutsch | sichtbar (Standard) | ?demo-locale=de oder deutsche Demo-Welt | Desktop DE / Desktop EN / Handy DE | Agent scheduling-de läuft noch: Handy EN und alle Simulator-Läufe stehen aus; Rest siehe '30 minutes'/Sonntag-Start im Gast-Picker und Datumsauswahl-Knöpfe ('Go to next month'). |
 
-## ungeprüft (53)
+## ungeprüft (54)
 
 | Bereich | Funktion | Erreichbar | Weg | Geprüft auf | Lücke |
 |---|---|---|---|---|---|
@@ -350,6 +350,7 @@ Wo es in der Oberfläche liegt:
 | Termine & Buchung / Buchungsseiten-Simulator | Variante „Team gemeinsam“ (gemeinsamer Link) | nur mit ?demo-tools | Simulator > Varianten > Team gemeinsam | Tests (presets.test.ts) | Im Browser nicht abgenommen. |
 | Verträge / Verträge | Erinnern, Dokument ersetzen, Pakete zusammenführen | unklar | Paket-Aktionen (Lage im UI nicht geprüft) | untested | Nur das Demo-Backend ist per Unit-Test abgedeckt, kein Klick im UI belegt. |
 | Verträge / Verträge | Offline unterschriebenes Paket (Chip 'OFFLINE') | sichtbar (Standard) | Verträge > Alle Pakete > Zeile 7 | Desktop DE | Zeile zeigt 'Unterschrieben' mit Chip 'OFFLINE' aber '0 von 2' Unterzeichnende; offen, ob das so gewollt ist. |
+| Demo-Hülle & Branding / Simulation | Simulation „Agenten bei der Arbeit“ (Teil `demo-simulation`, standardmäßig aus, lädt neu): Agenten-Teammitglied Nova schreibt in ihrer Direktnachricht, übernimmt und erledigt die Aufgabe „IT-Ausstattung Büro München bestellen“, gibt zwei Anfragen an Vertriebs- und Support-Agenten (Sitzungen mit live gestreamten Schritten, Benachrichtigung in der Agenten-Zeile) und ergänzt die „Onboarding-Checkliste“ mit Präsenz im Kopf; Texte DE/EN; Steuerung (Pause, Tempo 0,5×–4×, nächster Schritt, Neu starten) | URL-Parameter (?demo-show=simulation, auch ohne ?demo-tools) oder Demo anpassen (nur mit ?demo-tools) | Demo > Demo anpassen > Demo-Ebene > Simulation; Steuerung unter Demo > Simulation | ungeprüft | Nur per Unit-Test geprüft (`simulation/clock.test.ts`, `simulation/engine.test.ts`: ganze Runde, Zurücksetzen, Pause); Browser-Prüfung (Desktop und Handy, DE/EN) steht aus. Der Antworttext einer Sitzung streamt unabhängig vom Tempo; eine Pause greift zwischen zwei Schritten. |
 
 ## kaputt (2)
 | KI & Agent / Tastenkürzel | Üben „Du bist dran“ auf deutscher Tastatur: `/` (Umschalt+7) öffnet die Suche, Strg/⌘+Umschalt+Komma die Einstellungen, eine falsche zweite Taste nach „g“ lässt sofort einen neuen Versuch zu, Escape zählt nicht, „Gehe zu Start“ beginnt in Aufgaben | nur mit ?demo-tools | Live-Agent > „Shortcuts üben“ oder Panel > Tastatur > Starten | ungeprüft | Unit-Tests (`agent/keys/practice.test.ts`, `matcher.test.ts`); die Agent-e2e `--keyboard` sendet Umschalt+7 über das DevTools-Protokoll, ein Lauf im Browser steht aus. In der App selbst (wie in main) öffnet `/` auf deutscher Tastatur die Suche nicht (Known gaps im Demo-README). |

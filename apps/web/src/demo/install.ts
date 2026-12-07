@@ -25,7 +25,11 @@ import { recordDemoIssue } from './runtime/diagnostics';
 import { installDemoMedia } from './runtime/media';
 import { installDemoNetwork } from './runtime/network';
 import { detach } from './runtime/timing';
-import { applySettingsBootParams, bootChoice } from './settings/choice';
+import {
+  applySettingsBootParams,
+  bootChoice,
+  bootShows,
+} from './settings/choice';
 import { setDemoStore } from './store/current';
 import { loadHooks } from './store/hooks';
 import {
@@ -71,6 +75,12 @@ async function offerWebMcpTools(): Promise<void> {
   webmcp.installWebMcp();
 }
 
+/** Agents at work in the background, when the demo's choice turns it on (simulation/). */
+async function startSimulation(store: DemoStore): Promise<void> {
+  const simulation = await import('./simulation');
+  simulation.installSimulation(store);
+}
+
 /**
  * Loads every domain's handlers and seeds, then the world. A domain module
  * that fails to load is reported and skipped; the others still run.
@@ -103,6 +113,12 @@ async function loadDemo(store: DemoStore): Promise<void> {
   // does not. Not in a Branding Studio device frame: agents see the top page's.
   if (DEMO_TOOLS && window.parent === window) {
     detach(offerWebMcpTools(), 'webmcp tools');
+  }
+
+  // Opt-in (`?demo-show=demo-simulation`): the plain page loads none of it.
+  // Not in a Branding Studio or simulator frame, which share the world.
+  if (bootShows('demo-simulation') && window.parent === window) {
+    detach(startSimulation(store), 'simulation');
   }
 
   for (const delayMs of DATABASE_INVENTORY_DELAYS_MS) {
