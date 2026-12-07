@@ -11,13 +11,12 @@ import {
   type AgentChapter,
   type AgentScene,
   type AgentStep,
-  navigate,
   type ScriptContext,
   say,
   scene,
-  waitFor,
 } from '../core/script';
 import { recap } from '../fx/steps';
+import { openArea } from './areas';
 import {
   findLesson,
   type KeyLesson,
@@ -79,7 +78,8 @@ function groupScene(
 
   return scene(`keys-${group}`, title, [
     ...(group === 'find' ? [resetShownLessons()] : []),
-    ...(context.touch ? [] : [navigate('/home'), waitFor({ idle: true })]),
+    // Home through the rail, not the address: the cursor shows the way.
+    ...(context.touch ? [] : openArea(context, 'home')),
     say(intro),
     ...steps,
   ]);

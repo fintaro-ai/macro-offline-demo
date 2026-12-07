@@ -56,7 +56,12 @@ export function searchSteps(
     ? byRole('button', context.t('nav.search'))
     : byData('sidebar-next-search');
   return [
-    navigate('/home'),
+    // The sidebar's search entry is on every desktop page: Home is opened
+    // only where it is missing, or to leave a search on screen.
+    navigate('/home', {
+      when: (screen) =>
+        screen.route().startsWith('/search') || !screen.find(entry),
+    }),
     click(entry, { label: 'open the search' }),
     waitFor({ route: '/search' }),
     waitFor({ target: field }),

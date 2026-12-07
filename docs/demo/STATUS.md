@@ -7,7 +7,7 @@ Stand: Inventur vom 4. Dezember 2026, Branch `integration/demo-next`. Die Invent
 | geht | 158 |
 | teilweise | 64 |
 | in Arbeit | 14 |
-| ungeprüft | 44 |
+| ungeprüft | 45 |
 | kaputt | 4 |
 | fehlt | 3 |
 
@@ -89,7 +89,7 @@ Wo es in der Oberfläche liegt:
 | KI & Agent / KI & Agenten | KI-Chat in der Agenten-Ansicht (vorbereitete Antworten, gestreamt; gespeicherte Agenten wie Vertriebsassistent) | sichtbar (Standard) | Sidebar > Agenten; auch Eingabefeld auf der Startseite und „Fragen“ im Dokument | Desktop DE | Freie Fragen bekommen nur vorbereitete Antworten (ohne lokales Modell). Archivierte Sitzungen öffnen eine neue Unterhaltung. „What should we work on?“ und der Platzhalter im Eingabefeld sind englisch. |
 | KI & Agent / KI & Live-Agent | Agenten-Sitzung mit gestreamter Antwort und Werkzeugschritten (offline) | sichtbar (Standard) | Leiste > Mehr > Agenten > Sitzung öffnen > Anfrage | Desktop DE | Handy nicht geprüft. |
 | KI & Agent / KI & Live-Agent | Anfrage tippen: Agent versteht Deutsch/Englisch und schlägt bei Unklarem Befehle vor | nur mit ?demo-tools | Live-Agent > Neue Anfrage > Text eingeben | Desktop DE / Desktop EN / Handy DE / Handy EN |  |
-| KI & Agent / KI & Live-Agent | Autopilot-Tour mit Steuerung (Pause, Weiter, Szene vor/zurück, Kapitel wählen, Tempo 0,5x/1x/2x, Stopp) | nur mit ?demo-tools | Demo > Live-Agent > Tour/Kapitel starten; Steuerleiste unten | Desktop DE / Handy EN | Ganze Tour am Stück bei 1x wurde nicht gemessen; nur Einzelkapitel. |
+| KI & Agent / KI & Live-Agent | Autopilot-Tour mit Steuerung (Pause, Weiter, Szene vor/zurück, Kapitel wählen, Tempo 0,5x/1x/2x, Stopp) | nur mit ?demo-tools | Demo > Live-Agent > Tour/Kapitel starten; Steuerleiste unten | Desktop DE / Handy EN | Ganze Tour am Stück bei 1x wurde nicht gemessen; nur Einzelkapitel. Kapitel sind jetzt nach Bereichen gruppiert (Aufgaben, Drive, Mail mit Fintaro-Kapiteln, Kalender, Kanäle, CRM, …); die neue Reihenfolge wurde im Browser noch nicht als ganze Tour abgespielt. |
 | KI & Agent / KI & Live-Agent | Befehl „Auf die Mail von <Firma> antworten“ | nur mit ?demo-tools | Live-Agent > Neue Anfrage | Desktop DE / Handy EN |  |
 | KI & Agent / KI & Live-Agent | Befehl „Aufgabe anlegen“ | nur mit ?demo-tools | Live-Agent > Neue Anfrage | Desktop DE / Handy EN |  |
 | KI & Agent / KI & Live-Agent | Befehl „Bereich zeigen“ (z. B. zeig mir die E-Mails) | nur mit ?demo-tools | Live-Agent > Neue Anfrage | Desktop DE / Handy EN |  |
@@ -277,10 +277,11 @@ Wo es in der Oberfläche liegt:
 | Termine & Buchung / Kalender-Synchronisierung | Einstellungen > Kalender auf Deutsch | sichtbar (Standard) | Einstellungen > Kalender | untested | Im Code übersetzt, aber noch kein deutscher Screenshot danach; der letzte Screenshot zeigt noch 'Disconnect', 'Busy', 'Primary' auf Englisch. |
 | Termine & Buchung / Terminplanung Deutsch | Terminplanung (Gastgeber- und Gastseiten) komplett auf Deutsch | sichtbar (Standard) | ?demo-locale=de oder deutsche Demo-Welt | Desktop DE / Desktop EN / Handy DE | Agent scheduling-de läuft noch: Handy EN und alle Simulator-Läufe stehen aus; Rest siehe '30 minutes'/Sonntag-Start im Gast-Picker und Datumsauswahl-Knöpfe ('Go to next month'). |
 
-## ungeprüft (44)
+## ungeprüft (45)
 
 | Bereich | Funktion | Erreichbar | Weg | Geprüft auf | Lücke |
 |---|---|---|---|---|---|
+| KI & Agent / KI & Live-Agent | Kapitel „Tipp-Tour“ (`durchtippen`): je Bereich einmal über die Sidebar öffnen und in ruhigem Tempo eintippen (Aufgabe, Absatz, Kanalnachricht, Mail-Antwort, Termin mit Gast, Notiz beim Kunden) | nur mit ?demo-tools | Live-Agent > Kapitel > Tipp-Tour, oder Anfrage „durchtippen“ | – | Neu; nur Desktop, nicht Teil der ganzen Tour. Nur Unit-Tests gelaufen, im Browser noch nicht abgespielt. |
 | App / Datenbanken | Formulare / Umfragen (Antwortseite) | sichtbar (Standard) | Drive > Formular, öffentliche Seite /form/…/respond | untested | Die Abnahme meldet „the demo seeds no form“ für /form/demo-form/respond; die Spec tasks-projects-databases deckt das ab, aber kein Ergebnis ist abgelegt. |
 | App / Dokumente | Dokument-Versionsverlauf | sichtbar (Standard) | Dokument > Menü > Verlauf | untested | Keine Prüfung gefunden. |
 | App / Drive | Dateien hochladen | sichtbar (Standard) | Drive > + Neu > Hochladen / Datei hineinziehen | untested | Uploads werden nur im Browser (IndexedDB) gespeichert; kein Test und kein Bericht prüft das. |

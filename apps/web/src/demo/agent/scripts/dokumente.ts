@@ -39,7 +39,7 @@ type DiscussionMessage = {
 };
 
 /** Whether the document on screen already says `text`. */
-function documentSays(screen: CallContext, text: string): boolean {
+export function documentSays(screen: CallContext, text: string): boolean {
   const editor = screen.find(EDITOR);
   return editor instanceof HTMLElement && editor.innerText.includes(text);
 }

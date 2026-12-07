@@ -10,6 +10,7 @@ import { DATABASES_CHAPTER } from './datenbanken';
 import { TAILOR_CHAPTER } from './demo-anpassen';
 import { DEMO_WORLD_CHAPTER } from './demo-welt';
 import { DOCUMENTS_CHAPTER } from './dokumente';
+import { TYPING_CHAPTER } from './durchtippen';
 import { MAIL_CHAPTER } from './e-mail';
 import { SETTINGS_CHAPTER } from './einstellungen';
 import { FINTARO_OFFER_CHAPTER } from './fintaro-angebot';
@@ -26,30 +27,38 @@ import { SEARCH_CHAPTER } from './suche';
 import { KEYBOARD_CHAPTER } from './tastatur';
 import { TEAM_CHAPTER } from './team-und-freigaben';
 
+/**
+ * Grouped by area, so the tour moves on to the next area instead of coming
+ * back: Home and Tasks, Drive, Mail (with the trained assistant's chapters,
+ * the last of which books in the calendar), Calendar, Channels, CRM, the
+ * workspace-wide features, the team, and the demo's own settings last. The
+ * typing tour leads the list but is played on request only (`inTour`).
+ */
 export const AGENT_CHAPTERS: readonly AgentChapter[] = [
+  TYPING_CHAPTER,
   HOME_AND_TASK_CHAPTER,
-  DOCUMENTS_CHAPTER,
   PROJECTS_CHAPTER,
+  DOCUMENTS_CHAPTER,
+  MAIL_CHAPTER,
+  FINTARO_MAIL_CHAPTER,
+  FINTARO_OFFER_CHAPTER,
+  FINTARO_BOOKING_CHAPTER,
+  CALENDAR_CHAPTER,
+  CHANNELS_CHAPTER,
   CRM_CHAPTER,
   SEARCH_CHAPTER,
   KEYBOARD_CHAPTER,
-  BRANDING_CHAPTER,
+  AI_CHAPTER,
   AGENTS_CHAPTER,
   ROUTINES_CHAPTER,
   DATABASES_CHAPTER,
   TEAM_CHAPTER,
   NOTIFICATIONS_CHAPTER,
+  SETTINGS_CHAPTER,
+  BRANDING_CHAPTER,
   DEMO_WORLD_CHAPTER,
   TAILOR_CHAPTER,
-  SETTINGS_CHAPTER,
   ONBOARDING_CHAPTER,
-  MAIL_CHAPTER,
-  CHANNELS_CHAPTER,
-  CALENDAR_CHAPTER,
-  AI_CHAPTER,
-  FINTARO_OFFER_CHAPTER,
-  FINTARO_MAIL_CHAPTER,
-  FINTARO_BOOKING_CHAPTER,
 ];
 
 /** The chapters this layout can play. */
@@ -68,8 +77,11 @@ export function tourScenes(
   context: ScriptContext,
   chapterId?: string
 ): AgentScene[] {
-  const chapters = chaptersFor(context.touch).filter(
-    (chapter) => chapterId === undefined || chapter.id === chapterId
+  // The whole tour leaves out chapters played on request only.
+  const chapters = chaptersFor(context.touch).filter((chapter) =>
+    chapterId === undefined
+      ? chapter.inTour !== false
+      : chapter.id === chapterId
   );
 
   return chapters.flatMap((chapter, index) => {

@@ -569,7 +569,28 @@ entry point must do the same or check `DEMO_TOOLS`.
   controls pause, resume, step by scene, choose a chapter, set the speed
   (0.5x, 1x, 2x) and stop. Real mouse, keyboard, wheel or touch input pauses
   the run until the visitor resumes. Chapters with `touch: false` are hidden
-  on phone and tablet layouts, where the cursor is a tap ring.
+  on phone and tablet layouts, where the cursor is a tap ring. The tour order
+  in `AGENT_CHAPTERS` groups chapters by area (Home and Tasks with Projects;
+  Drive; Mail with the three `fintaro-*` chapters, whose booking ends in the
+  calendar; Calendar; Channels; CRM; Search, keyboard, AI, Agents, Routines,
+  Databases; Team and Notifications; settings, branding and the demo's own
+  chapters last), so the tour does not come back to an area; a chapter that
+  starts in the area the previous one left reaches it without an address jump
+  (`navigate` is a no-op when the route already matches by prefix, Search
+  opens Home only when the sidebar search is missing, the keyboard chapter
+  opens Home through the rail). A chapter with `inTour: false` is left out of
+  the whole tour and played only when chosen or asked for.
+- **Typing tour** (`scripts/durchtippen.ts`, chapter `durchtippen`, asked
+  for as "durchtippen", "tippen", "typing tour" or "type through"; desktop
+  only, not part of the whole tour): one calm pass with Donautal as the
+  customer, one scene per area, each opened once from the sidebar (no
+  `navigate` after the first `openArea`): a task with assignee and due date,
+  a paragraph at the end of "Ideen-Backlog 2027", a message in the sales
+  channel, a reply to the customer's thread, an event with the customer's
+  contact as guest on next week's Thursday, and a note on the company page.
+  Each scene says one caption, pauses 1.2 s, types at the calm pace, pauses
+  1 s and pulses the result. An area the demo hides is left out. Its e2e
+  check is `e2e/checks/durchtippen.ts`.
 - **Languages**: the agent speaks the interface language (captions, chapter
   cards, panel, controls and the keyboard practice through `t()`, dates through
   `formatLocale()`); what it types into the world (titles, offer text) comes
@@ -626,7 +647,11 @@ entry point must do the same or check `DEMO_TOOLS`.
   spotlight is on the target a beat before a long flight starts; the cursor
   rests briefly on what it presses, a little longer before a primary,
   submit or danger button. Typing has a rhythm: bursts inside words, pauses
-  at spaces and punctuation, now and then a thought before a word.
+  at spaces and punctuation, now and then a thought before a word. A `type`
+  step with `pace: 'calm'` (or every step passed through `calmly()`) types
+  at under half the speed (every pause 2.25 times longer, a thought before
+  about every third word) and never slips; the intro card's estimate counts
+  it at that pace.
 - **Small mistakes**, seeded per chapter or command (`agent.motion({ seed })`,
   default 2027: the same run plays the same way): now and then the pointer
   lands beside a small target or at the end of a long flight, rests, and
@@ -691,6 +716,7 @@ entry point must do the same or check `DEMO_TOOLS`.
   | `routinen` | the routine, by its name | opens it and runs it once more: each run adds a run to its history, as "Run now" does |
   | `team-und-freigaben` | the share with the sales channel | opens the channel and points at the message that carries the document |
   | `crm` | the note at the customer | points at the note; the deal's stage alternates as before |
+  | `durchtippen` | the task, the paragraph, the channel message, the reply, the event and the company note (each its own text, distinct from the area chapters) | points at each and says it is there from an earlier run |
   | `agenten` | the request in the sales assistant's session | points at the earlier answer |
   | `fintaro-angebot`, `fintaro-termin` | the offer reply, the booked event | says so and shows it under Sent, in the calendar |
   | `datenbanken` | nothing: each run adds another applicant | five names rotate with the row count and repeat from the sixth run |
@@ -782,7 +808,10 @@ entry point must do the same or check `DEMO_TOOLS`.
   the dock, the settings are a sheet, and "open document" goes through the
   search. The projects and CRM chapters stay on desktop (`touch: false`):
   they drive the sidebar, the task list's status pill and the pipeline
-  table's stage picker. The document line is appended as the next block at
+  table's stage picker. The CRM chapter reaches the company list through the
+  sidebar's Companies entry and opens the company only when its page is not
+  already on screen (`openCompanySteps`), so the note scene stays where the
+  previous scene ended. The document line is appended as the next block at
   the document's end (caret behind the last character, then a `beforeinput`
   "insertParagraph" as the browser sends it: the editor leaves Enter to the
   browser on phones). The language is not switched by a chapter (the page

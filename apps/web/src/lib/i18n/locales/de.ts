@@ -6254,6 +6254,31 @@ export default {
     agentCrmNoted:
       'Die Notiz bleibt beim Kunden. Wer als Nächstes anruft, weiß, was vereinbart wurde.',
     agentCrmRecapNote: 'Notiz bei {{company}} hinterlassen',
+    agentChapterTypingTitle: 'Tipp-Tour',
+    agentChapterTypingSummary:
+      'Einmal in Ruhe durch Macro: In jedem Bereich tippe ich in Lesetempo eine Sache ein, von der Aufgabe bis zur Notiz beim Kunden.',
+    agentTypingSceneTask: 'Aufgabe eintippen',
+    agentTypingSceneDocument: 'Absatz ergänzen',
+    agentTypingSceneChannel: 'Nachricht posten',
+    agentTypingSceneMail: 'Auf eine E-Mail antworten',
+    agentTypingSceneCalendar: 'Termin planen',
+    agentTypingSceneCrm: 'Notiz beim Kunden',
+    agentTypingTask:
+      'Zuerst eine Aufgabe: Titel, zuständige Person und Fälligkeit.',
+    agentTypingDocument: 'Jetzt ein kurzer Absatz am Ende des Backlogs.',
+    agentTypingChannel: 'Ein kurzes Update für #{{channel}}.',
+    agentTypingMail: 'Jetzt eine Antwort an {{name}}.',
+    agentTypingCalendar: 'Ein Termin mit {{name}} als Gast.',
+    agentTypingCrm: 'Zum Schluss eine Notiz bei {{company}}.',
+    agentTypingAgain: 'Das steht schon da, aus einem früheren Durchlauf.',
+    agentTypingRecapTask: 'Aufgabe für {{name}}',
+    agentTypingRecapDocument: 'Absatz in {{name}}',
+    agentTypingRecapChannel: 'Nachricht in #{{channel}}',
+    agentTypingRecapMail: 'Antwort an {{name}}',
+    agentTypingRecapCalendar: 'Termin mit {{name}}',
+    agentTypingRecapCrm: 'Notiz bei {{company}}',
+    agentTypingDone:
+      'Das war einmal quer durch Macro, Taste für Taste getippt.',
     agentChapterSearchTitle: 'Suche',
     agentChapterSearchSummary:
       'Ein Dokument im ganzen Arbeitsbereich suchen und aus den Treffern öffnen.',

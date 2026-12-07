@@ -187,6 +187,11 @@ export type AgentChapter = {
   touch: boolean;
   /** What requests call the chapter beside its title (see `Choice.names`). */
   names?: readonly string[];
+  /**
+   * False keeps the chapter out of the whole tour: it is played on its own,
+   * when it is chosen or asked for (a second pass over areas the tour shows).
+   */
+  inTour?: boolean;
   build: (context: ScriptContext) => AgentScene[];
 };
 
