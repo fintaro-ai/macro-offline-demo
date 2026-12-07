@@ -1499,7 +1499,9 @@ render as a plain sandboxed frame). Two product UI
 changes are on in every demo, plain URL included: `demo-all-products-nav`
 (every product in the sidebar, rail and dock, every favorite, one scroll
 region) and `demo-compact-recents` (Recents' icon filter, hidden while empty).
-`enable-booking-quick-wins` shows only with `?demo-tools`. They are read once
+`enable-booking-quick-wins` shows only with `?demo-tools`, and so do the
+shortcut profiles (`enable-hotkey-profiles`, on only in dev builds of
+production: Settings → Shortcuts' profile section). They are read once
 per page; switching the tools needs a reload.
 
 Team admins and owners can invite an agent in **Settings → Team → Members**.

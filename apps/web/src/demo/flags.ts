@@ -47,6 +47,9 @@ export const DEMO_FLAG_OVERRIDES: Readonly<Record<string, boolean>> = {
   // Product UI changes the demo shows only with `?demo-tools`, so the default
   // demo stays identical to production.
   'enable-booking-quick-wins': DEMO_TOOLS,
+  // Shortcut profiles (another app's keys in Mail or Tasks) are on only in
+  // dev builds of production; the plain demo matches its Settings → Shortcuts.
+  'enable-hotkey-profiles': DEMO_TOOLS,
   // On in every demo, plain link included, because the demo shows every
   // product: each one in the sidebar, rail and dock, every favorite, one
   // scroll region for pins and sections (README App patches).
