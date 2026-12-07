@@ -1,3 +1,4 @@
+import { getShortcutSheet } from '@core/hotkey/getCommands';
 import { useHotKeyRoot } from '@core/hotkey/hotkeys';
 import { setActiveScope, setPressedKeys } from '@core/hotkey/state';
 import { createRoot } from 'solid-js';
@@ -102,6 +103,51 @@ describe('launcher dwell guard', () => {
     expect(guard.press(MOUSE)).toBe('wake');
   });
 
+  it('on touch opens after a long press, though the finger leaves before the click', () => {
+    const time = clock();
+    const guard = createLauncherGuard(time.now);
+    // Touch order: enter, down, (hold), up, leave, click.
+    guard.enter();
+    guard.hold();
+    time.advance(LAUNCHER_DWELL_MS);
+    expect(guard.release()).toBe(true);
+    guard.leave();
+    expect(guard.press(MOUSE)).toBe('open');
+  });
+
+  it('on touch only wakes on a quick tap, and opens on the second', () => {
+    const time = clock();
+    const guard = createLauncherGuard(time.now);
+    guard.enter();
+    guard.hold();
+    time.advance(80);
+    expect(guard.release()).toBe(false);
+    guard.leave();
+    expect(guard.press(MOUSE)).toBe('wake');
+    time.advance(400);
+    guard.enter();
+    guard.hold();
+    time.advance(80);
+    expect(guard.release()).toBe(false);
+    guard.leave();
+    expect(guard.press(MOUSE)).toBe('open');
+  });
+
+  it('counts a long press once', () => {
+    const time = clock();
+    const guard = createLauncherGuard(time.now);
+    guard.hold();
+    time.advance(LAUNCHER_DWELL_MS);
+    expect(guard.release()).toBe(true);
+    // The context menu and the lifted finger both end the same press.
+    expect(guard.release()).toBe(false);
+    expect(guard.press(MOUSE)).toBe('open');
+    guard.hold();
+    time.advance(80);
+    guard.release();
+    expect(guard.press(MOUSE)).toBe('wake');
+  });
+
   it('opens at once for the keyboard, the live agent and automation', () => {
     const guard = createLauncherGuard(clock().now);
     expect(guard.press({ ...MOUSE, keyboard: true })).toBe('open');
@@ -175,6 +221,17 @@ describe('Alt+Shift+D', () => {
     );
     press({ key: 'D', code: 'KeyD', altKey: true, shiftKey: true });
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays out of the shortcut sheet and the command menu', () => {
+    mountHotkeys();
+    disposers.push(registerDemoLauncherHotkey(() => {}).dispose);
+
+    const sheet = getShortcutSheet('global');
+    const bindings = [...sheet.view, ...sheet.app, ...sheet.replaced].flatMap(
+      (entry) => entry.bindings.flat()
+    );
+    expect(bindings).not.toContain(DEMO_LAUNCHER_HOTKEY);
   });
 
   it('on the plain demo turns the tools on and reopens with the controls', () => {

@@ -48,25 +48,36 @@ export type LauncherPress = {
 export type LauncherDecision = 'open' | 'wake';
 
 export type LauncherGuard = {
-  /** The pointer entered the button (on touch: the finger went down). */
+  /** A mouse entered the button. */
   enter: () => void;
-  /** The pointer left the button. */
+  /** A mouse left the button. */
   leave: () => void;
+  /** A finger went down on the button. */
+  hold: () => void;
+  /**
+   * The finger came up (or the browser's long-press menu came): true when
+   * it was held for `LAUNCHER_DWELL_MS`, once per press. The click after it
+   * then opens too.
+   */
+  release: () => boolean;
   /** Decides what a press does. */
   press: (press: LauncherPress) => LauncherDecision;
 };
 
 /**
  * Keeps a passing pointer from opening the controls. A press opens them when
- * the pointer rested on the button for `LAUNCHER_DWELL_MS` (a long press on
- * touch), or when it follows a quick first press within `LAUNCHER_WAKE_MS`
- * (a double tap). The keyboard, the live agent and automated browsers open
- * them at once.
+ * a mouse rested on the button for `LAUNCHER_DWELL_MS`, when a finger held
+ * it that long (measured from down to up: on touch the pointer leaves
+ * before the click), or when it follows a quick first press within
+ * `LAUNCHER_WAKE_MS` (a double tap). The keyboard, the live agent and
+ * automated browsers open them at once.
  */
 export function createLauncherGuard(
   now: () => number = () => performance.now()
 ): LauncherGuard {
   let enteredAt: number | undefined;
+  let downAt: number | undefined;
+  let heldLong = false;
   let awakeUntil = Number.NEGATIVE_INFINITY;
   return {
     enter: () => {
@@ -75,10 +86,22 @@ export function createLauncherGuard(
     leave: () => {
       enteredAt = undefined;
     },
+    hold: () => {
+      downAt = now();
+      heldLong = false;
+    },
+    release: () => {
+      if (downAt === undefined) return false;
+      heldLong = now() - downAt >= LAUNCHER_DWELL_MS;
+      downAt = undefined;
+      return heldLong;
+    },
     press: (press) => {
       const time = now();
       const rested =
-        enteredAt !== undefined && time - enteredAt >= LAUNCHER_DWELL_MS;
+        heldLong ||
+        (enteredAt !== undefined && time - enteredAt >= LAUNCHER_DWELL_MS);
+      heldLong = false;
       if (
         !press.trusted ||
         press.keyboard ||

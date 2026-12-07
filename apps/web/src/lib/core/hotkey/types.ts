@@ -73,6 +73,8 @@ export interface HotkeyCommand {
   // The shortcut sheet section, when the scope does not say: a key a view
   // registers in an app-wide leader scope (g then a letter) is the view's.
   sheetSection?: 'view';
+  // If true, the shortcut sheet leaves this key out (it still runs).
+  sheetHidden?: boolean;
   // If true, command palette search also includes one level of nested commands.
   surfaceNestedCommands?: boolean;
   /**
@@ -237,6 +239,11 @@ export interface HotkeyRegistrationOptions {
    * key registered in an app-wide leader scope.
    */
   sheetSection?: 'view';
+  /**
+   * Leave this key out of the shortcut sheet, which otherwise lists hidden
+   * keys too. It still runs.
+   */
+  sheetHidden?: boolean;
   /**
    * If true, command palette search also includes one level of nested commands.
    */

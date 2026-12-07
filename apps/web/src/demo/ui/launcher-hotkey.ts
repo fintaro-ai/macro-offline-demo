@@ -20,9 +20,11 @@ export function registerDemoLauncherHotkey(
     scopeId: 'global',
     hotkey: DEMO_LAUNCHER_HOTKEY,
     description: () => t('demo.shellMenuItem'),
-    // No `hotkeyToken`: Macro's shortcut list and the agent's keyboard
-    // lessons only show tokens; `hide` keeps it out of the command menu.
+    // `hide` keeps it out of the command menu, `sheetHidden` out of the
+    // shortcut sheet (which lists hidden keys too), and without a
+    // `hotkeyToken` no tooltip or keyboard lesson shows it.
     hide: true,
+    sheetHidden: true,
     runWithInputFocused: true,
     keyDownHandler: () => {
       onPress();

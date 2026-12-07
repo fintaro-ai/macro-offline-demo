@@ -429,11 +429,20 @@ function createLauncher() {
     sleep = setTimeout(() => setAwake(false), LAUNCHER_WAKE_MS);
     return false;
   };
+  /** Whether a finger lifted now ends a long press, which opens at once. */
+  const released = (): boolean => {
+    if (!guard.release()) return false;
+    clearTimeout(sleep);
+    setAwake(false);
+    return true;
+  };
   return {
     awake,
     opens,
+    released,
     onPointerEnter: () => guard.enter(),
     onPointerLeave: () => guard.leave(),
+    onPointerDown: () => guard.hold(),
   };
 }
 
@@ -478,6 +487,11 @@ function DesktopPanel(props: {
       }}
       placement="top-end"
       gutter={8}
+      // The panel mounts and unmounts with the shell's state below, not
+      // through Kobalte's presence: presence waits on close for an exit
+      // animation once it missed the open animation's start, and the panel
+      // then stayed on screen after Escape.
+      forceMount
     >
       {/* The popover's anchor covers the button and stays in the corner
           while the button is hidden, so Alt+Shift+D opens the controls in
@@ -560,20 +574,30 @@ function TouchPanel() {
 
 /**
  * The launcher on touch: above the dock, or in the corner on pages without
- * it. A long press or a second tap opens the sheet.
+ * it. A long press (timed from the finger going down to it coming up, or to
+ * the browser's long-press menu, which it suppresses) or a second tap opens
+ * the sheet. Opening twice is harmless when a click follows the long press.
  */
 function TouchTrigger(props: { placement: TriggerPlacement }) {
   const shell = useDemoShell();
   const launcher = createLauncher();
+  const release = () => {
+    if (launcher.released()) shell.openPanel();
+  };
   return (
     <LauncherCorner placement={props.placement} awake={launcher.awake()}>
       <Button
         variant="ghost"
         finish="island"
         size="icon-sm"
+        class="select-none [-webkit-touch-callout:none]"
         aria-label={t('demo.shellTriggerLabel')}
-        onPointerEnter={launcher.onPointerEnter}
-        onPointerLeave={launcher.onPointerLeave}
+        onPointerDown={launcher.onPointerDown}
+        onPointerUp={release}
+        onContextMenu={(event: MouseEvent) => {
+          event.preventDefault();
+          release();
+        }}
         onClick={(event: MouseEvent) => {
           if (launcher.opens(event)) shell.openPanel();
         }}

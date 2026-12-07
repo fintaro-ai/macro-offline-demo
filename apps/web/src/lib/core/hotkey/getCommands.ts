@@ -226,6 +226,7 @@ export function getShortcutSheet(scopeId: string): ShortcutSheet {
     commands.filter((command) => !command.profile)
   );
   for (const command of commands) {
+    if (command.sheetHidden) continue;
     const section = command.scopeId === 'global' ? 'app' : 'view';
     const leaderScope = command.activateCommandScopeId;
     const hidden =
