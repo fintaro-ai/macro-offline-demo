@@ -182,6 +182,12 @@
   color: var(--accent);
   white-space: nowrap;
 }
+/* Dark: an accent (a brand's navy, the default teal) is too dark to read on
+   the dark panels, so the tag's text leans to the ink. */
+[data-wt-root][data-theme='dark'] .wt-tag:not([data-kind='native']) {
+  color: color-mix(in srgb, var(--accent) 35%, var(--ink));
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
 [data-wt-root] .wt-dot {
   width: 6px;
   height: 6px;
