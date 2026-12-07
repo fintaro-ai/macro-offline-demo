@@ -6,7 +6,7 @@ import {
 import { defaultSidebarPrefs } from '@components/app/sidebar-next/use-sidebar-prefs';
 import { describe, expect, it } from 'vitest';
 import { demoFlagValue } from './flags';
-import { DEMO_NAV_ORDER, inDemoNavOrder } from './nav-order';
+import { DEMO_NAV_GROUPS, DEMO_NAV_ORDER, inDemoNavOrder } from './nav-order';
 import { DRIVE_TYPE_NAV_IDS } from './settings/parts';
 
 /** Demo-only entries the catalog lists only in demo builds. */
@@ -54,6 +54,23 @@ describe('DEMO_NAV_ORDER', () => {
       'drive-spreadsheets',
       'agents',
     ]);
+  });
+});
+
+describe('DEMO_NAV_GROUPS', () => {
+  it('holds the order, group by group, each id once', () => {
+    expect(DEMO_NAV_GROUPS.map((group) => group.id)).toEqual([
+      'start',
+      'communication',
+      'planning',
+      'work',
+      'customers',
+      'other',
+    ]);
+    expect(DEMO_NAV_GROUPS.flatMap((group) => group.ids)).toEqual(
+      DEMO_NAV_ORDER
+    );
+    expect(DEMO_NAV_GROUPS[0]?.ids).toEqual(['home']);
   });
 });
 
