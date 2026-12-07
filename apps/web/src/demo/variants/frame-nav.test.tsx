@@ -2,8 +2,9 @@
  * The chromeless frame's navigation bridge, with the app's hooks stood in:
  * it reports the pinned modules in pin order with the shown one and their
  * unread state, presses a module for the page (Shift for a split, its home
- * route when it is shown already), ignores messages from anything but the
- * page around the frame, and forwards the page's keys.
+ * route when it is shown already, only in the active split when there are
+ * several), ignores messages from anything but the page around the frame,
+ * and forwards the page's keys, except Alt keys typed into a field.
  */
 import { cleanup, render } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
@@ -24,6 +25,8 @@ const state = vi.hoisted(() => ({
   clicks: [] as { id: string; shiftKey: boolean; detail: number }[],
   preloads: [] as string[],
   routes: [] as string[],
+  panes: ['p0'] as string[],
+  sidebarNavs: [] as { viewId: string; search: unknown; shiftKey: boolean }[],
   touch: false,
   createOpen: vi.fn(),
   commandOpen: vi.fn(),
@@ -90,6 +93,24 @@ vi.mock('@app/features/command/state', () => ({
 vi.mock('@app/features/command/mobile/mobileSearchState', () => ({
   SearchState: { open: state.searchOpen },
 }));
+vi.mock('@app/lib/split-router', () => ({
+  useSplitRouter: () => ({ panes: () => state.panes }),
+}));
+vi.mock('@components/app/split-layout/layout', () => ({
+  useSplitLayout: () => ({ openWithSplit: vi.fn() }),
+}));
+vi.mock('@components/app/app-sidebar/sidebar', () => ({
+  navigateToSidebarView: (args: {
+    viewId: string;
+    search?: unknown;
+    shiftKey: boolean;
+  }) =>
+    state.sidebarNavs.push({
+      viewId: args.viewId,
+      search: args.search,
+      shiftKey: args.shiftKey,
+    }),
+}));
 vi.mock('@core/hotkey/state', () => ({ setActiveScope: vi.fn() }));
 vi.mock('@core/directive/focusInput', () => ({ triggerFocusInput: vi.fn() }));
 vi.mock('@core/mobile/isTouchDevice', () => ({
@@ -138,6 +159,8 @@ beforeEach(() => {
   state.clicks = [];
   state.preloads = [];
   state.routes = [];
+  state.panes = ['p0'];
+  state.sidebarNavs = [];
   state.pins = ['home', 'mail', 'tasks', 'calendar'];
   state.hidden = new Set();
   state.touch = false;
@@ -199,6 +222,18 @@ describe('FrameNavBridge', () => {
     fromPage({ type: VARIANT_VIEW, viewId: 'mail' });
     expect(state.clicks).toEqual([]);
     expect(state.routes).toEqual(['/mail']);
+    expect(state.sidebarNavs).toEqual([]);
+  });
+
+  it('sends only the active split home when there are two', () => {
+    state.panes = ['p0', 'p1'];
+    mount();
+    fromPage({ type: VARIANT_VIEW, viewId: 'mail' });
+    expect(state.clicks).toEqual([]);
+    expect(state.routes).toEqual([]);
+    expect(state.sidebarNavs).toEqual([
+      { viewId: 'mail', search: {}, shiftKey: false },
+    ]);
   });
 
   it('preloads without navigating', () => {
@@ -247,6 +282,34 @@ describe('FrameNavBridge', () => {
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
     expect(posted).toContainEqual({ type: VARIANT_KEY, key: 'tab', n: 2 });
+  });
+
+  it('leaves Alt+digit and Alt+F to a field or editor being typed in', () => {
+    mount();
+    const textarea = document.createElement('textarea');
+    const editor = document.createElement('div');
+    editor.setAttribute('contenteditable', 'true');
+    document.body.append(textarea, editor);
+    for (const [target, code] of [
+      [textarea, 'Digit5'],
+      [editor, 'Digit5'],
+      [editor, 'KeyF'],
+    ] as const) {
+      const event = new KeyboardEvent('keydown', {
+        key: '[',
+        code,
+        altKey: true,
+        cancelable: true,
+        bubbles: true,
+      });
+      target.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+    }
+    expect(
+      posted.filter((m) => (m as { type?: string }).type === VARIANT_KEY)
+    ).toEqual([]);
+    textarea.remove();
+    editor.remove();
   });
 
   it('forwards Escape only while no dialog is open, leaving it to the app', () => {

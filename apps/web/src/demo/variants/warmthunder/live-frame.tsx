@@ -16,11 +16,11 @@
  * pressed inside it (`VARIANT_KEY`). All are taken only from this frame's
  * window. The span `warmthunder.frame_boot` runs from the address set to
  * the frame's ready, with an event (and `frame.painted_ms`) at its first
- * paint.
+ * paint. The frame shows itself at that first paint, not only once ready.
  */
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Telemetry } from '@macro-inc/observability';
-import { onCleanup, onMount } from 'solid-js';
+import { createSignal, onCleanup, onMount } from 'solid-js';
 import { FRAME_READY, ownOrigin } from '../../booking/frame-ready';
 import { CHROME_PARAM, FRAME_PARAM } from '../../mode';
 import { getDemoStore } from '../../store/current';
@@ -87,11 +87,13 @@ export type LiveFrameProps = {
 
 export function LiveFrame(props: LiveFrameProps) {
   let frame: HTMLIFrameElement | undefined;
+  // The frame's document has drawn its first view: show the frame then,
+  // while it settles, not only at `FRAME_READY`.
+  const [painted, setPainted] = createSignal(false);
 
   onMount(() => {
     let disposed = false;
     let reloaded = false;
-    let painted = false;
     let boot: ReturnType<typeof Telemetry.span> | undefined;
     let bootStart = 0;
     const endBoot = (outcome: string) => {
@@ -109,7 +111,7 @@ export function LiveFrame(props: LiveFrameProps) {
       watched.add(view.document);
       view.addEventListener('pagehide', () => {
         if (disposed) return;
-        painted = false;
+        setPainted(false);
         props.onReload();
         armLimits();
       });
@@ -118,7 +120,7 @@ export function LiveFrame(props: LiveFrameProps) {
       if (!frame || event.source !== frame.contentWindow) return;
       const data = event.data as { type?: unknown; path?: unknown } | null;
       if (data?.type === VARIANT_PAINTED) {
-        painted = true;
+        setPainted(true);
         clearTimeout(paintLimit);
         if (frame.contentWindow) watchDocument(frame.contentWindow);
         boot?.event('frame.painted');
@@ -132,7 +134,7 @@ export function LiveFrame(props: LiveFrameProps) {
       if (data?.type === FRAME_READY) {
         if (frame.contentWindow) watchDocument(frame.contentWindow);
         clearTimeout(readyLimit);
-        endBoot(painted ? 'ready' : 'ready_unpainted');
+        endBoot(painted() ? 'ready' : 'ready_unpainted');
         props.onReady();
         return;
       }
@@ -151,7 +153,7 @@ export function LiveFrame(props: LiveFrameProps) {
     window.addEventListener('message', onMessage);
 
     const onPaintLimit = () => {
-      if (painted || reloaded || !frameIsBlank(frame)) return;
+      if (painted() || reloaded || !frameIsBlank(frame)) return;
       reloaded = true;
       console.warn('[demo] Warmthunder frame stayed blank, loading again', {
         route: props.route,
@@ -210,7 +212,7 @@ export function LiveFrame(props: LiveFrameProps) {
       ref={frame}
       class="wt-live"
       title={props.name}
-      data-ready={props.ready ? '' : undefined}
+      data-ready={painted() || props.ready ? '' : undefined}
       data-wt-live-frame
     />
   );

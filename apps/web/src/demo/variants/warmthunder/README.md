@@ -89,11 +89,14 @@ gives this page's address with
   reports the modules the sidebar would list, the one shown and their unread
   state (`VARIANT_NAV`), presses a module as its sidebar row would
   (`VARIANT_VIEW`; Shift with `split`, `preload` on hover; the module already
-  shown opens its home route), opens Macro's command menu or New menu
-  (`VARIANT_COMMAND`), and forwards Alt+1…9, Alt+F and Escape pressed inside
-  it (`VARIANT_KEY`; Alt+F is the page's here, not Macro's favorite key);
+  shown opens its home route, in the active split only when there are
+  several), opens Macro's command menu or New menu (`VARIANT_COMMAND`), and
+  forwards Alt+1…9, Alt+F and Escape pressed inside it (`VARIANT_KEY`; Alt+F
+  is the page's here, not Macro's favorite key; Alt keys typed into a field
+  or editor stay there, since Option+digit types `[`, `|`, `{` on a German
+  Mac);
 - says when its first view has drawn (`VARIANT_PAINTED`; the poster fades
-  then) and when the demo backend has gone quiet as well (`FRAME_READY`;
+  and the frame shows itself then) and when the demo backend has gone quiet as well (`FRAME_READY`;
   `variants/frame-readiness.ts`, files the route warm-up prefetches do not
   hold it back), and reports the route it shows (`VARIANT_LOCATION`); the
   shell opens routes in it with `VARIANT_ROUTE`. The whole message table is

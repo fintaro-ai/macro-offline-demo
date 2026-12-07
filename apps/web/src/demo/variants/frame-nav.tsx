@@ -12,13 +12,16 @@
  * - `VARIANT_VIEW` (page → frame): presses a module as its sidebar row would
  *   (`useListNavAction`: cancels a pending open, Shift opens a split,
  *   preloads), or opens its home route when it is shown already: a row's
- *   own press does nothing there.
+ *   own press does nothing there. With several splits only the active one
+ *   goes home; the others stay.
  * - `VARIANT_COMMAND` (page → frame): Search and New, as the sidebar's rows
  *   (desktop: the command menu; touch: the dock's search).
  * - `VARIANT_KEY` (frame → page): Alt+1…9 and Alt+F (by key position, since
  *   Alt+digit types other characters on a Mac) and Escape while no dialog or
  *   menu is open, so the page's own keys work with focus in the frame. The
- *   Alt keys are the page's here; ⌘K, the g-keys, `/` and `c` stay the app's.
+ *   Alt keys are the page's here, except while typing in a field or editor,
+ *   where Option+digit types characters (`[`, `|`, `{` on a German Mac);
+ *   ⌘K, the g-keys, `/` and `c` stay the app's.
  *
  * Page messages count only from the page around the frame, same origin.
  */
@@ -27,6 +30,8 @@ import { setCreateMenuOpen } from '@app/features/command/Launcher';
 import { SearchState } from '@app/features/command/mobile/mobileSearchState';
 import { CommandState } from '@app/features/command/state';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
+import { useSplitRouter } from '@app/lib/split-router';
+import { navigateToSidebarView } from '@components/app/app-sidebar/sidebar';
 import { useMobileNavNavigate } from '@components/app/mobile/use-mobile-nav';
 import { useListNavAction } from '@components/app/sidebar-next/list-nav';
 import {
@@ -37,11 +42,13 @@ import {
 } from '@components/app/sidebar-next/nav-items';
 import { useSingleSidebarPins } from '@components/app/sidebar-next/single-sidebar-pins';
 import { useNavItemGates } from '@components/app/sidebar-next/use-nav-item-gates';
+import { useSplitLayout } from '@components/app/split-layout/layout';
 import { useNavigationUnread } from '@components/app/use-navigation-unread';
 import { enableSingleSidebar } from '@core/constant/featureFlags';
 import { triggerFocusInput } from '@core/directive/focusInput';
 import { setActiveScope } from '@core/hotkey/state';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import { isEditableInput } from '@core/util/isEditableInput';
 import {
   createEffect,
   createMemo,
@@ -149,6 +156,17 @@ export function frameKeyOf(
   return undefined;
 }
 
+/**
+ * Whether a key press goes to a text field or editor, where Option+digit
+ * and Option+F type characters. Read from the composed path, so a field in
+ * a shadow root counts.
+ */
+export function typingTarget(event: Event): boolean {
+  const [first] = event.composedPath();
+  const target = first instanceof Element ? first : event.target;
+  return target instanceof Element && isEditableInput(target) === true;
+}
+
 /** Whether a dialog or menu is open, which takes Escape for itself. */
 function overlayOpen(doc: Document): boolean {
   return (
@@ -188,6 +206,8 @@ export function FrameNavBridge() {
   const unread = useNavigationUnread();
   const singleSidebarFlag = useFeatureFlag(enableSingleSidebar);
   const navigateMobile = useMobileNavNavigate();
+  const layout = useSplitLayout();
+  const router = useSplitRouter();
 
   // What the sidebar the app would draw lists: the single sidebar's pins,
   // or the rail's buttons while that flag is off.
@@ -216,6 +236,24 @@ export function FrameNavBridge() {
   const report = createNavReporter();
   createEffect(() => report(navPayload(items(), active(), unread)));
 
+  // The shown module's home: the whole address while it is the only pane,
+  // else only the active split, so a split beside it stays. A search (even
+  // an empty one) opens the module's own address, not where it was left.
+  const goHome = (item: SidebarNextNavItem) => {
+    if (router.panes().length <= 1) {
+      openRouteInPlace(navHref(item));
+      return;
+    }
+    navigateToSidebarView({
+      viewId: item.id,
+      params: item.params,
+      search: demoDriveSearch(item.id) ?? {},
+      shiftKey: false,
+      openWithSplit: layout.openWithSplit,
+      referredFrom: 'sidebar',
+    });
+  };
+
   const press = (message: VariantViewMessage) => {
     const handle = untrack(handles).find(
       (each) => each.item.id === message.viewId
@@ -226,7 +264,7 @@ export function FrameNavBridge() {
       return;
     }
     if (!message.split && untrack(handle.isActive)) {
-      openRouteInPlace(navHref(handle.item));
+      goHome(handle.item);
       return;
     }
     handle.onClick(
@@ -270,6 +308,7 @@ export function FrameNavBridge() {
       if (event.isComposing) return;
       const key = frameKeyOf(event);
       if (!key) return;
+      if (key.key !== 'escape' && typingTarget(event)) return;
       if (key.key === 'escape') {
         if (!overlayOpen(document)) post({ type: VARIANT_KEY, ...key });
         return;
