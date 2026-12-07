@@ -21,8 +21,10 @@ import {
   type SoupAstItemsQueryArgs,
   useSoupAstItemsQuery,
 } from '@queries/soup/items';
-import { ToggleSwitch } from '@ui';
+import FunnelIcon from '@icon/system/regular/funnel-simple.svg';
+import { Button } from '@ui';
 import { createMemo, For, Show } from 'solid-js';
+import { recentsSectionShown } from './recents-visibility';
 
 /** How many recent items the sidebar lists. */
 const RECENTS_LIMIT = 30;
@@ -46,7 +48,8 @@ function recentsQueryArgs(userId: string | undefined): SoupAstItemsQueryArgs {
 
 /**
  * The single sidebar's Recents: everything Home's All tab lists, newest change
- * first, opening where a row of that kind opens.
+ * first, opening where a row of that kind opens. Hidden while it has nothing
+ * to list (`recentsSectionShown`).
  */
 export function RecentsSection() {
   const userId = useUserId();
@@ -85,55 +88,72 @@ export function RecentsSection() {
   const listed = () =>
     unreadOnly() ? entities().filter(isUnread) : entities();
 
+  const failed = () => Boolean(query.error) && !query.isPending;
+
   return (
-    <ViewSidebar.Nav aria-label={t('nav.recents')} class="pt-4">
-      <div class="flex h-6 shrink-0 items-center justify-between gap-2 px-(--sidebar-item-inset)">
-        <h3 class="text-xs font-medium text-ink-muted">{t('nav.recents')}</h3>
-        <ToggleSwitch
-          size="xs"
-          label={t('nav.unreadOnly')}
-          labelClass="text-xs text-ink-muted"
-          checked={unreadOnly()}
-          onChange={setUnreadOnly}
-        />
-      </div>
-      <For each={listed()}>
-        {(entity) => (
+    <Show
+      when={recentsSectionShown({
+        rows: entities().length,
+        unreadOnly: unreadOnly(),
+        failed: failed(),
+      })}
+    >
+      <ViewSidebar.Nav aria-label={t('nav.recents')} class="pt-4">
+        <div class="flex h-6 shrink-0 items-center justify-between gap-2 pl-(--sidebar-item-inset)">
+          <h3 class="text-xs font-medium text-ink-muted">{t('nav.recents')}</h3>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={t('nav.unreadOnly')}
+            aria-pressed={unreadOnly()}
+            tooltip={{ content: t('nav.unreadOnly') }}
+            onClick={() => setUnreadOnly(!unreadOnly())}
+          >
+            <FunnelIcon class="size-3.5" />
+          </Button>
+        </div>
+        <For each={listed()}>
+          {(entity) => (
+            <ViewSidebar.Item
+              class="cursor-default"
+              onClick={(event) => open(entity, event)}
+            >
+              <ViewSidebar.Icon>
+                <Entity.Icon
+                  entity={entity}
+                  suppressClick
+                  showTooltip={false}
+                />
+              </ViewSidebar.Icon>
+              <span
+                class={
+                  isUnread(entity)
+                    ? 'min-w-0 flex-1 truncate text-ink'
+                    : 'min-w-0 flex-1 truncate'
+                }
+              >
+                {entity.name}
+              </span>
+              <Show when={isUnread(entity)}>
+                <span aria-hidden="true" class="flex size-3.5 items-center">
+                  <UnreadIndicator active class="size-1.5" />
+                </span>
+              </Show>
+            </ViewSidebar.Item>
+          )}
+        </For>
+        <Show when={failed()}>
           <ViewSidebar.Item
             class="cursor-default"
-            onClick={(event) => open(entity, event)}
+            onClick={() =>
+              fireAndForget(query.refetch(), 'single-sidebar-recents')
+            }
           >
-            <ViewSidebar.Icon>
-              <Entity.Icon entity={entity} suppressClick showTooltip={false} />
-            </ViewSidebar.Icon>
-            <span
-              class={
-                isUnread(entity)
-                  ? 'min-w-0 flex-1 truncate text-ink'
-                  : 'min-w-0 flex-1 truncate'
-              }
-            >
-              {entity.name}
-            </span>
-            <Show when={isUnread(entity)}>
-              <span aria-hidden="true" class="flex size-3.5 items-center">
-                <UnreadIndicator active class="size-1.5" />
-              </span>
-            </Show>
+            <ViewSidebar.Icon />
+            <span class="truncate">{t('nav.retryRecents')}</span>
           </ViewSidebar.Item>
-        )}
-      </For>
-      <Show when={query.error && !query.isPending}>
-        <ViewSidebar.Item
-          class="cursor-default"
-          onClick={() =>
-            fireAndForget(query.refetch(), 'single-sidebar-recents')
-          }
-        >
-          <ViewSidebar.Icon />
-          <span class="truncate">{t('nav.retryRecents')}</span>
-        </ViewSidebar.Item>
-      </Show>
-    </ViewSidebar.Nav>
+        </Show>
+      </ViewSidebar.Nav>
+    </Show>
   );
 }

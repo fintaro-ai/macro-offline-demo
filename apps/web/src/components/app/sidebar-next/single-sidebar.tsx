@@ -289,57 +289,61 @@ export function SingleSidebar(props: { onCollapse: () => void }) {
         <SearchSidebarRow />
       </ViewSidebar.Nav>
 
-      <ViewSidebar.Nav
-        aria-label={t('nav.appNavigation')}
-        class="px-(--sidebar-gutter) pt-4"
-      >
-        <For each={pinned()}>
-          {(item) => {
-            const rowProps = () => ({
-              item,
-              unread: unread.has(item.id),
-              unreadCount: unread.count(item.id),
-              onUnpin: () => pins.setPinned(item.id, false),
-            });
-            return (
-              <Switch fallback={<PinnedRow {...rowProps()} />}>
-                <Match when={item.id === 'channels'}>
-                  <Suspense fallback={<PinnedRow {...rowProps()} />}>
-                    <ChannelsPinnedRow {...rowProps()} />
-                  </Suspense>
-                </Match>
-                <Match
-                  when={
-                    item.id === 'calendar' &&
-                    calendarPreferences.showNextMeetingBadge
-                  }
-                >
-                  <Suspense fallback={<PinnedRow {...rowProps()} />}>
-                    <CalendarPinnedRow {...rowProps()} />
-                  </Suspense>
-                </Match>
-              </Switch>
-            );
-          }}
-        </For>
-        <MoreRow
-          destinations={destinations()}
-          isPinned={pins.isPinned}
-          setPinned={pins.setPinned}
-        />
-      </ViewSidebar.Nav>
+      {/* Pins, favorites and recents scroll together, so many pins never
+          push the sections or the footer out of a short window. */}
+      <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <ViewSidebar.Nav
+          aria-label={t('nav.appNavigation')}
+          class="px-(--sidebar-gutter) pt-4"
+        >
+          <For each={pinned()}>
+            {(item) => {
+              const rowProps = () => ({
+                item,
+                unread: unread.has(item.id),
+                unreadCount: unread.count(item.id),
+                onUnpin: () => pins.setPinned(item.id, false),
+              });
+              return (
+                <Switch fallback={<PinnedRow {...rowProps()} />}>
+                  <Match when={item.id === 'channels'}>
+                    <Suspense fallback={<PinnedRow {...rowProps()} />}>
+                      <ChannelsPinnedRow {...rowProps()} />
+                    </Suspense>
+                  </Match>
+                  <Match
+                    when={
+                      item.id === 'calendar' &&
+                      calendarPreferences.showNextMeetingBadge
+                    }
+                  >
+                    <Suspense fallback={<PinnedRow {...rowProps()} />}>
+                      <CalendarPinnedRow {...rowProps()} />
+                    </Suspense>
+                  </Match>
+                </Switch>
+              );
+            }}
+          </For>
+          <MoreRow
+            destinations={destinations()}
+            isPinned={pins.isPinned}
+            setPinned={pins.setPinned}
+          />
+        </ViewSidebar.Nav>
 
-      <div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-(--sidebar-gutter) pb-2">
-        <Show when={!DEMO_MODE || demoShows('favorites')}>
-          <Suspense>
-            <FavoritesSection />
-          </Suspense>
-        </Show>
-        <Show when={!DEMO_MODE || demoShows('recents')}>
-          <Suspense>
-            <RecentsSection />
-          </Suspense>
-        </Show>
+        <div class="flex flex-col px-(--sidebar-gutter) pb-2">
+          <Show when={!DEMO_MODE || demoShows('favorites')}>
+            <Suspense>
+              <FavoritesSection />
+            </Suspense>
+          </Show>
+          <Show when={!DEMO_MODE || demoShows('recents')}>
+            <Suspense>
+              <RecentsSection />
+            </Suspense>
+          </Show>
+        </div>
       </div>
 
       <div class="flex shrink-0 flex-wrap items-center justify-end gap-1 border-t border-edge-muted px-2 pt-2 pb-3">
