@@ -853,7 +853,7 @@ bun src/demo/agent/fx/fx-check.ts http://localhost:3005/ \
   [--motion=reduce] [--scheme=dark] [--out=<dir>]
 # In a browser: every chapter and one request per command, desktop and phone, DE and EN.
 bun src/demo/agent/e2e/agent-e2e.ts http://localhost:3005/ \
-  [--viewport=desktop|phone] [--locale=de|en] [--chapters=<id>,…] [--only=<command id>,…] \
+  [--viewport=desktop|phone] [--locale=de|en|<language>] [--chapters=<id>,…] [--only=<command id>,…] \
   [--commands="<request>|<request>"] [--interface] [--keyboard] [--gate] [--speed=6] [--out=<dir>] [--json=<file>] \
   [--video=<chapter id>] [--mistakes[=<seed>]]
 # Training Fintaro like a visitor (panel, real clicks, replay, reload), desktop and phone.
@@ -864,7 +864,9 @@ bun src/demo/agent/e2e/fintaro-training.ts http://localhost:3005/ \
 The e2e passes when every run ends `done` with every step `ok` or
 `not-needed`, the check of the chapter or command in `agent/e2e/checks/`
 finds its result on screen, the page threw nothing and no request left the
-page. `--interface` uses the panel and the controls by hand; `--keyboard`
+page. `--locale=fr` (any other interface language) opens the English world,
+asks the agent to switch to that language, checks the interface is in it, and
+runs only the chapters, `--commands` and `--gate`. `--interface` uses the panel and the controls by hand; `--keyboard`
 plays the practice with Playwright's keyboard (wrong press, hint, right press
 with its real result, skip, a two-key sequence, summary, progress kept; a phone
 must refuse it, `e2e/keyboard.ts`); `--gate` opens a
