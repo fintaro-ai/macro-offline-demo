@@ -14,10 +14,11 @@ import { z } from 'zod';
 import { SIDEBAR_NEXT_NAV_ITEMS } from './nav-items';
 
 /**
- * Pinned until someone changes them: Email, Calendar, Tasks, Drive. Demo
- * builds with `?demo-tools` pin Home and the Branding Studio first
- * (src/demo/studio) and, with `demoAllProductsNav`, every product, grouped
- * (`DEMO_NAV_ORDER`).
+ * Pinned until someone changes them: Email, Calendar, Tasks, Drive. With
+ * `demoAllProductsNav` (on in every offline demo, `src/demo/flags.ts`) every
+ * product is pinned in the demo's grouped order (`DEMO_NAV_ORDER`), Home
+ * first; only the Branding Studio pin (src/demo/studio) right after Home
+ * needs `?demo-tools`.
  */
 export function defaultSingleSidebarPins(build: {
   allProducts: boolean;

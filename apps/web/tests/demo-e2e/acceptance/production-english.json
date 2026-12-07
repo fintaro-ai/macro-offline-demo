@@ -33,7 +33,7 @@
   },
   {
     "text": "Activity",
-    "source": "src/components/app/sidebar-next/nav-items.ts"
+    "source": "src/features/activity/views/entity-activity-section.tsx"
   },
   {
     "text": "Add",

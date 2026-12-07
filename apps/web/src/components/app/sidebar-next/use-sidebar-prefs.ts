@@ -39,9 +39,11 @@ const DEMO_TOOL_NAV_IDS: readonly string[] =
   DEMO_MODE && DEMO_TOOLS ? [BRANDING_STUDIO_VIEW_ID] : [];
 
 /**
- * The rail before anyone customizes it. With `demoAllProductsNav` (offline
- * demo with `?demo-tools`) it shows every product in the demo's grouped order
- * (`DEMO_NAV_ORDER`); overflow still goes to More.
+ * The rail before anyone customizes it. With `demoAllProductsNav` (on in
+ * every offline demo, `src/demo/flags.ts`) it shows every product in the
+ * demo's grouped order (`DEMO_NAV_ORDER`), Home first; only the Branding
+ * Studio entry right after Home needs `?demo-tools`. Overflow still goes to
+ * More.
  */
 export function defaultSidebarPrefs(
   allProducts = DEMO_MODE && isFeatureEnabled(demoAllProductsNav),
