@@ -162,4 +162,34 @@ describe('the call agent', () => {
     const call = startCall(store, callAgentDmId('fintaro'), viewerId(store));
     expect(endCall(store, call).transcript).toEqual([]);
   });
+
+  it('leaves no call, activity or notification behind once removed', () => {
+    const agentId = callAgentUserId('fintaro');
+    const dmId = callAgentDmId('fintaro');
+    const tables = commsTables(store);
+    const callIds = tables.calls
+      .list((call) => call.channelId === dmId)
+      .map((call) => call.id);
+    // The earlier tests ended three calls in the agent's conversation.
+    expect(callIds.length).toBeGreaterThan(0);
+    expect(
+      tables.activities.list((row) => row.parentId === dmId).length
+    ).toBeGreaterThan(0);
+
+    syncCallAgent(store, undefined);
+    const gone = new Set([dmId, agentId, ...callIds]);
+    const names = (row: object) =>
+      Object.values(row).some(
+        (value) =>
+          (typeof value === 'string' && gone.has(value)) ||
+          (Array.isArray(value) && JSON.stringify(value).includes(agentId))
+      );
+    expect(tables.calls.list(names)).toEqual([]);
+    expect(tables.calls.list((call) => gone.has(call.id))).toEqual([]);
+    expect(tables.messages.list(names)).toEqual([]);
+    expect(tables.activities.list(names)).toEqual([]);
+    expect(tables.notifications.list(names)).toEqual([]);
+    expect(tables.channels.list(names)).toEqual([]);
+    expect(users(store).get(agentId)).toBeUndefined();
+  });
 });

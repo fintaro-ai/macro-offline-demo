@@ -1165,8 +1165,11 @@ brand's agent persona (Fintaro; Kira under the four Kira Secure Suite kits,
 named "Fintaro · KI" / "Fintaro · AI", `isAgent`) and a direct message with the
 viewer that greets with an invitation to call. A load hook makes the persona of
 the kit the page boots with the one call agent on every world load, and removes
-the account and its conversation (messages included) when the tools are off or
-the agent is hidden, so the plain URL never lists it. A kit switched in the
+the account, its conversation and the calls held there or with it (with their
+messages, activity, notification, mute, section, history and favourite rows)
+when the tools are off, the agent is hidden or another kit's persona takes
+over. The world is stored per locale for both modes, so the plain URL never
+lists it or an orphaned call. A kit switched in the
 Branding Studio swaps the agent on the next load. The account and the
 conversation are reused across calls and replays; `?demo-reset` creates them
 again.

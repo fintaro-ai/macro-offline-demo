@@ -17,6 +17,7 @@ import type { DemoStore } from '../../store/store';
 import { readBootSnapshot } from '../../studio/engine/persistence';
 import { DEMO_TOOLS } from '../../tools';
 import { type DemoUserRow, users } from '../auth/model';
+import { favoritesTable, historyTable } from '../storage-drive-projects/model';
 import { createChannel } from './channels';
 import { postMessage } from './messages';
 import {
@@ -90,18 +91,82 @@ function greeting(store: DemoStore, name: string): string {
     : `Hi, I’m ${name}, an AI. Call me here and I’ll show you around Macro while we talk.`;
 }
 
+/**
+ * Removes a call agent and everything that names it: its conversations,
+ * their messages, the calls held in them or with it (the world is stored
+ * per locale, shared with the plain page, so no orphaned call may stay in
+ * Calls or Recents), and their activity, notification, mute, section,
+ * history and favourite rows.
+ */
 function removeCallAgent(store: DemoStore, row: DemoUserRow): void {
   const tables = commsTables(store);
-  for (const channel of tables.channels.list((channel) =>
-    channel.participants.some((participant) => participant.userId === row.id)
+  const channelIds = new Set(
+    tables.channels
+      .list((channel) =>
+        channel.participants.some(
+          (participant) => participant.userId === row.id
+        )
+      )
+      .map((channel) => channel.id)
+  );
+  const callIds = new Set(
+    tables.calls
+      .list(
+        (call) =>
+          (call.channelId !== null && channelIds.has(call.channelId)) ||
+          call.createdBy === row.id ||
+          (call.liveColleagues ?? []).includes(row.id) ||
+          call.participants.some((participant) => participant.userId === row.id)
+      )
+      .map((call) => call.id)
+  );
+  const gone = new Set([...channelIds, ...callIds]);
+  for (const message of tables.messages.list(
+    (message) =>
+      gone.has(message.id) ||
+      gone.has(message.parentId) ||
+      message.senderId === row.id
   )) {
-    for (const message of tables.messages.list(
-      (message) => message.parentId === channel.id
-    )) {
-      tables.messages.remove(message.id);
-    }
-    tables.channels.remove(channel.id);
+    gone.add(message.id);
+    tables.messages.remove(message.id);
   }
+  for (const activity of tables.activities.list(
+    (activity) => gone.has(activity.parentId) || activity.actorId === row.id
+  )) {
+    tables.activities.remove(activity.id);
+  }
+  for (const notification of tables.notifications.list(
+    (notification) =>
+      gone.has(notification.entityId) ||
+      notification.senderId === row.id ||
+      (notification.messageId !== null && gone.has(notification.messageId))
+  )) {
+    tables.notifications.remove(notification.id);
+  }
+  for (const unsubscribe of tables.unsubscribes.list((unsubscribe) =>
+    gone.has(unsubscribe.item_id)
+  )) {
+    tables.unsubscribes.remove(unsubscribe.id);
+  }
+  for (const section of tables.sections.list((section) =>
+    section.channelIds.some((id) => channelIds.has(id))
+  )) {
+    tables.sections.update(section.id, {
+      channelIds: section.channelIds.filter((id) => !channelIds.has(id)),
+    });
+  }
+  for (const viewed of historyTable(store).list((viewed) =>
+    gone.has(viewed.entityId)
+  )) {
+    historyTable(store).remove(viewed.id);
+  }
+  for (const favorite of favoritesTable(store).list((favorite) =>
+    gone.has(favorite.entityId)
+  )) {
+    favoritesTable(store).remove(favorite.id);
+  }
+  for (const id of callIds) tables.calls.remove(id);
+  for (const id of channelIds) tables.channels.remove(id);
   users(store).remove(row.id);
 }
 
