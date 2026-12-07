@@ -67,7 +67,9 @@ const BUILT_AT = '2026-11-29T00:00:00.000Z';
 const BRANDS_CREATED_AT = '2026-12-06T00:00:00.000Z';
 const BRANDS_BUILT_AT = '2026-12-07T00:00:00.000Z';
 // The Kira kit and drafts changed again: renamed to Kira Secure Suite.
-const KIRA_RENAMED_AT = '2026-12-07T16:00:00.000Z';
+// Never later than the change itself: an edit made before a future
+// revision date would count as outdated (`isOutdatedPreset`).
+const KIRA_RENAMED_AT = '2026-12-07T13:00:00.000Z';
 
 // The example brands by industry were added.
 const EXAMPLES_ADDED_AT = '2026-12-07T18:00:00.000Z';
