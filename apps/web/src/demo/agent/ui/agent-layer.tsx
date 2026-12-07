@@ -24,6 +24,7 @@ import { TrainingContext } from '../lessons/context';
 import { exposeFintaroApi } from '../lessons/test-hook';
 import { createTraining } from '../lessons/training';
 import { PersonaContext } from '../persona/context';
+import { offerPersonaHandOver } from '../persona/hand-over';
 import { personaForKit } from '../persona/persona';
 import { createLiveAgent, exposeAgentApi } from '../runtime/agent';
 import { AGENT_UI_ATTRIBUTE } from '../runtime/targets';
@@ -54,6 +55,8 @@ function OfferedLiveAgent(props: ParentProps) {
     onCleanup(exposeAgentApi(agent));
     onCleanup(exposeFintaroApi(agent, training, persona));
     onCleanup(exposeKeyboardApi());
+    // The house AI's chat hands requests it can show to this agent.
+    onCleanup(offerPersonaHandOver((request) => agent.ask(request)));
     // The WebMCP tools play the catalogue's commands through this agent.
     onCleanup(connectLiveAgent(agent));
     // Calling the agent from its conversation (`../call/`).

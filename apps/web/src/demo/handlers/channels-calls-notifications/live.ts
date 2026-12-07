@@ -9,6 +9,7 @@ import { getDemoStore } from '../../store/current';
 import type { DemoStore } from '../../store/store';
 import { startCall } from './calls';
 import { requestAccess } from './channels';
+import { isHouseAiConversation } from './house-ai';
 import { emitMessageEvent, onViewerPost, postMessage, toggleReaction } from './messages';
 import {
   activeParticipants,
@@ -96,6 +97,8 @@ function responder(store: DemoStore, row: MessageRow): string | undefined {
 /** A colleague types and answers a moment after the viewer posts. */
 onViewerPost((store, row) => {
   if (row.parentType !== 'channel') return;
+  // The house AI answers its own conversation (`house-ai.ts`).
+  if (isHouseAiConversation(store, row.parentId)) return;
   const who = responder(store, row);
   if (!who) return;
   const threadId = row.threadId;

@@ -1,22 +1,34 @@
 /**
- * Calling the live agent (`agent/call/`): with the demo's tools the brand's
- * agent persona (`personaForKit`, Fintaro by default) has an agent account and a
- * direct message with the viewer, so the conversation's own Call button
- * calls it. Its calls join the agent to the fake room as a program
+ * The brand's AI as a member of the workspace. In a branded world (a Kira or
+ * Fintaro kit, by link or picked) the kit's house AI (`housePersonaForKit`:
+ * Kira, Fintaro) is its own person: an agent account (`isAgent`, the
+ * original Agent tag), a member of the viewer's team, in the directory for
+ * mentions and assignees, and a direct message that greets the viewer
+ * (`house-ai.ts` answers it). With the demo's tools and the live agent
+ * offered, the brand's live agent persona (`personaForKit`: also Fintaro
+ * under Original Macro) has that account, and the conversation's own Call
+ * button calls it (`agent/call/`). Its calls join the agent to the fake room as a program
  * participant (`macro.program`, the original Agent badge, no camera, no
  * random speaking), and their transcript holds only what the agent said.
  *
- * Without the tools, or with the agent hidden, every load removes the
- * account and its conversation again, so the plain page stays macro main.
+ * On the plain Original Macro page every load removes the account and its
+ * conversation again, so it stays macro main.
  */
-import { personaForKit } from '../../agent/persona/persona';
+import { bootKitId } from '../../agent/persona/current';
+import { housePersonaForKit, personaForKit } from '../../agent/persona/persona';
+import { initialsAvatar } from '../../seed/avatars';
 import { demoAgentOffered } from '../../settings/access';
 import { registerLoadHook } from '../../store/hooks';
 import { ids, macroUserId } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
-import { readBootSnapshot } from '../../studio/engine/persistence';
 import { DEMO_TOOLS } from '../../tools';
-import { type DemoUserRow, users } from '../auth/model';
+import {
+  type DemoUserRow,
+  memberId,
+  teamMembers,
+  teamOf,
+  users,
+} from '../auth/model';
 import { favoritesTable, historyTable } from '../storage-drive-projects/model';
 import { createChannel } from './channels';
 import { postMessage } from './messages';
@@ -24,6 +36,7 @@ import {
   type CallRow,
   commsTables,
   nowIso,
+  personOf,
   type TranscriptSegment,
   timeOf,
   viewerId,
@@ -85,10 +98,21 @@ function aiLabel(store: DemoStore): string {
   return store.locale === 'de' ? '· KI' : '· AI';
 }
 
-function greeting(store: DemoStore, name: string): string {
+/**
+ * The first message: an invitation to call when calling is offered (the
+ * demo's tools), else an introduction as a new member of the team.
+ */
+function greeting(store: DemoStore, name: string, calls: boolean): string {
+  if (calls) {
+    return store.locale === 'de'
+      ? `Hallo, ich bin ${name}, eine KI. Rufen Sie mich hier an, dann zeige ich Ihnen Macro, während wir sprechen.`
+      : `Hi, I’m ${name}, an AI. Call me here and I’ll show you around Macro while we talk.`;
+  }
+  const viewer = personOf(viewerId(store))?.firstName;
+  const hello = viewer ? ` ${viewer}` : '';
   return store.locale === 'de'
-    ? `Hallo, ich bin ${name}, eine KI. Rufen Sie mich hier an, dann zeige ich Ihnen Macro, während wir sprechen.`
-    : `Hi, I’m ${name}, an AI. Call me here and I’ll show you around Macro while we talk.`;
+    ? `Hallo${hello}, ich bin ${name}, eine KI in Ihrem Team. Schreiben Sie mir hier oder erwähnen Sie mich mit @${name}, und weisen Sie mir gern Aufgaben zu. Fragen Sie mich zum Beispiel, was ich kann.`
+    : `Hi${hello}, I’m ${name}, an AI on your team. Write to me here or mention me with @${name}, and feel free to assign me tasks. Ask me, for example, what I can do.`;
 }
 
 /**
@@ -167,18 +191,26 @@ function removeCallAgent(store: DemoStore, row: DemoUserRow): void {
   }
   for (const id of callIds) tables.calls.remove(id);
   for (const id of channelIds) tables.channels.remove(id);
+  for (const member of teamMembers(store).list(
+    (member) => member.user_id === row.id
+  )) {
+    teamMembers(store).remove(member.id);
+  }
   users(store).remove(row.id);
 }
 
 /**
- * Makes `persona` the one call agent: its account and its conversation with
- * the viewer (a greeting on first creation), the other personas' removed.
+ * Makes `persona` the one call agent: its account, its membership in the
+ * viewer's team and its conversation with the viewer (a greeting on first
+ * creation, inviting a call when `calls`), the other personas' removed.
  * `undefined` removes them all. Says whether anything changed.
  */
 export function syncCallAgent(
   store: DemoStore,
-  persona: CallAgentPersona | undefined
+  persona: CallAgentPersona | undefined,
+  options: { calls?: boolean } = {}
 ): boolean {
+  const calls = options.calls ?? true;
   const userId = persona ? callAgentUserId(persona.id) : undefined;
   let changed = false;
   for (const row of callAgentRows(store)) {
@@ -189,15 +221,20 @@ export function syncCallAgent(
   if (!persona || !userId) return changed;
 
   const label = aiLabel(store);
+  const avatarUrl = initialsAvatar(persona.name);
   const existing = users(store).get(userId);
-  if (existing?.firstName !== persona.name || existing.lastName !== label) {
+  if (
+    existing?.firstName !== persona.name ||
+    existing.lastName !== label ||
+    existing.avatarUrl !== avatarUrl
+  ) {
     const createdAt = existing?.createdAt ?? nowIso();
     users(store).upsert({
       id: userId,
       email: `${persona.id}@${CALL_AGENT_DOMAIN}`,
       firstName: persona.name,
       lastName: label,
-      avatarUrl: null,
+      avatarUrl,
       licenseStatus: 'active',
       tutorialComplete: true,
       isAgent: true,
@@ -213,9 +250,23 @@ export function syncCallAgent(
     changed = true;
   }
 
+  // A member of the viewer's team, like a hired agent teammate.
+  const viewer = viewerId(store);
+  const team = teamOf(store, viewer);
+  if (team && !teamMembers(store).get(memberId(team.id, userId))) {
+    teamMembers(store).upsert({
+      id: memberId(team.id, userId),
+      team_id: team.id,
+      user_id: userId,
+      role: 'member',
+      plan: 'premium',
+      crm_access: false,
+    });
+    changed = true;
+  }
+
   const dmId = callAgentDmId(persona.id);
   if (!commsTables(store).channels.get(dmId)) {
-    const viewer = viewerId(store);
     createChannel(store, {
       id: dmId,
       ownerId: viewer,
@@ -225,7 +276,7 @@ export function syncCallAgent(
     postMessage(store, {
       parent: { type: 'channel', id: dmId },
       senderId: userId,
-      content: greeting(store, persona.name),
+      content: greeting(store, persona.name, calls),
       notificationPolicy: 'Silent',
     });
     changed = true;
@@ -261,14 +312,26 @@ export function appendCallTranscript(
   return segment;
 }
 
-/** The persona of the kit this page boots with, when the agent is offered. */
-function bootPersona(): CallAgentPersona | undefined {
-  if (!DEMO_TOOLS || !demoAgentOffered()) return undefined;
-  const snapshot = readBootSnapshot();
-  const kitId = snapshot?.kind === 'kit' ? snapshot.kit.id : snapshot?.kitId;
-  return personaForKit(kitId);
+/**
+ * Whether this page offers calling the agent: the demo's tools with the live
+ * agent offered. Without them a branded world still has its house AI.
+ */
+function callsOffered(): boolean {
+  return DEMO_TOOLS && demoAgentOffered();
+}
+
+/**
+ * The persona of the kit this page boots with: the live agent's when calls
+ * are offered, else the kit's house AI, if it brings one.
+ */
+export function bootAgentPersona(
+  kitId = bootKitId(),
+  calls = callsOffered()
+): CallAgentPersona | undefined {
+  return calls ? personaForKit(kitId) : housePersonaForKit(kitId);
 }
 
 registerLoadHook((store) => {
-  syncCallAgent(store, bootPersona());
+  const calls = callsOffered();
+  syncCallAgent(store, bootAgentPersona(bootKitId(), calls), { calls });
 });

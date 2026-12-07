@@ -888,11 +888,19 @@ entry point must do the same or check `DEMO_TOOLS`.
   option, the demo controls, the rail's help menu, the More menu on phones,
   and `requestDemoShell('agent')`.
 - **Persona and training** (`agent/persona/`, `agent/lessons/`): the agent
-  presents itself as Fintaro, an AI intern. The persona is data (name, role,
-  avatar, tone, optional phrases; `declaredAi` is the literal `true`) and the
-  panel title and the cursor tag always carry the AI label; a Branding Studio
-  kit can bring its own through `registerPersona(kitId, persona)`, else its
-  `voice.tone` speaks. Three chapters play the intern at work (`fintaro-angebot`,
+  presents itself as the brand's house AI, "KI in Ausbildung" / "AI intern":
+  Kira under the four Kira kits (`kira`, `kira-editorial`, `kira-sculptural`,
+  `kira-bento`), Fintaro under the Fintaro kits and, as the default, under
+  Original Macro and every other kit (`personaForKit`). The persona is data
+  (name, role, avatar, tone, optional phrases; `declaredAi` is the literal
+  `true`) and the panel title and the cursor tag always carry the AI label;
+  a kit brings its own through `registerPersona(kitId, persona)`, else its
+  `voice.tone` speaks. Every agent title, scene title, command and example
+  takes the name as `{{name}}`: pass `personaParams(persona)` at each
+  `t(titleKey)` (the boot persona outside a run: `agent/persona/current.ts`).
+  German wording is neutral ("die KI", no pronoun), and requests answer to
+  both names (`fintaroAddressee`: "fintaro|kira|…"); the AI-assistant chapter
+  no longer answers to "kira". Three chapters play the intern at work (`fintaro-angebot`,
   `fintaro-postfach`, `fintaro-termin`: prepared offer text, putting routine
   mail away, booking in the calendar), all with prepared answers and no
   model. Routine mail is a single notice that waits for no reply and is not
@@ -1183,21 +1191,40 @@ in); a fresh world or `?demo-reset` is unaffected.
 
 ## Calling the agent (`agent/call/`, `handlers/channels-calls-notifications/call-agents.ts`)
 
-Only with `?demo-tools` and the live agent offered (part `demo-agent`): the
-brand's agent persona (`agent/persona/persona.ts`: Fintaro for every kit until a
-kit registers its own; the chapter titles, examples and the German role
-"KI-Praktikant" still name Fintaro, so no kit does yet) has an agent account (`<persona>@call-agents.demo.invalid`,
-named "Fintaro · KI" / "Fintaro · AI", `isAgent`) and a direct message with the
-viewer that greets with an invitation to call. A load hook makes the persona of
-the kit the page boots with the one call agent on every world load, and removes
-the account, its conversation and the calls held there or with it (with their
-messages, activity, notification, mute, section, history and favourite rows)
-when the tools are off, the agent is hidden or another kit's persona takes
-over. The world is stored per locale for both modes, so the plain URL never
-lists it or an orphaned call. A kit switched in the
-Branding Studio swaps the agent on the next load. The account and the
+The brand's agent persona (`agent/persona/persona.ts`) has an agent account
+(`<persona>@call-agents.demo.invalid`, named "Kira · KI" / "Fintaro · AI" and
+so on, `isAgent`, an initials avatar) and a direct message with the viewer. A
+load hook (`bootAgentPersona`) makes one persona that account on every world
+load:
+
+- **With `?demo-tools` and the live agent offered** (part `demo-agent`): the
+  kit's persona, Fintaro under Original Macro, and its DM greets with an
+  invitation to call.
+- **In a branded demo without the tools** (a Kira or Fintaro kit, by
+  `?demo-brand` or picked in the studio): the kit's house AI as its own
+  person. It is a team member (Members, @-mentions, task assignees) and its DM
+  greets the viewer with what it is and how to reach it, without a call
+  invitation. `handlers/.../house-ai.ts` answers a message in its DM, or one
+  that mentions it elsewhere (in that message's thread), a moment later and
+  typed like a colleague; `agent/persona/answer.ts` words the reply with the
+  live agent's matcher (who it is, what it can do, examples, or that it cannot
+  show this here). With the live agent mounted, a request it can show is
+  handed over (`agent/persona/hand-over.ts`, registered by
+  `agent/ui/agent-layer.tsx`) and the agent plays it. Colleagues never answer
+  in its DM (`live.ts`).
+- **Original Macro without the tools** (the plain URL): no account, nothing new.
+
+The hook removes the account, its team membership, its conversation and the
+calls held there or with it (with their messages, activity, notification,
+mute, section, history and favourite rows) when none of these applies or
+another persona takes over. The world is stored per locale for both modes,
+so the plain URL never lists it or an orphaned call. The kit is read at boot
+(`?demo-brand` first, then the stored studio kit): a kit switched in the
+Branding Studio swaps the persona on the next load. The account and the
 conversation are reused across calls and replays; `?demo-reset` creates them
-again.
+again. Known gap: in a branded demo without the tools the DM still shows the
+original Call button (the demo answers `agentDm: null`), and a call there has
+no agent speaking.
 
 - **The original call UI.** The conversation's own Call button starts the call
   (`GET /call/:channelId`). Deliberate difference from macro main: main hides
@@ -1237,8 +1264,9 @@ again.
   agent's controls. No microphone is needed: the viewer's own speech is not
   transcribed.
 - Tests: `agent/call/speech-queue.test.ts`, `agent/call/agent-call.test.ts`,
-  `handlers/channels-calls-notifications/call-agents.test.ts`. No browser check
-  covers the flow yet.
+  `handlers/channels-calls-notifications/call-agents.test.ts` (with the house
+  AI as a member, its answers and the hand-over),
+  `agent/persona/house-ai.test.ts`. No browser check covers the flow yet.
 
 ## Phone numbers and calls (`handlers/channels-calls-notifications/dialpad.ts`, `telephony/`)
 

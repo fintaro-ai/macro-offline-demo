@@ -6,14 +6,16 @@
  *   bunx vitest run --project demo src/demo/handlers/channels-calls-notifications
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { offerPersonaHandOver } from '../../agent/persona/hand-over';
 import { seedWorld } from '../../seed';
-import { users } from '../auth/model';
+import { memberId, teamMembers, teamOf, users } from '../auth/model';
 import '../../seed/auth';
 import '../../seed/channels-calls-notifications';
 import { setDemoStore } from '../../store/current';
 import { DemoStore } from '../../store/store';
 import {
   appendCallTranscript,
+  bootAgentPersona,
   CALL_AGENT_PROGRAM,
   callAgentDmId,
   callAgentUserId,
@@ -22,8 +24,10 @@ import {
   syncCallAgent,
 } from './call-agents';
 import { demoCallToken, endCall, liveTranscriptOf, startCall } from './calls';
+import { answerAsHouseAi, isHouseAiConversation } from './house-ai';
 import './index';
-import { commsTables, viewerId } from './model';
+import { postMessage } from './messages';
+import { commsTables, personOf, userMention, viewerId } from './model';
 
 const FINTARO = { id: 'fintaro', name: 'Fintaro' };
 const KIRA = { id: 'kira', name: 'Kira' };
@@ -191,5 +195,129 @@ describe('the call agent', () => {
     expect(tables.notifications.list(names)).toEqual([]);
     expect(tables.channels.list(names)).toEqual([]);
     expect(users(store).get(agentId)).toBeUndefined();
+  });
+});
+
+describe('the house AI as its own person', () => {
+  const store = new DemoStore('de');
+
+  beforeAll(async () => {
+    setDemoStore(store);
+    await store.load({
+      locale: 'de',
+      version: 41_209,
+      seed: seedWorld,
+      hooks: [],
+    });
+    // The answers load the live agent's catalogue; warm it once.
+    await import('../../agent/persona/answer');
+  }, 120_000);
+
+  it('is the kit’s house AI only in branded worlds, without the tools', () => {
+    for (const kitId of [
+      'kira',
+      'kira-editorial',
+      'kira-sculptural',
+      'kira-bento',
+    ]) {
+      expect(bootAgentPersona(kitId, false)?.name).toBe('Kira');
+    }
+    expect(bootAgentPersona('fintaro-workspace', false)?.name).toBe('Fintaro');
+    // Original Macro: nothing new on the plain page.
+    expect(bootAgentPersona(undefined, false)).toBeUndefined();
+    expect(bootAgentPersona('macro', false)).toBeUndefined();
+    // With the tools the live agent is called, Fintaro under Original Macro.
+    expect(bootAgentPersona(undefined, true)?.name).toBe('Fintaro');
+    expect(bootAgentPersona('kira', true)?.name).toBe('Kira');
+  });
+
+  it('is a member of the team with an avatar and a DM that greets the viewer', () => {
+    syncCallAgent(store, KIRA, { calls: false });
+    const id = callAgentUserId('kira');
+    const user = users(store).get(id)!;
+    expect(user).toMatchObject({
+      firstName: 'Kira',
+      lastName: '· KI',
+      isAgent: true,
+    });
+    expect(user.avatarUrl).toMatch(/^data:image\/svg\+xml/);
+    const team = teamOf(store, viewerId(store))!;
+    expect(teamMembers(store).get(memberId(team.id, id))?.role).toBe('member');
+
+    const [greeting] = commsTables(store).messages.list(
+      (message) => message.parentId === callAgentDmId('kira')
+    );
+    const viewer = personOf(viewerId(store))!;
+    expect(greeting?.content).toContain(
+      `Hallo ${viewer.firstName}, ich bin Kira, eine KI`
+    );
+    expect(greeting?.content).not.toContain('Fintaro');
+    expect(greeting?.content).not.toContain('anrufen');
+  });
+
+  it('answers in its DM and in the thread of a mention', async () => {
+    const viewer = viewerId(store);
+    const ask = postMessage(store, {
+      parent: { type: 'channel', id: callAgentDmId('kira') },
+      senderId: viewer,
+      content: 'Was kannst du?',
+    });
+    const reply = await answerAsHouseAi(store, ask);
+    expect(reply?.senderId).toBe(callAgentUserId('kira'));
+    expect(reply?.threadId).toBeNull();
+    expect(reply?.content).toMatch(/^Fragen Sie mich zum Beispiel/);
+
+    const channel = commsTables(store).channels.list(
+      (row) => row.channelType !== 'direct_message'
+    )[0]!;
+    const mention = postMessage(store, {
+      parent: { type: 'channel', id: channel.id },
+      senderId: viewer,
+      content: `${userMention(callAgentUserId('kira'))} wer bist du?`,
+    });
+    const answer = await answerAsHouseAi(store, mention);
+    expect(answer?.threadId).toBe(mention.id);
+    expect(answer?.content).toContain('Ich bin Kira, eine KI');
+
+    // A message that does not address it gets no answer.
+    const other = postMessage(store, {
+      parent: { type: 'channel', id: channel.id },
+      senderId: viewer,
+      content: 'Guten Morgen zusammen',
+    });
+    expect(await answerAsHouseAi(store, other)).toBeUndefined();
+  }, 30_000);
+
+  it('hands a request it can show to the live agent, when one is there', async () => {
+    const viewer = viewerId(store);
+    const request = 'Kira, schreiben Sie ein Angebot';
+    const ask = () =>
+      postMessage(store, {
+        parent: { type: 'channel', id: callAgentDmId('kira') },
+        senderId: viewer,
+        content: request,
+      });
+    const alone = await answerAsHouseAi(store, ask());
+    expect(alone?.content).toContain('noch nicht selbst vorführen');
+
+    const asked: string[] = [];
+    const release = offerPersonaHandOver(async (text) => asked.push(text));
+    try {
+      const shown = await answerAsHouseAi(store, ask());
+      expect(shown?.content).toContain('Gern, ich zeige es Ihnen');
+      expect(asked).toEqual([request]);
+    } finally {
+      release();
+    }
+  }, 30_000);
+
+  it('leaves its DM to itself: no colleague answers there', () => {
+    expect(isHouseAiConversation(store, callAgentDmId('kira'))).toBe(true);
+    syncCallAgent(store, undefined);
+    expect(isHouseAiConversation(store, callAgentDmId('kira'))).toBe(false);
+    const team = teamOf(store, viewerId(store))!;
+    expect(
+      teamMembers(store).get(memberId(team.id, callAgentUserId('kira')))
+    ).toBeUndefined();
   });
 });

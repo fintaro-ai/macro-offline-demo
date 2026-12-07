@@ -6,5 +6,6 @@ import './graphql';
 import './sections';
 import './calls';
 import './call-agents';
+import './house-ai';
 import './dialpad';
 import '../../telephony/panel';
