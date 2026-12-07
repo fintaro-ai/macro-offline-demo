@@ -80,6 +80,16 @@ export default {
       'Разархивируйте его, чтобы переименовать сеанс или отправлять сообщения.',
     unarchiving: 'Разархивация…',
   },
+  agentComposer: {
+    greetingWork: 'Над чем поработаем?',
+    greetingBuild: 'Что будем создавать?',
+    placeholder:
+      'Введите @, чтобы упомянуть документы, людей или каналы, / — для навыков',
+    placeholderPhone: 'Написать Macro AI',
+    placeholderCode: 'Опишите, что вы хотите создать',
+    messageAgent: 'Написать агенту',
+    newConversation: 'Новый разговор',
+  },
   agentControls: {
     effort: 'Глубина',
     effortValue: 'Глубина: {{value}}',
@@ -138,6 +148,7 @@ export default {
   },
   agentWork: {
     title: 'Работа',
+    routines: 'Рутины',
     needsInput: 'Нужен ответ',
     failed: 'Ошибка',
     startedWorking: '{{name}} начинает работу',
@@ -268,6 +279,137 @@ export default {
     indigo: 'Индиго',
     purple: 'Фиолетовый',
     pink: 'Розовый',
+  },
+  bookingDemo: {
+    providerGoogle: 'Google',
+    providerOutlook: 'Microsoft Outlook',
+    syncLogTitle: 'Журнал синхронизации календаря',
+    syncLogEmpty:
+      'Календарь ещё не подключён. Подключите Google или Microsoft Outlook в разделе «Настройки → Календарь».',
+    syncLogConnect: 'Подключить календарь',
+    syncLogConnectDescription: '«Настройки → Календарь», с имитацией входа',
+    syncLogSimulator: 'Симулятор страницы записи',
+    syncLogSimulatorDescription: 'Телефон, планшет и компьютер рядом',
+    syncLogSyncNow: 'Синхронизировать',
+    syncLogSyncNowLabel: 'Синхронизировать {{email}} сейчас',
+    syncLogLastSync: 'Последняя синхронизация: {{time}}',
+    syncLogClear: 'Очистить журнал',
+    syncLogAccounts: 'Подключённые аккаунты',
+    syncLogEntries: 'Журнал',
+    syncLogNoEntries: 'Пока ничего не записано.',
+    syncLogConnected: 'Подключено',
+    syncLogImported: {
+      one: 'Импортировано {{count}} событие',
+      few: 'Импортировано {{count}} события',
+      many: 'Импортировано {{count}} событий',
+      other: 'Импортировано {{count}} события',
+    },
+    syncLogUpdated: {
+      one: 'Синхронизировано {{count}} изменение',
+      few: 'Синхронизировано {{count}} изменения',
+      many: 'Синхронизировано {{count}} изменений',
+      other: 'Синхронизировано {{count}} изменения',
+    },
+    syncLogUnchanged: 'Синхронизировано, без изменений',
+    syncLogConflicts: {
+      one: '{{count}} конфликт с другими вашими календарями',
+      few: '{{count}} конфликта с другими вашими календарями',
+      many: '{{count}} конфликтов с другими вашими календарями',
+      other: '{{count}} конфликта с другими вашими календарями',
+    },
+    syncLogDisconnected: {
+      one: 'Отключено, удалено {{count}} событие',
+      few: 'Отключено, удалено {{count}} события',
+      many: 'Отключено, удалено {{count}} событий',
+      other: 'Отключено, удалено {{count}} события',
+    },
+    signInBadge: 'Демо · имитация входа',
+    signInTitle: 'Вход через {{provider}}',
+    signInDescription:
+      'Этот шаг заменяет страницу входа {{provider}}. Ничто не покидает этот браузер, и настоящий аккаунт не используется.',
+    signInAccount: 'Аккаунт',
+    signInOtherAddress: 'Использовать другой адрес',
+    signInAddressLabel: 'Адрес электронной почты',
+    signInAddressPlaceholder: 'name@example.com',
+    signInAddressInvalid: 'Введите адрес электронной почты.',
+    signInReconnecting: 'Повторное подключение {{email}}',
+    signInScopes: 'Macro запрашивает доступ к:',
+    signInScopeMail: 'Чтение, упорядочивание и отправка вашей почты',
+    signInScopeCalendar: 'Просмотр и изменение событий в ваших календарях',
+    signInScopeProfile: 'Просмотр вашего имени и фото профиля',
+    signInCalendarNote:
+      'После того как вы разрешите доступ, первая синхронизация импортирует события этого аккаунта. Занятое в нём время больше не будет предлагаться в ваших ссылках для записи.',
+    signInAllow: 'Разрешить',
+    signInCancel: 'Отмена',
+    signInExpired:
+      'Срок этого входа истёк. Начните заново в разделе «Настройки → Календарь».',
+    signInBack: 'Назад к настройкам',
+    simulatorTitle: 'Симулятор страницы записи',
+    simulatorSubtitle:
+      'Настоящая страница записи, вживую на трёх устройствах. Запись, сделанная в любой рамке, сразу появляется рядом.',
+    simulatorPresets: 'Варианты',
+    presetIndividual: 'Личная',
+    presetIndividualDescription: 'Ваша собственная ссылка для записи',
+    presetTeam: 'Команда по очереди',
+    presetTeamDescription: 'Встречу берёт следующий свободный коллега',
+    presetPortal: 'Портал клиента',
+    presetPortalDescription: 'Встроена в сайт компании с её брендом',
+    simulatorEventType: 'Тип события',
+    simulatorAllEventTypes: 'Все типы событий',
+    simulatorLanguage: 'Язык',
+    simulatorAppearance: 'Оформление',
+    simulatorLight: 'Светлое',
+    simulatorDark: 'Тёмное',
+    simulatorBrand: 'Бренд',
+    simulatorTimeZone: 'Часовой пояс гостя',
+    simulatorReload: 'Перезагрузить рамки',
+    simulatorDevices: 'Устройства',
+    simulatorFrameLoading: 'Загрузка страницы записи…',
+    devicePhone: 'Телефон',
+    deviceTablet: 'Планшет',
+    deviceDesktop: 'Компьютер',
+    simulatorNoProfile:
+      'Для этого варианта ещё нет ссылки для записи. Создайте её в разделе «Ссылки для записи».',
+    simulatorPortalHeading: 'Записаться на встречу',
+    simulatorPortalNav: 'Портал клиента',
+    simulatorPortalHelp:
+      'Выберите удобное время. Подтверждение придёт на почту.',
+    hostTitle: 'Вид организатора',
+    hostDescription: 'Записи по этой ссылке, вживую из демо-бэкенда',
+    hostEmpty: 'Записей пока нет. Запишитесь на время в одной из рамок.',
+    hostNew: 'Новая',
+    hostOpenCalendar: 'Открыть календарь',
+    hostOpenBookings: 'Открыть ссылки для записи',
+    hostLive: 'В реальном времени',
+    hostLastDevice: 'Последняя запись пришла из рамки: {{device}}',
+    hostStatusConfirmed: 'Подтверждена',
+    hostStatusPending: 'Ожидает подтверждения',
+    hostStatusCancelled: 'Отменена',
+    hostBusyTitle: 'Занятое время из подключённых календарей',
+    hostBusyNone:
+      'Календарь не подключён. Подключите Google или Outlook, чтобы скрыть занятое в них время.',
+    hostBusyCount: {
+      one: '{{count}} занятый интервал на этой неделе скрыт от гостей',
+      few: '{{count}} занятых интервала на этой неделе скрыты от гостей',
+      many: '{{count}} занятых интервалов на этой неделе скрыты от гостей',
+      other: '{{count}} занятого интервала на этой неделе скрыто от гостей',
+    },
+  },
+  brandingStudio: {
+    sectionGallery: 'Наборы и темы',
+    sectionContrast: 'Контраст',
+    applyBrand: 'Применить {{name}}',
+    phoneContrast: 'Проверка контраста',
+  },
+  calendar: {
+    guestSummaryEmpty: 'Добавить гостей',
+    startTime: 'время начала события',
+    endTime: 'время окончания события',
+    composerTitle: 'Название',
+    newEvent: 'Новое событие',
+    createEvent: 'Создать событие',
+    addGuests: 'Добавить людей',
+    guests: 'Гости',
   },
   calendarPrompt: {
     enableTitle: 'Включите календарь',
@@ -746,6 +888,8 @@ export default {
     noMatchingTeamChannels:
       'Нет каналов команды с таким названием, в которых вы состоите. Попробуйте другое правило или используйте личный раздел.',
     cancel: 'Отмена',
+    mute: 'Отключить уведомления',
+    unmute: 'Включить уведомления',
   },
   commandMenu: {
     categoryAll: 'Все',
@@ -852,6 +996,7 @@ export default {
       many: 'Выполнено {{completed}} из {{count}}',
       other: 'Выполнено {{completed}} из {{count}}',
     },
+    addToDiscussion: 'Добавить в обсуждение…',
     dropToAdd: 'Отпустите, чтобы добавить',
     addingItem: 'Добавление элемента…',
     cannotAddDraggedItem: 'Не удаётся добавить этот элемент',
@@ -888,6 +1033,8 @@ export default {
       'Кэшированные варианты или выбранные имена могут быть неполными.',
     noMatchingOptions: 'Нет подходящих вариантов.',
     settings: 'Настройки',
+    nextMonth: 'Перейти к следующему месяцу',
+    chooseDateRange: 'Выбрать диапазон дат',
   },
   computers: {
     needsAttention: 'Требует внимания — обратитесь в поддержку',
@@ -1510,6 +1657,7 @@ export default {
     guideForm:
       'Собирайте структурированные ответы через форму, которой можно поделиться.',
     guideInThisFolder: 'Создайте в этой папке.',
+    taskCreate: 'Создать задачу',
   },
   crm: {
     policyChange: 'Изменить',
@@ -1999,6 +2147,1475 @@ export default {
     findingAnswer: 'Ищем ответ…',
     viewSql: 'Посмотреть SQL',
     refresh: 'Обновить',
+  },
+  demo: {
+    externalLinkBlocked: 'Ссылки на другие сайты здесь не открываются',
+    externalLinkBlockedDescription:
+      'Эта страница работает офлайн, поэтому ничего не покидает её.',
+    switchingToGerman: 'Загрузка немецкого демо-контента…',
+    switchingToEnglish: 'Загрузка английского демо-контента…',
+    shellTrigger: 'Демо',
+    shellTriggerLabel: 'Открыть управление демо',
+    shellMenuItem: 'Управление демо',
+    panelTitle: 'Демо Macro',
+    panelSubtitle: 'Alpenblick Software GmbH · работает офлайн в этом браузере',
+    panelLanguage: 'Язык',
+    languageGerman: 'Deutsch',
+    languageEnglish: 'English',
+    panelBrand: 'Бренд',
+    panelOpenStudio: 'Открыть Branding Studio',
+    panelGuide: 'Экскурсия',
+    panelGuideDescription: 'Двенадцать глав с историями из повседневной работы',
+    panelLiveEvents: 'Имитировать события в реальном времени',
+    panelSession: 'Начать заново',
+    panelRestart: 'Перезапустить демо',
+    panelOnboarding: 'Снова начать онбординг',
+    panelSignOut: 'Выйти и показать вход',
+    panelReset: 'Сбросить демо-данные',
+    panelAbout: 'Об этом демо',
+    panelPreparing: 'Подготовка демо…',
+    resetConfirmTitle: 'Сбросить демо-данные?',
+    resetConfirmBody:
+      'Все изменения, сделанные в этом браузере, будут потеряны: рабочее пространство вернётся в исходное состояние на обоих языках, вход выполнен как Lena Hofer.',
+    resetConfirm: 'Сбросить',
+    cancel: 'Отмена',
+    close: 'Закрыть',
+    startTitle: 'Демо Macro · Alpenblick Software GmbH',
+    startDescription:
+      'Полное рабочее пространство вымышленной компании-разработчика из Вены. Выберите язык, способ начала и бренд.',
+    startLanguage: 'Язык',
+    startMode: 'Как начать',
+    startWorkspace: 'Изучить рабочее пространство',
+    startWorkspaceDescription:
+      'Вход как Lena Hofer, CEO, с работой всей команды.',
+    startOnboarding: 'Начать с онбординга',
+    startOnboardingDescription:
+      'В роли новой сотрудницы Clara Neumann пройдите настоящий онбординг, а затем присоединитесь к команде.',
+    startSignIn: 'Показать страницу входа',
+    startSignInDescription:
+      'Настоящая страница входа: подойдёт любой адрес электронной почты и любой шестизначный код.',
+    startBrand: 'Бренд',
+    startBrandHint: 'Его можно изменить в любой момент в Branding Studio.',
+    startPrivacy:
+      'Все данные вымышлены и остаются в этом браузере. Никакие серверы не используются.',
+    startConfirm: 'Запустить демо',
+    startTipDesktop: 'Экскурсия находится в разделе «Демо» слева внизу',
+    startTipTouch: 'Экскурсия находится в «Ещё», в разделе «Управление демо»',
+    guideTitle: 'Путеводитель по демо',
+    guideDescription:
+      'Двенадцать коротких историй показывают, как компания из Германии или Австрии работает с Macro. Нажмите «Показать», чтобы перейти к экрану.',
+    guideShow: 'Показать',
+    guideChapterOf: 'Глава {{index}} из {{count}}',
+    guideProgress: {
+      one: 'Показано {{seen}} из {{count}}',
+      few: 'Показано {{seen}} из {{count}}',
+      many: 'Показано {{seen}} из {{count}}',
+      other: 'Показано {{seen}} из {{count}}',
+    },
+    guideSeen: 'Показано',
+    guideNextChapter: 'Следующая глава',
+    guidePreviousChapter: 'Предыдущая глава',
+    guideAllChapters: 'Все главы',
+    guideOpen: 'Открыть путеводитель по демо',
+    guideClose: 'Закрыть путеводитель по демо',
+    guideStartOver: 'Начать заново',
+    guideStepNext: 'Далее',
+    guideStepBack: 'Назад',
+    guideStepDone: 'Готово',
+    guideStepClose: 'Завершить главу',
+    guideStepMissing:
+      'Этой части пока нет на экране. Откройте её, как описано, и подсветка последует за ней.',
+    guideWaiting: 'Продолжить главу здесь',
+    guideShowSidebar: 'Покажите боковую панель, чтобы продолжить',
+    guide1Title: 'Главная: что важно сегодня',
+    guide1Summary: 'Фокус, упоминания, встречи',
+    guide1Story:
+      'Утро понедельника в Вене: Lena Hofer открывает Macro и сразу видит, что важно сегодня, — новые упоминания, письма клиентов, задачи со сроком и встречи дня. Вместо того чтобы открывать пять инструментов по очереди, день начинается в одном месте.',
+    guide1Step1Title: 'Фокус вместо хаоса во входящих',
+    guide1Step1Body:
+      'Главная собирает упоминания, сообщения, письма и задачи в один список. «Важное» показывает, что требует вашего внимания; остальное ждёт, пока у вас будет время.',
+    guide1Step2Title: 'День с первого взгляда',
+    guide1Step2Body:
+      'Рядом вы видите сегодняшние встречи и можете сразу начать с ИИ-ассистентом, например: «Подготовь меня к звонку с Donautal».',
+    guide2Title: 'Каналы и личные сообщения',
+    guide2Summary: 'Общение в команде вместо пинг-понга письмами',
+    guide2Story:
+      'В канале #vertrieb Sophie Wagner из Мюнхена согласовывает с командой предложение для Donautal Logistik AG. Вопросы, решения и документы остаются в ветке по теме — вместо длинных цепочек «Re: Re: Fwd:».',
+    guide2Step1Title: 'Каждый разговор в одном месте',
+    guide2Step1Body:
+      'Каналы для команд и тем, личные сообщения для разговоров один на один и группы, например совещание руководства.',
+    guide2Step2Title: 'Ветки сохраняют контекст',
+    guide2Step2Body:
+      'Откройте #vertrieb: ответы о предложении для Donautal идут в ветке, с реакциями, упоминаниями и связанными документами.',
+    guide2Step2Entry: 'Откройте #vertrieb, чтобы продолжить',
+    guide2Step3Title: 'Пишите, упоминайте, связывайте',
+    guide2Step3Body:
+      'Введите @, чтобы упомянуть коллег, агентов или документы. Совет: в управлении демо в разделе «События в реальном времени» коллега напишет вам прямо сейчас.',
+    guide3Title: 'Почта с разделением на важное и остальное',
+    guide3Summary: 'Сначала запросы клиентов, рассылки потом',
+    guide3Story:
+      'Вопрос Donautal Logistik AG о предложении и тендерные документы от Stadtwerke Feldkirch попадают наверх, в «Важное»; отраслевые рассылки ждут в остальном. ИИ-ассистент готовит черновики ответов в контексте клиента — вы проверяете и отправляете.',
+    guide3Step1Title: 'Сначала запросы клиентов',
+    guide3Step1Body:
+      '«Важное» отделяет то, что требует ответа, от рассылок и уведомлений, поэтому ни один запрос клиента не теряется в шуме.',
+    guide3Step1Entry: 'Откройте входящие, чтобы продолжить',
+    guide3Step2Title: 'Ответ с черновиком от ИИ',
+    guide3Step2Body:
+      'Откройте письмо от Donautal и поручите ассистенту подготовить ответ — на основе предложения и предыдущей переписки.',
+    guide4Title: 'Совместная работа с документами',
+    guide4Summary: 'Предложение, реестр GDPR, комментарии, версии',
+    guide4Story:
+      'Предложение для Donautal и реестр операций обработки по GDPR пишутся вместе: продажи, разработка и руководство редактируют одновременно, комментируют разделы и видят каждую версию. Больше никаких вложений «offer_final_v7_LH.docx».',
+    guide4Step1Title: 'Все знания в одном месте',
+    guide4Step1Body:
+      'На Диске хранятся предложения, протоколы, политики, таблицы и PDF — по отделам и с поиском.',
+    guide4Step2Title: 'Комментарии и версии',
+    guide4Step2Body:
+      'Откройте предложение для Donautal: комментарии находятся прямо рядом с текстом, а прежние версии можно сравнить в любой момент.',
+    guide5Title: 'Задачи и проекты',
+    guide5Summary: 'Release 4.3, ISO 27001, доска и список',
+    guide5Story:
+      'Release 4.3 «Gletscher» и сертификация ISO 27001 идут параллельно. У каждой задачи есть ответственный, срок и статус — на доске, в списке или на временной шкале.',
+    guide5Step1Title: 'Проекты с первого взгляда',
+    guide5Step1Body:
+      'Проекты вроде Release 4.3, «Экспансия в Германию 2027» и ISO/IEC 27001 & NIS2 объединяют работу нескольких команд.',
+    guide5Step2Title: 'Ответственные и сроки',
+    guide5Step2Body:
+      'Сортируйте и фильтруйте по ответственному, приоритету и сроку; просроченные задачи сразу заметны.',
+    guide5Step3Title: 'Метки для клиента, ошибки, соответствия',
+    guide5Step3Body:
+      'Метки и сохранённые представления дают каждой команде свой взгляд на одни и те же задачи.',
+    guide6Title: 'CRM и воронка продаж',
+    guide6Summary: 'Сделки в евро, этапы, контакты, история писем',
+    guide6Story:
+      'Продажи DACH с первого взгляда: Donautal Logistik (113 760 €), Stadtwerke Feldkirch (84 000 €) и Hofmann Maschinenbau (66 000 €) на своих этапах. У каждого клиента видны контакты, встречи и вся история писем — без копирования чего-либо в CRM.',
+    guide6Step1Title: 'Компании и контакты',
+    guide6Step1Body:
+      'Каждый клиент, потенциальный клиент и партнёр со своими контактами — от Brauerei Kaltenbach до юридической фирмы Pichler & Partner.',
+    guide6Step2Title: 'Все отношения целиком',
+    guide6Step2Body:
+      'Откройте Donautal Logistik: этап сделки, контакты, письма и заметки на одной странице.',
+    guide7Title: 'Календарь и ссылки для записи',
+    guide7Summary: 'Jour fixe, встречи с клиентами, вводный звонок 30 мин',
+    guide7Story:
+      'Понедельничное jour fixe в 9:30, четверговый sprint review, видеозвонок с Donautal и встреча в Moser Steuerberatung: все календари в одном представлении. Новые клиенты сами записываются на свободное время по ссылке «Вводный звонок 30 мин».',
+    guide7Step1Title: 'Ваша неделя под контролем',
+    guide7Step1Body:
+      'Встречи с гостями, видеоссылки и заметки; обсуждение встречи остаётся при встрече.',
+    guide7Step2Title: 'Поделитесь своей доступностью',
+    guide7Step2Body:
+      'Скопируйте свободное время в письмо или поделитесь ссылкой для записи «Вводный звонок 30 мин».',
+    guide7Step2Entry: 'Покажите боковую панель календаря, чтобы продолжить',
+    guide8Title: 'ИИ-ассистент и агенты',
+    guide8Summary: 'Протоколы, сравнение предложений, разбор обращений',
+    guide8Story:
+      'ИИ-ассистент кратко излагает протокол jour fixe, сравнивает предложения и готовит ответы — со ссылками на ваши собственные документы. Агенты, например ассистент по продажам и разбор обращений, берут на себя повторяющуюся работу в фоне.',
+    guide8Step1Title: 'Спрашивайте в своём контексте',
+    guide8Step1Body:
+      'Выберите Auto, Chat или Code и спросите, например: «Кратко изложи протокол последнего jour fixe».',
+    guide8Step2Title: 'Агенты в команде',
+    guide8Step2Body:
+      'Ассистент по продажам, разбор обращений и проверка релизов работают с теми же правами, что и ваша команда.',
+    guide8Step2Entry: 'Откройте «Агенты», чтобы продолжить',
+    guide9Title: 'Рутины и автоматизации',
+    guide9Summary: 'Еженедельный отчёт, входящие, открытые предложения',
+    guide9Story:
+      'Каждый понедельник в 8:00 готов еженедельный отчёт о продажах, каждое утро в 7:30 — сводка входящих, а по пятницам рутина проверяет открытые предложения. Повторяющаяся работа выполняется надёжно, и никому не нужно о ней помнить.',
+    guide9Step1Title: 'Рутины по расписанию',
+    guide9Step1Body:
+      'У каждой рутины есть расписание, инструкция на обычном языке и список запусков с результатами.',
+    guide10Title: 'Команды, права и конфиденциальность',
+    guide10Summary: 'Роли, общий доступ, гостевой доступ, GDPR',
+    guide10Story:
+      'Роли владельца, администраторов и участников, общий доступ к каждому документу и каналу и гостевой доступ для партнёров, например юридической фирмы Pichler & Partner. Для GDPR Alpenblick документирует обработку данных в реестре операций обработки. (Демо-текст, не юридическая консультация.)',
+    guide10Step1Title: 'Участники и роли',
+    guide10Step1Body:
+      'Здесь администраторы управляют ролями, местами и приглашениями. Доступ к CRM настраивается для каждого человека.',
+    guide11Title: 'Онбординг новых сотрудников',
+    guide11Summary: 'Приглашение, чек-лист, настройки',
+    guide11Story:
+      'Clara Neumann выходит на работу в понедельник. Она получает приглашение, за несколько шагов настраивает почту, инструменты и команду и находит на Диске чек-лист онбординга. Пройдите онбординг сами — с точки зрения Clara.',
+    guide11Action: 'Начать онбординг за Clara',
+    guide11Step1Title: 'Пригласите коллег',
+    guide11Step1Body:
+      'Приглашение отправляет новым сотрудникам доступ; ссылка-приглашение подходит для целого отдела.',
+    guide12Title: 'Экспериментальные функции',
+    guide12Summary: 'Флаги функций и открытые pull request upstream',
+    guide12Story:
+      'В этом демо включена каждая экспериментальная функция и есть изменения upstream, которые ещё на ревью. В разделе «Об этом демо» перечислены все флаги функций и все интегрированные pull request.',
+    guide12Action: 'Показать флаги и pull request',
+    guide12Step1Title: 'Предложения для вас',
+    guide12Step1Body:
+      'Страница «Для вас» — одна из экспериментальных функций: Macro предлагает, что сделать дальше.',
+    agentName: 'Live-агент',
+    agentMenuItem: 'Live-агент',
+    agentMenuItemDescription:
+      'Собственный курсор показывает приложение или делает то, о чём вы попросите',
+    startAgent: 'Пусть вас проведёт live-агент',
+    startAgentDescription:
+      'Начните как Lena Hofer и наблюдайте: live-агент водит своим курсором по рабочему пространству, создаёт настоящие демо-данные и объясняет каждый шаг.',
+    agentPanelTitle: 'Live-агент',
+    agentPanelDescription:
+      'Напишите, что live-агент должен показать или сделать. Он коротко отвечает, а затем делает это на экране своим курсором. Всё работает офлайн в этом браузере.',
+    agentPanelHint:
+      'Ваш собственный щелчок или нажатие клавиши в любой момент ставит агента на паузу.',
+    agentInputLabel: 'Запрос live-агенту',
+    agentInputPlaceholder: 'Что показать или сделать?',
+    agentSend: 'Отправить',
+    agentSuggestions: 'Попробуйте, например',
+    agentChapters: 'Главы экскурсии',
+    agentStart: 'Старт',
+    agentStartChapter: 'Начать главу {{chapter}}',
+    agentStartTour: 'Начать всю экскурсию',
+    agentThinking: 'Локальная модель выбирает…',
+    agentTourTitle: 'Экскурсия на автопилоте',
+    agentControls: 'Управление live-агентом',
+    agentChapter: 'Глава',
+    agentSceneOf: 'Шаг {{index}} из {{count}} · {{title}}',
+    agentPrevious: 'Предыдущий шаг',
+    agentNext: 'Следующий шаг',
+    agentPause: 'Пауза',
+    agentResume: 'Продолжить',
+    agentSpeed: 'Скорость',
+    agentStop: 'Остановить live-агента',
+    agentTakeover: 'Вы берёте управление — продолжить?',
+    agentDone: 'Готово',
+    agentStopped: 'Остановлено',
+    agentFailedShort: 'Остановлено: шаг не удался',
+    agentReplay: 'Ещё раз',
+    agentOpenPanel: 'Новый запрос',
+    agentDismiss: 'Закрыть',
+    agentStepSkipped: 'Пропущено: {{step}}',
+    agentTakenUp: 'Работаю над этим…',
+    agentWaitingPage: 'Жду загрузки страницы…',
+    agentWaitingFor: 'Жду, когда появится «{{name}}»…',
+    agentWaitingApp: 'Жду приложение…',
+    agentFailed:
+      'Здесь я не могу пройти дальше шага «{{step}}». Запустите шаг снова или сбросьте демо-данные в управлении демо.',
+    agentChapterHomeTitle: 'Главная и новая задача',
+    agentChapterHomeSummary:
+      'С главной в «Задачи», задача с исполнителем и сроком, и задача в списке.',
+    agentHomeSceneHome: 'Главная',
+    agentHomeSceneTasks: 'Открыть «Задачи»',
+    agentHomeSceneCreate: 'Создать задачу',
+    agentHomeSceneShow: 'Задача в списке',
+    agentHomeWelcome:
+      'Здравствуйте, я live-агент. Я пользуюсь приложением своим курсором, так же как вы. Это главная страница Lena Hofer в Alpenblick Software.',
+    agentHomeInbox:
+      'Здесь собирается всё, что требует внимания Lena Hofer: письма, сообщения, упоминания и задачи.',
+    agentHomeOpenTasks: 'Теперь открываю «Задачи».',
+    agentHomeTasksList:
+      'Открытые задачи Lena Hofer, сгруппированные по приоритету, у каждой — срок, проект и ответственные.',
+    agentHomeCreate:
+      'Создаю новую задачу: по предложению для Donautal нужно напомнить клиенту.',
+    agentHomeAssign: '{{name}} из отдела продаж берёт её вместе с Lena Hofer.',
+    agentHomeDue: 'Срок — пятница.',
+    agentHomeSubmit: 'Больше ничего не нужно. Создаю задачу.',
+    agentHomeUrgent: 'Она срочная, поэтому будет вверху списка.',
+    agentHomeDone:
+      'Вот она, вверху, с исполнителями и сроком. Задача — настоящие демо-данные: её можно открыть и изменить.',
+    agentChapterBrandTitle: 'Брендинг',
+    agentChapterBrandSummary:
+      'Branding Studio: другой бренд для всего приложения, проверка контраста и возврат обратно.',
+    agentBrandSceneOpen: 'Открыть Branding Studio',
+    agentBrandSceneSwitch: 'Сменить бренд',
+    agentBrandSceneContrast: 'Проверить контраст',
+    agentBrandSceneRestore: 'Назад к вашему бренду',
+    agentBrandOpen: 'Branding Studio даёт всему приложению другой бренд.',
+    agentBrandStudio:
+      'Сейчас применён «{{name}}». Каждая карточка — это полный бренд: название, логотип, цвета и шрифты.',
+    agentBrandSwitch: 'Применяю «{{name}}».',
+    agentBrandSwitched:
+      'Навигация, кнопки и мой собственный курсор меняются сразу, в каждом открытом представлении.',
+    agentBrandContrastOpen: 'Остаётся ли бренд читаемым? Студия это проверяет.',
+    agentBrandContrast:
+      'Каждое сочетание текста и фона измеряется по WCAG, в светлой и тёмной теме.',
+    agentBrandRestore: 'Возвращаюсь к «{{name}}».',
+    agentBrandDone: 'Всё как было. Бренд можно сменить в любой момент.',
+    agentCommandShowArea: 'Показать раздел',
+    agentCommandCreateTask: 'Создать задачу',
+    agentCommandSwitchLanguage: 'Сменить язык',
+    agentCommandSwitchBrand: 'Сменить бренд',
+    agentCommandStartChapter: 'Начать экскурсию или главу',
+    agentExampleShowPipeline: 'Покажи CRM',
+    agentExampleShowMail: 'Открой e-mail',
+    agentExampleCreateTask:
+      'Создай задачу для Sophie: напомнить о предложении, срок пятница',
+    agentExampleLanguage: 'Переключи на немецкий',
+    agentExampleBrand: 'Смени бренд на Original Macro',
+    agentExampleChapter: 'Начни главу Брендинг',
+    agentExampleTour: 'Начни экскурсию',
+    agentParamArea: 'какой раздел',
+    agentParamTitle: 'название после двоеточия',
+    agentParamAssignee: 'для кого',
+    agentParamDue: 'срок',
+    agentParamLanguage: 'какой язык',
+    agentParamBrand: 'какой бренд',
+    agentParamChapter: 'какая глава',
+    agentReplyShowArea: 'Открываю: {{area}}.',
+    agentSayShowArea: 'Это {{area}}.',
+    agentReplyTask: 'Создаю задачу «{{title}}».',
+    agentReplyTaskFor: 'Создаю задачу «{{title}}» для: {{name}}.',
+    agentReplyTaskDue: 'Создаю задачу «{{title}}», срок: {{date}}.',
+    agentReplyTaskForDue:
+      'Создаю задачу «{{title}}» для: {{name}}, срок: {{date}}.',
+    agentSayTaskCreated:
+      'Готово: «{{title}}» создана и открыта. Её можно редактировать дальше.',
+    agentReplyLanguage: 'Переключаю демо на язык: {{language}}.',
+    agentReplyLanguageSame: 'Демо уже на языке: {{language}}.',
+    agentSayLanguage:
+      'Язык задаётся в управлении демо. Выбираю: {{language}}; страница перезагрузится с этим контентом.',
+    agentSayLanguageDone:
+      'Готово: демо теперь работает на языке: {{language}}.',
+    agentReplyBrand: 'Применяю бренд «{{brand}}».',
+    agentReplyBrandSame: 'Бренд «{{brand}}» уже применён.',
+    agentSayBrand: 'Готово: всё приложение теперь в бренде «{{brand}}».',
+    agentReplyChapter: 'Начинаю главу «{{chapter}}».',
+    agentChapterDocsTitle: 'Документы',
+    agentChapterDocsSummary:
+      'Открыть документ с Диска, дописать в него строку и оставить комментарий для команды.',
+    agentDocsSceneOpen: 'Открыть документ',
+    agentDocsSceneWrite: 'Написать строку',
+    agentDocsSceneComment: 'Оставить комментарий',
+    agentDocsIntro:
+      'Документы лежат на Диске, рядом с вашими файлами и папками. Начинаю оттуда.',
+    agentDocsFolder:
+      'Папки собирают заметки и черновики по темам, как в любой файловой системе.',
+    agentDocsOpened:
+      'Открываю «{{name}}». Он открывается прямо здесь, без скачивания и без отдельной программы.',
+    agentDocsWrite:
+      'Теперь дописываю строку в конце, так же как вы бы её набрали.',
+    agentDocsWritten:
+      'Текст сохраняется по ходу набора. Никому не нужно нажимать «Сохранить».',
+    agentDocsRecapStep: 'Добавлена строка в «{{name}}»',
+    agentDocsComment:
+      'Вопросы к тексту должны быть рядом с ним. Оставляю комментарий для команды.',
+    agentDocsCommented:
+      'Комментарий находится под документом, поэтому ответ остаётся при тексте и не теряется в чате.',
+    agentDocsRecapComment: 'Оставлен комментарий к «{{name}}»',
+    agentChapterProjTitle: 'Проекты и доска',
+    agentChapterProjSummary:
+      'Открыть проект Release 4.3, изменить статус задачи и увидеть её на доске.',
+    agentProjSceneOpen: 'Открыть проект',
+    agentProjSceneStatus: 'Изменить статус',
+    agentProjSceneBoard: 'Посмотреть доску',
+    agentProjIntro:
+      'Проект объединяет задачи, описание и людей одной цели. Открываю Release 4.3.',
+    agentProjOverview:
+      'Обзор описывает цель словами, чтобы новички понимали, о чём проект.',
+    agentProjTasks: 'Здесь перечислены задачи проекта, у каждой свой статус.',
+    agentProjStatus: 'Ставлю «{{title}}» статус «{{status}}».',
+    agentProjStatusDone:
+      'Достаточно одного щелчка по статусу. Все участники проекта сразу это видят.',
+    agentProjRecapStatus: '«{{title}}» теперь в статусе «{{status}}»',
+    agentProjBoard: 'Те же задачи в виде доски: по колонке на статус.',
+    agentProjBoardCard:
+      'Каждая карточка — задача. Перетаскивание карточки в другую колонку меняет её статус.',
+    agentProjDone:
+      'Список подходит для обзора, доска — для ежедневного стендапа. Оба показывают одни и те же данные.',
+    agentChapterCrmTitle: 'Клиенты и воронка',
+    agentChapterCrmSummary:
+      'Открыть воронку продаж, перевести сделку на следующий этап и оставить заметку у клиента.',
+    agentCrmSceneOpen: 'Открыть воронку',
+    agentCrmSceneMove: 'Перевести сделку',
+    agentCrmSceneCustomer: 'Открыть клиента',
+    agentCrmSceneNote: 'Оставить заметку',
+    agentCrmIntro:
+      'Ваша воронка продаж находится рядом с документами и почтой. Открываю «Sales DACH».',
+    agentCrmOpened:
+      'Каждая сделка находится на каком-то этапе, от первого лида до выигрыша или проигрыша.',
+    agentCrmBoard:
+      'На доске сразу видно, где стоят сделки. Donautal Logistik ждёт следующего шага.',
+    agentCrmMoveForward:
+      'Клиент принял предложение. Перевожу сделку {{company}} дальше, на «{{stage}}».',
+    agentCrmMoveBack:
+      'Чтобы демо можно было повторить, возвращаю сделку {{company}} на «{{stage}}».',
+    agentCrmMoved:
+      'Этап сохранён, прогнозы и отчёты обновляются автоматически.',
+    agentCrmRecapStage: 'Сделка {{company}} теперь на этапе «{{stage}}»',
+    agentCrmCustomer:
+      'За каждой сделкой стоит карточка клиента. Открываю Donautal Logistik.',
+    agentCrmRecord:
+      'Здесь собраны контакты, сделки, письма и заметки одного клиента.',
+    agentCrmNote:
+      'Оставляю заметку, чтобы вся команда знала состояние переговоров.',
+    agentCrmNoted:
+      'Заметка остаётся у клиента. Кто позвонит следующим, будет знать, о чём договорились.',
+    agentCrmRecapNote: 'Оставлена заметка у {{company}}',
+    agentChapterSearchTitle: 'Поиск',
+    agentChapterSearchSummary:
+      'Найти документ во всём рабочем пространстве и открыть его из результатов.',
+    agentSearchSceneSearch: 'Поиск',
+    agentSearchSceneBroad: 'Один поиск для всего',
+    agentSearchSceneOpen: 'Открыть результат',
+    agentSearchIntro:
+      'Один поиск охватывает документы, почту, каналы и задачи. Открываю его с боковой панели.',
+    agentSearchIntroTouch:
+      'Один поиск охватывает документы, почту, каналы и задачи. Открываю его с панели внизу.',
+    agentSearchType: 'Ищу «{{query}}».',
+    agentSearchHits: 'Результаты появляются по мере ввода, лучший — первым.',
+    agentSearchShortcut:
+      'Клавиша «/» открывает поиск из любого представления, без мыши.',
+    agentSearchMarked:
+      'Искомое слово выделено в каждом результате — и в заголовках, и в тексте писем и документов.',
+    agentSearchBroad: 'Имя клиента тоже подойдёт. Ищу «{{query}}».',
+    agentSearchBroadHits:
+      'Канал, предложение, письмо и открытая задача появляются в одном списке. Никому не нужно помнить, где что лежит.',
+    agentSearchOpen: 'Открываю лучший результат.',
+    agentSearchRecap: 'Найдено «{{query}}», результат открыт',
+    agentSearchDone:
+      'От вопроса до документа за несколько секунд, не зная, в какой он папке.',
+    agentChapterSettingsTitle: 'Настройки и язык',
+    agentChapterSettingsSummary:
+      'Открыть настройки оформления, переключиться на тёмную тему и обратно и увидеть, где выбирается язык.',
+    agentSettingsSceneOpen: 'Открыть настройки',
+    agentSettingsSceneDark: 'Сменить цветовую схему',
+    agentSettingsSceneRestore: 'Вернуть цветовую схему',
+    agentSettingsSceneLanguage: 'Где выбирается язык',
+    agentSettingsIntro:
+      'Все работают по-разному. В настройках каждый подстраивает приложение под себя. Открываю их.',
+    agentSettingsModes:
+      'В разделе «Оформление» можно выбрать светлую, тёмную тему или настройку устройства.',
+    agentSettingsDark: 'Меняю цветовую схему — это один щелчок.',
+    agentSettingsDarkDone:
+      'Всё приложение сразу меняется, вечером так легче для глаз.',
+    agentSettingsRecapMode: 'Цветовая схема: {{mode}}',
+    agentSettingsRestore: 'Возвращаю цветовую схему как было.',
+    agentSettingsRestored: 'Вернулись к исходному состоянию.',
+    agentSettingsPersonal:
+      'Выбор действует только для вас; у коллег остаётся свой.',
+    agentSettingsLanguageIntro:
+      'У языка своя настройка. Открываю управление демо.',
+    agentSettingsLanguage:
+      'Здесь вы переключаетесь между немецким и английским. Страница перезагружается, поэтому я оставляю это вам или запросу «переключи на английский».',
+    agentSettingsLanguageWorld:
+      'Контент демо следует за языком: документы, почта и задачи есть в обоих вариантах.',
+    agentChapterOnboardTitle: 'Онбординг',
+    agentChapterOnboardSummary:
+      'С чего начинается старт нового коллеги: карточка настройки, приглашение и собственный онбординг демо.',
+    agentOnboardSceneHome: 'Карточка настройки',
+    agentOnboardSceneTeam: 'Пригласить команду',
+    agentOnboardSceneClara: 'Онбординг в демо',
+    agentOnboardIntro:
+      'Хороший старт определяет, как быстро новый коллега станет продуктивным. Он начинается на главной странице.',
+    agentOnboardSetup:
+      'Пока рабочее пространство новое, карточка предлагает следующие шаги, например настройку или приглашение коллег.',
+    agentOnboardInvite:
+      'Коллег приглашают в настройках, в разделе «Пригласить команду».',
+    agentOnboardInviteTouch:
+      'Коллег приглашают в настройках, в разделе «Участники».',
+    agentOnboardInvited:
+      'Приглашённый получает письмо и за несколько шагов настраивает почту, инструменты и команду.',
+    agentOnboardDemo:
+      'В этом демо есть собственный онбординг в роли нового коллеги. Он находится в управлении демо.',
+    agentOnboardClara:
+      'Здесь его можно запустить с начала. Сам я его не запускаю, чтобы вы остались в этом сеансе.',
+    agentOnboardChecklist:
+      'В первый день чек-лист на Диске показывает, что дальше, и ничто не зависит от чьей-то памяти.',
+    agentOnboardDone: 'Вот так начинается старт нового коллеги.',
+    agentCommandOpenDocument: 'Открыть документ',
+    agentExampleOpenDocument: 'Открой документ Price list 2027',
+    agentParamDocument: 'какой документ',
+    agentReplyOpenDocument: 'Открываю документ «{{document}}».',
+    agentSayOpenDocument: 'Это «{{document}}».',
+    agentCommandMoveDeal: 'Перевести сделку',
+    agentExampleMoveDeal: 'Переведи сделку Donautal на Negotiation',
+    agentParamDealCompany: 'какой клиент',
+    agentParamDealStage: 'какой этап',
+    agentReplyMoveDeal: 'Перевожу сделку {{company}} на «{{stage}}».',
+    agentReplyMoveDealNext: 'Перевожу сделку {{company}} на один этап дальше.',
+    agentSayMoveDeal: 'Готово: сделка {{company}} теперь на этапе «{{stage}}».',
+    agentCommandSearch: 'Поиск',
+    agentExampleSearch: 'Найди price list',
+    agentParamSearch: 'что искать',
+    agentReplySearch: 'Ищу «{{text}}».',
+    agentSaySearch: 'Вот результаты по запросу «{{text}}».',
+    agentCommandSwitchTheme: 'Сменить цветовую схему',
+    agentExampleSwitchTheme: 'Включи тёмную тему',
+    agentParamTheme: 'какая цветовая схема',
+    agentReplySwitchTheme: 'Переключаю на цветовую схему «{{theme}}».',
+    agentSaySwitchTheme: 'Готово: цветовая схема теперь «{{theme}}».',
+    agentReplyTour: 'Начинаю экскурсию.',
+    agentReplyIncomplete:
+      'Для «{{command}}» мне ещё нужно знать: {{missing}}. Например:',
+    agentReplyUnknown: 'Этого я пока не понимаю. Вот что я умею, например:',
+    agentFxVerbPoint: 'Показывает',
+    agentFxVerbClick: 'Щёлкает',
+    agentFxVerbTap: 'Нажимает',
+    agentFxVerbOpen: 'Открывает',
+    agentFxVerbType: 'Вводит',
+    agentFxVerbWrite: 'Пишет',
+    agentFxVerbDrag: 'Перетаскивает',
+    agentFxGain: '+{{count}}',
+    agentFxRecapLabel: 'Что сейчас произошло?',
+    agentFxCardChapterOf: 'Глава {{index}} из {{count}}',
+    agentFxCardYouWillSee: 'Что вы сейчас увидите',
+    agentFxCardDuration: {
+      one: 'Около {{count}} минуты',
+      few: 'Около {{count}} минут',
+      many: 'Около {{count}} минут',
+      other: 'Около {{count}} минуты',
+    },
+    agentFxCardDurationShort: 'Меньше минуты',
+    agentFxOutroDone: 'Глава завершена',
+    agentFxOutroNext: 'Далее: {{chapter}}',
+    agentFxSummaryTitle: 'Готово. Вот что вы только что увидели',
+    agentFxSummarySteps: {
+      one: '{{count}} шаг',
+      few: '{{count}} шага',
+      many: '{{count}} шагов',
+      other: '{{count}} шага',
+    },
+    agentFxSummaryClicks: {
+      one: '{{count}} щелчок',
+      few: '{{count}} щелчка',
+      many: '{{count}} щелчков',
+      other: '{{count}} щелчка',
+    },
+    agentFxSummarySeconds: {
+      one: '{{count}} секунда',
+      few: '{{count}} секунды',
+      many: '{{count}} секунд',
+      other: '{{count}} секунды',
+    },
+    agentHomeRecapTask: 'Задача создана · {{name}} · срок {{date}}',
+    agentBrandRecapSwitched: 'Бренд сменён · {{name}}',
+    agentBrandRecapContrast: 'Контраст проверен',
+    agentBrandRecapRestored: 'Бренд восстановлен · {{name}}',
+    agentChapterAgentsTitle: 'Агенты',
+    agentChapterAgentsSummary:
+      'Ассистент по продажам: сеанс с шагами инструментов и новый запрос с ответом по вашим данным.',
+    agentAgentsSceneOpen: 'Открыть «Агенты»',
+    agentAgentsSceneSession: 'Сеанс ассистента по продажам',
+    agentAgentsSceneAsk: 'Новый запрос',
+    agentAgentsIntro:
+      'Агенты — это ИИ-коллеги со своей задачей. У вашего отдела продаж есть ассистент, который знает воронку и предложения.',
+    agentAgentsList: 'Слева все разговоры, включая те, что рутины вели ночью.',
+    agentAgentsSession:
+      'Здесь ассистент по продажам проанализировал декабрьскую воронку — на цифрах из вашей CRM, а не на ощущениях.',
+    agentAgentsTools:
+      'Каждый шаг можно проследить: вот что агент искал, прежде чем ответить.',
+    agentAgentsAsk:
+      'Теперь новый запрос: прошу его подготовить меня к звонку с {{customer}}.',
+    agentAgentsSend: 'Отправлено. Ответ появляется по мере написания.',
+    agentAgentsRecap: 'Запрос выполнен · {{customer}} · с источниками',
+    agentAgentsDone:
+      'Статус, сумма, контакт и следующий шаг за секунды, с источниками для проверки. Такую подготовку к звонку никому не нужно собирать вручную.',
+    agentChapterRoutinesTitle: 'Рутины',
+    agentChapterRoutinesSummary:
+      'Еженедельная рутина из шаблона, запущенная один раз, с запуском в истории.',
+    agentRoutinesSceneOpen: 'Открыть «Рутины»',
+    agentRoutinesSceneCreate: 'Создать еженедельную рутину',
+    agentRoutinesSceneRun: 'Запустить и посмотреть запуск',
+    agentRoutinesSceneList: 'Снова в списке',
+    agentRoutinesIntro:
+      'Рутины — это агенты, которые работают сами: по расписанию или когда что-то происходит в вашем рабочем пространстве.',
+    agentRoutinesList:
+      'Эти уже работают для Alpenblick: сводка входящих каждое утро, отчёт о продажах каждый понедельник.',
+    agentRoutinesTemplates:
+      'Новая рутина начинается с описания или с шаблона. Беру еженедельный отчёт о продажах.',
+    agentRoutinesCreate:
+      'Она работает каждый понедельник в 8. Даю ей собственное название и создаю её.',
+    agentRoutinesRecapCreated:
+      'Рутина создана · {{name}} · по понедельникам в 8',
+    agentRoutinesRun:
+      'Никому не нужно ждать понедельника: запускаю её один раз прямо сейчас.',
+    agentRoutinesRuns:
+      'Каждый запуск есть в истории, с результатом. Так видно, что выполнилось, пока вы были на встрече.',
+    agentRoutinesRecapRun: 'Рутина запущена один раз · результат в истории',
+    agentRoutinesDone:
+      'Новая рутина в списке и включена. Теперь отчёт пишется сам.',
+    agentChapterNotifyTitle: 'Уведомления',
+    agentChapterNotifySummary:
+      'Входящие для всего, что вас касается: прочитать одно, отметить как выполненное и отключить уведомления канала.',
+    agentNotifySceneOpen: 'Открыть входящие',
+    agentNotifySceneRead: 'Прочитать уведомление',
+    agentNotifySceneDone: 'Отметить как выполненное',
+    agentNotifySceneMute: 'Отключить уведомления канала',
+    agentNotifyIntro:
+      'Упоминания, ответы, письма, задачи: всё, что вас касается, приходит в одни входящие вместо пяти.',
+    agentNotifyList:
+      'Самое новое сверху. Точка отмечает то, что вы ещё не видели.',
+    agentNotifyRead:
+      'Щелчок открывает его рядом со списком. Вы отвечаете прямо там и остаётесь во входящих.',
+    agentNotifyDone:
+      'Сделанное уходит из списка: отмечаю верхнее как выполненное.',
+    agentNotifyRecapDone: 'Уведомление отмечено как выполненное',
+    agentNotifyCleared:
+      'Исчезло, с кнопкой «Отменить» на случай ошибки. Пустые входящие значат, что вас ничего не ждёт.',
+    agentNotifyMute:
+      'Не каждый канал требует вашего внимания. Отключаю уведомления #{{channel}}.',
+    agentNotifyRecapMuted: 'Уведомления #{{channel}} отключены',
+    agentNotifyMuted:
+      'Канал можно читать, он просто больше не отвлекает. Упоминания вас по-прежнему доходят.',
+    agentChapterTeamTitle: 'Команда и общий доступ',
+    agentChapterTeamSummary:
+      'Кто в команде и в какой роли, и документ, открытый для канала продаж.',
+    agentTeamSceneMembers: 'Участники команды',
+    agentTeamSceneRoles: 'Роли',
+    agentTeamSceneShare: 'Поделиться документом',
+    agentTeamIntro:
+      'Кто что может видеть и менять, решается в одном месте: в настройках команды.',
+    agentTeamMembers:
+      'Каждый участник с ролью и тарифом. Ниже — ещё открытые приглашения, например для нового коллеги.',
+    agentTeamRoles:
+      'Участники работают, администраторы ещё и управляют командой. Роль {{name}} меняется одним щелчком; я оставляю её как есть.',
+    agentTeamShareIntro:
+      'Доступ настраивается для каждого документа. Предложение для Donautal должно дойти до всего отдела продаж.',
+    agentTeamShareRecipient:
+      'Получателем могут быть люди, команда или канал. Выбираю #{{channel}}.',
+    agentTeamShareSend:
+      'Все в канале получают доступ, а в канал приходит сообщение со ссылкой.',
+    agentTeamRecapShared: 'Документ открыт · #{{channel}}',
+    agentTeamDone: 'Готово. Никаких вложений, и все работают с одной версией.',
+    agentChapterWorldTitle: 'Изменить мир демо',
+    agentChapterWorldSummary:
+      'Управление демо: мир на другом языке, онбординг в роли нового коллеги и сброс.',
+    agentWorldSceneControls: 'Управление демо',
+    agentWorldSceneOnboarding: 'Начать онбординг',
+    agentWorldSceneReset: 'Сбросить демо',
+    agentWorldIntro:
+      'Это рабочее пространство — демо-мир, который можно свободно менять. Его управление всегда здесь.',
+    agentWorldLanguage:
+      'У каждого языка свой мир: немецкий с немецкими данными, английский с английскими.',
+    agentWorldOnboarding:
+      'Это запускает настоящий онбординг в роли Clara, нового коллеги в первый день. Один щелчок — и вы видите то, что видят новые сотрудники.',
+    agentWorldReset:
+      'Всё, что мы с вами изменили, остаётся в этом браузере. Сброс возвращает исходный мир.',
+    agentWorldConfirm:
+      'Демо спрашивает, прежде чем что-либо удалить. Я отменяю: ваши изменения остаются.',
+    agentWorldDone:
+      'Если захотите начать заново, подтвердите здесь. Демо перезагрузится с исходными данными.',
+    agentCommandAgentRequest: 'Отправить запрос агенту',
+    agentExampleAgentRequest:
+      'Отправь запрос агенту: как выглядит наша воронка?',
+    agentParamAgentRequest: 'запрос после двоеточия',
+    agentReplyAgentRequest: 'Спрашиваю агента: «{{text}}».',
+    agentSayAgentRequest:
+      'Вот ответ, с шагами, которые агент сделал, чтобы к нему прийти.',
+    agentCommandCreateRoutine: 'Создать рутину',
+    agentExampleCreateRoutine: 'Создай рутину: Monthly KPIs',
+    agentParamRoutineTemplate: 'какой шаблон',
+    agentReplyCreateRoutine: 'Создаю рутину «{{template}}» из её шаблона.',
+    agentSayRoutineCreated:
+      '«{{template}}» создана и включена. Вот когда она запускается.',
+    agentCommandShareDocument: 'Поделиться документом',
+    agentExampleShareDocument:
+      'Поделись документом Q1 2027 OKRs с каналом sales',
+    agentParamShareDocument: 'какой документ',
+    agentParamShareChannel: 'какой канал',
+    agentReplyShareDocument: 'Открываю «{{document}}» для #{{channel}}.',
+    agentSayShared:
+      'Открыто для #{{channel}}. В канал пришло сообщение со ссылкой.',
+    agentCommandShowNotifications: 'Показать новое',
+    agentExampleShowNotifications: 'Покажи мои уведомления',
+    agentReplyShowNotifications:
+      'Открываю ваши уведомления и показываю непрочитанные.',
+    agentSayNotifications: 'Это вы ещё не видели, самое новое сверху.',
+    agentChapterDatabasesTitle: 'Базы данных',
+    agentChapterDatabasesSummary:
+      'База откликов: найдена на Диске, новый кандидат, одна изменённая ячейка и те же строки в виде доски.',
+    agentDatabasesSceneOpen: 'Найти базу данных',
+    agentDatabasesSceneAdd: 'Добавить запись',
+    agentDatabasesSceneEdit: 'Изменить ячейку',
+    agentDatabasesSceneView: 'Другое представление',
+    agentDatabasesIntro:
+      'База данных хранит записи с типизированными полями, как таблица, которая знает, что такое дата или оценка. Отклики хранятся в одной из них.',
+    agentDatabasesListed:
+      'Базы данных находятся на Диске, здесь в разделе «Доступные мне». Вот база с откликами.',
+    agentDatabasesGrid:
+      'Одна строка на кандидата, один столбец на поле. Столбцы типизированы: этап выбирается из списка, оценка — это число.',
+    agentDatabasesAdd:
+      'Пришёл новый отклик: {{name}}. Новая запись начинается с имени.',
+    agentDatabasesFields:
+      'Остальные поля выбираются из списков, поэтому никто не напишет этап тремя разными способами.',
+    agentDatabasesRecapAdded: '{{name}} · {{position}} · {{phase}}',
+    agentDatabasesEdit:
+      'Первый разговор прошёл хорошо. {{name}} переходит на Screening, а собеседование получает оценку.',
+    agentDatabasesRecapEdited: '{{name}} · Screening · оценка 4',
+    agentDatabasesSaved:
+      'Каждая ячейка сохраняется, как только её покидают. Кнопки «Сохранить» нет, а коллега сразу видит изменение.',
+    agentDatabasesView:
+      'Те же записи можно увидеть иначе. Представление Pipeline группирует их по этапам.',
+    agentDatabasesBoard:
+      'Вот {{name}}, в колонке этапа. Перемещение карточки меняет этап и в таблице.',
+    agentDatabasesDone:
+      'Назад к таблице. Один источник правды — в виде таблицы, доски или временной шкалы.',
+    agentCommandAddDatabaseRow: 'Добавить строку в базу данных',
+    agentExampleAddDatabaseRow:
+      'Добавь строку в базу данных Applications: Anna Berger',
+    agentParamDatabase: 'какая база данных',
+    agentParamDatabaseRow: 'название строки после двоеточия',
+    agentReplyAddDatabaseRow: 'Добавляю «{{name}}» в базу данных {{database}}.',
+    agentSayAddDatabaseRow:
+      '«{{name}}» — новая строка в {{database}}. Она уже сохранена.',
+    liveEventsDescription:
+      'Что происходит, пока вы проводите презентацию: коллега пишет, приходит письмо, назначается задача.',
+    liveMessage: 'Sophie пишет в #vertrieb',
+    liveEmail: 'Donautal Logistik отвечает письмом',
+    liveTask: 'Max назначает вам задачу',
+    liveAll: 'Все три, одно за другим',
+    liveUnavailable: 'Пока недоступно в этом демо',
+    liveRunning: 'Воспроизведение…',
+    livePlayed: 'Событие воспроизведено',
+    liveFailed: 'Не удалось воспроизвести событие',
+    liveView: 'Посмотреть',
+    aboutTitle: 'Об этом демо',
+    aboutIntro:
+      'Это демо показывает Macro как рабочее пространство Alpenblick Software GmbH, вымышленной компании из Вены. Оно полностью работает в этом браузере: встроенный демо-бэкенд отвечает на каждый запрос вымышленными данными, и ничто не покидает страницу.',
+    aboutTabOverview: 'Обзор',
+    aboutTabPullRequests: 'Pull request',
+    aboutTabFlags: 'Флаги функций',
+    aboutVersion: 'Версия приложения',
+    aboutUpstream: 'Upstream',
+    aboutUpstreamValue: '{{repo}} main на {{commit}}, {{date}}',
+    aboutPullRequests: 'Интегрированные pull request',
+    aboutPullRequestsValue: {
+      one: '{{count}} из {{total}} открытых pull request upstream',
+      few: '{{count}} из {{total}} открытых pull request upstream',
+      many: '{{count}} из {{total}} открытых pull request upstream',
+      other: '{{count}} из {{total}} открытых pull request upstream',
+    },
+    aboutPullRequestsBreakdown:
+      'Применено как есть: {{scripted}}, с разрешёнными конфликтами: {{resolved}}, пропущено: {{skipped}}',
+    aboutPending: 'Ожидается',
+    aboutPullRequestsPending:
+      'Список pull request был недоступен при сборке этой версии.',
+    aboutFlags: 'Флаги функций',
+    aboutFlagsValue: {
+      one: 'Включено {{on}} из {{count}}',
+      few: 'Включено {{on}} из {{count}}',
+      many: 'Включено {{on}} из {{count}}',
+      other: 'Включено {{on}} из {{count}}',
+    },
+    aboutStorage: 'Где хранится',
+    aboutStorageIndexedDb: 'IndexedDB в этом браузере',
+    aboutStorageLocal: 'Локальное хранилище в этом браузере',
+    aboutStorageMemory: 'Только в памяти, теряется при перезагрузке',
+    aboutBackend: 'Демо-бэкенд',
+    aboutBackendValue: {
+      one: '{{count}} маршрут, открытых пробелов: {{gaps}}',
+      few: '{{count}} маршрута, открытых пробелов: {{gaps}}',
+      many: '{{count}} маршрутов, открытых пробелов: {{gaps}}',
+      other: '{{count}} маршрута, открытых пробелов: {{gaps}}',
+    },
+    aboutContent: 'Контент',
+    aboutContentGerman: 'Немецкий',
+    aboutContentEnglish: 'Английский',
+    aboutFiction:
+      'Все компании, люди и цифры вымышлены. Замечания о GDPR и других законах — демо-тексты, а не юридическая консультация.',
+    aboutIntegrated: 'Интегрировано',
+    aboutSkipped: 'Пропущено',
+    aboutStatusScripted: 'Применено',
+    aboutStatusResolved: 'Конфликты разрешены',
+    aboutStatusSkipped: 'Пропущено',
+    aboutFlagsFilter: 'Фильтр флагов',
+    aboutFlagsNote:
+      'Демо-сборки определяют каждый флаг без PostHog: имена, начинающиеся с enable, включены, с disable — выключены, за несколькими задокументированными исключениями.',
+    aboutFlagOn: 'Вкл.',
+    aboutFlagOff: 'Выкл.',
+    aboutNoFlags: 'Нет подходящих флагов',
+    voiceStart: 'Начать голосовой ввод',
+    voiceStop: 'Остановить голосовой ввод',
+    voiceLoadingLabel: 'Загрузка модели речи',
+    voiceLoading: 'Загрузка модели речи… {{percent}} %',
+    voiceListening: 'Слушаю…',
+    voiceHearing: 'Слышу вас…',
+    voiceLocalNote:
+      'Речь распознаётся в этом браузере. Звук не покидает страницу.',
+    voiceTranscript: 'Расшифровка',
+    voiceChooseFolder: 'Выбрать папку с моделями…',
+    voiceUnsupported:
+      'Этот браузер не умеет записывать и распознавать речь локально.',
+    voiceNoModel:
+      'Модели речи на этом устройстве пока нет. Выберите папку с моделями.',
+    voiceIncompleteModel:
+      'В папке с моделями не хватает файлов модели речи. Выберите полную папку.',
+    voiceMicrophoneDenied:
+      'Доступ к микрофону не разрешён. Разрешите его в браузере и попробуйте снова.',
+    voiceNoMicrophone: 'Микрофон не найден.',
+    voiceLoadFailed: 'Не удалось запустить модель речи.',
+    voiceEngineFailed: 'Голосовой ввод остановлен из-за ошибки.',
+    voiceLanguage: 'Язык',
+    voiceLanguageAuto: 'Немецкий или английский',
+    voiceLanguageGerman: 'Немецкий',
+    voiceLanguageEnglish: 'Английский',
+    voiceModel: 'Модель',
+    voiceModelFast: 'Быстрая',
+    voiceModelAccurate: 'Точная',
+    voiceNarration: 'Зачитывать ответы вслух',
+    voiceNarrationUnavailable:
+      'На этом устройстве не установлен ни один голос.',
+    webmcpTitle: 'WebMCP',
+    webmcpAvailable: {
+      one: 'Этот браузер поддерживает WebMCP. Для ИИ-агентов зарегистрирован {{count}} инструмент.',
+      few: 'Этот браузер поддерживает WebMCP. Для ИИ-агентов зарегистрировано {{count}} инструмента.',
+      many: 'Этот браузер поддерживает WebMCP. Для ИИ-агентов зарегистрировано {{count}} инструментов.',
+      other:
+        'Этот браузер поддерживает WebMCP. Для ИИ-агентов зарегистрировано {{count}} инструмента.',
+    },
+    agentChapterMailTitle: 'Почта',
+    agentChapterMailSummary:
+      'Входящие, отсортированные по важности, переписка с клиентом, короткий ответ написан и отправлен, и переписка в «Отправленных».',
+    agentMailSceneInbox: 'Входящие',
+    agentMailSceneRead: 'Прочитать переписку с клиентом',
+    agentMailSceneReply: 'Написать и отправить ответ',
+    agentMailSceneSent: 'Ответ в «Отправленных»',
+    agentMailIntro:
+      'Почта находится в том же рабочем пространстве, что и всё остальное, поэтому запрос клиента никуда не нужно копировать.',
+    agentMailInbox:
+      'Входящие отсортированы по важности: запросы клиентов, требующие ответа, идут первыми, рассылки и уведомления ждут ниже.',
+    agentMailOpen:
+      'По предложению для {{company}} пришло новое сообщение. Открываю переписку.',
+    agentMailThread:
+      'Вся переписка в одном месте: наше предложение, вопросы и последний запрос от отдела закупок.',
+    agentMailReply: 'Отправляю короткий ответ для {{name}}.',
+    agentMailSend: 'Перечитать один раз — и отправить. Отправляю ответ.',
+    agentMailSent: 'Отправлено. Переписка завершена и ушла из входящих.',
+    agentMailDone:
+      'В «Отправленных» переписка полная, вместе с ответом. Ничего не копировалось, и вложения никуда не пересылались.',
+    agentMailRecapSent: 'Ответ отправлен: {{name}} · {{subject}}',
+    agentChapterChannelsTitle: 'Каналы',
+    agentChapterChannelsSummary:
+      'Канал продаж: прочитать открытый вопрос, ответить на него, поставить «палец вверх» и ответить в ветке.',
+    agentChannelsSceneOpen: 'Найти канал продаж',
+    agentChannelsSceneRead: 'Прочитать открытый вопрос',
+    agentChannelsScenePost: 'Опубликовать сообщение',
+    agentChannelsSceneReact: 'Отреагировать на сообщение',
+    agentChannelsSceneThread: 'Ответить в ветке',
+    agentChannelsIntro:
+      'Каналы заменяют внутренний пинг-понг письмами. Всё по теме собрано в одном месте, которое может читать вся команда.',
+    agentChannelsList:
+      'В канале «{{channel}}» согласуют работу продажи и сопровождение клиентов. Открываю его.',
+    agentChannelsQuestion:
+      'Коллега ждёт здесь решения. Поскольку оно написано в канале, никому не придётся переспрашивать.',
+    agentChannelsPost: 'Сообщаю решение в двух предложениях, в том же канале.',
+    agentChannelsSend: 'Enter отправляет сообщение, как в любом чате.',
+    agentChannelsPosted: 'Ответ виден всем участникам канала, сейчас и потом.',
+    agentChannelsRecapPosted: 'Сообщение опубликовано в #{{channel}}',
+    agentChannelsReact:
+      'Для короткого подтверждения достаточно реакции. Указываю на вопрос.',
+    agentChannelsReacted:
+      'Один щелчок вместо отдельного сообщения сохраняет в канале тишину.',
+    agentChannelsRecapReacted: 'Поставлен «палец вверх»',
+    agentChannelsThread:
+      'Подробности, которые касаются немногих, место в ветке. Открываю ветку о демо-встрече.',
+    agentChannelsThreadReply: 'Мой ответ идёт в ветку, а не в основной канал.',
+    agentChannelsThreadDone:
+      'Ветка собирает обсуждение встречи вместе, а канал остаётся аккуратным.',
+    agentChannelsRecapThread: 'Ответ в ветке',
+    agentChapterCalendarTitle: 'Календарь',
+    agentChapterCalendarSummary:
+      'Встреча с контактом клиента на следующей неделе: создать событие с гостем и найти его на неделе.',
+    agentCalendarSceneOpen: 'Неделя с первого взгляда',
+    agentCalendarSceneCreate: 'Создать событие',
+    agentCalendarSceneShow: 'Найти его на неделе',
+    agentCalendarIntro:
+      'Календарь находится рядом с почтой и задачами. Встреча с клиентом создаётся там же, где лежит предложение.',
+    agentCalendarWeek:
+      'Это текущая неделя. На следующую не хватает встречи по предложению.',
+    agentCalendarNew: 'Создаю новое событие.',
+    agentCalendarTitle:
+      'В названии клиент и повод, чтобы каждый в команде сразу понял, о чём речь.',
+    agentCalendarWhen:
+      '{{day}}, с {{time}}: выбираю день и время так же, как вы в форме события.',
+    agentCalendarGuest:
+      '{{name}} получает приглашение по почте и видит встречу в своём календаре. Адрес взят из последнего письма клиента.',
+    agentCalendarCreate:
+      'Один щелчок по «Создать событие» отправляет приглашение.',
+    agentCalendarCreated: 'Событие сохранено, приглашение уже в пути.',
+    agentCalendarShow:
+      'Для проверки перехожу на следующую неделю. Событие в сетке.',
+    agentCalendarDone:
+      'Ничего не пришлось копировать во второй инструмент: встреча, гость и переписка с клиентом остаются вместе.',
+    agentCalendarRecap: 'Событие создано · {{title}} · {{day}}',
+    agentReplayRecap: 'Из прошлого прохода, без повтора · {{item}}',
+    agentCalendarAgain:
+      'Эта встреча уже есть в календаре на {{day}}, из прошлого прохода. Я не создаю её второй раз.',
+    agentChannelsPostAgain:
+      'Мой ответ уже есть в канале из прошлого прохода. Я не публикую его второй раз.',
+    agentChannelsReactAgain:
+      'Мой «палец вверх» уже стоит на сообщении из прошлого прохода. Та же кнопка убрала бы его, поэтому я его оставляю.',
+    agentChannelsThreadAgain:
+      'В этой ветке уже есть мой ответ из прошлого прохода. На этом остановлюсь.',
+    agentRoutinesAgain:
+      '«{{name}}» уже существует из прошлого прохода. Я не создаю вторую: открываю её и запускаю снова.',
+    agentTeamShareAgain:
+      '#{{channel}} уже получил этот документ в прошлом проходе: вот сообщение со ссылкой. Я ничем не делюсь дважды.',
+    agentDocsWriteAgain:
+      'Эта строка уже есть в документе из прошлого прохода. Я не пишу её второй раз.',
+    agentDocsCommentAgain:
+      'Мой комментарий уже есть в обсуждении из прошлого прохода. Я не отправляю его второй раз.',
+    agentMailReplyAgain:
+      '{{name}} уже получил(а) мой ответ в прошлом проходе. Я не отправляю его второй раз.',
+    agentHomeCreateAgain:
+      'Эта задача уже есть в списке из прошлого прохода. Я не создаю её второй раз.',
+    agentCrmNoteAgain:
+      'Моя заметка уже есть у клиента из прошлого прохода. Я не пишу её второй раз.',
+    agentAgentsAskAgain:
+      'Ассистент уже ответил на этот запрос о {{customer}} в прошлом проходе. Я не спрашиваю дважды: вот ответ.',
+    fintaroBookAgain:
+      '«{{title}}» уже есть в календаре из прошлого прохода. Я не бронирую повторно.',
+    fintaroOfferAgain:
+      '{{company}} уже получила моё предложение в прошлом проходе. Я не отправляю его второй раз.',
+    agentChapterAiTitle: 'ИИ-ассистент',
+    agentChapterAiSummary:
+      'Спросить ассистента о протоколе jour fixe и посмотреть, как появляется краткое изложение.',
+    agentAiSceneOpen: 'Открыть протокол',
+    agentAiSceneAsk: 'Спросить ассистента',
+    agentAiSceneAnswer: 'Ответ в реальном времени',
+    agentAiIntro:
+      'Ассистент знает ваши документы, почту и встречи. Вместо того чтобы читать протокол самому, я прошу его назвать главные пункты.',
+    agentAiOpen: 'Открываю «{{name}}».',
+    agentAiAsk:
+      'Кнопка «Спросить» в заголовке документа начинает разговор. Документ сразу прикреплён как источник.',
+    agentAiPrompt: 'Мой вопрос: краткое изложение в трёх предложениях.',
+    agentAiSend: 'Отправляю вопрос.',
+    agentAiStreaming:
+      'Ответ появляется слово за словом. Ассистент читает документ, показывает, что прочитал, и в конце называет источник.',
+    agentAiDone:
+      'Открытые пункты и ответственные перечислены прямо ниже, так что работа после встречи почти не занимает времени.',
+    agentAiRecap: 'Краткое изложение создано · {{name}}',
+    agentCommandReplyMail: 'Ответить на письмо клиента',
+    agentExampleReplyMail: 'Ответь на письмо от Donautal',
+    agentParamReplyCompany: 'Какой клиент написал?',
+    agentParamReplyText: 'Что должно быть в ответе?',
+    agentReplyReplyMail:
+      'Открываю письмо от {{company}}, пишу короткий ответ и отправляю его.',
+    agentSayReplyMailRead:
+      'Это последняя переписка с {{company}}. Отвечаю прямо здесь.',
+    agentSayReplyMailDone:
+      'Ответ для {{name}} отправлен, переписка в «Отправленных».',
+    agentCommandPostChannel: 'Написать в канал',
+    agentExamplePostChannel: 'Напиши в канал sales: предложение отправлено',
+    agentParamPostChannel: 'Какой канал?',
+    agentParamPostText: 'Что должно быть в сообщении?',
+    agentReplyPostChannel: 'Публикую «{{text}}» в #{{channel}}.',
+    agentSayPostChannel:
+      'Сообщение в #{{channel}}, его видят все участники канала.',
+    agentCommandCreateEvent: 'Создать событие',
+    agentExampleCreateEvent: 'Создай встречу с Donautal на следующей неделе',
+    agentParamEventGuest: 'Какого клиента пригласить?',
+    agentParamEventDate: 'В какой день?',
+    agentParamEventTitle: 'Как называется событие?',
+    agentReplyCreateEvent:
+      'Создаю событие на {{day}} в 10:00 и показываю его в календаре.',
+    agentSayCreateEvent: 'Событие на {{day}} создано, приглашение отправлено.',
+    agentCommandAskAi: 'Спросить ИИ-ассистента',
+    agentExampleAskAi: 'Попроси ИИ кратко изложить Jour fixe minutes',
+    agentParamAiDocument: 'О каком документе?',
+    agentParamAiQuestion: 'На что должен ответить ассистент?',
+    agentReplyAskAi: 'Открываю «{{name}}» и спрашиваю о нём ассистента.',
+    agentSayAskAi: 'Вот ответ ассистента, с источником в конце.',
+    webmcpUnavailable: {
+      one: 'В этом браузере пока нет WebMCP. {{count}} инструмент по-прежнему работает в инспекторе инструментов.',
+      few: 'В этом браузере пока нет WebMCP. {{count}} инструмента по-прежнему работают в инспекторе инструментов.',
+      many: 'В этом браузере пока нет WebMCP. {{count}} инструментов по-прежнему работают в инспекторе инструментов.',
+      other:
+        'В этом браузере пока нет WebMCP. {{count}} инструмента по-прежнему работают в инспекторе инструментов.',
+    },
+    webmcpSomeRefused: {
+      one: 'Браузер отклонил {{count}} инструмент.',
+      few: 'Браузер отклонил {{count}} инструмента.',
+      many: 'Браузер отклонил {{count}} инструментов.',
+      other: 'Браузер отклонил {{count}} инструмента.',
+    },
+    webmcpOpenInspector: 'Инспектор инструментов',
+    webmcpOpenInspectorDescription:
+      'Посмотрите, что здесь могут делать ИИ-агенты, и запустите инструмент сами',
+    webmcpInspectorTitle: 'Инструменты WebMCP',
+    webmcpInspectorDescription:
+      'Что эта страница предлагает ИИ-агентам в браузере: инструменты, которые читают рабочее пространство, и инструменты, которые live-агент выполняет на экране. Запустите один, чтобы увидеть, что получает агент.',
+    webmcpTabTools: 'Инструменты',
+    webmcpTabCalls: 'Вызовы',
+    webmcpTabHowTo: 'Включить в Chrome',
+    webmcpKindRead: 'Читает',
+    webmcpKindAction: 'Действует',
+    webmcpConfirms: 'Сначала спрашивает',
+    webmcpSchema: 'Схема входных данных',
+    webmcpArguments: 'Аргументы (JSON)',
+    webmcpInvalidJson:
+      'Аргументы должны быть объектом JSON, например {"query": "Donautal"}.',
+    webmcpRun: 'Запустить инструмент',
+    webmcpRunning: 'Выполняется…',
+    webmcpResult: 'Результат',
+    webmcpResultFailed: 'Результат (не выполнено)',
+    webmcpNoCalls: 'Ни один инструмент ещё не вызывался.',
+    webmcpCallFromAgent: 'Браузерный агент',
+    webmcpCallFromInspector: 'Инспектор',
+    webmcpStatusRunning: 'Выполняется',
+    webmcpStatusDone: 'Готово',
+    webmcpStatusFailed: 'Не выполнено',
+    webmcpHowToIntro:
+      'WebMCP — предложенный веб-стандарт: страница предлагает инструменты, а ИИ-агент в браузере вызывает их, вместо того чтобы на ощупь пробираться по экрану. В Chrome он есть с версии 149, в Edge — с версии 150, в рамках origin trial и за флагом. В Firefox и Safari его пока нет.',
+    webmcpHowToStep1:
+      'В Chrome откройте chrome://flags/#enable-webmcp-testing.',
+    webmcpHowToStep2: 'Установите флаг в Enabled и перезапустите Chrome.',
+    webmcpHowToStep3:
+      'Перезагрузите эту страницу. Управление демо покажет, сколько инструментов зарегистрировано.',
+    webmcpHowToStep4:
+      'Откройте DevTools, затем Application, затем WebMCP, чтобы увидеть инструменты и запустить один, или позвольте агенту в браузере ими пользоваться.',
+    webmcpHowToNote:
+      'Инструменты читают и меняют только демо-данные в этом браузере. Ничто не покидает страницу.',
+    webmcpConfirmTitle: 'Разрешить ИИ-агенту это сделать?',
+    webmcpConfirmBody: 'ИИ-агент попросил эту страницу: {{action}}',
+    webmcpConfirmDemoNote:
+      'Только демо-данные: на самом деле ничего не отправляется.',
+    webmcpConfirmAllow: 'Разрешить',
+    webmcpConfirmDecline: 'Отклонить',
+    fintaroRole: 'ИИ-стажёр',
+    fintaroAiLabel: 'ИИ',
+    fintaroPanelDescription:
+      '{{name}} — ИИ-стажёр, который ещё учится. Скажите ему, что показать или сделать, или один раз покажите задачу ниже, и он повторит её своим курсором. Всё работает офлайн в этом браузере.',
+    fintaroCursorTag: '{{name}} · ИИ',
+    fintaroPhraseGreeting:
+      'Здравствуйте, я {{name}}, ИИ-стажёр. Покажите мне задачу один раз, и я её повторю. Я работаю только с демо-данными в этом браузере.',
+    fintaroPhraseLearning: 'Наблюдаю. Покажите задачу один раз, шаг за шагом.',
+    fintaroPhraseMyTurn: 'Теперь моя очередь: повторяю то, чему научился.',
+    fintaroPhraseLearned:
+      'Выучено. {{name}} теперь может повторить эту задачу.',
+    fintaroPhraseDone:
+      'Готово. Пожалуйста, проверьте мою работу: я ИИ и ещё учусь.',
+    fintaroPhraseStuck:
+      'Я застрял на этом шаге. Пожалуйста, покажите его ещё раз.',
+    fintaroTrainTitle: 'Обучить: {{name}}',
+    fintaroTrainDescription:
+      'Один раз покажите задачу в приложении. {{name}} следит за вашими щелчками и вводом, а затем повторяет их своим курсором. Урок остаётся в этом браузере.',
+    fintaroTrainNameLabel: 'Чему вы учите?',
+    fintaroTrainNamePlaceholder: 'Например: написать предложение',
+    fintaroTrainStart: 'Начать показ',
+    fintaroTrainDefaultName: 'Задача {{number}}',
+    fintaroTrainLessons: 'Чему научился {{name}}',
+    fintaroTrainNone:
+      'Пока ничему. Начните с короткой задачи из трёх–шести шагов.',
+    fintaroTrainSteps: {
+      one: '{{count}} шаг',
+      few: '{{count}} шага',
+      many: '{{count}} шагов',
+      other: '{{count}} шага',
+    },
+    fintaroTrainReplay: 'Повторить',
+    fintaroTrainReplayLabel: '{{name}}: повторить «{{lesson}}»',
+    fintaroTrainForget: 'Забыть',
+    fintaroTrainForgetLabel: '{{name}}: забыть «{{lesson}}»',
+    fintaroTrainSkipped: {
+      one: '{{count}} действие не удалось выучить, оно пропущено.',
+      few: '{{count}} действия не удалось выучить, они пропущены.',
+      many: '{{count}} действий не удалось выучить, они пропущены.',
+      other: '{{count}} действия не удалось выучить, они пропущены.',
+    },
+    fintaroRecorderLabel: '{{name}} наблюдает',
+    fintaroRecorderSteps: {
+      one: 'Увиден {{count}} шаг',
+      few: 'Увидено {{count}} шага',
+      many: 'Увидено {{count}} шагов',
+      other: 'Увидено {{count}} шага',
+    },
+    fintaroRecorderDone: 'Готово',
+    fintaroRecorderCancel: 'Отмена',
+    fintaroReplayTitle: 'Повторяю: {{lesson}}',
+    fintaroReplayIntro: 'Повторяю «{{lesson}}» так, как вы показали.',
+    fintaroReplayClick: 'Нажимаю «{{name}}».',
+    fintaroReplayType: 'Ввожу: {{text}}',
+    fintaroReplayPress: 'Нажимаю {{key}}.',
+    fintaroReplayGo: 'Возвращаюсь к исходной точке.',
+    fintaroReplayDone: {
+      one: 'Повторён {{count}} шаг.',
+      few: 'Повторено {{count}} шага.',
+      many: 'Повторено {{count}} шагов.',
+      other: 'Повторено {{count}} шага.',
+    },
+    fintaroChapterOfferTitle: 'Fintaro учится: пишем предложение',
+    fintaroChapterOfferSummary:
+      'ИИ-стажёр изучает предложение, которое написали вы, и пишет следующее из готовых блоков.',
+    fintaroOfferSceneMeet: 'Знакомство с ИИ-стажёром',
+    fintaroOfferSceneShow: 'Ваш пример',
+    fintaroOfferSceneWrite: 'Fintaro пишет предложение',
+    fintaroOfferSceneCheck: 'Проверить результат',
+    fintaroOfferMeet:
+      'Представьте ученика: вы один раз показываете задачу, {{name}} повторяет, вы проверяете. Начнём с предложений.',
+    fintaroOfferShow:
+      'Так вы написали предложение для {{company}}: приветствие, позиции с ценой и условия.',
+    fintaroOfferShown: 'Я изучил структуру и запомнил её.',
+    fintaroOfferWrite: 'Следующее предложение уходит в {{company}}.',
+    fintaroOfferBlocks:
+      'Я использую готовые блоки и цену из воронки. Локальная ИИ-модель, если вы её загрузите, могла бы сформулировать свободнее.',
+    fintaroOfferSend:
+      'Отправляю сейчас. Формулировки можно поменять в следующий раз.',
+    fintaroOfferGreeting: 'Здравствуйте, {{name}}!',
+    fintaroOfferBody:
+      'спасибо, что уделили время. Как договаривались, наше предложение для {{company}}: годовой пакет для планирования выездных работ и обслуживания, 70 пользователей в тарифе Business, {{price}} без НДС в год.',
+    fintaroOfferTerms:
+      'Срок 36 месяцев, действительно до 18 декабря 2026 года. Будем рады рассказать о предложении на звонке.',
+    fintaroOfferRecap: 'Предложение отправлено · {{company}} · {{price}} в год',
+    fintaroOfferChecked: 'Предложение есть в переписке и в «Отправленных».',
+    fintaroChapterMailTitle: 'Fintaro учится: разбираем входящие',
+    fintaroChapterMailSummary:
+      'Вы убираете одно рутинное письмо, ИИ-стажёр повторяет это и оставляет письма клиентов вам.',
+    fintaroMailSceneMeet: 'Входящие',
+    fintaroMailSceneShow: 'Ваш пример',
+    fintaroMailSceneRepeat: 'Fintaro разбирает',
+    fintaroMailSceneCheck: 'Проверить результат',
+    fintaroMailMeet:
+      '{{name}} учится поддерживать порядок во входящих. Сначала взглянем на входящие.',
+    fintaroMailSignal:
+      '«{{tab}}» показывает письма от людей, которые ждут ответа. Между ними есть уведомления, на которые никому не нужно отвечать.',
+    fintaroMailShow:
+      'Рутинные письма вы убираете. Это «{{subject}}»: оно не требует ответа, поэтому вы отмечаете его как выполненное.',
+    fintaroMailShown:
+      'Отмечено как выполненное. Я запомнил, какого рода это письмо.',
+    fintaroMailRepeat:
+      'Письмо того же рода: «{{subject}}». Отмечаю его как выполненное. Письма клиентов остаются нетронутыми.',
+    fintaroMailRecap: {
+      one: 'Убрано {{count}} рутинное письмо',
+      few: 'Убрано {{count}} рутинных письма',
+      many: 'Убрано {{count}} рутинных писем',
+      other: 'Убрано {{count}} рутинного письма',
+    },
+    fintaroMailChecked: 'Рутинные письма убраны, письма клиентов ждут вас.',
+    fintaroMailTidy:
+      'Рутинных писем для разбора больше нет. Во входящих порядок.',
+    fintaroChapterBookTitle: 'Fintaro учится: бронируем встречу',
+    fintaroChapterBookSummary:
+      'ИИ-стажёр читает, о какой встрече просит клиент, и бронирует её в календаре.',
+    fintaroBookSceneRead: 'Прочитать запрос',
+    fintaroBookSceneBook: 'Fintaro бронирует',
+    fintaroBookSceneCheck: 'Проверить результат',
+    fintaroBookMeet:
+      '{{name}} учится бронировать встречи. Сначала он читает, о чём просит клиент.',
+    fintaroBookRead:
+      '{{company}} хочет презентацию. Записываю это и бронирую в календаре.',
+    fintaroBookDo:
+      'Создаю событие «{{title}}» через собственное окно календаря.',
+    fintaroBookDetails:
+      'Остальное календарь заполнит сам. Время можно перенести позже.',
+    fintaroBookRecap: 'Встреча забронирована · {{title}}',
+    fintaroBookChecked: 'Встреча есть в календаре.',
+    fintaroCommandIntroduce: 'Представить ИИ-стажёра',
+    fintaroCommandTrain: 'Объяснить, как обучать ИИ-стажёра',
+    fintaroCommandReplay: 'Повторить выученную задачу',
+    fintaroCommandOffer: 'Поручить ИИ-стажёру написать предложение',
+    fintaroCommandInbox: 'Поручить ИИ-стажёру разобрать входящие',
+    fintaroCommandBooking: 'Поручить ИИ-стажёру забронировать встречу',
+    fintaroExampleIntroduce: 'Кто ты?',
+    fintaroExampleTrain: 'Как обучить Fintaro?',
+    fintaroExampleReplay: 'Fintaro, повтори то, что я показал',
+    fintaroExampleOffer: 'Fintaro, напиши предложение',
+    fintaroExampleInbox: 'Fintaro, разбери мои входящие',
+    fintaroExampleBooking: 'Fintaro, забронируй встречу',
+    fintaroParamLesson: 'Выученная задача',
+    fintaroReplyIntroduce: 'Я ИИ-стажёр. Вот как я работаю.',
+    fintaroReplyTrain:
+      'Откройте панель «Live-агент» и запустите там «Обучить: {{name}}»: покажите задачу один раз, а я её повторю.',
+    fintaroReplyReplay: 'Повторяю «{{lesson}}».',
+    fintaroReplyNoLesson:
+      '{{name}} ещё не выучил ни одной задачи. Запустите «Обучить: {{name}}» в панели «Live-агент» и покажите одну.',
+    fintaroReplyChapter: 'С удовольствием: {{chapter}}.',
+    agentChapterKeysTitle: 'Сочетания клавиш',
+    agentChapterKeysSummary:
+      'Самые важные сочетания клавиш приложения, нажатые одно за другим: найти и создать, перемещаться, настроить вид.',
+    agentKeysSceneFind: 'Найти и создать',
+    agentKeysSceneNavigate: 'Перемещение',
+    agentKeysSceneView: 'Настройка вида',
+    agentKeysIntro:
+      'Это собственные сочетания клавиш приложения. Я по-настоящему нажимаю каждое, чтобы вы видели, что оно делает.',
+    agentKeysIntroTouch:
+      'У телефона нет клавиатуры, поэтому я только показываю клавиши. На компьютере они работают так.',
+    agentKeysNavigate:
+      'Нажмите G, затем букву — и вы переходите в нужную часть приложения.',
+    agentKeysView:
+      'Ещё несколько для самого вида: навигация, список сочетаний, настройки и вторая панель.',
+    agentKeysRecap: {
+      one: 'Показано {{count}} сочетание',
+      few: 'Показано {{count}} сочетания',
+      many: 'Показано {{count}} сочетаний',
+      other: 'Показано {{count}} сочетания',
+    },
+    agentKeysDone:
+      'Вот и весь список. Скажите «Потренировать сочетания клавиш», и настанет ваша очередь.',
+    agentKeysDoneTouch:
+      'Для тренировки нужна клавиатура: попробуйте на компьютере.',
+    keysAgentKeysLabel: 'Сочетание клавиш',
+    keysThen: 'затем',
+    keysShowCommandMenu:
+      'Меню команд находит что угодно и запускает любую команду из одного места.',
+    keysShowSearch: 'Это открывает поиск по всему рабочему пространству.',
+    keysShowCreate:
+      'Это открывает меню создания нового: задачи, документа, письма.',
+    keysShowGoHome: 'И обратно на главную.',
+    keysShowGoTasks: 'Сразу в «Задачи».',
+    keysShowGoMail: 'Сразу в «Почту».',
+    keysShowGoCalendar: 'Сразу в «Календарь».',
+    keysShowGoChannels: 'Сразу в «Каналы».',
+    keysShowGoFiles: 'Сразу в «Файлы».',
+    keysShowToggleNavigation:
+      'Это скрывает навигацию, чтобы у содержимого было больше места.',
+    keysShowToggleNavigationBack: 'То же сочетание возвращает навигацию.',
+    keysShowShortcuts: 'Список всех сочетаний — на расстоянии одной клавиши.',
+    keysShowSettings: 'Это открывает настройки.',
+    keysShowNewPane:
+      'Это делит вид: рядом с первой панелью открывается вторая.',
+    keysShowClosePane: 'А это снова закрывает вторую панель.',
+    keysPromptCommandMenu: 'Открыть меню команд',
+    keysPromptSearch: 'Открыть поиск',
+    keysPromptCreate: 'Создать что-то новое',
+    keysPromptGoHome: 'Перейти на главную',
+    keysPromptGoTasks: 'Перейти в «Задачи»',
+    keysPromptGoMail: 'Перейти в «Почту»',
+    keysPromptGoCalendar: 'Перейти в «Календарь»',
+    keysPromptGoChannels: 'Перейти в «Каналы»',
+    keysPromptGoFiles: 'Перейти в «Файлы»',
+    keysPromptToggleNavigation: 'Скрыть навигацию',
+    keysPromptShortcuts: 'Показать список сочетаний',
+    keysPromptSettings: 'Открыть настройки',
+    keysPromptNewPane: 'Открыть вторую панель',
+    keysPromptClosePane: 'Закрыть вторую панель',
+    keysPracticeLabel: 'Тренировка клавиатуры',
+    keysPracticeYourTurn: 'Ваша очередь',
+    keysPracticeProgress: '{{done}}/{{total}}',
+    keysPracticeRight: 'Верно!',
+    keysPracticeWrong: 'Не совсем. Нажато:',
+    keysPracticeWaitingNext: 'И следующая клавиша …',
+    keysPracticeHintIs: 'Сочетание:',
+    keysPracticeHint: 'Подсказка',
+    keysPracticeSkip: 'Пропустить',
+    keysPracticeStop: 'Завершить',
+    keysPracticeSummaryTitle: 'Готово',
+    keysPracticeSummary:
+      'Верно: {{correct}} из {{total}}, с первой попытки: {{firstTry}}.',
+    keysPracticeSummarySkipped: {
+      one: 'Пропущено: {{count}}',
+      few: 'Пропущено: {{count}}',
+      many: 'Пропущено: {{count}}',
+      other: 'Пропущено: {{count}}',
+    },
+    keysPracticeSummaryRetry: 'Стоит попробовать ещё раз:',
+    keysPracticeAgain: 'Потренироваться снова',
+    keysPracticeClose: 'Закрыть',
+    keysPanelTitle: 'Сочетания клавиш',
+    keysPanelDescription:
+      'Посмотрите, как агент нажимает самые важные сочетания клавиш приложения, или попробуйте сами. Ничего не отслеживается и не отправляется; ваш прогресс остаётся в этом браузере.',
+    keysPanelShow: 'Показать сочетания',
+    keysPanelShowHint: 'Агент нажимает каждое и показывает результат.',
+    keysPanelShowTouchHint:
+      'Агент показывает клавиши и говорит, что они делают.',
+    keysPanelPractice: 'Потренировать сочетания',
+    keysPanelPracticeHint: 'Агент называет сочетание, вы его нажимаете.',
+    keysPanelPracticeTouchHint:
+      'Нужна клавиатура: откройте демо на компьютере.',
+    keysPanelKnown: {
+      one: 'Известно {{count}} из {{total}} сочетаний',
+      few: 'Известно {{count}} из {{total}} сочетаний',
+      many: 'Известно {{count}} из {{total}} сочетаний',
+      other: 'Известно {{count}} из {{total}} сочетаний',
+    },
+    keysPanelForget: 'Сбросить прогресс',
+    agentCommandShowShortcuts: 'Показать сочетания клавиш',
+    agentExampleShortcuts: 'Покажи сочетания клавиш',
+    agentReplyShortcuts: 'Нажимаю для вас самые важные сочетания клавиш.',
+    agentReplyShortcutsTouch:
+      'Показываю самые важные сочетания. У телефона нет клавиатуры, поэтому я только показываю клавиши.',
+    agentCommandPracticeShortcuts: 'Потренировать сочетания клавиш',
+    agentExamplePractice: 'Потренировать сочетания',
+    agentReplyPractice: 'Ваша очередь: я называю сочетание, вы его нажимаете.',
+    agentSayPractice:
+      'Нажмите сочетание, которое я назову. На панели есть подсказка и «Пропустить», если понадобятся.',
+    agentReplyPracticeTouch:
+      'Для тренировки нужна клавиатура. На телефоне я могу только показать сочетания.',
+    agentReplyPracticeEmpty:
+      'Сейчас на этой странице приложение не предлагает ни одного из этих сочетаний.',
+  },
+  demoAgentCommands: {
+    showAreaHints: 'покажи*|открой*|перейди*|иди|зайди*|покажите',
+    createTaskVerbs: 'создай*|добавь*|заведи*|новая|новую|сделай*',
+    createTaskNouns: 'задач*|туду|todo*',
+    titleCues: 'под названием|с названием|названием|название|называется',
+    switchLanguageTopic: 'язык*|языка',
+    switchBrandTopic: 'бренд*|брендинг*|оформлени* бренда',
+    startChapterTopic: 'экскурси*|главу|глава|главы|тур|автопилот*',
+    startChapterHints: 'начни*|запусти*|покажи*|старт*',
+    openDocumentVerbs: 'открой*|покажи*',
+    openDocumentNouns: 'документ*|файл*',
+    moveDealNouns: 'сделк*',
+    moveDealVerbs: 'передвинь*|перемести*|переведи*|поставь*|продвинь*|сдвинь*',
+    moveDealHints: 'этап*|воронк*',
+    searchVerbs: 'найди*|поищи*|ищи*|искать',
+    searchCues: 'найди|поищи|ищи|по запросу',
+    switchThemeTopic:
+      'тему|тема|темы|темой|цветов* схем*|режим*|оформлени*|тёмн*|светл*',
+    fintaroAddressee: 'fintaro|финтаро|стажер*|стажёр*',
+    fintaroIntroduce: 'кто ты|кто вы|представься|представьтесь|что ты такое',
+    fintaroTrain: 'обучи*|научи*|учить|обучать|обучени*',
+    fintaroReplay: 'повтори*|ещё раз|еще раз|снова',
+    fintaroOffer: 'предложени*|коммерческ*',
+    fintaroInbox: 'входящ*|разбери*|рассортируй*|наведи порядок|сортир*',
+    fintaroBooking: 'встреч*|забронируй*|бронир*|календар*',
+    replyMailVerbs: 'ответь*|ответить|ответ',
+    replyMailNouns: 'письм*|почт*|mail*|e mail*',
+    replyMailHints: 'от|клиент*',
+    textCues: 'текст*|что',
+    postChannelVerbs: 'напиши*|опубликуй*|отправь*|сообщени*|запости*',
+    postChannelNouns: 'канал*',
+    postChannelHints: 'в|на',
+    createEventVerbs:
+      'создай*|добавь*|запланируй*|назначь*|забронируй*|новое|новую',
+    createEventNouns: 'событи*|встреч*|мероприяти*',
+    createEventHints: 'календар*|пригласи*|гост*',
+    askAiVerbs: 'спроси*|попроси*|изложи*|резюмируй*|пусть',
+    askAiNouns: 'ии|ai|ассистент*|kira|протокол*',
+    askAiHints: 'документ*|кратк*|сводк*',
+    askAiCues: 'вопрос',
+    agentRequestNouns: 'агент*|ассистент* по продажам',
+    agentRequestVerbs: 'запрос*|поручи*|поручени*',
+    agentRequestHints: 'отправь*|начни*|запусти*',
+    agentRequestCues: 'запрос',
+    createRoutineVerbs: 'создай*|добавь*|настрой*|заведи*|новую|новая',
+    createRoutineNouns: 'рутин*|автоматизаци*',
+    createRoutineHints: 'шаблон*',
+    shareVerbs: 'поделись*|поделиться|открой доступ|дай доступ|расшарь*',
+    shareHints: 'документ*|канал*',
+    addRowVerbs: 'добавь*|создай*|вставь*|внеси*|новую|новая',
+    addRowNouns: 'строк*|запис*',
+    addRowHints: 'баз* данных|баз*|таблиц*',
+    addRowCues: 'с именем|под названием|имя',
+    notificationsTopic: 'уведомлени*|что нового|новост*',
+    notificationsHints: 'покажи*|непрочитанн*|пропущенн*',
+    shortcutsTopic: 'сочетани*|горяч* клавиш*|клавиш*|клавиатур*|шорткат*',
+    shortcutsHints: 'покажи*|объясни*',
+    practiceWish:
+      'потренир*|тренир*|упражн*|практик*|проверь меня|моя очередь|сам|сама|самостоятельно',
+  },
+  demoSettings: {
+    title: 'Настроить демо',
+    subtitle: 'Выберите, что показывает это демо.',
+    hiddenCount: {
+      one: 'Скрыта {{count}} часть',
+      few: 'Скрыто {{count}} части',
+      many: 'Скрыто {{count}} частей',
+      other: 'Скрыто {{count}} части',
+    },
+    nothingHidden: 'Показано всё, как в оригинальном приложении',
+    preset: 'Набор',
+    presetOwn: 'Свой выбор',
+    parts: 'Отдельные части',
+    search: 'Поиск частей',
+    searchEmpty: 'Нет частей по запросу «{{query}}».',
+    reset: 'Вернуть оригинал',
+    copyLink: 'Копировать ссылку',
+    copyLinkHint: 'Открывает демо с этим выбором, без управления демо',
+    linkCopied: 'Ссылка скопирована',
+    linkCopyFailed: 'Не удалось скопировать ссылку',
+    needsReload: 'Перезагружает страницу',
+    reloading: 'Перезагрузка для применения изменения…',
+    savePreset: 'Сохранить как набор',
+    renamePreset: 'Переименовать набор',
+    deletePreset: 'Удалить набор',
+    presetName: 'Название набора',
+    save: 'Сохранить',
+    cancel: 'Отмена',
+    groupStart: 'Стартовая страница',
+    groupNavigation: 'Навигация',
+    groupAi: 'ИИ',
+    groupIntegrations: 'Интеграции',
+    groupDemo: 'Демо-инструменты',
+    presetOriginal: 'Всё (оригинал)',
+    presetOriginalHint: 'Приложение как есть, ничего не скрыто.',
+    presetSales: 'Продажи',
+    presetSalesHint:
+      'CRM, почта, календарь и запись на встречи; без разделов для разработчиков.',
+    presetCommunication: 'Коммуникации',
+    presetCommunicationHint: 'Почта, чат и календарь.',
+    presetMinimal: 'Минимум',
+    presetMinimalHint:
+      'Всё приложение без коннекторов, обучающих материалов, онбординга и подсказок о смене тарифа.',
+    connectTools: 'Карточка «Подключить инструменты»',
+    connectToolsHint: 'Карточка на стартовой странице, ведущая к интеграциям.',
+    inviteTeam: 'Пригласить команду',
+    inviteTeamHint:
+      'Приглашение на карточке стартовой страницы и команда для отправки приглашений.',
+    tutorialVideos: 'Обучающие видео',
+    tutorialVideosHint: 'Пункт «Смотреть обучение» вверху каждого списка.',
+    viewTours: 'Обзоры функций',
+    viewToursHint:
+      '«Обзор этого представления» в меню справки и обзор каждого представления.',
+    setupPrompts: 'Подсказки по настройке',
+    setupPromptsHint:
+      'Карточки, предлагающие подключить календари или репозитории или предлагающие рутины.',
+    downloadApp: 'Скачать приложение',
+    downloadAppHint:
+      'Кнопка загрузки на боковой панели и страница «Загрузки» в настройках.',
+    billing: 'Оплата и смена тарифа',
+    billingHint: '«Оплата» и «Использование» в настройках и окно смены тарифа.',
+    mail: 'Почта',
+    mailHint: 'Входящие, написание писем и настройки почты.',
+    calendar: 'Календарь',
+    calendarHint: 'Календарь и его настройки.',
+    tasks: 'Задачи',
+    tasksHint: 'Задачи, проекты и учёт времени.',
+    drive: 'Диск',
+    driveHint: 'Документы, папки и создание новых файлов.',
+    databases: 'Базы данных',
+    databasesHint: 'Создание и открытие баз данных.',
+    channels: 'Чат и каналы',
+    channelsHint: 'Каналы и личные сообщения.',
+    crm: 'CRM',
+    crmHint: 'Клиенты, воронка продаж и настройки CRM.',
+    agents: 'Агенты',
+    agentsHint: 'Раздел агентов, создание агентов и их настройки.',
+    routines: 'Рутины',
+    routinesHint: 'Рутины, предложения рутин и их создание.',
+    notifications: 'Уведомления',
+    notificationsHint: 'Раздел уведомлений в навигации.',
+    scheduling: 'Запись на встречи',
+    schedulingHint: 'Ссылки для записи и их страницы.',
+    calls: 'Звонки',
+    callsHint: 'Раздел звонков и начало звонка.',
+    forYou: 'Для вас и приоритеты',
+    forYouHint: 'Страница «Для вас» и приоритеты на стартовой странице.',
+    contracts: 'Договоры',
+    contractsHint: 'Раздел договоров.',
+    passwords: 'Пароли',
+    passwordsHint: 'Хранилище паролей.',
+    reviews: 'Ревью кода',
+    reviewsHint: 'Ревью pull request для команд разработчиков.',
+    activity: 'Активность',
+    activityHint: 'Лента активности.',
+    external: 'Внешние чаты',
+    externalHint: 'Подключённые мессенджеры.',
+    favorites: 'Избранное',
+    favoritesHint: 'Избранное на боковой панели.',
+    recents: 'Недавние',
+    recentsHint: 'Недавно использованные элементы на боковой панели.',
+    homeComposer: 'Ассистент на стартовой странице',
+    homeComposerHint: 'Поле ИИ-ассистента на стартовой странице.',
+    modelPicker: 'Выбор модели и агента',
+    modelPickerHint: 'Выбор ИИ-модели и агента в поле ассистента.',
+    voiceInput: 'Голосовой ввод',
+    voiceInputHint: 'Микрофон в поле ассистента.',
+    aiEntries: 'Кнопки ИИ',
+    aiEntriesHint: 'Кнопки «Chat», которые спрашивают ассистента об элементе.',
+    integrationsSettings: 'Интеграции в настройках',
+    integrationsSettingsHint:
+      'Коннекторы и подключённые приложения в настройках.',
+    importCards: 'Карточки импорта',
+    importCardsHint:
+      'Карточки с предложением импорта из других инструментов и текущие импорты.',
+    demoAgent: 'Live-агент',
+    demoAgentHint:
+      'ИИ-агент, который показывает приложение, и его инструменты для других ИИ-агентов.',
+    demoStudio: 'Branding Studio',
+    demoStudioHint: 'Branding Studio и входы в неё.',
+    demoBookingSimulator: 'Симулятор страницы записи',
+    demoBookingSimulatorHint: 'Симулятор страниц записи.',
+    demoWebmcp: 'WebMCP',
+    demoWebmcpHint:
+      'Рабочее пространство как инструменты для ИИ-агентов в браузере.',
+    demoStartDialog: 'Стартовое окно',
+    demoStartDialogHint: 'Приветствие, которое спрашивает, как начать демо.',
+  },
+  drive: {
+    myDrive: 'Мой диск',
+    sharedWithMe: 'Доступные мне',
   },
   emailThread: {
     reply: 'Ответить',
@@ -2809,6 +4426,10 @@ export default {
     icon_heart: 'Сердце',
     'icon_asterisk-simple': 'Звёздочка',
   },
+  home: {
+    setupAction: 'Подключить инструменты',
+    setupSecondaryAction: 'Пригласить команду',
+  },
   importJobs: {
     trayLabel: 'Импорт',
     summary: {
@@ -3590,6 +5211,10 @@ export default {
     duplicateFailed: 'Не удалось дублировать рутину',
     keepFailed: 'Не удалось сохранить рутину',
   },
+  routinesList: {
+    create: 'Создать рутину',
+    listLabel: 'Рутины',
+  },
   routineSuggestions: {
     surfaceEmail: 'Почта',
     surfaceCalendar: 'Календарь',
@@ -3756,6 +5381,43 @@ export default {
     requested: 'Запрошен',
     cancelRequest: 'Отменить запрос',
     requestDenied: 'Запрос отклонён',
+  },
+  settingsAppearance: {
+    title: 'Оформление',
+    colorTheme: 'Цветовая тема',
+    colorThemeBody: 'Выберите, как Macro выглядит на вашем экране.',
+    appearanceMode: 'Режим оформления',
+    modeSystem: 'Системная',
+    modeLight: 'Светлая',
+    modeDark: 'Тёмная',
+    systemHint: 'Переключает светлую и тёмную тему вместе с устройством.',
+    alwaysLight: 'Всегда использовать светлую тему.',
+    alwaysDark: 'Всегда использовать тёмную тему.',
+    lightTheme: 'Светлая тема',
+    lightThemeBody: 'Цвета и стиль светлого режима.',
+    darkTheme: 'Тёмная тема',
+    darkThemeBody: 'Цвета и стиль тёмного режима.',
+    interface: 'Интерфейс',
+    monochromeIcons: 'Монохромные значки',
+    monochromeIconsBody: 'Использовать одноцветные значки во всём приложении.',
+    showTooltips: 'Показывать подсказки',
+    showTooltipsBody:
+      'Показывать подсказки при наведении на кнопки и элементы управления.',
+    copyTheme: 'Копировать тему',
+    copyNamed: 'Копировать {{name}}',
+    editTheme: 'Изменить тему',
+    editNamed: 'Изменить {{name}}',
+    deleteNamed: 'Удалить {{name}}',
+    themeSaved: 'Тема сохранена',
+    unsavedTheme: 'Несохранённая тема',
+    theme: 'Тема',
+    filterThemes: 'Фильтр тем…',
+    groupDefault: 'По умолчанию',
+    groupCustom: 'Свои',
+    groupOther: 'Другие темы',
+    noThemesMatch: 'Нет тем по запросу «{{filter}}»',
+    newTheme: 'Новая тема',
+    importFromClipboard: 'Импорт из буфера обмена',
   },
   settingsBilling: {
     priceBreakdown: 'Расчёт стоимости',
@@ -4079,6 +5741,9 @@ export default {
     'project-tasks': 'Задачи',
     projectFallbackName: 'Проект',
   },
+  tasksView: {
+    newTask: 'Новая задача',
+  },
   teamAgents: {
     inviteTitle: 'Пригласить агента',
     agent: 'Агент',
@@ -4171,6 +5836,25 @@ export default {
       '{{name}} выйдет из Claude и будет работать на кредитах Macro вашей команды.',
     useCreditsFailed:
       'Не удалось перевести {{name}} на кредиты Macro. Повторите попытку.',
+  },
+  teamMembers: {
+    owner: 'Владелец',
+    admin: 'Администратор',
+    member: 'Участник',
+    you: '(вы)',
+    planAtRenewal: '{{plan}} при продлении',
+    settingsFor: 'Настройки: {{name}}',
+    plan: 'Тариф',
+    usagePremium: 'Стандартное использование ИИ',
+    usageBusiness: '3× использование ИИ',
+    usageMax: '10× использование ИИ',
+    keepPlan: 'Оставить {{plan}}',
+    role: 'Роль',
+    roleLockedOwner: 'Роль владельца команды изменить нельзя',
+    roleLockedNotOwner: 'Только владелец команды может менять роли',
+    remove: 'Удалить из команды',
+    removeLockedOwner: 'Владельца команды удалить нельзя',
+    removeLockedSelf: 'Нельзя удалить самого себя',
   },
   tutorials: {
     watchTutorial: 'Смотреть обучающее видео',
@@ -4434,5 +6118,6 @@ export default {
     savedViewWithStatus: '{{name}}, {{status}}',
     moveUp: 'Переместить вверх',
     moveDown: 'Переместить вниз',
+    newTask: 'Новая задача',
   },
 } satisfies PartialDictionary;
