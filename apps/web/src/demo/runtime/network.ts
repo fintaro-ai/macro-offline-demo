@@ -1,4 +1,5 @@
 import { isModelProviderUrl } from '../agent/backend/provider-host';
+import { isFontCatalogUrl } from '../studio/fonts/catalog';
 import { trackDemoWork } from './activity';
 import { demoWindowUrl, strayAppUrl, toDemoAppUrl } from './app-url';
 import { classifyUrl } from './classify';
@@ -135,6 +136,27 @@ export function fetchModelProvider(
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
     cache: 'no-store',
+  });
+}
+
+/**
+ * The Branding Studio's optional font catalog (`studio/fonts/catalog.ts`):
+ * the Fontsource family list and latin woff2 files on jsDelivr, fetched only
+ * after a presenter turns the catalog on. Anything but those exact addresses
+ * is refused before a request starts; no cookies or referrer go with it.
+ */
+export function fetchFontCatalog(
+  url: string,
+  signal?: AbortSignal
+): Promise<Response> {
+  if (!isFontCatalogUrl(url)) {
+    return Promise.reject(new Error('[demo] not a font catalog address'));
+  }
+  return NATIVE_FETCH(url, {
+    signal,
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    mode: 'cors',
   });
 }
 

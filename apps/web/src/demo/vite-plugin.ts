@@ -15,6 +15,14 @@ const LOCAL = "'self' file: data: blob:";
  */
 const MODEL_PROVIDER = 'https://api.anthropic.com';
 
+/**
+ * The Branding Studio's optional font catalog (`studio/fonts/catalog.ts`):
+ * the family list and the font files, fetched only after a presenter turns
+ * the catalog on behind `?demo-tools`. Without that the page sends nothing
+ * there; `runtime/network.ts` allows only the exact catalog addresses.
+ */
+const FONT_CATALOG = 'https://api.fontsource.org https://cdn.jsdelivr.net';
+
 export const DEMO_CONTENT_SECURITY_POLICY = [
   `default-src ${LOCAL}`,
   // The boot-shell script in index.html is inline; WebAssembly needs its own grant.
@@ -23,7 +31,7 @@ export const DEMO_CONTENT_SECURITY_POLICY = [
   `img-src ${LOCAL}`,
   `font-src ${LOCAL}`,
   `media-src ${LOCAL}`,
-  `connect-src ${LOCAL} ${MODEL_PROVIDER}`,
+  `connect-src ${LOCAL} ${MODEL_PROVIDER} ${FONT_CATALOG}`,
   `worker-src ${LOCAL}`,
   `frame-src ${LOCAL} about:`,
   "object-src 'none'",

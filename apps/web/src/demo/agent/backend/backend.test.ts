@@ -162,7 +162,7 @@ describe('the provider host', () => {
     }
   });
 
-  it('is the one remote origin the page policy lets the page connect to', () => {
+  it('is the one remote API origin the page policy lets the page connect to', () => {
     const connect = DEMO_CONTENT_SECURITY_POLICY.split('; ').find((part) =>
       part.startsWith('connect-src ')
     );
@@ -170,7 +170,12 @@ describe('the provider host', () => {
       ?.split(' ')
       .slice(1)
       .filter((source) => source.startsWith('https:') || source.includes('.'));
-    expect(remote).toEqual([ANTHROPIC_API_ORIGIN]);
+    // Besides the provider, only the studio's opt-in font catalog.
+    expect(remote).toEqual([
+      ANTHROPIC_API_ORIGIN,
+      'https://api.fontsource.org',
+      'https://cdn.jsdelivr.net',
+    ]);
     expect(DEMO_CONTENT_SECURITY_POLICY).not.toMatch(/default-src[^;]*https:/);
   });
 });
