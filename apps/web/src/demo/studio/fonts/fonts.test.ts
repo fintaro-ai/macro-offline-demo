@@ -2,28 +2,69 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { bundledFontFaceCss } from './font-faces';
-import { BUNDLED_FONTS, findBundledFont, getBundledFont } from './index';
+import {
+  ALL_BUNDLED_FONTS,
+  BUNDLED_FONTS,
+  findBundledFont,
+  getBundledFont,
+} from './index';
+import { LIBRARY_FONTS } from './library';
+import { LIBRARY_FAMILIES } from './library-list';
+import type { BundledFont } from './types';
 
 const FONTS_DIR = resolve(__dirname);
 
+function dirOf(font: BundledFont): string {
+  return font.tier === 'library'
+    ? resolve(FONTS_DIR, 'library', font.id)
+    : resolve(FONTS_DIR, font.id);
+}
+
 describe('bundled fonts', () => {
   it('ships every listed woff2 and licence', () => {
-    for (const font of BUNDLED_FONTS) {
-      expect(
-        existsSync(resolve(FONTS_DIR, font.id, font.license.file)),
-        font.id
-      ).toBe(true);
+    for (const font of ALL_BUNDLED_FONTS) {
+      expect(existsSync(resolve(dirOf(font), font.license.file)), font.id).toBe(
+        true
+      );
       for (const file of font.files) {
-        const bytes = readFileSync(resolve(FONTS_DIR, font.id, file.file));
+        const bytes = readFileSync(resolve(dirOf(font), file.file));
         expect(bytes.subarray(0, 4).toString('latin1'), file.file).toBe('wOF2');
       }
     }
+  });
+
+  it('ships a large open-source library in every category, latin at least', () => {
+    expect(LIBRARY_FONTS.length).toBeGreaterThanOrEqual(150);
+    for (const category of Object.keys(LIBRARY_FAMILIES)) {
+      expect(
+        LIBRARY_FONTS.filter((font) => font.category === category).length,
+        category
+      ).toBeGreaterThan(10);
+    }
+    const ids = new Set(BUNDLED_FONTS.map((font) => font.id));
+    for (const font of LIBRARY_FONTS) {
+      expect(ids.has(font.id), font.id).toBe(false);
+      ids.add(font.id);
+      expect(['OFL-1.1', 'Apache-2.0']).toContain(font.license.spdx);
+      expect(font.source, font.id).toMatch(/^@fontsource(-variable)?\/.+@\d/);
+      expect(
+        font.files.some((file) => file.subset === 'latin'),
+        font.id
+      ).toBe(true);
+    }
+  });
+
+  it('finds library families by id and name', () => {
+    expect(getBundledFont('eb-garamond')?.tier).toBe('library');
+    expect(findBundledFont('EB Garamond')?.id).toBe('eb-garamond');
+    expect(findBundledFont('Inter')?.tier).toBeUndefined();
   });
 
   it('covers latin and latin-ext for every family it ships files for', () => {
     for (const font of BUNDLED_FONTS.filter(
       (entry) => entry.provider === 'studio'
     )) {
+      // Library families ship latin only unless built with --latin-ext.
       const subsets = new Set(font.files.map((file) => file.subset));
       expect([...subsets].sort(), font.id).toEqual(['latin', 'latin-ext']);
     }

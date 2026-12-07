@@ -9,7 +9,13 @@ export type BundledFontFile = {
   unicodeRange: string;
 };
 
-export type BundledFontCategory = 'sans-serif' | 'serif' | 'monospace';
+export type BundledFontCategory =
+  | 'sans-serif'
+  | 'serif'
+  | 'slab'
+  | 'monospace'
+  | 'display'
+  | 'handwriting';
 
 export type BundledFontRole = 'heading' | 'body' | 'mono';
 
@@ -23,6 +29,14 @@ export type BundledFontRole = 'heading' | 'body' | 'mono';
 export type BundledFont = {
   /** Directory slug; also the id a kit's `FontRef.fileIds` names. */
   id: string;
+  /**
+   * `core` (default): the faces in `fonts/<id>/` the importer and pickers
+   * offer. `library`: the font library in `fonts/library/<id>/`
+   * (`library-list.ts`), offered by the font browser.
+   */
+  tier?: 'core' | 'library';
+  /** Library families: the npm package and version the files come from. */
+  source?: string;
   /** Display name, e.g. `Plus Jakarta Sans`. */
   family: string;
   /** The CSS family name to put in `font-family` (and `FontRef.family`). */
@@ -48,6 +62,8 @@ export type BundledFont = {
     file: 'OFL.txt' | 'LICENSE.txt';
     copyright: string;
   };
+  /** Library families: compressed bytes of the latin files, for the browser. */
+  bytes?: number;
   /** Other names sites use for this family (`Source Sans Pro`, `Inter var`). */
   aliases: readonly string[];
 };

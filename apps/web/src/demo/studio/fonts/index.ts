@@ -1,12 +1,19 @@
 import type { FontRef } from '../engine/types';
+import { LIBRARY_FONTS } from './library';
 import { BUNDLED_FONTS_BY_ID } from './registry-data';
 import type { BundledFont, BundledFontCategory } from './types';
 
 export type BundledFontId = keyof typeof BUNDLED_FONTS_BY_ID;
 
-/** Every family the studio can apply offline, sorted by name. */
+/** The core families (importer lookalikes, logo and Create brand pickers), sorted by name. */
 export const BUNDLED_FONTS: readonly BundledFont[] =
   Object.values(BUNDLED_FONTS_BY_ID);
+
+/** Every family the studio can apply offline: the core faces and the font library. */
+export const ALL_BUNDLED_FONTS: readonly BundledFont[] = [
+  ...BUNDLED_FONTS,
+  ...LIBRARY_FONTS,
+];
 
 /**
  * The app's own fallback stacks (`--font-sans`, `--font-serif`, `--font-mono`
@@ -17,11 +24,16 @@ export const FONT_FALLBACKS: Readonly<Record<BundledFontCategory, string>> = {
   'sans-serif':
     '-apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',
   serif: 'ui-serif, Georgia, Cambria, "Times New Roman", Times, serif',
+  slab: 'ui-serif, Rockwell, "Roboto Slab", Georgia, serif',
   monospace:
     'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
+  display:
+    '-apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif',
+  handwriting:
+    '"Segoe Print", "Bradley Hand", -apple-system, BlinkMacSystemFont, Roboto, cursive',
 };
 
-const FONTS_BY_ID = new Map(BUNDLED_FONTS.map((font) => [font.id, font]));
+const FONTS_BY_ID = new Map(ALL_BUNDLED_FONTS.map((font) => [font.id, font]));
 
 /**
  * Lower-case letters and digits only, so `Plus Jakarta Sans`, `PlusJakartaSans`
@@ -41,7 +53,8 @@ export function normalizeFontName(name: string): string {
 }
 
 const FONTS_BY_NAME = new Map<string, BundledFont>();
-for (const font of BUNDLED_FONTS) {
+// Library first, so a core face keeps a name both answer to.
+for (const font of [...LIBRARY_FONTS, ...BUNDLED_FONTS]) {
   for (const name of [font.family, font.cssFamily, font.id, ...font.aliases]) {
     FONTS_BY_NAME.set(normalizeFontName(name), font);
   }
