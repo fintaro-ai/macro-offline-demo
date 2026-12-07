@@ -58,9 +58,9 @@ const RecentsSection = lazyNamed(
   () => import('./recents-section'),
   'RecentsSection'
 );
-// Demo builds only: a Branding Studio kit's wordmark beside the collapse
-// button; nothing while the app is Original Macro.
-const DemoSidebarBrand = /* @__PURE__ */ lazy(
+// Demo builds only: the header row in a Branding Studio kit (the kit's
+// wordmark); the original header while the app is Original Macro.
+const DemoSidebarHeader = /* @__PURE__ */ lazy(
   () => import('@app/demo/studio/sidebar-brand')
 );
 
@@ -256,6 +256,23 @@ function MoreRow(props: {
   );
 }
 
+/** The sidebar's header row: the collapse button. */
+function OriginalHeader(props: { onCollapse: () => void }) {
+  return (
+    <div class="flex h-10 shrink-0 items-center px-(--sidebar-gutter) pt-1">
+      <Button
+        variant="ghost"
+        size="icon-md"
+        aria-label={t('nav.collapseSidebar')}
+        tooltip={{ content: t('nav.collapseSidebar') }}
+        onClick={() => props.onCollapse()}
+      >
+        <SidebarIcon class="size-4" />
+      </Button>
+    </div>
+  );
+}
+
 /**
  * The desktop app sidebar behind `enable-single-sidebar`, in place of the icon
  * rail: New and Search, the pinned apps, More… (everything else, and pinning),
@@ -285,22 +302,15 @@ export function SingleSidebar(props: { onCollapse: () => void }) {
       data-ui="single-sidebar"
       class="relative flex h-full w-64 shrink-0 flex-col bg-page"
     >
-      <div class="flex h-10 shrink-0 items-center px-(--sidebar-gutter) pt-1">
-        <Button
-          variant="ghost"
-          size="icon-md"
-          aria-label={t('nav.collapseSidebar')}
-          tooltip={{ content: t('nav.collapseSidebar') }}
-          onClick={() => props.onCollapse()}
-        >
-          <SidebarIcon class="size-4" />
-        </Button>
-        {DEMO_MODE && (
-          <Suspense>
-            <DemoSidebarBrand />
-          </Suspense>
-        )}
-      </div>
+      {DEMO_MODE ? (
+        <Suspense fallback={<OriginalHeader onCollapse={props.onCollapse} />}>
+          <DemoSidebarHeader onCollapse={props.onCollapse}>
+            <OriginalHeader onCollapse={props.onCollapse} />
+          </DemoSidebarHeader>
+        </Suspense>
+      ) : (
+        <OriginalHeader onCollapse={props.onCollapse} />
+      )}
 
       <ViewSidebar.Nav class="px-(--sidebar-gutter) pt-1">
         <NewSidebarRow />

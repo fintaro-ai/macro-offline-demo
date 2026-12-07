@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import { useCalendarPreferences } from '@app/features/calendar/utils/preferences';
 import { useHasActiveChannelsCall } from '@app/features/channels-view/use-has-active-call';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
@@ -11,6 +12,7 @@ import {
   appNavigationAttribute,
   hotkeyScopeNeutralAttribute,
 } from '@core/dom-selectors';
+import { lazy } from '@core/util/lazy';
 import { lazyNamed } from '@core/util/lazyNamed';
 import SidebarIcon from '@icon/system/regular/sidebar-simple.svg';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
@@ -53,6 +55,11 @@ import { ReturnToCallButton } from './return-to-call-button';
 import { SearchRailButton } from './search-bar-button';
 import { useNavItemGates } from './use-nav-item-gates';
 
+// Demo builds only: a Branding Studio kit's mark on the expand button, with
+// the icon back on hover; only the icon while the app is Original Macro.
+const DemoRailBrandGlyph = /* @__PURE__ */ lazy(
+  () => import('@app/demo/studio/rail-brand')
+);
 const RunningTimerRail = lazyNamed(
   () => import('../../../features/time-tracking/running-timer-indicator'),
   'RunningTimerRail'
@@ -311,7 +318,17 @@ export const SidebarRail = (props: {
               }}
               onClick={() => expand()()}
             >
-              <SidebarIcon class="size-(--rail-icon-size)" />
+              {DEMO_MODE ? (
+                <Suspense
+                  fallback={<SidebarIcon class="size-(--rail-icon-size)" />}
+                >
+                  <DemoRailBrandGlyph>
+                    <SidebarIcon class="size-(--rail-icon-size)" />
+                  </DemoRailBrandGlyph>
+                </Suspense>
+              ) : (
+                <SidebarIcon class="size-(--rail-icon-size)" />
+              )}
             </Button>
           )}
         </Show>

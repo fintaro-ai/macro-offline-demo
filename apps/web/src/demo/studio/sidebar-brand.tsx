@@ -1,20 +1,31 @@
-// The applied kit's wordmark beside the single sidebar's collapse button
-// (`components/app/sidebar-next/single-sidebar.tsx`). Renders nothing while
-// the app is Original Macro, so the plain demo's sidebar stays Macro's.
+// The single sidebar's header row (`components/app/sidebar-next/single-sidebar.tsx`)
+// in a Branding Studio kit. Under Original Macro it renders the app's own
+// header (`children`), so the plain demo's sidebar stays Macro's. With a kit
+// applied, the logo variant (`engine/logo-request.ts`) picks the treatment:
+// `workspace` (default) a 56px workspace header, the wordmark at the nav icon
+// column and on the pane titles' line, the collapse button shown on hover or
+// focus; `classic` the wordmark beside the collapse button.
+
+import { t } from '@app/lib/i18n';
 import { navigateToSidebarView } from '@components/app/app-sidebar/sidebar';
 import { useSplitLayout } from '@components/app/split-layout/layout';
+import SidebarIcon from '@icon/system/regular/sidebar-simple.svg';
 import { Button } from '@ui';
-import { Show } from 'solid-js';
+import { type JSX, Match, Switch } from 'solid-js';
 import { BrandWordmark } from './engine/brand-mark';
-import { appliedIdentity } from './engine/identity';
+import { type AppliedIdentity, appliedIdentity } from './engine/identity';
+import { demoLogoVariant } from './engine/logo-variant';
 
-/**
- * The kit's wordmark file (its inverted file in dark mode), else its name in
- * the heading font; a click opens Home, as a product logo does.
- */
-export default function SidebarBrand() {
+type HeaderProps = {
+  onCollapse: () => void;
+  /** The app's own header, shown while no kit is applied. */
+  children: JSX.Element;
+};
+
+/** A click on the logo opens Home, as a product logo does. */
+function useOpenHome(): (event: MouseEvent) => void {
   const layout = useSplitLayout();
-  const openHome = (event: MouseEvent) => {
+  return (event) => {
     if (event.button !== 0) return;
     event.preventDefault();
     navigateToSidebarView({
@@ -24,24 +35,110 @@ export default function SidebarBrand() {
       referredFrom: 'sidebar',
     });
   };
+}
+
+/** The kit's wordmark file (its inverted file in dark mode), else its name in the heading font. */
+function BrandButton(props: {
+  brand: AppliedIdentity;
+  class: string;
+  markClass: string;
+}) {
+  const openHome = useOpenHome();
   return (
-    <Show when={appliedIdentity()}>
-      {(brand) => (
-        <Button
-          variant="ghost"
-          size="md"
-          aria-label={brand().appName}
-          tooltip={{ content: brand().appName }}
-          data-brand-keep
-          data-ui="sidebar-brand"
-          class="ml-1 min-w-0"
-          onClick={openHome}
-        >
-          <span aria-hidden="true" class="flex min-w-0 items-center text-ink">
-            <BrandWordmark class="h-5 w-auto max-w-36 shrink-0 text-base leading-none" />
-          </span>
-        </Button>
-      )}
-    </Show>
+    <Button
+      variant="ghost"
+      size="md"
+      aria-label={props.brand.appName}
+      tooltip={{ content: props.brand.appName }}
+      data-brand-keep
+      data-ui="sidebar-brand"
+      class={props.class}
+      onClick={openHome}
+    >
+      <span aria-hidden="true" class="flex min-w-0 items-center text-ink">
+        <BrandWordmark class={props.markClass} />
+      </span>
+    </Button>
+  );
+}
+
+function CollapseButton(props: { onCollapse: () => void; class?: string }) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon-md"
+      aria-label={t('nav.collapseSidebar')}
+      tooltip={{ content: t('nav.collapseSidebar') }}
+      class={props.class}
+      onClick={() => props.onCollapse()}
+    >
+      <SidebarIcon class="size-4" />
+    </Button>
+  );
+}
+
+/** `workspace`: the wordmark leads the sidebar, level with the pane titles. */
+function WorkspaceHeader(props: {
+  brand: AppliedIdentity;
+  onCollapse: () => void;
+}) {
+  return (
+    <div
+      data-ui="sidebar-brand-header"
+      data-logo-variant="workspace"
+      class="flex h-14 shrink-0 items-center px-(--sidebar-gutter) pt-1.5"
+    >
+      <BrandButton
+        brand={props.brand}
+        class="ml-px min-w-0"
+        markClass="h-[22px] w-auto max-w-[140px] shrink-0 text-lg leading-none"
+      />
+      {/* Hidden until the sidebar is hovered or the button has keyboard
+          focus; touch screens, which cannot hover, always show it. */}
+      <CollapseButton
+        onCollapse={props.onCollapse}
+        class="ml-auto opacity-0 transition-opacity focus-visible:opacity-100 touch:opacity-100 [[data-ui=single-sidebar]:hover_&]:opacity-100"
+      />
+    </div>
+  );
+}
+
+/** `classic`: Macro's header row with the wordmark beside the collapse button. */
+function ClassicHeader(props: {
+  brand: AppliedIdentity;
+  onCollapse: () => void;
+}) {
+  return (
+    <div
+      data-ui="sidebar-brand-header"
+      data-logo-variant="classic"
+      class="flex h-10 shrink-0 items-center px-(--sidebar-gutter) pt-1"
+    >
+      <CollapseButton onCollapse={props.onCollapse} />
+      <BrandButton
+        brand={props.brand}
+        class="ml-1 min-w-0"
+        markClass="h-5 w-auto max-w-36 shrink-0 text-base leading-none"
+      />
+    </div>
+  );
+}
+
+export default function SidebarBrandHeader(props: HeaderProps) {
+  return (
+    <Switch fallback={props.children}>
+      <Match when={appliedIdentity()}>
+        {(brand) => (
+          <Switch>
+            <Match when={demoLogoVariant() === 'classic'}>
+              <ClassicHeader brand={brand()} onCollapse={props.onCollapse} />
+            </Match>
+            <Match when={demoLogoVariant() === 'workspace'}>
+              <WorkspaceHeader brand={brand()} onCollapse={props.onCollapse} />
+            </Match>
+          </Switch>
+        )}
+      </Match>
+    </Switch>
   );
 }
