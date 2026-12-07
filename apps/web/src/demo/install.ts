@@ -36,6 +36,11 @@ import {
 import { memoryPersistence } from './store/persistence';
 import { DemoStore } from './store/store';
 import { bootBrand } from './studio/engine/boot';
+import {
+  applyBrandedLanguageDefault,
+  applyBrandedThemeDefault,
+  bootOpensBranded,
+} from './studio/engine/brand-defaults';
 import { applyBrandBootParam } from './studio/engine/brand-request';
 import { emulateFrameDevice } from './studio/frame';
 import { DEMO_TOOLS } from './tools';
@@ -117,6 +122,10 @@ function install(): void {
     // What this page shows (settings/): read while `?demo-reset` is still in
     // the URL, stored after the wipe, so a reset link can carry a preset.
     bootChoice();
+    // A branded demo opens in German unless the visitor chose a language
+    // (studio/engine/brand-defaults.ts); read before the brand parameter goes.
+    const branded = bootOpensBranded();
+    applyBrandedLanguageDefault(branded);
     applyBootParams();
     applyPendingWipe();
     applySettingsBootParams();
@@ -124,6 +133,8 @@ function install(): void {
     // after the wipe so a reset link can carry them too.
     applyBrandBootParam();
     applyTourBootParam();
+    // ... and in light unless the visitor chose a mode.
+    applyBrandedThemeDefault(branded);
   }
 
   const meta = readDemoMeta();

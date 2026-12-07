@@ -85,6 +85,7 @@ The separate Alpenblick form remains transient and resets on reload.
 | `?demo-start=onboarding` | Clean app, signed in as the new hire Clara Neumann (`tutorialComplete: false`): the real onboarding runs. |
 | `?demo-start=signed-out` | Clean app, signed out: the real welcome and login pages. Any six-digit code signs in (`000000` shows the wrong-code error); Google/Microsoft sign in Lena, sign-up starts Clara's onboarding. |
 | `?demo-locale=de\|en` | Loads that locale's world and interface language. |
+| `?demo-brand=<kit>` | Opens the demo in that Branding Studio kit (`kira`, `fintaro-workspace`, `macro` for Original Macro; `studio/engine/brand-request.ts`). A branded demo (this link, or a kit picked in the studio) opens in German and in light mode unless the visitor chose a language or a mode (`studio/engine/brand-defaults.ts`): a branded boot without `?demo-locale`, for a visitor without a chosen language outside the German world, boots as if the link carried `?demo-locale=de`; with no stored theme mode it stores `light`, and gives the system's mode back once the app is Original Macro again and the mode is still that `light`. Original Macro keeps macro main's defaults. |
 | `?demo-fast` | No simulated latency or scripted delays (stays in the URL). Tests use it. |
 | `?demo-frame=phone\|tablet` | Only inside an iframe: the app answers pointer and hover media queries as a touch device, so it takes the phone or tablet layout (the Branding Studio's device frames, `studio/frame.ts`; stays in the URL). |
 | `?demo-shell` | With `?demo-tools`, shows the demo shell under automation (`navigator.webdriver`), where it is hidden so other suites see the plain app. Never shows it without `?demo-tools` (stays in the URL). |
@@ -486,6 +487,7 @@ everything else.
 | `macro-demo:settings` | What the demo shows: `{ v: 1, hidden, preset?, origin, kit? }` (`settings/choice.ts`). Kept by starts and locale switches, cleared by `?demo-reset` and „Demo-Daten zurücksetzen“. |
 | `macro-demo:settings-sets` | The presenter's saved sets `{ id, name, hidden }[]`; kept by resets. |
 | `macro-demo:keyboard-practice` | The keyboard practice's progress `{ v: 1, known: string[] }`: the lessons pressed right at the first press (`agent/keys/practice.ts`). Only in this browser; nothing else of the practice is stored or sent. |
+| `macro-demo:brand-light-default` | Set while the stored theme mode `light` was the branded demo's choice, not the visitor's (`studio/engine/brand-defaults.ts`). |
 | `sessionStorage['macro-demo:settings-reopen']` | Set before a reload a switch asked for, so the demo controls open again. |
 
 ## `window.__MACRO_DEMO__` (API version 1)

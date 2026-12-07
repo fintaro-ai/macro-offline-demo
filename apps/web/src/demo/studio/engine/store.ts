@@ -21,6 +21,7 @@ import {
   unregisterKitThemes,
 } from './apply';
 import { takeBrandRequest } from './brand-request';
+import { followPickedKitAppearance } from './kit-appearance';
 import { ORIGINAL_KIT_ID, originalMacroKit } from './original';
 import {
   BOOT_SNAPSHOT_KEY,
@@ -242,6 +243,16 @@ export function BrandStudioProvider(props: {
     scheduleSave();
   };
 
+  // Someone picked a kit (not a link or another tab applying one): a branded
+  // kit opens light unless a mode was chosen (`brand-defaults.ts`).
+  const pick = (id: string) => {
+    activate(id);
+    const picked = kit(id);
+    if (picked && state.activeKitId === picked.id) {
+      followPickedKitAppearance(picked);
+    }
+  };
+
   const update = (id: string, change: (current: BrandKit) => BrandKit) => {
     const current = kit(id);
     if (!current) return;
@@ -314,7 +325,7 @@ export function BrandStudioProvider(props: {
     activeKit,
     isPreset,
     isEdited: (id) => isPreset(id) && id in state.custom,
-    activate,
+    activate: pick,
     update,
     create,
     add,
@@ -331,7 +342,7 @@ export function BrandStudioProvider(props: {
       if (parsed.isErr()) return err(parsed.error);
       const added = parsed.value.map(add);
       const first = added[0];
-      if (options.activate && first) activate(first.id);
+      if (options.activate && first) pick(first.id);
       return ok(added);
     },
     exportJson: (id) => {
@@ -339,7 +350,7 @@ export function BrandStudioProvider(props: {
       return target ? JSON.stringify(unwrap(target), null, 2) : undefined;
     },
     restoreOriginal: () =>
-      activate(presets().find(isOriginalKit)?.id ?? ORIGINAL_KIT_ID),
+      pick(presets().find(isOriginalKit)?.id ?? ORIGINAL_KIT_ID),
     fonts,
     addFont: async (file, options = {}) => {
       if (file.size > MAX_FONT_BYTES) {
