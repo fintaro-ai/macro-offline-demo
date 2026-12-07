@@ -219,7 +219,10 @@ its route).
   hosts in `defineExternalRoutes`, keep navigation in the page with
   `demoAppUrl`/`toDemoAppUrl`, give workers blob URLs (`demoFileObjectUrl`).
 - No cloud speech or AI (no Chrome Web Speech API); local WASM/WebGPU only, and
-  say the GPU path is untested in headless runs.
+  say the GPU path is untested in headless runs. The one exception is the live
+  agent's opt-in model backends (`agent/backend/`): Chrome's on-device Prompt API,
+  or Claude with a presenter's key through `fetchModelProvider` only; never add
+  another remote host to the CSP.
 - Same-origin app iframes share history with the parent: load frames once, pass
   changes by postMessage, use history.replace inside the frame.
 - When upstream PRs come in: `git cherry-pick -x` their non-merge commits in order

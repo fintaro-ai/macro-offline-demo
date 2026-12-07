@@ -2,6 +2,7 @@
 
 Die echte Weboberfläche von Macro (Upstream `macro-inc/macro`, Stand 28.11.2026), eins zu eins, ohne Backend und
 ohne Cloud. Ein Demo-Backend im Browser beantwortet jede Anfrage mit fiktiven Daten aus dem deutschsprachigen Raum.
+Einzige Ausnahme: Gibt eine vortragende Person dem Live-Agenten einen Claude-API-Schlüssel, gehen seine Anfragen an `api.anthropic.com`; der Schlüssel bleibt nur in diesem Browser.
 Quellstand und weitere Entwicklung liegen auf [`main`](https://github.com/fintaro-ai/macro-offline-demo/tree/main). Die [Offline-Downloads](https://github.com/fintaro-ai/macro-offline-demo/releases) sind nach gebauter Revision gekennzeichnet.
 Die Demo lässt sich auch als statische Website veröffentlichen, etwa auf GitHub Pages: [HOSTING.md](HOSTING.md).
 
@@ -204,6 +205,6 @@ Technik und Erweiterung (Router, Store, GraphQL, Websockets, Seeds): [`apps/web/
 ## English summary
 
 An offline build of the real Macro web client (upstream `macro-inc/macro`, 2026-11-28) with an in-browser demo backend:
-no server, no cloud, zero external requests. German and English interface and demo data, every experimental flag on,
+no server, no cloud, zero external requests (unless a presenter gives the live agent a Claude API key). German and English interface and demo data, every experimental flag on,
 252 of 300 open upstream UI pull requests integrated, and a Branding Studio with the official Kira Secure Suite and Fintaro kits (from their brand repositories), website
 import, contrast checks (WCAG 2.2 and APCA) and brand-kit export. The gallery links 56 current branding screenshots and representative domain views. The packaged HTML has a verified local document-editing and reopen path. The domain screenshots and functional acceptance records document their respective coverage.

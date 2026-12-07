@@ -3,7 +3,8 @@
 A build of the web app that needs no backend: every request the app makes is
 answered inside the page from a seeded, persisted world (Alpenblick Software
 GmbH in Vienna, signed in as Lena Hofer), in German and English. Nothing
-leaves the browser. Demo builds set `VITE_DEMO_MODE=true`; other builds
+leaves the browser, unless a presenter gives the live agent a Claude API key
+([model backends](#live-agent)). Demo builds set `VITE_DEMO_MODE=true`; other builds
 import an empty module instead and carry no demo code.
 
 This file is the contract for everyone who adds a domain (documents, mail,
@@ -97,7 +98,11 @@ router: a file source, else a registered route, else a sample of its OpenAPI
 response schema, else `404 {error: 'demo_unhandled'}`. Same-origin, `data:`
 and `blob:` URLs go to the network as usual; any other host gets a stub
 (`defineExternalRoutes`) or a 404, never the network. A Content-Security-Policy
-in demo HTML (`vite-plugin.ts`) blocks whatever would slip past.
+in demo HTML (`vite-plugin.ts`) blocks whatever would slip past. Its
+`connect-src` allows one remote origin, `https://api.anthropic.com`, which
+only `fetchModelProvider` (`runtime/network.ts`) calls, for the live agent's
+Claude backend; it refuses any URL but `/v1/messages` and `/v1/models` there
+and sends no cookies or referrer.
 
 Everything the demo could not answer properly is recorded in
 `window.__MACRO_DEMO__.unhandled` (kinds `openapi-fallback`, `not-found`,
@@ -476,6 +481,8 @@ incompatibly without bumping `version` (`runtime/api.ts`).
 | --- | --- |
 | `version` | `1` |
 | `ready`, `isReady` | Store loaded and every domain registered. |
+| `macro-demo:live-agent-backend` | The live agent's model backend `{ backend: 'scripted' \| 'chrome' \| 'anthropic', claudeModel }` (`agent/backend/choice.ts`); no secret in it. Kept by resets. |
+| `macro-demo:live-agent-key` | The presenter's Claude API key, only under this key (`agent/backend/key.ts`): never in links, worlds, settings, exports, `window.__MACRO_DEMO__` or logs, sent only in the `x-api-key` header to `api.anthropic.com`. Removed with **Remove** or a full reset (`?demo-reset`, „Demo-Daten zurücksetzen“); a language switch keeps it. |
 | `store`, `locale`, `session` | The loaded world, its locale (`de`/`en`), `{ signedIn, userId }`. |
 | `unhandled`, `clearUnhandled()` | Recorded gaps: `{ kind, method, key, example, count, detail? }`. |
 | `activity()`, `idle(quietMs?, timeoutMs?)` | Demo requests in flight / answered; resolves `true` once quiet. |
@@ -628,9 +635,27 @@ entry point must do the same or check `DEMO_TOOLS`.
   (`commands/phrases.ts`); text is folded with NFKC, accents dropped for
   Latin, Greek and Cyrillic, and Chinese, Japanese, Korean and Thai words
   matched without spaces. Languages are named by their own, English, German
-  and interface-language names (`commands/languages.ts`); when the optional local model is loaded it may choose instead,
-  validated against the catalogue (`core/model.ts`). An unknown or incomplete
-  request gets suggestions.
+  and interface-language names (`commands/languages.ts`). A model may choose
+  instead (see **Model backends**), validated against the catalogue
+  (`core/model.ts`). An unknown or incomplete request gets suggestions.
+- **Model backends** (`agent/backend/`, the panel's Model section
+  `ui/backend-section.tsx`): **Scripted** (the default: the matcher, and the
+  optional local WebGPU model only when the matcher finds nothing),
+  **Chrome built-in AI** (the Prompt API, `LanguageModel`, on the device; its
+  model downloads only after a click on Download model, and the section says
+  when the browser has no Prompt API or cannot run it) or **Claude** with an
+  API key the presenter enters (Sonnet 5.5 by default, Opus 5.5 or Haiku 5.5,
+  from the app's model catalogue). A live model is asked first with the
+  request and the catalogue (`buildModelPrompt`, `commandAnswerSchema` as
+  structured output), and its answer only picks a command and its
+  parameters: the command plays through the same driver, cursor and steps as
+  the tour. When it fails (no key, a refused or invalid key, rate limit,
+  timeout, no usable answer) the matcher's answer stands and the panel names
+  the reason, by code only; no error text from the provider is shown or
+  logged. Claude calls go through `fetchModelProvider` with the key in the
+  `x-api-key` header only (`anthropic.ts`); **Test key** reads
+  `GET /v1/models`. The choice and the key are kept in two separate
+  localStorage keys ([storage keys](#storage-keys)).
 - **Layers**: `core/` is pure (script and target types, runner, matcher);
   `runtime/` resolves targets by role and name, link, tour target or one data
   attribute, and dispatches real DOM events; `ui/` draws the cursor, the
