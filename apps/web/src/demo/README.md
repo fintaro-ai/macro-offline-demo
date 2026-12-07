@@ -73,6 +73,7 @@ module, worker and asset counts.
 | `?demo-frame-kit=draft\|saved` | Only inside a device frame: show the studio's unapplied draft of the applied kit (else the kit as saved), or the kit as saved, for before/after (`studio/engine/draft.ts`). Such a frame only follows the page: it writes no boot snapshot, saved kits or brand request (stays in the URL). |
 | `?demo-shell` | With `?demo-tools`, shows the demo shell under automation (`navigator.webdriver`), where it is hidden so other suites see the plain app. Never shows it without `?demo-tools` (stays in the URL). |
 | `?demo-clean` | Hides the demo shell, for screenshots (stays in the URL). Without `?demo-tools` it is hidden anyway. |
+| `?demo-chrome=none` | Only inside an iframe: the app draws no navigation chrome (no single sidebar, rail or phone dock) and its content card fills the frame; `variants/frame-nav.tsx` reports and drives the navigation for the page around it instead (`mode.ts`, `demoFrameChromeless`; stays in the URL). Warmthunder's live frames load with it. |
 | `?demo-sim` | Only inside an iframe: marks a booking simulator frame, which joins the simulator's store bridge (`booking/bridge.ts`; stays in the URL). |
 | `?demo-scheme=light\|dark`, `?demo-tz=<zone>` | Only inside an iframe: the frame's color scheme and default time zone, independent of the parent page (`booking/frame-env.ts`; stay in the URL). |
 | `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`) or a saved set of this browser. Applied, stored and removed from the URL before the app loads. |
@@ -662,6 +663,13 @@ check (`agent/e2e/gate.ts`) asserts for the plain page. The route is registered 
   (`?demo-variant-frame=<id>`, `frame-env.ts`), which join a BroadcastChannel
   bridge to the page's store (`startVariantBridge`), so a write anywhere
   shows everywhere.
+- Loaded with `?demo-chrome=none`, a frame draws none of Macro's navigation:
+  `FrameNavBridge` (`frame-nav.tsx`, mounted by `Layout.tsx` where the
+  sidebar sits) reports the sidebar's modules, the one shown and their unread
+  state to the page and presses them for it. `frame-messages.ts` holds the
+  message table. A frame says `VARIANT_PAINTED` once its first view has text
+  and `FRAME_READY` once the backend is quiet too (`frame-readiness.ts`); the
+  booking simulator keeps its own rule (`booking/frame-ready.ts`).
 - A variant's own views use Macro as the backend over the app's endpoints,
   answered by the same handlers.
 
@@ -1711,6 +1719,8 @@ steps under `pageCrashes`.
 | `src/features/sidebar-promotion/primitives/promotion-visibility.ts` | Promotion cards of hidden parts do not show (`demoPromotionShown`). |
 | `src/features/video-tutorials/views/BlockTutorial.tsx`, `src/components/app/sidebar-next/help-menu.tsx` | The part "Macro videos" (id `tutorial-videos`, shown by default, hidden by the `sales`, `communication` and `minimal` presets) gates every bundled Macro video in `availableTutorial`: list rows, empty-state pills, sidebar items, the video dialog and its "More videos from Macro" shelf; it switches without a reload (`src/demo/settings/macro-videos.test.tsx`). The help menu has no video entry and onboarding none; the view tours' YouTube video never shows in a demo build (`ViewTour.tsx`, offline). The help menu's tour and live agent items follow their parts. |
 | `src/components/app/Layout.tsx` | The paywall does not open while `billing` is hidden. |
+| `src/components/app/Layout.tsx` | In a framed page with `?demo-chrome=none` (`demoFrameChromeless`): no sidebar or rail, no phone dock (it shows only for an open search), no dock inset and no view switcher; `FrameNavBridge` (`variants/frame-nav.tsx`, lazy) mounts where the sidebar sits. |
+| `src/components/app/split-layout/SplitLayout.tsx` | In a framed page with `?demo-chrome=none`: the content card has no inset, since the page around the frame draws the margin. |
 | `src/components/app/sidebar-next/single-sidebar.tsx`, `src/components/app/sidebar-next/footer-actions.tsx` | Favourites, recents and the import rail button follow their parts. |
 | `src/features/home/home-view.tsx`, `src/features/home/components/HomeSetupPromotion.tsx` | Without `home-composer` the start page shows no composer; the setup card's invite action follows `invite-team`. |
 | `src/features/agents-view/model-selector.tsx`, `src/features/dictation/availability.ts`, `src/features/chat/ChatWithAgentButton.tsx` | The model picker, voice input and Chat with Agent buttons follow `model-picker`, `voice-input` and `ai-entries`. |

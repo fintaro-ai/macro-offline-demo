@@ -1,0 +1,290 @@
+/**
+ * The app's navigation, minus its drawing, inside a chromeless variant frame
+ * (`?demo-chrome=none`, `demoFrameChromeless`). `Layout.tsx` mounts it where
+ * the single sidebar sits, so it has the same contexts; the page around the
+ * frame draws the modules from what it reports and drives them through it:
+ *
+ * - `VARIANT_NAV` (frame → page): the modules the single sidebar would list
+ *   (its pins, filtered by what the account may see, or the rail's list
+ *   while the single sidebar is off), the one shown now, and their unread
+ *   state. Sent on every change, once per task, only when it differs. The
+ *   first one says the bridge is alive.
+ * - `VARIANT_VIEW` (page → frame): presses a module as its sidebar row would
+ *   (`useListNavAction`: cancels a pending open, Shift opens a split,
+ *   preloads), or opens its home route when it is shown already: a row's
+ *   own press does nothing there.
+ * - `VARIANT_COMMAND` (page → frame): Search and New, as the sidebar's rows
+ *   (desktop: the command menu; touch: the dock's search).
+ * - `VARIANT_KEY` (frame → page): Alt+1…9 and Alt+F (by key position, since
+ *   Alt+digit types other characters on a Mac) and Escape while no dialog or
+ *   menu is open, so the page's own keys work with focus in the frame. The
+ *   Alt keys are the page's here; ⌘K, the g-keys, `/` and `c` stay the app's.
+ *
+ * Page messages count only from the page around the frame, same origin.
+ */
+
+import { setCreateMenuOpen } from '@app/features/command/Launcher';
+import { SearchState } from '@app/features/command/mobile/mobileSearchState';
+import { CommandState } from '@app/features/command/state';
+import { useFeatureFlag } from '@app/lib/analytics/posthog';
+import { useMobileNavNavigate } from '@components/app/mobile/use-mobile-nav';
+import { useListNavAction } from '@components/app/sidebar-next/list-nav';
+import {
+  isNavItemAvailable,
+  SIDEBAR_NEXT_NAV_ITEMS,
+  type SidebarNextNavItem,
+  visibleNavItems,
+} from '@components/app/sidebar-next/nav-items';
+import { useSingleSidebarPins } from '@components/app/sidebar-next/single-sidebar-pins';
+import { useNavItemGates } from '@components/app/sidebar-next/use-nav-item-gates';
+import { useNavigationUnread } from '@components/app/use-navigation-unread';
+import { enableSingleSidebar } from '@core/constant/featureFlags';
+import { triggerFocusInput } from '@core/directive/focusInput';
+import { setActiveScope } from '@core/hotkey/state';
+import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import {
+  createEffect,
+  createMemo,
+  mapArray,
+  onCleanup,
+  onMount,
+  untrack,
+} from 'solid-js';
+import { openRouteInPlace } from '../booking/frame-path';
+import { ownOrigin } from '../booking/frame-ready';
+import { demoDriveSearch } from '../drive-types';
+import {
+  asCommandMessage,
+  asViewMessage,
+  VARIANT_KEY,
+  VARIANT_NAV,
+  type VariantCommand,
+  type VariantKey,
+  type VariantNavMessage,
+  type VariantNavUnread,
+  type VariantViewMessage,
+} from './frame-messages';
+import { sameOrigin } from './frame-runtime';
+
+type NavHandle = {
+  item: SidebarNextNavItem;
+  isActive: () => boolean;
+  preload: () => void;
+  onClick: (event: MouseEvent) => void;
+};
+
+/** What the bridge needs to know about unread state. */
+type UnreadSource = {
+  has: (id: string) => boolean;
+  count: (id: string) => number | undefined;
+};
+
+/**
+ * A module's home route: its nav address, plus the filter a Drive type
+ * entry opens with (`demoDriveSearch`), in the router's query form.
+ */
+export function navHref(item: Pick<SidebarNextNavItem, 'id' | 'href'>): string {
+  const search = demoDriveSearch(item.id);
+  const query = new URLSearchParams();
+  for (const [segment, fields] of Object.entries(search ?? {})) {
+    for (const [field, values] of Object.entries(fields)) {
+      for (const value of values) query.append(`s0.${segment}.${field}`, value);
+    }
+  }
+  const text = query.toString();
+  return text ? `${item.href}?${text}` : item.href;
+}
+
+/** The modules in pin order, each pin the account may see, once. */
+export function pinnedNavItems(
+  pins: readonly string[],
+  available: (item: SidebarNextNavItem) => boolean
+): SidebarNextNavItem[] {
+  const byId = new Map<string, SidebarNextNavItem>(
+    SIDEBAR_NEXT_NAV_ITEMS.filter(available).map((item) => [item.id, item])
+  );
+  return [...new Set(pins)]
+    .map((id) => byId.get(id))
+    .filter((item): item is SidebarNextNavItem => item !== undefined);
+}
+
+/** The `VARIANT_NAV` message for `items`, the shown one and their unread. */
+export function navPayload(
+  items: readonly Pick<SidebarNextNavItem, 'id' | 'href'>[],
+  active: string | undefined,
+  unread: UnreadSource
+): VariantNavMessage {
+  const states: Record<string, VariantNavUnread> = {};
+  for (const item of items) {
+    const count = unread.count(item.id);
+    states[item.id] =
+      count === undefined
+        ? { has: unread.has(item.id) }
+        : { has: unread.has(item.id), count };
+  }
+  return {
+    type: VARIANT_NAV,
+    items: items.map((item) => ({ id: item.id, href: navHref(item) })),
+    active,
+    unread: states,
+  };
+}
+
+/** The page key a key press in the frame stands for, if any. */
+export function frameKeyOf(
+  event: Pick<
+    KeyboardEvent,
+    'key' | 'code' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'
+  >
+): VariantKey | undefined {
+  if (event.ctrlKey || event.metaKey) return undefined;
+  if (event.altKey && !event.shiftKey) {
+    const digit = /^Digit([1-9])$/.exec(event.code);
+    if (digit) return { key: 'tab', n: Number(digit[1]) };
+    if (event.code === 'KeyF') return { key: 'focus' };
+    return undefined;
+  }
+  if (!event.altKey && !event.shiftKey && event.key === 'Escape')
+    return { key: 'escape' };
+  return undefined;
+}
+
+/** Whether a dialog or menu is open, which takes Escape for itself. */
+function overlayOpen(doc: Document): boolean {
+  return (
+    doc.querySelector(
+      '[role="dialog"], [role="alertdialog"], [role="menu"]'
+    ) !== null
+  );
+}
+
+function post(message: object): void {
+  window.parent.postMessage(message, ownOrigin());
+}
+
+/** Posts `payload` at the end of this task, unless it is what went last. */
+function createNavReporter() {
+  let last = '';
+  let pending: VariantNavMessage | undefined;
+  return (payload: VariantNavMessage) => {
+    const scheduled = pending !== undefined;
+    pending = payload;
+    if (scheduled) return;
+    queueMicrotask(() => {
+      const next = pending;
+      pending = undefined;
+      if (!next) return;
+      const text = JSON.stringify(next);
+      if (text === last) return;
+      last = text;
+      post(next);
+    });
+  };
+}
+
+export function FrameNavBridge() {
+  const gates = useNavItemGates();
+  const pins = useSingleSidebarPins();
+  const unread = useNavigationUnread();
+  const singleSidebarFlag = useFeatureFlag(enableSingleSidebar);
+  const navigateMobile = useMobileNavNavigate();
+
+  // What the sidebar the app would draw lists: the single sidebar's pins,
+  // or the rail's buttons while that flag is off.
+  const items = createMemo(() =>
+    singleSidebarFlag().enabled === false
+      ? visibleNavItems(gates())
+      : pinnedNavItems(pins.pins(), (item) => isNavItemAvailable(item, gates()))
+  );
+  const handles = createMemo(
+    mapArray(items, (item): NavHandle => {
+      const nav = useListNavAction(() => item);
+      return {
+        item,
+        isActive: nav.isActive,
+        preload: nav.preload,
+        onClick: nav.onClick,
+      };
+    })
+  );
+  // A route no module owns (a document, a thread) keeps the last one.
+  const active = createMemo<string | undefined>(
+    (previous) =>
+      handles().find((handle) => handle.isActive())?.item.id ?? previous
+  );
+
+  const report = createNavReporter();
+  createEffect(() => report(navPayload(items(), active(), unread)));
+
+  const press = (message: VariantViewMessage) => {
+    const handle = untrack(handles).find(
+      (each) => each.item.id === message.viewId
+    );
+    if (!handle) return;
+    if (message.preload) {
+      handle.preload();
+      return;
+    }
+    if (!message.split && untrack(handle.isActive)) {
+      openRouteInPlace(navHref(handle.item));
+      return;
+    }
+    handle.onClick(
+      new MouseEvent('click', {
+        button: 0,
+        detail: 0,
+        shiftKey: message.split === true,
+      })
+    );
+  };
+
+  const run = (command: VariantCommand) => {
+    window.focus();
+    if (command === 'create') {
+      setCreateMenuOpen(true);
+      return;
+    }
+    if (isTouchDevice()) {
+      // As the dock's Search button: the input first, then its focus.
+      SearchState.open();
+      triggerFocusInput(() => document.getElementById('mobile-search-input'));
+      navigateMobile('search');
+      return;
+    }
+    setActiveScope('global');
+    CommandState.open();
+  };
+
+  onMount(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== window.parent || !sameOrigin(event.origin)) return;
+      const view = asViewMessage(event.data);
+      if (view) {
+        press(view);
+        return;
+      }
+      const command = asCommandMessage(event.data);
+      if (command) run(command.command);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.isComposing) return;
+      const key = frameKeyOf(event);
+      if (!key) return;
+      if (key.key === 'escape') {
+        if (!overlayOpen(document)) post({ type: VARIANT_KEY, ...key });
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      post({ type: VARIANT_KEY, ...key });
+    };
+    window.addEventListener('message', onMessage);
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    onCleanup(() => {
+      window.removeEventListener('message', onMessage);
+      window.removeEventListener('keydown', onKeyDown, { capture: true });
+    });
+  });
+
+  return null;
+}

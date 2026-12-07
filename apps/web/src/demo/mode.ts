@@ -31,3 +31,22 @@ export function isStudioOnboardingPreview(): boolean {
     params.get('demo-frame-onboarding') === '1'
   );
 }
+
+/**
+ * The query parameter a UI kit variant's live frame loads with; `none` asks
+ * the app to leave its navigation chrome out (`demoFrameChromeless`).
+ */
+export const CHROME_PARAM = 'demo-chrome';
+
+/**
+ * Whether this document is a framed demo app asked to draw no navigation
+ * chrome (`?demo-chrome=none`): no sidebar or rail, no phone dock. The page
+ * around the frame draws the navigation instead (`variants/frame-nav.tsx`).
+ * Never true at the top level, so the plain demo keeps Macro's chrome.
+ */
+export function demoFrameChromeless(): boolean {
+  if (typeof window === 'undefined' || window.parent === window) return false;
+  return (
+    new URLSearchParams(window.location.search).get(CHROME_PARAM) === 'none'
+  );
+}

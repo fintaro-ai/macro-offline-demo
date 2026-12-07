@@ -1,0 +1,305 @@
+/**
+ * The chromeless frame's navigation bridge, with the app's hooks stood in:
+ * it reports the pinned modules in pin order with the shown one and their
+ * unread state, presses a module for the page (Shift for a split, its home
+ * route when it is shown already), ignores messages from anything but the
+ * page around the frame, and forwards the page's keys.
+ */
+import { cleanup, render } from '@solidjs/testing-library';
+import { createSignal } from 'solid-js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  VARIANT_COMMAND,
+  VARIANT_KEY,
+  VARIANT_NAV,
+  VARIANT_VIEW,
+  type VariantNavMessage,
+} from './frame-messages';
+
+const state = vi.hoisted(() => ({
+  pins: ['home', 'mail', 'tasks', 'calendar'] as string[],
+  hidden: new Set<string>(),
+  active: (() => 'mail') as () => string | undefined,
+  setActive: (_id: string | undefined) => undefined as unknown,
+  clicks: [] as { id: string; shiftKey: boolean; detail: number }[],
+  preloads: [] as string[],
+  routes: [] as string[],
+  touch: false,
+  createOpen: vi.fn(),
+  commandOpen: vi.fn(),
+  searchOpen: vi.fn(),
+  mobileNavigate: vi.fn(),
+}));
+
+vi.mock('@components/app/sidebar-next/use-nav-item-gates', () => ({
+  useNavItemGates: () => () => ({}),
+}));
+vi.mock('@components/app/sidebar-next/nav-items', () => {
+  const item = (id: string, href: string) => ({
+    id,
+    label: id,
+    href,
+    icon: () => null,
+    iconActive: () => null,
+  });
+  return {
+    SIDEBAR_NEXT_NAV_ITEMS: [
+      item('home', '/home'),
+      item('calendar', '/calendar'),
+      item('mail', '/mail'),
+      item('tasks', '/tasks'),
+      item('drive-forms', '/drive'),
+    ],
+    isNavItemAvailable: (entry: { id: string }) => !state.hidden.has(entry.id),
+    visibleNavItems: () => [],
+  };
+});
+vi.mock('@components/app/sidebar-next/single-sidebar-pins', () => ({
+  useSingleSidebarPins: () => ({ pins: () => state.pins }),
+}));
+vi.mock('@components/app/use-navigation-unread', () => ({
+  useNavigationUnread: () => ({
+    has: (id: string) => id === 'mail',
+    count: (id: string) => (id === 'mail' ? 8 : undefined),
+  }),
+}));
+vi.mock('@components/app/sidebar-next/list-nav', () => ({
+  useListNavAction: (item: () => { id: string }) => ({
+    isActive: () => state.active() === item().id,
+    preload: () => state.preloads.push(item().id),
+    onClick: (event: MouseEvent) =>
+      state.clicks.push({
+        id: item().id,
+        shiftKey: event.shiftKey,
+        detail: event.detail,
+      }),
+  }),
+}));
+vi.mock('@app/lib/analytics/posthog', () => ({
+  useFeatureFlag: () => () => ({ enabled: true }),
+}));
+vi.mock('@components/app/mobile/use-mobile-nav', () => ({
+  useMobileNavNavigate: () => state.mobileNavigate,
+}));
+vi.mock('@app/features/command/Launcher', () => ({
+  setCreateMenuOpen: state.createOpen,
+}));
+vi.mock('@app/features/command/state', () => ({
+  CommandState: { open: state.commandOpen },
+}));
+vi.mock('@app/features/command/mobile/mobileSearchState', () => ({
+  SearchState: { open: state.searchOpen },
+}));
+vi.mock('@core/hotkey/state', () => ({ setActiveScope: vi.fn() }));
+vi.mock('@core/directive/focusInput', () => ({ triggerFocusInput: vi.fn() }));
+vi.mock('@core/mobile/isTouchDevice', () => ({
+  isTouchDevice: () => state.touch,
+}));
+vi.mock('../booking/frame-path', () => ({
+  openRouteInPlace: (path: string) => state.routes.push(path),
+}));
+vi.mock('../drive-types', () => ({
+  demoDriveSearch: (id: string) =>
+    id === 'drive-forms'
+      ? { drive: { type: ['form'], scope: ['all'] } }
+      : undefined,
+}));
+
+const { FrameNavBridge, frameKeyOf, navHref } = await import('./frame-nav');
+
+let posted: unknown[] = [];
+
+function navReports(): VariantNavMessage[] {
+  return posted.filter(
+    (message): message is VariantNavMessage =>
+      (message as { type?: string }).type === VARIANT_NAV
+  );
+}
+
+function fromPage(data: unknown, source: MessageEventSource | null = window) {
+  window.dispatchEvent(
+    new MessageEvent('message', {
+      data,
+      source,
+      origin: window.location.origin,
+    })
+  );
+}
+
+function mount() {
+  const [active, setActive] = createSignal<string | undefined>('mail');
+  state.active = active;
+  state.setActive = setActive;
+  render(() => <FrameNavBridge />);
+}
+
+beforeEach(() => {
+  posted = [];
+  state.clicks = [];
+  state.preloads = [];
+  state.routes = [];
+  state.pins = ['home', 'mail', 'tasks', 'calendar'];
+  state.hidden = new Set();
+  state.touch = false;
+  // jsdom has no window focus; the bridge focuses the frame for a command.
+  vi.spyOn(window, 'focus').mockImplementation(() => undefined);
+  vi.spyOn(window.parent, 'postMessage').mockImplementation(
+    (message: unknown) => {
+      posted.push(message);
+    }
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+});
+
+describe('FrameNavBridge', () => {
+  it('reports the pinned modules in pin order, the shown one and unread', async () => {
+    state.hidden = new Set(['calendar']);
+    mount();
+    await vi.waitFor(() => expect(navReports()).toHaveLength(1));
+    const [report] = navReports();
+    expect(report?.items).toEqual([
+      { id: 'home', href: '/home' },
+      { id: 'mail', href: '/mail' },
+      { id: 'tasks', href: '/tasks' },
+    ]);
+    expect(report?.active).toBe('mail');
+    expect(report?.unread.mail).toEqual({ has: true, count: 8 });
+    expect(report?.unread.tasks).toEqual({ has: false });
+  });
+
+  it('reports again when the shown module changes, keeping it on other routes', async () => {
+    mount();
+    await vi.waitFor(() => expect(navReports()).toHaveLength(1));
+    state.setActive('tasks');
+    await vi.waitFor(() => expect(navReports()).toHaveLength(2));
+    expect(navReports()[1]?.active).toBe('tasks');
+    // A document is open: no module matches, so Tasks stays.
+    state.setActive(undefined);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(navReports()).toHaveLength(2);
+  });
+
+  it('presses a module as its row would, with Shift for a split', () => {
+    mount();
+    fromPage({ type: VARIANT_VIEW, viewId: 'tasks' });
+    fromPage({ type: VARIANT_VIEW, viewId: 'calendar', split: true });
+    expect(state.clicks).toEqual([
+      { id: 'tasks', shiftKey: false, detail: 0 },
+      { id: 'calendar', shiftKey: true, detail: 0 },
+    ]);
+  });
+
+  it('opens the shown module at home on a second press', () => {
+    mount();
+    fromPage({ type: VARIANT_VIEW, viewId: 'mail' });
+    expect(state.clicks).toEqual([]);
+    expect(state.routes).toEqual(['/mail']);
+  });
+
+  it('preloads without navigating', () => {
+    mount();
+    fromPage({ type: VARIANT_VIEW, viewId: 'tasks', preload: true });
+    expect(state.preloads).toEqual(['tasks']);
+    expect(state.clicks).toEqual([]);
+  });
+
+  it('ignores a module it does not list and messages from elsewhere', () => {
+    mount();
+    fromPage({ type: VARIANT_VIEW, viewId: 'reviews' });
+    fromPage(
+      { type: VARIANT_VIEW, viewId: 'tasks' },
+      new MessageChannel().port1
+    );
+    expect(state.clicks).toEqual([]);
+  });
+
+  it('opens the command menu and the New menu', () => {
+    mount();
+    fromPage({ type: VARIANT_COMMAND, command: 'search' });
+    fromPage({ type: VARIANT_COMMAND, command: 'create' });
+    expect(state.commandOpen).toHaveBeenCalledOnce();
+    expect(state.createOpen).toHaveBeenCalledWith(true);
+    expect(state.searchOpen).not.toHaveBeenCalled();
+  });
+
+  it('opens the dock search on touch', () => {
+    state.touch = true;
+    mount();
+    fromPage({ type: VARIANT_COMMAND, command: 'search' });
+    expect(state.searchOpen).toHaveBeenCalledOnce();
+    expect(state.mobileNavigate).toHaveBeenCalledWith('search');
+    expect(state.commandOpen).not.toHaveBeenCalled();
+  });
+
+  it('forwards Alt+Digit2 by key position and takes it from the app', () => {
+    mount();
+    const event = new KeyboardEvent('keydown', {
+      key: '™',
+      code: 'Digit2',
+      altKey: true,
+      cancelable: true,
+    });
+    window.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+    expect(posted).toContainEqual({ type: VARIANT_KEY, key: 'tab', n: 2 });
+  });
+
+  it('forwards Escape only while no dialog is open, leaving it to the app', () => {
+    mount();
+    const plain = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+    });
+    window.dispatchEvent(plain);
+    expect(plain.defaultPrevented).toBe(false);
+    expect(posted).toContainEqual({ type: VARIANT_KEY, key: 'escape' });
+
+    posted = [];
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    document.body.append(dialog);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(posted).toEqual([]);
+    dialog.remove();
+  });
+});
+
+describe('frameKeyOf', () => {
+  it('maps Alt+1…9, Alt+F and Escape, nothing else', () => {
+    const key = (init: Partial<KeyboardEvent>) =>
+      frameKeyOf({
+        key: '',
+        code: '',
+        altKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: false,
+        ...init,
+      });
+    expect(key({ code: 'Digit9', altKey: true })).toEqual({ key: 'tab', n: 9 });
+    expect(key({ code: 'Digit0', altKey: true })).toBeUndefined();
+    expect(key({ code: 'KeyF', altKey: true, key: 'ƒ' })).toEqual({
+      key: 'focus',
+    });
+    expect(
+      key({ code: 'Digit2', altKey: true, metaKey: true })
+    ).toBeUndefined();
+    expect(key({ code: 'Digit2' })).toBeUndefined();
+    expect(key({ key: 'Escape' })).toEqual({ key: 'escape' });
+    expect(key({ key: 'Escape', shiftKey: true })).toBeUndefined();
+  });
+});
+
+describe('navHref', () => {
+  it('adds a Drive type entry filter in the router query form', () => {
+    expect(navHref({ id: 'mail', href: '/mail' })).toBe('/mail');
+    expect(navHref({ id: 'drive-forms', href: '/drive' })).toBe(
+      '/drive?s0.drive.type=form&s0.drive.scope=all'
+    );
+  });
+});

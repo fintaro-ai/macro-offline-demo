@@ -3,17 +3,20 @@
  * page around it picks (`macro:demo-variant-route`), opened as a click on a
  * link would, in place of its history entry; it reports the route it shows
  * (`macro:demo-variant-location`), so the page can name the window after it;
- * and it says when it has loaded (`FRAME_READY`). Messages from anything but
- * the page around the frame, or from another origin, are ignored.
+ * and it says when its first view has drawn (`VARIANT_PAINTED`) and when it
+ * has settled (`FRAME_READY`, `frame-readiness.ts`). Messages from anything
+ * but the page around the frame, or from another origin, are ignored.
  */
 
 import { openRouteInPlace } from '../booking/frame-path';
-import { announceSimulatorFrameReady, ownOrigin } from '../booking/frame-ready';
+import { ownOrigin } from '../booking/frame-ready';
 import { VARIANT_LOCATION, VARIANT_ROUTE } from './frame-messages';
+import { announceVariantFrame } from './frame-readiness';
 
 const LOCATION_POLL_MS = 400;
 
-function sameOrigin(origin: string): boolean {
+/** Whether a message's origin is this document's own. */
+export function sameOrigin(origin: string): boolean {
   return origin === window.location.origin || ownOrigin() === '*';
 }
 
@@ -44,5 +47,5 @@ export function startVariantFrameRuntime(): void {
   if (window.parent === window) return;
   followRoutes();
   reportLocation();
-  announceSimulatorFrameReady();
+  announceVariantFrame();
 }

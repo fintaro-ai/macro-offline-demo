@@ -1,5 +1,5 @@
 import { ViewSwitcherContext } from '@app/components/view-shell';
-import { DEMO_MODE } from '@app/demo/mode';
+import { DEMO_MODE, demoFrameChromeless } from '@app/demo/mode';
 import { demoShows } from '@app/demo/settings/access';
 import Banner from '@app/features/auth/banner/Banner';
 import { CalendarPermissionPrompt } from '@app/features/auth/CalendarPermissionPrompt';
@@ -251,6 +251,11 @@ const RunningTimerBanner = lazyNamed(
   () => import('../../features/time-tracking/running-timer-indicator'),
   'RunningTimerBanner'
 );
+// Demo builds only: in a chromeless variant frame the page around it draws
+// the navigation, and this reports and drives the app's own instead.
+const DemoFrameNav = DEMO_MODE
+  ? lazyNamed(() => import('@app/demo/variants/frame-nav'), 'FrameNavBridge')
+  : () => null;
 
 /**
  * Lays the rail out against the edge chosen in Settings → Dock. Reversing the
@@ -266,17 +271,21 @@ const dockFlexDirection = () =>
     .exhaustive();
 
 export function AppChrome(props: ParentProps) {
+  // Demo builds only: a variant frame loaded with `?demo-chrome=none` draws
+  // no sidebar, rail or dock (src/demo/variants/frame-nav.tsx).
+  const chromeless = DEMO_MODE && demoFrameChromeless();
   const isAuthenticated = useIsAuthenticated();
   const navigationEdge = useNativeNavigationEdge();
   const dockEdge = (): 'left' | 'right' | 'bottom' =>
     SearchState.isOpen() ? 'bottom' : navigationEdge();
   const navigationInset = (side: 'left' | 'right') =>
-    isTouchDevice() && isAuthenticated() && dockEdge() === side
+    !chromeless && isTouchDevice() && isAuthenticated() && dockEdge() === side
       ? 'var(--native-navigation-content-inset, calc(var(--mobile-chrome-button-size) + 2 * var(--mobile-chrome-gutter)))'
       : '0px';
   // A login cookie shows the rail while sign-in is confirmed; a stale one
   // goes through SessionExpiredRedirect instead of leaving the app blank.
   const sidebarVisible = () =>
+    !chromeless &&
     !isTouchDevice() &&
     (isAuthenticated() === true ||
       (isAuthenticated() === undefined && hasLoginCookie()));
@@ -383,8 +392,15 @@ export function AppChrome(props: ParentProps) {
         <ItemDndProvider>
           {/* The rail and each view's switcher share the rail preferences. */}
           <SidebarPrefsProvider>
-            <ViewSwitcherContext.Provider value={ViewSwitcher}>
+            <ViewSwitcherContext.Provider
+              value={chromeless ? undefined : ViewSwitcher}
+            >
               <Switch>
+                <Match when={chromeless}>
+                  <Suspense>
+                    <DemoFrameNav />
+                  </Suspense>
+                </Match>
                 <Match when={singleSidebar() && !singleSidebarCollapsed()}>
                   <SingleSidebar
                     onCollapse={() => setSingleSidebarCollapsed(true)}
@@ -434,7 +450,11 @@ export function AppChrome(props: ParentProps) {
         />
         <FloatRegion
           region="dock"
-          active={() => !virtualKeyboardVisible() || SearchState.isOpen()}
+          active={() =>
+            chromeless
+              ? SearchState.isOpen()
+              : !virtualKeyboardVisible() || SearchState.isOpen()
+          }
         >
           <MobileDockRow vertical={dockEdge() !== 'bottom'} />
         </FloatRegion>

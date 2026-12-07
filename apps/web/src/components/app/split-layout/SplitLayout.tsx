@@ -1,3 +1,4 @@
+import { DEMO_MODE, demoFrameChromeless } from '@app/demo/mode';
 import { CreateContextProvider } from '@app/features/command/context/create-context';
 import { useSplitRouter } from '@app/lib/split-router';
 import { setGlobalSplitManager } from '@app/signal/splitLayout';
@@ -98,6 +99,10 @@ export function SplitLayout() {
 
   const splits = createMemo(splitManager.splits);
   const useBentoLayout = () => !isTouchDevice();
+  // Demo builds only: a chromeless variant frame's card fills it, since the
+  // page around the frame draws the margin (src/demo/variants/frame-nav.tsx).
+  const bentoInset = () =>
+    useBentoLayout() && !(DEMO_MODE && demoFrameChromeless());
 
   // <For> on plain ids for stable referential equality
   const ids = createMemo(() => splits().map(({ id }) => id));
@@ -217,10 +222,10 @@ export function SplitLayout() {
             classList={{
               // The card is inset on every side but the rail's, which
               // already sets it off from the window edge.
-              'py-1.5 pr-1.5': useBentoLayout() && dockPosition() === 'left',
-              'py-1.5 pl-1.5': useBentoLayout() && dockPosition() === 'right',
-              'px-1.5 pb-1.5': useBentoLayout() && dockPosition() === 'top',
-              'px-1.5 pt-1.5': useBentoLayout() && dockPosition() === 'bottom',
+              'py-1.5 pr-1.5': bentoInset() && dockPosition() === 'left',
+              'py-1.5 pl-1.5': bentoInset() && dockPosition() === 'right',
+              'px-1.5 pb-1.5': bentoInset() && dockPosition() === 'top',
+              'px-1.5 pt-1.5': bentoInset() && dockPosition() === 'bottom',
             }}
           >
             <div class="relative size-full">
