@@ -1215,6 +1215,12 @@ export default {
     'Done. Please check my work: I am an AI and still learning.',
   fintaroPhraseStuck:
     'I am stuck at this step. Please show it to me once more.',
+  // Calling the agent from its conversation (src/demo/agent/call): spoken
+  // aloud and written into the call's transcript.
+  agentCallGreeting:
+    'Hello, I am {{name}}, an AI. While we talk, I will show you around Macro.',
+  agentCallGoodbye:
+    'That was the short tour. You can hang up whenever you like.',
   fintaroTrainTitle: 'Train {{name}}',
   fintaroTrainDescription:
     'Show a task once in the app. {{name}} watches your clicks and typing, then repeats it with its own cursor. The lesson stays in this browser.',

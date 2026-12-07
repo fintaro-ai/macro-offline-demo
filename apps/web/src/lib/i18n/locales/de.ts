@@ -7343,6 +7343,10 @@ export default {
       'Fertig. Bitte prüfen Sie meine Arbeit: Ich bin eine KI und lerne noch.',
     fintaroPhraseStuck:
       'Bei diesem Schritt komme ich nicht weiter. Bitte zeigen Sie ihn mir noch einmal.',
+    agentCallGreeting:
+      'Guten Tag, ich bin {{name}}, eine KI. Während wir sprechen, zeige ich Ihnen Macro.',
+    agentCallGoodbye:
+      'Das war die kurze Tour. Sie können jederzeit auflegen.',
     fintaroTrainTitle: '{{name}} beibringen',
     fintaroTrainDescription:
       'Zeigen Sie eine Aufgabe einmal in der App. {{name}} sieht Ihre Klicks und Eingaben und wiederholt sie dann mit seinem eigenen Cursor. Die Lektion bleibt in diesem Browser.',

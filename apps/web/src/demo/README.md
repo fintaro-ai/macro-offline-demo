@@ -1079,6 +1079,61 @@ dialogue begins on the first read, and the app places lines relative to
 timestamps are offset by that gap (e.g. 26:14:03 instead of about 8 minutes
 in); a fresh world or `?demo-reset` is unaffected.
 
+## Calling the agent (`agent/call/`, `handlers/channels-calls-notifications/call-agents.ts`)
+
+Only with `?demo-tools` and the live agent offered (part `demo-agent`): the
+brand's agent persona (Fintaro; Kira under the four Kira Secure Suite kits,
+`agent/persona/persona.ts`) has an agent account (`<persona>@call-agents.demo.invalid`,
+named "Fintaro · KI" / "Fintaro · AI", `isAgent`) and a direct message with the
+viewer that greets with an invitation to call. A load hook makes the persona of
+the kit the page boots with the one call agent on every world load, and removes
+the account and its conversation (messages included) when the tools are off or
+the agent is hidden, so the plain URL never lists it. A kit switched in the
+Branding Studio swaps the agent on the next load. The account and the
+conversation are reused across calls and replays; `?demo-reset` creates them
+again.
+
+- **The original call UI.** The conversation's own Call button starts the call
+  (`GET /call/:channelId`). Deliberate difference from macro main: main hides
+  calling in agent DMs (`ChannelDetail.tsx`, `!channel()?.agentDm`); the demo's
+  channels answer `agentDm: null`, so the button shows. This difference exists
+  only with `?demo-tools`, because only then does an agent DM exist. The RTC
+  ticket gives the agent `program` (`demo-live-agent`) and no camera: the fake
+  room (`livekit/fake-livekit.ts`) joins it with the `macro.program` attribute,
+  so the original tile and participants list show the Agent badge and no join
+  sound plays, and leaves it out of the random speaking turns.
+- **Speaking.** The room hands the agent to `livekit/program-bus.ts`;
+  `agent/call/agent-call.ts` (mounted beside `connectLiveAgent` in
+  `agent/ui/agent-layer.tsx`) answers: it stops any run, says its greeting
+  (`demo.agentCallGreeting`), plays the chapter `home-und-aufgabe` (desktop and
+  phone, no reload) and closes with `demo.agentCallGoodbye`. Every narration
+  line (`stage.say`) goes through `speech-queue.ts`: appended to the call's
+  transcript, the call record refetched, the speaking ring on, and read aloud in
+  the interface language (German or English; another interface language in its
+  own voice if spoken, else English) by `voice/narration.ts`, which uses only
+  voices on the device (`localService`). Without such a voice (headless browsers)
+  the line holds for its reading time instead; when the tour runs ahead, older
+  waiting lines are skipped aloud but stay in the transcript. The first tap on
+  the page unlocks speech for browsers that speak only after a gesture.
+- **The mini player.** The chapter navigates away from the call, so the
+  original mini player (desktop) or call island (phone) takes over, as for any
+  call the viewer leaves the view of.
+- **Voice switch.** The original per-person volume control ("muted for you")
+  is the switch: at 0 nothing is read aloud (a line being read stops), the ring
+  and the transcript go on.
+- **Transcript.** An agent call never plays the generic live dialogue
+  (`liveTranscriptOf`); its record holds exactly the agent's lines, live and
+  after the call, and a call that ended before the agent said anything keeps
+  no transcript instead of the wrap-up.
+- **Hanging up** with the original Leave button ends the call (the viewer
+  started it) and stops the agent and its speech. A real click during the call
+  (volume, mini player) pauses the agent like any takeover; resume it from the
+  agent's controls. No microphone is needed: the viewer's own speech is not
+  transcribed.
+- Tests: `agent/call/speech-queue.test.ts`, `agent/call/agent-call.test.ts`,
+  `handlers/channels-calls-notifications/call-agents.test.ts`. No browser check
+  covers the flow yet.
+
 ## Booking links (`handlers/calendar-contacts-crm/scheduling/`)
 
 - `routes.ts` answers `/calendar/scheduling/…` for the host (settings,

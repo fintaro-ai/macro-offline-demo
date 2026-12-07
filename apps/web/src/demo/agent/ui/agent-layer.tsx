@@ -15,6 +15,8 @@ import { isOriginalKit, useBrandStudio } from '../../studio/engine';
 import { DEMO_TOOLS } from '../../tools';
 import { onDemoShellRequest } from '../../ui/visibility';
 import { connectLiveAgent } from '../../webmcp/agent-bridge';
+import { connectAgentCalls } from '../call/agent-call';
+import { liveAgentCallDeps } from '../call/call-deps';
 import type { BrandsSnapshot } from '../core/script';
 import { AgentFx } from '../fx/agent-fx';
 import { exposeKeyboardApi } from '../keys/test-hook';
@@ -54,6 +56,10 @@ function OfferedLiveAgent(props: ParentProps) {
     onCleanup(exposeKeyboardApi());
     // The WebMCP tools play the catalogue's commands through this agent.
     onCleanup(connectLiveAgent(agent));
+    // Calling the agent from its conversation (`../call/`).
+    const callDeps = liveAgentCallDeps();
+    onCleanup(callDeps.dispose);
+    onCleanup(connectAgentCalls(agent, callDeps));
     onCleanup(
       onDemoShellRequest((surface) => {
         if (surface === 'agent') agent.openPanel();

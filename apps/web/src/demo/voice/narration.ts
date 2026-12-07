@@ -6,6 +6,8 @@
  */
 import type { SpokenLanguage } from './core/types';
 
+export type SpeakOptions = { volume?: number };
+
 export type Narration = {
   /** Whether this browser has speech synthesis at all. */
   supported(): boolean;
@@ -13,8 +15,15 @@ export type Narration = {
   setEnabled(enabled: boolean): void;
   /** Whether a voice on this device speaks the language. */
   available(language: SpokenLanguage): Promise<boolean>;
-  /** Speaks `text`; resolves `false` when off or without a local voice. */
-  speak(text: string, language: SpokenLanguage): Promise<boolean>;
+  /**
+   * Speaks `text`; resolves `false` when off or without a local voice.
+   * `volume` (0 to 1) is the utterance's loudness.
+   */
+  speak(
+    text: string,
+    language: SpokenLanguage,
+    options?: SpeakOptions
+  ): Promise<boolean>;
   /** Stops speaking now. */
   cancel(): void;
 };
@@ -69,13 +78,16 @@ export function createNarration(
       if (!synthesis) return false;
       return Boolean(pickLocalVoice(await loadVoices(synthesis), language));
     },
-    async speak(text, language) {
+    async speak(text, language, options) {
       if (!enabled || !synthesis || !text.trim()) return false;
       const voice = pickLocalVoice(await loadVoices(synthesis), language);
       if (!voice) return false;
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.voice = voice;
       utterance.lang = voice.lang;
+      if (options?.volume !== undefined) {
+        utterance.volume = Math.min(Math.max(options.volume, 0), 1);
+      }
       synthesis.cancel();
       return new Promise((resolve) => {
         utterance.onend = () => resolve(true);
