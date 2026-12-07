@@ -30,6 +30,33 @@ export const EDITOR: TargetSpec = byRole(
 
 const ASIDE = byData('view-shell-aside');
 
+/** Drive's address keys that say where and how it lists, not what it hides. */
+const DRIVE_LISTING_KEYS = new Set(['scope', 'sort', 'commentId']);
+
+/**
+ * Whether a Drive on screen lists through a filter (`s0.drive.type=form`
+ * in the address): a Type entry of the opt-in `drive-types` part leaves one
+ * behind, and the rows the agent looks for can be missing under it.
+ */
+export function driveFiltered(hash: string = location.hash): boolean {
+  const query = hash.split('?')[1] ?? '';
+  for (const key of new URLSearchParams(query).keys()) {
+    const field = /^s\d+\.drive\.(.+)$/.exec(key)?.[1];
+    if (field && !DRIVE_LISTING_KEYS.has(field)) return true;
+  }
+  return false;
+}
+
+/** Drive at its top level without a filter, when only the address can do it. */
+export function clearDriveFilterStep(): AgentStep {
+  return call(
+    () => {
+      if (driveFiltered()) location.hash = '#/drive';
+    },
+    { label: 'Drive lists without a filter' }
+  );
+}
+
 /**
  * Opens Drive at its top level. The rail's entry (on a phone: "Files" in
  * the dock's More sheet) leads to `/documents`, which the app redirects to
@@ -50,7 +77,9 @@ export function openDriveSteps(context: ScriptContext): AgentStep[] {
   const atTop = /^\/drive$/;
 
   const open = async (screen: CallContext) => {
-    if (screen.route().startsWith('/drive')) return;
+    // A filtered Drive (a Type entry of `drive-types`) is left through its
+    // entry, which opens Drive without the filter while that part shows.
+    if (screen.route().startsWith('/drive') && !driveFiltered()) return;
     if (!context.touch && screen.find(entry)) {
       return screen.perform(click(entry));
     }
@@ -70,6 +99,8 @@ export function openDriveSteps(context: ScriptContext): AgentStep[] {
 
   return [
     call(open, { label: 'open Drive' }),
+    waitFor({ route: /^\/drive/, idle: true }),
+    clearDriveFilterStep(),
     waitFor({ route: /^\/drive/, idle: true }),
     click(top, {
       label: 'go to the top of Drive',

@@ -23,6 +23,7 @@ import {
   waitFor,
 } from '../core/script';
 import { byData, byRole, byText, type TargetSpec } from '../core/target';
+import { clearDriveFilterStep, driveFiltered } from './dokument-steps';
 
 /** The databases a visitor finds in Drive, with the table the screen opens first. */
 export type DatabaseChoice = {
@@ -130,10 +131,14 @@ export function openDatabaseSteps(
     ...onlyWhen(
       [
         // Drive's rail entry; it leads to /drive, not to the area's list path.
+        // Also from a filtered Drive (a Type entry of `drive-types`): the
+        // entry opens Drive without the filter while that part shows.
         click(byData('sidebar-next-item', 'documents'), {
           label: 'open Drive',
-          when: (screen) => screen.route() !== '/drive',
+          when: (screen) => screen.route() !== '/drive' || driveFiltered(),
         }),
+        waitFor({ route: '/drive', idle: true }),
+        clearDriveFilterStep(),
         waitFor({ route: '/drive', idle: true }),
         click(byRole('button', context.t('drive.sharedWithMe')), {
           label: 'open Shared with me',
