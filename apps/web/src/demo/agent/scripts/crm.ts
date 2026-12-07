@@ -9,6 +9,7 @@ import {
   type AgentScene,
   type AgentStep,
   assert,
+  type CallContext,
   call,
   click,
   moveTo,
@@ -66,7 +67,7 @@ export function dealRow(company: string) {
 }
 
 /** The list of companies, the customers area's first entry. */
-function companiesEntry(context: ScriptContext): TargetSpec {
+export function companiesEntry(context: ScriptContext): TargetSpec {
   return byRole(
     'button',
     labelled([context.t('crm.companies')], /^(unternehmen|companies)$/i),
@@ -140,6 +141,80 @@ export function pickStageSteps(company: string, to: () => string): AgentStep[] {
   ];
 }
 
+/** A company's own page, `/companies/company/<id>` or `/company/<id>`. */
+const COMPANY_PAGE = /\/company\/[^/]+$/;
+
+export function onCompanyPage(screen: CallContext): boolean {
+  return COMPANY_PAGE.test(screen.route());
+}
+
+/** Whether the discussion of the page on screen holds a sent note saying `note`. */
+export function noteSent(screen: CallContext, note: string): boolean {
+  const sent = screen.find(byText(note, { contains: true }));
+  return Boolean(sent && !sent.closest('[contenteditable="true"]'));
+}
+
+/**
+ * Opens the company from the list of companies, the way a visitor does:
+ * the list's entry in the sidebar when another page of the area is on
+ * screen, then the company's row. Nothing to do on the company's page.
+ */
+export function openCompanySteps(
+  context: ScriptContext,
+  company: string
+): AgentStep[] {
+  const entry = companiesEntry(context);
+  const away = (screen: CallContext) => !onCompanyPage(screen);
+  return [
+    click(entry, {
+      label: 'open the companies',
+      when: (screen) =>
+        away(screen) &&
+        screen.route() !== '/companies' &&
+        Boolean(screen.find(entry)),
+    }),
+    call(
+      async (screen) => {
+        // Without the sidebar (it can be hidden) the address leads there.
+        if (away(screen) && screen.route() !== '/companies') {
+          await screen.perform(navigate('/companies'));
+        }
+      },
+      { label: 'the list of companies' }
+    ),
+    click(byText(company, { within: MAIN }), {
+      label: `open ${company}`,
+      when: away,
+    }),
+    waitFor({ route: COMPANY_PAGE, idle: true }),
+    waitFor({ target: byRole('textbox', context.t('common.addToDiscussion')) }),
+  ];
+}
+
+/** Writes a note in the company's discussion and sends it. */
+export function noteSteps(context: ScriptContext, note: string): AgentStep[] {
+  return [
+    type(note, {
+      target: byRole('textbox', context.t('common.addToDiscussion')),
+      label: 'write the note',
+    }),
+    click(
+      byRole('button', /^(send message|nachricht senden)$/i, {
+        within: MAIN,
+      }),
+      {
+        label: 'send the note',
+      }
+    ),
+    waitFor({ idle: true }),
+    assert({
+      check: (screen) => noteSent(screen, note),
+      message: 'the note at the customer',
+      retries: 3,
+    }),
+  ];
+}
+
 function build(context: ScriptContext): AgentScene[] {
   const { t } = context;
   const words = pipelineWords(context);
@@ -151,10 +226,7 @@ function build(context: ScriptContext): AgentScene[] {
   });
 
   // A replay points at the note of the earlier run instead of a second one.
-  const noted = replayOf((screen) => {
-    const sent = screen.find(byText(note, { contains: true }));
-    return Boolean(sent && !sent.closest('[contenteditable="true"]'));
-  });
+  const noted = replayOf((screen) => noteSent(screen, note));
 
   // The deal goes forward from the proposal and back from the negotiation.
   let target = words.negotiation;
@@ -209,42 +281,25 @@ function build(context: ScriptContext): AgentScene[] {
       say(t('demo.agentCrmMoved')),
     ]),
     scene('customer', t('demo.agentCrmSceneCustomer'), [
+      // From the pipeline the sidebar's list of companies leads there.
+      click(companiesEntry(context), {
+        label: 'open the companies',
+        when: (screen) =>
+          screen.route() !== '/companies' &&
+          Boolean(screen.find(companiesEntry(context))),
+      }),
       navigate('/companies'),
       say(t('demo.agentCrmCustomer')),
-      click(byText(COMPANY, { within: MAIN }), { label: `open ${COMPANY}` }),
-      waitFor({ route: /\/company\/[^/]+$/, idle: true }),
-      waitFor({ target: byRole('textbox', t('common.addToDiscussion')) }),
+      ...openCompanySteps(context, COMPANY),
       say(t('demo.agentCrmRecord')),
     ]),
     scene('note', t('demo.agentCrmSceneNote'), [
-      navigate('/companies'),
-      click(byText(COMPANY, { within: MAIN }), { label: `open ${COMPANY}` }),
-      waitFor({ route: /\/company\/[^/]+$/, idle: true }),
-      waitFor({ target: byRole('textbox', t('common.addToDiscussion')) }),
+      // The previous scene ends on the company's page: stay there.
+      ...openCompanySteps(context, COMPANY),
       noted.look,
       ...noted.first([
         say(t('demo.agentCrmNote')),
-        type(note, {
-          target: byRole('textbox', t('common.addToDiscussion')),
-          label: 'write the note',
-        }),
-        click(
-          byRole('button', /^(send message|nachricht senden)$/i, {
-            within: MAIN,
-          }),
-          {
-            label: 'send the note',
-          }
-        ),
-        waitFor({ idle: true }),
-        assert({
-          check: (screen) => {
-            const sent = screen.find(byText(note, { contains: true }));
-            return Boolean(sent && !sent.closest('[contenteditable="true"]'));
-          },
-          message: 'the note at the customer',
-          retries: 3,
-        }),
+        ...noteSteps(context, note),
         highlight(byText(note, { contains: true })),
         call(
           () => addRecap(t('demo.agentCrmRecapNote', { company: COMPANY })),
