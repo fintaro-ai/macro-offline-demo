@@ -1,0 +1,251 @@
+/*
+ * Zweiklang's look. Page styles hang under [data-kit='zweiklang'] (KitRoot sets
+ * it); the root's own rules also name its class, because a floating frame's
+ * <html> carries data-kit too. Window chrome in the frame hangs under
+ * [data-kit-float][data-kit='zweiklang']. Classes start with `zk-`. No
+ * @import, no remote url(), no filter or backdrop-filter on the frame or
+ * its windows, and no transitions on a window's box.
+ */
+
+[data-kit='zweiklang'].zk-root {
+  --paper: #f4f5f7;
+  --surface: #ffffff;
+  --ink: #1d242b;
+  --muted: #5b6672;
+  --line: rgba(29, 36, 43, 0.12);
+  --accent: var(--kit-accent, #2f6f8f);
+  --accent-ink: var(--kit-on-accent, #ffffff);
+  --radius: var(--kit-radius, 12px);
+  --font: var(--kit-font-body, Inter, system-ui, sans-serif);
+  color-scheme: light;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+}
+[data-kit='zweiklang'].zk-root[data-theme='dark'] {
+  --paper: #14181d;
+  --surface: #1c2229;
+  --ink: #eef1f4;
+  --muted: #a1abb5;
+  --line: rgba(238, 241, 244, 0.12);
+  color-scheme: dark;
+}
+
+[data-kit='zweiklang'] .zk-glyph {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* Launcher */
+[data-kit='zweiklang'] .zk-launcher {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px 10px;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  overflow-y: auto;
+}
+[data-kit='zweiklang'] .zk-brand {
+  padding: 0 8px;
+  font-weight: 600;
+  font-size: 15px;
+}
+[data-kit='zweiklang'] .zk-commands,
+[data-kit='zweiklang'] .zk-groups,
+[data-kit='zweiklang'] .zk-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+[data-kit='zweiklang'] .zk-groups {
+  gap: 12px;
+  flex: 1 1 auto;
+}
+[data-kit='zweiklang'] .zk-group-label {
+  margin: 0;
+  padding: 0 8px 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+[data-kit='zweiklang'] .zk-entry,
+[data-kit='zweiklang'] .zk-command {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: calc(var(--radius) - 4px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+[data-kit='zweiklang'] .zk-entry:hover,
+[data-kit='zweiklang'] .zk-command:hover {
+  background: var(--line);
+}
+[data-kit='zweiklang'] .zk-entry:focus-visible,
+[data-kit='zweiklang'] .zk-command:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+[data-kit='zweiklang'] .zk-entry[aria-current='page'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+[data-kit='zweiklang'] .zk-entry-icon {
+  display: grid;
+  place-items: center;
+}
+[data-kit='zweiklang'] .zk-entry-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-kit='zweiklang'] .zk-count {
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* Content: the one live frame, its poster and the kit's own views. */
+[data-kit='zweiklang'] .zk-main {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+[data-kit='zweiklang'] .zk-frame-host {
+  position: absolute;
+  inset: 0;
+}
+[data-kit='zweiklang'] .zk-frame-host[inert] {
+  visibility: hidden;
+}
+[data-kit='zweiklang'] .zk-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--surface);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+[data-kit='zweiklang'] .zk-frame[data-ready] {
+  opacity: 1;
+}
+[data-kit='zweiklang'] .zk-poster {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 14px;
+  pointer-events: none;
+}
+[data-kit='zweiklang'] .zk-view {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 24px;
+  background: var(--paper);
+}
+[data-kit='zweiklang'] .zk-view-title {
+  margin: 0 0 16px;
+  font-size: 22px;
+  font-weight: 600;
+}
+[data-kit='zweiklang'] .zk-muted {
+  color: var(--muted);
+}
+[data-kit='zweiklang'] .zk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+[data-kit='zweiklang'] .zk-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: calc(var(--radius) - 4px);
+  background: var(--surface);
+}
+[data-kit='zweiklang'] .zk-check {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  background: transparent;
+}
+[data-kit='zweiklang'] .zk-check:hover {
+  border-color: var(--accent);
+}
+
+/* Phone: the frame above a bottom bar, 44 px targets. */
+@media (max-width: 700px) {
+  [data-kit='zweiklang'].zk-root {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  [data-kit='zweiklang'] .zk-launcher {
+    grid-row: 2;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px calc(4px + var(--safe-bottom, 0px));
+    border-top: 1px solid var(--line);
+    border-right: 0;
+    overflow: visible;
+  }
+  [data-kit='zweiklang'] .zk-groups,
+  [data-kit='zweiklang'] .zk-group {
+    flex-direction: row;
+    gap: 2px;
+  }
+  [data-kit='zweiklang'] .zk-entry,
+  [data-kit='zweiklang'] .zk-command {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  [data-kit='zweiklang'] .zk-entry-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-kit='zweiklang'] .zk-main {
+    grid-row: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-kit='zweiklang'] .zk-frame {
+    transition: none;
+  }
+}

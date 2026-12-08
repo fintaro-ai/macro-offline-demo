@@ -16,6 +16,7 @@ import { KulisseShell } from './kulisse/shell';
 import { LotseShell } from './lotse/shell';
 import { WarmthunderShell } from './warmthunder/shell';
 import { WerkbankShell } from './werkbank/shell';
+import { ZweiklangShell } from './zweiklang/shell';
 
 export type KitShell = {
   kit: string;
@@ -53,6 +54,11 @@ export const SHELLS: Readonly<Record<string, KitShell>> = {
     kit: 'werkbank',
     layout: 'windows',
     component: WerkbankShell,
+  },
+  zweiklang: {
+    kit: 'zweiklang',
+    layout: 'pane',
+    component: ZweiklangShell,
   },
   // new-ui-kit: shells
 };
