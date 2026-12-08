@@ -1,6 +1,30 @@
+import { setDemoCallableUsers } from '@app/demo/settings/access';
 import { TOKENS } from '@core/hotkey/tokens';
 import { describe, expect, it, vi } from 'vitest';
-import { CREATABLE_BLOCKS } from './Launcher';
+import { CREATABLE_BLOCKS, useCreateCommands } from './Launcher';
+import type { CreatableBlock } from './types';
+
+const demo = vi.hoisted(() => ({ on: false, call: vi.fn() }));
+
+vi.mock('@app/demo/mode', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@app/demo/mode')>()),
+  get DEMO_MODE() {
+    return demo.on;
+  },
+}));
+vi.mock('@app/demo/agent/call/call-person', async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import('@app/demo/agent/call/call-person')
+  >()),
+  useCallPerson: () => demo.call,
+}));
+vi.mock('@solidjs/router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@solidjs/router')>()),
+  useNavigate: () => () => undefined,
+}));
+vi.mock('./context/create-context', () => ({
+  useCreateContext: () => ({ snapshot: () => undefined }),
+}));
 
 // Keep the actual shared create-menu entries, with all pilots enabled. Their
 // action implementations are unrelated to shortcut selection.
@@ -64,5 +88,29 @@ describe('create-menu keyboard shortcuts', () => {
       blockName: 'agent',
       hotkeyToken: TOKENS.create.agent,
     });
+  });
+});
+
+describe('the demo call entry in the create menu', () => {
+  const KIRA = { id: 'macro|kira@call-agents.demo.invalid', name: 'Kira' };
+  const entryOf = (commands: CreatableBlock[]) =>
+    commands.find((command) => command.id === 'CallPerson');
+
+  it('is listed only while a call agent is callable', () => {
+    demo.on = true;
+    try {
+      const entry = entryOf(useCreateCommands());
+      expect(entry).toBeDefined();
+      expect(entry?.enabled?.()).toBe(false);
+      setDemoCallableUsers([KIRA]);
+      expect(entry?.enabled?.()).toBe(true);
+    } finally {
+      setDemoCallableUsers([]);
+      demo.on = false;
+    }
+  });
+
+  it('is not part of a plain page', () => {
+    expect(entryOf(useCreateCommands())).toBeUndefined();
   });
 });
