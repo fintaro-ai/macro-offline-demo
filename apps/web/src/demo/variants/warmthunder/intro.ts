@@ -13,13 +13,22 @@
  * - `wt-intro=1` runs it now, `wt-intro=0` never on this load;
  * - `wt-reveal=1|0` brings the tabs in one at a time, or not;
  * - `wt-focus=1|0` turns the focus depth on or off;
- * - `wt-tab=<id>` opens a tab, `wt-split=<id>` puts one beside it.
- * `wt-reveal` and `wt-focus` are written into the kit's settings, `wt-tab`
- * and `wt-split` into its arrangement. The demo-wide focus mode
+ * - `wt-tab=<id>` opens a tab (on the window desktop: brings its window to
+ *   the front), `wt-split=<id>` puts one beside it (on the desk: snapped
+ *   right, with the front window snapped left);
+ * - `wt-windows=mail,calendar,board` opens those windows on the desk, the
+ *   first in front, and `wt-layout=free|halves|quarters|max` lays them out.
+ * `wt-reveal` and `wt-focus` are written into the kit's settings, the
+ * others into the arrangement of the layout the link opens. The demo-wide focus mode
  * (`introFromFocusMode`) applies for the load only, and a `wt-*` parameter
  * wins over it.
  */
 import type { DemoFocusMode } from '../../focus/mode';
+import {
+  DESK_LINK_LAYOUTS,
+  type DeskLinkLayout,
+  WINDOW_SOFT_CAP,
+} from '../kit/desk-layout';
 import { NATIVE_TABS } from './catalog';
 
 export const INTRO_PARAM = 'wt-intro';
@@ -27,6 +36,10 @@ export const REVEAL_PARAM = 'wt-reveal';
 export const FOCUS_PARAM = 'wt-focus';
 export const TAB_PARAM = 'wt-tab';
 export const SPLIT_PARAM = 'wt-split';
+/** The window desktop's windows, front first: `wt-windows=mail,calendar,board`. */
+export const WINDOWS_PARAM = 'wt-windows';
+/** How a link lays those windows out: `wt-layout=free|halves|quarters|max`. */
+export const LAYOUT_PARAM = 'wt-layout';
 
 export type IntroStep =
   | { kind: 'calm' }
@@ -124,11 +137,29 @@ export type IntroLink = {
   focusBlur?: boolean;
   tab?: string;
   split?: string;
+  /** The window desktop's windows, front first (`wt-windows`). */
+  windows?: string[];
+  /** How the window desktop lays them out (`wt-layout`). */
+  layout?: DeskLinkLayout;
 };
 
 /** A tab id from a link, as Macro's nav ids spell them. */
 function tabId(value: string | null): string | undefined {
   return value && /^[a-z][a-z0-9-]{0,39}$/.test(value) ? value : undefined;
+}
+
+/** Tab ids from a comma list, each once, at most `WINDOW_SOFT_CAP`. */
+function tabIds(value: string | null): string[] | undefined {
+  if (!value) return undefined;
+  const ids = [
+    ...new Set(
+      value
+        .split(',')
+        .map((each) => tabId(each.trim()))
+        .filter((id): id is string => id !== undefined)
+    ),
+  ].slice(0, WINDOW_SOFT_CAP);
+  return ids.length > 0 ? ids : undefined;
 }
 
 function flag(value: string | null): boolean | undefined {
@@ -162,6 +193,8 @@ export function readIntroLink(search: string, hash = ''): IntroLink {
     focusBlur: flag(params.get(FOCUS_PARAM)),
     tab: tabId(params.get(TAB_PARAM)),
     split: tabId(params.get(SPLIT_PARAM)),
+    windows: tabIds(params.get(WINDOWS_PARAM)),
+    layout: DESK_LINK_LAYOUTS.find((each) => each === params.get(LAYOUT_PARAM)),
   };
 }
 

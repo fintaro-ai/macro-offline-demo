@@ -132,6 +132,8 @@ describe('introduction start and link', () => {
       focusBlur: false,
       tab: undefined,
       split: undefined,
+      windows: undefined,
+      layout: undefined,
     });
     expect(
       readIntroLink('?demo-tools', '#/variants/warmthunder?wt-reveal=off')
@@ -145,6 +147,24 @@ describe('introduction start and link', () => {
       split: 'board',
     });
     expect(readIntroLink('?wt-tab=%3Cscript%3E').tab).toBeUndefined();
+  });
+
+  it('reads the desk windows and their layout', () => {
+    expect(
+      readIntroLink(
+        '?wt-windows=mail,calendar,,mail,%3Cb%3E,board&wt-layout=halves'
+      )
+    ).toMatchObject({
+      windows: ['mail', 'calendar', 'board'],
+      layout: 'halves',
+    });
+    expect(readIntroLink('?wt-windows=,&wt-layout=spiral')).toMatchObject({
+      windows: undefined,
+      layout: undefined,
+    });
+    expect(
+      readIntroLink('?wt-windows=a,b,c,d,e,f,g,h,i,j').windows
+    ).toHaveLength(8);
   });
 
   it('runs once per browser, when the link asks, and not under automation', () => {

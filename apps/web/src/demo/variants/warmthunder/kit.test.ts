@@ -1,19 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { LOCAL_STORAGE_WORLD_PREFIX } from '../../store/persistence';
+import { EMPTY_DESK } from '../kit/desk-layout';
 import {
   matchCommands,
   normalize,
   type WtCommand,
   windowCommands,
 } from './commands';
-import {
-  appendLog,
-  emptyStacks,
-  recordChange,
-  redoChange,
-  UNDO_LIMIT,
-  undoChange,
-} from './history';
 import {
   COMPACT_MAX_WIDTH,
   canSplit,
@@ -25,13 +18,19 @@ import {
   stagePanes,
 } from './stage';
 import {
+  defaultSaved,
   defaultState,
   LEGACY_STORAGE_KEY,
+  loadDesk,
   loadState,
   SCHEMA,
   SCHEMA_V1,
+  SCHEMA_V2,
   STORAGE_KEY,
+  saveDesk,
   saveState,
+  stateFor,
+  validateSaved,
   validateState,
   validSplit,
 } from './state';
@@ -143,17 +142,18 @@ describe('state', () => {
   it('falls back to the defaults for anything unreadable', () => {
     expect(validateState(null)).toEqual(defaultState());
     expect(validateState({ schema: 'other' })).toEqual(defaultState());
+    expect(validateSaved({ schema: 'other' })).toEqual(defaultSaved());
   });
 
   it('bounds settings and drops a split that cannot stand', () => {
-    const state = validateState({
+    const data = {
       schema: SCHEMA,
       settings: { gap: 999, accent: 'red', theme: 'dark', motion: 'nope' },
-      active: 'tasks',
-      split: 'mail',
+      tabs: { active: 'tasks', split: 'mail' },
       railCollapsed: true,
       wallpaper: 'dune',
-    });
+    };
+    const state = validateState(data);
     expect(state.settings).toMatchObject({
       gap: 32,
       accent: '#327B82',
@@ -164,30 +164,131 @@ describe('state', () => {
     expect(state.split).toBeNull();
     expect(state.railCollapsed).toBe(true);
     expect(state.wallpaper).toBe('dune');
-    expect(validateState({ schema: SCHEMA, active: '<b>' }).active).toBe(
-      'mail'
-    );
+    expect(
+      validateState({ schema: SCHEMA, tabs: { active: '<b>' } }).active
+    ).toBe('mail');
     expect(validSplit('tasks', 'board')).toBe('board');
     expect(validSplit('board', 'board')).toBeNull();
   });
 
-  it('carries a window desktop save over: seen mark, settings, wallpaper, front', () => {
-    const state = validateState({
+  it('keeps each layout its own arrangement', () => {
+    const saved = validateSaved({
+      schema: SCHEMA,
+      tabs: { active: 'tasks', split: 'board' },
+      windows: {
+        active: 'calendar',
+        desk: {
+          windows: [
+            { id: 'mail', href: '/mail', state: 'normal', snap: 'left' },
+            {
+              id: 'board',
+              href: '/wt-native/board',
+              state: 'min',
+              snap: 'none',
+            },
+            { href: 'https://example.invalid', state: 'normal' },
+          ],
+          order: [1, 0],
+          focused: 0,
+        },
+      },
+    });
+    expect(stateFor(saved, 'tabs')).toMatchObject({
+      active: 'tasks',
+      split: 'board',
+    });
+    expect(stateFor(saved, 'windows')).toMatchObject({
+      active: 'calendar',
+      split: null,
+    });
+    expect(saved.windows.desk.windows).toHaveLength(2);
+    expect(saved.windows.desk.order).toEqual([1, 0]);
+  });
+
+  it('turns a v2 arrangement into both tabs and two snapped windows', () => {
+    const saved = validateSaved({
+      schema: SCHEMA_V2,
+      introSeen: true,
+      active: 'mail',
+      split: 'board',
+      railCollapsed: true,
+      wallpaper: 'dune',
+      settings: { radius: 12 },
+    });
+    expect(saved.schema).toBe(SCHEMA);
+    expect(saved).toMatchObject({
+      introSeen: true,
+      railCollapsed: true,
+      wallpaper: 'dune',
+      tabs: { active: 'mail', split: 'board' },
+    });
+    expect(saved.settings.radius).toBe(12);
+    expect(saved.windows.desk).toEqual({
+      windows: [
+        { id: 'mail', state: 'normal', snap: 'left' },
+        {
+          id: 'board',
+          href: '/wt-native/board',
+          state: 'normal',
+          snap: 'right',
+        },
+      ],
+      order: [1, 0],
+      focused: 0,
+    });
+    // Without a tab beside it, the front tab is one window the frame places.
+    expect(
+      validateSaved({ schema: SCHEMA_V2, active: 'tasks' }).windows.desk
+    ).toEqual({
+      windows: [{ id: 'tasks', state: 'normal', snap: 'none' }],
+      order: [0],
+      focused: 0,
+    });
+  });
+
+  it('carries a window desktop save over: seen mark, settings, wallpaper, windows', () => {
+    const saved = validateSaved({
       schema: SCHEMA_V1,
       introSeen: true,
       spaceIndex: 1,
       settings: { focusBlur: false, radius: 12 },
       spaces: [
         { id: 'macro', active: 'tasks', wallpaper: 'night' },
-        { id: 'backend', active: 'board', wallpaper: 'dune' },
+        {
+          id: 'backend',
+          active: 'board',
+          wallpaper: 'dune',
+          windows: [
+            {
+              id: 'board',
+              geo: { wide: { x: 0.1, y: 0.2, w: 0.5, h: 0.6 } },
+              snap: null,
+            },
+            { id: 'mail', minimized: true, geo: {}, snap: 'right' },
+            { id: 'notes', closed: true },
+          ],
+        },
       ],
     });
-    expect(state.schema).toBe(SCHEMA);
-    expect(state.introSeen).toBe(true);
-    expect(state.settings).toMatchObject({ focusBlur: false, radius: 12 });
-    expect(state.wallpaper).toBe('night');
-    expect(state.active).toBe('board');
-    expect(state.split).toBeNull();
+    expect(saved.schema).toBe(SCHEMA);
+    expect(saved.introSeen).toBe(true);
+    expect(saved.settings).toMatchObject({ focusBlur: false, radius: 12 });
+    expect(saved.wallpaper).toBe('night');
+    expect(saved.tabs).toEqual({ active: 'board', split: null });
+    expect(saved.windows.desk).toEqual({
+      windows: [
+        {
+          id: 'board',
+          href: '/wt-native/board',
+          rect: { left: 0.1, top: 0.2, width: 0.5, height: 0.6 },
+          state: 'normal',
+          snap: 'none',
+        },
+        { id: 'mail', state: 'min', snap: 'right' },
+      ],
+      order: [1, 0],
+      focused: 0,
+    });
   });
 
   it('round-trips through storage and survives a broken one', () => {
@@ -215,6 +316,37 @@ describe('state', () => {
     };
     expect(loadState(broken)).toEqual(defaultState());
     expect(() => saveState(broken, state)).not.toThrow();
+    expect(() => saveDesk(broken, EMPTY_DESK)).not.toThrow();
+  });
+
+  it('saves one layout without moving the other', () => {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        values.set(key, value);
+      },
+    };
+    saveState(storage, { ...defaultState(), active: 'tasks' }, 'tabs');
+    saveState(
+      storage,
+      { ...defaultState(), active: 'calendar', wallpaper: 'dune' },
+      'windows'
+    );
+    const desk = {
+      windows: [{ id: 'mail', state: 'max' as const, snap: 'none' as const }],
+      order: [0],
+      focused: 0,
+    };
+    saveDesk(storage, desk);
+    expect(loadState(storage, 'tabs')).toMatchObject({
+      active: 'tasks',
+      wallpaper: 'dune',
+    });
+    expect(loadState(storage, 'windows').active).toBe('calendar');
+    expect(loadDesk(storage)).toEqual(desk);
+    saveState(storage, { ...defaultState(), active: 'mail' }, 'tabs');
+    expect(loadDesk(storage)).toEqual(desk);
   });
 
   it('keeps its save through a language switch and reads the old key once', () => {
@@ -223,7 +355,7 @@ describe('state', () => {
     const values = new Map<string, string>([
       [
         LEGACY_STORAGE_KEY,
-        JSON.stringify({ ...defaultState(), active: 'tasks' }),
+        JSON.stringify({ schema: SCHEMA_V2, active: 'tasks' }),
       ],
     ]);
     const storage = {
@@ -240,34 +372,6 @@ describe('state', () => {
     saveState(storage, state);
     expect(values.has(LEGACY_STORAGE_KEY)).toBe(false);
     expect(loadState(storage).active).toBe('tasks');
-  });
-});
-
-describe('history', () => {
-  it('undoes and redoes snapshots', () => {
-    let stacks = recordChange(emptyStacks<number>(), 1);
-    stacks = recordChange(stacks, 2);
-    const back = undoChange(stacks, 3)!;
-    expect(back.restore).toBe(2);
-    const forward = redoChange(back.stacks, 2)!;
-    expect(forward.restore).toBe(3);
-    expect(undoChange(emptyStacks<number>(), 0)).toBeUndefined();
-    expect(redoChange(recordChange(back.stacks, 9), 9)).toBeUndefined();
-  });
-
-  it('keeps a bounded undo stack and newest-first log', () => {
-    let stacks = emptyStacks<number>();
-    for (let i = 0; i < UNDO_LIMIT + 10; i++) stacks = recordChange(stacks, i);
-    expect(stacks.undo).toHaveLength(UNDO_LIMIT);
-    const log = appendLog(
-      appendLog([], { title: 'a', detail: '', at: new Date() }),
-      {
-        title: 'b',
-        detail: '',
-        at: new Date(),
-      }
-    );
-    expect(log.map((entry) => entry.title)).toEqual(['b', 'a']);
   });
 });
 
