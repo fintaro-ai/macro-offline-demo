@@ -93,7 +93,11 @@ and language hints from `localStorage['macro-demo:meta']`, replaces `fetch`,
 (and the `location` of windows it opens empty), media `src` setters, link
 clicks, form posts and script navigations (`location.href = …`, through the
 Navigation API) (`runtime/network.ts`, `runtime/media.ts`),
-and exposes `window.__MACRO_DEMO__`. It then loads every domain
+and exposes `window.__MACRO_DEMO__`. A production build cannot keep the
+"before any app module" promise for code the app shares with the other HTML
+entries: the startup chunks run it first, the theme signals among it, so the
+installer re-reads the theme keys it wrote into them
+(`studio/engine/theme-resync.ts`). It then loads every domain
 (`handlers/*/index.ts`) and seed (`seed/*.ts`) with `import.meta.glob` and
 loads the world. Every route waits for that (`store.ready`).
 

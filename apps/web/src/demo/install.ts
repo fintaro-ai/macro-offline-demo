@@ -4,9 +4,11 @@
  * demo builds, at `noop.ts` otherwise), so it runs before any app module.
  *
  * Its static imports are demo modules and side-effect-free app constants
- * only. Everything here is synchronous until the network is patched; the
- * domain handlers and seeds, which may import app modules, load afterwards
- * and the router waits for them (`store.ready`).
+ * only, plus the theme signals (`studio/engine/theme-resync.ts`), which a
+ * production build evaluates before this module anyway. Everything here is
+ * synchronous until the network is patched; the domain handlers and seeds,
+ * which may import app modules, load afterwards and the router waits for
+ * them (`store.ready`).
  */
 
 import { applyTourBootParam } from './agent/runtime/tour-link';
@@ -50,6 +52,7 @@ import {
 import { applyBrandBootParam } from './studio/engine/brand-request';
 import { applyLogoBootParam } from './studio/engine/logo-request';
 import { applyThemeBootParam } from './studio/engine/theme-request';
+import { resyncThemeSignals } from './studio/engine/theme-resync';
 import { applyStudioFrameEnvironment } from './studio/frame';
 import { DEMO_TOOLS } from './tools';
 import { applyVariantFrameEnvironment } from './variants/frame-env';
@@ -176,6 +179,9 @@ function install(): void {
   // The kit picked in the Branding Studio, if any, before the theme feature
   // reads its storage; otherwise the app stays Original Macro.
   bootBrand();
+  // ... and the theme signals follow: a production build has evaluated the
+  // theme module before this installer (shared startup chunks run first).
+  resyncThemeSignals();
 
   const store = new DemoStore(meta.locale);
   setDemoStore(store);
