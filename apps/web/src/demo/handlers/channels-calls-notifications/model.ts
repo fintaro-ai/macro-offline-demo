@@ -7,10 +7,10 @@
  */
 import type { DemoCtx } from '../../runtime/router';
 import {
-  findDemoPerson,
   DEMO_NEW_HIRE,
   DEMO_PEOPLE,
   type DemoPerson,
+  findDemoPerson,
 } from '../../seed/world';
 import type { DemoStore } from '../../store/store';
 
@@ -332,10 +332,30 @@ export const ALL_PEOPLE: readonly DemoPerson[] = [
   DEMO_NEW_HIRE,
 ];
 
+/** How a demo account that is not a seed person is shown: its name and picture. */
+export type DemoAccountLabel = { name: string; avatarUrl: string | null };
+
+const accountLabels = new Map<string, DemoAccountLabel>();
+
+/**
+ * Names an account that is not a seed person (the brand's house AI, a call
+ * agent): every surface that shows the user by name (DM titles, mentions,
+ * notifications, call tiles) reads it here. `undefined` forgets it.
+ */
+export function setDemoAccountLabel(
+  userId: string,
+  label: DemoAccountLabel | undefined
+): void {
+  if (label) accountLabels.set(userId, label);
+  else accountLabels.delete(userId);
+}
+
 export function displayNameOf(userId: string | null | undefined): string {
   if (!userId) return '';
   const person = personOf(userId);
   if (person) return person.name;
+  const account = accountLabels.get(userId);
+  if (account) return account.name;
   if (userId.startsWith('macro|'))
     return userId.slice(6).split('@')[0] ?? userId;
   return userId;
@@ -343,7 +363,9 @@ export function displayNameOf(userId: string | null | undefined): string {
 
 export function avatarOf(userId: string | null | undefined): string | null {
   if (!userId) return null;
-  return personOf(userId)?.avatarUrl ?? null;
+  return (
+    personOf(userId)?.avatarUrl ?? accountLabels.get(userId)?.avatarUrl ?? null
+  );
 }
 
 /** `<m-user-mention>` markup the composer writes for a person. */

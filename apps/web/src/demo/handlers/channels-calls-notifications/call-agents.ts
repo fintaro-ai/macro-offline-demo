@@ -41,6 +41,7 @@ import {
   commsTables,
   nowIso,
   personOf,
+  setDemoAccountLabel,
   type TranscriptSegment,
   timeOf,
   viewerId,
@@ -201,6 +202,7 @@ function removeCallAgent(store: DemoStore, row: DemoUserRow): void {
     teamMembers(store).remove(member.id);
   }
   users(store).remove(row.id);
+  setDemoAccountLabel(row.id, undefined);
 }
 
 /**
@@ -226,6 +228,8 @@ export function syncCallAgent(
 
   const label = aiLabel(store);
   const avatarUrl = initialsAvatar(persona.name);
+  // Shown as "Kira · KI" wherever the account appears by name.
+  setDemoAccountLabel(userId, { name: `${persona.name} ${label}`, avatarUrl });
   const existing = users(store).get(userId);
   if (
     existing?.firstName !== persona.name ||

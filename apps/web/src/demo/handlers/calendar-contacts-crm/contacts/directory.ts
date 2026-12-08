@@ -9,10 +9,15 @@ import { v5 as uuidv5 } from 'uuid';
 import type { DemoGraphqlContext } from '../../../graphql/resolvers';
 import { registerResolvers } from '../../../graphql/resolvers';
 import { defineRoutes } from '../../../runtime/router';
+import { DEMO_PEOPLE } from '../../../seed/world';
 import { macroUserId } from '../../../store/ids';
 import type { DemoStore } from '../../../store/store';
-import { DEMO_PEOPLE } from '../../../seed/world';
-import { AUTH_TABLES, type DemoUserRow } from '../../auth/model';
+import {
+  AUTH_TABLES,
+  type DemoUserRow,
+  teamMembers,
+  teamOf,
+} from '../../auth/model';
 import { knownPeople, nameForEmail } from '../shared/people';
 
 /** `uuid::Uuid::NAMESPACE_OID`, as `lib/queries/contacts/contact-key.ts` uses it. */
@@ -48,8 +53,9 @@ function directoryTable(store: DemoStore) {
 }
 
 /** Additional people that other modules (CRM) make known to the directory. */
-const EXTRA_SOURCES: ((store: DemoStore) => { email: string; name: string | null }[])[] =
-  [];
+const EXTRA_SOURCES: ((
+  store: DemoStore
+) => { email: string; name: string | null }[])[] = [];
 
 export function registerDirectorySource(
   source: (store: DemoStore) => { email: string; name: string | null }[]
@@ -94,18 +100,30 @@ export function directoryOf(context: {
 
   const users = store.table<DemoUserRow>(AUTH_TABLES.users);
   const teamEmails = new Set(DEMO_PEOPLE.map((person) => person.email));
+  // Members of the viewer's team, such as the brand's house AI, are teammates too.
+  const team = teamOf(store, viewerId);
+  const teamUserIds = new Set(
+    team
+      ? teamMembers(store)
+          .list((member) => member.team_id === team.id)
+          .map((member) => member.user_id)
+      : []
+  );
   for (const user of users.list()) {
     const name = `${user.firstName} ${user.lastName}`.trim() || null;
-    add(user.email, name, teamEmails.has(user.email) ? ['teammates'] : ['invited']);
+    const teammate = teamEmails.has(user.email) || teamUserIds.has(user.id);
+    add(user.email, name, teammate ? ['teammates'] : ['invited']);
   }
   for (const person of knownPeople().values()) {
     if (person.teammate) continue;
     add(person.email, person.name, ['interacted', 'gmail']);
   }
   for (const source of EXTRA_SOURCES) {
-    for (const person of source(store)) add(person.email, person.name, ['interacted']);
+    for (const person of source(store))
+      add(person.email, person.name, ['interacted']);
   }
-  for (const row of directoryTable(store).list()) add(row.email, row.name, row.lists);
+  for (const row of directoryTable(store).list())
+    add(row.email, row.name, row.lists);
 
   return [...byEmail.values()].sort((a, b) => a.id.localeCompare(b.id));
 }
@@ -141,7 +159,9 @@ function matches(
   const name = normalize(contact.name ?? '');
   const email = normalize(contact.email);
   if (matching === 'EXACT') {
-    return name === query || email === query || normalize(contact.userId) === query;
+    return (
+      name === query || email === query || normalize(contact.userId) === query
+    );
   }
   if (matching === 'FIRST_NAME') return firstName(contact) === query;
   if (matching === 'ANY_NAME') {
@@ -172,7 +192,8 @@ function page(
   const limit = Math.min(Math.max(Number(args.limit) || 50, 1), 500);
   const after = typeof args.after === 'string' ? args.after : undefined;
   const search = typeof args.search === 'string' ? args.search : '';
-  const matching = typeof args.matching === 'string' ? args.matching : undefined;
+  const matching =
+    typeof args.matching === 'string' ? args.matching : undefined;
   const all = directoryOf(context).filter((contact) =>
     matches(contact, search, matching)
   );
@@ -220,7 +241,9 @@ registerResolvers(
           )
         ),
       contactsNamedBy: (_source, args, context) => {
-        const query = normalize(typeof args.search === 'string' ? args.search : '');
+        const query = normalize(
+          typeof args.search === 'string' ? args.search : ''
+        );
         const limit = Math.min(Math.max(Number(args.limit) || 20, 1), 100);
         if (!query) return [];
         return directoryOf(context)

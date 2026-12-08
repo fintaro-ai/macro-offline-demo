@@ -13,6 +13,7 @@ import {
   setDemoSilentCallChannels,
 } from '../../settings/access';
 import { memberId, teamMembers, teamOf, users } from '../auth/model';
+import { directoryOf } from '../calendar-contacts-crm/contacts/directory';
 import '../../seed/auth';
 import '../../seed/channels-calls-notifications';
 import { setDemoStore } from '../../store/current';
@@ -32,7 +33,14 @@ import { demoCallToken, endCall, liveTranscriptOf, startCall } from './calls';
 import { answerAsHouseAi, isHouseAiConversation } from './house-ai';
 import './index';
 import { postMessage } from './messages';
-import { commsTables, personOf, userMention, viewerId } from './model';
+import {
+  channelDisplayName,
+  commsTables,
+  displayNameOf,
+  personOf,
+  userMention,
+  viewerId,
+} from './model';
 
 const FINTARO = { id: 'fintaro', name: 'Fintaro' };
 const KIRA = { id: 'kira', name: 'Kira' };
@@ -72,8 +80,10 @@ describe('the call agent', () => {
       isAgent: true,
     });
     expect(isCallAgent(store, id)).toBe(true);
+    expect(displayNameOf(id)).toBe('Fintaro · KI');
 
     const dm = commsTables(store).channels.get(callAgentDmId('fintaro'))!;
+    expect(channelDisplayName(dm, viewerId(store))).toBe('Fintaro · KI');
     expect(dm.channelType).toBe('direct_message');
     expect(dm.participants.map((p) => p.userId).sort()).toEqual(
       [viewerId(store), id].sort()
@@ -92,9 +102,20 @@ describe('the call agent', () => {
     ).toHaveLength(1);
   });
 
+  it('is a teammate in the directory, named as the AI', () => {
+    syncCallAgent(store, FINTARO);
+    const contact = directoryOf({ store, viewerId: viewerId(store) }).find(
+      (row) => row.userId === callAgentUserId('fintaro')
+    );
+    expect(contact?.name).toBe('Fintaro · KI');
+    expect(contact?.lists).toEqual(['teammates']);
+  });
+
   it('swaps to the persona of another kit and is removed without one', () => {
     syncCallAgent(store, KIRA);
     expect(users(store).get(callAgentUserId('fintaro'))).toBeUndefined();
+    expect(displayNameOf(callAgentUserId('fintaro'))).toBe('fintaro');
+    expect(displayNameOf(callAgentUserId('kira'))).toBe('Kira · KI');
     expect(
       commsTables(store).channels.get(callAgentDmId('fintaro'))
     ).toBeUndefined();
@@ -102,6 +123,7 @@ describe('the call agent', () => {
 
     syncCallAgent(store, undefined);
     expect(users(store).get(callAgentUserId('kira'))).toBeUndefined();
+    expect(displayNameOf(callAgentUserId('kira'))).toBe('kira');
     expect(
       commsTables(store).channels.get(callAgentDmId('kira'))
     ).toBeUndefined();
