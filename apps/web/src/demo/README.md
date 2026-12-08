@@ -2034,8 +2034,9 @@ on a static build).
 and the demo overview's screenshots against a served static build: each look
 card's own link plus `demo-fast`, and for an overview card that opens
 something in the app (`shotOf(card) === 'app'`) the plain demo with its tools
-(`overviewShotUrl`), where it opens the controls with Alt+Shift+D and presses
-the card's button; in a fresh context with the card's colour scheme (desktop
+(`overviewShotUrl`, without `?demo-clean`, so the shell is mounted), where it
+opens the controls with Alt+Shift+D (on the phone through the dock's More menu,
+which has no shortcut) and presses the card's button; in a fresh context with the card's colour scheme (desktop
 1440x900, phone 390x844 with touch, device scale factor 1), after the demo
 and, for a kit, its live frame's ready (`iframe[data-kit-live-frame][data-ready]`),
 with no request in flight (`trackTraffic` from `smoke.ts`), its fonts loaded

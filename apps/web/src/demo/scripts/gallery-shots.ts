@@ -16,7 +16,8 @@
  * `demo-fast`). An overview card that opens something in the app (a
  * feature, a file, an option: `shotOf` in `gallery/overview-cards.ts`)
  * opens the plain demo with its tools (`demo-tools`, `demo-shell`), presses
- * Alt+Shift+D for the overview and clicks the card's own button, so the shot
+ * Alt+Shift+D for the overview (on a phone the dock's More menu) and clicks
+ * the card's own button, so the shot
  * shows what that click opens. Either way in a
  * fresh context with its colour scheme: desktop 1440x900, phone 390x844 with
  * touch, both at device scale factor 1. It waits for the demo (`waitForDemo`)
@@ -122,6 +123,9 @@ const VIEWPORTS: Record<GalleryDevice, Parameters<Browser['newContext']>[0]> = {
   },
 };
 
+/** The phone dock's More button (`mobile.views`). */
+const MORE_VIEWS = { de: 'Weitere Ansichten', en: 'More views' } as const;
+
 function isLocal(url: string, origin: string): boolean {
   if (/^(data|blob|about):/.test(url)) return true;
   try {
@@ -161,6 +165,8 @@ export function overviewShotUrl(baseUrl: string, locale: string): string {
   for (const flag of ['demo-tools', 'demo-shell', 'demo-fast']) {
     url.searchParams.set(flag, '');
   }
+  // `demo-clean` would hide the shell, and with it the phone's way in.
+  url.searchParams.delete('demo-clean');
   return url.href.replace(/=(?=&|#|$)/g, '');
 }
 
@@ -212,7 +218,8 @@ async function waitForCard(
 }
 
 /**
- * Opens the overview with Alt+Shift+D and clicks the card's own button, then
+ * Opens the overview with Alt+Shift+D (on a phone the More menu's demo row)
+ * and clicks the card's own button, then
  * waits for what it opened; false when a step timed out.
  */
 async function openFromOverview(
@@ -222,13 +229,36 @@ async function openFromOverview(
 ): Promise<boolean> {
   const ready = await succeeds(() => waitForDemo(page, 600, options.timeoutMs));
   const timeout = Math.min(options.timeoutMs, 30_000);
-  await page.keyboard.press('Alt+Shift+KeyD');
-  await page.waitForSelector('[data-demo-overview]', { timeout });
+  // The shortcut is live only once the demo shell has mounted, which can be
+  // after the demo reports ready: press it again until the overview shows.
+  const until = Date.now() + timeout;
+  // A phone has no shortcut: the dock's More menu offers the demo controls,
+  // which open on the overview (the Original look hides the Demo button).
+  const more = page.getByRole('button', {
+    name: MORE_VIEWS[options.locale === 'en' ? 'en' : 'de'],
+  });
+  const touch = (await more.count()) > 0;
+  for (;;) {
+    if (touch) {
+      await succeeds(async () => {
+        await more.first().tap({ timeout: 5_000 });
+        await page.locator('[data-demo-more-item]').tap({ timeout: 5_000 });
+      });
+    } else {
+      await page.keyboard.press('Alt+Shift+KeyD');
+    }
+    const shown = await succeeds(() =>
+      page.waitForSelector('[data-demo-overview]', { timeout: 5_000 })
+    );
+    if (shown) break;
+    if (Date.now() > until) throw new Error('the overview did not open');
+  }
   const button = page.locator(
     `[data-overview-card="${card.id}"] [data-overview-action]`
   );
   await button.scrollIntoViewIfNeeded({ timeout });
-  await button.click({ timeout });
+  if (touch) await button.tap({ timeout });
+  else await button.click({ timeout });
   const quiet = await waitForQuiet(page, 600, 20_000);
   return ready && quiet;
 }

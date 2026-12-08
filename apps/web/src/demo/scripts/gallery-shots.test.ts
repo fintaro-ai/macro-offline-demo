@@ -28,6 +28,7 @@ describe('gallery-shots', () => {
     expect(url.searchParams.get('demo-ui')).toBe('macro');
     expect(url.searchParams.get('demo-theme')).toBe('light');
     expect(url.searchParams.has('demo-tools')).toBe(true);
+    expect(url.searchParams.has('demo-clean')).toBe(false);
     expect(url.searchParams.has('demo-fast')).toBe(true);
     expect(url.href).not.toContain('demo-fast=');
   });
