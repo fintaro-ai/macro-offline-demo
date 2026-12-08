@@ -101,15 +101,22 @@ drag them only into halves from 1024 px (the float core's `DragPolicy`).
   or a middle click opens another window. Alt+1…9 act on the entries by
   number the same way. A Warmthunder view (Task board, Notes, Agenda) opens
   in a panel the page draws above the frame (`DeskNative` in `desk.tsx`)
-  until kit views become windows inside the frame.
+  until kit views become windows inside the frame; a second press on it,
+  Escape, or anything that brings a window forward (a module press, a
+  route, a window key or command) closes it, so no window opens under it.
+  The saved split of the tab layout is not shown on the desk.
 - **Empty desktop** (`DeskEmpty`): while no window shows (none open, or all
   minimized), a card with the assistant, a greeting and three starts: Mail
   (or the first module), the process's first step and the agenda.
-- **Window keys** (`keys.ts`, also passed on from inside the frame by
-  `frame-nav.tsx`): Alt+` and Alt+Shift+` step through the windows most
-  recently used first (`recentWindows`), with a strip of them that goes after
-  a pause (`CycleStrip`, page-level, since the Alt key-up lands in the
-  frame); Alt+← / Alt+→ snap the front window to a half, Alt+↑ maximizes
+- **Window keys** (one table, `windowKeyOf` in `../kit/keys.ts`, read by
+  `keys.ts` and by `frame-nav.tsx`, which passes them on from inside the
+  frame): Alt+` and Alt+Shift+` step a strip through the windows most
+  recently used first (`recentWindows`, `CycleStrip`) while Alt is held;
+  nothing in the frame moves until Alt is let go (on the page, or passed on
+  by the frame as `cycle-end`), which focuses the chosen window once, so a
+  minimized window stepped past stays minimized. Escape drops the strip. If
+  the page loses focus mid-cycle the choice commits after 900 ms. Alt+← /
+  Alt+→ snap the front window to a half, Alt+↑ maximizes
   (restores), Alt+↓ restores a placed window and minimizes a free one
   (`snapKeyAction`); Alt+M minimizes, Alt+W closes, Alt+O the overview,
   Alt+D shows the desktop, Alt+F (Focus) maximizes the front window until
@@ -127,8 +134,16 @@ drag them only into halves from 1024 px (the float core's `DragPolicy`).
   5 s (`timeout`). Attributes: `window.view`, `window.kind` (`macro` |
   `native`), `window.from` (`launcher` | `key` | `process`),
   `window.outcome` (`opened`, `focused`, `restored`, `timeout`, `replaced`,
-  `gone`) and `window.count`. A kit view records at once. Ids and counts
-  only.
+  `gone`) and `window.count`. A kit view, and a press on the window in
+  front already (the frame reports nothing then), record at once. Ids and
+  counts only. The span's `traceparent` rides in the `VARIANT_WINDOW`
+  envelope (`trace`, never in the op), and the frame continues it as
+  `warmthunder.window_paint` (`window.op`, `../kit/float/float-bridge.ts`)
+  until it has painted the change, so a slow open splits into page and
+  frame time.
+- **Resizing**: the desk does not animate its left edge when Focus or the
+  rail changes its width (it holds every window's frame, which would
+  re-lay out each window on every animation frame); it changes size once.
 
 ## Tabs and stage (`warmthunder-tabs`)
 
@@ -379,6 +394,7 @@ a rotation right after a tap keeps the tap.
 | `data/` | `MacroBackend` and its HTTP transport |
 | `kit.test.ts`, `tabs.test.ts`, `data/macro-backend.test.ts` | Unit tests for the stage, state and migration, history, commands, tabs and groups, and the data adapter |
 | `../kit/frame-engine.test.ts`, `../shells.test.ts` | The frame engine (holding, switches, preload, reload, restart, `restartRoute`, window ops and reports); a shell for every registered variant |
+| `desk-shell.test.tsx` | The whole shell on the window desktop over a stand-in frame: open, raise, home, Shift-click, Alt+n, marks, the kit view panel closing, the window cycle committing on Alt release (page or frame) or blur, Focus |
 | `launcher.test.tsx`, `desk.test.tsx`, `keys.test.ts` | The launcher: the pinned kit views, click, Shift-click, middle click, window marks, overview row, preload on rest, reveal, collapse; the desktop's parts; the page and window keys |
 | `../kit/launcher.test.ts`, `../kit/window-open.test.ts` | Groups and numbers, window marks, presses, most recently used order; the window-open span's outcomes |
 | `intro.test.ts`, `intro-card.test.tsx` | The introduction's sequence, view, link and start rule, the focus option's state; the card's buttons |

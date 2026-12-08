@@ -812,7 +812,8 @@ route (no `[data-kit]` root). The route is registered in
   (`pagehide`), so a reloaded or removed frame is not kept alive by the
   page's observer. In a floating frame `frame-nav.tsx` also forwards
   Alt+Backquote (Shift: back), Alt+arrows, Alt+M, W, O and D as window
-  keys, and the address names every window, so the frame reports the front
+  keys (the page's own table, `windowKeyOf` in `variants/kit/keys.ts`) and
+  the Alt release that commits a window cycle (`cycle-end`), and the address names every window, so the frame reports the front
   window's route as `VARIANT_LOCATION` (`FloatingSplits`) and opens a
   `VARIANT_ROUTE` in that window (`FrameNavBridge`) instead of over the
   whole address (`frame-runtime.ts` does neither there).
