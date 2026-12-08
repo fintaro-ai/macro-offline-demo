@@ -38,6 +38,11 @@ the sidebar footer.
 
 ## Entry points
 
+- `index.html`: while the shell is on (the same rules as `request.ts`, from
+  `%VITE_*%` values and, in demo builds, the link or stored choice), the boot
+  shell draws the shell's ground and sidebar instead of the app frame, so a
+  load or a person switch never shows the plain frame. Keep its colours in
+  step with `look.css`.
 - `components/app/Layout.tsx`: `WorkspaceShellLook` in `RootFrame`;
   `WorkspaceSidebar` in place of the rail on desktop; `WorkspaceMain` around the
   page content inside `[data-workspace-content]`; on touch devices
