@@ -1,7 +1,7 @@
-import type { FeedEntry } from './lists';
+import { type FeedEntry, waits } from './lists';
 import type { Topic } from './suggestion';
 
-/** A topic groups rows only from this many: a heading over one row says nothing the row doesn't. */
+/** A topic is listed only from this many rows: a topic over one row says nothing the row doesn't. */
 const MIN_ROWS = 2;
 
 /** A topic's colour on the page, told apart from the topics it is shown with. */
@@ -23,7 +23,7 @@ const HUES: readonly TopicHue[] = [
   'yellow',
 ];
 
-/** A topic that groups rows on the page. */
+/** A topic the sidebar lists, whose rows it shows alone. */
 export type ShownTopic = {
   key: string;
   name: string;
@@ -33,17 +33,6 @@ export type ShownTopic = {
   waiting: number;
   hue: TopicHue;
 };
-
-/** Rows under one topic, or those under none. */
-export type TopicGroup = { topic?: ShownTopic; entries: FeedEntry[] };
-
-function waits(entry: FeedEntry): boolean {
-  return (
-    entry.state === 'open' ||
-    entry.state === 'running' ||
-    entry.state === 'failed'
-  );
-}
 
 /**
  * Each key's hue: its own, or the next one free among the topics it is shown
@@ -65,7 +54,7 @@ function huesOf(keys: readonly string[]): Map<string, TopicHue> {
 }
 
 /**
- * The topics that group `entries`, in the order of their first rows. A row
+ * The topics of `entries` that are listed, in the order of their first rows. A row
  * that settled during the visit still counts towards its topic's two, so a
  * topic doesn't come apart while the person works through it.
  */
@@ -97,23 +86,3 @@ export function shownTopics(
 /** Whether a row is part of the topic `key`. */
 export const inTopic = (key: string) => (entry: FeedEntry) =>
   entry.suggestion.topic?.key === key;
-
-/** `entries` under their topics, then those with none, each in their own order. */
-export function groupByTopic(
-  entries: readonly FeedEntry[],
-  topics: readonly ShownTopic[]
-): TopicGroup[] {
-  const groups: TopicGroup[] = [
-    ...topics.map((topic) => ({
-      topic,
-      entries: entries.filter(inTopic(topic.key)),
-    })),
-    {
-      entries: entries.filter(
-        (entry) => !topics.some((topic) => inTopic(topic.key)(entry))
-      ),
-    },
-  ];
-
-  return groups.filter((group) => group.entries.length > 0);
-}

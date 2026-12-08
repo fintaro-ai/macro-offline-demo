@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { reviewSuggestion } from '../tests/fixtures';
 import type { FeedEntry, RowState } from './lists';
 import type { Topic } from './suggestion';
-import { groupByTopic, shownTopics } from './topics';
+import { shownTopics } from './topics';
 
 function row(id: string, topic?: string, state: RowState = 'open'): FeedEntry {
   return {
@@ -24,14 +24,8 @@ function topic(key: string, reason?: string): Topic {
   return { key, name: key.toUpperCase(), ...(reason ? { reason } : {}) };
 }
 
-const ids = (groups: ReturnType<typeof groupByTopic>) =>
-  groups.map((group) => [
-    group.topic?.key,
-    group.entries.map((entry) => entry.suggestion.id),
-  ]);
-
 describe('topics', () => {
-  it('groups the topics with two rows, in the order of their first rows, and leaves the rest last', () => {
+  it('lists the topics with two rows, in the order of their first rows, and leaves the rest out', () => {
     const rows = [
       row('1', 'offsite'),
       row('2'),
@@ -50,19 +44,13 @@ describe('topics', () => {
       ['offsite', 'Deposit due June 2'],
       ['acme', undefined],
     ]);
-    expect(ids(groupByTopic(rows, topics))).toEqual([
-      ['offsite', ['1', '5']],
-      ['acme', ['3', '6']],
-      [undefined, ['2', '4']],
-    ]);
   });
 
-  it('has one group without topics, and none without rows', () => {
-    const rows = [row('1'), row('2', 'lone')];
-    expect(ids(groupByTopic(rows, shownTopics(rows, [topic('lone')])))).toEqual(
-      [[undefined, ['1', '2']]]
-    );
-    expect(groupByTopic([], [])).toEqual([]);
+  it('lists no topic for rows in none, and none without rows', () => {
+    const rows = [row('1'), row('2')];
+
+    expect(shownTopics(rows, [topic('lone')])).toEqual([]);
+    expect(shownTopics([], [])).toEqual([]);
   });
 
   it('keeps a topic together while its rows settle, counting the ones that wait', () => {
