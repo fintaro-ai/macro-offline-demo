@@ -10,7 +10,9 @@
  *   kit (`studio/engine/theme-request.ts`)
  * - `?demo-tour[=<chapter>]`: the live agent plays the tour or one chapter
  *   (`agent/runtime/tour-link.ts`); it turns the demo tools on
- * - `?demo-tour-speed=slow|normal|fast`: the agent's speed, with a tour only
+ * - `?demo-tools`: the demo tools on for the visitor, the link for the team
+ *   (the public link leaves it out, so the page stays plain Macro)
+ * - `?demo-tour-speed=slow|normal|fast|turbo`: the agent's speed, with a tour only
  * - `?demo-focus=classic|reveal|focus|stage|quiet`: how the demo presents
  *   itself, in the tour and while it is used (`focus/mode.ts`)
  * - `?demo-ui=warmthunder`: the demo opens in a UI kit variant instead of
@@ -58,6 +60,12 @@ export type DemoLinkOptions = {
   logo?: DemoLogoVariant;
   /** A hash route such as `/mail`. */
   route?: string;
+  /**
+   * Turns the demo tools on for the visitor (`?demo-tools`) and keeps the
+   * demo controls: the link for the team. Left out is the public link, which
+   * stays the plain page. A tour turns the tools on by itself.
+   */
+  tools?: boolean;
 };
 
 /**
@@ -83,7 +91,9 @@ export function demoLink(
   const [base, query = ''] = choiceLink(href, choice).split('?');
   const parts = query
     .split('&')
-    .filter((part) => part && !(options.tour && part === CLEAN));
+    .filter(
+      (part) => part && !((options.tour || options.tools) && part === CLEAN)
+    );
   if (options.brand)
     parts.push(`demo-brand=${encodeURIComponent(options.brand)}`);
   if (options.start) parts.push(`demo-start=${options.start}`);
@@ -99,6 +109,7 @@ export function demoLink(
     );
     if (options.tourSpeed) parts.push(`demo-tour-speed=${options.tourSpeed}`);
   }
+  if (options.tools && !options.tour) parts.push('demo-tools');
   if (options.focus) parts.push(`${DEMO_FOCUS_PARAM}=${options.focus}`);
   if (options.ui) {
     parts.push(`${DEMO_UI_PARAM}=${encodeURIComponent(options.ui)}`);

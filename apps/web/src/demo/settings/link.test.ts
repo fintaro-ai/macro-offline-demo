@@ -41,6 +41,26 @@ describe('demoLink', () => {
     ).not.toContain('demo-tour-speed');
   });
 
+  it('turns the demo tools on for the team link and shows the controls', () => {
+    const team = demoLink(HREF, ORIGINAL_CHOICE, { tools: true });
+    expect(team).toBe(
+      'https://example.test/demo/?demo-preset=original&demo-tools'
+    );
+    expect(team).not.toContain('demo-clean');
+    // The public link stays plain
+    expect(demoLink(HREF, ORIGINAL_CHOICE)).not.toContain('demo-tools');
+  });
+
+  it('leaves the tools to a tour, which turns them on itself', () => {
+    const link = demoLink(HREF, ORIGINAL_CHOICE, {
+      tools: true,
+      tour: 'tastatur',
+    });
+    expect(link).toBe(
+      'https://example.test/demo/?demo-preset=original&demo-tour=tastatur'
+    );
+  });
+
   it('carries the colour mode', () => {
     expect(demoLink(HREF, ORIGINAL_CHOICE, { theme: 'dark' })).toBe(
       'https://example.test/demo/?demo-preset=original&demo-clean&demo-theme=dark'

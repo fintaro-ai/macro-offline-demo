@@ -1353,6 +1353,11 @@ export default {
     reset: 'Auf Original zurücksetzen',
     copyLink: 'Link kopieren',
     copyLinkHint: 'Öffnet die Demo mit allem, was hier gewählt ist',
+    shareTeam: 'Fürs Team teilen',
+    shareTeamHint:
+      'Link mit Demo-Tools: Das Team sieht den Demo-Button und den Agent',
+    shareEveryone: 'Für alle teilen',
+    shareEveryoneHint: 'Schlichter Link ohne Demo-Tools, für jeden',
     linkTitle: 'Link für die nächsten Besucher',
     linkSubtitle:
       'Marke, Start, Sprache, Seite und Live-Agent: Ein Link öffnet die Demo mit allem zusammen.',
@@ -1398,6 +1403,8 @@ export default {
     linkAgentTools:
       'Mit dem Agenten schaltet der Link auch die Demo-Werkzeuge ein.',
     linkCopied: 'Link kopiert',
+    linkCopiedTeam: 'Team-Link kopiert (mit Demo-Tools)',
+    linkCopiedEveryone: 'Öffentlicher Link kopiert',
     linkCopyFailed: 'Der Link konnte nicht kopiert werden',
     needsReload: 'Lädt die Seite neu',
     reloading: 'Die Seite wird neu geladen, um die Änderung anzuwenden…',

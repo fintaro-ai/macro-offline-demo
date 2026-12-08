@@ -37,6 +37,9 @@ import { demoChoice } from './state';
 
 type Option = { id: string; label: string };
 
+/** Who the link is for: the team (demo tools on, the default) or everyone. */
+type Audience = 'team' | 'everyone';
+
 const KEEP = 'keep';
 const NO_AGENT = 'none';
 const WHOLE_TOUR = 'tour';
@@ -234,7 +237,8 @@ export function DemoLinkCard() {
     AGENT_SPEED_STEPS.map((step) => ({ id: step.id, label: t(step.labelKey) }))
   );
 
-  const link = () => {
+  /** The team's link carries the demo tools; the public one stays plain. */
+  const link = (audience: Audience = 'team') => {
     const ready = preset();
     if (ready) return presetLink(location.href, ready);
     const startId = start();
@@ -251,13 +255,20 @@ export function DemoLinkCard() {
       route: withPage() ? currentRoute() : undefined,
       ui: ui() === MACRO_UI ? undefined : ui(),
       logo: presenterLogo(demoLogoVariant(), withBrand() && branded()),
+      tools: audience === 'team',
     });
   };
 
-  const copy = async () => {
+  const copy = async (audience: Audience) => {
     try {
-      await navigator.clipboard.writeText(link());
-      toast.success(t('demoSettings.linkCopied'));
+      await navigator.clipboard.writeText(link(audience));
+      toast.success(
+        t(
+          audience === 'team'
+            ? 'demoSettings.linkCopiedTeam'
+            : 'demoSettings.linkCopiedEveryone'
+        )
+      );
     } catch {
       toast.failure(t('demoSettings.linkCopyFailed'));
     }
@@ -289,17 +300,32 @@ export function DemoLinkCard() {
             {t('demoSettings.linkTitle')}
           </span>
         </Button>
-        <Button
-          variant="secondary"
-          size="xs"
-          class="shrink-0"
-          data-demo-settings-copy
-          tooltip={{ content: t('demoSettings.copyLinkHint') }}
-          onClick={() => fireAndForget(copy(), 'demo-settings-link')}
-        >
-          <LinkIcon class="size-3.5 shrink-0" />
-          {t('demoSettings.copyLink')}
-        </Button>
+        <div class="flex shrink-0 flex-wrap items-center justify-end gap-1">
+          <Button
+            variant="secondary"
+            size="xs"
+            class="shrink-0"
+            data-demo-settings-copy
+            data-demo-share="team"
+            tooltip={{ content: t('demoSettings.shareTeamHint') }}
+            onClick={() => fireAndForget(copy('team'), 'demo-settings-link')}
+          >
+            <LinkIcon class="size-3.5 shrink-0" />
+            {t('demoSettings.shareTeam')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="xs"
+            class="shrink-0"
+            data-demo-share="everyone"
+            tooltip={{ content: t('demoSettings.shareEveryoneHint') }}
+            onClick={() =>
+              fireAndForget(copy('everyone'), 'demo-settings-link')
+            }
+          >
+            {t('demoSettings.shareEveryone')}
+          </Button>
+        </div>
       </div>
 
       <Show when={expanded()}>
@@ -432,7 +458,7 @@ export function DemoLinkCard() {
             data-demo-link-preview
             class="mt-1 block max-h-16 overflow-y-auto break-all rounded-md bg-ink/4 px-2 py-1 text-[11px] text-ink-muted"
           >
-            {link()}
+            {link('team')}
           </code>
         </div>
       </Show>
