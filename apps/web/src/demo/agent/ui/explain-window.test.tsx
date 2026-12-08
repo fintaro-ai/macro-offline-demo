@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { render, screen } from '@solidjs/testing-library';
 import type { JSX } from 'solid-js';
 import { createStore } from 'solid-js/store';
@@ -101,7 +102,7 @@ function fakeAgent() {
   return { agent, ask, setState };
 }
 
-function fakeVoice(): ExplainVoice {
+function fakeVoice(inCall = false): ExplainVoice {
   return {
     narration: {
       speak: async () => undefined,
@@ -110,15 +111,15 @@ function fakeVoice(): ExplainVoice {
     } as unknown as ExplainVoice['narration'],
     audible: () => false,
     setAudible: () => undefined,
-    inCall: () => false,
+    inCall: () => inCall,
     setInCall: () => undefined,
   };
 }
 
 /** The window inside the agent's providers, mounted only while a run is on, as `controls.tsx` does. */
-function mount(agent: LiveAgent) {
+function mount(agent: LiveAgent, inCall = false) {
   return render(() => {
-    const voice = fakeVoice();
+    const voice = fakeVoice(inCall);
     const session = createExplainSession(agent, voice);
     return (
       <LiveAgentContext.Provider value={agent}>
@@ -214,5 +215,37 @@ describe('the explain window', () => {
     agent.resume();
     vi.advanceTimersByTime(10_000);
     expect(agentLine()).toBe('One two three four five six seven eight.');
+  });
+
+  it('docks above the app’s call player during a call, with no second tile', async () => {
+    const player = document.createElement('div');
+    player.setAttribute('role', 'region');
+    const tile = document.createElement('div');
+    tile.setAttribute('data-call-player-participant', '');
+    player.append(tile);
+    document.body.append(player);
+    player.getBoundingClientRect = () =>
+      ({ left: 1000, top: 600, width: 320, height: 240 }) as DOMRect;
+    const { agent, ask } = fakeAgent();
+    mount(agent, true);
+    ask('Show me the mail', 'Here is your mail.');
+
+    await vi.waitFor(() =>
+      expect(
+        document
+          .querySelector('[data-demo-agent-window]')
+          ?.getAttribute('data-demo-agent-window')
+      ).toBe('docked')
+    );
+    const docked = document.querySelector<HTMLElement>(
+      '[data-demo-agent-window]'
+    );
+    expect(docked?.style.left).toBe('1000px');
+    expect(docked?.style.width).toBe('320px');
+    expect(screen.queryByTestId('call-timer')).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: t('demo.agentStop') })
+    ).toBeNull();
+    player.remove();
   });
 });

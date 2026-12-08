@@ -27,6 +27,7 @@ import { Button, cn, Select } from '@ui';
 import {
   createEffect,
   createMemo,
+  createSignal,
   For,
   type JSX,
   Match,
@@ -46,12 +47,15 @@ import { useLiveAgent } from './context';
 import { useExplainSession } from './explain-session';
 import { useExplainVoice } from './explain-voice';
 import {
+  CORNER_ORDER,
   type Corner,
   type CornerInsets,
   currentSentence,
   type ExplainWindowAction,
   explainSteps,
+  PHONE_CORNERS,
   pickCorner,
+  transcriptScrollTop,
 } from './explain-window-model';
 import { AgentSpeedTabs } from './speed-tabs';
 
@@ -64,6 +68,10 @@ const PHONE_INSETS: CornerInsets = { side: 8, top: 12, bottom: 132 };
 const CURSOR_BOX = { left: -8, top: -8, width: 48, height: 48 };
 /** The desktop window stays a small call window, not a column. */
 const DESKTOP_MAX_HEIGHT = '50dvh';
+/** The gap between the app's call player and the window docked above it. */
+const DOCK_GAP = 8;
+/** How often a docked window follows the call player, in ms. */
+const DOCK_FOLLOW_MS = 400;
 
 /** The chapters of the run on screen, in order. */
 function chaptersOf(scenes: readonly SceneInfo[]): ChapterOption[] {
@@ -83,7 +91,7 @@ function ChapterSelect(props: {
 }) {
   return (
     <Select<ChapterOption>
-      class="min-w-0 flex-1"
+      class="w-full min-w-0"
       options={props.chapters}
       optionValue="id"
       optionTextValue="title"
@@ -101,7 +109,7 @@ function ChapterSelect(props: {
         </Select.Item>
       )}
     >
-      <Select.Trigger aria-label={t('demo.agentChapter')}>
+      <Select.Trigger class="w-full" aria-label={t('demo.agentChapter')}>
         <Select.Value<ChapterOption>>
           {(state) => (
             <span class="truncate">{state.selectedOption().title}</span>
@@ -192,6 +200,23 @@ function cornerStyle(
   };
 }
 
+/**
+ * A window docked above the app's call player during a call to the agent:
+ * as wide as the player, right above it, so the player's video and the
+ * window read as one call window in the corner.
+ */
+function dockedStyle(player: Box): JSX.CSSProperties {
+  const bottom = window.innerHeight - player.top + DOCK_GAP;
+  return {
+    left: `${player.left}px`,
+    right: 'auto',
+    top: 'auto',
+    bottom: `${bottom}px`,
+    width: `${player.width}px`,
+    'max-height': `max(12rem, calc(100dvh - ${bottom + DESKTOP_INSETS.top}px))`,
+  };
+}
+
 /** The insets `cornerStyle` places the window at, safe areas included. */
 function measuredInsets(insets: CornerInsets): CornerInsets {
   return {
@@ -210,6 +235,16 @@ export function ExplainWindow() {
   const stage = agent.stage.state;
   const phone = () => isTouchDevice() && isMobileWidth();
   const insets = () => (phone() ? PHONE_INSETS : DESKTOP_INSETS);
+  const corners = () => (phone() ? PHONE_CORNERS : CORNER_ORDER);
+  /** The corner shown: a phone keeps above its dock, whatever the desktop picked. */
+  const shownCorner = (): Corner =>
+    corners().includes(corner()) ? corner() : (corners()[0] ?? 'bottom-right');
+  /**
+   * The app's call player while the visitor calls the agent (desktop): the
+   * window docks above it instead of showing a second video tile.
+   */
+  const [dock, setDock] = createSignal<Box>();
+  const docked = () => (phone() ? undefined : dock());
 
   const run = () => agent.state.run;
   const status = () => run()?.status ?? 'idle';
@@ -227,7 +262,8 @@ export function ExplainWindow() {
   const traced = (action: string, perform: () => void) => () => {
     const span = Telemetry.span('demo.agent_window.action');
     span.setAttr('agent_window.action', action);
-    span.setAttr('agent_window.corner', corner());
+    span.setAttr('agent_window.corner', shownCorner());
+    span.setAttr('agent_window.docked', docked() !== undefined);
     span.setAttr('agent_window.mode', agent.state.mode ?? 'none');
     span.setAttr('agent_window.phone', phone());
     perform();
@@ -245,13 +281,38 @@ export function ExplainWindow() {
     );
   };
 
-  // The newest line stays in view.
+  // The newest line stays in view from its start, and its spoken words
+  // after it: the spacer after the last line lets that line scroll to the
+  // top, so no line above shows cut in half.
+  const [spacer, setSpacer] = createSignal(0);
+  const follow = () => {
+    if (!log) return;
+    const items = log.querySelectorAll<HTMLElement>(
+      '[data-demo-agent-window-line]'
+    );
+    const last = items[items.length - 1];
+    if (!last) return;
+    const origin = log.getBoundingClientRect().top - log.scrollTop;
+    const lineBox = last.getBoundingClientRect();
+    const caret = last.querySelector('[data-demo-agent-window-caret]');
+    const spokenBottom =
+      (caret?.getBoundingClientRect().bottom ?? lineBox.bottom) - origin;
+    const height = log.clientHeight;
+    setSpacer(Math.max(0, height - lineBox.height));
+    log.scrollTop = transcriptScrollTop({
+      lineTop: lineBox.top - origin,
+      spokenBottom,
+      height,
+      rowHeight: Number.parseFloat(getComputedStyle(log).lineHeight) || 20,
+    });
+  };
   createEffect(
     on(
-      () => lines().length,
       () => {
-        if (log) log.scrollTop = log.scrollHeight;
-      }
+        const line = lastAgentLine();
+        return [lines().length, line && spoken(line), view().transcriptOpen];
+      },
+      () => queueMicrotask(follow)
     )
   );
 
@@ -278,18 +339,31 @@ export function ExplainWindow() {
       });
     }
     const player = callPlayerBox();
+    // Only the corner mini player, not the call's own full view.
+    const mini =
+      player && player.width <= 480 && player.height <= viewport.height / 2;
+    const nextDock = voice.inCall() && mini ? player : undefined;
+    const current = dock();
+    if (
+      nextDock?.left !== current?.left ||
+      nextDock?.top !== current?.top ||
+      nextDock?.width !== current?.width
+    )
+      setDock(nextDock);
+    if (docked()) return;
     if (player) avoid.push(player);
     const size = { width: root.offsetWidth, height: root.offsetHeight };
     const next = pickCorner(
-      corner(),
+      shownCorner(),
       size,
       viewport,
       avoid,
-      measuredInsets(insets())
+      measuredInsets(insets()),
+      corners()
     );
-    if (next === corner()) return;
+    if (next === shownCorner()) return;
     const span = Telemetry.span('demo.agent_window.move');
-    span.setAttr('agent_window.from', corner());
+    span.setAttr('agent_window.from', shownCorner());
     span.setAttr('agent_window.to', next);
     session.setCorner(next);
     span.end();
@@ -305,8 +379,13 @@ export function ExplainWindow() {
   );
   onMount(() => {
     window.addEventListener('resize', schedulePlace);
+    // The call player comes, goes and can be moved without the cursor moving.
+    const follow = setInterval(() => {
+      if (voice.inCall() || dock()) schedulePlace();
+    }, DOCK_FOLLOW_MS);
     onCleanup(() => {
       window.removeEventListener('resize', schedulePlace);
+      clearInterval(follow);
       cancelAnimationFrame(frame);
     });
   });
@@ -382,16 +461,19 @@ export function ExplainWindow() {
         </Show>
       </Button>
       <span class="flex-1" />
-      <Button
-        variant="danger"
-        size="icon-md"
-        class="min-w-11"
-        aria-label={t('demo.agentStop')}
-        tooltip={t('demo.agentStop')}
-        onClick={traced('end', () => detach(agent.stop(), 'the agent stop'))}
-      >
-        <PhoneDisconnectIcon class="size-4" />
-      </Button>
+      {/* Docked, the call player's own hang-up ends the call and the run. */}
+      <Show when={!docked()}>
+        <Button
+          variant="danger"
+          size="icon-md"
+          class="min-w-11"
+          aria-label={t('demo.agentStop')}
+          tooltip={t('demo.agentStop')}
+          onClick={traced('end', () => detach(agent.stop(), 'the agent stop'))}
+        >
+          <PhoneDisconnectIcon class="size-4" />
+        </Button>
+      </Show>
     </div>
   );
 
@@ -402,12 +484,17 @@ export function ExplainWindow() {
         role="region"
         aria-label={t('demo.agentWindowLabel', { name: persona().name })}
         data-demo-agent-controls={status()}
-        data-demo-agent-window={corner()}
+        data-demo-agent-window={docked() ? 'docked' : shownCorner()}
         class={cn(
           'menu-surface pointer-events-auto fixed flex flex-col overflow-hidden rounded-2xl text-ink',
           phone() ? 'w-[min(20rem,calc(100vw-16px))]' : 'w-80'
         )}
-        style={cornerStyle(corner(), insets(), phone())}
+        style={(() => {
+          const player = docked();
+          return player
+            ? dockedStyle(player)
+            : cornerStyle(shownCorner(), insets(), phone());
+        })()}
       >
         <Switch>
           <Match when={phone() && !view().expanded}>
@@ -444,52 +531,57 @@ export function ExplainWindow() {
             </button>
           </Match>
           <Match when={true}>
-            <div class="flex shrink-0 items-center gap-2 px-3 py-2">
-              <span class="min-w-0 flex-1 truncate text-sm font-semibold">
-                {persona().name}
-              </span>
-              <CallLiveChip bare hideWave startedAt={session.startedAt()} />
-              <Show when={phone()}>
+            <Show when={!docked()}>
+              <div class="flex shrink-0 items-center gap-2 px-3 py-2">
+                <span class="min-w-0 flex-1 truncate text-sm font-semibold">
+                  {persona().name}
+                </span>
+                <CallLiveChip bare hideWave startedAt={session.startedAt()} />
+                <Show when={phone()}>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-expanded={true}
+                    aria-label={t('demo.agentWindowShowLess')}
+                    onClick={toggle('toggle-expanded')}
+                  >
+                    <CaretDownIcon class="size-4" />
+                  </Button>
+                </Show>
                 <Button
                   variant="ghost"
                   size="icon-xs"
-                  aria-expanded={true}
-                  aria-label={t('demo.agentWindowShowLess')}
-                  onClick={toggle('toggle-expanded')}
+                  aria-label={t('demo.agentWindowOpenPanel')}
+                  tooltip={t('demo.agentWindowOpenPanel')}
+                  onClick={traced('open-panel', agent.openPanel)}
                 >
-                  <CaretDownIcon class="size-4" />
+                  <CornersOutIcon class="size-4" />
                 </Button>
-              </Show>
-              <Button
-                variant="ghost"
-                size="icon-xs"
-                aria-label={t('demo.agentWindowOpenPanel')}
-                tooltip={t('demo.agentWindowOpenPanel')}
-                onClick={traced('open-panel', agent.openPanel)}
-              >
-                <CornersOutIcon class="size-4" />
-              </Button>
-            </div>
+              </div>
+            </Show>
             <div
               data-demo-agent-window-body
               class="flex min-h-0 flex-1 flex-col overflow-y-auto"
             >
-              <div
-                class={cn(
-                  'relative mx-2 flex min-h-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-panel',
-                  speaking() && 'outline-2 -outline-offset-2 outline-success'
-                )}
-              >
-                <PersonaAvatar
+              <Show when={!docked()}>
+                <div
                   class={cn(
-                    'size-16 text-2xl',
+                    'relative mx-2 flex min-h-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-panel',
                     speaking() && 'outline-2 -outline-offset-2 outline-success'
                   )}
-                />
-                <span class="absolute bottom-2 left-2 max-w-[calc(100%-16px)] truncate rounded bg-surface/80 px-2 py-1 text-sm">
-                  {persona().name}
-                </span>
-              </div>
+                >
+                  <PersonaAvatar
+                    class={cn(
+                      'size-16 text-2xl',
+                      speaking() &&
+                        'outline-2 -outline-offset-2 outline-success'
+                    )}
+                  />
+                  <span class="absolute bottom-2 left-2 max-w-[calc(100%-16px)] truncate rounded bg-surface/80 px-2 py-1 text-sm">
+                    {persona().name}
+                  </span>
+                </div>
+              </Show>
               <p
                 class="truncate px-3 pt-2 text-xs text-ink-muted"
                 aria-live="polite"
@@ -533,11 +625,17 @@ export function ExplainWindow() {
                           <span class="opacity-0">{line.text}</span>
                           <span aria-hidden="true" class="absolute inset-0">
                             {spoken(line)}
+                            <span data-demo-agent-window-caret />
                           </span>
                         </span>
                       </li>
                     )}
                   </For>
+                  <li
+                    aria-hidden="true"
+                    class="shrink-0"
+                    style={{ height: `${spacer()}px` }}
+                  />
                 </ol>
                 <Show when={note()}>
                   {(text) => (

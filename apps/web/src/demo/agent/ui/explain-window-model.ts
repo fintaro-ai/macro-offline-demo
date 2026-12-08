@@ -191,14 +191,40 @@ export function pickCorner(
   size: Size,
   viewport: Size,
   avoid: readonly Box[],
-  insets: CornerInsets
+  insets: CornerInsets,
+  corners: readonly Corner[] = CORNER_ORDER
 ): Corner {
   const cover = (corner: Corner) =>
     covered(cornerBox(corner, size, viewport, insets), avoid);
-  if (cover(current) === 0) return current;
-  const free = CORNER_ORDER.find((corner) => cover(corner) === 0);
+  if (corners.includes(current) && cover(current) === 0) return current;
+  const free = corners.find((corner) => cover(corner) === 0);
   if (free) return free;
-  return CORNER_ORDER.reduce((best, corner) =>
+  return corners.reduce((best, corner) =>
     cover(corner) < cover(best) ? corner : best
   );
+}
+
+/**
+ * The corners a phone's window may take: above the dock only, where the
+ * visitor's thumb is and the page header stays clear.
+ */
+export const PHONE_CORNERS: readonly Corner[] = ['bottom-right'];
+
+/** Where a transcript's scroll top keeps the spoken words in view. */
+export function transcriptScrollTop(args: {
+  /** The top of the newest line, in the log's content. */
+  lineTop: number;
+  /** The bottom of the newest line's spoken words, in the log's content. */
+  spokenBottom: number;
+  /** The log's visible height. */
+  height: number;
+  /** One row of text. */
+  rowHeight: number;
+}): number {
+  const { lineTop, spokenBottom, height, rowHeight } = args;
+  // The newest line from its start while its spoken words fit …
+  if (spokenBottom - lineTop <= height) return lineTop;
+  // … else the spoken words' last rows, whole rows from the line's start.
+  const rows = Math.ceil((spokenBottom - height - lineTop) / rowHeight);
+  return lineTop + rows * rowHeight;
 }

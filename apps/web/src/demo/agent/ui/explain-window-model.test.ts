@@ -8,11 +8,13 @@ import {
   explainSteps,
   initialView,
   MS_PER_WORD,
+  PHONE_CORNERS,
   pickCorner,
   reduceView,
   spokenPart,
   TRANSCRIPT_LIMIT,
   type TranscriptLine,
+  transcriptScrollTop,
 } from './explain-window-model';
 
 const SCENES: SceneInfo[] = [
@@ -189,5 +191,50 @@ describe('pickCorner', () => {
       bottom: 132,
     });
     expect(card.top + card.height).toBe(844 - 132);
+  });
+});
+
+describe('the phone card', () => {
+  it('stays above the dock even where the cursor works', () => {
+    const phone = { width: 390, height: 844 };
+    const size = { width: 320, height: 120 };
+    const insets = { side: 8, top: 12, bottom: 132 };
+    const under = cornerBox('bottom-right', size, phone, insets);
+    expect(
+      pickCorner('top-right', size, phone, [under], insets, PHONE_CORNERS)
+    ).toBe('bottom-right');
+  });
+});
+
+describe('transcriptScrollTop', () => {
+  it('shows the newest line from its start while its spoken words fit', () => {
+    expect(
+      transcriptScrollTop({
+        lineTop: 120,
+        spokenBottom: 160,
+        height: 80,
+        rowHeight: 20,
+      })
+    ).toBe(120);
+  });
+
+  it('follows the spoken words in whole rows once they run past the bottom', () => {
+    // Five rows spoken, four fit: one row scrolls out, none is cut.
+    expect(
+      transcriptScrollTop({
+        lineTop: 120,
+        spokenBottom: 220,
+        height: 80,
+        rowHeight: 20,
+      })
+    ).toBe(140);
+    expect(
+      transcriptScrollTop({
+        lineTop: 120,
+        spokenBottom: 215,
+        height: 80,
+        rowHeight: 20,
+      })
+    ).toBe(140);
   });
 });
