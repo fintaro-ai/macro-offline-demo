@@ -70,6 +70,7 @@ import {
   type VariantArrange,
   type VariantCommand,
   type VariantKey,
+  type VariantNavItem,
   type VariantNavMessage,
   type VariantRect,
   type VariantSnapKey,
@@ -254,6 +255,37 @@ function linkedDesk(
   return desk;
 }
 
+/**
+ * A window's route among `tabs`: a kit view's (`/wt-native/<view>`), else
+ * its module's. The desk resolves saved windows with it at boot and after
+ * every restart, so both start the frame at the same routes.
+ */
+function windowHrefIn(
+  tabs: readonly VariantNavItem[]
+): (id: string) => string | undefined {
+  return (id) => {
+    const native = nativeTab(id);
+    if (native) return nativeWindowHref(native.id);
+    return tabs.find((item) => item.id === id)?.href;
+  };
+}
+
+/** The link's window ids that can be routed (`?wt-windows=foo` names none). */
+function routableLink(
+  link: ReturnType<typeof readIntroLink>,
+  hrefOf: (id: string) => string | undefined
+): ReturnType<typeof readIntroLink> {
+  const known = (id: string | undefined) =>
+    id !== undefined && hrefOf(id) !== undefined ? id : undefined;
+  const windows = link.windows?.filter((id) => hrefOf(id) !== undefined);
+  return {
+    ...link,
+    windows: windows && windows.length > 0 ? windows : undefined,
+    tab: known(link.tab),
+    split: known(link.split),
+  };
+}
+
 /** The link's tab and split, laid over the saved arrangement. */
 function applyLinkTabs(
   state: WtState,
@@ -316,19 +348,20 @@ export function WarmthunderShell(props: KitShellProps) {
     bootIds[0] ??
     FALLBACK_LIVE_TAB;
   /** A window's route before the frame reports: a kit view's or a module's. */
-  const bootHref = (id: string): string | undefined => {
-    const native = nativeTab(id);
-    if (native) return nativeWindowHref(native.id);
-    return bootTabs.find((item) => item.id === id)?.href;
-  };
+  const bootHref = windowHrefIn(bootTabs);
   // The window desktop starts at its saved windows (or the link's): every
   // window's route at once, their boxes put back once the frame is alive.
+  // A link naming no window that can be routed keeps the saved desk.
   const deskBoot = windowsLayout && !untrack(compact);
   const linked = windowsLayout
-    ? linkedDesk(loadDesk(storage), link)
+    ? linkedDesk(loadDesk(storage), routableLink(link, bootHref))
     : undefined;
-  if (linked) saveDesk(storage, linked);
-  const savedDesk = windowsLayout ? (linked ?? loadDesk(storage)) : undefined;
+  if (linked && deskRoute(linked, bootHref)) saveDesk(storage, linked);
+  const savedDesk = windowsLayout
+    ? linked && deskRoute(linked, bootHref)
+      ? linked
+      : loadDesk(storage)
+    : undefined;
   const deskStart =
     deskBoot && savedDesk ? deskRoute(savedDesk, bootHref) : undefined;
   const frame = createFrameEngine({
@@ -355,6 +388,8 @@ export function WarmthunderShell(props: KitShellProps) {
   const liveIds = () => live().map((item) => item.id);
   const hrefOf = (id: string) =>
     live().find((item) => item.id === id)?.href ?? `/${id}`;
+  /** A saved window's route now: as `bootHref`, over the frame's modules. */
+  const deskHref = (id: string) => windowHrefIn(live())(id);
 
   const [intro, setIntro] = createSignal<IntroRun | undefined>(
     shouldRunIntro({
@@ -468,6 +503,18 @@ export function WarmthunderShell(props: KitShellProps) {
 
   const onFrameReload = () => {
     frame.reload();
+    // The reload dropped any restore still held for the first nav, and the
+    // frame comes back with its windows placed fresh: send the saved desk
+    // again and save nothing over it until it is back.
+    if (desk()) {
+      writeDesk.clear();
+      const saved = loadDesk(storage);
+      const op = restoreOp(saved, deskHref);
+      if (op) {
+        frame.window(op);
+        awaitDesk(saved, deskHref);
+      }
+    }
     syncFrame();
   };
 
@@ -477,14 +524,22 @@ export function WarmthunderShell(props: KitShellProps) {
    */
   const restartFrame = (phone: boolean) => {
     const tab = frameTab() ?? frame.at();
+    // Leaving the desk: the windows reported last are saved now, before the
+    // restart forgets them (the debounced save would find no desk).
+    if (windowsLayout && phone) {
+      writeDesk.clear();
+      const report = frame.state.windows;
+      if (report && !intro() && !deskTarget)
+        saveDesk(storage, deskFromReport(report.windows));
+    }
     // Back at the desk width, the window desktop puts its windows back.
     const saved = windowsLayout && !phone ? loadDesk(storage) : undefined;
-    const route = saved ? deskRoute(saved, hrefOf) : undefined;
-    const op = saved ? restoreOp(saved, hrefOf) : undefined;
+    const route = saved ? deskRoute(saved, deskHref) : undefined;
+    const op = saved ? restoreOp(saved, deskHref) : undefined;
     frame.restart(phone, tab, hrefOf(tab), route);
     if (saved && op) {
       frame.window(op);
-      awaitDesk(saved, hrefOf);
+      awaitDesk(saved, deskHref);
     }
   };
 

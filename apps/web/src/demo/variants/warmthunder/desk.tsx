@@ -8,7 +8,7 @@
  * and the introduction's panel, which stand above the whole frame.
  */
 import { t } from '@app/lib/i18n';
-import { For, type JSX, Show } from 'solid-js';
+import { For, type JSX, onCleanup, onMount, Show } from 'solid-js';
 import { WINDOW_SOFT_CAP } from '../kit/desk-layout';
 import { Icon } from './icons';
 import { TabGlyph } from './launcher';
@@ -119,12 +119,22 @@ export type CapAnswer = 'close' | 'open' | 'cancel';
 
 /**
  * One more window at the soft cap (`WINDOW_SOFT_CAP`): close the least
- * recently used minimized window first, open anyway, or not at all.
+ * recently used minimized window first, open anyway, or not at all. It takes
+ * focus on its first answer as it opens and hands it back to what had it
+ * (the launcher entry pressed) as it goes.
  */
 export function DeskCapPrompt(props: {
   title: string;
   onAnswer: (answer: CapAnswer) => void;
 }) {
+  let closeButton: HTMLButtonElement | undefined;
+  onMount(() => {
+    const opener = document.activeElement;
+    closeButton?.focus();
+    onCleanup(() => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    });
+  });
   return (
     <section
       class="wt-desk-cap"
@@ -156,6 +166,7 @@ export function DeskCapPrompt(props: {
         </button>
         <button
           type="button"
+          ref={closeButton}
           class="wt-button wt-primary"
           data-wt-desk-cap-close
           onClick={() => props.onAnswer('close')}

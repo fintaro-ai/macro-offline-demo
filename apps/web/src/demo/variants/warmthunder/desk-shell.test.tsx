@@ -120,6 +120,37 @@ const altKey = (code: string, shiftKey = false) =>
 const entry = (id: string) =>
   document.querySelector(`[data-kit-launch="${id}"]`) as HTMLElement;
 
+function renderShell() {
+  render(() => (
+    <WarmthunderShell
+      variant="warmthunder"
+      kit="warmthunder"
+      layout="windows"
+      onExit={() => undefined}
+    />
+  ));
+}
+
+/** A saved desk: Mail snapped left, Tasks right, Mail in front. */
+function saveTwoWindows() {
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      schema: SCHEMA,
+      windows: {
+        desk: {
+          windows: [
+            { id: 'mail', href: '/mail', state: 'normal', snap: 'left' },
+            { id: 'tasks', href: '/tasks', state: 'normal', snap: 'right' },
+          ],
+          order: [1, 0],
+          focused: 0,
+        },
+      },
+    })
+  );
+}
+
 function mount() {
   render(() => (
     <WarmthunderShell
@@ -340,6 +371,54 @@ describe('the window desktop', () => {
     ]);
   });
 
+  it('sends the saved windows again after a frame reload before the first nav', () => {
+    vi.useFakeTimers();
+    saveTwoWindows();
+    renderShell();
+    // The frame loads again before its bridge ever reported.
+    frame.props?.onReload();
+    frame.props?.onNav?.(NAV);
+    expect(ops()).toMatchObject([{ op: 'restore-layout', focused: 0 }]);
+    // The windows come back placed fresh: nothing is saved over the desk.
+    report([win('p1', 'mail', { active: true }), win('p2', 'tasks')]);
+    vi.advanceTimersByTime(1000);
+    expect(loadDesk(localStorage).windows[0]?.snap).toBe('left');
+  });
+
+  it('starts a link desk at the same kit view routes after a phone restart', () => {
+    vi.stubGlobal('innerWidth', 390);
+    history.replaceState(null, '', '/?wt-intro=0&wt-windows=board,mail');
+    renderShell();
+    vi.stubGlobal('innerWidth', 1440);
+    window.dispatchEvent(new Event('resize'));
+    expect(frame.props?.route).toBe('/wt-native/board/~/mail');
+  });
+
+  it('keeps the saved desk when a link names no window it can route', () => {
+    saveTwoWindows();
+    history.replaceState(null, '', '/?wt-intro=0&wt-windows=foo');
+    renderShell();
+    expect(loadDesk(localStorage).windows.map((each) => each.id)).toEqual([
+      'mail',
+      'tasks',
+    ]);
+    expect(frame.props?.route).toBe('/mail/~/tasks');
+  });
+
+  it('saves the last window change at once when the window turns phone width', () => {
+    mount();
+    report([
+      win('p1', 'mail'),
+      win('p2', 'tasks', { active: true, snap: 'right' }),
+    ]);
+    vi.stubGlobal('innerWidth', 390);
+    window.dispatchEvent(new Event('resize'));
+    expect(loadDesk(localStorage).windows).toMatchObject([
+      { id: 'mail' },
+      { id: 'tasks', snap: 'right' },
+    ]);
+  });
+
   it('asks to close the least recently used minimized window at the soft cap', () => {
     mount();
     const many = Array.from({ length: 8 }, (_, index) =>
@@ -349,13 +428,17 @@ describe('the window desktop', () => {
       })
     );
     report(many);
+    entry('calendar').focus();
     fireEvent.click(entry('calendar'));
     expect(ops()).toEqual([]);
     const prompt = screen.getByRole('alertdialog');
     expect(prompt.textContent).toContain('8 windows are open');
-    fireEvent.click(
-      prompt.querySelector('[data-wt-desk-cap-close]') as HTMLElement
-    );
+    const close = prompt.querySelector(
+      '[data-wt-desk-cap-close]'
+    ) as HTMLElement;
+    expect(document.activeElement).toBe(close);
+    fireEvent.click(close);
+    expect(document.activeElement).toBe(entry('calendar'));
     expect(ops()).toEqual([
       { op: 'close', pane: 'p0' },
       { op: 'open', viewId: 'calendar', newWindow: false },
