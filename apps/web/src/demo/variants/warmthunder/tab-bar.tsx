@@ -48,6 +48,8 @@ export function TabBar(props: TabBarProps) {
               type="button"
               class="wt-tabbar-item"
               data-wt-tab={id}
+              data-kit-launch={id}
+              data-kind={meta.kind}
               data-spotlight={props.spotlight === id ? '' : undefined}
               aria-current={props.active === id ? 'page' : undefined}
               aria-label={meta.label()}
