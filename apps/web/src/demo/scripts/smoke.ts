@@ -196,12 +196,12 @@ type PageTraffic = { inFlight: number; lastChange: number };
 
 const TRAFFIC = new WeakMap<Page, PageTraffic>();
 
-function watchPage(
-  page: Page,
-  origin: string,
-  folder: string,
-  collector: Collector
-): void {
+/**
+ * Counts the requests `page` has in flight, so `waitForDemo` and
+ * `waitForQuiet` also wait for modules, chunks, images and fonts. Idempotent.
+ */
+export function trackTraffic(page: Page): void {
+  if (TRAFFIC.has(page)) return;
   const traffic: PageTraffic = { inFlight: 0, lastChange: Date.now() };
   TRAFFIC.set(page, traffic);
   const open = new Set<Request>();
@@ -220,6 +220,17 @@ function watchPage(
   const ended = (request: Request) => {
     if (open.delete(request)) changed();
   };
+  page.on('requestfinished', ended);
+  page.on('requestfailed', ended);
+}
+
+function watchPage(
+  page: Page,
+  origin: string,
+  folder: string,
+  collector: Collector
+): void {
+  trackTraffic(page);
   page.on('request', (request) => {
     // blob: URLs carry the page's origin; only served files have a folder.
     const url = new URL(request.url());
@@ -231,9 +242,6 @@ function watchPage(
     if (response.status() >= 400 && new URL(response.url()).origin === origin)
       collector.failedRequests.push(`${response.status()} ${response.url()}`);
   });
-  page.on('requestfinished', ended);
-  page.on('requestfailed', ended);
-
   page.on('console', (message) => {
     if (message.type() === 'error')
       collector.consoleErrors.push(message.text());

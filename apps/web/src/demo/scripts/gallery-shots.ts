@@ -43,7 +43,12 @@ import {
   parseGalleryManifest,
   shotFileName,
 } from '../gallery/manifest';
-import { loadPlaywright, waitForDemo, waitForQuiet } from './smoke';
+import {
+  loadPlaywright,
+  trackTraffic,
+  waitForDemo,
+  waitForQuiet,
+} from './smoke';
 
 type Format = 'webp' | 'png';
 
@@ -149,6 +154,30 @@ async function waitForCard(
   return ready && kitReady && quiet;
 }
 
+/**
+ * Waits for the page's fonts and every image in the viewport (an off-screen
+ * lazy image never loads, so it is left out).
+ */
+async function drawn(page: Page, timeoutMs: number): Promise<boolean> {
+  await page.waitForFunction(
+    async () => {
+      await document.fonts.ready;
+      return [...document.images].every((image) => {
+        const box = image.getBoundingClientRect();
+        const inView =
+          box.bottom > 0 &&
+          box.right > 0 &&
+          box.top < innerHeight &&
+          box.left < innerWidth;
+        return image.complete || !inView;
+      });
+    },
+    undefined,
+    { timeout: Math.min(timeoutMs, 20_000) }
+  );
+  return true;
+}
+
 /** The viewport scaled to `width` and encoded in the browser itself. */
 async function thumbnail(
   encoder: Page,
@@ -206,11 +235,16 @@ async function shoot(
   const context = await openContext(browser, device, options, card);
   try {
     const page = await context.newPage();
+    // Before the first request, so the quiet waits see lazy chunks, images
+    // and fonts in flight.
+    trackTraffic(page);
     await page.goto(shotUrl(options.baseUrl, card, options.locale), {
       waitUntil: 'domcontentloaded',
       timeout: options.timeoutMs,
     });
-    const ready = await waitForCard(page, card, options);
+    const ready =
+      (await waitForCard(page, card, options)) &&
+      (await succeeds(() => drawn(page, options.timeoutMs)));
     await page.waitForTimeout(options.settleMs);
     const png = await page.screenshot({ type: 'png' });
     const width =
