@@ -1,17 +1,23 @@
 /**
- * Screenshots for the demo gallery (`?demo-gallery`, `gallery/`): one
- * desktop and one phone shot per gallery card, written with the manifest the
- * page reads. Run it against a served static build (`smoke.ts` explains the
+ * Screenshots for the demo gallery (`?demo-gallery`, `gallery/`) and the
+ * demo overview the Demo button opens (`ui/overview.tsx`): one desktop and
+ * one phone shot per card, written with the manifest both read. Run it against a served static build (`smoke.ts` explains the
  * base URL), from `apps/web`:
  *
  *   bun src/demo/scripts/gallery-shots.ts http://localhost:3006/app/ \
  *     [--out=public/demo-gallery] [--locale=de|en] \
- *     [--devices=desktop,phone] [--sections=kits,logo,start] \
+ *     [--devices=desktop,phone] \
+ *     [--sections=kits,logo,start,features,files,options] \
  *     [--cards=<id>,<id>] [--format=webp|png] [--quality=0.8] \
  *     [--desktop-width=720] [--phone-width=390] [--settle=800] \
  *     [--timeout=120000] [--json=<report file>]
  *
- * Each shot opens the card's own link (`galleryLink`, plus `demo-fast`) in a
+ * A look card's shot opens the card's own link (`galleryLink`, plus
+ * `demo-fast`). An overview card that opens something in the app (a
+ * feature, a file, an option: `shotOf` in `gallery/overview-cards.ts`)
+ * opens the plain demo with its tools (`demo-tools`, `demo-shell`), presses
+ * Alt+Shift+D for the overview and clicks the card's own button, so the shot
+ * shows what that click opens. Either way in a
  * fresh context with its colour scheme: desktop 1440x900, phone 390x844 with
  * touch, both at device scale factor 1. It waits for the demo (`waitForDemo`)
  * and, for a UI kit variant, for its root and its live frame's ready
@@ -30,10 +36,9 @@ import type { Browser, BrowserContext, Page } from 'playwright';
 import {
   GALLERY_CARDS,
   GALLERY_DEVICES,
-  GALLERY_SECTIONS,
   type GalleryCard,
   type GalleryDevice,
-  type GallerySection,
+  galleryBase,
   galleryLink,
   opensKit,
 } from '../gallery/cards';
@@ -44,6 +49,13 @@ import {
   shotFileName,
 } from '../gallery/manifest';
 import {
+  OVERVIEW_CARDS,
+  type OverviewCard,
+  shotOf,
+} from '../gallery/overview-cards';
+import { ORIGINAL_CHOICE } from '../settings/choice';
+import { demoLink } from '../settings/link';
+import {
   loadPlaywright,
   trackTraffic,
   waitForDemo,
@@ -52,12 +64,35 @@ import {
 
 type Format = 'webp' | 'png';
 
+/**
+ * What one shot photographs: a gallery look (opened by its link) or an
+ * overview card that opens something in the app (opened by its button).
+ */
+export type ShotCard =
+  | { id: string; theme: 'light' | 'dark'; look: GalleryCard }
+  | { id: string; theme: 'light' | 'dark'; app: OverviewCard };
+
+/** Every card a run can shoot: the looks, then the overview's app cards. */
+export const SHOT_CARDS: readonly ShotCard[] = [
+  ...GALLERY_CARDS.map(
+    (card): ShotCard => ({ id: card.id, theme: card.theme, look: card })
+  ),
+  ...OVERVIEW_CARDS.filter((card) => shotOf(card) === 'app').map(
+    (card): ShotCard => ({ id: card.id, theme: 'light', app: card })
+  ),
+];
+
+/** The sections `--sections` names: the gallery's and the overview's. */
+function sectionOf(card: ShotCard): string {
+  return 'look' in card ? card.look.section : card.app.section;
+}
+
 export type GalleryShotsOptions = {
   baseUrl: string;
   outDir: string;
   locale: 'de' | 'en';
   devices: readonly GalleryDevice[];
-  cards: readonly GalleryCard[];
+  cards: readonly ShotCard[];
   format: Format;
   quality: number;
   desktopWidth: number;
@@ -107,11 +142,33 @@ export function shotUrl(
   return url.href.replace(/=(?=&|#|$)/g, '');
 }
 
+/**
+ * The page an overview card's shot starts on: the plain demo (Macro's
+ * interface and brand, light, signed in) with its tools, so the Demo button
+ * and Alt+Shift+D are there, and no simulated delays.
+ */
+export function overviewShotUrl(baseUrl: string, locale: string): string {
+  const url = new URL(
+    demoLink(galleryBase(baseUrl), ORIGINAL_CHOICE, {
+      ui: 'macro',
+      brand: 'macro',
+      theme: 'light',
+      language: locale,
+      start: 'signed-in',
+      focus: 'classic',
+    })
+  );
+  for (const flag of ['demo-tools', 'demo-shell', 'demo-fast']) {
+    url.searchParams.set(flag, '');
+  }
+  return url.href.replace(/=(?=&|#|$)/g, '');
+}
+
 async function openContext(
   browser: Browser,
   device: GalleryDevice,
   options: GalleryShotsOptions,
-  card: GalleryCard
+  card: ShotCard
 ): Promise<BrowserContext> {
   const origin = new URL(options.baseUrl).origin;
   const context = await browser.newContext({
@@ -152,6 +209,28 @@ async function waitForCard(
   );
   const quiet = await waitForQuiet(page, 600, 20_000);
   return ready && kitReady && quiet;
+}
+
+/**
+ * Opens the overview with Alt+Shift+D and clicks the card's own button, then
+ * waits for what it opened; false when a step timed out.
+ */
+async function openFromOverview(
+  page: Page,
+  card: OverviewCard,
+  options: GalleryShotsOptions
+): Promise<boolean> {
+  const ready = await succeeds(() => waitForDemo(page, 600, options.timeoutMs));
+  const timeout = Math.min(options.timeoutMs, 30_000);
+  await page.keyboard.press('Alt+Shift+KeyD');
+  await page.waitForSelector('[data-demo-overview]', { timeout });
+  const button = page.locator(
+    `[data-overview-card="${card.id}"] [data-overview-action]`
+  );
+  await button.scrollIntoViewIfNeeded({ timeout });
+  await button.click({ timeout });
+  const quiet = await waitForQuiet(page, 600, 20_000);
+  return ready && quiet;
 }
 
 /**
@@ -227,7 +306,7 @@ async function thumbnail(
 async function shoot(
   browser: Browser,
   encoder: Page,
-  card: GalleryCard,
+  card: ShotCard,
   device: GalleryDevice,
   options: GalleryShotsOptions
 ): Promise<{ result: ShotResult; shot?: GalleryShot }> {
@@ -238,13 +317,20 @@ async function shoot(
     // Before the first request, so the quiet waits see lazy chunks, images
     // and fonts in flight.
     trackTraffic(page);
-    await page.goto(shotUrl(options.baseUrl, card, options.locale), {
+    const url =
+      'look' in card
+        ? shotUrl(options.baseUrl, card.look, options.locale)
+        : overviewShotUrl(options.baseUrl, options.locale);
+    await page.goto(url, {
       waitUntil: 'domcontentloaded',
       timeout: options.timeoutMs,
     });
+    const opened =
+      'look' in card
+        ? await waitForCard(page, card.look, options)
+        : await openFromOverview(page, card.app, options);
     const ready =
-      (await waitForCard(page, card, options)) &&
-      (await succeeds(() => drawn(page, options.timeoutMs)));
+      opened && (await succeeds(() => drawn(page, options.timeoutMs)));
     await page.waitForTimeout(options.settleMs);
     const png = await page.screenshot({ type: 'png' });
     const width =
@@ -330,7 +416,10 @@ export async function runGalleryShots(
   const manifest = mergeGalleryManifests(
     readManifest(manifestPath),
     shots,
-    new Set(GALLERY_CARDS.map((card) => card.id)),
+    new Set([
+      ...GALLERY_CARDS.map((card) => card.id),
+      ...OVERVIEW_CARDS.map((card) => card.id),
+    ]),
     new Date().toISOString()
   );
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
@@ -361,28 +450,25 @@ function number(name: string, fallback: number): number {
 export function pickCards(
   ids: readonly string[] | undefined,
   sections: readonly string[] | undefined
-): GalleryCard[] {
+): ShotCard[] {
   if (ids) {
     const unknown = ids.filter(
-      (id) => !GALLERY_CARDS.some((card) => card.id === id)
+      (id) => !SHOT_CARDS.some((card) => card.id === id)
     );
     if (unknown.length > 0) throw new Error(`Unknown cards: ${unknown}`);
-    return GALLERY_CARDS.filter((card) => ids.includes(card.id));
+    return SHOT_CARDS.filter((card) => ids.includes(card.id));
   }
   if (sections) {
-    const known = sections.filter((section): section is GallerySection =>
-      (GALLERY_SECTIONS as readonly string[]).includes(section)
-    );
-    return GALLERY_CARDS.filter((card) => known.includes(card.section));
+    return SHOT_CARDS.filter((card) => sections.includes(sectionOf(card)));
   }
-  return [...GALLERY_CARDS];
+  return [...SHOT_CARDS];
 }
 
 async function main(): Promise<void> {
   const baseUrl = process.argv.slice(2).find((arg) => !arg.startsWith('--'));
   if (!baseUrl) {
     console.error(
-      'usage: bun src/demo/scripts/gallery-shots.ts <base URL> [--out=public/demo-gallery] [--locale=de|en] [--devices=desktop,phone] [--sections=kits,logo,start] [--cards=<id>,…] [--format=webp|png]'
+      'usage: bun src/demo/scripts/gallery-shots.ts <base URL> [--out=public/demo-gallery] [--locale=de|en] [--devices=desktop,phone] [--sections=kits,logo,start,features,files,options] [--cards=<id>,…] [--format=webp|png]'
     );
     process.exit(2);
   }
