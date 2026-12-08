@@ -15,7 +15,6 @@ const OPEN_DEMO_CONTROLS: Labels = {
   en: 'Open the demo controls',
 };
 const MORE_VIEWS: Labels = { de: 'Weitere Ansichten', en: 'More views' };
-const LIVE_AGENT: Labels = { de: 'Live-Agent', en: 'Live agent' };
 const PAUSE: Labels = { de: 'Pause', en: 'Pause' };
 const RESUME: Labels = { de: 'Fortsetzen', en: 'Continue' };
 const NEXT: Labels = { de: 'Nächster Schritt', en: 'Next step' };
@@ -63,9 +62,9 @@ async function openPanel(
     await page
       .getByRole('button', { name: OPEN_DEMO_CONTROLS[locale] })
       .click();
+    // The overview lists the panel as a card of its own.
     await page
-      .getByRole('button', { name: LIVE_AGENT[locale] })
-      .first()
+      .locator('[data-overview-card="agent-panel"] [data-overview-action]')
       .click();
   }
   await page.locator(PANEL).waitFor({ state: 'visible', timeout: WAIT_MS });
