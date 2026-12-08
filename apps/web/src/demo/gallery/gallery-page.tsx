@@ -141,9 +141,14 @@ function Shot(props: {
   device: GalleryDevice;
   alt: string;
 }) {
-  const [failed, setFailed] = createSignal(false);
+  // Keyed to the URL: another shot (DE/EN) gets its own try.
+  const [failedUrl, setFailedUrl] = createSignal<string>();
   const src = () =>
     props.shot ? new URL(props.shot.file, manifestUrl()).href : undefined;
+  const shown = () => {
+    const url = src();
+    return url && url !== failedUrl() ? url : undefined;
+  };
   return (
     <div
       data-gallery-shot={props.device}
@@ -152,10 +157,7 @@ function Shot(props: {
         props.device === 'desktop' ? 'aspect-[16/10]' : 'aspect-[390/844]'
       )}
     >
-      <Show
-        when={!failed() && src()}
-        fallback={<Placeholder device={props.device} />}
-      >
+      <Show when={shown()} fallback={<Placeholder device={props.device} />}>
         {(url) => (
           <img
             src={url()}
@@ -163,7 +165,7 @@ function Shot(props: {
             loading="lazy"
             decoding="async"
             class="size-full object-cover object-top"
-            onError={() => setFailed(true)}
+            onError={() => setFailedUrl(url())}
           />
         )}
       </Show>
@@ -277,11 +279,6 @@ function GalleryPage() {
 
   const cards = createMemo(() => filterCards(GALLERY_CARDS, filter));
   const devices = () => shownDevices(filter);
-  const sections = () =>
-    GALLERY_SECTIONS.map((section) => ({
-      section,
-      cards: cards().filter((card) => card.section === section),
-    })).filter((group) => group.cards.length > 0);
 
   const uiOptions = () => [
     allOption<string>('demoGallery.filterAll'),
@@ -380,44 +377,53 @@ function GalleryPage() {
         </div>
 
         <Show
-          when={sections().length > 0}
+          when={cards().length > 0}
           fallback={
             <p class="py-12 text-center text-sm text-ink-muted">
               {t('demoGallery.empty')}
             </p>
           }
         >
-          <For each={sections()}>
-            {(group) => (
-              <section
-                data-gallery-section={group.section}
-                aria-labelledby={`demo-gallery-${group.section}`}
-                class="flex flex-col gap-3"
-              >
-                <div class="flex flex-col gap-0.5">
-                  <h2
-                    id={`demo-gallery-${group.section}`}
-                    class="text-base font-semibold leading-6"
+          {/* Stable section ids and GALLERY_CARDS objects: a filter change
+              keeps the cards that stay mounted (images, copy state). */}
+          <For each={GALLERY_SECTIONS}>
+            {(section) => {
+              const list = createMemo(() =>
+                cards().filter((card) => card.section === section)
+              );
+              return (
+                <Show when={list().length > 0}>
+                  <section
+                    data-gallery-section={section}
+                    aria-labelledby={`demo-gallery-${section}`}
+                    class="flex flex-col gap-3"
                   >
-                    {t(SECTION_LABELS[group.section].label)}
-                  </h2>
-                  <p class="text-sm leading-5 text-ink-muted">
-                    {t(SECTION_LABELS[group.section].hint)}
-                  </p>
-                </div>
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                  <For each={group.cards}>
-                    {(card) => (
-                      <GalleryCardView
-                        card={card}
-                        manifest={manifest()}
-                        devices={devices()}
-                      />
-                    )}
-                  </For>
-                </div>
-              </section>
-            )}
+                    <div class="flex flex-col gap-0.5">
+                      <h2
+                        id={`demo-gallery-${section}`}
+                        class="text-base font-semibold leading-6"
+                      >
+                        {t(SECTION_LABELS[section].label)}
+                      </h2>
+                      <p class="text-sm leading-5 text-ink-muted">
+                        {t(SECTION_LABELS[section].hint)}
+                      </p>
+                    </div>
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                      <For each={list()}>
+                        {(card) => (
+                          <GalleryCardView
+                            card={card}
+                            manifest={manifest()}
+                            devices={devices()}
+                          />
+                        )}
+                      </For>
+                    </div>
+                  </section>
+                </Show>
+              );
+            }}
           </For>
         </Show>
       </div>

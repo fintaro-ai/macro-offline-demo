@@ -124,4 +124,16 @@ describe('GalleryRouteView', () => {
       document.querySelectorAll('[data-gallery-shot="phone"]').length
     ).toBe(cards().length);
   });
+
+  it('keeps the cards that stay through a filter change mounted', () => {
+    history.replaceState(null, '', '/app/?demo-gallery#/demo-gallery');
+    render(() => <GalleryRouteView />);
+    const selector = `[data-gallery-card="${SHOT_CARD}"]`;
+    const before = document.querySelector(selector);
+    if (!before) throw new Error('card missing');
+    const brand = screen.getByRole('radiogroup', { name: 'Brand' });
+    fireEvent.click(brand.querySelector('[value="kira"]') as HTMLElement);
+    expect(cards().length).toBeLessThan(GALLERY_CARDS.length);
+    expect(document.querySelector(selector)).toBe(before);
+  });
 });
