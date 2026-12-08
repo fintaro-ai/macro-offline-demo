@@ -45,7 +45,10 @@ import { convertedColumnName } from '../../database/core/column-schema';
 import type { DatabaseRelatedDestination } from '../../database/core/database-relations';
 import type { ViewChange } from '../../database/core/view-state';
 import { DatabaseRecords } from '../../database/views/database-records';
-import type { DatabaseRecordsActions } from '../../database/views/database-records-view';
+import type {
+  DatabaseRecordsActions,
+  DatabaseRecordsViewProps,
+} from '../../database/views/database-records-view';
 import {
   DatabaseLinkValue,
   DatabaseMentionPicker,
@@ -77,10 +80,12 @@ import { relationTargets } from '../queries/relation-targets';
 import { tableChangesOf } from '../queries/table-changes';
 import { createDatabaseRowsSource, toViewColumn } from '../queries/table-rows';
 import { refreshCardPositions } from '../queries/views';
+import { DatabaseGridSkeleton } from './DatabaseCardSkeleton';
 
 export type DatabaseGridProps = {
   /** Host framing for the records area, below the toolbar. */
   contentClass?: string;
+  tablePreview?: DatabaseRecordsViewProps['tablePreview'];
   databaseId: string;
   /** Whether the host read this database's schema as it opened. */
   schema: DatabaseSchemaSource;
@@ -105,7 +110,13 @@ export type DatabaseGridProps = {
 export function DatabaseGrid(props: DatabaseGridProps) {
   return (
     <Suspense
-      fallback={<div class="p-6 text-xs text-ink-muted">Loading records…</div>}
+      fallback={
+        props.tablePreview ? (
+          <DatabaseGridSkeleton />
+        ) : (
+          <div class="p-6 text-xs text-ink-muted">Loading records…</div>
+        )
+      }
     >
       <Show when={props.table.table.id} keyed>
         {(tableId) => <TableAdapter {...props} tableId={tableId} />}
@@ -339,6 +350,7 @@ function TableAdapter(props: DatabaseGridProps & { tableId: string }) {
               inferNewColumns
             >
               <DatabaseRecords
+                tablePreview={props.tablePreview}
                 contentClass={
                   props.contentClass ??
                   'mx-4 mb-4 mt-1 rounded-xl border border-edge-muted'
