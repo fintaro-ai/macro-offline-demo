@@ -58,12 +58,12 @@ import hotkeyProfiles from './en/hotkey-profiles';
 import htmlPreview from './en/html-preview';
 import imap from './en/imap';
 import importJobs from './en/import-jobs';
-import workspaceShell from './en/workspace-shell';
-import workspaceDashboard from './en/workspace-dashboard';
-import workspaceChat from './en/workspace-chat';
 import workspaceBrain from './en/workspace-brain';
-import workspaceWork from './en/workspace-work';
+import workspaceChat from './en/workspace-chat';
+import workspaceDashboard from './en/workspace-dashboard';
 import workspaceIt from './en/workspace-it';
+import workspaceShell from './en/workspace-shell';
+import workspaceWork from './en/workspace-work';
 import localRuntime from './en/local-runtime';
 import mailView from './en/mail-view';
 import markdownEditor from './en/markdown-editor';
@@ -223,12 +223,12 @@ export default {
   agentComposer,
   auth,
   home,
-  workspaceShell,
-  workspaceDashboard,
-  workspaceChat,
   workspaceBrain,
-  workspaceWork,
+  workspaceChat,
+  workspaceDashboard,
   workspaceIt,
+  workspaceShell,
+  workspaceWork,
   onboarding,
   settingsAppearance,
   tours,

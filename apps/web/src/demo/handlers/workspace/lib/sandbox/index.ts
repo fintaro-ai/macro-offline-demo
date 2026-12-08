@@ -17,9 +17,9 @@ import {
   sceneProgress,
 } from '@app/features/workspace-shell/components/work/model/sandbox';
 import { match } from 'ts-pattern';
+import { darfSandboxFreigeben } from '../insel';
 import { agentMeta, type PcAgent, paperclip } from '../paperclip';
 import type { Persona } from '../personas';
-import { darfSandboxFreigeben } from '../insel';
 import { readJson, updateJson } from '../store';
 import { teamAgenten } from '../team';
 import { sceneFor } from './szenen';
@@ -135,7 +135,11 @@ export function sitzungen(person: Persona): SandboxSession[] {
     return [
       {
         id: agent.id,
-        agent: { id: agent.id, name: agent.name, titel: agent.title ?? agent.name },
+        agent: {
+          id: agent.id,
+          name: agent.name,
+          titel: agent.title ?? agent.name,
+        },
         art: scene.art,
         modus: scene.modus,
         ...(scene.modus === 'lokal' ? { lokalBei: person.name } : {}),
@@ -199,9 +203,7 @@ export function aktion(
       })
       .with('uebernehmen', () => {
         if (entry.uebernommen)
-          throw new SandboxRefusal(
-            `${entry.uebernommen.wer} steuert gerade.`
-          );
+          throw new SandboxRefusal(`${entry.uebernommen.wer} steuert gerade.`);
         if (progress.wartet)
           throw new SandboxRefusal(
             'Wartet auf Freigabe – bitte freigeben oder ablehnen.'

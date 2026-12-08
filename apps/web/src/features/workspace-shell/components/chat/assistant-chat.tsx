@@ -146,7 +146,7 @@ export function AssistantChat(props: {
                 fallback={
                   <div class="relative size-[34px] shrink-0">
                     <UserIcon
-                      id={userId()}
+                      id={userId() ?? ''}
                       size="fill"
                       suppressClick
                       showTooltip={false}

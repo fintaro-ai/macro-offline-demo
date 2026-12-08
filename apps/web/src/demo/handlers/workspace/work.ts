@@ -140,7 +140,11 @@ function cockpit(person: Persona): CockpitState {
     sandboxWartet: darfSandboxFreigeben(person)
       ? sitzungen(person)
           .filter((s) => s.status === 'wartet')
-          .map((s) => ({ id: s.id, agent: s.agent.name, freigabe: s.freigabe ?? '' }))
+          .map((s) => ({
+            id: s.id,
+            agent: s.agent.name,
+            freigabe: s.freigabe ?? '',
+          }))
       : [],
     wissenOffen: knowledge && 'anzahl' in knowledge ? knowledge.anzahl : 0,
     abnahmen: mayAccept
@@ -230,7 +234,11 @@ function notesState() {
       abgleich: abgleich(note),
     })),
     bestellungen: BESTELLUNGEN,
-    beispiele: BEISPIELE.map((b) => ({ id: b.id, titel: b.titel, bild: b.bild })),
+    beispiele: BEISPIELE.map((b) => ({
+      id: b.id,
+      titel: b.titel,
+      bild: b.bild,
+    })),
     kiLesen: false,
   };
 }
@@ -407,7 +415,9 @@ defineRoutes(
         return workshopCommand(person, b);
       } catch (error) {
         const code = error instanceof WorkshopRefusal ? error.status : 400;
-        return status(code, { error: message(error, 'Das hat nicht geklappt.') });
+        return status(code, {
+          error: message(error, 'Das hat nicht geklappt.'),
+        });
       }
     });
 

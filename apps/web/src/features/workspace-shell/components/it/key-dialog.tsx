@@ -10,7 +10,7 @@ import { Portal } from 'solid-js/web';
 /** The two ways a confirmation can end; the backend takes only these. */
 export type KeyConfirmation = 'Hardware-Key' | 'Demo ohne Key';
 
-const credentialGet = (challenge: Uint8Array) =>
+const credentialGet = (challenge: Uint8Array<ArrayBuffer>) =>
   ResultAsync.fromPromise(
     navigator.credentials.get({
       publicKey: {
@@ -23,7 +23,7 @@ const credentialGet = (challenge: Uint8Array) =>
     () => 'failed' as const
   );
 
-const credentialCreate = (challenge: Uint8Array) =>
+const credentialCreate = (challenge: Uint8Array<ArrayBuffer>) =>
   ResultAsync.fromPromise(
     navigator.credentials.create({
       publicKey: {

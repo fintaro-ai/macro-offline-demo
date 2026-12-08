@@ -69,11 +69,10 @@ export function ProgramView(props: { program: string }) {
     return isBlockNode(value) && value.name === 'Dashboard' ? value : undefined;
   });
 
-  const tiles = () =>
-    (Array.isArray(root()?.props.kacheln)
-      ? (root()?.props.kacheln as unknown[])
-      : []
-    ).filter(isBlockNode);
+  const tiles = () => {
+    const kacheln: unknown = root()?.props.kacheln;
+    return (Array.isArray(kacheln) ? kacheln : []).filter(isBlockNode);
+  };
   const keys = createMemo(() => tiles().map((tile) => tile.key), [], {
     equals: sameKeys,
   });

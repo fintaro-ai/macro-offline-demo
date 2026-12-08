@@ -1,10 +1,10 @@
 import type { PartialDictionary } from '../dictionary';
-import workspaceShell from './de/workspace-shell';
-import workspaceDashboard from './de/workspace-dashboard';
-import workspaceChat from './de/workspace-chat';
 import workspaceBrain from './de/workspace-brain';
-import workspaceWork from './de/workspace-work';
+import workspaceChat from './de/workspace-chat';
+import workspaceDashboard from './de/workspace-dashboard';
 import workspaceIt from './de/workspace-it';
+import workspaceShell from './de/workspace-shell';
+import workspaceWork from './de/workspace-work';
 
 export default {
   agentAutoArchive: {
@@ -11238,12 +11238,12 @@ export default {
     ssoFailed:
       'Diese Anmeldung hat nicht funktioniert. Melden Sie sich stattdessen mit Ihrer E-Mail-Adresse an.',
   },
-  workspaceShell,
-  workspaceDashboard,
-  workspaceChat,
   workspaceBrain,
-  workspaceWork,
+  workspaceChat,
+  workspaceDashboard,
   workspaceIt,
+  workspaceShell,
+  workspaceWork,
   home: {
     title: 'Home',
     notifications: 'Benachrichtigungen',

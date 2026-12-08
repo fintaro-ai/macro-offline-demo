@@ -130,8 +130,7 @@ export default {
   ceoThinking: 'thinking and handing out …',
   ceoPlaceholder: 'Message to {{name}} …',
   ceoSuggestWeek: 'How is this week going?',
-  ceoSuggestOffer:
-    'Take care of the Polarwerk offer, a decision is coming.',
+  ceoSuggestOffer: 'Take care of the Polarwerk offer, a decision is coming.',
   ceoSuggestPurchasing: 'We need someone for purchasing.',
   ceoSuggestReport: 'Write a status report on Nordlicht by Friday.',
 
@@ -338,18 +337,17 @@ export default {
   perMonthShort: '€ / mo.',
   setupConnectorsTitle: 'What will {{name}} be connected to?',
   setupConnectorsText:
-    "Connectors give the agents access to your systems. Everything runs through the {{name}} AI server in the house.",
+    'Connectors give the agents access to your systems. Everything runs through the {{name}} AI server in the house.',
   neededBy: 'needed by {{names}}',
   setupRulesTitle: 'Rules and approvals',
   setupRulesText:
-    "Here you decide when a person must decide. Every step of the agents is logged.",
+    'Here you decide when a person must decide. Every step of the agents is logged.',
   ruleNewAgents: 'New agents need an approval',
   ruleNewAgentsText:
     'If the CEO agent wants to hire someone, a person decides.',
   ruleDiscount: 'Discount without approval up to',
   ruleDiscountLabel: 'Discount limit in percent',
-  ruleDiscountText:
-    'The sales agent puts anything above it up for approval.',
+  ruleDiscountText: 'The sales agent puts anything above it up for approval.',
   ruleKey: 'Confirm approvals with a hardware key',
   ruleKeyText:
     'YubiKey or passkey – nobody can approve by accident or by remote access.',
@@ -376,7 +374,10 @@ export default {
   setupProgressCompany: 'Create company “{{name}}”',
   setupProgressCeo: 'Hire CEO agent',
   setupProgressAgent: 'Hire {{name}}',
-  setupProgressGoals: { one: 'Set {{count}} goal', other: 'Set {{count}} goals' },
+  setupProgressGoals: {
+    one: 'Set {{count}} goal',
+    other: 'Set {{count}} goals',
+  },
   setupProgressStrategy: 'Put strategy up for approval',
   setupFailed: 'Setup failed',
   working: 'working …',

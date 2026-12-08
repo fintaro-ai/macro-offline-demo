@@ -29,9 +29,7 @@ export default function DashboardPage() {
     <div class="@container min-w-0 text-ws-ink">
       <Suspense>
         <Show when={ready()?.programm ? ready() : undefined}>
-          {(data) => (
-            <DashboardView page={data()} neu={Boolean(entry?.neu)} />
-          )}
+          {(data) => <DashboardView page={data()} neu={Boolean(entry?.neu)} />}
         </Show>
       </Suspense>
     </div>

@@ -70,9 +70,7 @@ it('refuses every IT route to someone outside the IT', async () => {
   ]) {
     expect((await call('GET', path)).status).toBe(403);
   }
-  expect((await call('POST', '/it/ceo', { text: 'Status?' })).status).toBe(
-    403
-  );
+  expect((await call('POST', '/it/ceo', { text: 'Status?' })).status).toBe(403);
 });
 
 it('shows the IT its digital team and lets it decide an approval', async () => {
@@ -125,11 +123,14 @@ it('pauses an agent and changes its budget', async () => {
 it('orders the server and moves the order on', async () => {
   // The demo starts with a finished order; start from an empty workspace.
   expect((await call('POST', '/demo/reset', {})).status).toBe(200);
-  const ordered = await call<{ bestellung: { status: string; nummer: string } }>(
-    'POST',
-    '/it/bestellung',
-    { firma: 'Alpenblick', groesse: 100, datenGb: 1000, agentenBudget: 100 }
-  );
+  const ordered = await call<{
+    bestellung: { status: string; nummer: string };
+  }>('POST', '/it/bestellung', {
+    firma: 'Alpenblick',
+    groesse: 100,
+    datenGb: 1000,
+    agentenBudget: 100,
+  });
   expect(ordered.body.bestellung.status).toBe('bestellt');
   expect(ordered.body.bestellung.nummer).toMatch(/^[A-Z0-9]+-\d{4}-\d{4}$/);
   const next = await call<{ bestellung: { status: string } }>(

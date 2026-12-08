@@ -260,10 +260,12 @@ function NetView(props: {
             <text
               x={W / 2}
               y={H / 2}
-              text-anchor="middle"
-              font-size={14}
-              fill="currentColor"
-              opacity={0.6}
+              style={{
+                'text-anchor': 'middle',
+                'font-size': '14px',
+                fill: 'currentColor',
+                opacity: 0.6,
+              }}
             >
               {t('workspaceBrain.netEmpty')}
             </text>
@@ -300,11 +302,13 @@ function NetView(props: {
                   {/* alternately below/above the dot so neighbours don't overlap; the chosen note in full */}
                   <text
                     y={i() % 2 ? -(r + 7) : r + 15}
-                    text-anchor="middle"
-                    font-size={13}
-                    fill="currentColor"
-                    font-weight={istFokus() ? 600 : 400}
-                    style={{ 'pointer-events': 'none' }}
+                    style={{
+                      'text-anchor': 'middle',
+                      'font-size': '13px',
+                      fill: 'currentColor',
+                      'font-weight': istFokus() ? 600 : 400,
+                      'pointer-events': 'none',
+                    }}
                   >
                     {!istFokus() && k.titel.length > 22
                       ? `${k.titel.slice(0, 21)}…`

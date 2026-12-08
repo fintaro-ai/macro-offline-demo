@@ -3,6 +3,7 @@ import { UserIcon } from '@core/component/UserIcon';
 import { useChannelDirectory } from '@core/context/channels';
 import { useUserId } from '@core/context/user';
 import { getDisplayName, isAgentAccount } from '@core/user';
+import { tryMacroId } from '@core/user/macroId';
 import ChatsIcon from '@icon/system/regular/chats.svg';
 import HashIcon from '@icon/system/regular/hash.svg';
 import { queryReadyGate } from '@queries/gate';
@@ -101,10 +102,10 @@ export function ChatRooms(props: {
         teammates: (teamData()?.members ?? [])
           .map((member) => member.user_id)
           .filter((id) => !agentIds.includes(id.toLowerCase())),
-        isAgent: isAgentAccount,
+        isAgent: (id: string) => isAgentAccount(tryMacroId(id)),
         workspaceAgents: workspaceAgents(),
       },
-      (id) => getDisplayName(id)
+      (id) => getDisplayName(tryMacroId(id))
     );
   });
 
@@ -124,7 +125,8 @@ export function ChatRooms(props: {
   };
 
   const name = wordmarkName;
-  const firstName = (userId: string) => getDisplayName(userId).split(' ')[0];
+  const firstName = (userId: string) =>
+    getDisplayName(tryMacroId(userId)).split(' ')[0];
 
   // A miniature keeps the stylesheet's height; only the real page fills the window.
   const preview = useIsWorkspacePreview();

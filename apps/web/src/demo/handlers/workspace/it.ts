@@ -175,7 +175,10 @@ function kalkulation(ctx: DemoCtx) {
 function passenderAgent(agenten: PcAgent[], text: string): PcAgent | undefined {
   const t = text.toLowerCase();
   const regeln: [RegExp, string][] = [
-    [/angebot|kunde|vertrieb|pipeline|polarwerk|lead|offer|customer/, 'vertrieb'],
+    [
+      /angebot|kunde|vertrieb|pipeline|polarwerk|lead|offer|customer/,
+      'vertrieb',
+    ],
     [/ticket|anfrage|service|reklamation/, 'service'],
     [/rechnung|zahlung|buchhalt|offene posten|liquid/, 'buchhaltung'],
     [/projekt|nordlicht|meilenstein|status/, 'projekt'],
@@ -232,7 +235,9 @@ async function ceoSenden(ctx: DemoCtx) {
   const geplant: Geplant[] = [];
   const t = text.toLowerCase();
   if (
-    /einstell|brauchen jemand|neuen agent|neuer agent|einkauf|need someone|purchas/.test(t) &&
+    /einstell|brauchen jemand|neuen agent|neuer agent|einkauf|need someone|purchas/.test(
+      t
+    ) &&
     !team.some((a) => /einkauf/i.test(a.name)) &&
     /einkauf|purchas/.test(t)
   ) {
@@ -245,7 +250,11 @@ async function ceoSenden(ctx: DemoCtx) {
     });
     antwort =
       'Dafür haben wir noch niemanden. Ich habe einen Einkaufs-Agenten mit 40 € Monatsbudget zur Freigabe vorgelegt – sobald du freigibst, stelle ich ihn ein.';
-  } else if (/wie läuft|status|lage|überblick|ueberblick|bericht|how is|going|overview|report/.test(t)) {
+  } else if (
+    /wie läuft|status|lage|überblick|ueberblick|bericht|how is|going|overview|report/.test(
+      t
+    )
+  ) {
     const inArbeit = aufgaben.filter((x) => x.status === 'in_progress');
     const offen = freigaben.filter((f) => f.status === 'pending').length;
     const warten =

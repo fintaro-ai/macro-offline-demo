@@ -482,10 +482,12 @@ function Ring(props: { value?: number; label: JSX.Element; large?: boolean }) {
       <text
         x={size() / 2}
         y={size() / 2 + (props.large ? 5 : 4)}
-        text-anchor="middle"
-        font-size={props.large ? 14 : 11}
-        font-weight={600}
-        fill="#fff"
+        style={{
+          'text-anchor': 'middle',
+          'font-size': props.large ? '14px' : '11px',
+          'font-weight': 600,
+          fill: '#fff',
+        }}
       >
         {props.label}
       </text>

@@ -12,6 +12,7 @@ import {
 import { UserIcon } from '@core/component/UserIcon';
 import { useUserId } from '@core/context/user';
 import { getDisplayName, isAgentAccount } from '@core/user';
+import { tryMacroId } from '@core/user/macroId';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { chatRuleset, uploadFile } from '@core/util/upload';
 import ArrowUpIcon from '@icon/system/regular/arrow-up.svg';
@@ -63,7 +64,9 @@ function chronological(
   for (const page of pages)
     for (const entry of page.entries)
       if (entry.type === 'message') {
-        const message = (entry as { message: MessageListItem }).message;
+        // The timeline's message entries carry the message; other entries are skipped.
+        const message = (entry as unknown as { message: MessageListItem })
+          .message;
         if (!message.deleted_at) out.push(message);
       }
   return out.reverse();
@@ -141,11 +144,11 @@ function MessageBubble(props: {
   const agent = () =>
     !!prefixed() ||
     !!props.message.bot_profile ||
-    isAgentAccount(props.message.sender_id);
+    isAgentAccount(tryMacroId(props.message.sender_id));
   const name = () =>
     prefixed()?.name ??
     props.message.bot_profile?.name ??
-    getDisplayName(props.message.sender_id);
+    getDisplayName(tryMacroId(props.message.sender_id));
   const content = () => prefixed()?.text ?? props.message.content;
 
   return (

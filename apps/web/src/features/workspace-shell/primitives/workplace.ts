@@ -5,7 +5,7 @@ export type Anordnung = 'fokus' | 'duo' | 'frei';
 
 /** The workplace's current layout, for pages that adapt to a narrower window. */
 export const WorkplaceLayoutContext = createContext<() => Anordnung>(
-  () => 'fokus'
+  (): Anordnung => 'fokus'
 );
 
 export function useWorkplaceLayout() {

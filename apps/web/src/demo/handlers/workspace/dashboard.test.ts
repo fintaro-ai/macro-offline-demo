@@ -93,7 +93,9 @@ it('changes by a sentence, saves versions and undoes', async () => {
   expect(saved.status).toBe(200);
   expect((await call<Page>('GET', '/dashboard/page')).body.versionen).toBe(1);
 
-  const broken = await call('PUT', '/dashboard', { programm: 'root = Karte()' });
+  const broken = await call('PUT', '/dashboard', {
+    programm: 'root = Karte()',
+  });
   expect(broken.status).toBe(400);
 
   const undone = await call<{ programm: string }>('DELETE', '/dashboard');
@@ -101,11 +103,15 @@ it('changes by a sentence, saves versions and undoes', async () => {
 });
 
 it('builds a new dashboard from wishes and clears it for the welcome page', async () => {
-  const { body } = await call<{ programm: string }>('POST', '/dashboard/bauen', {
-    modus: 'neu',
-    wuensche: ['b_aufgaben'],
-    freitext: 'meine Termine bitte',
-  });
+  const { body } = await call<{ programm: string }>(
+    'POST',
+    '/dashboard/bauen',
+    {
+      modus: 'neu',
+      wuensche: ['b_aufgaben'],
+      freitext: 'meine Termine bitte',
+    }
+  );
   expect(body.programm).toContain('b_aufgaben = Liste(');
   expect(body.programm).toContain('b_termine = Liste(');
 

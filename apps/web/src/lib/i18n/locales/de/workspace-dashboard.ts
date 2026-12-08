@@ -64,7 +64,8 @@ export default {
   wishesPlaceholder: 'z. B. „Umsatz gegen Plan und meine Termine, bitte ruhig“',
   buildHintAi:
     'Die KI baut aus {{name}}-Bausteinen – im {{name}}-Design, mit deinen Rechten.',
-  buildHintRules: 'Demo-Modus: gebaut aus {{name}}-Bausteinen nach festen Regeln.',
+  buildHintRules:
+    'Demo-Modus: gebaut aus {{name}}-Bausteinen nach festen Regeln.',
   build: 'Dashboard bauen',
   choosingBlocks: 'Bausteine werden ausgewählt …',
   changeWishes: 'Wünsche ändern',

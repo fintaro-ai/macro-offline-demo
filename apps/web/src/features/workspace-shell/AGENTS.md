@@ -25,6 +25,16 @@ entry point checks the flag and the code loads lazily.
 | `views/frame/` | The frame, loaded lazily by `Layout.tsx`: `sidebar.tsx` (wordmark, level, mini desktops `stage-leiste.tsx` or `nav-links.tsx`, person footer), `index.tsx` (`WorkspaceMain`: phone header, team bar, workplace, intro; `WorkspaceMobileTabs`; `WorkspaceStartRedirect`), `team-leiste.tsx`, `insel.tsx`, `screen-wechsler.tsx` (⌘K), `arbeitsplatz.tsx` (Focus/Duo/Free), `intro.tsx`, `mobil-nav.tsx`, `person-switch.tsx`, `more-areas.tsx` (the app's own views), `page-preview.tsx` (a page as an inert miniature). |
 | `views/pages/` | One module per page, found by file name. |
 | `route-views.tsx` | `workspace/:page`: the page in its scroll container (`data-workspace-page`), a note for a missing page. |
+| `core/dashboard/` | The dashboard's program language (parser, evaluator, building blocks), shared with the demo backend. |
+| `queries/<area>/` | Each area's reads and writes over `@service-storage/workspace`: `dashboard`, `brain`, `chat`, `work` (sandbox, cockpit, workshop, delivery notes), `it`. |
+| `components/<area>/`, `views/<area>/` | Each area's presentation and composition: `dashboard`, `brain` (search, knowledge net, note preview, approvals), `chat` (rooms over the app's channels, assistant room), `work`, `it` (level 2). |
+| `../../lib/service-clients/service-storage/workspace.ts` | The `/workspace` client; only query modules use it. |
+| `../../demo/handlers/workspace/` | The demo backend: `core.ts` (profile, people, team, island, tools, demo fill and reset), one module per area, `lib/` (profiles and rights, the digital team, the brain with its bundled notes, sandbox scenes, workshop, delivery notes, dashboards, IT order and prices, `store.ts`). The first read fills a finished company once (`lib/demo-start.ts`); a reset leaves it empty. |
+| `../../lib/i18n/locales/{en,de}/workspace-*.ts` | Texts per area; German keeps the informal "du" of this surface. |
+
+The demo person `max` is the IT admin (level 2 plus their own workplace); the
+others are employees by their department. Switch person from the sidebar
+footer.
 
 ## Entry points
 
@@ -54,6 +64,6 @@ entry point checks the flag and the code loads lazily.
 
 From `apps/web`:
 
-- `bun run test -- src/lib/i18n`
+- `bun run test -- src/lib/i18n src/demo/handlers/workspace src/features/workspace-shell`
 - In a browser, with and without `?workspace-shell`: desktop 1440×900 light and
   dark, phone 390×844; the plain URL must show no shell surface.

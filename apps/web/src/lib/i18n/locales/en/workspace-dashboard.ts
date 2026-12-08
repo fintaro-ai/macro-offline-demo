@@ -58,10 +58,12 @@ export default {
   wishesIntro:
     'You’re in {{department}}. What do you want to see first every morning? I’ve already preselected a few things – tap what you want, or just tell me.',
   wishesMore: 'Anything else? Say it in your own words.',
-  wishesPlaceholder: 'e.g. “revenue against plan and my appointments, please keep it calm”',
+  wishesPlaceholder:
+    'e.g. “revenue against plan and my appointments, please keep it calm”',
   buildHintAi:
     'The AI builds from {{name}} building blocks – in the {{name}} design, with your rights.',
-  buildHintRules: 'Demo mode: built from {{name}} building blocks by fixed rules.',
+  buildHintRules:
+    'Demo mode: built from {{name}} building blocks by fixed rules.',
   build: 'Build dashboard',
   choosingBlocks: 'Choosing building blocks …',
   changeWishes: 'Change wishes',

@@ -162,7 +162,10 @@ export default {
   amount: 'Betrag {{amount}}',
   budgetPerMonth: 'Budget {{amount}} / Monat',
   source: 'Quelle: {{source}}',
-  connectorCount: { one: '{{count}} Anbindung', other: '{{count}} Anbindungen' },
+  connectorCount: {
+    one: '{{count}} Anbindung',
+    other: '{{count}} Anbindungen',
+  },
   decisionNote: 'Vermerk: {{note}}',
   notePlaceholder: 'Notiz (optional) …',
   noteLabel: 'Notiz zur Entscheidung',
@@ -173,8 +176,7 @@ export default {
   // Hardware-Key
   keyDialogLabel: 'Freigabe bestätigen',
   keyTitle: 'Mit Hardware-Key bestätigen',
-  keyText:
-    '„{{title}}“ – berühre deinen YubiKey oder bestätige mit Passkey.',
+  keyText: '„{{title}}“ – berühre deinen YubiKey oder bestätige mit Passkey.',
   keyUse: 'Key verwenden',
   keyNoKey: 'Kein Key zur Hand? Demo ohne Key',
   keyFailed:
@@ -266,7 +268,8 @@ export default {
   stepOrdered: 'Bestellt',
   stepOrderedText: 'Bestellung ist bei {{name}} eingegangen.',
   stepPrepared: 'Server vorbereitet',
-  stepPreparedText: 'Hardware wird bestückt, {{name}} installiert und getestet.',
+  stepPreparedText:
+    'Hardware wird bestückt, {{name}} installiert und getestet.',
   stepDelivered: 'Ausgeliefert',
   stepDeliveredText: 'Der Server ist unterwegs bzw. vor Ort.',
   stepInstalled: 'Installiert',
