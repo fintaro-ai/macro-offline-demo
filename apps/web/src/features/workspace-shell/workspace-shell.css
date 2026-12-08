@@ -1,0 +1,302 @@
+/*
+ * The workspace shell's look: floating glass over a soft colour ground, Inter,
+ * orange only for the assistant and what waits for you. Loaded only while `WORKSPACE_SHELL`
+ * is on (`WorkspaceShellLook` sets `data-workspace-shell` on <html>), so macro main
+ * never sees these rules.
+ *
+ * The app's tokens are overridden with !important because a Branding Studio
+ * kit writes its own on the root, and the workspace shell must win over it.
+ * Its tokens live here, not in index.css, so macro main never loads them.
+ */
+
+html[data-workspace-shell] {
+  --workspace-bg: #07080c;
+  --workspace-card: rgb(38 41 52 / 0.42);
+  --workspace-panel: #15171e;
+  --workspace-pane: rgb(21 23 30 / 0.9);
+  --workspace-card-strong: rgb(60 64 78 / 0.7);
+  --workspace-glass-hi: rgb(255 255 255 / 0.1);
+  --workspace-glass-rim: rgb(255 255 255 / 0.35);
+  --workspace-line: rgb(255 255 255 / 0.1);
+  --workspace-ink: #f2f3f5;
+  --workspace-muted: #a1a7b3;
+  --workspace-accent: #ff9f0a;
+  --workspace-accent-soft: rgb(255 159 10 / 0.16);
+  --workspace-accent-readable: #ffb340;
+  --workspace-blob-a: rgb(255 140 40 / 0.28);
+  --workspace-blob-b: rgb(70 120 255 / 0.26);
+  --workspace-blob-c: rgb(190 80 160 / 0.2);
+  --workspace-shadow: 0 18px 46px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.3);
+  --workspace-radius: 28px;
+  --workspace-drop-a: #ff9f0a;
+  --workspace-drop-b: #ff5e8a;
+  --workspace-drop-c: #5aa9ff;
+  --workspace-core: #fff6e6;
+  --workspace-font: 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+
+  --color-page: transparent !important;
+  --color-panel: var(--workspace-panel) !important;
+  --color-edge: var(--workspace-line) !important;
+  --color-accent: var(--workspace-accent) !important;
+  --color-ink: var(--workspace-ink) !important;
+  --font-sans: var(--workspace-font) !important;
+  --font-heading: var(--workspace-font) !important;
+}
+
+html[data-workspace-shell][data-theme-light='true'] {
+  --workspace-bg: #e9ecf2;
+  --workspace-card: rgb(255 255 255 / 0.42);
+  --workspace-panel: #f4f5f8;
+  --workspace-pane: rgb(244 245 248 / 0.9);
+  --workspace-card-strong: rgb(255 255 255 / 0.78);
+  --workspace-glass-hi: rgb(255 255 255 / 0.75);
+  --workspace-glass-rim: rgb(255 255 255 / 0.95);
+  --workspace-line: rgb(31 38 60 / 0.1);
+  --workspace-ink: #1d1d1f;
+  --workspace-muted: #5e5e63;
+  --workspace-accent-readable: #b45309;
+  --workspace-blob-a: rgb(255 180 94 / 0.55);
+  --workspace-blob-b: rgb(141 184 255 / 0.55);
+  --workspace-blob-c: rgb(255 208 222 / 0.5);
+  --workspace-shadow: 0 18px 46px rgb(31 38 60 / 0.1), 0 2px 6px rgb(31 38 60 / 0.04);
+}
+
+/* The colour ground behind the glass: three soft light spots. */
+html[data-workspace-shell] body {
+  background:
+    radial-gradient(900px 900px at 92% -12%, var(--workspace-blob-a), transparent 62%),
+    radial-gradient(1000px 1000px at -8% 108%, var(--workspace-blob-b), transparent 62%),
+    radial-gradient(700px 700px at 48% 62%, var(--workspace-blob-c), transparent 64%),
+    var(--workspace-bg);
+  background-attachment: fixed;
+  font-family: var(--workspace-font);
+  letter-spacing: -0.011em;
+}
+
+/* A floating glass surface: the sidebar, the team bar, the app's panes. */
+.workspace-glass {
+  position: relative;
+  background: var(--workspace-card);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  border-radius: var(--workspace-radius);
+  box-shadow: var(--workspace-shadow), inset 0 1px 1px var(--workspace-glass-hi);
+}
+.workspace-glass::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    140deg,
+    var(--workspace-glass-rim),
+    rgb(255 255 255 / 0.22) 30%,
+    rgb(255 255 255 / 0) 55%,
+    rgb(255 255 255 / 0.45) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+/*
+ * Each split pane becomes a frosted card with the shell's radius. Only the pane
+ * is see-through: the app's panels inside it stay opaque (`--workspace-panel`), so
+ * sticky headers and overlays never show what scrolls beneath them.
+ */
+/* SplitPanel's card: the split element's first panel, maybe under a wrapper. */
+html[data-workspace-shell] [data-workspace-content] [data-split-id] > .bg-panel,
+html[data-workspace-shell] [data-workspace-content] [data-split-id] > div > .bg-panel {
+  background: var(--workspace-pane) !important;
+  border-radius: var(--workspace-radius) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: var(--workspace-shadow), inset 0 0 0 1px var(--workspace-glass-hi);
+}
+
+.workspace-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--workspace-muted);
+  font-weight: 500;
+}
+
+.workspace-muted {
+  color: var(--workspace-muted);
+}
+
+/* The screen cards in the sidebar. */
+.workspace-screen {
+  background: var(--workspace-glass-hi);
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1px var(--workspace-line);
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.workspace-screen:hover {
+  box-shadow:
+    inset 0 0 0 1px var(--workspace-line),
+    0 6px 18px rgb(31 38 60 / 0.08);
+}
+.workspace-screen[data-active] {
+  background: var(--workspace-card-strong);
+  box-shadow:
+    inset 0 0 0 1.5px var(--workspace-accent),
+    0 6px 18px rgb(31 38 60 / 0.1);
+}
+.workspace-screen-icon {
+  background: var(--workspace-accent-soft);
+  color: var(--workspace-accent-readable);
+}
+.workspace-screen[data-active] .workspace-screen-icon {
+  background: var(--workspace-accent);
+  color: #1a0e00;
+}
+
+/* The digital team's pill in the team bar: dark, with an orange count. */
+.workspace-team-pill {
+  height: 3rem;
+  gap: 0.5rem;
+  padding: 0 0.5rem 0 0.375rem;
+  border-radius: 9999px;
+  background: #1d1d1f;
+  color: #fff;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.22);
+  outline: none;
+}
+.workspace-team-pill:focus-visible {
+  outline: 2px solid var(--workspace-accent);
+  outline-offset: 2px;
+}
+html[data-workspace-shell]:not([data-theme-light='true']) .workspace-team-pill {
+  background: #f2f3f5;
+  color: #111216;
+}
+.workspace-team-count {
+  background: var(--workspace-accent);
+  color: #1a0e00;
+}
+
+/* The mark: a glass sphere with a liquid core. */
+@keyframes workspace-sphere-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes workspace-sphere-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+@keyframes workspace-sphere-shape {
+  0%,
+  100% {
+    border-radius: 42% 58% 63% 37% / 45% 40% 60% 55%;
+  }
+  50% {
+    border-radius: 62% 38% 35% 65% / 55% 62% 38% 45%;
+  }
+}
+.workspace-sphere {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+}
+.workspace-sphere-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.2);
+  box-shadow:
+    0 0.15em 0.3em rgb(31 38 60 / 0.18),
+    inset 0 0.03em 0.05em rgb(255 255 255 / 0.95),
+    inset 0 -0.13em 0.25em rgb(255 170 90 / 0.35),
+    inset 0 0 0.17em rgb(255 255 255 / 0.4);
+  animation: workspace-sphere-breathe 5s ease-in-out infinite;
+}
+.workspace-sphere-core {
+  position: absolute;
+  inset: 16%;
+  filter: blur(0.08em) saturate(140%);
+}
+.workspace-sphere-orbit {
+  position: absolute;
+  inset: 0;
+  animation: workspace-sphere-turn 6s linear infinite;
+}
+.workspace-sphere-orbit:nth-child(2) {
+  animation-duration: 9s;
+  animation-direction: reverse;
+}
+.workspace-sphere-orbit:nth-child(3) {
+  animation-duration: 13s;
+}
+.workspace-sphere-drop {
+  position: absolute;
+  border-radius: 50%;
+  animation: workspace-sphere-shape 7s ease-in-out infinite;
+}
+.workspace-sphere-shine {
+  position: absolute;
+  top: 8%;
+  left: 19%;
+  width: 44%;
+  height: 22%;
+  border-radius: 50%;
+  transform: rotate(-22deg);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-sphere-glass,
+  .workspace-sphere-orbit,
+  .workspace-sphere-drop {
+    animation: none;
+  }
+}
+
+/* The start page greets by name; the composer's own greeting would repeat it. */
+[data-workspace-home] .greeting {
+  display: none;
+}
+/* Home's priorities leave room for a composer above them; here a card does. */
+[data-workspace-home] [data-home-priorities] {
+  padding-top: 0;
+}
+
+.workspace-sphere-drop[data-drop='a'] {
+  background: var(--workspace-drop-a);
+}
+.workspace-sphere-drop[data-drop='b'] {
+  background: var(--workspace-drop-b);
+}
+.workspace-sphere-drop[data-drop='c'] {
+  background: var(--workspace-drop-c);
+}
+.workspace-sphere-highlight {
+  position: absolute;
+  top: 34%;
+  left: 34%;
+  width: 32%;
+  height: 32%;
+  border-radius: 50%;
+  background: var(--workspace-core);
+}
+.workspace-team-avatar {
+  box-shadow: 0 0 0 2px var(--workspace-card-strong);
+  border-radius: 9999px;
+}

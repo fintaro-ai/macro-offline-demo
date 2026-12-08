@@ -53,6 +53,7 @@ import {
   enableSingleSidebar,
   enableTimeTracking,
   enableWhatsappLinked,
+  WORKSPACE_SHELL,
 } from '@core/constant/featureFlags';
 import { usePaywallState } from '@core/constant/PaywallState';
 import { attachGlobalDOMScope } from '@core/hotkey/hotkeys';
@@ -124,6 +125,20 @@ const LocalRuntimeHost = lazyNamed(
 const PropertyEditorModal = lazyNamed(
   () => import('@app/features/property/editor/PropertyEditorModal'),
   'PropertyEditorModal'
+);
+// The workspace shell (`WORKSPACE_SHELL`): its look, sidebar and team bar load only
+// while it is on, so macro main carries none of it.
+const WorkspaceShellLook = lazyNamed(
+  () => import('@app/features/workspace-shell/views/workspace-chrome'),
+  'WorkspaceShellLook'
+);
+const WorkspaceSidebar = lazyNamed(
+  () => import('@app/features/workspace-shell/views/workspace-chrome'),
+  'WorkspaceSidebar'
+);
+const WorkspaceTeamBar = lazyNamed(
+  () => import('@app/features/workspace-shell/views/workspace-chrome'),
+  'WorkspaceTeamBar'
 );
 const MobileSettings = lazyNamed(
   () => import('@app/features/settings/MobileSettings'),
@@ -207,6 +222,11 @@ export function RootFrame(props: ParentProps) {
       >
         <Show when={hasOverlayTitleBar}>
           <DesktopTitleBar />
+        </Show>
+        <Show when={WORKSPACE_SHELL}>
+          <Suspense>
+            <WorkspaceShellLook />
+          </Suspense>
         </Show>
         <BundleUpdateProgressBar />
         <Show when={paywallOpen() && (!DEMO_MODE || demoShows('billing'))}>
@@ -372,7 +392,9 @@ export function AppChrome(props: ParentProps) {
       <div
         class={cn(
           'min-h-0 flex-1 flex',
-          sidebarVisible() && dockFlexDirection()
+          // The shell's sidebar always stands at the left: it is not a dock.
+          sidebarVisible() &&
+            (WORKSPACE_SHELL ? 'flex-row' : dockFlexDirection())
         )}
         style={{
           'padding-left': navigationInset('left'),
@@ -385,6 +407,11 @@ export function AppChrome(props: ParentProps) {
           <SidebarPrefsProvider>
             <ViewSwitcherContext.Provider value={ViewSwitcher}>
               <Switch>
+                <Match when={WORKSPACE_SHELL && sidebarVisible()}>
+                  <Suspense>
+                    <WorkspaceSidebar />
+                  </Suspense>
+                </Match>
                 <Match when={singleSidebar() && !singleSidebarCollapsed()}>
                   <SingleSidebar
                     onCollapse={() => setSingleSidebarCollapsed(true)}
@@ -401,8 +428,24 @@ export function AppChrome(props: ParentProps) {
               </Switch>
               <PageContent>
                 {/* Route loading must not detach the chrome or mobile
-                    navigation; the route draws its own loading state. */}
-                <Suspense>{props.children}</Suspense>
+                    navigation; the route draws its own loading state.
+                    `WORKSPACE_SHELL` never changes while the page runs, so the
+                    route is never remounted by this switch. */}
+                <Show
+                  when={WORKSPACE_SHELL}
+                  fallback={<Suspense>{props.children}</Suspense>}
+                >
+                  <div data-workspace-content class="flex size-full flex-col">
+                    <Show when={sidebarVisible()}>
+                      <Suspense>
+                        <WorkspaceTeamBar />
+                      </Suspense>
+                    </Show>
+                    <div class="min-h-0 flex-1">
+                      <Suspense>{props.children}</Suspense>
+                    </div>
+                  </div>
+                </Show>
               </PageContent>
             </ViewSwitcherContext.Provider>
           </SidebarPrefsProvider>

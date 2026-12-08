@@ -16,10 +16,11 @@ import type { PreviewSelection } from '@components/app/previewTarget';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
 import { SplitPanel } from '@components/app/split-panel';
 import { StaticMarkdownContext } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
+import { WORKSPACE_SHELL } from '@core/constant/featureFlags';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { lazyNamed } from '@core/util/lazyNamed';
 import { ListEntityMetadataQueryProvider } from '@entity';
-import { onMount, Show } from 'solid-js';
+import { Match, onMount, Show, Suspense, Switch } from 'solid-js';
 import { HomeChatStart } from './components/HomeChatStart';
 import { HomeList } from './components/HomeList';
 import { HomeListLayout } from './components/HomeListLayout';
@@ -32,6 +33,11 @@ import { HomeViewProvider, useHomeView } from './home-view-context';
 import { homeTour } from './tour';
 import type { HomeViewStateOptions } from './types';
 
+// The workspace shell's start page (`WORKSPACE_SHELL`); loads only while it is on.
+const WorkspaceHomeStart = lazyNamed(
+  () => import('@app/features/workspace-shell/views/workspace-home'),
+  'WorkspaceHomeStart'
+);
 const HomeProjectPreview = lazyNamed(
   () => import('./components/HomeProjectPreview'),
   'HomeProjectPreview'
@@ -121,42 +127,69 @@ function HomeViewRoot() {
     )
   );
 
+  // In the workspace shell, desktop Home with nothing open is the shell's start page,
+  // full width; opening anything brings back Home's list and detail pane.
+  const workspaceStart = () =>
+    WORKSPACE_SHELL &&
+    !isTouchDevice() &&
+    previewTarget() === undefined &&
+    !calendarOpen();
+
   return (
     <ListEntityMetadataQueryProvider>
       <StaticMarkdownContext>
         <SplitPanel.Root>
           <SplitPanel.Body>
-            <HomeViewLayout
-              inlinePreview={inlinePreviewLayout()}
-              empty={previewTarget() === undefined && !calendarOpen()}
-              list={
-                <DebugSuspense name="HomeView.list-pane">
-                  <HomeListPane
-                    hasPreview={previewTarget() !== undefined || calendarOpen()}
-                    onPreviewEntityChange={onPreviewEntityChange}
-                    onNewChat={newChat}
+            <Show when={workspaceStart()}>
+              <Suspense fallback={<HomeFallback />}>
+                <WorkspaceHomeStart />
+              </Suspense>
+            </Show>
+            {/* Home's list stays mounted under the shell's start page, so opening
+                and closing an item keeps its scroll and selection. */}
+            <div class={workspaceStart() ? 'hidden' : 'contents'}>
+              <HomeViewLayout
+                inlinePreview={inlinePreviewLayout()}
+                empty={previewTarget() === undefined && !calendarOpen()}
+                list={
+                  <DebugSuspense name="HomeView.list-pane">
+                    <HomeListPane
+                      hasPreview={
+                        previewTarget() !== undefined || calendarOpen()
+                      }
+                      onPreviewEntityChange={onPreviewEntityChange}
+                      onNewChat={newChat}
+                    />
+                  </DebugSuspense>
+                }
+              >
+                <DebugSuspense
+                  name="HomeView.outlet"
+                  fallback={<HomeFallback />}
+                >
+                  <SplitRouter.Outlet
+                    fallback={() => (
+                      <Switch fallback={<HomeChatStart />}>
+                        {/* The shell's start page stands in for Home's idle pane. */}
+                        <Match when={WORKSPACE_SHELL && !isTouchDevice()}>
+                          {null}
+                        </Match>
+                        <Match
+                          when={
+                            isTouchDevice() ||
+                            (DEMO_MODE && !demoShows('home-composer'))
+                          }
+                        >
+                          <div class="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-ink-muted">
+                            {t('home.selectNotification')}
+                          </div>
+                        </Match>
+                      </Switch>
+                    )}
                   />
                 </DebugSuspense>
-              }
-            >
-              <DebugSuspense name="HomeView.outlet" fallback={<HomeFallback />}>
-                <SplitRouter.Outlet
-                  fallback={() => (
-                    <Show
-                      when={
-                        isTouchDevice() ||
-                        (DEMO_MODE && !demoShows('home-composer'))
-                      }
-                      fallback={<HomeChatStart />}
-                    >
-                      <div class="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-ink-muted">
-                        {t('home.selectNotification')}
-                      </div>
-                    </Show>
-                  )}
-                />
-              </DebugSuspense>
-            </HomeViewLayout>
+              </HomeViewLayout>
+            </div>
           </SplitPanel.Body>
         </SplitPanel.Root>
       </StaticMarkdownContext>
