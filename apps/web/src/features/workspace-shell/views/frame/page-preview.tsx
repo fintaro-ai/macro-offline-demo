@@ -48,7 +48,11 @@ export function PagePreview(props: {
           inert
           aria-hidden="true"
           data-ws-preview=""
-          ref={(el) => settleWhenLoaded(el, () => setShown(true))}
+          ref={(el) => {
+            settleWhenLoaded(el, () => setShown(true));
+            // Unloaded again: the sketch comes back until the page has settled anew
+            onCleanup(() => setShown(false));
+          }}
           class="ws-preview-ground pointer-events-none absolute top-0 left-0 origin-top-left overflow-hidden transition-opacity duration-500 @container"
           classList={{ 'opacity-100': live(), 'opacity-0': !live() }}
           style={{

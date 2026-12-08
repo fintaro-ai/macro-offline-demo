@@ -112,7 +112,7 @@ function vertriebsDashboard(p: DashboardPerson): string {
     'au = Query("meine_aufgaben", {}, {rows: []})',
     'te = Query("termine_heute", {}, {rows: []})',
     'um = Query("umsatz_monate", {}, {rows: []})',
-    'k_pipeline = Kennzahl("Gewichtete Pipeline", pl.gewichtet, "€", "Ziel: " + pl.ziel + " €", pl.gewichtet >= pl.ziel ? "auf" : "ab", "m")',
+    'k_pipeline = Kennzahl("Gewichtete Pipeline", pl.gewichtet, "€", "Ziel Q4: " + pl.ziel / 1000000 + " Mio €", pl.gewichtet >= pl.ziel ? "auf" : "ab", "m")',
     'k_freigaben = Kennzahl("Offene Freigaben", fr.anzahl, null, "Wissen, das auf dich wartet", fr.anzahl > 0 ? "auf" : "gleich", "s")',
     't_volumen = Tabelle("Pipeline Volumen je Kunde", pl.rows, ["kunde", "thema", "volumen", "phase", "wahrscheinlichkeit"], ["Kunde", "Thema", "Volumen", "Phase", "Wahrscheinlichkeit"], [null, null, "€", null, "%"], "l")',
     'l_aufgaben = Liste("Meine Aufgaben", au.rows, "titel", "quelle", "status", "faellig", "l")',

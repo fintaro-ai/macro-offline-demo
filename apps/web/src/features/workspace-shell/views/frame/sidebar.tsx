@@ -24,7 +24,7 @@ import { useShell } from './use-shell';
 export function WorkspaceSidebar() {
   const shell = useShell();
   const [switching, setSwitching] = createSignal(false);
-  // The frame's layout, to know which screens show in a window (their mini desktop then rests)
+  // The frame's layout, to know which screens show in a window (their mini desktop is then left out)
   const workplace = createWorkplace({
     screens: shell.screens,
     active: shell.activeScreen,

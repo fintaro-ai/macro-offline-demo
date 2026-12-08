@@ -34,7 +34,23 @@ export function ScreenWechsler(props: {
 }) {
   const [open, setOpen] = createSignal(false);
   let sideButton: HTMLButtonElement | undefined;
+  // Where focus was before opening: the open switcher owns the keyboard and gives focus back on closing
+  let returnFocus: HTMLElement | null = null;
   const withButton = () => props.screens.length >= 2;
+
+  const show = () => {
+    const before = document.activeElement;
+    returnFocus =
+      before instanceof HTMLElement && before !== document.body ? before : null;
+    setOpen(true);
+  };
+
+  const close = () => {
+    setOpen(false);
+    const target = returnFocus?.isConnected ? returnFocus : sideButton;
+    returnFocus = null;
+    target?.focus();
+  };
 
   onMount(() => {
     // Captured on the window, before the app's own ⌘K (the command menu), but
@@ -52,7 +68,8 @@ export function ScreenWechsler(props: {
       if (!open() && !shortcutIsOurs()) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-      setOpen((o) => !o);
+      if (open()) close();
+      else show();
     };
     window.addEventListener('keydown', onKey, true);
     onCleanup(() => window.removeEventListener('keydown', onKey, true));
@@ -71,11 +88,6 @@ export function ScreenWechsler(props: {
     )
   );
 
-  const close = () => {
-    setOpen(false);
-    sideButton?.focus();
-  };
-
   return (
     <Show when={withButton()}>
       <Show
@@ -88,7 +100,7 @@ export function ScreenWechsler(props: {
               <button
                 ref={sideButton}
                 type="button"
-                onClick={() => setOpen(true)}
+                onClick={show}
                 class="ws-screens-seitlich grid"
                 aria-haspopup="dialog"
                 aria-expanded={open()}
@@ -105,7 +117,7 @@ export function ScreenWechsler(props: {
       >
         <button
           type="button"
-          onClick={() => setOpen(true)}
+          onClick={show}
           class="flex shrink-0 items-center gap-1.5 rounded-full bg-ws-glass-hi px-3 py-2 text-xs font-semibold text-ws-ink shadow-[0_2px_8px_rgba(31,38,60,.08)] transition hover:bg-ws-glass-strong"
           aria-haspopup="dialog"
           aria-expanded={open()}
@@ -148,8 +160,15 @@ function Carousel(props: {
   const focused = () => props.screens[middle()] as ScreenId;
   let drag: { x: number; pos: number; moved: boolean } | null = null;
   let wheel = 0;
-  let middleButton: HTMLButtonElement | undefined;
   let dialog: HTMLDivElement | undefined;
+  // The front card, found by its index: always the current one, also right after a turn
+  const middleCard = () =>
+    dialog?.querySelector<HTMLButtonElement>(`[data-karte="${middle()}"]`);
+  /** The switcher's own buttons (close, arrows, dots) keep Enter; anywhere else it opens the front card. */
+  const keepsEnter = (target: EventTarget | null) =>
+    target instanceof HTMLButtonElement &&
+    dialog?.contains(target) === true &&
+    target.dataset.karte === undefined;
 
   const openScreen = (id: ScreenId) => {
     props.close();
@@ -165,6 +184,8 @@ function Carousel(props: {
     window.addEventListener('resize', resize);
     const before = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    // Captured on the window while open: the keys are the switcher's, not the
+    // page's behind it (a button focused there must not take Enter)
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -172,15 +193,15 @@ function Carousel(props: {
         props.close();
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
+        e.stopPropagation();
         setPos((p) => Math.round(p) + 1);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
+        e.stopPropagation();
         setPos((p) => Math.round(p) - 1);
-      } else if (
-        e.key === 'Enter' &&
-        !(e.target instanceof HTMLButtonElement && e.target !== middleButton)
-      ) {
+      } else if (e.key === 'Enter' && !keepsEnter(e.target)) {
         e.preventDefault();
+        e.stopPropagation();
         openScreen(focused());
       } else if (e.key === 'Tab' && dialog) {
         // Focus stays in the switcher (a modal dialog)
@@ -206,8 +227,9 @@ function Carousel(props: {
     });
   });
 
-  // Focus stays on the middle card (screen readers hear which screen is in front)
-  createEffect(on(middle, () => middleButton?.focus({ preventScroll: true })));
+  // Focus moves into the switcher on opening and stays on the middle card
+  // (screen readers hear which screen is in front)
+  createEffect(on(middle, () => middleCard()?.focus({ preventScroll: true })));
 
   // Sizes by window: card width, card spacing (angle) and the arc's radius
   const small = () => vw() < 640;
@@ -355,11 +377,7 @@ function Carousel(props: {
               return (
                 <button
                   type="button"
-                  ref={(el) => {
-                    createEffect(() => {
-                      if (front()) middleButton = el;
-                    });
-                  }}
+                  data-karte={i()}
                   onClick={() =>
                     front()
                       ? openScreen(id)

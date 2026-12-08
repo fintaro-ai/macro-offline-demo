@@ -31,12 +31,13 @@ const HEAD = 15;
  * current one moves into the bar. All windows lie on ONE tilted plane with a
  * shared vanishing point, and the switch is animated (the mini desktop and
  * the large screen share a view-transition name). The open screen stays
- * mounted (hidden), so it is there when it shrinks back into the bar.
+ * mounted (hidden), so it is there when it shrinks back into the bar; so do
+ * the screens the workplace shows in a window (duo, free), without content.
  */
 export function StageLeiste(props: {
   screens: ScreenId[];
   active: ScreenId | undefined;
-  /** Screens the workplace shows in a window (duo, free): their miniature rests. */
+  /** Screens the workplace shows in a window (duo, free): left out like the active one. */
   windowed: ScreenId[];
   page: string | undefined;
   modules: NavItem[];
@@ -44,13 +45,14 @@ export function StageLeiste(props: {
 }) {
   let box: HTMLElement | undefined;
   const others = () => props.screens.filter((s) => s !== props.active);
+  const listed = () => others().filter((s) => !props.windowed.includes(s));
   const [height, setHeight] = createSignal(96);
   const width = () => Math.min(196, Math.round(height() * 1.6));
 
   // Fit the windows to the space: all other screens without scrolling
   const measure = () => {
     if (!box) return;
-    const n = Math.max(1, others().length);
+    const n = Math.max(1, listed().length);
     // Space minus padding top/bottom (16) and per window gap + the symbol sticking out (16 + 9)
     const free = box.clientHeight - 16 - n * 25;
     setHeight(Math.round(Math.max(58, Math.min(124, free / n))));
@@ -61,7 +63,7 @@ export function StageLeiste(props: {
     observer.observe(box);
     onCleanup(() => observer.disconnect());
   });
-  createEffect(on(() => others().length, measure));
+  createEffect(on(() => listed().length, measure));
 
   // The new screen has drawn: take the transition's second snapshot
   createEffect(on(() => props.page, stageTransitionDone, { defer: true }));
@@ -80,8 +82,7 @@ export function StageLeiste(props: {
             {(id, i) => (
               <MiniDesktop
                 id={id}
-                front={id === props.active}
-                windowed={props.windowed.includes(id)}
+                front={id === props.active || props.windowed.includes(id)}
                 width={width()}
                 height={height()}
                 delay={300 + i() * 350}
@@ -128,8 +129,8 @@ export function StageLeiste(props: {
 
 function MiniDesktop(props: {
   id: ScreenId;
+  /** Shown large (the active screen, or in a window): the mini desktop rests, hidden and without content. */
   front: boolean;
-  windowed: boolean;
   width: number;
   height: number;
   delay: number;
@@ -210,7 +211,7 @@ function MiniDesktop(props: {
                   width={props.width}
                   height={props.height - HEAD}
                   virtual={VIRTUAL.w}
-                  load={load() && !props.front && !props.windowed}
+                  load={load() && !props.front}
                   variant={props.variant}
                 />
               </div>
