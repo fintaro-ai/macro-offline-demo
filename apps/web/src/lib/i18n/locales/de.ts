@@ -1116,6 +1116,57 @@ export default {
     linkPresetKiraRevealHint:
       'Wie der helle Onboarding-Link, Schritt für Schritt aufgebaut: Seitenleiste, Kopfzeilen und Dock erscheinen, sobald der Agent sie erreicht.',
   },
+  demoGallery: {
+    title: 'Demo-Galerie',
+    intro:
+      'Alle Oberflächen, Marken und Farbmodi der Demo an einem Ort. „Öffnen“ startet genau diese Kombination in einem neuen Tab; „Link kopieren“ gibt Ihnen denselben Link zum Teilen.',
+    language: 'Sprache',
+    panelOpen: 'Galerie aller Varianten',
+    panelOpenHint: 'Alle Oberflächen, Marken und Themes ansehen und öffnen',
+    filterUi: 'Oberfläche',
+    filterBrand: 'Marke',
+    filterTheme: 'Farbmodus',
+    filterDevice: 'Gerät',
+    filterAll: 'Alle',
+    count: {
+      one: '{{count}} Kombination',
+      other: '{{count}} Kombinationen',
+    },
+    empty: 'Keine Kombination passt zu diesen Filtern.',
+    uiMacro: 'Macro',
+    uiMacroHint:
+      'Macros eigene Oberfläche mit Seitenleiste, wie die normale Demo sie zeigt',
+    brandMacro: 'Macro',
+    brandKira: 'Kira',
+    brandFintaro: 'Fintaro',
+    themeLight: 'Hell',
+    themeDark: 'Dunkel',
+    deviceDesktop: 'Desktop',
+    devicePhone: 'Smartphone',
+    deviceBoth: 'Beide',
+    sectionKits: 'Oberflächen und Marken',
+    sectionKitsHint:
+      'Jede UI-Kit-Variante und Macros eigene Oberfläche, in jeder Marke, hell und dunkel.',
+    sectionLogo: 'Logo-Kopfzeile',
+    sectionLogoHint:
+      'Wo eine Marke ihr Logo in Macros Seitenleiste zeigt. Die Karten oben nutzen die Workspace-Kopfzeile.',
+    sectionStart: 'Onboarding und Fokus',
+    sectionStartHint:
+      'Das echte Onboarding einer neuen Mitarbeiterin, allein und mit jedem Fokusmodus.',
+    logoWorkspace: 'Workspace-Kopfzeile',
+    logoWorkspaceHint:
+      'Die Wortmarke in einer Workspace-Kopfzeile, die Schaltfläche zum Einklappen beim Darüberfahren, das Markenzeichen in der eingeklappten Leiste.',
+    logoClassic: 'Klassisches Logo',
+    logoClassicHint:
+      'Die Wortmarke neben der Schaltfläche zum Einklappen, wie die Demo sie zuerst zeigte.',
+    startOnboarding: 'Onboarding',
+    startOnboardingHint:
+      'Eine neue Mitarbeiterin meldet sich zum ersten Mal an, und das echte Onboarding beginnt.',
+    noShot: 'Noch kein Screenshot',
+    shotAlt: '{{title}}, {{device}}',
+    open: 'Öffnen',
+    copyLink: 'Link kopieren',
+  },
   demoSettings: {
     title: 'Demo anpassen',
     subtitle: 'Legen Sie fest, was diese Demo zeigt.',

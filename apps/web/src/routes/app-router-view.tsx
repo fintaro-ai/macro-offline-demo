@@ -7,6 +7,7 @@ import {
   BookingSimulatorRouteView,
   bookingSimulatorRoute,
 } from '@app/demo/booking/simulator/route';
+import { GalleryRouteView, galleryRoute } from '@app/demo/gallery/route';
 import { DEMO_MODE } from '@app/demo/mode';
 import {
   BrandingStudioRouteView,
@@ -298,6 +299,10 @@ export function appRouteElements(): JSX.Element {
       {/* Demo builds only: UI kit variants draw their own shell (src/demo/variants). */}
       {DEMO_MODE && (
         <Route definition={variantRoute} component={VariantRouteView} />
+      )}
+      {/* Demo builds only: the demo gallery draws its own page (src/demo/gallery). */}
+      {DEMO_MODE && (
+        <Route definition={galleryRoute} component={GalleryRouteView} />
       )}
       <Route definition={authRoute} component={AuthShell}>
         <Route definition={taskSlugRoute} component={TaskSlugPage} />

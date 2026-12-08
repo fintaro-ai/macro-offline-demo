@@ -15,8 +15,6 @@ import agentSetup from './en/agent-setup';
 import agentThreadReplies from './en/agent-thread-replies';
 import agentWork from './en/agent-work';
 import appearance from './en/appearance';
-import demoAgentCommands from './en/demo-agent-commands';
-import demoTelephony from './en/demo-telephony';
 import artifacts from './en/artifacts';
 import auth from './en/auth';
 import bookingDemo from './en/booking-demo';
@@ -44,8 +42,11 @@ import databaseAnswers from './en/database-answers';
 import databaseSyncs from './en/database-syncs';
 import dateGroups from './en/date-groups';
 import demo from './en/demo';
+import demoAgentCommands from './en/demo-agent-commands';
 import demoFocus from './en/demo-focus';
+import demoGallery from './en/demo-gallery';
 import demoSettings from './en/demo-settings';
+import demoTelephony from './en/demo-telephony';
 import demoVariants from './en/demo-variants';
 import dialpad from './en/dialpad';
 import dictation from './en/dictation';
@@ -165,6 +166,7 @@ export default {
   demo,
   demoAgentCommands,
   demoFocus,
+  demoGallery,
   demoSettings,
   demoTelephony,
   demoVariants,

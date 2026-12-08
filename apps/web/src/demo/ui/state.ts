@@ -68,6 +68,7 @@ export const START_PARAMS = [
   'demo-ui',
   'demo-focus',
   'demo-logo',
+  'demo-gallery',
 ];
 
 /**

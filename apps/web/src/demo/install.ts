@@ -12,6 +12,7 @@
 import { applyTourBootParam } from './agent/runtime/tour-link';
 import { applySimulatorFrameEnvironment } from './booking/frame-env';
 import { bootDemoFocus } from './focus/state';
+import { applyGalleryBootParam } from './gallery/request';
 import {
   applyBootParams,
   applyPendingWipe,
@@ -157,6 +158,8 @@ function install(): void {
     applyTourBootParam();
     // A link's UI kit (`?demo-ui=warmthunder`) opens its route, without tools.
     applyUiBootParam();
+    // A gallery link (`?demo-gallery`) opens the gallery's route, without tools.
+    applyGalleryBootParam();
     // A link's logo variant (`?demo-logo=workspace|classic`) for a kit's sidebar.
     applyLogoBootParam();
     // A link's colour mode (`?demo-theme=`) counts as the visitor's choice ...
