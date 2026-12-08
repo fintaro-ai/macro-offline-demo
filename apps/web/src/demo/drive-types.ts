@@ -110,7 +110,12 @@ export function demoDriveSearch(
 ): Record<string, Record<string, string[]>> | undefined {
   const entry = entryOf(viewId);
   if (entry) return { drive: { type: [entry.facet], scope: ['all'] } };
-  if (viewId === 'documents' && demoShows('drive-types')) return { drive: {} };
+  if (
+    viewId === 'documents' &&
+    (demoShows('drive-types') ||
+      DRIVE_TYPE_ENTRIES.some((each) => demoNavShown(each.id)))
+  )
+    return { drive: {} };
   return undefined;
 }
 

@@ -110,6 +110,7 @@ describe('introduction sequence', () => {
       'board',
       'notes',
       'agenda',
+      'config',
     ]);
     expect(native.active).toBe('board');
   });

@@ -34,14 +34,15 @@ import {
   type KitStorageWrite,
 } from '../kit/persist';
 import {
+  DEFAULT_HIDDEN_TABS,
   DEFAULT_SETTINGS,
   isLive,
   MOTIONS,
-  nativeTab,
   SETTING_RANGES,
   WALLPAPERS,
   type WtSettings,
   type WtWallpaperId,
+  windowView,
 } from './catalog';
 
 export const STORAGE_KEY = `${LOCAL_STORAGE_WORLD_PREFIX}variant-warmthunder`;
@@ -79,6 +80,8 @@ export type WtState = {
   split: string | null;
   /** The rail shows icons only. */
   railCollapsed: boolean;
+  /** Tabs the configurator switched off, by id (`tabs.ts` leaves them out). */
+  hiddenTabs: readonly string[];
 };
 
 /** What is saved: the shared choices and each layout's arrangement. */
@@ -88,6 +91,7 @@ export type WtSaved = {
   settings: WtSettings;
   wallpaper: WtWallpaperId;
   railCollapsed: boolean;
+  hiddenTabs: readonly string[];
   tabs: WtTabs;
   windows: WtTabs & { desk: DeskLayout };
 };
@@ -101,6 +105,7 @@ export function defaultState(): WtState {
     active: 'mail',
     split: null,
     railCollapsed: false,
+    hiddenTabs: [...DEFAULT_HIDDEN_TABS],
   };
 }
 
@@ -116,6 +121,17 @@ function readTabId(value: unknown): string | undefined {
   return typeof value === 'string' && /^[a-z][a-z0-9-]{0,39}$/.test(value)
     ? value
     : undefined;
+}
+
+/** The configurator's switched-off tabs made safe: known spellings, once. */
+function readHiddenTabs(value: unknown): readonly string[] {
+  if (!Array.isArray(value)) return [...DEFAULT_HIDDEN_TABS];
+  const ids: string[] = [];
+  for (const entry of value.slice(0, 64)) {
+    const id = readTabId(entry);
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  return ids;
 }
 
 function readWallpaper(value: unknown): WtWallpaperId | undefined {
@@ -173,6 +189,7 @@ export function defaultSaved(): WtSaved {
     settings: fresh.settings,
     wallpaper: fresh.wallpaper,
     railCollapsed: false,
+    hiddenTabs: fresh.hiddenTabs,
     tabs: { active: fresh.active, split: null },
     windows: { active: fresh.active, split: null, desk: EMPTY_DESK },
   };
@@ -189,8 +206,8 @@ function readTabs(value: unknown): WtTabs {
 /** A tab id's window: a native view's carries its route. */
 function windowOfTab(id: string): SavedWindow {
   const win: SavedWindow = { id, state: 'normal', snap: 'none' };
-  const native = nativeTab(id);
-  if (native) win.href = nativeWindowHref(native.id);
+  const view = windowView(id);
+  if (view) win.href = nativeWindowHref(view);
   return win;
 }
 
@@ -295,6 +312,7 @@ export function validateSaved(data: unknown): WtSaved {
     settings: readSettings(data.settings),
     wallpaper: readWallpaper(data.wallpaper) ?? fresh.wallpaper,
     railCollapsed: data.railCollapsed === true,
+    hiddenTabs: readHiddenTabs(data.hiddenTabs),
     tabs: readTabs(data.tabs),
     windows: {
       ...readTabs(windows),
@@ -314,6 +332,7 @@ export function stateFor(saved: WtSaved, slot: WtLayoutSlot): WtState {
     active: tabs.active,
     split: tabs.split,
     railCollapsed: saved.railCollapsed,
+    hiddenTabs: saved.hiddenTabs,
   };
 }
 
@@ -360,6 +379,7 @@ export function saveState(
     settings: state.settings,
     wallpaper: state.wallpaper,
     railCollapsed: state.railCollapsed,
+    hiddenTabs: [...state.hiddenTabs],
     tabs: slot === 'tabs' ? tabs : saved.tabs,
     windows: slot === 'windows' ? { ...saved.windows, ...tabs } : saved.windows,
   });

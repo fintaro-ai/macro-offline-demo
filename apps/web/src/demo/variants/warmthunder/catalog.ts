@@ -11,10 +11,11 @@
  *   (`../kit/data/macro-backend.ts`: Macro as the backend).
  */
 import type { TranslationKey } from '@app/lib/i18n';
+import { NATIVE_VIEWS, type VariantNativeView } from '../frame-messages';
 import type { IconName } from './icons';
 
 export type WtTabKind = 'live' | 'native';
-export type WtNativeView = 'board' | 'notes' | 'agenda';
+export type WtNativeView = 'board' | 'notes' | 'agenda' | 'config';
 
 export type WtNativeTab = {
   id: WtNativeView;
@@ -46,10 +47,34 @@ export const NATIVE_TABS: readonly WtNativeTab[] = [
     nameKey: 'demoVariants.wtWindowAgenda',
     moodKey: 'demoVariants.wtMoodAgenda',
   },
+  {
+    id: 'config',
+    color: '#C9B7A0',
+    icon: 'sliders',
+    nameKey: 'demoVariants.wtWindowConfig',
+    moodKey: 'demoVariants.wtMoodConfig',
+  },
+];
+
+/**
+ * Tabs a fresh Warmthunder starts without: Drive's Forms and Spreadsheets
+ * entries, which the configurator switches on. Canvas and Database start on.
+ */
+export const DEFAULT_HIDDEN_TABS: readonly string[] = [
+  'drive-forms',
+  'drive-spreadsheets',
 ];
 
 export function nativeTab(id: string): WtNativeTab | undefined {
   return NATIVE_TABS.find((tab) => tab.id === id);
+}
+
+/**
+ * The native view a tab opens as a window of the floating frame, or none:
+ * the configurator is a tab only, it edits the rail the windows do not have.
+ */
+export function windowView(id: string): VariantNativeView | undefined {
+  return NATIVE_VIEWS.find((view) => view === id);
 }
 
 /** Whether a tab is a Macro module in the live frame (not a native view). */
@@ -79,9 +104,15 @@ export const LIVE_STYLE: Readonly<Record<string, WtLiveStyle>> = {
   },
   tasks: { color: '#D7BC82', moodKey: 'demoVariants.wtMoodTasks' },
   documents: DRIVE_STYLE,
-  'drive-databases': DRIVE_STYLE,
+  'drive-databases': {
+    color: '#9DB9C9',
+    moodKey: 'demoVariants.wtMoodDatabases',
+  },
   'drive-forms': DRIVE_STYLE,
-  'drive-canvases': DRIVE_STYLE,
+  'drive-canvases': {
+    color: '#C6B3CF',
+    moodKey: 'demoVariants.wtMoodCanvases',
+  },
   'drive-spreadsheets': DRIVE_STYLE,
   agents: { color: '#B3A6CF' },
   companies: { color: '#9FB7A0', moodKey: 'demoVariants.wtMoodCustomers' },

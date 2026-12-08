@@ -24,6 +24,7 @@ import type {
   MacroTask,
 } from '../kit/data/macro-backend';
 import type { WtNativeView } from './catalog';
+import { ConfigView, type ConfigViewProps } from './config-view';
 import { Icon } from './icons';
 import './native-views.css';
 
@@ -35,6 +36,8 @@ export type NativeViewProps = {
   /** Call after a write of this view, so every native view reads again. */
   changed: () => void;
   notify: (text: string) => void;
+  /** The configurator's state; only the tabs layout supplies it. */
+  config?: ConfigViewProps;
 };
 
 type Load<T> =
@@ -363,6 +366,9 @@ export function NativeView(props: NativeViewProps) {
       </Match>
       <Match when={props.view === 'agenda'}>
         <Agenda {...props} />
+      </Match>
+      <Match when={props.view === 'config' && props.config}>
+        {(config) => <ConfigView {...config()} />}
       </Match>
     </Switch>
   );

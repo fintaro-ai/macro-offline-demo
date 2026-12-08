@@ -6,7 +6,7 @@
  */
 import { createSignal } from 'solid-js';
 import { bootShows } from './choice';
-import { partShownIn, shownIn } from './parts';
+import { DRIVE_TYPE_NAV_IDS, partShownIn, shownIn } from './parts';
 import { demoChoice } from './state';
 
 const hidden = () => demoChoice().hidden;
@@ -16,8 +16,46 @@ export function demoShows(partId: string): boolean {
   return partShownIn(hidden(), partId);
 }
 
+/** The frame parameter that names the kit a live frame belongs to. */
+const FRAME_KIT_PARAM = 'demo-variant-frame';
+
+/**
+ * Entries a kit's launcher lists beyond the original app's: Warmthunder
+ * gives Drive's types (Canvas, Database, Forms, Spreadsheets) tabs of their
+ * own and lets its configurator switch each one. Only that kit's own live
+ * frame reports them, so the plain demo and Macro's own screens keep the
+ * original's navigation.
+ */
+const FRAME_KIT_NAV: Readonly<Record<string, ReadonlySet<string>>> = {
+  warmthunder: new Set<string>(DRIVE_TYPE_NAV_IDS),
+};
+
+let frameNav: ReadonlySet<string> | undefined;
+
+/** The extra entries this document, if it is a kit's live frame, reports. */
+function frameKitNav(): ReadonlySet<string> {
+  if (frameNav) return frameNav;
+  let kit: string | null = null;
+  if (typeof window !== 'undefined' && window.parent !== window) {
+    try {
+      kit = new URLSearchParams(window.location.search).get(FRAME_KIT_PARAM);
+    } catch {
+      kit = null;
+    }
+  }
+  frameNav = (kit && FRAME_KIT_NAV[kit]) || new Set<string>();
+  return frameNav;
+}
+
 /** A rail, More, dock or "go to" entry, by the app's nav id. */
 export function demoNavShown(navId: string): boolean {
+  // A kit's extra entries follow Drive (and Databases for its own), not the
+  // opt-in `drive-types` part the plain demo uses for them.
+  if (frameKitNav().has(navId))
+    return (
+      partShownIn(hidden(), 'drive') &&
+      (navId !== 'drive-databases' || partShownIn(hidden(), 'databases'))
+    );
   return shownIn(hidden(), 'nav', navId);
 }
 

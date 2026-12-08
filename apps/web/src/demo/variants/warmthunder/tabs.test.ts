@@ -3,6 +3,7 @@ import { DEMO_NAV_ORDER } from '../../nav-order';
 import { VARIANT_NAV, type VariantNavMessage } from '../frame-messages';
 import {
   groupLabel,
+  isShown,
   liveTabs,
   orderedTabs,
   phoneTabs,
@@ -11,6 +12,7 @@ import {
   tabGroups,
   tabMeta,
   tabNumber,
+  withoutHidden,
 } from './tabs';
 
 const NAV: VariantNavMessage = {
@@ -58,7 +60,7 @@ describe('groups', () => {
       { id: 'planning', ids: ['tasks'] },
       { id: 'customers', ids: ['companies'] },
       { id: 'other', ids: ['mystery'] },
-      { id: 'native', ids: ['board', 'notes', 'agenda'] },
+      { id: 'native', ids: ['board', 'notes', 'agenda', 'config'] },
     ]);
     expect(groupLabel('start')).toBeUndefined();
     expect(groupLabel('communication')).toBe('Communication');
@@ -75,13 +77,38 @@ describe('groups', () => {
       'board',
       'notes',
       'agenda',
+      'config',
     ]);
     expect(tabNumber('tasks', groups)).toBe(3);
     expect(tabNumber('nowhere', groups)).toBe(0);
     expect(tabAt(6, groups)).toBe('board');
+    expect(tabAt(9, groups)).toBe('config');
     expect(tabAt(10, groups)).toBeUndefined();
-    expect(stepTab('agenda', 1, groups)).toBe('home');
-    expect(stepTab('home', -1, groups)).toBe('agenda');
+    expect(stepTab('config', 1, groups)).toBe('home');
+    expect(stepTab('home', -1, groups)).toBe('config');
+  });
+});
+
+describe('hidden tabs', () => {
+  it('leaves hidden modules and views out, and never the configurator', () => {
+    const hidden = ['mail', 'notes', 'config'];
+    const live = withoutHidden(liveTabs(NAV), hidden).map((item) => item.id);
+    expect(live).not.toContain('mail');
+    expect(tabGroups(withoutHidden(liveTabs(NAV), hidden), hidden)).toEqual([
+      { id: 'start', ids: ['home'] },
+      { id: 'planning', ids: ['tasks'] },
+      { id: 'customers', ids: ['companies'] },
+      { id: 'other', ids: ['mystery'] },
+      { id: 'native', ids: ['board', 'agenda', 'config'] },
+    ]);
+    expect(isShown('config', ['config'])).toBe(true);
+  });
+
+  it('keeps the configurator out of the window layout', () => {
+    const ids = tabGroups(liveTabs(NAV), [], false).flatMap(
+      (group) => group.ids
+    );
+    expect(ids).not.toContain('config');
   });
 });
 

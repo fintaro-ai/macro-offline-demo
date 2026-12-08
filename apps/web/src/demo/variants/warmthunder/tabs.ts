@@ -53,11 +53,33 @@ export function liveTabs(
  * reported (a module no group names joins "other"), then the native views.
  * Empty groups are left out.
  */
-export function tabGroups(live: readonly VariantNavItem[]): WtTabGroup[] {
+export function tabGroups(
+  live: readonly VariantNavItem[],
+  hidden: readonly string[] = [],
+  withConfig = true
+): WtTabGroup[] {
   return moduleGroups(
     live,
-    NATIVE_TABS.map((tab) => tab.id)
+    NATIVE_TABS.map((tab) => tab.id).filter(
+      (id) => isShown(id, hidden) && (withConfig || id !== ALWAYS_SHOWN_TAB)
+    )
   );
+}
+
+/** The configurator itself is a tab that cannot be switched off. */
+export const ALWAYS_SHOWN_TAB = 'config';
+
+/** Whether the configurator leaves a tab on. */
+export function isShown(id: string, hidden: readonly string[]): boolean {
+  return id === ALWAYS_SHOWN_TAB || !hidden.includes(id);
+}
+
+/** The live modules the configurator leaves on, in the order given. */
+export function withoutHidden(
+  live: readonly VariantNavItem[],
+  hidden: readonly string[]
+): VariantNavItem[] {
+  return live.filter((item) => isShown(item.id, hidden));
 }
 
 /** Every tab in rail order. */

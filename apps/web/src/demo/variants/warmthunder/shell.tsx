@@ -128,6 +128,7 @@ import { takeUiKitTheme } from '../ui-request';
 import { AssistantCard, AssistantChip, assistantLabel } from './assistant';
 import { brandStyle } from './brand';
 import {
+  DEFAULT_HIDDEN_TABS,
   isLive,
   MOTIONS,
   NATIVE_TABS,
@@ -136,12 +137,14 @@ import {
   WALLPAPERS,
   type WtSettings,
   type WtWallpaperId,
+  windowView,
 } from './catalog';
 import {
   type WindowCommandLabel,
   type WtCommand,
   windowCommands,
 } from './commands';
+import type { ConfigViewProps } from './config-view';
 import {
   type CycleItem,
   CycleStrip,
@@ -198,6 +201,7 @@ import {
 } from './state';
 import { MoreSheet, TabBar } from './tab-bar';
 import {
+  isShown,
   liveTabs,
   orderedTabs,
   phoneTabs,
@@ -206,6 +210,7 @@ import {
   tabGroups,
   tabMeta,
   tabNumber,
+  withoutHidden,
 } from './tabs';
 import './warmthunder.css';
 
@@ -285,8 +290,8 @@ function windowHrefIn(
   tabs: readonly VariantNavItem[]
 ): (id: string) => string | undefined {
   return (id) => {
-    const native = nativeTab(id);
-    if (native) return nativeWindowHref(native.id);
+    const view = windowView(id);
+    if (view) return nativeWindowHref(view);
     return tabs.find((item) => item.id === id)?.href;
   };
 }
@@ -413,8 +418,13 @@ export function WarmthunderShell(props: KitShellProps) {
 
   // --- Tabs -----------------------------------------------------------------
 
-  const live = createMemo(() => liveTabs(frame.state.nav));
-  const groups = createMemo(() => tabGroups(live()));
+  const live = createMemo(() =>
+    withoutHidden(liveTabs(frame.state.nav), state.hiddenTabs)
+  );
+  // The configurator is a tab of the tabs layout; windows have no state to edit.
+  const groups = createMemo(() =>
+    tabGroups(live(), state.hiddenTabs, !windowsLayout)
+  );
   const liveIds = () => live().map((item) => item.id);
   const hrefOf = (id: string) =>
     live().find((item) => item.id === id)?.href ?? `/${id}`;
@@ -551,9 +561,12 @@ export function WarmthunderShell(props: KitShellProps) {
 
   /** Tabs the frame no longer lists (a demo setting hid them) are dropped. */
   const dropUnlisted = (nav: VariantNavMessage) => {
-    const ids = nav.items.map((item) => item.id);
+    const ids = nav.items
+      .map((item) => item.id)
+      .filter((id) => isShown(id, state.hiddenTabs));
     if (ids.length === 0) return;
-    const listed = (id: string) => !isLive(id) || ids.includes(id);
+    const listed = (id: string) =>
+      isShown(id, state.hiddenTabs) && (!isLive(id) || ids.includes(id));
     if (!listed(state.active))
       setState({
         active: ids[0] ?? NATIVE_TABS[0]?.id ?? 'board',
@@ -753,8 +766,8 @@ export function WarmthunderShell(props: KitShellProps) {
     from: WindowOpenFrom,
     box?: VariantRect
   ) => {
-    const native = nativeTab(id);
-    if (!native) return;
+    const view = windowView(id);
+    if (!view) return;
     const mark = marks()[id];
     const open = () => {
       const trace = windowOpen.start(id, {
@@ -764,7 +777,7 @@ export function WarmthunderShell(props: KitShellProps) {
         kind: 'native',
       });
       frame.window(
-        { op: 'native', view: native.id, from: box ?? launcherBox(id) },
+        { op: 'native', view, from: box ?? launcherBox(id) },
         { trace }
       );
       logEntry('demoVariants.wtLogWindowOpen', label(id));
@@ -1866,6 +1879,40 @@ export function WarmthunderShell(props: KitShellProps) {
     if (shown.secondary === id) return 'b';
     return undefined;
   };
+  /** The configurator: every tab it can switch, and the switches. */
+  const configProps: ConfigViewProps = {
+    tabs: () =>
+      [
+        ...liveTabs(frame.state.nav).map((item) => item.id),
+        ...NATIVE_TABS.map((tab) => tab.id).filter((id) => id !== 'config'),
+      ].map((id) => ({ id, shown: isShown(id, state.hiddenTabs) })),
+    toggle: (id, shown) => {
+      change(
+        shown ? 'demoVariants.wtLogTabShow' : 'demoVariants.wtLogTabHide',
+        label(id),
+        (draft) => {
+          draft.hiddenTabs = shown
+            ? draft.hiddenTabs.filter((each) => each !== id)
+            : [...draft.hiddenTabs.filter((each) => each !== id), id];
+          if (!shown && draft.active === id) {
+            draft.active =
+              [...liveIds(), ...NATIVE_TABS.map((tab) => tab.id)].find(
+                (each) => each !== id && isShown(each, draft.hiddenTabs)
+              ) ?? 'config';
+          }
+          if (!shown && draft.split === id) draft.split = null;
+        }
+      );
+    },
+    reset: () => {
+      change('demoVariants.wtLogTabReset', '', (draft) => {
+        draft.hiddenTabs = [...DEFAULT_HIDDEN_TABS];
+        if (!isShown(draft.active, draft.hiddenTabs)) draft.active = 'config';
+        if (draft.split && !isShown(draft.split, draft.hiddenTabs))
+          draft.split = null;
+      });
+    },
+  };
   /** Native views stay mounted once shown, so a switch back is instant. */
   const mountedNative = createMemo<string[]>((previous) => {
     const shown = [panes().primary, panes().secondary].filter(
@@ -2146,6 +2193,7 @@ export function WarmthunderShell(props: KitShellProps) {
                             revision={revision}
                             changed={bumpRevision}
                             notify={notify}
+                            config={configProps}
                           />
                         </div>
                       )}
