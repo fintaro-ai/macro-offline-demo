@@ -131,9 +131,82 @@ function cssSelectors(css: string): string[] {
   return selectors;
 }
 
+/**
+ * A selector with the arguments of its `:not()` and `:has()` emptied: a root
+ * named there does not scope the rule (`.x:not([data-a])` styles the page).
+ */
+function withoutNegations(selector: string): string {
+  let out = '';
+  let index = 0;
+  while (index < selector.length) {
+    const match = /^:(not|has)\(/.exec(selector.slice(index));
+    if (!match) {
+      out += selector[index];
+      index += 1;
+      continue;
+    }
+    out += `:${match[1]}()`;
+    index += match[0].length;
+    let depth = 1;
+    while (index < selector.length && depth > 0) {
+      if (selector[index] === '(') depth += 1;
+      if (selector[index] === ')') depth -= 1;
+      index += 1;
+    }
+  }
+  return out;
+}
+
+/** The compounds of a selector, split at its combinators, outside brackets. */
+function compounds(selector: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let current = '';
+  for (const char of selector) {
+    if (char === '(' || char === '[') depth += 1;
+    if (char === ')' || char === ']') depth -= 1;
+    if (depth === 0 && /[\s>+~]/.test(char)) {
+      if (current) parts.push(current);
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  if (current) parts.push(current);
+  return parts;
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Whether `selector` hangs under `root`: the root sits, outside `:not()` and
+ * `:has()`, in a compound that is the subject or an ancestor of it (only
+ * descendant and child combinators follow it). The root's attribute is
+ * matched whole, so `[data-a]` is not `[data-a-x]`; a root without a value
+ * also scopes `[data-a='b']`.
+ */
+function scopedUnder(selector: string, root: string): boolean {
+  const valueless = /^\[[\w-]+\]$/.test(root);
+  const pattern = valueless
+    ? new RegExp(`${escapeRegExp(root.slice(0, -1))}(?=[\\]=~|^$*\\s])`)
+    : new RegExp(escapeRegExp(root));
+  const bare = withoutNegations(selector);
+  const parts = compounds(bare);
+  const at = parts.findIndex((part) => pattern.test(part));
+  if (at < 0) return false;
+  let tail = bare;
+  for (const part of parts.slice(0, at + 1))
+    tail = tail.slice(tail.indexOf(part) + part.length);
+  // The combinator right after the root's compound: a sibling one points
+  // past the root; later ones join elements inside it.
+  return !/^\s*[+~]/.test(tail);
+}
+
 function unscoped(css: string, roots: readonly string[]): string[] {
   return cssSelectors(css).filter(
-    (selector) => !roots.some((root) => selector.includes(root))
+    (selector) => !roots.some((root) => scopedUnder(selector, root))
   );
 }
 
@@ -204,17 +277,34 @@ function messageAt(
     : undefined;
 }
 
-/** The `demoVariants.*` keys a folder names in full, as string literals. */
+/** The message namespaces (`demoVariants`, `demo`, `nav`, …). */
+const NAMESPACES = new Set(Object.keys(en));
+
+/** A file name that reads like a key (`'tabs.ts'`), which names no text. */
+const SOURCE_FILE = /^(tsx?|css|md|json)$/;
+
+/**
+ * The message keys a folder names in full, as string literals: any
+ * `<namespace>.<key>` whose namespace is one of `en`'s, less file names.
+ */
 function keysUsed(dir: string): string[] {
   const keys = new Set<string>();
   for (const path of sources(dir)) {
     const source = readFileSync(path, 'utf8');
     for (const match of source.matchAll(
-      /['"`](demoVariants\.[A-Za-z0-9_]+)['"`]/g
+      /['"`]([A-Za-z][A-Za-z0-9]*)\.([A-Za-z0-9_.]+)['"`]/g
     ))
-      keys.add(match[1]);
+      if (NAMESPACES.has(match[1]) && !SOURCE_FILE.test(match[2]))
+        keys.add(`${match[1]}.${match[2]}`);
   }
   return [...keys].sort();
+}
+
+function missingTexts(dir: string): string[] {
+  return keysUsed(dir).flatMap((key) => [
+    ...(messageAt(en, key) === undefined ? [`en ${key}`] : []),
+    ...(messageAt(de, key) === undefined ? [`de ${key}`] : []),
+  ]);
 }
 
 /** The `##` headings of a README, in order. */
@@ -244,6 +334,30 @@ describe('the CSS selector reader', () => {
       '.loose',
     ]);
     expect(unscoped(css, ['[data-a]'])).toEqual(['.loose']);
+    expect(
+      unscoped(
+        `
+          .x:not([data-a]) { color: red; }
+          body:has([data-a]) .y { color: red; }
+          [data-a-x] .z { color: red; }
+          [data-a] + .sibling, [data-a] ~ .later { color: red; }
+          [data-a='on'] .w, [data-b] [data-a] > .v { color: red; }
+          [data-a] li:nth-child(2n+1), [data-a] .row + .row { color: red; }
+        `,
+        ['[data-a]']
+      )
+    ).toEqual([
+      '.x:not([data-a])',
+      'body:has([data-a]) .y',
+      '[data-a-x] .z',
+      '[data-a] + .sibling',
+      '[data-a] ~ .later',
+    ]);
+    expect(
+      unscoped("[data-kit='x'] .a, [data-kit='xy'] .b { top: 0; }", [
+        "[data-kit='x']",
+      ])
+    ).toEqual(["[data-kit='xy'] .b"]);
     expect(remoteCss(css)).toEqual(["@import url('x.css')"]);
   });
 });
@@ -295,11 +409,8 @@ describe('UI kit folders', () => {
       });
 
       it('has every text it names in English and German', () => {
-        const missing = keysUsed(dir).flatMap((key) => [
-          ...(messageAt(en, key) === undefined ? [`en ${key}`] : []),
-          ...(messageAt(de, key) === undefined ? [`de ${key}`] : []),
-        ]);
-        expect(missing).toEqual([]);
+        expect(keysUsed(dir).length).toBeGreaterThan(0);
+        expect(missingTexts(dir)).toEqual([]);
       });
 
       it('scopes its styles under its root and loads nothing remote', () => {
@@ -328,6 +439,11 @@ describe('UI kit folders', () => {
 });
 
 describe('the shared kit folder', () => {
+  it('has every text it names in English and German', () => {
+    expect(keysUsed(SHARED_DIR).length).toBeGreaterThan(0);
+    expect(missingTexts(SHARED_DIR)).toEqual([]);
+  });
+
   it('imports from no kit', () => {
     expect(foreignKitImports(SHARED_DIR, undefined)).toEqual([]);
   });
