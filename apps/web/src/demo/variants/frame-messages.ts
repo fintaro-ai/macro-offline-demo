@@ -9,7 +9,13 @@
  * frame's `FrameNavBridge` (`frame-nav.tsx`) answers them; its first
  * `VARIANT_NAV` says it is alive. `FRAME_READY` (`booking/frame-ready.ts`)
  * stays the "settled" signal and follows `VARIANT_PAINTED`.
+ *
+ * A frame loaded with `?demo-layout=float` lays Macro's split panes out as
+ * floating windows (`kit/float/`); the page drives them with
+ * `VARIANT_WINDOW` and learns the arrangement from `VARIANT_WINDOWS`.
  */
+
+import { SNAP_ZONES, type SnapZone } from './kit/float/geometry';
 
 /** Page → frame: `{ type, path }`, open this route in place. */
 export const VARIANT_ROUTE = 'macro:demo-variant-route';
@@ -40,6 +46,9 @@ export const VARIANT_COMMAND = 'macro:demo-variant-command';
 /**
  * Frame → page: `{ type, key: 'tab', n }` (Alt+1…9), `{ type, key: 'focus' }`
  * (Alt+F) or `{ type, key: 'escape' }`, pressed while the frame had focus.
+ * A floating frame also passes on the window keys: `cycle` (Alt+` and
+ * Alt+Shift+`), `snap` (Alt+arrows), `minimize` (Alt+M), `close` (Alt+W),
+ * `overview` (Alt+O) and `desktop` (Alt+D).
  */
 export const VARIANT_KEY = 'macro:demo-variant-key';
 
@@ -81,10 +90,107 @@ export type VariantCommandMessage = {
   command: VariantCommand;
 };
 
+/** Page → frame: a window operation (`VariantWindowOp`) in a floating frame. */
+export const VARIANT_WINDOW = 'macro:demo-variant-window';
+
+/**
+ * Frame → page: `{ type, windows, overview, seq }`, the floating frame's
+ * windows (`VariantWindowInfo`) whenever they change, at most once a frame.
+ */
+export const VARIANT_WINDOWS = 'macro:demo-variant-windows';
+
+/** The direction of a snap key. */
+export type VariantSnapKey = 'left' | 'right' | 'up' | 'down';
+
 export type VariantKey =
   | { key: 'tab'; n: number }
   | { key: 'focus' }
-  | { key: 'escape' };
+  | { key: 'escape' }
+  | { key: 'cycle'; back: boolean }
+  | { key: 'snap'; dir: VariantSnapKey }
+  | { key: 'minimize' }
+  | { key: 'close' }
+  | { key: 'overview' }
+  | { key: 'desktop' };
+
+/** A box as shares of the frame's desk (0…1). */
+export type VariantRect = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
+export type VariantWindowState = 'normal' | 'min' | 'max';
+
+/** How `arrange` lays the windows out. */
+export type VariantArrange = 'cascade' | 'tile' | 'halves' | 'max';
+
+/** A kit's own view, drawn as a window inside the frame. */
+export type VariantNativeView = 'board' | 'notes' | 'agenda';
+
+/** One window to put back with `restore-layout`, in pane order. */
+export type VariantSavedWindow = {
+  href: string;
+  rect: VariantRect;
+  restore?: VariantRect;
+  state: VariantWindowState;
+  snap: SnapZone | 'none';
+};
+
+/**
+ * What the page asks of a floating frame. `from` is the launcher item's box
+ * in the frame's pixels, for the fly-in. `pane` names a window by Macro's
+ * pane id, as `VARIANT_WINDOWS` reports it.
+ */
+export type VariantWindowOp =
+  | { op: 'open'; viewId: string; newWindow?: boolean; from?: VariantRect }
+  | { op: 'route'; path: string; newWindow?: boolean; from?: VariantRect }
+  | { op: 'native'; view: VariantNativeView; from?: VariantRect }
+  | {
+      op: 'focus' | 'minimize' | 'restore' | 'maximize' | 'close';
+      pane: string;
+    }
+  | { op: 'snap'; pane: string; zone: SnapZone }
+  | { op: 'overview'; on: boolean }
+  | { op: 'desktop'; on: boolean }
+  | { op: 'arrange'; mode: VariantArrange }
+  | { op: 'undo' | 'redo' }
+  | {
+      op: 'restore-layout';
+      windows: VariantSavedWindow[];
+      focused: number;
+    };
+
+export type VariantWindowMessage = {
+  type: typeof VARIANT_WINDOW;
+} & VariantWindowOp;
+
+/** One window of a floating frame, as the page sees it. */
+export type VariantWindowInfo = {
+  pane: string;
+  /** The Macro module it shows, or last showed. */
+  viewId?: string;
+  /** The kit view it shows, for a native window. */
+  native?: string;
+  title: string;
+  /** Its route, e.g. `/mail`. */
+  href: string;
+  rect: VariantRect;
+  state: VariantWindowState;
+  snap: SnapZone | 'none';
+  active: boolean;
+  /** Its stacking index, 0 at the back. */
+  z: number;
+};
+
+export type VariantWindowsMessage = {
+  type: typeof VARIANT_WINDOWS;
+  windows: VariantWindowInfo[];
+  overview: boolean;
+  /** Counts up with every report. */
+  seq: number;
+};
 
 export type VariantKeyMessage = { type: typeof VARIANT_KEY } & VariantKey;
 
@@ -130,12 +236,34 @@ export function asNavMessage(data: unknown): VariantNavMessage | undefined {
   };
 }
 
+const PLAIN_KEYS = [
+  'focus',
+  'escape',
+  'minimize',
+  'close',
+  'overview',
+  'desktop',
+] as const;
+
+const SNAP_KEYS: readonly VariantSnapKey[] = ['left', 'right', 'up', 'down'];
+
 /** `data` as a `VARIANT_KEY` message, or undefined. */
 export function asKeyMessage(data: unknown): VariantKey | undefined {
-  const value = data as { type?: unknown; key?: unknown; n?: unknown } | null;
+  const value = data as {
+    type?: unknown;
+    key?: unknown;
+    n?: unknown;
+    back?: unknown;
+    dir?: unknown;
+  } | null;
   if (value?.type !== VARIANT_KEY) return undefined;
-  if (value.key === 'focus' || value.key === 'escape')
-    return { key: value.key };
+  const plain = PLAIN_KEYS.find((key) => key === value.key);
+  if (plain) return { key: plain };
+  if (value.key === 'cycle') return { key: 'cycle', back: value.back === true };
+  if (value.key === 'snap') {
+    const dir = SNAP_KEYS.find((each) => each === value.dir);
+    return dir ? { key: 'snap', dir } : undefined;
+  }
   if (
     value.key === 'tab' &&
     typeof value.n === 'number' &&
@@ -145,4 +273,154 @@ export function asKeyMessage(data: unknown): VariantKey | undefined {
   )
     return { key: 'tab', n: value.n };
   return undefined;
+}
+
+const isNumber = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value);
+
+/** `value` as a box, or undefined. */
+function asRect(value: unknown): VariantRect | undefined {
+  const rect = value as Partial<VariantRect> | null;
+  if (
+    !rect ||
+    typeof rect !== 'object' ||
+    !isNumber(rect.left) ||
+    !isNumber(rect.top) ||
+    !isNumber(rect.width) ||
+    !isNumber(rect.height)
+  )
+    return undefined;
+  return {
+    left: rect.left,
+    top: rect.top,
+    width: rect.width,
+    height: rect.height,
+  };
+}
+
+const WINDOW_STATES: readonly VariantWindowState[] = ['normal', 'min', 'max'];
+const ARRANGE_MODES: readonly VariantArrange[] = [
+  'cascade',
+  'tile',
+  'halves',
+  'max',
+];
+const NATIVE_VIEWS: readonly VariantNativeView[] = ['board', 'notes', 'agenda'];
+const PANE_OPS = ['focus', 'minimize', 'restore', 'maximize', 'close'] as const;
+
+const asSnap = (value: unknown): SnapZone | 'none' | undefined =>
+  value === 'none' ? 'none' : SNAP_ZONES.find((zone) => zone === value);
+
+function asSavedWindow(value: unknown): VariantSavedWindow | undefined {
+  const win = value as Partial<
+    Record<keyof VariantSavedWindow, unknown>
+  > | null;
+  if (!win || typeof win.href !== 'string') return undefined;
+  const rect = asRect(win.rect);
+  const state = WINDOW_STATES.find((each) => each === win.state);
+  const snap = asSnap(win.snap);
+  if (!rect || !state || !snap) return undefined;
+  const restore = asRect(win.restore);
+  return restore
+    ? { href: win.href, rect, restore, state, snap }
+    : { href: win.href, rect, state, snap };
+}
+
+/** The optional launcher box of an opening op. */
+function withFrom<T extends VariantWindowOp>(op: T, from: unknown): T {
+  const rect = asRect(from);
+  return rect ? { ...op, from: rect } : op;
+}
+
+/** `data` as a `VARIANT_WINDOW` op, or undefined. */
+export function asWindowOp(data: unknown): VariantWindowOp | undefined {
+  const value = data as Record<string, unknown> | null;
+  if (!value || value.type !== VARIANT_WINDOW) return undefined;
+  const op = value.op;
+  if (op === 'open') {
+    if (typeof value.viewId !== 'string') return undefined;
+    return withFrom(
+      { op, viewId: value.viewId, newWindow: value.newWindow === true },
+      value.from
+    );
+  }
+  if (op === 'route') {
+    if (typeof value.path !== 'string' || !value.path.startsWith('/'))
+      return undefined;
+    return withFrom(
+      { op, path: value.path, newWindow: value.newWindow === true },
+      value.from
+    );
+  }
+  if (op === 'native') {
+    const view = NATIVE_VIEWS.find((each) => each === value.view);
+    return view ? withFrom({ op, view }, value.from) : undefined;
+  }
+  const paneOp = PANE_OPS.find((each) => each === op);
+  if (paneOp)
+    return typeof value.pane === 'string'
+      ? { op: paneOp, pane: value.pane }
+      : undefined;
+  if (op === 'snap') {
+    const zone = SNAP_ZONES.find((each) => each === value.zone);
+    return typeof value.pane === 'string' && zone
+      ? { op, pane: value.pane, zone }
+      : undefined;
+  }
+  if (op === 'overview' || op === 'desktop')
+    return typeof value.on === 'boolean' ? { op, on: value.on } : undefined;
+  if (op === 'arrange') {
+    const mode = ARRANGE_MODES.find((each) => each === value.mode);
+    return mode ? { op, mode } : undefined;
+  }
+  if (op === 'undo' || op === 'redo') return { op };
+  if (op === 'restore-layout') {
+    if (!Array.isArray(value.windows)) return undefined;
+    const windows = value.windows
+      .map(asSavedWindow)
+      .filter((win): win is VariantSavedWindow => win !== undefined);
+    const focused = isNumber(value.focused) ? Math.trunc(value.focused) : 0;
+    return { op, windows, focused };
+  }
+  return undefined;
+}
+
+function asWindowInfo(value: unknown): VariantWindowInfo | undefined {
+  const win = value as Partial<Record<keyof VariantWindowInfo, unknown>> | null;
+  if (!win || typeof win.pane !== 'string' || typeof win.href !== 'string')
+    return undefined;
+  const rect = asRect(win.rect);
+  const state = WINDOW_STATES.find((each) => each === win.state);
+  const snap = asSnap(win.snap);
+  if (!rect || !state || !snap || !isNumber(win.z)) return undefined;
+  const info: VariantWindowInfo = {
+    pane: win.pane,
+    title: typeof win.title === 'string' ? win.title : '',
+    href: win.href,
+    rect,
+    state,
+    snap,
+    active: win.active === true,
+    z: win.z,
+  };
+  if (typeof win.viewId === 'string') info.viewId = win.viewId;
+  if (typeof win.native === 'string') info.native = win.native;
+  return info;
+}
+
+/** `data` as a `VARIANT_WINDOWS` message, or undefined. */
+export function asWindowsMessage(
+  data: unknown
+): VariantWindowsMessage | undefined {
+  const value = data as Record<string, unknown> | null;
+  if (!value || value.type !== VARIANT_WINDOWS || !Array.isArray(value.windows))
+    return undefined;
+  return {
+    type: VARIANT_WINDOWS,
+    windows: value.windows
+      .map(asWindowInfo)
+      .filter((win): win is VariantWindowInfo => win !== undefined),
+    overview: value.overview === true,
+    seq: isNumber(value.seq) ? value.seq : 0,
+  };
 }

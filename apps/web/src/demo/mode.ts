@@ -50,3 +50,22 @@ export function demoFrameChromeless(): boolean {
     new URLSearchParams(window.location.search).get(CHROME_PARAM) === 'none'
   );
 }
+
+/**
+ * The query parameter that picks a chromeless frame's layout; `float` lays
+ * Macro's split panes out as floating windows (`demoFrameFloating`).
+ */
+export const LAYOUT_PARAM = 'demo-layout';
+
+/**
+ * Whether this document is a chromeless variant frame asked to lay its panes
+ * out as floating windows (`?demo-chrome=none&demo-layout=float`): each split
+ * pane becomes one window of the kit's desktop
+ * (`variants/kit/float/floating-splits.tsx`). Never true at the top level.
+ */
+export function demoFrameFloating(): boolean {
+  if (!demoFrameChromeless()) return false;
+  return (
+    new URLSearchParams(window.location.search).get(LAYOUT_PARAM) === 'float'
+  );
+}

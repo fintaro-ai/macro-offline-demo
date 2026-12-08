@@ -21,7 +21,10 @@
  *   first module; crossing the phone width starts a new frame in the other
  *   layout where the old one was, or was asked, to be (`restartRoute`).
  *
- * Window operations (`VARIANT_WINDOW`) join here with the float layout.
+ * - **Windows.** A floating frame (`?demo-layout=float`) takes window
+ *   operations (`window`, `VARIANT_WINDOW`), held like any message until
+ *   its bridge is alive, and reports its windows (`VARIANT_WINDOWS`), kept
+ *   as `state.windows` and read with `windows()`.
  */
 import { Telemetry } from '@macro-inc/observability';
 import { batch, createSignal } from 'solid-js';
@@ -30,8 +33,12 @@ import {
   VARIANT_COMMAND,
   VARIANT_ROUTE,
   VARIANT_VIEW,
+  VARIANT_WINDOW,
   type VariantCommand,
   type VariantNavMessage,
+  type VariantWindowInfo,
+  type VariantWindowOp,
+  type VariantWindowsMessage,
 } from '../frame-messages';
 import type { FramePost } from './live-frame';
 
@@ -54,6 +61,8 @@ export type FrameState = {
   location: string;
   /** The module a switch waits for the frame to show. */
   pending?: string;
+  /** A floating frame's last window report. */
+  windows?: VariantWindowsMessage;
 };
 
 /** What the engine knows of a frame when the window crosses 700 px. */
@@ -151,6 +160,15 @@ export type FrameEngine = {
   show: (id: string, route?: string) => boolean;
   /** Opens Macro's own search or New menu in the frame. */
   command: (command: VariantCommand) => void;
+  /**
+   * Asks a floating frame for a window operation: held until its bridge is
+   * alive, the latest held message winning, as every message is.
+   */
+  window: (op: VariantWindowOp) => void;
+  /** A floating frame's windows, back to front (reactive). */
+  windows: () => VariantWindowInfo[];
+  /** The frame's window report (`VARIANT_WINDOWS`); an older one is dropped. */
+  windowsReport: (report: VariantWindowsMessage) => void;
   /** Loads a live module's code in the frame, without showing it. */
   preload: (id: string) => void;
   /** Records a switch with nothing to wait for (a kit view, or the frame's own). */
@@ -267,7 +285,12 @@ export function createFrameEngine(options: FrameEngineOptions): FrameEngine {
 
   /** Forgets everything the current frame told or was told. */
   const forget = (outcome: string) => {
-    setState({ nav: undefined, painted: false, ready: false });
+    setState({
+      nav: undefined,
+      painted: false,
+      ready: false,
+      windows: undefined,
+    });
     endSwitch(outcome);
     held = undefined;
     askedRoute = undefined;
@@ -297,6 +320,14 @@ export function createFrameEngine(options: FrameEngineOptions): FrameEngine {
       return true;
     },
     command: (command) => send({ type: VARIANT_COMMAND, command }),
+    window: (op) => send({ type: VARIANT_WINDOW, ...op }),
+    windows: () =>
+      [...(state.windows?.windows ?? [])].sort((a, b) => a.z - b.z),
+    windowsReport: (report) => {
+      const last = state.windows;
+      if (last && report.seq <= last.seq) return;
+      setState('windows', reconcile(report));
+    },
     preload,
     instant: (id, from) => {
       endSwitch('replaced');

@@ -5,16 +5,19 @@
  * `?demo-variant-frame=<kit>` so it joins the variant bridge,
  * `?demo-chrome=none` so it draws no sidebar, rail or dock of its own (the
  * kit draws the navigation; `variants/frame-nav.tsx` reports and drives the
- * app's), and `?demo-frame=phone` on phone layouts so it takes the phone
- * layout.
+ * app's), `?demo-frame=phone` on phone layouts so it takes the phone
+ * layout, and `?demo-layout=float` for a desktop of floating windows
+ * (`float/floating-splits.tsx`): Macro's panes are the windows and the
+ * frame is see-through, so the kit's wallpaper shows between them.
  *
  * Before the frame starts, the page writes its world to storage
  * (`store.flush()`), so the frame loads what this page shows. The frame
  * says when its first view has drawn (`VARIANT_PAINTED`) and when it has
  * settled (`FRAME_READY`); it reports the route it shows
- * (`VARIANT_LOCATION`), its modules (`VARIANT_NAV`) and the page keys
- * pressed inside it (`VARIANT_KEY`). All are taken only from this frame's
- * window. The span `<spanPrefix>.frame_boot` (`frame.route`, `frame.phone`,
+ * (`VARIANT_LOCATION`), its modules (`VARIANT_NAV`), its windows when it
+ * floats (`VARIANT_WINDOWS`) and the page keys pressed inside it
+ * (`VARIANT_KEY`). All are taken only from this frame's window. The span
+ * `<spanPrefix>.frame_boot` (`frame.route`, `frame.phone`, `frame.layout`,
  * `frame.cause`) runs from the address set to the frame's ready, with an
  * event (and `frame.painted_ms`) at its first paint. The frame shows itself
  * at that first paint, not only once ready. `frame-engine.ts` holds what the
@@ -24,17 +27,19 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { Telemetry } from '@macro-inc/observability';
 import { createSignal, onCleanup, onMount } from 'solid-js';
 import { FRAME_READY, ownOrigin } from '../../booking/frame-ready';
-import { CHROME_PARAM, FRAME_PARAM } from '../../mode';
+import { CHROME_PARAM, FRAME_PARAM, LAYOUT_PARAM } from '../../mode';
 import { getDemoStore } from '../../store/current';
 import { DEMO_CLEAN_PARAM } from '../../ui/visibility';
 import { VARIANT_FRAME_PARAM } from '../frame-env';
 import {
   asKeyMessage,
   asNavMessage,
+  asWindowsMessage,
   VARIANT_LOCATION,
   VARIANT_PAINTED,
   type VariantKey,
   type VariantNavMessage,
+  type VariantWindowsMessage,
 } from '../frame-messages';
 
 /**
@@ -55,6 +60,8 @@ function frameIsBlank(frame: HTMLIFrameElement | undefined): boolean {
 export type LiveFrameLayout = {
   /** Macro's phone layout (`?demo-frame=phone`). */
   phone: boolean;
+  /** Macro's panes as floating windows (`?demo-layout=float`). */
+  float?: boolean;
 };
 
 /**
@@ -74,6 +81,7 @@ export function liveFrameUrl(
   url.searchParams.set(DEMO_CLEAN_PARAM, '1');
   url.searchParams.set(CHROME_PARAM, 'none');
   if (layout.phone) url.searchParams.set(FRAME_PARAM, 'phone');
+  if (layout.float) url.searchParams.set(LAYOUT_PARAM, 'float');
   return `${url.href}#${route}`;
 }
 
@@ -90,6 +98,8 @@ export type LiveFrameProps = {
   name: string;
   route: string;
   phone: boolean;
+  /** Macro's panes as floating windows on a see-through frame. */
+  float?: boolean;
   /** Why this frame loads: the kit started, or the phone width was crossed. */
   cause?: 'start' | 'layout';
   ready: boolean;
@@ -103,6 +113,8 @@ export type LiveFrameProps = {
   onNav?: (nav: VariantNavMessage) => void;
   /** A page key pressed while the frame had focus. */
   onKey?: (key: VariantKey) => void;
+  /** A floating frame's windows, whenever they change. */
+  onWindows?: (windows: VariantWindowsMessage) => void;
   /** Receives a function that posts a message to the frame. */
   connect?: (post: FramePost) => void;
 };
@@ -169,6 +181,11 @@ export function LiveFrame(props: LiveFrameProps) {
         props.onNav?.(nav);
         return;
       }
+      const windows = asWindowsMessage(event.data);
+      if (windows) {
+        props.onWindows?.(windows);
+        return;
+      }
       const key = asKeyMessage(event.data);
       if (key) props.onKey?.(key);
     };
@@ -218,6 +235,7 @@ export function LiveFrame(props: LiveFrameProps) {
           boot = Telemetry.span(`${props.spanPrefix}.frame_boot`);
           boot.setAttr('frame.route', props.route);
           boot.setAttr('frame.phone', props.phone);
+          boot.setAttr('frame.layout', props.float ? 'float' : 'tabs');
           boot.setAttr('frame.cause', props.cause ?? 'start');
           bootStart = performance.now();
           armLimits();
@@ -226,7 +244,12 @@ export function LiveFrame(props: LiveFrameProps) {
       }
     };
     fireAndForget(
-      startFrame(liveFrameUrl(props.kit, props.route, { phone: props.phone })),
+      startFrame(
+        liveFrameUrl(props.kit, props.route, {
+          phone: props.phone,
+          float: props.float,
+        })
+      ),
       `${props.spanPrefix}.frame_start`
     );
   });
@@ -238,6 +261,7 @@ export function LiveFrame(props: LiveFrameProps) {
       title={props.name}
       data-ready={painted() || props.ready ? '' : undefined}
       data-kit-live-frame={props.kit}
+      data-kit-frame-layout={props.float ? 'float' : 'tabs'}
     />
   );
 }

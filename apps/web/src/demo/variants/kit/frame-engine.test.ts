@@ -5,7 +5,11 @@ import {
   VARIANT_NAV,
   VARIANT_ROUTE,
   VARIANT_VIEW,
+  VARIANT_WINDOW,
+  VARIANT_WINDOWS,
   type VariantNavMessage,
+  type VariantWindowInfo,
+  type VariantWindowsMessage,
 } from '../frame-messages';
 import {
   createFrameEngine,
@@ -243,6 +247,55 @@ describe('frame engine', () => {
     engine.show('tasks');
     engine.dispose();
     expect(spans.at(-1)?.attrs['tab.outcome']).toBe('gone');
+  });
+
+  it('holds a window operation for the bridge, then posts it', () => {
+    const { engine, posted } = harness();
+    engine.window({ op: 'focus', pane: 'p1' });
+    expect(posted).toEqual([]);
+    engine.nav(navOf('mail'));
+    expect(posted).toEqual([{ type: VARIANT_WINDOW, op: 'focus', pane: 'p1' }]);
+    engine.window({ op: 'overview', on: true });
+    expect(posted.at(-1)).toEqual({
+      type: VARIANT_WINDOW,
+      op: 'overview',
+      on: true,
+    });
+  });
+
+  it('keeps the newest window report, back to front, until a reload', () => {
+    const { engine } = harness();
+    const win = (pane: string, z: number): VariantWindowInfo => ({
+      pane,
+      viewId: 'mail',
+      title: pane,
+      href: `/${pane}`,
+      state: 'normal',
+      snap: 'none',
+      active: false,
+      z,
+      rect: { left: 0, top: 0, width: 0.5, height: 0.5 },
+    });
+    const report = (
+      seq: number,
+      windows: VariantWindowInfo[]
+    ): VariantWindowsMessage => ({
+      type: VARIANT_WINDOWS,
+      windows,
+      overview: false,
+      seq,
+    });
+    engine.windowsReport(report(2, [win('p2', 1), win('p1', 0)]));
+    expect(engine.windows().map((w) => w.pane)).toEqual(['p1', 'p2']);
+
+    engine.windowsReport(report(1, [win('stale', 0)]));
+    expect(engine.windows().map((w) => w.pane)).toEqual(['p1', 'p2']);
+
+    engine.windowsReport(report(3, [win('p3', 0)]));
+    expect(engine.windows().map((w) => w.pane)).toEqual(['p3']);
+
+    engine.reload();
+    expect(engine.windows()).toEqual([]);
   });
 });
 

@@ -20,7 +20,9 @@
  *   (desktop: the command menu; touch: the dock's search).
  * - `VARIANT_KEY` (frame → page): Alt+1…9 and Alt+F (by key position, since
  *   Alt+digit types other characters on a Mac) and Escape while no dialog or
- *   menu is open, so the page's own keys work with focus in the frame. The
+ *   menu is open, so the page's own keys work with focus in the frame; in a
+ *   floating frame (`demoFrameFloating`) also the window keys: Alt+` and
+ *   Alt+Shift+` (cycle), Alt+arrows (snap), Alt+M, Alt+W, Alt+O, Alt+D. The
  *   Alt keys are the page's here, except while typing in a field or editor,
  *   where Option+digit types characters (`[`, `|`, `{` on a German Mac);
  *   ⌘K, the g-keys, `/` and `c` stay the app's.
@@ -68,6 +70,7 @@ import {
 import { openRouteInPlace } from '../booking/frame-path';
 import { ownOrigin } from '../booking/frame-ready';
 import { demoDriveSearch } from '../drive-types';
+import { demoFrameFloating } from '../mode';
 import {
   asCommandMessage,
   asViewMessage,
@@ -77,6 +80,7 @@ import {
   type VariantKey,
   type VariantNavMessage,
   type VariantNavUnread,
+  type VariantSnapKey,
   type VariantViewMessage,
 } from './frame-messages';
 import { sameOrigin } from './frame-runtime';
@@ -152,14 +156,49 @@ export function navPayload(
   };
 }
 
-/** The page key a key press in the frame stands for, if any. */
+/** The Alt+arrow keys a floating frame passes on, by key position. */
+const SNAP_CODES: Record<string, VariantSnapKey> = {
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+};
+
+/** The other Alt+letter window keys, by key position. */
+const WINDOW_CODES: Record<string, VariantKey> = {
+  KeyM: { key: 'minimize' },
+  KeyW: { key: 'close' },
+  KeyO: { key: 'overview' },
+  KeyD: { key: 'desktop' },
+};
+
+/** A window key (floating frames only), if the Alt press is one. */
+function windowKeyOf(
+  event: Pick<KeyboardEvent, 'code' | 'shiftKey'>
+): VariantKey | undefined {
+  if (event.code === 'Backquote') return { key: 'cycle', back: event.shiftKey };
+  if (event.shiftKey) return undefined;
+  const dir = SNAP_CODES[event.code];
+  if (dir) return { key: 'snap', dir };
+  return WINDOW_CODES[event.code];
+}
+
+/**
+ * The page key a key press in the frame stands for, if any; with `windows`
+ * (a floating frame) the window keys too.
+ */
 export function frameKeyOf(
   event: Pick<
     KeyboardEvent,
     'key' | 'code' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'
-  >
+  >,
+  options: { windows?: boolean } = {}
 ): VariantKey | undefined {
   if (event.ctrlKey || event.metaKey) return undefined;
+  if (event.altKey && options.windows) {
+    const key = windowKeyOf(event);
+    if (key) return key;
+  }
   if (event.altKey && !event.shiftKey) {
     const digit = /^Digit([1-9])$/.exec(event.code);
     if (digit) return { key: 'tab', n: Number(digit[1]) };
@@ -351,9 +390,10 @@ export function FrameNavBridge() {
       const command = asCommandMessage(event.data);
       if (command) run(command.command);
     };
+    const windows = demoFrameFloating();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.isComposing) return;
-      const key = frameKeyOf(event);
+      const key = frameKeyOf(event, { windows });
       if (!key) return;
       if (key.key !== 'escape' && typingTarget(event)) return;
       if (key.key === 'escape') {

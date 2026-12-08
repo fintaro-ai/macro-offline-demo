@@ -384,6 +384,43 @@ describe('frameKeyOf', () => {
     expect(key({ code: 'Digit2' })).toBeUndefined();
     expect(key({ key: 'Escape' })).toEqual({ key: 'escape' });
     expect(key({ key: 'Escape', shiftKey: true })).toBeUndefined();
+    // Window keys belong to a floating frame only.
+    expect(key({ code: 'KeyM', altKey: true })).toBeUndefined();
+    expect(key({ code: 'ArrowLeft', altKey: true })).toBeUndefined();
+  });
+
+  it('maps the window keys in a floating frame, by key position', () => {
+    const key = (init: Partial<KeyboardEvent>) =>
+      frameKeyOf(
+        {
+          key: '',
+          code: '',
+          altKey: true,
+          ctrlKey: false,
+          metaKey: false,
+          shiftKey: false,
+          ...init,
+        },
+        { windows: true }
+      );
+    expect(key({ code: 'Backquote', key: 'Dead' })).toEqual({
+      key: 'cycle',
+      back: false,
+    });
+    expect(key({ code: 'Backquote', shiftKey: true })).toEqual({
+      key: 'cycle',
+      back: true,
+    });
+    expect(key({ code: 'ArrowLeft' })).toEqual({ key: 'snap', dir: 'left' });
+    expect(key({ code: 'ArrowUp' })).toEqual({ key: 'snap', dir: 'up' });
+    expect(key({ code: 'ArrowDown', shiftKey: true })).toBeUndefined();
+    expect(key({ code: 'KeyM', key: 'µ' })).toEqual({ key: 'minimize' });
+    expect(key({ code: 'KeyW' })).toEqual({ key: 'close' });
+    expect(key({ code: 'KeyO' })).toEqual({ key: 'overview' });
+    expect(key({ code: 'KeyD' })).toEqual({ key: 'desktop' });
+    expect(key({ code: 'Digit3' })).toEqual({ key: 'tab', n: 3 });
+    expect(key({ code: 'KeyM', metaKey: true })).toBeUndefined();
+    expect(key({ code: 'KeyM', altKey: false })).toBeUndefined();
   });
 });
 

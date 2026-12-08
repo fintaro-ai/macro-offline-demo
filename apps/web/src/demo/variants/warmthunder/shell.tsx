@@ -879,7 +879,8 @@ export function WarmthunderShell(props: KitShellProps) {
     if (dialog() || runtime.moreOpen) return;
     if (key.key === 'tab') openNumber(key.n);
     else if (key.key === 'focus') toggleFocus();
-    else pressEscape();
+    else if (key.key === 'escape') pressEscape();
+    // The window keys come only from a floating frame, which tabs never load.
   };
 
   // --- Outside systems: size, keys, scheme, bridge --------------------------
