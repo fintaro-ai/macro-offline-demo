@@ -66,6 +66,7 @@ import { startVariantBridge } from '../frame-env';
 import {
   VARIANT_ROUTE,
   VARIANT_VIEW,
+  type VariantArrange,
   type VariantCommand,
   type VariantKey,
   type VariantNavMessage,
@@ -75,6 +76,7 @@ import {
   type VariantWindowsMessage,
 } from '../frame-messages';
 import { createFrameEngine } from '../kit/frame-engine';
+import { altReleased } from '../kit/keys';
 import { createSystemDark, KitRoot, type KitShellProps } from '../kit/kit-root';
 import { launchAction, recentWindows, windowMarks } from '../kit/launcher';
 import { LiveFrame } from '../kit/live-frame';
@@ -185,7 +187,7 @@ type Runtime = {
   moreOpen: boolean;
   /** The window desktop: the kit view open in its panel. */
   deskNative?: string;
-  /** The window desktop: the strip Alt+` is stepping through. */
+  /** The window desktop: the strip Alt+` steps through while Alt is held. */
   cycle?: WindowCycle;
   /** The window desktop: the window Focus maximized, to restore after. */
   focusPane?: string;
@@ -195,8 +197,11 @@ type Runtime = {
 type WindowCycle = { order: string[]; index: number };
 
 const TOAST_MS = 2600;
-/** The window strip goes after this long without another Alt+`. */
-const CYCLE_MS = 900;
+/**
+ * The page lost focus while cycling (the person switched apps): with no
+ * Alt release on its way, the cycle commits after this long.
+ */
+const CYCLE_BLUR_MS = 900;
 
 /** The frame's module while no live tab is in the arrangement. */
 const FALLBACK_LIVE_TAB = 'mail';
@@ -440,11 +445,29 @@ export function WarmthunderShell(props: KitShellProps) {
     return inFrame(entry?.getBoundingClientRect());
   };
 
-  /** A kit view on the desk: its panel opens (or closes again). */
-  const openNative = (id: string, from: WindowOpenFrom) => {
+  /**
+   * A kit view on the desk: its panel opens; with `toggle` (a launcher
+   * press), a second press on the view it shows closes it again.
+   */
+  const openNative = (
+    id: string,
+    from: WindowOpenFrom,
+    options: { toggle?: boolean } = {}
+  ) => {
+    if (options.toggle && runtime.deskNative === id) {
+      setRuntime('deskNative', undefined);
+      return;
+    }
     setRuntime('deskNative', id);
     windowOpen.native(id, from, windows().length);
     logEntry('demoVariants.wtLogWindowOpen', label(id));
+  };
+  /**
+   * A window comes forward: the kit view's panel, which lies over the
+   * frame, closes, so the window is not hidden under it.
+   */
+  const closeDeskNative = () => {
+    if (runtime.deskNative !== undefined) setRuntime('deskNative', undefined);
   };
   /** The kit view the desk shows: the introduction's, else the one opened. */
   const deskNativeShown = () => {
@@ -468,9 +491,10 @@ export function WarmthunderShell(props: KitShellProps) {
     setRuntime({ overlay: false, moreOpen: false });
     finishIntro();
     if (!isLive(id)) {
-      openNative(id, from);
+      openNative(id, from, { toggle: true });
       return;
     }
+    closeDeskNative();
     const mark = marks()[id];
     const newWindow = press.split || press.newWindow === true;
     const action = launchAction(mark, { newWindow });
@@ -478,13 +502,16 @@ export function WarmthunderShell(props: KitShellProps) {
       frame.send({ type: VARIANT_VIEW, viewId: id });
       return;
     }
-    windowOpen.start(id, { mark, newWindow, from });
-    frame.window({
-      op: 'open',
-      viewId: id,
-      newWindow,
-      from: inFrame(press.from) ?? launcherBox(id),
-    });
+    const trace = windowOpen.start(id, { mark, newWindow, from });
+    frame.window(
+      {
+        op: 'open',
+        viewId: id,
+        newWindow,
+        from: inFrame(press.from) ?? launcherBox(id),
+      },
+      { trace }
+    );
     logEntry(
       newWindow
         ? 'demoVariants.wtLogWindowNew'
@@ -531,28 +558,40 @@ export function WarmthunderShell(props: KitShellProps) {
   onCleanup(() => clearTimeout(cycleTimer));
   const endCycle = () => {
     clearTimeout(cycleTimer);
+    cycleTimer = undefined;
     setRuntime('cycle', undefined);
     recent = recentWindows(recent, windows());
   };
-  /** Alt+`: the next window (back: the previous), brought forward at once. */
+  /**
+   * Alt+`: the strip shows while Alt is held and steps to the next window
+   * (back: the previous). Nothing in the frame moves until Alt is let go
+   * (`commitCycle`), so a minimized window stepped past stays minimized.
+   */
   const cycleWindows = (back: boolean) => {
+    closeDeskNative();
     const running = runtime.cycle;
     const order = running?.order ?? recentWindows(recent, windows());
     if (order.length < 2) return;
     const step = back ? -1 : 1;
     const index = ((running?.index ?? 0) + step + order.length) % order.length;
-    const pane = order[index];
-    if (!pane) return;
     setRuntime('cycle', { order, index });
-    frame.window({ op: 'focus', pane });
-    clearTimeout(cycleTimer);
-    cycleTimer = setTimeout(endCycle, CYCLE_MS);
   };
-  /** Escape on the strip: back to the window it started from. */
-  const cancelCycle = () => {
-    const first = runtime.cycle?.order[0];
-    if (first) frame.window({ op: 'focus', pane: first });
+  /** Alt let go: the window the strip points at comes forward, once. */
+  const commitCycle = () => {
+    const cycle = runtime.cycle;
+    if (!cycle) return;
+    const pane = cycle.order[cycle.index];
+    // Index 0 is the window in front when the cycle began.
+    if (pane && cycle.index !== 0) frame.window({ op: 'focus', pane });
     endCycle();
+  };
+  /** Escape on the strip: it goes, and nothing was focused yet. */
+  const cancelCycle = endCycle;
+  /** The page lost focus while cycling: commit unless Alt's release comes. */
+  const blurCycle = () => {
+    if (!runtime.cycle) return;
+    clearTimeout(cycleTimer);
+    cycleTimer = setTimeout(commitCycle, CYCLE_BLUR_MS);
   };
   const cycleItems = (cycle: WindowCycle): CycleItem[] =>
     cycle.order.map((pane) => {
@@ -606,6 +645,7 @@ export function WarmthunderShell(props: KitShellProps) {
   ) => {
     if (!desk()) return;
     finishIntro();
+    if (key.key !== 'cycle') closeDeskNative();
     if (key.key === 'cycle') cycleWindows(key.back);
     else if (key.key === 'snap') snapFront(key.dir);
     else if (key.key === 'minimize') minimizeFront();
@@ -631,21 +671,37 @@ export function WarmthunderShell(props: KitShellProps) {
     undo: 'demoVariants.wtCmdWindowUndo',
     redo: 'demoVariants.wtCmdWindowRedo',
   };
+  /** A palette window command: the windows come forward, the panel goes. */
+  const deskAction =
+    <A extends unknown[]>(run: (...args: A) => void) =>
+    (...args: A) => {
+      closeDeskNative();
+      run(...args);
+    };
+  /** The palette's next window: one step, committed at once (no Alt held). */
+  const nextWindow = () => {
+    cycleWindows(false);
+    commitCycle();
+  };
   const deskCommands = (): WtCommand[] =>
     windowCommands(
       {
-        next: () => cycleWindows(false),
-        overview: toggleOverview,
-        desktop: toggleDesktop,
-        minimize: minimizeFront,
-        maximize: () =>
-          onFront((win) => frame.window({ op: 'maximize', pane: win.pane })),
-        snap: (side) => snapFront(side),
-        close: () =>
-          onFront((win) => frame.window({ op: 'close', pane: win.pane })),
-        arrange: (mode) => frame.window({ op: 'arrange', mode }),
-        undo: () => frame.window({ op: 'undo' }),
-        redo: () => frame.window({ op: 'redo' }),
+        next: deskAction(nextWindow),
+        overview: deskAction(toggleOverview),
+        desktop: deskAction(toggleDesktop),
+        minimize: deskAction(minimizeFront),
+        maximize: deskAction(() =>
+          onFront((win) => frame.window({ op: 'maximize', pane: win.pane }))
+        ),
+        snap: deskAction((side: 'left' | 'right') => snapFront(side)),
+        close: deskAction(() =>
+          onFront((win) => frame.window({ op: 'close', pane: win.pane }))
+        ),
+        arrange: deskAction((mode: VariantArrange) =>
+          frame.window({ op: 'arrange', mode })
+        ),
+        undo: deskAction(() => frame.window({ op: 'undo' })),
+        redo: deskAction(() => frame.window({ op: 'redo' })),
       },
       (key) => t(WINDOW_LABELS[key])
     );
@@ -952,20 +1008,23 @@ export function WarmthunderShell(props: KitShellProps) {
    */
   const openDeskRoute = (tabId: string, path: string) => {
     finishIntro();
+    closeDeskNative();
     const mark = marks()[tabId];
     const pane = mark?.panes.at(-1);
-    windowOpen.start(tabId, { mark, newWindow: false, from: 'process' });
+    const trace = windowOpen.start(tabId, {
+      mark,
+      newWindow: false,
+      from: 'process',
+    });
     if (pane) {
       frame.window({ op: 'focus', pane, from: launcherBox(tabId) });
-      frame.window({ op: 'route', path });
+      frame.window({ op: 'route', path }, { trace });
       return;
     }
-    frame.window({
-      op: 'route',
-      path,
-      newWindow: true,
-      from: launcherBox(tabId),
-    });
+    frame.window(
+      { op: 'route', path, newWindow: true, from: launcherBox(tabId) },
+      { trace }
+    );
   };
   const openProcessStep = (step: WtProcessStep) => {
     setAssistantOpen(false);
@@ -1190,9 +1249,9 @@ export function WarmthunderShell(props: KitShellProps) {
   // --- Keys -------------------------------------------------------------------
 
   /**
-   * Escape: the window strip goes back, a tablet's open rail closes, the
-   * overview leaves, else the introduction ends, else Focus. It never
-   * closes a window.
+   * Escape: the window strip goes (nothing was focused yet), the overview
+   * leaves, a tablet's open rail closes, the introduction ends, the kit
+   * view's panel closes, else Focus. It never closes a window.
    */
   const pressEscape = (): boolean => {
     if (runtime.cycle) {
@@ -1209,6 +1268,10 @@ export function WarmthunderShell(props: KitShellProps) {
     }
     if (intro()) {
       finishIntro();
+      return true;
+    }
+    if (desk() && runtime.deskNative) {
+      setRuntime('deskNative', undefined);
       return true;
     }
     if (runtime.focus) {
@@ -1235,6 +1298,8 @@ export function WarmthunderShell(props: KitShellProps) {
     if (key.key === 'tab') openNumber(key.n);
     else if (key.key === 'focus') toggleFocus();
     else if (key.key === 'escape') pressEscape();
+    // Alt let go inside the floating frame: the cycle commits.
+    else if (key.key === 'cycle-end') commitCycle();
     // The window keys come only from a floating frame (the desk).
     else runWindowKey(key);
   };
@@ -1278,6 +1343,13 @@ export function WarmthunderShell(props: KitShellProps) {
       runKey(key);
     };
     window.addEventListener('keydown', onKeyDown);
+    // Alt+` shows the strip while Alt is held: letting go commits it. The
+    // frame passes its own Alt release on (`cycle-end`).
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (altReleased(event)) commitCycle();
+    };
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', blurCycle);
 
     onCleanup(() => {
       stopListening();
@@ -1286,6 +1358,8 @@ export function WarmthunderShell(props: KitShellProps) {
       windowOpen.dispose();
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', blurCycle);
     });
   });
 
@@ -1467,7 +1541,7 @@ export function WarmthunderShell(props: KitShellProps) {
           groups={groups()}
           revealed={view().revealed}
           active={desk() ? deskActive() : view().active}
-          split={panes().secondary ?? null}
+          split={desk() ? null : (panes().secondary ?? null)}
           spotlight={view().spotlight}
           unread={frame.state.nav?.unread ?? {}}
           mode={rail()}

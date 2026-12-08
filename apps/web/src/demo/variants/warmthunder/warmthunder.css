@@ -821,6 +821,9 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
 
 /* The window desktop (layout `windows`, desk.tsx): the wallpaper shows
    through the one see-through frame, whose windows are Macro's panes. */
+/* No transition on `left`: the desk holds the frame of every window, and an
+   animated edge would resize it (and re-lay out each window) on every
+   animation frame. It changes size once; the launcher slides on its own. */
 [data-wt-root] .wt-desk {
   position: absolute;
   top: 0;
@@ -828,7 +831,6 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
   bottom: 0;
   left: var(--rail-w);
   isolation: isolate;
-  transition: left 0.28s var(--ease);
 }
 [data-wt-root] .wt-desk-frame {
   position: absolute;
