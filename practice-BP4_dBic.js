@@ -1,1 +1,0 @@
-export{m as startPractice}from"./practice-D1H6OvFS.js";

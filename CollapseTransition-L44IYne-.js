@@ -1,0 +1,1 @@
+export{Xc as CollapseTransition}from"./startup-app-canvasRender-6-W-30-jdf.js";

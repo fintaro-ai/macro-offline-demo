@@ -1,1 +1,0 @@
-export{t as default}from"./SnapPager.docs-CR4YF4DU.js";

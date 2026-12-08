@@ -1,0 +1,1 @@
+export{Tn as resolveComponent}from"./startup-app-4-tOf-s76Y.js";

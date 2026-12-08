@@ -1,0 +1,1 @@
+import{Rt as e}from"./vendor-1-DtNtgUFG.js";import{a as t}from"./startup-app-4-tOf-s76Y.js";import{Kn as n}from"./startup-app-canvasRender-13-oNRZ9CNX.js";function r(r){return e(t,{get children(){return e(n,{get children(){return r.children}})}})}export{r as MeetingDiscussionHost};

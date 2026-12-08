@@ -1,0 +1,1 @@
+export{F as CollapsedInput}from"./startup-app-canvasRender-2-DJefs0BD.js";

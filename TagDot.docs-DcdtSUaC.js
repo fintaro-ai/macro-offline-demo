@@ -1,1 +1,0 @@
-export{t as default}from"./TagDot.docs-D-hc2FV-.js";

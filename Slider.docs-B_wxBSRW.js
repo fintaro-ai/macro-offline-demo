@@ -1,1 +1,0 @@
-export{t as default}from"./Slider.docs-CwaPXLCr.js";

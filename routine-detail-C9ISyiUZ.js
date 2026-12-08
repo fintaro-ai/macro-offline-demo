@@ -1,1 +1,0 @@
-export{t as Routine}from"./routine-detail-Di0m_w00.js";

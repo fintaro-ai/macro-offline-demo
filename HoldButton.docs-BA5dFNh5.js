@@ -1,0 +1,1 @@
+export{t as default}from"./HoldButton.docs-ZaV4-upU.js";

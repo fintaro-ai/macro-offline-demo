@@ -1,0 +1,1 @@
+import{ft as e}from"./vendor-10-DtMnFA8v.js";var t=e(`workspace-shell`,{me:null,personas:null,team:null,insel:null});export{t};

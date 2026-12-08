@@ -1,1 +1,0 @@
-export{t as default}from"./Spinner.docs-CX3-yCaF.js";

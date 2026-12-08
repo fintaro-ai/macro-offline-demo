@@ -1,1 +1,0 @@
-export{t as default}from"./Avatar.docs-BOdW3ECK.js";

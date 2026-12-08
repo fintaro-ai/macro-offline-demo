@@ -1,0 +1,1 @@
+export{n as startVariantFrameRuntime}from"./frame-runtime-BAwWt7t-.js";
