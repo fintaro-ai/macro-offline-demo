@@ -1,9 +1,15 @@
 import { EntityIcon } from '@core/component/EntityIcon';
 import { openDocument } from '@core/component/LexicalMarkdown/component/core/BlockLink';
+import { LexicalWrapperContext } from '@core/component/LexicalMarkdown/context/LexicalWrapperContext';
 import { toast } from '@core/component/Toast/Toast';
+import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { createLatestValueSender } from '@core/util/latestValueSender';
+import { isFocusUnclaimed } from '@core/util/unclaimedFocus';
 import ArrowCounterClockwise from '@icon/system/regular/arrow-counter-clockwise.svg';
 import ArrowSquareOut from '@icon/system/regular/arrow-square-out.svg';
+import ArrowsIn from '@icon/system/regular/arrows-in.svg';
+import ArrowsOut from '@icon/system/regular/arrows-out-simple.svg';
 import {
   onDatabaseBatchCommitted,
   undoDatabaseChange,
@@ -12,9 +18,23 @@ import {
 import { useDatabaseTableChangedSync } from '@queries/storage/databases-sync';
 import type { DatabaseView } from '@service-storage/generated/schemas/databaseView';
 import { getEntityGraphqlClient } from '@service-storage/graphql-soup';
-import { Button, Card, Tooltip } from '@ui';
-import { createMemo, createSignal, onCleanup, Show } from 'solid-js';
-import { DatabaseEditorToolbar } from '../database/components/database-editor-toolbar';
+import { Button, Tooltip } from '@ui';
+import { $getSelection } from 'lexical';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  getOwner,
+  onCleanup,
+  runWithOwner,
+  Show,
+  useContext,
+} from 'solid-js';
+import { match } from 'ts-pattern';
+import {
+  CreateRecordButton,
+  ViewOptions,
+} from '../database/components/database-editor-toolbar';
 import { DatabaseTitle } from '../database/components/database-title';
 import { ViewSelect } from '../database/components/view-select';
 import type { DatabaseRelatedDestination } from '../database/core/database-relations';
@@ -24,9 +44,15 @@ import { databaseEntityMessage } from '../database/core/write-failure';
 import { createDatabaseUndo } from '../database/primitives/undo-controller';
 import type { DatabaseRecordsActions } from '../database/views/database-records-view';
 import { DatabaseGridSkeleton } from './component/DatabaseCardSkeleton';
+import {
+  DatabaseDraftTitle,
+  type DraftTitleExit,
+} from './component/DatabaseDraftTitle';
 import { DatabaseGrid } from './component/DatabaseGrid';
 import { renameDatabase } from './queries/rename-database';
 import { toViewColumn } from './queries/table-rows';
+
+const MAX_INLINE_RECORDS = 12;
 
 /** The Macro database editor hosted in markdown, without a nested app block. */
 export function DocumentDatabase(props: {
@@ -36,6 +62,10 @@ export function DocumentDatabase(props: {
   collapsed?: boolean;
   onToggle: () => void;
   onLocationChange?: (params: Record<string, string>) => void;
+  /** Where focus goes once a database just created here mounts. */
+  mountFocus?: 'title' | 'firstCell';
+  /** Esc in the new database's title: hand the caret back to the document. */
+  onLeave?: () => void;
 }) {
   const databaseId = props.databaseId;
   const [recordActions, setRecordActions] =
@@ -43,6 +73,79 @@ export function DocumentDatabase(props: {
   useDatabaseTableChangedSync(() => databaseId);
   const detail = useDatabaseDetailQuery(() => databaseId);
   const location = () => props.params ?? {};
+  const [drafting, setDrafting] = createSignal(props.mountFocus === 'title');
+  /** A pending first-cell handoff, and where focus was when it was asked for. */
+  const [firstCellRequest, setFirstCellRequest] = createSignal<{
+    from: Element | null;
+  }>();
+  let card: HTMLDivElement | undefined;
+  const editor = useContext(LexicalWrapperContext)?.editor;
+  // Inserting the card clears the editor's selection, but its root keeps DOM
+  // focus: that still counts as free.
+  const isEditorRootFree = () =>
+    !!editor &&
+    editor.getRootElement() === document.activeElement &&
+    editor.getEditorState().read(() => $getSelection() === null);
+  // Only take focus nobody else has.
+  const canTakeFocus = () => isFocusUnclaimed(card) || isEditorRootFree();
+  // This mounts after the card does: by then the person may be elsewhere.
+  if (props.mountFocus === 'firstCell' && canTakeFocus())
+    setFirstCellRequest({ from: document.activeElement });
+  /** Focus is still where the handoff was asked from, or nowhere. */
+  const isFreeSince = (from: Element | null) => () => {
+    const active = document.activeElement;
+    // The editor root counts only while it holds no caret.
+    const sameOrigin = active === from && active !== editor?.getRootElement();
+    return (
+      sameOrigin ||
+      !active ||
+      active === document.body ||
+      active === card ||
+      isEditorRootFree()
+    );
+  };
+  const owner = getOwner();
+  // The grid hands over its actions once it mounts, and its rows load after
+  // that: the person may have moved, even within the card, at either point.
+  createEffect(() => {
+    const actions = recordActions();
+    const request = firstCellRequest();
+    if (!request || !actions) return;
+    setFirstCellRequest(undefined);
+    const isFree = isFreeSince(request.from);
+    if (!isFree()) return;
+    // The wait for rows must outlive this effect, which reruns right away.
+    fireAndForget(
+      runWithOwner(owner, () => actions.focusFirstCell(isFree)) ??
+        Promise.resolve(),
+      'database-view'
+    );
+  });
+  // Both title controls save through one queue, so a slow draft save can
+  // never land after a rename made in the title that replaced it.
+  const names = createLatestValueSender<string>({
+    surface: 'database-view',
+    send: (next) =>
+      renameDatabase(getEntityGraphqlClient(), databaseId, next).match(
+        () => true,
+        (failure) => {
+          toast.failure(databaseEntityMessage(failure, 'rename'));
+          return false;
+        }
+      ),
+  });
+  const rename = (next: string) =>
+    fireAndForget(names.send(next), 'database-view');
+  const exitDraft = (exit: DraftTitleExit) => {
+    setDrafting(false);
+    match(exit)
+      .with('firstCell', () =>
+        setFirstCellRequest({ from: document.activeElement })
+      )
+      .with('leave', () => props.onLeave?.())
+      .with('blur', () => undefined)
+      .exhaustive();
+  };
   const [changedViews, setChangedViews] = createSignal<
     Record<string, DatabaseView>
   >({});
@@ -114,13 +217,13 @@ export function DocumentDatabase(props: {
   });
 
   return (
-    <Card
-      variant="raised"
+    <div
+      ref={card}
       role="region"
       aria-label={`Database: ${name()}`}
       contentEditable={false}
       data-lexical-interactive
-      class="@container/database my-2 overflow-hidden"
+      class="group/database @container/database my-2"
       onKeyDown={(event) => {
         // The card's event boundary keeps these out of outer Lexical.
         event.stopPropagation();
@@ -143,7 +246,7 @@ export function DocumentDatabase(props: {
         else fireAndForget(undo.undo(), 'database-view');
       }}
     >
-      <div class="flex min-w-0 flex-wrap items-center gap-2 px-3 py-2">
+      <div class="flex min-h-10 min-w-0 items-center gap-2 py-1">
         <EntityIcon
           targetType="database"
           appearance={
@@ -152,27 +255,117 @@ export function DocumentDatabase(props: {
           size="sm"
           class="shrink-0 text-ink-muted"
         />
-        <div class="min-w-0 flex-1">
-          <DatabaseTitle
-            name={name()}
-            canEdit={canEdit() && !props.collapsed}
-            onRename={(next) => {
-              renameDatabase(getEntityGraphqlClient(), databaseId, next).mapErr(
-                (failure) =>
-                  toast.failure(databaseEntityMessage(failure, 'rename'))
-              );
-            }}
-          />
+        <div class="flex min-w-0 max-w-full items-center">
+          <Show
+            when={
+              drafting() && !props.collapsed && (!detail.isSuccess || canEdit())
+            }
+            fallback={
+              <DatabaseTitle
+                compact
+                name={name()}
+                canEdit={canEdit() && !props.collapsed}
+                onRename={rename}
+              />
+            }
+          >
+            <DatabaseDraftTitle
+              onRename={names.send}
+              onExit={exitDraft}
+              canTakeFocus={canTakeFocus}
+            />
+          </Show>
+        </div>
+        <div
+          class="flex min-w-0 flex-1 items-center justify-end gap-1"
+          classList={{
+            'pointer-events-none opacity-0 transition-opacity duration-120 motion-reduce:transition-none group-hover/database:pointer-events-auto group-hover/database:opacity-100 group-focus-within/database:pointer-events-auto group-focus-within/database:opacity-100 has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100':
+              !isTouchDevice(),
+          }}
+        >
+          <Show when={!props.collapsed && table()}>
+            {(shown) => (
+              <Show when={view()}>
+                {(currentView) => (
+                  <>
+                    <div class="mr-auto flex min-w-0 items-center gap-1">
+                      <Tooltip
+                        label={shown().table.name}
+                        class="min-w-0 max-w-40"
+                      >
+                        <ViewSelect
+                          label="Database table"
+                          class="min-w-0 max-w-40"
+                          value={shown().table.id}
+                          options={tables().map(({ table }) => ({
+                            value: table.id,
+                            label: table.name,
+                          }))}
+                          onChange={(tableId) =>
+                            selectLocation({
+                              ...location(),
+                              tableId,
+                              viewId: '',
+                            })
+                          }
+                        />
+                      </Tooltip>
+                      <Show when={shown().views.length}>
+                        <Tooltip
+                          label={currentView().name}
+                          class="min-w-0 max-w-40"
+                        >
+                          <ViewSelect
+                            label="Database view"
+                            class="min-w-0 max-w-40"
+                            value={currentView().id}
+                            options={[
+                              allRecordsView(shown().table),
+                              ...shown().views,
+                            ].map((view) => ({
+                              value: view.id,
+                              label: view.name,
+                            }))}
+                            onChange={(viewId) =>
+                              selectLocation({
+                                ...location(),
+                                tableId: shown().table.id,
+                                viewId,
+                              })
+                            }
+                          />
+                        </Tooltip>
+                      </Show>
+                    </div>
+                    <ViewOptions
+                      columns={shown().columns.map(toViewColumn)}
+                      view={currentView()}
+                      onChangeView={changeView}
+                    />
+                  </>
+                )}
+              </Show>
+            )}
+          </Show>
+          <Button variant="ghost" size="sm" onClick={() => open()}>
+            <ArrowSquareOut class="size-3.5" />
+            <span class="@max-[480px]/database:sr-only">Open</span>
+          </Button>
+          <Button variant="ghost" size="sm" onClick={props.onToggle}>
+            <Show
+              when={!props.collapsed}
+              fallback={<ArrowsOut class="size-3.5" />}
+            >
+              <ArrowsIn class="size-3.5" />
+            </Show>
+            <span class="@max-[480px]/database:sr-only">
+              {props.collapsed ? 'Expand' : 'Collapse'}
+            </span>
+          </Button>
         </div>
         <Show when={detail.isSuccess && !canEdit()}>
-          <span class="text-xs text-ink-muted">Read only</span>
+          <span class="shrink-0 text-xs text-ink-muted">Read only</span>
         </Show>
-        <Button variant="ghost" size="sm" onClick={() => open()}>
-          <ArrowSquareOut class="size-3.5" /> Open
-        </Button>
-        <Button variant="ghost" size="sm" onClick={props.onToggle}>
-          {props.collapsed ? 'Expand' : 'Collapse'}
-        </Button>
       </div>
       <Show when={!props.collapsed}>
         <Show
@@ -209,81 +402,68 @@ export function DocumentDatabase(props: {
             {(shown) => (
               <Show when={view()}>
                 {(currentView) => (
-                  <div class="flex h-96 min-h-0 flex-col border-t border-edge-divider">
-                    <div class="shrink-0 border-b border-edge-divider">
-                      <DatabaseEditorToolbar
-                        columns={shown().columns.map(toViewColumn)}
-                        view={currentView()}
-                        onChangeView={changeView}
-                        onCreateRecord={
-                          canEdit()
-                            ? () =>
-                                fireAndForget(
-                                  recordActions()?.createRecord(),
-                                  'database-view'
-                                )
-                            : undefined
-                        }
-                        canCreateRecord={!!recordActions()}
-                        creating={recordActions()?.pending()}
-                        createRecordLabel="New row"
-                        selection={
-                          <>
-                            <Tooltip
-                              label={shown().table.name}
-                              class="min-w-0 max-w-40"
-                            >
-                              <ViewSelect
-                                label="Database table"
-                                class="min-w-0 max-w-40"
-                                value={shown().table.id}
-                                options={tables().map(({ table }) => ({
-                                  value: table.id,
-                                  label: table.name,
-                                }))}
-                                onChange={(tableId) =>
-                                  selectLocation({
-                                    ...location(),
-                                    tableId,
-                                    viewId: '',
-                                  })
-                                }
-                              />
-                            </Tooltip>
-                            <Show when={shown().views.length}>
-                              <Tooltip
-                                label={currentView().name}
-                                class="min-w-0 max-w-40"
-                              >
-                                <ViewSelect
-                                  label="Database view"
-                                  class="min-w-0 max-w-40"
-                                  value={currentView().id}
-                                  options={[
-                                    allRecordsView(shown().table),
-                                    ...shown().views,
-                                  ].map((view) => ({
-                                    value: view.id,
-                                    label: view.name,
-                                  }))}
-                                  onChange={(viewId) =>
-                                    selectLocation({
-                                      ...location(),
-                                      tableId: shown().table.id,
-                                      viewId,
-                                    })
-                                  }
-                                />
-                              </Tooltip>
-                            </Show>
-                          </>
-                        }
-                      />
-                    </div>
+                  <div
+                    class="flex min-h-0 flex-col"
+                    classList={{
+                      'h-96': currentView().layout.kind !== 'table',
+                    }}
+                  >
+                    <Show
+                      when={canEdit() && currentView().layout.kind !== 'table'}
+                    >
+                      <div class="flex justify-end">
+                        <CreateRecordButton
+                          label="New row"
+                          onCreateRecord={() =>
+                            fireAndForget(
+                              recordActions()?.createRecord(),
+                              'database-view'
+                            )
+                          }
+                          canCreateRecord={!!recordActions()}
+                          creating={recordActions()?.pending()}
+                        />
+                      </div>
+                    </Show>
                     <DatabaseGrid
                       host="document"
                       schema="cached"
-                      contentClass="m-3 rounded-lg border border-edge-divider bg-panel"
+                      contentClass={
+                        currentView().layout.kind === 'table'
+                          ? ''
+                          : 'm-3 rounded-lg border border-edge-divider bg-panel'
+                      }
+                      tablePreview={
+                        currentView().layout.kind === 'table'
+                          ? {
+                              maxRecords: MAX_INLINE_RECORDS,
+                              renderFooter: (count, hasMorePages) => (
+                                <div class="flex min-h-7 items-center px-1 text-xs text-ink-muted">
+                                  <Show
+                                    when={
+                                      hasMorePages || count > MAX_INLINE_RECORDS
+                                    }
+                                    fallback={
+                                      count === 1
+                                        ? '1 record'
+                                        : `${count} records`
+                                    }
+                                  >
+                                    <Button
+                                      variant="link"
+                                      size="xs"
+                                      onClick={() => open()}
+                                    >
+                                      {hasMorePages
+                                        ? 'Open to see all records'
+                                        : `Open to see all ${count} records`}
+                                    </Button>
+                                  </Show>
+                                </div>
+                              ),
+                            }
+                          : undefined
+                      }
                       databaseId={databaseId}
                       table={shown()}
                       canEdit={canEdit()}
@@ -316,6 +496,6 @@ export function DocumentDatabase(props: {
           </Show>
         </Show>
       </Show>
-    </Card>
+    </div>
   );
 }

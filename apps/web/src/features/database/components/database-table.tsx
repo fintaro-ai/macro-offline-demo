@@ -61,7 +61,12 @@ import type {
   GridCellEditorOptions,
 } from '../core/grid-cell-editor';
 import { databaseRecordMenuGroups } from '../core/record-menu';
-import { canEditCell, type DatabaseRow } from '../core/table';
+import {
+  canEditCell,
+  type DatabaseRow,
+  TABLE_PREVIEW_ROW_HEIGHT,
+  tablePreviewEmptyHeight,
+} from '../core/table';
 import {
   cellRangeBounds,
   createCellSelection,
@@ -152,6 +157,11 @@ export type DatabaseTableProps = {
   pending: boolean;
   addColumn?: JSX.Element;
   emptyState?: JSX.Element;
+  preview?: {
+    recordCount: number;
+    blankRowId: string;
+    footer: JSX.Element;
+  };
   controlsRef?: (controls: DatabaseTableControls) => void;
   renderCell: (
     row: Accessor<DatabaseRow>,
@@ -196,6 +206,15 @@ export type DatabaseTableProps = {
 export function DatabaseTable(props: DatabaseTableProps) {
   const columns = () => props.model.visibleColumns();
   const rows = () => props.model.rows();
+  const compact = () => !!props.preview;
+  // Blank rows an empty compact table keeps below its records.
+  const fillerHeight = () =>
+    props.preview?.recordCount === 0
+      ? tablePreviewEmptyHeight(rows().length)
+      : 0;
+  const newRowColumn = createMemo(() =>
+    compact() ? columns().find(canEditCell)?.id : undefined
+  );
   const addColumn = children(() =>
     props.canEdit ? props.addColumn : undefined
   );
@@ -438,7 +457,9 @@ export function DatabaseTable(props: DatabaseTableProps) {
   // Placeholder rows past the loaded ones, so a fast scroll lands on rows that
   // fill in rather than on empty space while the next page loads.
   const pendingRows = () => (props.hasMoreRows ? PENDING_ROW_COUNT : 0);
-  const [rowHeight, setRowHeight] = createSignal(ROW_HEIGHT);
+  const [rowHeight, setRowHeight] = createSignal(
+    compact() ? TABLE_PREVIEW_ROW_HEIGHT : ROW_HEIGHT
+  );
   // Rows mounted mid-scroll, or out of view, render cell previews. Once
   // scrolling settles, the ones in view turn live, nearest the middle first and
   // within a per-frame budget, so a pause between flicks doesn't stall the next
@@ -519,6 +540,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
   };
   /** Rows in view while idle, and rows a focus or edit is waiting for. */
   const mountsLive = (rowId: string, index: number) =>
+    compact() ||
     (!scrolling() && inView(index)) ||
     pendingFocus?.rowId === rowId ||
     pendingEdit?.rowId === rowId;
@@ -595,6 +617,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
   // Firefox drop a quarter of its scroll frames.
   const rowLines = createMemo(
     () => {
+      if (compact()) return undefined;
       const items = virtualizer.getVirtualItems();
       const first = items[0];
       const last = items.at(-1);
@@ -688,12 +711,12 @@ export function DatabaseTable(props: DatabaseTableProps) {
   // Every row lays out on this one track list.
   const template = createMemo(
     () =>
-      `2.75rem ${columns()
+      `${compact() ? '1.75rem' : '2.75rem'} ${columns()
         .map((column, index) => {
           const width = props.model.width(column.id);
           if (width !== undefined) return `${width}px`;
           return index === 0
-            ? 'min(var(--database-title-column-width, 18rem), max(9rem, calc(100cqw - 11.5rem)))'
+            ? `min(var(--database-title-column-width, 18rem), max(9rem, calc(100cqw - ${compact() ? '10.5rem' : '11.5rem'})))`
             : '12rem';
         })
         .join(' ')} ${hasAddColumn() ? '8.75rem' : ''}`
@@ -831,6 +854,9 @@ export function DatabaseTable(props: DatabaseTableProps) {
       <div
         ref={scrollContainer}
         class="@container/database-grid min-h-0 flex-1 overflow-auto overscroll-x-none scroll-py-10"
+        // A compact table sits on the page without a card: its own frame,
+        // header fill, and lines set it apart from the text around it.
+        classList={{ 'rounded-lg border border-edge-frame': compact() }}
       >
         <div
           ref={(grid) => {
@@ -861,7 +887,9 @@ export function DatabaseTable(props: DatabaseTableProps) {
           tabIndex={-1}
           aria-multiselectable="true"
           aria-label={props.name}
-          aria-rowcount={props.hasMoreRows ? -1 : rows().length + 2}
+          aria-rowcount={
+            props.hasMoreRows ? -1 : rows().length + (compact() ? 1 : 2)
+          }
           aria-colcount={columns().length + 1 + Number(hasAddColumn())}
           data-grid
           data-owns-arrow-keys
@@ -905,15 +933,24 @@ export function DatabaseTable(props: DatabaseTableProps) {
             ref={setHeader}
             role="row"
             aria-rowindex={1}
-            class="sticky top-0 z-1 grid min-h-10 border-b border-edge-muted bg-panel"
+            class="sticky top-0 z-1 grid border-b"
+            classList={{
+              'min-h-10 border-edge-muted bg-panel': !compact(),
+              'h-9 border-edge-frame bg-edge-divider': compact(),
+            }}
             style={{ 'grid-template-columns': template() }}
           >
             <div
               role="columnheader"
               aria-label="Open record"
-              class="sticky left-0 z-1 flex items-center justify-center border-r border-edge-muted/50 bg-panel text-[10px] text-ink-placeholder"
+              class="flex items-center justify-center text-[10px] text-ink-placeholder"
+              classList={{
+                'sticky left-0 z-1 border-r border-edge-muted/50 bg-panel':
+                  !compact(),
+                'border-r border-edge-frame': compact(),
+              }}
             >
-              #
+              <Show when={!compact()}>#</Show>
             </div>
             <Key each={props.model.table.getFlatHeaders()} by="id">
               {(header) => {
@@ -937,6 +974,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
                       renameRequestedHeader();
                     }}
                     canDrag={props.canEdit && !!props.onReorderColumn}
+                    compact={compact()}
                     onDragStart={columnReorder.start}
                     relationTables={props.relationTables}
                     columnCasts={props.columnCasts}
@@ -1003,7 +1041,8 @@ export function DatabaseTable(props: DatabaseTableProps) {
                 {/* A fast scroll can outrun mounting rows; the compositor then
                     shows the column lines and the row lines below. */}
                 <div
-                  class="relative grid shrink-0 bg-panel"
+                  class="relative grid shrink-0"
+                  classList={{ 'bg-panel': !compact() }}
                   style={{
                     height: `${virtualizer.getTotalSize()}px`,
                     'grid-template-columns': template(),
@@ -1011,7 +1050,11 @@ export function DatabaseTable(props: DatabaseTableProps) {
                 >
                   <div
                     aria-hidden="true"
-                    class="border-r border-edge-muted/40"
+                    class="border-r"
+                    classList={{
+                      'border-edge-muted/40': !compact(),
+                      'border-edge-frame': compact(),
+                    }}
                   />
                   <Show when={rowLines()}>
                     {(lines) => (
@@ -1032,7 +1075,11 @@ export function DatabaseTable(props: DatabaseTableProps) {
                     {() => (
                       <div
                         aria-hidden="true"
-                        class="border-r border-edge-muted/40"
+                        class="border-r"
+                        classList={{
+                          'border-edge-muted/40': !compact(),
+                          'border-edge-frame': compact(),
+                        }}
                       />
                     )}
                   </For>
@@ -1077,6 +1124,12 @@ export function DatabaseTable(props: DatabaseTableProps) {
                       );
                       const highlighted = () =>
                         props.highlightRowId === row().rowId;
+                      // The frame closes the last row of a compact table
+                      // when no filler follows it.
+                      const closesTable = () =>
+                        compact() &&
+                        fillerHeight() === 0 &&
+                        index() === virtualizer.options.count - 1;
                       const hostsLabels = () =>
                         remoteRanges().some(
                           ({ bounds }) => bounds.top === index()
@@ -1121,8 +1174,13 @@ export function DatabaseTable(props: DatabaseTableProps) {
                           aria-rowindex={index() + 2}
                           // Opaque, with its tints layered on top: a row taller
                           // than the row lines beneath it would show them through.
-                          class="group absolute inset-x-0 top-0 grid min-h-10 border-b border-edge-muted/60 bg-panel hover:bg-linear-to-b hover:from-hover/50 hover:to-hover/50"
+                          class="group absolute inset-x-0 top-0 grid border-b hover:bg-linear-to-b hover:from-hover/50 hover:to-hover/50"
                           classList={{
+                            'min-h-10 border-edge-muted/60 bg-panel':
+                              !compact(),
+                            'border-edge-frame': compact() && !closesTable(),
+                            'border-transparent': closesTable(),
+                            'grid-rows-[minmax(0,1fr)]': compact(),
                             'bg-linear-to-b from-accent/15 to-accent/15':
                               highlighted(),
                             // Its presence labels paint over the sticky header
@@ -1134,9 +1192,12 @@ export function DatabaseTable(props: DatabaseTableProps) {
                             // A preview keeps the live row's height, so rows
                             // below don't move when it turns live. It may grow
                             // past it: a fixed height would clip a taller row.
-                            'min-height': live()
-                              ? undefined
-                              : `${rowHeight()}px`,
+                            // A compact table stays at its fixed row height.
+                            height: compact() ? `${rowHeight()}px` : undefined,
+                            'min-height':
+                              live() && !compact()
+                                ? undefined
+                                : `${rowHeight()}px`,
                             'grid-template-columns': template(),
                           }}
                           // A touch may start a swipe; turning the row live then
@@ -1160,7 +1221,11 @@ export function DatabaseTable(props: DatabaseTableProps) {
                             tabindex={-1}
                             // Opaque so cells scrolled beneath it stay hidden; the
                             // overlay repeats the row's hover and highlight tint.
-                            class="sticky left-0 z-1 flex items-center justify-center border-r border-edge-muted/40 bg-panel outline-none before:pointer-events-none before:absolute before:inset-0 group-hover:before:bg-hover/50 group-data-highlighted:before:bg-accent/15 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ink/50"
+                            class="flex items-center justify-center outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ink/50"
+                            classList={{
+                              'sticky left-0 z-1 border-r border-edge-muted/40 bg-panel before:pointer-events-none before:absolute before:inset-0 group-hover:before:bg-hover/50 group-data-highlighted:before:bg-accent/15':
+                                !compact(),
+                            }}
                             data-grid-cell
                             data-grid-row={index()}
                             data-grid-column={0}
@@ -1168,9 +1233,11 @@ export function DatabaseTable(props: DatabaseTableProps) {
                             <Show
                               when={!props.isUnsavedRow?.(row().rowId)}
                               fallback={
-                                <span class="text-[10px] tabular-nums text-ink-placeholder">
-                                  {index() + 1}
-                                </span>
+                                <Show when={!compact()}>
+                                  <span class="text-[10px] tabular-nums text-ink-placeholder">
+                                    {index() + 1}
+                                  </span>
+                                </Show>
                               }
                             >
                               <button
@@ -1200,6 +1267,9 @@ export function DatabaseTable(props: DatabaseTableProps) {
                               const columnId = column().id;
                               const presence = () =>
                                 presenceAt(row().rowId, column().id);
+                              const newRowCell = () =>
+                                rowId === props.preview?.blankRowId &&
+                                columnId === newRowColumn();
                               // Named at the selection's top-right cell.
                               const labelled = () =>
                                 presence()
@@ -1218,8 +1288,13 @@ export function DatabaseTable(props: DatabaseTableProps) {
                                   )}
                                   aria-colindex={columnIndex() + 2}
                                   tabindex={-1}
-                                  class="relative grid min-w-0 border-r border-edge-muted/40 px-0.5 py-0.5 outline-none focus-within:ring-1 focus-within:ring-inset focus-within:ring-ink/30 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ink/30"
+                                  class="relative grid min-w-0 border-r px-0.5 outline-none focus-within:ring-1 focus-within:ring-inset focus-within:ring-ink/30 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ink/30"
                                   classList={{
+                                    'border-edge-muted/40 py-0.5': !compact(),
+                                    // The column lines beneath the rows draw it.
+                                    'border-transparent': compact(),
+                                    '[&_[data-cell-empty]]:text-ink-muted [&_[data-cell-empty]]:opacity-100':
+                                      newRowCell(),
                                     'bg-accent/15 ring-1 ring-inset ring-accent/50':
                                       selection.contains(
                                         index(),
@@ -1245,6 +1320,11 @@ export function DatabaseTable(props: DatabaseTableProps) {
                                     )}
                                   >
                                     {props.renderCell(row, column, {
+                                      get emptyLabel() {
+                                        return newRowCell()
+                                          ? '+ New row'
+                                          : undefined;
+                                      },
                                       onReady: (editor) =>
                                         register(rowId, columnId, editor),
                                       onNavigate: (direction) =>
@@ -1434,29 +1514,48 @@ export function DatabaseTable(props: DatabaseTableProps) {
           <Show when={rows().length === 0}>{props.emptyState}</Show>
           <div
             aria-hidden="true"
-            class="grid min-h-40 flex-1"
+            class="grid"
+            classList={{ 'min-h-40 flex-1': !compact() }}
             data-empty-grid
             style={{
               'grid-template-columns': template(),
-              'background-image':
-                'repeating-linear-gradient(to bottom, transparent 0px, transparent 39px, color-mix(in srgb, var(--color-edge-muted) 60%, transparent) 39px, color-mix(in srgb, var(--color-edge-muted) 60%, transparent) 40px)',
+              height: compact() ? `${fillerHeight()}px` : undefined,
+              // A line closes each blank row but the last, which the frame
+              // closes: the gradient stops 1px short of the bottom.
+              'background-image': compact()
+                ? 'repeating-linear-gradient(to bottom, transparent 0 35px, var(--color-edge-frame) 35px 36px)'
+                : 'repeating-linear-gradient(to bottom, transparent 0px, transparent 39px, color-mix(in srgb, var(--color-edge-muted) 60%, transparent) 39px, color-mix(in srgb, var(--color-edge-muted) 60%, transparent) 40px)',
+              'background-size': compact()
+                ? '100% calc(100% - 1px)'
+                : undefined,
+              'background-repeat': compact() ? 'no-repeat' : undefined,
             }}
           >
-            <div class="border-r border-edge-muted/40" />
+            <div classList={{ 'border-r border-edge-muted/40': !compact() }} />
             <For each={columns()}>
-              {() => <div class="border-r border-edge-muted/40" />}
+              {() => (
+                <div
+                  class="border-r"
+                  classList={{
+                    'border-edge-muted/40': !compact(),
+                    'border-edge-frame': compact(),
+                  }}
+                />
+              )}
             </For>
             <Show when={hasAddColumn()}>
               <div />
             </Show>
           </div>
-          <DatabaseTableSummary
-            columns={columns()}
-            rows={summaryRows()}
-            hasMoreRows={props.hasMoreRows}
-            template={template()}
-            addColumn={hasAddColumn()}
-          />
+          <Show when={!compact()}>
+            <DatabaseTableSummary
+              columns={columns()}
+              rows={summaryRows()}
+              hasMoreRows={props.hasMoreRows}
+              template={template()}
+              addColumn={hasAddColumn()}
+            />
+          </Show>
           <Show when={columnReorder.drop()}>
             {(drop) => (
               <InsertionLine
@@ -1468,6 +1567,7 @@ export function DatabaseTable(props: DatabaseTableProps) {
           </Show>
         </div>
       </div>
+      {props.preview?.footer}
       <DragOverlay
         class="pointer-events-none select-none bg-panel shadow-md"
         style={{ 'z-index': 1000 }}
