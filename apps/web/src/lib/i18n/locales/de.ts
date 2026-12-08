@@ -13216,6 +13216,17 @@ export default {
     wtDeskHint:
       'Oder wählen Sie links eine App. Mit Umschalt öffnet sich ein weiteres Fenster.',
     wtDeskOpen: '{{name}} öffnen',
+    wtCapTitle: {
+      one: '{{count}} Fenster ist offen',
+      other: '{{count}} Fenster sind offen',
+    },
+    wtCapText:
+      '„{{name}}“ schließen, das am längsten nicht genutzte minimierte Fenster, um Platz zu schaffen?',
+    wtCapClose: 'Schließen und öffnen',
+    wtCapOpenAnyway: 'Trotzdem öffnen',
+    wtCapCancel: 'Abbrechen',
+    wtToastWindowCap:
+      'Viele Fenster sind offen. Wenn Sie einige schließen, bleibt der Schreibtisch schnell',
     wtLauncherWindows: {
       one: '{{count}} Fenster offen',
       other: '{{count}} Fenster offen',

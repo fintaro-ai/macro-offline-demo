@@ -45,6 +45,7 @@
  * switches), `commands.ts` matches the palette.
  */
 import { type TranslationKey, t } from '@app/lib/i18n';
+import { debounce } from '@core/util/debounce';
 import {
   batch,
   createEffect,
@@ -75,11 +76,33 @@ import {
   type VariantWindowInfo,
   type VariantWindowsMessage,
 } from '../frame-messages';
+import {
+  applyLinkLayout,
+  capChoice,
+  type DeskLayout,
+  deskFromReport,
+  deskMatches,
+  deskRoute,
+  linkDesk,
+  restoreOp,
+  windowId,
+  withBeside,
+  withFront,
+} from '../kit/desk-layout';
 import { createFrameEngine } from '../kit/frame-engine';
+import {
+  appendLog,
+  emptyStacks,
+  type LogEntry,
+  recordChange,
+  redoChange,
+  undoChange,
+} from '../kit/history';
 import { altReleased } from '../kit/keys';
 import { createSystemDark, KitRoot, type KitShellProps } from '../kit/kit-root';
 import { launchAction, recentWindows, windowMarks } from '../kit/launcher';
 import { LiveFrame } from '../kit/live-frame';
+import { nativeWindowHref } from '../kit/native-window';
 import {
   createWindowOpenTracker,
   type WindowOpenFrom,
@@ -106,20 +129,13 @@ import { createMacroBackend } from './data/macro-backend';
 import {
   type CycleItem,
   CycleStrip,
+  DeskCapPrompt,
   DeskEmpty,
   DeskNative,
   DeskPoster,
   type DeskStart,
 } from './desk';
 import { HistoryDialog, PaletteDialog, SettingsDialog } from './dialogs';
-import {
-  appendLog,
-  emptyStacks,
-  type LogEntry,
-  recordChange,
-  redoChange,
-  undoChange,
-} from './history';
 import { Icon } from './icons';
 import {
   advanceIntroRun,
@@ -153,9 +169,12 @@ import {
 import {
   browserStorage,
   defaultState,
+  loadDesk,
   loadState,
+  saveDesk,
   saveState,
   validSplit,
+  type WtLayoutSlot,
   type WtState,
 } from './state';
 import { MoreSheet, TabBar } from './tab-bar';
@@ -185,8 +204,6 @@ type Runtime = {
   overlay: boolean;
   /** A phone's More sheet is open. */
   moreOpen: boolean;
-  /** The window desktop: the kit view open in its panel. */
-  deskNative?: string;
   /** The window desktop: the strip Alt+` steps through while Alt is held. */
   cycle?: WindowCycle;
   /** The window desktop: the window Focus maximized, to restore after. */
@@ -206,6 +223,37 @@ const CYCLE_BLUR_MS = 900;
 /** The frame's module while no live tab is in the arrangement. */
 const FALLBACK_LIVE_TAB = 'mail';
 
+/** The desk saves its windows this long after they last changed. */
+const DESK_SAVE_MS = 300;
+
+/**
+ * How long after the frame's first report the desk waits for its saved
+ * windows to come back before it saves what it shows over them.
+ */
+const DESK_RESTORE_WAIT_MS = 4000;
+
+/** One more window at the soft cap: what the person is asked to close. */
+type CapAsk = { pane: string; title: string; open: () => void };
+
+/**
+ * The window desktop's windows with the link laid over them: `wt-windows`
+ * names them (front first), `wt-layout` lays them out, `wt-tab` brings one
+ * to the front and `wt-split` snaps one right of it. Undefined when the
+ * link names none of these.
+ */
+function linkedDesk(
+  saved: DeskLayout,
+  link: ReturnType<typeof readIntroLink>
+): DeskLayout | undefined {
+  if (!link.windows && !link.layout && !link.tab && !link.split)
+    return undefined;
+  let desk = link.windows ? linkDesk(link.windows, link.layout) : saved;
+  if (!link.windows && link.layout) desk = applyLinkLayout(desk, link.layout);
+  if (link.tab) desk = withFront(desk, link.tab);
+  if (link.split) desk = withBeside(desk, link.split);
+  return desk;
+}
+
 /** The link's tab and split, laid over the saved arrangement. */
 function applyLinkTabs(
   state: WtState,
@@ -220,14 +268,16 @@ function applyLinkTabs(
 export function WarmthunderShell(props: KitShellProps) {
   const storage = browserStorage();
   const link = readIntroLink(location.search, location.hash);
-  const initial = loadState(storage);
+  /** Each layout keeps its own arrangement (`state.ts`). */
+  const slot: WtLayoutSlot = props.layout === 'windows' ? 'windows' : 'tabs';
+  const initial = loadState(storage, slot);
   // `wt-reveal`, `wt-focus`, `wt-tab` and `wt-split` set the kit's own
   // settings and arrangement, as a link would.
   if (link.reveal !== undefined) initial.settings.introReveal = link.reveal;
   if (link.focusBlur !== undefined) initial.settings.focusBlur = link.focusBlur;
   const linkedTabs = applyLinkTabs(initial, link);
   if (link.reveal !== undefined || link.focusBlur !== undefined || linkedTabs)
-    saveState(storage, initial);
+    saveState(storage, initial, slot);
   // The demo-wide focus mode turns the matching options on for this load;
   // a `wt-*` parameter above wins over it.
   const demoFocus = introFromFocusMode(readFocusMode());
@@ -265,16 +315,38 @@ export function WarmthunderShell(props: KitShellProps) {
     ) ??
     bootIds[0] ??
     FALLBACK_LIVE_TAB;
+  /** A window's route before the frame reports: a kit view's or a module's. */
+  const bootHref = (id: string): string | undefined => {
+    const native = nativeTab(id);
+    if (native) return nativeWindowHref(native.id);
+    return bootTabs.find((item) => item.id === id)?.href;
+  };
+  // The window desktop starts at its saved windows (or the link's): every
+  // window's route at once, their boxes put back once the frame is alive.
+  const deskBoot = windowsLayout && !untrack(compact);
+  const linked = windowsLayout
+    ? linkedDesk(loadDesk(storage), link)
+    : undefined;
+  if (linked) saveDesk(storage, linked);
+  const savedDesk = windowsLayout ? (linked ?? loadDesk(storage)) : undefined;
+  const deskStart =
+    deskBoot && savedDesk ? deskRoute(savedDesk, bootHref) : undefined;
   const frame = createFrameEngine({
     spanPrefix: 'warmthunder',
     startAt: startTab,
     route:
-      bootTabs.find((item) => item.id === startTab)?.href ?? `/${startTab}`,
+      deskStart ??
+      bootTabs.find((item) => item.id === startTab)?.href ??
+      `/${startTab}`,
     phone: untrack(compact),
     isLive,
     kindOf: (id) => tabMeta(id).kind,
     liveIds: () => liveIds(),
   });
+  // Held until the frame's bridge is alive, then sent after its first nav.
+  const deskRestore =
+    deskStart && savedDesk ? restoreOp(savedDesk, bootHref) : undefined;
+  if (deskRestore) frame.window(deskRestore);
 
   // --- Tabs -----------------------------------------------------------------
 
@@ -337,7 +409,7 @@ export function WarmthunderShell(props: KitShellProps) {
   };
 
   const snapshot = (): WtState => structuredClone(unwrap(state));
-  const persist = () => saveState(storage, snapshot());
+  const persist = () => saveState(storage, snapshot(), slot);
   const logEntry = (title: TranslationKey, detail: string) =>
     setLog(appendLog(log(), { title: t(title), detail, at: new Date() }));
 
@@ -385,6 +457,7 @@ export function WarmthunderShell(props: KitShellProps) {
 
   const onNav = (nav: VariantNavMessage) => {
     frame.nav(nav);
+    armDeskSave();
     if (intro()) return;
     dropUnlisted(nav);
     const active = nav.active;
@@ -404,10 +477,66 @@ export function WarmthunderShell(props: KitShellProps) {
    */
   const restartFrame = (phone: boolean) => {
     const tab = frameTab() ?? frame.at();
-    frame.restart(phone, tab, hrefOf(tab));
+    // Back at the desk width, the window desktop puts its windows back.
+    const saved = windowsLayout && !phone ? loadDesk(storage) : undefined;
+    const route = saved ? deskRoute(saved, hrefOf) : undefined;
+    const op = saved ? restoreOp(saved, hrefOf) : undefined;
+    frame.restart(phone, tab, hrefOf(tab), route);
+    if (saved && op) {
+      frame.window(op);
+      awaitDesk(saved, hrefOf);
+    }
   };
 
   // --- Windows (the desk) ---------------------------------------------------
+
+  /**
+   * The saved windows the frame was started with, until they are back:
+   * until then (or `DESK_RESTORE_WAIT_MS` after the frame's first report)
+   * the desk does not save what it shows over them.
+   */
+  let deskTarget:
+    | { desk: DeskLayout; hrefOf: (id: string) => string | undefined }
+    | undefined =
+    deskRestore && savedDesk
+      ? { desk: savedDesk, hrefOf: bootHref }
+      : undefined;
+  let deskWait: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(deskWait));
+  const awaitDesk = (
+    saved: DeskLayout,
+    href: (id: string) => string | undefined
+  ) => {
+    clearTimeout(deskWait);
+    deskWait = undefined;
+    deskTarget = { desk: saved, hrefOf: href };
+  };
+  /** Saves the windows the frame reported last, once they settle. */
+  const writeDesk = debounce(() => {
+    const report = frame.state.windows;
+    if (!report || !desk() || intro() || deskTarget) return;
+    saveDesk(storage, deskFromReport(report.windows));
+  }, DESK_SAVE_MS);
+  /** The frame is alive: the saved windows get a while to come back. */
+  const armDeskSave = () => {
+    if (!deskTarget || deskWait !== undefined) return;
+    deskWait = setTimeout(() => {
+      deskTarget = undefined;
+      writeDesk();
+    }, DESK_RESTORE_WAIT_MS);
+  };
+  /** Every window report: saved (debounced) once the saved desk is back. */
+  const saveDeskSoon = (report: VariantWindowsMessage) => {
+    if (!desk() || intro()) return;
+    if (
+      deskTarget &&
+      deskMatches(deskTarget.desk, report.windows, deskTarget.hrefOf)
+    ) {
+      clearTimeout(deskWait);
+      deskTarget = undefined;
+    }
+    writeDesk();
+  };
 
   /** The floating frame's element, for launcher boxes in its pixels. */
   let deskFrame: HTMLDivElement | undefined;
@@ -445,37 +574,76 @@ export function WarmthunderShell(props: KitShellProps) {
     return inFrame(entry?.getBoundingClientRect());
   };
 
+  /** The kit view the introduction shows on the desk, in its panel. */
+  const deskNativeShown = () => {
+    if (!intro()) return undefined;
+    const active = view().active;
+    return isLive(active) ? undefined : active;
+  };
+
+  // --- Soft cap: at most `WINDOW_SOFT_CAP` windows without asking ----------
+
+  const [capAsk, setCapAsk] = createSignal<CapAsk>();
   /**
-   * A kit view on the desk: its panel opens; with `toggle` (a launcher
-   * press), a second press on the view it shows closes it again.
+   * Opens one more window, or first asks to close the least recently used
+   * minimized one when the desk holds the soft cap; with none minimized it
+   * opens anyway and says so (the cap is soft).
    */
-  const openNative = (
-    id: string,
-    from: WindowOpenFrom,
-    options: { toggle?: boolean } = {}
-  ) => {
-    if (options.toggle && runtime.deskNative === id) {
-      setRuntime('deskNative', undefined);
+  const openCapped = (open: () => void) => {
+    const choice = capChoice(windows(), recentWindows(recent, windows()));
+    if (choice.kind === 'open') {
+      open();
       return;
     }
-    setRuntime('deskNative', id);
-    windowOpen.native(id, from, windows().length);
-    logEntry('demoVariants.wtLogWindowOpen', label(id));
-  };
-  /**
-   * A window comes forward: the kit view's panel, which lies over the
-   * frame, closes, so the window is not hidden under it.
-   */
-  const closeDeskNative = () => {
-    if (runtime.deskNative !== undefined) setRuntime('deskNative', undefined);
-  };
-  /** The kit view the desk shows: the introduction's, else the one opened. */
-  const deskNativeShown = () => {
-    if (intro()) {
-      const active = view().active;
-      return isLive(active) ? undefined : active;
+    if (choice.kind === 'over') {
+      open();
+      notify(t('demoVariants.wtToastWindowCap'));
+      return;
     }
-    return runtime.deskNative;
+    const win = windows().find((each) => each.pane === choice.pane);
+    const id = win ? windowId(win) : undefined;
+    setCapAsk({
+      pane: choice.pane,
+      title: win?.title || (id ? label(id) : ''),
+      open,
+    });
+  };
+  const answerCap = (answer: 'close' | 'open' | 'cancel') => {
+    const ask = capAsk();
+    setCapAsk(undefined);
+    if (!ask || answer === 'cancel') return;
+    if (answer === 'close') frame.window({ op: 'close', pane: ask.pane });
+    ask.open();
+  };
+
+  /**
+   * A kit view's window on the desk: its window comes forward, or a new one
+   * opens at the view's route (`/wt-native/<view>`), in the frame like any
+   * Macro window.
+   */
+  const openNativeWindow = (
+    id: string,
+    from: WindowOpenFrom,
+    box?: VariantRect
+  ) => {
+    const native = nativeTab(id);
+    if (!native) return;
+    const mark = marks()[id];
+    const open = () => {
+      const trace = windowOpen.start(id, {
+        mark,
+        newWindow: false,
+        from,
+        kind: 'native',
+      });
+      frame.window(
+        { op: 'native', view: native.id, from: box ?? launcherBox(id) },
+        { trace }
+      );
+      logEntry('demoVariants.wtLogWindowOpen', label(id));
+    };
+    if (mark) open();
+    else openCapped(open);
   };
 
   /**
@@ -491,10 +659,9 @@ export function WarmthunderShell(props: KitShellProps) {
     setRuntime({ overlay: false, moreOpen: false });
     finishIntro();
     if (!isLive(id)) {
-      openNative(id, from, { toggle: true });
+      openNativeWindow(id, from, inFrame(press.from));
       return;
     }
-    closeDeskNative();
     const mark = marks()[id];
     const newWindow = press.split || press.newWindow === true;
     const action = launchAction(mark, { newWindow });
@@ -502,22 +669,26 @@ export function WarmthunderShell(props: KitShellProps) {
       frame.send({ type: VARIANT_VIEW, viewId: id });
       return;
     }
-    const trace = windowOpen.start(id, { mark, newWindow, from });
-    frame.window(
-      {
-        op: 'open',
-        viewId: id,
-        newWindow,
-        from: inFrame(press.from) ?? launcherBox(id),
-      },
-      { trace }
-    );
-    logEntry(
-      newWindow
-        ? 'demoVariants.wtLogWindowNew'
-        : 'demoVariants.wtLogWindowOpen',
-      label(id)
-    );
+    const open = () => {
+      const trace = windowOpen.start(id, { mark, newWindow, from });
+      frame.window(
+        {
+          op: 'open',
+          viewId: id,
+          newWindow,
+          from: inFrame(press.from) ?? launcherBox(id),
+        },
+        { trace }
+      );
+      logEntry(
+        newWindow
+          ? 'demoVariants.wtLogWindowNew'
+          : 'demoVariants.wtLogWindowOpen',
+        label(id)
+      );
+    };
+    if (mark && !newWindow) open();
+    else openCapped(open);
   };
 
   /** A window op on the window in front, if there is one. */
@@ -530,7 +701,7 @@ export function WarmthunderShell(props: KitShellProps) {
       frame.window({
         op: 'minimize',
         pane: win.pane,
-        from: launcherBox(win.viewId),
+        from: launcherBox(windowId(win)),
       })
     );
   const snapFront = (dir: VariantSnapKey) =>
@@ -568,7 +739,6 @@ export function WarmthunderShell(props: KitShellProps) {
    * (`commitCycle`), so a minimized window stepped past stays minimized.
    */
   const cycleWindows = (back: boolean) => {
-    closeDeskNative();
     const running = runtime.cycle;
     const order = running?.order ?? recentWindows(recent, windows());
     if (order.length < 2) return;
@@ -610,8 +780,9 @@ export function WarmthunderShell(props: KitShellProps) {
     const list = windows();
     windowOpen.report(list);
     if (!runtime.cycle) recent = recentWindows(recent, list);
+    saveDeskSoon(report);
     // The module in front is the arrangement's: a restart at the phone
-    // width, or the tab layout, opens there.
+    // width opens there.
     const front = list.find((win) => win.active && win.state !== 'min');
     const id = front?.viewId;
     if (!id || intro() || id === state.active || !isLive(id)) return;
@@ -645,7 +816,6 @@ export function WarmthunderShell(props: KitShellProps) {
   ) => {
     if (!desk()) return;
     finishIntro();
-    if (key.key !== 'cycle') closeDeskNative();
     if (key.key === 'cycle') cycleWindows(key.back);
     else if (key.key === 'snap') snapFront(key.dir);
     else if (key.key === 'minimize') minimizeFront();
@@ -671,13 +841,6 @@ export function WarmthunderShell(props: KitShellProps) {
     undo: 'demoVariants.wtCmdWindowUndo',
     redo: 'demoVariants.wtCmdWindowRedo',
   };
-  /** A palette window command: the windows come forward, the panel goes. */
-  const deskAction =
-    <A extends unknown[]>(run: (...args: A) => void) =>
-    (...args: A) => {
-      closeDeskNative();
-      run(...args);
-    };
   /** The palette's next window: one step, committed at once (no Alt held). */
   const nextWindow = () => {
     cycleWindows(false);
@@ -686,22 +849,19 @@ export function WarmthunderShell(props: KitShellProps) {
   const deskCommands = (): WtCommand[] =>
     windowCommands(
       {
-        next: deskAction(nextWindow),
-        overview: deskAction(toggleOverview),
-        desktop: deskAction(toggleDesktop),
-        minimize: deskAction(minimizeFront),
-        maximize: deskAction(() =>
-          onFront((win) => frame.window({ op: 'maximize', pane: win.pane }))
-        ),
-        snap: deskAction((side: 'left' | 'right') => snapFront(side)),
-        close: deskAction(() =>
-          onFront((win) => frame.window({ op: 'close', pane: win.pane }))
-        ),
-        arrange: deskAction((mode: VariantArrange) =>
-          frame.window({ op: 'arrange', mode })
-        ),
-        undo: deskAction(() => frame.window({ op: 'undo' })),
-        redo: deskAction(() => frame.window({ op: 'redo' })),
+        next: nextWindow,
+        overview: toggleOverview,
+        desktop: toggleDesktop,
+        minimize: minimizeFront,
+        maximize: () =>
+          onFront((win) => frame.window({ op: 'maximize', pane: win.pane })),
+        snap: (side: 'left' | 'right') => snapFront(side),
+        close: () =>
+          onFront((win) => frame.window({ op: 'close', pane: win.pane })),
+        arrange: (mode: VariantArrange) =>
+          frame.window({ op: 'arrange', mode }),
+        undo: () => frame.window({ op: 'undo' }),
+        redo: () => frame.window({ op: 'redo' }),
       },
       (key) => t(WINDOW_LABELS[key])
     );
@@ -1008,22 +1168,21 @@ export function WarmthunderShell(props: KitShellProps) {
    */
   const openDeskRoute = (tabId: string, path: string) => {
     finishIntro();
-    closeDeskNative();
     const mark = marks()[tabId];
     const pane = mark?.panes.at(-1);
-    const trace = windowOpen.start(tabId, {
-      mark,
-      newWindow: false,
-      from: 'process',
-    });
+    const start = () =>
+      windowOpen.start(tabId, { mark, newWindow: false, from: 'process' });
     if (pane) {
+      const trace = start();
       frame.window({ op: 'focus', pane, from: launcherBox(tabId) });
       frame.window({ op: 'route', path }, { trace });
       return;
     }
-    frame.window(
-      { op: 'route', path, newWindow: true, from: launcherBox(tabId) },
-      { trace }
+    openCapped(() =>
+      frame.window(
+        { op: 'route', path, newWindow: true, from: launcherBox(tabId) },
+        { trace: start() }
+      )
     );
   };
   const openProcessStep = (step: WtProcessStep) => {
@@ -1039,8 +1198,8 @@ export function WarmthunderShell(props: KitShellProps) {
 
   const showSplit = () => {
     if (desk()) {
-      openNative(NATIVE_TABS[0]?.id ?? 'board', 'launcher');
       finishIntro();
+      openNativeWindow(NATIVE_TABS[0]?.id ?? 'board', 'launcher');
       return;
     }
     const liveTab = liveIds().includes('tasks') ? 'tasks' : liveIds()[0];
@@ -1270,8 +1429,8 @@ export function WarmthunderShell(props: KitShellProps) {
       finishIntro();
       return true;
     }
-    if (desk() && runtime.deskNative) {
-      setRuntime('deskNative', undefined);
+    if (capAsk()) {
+      answerCap('cancel');
       return true;
     }
     if (runtime.focus) {
@@ -1322,7 +1481,6 @@ export function WarmthunderShell(props: KitShellProps) {
           setRuntime({
             focus: false,
             focusPane: undefined,
-            deskNative: undefined,
             cycle: undefined,
           });
         if (crossed) restartFrame(phone);
@@ -1753,10 +1911,7 @@ export function WarmthunderShell(props: KitShellProps) {
             {(id) => (
               <Show when={nativeTab(id)}>
                 {(found) => (
-                  <DeskNative
-                    meta={tabMeta(id)}
-                    onClose={() => setRuntime('deskNative', undefined)}
-                  >
+                  <DeskNative meta={tabMeta(id)} onClose={finishIntro}>
                     <NativeView
                       view={found().id}
                       backend={backend}
@@ -1767,6 +1922,11 @@ export function WarmthunderShell(props: KitShellProps) {
                   </DeskNative>
                 )}
               </Show>
+            )}
+          </Show>
+          <Show when={capAsk()}>
+            {(ask) => (
+              <DeskCapPrompt title={ask().title} onAnswer={answerCap} />
             )}
           </Show>
           <Show when={runtime.cycle}>

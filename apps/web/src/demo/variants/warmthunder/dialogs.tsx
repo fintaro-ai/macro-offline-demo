@@ -13,6 +13,7 @@ import {
   onCleanup,
   Show,
 } from 'solid-js';
+import type { LogEntry } from '../kit/history';
 import {
   ACCENTS,
   MOTIONS,
@@ -25,7 +26,6 @@ import {
   type WtWallpaperId,
 } from './catalog';
 import { matchCommands, type WtCommand } from './commands';
-import type { LogEntry } from './history';
 import { Icon, type IconName } from './icons';
 import { Landscape } from './landscape';
 

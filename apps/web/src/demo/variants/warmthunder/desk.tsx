@@ -1,13 +1,15 @@
 /**
  * The parts of Warmthunder's window desktop the page draws around the one
  * floating frame (`shell.tsx`, layout `windows`): the empty-desktop card,
- * the panel a kit view opens in, and the strip of windows Alt+` steps
- * through. The windows themselves are Macro's panes inside the frame
- * (`../kit/float/`); nothing here is drawn over a window except the strip
- * and the kit view's panel, which stand above the whole frame.
+ * the panel the introduction shows a kit view in, the soft cap's question
+ * and the strip of windows Alt+` steps through. The windows themselves,
+ * kit views included, are Macro's panes inside the frame (`../kit/float/`);
+ * nothing here is drawn over a window except the strip, the cap's question
+ * and the introduction's panel, which stand above the whole frame.
  */
 import { t } from '@app/lib/i18n';
 import { For, type JSX, Show } from 'solid-js';
+import { WINDOW_SOFT_CAP } from '../kit/desk-layout';
 import { Icon } from './icons';
 import { TabGlyph } from './launcher';
 import type { WtTabMeta } from './tabs';
@@ -108,6 +110,59 @@ export function DeskNative(props: {
         </button>
       </header>
       <div class="wt-desk-native-body">{props.children}</div>
+    </section>
+  );
+}
+
+/** What the soft cap's question answers. */
+export type CapAnswer = 'close' | 'open' | 'cancel';
+
+/**
+ * One more window at the soft cap (`WINDOW_SOFT_CAP`): close the least
+ * recently used minimized window first, open anyway, or not at all.
+ */
+export function DeskCapPrompt(props: {
+  title: string;
+  onAnswer: (answer: CapAnswer) => void;
+}) {
+  return (
+    <section
+      class="wt-desk-cap"
+      role="alertdialog"
+      aria-labelledby="wt-desk-cap-title"
+      aria-describedby="wt-desk-cap-text"
+      data-wt-desk-cap
+    >
+      <strong id="wt-desk-cap-title">
+        {t('demoVariants.wtCapTitle', { count: WINDOW_SOFT_CAP })}
+      </strong>
+      <p id="wt-desk-cap-text">
+        {t('demoVariants.wtCapText', { name: props.title })}
+      </p>
+      <div class="wt-desk-cap-actions">
+        <button
+          type="button"
+          class="wt-button"
+          onClick={() => props.onAnswer('cancel')}
+        >
+          {t('demoVariants.wtCapCancel')}
+        </button>
+        <button
+          type="button"
+          class="wt-button"
+          onClick={() => props.onAnswer('open')}
+        >
+          {t('demoVariants.wtCapOpenAnyway')}
+        </button>
+        <button
+          type="button"
+          class="wt-button wt-primary"
+          data-wt-desk-cap-close
+          onClick={() => props.onAnswer('close')}
+        >
+          {t('demoVariants.wtCapClose')}
+        </button>
+      </div>
     </section>
   );
 }

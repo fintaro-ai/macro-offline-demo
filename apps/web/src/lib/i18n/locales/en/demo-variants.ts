@@ -223,6 +223,16 @@ export default {
   wtDeskGreeting: 'Where would you like to start?',
   wtDeskHint: 'Or pick an app on the left. Shift opens another window.',
   wtDeskOpen: 'Open {{name}}',
+  wtCapTitle: {
+    one: '{{count}} window is open',
+    other: '{{count}} windows are open',
+  },
+  wtCapText:
+    'Close “{{name}}”, the minimized window used least recently, to make room?',
+  wtCapClose: 'Close it and open',
+  wtCapOpenAnyway: 'Open anyway',
+  wtCapCancel: 'Cancel',
+  wtToastWindowCap: 'Many windows are open. Closing some keeps the desk quick',
   wtLauncherWindows: {
     one: '{{count}} window open',
     other: '{{count}} windows open',

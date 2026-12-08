@@ -1,6 +1,8 @@
 /**
  * The window desktop as the shell drives it: launcher clicks and Shift
- * clicks, Alt keys and Escape, the kit view's panel and the window cycle.
+ * clicks, Alt keys and Escape, kit views as windows, the window cycle,
+ * and the saved windows: put back, saved again, laid out by a link and
+ * kept under the soft cap.
  * The live frame is a stand-in that records what the page posts to it and
  * lets the test answer with the frame's reports (`VARIANT_NAV`,
  * `VARIANT_WINDOWS`, `VARIANT_KEY`).
@@ -18,6 +20,7 @@ import {
   type VariantWindowsMessage,
 } from '../frame-messages';
 import type { LiveFrameProps } from '../kit/live-frame';
+import { loadDesk, SCHEMA, STORAGE_KEY } from './state';
 import { tabMeta } from './tabs';
 
 type FrameHooks = {
@@ -190,36 +193,174 @@ describe('the window desktop', () => {
     expect(ops()).toEqual([{ op: 'open', viewId: 'tasks', newWindow: false }]);
   });
 
-  it('closes the kit view panel when a window comes forward', () => {
+  it('opens a kit view as a window of the frame, and shows it again', () => {
     mount();
     report([win('p1', 'mail', { active: true })]);
     fireEvent.click(entry('board'));
-    expect(
-      screen.getByRole('region', { name: tabMeta('board').label() })
-    ).toBeTruthy();
-    fireEvent.click(entry('tasks'));
+    expect(ops()).toEqual([{ op: 'native', view: 'board' }]);
+    // No panel over the frame: the view is a Macro pane there.
     expect(
       screen.queryByRole('region', { name: tabMeta('board').label() })
     ).toBeNull();
+    report([
+      win('p1', 'mail'),
+      {
+        ...win('p2', 'board', { active: true }),
+        viewId: undefined,
+        native: 'board',
+        href: '/wt-native/board',
+      },
+    ]);
+    expect(entry('board').getAttribute('data-run')).toBe('front');
+    frame.posted.length = 0;
+    fireEvent.click(entry('mail'));
+    expect(ops()).toEqual([{ op: 'open', viewId: 'mail', newWindow: false }]);
   });
 
-  it('closes the kit view panel on Escape and on a second press', () => {
+  it('starts at the saved windows and puts their boxes back after the first nav', () => {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        schema: SCHEMA,
+        windows: {
+          active: 'mail',
+          desk: {
+            windows: [
+              { id: 'mail', href: '/mail', state: 'normal', snap: 'left' },
+              {
+                id: 'board',
+                href: '/wt-native/board',
+                rect: { left: 0.5, top: 0.1, width: 0.4, height: 0.6 },
+                state: 'normal',
+                snap: 'none',
+              },
+            ],
+            order: [1, 0],
+            focused: 0,
+          },
+        },
+      })
+    );
+    render(() => (
+      <WarmthunderShell
+        variant="warmthunder"
+        kit="warmthunder"
+        layout="windows"
+        onExit={() => undefined}
+      />
+    ));
+    expect(frame.props?.route).toBe('/mail/~/wt-native/board');
+    expect(ops()).toEqual([]);
+    frame.props?.onNav?.(NAV);
+    expect(ops()).toEqual([
+      {
+        op: 'restore-layout',
+        windows: [
+          { href: '/mail', state: 'normal', snap: 'left' },
+          {
+            href: '/wt-native/board',
+            rect: { left: 0.5, top: 0.1, width: 0.4, height: 0.6 },
+            state: 'normal',
+            snap: 'none',
+          },
+        ],
+        order: [1, 0],
+        focused: 0,
+      },
+    ]);
+  });
+
+  it('saves the windows once the saved ones are back, a moment after a change', () => {
+    vi.useFakeTimers();
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        schema: SCHEMA,
+        windows: {
+          desk: {
+            windows: [
+              { id: 'mail', href: '/mail', state: 'max', snap: 'none' },
+            ],
+          },
+        },
+      })
+    );
     mount();
+    // A report that is not the saved desk yet: nothing is saved over it.
     report([win('p1', 'mail', { active: true })]);
-    const panel = () =>
-      screen.queryByRole('region', { name: tabMeta('board').label() });
-    fireEvent.click(entry('board'));
-    expect(panel()).toBeTruthy();
-    press({ key: 'Escape', code: 'Escape' });
-    expect(panel()).toBeNull();
-    fireEvent.click(entry('board'));
-    fireEvent.click(entry('board'));
-    expect(panel()).toBeNull();
-    // A window key brings the windows forward: the panel goes too.
-    fireEvent.click(entry('board'));
-    altKey('KeyM');
-    expect(panel()).toBeNull();
-    expect(ops()).toEqual([{ op: 'minimize', pane: 'p1' }]);
+    vi.advanceTimersByTime(1000);
+    expect(loadDesk(localStorage).windows[0]?.state).toBe('max');
+    report([win('p1', 'mail', { active: true, state: 'max' })]);
+    report([
+      win('p1', 'mail', { state: 'max' }),
+      win('p2', 'tasks', { active: true, snap: 'right' }),
+    ]);
+    vi.advanceTimersByTime(299);
+    expect(loadDesk(localStorage).windows).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    const saved = loadDesk(localStorage);
+    expect(saved.windows).toMatchObject([
+      { id: 'mail', href: '/mail', state: 'max' },
+      { id: 'tasks', href: '/tasks', snap: 'right' },
+    ]);
+    expect(saved.focused).toBe(1);
+  });
+
+  it('lays out the windows a link names', () => {
+    history.replaceState(
+      null,
+      '',
+      '/?wt-intro=0&wt-windows=tasks,calendar&wt-layout=halves'
+    );
+    render(() => (
+      <WarmthunderShell
+        variant="warmthunder"
+        kit="warmthunder"
+        layout="windows"
+        onExit={() => undefined}
+      />
+    ));
+    // Each window at its module's home route, in the order named.
+    expect(frame.props?.route).toMatch(/^\/tasks\/~\/calendar/);
+    frame.props?.onNav?.(NAV);
+    expect(ops()).toMatchObject([
+      {
+        op: 'restore-layout',
+        windows: [
+          { href: '/tasks', state: 'normal', snap: 'left' },
+          { state: 'normal', snap: 'right' },
+        ],
+        order: [1, 0],
+        focused: 0,
+      },
+    ]);
+    expect(loadDesk(localStorage).windows.map((each) => each.id)).toEqual([
+      'tasks',
+      'calendar',
+    ]);
+  });
+
+  it('asks to close the least recently used minimized window at the soft cap', () => {
+    mount();
+    const many = Array.from({ length: 8 }, (_, index) =>
+      win(`p${index}`, index % 2 ? 'mail' : 'tasks', {
+        state: index < 2 ? 'min' : 'normal',
+        active: index === 7,
+      })
+    );
+    report(many);
+    fireEvent.click(entry('calendar'));
+    expect(ops()).toEqual([]);
+    const prompt = screen.getByRole('alertdialog');
+    expect(prompt.textContent).toContain('8 windows are open');
+    fireEvent.click(
+      prompt.querySelector('[data-wt-desk-cap-close]') as HTMLElement
+    );
+    expect(ops()).toEqual([
+      { op: 'close', pane: 'p0' },
+      { op: 'open', viewId: 'calendar', newWindow: false },
+    ]);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
   it('steps the strip on Alt+` and focuses only the window chosen on release', () => {

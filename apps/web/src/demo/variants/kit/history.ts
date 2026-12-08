@@ -1,6 +1,8 @@
 /**
- * Undo and redo over whole snapshots of the kit's state, and the session's
- * log of what happened. Pure: the shell keeps one and feeds it copies.
+ * A UI kit's undo and redo over whole snapshots of its state, and the
+ * session's log of what happened, kit-agnostic. Pure: the kit's shell keeps
+ * one and feeds it copies. (A floating frame's window arrangement keeps its
+ * own undo, `float/float-store.ts`.)
  */
 
 export const UNDO_LIMIT = 35;
