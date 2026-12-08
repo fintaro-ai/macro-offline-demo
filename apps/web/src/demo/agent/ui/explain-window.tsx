@@ -4,11 +4,13 @@
 // said), the chapter's steps, and the run's controls. It takes the place of
 // the controls bar and the caption's narration while a run is on, keeps
 // clear of what the cursor works on by moving to another corner, and folds
-// to one sentence above the dock on a phone. Finished runs go back to the
-// controls bar (`controls.tsx`).
-import { interfaceLanguage, t } from '@app/lib/i18n';
+// to one sentence above the dock on a phone. What it shows lives in the
+// agent's explain session (`explain-session.ts`), so remounting it loses
+// nothing. Finished runs go back to the controls bar (`controls.tsx`).
+import { t } from '@app/lib/i18n';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { isMobileWidth } from '@core/mobile/mobileWidth';
+import { getSafeAreaInset } from '@core/mobile/safeAreaInsets';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import CaretLeftIcon from '@icon/system/regular/caret-left.svg';
 import CaretRightIcon from '@icon/system/regular/caret-right.svg';
@@ -25,7 +27,6 @@ import { Button, cn, Select } from '@ui';
 import {
   createEffect,
   createMemo,
-  createSignal,
   For,
   type JSX,
   Match,
@@ -37,26 +38,20 @@ import {
 } from 'solid-js';
 import { CallLiveChip } from '../../../features/channel/Call/components/CallLiveChip';
 import { detach } from '../../runtime/timing';
-import { spokenLanguageFor } from '../call/agent-call';
 import { type Box, oversized } from '../fx/geometry';
 import { usePersona } from '../persona/context';
 import { PersonaAvatar } from '../persona/persona-avatar';
 import type { SceneInfo } from '../runtime/agent';
-import { prefersReducedMotion } from '../runtime/stage';
 import { useLiveAgent } from './context';
+import { useExplainSession } from './explain-session';
 import { useExplainVoice } from './explain-voice';
 import {
-  appendLine,
   type Corner,
   type CornerInsets,
   currentSentence,
   type ExplainWindowAction,
   explainSteps,
-  initialView,
   pickCorner,
-  reduceView,
-  spokenPart,
-  type TranscriptLine,
 } from './explain-window-model';
 import { AgentSpeedTabs } from './speed-tabs';
 
@@ -67,8 +62,8 @@ const DESKTOP_INSETS: CornerInsets = { side: 16, top: 16, bottom: 16 };
 const PHONE_INSETS: CornerInsets = { side: 8, top: 12, bottom: 132 };
 /** What the window keeps clear of around the cursor's point. */
 const CURSOR_BOX = { left: -8, top: -8, width: 48, height: 48 };
-/** How often the word-by-word transcript moves on. */
-const WORD_TICK_MS = 60;
+/** The desktop window stays a small call window, not a column. */
+const DESKTOP_MAX_HEIGHT = '50dvh';
 
 /** The chapters of the run on screen, in order. */
 function chaptersOf(scenes: readonly SceneInfo[]): ChapterOption[] {
@@ -172,8 +167,18 @@ function callPlayerBox(): Box | undefined {
   return player ? boxOf(player.getBoundingClientRect()) : undefined;
 }
 
-function cornerStyle(corner: Corner, insets: CornerInsets): JSX.CSSProperties {
+/**
+ * Where the window sits in `corner`, and at most as tall as the room between
+ * its top and bottom insets and the safe areas, so its title row and its
+ * controls never leave the screen.
+ */
+function cornerStyle(
+  corner: Corner,
+  insets: CornerInsets,
+  phone: boolean
+): JSX.CSSProperties {
   const side = `${insets.side}px`;
+  const room = `calc(100dvh - ${insets.top + insets.bottom}px - var(--safe-top, 0px) - var(--safe-bottom, 0px))`;
   return {
     left: corner.endsWith('left') ? side : 'auto',
     right: corner.endsWith('right') ? side : 'auto',
@@ -183,6 +188,16 @@ function cornerStyle(corner: Corner, insets: CornerInsets): JSX.CSSProperties {
     bottom: corner.startsWith('bottom')
       ? `calc(${insets.bottom}px + var(--safe-bottom, 0px))`
       : 'auto',
+    'max-height': phone ? room : `min(${DESKTOP_MAX_HEIGHT}, ${room})`,
+  };
+}
+
+/** The insets `cornerStyle` places the window at, safe areas included. */
+function measuredInsets(insets: CornerInsets): CornerInsets {
+  return {
+    side: insets.side,
+    top: insets.top + getSafeAreaInset('top'),
+    bottom: insets.bottom + getSafeAreaInset('bottom'),
   };
 }
 
@@ -190,6 +205,8 @@ export function ExplainWindow() {
   const agent = useLiveAgent();
   const persona = usePersona();
   const voice = useExplainVoice();
+  const session = useExplainSession();
+  const { lines, lastAgentLine, spoken, view, corner } = session;
   const stage = agent.stage.state;
   const phone = () => isTouchDevice() && isMobileWidth();
   const insets = () => (phone() ? PHONE_INSETS : DESKTOP_INSETS);
@@ -204,13 +221,6 @@ export function ExplainWindow() {
   const currentChapter = () =>
     chapters().find((chapter) => chapter.id === scene()?.chapterId);
 
-  const [view, setView] = createSignal(initialView(phone()));
-  const [corner, setCorner] = createSignal<Corner>('bottom-right');
-  const [lines, setLines] = createSignal<readonly TranscriptLine[]>([]);
-  const [lineStart, setLineStart] = createSignal(performance.now());
-  const [now, setNow] = createSignal(performance.now());
-  const startedAt = new Date().toISOString();
-  let root: HTMLDivElement | undefined;
   let log: HTMLOListElement | undefined;
 
   /** One span per press in the window: which control, where, in which mode. */
@@ -224,53 +234,8 @@ export function ExplainWindow() {
     span.end();
   };
   const toggle = (action: ExplainWindowAction) =>
-    traced(action, () => setView((current) => reduceView(current, action)));
+    traced(action, () => session.toggle(action));
 
-  // What the agent says, as it says it, and what the visitor asked.
-  createEffect(
-    on(
-      () => stage.bubble,
-      (text) => {
-        if (!text) return;
-        setLines((current) => appendLine(current, 'agent', text));
-        setLineStart(performance.now());
-        if (voice.audible() && !voice.inCall()) {
-          detach(
-            voice.narration.speak(text, spokenLanguageFor(interfaceLanguage())),
-            'the agent window line'
-          );
-        }
-      }
-    )
-  );
-  let heard = agent.state.transcript.length;
-  createEffect(
-    on(
-      () => agent.state.transcript.length,
-      (count) => {
-        const fresh = agent.state.transcript.slice(heard, count);
-        heard = count;
-        for (const entry of fresh) {
-          if (entry.from === 'visitor')
-            setLines((current) => appendLine(current, 'visitor', entry.text));
-        }
-      },
-      { defer: true }
-    )
-  );
-
-  const lastAgentLine = () =>
-    [...lines()].reverse().find((line) => line.from === 'agent');
-  const reducedMotion = prefersReducedMotion();
-  const spoken = (line: TranscriptLine) =>
-    line === lastAgentLine()
-      ? spokenPart(
-          line.text,
-          now() - lineStart(),
-          agent.state.speed,
-          reducedMotion
-        )
-      : line.text;
   const speaking = () => {
     const line = lastAgentLine();
     return (
@@ -279,18 +244,6 @@ export function ExplainWindow() {
       spoken(line).length < line.text.length
     );
   };
-
-  // The words move on while the newest line is still being said.
-  createEffect(
-    on(lastAgentLine, (line) => {
-      if (!line || reducedMotion) return;
-      const timer = setInterval(() => {
-        setNow(performance.now());
-        if (spoken(line).length >= line.text.length) clearInterval(timer);
-      }, WORD_TICK_MS);
-      onCleanup(() => clearInterval(timer));
-    })
-  );
 
   // The newest line stays in view.
   createEffect(
@@ -304,6 +257,7 @@ export function ExplainWindow() {
 
   // The window keeps clear of what the cursor points at, the cursor and the
   // app's call player, measured at most once a frame.
+  let root: HTMLDivElement | undefined;
   let frame = 0;
   const place = () => {
     frame = 0;
@@ -326,12 +280,18 @@ export function ExplainWindow() {
     const player = callPlayerBox();
     if (player) avoid.push(player);
     const size = { width: root.offsetWidth, height: root.offsetHeight };
-    const next = pickCorner(corner(), size, viewport, avoid, insets());
+    const next = pickCorner(
+      corner(),
+      size,
+      viewport,
+      avoid,
+      measuredInsets(insets())
+    );
     if (next === corner()) return;
     const span = Telemetry.span('demo.agent_window.move');
     span.setAttr('agent_window.from', corner());
     span.setAttr('agent_window.to', next);
-    setCorner(next);
+    session.setCorner(next);
     span.end();
   };
   const schedulePlace = () => {
@@ -364,7 +324,7 @@ export function ExplainWindow() {
     voice.audible() ? t('demo.agentWindowMute') : t('demo.agentWindowUnmute');
 
   const controls = (
-    <div class="flex items-center gap-1.5 p-2">
+    <div class="flex shrink-0 items-center gap-1.5 p-2">
       <Button
         variant="secondary"
         size="icon-md"
@@ -444,10 +404,10 @@ export function ExplainWindow() {
         data-demo-agent-controls={status()}
         data-demo-agent-window={corner()}
         class={cn(
-          'menu-surface pointer-events-auto fixed flex max-h-[calc(100dvh-24px)] flex-col overflow-x-hidden overflow-y-auto rounded-2xl text-ink',
+          'menu-surface pointer-events-auto fixed flex flex-col overflow-hidden rounded-2xl text-ink',
           phone() ? 'w-[min(20rem,calc(100vw-16px))]' : 'w-80'
         )}
-        style={cornerStyle(corner(), insets())}
+        style={cornerStyle(corner(), insets(), phone())}
       >
         <Switch>
           <Match when={phone() && !view().expanded}>
@@ -469,7 +429,7 @@ export function ExplainWindow() {
                 <span class="truncate text-xs text-ink-muted">
                   {persona().name}
                 </span>
-                <span class="line-clamp-2 text-sm leading-5" aria-live="polite">
+                <span class="line-clamp-2 text-sm leading-5" aria-hidden="true">
                   {currentSentence(
                     (() => {
                       const line = lastAgentLine();
@@ -477,15 +437,18 @@ export function ExplainWindow() {
                     })()
                   )}
                 </span>
+                <span class="sr-only" aria-live="polite">
+                  {currentSentence(lastAgentLine()?.text ?? statusText())}
+                </span>
               </span>
             </button>
           </Match>
           <Match when={true}>
-            <div class="flex items-center gap-2 px-3 py-2">
+            <div class="flex shrink-0 items-center gap-2 px-3 py-2">
               <span class="min-w-0 flex-1 truncate text-sm font-semibold">
                 {persona().name}
               </span>
-              <CallLiveChip bare hideWave startedAt={startedAt} />
+              <CallLiveChip bare hideWave startedAt={session.startedAt()} />
               <Show when={phone()}>
                 <Button
                   variant="ghost"
@@ -508,136 +471,143 @@ export function ExplainWindow() {
               </Button>
             </div>
             <div
-              class={cn(
-                'relative mx-2 flex min-h-36 items-center justify-center overflow-hidden rounded-xl bg-panel',
-                speaking() && 'outline-2 -outline-offset-2 outline-success'
-              )}
+              data-demo-agent-window-body
+              class="flex min-h-0 flex-1 flex-col overflow-y-auto"
             >
-              <PersonaAvatar
+              <div
                 class={cn(
-                  'size-16 text-2xl',
+                  'relative mx-2 flex min-h-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-panel',
                   speaking() && 'outline-2 -outline-offset-2 outline-success'
                 )}
-              />
-              <span class="absolute bottom-2 left-2 max-w-[calc(100%-16px)] truncate rounded bg-surface/80 px-2 py-1 text-sm">
-                {persona().name}
-              </span>
-            </div>
-            <p
-              class="truncate px-3 pt-2 text-xs text-ink-muted"
-              aria-live="polite"
-            >
-              {statusText()}
-            </p>
-            <Section
-              id="demo-agent-window-transcript"
-              title={t('demo.agentWindowTranscript')}
-              open={view().transcriptOpen}
-              onToggle={toggle('toggle-transcript')}
-            >
-              <ol
-                ref={log}
-                role="log"
-                data-demo-agent-window-transcript
-                class="flex max-h-40 flex-col gap-1.5 overflow-y-auto text-sm leading-5"
               >
-                <Show when={lines().length === 0}>
-                  <li class="text-xs text-ink-muted">
-                    {t('demo.agentWindowEmpty')}
-                  </li>
-                </Show>
-                <For each={lines()}>
-                  {(line) => (
-                    <li
-                      data-demo-agent-window-line={line.from}
-                      class={
-                        line.from === 'visitor'
-                          ? 'self-end rounded-xl bg-accent-bg px-2.5 py-1'
-                          : 'self-start'
-                      }
-                    >
-                      <span class="sr-only">
-                        {line.from === 'visitor'
-                          ? t('demo.agentWindowYou')
-                          : persona().name}
-                        :{' '}
-                      </span>
-                      <span class="relative block">
-                        <span class="opacity-0">{line.text}</span>
-                        <span aria-hidden="true" class="absolute inset-0">
-                          {spoken(line)}
-                        </span>
-                      </span>
-                    </li>
+                <PersonaAvatar
+                  class={cn(
+                    'size-16 text-2xl',
+                    speaking() && 'outline-2 -outline-offset-2 outline-success'
                   )}
-                </For>
-              </ol>
-              <Show when={note()}>
-                {(text) => (
-                  <p class="pt-1.5 text-xs text-ink-muted">{text()}</p>
-                )}
-              </Show>
-            </Section>
-            <Show when={steps().length > 0}>
+                />
+                <span class="absolute bottom-2 left-2 max-w-[calc(100%-16px)] truncate rounded bg-surface/80 px-2 py-1 text-sm">
+                  {persona().name}
+                </span>
+              </div>
+              <p
+                class="truncate px-3 pt-2 text-xs text-ink-muted"
+                aria-live="polite"
+              >
+                {statusText()}
+              </p>
               <Section
-                id="demo-agent-window-steps"
-                title={t('demo.agentWindowSteps', {
-                  index: currentStep(),
-                  count: steps().length,
-                })}
-                open={view().stepsOpen}
-                onToggle={toggle('toggle-steps')}
+                id="demo-agent-window-transcript"
+                title={t('demo.agentWindowTranscript')}
+                open={view().transcriptOpen}
+                onToggle={toggle('toggle-transcript')}
               >
                 <ol
-                  data-demo-agent-window-steps
-                  class="flex max-h-36 flex-col gap-1 overflow-y-auto text-sm"
+                  ref={log}
+                  role="log"
+                  data-demo-agent-window-transcript
+                  class="flex max-h-20 flex-col gap-1.5 overflow-y-auto text-sm leading-5"
                 >
-                  <For each={steps()}>
-                    {(step) => (
+                  <Show when={lines().length === 0}>
+                    <li class="text-xs text-ink-muted">
+                      {t('demo.agentWindowEmpty')}
+                    </li>
+                  </Show>
+                  <For each={lines()}>
+                    {(line) => (
                       <li
-                        data-demo-agent-window-step={step.state}
-                        aria-current={
-                          step.state === 'current' ? 'step' : undefined
+                        data-demo-agent-window-line={line.from}
+                        class={
+                          line.from === 'visitor'
+                            ? 'self-end rounded-xl bg-accent-bg px-2.5 py-1'
+                            : 'self-start'
                         }
-                        class={cn(
-                          'flex items-center gap-2 rounded-md px-1.5 py-1',
-                          step.state === 'current' &&
-                            'bg-accent-bg font-medium text-ink',
-                          step.state === 'next' && 'text-ink-muted'
-                        )}
                       >
-                        <Switch>
-                          <Match when={step.state === 'done'}>
-                            <CheckCircleIcon
-                              class="size-4 shrink-0 text-accent"
-                              aria-label={t('demo.agentWindowStepDone')}
-                            />
-                          </Match>
-                          <Match when={step.state === 'current'}>
-                            <span class="flex size-4 shrink-0 items-center justify-center">
-                              <span class="size-2.5 rounded-full bg-accent" />
-                            </span>
-                          </Match>
-                          <Match when={true}>
-                            <CircleIcon class="size-4 shrink-0 text-ink-extra-muted" />
-                          </Match>
-                        </Switch>
-                        <span class="min-w-0 truncate">{step.title}</span>
+                        <span class="sr-only">
+                          {line.from === 'visitor'
+                            ? t('demo.agentWindowYou')
+                            : persona().name}
+                          :{' '}
+                        </span>
+                        <span class="relative block">
+                          <span class="opacity-0">{line.text}</span>
+                          <span aria-hidden="true" class="absolute inset-0">
+                            {spoken(line)}
+                          </span>
+                        </span>
                       </li>
                     )}
                   </For>
                 </ol>
+                <Show when={note()}>
+                  {(text) => (
+                    <p class="pt-1.5 text-xs text-ink-muted">{text()}</p>
+                  )}
+                </Show>
               </Section>
-            </Show>
-            <div class="flex flex-wrap items-center gap-2 border-t border-edge-muted px-3 py-2">
-              <Show when={agent.state.mode === 'tour' && chapters().length > 1}>
-                <ChapterSelect
-                  chapters={chapters()}
-                  current={currentChapter()}
-                  onChange={agent.goToChapter}
-                />
+              <Show when={steps().length > 0}>
+                <Section
+                  id="demo-agent-window-steps"
+                  title={t('demo.agentWindowSteps', {
+                    index: currentStep(),
+                    count: steps().length,
+                  })}
+                  open={view().stepsOpen}
+                  onToggle={toggle('toggle-steps')}
+                >
+                  <ol
+                    data-demo-agent-window-steps
+                    class="flex max-h-36 flex-col gap-1 overflow-y-auto text-sm"
+                  >
+                    <For each={steps()}>
+                      {(step) => (
+                        <li
+                          data-demo-agent-window-step={step.state}
+                          aria-current={
+                            step.state === 'current' ? 'step' : undefined
+                          }
+                          class={cn(
+                            'flex items-center gap-2 rounded-md px-1.5 py-1',
+                            step.state === 'current' &&
+                              'bg-accent-bg font-medium text-ink',
+                            step.state === 'next' && 'text-ink-muted'
+                          )}
+                        >
+                          <Switch>
+                            <Match when={step.state === 'done'}>
+                              <CheckCircleIcon
+                                class="size-4 shrink-0 text-accent"
+                                aria-label={t('demo.agentWindowStepDone')}
+                              />
+                            </Match>
+                            <Match when={step.state === 'current'}>
+                              <span class="flex size-4 shrink-0 items-center justify-center">
+                                <span class="size-2.5 rounded-full bg-accent" />
+                              </span>
+                            </Match>
+                            <Match when={true}>
+                              <CircleIcon class="size-4 shrink-0 text-ink-extra-muted" />
+                            </Match>
+                          </Switch>
+                          <span class="min-w-0 truncate">{step.title}</span>
+                        </li>
+                      )}
+                    </For>
+                  </ol>
+                </Section>
               </Show>
-              <AgentSpeedTabs />
+              <div class="flex flex-wrap items-center gap-2 border-t border-edge-muted px-3 py-2">
+                <Show
+                  when={agent.state.mode === 'tour' && chapters().length > 1}
+                >
+                  <ChapterSelect
+                    chapters={chapters()}
+                    current={currentChapter()}
+                    onChange={agent.goToChapter}
+                  />
+                </Show>
+                <AgentSpeedTabs />
+              </div>
             </div>
           </Match>
         </Switch>

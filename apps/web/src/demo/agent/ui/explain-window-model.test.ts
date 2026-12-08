@@ -85,6 +85,10 @@ describe('spokenPart', () => {
     expect(spokenPart(text, MS_PER_WORD, 2, false)).toBe('This is the');
   });
 
+  it('never says less than the first word', () => {
+    expect(spokenPart(text, -5000, 1, false)).toBe('This');
+  });
+
   it('shows the whole line under reduced motion', () => {
     expect(spokenPart(text, 0, 1, true)).toBe(text);
   });
@@ -101,11 +105,11 @@ describe('currentSentence', () => {
 });
 
 describe('the window view', () => {
-  it('opens everything on desktop and folds the phone card', () => {
+  it('opens the transcript on desktop and folds the phone card', () => {
     expect(initialView(false)).toEqual({
       expanded: true,
       transcriptOpen: true,
-      stepsOpen: true,
+      stepsOpen: false,
     });
     expect(initialView(true)).toEqual({
       expanded: false,

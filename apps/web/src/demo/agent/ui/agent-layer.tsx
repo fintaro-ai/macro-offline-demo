@@ -32,6 +32,7 @@ import { AgentPanel } from './agent-panel';
 import { LiveAgentContext, useLiveAgent } from './context';
 import { AgentControls } from './controls';
 import { AgentCursor } from './cursor';
+import { createExplainSession, ExplainSessionContext } from './explain-session';
 import { createExplainVoice, ExplainVoiceContext } from './explain-voice';
 import { RecorderBar } from './fintaro-training';
 import { KeyboardPracticeBar } from './keyboard-practice';
@@ -54,6 +55,8 @@ function OfferedLiveAgent(props: ParentProps) {
   const agent = createLiveAgent({ brands, persona });
   // Whether its lines are read aloud: the call window's Mute and a call share it.
   const voice = createExplainVoice();
+  // What the call window shows, kept while it unmounts (`explain-session.ts`).
+  const explain = createExplainSession(agent, voice);
   onMount(() => {
     onCleanup(exposeAgentApi(agent));
     onCleanup(exposeFintaroApi(agent, training, persona));
@@ -78,7 +81,9 @@ function OfferedLiveAgent(props: ParentProps) {
       <PersonaContext.Provider value={persona}>
         <TrainingContext.Provider value={training}>
           <ExplainVoiceContext.Provider value={voice}>
-            {props.children}
+            <ExplainSessionContext.Provider value={explain}>
+              {props.children}
+            </ExplainSessionContext.Provider>
           </ExplainVoiceContext.Provider>
         </TrainingContext.Provider>
       </PersonaContext.Provider>

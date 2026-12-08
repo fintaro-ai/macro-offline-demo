@@ -87,7 +87,8 @@ export function spokenPart(
   const words = wordsOf(text);
   if (reducedMotion) return text;
   const perWord = MS_PER_WORD / Math.max(speed, 0.1);
-  const count = Math.min(words.length, Math.floor(elapsedMs / perWord) + 1);
+  const elapsed = Math.max(0, elapsedMs);
+  const count = Math.min(words.length, Math.floor(elapsed / perWord) + 1);
   return words.slice(0, count).join('');
 }
 
@@ -103,7 +104,10 @@ export function currentSentence(text: string): string {
   return trimmed.slice(start);
 }
 
-/** What is open in the window. The phone card starts folded to one sentence. */
+/**
+ * What is open in the window. The phone card starts folded to one sentence;
+ * the steps start closed everywhere, so the window stays small until asked.
+ */
 export type ExplainWindowView = {
   /** The phone card is unfolded; the desktop window always is. */
   expanded: boolean;
@@ -117,7 +121,7 @@ export type ExplainWindowAction =
   | 'toggle-steps';
 
 export function initialView(phone: boolean): ExplainWindowView {
-  return { expanded: !phone, transcriptOpen: true, stepsOpen: !phone };
+  return { expanded: !phone, transcriptOpen: true, stepsOpen: false };
 }
 
 export function reduceView(
