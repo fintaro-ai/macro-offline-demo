@@ -10,4 +10,18 @@ export default {
   syncOfflineTitle: 'Not connected',
   syncOfflineDescription:
     "You may not be seeing collaborators' latest changes. Your edits will sync when the connection returns.",
+  // Stand-in for a database the person is still choosing, and its picker.
+  pendingDatabaseTitle: 'New database',
+  pendingDatabaseHint: 'Pick a source, or press Esc to remove',
+  creatingDatabase: 'Creating database…',
+  databasePickerLabel: 'Choose a database',
+  databasePickerSearch: 'Search or name a new database…',
+  databasePickerNewEmpty: 'New empty database',
+  databasePickerCreateNamed: 'Create "{{name}}"',
+  databasePickerExisting: 'Existing databases',
+  databasePickerShowMore: 'Show more',
+  databasePickerLoading: 'Loading databases',
+  databasePickerLoadFailed: 'Your databases could not be loaded.',
+  databasePickerCreateFailed: 'Your database could not be created. Try again.',
+  databasePickerEmbedFailed: 'The database could not be inserted. Try again.',
 };
