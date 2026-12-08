@@ -1,0 +1,297 @@
+/*
+ * The kit's own views (native-views.tsx), drawn in two places: on the
+ * Warmthunder page (`[data-wt-root]`, whose tokens and resets they inherit)
+ * and as a window inside the floating Macro frame (`[data-wt-native-window]`,
+ * native-window.tsx). The frame window copies the page's tokens onto its
+ * root (the frame element inherits them); the values below stand in until
+ * then, and wherever the window runs on its own.
+ */
+[data-wt-native-window] {
+  --ink: #243442;
+  --muted: #70808d;
+  --accent: #327b82;
+  --accent-ink: #fff;
+  --accent-soft: color-mix(in srgb, var(--accent) 9%, transparent);
+  --accent-ring: color-mix(in srgb, var(--accent) 25%, transparent);
+  --spring: cubic-bezier(0.19, 1.04, 0.25, 1);
+  --surface-ink: #2b3d48;
+  --surface-card: rgba(255, 255, 255, 0.72);
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--surface-ink);
+  font-family: var(
+    --wt-font-body,
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif
+  );
+}
+[data-wt-native-window][data-theme='dark'] {
+  --ink: #e0edf0;
+  --muted: #91a6b1;
+  --surface-ink: #e3eef1;
+  --surface-card: rgba(25, 41, 52, 0.72);
+}
+[data-wt-native-window] *,
+[data-wt-native-window] *::before,
+[data-wt-native-window] *::after {
+  box-sizing: border-box;
+}
+[data-wt-native-window] :is(button, input, textarea) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  outline: none;
+}
+[data-wt-native-window] button {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+[data-wt-native-window] button:disabled {
+  opacity: 0.44;
+}
+[data-wt-native-window] button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+[data-wt-native-window] :is(input, textarea):focus-visible {
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+[data-wt-native-window] svg.wt-icon {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+[data-wt-native-window] .wt-button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 15px;
+  min-height: 38px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  font-size: 12px;
+  white-space: nowrap;
+  transition: background 0.2s, transform 0.25s;
+}
+[data-wt-native-window] .wt-button:hover {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+[data-wt-native-window] .wt-button.wt-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* The views themselves, on the page and in the frame alike. */
+:is([data-wt-root], [data-wt-native-window]) .wt-native {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 18px;
+  color: var(--surface-ink);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-native-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-native-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-native-head small {
+  margin-left: auto;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  opacity: 0.7;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-native-head small .wt-icon {
+  width: 12px;
+  height: 12px;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  min-height: 0;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-column {
+  background: var(--surface-card);
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-column h4 {
+  margin: 2px 4px 4px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  display: flex;
+  justify-content: space-between;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-task {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.55);
+  font-size: 11px;
+  line-height: 1.4;
+  transition: background 0.2s, transform 0.25s var(--spring);
+}
+:is([data-wt-root], [data-wt-native-window])[data-theme='dark'] .wt-task {
+  background: rgba(255, 255, 255, 0.07);
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-task:hover {
+  background: rgba(255, 255, 255, 0.85);
+}
+:is([data-wt-root], [data-wt-native-window])[data-theme='dark'] .wt-task:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-task:active {
+  transform: scale(0.98);
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-check {
+  width: 16px;
+  height: 16px;
+  border-radius: 6px;
+  border: 1.5px solid currentColor;
+  opacity: 0.6;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-task[data-done] .wt-check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  opacity: 1;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-task[data-done] span {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-check .wt-icon {
+  width: 11px;
+  height: 11px;
+  stroke-width: 2.4;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-note-form {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: var(--surface-card);
+  border-radius: 14px;
+  padding: 10px;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-note-form :is(input, textarea) {
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.6);
+  padding: 8px 10px;
+  font-size: 12px;
+  resize: none;
+}
+:is([data-wt-root], [data-wt-native-window])[data-theme='dark'] .wt-note-form :is(input, textarea) {
+  background: rgba(255, 255, 255, 0.06);
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-note-form .wt-button {
+  align-self: flex-end;
+  min-height: 32px;
+  padding: 7px 12px;
+  font-size: 11px;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-list li {
+  background: var(--surface-card);
+  border-radius: 11px;
+  padding: 10px 12px;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-list time {
+  font-size: 10px;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  min-width: 82px;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-list li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-day {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin: 6px 2px 0;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-native-state {
+  margin: auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  opacity: 0.85;
+}
+:is([data-wt-root], [data-wt-native-window]) .wt-skeleton {
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.4);
+  animation: wt-pulse 1.4s ease-in-out infinite;
+}
+@keyframes wt-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 700px) {
+  :is([data-wt-root], [data-wt-native-window]) .wt-board {
+    grid-template-columns: 1fr;
+  }
+  :is([data-wt-root], [data-wt-native-window]) .wt-native {
+    padding: 12px;
+  }
+}

@@ -82,6 +82,31 @@ describe('createWindowOpenTracker', () => {
     expect(span?.attrs['window.count']).toBe(2);
   });
 
+  it('ends a native window open once its kit view is in front', () => {
+    const tracker = createWindowOpenTracker('kit');
+    tracker.start('board', {
+      newWindow: false,
+      from: 'launcher',
+      kind: 'native',
+    });
+    const [span] = spans;
+    expect(span?.attrs['window.kind']).toBe('native');
+    tracker.report([win('a', { active: true })]);
+    expect(span?.ended).toBe(false);
+    tracker.report([
+      win('a'),
+      win('b', {
+        viewId: undefined,
+        native: 'board',
+        href: '/wt-native/board',
+        active: true,
+        z: 1,
+      }),
+    ]);
+    expect(span?.ended).toBe(true);
+    expect(span?.attrs['window.outcome']).toBe('opened');
+  });
+
   it('ends `restored` for a minimized module and `focused` for one behind', () => {
     const tracker = createWindowOpenTracker('kit');
     tracker.start('mail', {

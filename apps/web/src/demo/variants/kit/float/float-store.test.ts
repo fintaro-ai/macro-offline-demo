@@ -17,6 +17,7 @@ import {
   record,
   redo,
   restore,
+  restoreArrangement,
   setDesktop,
   setOverview,
   setRect,
@@ -26,7 +27,13 @@ import {
   toggleMaximize,
   undo,
 } from './float-store';
-import { cascade, firstRect, maximizedRect, snapRect } from './geometry';
+import {
+  cascade,
+  firstRect,
+  fromFraction,
+  maximizedRect,
+  snapRect,
+} from './geometry';
 
 const DESK = { width: 1600, height: 900 };
 
@@ -287,5 +294,68 @@ describe('undo and redo', () => {
     expect(Object.keys(next.wins).sort()).toEqual(['b', 'c', 'd']);
     expect(next.order).toEqual(['b', 'c', 'd']);
     expect(next.wins.d).toEqual(now.wins.d);
+  });
+});
+
+describe('restoreArrangement', () => {
+  const SHARE = { left: 0.1, top: 0.1, width: 0.4, height: 0.5 };
+
+  it('puts saved windows back by pane order and stacks them by index', () => {
+    const state = restoreArrangement(
+      three(),
+      ['a', 'b', 'c'],
+      [
+        { rect: SHARE, state: 'normal', snap: 'none' },
+        { rect: SHARE, state: 'min', snap: 'none' },
+        { state: 'normal', snap: 'right' },
+      ],
+      [2, 0],
+      DESK
+    );
+    expect(state.order).toEqual(['c', 'a', 'b']);
+    expect(state.wins.a?.rect).toEqual(fromFraction(SHARE, DESK));
+    expect(state.wins.b?.state).toBe('min');
+    expect(state.wins.b?.before).toBe('normal');
+    expect(state.wins.c?.rect).toEqual(snapRect('right', DESK));
+    expect(state.wins.c?.snap).toBe('right');
+    expect(frontPane(state)).toBe('a');
+  });
+
+  it('places a window without a box, maximized on a narrow desk', () => {
+    const wide = restoreArrangement(
+      EMPTY_FLOAT,
+      ['a'],
+      [{ state: 'normal', snap: 'none' }],
+      undefined,
+      DESK
+    );
+    expect(wide.wins.a?.rect).toEqual(firstRect(DESK));
+    expect(wide.wins.a?.state).toBe('normal');
+    const narrowDesk = { width: 1100, height: 800 };
+    const narrow = restoreArrangement(
+      EMPTY_FLOAT,
+      ['a'],
+      [{ state: 'normal', snap: 'none' }],
+      undefined,
+      narrowDesk
+    );
+    expect(narrow.wins.a?.state).toBe('max');
+    expect(narrow.wins.a?.rect).toEqual(maximizedRect(narrowDesk));
+  });
+
+  it('keeps panes past the saved ones in front and ends show desktop', () => {
+    const before = setDesktop(three(), true);
+    const state = restoreArrangement(
+      before,
+      ['a', 'b', 'c'],
+      [{ rect: SHARE, state: 'max', snap: 'none' }],
+      undefined,
+      DESK
+    );
+    expect(state.order).toEqual(['a', 'b', 'c']);
+    expect(state.desktop).toBe(false);
+    expect(state.wins.a?.rect).toEqual(maximizedRect(DESK));
+    expect(state.wins.a?.restore).toEqual(fromFraction(SHARE, DESK));
+    expect(state.wins.b?.rect).toEqual(before.wins.b?.rect);
   });
 });

@@ -104,6 +104,8 @@ function fakeActions(): FloatActions {
     desktop: vi.fn(),
     undo: vi.fn(),
     redo: vi.fn(),
+    native: vi.fn(),
+    restoreLayout: vi.fn(),
   };
 }
 
@@ -133,19 +135,21 @@ describe('answerWindowOp', () => {
     expect(actions.redo).toHaveBeenCalled();
   });
 
-  it('says false for an op the window manager has no action for yet', () => {
+  it('opens native windows and puts saved layouts back', () => {
     const actions = fakeActions();
-    expect(
-      answerWindowOp({ op: 'restore-layout', windows: [], focused: 0 }, actions)
-    ).toBe(false);
-    expect(answerWindowOp({ op: 'native', view: 'board' }, actions)).toBe(
-      false
+    const from = { left: 4, top: 80, width: 40, height: 40 };
+    expect(answerWindowOp({ op: 'native', view: 'board', from }, actions)).toBe(
+      true
     );
-    const native = vi.fn();
-    expect(
-      answerWindowOp({ op: 'native', view: 'board' }, { ...actions, native })
-    ).toBe(true);
-    expect(native).toHaveBeenCalledWith('board');
+    expect(actions.native).toHaveBeenCalledWith('board', from);
+    const windows = [
+      { href: '/mail', state: 'normal' as const, snap: 'left' as const },
+    ];
+    answerWindowOp(
+      { op: 'restore-layout', windows, order: [0], focused: 0 },
+      actions
+    );
+    expect(actions.restoreLayout).toHaveBeenCalledWith(windows, [0], 0);
   });
 });
 

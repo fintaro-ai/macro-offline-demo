@@ -25,6 +25,7 @@ import type {
   MacroTask,
 } from './data/macro-backend';
 import { Icon } from './icons';
+import './native-views.css';
 
 export type NativeViewProps = {
   view: WtNativeView;

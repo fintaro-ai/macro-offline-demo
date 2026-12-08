@@ -947,6 +947,34 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
   overflow: auto;
 }
 /* Alt+`: the windows in most recently used order, the one reached marked. */
+/* The soft cap's question: one more window than the desk holds. */
+[data-wt-root] .wt-desk-cap {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--gap) * 2);
+  z-index: 6;
+  width: min(420px, calc(100% - 32px));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--paper) 94%, transparent);
+  border: 1px solid var(--line);
+  box-shadow: var(--window-shadow);
+  font-size: 12px;
+}
+[data-wt-root] .wt-desk-cap p {
+  margin: 0;
+  color: var(--muted);
+}
+[data-wt-root] .wt-desk-cap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
 [data-wt-root] .wt-cycle {
   position: absolute;
   left: 50%;
@@ -1473,199 +1501,6 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
   }
 }
 
-/* Native views: the kit's own UI over Macro data */
-[data-wt-root] .wt-native {
-  position: absolute;
-  inset: 0;
-  overflow: auto;
-  padding: 18px;
-  color: var(--surface-ink);
-  font-size: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-[data-wt-root] .wt-native-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-[data-wt-root] .wt-native-head h3 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 560;
-  letter-spacing: -0.03em;
-}
-[data-wt-root] .wt-native-head small {
-  margin-left: auto;
-  font-size: 9px;
-  letter-spacing: 0.06em;
-  opacity: 0.7;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-[data-wt-root] .wt-native-head small .wt-icon {
-  width: 12px;
-  height: 12px;
-}
-[data-wt-root] .wt-board {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  min-height: 0;
-}
-[data-wt-root] .wt-column {
-  background: var(--surface-card);
-  border-radius: 14px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-[data-wt-root] .wt-column h4 {
-  margin: 2px 4px 4px;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.7;
-  display: flex;
-  justify-content: space-between;
-}
-[data-wt-root] .wt-task {
-  display: flex;
-  gap: 9px;
-  align-items: flex-start;
-  width: 100%;
-  text-align: left;
-  padding: 9px 10px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.55);
-  font-size: 11px;
-  line-height: 1.4;
-  transition: background 0.2s, transform 0.25s var(--spring);
-}
-[data-wt-root][data-theme='dark'] .wt-task {
-  background: rgba(255, 255, 255, 0.07);
-}
-[data-wt-root] .wt-task:hover {
-  background: rgba(255, 255, 255, 0.85);
-}
-[data-wt-root][data-theme='dark'] .wt-task:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
-[data-wt-root] .wt-task:active {
-  transform: scale(0.98);
-}
-[data-wt-root] .wt-check {
-  width: 16px;
-  height: 16px;
-  border-radius: 6px;
-  border: 1.5px solid currentColor;
-  opacity: 0.6;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  margin-top: 1px;
-}
-[data-wt-root] .wt-task[data-done] .wt-check {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-  opacity: 1;
-}
-[data-wt-root] .wt-task[data-done] span {
-  text-decoration: line-through;
-  opacity: 0.6;
-}
-[data-wt-root] .wt-check .wt-icon {
-  width: 11px;
-  height: 11px;
-  stroke-width: 2.4;
-}
-[data-wt-root] .wt-note-form {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  background: var(--surface-card);
-  border-radius: 14px;
-  padding: 10px;
-}
-[data-wt-root] .wt-note-form :is(input, textarea) {
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.6);
-  padding: 8px 10px;
-  font-size: 12px;
-  resize: none;
-}
-[data-wt-root][data-theme='dark'] .wt-note-form :is(input, textarea) {
-  background: rgba(255, 255, 255, 0.06);
-}
-[data-wt-root] .wt-note-form .wt-button {
-  align-self: flex-end;
-  min-height: 32px;
-  padding: 7px 12px;
-  font-size: 11px;
-}
-[data-wt-root] .wt-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-[data-wt-root] .wt-list li {
-  background: var(--surface-card);
-  border-radius: 11px;
-  padding: 10px 12px;
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-}
-[data-wt-root] .wt-list time {
-  font-size: 10px;
-  opacity: 0.7;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  min-width: 82px;
-}
-[data-wt-root] .wt-list li span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-[data-wt-root] .wt-day {
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.7;
-  margin: 6px 2px 0;
-}
-[data-wt-root] .wt-native-state {
-  margin: auto;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  align-items: center;
-  opacity: 0.85;
-}
-[data-wt-root] .wt-skeleton {
-  height: 34px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.4);
-  animation: wt-pulse 1.4s ease-in-out infinite;
-}
-@keyframes wt-pulse {
-  50% {
-    opacity: 0.45;
-  }
-}
-
-
 /* The introduction ("Einstieg", intro.ts): a caption card on the stage,
    centred on the calm first step and resting at the bottom after that. */
 [data-wt-root] .wt-intro {
@@ -1883,12 +1718,6 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
   }
   [data-wt-root] .wt-toasts {
     bottom: calc(var(--tabbar-h, 0px) + 14px);
-  }
-  [data-wt-root] .wt-board {
-    grid-template-columns: 1fr;
-  }
-  [data-wt-root] .wt-native {
-    padding: 12px;
   }
 }
 

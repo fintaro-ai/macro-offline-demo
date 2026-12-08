@@ -197,8 +197,11 @@ export type FrameEngine = {
    * kit presses its module once more afterwards.
    */
   reload: () => void;
-  /** A new frame in the other layout, where the old one was (asked) to be. */
-  restart: (phone: boolean, tab: string, href: string) => void;
+  /**
+   * A new frame in the other layout, where the old one was (asked) to be;
+   * `route` starts it elsewhere (a window desktop's saved windows).
+   */
+  restart: (phone: boolean, tab: string, href: string, route?: string) => void;
   /** Ends what is running; the kit unmounts. */
   dispose: () => void;
 };
@@ -388,15 +391,17 @@ export function createFrameEngine(options: FrameEngineOptions): FrameEngine {
       forget('reload');
       frameAt = startAt;
     },
-    restart: (phone, tab, href) => {
-      const route = restartRoute({
-        tab,
-        frameAt,
-        settled: state.pending === undefined && held === undefined,
-        location: state.location,
-        askedRoute,
-        href,
-      });
+    restart: (phone, tab, href, startRoute) => {
+      const route =
+        startRoute ??
+        restartRoute({
+          tab,
+          frameAt,
+          settled: state.pending === undefined && held === undefined,
+          location: state.location,
+          askedRoute,
+          href,
+        });
       batch(() => {
         forget('remount');
         post = undefined;

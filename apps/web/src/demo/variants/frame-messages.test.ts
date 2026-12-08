@@ -64,6 +64,7 @@ describe('asWindowOp', () => {
       op({
         op: 'restore-layout',
         focused: 1.7,
+        order: [2, 0, 9, 1.5, 1],
         windows: [
           { href: '/mail', rect: RECT, state: 'normal', snap: 'none' },
           {
@@ -75,11 +76,13 @@ describe('asWindowOp', () => {
           },
           { href: '/x', rect: { left: 'a' }, state: 'normal', snap: 'none' },
           { href: '/y', rect: RECT, state: 'gone', snap: 'none' },
+          { href: 'https://example.invalid', state: 'normal', snap: 'none' },
         ],
       })
     ).toEqual({
       op: 'restore-layout',
       focused: 1,
+      order: [2, 0, 1],
       windows: [
         { href: '/mail', rect: RECT, state: 'normal', snap: 'none' },
         {
@@ -89,6 +92,7 @@ describe('asWindowOp', () => {
           state: 'max',
           snap: 'left',
         },
+        { href: '/x', state: 'normal', snap: 'none' },
       ],
     });
   });

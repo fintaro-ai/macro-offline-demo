@@ -136,10 +136,14 @@ export type VariantArrange = 'cascade' | 'tile' | 'halves' | 'max';
 /** A kit's own view, drawn as a window inside the frame. */
 export type VariantNativeView = 'board' | 'notes' | 'agenda';
 
-/** One window to put back with `restore-layout`, in pane order. */
+/**
+ * One window to put back with `restore-layout`, in pane order. Without a
+ * `rect` it is placed as a new window would be (a snapped or maximized one
+ * takes its zone's box anyway).
+ */
 export type VariantSavedWindow = {
   href: string;
-  rect: VariantRect;
+  rect?: VariantRect;
   restore?: VariantRect;
   state: VariantWindowState;
   snap: SnapZone | 'none';
@@ -169,6 +173,9 @@ export type VariantWindowOp =
   | {
       op: 'restore-layout';
       windows: VariantSavedWindow[];
+      /** Window indexes, back to front; pane order when left out. */
+      order?: number[];
+      /** The index of the window to make active. */
       focused: number;
     };
 
@@ -196,6 +203,8 @@ export type VariantWindowInfo = {
   /** Its route, e.g. `/mail`. */
   href: string;
   rect: VariantRect;
+  /** Its free box while maximized or snapped, as shares of the desk. */
+  restore?: VariantRect;
   state: VariantWindowState;
   snap: SnapZone | 'none';
   active: boolean;
@@ -327,7 +336,12 @@ const ARRANGE_MODES: readonly VariantArrange[] = [
   'halves',
   'max',
 ];
-const NATIVE_VIEWS: readonly VariantNativeView[] = ['board', 'notes', 'agenda'];
+/** The kit views a frame can draw as windows. */
+export const NATIVE_VIEWS: readonly VariantNativeView[] = [
+  'board',
+  'notes',
+  'agenda',
+];
 const PANE_OPS = ['focus', 'minimize', 'restore', 'maximize', 'close'] as const;
 
 const asSnap = (value: unknown): SnapZone | 'none' | undefined =>
@@ -337,15 +351,17 @@ function asSavedWindow(value: unknown): VariantSavedWindow | undefined {
   const win = value as Partial<
     Record<keyof VariantSavedWindow, unknown>
   > | null;
-  if (!win || typeof win.href !== 'string') return undefined;
-  const rect = asRect(win.rect);
+  if (!win || typeof win.href !== 'string' || !win.href.startsWith('/'))
+    return undefined;
   const state = WINDOW_STATES.find((each) => each === win.state);
   const snap = asSnap(win.snap);
-  if (!rect || !state || !snap) return undefined;
+  if (!state || !snap) return undefined;
+  const saved: VariantSavedWindow = { href: win.href, state, snap };
+  const rect = asRect(win.rect);
+  if (rect) saved.rect = rect;
   const restore = asRect(win.restore);
-  return restore
-    ? { href: win.href, rect, restore, state, snap }
-    : { href: win.href, rect, state, snap };
+  if (restore) saved.restore = restore;
+  return saved;
 }
 
 /** The optional launcher box of an opening op. */
@@ -402,7 +418,13 @@ export function asWindowOp(data: unknown): VariantWindowOp | undefined {
       .map(asSavedWindow)
       .filter((win): win is VariantSavedWindow => win !== undefined);
     const focused = isNumber(value.focused) ? Math.trunc(value.focused) : 0;
-    return { op, windows, focused };
+    const order = Array.isArray(value.order)
+      ? value.order.filter(
+          (index): index is number =>
+            Number.isInteger(index) && index >= 0 && index < windows.length
+        )
+      : undefined;
+    return order ? { op, windows, order, focused } : { op, windows, focused };
   }
   return undefined;
 }
@@ -445,6 +467,8 @@ function asWindowInfo(value: unknown): VariantWindowInfo | undefined {
   };
   if (typeof win.viewId === 'string') info.viewId = win.viewId;
   if (typeof win.native === 'string') info.native = win.native;
+  const restore = asRect(win.restore);
+  if (restore) info.restore = restore;
   return info;
 }
 

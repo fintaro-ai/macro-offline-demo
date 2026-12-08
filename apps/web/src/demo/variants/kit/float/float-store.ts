@@ -8,7 +8,9 @@
 import {
   cascade,
   constrain,
+  type Fraction,
   firstRect,
+  fromFraction,
   maximizedRect,
   OPEN_MAXIMIZED_BELOW,
   overviewBox,
@@ -469,4 +471,80 @@ export function redo(
     },
     state: applyArrangement(state, saved, desk),
   };
+}
+
+/** One window put back from a saved arrangement, its boxes as desk shares. */
+export type SavedWin = {
+  rect?: Fraction;
+  restore?: Fraction;
+  state: WinState;
+  snap: SnapZone | 'none';
+};
+
+/**
+ * A saved arrangement put back over Macro's panes: `saved[i]` is the window
+ * of `panes[i]` (pane ids change with every load, pane order does not).
+ * `order` stacks them, back to front, by index; panes it leaves out (and
+ * panes past the saved ones) stay in front in pane order. A window without
+ * a box is placed as a new window would be; a snapped or maximized one takes
+ * its zone. Not an undo step: nothing was arranged by hand.
+ */
+export function restoreArrangement(
+  state: FloatState,
+  panes: readonly string[],
+  saved: readonly SavedWin[],
+  order: readonly number[] | undefined,
+  desk: Size
+): FloatState {
+  const stack = [
+    ...(order ?? []).filter((index, at, all) => all.indexOf(index) === at),
+  ];
+  for (let index = 0; index < panes.length; index += 1)
+    if (!stack.includes(index)) stack.push(index);
+  let next: FloatState = {
+    ...state,
+    wins: {},
+    order: [],
+    overview: false,
+    desktop: false,
+  };
+  for (const index of stack) {
+    const pane = panes[index];
+    if (!pane) continue;
+    const win = saved[index];
+    const kept = state.wins[pane];
+    if (!win) {
+      next = kept
+        ? { ...withWin(next, fit(kept, desk)), order: [...next.order, pane] }
+        : place(next, pane, desk);
+      continue;
+    }
+    const free = win.rect
+      ? fromFraction(win.rect, desk)
+      : placeRect(next, desk);
+    const restoreBox = win.restore
+      ? fromFraction(win.restore, desk)
+      : undefined;
+    const minimized = win.state === 'min';
+    const narrowNew =
+      !win.rect &&
+      win.state === 'normal' &&
+      win.snap === 'none' &&
+      desk.width < OPEN_MAXIMIZED_BELOW;
+    const shown: Win = {
+      pane,
+      rect: free,
+      restore: restoreBox,
+      state: narrowNew ? 'max' : win.state,
+      before: minimized ? 'normal' : undefined,
+      snap: win.snap,
+    };
+    if (win.snap !== 'none' || shown.state === 'max')
+      shown.restore = restoreBox ?? free;
+    next = {
+      ...withWin(next, fit(shown, desk)),
+      order: [...next.order, pane],
+    };
+  }
+  return next;
 }

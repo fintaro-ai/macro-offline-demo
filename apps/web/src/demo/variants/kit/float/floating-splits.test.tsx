@@ -191,7 +191,16 @@ function setup(
   ));
   const windowOf = (pane: string) =>
     result.container.querySelector<HTMLElement>(`[data-split-pane="${pane}"]`)!;
-  return { result, windowOf, manager, setPanes, closed, mounts, onArea };
+  return {
+    result,
+    windowOf,
+    manager,
+    router,
+    setPanes,
+    closed,
+    mounts,
+    onArea,
+  };
 }
 
 const boxOf = (element: HTMLElement) => ({
@@ -308,6 +317,65 @@ describe('FloatingSplits', () => {
     expect(last.windows[0]).toMatchObject({ viewId: 'mail', snap: 'left' });
     expect(last.windows[1]?.viewId).toBe('tasks');
     expect(last.windows[2]?.viewId).toBeUndefined();
+  });
+
+  it('opens a native view as a pane at its route, or shows its window', async () => {
+    const post = vi.spyOn(window.parent, 'postMessage');
+    const first = setup(['p1']);
+    fromPage({ type: VARIANT_WINDOW, op: 'native', view: 'board' });
+    expect(first.router.open).toHaveBeenCalledWith('/wt-native/board', {
+      newPane: true,
+      source: 'p1',
+    });
+    cleanup();
+    const { windowOf, router, manager } = setup(['p1', 'p2', 'p3'], {
+      hrefs: { p1: '/mail', p3: '/wt-native/board' },
+    });
+    fireEvent.pointerDown(windowOf('p1'));
+    fromPage({ type: VARIANT_WINDOW, op: 'native', view: 'board' });
+    expect(router.open).not.toHaveBeenCalled();
+    expect(manager.activateSplit).toHaveBeenLastCalledWith('p3');
+    await nextFrame();
+    const last = post.mock.calls
+      .map(([message]) => message as { type?: string; windows?: unknown[] })
+      .filter((message) => message.type === VARIANT_WINDOWS)
+      .at(-1) as { windows: { native?: string; viewId?: string }[] };
+    expect(last.windows[2]).toMatchObject({ native: 'board' });
+    expect(last.windows[2]?.viewId).toBeUndefined();
+  });
+
+  it('puts a saved arrangement back by pane order, without motion', () => {
+    const { windowOf, manager } = setup(['p1', 'p2', 'p3']);
+    animations.clear();
+    fromPage({
+      type: VARIANT_WINDOW,
+      op: 'restore-layout',
+      windows: [
+        { href: '/mail', state: 'normal', snap: 'left' },
+        {
+          href: '/tasks',
+          rect: { left: 0.1, top: 0.1, width: 0.4, height: 0.5 },
+          state: 'normal',
+          snap: 'none',
+        },
+        { href: '/doc', state: 'min', snap: 'none' },
+      ],
+      order: [2, 1, 0],
+      focused: 0,
+    });
+    expect(boxOf(windowOf('p1'))).toEqual(snapRect('left', DESK));
+    expect(boxOf(windowOf('p2'))).toEqual({
+      left: 160,
+      top: 90,
+      width: 640,
+      height: 450,
+    });
+    expect(windowOf('p3').dataset.state).toBe('min');
+    expect(Number(windowOf('p1').style.zIndex)).toBeGreaterThan(
+      Number(windowOf('p2').style.zIndex)
+    );
+    expect(manager.activateSplit).toHaveBeenLastCalledWith('p1');
+    expect(animations.size).toBe(0);
   });
 
   it('keeps a maximized window maximized when the page focuses or opens it', () => {

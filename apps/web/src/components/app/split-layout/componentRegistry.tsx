@@ -3,6 +3,7 @@ import { BOOKING_SIMULATOR_VIEW_ID } from '@app/demo/booking/simulator/route-pat
 import { DEMO_MODE } from '@app/demo/mode';
 import { BrandingStudioRouteView } from '@app/demo/studio/route';
 import { BRANDING_STUDIO_VIEW_ID } from '@app/demo/studio/ui/route-path';
+import { WT_NATIVE_ROUTES } from '@app/demo/variants/warmthunder/native-route';
 import { AGENT_SCREEN_ROUTE_ID } from '@app/features/agent-screen/core/route';
 import { parseAgentsRoute } from '@app/features/agents-view/core/route';
 import type { EventEditorInitialValues } from '@app/features/calendar/components/composer/event-form-model';
@@ -544,7 +545,8 @@ registerComponent(
   () => composableLayout()
 );
 
-// Demo builds only: the Branding Studio (src/demo/studio).
+// Demo builds only: the Branding Studio (src/demo/studio), the booking
+// simulator and the UI kit's native windows (src/demo/variants).
 if (DEMO_MODE) {
   registerComponent(
     BRANDING_STUDIO_VIEW_ID,
@@ -556,6 +558,13 @@ if (DEMO_MODE) {
     () => <BookingSimulatorRouteView />,
     () => composableLayout(true)
   );
+  // Warmthunder's native views as windows of its floating frame.
+  for (const entry of WT_NATIVE_ROUTES)
+    registerComponent(
+      entry.componentId,
+      () => <entry.View />,
+      () => composableLayout(true)
+    );
 }
 
 if (LOCAL_ONLY) {

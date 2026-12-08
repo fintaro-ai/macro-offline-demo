@@ -35,7 +35,13 @@ export type WindowOpenTracker = {
    */
   start: (
     view: string,
-    options: { mark?: WindowMark; newWindow: boolean; from: WindowOpenFrom }
+    options: {
+      mark?: WindowMark;
+      newWindow: boolean;
+      from: WindowOpenFrom;
+      /** A kit view's window (`native` op) rather than a Macro module's. */
+      kind?: 'macro' | 'native';
+    }
   ) => VariantWindowTrace | undefined;
   /** A kit view the page shows itself: recorded at once. */
   native: (view: string, from: WindowOpenFrom, count: number) => void;
@@ -84,7 +90,7 @@ export function createWindowOpenTracker(
       const mark = options.newWindow ? undefined : options.mark;
       let outcome: Pending['outcome'] = 'opened';
       if (mark) outcome = mark.state === 'min' ? 'restored' : 'focused';
-      const span = open(view, 'macro', options.from);
+      const span = open(view, options.kind ?? 'macro', options.from);
       if (mark?.state === 'front') {
         // In front already: the frame has nothing to change or report.
         span.setAttr('window.outcome', 'focused');
@@ -118,7 +124,9 @@ export function createWindowOpenTracker(
       if (!waiting) return;
       const shown = windows.find(
         (win) =>
-          win.viewId === waiting.view && win.active && win.state !== 'min'
+          (win.native ?? win.viewId) === waiting.view &&
+          win.active &&
+          win.state !== 'min'
       );
       if (!shown) return;
       // A new window counts only once its own pane is in front.

@@ -13,6 +13,7 @@ import {
   brandingStudioRoute,
 } from '@app/demo/studio/route';
 import { VariantRouteView, variantRoute } from '@app/demo/variants/route';
+import { WT_NATIVE_ROUTES } from '@app/demo/variants/warmthunder/native-route';
 import { AgentsViewSkeleton } from '@app/features/agents-view/agents-view-skeleton';
 import { AgentSignup } from '@app/features/auth/auth';
 import { CalendarViewSkeleton } from '@app/features/calendar-view/calendar-view-skeleton';
@@ -589,6 +590,11 @@ export function appRouteElements(): JSX.Element {
             component={BookingSimulatorRouteView}
           />
         )}
+        {/* Demo builds only: the UI kit's native windows (src/demo/variants). */}
+        {DEMO_MODE &&
+          WT_NATIVE_ROUTES.map((entry) => (
+            <Route definition={entry.route} component={entry.View} />
+          ))}
         {debugRouteElements}
         {/* Renders the split's legacy mount, so it has no component. */}
         <Route definition={legacyContentRoute} />

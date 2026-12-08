@@ -28,6 +28,10 @@
  *   live updates as parked panes do.
  * - Undo and redo step through arrangements (`float-store.ts` history);
  *   which windows exist is Macro's and is not undone.
+ * - A kit's own views open as windows too (`native` op: a Macro pane at
+ *   `/wt-native/<view>`, `native-window.ts`), and a saved arrangement comes
+ *   back with `restore-layout` once the panes the frame started with are
+ *   there (`restoreArrangement`), without motion or an undo step.
  * - The frame is see-through with the page's colour scheme
  *   (`frame-surface.ts`), and the page drives the windows over
  *   `VARIANT_WINDOW` / `VARIANT_WINDOWS` (`float-bridge.ts`).
@@ -64,8 +68,10 @@ import { VARIANT_FRAME_PARAM } from '../../frame-env';
 import {
   VARIANT_LOCATION,
   type VariantRect,
+  type VariantSavedWindow,
   type VariantWindowInfo,
 } from '../../frame-messages';
+import { nativeViewOf, nativeWindowHref } from '../native-window';
 import {
   createWindowsReporter,
   type FloatActions,
@@ -93,6 +99,7 @@ import {
   record,
   redo,
   restore,
+  restoreArrangement,
   setDesktop,
   setOverview,
   setRect,
@@ -149,6 +156,12 @@ const CLOSE_KEPT_MS = 700;
 
 /** The size of the default launcher box a window flies into. */
 const LAUNCHER_FALLBACK = 48;
+
+/**
+ * How long a saved arrangement waits for the panes it was saved with; after
+ * that it is put back over the panes there are.
+ */
+const RESTORE_WAIT_MS = 4000;
 
 const sameSize = (a: Size, b: Size) =>
   a.width === b.width && a.height === b.height;
@@ -262,6 +275,15 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
   const closing = new Set<string>();
   /** The launcher box of an open that has not made its window yet. */
   let openFrom: { rect: Rect; at: number } | undefined;
+  /** A saved arrangement waiting for its panes and a sized desk. */
+  let pendingRestore:
+    | {
+        windows: VariantSavedWindow[];
+        order: number[] | undefined;
+        focused: number;
+        at: number;
+      }
+    | undefined;
 
   createEffect(() =>
     props.onArea({
@@ -282,6 +304,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
     on([() => props.panes(), desk], ([panes, area]) => {
       if (area.width <= 0 || area.height <= 0) return;
       setFloat((state) => reconcile(state, panes.map(String), area));
+      tryRestore();
     })
   );
   // The frame resizes with the page: read the page's width again.
@@ -850,9 +873,57 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
       keepActiveShown(step.state);
       arrangeSpan('redo');
     },
+    native: (view, from) => {
+      const own = untrack(snapshot).windows.find((win) => win.native === view);
+      if (own) {
+        actions.focus(own.pane, from);
+        return;
+      }
+      noteOpenFrom(from);
+      fireAndForget(
+        router.open(nativeWindowHref(view), {
+          newPane: true,
+          source: activePane() as PaneId | undefined,
+        }),
+        'kit.float.native'
+      );
+    },
+    restoreLayout: (windows, order, focused) => {
+      pendingRestore = { windows, order, focused, at: performance.now() };
+      tryRestore();
+      if (pendingRestore) setTimeout(tryRestore, RESTORE_WAIT_MS);
+    },
   };
 
   const canClose = () => (manager?.getVisibleSplitCount() ?? 0) > 1;
+
+  /**
+   * Puts a waiting saved arrangement back once the frame shows as many panes
+   * as were saved (or after `RESTORE_WAIT_MS`), with no motion and no undo
+   * step; the saved active window becomes Macro's active split.
+   */
+  function tryRestore() {
+    const saved = pendingRestore;
+    const area = untrack(desk);
+    if (!saved || area.width <= 0 || area.height <= 0) return;
+    const panes = untrack(() => props.panes()).map(String);
+    const late = performance.now() - saved.at >= RESTORE_WAIT_MS;
+    if (panes.length < saved.windows.length && !late) return;
+    pendingRestore = undefined;
+    const after = restoreArrangement(
+      untrack(float),
+      panes,
+      saved.windows,
+      saved.order,
+      area
+    );
+    for (const pane of panes) still.add(pane);
+    setFloat(after);
+    still.clear();
+    arrangeSpan('restore');
+    const focused = panes[saved.focused] ?? frontPane(after);
+    if (focused) manager?.activateSplit(splitOf(focused as PaneId));
+  }
 
   // The overview leaves on Escape here too: the page hears it as well
   // (`frame-nav.tsx`) and turns it off again, which changes nothing.
@@ -882,17 +953,21 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
       const viewId = moduleOfContent(handle?.content()) ?? modules.get(pane);
       if (viewId) modules.set(pane, viewId);
       const route = router.entry(pane as PaneId)?.location.route;
+      const href = route ? formatPanePath(router.routes, route) : '';
       const info: VariantWindowInfo = {
         pane,
         title: handle?.displayName() ?? '',
-        href: route ? formatPanePath(router.routes, route) : '',
+        href,
         rect: toFraction(win.rect, area),
         state: win.state,
         snap: win.snap,
         active: pane === active,
         z: depthOf(state, pane),
       };
-      if (viewId) info.viewId = viewId;
+      if (win.restore) info.restore = toFraction(win.restore, area);
+      const native = nativeViewOf(href);
+      if (native) info.native = native;
+      else if (viewId) info.viewId = viewId;
       windows.push(info);
     }
     for (const pane of modules.keys())

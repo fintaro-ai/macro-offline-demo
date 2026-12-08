@@ -41,8 +41,7 @@ import type { SnapZone } from './geometry';
 /**
  * What the window manager does for the page. `from` is the launcher entry's
  * box in the frame's pixels, when the page sent one: a new or restored
- * window flies out of it, a minimized one into it. Missing ops are not
- * built yet.
+ * window flies out of it, a minimized one into it.
  */
 export type FloatActions = {
   open: (viewId: string, newWindow: boolean, from?: VariantRect) => void;
@@ -58,8 +57,14 @@ export type FloatActions = {
   desktop: (on: boolean) => void;
   undo: () => void;
   redo: () => void;
-  native?: (view: VariantNativeView) => void;
-  restoreLayout?: (windows: VariantSavedWindow[], focused: number) => void;
+  /** Shows the kit view's window, opening it when there is none. */
+  native: (view: VariantNativeView, from?: VariantRect) => void;
+  /** Puts a saved arrangement back over the panes the frame started with. */
+  restoreLayout: (
+    windows: VariantSavedWindow[],
+    order: number[] | undefined,
+    focused: number
+  ) => void;
 };
 
 /** Runs `op`; false when the window manager has no action for it yet. */
@@ -80,7 +85,7 @@ export function answerWindowOp(
       run(() => actions.route(each.path, each.newWindow === true, each.from))
     )
     .with({ op: 'native' }, (each) =>
-      run(actions.native && (() => actions.native?.(each.view)))
+      run(() => actions.native(each.view, each.from))
     )
     .with({ op: 'focus' }, (each) =>
       run(() => actions.focus(each.pane, each.from))
@@ -102,10 +107,7 @@ export function answerWindowOp(
     .with({ op: 'undo' }, () => run(actions.undo))
     .with({ op: 'redo' }, () => run(actions.redo))
     .with({ op: 'restore-layout' }, (each) =>
-      run(
-        actions.restoreLayout &&
-          (() => actions.restoreLayout?.(each.windows, each.focused))
-      )
+      run(() => actions.restoreLayout(each.windows, each.order, each.focused))
     )
     .exhaustive();
 }
