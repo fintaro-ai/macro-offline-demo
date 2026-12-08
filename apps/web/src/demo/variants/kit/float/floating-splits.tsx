@@ -14,13 +14,25 @@
  * - A press anywhere in a window raises it and makes its split active;
  *   Macro activating a split (keyboard, a new pane, dedupe) raises its
  *   window, and restores it when minimized.
- * - A minimized window stays mounted, hidden and inert, under
- *   `PaneHiddenContext`, so its views hold their live updates as parked
- *   panes do.
+ * - The title bar drags a window (`pointer.ts`), its edges and corners
+ *   resize it, and a drag to an edge or corner snaps it, with a ghost of
+ *   the zone. How much a pointer may do follows the page's width
+ *   (`dragPolicy`): free on desktops, halves only on wide tablets, nothing
+ *   below.
+ * - Every change moves by transform (`motion.ts`): a new window flies out
+ *   of the launcher entry it was opened from, minimize flies into it,
+ *   maximize, snap and arrange FLIP, close drops away, the overview scales
+ *   every window into a grid, and "show desktop" slides them off the desk.
+ * - A put-away window (minimized, or during "show desktop") stays mounted,
+ *   hidden and inert, under `PaneHiddenContext`, so its views hold their
+ *   live updates as parked panes do.
+ * - Undo and redo step through arrangements (`float-store.ts` history);
+ *   which windows exist is Macro's and is not undone.
  * - The frame is see-through with the page's colour scheme
  *   (`frame-surface.ts`), and the page drives the windows over
  *   `VARIANT_WINDOW` / `VARIANT_WINDOWS` (`float-bridge.ts`).
  */
+import { t } from '@app/lib/i18n';
 import {
   formatPanePath,
   type PaneId,
@@ -32,6 +44,7 @@ import { paneOf, splitOf } from '@components/app/split-layout/split-ids';
 import type { TiledSplitsProps } from '@components/app/split-layout/TiledSplits';
 import { PaneHiddenContext } from '@core/context/pane-visibility';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { Telemetry } from '@macro-inc/observability';
 import { createElementSize } from '@solid-primitives/resize-observer';
 import {
   type Accessor,
@@ -42,12 +55,17 @@ import {
   type JSX,
   on,
   onCleanup,
+  Show,
   untrack,
   useContext,
 } from 'solid-js';
 import { demoDriveSearch } from '../../../drive-types';
 import { VARIANT_FRAME_PARAM } from '../../frame-env';
-import { VARIANT_LOCATION, type VariantWindowInfo } from '../../frame-messages';
+import {
+  VARIANT_LOCATION,
+  type VariantRect,
+  type VariantWindowInfo,
+} from '../../frame-messages';
 import {
   createWindowsReporter,
   type FloatActions,
@@ -56,25 +74,64 @@ import {
   navItemOf,
   postToPage,
 } from './float-bridge';
-import { FloatChrome } from './float-chrome';
+import { FloatChrome, FloatResizeHandles } from './float-chrome';
 import {
   arrange,
   depthOf,
   EMPTY_FLOAT,
+  EMPTY_HISTORY,
+  type FloatHistory,
   type FloatState,
   frontPane,
+  isParked,
   maximize,
   minimize,
+  overviewBoxes,
   raise,
   reconcile,
+  record,
+  redo,
   restore,
+  setDesktop,
   setOverview,
+  setRect,
   show,
   snap,
   toggleMaximize,
+  undo,
 } from './float-store';
 import { installFrameSurface } from './frame-surface';
-import { type Rect, type Size, toFraction } from './geometry';
+import {
+  awayOffset,
+  dragPolicy,
+  dragZoneAt,
+  moveRect,
+  type Point,
+  type Rect,
+  type ResizeEdge,
+  resizeRect,
+  type Size,
+  type SnapZone,
+  sameRect,
+  snapRect,
+  toFraction,
+  unsnapRect,
+} from './geometry';
+import {
+  closeOut,
+  DURATION,
+  EASING,
+  fade,
+  flip,
+  flipTransform,
+  flyFrom,
+  flyTo,
+  type Motion,
+  moveBetween,
+  popIn,
+  slideTransform,
+} from './motion';
+import { trackPointer } from './pointer';
 import './float.css';
 
 /**
@@ -82,6 +139,15 @@ import './float.css';
  * Shift-clicks and `open` ops make windows instead of replacing a pane.
  */
 const UNBOUNDED_AREA = 1_000_000;
+
+/** A launcher box the page sent stays meant for the next new window this long. */
+const OPEN_FROM_TTL_MS = 3000;
+
+/** A closing window that is still there after this was kept by Macro. */
+const CLOSE_KEPT_MS = 700;
+
+/** The size of the default launcher box a window flies into. */
+const LAUNCHER_FALLBACK = 48;
 
 const sameSize = (a: Size, b: Size) =>
   a.width === b.width && a.height === b.height;
@@ -94,10 +160,31 @@ const rectStyle = (rect: Rect, z: number): JSX.CSSProperties => ({
   'z-index': String(z + 1),
 });
 
+/** Writes a box straight to a window while a resize follows the pointer. */
+function applyRect(element: HTMLElement, rect: Rect) {
+  element.style.left = `${rect.left}px`;
+  element.style.top = `${rect.top}px`;
+  element.style.width = `${rect.width}px`;
+  element.style.height = `${rect.height}px`;
+}
+
 /** The kit whose frame this is (`?demo-variant-frame=<kit>`). */
 function frameKit(): string {
   return new URLSearchParams(location.search).get(VARIANT_FRAME_PARAM) ?? '';
 }
+
+/** The width of the page around the frame: it decides what a pointer may do. */
+function pageWidth(): number {
+  try {
+    return window.parent.innerWidth || window.innerWidth;
+  } catch {
+    return window.innerWidth;
+  }
+}
+
+/** A window that is shown on the desk (not put away). */
+const shownIn = (state: FloatState, pane: string) =>
+  Boolean(state.wins[pane]) && !isParked(state, pane);
 
 export type FloatingSplitsProps = TiledSplitsProps & {
   /**
@@ -112,6 +199,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
   const live = () => props.live?.() ?? true;
   const manager = useContext(SplitLayoutContext)?.manager;
   const router = useSplitRouter();
+  const kit = frameKit();
   const [root, setRoot] = createSignal<HTMLDivElement>();
   const size = createElementSize(root);
   const desk = createMemo<Size>(
@@ -120,6 +208,22 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
     { equals: sameSize }
   );
   const [float, setFloat] = createSignal<FloatState>(EMPTY_FLOAT);
+  const [ghost, setGhost] = createSignal<Rect>();
+  const [dragging, setDragging] = createSignal(false);
+  let history: FloatHistory = EMPTY_HISTORY;
+
+  /** Each pane's window element, for motion. */
+  const elements = new Map<string, HTMLElement>();
+  /** Leaving motions still running (minimize, close, away), by pane. */
+  const leaving = new Map<string, Motion>();
+  /** The launcher box each window was last opened from or sent to. */
+  const launchers = new Map<string, Rect>();
+  /** Windows whose next change moves itself (a drop, a cancelled drag). */
+  const still = new Set<string>();
+  /** Windows closing, so a second close waits for the first. */
+  const closing = new Set<string>();
+  /** The launcher box of an open that has not made its window yet. */
+  let openFrom: { rect: Rect; at: number } | undefined;
 
   createEffect(() =>
     props.onArea({
@@ -156,6 +260,52 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
     })
   );
 
+  /** The desk's top-left corner in the frame's viewport. */
+  const deskOrigin = (): Point => {
+    const box = root()?.getBoundingClientRect();
+    return { x: box?.left ?? 0, y: box?.top ?? 0 };
+  };
+  const deskPoint = (event: PointerEvent): Point => {
+    const origin = deskOrigin();
+    return { x: event.clientX - origin.x, y: event.clientY - origin.y };
+  };
+  /** A box the page sent in the frame's pixels, on the desk. */
+  const onDesk = (rect: VariantRect): Rect => {
+    const origin = deskOrigin();
+    return { ...rect, left: rect.left - origin.x, top: rect.top - origin.y };
+  };
+  /** Where a window flies when the page never told its launcher entry. */
+  const launcherOf = (pane: string): Rect =>
+    launchers.get(pane) ?? {
+      left: -LAUNCHER_FALLBACK,
+      top: untrack(desk).height / 2 - LAUNCHER_FALLBACK / 2,
+      width: LAUNCHER_FALLBACK,
+      height: LAUNCHER_FALLBACK,
+    };
+
+  const arrangeSpan = (op: string) => {
+    const span = Telemetry.span(`${kit || 'kit'}.window_arrange`);
+    span.setAttr('arrange.op', op);
+    span.setAttr('window.count', untrack(float).order.length);
+    span.end();
+  };
+
+  /**
+   * Changes the arrangement. `undoable` changes go on the undo stack; `op`
+   * names the change on a `window_arrange` span.
+   */
+  const update = (
+    change: (state: FloatState, area: Size) => FloatState,
+    options: { undoable?: boolean; op?: string } = {}
+  ) => {
+    const before = untrack(float);
+    const after = change(before, untrack(desk));
+    if (after === before) return;
+    setFloat(after);
+    if (options.undoable) history = record(history, before, after);
+    if (options.op) arrangeSpan(options.op);
+  };
+
   const activate = (pane: string) => {
     setFloat((state) => raise(state, pane));
     manager?.activateSplit(splitOf(pane as PaneId));
@@ -165,21 +315,355 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
     const front = frontPane(state);
     if (front) manager?.activateSplit(splitOf(front as PaneId));
   };
-  const update = (change: (state: FloatState, area: Size) => FloatState) =>
-    setFloat((state) => change(state, untrack(desk)));
+
+  const stopLeaving = (pane: string) => {
+    leaving.get(pane)?.cancel();
+    leaving.delete(pane);
+    elements.get(pane)?.removeAttribute('data-leaving');
+  };
+  /** Keeps a put-away window drawn while `motion` takes it off the desk. */
+  const leave = (pane: string, element: HTMLElement, motion: Motion) => {
+    stopLeaving(pane);
+    element.setAttribute('data-leaving', '');
+    leaving.set(pane, motion);
+    fireAndForget(settleLeave(pane, element, motion), 'kit.float.motion');
+  };
+  async function settleLeave(
+    pane: string,
+    element: HTMLElement,
+    motion: Motion
+  ) {
+    await motion.finished;
+    if (leaving.get(pane) !== motion) return;
+    leaving.delete(pane);
+    element.removeAttribute('data-leaving');
+    motion.cancel();
+  }
+
+  let settled = false;
+  let lastDesk: Size = { width: 0, height: 0 };
+
+  /** The overview's resting transform of a window, or 'none'. */
+  const overviewTransform = (
+    state: FloatState,
+    boxes: Record<string, Rect>,
+    pane: string
+  ) => {
+    const win = state.wins[pane];
+    const box = boxes[pane];
+    return state.overview && win && box ? flipTransform(box, win.rect) : 'none';
+  };
+
+  const animateOverview = (prev: FloatState, next: FloatState, area: Size) => {
+    const before = prev.overview ? overviewBoxes(prev, area) : {};
+    const after = next.overview ? overviewBoxes(next, area) : {};
+    for (const pane of next.order) {
+      const element = elements.get(pane);
+      if (!element) continue;
+      stopLeaving(pane);
+      const from = overviewTransform(prev, before, pane);
+      const to = overviewTransform(next, after, pane);
+      const wasShown = prev.overview || shownIn(prev, pane);
+      const nowShown = next.overview || shownIn(next, pane);
+      if (wasShown && !nowShown)
+        leave(
+          pane,
+          element,
+          moveBetween(element, from, from, {
+            opacity: [1, 0],
+            duration: DURATION.drop,
+            hold: true,
+          })
+        );
+      else
+        moveBetween(element, from, to, {
+          opacity: wasShown ? [1, 1] : [0, 1],
+          duration: DURATION.overview,
+        });
+    }
+  };
+
+  /** Moves every window from how `prev` drew it to how `next` does. */
+  const animate = (prev: FloatState, next: FloatState) => {
+    const area = untrack(desk);
+    const resized = !sameSize(area, lastDesk);
+    lastDesk = area;
+    const first = !settled;
+    if (next.order.length > 0) settled = true;
+    if (!live()) {
+      still.clear();
+      return;
+    }
+    if (prev.overview !== next.overview) {
+      animateOverview(prev, next, area);
+      still.clear();
+      return;
+    }
+    for (const pane of next.order) {
+      const element = elements.get(pane);
+      const after = next.wins[pane];
+      if (!element || !after) continue;
+      if (still.has(pane)) continue;
+      const before = prev.wins[pane];
+      if (!before) {
+        if (first) continue;
+        const from = openFrom;
+        openFrom = undefined;
+        if (from && performance.now() - from.at < OPEN_FROM_TTL_MS) {
+          launchers.set(pane, from.rect);
+          flyFrom(element, from.rect, after.rect);
+        } else popIn(element);
+        continue;
+      }
+      const wasShown = shownIn(prev, pane);
+      const nowShown = shownIn(next, pane);
+      if (wasShown && !nowShown) {
+        if (next.desktop && !prev.desktop) {
+          const offset = slideTransform(awayOffset(before.rect, area));
+          leave(
+            pane,
+            element,
+            moveBetween(element, 'none', offset, {
+              opacity: [1, 0],
+              duration: DURATION.awayOut,
+              easing: EASING.in,
+              hold: true,
+            })
+          );
+        } else
+          leave(pane, element, flyTo(element, before.rect, launcherOf(pane)));
+        continue;
+      }
+      if (!wasShown && nowShown) {
+        stopLeaving(pane);
+        if (prev.desktop && !next.desktop && before.state !== 'min') {
+          const offset = slideTransform(awayOffset(after.rect, area));
+          moveBetween(element, offset, 'none', {
+            opacity: [0, 1],
+            duration: DURATION.awayBack,
+            easing: EASING.out,
+          });
+        } else
+          flyFrom(element, launcherOf(pane), after.rect, {
+            duration: DURATION.restore,
+          });
+        continue;
+      }
+      if (nowShown && !resized && !sameRect(before.rect, after.rect))
+        flip(element, before.rect, after.rect);
+    }
+    still.clear();
+  };
+
+  // The arrangement drawn last: each change animates from it.
+  let drawn = untrack(float);
+  createEffect(
+    on(float, (next) => {
+      const prev = drawn;
+      drawn = next;
+      if (prev !== next) animate(prev, next);
+    })
+  );
+
+  /** Changes that move one window themselves, then FLIP it from `from`. */
+  const moveStill = (
+    pane: string,
+    change: (state: FloatState, area: Size) => FloatState,
+    options: { undoable?: boolean; op?: string; before?: FloatState } = {}
+  ) => {
+    const before = options.before ?? untrack(float);
+    const after = change(untrack(float), untrack(desk));
+    // The motion effect runs inside `setFloat` and skips this window.
+    still.add(pane);
+    setFloat(after);
+    still.delete(pane);
+    if (options.undoable) history = record(history, before, after);
+    if (options.op) arrangeSpan(options.op);
+  };
+
+  const startMove = (pane: string, event: PointerEvent) => {
+    if (event.button !== 0 || untrack(float).overview) return;
+    const policy = dragPolicy(pageWidth());
+    const element = elements.get(pane);
+    const target = event.currentTarget as Element | null;
+    if (policy === 'none' || !element || !target) return;
+    const area = untrack(desk);
+    const before = untrack(float);
+    let start = before.wins[pane]?.rect;
+    if (!start) return;
+    let candidate = start;
+    let zone: SnapZone | undefined;
+    trackPointer(event, target, {
+      start: (moved) => {
+        activate(pane);
+        const win = untrack(float).wins[pane];
+        // A maximized or snapped window comes out at its free size, under
+        // the pointer, when the policy lets it move freely.
+        if (
+          policy === 'free' &&
+          win &&
+          (win.state === 'max' || win.snap !== 'none')
+        ) {
+          const free = unsnapRect(
+            win.restore ?? win.rect,
+            win.rect,
+            deskPoint(moved),
+            area
+          );
+          moveStill(pane, (state, size) => setRect(state, pane, free, size));
+          start = free;
+          candidate = free;
+        }
+        setDragging(true);
+      },
+      move: (delta, moved) => {
+        if (!start) return;
+        candidate = moveRect(start, delta, area);
+        element.style.transform = `translate(${candidate.left - start.left}px, ${candidate.top - start.top}px)`;
+        zone = dragZoneAt(policy, deskPoint(moved), area);
+        setGhost(zone ? snapRect(zone, area) : undefined);
+      },
+      end: () => {
+        setDragging(false);
+        setGhost(undefined);
+        element.style.transform = '';
+        if (zone) {
+          const dropped = zone;
+          moveStill(pane, (state, size) => snap(state, pane, dropped, size), {
+            undoable: true,
+            op: 'snap',
+            before,
+          });
+          const placed = untrack(float).wins[pane]?.rect;
+          if (placed)
+            flip(element, candidate, placed, { duration: DURATION.drop });
+          return;
+        }
+        if (policy === 'free') {
+          moveStill(
+            pane,
+            (state, size) => setRect(state, pane, candidate, size),
+            { undoable: true, before }
+          );
+          return;
+        }
+        // Halves only: a drop outside a zone puts the window back.
+        const home = untrack(float).wins[pane]?.rect;
+        if (home) flip(element, candidate, home, { duration: DURATION.drop });
+      },
+      cancel: () => {
+        setDragging(false);
+        setGhost(undefined);
+        element.style.transform = '';
+        moveStill(pane, () => before);
+        const home = before.wins[pane]?.rect;
+        if (home) flip(element, candidate, home, { duration: DURATION.drop });
+      },
+    });
+  };
+
+  const startResize = (pane: string, edge: ResizeEdge, event: PointerEvent) => {
+    if (event.button !== 0 || dragPolicy(pageWidth()) !== 'free') return;
+    const element = elements.get(pane);
+    const target = event.currentTarget as Element | null;
+    const before = untrack(float);
+    const start = before.wins[pane]?.rect;
+    if (!element || !target || !start || before.overview) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const area = untrack(desk);
+    let rect = start;
+    trackPointer(
+      event,
+      target,
+      {
+        start: () => {
+          activate(pane);
+          setDragging(true);
+        },
+        move: (delta, moved) => {
+          rect = resizeRect(start, edge, delta, area, {
+            keepAspect: moved.shiftKey,
+            fromCenter: moved.altKey,
+          });
+          applyRect(element, rect);
+        },
+        end: () => {
+          setDragging(false);
+          moveStill(pane, (state, size) => setRect(state, pane, rect, size), {
+            undoable: true,
+            before,
+          });
+        },
+        cancel: () => {
+          setDragging(false);
+          applyRect(element, start);
+        },
+      },
+      { threshold: 0 }
+    );
+  };
+
+  /** Remembers the launcher entry a window belongs to, when the page sent it. */
+  const noteLauncher = (pane: string, from: VariantRect | undefined) => {
+    if (from) launchers.set(pane, onDesk(from));
+  };
+  const noteOpenFrom = (from: VariantRect | undefined) => {
+    openFrom = from ? { rect: onDesk(from), at: performance.now() } : undefined;
+  };
+
+  const closeWindow = (pane: string) => {
+    if (!canClose() || closing.has(pane)) return;
+    const element = elements.get(pane);
+    const handle = manager?.getSplit(splitOf(pane as PaneId));
+    if (!handle) return;
+    if (!element) {
+      handle.close();
+      return;
+    }
+    closing.add(pane);
+    element.inert = true;
+    fireAndForget(
+      closeAfterMotion(pane, element, closeOut(element)),
+      'kit.float.close'
+    );
+  };
+  async function closeAfterMotion(
+    pane: string,
+    element: HTMLElement,
+    motion: Motion
+  ) {
+    await motion.finished;
+    manager?.getSplit(splitOf(pane as PaneId))?.close();
+    // Macro may keep the pane (a leave guard asks first): show it again.
+    await new Promise((resolve) => setTimeout(resolve, CLOSE_KEPT_MS));
+    closing.delete(pane);
+    if (
+      !untrack(() => props.panes())
+        .map(String)
+        .includes(pane)
+    )
+      return;
+    motion.cancel();
+    element.inert = untrack(() => isParked(float(), pane) || float().overview);
+  }
 
   const actions: FloatActions = {
-    open: (viewId, newWindow) => {
+    open: (viewId, newWindow, from) => {
       const own = untrack(snapshot).windows.find(
         (win) => win.viewId === viewId
       );
       if (own && !newWindow) {
-        update((state, area) => show(state, own.pane, area));
+        noteLauncher(own.pane, from);
+        update((state, area) =>
+          show(setOverview(state, false), own.pane, area)
+        );
         activate(own.pane);
         return;
       }
       const item = navItemOf(viewId);
       if (!item || !manager) return;
+      noteOpenFrom(from);
       manager.openWithSplit(sidebarContent(item.id, item.params), {
         preferNewSplit: true,
         replaceWhenFull: false,
@@ -189,44 +673,89 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
         referredFrom: 'sidebar',
       });
     },
-    route: (path, newWindow) => {
+    route: (path, newWindow, from) => {
       const pane = activePane();
       const target =
         newWindow || !pane
           ? { newPane: true as const, source: pane as PaneId | undefined }
           : { pane: pane as PaneId };
+      if ('newPane' in target) noteOpenFrom(from);
       fireAndForget(router.open(path, target), 'kit.float.route');
     },
-    focus: (pane) => {
-      update((state, area) => show(state, pane, area));
+    focus: (pane, from) => {
+      noteLauncher(pane, from);
+      update((state, area) => show(setOverview(state, false), pane, area));
       activate(pane);
     },
-    minimize: (pane) => {
+    minimize: (pane, from) => {
+      noteLauncher(pane, from);
       const wasActive = activePane() === pane;
-      update((state) => minimize(state, pane));
+      update((state) => minimize(state, pane), { undoable: true });
       if (wasActive) activateFront(untrack(float));
     },
-    restore: (pane) => {
-      update((state, area) => restore(state, pane, area));
+    restore: (pane, from) => {
+      noteLauncher(pane, from);
+      update((state, area) => restore(state, pane, area), { undoable: true });
       activate(pane);
     },
     maximize: (pane) => {
-      update((state, area) => maximize(state, pane, area));
+      update((state, area) => maximize(state, pane, area), {
+        undoable: true,
+        op: 'maximize',
+      });
       activate(pane);
     },
-    close: (pane) => {
-      if (!canClose()) return;
-      manager?.getSplit(splitOf(pane as PaneId))?.close();
-    },
+    close: closeWindow,
     snap: (pane, zone) => {
-      update((state, area) => snap(state, pane, zone, area));
+      update((state, area) => snap(state, pane, zone, area), {
+        undoable: true,
+        op: 'snap',
+      });
       activate(pane);
     },
-    overview: (on) => update((state) => setOverview(state, on)),
-    arrange: (mode) => update((state, area) => arrange(state, mode, area)),
+    overview: (on) =>
+      update((state) => setOverview(state, on), {
+        op: on ? 'overview' : undefined,
+      }),
+    desktop: (on) =>
+      update((state) => setDesktop(state, on), {
+        op: on ? 'desktop' : undefined,
+      }),
+    arrange: (mode) =>
+      update((state, area) => arrange(state, mode, area), {
+        undoable: true,
+        op: `arrange.${mode}`,
+      }),
+    undo: () => {
+      const step = undo(history, untrack(float), untrack(desk));
+      if (!step) return;
+      history = step.history;
+      setFloat(step.state);
+      arrangeSpan('undo');
+    },
+    redo: () => {
+      const step = redo(history, untrack(float), untrack(desk));
+      if (!step) return;
+      history = step.history;
+      setFloat(step.state);
+      arrangeSpan('redo');
+    },
   };
 
   const canClose = () => (manager?.getVisibleSplitCount() ?? 0) > 1;
+
+  // The overview leaves on Escape here too: the page hears it as well
+  // (`frame-nav.tsx`) and turns it off again, which changes nothing.
+  createEffect(() => {
+    if (!live() || !float().overview) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      actions.overview(false);
+    };
+    window.addEventListener('keydown', onKey);
+    onCleanup(() => window.removeEventListener('keydown', onKey));
+  });
 
   // The module each pane shows, or last showed: a thread opened in Mail's
   // window keeps it Mail's window.
@@ -258,7 +787,9 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
     }
     for (const pane of modules.keys())
       if (!state.wins[pane]) modules.delete(pane);
-    return { windows, overview: state.overview };
+    return state.desktop
+      ? { windows, overview: state.overview, desktop: true }
+      : { windows, overview: state.overview };
   });
 
   const reporter = createWindowsReporter(postToPage);
@@ -289,19 +820,42 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
     if (!live()) return;
     onCleanup(listenForWindowOps(actions));
   });
+  onCleanup(() => {
+    for (const motion of leaving.values()) motion.cancel();
+    leaving.clear();
+  });
+
+  const boxes = createMemo(() =>
+    float().overview ? overviewBoxes(float(), desk()) : undefined
+  );
+  const titleOf = (pane: string) =>
+    manager?.getSplit(splitOf(pane as PaneId))?.displayName() ?? '';
 
   return (
-    <div ref={setRoot} class="kit-float-desk" data-kit-float-desk="">
+    <div
+      ref={setRoot}
+      class="kit-float-desk"
+      data-kit-float-desk=""
+      data-dragging={dragging() ? '' : undefined}
+      data-overview={float().overview ? '' : undefined}
+      data-desktop={float().desktop ? '' : undefined}
+    >
+      <Show when={float().overview}>
+        <div class="kit-float-overview-dim" aria-hidden="true" />
+      </Show>
       <For each={props.panes()}>
         {(pane, index) => {
           const id = String(pane);
           const win = () => float().wins[id];
-          const hidden = () => win()?.state === 'min';
+          const parked = () => isParked(float(), id);
           const active = () => activePane() === id;
           const style = (): JSX.CSSProperties => {
             const current = win();
             if (!current) return { display: 'none' };
-            return rectStyle(current.rect, depthOf(float(), id));
+            const base = rectStyle(current.rect, depthOf(float(), id));
+            const box = boxes()?.[id];
+            if (!box) return base;
+            return { ...base, transform: flipTransform(box, current.rect) };
           };
           return (
             <div
@@ -312,38 +866,102 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
               data-state={win()?.state ?? 'normal'}
               data-snap={win()?.snap ?? 'none'}
               data-active={active() ? '' : undefined}
-              inert={hidden()}
-              aria-hidden={hidden() ? 'true' : undefined}
+              data-parked={parked() ? '' : undefined}
+              inert={parked() || float().overview}
+              aria-hidden={parked() ? 'true' : undefined}
               ref={(element) => {
+                elements.set(id, element);
                 // Capture: a view that stops the press still raises its window.
                 const onPress = () => activate(id);
                 element.addEventListener('pointerdown', onPress, true);
-                onCleanup(() =>
-                  element.removeEventListener('pointerdown', onPress, true)
-                );
+                onCleanup(() => {
+                  element.removeEventListener('pointerdown', onPress, true);
+                  if (elements.get(id) === element) elements.delete(id);
+                  stopLeaving(id);
+                  launchers.delete(id);
+                });
               }}
             >
               <FloatChrome
-                title={manager?.getSplit(splitOf(pane))?.displayName() ?? ''}
+                title={titleOf(id)}
                 state={win()?.state ?? 'normal'}
                 active={active()}
                 canClose={canClose()}
                 onMinimize={() => actions.minimize(id)}
                 onToggleMaximize={() => {
-                  update((state, area) => toggleMaximize(state, id, area));
+                  const maximized = win()?.state === 'max';
+                  update((state, area) => toggleMaximize(state, id, area), {
+                    undoable: true,
+                    op: maximized ? undefined : 'maximize',
+                  });
                   activate(id);
                 }}
                 onClose={() => actions.close(id)}
+                onTitlePointerDown={(event) => startMove(id, event)}
               />
               <div class="kit-float-body">
-                <PaneHiddenContext.Provider value={hidden}>
+                <PaneHiddenContext.Provider value={parked}>
                   {props.children(pane, index)}
                 </PaneHiddenContext.Provider>
               </div>
+              <Show when={win()?.state === 'normal'}>
+                <FloatResizeHandles
+                  onPointerDown={(edge, event) => startResize(id, edge, event)}
+                />
+              </Show>
             </div>
           );
         }}
       </For>
+      <Show when={ghost()}>
+        {(rect) => (
+          <div
+            class="kit-float-ghost"
+            data-kit-float-ghost=""
+            aria-hidden="true"
+            style={rectStyle(rect(), 9000)}
+            ref={(element) => fade(element, 0, 1, { duration: DURATION.ghost })}
+          />
+        )}
+      </Show>
+      <Show when={boxes()}>
+        {(overview) => (
+          <div
+            class="kit-float-overview"
+            role="group"
+            aria-label={t('demoVariants.kitWindowOverview')}
+            onClick={(event) => {
+              if (event.target === event.currentTarget) actions.overview(false);
+            }}
+          >
+            <For each={float().order}>
+              {(pane) => {
+                const box = () => overview()[pane];
+                return (
+                  <Show when={box()}>
+                    {(at) => (
+                      <button
+                        type="button"
+                        class="kit-float-pick"
+                        data-kit-float-pick={pane}
+                        style={{
+                          left: `${at().left}px`,
+                          top: `${at().top}px`,
+                          width: `${at().width}px`,
+                          height: `${at().height}px`,
+                        }}
+                        onClick={() => actions.focus(pane)}
+                      >
+                        <span class="kit-float-caption">{titleOf(pane)}</span>
+                      </button>
+                    )}
+                  </Show>
+                );
+              }}
+            </For>
+          </div>
+        )}
+      </Show>
     </div>
   );
 }

@@ -9,14 +9,21 @@ import { SplitLayoutContext } from '@components/app/split-layout/context';
 import { usePaneHidden } from '@core/context/pane-visibility';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { createSignal, type JSX } from 'solid-js';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   VARIANT_LOCATION,
   VARIANT_WINDOW,
   VARIANT_WINDOWS,
 } from '../../frame-messages';
 import FloatingSplits from './floating-splits';
-import { cascade, firstRect, maximizedRect, snapRect } from './geometry';
+import {
+  cascade,
+  firstRect,
+  maximizedRect,
+  moveRect,
+  snapRect,
+} from './geometry';
+import { flyTransform, setReducedMotion } from './motion';
 
 const DESK = { width: 1600, height: 900 };
 
@@ -35,10 +42,93 @@ vi.mock('@ui', () => ({
   ),
 }));
 
+const spans: { name: string; attrs: Record<string, unknown> }[] = [];
+
+vi.mock('@macro-inc/observability', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@macro-inc/observability')>()),
+  Telemetry: {
+    span: (name: string) => {
+      const span = { name, attrs: {} as Record<string, unknown> };
+      spans.push(span);
+      return {
+        setAttr: (key: string, value: unknown) => {
+          span.attrs[key] = value;
+        },
+        end: () => {},
+      };
+    },
+    error: vi.fn(),
+  },
+}));
+
+type FakeAnimation = {
+  keyframes: Keyframe[];
+  options: KeyframeAnimationOptions;
+  finish: () => void;
+  cancel: () => void;
+  onfinish: null | (() => void);
+  oncancel: null | (() => void);
+};
+
+/** Every animation started on an element, by the element. */
+const animations = new Map<Element, FakeAnimation[]>();
+
+beforeEach(() => {
+  setReducedMotion(false);
+  spans.length = 0;
+  animations.clear();
+  HTMLElement.prototype.animate = function (keyframes, options) {
+    const animation: FakeAnimation = {
+      keyframes: keyframes as Keyframe[],
+      options: options as KeyframeAnimationOptions,
+      onfinish: null,
+      oncancel: null,
+      finish: () => animation.onfinish?.(),
+      cancel: () => animation.oncancel?.(),
+    };
+    const list = animations.get(this) ?? [];
+    list.push(animation);
+    animations.set(this, list);
+    return animation as unknown as Animation;
+  };
+  setPageWidth(1600);
+});
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  setReducedMotion(undefined);
+  Reflect.deleteProperty(HTMLElement.prototype, 'animate');
 });
+
+function setPageWidth(width: number) {
+  Object.defineProperty(window, 'innerWidth', {
+    value: width,
+    configurable: true,
+  });
+}
+
+function pointer(type: string, x: number, y: number) {
+  const event = new MouseEvent(type, {
+    clientX: x,
+    clientY: y,
+    bubbles: true,
+    button: 0,
+  });
+  Object.defineProperty(event, 'pointerId', { value: 1 });
+  return event;
+}
+
+/** Drags from `from` through `to` on the title bar of `element`. */
+async function drag(
+  handle: Element,
+  from: { x: number; y: number },
+  to: { x: number; y: number }
+) {
+  handle.dispatchEvent(pointer('pointerdown', from.x, from.y));
+  window.dispatchEvent(pointer('pointermove', to.x, to.y));
+  await nextFrame();
+}
 
 function setup(
   initial: string[] = ['p1', 'p2', 'p3'],
@@ -171,7 +261,7 @@ describe('FloatingSplits', () => {
     expect(manager.activateSplit).toHaveBeenLastCalledWith('p2');
   });
 
-  it('maximizes on a double-click of the title bar and closes through Macro', () => {
+  it('maximizes on a double-click of the title bar and closes through Macro', async () => {
     const { windowOf, closed } = setup();
     fireEvent.dblClick(windowOf('p2').querySelector('[data-kit-float-title]')!);
     expect(boxOf(windowOf('p2'))).toEqual(maximizedRect(DESK));
@@ -179,7 +269,12 @@ describe('FloatingSplits', () => {
     fireEvent.click(
       windowOf('p2').querySelector('[aria-label="Close window"]')!
     );
-    expect(closed).toEqual(['p2']);
+    // The window drops away first, then Macro closes its pane.
+    const out = animations.get(windowOf('p2'))?.at(-1);
+    expect(out?.options.fill).toBe('forwards');
+    expect(closed).toEqual([]);
+    out?.finish();
+    await vi.waitFor(() => expect(closed).toEqual(['p2']));
   });
 
   it('places a pane Macro adds in front and forgets one it closes', () => {
@@ -285,5 +380,218 @@ describe('FloatingSplits', () => {
       )
     ).toBe(true);
     expect(mounts).toEqual(['p1', 'p2']);
+  });
+
+  it('drags a window by its title bar and keeps it where it is dropped', async () => {
+    const { windowOf, manager } = setup();
+    const title = windowOf('p1').querySelector('[data-kit-float-title]')!;
+    const start = boxOf(windowOf('p1'));
+    const content = windowOf('p1').querySelector('[data-testid="content-p1"]');
+    await drag(title, { x: 500, y: 100 }, { x: 560, y: 140 });
+    expect(windowOf('p1').style.transform).toBe('translate(60px, 40px)');
+    expect(
+      windowOf('p1')
+        .closest('[data-kit-float-desk]')
+        ?.hasAttribute('data-dragging')
+    ).toBe(true);
+    window.dispatchEvent(pointer('pointerup', 560, 140));
+    expect(windowOf('p1').style.transform).toBe('');
+    expect(boxOf(windowOf('p1'))).toEqual(
+      moveRect(start, { x: 60, y: 40 }, DESK)
+    );
+    expect(manager.activateSplit).toHaveBeenCalledWith('p1');
+    expect(windowOf('p1').querySelector('[data-testid="content-p1"]')).toBe(
+      content
+    );
+  });
+
+  it('shows the snap zone while dragging and snaps on the drop, with undo', async () => {
+    const { windowOf, result } = setup();
+    const title = windowOf('p2').querySelector('[data-kit-float-title]')!;
+    const start = boxOf(windowOf('p2'));
+    await drag(title, { x: 500, y: 100 }, { x: 4, y: 400 });
+    const ghost = result.container.querySelector<HTMLElement>(
+      '[data-kit-float-ghost]'
+    );
+    expect(ghost && boxOf(ghost)).toEqual(snapRect('left', DESK));
+    window.dispatchEvent(pointer('pointerup', 4, 400));
+    expect(result.container.querySelector('[data-kit-float-ghost]')).toBeNull();
+    expect(windowOf('p2').dataset.snap).toBe('left');
+    expect(boxOf(windowOf('p2'))).toEqual(snapRect('left', DESK));
+    const flips = animations.get(windowOf('p2')) ?? [];
+    expect(flips.at(-1)?.keyframes[1]?.transform).toBe('none');
+    expect(spans.at(-1)).toMatchObject({
+      name: 'kit.window_arrange',
+      attrs: { 'arrange.op': 'snap', 'window.count': 3 },
+    });
+    fromPage({ type: VARIANT_WINDOW, op: 'undo' });
+    expect(windowOf('p2').dataset.snap).toBe('none');
+    expect(boxOf(windowOf('p2'))).toEqual(start);
+    fromPage({ type: VARIANT_WINDOW, op: 'redo' });
+    expect(windowOf('p2').dataset.snap).toBe('left');
+  });
+
+  it('puts a dragged window back on Escape', async () => {
+    const { windowOf } = setup();
+    const title = windowOf('p1').querySelector('[data-kit-float-title]')!;
+    const start = boxOf(windowOf('p1'));
+    await drag(title, { x: 500, y: 100 }, { x: 700, y: 300 });
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    );
+    expect(windowOf('p1').style.transform).toBe('');
+    expect(boxOf(windowOf('p1'))).toEqual(start);
+    window.dispatchEvent(pointer('pointerup', 700, 300));
+    expect(boxOf(windowOf('p1'))).toEqual(start);
+  });
+
+  it('pulls a maximized window out at its free size', async () => {
+    const { windowOf } = setup();
+    const free = boxOf(windowOf('p1'));
+    fromPage({ type: VARIANT_WINDOW, op: 'maximize', pane: 'p1' });
+    const title = windowOf('p1').querySelector('[data-kit-float-title]')!;
+    await drag(title, { x: 800, y: 20 }, { x: 820, y: 200 });
+    expect(windowOf('p1').dataset.state).toBe('normal');
+    expect(boxOf(windowOf('p1')).width).toBe(free.width);
+    window.dispatchEvent(pointer('pointerup', 820, 200));
+    expect(windowOf('p1').dataset.state).toBe('normal');
+  });
+
+  it('only snaps on a wide tablet and does not move on a narrow one', async () => {
+    setPageWidth(1100);
+    const { windowOf } = setup();
+    const title = windowOf('p1').querySelector('[data-kit-float-title]')!;
+    const start = boxOf(windowOf('p1'));
+    await drag(title, { x: 500, y: 100 }, { x: 700, y: 300 });
+    window.dispatchEvent(pointer('pointerup', 700, 300));
+    expect(boxOf(windowOf('p1'))).toEqual(start);
+    await drag(title, { x: 500, y: 100 }, { x: 1598, y: 2 });
+    window.dispatchEvent(pointer('pointerup', 1598, 2));
+    expect(windowOf('p1').dataset.snap).toBe('right');
+    setPageWidth(900);
+    const other = windowOf('p2').querySelector('[data-kit-float-title]')!;
+    const before = boxOf(windowOf('p2'));
+    await drag(other, { x: 500, y: 100 }, { x: 4, y: 400 });
+    window.dispatchEvent(pointer('pointerup', 4, 400));
+    expect(boxOf(windowOf('p2'))).toEqual(before);
+    expect(windowOf('p2').style.transform).toBe('');
+  });
+
+  it('resizes from an edge, and a maximized window has no resize zones', async () => {
+    const { windowOf } = setup();
+    const start = boxOf(windowOf('p1'));
+    const corner = windowOf('p1').querySelector(
+      '[data-kit-float-resize="se"]'
+    )!;
+    corner.dispatchEvent(pointer('pointerdown', 900, 800));
+    window.dispatchEvent(pointer('pointermove', 860, 780));
+    await nextFrame();
+    expect(Number.parseFloat(windowOf('p1').style.width)).toBe(
+      start.width - 40
+    );
+    window.dispatchEvent(pointer('pointerup', 860, 780));
+    expect(boxOf(windowOf('p1'))).toEqual({
+      ...start,
+      width: start.width - 40,
+      height: start.height - 20,
+    });
+    fromPage({ type: VARIANT_WINDOW, op: 'maximize', pane: 'p1' });
+    expect(windowOf('p1').querySelector('[data-kit-float-resize]')).toBeNull();
+  });
+
+  it('flies a new window out of the launcher entry the page sent', () => {
+    const { windowOf, setPanes, manager } = setup(['p1']);
+    const from = { left: 10, top: 300, width: 40, height: 40 };
+    fromPage({ type: VARIANT_WINDOW, op: 'open', viewId: 'tasks', from });
+    expect(manager.openWithSplit).toHaveBeenCalled();
+    setPanes(['p1', 'p4'] as PaneId[]);
+    const fly = animations.get(windowOf('p4'))?.[0];
+    expect(fly?.keyframes[0]?.transform).toBe(
+      flyTransform(from, boxOf(windowOf('p4')))
+    );
+    expect(fly?.keyframes[0]?.opacity).toBe(0);
+  });
+
+  it('keeps a minimized window drawn while it flies into the launcher', () => {
+    const { windowOf } = setup();
+    const from = { left: 10, top: 300, width: 40, height: 40 };
+    fromPage({ type: VARIANT_WINDOW, op: 'minimize', pane: 'p2', from });
+    const element = windowOf('p2');
+    expect(element.hasAttribute('data-parked')).toBe(true);
+    expect(element.hasAttribute('data-leaving')).toBe(true);
+    const fly = animations.get(element)?.at(-1);
+    expect(fly?.options.fill).toBe('forwards');
+    expect(fly?.keyframes.at(-1)?.transform).toBe(
+      flyTransform(from, boxOf(element))
+    );
+    fromPage({ type: VARIANT_WINDOW, op: 'restore', pane: 'p2' });
+    expect(element.hasAttribute('data-leaving')).toBe(false);
+    expect(element.hasAttribute('data-parked')).toBe(false);
+    // Restoring flies back out of the same entry.
+    expect(animations.get(element)?.at(-1)?.keyframes[0]?.transform).toBe(
+      flyTransform(from, boxOf(element))
+    );
+  });
+
+  it('scales every window into the overview and picks one', () => {
+    const { windowOf, result, manager } = setup();
+    fromPage({ type: VARIANT_WINDOW, op: 'minimize', pane: 'p1' });
+    fromPage({ type: VARIANT_WINDOW, op: 'overview', on: true });
+    const picks = result.container.querySelectorAll('[data-kit-float-pick]');
+    expect(picks).toHaveLength(3);
+    expect(windowOf('p1').hasAttribute('data-parked')).toBe(false);
+    for (const pane of ['p1', 'p2', 'p3']) {
+      expect(windowOf(pane).style.transform).toMatch(/scale/);
+      expect(windowOf(pane).inert || windowOf(pane).hasAttribute('inert')).toBe(
+        true
+      );
+    }
+    expect(spans.at(-1)?.attrs['arrange.op']).toBe('overview');
+    fireEvent.click(
+      result.container.querySelector('[data-kit-float-pick="p1"]')!
+    );
+    expect(result.container.querySelector('[data-kit-float-pick]')).toBeNull();
+    expect(windowOf('p1').dataset.state).toBe('normal');
+    expect(windowOf('p1').style.transform).toBe('');
+    expect(manager.activateSplit).toHaveBeenLastCalledWith('p1');
+  });
+
+  it('leaves the overview on Escape', () => {
+    const { result } = setup();
+    fromPage({ type: VARIANT_WINDOW, op: 'overview', on: true });
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(result.container.querySelector('[data-kit-float-pick]')).toBeNull();
+  });
+
+  it('puts every window away for "show desktop" and brings them back', async () => {
+    const post = vi.spyOn(window.parent, 'postMessage');
+    const { windowOf } = setup();
+    fromPage({ type: VARIANT_WINDOW, op: 'desktop', on: true });
+    for (const pane of ['p1', 'p2', 'p3']) {
+      expect(windowOf(pane).hasAttribute('data-parked')).toBe(true);
+      expect(
+        windowOf(pane)
+          .querySelector(`[data-testid="content-${pane}"]`)
+          ?.getAttribute('data-hidden')
+      ).toBe('true');
+    }
+    await nextFrame();
+    const report = post.mock.calls
+      .map(([message]) => message as { type?: string; desktop?: boolean })
+      .filter((message) => message.type === VARIANT_WINDOWS)
+      .at(-1);
+    expect(report?.desktop).toBe(true);
+    fromPage({ type: VARIANT_WINDOW, op: 'desktop', on: false });
+    expect(windowOf('p2').hasAttribute('data-parked')).toBe(false);
+  });
+
+  it('arranges the windows, and undo puts them back', () => {
+    const { windowOf } = setup();
+    const before = boxOf(windowOf('p1'));
+    fromPage({ type: VARIANT_WINDOW, op: 'arrange', mode: 'tile' });
+    expect(boxOf(windowOf('p1'))).not.toEqual(before);
+    expect(spans.at(-1)?.attrs['arrange.op']).toBe('arrange.tile');
+    fromPage({ type: VARIANT_WINDOW, op: 'undo' });
+    expect(boxOf(windowOf('p1'))).toEqual(before);
   });
 });

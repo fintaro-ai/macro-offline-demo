@@ -45,6 +45,9 @@ function fakeActions(): FloatActions {
     snap: vi.fn(),
     overview: vi.fn(),
     arrange: vi.fn(),
+    desktop: vi.fn(),
+    undo: vi.fn(),
+    redo: vi.fn(),
   };
 }
 
@@ -52,22 +55,33 @@ describe('answerWindowOp', () => {
   it('runs the matching action', () => {
     const actions = fakeActions();
     expect(answerWindowOp({ op: 'open', viewId: 'mail' }, actions)).toBe(true);
-    expect(actions.open).toHaveBeenCalledWith('mail', false);
+    expect(actions.open).toHaveBeenCalledWith('mail', false, undefined);
     answerWindowOp({ op: 'route', path: '/tasks', newWindow: true }, actions);
-    expect(actions.route).toHaveBeenCalledWith('/tasks', true);
+    expect(actions.route).toHaveBeenCalledWith('/tasks', true, undefined);
     answerWindowOp({ op: 'snap', pane: 'p2', zone: 'right' }, actions);
     expect(actions.snap).toHaveBeenCalledWith('p2', 'right');
-    answerWindowOp({ op: 'minimize', pane: 'p1' }, actions);
-    expect(actions.minimize).toHaveBeenCalledWith('p1');
+    const from = { left: 4, top: 80, width: 40, height: 40 };
+    answerWindowOp({ op: 'minimize', pane: 'p1', from }, actions);
+    expect(actions.minimize).toHaveBeenCalledWith('p1', from);
+    answerWindowOp({ op: 'open', viewId: 'tasks', from }, actions);
+    expect(actions.open).toHaveBeenLastCalledWith('tasks', false, from);
     answerWindowOp({ op: 'arrange', mode: 'tile' }, actions);
     expect(actions.arrange).toHaveBeenCalledWith('tile');
     answerWindowOp({ op: 'overview', on: true }, actions);
     expect(actions.overview).toHaveBeenCalledWith(true);
+    answerWindowOp({ op: 'desktop', on: true }, actions);
+    expect(actions.desktop).toHaveBeenCalledWith(true);
+    expect(answerWindowOp({ op: 'undo' }, actions)).toBe(true);
+    expect(actions.undo).toHaveBeenCalled();
+    answerWindowOp({ op: 'redo' }, actions);
+    expect(actions.redo).toHaveBeenCalled();
   });
 
   it('says false for an op the window manager has no action for yet', () => {
     const actions = fakeActions();
-    expect(answerWindowOp({ op: 'undo' }, actions)).toBe(false);
+    expect(
+      answerWindowOp({ op: 'restore-layout', windows: [], focused: 0 }, actions)
+    ).toBe(false);
     expect(answerWindowOp({ op: 'native', view: 'board' }, actions)).toBe(
       false
     );
@@ -91,7 +105,7 @@ describe('listenForWindowOps', () => {
         source: window.parent,
       })
     );
-    expect(actions.focus).toHaveBeenCalledWith('p1');
+    expect(actions.focus).toHaveBeenCalledWith('p1', undefined);
     window.dispatchEvent(
       new MessageEvent('message', { data, origin: 'https://other.invalid' })
     );

@@ -13004,6 +13004,7 @@ export default {
     kitWindowMaximize: 'Maximieren',
     kitWindowRestore: 'Wiederherstellen',
     kitWindowClose: 'Fenster schließen',
+    kitWindowOverview: 'Alle Fenster',
 
     wtRail: 'Navigation',
     wtSettings: 'Einstellungen',

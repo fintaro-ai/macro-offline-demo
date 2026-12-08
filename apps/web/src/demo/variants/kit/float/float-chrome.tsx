@@ -1,15 +1,17 @@
 /**
  * The default title bar of a floating window: the window's name (Macro's
  * own name for what the pane shows) and Minimize, Maximize/Restore and
- * Close. A double-click on the bar maximizes or restores. It draws with
- * Macro's `@ui` buttons and tokens, so a kit without its own chrome still
- * looks like Macro.
+ * Close. A press on the bar (not a button) starts a drag; a double-click
+ * maximizes or restores. It draws with Macro's `@ui` buttons and tokens, so
+ * a kit without its own chrome still looks like Macro.
+ * `FloatResizeHandles` are the window's eight resize zones, kept apart from
+ * the title bar so a kit's own chrome keeps them.
  */
 import { t } from '@app/lib/i18n';
 import { Button } from '@ui';
-import { Show } from 'solid-js';
+import { For, Show } from 'solid-js';
 import type { WinState } from './float-store';
-import { TITLE_HEIGHT } from './geometry';
+import { RESIZE_EDGES, type ResizeEdge, TITLE_HEIGHT } from './geometry';
 
 export type FloatChromeProps = {
   title: string;
@@ -20,6 +22,8 @@ export type FloatChromeProps = {
   onMinimize: () => void;
   onToggleMaximize: () => void;
   onClose: () => void;
+  /** A press on the bar itself (not on a button): a drag may follow. */
+  onTitlePointerDown?: (event: PointerEvent) => void;
 };
 
 function MinimizeGlyph() {
@@ -86,6 +90,10 @@ export function FloatChrome(props: FloatChromeProps) {
       class="kit-float-title flex items-center gap-1 pl-3 pr-1.5"
       style={{ height: `${TITLE_HEIGHT}px` }}
       data-kit-float-title=""
+      onPointerDown={(event) => {
+        if ((event.target as Element).closest('button')) return;
+        props.onTitlePointerDown?.(event);
+      }}
       onDblClick={(event) => {
         if ((event.target as Element).closest('button')) return;
         props.onToggleMaximize();
@@ -124,5 +132,30 @@ export function FloatChrome(props: FloatChromeProps) {
         <CloseGlyph />
       </Button>
     </div>
+  );
+}
+
+export type FloatResizeHandlesProps = {
+  /** A press on an edge or corner zone. */
+  onPointerDown: (edge: ResizeEdge, event: PointerEvent) => void;
+};
+
+/**
+ * The eight resize zones of a window: 6 px along each edge, 14 px squares
+ * at the corners, each with its own cursor. Pointer targets only, hidden
+ * from assistive technology (the window keyboard keys resize by snapping).
+ */
+export function FloatResizeHandles(props: FloatResizeHandlesProps) {
+  return (
+    <For each={RESIZE_EDGES}>
+      {(edge) => (
+        <div
+          class="kit-float-resize"
+          data-kit-float-resize={edge}
+          aria-hidden="true"
+          onPointerDown={(event) => props.onPointerDown(edge, event)}
+        />
+      )}
+    </For>
   );
 }

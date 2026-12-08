@@ -20,6 +20,7 @@ import {
   VARIANT_WINDOWS,
   type VariantArrange,
   type VariantNativeView,
+  type VariantRect,
   type VariantSavedWindow,
   type VariantWindowInfo,
   type VariantWindowOp,
@@ -28,22 +29,27 @@ import {
 import { sameOrigin } from '../../frame-runtime';
 import type { SnapZone } from './geometry';
 
-/** What the window manager does for the page. Missing ops are not built yet. */
+/**
+ * What the window manager does for the page. `from` is the launcher entry's
+ * box in the frame's pixels, when the page sent one: a new or restored
+ * window flies out of it, a minimized one into it. Missing ops are not
+ * built yet.
+ */
 export type FloatActions = {
-  open: (viewId: string, newWindow: boolean) => void;
-  route: (path: string, newWindow: boolean) => void;
-  focus: (pane: string) => void;
-  minimize: (pane: string) => void;
-  restore: (pane: string) => void;
+  open: (viewId: string, newWindow: boolean, from?: VariantRect) => void;
+  route: (path: string, newWindow: boolean, from?: VariantRect) => void;
+  focus: (pane: string, from?: VariantRect) => void;
+  minimize: (pane: string, from?: VariantRect) => void;
+  restore: (pane: string, from?: VariantRect) => void;
   maximize: (pane: string) => void;
   close: (pane: string) => void;
   snap: (pane: string, zone: SnapZone) => void;
   overview: (on: boolean) => void;
   arrange: (mode: VariantArrange) => void;
+  desktop: (on: boolean) => void;
+  undo: () => void;
+  redo: () => void;
   native?: (view: VariantNativeView) => void;
-  desktop?: (on: boolean) => void;
-  undo?: () => void;
-  redo?: () => void;
   restoreLayout?: (windows: VariantSavedWindow[], focused: number) => void;
 };
 
@@ -59,26 +65,30 @@ export function answerWindowOp(
   };
   return match(op)
     .with({ op: 'open' }, (each) =>
-      run(() => actions.open(each.viewId, each.newWindow === true))
+      run(() => actions.open(each.viewId, each.newWindow === true, each.from))
     )
     .with({ op: 'route' }, (each) =>
-      run(() => actions.route(each.path, each.newWindow === true))
+      run(() => actions.route(each.path, each.newWindow === true, each.from))
     )
     .with({ op: 'native' }, (each) =>
       run(actions.native && (() => actions.native?.(each.view)))
     )
-    .with({ op: 'focus' }, (each) => run(() => actions.focus(each.pane)))
-    .with({ op: 'minimize' }, (each) => run(() => actions.minimize(each.pane)))
-    .with({ op: 'restore' }, (each) => run(() => actions.restore(each.pane)))
+    .with({ op: 'focus' }, (each) =>
+      run(() => actions.focus(each.pane, each.from))
+    )
+    .with({ op: 'minimize' }, (each) =>
+      run(() => actions.minimize(each.pane, each.from))
+    )
+    .with({ op: 'restore' }, (each) =>
+      run(() => actions.restore(each.pane, each.from))
+    )
     .with({ op: 'maximize' }, (each) => run(() => actions.maximize(each.pane)))
     .with({ op: 'close' }, (each) => run(() => actions.close(each.pane)))
     .with({ op: 'snap' }, (each) =>
       run(() => actions.snap(each.pane, each.zone))
     )
     .with({ op: 'overview' }, (each) => run(() => actions.overview(each.on)))
-    .with({ op: 'desktop' }, (each) =>
-      run(actions.desktop && (() => actions.desktop?.(each.on)))
-    )
+    .with({ op: 'desktop' }, (each) => run(() => actions.desktop(each.on)))
     .with({ op: 'arrange' }, (each) => run(() => actions.arrange(each.mode)))
     .with({ op: 'undo' }, () => run(actions.undo))
     .with({ op: 'redo' }, () => run(actions.redo))
@@ -134,6 +144,8 @@ export function moduleOfContent(
 export type WindowsSnapshot = {
   windows: VariantWindowInfo[];
   overview: boolean;
+  /** Set while "show desktop" has every window put away. */
+  desktop?: boolean;
 };
 
 /**

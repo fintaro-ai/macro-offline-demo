@@ -16,6 +16,7 @@ export default {
   kitWindowMaximize: 'Maximize',
   kitWindowRestore: 'Restore',
   kitWindowClose: 'Close window',
+  kitWindowOverview: 'All windows',
 
   wtRail: 'Navigation',
   wtSettings: 'Settings',

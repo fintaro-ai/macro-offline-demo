@@ -4,8 +4,10 @@
  * [data-kit-float], which only such a frame's <html> carries
  * (frame-surface.ts); a kit restyles its windows under
  * [data-kit-float][data-kit='<id>']. No filter, backdrop-filter or resting
- * transform on a window, and no width/height transitions: a window holds a
- * live view, and those would re-raster or re-lay it out every frame.
+ * transform on a window (the overview is the one mode that scales them),
+ * and no width/height transitions: a window holds a live view, and those
+ * would re-raster or re-lay it out every frame. Motion is motion.ts's
+ * (Web Animations, transform and opacity).
  */
 
 /* See-through: the page's wallpaper shows between the windows. The colour
@@ -45,9 +47,153 @@ html[data-kit-float] body {
     0 22px 54px -16px rgb(0 0 0 / 0.42);
 }
 
-[data-kit-float] .kit-float-window[data-state='min'] {
+/* Put away (minimized, or "show desktop"), unless a leaving motion still
+   draws it: hidden and skipped by layout and paint, but mounted. */
+[data-kit-float] .kit-float-window[data-parked]:not([data-leaving]) {
   visibility: hidden;
   content-visibility: hidden;
+}
+
+[data-kit-float] .kit-float-window {
+  transform-origin: 0 0;
+}
+
+/* While a window moves or resizes, no view under the pointer takes it. */
+[data-kit-float] .kit-float-desk[data-dragging] {
+  user-select: none;
+}
+
+[data-kit-float] .kit-float-desk[data-dragging] .kit-float-body {
+  pointer-events: none;
+}
+
+[data-kit-float] .kit-float-title {
+  touch-action: none;
+}
+
+/* Resize zones: 6 px edges, 14 px corners, over the window's border. */
+[data-kit-float] .kit-float-resize {
+  position: absolute;
+  z-index: 3;
+  touch-action: none;
+}
+
+[data-kit-float] .kit-float-resize[data-kit-float-resize='n'],
+[data-kit-float] .kit-float-resize[data-kit-float-resize='s'] {
+  left: 14px;
+  right: 14px;
+  height: 6px;
+  cursor: ns-resize;
+}
+
+[data-kit-float] .kit-float-resize[data-kit-float-resize='e'],
+[data-kit-float] .kit-float-resize[data-kit-float-resize='w'] {
+  top: 14px;
+  bottom: 14px;
+  width: 6px;
+  cursor: ew-resize;
+}
+
+[data-kit-float] .kit-float-resize[data-kit-float-resize='n'] {
+  top: 0;
+}
+
+[data-kit-float] .kit-float-resize[data-kit-float-resize='s'] {
+  bottom: 0;
+}
+
+[data-kit-float] .kit-float-resize[data-kit-float-resize='e'] {
+  right: 0;
+}
+
+[data-kit-float] .kit-float-resize[data-kit-float-resize='w'] {
+  left: 0;
+}
+
+[data-kit-float] .kit-float-resize[data-kit-float-resize$='e'][data-kit-float-resize^='n'],
+[data-kit-float] .kit-float-resize[data-kit-float-resize$='w'][data-kit-float-resize^='n'],
+[data-kit-float] .kit-float-resize[data-kit-float-resize$='e'][data-kit-float-resize^='s'],
+[data-kit-float] .kit-float-resize[data-kit-float-resize$='w'][data-kit-float-resize^='s'] {
+  width: 14px;
+  height: 14px;
+}
+
+[data-kit-float] .kit-float-resize[data-kit-float-resize='nw'] {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+
+[data-kit-float] .kit-float-resize[data-kit-float-resize='se'] {
+  bottom: 0;
+  right: 0;
+  cursor: nwse-resize;
+}
+
+[data-kit-float] .kit-float-resize[data-kit-float-resize='ne'] {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+
+[data-kit-float] .kit-float-resize[data-kit-float-resize='sw'] {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}
+
+/* The zone a drop would snap to. */
+[data-kit-float] .kit-float-ghost {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--color-accent) 12%, transparent);
+  box-shadow: inset 0 0 0 2px
+    color-mix(in oklab, var(--color-accent) 45%, transparent);
+}
+
+/* Overview: the wallpaper dims under the windows, and a layer above them
+   takes the picks, with each window's caption under its box. */
+[data-kit-float] .kit-float-overview-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: rgb(0 0 0 / 0.2);
+  pointer-events: none;
+}
+
+[data-kit-float] .kit-float-overview {
+  position: absolute;
+  inset: 0;
+  z-index: 9500;
+}
+
+[data-kit-float] .kit-float-pick {
+  position: absolute;
+  border-radius: 14px;
+  background: transparent;
+  outline: none;
+}
+
+[data-kit-float] .kit-float-pick:hover,
+[data-kit-float] .kit-float-pick:focus-visible {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+[data-kit-float] .kit-float-caption {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  max-width: 100%;
+  transform: translateX(-50%);
+  overflow: hidden;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--color-panel);
+  color: var(--color-ink);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 [data-kit-float] .kit-float-title {

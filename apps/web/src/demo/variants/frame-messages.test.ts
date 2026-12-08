@@ -33,6 +33,11 @@ describe('asWindowOp', () => {
   it('reads the pane, snap, overview, arrange and history ops', () => {
     for (const name of ['focus', 'minimize', 'restore', 'maximize', 'close'])
       expect(op({ op: name, pane: 'p1' })).toEqual({ op: name, pane: 'p1' });
+    expect(op({ op: 'minimize', pane: 'p1', from: RECT })).toEqual({
+      op: 'minimize',
+      pane: 'p1',
+      from: RECT,
+    });
     expect(op({ op: 'snap', pane: 'p1', zone: 'tl' })).toEqual({
       op: 'snap',
       pane: 'p1',
@@ -138,6 +143,13 @@ describe('asWindowsMessage', () => {
       overview: true,
       seq: 4,
     });
+  });
+
+  it('reads "show desktop" only when it is on', () => {
+    const read = (desktop: unknown) =>
+      asWindowsMessage({ type: VARIANT_WINDOWS, windows: [], desktop, seq: 1 });
+    expect(read(true)?.desktop).toBe(true);
+    expect(read('yes')).not.toHaveProperty('desktop');
   });
 
   it('rejects other messages', () => {

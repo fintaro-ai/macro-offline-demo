@@ -140,7 +140,8 @@ export type VariantSavedWindow = {
 
 /**
  * What the page asks of a floating frame. `from` is the launcher item's box
- * in the frame's pixels, for the fly-in. `pane` names a window by Macro's
+ * in the frame's pixels: a new or restored window flies out of it, a
+ * minimized one into it. `pane` names a window by Macro's
  * pane id, as `VARIANT_WINDOWS` reports it.
  */
 export type VariantWindowOp =
@@ -150,6 +151,8 @@ export type VariantWindowOp =
   | {
       op: 'focus' | 'minimize' | 'restore' | 'maximize' | 'close';
       pane: string;
+      /** For focus, restore and minimize: the window's launcher entry. */
+      from?: VariantRect;
     }
   | { op: 'snap'; pane: string; zone: SnapZone }
   | { op: 'overview'; on: boolean }
@@ -188,6 +191,8 @@ export type VariantWindowsMessage = {
   type: typeof VARIANT_WINDOWS;
   windows: VariantWindowInfo[];
   overview: boolean;
+  /** Set while "show desktop" has every window put away. */
+  desktop?: boolean;
   /** Counts up with every report. */
   seq: number;
 };
@@ -359,7 +364,7 @@ export function asWindowOp(data: unknown): VariantWindowOp | undefined {
   const paneOp = PANE_OPS.find((each) => each === op);
   if (paneOp)
     return typeof value.pane === 'string'
-      ? { op: paneOp, pane: value.pane }
+      ? withFrom({ op: paneOp, pane: value.pane }, value.from)
       : undefined;
   if (op === 'snap') {
     const zone = SNAP_ZONES.find((each) => each === value.zone);
@@ -421,6 +426,7 @@ export function asWindowsMessage(
       .map(asWindowInfo)
       .filter((win): win is VariantWindowInfo => win !== undefined),
     overview: value.overview === true,
+    ...(value.desktop === true ? { desktop: true } : {}),
     seq: isNumber(value.seq) ? value.seq : 0,
   };
 }
