@@ -118,22 +118,20 @@ function OfferedLiveAgentLayer() {
   const marker = { [AGENT_UI_ATTRIBUTE]: '' };
 
   return (
-    <>
-      <Portal>
-        <div
-          {...marker}
-          data-kb-top-layer=""
-          class="pointer-events-none fixed inset-0 z-custom-cursor-tooltip"
-        >
-          <AgentFx />
-          <AgentControls />
-          <RecorderBar />
-          <KeyboardPracticeBar />
-          <AgentCursor stage={agent.stage.state} />
-        </div>
-      </Portal>
-      <AgentPanel />
-    </>
+    <Portal>
+      <div
+        {...marker}
+        data-kb-top-layer=""
+        class="pointer-events-none fixed inset-0 z-custom-cursor-tooltip"
+      >
+        <AgentFx />
+        <AgentControls />
+        <RecorderBar />
+        <KeyboardPracticeBar />
+        <AgentPanel />
+        <AgentCursor stage={agent.stage.state} />
+      </div>
+    </Portal>
   );
 }
 

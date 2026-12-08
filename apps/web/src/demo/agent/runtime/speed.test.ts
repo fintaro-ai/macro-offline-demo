@@ -19,6 +19,7 @@ describe('parseAgentSpeed', () => {
     expect(parseAgentSpeed(' normal ')).toBe(1);
     expect(parseAgentSpeed('FAST')).toBe(1.5);
     expect(parseAgentSpeed('schnell')).toBe(1.5);
+    expect(parseAgentSpeed('Turbo')).toBe(2.5);
   });
 
   it('takes a number to the nearest step', () => {
@@ -26,6 +27,7 @@ describe('parseAgentSpeed', () => {
     expect(parseAgentSpeed('1,5x')).toBe(1.5);
     expect(parseAgentSpeed('0.5×')).toBe(0.5);
     expect(parseAgentSpeed('2')).toBe(1.5);
+    expect(parseAgentSpeed('2,3x')).toBe(2.5);
     expect(parseAgentSpeed('0.7')).toBe(0.5);
     expect(parseAgentSpeed('0.8')).toBe(1);
   });
@@ -33,7 +35,7 @@ describe('parseAgentSpeed', () => {
   it('refuses what names no speed', () => {
     expect(parseAgentSpeed(null)).toBeUndefined();
     expect(parseAgentSpeed('')).toBeUndefined();
-    expect(parseAgentSpeed('turbo')).toBeUndefined();
+    expect(parseAgentSpeed('rasend')).toBeUndefined();
     expect(parseAgentSpeed('0')).toBeUndefined();
     expect(parseAgentSpeed('-1')).toBeUndefined();
     expect(parseAgentSpeed('99')).toBeUndefined();
@@ -42,12 +44,15 @@ describe('parseAgentSpeed', () => {
 });
 
 describe('speed steps', () => {
-  it('go from slow over normal to fast', () => {
-    expect(AGENT_SPEED_STEPS.map((step) => step.speed)).toEqual([0.5, 1, 1.5]);
+  it('go from slow over normal and fast to turbo', () => {
+    expect(AGENT_SPEED_STEPS.map((step) => step.speed)).toEqual([
+      0.5, 1, 1.5, 2.5,
+    ]);
     expect(speedOf('normal')).toBe(1);
     expect(speedStep(1.2).id).toBe('normal');
     expect(speedStep(1.3).id).toBe('fast');
     expect(speedStep(0.1).id).toBe('slow');
+    expect(speedStep(3).id).toBe('turbo');
   });
 
   it('divide script time by the speed', () => {

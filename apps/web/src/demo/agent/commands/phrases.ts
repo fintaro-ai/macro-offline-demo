@@ -5,7 +5,7 @@
  * German messages load with the agent; until then English and the interface
  * language answer.
  */
-import { t, type TranslationKey } from '@app/lib/i18n';
+import { type TranslationKey, t } from '@app/lib/i18n';
 import {
   lookupMessage,
   type PartialDictionary,

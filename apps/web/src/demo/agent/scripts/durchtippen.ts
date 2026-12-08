@@ -37,7 +37,6 @@ import {
   nextWeekDay,
   showEventSteps,
 } from './calendar-steps';
-import { channelSays, findSalesChannel } from './kanaele';
 import { openChannelSteps, postMessageSteps } from './channel-steps';
 import { noteSent, noteSteps, openCompanySteps } from './crm';
 import {
@@ -50,6 +49,7 @@ import {
 import { documentSays } from './dokumente';
 import { replyParagraphs } from './e-mail';
 import { companyContact, eventExists } from './kalender';
+import { channelSays, findSalesChannel } from './kanaele';
 import {
   findCompanyByKey,
   findCompanyThread,

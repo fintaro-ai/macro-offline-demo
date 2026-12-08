@@ -63,8 +63,8 @@ import { AgentSpeedTabs } from './speed-tabs';
 type ChapterOption = { id: string; title: string };
 
 /** The window's distance from the edges; a phone keeps above its dock. */
-const DESKTOP_INSETS: CornerInsets = { side: 16, top: 16, bottom: 16 };
-const PHONE_INSETS: CornerInsets = { side: 8, top: 12, bottom: 132 };
+export const DESKTOP_INSETS: CornerInsets = { side: 16, top: 16, bottom: 16 };
+export const PHONE_INSETS: CornerInsets = { side: 8, top: 12, bottom: 132 };
 /** What the window keeps clear of around the cursor's point. */
 const CURSOR_BOX = { left: -8, top: -8, width: 48, height: 48 };
 /** The desktop window stays a small call window, not a column. */
@@ -189,7 +189,7 @@ function callPlayerBox(): Box | undefined {
  * its top and bottom insets and the safe areas, so its title row and its
  * controls never leave the screen.
  */
-function cornerStyle(
+export function cornerStyle(
   corner: Corner,
   insets: CornerInsets,
   phone: boolean

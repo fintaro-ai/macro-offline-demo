@@ -16,7 +16,6 @@ import {
   scene,
 } from '../core/script';
 import { recap } from '../fx/steps';
-import { openArea } from './areas';
 import {
   findLesson,
   type KeyLesson,
@@ -28,6 +27,7 @@ import {
   NAVIGATION_SHOWN,
   resetShownLessons,
 } from '../keys/steps';
+import { openArea } from './areas';
 
 /** The order a person is shown the go-to shortcuts in: away from home, and back. */
 const NAVIGATE_ORDER = [

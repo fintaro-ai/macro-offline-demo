@@ -9,7 +9,7 @@ import {
   accessibleName,
   findTargets,
 } from '../runtime/targets';
-import { toTarget, type StoredTarget } from './lesson';
+import { type StoredTarget, toTarget } from './lesson';
 
 /** What a click lands on and means: the nearest control around it. */
 const CONTROL_SELECTOR = [

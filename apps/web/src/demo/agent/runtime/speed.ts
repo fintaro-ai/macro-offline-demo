@@ -1,8 +1,8 @@
 /**
- * The live agent's speed: three steps the visitor picks in the agent's
- * controls (slow, normal, fast), remembered per viewer in localStorage under
- * the demo's prefix (kept by resets and language switches), and readable
- * from a link: `?demo-tour-speed=slow|normal|fast` (`tour-link.ts`). The
+ * The live agent's speed: four steps the visitor picks in the agent's
+ * controls (slow, normal, fast, turbo), remembered per viewer in localStorage
+ * under the demo's prefix (kept by resets and language switches), and readable
+ * from a link: `?demo-tour-speed=slow|normal|fast|turbo` (`tour-link.ts`). The
  * runner divides every scripted wait by the speed (`core/runner.ts`): pauses,
  * caption holds, cursor flights, clicks and each key typed.
  */
@@ -12,6 +12,7 @@ export const AGENT_SPEED_STEPS = [
   { id: 'slow', speed: 0.5, labelKey: 'demo.agentSpeedSlow' },
   { id: 'normal', speed: 1, labelKey: 'demo.agentSpeedNormal' },
   { id: 'fast', speed: 1.5, labelKey: 'demo.agentSpeedFast' },
+  { id: 'turbo', speed: 2.5, labelKey: 'demo.agentSpeedTurbo' },
 ] as const;
 
 export type AgentSpeedStep = (typeof AGENT_SPEED_STEPS)[number];
@@ -32,6 +33,8 @@ const NAMED: Record<string, AgentSpeedId> = {
   normal: 'normal',
   fast: 'fast',
   schnell: 'fast',
+  turbo: 'turbo',
+  sehrschnell: 'turbo',
 };
 
 /** The step nearest to `speed`. */
