@@ -16,6 +16,8 @@ import { tabTitleSignal } from '@core/signal/tabTitle';
 import { lazy } from '@core/util/lazy';
 import { isPlatform } from '@core/util/platform';
 import {
+  type Accessor,
+  type Component,
   createEffect,
   createMemo,
   createSelector,
@@ -27,7 +29,6 @@ import {
   Suspense,
   useContext,
 } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
 import { dockPosition } from '../dock-prefs';
 import { PopoverSplitRenderer } from './components/PopoverSplitRenderer';
 import { SplitPanel } from './components/SplitPanel';
@@ -61,7 +62,9 @@ const LazyFloatingSplits = /* @__PURE__ */ lazy(
   () => import('@app/demo/variants/kit/float/floating-splits')
 );
 
-function DemoFloatingSplits(props: TiledSplitsProps) {
+function DemoFloatingSplits(
+  props: TiledSplitsProps & { live: Accessor<boolean> }
+) {
   return (
     <Suspense>
       <LazyFloatingSplits {...props} />
@@ -166,6 +169,10 @@ export function SplitLayout() {
 
   function SplitLayer(props: { layer: string }) {
     const live = () => layers().isLive(props.layer);
+    // Chosen once per layer, so a tab parking or coming back never swaps
+    // the component and remounts its panes; a parked desk stays quiet.
+    const Splits: Component<TiledSplitsProps & { live: Accessor<boolean> }> =
+      DEMO_MODE && demoFrameFloating() ? DemoFloatingSplits : TiledSplits;
     const layerPanes = createMemo(
       () => layers().layerSplits(props.layer).map(paneOf),
       [],
@@ -193,12 +200,8 @@ export function SplitLayout() {
         inert={!live()}
         data-split-layer={props.layer}
       >
-        <Dynamic
-          component={
-            DEMO_MODE && demoFrameFloating() && live()
-              ? DemoFloatingSplits
-              : TiledSplits
-          }
+        <Splits
+          live={live}
           layout={tiles}
           panes={layerPanes}
           gutter={useBentoLayout() ? 6 : 1}
@@ -233,7 +236,7 @@ export function SplitLayout() {
               </Show>
             );
           }}
-        </Dynamic>
+        </Splits>
       </div>
     );
   }

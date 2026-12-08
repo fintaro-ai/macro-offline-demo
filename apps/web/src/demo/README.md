@@ -763,16 +763,21 @@ route (no `[data-kit]` root). The route is registered in
   every shell draws: `data-demo-variant`, `data-kit`, `data-kit-layout`,
   `data-kit-viewport` from the shared 700/1200 px breakpoints, `data-theme`;
   `createSystemDark`). The engine also carries a floating frame's window
-  operations (`window(op)`, `VARIANT_WINDOW`, held like any message) and
-  keeps its window report (`windows()`, back to front, from
-  `VARIANT_WINDOWS`; an older `seq` is dropped).
+  operations (`window(op)`, `VARIANT_WINDOW`; before the bridge is alive
+  they queue in order, apart from the held navigation, and go out after it)
+  and keeps its window report (`windows()`, back to front, from
+  `VARIANT_WINDOWS`; an older `seq` is dropped, and `seq` counts per frame
+  document, so a desk that mounts again counts on).
 - `kit/float/` is the window desktop inside one frame
   (`liveFrameUrl(..., { float: true })`, `?demo-layout=float`).
-  `SplitLayout.tsx` swaps `TiledSplits` for the lazy `FloatingSplits`
-  (`floating-splits.tsx`), which places the same keyed `[data-split-pane]`
-  wrappers as windows, so a pane never remounts when it floats, minimizes
-  or comes back; it reports an unbounded area so Macro keeps opening new
-  splits. `geometry.ts` (sizes, cascade, snap zones, overview, tiles) and
+  `SplitLayout.tsx` picks the lazy `FloatingSplits` over `TiledSplits`
+  once per layer (`floating-splits.tsx`; only the live layer's desk talks
+  to the page), which places the same keyed `[data-split-pane]` wrappers
+  as windows, so a pane never remounts when it floats, minimizes or comes
+  back; it reports an unbounded area so Macro keeps opening new splits.
+  Focusing or opening a window from the page or Macro brings it forward
+  and keeps it maximized or snapped (`show`); only a minimized one is
+  restored. `geometry.ts` (sizes, cascade, snap zones, overview, tiles) and
   `float-store.ts` (`reconcile` against Macro's panes, raise, minimize,
   maximize, snap, arrange) are pure; `float-chrome.tsx` draws the title bar;
   `float-bridge.ts` answers `VARIANT_WINDOW` ops and posts `VARIANT_WINDOWS`
@@ -780,8 +785,14 @@ route (no `[data-kit]` root). The route is registered in
   and route. `frame-surface.ts` makes the frame transparent and gives its
   document the `color-scheme` of the iframe element in the page: a frame
   whose scheme differs from its element's gets an opaque canvas from the
-  browser. In a floating frame `frame-nav.tsx` also forwards Alt+Backquote
-  (Shift: back), Alt+arrows, Alt+M, W, O and D as window keys.
+  browser; it stops watching the page when the frame document goes
+  (`pagehide`), so a reloaded or removed frame is not kept alive by the
+  page's observer. In a floating frame `frame-nav.tsx` also forwards
+  Alt+Backquote (Shift: back), Alt+arrows, Alt+M, W, O and D as window
+  keys, and the address names every window, so the frame reports the front
+  window's route as `VARIANT_LOCATION` (`FloatingSplits`) and opens a
+  `VARIANT_ROUTE` in that window (`FrameNavBridge`) instead of over the
+  whole address (`frame-runtime.ts` does neither there).
 - A variant's live content is the app in a same-origin frame
   (`?demo-variant-frame=<id>`, `frame-env.ts`), which joins a BroadcastChannel
   bridge to the page's store (`startVariantBridge`), so a write anywhere
@@ -1863,7 +1874,7 @@ steps under `pageCrashes`.
 | `src/features/video-tutorials/views/BlockTutorial.tsx`, `src/components/app/sidebar-next/help-menu.tsx` | The part "Macro videos" (id `tutorial-videos`, shown by default, hidden by the `sales`, `communication` and `minimal` presets) gates every bundled Macro video in `availableTutorial`: list rows, empty-state pills, sidebar items, the video dialog and its "More videos from Macro" shelf; it switches without a reload (`src/demo/settings/macro-videos.test.tsx`). The help menu has no video entry and onboarding none; the view tours' YouTube video never shows in a demo build (`ViewTour.tsx`, offline). The help menu's tour and live agent items follow their parts. |
 | `src/components/app/Layout.tsx` | The paywall does not open while `billing` is hidden. |
 | `src/components/app/Layout.tsx` | In a framed page with `?demo-chrome=none` (`demoFrameChromeless`): no sidebar or rail, no phone dock (it shows only for an open search), no dock inset and no view switcher; `FrameNavBridge` (`variants/frame-nav.tsx`, lazy) mounts where the sidebar sits. |
-| `src/components/app/split-layout/SplitLayout.tsx` | In a framed page with `?demo-chrome=none`: the content card has no inset, since the page around the frame draws the margin. With `?demo-layout=float` too (`demoFrameFloating`), the live layer renders the lazy `FloatingSplits` (`variants/kit/float/`) in place of `TiledSplits`, with the same props. |
+| `src/components/app/split-layout/SplitLayout.tsx` | In a framed page with `?demo-chrome=none`: the content card has no inset, since the page around the frame draws the margin. With `?demo-layout=float` too (`demoFrameFloating`), each layer renders the lazy `FloatingSplits` (`variants/kit/float/`) in place of `TiledSplits`, chosen once per layer, with the same props plus `live`. |
 | `src/components/app/split-layout/TiledSplits.tsx` | Exports `TiledSplitsProps`, so the floating layout takes the same props. |
 | `src/components/app/sidebar-next/single-sidebar.tsx`, `src/components/app/sidebar-next/footer-actions.tsx` | Favourites, recents and the import rail button follow their parts. |
 | `src/features/home/home-view.tsx`, `src/features/home/components/HomeSetupPromotion.tsx` | Without `home-composer` the start page shows no composer; the setup card's invite action follows `invite-team`. |

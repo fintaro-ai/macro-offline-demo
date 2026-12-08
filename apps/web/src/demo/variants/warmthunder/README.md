@@ -165,8 +165,9 @@ The live frame is the app at a route, framed:
   the frame shows itself then) and when the demo backend has gone quiet as
   well (`FRAME_READY`; `variants/frame-readiness.ts`, files the route warm-up
   prefetches do not hold it back), and reports the route it shows
-  (`VARIANT_LOCATION`, shown in the stage bar); the shell opens routes in it
-  with `VARIANT_ROUTE`. The whole message table is in
+  (`VARIANT_LOCATION`, shown in the stage bar; in the window desktop the
+  front window's); the shell opens routes in it with `VARIANT_ROUTE` (in
+  the window desktop, in the front window). The whole message table is in
   `variants/frame-messages.ts`. Messages are taken only from the frame's own
   window.
 

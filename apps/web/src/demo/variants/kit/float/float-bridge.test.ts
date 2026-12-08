@@ -120,26 +120,73 @@ describe('createWindowsReporter', () => {
     z: 0,
   };
 
+  /** A scheduler the test steps by hand; each entry can be cancelled. */
+  function manualFrames() {
+    const frames: ({ run: () => void; live: boolean } | undefined)[] = [];
+    const schedule = (run: () => void) => {
+      const frame = { run, live: true };
+      frames.push(frame);
+      return () => {
+        frame.live = false;
+      };
+    };
+    const step = () => {
+      const frame = frames.shift();
+      if (frame?.live) frame.run();
+    };
+    return { frames, schedule, step };
+  }
+
   it('posts the latest snapshot once a frame, only when it changed', () => {
     const posted: VariantWindowsMessage[] = [];
-    const frames: (() => void)[] = [];
-    const report = createWindowsReporter(
+    const { frames, schedule, step } = manualFrames();
+    const { report } = createWindowsReporter(
       (message) => posted.push(message),
-      (run) => frames.push(run)
+      schedule
     );
     report({ windows: [], overview: false });
     report({ windows: [win], overview: false });
     expect(frames).toHaveLength(1);
-    frames.shift()?.();
+    step();
     expect(posted).toEqual([
-      { type: VARIANT_WINDOWS, windows: [win], overview: false, seq: 1 },
+      {
+        type: VARIANT_WINDOWS,
+        windows: [win],
+        overview: false,
+        seq: expect.any(Number),
+      },
     ]);
+    const first = posted[0]?.seq ?? 0;
     report({ windows: [win], overview: false });
-    frames.shift()?.();
+    step();
     expect(posted).toHaveLength(1);
     report({ windows: [{ ...win, state: 'min' }], overview: false });
-    frames.shift()?.();
-    expect(posted.at(-1)?.seq).toBe(2);
+    step();
+    expect(posted.at(-1)?.seq).toBe(first + 1);
+  });
+
+  it('counts on across reporters in one document', () => {
+    const posted: VariantWindowsMessage[] = [];
+    const { schedule, step } = manualFrames();
+    const before = createWindowsReporter((m) => posted.push(m), schedule);
+    before.report({ windows: [win], overview: false });
+    step();
+    before.stop();
+    const after = createWindowsReporter((m) => posted.push(m), schedule);
+    after.report({ windows: [win], overview: false });
+    step();
+    expect(posted).toHaveLength(2);
+    expect(posted[1]?.seq).toBeGreaterThan(posted[0]?.seq ?? 0);
+  });
+
+  it('posts nothing once stopped', () => {
+    const posted: VariantWindowsMessage[] = [];
+    const { schedule, step } = manualFrames();
+    const reporter = createWindowsReporter((m) => posted.push(m), schedule);
+    reporter.report({ windows: [win], overview: false });
+    reporter.stop();
+    step();
+    expect(posted).toEqual([]);
   });
 });
 

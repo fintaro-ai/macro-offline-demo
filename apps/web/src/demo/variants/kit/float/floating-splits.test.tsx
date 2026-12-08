@@ -10,9 +10,13 @@ import { usePaneHidden } from '@core/context/pane-visibility';
 import { cleanup, fireEvent, render } from '@solidjs/testing-library';
 import { createSignal, type JSX } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { VARIANT_WINDOW, VARIANT_WINDOWS } from '../../frame-messages';
+import {
+  VARIANT_LOCATION,
+  VARIANT_WINDOW,
+  VARIANT_WINDOWS,
+} from '../../frame-messages';
 import FloatingSplits from './floating-splits';
-import { cascade, firstRect, maximizedRect } from './geometry';
+import { cascade, firstRect, maximizedRect, snapRect } from './geometry';
 
 const DESK = { width: 1600, height: 900 };
 
@@ -36,7 +40,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function setup(initial: string[] = ['p1', 'p2', 'p3']) {
+function setup(
+  initial: string[] = ['p1', 'p2', 'p3'],
+  options: { live?: () => boolean; hrefs?: Record<string, string> } = {}
+) {
   const [panes, setPanes] = createSignal<PaneId[]>(initial as PaneId[]);
   // Macro's last pane is the active one, as after opening it.
   const [active, setActive] = createSignal<string | undefined>(initial.at(-1));
@@ -53,7 +60,14 @@ function setup(initial: string[] = ['p1', 'p2', 'p3']) {
     getVisibleSplitCount: () => panes().length,
     openWithSplit: vi.fn(),
   };
-  const router = { entry: () => undefined, routes: {}, open: vi.fn() };
+  const router = {
+    entry: (pane: string) => {
+      const href = options.hrefs?.[pane];
+      return href ? { location: { route: href } } : undefined;
+    },
+    routes: {},
+    open: vi.fn(),
+  };
   const onArea = vi.fn();
   const mounts: string[] = [];
   const result = render(() => (
@@ -66,6 +80,7 @@ function setup(initial: string[] = ['p1', 'p2', 'p3']) {
           showDividers={false}
           onResize={() => {}}
           onArea={onArea}
+          live={options.live}
         >
           {(pane) => {
             mounts.push(pane);
@@ -94,6 +109,24 @@ const boxOf = (element: HTMLElement) => ({
   width: Number.parseFloat(element.style.width),
   height: Number.parseFloat(element.style.height),
 });
+
+vi.mock('@app/lib/split-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@app/lib/split-router')>()),
+  formatPanePath: (_routes: unknown, route: string) => route,
+}));
+
+function fromPage(data: object) {
+  window.dispatchEvent(
+    new MessageEvent('message', {
+      data,
+      origin: location.origin,
+      source: window.parent,
+    })
+  );
+}
+
+const nextFrame = () =>
+  new Promise((resolve) => requestAnimationFrame(resolve));
 
 describe('FloatingSplits', () => {
   it('places each pane as a window, cascading, and reports an unbounded area', () => {
@@ -179,5 +212,78 @@ describe('FloatingSplits', () => {
     expect(last.windows[0]).toMatchObject({ viewId: 'mail', snap: 'left' });
     expect(last.windows[1]?.viewId).toBe('tasks');
     expect(last.windows[2]?.viewId).toBeUndefined();
+  });
+
+  it('keeps a maximized window maximized when the page focuses or opens it', () => {
+    const { windowOf } = setup();
+    fromPage({ type: VARIANT_WINDOW, op: 'maximize', pane: 'p1' });
+    fireEvent.pointerDown(windowOf('p3'));
+    fromPage({ type: VARIANT_WINDOW, op: 'focus', pane: 'p1' });
+    expect(windowOf('p1').dataset.state).toBe('max');
+    expect(boxOf(windowOf('p1'))).toEqual(maximizedRect(DESK));
+    fireEvent.pointerDown(windowOf('p3'));
+    fromPage({ type: VARIANT_WINDOW, op: 'open', viewId: 'mail' });
+    expect(windowOf('p1').dataset.state).toBe('max');
+    expect(Number(windowOf('p1').style.zIndex)).toBeGreaterThan(
+      Number(windowOf('p3').style.zIndex)
+    );
+  });
+
+  it('keeps a snapped window in its zone when the page focuses it', () => {
+    const { windowOf } = setup();
+    fromPage({ type: VARIANT_WINDOW, op: 'snap', pane: 'p2', zone: 'right' });
+    fireEvent.pointerDown(windowOf('p3'));
+    fromPage({ type: VARIANT_WINDOW, op: 'focus', pane: 'p2' });
+    expect(windowOf('p2').dataset.snap).toBe('right');
+    expect(boxOf(windowOf('p2'))).toEqual(snapRect('right', DESK));
+  });
+
+  it('keeps the same content node through minimize and restore', () => {
+    const { windowOf, mounts } = setup();
+    const content = windowOf('p2').querySelector('[data-testid="content-p2"]');
+    fromPage({ type: VARIANT_WINDOW, op: 'minimize', pane: 'p2' });
+    expect(windowOf('p2').dataset.state).toBe('min');
+    fromPage({ type: VARIANT_WINDOW, op: 'restore', pane: 'p2' });
+    expect(windowOf('p2').dataset.state).toBe('normal');
+    expect(windowOf('p2').querySelector('[data-testid="content-p2"]')).toBe(
+      content
+    );
+    expect(mounts).toEqual(['p1', 'p2', 'p3']);
+  });
+
+  it("reports the front window's route as the frame's location", () => {
+    const post = vi.spyOn(window.parent, 'postMessage');
+    const { windowOf } = setup(['p1', 'p2'], {
+      hrefs: { p1: '/mail', p2: '/tasks' },
+    });
+    const locations = () =>
+      post.mock.calls
+        .map(([message]) => message as { type?: string; path?: string })
+        .filter((message) => message.type === VARIANT_LOCATION)
+        .map((message) => message.path);
+    expect(locations()).toEqual(['/tasks']);
+    fireEvent.pointerDown(windowOf('p1'));
+    expect(locations()).toEqual(['/tasks', '/mail']);
+  });
+
+  it('leaves the page alone while its layer is parked', async () => {
+    const post = vi.spyOn(window.parent, 'postMessage');
+    const [live, setLive] = createSignal(false);
+    const { windowOf, mounts } = setup(['p1', 'p2'], { live });
+    fromPage({ type: VARIANT_WINDOW, op: 'snap', pane: 'p1', zone: 'left' });
+    expect(windowOf('p1').dataset.snap).toBe('none');
+    await nextFrame();
+    expect(post).not.toHaveBeenCalled();
+    expect(document.documentElement.hasAttribute('data-kit-float')).toBe(false);
+    setLive(true);
+    fromPage({ type: VARIANT_WINDOW, op: 'snap', pane: 'p1', zone: 'left' });
+    expect(windowOf('p1').dataset.snap).toBe('left');
+    await nextFrame();
+    expect(
+      post.mock.calls.some(
+        ([message]) => (message as { type?: string }).type === VARIANT_WINDOWS
+      )
+    ).toBe(true);
+    expect(mounts).toEqual(['p1', 'p2']);
   });
 });

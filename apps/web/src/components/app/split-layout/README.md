@@ -16,10 +16,12 @@ With desktop tabs, `SplitLayout` renders one `TiledSplits` per tab layer: the
 live layer tiles as `router.layout()`, and a parked one keeps the tiles its
 panes were parked in (`router.layoutOf`), so a background tab comes back
 stacked as it was. Only the live layer reports its area or resizes.
-Demo builds only: a framed demo page with `?demo-layout=float` renders the
-live layer with the demo's `FloatingSplits` (`src/demo/variants/kit/float/`)
-in place of `TiledSplits`, with the same props; it floats the same keyed pane
-list as windows, so the no-remount rule above applies to it too.
+Demo builds only: a framed demo page with `?demo-layout=float` renders each
+layer with the demo's `FloatingSplits` (`src/demo/variants/kit/float/`) in
+place of `TiledSplits`, with the same props plus `live`; the choice is made
+once per layer, so parking a tab never swaps it, and only the live desk talks
+to the page. It floats the same keyed pane list as windows, so the no-remount
+rule above applies to it too.
 
 Open beside a split with `beside: { split, side }` on `openWithSplit` or
 `createNewSplit`; without it a new split is a full-height column at the end.

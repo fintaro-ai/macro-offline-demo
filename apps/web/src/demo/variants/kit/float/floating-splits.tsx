@@ -34,6 +34,7 @@ import { PaneHiddenContext } from '@core/context/pane-visibility';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { createElementSize } from '@solid-primitives/resize-observer';
 import {
+  type Accessor,
   createEffect,
   createMemo,
   createSignal,
@@ -46,7 +47,7 @@ import {
 } from 'solid-js';
 import { demoDriveSearch } from '../../../drive-types';
 import { VARIANT_FRAME_PARAM } from '../../frame-env';
-import type { VariantWindowInfo } from '../../frame-messages';
+import { VARIANT_LOCATION, type VariantWindowInfo } from '../../frame-messages';
 import {
   createWindowsReporter,
   type FloatActions,
@@ -68,6 +69,7 @@ import {
   reconcile,
   restore,
   setOverview,
+  show,
   snap,
   toggleMaximize,
 } from './float-store';
@@ -97,7 +99,17 @@ function frameKit(): string {
   return new URLSearchParams(location.search).get(VARIANT_FRAME_PARAM) ?? '';
 }
 
-export default function FloatingSplits(props: TiledSplitsProps) {
+export type FloatingSplitsProps = TiledSplitsProps & {
+  /**
+   * Whether this desk's layer is the one shown (desktop tabs park the
+   * others). Only the live desk drives the frame surface and talks to the
+   * page; a parked one keeps its windows mounted. Live when left out.
+   */
+  live?: Accessor<boolean>;
+};
+
+export default function FloatingSplits(props: FloatingSplitsProps) {
+  const live = () => props.live?.() ?? true;
   const manager = useContext(SplitLayoutContext)?.manager;
   const router = useSplitRouter();
   const [root, setRoot] = createSignal<HTMLDivElement>();
@@ -119,7 +131,7 @@ export default function FloatingSplits(props: TiledSplitsProps) {
 
   createEffect(() => {
     const element = root();
-    if (!element) return;
+    if (!element || !live()) return;
     onCleanup(installFrameSurface(element, frameKit()));
   });
 
@@ -140,11 +152,7 @@ export default function FloatingSplits(props: TiledSplitsProps) {
   createEffect(
     on(activePane, (pane) => {
       if (!pane) return;
-      setFloat((state) =>
-        state.wins[pane]?.state === 'min'
-          ? restore(state, pane, untrack(desk))
-          : raise(state, pane)
-      );
+      setFloat((state) => show(state, pane, untrack(desk)));
     })
   );
 
@@ -166,7 +174,7 @@ export default function FloatingSplits(props: TiledSplitsProps) {
         (win) => win.viewId === viewId
       );
       if (own && !newWindow) {
-        update((state, area) => restore(state, own.pane, area));
+        update((state, area) => show(state, own.pane, area));
         activate(own.pane);
         return;
       }
@@ -190,7 +198,7 @@ export default function FloatingSplits(props: TiledSplitsProps) {
       fireAndForget(router.open(path, target), 'kit.float.route');
     },
     focus: (pane) => {
-      update((state, area) => restore(state, pane, area));
+      update((state, area) => show(state, pane, area));
       activate(pane);
     },
     minimize: (pane) => {
@@ -253,9 +261,34 @@ export default function FloatingSplits(props: TiledSplitsProps) {
     return { windows, overview: state.overview };
   });
 
-  const report = createWindowsReporter(postToPage);
-  createEffect(() => report(snapshot()));
-  onCleanup(listenForWindowOps(actions));
+  const reporter = createWindowsReporter(postToPage);
+  onCleanup(reporter.stop);
+  // The front window's route is the frame's location (`VARIANT_LOCATION`):
+  // the page names the frame after it and restarts there.
+  let location = '';
+  createEffect(() => {
+    if (!live()) return;
+    const current = snapshot();
+    reporter.report(current);
+    const href = current.windows.find((win) => win.active)?.href;
+    if (href && href !== location) {
+      location = href;
+      postToPage({ type: VARIANT_LOCATION, path: href });
+    }
+  });
+  // A parked desk forgets what it told the page: the live one reports over
+  // it, and this one reports in full once it is live again.
+  createEffect(
+    on(live, (isLive) => {
+      if (isLive) return;
+      reporter.stop();
+      location = '';
+    })
+  );
+  createEffect(() => {
+    if (!live()) return;
+    onCleanup(listenForWindowOps(actions));
+  });
 
   return (
     <div ref={setRoot} class="kit-float-desk" data-kit-float-desk="">

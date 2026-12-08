@@ -137,30 +137,62 @@ export type WindowsSnapshot = {
 };
 
 /**
+ * The last `seq` posted in this document. Shared by every reporter, so a
+ * desk that mounts again (its split layout came back after a route without
+ * one) counts on from the last report the page kept, never from 1 again.
+ */
+let lastSeq = 0;
+
+/** Schedules `run` for the next frame; returns a cancel. */
+function nextFrame(run: () => void): () => void {
+  const id = requestAnimationFrame(run);
+  return () => cancelAnimationFrame(id);
+}
+
+export type WindowsReporter = {
+  /** Posts `snapshot` with the next frame, unless it is the one sent last. */
+  report: (snapshot: WindowsSnapshot) => void;
+  /**
+   * Cancels a post still scheduled and forgets the last one, so the next
+   * snapshot posts in full (the desk unmounts or is parked).
+   */
+  stop: () => void;
+};
+
+/**
  * Posts each new snapshot once per scheduled frame, unless it is the one
- * that went last; every post counts `seq` up.
+ * that went last; every post counts the document's `seq` up.
  */
 export function createWindowsReporter(
   post: (message: VariantWindowsMessage) => void,
-  schedule: (run: () => void) => void = (run) => requestAnimationFrame(run)
-) {
+  schedule: (run: () => void) => () => void = nextFrame
+): WindowsReporter {
   let last = '';
-  let seq = 0;
   let pending: WindowsSnapshot | undefined;
-  return (snapshot: WindowsSnapshot) => {
-    const scheduled = pending !== undefined;
-    pending = snapshot;
-    if (scheduled) return;
-    schedule(() => {
-      const next = pending;
+  let cancel: (() => void) | undefined;
+  return {
+    report: (snapshot) => {
+      const scheduled = cancel !== undefined;
+      pending = snapshot;
+      if (scheduled) return;
+      cancel = schedule(() => {
+        cancel = undefined;
+        const next = pending;
+        pending = undefined;
+        if (!next) return;
+        const text = JSON.stringify(next);
+        if (text === last) return;
+        last = text;
+        lastSeq += 1;
+        post({ type: VARIANT_WINDOWS, ...next, seq: lastSeq });
+      });
+    },
+    stop: () => {
+      cancel?.();
+      cancel = undefined;
       pending = undefined;
-      if (!next) return;
-      const text = JSON.stringify(next);
-      if (text === last) return;
-      last = text;
-      seq += 1;
-      post({ type: VARIANT_WINDOWS, ...next, seq });
-    });
+      last = '';
+    },
   };
 }
 
