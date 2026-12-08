@@ -1,7 +1,10 @@
 import { EntityIcon } from '@core/component/EntityIcon';
 import { openDocument } from '@core/component/LexicalMarkdown/component/core/BlockLink';
+import { LexicalWrapperContext } from '@core/component/LexicalMarkdown/context/LexicalWrapperContext';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { createLatestValueSender } from '@core/util/latestValueSender';
+import { isFocusUnclaimed } from '@core/util/unclaimedFocus';
 import ArrowCounterClockwise from '@icon/system/regular/arrow-counter-clockwise.svg';
 import ArrowSquareOut from '@icon/system/regular/arrow-square-out.svg';
 import {
@@ -13,7 +16,18 @@ import { useDatabaseTableChangedSync } from '@queries/storage/databases-sync';
 import type { DatabaseView } from '@service-storage/generated/schemas/databaseView';
 import { getEntityGraphqlClient } from '@service-storage/graphql-soup';
 import { Button, Card, Tooltip } from '@ui';
-import { createMemo, createSignal, onCleanup, Show } from 'solid-js';
+import { $getSelection } from 'lexical';
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  getOwner,
+  onCleanup,
+  runWithOwner,
+  Show,
+  useContext,
+} from 'solid-js';
+import { match } from 'ts-pattern';
 import { DatabaseEditorToolbar } from '../database/components/database-editor-toolbar';
 import { DatabaseTitle } from '../database/components/database-title';
 import { ViewSelect } from '../database/components/view-select';
@@ -24,6 +38,10 @@ import { databaseEntityMessage } from '../database/core/write-failure';
 import { createDatabaseUndo } from '../database/primitives/undo-controller';
 import type { DatabaseRecordsActions } from '../database/views/database-records-view';
 import { DatabaseGridSkeleton } from './component/DatabaseCardSkeleton';
+import {
+  DatabaseDraftTitle,
+  type DraftTitleExit,
+} from './component/DatabaseDraftTitle';
 import { DatabaseGrid } from './component/DatabaseGrid';
 import { renameDatabase } from './queries/rename-database';
 import { toViewColumn } from './queries/table-rows';
@@ -36,6 +54,10 @@ export function DocumentDatabase(props: {
   collapsed?: boolean;
   onToggle: () => void;
   onLocationChange?: (params: Record<string, string>) => void;
+  /** Where focus goes once a database just created here mounts. */
+  mountFocus?: 'title' | 'firstCell';
+  /** Esc in the new database's title: hand the caret back to the document. */
+  onLeave?: () => void;
 }) {
   const databaseId = props.databaseId;
   const [recordActions, setRecordActions] =
@@ -43,6 +65,79 @@ export function DocumentDatabase(props: {
   useDatabaseTableChangedSync(() => databaseId);
   const detail = useDatabaseDetailQuery(() => databaseId);
   const location = () => props.params ?? {};
+  const [drafting, setDrafting] = createSignal(props.mountFocus === 'title');
+  /** A pending first-cell handoff, and where focus was when it was asked for. */
+  const [firstCellRequest, setFirstCellRequest] = createSignal<{
+    from: Element | null;
+  }>();
+  let card: HTMLDivElement | undefined;
+  const editor = useContext(LexicalWrapperContext)?.editor;
+  // Inserting the card clears the editor's selection, but its root keeps DOM
+  // focus: that still counts as free.
+  const isEditorRootFree = () =>
+    !!editor &&
+    editor.getRootElement() === document.activeElement &&
+    editor.getEditorState().read(() => $getSelection() === null);
+  // Only take focus nobody else has.
+  const canTakeFocus = () => isFocusUnclaimed(card) || isEditorRootFree();
+  // This mounts after the card does: by then the person may be elsewhere.
+  if (props.mountFocus === 'firstCell' && canTakeFocus())
+    setFirstCellRequest({ from: document.activeElement });
+  /** Focus is still where the handoff was asked from, or nowhere. */
+  const isFreeSince = (from: Element | null) => () => {
+    const active = document.activeElement;
+    // The editor root counts only while it holds no caret.
+    const sameOrigin = active === from && active !== editor?.getRootElement();
+    return (
+      sameOrigin ||
+      !active ||
+      active === document.body ||
+      active === card ||
+      isEditorRootFree()
+    );
+  };
+  const owner = getOwner();
+  // The grid hands over its actions once it mounts, and its rows load after
+  // that: the person may have moved, even within the card, at either point.
+  createEffect(() => {
+    const actions = recordActions();
+    const request = firstCellRequest();
+    if (!request || !actions) return;
+    setFirstCellRequest(undefined);
+    const isFree = isFreeSince(request.from);
+    if (!isFree()) return;
+    // The wait for rows must outlive this effect, which reruns right away.
+    fireAndForget(
+      runWithOwner(owner, () => actions.focusFirstCell(isFree)) ??
+        Promise.resolve(),
+      'database-view'
+    );
+  });
+  // Both title controls save through one queue, so a slow draft save can
+  // never land after a rename made in the title that replaced it.
+  const names = createLatestValueSender<string>({
+    surface: 'database-view',
+    send: (next) =>
+      renameDatabase(getEntityGraphqlClient(), databaseId, next).match(
+        () => true,
+        (failure) => {
+          toast.failure(databaseEntityMessage(failure, 'rename'));
+          return false;
+        }
+      ),
+  });
+  const rename = (next: string) =>
+    fireAndForget(names.send(next), 'database-view');
+  const exitDraft = (exit: DraftTitleExit) => {
+    setDrafting(false);
+    match(exit)
+      .with('firstCell', () =>
+        setFirstCellRequest({ from: document.activeElement })
+      )
+      .with('leave', () => props.onLeave?.())
+      .with('blur', () => undefined)
+      .exhaustive();
+  };
   const [changedViews, setChangedViews] = createSignal<
     Record<string, DatabaseView>
   >({});
@@ -115,6 +210,7 @@ export function DocumentDatabase(props: {
 
   return (
     <Card
+      ref={card}
       variant="raised"
       role="region"
       aria-label={`Database: ${name()}`}
@@ -153,16 +249,24 @@ export function DocumentDatabase(props: {
           class="shrink-0 text-ink-muted"
         />
         <div class="min-w-0 flex-1">
-          <DatabaseTitle
-            name={name()}
-            canEdit={canEdit() && !props.collapsed}
-            onRename={(next) => {
-              renameDatabase(getEntityGraphqlClient(), databaseId, next).mapErr(
-                (failure) =>
-                  toast.failure(databaseEntityMessage(failure, 'rename'))
-              );
-            }}
-          />
+          <Show
+            when={
+              drafting() && !props.collapsed && (!detail.isSuccess || canEdit())
+            }
+            fallback={
+              <DatabaseTitle
+                name={name()}
+                canEdit={canEdit() && !props.collapsed}
+                onRename={rename}
+              />
+            }
+          >
+            <DatabaseDraftTitle
+              onRename={names.send}
+              onExit={exitDraft}
+              canTakeFocus={canTakeFocus}
+            />
+          </Show>
         </div>
         <Show when={detail.isSuccess && !canEdit()}>
           <span class="text-xs text-ink-muted">Read only</span>
