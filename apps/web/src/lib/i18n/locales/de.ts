@@ -3296,6 +3296,7 @@ export default {
     nothingPublished: 'Noch nichts veröffentlicht',
     unavailable: 'Dieses Artefakt konnte nicht geladen werden.',
     retry: 'Erneut versuchen',
+    present: 'Im Vollbild zeigen',
     publishedBy: 'Veröffentlicht von {{name}}',
     agentForUser: '{{agent}} für {{user}}',
     userGenerated: 'Von Nutzern erstellter Inhalt',
