@@ -6,11 +6,14 @@
  * false) the windows fill the desk anyway, so Maximize/Restore goes. It draws with Macro's `@ui` buttons and tokens, so
  * a kit without its own chrome still looks like Macro.
  * `FloatResizeHandles` are the window's eight resize zones, kept apart from
- * the title bar so a kit's own chrome keeps them.
+ * the title bar so a kit's own chrome keeps them. A kit draws its own title
+ * bar through `../../chromes.ts`; `kitChrome` turns its loader into the
+ * component a window draws.
  */
 import { t } from '@app/lib/i18n';
+import { lazy } from '@core/util/lazy';
 import { Button } from '@ui';
-import { For, Show } from 'solid-js';
+import { type Component, For, Show, Suspense } from 'solid-js';
 import type { WinState } from './float-store';
 import { RESIZE_EDGES, type ResizeEdge, TITLE_HEIGHT } from './geometry';
 
@@ -167,5 +170,25 @@ export function FloatResizeHandles(props: FloatResizeHandlesProps) {
         />
       )}
     </For>
+  );
+}
+
+/** A kit's window chrome module (`../../chromes.ts`). */
+export type KitChromeModule = { default: Component<FloatChromeProps> };
+
+/**
+ * The title bar a window draws: the default `FloatChrome`, or the kit's own
+ * from `load`, loaded once, with the default drawn until it has, so a
+ * window never shows without its controls.
+ */
+export function kitChrome(
+  load: (() => Promise<KitChromeModule>) | undefined
+): Component<FloatChromeProps> {
+  if (!load) return FloatChrome;
+  const Own = lazy(load);
+  return (props) => (
+    <Suspense fallback={<FloatChrome {...props} />}>
+      <Own {...props} />
+    </Suspense>
   );
 }

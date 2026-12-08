@@ -64,6 +64,7 @@ import {
   useContext,
 } from 'solid-js';
 import { demoDriveSearch } from '../../../drive-types';
+import { chromeLoaderOf } from '../../chromes';
 import { VARIANT_FRAME_PARAM } from '../../frame-env';
 import {
   VARIANT_LOCATION,
@@ -80,7 +81,7 @@ import {
   navItemOf,
   postToPage,
 } from './float-bridge';
-import { FloatChrome, FloatResizeHandles } from './float-chrome';
+import { FloatResizeHandles, kitChrome } from './float-chrome';
 import {
   applyArrangement,
   arrange,
@@ -241,6 +242,8 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
   const manager = useContext(SplitLayoutContext)?.manager;
   const router = useSplitRouter();
   const kit = frameKit();
+  /** The kit's own title bar (`chromes.ts`), else the default. */
+  const Chrome = kitChrome(chromeLoaderOf(kit));
   const [root, setRoot] = createSignal<HTMLDivElement>();
   const size = createElementSize(root);
   const desk = createMemo<Size>(
@@ -1114,7 +1117,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
                 });
               }}
             >
-              <FloatChrome
+              <Chrome
                 title={titleOf(id)}
                 state={win()?.state ?? 'normal'}
                 active={active()}
