@@ -26,7 +26,7 @@ import {
   snapRect,
   TITLE_HEIGHT,
 } from './geometry';
-import { flyTransform, setReducedMotion } from './motion';
+import { flipTransform, flyTransform, setReducedMotion } from './motion';
 
 const DESK = { width: 1600, height: 900 };
 
@@ -726,6 +726,58 @@ describe('FloatingSplits', () => {
       flyTransform(from, boxOf(windowOf('p4')))
     );
     expect(fly?.keyframes[0]?.opacity).toBe(0);
+  });
+
+  it('draws the new window at once, and the pane takes over from it', () => {
+    const { windowOf, setPanes, result } = setup(['p1']);
+    const from = { left: 10, top: 300, width: 40, height: 40 };
+    fromPage({ type: VARIANT_WINDOW, op: 'open', viewId: 'tasks', from });
+    // Before Macro has made the pane, a stand-in flies out of the launcher
+    // to where the window lands.
+    const standIn = result.container.querySelector<HTMLElement>(
+      '[data-kit-float-opening]'
+    );
+    expect(standIn).not.toBeNull();
+    if (!standIn) return;
+    expect(standIn.hasAttribute('data-split-pane')).toBe(false);
+    const landing = boxOf(standIn);
+    expect(animations.get(standIn)?.[0]?.keyframes[0]?.transform).toBe(
+      flyTransform(from, landing)
+    );
+    standIn.getBoundingClientRect = () =>
+      new DOMRect(landing.left, landing.top, landing.width, landing.height);
+
+    setPanes(['p1', 'p4'] as PaneId[]);
+
+    expect(
+      result.container.querySelector('[data-kit-float-opening]')
+    ).toBeNull();
+    expect(boxOf(windowOf('p4'))).toEqual(landing);
+    // The pane's window starts where the stand-in was drawn: no second fly-in.
+    const take = animations.get(windowOf('p4'))?.[0];
+    expect(take?.keyframes[0]?.transform).toBe(flipTransform(landing, landing));
+    expect(take?.keyframes[0]?.opacity).toBeUndefined();
+  });
+
+  it('takes the stand-in down when the open shows a window Macro had', () => {
+    const { result, manager } = setup(['p1', 'p2']);
+    fromPage({
+      type: VARIANT_WINDOW,
+      op: 'open',
+      viewId: 'tasks',
+      newWindow: true,
+    });
+    expect(
+      result.container.querySelector('[data-kit-float-opening]')
+    ).not.toBeNull();
+    manager.activateSplit('p1');
+    // It fades out, then goes.
+    const standIn = result.container.querySelector<HTMLElement>(
+      '[data-kit-float-opening]'
+    );
+    expect(
+      standIn && animations.get(standIn)?.at(-1)?.keyframes.at(-1)?.opacity
+    ).toBe(0);
   });
 
   it('keeps a minimized window drawn while it flies into the launcher', () => {

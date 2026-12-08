@@ -20,7 +20,9 @@
  *   (`dragPolicy`): free on desktops, halves only on wide tablets, nothing
  *   below.
  * - Every change moves by transform (`motion.ts`): a new window flies out
- *   of the launcher entry it was opened from, minimize flies into it,
+ *   of the launcher entry it was opened from (a stand-in window flies at
+ *   once, and the pane's window takes over from it once Macro made the
+ *   pane), minimize flies into it,
  *   maximize, snap and arrange FLIP, close drops away, the overview scales
  *   every window into a grid, and "show desktop" slides them off the desk.
  * - A put-away window (minimized, or during "show desktop") stays mounted,
@@ -96,6 +98,7 @@ import {
   maximize,
   minimize,
   overviewBoxes,
+  place,
   raise,
   reconcile,
   record,
@@ -154,6 +157,12 @@ const UNBOUNDED_AREA = 1_000_000;
 
 /** A launcher box the page sent stays meant for the next new window this long. */
 const OPEN_FROM_TTL_MS = 3000;
+
+/**
+ * The stand-in pane id of the window an open draws at once, before Macro has
+ * made the pane (`opening`); never a real pane id.
+ */
+const OPENING_PANE = '\u0000opening';
 
 /** A closing window that is still there after this was kept by Macro. */
 const CLOSE_KEPT_MS = 700;
@@ -300,6 +309,45 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
   const closing = new Set<string>();
   /** The launcher box of an open that has not made its window yet. */
   let openFrom: { rect: Rect; at: number } | undefined;
+  /**
+   * The window an open draws at once, flying out of its launcher box, while
+   * Macro makes the pane (which takes a few hundred milliseconds): the pane's
+   * window then takes over from where the stand-in is drawn.
+   */
+  const [opening, setOpening] = createSignal<{
+    rect: Rect;
+    from?: Rect;
+    title: string;
+    at: number;
+  }>();
+  let openingElement: HTMLElement | undefined;
+  let openingTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The panes there were when the stand-in went up. */
+  let openingBefore = new Set<string>();
+  const clearOpening = () => {
+    clearTimeout(openingTimer);
+    openingTimer = undefined;
+    openingElement = undefined;
+    setOpening(undefined);
+  };
+  /** The open made no new window (Macro showed one it had): the stand-in goes. */
+  const dropOpening = () => {
+    const element = openingElement;
+    if (!element) {
+      clearOpening();
+      return;
+    }
+    openingElement = undefined;
+    clearTimeout(openingTimer);
+    fireAndForget(
+      (async () => {
+        await fade(element, 1, 0, { hold: true }).finished;
+        if (!openingElement) setOpening(undefined);
+      })(),
+      'kit.float.opening'
+    );
+  };
+  onCleanup(() => clearTimeout(openingTimer));
   /** A saved arrangement waiting for its panes and a sized desk. */
   let pendingRestore:
     | {
@@ -347,6 +395,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
   createEffect(
     on(activePane, (pane) => {
       if (!pane) return;
+      if (openingBefore.has(pane) && untrack(opening)) dropOpening();
       setFloat((state) => show(state, pane, untrack(desk)));
     })
   );
@@ -520,10 +569,21 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
         if (first) continue;
         const from = openFrom;
         openFrom = undefined;
-        if (from && performance.now() - from.at < OPEN_FROM_TTL_MS) {
-          launchers.set(pane, from.rect);
-          flyFrom(element, from.rect, after.rect);
-        } else popIn(element);
+        const fresh =
+          from !== undefined && performance.now() - from.at < OPEN_FROM_TTL_MS;
+        if (fresh) launchers.set(pane, from.rect);
+        const standIn = takeOpening();
+        if (standIn) {
+          // On from where the stand-in is drawn now, for what is left of
+          // its flight (nothing visible once it has landed).
+          flip(element, standIn.drawn, after.rect, {
+            duration: standIn.left,
+            easing: EASING.silk,
+          });
+          continue;
+        }
+        if (fresh) flyFrom(element, from.rect, after.rect);
+        else popIn(element);
         continue;
       }
       const wasShown = shownIn(prev, pane);
@@ -765,8 +825,55 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
   const noteLauncher = (pane: string, from: VariantRect | undefined) => {
     if (from) launchers.set(pane, onDesk(from));
   };
-  const noteOpenFrom = (from: VariantRect | undefined) => {
-    openFrom = from ? { rect: onDesk(from), at: performance.now() } : undefined;
+  /**
+   * An open that makes a new window: remembers its launcher box, and draws
+   * the window at once where it will land (`opening`), flying out of that
+   * box, so the press answers before Macro has made the pane.
+   */
+  const noteOpenFrom = (from: VariantRect | undefined, title = '') => {
+    const at = performance.now();
+    const launcher = from ? onDesk(from) : undefined;
+    openFrom = launcher ? { rect: launcher, at } : undefined;
+    const area = untrack(desk);
+    if (area.width <= 0 || area.height <= 0 || untrack(float).overview) return;
+    const probe = fitPolicy(
+      place(untrack(float), OPENING_PANE, area),
+      untrack(policy),
+      area
+    );
+    const rect = probe.wins[OPENING_PANE]?.rect;
+    if (!rect) return;
+    clearTimeout(openingTimer);
+    openingBefore = new Set(untrack(() => props.panes()).map(String));
+    setOpening({ rect, from: launcher, title, at });
+    // An open Macro never answers with a pane does not leave it standing.
+    openingTimer = setTimeout(dropOpening, OPEN_FROM_TTL_MS);
+  };
+  /**
+   * The stand-in's box as drawn now (on the desk) and how much of its
+   * flight is left, and it goes: the new pane's window takes over.
+   */
+  const takeOpening = (): { drawn: Rect; left: number } | undefined => {
+    const standing = untrack(opening);
+    const element = openingElement;
+    if (!standing || !element) {
+      if (standing) clearOpening();
+      return undefined;
+    }
+    const box = element.getBoundingClientRect();
+    const origin = deskOrigin();
+    const drawn: Rect = {
+      left: box.left - origin.x,
+      top: box.top - origin.y,
+      width: box.width,
+      height: box.height,
+    };
+    const left = Math.max(
+      DURATION.fadeIn,
+      DURATION.open - (performance.now() - standing.at)
+    );
+    clearOpening();
+    return drawn.width > 0 && drawn.height > 0 ? { drawn, left } : undefined;
   };
 
   const closeWindow = (pane: string) => {
@@ -820,7 +927,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
       }
       const item = navItemOf(viewId);
       if (!item || !manager) return;
-      noteOpenFrom(from);
+      noteOpenFrom(from, item.label);
       manager.openWithSplit(sidebarContent(item.id, item.params), {
         preferNewSplit: true,
         replaceWhenFull: false,
@@ -1152,6 +1259,36 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
           );
         }}
       </For>
+      <Show when={opening()} keyed>
+        {(standing) => (
+          <div
+            class="kit-float-window kit-float-opening"
+            data-kit-float-opening=""
+            data-active=""
+            aria-hidden="true"
+            inert
+            style={rectStyle(standing.rect, float().order.length)}
+            ref={(element) => {
+              openingElement = element;
+              const { from, rect } = standing;
+              if (from) flyFrom(element, from, rect);
+              else popIn(element);
+            }}
+          >
+            <Chrome
+              title={standing.title}
+              state="normal"
+              active
+              canClose={false}
+              canMaximize={false}
+              onMinimize={() => {}}
+              onToggleMaximize={() => {}}
+              onClose={() => {}}
+            />
+            <div class="kit-float-body" />
+          </div>
+        )}
+      </Show>
       <Show when={ghost()}>
         {(rect) => (
           <div
