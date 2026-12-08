@@ -176,6 +176,12 @@ export type WindowsReporter = {
   /** Posts `snapshot` with the next frame, unless it is the one sent last. */
   report: (snapshot: WindowsSnapshot) => void;
   /**
+   * Posts a snapshot still waiting for its frame now: the answer to a page
+   * op, which the page waits for (its launcher marks, the op's span), need
+   * not wait for the frame, and so not for the layout the change causes.
+   */
+  flush: () => void;
+  /**
    * Cancels a post still scheduled and forgets the last one, so the next
    * snapshot posts in full (the desk unmounts or is parked).
    */
@@ -193,6 +199,16 @@ export function createWindowsReporter(
   let last = '';
   let pending: WindowsSnapshot | undefined;
   let cancel: (() => void) | undefined;
+  const send = () => {
+    const next = pending;
+    pending = undefined;
+    if (!next) return;
+    const text = JSON.stringify(next);
+    if (text === last) return;
+    last = text;
+    lastSeq += 1;
+    post({ type: VARIANT_WINDOWS, ...next, seq: lastSeq });
+  };
   return {
     report: (snapshot) => {
       const scheduled = cancel !== undefined;
@@ -200,15 +216,13 @@ export function createWindowsReporter(
       if (scheduled) return;
       cancel = schedule(() => {
         cancel = undefined;
-        const next = pending;
-        pending = undefined;
-        if (!next) return;
-        const text = JSON.stringify(next);
-        if (text === last) return;
-        last = text;
-        lastSeq += 1;
-        post({ type: VARIANT_WINDOWS, ...next, seq: lastSeq });
+        send();
       });
+    },
+    flush: () => {
+      cancel?.();
+      cancel = undefined;
+      send();
     },
     stop: () => {
       cancel?.();
@@ -262,8 +276,14 @@ export function traceWindowPaint(
   });
 }
 
-/** Answers the page's window ops until the returned stop runs. */
-export function listenForWindowOps(actions: FloatActions): () => void {
+/**
+ * Answers the page's window ops until the returned stop runs; `answered`
+ * runs after each op, once the window manager has applied it.
+ */
+export function listenForWindowOps(
+  actions: FloatActions,
+  answered?: () => void
+): () => void {
   const onMessage = (event: MessageEvent) => {
     if (event.source !== window.parent || !sameOrigin(event.origin)) return;
     const op = asWindowOp(event.data);
@@ -277,6 +297,7 @@ export function listenForWindowOps(actions: FloatActions): () => void {
     const trace = asWindowTrace(event.data);
     if (trace) traceWindowPaint(trace, op, answer);
     else answer();
+    if (answered) queueMicrotask(answered);
   };
   window.addEventListener('message', onMessage);
   return () => window.removeEventListener('message', onMessage);

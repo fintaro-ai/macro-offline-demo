@@ -180,6 +180,24 @@ describe('listenForWindowOps', () => {
     );
     expect(actions.focus).toHaveBeenCalledTimes(1);
   });
+
+  it('tells the caller once each op has been answered', async () => {
+    const actions = fakeActions();
+    const answered = vi.fn(() => {
+      expect(actions.focus).toHaveBeenCalled();
+    });
+    const stop = listenForWindowOps(actions, answered);
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { type: VARIANT_WINDOW, op: 'focus', pane: 'p1' },
+        origin: location.origin,
+        source: window.parent,
+      })
+    );
+    await Promise.resolve();
+    expect(answered).toHaveBeenCalledTimes(1);
+    stop();
+  });
 });
 
 describe('traceWindowPaint', () => {
@@ -313,6 +331,22 @@ describe('createWindowsReporter', () => {
     step();
     expect(posted).toHaveLength(2);
     expect(posted[1]?.seq).toBeGreaterThan(posted[0]?.seq ?? 0);
+  });
+
+  it('posts a waiting snapshot at once on a flush, and not again', () => {
+    const posted: VariantWindowsMessage[] = [];
+    const { schedule, step } = manualFrames();
+    const reporter = createWindowsReporter((m) => posted.push(m), schedule);
+    reporter.flush();
+    expect(posted).toEqual([]);
+    reporter.report({ windows: [win], overview: false });
+    reporter.flush();
+    expect(posted).toHaveLength(1);
+    step();
+    expect(posted).toHaveLength(1);
+    reporter.report({ windows: [win], overview: false });
+    reporter.flush();
+    expect(posted).toHaveLength(1);
   });
 
   it('posts nothing once stopped', () => {

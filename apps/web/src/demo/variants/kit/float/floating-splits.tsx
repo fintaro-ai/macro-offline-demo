@@ -1158,7 +1158,8 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
   );
   createEffect(() => {
     if (!live()) return;
-    onCleanup(listenForWindowOps(actions));
+    // An op's answer goes to the page at once, not with the next frame.
+    onCleanup(listenForWindowOps(actions, reporter.flush));
   });
   onCleanup(() => {
     for (const motion of leaving.values()) motion.cancel();
