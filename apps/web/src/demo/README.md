@@ -700,10 +700,12 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   demo it turns the tools on (`macro-demo-tools`) and opens the page again with
   `?demo-tools` (without `?demo-clean`, with `?demo-shell` under automation)
   and the controls open. On desktop they are a large `@ui` `Dialog` (up to
-  88rem x 60rem), on touch a full-height `MobileDrawer`. The header keeps
+  88rem x 60rem), on touch a full-height `MobileDrawer`. On desktop the header keeps
   language (a select of Macro's 21 interface languages by their own names,
   `LANGUAGES`), brand and Open studio in view (the live agent finds the
-  language right after opening); below, `Tabs` switch between **Overview**
+  language right after opening); the phone sheet keeps its header to the
+  title and tabs and shows them at the top of Options, where the agent's
+  phone chapters open them (`phoneLanguageTabSteps`). Below, `Tabs` switch between **Overview**
   (`ui/overview.tsx`, below) and
   **Options**, the earlier rows: demo settings, guided tour, live agent, live
   events, restart, onboarding, sign-in page, reset, the domains' sections,
@@ -1114,7 +1116,9 @@ entry point must do the same or check `DEMO_TOOLS`.
   speed, held while paused or taken over; the visitor's typed or spoken
   requests from the panel as their own lines, including the request that
   started the run; the skipped-step note) and the chapter's steps (done
-  ticked, current highlighted with `aria-current="step"`, closed by default),
+  ticked, current highlighted with `aria-current="step"`, closed by default;
+  the status line above counts the same steps of the chapter, and the
+  chapter's intro card lists every one of them),
   each collapsible, then the chapter select (a full row) and speed tabs. The transcript,
   the open sections, the corner and the call timer live in the agent's
   explain session (`createExplainSession`, a context created with the agent),
@@ -1132,10 +1136,14 @@ entry point must do the same or check `DEMO_TOOLS`.
   the player ends the run. Otherwise the window moves to another corner when it
   would cover the element the cursor points at, the cursor or Macro's call
   player (`pickCorner`, staying put while its corner is free), and hides
-  while the panel is open. On a phone it is a small card that stays above the dock
-  (`PHONE_CORNERS`)
+  while the panel is open, and the chapter card. Input in the full panel
+  (typing, Escape, its close button) never counts as a takeover, and the
+  transcript scrolls back to its newest line when the panel closes. On a phone it is a small card above the dock
+  that moves to the top when it would cover what the agent works on
+  (`PHONE_CORNERS`), without the avatar tile, at most 45% of the screen high,
   folded to the current sentence with the same buttons (screen readers hear
-  each sentence once, whole); a tap unfolds the transcript, steps and speed. Under reduced motion lines appear whole. It
+  each sentence once, whole); a tap unfolds the transcript, steps and speed.
+  While a chapter card is up it folds, so the card stays readable. Under reduced motion lines appear whole. It
   carries `data-demo-agent-controls` with the run status, so the e2e checks
   drive it like the old bar (`e2e/interface.ts` unfolds the phone card before
   the speed). Each press records a `demo.agent_window.action` span and each
@@ -2183,6 +2191,18 @@ answers in its DM with the note. The live agent's chapter `agent-bildschirm`
 walks through it (desktop only).
 
 ## Known gaps
+
+- Macro's channel and call surfaces are not translated yet (main shows
+  them in English too): in a German demo the composer placeholder „Type @ to
+  share with …“, the „Today - New“ divider, „… started a call“ and the
+  Messages / Attachments / Calls tabs stay English. Drive's "This image
+  couldn’t be displayed." is the same. The i18n rule translates such a
+  surface whole, so the demo leaves them to Macro.
+- On a phone, desktop Drive addresses (`#/drive/image/<id>`,
+  `#/drive/code/<id>`) opened directly show "couldn’t be displayed"; the
+  phone's own routes (`#/image/…`, `#/code/…`) work. The phone has no
+  sidebar favorites either (Macro's More sheet lists views only), so the
+  overview's file cards are the phone's way to the new file types.
 
 - Production builds start the interface in the language stored before the
   boot parameters applied: `startupChunks()` (`vite.base.ts`) puts
