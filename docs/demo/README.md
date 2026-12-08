@@ -17,6 +17,7 @@ mit `?demo-tools` in der Adresse; eine dort gewählte Marke bleibt gespeichert.
 | **Experimentelle Funktionen** | Alle Feature-Flags an (enable-* an, disable-* aus), sechs begründete Ausnahmen. |
 | **Offene Upstream-PRs** | 252 von 300 PRs mit UI-Änderungen integriert; Liste: [upstream-prs.md](upstream-prs.md). |
 | **Branding Studio** (`?demo-tools`) | Marken live wechseln oder neu anlegen: Kira Secure Suite und Fintaro aus ihren Markenquellen, Website-Import, Logo Studio, Kontrastprüfung, Export. Ohne Auswahl gilt die Original-Marke. |
+| **Arbeitsplatz-Oberfläche** (`?workspace-shell`, `?workspace-shell=<Name>`) | Eigener Rahmen über Macro: Seitenleiste mit Screens, Team-Leiste mit dem digitalen Team, Startseite und Glas-Look; der Name steht im Wortzeichen (`apps/web/src/features/workspace-shell`). Ohne den Parameter bleibt alles Original-Macro; `?workspace-shell=off` schaltet ihn wieder ab. |
 | **Demo-Welt** | Fiktive Alpenblick Software GmbH (Wien) mit Team, Kunden, Projekten; alle Namen und Domains sind erfunden (`.example`). |
 
 ## Finanzarbeitsplatz · Live-Agent-Prototyp
