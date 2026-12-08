@@ -1,0 +1,1 @@
+export{t as default}from"./Avatar.docs-BnqRIB5E.js";

@@ -1,1 +1,0 @@
-export{u as MemoryRouter,d as createMemoryHistory}from"./vendor-11-DNu7lQyi.js";

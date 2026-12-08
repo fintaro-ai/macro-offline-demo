@@ -1,0 +1,1 @@
+import{r as e}from"./src-C2bPUKOO.js";var t=e.LoroMap({$:e.LoroMap({},{required:!1}),text:e.LoroText({required:!1}),ids:e.LoroList(e.String(),e=>e,{required:!1}),children:e.LoroMovableList({},e=>{let t=e?.$?.id;return t||console.error(`no id for item`,e),t},{required:!1})});t.definition.children.itemSchema=t;var n=e({root:t});export{n as t};

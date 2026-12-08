@@ -1,1 +1,0 @@
-import{Al as e,jl as t}from"./startup-app-canvasRender-5-DMWNfwr2.js";function n(e){if(e)try{let t=new URL(e);if(t.protocol===`https:`)return t.href}catch{return}}function r(e){return e.map(({code:e})=>e).find(t)}var{imapDiscover:i,imapConnect:a,getImapMailboxSettings:o,updateImapMailboxSettings:s}=e;export{s as a,r as i,a as n,n as o,i as r,o as t};

@@ -1,0 +1,1 @@
+export{t as openDemoToolsPage,n as registerDemoLauncherHotkey,r as setDemoLauncherNavigator}from"./launcher-hotkey-BEyF2cW4.js";

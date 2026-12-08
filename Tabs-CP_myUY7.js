@@ -1,1 +1,0 @@
-export{a as Tabs}from"./startup-app-canvasRender-2-lESpixjo.js";

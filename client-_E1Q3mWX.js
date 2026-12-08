@@ -1,0 +1,1 @@
+export{cc as storageServiceClient}from"./startup-app-canvasRender-4-DrsxJSWk.js";

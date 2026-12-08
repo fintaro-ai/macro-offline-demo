@@ -1,0 +1,1 @@
+export{t as default}from"./Dialog.docs-Cq4bPiPd.js";

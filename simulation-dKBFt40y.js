@@ -1,0 +1,1 @@
+export{t as installSimulation,n as simulationApi}from"./simulation-D4BU-1vd.js";

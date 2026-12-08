@@ -1,0 +1,1 @@
+export{m as startPractice}from"./practice-S5CQCgvb.js";

@@ -1,0 +1,1 @@
+export{$ as CollapsedInput}from"./startup-app-canvasRender-2-D-Tu8kLi.js";

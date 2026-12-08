@@ -1,0 +1,1 @@
+import{an as e,in as t}from"./vendor-1-DtNtgUFG.js";function n(n,r){let{setSize:i,setInitialized:a}=r(),o=new ResizeObserver(e=>{let t=e.at(0);t&&i(t.contentRect)});e(()=>{i(n.getBoundingClientRect()),a?.(!0),o.observe(n)}),t(()=>o.disconnect())}export{n as t};

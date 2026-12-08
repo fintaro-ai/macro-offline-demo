@@ -1,0 +1,1 @@
+import{Bt as e,fn as t}from"./vendor-1-DtNtgUFG.js";var n=e();function r(){let e=t(n);if(!e)throw Error(`useDemoShell needs the demo shell above it`);return e}export{r as n,n as t};

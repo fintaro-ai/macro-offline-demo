@@ -1,4 +1,0 @@
-import{Ho as e}from"./startup-app-canvasRender-6-C0C2Uqn6.js";import{H as t}from"./vendor-2-DIs_j8H1.js";var n=1e6,r=e;function i(e){return e?r[e]?.mime.startsWith(`text/`)??!1:!0}var a=t.fromThrowable(e=>new TextDecoder(`utf-8`,{fatal:!0}).decode(e));function o(e){if(e.includes(0))return null;let t=a(e);if(t.isErr())return null;let n=t.value.replace(/\r\n?/g,`
-`).replace(/\n$/,``);return n.split(`
-`).length>2e4?null:n}function s(e){let t=e.split(`
-`).flatMap((e,t)=>[...t>0?[{type:`linebreak`,version:1}]:[],...e?[{type:`text`,version:1,text:e,format:0,detail:0,mode:`normal`,style:``}]:[]]);return JSON.stringify({root:{type:`root`,version:1,direction:null,format:``,indent:0,children:[{type:`paragraph`,version:1,direction:null,format:``,indent:0,children:t}]}})}export{s as i,o as n,i as r,n as t};

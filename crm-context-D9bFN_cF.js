@@ -1,0 +1,1 @@
+import{Bt as e,fn as t}from"./vendor-1-DtNtgUFG.js";var n=e(),r=n.Provider;function i(){let e=t(n);if(!e)throw Error(`CRM views require a CrmProvider`);return e}export{i as n,r as t};

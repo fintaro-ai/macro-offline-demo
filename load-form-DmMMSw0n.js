@@ -1,1 +1,0 @@
-import{i as e}from"./startup-app-canvasRender-7-Bz6ohinq.js";async function t(t){return(await e(t)).map(e=>({...e,userAccessLevel:e.access}))}export{t as loadForm};

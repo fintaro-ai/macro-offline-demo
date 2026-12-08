@@ -1,0 +1,1 @@
+export{Q as MemoryRouter,$ as createMemoryHistory}from"./vendor-11-ByihQplR.js";

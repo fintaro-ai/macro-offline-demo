@@ -1,1 +1,0 @@
-export{t as default}from"./Spinner.docs-DyDw4uDl.js";

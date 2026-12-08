@@ -1,0 +1,1 @@
+import{Ct as e,bt as t}from"./vendor-1-DtNtgUFG.js";var n=e(`<svg xmlns=http://www.w3.org/2000/svg fill=none stroke=currentColor stroke-linecap=round stroke-linejoin=round stroke-width=2 aria-hidden=true data-macro-icon=polygon viewBox="0 0 24 24"><path d="m9 2.5 12 7-4 11-13-3-2-9Z">`),r=(e={})=>(()=>{var r=n();return t(r,e,!0,!0),r})();export{r as default};

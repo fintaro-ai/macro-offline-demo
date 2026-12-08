@@ -1,0 +1,1 @@
+export{tc as fetchDocumentMetadata}from"./startup-app-canvasRender-8-BO3iKVp1.js";

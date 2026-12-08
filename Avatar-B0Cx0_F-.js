@@ -1,1 +1,0 @@
-export{Jt as Avatar,Yt as AvatarGroup,Xt as avatarClasses,Zt as avatarShapeClasses,Qt as avatarVariants}from"./startup-app-canvasRender-2-lESpixjo.js";

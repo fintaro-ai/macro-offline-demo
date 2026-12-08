@@ -1,0 +1,1670 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-08T06:53:56.853Z",
+  "shots": [
+    {
+      "card": "kits-macro-fintaro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-macro-fintaro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-macro-fintaro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-macro-fintaro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-macro-fintaro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-macro-fintaro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-macro-fintaro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-macro-fintaro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-macro-fintaro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-macro-fintaro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-macro-fintaro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-macro-fintaro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-macro-fintaro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-macro-fintaro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-macro-fintaro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-macro-fintaro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-macro-kira-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-macro-kira-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-macro-kira-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-macro-kira-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-macro-kira-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-macro-kira-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-macro-kira-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-macro-kira-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-macro-kira-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-macro-kira-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-macro-kira-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-macro-kira-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-macro-kira-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-macro-kira-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-macro-kira-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-macro-kira-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-macro-macro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-macro-macro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-macro-macro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-macro-macro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-macro-macro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-macro-macro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-macro-macro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-macro-macro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-macro-macro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-macro-macro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-macro-macro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-macro-macro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-macro-macro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-macro-macro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-macro-macro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-macro-macro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-fintaro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-warmthunder-fintaro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-fintaro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-warmthunder-fintaro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-fintaro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-warmthunder-fintaro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-fintaro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-warmthunder-fintaro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-fintaro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-warmthunder-fintaro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-fintaro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-warmthunder-fintaro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-fintaro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-warmthunder-fintaro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-fintaro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-warmthunder-fintaro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-kira-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-warmthunder-kira-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-kira-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-warmthunder-kira-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-kira-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-warmthunder-kira-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-kira-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-warmthunder-kira-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-kira-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-warmthunder-kira-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-kira-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-warmthunder-kira-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-kira-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-warmthunder-kira-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-kira-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-warmthunder-kira-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-macro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-warmthunder-macro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-macro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-warmthunder-macro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-macro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-warmthunder-macro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-macro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-warmthunder-macro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-macro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-warmthunder-macro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-macro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-warmthunder-macro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-macro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-warmthunder-macro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-macro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-warmthunder-macro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-tabs-fintaro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-warmthunder-tabs-fintaro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-tabs-fintaro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-warmthunder-tabs-fintaro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-tabs-fintaro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-warmthunder-tabs-fintaro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-tabs-fintaro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-warmthunder-tabs-fintaro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-tabs-fintaro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-warmthunder-tabs-fintaro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-tabs-fintaro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-warmthunder-tabs-fintaro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-tabs-fintaro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-warmthunder-tabs-fintaro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-tabs-fintaro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-warmthunder-tabs-fintaro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-tabs-kira-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-warmthunder-tabs-kira-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-tabs-kira-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-warmthunder-tabs-kira-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-tabs-kira-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-warmthunder-tabs-kira-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-tabs-kira-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-warmthunder-tabs-kira-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-tabs-kira-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-warmthunder-tabs-kira-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-tabs-kira-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-warmthunder-tabs-kira-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-tabs-kira-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-warmthunder-tabs-kira-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-tabs-kira-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-warmthunder-tabs-kira-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-tabs-macro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-warmthunder-tabs-macro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-tabs-macro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-warmthunder-tabs-macro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-tabs-macro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-warmthunder-tabs-macro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-tabs-macro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-warmthunder-tabs-macro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-tabs-macro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "kits-warmthunder-tabs-macro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-tabs-macro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "kits-warmthunder-tabs-macro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "kits-warmthunder-tabs-macro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "kits-warmthunder-tabs-macro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "kits-warmthunder-tabs-macro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "kits-warmthunder-tabs-macro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "logo-classic-fintaro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "logo-classic-fintaro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "logo-classic-fintaro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "logo-classic-fintaro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "logo-classic-fintaro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "logo-classic-fintaro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "logo-classic-fintaro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "logo-classic-fintaro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "logo-classic-fintaro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "logo-classic-fintaro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "logo-classic-fintaro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "logo-classic-fintaro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "logo-classic-fintaro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "logo-classic-fintaro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "logo-classic-fintaro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "logo-classic-fintaro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "logo-classic-kira-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "logo-classic-kira-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "logo-classic-kira-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "logo-classic-kira-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "logo-classic-kira-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "logo-classic-kira-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "logo-classic-kira-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "logo-classic-kira-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "logo-classic-kira-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "logo-classic-kira-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "logo-classic-kira-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "logo-classic-kira-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "logo-classic-kira-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "logo-classic-kira-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "logo-classic-kira-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "logo-classic-kira-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-classic-fintaro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-classic-fintaro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-classic-fintaro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-classic-fintaro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-classic-fintaro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-classic-fintaro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-classic-fintaro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-classic-fintaro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-classic-fintaro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-classic-fintaro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-classic-fintaro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-classic-fintaro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-classic-fintaro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-classic-fintaro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-classic-fintaro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-classic-fintaro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-classic-kira-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-classic-kira-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-classic-kira-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-classic-kira-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-classic-kira-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-classic-kira-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-classic-kira-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-classic-kira-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-classic-kira-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-classic-kira-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-classic-kira-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-classic-kira-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-classic-kira-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-classic-kira-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-classic-kira-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-classic-kira-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-classic-macro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-classic-macro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-classic-macro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-classic-macro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-classic-macro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-classic-macro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-classic-macro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-classic-macro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-classic-macro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-classic-macro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-classic-macro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-classic-macro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-classic-macro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-classic-macro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-classic-macro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-classic-macro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-focus-fintaro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-focus-fintaro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-focus-fintaro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-focus-fintaro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-focus-fintaro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-focus-fintaro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-focus-fintaro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-focus-fintaro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-focus-fintaro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-focus-fintaro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-focus-fintaro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-focus-fintaro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-focus-fintaro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-focus-fintaro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-focus-fintaro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-focus-fintaro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-focus-kira-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-focus-kira-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-focus-kira-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-focus-kira-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-focus-kira-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-focus-kira-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-focus-kira-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-focus-kira-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-focus-kira-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-focus-kira-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-focus-kira-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-focus-kira-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-focus-kira-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-focus-kira-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-focus-kira-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-focus-kira-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-focus-macro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-focus-macro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-focus-macro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-focus-macro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-focus-macro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-focus-macro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-focus-macro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-focus-macro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-focus-macro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-focus-macro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-focus-macro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-focus-macro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-focus-macro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-focus-macro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-focus-macro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-focus-macro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-quiet-fintaro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-quiet-fintaro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-quiet-fintaro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-quiet-fintaro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-quiet-fintaro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-quiet-fintaro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-quiet-fintaro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-quiet-fintaro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-quiet-fintaro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-quiet-fintaro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-quiet-fintaro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-quiet-fintaro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-quiet-fintaro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-quiet-fintaro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-quiet-fintaro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-quiet-fintaro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-quiet-kira-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-quiet-kira-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-quiet-kira-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-quiet-kira-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-quiet-kira-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-quiet-kira-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-quiet-kira-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-quiet-kira-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-quiet-kira-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-quiet-kira-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-quiet-kira-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-quiet-kira-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-quiet-kira-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-quiet-kira-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-quiet-kira-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-quiet-kira-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-quiet-macro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-quiet-macro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-quiet-macro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-quiet-macro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-quiet-macro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-quiet-macro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-quiet-macro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-quiet-macro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-quiet-macro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-quiet-macro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-quiet-macro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-quiet-macro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-quiet-macro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-quiet-macro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-quiet-macro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-quiet-macro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-reveal-fintaro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-reveal-fintaro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-reveal-fintaro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-reveal-fintaro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-reveal-fintaro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-reveal-fintaro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-reveal-fintaro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-reveal-fintaro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-reveal-fintaro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-reveal-fintaro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-reveal-fintaro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-reveal-fintaro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-reveal-fintaro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-reveal-fintaro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-reveal-fintaro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-reveal-fintaro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-reveal-kira-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-reveal-kira-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-reveal-kira-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-reveal-kira-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-reveal-kira-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-reveal-kira-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-reveal-kira-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-reveal-kira-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-reveal-kira-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-reveal-kira-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-reveal-kira-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-reveal-kira-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-reveal-kira-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-reveal-kira-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-reveal-kira-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-reveal-kira-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-reveal-macro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-reveal-macro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-reveal-macro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-reveal-macro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-reveal-macro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-reveal-macro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-reveal-macro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-reveal-macro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-reveal-macro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-reveal-macro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-reveal-macro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-reveal-macro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-reveal-macro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-reveal-macro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-reveal-macro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-reveal-macro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-stage-fintaro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-stage-fintaro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-stage-fintaro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-stage-fintaro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-stage-fintaro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-stage-fintaro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-stage-fintaro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-stage-fintaro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-stage-fintaro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-stage-fintaro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-stage-fintaro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-stage-fintaro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-stage-fintaro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-stage-fintaro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-stage-fintaro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-stage-fintaro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-stage-kira-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-stage-kira-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-stage-kira-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-stage-kira-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-stage-kira-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-stage-kira-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-stage-kira-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-stage-kira-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-stage-kira-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-stage-kira-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-stage-kira-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-stage-kira-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-stage-kira-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-stage-kira-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-stage-kira-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-stage-kira-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-stage-macro-dark",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-stage-macro-dark.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-stage-macro-dark",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-stage-macro-dark.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-stage-macro-dark",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-stage-macro-dark.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-stage-macro-dark",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-stage-macro-dark.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-stage-macro-light",
+      "device": "desktop",
+      "locale": "de",
+      "file": "start-onboarding-stage-macro-light.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-stage-macro-light",
+      "device": "desktop",
+      "locale": "en",
+      "file": "start-onboarding-stage-macro-light.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "start-onboarding-stage-macro-light",
+      "device": "phone",
+      "locale": "de",
+      "file": "start-onboarding-stage-macro-light.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "start-onboarding-stage-macro-light",
+      "device": "phone",
+      "locale": "en",
+      "file": "start-onboarding-stage-macro-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    }
+  ]
+}
