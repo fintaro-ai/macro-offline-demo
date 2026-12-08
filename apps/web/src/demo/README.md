@@ -245,8 +245,14 @@ scrolling shows that family for the role over the whole app (`previewFont`
 in `ui/context.tsx`, which rewrites only the kit stylesheet with
 `showKitStyle`), after a short debounce and once its regular and bold faces
 have loaded; leaving the list or Escape shows the kit's font again, and a
-click, Enter or **Use** puts it into the draft. On touch the first tap
-previews and shows **Use**, the second tap commits. A pairing card shows the
+click, Enter or **Use** puts it into the draft. Over Original Macro, which
+cannot be edited, a preview writes only that role's font variables
+(`showOriginalFontPreview`, `fontPreviewStyleSheet`), so the rest of the app
+stays as it ships and leaving removes them; a pick there duplicates the kit
+first and puts the family into the copy. On touch the first tap
+previews and shows **Use**, the second tap commits; phones, where the
+studio only switches brands and checks contrast, list the font library
+between the two (`ui/views/mobile/studio-view.tsx`). A pairing card shows the
 headings over body text in the fonts on screen, and the picked family's
 licence and package show under it. `fonts/loader.ts` loads faces through a
 queue (four at a time, previews first), keeps each face loaded once, and
