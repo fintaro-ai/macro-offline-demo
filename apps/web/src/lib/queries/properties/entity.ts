@@ -729,7 +729,9 @@ async function reportBulkPropertySaveFailure(
       : undefined;
   if (!blockedError) {
     Telemetry.error(error, { surface: 'task-properties' });
-    toast.failure(t('queryToasts.savePropertiesFailed'));
+    toast.failure(
+      variables.failureMessage ?? t('queryToasts.savePropertiesFailed')
+    );
     return;
   }
   const item = variables.properties.find(
