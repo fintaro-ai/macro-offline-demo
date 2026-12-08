@@ -157,7 +157,7 @@ never on the plain URL (the `--gate` check covers its route).
   stored language before the installer applies `?demo-locale`.
 - On a phone, load the frame with `demo-frame=phone` (Macro's phone layout)
   and draw the variant's own navigation outside it (Warmthunder: a tab bar
-  and a More sheet, no header of its own over Macro's); load a new frame once
+  and a Windows sheet, no header of its own over Macro's); load a new frame once
   when the window crosses the phone width, never on every resize.
 - Leave the demo controls island its bottom-left corner, or hide it with
   `data-demo-trigger-hidden` where the variant fills the screen and has an exit.

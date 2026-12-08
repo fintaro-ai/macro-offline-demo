@@ -36,7 +36,7 @@
  * its brand lays the full launcher over the stage or desk behind a scrim
  * (on the desk, windows open maximized there and snap only to halves, from
  * 1024 px). Phones (700 px and below) take the tab layout in both variants:
- * a tab bar and a More sheet (`tab-bar.tsx`), one pane with no stage bar,
+ * a tab bar and a Windows sheet (`tab-bar.tsx`), one pane with no stage bar,
  * and a frame in Macro's phone layout: crossing 700 px loads the frame once
  * more in the other layout, at the route it showed.
  *
@@ -218,7 +218,7 @@ type Runtime = {
   width: number;
   /** A tablet's rail is open over the stage. */
   overlay: boolean;
-  /** A phone's More sheet is open. */
+  /** A phone's Windows sheet is open. */
   moreOpen: boolean;
   /** The window desktop: the strip Alt+` steps through while Alt is held. */
   cycle?: WindowCycle;
@@ -1823,7 +1823,7 @@ export function WarmthunderShell(props: KitShellProps) {
     if (railIsTablet(runtime.width)) setRuntime('overlay', (open) => !open);
     else toggleRail();
   };
-  /** A choice from the rail or the More sheet closes them first. */
+  /** A choice from the rail or the Windows sheet closes them first. */
   const closing = (run: () => void) => () => {
     setRuntime({ overlay: false, moreOpen: false });
     run();

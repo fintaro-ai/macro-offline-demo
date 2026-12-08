@@ -37,14 +37,21 @@ this for the plain page. Macro's own screens are unchanged either way.
 ## Brand and assistant
 
 Warmthunder keeps its own name, layout, wallpapers and shapes. A Branding
-Studio kit other than Original Macro lends it (`brand.ts`, read from the
-studio's active kit, so it follows a kit switched while the kit is open):
+Studio kit other than Original Macro lends it (`brand.ts` over the shared
+`../kit/brand.ts`, read from the studio's active kit, so it follows a kit
+switched while the kit is open):
 
 - the mode's lead colour as the accent and the colour on it
   (`--accent`, `--accent-ink`),
 - the kit's body and heading fonts (`--wt-font-body`, `--wt-font-heading`;
   the Warmthunder wordmark keeps its own type),
-- the kit's mark in the rail's brand button.
+- the kit's mark in the rail's brand button,
+- the floating windows' chrome on the desk: the kit root carries the brand
+  as `--kit-accent`, `--kit-on-accent`, `--kit-font-body`,
+  `--kit-font-heading` and `--kit-radius` (`../kit/brand-tokens.ts`), which
+  the frame copies onto its own root (`../kit/float/frame-surface.ts`) for
+  `float.css`: the active window's tint, the snap ghost, the window radius
+  and the title font.
 
 **Settings → Appearance → Follow the … brand** (`followBrand`, on by default)
 turns it off; under Original Macro the switch is not shown and Warmthunder
@@ -54,13 +61,22 @@ The foot of the rail holds the kit's assistant: the brand's house AI
 (`agent/persona`): Kira under the Kira kits, Fintaro under the Fintaro kits
 and Fintaro, the demo's live agent, under every other kit. Its chip shows the
 avatar, the name and the AI label (`assistant.tsx`); it never reads as a
-person. The chip opens a card beside the rail with the business process
-(`process.ts`): book an appointment (the Booking links tab), write to the
-company (Mail), prepare the offer (Documents), send the contract (Contracts).
-A step brings the module's tab to the front and opens the step's route in
-the frame (`VARIANT_ROUTE`, held until the frame's bridge is alive), so the
-process is played in the real Macro screens (the same ones the main demo and
-its live agent use). A step whose part the demo settings hide is left out.
+person (the shared avatar and label are `../kit/assistant.tsx`, and Kira
+never wears another brand's colours: the tokens are the applied kit's). The
+chip opens a card beside the rail with the business process (`process.ts`
+over `../kit/process.ts`): book an appointment (the Booking links tab),
+write to the company (Mail), prepare the offer (Documents), send the
+contract (Contracts). A step brings the module's window (or tab) to the
+front and opens the step's route in the frame (`VARIANT_ROUTE`, held until
+the frame's bridge is alive), so the process is played in the real Macro
+screens (the same ones the main demo and its live agent use). The card is a
+checklist: the step opened last is marked **Now**, and a step is ticked off
+**Done** once the next one starts. **Play the whole process** (also in the
+palette) lays the steps out one after another every 2.6 s
+(`PROCESS_PLAY_MS`): on the desk the second step's window snaps right with
+the first one's on the left, once the frame reports it
+(`../kit/window-wait.ts`); any other press, Escape or **Stop** ends it. A
+step whose part the demo settings hide is left out.
 The palette finds the assistant and every step too ("vertrag", "booking",
 the persona's name). Nothing here calls a model or the network.
 
@@ -70,7 +86,7 @@ the persona's name). Nothing here calls a model or the network.
 | --- | --- | --- |
 | Tabs | **Live**: every module Macro pins (Home, Email, Chat, Calendar, Tasks, Documents, …), as the frame reports them | **Warmthunder views**: Task board, Notes, Agenda |
 | What draws the content | The Macro app itself, in one same-origin frame | The kit's own components (`native-views.tsx`) |
-| How it gets data | Like the app: the frame *is* the app | Macro's API: the endpoints the app calls (`data/macro-backend.ts`) |
+| How it gets data | Like the app: the frame *is* the app | Macro's API: the endpoints the app calls (`../kit/data/macro-backend.ts`) |
 | What you own | Navigation, stage, motion, commands | All of the UI; Macro owns the data |
 | Cost | One app instance for every live tab; a switch presses the module in it | One component and a few requests |
 | When to use | Re-skin or re-arrange Macro without rewriting its views | A focused surface of your own (a board, a widget, a kiosk) |
@@ -86,8 +102,14 @@ On desktop and tablet (wider than 700 px) the page draws the launcher, the
 wallpaper and one see-through live frame loaded with `?demo-layout=float`
 (`shell.tsx`, layout `windows`). Inside it Macro's split panes are the
 windows (`../kit/float/`): one frame for every window, so a window is a
-Macro pane with all of Macro inside it. Tablets open windows maximized and
-drag them only into halves from 1024 px (the float core's `DragPolicy`).
+Macro pane with all of Macro inside it. On a tablet every window fills the
+desk (`fitPolicy` in `../kit/float/float-store.ts`, following the float
+core's `DragPolicy`): from 1024 px a window may take a half instead (a drag
+to an edge, a quarter becomes its side's half), below it every window is
+maximized, and Maximize/Restore leaves the title bar. A window fitted that
+way gets its free box back at a desktop width. The title buttons get 44 px
+hit areas there (and under a coarse pointer), as do the launcher's rows and
+buttons on a touch tablet.
 
 - **Launcher marks** (`launcher.tsx`, `windowMarks` in `../kit/launcher.ts`,
   from the frame's `VARIANT_WINDOWS`): a bar beside the module whose window
@@ -107,8 +129,7 @@ drag them only into halves from 1024 px (the float core's `DragPolicy`).
   reading the frame's own demo world and the page's tokens and colour
   scheme, read again on every change around the frame element (the frame
   surface's `kit:page-look` event: accent, font, brand). The frame loads that chunk once idle, so a board window paints
-  without waiting for it. Only the introduction still shows a kit view in
-  the page's panel (`DeskNative`).
+  without waiting for it.
 - **Saved windows** (`../kit/desk-layout.ts`): the desk saves its windows
   (route, box as shares of the desk, state, snap, stacking, the active one)
   300 ms after each window report settles. The next load starts the frame
@@ -298,15 +319,16 @@ shown after 20 s. A frame whose document goes (`pagehide`) is marked not
 ready again (`onReload`): its poster returns, a pending switch ends with
 `reload`, and the stage's live tab is pressed again once the bridge is back.
 
-### Macro as the backend (`data/`)
+### Macro as the backend (`../kit/data/`)
 
 `createMacroBackend(transport)` is the kit's whole data layer: list tasks, tick
-one off, list and create notes, read the agenda. It knows nothing of
-Warmthunder's look. `httpTransport()` posts to the app's service hosts
+one off, list and create notes, read the agenda. It is shared by every kit
+(`createKitBackend()` in `../kit/data/kit-backend.ts` gives the HTTP one) and
+knows nothing of Warmthunder's look. `httpTransport()` posts to the app's service hosts
 (`SERVER_HOSTS`), signed in by the session cookie as the SDK is; in the offline
 demo the demo network answers the same URLs from the handlers the app's own
 requests reach, so nothing leaves the browser. Tests pass a stand-in transport
-(`data/macro-backend.test.ts`).
+(`../kit/data/macro-backend.test.ts`).
 
 When Macro's data changes elsewhere (the live frame, another browser tab), the
 bridge's
@@ -331,6 +353,17 @@ runs, and only marks it seen (`introSeen`) when it ends; the frame then goes
 back to the arrangement's live tab. Undo and Reset keep that mark;
 **Settings → Focus → Show the introduction again** or the palette command
 **Show the introduction** runs it again.
+
+On the window desktop the introduction opens real windows instead
+(`deskIntroSteps`): a calm desktop (any window shown is minimized quietly),
+the launcher's groups come in, Mail flies in from its entry, Calendar snaps
+right while Mail moves left, the Task board flies in, a short overview, and
+a last card: **Keep these windows** ends it and saves them as the desk,
+**Start empty** minimizes them into the launcher first. Mail and Calendar
+fall back to the first modules the demo lists. A window step's clock starts
+once the frame reports that window (`INTRO_WINDOW_WAIT_MS`, 5 s at most);
+Skip, Escape or any launcher press ends it and keeps the windows. Crossing
+the phone width ends a running introduction.
 
 Focus depth: with two panes side by side, the one out of focus steps back
 under a veil (`paneDepth` in `stage.ts`); a click on it focuses it. Nothing
@@ -382,11 +415,14 @@ leave the kit's settings as they are.
   runs from the top safe area (`--safe-top`) to the tab bar, 8 px above it.
   The tab bar (`tab-bar.tsx`, 64 px plus `--safe-bottom`) holds the first
   four of Home, Mail, Chat, Tasks and Calendar the frame lists
-  (`phoneTabs`), then **More**; every target is at least 44 px. More opens a
-  sheet (a modal `<dialog>`: dragging its handle down past 96 px or flicking
-  it, the backdrop, Escape and Android's Back close it, a shorter drag snaps
-  back, focus returns to More) with Search and New, every tab in its group, the
-  assistant, Settings, History and the way out. Search there is Macro's
+  (`phoneTabs`), then **Windows** with how many are open; every target is at
+  least 44 px. Windows opens a sheet (a modal `<dialog>`: dragging its handle
+  down past 96 px or flicking it, the backdrop, Escape and Android's Back
+  close it, a shorter drag snaps back, focus returns to Windows) with the
+  open windows as cards (the modules and kit views opened on the phone, the
+  one showing first, at most 8; a tap shows one, its × closes it and closing
+  the one showing shows the next), then Search and New, every tab in its
+  group, the assistant, Settings, History and the way out. Search there is Macro's
   mobile search, New Macro's create menu, both in the frame
   (`VARIANT_COMMAND`). Phones get no split, no Focus and no swipe; the demo
   controls island is hidden (`data-demo-trigger-hidden`), since the sheet has
@@ -399,7 +435,9 @@ route the old one showed (`restartFrame`, a keyed `<Show>` around
 on either side of 700 px keep the frame. While a tab switch or a route is
 still in flight (sent or held, not yet reported), the new frame starts where
 it was asked to go instead (`restartRoute` in `../kit/frame-engine.ts`), so
-a rotation right after a tap keeps the tap.
+a rotation right after a tap keeps the tap. Back at the desk width, the
+saved desk comes back with the module the phone showed in front
+(`withFront`).
 
 ## Map
 
@@ -409,12 +447,12 @@ a rotation right after a tap keeps the tap.
 | `../kit/live-frame.tsx`, `../kit/frame-engine.ts`, `../kit/kit-root.tsx` | Shared with every kit: the live frame, what the page knows of it (held messages, the switch span, idle preload, reload, the 700 px restart, a floating frame's window ops and report) and the root element |
 | `../kit/float/` | Shared window desktop inside the frame (`?demo-layout=float`): geometry, window store with undo, pointer gestures (drag, resize, snap), motion, title bar and resize zones, frame surface, window bridge |
 | `launcher.tsx` | The launcher (rail): brand, Search, New, the overview row, grouped entries with unread, window marks and preload, assistant and system buttons; a tablet's overlay |
-| `desk.tsx` | The window desktop's page parts: empty-desktop card, poster, the introduction's kit view panel, the soft cap's question, window strip |
+| `desk.tsx` | The window desktop's page parts: empty-desktop card, poster, the soft cap's question, window strip |
 | `native-route.ts`, `native-window.tsx`, `native-views.css` | The kit views' pane routes (`/wt-native/<view>`, registered in demo builds) and their idle preload; the view as a window in the frame; the views' styles on the page and in the frame |
 | `../kit/desk-layout.ts`, `../kit/native-window.ts` | Shared with every kit: a window desktop's saved windows, start route, `restore-layout` op, link layouts and soft cap; native window routes |
 | `../kit/launcher.ts`, `../kit/macro-icon.tsx` | Shared with every kit: the launcher's modules, groups and numbers, window marks, what a press does, most recently used order; Macro's nav icon |
 | `../kit/keys.ts`, `../kit/window-open.ts` | Shared with every kit: Alt keys by position and the typing rule; the `<kit>.window_open` span |
-| `tab-bar.tsx` | The phone's tab bar and More sheet |
+| `tab-bar.tsx` | The phone's tab bar and Windows sheet (open windows as cards) |
 | `pane-frame.tsx` | The panes' stage bars: name, kind, route, split menu, Focus, close split |
 | `keys.ts` | The shell's page keys (window keys on the desktop), what a snap key does, and the keys it leaves to a field being typed in |
 | `tabs.ts` | The tabs from the frame's report (or the demo order), their groups, numbers and looks, the phone's tab bar (`phoneTabs`) |
@@ -424,20 +462,21 @@ a rotation right after a tap keeps the tap.
 | `intro.ts`, `intro-card.tsx` | The introduction's steps, view, link and start rule; its caption card |
 | `state.ts`, `../kit/persist.ts`, `../kit/history.ts` | Persisted kit state per layout (`localStorage`, v2 and v1 migration) on the shared kit store; undo and redo |
 | `commands.ts` | Command matching for the palette (DE and EN keywords), the window commands |
-| `brand.ts` | What an applied brand kit lends the kit, and which house AI is its assistant |
-| `assistant.tsx`, `process.ts` | The assistant's chip and card; the business process steps, their tabs and routes |
+| `brand.ts`, `../kit/brand.ts`, `../kit/brand-tokens.ts` | What an applied brand kit lends the kit (and its `--kit-*` tokens), and which house AI is its assistant |
+| `assistant.tsx`, `process.ts`, `../kit/assistant.tsx`, `../kit/process.ts`, `../kit/window-wait.ts` | The assistant's chip and checklist card; the business process steps, their modules and routes, progress and the play-through; waiting for a window the frame has not reported |
 | `catalog.ts` | Native tabs, module colours, wallpapers, motion presets, accents, settings |
 | `icons.tsx`, `landscape.tsx` | Inline SVG icons and wallpapers (no assets, no requests) |
 | `warmthunder.css` | The page's styles, scoped under `[data-wt-root]`, classes prefixed `wt-` (the kit views' are in `native-views.css`) |
-| `data/` | `MacroBackend` and its HTTP transport |
-| `kit.test.ts`, `tabs.test.ts`, `data/macro-backend.test.ts` | Unit tests for the stage, state per layout and migration, commands, tabs and groups, and the data adapter |
+| `../kit/data/` | `MacroBackend`, its HTTP transport and `createKitBackend` |
+| `kit.test.ts`, `tabs.test.ts`, `../kit/data/macro-backend.test.ts` | Unit tests for the stage, state per layout and migration, commands, tabs and groups, and the data adapter |
 | `../kit/persist.test.ts`, `../kit/history.test.ts`, `../kit/desk-layout.test.ts`, `../kit/native-window.test.ts` | The kit store, undo and redo, saved windows (reading, report, route, restore op, match, link layouts, cap), native window routes |
 | `../kit/frame-engine.test.ts`, `../shells.test.ts` | The frame engine (holding, switches, preload, reload, restart, `restartRoute`, window ops and reports); a shell for every registered variant |
-| `desk-shell.test.tsx` | The whole shell on the window desktop over a stand-in frame: open, raise, home, Shift-click, Alt+n, marks, kit views as windows, saved windows put back and saved (also after a reload, across the phone width and against an unroutable link), link layouts, the soft cap and its focus, the window cycle committing on Alt release (page or frame) or blur, Focus |
+| `desk-shell.test.tsx` | The whole shell on the window desktop over a stand-in frame: open, raise, home, Shift-click, Alt+n, marks, kit views as windows, saved windows put back and saved (also after a reload, across the phone width and against an unroutable link), link layouts, the soft cap and its focus, the window cycle committing on Alt release (page or frame) or blur, Focus, the introduction on windows, the phone module in front after a restart |
 | `native-window.test.tsx`, `../kit/float/frame-surface.test.ts` | A kit view's window following the page's accent; the floating frame's surface and scheme |
 | `launcher.test.tsx`, `desk.test.tsx`, `keys.test.ts` | The launcher: the pinned kit views, click, Shift-click, middle click, window marks, overview row, preload on rest, reveal, collapse; the desktop's parts; the page and window keys |
 | `../kit/launcher.test.ts`, `../kit/window-open.test.ts` | Groups and numbers, window marks, presses, most recently used order; the window-open span's outcomes |
-| `intro.test.ts`, `intro-card.test.tsx` | The introduction's sequence, view, link and start rule, the focus option's state; the card's buttons |
+| `intro.test.ts`, `intro-card.test.tsx` | The introduction's sequence (tabs and desk), view, link and start rule, the focus option's state; the card's buttons |
+| `../kit/process.test.ts`, `../kit/window-wait.test.ts`, `../kit/float/float-store.test.ts` | Process progress and play-through; window waits; the float store, `fitPolicy` included |
 | `brand.test.ts`, `assistant.test.tsx` | The brand mapping per kit and mode, the persona per kit, the process steps; the assistant's chip and card |
 | `../ui-request.test.ts` | `?demo-ui`: reading, removing and remembering it, and the access rule |
 
@@ -512,10 +551,9 @@ Text is in `src/lib/i18n/locales/en/demo-variants.ts` (German in `de.ts`).
 4. Use Macro as the backend where you draw your own UI:
 
    ```tsx
-   import { createMacroBackend } from '../warmthunder/data/macro-backend';
-   import { httpTransport } from '../warmthunder/data/http-transport';
+   import { createKitBackend } from '../kit/data/kit-backend';
 
-   const backend = createMacroBackend(httpTransport());
+   const backend = createKitBackend();
    const tasks = await backend.listTasks();
    await backend.setTaskDone(tasks[0].id, true);
    ```

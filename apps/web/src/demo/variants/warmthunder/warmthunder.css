@@ -2084,7 +2084,7 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
   font-weight: 600;
 }
 
-/* The phone's More sheet: every tab, Search, New and the system. */
+/* The phone's Windows sheet: the open windows, every tab, Search, New and the system. */
 [data-wt-root] dialog.wt-more-sheet {
   margin: auto auto 0;
   width: 100%;

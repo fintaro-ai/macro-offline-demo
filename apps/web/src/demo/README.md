@@ -852,10 +852,13 @@ views (Task board, Notes, Agenda) are windows there too, at the pane routes
 the next load. Each layout keeps its own saved arrangement.
 `warmthunder-tabs` switches them in one live frame, beside the kit's own
 views on a stage of one or two panes. Tablets get an icon rail that
-opens over the stage, phones a tab bar with a More sheet and the frame in
+opens over the stage (on the window desktop every window fills the desk,
+taking a half from 1024 px), phones a tab bar with a Windows sheet (the open
+windows as cards) and the frame in
 Macro's phone layout (`demo-frame=phone`, loaded again once when the window
 crosses 700 px). It opens with an introduction
-on the real tabs the first time and dims the pane out of focus; its own link
+on the real tabs (on the window desktop: real windows, Mail, Calendar beside
+it, the board, the overview) the first time and dims the pane out of focus; its own link
 parameters (`wt-intro`, `wt-reveal`, `wt-focus`, `wt-tab`, `wt-split`,
 `wt-windows`, `wt-layout`) and
 settings are in that README. It follows an applied Branding Studio kit
