@@ -40,6 +40,11 @@ export const VARIANTS: readonly VariantInfo[] = [
     nameKey: 'demoVariants.panelWarmthunder',
     hintKey: 'demoVariants.panelWarmthunderHint',
   },
+  {
+    id: 'warmthunder-tabs',
+    nameKey: 'demoVariants.panelWarmthunderTabs',
+    hintKey: 'demoVariants.panelWarmthunderTabsHint',
+  },
 ];
 
 export const OTHER = [1];
@@ -52,6 +57,11 @@ export const SHELLS: Readonly<Record<string, KitShell>> = {
   warmthunder: {
     kit: 'warmthunder',
     layout: 'windows',
+    component: WarmthunderShell,
+  },
+  'warmthunder-tabs': {
+    kit: 'warmthunder',
+    layout: 'tabs',
     component: WarmthunderShell,
   },
   // new-ui-kit: shells
@@ -253,8 +263,13 @@ describe('a run over fixtures', () => {
     );
 
     const after = snapshot();
+    lines.length = 0;
     expect(run('--id', 'lumen', '--name', 'Lumen', '--force')).toBe(0);
     expect(snapshot()).toEqual(after);
+    expect(lines).toContain(
+      `keep  ${PATHS.shells} (lumen is registered as pane)`
+    );
+    expect(lines).toContain(`keep  ${PATHS.en} (the kit's texts are there)`);
   });
 
   it('gives a windows kit its window chrome', () => {
@@ -284,6 +299,73 @@ describe('a run over fixtures', () => {
       existsSync(join(root, PATHS.variants, 'lumen', 'native-views.tsx'))
     ).toBe(false);
     expect(read(PATHS.en)).not.toContain('lumenToday');
+  });
+
+  it('refuses a layout change even with --force', () => {
+    expect(
+      run('--id', 'probe-desk', '--name', 'Probe', '--layout', 'windows')
+    ).toBe(0);
+    const before = snapshot();
+    const shell = read(join(PATHS.variants, 'probe-desk', 'shell.tsx'));
+    expect(
+      run(
+        '--id',
+        'probe-desk',
+        '--name',
+        'Probe',
+        '--layout',
+        'pane',
+        '--force'
+      )
+    ).toBe(2);
+    expect(errors.join('\n')).toContain('probe-desk is registered as windows');
+    expect(snapshot()).toEqual(before);
+    expect(read(join(PATHS.variants, 'probe-desk', 'shell.tsx'))).toBe(shell);
+  });
+
+  it('refuses with --force a variant id another kit owns', () => {
+    const before = snapshot();
+    expect(run('--id', 'warmthunder-tabs', '--name', 'Tabs', '--force')).toBe(
+      2
+    );
+    expect(errors.join('\n')).toContain('belongs to the kit warmthunder');
+    expect(snapshot()).toEqual(before);
+    expect(existsSync(join(root, PATHS.variants, 'warmthunder-tabs'))).toBe(
+      false
+    );
+  });
+
+  it('adds only the missing texts when --force adds the own view', () => {
+    expect(run('--id', 'lumen', '--name', 'Lumen', '--native', 'none')).toBe(0);
+    expect(run('--id', 'lumen', '--name', 'Lumen', '--force')).toBe(0);
+    expect(
+      existsSync(join(root, PATHS.variants, 'lumen', 'native-views.tsx'))
+    ).toBe(true);
+    const english = read(PATHS.en);
+    const german = read(PATHS.de);
+    for (const text of [english, german]) {
+      expect(text.match(/panelLumen:/g)).toHaveLength(1);
+      expect(text).toContain('lumenToday:');
+      expect(text).toContain('lumenRetry:');
+    }
+    // The new texts follow the kit's others, not a second comment header.
+    expect(english.match(/a UI kit: its texts/g)).toHaveLength(1);
+    expect(english).toContain("  lumenViews: 'Views',\n  lumenToday: 'Today',");
+    expect(german).toContain(
+      "    lumenViews: 'Ansichten',\n    lumenToday: 'Heute',"
+    );
+    expect(german).toContain("    panelWarmthunder: 'Warmthunder',\n  },");
+
+    const after = snapshot();
+    expect(run('--id', 'lumen', '--name', 'Lumen', '--force')).toBe(0);
+    expect(snapshot()).toEqual(after);
+
+    expect(
+      run('--id', 'lumen', '--name', 'Lumen', '--native', 'none', '--force')
+    ).toBe(0);
+    expect(
+      existsSync(join(root, PATHS.variants, 'lumen', 'native-views.tsx'))
+    ).toBe(false);
   });
 
   it('exits 2 for a kit that exists or a taken text prefix', () => {

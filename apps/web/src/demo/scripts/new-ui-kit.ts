@@ -12,8 +12,11 @@
  *
  * Run from `apps/web` (or anywhere: paths resolve from this file).
  * `--dry-run` prints the files it would write and the edits it would make,
- * and writes nothing. `--force` writes over an existing kit folder; the
- * shared edits are idempotent either way (an entry already there is kept).
+ * and writes nothing. `--force` writes over an existing kit folder (and
+ * drops its `native-views.tsx` with `--native none`); the shared edits are
+ * idempotent either way: an entry already there is kept and a missing text
+ * is added. Even with `--force` it refuses an id that `shells.ts` gives to
+ * another kit, and a layout other than the one `shells.ts` has for the id.
  *
  * Exit codes: 0 done, 2 a bad option or a kit that exists, 3 an anchor
  * missing from a shared file (nothing is written then), 1 anything else.
@@ -24,6 +27,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -391,9 +395,14 @@ function anchorLine(
 
 export function editRegistry(text: string, names: KitNames): SharedEdit {
   const path = PATHS.registry;
-  const what = `VARIANTS entry '${names.id}'`;
   if (text.includes(`id: ${quote(names.id)}`))
-    return { path, text, what, skipped: true };
+    return {
+      path,
+      text,
+      what: `VARIANTS has ${names.id}`,
+      skipped: true,
+    };
+  const what = `VARIANTS entry '${names.id}'`;
   const list = text.indexOf('export const VARIANTS');
   const close = list < 0 ? -1 : text.indexOf('\n];', list);
   if (close < 0)
@@ -425,12 +434,38 @@ function withImport(text: string, path: string, line: string): string {
   return insertAt(text, end, `\n${line}`);
 }
 
+const escapeRegExp = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The kit and layout `shells.ts` (its `text`) has for variant `id`, if any. */
+export function registeredShell(
+  text: string,
+  id: string
+): { kit: string; layout: string } | undefined {
+  const key = escapeRegExp(propertyKey(id));
+  const match = new RegExp(
+    `^\\s*${key}: \\{\\s*kit: '([^']*)',\\s*layout: '([^']*)',`,
+    'm'
+  ).exec(text);
+  if (!match) return undefined;
+  return { kit: match[1], layout: match[2] };
+}
+
 export function editShells(text: string, names: KitNames): SharedEdit {
   const path = PATHS.shells;
-  const what = `shell entry '${names.id}' (${names.layout})`;
+  const registered = registeredShell(text, names.id);
   const key = propertyKey(names.id);
-  if (new RegExp(`^\\s*${key.replace(/'/g, "\\'")}: \\{`, 'm').test(text))
-    return { path, text, what, skipped: true };
+  if (
+    registered ||
+    new RegExp(`^\\s*${escapeRegExp(key)}: \\{`, 'm').test(text)
+  )
+    return {
+      path,
+      text,
+      what: `${names.id} is registered${registered ? ` as ${registered.layout}` : ''}`,
+      skipped: true,
+    };
+  const what = `shell entry '${names.id}' (${names.layout})`;
   const anchor = anchorLine(text, path, SHELLS_ANCHOR);
   const i = anchor.indent;
   const entry = [
@@ -456,10 +491,15 @@ export function editShells(text: string, names: KitNames): SharedEdit {
 
 export function editChromes(text: string, names: KitNames): SharedEdit {
   const path = PATHS.chromes;
-  const what = `window chrome '${names.id}'`;
   const key = propertyKey(names.id);
   if (text.includes(`${key}: () =>`))
-    return { path, text, what, skipped: true };
+    return {
+      path,
+      text,
+      what: `${names.id} has its window chrome`,
+      skipped: true,
+    };
+  const what = `window chrome '${names.id}'`;
   const anchor = anchorLine(text, path, CHROMES_ANCHOR);
   const i = anchor.indent;
   const load = `import('./${names.id}/window-chrome')`;
@@ -474,49 +514,105 @@ export function editChromes(text: string, names: KitNames): SharedEdit {
   };
 }
 
+/** The messages whose key is not yet a line in `text` at `indent`. */
+function missingMessages(
+  text: string,
+  indent: string,
+  messages: readonly KitMessage[]
+): KitMessage[] {
+  return messages.filter(
+    (message) =>
+      !new RegExp(`^${indent}${escapeRegExp(message.key)}:`, 'm').test(text)
+  );
+}
+
+/**
+ * The end of the last line of a kit text (a key in `keys`) in `text` at
+ * `indent`, a wrapped value's second line included; -1 when there is none.
+ */
+function endOfLastKitLine(
+  text: string,
+  indent: string,
+  keys: readonly string[]
+): number {
+  const pattern = new RegExp(
+    `^${indent}(?:${keys.map(escapeRegExp).join('|')}):( '.*',|)$`,
+    'gm'
+  );
+  let end = -1;
+  for (const match of text.matchAll(pattern)) {
+    end = (match.index ?? 0) + match[0].length;
+    if (match[1] === '') end = text.indexOf('\n', end + 1);
+  }
+  return end;
+}
+
 export function editEnglish(
   text: string,
   names: KitNames,
   messages: readonly KitMessage[]
 ): SharedEdit {
   const path = PATHS.en;
-  const what = `${messages.length} English texts`;
-  if (new RegExp(`^\\s+panel${names.pascal}:`, 'm').test(text))
-    return { path, text, what, skipped: true };
+  const missing = missingMessages(text, ' {2}', messages);
+  if (missing.length === 0)
+    return { path, text, what: "the kit's texts are there", skipped: true };
+  const what = `${missing.length} English texts`;
+  const lines = missing.map((message) =>
+    messageLine('  ', message.key, message.en)
+  );
+  const after = endOfLastKitLine(
+    text,
+    ' {2}',
+    messages.map((message) => message.key)
+  );
+  if (after >= 0)
+    return {
+      path,
+      text: insertAt(text, after, `\n${lines.join('\n')}`),
+      what,
+      skipped: false,
+    };
   const close = text.lastIndexOf('\n};');
   if (close < 0) throw new AnchorError(`${path}: the final "\\n};" is missing`);
   const block = [
     '',
     '',
     `  // ${names.name} (\`${names.id}\`), a UI kit: its texts start with \`${names.camel}\`.`,
-    ...messages.map((message) => messageLine('  ', message.key, message.en)),
+    ...lines,
   ].join('\n');
   return { path, text: insertAt(text, close, block), what, skipped: false };
 }
 
 export function editGerman(
   text: string,
-  names: KitNames,
   messages: readonly KitMessage[]
 ): SharedEdit {
   const path = PATHS.de;
-  const what = `${messages.length} German texts`;
   const start = text.indexOf(DE_ANCHOR);
   if (start < 0)
     throw new AnchorError(`${path}: the line "  demoVariants: {" is missing`);
-  if (
-    new RegExp(`^ {4}panel${names.pascal}:`, 'm').test(
-      text.slice(start, start + 200_000)
-    )
-  )
-    return { path, text, what, skipped: true };
-  const block = `${messages
+  const blockStart = start + DE_ANCHOR.length;
+  const blockEnd = text.indexOf('\n  },', blockStart);
+  const block = text.slice(blockStart, blockEnd < 0 ? undefined : blockEnd + 1);
+  const missing = missingMessages(block, ' {4}', messages);
+  if (missing.length === 0)
+    return { path, text, what: "the kit's texts are there", skipped: true };
+  const lines = `${missing
     .map((message) => messageLine('    ', message.key, message.de))
     .join('\n')}\n`;
+  const after = endOfLastKitLine(
+    block,
+    ' {4}',
+    messages.map((message) => message.key)
+  );
   return {
     path,
-    text: insertAt(text, start + DE_ANCHOR.length, block),
-    what,
+    text: insertAt(
+      text,
+      after >= 0 ? blockStart + after + 1 : blockStart,
+      lines
+    ),
+    what: `${missing.length} German texts`,
     skipped: false,
   };
 }
@@ -528,6 +624,8 @@ export type KitPlan = {
   dir: string;
   files: Array<{ path: string; text: string }>;
   edits: SharedEdit[];
+  /** Files of an earlier run this one no longer has, removed on write. */
+  stale: string[];
 };
 
 /** Everything the run would do, read from `root`; writes nothing. */
@@ -546,6 +644,18 @@ export function planKit(
     if (registry.includes(`id: ${quote(names.id)}`))
       throw new UsageError(`the variant ${names.id} is registered already`);
   }
+  const shells = read(PATHS.shells);
+  const registered = registeredShell(shells, names.id);
+  if (registered && registered.kit !== names.id)
+    throw new UsageError(
+      `the variant ${names.id} belongs to the kit ${registered.kit} in ${PATHS.shells}`
+    );
+  if (registered && registered.layout !== names.layout)
+    throw new UsageError(
+      `${names.id} is registered as ${registered.layout} in ${PATHS.shells}; ` +
+        `pass --layout ${registered.layout}, or remove its entries from ` +
+        `${PATHS.shells} and ${PATHS.chromes} first`
+    );
   const english = read(PATHS.en);
   const taken = new RegExp(`^\\s+${names.camel}[A-Z]\\w*:`, 'm');
   if (!options.force && taken.test(english))
@@ -555,12 +665,12 @@ export function planKit(
   const messages = kitMessages(names, options);
   const edits = [
     editRegistry(registry, names),
-    editShells(read(PATHS.shells), names),
+    editShells(shells, names),
     ...(names.layout === 'windows'
       ? [editChromes(read(PATHS.chromes), names)]
       : []),
     editEnglish(english, names, messages),
-    editGerman(read(PATHS.de), names, messages),
+    editGerman(read(PATHS.de), messages),
   ];
   const files = kitFiles(names, options.native).map((file) => ({
     path: join(dir, file.out),
@@ -570,7 +680,13 @@ export function planKit(
       options.native
     ),
   }));
-  return { names, dir, files, edits };
+  // A rerun without the kit's own view drops the file that would draw it.
+  const stale = options.native
+    ? []
+    : [join(dir, 'native-views.tsx')].filter((path) =>
+        existsSync(join(root, path))
+      );
+  return { names, dir, files, edits, stale };
 }
 
 /** Writes the plan: the kit's files, then the shared edits. */
@@ -580,6 +696,7 @@ export function applyPlan(plan: KitPlan, root: string): void {
     writeFileSync(join(root, file.path), file.text);
   for (const edit of plan.edits)
     if (!edit.skipped) writeFileSync(join(root, edit.path), edit.text);
+  for (const path of plan.stale) rmSync(join(root, path));
 }
 
 export type RunIo = {
@@ -614,10 +731,12 @@ export function runNewUiKit(argv: readonly string[], io: RunIo = {}): number {
     const plan = planKit(options, root, io.templates);
     const verb = options.dryRun ? 'would write' : 'write';
     for (const file of plan.files) log(`${verb} ${file.path}`);
+    for (const path of plan.stale)
+      log(`${options.dryRun ? 'would remove' : 'remove'} ${path}`);
     for (const edit of plan.edits)
       log(
         edit.skipped
-          ? `keep  ${edit.path} (${edit.what} is there)`
+          ? `keep  ${edit.path} (${edit.what})`
           : `${options.dryRun ? 'would edit' : 'edit'} ${edit.path} (${edit.what})`
       );
     if (options.dryRun) return 0;
