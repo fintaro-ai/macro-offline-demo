@@ -11,6 +11,7 @@ import {
   reconcile,
   restore,
   setRect,
+  show,
   shownPanes,
   snap,
   toggleMaximize,
@@ -144,5 +145,37 @@ describe('arrange', () => {
     expect(
       ['a', 'b', 'c'].every((pane) => max.wins[pane]?.state === 'max')
     ).toBe(true);
+  });
+});
+
+describe('show', () => {
+  it('brings a maximized window to the front and keeps it maximized', () => {
+    const state = maximize(three(), 'a', DESK);
+    const front = raise(state, 'c');
+    const next = show(front, 'a', DESK);
+    expect(next.order.at(-1)).toBe('a');
+    expect(next.wins.a?.state).toBe('max');
+    expect(next.wins.a?.rect).toEqual(maximizedRect(DESK));
+  });
+
+  it('keeps a snapped window in its zone', () => {
+    const state = raise(snap(three(), 'a', 'left', DESK), 'c');
+    const next = show(state, 'a', DESK);
+    expect(next.order.at(-1)).toBe('a');
+    expect(next.wins.a?.snap).toBe('left');
+    expect(next.wins.a?.rect).toEqual(snapRect('left', DESK));
+  });
+
+  it('restores a minimized window as it was', () => {
+    const state = minimize(maximize(three(), 'b', DESK), 'b');
+    const next = show(state, 'b', DESK);
+    expect(next.wins.b?.state).toBe('max');
+    expect(frontPane(next)).toBe('b');
+  });
+
+  it('keeps windows opened maximized on a narrow desk maximized', () => {
+    const narrow = { width: 1000, height: 700 };
+    const state = reconcile(EMPTY_FLOAT, ['a', 'b'], narrow);
+    expect(show(state, 'a', narrow).wins.a?.state).toBe('max');
   });
 });

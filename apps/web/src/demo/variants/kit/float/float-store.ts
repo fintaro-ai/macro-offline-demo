@@ -200,6 +200,17 @@ export function restore(
   );
 }
 
+/**
+ * Shows a window the page or Macro asked for: a minimized one comes back as
+ * it was (`restore`), any other one only comes to the front, so a maximized
+ * or snapped window keeps its box.
+ */
+export function show(state: FloatState, pane: string, desk: Size): FloatState {
+  return state.wins[pane]?.state === 'min'
+    ? restore(state, pane, desk)
+    : raise(state, pane);
+}
+
 /** Maximizes a window, or restores one that is maximized. */
 export function toggleMaximize(
   state: FloatState,
