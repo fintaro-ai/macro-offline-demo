@@ -13,8 +13,7 @@ vi.mock('@components/app/split-layout/layoutUtils', () => ({
 vi.mock('../../store/current', () => ({
   getDemoStore: () => ({ on: () => () => undefined }),
 }));
-vi.mock('./data/http-transport', () => ({ httpTransport: () => ({}) }));
-vi.mock('./data/macro-backend', () => ({ createMacroBackend: () => ({}) }));
+vi.mock('../kit/data/kit-backend', () => ({ createKitBackend: () => ({}) }));
 vi.mock('./native-views', () => ({
   NativeView: (props: { view: string }) => (
     <div data-testid={`native-${props.view}`} />
