@@ -1588,7 +1588,11 @@ load:
   `?demo-brand` or picked in the studio): the kit's house AI as its own
   person. It is a team member (Members, @-mentions, task assignees) and its DM
   greets the viewer with what it is and how to reach it, without a call
-  invitation. `handlers/.../house-ai.ts` answers a message in its DM, or one
+  invitation. It shows as "<name> · KI" (`setDemoAccountLabel` in
+  `handlers/channels-calls-notifications/model.ts`) in DMs, mentions and the
+  people list. Where the page names Macro as the one asking (Ask Macro,
+  Macro fragen, @Macro) the brand text swap uses its name
+  (`studio/engine/text-swap.ts`). `handlers/.../house-ai.ts` answers a message in its DM, or one
   that mentions it elsewhere (in that message's thread), a moment later and
   typed like a colleague; `agent/persona/answer.ts` words the reply with the
   live agent's matcher (who it is, what it can do, examples, or that it cannot
@@ -1625,7 +1629,7 @@ does in an agent DM.
 - **Speaking.** The room hands the agent to `livekit/program-bus.ts`;
   `agent/call/agent-call.ts` (mounted beside `connectLiveAgent` in
   `agent/ui/agent-layer.tsx`) answers: it stops any run, says its greeting
-  (`demo.agentCallGreeting`), plays the chapter `home-und-aufgabe` (desktop and
+  (`demo.agentCallGreeting`, naming the kit's product), plays the chapter `home-und-aufgabe` (desktop and
   phone, no reload) and closes with `demo.agentCallGoodbye`. Every narration
   line (`stage.say`) goes through `speech-queue.ts`: appended to the call's
   transcript, the call record refetched, the speaking ring on, and read aloud in
