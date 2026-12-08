@@ -753,7 +753,17 @@ route (no `[data-kit]` root). The route is registered in
   `variant-shell.tsx` draws the chosen entry with `<Dynamic>`, keyed by the
   entry so two variants of one kit never share a mounted shell; `panel.tsx`
   adds the panel section (`handlers/variants/index.ts`). A new kit adds one
-  entry to each list, never a `<Match>`.
+  entry to each list, never a `<Match>`; `chromes.ts` lists the window kits
+  that draw their own title bar in the floating frame (`kitChrome`).
+- `scripts/new-ui-kit.ts --id <id> --name <Name> [--layout pane|windows]
+  [--dry-run]` scaffolds a kit from `scripts/ui-kit-template/`: a working
+  folder (shell, launcher, the one live frame, phone layout, state, a Today
+  view, scoped CSS, README, tests) and one anchored entry in `registry.ts`,
+  `shells.ts`, `chromes.ts` (windows) and the English and German texts.
+  It refuses a bad or taken id (exit 2) and writes nothing when an anchor is
+  missing (exit 3); `scripts/new-ui-kit.test.ts` holds the anchors. The
+  `demo-ui-kit` skill (`.agents/skills/demo-ui-kit/SKILL.md`) is the
+  one-pass procedure and acceptance list for a new kit.
 - `kit/README.md` is the shared kit API: the model (one frame per session;
   layouts `tabs`, `windows`, `pane`; phones take tabs), how to register a
   variant, the frame engine and window ops, the shared pieces, the rules and

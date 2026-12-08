@@ -34,6 +34,12 @@ checks that.
 
 ## Register a variant
 
+`bun src/demo/scripts/new-ui-kit.ts --id <id> --name <Name> --layout pane|windows`
+(from `apps/web`, `--dry-run` first) writes a working kit folder from
+`demo/scripts/ui-kit-template/` and every entry below at its anchor, and
+changes nothing when an anchor is missing. The `demo-ui-kit` skill
+(`.agents/skills/demo-ui-kit/SKILL.md`) takes it from there. By hand:
+
 1. `../registry.ts`: `{ id, nameKey, hintKey }` (the panel and `?demo-ui`
    links list it). Ids match `^[a-z][a-z0-9-]{2,23}$`.
 2. `../shells.ts`: `'<id>': { kit, layout, component }` above the
@@ -46,7 +52,9 @@ checks that.
    `desktop` from `KIT_PHONE_MAX_WIDTH` and `KIT_DESKTOP_MIN_WIDTH`) and
    `data-theme`. The gate check (`agent/e2e/gate.ts`) fails if a variant's
    route draws a `[data-kit]` root on the plain page.
-4. Texts in `demoVariants` with the kit's camel prefix, English in
+4. A windows kit with its own title bar: `'<id>': () => import('./<id>/window-chrome')`
+   in `../chromes.ts` above the `// new-ui-kit: chromes` anchor (below).
+5. Texts in `demoVariants` with the kit's camel prefix, English in
    `src/lib/i18n/locales/en/demo-variants.ts` and German (formal Sie) in
    `de.ts`, then `bun run i18n:status --accept de`.
 
@@ -92,7 +100,10 @@ minimize, maximize, snap, arrange, show desktop, undo/redo of arrangements,
 `restoreArrangement`, `fitPolicy`); `pointer.ts` runs one gesture;
 `motion.ts` moves windows with Web Animations, transform and opacity only,
 at most 420 ms, a 120 ms fade under reduced motion; `float-chrome.tsx` is
-the default title bar and resize zones; `frame-surface.ts` makes the frame
+the default title bar and resize zones, and `kitChrome(load)` swaps in a
+kit's own title bar (the default export of `<kit>/window-chrome.tsx`, with
+`FloatChromeProps`, listed in `../chromes.ts` and loaded lazily inside the
+frame, the default bar showing until it arrives); `frame-surface.ts` makes the frame
 transparent with the page element's `color-scheme` and copies the
 `--kit-*` brand tokens; `float-bridge.ts` answers ops and reports.
 

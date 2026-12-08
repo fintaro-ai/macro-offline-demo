@@ -179,8 +179,10 @@ never on the plain URL (the `--gate` check covers its route).
 - One frame per session, always: windows are Macro panes in float mode
   (`demo-layout=float`), tabs and panes switch modules in that frame; never
   one iframe per window or view.
-- Start a new kit from `apps/web/src/demo/variants/kit/README.md` (the shared
-  API, rules and budgets); Warmthunder's README shows both layouts in use.
+- Build a new kit with the `demo-ui-kit` skill: scaffold it with
+  `demo/scripts/new-ui-kit.ts`, then follow its procedure and checklist.
+  `apps/web/src/demo/variants/kit/README.md` is the shared API, rules and
+  budgets; Warmthunder's README shows both layouts in use.
   Before handing off, `variants/kits.test.ts` must pass unchanged (README
   sections, texts in DE and EN, CSS under the kit root, nothing remote, no
   imports from another kit), and run `demo/scripts/kit-check.ts --kit=<id>`

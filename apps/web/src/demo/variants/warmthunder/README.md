@@ -565,5 +565,6 @@ Text is in `src/lib/i18n/locales/en/demo-variants.ts` (German in `de.ts`).
   Warmthunder. Ideas from public AI-workspace desktops are fine, never
   another company's name, logo, wordmark, text, CSS or assets. The only
   marks it shows besides its own are the demo's brand kits'.
-- A new kit starts from `../kit/README.md`, not by copying this folder's
+- A new kit starts from the scaffold (`demo/scripts/new-ui-kit.ts`) and the
+  `demo-ui-kit` skill, on `../kit/README.md`, not by copying this folder's
   shell.
