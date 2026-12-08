@@ -30,9 +30,15 @@ import type {
   RoutinesSource,
   SuggestionItemParts,
 } from '../context/suggestions-source';
-import { type FeedEntry, type ForYouList, savedRoutineId } from '../core/lists';
+import {
+  type FeedEntry,
+  type ForYouList,
+  type Priority,
+  type RowGroup,
+  savedRoutineId,
+  waits,
+} from '../core/lists';
 import type { Suggestion } from '../core/suggestion';
-import type { TopicGroup } from '../core/topics';
 import type { SuggestionsFeed } from '../primitives/feed';
 import type { Refresh } from '../primitives/refresh';
 
@@ -118,12 +124,21 @@ function emptyText(list: ForYouList): string {
     .exhaustive();
 }
 
+/** What Today calls a priority's section. */
+function priorityName(priority: Priority): string {
+  return match(priority)
+    .with('high', () => t('suggestions.priorityHigh'))
+    .with('medium', () => t('suggestions.priorityMedium'))
+    .with('low', () => t('suggestions.priorityLow'))
+    .exhaustive();
+}
+
 /**
  * The For you page: a sidebar of lists (Today, To do, Suggestions, Done)
  * with their counts, links to the person's routines and the topics of
  * Today's rows, and the chosen list's rows under its name and the date.
- * Today's are grouped by topic; a chosen topic's rows are shown alone, under
- * its name and why it matters now.
+ * Today's are grouped by priority; a chosen topic's rows are shown alone,
+ * under its name and why it matters now.
  */
 export function ForYouView(props: {
   feed: SuggestionsFeed;
@@ -318,29 +333,25 @@ export function ForYouView(props: {
     );
   };
 
-  // Rows with no topic have a heading only where others have one. A topic
-  // shown alone is named by the page.
-  const heading = (group: TopicGroup) => {
-    if (topic()) return undefined;
-    if (group.topic) return group.topic.name;
-
-    return groups().length > 1 ? t('suggestions.everythingElse') : undefined;
-  };
-  const rowsOf = (group: Accessor<TopicGroup>) => {
+  // A priority has its name over its rows, with how many of them wait; a
+  // list's or a topic's rows, in one group, have no heading.
+  const heading = (group: RowGroup) =>
+    group.priority ? priorityName(group.priority) : undefined;
+  const rowsOf = (group: Accessor<RowGroup>) => {
     const headingId = createUniqueId();
     return (
       <div
         class={cn(heading(group()) && 'pt-4')}
         role={heading(group()) ? 'group' : undefined}
         aria-labelledby={heading(group()) ? headingId : undefined}
-        data-suggestion-group={group().topic?.key ?? ''}
+        data-suggestion-group={group().priority ?? ''}
       >
         <Show when={heading(group())}>
           {(name) => (
             <TopicHeading
               id={headingId}
               name={name()}
-              reason={group().topic?.reason}
+              waiting={group().entries.filter(waits).length}
             />
           )}
         </Show>
@@ -458,7 +469,7 @@ export function ForYouView(props: {
                 </Show>
                 <Key
                   each={groups()}
-                  by={(group) => group.topic?.key ?? topic()?.key ?? ''}
+                  by={(group) => group.priority ?? topic()?.key ?? ''}
                 >
                   {rowsOf}
                 </Key>

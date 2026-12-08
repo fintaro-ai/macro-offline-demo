@@ -52,7 +52,8 @@ only, behind `enable-suggestions`.
 - `core/suggestion.ts`: the suggestion and feed model.
 - `primitives/feed.ts`: the lists, row actions, dismiss and undo.
 - `core/lists.ts`: which list holds a suggestion, and a row's states.
-- `core/topics.ts`: which topics group Today's rows, and their colours.
+- `core/topics.ts`: which topics the sidebar lists, and their colours.
+- `core/lists.ts`: Today's priority sections (`groupByPriority`).
 - `route-views.tsx`, `home-priorities.tsx`: the two production compositions.
 
 ## Scope
@@ -137,19 +138,20 @@ only, behind `enable-suggestions`.
   or dismissed (Undo). Switched off from its row, a turned-on routine reads
   "is off" with a grey dot. With nothing waiting in Today, the page says "You’re
   all caught up" above whatever settled here.
+- Today is grouped by priority: High (importance 70 and up), Medium (40 to 69)
+  and Low (under 40), each in the server's order, under its name and how many
+  of its rows wait (`groupByPriority`). A row that settled during the visit
+  keeps its section, as its importance does. Other lists stay flat.
 - Topics are the server's (`suggestion.topic`, `feed.topics` with each one's
-  name and reason); the page decides only which to show. One groups rows from
-  two, in Today alone, in the order of its first row, and a row that settled
-  during the visit still counts towards the two, so a group doesn't come apart
-  while the person works through it. Rows outside the shown topics come last
-  under "Everything else", or with no heading when there is no topic: then
-  Today is one flat list. The sidebar lists the same topics with how many of
-  their rows wait; choosing one (`forYou.topic` in the URL, which replaces `forYou.view`) shows its
+  name and reason); the page decides only which to show. The sidebar lists
+  those with two rows or more, in the order of their first row, with how many
+  of their rows wait; a row that settled during the visit still counts, so a
+  topic doesn't come apart while the person works through it. Choosing one (`forYou.topic` in the URL, which replaces `forYou.view`) shows its
   rows alone, its name as the page's and its reason in place of the date. One
-  that groups nothing shows Today for as long as that holds: the URL keeps it,
+  that is no longer listed shows Today for as long as that holds: the URL keeps it,
   since a cached feed may lack a new topic. A reason is shown as
   written or not at all: never build one here.
-- Where topics group rows, a topic's hue tints its rows' tiles in every list
+- A topic's hue tints its rows' tiles in every list
   and its square in the sidebar, and other rows' tiles are neutral. Hues are
   taken in key order (`huesOf`), so reordered rows keep theirs.
 - Every row is one `components/suggestion-row.tsx`: an `Item size="sm"`
