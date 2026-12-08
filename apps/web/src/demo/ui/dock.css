@@ -1,0 +1,18 @@
+/*
+ * The demo panel docked on the right (`DockedPanel`, panel.tsx): the app
+ * keeps the room left of it, so a card opened from the overview shows live
+ * beside the overview. The app frame sizes itself by the viewport (`w-dvw`),
+ * which a column on top would only cover, so it gives up the dock's width.
+ */
+:root {
+  --demo-dock-width: min(26rem, 38vw);
+}
+
+html[data-demo-dock] #root {
+  width: calc(100% - var(--demo-dock-width));
+  overflow: hidden;
+}
+
+html[data-demo-dock] #root .w-dvw {
+  width: calc(100dvw - var(--demo-dock-width));
+}

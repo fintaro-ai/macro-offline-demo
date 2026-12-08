@@ -17,6 +17,7 @@ import ArrowCounterClockwiseIcon from '@icon/system/regular/arrow-counter-clockw
 import BookOpenIcon from '@icon/system/regular/book-open.svg';
 import ChatCircleIcon from '@icon/system/regular/chat-circle.svg';
 import CheckSquareIcon from '@icon/system/regular/check-square.svg';
+import CornersOutIcon from '@icon/system/regular/corners-out.svg';
 import CursorIcon from '@icon/system/regular/cursor.svg';
 import EnvelopeIcon from '@icon/system/regular/envelope.svg';
 import InfoIcon from '@icon/system/regular/info.svg';
@@ -66,6 +67,7 @@ import {
   playLiveSequence,
   slotEvents,
 } from './live-events';
+import './dock.css';
 import { DemoOverview } from './overview';
 
 const BRANDING_STUDIO_ROUTE = '/branding-studio';
@@ -421,6 +423,8 @@ type PanelTab = 'overview' | 'options';
  */
 function ControlsSurface(props: {
   compact: boolean;
+  /** The panel is the column on the right: short header, expand and close. */
+  docked?: boolean;
   initialTab: PanelTab;
   title: (children: string) => JSX.Element;
   description: (children: string) => JSX.Element;
@@ -457,7 +461,18 @@ function ControlsSurface(props: {
             {props.title(t('demo.panelTitle'))}
             {props.description(t('demo.panelSubtitle'))}
           </div>
-          <Show when={!props.compact}>
+          <Show when={props.docked}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              data-demo-undock
+              aria-label={t('demo.undock')}
+              onClick={() => shell.undockPanel()}
+            >
+              <CornersOutIcon class="size-4" />
+            </Button>
+          </Show>
+          <Show when={!props.compact || props.docked}>
             <Button
               variant="ghost"
               size="icon-sm"
@@ -567,6 +582,34 @@ function LauncherCorner(props: {
   );
 }
 
+/**
+ * The panel docked on the right: the app narrows to what is left of the
+ * window, so the screen an overview card opened stays live beside the
+ * overview (`dock.css` makes the room).
+ */
+function DockedPanel(props: { initialTab: PanelTab }) {
+  onMount(() => document.documentElement.setAttribute('data-demo-dock', ''));
+  onCleanup(() => document.documentElement.removeAttribute('data-demo-dock'));
+  return (
+    <aside
+      data-demo-panel
+      data-demo-dock
+      aria-label={t('demo.panelTitle')}
+      class="fixed inset-y-0 right-0 z-float flex w-(--demo-dock-width) flex-col border-l border-edge-divider bg-panel shadow-xl"
+    >
+      <ControlsSurface
+        compact
+        docked
+        initialTab={props.initialTab}
+        title={(text) => (
+          <h2 class="text-base leading-6 font-semibold text-ink">{text}</h2>
+        )}
+        description={(text) => <p class="text-xs text-ink-muted">{text}</p>}
+      />
+    </aside>
+  );
+}
+
 /** The launcher and the large overview dialog on desktop. */
 function DesktopPanel(props: {
   placement: TriggerPlacement;
@@ -603,8 +646,11 @@ function DesktopPanel(props: {
           </Tooltip>
         </LauncherCorner>
       </Show>
+      <Show when={shell.panelDocked()}>
+        <DockedPanel initialTab={props.initialTab} />
+      </Show>
       <Dialog
-        open={shell.panelOpen()}
+        open={shell.panelOpen() && !shell.panelDocked()}
         onOpenChange={(open) => (open ? shell.openPanel() : shell.closePanel())}
         position="center"
         layout="flex"

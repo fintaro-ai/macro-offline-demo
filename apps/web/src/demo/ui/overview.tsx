@@ -11,6 +11,7 @@
  */
 import { interfaceLanguage, t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
+import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowSquareOutIcon from '@icon/system/regular/arrow-square-out.svg';
 import MagnifyingGlassIcon from '@icon/system/regular/magnifying-glass.svg';
@@ -110,6 +111,8 @@ function OverviewCardView(props: {
   card: OverviewCard;
   manifest: GalleryManifest;
   compact: boolean;
+  /** Opens the card and docks the window on the right; none when it can't. */
+  onBeside?: (card: OverviewCard) => void;
   onRun: (card: OverviewCard) => void;
 }) {
   const device = (): GalleryShotDevice => (props.compact ? 'phone' : 'desktop');
@@ -185,6 +188,19 @@ function OverviewCardView(props: {
               </a>
             )}
           </Show>
+          <Show when={props.onBeside && besideCard(props.card)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              data-overview-beside
+              aria-label={t('demoOverview.openBesideLabel', {
+                title: cardTitle(props.card),
+              })}
+              onClick={() => props.onBeside?.(props.card)}
+            >
+              {t('demoOverview.openBeside')}
+            </Button>
+          </Show>
           <Button
             variant="secondary"
             size="sm"
@@ -197,6 +213,11 @@ function OverviewCardView(props: {
       </div>
     </Card>
   );
+}
+
+/** Whether a card opens a screen the window can dock beside. */
+function besideCard(card: OverviewCard): boolean {
+  return card.action.kind === 'route' || card.action.kind === 'file';
 }
 
 export type OverviewProps = {
@@ -262,8 +283,10 @@ export function DemoOverview(props: OverviewProps) {
     })),
   ];
 
-  const go = (route: string) => {
-    props.onClose();
+  const go = (route: string, beside = false) => {
+    if (beside) shell.dockPanel();
+    // Docked, the window stays beside the screen it opens.
+    else if (!shell.panelDocked()) props.onClose();
     navigate(route);
   };
 
@@ -312,7 +335,7 @@ export function DemoOverview(props: OverviewProps) {
     else agent.openPanel();
   };
 
-  const run = (card: OverviewCard) => {
+  const run = (card: OverviewCard, beside = false) => {
     const span = Telemetry.span('demo.overview_card');
     span.setAttr('overview.card', card.id);
     span.setAttr('overview.section', card.section);
@@ -335,14 +358,14 @@ export function DemoOverview(props: OverviewProps) {
     }
     if (action.kind === 'route') {
       span.end();
-      go(action.route);
+      go(action.route, beside);
       return;
     }
     if (action.kind === 'file') {
       const route = favoriteRoute(getDemoStore(), action.file);
       span.setAttr('overview.found', route !== undefined);
       span.end();
-      if (route) go(route);
+      if (route) go(route, beside);
       else toast.failure(t('demoOverview.fileMissing'));
       return;
     }
@@ -421,6 +444,11 @@ export function DemoOverview(props: OverviewProps) {
                           card={card}
                           manifest={manifest()}
                           compact={props.compact}
+                          onBeside={
+                            isTouchDevice() || shell.panelDocked()
+                              ? undefined
+                              : (each) => run(each, true)
+                          }
                           onRun={run}
                         />
                       )}

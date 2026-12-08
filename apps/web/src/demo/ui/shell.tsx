@@ -29,6 +29,8 @@ import { onDemoShellRequest } from './visibility';
 
 type ShellSurfaces = {
   panel: boolean;
+  /** The panel is a column on the right, not the dialog. */
+  docked: boolean;
   start: boolean;
   guide: boolean;
   guideChapter: string | undefined;
@@ -57,6 +59,7 @@ export default function DemoShell() {
   const navigate = useNavigate();
   const [state, setState] = createStore<ShellSurfaces>({
     panel: false,
+    docked: false,
     start: greetsVisitor(),
     guide: false,
     guideChapter: undefined,
@@ -112,9 +115,12 @@ export default function DemoShell() {
     });
 
   const api: DemoShellApi = {
-    openPanel: () => setState('panel', true),
-    closePanel: () => setState('panel', false),
+    openPanel: () => setState({ panel: true, docked: false }),
+    closePanel: () => setState({ panel: false, docked: false }),
     panelOpen: () => state.panel,
+    panelDocked: () => state.panel && state.docked,
+    dockPanel: () => setState({ panel: true, docked: true }),
+    undockPanel: () => setState({ panel: true, docked: false }),
     openGuide,
     closeGuide: () => setState('guide', false),
     showChapter,

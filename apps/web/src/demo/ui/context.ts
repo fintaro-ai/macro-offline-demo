@@ -7,6 +7,12 @@ export type DemoShellApi = {
   openPanel(): void;
   closePanel(): void;
   panelOpen(): boolean;
+  /** Whether the open panel sits docked on the right (desktop). */
+  panelDocked(): boolean;
+  /** Shrinks the panel to a column on the right; the app stays live beside it. */
+  dockPanel(): void;
+  /** Brings the docked panel back as the large dialog. */
+  undockPanel(): void;
   /** Opens the guide's chapter list, with `chapterId` expanded. */
   openGuide(chapterId?: string): void;
   closeGuide(): void;

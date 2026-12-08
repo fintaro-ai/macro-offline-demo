@@ -33,6 +33,7 @@ export default {
   resetConfirm: 'Reset',
   cancel: 'Cancel',
   close: 'Close',
+  undock: 'Show the demo as a large window again',
 
   // Start dialog.
   startTitle: 'Macro demo · Alpenblick Software GmbH',

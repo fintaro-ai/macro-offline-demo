@@ -1181,6 +1181,8 @@ export default {
     empty: 'Keine Karte passt zu dieser Suche.',
     apply: 'Anwenden',
     open: 'Öffnen',
+    openBeside: 'Daneben',
+    openBesideLabel: '{{title}} öffnen und dieses Fenster rechts andocken',
     start: 'Starten',
     newTabLabel: '{{title}} in neuem Tab öffnen',
     newBadge: 'Neu',
@@ -6524,6 +6526,7 @@ export default {
     resetConfirm: 'Zurücksetzen',
     cancel: 'Abbrechen',
     close: 'Schließen',
+    undock: 'Demo wieder als großes Fenster zeigen',
     startTitle: 'Macro-Demo · Alpenblick Software GmbH',
     startDescription:
       'Der vollständige Arbeitsbereich einer fiktiven Softwarefirma aus Wien. Wählen Sie Sprache, Einstieg und Marke.',

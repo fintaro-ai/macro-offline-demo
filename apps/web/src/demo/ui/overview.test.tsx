@@ -89,10 +89,23 @@ import { DemoPanel } from './panel';
 
 function fakeShell() {
   const [open, setOpen] = createSignal(false);
+  const [docked, setDocked] = createSignal(false);
   const shell: DemoShellApi = {
-    openPanel: () => setOpen(true),
-    closePanel: () => setOpen(false),
+    openPanel: () => {
+      setDocked(false);
+      setOpen(true);
+    },
+    closePanel: () => {
+      setDocked(false);
+      setOpen(false);
+    },
     panelOpen: open,
+    panelDocked: () => open() && docked(),
+    dockPanel: () => {
+      setOpen(true);
+      setDocked(true);
+    },
+    undockPanel: () => setDocked(false),
     openGuide: vi.fn(),
     closeGuide: vi.fn(),
     showChapter: vi.fn(),
@@ -240,6 +253,36 @@ describe('overview cards', () => {
     press('feature-studio-fonts');
     expect(state.navigate).toHaveBeenCalledWith('/branding-studio/typography');
     expect(shell.panelOpen()).toBe(false);
+  });
+
+  it('open a feature beside the window, which docks on the right and stays', () => {
+    const shell = mount();
+    shell.openPanel();
+    const beside = card('feature-studio-fonts').querySelector<HTMLElement>(
+      '[data-overview-beside]'
+    );
+    if (!beside) throw new Error('no Beside button');
+    fireEvent.click(beside);
+    expect(state.navigate).toHaveBeenCalledWith('/branding-studio/typography');
+    expect(shell.panelOpen()).toBe(true);
+    expect(shell.panelDocked()).toBe(true);
+    expect(document.querySelector('aside[data-demo-dock]')).not.toBeNull();
+    expect(document.documentElement.hasAttribute('data-demo-dock')).toBe(true);
+    // Docked, the cards keep the window beside the screen they open.
+    expect(
+      card('feature-studio-fonts').querySelector('[data-overview-beside]')
+    ).toBeNull();
+    state.navigate.mockClear();
+    press('file-pdf');
+    expect(shell.panelDocked()).toBe(true);
+    // Expand puts the large window back.
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Show the demo as a large window again',
+      })
+    );
+    expect(shell.panelDocked()).toBe(false);
+    expect(document.documentElement.hasAttribute('data-demo-dock')).toBe(false);
   });
 
   it('open the seeded favourite of a file kind, or say it is missing', () => {

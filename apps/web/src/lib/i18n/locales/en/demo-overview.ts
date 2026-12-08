@@ -14,6 +14,8 @@ export default {
   empty: 'No card matches this search.',
   apply: 'Apply',
   open: 'Open',
+  openBeside: 'Beside',
+  openBesideLabel: 'Open {{title}} and dock this window on the right',
   start: 'Start',
   newTabLabel: 'Open {{title}} in a new tab',
   newBadge: 'New',
