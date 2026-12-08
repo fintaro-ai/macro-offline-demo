@@ -56,6 +56,23 @@ describe('overview cards', () => {
     }
   });
 
+  it('mark the cards added in this release as new, and no others', () => {
+    const newIds = OVERVIEW_CARDS.filter((entry) => entry.isNew).map(
+      (entry) => entry.id
+    );
+    expect(newIds.sort()).toEqual(
+      [
+        'feature-agent-call',
+        'file-agent-page',
+        'file-figma',
+        'file-html',
+        'file-illustrator',
+        'file-photoshop',
+        'file-svg',
+      ].sort()
+    );
+  });
+
   it('list the main features and the demo options', () => {
     for (const id of [
       'feature-agent-tour',

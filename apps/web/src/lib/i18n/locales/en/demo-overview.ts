@@ -16,6 +16,7 @@ export default {
   open: 'Open',
   start: 'Start',
   newTabLabel: 'Open {{title}} in a new tab',
+  newBadge: 'New',
   fileMissing: 'This demo world does not have that item right now.',
 
   sectionFeatures: 'Features',

@@ -145,7 +145,19 @@ function OverviewCardView(props: {
       </Card.Media>
       <div class="flex min-w-0 flex-1 flex-col">
         <Card.Header>
-          <Card.Title>{cardTitle(props.card)}</Card.Title>
+          <Card.Title>
+            {cardTitle(props.card)}
+            <Show when={props.card.isNew}>
+              <Badge
+                variant="accent"
+                size="xs"
+                class="ml-2 align-middle"
+                data-overview-new=""
+              >
+                {t('demoOverview.newBadge')}
+              </Badge>
+            </Show>
+          </Card.Title>
           <Card.Description>{t(props.card.hint)}</Card.Description>
           <Show when={props.card.theme}>
             {(theme) => (

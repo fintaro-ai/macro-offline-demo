@@ -1183,6 +1183,7 @@ export default {
     open: 'Öffnen',
     start: 'Starten',
     newTabLabel: '{{title}} in neuem Tab öffnen',
+    newBadge: 'Neu',
     fileMissing: 'Diese Demo-Welt hat dieses Element gerade nicht.',
     sectionFeatures: 'Funktionen',
     sectionFeaturesHint:

@@ -86,6 +86,8 @@ export type OverviewCard = {
   theme?: TranslationKey;
   action: OverviewAction;
   needs?: readonly OverviewNeed[];
+  /** Added since the last demo release: marked NEU in the overview. */
+  isNew?: boolean;
 };
 
 type Text = { title: TranslationKey; hint: TranslationKey };
@@ -432,7 +434,25 @@ const OPTIONS: readonly OptionSpec[] = [
   },
 ];
 
+/** Cards added in this release; the overview marks them NEU. */
+const NEW_CARD_IDS: ReadonlySet<string> = new Set([
+  'feature-agent-call',
+  'file-photoshop',
+  'file-illustrator',
+  'file-figma',
+  'file-svg',
+  'file-html',
+  'file-agent-page',
+]);
+
 function buildCards(): OverviewCard[] {
+  const cards = buildCardList();
+  return cards.map((card) =>
+    NEW_CARD_IDS.has(card.id) ? { ...card, isNew: true } : card
+  );
+}
+
+function buildCardList(): OverviewCard[] {
   const looks = GALLERY_CARDS.map(lookCard);
   return [
     ...FEATURES.map(
