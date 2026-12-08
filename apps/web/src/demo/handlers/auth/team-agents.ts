@@ -1,6 +1,5 @@
 import { MAX_AGENT_NAME_CHARS } from '@app/features/settings/core/team-agent-draft';
 import type {
-  ComputerStatus,
   CreateTeamAgent,
   SizeOffer,
   TeamAgent,
@@ -8,10 +7,17 @@ import type {
 import { json, noContent, status } from '../../runtime/reply';
 import { type DemoCtx, defineRoutes } from '../../runtime/router';
 import { macroUserId } from '../../store/ids';
-import type { DemoStore } from '../../store/store';
 import { createChannel } from '../channels-calls-notifications/channels';
 import { postMessage } from '../channels-calls-notifications/messages';
-import { currentUser, memberId, teamMembers, teamOf, users } from './model';
+import './workspace-agents';
+import {
+  currentUser,
+  memberId,
+  teamAgents,
+  teamMembers,
+  teamOf,
+  users,
+} from './model';
 
 const OFFER: SizeOffer = {
   size: 'standard',
@@ -27,17 +33,6 @@ const OFFER: SizeOffer = {
     priceId: 'offline-demo-standard',
   },
 };
-
-type DemoTeamAgent = {
-  id: string;
-  agent: TeamAgent;
-  computer: ComputerStatus;
-  removed?: boolean;
-};
-
-function teamAgents(store: DemoStore) {
-  return store.table<DemoTeamAgent>('auth_team_agents');
-}
 
 function membership(ctx: DemoCtx) {
   const viewer = currentUser(ctx);

@@ -1,0 +1,70 @@
+import { beforeAll, expect, it } from 'vitest';
+import { handleDemoRequest } from '../../runtime/router';
+import { loadDemoSeeds, seedWorld } from '../../seed';
+import { setDemoStore } from '../../store/current';
+import { DemoStore } from '../../store/store';
+import { loadDemoDomains } from '..';
+import { teamMembers, users } from './model';
+import { syncWorkspaceAgents } from './workspace-agents';
+
+beforeAll(async () => {
+  for (const failures of await Promise.all([
+    loadDemoSeeds(),
+    loadDemoDomains(),
+  ])) {
+    expect(failures.filter(({ module }) => /auth/.test(module))).toEqual([]);
+  }
+}, 120_000);
+
+async function loadedStore() {
+  const store = new DemoStore('de');
+  const world = seedWorld('de', new Date());
+  await store.load({
+    locale: 'de',
+    version: world.version,
+    seed: () => world,
+    hooks: [],
+  });
+  setDemoStore(store);
+  return store;
+}
+
+async function agentNames(): Promise<string[]> {
+  const response = await handleDemoRequest(
+    new Request('https://demo.invalid/auth/team_agents')
+  );
+  const body: { agents: { name: string }[] } = await response.json();
+  return body.agents.map((agent) => agent.name);
+}
+
+it('adds the digital team while the shell is on and takes it out while it is off', async () => {
+  const store = await loadedStore();
+  const usersBefore = users(store).count();
+  const membersBefore = teamMembers(store).count();
+
+  syncWorkspaceAgents(store, true);
+  expect(await agentNames()).toEqual([
+    'CEO-Agent',
+    'Vertriebs-Agent',
+    'Buchhaltungs-Agent',
+    'Recherche-Agent',
+  ]);
+  expect(users(store).count()).toBe(usersBefore + 4);
+  expect(teamMembers(store).count()).toBe(membersBefore + 4);
+
+  // Every load writes the same rows once.
+  syncWorkspaceAgents(store, true);
+  expect(await agentNames()).toHaveLength(4);
+
+  syncWorkspaceAgents(store, false);
+  expect(await agentNames()).toEqual([]);
+  expect(users(store).count()).toBe(usersBefore);
+  expect(teamMembers(store).count()).toBe(membersBefore);
+});
+
+it('leaves a world without the shell as it is', async () => {
+  const store = await loadedStore();
+  const before = JSON.stringify(store.world.tables);
+  syncWorkspaceAgents(store, false);
+  expect(JSON.stringify(store.world.tables)).toBe(before);
+});
