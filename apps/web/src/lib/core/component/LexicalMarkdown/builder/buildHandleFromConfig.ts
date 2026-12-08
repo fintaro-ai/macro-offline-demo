@@ -31,6 +31,7 @@ import {
   textPastePlugin,
   trailingParagraphPlugin,
 } from '../plugins';
+import { calloutPlugin } from '../plugins/callout/calloutPlugin';
 import { checkboxToTaskPlugin } from '../plugins/checkbox-to-task';
 import { normalizeEnterPlugin } from '../plugins/normalize-enter';
 import { restoreFocusPlugin } from '../plugins/restore-focus';
@@ -112,7 +113,9 @@ export function buildHandleFromConfig(config: EditorConfig): EditorHandle {
       ? createMenuOperations()
       : undefined;
 
-  const accessoryStoreResult = config.code ? createAccessoryStore() : undefined;
+  // Code blocks and callouts render their controls in this layer.
+  const accessoryStoreResult =
+    config.type !== 'plain-text' ? createAccessoryStore() : undefined;
   const accessoryStore = accessoryStoreResult?.[0];
   const setAccessoryStore = accessoryStoreResult?.[1];
 
@@ -310,6 +313,17 @@ export function buildHandleFromConfig(config: EditorConfig): EditorHandle {
         accessories: accessoryStore,
         setAccessories: setAccessoryStore,
         promptBlocks: config.code.promptBlocks,
+      })
+    );
+  }
+
+  // Each plugin does nothing in an editor without its nodes (chat, calendar).
+  if (accessoryStore && setAccessoryStore) {
+    plugins.use(
+      calloutPlugin({
+        accessories: accessoryStore,
+        setAccessories: setAccessoryStore,
+        isEditable: isInteractable,
       })
     );
   }

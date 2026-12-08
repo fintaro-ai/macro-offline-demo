@@ -9,6 +9,7 @@ import VideoIcon from '@icon/system/regular/file-video.svg';
 import MathIcon from '@icon/system/regular/function.svg';
 import TableIcon from '@icon/system/regular/grid-four.svg';
 import ImageIcon from '@icon/system/regular/image.svg';
+import Info from '@icon/system/regular/info.svg';
 import LightningIcon from '@icon/system/regular/lightning.svg';
 import LinkIcon from '@icon/system/regular/link.svg';
 import ListBullets from '@icon/system/regular/list-bullets.svg';
@@ -31,6 +32,7 @@ import {
   $createDocumentMentionNode,
   $isAwaitNode,
   AwaitNode,
+  CalloutNode,
   CustomCodeNode,
   DatabaseQueryNode,
   DocumentCardNode,
@@ -193,6 +195,17 @@ export const ACTIONS: Action[] = [
       editor.dispatchCommand(NODE_TRANSFORM, 'quote');
     },
     dependencies: [QuoteNode],
+  },
+  {
+    id: 'callout',
+    name: 'Callout',
+    keywords: ['callout', 'note', 'info', 'warning', 'tip', 'alert'],
+    category: ActionCategory.ELEMENT,
+    icon: Info,
+    action: (editor: LexicalEditor) => {
+      editor.dispatchCommand(NODE_TRANSFORM, 'callout');
+    },
+    dependencies: [CalloutNode],
   },
   {
     id: 'code',

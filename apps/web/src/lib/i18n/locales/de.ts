@@ -9771,6 +9771,10 @@ export default {
       'Nutzen Sie Claude Code, Codex und andere installierte Agenten mit einem Klick aus Macro.',
   },
   markdownEditor: {
+    calloutToneLabel: 'Hinweis-Stil: {{tone}}',
+    calloutToneInfo: 'Info',
+    calloutToneWarning: 'Warnung',
+    calloutToneSuccess: 'Erfolg',
     collapseSection: 'Abschnitt einklappen',
     expandSection: 'Abschnitt ausklappen',
     syncUnsavedTitle: 'Änderungen nicht gespeichert',
