@@ -51,6 +51,11 @@ type TaskListEntityProps = Omit<BaseListEntityProps, 'entity'> & {
   /** Show the Project column (Projects enabled). */
   showProject?: boolean;
   referencePropertyIds?: readonly string[];
+  /** The row's depth in the tree layout, 0 at the top; none in other layouts. */
+  treeDepth?: number;
+  /** Whether the row's subtasks show; none for a row without subtasks. */
+  treeExpanded?: boolean;
+  onTreeToggle?: () => void;
   /** Called when "filter by tag" is clicked on an entity row tag. */
   onFilterByTag?: (optionId: string) => void;
   /** Called when "Filter by" is clicked in an assignee's hover card. */
@@ -144,6 +149,11 @@ export function TaskListEntity(props: TaskListEntityProps) {
       id={props.rowId}
       role={props.rowId ? 'row' : undefined}
       aria-selected={props.rowId ? props.checked : undefined}
+      aria-level={
+        props.rowId && props.treeDepth !== undefined
+          ? props.treeDepth + 1
+          : undefined
+      }
       tabIndex={props.rowId ? -1 : undefined}
       entity={props.entity}
       onClick={(e) => {
@@ -176,7 +186,14 @@ export function TaskListEntity(props: TaskListEntityProps) {
             entityId={props.entity.id}
             config={props.entityRowConfig}
           >
-            <TaskGridLayout {...layoutProps()} />
+            {/* The tree props are attributes, not part of the spread, so
+                each stays a getter and updates on its own. */}
+            <TaskGridLayout
+              {...layoutProps()}
+              treeDepth={props.treeDepth}
+              treeExpanded={props.treeExpanded}
+              onTreeToggle={props.onTreeToggle}
+            />
           </MaybeEntityRow>
         </Match>
         <Match when={true}>

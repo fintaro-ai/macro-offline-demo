@@ -31,7 +31,8 @@ export function TasksContent(props: TaskListProps) {
         <Match when={state.layout === 'gantt'}>
           <TasksGantt ref={props.ref} />
         </Match>
-        <Match when={state.layout === 'list'}>
+        {/* The tree layout is the list with its rows nested. */}
+        <Match when={state.layout === 'list' || state.layout === 'tree'}>
           <TaskList
             ref={props.ref}
             referencePropertyIds={props.referencePropertyIds}

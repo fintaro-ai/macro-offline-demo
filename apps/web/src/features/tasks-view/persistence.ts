@@ -91,7 +91,10 @@ const taskStartDateFilterSchema = z.union([
 const tasksEntryStateSchemaWithDefaults = z.object({
   version: z.literal(1).default(1),
   userId: z.string().optional(),
-  layout: z.enum(['list', 'board', 'gantt']).catch('list').default('list'),
+  layout: z
+    .enum(['list', 'board', 'gantt', 'tree'])
+    .catch('list')
+    .default('list'),
   tab: taskTabSchema.default('my-tasks'),
   search: z.string().default(''),
   groupBy: taskGroupBySchema.default('priority'),
@@ -102,6 +105,7 @@ const tasksEntryStateSchemaWithDefaults = z.object({
   dueDate: taskDueDateFilterSchema.optional().catch(undefined),
   startDate: taskStartDateFilterSchema.optional().catch(undefined),
   collapsedGroupIds: z.array(z.string()).default([]),
+  collapsedTaskIds: z.array(z.string()).default([]),
 });
 
 type TasksEntryState = z.infer<typeof tasksEntryStateSchemaWithDefaults>;
@@ -115,6 +119,7 @@ const DEFAULT_TASKS_ENTRY_STATE = {
   sort: [{ id: 'updated_at' }],
   facets: normalizeFacetSelection(DEFAULT_TASK_FACET_SELECTION),
   collapsedGroupIds: [],
+  collapsedTaskIds: [],
   dueDate: undefined,
   startDate: undefined,
 } satisfies TasksEntryState;
@@ -147,6 +152,7 @@ function selectEntryState(state: TasksViewState): TasksEntryState {
       facets: normalizeFacetSelection(DEFAULT_TASK_FACET_SELECTION),
       sort: DEFAULT_TASKS_ENTRY_STATE.sort.map((item) => ({ ...item })),
       collapsedGroupIds: [],
+      collapsedTaskIds: [],
     };
   }
   return {
@@ -158,6 +164,7 @@ function selectEntryState(state: TasksViewState): TasksEntryState {
     sort: state.sort.map((item) => ({ ...item })),
     facets: normalizeFacetSelection(state.facets),
     collapsedGroupIds: [...state.collapsedGroupIds],
+    collapsedTaskIds: [...state.collapsedTaskIds],
     dueDate: state.dueDate ? { ...state.dueDate } : undefined,
     startDate: state.startDate ? { ...state.startDate } : undefined,
   };
@@ -201,6 +208,7 @@ function createTasksEntryStorage(options: {
         dueDate: restored.dueDate,
         startDate: restored.startDate,
         collapsedGroupIds: [...restored.collapsedGroupIds],
+        collapsedTaskIds: [...restored.collapsedTaskIds],
       };
     },
     select: (state) => ({
