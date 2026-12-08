@@ -128,8 +128,8 @@ async function shellRequests(page: Page): Promise<string | undefined> {
 
 /**
  * The UI kit variants (`src/demo/variants`) are demo tools too: each
- * variant's route draws nothing of a kit (`KitRoot`'s `data-demo-variant`)
- * and sends the page home.
+ * variant's route draws nothing of a kit (`KitRoot`'s `data-kit`, a kit's
+ * live frame or Warmthunder's root) and sends the page home.
  */
 async function variantRoute(page: Page): Promise<string | undefined> {
   for (const variant of VARIANTS) {
@@ -138,8 +138,14 @@ async function variantRoute(page: Page): Promise<string | undefined> {
     }, variantRoutePath(variant.id));
     await page.waitForTimeout(1_500);
     const drawn = await page.evaluate(() => {
-      const root = document.querySelector('[data-kit]');
-      return root ? (root.getAttribute('data-demo-variant') ?? '?') : undefined;
+      const root = document.querySelector(
+        '[data-kit], [data-kit-live-frame], [data-wt-root]'
+      );
+      return root
+        ? (root.getAttribute('data-demo-variant') ??
+            root.getAttribute('data-kit-live-frame') ??
+            '?')
+        : undefined;
     });
     if (drawn !== undefined)
       return `the ${variant.id} route opens the ${drawn} variant`;

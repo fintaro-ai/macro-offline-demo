@@ -3,10 +3,11 @@
  * window: which variant and kit it is, its layout, the viewport class and
  * the resolved theme.
  *
- * - `data-demo-variant` names the route's variant (`registry.ts`), which the
- *   gate check (`agent/e2e/gate.ts`) and screenshots look for.
+ * - `data-demo-variant` names the route's variant (`registry.ts`); the gate
+ *   check (`agent/e2e/gate.ts`) reports it.
  * - `data-kit` names the kit, which several variants can share
- *   (`warmthunder` and `warmthunder-tabs`); scope a kit's page styles under it.
+ *   (`warmthunder` and `warmthunder-tabs`), and is the marker the gate check
+ *   looks for; scope a kit's page styles under it.
  * - `data-kit-layout` is the variant's layout (`shells.ts`).
  * - `data-kit-viewport` is `phone` (700 px and below), `tablet` (below
  *   1200 px) or `desktop`, the breakpoints every kit shares.
