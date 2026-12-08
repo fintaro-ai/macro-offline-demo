@@ -1,0 +1,1 @@
+export{t as default}from"./Badge.docs-DY93JsCs.js";

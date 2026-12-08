@@ -1,1 +1,0 @@
-export{t as default}from"./Panel.docs-CUIc7_4s.js";

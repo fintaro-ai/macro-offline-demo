@@ -1,0 +1,1 @@
+import{Ul as e}from"./startup-app-canvasRender-9-gAAAmVsh.js";import{it as t,yt as n}from"./startup-app-canvasRender-3-zVJEVPcw.js";import{r}from"./store-Cb2jMiwd.js";function i(i){t.invalidateQueries({queryKey:e._def}),t.invalidateQueries({queryKey:n._def}),r(i)}export{i as t};

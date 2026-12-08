@@ -1,1 +1,0 @@
-export{t as default}from"./CollapseTransition.docs-BA92jQsQ.js";

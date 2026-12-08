@@ -1,1 +1,0 @@
-export{ct as Card}from"./startup-app-canvasRender-2-DRY9VmAz.js";

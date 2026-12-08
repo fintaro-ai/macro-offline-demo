@@ -1,0 +1,1 @@
+export{jl as CollapseTransition}from"./startup-app-canvasRender-6-L44thcMD.js";

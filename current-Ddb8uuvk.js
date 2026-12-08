@@ -1,0 +1,1 @@
+import{$n as e,Jr as t,Xr as n,tr as r}from"./startup-app-1-Bq0jOPPc.js";function i(){let t=e();if(t)return t;let n=r();return n?.kind===`kit`?n.kit.id:n?.kitId}function a(){return n(i())}function o(){return t(i())}export{i as n,a as r,o as t};

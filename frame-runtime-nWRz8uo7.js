@@ -1,0 +1,1 @@
+export{n as startVariantFrameRuntime}from"./frame-runtime-C_mf47Jy.js";

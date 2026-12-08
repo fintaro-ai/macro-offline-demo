@@ -1,1 +1,0 @@
-export{t as default}from"./Badge.docs-Dd8dcZBG.js";

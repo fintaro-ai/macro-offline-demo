@@ -1,0 +1,1 @@
+export{t as LocalRuntimeSetup}from"./local-runtime-setup-AmUmL8v4.js";

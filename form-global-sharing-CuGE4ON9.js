@@ -1,1 +1,0 @@
-export{n as openFormShareModal}from"./form-global-sharing-DQb1qeLN.js";

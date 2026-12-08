@@ -1,1 +1,0 @@
-export{Hi as initialsAvatar}from"./startup-app-1-DxzpZR-R.js";

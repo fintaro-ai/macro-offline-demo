@@ -1,0 +1,1 @@
+export{Os as storageServiceClient}from"./startup-app-canvasRender-4-CKbKVxFt.js";

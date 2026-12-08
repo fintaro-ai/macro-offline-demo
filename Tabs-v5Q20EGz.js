@@ -1,0 +1,1 @@
+export{ea as Tabs}from"./startup-app-canvasRender-3-zVJEVPcw.js";

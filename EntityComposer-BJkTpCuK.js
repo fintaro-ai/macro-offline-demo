@@ -1,0 +1,1 @@
+export{C as EntityComposer}from"./startup-app-canvasRender-2-D5ihcRHF.js";
