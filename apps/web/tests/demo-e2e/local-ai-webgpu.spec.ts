@@ -130,6 +130,15 @@ async function openPanel(run: Run): Promise<Locator> {
     await item.first().click();
   }
   await expectVisible(panel);
+  // The controls open on the overview; the local AI section is on Options.
+  if ((await panel.locator('[data-demo-options]').count()) === 0) {
+    await panel
+      .locator('label', {
+        hasText: run.locale === 'de' ? /^Optionen$/ : /^Options$/,
+      })
+      .click();
+  }
+  await expectVisible(panel.locator('[data-demo-options]'));
   return panel;
 }
 

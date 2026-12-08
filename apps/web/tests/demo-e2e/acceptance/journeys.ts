@@ -992,6 +992,11 @@ const JOURNEYS: JourneyDefinition[] = [
         }
         if (await controls.isVisible().catch(() => false)) {
           await controls.click();
+          // The controls open on the overview; Reset is on Options.
+          await j.page
+            .locator('[data-demo-panel]')
+            .locator('label', { hasText: j.either('demoOverview.tabOptions') })
+            .click();
           await j.page
             .getByRole('button', { name: j.either('demo.panelReset') })
             .first()

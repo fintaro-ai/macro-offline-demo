@@ -287,6 +287,14 @@ class Run {
       } else {
         await page.locator('[data-demo-shell-trigger] button').click();
       }
+      await page.locator('[data-demo-panel]').waitFor({ timeout: 10_000 });
+      // The controls open on the overview; the switches are on Options.
+      if ((await page.locator('[data-demo-options]').count()) === 0) {
+        await page
+          .locator('[data-demo-panel]')
+          .locator('label', { hasText: /^(Optionen|Options)$/ })
+          .click();
+      }
       await page.locator('[data-demo-settings]').waitFor({ timeout: 10_000 });
     }
     await this.panelSettled();

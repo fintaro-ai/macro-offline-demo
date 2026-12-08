@@ -316,6 +316,12 @@ class Run {
         new CustomEvent('macro-demo:shell-open', { detail: 'panel' })
       )
     );
+    // The controls open on the overview; the Sync log is on Options.
+    const panel = this.page.locator('[data-demo-panel]');
+    await panel.waitFor({ timeout: 60_000 });
+    if ((await panel.locator('[data-demo-options]').count()) === 0) {
+      await panel.locator('label', { hasText: /^(Optionen|Options)$/ }).click();
+    }
     await this.page.waitForSelector('[data-demo-sync-log]', {
       timeout: 60_000,
     });
