@@ -11,13 +11,14 @@
  * (`typingTarget` in `frame-nav.tsx`), which passes the same keys on from
  * inside a floating frame (`VARIANT_KEY`).
  */
-import type { VariantKey, VariantSnapKey } from '../frame-messages';
+import type { VariantSnapKey, VariantWindowKey } from '../frame-messages';
 import {
   altDigit,
   altPress,
   type KitKeyEvent,
   modLetter,
   typingIn,
+  windowKeyOf,
 } from '../kit/keys';
 
 export { typingIn };
@@ -29,35 +30,7 @@ export type WtKey =
   | { key: 'redo' }
   | { key: 'focus' }
   | { key: 'tab'; n: number }
-  | Extract<
-      VariantKey,
-      { key: 'cycle' | 'snap' | 'minimize' | 'close' | 'overview' | 'desktop' }
-    >;
-
-/** The Alt+arrow snap keys, by key position. */
-const SNAP_CODES: Readonly<Record<string, VariantSnapKey>> = {
-  ArrowLeft: 'left',
-  ArrowRight: 'right',
-  ArrowUp: 'up',
-  ArrowDown: 'down',
-};
-
-/** The Alt+letter window keys, by key position. */
-const WINDOW_CODES: Readonly<Record<string, WtKey>> = {
-  KeyM: { key: 'minimize' },
-  KeyW: { key: 'close' },
-  KeyO: { key: 'overview' },
-  KeyD: { key: 'desktop' },
-};
-
-/** A window key, if the Alt press is one (window desktop only). */
-function windowKeyOf(event: KitKeyEvent): WtKey | undefined {
-  if (event.code === 'Backquote') return { key: 'cycle', back: event.shiftKey };
-  if (event.shiftKey) return undefined;
-  const dir = SNAP_CODES[event.code];
-  if (dir) return { key: 'snap', dir };
-  return WINDOW_CODES[event.code];
-}
+  | VariantWindowKey;
 
 /**
  * The shell key a page key press stands for, if any; with `windows` (the

@@ -3,6 +3,7 @@ import {
   asKeyMessage,
   asWindowOp,
   asWindowsMessage,
+  asWindowTrace,
   VARIANT_KEY,
   VARIANT_WINDOW,
   VARIANT_WINDOWS,
@@ -172,6 +173,7 @@ describe('asKeyMessage', () => {
       key: 'snap',
       dir: 'left',
     });
+    expect(key({ key: 'cycle-end' })).toEqual({ key: 'cycle-end' });
     for (const name of ['minimize', 'close', 'overview', 'desktop'])
       expect(key({ key: name })).toEqual({ key: name });
   });
@@ -182,5 +184,39 @@ describe('asKeyMessage', () => {
     expect(key({ key: 'snap', dir: 'sideways' })).toBeUndefined();
     expect(key({ key: 'tab', n: 12 })).toBeUndefined();
     expect(key({ key: 'jump' })).toBeUndefined();
+  });
+});
+
+describe('asWindowTrace', () => {
+  const TRACEPARENT = '00-0123456789abcdef0123456789abcdef-0123456789abcdef-01';
+
+  it('reads the trace from the envelope, never from the op', () => {
+    const data = {
+      type: VARIANT_WINDOW,
+      op: 'open',
+      viewId: 'mail',
+      trace: { traceparent: TRACEPARENT, prefix: 'warmthunder' },
+    };
+    expect(asWindowTrace(data)).toEqual({
+      traceparent: TRACEPARENT,
+      prefix: 'warmthunder',
+    });
+    expect(asWindowOp(data)).not.toHaveProperty('trace');
+  });
+
+  it('rejects a malformed trace or another message', () => {
+    const trace = (value: unknown) =>
+      asWindowTrace({ type: VARIANT_WINDOW, op: 'undo', trace: value });
+    expect(trace(undefined)).toBeUndefined();
+    expect(trace({ traceparent: 'nope', prefix: 'kit' })).toBeUndefined();
+    expect(
+      trace({ traceparent: TRACEPARENT, prefix: 'Kit Name' })
+    ).toBeUndefined();
+    expect(
+      asWindowTrace({
+        type: VARIANT_WINDOWS,
+        trace: { traceparent: TRACEPARENT, prefix: 'kit' },
+      })
+    ).toBeUndefined();
   });
 });

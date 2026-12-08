@@ -1,3 +1,4 @@
+import { Telemetry } from '@macro-inc/observability';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   VARIANT_WINDOW,
@@ -11,7 +12,62 @@ import {
   type FloatActions,
   listenForWindowOps,
   moduleOfContent,
+  traceWindowPaint,
+  WINDOW_PAINT_LIMIT_MS,
 } from './float-bridge';
+
+type RecordedSpan = {
+  name: string;
+  parent?: string;
+  attrs: Record<string, unknown>;
+  ended: boolean;
+  ran: number;
+};
+const spans: RecordedSpan[] = [];
+let remoteParent: string | undefined;
+
+/** Records the frame's spans: a remote parent, then the child span. */
+function recordSpans() {
+  vi.spyOn(Telemetry, 'remoteContext').mockImplementation(
+    (traceparent: string) => ({
+      run: <T>(operation: () => T): T => {
+        remoteParent = traceparent;
+        try {
+          return operation();
+        } finally {
+          remoteParent = undefined;
+        }
+      },
+    })
+  );
+  vi.spyOn(Telemetry, 'span').mockImplementation(((name: string) => {
+    const span: RecordedSpan = {
+      name,
+      parent: remoteParent,
+      attrs: {},
+      ended: false,
+      ran: 0,
+    };
+    spans.push(span);
+    return {
+      setAttr: (key: string, value: unknown) => {
+        span.attrs[key] = value;
+      },
+      run: <T>(operation: () => T): T => {
+        span.ran += 1;
+        return operation();
+      },
+      end: () => {
+        span.ended = true;
+      },
+    };
+  }) as unknown as typeof Telemetry.span);
+}
+
+const TRACE = {
+  traceparent: '00-0123456789abcdef0123456789abcdef-0123456789abcdef-01',
+  prefix: 'warmthunder',
+};
 
 // The real nav list and sidebar pull in Macro's icon set; the lookup only
 // needs ids and the content each id opens.
@@ -119,6 +175,68 @@ describe('listenForWindowOps', () => {
       })
     );
     expect(actions.focus).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('traceWindowPaint', () => {
+  it('runs the op in a child of the page open, ended once painted', () => {
+    spans.length = 0;
+    recordSpans();
+    const frames: (() => void)[] = [];
+    const schedule = (run: () => void) => {
+      frames.push(run);
+      return () => undefined;
+    };
+    const answer = vi.fn(() => true);
+    traceWindowPaint(TRACE, { op: 'open', viewId: 'mail' }, answer, schedule);
+    expect(answer).toHaveBeenCalledTimes(1);
+    expect(spans).toEqual([
+      {
+        name: 'warmthunder.window_paint',
+        parent: TRACE.traceparent,
+        attrs: { 'window.op': 'open' },
+        ended: false,
+        ran: 1,
+      },
+    ]);
+    frames.shift()?.();
+    expect(spans[0]?.ended).toBe(false);
+    frames.shift()?.();
+    expect(spans[0]?.ended).toBe(true);
+  });
+
+  it('ends at once for an unsupported op, and after the limit unpainted', () => {
+    vi.useFakeTimers();
+    spans.length = 0;
+    recordSpans();
+    const never = () => () => undefined;
+    traceWindowPaint(TRACE, { op: 'undo' }, () => false, never);
+    expect(spans[0]?.attrs['window.supported']).toBe(false);
+    expect(spans[0]?.ended).toBe(true);
+    traceWindowPaint(TRACE, { op: 'undo' }, () => true, never);
+    vi.advanceTimersByTime(WINDOW_PAINT_LIMIT_MS);
+    expect(spans[1]?.attrs['paint.timeout']).toBe(true);
+    expect(spans[1]?.ended).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it('continues the trace an op carries in its envelope', () => {
+    spans.length = 0;
+    recordSpans();
+    const actions = fakeActions();
+    const stop = listenForWindowOps(actions);
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { type: VARIANT_WINDOW, op: 'focus', pane: 'p1', trace: TRACE },
+        origin: location.origin,
+        source: window.parent,
+      })
+    );
+    stop();
+    expect(actions.focus).toHaveBeenCalledWith('p1', undefined);
+    expect(spans.map((span) => span.name)).toEqual([
+      'warmthunder.window_paint',
+    ]);
   });
 });
 

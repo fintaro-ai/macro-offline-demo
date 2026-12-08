@@ -10,6 +10,7 @@ type RecordedSpan = {
 };
 
 const spans: RecordedSpan[] = [];
+const TRACEPARENT = '00-0123456789abcdef0123456789abcdef-0123456789abcdef-01';
 
 vi.mock('@macro-inc/observability', () => ({
   Telemetry: {
@@ -21,6 +22,7 @@ vi.mock('@macro-inc/observability', () => ({
           span.attrs[key] = value;
         },
         event: () => {},
+        traceparent: () => TRACEPARENT,
         end: () => {
           span.ended = true;
         },
@@ -97,6 +99,31 @@ describe('createWindowOpenTracker', () => {
     tracker.report([win('t', { viewId: 'tasks', active: true })]);
     expect(spans[1]?.attrs['window.outcome']).toBe('focused');
     expect(spans[1]?.attrs['window.from']).toBe('process');
+  });
+
+  it('hands back its trace for the window op envelope', () => {
+    const tracker = createWindowOpenTracker('kit');
+    expect(
+      tracker.start('mail', { newWindow: true, from: 'launcher' })
+    ).toEqual({ traceparent: TRACEPARENT, prefix: 'kit' });
+  });
+
+  it('ends `focused` at once when the module is in front already', () => {
+    const tracker = createWindowOpenTracker('kit');
+    tracker.report([win('a', { active: true }), win('b', { viewId: 'tasks' })]);
+    const trace = tracker.start('mail', {
+      mark: { state: 'front', count: 1, panes: ['a'] },
+      newWindow: false,
+      from: 'process',
+    });
+    expect(trace).toBeUndefined();
+    expect(spans[0]).toMatchObject({
+      ended: true,
+      attrs: { 'window.outcome': 'focused', 'window.count': 2 },
+    });
+    // Nothing is left running to time out.
+    vi.advanceTimersByTime(WINDOW_OPEN_LIMIT_MS);
+    expect(spans[0]?.attrs.timeout).toBeUndefined();
   });
 
   it('times out, and a second press replaces the first', () => {

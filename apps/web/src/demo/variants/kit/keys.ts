@@ -6,6 +6,7 @@
  * bridge keeps (`typingTarget` in `frame-nav.tsx`).
  */
 import { isEditableInput } from '@core/util/isEditableInput';
+import type { VariantSnapKey, VariantWindowKey } from '../frame-messages';
 
 export type KitKeyEvent = Pick<
   KeyboardEvent,
@@ -46,4 +47,41 @@ export function modLetter(event: KitKeyEvent): string | undefined {
   if (!(event.metaKey || event.ctrlKey) || event.altKey) return undefined;
   const letter = event.key.toLowerCase();
   return /^[a-z]$/.test(letter) ? letter : undefined;
+}
+
+/** The Alt+arrow snap keys of a window desktop, by key position. */
+export const SNAP_CODES: Readonly<Record<string, VariantSnapKey>> = {
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+};
+
+/** The Alt+letter window keys of a window desktop, by key position. */
+export const WINDOW_CODES: Readonly<Record<string, VariantWindowKey>> = {
+  KeyM: { key: 'minimize' },
+  KeyW: { key: 'close' },
+  KeyO: { key: 'overview' },
+  KeyD: { key: 'desktop' },
+};
+
+/**
+ * The window key an Alt press stands for, if any: Alt+` and Alt+Shift+`
+ * (next and previous window), Alt+arrows (snap) and the Alt+letters above.
+ * One table for the page (`warmthunder/keys.ts`) and for the floating frame
+ * that passes the same keys on (`frame-nav.tsx`), so the two never drift.
+ */
+export function windowKeyOf(
+  event: Pick<KeyboardEvent, 'code' | 'shiftKey'>
+): VariantWindowKey | undefined {
+  if (event.code === 'Backquote') return { key: 'cycle', back: event.shiftKey };
+  if (event.shiftKey) return undefined;
+  const dir = SNAP_CODES[event.code];
+  if (dir) return { key: 'snap', dir };
+  return WINDOW_CODES[event.code];
+}
+
+/** Whether a key-up lets go of Alt (Option), which ends a window cycle. */
+export function altReleased(event: Pick<KeyboardEvent, 'code'>): boolean {
+  return event.code === 'AltLeft' || event.code === 'AltRight';
 }

@@ -48,7 +48,8 @@ export const VARIANT_COMMAND = 'macro:demo-variant-command';
  * (Alt+F) or `{ type, key: 'escape' }`, pressed while the frame had focus.
  * A floating frame also passes on the window keys: `cycle` (Alt+` and
  * Alt+Shift+`), `snap` (Alt+arrows), `minimize` (Alt+M), `close` (Alt+W),
- * `overview` (Alt+O) and `desktop` (Alt+D).
+ * `overview` (Alt+O) and `desktop` (Alt+D), and `cycle-end` when Alt is let
+ * go, which commits a running cycle.
  */
 export const VARIANT_KEY = 'macro:demo-variant-key';
 
@@ -102,16 +103,22 @@ export const VARIANT_WINDOWS = 'macro:demo-variant-windows';
 /** The direction of a snap key. */
 export type VariantSnapKey = 'left' | 'right' | 'up' | 'down';
 
-export type VariantKey =
-  | { key: 'tab'; n: number }
-  | { key: 'focus' }
-  | { key: 'escape' }
+/** The window keys of a window desktop (page and floating frame alike). */
+export type VariantWindowKey =
   | { key: 'cycle'; back: boolean }
   | { key: 'snap'; dir: VariantSnapKey }
   | { key: 'minimize' }
   | { key: 'close' }
   | { key: 'overview' }
   | { key: 'desktop' };
+
+export type VariantKey =
+  | { key: 'tab'; n: number }
+  | { key: 'focus' }
+  | { key: 'escape' }
+  /** Alt was let go in a floating frame: a running window cycle commits. */
+  | { key: 'cycle-end' }
+  | VariantWindowKey;
 
 /** A box as shares of the frame's desk (0…1). */
 export type VariantRect = {
@@ -165,8 +172,17 @@ export type VariantWindowOp =
       focused: number;
     };
 
+/**
+ * The trace a window op continues: the page's `<prefix>.window_open` span
+ * as W3C `traceparent`. It rides in the `VARIANT_WINDOW` envelope beside
+ * the op (`trace`), never inside the op, and the frame starts
+ * `<prefix>.window_paint` under it.
+ */
+export type VariantWindowTrace = { traceparent: string; prefix: string };
+
 export type VariantWindowMessage = {
   type: typeof VARIANT_WINDOW;
+  trace?: VariantWindowTrace;
 } & VariantWindowOp;
 
 /** One window of a floating frame, as the page sees it. */
@@ -244,6 +260,7 @@ export function asNavMessage(data: unknown): VariantNavMessage | undefined {
 const PLAIN_KEYS = [
   'focus',
   'escape',
+  'cycle-end',
   'minimize',
   'close',
   'overview',
@@ -388,6 +405,24 @@ export function asWindowOp(data: unknown): VariantWindowOp | undefined {
     return { op, windows, focused };
   }
   return undefined;
+}
+
+const TRACEPARENT = /^[\da-f]{2}-[\da-f]{32}-[\da-f]{16}-[\da-f]{2}$/;
+const SPAN_PREFIX = /^[a-z][a-z\d_-]{0,31}$/;
+
+/** The trace in a `VARIANT_WINDOW` envelope, or undefined. */
+export function asWindowTrace(data: unknown): VariantWindowTrace | undefined {
+  const value = data as { type?: unknown; trace?: unknown } | null;
+  if (value?.type !== VARIANT_WINDOW) return undefined;
+  const trace = value.trace as Partial<VariantWindowTrace> | null | undefined;
+  if (
+    typeof trace?.traceparent !== 'string' ||
+    typeof trace.prefix !== 'string' ||
+    !TRACEPARENT.test(trace.traceparent) ||
+    !SPAN_PREFIX.test(trace.prefix)
+  )
+    return undefined;
+  return { traceparent: trace.traceparent, prefix: trace.prefix };
 }
 
 function asWindowInfo(value: unknown): VariantWindowInfo | undefined {

@@ -4,6 +4,12 @@
  * actions (`floating-splits.tsx`) and reports the windows with
  * `VARIANT_WINDOWS`, at most once an animation frame and only when they
  * changed. Messages count only from the page around the frame, same origin.
+ *
+ * An op that carries a trace in its envelope (`asWindowTrace`, the page's
+ * `<prefix>.window_open`) runs inside the child span `<prefix>.window_paint`
+ * (`window.op`), which ends once the frame has painted the change: two
+ * animation frames after the window manager applied it, or 5 s
+ * (`paint.timeout`) in a tab that does not paint.
  */
 
 import { parseAgentsRoute } from '@app/features/agents-view/core/route';
@@ -12,11 +18,13 @@ import {
   SIDEBAR_NEXT_NAV_ITEMS,
   type SidebarNextNavItem,
 } from '@components/app/sidebar-next/nav-items';
+import { Telemetry } from '@macro-inc/observability';
 import { match } from 'ts-pattern';
 import { ownOrigin } from '../../../booking/frame-ready';
 import { demoDriveNavActive } from '../../../drive-types';
 import {
   asWindowOp,
+  asWindowTrace,
   VARIANT_WINDOWS,
   type VariantArrange,
   type VariantNativeView,
@@ -25,6 +33,7 @@ import {
   type VariantWindowInfo,
   type VariantWindowOp,
   type VariantWindowsMessage,
+  type VariantWindowTrace,
 } from '../../frame-messages';
 import { sameOrigin } from '../../frame-runtime';
 import type { SnapZone } from './geometry';
@@ -213,14 +222,59 @@ export function postToPage(message: object): void {
   window.parent.postMessage(message, ownOrigin());
 }
 
+/** A window paint that has not painted by now (a hidden tab) ends anyway. */
+export const WINDOW_PAINT_LIMIT_MS = 5000;
+
+/**
+ * Runs `answer` in `<prefix>.window_paint`, a child of the page's open, and
+ * ends the span once the change has painted (`schedule` twice) or after
+ * `limitMs`.
+ */
+export function traceWindowPaint(
+  trace: VariantWindowTrace,
+  op: VariantWindowOp,
+  answer: () => boolean,
+  schedule: (run: () => void) => () => void = nextFrame,
+  limitMs = WINDOW_PAINT_LIMIT_MS
+): void {
+  const span = Telemetry.remoteContext(trace.traceparent).run(() =>
+    Telemetry.span(`${trace.prefix}.window_paint`)
+  );
+  span.setAttr('window.op', op.op);
+  if (!span.run(answer)) {
+    span.setAttr('window.supported', false);
+    span.end();
+    return;
+  }
+  let cancel: (() => void) | undefined;
+  const timer = setTimeout(() => {
+    cancel?.();
+    span.setAttr('paint.timeout', true);
+    span.end();
+  }, limitMs);
+  cancel = schedule(() => {
+    cancel = schedule(() => {
+      clearTimeout(timer);
+      span.end();
+    });
+  });
+}
+
 /** Answers the page's window ops until the returned stop runs. */
 export function listenForWindowOps(actions: FloatActions): () => void {
   const onMessage = (event: MessageEvent) => {
     if (event.source !== window.parent || !sameOrigin(event.origin)) return;
     const op = asWindowOp(event.data);
     if (!op) return;
-    if (!answerWindowOp(op, actions))
-      console.debug('[demo] window op not supported yet', op.op);
+    const answer = () => {
+      const supported = answerWindowOp(op, actions);
+      if (!supported)
+        console.debug('[demo] window op not supported yet', op.op);
+      return supported;
+    };
+    const trace = asWindowTrace(event.data);
+    if (trace) traceWindowPaint(trace, op, answer);
+    else answer();
   };
   window.addEventListener('message', onMessage);
   return () => window.removeEventListener('message', onMessage);

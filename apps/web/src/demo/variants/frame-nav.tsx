@@ -21,8 +21,10 @@
  * - `VARIANT_KEY` (frame → page): Alt+1…9 and Alt+F (by key position, since
  *   Alt+digit types other characters on a Mac) and Escape while no dialog or
  *   menu is open, so the page's own keys work with focus in the frame; in a
- *   floating frame (`demoFrameFloating`) also the window keys: Alt+` and
- *   Alt+Shift+` (cycle), Alt+arrows (snap), Alt+M, Alt+W, Alt+O, Alt+D. The
+ *   floating frame (`demoFrameFloating`) also the window keys
+ *   (`windowKeyOf` in `kit/keys.ts`, the page's own table): Alt+` and
+ *   Alt+Shift+` (cycle), Alt+arrows (snap), Alt+M, Alt+W, Alt+O, Alt+D, and
+ *   `cycle-end` when Alt is let go, which commits the page's cycle. The
  *   Alt keys are the page's here, except while typing in a field or editor,
  *   where Option+digit types characters (`[`, `|`, `{` on a German Mac);
  *   ⌘K, the g-keys, `/` and `c` stay the app's.
@@ -87,11 +89,11 @@ import {
   type VariantKey,
   type VariantNavMessage,
   type VariantNavUnread,
-  type VariantSnapKey,
   type VariantViewMessage,
 } from './frame-messages';
 import { sameOrigin } from './frame-runtime';
 import { gestureActive } from './kit/float/pointer';
+import { altReleased, windowKeyOf } from './kit/keys';
 
 type NavHandle = {
   item: SidebarNextNavItem;
@@ -162,33 +164,6 @@ export function navPayload(
     active,
     unread: states,
   };
-}
-
-/** The Alt+arrow keys a floating frame passes on, by key position. */
-const SNAP_CODES: Record<string, VariantSnapKey> = {
-  ArrowLeft: 'left',
-  ArrowRight: 'right',
-  ArrowUp: 'up',
-  ArrowDown: 'down',
-};
-
-/** The other Alt+letter window keys, by key position. */
-const WINDOW_CODES: Record<string, VariantKey> = {
-  KeyM: { key: 'minimize' },
-  KeyW: { key: 'close' },
-  KeyO: { key: 'overview' },
-  KeyD: { key: 'desktop' },
-};
-
-/** A window key (floating frames only), if the Alt press is one. */
-function windowKeyOf(
-  event: Pick<KeyboardEvent, 'code' | 'shiftKey'>
-): VariantKey | undefined {
-  if (event.code === 'Backquote') return { key: 'cycle', back: event.shiftKey };
-  if (event.shiftKey) return undefined;
-  const dir = SNAP_CODES[event.code];
-  if (dir) return { key: 'snap', dir };
-  return WINDOW_CODES[event.code];
 }
 
 /**
@@ -440,11 +415,19 @@ export function FrameNavBridge() {
       event.stopPropagation();
       post({ type: VARIANT_KEY, ...key });
     };
+    // Letting go of Alt commits the page's window cycle (Alt+`), which
+    // shows its strip only while Alt is held.
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (windows && altReleased(event))
+        post({ type: VARIANT_KEY, key: 'cycle-end' });
+    };
     window.addEventListener('message', onMessage);
     window.addEventListener('keydown', onKeyDown, { capture: true });
+    window.addEventListener('keyup', onKeyUp, { capture: true });
     onCleanup(() => {
       window.removeEventListener('message', onMessage);
       window.removeEventListener('keydown', onKeyDown, { capture: true });
+      window.removeEventListener('keyup', onKeyUp, { capture: true });
     });
   });
 

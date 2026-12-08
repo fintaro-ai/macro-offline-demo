@@ -157,6 +157,7 @@ vi.mock('../drive-types', () => ({
 }));
 
 const { FrameNavBridge, frameKeyOf, navHref } = await import('./frame-nav');
+const { SNAP_CODES, WINDOW_CODES, windowKeyOf } = await import('./kit/keys');
 const { trackPointer } = await import('./kit/float/pointer');
 
 let posted: unknown[] = [];
@@ -310,6 +311,21 @@ describe('FrameNavBridge', () => {
     fromPage({ type: VARIANT_ROUTE, path: '/mail' });
     expect(state.routes).toEqual([]);
     expect(state.opens).toEqual([]);
+  });
+
+  it('passes on letting go of Alt in a floating frame, which ends a cycle', () => {
+    state.floating = true;
+    mount();
+    posted = [];
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'AltLeft' }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyA' }));
+    expect(posted).toEqual([{ type: VARIANT_KEY, key: 'cycle-end' }]);
+    cleanup();
+    state.floating = false;
+    mount();
+    posted = [];
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'AltRight' }));
+    expect(posted).toEqual([]);
   });
 
   it('preloads without navigating', () => {
@@ -492,6 +508,29 @@ describe('frameKeyOf', () => {
     expect(key({ code: 'Digit3' })).toEqual({ key: 'tab', n: 3 });
     expect(key({ code: 'KeyM', metaKey: true })).toBeUndefined();
     expect(key({ code: 'KeyM', altKey: false })).toBeUndefined();
+  });
+
+  it('passes on every key of the shared window key table', () => {
+    const key = (code: string, shiftKey = false) =>
+      frameKeyOf(
+        {
+          key: '',
+          code,
+          altKey: true,
+          ctrlKey: false,
+          metaKey: false,
+          shiftKey,
+        },
+        { windows: true }
+      );
+    for (const code of [
+      ...Object.keys(SNAP_CODES),
+      ...Object.keys(WINDOW_CODES),
+    ])
+      expect(key(code)).toEqual(windowKeyOf({ code, shiftKey: false }));
+    expect(key('Backquote', true)).toEqual(
+      windowKeyOf({ code: 'Backquote', shiftKey: true })
+    );
   });
 });
 

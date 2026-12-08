@@ -9,9 +9,16 @@
  * `window.outcome` (`opened` | `focused` | `restored` | `timeout` |
  * `replaced` | `gone`) and `window.count` (windows on the desk when it
  * ends). Module ids and counts only: no titles, routes or content.
+ *
+ * A press on the module whose window is in front already ends at once
+ * (`focused`): the frame reports nothing when nothing changes. Otherwise
+ * `start` hands back the span's trace context (`VariantWindowTrace`), which
+ * the page carries in the `VARIANT_WINDOW` envelope (never in the op), and
+ * the frame continues it as the child `<spanPrefix>.window_paint`
+ * (`float/float-bridge.ts`), so a slow open splits into page and frame time.
  */
 import { Telemetry } from '@macro-inc/observability';
-import type { VariantWindowInfo } from '../frame-messages';
+import type { VariantWindowInfo, VariantWindowTrace } from '../frame-messages';
 import type { WindowMark } from './launcher';
 
 /** An open the frame has not reported by now ends as timed out. */
@@ -22,12 +29,14 @@ export type WindowOpenFrom = 'launcher' | 'key' | 'process';
 export type WindowOpenTracker = {
   /**
    * A press asked the frame to open or raise module `view`; `mark` is what
-   * its launcher entry showed before (none: a new window comes).
+   * its launcher entry showed before (none: a new window comes). Returns the
+   * trace to send with the window op, or undefined when the open is done
+   * already (its window was in front) or nothing is traced.
    */
   start: (
     view: string,
     options: { mark?: WindowMark; newWindow: boolean; from: WindowOpenFrom }
-  ) => void;
+  ) => VariantWindowTrace | undefined;
   /** A kit view the page shows itself: recorded at once. */
   native: (view: string, from: WindowOpenFrom, count: number) => void;
   /** The frame's windows (back to front): ends the open they show done. */
@@ -76,6 +85,14 @@ export function createWindowOpenTracker(
       let outcome: Pending['outcome'] = 'opened';
       if (mark) outcome = mark.state === 'min' ? 'restored' : 'focused';
       const span = open(view, 'macro', options.from);
+      if (mark?.state === 'front') {
+        // In front already: the frame has nothing to change or report.
+        span.setAttr('window.outcome', 'focused');
+        span.setAttr('window.count', count);
+        span.end();
+        return undefined;
+      }
+      const traceparent = span.traceparent();
       pending = {
         span,
         view,
@@ -86,6 +103,7 @@ export function createWindowOpenTracker(
           end('timeout');
         }, limitMs),
       };
+      return traceparent ? { traceparent, prefix: spanPrefix } : undefined;
     },
     native: (view, from, windows) => {
       end('replaced');

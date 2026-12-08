@@ -40,8 +40,12 @@ import {
   type VariantWindowInfo,
   type VariantWindowOp,
   type VariantWindowsMessage,
+  type VariantWindowTrace,
 } from '../frame-messages';
 import type { FramePost } from './live-frame';
+
+/** A window op held until the bridge is alive, with its trace. */
+type HeldWindowOp = { op: VariantWindowOp; trace?: VariantWindowTrace };
 
 /** A switch the frame has not reported by now ends as timed out. */
 export const SWITCH_LIMIT_MS = 5000;
@@ -163,9 +167,13 @@ export type FrameEngine = {
   command: (command: VariantCommand) => void;
   /**
    * Asks a floating frame for a window operation. Until its bridge is alive
-   * the ops queue in order and go out after the held navigation.
+   * the ops queue in order and go out after the held navigation. `trace`
+   * goes in the message envelope beside the op, never inside it.
    */
-  window: (op: VariantWindowOp) => void;
+  window: (
+    op: VariantWindowOp,
+    options?: { trace?: VariantWindowTrace }
+  ) => void;
   /** A floating frame's windows, back to front (reactive). */
   windows: () => VariantWindowInfo[];
   /** The frame's window report (`VARIANT_WINDOWS`); an older one is dropped. */
@@ -216,7 +224,7 @@ export function createFrameEngine(options: FrameEngineOptions): FrameEngine {
   /** A message asked before the bridge was alive; the latest wins. */
   let held: { message: object; to?: string; from?: string } | undefined;
   /** Window ops asked before the bridge was alive, in order. */
-  let heldWindowOps: VariantWindowOp[] = [];
+  let heldWindowOps: HeldWindowOp[] = [];
   /** A route sent or held for the frame that it has not reported yet. */
   let askedRoute: string | undefined;
   let switchSpan: ReturnType<typeof Telemetry.span> | undefined;
@@ -260,12 +268,20 @@ export function createFrameEngine(options: FrameEngineOptions): FrameEngine {
     post(message);
     if (to) startSwitch(to, from);
   };
-  const sendWindow = (op: VariantWindowOp) => {
+  const sendWindow = (
+    op: VariantWindowOp,
+    windowOptions: { trace?: VariantWindowTrace } = {}
+  ) => {
+    const { trace } = windowOptions;
     if (!post || !state.nav) {
-      heldWindowOps.push(op);
+      heldWindowOps.push({ op, trace });
       return;
     }
-    post({ type: VARIANT_WINDOW, ...op });
+    post(
+      trace
+        ? { type: VARIANT_WINDOW, ...op, trace }
+        : { type: VARIANT_WINDOW, ...op }
+    );
   };
   /** The held navigation first, then the window ops in the order asked. */
   const flushHeld = () => {
@@ -274,7 +290,7 @@ export function createFrameEngine(options: FrameEngineOptions): FrameEngine {
     if (waiting) send(waiting.message, waiting.to, waiting.from);
     const ops = heldWindowOps;
     heldWindowOps = [];
-    for (const op of ops) sendWindow(op);
+    for (const each of ops) sendWindow(each.op, { trace: each.trace });
   };
 
   const preload = (id: string) => {
