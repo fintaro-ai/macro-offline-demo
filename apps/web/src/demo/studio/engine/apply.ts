@@ -11,6 +11,7 @@ import {
 import type { ThemeV3 } from '@theme/types/themeTypes';
 import { applyTheme, resolveActiveThemeId } from '@theme/utils/themeUtils';
 import { batch } from 'solid-js';
+import { housePersonaForKit } from '../../agent/persona/persona';
 import { ensureKitFontFaces } from '../fonts/font-faces';
 import {
   brandThemeId,
@@ -291,7 +292,7 @@ export function applyBrandKit(kit: BrandKit, options: ApplyOptions = {}): void {
   writeStyleSheet(kitStyleSheet(kit, uploaded));
   document.documentElement.dataset.brandKit = kit.id;
   setAppliedIdentity(kitIdentity(kit, uploaded));
-  setBrandTextSwap(kit.appName);
+  setBrandTextSwap(kit.appName, housePersonaForKit(kit.id)?.name);
   applyDocumentChrome(kit);
   if (options.persist !== false) writeBootSnapshot({ kind: 'kit', kit });
 }

@@ -1,4 +1,5 @@
 import type { ThemeV3 } from '@theme/types/themeTypes';
+import { housePersonaForKit } from '../../agent/persona/persona';
 import { ensureKitFontFaces } from '../fonts/font-faces';
 import { PRESET_REVISIONS } from '../presets/revisions';
 import {
@@ -135,7 +136,7 @@ export function bootBrand(): void {
     document.documentElement.dataset.brandKit = kit.id;
 
     setAppliedIdentity(kitIdentity(kit));
-    setBrandTextSwap(kit.appName);
+    setBrandTextSwap(kit.appName, housePersonaForKit(kit.id)?.name);
     paintBootShell(kit, activeMode());
   } catch (error) {
     console.warn('[branding] could not apply the brand at boot', error);

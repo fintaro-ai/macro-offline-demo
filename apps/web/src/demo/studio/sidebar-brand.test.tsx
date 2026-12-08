@@ -35,7 +35,7 @@ const INVERTED =
 
 const KIRA = {
   kitId: 'kira',
-  appName: 'Kira Security',
+  appName: 'Kira Secure Suite',
   wordmark: { svg: WORDMARK },
   inverted: { svg: INVERTED },
   headingFamily: 'Inter',
@@ -79,7 +79,7 @@ describe('SidebarBrandHeader', () => {
     expect(screen.queryByTestId('original-header')).toBeNull();
     expect(header()?.dataset.logoVariant).toBe('workspace');
     expect(header()?.className).toContain('h-14');
-    const brand = screen.getByRole('button', { name: 'Kira Security' });
+    const brand = screen.getByRole('button', { name: 'Kira Secure Suite' });
     const marks = brand.querySelectorAll('svg');
     expect(marks).toHaveLength(2);
     expect(marks[0]?.getAttribute('class')).toContain('h-[22px]');
@@ -106,7 +106,7 @@ describe('SidebarBrandHeader', () => {
   it('opens Home from the wordmark', () => {
     setAppliedIdentity(KIRA);
     renderHeader();
-    fireEvent.click(screen.getByRole('button', { name: 'Kira Security' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kira Secure Suite' }));
     expect(navigateToSidebarView).toHaveBeenCalledWith(
       expect.objectContaining({ viewId: 'home', referredFrom: 'sidebar' })
     );
@@ -133,7 +133,7 @@ describe('SidebarBrandHeader', () => {
     expect(buttons?.[0]?.getAttribute('aria-label')).toBe(
       'nav.collapseSidebar'
     );
-    expect(buttons?.[1]?.getAttribute('aria-label')).toBe('Kira Security');
+    expect(buttons?.[1]?.getAttribute('aria-label')).toBe('Kira Secure Suite');
     fireEvent.click(
       screen.getByRole('button', { name: 'nav.collapseSidebar' })
     );

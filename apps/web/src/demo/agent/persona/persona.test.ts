@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   type AgentPersona,
   avatarLetter,
+  FINTARO_KIT_IDS,
   FINTARO_PERSONA,
+  housePersonaForKit,
+  KIRA_KIT_IDS,
+  KIRA_PERSONA,
   MACRO_PERSONA,
   personaById,
   personaForKit,
@@ -28,6 +32,23 @@ describe('the persona', () => {
     expect(MACRO_PERSONA.declaredAi).toBe(true);
     expect(personaForKit('fintaro-workspace')).toBe(FINTARO_PERSONA);
     expect(personaById('macro-ai')).toBe(MACRO_PERSONA);
+  });
+
+  it('brings Kira under every Kira kit and Fintaro under every Fintaro kit', () => {
+    for (const kitId of KIRA_KIT_IDS) {
+      expect(housePersonaForKit(kitId)?.name).toBe('Kira');
+    }
+    for (const kitId of FINTARO_KIT_IDS) {
+      expect(housePersonaForKit(kitId)?.name).toBe('Fintaro');
+    }
+    expect(KIRA_PERSONA.name).not.toContain('Fintaro');
+    expect(FINTARO_PERSONA.name).not.toContain('Kira');
+  });
+
+  it('brings no house AI under Original Macro or the other kits', () => {
+    expect(housePersonaForKit(undefined)).toBeUndefined();
+    expect(housePersonaForKit('macro-website')).toBeUndefined();
+    expect(housePersonaForKit('alpenblick')).toBeUndefined();
   });
 
   it('can be replaced per kit', () => {

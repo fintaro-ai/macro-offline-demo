@@ -49,6 +49,32 @@ describe('setBrandTextSwap', () => {
     expect(document.body.textContent).toBe('Macro notesOriginal MacroMacro');
   });
 
+  it('names the house AI on the AI surfaces and the product elsewhere', () => {
+    document.body.innerHTML =
+      '<button>Ask Macro</button><p>Macro fragen</p><p>@Macro</p><p>Macro AI</p><p>Macro-KI</p><p>Make Macro your home base</p><span>MacroDB</span>';
+    setBrandTextSwap('Kira Secure Suite', 'Kira');
+    expect(document.body.textContent).toBe(
+      'Ask KiraKira fragen@KiraKira AIKira-KIMake Kira Secure Suite your home baseMacroDB'
+    );
+  });
+
+  it('keeps the product name on the AI surfaces without a house AI', () => {
+    document.body.innerHTML = '<p>Ask Macro</p><p>Macro fragen</p>';
+    setBrandTextSwap('Fintaro Workspace');
+    expect(document.body.textContent).toBe(
+      'Ask Fintaro WorkspaceFintaro Workspace fragen'
+    );
+  });
+
+  it('changes the AI name with the brand and gives both names back', () => {
+    document.body.innerHTML = '<p>Ask Macro</p><p>Macro</p>';
+    setBrandTextSwap('Kira Secure Suite', 'Kira');
+    setBrandTextSwap('Fintaro Workspace', 'Fintaro');
+    expect(document.body.textContent).toBe('Ask FintaroFintaro Workspace');
+    setBrandTextSwap(undefined, 'Fintaro');
+    expect(document.body.textContent).toBe('Ask MacroMacro');
+  });
+
   it('moves from one brand name to the next', () => {
     document.body.innerHTML = '<p>Restart Macro</p>';
     setBrandTextSwap('Kira');
