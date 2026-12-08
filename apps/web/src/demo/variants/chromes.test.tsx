@@ -59,6 +59,19 @@ describe('kitChrome', () => {
     expect(kitChrome(undefined)).toBe(FloatChrome);
   });
 
+  it('starts loading the kit chrome when called, before any window draws', async () => {
+    let loads = 0;
+    const Chrome = kitChrome(() => {
+      loads += 1;
+      return Promise.resolve({ default: OwnChrome });
+    });
+    expect(loads).toBe(1);
+    await Promise.resolve();
+    render(() => <Chrome {...PROPS} />);
+    expect(loads).toBe(1);
+    expect((await screen.findByTestId('own-chrome')).textContent).toBe('Mail');
+  });
+
   it('draws the default until the kit chrome has loaded, then the kit chrome', async () => {
     let resolve: (module: KitChromeModule) => void = () => undefined;
     const loading = new Promise<KitChromeModule>((done) => {

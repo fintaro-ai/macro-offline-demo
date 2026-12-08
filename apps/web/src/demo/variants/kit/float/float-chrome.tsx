@@ -179,13 +179,16 @@ export type KitChromeModule = { default: Component<FloatChromeProps> };
 /**
  * The title bar a window draws: the default `FloatChrome`, or the kit's own
  * from `load`, loaded once, with the default drawn until it has, so a
- * window never shows without its controls.
+ * window never shows without its controls. The load starts here, when the
+ * desk is set up, not at the first window, so the kit's chrome is usually
+ * there before any window draws and the default never flashes.
  */
 export function kitChrome(
   load: (() => Promise<KitChromeModule>) | undefined
 ): Component<FloatChromeProps> {
   if (!load) return FloatChrome;
   const Own = lazy(load);
+  void Own.preload();
   return (props) => (
     <Suspense fallback={<FloatChrome {...props} />}>
       <Own {...props} />
