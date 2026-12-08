@@ -18040,6 +18040,11 @@ export const ReadContentResponse = z.object({
             y: z.number(),
             type: z.literal('fig'),
           }),
+          z.object({
+            blockId: z.string(),
+            blockType: z.union([z.string(), z.null()]).optional(),
+            type: z.literal('markdownBlock'),
+          }),
         ];
         const errors = schemas.reduce<z.ZodError[]>(
           (errors, schema) =>
