@@ -37,6 +37,7 @@ import {
   type DeskLinkLayout,
   WINDOW_SOFT_CAP,
 } from '../kit/desk-layout';
+import type { DragPolicy } from '../kit/float/geometry';
 import { NATIVE_TABS } from './catalog';
 
 export const INTRO_PARAM = 'wt-intro';
@@ -103,9 +104,14 @@ export function introSteps(liveIds: readonly string[]): IntroStep[] {
  * The window desktop's steps: calm, the groups, the first module's window
  * (Mail, else the first listed), the second beside it (Calendar, else the
  * next), a kit view's window (the board), the overview, the last card. A
- * desk with one module or none skips what it cannot show.
+ * desk with one module or none skips what it cannot show. Where windows
+ * cannot stand side by side (`policy` 'none', a narrow tablet fills the
+ * desk with each), the second one opens as a plain window step.
  */
-export function deskIntroSteps(liveIds: readonly string[]): IntroStep[] {
+export function deskIntroSteps(
+  liveIds: readonly string[],
+  policy: DragPolicy = 'free'
+): IntroStep[] {
   const first = liveIds.includes(INTRO_FIRST_WINDOW)
     ? INTRO_FIRST_WINDOW
     : liveIds[0];
@@ -116,7 +122,12 @@ export function deskIntroSteps(liveIds: readonly string[]): IntroStep[] {
   const native = NATIVE_TABS[0]?.id ?? 'board';
   const steps: IntroStep[] = [{ kind: 'calm' }, { kind: 'rail' }];
   if (first) steps.push({ kind: 'window', id: first });
-  if (first && second) steps.push({ kind: 'beside', id: second, with: first });
+  if (first && second)
+    steps.push(
+      canStandBeside(policy)
+        ? { kind: 'beside', id: second, with: first }
+        : { kind: 'window', id: second }
+    );
   steps.push({ kind: 'native', id: native }, { kind: 'overview' });
   steps.push({ kind: 'done' });
   return steps;
@@ -125,12 +136,19 @@ export function deskIntroSteps(liveIds: readonly string[]): IntroStep[] {
 /** A running introduction: its steps, fixed when it starts, and where it is. */
 export type IntroRun = { steps: IntroStep[]; index: number };
 
+/** Whether two windows can stand side by side under the page's `policy`. */
+export const canStandBeside = (policy: DragPolicy) => policy !== 'none';
+
 export function startIntroRun(
   liveIds: readonly string[],
-  layout: IntroLayout = 'tabs'
+  layout: IntroLayout = 'tabs',
+  policy: DragPolicy = 'free'
 ): IntroRun {
   return {
-    steps: layout === 'windows' ? deskIntroSteps(liveIds) : introSteps(liveIds),
+    steps:
+      layout === 'windows'
+        ? deskIntroSteps(liveIds, policy)
+        : introSteps(liveIds),
     index: 0,
   };
 }

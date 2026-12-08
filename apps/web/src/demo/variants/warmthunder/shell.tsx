@@ -92,6 +92,7 @@ import {
   withBeside,
   withFront,
 } from '../kit/desk-layout';
+import { dragPolicy } from '../kit/float/geometry';
 import { createFrameEngine } from '../kit/frame-engine';
 import {
   appendLog,
@@ -149,6 +150,7 @@ import { HistoryDialog, PaletteDialog, SettingsDialog } from './dialogs';
 import { Icon } from './icons';
 import {
   advanceIntroRun,
+  canStandBeside,
   INTRO_WINDOW_WAIT_MS,
   type IntroRun,
   type IntroStep,
@@ -412,7 +414,11 @@ export function WarmthunderShell(props: KitShellProps) {
       introSeen: initial.introSeen,
       automated: navigator.webdriver === true,
     })
-      ? startIntroRun(untrack(liveIds), untrack(desk) ? 'windows' : 'tabs')
+      ? startIntroRun(
+          untrack(liveIds),
+          untrack(desk) ? 'windows' : 'tabs',
+          dragPolicy(runtime.width)
+        )
       : undefined
   );
   /** What the stage shows: the arrangement, or the introduction's view. */
@@ -1083,7 +1089,13 @@ export function WarmthunderShell(props: KitShellProps) {
     setDialog(undefined);
     setRuntime('focus', false);
     stopPlay();
-    goIntro(startIntroRun(liveIds(), desk() ? 'windows' : 'tabs'));
+    goIntro(
+      startIntroRun(
+        liveIds(),
+        desk() ? 'windows' : 'tabs',
+        dragPolicy(runtime.width)
+      )
+    );
   };
   // A desk introduction that starts with the kit: its first step acts too
   // (the frame holds ops until its bridge is alive).
@@ -1417,7 +1429,9 @@ export function WarmthunderShell(props: KitShellProps) {
   const playMove = (move: ProcessMove<WtProcessStep>) => {
     runProcessStep(move.step);
     const beside = move.beside;
-    if (!desk() || !beside) return;
+    // A narrow tablet fills the desk with each window: none stand beside.
+    if (!desk() || !beside || !canStandBeside(dragPolicy(runtime.width)))
+      return;
     snapBeside(move.step.module, beside);
   };
   /** Plays the whole process, or stops it while it runs. */

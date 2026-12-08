@@ -153,6 +153,19 @@ describe('introduction on the window desktop', () => {
     );
   });
 
+  it('opens Calendar as its own window where windows cannot stand beside', () => {
+    expect(startIntroRun(LIVE, 'windows', 'none').steps.slice(2, 4)).toEqual([
+      { kind: 'window', id: 'mail' },
+      { kind: 'window', id: 'calendar' },
+    ]);
+    // From 1024 px a tablet takes halves: Calendar stands beside Mail.
+    expect(deskIntroSteps(LIVE, 'halves')[3]).toEqual({
+      kind: 'beside',
+      id: 'calendar',
+      with: 'mail',
+    });
+  });
+
   it('falls back to the modules the demo lists', () => {
     expect(deskIntroSteps(['tasks', 'documents']).slice(2, 4)).toEqual([
       { kind: 'window', id: 'tasks' },
