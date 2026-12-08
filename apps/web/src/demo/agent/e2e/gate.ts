@@ -6,6 +6,7 @@
  * the phone's More menu, the start dialog and the UI kit variants' route.
  */
 import type { Page } from 'playwright';
+import { GALLERY_ROUTE_PATH } from '../../gallery/request';
 import type { DemoViewport } from '../../scripts/smoke';
 import { VARIANTS, variantRoutePath } from '../../variants/registry';
 import type { Locale } from './check';
@@ -154,6 +155,19 @@ async function variantRoute(page: Page): Promise<string | undefined> {
 }
 
 /**
+ * The gallery (`#/demo-gallery`) needs `?demo-gallery` or `?demo-tools`; on a
+ * plain page its route draws nothing of the gallery and sends the page home.
+ */
+async function galleryRoute(page: Page): Promise<string | undefined> {
+  await page.evaluate((path) => {
+    location.hash = `#${path}`;
+  }, GALLERY_ROUTE_PATH);
+  await page.waitForTimeout(1_500);
+  const drawn = await page.locator('[data-demo-gallery]').count();
+  return drawn > 0 ? 'the gallery route opens' : undefined;
+}
+
+/**
  * Resolves what of the agent or the demo shell a page without `?demo-tools`
  * shows, or undefined when it shows nothing. `page` is on such a page, loaded.
  */
@@ -184,7 +198,11 @@ export async function checkGate(
 
     stage = 'variant route';
     const variant = await variantRoute(page);
-    return variant ? `without ?demo-tools ${variant}` : undefined;
+    if (variant) return `without ?demo-tools ${variant}`;
+
+    stage = 'gallery route';
+    const gallery = await galleryRoute(page);
+    return gallery ? `without ?demo-tools ${gallery}` : undefined;
   } catch (error) {
     const reason =
       error instanceof Error ? error.message.split('\n')[0] : String(error);
