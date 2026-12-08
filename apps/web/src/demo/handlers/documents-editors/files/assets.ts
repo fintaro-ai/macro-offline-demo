@@ -53,21 +53,31 @@ export function registerAssetGenerator(key: string, generate: Generator): void {
   ASSET_BY_ID = undefined;
 }
 
-function shippedPath(
+/** The shipped file for `key`: its source path and its `?url` loader. */
+function shippedEntry(
   key: string,
   locale: DemoLocale
-): (() => Promise<string>) | undefined {
+): [path: string, url: () => Promise<string>] | undefined {
   const prefix = '../../../assets/documents-editors/';
   const entries = Object.entries(SHIPPED);
   const localized = entries.find(([path]) =>
     path.startsWith(`${prefix}${key}.${locale}.`)
   );
-  if (localized) return localized[1];
-  const plain = entries.find(([path]) => {
+  if (localized) return localized;
+  return entries.find(([path]) => {
     const name = path.slice(prefix.length);
     return name.startsWith(`${key}.`) && name.split('.').length === 2;
   });
-  return plain?.[1];
+}
+
+/**
+ * The media type of a shipped file, from its source name: a built page
+ * inlines small files as `data:` URLs, which carry no file extension, and an
+ * SVG without `image/svg+xml` does not render.
+ */
+export function shippedType(path: string): string {
+  const extension = path.split('.').pop()?.toLowerCase() ?? '';
+  return TYPES[extension] ?? 'application/octet-stream';
 }
 
 async function load(
@@ -80,14 +90,13 @@ async function load(
     const blob = await generate(locale);
     return new Blob([blob], { type: contentType || blob.type });
   }
-  const url = shippedPath(key, locale);
-  if (!url) return undefined;
-  const href = await url();
-  const response = await fetch(href);
+  const entry = shippedEntry(key, locale);
+  if (!entry) return undefined;
+  const [path, url] = entry;
+  const response = await fetch(await url());
   if (!response.ok) return undefined;
-  const extension = href.split('?')[0]?.split('.').pop()?.toLowerCase() ?? '';
   return new Blob([await response.arrayBuffer()], {
-    type: contentType || TYPES[extension] || 'application/octet-stream',
+    type: contentType || shippedType(path),
   });
 }
 
@@ -157,5 +166,5 @@ export function assetKeyForDocument(documentId: string): string | undefined {
 }
 
 export function hasAsset(key: string, locale: DemoLocale): boolean {
-  return GENERATORS.has(key) || shippedPath(key, locale) !== undefined;
+  return GENERATORS.has(key) || shippedEntry(key, locale) !== undefined;
 }
