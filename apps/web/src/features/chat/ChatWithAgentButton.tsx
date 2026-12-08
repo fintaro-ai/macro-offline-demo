@@ -34,6 +34,8 @@ type ChatWithAgentEntity =
       blockParams?: Record<string, string>;
     }
   | { type: 'project'; id: string; name: string }
+  /** A task project; `project` is a legacy Drive folder. */
+  | { type: 'initiative'; id: string; name: string }
   | { type: 'chat'; id: string; name: string }
   | { type: 'channel'; id: string; name: string; channelType: ChannelType }
   | { type: 'company'; id: string; name: string }
