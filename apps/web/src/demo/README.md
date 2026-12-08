@@ -458,10 +458,13 @@ the shared `documents` table's Drive fields, folders (`drive_folders`),
 favorites and history: `favoritesOnly` and `isFavorited` read its favorites
 for every type. The seeded favorites are one ordered list,
 `seed/storage-drive-projects/favorites.ts`: one item per kind a presenter
-opens (Word, PDF, Excel, Macro sheet, PowerPoint, note, canvas, image, video,
-contract PDF, code file, folder, task project, database, form, channel, mail
-thread, call, CRM company); `favorites.test.ts` beside it checks that each
-resolves in both languages. A favorite type without a Soup entity (database,
+opens (Word, PDF, Excel, Macro sheet, PowerPoint, note, canvas, image, SVG,
+Photoshop, Illustrator, Figma, video, agent page, HTML page, contract PDF,
+code file, folder, task project, database, form, channel, mail thread, call,
+CRM company), with the design files together; `favorites.test.ts` beside it
+checks that each resolves in both languages and that file-backed ones serve
+their bytes. See Design samples and agent pages below for the PSD, AI, Fig
+and artifact items. A favorite type without a Soup entity (database,
 form) is toggled with no Soup effects, as the service answers it. The
 generic entity mutations (`renameEntities`,
 `moveEntities`, `trashEntities`, `restoreEntities`,
@@ -989,7 +992,8 @@ entry point must do the same or check `DEMO_TOOLS`.
 - **Autopilot tour**: chapters (`agent/scripts/`, one file each, listed in
   `scripts/index.ts`) made of scenes made of steps (`navigate`, `waitFor`,
   `moveTo`, `click`, `type`, `press`, `say`, `pause`, `assert`, `call`). The
-  controls pause, resume, step by scene, choose a chapter, set the speed
+  controls (in the call window while a run is on, see below) pause, resume,
+  step by scene, choose a chapter, set the speed
   (Slow 0.5x, Normal 1x, Fast 1.5x; also in the agent panel's footer) and
   stop. The speed is remembered per viewer (`macro-demo:agent-speed`, kept
   by resets) and can come from a link, `?demo-tour-speed=slow|normal|fast`
@@ -1068,9 +1072,10 @@ entry point must do the same or check `DEMO_TOOLS`.
   each `moveTo`, `click` and `type`, dims the rest softly and names the action
   beside it (Shows, Clicks, Opens, Types); the cursor flies along an arc
   planned in `fx/motion.ts`, a ring closes in before a press, a caret pulses
-  where text goes in. In a tour or chapter the narration shows as a large
-  caption with the chapter's scenes as a rail of dots (the bubble beside the
-  cursor then stays for requests, where the agent answers briefly); each
+  where text goes in. In a tour or chapter the narration shows in the call
+  window (below); the caption bar then carries only the recap chip and the
+  keys pressed (the bubble beside the cursor stays for requests, where the
+  agent answers briefly); each
   chapter opens with a card (title, three scenes, estimated duration), and a
   finished run sums up what happened. Scripts add `recap(text)` and
   `highlight(target)` from `fx/steps.ts` where a result shows.
@@ -1092,6 +1097,35 @@ entry point must do the same or check `DEMO_TOOLS`.
   reads `agent.stage.state`, the run snapshot and those cues; it animates
   `transform` and `opacity` only, and with `prefers-reduced-motion` every
   state appears at once while captions, spotlight and recaps stay.
+- **Call window while the agent explains** (`ui/explain-window.tsx`, state
+  in `ui/explain-window-model.ts`): while a run is on (running, paused or
+  taken over), the agent shows as a compact call window in the bottom right
+  corner instead of the controls bar and the caption's narration, styled like
+  Macro's call mini player (`features/channel/Call/views/CallMiniPlayer.tsx`:
+  `menu-surface`, title row with Macro's `CallLiveChip` timer, a `bg-panel`
+  tile with the persona's avatar as its "video" and the success-coloured
+  speaking outline, name tag, a row of `icon-md` call buttons with a danger
+  end button). Below the tile: the live transcript (`role="log"`, the agent's
+  newest line word by word at the run's speed, the visitor's typed or spoken
+  requests from the panel as their own lines, the skipped-step note) and the
+  chapter's steps (done ticked, current highlighted with
+  `aria-current="step"`), each collapsible, then the chapter select and speed
+  tabs. Buttons: previous, pause or resume, next step (skip), mute, end
+  (stops the run) and open the full panel. Mute is shared with an agent call
+  (`ui/explain-voice.ts`): a tour starts silent and Mute off reads each line
+  aloud with a voice on the device; a call turns the voice on, and Mute
+  silences the call's speech too. The window moves to another corner when it
+  would cover the element the cursor points at, the cursor or Macro's call
+  player (`pickCorner`, staying put while its corner is free), and hides
+  while the panel is open. On a phone it is a small card above the dock
+  folded to the current sentence with the same buttons; a tap unfolds the
+  transcript, steps and speed. Under reduced motion lines appear whole. It
+  carries `data-demo-agent-controls` with the run status, so the e2e checks
+  drive it like the old bar (`e2e/interface.ts` unfolds the phone card before
+  the speed). Each press records a `demo.agent_window.action` span and each
+  corner change `demo.agent_window.move` (action, corner, mode; no text).
+  A finished run goes back to the docked bar with Again, New request and
+  Close (`ui/controls.tsx`).
 - **How the cursor moves and looks** (`fx/motion.ts`, `fx/human.ts`,
   `fx/pose.ts`, `runtime/hands.ts`, `ui/cursor.tsx`, `ui/agent.css`): a
   rounded arrow in the accent colour with the app's control shadow, and a
@@ -1589,8 +1623,9 @@ does in an agent DM.
 - **Hanging up** with the original Leave button ends the call (the viewer
   started it) and stops the agent and its speech. A real click during the call
   (volume, mini player) pauses the agent like any takeover; resume it from the
-  agent's controls. No microphone is needed: the viewer's own speech is not
-  transcribed.
+  agent's call window. Its Mute silences the call's speech as well
+  (`ui/explain-voice.ts`). No microphone is needed: the viewer's own speech is
+  not transcribed.
 - Tests: `agent/call/speech-queue.test.ts`, `agent/call/agent-call.test.ts`,
   `handlers/channels-calls-notifications/call-agents.test.ts` (with the house
   AI as a member, its answers and the hand-over),
@@ -1765,6 +1800,32 @@ tools-only phone participants below. Every number is a fictional 555 number.
   self-contained, runs its script in a DOM in DE and EN (tiles, charts,
   filters, inputs), and that the Artifacts query lists exactly these
   documents with their bytes and a plain build.
+
+## Design samples and agent pages
+
+- The Drive seeds one file per design tool, each with its own content made
+  for the demo (fictional company, Inter text, no third-party artwork):
+  `messebanner-hannover` (Photoshop: 1500×600 trade-fair banner, five layer
+  groups with gradient fill, vector shapes and live text),
+  `logo-bogen-2027` (Illustrator: logo, colour and app-icon artboards on
+  three layers) and `kundenportal-app` (Figma: three 390×844 app screens).
+  They open in the original Photoshop, Illustrator and Figma blocks.
+- `scripts/design-samples.ts` writes them with Macro's own engines (the wasm
+  of `lib/core/{psd,ai,fig}-engine`) to
+  `assets/documents-editors/<key>.<locale>.{psd,ai,fig}`, each under 400 KB:
+  `bun src/demo/scripts/design-samples.ts [--preview <dir>]` (from
+  `apps/web`; `--preview` also writes PNGs). `design-samples.test.ts` opens
+  each file in its engine in DE and EN and checks its layers, artboards and
+  screens. `files/assets.ts` serves them with their content types.
+- `management-cockpit` is a document of type `artifact` (an agent-published
+  page), opened in the artifact block with version history and scenes.
+  `handlers/documents-editors/dss/artifacts.ts` answers
+  `/dss/artifacts/:id`, `/versions`, `/versions/:n`, `/versions/:n/restore`
+  and `/view_url`; `ARTIFACT_VERSIONS` lists its two versions (overview and
+  pipeline, then support and cash flow as scenes), built from the HTML
+  artifact pages below. The frame loads a blob URL per page; a restore
+  publishes the old files as a new current version, kept in the store.
+  `dss/artifacts.test.ts` covers every route in DE and EN.
 
 ## Contracts (`handlers/contracts/`)
 

@@ -35,6 +35,8 @@ import {
 /**
  * 2: favorites come from one list (`storage-drive-projects/favorites.ts`).
  * 3: five HTML artifacts (dashboards) for Agents > Artifacts.
+ * 4: design files (PSD, AI, Fig) and the Management-Cockpit artifact;
+ *    Favorites gain SVG, design files, agent page and HTML page.
  */
 export const DRIVE_SEED_VERSION = 4;
 
