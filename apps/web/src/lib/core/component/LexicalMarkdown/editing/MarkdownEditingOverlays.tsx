@@ -6,6 +6,7 @@ import { NodeAccessoryRenderer } from '../component/core/NodeAccessoryRenderer';
 import { ActionMenu } from '../component/menu/ActionsMenu';
 import type { Action } from '../plugins/actions/types';
 import { EmojiMenu } from '../component/menu/EmojiMenu';
+import { FloatingDatabasePicker } from '../component/menu/FloatingDatabasePicker';
 import { FloatingEquationMenu } from '../component/menu/FloatingEquationMenu';
 import { FloatingGifMenu } from '../component/menu/FloatingGifMenu';
 import { FloatingLinkMenu } from '../component/menu/FloatingLinkMenu';
@@ -103,6 +104,7 @@ export function MarkdownEditingOverlays(props: {
         <FloatingLinkMenu autoLinkMatchMode="common-tlds" />
         <FloatingEquationMenu canEdit={props.canEdit} />
         <FloatingTableMenu canEdit={props.canEdit} />
+        <FloatingDatabasePicker canEdit={props.canEdit} />
         <FloatingGifMenu canEdit={props.canEdit} />
         {props.floatingMenus}
       </FloatingMenuGroup>
