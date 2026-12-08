@@ -198,6 +198,22 @@ export function demoOptionsSteps(context: ScriptContext): AgentStep[] {
 }
 
 /**
+ * On a phone the demo controls keep the language and brand on their Options
+ * tab (the sheet's header stays short): shows that tab while the language
+ * menu is not on screen. Nothing on desktop, whose header shows them.
+ */
+export function phoneLanguageTabSteps(context: ScriptContext): AgentStep[] {
+  if (!context.touch) return [];
+  const language = panelLanguageTarget(context);
+  return [
+    click(byRole('radio', context.t('demoOverview.tabOptions')), {
+      label: 'show the language on the options tab',
+      when: (screen) => !screen.find(language),
+    }),
+  ];
+}
+
+/**
  * Opens the demo controls on desktop: with a click on the launcher button
  * at the bottom right, or, while the `demo-launcher` part hides it, through
  * the shell itself, as Alt+Shift+D would (scripts never press global
@@ -246,6 +262,7 @@ export function demoControlsSteps(context: ScriptContext): AgentStep[] {
       label: 'open the demo controls',
       when: closed,
     }),
+    ...phoneLanguageTabSteps(context),
     waitFor({ target: language }),
   ];
 }

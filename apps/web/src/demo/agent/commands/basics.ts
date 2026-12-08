@@ -29,6 +29,7 @@ import { applyBrandSteps } from '../scripts/branding';
 import {
   desktopDemoControlsSteps,
   panelLanguageTarget,
+  phoneLanguageTabSteps,
 } from '../scripts/einstellungen';
 import { createTaskSteps, openCreatedTaskSteps } from '../scripts/task-steps';
 
@@ -153,6 +154,7 @@ function languageScene(context: CommandContext, language: string): AgentScene {
     ? [
         click(byRole('button', t('mobile.moreViews'))),
         click(byRole('button', t('demo.shellMenuItem'))),
+        ...phoneLanguageTabSteps(context),
       ]
     : desktopDemoControlsSteps(context, (screen) => !screen.find(menu));
   const option = byRole('option', name);

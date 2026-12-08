@@ -445,7 +445,12 @@ function ControlsSurface(props: {
   ];
   return (
     <div class="flex min-h-0 flex-1 flex-col">
-      <div class="flex shrink-0 flex-col gap-4 border-b border-edge-divider px-5 pt-5 pb-4 touch:pt-1">
+      <div
+        class={cn(
+          'flex shrink-0 flex-col border-b border-edge-divider px-5 pt-5 touch:pt-1',
+          props.compact ? 'gap-3 pb-3' : 'gap-4 pb-4'
+        )}
+      >
         <div class="flex items-start gap-3">
           <PresentationIcon class="mt-1 size-5 shrink-0 text-accent" />
           <div class="flex min-w-0 flex-1 flex-col">
@@ -463,7 +468,10 @@ function ControlsSurface(props: {
             </Button>
           </Show>
         </div>
-        <QuickBar onClose={close} />
+        {/* The phone sheet keeps its header short: the quick bar moves to Options. */}
+        <Show when={!props.compact}>
+          <QuickBar onClose={close} />
+        </Show>
         <Tabs
           aria-label={t('demoOverview.tabsLabel')}
           options={tabs()}
@@ -478,7 +486,16 @@ function ControlsSurface(props: {
       >
         <Show
           when={tab() === 'overview'}
-          fallback={<OptionsBody onClose={close} />}
+          fallback={
+            <>
+              <Show when={props.compact}>
+                <div class="pb-4">
+                  <QuickBar onClose={close} />
+                </div>
+              </Show>
+              <OptionsBody onClose={close} />
+            </>
+          }
         >
           <DemoOverview
             compact={props.compact}

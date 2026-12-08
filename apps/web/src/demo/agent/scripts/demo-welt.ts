@@ -21,6 +21,7 @@ import {
   demoOptionsSteps,
   desktopDemoControlsSteps,
   panelLanguageTarget,
+  phoneLanguageTabSteps,
 } from './einstellungen';
 
 type Controls = {
@@ -41,6 +42,7 @@ export function demoControls(context: ScriptContext): Controls {
     ? [
         click(byRole('button', t('mobile.moreViews')), { when: closed }),
         click(byRole('button', t('demo.shellMenuItem')), { when: closed }),
+        ...phoneLanguageTabSteps(context),
       ]
     : desktopDemoControlsSteps(context, closed);
 
