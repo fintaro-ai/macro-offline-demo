@@ -1,17 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
+  awayOffset,
   CASCADE_STEP,
   cascade,
   constrain,
   DESK_INSET,
+  dragPolicy,
+  dragZoneAt,
   firstRect,
   fitBox,
   fromFraction,
   MIN_HEIGHT,
   MIN_WIDTH,
   maximizedRect,
+  moveRect,
+  OVERVIEW_CAPTION,
+  overviewBox,
   overviewRects,
   type Rect,
+  resizeRect,
   SNAP_GAP,
   snapRect,
   snapZoneAt,
@@ -19,6 +26,7 @@ import {
   TITLE_KEEP,
   tileRects,
   toFraction,
+  unsnapRect,
 } from './geometry';
 
 const DESK = { width: 1600, height: 900 };
@@ -164,5 +172,132 @@ describe('overview and tiling', () => {
     expect(tileRects(3, DESK)[2]).toEqual(snapRect('br', DESK));
     expect(tileRects(4, DESK)).toHaveLength(4);
     expect(tileRects(6, DESK)).toHaveLength(6);
+  });
+});
+
+describe('resizeRect', () => {
+  const start: Rect = { left: 200, top: 100, width: 800, height: 600 };
+
+  it('moves only the dragged edges, keeping the opposite side', () => {
+    expect(resizeRect(start, 'e', { x: 50, y: 30 }, DESK)).toEqual({
+      ...start,
+      width: 850,
+    });
+    expect(resizeRect(start, 'nw', { x: -40, y: -20 }, DESK)).toEqual({
+      left: 160,
+      top: 80,
+      width: 840,
+      height: 620,
+    });
+    expect(resizeRect(start, 's', { x: 99, y: 40 }, DESK)).toEqual({
+      ...start,
+      height: 640,
+    });
+  });
+
+  it('stops at the minimum size without moving the fixed side', () => {
+    const next = resizeRect(start, 'w', { x: 700, y: 0 }, DESK);
+    expect(next.width).toBe(MIN_WIDTH);
+    expect(next.left + next.width).toBe(start.left + start.width);
+  });
+
+  it('stops at the desk edge', () => {
+    const next = resizeRect(start, 'se', { x: 2000, y: 2000 }, DESK);
+    expect(next.left + next.width).toBe(DESK.width);
+    expect(next.top + next.height).toBe(DESK.height);
+    const up = resizeRect(start, 'n', { x: 0, y: -500 }, DESK);
+    expect(up.top).toBe(0);
+    expect(up.top + up.height).toBe(start.top + start.height);
+  });
+
+  it('keeps the aspect ratio with Shift', () => {
+    const next = resizeRect(start, 'se', { x: 80, y: 0 }, DESK, {
+      keepAspect: true,
+    });
+    expect(next.width / next.height).toBeCloseTo(800 / 600);
+    expect(next.width).toBe(880);
+    const edge = resizeRect(start, 'e', { x: 80, y: 0 }, DESK, {
+      keepAspect: true,
+    });
+    expect(edge.height).toBeCloseTo(660);
+    // The other axis grows around its centre.
+    expect(edge.top + edge.height / 2).toBeCloseTo(start.top + 300);
+  });
+
+  it('grows around the centre with Alt', () => {
+    const next = resizeRect(start, 'e', { x: 40, y: 0 }, DESK, {
+      fromCenter: true,
+    });
+    expect(next).toEqual({ ...start, left: 160, width: 880 });
+  });
+});
+
+describe('moveRect and unsnapRect', () => {
+  it('moves a box and keeps its title bar on the desk', () => {
+    const start: Rect = { left: 100, top: 100, width: 600, height: 400 };
+    expect(moveRect(start, { x: 30, y: -20 }, DESK)).toEqual({
+      ...start,
+      left: 130,
+      top: 80,
+    });
+    expect(moveRect(start, { x: 0, y: -500 }, DESK).top).toBe(0);
+    expect(moveRect(start, { x: 5000, y: 0 }, DESK).left).toBe(
+      DESK.width - TITLE_KEEP
+    );
+  });
+
+  it('puts the free size under the pointer at the same share of the bar', () => {
+    const current = maximizedRect(DESK);
+    const grab = {
+      x: current.left + current.width * 0.25,
+      y: current.top + 10,
+    };
+    const free = { width: 800, height: 500 };
+    const next = unsnapRect(free, current, grab, DESK);
+    expect(next.width).toBe(800);
+    expect(next.left + 0.25 * next.width).toBeCloseTo(grab.x);
+    expect(next.top).toBe(current.top);
+  });
+});
+
+describe('awayOffset', () => {
+  it('slides a window past its nearest edge', () => {
+    expect(
+      awayOffset({ left: 20, top: 200, width: 300, height: 300 }, DESK)
+    ).toEqual({ x: -320, y: 0 });
+    expect(
+      awayOffset({ left: 1300, top: 200, width: 280, height: 300 }, DESK)
+    ).toEqual({ x: 300, y: 0 });
+    expect(
+      awayOffset({ left: 500, top: 700, width: 600, height: 180 }, DESK)
+    ).toEqual({ x: 0, y: 200 });
+  });
+});
+
+describe('overviewBox', () => {
+  it('fits a window into its cell, leaving room for the caption', () => {
+    const cell = { left: 32, top: 32, width: 400, height: 300 };
+    const box = overviewBox({ left: 0, top: 0, width: 800, height: 400 }, cell);
+    expect(box.width / box.height).toBeCloseTo(2);
+    expect(box.top + box.height).toBeLessThanOrEqual(
+      cell.top + cell.height - OVERVIEW_CAPTION + 0.001
+    );
+  });
+});
+
+describe('dragPolicy and dragZoneAt', () => {
+  it('lets a pointer do less as the page narrows', () => {
+    expect(dragPolicy(1440)).toBe('free');
+    expect(dragPolicy(1100)).toBe('halves');
+    expect(dragPolicy(900)).toBe('none');
+  });
+
+  it('turns corners into halves when only halves are allowed', () => {
+    const corner = { x: 4, y: 4 };
+    expect(dragZoneAt('free', corner, DESK)).toBe('tl');
+    expect(dragZoneAt('halves', corner, DESK)).toBe('left');
+    expect(dragZoneAt('halves', { x: 800, y: 2 }, DESK)).toBe('max');
+    expect(dragZoneAt('none', corner, DESK)).toBeUndefined();
+    expect(dragZoneAt('free', { x: 800, y: 400 }, DESK)).toBeUndefined();
   });
 });

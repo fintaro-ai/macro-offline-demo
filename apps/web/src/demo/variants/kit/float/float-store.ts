@@ -11,6 +11,8 @@ import {
   firstRect,
   maximizedRect,
   OPEN_MAXIMIZED_BELOW,
+  overviewBox,
+  overviewRects,
   type Rect,
   type Size,
   type SnapZone,
@@ -38,12 +40,19 @@ export type FloatState = {
   /** Back to front. */
   order: string[];
   overview: boolean;
+  /** "Show desktop": every window is put away until it is turned off. */
+  desktop: boolean;
 };
 
 /** How `arrange` lays the shown windows out. */
 export type ArrangeMode = 'cascade' | 'tile' | 'halves' | 'max';
 
-export const EMPTY_FLOAT: FloatState = { wins: {}, order: [], overview: false };
+export const EMPTY_FLOAT: FloatState = {
+  wins: {},
+  order: [],
+  overview: false,
+  desktop: false,
+};
 
 /** The windows not minimized, back to front. */
 export function shownPanes(state: FloatState): string[] {
@@ -78,7 +87,8 @@ export function placeRect(state: FloatState, desk: Size): Rect {
 
 /**
  * Adds a window in front. Below `OPEN_MAXIMIZED_BELOW` of desk width it
- * opens maximized, keeping its free box for later.
+ * opens maximized, keeping its free box for later. A new window ends "show
+ * desktop".
  */
 export function place(state: FloatState, pane: string, desk: Size): FloatState {
   if (state.wins[pane]) return raise(state, pane);
@@ -94,15 +104,21 @@ export function place(state: FloatState, pane: string, desk: Size): FloatState {
       }
     : { pane, rect, state: 'normal', snap: 'none' };
   const next = withWin(state, win);
-  return { ...next, order: [...next.order, pane] };
+  return { ...next, order: [...next.order, pane], desktop: false };
 }
 
-/** Moves a window to the front; a minimized one stays minimized. */
+/**
+ * Moves a window to the front; a minimized one stays minimized. Bringing a
+ * window forward ends "show desktop".
+ */
 export function raise(state: FloatState, pane: string): FloatState {
-  if (!state.wins[pane] || state.order.at(-1) === pane) return state;
+  if (!state.wins[pane]) return state;
+  if (state.order.at(-1) === pane)
+    return state.desktop ? { ...state, desktop: false } : state;
   return {
     ...state,
     order: [...state.order.filter((each) => each !== pane), pane],
+    desktop: false,
   };
 }
 
@@ -250,6 +266,40 @@ export function setOverview(state: FloatState, on: boolean): FloatState {
   return state.overview === on ? state : { ...state, overview: on };
 }
 
+/** Puts every window away ("show desktop") or brings them back. */
+export function setDesktop(state: FloatState, on: boolean): FloatState {
+  if (state.desktop === on) return state;
+  return { ...state, desktop: on, overview: on ? false : state.overview };
+}
+
+/**
+ * Whether a window is put away: minimized, or every window during "show
+ * desktop". The overview shows every window, minimized ones too.
+ */
+export function isParked(state: FloatState, pane: string): boolean {
+  const win = state.wins[pane];
+  if (!win || state.overview) return false;
+  return win.state === 'min' || state.desktop;
+}
+
+/**
+ * Where each window shows in the overview, minimized ones too, in
+ * stacking order: its box fitted into its grid cell.
+ */
+export function overviewBoxes(
+  state: FloatState,
+  desk: Size
+): Record<string, Rect> {
+  const cells = overviewRects(state.order.length, desk);
+  const boxes: Record<string, Rect> = {};
+  state.order.forEach((pane, index) => {
+    const win = state.wins[pane];
+    const cell = cells[index];
+    if (win && cell) boxes[pane] = overviewBox(win.rect, cell);
+  });
+  return boxes;
+}
+
 /**
  * Lays the shown windows out: `cascade` from the first box, `tile` over the
  * desk, `halves` (the two in front, the front one left), `max` (each
@@ -322,4 +372,101 @@ export function reconcile(
   for (const pane of panes)
     if (!next.wins[pane]) next = place(next, pane, desk);
   return next;
+}
+
+/** The part of the state undo and redo put back: boxes, states, stacking. */
+export type Arrangement = Pick<FloatState, 'wins' | 'order'>;
+
+/** Arrangements to go back to (`past`, oldest first) and forward to. */
+export type FloatHistory = { past: Arrangement[]; future: Arrangement[] };
+
+export const EMPTY_HISTORY: FloatHistory = { past: [], future: [] };
+
+/** The most arrangements undo keeps. */
+export const HISTORY_LIMIT = 50;
+
+const arrangementOf = (state: FloatState): Arrangement => ({
+  wins: state.wins,
+  order: state.order,
+});
+
+/** Whether two states place every window alike (stacking aside). */
+export function sameArrangement(a: Arrangement, b: Arrangement): boolean {
+  const panes = Object.keys(a.wins);
+  if (panes.length !== Object.keys(b.wins).length) return false;
+  return panes.every(
+    (pane) => JSON.stringify(a.wins[pane]) === JSON.stringify(b.wins[pane])
+  );
+}
+
+/**
+ * Remembers `before` for undo when the change to `after` moved, resized,
+ * snapped, minimized or maximized a window; a new change drops the redos.
+ */
+export function record(
+  history: FloatHistory,
+  before: FloatState,
+  after: FloatState
+): FloatHistory {
+  if (sameArrangement(before, after)) return history;
+  return {
+    past: [...history.past, arrangementOf(before)].slice(-HISTORY_LIMIT),
+    future: [],
+  };
+}
+
+/**
+ * `saved` put back over `state`: windows still open take their saved box
+ * and state, fitted to the desk; windows opened since keep theirs and stay
+ * in front; closed ones are skipped.
+ */
+export function applyArrangement(
+  state: FloatState,
+  saved: Arrangement,
+  desk: Size
+): FloatState {
+  const wins: Record<string, Win> = { ...state.wins };
+  for (const pane of Object.keys(state.wins)) {
+    const old = saved.wins[pane];
+    if (old) wins[pane] = fit(old, desk);
+  }
+  const kept = saved.order.filter((pane) => state.wins[pane]);
+  const added = state.order.filter((pane) => !saved.wins[pane]);
+  return { ...state, wins, order: [...kept, ...added], desktop: false };
+}
+
+export type HistoryStep = { history: FloatHistory; state: FloatState };
+
+/** Goes back one arrangement, or undefined when there is none. */
+export function undo(
+  history: FloatHistory,
+  state: FloatState,
+  desk: Size
+): HistoryStep | undefined {
+  const saved = history.past.at(-1);
+  if (!saved) return undefined;
+  return {
+    history: {
+      past: history.past.slice(0, -1),
+      future: [...history.future, arrangementOf(state)],
+    },
+    state: applyArrangement(state, saved, desk),
+  };
+}
+
+/** Goes forward one arrangement undone, or undefined when there is none. */
+export function redo(
+  history: FloatHistory,
+  state: FloatState,
+  desk: Size
+): HistoryStep | undefined {
+  const saved = history.future.at(-1);
+  if (!saved) return undefined;
+  return {
+    history: {
+      past: [...history.past, arrangementOf(state)].slice(-HISTORY_LIMIT),
+      future: history.future.slice(0, -1),
+    },
+    state: applyArrangement(state, saved, desk),
+  };
 }

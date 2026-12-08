@@ -277,3 +277,218 @@ export function sameRect(a: Rect, b: Rect): boolean {
     Math.round(a.height) === Math.round(b.height)
   );
 }
+
+/** An edge or corner a window is resized from. */
+export type ResizeEdge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
+
+export const RESIZE_EDGES: readonly ResizeEdge[] = [
+  'n',
+  's',
+  'e',
+  'w',
+  'ne',
+  'nw',
+  'se',
+  'sw',
+];
+
+export type ResizeOptions = {
+  /** Keep the start box's aspect ratio (Shift). */
+  keepAspect?: boolean;
+  /** Grow and shrink around the centre (Alt). */
+  fromCenter?: boolean;
+};
+
+/**
+ * Where the fixed side sits on one axis: the low edge (`start`), the high
+ * edge (`end`) or the centre.
+ */
+type Anchor = 'start' | 'end' | 'center';
+
+/** The room on one axis a box anchored at `anchor` can grow into. */
+function room(anchor: Anchor, low: number, high: number, extent: number) {
+  if (anchor === 'start') return extent - Math.max(0, low);
+  if (anchor === 'end') return Math.min(extent, high);
+  const centre = (low + high) / 2;
+  return 2 * Math.max(0, Math.min(centre, extent - centre));
+}
+
+/** The low edge of a box `size` long, anchored as `anchor` was. */
+function lowEdge(anchor: Anchor, low: number, high: number, size: number) {
+  if (anchor === 'start') return low;
+  if (anchor === 'end') return high - size;
+  return (low + high) / 2 - size / 2;
+}
+
+/**
+ * `start` resized from `edge` by the pointer's `delta`: the opposite side
+ * stays put (the centre with `fromCenter`), the box keeps the minimum size
+ * and stays on the desk, and with `keepAspect` it keeps its proportions.
+ */
+export function resizeRect(
+  start: Rect,
+  edge: ResizeEdge,
+  delta: Point,
+  desk: Size,
+  options: ResizeOptions = {}
+): Rect {
+  const east = edge.includes('e');
+  const west = edge.includes('w');
+  const north = edge.includes('n');
+  const south = edge.includes('s');
+  const horizontal = east || west;
+  const vertical = north || south;
+  const factor = options.fromCenter ? 2 : 1;
+  let width = start.width + (east ? delta.x : west ? -delta.x : 0) * factor;
+  let height = start.height + (south ? delta.y : north ? -delta.y : 0) * factor;
+  const ratio = start.width / Math.max(1, start.height);
+  if (options.keepAspect) {
+    const growX = Math.abs(width / Math.max(1, start.width) - 1);
+    const growY = Math.abs(height / Math.max(1, start.height) - 1);
+    if (horizontal && (!vertical || growX >= growY)) height = width / ratio;
+    else width = height * ratio;
+  }
+  // The fixed side; an axis that follows only for the aspect grows around
+  // its centre.
+  const anchorX: Anchor = options.fromCenter
+    ? 'center'
+    : west
+      ? 'end'
+      : east
+        ? 'start'
+        : 'center';
+  const anchorY: Anchor = options.fromCenter
+    ? 'center'
+    : north
+      ? 'end'
+      : south
+        ? 'start'
+        : 'center';
+  const right = start.left + start.width;
+  const bottom = start.top + start.height;
+  const maxWidth = Math.max(
+    1,
+    room(anchorX, start.left, right, desk.width),
+    Math.min(start.width, desk.width)
+  );
+  const maxHeight = Math.max(
+    1,
+    room(anchorY, start.top, bottom, desk.height),
+    Math.min(start.height, desk.height)
+  );
+  const minWidth = Math.min(MIN_WIDTH, desk.width, maxWidth);
+  const minHeight = Math.min(MIN_HEIGHT, desk.height, maxHeight);
+  if (options.keepAspect) {
+    const shrink = Math.min(1, maxWidth / width, maxHeight / height);
+    const grow = Math.max(1, minWidth / width, minHeight / height);
+    const scale = shrink < 1 ? shrink : grow;
+    width *= scale;
+    height *= scale;
+  }
+  width = clamp(width, minWidth, maxWidth);
+  height = clamp(height, minHeight, maxHeight);
+  return {
+    left: lowEdge(anchorX, start.left, right, width),
+    top: lowEdge(anchorY, start.top, bottom, height),
+    width,
+    height,
+  };
+}
+
+/** `start` moved by the pointer's `delta`, kept usable on the desk. */
+export function moveRect(start: Rect, delta: Point, desk: Size): Rect {
+  return constrain(
+    { ...start, left: start.left + delta.x, top: start.top + delta.y },
+    desk
+  );
+}
+
+/**
+ * The free box a maximized or snapped window gets back when a drag pulls it
+ * out: `free`'s size under the pointer at `grab`, holding the same share of
+ * the title bar as the pointer held of `current`'s, at `current`'s height
+ * offset.
+ */
+export function unsnapRect(
+  free: Size,
+  current: Rect,
+  grab: Point,
+  desk: Size
+): Rect {
+  const share = (grab.x - current.left) / Math.max(1, current.width);
+  const offsetY = clamp(grab.y - current.top, 0, TITLE_HEIGHT);
+  return constrain(
+    {
+      left: grab.x - share * free.width,
+      top: grab.y - offsetY,
+      width: free.width,
+      height: free.height,
+    },
+    desk
+  );
+}
+
+/**
+ * How far a window slides to leave the desk for "show desktop": toward the
+ * nearest edge, just past it.
+ */
+export function awayOffset(rect: Rect, desk: Size): Point {
+  const toLeft = rect.left + rect.width;
+  const toRight = desk.width - rect.left;
+  const toTop = rect.top + rect.height;
+  const toBottom = desk.height - rect.top;
+  const nearest = Math.min(toLeft, toRight, toTop, toBottom);
+  if (nearest === toLeft) return { x: -toLeft, y: 0 };
+  if (nearest === toRight) return { x: toRight, y: 0 };
+  if (nearest === toTop) return { x: 0, y: -toTop };
+  return { x: 0, y: toBottom };
+}
+
+/** The room under an overview cell for the window's caption. */
+export const OVERVIEW_CAPTION = 32;
+
+/** Where a window of `rect`'s size shows in its overview `cell`. */
+export function overviewBox(rect: Rect, cell: Rect): Rect {
+  return fitBox(rect, {
+    ...cell,
+    height: Math.max(1, cell.height - OVERVIEW_CAPTION),
+  });
+}
+
+/**
+ * What a pointer may do to windows at a page width: move and resize them
+ * freely (desktop), only drag them into the halves or the whole desk
+ * (wide tablets), or nothing (narrow tablets, where every window fills the
+ * desk).
+ */
+export type DragPolicy = 'free' | 'halves' | 'none';
+
+/** From this page width windows move and resize freely. */
+export const FREE_DRAG_MIN_WIDTH = 1200;
+
+/** From this page width a drag can snap a window to a half. */
+export const HALVES_DRAG_MIN_WIDTH = 1024;
+
+export function dragPolicy(pageWidth: number): DragPolicy {
+  if (pageWidth >= FREE_DRAG_MIN_WIDTH) return 'free';
+  if (pageWidth >= HALVES_DRAG_MIN_WIDTH) return 'halves';
+  return 'none';
+}
+
+/**
+ * The zone a drag at `point` snaps to under `policy`: any zone when free;
+ * the halves or the whole desk when only halves are allowed (a corner
+ * counts as its side).
+ */
+export function dragZoneAt(
+  policy: DragPolicy,
+  point: Point,
+  desk: Size
+): SnapZone | undefined {
+  if (policy === 'none') return undefined;
+  const zone = snapZoneAt(point, desk);
+  if (policy === 'free' || !zone) return zone;
+  if (zone === 'tl' || zone === 'bl') return 'left';
+  if (zone === 'tr' || zone === 'br') return 'right';
+  return zone;
+}

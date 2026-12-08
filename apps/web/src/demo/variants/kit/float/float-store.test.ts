@@ -1,20 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyArrangement,
   arrange,
   EMPTY_FLOAT,
+  EMPTY_HISTORY,
   type FloatState,
   frontPane,
+  HISTORY_LIMIT,
+  isParked,
   maximize,
   minimize,
+  overviewBoxes,
   place,
   raise,
   reconcile,
+  record,
+  redo,
   restore,
+  setDesktop,
+  setOverview,
   setRect,
   show,
   shownPanes,
   snap,
   toggleMaximize,
+  undo,
 } from './float-store';
 import { cascade, firstRect, maximizedRect, snapRect } from './geometry';
 
@@ -177,5 +187,105 @@ describe('show', () => {
     const narrow = { width: 1000, height: 700 };
     const state = reconcile(EMPTY_FLOAT, ['a', 'b'], narrow);
     expect(show(state, 'a', narrow).wins.a?.state).toBe('max');
+  });
+});
+
+describe('show desktop and parking', () => {
+  it('puts every window away and brings them back as they were', () => {
+    const state = minimize(three(), 'a');
+    const away = setDesktop(state, true);
+    expect(away.order.map((pane) => isParked(away, pane))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    const back = setDesktop(away, false);
+    expect(isParked(back, 'a')).toBe(true);
+    expect(isParked(back, 'b')).toBe(false);
+  });
+
+  it('ends "show desktop" when a window comes forward or opens', () => {
+    const away = setDesktop(three(), true);
+    expect(raise(away, 'c').desktop).toBe(false);
+    expect(raise(away, 'a').desktop).toBe(false);
+    expect(reconcile(away, ['a', 'b', 'c', 'd'], DESK).desktop).toBe(false);
+  });
+
+  it('shows minimized windows in the overview, in stacking order', () => {
+    const state = setOverview(minimize(three(), 'b'), true);
+    expect(isParked(state, 'b')).toBe(false);
+    const boxes = overviewBoxes(state, DESK);
+    expect(Object.keys(boxes)).toEqual(['a', 'b', 'c']);
+    expect(boxes.a!.left).toBeLessThan(boxes.b!.left);
+    // Each box keeps its window's proportions.
+    const win = state.wins.b!.rect;
+    expect(boxes.b!.width / boxes.b!.height).toBeCloseTo(
+      win.width / win.height
+    );
+  });
+
+  it('leaves the overview for "show desktop"', () => {
+    const state = setDesktop(setOverview(three(), true), true);
+    expect(state.overview).toBe(false);
+  });
+});
+
+describe('undo and redo', () => {
+  it('records changes that move windows, not a raise alone', () => {
+    const before = three();
+    expect(record(EMPTY_HISTORY, before, raise(before, 'a'))).toBe(
+      EMPTY_HISTORY
+    );
+    const moved = snap(before, 'a', 'left', DESK);
+    expect(record(EMPTY_HISTORY, before, moved).past).toHaveLength(1);
+  });
+
+  it('steps back and forward through arrangements', () => {
+    const start = three();
+    const snapped = snap(start, 'a', 'left', DESK);
+    const maxed = maximize(snapped, 'b', DESK);
+    let history = record(EMPTY_HISTORY, start, snapped);
+    history = record(history, snapped, maxed);
+    const back = undo(history, maxed, DESK)!;
+    expect(back.state.wins.b?.state).toBe('normal');
+    expect(back.state.wins.a?.snap).toBe('left');
+    const first = undo(back.history, back.state, DESK)!;
+    expect(first.state.wins.a?.snap).toBe('none');
+    expect(undo(first.history, first.state, DESK)).toBeUndefined();
+    const again = redo(first.history, first.state, DESK)!;
+    expect(again.state.wins.a?.snap).toBe('left');
+    expect(again.history.future).toHaveLength(1);
+  });
+
+  it('drops redos on a new change and keeps a bounded past', () => {
+    let state = three();
+    let history = EMPTY_HISTORY;
+    for (let step = 0; step < HISTORY_LIMIT + 5; step += 1) {
+      const next = setRect(
+        state,
+        'a',
+        { left: step, top: 10, width: 600, height: 400 },
+        DESK
+      );
+      history = record(history, state, next);
+      state = next;
+    }
+    expect(history.past).toHaveLength(HISTORY_LIMIT);
+    const back = undo(history, state, DESK)!;
+    const fresh = record(back.history, back.state, minimize(back.state, 'c'));
+    expect(fresh.future).toEqual([]);
+  });
+
+  it('puts back only windows still open, keeping new ones in front', () => {
+    const saved = snap(three(), 'a', 'left', DESK);
+    const now = reconcile(saved, ['b', 'c', 'd'], DESK);
+    const next = applyArrangement(
+      now,
+      { wins: three().wins, order: three().order },
+      DESK
+    );
+    expect(Object.keys(next.wins).sort()).toEqual(['b', 'c', 'd']);
+    expect(next.order).toEqual(['b', 'c', 'd']);
+    expect(next.wins.d).toEqual(now.wins.d);
   });
 });
