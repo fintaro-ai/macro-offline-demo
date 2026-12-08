@@ -1097,20 +1097,28 @@ entry point must do the same or check `DEMO_TOOLS`.
   reads `agent.stage.state`, the run snapshot and those cues; it animates
   `transform` and `opacity` only, and with `prefers-reduced-motion` every
   state appears at once while captions, spotlight and recaps stay.
-- **Call window while the agent explains** (`ui/explain-window.tsx`, state
-  in `ui/explain-window-model.ts`): while a run is on (running, paused or
+- **Call window while the agent explains** (`ui/explain-window.tsx`, pure
+  state in `ui/explain-window-model.ts`, what it shows in
+  `ui/explain-session.ts`): while a run is on (running, paused or
   taken over), the agent shows as a compact call window in the bottom right
   corner instead of the controls bar and the caption's narration, styled like
   Macro's call mini player (`features/channel/Call/views/CallMiniPlayer.tsx`:
   `menu-surface`, title row with Macro's `CallLiveChip` timer, a `bg-panel`
   tile with the persona's avatar as its "video" and the success-coloured
   speaking outline, name tag, a row of `icon-md` call buttons with a danger
-  end button). Below the tile: the live transcript (`role="log"`, the agent's
-  newest line word by word at the run's speed, the visitor's typed or spoken
-  requests from the panel as their own lines, the skipped-step note) and the
-  chapter's steps (done ticked, current highlighted with
-  `aria-current="step"`), each collapsible, then the chapter select and speed
-  tabs. Buttons: previous, pause or resume, next step (skip), mute, end
+  end button). Below the tile: the live transcript (`role="log"`, about three
+  lines high and scrolling; the agent's newest line word by word at the run's
+  speed, held while paused or taken over; the visitor's typed or spoken
+  requests from the panel as their own lines, including the request that
+  started the run; the skipped-step note) and the chapter's steps (done
+  ticked, current highlighted with `aria-current="step"`, closed by default),
+  each collapsible, then the chapter select and speed tabs. The transcript,
+  the open sections, the corner and the call timer live in the agent's
+  explain session (`createExplainSession`, a context created with the agent),
+  so opening the full panel and closing it, or a new run, keep them; the timer
+  starts when a run comes on screen. The window is at most as tall as the
+  room between its insets and the safe areas (on desktop also at most half
+  the viewport); its body scrolls while the title row and the buttons stay. Buttons: previous, pause or resume, next step (skip), mute, end
   (stops the run) and open the full panel. Mute is shared with an agent call
   (`ui/explain-voice.ts`): a tour starts silent and Mute off reads each line
   aloud with a voice on the device; a call turns the voice on, and Mute
@@ -1118,8 +1126,8 @@ entry point must do the same or check `DEMO_TOOLS`.
   would cover the element the cursor points at, the cursor or Macro's call
   player (`pickCorner`, staying put while its corner is free), and hides
   while the panel is open. On a phone it is a small card above the dock
-  folded to the current sentence with the same buttons; a tap unfolds the
-  transcript, steps and speed. Under reduced motion lines appear whole. It
+  folded to the current sentence with the same buttons (screen readers hear
+  each sentence once, whole); a tap unfolds the transcript, steps and speed. Under reduced motion lines appear whole. It
   carries `data-demo-agent-controls` with the run status, so the e2e checks
   drive it like the old bar (`e2e/interface.ts` unfolds the phone card before
   the speed). Each press records a `demo.agent_window.action` span and each
