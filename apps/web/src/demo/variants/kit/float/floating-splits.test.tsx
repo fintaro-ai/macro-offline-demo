@@ -138,12 +138,18 @@ function setPageWidth(width: number) {
   });
 }
 
-function pointer(type: string, x: number, y: number) {
+function pointer(
+  type: string,
+  x: number,
+  y: number,
+  init: MouseEventInit = {}
+) {
   const event = new MouseEvent(type, {
     clientX: x,
     clientY: y,
     bubbles: true,
     button: 0,
+    ...init,
   });
   Object.defineProperty(event, 'pointerId', { value: 1 });
   return event;
@@ -153,10 +159,11 @@ function pointer(type: string, x: number, y: number) {
 async function drag(
   handle: Element,
   from: { x: number; y: number },
-  to: { x: number; y: number }
+  to: { x: number; y: number },
+  init: MouseEventInit = {}
 ) {
-  handle.dispatchEvent(pointer('pointerdown', from.x, from.y));
-  window.dispatchEvent(pointer('pointermove', to.x, to.y));
+  handle.dispatchEvent(pointer('pointerdown', from.x, from.y, init));
+  window.dispatchEvent(pointer('pointermove', to.x, to.y, init));
   await nextFrame();
 }
 
@@ -545,17 +552,18 @@ describe('FloatingSplits', () => {
     const title = windowOf('p1').querySelector('[data-kit-float-title]')!;
     const start = boxOf(windowOf('p1'));
     const content = windowOf('p1').querySelector('[data-testid="content-p1"]');
-    await drag(title, { x: 500, y: 100 }, { x: 560, y: 140 });
-    expect(windowOf('p1').style.transform).toBe('translate(60px, 40px)');
+    // Far from every line of the other windows, so no magnet pulls it.
+    await drag(title, { x: 500, y: 100 }, { x: 576, y: 178 });
+    expect(windowOf('p1').style.transform).toBe('translate(76px, 78px)');
     expect(
       windowOf('p1')
         .closest('[data-kit-float-desk]')
         ?.hasAttribute('data-dragging')
     ).toBe(true);
-    window.dispatchEvent(pointer('pointerup', 560, 140));
+    window.dispatchEvent(pointer('pointerup', 576, 178));
     expect(windowOf('p1').style.transform).toBe('');
     expect(boxOf(windowOf('p1'))).toEqual(
-      moveRect(start, { x: 60, y: 40 }, DESK)
+      moveRect(start, { x: 76, y: 78 }, DESK)
     );
     expect(manager.activateSplit).toHaveBeenCalledWith('p1');
     expect(windowOf('p1').querySelector('[data-testid="content-p1"]')).toBe(
@@ -613,7 +621,7 @@ describe('FloatingSplits', () => {
     const free = boxOf(windowOf('p1'));
     fromPage({ type: VARIANT_WINDOW, op: 'maximize', pane: 'p1' });
     const title = windowOf('p1').querySelector('[data-kit-float-title]')!;
-    await drag(title, { x: 800, y: 20 }, { x: 820, y: 200 });
+    await drag(title, { x: 800, y: 20 }, { x: 820, y: 200 }, { ctrlKey: true });
     expect(windowOf('p1').dataset.floatState).toBe('normal');
     const box = boxOf(windowOf('p1'));
     expect(box.width).toBe(free.width);
@@ -750,6 +758,86 @@ describe('FloatingSplits', () => {
     });
     fromPage({ type: VARIANT_WINDOW, op: 'maximize', pane: 'p1' });
     expect(windowOf('p1').querySelector('[data-kit-float-resize]')).toBeNull();
+  });
+
+  it('pulls a dragged window onto the lines of the others, and draws the line', async () => {
+    const { windowOf, result } = setup();
+    const title = windowOf('p3').querySelector('[data-kit-float-title]')!;
+    const guideOf = (axis: string) =>
+      result.container.querySelector<HTMLElement>(
+        `[data-kit-float-guide="${axis}"]`
+      );
+    // p3 starts at 280, 128 and p2's left edge is at 252: 4 px away.
+    await drag(title, { x: 500, y: 100 }, { x: 476, y: 140 });
+    expect(windowOf('p3').style.transform).toBe('translate(-28px, 40px)');
+    expect(guideOf('x')?.style.left).toBe('252px');
+    expect(guideOf('y')).toBeNull();
+    window.dispatchEvent(pointer('pointerup', 476, 140));
+    expect(guideOf('x')).toBeNull();
+    expect(boxOf(windowOf('p3'))).toMatchObject({ left: 252, top: 168 });
+  });
+
+  it('moves freely while Ctrl or Cmd is held', async () => {
+    const { windowOf, result } = setup();
+    const title = windowOf('p3').querySelector('[data-kit-float-title]')!;
+    await drag(
+      title,
+      { x: 500, y: 100 },
+      { x: 476, y: 140 },
+      { ctrlKey: true }
+    );
+    expect(windowOf('p3').style.transform).toBe('translate(-24px, 40px)');
+    expect(result.container.querySelector('[data-kit-float-guide]')).toBeNull();
+    window.dispatchEvent(pointer('pointerup', 476, 140, { ctrlKey: true }));
+    expect(boxOf(windowOf('p3'))).toMatchObject({ left: 256, top: 168 });
+  });
+
+  it('takes the free half beside a snapped window from a little way off its edge', async () => {
+    const { windowOf, result } = setup();
+    fromPage({ type: VARIANT_WINDOW, op: 'snap', pane: 'p1', zone: 'left' });
+    const title = windowOf('p3').querySelector('[data-kit-float-title]')!;
+    const edge = snapRect('left', DESK);
+    // 40 px past the snapped window's edge: nowhere near the desk's own.
+    const at = { x: edge.left + edge.width + 40, y: 400 };
+    await drag(title, { x: 500, y: 100 }, at);
+    const ghost = result.container.querySelector<HTMLElement>(
+      '[data-kit-float-ghost]'
+    );
+    expect(ghost && boxOf(ghost)).toEqual(snapRect('right', DESK));
+    window.dispatchEvent(pointer('pointerup', at.x, at.y));
+    expect(windowOf('p3').dataset.snap).toBe('right');
+    expect(boxOf(windowOf('p3'))).toEqual(snapRect('right', DESK));
+  });
+
+  it('pulls a resized edge onto the line of another window', async () => {
+    const { windowOf, result } = setup();
+    const start = boxOf(windowOf('p1'));
+    const corner = windowOf('p1').querySelector(
+      '[data-kit-float-resize="se"]'
+    )!;
+    // p2 ends at 1404; the pointer alone would end at 1401.
+    corner.dispatchEvent(pointer('pointerdown', 900, 800));
+    window.dispatchEvent(pointer('pointermove', 925, 800));
+    await nextFrame();
+    expect(Number.parseFloat(windowOf('p1').style.width)).toBe(
+      1404 - start.left
+    );
+    expect(
+      result.container.querySelector<HTMLElement>('[data-kit-float-guide="x"]')
+        ?.style.left
+    ).toBe('1404px');
+    window.dispatchEvent(pointer('pointerup', 925, 800));
+    expect(result.container.querySelector('[data-kit-float-guide]')).toBeNull();
+    expect(boxOf(windowOf('p1')).width).toBe(1404 - start.left);
+  });
+
+  it('opens a new window into the free half beside a snapped one', () => {
+    const { windowOf, setPanes } = setup(['p1']);
+    fromPage({ type: VARIANT_WINDOW, op: 'snap', pane: 'p1', zone: 'left' });
+    setPanes(['p1', 'p4'] as PaneId[]);
+    expect(windowOf('p4').dataset.snap).toBe('right');
+    expect(boxOf(windowOf('p4'))).toEqual(snapRect('right', DESK));
+    expect(boxOf(windowOf('p1'))).toEqual(snapRect('left', DESK));
   });
 
   it('flies a new window out of the launcher entry the page sent', async () => {

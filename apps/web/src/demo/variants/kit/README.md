@@ -102,7 +102,8 @@ of `TiledSplits` (a guarded `DEMO_MODE` seam): the same keyed
 `float-store.ts` are pure (placement, cascade, snap zones, overview, tiles,
 8-way resize, drag policy by page width, reconcile with Macro's panes, raise,
 minimize, maximize, snap, arrange, show desktop, undo/redo of arrangements,
-`restoreArrangement`, `fitPolicy`); `pointer.ts` runs one gesture;
+`restoreArrangement`, `fitPolicy`); `placement.ts` and `snap.ts` are pure
+too (below); `pointer.ts` runs one gesture;
 `motion.ts` moves windows with Web Animations, transform and opacity only,
 at most 420 ms, a 120 ms fade under reduced motion; `float-chrome.tsx` is
 the default title bar and resize zones, and `kitChrome(load)` swaps in a
@@ -119,6 +120,29 @@ transparent with the page element's `color-scheme` and copies the
 | `focus`, `minimize`, `restore`, `maximize`, `close { pane, from? }` | One window, by Macro's pane id |
 | `snap { pane, zone }`, `arrange { mode }`, `overview { on }`, `desktop { on }`, `undo`, `redo` | Placement; each records `<kit>.window_arrange` |
 | `restore-layout { windows, order?, focused }` | Put saved windows back by pane order, without motion or undo (`desk-layout.ts`) |
+
+Placement and snapping are pure functions of pixel boxes on the desk:
+
+- **Opening** (`placement.openRect`): a new window takes the next cascade
+  step (28 px) when it would cover at most 35 % of another window's title
+  strip; otherwise it shrinks (to 85, 72, 60 %), then takes the nearest
+  free spot, and only as a last resort the least covering one, so a title
+  bar is never fully hidden and the tenth window does not land on the first.
+  When a snapped window leaves a free half or quarter (`freeZoneFor`), a new
+  window opens snapped there.
+- **Magnets** (`snap.magnetMove`, `magnetResize`): a dragged or resized
+  window's edges pull to the desk inset and to the aligned or facing edges
+  (8 px gap) of the other windows that show, within 12 px per axis, and a
+  1 px guide line (`data-kit-float-guide="x|y"`, a static line) shows what
+  it took. Only moved edges pull, never below the minimum size. Hold Ctrl or
+  Cmd (or Shift or Alt when resizing) to move freely.
+- **Zones**: the screen-edge zones are 24 px wide (64 px in corners). Next
+  to a snapped window the free half or quarter takes a drag within 72 px of
+  the shared edge (`neighbourZoneAt`, `dragZoneFor`); the 1024-1199 px
+  policy maps quarters to halves.
+- **Arrange**: cascade uses `cascadeRects`; tile (`tileLayout`) fills rows
+  of equal windows and falls back to the cascade when the rows would be
+  shorter than the minimum height.
 
 The report (`VARIANT_WINDOWS`) lists each window's pane, module
 (`viewId`) or kit view (`native`), title, route, box as shares of the desk,
@@ -219,7 +243,7 @@ change. Window chrome styles are scoped under `[data-kit-float]`.
 | --- | --- |
 | `kit-root.tsx` | `KitRoot`, breakpoints, viewport, theme, `KitLayout`, `KitShellProps`, `createSystemDark` |
 | `live-frame.tsx`, `frame-engine.ts` | The one frame and what the page knows of it |
-| `float/` | The window desktop inside the frame |
+| `float/` | The window desktop inside the frame (`placement.ts` and `snap.ts` are its pure placement and magnet rules) |
 | `launcher.ts`, `macro-icon.tsx`, `keys.ts` | Launcher model, Macro's icons, Alt keys |
 | `window-open.ts`, `window-wait.ts`, `desk-layout.ts`, `native-window.ts` | Window open span and waits, saved desk, soft cap, kit view routes |
 | `persist.ts`, `history.ts` | Kit state and undo |

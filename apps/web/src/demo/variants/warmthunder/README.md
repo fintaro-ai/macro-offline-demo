@@ -64,6 +64,14 @@ so a window is a Macro pane with all of Macro inside it.
   transform and opacity only (`../kit/float/motion.ts`); with reduced motion
   (the system's or the kit's setting, `data-reduced-motion` on the root)
   everything is a 120 ms fade.
+- **Placement and snapping:** a new window opens at the next cascade step
+  unless that would hide most of another window's title bar; then it
+  shrinks or takes the nearest free spot, and beside a snapped window it
+  opens snapped in the free half or quarter. A dragged or resized window's
+  edges pull to the desk edges and to other windows' edges within 12 px,
+  with a thin guide line; Ctrl or Cmd moves freely. A drag near a snapped
+  window's free side offers the half or quarter next to it. All rules are
+  pure functions (`../kit/float/placement.ts`, `snap.ts`).
 - **Soft cap:** at 8 windows, opening one more asks to close the least
   recently used minimized window first (`DeskCapPrompt`: close it and open,
   open anyway, cancel); it takes focus on Close and open and hands it back

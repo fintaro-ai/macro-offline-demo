@@ -9,10 +9,12 @@ import {
   frontPane,
   HISTORY_LIMIT,
   isParked,
+  magnetBoxes,
   maximize,
   minimize,
   overviewBoxes,
   place,
+  placement,
   raise,
   reconcile,
   record,
@@ -23,8 +25,10 @@ import {
   setOverview,
   setRect,
   show,
+  shownBoxes,
   shownPanes,
   snap,
+  snappedPeers,
   toggleMaximize,
   undo,
   unfit,
@@ -33,9 +37,13 @@ import {
   cascade,
   firstRect,
   fromFraction,
+  MIN_HEIGHT,
+  MIN_WIDTH,
   maximizedRect,
+  type Rect,
   snapRect,
 } from './geometry';
+import { TITLE_COVER_MAX, titleCovered } from './placement';
 
 const DESK = { width: 1600, height: 900 };
 
@@ -58,6 +66,60 @@ describe('place and reconcile', () => {
     expect(state.wins.a?.state).toBe('max');
     expect(state.wins.a?.rect).toEqual(maximizedRect(narrow));
     expect(state.wins.a?.restore).toEqual(firstRect(narrow));
+  });
+
+  it('never stacks a new window exactly on another one, nine windows deep', () => {
+    // The cascade used to wrap back onto the first window's box from the
+    // fourth window on, hiding its title bar completely.
+    const panes = Array.from({ length: 9 }, (_, index) => `w${index}`);
+    const state = reconcile(EMPTY_FLOAT, panes, DESK);
+    const boxes = panes.map((pane) => state.wins[pane]!.rect);
+    expect(new Set(boxes.map((box) => JSON.stringify(box))).size).toBe(9);
+    boxes.forEach((box, index) => {
+      for (const front of boxes.slice(index + 1))
+        expect(titleCovered(front, box)).toBeLessThanOrEqual(TITLE_COVER_MAX);
+      expect(box.left + box.width).toBeLessThanOrEqual(DESK.width);
+      expect(box.top + box.height).toBeLessThanOrEqual(DESK.height);
+      expect(box.width).toBeGreaterThanOrEqual(MIN_WIDTH);
+      expect(box.height).toBeGreaterThanOrEqual(MIN_HEIGHT);
+    });
+  });
+
+  it('puts a new window into the free half beside a snapped one', () => {
+    const snapped = snap(place(EMPTY_FLOAT, 'a', DESK), 'a', 'left', DESK);
+    const state = place(snapped, 'b', DESK);
+    expect(state.wins.b?.snap).toBe('right');
+    expect(state.wins.b?.rect).toEqual(snapRect('right', DESK));
+    expect(state.wins.b?.state).toBe('normal');
+    // Its free box is where a window opens that is not snapped.
+    expect(state.wins.b?.restore).toEqual(placement(snapped, DESK).rect);
+    expect(frontPane(state)).toBe('b');
+    // No half is left for the third: it steps on from the first free box.
+    const third = place(state, 'c', DESK);
+    expect(third.wins.c?.snap).toBe('none');
+  });
+
+  it('opens beside a snapped window even on a narrow desk, else maximized', () => {
+    const narrow = { width: 1100, height: 800 };
+    const snapped = snap(place(EMPTY_FLOAT, 'a', narrow), 'a', 'right', narrow);
+    const state = place(snapped, 'b', narrow);
+    expect(state.wins.b?.snap).toBe('left');
+    expect(state.wins.b?.state).toBe('normal');
+    const lone = place(EMPTY_FLOAT, 'c', narrow);
+    expect(lone.wins.c?.state).toBe('max');
+  });
+
+  it('does not take a zone a free window covers, or one a minimized window held', () => {
+    const snapped = snap(place(EMPTY_FLOAT, 'a', DESK), 'a', 'left', DESK);
+    const covered = setRect(
+      place(snapped, 'b', DESK),
+      'b',
+      { left: 900, top: 100, width: 600, height: 500 },
+      DESK
+    );
+    expect(placement(covered, DESK).zone).toBeUndefined();
+    const away = minimize(covered, 'b');
+    expect(placement(away, DESK).zone).toBe('right');
   });
 
   it('drops closed panes and adds new ones, keeping the others where they are', () => {
@@ -88,6 +150,34 @@ describe('place and reconcile', () => {
     expect(next.wins.b?.rect).toEqual(maximizedRect(small));
     const c = next.wins.c?.rect;
     expect(c && c.width <= small.width).toBe(true);
+  });
+});
+
+describe('what a dragged window lines up with', () => {
+  it('lists the shown windows, leaving out one and the minimized ones', () => {
+    const state = minimize(three(), 'b');
+    expect(shownBoxes(state)).toEqual([state.wins.a!.rect, state.wins.c!.rect]);
+    expect(shownBoxes(state, 'a')).toEqual([state.wins.c!.rect]);
+  });
+
+  it('gives magnets free and snapped windows, not a maximized one', () => {
+    let state = maximize(three(), 'b', DESK);
+    state = snap(state, 'c', 'right', DESK);
+    expect(magnetBoxes(state, 'a')).toEqual([state.wins.c!.rect]);
+    expect(magnetBoxes(state, 'c')).toEqual([state.wins.a!.rect]);
+  });
+
+  it('lists the snapped windows with their zones', () => {
+    let state = snap(three(), 'a', 'left', DESK);
+    state = snap(state, 'b', 'br', DESK);
+    expect(snappedPeers(state, 'c')).toEqual([
+      { zone: 'left', rect: snapRect('left', DESK) },
+      { zone: 'br', rect: snapRect('br', DESK) },
+    ]);
+    expect(snappedPeers(state, 'a')).toEqual([
+      { zone: 'br', rect: snapRect('br', DESK) },
+    ]);
+    expect(snappedPeers(minimize(state, 'a'), 'c')).toHaveLength(1);
   });
 });
 
@@ -155,6 +245,33 @@ describe('arrange', () => {
     expect(state.wins.c?.snap).toBe('left');
     expect(state.wins.b?.snap).toBe('right');
     expect(frontPane(state)).toBe('c');
+  });
+
+  it('cascades many windows without stacking any exactly on another', () => {
+    const panes = Array.from({ length: 8 }, (_, index) => `w${index}`);
+    const base = reconcile(EMPTY_FLOAT, panes, DESK);
+    const cascaded = arrange(base, 'cascade', DESK);
+    const boxes = panes.map((pane) => cascaded.wins[pane]!.rect);
+    expect(boxes[0]).toEqual(firstRect(DESK));
+    expect(new Set(boxes.map((box) => JSON.stringify(box))).size).toBe(8);
+    boxes.forEach((box, index) => {
+      for (const front of boxes.slice(index + 1))
+        expect(titleCovered(front, box)).toBeLessThanOrEqual(TITLE_COVER_MAX);
+    });
+  });
+
+  it('tiles more windows than the desk holds as a cascade, never below the minimum size', () => {
+    const panes = Array.from({ length: 9 }, (_, index) => `w${index}`);
+    const tiled = arrange(reconcile(EMPTY_FLOAT, panes, DESK), 'tile', DESK);
+    for (const pane of panes) {
+      const box = tiled.wins[pane]!.rect;
+      expect(box.width).toBeGreaterThanOrEqual(MIN_WIDTH);
+      expect(box.height).toBeGreaterThanOrEqual(MIN_HEIGHT);
+    }
+    const wide = { width: 1684, height: 1080 };
+    const grid = arrange(reconcile(EMPTY_FLOAT, panes, wide), 'tile', wide);
+    const cells: Rect[] = panes.map((pane) => grid.wins[pane]!.rect);
+    expect(new Set(cells.map((cell) => Math.round(cell.left))).size).toBe(3);
   });
 
   it('cascades from the first box and maximizes all', () => {

@@ -6,7 +6,6 @@
  * manager); `reconcile` follows it.
  */
 import {
-  cascade,
   constrain,
   type DragPolicy,
   type Fraction,
@@ -20,8 +19,9 @@ import {
   type Size,
   type SnapZone,
   snapRect,
-  tileRects,
 } from './geometry';
+import { cascadeRects, freeZoneFor, openRect, tileLayout } from './placement';
+import type { SnappedPeer } from './snap';
 
 /** A window's state: free, minimized or filling the desk. */
 export type WinState = 'normal' | 'min' | 'max';
@@ -83,36 +83,101 @@ function withWin(state: FloatState, win: Win): FloatState {
   return { ...state, wins: { ...state.wins, [win.pane]: win } };
 }
 
-/** Where a new window goes: the first box, or a step on from the front one. */
-export function placeRect(state: FloatState, desk: Size): Rect {
-  const front = frontPane(state);
-  const win = front ? state.wins[front] : undefined;
-  if (!win) return firstRect(desk);
-  const from =
-    win.state === 'normal' && win.snap === 'none'
-      ? win.rect
-      : (win.restore ?? firstRect(desk));
-  return cascade(from, desk);
+/** The boxes of the windows shown on the desk (not minimized), back to front. */
+export function shownBoxes(state: FloatState, except?: string): Rect[] {
+  const boxes: Rect[] = [];
+  for (const pane of shownPanes(state)) {
+    const win = state.wins[pane];
+    if (win && pane !== except) boxes.push(win.rect);
+  }
+  return boxes;
 }
 
 /**
- * Adds a window in front. Below `OPEN_MAXIMIZED_BELOW` of desk width it
- * opens maximized, keeping its free box for later. A new window ends "show
+ * The boxes a window being moved or resized lines its edges up with: every
+ * other free or snapped window shown. A maximized one is the desk's own edge.
+ */
+export function magnetBoxes(state: FloatState, except: string): Rect[] {
+  const boxes: Rect[] = [];
+  for (const pane of shownPanes(state)) {
+    const win = state.wins[pane];
+    if (win && pane !== except && win.state === 'normal') boxes.push(win.rect);
+  }
+  return boxes;
+}
+
+/** The other windows shown in a half or quarter, for the zones beside them. */
+export function snappedPeers(state: FloatState, except: string): SnappedPeer[] {
+  const peers: SnappedPeer[] = [];
+  for (const pane of shownPanes(state)) {
+    const win = state.wins[pane];
+    if (win && pane !== except && win.state === 'normal' && win.snap !== 'none')
+      peers.push({ zone: win.snap, rect: win.rect });
+  }
+  return peers;
+}
+
+/** Where a new window goes: its free box, and the zone it takes when one is free. */
+export type Placement = { rect: Rect; zone?: SnapZone };
+
+/**
+ * Where a new window goes. The first one is centred. After that it steps on
+ * from the one in front without hiding another window's title bar (see
+ * `openRect`); beside a snapped window it takes a free half or quarter.
+ */
+export function placement(state: FloatState, desk: Size): Placement {
+  const front = frontPane(state);
+  const win = front ? state.wins[front] : undefined;
+  if (!win) return { rect: firstRect(desk) };
+  const seed =
+    win.state === 'normal' && win.snap === 'none'
+      ? win.rect
+      : (win.restore ?? firstRect(desk));
+  const shown = shownPanes(state).flatMap((pane) => state.wins[pane] ?? []);
+  const rect = openRect(
+    seed,
+    shown.map((each) => each.rect),
+    desk
+  );
+  const zone = freeZoneFor(
+    shown.map((each) => ({ rect: each.rect, snap: each.snap })),
+    desk
+  );
+  return zone ? { rect, zone } : { rect };
+}
+
+/** The free box a new window gets (see `placement`). */
+export function placeRect(state: FloatState, desk: Size): Rect {
+  return placement(state, desk).rect;
+}
+
+/**
+ * Adds a window in front. Beside a snapped window it takes the free half or
+ * quarter; below `OPEN_MAXIMIZED_BELOW` of desk width it otherwise opens
+ * maximized, keeping its free box for later. A new window ends "show
  * desktop".
  */
 export function place(state: FloatState, pane: string, desk: Size): FloatState {
   if (state.wins[pane]) return raise(state, pane);
-  const rect = placeRect(state, desk);
+  const { rect, zone } = placement(state, desk);
   const narrow = desk.width < OPEN_MAXIMIZED_BELOW;
-  const win: Win = narrow
-    ? {
-        pane,
-        rect: maximizedRect(desk),
-        restore: rect,
-        state: 'max',
-        snap: 'none',
-      }
-    : { pane, rect, state: 'normal', snap: 'none' };
+  let win: Win = { pane, rect, state: 'normal', snap: 'none' };
+  if (zone)
+    win = {
+      pane,
+      rect: snapRect(zone, desk),
+      restore: rect,
+      state: 'normal',
+      snap: zone,
+    };
+  else if (narrow)
+    win = {
+      pane,
+      rect: maximizedRect(desk),
+      restore: rect,
+      state: 'max',
+      snap: 'none',
+    };
   const next = withWin(state, win);
   return { ...next, order: [...next.order, pane], desktop: false };
 }
@@ -324,10 +389,10 @@ export function arrange(
   if (mode === 'max')
     return shown.reduce((next, pane) => maximize(next, pane, desk), state);
   if (mode === 'cascade') {
-    let rect = firstRect(desk);
+    const rects = cascadeRects(shown.length, desk);
     return shown.reduce((next, pane, index) => {
-      if (index > 0) rect = cascade(rect, desk);
-      return setRect(next, pane, rect, desk);
+      const rect = rects[index];
+      return rect ? setRect(next, pane, rect, desk) : next;
     }, state);
   }
   if (mode === 'halves') {
@@ -336,7 +401,7 @@ export function arrange(
     if (!second) return maximize(state, first, desk);
     return snap(snap(state, second, 'right', desk), first, 'left', desk);
   }
-  const rects = tileRects(shown.length, desk);
+  const rects = tileLayout(shown.length, desk);
   return shown.reduce((next, pane, index) => {
     const win = next.wins[pane];
     const rect = rects[index];

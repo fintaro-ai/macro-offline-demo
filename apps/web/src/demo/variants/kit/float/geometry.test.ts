@@ -19,11 +19,14 @@ import {
   overviewRects,
   type Rect,
   resizeRect,
+  SNAP_CORNER,
+  SNAP_EDGE,
   SNAP_GAP,
   snapRect,
   snapZoneAt,
   TITLE_HEIGHT,
   TITLE_KEEP,
+  tileColumns,
   tileRects,
   toFraction,
   unsnapRect,
@@ -126,6 +129,24 @@ describe('snapping', () => {
     expect(snapZoneAt({ x: 30, y: 400 }, DESK)).toBeUndefined();
   });
 
+  it('takes a pointer a little further from the edge than before', () => {
+    expect(SNAP_EDGE).toBe(24);
+    expect(SNAP_CORNER).toBe(64);
+    expect(snapZoneAt({ x: SNAP_EDGE, y: 400 }, DESK)).toBe('left');
+    expect(snapZoneAt({ x: SNAP_EDGE + 1, y: 400 }, DESK)).toBeUndefined();
+    expect(snapZoneAt({ x: 800, y: SNAP_EDGE }, DESK)).toBe('max');
+    expect(snapZoneAt({ x: DESK.width - SNAP_EDGE, y: 400 }, DESK)).toBe(
+      'right'
+    );
+    expect(snapZoneAt({ x: SNAP_CORNER, y: SNAP_CORNER }, DESK)).toBe('tl');
+    expect(
+      snapZoneAt({ x: SNAP_CORNER + 1, y: SNAP_CORNER + 1 }, DESK)
+    ).toBeUndefined();
+    expect(snapZoneAt({ x: DESK.width - 50, y: DESK.height - 50 }, DESK)).toBe(
+      'br'
+    );
+  });
+
   it('gives halves and quarters with the inset and the gap', () => {
     const room = maximizedRect(DESK);
     expect(snapRect('max', DESK)).toEqual(room);
@@ -172,6 +193,15 @@ describe('overview and tiling', () => {
     expect(tileRects(3, DESK)[2]).toEqual(snapRect('br', DESK));
     expect(tileRects(4, DESK)).toHaveLength(4);
     expect(tileRects(6, DESK)).toHaveLength(6);
+  });
+
+  it('never tiles a grid into columns narrower than a window may be', () => {
+    expect(tileColumns(9, { width: 1684, height: 1080 })).toBe(3);
+    expect(tileColumns(9, DESK)).toBe(3);
+    expect(tileColumns(9, { width: 1000, height: 900 })).toBe(2);
+    expect(tileColumns(9, { width: 300, height: 900 })).toBe(1);
+    for (const cell of tileRects(9, { width: 1000, height: 3000 }))
+      expect(cell.width).toBeGreaterThanOrEqual(MIN_WIDTH);
   });
 });
 

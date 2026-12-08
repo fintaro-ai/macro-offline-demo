@@ -54,10 +54,10 @@ export const CASCADE_STEP = 28;
 export const OPEN_MAXIMIZED_BELOW = 1280;
 
 /** A pointer this close to the top, left or right edge snaps. */
-export const SNAP_EDGE = 16;
+export const SNAP_EDGE = 24;
 
 /** A pointer inside this square at a corner snaps to its quarter. */
-export const SNAP_CORNER = 48;
+export const SNAP_CORNER = 64;
 
 /** The overview grid's most columns. */
 export const OVERVIEW_MAX_COLUMNS = 4;
@@ -247,6 +247,16 @@ export function overviewRects(count: number, desk: Size): Rect[] {
 }
 
 /**
+ * The columns of the grid that tiles more than four windows: as square as
+ * the count allows, never so many that a cell is narrower than a window may be.
+ */
+export function tileColumns(count: number, desk: Size): number {
+  const room = maximizedRect(desk);
+  const fitting = Math.floor((room.width + SNAP_GAP) / (MIN_WIDTH + SNAP_GAP));
+  return Math.max(1, Math.min(Math.ceil(Math.sqrt(count)), fitting));
+}
+
+/**
  * Boxes that tile `count` windows over the desk: one maximized, two as
  * halves, three as a left half and two right quarters, four as quarters,
  * more as a grid.
@@ -264,8 +274,12 @@ export function tileRects(count: number, desk: Size): Rect[] {
       snapRect('bl', desk),
       snapRect('br', desk),
     ];
-  const columns = Math.ceil(Math.sqrt(count));
-  return gridCells(count, columns, maximizedRect(desk), SNAP_GAP);
+  return gridCells(
+    count,
+    tileColumns(count, desk),
+    maximizedRect(desk),
+    SNAP_GAP
+  );
 }
 
 /** Whether two boxes are the same, to the pixel. */

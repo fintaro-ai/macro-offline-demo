@@ -172,6 +172,13 @@ html[data-kit-float] body {
     color-mix(in oklab, var(--kit-float-accent) 45%, transparent);
 }
 
+/* The line a dragged or resized edge was pulled onto. */
+[data-kit-float] .kit-float-guide {
+  position: absolute;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--kit-float-accent) 70%, transparent);
+}
+
 /* Overview: the wallpaper dims under the windows, and a layer above them
    takes the picks, with each window's caption under its box. */
 [data-kit-float] .kit-float-overview-dim {

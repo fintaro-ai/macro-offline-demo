@@ -110,6 +110,7 @@ import {
   fitPolicy,
   frontPane,
   isParked,
+  magnetBoxes,
   maximize,
   minimize,
   overviewBoxes,
@@ -125,6 +126,7 @@ import {
   setRect,
   show,
   snap,
+  snappedPeers,
   toggleMaximize,
   undo,
   unfit,
@@ -134,7 +136,6 @@ import {
   awayOffset,
   type DragPolicy,
   dragPolicy,
-  dragZoneAt,
   moveRect,
   type Point,
   type Rect,
@@ -164,6 +165,7 @@ import {
   slideTransform,
 } from './motion';
 import { type Gesture, type TrackOptions, trackPointer } from './pointer';
+import { dragZoneFor, type Guides, magnetMove, magnetResize } from './snap';
 import './float.css';
 
 /**
@@ -225,6 +227,9 @@ function applyRect(element: HTMLElement, rect: Rect) {
   element.style.width = `${rect.width}px`;
   element.style.height = `${rect.height}px`;
 }
+
+/** Ctrl or Cmd held: a drag moves and resizes freely, without the magnets. */
+const bypassMagnet = (event: PointerEvent) => event.ctrlKey || event.metaKey;
 
 /** The kit whose frame this is (`?demo-variant-frame=<kit>`). */
 function frameKit(): string {
@@ -293,6 +298,8 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
   );
   const [float, setRawFloat] = createSignal<FloatState>(EMPTY_FLOAT);
   const [ghost, setGhost] = createSignal<Rect>();
+  /** The lines a dragged or resized edge is pulled onto (`snap.ts`). */
+  const [guides, setGuides] = createSignal<Guides>({});
   const [dragging, setDragging] = createSignal(false);
   let history: FloatHistory = EMPTY_HISTORY;
 
@@ -781,6 +788,9 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
     if (!start) return;
     let candidate = start;
     let zone: SnapZone | undefined;
+    // What the drag lines up with: the other windows as they are now.
+    const peers = magnetBoxes(before, pane);
+    const snapped = snappedPeers(before, pane);
     // The window comes out of a maximize or snap with this point of its
     // title under the pointer; `move` then adds the whole delta from here.
     const grab = deskPoint(event);
@@ -810,13 +820,23 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
       move: (delta, moved) => {
         if (!start) return;
         candidate = moveRect(start, delta, area);
+        zone = dragZoneFor(policy, deskPoint(moved), area, snapped);
+        // A zone owns the drop; otherwise a free drag's edges are pulled
+        // onto the desk's and the other windows' lines (Ctrl or Cmd: free).
+        if (!zone && policy === 'free' && !bypassMagnet(moved)) {
+          const pulled = magnetMove(candidate, peers, area);
+          candidate = pulled.rect;
+          setGuides(pulled.guides);
+        } else {
+          setGuides({});
+        }
         element.style.transform = `translate(${candidate.left - start.left}px, ${candidate.top - start.top}px)`;
-        zone = dragZoneAt(policy, deskPoint(moved), area);
         setGhost(zone ? snapRect(zone, area) : undefined);
       },
       end: () => {
         setDragging(false);
         setGhost(undefined);
+        setGuides({});
         element.style.transform = '';
         if (zone) {
           const dropped = zone;
@@ -844,6 +864,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
       cancel: () => {
         setDragging(false);
         setGhost(undefined);
+        setGuides({});
         element.style.transform = '';
         // Only the arrangement goes back: a pane opened or closed during
         // the drag stays as Macro left it.
@@ -864,6 +885,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
     event.preventDefault();
     event.stopPropagation();
     const area = untrack(desk);
+    const peers = magnetBoxes(before, pane);
     let rect = start;
     follow(
       pane,
@@ -879,10 +901,20 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
             keepAspect: moved.shiftKey,
             fromCenter: moved.altKey,
           });
+          // Shift keeps the proportions and Alt grows around the centre:
+          // neither leaves an edge to pull onto a line.
+          if (moved.shiftKey || moved.altKey || bypassMagnet(moved)) {
+            setGuides({});
+          } else {
+            const pulled = magnetResize(rect, edge, peers, area);
+            rect = pulled.rect;
+            setGuides(pulled.guides);
+          }
           applyRect(element, rect);
         },
         end: () => {
           setDragging(false);
+          setGuides({});
           moveStill(pane, (state, size) => setRect(state, pane, rect, size), {
             undoable: true,
             before,
@@ -890,6 +922,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
         },
         cancel: () => {
           setDragging(false);
+          setGuides({});
           applyRect(element, start);
         },
       },
@@ -1384,6 +1417,34 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
               }
             />
           )}
+        </Show>
+        <Show when={guides().x !== undefined}>
+          <div
+            class="kit-float-guide"
+            data-kit-float-guide="x"
+            aria-hidden="true"
+            style={{
+              left: `${guides().x}px`,
+              top: '0px',
+              width: '1px',
+              height: `${desk().height}px`,
+              'z-index': '9001',
+            }}
+          />
+        </Show>
+        <Show when={guides().y !== undefined}>
+          <div
+            class="kit-float-guide"
+            data-kit-float-guide="y"
+            aria-hidden="true"
+            style={{
+              left: '0px',
+              top: `${guides().y}px`,
+              width: `${desk().width}px`,
+              height: '1px',
+              'z-index': '9001',
+            }}
+          />
         </Show>
         <Show when={boxes()}>
           {(overview) => (
