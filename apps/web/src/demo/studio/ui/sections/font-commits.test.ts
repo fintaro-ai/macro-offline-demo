@@ -7,6 +7,7 @@ import type {
   CatalogLoadError,
   DownloadedFace,
 } from '../../fonts/browser-backend';
+import type { FontRole } from '../context';
 import type { FontBrowserItem } from './font-browser';
 import { createFontCommits, type FontCommitDeps } from './font-commits';
 
@@ -49,6 +50,7 @@ function setup() {
   let kitId = 'kit-a';
   const downloads: Array<(result: Download) => void> = [];
   const stored: UploadedFont[] = [];
+  const previews: Array<[FontRole, string | undefined]> = [];
   const deps: FontCommitDeps = {
     activeKitId: () => kitId,
     fonts: () => stored,
@@ -70,7 +72,9 @@ function setup() {
     edit: (change) => {
       kit = change(kit);
     },
-    previewFont: () => undefined,
+    previewFont: (role, ref) => {
+      previews.push([role, ref?.family]);
+    },
     onAdded: () => undefined,
     onFailed: () => undefined,
     download: () =>
@@ -95,6 +99,7 @@ function setup() {
     },
     downloads,
     stored,
+    previews,
     face,
   };
 }
@@ -136,5 +141,54 @@ describe('createFontCommits', () => {
     expect(run.stored).toHaveLength(1);
     expect(run.kit().typography.heading.family).toBe('Abel');
     expect(run.kit().typography.heading.fileIds).toEqual(['font-0']);
+  });
+
+  it('lands a catalog pick for one role and a bundled pick for another', async () => {
+    const run = setup();
+    run.commits.commit('heading', catalogItem());
+    run.commits.commit('body', bundledItem('bundled:lora'));
+    expect(run.kit().typography.body.family).toBe('Lora');
+    expect(run.commits.adding('heading')).toBe('Abel');
+
+    run.downloads[0]?.(run.face());
+    await settle();
+    await settle();
+    expect(run.kit().typography.heading.family).toBe('Abel');
+    expect(run.kit().typography.body.family).toBe('Lora');
+    expect(run.commits.adding()).toBeUndefined();
+  });
+
+  it('downloads the same catalog family for two roles at once', async () => {
+    const run = setup();
+    run.commits.commit('heading', catalogItem());
+    run.commits.commit('body', catalogItem());
+    expect(run.downloads).toHaveLength(2);
+    for (const resolve of run.downloads) resolve(run.face());
+    await settle();
+    await settle();
+    expect(run.kit().typography.heading.family).toBe('Abel');
+    expect(run.kit().typography.body.family).toBe('Abel');
+  });
+
+  it('takes back a downloading pick and its preview on cancel', async () => {
+    const run = setup();
+    run.commits.commit('heading', catalogItem());
+    run.commits.cancel();
+    expect(run.previews).toEqual([['heading', undefined]]);
+    expect(run.commits.adding()).toBeUndefined();
+
+    run.downloads[0]?.(run.face());
+    await settle();
+    expect(run.kit().typography.heading.family).not.toBe('Abel');
+    expect(run.stored).toHaveLength(0);
+  });
+
+  it('leaves the preview alone when a newer pick replaces a download', () => {
+    const run = setup();
+    run.commits.commit('heading', catalogItem());
+    run.commits.commit('heading', bundledItem('bundled:lora'));
+    expect(run.previews).toEqual([]);
+    run.commits.cancel();
+    expect(run.previews).toEqual([]);
   });
 });

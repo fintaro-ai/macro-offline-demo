@@ -1,7 +1,7 @@
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Telemetry } from '@macro-inc/observability';
 import { err, ok, type Result } from 'neverthrow';
-import { createSignal } from 'solid-js';
+import { createStore } from 'solid-js/store';
 import type { BrandStudio } from '../../engine/store';
 import type { BrandKit, FontRef, UploadedFont } from '../../engine/types';
 import { bundledFontRef, FONT_FALLBACKS } from '../../fonts';
@@ -71,20 +71,35 @@ async function storeCatalogFamily(
   return ok(ref(added));
 }
 
+const ROLES: readonly FontRole[] = ['heading', 'body', 'mono'];
+
 /**
  * Puts a picked family into the kit. A bundled family or upload goes in at
- * once; a catalog family is downloaded and stored first. Only the latest
- * pick lands: a newer pick, `cancel` (another kit, leaving the section) or
- * the kit changing while a download runs drops the older one.
+ * once; a catalog family is downloaded and stored first. Each role keeps its
+ * own pick: a newer pick for the same role, or the kit changing while a
+ * download runs, drops the older one, and picks for other roles go on.
+ * `cancel` (another kit, leaving the section) drops every role's download and
+ * takes back the preview a catalog pick left on the page.
  */
 export function createFontCommits(deps: FontCommitDeps) {
-  const [adding, setAdding] = createSignal<string>();
-  let pending: AbortController | undefined;
+  const [adding, setAdding] = createStore<Partial<Record<FontRole, string>>>(
+    {}
+  );
+  const pending: Partial<Record<FontRole, AbortController>> = {};
+
+  const cancelRole = (forRole: FontRole) => {
+    pending[forRole]?.abort();
+    delete pending[forRole];
+    setAdding(forRole, undefined);
+  };
 
   const cancel = () => {
-    pending?.abort();
-    pending = undefined;
-    setAdding(undefined);
+    for (const forRole of ROLES) {
+      const downloading = pending[forRole] !== undefined;
+      cancelRole(forRole);
+      // A catalog pick keeps its family previewed while it downloads.
+      if (downloading) deps.previewFont(forRole, undefined);
+    }
   };
 
   const addCatalogFamily = async (
@@ -92,12 +107,12 @@ export function createFontCommits(deps: FontCommitDeps) {
     item: FontBrowserItem,
     family: CatalogFamily
   ) => {
-    cancel();
+    cancelRole(forRole);
     const run = new AbortController();
-    pending = run;
+    pending[forRole] = run;
     const kitId = deps.activeKitId();
     const stale = () => run.signal.aborted || deps.activeKitId() !== kitId;
-    setAdding(family.family);
+    setAdding(forRole, family.family);
     const stored = await Telemetry.span(
       'studio.font_catalog.add',
       async (span) => {
@@ -112,8 +127,8 @@ export function createFontCommits(deps: FontCommitDeps) {
       }
     );
     if (stale()) return;
-    pending = undefined;
-    setAdding(undefined);
+    delete pending[forRole];
+    setAdding(forRole, undefined);
     if (stored.isErr()) {
       deps.previewFont(forRole, undefined);
       deps.onFailed(family.family);
@@ -126,15 +141,15 @@ export function createFontCommits(deps: FontCommitDeps) {
   const commit = (forRole: FontRole, item: FontBrowserItem) => {
     const entry = item.entry;
     if (entry?.source === 'catalog') {
-      // A second click on the family being downloaded would store it twice.
-      if (adding() === entry.catalog.family) return;
+      // A second click on the family this role downloads would store it twice.
+      if (adding[forRole] === entry.catalog.family) return;
       fireAndForget(
         addCatalogFamily(forRole, item, entry.catalog),
         'branding-font-catalog-add'
       );
       return;
     }
-    cancel();
+    cancelRole(forRole);
     const ref =
       entry?.source === 'bundled'
         ? bundledFontRef(entry.font)
@@ -142,5 +157,11 @@ export function createFontCommits(deps: FontCommitDeps) {
     deps.edit((kit) => withFont(kit, forRole, ref));
   };
 
-  return { commit, cancel, adding };
+  /** The family being downloaded for a role, or for any role. */
+  const addingFamily = (forRole?: FontRole): string | undefined =>
+    forRole
+      ? adding[forRole]
+      : ROLES.map((role) => adding[role]).find((family) => family);
+
+  return { commit, cancel, adding: addingFamily };
 }

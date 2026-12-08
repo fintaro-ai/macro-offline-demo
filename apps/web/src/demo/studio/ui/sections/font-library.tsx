@@ -232,7 +232,11 @@ export function FontLibrary(props: { loader?: FontLoader }) {
     fonts: () => ui.studio.fonts(),
     addFont: (file, options) => ui.studio.addFont(file, options),
     edit: (change) => ui.edit(change),
-    previewFont: (forRole, ref) => ui.previewFont(forRole, ref),
+    // Taking back one role's catalog preview leaves another role's alone.
+    previewFont: (forRole, ref) => {
+      if (!ref && ui.fontPreview()?.role !== forRole) return;
+      ui.previewFont(forRole, ref);
+    },
     onAdded: (family, forRole) =>
       toast.success(
         t('brandingStudio.fontCatalogAdded', {
@@ -259,11 +263,15 @@ export function FontLibrary(props: { loader?: FontLoader }) {
   onCleanup(() => keepCatalogFamilies(() => []));
   // A download for one kit never lands in another, nor after leaving.
   createEffect(
-    on(() => ui.studio.activeKit().id, commits.cancel, { defer: true })
+    on(
+      () => ui.studio.activeKit().id,
+      () => commits.cancel(),
+      { defer: true }
+    )
   );
-  onCleanup(commits.cancel);
+  onCleanup(() => commits.cancel());
   const status = () => {
-    const family = commits.adding();
+    const family = commits.adding(role()) ?? commits.adding();
     if (family) return t('brandingStudio.fontCatalogAdding', { family });
     const preview = ui.fontPreview();
     return preview
