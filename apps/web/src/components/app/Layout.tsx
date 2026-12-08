@@ -126,19 +126,23 @@ const PropertyEditorModal = lazyNamed(
   () => import('@app/features/property/editor/PropertyEditorModal'),
   'PropertyEditorModal'
 );
-// The workspace shell (`WORKSPACE_SHELL`): its look, sidebar and team bar load only
-// while it is on, so macro main carries none of it.
+// The workspace shell (`WORKSPACE_SHELL`): its look and frame (sidebar, team
+// bar, island, phone tab bar) load only while it is on, so macro main carries none of it.
 const WorkspaceShellLook = lazyNamed(
-  () => import('@app/features/workspace-shell/views/workspace-chrome'),
+  () => import('@app/features/workspace-shell/views/frame'),
   'WorkspaceShellLook'
 );
 const WorkspaceSidebar = lazyNamed(
-  () => import('@app/features/workspace-shell/views/workspace-chrome'),
+  () => import('@app/features/workspace-shell/views/frame'),
   'WorkspaceSidebar'
 );
-const WorkspaceTeamBar = lazyNamed(
-  () => import('@app/features/workspace-shell/views/workspace-chrome'),
-  'WorkspaceTeamBar'
+const WorkspaceMain = lazyNamed(
+  () => import('@app/features/workspace-shell/views/frame'),
+  'WorkspaceMain'
+);
+const WorkspaceMobileTabs = lazyNamed(
+  () => import('@app/features/workspace-shell/views/frame'),
+  'WorkspaceMobileTabs'
 );
 const MobileSettings = lazyNamed(
   () => import('@app/features/settings/MobileSettings'),
@@ -436,14 +440,12 @@ export function AppChrome(props: ParentProps) {
                   fallback={<Suspense>{props.children}</Suspense>}
                 >
                   <div data-workspace-content class="flex size-full flex-col">
-                    <Show when={sidebarVisible()}>
-                      <Suspense>
-                        <WorkspaceTeamBar />
-                      </Suspense>
-                    </Show>
-                    <div class="min-h-0 flex-1">
-                      <Suspense>{props.children}</Suspense>
-                    </div>
+                    {/* The frame's own loading never detaches the route. */}
+                    <Suspense>
+                      <WorkspaceMain touch={isTouchDevice()}>
+                        <Suspense>{props.children}</Suspense>
+                      </WorkspaceMain>
+                    </Suspense>
                   </div>
                 </Show>
               </PageContent>
@@ -479,7 +481,14 @@ export function AppChrome(props: ParentProps) {
           region="dock"
           active={() => !virtualKeyboardVisible() || SearchState.isOpen()}
         >
-          <MobileDockRow vertical={dockEdge() !== 'bottom'} />
+          <Show
+            when={WORKSPACE_SHELL}
+            fallback={<MobileDockRow vertical={dockEdge() !== 'bottom'} />}
+          >
+            <Suspense>
+              <WorkspaceMobileTabs />
+            </Suspense>
+          </Show>
         </FloatRegion>
       </Show>
       <Suspense>

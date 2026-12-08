@@ -49,6 +49,10 @@ const PasswordsRouteView = lazyNamed(
   () => import('@app/features/passwords/route-views'),
   'PasswordsRouteView'
 );
+const WorkspaceRouteView = lazyNamed(
+  () => import('@app/features/workspace-shell/route-views'),
+  'WorkspaceRouteView'
+);
 const AgentDashboardRouteView = lazyNamed(
   () => import('@app/features/agent-dashboards/route-views'),
   'AgentDashboardRouteView'
@@ -342,6 +346,12 @@ registerComponent(
   'passwords',
   () => <PasswordsRouteView />,
   () => composableLayout()
+);
+// A page of the workspace shell (`workspace/:page`); it draws its own chrome.
+registerComponent(
+  'workspace',
+  () => <WorkspaceRouteView />,
+  () => composableLayout(true)
 );
 registerComponent(
   'contracts',

@@ -20,7 +20,7 @@ import { WORKSPACE_SHELL } from '@core/constant/featureFlags';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { lazyNamed } from '@core/util/lazyNamed';
 import { ListEntityMetadataQueryProvider } from '@entity';
-import { Match, onMount, Show, Suspense, Switch } from 'solid-js';
+import { createSignal, onMount, Show, Suspense } from 'solid-js';
 import { HomeChatStart } from './components/HomeChatStart';
 import { HomeList } from './components/HomeList';
 import { HomeListLayout } from './components/HomeListLayout';
@@ -33,10 +33,10 @@ import { HomeViewProvider, useHomeView } from './home-view-context';
 import { homeTour } from './tour';
 import type { HomeViewStateOptions } from './types';
 
-// The workspace shell's start page (`WORKSPACE_SHELL`); loads only while it is on.
-const WorkspaceHomeStart = lazyNamed(
-  () => import('@app/features/workspace-shell/views/workspace-home'),
-  'WorkspaceHomeStart'
+// The workspace shell (`WORKSPACE_SHELL`) lands on the person's start page; loads only while it is on.
+const WorkspaceStartRedirect = lazyNamed(
+  () => import('@app/features/workspace-shell/views/frame'),
+  'WorkspaceStartRedirect'
 );
 const HomeProjectPreview = lazyNamed(
   () => import('./components/HomeProjectPreview'),
@@ -127,13 +127,11 @@ function HomeViewRoot() {
     )
   );
 
-  // In the workspace shell, desktop Home with nothing open is the shell's start page,
-  // full width; opening anything brings back Home's list and detail pane.
+  // In the workspace shell, opening the app with nothing open in Home lands on
+  // the person's start page (once per page load); later visits show Home.
+  const [workspaceLanded, setWorkspaceLanded] = createSignal(!WORKSPACE_SHELL);
   const workspaceStart = () =>
-    WORKSPACE_SHELL &&
-    !isTouchDevice() &&
-    previewTarget() === undefined &&
-    !calendarOpen();
+    !workspaceLanded() && previewTarget() === undefined && !calendarOpen();
 
   return (
     <ListEntityMetadataQueryProvider>
@@ -141,12 +139,12 @@ function HomeViewRoot() {
         <SplitPanel.Root>
           <SplitPanel.Body>
             <Show when={workspaceStart()}>
-              <Suspense fallback={<HomeFallback />}>
-                <WorkspaceHomeStart />
+              <Suspense>
+                <WorkspaceStartRedirect
+                  onDone={() => setWorkspaceLanded(true)}
+                />
               </Suspense>
             </Show>
-            {/* Home's list stays mounted under the shell's start page, so opening
-                and closing an item keeps its scroll and selection. */}
             <div class={workspaceStart() ? 'hidden' : 'contents'}>
               <HomeViewLayout
                 inlinePreview={inlinePreviewLayout()}
@@ -169,22 +167,17 @@ function HomeViewRoot() {
                 >
                   <SplitRouter.Outlet
                     fallback={() => (
-                      <Switch fallback={<HomeChatStart />}>
-                        {/* The shell's start page stands in for Home's idle pane. */}
-                        <Match when={WORKSPACE_SHELL && !isTouchDevice()}>
-                          {null}
-                        </Match>
-                        <Match
-                          when={
-                            isTouchDevice() ||
-                            (DEMO_MODE && !demoShows('home-composer'))
-                          }
-                        >
-                          <div class="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-ink-muted">
-                            {t('home.selectNotification')}
-                          </div>
-                        </Match>
-                      </Switch>
+                      <Show
+                        when={
+                          isTouchDevice() ||
+                          (DEMO_MODE && !demoShows('home-composer'))
+                        }
+                        fallback={<HomeChatStart />}
+                      >
+                        <div class="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-ink-muted">
+                          {t('home.selectNotification')}
+                        </div>
+                      </Show>
                     )}
                   />
                 </DebugSuspense>

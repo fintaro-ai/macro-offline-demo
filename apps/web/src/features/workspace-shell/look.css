@@ -70,9 +70,47 @@ html[data-workspace-shell] body {
   background-attachment: fixed;
 }
 [data-workspace-root] :is(h1, h2, h3) { letter-spacing: -.03em; }
+
+/* The app around the frame: its page ground gives way to the colour ground, and
+   it speaks Inter like the frame. */
+html[data-workspace-shell] {
+  --color-page: transparent !important;
+  --font-sans: var(--ws-font-sans) !important;
+}
+/* A workspace page has no pane card: it lies on the colour ground like the
+   original's pages, with the frame's glass around it. */
+[data-workspace-content] [data-split-id]:has([data-workspace-page]) > [data-layer] > [data-surface],
+[data-workspace-content] [data-split-id]:has([data-workspace-page]) > [data-surface] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+[data-workspace-content] [data-split-id]:has([data-workspace-page]) > [data-layer] > [data-surface]::after,
+[data-workspace-content] [data-split-id]:has([data-workspace-page]) > [data-layer] > [data-surface]::before { display: none; }
+/* On touch devices the app's frame paints the panel colour; workspace pages show the ground */
+html[data-workspace-shell] .touch\:bg-panel:has([data-workspace-page]) { background: transparent !important; }
+/* In focus, a workspace page starts right under the team bar, as in the original
+   (the split layout's top inset would push it 8px lower) */
+[data-workspace-content] [data-ws-mode="fokus"] [data-split-id]:has([data-workspace-page]) {
+  margin-top: -8px;
+  height: calc(100% + 8px);
+}
+/* Miniatures skip the glass blur: invisible at that size, and costly in a tilted 3D plane */
+[data-ws-preview] * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* A miniature's page lies on the same ground as the app (mini desktops, the switcher's cards) */
+.ws-preview-ground {
+  background:
+    radial-gradient(900px 900px at 92% -12%, var(--ws-blob-a), transparent 62%),
+    radial-gradient(1000px 1000px at -8% 108%, var(--ws-blob-b), transparent 62%),
+    radial-gradient(700px 700px at 48% 62%, var(--ws-blob-c), transparent 64%),
+    var(--ws-bg);
+  color: var(--ws-ink);
+}
 [data-workspace-root] :is(code, kbd), [data-workspace-root] .ws-font-mono { font-family: var(--font-mono); letter-spacing: 0; }
 
 /* components */
+/* In the components layer, as in the original: utilities on the same element win */
+@layer components {
 /* Glas: halbdurchsichtig, unscharfer Hintergrund, Lichtkante oben links */
 .ws-glass, .ws-card {
   position: relative;
@@ -152,6 +190,7 @@ html[data-workspace-shell] body {
 .ws-kugel[data-zustand="arbeitet"] .ws-kugel-tropfen { animation-duration: 2.4s; }
 .ws-kugel[data-zustand="arbeitet"] .ws-kugel-glas { animation-duration: 1.6s; }
 .ws-kugel[data-zustand="hoert"] .ws-kugel-kern { inset: 9%; }
+}
 
 
 @media (prefers-reduced-motion: reduce) {
@@ -164,7 +203,7 @@ html[data-workspace-shell] body {
 .ws-team-streifen[data-mehr="1"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
 /* Befehlsleiste im Dashboard: beim Scrollen über Inhalt – fast deckendes Glas. Die Unschärfe greift hier
    nicht (der Screen trägt einen view-transition-name und ist damit eigene „Backdrop-Wurzel“), Text schien scharf durch. */
-.ws-sticky-unter-team.card { background: color-mix(in srgb, var(--ws-card-solid) 95%, transparent); }
+.ws-sticky-unter-team.ws-card { background: color-mix(in srgb, var(--ws-card-solid) 95%, transparent); }
 
 /* Screen-Wechsler (components/arbeitsplatz/ScreenWechsler.tsx) – gebogenes Karussell as a curved carousel,
    in the glass look: der Arbeitsplatz bleibt verschwommen dahinter, die Karten sind
@@ -215,7 +254,7 @@ html[data-workspace-shell][data-theme-light="false"] .ws-wechsler-flaeche::after
 /* Handy-Navigation (components/MobilNav.tsx): Tab-Leiste unten, in Daumenreichweite, über dem Home-Balken */
 .ws-mobil-leiste { margin-bottom: env(safe-area-inset-bottom); border-radius: 26px; }
 /* Dichter als normales Glas: Text, der darunter durchscrollt, soll die Beschriftungen nicht stören */
-.ws-mobil-leiste.glass { background: color-mix(in srgb, var(--ws-card-solid) 95%, transparent); }
+.ws-mobil-leiste.ws-glass { background: color-mix(in srgb, var(--ws-card-solid) 95%, transparent); }
 .ws-mobil-tab { display: flex; flex: 1 1 0; min-width: 0; min-height: 52px; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   border-radius: 20px; padding: 6px 2px; color: var(--ws-muted); font-size: 10.5px; font-weight: 500; line-height: 1.1; transition: background .15s, color .15s; }
 .ws-mobil-tab > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -229,7 +268,7 @@ html[data-workspace-shell][data-theme-light="false"] .ws-wechsler-flaeche::after
 }
 /* Fingerbedienung: Tippziele mindestens ~32–40 px hoch (Chips, Kästchen, kleine Symbolknöpfe) */
 @media (pointer: coarse) {
-  button.pill, a.pill { min-height: 34px; padding-top: .35rem; padding-bottom: .35rem; }
+  button.ws-pill, a.ws-pill { min-height: 34px; padding-top: .35rem; padding-bottom: .35rem; }
   input[type="checkbox"], input[type="radio"] { min-width: 22px; min-height: 22px; }
   input[type="range"] { min-height: 32px; }
   select { min-height: 36px; }
