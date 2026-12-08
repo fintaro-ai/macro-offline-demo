@@ -35,6 +35,15 @@ html[data-kit-float] body {
   height: 100%;
 }
 
+/* The overlays' layer (the stand-in, the ghost, the overview): the desk's
+   box, without a stacking context of its own, so its children stack with
+   the windows by z-index; it takes no pointer, the overview does. */
+[data-kit-float] .kit-float-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 [data-kit-float] .kit-float-window {
   position: absolute;
   display: flex;
@@ -50,7 +59,7 @@ html[data-kit-float] body {
   transition: box-shadow 150ms ease-out;
 }
 
-[data-kit-float] .kit-float-window[data-active] {
+[data-kit-float] .kit-float-window[data-float-active] {
   box-shadow:
     0 0 0 1px color-mix(in oklab, var(--color-ink) 14%, transparent),
     0 22px 54px -16px rgb(0 0 0 / 0.42);
@@ -177,6 +186,7 @@ html[data-kit-float] body {
   position: absolute;
   inset: 0;
   z-index: 9500;
+  pointer-events: auto;
 }
 
 [data-kit-float] .kit-float-pick {
@@ -216,7 +226,7 @@ html[data-kit-float] body {
   user-select: none;
 }
 
-[data-kit-float] .kit-float-window[data-active] .kit-float-title {
+[data-kit-float] .kit-float-window[data-float-active] .kit-float-title {
   color: var(--color-ink);
   background: color-mix(in oklab, var(--kit-float-accent) 6%, transparent);
 }

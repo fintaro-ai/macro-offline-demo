@@ -34,6 +34,18 @@
  *   `/wt-native/<view>`, `native-window.ts`), and a saved arrangement comes
  *   back with `restore-layout` once the panes the frame started with are
  *   there (`restoreArrangement`), without motion or an undo step.
+ * - A window opens by an append at the very end of the desk: the stand-in,
+ *   the ghost and the overview live in a layer that is the desk's first
+ *   child, and each window is followed by a hidden tail. The app's
+ *   stylesheet has positional rules (`:last-child`, and sibling rules
+ *   Chrome treats as backward-positional) that make it restyle every
+ *   window of the desk on an insertion before another child, or a whole
+ *   window's view when its `:last-child` flips: thousands of elements, tens
+ *   of ms per open.
+ * - A window's own state attributes are `data-float-*`, not `data-active`
+ *   or `data-state`: the app's stylesheet has group rules on those
+ *   (`:where(.group)[data-active] *`) that make Chrome restyle every
+ *   descendant of an element whose attribute changes, whatever its class.
  * - The frame is see-through with the page's colour scheme
  *   (`frame-surface.ts`), and the page drives the windows over
  *   `VARIANT_WINDOW` / `VARIANT_WINDOWS` (`float-bridge.ts`).
@@ -1182,9 +1194,98 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
       data-desktop={float().desktop ? '' : undefined}
       data-policy={policy()}
     >
-      <Show when={float().overview}>
-        <div class="kit-float-overview-dim" aria-hidden="true" />
-      </Show>
+      {/* The overlays live in a layer that is always the desk's first
+          child, and each window is followed by a tiny tail: a window opens
+          by an append at the very end, and nothing comes or goes in front of
+          the windows, so app rules on sibling positions never restyle a
+          whole window's view (see the module doc). */}
+      <div class="kit-float-layer" data-kit-float-layer="">
+        <Show when={float().overview}>
+          <div class="kit-float-overview-dim" aria-hidden="true" />
+        </Show>
+        <Show when={opening()} keyed>
+          {(standing) => (
+            <div
+              class="kit-float-window kit-float-opening"
+              data-kit-float-opening=""
+              data-float-active=""
+              aria-hidden="true"
+              inert
+              style={rectStyle(standing.rect, float().order.length)}
+              ref={(element) => {
+                openingElement = element;
+                const { from, rect } = standing;
+                if (from) flyFrom(element, from, rect);
+                else popIn(element);
+              }}
+            >
+              <Chrome
+                title={standing.title}
+                state="normal"
+                active
+                canClose={false}
+                canMaximize={false}
+                onMinimize={() => {}}
+                onToggleMaximize={() => {}}
+                onClose={() => {}}
+              />
+              <div class="kit-float-body" />
+            </div>
+          )}
+        </Show>
+        <Show when={ghost()}>
+          {(rect) => (
+            <div
+              class="kit-float-ghost"
+              data-kit-float-ghost=""
+              aria-hidden="true"
+              style={rectStyle(rect(), 9000)}
+              ref={(element) =>
+                fade(element, 0, 1, { duration: DURATION.ghost })
+              }
+            />
+          )}
+        </Show>
+        <Show when={boxes()}>
+          {(overview) => (
+            <div
+              class="kit-float-overview"
+              role="group"
+              aria-label={t('demoVariants.kitWindowOverview')}
+              onClick={(event) => {
+                if (event.target === event.currentTarget)
+                  actions.overview(false);
+              }}
+            >
+              <For each={float().order}>
+                {(pane) => {
+                  const box = () => overview()[pane];
+                  return (
+                    <Show when={box()}>
+                      {(at) => (
+                        <button
+                          type="button"
+                          class="kit-float-pick"
+                          data-kit-float-pick={pane}
+                          style={{
+                            left: `${at().left}px`,
+                            top: `${at().top}px`,
+                            width: `${at().width}px`,
+                            height: `${at().height}px`,
+                          }}
+                          onClick={() => actions.focus(pane)}
+                        >
+                          <span class="kit-float-caption">{titleOf(pane)}</span>
+                        </button>
+                      )}
+                    </Show>
+                  );
+                }}
+              </For>
+            </div>
+          )}
+        </Show>
+      </div>
       <For each={props.panes()}>
         {(pane, index) => {
           const id = String(pane);
@@ -1199,15 +1300,15 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
             if (!box) return base;
             return { ...base, transform: flipTransform(box, current.rect) };
           };
-          return (
+          return [
             <div
               class="kit-float-window"
               style={style()}
               data-split-pane={pane}
               data-float-window=""
-              data-state={win()?.state ?? 'normal'}
+              data-float-state={win()?.state ?? 'normal'}
               data-snap={win()?.snap ?? 'none'}
-              data-active={active() ? '' : undefined}
+              data-float-active={active() ? '' : undefined}
               data-parked={parked() ? '' : undefined}
               inert={parked() || float().overview}
               aria-hidden={parked() ? 'true' : undefined}
@@ -1256,89 +1357,13 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
                   onPointerDown={(edge, event) => startResize(id, edge, event)}
                 />
               </Show>
-            </div>
-          );
+            </div>,
+            // A tiny last sibling of its own: the next window is appended
+            // after it, so no window's `:last-child` ever flips.
+            <span class="kit-float-tail" hidden />,
+          ];
         }}
       </For>
-      <Show when={opening()} keyed>
-        {(standing) => (
-          <div
-            class="kit-float-window kit-float-opening"
-            data-kit-float-opening=""
-            data-active=""
-            aria-hidden="true"
-            inert
-            style={rectStyle(standing.rect, float().order.length)}
-            ref={(element) => {
-              openingElement = element;
-              const { from, rect } = standing;
-              if (from) flyFrom(element, from, rect);
-              else popIn(element);
-            }}
-          >
-            <Chrome
-              title={standing.title}
-              state="normal"
-              active
-              canClose={false}
-              canMaximize={false}
-              onMinimize={() => {}}
-              onToggleMaximize={() => {}}
-              onClose={() => {}}
-            />
-            <div class="kit-float-body" />
-          </div>
-        )}
-      </Show>
-      <Show when={ghost()}>
-        {(rect) => (
-          <div
-            class="kit-float-ghost"
-            data-kit-float-ghost=""
-            aria-hidden="true"
-            style={rectStyle(rect(), 9000)}
-            ref={(element) => fade(element, 0, 1, { duration: DURATION.ghost })}
-          />
-        )}
-      </Show>
-      <Show when={boxes()}>
-        {(overview) => (
-          <div
-            class="kit-float-overview"
-            role="group"
-            aria-label={t('demoVariants.kitWindowOverview')}
-            onClick={(event) => {
-              if (event.target === event.currentTarget) actions.overview(false);
-            }}
-          >
-            <For each={float().order}>
-              {(pane) => {
-                const box = () => overview()[pane];
-                return (
-                  <Show when={box()}>
-                    {(at) => (
-                      <button
-                        type="button"
-                        class="kit-float-pick"
-                        data-kit-float-pick={pane}
-                        style={{
-                          left: `${at().left}px`,
-                          top: `${at().top}px`,
-                          width: `${at().width}px`,
-                          height: `${at().height}px`,
-                        }}
-                        onClick={() => actions.focus(pane)}
-                      >
-                        <span class="kit-float-caption">{titleOf(pane)}</span>
-                      </button>
-                    )}
-                  </Show>
-                );
-              }}
-            </For>
-          </div>
-        )}
-      </Show>
     </div>
   );
 }

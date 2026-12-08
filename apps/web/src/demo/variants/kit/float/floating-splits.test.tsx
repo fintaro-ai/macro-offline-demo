@@ -250,7 +250,7 @@ describe('FloatingSplits', () => {
     expect(Number(windowOf('p1').style.zIndex)).toBeGreaterThan(
       Number(windowOf('p3').style.zIndex)
     );
-    expect(windowOf('p1').hasAttribute('data-active')).toBe(true);
+    expect(windowOf('p1').hasAttribute('data-float-active')).toBe(true);
     expect(windowOf('p1').querySelector('[data-testid="content-p1"]')).toBe(
       content
     );
@@ -262,7 +262,7 @@ describe('FloatingSplits', () => {
     fireEvent.pointerDown(windowOf('p3'));
     fireEvent.click(windowOf('p3').querySelector('[aria-label="Minimize"]')!);
     const minimized = windowOf('p3');
-    expect(minimized.dataset.state).toBe('min');
+    expect(minimized.dataset.floatState).toBe('min');
     // jsdom has no `inert` attribute reflection; the property carries it.
     expect(minimized.inert || minimized.hasAttribute('inert')).toBe(true);
     expect(
@@ -277,7 +277,7 @@ describe('FloatingSplits', () => {
     const { windowOf, closed } = setup();
     fireEvent.dblClick(windowOf('p2').querySelector('[data-kit-float-title]')!);
     expect(boxOf(windowOf('p2'))).toEqual(maximizedRect(DESK));
-    expect(windowOf('p2').dataset.state).toBe('max');
+    expect(windowOf('p2').dataset.floatState).toBe('max');
     fireEvent.click(
       windowOf('p2').querySelector('[aria-label="Close window"]')!
     );
@@ -372,7 +372,7 @@ describe('FloatingSplits', () => {
       width: 640,
       height: 450,
     });
-    expect(windowOf('p3').dataset.state).toBe('min');
+    expect(windowOf('p3').dataset.floatState).toBe('min');
     expect(Number(windowOf('p1').style.zIndex)).toBeGreaterThan(
       Number(windowOf('p2').style.zIndex)
     );
@@ -440,11 +440,11 @@ describe('FloatingSplits', () => {
     fromPage({ type: VARIANT_WINDOW, op: 'maximize', pane: 'p1' });
     fireEvent.pointerDown(windowOf('p3'));
     fromPage({ type: VARIANT_WINDOW, op: 'focus', pane: 'p1' });
-    expect(windowOf('p1').dataset.state).toBe('max');
+    expect(windowOf('p1').dataset.floatState).toBe('max');
     expect(boxOf(windowOf('p1'))).toEqual(maximizedRect(DESK));
     fireEvent.pointerDown(windowOf('p3'));
     fromPage({ type: VARIANT_WINDOW, op: 'open', viewId: 'mail' });
-    expect(windowOf('p1').dataset.state).toBe('max');
+    expect(windowOf('p1').dataset.floatState).toBe('max');
     expect(Number(windowOf('p1').style.zIndex)).toBeGreaterThan(
       Number(windowOf('p3').style.zIndex)
     );
@@ -463,9 +463,9 @@ describe('FloatingSplits', () => {
     const { windowOf, mounts } = setup();
     const content = windowOf('p2').querySelector('[data-testid="content-p2"]');
     fromPage({ type: VARIANT_WINDOW, op: 'minimize', pane: 'p2' });
-    expect(windowOf('p2').dataset.state).toBe('min');
+    expect(windowOf('p2').dataset.floatState).toBe('min');
     fromPage({ type: VARIANT_WINDOW, op: 'restore', pane: 'p2' });
-    expect(windowOf('p2').dataset.state).toBe('normal');
+    expect(windowOf('p2').dataset.floatState).toBe('normal');
     expect(windowOf('p2').querySelector('[data-testid="content-p2"]')).toBe(
       content
     );
@@ -577,7 +577,7 @@ describe('FloatingSplits', () => {
     fromPage({ type: VARIANT_WINDOW, op: 'maximize', pane: 'p1' });
     const title = windowOf('p1').querySelector('[data-kit-float-title]')!;
     await drag(title, { x: 800, y: 20 }, { x: 820, y: 200 });
-    expect(windowOf('p1').dataset.state).toBe('normal');
+    expect(windowOf('p1').dataset.floatState).toBe('normal');
     const box = boxOf(windowOf('p1'));
     expect(box.width).toBe(free.width);
     // The grabbed point of the title stays under the pointer.
@@ -589,7 +589,7 @@ describe('FloatingSplits', () => {
     expect(box.top + dy + TITLE_HEIGHT).toBeGreaterThanOrEqual(200);
     expect(box.left + dx + share * box.width).toBeCloseTo(820, 0);
     window.dispatchEvent(pointer('pointerup', 820, 200));
-    expect(windowOf('p1').dataset.state).toBe('normal');
+    expect(windowOf('p1').dataset.floatState).toBe('normal');
     expect(boxOf(windowOf('p1')).top).toBe(box.top + dy);
   });
 
@@ -644,7 +644,7 @@ describe('FloatingSplits', () => {
     setPageWidth(900);
     const { windowOf } = setup();
     for (const pane of ['p1', 'p2', 'p3'])
-      expect(windowOf(pane).dataset.state).toBe('max');
+      expect(windowOf(pane).dataset.floatState).toBe('max');
     const desk = document.querySelector('[data-kit-float-desk]') as HTMLElement;
     expect(desk.dataset.policy).toBe('none');
     // The windows fill the desk anyway: no Maximize or Restore by hand.
@@ -652,7 +652,7 @@ describe('FloatingSplits', () => {
     setPageWidth(1600);
     window.dispatchEvent(new Event('resize'));
     expect(desk.dataset.policy).toBe('free');
-    expect(windowOf('p1').dataset.state).toBe('normal');
+    expect(windowOf('p1').dataset.floatState).toBe('normal');
     expect(boxOf(windowOf('p1'))).toEqual(firstRect(DESK));
     expect(
       windowOf('p1').querySelector('[aria-label="Maximize"]')
@@ -665,7 +665,7 @@ describe('FloatingSplits', () => {
     fromPage({ type: VARIANT_WINDOW, op: 'snap', pane: 'p2', zone: 'br' });
     setPageWidth(1100);
     window.dispatchEvent(new Event('resize'));
-    expect(windowOf('p1').dataset.state).toBe('max');
+    expect(windowOf('p1').dataset.floatState).toBe('max');
     expect(windowOf('p2').dataset.snap).toBe('right');
     await nextFrame();
     const last = post.mock.calls
@@ -726,6 +726,32 @@ describe('FloatingSplits', () => {
       flyTransform(from, boxOf(windowOf('p4')))
     );
     expect(fly?.keyframes[0]?.opacity).toBe(0);
+  });
+
+  it('opens a window by an append at the end of the desk, behind no window', () => {
+    const { setPanes, result } = setup(['p1']);
+    const desk = result.container.querySelector('[data-kit-float-desk]');
+    const children = () =>
+      [...(desk?.children ?? [])].map(
+        (child) =>
+          child.getAttribute('data-split-pane') ??
+          (child.hasAttribute('data-kit-float-layer') ? 'layer' : 'tail')
+      );
+    expect(children()).toEqual(['layer', 'p1', 'tail']);
+
+    // The stand-in and the overview stay in the layer; a new window and
+    // its tail come last.
+    fromPage({
+      type: VARIANT_WINDOW,
+      op: 'open',
+      viewId: 'tasks',
+      from: { left: 10, top: 300, width: 40, height: 40 },
+    });
+    expect(children()).toEqual(['layer', 'p1', 'tail']);
+    setPanes(['p1', 'p4'] as PaneId[]);
+    expect(children()).toEqual(['layer', 'p1', 'tail', 'p4', 'tail']);
+    fromPage({ type: VARIANT_WINDOW, op: 'overview', on: true });
+    expect(children()).toEqual(['layer', 'p1', 'tail', 'p4', 'tail']);
   });
 
   it('draws the new window at once, and the pane takes over from it', () => {
@@ -819,7 +845,7 @@ describe('FloatingSplits', () => {
       result.container.querySelector('[data-kit-float-pick="p1"]')!
     );
     expect(result.container.querySelector('[data-kit-float-pick]')).toBeNull();
-    expect(windowOf('p1').dataset.state).toBe('normal');
+    expect(windowOf('p1').dataset.floatState).toBe('normal');
     expect(windowOf('p1').style.transform).toBe('');
     expect(manager.activateSplit).toHaveBeenLastCalledWith('p1');
   });
@@ -854,9 +880,9 @@ describe('FloatingSplits', () => {
     fromPage({ type: VARIANT_WINDOW, op: 'restore', pane: 'p3' });
     expect(manager.activateSplit).toHaveBeenLastCalledWith('p3');
     fromPage({ type: VARIANT_WINDOW, op: 'undo' });
-    expect(windowOf('p3').dataset.state).toBe('min');
+    expect(windowOf('p3').dataset.floatState).toBe('min');
     expect(manager.activateSplit).toHaveBeenLastCalledWith('p2');
-    expect(windowOf('p2').hasAttribute('data-active')).toBe(true);
+    expect(windowOf('p2').hasAttribute('data-float-active')).toBe(true);
   });
 
   it('leaves the overview on Escape', () => {

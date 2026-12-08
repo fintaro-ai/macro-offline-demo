@@ -826,8 +826,15 @@ The route is registered in
   and stay drawn only while a leaving motion runs (`data-leaving`). Snap,
   maximize, arrange, overview, desktop, undo and redo record
   `<kit>.window_arrange` (`arrange.op`, `window.count`); a drag records
-  none per frame. `float-chrome.tsx` draws the title bar and the resize
-  zones;
+  none per frame. A window opens by an append at the very end of the desk:
+  the stand-in, the ghost and the overview sit in a layer that is the
+  desk's first child, and each window is followed by a hidden tail, since
+  the app's positional rules (`:last-child`, sibling rules) otherwise make
+  Chrome restyle every window, or a whole window's view, on each open.
+  The window's own state attributes are `data-float-active` and
+  `data-float-state`: the app's group rules on `[data-active]` and
+  `[data-state]` restyle every descendant of an element that changes them.
+  `float-chrome.tsx` draws the title bar and the resize zones;
   `float-bridge.ts` answers `VARIANT_WINDOW` ops and posts `VARIANT_WINDOWS`
   once per frame on change, naming each window's module (`moduleOfContent`)
   and route, with `desktop: true` while "show desktop" is on. `frame-surface.ts` makes the frame transparent and gives its
