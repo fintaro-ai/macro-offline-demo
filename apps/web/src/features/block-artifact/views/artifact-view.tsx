@@ -12,6 +12,7 @@ import {
   useRestoreArtifactVersionMutation,
 } from '../queries/artifact';
 import { useArtifactPublishedSync } from '../queries/artifact-sync';
+import type { ArtifactPresentation } from '../primitives/create-artifact-presentation';
 import { ArtifactFrameView } from './artifact-frame-view';
 
 export type ArtifactViewProps = {
@@ -24,6 +25,8 @@ export type ArtifactViewProps = {
   /** An older version being looked at; undefined follows the current one. */
   viewedVersion: number | undefined;
   onViewLatest: () => void;
+  /** Full screen for the page: its element is the frame, without the chrome. */
+  presentation: ArtifactPresentation;
 };
 
 /** The artifact block's body: scene tabs, an older version's banner, the page. */
@@ -90,7 +93,7 @@ export function ArtifactView(props: ArtifactViewProps) {
           />
         )}
       </Show>
-      <div class="min-h-0 flex-1">
+      <div ref={props.presentation.attach} class="min-h-0 flex-1">
         <Show when={!unpublished()} fallback={<NothingPublished />}>
           <Show when={frameReady()}>
             <ArtifactFrameView
