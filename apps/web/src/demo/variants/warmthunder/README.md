@@ -302,7 +302,7 @@ a rotation right after a tap keeps the tap.
 | --- | --- |
 | `shell.tsx` | The shell: state, the arrangement the frame follows, actions, keyboard, render (on `KitRoot`) |
 | `../kit/live-frame.tsx`, `../kit/frame-engine.ts`, `../kit/kit-root.tsx` | Shared with every kit: the live frame, what the page knows of it (held messages, the switch span, idle preload, reload, the 700 px restart, a floating frame's window ops and report) and the root element |
-| `../kit/float/` | Shared window desktop inside the frame (`?demo-layout=float`): geometry, window store, title bar, frame surface, window bridge |
+| `../kit/float/` | Shared window desktop inside the frame (`?demo-layout=float`): geometry, window store with undo, pointer gestures (drag, resize, snap), motion, title bar and resize zones, frame surface, window bridge |
 | `tab-rail.tsx` | The rail: brand, Search, New, grouped tabs with unread and preload, assistant and system buttons; a tablet's overlay |
 | `tab-bar.tsx` | The phone's tab bar and More sheet |
 | `pane-frame.tsx` | The panes' stage bars: name, kind, route, split menu, Focus, close split |

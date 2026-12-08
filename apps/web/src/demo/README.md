@@ -777,12 +777,35 @@ route (no `[data-kit]` root). The route is registered in
   back; it reports an unbounded area so Macro keeps opening new splits.
   Focusing or opening a window from the page or Macro brings it forward
   and keeps it maximized or snapped (`show`); only a minimized one is
-  restored. `geometry.ts` (sizes, cascade, snap zones, overview, tiles) and
-  `float-store.ts` (`reconcile` against Macro's panes, raise, minimize,
-  maximize, snap, arrange) are pure; `float-chrome.tsx` draws the title bar;
+  restored. `geometry.ts` (sizes, cascade, snap zones, overview, tiles,
+  8-way resize, moves, the drag policy by page width) and `float-store.ts`
+  (`reconcile` against Macro's panes, raise, minimize, maximize, snap,
+  arrange, "show desktop", the overview's boxes, and an undo/redo history
+  of arrangements, not of which windows exist) are pure. `pointer.ts` runs
+  one gesture (4 px threshold, pointer capture, moves once a frame, Escape
+  cancels); the title bar drags (a maximized or snapped window comes out
+  at its free size under the pointer), eight edge zones resize (Shift keeps
+  the ratio, Alt grows around the centre), and a drag to an edge or corner
+  shows a ghost and snaps on the drop. From 1200 px of page width a pointer
+  moves and resizes freely, from 1024 px a drag only snaps to halves or the
+  whole desk, below that it does nothing (`dragPolicy`). `motion.ts` moves
+  everything with Web Animations, transform and opacity only: a new window
+  flies out of the launcher box an op sent (`from`), minimize flies into
+  it and restore back out, maximize, snap, arrange and undo FLIP, close
+  drops away before Macro closes the pane, the overview scales every window
+  (minimized ones too) into a grid with picks and captions, and "show
+  desktop" slides them off the desk. Reduced motion (the system's, a
+  `data-reduced-motion` ancestor of the frame element, which a kit sets
+  from its setting) fades for 120 ms instead. Put-away windows keep
+  `data-parked` (hidden, `content-visibility`, `inert`, `PaneHiddenContext`)
+  and stay drawn only while a leaving motion runs (`data-leaving`). Snap,
+  maximize, arrange, overview, desktop, undo and redo record
+  `<kit>.window_arrange` (`arrange.op`, `window.count`); a drag records
+  none per frame. `float-chrome.tsx` draws the title bar and the resize
+  zones;
   `float-bridge.ts` answers `VARIANT_WINDOW` ops and posts `VARIANT_WINDOWS`
   once per frame on change, naming each window's module (`moduleOfContent`)
-  and route. `frame-surface.ts` makes the frame transparent and gives its
+  and route, with `desktop: true` while "show desktop" is on. `frame-surface.ts` makes the frame transparent and gives its
   document the `color-scheme` of the iframe element in the page: a frame
   whose scheme differs from its element's gets an opaque canvas from the
   browser; it stops watching the page when the frame document goes
