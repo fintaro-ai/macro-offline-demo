@@ -1,0 +1,246 @@
+import { beforeAll, beforeEach, expect, it } from 'vitest';
+import { handleDemoRequest } from '../../runtime/router';
+import { loadDemoSeeds, seedWorld } from '../../seed';
+import { DEMO_PEOPLE, DEMO_VIEWER } from '../../seed/world';
+import { setDemoStore } from '../../store/current';
+import { DemoStore } from '../../store/store';
+import { loadDemoDomains } from '..';
+
+beforeAll(async () => {
+  for (const failures of await Promise.all([
+    loadDemoSeeds(),
+    loadDemoDomains(),
+  ])) {
+    expect(failures.filter(({ module }) => /workspace/.test(module))).toEqual(
+      []
+    );
+  }
+}, 120_000);
+
+let store: DemoStore;
+
+beforeEach(async () => {
+  store = new DemoStore('de');
+  const world = seedWorld('de', new Date());
+  await store.load({
+    locale: 'de',
+    version: world.version,
+    seed: () => world,
+    hooks: [],
+  });
+  store.setSession({ signedIn: true, userId: DEMO_VIEWER.userId });
+  setDemoStore(store);
+});
+
+const MAX = DEMO_PEOPLE.find((p) => p.key === 'max')!;
+
+async function call<T>(
+  method: string,
+  path: string,
+  body?: unknown
+): Promise<{ status: number; body: T }> {
+  const response = await handleDemoRequest(
+    new Request(`https://demo.invalid/dss/workspace${path}`, {
+      method,
+      headers:
+        body === undefined ? undefined : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  );
+  return { status: response.status, body: (await response.json()) as T };
+}
+
+type Me = {
+  persona: { id: string; rolle: string; abteilung: string; gruppen: string[] };
+  startPage: string;
+  screens: string[];
+  istIT: boolean;
+};
+
+it('describes Lena as an employee of the management', async () => {
+  const { status, body } = await call<Me>('GET', '/me');
+  expect(status).toBe(200);
+  expect(body.persona).toMatchObject({
+    id: 'lena',
+    rolle: 'mitarbeiter',
+    abteilung: 'Geschäftsführung',
+  });
+  expect(body.persona.gruppen).toEqual(
+    expect.arrayContaining(['gf', 'nordlicht', 'polarwerk', 'alle'])
+  );
+  expect(body.screens).toEqual([
+    'communication',
+    'dashboard',
+    'brain',
+    'sandbox',
+    'cockpit',
+    'workshop',
+  ]);
+  // No dashboard built yet: the welcome page first
+  expect(body.startPage).toBe('welcome');
+  expect(body.istIT).toBe(false);
+});
+
+it('switches to Max, the IT admin with every screen and level 2', async () => {
+  const switched = await call<{ ok: boolean }>('POST', '/switch', {
+    userId: MAX.userId,
+  });
+  expect(switched).toEqual({ status: 200, body: { ok: true } });
+  expect(store.session.userId).toBe(MAX.userId);
+
+  const { body } = await call<Me>('GET', '/me');
+  expect(body.persona).toMatchObject({
+    id: 'max',
+    rolle: 'it-admin',
+    abteilung: 'IT',
+  });
+  expect(body.persona.gruppen).toEqual(
+    expect.arrayContaining(['it', 'vertrieb', 'nordlicht', 'alle'])
+  );
+  expect(body.screens).toEqual([
+    'communication',
+    'dashboard',
+    'brain',
+    'sandbox',
+    'cockpit',
+    'workshop',
+    'delivery-notes',
+  ]);
+  expect(body.startPage).toBe('overview');
+  expect(body.istIT).toBe(true);
+});
+
+it('refuses to switch to an unknown person', async () => {
+  const { status } = await call('POST', '/switch', {
+    userId: 'macro|nobody@x.example',
+  });
+  expect(status).toBe(404);
+});
+
+it('lists the demo people as personas', async () => {
+  const { body } = await call<{ personas: { id: string; aktiv: boolean }[] }>(
+    'GET',
+    '/personas'
+  );
+  expect(body.personas.map((p) => p.id)).toContain('max');
+  expect(body.personas.find((p) => p.aktiv)?.id).toBe('lena');
+});
+
+it('shows the team bar and the island before and after the demo is filled', async () => {
+  const team = await call<{
+    ich: string;
+    mitglieder: { id: string }[];
+    agenten: unknown[];
+    firmaEingerichtet: boolean;
+  }>('GET', '/team');
+  expect(team.body.ich).toBe('lena');
+  expect(team.body.mitglieder.map((m) => m.id)).not.toContain('lena');
+  expect(team.body.mitglieder[0]?.id).toBe('max');
+  expect(team.body.firmaEingerichtet).toBe(false);
+
+  let insel = await call<{ firma: boolean; agenten: unknown[] }>(
+    'GET',
+    '/insel'
+  );
+  expect(insel.body).toMatchObject({ firma: false, agenten: [] });
+
+  // Only the IT may fill the demo
+  expect((await call('POST', '/demo/befuellen')).status).toBe(403);
+  await call('POST', '/switch', { userId: MAX.userId });
+  const filled = await call<{ ok: boolean; agenten: number; aufgaben: number }>(
+    'POST',
+    '/demo/befuellen'
+  );
+  expect(filled.body.ok).toBe(true);
+  expect(filled.body.agenten).toBe(12);
+
+  const itInsel = await call<{
+    istIT: boolean;
+    agenten: { name: string }[];
+    wartet: { art: string }[];
+  }>('GET', '/insel');
+  expect(itInsel.body.istIT).toBe(true);
+  expect(itInsel.body.agenten.map((a) => a.name)).toEqual(
+    expect.arrayContaining(['CEO-Agent', 'IT-Helpdesk-Agent'])
+  );
+  expect(itInsel.body.wartet.map((w) => w.art)).toEqual(
+    expect.arrayContaining(['paperclip', 'anfrage'])
+  );
+
+  // Lena's team: the management's agents
+  await call('POST', '/switch', { userId: DEMO_VIEWER.userId });
+  insel = await call('GET', '/insel');
+  expect(insel.body.firma).toBe(true);
+  const delegated = await call<{ ok: boolean; meldung: string }>(
+    'POST',
+    '/insel',
+    {
+      aktion: 'delegieren',
+      ziel: 'assistent',
+      text: 'Offene Posten über 30 Tage zusammenstellen',
+    }
+  );
+  expect(delegated.body.ok).toBe(true);
+  expect(delegated.body.meldung).toContain('Buchhaltungs-Agent');
+});
+
+it('runs a data tool the person may use and refuses one they may not', async () => {
+  const pipeline = await call<{ rows: unknown[]; ziel: number }>(
+    'POST',
+    '/werkzeuge/pipeline'
+  );
+  expect(pipeline.status).toBe(200);
+  expect(pipeline.body.rows).toHaveLength(4);
+
+  // Faults and maintenance are for engineering and the IT only
+  const stoerungen = await call<{ error: string }>(
+    'POST',
+    '/werkzeuge/stoerungen'
+  );
+  expect(stoerungen).toEqual({ status: 403, body: { error: 'Kein Zugriff' } });
+});
+
+it('answers 403 when a right is missing', async () => {
+  // The IT takes the dashboard away from everyone but itself
+  await call('POST', '/switch', { userId: MAX.userId });
+  store.kv.set('workspace:rechte', {
+    gruppen: [
+      {
+        id: 'mitarbeitende',
+        name: '',
+        beschreibung: '',
+        rechte: ['screen:wissen'],
+      },
+    ],
+    personen: {},
+    freigeber: {},
+    vierAugen: [],
+    version: 2,
+  });
+  await call('POST', '/switch', { userId: DEMO_VIEWER.userId });
+
+  const tool = await call<{ error: string }>('POST', '/werkzeuge/pipeline');
+  expect(tool).toEqual({
+    status: 403,
+    body: { error: 'Das ist für dich nicht freigeschaltet.' },
+  });
+  const delegate = await call('POST', '/team/delegieren', {
+    agentId: 'x',
+    text: 'y',
+  });
+  expect(delegate.status).toBe(403);
+});
+
+it('keeps settings from onboarding and starts with the chat when chosen', async () => {
+  const saved = await call<{ ok: boolean; einstellungen: unknown }>(
+    'PUT',
+    '/arbeitsplatz',
+    { abteilung: 'gf', arbeitsweise: 'chat' }
+  );
+  expect(saved.body).toEqual({
+    ok: true,
+    einstellungen: { abteilung: 'gf', arbeitsweise: 'chat' },
+  });
+  const { body } = await call<Me>('GET', '/me');
+  expect(body.startPage).toBe('communication');
+});
