@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   FLOAT_ATTRIBUTE,
   frameElementScheme,
@@ -6,8 +6,33 @@ import {
 } from './frame-surface';
 
 afterEach(() => {
+  vi.restoreAllMocks();
   document.body.innerHTML = '';
 });
+
+/**
+ * Stands the page's frame element in with an element of this document: the
+ * computed scheme follows its `data-theme`, as a kit's root would set it.
+ */
+function framedDesk() {
+  document.body.innerHTML =
+    '<div id="page"><div id="owner"></div></div><div id="desk"></div>';
+  const owner = document.getElementById('owner') as HTMLElement;
+  const page = document.getElementById('page') as HTMLElement;
+  const desk = document.getElementById('desk') as HTMLElement;
+  vi.spyOn(window, 'frameElement', 'get').mockReturnValue(owner);
+  const computed = window.getComputedStyle.bind(window);
+  vi.spyOn(window, 'getComputedStyle').mockImplementation((element) =>
+    element === owner
+      ? ({
+          colorScheme: page.dataset.theme === 'dark' ? 'dark' : 'normal',
+        } as CSSStyleDeclaration)
+      : computed(element)
+  );
+  return { page, desk };
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('frameElementScheme', () => {
   it('reads the colour scheme the page computes for the frame element', () => {
@@ -50,5 +75,34 @@ describe('installFrameSurface', () => {
     expect(html.hasAttribute('data-kit')).toBe(false);
     expect(shell.style.getPropertyValue('background')).toBe('white');
     expect(layer.style.getPropertyValue('background')).toBe('');
+  });
+});
+
+describe('installFrameSurface scheme', () => {
+  it("follows the frame element's colour scheme as the page changes it", async () => {
+    const { page, desk } = framedDesk();
+    const html = document.documentElement;
+    const undo = installFrameSurface(desk, 'warmthunder');
+    expect(html.style.colorScheme).toBe('normal');
+    page.dataset.theme = 'dark';
+    await settle();
+    expect(html.style.colorScheme).toBe('dark');
+    undo();
+    page.dataset.theme = 'light';
+    await settle();
+    expect(html.style.getPropertyValue('color-scheme')).toBe('');
+  });
+
+  it('stops watching the page once the frame document goes away', async () => {
+    const { page, desk } = framedDesk();
+    const html = document.documentElement;
+    const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+    const undo = installFrameSurface(desk, 'warmthunder');
+    window.dispatchEvent(new Event('pagehide'));
+    expect(disconnect).toHaveBeenCalled();
+    page.dataset.theme = 'dark';
+    await settle();
+    expect(html.style.colorScheme).toBe('normal');
+    undo();
   });
 });

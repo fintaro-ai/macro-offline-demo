@@ -90,26 +90,49 @@ export function installFrameSurface(
   };
   followScheme();
 
-  const stops: (() => void)[] = [];
-  const watched = view ? ownerChain(view) : [];
-  const OwnerObserver = watched[0]?.ownerDocument.defaultView?.MutationObserver;
-  if (OwnerObserver && watched.length > 0) {
-    const observer = new OwnerObserver(followScheme);
-    for (const element of watched)
-      observer.observe(element, {
-        attributes: true,
-        attributeFilter: ['class', 'style', 'data-theme', 'data-theme-light'],
-      });
-    stops.push(() => observer.disconnect());
+  // The observer is the page's and watches the page's elements, but its
+  // callback is this document's: it has to go when this document does
+  // (a reload, a restart, the variant left), or the page keeps the whole
+  // old frame alive and calls into it on every theme change.
+  let stops: (() => void)[] = [];
+  const watch = () => {
+    stopWatching();
+    const watched = view ? ownerChain(view) : [];
+    const OwnerObserver =
+      watched[0]?.ownerDocument.defaultView?.MutationObserver;
+    if (OwnerObserver && watched.length > 0) {
+      const observer = new OwnerObserver(followScheme);
+      for (const element of watched)
+        observer.observe(element, {
+          attributes: true,
+          attributeFilter: ['class', 'style', 'data-theme', 'data-theme-light'],
+        });
+      stops.push(() => observer.disconnect());
+    }
+    const query = view?.matchMedia?.('(prefers-color-scheme: dark)');
+    if (query) {
+      query.addEventListener('change', followScheme);
+      stops.push(() => query.removeEventListener('change', followScheme));
+    }
+  };
+  function stopWatching() {
+    for (const stop of stops) stop();
+    stops = [];
   }
-  const query = view?.matchMedia?.('(prefers-color-scheme: dark)');
-  if (query) {
-    query.addEventListener('change', followScheme);
-    stops.push(() => query.removeEventListener('change', followScheme));
-  }
+  // Back from the back/forward cache: the same document, watching again.
+  const onPageShow = (event: PageTransitionEvent) => {
+    if (!event.persisted) return;
+    followScheme();
+    watch();
+  };
+  watch();
+  view?.addEventListener('pagehide', stopWatching);
+  view?.addEventListener('pageshow', onPageShow);
 
   return () => {
-    for (const stop of stops) stop();
+    stopWatching();
+    view?.removeEventListener('pagehide', stopWatching);
+    view?.removeEventListener('pageshow', onPageShow);
     for (const { element, value, priority } of cleared) {
       if (value) element.style.setProperty('background', value, priority);
       else element.style.removeProperty('background');
