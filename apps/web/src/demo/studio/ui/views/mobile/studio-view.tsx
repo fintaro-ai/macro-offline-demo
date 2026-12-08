@@ -14,6 +14,7 @@ import { DraftActions, ModeSwitch } from '../../components/studio-top-bar';
 import { useStudioUi } from '../../context';
 import { localized } from '../../kit-text';
 import { modeLabel } from '../../labels';
+import { FontLibrary } from '../../sections/font-library';
 import { changedTokens, countsAsFailing, withTheme } from '../../theme-edits';
 
 /** A brand row: its mark, name, status note, and Apply or Active. */
@@ -67,8 +68,9 @@ function PhoneKitRow(props: { kit: BrandKit }) {
 }
 
 /**
- * The studio on phones: switch brands and check contrast. Editing and
- * drawing need a larger screen.
+ * The studio on phones: switch brands, try fonts from the font library (a
+ * tap previews over the app, a second tap or Use picks) and check contrast.
+ * Other editing and drawing need a larger screen.
  */
 export function StudioPhoneView() {
   const ui = useStudioUi();
@@ -136,6 +138,16 @@ export function StudioPhoneView() {
               <ul class="flex flex-col divide-y divide-edge-muted overflow-hidden rounded-2xl border border-edge-muted bg-panel">
                 <For each={kits()}>{(kit) => <PhoneKitRow kit={kit} />}</For>
               </ul>
+            </section>
+
+            <section
+              aria-label={t('brandingStudio.fontLibrary')}
+              class="flex flex-col gap-2"
+            >
+              <h2 class="text-base font-medium text-ink">
+                {t('brandingStudio.fontLibrary')}
+              </h2>
+              <FontLibrary />
             </section>
 
             <section
