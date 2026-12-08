@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
 import { useBlockId } from '@core/block';
 import { toast } from '@core/component/Toast/Toast';
@@ -7,7 +8,7 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { downloadFile } from '@filesystem/download';
 import { createQuery } from '@tanstack/solid-query';
 import { Button } from '@ui';
-import { createSignal, For, onCleanup, Show } from 'solid-js';
+import { type Accessor, createSignal, For, onCleanup, Show } from 'solid-js';
 import { SpreadsheetSkeleton } from '../components/SpreadsheetSkeleton';
 import {
   prepareSpreadsheetImport,
@@ -30,13 +31,27 @@ import { SpreadsheetEditor } from './SpreadsheetEditor';
 /** Used by both the old /unknown URLs and CSV blocks, including channel splits. */
 export default function UploadedWorkbook() {
   const id = useBlockId();
+  const name = useBlockDocumentName('Imported spreadsheet');
+  return (
+    <UploadedWorkbookFile
+      id={id}
+      version={blockMetadataSignal.get()?.documentVersionId ?? 0}
+      fileType={blockMetadataSignal.get()?.fileType ?? ''}
+      name={name}
+    />
+  );
+}
+
+/** An uploaded workbook by its document, for hosts outside a block. */
+export function UploadedWorkbookFile(props: {
+  id: string;
+  version: number;
+  fileType: string;
+  name: Accessor<string>;
+}) {
   const query = createQuery(() =>
     uploadedWorkbookQuery(
-      {
-        id,
-        version: blockMetadataSignal.get()?.documentVersionId ?? 0,
-        fileType: blockMetadataSignal.get()?.fileType ?? '',
-      },
+      { id: props.id, version: props.version, fileType: props.fileType },
       importWorkbookFile
     )
   );
@@ -53,7 +68,7 @@ export default function UploadedWorkbook() {
             <span>
               {query.error instanceof Error
                 ? query.error.message
-                : 'Unable to open this workbook.'}
+                : t('drive.workbookOpenFailed')}
             </span>
             <Button
               variant="ghost"
@@ -62,20 +77,25 @@ export default function UploadedWorkbook() {
                 fireAndForget(query.refetch(), 'uploaded-workbook')
               }
             >
-              Try again
+              {t('drive.tryAgain')}
             </Button>
           </div>
         </Show>
       }
     >
-      {(workbook) => <UploadedWorkbookImport workbook={workbook} />}
+      {(workbook) => (
+        <UploadedWorkbookImport workbook={workbook} name={props.name} />
+      )}
     </Show>
   );
 }
 
 /** Write the workbook into a local document in steps, so a large file
  * leaves the page responsive, then show it. */
-function UploadedWorkbookImport(props: { workbook: WorkbookFileData }) {
+function UploadedWorkbookImport(props: {
+  workbook: WorkbookFileData;
+  name: Accessor<string>;
+}) {
   const source = createLocalSpreadsheetSource();
   const [ready, setReady] = createSignal(false);
   const [error, setError] = createSignal('');
@@ -107,7 +127,7 @@ function UploadedWorkbookImport(props: { workbook: WorkbookFileData }) {
         setError(
           reason instanceof Error
             ? reason.message
-            : 'Unable to open this workbook.'
+            : t('drive.workbookOpenFailed')
         );
     }
   );
@@ -125,7 +145,11 @@ function UploadedWorkbookImport(props: { workbook: WorkbookFileData }) {
         </Show>
       }
     >
-      <UploadedWorkbookPreview source={source} workbook={props.workbook} />
+      <UploadedWorkbookPreview
+        source={source}
+        workbook={props.workbook}
+        name={props.name}
+      />
     </Show>
   );
 }
@@ -133,9 +157,10 @@ function UploadedWorkbookImport(props: { workbook: WorkbookFileData }) {
 function UploadedWorkbookPreview(props: {
   source: ReturnType<typeof createLocalSpreadsheetSource>;
   workbook: WorkbookFileData;
+  name: Accessor<string>;
 }) {
   const panel = useSplitPanelOrThrow();
-  const name = useBlockDocumentName('Imported spreadsheet');
+  const name = props.name;
   const source = props.source;
   const store = createSpreadsheetStore({ source, canEdit: () => false });
   const actions = createDraftActions({
@@ -162,21 +187,24 @@ function UploadedWorkbookPreview(props: {
   return (
     <div class="flex size-full min-h-0 flex-col">
       <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-edge-muted px-3 py-2 text-xs text-ink-muted">
-        <span>
-          Uploaded workbook · Convert to edit and collaborate. The original file
-          stays available.
-        </span>
+        <span>{t('drive.workbookNote')}</span>
         <Button
           size="sm"
           variant="primary"
           disabled={!!actions.pending()}
           onClick={() => fireAndForget(actions.edit(), 'uploaded-workbook')}
         >
-          {actions.pending() ? 'Saving…' : 'Edit in Macro'}
+          {actions.pending()
+            ? t('drive.workbookSaving')
+            : t('drive.workbookEdit')}
         </Button>
         <Show when={props.workbook.warnings.length}>
           <details class="w-full">
-            <summary>Import notes ({props.workbook.warnings.length})</summary>
+            <summary>
+              {t('drive.workbookImportNotes', {
+                count: props.workbook.warnings.length,
+              })}
+            </summary>
             <ul class="list-disc pl-5 pt-2">
               <For each={props.workbook.warnings}>
                 {(warning) => <li>{warning}</li>}

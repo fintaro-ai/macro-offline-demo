@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import { UnknownFilePreview } from '@block-unknown/component/UnknownFilePreview';
 import { getPermissions } from '@core/component/SharePermissions';
 import { useShareModal } from '@core/component/TopBar/shareModal';
@@ -6,7 +7,9 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { catchToResult } from '@core/util/result';
 import { invalidateDocumentLoadBundle } from '@queries/storage/documentLoad/documentLoadBundle';
 import { getFileDocumentBlob } from '@queries/storage/file-document';
-import type { JSX } from 'solid-js';
+import { type JSX, lazy, Show, Suspense } from 'solid-js';
+import { SpreadsheetSkeleton } from '../../block-spreadsheet/components/SpreadsheetSkeleton';
+import { isUploadedWorkbook } from '../../block-spreadsheet/core/uploaded-workbook';
 import { FileDetailLayout, FileDetailLoadGate } from '../components/FileDetail';
 import { downloadFileOperation } from '../components/file-detail-operations';
 import {
@@ -15,6 +18,12 @@ import {
 } from '../queries/unknown-document';
 import { documentDownloadName } from '../util/document-download-name';
 import type { FileDetailContext } from '../util/file-detail-context';
+
+const UploadedWorkbookFile = lazy(() =>
+  import('../../block-spreadsheet/views/UploadedWorkbook').then((module) => ({
+    default: module.UploadedWorkbookFile,
+  }))
+);
 
 export type UnknownDetailContext = FileDetailContext<UnknownDocumentData>;
 
@@ -66,14 +75,32 @@ export function UnknownDetailDocument(props: {
         operations,
         download,
       })}
-      <UnknownFilePreview
-        file={props.data.documentMetadata}
-        fileName={props.data.documentMetadata.documentName}
-        onShare={openShare}
-        onDownload={() =>
-          fireAndForget(download.start(), 'drive-file-download')
+      <Show
+        when={
+          DEMO_MODE && isUploadedWorkbook(props.data.documentMetadata.fileType)
         }
-      />
+        fallback={
+          <UnknownFilePreview
+            file={props.data.documentMetadata}
+            fileName={props.data.documentMetadata.documentName}
+            onShare={openShare}
+            onDownload={() =>
+              fireAndForget(download.start(), 'drive-file-download')
+            }
+          />
+        }
+      >
+        {/* The demo opens Excel files in Macro's workbook preview here, as the
+            legacy file block does. */}
+        <Suspense fallback={<SpreadsheetSkeleton />}>
+          <UploadedWorkbookFile
+            id={props.documentId}
+            version={props.data.documentMetadata.documentVersionId}
+            fileType={props.data.documentMetadata.fileType ?? ''}
+            name={() => props.data.documentMetadata.documentName}
+          />
+        </Suspense>
+      </Show>
     </FileDetailLayout>
   );
 }

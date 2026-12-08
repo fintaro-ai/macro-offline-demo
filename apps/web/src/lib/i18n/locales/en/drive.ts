@@ -299,4 +299,11 @@ export default {
   columnRootTitle: 'My Drive',
   columnEmpty: 'Empty folder',
   columnPreviewHeading: 'Preview',
+  // Uploaded workbook preview
+  workbookNote:
+    'Uploaded workbook · Convert to edit and collaborate. The original file stays available.',
+  workbookEdit: 'Edit in Macro',
+  workbookSaving: 'Saving…',
+  workbookImportNotes: 'Import notes ({{count}})',
+  workbookOpenFailed: 'Unable to open this workbook.',
 };

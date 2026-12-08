@@ -8430,6 +8430,12 @@ export default {
     columnRootTitle: 'Mein Drive',
     columnEmpty: 'Leerer Ordner',
     columnPreviewHeading: 'Vorschau',
+    workbookNote:
+      'Hochgeladene Arbeitsmappe · Zum Bearbeiten und gemeinsamen Arbeiten umwandeln. Die Originaldatei bleibt erhalten.',
+    workbookEdit: 'In Macro bearbeiten',
+    workbookSaving: 'Wird gespeichert…',
+    workbookImportNotes: 'Hinweise zum Import ({{count}})',
+    workbookOpenFailed: 'Diese Arbeitsmappe kann nicht geöffnet werden.',
   },
   emailThread: {
     reply: 'Antworten',
