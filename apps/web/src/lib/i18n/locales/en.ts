@@ -58,6 +58,7 @@ import emailViews from './en/email-views';
 import entityActions from './en/entity-actions';
 import entityIcons from './en/entity-icons';
 import githubConnect from './en/github-connect';
+import homeWidgets from './en/home-widgets';
 import home from './en/home';
 import hotkeyProfiles from './en/hotkey-profiles';
 import htmlPreview from './en/html-preview';
@@ -142,6 +143,7 @@ export default {
   accountManager,
   agentSetup,
   githubConnect,
+  homeWidgets,
   agentThreadReplies,
   agentWork,
   artifacts,
