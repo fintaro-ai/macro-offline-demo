@@ -112,16 +112,23 @@ describe('Launcher', () => {
         channels: { state: 'min', count: 1, panes: ['c'] },
       },
     });
-    const mail = moduleTab('mail').querySelector('.wt-tab-run');
+    // The window state is in each entry's name, not only its tooltip.
+    const mailTab = screen.getByRole('button', { name: /2 windows open/ });
+    const chatTab = screen.getByRole('button', {
+      name: /1 window minimized/,
+    });
+    expect(mailTab.getAttribute('data-wt-tab')).toBe('mail');
+    expect(chatTab.getAttribute('data-wt-tab')).toBe('channels');
+    const mail = mailTab.querySelector('.wt-tab-run');
     expect(mail?.getAttribute('data-state')).toBe('front');
     expect(mail?.getAttribute('data-count')).toBe('2');
-    expect(moduleTab('mail').title).toContain('2 windows open');
-    const chat = moduleTab('channels').querySelector('.wt-tab-run');
+    expect(mailTab.title).toContain('2 windows open');
+    const chat = chatTab.querySelector('.wt-tab-run');
     expect(chat?.getAttribute('data-state')).toBe('min');
     expect(chat?.hasAttribute('data-count')).toBe(false);
-    expect(moduleTab('channels').title).toContain('1 window minimized');
+    expect(chatTab.title).toContain('1 window minimized');
     expect(moduleTab('home').querySelector('.wt-tab-run')).toBeNull();
-    expect(moduleTab('mail').getAttribute('data-run')).toBe('front');
+    expect(mailTab.getAttribute('data-run')).toBe('front');
   });
 
   it('opens a new window on a middle click, only on the window desktop', () => {
@@ -133,6 +140,14 @@ describe('Launcher', () => {
     expect(handlers.onTab).not.toHaveBeenCalled();
     cleanup();
     const desk = renderRail({ marks: {} });
+    // The middle press itself is held back, so no autoscroll starts.
+    const press = new MouseEvent('mousedown', {
+      bubbles: true,
+      cancelable: true,
+      button: 1,
+    });
+    fireEvent(moduleTab('home'), press);
+    expect(press.defaultPrevented).toBe(true);
     fireEvent(
       moduleTab('home'),
       new MouseEvent('auxclick', { bubbles: true, button: 1 })

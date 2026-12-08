@@ -218,7 +218,9 @@ export function Launcher(props: LauncherProps) {
           data-split={props.split === id ? '' : undefined}
           data-spotlight={props.spotlight === id ? '' : undefined}
           aria-current={props.active === id ? 'page' : undefined}
-          aria-label={meta.label()}
+          aria-label={[meta.label(), markText(mark())]
+            .filter(Boolean)
+            .join(', ')}
           title={title()}
           onClick={(event) =>
             props.onTab(id, {
@@ -226,6 +228,11 @@ export function Launcher(props: LauncherProps) {
               from: event.currentTarget.getBoundingClientRect(),
             })
           }
+          onMouseDown={(event) => {
+            // Keep a middle press from starting the list's autoscroll, so
+            // its click (a new window) arrives.
+            if (event.button === 1 && props.marks) event.preventDefault();
+          }}
           onAuxClick={(event) => {
             // A middle click on the window desktop: a new window.
             if (event.button !== 1 || !props.marks) return;
