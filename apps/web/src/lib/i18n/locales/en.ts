@@ -67,6 +67,7 @@ import localRuntime from './en/local-runtime';
 import mailView from './en/mail-view';
 import markdownEditor from './en/markdown-editor';
 import mcpClients from './en/mcp-clients';
+import markdownImage from './en/markdown-image';
 import mobile from './en/mobile';
 import nav from './en/nav';
 import notificationsInbox from './en/notifications-inbox';
@@ -189,6 +190,7 @@ export default {
   mailView,
   markdownEditor,
   mcpClients,
+  markdownImage,
   mobile,
   nav,
   notificationsInbox,
