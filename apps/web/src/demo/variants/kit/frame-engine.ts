@@ -22,9 +22,10 @@
  *   layout where the old one was, or was asked, to be (`restartRoute`).
  *
  * - **Windows.** A floating frame (`?demo-layout=float`) takes window
- *   operations (`window`, `VARIANT_WINDOW`), held like any message until
- *   its bridge is alive, and reports its windows (`VARIANT_WINDOWS`), kept
- *   as `state.windows` and read with `windows()`.
+ *   operations (`window`, `VARIANT_WINDOW`). Before its bridge is alive they
+ *   queue in order, apart from the held navigation, and go out after it;
+ *   the frame reports its windows (`VARIANT_WINDOWS`), kept as
+ *   `state.windows` and read with `windows()`.
  */
 import { Telemetry } from '@macro-inc/observability';
 import { batch, createSignal } from 'solid-js';
@@ -161,8 +162,8 @@ export type FrameEngine = {
   /** Opens Macro's own search or New menu in the frame. */
   command: (command: VariantCommand) => void;
   /**
-   * Asks a floating frame for a window operation: held until its bridge is
-   * alive, the latest held message winning, as every message is.
+   * Asks a floating frame for a window operation. Until its bridge is alive
+   * the ops queue in order and go out after the held navigation.
    */
   window: (op: VariantWindowOp) => void;
   /** A floating frame's windows, back to front (reactive). */
@@ -214,6 +215,8 @@ export function createFrameEngine(options: FrameEngineOptions): FrameEngine {
   let post: FramePost | undefined;
   /** A message asked before the bridge was alive; the latest wins. */
   let held: { message: object; to?: string; from?: string } | undefined;
+  /** Window ops asked before the bridge was alive, in order. */
+  let heldWindowOps: VariantWindowOp[] = [];
   /** A route sent or held for the frame that it has not reported yet. */
   let askedRoute: string | undefined;
   let switchSpan: ReturnType<typeof Telemetry.span> | undefined;
@@ -257,10 +260,21 @@ export function createFrameEngine(options: FrameEngineOptions): FrameEngine {
     post(message);
     if (to) startSwitch(to, from);
   };
+  const sendWindow = (op: VariantWindowOp) => {
+    if (!post || !state.nav) {
+      heldWindowOps.push(op);
+      return;
+    }
+    post({ type: VARIANT_WINDOW, ...op });
+  };
+  /** The held navigation first, then the window ops in the order asked. */
   const flushHeld = () => {
     const waiting = held;
     held = undefined;
     if (waiting) send(waiting.message, waiting.to, waiting.from);
+    const ops = heldWindowOps;
+    heldWindowOps = [];
+    for (const op of ops) sendWindow(op);
   };
 
   const preload = (id: string) => {
@@ -293,6 +307,7 @@ export function createFrameEngine(options: FrameEngineOptions): FrameEngine {
     });
     endSwitch(outcome);
     held = undefined;
+    heldWindowOps = [];
     askedRoute = undefined;
     stopPreload();
   };
@@ -320,7 +335,7 @@ export function createFrameEngine(options: FrameEngineOptions): FrameEngine {
       return true;
     },
     command: (command) => send({ type: VARIANT_COMMAND, command }),
-    window: (op) => send({ type: VARIANT_WINDOW, ...op }),
+    window: sendWindow,
     windows: () =>
       [...(state.windows?.windows ?? [])].sort((a, b) => a.z - b.z),
     windowsReport: (report) => {

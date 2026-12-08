@@ -263,6 +263,29 @@ describe('frame engine', () => {
     });
   });
 
+  it('queues window ops apart from a held press, sending all in order', () => {
+    const { engine, posted } = harness();
+    engine.show('tasks');
+    engine.window({ op: 'open', viewId: 'calendar' });
+    engine.window({ op: 'focus', pane: 'p1' });
+    expect(posted).toEqual([]);
+    engine.nav(navOf('mail'));
+    expect(posted).toEqual([
+      { type: VARIANT_VIEW, viewId: 'tasks' },
+      { type: VARIANT_WINDOW, op: 'open', viewId: 'calendar' },
+      { type: VARIANT_WINDOW, op: 'focus', pane: 'p1' },
+    ]);
+    expect(engine.state.pending).toBe('tasks');
+  });
+
+  it('drops queued window ops on a reload', () => {
+    const { engine, posted } = harness();
+    engine.window({ op: 'focus', pane: 'p1' });
+    engine.reload();
+    engine.nav(navOf('mail'));
+    expect(posted).toEqual([]);
+  });
+
   it('keeps the newest window report, back to front, until a reload', () => {
     const { engine } = harness();
     const win = (pane: string, z: number): VariantWindowInfo => ({
