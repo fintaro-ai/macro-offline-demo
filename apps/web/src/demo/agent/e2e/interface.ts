@@ -59,9 +59,13 @@ async function openPanel(
     await page.getByRole('button', { name: MORE_VIEWS[locale] }).click();
     await page.locator('[data-demo-more-agent]').click();
   } else {
-    await page
-      .getByRole('button', { name: OPEN_DEMO_CONTROLS[locale] })
-      .click();
+    // The overview can already be open (the start of a fresh page shows it).
+    const overview = page.locator('[data-demo-overview]');
+    if (!(await overview.isVisible())) {
+      await page
+        .getByRole('button', { name: OPEN_DEMO_CONTROLS[locale] })
+        .click();
+    }
     // The overview lists the panel as a card of its own.
     await page
       .locator('[data-overview-card="agent-panel"] [data-overview-action]')
