@@ -91,6 +91,7 @@ import {
   type VariantViewMessage,
 } from './frame-messages';
 import { sameOrigin } from './frame-runtime';
+import { gestureActive } from './kit/float/pointer';
 
 type NavHandle = {
   item: SidebarNextNavItem;
@@ -429,7 +430,10 @@ export function FrameNavBridge() {
       if (!key) return;
       if (key.key !== 'escape' && typingTarget(event)) return;
       if (key.key === 'escape') {
-        if (!overlayOpen(document)) post({ type: VARIANT_KEY, ...key });
+        // A window drag or resize takes this Escape for itself (pointer.ts
+        // listens after this bridge, so it cannot stop it reaching here).
+        if (!overlayOpen(document) && !gestureActive())
+          post({ type: VARIANT_KEY, ...key });
         return;
       }
       event.preventDefault();

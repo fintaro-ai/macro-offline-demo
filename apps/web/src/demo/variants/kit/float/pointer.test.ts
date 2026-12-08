@@ -3,17 +3,28 @@
  * the end at the release point, and Escape or a lost pointer cancelling.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { trackPointer } from './pointer';
+import { gestureActive, trackPointer } from './pointer';
 
-function pointer(type: string, x: number, y: number, id = 1) {
+function pointer(
+  type: string,
+  x: number,
+  y: number,
+  id = 1,
+  mouse?: { buttons: number }
+) {
   const event = new MouseEvent(type, {
     clientX: x,
     clientY: y,
     bubbles: true,
+    buttons: mouse?.buttons ?? 0,
   });
   Object.defineProperty(event, 'pointerId', { value: id });
+  if (mouse) Object.defineProperty(event, 'pointerType', { value: 'mouse' });
   return event as PointerEvent;
 }
+
+/** Every tracker a test started, stopped after it. */
+const stops: (() => void)[] = [];
 
 function setup(threshold?: number) {
   const target = document.createElement('div');
@@ -38,6 +49,7 @@ function setup(threshold?: number) {
       };
     },
   });
+  stops.push(stop);
   const flush = () => {
     for (const run of frames.splice(0)) run();
   };
@@ -45,6 +57,7 @@ function setup(threshold?: number) {
 }
 
 afterEach(() => {
+  for (const stop of stops.splice(0)) stop();
   document.body.replaceChildren();
 });
 
@@ -123,5 +136,37 @@ describe('trackPointer', () => {
     second.stop();
     second.stop();
     expect(second.gesture.cancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels when the pointer capture is lost', () => {
+    const { gesture, target, flush } = setup();
+    window.dispatchEvent(pointer('pointermove', 120, 100));
+    expect(gestureActive()).toBe(true);
+    target.dispatchEvent(pointer('lostpointercapture', 120, 100));
+    expect(gesture.cancel).toHaveBeenCalledTimes(1);
+    expect(gestureActive()).toBe(false);
+    window.dispatchEvent(pointer('pointermove', 160, 140));
+    flush();
+    expect(gesture.move).not.toHaveBeenCalled();
+  });
+
+  it('ends a mouse gesture whose button came up unseen', () => {
+    const { gesture } = setup();
+    window.dispatchEvent(pointer('pointermove', 120, 100, 1, { buttons: 1 }));
+    window.dispatchEvent(pointer('pointermove', 140, 110, 1, { buttons: 0 }));
+    expect(gesture.end).toHaveBeenCalledTimes(1);
+    expect(gesture.end.mock.calls[0]?.[0]).toEqual({ x: 40, y: 10 });
+    expect(gesture.cancel).not.toHaveBeenCalled();
+    expect(gestureActive()).toBe(false);
+  });
+
+  it('counts a gesture as active only past its threshold', () => {
+    const { stop } = setup();
+    window.dispatchEvent(pointer('pointermove', 101, 100));
+    expect(gestureActive()).toBe(false);
+    window.dispatchEvent(pointer('pointermove', 120, 100));
+    expect(gestureActive()).toBe(true);
+    stop();
+    expect(gestureActive()).toBe(false);
   });
 });

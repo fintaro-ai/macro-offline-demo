@@ -76,6 +76,7 @@ import {
 } from './float-bridge';
 import { FloatChrome, FloatResizeHandles } from './float-chrome';
 import {
+  applyArrangement,
   arrange,
   depthOf,
   EMPTY_FLOAT,
@@ -131,7 +132,7 @@ import {
   popIn,
   slideTransform,
 } from './motion';
-import { trackPointer } from './pointer';
+import { type Gesture, type TrackOptions, trackPointer } from './pointer';
 import './float.css';
 
 /**
@@ -182,6 +183,30 @@ function pageWidth(): number {
   }
 }
 
+/** Macro's open menus and dialogs, which float above every window. */
+const OVERLAY_SELECTOR = '[role="dialog"], [role="alertdialog"], [role="menu"]';
+
+/**
+ * Closes Macro's open menus and dialogs before the overview scales the
+ * windows: a menu portaled to the body would float over the inert grid,
+ * and fixed-position content inside a window is misplaced while the
+ * transform runs. Each overlay hears the Escape its layer listens for.
+ */
+function closeOverlays() {
+  const overlays = document.querySelectorAll(OVERLAY_SELECTOR);
+  for (const overlay of [...overlays].reverse())
+    overlay.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+  const focused = document.activeElement;
+  if (focused instanceof HTMLElement && focused !== document.body)
+    focused.blur();
+}
+
 /** A window that is shown on the desk (not put away). */
 const shownIn = (state: FloatState, pane: string) =>
   Boolean(state.wins[pane]) && !isParked(state, pane);
@@ -211,6 +236,19 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
   const [ghost, setGhost] = createSignal<Rect>();
   const [dragging, setDragging] = createSignal(false);
   let history: FloatHistory = EMPTY_HISTORY;
+
+  // What a pointer may do follows the page's width: resize zones show only
+  // where a window can be resized.
+  const [freeDrag, setFreeDrag] = createSignal(
+    dragPolicy(pageWidth()) === 'free'
+  );
+  const readPolicy = () => setFreeDrag(dragPolicy(pageWidth()) === 'free');
+  window.addEventListener('resize', readPolicy);
+  onCleanup(() => window.removeEventListener('resize', readPolicy));
+
+  /** The window gesture under way, so a closing pane or unmount ends it. */
+  let gesture: { pane: string; stop: () => void } | undefined;
+  let disposed = false;
 
   /** Each pane's window element, for motion. */
   const elements = new Map<string, HTMLElement>();
@@ -246,6 +284,8 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
       setFloat((state) => reconcile(state, panes.map(String), area));
     })
   );
+  // The frame resizes with the page: read the page's width again.
+  createEffect(on(desk, readPolicy, { defer: true }));
 
   const activePane = () => {
     const id = manager?.activeSplitId();
@@ -315,6 +355,11 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
     const front = frontPane(state);
     if (front) manager?.activateSplit(splitOf(front as PaneId));
   };
+  /** An undo or redo that put the active window away moves focus on. */
+  const keepActiveShown = (state: FloatState) => {
+    const pane = activePane();
+    if (pane && isParked(state, pane)) activateFront(state);
+  };
 
   const stopLeaving = (pane: string) => {
     leaving.get(pane)?.cancel();
@@ -357,12 +402,27 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
   const animateOverview = (prev: FloatState, next: FloatState, area: Size) => {
     const before = prev.overview ? overviewBoxes(prev, area) : {};
     const after = next.overview ? overviewBoxes(next, area) : {};
+    const staying = prev.overview && next.overview;
     for (const pane of next.order) {
       const element = elements.get(pane);
       if (!element) continue;
+      const to = overviewTransform(next, after, pane);
+      // An op while the overview stays on (a new pane, maximize, arrange)
+      // moves the window from its old grid box to its new one.
+      if (staying) {
+        const box = before[pane];
+        const rect = next.wins[pane]?.rect;
+        const opened = !box || !rect;
+        // From its old grid box, drawn over the box the window has now.
+        const from = opened ? to : flipTransform(box, rect);
+        if (opened || from !== to)
+          moveBetween(element, from, to, {
+            opacity: opened ? [0, 1] : [1, 1],
+          });
+        continue;
+      }
       stopLeaving(pane);
       const from = overviewTransform(prev, before, pane);
-      const to = overviewTransform(next, after, pane);
       const wasShown = prev.overview || shownIn(prev, pane);
       const nowShown = next.overview || shownIn(next, pane);
       if (wasShown && !nowShown)
@@ -394,7 +454,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
       still.clear();
       return;
     }
-    if (prev.overview !== next.overview) {
+    if (prev.overview || next.overview) {
       animateOverview(prev, next, area);
       still.clear();
       return;
@@ -481,6 +541,46 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
     if (options.op) arrangeSpan(options.op);
   };
 
+  /**
+   * Follows one window gesture, remembered so a pane that closes mid-way, or
+   * the desk unmounting, ends it instead of leaving its listeners behind.
+   */
+  const follow = (
+    pane: string,
+    down: PointerEvent,
+    target: Element,
+    steps: Gesture,
+    options?: TrackOptions
+  ) => {
+    gesture?.stop();
+    const own = { pane, stop: () => {} };
+    const settle = () => {
+      if (gesture === own) gesture = undefined;
+    };
+    gesture = own;
+    own.stop = trackPointer(
+      down,
+      target,
+      {
+        start: steps.start,
+        move: steps.move,
+        end: (delta, event) => {
+          settle();
+          steps.end(delta, event);
+        },
+        cancel: () => {
+          settle();
+          if (!disposed) steps.cancel();
+        },
+      },
+      options
+    );
+  };
+  onCleanup(() => {
+    disposed = true;
+    gesture?.stop();
+  });
+
   const startMove = (pane: string, event: PointerEvent) => {
     if (event.button !== 0 || untrack(float).overview) return;
     const policy = dragPolicy(pageWidth());
@@ -493,8 +593,11 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
     if (!start) return;
     let candidate = start;
     let zone: SnapZone | undefined;
-    trackPointer(event, target, {
-      start: (moved) => {
+    // The window comes out of a maximize or snap with this point of its
+    // title under the pointer; `move` then adds the whole delta from here.
+    const grab = deskPoint(event);
+    follow(pane, event, target, {
+      start: () => {
         activate(pane);
         const win = untrack(float).wins[pane];
         // A maximized or snapped window comes out at its free size, under
@@ -507,7 +610,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
           const free = unsnapRect(
             win.restore ?? win.rect,
             win.rect,
-            deskPoint(moved),
+            grab,
             area
           );
           moveStill(pane, (state, size) => setRect(state, pane, free, size));
@@ -555,7 +658,9 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
         setDragging(false);
         setGhost(undefined);
         element.style.transform = '';
-        moveStill(pane, () => before);
+        // Only the arrangement goes back: a pane opened or closed during
+        // the drag stays as Macro left it.
+        moveStill(pane, (state, size) => applyArrangement(state, before, size));
         const home = before.wins[pane]?.rect;
         if (home) flip(element, candidate, home, { duration: DURATION.drop });
       },
@@ -573,7 +678,8 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
     event.stopPropagation();
     const area = untrack(desk);
     let rect = start;
-    trackPointer(
+    follow(
+      pane,
       event,
       target,
       {
@@ -713,10 +819,12 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
       });
       activate(pane);
     },
-    overview: (on) =>
+    overview: (on) => {
+      if (on && !untrack(float).overview) closeOverlays();
       update((state) => setOverview(state, on), {
         op: on ? 'overview' : undefined,
-      }),
+      });
+    },
     desktop: (on) =>
       update((state) => setDesktop(state, on), {
         op: on ? 'desktop' : undefined,
@@ -731,6 +839,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
       if (!step) return;
       history = step.history;
       setFloat(step.state);
+      keepActiveShown(step.state);
       arrangeSpan('undo');
     },
     redo: () => {
@@ -738,6 +847,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
       if (!step) return;
       history = step.history;
       setFloat(step.state);
+      keepActiveShown(step.state);
       arrangeSpan('redo');
     },
   };
@@ -875,6 +985,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
                 const onPress = () => activate(id);
                 element.addEventListener('pointerdown', onPress, true);
                 onCleanup(() => {
+                  if (gesture?.pane === id) gesture.stop();
                   element.removeEventListener('pointerdown', onPress, true);
                   if (elements.get(id) === element) elements.delete(id);
                   stopLeaving(id);
@@ -904,7 +1015,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
                   {props.children(pane, index)}
                 </PaneHiddenContext.Provider>
               </div>
-              <Show when={win()?.state === 'normal'}>
+              <Show when={freeDrag() && win()?.state === 'normal'}>
                 <FloatResizeHandles
                   onPointerDown={(edge, event) => startResize(id, edge, event)}
                 />

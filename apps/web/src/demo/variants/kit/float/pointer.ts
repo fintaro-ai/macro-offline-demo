@@ -4,8 +4,10 @@
  * pixels (a press without a move stays a click or a double-click), then
  * captures the pointer, so a drag that leaves the frame over the page's
  * launcher keeps coming here; the caller clamps. Moves reach the caller at
- * most once an animation frame; Escape and a lost pointer cancel.
- * Kit-agnostic, like the rest of `kit/float/`.
+ * most once an animation frame. Escape, a cancelled pointer and a lost
+ * capture cancel; a mouse that reaches a move with its button already up
+ * (released outside the window) ends the gesture there. Kit-agnostic, like
+ * the rest of `kit/float/`.
  */
 import type { Point } from './geometry';
 
@@ -28,6 +30,17 @@ export type TrackOptions = {
   /** Runs `run` with the next frame; returns a cancel. */
   schedule?: (run: () => void) => () => void;
 };
+
+/** Gestures past their threshold and not yet ended, in this document. */
+let activeGestures = 0;
+
+/**
+ * Whether a window is being dragged or resized right now: Escape then
+ * belongs to the gesture, and nothing else should act on it.
+ */
+export function gestureActive(): boolean {
+  return activeGestures > 0;
+}
 
 function nextFrame(run: () => void): () => void {
   const id = requestAnimationFrame(run);
@@ -66,8 +79,10 @@ export function trackPointer(
   };
   const finish = () => {
     done = true;
+    if (started) activeGestures -= 1;
     cancelFrame?.();
     cancelFrame = undefined;
+    target.removeEventListener('lostpointercapture', onLost);
     window.removeEventListener('pointermove', onMove, true);
     window.removeEventListener('pointerup', onUp, true);
     window.removeEventListener('pointercancel', onCancel, true);
@@ -92,12 +107,20 @@ export function trackPointer(
       const delta = deltaOf(event);
       if (Math.hypot(delta.x, delta.y) < threshold) return;
       started = true;
+      activeGestures += 1;
       try {
         target.setPointerCapture?.(down.pointerId);
+        // Losing the capture (the window blurs, a dialog takes focus, the
+        // title node is replaced) sends no pointercancel for a mouse.
+        target.addEventListener('lostpointercapture', onLost);
       } catch {
         // A synthetic or finished pointer cannot be captured.
       }
       gesture.start?.(event);
+    } else if (event.pointerType === 'mouse' && (event.buttons & 1) === 0) {
+      // The button came up where no pointerup reached us.
+      onUp(event);
+      return;
     }
     latest = event;
     if (!cancelFrame) cancelFrame = schedule(flush);
@@ -115,6 +138,10 @@ export function trackPointer(
   }
   function onCancel(event: PointerEvent) {
     if (event.pointerId === down.pointerId) cancel();
+  }
+  // `Element` types no pointer events; the capture target is any element.
+  function onLost(event: Event) {
+    if ((event as PointerEvent).pointerId === down.pointerId) cancel();
   }
   function onKey(event: KeyboardEvent) {
     if (event.key !== 'Escape' || !started) return;

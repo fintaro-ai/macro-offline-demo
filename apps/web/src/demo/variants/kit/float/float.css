@@ -32,7 +32,9 @@ html[data-kit-float] body {
   position: absolute;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  /* Visible, so the resize zones can sit outside the box; the title and
+     the body clip themselves to the window's corners. */
+  overflow: visible;
   border-radius: 14px;
   background: var(--color-panel);
   box-shadow:
@@ -71,7 +73,9 @@ html[data-kit-float] body {
   touch-action: none;
 }
 
-/* Resize zones: 6 px edges, 14 px corners, over the window's border. */
+/* Resize zones: 6 px edges, 14 px corners, just outside the window's box,
+   so they never cover a view's scroll bar or its content. Rendered only
+   where a pointer may resize (dragPolicy 'free'). */
 [data-kit-float] .kit-float-resize {
   position: absolute;
   z-index: 3;
@@ -80,34 +84,34 @@ html[data-kit-float] body {
 
 [data-kit-float] .kit-float-resize[data-kit-float-resize='n'],
 [data-kit-float] .kit-float-resize[data-kit-float-resize='s'] {
-  left: 14px;
-  right: 14px;
+  left: 8px;
+  right: 8px;
   height: 6px;
   cursor: ns-resize;
 }
 
 [data-kit-float] .kit-float-resize[data-kit-float-resize='e'],
 [data-kit-float] .kit-float-resize[data-kit-float-resize='w'] {
-  top: 14px;
-  bottom: 14px;
+  top: 8px;
+  bottom: 8px;
   width: 6px;
   cursor: ew-resize;
 }
 
 [data-kit-float] .kit-float-resize[data-kit-float-resize='n'] {
-  top: 0;
+  top: -6px;
 }
 
 [data-kit-float] .kit-float-resize[data-kit-float-resize='s'] {
-  bottom: 0;
+  bottom: -6px;
 }
 
 [data-kit-float] .kit-float-resize[data-kit-float-resize='e'] {
-  right: 0;
+  right: -6px;
 }
 
 [data-kit-float] .kit-float-resize[data-kit-float-resize='w'] {
-  left: 0;
+  left: -6px;
 }
 
 [data-kit-float] .kit-float-resize[data-kit-float-resize$='e'][data-kit-float-resize^='n'],
@@ -119,26 +123,26 @@ html[data-kit-float] body {
 }
 
 [data-kit-float] .kit-float-resize[data-kit-float-resize='nw'] {
-  top: 0;
-  left: 0;
+  top: -6px;
+  left: -6px;
   cursor: nwse-resize;
 }
 
 [data-kit-float] .kit-float-resize[data-kit-float-resize='se'] {
-  bottom: 0;
-  right: 0;
+  bottom: -6px;
+  right: -6px;
   cursor: nwse-resize;
 }
 
 [data-kit-float] .kit-float-resize[data-kit-float-resize='ne'] {
-  top: 0;
-  right: 0;
+  top: -6px;
+  right: -6px;
   cursor: nesw-resize;
 }
 
 [data-kit-float] .kit-float-resize[data-kit-float-resize='sw'] {
-  bottom: 0;
-  left: 0;
+  bottom: -6px;
+  left: -6px;
   cursor: nesw-resize;
 }
 
@@ -198,6 +202,8 @@ html[data-kit-float] body {
 
 [data-kit-float] .kit-float-title {
   flex: none;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
   color: var(--color-ink-muted);
   user-select: none;
 }
@@ -211,4 +217,7 @@ html[data-kit-float] body {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
+  overflow: hidden;
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
 }

@@ -142,7 +142,8 @@ export type FloatResizeHandlesProps = {
 
 /**
  * The eight resize zones of a window: 6 px along each edge, 14 px squares
- * at the corners, each with its own cursor. Pointer targets only, hidden
+ * at the corners, just outside the window's box (`float.css`), each with
+ * its own cursor. Pointer targets only, hidden
  * from assistive technology (the window keyboard keys resize by snapping).
  */
 export function FloatResizeHandles(props: FloatResizeHandlesProps) {

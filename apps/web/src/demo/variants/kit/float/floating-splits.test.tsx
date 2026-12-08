@@ -22,6 +22,7 @@ import {
   maximizedRect,
   moveRect,
   snapRect,
+  TITLE_HEIGHT,
 } from './geometry';
 import { flyTransform, setReducedMotion } from './motion';
 
@@ -452,9 +453,46 @@ describe('FloatingSplits', () => {
     const title = windowOf('p1').querySelector('[data-kit-float-title]')!;
     await drag(title, { x: 800, y: 20 }, { x: 820, y: 200 });
     expect(windowOf('p1').dataset.state).toBe('normal');
-    expect(boxOf(windowOf('p1')).width).toBe(free.width);
+    const box = boxOf(windowOf('p1'));
+    expect(box.width).toBe(free.width);
+    // The grabbed point of the title stays under the pointer.
+    const [dx = 0, dy = 0] = (
+      windowOf('p1').style.transform.match(/-?[\d.]+/g) ?? []
+    ).map(Number);
+    const share = (800 - maximizedRect(DESK).left) / maximizedRect(DESK).width;
+    expect(box.top + dy).toBeLessThanOrEqual(200);
+    expect(box.top + dy + TITLE_HEIGHT).toBeGreaterThanOrEqual(200);
+    expect(box.left + dx + share * box.width).toBeCloseTo(820, 0);
     window.dispatchEvent(pointer('pointerup', 820, 200));
     expect(windowOf('p1').dataset.state).toBe('normal');
+    expect(boxOf(windowOf('p1')).top).toBe(box.top + dy);
+  });
+
+  it('keeps a window opened during a drag when the drag is cancelled', async () => {
+    const { windowOf, setPanes } = setup(['p1', 'p2']);
+    const title = windowOf('p1').querySelector('[data-kit-float-title]')!;
+    const start = boxOf(windowOf('p1'));
+    await drag(title, { x: 500, y: 100 }, { x: 700, y: 300 });
+    setPanes(['p1', 'p2', 'p4'] as PaneId[]);
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    );
+    expect(boxOf(windowOf('p1'))).toEqual(start);
+    expect(windowOf('p4').style.display).not.toBe('none');
+    expect(boxOf(windowOf('p4')).width).toBeGreaterThan(0);
+  });
+
+  it('ends a drag when its window closes', async () => {
+    const { windowOf, setPanes, result } = setup(['p1', 'p2']);
+    const title = windowOf('p2').querySelector('[data-kit-float-title]')!;
+    await drag(title, { x: 500, y: 100 }, { x: 700, y: 300 });
+    const desk = result.container.querySelector('[data-kit-float-desk]')!;
+    expect(desk.hasAttribute('data-dragging')).toBe(true);
+    setPanes(['p1'] as PaneId[]);
+    expect(desk.hasAttribute('data-dragging')).toBe(false);
+    window.dispatchEvent(pointer('pointermove', 900, 500));
+    await nextFrame();
+    expect(windowOf('p1').style.transform).toBe('');
   });
 
   it('only snaps on a wide tablet and does not move on a narrow one', async () => {
@@ -475,6 +513,17 @@ describe('FloatingSplits', () => {
     window.dispatchEvent(pointer('pointerup', 4, 400));
     expect(boxOf(windowOf('p2'))).toEqual(before);
     expect(windowOf('p2').style.transform).toBe('');
+  });
+
+  it('has no resize zones where a pointer cannot resize', () => {
+    setPageWidth(1100);
+    const { windowOf } = setup();
+    expect(windowOf('p1').querySelector('[data-kit-float-resize]')).toBeNull();
+    setPageWidth(1600);
+    window.dispatchEvent(new Event('resize'));
+    expect(
+      windowOf('p1').querySelector('[data-kit-float-resize]')
+    ).not.toBeNull();
   });
 
   it('resizes from an edge, and a maximized window has no resize zones', async () => {
@@ -554,6 +603,41 @@ describe('FloatingSplits', () => {
     expect(windowOf('p1').dataset.state).toBe('normal');
     expect(windowOf('p1').style.transform).toBe('');
     expect(manager.activateSplit).toHaveBeenLastCalledWith('p1');
+  });
+
+  it('moves windows between grid boxes for an op while the overview is on', () => {
+    const { windowOf } = setup();
+    fromPage({ type: VARIANT_WINDOW, op: 'overview', on: true });
+    animations.clear();
+    fromPage({ type: VARIANT_WINDOW, op: 'maximize', pane: 'p1' });
+    const element = windowOf('p1');
+    expect(element.style.transform).toMatch(/scale/);
+    const motion = animations.get(element)?.at(-1);
+    expect(motion?.keyframes.at(-1)?.transform).toBe(element.style.transform);
+    expect(motion?.keyframes[0]?.transform).toMatch(/scale/);
+  });
+
+  it('closes open menus before the overview scales the windows', () => {
+    setup();
+    const menu = document.createElement('div');
+    menu.setAttribute('role', 'menu');
+    const keys: string[] = [];
+    menu.addEventListener('keydown', (event) => keys.push(event.key));
+    document.body.append(menu);
+    fromPage({ type: VARIANT_WINDOW, op: 'overview', on: true });
+    expect(keys).toEqual(['Escape']);
+    menu.remove();
+  });
+
+  it('moves focus on when an undo puts the active window away', () => {
+    const { windowOf, manager } = setup();
+    fromPage({ type: VARIANT_WINDOW, op: 'minimize', pane: 'p3' });
+    fromPage({ type: VARIANT_WINDOW, op: 'restore', pane: 'p3' });
+    expect(manager.activateSplit).toHaveBeenLastCalledWith('p3');
+    fromPage({ type: VARIANT_WINDOW, op: 'undo' });
+    expect(windowOf('p3').dataset.state).toBe('min');
+    expect(manager.activateSplit).toHaveBeenLastCalledWith('p2');
+    expect(windowOf('p2').hasAttribute('data-active')).toBe(true);
   });
 
   it('leaves the overview on Escape', () => {

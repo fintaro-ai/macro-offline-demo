@@ -157,6 +157,7 @@ vi.mock('../drive-types', () => ({
 }));
 
 const { FrameNavBridge, frameKeyOf, navHref } = await import('./frame-nav');
+const { trackPointer } = await import('./kit/float/pointer');
 
 let posted: unknown[] = [];
 
@@ -404,6 +405,30 @@ describe('FrameNavBridge', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(posted).toEqual([]);
     dialog.remove();
+  });
+
+  it('leaves Escape to a window drag or resize under way', () => {
+    mount();
+    const title = document.createElement('div');
+    document.body.append(title);
+    const cancel = vi.fn();
+    const down = new MouseEvent('pointerdown', { clientX: 10, clientY: 10 });
+    Object.defineProperty(down, 'pointerId', { value: 7 });
+    trackPointer(down as PointerEvent, title, {
+      move: () => {},
+      end: () => {},
+      cancel,
+    });
+    const move = new MouseEvent('pointermove', { clientX: 60, clientY: 10 });
+    Object.defineProperty(move, 'pointerId', { value: 7 });
+    window.dispatchEvent(move);
+    posted = [];
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+    );
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(posted).toEqual([]);
+    title.remove();
   });
 });
 
