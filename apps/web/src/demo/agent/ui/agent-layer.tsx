@@ -66,7 +66,7 @@ function OfferedLiveAgent(props: ParentProps) {
     // The WebMCP tools play the catalogue's commands through this agent.
     onCleanup(connectLiveAgent(agent));
     // Calling the agent from its conversation (`../call/`).
-    const callDeps = liveAgentCallDeps(voice);
+    const callDeps = liveAgentCallDeps(voice, () => studio.activeKit().appName);
     onCleanup(callDeps.dispose);
     onCleanup(connectAgentCalls(agent, callDeps));
     onCleanup(

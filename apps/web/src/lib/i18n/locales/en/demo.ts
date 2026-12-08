@@ -1276,7 +1276,7 @@ export default {
   // Calling the agent from its conversation (src/demo/agent/call): spoken
   // aloud and written into the call's transcript.
   agentCallGreeting:
-    'Hello, I am {{name}}, an AI. While we talk, I will show you around Macro.',
+    'Hello, I am {{name}}, an AI. While we talk, I will show you around {{app}}.',
   agentCallGoodbye:
     'That was the short tour. You can hang up whenever you like.',
   fintaroTrainTitle: 'Train {{name}}',

@@ -32,9 +32,13 @@ function unlockSpeechOnFirstTap(): () => void {
   return () => window.removeEventListener('pointerdown', unlock, true);
 }
 
-/** The call shares the call window's voice: its Mute silences the call too. */
+/**
+ * The call shares the call window's voice: its Mute silences the call too.
+ * `appName` is the brand's product name, which the greeting says.
+ */
 export function liveAgentCallDeps(
-  voice: ExplainVoice
+  voice: ExplainVoice,
+  appName: () => string
 ): AgentCallDeps & { dispose: () => void } {
   return {
     store: getDemoStore,
@@ -47,7 +51,7 @@ export function liveAgentCallDeps(
     onCall: voice.setInCall,
     audible: voice.audible,
     language: () => spokenLanguageFor(interfaceLanguage()),
-    greeting: (name) => t('demo.agentCallGreeting', { name }),
+    greeting: (name) => t('demo.agentCallGreeting', { name, app: appName() }),
     goodbye: () => t('demo.agentCallGoodbye'),
     chapterId: CALL_CHAPTER_ID,
     dispose: unlockSpeechOnFirstTap(),

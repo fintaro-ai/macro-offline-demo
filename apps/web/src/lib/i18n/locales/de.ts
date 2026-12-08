@@ -7774,7 +7774,7 @@ export default {
     fintaroPhraseStuck:
       'Bei diesem Schritt komme ich nicht weiter. Bitte zeigen Sie ihn mir noch einmal.',
     agentCallGreeting:
-      'Guten Tag, ich bin {{name}}, eine KI. Während wir sprechen, zeige ich Ihnen Macro.',
+      'Guten Tag, ich bin {{name}}, eine KI. Während wir sprechen, zeige ich Ihnen {{app}}.',
     agentCallGoodbye: 'Das war die kurze Tour. Sie können jederzeit auflegen.',
     fintaroTrainTitle: '{{name}} beibringen',
     fintaroTrainDescription:
