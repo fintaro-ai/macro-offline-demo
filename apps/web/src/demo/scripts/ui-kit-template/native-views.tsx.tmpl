@@ -1,0 +1,179 @@
+/**
+ * __Name__'s own views: its UI over Macro's API (`createKitBackend`, the
+ * endpoints the app calls, answered by the demo's handlers). A write here
+ * reaches the live Macro frame over the variant bridge; a write there bumps
+ * `revision`, and the view reads again, keeping what it showed meanwhile.
+ *
+ * Today: today's agenda and the open tasks; a task can be marked done.
+ */
+import { formatLocale, t } from '@app/lib/i18n';
+import { fireAndForget } from '@core/util/fireAndForget';
+import {
+  createEffect,
+  createSignal,
+  For,
+  Match,
+  on,
+  Show,
+  Switch,
+} from 'solid-js';
+import type {
+  MacroAgendaItem,
+  MacroBackend,
+  MacroTask,
+} from '../kit/data/macro-backend';
+
+/** How many open tasks Today lists. */
+export const TODAY_TASK_LIMIT = 12;
+
+const DAY_MS = 86_400_000;
+
+export type TodayData = { agenda: MacroAgendaItem[]; tasks: MacroTask[] };
+
+type Load =
+  | { status: 'loading' }
+  | { status: 'ready'; value: TodayData }
+  | { status: 'error' };
+
+export type NativeViewProps = {
+  id: string;
+  backend: MacroBackend;
+  /** Changes whenever Macro's data may have changed. */
+  revision: () => number;
+  /** Call after a write of this view, so every view reads again. */
+  changed: () => void;
+};
+
+/** Today's agenda (from local midnight) and the first open tasks. */
+export async function readToday(
+  backend: MacroBackend,
+  now: Date
+): Promise<TodayData> {
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const to = new Date(from.getTime() + DAY_MS);
+  const [agenda, tasks] = await Promise.all([
+    backend.listAgenda(from, to),
+    backend.listTasks(),
+  ]);
+  return {
+    agenda,
+    tasks: tasks.filter((task) => !task.done).slice(0, TODAY_TASK_LIMIT),
+  };
+}
+
+function TodayView(props: NativeViewProps) {
+  const [load, setLoad] = createSignal<Load>({ status: 'loading' });
+  let sequence = 0;
+  const read = async () => {
+    const mine = ++sequence;
+    try {
+      const value = await readToday(props.backend, new Date());
+      if (mine === sequence) setLoad({ status: 'ready', value });
+    } catch (error) {
+      console.error('[demo] __Name__ Today read failed', error);
+      if (mine === sequence) setLoad({ status: 'error' });
+    }
+  };
+  // Macro's data is the outside system this view follows.
+  createEffect(on(props.revision, () => fireAndForget(read(), '__id__.today')));
+
+  const markDone = async (task: MacroTask) => {
+    await props.backend.setTaskDone(task.id, true);
+    props.changed();
+  };
+  const time = (date: Date) =>
+    new Intl.DateTimeFormat(formatLocale(), {
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(date);
+
+  return (
+    <div class="__short__-today">
+      <h1 class="__short__-view-title">{t('demoVariants.__camel__Today')}</h1>
+      <Switch>
+        <Match when={load().status === 'loading'}>
+          <p class="__short__-muted" role="status">
+            {t('demoVariants.__camel__Loading', {
+              name: t('demoVariants.__camel__Today'),
+            })}
+          </p>
+        </Match>
+        <Match when={load().status === 'error'}>
+          <p class="__short__-muted">{t('demoVariants.__camel__TodayError')}</p>
+          <button
+            type="button"
+            class="__short__-command"
+            onClick={() => fireAndForget(read(), '__id__.today')}
+          >
+            {t('demoVariants.__camel__Retry')}
+          </button>
+        </Match>
+        <Match
+          when={(() => {
+            const current = load();
+            return current.status === 'ready' ? current.value : undefined;
+          })()}
+        >
+          {(data) => (
+            <>
+              <h2 class="__short__-group-label">
+                {t('demoVariants.__camel__TodayAgenda')}
+              </h2>
+              <Show
+                when={data().agenda.length > 0}
+                fallback={
+                  <p class="__short__-muted">
+                    {t('demoVariants.__camel__TodayEmpty')}
+                  </p>
+                }
+              >
+                <ul class="__short__-list">
+                  <For each={data().agenda}>
+                    {(item) => (
+                      <li class="__short__-row">
+                        <span class="__short__-muted">
+                          {item.allDay ? '—' : time(item.start)}
+                        </span>
+                        <span>{item.title}</span>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </Show>
+              <h2 class="__short__-group-label">
+                {t('demoVariants.__camel__TodayTasks')}
+              </h2>
+              <ul class="__short__-list">
+                <For each={data().tasks}>
+                  {(task) => (
+                    <li class="__short__-row">
+                      <button
+                        type="button"
+                        class="__short__-check"
+                        aria-label={t('demoVariants.__camel__TaskDone', {
+                          name: task.name,
+                        })}
+                        onClick={() =>
+                          fireAndForget(markDone(task), '__id__.task_done')
+                        }
+                      />
+                      <span>{task.name}</span>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </>
+          )}
+        </Match>
+      </Switch>
+    </div>
+  );
+}
+
+export function NativeView(props: NativeViewProps) {
+  return (
+    <Show when={props.id === '__id__-today'}>
+      <TodayView {...props} />
+    </Show>
+  );
+}

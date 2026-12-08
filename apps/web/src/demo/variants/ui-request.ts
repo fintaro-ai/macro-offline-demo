@@ -20,7 +20,13 @@ export const DEMO_UI_PARAM = 'demo-ui';
 export const DEMO_UI_STORAGE_KEY = 'macro-demo:world:ui-kit';
 
 /** Words a link may use to go back to Macro's own interface. */
-const MACRO_WORDS = new Set(['macro', 'original', 'off', 'none', '0']);
+export const MACRO_WORDS: ReadonlySet<string> = new Set([
+  'macro',
+  'original',
+  'off',
+  'none',
+  '0',
+]);
 
 export type DemoUiRequest = { kind: 'variant'; id: string } | { kind: 'macro' };
 
