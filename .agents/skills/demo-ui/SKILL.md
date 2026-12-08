@@ -188,6 +188,10 @@ never on the plain URL (the `--gate` check covers its route).
   imports from another kit), and run `demo/scripts/kit-check.ts --kit=<id>`
   on desktop and phone (`--strict`, and `--budgets` on a static build), then
   look at its screenshots.
+- The demo gallery (`?demo-gallery`, `apps/web/src/demo/gallery/cards.ts`)
+  lists every registered variant by itself; a new brand, start or logo choice
+  goes into `cards.ts`, named explicitly in each card's link. Take the
+  screenshots with `demo/scripts/gallery-shots.ts` on a static build.
 
 ## Feature flags
 

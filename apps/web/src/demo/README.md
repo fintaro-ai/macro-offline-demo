@@ -69,6 +69,7 @@ module, worker and asset counts.
 | `?demo-ui=<kit>` | Opens a [UI kit variant](#ui-kit-variants-variants) (`warmthunder`, `warmthunder-tabs`) without the demo's tools (`variants/ui-request.ts`): read once after the boot wipe, removed from the address, remembered under the world prefix (`macro-demo:world:ui-kit`) and the page moved to `#/variants/<kit>`, so a reload stays in the kit. Only the kit the link named opens; the panel list stays a tool. `macro` (also `original`, `off`) forgets it; `?demo-reset` does too. Combines with `?demo-brand`, `?demo-locale`, `?demo-theme`. |
 | `?demo-focus=classic\|reveal\|focus\|stage\|quiet` | How the demo presents itself, in the tour and while it is used ([Focus modes](#focus-modes-focus); also `aufbauen`, `fokus`, `bühne`, `ruhig`, `klassisch`). Stored for this viewer (`macro-demo:focus-mode`), read after the boot wipe so a reset link can carry it; an unknown value changes nothing. Works without `?demo-tools`. |
 | `?demo-logo=workspace\|classic` | Where a Branding Studio kit puts its logo in the desktop sidebar (`studio/engine/logo-request.ts`; also `kopfzeile`, `klassisch`). `workspace`, the default: a 56px workspace header with the 22px wordmark at the nav icon column, level with the pane titles, the collapse button shown on hover or keyboard focus, and the kit's mark on the collapsed rail's expand button (the icon comes back on hover). `classic`: the wordmark beside the collapse button and no mark on the rail. Original Macro renders Macro's own header with either. Stored for this viewer (`macro-demo:logo-variant`), read after the boot wipe, removed from the address; `?demo-reset` brings `workspace` back; an unknown value changes nothing. Works without `?demo-tools`. |
+| `?demo-gallery` | Opens the [demo gallery](#demo-gallery-gallery) (`gallery/request.ts`) without the demo's tools: the installer puts the page on `#/demo-gallery` and the parameter stays in the address, so a reload stays there and the links it opens (new tabs, without it) are the demo plus their own choices. A deliberate demo page like `?demo-ui`; the plain URL never shows it. With `?demo-tools` the route also opens from the demo controls. |
 | `?demo-fast` | No simulated latency or scripted delays (stays in the URL). Tests use it. |
 | `?demo-frame=desktop\|phone\|tablet` | Only inside an iframe: a Branding Studio device frame (`studio/frame.ts`; stays in the URL). Phone and tablet answer pointer and hover media queries as a touch device, so the app takes their layout; every frame keeps out of the page's history and takes `?demo-scheme=light\|dark` (below) for its own scheme. |
 | `?demo-frame-kit=draft\|saved` | Only inside a device frame: show the studio's unapplied draft of the applied kit (else the kit as saved), or the kit as saved, for before/after (`studio/engine/draft.ts`). Such a frame only follows the page: it writes no boot snapshot, saved kits or brand request (stays in the URL). |
@@ -883,6 +884,41 @@ settings are in that README. It follows an applied Branding Studio kit
 (colour, fonts, mark) and has the brand's house AI (Kira, Fintaro) as its
 assistant, which opens the business process (booking, mail, offer, contract)
 in Macro's live tabs.
+
+## Demo gallery (`gallery/`)
+
+One page to browse and try every combination the demo offers: `?demo-gallery`
+(no tools needed), or **Demo controls → UI kit variants → Gallery of all
+variants** (`variants/panel.tsx`, `#/demo-gallery`). The route is registered
+in `routes/app-router-view.tsx` behind `DEMO_MODE`, draws its own page outside
+the app shell, loads lazily and sends the page home without the link or the
+tools (`galleryAllowed`).
+
+- `cards.ts` is the card model: every UI kit variant in `VARIANTS` (a new
+  one gets its cards by itself) and Macro's own interface under every brand
+  (Macro, Kira, Fintaro) in light and dark; the classic logo header for each
+  kit brand (the workspace header is every branded Macro card); and the
+  onboarding (`demo-start=onboarding`) alone and with each focus mode.
+  `galleryLink` builds a card's link with `settings/link.ts` from the page's
+  own folder, and names every choice, also the defaults (`demo-ui=macro`,
+  `demo-brand=macro`, `demo-focus=classic`, `demo-logo=workspace`,
+  `demo-start=signed-in`, `demo-locale` of the page), because the demo
+  remembers them per viewer and an earlier card's choice would leak in.
+- `gallery-page.tsx` draws the cards from `@ui` (`Card` raised, `Tabs`,
+  `Badge`, `CopyButton`, an anchor with `buttonClasses` for Open, which opens
+  in a new tab): filters by interface, brand, colour mode and device (the
+  device picks which shots show), a German/English switch that stores the
+  interface language, and per card a desktop and a phone screenshot, a short
+  description, Open and Copy link. One column on phones, two from `md`, three
+  from `xl`.
+- `manifest.ts` reads `public/demo-gallery/manifest.json` (`{ version: 1,
+  generatedAt, shots: [{ card, device, locale, file, width, height }] }`); a
+  shot in the viewer's language wins, another language stands in, and a card
+  without one (or a page opened from disk, which cannot fetch it) shows a
+  neutral placeholder.
+- `scripts/gallery-shots.ts` takes the shots (see Smoke check and e2e suite).
+- Tests: `bunx vitest run --project demo src/demo/gallery
+  src/demo/scripts/gallery-shots.test.ts`.
 
 ## Live agent
 
@@ -1852,6 +1888,15 @@ eight windows, the heap after a forced GC, exactly one live frame without
 Macro's navigation (sidebar, rail, phone dock), nothing leaving the page;
 `--budgets` compares with `kitBudgets` in `variants/kit/contract.ts` (run it
 on a static build).
+`bun src/demo/scripts/gallery-shots.ts <url> [--out=public/demo-gallery]
+[--locale=de|en] [--devices=desktop,phone] [--sections=kits,logo,start]
+[--cards=<id>,…] [--format=webp|png]` takes the [demo gallery](#demo-gallery-gallery)'s
+screenshots against a served static build: each card's own link plus
+`demo-fast`, in a fresh context with the card's colour scheme (desktop
+1440x900, phone 390x844 with touch, device scale factor 1), after the demo
+and, for a kit, its live frame's ready (`iframe[data-kit-live-frame][data-ready]`);
+scaled in the browser to 720 px (desktop) or 390 px (phone) wide and written
+as `<card>.<device>.<locale>.webp` with a merged `manifest.json`.
 `bun src/demo/studio/e2e/studio-e2e.ts <url>` drives every Branding Studio
 section and control on the same helpers, on desktop and phone, in DE and EN.
 `bun run demo:e2e <url> [--suite=pages,crawl,journeys] [--locale=de|en]
@@ -1908,6 +1953,7 @@ steps under `pageCrashes`.
 | `src/components/app/mobile/MobileDockRow.tsx` | With `?demo-tools`, the phone's More menu opens the demo controls and the live agent (`ui/more-menu-item.tsx`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The simulated calendar sign-in `#/demo-sign-in` (`booking/connections/sign-in-route.ts`) and the booking page simulator `#/booking-simulator` with its split view (`booking/simulator/route.ts`). |
+| `src/routes/app-router-view.tsx` | The demo gallery's route `#/demo-gallery` (`gallery/route.ts`), outside the app shell. |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The UI kit's native windows `#/wt-native/board`, `…/notes`, `…/agenda` and their split views (`variants/warmthunder/native-route.ts`), opened as windows of the floating frame. |
 | `src/features/scheduling/components/booking-picker.tsx`, `booking-picker-next.tsx`, `reschedule-form.tsx`, `booking-add-to-calendar.tsx`, `views/booking-receipt-view.tsx` | Guests start in Vienna time instead of the browser's zone, except in a simulator frame with `?demo-tz`; both pickers' month grids start on Monday and guest times use the 24-hour clock in either language (`booking/guest-defaults.ts`: `guestWeekStart`, `guestTwelveHour`, `guestHourCycle`). Outside the demo each returns Macro's own default. |
 | `src/demo/install.ts` | Simulator frames apply their own color scheme and time zone (`booking/frame-env.ts`). The brand boots as Original Macro unless a kit was picked in the Branding Studio (`studio/engine/boot.ts`). WebMCP registers only with `?demo-tools`. |
