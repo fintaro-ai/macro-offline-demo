@@ -287,7 +287,11 @@ export const DRIVE_FOLDERS: readonly DriveFolderSeed[] = [
     name: { de: 'Budget & Planung 2027', en: 'Budget & planning 2027' },
     owner: 'anna',
     parent: 'finanzen',
-    share: { kind: 'direct', people: ['lena', 'max', 'sophie'], level: 'comment' },
+    share: {
+      kind: 'direct',
+      people: ['lena', 'max', 'sophie'],
+      level: 'comment',
+    },
     created: 55,
     updated: 2,
     viewed: 2,
@@ -384,7 +388,10 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
   // --- Management -------------------------------------------------------
   {
     key: 'jour-fixe',
-    name: { de: 'Protokoll Jour fixe (Montag)', en: 'Jour fixe minutes (Monday)' },
+    name: {
+      de: 'Protokoll Jour fixe (Montag)',
+      en: 'Jour fixe minutes (Monday)',
+    },
     fileType: 'md',
     folder: 'gf',
     owner: 'lena',
@@ -830,6 +837,22 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     sizeKb: 2_340,
   },
   {
+    key: 'messebanner-hannover',
+    name: {
+      de: 'Messebanner_Hannover_2027',
+      en: 'Trade_fair_banner_Hannover_2027',
+    },
+    fileType: 'psd',
+    folder: 'vt-messen',
+    owner: 'elif',
+    share: TEAM_EDIT,
+    created: 7,
+    updated: 1.5,
+    viewed: 1,
+    tags: ['entwurf'],
+    sizeKb: 357,
+  },
+  {
     key: 'messebudget',
     name: { de: 'Messebudget 2027', en: 'Trade fair budget 2027' },
     fileType: 'xlsx',
@@ -1075,6 +1098,19 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     sizeKb: 17,
   },
   {
+    // Published as an artifact (versions and scenes): `dss/artifacts.ts`.
+    key: 'management-cockpit',
+    name: { de: 'Management-Cockpit', en: 'Management cockpit' },
+    fileType: 'artifact',
+    folder: 'gf-strategie',
+    owner: 'lena',
+    share: TEAM_VIEW,
+    created: 9,
+    updated: 2,
+    viewed: 1,
+    sizeKb: 96,
+  },
+  {
     key: 'datenmodell',
     name: {
       de: 'Datenmodell Einsatzplanung',
@@ -1142,6 +1178,18 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     created: 16,
     updated: 16,
     sizeKb: 48_200,
+  },
+  {
+    key: 'kundenportal-app',
+    name: { de: 'Kundenportal_App', en: 'Customer_portal_app' },
+    fileType: 'fig',
+    folder: 'pd-ux',
+    owner: 'elif',
+    share: TEAM_EDIT,
+    created: 18,
+    updated: 0.5,
+    viewed: 0.4,
+    sizeKb: 54,
   },
   // --- Customer success & support ------------------------------------------
   {
@@ -1372,6 +1420,19 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     sizeKb: 6,
   },
   {
+    key: 'logo-bogen-2027',
+    name: { de: 'Logo-Bogen_2027', en: 'Logo_sheet_2027' },
+    fileType: 'ai',
+    folder: 'mk-brand',
+    owner: 'elif',
+    share: TEAM_VIEW,
+    created: 30,
+    updated: 4,
+    viewed: 3,
+    tags: ['freigegeben'],
+    sizeKb: 56,
+  },
+  {
     key: 'keyvisual-winter',
     name: {
       de: 'Keyvisual_Wintersaison',
@@ -1494,7 +1555,10 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
   },
   {
     key: 'interviewleitfaden',
-    name: { de: 'Interviewleitfaden Engineering', en: 'Interview guide engineering' },
+    name: {
+      de: 'Interviewleitfaden Engineering',
+      en: 'Interview guide engineering',
+    },
     fileType: 'md',
     folder: 'hr-recruiting',
     owner: 'max',
@@ -1591,7 +1655,10 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
   // --- Trash --------------------------------------------------------------
   {
     key: 'preisliste-2026-alt',
-    name: { de: 'Preisliste 2026 (veraltet)', en: 'Price list 2026 (outdated)' },
+    name: {
+      de: 'Preisliste 2026 (veraltet)',
+      en: 'Price list 2026 (outdated)',
+    },
     fileType: 'md',
     folder: 'vertrieb',
     owner: 'lena',

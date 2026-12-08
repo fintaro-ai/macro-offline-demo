@@ -14,7 +14,11 @@ import type {
   FavoriteRow,
   HistoryRow,
 } from '../handlers/storage-drive-projects/model';
-import { DRIVE_TABLES, NO_SHARING } from '../handlers/storage-drive-projects/model';
+import {
+  DRIVE_TABLES,
+  NO_SHARING,
+} from '../handlers/storage-drive-projects/model';
+import type { DemoSeedContext } from './registry';
 import { registerSeed } from './registry';
 import {
   DRIVE_FOLDERS,
@@ -27,19 +31,21 @@ import {
   type DriveFavoriteSeed,
   FAVORITE_ID_PREFIX,
 } from './storage-drive-projects/favorites';
-import type { DemoSeedContext } from './registry';
 
 /**
  * 2: favorites come from one list (`storage-drive-projects/favorites.ts`).
  * 3: five HTML artifacts (dashboards) for Agents > Artifacts.
  */
-export const DRIVE_SEED_VERSION = 3;
+export const DRIVE_SEED_VERSION = 4;
 
 export function driveFolderId(ctx: Pick<DemoSeedContext, 'ids'>, key: string) {
   return ctx.ids.uuid(`drive-folder:${key}`);
 }
 
-export function driveDocumentId(ctx: Pick<DemoSeedContext, 'ids'>, key: string) {
+export function driveDocumentId(
+  ctx: Pick<DemoSeedContext, 'ids'>,
+  key: string
+) {
   return ctx.ids.uuid(`doc:${key}`);
 }
 
@@ -177,7 +183,8 @@ registerSeed(
         parentId: seed.parent ? driveFolderId(ctx, seed.parent) : null,
         createdAt: daysAgo(ctx, seed.created),
         updatedAt: daysAgo(ctx, seed.updated),
-        deletedAt: seed.trashed === undefined ? null : daysAgo(ctx, seed.trashed),
+        deletedAt:
+          seed.trashed === undefined ? null : daysAgo(ctx, seed.trashed),
         share,
         directAccess,
       };
@@ -220,7 +227,8 @@ registerSeed(
         projectId: seed.folder ? driveFolderId(ctx, seed.folder) : null,
         createdAt: daysAgo(ctx, seed.created),
         updatedAt: daysAgo(ctx, seed.updated),
-        deletedAt: seed.trashed === undefined ? null : daysAgo(ctx, seed.trashed),
+        deletedAt:
+          seed.trashed === undefined ? null : daysAgo(ctx, seed.trashed),
         documentVersionId: 1,
         sha: shaOf(ctx, seed.key),
         isEmailAttachment: Boolean(seed.attachmentFrom),

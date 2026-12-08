@@ -1,10 +1,11 @@
 /**
  * The viewer's favorites, in sidebar order: one entry per kind of item a
  * presenter can open from Favorites (Word, PDF, Excel, Macro sheet, deck,
- * note, canvas, image, video, contract, code, folder, project, database,
- * form, channel, mail, call, company). This list is the only source of
- * seeded favorites; keys point to entities other seeds create with the same
- * ids in both languages.
+ * note, canvas; the design files: image, SVG, Photoshop, Illustrator,
+ * Figma; video, agent page (artifact), HTML page, contract, code, folder,
+ * project, database, form, channel, mail, call, company). This list is the
+ * only source of seeded favorites; keys point to entities other seeds
+ * create with the same ids in both languages.
  */
 
 /** The kind of item a favorite demonstrates (one entry each). */
@@ -17,7 +18,13 @@ export type DriveFavoriteKind =
   | 'markdown'
   | 'canvas'
   | 'image'
+  | 'svg'
+  | 'photoshop'
+  | 'illustrator'
+  | 'figma'
   | 'video'
+  | 'agent-page'
+  | 'html'
   | 'contract'
   | 'code'
   | 'folder'
@@ -57,7 +64,13 @@ export const DRIVE_FAVORITES: readonly DriveFavoriteSeed[] = [
   { kind: 'markdown', entityType: 'DOCUMENT', key: 'roadmap-2027' },
   { kind: 'canvas', entityType: 'DOCUMENT', key: 'systemarchitektur' },
   { kind: 'image', entityType: 'DOCUMENT', key: 'messestand-entwurf' },
+  { kind: 'svg', entityType: 'DOCUMENT', key: 'logo-2027' },
+  { kind: 'photoshop', entityType: 'DOCUMENT', key: 'messebanner-hannover' },
+  { kind: 'illustrator', entityType: 'DOCUMENT', key: 'logo-bogen-2027' },
+  { kind: 'figma', entityType: 'DOCUMENT', key: 'kundenportal-app' },
   { kind: 'video', entityType: 'DOCUMENT', key: 'usability-test' },
+  { kind: 'agent-page', entityType: 'DOCUMENT', key: 'management-cockpit' },
+  { kind: 'html', entityType: 'DOCUMENT', key: 'artefakt-pipeline' },
   { kind: 'contract', entityType: 'DOCUMENT', key: 'rahmenvertrag-kaltenbach' },
   { kind: 'code', entityType: 'DOCUMENT', key: 'offline-sync' },
   { kind: 'folder', entityType: 'PROJECT', key: 'vertrieb' },

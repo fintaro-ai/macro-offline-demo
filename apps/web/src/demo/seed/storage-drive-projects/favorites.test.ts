@@ -39,7 +39,13 @@ const KINDS: readonly DriveFavoriteKind[] = [
   'markdown',
   'canvas',
   'image',
+  'svg',
+  'photoshop',
+  'illustrator',
+  'figma',
   'video',
+  'agent-page',
+  'html',
   'contract',
   'code',
   'folder',
@@ -62,7 +68,13 @@ const FILE_TYPES: Partial<Record<DriveFavoriteKind, readonly string[]>> = {
   markdown: ['md'],
   canvas: ['canvas'],
   image: ['png', 'jpg'],
+  svg: ['svg'],
+  photoshop: ['psd'],
+  illustrator: ['ai'],
+  figma: ['fig'],
   video: ['mp4'],
+  'agent-page': ['artifact'],
+  html: ['html'],
   contract: ['pdf'],
   code: ['ts', 'py', 'json'],
 };
@@ -74,7 +86,12 @@ const FILE_BACKED = new Set<DriveFavoriteKind>([
   'excel',
   'powerpoint',
   'image',
+  'svg',
+  'photoshop',
+  'illustrator',
+  'figma',
   'video',
+  'html',
   'contract',
   'code',
 ]);
@@ -162,6 +179,11 @@ describe.each(['de', 'en'] as const)('favorites (%s)', (locale: DemoLocale) => {
       expect(assetKeyForDocument(id)).toBe(seed.key);
     }
     if (seed.kind === 'word') expect(hasRendition(seed.key, locale)).toBe(true);
+    if (seed.kind === 'agent-page') {
+      const artifact = await get(`/dss/artifacts/${id}`);
+      expect(artifact.status).toBe(200);
+      expect((await artifact.json()).current?.number).toBeGreaterThan(0);
+    }
   });
 
   it('toggles a database favorite without a Soup effect', async () => {
