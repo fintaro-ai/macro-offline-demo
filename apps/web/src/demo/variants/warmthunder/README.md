@@ -105,7 +105,8 @@ drag them only into halves from 1024 px (the float core's `DragPolicy`).
   registered under `DEMO_MODE` in `componentRegistry.tsx` and
   `app-router-view.tsx`), and the frame draws it with `native-window.tsx`,
   reading the frame's own demo world and the page's tokens and colour
-  scheme. The frame loads that chunk once idle, so a board window paints
+  scheme, read again on every change around the frame element (the frame
+  surface's `kit:page-look` event: accent, font, brand). The frame loads that chunk once idle, so a board window paints
   without waiting for it. Only the introduction still shows a kit view in
   the page's panel (`DeskNative`).
 - **Saved windows** (`../kit/desk-layout.ts`): the desk saves its windows
@@ -116,10 +117,14 @@ drag them only into halves from 1024 px (the float core's `DragPolicy`).
   puts the boxes back by pane order, without motion or an undo step, and
   places windows without a box as new ones. Until the saved windows are
   back (or 4 s after the first report) nothing is saved over them.
-  Crossing back from the phone width puts them back the same way.
+  Crossing back from the phone width, or a frame that loads again, puts
+  them back the same way (kit views at `/wt-native/<view>` on every path);
+  crossing to the phone width saves the windows reported last at once. A
+  link naming no window that can be routed keeps the saved ones.
 - **Soft cap**: at 8 windows, opening one more asks to close the least
   recently used minimized window first (`DeskCapPrompt`: close it and open,
-  open anyway, cancel); with none minimized it opens anyway with a notice.
+  open anyway, cancel); it takes focus on Close and open and hands it back
+  to the launcher entry. With none minimized it opens anyway with a notice.
 - **Empty desktop** (`DeskEmpty`): while no window shows (none open, or all
   minimized), a card with the assistant, a greeting and three starts: Mail
   (or the first module), the process's first step and the agenda.
@@ -428,7 +433,8 @@ a rotation right after a tap keeps the tap.
 | `kit.test.ts`, `tabs.test.ts`, `data/macro-backend.test.ts` | Unit tests for the stage, state per layout and migration, commands, tabs and groups, and the data adapter |
 | `../kit/persist.test.ts`, `../kit/history.test.ts`, `../kit/desk-layout.test.ts`, `../kit/native-window.test.ts` | The kit store, undo and redo, saved windows (reading, report, route, restore op, match, link layouts, cap), native window routes |
 | `../kit/frame-engine.test.ts`, `../shells.test.ts` | The frame engine (holding, switches, preload, reload, restart, `restartRoute`, window ops and reports); a shell for every registered variant |
-| `desk-shell.test.tsx` | The whole shell on the window desktop over a stand-in frame: open, raise, home, Shift-click, Alt+n, marks, kit views as windows, saved windows put back and saved, link layouts, the soft cap, the window cycle committing on Alt release (page or frame) or blur, Focus |
+| `desk-shell.test.tsx` | The whole shell on the window desktop over a stand-in frame: open, raise, home, Shift-click, Alt+n, marks, kit views as windows, saved windows put back and saved (also after a reload, across the phone width and against an unroutable link), link layouts, the soft cap and its focus, the window cycle committing on Alt release (page or frame) or blur, Focus |
+| `native-window.test.tsx`, `../kit/float/frame-surface.test.ts` | A kit view's window following the page's accent; the floating frame's surface and scheme |
 | `launcher.test.tsx`, `desk.test.tsx`, `keys.test.ts` | The launcher: the pinned kit views, click, Shift-click, middle click, window marks, overview row, preload on rest, reveal, collapse; the desktop's parts; the page and window keys |
 | `../kit/launcher.test.ts`, `../kit/window-open.test.ts` | Groups and numbers, window marks, presses, most recently used order; the window-open span's outcomes |
 | `intro.test.ts`, `intro-card.test.tsx` | The introduction's sequence, view, link and start rule, the focus option's state; the card's buttons |
