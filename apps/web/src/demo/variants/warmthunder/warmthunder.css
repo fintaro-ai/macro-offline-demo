@@ -554,6 +554,23 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
   border-top: 1px solid var(--line);
   padding-top: 8px;
 }
+/* Tablets: every launcher row, rail button and card button is a 44 px
+   target (the phone's tab bar has its own rules). */
+@media (pointer: coarse) and (min-width: 701px) {
+  [data-wt-root] :is(.wt-rail-row, .wt-tab) {
+    min-height: 44px;
+  }
+  [data-wt-root] :is(.wt-rail-buttons .wt-icon-button, .wt-icon-button) {
+    width: 44px;
+    height: 44px;
+  }
+  [data-wt-root] .wt-rail .wt-assistant-chip {
+    height: 44px;
+  }
+  [data-wt-root] .wt-button {
+    min-height: 44px;
+  }
+}
 /* A window under 1000 px tall (a 1440x900 laptop) gets denser rows, so
    every module group but the last fits above the pinned views. Touch keeps
    its larger targets. */
@@ -2108,6 +2125,77 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+/* The Windows sheet's cards: the open windows, the one showing first. */
+[data-wt-root] .wt-windows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+[data-wt-root] .wt-window-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-wt-root] .wt-window-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border-radius: 14px;
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+[data-wt-root] .wt-window-card-open {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 6px 4px 6px 10px;
+  border-radius: inherit;
+  text-align: left;
+  font-size: 14px;
+  color: var(--ink);
+}
+[data-wt-root] .wt-window-card-open[aria-current='page'] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  font-weight: 600;
+}
+[data-wt-root] .wt-window-card-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+[data-wt-root] .wt-window-card-text small {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+[data-wt-root] .wt-window-card-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+[data-wt-root] .wt-tabbar-glyph .wt-windows-count {
+  position: absolute;
+  bottom: -4px;
+  right: -8px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 [data-wt-root] .wt-more-actions {
   display: grid;

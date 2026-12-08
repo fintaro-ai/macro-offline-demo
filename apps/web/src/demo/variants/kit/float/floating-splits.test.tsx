@@ -638,6 +638,25 @@ describe('FloatingSplits', () => {
     expect(windowOf('p2').style.transform).toBe('');
   });
 
+  it('fills the desk with every window on a tablet, and gives the free boxes back on a desktop', () => {
+    setPageWidth(900);
+    const { windowOf } = setup();
+    for (const pane of ['p1', 'p2', 'p3'])
+      expect(windowOf(pane).dataset.state).toBe('max');
+    const desk = document.querySelector('[data-kit-float-desk]') as HTMLElement;
+    expect(desk.dataset.policy).toBe('none');
+    // The windows fill the desk anyway: no Maximize or Restore by hand.
+    expect(windowOf('p1').querySelector('[aria-label="Restore"]')).toBeNull();
+    setPageWidth(1600);
+    window.dispatchEvent(new Event('resize'));
+    expect(desk.dataset.policy).toBe('free');
+    expect(windowOf('p1').dataset.state).toBe('normal');
+    expect(boxOf(windowOf('p1'))).toEqual(firstRect(DESK));
+    expect(
+      windowOf('p1').querySelector('[aria-label="Maximize"]')
+    ).not.toBeNull();
+  });
+
   it('has no resize zones where a pointer cannot resize', () => {
     setPageWidth(1100);
     const { windowOf } = setup();

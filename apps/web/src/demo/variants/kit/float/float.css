@@ -229,3 +229,33 @@ html[data-kit-float] body {
   border-bottom-left-radius: inherit;
   border-bottom-right-radius: inherit;
 }
+
+/*
+ * Tablets (`data-policy` none or halves) and coarse pointers: each title
+ * button gets a 44 px target from an invisible hit area, so the bar keeps
+ * its height (`TITLE_HEIGHT`) and the buttons their look.
+ */
+[data-kit-float] .kit-float-desk:not([data-policy='free']) .kit-float-title button {
+  position: relative;
+}
+[data-kit-float] .kit-float-desk:not([data-policy='free']) .kit-float-title button::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 22px);
+  left: calc(50% - 22px);
+  width: 44px;
+  height: 44px;
+}
+@media (pointer: coarse) {
+  [data-kit-float] .kit-float-title button {
+    position: relative;
+  }
+  [data-kit-float] .kit-float-title button::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 22px);
+    left: calc(50% - 22px);
+    width: 44px;
+    height: 44px;
+  }
+}

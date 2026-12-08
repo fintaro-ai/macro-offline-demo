@@ -87,6 +87,7 @@ import {
   deskRoute,
   linkDesk,
   restoreOp,
+  WINDOW_SOFT_CAP,
   windowId,
   withBeside,
   withFront,
@@ -492,8 +493,35 @@ export function WarmthunderShell(props: KitShellProps) {
   // (a click, a key, the introduction, undo) presses it there.
   createEffect(on(frameTab, syncFrame));
 
+  // --- Phone windows ---------------------------------------------------------
+
+  /** The modules and kit views opened on the phone, most recent first. */
+  const [phoneOpened, setPhoneOpened] = createSignal<string[]>([]);
+  /** A tab shown on the phone joins its Windows sheet, in front. */
+  const notePhoneWindow = (id: string) => {
+    if (!compact()) return;
+    setPhoneOpened((list) =>
+      [id, ...list.filter((each) => each !== id)].slice(0, WINDOW_SOFT_CAP)
+    );
+  };
+  /** The Windows sheet's cards: the tab showing, then the others opened. */
+  const phoneWindows = () => {
+    const active = view().active;
+    return [active, ...phoneOpened().filter((id) => id !== active)].slice(
+      0,
+      WINDOW_SOFT_CAP
+    );
+  };
+  /** A card's ×: it leaves the sheet; closing the one showing shows the next. */
+  const closePhoneWindow = (id: string) => {
+    const next = phoneWindows().find((each) => each !== id);
+    setPhoneOpened((list) => list.filter((each) => each !== id));
+    if (id === view().active && next) openTab(next, { split: false });
+  };
+
   /** The frame moved to another module by itself: the stage follows it. */
   const followFrame = (id: string) => {
+    notePhoneWindow(id);
     frame.follow(id);
     const area = panes().liveArea;
     if (area === null) return;
@@ -558,8 +586,10 @@ export function WarmthunderShell(props: KitShellProps) {
       if (report && !intro() && !deskTarget)
         saveDesk(storage, deskFromReport(report.windows));
     }
-    // Back at the desk width, the window desktop puts its windows back.
-    const saved = windowsLayout && !phone ? loadDesk(storage) : undefined;
+    // Back at the desk width, the window desktop puts its windows back,
+    // with the module the phone showed in front.
+    const saved =
+      windowsLayout && !phone ? withFront(loadDesk(storage), tab) : undefined;
     const route = saved ? deskRoute(saved, deskHref) : undefined;
     const op = saved ? restoreOp(saved, deskHref) : undefined;
     frame.restart(phone, tab, hrefOf(tab), route);
@@ -1186,6 +1216,8 @@ export function WarmthunderShell(props: KitShellProps) {
     }
     const wasIntro = intro() !== undefined;
     const home = id === state.active && isLive(id) && frame.at() === id;
+    notePhoneWindow(state.active);
+    notePhoneWindow(id);
     batch(() => {
       finishIntro();
       selectTab(id);
@@ -1923,6 +1955,7 @@ export function WarmthunderShell(props: KitShellProps) {
               active={view().active}
               spotlight={view().spotlight}
               unread={frame.state.nav?.unread ?? {}}
+              windowCount={phoneWindows().length}
               moreOpen={runtime.moreOpen}
               onTab={(id) => openTab(id, { split: false })}
               onMore={() => setRuntime('moreOpen', (open) => !open)}
@@ -1933,6 +1966,8 @@ export function WarmthunderShell(props: KitShellProps) {
               groups={groups()}
               active={view().active}
               unread={frame.state.nav?.unread ?? {}}
+              windows={phoneWindows()}
+              onCloseWindow={closePhoneWindow}
               assistant={assistantLabel(assistant())}
               onTab={(id) => openTab(id, { split: false })}
               onSearch={() => frameCommand('search')}

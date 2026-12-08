@@ -1,11 +1,14 @@
 /**
  * Warmthunder on a phone: a tab bar at the foot of the screen in place of
- * the rail, and a More sheet with everything else.
+ * the rail, and a Windows sheet with everything else.
  *
  * The bar holds the first four of Home, Mail, Chat, Tasks and Calendar the
- * frame lists (`phoneTabs`), then More. The sheet lists every tab in its
- * group, Search and New (Macro's own, in the frame: on a phone Search is
- * Macro's mobile search), the assistant, Settings, History and the way out.
+ * frame lists (`phoneTabs`), then Windows with how many are open. The sheet
+ * shows the open windows as cards (the modules and kit views opened on
+ * this phone, the one showing first; a tap shows one, its × closes it),
+ * then every tab in its group, Search and New (Macro's own, in the frame:
+ * on a phone Search is Macro's mobile search), the assistant, Settings,
+ * History and the way out.
  * Every target is at least 44 px high; the bar sits above the bottom safe
  * area. Phones get no split, no Focus and no swipe between tabs.
  */
@@ -26,6 +29,8 @@ export type TabBarProps = {
   /** The tab the introduction lights up. */
   spotlight?: string;
   unread: Unread;
+  /** How many windows the Windows sheet holds. */
+  windowCount: number;
   moreOpen: boolean;
   onTab: (id: string) => void;
   onMore: () => void;
@@ -64,14 +69,20 @@ export function TabBar(props: TabBarProps) {
         data-active={inBar() ? undefined : ''}
         aria-haspopup="dialog"
         aria-expanded={props.moreOpen}
+        aria-label={t('demoVariants.wtWindowsButton', {
+          count: props.windowCount,
+        })}
         onClick={() => props.onMore()}
       >
         <span class="wt-tabbar-glyph">
           <span class="wt-tab-glyph wt-more-glyph" aria-hidden="true">
-            <Icon name="more" />
+            <Icon name="layers" />
+          </span>
+          <span class="wt-windows-count" aria-hidden="true">
+            {props.windowCount}
           </span>
         </span>
-        <span class="wt-tabbar-label">{t('demoVariants.wtMore')}</span>
+        <span class="wt-tabbar-label">{t('demoVariants.wtWindows')}</span>
       </button>
     </nav>
   );
@@ -81,6 +92,9 @@ export type MoreListProps = {
   groups: readonly WtTabGroup[];
   active: string;
   unread: Unread;
+  /** The open windows, the one showing first (none: no cards). */
+  windows?: readonly string[];
+  onCloseWindow?: (id: string) => void;
   /** The assistant's name as its chip shows it. */
   assistant: string;
   onTab: (id: string) => void;
@@ -111,10 +125,82 @@ function MoreRow(props: {
   );
 }
 
-/** The More sheet's content: Search and New, every tab, then the system. */
+/** The open windows as cards: a tap shows one, its × closes it. */
+function WindowCards(props: {
+  windows: readonly string[];
+  active: string;
+  unread: Unread;
+  onTab: (id: string) => void;
+  onClose?: (id: string) => void;
+}) {
+  return (
+    <section
+      class="wt-windows"
+      aria-label={t('demoVariants.wtOpenWindowsTitle')}
+      data-wt-windows
+    >
+      <h2 class="wt-tab-group-label">{t('demoVariants.wtOpenWindowsTitle')}</h2>
+      <ul class="wt-window-cards">
+        <For each={props.windows}>
+          {(id) => {
+            const meta = tabMeta(id);
+            const showing = () => props.active === id;
+            return (
+              <li class="wt-window-card" data-wt-window-card={id}>
+                <button
+                  type="button"
+                  class="wt-window-card-open"
+                  aria-current={showing() ? 'page' : undefined}
+                  onClick={() => props.onTab(id)}
+                >
+                  <TabGlyph meta={meta} />
+                  <span class="wt-window-card-text">
+                    <span class="wt-more-label">{meta.label()}</span>
+                    <Show when={showing()}>
+                      <small>{t('demoVariants.wtWindowsShowing')}</small>
+                    </Show>
+                  </span>
+                  <TabMark unread={props.unread[id]} />
+                </button>
+                <Show when={props.onClose}>
+                  {(close) => (
+                    <button
+                      type="button"
+                      class="wt-icon-button wt-window-card-close"
+                      aria-label={t('demoVariants.wtWindowsClose', {
+                        name: meta.label(),
+                      })}
+                      onClick={() => close()(id)}
+                    >
+                      <Icon name="close" />
+                    </button>
+                  )}
+                </Show>
+              </li>
+            );
+          }}
+        </For>
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * The Windows sheet's content: the open windows, Search and New, every tab,
+ * then the system.
+ */
 export function MoreList(props: MoreListProps) {
   return (
     <div class="wt-more-list">
+      <Show when={props.windows?.length}>
+        <WindowCards
+          windows={props.windows ?? []}
+          active={props.active}
+          unread={props.unread}
+          onTab={props.onTab}
+          onClose={props.onCloseWindow}
+        />
+      </Show>
       <div class="wt-more-actions">
         <MoreRow
           icon="search"
@@ -253,7 +339,7 @@ export function MoreSheet(
       open={props.open}
       onClose={props.onClose}
       class="wt-more-sheet"
-      label={t('demoVariants.wtMore')}
+      label={t('demoVariants.wtWindows')}
       style={
         dragging()
           ? { transform: `translateY(${offset()}px)`, transition: 'none' }

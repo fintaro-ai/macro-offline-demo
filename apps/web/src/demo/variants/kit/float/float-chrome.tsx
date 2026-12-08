@@ -2,7 +2,8 @@
  * The default title bar of a floating window: the window's name (Macro's
  * own name for what the pane shows) and Minimize, Maximize/Restore and
  * Close. A press on the bar (not a button) starts a drag; a double-click
- * maximizes or restores. It draws with Macro's `@ui` buttons and tokens, so
+ * maximizes or restores. Where the page is a tablet's (`canMaximize`
+ * false) the windows fill the desk anyway, so Maximize/Restore goes. It draws with Macro's `@ui` buttons and tokens, so
  * a kit without its own chrome still looks like Macro.
  * `FloatResizeHandles` are the window's eight resize zones, kept apart from
  * the title bar so a kit's own chrome keeps them.
@@ -19,6 +20,11 @@ export type FloatChromeProps = {
   active: boolean;
   /** Macro keeps its last pane open, so its window cannot close. */
   canClose: boolean;
+  /**
+   * Whether the window may be maximized or restored by hand (a tablet's
+   * windows fill the desk anyway); true when left out.
+   */
+  canMaximize?: boolean;
   onMinimize: () => void;
   onToggleMaximize: () => void;
   onClose: () => void;
@@ -85,6 +91,7 @@ function CloseGlyph() {
 
 export function FloatChrome(props: FloatChromeProps) {
   const maximized = () => props.state === 'max';
+  const canMaximize = () => props.canMaximize !== false;
   return (
     <div
       class="kit-float-title flex items-center gap-1 pl-3 pr-1.5"
@@ -96,7 +103,7 @@ export function FloatChrome(props: FloatChromeProps) {
       }}
       onDblClick={(event) => {
         if ((event.target as Element).closest('button')) return;
-        props.onToggleMaximize();
+        if (canMaximize()) props.onToggleMaximize();
       }}
     >
       <span class="min-w-0 flex-1 truncate text-sm font-medium">
@@ -110,18 +117,20 @@ export function FloatChrome(props: FloatChromeProps) {
       >
         <MinimizeGlyph />
       </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={
-          maximized()
-            ? t('demoVariants.kitWindowRestore')
-            : t('demoVariants.kitWindowMaximize')
-        }
-        onClick={() => props.onToggleMaximize()}
-      >
-        <MaximizeGlyph maximized={maximized()} />
-      </Button>
+      <Show when={canMaximize()}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={
+            maximized()
+              ? t('demoVariants.kitWindowRestore')
+              : t('demoVariants.kitWindowMaximize')
+          }
+          onClick={() => props.onToggleMaximize()}
+        >
+          <MaximizeGlyph maximized={maximized()} />
+        </Button>
+      </Show>
       <Button
         variant="ghost"
         size="icon-sm"

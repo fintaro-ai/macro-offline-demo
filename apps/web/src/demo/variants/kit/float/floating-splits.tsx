@@ -89,6 +89,7 @@ import {
   EMPTY_HISTORY,
   type FloatHistory,
   type FloatState,
+  fitPolicy,
   frontPane,
   isParked,
   maximize,
@@ -111,6 +112,7 @@ import {
 import { installFrameSurface } from './frame-surface';
 import {
   awayOffset,
+  type DragPolicy,
   dragPolicy,
   dragZoneAt,
   moveRect,
@@ -245,17 +247,36 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
     { width: 0, height: 0 },
     { equals: sameSize }
   );
-  const [float, setFloat] = createSignal<FloatState>(EMPTY_FLOAT);
+  const [float, setRawFloat] = createSignal<FloatState>(EMPTY_FLOAT);
   const [ghost, setGhost] = createSignal<Rect>();
   const [dragging, setDragging] = createSignal(false);
   let history: FloatHistory = EMPTY_HISTORY;
 
-  // What a pointer may do follows the page's width: resize zones show only
-  // where a window can be resized.
-  const [freeDrag, setFreeDrag] = createSignal(
-    dragPolicy(pageWidth()) === 'free'
-  );
-  const readPolicy = () => setFreeDrag(dragPolicy(pageWidth()) === 'free');
+  // What a pointer may do follows the page's width, and so do the windows:
+  // on a tablet each one fills the desk (or, from 1024 px, takes a half),
+  // and resize zones show only where a window can be resized.
+  const [policy, setPolicy] = createSignal<DragPolicy>(dragPolicy(pageWidth()));
+  const freeDrag = () => policy() === 'free';
+  /** Every arrangement passes `fitPolicy`, so a tablet never shows a free window. */
+  const setFloat = (next: FloatState | ((state: FloatState) => FloatState)) =>
+    setRawFloat((state) =>
+      fitPolicy(
+        typeof next === 'function' ? next(state) : next,
+        untrack(policy),
+        untrack(desk)
+      )
+    );
+  const readPolicy = () => {
+    const next = dragPolicy(pageWidth());
+    if (next === untrack(policy)) return;
+    setPolicy(next);
+    setRawFloat((state) => fitPolicy(state, next, untrack(desk)));
+  };
+  /** The policy at the page's width now (a gesture reads it as it starts). */
+  const readPolicyNow = (): DragPolicy => {
+    readPolicy();
+    return policy();
+  };
   window.addEventListener('resize', readPolicy);
   onCleanup(() => window.removeEventListener('resize', readPolicy));
 
@@ -609,7 +630,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
 
   const startMove = (pane: string, event: PointerEvent) => {
     if (event.button !== 0 || untrack(float).overview) return;
-    const policy = dragPolicy(pageWidth());
+    const policy = untrack(readPolicyNow);
     const element = elements.get(pane);
     const target = event.currentTarget as Element | null;
     if (policy === 'none' || !element || !target) return;
@@ -694,7 +715,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
   };
 
   const startResize = (pane: string, edge: ResizeEdge, event: PointerEvent) => {
-    if (event.button !== 0 || dragPolicy(pageWidth()) !== 'free') return;
+    if (event.button !== 0 || untrack(readPolicyNow) !== 'free') return;
     const element = elements.get(pane);
     const target = event.currentTarget as Element | null;
     const before = untrack(float);
@@ -1037,6 +1058,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
       data-dragging={dragging() ? '' : undefined}
       data-overview={float().overview ? '' : undefined}
       data-desktop={float().desktop ? '' : undefined}
+      data-policy={policy()}
     >
       <Show when={float().overview}>
         <div class="kit-float-overview-dim" aria-hidden="true" />
@@ -1086,6 +1108,10 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
                 state={win()?.state ?? 'normal'}
                 active={active()}
                 canClose={canClose()}
+                canMaximize={
+                  freeDrag() ||
+                  (policy() === 'halves' && win()?.state !== 'max')
+                }
                 onMinimize={() => actions.minimize(id)}
                 onToggleMaximize={() => {
                   const maximized = win()?.state === 'max';

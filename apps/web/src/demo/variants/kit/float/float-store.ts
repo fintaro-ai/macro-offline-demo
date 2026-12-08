@@ -8,6 +8,7 @@
 import {
   cascade,
   constrain,
+  type DragPolicy,
   type Fraction,
   firstRect,
   fromFraction,
@@ -35,6 +36,11 @@ export type Win = {
   /** The state it goes back to from minimized. */
   before?: Exclude<WinState, 'min'>;
   snap: SnapZone | 'none';
+  /**
+   * Fitted to a narrow page by `fitPolicy` (maximized, or a quarter made a
+   * half): it gets its free box back once the page is wide again.
+   */
+  fit?: boolean;
 };
 
 export type FloatState = {
@@ -545,6 +551,64 @@ export function restoreArrangement(
       ...withWin(next, fit(shown, desk)),
       order: [...next.order, pane],
     };
+  }
+  return next;
+}
+
+/** Window `win` as the page's width lets it be (see `fitPolicy`). */
+function fitWin(win: Win, policy: DragPolicy, desk: Size): Win {
+  const minimized = win.state === 'min';
+  const shown = minimized ? (win.before ?? 'normal') : win.state;
+  if (policy === 'free') {
+    if (!win.fit) return win;
+    return {
+      ...win,
+      rect: constrain(freeRect(win), desk),
+      restore: undefined,
+      state: minimized ? 'min' : 'normal',
+      before: minimized ? 'normal' : undefined,
+      snap: 'none',
+      fit: undefined,
+    };
+  }
+  if (shown === 'max') return win;
+  if (policy === 'halves' && (win.snap === 'left' || win.snap === 'right'))
+    return win;
+  if (policy === 'halves' && win.snap !== 'none') {
+    const side = win.snap === 'tl' || win.snap === 'bl' ? 'left' : 'right';
+    return { ...win, rect: snapRect(side, desk), snap: side, fit: true };
+  }
+  return {
+    ...win,
+    rect: maximizedRect(desk),
+    restore: freeRect(win),
+    state: minimized ? 'min' : 'max',
+    before: minimized ? 'max' : undefined,
+    snap: 'none',
+    fit: true,
+  };
+}
+
+/**
+ * The windows as the page's width lets them be (`dragPolicy`): free on a
+ * desktop; on a wide tablet (`halves`) each window fills the desk or takes
+ * a half (a quarter becomes its side's half); on a narrower one (`none`)
+ * every window fills the desk. A window it changes keeps its free box and
+ * is marked `fit`, so it comes back as it was when the page is wide again.
+ * The stacking order never changes, and nothing changed returns `state`.
+ */
+export function fitPolicy(
+  state: FloatState,
+  policy: DragPolicy,
+  desk: Size
+): FloatState {
+  if (desk.width <= 0 || desk.height <= 0) return state;
+  let next = state;
+  for (const pane of state.order) {
+    const win = next.wins[pane];
+    if (!win) continue;
+    const fitted = fitWin(win, policy, desk);
+    if (fitted !== win) next = withWin(next, fitted);
   }
   return next;
 }

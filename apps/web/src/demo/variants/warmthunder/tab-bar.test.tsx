@@ -1,6 +1,6 @@
 /**
- * The phone's tab bar and More sheet, driven as a person would: tap a tab,
- * tap More, pick from the sheet.
+ * The phone's tab bar and Windows sheet, driven as a person would: tap a
+ * tab, tap Windows, pick or close a window, pick from the sheet.
  */
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -34,6 +34,7 @@ function renderBar(active = 'mail') {
       tabs={['home', 'mail', 'channels', 'tasks']}
       active={active}
       unread={{ mail: { has: true, count: 3 } }}
+      windowCount={2}
       moreOpen={false}
       onTab={onTab}
       onMore={onMore}
@@ -43,7 +44,7 @@ function renderBar(active = 'mail') {
 }
 
 describe('TabBar', () => {
-  it('holds four tabs and More, the one in front marked', () => {
+  it('holds four tabs and Windows, the one in front marked', () => {
     const { onTab, onMore } = renderBar();
     const items = screen.getAllByRole('button');
     expect(items.map((item) => item.dataset.wtTab ?? 'more')).toEqual([
@@ -57,16 +58,17 @@ describe('TabBar', () => {
     expect(moduleButton('mail').textContent).toContain('3');
     fireEvent.click(moduleButton('tasks'));
     expect(onTab).toHaveBeenCalledWith('tasks');
-    const more = button('More');
+    const more = button('Windows, 2 open');
+    expect(more.textContent).toContain('2');
     expect(more.getAttribute('aria-haspopup')).toBe('dialog');
     expect(more.hasAttribute('data-active')).toBe(false);
     fireEvent.click(more);
     expect(onMore).toHaveBeenCalledTimes(1);
   });
 
-  it('marks More while the tab in front is not in the bar', () => {
+  it('marks Windows while the tab in front is not in the bar', () => {
     renderBar('board');
-    expect(button('More').hasAttribute('data-active')).toBe(true);
+    expect(button('Windows, 2 open').hasAttribute('data-active')).toBe(true);
   });
 });
 
@@ -92,6 +94,39 @@ describe('MoreList', () => {
     ));
     return handlers;
   }
+
+  it('shows the open windows as cards, the one showing marked, and closes one', () => {
+    const onTab = vi.fn();
+    const onCloseWindow = vi.fn();
+    render(() => (
+      <MoreList
+        groups={GROUPS}
+        active="board"
+        unread={{}}
+        assistant="Kira (AI)"
+        windows={['board', 'mail']}
+        onCloseWindow={onCloseWindow}
+        onTab={onTab}
+        onSearch={vi.fn()}
+        onNew={vi.fn()}
+        onAssistant={vi.fn()}
+        onSettings={vi.fn()}
+        onHistory={vi.fn()}
+        onExit={vi.fn()}
+      />
+    ));
+    const cards = screen.getByRole('region', { name: 'Open windows' });
+    const opens = [...cards.querySelectorAll('.wt-window-card-open')];
+    expect(opens.map((each) => each.textContent)).toEqual([
+      `${tabMeta('board').label()}Showing`,
+      tabMeta('mail').label(),
+    ]);
+    expect(opens[0]?.getAttribute('aria-current')).toBe('page');
+    fireEvent.click(opens[1]!);
+    expect(onTab).toHaveBeenCalledWith('mail');
+    fireEvent.click(button(`Close ${tabMeta('mail').label()}`));
+    expect(onCloseWindow).toHaveBeenCalledWith('mail');
+  });
 
   it('lists every tab in its group', () => {
     const handlers = renderList();

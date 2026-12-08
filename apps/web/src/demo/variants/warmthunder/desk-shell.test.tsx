@@ -394,6 +394,21 @@ describe('the window desktop', () => {
     expect(frame.props?.route).toBe('/wt-native/board/~/mail');
   });
 
+  it('brings the module the phone showed to the front of the desk after a restart', () => {
+    saveTwoWindows();
+    vi.stubGlobal('innerWidth', 390);
+    renderShell();
+    frame.props?.onNav?.(NAV);
+    fireEvent.click(
+      document.querySelector('[data-wt-tab="tasks"]') as HTMLElement
+    );
+    frame.posted.length = 0;
+    vi.stubGlobal('innerWidth', 1440);
+    window.dispatchEvent(new Event('resize'));
+    frame.props?.onNav?.(NAV);
+    expect(ops()).toMatchObject([{ op: 'restore-layout', focused: 1 }]);
+  });
+
   it('keeps the saved desk when a link names no window it can route', () => {
     saveTwoWindows();
     history.replaceState(null, '', '/?wt-intro=0&wt-windows=foo');

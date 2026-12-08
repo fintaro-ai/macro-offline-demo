@@ -5,6 +5,7 @@ import {
   EMPTY_FLOAT,
   EMPTY_HISTORY,
   type FloatState,
+  fitPolicy,
   frontPane,
   HISTORY_LIMIT,
   isParked,
@@ -357,5 +358,50 @@ describe('restoreArrangement', () => {
     expect(state.wins.a?.rect).toEqual(maximizedRect(DESK));
     expect(state.wins.a?.restore).toEqual(fromFraction(SHARE, DESK));
     expect(state.wins.b?.rect).toEqual(before.wins.b?.rect);
+  });
+});
+
+describe('fitPolicy', () => {
+  const TABLET = { width: 1100, height: 800 };
+
+  it('fills the desk with every window below the halves width, in place', () => {
+    const state = snap(minimize(three(), 'a'), 'b', 'left', TABLET);
+    const fitted = fitPolicy(state, 'none', TABLET);
+    expect(fitted.order).toEqual(state.order);
+    expect(fitted.wins.b).toMatchObject({
+      state: 'max',
+      snap: 'none',
+      fit: true,
+      rect: maximizedRect(TABLET),
+    });
+    // A minimized window comes back filling the desk.
+    expect(fitted.wins.a).toMatchObject({ state: 'min', before: 'max' });
+    expect(fitPolicy(fitted, 'none', TABLET)).toBe(fitted);
+  });
+
+  it("keeps halves on a wide tablet and makes a quarter its side's half", () => {
+    const state = snap(snap(three(), 'a', 'left', TABLET), 'b', 'br', TABLET);
+    const fitted = fitPolicy(state, 'halves', TABLET);
+    expect(fitted.wins.a).toBe(state.wins.a);
+    expect(fitted.wins.b).toMatchObject({
+      snap: 'right',
+      rect: snapRect('right', TABLET),
+    });
+    expect(fitted.wins.c?.state).toBe('max');
+  });
+
+  it('gives fitted windows their free box back on a wide page, and only them', () => {
+    const free = three();
+    const wide = maximize(free, 'c', DESK);
+    const fitted = fitPolicy(wide, 'none', TABLET);
+    const back = fitPolicy(fitted, 'free', DESK);
+    expect(back.wins.a).toMatchObject({
+      state: 'normal',
+      rect: free.wins.a?.rect,
+      fit: undefined,
+    });
+    // Maximized by hand before: it stays maximized.
+    expect(back.wins.c?.state).toBe('max');
+    expect(fitPolicy(free, 'free', DESK)).toBe(free);
   });
 });
