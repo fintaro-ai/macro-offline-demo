@@ -8,6 +8,7 @@ export default {
   nothingPublished: 'Nothing published yet',
   unavailable: 'This artifact could not be loaded.',
   retry: 'Try again',
+  present: 'Present full screen',
 
   // Publisher notice.
   publishedBy: 'Published by {{name}}',
@@ -33,4 +34,10 @@ export default {
   emptyTitle: 'No artifacts yet',
   emptyDescription:
     'Pages that agents publish appear here, with every other HTML document you can open.',
+  // Cards that show an artifact's live page in a conversation.
+  chatExpand: 'Open beside the conversation',
+  chatOpen: 'Open',
+  chatHide: 'Hide page',
+  chatShow: 'Show page',
+  embedOpen: 'Open {{name}}',
 };

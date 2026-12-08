@@ -18,6 +18,7 @@ import {
   SheetEditor,
 } from './editors';
 import { EditorPopover } from './editors/popover/EditorPopover';
+import { ValuePopoverEditor } from './editors/popover/ValuePopoverEditor';
 import {
   PropertyCaret,
   PropertyChips,
@@ -59,6 +60,9 @@ export const Property = {
   // PopoverEditor for pills inside a touch sheet: entity pickers in a sheet.
   SheetEditor,
   EditorPopover,
+  // PopoverEditor that also edits text, number, link and checkbox values, for
+  // chips that show those types.
+  ValuePopoverEditor,
 
   // Per-type editor leaves (rare — prefer the dispatchers above).
   InlineText: InlineTextEditor,

@@ -52,6 +52,11 @@ vi.mock('@app/components/view-shell', () => ({
   },
 }));
 vi.mock('@core/component/EntityIcon', () => ({ EntityIcon: () => null }));
+vi.mock('@property/tags/tag-sets-context', () => ({
+  TagSetsQueryProvider: (props: { children: unknown }) => props.children,
+  useTagOptionSummaries: () => () => [],
+  useTagSetsReady: () => () => true,
+}));
 vi.mock('./primitives/project-collection', () => ({}));
 vi.mock('./project-collection-persistence', () => ({}));
 vi.mock('./project-share', () => ({}));
@@ -94,7 +99,9 @@ vi.mock('@entity/extractors-property/property-helpers', () => ({
   soupPropertyToProperty: vi.fn(),
 }));
 vi.mock('@queries/properties/definitions', () => ({}));
-vi.mock('@queries/properties/graphql/entity', () => ({}));
+vi.mock('@queries/properties/graphql/entity', () => ({
+  refetchGraphqlInitiativeProperties: async () => undefined,
+}));
 vi.mock('@queries/soup/transform-utils', () => ({}));
 vi.mock('@service-storage/graphql-soup', () => ({
   getGraphqlSoupClient: () => mocks.graphql,

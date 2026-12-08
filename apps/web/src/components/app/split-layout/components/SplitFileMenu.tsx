@@ -3,6 +3,7 @@ import { toastMovedToFolder } from '@app/features/entity/bulk-edit/moved-to-fold
 import { EntityAppearanceMenu } from '@app/features/entity-appearance/appearance-menu';
 import { supportsEntityAppearance } from '@app/features/entity-appearance/core/appearance';
 import { useChangeEntityIcon } from '@app/features/entity-appearance/entity-appearance';
+import { makeHomeWidgetAction } from '@app/features/home-widgets/views/shared/home-widget-action';
 import {
   makeAddTagAction,
   makeCopyEntityIdAction,
@@ -45,6 +46,7 @@ import BellSlash from '@icon/system/regular/bell-slash.svg';
 import Copy from '@icon/system/regular/copy.svg';
 import ProjectIcon from '@icon/system/regular/cube.svg';
 import FolderIcon from '@icon/system/regular/folder.svg';
+import House from '@icon/system/regular/house.svg';
 import Link from '@icon/system/regular/link.svg';
 import PaintBrush from '@icon/system/regular/paint-brush.svg';
 import Rename from '@icon/system/regular/pencil-line.svg';
@@ -166,6 +168,7 @@ export function SplitFileMenu(props: SplitFileMenuProps) {
   const itemOperations = useItemOperations();
   const quickAccess = useQuickAccess();
   const favoriteAction = makeFavoriteAction();
+  const homeWidgetAction = makeHomeWidgetAction();
   const notificationSource = useGlobalNotificationSource();
   const channelSettings = useChannelNotificationSettings();
   const muteAction = makeMuteAction({
@@ -261,6 +264,23 @@ export function SplitFileMenu(props: SplitFileMenuProps) {
       get hotkeyToken() {
         return activeHotkeyToken(TOKENS.entity.action.favorite);
       },
+      group: 'most-used' as const,
+    };
+  };
+
+  // A document or database can sit on Home: Add to Home, or Remove from Home.
+  const homeWidgetOp = (): SplitFileMenuAction | undefined => {
+    const entity = menuEntity();
+    if (!entity || !homeWidgetAction.canExecute(entity)) return undefined;
+    return {
+      id: 'home-widget',
+      get label() {
+        return homeWidgetAction.isOnHome(entity)
+          ? t('homeWidgets.remove')
+          : t('homeWidgets.add');
+      },
+      icon: House,
+      action: () => homeWidgetAction.execute(entity),
       group: 'most-used' as const,
     };
   };
@@ -530,6 +550,7 @@ export function SplitFileMenu(props: SplitFileMenuProps) {
     }
     return [
       favoriteOp(),
+      homeWidgetOp(),
       muteOp(),
       notificationSettingsOp(),
       reminderOp(),

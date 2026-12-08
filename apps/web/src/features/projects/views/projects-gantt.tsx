@@ -10,6 +10,7 @@ import CircleDashedIcon from '@icon/system/regular/circle-dashed.svg';
 import SpinnerIcon from '@icon/system/regular/spinner.svg';
 import { PropertyValueIcon } from '@property/component/propertyValue';
 import { SYSTEM_PROPERTY_IDS } from '@property/identifiers';
+import { TagOptionDot } from '@property/tags/TagOptionDot';
 import { Button, cn, Layer } from '@ui';
 import {
   type Accessor,
@@ -264,6 +265,9 @@ export function ProjectsGantt(props: {
                                       optionId={group().groupId}
                                       class="size-3.5 shrink-0"
                                     />
+                                  </Match>
+                                  <Match when={collection.groupBy() === 'tag'}>
+                                    <TagOptionDot optionId={group().groupId} />
                                   </Match>
                                   <Match
                                     when={collection.groupBy() === 'assignee'}
