@@ -6,9 +6,12 @@
  * is shared.
  */
 
+import { DEMO_MODE } from '@app/demo/mode';
 import { type Point, zoomLabel } from '@app/features/block-fig/core/camera';
 import { paletteColor } from '@app/features/block-fig/primitives/create-peer-overlays';
+import { t } from '@app/lib/i18n';
 import { IS_MAC } from '@core/constant/isMac';
+import { isMobileWidth } from '@core/mobile/mobileWidth';
 import type { IRect } from '@core/psd-engine/types';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowUUpLeft from '@icon/system/regular/arrow-u-up-left.svg';
@@ -16,6 +19,7 @@ import ArrowUUpRight from '@icon/system/regular/arrow-u-up-right.svg';
 import CloudArrowUp from '@icon/system/regular/cloud-arrow-up.svg';
 import CloudCheck from '@icon/system/regular/cloud-check.svg';
 import Keyboard from '@icon/system/regular/keyboard.svg';
+import StackIcon from '@icon/system/regular/stack.svg';
 import WarningCircle from '@icon/system/regular/warning-circle.svg';
 import { Telemetry } from '@macro-inc/observability';
 import { Button } from '@ui/components/Button';
@@ -133,6 +137,10 @@ export function PsdEditor() {
     'foreground' | 'background'
   >('foreground');
   const [panel, setPanel] = createSignal<'properties' | 'color'>('properties');
+  // The demo on a phone: the panels would leave the canvas a sliver, so they
+  // open over it on request and the design fills the screen.
+  const compactPanels = () => DEMO_MODE && isMobileWidth();
+  const [panelsOpen, setPanelsOpen] = createSignal(false);
   /** A swatch was clicked: the Color panel edits that color. */
   const pickColor = (which: 'foreground' | 'background') => {
     setColorTarget(which);
@@ -495,6 +503,20 @@ export function PsdEditor() {
       <div class="flex h-9 shrink-0 items-center gap-2 border-edge-muted border-b bg-panel px-2">
         <MenuBar menus={menus()} />
         <span class="flex-1" />
+        <Show when={compactPanels()}>
+          <Button
+            aria-label={
+              panelsOpen() ? t('demo.psdHidePanels') : t('demo.psdShowPanels')
+            }
+            aria-pressed={panelsOpen()}
+            variant={panelsOpen() ? 'secondary' : 'ghost'}
+            size="icon-sm"
+            data-testid="psd-panels-toggle"
+            onClick={() => setPanelsOpen((open) => !open)}
+          >
+            <StackIcon class="size-3.5 touch:size-6 shrink-0 pointer-events-none" />
+          </Button>
+        </Show>
         <Show when={editor.enabled()}>
           <Button
             aria-label="Undo"
@@ -582,7 +604,7 @@ export function PsdEditor() {
           100%
         </Button>
       </OptionsBar>
-      <div class="flex min-h-0 flex-1">
+      <div class="relative flex min-h-0 flex-1">
         <Toolbar
           tool={view.tool()}
           shown={view.shownTool}
@@ -673,7 +695,12 @@ export function PsdEditor() {
           </Show>
         </div>
         <aside
-          class="flex w-72 shrink-0 flex-col overflow-hidden border-edge-muted border-l bg-panel"
+          class={
+            compactPanels()
+              ? 'absolute inset-y-0 right-0 z-10 flex w-[min(18rem,85vw)] flex-col overflow-hidden border-edge-muted border-l bg-panel shadow-lg'
+              : 'flex w-72 shrink-0 flex-col overflow-hidden border-edge-muted border-l bg-panel'
+          }
+          classList={{ hidden: compactPanels() && !panelsOpen() }}
           data-testid="psd-panels"
         >
           <div class="flex max-h-[45%] shrink-0 flex-col border-edge-muted border-b">

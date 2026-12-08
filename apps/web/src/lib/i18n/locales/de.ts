@@ -6764,6 +6764,8 @@ export default {
     agentWindowLabel: 'Gespräch mit {{name}}',
     agentWindowTranscript: 'Transkript',
     agentWindowSteps: 'Schritte · {{index}} von {{count}}',
+    psdShowPanels: 'Ebenen und Eigenschaften einblenden',
+    psdHidePanels: 'Ebenen und Eigenschaften ausblenden',
     agentWindowStepDone: 'Erledigt',
     agentWindowEmpty: 'Der Agent beginnt gleich …',
     agentWindowYou: 'Sie',

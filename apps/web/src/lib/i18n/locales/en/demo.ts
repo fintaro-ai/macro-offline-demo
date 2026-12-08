@@ -291,6 +291,9 @@ export default {
   agentWindowLabel: 'Call with {{name}}',
   agentWindowTranscript: 'Transcript',
   agentWindowSteps: 'Steps · {{index}} of {{count}}',
+  // The Photoshop editor's panels on a phone
+  psdShowPanels: 'Show layers and properties',
+  psdHidePanels: 'Hide layers and properties',
   agentWindowStepDone: 'Done',
   agentWindowEmpty: 'The agent is about to start…',
   agentWindowYou: 'You',
