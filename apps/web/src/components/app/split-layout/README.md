@@ -22,7 +22,9 @@ place of `TiledSplits`, with the same props plus `live`; the choice is made
 once per layer, so parking a tab never swaps it, and only the live desk talks
 to the page. It floats the same keyed pane list as windows, so the no-remount
 rule above applies to it too: dragging, resizing, minimizing and the overview
-change a wrapper's box, transform or visibility, never its parent.
+change a wrapper's box, transform or visibility, never its parent. The demo
+side (window ops, budgets, the kit contract and its browser check
+`src/demo/scripts/kit-check.ts`) is in `src/demo/variants/kit/README.md`.
 
 Open beside a split with `beside: { split, side }` on `openWithSplit` or
 `createNewSplit`; without it a new split is a full-height column at the end.

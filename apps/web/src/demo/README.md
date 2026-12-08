@@ -754,6 +754,14 @@ route (no `[data-kit]` root). The route is registered in
   entry so two variants of one kit never share a mounted shell; `panel.tsx`
   adds the panel section (`handlers/variants/index.ts`). A new kit adds one
   entry to each list, never a `<Match>`.
+- `kit/README.md` is the shared kit API: the model (one frame per session;
+  layouts `tabs`, `windows`, `pane`; phones take tabs), how to register a
+  variant, the frame engine and window ops, the shared pieces, the rules and
+  the budgets (`kit/contract.ts`). Two checks hold every kit to it:
+  `kits.test.ts` (per variant and kit folder: a shell, names and used texts
+  in English and German, the README's required sections, CSS under the kit
+  root, nothing remote, no raster file, no import from another kit) and
+  `scripts/kit-check.ts` in a browser (see Smoke check and e2e suite).
 - `kit/` holds what every kit shares: `live-frame.tsx` (the one frame,
   `liveFrameUrl(kit, route, { phone })`, the boot span
   `<spanPrefix>.frame_boot`), `frame-engine.ts` (holding messages until the
@@ -841,7 +849,7 @@ route (no `[data-kit]` root). The route is registered in
 `variants/warmthunder/` is the first kit, offered as two variants:
 `warmthunder` and `warmthunder-tabs` (`?demo-ui=warmthunder-tabs`,
 `#/variants/warmthunder-tabs`), one kit in two layouts. Its README explains
-the two ways to build on Macro and how to add another variant. It takes over
+the two ways to build on Macro, both layouts and its measured numbers. It takes over
 Macro's navigation: every module Macro pins is an entry in its launcher
 (grouped by `DEMO_NAV_GROUPS`, `nav-order.ts`). `warmthunder` opens them as
 windows on a desktop: Macro's panes floating in one see-through live frame
@@ -1824,6 +1832,13 @@ that would leave the page is aborted and listed; `strayRequests` are
 same-origin requests outside the folder of the base URL (another site, on a
 shared static host), `failedRequests` same-origin answers of 400 and above. The suite imports `loadPlaywright`, `openDemoContext`,
 `demoUrl`, `waitForDemo`, `waitForQuiet`, `visitRoute` and `runSmoke`.
+`bun src/demo/scripts/kit-check.ts <url> --kit=<variant> [--viewport=desktop|tablet|phone]
+[--locale=de|en] [--theme=light|dark] [--brand=<kit>] [--plain] [--strict] [--budgets]`
+checks a UI kit variant in a fresh context: painted and ready from the
+frame's address, every launcher entry (`[data-kit-launch]`) until the frame
+reports it in front, the heap after a forced GC, exactly one live frame
+without Macro's sidebar, nothing leaving the page; `--budgets` compares with
+`variants/kit/contract.ts` (run it on a static build).
 `bun src/demo/studio/e2e/studio-e2e.ts <url>` drives every Branding Studio
 section and control on the same helpers, on desktop and phone, in DE and EN.
 `bun run demo:e2e <url> [--suite=pages,crawl,journeys] [--locale=de|en]
