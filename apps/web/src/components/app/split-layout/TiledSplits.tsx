@@ -19,7 +19,7 @@ import {
   type TileGeometry,
 } from './split-geometry';
 
-type TiledSplitsProps = {
+export type TiledSplitsProps = {
   layout: Accessor<PaneLayout | undefined>;
   /** The panes to render, in order; the layout's panes once it catches up. */
   panes: Accessor<readonly PaneId[]>;

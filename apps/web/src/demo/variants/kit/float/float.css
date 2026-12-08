@@ -1,0 +1,68 @@
+/*
+ * A floating kit frame (`?demo-layout=float`): Macro's split panes as
+ * windows over the page's wallpaper. Everything is scoped under
+ * [data-kit-float], which only such a frame's <html> carries
+ * (frame-surface.ts); a kit restyles its windows under
+ * [data-kit-float][data-kit='<id>']. No filter, backdrop-filter or resting
+ * transform on a window, and no width/height transitions: a window holds a
+ * live view, and those would re-raster or re-lay it out every frame.
+ */
+
+/* See-through: the page's wallpaper shows between the windows. The colour
+   scheme is set inline to the page's (frame-surface.ts). */
+html[data-kit-float],
+html[data-kit-float] body {
+  background: transparent !important;
+}
+
+/* The window's own controls replace the split's corner close button. */
+[data-kit-float] [data-split-frame-close] {
+  display: none;
+}
+
+[data-kit-float] .kit-float-desk {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+[data-kit-float] .kit-float-window {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--color-panel);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--color-ink) 10%, transparent),
+    0 10px 30px -12px rgb(0 0 0 / 0.28);
+  transition: box-shadow 150ms ease-out;
+}
+
+[data-kit-float] .kit-float-window[data-active] {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--color-ink) 14%, transparent),
+    0 22px 54px -16px rgb(0 0 0 / 0.42);
+}
+
+[data-kit-float] .kit-float-window[data-state='min'] {
+  visibility: hidden;
+  content-visibility: hidden;
+}
+
+[data-kit-float] .kit-float-title {
+  flex: none;
+  color: var(--color-ink-muted);
+  user-select: none;
+}
+
+[data-kit-float] .kit-float-window[data-active] .kit-float-title {
+  color: var(--color-ink);
+  background: color-mix(in oklab, var(--color-accent) 6%, transparent);
+}
+
+[data-kit-float] .kit-float-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}

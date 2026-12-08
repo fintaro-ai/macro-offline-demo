@@ -13000,6 +13000,11 @@ export default {
     panelWarmthunderTabsHint:
       'Dasselbe Kit mit den Modulen von Macro als Tabs auf einer Bühne',
 
+    kitWindowMinimize: 'Minimieren',
+    kitWindowMaximize: 'Maximieren',
+    kitWindowRestore: 'Wiederherstellen',
+    kitWindowClose: 'Fenster schließen',
+
     wtRail: 'Navigation',
     wtSettings: 'Einstellungen',
     wtHistory: 'Verlauf',

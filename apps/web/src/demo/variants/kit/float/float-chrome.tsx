@@ -1,0 +1,128 @@
+/**
+ * The default title bar of a floating window: the window's name (Macro's
+ * own name for what the pane shows) and Minimize, Maximize/Restore and
+ * Close. A double-click on the bar maximizes or restores. It draws with
+ * Macro's `@ui` buttons and tokens, so a kit without its own chrome still
+ * looks like Macro.
+ */
+import { t } from '@app/lib/i18n';
+import { Button } from '@ui';
+import { Show } from 'solid-js';
+import type { WinState } from './float-store';
+import { TITLE_HEIGHT } from './geometry';
+
+export type FloatChromeProps = {
+  title: string;
+  state: WinState;
+  active: boolean;
+  /** Macro keeps its last pane open, so its window cannot close. */
+  canClose: boolean;
+  onMinimize: () => void;
+  onToggleMaximize: () => void;
+  onClose: () => void;
+};
+
+function MinimizeGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" class="size-3.5" aria-hidden="true">
+      <path d="M3.5 8h9" stroke="currentColor" stroke-width="1.5" />
+    </svg>
+  );
+}
+
+function MaximizeGlyph(props: { maximized: boolean }) {
+  return (
+    <svg viewBox="0 0 16 16" class="size-3.5" aria-hidden="true" fill="none">
+      <Show
+        when={props.maximized}
+        fallback={
+          <rect
+            x="3.5"
+            y="3.5"
+            width="9"
+            height="9"
+            rx="1.5"
+            stroke="currentColor"
+            stroke-width="1.5"
+          />
+        }
+      >
+        <rect
+          x="3"
+          y="5.5"
+          width="7.5"
+          height="7.5"
+          rx="1.5"
+          stroke="currentColor"
+          stroke-width="1.5"
+        />
+        <path
+          d="M5.5 3.5h5.5a1.5 1.5 0 0 1 1.5 1.5v5.5"
+          stroke="currentColor"
+          stroke-width="1.5"
+        />
+      </Show>
+    </svg>
+  );
+}
+
+function CloseGlyph() {
+  return (
+    <svg viewBox="0 0 16 16" class="size-3.5" aria-hidden="true">
+      <path
+        d="M4.5 4.5l7 7m0-7l-7 7"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+      />
+    </svg>
+  );
+}
+
+export function FloatChrome(props: FloatChromeProps) {
+  const maximized = () => props.state === 'max';
+  return (
+    <div
+      class="kit-float-title flex items-center gap-1 pl-3 pr-1.5"
+      style={{ height: `${TITLE_HEIGHT}px` }}
+      data-kit-float-title=""
+      onDblClick={(event) => {
+        if ((event.target as Element).closest('button')) return;
+        props.onToggleMaximize();
+      }}
+    >
+      <span class="min-w-0 flex-1 truncate text-sm font-medium">
+        {props.title}
+      </span>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={t('demoVariants.kitWindowMinimize')}
+        onClick={() => props.onMinimize()}
+      >
+        <MinimizeGlyph />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={
+          maximized()
+            ? t('demoVariants.kitWindowRestore')
+            : t('demoVariants.kitWindowMaximize')
+        }
+        onClick={() => props.onToggleMaximize()}
+      >
+        <MaximizeGlyph maximized={maximized()} />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={t('demoVariants.kitWindowClose')}
+        disabled={!props.canClose}
+        onClick={() => props.onClose()}
+      >
+        <CloseGlyph />
+      </Button>
+    </div>
+  );
+}

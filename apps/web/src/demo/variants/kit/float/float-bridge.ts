@@ -1,0 +1,183 @@
+/**
+ * The floating frame's side of the window messages (`frame-messages.ts`):
+ * it answers the page's `VARIANT_WINDOW` ops through the window manager's
+ * actions (`floating-splits.tsx`) and reports the windows with
+ * `VARIANT_WINDOWS`, at most once an animation frame and only when they
+ * changed. Messages count only from the page around the frame, same origin.
+ */
+
+import { parseAgentsRoute } from '@app/features/agents-view/core/route';
+import { sidebarContent } from '@components/app/app-sidebar/sidebar';
+import {
+  SIDEBAR_NEXT_NAV_ITEMS,
+  type SidebarNextNavItem,
+} from '@components/app/sidebar-next/nav-items';
+import { match } from 'ts-pattern';
+import { ownOrigin } from '../../../booking/frame-ready';
+import { demoDriveNavActive } from '../../../drive-types';
+import {
+  asWindowOp,
+  VARIANT_WINDOWS,
+  type VariantArrange,
+  type VariantNativeView,
+  type VariantSavedWindow,
+  type VariantWindowInfo,
+  type VariantWindowOp,
+  type VariantWindowsMessage,
+} from '../../frame-messages';
+import { sameOrigin } from '../../frame-runtime';
+import type { SnapZone } from './geometry';
+
+/** What the window manager does for the page. Missing ops are not built yet. */
+export type FloatActions = {
+  open: (viewId: string, newWindow: boolean) => void;
+  route: (path: string, newWindow: boolean) => void;
+  focus: (pane: string) => void;
+  minimize: (pane: string) => void;
+  restore: (pane: string) => void;
+  maximize: (pane: string) => void;
+  close: (pane: string) => void;
+  snap: (pane: string, zone: SnapZone) => void;
+  overview: (on: boolean) => void;
+  arrange: (mode: VariantArrange) => void;
+  native?: (view: VariantNativeView) => void;
+  desktop?: (on: boolean) => void;
+  undo?: () => void;
+  redo?: () => void;
+  restoreLayout?: (windows: VariantSavedWindow[], focused: number) => void;
+};
+
+/** Runs `op`; false when the window manager has no action for it yet. */
+export function answerWindowOp(
+  op: VariantWindowOp,
+  actions: FloatActions
+): boolean {
+  const run = (action: (() => void) | undefined) => {
+    if (!action) return false;
+    action();
+    return true;
+  };
+  return match(op)
+    .with({ op: 'open' }, (each) =>
+      run(() => actions.open(each.viewId, each.newWindow === true))
+    )
+    .with({ op: 'route' }, (each) =>
+      run(() => actions.route(each.path, each.newWindow === true))
+    )
+    .with({ op: 'native' }, (each) =>
+      run(actions.native && (() => actions.native?.(each.view)))
+    )
+    .with({ op: 'focus' }, (each) => run(() => actions.focus(each.pane)))
+    .with({ op: 'minimize' }, (each) => run(() => actions.minimize(each.pane)))
+    .with({ op: 'restore' }, (each) => run(() => actions.restore(each.pane)))
+    .with({ op: 'maximize' }, (each) => run(() => actions.maximize(each.pane)))
+    .with({ op: 'close' }, (each) => run(() => actions.close(each.pane)))
+    .with({ op: 'snap' }, (each) =>
+      run(() => actions.snap(each.pane, each.zone))
+    )
+    .with({ op: 'overview' }, (each) => run(() => actions.overview(each.on)))
+    .with({ op: 'desktop' }, (each) =>
+      run(actions.desktop && (() => actions.desktop?.(each.on)))
+    )
+    .with({ op: 'arrange' }, (each) => run(() => actions.arrange(each.mode)))
+    .with({ op: 'undo' }, () => run(actions.undo))
+    .with({ op: 'redo' }, () => run(actions.redo))
+    .with({ op: 'restore-layout' }, (each) =>
+      run(
+        actions.restoreLayout &&
+          (() => actions.restoreLayout?.(each.windows, each.focused))
+      )
+    )
+    .exhaustive();
+}
+
+type ContentLike = { type: string; id: string; entryMetadata?: unknown };
+
+/** Macro's module launchers, widened so each one's `params` reads. */
+const NAV_ITEMS: readonly SidebarNextNavItem[] = SIDEBAR_NEXT_NAV_ITEMS;
+
+/** The launcher of a Macro module, by its view id. */
+export function navItemOf(viewId: string): SidebarNextNavItem | undefined {
+  return NAV_ITEMS.find((item) => item.id === viewId);
+}
+
+/**
+ * The Macro module a pane's content is the home of, as its sidebar row
+ * would light up for it (`list-nav.tsx`): Drive's type entries, any Agents
+ * route, or the module's own view. Undefined for a document, a thread and
+ * other content no module owns.
+ */
+export function moduleOfContent(
+  content: ContentLike | undefined
+): string | undefined {
+  if (!content) return undefined;
+  for (const item of NAV_ITEMS) {
+    const drive = demoDriveNavActive(item.id, content);
+    if (drive !== undefined) {
+      if (drive) return item.id;
+      continue;
+    }
+    if (
+      item.id === 'agents' &&
+      content.type === 'component' &&
+      parseAgentsRoute(content.id)
+    )
+      return item.id;
+    const expected = sidebarContent(item.id, item.params);
+    if (content.type === expected.type && content.id === expected.id)
+      return item.id;
+  }
+  return undefined;
+}
+
+/** What the reporter posts, less the type and sequence number. */
+export type WindowsSnapshot = {
+  windows: VariantWindowInfo[];
+  overview: boolean;
+};
+
+/**
+ * Posts each new snapshot once per scheduled frame, unless it is the one
+ * that went last; every post counts `seq` up.
+ */
+export function createWindowsReporter(
+  post: (message: VariantWindowsMessage) => void,
+  schedule: (run: () => void) => void = (run) => requestAnimationFrame(run)
+) {
+  let last = '';
+  let seq = 0;
+  let pending: WindowsSnapshot | undefined;
+  return (snapshot: WindowsSnapshot) => {
+    const scheduled = pending !== undefined;
+    pending = snapshot;
+    if (scheduled) return;
+    schedule(() => {
+      const next = pending;
+      pending = undefined;
+      if (!next) return;
+      const text = JSON.stringify(next);
+      if (text === last) return;
+      last = text;
+      seq += 1;
+      post({ type: VARIANT_WINDOWS, ...next, seq });
+    });
+  };
+}
+
+/** Posts to the page around the frame. */
+export function postToPage(message: object): void {
+  window.parent.postMessage(message, ownOrigin());
+}
+
+/** Answers the page's window ops until the returned stop runs. */
+export function listenForWindowOps(actions: FloatActions): () => void {
+  const onMessage = (event: MessageEvent) => {
+    if (event.source !== window.parent || !sameOrigin(event.origin)) return;
+    const op = asWindowOp(event.data);
+    if (!op) return;
+    if (!answerWindowOp(op, actions))
+      console.debug('[demo] window op not supported yet', op.op);
+  };
+  window.addEventListener('message', onMessage);
+  return () => window.removeEventListener('message', onMessage);
+}

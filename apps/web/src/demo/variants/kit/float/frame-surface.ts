@@ -1,0 +1,121 @@
+/**
+ * A floating frame's own surface is see-through, so the wallpaper the page
+ * draws shows between the windows. Two things make that work:
+ *
+ * - **No background** on `html`, `body` (`float.css`, under
+ *   `[data-kit-float]`) and on every element between `body` and the desk
+ *   (Macro's app shell paints its page colour there), cleared inline here.
+ * - **The same `color-scheme` as the page's frame element.** When the frame
+ *   element's used colour scheme differs from the frame document's, the
+ *   browser paints an opaque canvas behind the frame whatever its
+ *   backgrounds say. Macro sets none (`normal`), and a kit sets `light` or
+ *   `dark` on its root, so the frame copies the scheme the page computes for
+ *   its frame element and follows every change to it.
+ *
+ * The page is same-origin (`frame-env.ts`); without a readable frame element
+ * (a demo opened as a file in some browsers) the scheme stays the frame's.
+ */
+
+/** Marks a document as a floating kit frame: `float.css` keys off it. */
+export const FLOAT_ATTRIBUTE = 'data-kit-float';
+
+/** The colour scheme the page computes for this frame's element, if readable. */
+export function frameElementScheme(view: Window): string | undefined {
+  let owner: Element | null = null;
+  try {
+    owner = view.frameElement;
+  } catch {
+    // A frame element of another origin is not ours to read.
+    return undefined;
+  }
+  const ownerView = owner?.ownerDocument.defaultView;
+  if (!owner || !ownerView) return undefined;
+  return ownerView.getComputedStyle(owner).colorScheme || undefined;
+}
+
+/** The elements between `body` and `root`, nearest first. */
+function ancestorsBelowBody(root: HTMLElement): HTMLElement[] {
+  const body = root.ownerDocument.body;
+  const chain: HTMLElement[] = [];
+  for (
+    let element = root.parentElement;
+    element && element !== body;
+    element = element.parentElement
+  )
+    chain.push(element);
+  return chain;
+}
+
+/** The frame element and its ancestors in the page, for watching. */
+function ownerChain(view: Window): Element[] {
+  let owner: Element | null = null;
+  try {
+    owner = view.frameElement;
+  } catch {
+    return [];
+  }
+  const chain: Element[] = [];
+  for (let element = owner; element; element = element.parentElement)
+    chain.push(element);
+  return chain;
+}
+
+/**
+ * Makes the frame around `root` (the desk) see-through and keeps its colour
+ * scheme on the page's; `kit` names the kit on `data-kit`. Returns the undo.
+ */
+export function installFrameSurface(
+  root: HTMLElement,
+  kit: string
+): () => void {
+  const doc = root.ownerDocument;
+  const view = doc.defaultView;
+  const html = doc.documentElement;
+  html.setAttribute(FLOAT_ATTRIBUTE, '');
+  if (kit) html.setAttribute('data-kit', kit);
+
+  const cleared = ancestorsBelowBody(root).map((element) => ({
+    element,
+    value: element.style.getPropertyValue('background'),
+    priority: element.style.getPropertyPriority('background'),
+  }));
+  for (const { element } of cleared)
+    element.style.setProperty('background', 'transparent', 'important');
+
+  const followScheme = () => {
+    if (!view) return;
+    const scheme = frameElementScheme(view);
+    if (scheme === undefined) return;
+    if (html.style.colorScheme !== scheme) html.style.colorScheme = scheme;
+  };
+  followScheme();
+
+  const stops: (() => void)[] = [];
+  const watched = view ? ownerChain(view) : [];
+  const OwnerObserver = watched[0]?.ownerDocument.defaultView?.MutationObserver;
+  if (OwnerObserver && watched.length > 0) {
+    const observer = new OwnerObserver(followScheme);
+    for (const element of watched)
+      observer.observe(element, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme', 'data-theme-light'],
+      });
+    stops.push(() => observer.disconnect());
+  }
+  const query = view?.matchMedia?.('(prefers-color-scheme: dark)');
+  if (query) {
+    query.addEventListener('change', followScheme);
+    stops.push(() => query.removeEventListener('change', followScheme));
+  }
+
+  return () => {
+    for (const stop of stops) stop();
+    for (const { element, value, priority } of cleared) {
+      if (value) element.style.setProperty('background', value, priority);
+      else element.style.removeProperty('background');
+    }
+    html.removeAttribute(FLOAT_ATTRIBUTE);
+    html.removeAttribute('data-kit');
+    html.style.removeProperty('color-scheme');
+  };
+}

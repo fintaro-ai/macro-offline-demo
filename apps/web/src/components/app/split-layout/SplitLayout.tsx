@@ -1,4 +1,8 @@
-import { DEMO_MODE, demoFrameChromeless } from '@app/demo/mode';
+import {
+  DEMO_MODE,
+  demoFrameChromeless,
+  demoFrameFloating,
+} from '@app/demo/mode';
 import { CreateContextProvider } from '@app/features/command/context/create-context';
 import { useSplitRouter } from '@app/lib/split-router';
 import { setGlobalSplitManager } from '@app/signal/splitLayout';
@@ -9,6 +13,7 @@ import { useIsAuthenticated, useUserId } from '@core/context/user';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { tabTitleSignal } from '@core/signal/tabTitle';
+import { lazy } from '@core/util/lazy';
 import { isPlatform } from '@core/util/platform';
 import {
   createEffect,
@@ -22,6 +27,7 @@ import {
   Suspense,
   useContext,
 } from 'solid-js';
+import { Dynamic } from 'solid-js/web';
 import { dockPosition } from '../dock-prefs';
 import { PopoverSplitRenderer } from './components/PopoverSplitRenderer';
 import { SplitPanel } from './components/SplitPanel';
@@ -46,7 +52,22 @@ import {
   splitContentFromLocation,
 } from './split-router/legacy-route';
 import { createSplitFocusTracker } from './splitFocusTracker';
-import { TiledSplits } from './TiledSplits';
+import { TiledSplits, type TiledSplitsProps } from './TiledSplits';
+
+// Demo builds only: in a variant frame loaded with `?demo-layout=float`
+// every pane is a floating window of the kit's desktop
+// (src/demo/variants/kit/float/floating-splits.tsx).
+const LazyFloatingSplits = /* @__PURE__ */ lazy(
+  () => import('@app/demo/variants/kit/float/floating-splits')
+);
+
+function DemoFloatingSplits(props: TiledSplitsProps) {
+  return (
+    <Suspense>
+      <LazyFloatingSplits {...props} />
+    </Suspense>
+  );
+}
 
 /** Own the layout and creation context above both app chrome and pane content. */
 export function SplitLayoutProvider(props: ParentProps) {
@@ -172,7 +193,12 @@ export function SplitLayout() {
         inert={!live()}
         data-split-layer={props.layer}
       >
-        <TiledSplits
+        <Dynamic
+          component={
+            DEMO_MODE && demoFrameFloating() && live()
+              ? DemoFloatingSplits
+              : TiledSplits
+          }
           layout={tiles}
           panes={layerPanes}
           gutter={useBentoLayout() ? 6 : 1}
@@ -207,7 +233,7 @@ export function SplitLayout() {
               </Show>
             );
           }}
-        </TiledSplits>
+        </Dynamic>
       </div>
     );
   }
