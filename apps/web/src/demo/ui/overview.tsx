@@ -60,7 +60,7 @@ import {
 } from '../gallery/overview-cards';
 import { DEMO_GALLERY_PARAM } from '../gallery/request';
 import { loadManifest, Shot } from '../gallery/shot';
-import { demoNavShown, demoShows } from '../settings/access';
+import { demoShows } from '../settings/access';
 import { getDemoStore } from '../store/current';
 import { restartOnboarding, showSignIn } from './actions';
 import { useDemoShell } from './context';
@@ -227,7 +227,6 @@ export function DemoOverview(props: OverviewProps) {
     agent: agent !== undefined && demoShows('demo-agent'),
     hosted: isHostedPage(location.href),
     part: demoShows,
-    nav: demoNavShown,
   });
   const offered = createMemo(() =>
     OVERVIEW_CARDS.filter((card) => cardOffered(card, env()))

@@ -71,11 +71,8 @@ export type OverviewAction =
   | { kind: 'command'; command: OverviewCommand };
 
 /** What a card needs to be offered at all. */
-export type OverviewNeed =
-  | { part: string }
-  | { nav: string }
-  | 'agent'
-  | 'hosted';
+/** A part id of `settings/parts.ts` (`DEMO_PARTS`), the agent, or the hosted site. */
+export type OverviewNeed = { part: string } | 'agent' | 'hosted';
 
 export type OverviewCard = {
   /** Stable: screenshot files and the manifest are named by it. */
@@ -172,7 +169,7 @@ const FEATURES: readonly FeatureSpec[] = [
     title: 'demoOverview.featureScheduling',
     hint: 'demoOverview.featureSchedulingHint',
     action: { kind: 'route', route: '/scheduling' },
-    needs: [{ nav: 'scheduling' }],
+    needs: [{ part: 'scheduling' }],
   },
   {
     id: 'studio',
@@ -200,63 +197,63 @@ const FEATURES: readonly FeatureSpec[] = [
     title: 'demoOverview.featureCrm',
     hint: 'demoOverview.featureCrmHint',
     action: { kind: 'route', route: '/companies' },
-    needs: [{ nav: 'crm' }],
+    needs: [{ part: 'crm' }],
   },
   {
     id: 'contracts',
     title: 'demoOverview.featureContracts',
     hint: 'demoOverview.featureContractsHint',
     action: { kind: 'route', route: '/contracts' },
-    needs: [{ nav: 'contracts' }],
+    needs: [{ part: 'contracts' }],
   },
   {
     id: 'boards',
     title: 'demoOverview.featureBoards',
     hint: 'demoOverview.featureBoardsHint',
     action: { kind: 'route', route: '/tasks' },
-    needs: [{ nav: 'tasks' }],
+    needs: [{ part: 'tasks' }],
   },
   {
     id: 'mail',
     title: 'demoOverview.featureMail',
     hint: 'demoOverview.featureMailHint',
     action: { kind: 'route', route: '/mail' },
-    needs: [{ nav: 'mail' }],
+    needs: [{ part: 'mail' }],
   },
   {
     id: 'calendar',
     title: 'demoOverview.featureCalendar',
     hint: 'demoOverview.featureCalendarHint',
     action: { kind: 'route', route: '/calendar' },
-    needs: [{ nav: 'calendar' }],
+    needs: [{ part: 'calendar' }],
   },
   {
     id: 'channels',
     title: 'demoOverview.featureChannels',
     hint: 'demoOverview.featureChannelsHint',
     action: { kind: 'route', route: '/channels' },
-    needs: [{ nav: 'channels' }],
+    needs: [{ part: 'channels' }],
   },
   {
     id: 'calls',
     title: 'demoOverview.featureCalls',
     hint: 'demoOverview.featureCallsHint',
     action: { kind: 'route', route: '/calls' },
-    needs: [{ nav: 'calls' }],
+    needs: [{ part: 'calls' }],
   },
   {
     id: 'drive',
     title: 'demoOverview.featureDrive',
     hint: 'demoOverview.featureDriveHint',
     action: { kind: 'route', route: '/drive' },
-    needs: [{ nav: 'drive' }],
+    needs: [{ part: 'drive' }],
   },
   {
     id: 'agents',
     title: 'demoOverview.featureAgents',
     hint: 'demoOverview.featureAgentsHint',
     action: { kind: 'route', route: '/agents' },
-    needs: [{ nav: 'agents' }],
+    needs: [{ part: 'agents' }],
   },
 ];
 
@@ -346,6 +343,22 @@ export const FILE_TEXT: Partial<Record<string, Text>> = {
   },
 };
 
+/**
+ * The demo part a favourite kind belongs to (`settings/parts.ts`): with the
+ * part switched off, its card is not offered, since the demo hides the
+ * item's view. Kinds that are plain documents need no part.
+ */
+export const FILE_PARTS: Partial<Record<string, string>> = {
+  'crm-company': 'crm',
+  contract: 'contracts',
+  call: 'calls',
+  channel: 'channels',
+  'email-thread': 'mail',
+  database: 'databases',
+  'task-project': 'tasks',
+  folder: 'drive',
+};
+
 const FILE_FALLBACK: Text = {
   title: 'demoOverview.fileOther',
   hint: 'demoOverview.fileOtherHint',
@@ -353,6 +366,11 @@ const FILE_FALLBACK: Text = {
 
 export function fileText(kind: string): Text {
   return FILE_TEXT[kind] ?? FILE_FALLBACK;
+}
+
+function fileNeeds(kind: string): readonly OverviewNeed[] | undefined {
+  const part = FILE_PARTS[kind];
+  return part ? [{ part }] : undefined;
 }
 
 type OptionSpec = Text & { id: string; command: OverviewCommand };
@@ -433,6 +451,7 @@ function buildCards(): OverviewCard[] {
         section: 'files',
         ...fileText(favorite.kind),
         action: { kind: 'file', file: favorite.kind },
+        needs: fileNeeds(favorite.kind),
       })
     ),
     ...looks.filter((card) => card.section === 'brands'),
@@ -490,15 +509,13 @@ export type OverviewEnv = {
   agent: boolean;
   hosted: boolean;
   part: (id: string) => boolean;
-  nav: (id: string) => boolean;
 };
 
 export function cardOffered(card: OverviewCard, env: OverviewEnv): boolean {
   return (card.needs ?? []).every((need) => {
     if (need === 'agent') return env.agent;
     if (need === 'hosted') return env.hosted;
-    if ('part' in need) return env.part(need.part);
-    return env.nav(need.nav);
+    return env.part(need.part);
   });
 }
 

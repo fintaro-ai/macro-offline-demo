@@ -723,7 +723,8 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   types get one card per kind in `seed/storage-drive-projects/favorites.ts`
   and open that favourite (`gallery/open-target.ts`, which also finds a
   document the seed adopted by name); options run the shell's own commands.
-  Cards hide where their part or nav entry is off (`cardOffered`). Phones get
+  Cards hide where their demo part is off (`cardOffered`, part ids of
+  `settings/parts.ts`; a file kind's part is in `FILE_PARTS`). Phones get
   one card per row with the phone shot beside the text. Spans
   `demo.overview_open` and `demo.overview_card`.
 - **Demo anpassen / Tailor the demo** (`settings/section.tsx`), in the demo

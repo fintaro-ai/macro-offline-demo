@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { DRIVE_FAVORITES } from '../seed/storage-drive-projects/favorites';
+import { DEMO_PARTS } from '../settings/parts';
 import { GALLERY_CARDS } from './cards';
 import {
   cardOffered,
+  FILE_PARTS,
   FILE_TEXT,
   filterOverview,
   isHostedPage,
@@ -17,7 +19,6 @@ const ALL_ON: OverviewEnv = {
   agent: true,
   hosted: true,
   part: () => true,
-  nav: () => true,
 };
 
 function card(id: string) {
@@ -82,7 +83,6 @@ describe('overview cards', () => {
       agent: false,
       hosted: false,
       part: () => false,
-      nav: () => false,
     };
     expect(cardOffered(card('feature-agent-tour'), ALL_ON)).toBe(true);
     expect(cardOffered(card('feature-agent-tour'), none)).toBe(false);
@@ -95,10 +95,27 @@ describe('overview cards', () => {
       })
     ).toBe(true);
     expect(
-      cardOffered(card('feature-crm'), { ...none, nav: (id) => id === 'crm' })
+      cardOffered(card('feature-crm'), { ...none, part: (id) => id === 'crm' })
+    ).toBe(true);
+    expect(cardOffered(card('feature-crm'), ALL_ON)).toBe(true);
+    expect(cardOffered(card('file-crm-company'), none)).toBe(false);
+    expect(
+      cardOffered(card('file-call'), { ...none, part: (id) => id === 'calls' })
     ).toBe(true);
     expect(cardOffered(card('kits-macro-macro-light'), none)).toBe(true);
     expect(cardOffered(card('file-pdf'), none)).toBe(true);
+  });
+
+  it('name only parts the demo settings have', () => {
+    const parts = new Set(DEMO_PARTS.map((part) => part.id));
+    for (const entry of OVERVIEW_CARDS) {
+      for (const need of entry.needs ?? []) {
+        if (typeof need === 'object') expect(parts).toContain(need.part);
+      }
+    }
+    for (const part of Object.values(FILE_PARTS)) {
+      expect(parts).toContain(part);
+    }
   });
 
   it('find the original Warmthunder copy beside the hosted demo only', () => {
