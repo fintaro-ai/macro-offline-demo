@@ -1836,9 +1836,12 @@ shared static host), `failedRequests` same-origin answers of 400 and above. The 
 [--locale=de|en] [--theme=light|dark] [--brand=<kit>] [--plain] [--strict] [--budgets]`
 checks a UI kit variant in a fresh context: painted and ready from the
 frame's address, every launcher entry (`[data-kit-launch]`) until the frame
-reports it in front, the heap after a forced GC, exactly one live frame
-without Macro's sidebar, nothing leaving the page; `--budgets` compares with
-`variants/kit/contract.ts` (run it on a static build).
+reports it in front, a kit view's paint (`[data-kit-view]`), on a window
+desktop a window-op pass with a remount check and heap points with four and
+eight windows, the heap after a forced GC, exactly one live frame without
+Macro's navigation (sidebar, rail, phone dock), nothing leaving the page;
+`--budgets` compares with `kitBudgets` in `variants/kit/contract.ts` (run it
+on a static build).
 `bun src/demo/studio/e2e/studio-e2e.ts <url>` drives every Branding Studio
 section and control on the same helpers, on desktop and phone, in DE and EN.
 `bun run demo:e2e <url> [--suite=pages,crawl,journeys] [--locale=de|en]
