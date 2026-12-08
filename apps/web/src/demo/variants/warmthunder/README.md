@@ -107,9 +107,12 @@ desk (`fitPolicy` in `../kit/float/float-store.ts`, following the float
 core's `DragPolicy`): from 1024 px a window may take a half instead (a drag
 to an edge, a quarter becomes its side's half), below it every window is
 maximized, and Maximize/Restore leaves the title bar. A window fitted that
-way gets its free box back at a desktop width. The title buttons get 44 px
-hit areas there (and under a coarse pointer), as do the launcher's rows and
-buttons on a touch tablet.
+way gets its free box (or its quarter, `fitSnap`) back at a desktop width.
+The frame reports a fitted window's place before the fit as `unfit`, and
+the page saves that, so opening the desk on a tablet never overwrites the
+desktop arrangement. The title buttons get 44 px hit areas there (and under
+a coarse pointer), 44 px apart so no area reaches over its neighbour, as do
+the launcher's rows and buttons on a touch tablet.
 
 - **Launcher marks** (`launcher.tsx`, `windowMarks` in `../kit/launcher.ts`,
   from the frame's `VARIANT_WINDOWS`): a bar beside the module whose window
@@ -360,7 +363,9 @@ the launcher's groups come in, Mail flies in from its entry, Calendar snaps
 right while Mail moves left, the Task board flies in, a short overview, and
 a last card: **Keep these windows** ends it and saves them as the desk,
 **Start empty** minimizes them into the launcher first. Mail and Calendar
-fall back to the first modules the demo lists. A window step's clock starts
+fall back to the first modules the demo lists. Below 1024 px, where a
+tablet fills the desk with each window, Calendar opens as a plain window
+step, and the play-through snaps nothing beside. A window step's clock starts
 once the frame reports that window (`INTRO_WINDOW_WAIT_MS`, 5 s at most);
 Skip, Escape or any launcher press ends it and keeps the windows. Crossing
 the phone width ends a running introduction.
@@ -420,8 +425,9 @@ leave the kit's settings as they are.
   down past 96 px or flicking it, the backdrop, Escape and Android's Back
   close it, a shorter drag snaps back, focus returns to Windows) with the
   open windows as cards (the modules and kit views opened on the phone, the
-  one showing first, at most 8; a tap shows one, its × closes it and closing
-  the one showing shows the next), then Search and New, every tab in its
+  one showing first, at most 8; every way a tab comes forward adds it, the
+  assistant's steps included; a tap shows one, its × closes it and closing
+  the one showing shows the next; a lone card has no ×), then Search and New, every tab in its
   group, the assistant, Settings, History and the way out. Search there is Macro's
   mobile search, New Macro's create menu, both in the frame
   (`VARIANT_COMMAND`). Phones get no split, no Focus and no swipe; the demo

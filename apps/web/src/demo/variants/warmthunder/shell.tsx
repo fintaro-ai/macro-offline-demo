@@ -13,9 +13,11 @@
  *   do the same by number; the window keys (`keys.ts`) and the palette's
  *   window commands drive the frame over `VARIANT_WINDOW`. The span
  *   `warmthunder.window_open` (`../kit/window-open.ts`) runs from the press
- *   to the frame reporting the window in front. Kit views open in a panel
- *   on the desk (`desk.tsx`), and with no window showing a quiet card
- *   offers three starts.
+ *   to the frame reporting the window in front. Kit views open as windows
+ *   inside the floating frame (`#/wt-native/<view>`,
+ *   `../kit/native-window.ts`); `desk.tsx` draws only the empty-desktop
+ *   card (three starts), the poster, the soft cap's question and the
+ *   window strip.
  * - **`tabs`** (variant `warmthunder-tabs`): the launcher lists Macro's
  *   modules as tabs, then the kit's native views over Macro's API. The
  *   stage shows one tab, or two side by side (a live one with a native one,
@@ -521,8 +523,9 @@ export function WarmthunderShell(props: KitShellProps) {
   /** A card's ×: it leaves the sheet; closing the one showing shows the next. */
   const closePhoneWindow = (id: string) => {
     const next = phoneWindows().find((each) => each !== id);
-    setPhoneOpened((list) => list.filter((each) => each !== id));
+    // Switch first: leaving a tab notes it, so it is dropped after.
     if (id === view().active && next) openTab(next, { split: false });
+    setPhoneOpened((list) => list.filter((each) => each !== id));
   };
 
   /** The frame moved to another module by itself: the stage follows it. */
@@ -1188,6 +1191,9 @@ export function WarmthunderShell(props: KitShellProps) {
 
   /** Brings `id` to the front: a tab switch, logged and saved, not undone. */
   const selectTab = (id: string) => {
+    // Every way a tab comes forward on the phone joins its Windows sheet.
+    notePhoneWindow(state.active);
+    notePhoneWindow(id);
     if (id === state.active) return;
     const from = state.active;
     // A native view, or the module the frame shows already, needs no press.
@@ -1228,8 +1234,6 @@ export function WarmthunderShell(props: KitShellProps) {
     }
     const wasIntro = intro() !== undefined;
     const home = id === state.active && isLive(id) && frame.at() === id;
-    notePhoneWindow(state.active);
-    notePhoneWindow(id);
     batch(() => {
       finishIntro();
       selectTab(id);
@@ -1981,7 +1985,9 @@ export function WarmthunderShell(props: KitShellProps) {
               active={view().active}
               unread={frame.state.nav?.unread ?? {}}
               windows={phoneWindows()}
-              onCloseWindow={closePhoneWindow}
+              onCloseWindow={
+                phoneWindows().length > 1 ? closePhoneWindow : undefined
+              }
               assistant={assistantLabel(assistant())}
               onTab={(id) => openTab(id, { split: false })}
               onSearch={() => frameCommand('search')}

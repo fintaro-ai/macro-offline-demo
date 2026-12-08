@@ -615,3 +615,49 @@ describe('the introduction on the window desktop', () => {
     expect(ops()).toEqual([]);
   });
 });
+
+describe('the phone Windows sheet', () => {
+  const cards = () =>
+    [...document.querySelectorAll('[data-wt-window-card]')].map(
+      (card) => (card as HTMLElement).dataset.wtWindowCard
+    );
+  const openSheet = () =>
+    fireEvent.click(document.querySelector('[data-wt-more]') as HTMLElement);
+  const closeButton = (id: string) =>
+    document.querySelector(
+      `[data-wt-window-card="${id}"] .wt-window-card-close`
+    ) as HTMLElement | null;
+
+  it('drops the card of the window showing and shows the next', () => {
+    // jsdom has no modal dialogs.
+    HTMLDialogElement.prototype.showModal ??= function (
+      this: HTMLDialogElement
+    ) {
+      this.setAttribute('open', '');
+    };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+      this.removeAttribute('open');
+    };
+    vi.stubGlobal('innerWidth', 390);
+    renderShell();
+    frame.props?.onNav?.(NAV);
+    fireEvent.click(
+      document.querySelector('[data-wt-tab="mail"]') as HTMLElement
+    );
+    fireEvent.click(
+      document.querySelector('[data-wt-tab="tasks"]') as HTMLElement
+    );
+    openSheet();
+    expect(cards()).toEqual(['tasks', 'mail']);
+    fireEvent.click(closeButton('tasks') as HTMLElement);
+    if (!document.querySelector('[data-wt-window-card]')) openSheet();
+    expect(cards()).toEqual(['mail']);
+    expect(
+      document.querySelector(
+        '[data-wt-window-card="mail"] [aria-current="page"]'
+      )
+    ).not.toBeNull();
+    // The only card left has no ×: there is nothing to show after it.
+    expect(closeButton('mail')).toBeNull();
+  });
+});
