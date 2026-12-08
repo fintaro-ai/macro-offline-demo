@@ -66,6 +66,7 @@ import importJobs from './en/import-jobs';
 import localRuntime from './en/local-runtime';
 import mailView from './en/mail-view';
 import markdownEditor from './en/markdown-editor';
+import markdownImage from './en/markdown-image';
 import mcpClients from './en/mcp-clients';
 import mobile from './en/mobile';
 import nav from './en/nav';
@@ -188,6 +189,7 @@ export default {
   localRuntime,
   mailView,
   markdownEditor,
+  markdownImage,
   mcpClients,
   mobile,
   nav,

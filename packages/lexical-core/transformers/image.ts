@@ -8,7 +8,13 @@ import {
   type ElementNode,
   type LexicalNode,
 } from 'lexical';
-import { $createImageNode, $isImageNode, ImageNode } from '../nodes/ImageNode';
+import {
+  $createImageNode,
+  $isImageNode,
+  ImageNode,
+  parseImageAlign,
+  parseImageCrop,
+} from '../nodes/ImageNode';
 import {
   replaceElementWithUnknownMention,
   UnknownMentionNode,
@@ -26,13 +32,21 @@ export const I_IMAGE_CONSTRAINED: ElementTransformer = {
 
     const constrainedWidth = node.getConstrainedWidth();
     const constrainedHeight = node.getConstrainedHeight();
+    const align = node.getAlign();
+    const crop = node.getCrop();
     // Only a plain URL image is fully described by `![alt](url)`; an
-    // uploaded one needs its source type and id.
+    // uploaded one needs its source type and id, a placed or cropped one its
+    // alignment and crop, and alt text `![alt]` can't hold (brackets, line
+    // breaks) the full form.
     if (
       constrainedWidth == null &&
       constrainedHeight == null &&
+      align == null &&
+      crop == null &&
+      node.getScale() === 1 &&
       node.getSrcType() === 'url' &&
-      !node.getId()
+      !node.getId() &&
+      markdownAltText(node.getAlt()) === node.getAlt()
     ) {
       return null;
     }
@@ -47,9 +61,13 @@ export const I_IMAGE_CONSTRAINED: ElementTransformer = {
       scale: node.getScale(),
       constrainedWidth,
       constrainedHeight,
+      align,
+      crop,
     });
 
-    return `<m-image>${data}</m-image>`;
+    // JSON keeps U+2028 and U+2029 literal, and the import pattern's `.`
+    // stops at them; escaped, the tag stays on one line.
+    return `<m-image>${data.replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')}</m-image>`;
   },
   replace: (parent: ElementNode, _, match: string[], isImport: boolean) => {
     try {
@@ -66,6 +84,8 @@ export const I_IMAGE_CONSTRAINED: ElementTransformer = {
         scale: data.scale || 1,
         constrainedWidth: data.constrainedWidth ?? undefined,
         constrainedHeight: data.constrainedHeight ?? undefined,
+        align: parseImageAlign(data.align),
+        crop: parseImageCrop(data.crop),
       });
       if (isImport && $appendToPrecedingListItem(parent, imageNode, match)) {
         return;
@@ -87,7 +107,7 @@ export const IMAGE: ElementTransformer = {
     if (node.getSrcType() === 'local') return null;
     if (!node.getUrl()) return null;
 
-    const altText = node.getAlt() || '';
+    const altText = markdownAltText(node.getAlt());
     const url = node.getUrl();
     return `![${altText}](${url})`;
   },
@@ -106,6 +126,14 @@ export const IMAGE: ElementTransformer = {
     node.replace(imageNode);
   },
 };
+
+/**
+ * Alt text as `![alt](url)` can hold it: one line, without brackets.
+ * The import pattern reads up to the first `]`, so a bracket drops it.
+ */
+function markdownAltText(alt: string): string {
+  return alt.replace(/\s+/g, ' ').replace(/[[\]]/g, '').trim();
+}
 
 /**
  * An image line indented under a list belongs to the list item above it, as
