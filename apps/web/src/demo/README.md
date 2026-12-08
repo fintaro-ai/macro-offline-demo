@@ -846,14 +846,18 @@ Macro's navigation: every module Macro pins is an entry in its launcher
 (grouped by `DEMO_NAV_GROUPS`, `nav-order.ts`). `warmthunder` opens them as
 windows on a desktop: Macro's panes floating in one see-through live frame
 (`?demo-layout=float`), with running-window marks in the launcher, Shift for
-a new window and Alt keys to cycle, snap, minimize and close them.
+a new window and Alt keys to cycle, snap, minimize and close them. Its own
+views (Task board, Notes, Agenda) are windows there too, at the pane routes
+`#/wt-native/<view>`, and the desktop saves its windows and puts them back on
+the next load. Each layout keeps its own saved arrangement.
 `warmthunder-tabs` switches them in one live frame, beside the kit's own
 views on a stage of one or two panes. Tablets get an icon rail that
 opens over the stage, phones a tab bar with a More sheet and the frame in
 Macro's phone layout (`demo-frame=phone`, loaded again once when the window
 crosses 700 px). It opens with an introduction
 on the real tabs the first time and dims the pane out of focus; its own link
-parameters (`wt-intro`, `wt-reveal`, `wt-focus`, `wt-tab`, `wt-split`) and
+parameters (`wt-intro`, `wt-reveal`, `wt-focus`, `wt-tab`, `wt-split`,
+`wt-windows`, `wt-layout`) and
 settings are in that README. It follows an applied Branding Studio kit
 (colour, fonts, mark) and has the brand's house AI (Kira, Fintaro) as its
 assistant, which opens the business process (booking, mail, offer, contract)
@@ -1873,6 +1877,7 @@ steps under `pageCrashes`.
 | `src/components/app/mobile/MobileDockRow.tsx` | With `?demo-tools`, the phone's More menu opens the demo controls and the live agent (`ui/more-menu-item.tsx`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The simulated calendar sign-in `#/demo-sign-in` (`booking/connections/sign-in-route.ts`) and the booking page simulator `#/booking-simulator` with its split view (`booking/simulator/route.ts`). |
+| `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The UI kit's native windows `#/wt-native/board`, `…/notes`, `…/agenda` and their split views (`variants/warmthunder/native-route.ts`), opened as windows of the floating frame. |
 | `src/features/scheduling/components/booking-picker.tsx`, `booking-picker-next.tsx`, `reschedule-form.tsx`, `booking-add-to-calendar.tsx`, `views/booking-receipt-view.tsx` | Guests start in Vienna time instead of the browser's zone, except in a simulator frame with `?demo-tz`; both pickers' month grids start on Monday and guest times use the 24-hour clock in either language (`booking/guest-defaults.ts`: `guestWeekStart`, `guestTwelveHour`, `guestHourCycle`). Outside the demo each returns Macro's own default. |
 | `src/demo/install.ts` | Simulator frames apply their own color scheme and time zone (`booking/frame-env.ts`). The brand boots as Original Macro unless a kit was picked in the Branding Studio (`studio/engine/boot.ts`). WebMCP registers only with `?demo-tools`. |
 | `src/components/app/sidebar-next/nav-items.ts` | The Branding Studio's rail entry after Home (`studio/nav.ts`). |

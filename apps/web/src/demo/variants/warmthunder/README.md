@@ -100,11 +100,26 @@ drag them only into halves from 1024 px (the float core's `DragPolicy`).
   window in front takes that window to the module's home route. Shift-click
   or a middle click opens another window. Alt+1…9 act on the entries by
   number the same way. A Warmthunder view (Task board, Notes, Agenda) opens
-  in a panel the page draws above the frame (`DeskNative` in `desk.tsx`)
-  until kit views become windows inside the frame; a second press on it,
-  Escape, or anything that brings a window forward (a module press, a
-  route, a window key or command) closes it, so no window opens under it.
-  The saved split of the tab layout is not shown on the desk.
+  as a window inside the frame too (the `native` op): each has its own
+  Macro pane route, `/wt-native/board|notes|agenda` (`native-route.ts`,
+  registered under `DEMO_MODE` in `componentRegistry.tsx` and
+  `app-router-view.tsx`), and the frame draws it with `native-window.tsx`,
+  reading the frame's own demo world and the page's tokens and colour
+  scheme. The frame loads that chunk once idle, so a board window paints
+  without waiting for it. Only the introduction still shows a kit view in
+  the page's panel (`DeskNative`).
+- **Saved windows** (`../kit/desk-layout.ts`): the desk saves its windows
+  (route, box as shares of the desk, state, snap, stacking, the active one)
+  300 ms after each window report settles. The next load starts the frame
+  at every window's route at once (`#/mail/~/tasks/~/wt-native/board`) and
+  sends `restore-layout` after the frame's first `VARIANT_NAV`; the frame
+  puts the boxes back by pane order, without motion or an undo step, and
+  places windows without a box as new ones. Until the saved windows are
+  back (or 4 s after the first report) nothing is saved over them.
+  Crossing back from the phone width puts them back the same way.
+- **Soft cap**: at 8 windows, opening one more asks to close the least
+  recently used minimized window first (`DeskCapPrompt`: close it and open,
+  open anyway, cancel); with none minimized it opens anyway with a notice.
 - **Empty desktop** (`DeskEmpty`): while no window shows (none open, or all
   minimized), a card with the assistant, a greeting and three starts: Mail
   (or the first module), the process's first step and the agenda.
@@ -125,17 +140,19 @@ drag them only into halves from 1024 px (the float core's `DragPolicy`).
   show desktop, minimize, maximize, left and right half, close, the four
   arrangements (cascade, tile, halves, maximize all) and undo and redo of
   the window arrangement (⌘Z stays the page's history).
-- **Following the front window**: the tab in front (`state.active`, saved)
-  follows the module of the window in front, and routes (process steps, the
-  palette) open in that module's last window, or a new one.
+- **Following the front window**: the window desktop's front tab
+  (`state.active`, saved for the phone width) follows the module of the
+  window in front, and routes (process steps, the palette) open in that
+  module's last window, or a new one.
 - **Span** `warmthunder.window_open` (`../kit/window-open.ts`): from a
   launcher press or key until the frame reports the module's window active
   and not minimized (a new window only once its own pane is in front), or
-  5 s (`timeout`). Attributes: `window.view`, `window.kind` (`macro` |
+  5 s (`timeout`); a kit view's window counts once the frame reports it
+  (`native`). Attributes: `window.view`, `window.kind` (`macro` |
   `native`), `window.from` (`launcher` | `key` | `process`),
   `window.outcome` (`opened`, `focused`, `restored`, `timeout`, `replaced`,
-  `gone`) and `window.count`. A kit view, and a press on the window in
-  front already (the frame reports nothing then), record at once. Ids and
+  `gone`) and `window.count`. A press on the window in front already (the
+  frame reports nothing then) records at once. Ids and
   counts only. The span's `traceparent` rides in the `VARIANT_WINDOW`
   envelope (`trace`, never in the op), and the frame continues it as
   `warmthunder.window_paint` (`window.op`, `../kit/float/float-bridge.ts`)
@@ -193,15 +210,23 @@ drag them only into halves from 1024 px (the float core's `DragPolicy`).
   ends after 5 s with `timeout`; a native view or the module the frame shows
   already ends it at once (`native`, `cached`). When the frame moves to
   another module by itself (Macro's command menu, a link), the stage follows.
-- **State** (`state.ts`, `localStorage` under
-  `macro-demo:world:variant-warmthunder`, schema `…/v2`): the tab in front,
-  the one beside, the collapsed rail, the wallpaper and the settings. The
-  world prefix keeps it through `?demo-locale` and `?demo-start` and clears it
-  with `?demo-reset`; a save under the old key (`macro-demo-variant-warmthunder`,
-  which every boot parameter wiped) is read once and removed. A `…/v1` save
-  of the old window desktop keeps its introduction mark, settings, wallpaper
-  and front window. Undo and redo (⌘Z, ⇧⌘Z) cover the arrangement (split,
-  rail, wallpaper, settings, reset), not tab switches; History lists both.
+- **State** (`state.ts` over `../kit/persist.ts`, `localStorage` under
+  `macro-demo:world:variant-warmthunder`, schema `…/v3`): the collapsed
+  rail, the wallpaper and the settings, shared by both layouts, and each
+  layout's own arrangement: the tab layout's tab in front and the one
+  beside it; the window desktop's front tab (for the phone width) and its
+  windows (`DeskLayout`, see Saved windows). Switching layout never moves
+  the other's. The world prefix keeps it through `?demo-locale` and
+  `?demo-start` and clears it with `?demo-reset`; a save under the old key
+  (`macro-demo-variant-warmthunder`, which every boot parameter wiped) is
+  read once and removed. A `…/v2` save (one arrangement for both) gives
+  both layouts its tabs and the desk its tab in front as window 0 and the
+  tab beside it as window 1, snapped left and right. A `…/v1` save of the
+  old window desktop keeps its introduction mark, settings, wallpaper, front
+  window and the front space's windows with their free boxes. Undo and redo
+  (⌘Z, ⇧⌘Z, `../kit/history.ts`) cover the arrangement (split, rail,
+  wallpaper, settings, reset), not tab switches or windows (the frame keeps
+  its own window undo); History lists both.
 
 ### Shell around Macro (`../kit/live-frame.tsx`)
 
@@ -281,7 +306,9 @@ requests reach, so nothing leaves the browser. Tests pass a stand-in transport
 When Macro's data changes elsewhere (the live frame, another browser tab), the
 bridge's
 `onApplied` bumps a revision and the native views read again
-(`createMacroRead` in `native-views.tsx`).
+(`createMacroRead` in `native-views.tsx`). A kit view drawn as a window in the
+frame (`native-window.tsx`) reads the frame's own demo world instead: every
+write to the frame's demo store reads it again (debounced 120 ms).
 
 ## Introduction and focus
 
@@ -319,10 +346,14 @@ Link parameters (before the hash, or in the hash's query), read by
 | `wt-intro=1` / `wt-intro=0` | Run the introduction on this load / never on this load |
 | `wt-reveal=1\|0` | Writes `introReveal` into the kit's settings |
 | `wt-focus=1\|0` | Writes `focusBlur` into the kit's settings |
-| `wt-tab=<id>` | Puts that tab in front (a module's nav id such as `tasks`, or `board`, `notes`, `agenda`) |
-| `wt-split=<id>` | Puts that tab beside it (dropped when both are live) |
+| `wt-tab=<id>` | Puts that tab in front (a module's nav id such as `tasks`, or `board`, `notes`, `agenda`); on the window desktop, its window (added when missing) |
+| `wt-split=<id>` | Puts that tab beside it (dropped when both are live); on the window desktop, its window snapped right with the front one snapped left |
+| `wt-windows=<id>,<id>,…` | Window desktop: opens these windows (at most 8), the first in front |
+| `wt-layout=free\|halves\|quarters\|max` | Window desktop: lays them out (halves snap the first two, quarters the first four into corners, max maximizes all) |
 
-Example: `?demo-tools&wt-intro=0&wt-tab=tasks&wt-split=board#/variants/warmthunder`.
+The arrangement a link sets is saved into the layout it opens. Examples:
+`?demo-tools&wt-intro=0&wt-tab=tasks&wt-split=board#/variants/warmthunder-tabs`,
+`?demo-tools&wt-intro=0&wt-windows=mail,calendar,board&wt-layout=halves#/variants/warmthunder`.
 Under automation (`navigator.webdriver`) the introduction does not start by
 itself; `wt-intro=1` starts it there too. The demo-wide focus mode
 (`?demo-focus`, `demo/focus`) also reaches the kit, for the load only and
@@ -373,7 +404,9 @@ a rotation right after a tap keeps the tap.
 | `../kit/live-frame.tsx`, `../kit/frame-engine.ts`, `../kit/kit-root.tsx` | Shared with every kit: the live frame, what the page knows of it (held messages, the switch span, idle preload, reload, the 700 px restart, a floating frame's window ops and report) and the root element |
 | `../kit/float/` | Shared window desktop inside the frame (`?demo-layout=float`): geometry, window store with undo, pointer gestures (drag, resize, snap), motion, title bar and resize zones, frame surface, window bridge |
 | `launcher.tsx` | The launcher (rail): brand, Search, New, the overview row, grouped entries with unread, window marks and preload, assistant and system buttons; a tablet's overlay |
-| `desk.tsx` | The window desktop's page parts: empty-desktop card, poster, kit view panel, window strip |
+| `desk.tsx` | The window desktop's page parts: empty-desktop card, poster, the introduction's kit view panel, the soft cap's question, window strip |
+| `native-route.ts`, `native-window.tsx`, `native-views.css` | The kit views' pane routes (`/wt-native/<view>`, registered in demo builds) and their idle preload; the view as a window in the frame; the views' styles on the page and in the frame |
+| `../kit/desk-layout.ts`, `../kit/native-window.ts` | Shared with every kit: a window desktop's saved windows, start route, `restore-layout` op, link layouts and soft cap; native window routes |
 | `../kit/launcher.ts`, `../kit/macro-icon.tsx` | Shared with every kit: the launcher's modules, groups and numbers, window marks, what a press does, most recently used order; Macro's nav icon |
 | `../kit/keys.ts`, `../kit/window-open.ts` | Shared with every kit: Alt keys by position and the typing rule; the `<kit>.window_open` span |
 | `tab-bar.tsx` | The phone's tab bar and More sheet |
@@ -384,17 +417,18 @@ a rotation right after a tap keeps the tap.
 | `native-views.tsx` | Task board, Notes and Agenda over `MacroBackend` |
 | `dialogs.tsx` | Settings, History and the command palette |
 | `intro.ts`, `intro-card.tsx` | The introduction's steps, view, link and start rule; its caption card |
-| `state.ts`, `history.ts` | Persisted kit state (`localStorage`, v1 migration), undo and redo |
+| `state.ts`, `../kit/persist.ts`, `../kit/history.ts` | Persisted kit state per layout (`localStorage`, v2 and v1 migration) on the shared kit store; undo and redo |
 | `commands.ts` | Command matching for the palette (DE and EN keywords), the window commands |
 | `brand.ts` | What an applied brand kit lends the kit, and which house AI is its assistant |
 | `assistant.tsx`, `process.ts` | The assistant's chip and card; the business process steps, their tabs and routes |
 | `catalog.ts` | Native tabs, module colours, wallpapers, motion presets, accents, settings |
 | `icons.tsx`, `landscape.tsx` | Inline SVG icons and wallpapers (no assets, no requests) |
-| `warmthunder.css` | All styles, scoped under `[data-wt-root]`, classes prefixed `wt-` |
+| `warmthunder.css` | The page's styles, scoped under `[data-wt-root]`, classes prefixed `wt-` (the kit views' are in `native-views.css`) |
 | `data/` | `MacroBackend` and its HTTP transport |
-| `kit.test.ts`, `tabs.test.ts`, `data/macro-backend.test.ts` | Unit tests for the stage, state and migration, history, commands, tabs and groups, and the data adapter |
+| `kit.test.ts`, `tabs.test.ts`, `data/macro-backend.test.ts` | Unit tests for the stage, state per layout and migration, commands, tabs and groups, and the data adapter |
+| `../kit/persist.test.ts`, `../kit/history.test.ts`, `../kit/desk-layout.test.ts`, `../kit/native-window.test.ts` | The kit store, undo and redo, saved windows (reading, report, route, restore op, match, link layouts, cap), native window routes |
 | `../kit/frame-engine.test.ts`, `../shells.test.ts` | The frame engine (holding, switches, preload, reload, restart, `restartRoute`, window ops and reports); a shell for every registered variant |
-| `desk-shell.test.tsx` | The whole shell on the window desktop over a stand-in frame: open, raise, home, Shift-click, Alt+n, marks, the kit view panel closing, the window cycle committing on Alt release (page or frame) or blur, Focus |
+| `desk-shell.test.tsx` | The whole shell on the window desktop over a stand-in frame: open, raise, home, Shift-click, Alt+n, marks, kit views as windows, saved windows put back and saved, link layouts, the soft cap, the window cycle committing on Alt release (page or frame) or blur, Focus |
 | `launcher.test.tsx`, `desk.test.tsx`, `keys.test.ts` | The launcher: the pinned kit views, click, Shift-click, middle click, window marks, overview row, preload on rest, reveal, collapse; the desktop's parts; the page and window keys |
 | `../kit/launcher.test.ts`, `../kit/window-open.test.ts` | Groups and numbers, window marks, presses, most recently used order; the window-open span's outcomes |
 | `intro.test.ts`, `intro-card.test.tsx` | The introduction's sequence, view, link and start rule, the focus option's state; the card's buttons |
