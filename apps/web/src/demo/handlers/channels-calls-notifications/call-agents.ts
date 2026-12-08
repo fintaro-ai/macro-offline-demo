@@ -19,7 +19,7 @@
 import { bootKitId } from '../../agent/persona/current';
 import { housePersonaForKit, personaForKit } from '../../agent/persona/persona';
 import { initialsAvatar } from '../../seed/avatars';
-import { demoAgentOffered } from '../../settings/access';
+import { demoAgentOffered, setDemoCallableUsers } from '../../settings/access';
 import { registerLoadHook } from '../../store/hooks';
 import { ids, macroUserId } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
@@ -329,5 +329,9 @@ export function bootAgentPersona(
 }
 
 registerLoadHook((store) => {
-  syncCallAgent(store, bootAgentPersona(bootKitId(), callsOffered()));
+  const persona = bootAgentPersona(bootKitId(), callsOffered());
+  syncCallAgent(store, persona);
+  setDemoCallableUsers(
+    persona ? [{ id: callAgentUserId(persona.id), name: persona.name }] : []
+  );
 });

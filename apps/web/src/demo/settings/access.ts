@@ -4,6 +4,7 @@
  * part of a product build. Read them in a reactive scope: they follow the
  * demo controls without a reload.
  */
+import { createSignal } from 'solid-js';
 import { bootShows } from './choice';
 import { partShownIn, shownIn } from './parts';
 import { demoChoice } from './state';
@@ -48,6 +49,32 @@ export function demoCommandOffered(commandId: string): boolean {
 /** A WebMCP read tool, by name. */
 export function demoToolOffered(toolName: string): boolean {
   return shownIn(hidden(), 'webmcpTools', toolName);
+}
+
+/** A person the viewer can call from the demo's own entry points. */
+export type DemoCallableUser = { id: string; name: string };
+
+const [callableUsers, setCallableUsers] = createSignal<
+  readonly DemoCallableUser[]
+>([]);
+
+/** Set on every world load by the call agent's hook (`call-agents.ts`). */
+export function setDemoCallableUsers(users: readonly DemoCallableUser[]): void {
+  setCallableUsers(users);
+}
+
+/**
+ * The account this page's call agent signs in as, if any: the house AI of a
+ * branded world, or the live agent when calls are offered. A person can call
+ * it from the user card and Cmd+K without a conversation of its own to find.
+ */
+export function demoCallableUsers(): readonly DemoCallableUser[] {
+  return callableUsers();
+}
+
+/** Whether a user is the call agent of this page (`demoCallableUsers`). */
+export function demoCallableUser(userId: string | undefined): boolean {
+  return !!userId && callableUsers().some((user) => user.id === userId);
 }
 
 /**

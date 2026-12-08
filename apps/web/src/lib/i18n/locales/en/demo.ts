@@ -1281,6 +1281,10 @@ export default {
     'That was the short tour. You can hang up whenever you like.',
   houseAiCallGreeting:
     'Hello, I am {{name}}, an AI. Ask me in this call’s chat or in our chat.',
+  // Calling a call agent from the user card and Cmd+K (src/demo/agent/call).
+  callPersonCommand: 'Call {{name}}',
+  callPersonAction: 'Call',
+  callPersonDescription: 'Starts a call in the direct message',
   fintaroTrainTitle: 'Train {{name}}',
   fintaroTrainDescription:
     'Show a task once in the app. {{name}} watches your clicks and typing, then repeats it with its own cursor. The lesson stays in this browser.',
