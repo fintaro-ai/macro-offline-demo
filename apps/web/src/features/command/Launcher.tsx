@@ -1,3 +1,7 @@
+import {
+  callPersonCommand,
+  useCallPerson,
+} from '@app/demo/agent/call/call-person';
 import { DEMO_MODE } from '@app/demo/mode';
 import { demoCreatableShown } from '@app/demo/settings/access';
 import { openAgentComposer } from '@app/features/agents-view/primitives/open-composer';
@@ -961,13 +965,18 @@ export const CREATABLE_BLOCKS = createBlocks(runCreateAction);
 /** Router-backed commands are bound once in each host's component owner. */
 export function useCreateCommands(): CreatableBlock[] {
   const navigate = useNavigate();
+  const close = () => setCreateMenuOpen(false, false);
+  // Demo builds only: DEMO_MODE is fixed per build, so the hook order is too.
+  const callPerson = DEMO_MODE ? useCallPerson() : undefined;
   return [
     ...createBlocks(useCreateAction()),
     ...withDemoParts([
       createCallCommand({
         navigate,
-        close: () => setCreateMenuOpen(false, false),
+        close,
       }),
+      // Demo only: "<name> anrufen" for the page's call agent while one is callable.
+      ...(callPerson ? [callPersonCommand(callPerson, close)] : []),
     ]),
   ];
 }

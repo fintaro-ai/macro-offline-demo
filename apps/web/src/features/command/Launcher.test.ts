@@ -22,6 +22,7 @@ vi.mock('@core/component/EntityIcon', () => ({
   getIconConfig: () => ({ icon: () => null }),
 }));
 vi.mock('@core/constant/featureFlags', () => ({
+  ENABLE_BEARER_TOKEN_AUTH: false,
   enableAiEditor: 'ai',
   enableFigViewer: 'fig',
   enablePsdEditor: 'psd',

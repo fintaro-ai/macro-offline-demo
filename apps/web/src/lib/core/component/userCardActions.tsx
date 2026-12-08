@@ -1,5 +1,8 @@
-import { createScreenUserCardAction } from '@app/features/agent-screen/screen-user-action';
+import { useCallPerson } from '@app/demo/agent/call/call-person';
+import { DEMO_MODE } from '@app/demo/mode';
+import { demoCallableUser } from '@app/demo/settings/access';
 import { useAgentProfile } from '@app/features/agent-dashboards/agent-profile';
+import { createScreenUserCardAction } from '@app/features/agent-screen/screen-user-action';
 import { createCrmUserCardAction } from '@app/features/crm/crm-user-action';
 import { createBotSettingsUserCardAction } from '@app/features/settings/bot-settings-user-action';
 import { t } from '@app/lib/i18n';
@@ -12,6 +15,7 @@ import { useOpenDirectMessage } from '@core/util/open-direct-message';
 import WideChat from '@icon/system/regular/chat.svg';
 import CopyIcon from '@icon/system/regular/copy.svg';
 import WideTask from '@icon/system/regular/list-checks.svg';
+import PhoneIcon from '@icon/system/regular/phone-call.svg';
 import UserCircleIcon from '@icon/system/regular/user-circle.svg';
 import {
   type Accessor,
@@ -36,6 +40,7 @@ type UserCardActionId =
   | 'open-contact'
   | 'open-settings'
   | 'dm'
+  | 'call'
   | 'view-screen'
   | 'assign-task';
 
@@ -78,6 +83,7 @@ export function useUserCardActions(
   const { popoverSplit } = useSplitLayout();
   const openDm = useOpenDirectMessage();
   const agentProfile = useAgentProfile();
+  const callPerson = useCallPerson();
 
   const userId = () => target().id;
   const canTreatAsUser = () =>
@@ -123,6 +129,16 @@ export function useUserCardActions(
     await openDm(recipientId, { preferNewSplit: event.shiftKey });
   };
 
+  // Demo only: the page's call agent is called like a person (the DM, started
+  // as its Call button starts it), with or without the demo's tools.
+  const callUser = async (event: MouseEvent) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const recipientId = userId();
+    if (!recipientId) return;
+    await callPerson(recipientId, { preferNewSplit: event.shiftKey });
+  };
+
   const openTaskComposer = (event: MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -138,6 +154,8 @@ export function useUserCardActions(
   return createMemo(() => {
     const { displayName, email } = target();
     const actions: UserCardAction[] = [];
+    // The call agent has no mailbox of its own to copy.
+    const callable = DEMO_MODE && demoCallableUser(userId());
 
     // An agent teammate's profile (its dashboard) leads the card.
     const profileId = target().isDeleted
@@ -156,7 +174,7 @@ export function useUserCardActions(
       });
     }
 
-    if (email) {
+    if (email && !callable) {
       actions.push(
         copyAction('copy-email', 'Copy email', email, 'Email copied')
       );
@@ -179,6 +197,15 @@ export function useUserCardActions(
         label: 'DM',
         icon: WideChat,
         onSelect: openDirectMessage,
+      });
+    }
+
+    if (callable && canTreatAsUser()) {
+      actions.push({
+        id: 'call',
+        label: t('demo.callPersonAction'),
+        icon: PhoneIcon,
+        onSelect: callUser,
       });
     }
 
