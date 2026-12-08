@@ -93,6 +93,8 @@ defineRoutes(
         return status(400, { error: 'Person nötig' });
       if (!setSession(b.userId))
         return status(404, { error: 'Diese Person gibt es nicht.' });
+      // The page reloads right after: save the world before answering
+      await ctx.store.flush();
       return { ok: true };
     });
 
