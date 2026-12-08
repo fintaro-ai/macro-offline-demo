@@ -21,7 +21,6 @@ import {
 import { nativeLanguageName } from '@app/lib/i18n/languages';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowSquareOutIcon from '@icon/system/regular/arrow-square-out.svg';
-import ImageIcon from '@icon/system/regular/image.svg';
 import LinkIcon from '@icon/system/regular/link.svg';
 import { Navigate } from '@solidjs/router';
 import {
@@ -70,39 +69,15 @@ import {
   THEME_LABELS,
   uiLabel,
 } from './cards';
-import {
-  EMPTY_MANIFEST,
-  GALLERY_SHOTS_DIR,
-  type GalleryManifest,
-  type GalleryShot,
-  parseGalleryManifest,
-  shotFor,
-} from './manifest';
+import { EMPTY_MANIFEST, type GalleryManifest, shotFor } from './manifest';
 import { galleryAllowed, galleryLinked } from './request';
+import { loadManifest, Shot } from './shot';
 
 /** How long the page waits for the messages of a language it switched to. */
 const LANGUAGE_WAIT_MS = 600;
 
 /** The languages the gallery offers; its links carry the one shown. */
 const GALLERY_LANGUAGES: readonly Language[] = ['de', 'en'];
-
-function manifestUrl(): URL {
-  return new URL(
-    `${import.meta.env.BASE_URL}${GALLERY_SHOTS_DIR}/manifest.json`,
-    location.href
-  );
-}
-
-/** The manifest, or an empty one where it cannot be read (a page from disk). */
-async function loadManifest(): Promise<GalleryManifest> {
-  try {
-    const response = await fetch(manifestUrl(), { cache: 'no-cache' });
-    if (!response.ok) return EMPTY_MANIFEST;
-    return parseGalleryManifest(await response.json());
-  } catch {
-    return EMPTY_MANIFEST;
-  }
-}
 
 /** The language the gallery shows and its links ask for. */
 function galleryLanguage(): Language {
@@ -122,55 +97,6 @@ function allOption<T extends string>(
   labelKey: Parameters<typeof t>[0]
 ): TabOption<T | 'all'> {
   return { value: 'all', label: t(labelKey) };
-}
-
-function Placeholder(props: { device: GalleryDevice }) {
-  return (
-    <div
-      data-gallery-placeholder={props.device}
-      class="flex size-full flex-col items-center justify-center gap-1.5 px-2 text-center text-xs text-ink-subtle"
-    >
-      <ImageIcon class="size-5" />
-      <span>{t('demoGallery.noShot')}</span>
-    </div>
-  );
-}
-
-function Shot(props: {
-  shot: GalleryShot | undefined;
-  device: GalleryDevice;
-  alt: string;
-}) {
-  // Keyed to the URL: another shot (DE/EN) gets its own try.
-  const [failedUrl, setFailedUrl] = createSignal<string>();
-  const src = () =>
-    props.shot ? new URL(props.shot.file, manifestUrl()).href : undefined;
-  const shown = () => {
-    const url = src();
-    return url && url !== failedUrl() ? url : undefined;
-  };
-  return (
-    <div
-      data-gallery-shot={props.device}
-      class={cn(
-        'relative overflow-hidden rounded-lg border border-edge-muted bg-hover',
-        props.device === 'desktop' ? 'aspect-[16/10]' : 'aspect-[390/844]'
-      )}
-    >
-      <Show when={shown()} fallback={<Placeholder device={props.device} />}>
-        {(url) => (
-          <img
-            src={url()}
-            alt={props.alt}
-            loading="lazy"
-            decoding="async"
-            class="size-full object-cover object-top"
-            onError={() => setFailedUrl(url())}
-          />
-        )}
-      </Show>
-    </div>
-  );
 }
 
 function GalleryCardView(props: {

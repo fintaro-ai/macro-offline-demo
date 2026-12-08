@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import { DRIVE_FAVORITES } from '../seed/storage-drive-projects/favorites';
+import { GALLERY_CARDS } from './cards';
+import {
+  cardOffered,
+  FILE_TEXT,
+  filterOverview,
+  isHostedPage,
+  OVERVIEW_CARDS,
+  OVERVIEW_SECTIONS,
+  type OverviewEnv,
+  pageHref,
+  shotOf,
+} from './overview-cards';
+
+const ALL_ON: OverviewEnv = {
+  agent: true,
+  hosted: true,
+  part: () => true,
+  nav: () => true,
+};
+
+function card(id: string) {
+  const found = OVERVIEW_CARDS.find((entry) => entry.id === id);
+  if (!found) throw new Error(`no card ${id}`);
+  return found;
+}
+
+describe('overview cards', () => {
+  it('have unique ids in known sections', () => {
+    const ids = OVERVIEW_CARDS.map((entry) => entry.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const entry of OVERVIEW_CARDS) {
+      expect(OVERVIEW_SECTIONS).toContain(entry.section);
+    }
+  });
+
+  it('keep every gallery look under its gallery id, so they share its shots', () => {
+    for (const look of GALLERY_CARDS) {
+      expect(card(look.id).action).toEqual({ kind: 'look', card: look });
+    }
+    expect(card('kits-macro-kira-dark').section).toBe('brands');
+    expect(card('kits-warmthunder-kira-dark').section).toBe('variants');
+    expect(card('kits-warmthunder-tabs-macro-light').section).toBe('variants');
+    expect(card('logo-classic-fintaro-light').section).toBe('logo');
+    expect(card('start-onboarding-stage-macro-light').section).toBe('start');
+  });
+
+  it('give every favourite kind a file card with its own words', () => {
+    for (const favorite of DRIVE_FAVORITES) {
+      const entry = card(`file-${favorite.kind}`);
+      expect(entry.section).toBe('files');
+      expect(entry.action).toEqual({ kind: 'file', file: favorite.kind });
+      expect(FILE_TEXT[favorite.kind]?.title).toBe(entry.title);
+    }
+  });
+
+  it('list the main features and the demo options', () => {
+    for (const id of [
+      'feature-agent-tour',
+      'feature-agent-call',
+      'feature-booking',
+      'feature-studio',
+      'feature-studio-fonts',
+      'feature-crm',
+      'feature-contracts',
+      'feature-boards',
+      'option-options',
+      'option-reset',
+      'option-live-events',
+    ]) {
+      expect(card(id)).toBeDefined();
+    }
+    expect(card('feature-studio-fonts').action).toEqual({
+      kind: 'route',
+      route: '/branding-studio/typography',
+    });
+  });
+
+  it('offer each card only where the page has what it needs', () => {
+    const none: OverviewEnv = {
+      agent: false,
+      hosted: false,
+      part: () => false,
+      nav: () => false,
+    };
+    expect(cardOffered(card('feature-agent-tour'), ALL_ON)).toBe(true);
+    expect(cardOffered(card('feature-agent-tour'), none)).toBe(false);
+    expect(cardOffered(card('variant-warmthunder-original'), none)).toBe(false);
+    expect(
+      cardOffered(card('variant-warmthunder-original'), {
+        ...none,
+        hosted: true,
+        part: (id) => id === 'demo-variants',
+      })
+    ).toBe(true);
+    expect(
+      cardOffered(card('feature-crm'), { ...none, nav: (id) => id === 'crm' })
+    ).toBe(true);
+    expect(cardOffered(card('kits-macro-macro-light'), none)).toBe(true);
+    expect(cardOffered(card('file-pdf'), none)).toBe(true);
+  });
+
+  it('find the original Warmthunder copy beside the hosted demo only', () => {
+    expect(isHostedPage('https://demo.example.test/app/')).toBe(true);
+    expect(isHostedPage('http://localhost:3071/')).toBe(false);
+    expect(isHostedPage('http://127.0.0.1:4173/app/')).toBe(false);
+    expect(isHostedPage('file:///tmp/demo/index.html')).toBe(false);
+    expect(
+      pageHref(
+        'https://demo.example.test/macro/app/',
+        card('variant-warmthunder-original').action.kind === 'page'
+          ? '../warmthunder-original/?demo-tools#/variants/warmthunder'
+          : ''
+      )
+    ).toBe(
+      'https://demo.example.test/macro/warmthunder-original/?demo-tools#/variants/warmthunder'
+    );
+  });
+
+  it('filter by section and by every typed word', () => {
+    const text = (entry: (typeof OVERVIEW_CARDS)[number]) =>
+      `${entry.title} ${entry.subtitle ?? ''} ${entry.theme ?? ''}`;
+    const files = filterOverview(
+      OVERVIEW_CARDS,
+      { section: 'files', query: '' },
+      text
+    );
+    expect(files.every((entry) => entry.section === 'files')).toBe(true);
+    expect(files).toHaveLength(DRIVE_FAVORITES.length);
+    const kiraDark = filterOverview(
+      OVERVIEW_CARDS,
+      { section: 'all', query: 'brandKira THEMEDARK' },
+      text
+    );
+    expect(kiraDark.length).toBeGreaterThan(0);
+    expect(
+      kiraDark.every(
+        (entry) =>
+          entry.subtitle === 'demoGallery.brandKira' &&
+          entry.theme === 'demoGallery.themeDark'
+      )
+    ).toBe(true);
+  });
+
+  it('photograph looks by link and app cards by their button', () => {
+    expect(shotOf(card('kits-macro-kira-dark'))).toBe('look');
+    expect(shotOf(card('file-pdf'))).toBe('app');
+    expect(shotOf(card('feature-booking'))).toBe('app');
+    expect(shotOf(card('option-reset'))).toBe('app');
+    expect(shotOf(card('option-restart'))).toBeUndefined();
+    expect(shotOf(card('variant-warmthunder-original'))).toBeUndefined();
+  });
+});

@@ -45,6 +45,7 @@ import demo from './en/demo';
 import demoAgentCommands from './en/demo-agent-commands';
 import demoFocus from './en/demo-focus';
 import demoGallery from './en/demo-gallery';
+import demoOverview from './en/demo-overview';
 import demoSettings from './en/demo-settings';
 import demoTelephony from './en/demo-telephony';
 import demoVariants from './en/demo-variants';
@@ -167,6 +168,7 @@ export default {
   demoAgentCommands,
   demoFocus,
   demoGallery,
+  demoOverview,
   demoSettings,
   demoTelephony,
   demoVariants,

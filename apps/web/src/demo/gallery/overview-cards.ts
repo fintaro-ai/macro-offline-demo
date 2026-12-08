@@ -1,0 +1,569 @@
+/**
+ * The demo overview's cards (`ui/overview.tsx`, opened by the Demo button):
+ * every look the gallery offers (`cards.ts`: brands and themes, UI kit
+ * variants, logo header, onboarding and focus) plus the main features, one
+ * card per favourite file kind (`seed/storage-drive-projects/favorites.ts`,
+ * so a new kind gets its card by itself) and the demo's own options. Plain
+ * data, so the screenshot script (`scripts/gallery-shots.ts`) lists the same
+ * cards the overview shows.
+ *
+ * A card says what one click does (`OverviewAction`); the overview runs it.
+ * Look cards keep their gallery id, so they share the gallery's screenshots.
+ */
+import type { TranslationKey } from '@app/lib/i18n';
+import {
+  DRIVE_FAVORITES,
+  type DriveFavoriteKind,
+} from '../seed/storage-drive-projects/favorites';
+import {
+  BRAND_LABELS,
+  cardText,
+  GALLERY_CARDS,
+  type GalleryCard,
+  MACRO_UI,
+  THEME_LABELS,
+} from './cards';
+
+export type OverviewSection =
+  | 'brands'
+  | 'variants'
+  | 'logo'
+  | 'start'
+  | 'features'
+  | 'files'
+  | 'options';
+
+export const OVERVIEW_SECTIONS: readonly OverviewSection[] = [
+  'features',
+  'files',
+  'brands',
+  'variants',
+  'start',
+  'logo',
+  'options',
+];
+
+/** What the overview's shell does for a command card (`ui/overview.tsx`). */
+export type OverviewCommand =
+  | 'agent-tour'
+  | 'agent-panel'
+  | 'agent-call'
+  | 'guide'
+  | 'live-events'
+  | 'restart'
+  | 'onboarding'
+  | 'sign-out'
+  | 'reset'
+  | 'about'
+  | 'flags'
+  | 'options'
+  | 'gallery';
+
+export type OverviewAction =
+  /** Opens the look in this tab: the gallery card's link (`galleryLink`). */
+  | { kind: 'look'; card: GalleryCard }
+  /** Opens a page next to the demo's folder (the original Warmthunder copy). */
+  | { kind: 'page'; path: string }
+  /** Navigates the app to a hash route. */
+  | { kind: 'route'; route: string }
+  /** Opens the seeded favourite of that kind (`gallery/open-target.ts`). */
+  | { kind: 'file'; file: DriveFavoriteKind }
+  | { kind: 'command'; command: OverviewCommand };
+
+/** What a card needs to be offered at all. */
+export type OverviewNeed =
+  | { part: string }
+  | { nav: string }
+  | 'agent'
+  | 'hosted';
+
+export type OverviewCard = {
+  /** Stable: screenshot files and the manifest are named by it. */
+  id: string;
+  section: OverviewSection;
+  title: TranslationKey;
+  hint: TranslationKey;
+  /** Shown after the title (a look's brand). */
+  subtitle?: TranslationKey;
+  /** A look's colour mode, shown as a badge. */
+  theme?: TranslationKey;
+  action: OverviewAction;
+  needs?: readonly OverviewNeed[];
+};
+
+type Text = { title: TranslationKey; hint: TranslationKey };
+
+function lookCard(card: GalleryCard): OverviewCard {
+  const text = cardText(card);
+  const section: OverviewSection =
+    card.section === 'kits'
+      ? card.ui === MACRO_UI
+        ? 'brands'
+        : 'variants'
+      : card.section;
+  return {
+    id: card.id,
+    section,
+    title: text.title,
+    hint: text.hint,
+    subtitle: BRAND_LABELS[card.brand],
+    theme: THEME_LABELS[card.theme],
+    action: { kind: 'look', card },
+    needs: card.ui === MACRO_UI ? undefined : [{ part: 'demo-variants' }],
+  };
+}
+
+/** The original Warmthunder copy, beside the demo on the hosted site only. */
+export const ORIGINAL_WARMTHUNDER_PATH =
+  '../warmthunder-original/?demo-tools#/variants/warmthunder';
+
+const ORIGINAL_WARMTHUNDER: OverviewCard = {
+  id: 'variant-warmthunder-original',
+  section: 'variants',
+  title: 'demoOverview.variantOriginal',
+  hint: 'demoOverview.variantOriginalHint',
+  action: { kind: 'page', path: ORIGINAL_WARMTHUNDER_PATH },
+  needs: ['hosted', { part: 'demo-variants' }],
+};
+
+type FeatureSpec = Text & {
+  id: string;
+  action: OverviewAction;
+  needs?: readonly OverviewNeed[];
+};
+
+const FEATURES: readonly FeatureSpec[] = [
+  {
+    id: 'agent-tour',
+    title: 'demoOverview.featureAgentTour',
+    hint: 'demoOverview.featureAgentTourHint',
+    action: { kind: 'command', command: 'agent-tour' },
+    needs: ['agent'],
+  },
+  {
+    id: 'agent-call',
+    title: 'demoOverview.featureAgentCall',
+    hint: 'demoOverview.featureAgentCallHint',
+    action: { kind: 'command', command: 'agent-call' },
+    needs: ['agent'],
+  },
+  {
+    id: 'agent-panel',
+    title: 'demoOverview.featureAgentPanel',
+    hint: 'demoOverview.featureAgentPanelHint',
+    action: { kind: 'command', command: 'agent-panel' },
+    needs: ['agent'],
+  },
+  {
+    id: 'guide',
+    title: 'demoOverview.featureGuide',
+    hint: 'demoOverview.featureGuideHint',
+    action: { kind: 'command', command: 'guide' },
+  },
+  {
+    id: 'booking',
+    title: 'demoOverview.featureBooking',
+    hint: 'demoOverview.featureBookingHint',
+    action: { kind: 'route', route: '/booking-simulator' },
+    needs: [{ part: 'demo-booking-simulator' }],
+  },
+  {
+    id: 'scheduling',
+    title: 'demoOverview.featureScheduling',
+    hint: 'demoOverview.featureSchedulingHint',
+    action: { kind: 'route', route: '/scheduling' },
+    needs: [{ nav: 'scheduling' }],
+  },
+  {
+    id: 'studio',
+    title: 'demoOverview.featureStudio',
+    hint: 'demoOverview.featureStudioHint',
+    action: { kind: 'route', route: '/branding-studio/gallery' },
+    needs: [{ part: 'demo-studio' }],
+  },
+  {
+    id: 'studio-fonts',
+    title: 'demoOverview.featureStudioFonts',
+    hint: 'demoOverview.featureStudioFontsHint',
+    action: { kind: 'route', route: '/branding-studio/typography' },
+    needs: [{ part: 'demo-studio' }],
+  },
+  {
+    id: 'studio-logo',
+    title: 'demoOverview.featureStudioLogo',
+    hint: 'demoOverview.featureStudioLogoHint',
+    action: { kind: 'route', route: '/branding-studio/logo' },
+    needs: [{ part: 'demo-studio' }],
+  },
+  {
+    id: 'crm',
+    title: 'demoOverview.featureCrm',
+    hint: 'demoOverview.featureCrmHint',
+    action: { kind: 'route', route: '/companies' },
+    needs: [{ nav: 'crm' }],
+  },
+  {
+    id: 'contracts',
+    title: 'demoOverview.featureContracts',
+    hint: 'demoOverview.featureContractsHint',
+    action: { kind: 'route', route: '/contracts' },
+    needs: [{ nav: 'contracts' }],
+  },
+  {
+    id: 'boards',
+    title: 'demoOverview.featureBoards',
+    hint: 'demoOverview.featureBoardsHint',
+    action: { kind: 'route', route: '/tasks' },
+    needs: [{ nav: 'tasks' }],
+  },
+  {
+    id: 'mail',
+    title: 'demoOverview.featureMail',
+    hint: 'demoOverview.featureMailHint',
+    action: { kind: 'route', route: '/mail' },
+    needs: [{ nav: 'mail' }],
+  },
+  {
+    id: 'calendar',
+    title: 'demoOverview.featureCalendar',
+    hint: 'demoOverview.featureCalendarHint',
+    action: { kind: 'route', route: '/calendar' },
+    needs: [{ nav: 'calendar' }],
+  },
+  {
+    id: 'channels',
+    title: 'demoOverview.featureChannels',
+    hint: 'demoOverview.featureChannelsHint',
+    action: { kind: 'route', route: '/channels' },
+    needs: [{ nav: 'channels' }],
+  },
+  {
+    id: 'calls',
+    title: 'demoOverview.featureCalls',
+    hint: 'demoOverview.featureCallsHint',
+    action: { kind: 'route', route: '/calls' },
+    needs: [{ nav: 'calls' }],
+  },
+  {
+    id: 'drive',
+    title: 'demoOverview.featureDrive',
+    hint: 'demoOverview.featureDriveHint',
+    action: { kind: 'route', route: '/drive' },
+    needs: [{ nav: 'drive' }],
+  },
+  {
+    id: 'agents',
+    title: 'demoOverview.featureAgents',
+    hint: 'demoOverview.featureAgentsHint',
+    action: { kind: 'route', route: '/agents' },
+    needs: [{ nav: 'agents' }],
+  },
+];
+
+/**
+ * What each favourite kind is called. A kind without its own words (one
+ * added to the favourites later) shows the generic file label and its id.
+ */
+export const FILE_TEXT: Partial<Record<string, Text>> = {
+  word: { title: 'demoOverview.fileWord', hint: 'demoOverview.fileWordHint' },
+  pdf: { title: 'demoOverview.filePdf', hint: 'demoOverview.filePdfHint' },
+  excel: {
+    title: 'demoOverview.fileExcel',
+    hint: 'demoOverview.fileExcelHint',
+  },
+  spreadsheet: {
+    title: 'demoOverview.fileSpreadsheet',
+    hint: 'demoOverview.fileSpreadsheetHint',
+  },
+  powerpoint: {
+    title: 'demoOverview.filePowerpoint',
+    hint: 'demoOverview.filePowerpointHint',
+  },
+  markdown: {
+    title: 'demoOverview.fileMarkdown',
+    hint: 'demoOverview.fileMarkdownHint',
+  },
+  canvas: {
+    title: 'demoOverview.fileCanvas',
+    hint: 'demoOverview.fileCanvasHint',
+  },
+  image: {
+    title: 'demoOverview.fileImage',
+    hint: 'demoOverview.fileImageHint',
+  },
+  video: {
+    title: 'demoOverview.fileVideo',
+    hint: 'demoOverview.fileVideoHint',
+  },
+  contract: {
+    title: 'demoOverview.fileContract',
+    hint: 'demoOverview.fileContractHint',
+  },
+  code: { title: 'demoOverview.fileCode', hint: 'demoOverview.fileCodeHint' },
+  folder: {
+    title: 'demoOverview.fileFolder',
+    hint: 'demoOverview.fileFolderHint',
+  },
+  'task-project': {
+    title: 'demoOverview.fileTaskProject',
+    hint: 'demoOverview.fileTaskProjectHint',
+  },
+  database: {
+    title: 'demoOverview.fileDatabase',
+    hint: 'demoOverview.fileDatabaseHint',
+  },
+  form: { title: 'demoOverview.fileForm', hint: 'demoOverview.fileFormHint' },
+  channel: {
+    title: 'demoOverview.fileChannel',
+    hint: 'demoOverview.fileChannelHint',
+  },
+  'email-thread': {
+    title: 'demoOverview.fileEmailThread',
+    hint: 'demoOverview.fileEmailThreadHint',
+  },
+  call: { title: 'demoOverview.fileCall', hint: 'demoOverview.fileCallHint' },
+  'crm-company': {
+    title: 'demoOverview.fileCrmCompany',
+    hint: 'demoOverview.fileCrmCompanyHint',
+  },
+  svg: { title: 'demoOverview.fileSvg', hint: 'demoOverview.fileSvgHint' },
+  html: { title: 'demoOverview.fileHtml', hint: 'demoOverview.fileHtmlHint' },
+  photoshop: {
+    title: 'demoOverview.filePhotoshop',
+    hint: 'demoOverview.filePhotoshopHint',
+  },
+  illustrator: {
+    title: 'demoOverview.fileIllustrator',
+    hint: 'demoOverview.fileIllustratorHint',
+  },
+  figma: {
+    title: 'demoOverview.fileFigma',
+    hint: 'demoOverview.fileFigmaHint',
+  },
+  'agent-page': {
+    title: 'demoOverview.fileAgentPage',
+    hint: 'demoOverview.fileAgentPageHint',
+  },
+};
+
+const FILE_FALLBACK: Text = {
+  title: 'demoOverview.fileOther',
+  hint: 'demoOverview.fileOtherHint',
+};
+
+export function fileText(kind: string): Text {
+  return FILE_TEXT[kind] ?? FILE_FALLBACK;
+}
+
+type OptionSpec = Text & { id: string; command: OverviewCommand };
+
+const OPTIONS: readonly OptionSpec[] = [
+  {
+    id: 'options',
+    title: 'demoOverview.optionSettings',
+    hint: 'demoOverview.optionSettingsHint',
+    command: 'options',
+  },
+  {
+    id: 'live-events',
+    title: 'demoOverview.optionLiveEvents',
+    hint: 'demoOverview.optionLiveEventsHint',
+    command: 'live-events',
+  },
+  {
+    id: 'restart',
+    title: 'demoOverview.optionRestart',
+    hint: 'demoOverview.optionRestartHint',
+    command: 'restart',
+  },
+  {
+    id: 'onboarding',
+    title: 'demoOverview.optionOnboarding',
+    hint: 'demoOverview.optionOnboardingHint',
+    command: 'onboarding',
+  },
+  {
+    id: 'sign-out',
+    title: 'demoOverview.optionSignOut',
+    hint: 'demoOverview.optionSignOutHint',
+    command: 'sign-out',
+  },
+  {
+    id: 'reset',
+    title: 'demoOverview.optionReset',
+    hint: 'demoOverview.optionResetHint',
+    command: 'reset',
+  },
+  {
+    id: 'flags',
+    title: 'demoOverview.optionFlags',
+    hint: 'demoOverview.optionFlagsHint',
+    command: 'flags',
+  },
+  {
+    id: 'about',
+    title: 'demoOverview.optionAbout',
+    hint: 'demoOverview.optionAboutHint',
+    command: 'about',
+  },
+  {
+    id: 'gallery',
+    title: 'demoOverview.optionGallery',
+    hint: 'demoOverview.optionGalleryHint',
+    command: 'gallery',
+  },
+];
+
+function buildCards(): OverviewCard[] {
+  const looks = GALLERY_CARDS.map(lookCard);
+  return [
+    ...FEATURES.map(
+      (feature): OverviewCard => ({
+        id: `feature-${feature.id}`,
+        section: 'features',
+        title: feature.title,
+        hint: feature.hint,
+        action: feature.action,
+        needs: feature.needs,
+      })
+    ),
+    ...DRIVE_FAVORITES.map(
+      (favorite): OverviewCard => ({
+        id: `file-${favorite.kind}`,
+        section: 'files',
+        ...fileText(favorite.kind),
+        action: { kind: 'file', file: favorite.kind },
+      })
+    ),
+    ...looks.filter((card) => card.section === 'brands'),
+    ...looks.filter((card) => card.section === 'variants'),
+    ORIGINAL_WARMTHUNDER,
+    ...looks.filter((card) => card.section === 'start'),
+    ...looks.filter((card) => card.section === 'logo'),
+    ...OPTIONS.map(
+      (option): OverviewCard => ({
+        id: `option-${option.id}`,
+        section: 'options',
+        title: option.title,
+        hint: option.hint,
+        action: { kind: 'command', command: option.command },
+      })
+    ),
+  ];
+}
+
+export const OVERVIEW_CARDS: readonly OverviewCard[] = buildCards();
+
+export const OVERVIEW_SECTION_LABELS: Record<OverviewSection, Text> = {
+  features: {
+    title: 'demoOverview.sectionFeatures',
+    hint: 'demoOverview.sectionFeaturesHint',
+  },
+  files: {
+    title: 'demoOverview.sectionFiles',
+    hint: 'demoOverview.sectionFilesHint',
+  },
+  brands: {
+    title: 'demoOverview.sectionBrands',
+    hint: 'demoOverview.sectionBrandsHint',
+  },
+  variants: {
+    title: 'demoOverview.sectionVariants',
+    hint: 'demoOverview.sectionVariantsHint',
+  },
+  start: {
+    title: 'demoGallery.sectionStart',
+    hint: 'demoGallery.sectionStartHint',
+  },
+  logo: {
+    title: 'demoGallery.sectionLogo',
+    hint: 'demoGallery.sectionLogoHint',
+  },
+  options: {
+    title: 'demoOverview.sectionOptions',
+    hint: 'demoOverview.sectionOptionsHint',
+  },
+};
+
+/** What decides whether a card is offered, read from the page by the caller. */
+export type OverviewEnv = {
+  agent: boolean;
+  hosted: boolean;
+  part: (id: string) => boolean;
+  nav: (id: string) => boolean;
+};
+
+export function cardOffered(card: OverviewCard, env: OverviewEnv): boolean {
+  return (card.needs ?? []).every((need) => {
+    if (need === 'agent') return env.agent;
+    if (need === 'hosted') return env.hosted;
+    if ('part' in need) return env.part(need.part);
+    return env.nav(need.nav);
+  });
+}
+
+/**
+ * Whether the page is the hosted demo, where the original Warmthunder copy
+ * sits beside it: served over http(s) from a host other than this machine.
+ */
+export function isHostedPage(href: string): boolean {
+  try {
+    const url = new URL(href);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
+    return !/^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|0\.0\.0\.0)$/.test(
+      url.hostname
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** The address of a `page` action, next to the demo's folder at `base`. */
+export function pageHref(base: string, path: string): string {
+  return new URL(path, base).href;
+}
+
+export type OverviewFilter = {
+  section: OverviewSection | 'all';
+  /** Words the card's texts must all contain, in any case. */
+  query: string;
+};
+
+/**
+ * The cards a filter keeps. `text` gives a card's searchable words (its
+ * title, hint, brand and mode in the interface language).
+ */
+export function filterOverview(
+  cards: readonly OverviewCard[],
+  filter: OverviewFilter,
+  text: (card: OverviewCard) => string
+): OverviewCard[] {
+  const words = filter.query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  return cards.filter((card) => {
+    if (filter.section !== 'all' && card.section !== filter.section) {
+      return false;
+    }
+    if (words.length === 0) return true;
+    const haystack = text(card).toLocaleLowerCase();
+    return words.every((word) => haystack.includes(word));
+  });
+}
+
+/** Whether a card can be photographed by opening it in the app. */
+export function shotOf(card: OverviewCard): 'look' | 'app' | undefined {
+  if (card.action.kind === 'look') return 'look';
+  if (card.action.kind === 'page') return undefined;
+  if (card.action.kind === 'command') {
+    // Reloads, sign-outs and a new tab show nothing worth a shot.
+    return [
+      'restart',
+      'onboarding',
+      'sign-out',
+      'gallery',
+      'live-events',
+    ].includes(card.action.command)
+      ? undefined
+      : 'app';
+  }
+  return 'app';
+}
