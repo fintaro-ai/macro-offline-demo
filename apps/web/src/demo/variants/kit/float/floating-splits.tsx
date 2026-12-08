@@ -284,6 +284,9 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
         at: number;
       }
     | undefined;
+  /** The fallback that forces a waiting restore after `RESTORE_WAIT_MS`. */
+  let restoreTimer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(restoreTimer));
 
   createEffect(() =>
     props.onArea({
@@ -889,9 +892,15 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
       );
     },
     restoreLayout: (windows, order, focused) => {
+      clearTimeout(restoreTimer);
+      restoreTimer = undefined;
       pendingRestore = { windows, order, focused, at: performance.now() };
       tryRestore();
-      if (pendingRestore) setTimeout(tryRestore, RESTORE_WAIT_MS);
+      if (pendingRestore)
+        restoreTimer = setTimeout(
+          () => tryRestore({ force: true }),
+          RESTORE_WAIT_MS
+        );
     },
   };
 
@@ -899,27 +908,31 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
 
   /**
    * Puts a waiting saved arrangement back once the frame shows as many panes
-   * as were saved (or after `RESTORE_WAIT_MS`), with no motion and no undo
-   * step; the saved active window becomes Macro's active split.
+   * as were saved (or when `force`d after `RESTORE_WAIT_MS`), with no
+   * motion and no undo step; the saved active window becomes Macro's active
+   * split.
    */
-  function tryRestore() {
+  function tryRestore(options: { force?: boolean } = {}) {
     const saved = pendingRestore;
     const area = untrack(desk);
     if (!saved || area.width <= 0 || area.height <= 0) return;
     const panes = untrack(() => props.panes()).map(String);
-    const late = performance.now() - saved.at >= RESTORE_WAIT_MS;
-    if (panes.length < saved.windows.length && !late) return;
+    if (panes.length < saved.windows.length && !options.force) return;
     pendingRestore = undefined;
+    clearTimeout(restoreTimer);
+    restoreTimer = undefined;
+    const before = untrack(float);
     const after = restoreArrangement(
-      untrack(float),
+      before,
       panes,
       saved.windows,
       saved.order,
       area
     );
-    for (const pane of panes) still.add(pane);
+    // The motion effect skips these windows and clears the set itself: run
+    // from the panes effect, `setFloat` only lands once that effect is done.
+    if (after !== before) for (const pane of panes) still.add(pane);
     setFloat(after);
-    still.clear();
     arrangeSpan('restore');
     const focused = panes[saved.focused] ?? frontPane(after);
     if (focused) manager?.activateSplit(splitOf(focused as PaneId));

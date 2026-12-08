@@ -378,6 +378,61 @@ describe('FloatingSplits', () => {
     expect(animations.size).toBe(0);
   });
 
+  it('puts a saved arrangement back without motion when its panes come later', () => {
+    const { windowOf, setPanes } = setup(['p1']);
+    fromPage({
+      type: VARIANT_WINDOW,
+      op: 'restore-layout',
+      windows: [
+        { href: '/mail', state: 'normal', snap: 'left' },
+        { href: '/tasks', state: 'normal', snap: 'right' },
+      ],
+      order: [1, 0],
+      focused: 0,
+    });
+    animations.clear();
+    setPanes(['p1', 'p2'] as PaneId[]);
+    expect(boxOf(windowOf('p1'))).toEqual(snapRect('left', DESK));
+    expect(boxOf(windowOf('p2'))).toEqual(snapRect('right', DESK));
+    expect(animations.size).toBe(0);
+  });
+
+  it('forces a waiting restore once, and drops its fallback on unmount', () => {
+    vi.useFakeTimers();
+    try {
+      const { windowOf } = setup(['p1']);
+      fromPage({
+        type: VARIANT_WINDOW,
+        op: 'restore-layout',
+        windows: [
+          { href: '/mail', state: 'normal', snap: 'left' },
+          { href: '/tasks', state: 'normal', snap: 'right' },
+        ],
+        order: [1, 0],
+        focused: 0,
+      });
+      expect(boxOf(windowOf('p1'))).not.toEqual(snapRect('left', DESK));
+      vi.advanceTimersByTime(4000);
+      expect(boxOf(windowOf('p1'))).toEqual(snapRect('left', DESK));
+      cleanup();
+      setup(['p1']);
+      fromPage({
+        type: VARIANT_WINDOW,
+        op: 'restore-layout',
+        windows: [
+          { href: '/mail', state: 'normal', snap: 'left' },
+          { href: '/tasks', state: 'normal', snap: 'right' },
+        ],
+        order: [1, 0],
+        focused: 0,
+      });
+      cleanup();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps a maximized window maximized when the page focuses or opens it', () => {
     const { windowOf } = setup();
     fromPage({ type: VARIANT_WINDOW, op: 'maximize', pane: 'p1' });
