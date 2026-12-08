@@ -231,8 +231,8 @@ describe('the house AI as its own person', () => {
     // Original Macro: nothing new on the plain page.
     expect(bootAgentPersona(undefined, false)).toBeUndefined();
     expect(bootAgentPersona('macro', false)).toBeUndefined();
-    // With the tools the live agent is called, Fintaro under Original Macro.
-    expect(bootAgentPersona(undefined, true)?.name).toBe('Fintaro');
+    // With the tools the live agent is called, Macro under Original Macro.
+    expect(bootAgentPersona(undefined, true)?.name).toBe('Macro');
     expect(bootAgentPersona('kira', true)?.name).toBe('Kira');
   });
 

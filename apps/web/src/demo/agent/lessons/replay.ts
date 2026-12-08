@@ -6,10 +6,10 @@
 import {
   type AgentScript,
   personaLocale,
-  say,
   type ScriptContext,
+  say,
 } from '../core/script';
-import { FINTARO_PERSONA, personaPhrase } from '../persona/persona';
+import { DEFAULT_PERSONA, personaPhrase } from '../persona/persona';
 import {
   describeStored,
   type Lesson,
@@ -36,7 +36,7 @@ export function lessonScript(
   context: ScriptContext
 ): AgentScript {
   const { t } = context;
-  const persona = context.persona ?? FINTARO_PERSONA;
+  const persona = context.persona ?? DEFAULT_PERSONA;
   const count = lesson.steps.length;
 
   return {

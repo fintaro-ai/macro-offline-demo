@@ -51,7 +51,7 @@ describe('the script that repeats a lesson', () => {
 
   it('says whose turn it is, narrates each action and asks to be checked', () => {
     const lines = said(lessonScript(LESSON, context()).scenes[0]?.steps ?? []);
-    expect(lines[0]).toContain('demo.fintaroPhraseMyTurn{"name":"Fintaro"}');
+    expect(lines[0]).toContain('demo.fintaroPhraseMyTurn{"name":"Macro"}');
     expect(lines[0]).toContain(
       'demo.fintaroReplayIntro{"lesson":"Show folders"}'
     );
@@ -61,7 +61,7 @@ describe('the script that repeats a lesson', () => {
       'demo.fintaroReplayPress{"key":"Enter"}',
     ]);
     expect(lines.at(-1)).toContain('demo.fintaroReplayDone{"count":4}');
-    expect(lines.at(-1)).toContain('demo.fintaroPhraseDone{"name":"Fintaro"}');
+    expect(lines.at(-1)).toContain('demo.fintaroPhraseDone{"name":"Macro"}');
   });
 
   it('speaks as the persona of the brand', () => {

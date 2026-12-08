@@ -54,7 +54,7 @@ import type { KeyboardTestApi } from '../keys/test-hook';
 import type { FintaroTestApi } from '../lessons/test-hook';
 import {
   type AgentPersona,
-  FINTARO_PERSONA,
+  DEFAULT_PERSONA,
   personaParams,
 } from '../persona/persona';
 import { chaptersFor, tourScenes } from '../scripts';
@@ -260,7 +260,7 @@ export function createLiveAgent(options: {
   let hands: Hands | undefined;
 
   /** Who the agent is right now, and its name for every title (`{{name}}`). */
-  const persona = () => options.persona?.() ?? FINTARO_PERSONA;
+  const persona = () => options.persona?.() ?? DEFAULT_PERSONA;
   const named = () => personaParams(persona());
 
   const scriptContext = (): ScriptContext => {
@@ -786,7 +786,7 @@ export function exposeAgentApi(agent: LiveAgent): () => void {
         examples: command.exampleKeys.map((key) =>
           t(
             key,
-            personaParams(agent.catalogue().context.persona ?? FINTARO_PERSONA)
+            personaParams(agent.catalogue().context.persona ?? DEFAULT_PERSONA)
           )
         ),
       })),

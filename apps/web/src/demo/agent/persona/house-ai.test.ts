@@ -16,6 +16,7 @@ import {
   housePersonaForKit,
   KIRA_KIT_IDS,
   KIRA_PERSONA,
+  MACRO_PERSONA,
   personaById,
   personaForKit,
   personaParams,
@@ -81,10 +82,10 @@ describe('the house AI of a kit', () => {
     }
   });
 
-  it('is none under Original Macro, where the live agent stays Fintaro', () => {
+  it('is none under Original Macro, where the live agent is Macro’s own', () => {
     for (const kitId of [undefined, 'macro', 'original-macro', 'servas']) {
       expect(housePersonaForKit(kitId)).toBeUndefined();
-      expect(personaForKit(kitId)).toBe(FINTARO_PERSONA);
+      expect(personaForKit(kitId)).toBe(MACRO_PERSONA);
     }
   });
 

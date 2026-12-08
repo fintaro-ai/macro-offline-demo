@@ -21,7 +21,7 @@ export function bootKitId(): string | undefined {
   return snapshot?.kind === 'kit' ? snapshot.kit.id : snapshot?.kitId;
 }
 
-/** The live agent's persona on this boot: the kit's house AI, else Fintaro. */
+/** The live agent's persona on this boot: the kit's house AI, else Macro's own. */
 export function bootPersona(): AgentPersona {
   return personaForKit(bootKitId());
 }

@@ -17,14 +17,14 @@ import {
   click,
   moveTo,
   personaLocale,
-  say,
   type ScriptContext,
+  say,
   type,
   waitFor,
 } from '../core/script';
 import { byRole, byText, byTour } from '../core/target';
 import {
-  FINTARO_PERSONA,
+  DEFAULT_PERSONA,
   type PersonaPhraseId,
   personaPhrase,
 } from '../persona/persona';
@@ -32,7 +32,7 @@ import { type MailThread, openThreadSteps, SHOW_FOLDERS } from './mail-steps';
 
 /** The persona the script runs under. */
 export function personaOf(context: ScriptContext) {
-  return context.persona ?? FINTARO_PERSONA;
+  return context.persona ?? DEFAULT_PERSONA;
 }
 
 /** One of the persona's lines as a spoken step. */

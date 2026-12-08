@@ -3,6 +3,8 @@ import {
   type AgentPersona,
   avatarLetter,
   FINTARO_PERSONA,
+  MACRO_PERSONA,
+  personaById,
   personaForKit,
   personaPhrase,
   registerPersona,
@@ -19,10 +21,16 @@ describe('the persona', () => {
     expect(FINTARO_PERSONA.roleKey).toBe('demo.fintaroRole');
   });
 
-  it('is the default of every brand kit and can be replaced per kit', () => {
-    expect(personaForKit('unknown-kit')).toBe(FINTARO_PERSONA);
-    expect(personaForKit(undefined)).toBe(FINTARO_PERSONA);
+  it('is Macro under Original Macro and every kit without its own', () => {
+    expect(personaForKit('unknown-kit')).toBe(MACRO_PERSONA);
+    expect(personaForKit(undefined)).toBe(MACRO_PERSONA);
+    expect(MACRO_PERSONA.name).toBe('Macro');
+    expect(MACRO_PERSONA.declaredAi).toBe(true);
+    expect(personaForKit('fintaro-workspace')).toBe(FINTARO_PERSONA);
+    expect(personaById('macro-ai')).toBe(MACRO_PERSONA);
+  });
 
+  it('can be replaced per kit', () => {
     const other: AgentPersona = {
       id: 'other',
       name: 'Berta',

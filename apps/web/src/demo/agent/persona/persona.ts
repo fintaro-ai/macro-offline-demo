@@ -69,6 +69,22 @@ export const FINTARO_PERSONA: AgentPersona = {
 };
 
 /**
+ * The live agent under Original Macro and every kit without a house AI of
+ * its own: named after the product it shows, never after another brand.
+ */
+export const MACRO_PERSONA: AgentPersona = {
+  id: 'macro-ai',
+  name: 'Macro',
+  declaredAi: true,
+  roleKey: 'demo.fintaroRole',
+  avatar: { kind: 'monogram' },
+  tone: FINTARO_PERSONA.tone,
+};
+
+/** The persona wherever no kit names one. */
+export const DEFAULT_PERSONA = MACRO_PERSONA;
+
+/**
  * The house AI of the Kira Secure Suite kits: Kira, an AI as well. Never in
  * Fintaro's colours or wordmark: the avatar is the kit's accent with her
  * initial, the AI label beside her name.
@@ -124,15 +140,16 @@ export function housePersonaForKit(
 }
 
 /**
- * The persona of a kit: its house AI, else Fintaro (the live agent under
- * Original Macro and every kit without its own).
+ * The persona of a kit: its house AI, else Macro's own agent (the live
+ * agent under Original Macro and every kit without its own).
  */
 export function personaForKit(kitId: string | undefined): AgentPersona {
-  return housePersonaForKit(kitId) ?? FINTARO_PERSONA;
+  return housePersonaForKit(kitId) ?? DEFAULT_PERSONA;
 }
 
 /** A known persona by its id (an agent account's address names it). */
 export function personaById(id: string): AgentPersona | undefined {
+  if (id === MACRO_PERSONA.id) return MACRO_PERSONA;
   if (id === FINTARO_PERSONA.id) return FINTARO_PERSONA;
   return [...registry.values()].find((persona) => persona.id === id);
 }

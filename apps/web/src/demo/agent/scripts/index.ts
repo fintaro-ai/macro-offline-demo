@@ -2,7 +2,7 @@
 import { demoChapterOffered } from '../../settings/access';
 import type { AgentChapter, AgentScene, ScriptContext } from '../core/script';
 import { withChapterCards } from '../fx/steps';
-import { FINTARO_PERSONA, personaParams } from '../persona/persona';
+import { DEFAULT_PERSONA, personaParams } from '../persona/persona';
 import { AGENT_SCREEN_CHAPTER } from './agent-bildschirm';
 import { AGENTS_CHAPTER } from './agenten';
 import { NOTIFICATIONS_CHAPTER } from './benachrichtigungen';
@@ -90,7 +90,7 @@ export function tourScenes(
   );
 
   // Titles name the persona ("Kira lernt: …").
-  const named = personaParams(context.persona ?? FINTARO_PERSONA);
+  const named = personaParams(context.persona ?? DEFAULT_PERSONA);
   return chapters.flatMap((chapter, index) => {
     const title = context.t(chapter.titleKey, named);
     const scenes = chapter.build(context).map((entry) => ({
