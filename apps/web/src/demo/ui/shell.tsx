@@ -7,7 +7,6 @@ import { useNavigate } from '@solidjs/router';
 import { ConfirmDialog } from '@ui';
 import { onCleanup, onMount, Show } from 'solid-js';
 import { createStore } from 'solid-js/store';
-import { HouseAiCalls } from '../agent/call/house-ai-call';
 import { LiveAgentLayer, LiveAgentProvider } from '../agent/ui/agent-layer';
 import { GUIDE_CHAPTERS, guideChapter } from '../guide/chapters';
 import { chapterRoute } from '../guide/focus';
@@ -233,7 +232,6 @@ export default function DemoShell() {
           }
         />
         <LiveAgentLayer />
-        <HouseAiCalls />
       </LiveAgentProvider>
     </DemoShellContext.Provider>
   );

@@ -7,6 +7,10 @@ import { ErrorBoundary, onCleanup, onMount, Show, Suspense } from 'solid-js';
 import { demoShellVisible } from './visibility';
 
 const DemoShell = /* @__PURE__ */ lazy(() => import('./shell'));
+// The house AI answers calls in every demo build, with or without `?demo-tools`.
+const HouseAiCallsMount = /* @__PURE__ */ lazy(
+  () => import('./house-ai-calls-mount')
+);
 
 /**
  * Without the shell (the plain demo, `?demo-clean`, automation) Alt+Shift+D
@@ -36,17 +40,29 @@ export function DemoShellMount() {
     onCleanup(registerPlainLauncherHotkey());
   });
   return (
-    <Show when={demoShellVisible()}>
+    <>
       <ErrorBoundary
         fallback={(error) => {
-          console.error('[demo] the demo shell failed', error);
+          console.error('[demo] the house AI calls failed', error);
           return null;
         }}
       >
         <Suspense>
-          <DemoShell />
+          <HouseAiCallsMount />
         </Suspense>
       </ErrorBoundary>
-    </Show>
+      <Show when={demoShellVisible()}>
+        <ErrorBoundary
+          fallback={(error) => {
+            console.error('[demo] the demo shell failed', error);
+            return null;
+          }}
+        >
+          <Suspense>
+            <DemoShell />
+          </Suspense>
+        </ErrorBoundary>
+      </Show>
+    </>
   );
 }
