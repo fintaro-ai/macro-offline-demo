@@ -38,6 +38,7 @@ import IconShared from '@icon/share.svg';
 import AppWindow from '@icon/system/regular/app-window.svg';
 import ClockCounterClockwise from '@icon/system/regular/clock-counter-clockwise.svg';
 import FileIcon from '@icon/system/regular/file.svg';
+import PresentationIcon from '@icon/system/regular/presentation.svg';
 import { useCurrentTeamQuery } from '@queries/team/teams';
 import { createMemo, createSignal, Show } from 'solid-js';
 import { PublisherName, usePublisherName } from './artifact-publisher';
@@ -50,6 +51,7 @@ import {
   type VersionRow,
 } from './components/version-menu';
 import { isOutsideOwnerTeam, SCENE_PARAM, selectScene } from './core/scenes';
+import { createArtifactPresentation } from './primitives/create-artifact-presentation';
 import { useArtifactQuery, useArtifactVersionsQuery } from './queries/artifact';
 import { ArtifactView } from './views/artifact-view';
 
@@ -129,6 +131,8 @@ export default function ArtifactBlock() {
     );
   };
 
+  const presentation = createArtifactPresentation(() => documentId);
+
   // Duplicating a document doesn't copy its versions, so artifacts can't.
   const ops: FileOperation[] = [
     { op: 'rename' },
@@ -137,6 +141,17 @@ export default function ArtifactBlock() {
   ];
 
   const tools = (): BlockTool[] => [
+    // Full screen is a desktop control; the touch header has none.
+    ...(isTouchDevice()
+      ? []
+      : [
+          {
+            label: () => t('artifacts.present'),
+            icon: PresentationIcon,
+            action: presentation.present,
+            condition: presentation.available,
+          },
+        ]),
     // Desktop shows the version menu in the header instead.
     ...(isTouchDevice() && versionRows().length > 0
       ? [
@@ -242,6 +257,7 @@ export default function ArtifactBlock() {
               onSelectScene={selectSceneParam}
               viewedVersion={viewedVersion()}
               onViewLatest={() => setViewedVersion(undefined)}
+              presentation={presentation}
             />
           </div>
         </SidePanel.Layout>
