@@ -696,10 +696,33 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   controls in the same corner, also while the button is hidden. On the plain
   demo it turns the tools on (`macro-demo-tools`) and opens the page again with
   `?demo-tools` (without `?demo-clean`, with `?demo-shell` under automation)
-  and the controls open. The controls hold: language (a select
-  of Macro's 21 interface languages by their own names, `LANGUAGES`), brand,
-  guided tour, live events, restart, onboarding, sign-in page, reset, „Über
-  diese Demo“.
+  and the controls open. On desktop they are a large `@ui` `Dialog` (up to
+  88rem x 60rem), on touch a full-height `MobileDrawer`. The header keeps
+  language (a select of Macro's 21 interface languages by their own names,
+  `LANGUAGES`), brand and Open studio in view (the live agent finds the
+  language right after opening); below, `Tabs` switch between **Overview**
+  (`ui/overview.tsx`, below) and
+  **Options**, the earlier rows: demo settings, guided tour, live agent, live
+  events, restart, onboarding, sign-in page, reset, the domains' sections,
+  „Über diese Demo“. The controls open on Overview; a settings reopen and
+  the agent's chapters that point at a row (`demoOptionsSteps` in
+  `agent/scripts/einstellungen.ts`) switch to Options.
+- **Demo overview** (`ui/overview.tsx`, model in `gallery/overview-cards.ts`):
+  every choice as a big card with its screenshot (the gallery's `Shot` and
+  manifest, neutral placeholder without one), a title, one line and an
+  action, in sections Features, File types, Themes and brands, UI variants,
+  Onboarding and focus, Logo, Demo options, with a search field (every word
+  must match) and section `Tabs`. Looks are the gallery's cards under their
+  ids (apply = reload into `galleryLink` with the tools kept; a new-tab link
+  beside it); the original Warmthunder copy (`../warmthunder-original/`)
+  shows on the hosted site only (`isHostedPage`). Features open their route
+  or run the agent tour, agent panel or agent call (`agentCallRoute`); file
+  types get one card per kind in `seed/storage-drive-projects/favorites.ts`
+  and open that favourite (`gallery/open-target.ts`, which also finds a
+  document the seed adopted by name); options run the shell's own commands.
+  Cards hide where their part or nav entry is off (`cardOffered`). Phones get
+  one card per row with the phone shot beside the text. Spans
+  `demo.overview_open` and `demo.overview_card`.
 - **Demo anpassen / Tailor the demo** (`settings/section.tsx`), in the demo
   controls below the brand: see [Tailor the demo](#tailor-the-demo).
 - **Demo-Leitfaden** (`guide/`): twelve chapters (`guide/chapters.ts`).
@@ -941,9 +964,12 @@ tools (`galleryAllowed`).
   without one (or a page opened from disk, which cannot fetch it) shows a
   neutral placeholder. Non-demo builds drop `public/demo-gallery/`
   (`stripDemoPublic()`, see App patches).
+- `shot.tsx` draws one shot or the placeholder; the demo overview
+  (`ui/overview.tsx`) shows the same shots on its look cards, and its other
+  cards (`overview-cards.ts`) share the manifest under their own ids.
 - `scripts/gallery-shots.ts` takes the shots (see Smoke check and e2e suite).
 - Tests: `bunx vitest run --project demo src/demo/gallery
-  src/demo/scripts/gallery-shots.test.ts`.
+  src/demo/scripts/gallery-shots.test.ts src/demo/ui/overview.test.tsx`.
 
 ## Live agent
 
@@ -1915,10 +1941,13 @@ Macro's navigation (sidebar, rail, phone dock), nothing leaving the page;
 `--budgets` compares with `kitBudgets` in `variants/kit/contract.ts` (run it
 on a static build).
 `bun src/demo/scripts/gallery-shots.ts <url> [--out=public/demo-gallery]
-[--locale=de|en] [--devices=desktop,phone] [--sections=kits,logo,start]
+[--locale=de|en] [--devices=desktop,phone] [--sections=kits,logo,start,features,files,options]
 [--cards=<id>,…] [--format=webp|png]` takes the [demo gallery](#demo-gallery-gallery)'s
-screenshots against a served static build: each card's own link plus
-`demo-fast`, in a fresh context with the card's colour scheme (desktop
+and the demo overview's screenshots against a served static build: each look
+card's own link plus `demo-fast`, and for an overview card that opens
+something in the app (`shotOf(card) === 'app'`) the plain demo with its tools
+(`overviewShotUrl`), where it opens the controls with Alt+Shift+D and presses
+the card's button; in a fresh context with the card's colour scheme (desktop
 1440x900, phone 390x844 with touch, device scale factor 1), after the demo
 and, for a kit, its live frame's ready (`iframe[data-kit-live-frame][data-ready]`),
 with no request in flight (`trackTraffic` from `smoke.ts`), its fonts loaded
