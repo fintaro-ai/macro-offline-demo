@@ -26,6 +26,9 @@
  *   Alt keys are the page's here, except while typing in a field or editor,
  *   where Option+digit types characters (`[`, `|`, `{` on a German Mac);
  *   ⌘K, the g-keys, `/` and `c` stay the app's.
+ * - `VARIANT_ROUTE` (page → frame), floating frames only: opens the route
+ *   in the window in front, the other windows stay (`frame-runtime.ts`
+ *   opens it over the whole address elsewhere).
  *
  * Page messages count only from the page around the frame, same origin.
  */
@@ -37,6 +40,7 @@ import { SearchState } from '@app/features/command/mobile/mobileSearchState';
 import { CommandState } from '@app/features/command/state';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { useSplitRouter } from '@app/lib/split-router';
+import { globalSplitManager } from '@app/signal/splitLayout';
 import { navigateToSidebarView } from '@components/app/app-sidebar/sidebar';
 import { useMobileNavNavigate } from '@components/app/mobile/use-mobile-nav';
 import { useListNavAction } from '@components/app/sidebar-next/list-nav';
@@ -50,11 +54,13 @@ import { useNextMeetingBadge } from '@components/app/sidebar-next/queries/use-ne
 import { useSingleSidebarPins } from '@components/app/sidebar-next/single-sidebar-pins';
 import { useNavItemGates } from '@components/app/sidebar-next/use-nav-item-gates';
 import { useSplitLayout } from '@components/app/split-layout/layout';
+import { paneOf } from '@components/app/split-layout/split-ids';
 import { useNavigationUnread } from '@components/app/use-navigation-unread';
 import { enableSingleSidebar } from '@core/constant/featureFlags';
 import { triggerFocusInput } from '@core/directive/focusInput';
 import { setActiveScope } from '@core/hotkey/state';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { isEditableInput } from '@core/util/isEditableInput';
 import {
   createEffect,
@@ -76,6 +82,7 @@ import {
   asViewMessage,
   VARIANT_KEY,
   VARIANT_NAV,
+  VARIANT_ROUTE,
   type VariantCommand,
   type VariantKey,
   type VariantNavMessage,
@@ -340,6 +347,20 @@ export function FrameNavBridge() {
     });
   };
 
+  // A floating frame's route: into the active window, so one `show` never
+  // folds every window into one (the whole address names them all).
+  const openInFront = (path: string) => {
+    const active = globalSplitManager()?.activeSplitId();
+    if (router.panes().length <= 1 || active === undefined) {
+      openRouteInPlace(path);
+      return;
+    }
+    fireAndForget(
+      router.open(path, { pane: paneOf(active) }),
+      'demo.frame_nav.route'
+    );
+  };
+
   const press = (message: VariantViewMessage) => {
     const handle = untrack(handles).find(
       (each) => each.item.id === message.viewId
@@ -380,6 +401,7 @@ export function FrameNavBridge() {
   };
 
   onMount(() => {
+    const windows = demoFrameFloating();
     const onMessage = (event: MessageEvent) => {
       if (event.source !== window.parent || !sameOrigin(event.origin)) return;
       const view = asViewMessage(event.data);
@@ -388,9 +410,19 @@ export function FrameNavBridge() {
         return;
       }
       const command = asCommandMessage(event.data);
-      if (command) run(command.command);
+      if (command) {
+        run(command.command);
+        return;
+      }
+      const route = event.data as { type?: unknown; path?: unknown } | null;
+      if (
+        windows &&
+        route?.type === VARIANT_ROUTE &&
+        typeof route.path === 'string' &&
+        route.path.startsWith('/')
+      )
+        openInFront(route.path);
     };
-    const windows = demoFrameFloating();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.isComposing) return;
       const key = frameKeyOf(event, { windows });

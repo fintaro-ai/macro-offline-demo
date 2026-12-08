@@ -13,6 +13,7 @@ import {
   VARIANT_COMMAND,
   VARIANT_KEY,
   VARIANT_NAV,
+  VARIANT_ROUTE,
   VARIANT_VIEW,
   type VariantNavMessage,
 } from './frame-messages';
@@ -28,6 +29,9 @@ const state = vi.hoisted(() => ({
   panes: ['p0'] as string[],
   sidebarNavs: [] as { viewId: string; search: unknown; shiftKey: boolean }[],
   touch: false,
+  floating: false,
+  activeSplit: undefined as string | undefined,
+  opens: [] as { path: string; target: unknown }[],
   activeCall: false,
   badge: undefined as string | undefined,
   createOpen: vi.fn(),
@@ -107,7 +111,20 @@ vi.mock('@app/features/command/mobile/mobileSearchState', () => ({
   SearchState: { open: state.searchOpen },
 }));
 vi.mock('@app/lib/split-router', () => ({
-  useSplitRouter: () => ({ panes: () => state.panes }),
+  useSplitRouter: () => ({
+    panes: () => state.panes,
+    open: (path: string, target: unknown) => {
+      state.opens.push({ path, target });
+      return Promise.resolve();
+    },
+  }),
+}));
+vi.mock('@app/signal/splitLayout', () => ({
+  globalSplitManager: () => ({ activeSplitId: () => state.activeSplit }),
+}));
+vi.mock('../mode', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../mode')>()),
+  demoFrameFloating: () => state.floating,
 }));
 vi.mock('@components/app/split-layout/layout', () => ({
   useSplitLayout: () => ({ openWithSplit: vi.fn() }),
@@ -177,6 +194,9 @@ beforeEach(() => {
   state.pins = ['home', 'mail', 'tasks', 'calendar'];
   state.hidden = new Set();
   state.touch = false;
+  state.floating = false;
+  state.activeSplit = undefined;
+  state.opens = [];
   state.activeCall = false;
   state.badge = undefined;
   // jsdom has no window focus; the bridge focuses the frame for a command.
@@ -263,6 +283,32 @@ describe('FrameNavBridge', () => {
     expect(state.sidebarNavs).toEqual([
       { viewId: 'mail', search: {}, shiftKey: false },
     ]);
+  });
+
+  it('opens a route in the window in front of a floating frame', () => {
+    state.floating = true;
+    state.panes = ['p0', 'p1'];
+    state.activeSplit = 'p0';
+    mount();
+    fromPage({ type: VARIANT_ROUTE, path: '/tasks' });
+    expect(state.opens).toEqual([{ path: '/tasks', target: { pane: 'p0' } }]);
+    expect(state.routes).toEqual([]);
+  });
+
+  it('opens a route over the address with one window, ignoring it unfloated', () => {
+    state.floating = true;
+    state.activeSplit = 'p0';
+    mount();
+    fromPage({ type: VARIANT_ROUTE, path: '/tasks' });
+    expect(state.routes).toEqual(['/tasks']);
+    cleanup();
+    state.floating = false;
+    state.routes = [];
+    state.panes = ['p0', 'p1'];
+    mount();
+    fromPage({ type: VARIANT_ROUTE, path: '/mail' });
+    expect(state.routes).toEqual([]);
+    expect(state.opens).toEqual([]);
   });
 
   it('preloads without navigating', () => {

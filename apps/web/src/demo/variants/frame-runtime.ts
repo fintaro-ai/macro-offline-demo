@@ -6,10 +6,15 @@
  * and it says when its first view has drawn (`VARIANT_PAINTED`) and when it
  * has settled (`FRAME_READY`, `frame-readiness.ts`). Messages from anything
  * but the page around the frame, or from another origin, are ignored.
+ *
+ * A floating frame (`demoFrameFloating`) shows several windows in one
+ * address, so it leaves both to the windows: `FrameNavBridge` opens a route
+ * in the window in front, and `FloatingSplits` reports that window's route.
  */
 
 import { openRouteInPlace } from '../booking/frame-path';
 import { ownOrigin } from '../booking/frame-ready';
+import { demoFrameFloating } from '../mode';
 import { VARIANT_LOCATION, VARIANT_ROUTE } from './frame-messages';
 import { announceVariantFrame } from './frame-readiness';
 
@@ -45,7 +50,9 @@ function reportLocation(): void {
 
 export function startVariantFrameRuntime(): void {
   if (window.parent === window) return;
-  followRoutes();
-  reportLocation();
+  if (!demoFrameFloating()) {
+    followRoutes();
+    reportLocation();
+  }
   announceVariantFrame();
 }
