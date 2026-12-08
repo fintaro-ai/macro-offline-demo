@@ -53,6 +53,9 @@ export const FILE_CONTENT_TYPES: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
   mp4: 'video/mp4',
+  psd: 'image/vnd.adobe.photoshop',
+  ai: 'application/postscript',
+  fig: 'application/x-figma',
   py: 'text/x-python',
   csv: 'text/csv',
 };

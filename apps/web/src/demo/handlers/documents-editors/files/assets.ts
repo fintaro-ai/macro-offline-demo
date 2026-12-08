@@ -3,8 +3,10 @@
  * page (PDFs, see `generate/pdf.ts`) or shipped under
  * `src/demo/assets/documents-editors/<key>.<locale>.<ext>` (Word, PowerPoint,
  * Excel and image samples made with python-docx, python-pptx, openpyxl and
- * Pillow; `<key>.<ext>` serves both locales). Shipped files load through
- * their `?url` asset, so the packaging step can inline or serve them.
+ * Pillow; Photoshop, Illustrator and Figma samples made with Macro's own
+ * engines by `scripts/design-samples.ts`; `<key>.<ext>` serves both
+ * locales). Shipped files load through their `?url` asset, so the
+ * packaging step can inline or serve them.
  */
 import { ids } from '../../../store/ids';
 import type { DemoLocale } from '../../../store/types';
@@ -41,6 +43,9 @@ const TYPES: Record<string, string> = {
   jpg: 'image/jpeg',
   svg: 'image/svg+xml',
   mp4: 'video/mp4',
+  psd: 'image/vnd.adobe.photoshop',
+  ai: 'application/postscript',
+  fig: 'application/x-figma',
 };
 
 export function registerAssetGenerator(key: string, generate: Generator): void {
@@ -48,7 +53,10 @@ export function registerAssetGenerator(key: string, generate: Generator): void {
   ASSET_BY_ID = undefined;
 }
 
-function shippedPath(key: string, locale: DemoLocale): (() => Promise<string>) | undefined {
+function shippedPath(
+  key: string,
+  locale: DemoLocale
+): (() => Promise<string>) | undefined {
   const prefix = '../../../assets/documents-editors/';
   const entries = Object.entries(SHIPPED);
   const localized = entries.find(([path]) =>
@@ -141,11 +149,12 @@ export function assetKeys(): string[] {
 /** The asset for a document whose id is `ids.uuid('doc:<key>')`. */
 export function assetKeyForDocument(documentId: string): string | undefined {
   if (!ASSET_BY_ID) {
-    ASSET_BY_ID = new Map(assetKeys().map((key) => [ids.uuid(`doc:${key}`), key]));
+    ASSET_BY_ID = new Map(
+      assetKeys().map((key) => [ids.uuid(`doc:${key}`), key])
+    );
   }
   return ASSET_BY_ID.get(documentId);
 }
-
 
 export function hasAsset(key: string, locale: DemoLocale): boolean {
   return GENERATORS.has(key) || shippedPath(key, locale) !== undefined;
