@@ -8,6 +8,7 @@ export default {
   nothingPublished: 'Nothing published yet',
   unavailable: 'This artifact could not be loaded.',
   retry: 'Try again',
+  present: 'Present full screen',
 
   // Publisher notice.
   publishedBy: 'Published by {{name}}',
