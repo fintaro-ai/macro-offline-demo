@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   passwords: undefined as unknown as () => Flag,
   numbersEnabled: true,
   counts: undefined as unknown as () => readonly InboxUnreadCount[] | undefined,
+  views: {} as { channels?: number; mail?: number | null },
   countStreams: 0,
   presenceSources: 0,
   presence: ((_id: string) => false) as (id: string) => boolean,
@@ -32,9 +33,12 @@ vi.mock('@service-storage/graphql-soup', () => ({
   subscribeGraphqlSoupReconnected: () => () => {},
 }));
 vi.mock('@app/features/notifications-inbox/queries/inbox-unread', () => ({
-  createInboxUnread: () => {
+  createNavigationUnread: () => {
     mocks.countStreams += 1;
-    return () => mocks.counts();
+    return () => {
+      const inbox = mocks.counts();
+      return inbox && { inbox, ...mocks.views };
+    };
   },
 }));
 vi.mock('./use-presence-unread', () => ({
@@ -54,6 +58,7 @@ let dispose: VoidFunction;
 afterEach(() => {
   dispose?.();
   mocks.countStreams = 0;
+  mocks.views = {};
   mocks.presenceSources = 0;
   mocks.presence = () => false;
 });
@@ -142,6 +147,49 @@ describe('useNavigationUnread with the unified Notifications view', () => {
     expect(unread.has('documents')).toBe(false);
     expect(unread.count('documents')).toBeUndefined();
     expect(mocks.presenceSources).toBe(0);
+  });
+
+  it("shows the server's own counts of what Channels and Mail list", () => {
+    // Two rows of one channel are one conversation, and Mail lists three
+    // unread Important threads, one of which has no inbox row.
+    mocks.views = { channels: 1, mail: 3 };
+    const { unread } = setup({
+      unified: flag(true),
+      counts: [
+        row('email', 2),
+        channelRow('channel_mention', { count: 1, chatCount: 1 }),
+        channelRow('channel_messages', { count: 1, chatCount: 1 }),
+      ],
+    });
+
+    expect(unread.count('notifications')).toBe(4);
+    expect(unread.count('channels')).toBe(1);
+    expect(unread.count('mail')).toBe(3);
+  });
+
+  it('keeps Mail dark when its list is read, whatever the inbox holds', () => {
+    mocks.views = { channels: 0, mail: 0 };
+    const { unread } = setup({
+      unified: flag(true),
+      counts: [row('email', 2)],
+    });
+
+    expect(unread.has('mail')).toBe(false);
+    expect(unread.has('notifications')).toBe(true);
+  });
+
+  it('shows no Mail count while the server cannot count Mail', () => {
+    mocks.views = { channels: 1, mail: null };
+    const { unread } = setup({
+      unified: flag(true),
+      counts: [row('email', 2), row('channel_mention', 1)],
+    });
+
+    // Not the inbox's two mail rows: that is a different number.
+    expect(unread.has('mail')).toBe(false);
+    expect(unread.count('mail')).toBeUndefined();
+    expect(unread.count('channels')).toBe(1);
+    expect(unread.count('notifications')).toBe(3);
   });
 
   it('leaves Chat dark for a thread reply, which its sidebar does not show', () => {
