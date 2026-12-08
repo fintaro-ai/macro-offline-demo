@@ -27,6 +27,7 @@ import {
   snap,
   toggleMaximize,
   undo,
+  unfit,
 } from './float-store';
 import {
   cascade,
@@ -403,5 +404,48 @@ describe('fitPolicy', () => {
     // Maximized by hand before: it stays maximized.
     expect(back.wins.c?.state).toBe('max');
     expect(fitPolicy(free, 'free', DESK)).toBe(free);
+  });
+
+  it('gives a quarter back from a half or from filling the desk', () => {
+    const quarter = snap(three(), 'b', 'br', DESK);
+    for (const policy of ['halves', 'none'] as const) {
+      const fitted = fitPolicy(quarter, policy, TABLET);
+      expect(fitted.wins.b?.fitSnap).toBe('br');
+      const back = fitPolicy(fitted, 'free', DESK);
+      expect(back.wins.b).toMatchObject({
+        snap: 'br',
+        state: 'normal',
+        rect: snapRect('br', DESK),
+        restore: quarter.wins.b?.restore,
+      });
+    }
+    // From a half to filling the desk, the quarter is still remembered.
+    const both = fitPolicy(
+      fitPolicy(quarter, 'halves', TABLET),
+      'none',
+      TABLET
+    );
+    expect(fitPolicy(both, 'free', DESK).wins.b?.snap).toBe('br');
+  });
+
+  it('reads a fitted window as it was before the fit, for saving', () => {
+    // Arranged on a desktop, then the page narrows to a tablet.
+    const quarter = reconcile(
+      snap(three(), 'b', 'tl', DESK),
+      ['a', 'b', 'c'],
+      TABLET
+    );
+    const fitted = fitPolicy(quarter, 'none', TABLET);
+    expect(unfit(fitted.wins.a!, TABLET)).toMatchObject({
+      state: 'normal',
+      snap: 'none',
+      rect: quarter.wins.a?.rect,
+    });
+    expect(unfit(fitted.wins.b!, TABLET)).toMatchObject({
+      state: 'normal',
+      snap: 'tl',
+      rect: snapRect('tl', TABLET),
+    });
+    expect(unfit(quarter.wins.a!, TABLET)).toBe(quarter.wins.a);
   });
 });

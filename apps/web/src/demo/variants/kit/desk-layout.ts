@@ -182,12 +182,14 @@ export function deskFromReport(
 ): DeskLayout {
   const kept = windows.slice(0, WINDOW_SOFT_CAP);
   const saved = kept.map((win): SavedWindow => {
+    // A window a tablet fitted is saved as it was before the fit.
+    const place = win.unfit ?? win;
     const out: SavedWindow = {
-      rect: win.rect,
-      state: win.state,
-      snap: win.snap,
+      rect: place.rect,
+      state: place.state,
+      snap: place.snap,
     };
-    if (win.restore) out.restore = win.restore;
+    if (place.restore) out.restore = place.restore;
     const id = windowId(win);
     if (id) out.id = id;
     if (win.href) out.href = win.href;

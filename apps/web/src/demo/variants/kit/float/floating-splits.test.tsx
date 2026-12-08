@@ -14,7 +14,9 @@ import {
   VARIANT_LOCATION,
   VARIANT_WINDOW,
   VARIANT_WINDOWS,
+  type VariantWindowsMessage,
 } from '../../frame-messages';
+import { deskFromReport } from '../desk-layout';
 import FloatingSplits from './floating-splits';
 import {
   cascade,
@@ -655,6 +657,29 @@ describe('FloatingSplits', () => {
     expect(
       windowOf('p1').querySelector('[aria-label="Maximize"]')
     ).not.toBeNull();
+  });
+
+  it('reports a fitted window as it was before the fit, so a tablet saves the desktop arrangement', async () => {
+    const post = vi.spyOn(window.parent, 'postMessage');
+    const { windowOf } = setup();
+    fromPage({ type: VARIANT_WINDOW, op: 'snap', pane: 'p2', zone: 'br' });
+    setPageWidth(1100);
+    window.dispatchEvent(new Event('resize'));
+    expect(windowOf('p1').dataset.state).toBe('max');
+    expect(windowOf('p2').dataset.snap).toBe('right');
+    await nextFrame();
+    const last = post.mock.calls
+      .map(([message]) => message as VariantWindowsMessage)
+      .filter((message) => message.type === VARIANT_WINDOWS)
+      .at(-1);
+    const [p1, p2] = last?.windows ?? [];
+    expect(p1).toMatchObject({ state: 'max' });
+    expect(p1?.unfit).toMatchObject({ state: 'normal', snap: 'none' });
+    expect(p2).toMatchObject({ snap: 'right' });
+    expect(p2?.unfit).toMatchObject({ state: 'normal', snap: 'br' });
+    const saved = deskFromReport(last?.windows ?? []);
+    expect(saved.windows[0]).toMatchObject({ state: 'normal', snap: 'none' });
+    expect(saved.windows[1]).toMatchObject({ state: 'normal', snap: 'br' });
   });
 
   it('has no resize zones where a pointer cannot resize', () => {

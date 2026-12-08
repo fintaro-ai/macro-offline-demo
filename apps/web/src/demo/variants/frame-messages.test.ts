@@ -150,6 +150,26 @@ describe('asWindowsMessage', () => {
     });
   });
 
+  it("reads a fitted window's place before the fit, and drops a broken one", () => {
+    const win = {
+      pane: 'p1',
+      href: '/mail',
+      rect: RECT,
+      state: 'max',
+      snap: 'none',
+      z: 0,
+    };
+    const unfit = { rect: RECT, restore: RECT, state: 'normal', snap: 'tl' };
+    const read = (value: unknown) =>
+      asWindowsMessage({
+        type: VARIANT_WINDOWS,
+        windows: [{ ...win, unfit: value }],
+      })?.windows[0];
+    expect(read(unfit)?.unfit).toEqual(unfit);
+    expect(read({ ...unfit, snap: 'up' })).not.toHaveProperty('unfit');
+    expect(read(null)).not.toHaveProperty('unfit');
+  });
+
   it('reads "show desktop" only when it is on', () => {
     const read = (desktop: unknown) =>
       asWindowsMessage({ type: VARIANT_WINDOWS, windows: [], desktop, seq: 1 });

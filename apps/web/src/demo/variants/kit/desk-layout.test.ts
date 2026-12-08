@@ -85,6 +85,28 @@ describe('report, route and restore', () => {
     expect(desk.windows[2]).toMatchObject({ restore: RECT, state: 'max' });
   });
 
+  it('saves a window a tablet fitted as it was before the fit', () => {
+    const quarter = { left: 0.5, top: 0.5, width: 0.5, height: 0.5 };
+    const desk = deskFromReport([
+      info('p1', {
+        state: 'max',
+        restore: RECT,
+        unfit: { rect: RECT, state: 'normal', snap: 'none' },
+      }),
+      info('p2', {
+        snap: 'right',
+        unfit: { rect: quarter, restore: RECT, state: 'normal', snap: 'br' },
+      }),
+    ]);
+    expect(desk.windows[0]).toMatchObject({ rect: RECT, state: 'normal' });
+    expect(desk.windows[0]?.restore).toBeUndefined();
+    expect(desk.windows[1]).toMatchObject({
+      rect: quarter,
+      restore: RECT,
+      snap: 'br',
+    });
+  });
+
   it('starts the frame at every route and puts the boxes back', () => {
     const desk: DeskLayout = {
       windows: [

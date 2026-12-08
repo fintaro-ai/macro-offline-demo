@@ -210,6 +210,20 @@ export type VariantWindowInfo = {
   active: boolean;
   /** Its stacking index, 0 at the back. */
   z: number;
+  /**
+   * Set when the page's width changed the window (a tablet maximizes it,
+   * or makes a quarter a half): the window as it was before, which the page
+   * saves instead, so a tablet never overwrites a desktop's arrangement.
+   */
+  unfit?: VariantUnfitWindow;
+};
+
+/** A window's place before a narrow page fitted it (`VariantWindowInfo`). */
+export type VariantUnfitWindow = {
+  rect: VariantRect;
+  restore?: VariantRect;
+  state: VariantWindowState;
+  snap: SnapZone | 'none';
 };
 
 export type VariantWindowsMessage = {
@@ -469,7 +483,24 @@ function asWindowInfo(value: unknown): VariantWindowInfo | undefined {
   if (typeof win.native === 'string') info.native = win.native;
   const restore = asRect(win.restore);
   if (restore) info.restore = restore;
+  const unfit = asUnfitWindow(win.unfit);
+  if (unfit) info.unfit = unfit;
   return info;
+}
+
+function asUnfitWindow(value: unknown): VariantUnfitWindow | undefined {
+  const win = value as Partial<
+    Record<keyof VariantUnfitWindow, unknown>
+  > | null;
+  if (!win) return undefined;
+  const rect = asRect(win.rect);
+  const state = WINDOW_STATES.find((each) => each === win.state);
+  const snap = asSnap(win.snap);
+  if (!rect || !state || !snap) return undefined;
+  const unfit: VariantUnfitWindow = { rect, state, snap };
+  const restore = asRect(win.restore);
+  if (restore) unfit.restore = restore;
+  return unfit;
 }
 
 /** `data` as a `VARIANT_WINDOWS` message, or undefined. */

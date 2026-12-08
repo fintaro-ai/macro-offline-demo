@@ -41,6 +41,8 @@ export type Win = {
    * half): it gets its free box back once the page is wide again.
    */
   fit?: boolean;
+  /** The quarter or half a fitted window had before the fit, to go back to. */
+  fitSnap?: SnapZone;
 };
 
 export type FloatState = {
@@ -555,28 +557,48 @@ export function restoreArrangement(
   return next;
 }
 
+/**
+ * Window `win` as it was before `fitPolicy` changed it: its free box, or
+ * the quarter or half it had, in its state before the fit. A window not
+ * fitted comes back as it is. The page saves this, so a desk opened on a
+ * tablet is saved as it is on a desktop.
+ */
+export function unfit(win: Win, desk: Size): Win {
+  if (!win.fit) return win;
+  const minimized = win.state === 'min';
+  const free = constrain(freeRect(win), desk);
+  const fitSnap = win.fitSnap;
+  return {
+    ...win,
+    rect: fitSnap ? snapRect(fitSnap, desk) : free,
+    restore: fitSnap ? free : undefined,
+    state: minimized ? 'min' : 'normal',
+    before: minimized ? 'normal' : undefined,
+    snap: fitSnap ?? 'none',
+    fit: undefined,
+    fitSnap: undefined,
+  };
+}
+
 /** Window `win` as the page's width lets it be (see `fitPolicy`). */
 function fitWin(win: Win, policy: DragPolicy, desk: Size): Win {
   const minimized = win.state === 'min';
   const shown = minimized ? (win.before ?? 'normal') : win.state;
-  if (policy === 'free') {
-    if (!win.fit) return win;
-    return {
-      ...win,
-      rect: constrain(freeRect(win), desk),
-      restore: undefined,
-      state: minimized ? 'min' : 'normal',
-      before: minimized ? 'normal' : undefined,
-      snap: 'none',
-      fit: undefined,
-    };
-  }
+  if (policy === 'free') return unfit(win, desk);
   if (shown === 'max') return win;
   if (policy === 'halves' && (win.snap === 'left' || win.snap === 'right'))
     return win;
+  const fitSnap = win.fitSnap ?? (win.snap === 'none' ? undefined : win.snap);
   if (policy === 'halves' && win.snap !== 'none') {
     const side = win.snap === 'tl' || win.snap === 'bl' ? 'left' : 'right';
-    return { ...win, rect: snapRect(side, desk), snap: side, fit: true };
+    return {
+      ...win,
+      rect: snapRect(side, desk),
+      restore: freeRect(win),
+      snap: side,
+      fit: true,
+      fitSnap,
+    };
   }
   return {
     ...win,
@@ -586,6 +608,7 @@ function fitWin(win: Win, policy: DragPolicy, desk: Size): Win {
     before: minimized ? 'max' : undefined,
     snap: 'none',
     fit: true,
+    fitSnap,
   };
 }
 
@@ -593,8 +616,9 @@ function fitWin(win: Win, policy: DragPolicy, desk: Size): Win {
  * The windows as the page's width lets them be (`dragPolicy`): free on a
  * desktop; on a wide tablet (`halves`) each window fills the desk or takes
  * a half (a quarter becomes its side's half); on a narrower one (`none`)
- * every window fills the desk. A window it changes keeps its free box and
- * is marked `fit`, so it comes back as it was when the page is wide again.
+ * every window fills the desk. A window it changes keeps its free box (and
+ * its quarter, `fitSnap`) and is marked `fit`, so it comes back as it was
+ * when the page is wide again (`unfit`).
  * The stacking order never changes, and nothing changed returns `state`.
  */
 export function fitPolicy(

@@ -108,6 +108,7 @@ import {
   snap,
   toggleMaximize,
   undo,
+  unfit,
 } from './float-store';
 import { installFrameSurface } from './frame-surface';
 import {
@@ -999,6 +1000,16 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
         z: depthOf(state, pane),
       };
       if (win.restore) info.restore = toFraction(win.restore, area);
+      if (win.fit) {
+        const before = unfit(win, area);
+        info.unfit = {
+          rect: toFraction(before.rect, area),
+          state: before.state,
+          snap: before.snap,
+        };
+        if (before.restore)
+          info.unfit.restore = toFraction(before.restore, area);
+      }
       const native = nativeViewOf(href);
       if (native) info.native = native;
       else if (viewId) info.viewId = viewId;
