@@ -1,8 +1,10 @@
 # Warmthunder: a UI kit on top of Macro
 
 Warmthunder is an example of a different interface built on Macro: it takes
-over Macro's navigation. Its rail lists every module Macro pins as a tab,
-grouped, and a large stage shows one tab, or two side by side. A module's own
+over Macro's navigation. Its launcher (the rail) lists every module Macro
+pins, grouped. In `warmthunder` the modules open as windows on a calm
+desktop (see Window desktop); in `warmthunder-tabs` a large stage shows one
+tab, or two side by side (see Tabs and stage). A module's own
 navigation (its folders, filters and lists) stays in the module's Macro side
 panel inside the frame. It exists to show the two ways of building on Macro,
 side by side, on the same data. Use it as a template for further variants.
@@ -22,10 +24,10 @@ Open it in a demo build:
   controls → UI kit variants → Warmthunder**.
 - **Two variants, one kit:** `warmthunder` and `warmthunder-tabs`
   (`?demo-ui=warmthunder-tabs`, `#/variants/warmthunder-tabs`, **Warmthunder
-  (tabs)** in the panel) are the same kit in two layouts (`../shells.ts`).
-  Both draw the tab layout described here until the window desktop replaces
-  it in `warmthunder`; `warmthunder-tabs` keeps it. Both share one saved
-  state.
+  (tabs)** in the panel) are the same kit in two layouts (`../shells.ts`):
+  `warmthunder` is the window desktop (layout `windows`), `warmthunder-tabs`
+  the tab layout (`tabs`). Phones get the tab layout's phone shell in both.
+  Both share one saved state.
 
 Without either the route sends the page home and the panel entry does not
 exist (`variants/access.ts`: tools for every variant, a `?demo-ui` link for
@@ -75,11 +77,62 @@ the persona's name). Nothing here calls a model or the network.
 
 Both work on one world: a task ticked off on the board shows as done in the
 live Tasks tab at once, and a task completed there moves on the board. Open
-them side by side: Shift-click a tab, or the split button in the stage bar.
+them side by side: in the tab layout Shift-click a tab, or use the split
+button in the stage bar; on the desktop open both as windows.
 
-## Tabs and stage
+## Window desktop (`warmthunder`)
 
-- **Rail** (`tab-rail.tsx`): the brand button (collapses the rail to icons;
+On desktop and tablet (wider than 700 px) the page draws the launcher, the
+wallpaper and one see-through live frame loaded with `?demo-layout=float`
+(`shell.tsx`, layout `windows`). Inside it Macro's split panes are the
+windows (`../kit/float/`): one frame for every window, so a window is a
+Macro pane with all of Macro inside it. Tablets open windows maximized and
+drag them only into halves from 1024 px (the float core's `DragPolicy`).
+
+- **Launcher marks** (`launcher.tsx`, `windowMarks` in `../kit/launcher.ts`,
+  from the frame's `VARIANT_WINDOWS`): a bar beside the module whose window
+  is in front, a dot while one of its windows shows, a ring while all of
+  them are minimized, and a second dot for more than one window; the tooltip
+  says how many. An **All windows** row (Alt+O) toggles the overview.
+- **Pressing an entry** (`launchAction`): with no window it opens one, flying
+  out of the entry (`from`, the entry's box in the frame's pixels); with a
+  window behind or minimized it raises (restores) it; a second click on the
+  window in front takes that window to the module's home route. Shift-click
+  or a middle click opens another window. Alt+1…9 act on the entries by
+  number the same way. A Warmthunder view (Task board, Notes, Agenda) opens
+  in a panel the page draws above the frame (`DeskNative` in `desk.tsx`)
+  until kit views become windows inside the frame.
+- **Empty desktop** (`DeskEmpty`): while no window shows (none open, or all
+  minimized), a card with the assistant, a greeting and three starts: Mail
+  (or the first module), the process's first step and the agenda.
+- **Window keys** (`keys.ts`, also passed on from inside the frame by
+  `frame-nav.tsx`): Alt+` and Alt+Shift+` step through the windows most
+  recently used first (`recentWindows`), with a strip of them that goes after
+  a pause (`CycleStrip`, page-level, since the Alt key-up lands in the
+  frame); Alt+← / Alt+→ snap the front window to a half, Alt+↑ maximizes
+  (restores), Alt+↓ restores a placed window and minimizes a free one
+  (`snapKeyAction`); Alt+M minimizes, Alt+W closes, Alt+O the overview,
+  Alt+D shows the desktop, Alt+F (Focus) maximizes the front window until
+  Escape. Escape ends the strip, then the overview, before the rest.
+- **Palette** (`windowCommands` in `commands.ts`): next window, overview,
+  show desktop, minimize, maximize, left and right half, close, the four
+  arrangements (cascade, tile, halves, maximize all) and undo and redo of
+  the window arrangement (⌘Z stays the page's history).
+- **Following the front window**: the tab in front (`state.active`, saved)
+  follows the module of the window in front, and routes (process steps, the
+  palette) open in that module's last window, or a new one.
+- **Span** `warmthunder.window_open` (`../kit/window-open.ts`): from a
+  launcher press or key until the frame reports the module's window active
+  and not minimized (a new window only once its own pane is in front), or
+  5 s (`timeout`). Attributes: `window.view`, `window.kind` (`macro` |
+  `native`), `window.from` (`launcher` | `key` | `process`),
+  `window.outcome` (`opened`, `focused`, `restored`, `timeout`, `replaced`,
+  `gone`) and `window.count`. A kit view records at once. Ids and counts
+  only.
+
+## Tabs and stage (`warmthunder-tabs`)
+
+- **Launcher** (`launcher.tsx`): the brand button (collapses the rail to icons;
   below 1200 px it is collapsed anyway), **Search** and **New** (Macro's own
   command menu and New menu, in the frame, which comes to the front first),
   then the tabs. The live tabs are the modules the frame's `FrameNavBridge`
@@ -157,7 +210,8 @@ The live frame is the app at a route, framed:
   (`VARIANT_VIEW`; Shift with `split`, `preload` on hover; the module already
   shown opens its home route, in the active split only when there are
   several), opens Macro's command menu or New menu (`VARIANT_COMMAND`), and
-  forwards Alt+1…9, Alt+F and Escape pressed inside it (`VARIANT_KEY`; Alt+F
+  forwards Alt+1…9, Alt+F, Escape and, in a floating frame, the window keys
+  pressed inside it (`VARIANT_KEY`; Alt+F
   is the page's here, not Macro's favorite key; Alt keys typed into a field
   or editor stay there, since Option+digit types `[`, `|`, `{` on a German
   Mac);
@@ -303,17 +357,20 @@ a rotation right after a tap keeps the tap.
 | `shell.tsx` | The shell: state, the arrangement the frame follows, actions, keyboard, render (on `KitRoot`) |
 | `../kit/live-frame.tsx`, `../kit/frame-engine.ts`, `../kit/kit-root.tsx` | Shared with every kit: the live frame, what the page knows of it (held messages, the switch span, idle preload, reload, the 700 px restart, a floating frame's window ops and report) and the root element |
 | `../kit/float/` | Shared window desktop inside the frame (`?demo-layout=float`): geometry, window store with undo, pointer gestures (drag, resize, snap), motion, title bar and resize zones, frame surface, window bridge |
-| `tab-rail.tsx` | The rail: brand, Search, New, grouped tabs with unread and preload, assistant and system buttons; a tablet's overlay |
+| `launcher.tsx` | The launcher (rail): brand, Search, New, the overview row, grouped entries with unread, window marks and preload, assistant and system buttons; a tablet's overlay |
+| `desk.tsx` | The window desktop's page parts: empty-desktop card, poster, kit view panel, window strip |
+| `../kit/launcher.ts`, `../kit/macro-icon.tsx` | Shared with every kit: the launcher's modules, groups and numbers, window marks, what a press does, most recently used order; Macro's nav icon |
+| `../kit/keys.ts`, `../kit/window-open.ts` | Shared with every kit: Alt keys by position and the typing rule; the `<kit>.window_open` span |
 | `tab-bar.tsx` | The phone's tab bar and More sheet |
 | `pane-frame.tsx` | The panes' stage bars: name, kind, route, split menu, Focus, close split |
-| `keys.ts` | The shell's page keys and the ones it leaves to a field being typed in |
+| `keys.ts` | The shell's page keys (window keys on the desktop), what a snap key does, and the keys it leaves to a field being typed in |
 | `tabs.ts` | The tabs from the frame's report (or the demo order), their groups, numbers and looks, the phone's tab bar (`phoneTabs`) |
 | `stage.ts` | Pure placement: rail mode, which tabs may split, the panes and where the frame goes, picking a tab, the pane depth |
 | `native-views.tsx` | Task board, Notes and Agenda over `MacroBackend` |
 | `dialogs.tsx` | Settings, History and the command palette |
 | `intro.ts`, `intro-card.tsx` | The introduction's steps, view, link and start rule; its caption card |
 | `state.ts`, `history.ts` | Persisted kit state (`localStorage`, v1 migration), undo and redo |
-| `commands.ts` | Command matching for the palette (DE and EN keywords) |
+| `commands.ts` | Command matching for the palette (DE and EN keywords), the window commands |
 | `brand.ts` | What an applied brand kit lends the kit, and which house AI is its assistant |
 | `assistant.tsx`, `process.ts` | The assistant's chip and card; the business process steps, their tabs and routes |
 | `catalog.ts` | Native tabs, module colours, wallpapers, motion presets, accents, settings |
@@ -322,7 +379,8 @@ a rotation right after a tap keeps the tap.
 | `data/` | `MacroBackend` and its HTTP transport |
 | `kit.test.ts`, `tabs.test.ts`, `data/macro-backend.test.ts` | Unit tests for the stage, state and migration, history, commands, tabs and groups, and the data adapter |
 | `../kit/frame-engine.test.ts`, `../shells.test.ts` | The frame engine (holding, switches, preload, reload, restart, `restartRoute`, window ops and reports); a shell for every registered variant |
-| `tab-rail.test.tsx` | The rail: the pinned kit views, click, Shift-click, preload on rest, reveal, collapse |
+| `launcher.test.tsx`, `desk.test.tsx`, `keys.test.ts` | The launcher: the pinned kit views, click, Shift-click, middle click, window marks, overview row, preload on rest, reveal, collapse; the desktop's parts; the page and window keys |
+| `../kit/launcher.test.ts`, `../kit/window-open.test.ts` | Groups and numbers, window marks, presses, most recently used order; the window-open span's outcomes |
 | `intro.test.ts`, `intro-card.test.tsx` | The introduction's sequence, view, link and start rule, the focus option's state; the card's buttons |
 | `brand.test.ts`, `assistant.test.tsx` | The brand mapping per kit and mode, the persona per kit, the process steps; the assistant's chip and card |
 | `../ui-request.test.ts` | `?demo-ui`: reading, removing and remembering it, and the access rule |

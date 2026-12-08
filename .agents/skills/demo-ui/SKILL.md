@@ -171,7 +171,9 @@ never on the plain URL (the `--gate` check covers its route).
   only through `engine.window(op)` (`VARIANT_WINDOW`) and read
   `engine.windows()` (`VARIANT_WINDOWS`). The core seam is one guarded
   `<Dynamic>` in `SplitLayout.tsx`; never move a pane into another parent or
-  a second iframe, which remounts it. Move windows only through
+  a second iframe, which remounts it. Build the launcher on
+  `variants/kit/launcher.ts` (groups, window marks, what a press does) and
+  time opens with `createWindowOpenTracker` (`<kit>.window_open`). Move windows only through
   `kit/float/motion.ts` (transform and opacity, at most 420 ms, a 120 ms
   fade under reduced motion); never a CSS transition on a window's box.
 - Follow `apps/web/src/demo/variants/warmthunder/README.md` to add one.

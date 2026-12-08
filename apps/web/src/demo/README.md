@@ -839,12 +839,15 @@ route (no `[data-kit]` root). The route is registered in
 
 `variants/warmthunder/` is the first kit, offered as two variants:
 `warmthunder` and `warmthunder-tabs` (`?demo-ui=warmthunder-tabs`,
-`#/variants/warmthunder-tabs`), one kit in two layouts; both draw the tab
-layout until the window desktop lands. Its README explains the two ways to
-build on Macro and how to add another variant. It takes over Macro's
-navigation: every module Macro pins is a tab in its rail (grouped by
-`DEMO_NAV_GROUPS`, `nav-order.ts`), switched in one live frame, beside the
-kit's own views on a stage of one or two panes. Tablets get an icon rail that
+`#/variants/warmthunder-tabs`), one kit in two layouts. Its README explains
+the two ways to build on Macro and how to add another variant. It takes over
+Macro's navigation: every module Macro pins is an entry in its launcher
+(grouped by `DEMO_NAV_GROUPS`, `nav-order.ts`). `warmthunder` opens them as
+windows on a desktop: Macro's panes floating in one see-through live frame
+(`?demo-layout=float`), with running-window marks in the launcher, Shift for
+a new window and Alt keys to cycle, snap, minimize and close them.
+`warmthunder-tabs` switches them in one live frame, beside the kit's own
+views on a stage of one or two panes. Tablets get an icon rail that
 opens over the stage, phones a tab bar with a More sheet and the frame in
 Macro's phone layout (`demo-frame=phone`, loaded again once when the window
 crosses 700 px). It opens with an introduction
