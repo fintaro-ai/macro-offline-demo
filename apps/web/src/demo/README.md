@@ -1587,8 +1587,7 @@ load:
 - **In a branded demo without the tools** (a Kira or Fintaro kit, by
   `?demo-brand` or picked in the studio): the kit's house AI as its own
   person. It is a team member (Members, @-mentions, task assignees) and its DM
-  greets the viewer with what it is and how to reach it, without a call
-  invitation. It shows as "<name> · KI" (`setDemoAccountLabel` in
+  greets the viewer with what it is and how to reach it, and invites a call. It shows as "<name> · KI" (`setDemoAccountLabel` in
   `handlers/channels-calls-notifications/model.ts`) in DMs, mentions and the
   people list. Where the page names Macro as the one asking (Ask Macro,
   Macro fragen, @Macro) the brand text swap uses its name
@@ -1610,18 +1609,14 @@ so the plain URL never lists it or an orphaned call. The kit is read at boot
 (`?demo-brand` first, then the stored studio kit): a kit switched in the
 Branding Studio swaps the persona on the next load. The account and the
 conversation are reused across calls and replays; `?demo-reset` creates them
-again. Without the tools nobody would speak in a call there, so the hook
-also marks that DM as silent (`silentCallChannels`, read by
-`settings/access.ts` `demoCallOffered`): the app then hides the Call button,
-the composer's call action and a call link's auto-join in it, as macro main
-does in an agent DM.
+again. The house AI's call is answered by it with or without the tools (see
+the house AI's calls below).
 
 - **The original call UI.** The conversation's own Call button starts the call
   (`GET /call/:channelId`). Deliberate difference from macro main: main hides
   calling in agent DMs (`ChannelDetail.tsx`, `!channel()?.agentDm`); the demo's
-  channels answer `agentDm: null`, so the button shows. This difference exists
-  only with `?demo-tools` and the live agent: without them the house AI's DM
-  offers no call (`demoCallOffered`, above). The RTC
+  channels answer `agentDm: null`, so the button shows, and the house AI's DM
+  shows it with or without the tools. The RTC
   ticket gives the agent `program` (`demo-live-agent`) and no camera: the fake
   room (`livekit/fake-livekit.ts`) joins it with the `macro.program` attribute,
   so the original tile and participants list show the Agent badge and no join
@@ -2150,7 +2145,6 @@ steps under `pageCrashes`.
 | `src/features/contracts/contracts.tsx` | Sign now opens the signing page in the same tab (`openInThisTab`), so the sender signs in the page that holds the demo's data. |
 | `src/components/app/PreviewPanel.tsx` | Not demo-specific, a fix: the preview's focus containment ignores focus in a dialog its content portals out (the phone's full-screen reply composer of a CRM record's email with a draft), which looped with the dialog's focus trap into "Maximum call stack size exceeded". |
 | `src/features/agent-screen/screen-reference.ts` | Not demo-specific, a fix: a screen link written as the app path alone (`/app/screen/<id>`) is read without the page's origin, which is `null` for a page opened from a file, so an agent's screen chip shows there too. |
-| `src/features/channel/Call/ChannelCallButton.tsx`, `src/features/channel/Channel/Channel.tsx`, `src/lib/core/context/channels.ts` | The Call button, the composer's call action and `useChannelCanCall` (a call link's auto-join) leave out a conversation the demo marks silent (`demoCallOffered`): the house AI's DM without the tools, where no live agent would speak (`handlers/channels-calls-notifications/call-agents.ts`). Elsewhere, and outside the demo, unchanged. |
 
 ## Feature flags
 

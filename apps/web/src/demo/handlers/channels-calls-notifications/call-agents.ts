@@ -4,13 +4,14 @@
  * Kira, Fintaro) is its own person: an agent account (`isAgent`, the
  * original Agent tag), a member of the viewer's team, in the directory for
  * mentions and assignees, and a direct message that greets the viewer
- * (`house-ai.ts` answers it), and that DM offers no call
- * (`silentCallChannels`). With the demo's tools and the live agent
- * offered, the brand's live agent persona (`personaForKit`: also Fintaro
- * under Original Macro) has that account, and the conversation's own Call
- * button calls it (`agent/call/`). Its calls join the agent to the fake room as a program
- * participant (`macro.program`, the original Agent badge, no camera, no
- * random speaking), and their transcript holds only what the agent said.
+ * (`house-ai.ts` answers it), and the conversation's own Call button calls
+ * it: `agent/call/house-ai-call.ts` answers with its voice, the transcript
+ * holds its lines and the viewer's written questions. With the demo's tools
+ * and the live agent offered, the brand's live agent persona
+ * (`personaForKit`: also Fintaro under Original Macro) has that account and
+ * `agent/call/agent-call.ts` answers the calls, with its tour. Its calls join
+ * the agent to the fake room as a program participant (`macro.program`, the
+ * original Agent badge, no camera, no random speaking).
  *
  * On the plain Original Macro page every load removes the account and its
  * conversation again, so it stays macro main.
@@ -18,10 +19,7 @@
 import { bootKitId } from '../../agent/persona/current';
 import { housePersonaForKit, personaForKit } from '../../agent/persona/persona';
 import { initialsAvatar } from '../../seed/avatars';
-import {
-  demoAgentOffered,
-  setDemoSilentCallChannels,
-} from '../../settings/access';
+import { demoAgentOffered } from '../../settings/access';
 import { registerLoadHook } from '../../store/hooks';
 import { ids, macroUserId } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
@@ -103,21 +101,13 @@ function aiLabel(store: DemoStore): string {
   return store.locale === 'de' ? '· KI' : '· AI';
 }
 
-/**
- * The first message: an invitation to call when calling is offered (the
- * demo's tools), else an introduction as a new member of the team.
- */
-function greeting(store: DemoStore, name: string, calls: boolean): string {
-  if (calls) {
-    return store.locale === 'de'
-      ? `Hallo, ich bin ${name}, eine KI. Rufen Sie mich hier an, dann zeige ich Ihnen Macro, während wir sprechen.`
-      : `Hi, I’m ${name}, an AI. Call me here and I’ll show you around Macro while we talk.`;
-  }
+/** The first message: an introduction as a new member of the team, and a call. */
+function greeting(store: DemoStore, name: string): string {
   const viewer = personOf(viewerId(store))?.firstName;
   const hello = viewer ? ` ${viewer}` : '';
   return store.locale === 'de'
-    ? `Hallo${hello}, ich bin ${name}, eine KI in Ihrem Team. Schreiben Sie mir hier oder erwähnen Sie mich mit @${name}, und weisen Sie mir gern Aufgaben zu. Fragen Sie mich zum Beispiel, was ich kann.`
-    : `Hi${hello}, I’m ${name}, an AI on your team. Write to me here or mention me with @${name}, and feel free to assign me tasks. Ask me, for example, what I can do.`;
+    ? `Hallo${hello}, ich bin ${name}, eine KI in Ihrem Team. Schreiben Sie mir hier oder erwähnen Sie mich mit @${name}, und weisen Sie mir gern Aufgaben zu. Rufen Sie mich auch gern an. Fragen Sie mich zum Beispiel, was ich kann.`
+    : `Hi${hello}, I’m ${name}, an AI on your team. Write to me here or mention me with @${name}, and feel free to assign me tasks. You can call me too. Ask me, for example, what I can do.`;
 }
 
 /**
@@ -208,15 +198,13 @@ function removeCallAgent(store: DemoStore, row: DemoUserRow): void {
 /**
  * Makes `persona` the one call agent: its account, its membership in the
  * viewer's team and its conversation with the viewer (a greeting on first
- * creation, inviting a call when `calls`), the other personas' removed.
- * `undefined` removes them all. Says whether anything changed.
+ * creation), the other personas' removed. `undefined` removes them all.
+ * Says whether anything changed.
  */
 export function syncCallAgent(
   store: DemoStore,
-  persona: CallAgentPersona | undefined,
-  options: { calls?: boolean } = {}
+  persona: CallAgentPersona | undefined
 ): boolean {
-  const calls = options.calls ?? true;
   const userId = persona ? callAgentUserId(persona.id) : undefined;
   let changed = false;
   for (const row of callAgentRows(store)) {
@@ -284,7 +272,7 @@ export function syncCallAgent(
     postMessage(store, {
       parent: { type: 'channel', id: dmId },
       senderId: userId,
-      content: greeting(store, persona.name, calls),
+      content: greeting(store, persona.name),
       notificationPolicy: 'Silent',
     });
     changed = true;
@@ -322,9 +310,10 @@ export function appendCallTranscript(
 
 /**
  * Whether this page offers calling the agent: the demo's tools with the live
- * agent offered. Without them a branded world still has its house AI.
+ * agent offered. Without them a branded world still has its house AI, which
+ * answers its calls itself (`agent/call/house-ai-call.ts`).
  */
-function callsOffered(): boolean {
+export function callsOffered(): boolean {
   return DEMO_TOOLS && demoAgentOffered();
 }
 
@@ -339,21 +328,6 @@ export function bootAgentPersona(
   return calls ? personaForKit(kitId) : housePersonaForKit(kitId);
 }
 
-/**
- * The conversations whose call nobody would answer: the house AI's DM while
- * calls are not offered (no live agent speaks). The app hides calling there
- * (`demoCallOffered`), as macro main does in an agent DM.
- */
-export function silentCallChannels(
-  persona: CallAgentPersona | undefined,
-  calls: boolean
-): string[] {
-  return persona && !calls ? [callAgentDmId(persona.id)] : [];
-}
-
 registerLoadHook((store) => {
-  const calls = callsOffered();
-  const persona = bootAgentPersona(bootKitId(), calls);
-  syncCallAgent(store, persona, { calls });
-  setDemoSilentCallChannels(silentCallChannels(persona, calls));
+  syncCallAgent(store, bootAgentPersona(bootKitId(), callsOffered()));
 });
