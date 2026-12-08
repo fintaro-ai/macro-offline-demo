@@ -20,6 +20,10 @@ interface ImportMetaEnv {
   readonly VITE_DEMO_BASE?: string;
   readonly VITE_DEMO_SOURCEMAP?: string;
   readonly VITE_DEMO_MODELS_URL?: string;
+  /** `true` turns the workspace shell on over the app (`WORKSPACE_SHELL`). */
+  readonly VITE_WORKSPACE_SHELL?: string;
+  /** The workspace shell's wordmark name (`workspaceShellName`). */
+  readonly VITE_WORKSPACE_SHELL_NAME?: string;
   /** `true` in bundles `just stack` builds, which count as local (`LOCAL_ONLY`). */
   readonly VITE_LOCAL_ONLY?: string;
   /**

@@ -58,6 +58,7 @@ import hotkeyProfiles from './en/hotkey-profiles';
 import htmlPreview from './en/html-preview';
 import imap from './en/imap';
 import importJobs from './en/import-jobs';
+import workspaceShell from './en/workspace-shell';
 import localRuntime from './en/local-runtime';
 import mailView from './en/mail-view';
 import markdownEditor from './en/markdown-editor';
@@ -217,6 +218,7 @@ export default {
   agentComposer,
   auth,
   home,
+  workspaceShell,
   onboarding,
   settingsAppearance,
   tours,
