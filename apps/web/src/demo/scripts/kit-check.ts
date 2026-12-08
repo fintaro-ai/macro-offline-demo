@@ -311,65 +311,79 @@ async function pressEntry(
         'iframe[data-kit-live-frame]'
       );
       const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+      /** The kit view's roots in `host` that are not hidden. */
+      const roots = (host: Document): HTMLElement[] =>
+        [
+          ...host.querySelectorAll<HTMLElement>(`[data-kit-view="${id}"]`),
+        ].filter((element) => !element.closest('[hidden], [data-parked]'));
       /**
-       * A kit view counts as painted once its root (`[data-kit-view]`, in
-       * the frame on a window desktop) is shown with content, two
-       * animation frames later.
+       * A kit view counts as painted once its root (`[data-kit-view]`) is
+       * shown with content, two animation frames later. A kit draws its own
+       * views on the page, also above a window desktop's frame; Warmthunder's
+       * window desktop draws them as windows inside the frame. The page is
+       * looked at first.
        */
       const painted = async (started: number): Promise<number | null> => {
-        const host = windowsLayout ? frame?.contentDocument : document;
-        const view = windowsLayout ? frame?.contentWindow : window;
-        if (!host || !view) return null;
+        const hosts: Array<[Document, Window]> = [[document, window]];
+        if (windowsLayout && frame?.contentDocument && frame.contentWindow)
+          hosts.push([frame.contentDocument, frame.contentWindow]);
         while (performance.now() - started < timeoutMs) {
-          const root = [
-            ...host.querySelectorAll<HTMLElement>(`[data-kit-view="${id}"]`),
-          ].find((element) => {
-            const box = element.getBoundingClientRect();
-            return (
-              !element.closest('[hidden], [data-parked]') &&
-              element.firstElementChild !== null &&
-              box.width > 0 &&
-              box.height > 0
-            );
-          });
-          if (root) {
-            await new Promise((done) => view.requestAnimationFrame(done));
-            await new Promise((done) => view.requestAnimationFrame(done));
-            return Math.round(performance.now() - started);
+          for (const [host, view] of hosts) {
+            const root = roots(host).find((element) => {
+              const box = element.getBoundingClientRect();
+              return (
+                element.firstElementChild !== null &&
+                box.width > 0 &&
+                box.height > 0
+              );
+            });
+            if (root) {
+              await new Promise((done) => view.requestAnimationFrame(done));
+              await new Promise((done) => view.requestAnimationFrame(done));
+              return Math.round(performance.now() - started);
+            }
           }
           await sleep(5);
         }
         return null;
       };
+      /** A kit view drawn on the page: its entry current, its root there. */
+      const onPage = (): boolean =>
+        kind === 'native' &&
+        entry.getAttribute('aria-current') === 'page' &&
+        (!windowsLayout || roots(document).length > 0);
+      const inWindow = (): boolean => {
+        const windows = (state.windows?.data.windows ?? []) as Win[];
+        return windows.some(
+          (win) =>
+            (win.viewId === id || win.native === id) &&
+            win.active &&
+            win.state !== 'min'
+        );
+      };
       const inFront = (): boolean => {
-        if (windowsLayout) {
-          const windows = (state.windows?.data.windows ?? []) as Win[];
-          return windows.some(
-            (win) =>
-              (win.viewId === id || win.native === id) &&
-              win.active &&
-              win.state !== 'min'
-          );
-        }
-        if (kind === 'native')
-          return entry.getAttribute('aria-current') === 'page';
+        if (windowsLayout) return inWindow() || onPage();
+        if (kind === 'native') return onPage();
         return state.nav?.data.active === id;
       };
       const already = inFront();
       const started = performance.now();
       entry.click();
       const reportedSince = () => {
-        if (windowsLayout) return (state.windows?.t ?? 0) > started;
+        if (windowsLayout && inWindow())
+          return (state.windows?.t ?? 0) > started;
         if (kind === 'native') return true;
+        if (windowsLayout) return (state.windows?.t ?? 0) > started;
         return (state.nav?.t ?? 0) > started;
       };
       while (performance.now() - started < timeoutMs) {
         if (inFront() && (reportedSince() || already)) {
-          const reportedAt = windowsLayout
-            ? state.windows?.t
-            : kind === 'native'
-              ? undefined
-              : state.nav?.t;
+          const reportedAt =
+            windowsLayout && inWindow()
+              ? state.windows?.t
+              : kind === 'native'
+                ? undefined
+                : state.nav?.t;
           const at =
             reportedAt && reportedAt > started ? reportedAt : performance.now();
           return {

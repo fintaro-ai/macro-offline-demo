@@ -66,6 +66,7 @@ transcript, state your reading of the brief in one line and go.
 | `variants/<id>/**` | All of the kit |
 | `variants/registry.ts`, `variants/shells.ts` | One entry each; the scaffold writes them |
 | `variants/chromes.ts` | One entry for a windows kit's title bar; the scaffold writes it |
+| `variants/kit/contract.ts` | Optional: one `KIT_BUDGET_OVERRIDES` entry for the kit's id, nothing else |
 | `apps/web/src/lib/i18n/locales/en/demo-variants.ts`, `apps/web/src/lib/i18n/locales/de.ts` | The kit's `demoVariants` keys, all starting with its camel id (`nordlichtSearch`) |
 | `settings/link.ts` | Optional: one ready-made link preset (`ui: '<id>'`) |
 | `README.md` ("UI kit variants") | One line for the kit |
@@ -75,7 +76,7 @@ Leave everything else alone, in particular:
 
 - Macro's components and routes;
 - `Layout.tsx`, `SplitLayout.tsx` and the `frame-*` files;
-- `variants/kit/**`;
+- `variants/kit/**` (apart from the one budget entry above);
 - other kits' folders.
 
 When a kit needs a new bridge message or shared piece, stop. Propose it as
@@ -118,7 +119,8 @@ afterwards.
   | One window op | 100 ms |
   | Heap: 1 window / 4 windows / 8 windows | 220 / 280 / 400 MB |
 
-  A kit may hold itself to tighter numbers in `KIT_BUDGET_OVERRIDES`.
+  A kit may hold itself to tighter numbers with its own entry in
+  `KIT_BUDGET_OVERRIDES` (`variants/kit/contract.ts`).
 - A windows desk has a soft cap of 8 windows (`WINDOW_SOFT_CAP`).
 
 ### Self-contained and offline
@@ -155,6 +157,7 @@ post raw messages yourself or add listeners of your own.
 | `command('search' \| 'create')` | `VARIANT_COMMAND` | Macro's command menu or New menu |
 | `send(message, to?)` | any | Post now, or hold until the first `VARIANT_NAV`; the latest held navigation wins |
 | `window(op, { trace })` | `VARIANT_WINDOW` | A window op (`open`, `route`, `focus`, `minimize`, `restore`, `maximize`, `close`, `snap`, `arrange`, `overview`, `desktop`, `undo`, `redo`, `restore-layout`, `native`) |
+| `window('native', …)` | `VARIANT_WINDOW` | Only Warmthunder's own views (`VariantNativeView`: board, notes, agenda), drawn in the frame by `warmthunder/native-window.tsx`. A new kit never uses it: it draws its own views on the page, above the frame, as the scaffold does |
 | `windows()` | `VARIANT_WINDOWS` | The floating frame's windows, back to front |
 | `nav`, `location` | `VARIANT_NAV`, `VARIANT_LOCATION` | The frame's report of modules and route |
 | `painted`, `ready` | `VARIANT_PAINTED`, `FRAME_READY` | Lift the poster at painted; treat ready as settled |
@@ -199,7 +202,11 @@ post raw messages yourself or add listeners of your own.
    `variants/chromes.ts`. Placement, snapping and motion stay the kit layer's.
 5. **Own views.** At most three, each over `createKitBackend()`. Each root
    carries `data-kit-view="<id>"`. A write shows in Macro's live view, and
-   Macro's changes show in yours.
+   Macro's changes show in yours. Draw them on the page, above the frame
+   (the frame host goes `inert` meanwhile), on a windows desk too, as the
+   scaffold does: the `native` window op covers only Warmthunder's views.
+   The launcher entry is `aria-current="page"` while its view shows; that
+   and the root on the page are what `kit-check.ts` takes as in front.
 6. **Brand.**
    - Set your own accent and radius in `OWN_LOOK` (`catalog.ts`) and the
      tokens in the CSS root, light and dark.
