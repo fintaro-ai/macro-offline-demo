@@ -88,4 +88,62 @@ export default {
     'The cancellation didn’t reach your host’s calendar. Please try again later.',
   receiptCancelFailed:
     'Cancellation failed. Your booking has not been marked cancelled. Please try again.',
+  changeZone: 'Change time zone',
+  optionalSuffix: '(optional)',
+  slotsAvailable: {
+    one: '{{count}} time available on {{day}}',
+    other: '{{count}} times available on {{day}}',
+  },
+  descriptionMore: 'Show more',
+  descriptionLess: 'Show less',
+  selectedRange: '{{day}}, {{range}}',
+  receiptDuration: 'Duration',
+  receiptDurationValue: {
+    one: '{{count}} minute',
+    other: '{{count}} minutes',
+  },
+  pageRetry: 'Try again',
+  pageUnavailableTitle: 'This page is not available',
+  pageUnavailableHint:
+    'The link may be wrong, or the page could not be loaded. Check your connection and try again.',
+  pageLoadingLabel: 'Loading the booking page',
+  overviewTitle: 'Appointments and booking',
+  overviewHint: 'Your bookings, links and calendar connections at a glance.',
+  overviewTab: 'Overview',
+  overviewUpcoming: 'Upcoming bookings',
+  overviewToday: 'Today',
+  overviewPending: 'Awaiting confirmation',
+  overviewLinks: 'Active links',
+  overviewConnections: 'Calendar connections',
+  overviewNoConnections:
+    'No calendar is connected. Connect one so bookings can be checked for conflicts.',
+  overviewConnectionReady: 'Connected',
+  overviewConnectionAttention: 'Needs attention',
+  overviewZoneHeading: 'Time zones',
+  overviewYourZone: 'Your time zone',
+  overviewGuestZone: 'Guests see times in',
+  overviewZonesDiffer:
+    'Your calendar and your guests use different time zones.',
+  overviewOpenHeading: 'Still open',
+  overviewOpenEmpty: 'Nothing is waiting for you.',
+  overviewOpenPending: {
+    one: '{{count}} booking is waiting for your confirmation',
+    other: '{{count}} bookings are waiting for your confirmation',
+  },
+  overviewOpenDisabled: {
+    one: '{{count}} link is switched off',
+    other: '{{count}} links are switched off',
+  },
+  overviewOpenReconnect: {
+    one: '{{count}} calendar needs to be reconnected',
+    other: '{{count}} calendars need to be reconnected',
+  },
+  overviewOpenNoConnection: 'Connect a calendar to check for conflicts',
+  overviewOpenFailed: {
+    one: '{{count}} booking could not be added to the calendar',
+    other: '{{count}} bookings could not be added to the calendar',
+  },
+  overviewShowBookings: 'Show bookings',
+  overviewShowLinks: 'Show links',
+  overviewLoading: 'Loading your overview',
 };

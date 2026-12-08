@@ -801,6 +801,8 @@ The route is registered in
   missing (exit 3); `scripts/new-ui-kit.test.ts` holds the anchors. The
   `demo-ui-kit` skill (`.agents/skills/demo-ui-kit/SKILL.md`) is the
   one-pass procedure and acceptance list for a new kit.
+- `lotse/` is the agent-first desk kit (layout `windows`): a collapsible right panel with a scripted pilot (plans over the demo world, always labelled an AI) that opens, raises and snaps Macro's real windows through the window ops, a cursor label on the window it works, a bottom timeline with undo, and a Today board; the pilot's logic is pure (`pilot*.ts`), see `variants/lotse/README.md`.
+- `kulisse/` is the calm single-stage kit (layout `windows`): one window large and centred on a soft landscape, the others waiting as title cards in a strip at the side (click swaps, Shift-click or a drop pairs two windows as one grouped card), a dock of Macro's modules that can slide away, and a stage switch that lets the windows float freely again; the stage is a pure deck over the frame's window reports (`stage.ts`), saved as modules, see `variants/kulisse/README.md`.
 - `kit/README.md` is the shared kit API: the model (one frame per session;
   layouts `tabs`, `windows`, `pane`; phones take tabs), how to register a
   variant, the frame engine and window ops, the shared pieces, the rules and
@@ -1780,6 +1782,31 @@ tools-only phone participants below. Every number is a fictional 555 number.
   24-hour (16:00, not 4:00 PM) in either language: the slot buttons, the
   chosen time, rescheduling and the receipt, and the next picker's 12/24 h
   switch starts on 24 h. Choosing another zone keeps each slot's instant.
+- With `?demo-tools` (`enable-booking-quick-wins`) the guest pages and the host
+  workspace carry the booking UX pass; the plain URL keeps macro main's
+  pages. The next picker names the guest's zone with its offset
+  (`Europe/Vienna (GMT+1)`, `core/booking-display.ts`) beside a **Change time
+  zone** button, pads 24-hour times (09:00), headlines the day as
+  „Mittwoch, 9. Dezember", shows the chosen time as a range with its zone,
+  keeps the times list scrollable beside the month, marks optional questions
+  instead of required ones, collapses a long description on narrow widths,
+  tells screen readers how many times a day has, and tells weekdays apart
+  (Mo Di Mi Do Fr Sa So, or the narrow names when they are distinct). A
+  loading or unavailable guest page is a card at its loaded size with Try
+  again (`components/guest-page-state.tsx`); the receipt adds the end time,
+  the duration and the zone's offset.
+- **Termine und Buchung** (`features/scheduling/views/booking-overview-view.tsx`,
+  first tab *Übersicht* / *Overview* of the Terminplanung workspace, only
+  with `?demo-tools`; open it from the workspace's sidebar): four counters
+  (upcoming bookings, today, awaiting confirmation, active links), the
+  connected calendars with their status (`bookingAccounts`), the host's time
+  zone beside the zone guests see (`defaultGuestTimeZone`), and a **Noch
+  offen** box (requests to confirm, bookings the calendar did not take,
+  calendars to reconnect or connect, switched-off links) with shortcuts to
+  the Bookings and Links tabs. It reads the owner's own queries, so
+  everything is the demo world's data; bookings count over the workspace's
+  date range (30 days either side of today). The pure derivation is
+  `core/booking-overview.ts`.
 - Meeting links of seeded, booked and synced events are the demo's own
   invalid host (`seed/calendar-contacts-crm/meeting-link.ts`,
   `<demo origin>/video-meeting/abc-defg-hij`), so they are plainly fictional
@@ -2138,7 +2165,7 @@ steps under `pageCrashes`.
 | `src/routes/app-router-view.tsx` | The demo gallery's route `#/demo-gallery` (`gallery/route.ts`), outside the app shell. |
 | `vite.base.ts` | Non-demo builds only: `stripDemoPublic()` (`vite-plugin.ts`) removes `public/demo-gallery/` (the gallery's screenshots and manifest) from the output after Vite copies `public/`, so the web app and native bundles never ship it (`scripts/demo-public.test.ts`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The UI kit's native windows `#/wt-native/board`, `…/notes`, `…/agenda` and their split views (`variants/warmthunder/native-route.ts`), opened as windows of the floating frame. |
-| `src/features/scheduling/components/booking-picker.tsx`, `booking-picker-next.tsx`, `reschedule-form.tsx`, `booking-add-to-calendar.tsx`, `views/booking-receipt-view.tsx` | Guests start in Vienna time instead of the browser's zone, except in a simulator frame with `?demo-tz`; both pickers' month grids start on Monday and guest times use the 24-hour clock in either language (`booking/guest-defaults.ts`: `guestWeekStart`, `guestTwelveHour`, `guestHourCycle`). Outside the demo each returns Macro's own default. |
+| `src/features/scheduling/components/booking-picker.tsx`, `booking-picker-next.tsx`, `reschedule-form.tsx`, `booking-add-to-calendar.tsx`, `views/booking-receipt-view.tsx`, `views/booking-workspace-view.tsx`, `public-booking.tsx` | Guests start in Vienna time instead of the browser's zone, except in a simulator frame with `?demo-tz`; both pickers' month grids start on Monday and guest times use the 24-hour clock in either language (`booking/guest-defaults.ts`: `guestWeekStart`, `guestTwelveHour`, `guestHourCycle`). Outside the demo each returns Macro's own default. Behind `enable-booking-quick-wins` (`?demo-tools` here): the next picker's zone, time and description refinements, the guest loading and unavailable cards (`public-booking.tsx`), the receipt's end time, duration and zone offset, and the workspace's *Overview* tab (`booking-workspace-view.tsx`); the flag off leaves each as macro main has it. |
 | `src/demo/install.ts` | Simulator frames apply their own color scheme and time zone (`booking/frame-env.ts`). The brand boots as Original Macro unless a kit was picked in the Branding Studio (`studio/engine/boot.ts`). WebMCP registers only with `?demo-tools`. |
 | `src/components/app/sidebar-next/nav-items.ts` | The Branding Studio's rail entry after Home (`studio/nav.ts`). |
 | `src/components/app/sidebar-next/single-sidebar-pins.ts` | With `?demo-tools` the Branding Studio follows Home in the single sidebar (`enable-single-sidebar`). With the flag `demo-all-products-nav` (on in every demo, `flags.ts`) it pins every product, grouped in `DEMO_NAV_ORDER` (`nav-order.ts`): Home first, then communication (Notifications, Mail, Channels, Calls, Messengers), planning (Calendar, Scheduling, Tasks), work (Drive with its opt-in type entries, Agents), customers (Customers, Contracts) and the rest (For you, Passwords, Activity, Reviews); unavailable or hidden ones are skipped. Flag off: Macro's four pins. Saved pins win. |

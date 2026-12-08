@@ -522,6 +522,16 @@ pending: every 2 seconds while `processing`, every 5 while a failed write is bei
 that private link. Rescheduling defaults to the browser's time zone; `Your time
 zone` controls both the selected calendar date and the displayed times. Changing
 the zone clears the date and times and discards outstanding availability results.
+With `enable-booking-quick-wins` the guest pages and the Scheduling workspace
+carry more: the picker's zone line shows the zone's offset (`Europe/Vienna
+(GMT+1)`) beside **Change time zone**, 24-hour times are padded, the chosen
+time reads as a range with its zone, optional questions say `(optional)`, a
+page that is loading or cannot load is a card at the page's size (with
+**Try again**), the receipt adds the end time, duration and zone offset, and
+Scheduling's first tab, **Overview**, shows
+upcoming, today, awaiting-confirmation and active-link counters over the loaded
+date range, each connected calendar's status, the host's zone beside the zone
+guests see, and what is still open, with shortcuts to Bookings and Links.
 Calendar provider failures show an error; they never report a
 confirmed booking. Current integrations check hosts' connected calendars that
 count as Busy in Settings → Calendar (every calendar unless turned off) and
