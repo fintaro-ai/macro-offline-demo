@@ -1677,7 +1677,11 @@ the house AI's calls below).
   `agent/call/house-ai-call.test.ts`,
   `handlers/channels-calls-notifications/call-agents.test.ts` (with the house
   AI as a member, its answers and the hand-over),
-  `agent/persona/house-ai.test.ts`. No browser check covers the flow yet.
+  `agent/persona/house-ai.test.ts`, `handlers/channels-calls-notifications/call-agents-boot.test.ts`
+  (which call agent a page can call), `src/lib/core/component/userCardActions.test.ts` (the card's
+  Call action, demo build and plain) and `src/features/command/Launcher.test.ts` (Cmd+K's call entry).
+  The Launcher test keeps its `ENABLE_BEARER_TOKEN_AUTH` mock: the entry's import chain reads that flag.
+  No browser check covers the flow yet.
 
 ## Phone numbers and calls (`handlers/channels-calls-notifications/dialpad.ts`, `telephony/`)
 
