@@ -1,12 +1,12 @@
+import {
+  AGENT_DASHBOARD_ROUTE_ID,
+  DASHBOARD_ROUTE_ID,
+} from '@app/features/agent-dashboards/dashboard-navigation';
 import { AGENT_SCREEN_ROUTE_ID } from '@app/features/agent-screen/core/route';
 import {
   AGENTS_ARCHIVE_ROUTE_ID,
   AGENTS_ARCHIVE_VIEW_ID,
 } from '@app/features/agents-view/archive-navigation';
-import {
-  AGENT_DASHBOARD_ROUTE_ID,
-  DASHBOARD_ROUTE_ID,
-} from '@app/features/agent-dashboards/dashboard-navigation';
 import { agentsRouteSegments } from '@app/features/agents-view/core/route';
 import { agentDetailSearch } from '@app/features/block-agent/agent-route';
 import {
@@ -643,6 +643,19 @@ export const passwordsRoute = defineRoute({
   id: 'view-passwords',
   path: 'passwords',
   claim: () => ({ namespace: 'component', id: 'passwords' }),
+});
+
+/**
+ * A page of the workspace shell (`features/workspace-shell`), by page id:
+ * level 1 screens (`dashboard`, `communication`, `brain` …) and the IT level
+ * (`overview`, `ceo`, `team` …). Shown only while `WORKSPACE_SHELL` is on.
+ */
+export const workspacePageRoute = defineRoute({
+  id: 'view-workspace',
+  path: 'workspace/:page',
+  params: z.object({ page: z.string().min(1) }),
+  remountKey: ({ page }) => page,
+  claim: ({ page }) => ({ namespace: 'component', id: `workspace:${page}` }),
 });
 
 export const contractsRoute = defineRoute({

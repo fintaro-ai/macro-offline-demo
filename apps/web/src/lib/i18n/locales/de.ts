@@ -1,4 +1,10 @@
 import type { PartialDictionary } from '../dictionary';
+import workspaceShell from './de/workspace-shell';
+import workspaceDashboard from './de/workspace-dashboard';
+import workspaceChat from './de/workspace-chat';
+import workspaceBrain from './de/workspace-brain';
+import workspaceWork from './de/workspace-work';
+import workspaceIt from './de/workspace-it';
 
 export default {
   agentAutoArchive: {
@@ -11232,48 +11238,12 @@ export default {
     ssoFailed:
       'Diese Anmeldung hat nicht funktioniert. Melden Sie sich stattdessen mit Ihrer E-Mail-Adresse an.',
   },
-  workspaceShell: {
-    defaultName: 'Workspace',
-    navigation: 'Arbeitsplatz-Navigation',
-    goHome: 'Startseite',
-    level: 'Ebene 1 · Arbeitsplatz',
-    screens: 'Screens',
-    moreAreas: 'Weitere Bereiche',
-    screenDashboard: 'Mein Dashboard',
-    screenDashboardHint: 'Ihre Zahlen, Termine und Aufgaben',
-    screenChat: 'Kommunikation',
-    screenChatHint: 'Mit dem Team und den Agenten schreiben',
-    screenBrain: '2nd Brain',
-    screenBrainHint: 'Suchen, Neues sehen, Wissen freigeben',
-    screenWorkshop: 'Manufaktur',
-    screenWorkshopHint: 'Eigene Agenten und Skills bauen und testen',
-    teamLabel: 'Ihr Team',
-    teamDigitalTeam: 'Digitales Team',
-    teamAgents: { one: '{{count}} Agent', other: '{{count}} Agenten' },
-    teamWorking: { one: '{{count}} arbeitet', other: '{{count}} arbeiten' },
-    teamAttention: {
-      one: '{{count}} braucht Hilfe',
-      other: '{{count}} brauchen Hilfe',
-    },
-    teamMore: { one: '+{{count}}', other: '+{{count}}' },
-    teamNoAgents: 'Noch keine Agenten',
-    teamOpen: 'Digitales Team öffnen',
-    statusRunning: 'Arbeitet',
-    statusStarting: 'Startet',
-    statusProvisioning: 'Wird eingerichtet',
-    statusPaused: 'Pausiert',
-    statusUnhealthy: 'Braucht Hilfe',
-    statusFailed: 'Braucht Hilfe',
-    statusReleased: 'Entfernt',
-    agentStatusJob: '{{status}} · {{job}}',
-    teamAddAgent: 'Agent hinzufügen',
-    teamTeamSettings: 'Team-Einstellungen',
-    homeMorning: 'Guten Morgen, {{name}}',
-    homeDay: 'Guten Tag, {{name}}',
-    homeEvening: 'Guten Abend, {{name}}',
-    homeGreetingFallback: 'Willkommen',
-    homeOverview: 'Ihre Übersicht für heute',
-  },
+  workspaceShell,
+  workspaceDashboard,
+  workspaceChat,
+  workspaceBrain,
+  workspaceWork,
+  workspaceIt,
   home: {
     title: 'Home',
     notifications: 'Benachrichtigungen',

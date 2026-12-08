@@ -833,6 +833,30 @@ body.tauri-ios {
   }
 }
 @theme inline {
+  /* The workspace shell's colours (features/workspace-shell), set on html[data-workspace-shell]. */
+  --color-ws-bg: var(--ws-bg);
+  --color-ws-card: var(--ws-card);
+  --color-ws-card-solid: var(--ws-card-solid);
+  --color-ws-ink: var(--ws-ink);
+  --color-ws-muted: var(--ws-muted);
+  --color-ws-line: var(--ws-line);
+  --color-ws-accent: var(--ws-accent);
+  --color-ws-accent-strong: var(--ws-accent-strong);
+  --color-ws-accent-soft: var(--ws-accent-soft);
+  --color-ws-accent-readable: var(--ws-accent-readable);
+  --color-ws-slate: var(--ws-slate);
+  --color-ws-slate-deep: var(--ws-slate-deep);
+  --color-ws-on-slate: var(--ws-on-slate);
+  --color-ws-ok: var(--ws-ok);
+  --color-ws-ok-soft: var(--ws-ok-soft);
+  --color-ws-warn: var(--ws-warn);
+  --color-ws-warn-soft: var(--ws-warn-soft);
+  --color-ws-info: var(--ws-info);
+  --color-ws-info-soft: var(--ws-info-soft);
+  --color-ws-glass-hi: var(--ws-glass-hi);
+  --color-ws-glass-rim: var(--ws-glass-rim);
+  --color-ws-glass-strong: var(--ws-glass-strong);
+  --radius-ws: var(--ws-radius);
   --color-border-primary: var(--border-primary);
   --color-border-secondary: var(--border-secondary);
   --color-border-tertiary: var(--border-tertiary);

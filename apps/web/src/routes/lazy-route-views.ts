@@ -175,6 +175,10 @@ export const DashboardRouteView = lazyNamed(
   () => import('@app/features/agent-dashboards/route-views'),
   'DashboardRouteView'
 );
+export const WorkspaceRouteView = lazyNamed(
+  () => import('@app/features/workspace-shell/route-views'),
+  'WorkspaceRouteView'
+);
 export const ContractsRouteView = lazyNamed(
   () => import('@app/features/contracts/route-views'),
   'ContractsRouteView'

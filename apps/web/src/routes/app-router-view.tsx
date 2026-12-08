@@ -98,6 +98,7 @@ import {
   TasksDetailRouteView,
   TasksRouteView,
   TasksTimeTaskRouteView,
+  WorkspaceRouteView,
 } from './lazy-route-views';
 import {
   AgentConnectPage,
@@ -219,6 +220,7 @@ import {
   tasksTimeTaskRoute,
   teamInviteRoute,
   welcomeRoute,
+  workspacePageRoute,
 } from './routes';
 import {
   AppShell,
@@ -439,6 +441,7 @@ export function appRouteElements(): JSX.Element {
         <Route definition={activityRoute} component={ActivityRouteView} />
         <Route definition={passwordsRoute} component={PasswordsRouteView} />
         <Route definition={contractsRoute} component={ContractsRouteView} />
+        <Route definition={workspacePageRoute} component={WorkspaceRouteView} />
         <Route
           definition={agentDashboardRoute}
           component={AgentDashboardRouteView}
