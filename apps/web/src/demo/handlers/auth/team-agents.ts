@@ -8,6 +8,7 @@ import { type DemoCtx, defineRoutes } from '../../runtime/router';
 import { macroUserId } from '../../store/ids';
 import { createChannel } from '../channels-calls-notifications/channels';
 import { postMessage } from '../channels-calls-notifications/messages';
+import './workspace-agents';
 import {
   computerHarness,
   harnessesTable,

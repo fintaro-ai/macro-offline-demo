@@ -16,10 +16,11 @@ import type { PreviewSelection } from '@components/app/previewTarget';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
 import { SplitPanel } from '@components/app/split-panel';
 import { StaticMarkdownContext } from '@core/component/LexicalMarkdown/component/core/StaticMarkdown';
+import { WORKSPACE_SHELL } from '@core/constant/featureFlags';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { lazyNamed } from '@core/util/lazyNamed';
 import { ListEntityMetadataQueryProvider } from '@entity';
-import { onMount, Show } from 'solid-js';
+import { createSignal, type JSX, onMount, Show, Suspense } from 'solid-js';
 import { HomeChatStart } from './components/HomeChatStart';
 import { HomeList } from './components/HomeList';
 import { HomeListLayout } from './components/HomeListLayout';
@@ -32,6 +33,11 @@ import { HomeViewProvider, useHomeView } from './home-view-context';
 import { homeTour } from './tour';
 import type { HomeViewStateOptions } from './types';
 
+// The workspace shell (`WORKSPACE_SHELL`) lands on the person's start page; loads only while it is on.
+const WorkspaceStartRedirect = lazyNamed(
+  () => import('@app/features/workspace-shell/views/frame'),
+  'WorkspaceStartRedirect'
+);
 const HomeProjectPreview = lazyNamed(
   () => import('./components/HomeProjectPreview'),
   'HomeProjectPreview'
@@ -121,46 +127,80 @@ function HomeViewRoot() {
     )
   );
 
+  const layout = () => (
+    <HomeViewLayout
+      inlinePreview={inlinePreviewLayout()}
+      empty={previewTarget() === undefined && !calendarOpen()}
+      list={
+        <DebugSuspense name="HomeView.list-pane">
+          <HomeListPane
+            hasPreview={previewTarget() !== undefined || calendarOpen()}
+            onPreviewEntityChange={onPreviewEntityChange}
+            onNewChat={newChat}
+          />
+        </DebugSuspense>
+      }
+    >
+      <DebugSuspense name="HomeView.outlet" fallback={<HomeFallback />}>
+        <SplitRouter.Outlet
+          fallback={() => (
+            <Show
+              when={
+                isTouchDevice() || (DEMO_MODE && !demoShows('home-composer'))
+              }
+              fallback={<HomeChatStart />}
+            >
+              <div class="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-ink-muted">
+                {t('home.selectNotification')}
+              </div>
+            </Show>
+          )}
+        />
+      </DebugSuspense>
+    </HomeViewLayout>
+  );
+
   return (
     <ListEntityMetadataQueryProvider>
       <StaticMarkdownContext>
         <SplitPanel.Root>
           <SplitPanel.Body>
-            <HomeViewLayout
-              inlinePreview={inlinePreviewLayout()}
-              empty={previewTarget() === undefined && !calendarOpen()}
-              list={
-                <DebugSuspense name="HomeView.list-pane">
-                  <HomeListPane
-                    hasPreview={previewTarget() !== undefined || calendarOpen()}
-                    onPreviewEntityChange={onPreviewEntityChange}
-                    onNewChat={newChat}
-                  />
-                </DebugSuspense>
-              }
-            >
-              <DebugSuspense name="HomeView.outlet" fallback={<HomeFallback />}>
-                <SplitRouter.Outlet
-                  fallback={() => (
-                    <Show
-                      when={
-                        isTouchDevice() ||
-                        (DEMO_MODE && !demoShows('home-composer'))
-                      }
-                      fallback={<HomeChatStart />}
-                    >
-                      <div class="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-ink-muted">
-                        {t('home.selectNotification')}
-                      </div>
-                    </Show>
-                  )}
-                />
-              </DebugSuspense>
-            </HomeViewLayout>
+            {WORKSPACE_SHELL ? (
+              <WorkspaceHome
+                idle={() => previewTarget() === undefined && !calendarOpen()}
+                home={layout}
+              />
+            ) : (
+              layout()
+            )}
           </SplitPanel.Body>
         </SplitPanel.Root>
       </StaticMarkdownContext>
     </ListEntityMetadataQueryProvider>
+  );
+}
+
+/**
+ * Home in the workspace shell (`WORKSPACE_SHELL`): opening the app with nothing
+ * open in Home lands on the person's start page, once per page load; Home's
+ * layout mounts only once that is done (or something opens in Home first).
+ */
+function WorkspaceHome(props: {
+  idle: () => boolean;
+  home: () => JSX.Element;
+}) {
+  const [landed, setLanded] = createSignal(false);
+  return (
+    <Show
+      when={landed() || !props.idle()}
+      fallback={
+        <Suspense>
+          <WorkspaceStartRedirect onDone={() => setLanded(true)} />
+        </Suspense>
+      }
+    >
+      {props.home()}
+    </Show>
   );
 }
 

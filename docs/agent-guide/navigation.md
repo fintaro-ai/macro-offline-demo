@@ -296,6 +296,7 @@ successfully rather than hashing the empty JavaScript placeholder.
 | `/app/calendar` | Redirects to `/app/calendar/<month-or-week-or-day>` at the remembered period (Day on phones and Week on desktop by default), keeping an `eventId` |
 | `/app/scheduling` | Scheduling workspace: booking links, availability, bookings, insights, and booking page |
 | `/app/contracts` | Contracts workspace: packet databases, packet drawer, new packet flow (flag `enable-contracts`; under More by default) |
+| `/app/workspace/<page>` | A page of the workspace shell by page id (`apps/web/src/features/workspace-shell`); exists only in builds with the env-only `WORKSPACE_SHELL` flag on, otherwise not found |
 | `/app/sign#<secret>` | A recipient's signing page; no login, outside the app shell. The link's secret is the fragment, never part of the path or query |
 | `/app/external` | External: link a personal WhatsApp account and adopt independently shared WhatsApp groups (requires the `enable-whatsapp-linked` flag; see [External](external.md)) |
 | `/app/<document-type>/<uuid>` | Legacy document URL (including `md`, `pdf`, `canvas`, `spreadsheet`, and the other Drive document types); redirects to `/app/drive/<document-type>/<uuid>` |

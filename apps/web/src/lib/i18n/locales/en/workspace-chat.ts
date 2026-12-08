@@ -1,0 +1,63 @@
+export default {
+  eyebrow: 'Chat · Team · Agents',
+  title: 'Communication',
+  intro:
+    '{{name}} answers only from your areas. Plus your team, your agents and direct messages – also from WhatsApp, Signal and Teams.',
+  introAreas:
+    '{{name}} answers only from your areas ({{areas}}). Plus your team, your agents and direct messages – also from WhatsApp, Signal and Teams.',
+  introProjects:
+    '{{name}} answers only from your areas and projects ({{projects}}). Plus your team, your agents and direct messages – also from WhatsApp, Signal and Teams.',
+  introAreasProjects:
+    '{{name}} answers only from your areas ({{areas}}) and projects ({{projects}}). Plus your team, your agents and direct messages – also from WhatsApp, Signal and Teams.',
+  rooms: 'Rooms',
+  assistantHint: 'Questions to the Second Brain',
+  assistantTitle: '{{name}} – Questions to the Second Brain',
+  assistantShort: '{{name}} – Second Brain',
+  groupTeam: 'Team',
+  groupAgents: 'Agents',
+  groupDirect: 'Direct',
+  latest: '{{name}}: {{text}}',
+  roomsFailed: 'Not every room could be loaded – trying again shortly.',
+  connected: 'Connected to Macro · WhatsApp and Slack through Macro',
+  pickRoom: 'Choose a room',
+  room: 'Room',
+  agentTasks: 'Messages become tasks',
+  teamMentions: '@Name mentions colleagues and agents',
+  opening: 'Opening room …',
+  roomUnavailable: 'This room cannot be reached right now.',
+  emptyRoom: 'It is quiet here so far.',
+  emptyDirect: 'No messages yet – write the first one.',
+  assistantEmptyTitle: "Ask your company's brain",
+  assistantEmptyText:
+    'I only answer with what you are allowed to see – and always say where it comes from.',
+  remember: 'Remember …',
+  rememberPrefix: 'Remember: ',
+  exampleOffer: 'What is still open on the Polarwerk offer?',
+  exampleProject: 'Where does project Nordlicht stand?',
+  exampleDiscount: 'Who may approve discounts above 5 %?',
+  exampleHoliday: 'When is the company holiday?',
+  sourceMeta: '{{author}} · {{updated}}',
+  suggestionWaiting: {
+    one: 'Suggestion “{{title}}” is waiting for approval · visible to {{count}} person',
+    other:
+      'Suggestion “{{title}}” is waiting for approval · visible to {{count}} people',
+  },
+  searching: 'searching the brain …',
+  askPlaceholder: 'Ask something …',
+  askLabel: 'Question',
+  send: 'Send',
+  clear: 'Clear history',
+  voice: 'Speak',
+  voiceStop: 'Stop recording',
+  attach: 'Attach files',
+  attachAfterFirstTask:
+    'Send the first task as text; files work once the agent has its room.',
+  removeFile: 'Remove {{name}}',
+  messagePlaceholder: 'Write a message …',
+  agentPlaceholder: 'Task for the agent …',
+  messageLabel: 'Message',
+  sendMessage: 'Send message',
+  notSent: 'Not sent – please try again.',
+  taskFailed:
+    'The message was sent, but the agent could not take it as a task right now.',
+};

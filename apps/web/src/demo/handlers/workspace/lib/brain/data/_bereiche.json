@@ -1,0 +1,13 @@
+{
+  "abteilungen": {
+    "allgemein": { "titel": "Allgemein", "gruppen": ["alle"], "freigeber": ["it", "office"] },
+    "vertrieb": { "titel": "Vertrieb", "gruppen": ["vertrieb"], "freigeber": ["vertrieb"] },
+    "projekte": { "titel": "Projekte", "gruppen": ["projekte", "it"], "freigeber": ["projekte", "it"] },
+    "it": { "titel": "IT", "gruppen": ["it"], "freigeber": ["it"] },
+    "instandhaltung": { "titel": "Instandhaltung", "gruppen": ["technik", "office", "it"], "freigeber": ["office", "it"] }
+  },
+  "projekte": {
+    "nordlicht": { "titel": "Projekt Nordlicht", "gruppen": ["nordlicht"] },
+    "polarwerk": { "titel": "Projekt Polarwerk Graz-Süd", "gruppen": ["polarwerk"] }
+  }
+}

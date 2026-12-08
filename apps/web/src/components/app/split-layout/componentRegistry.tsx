@@ -21,7 +21,11 @@ import { HomeRouteView } from '@app/features/home/route-views';
 import { parseProjectRoute } from '@app/features/projects/core/route';
 import { NOT_FOUND_ROUTE_ID } from '@app/routes/app-route';
 import { LoadingBlock } from '@core/component/LoadingBlock';
-import { DEV_MODE_ENV, LOCAL_ONLY } from '@core/constant/featureFlags';
+import {
+  DEV_MODE_ENV,
+  LOCAL_ONLY,
+  WORKSPACE_SHELL,
+} from '@core/constant/featureFlags';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import type { ViewId } from '@core/types/view';
 import { lazy } from '@core/util/lazy';
@@ -49,6 +53,10 @@ const ContractsRouteView = lazyNamed(
 const PasswordsRouteView = lazyNamed(
   () => import('@app/features/passwords/route-views'),
   'PasswordsRouteView'
+);
+const WorkspaceRouteView = lazyNamed(
+  () => import('@app/features/workspace-shell/route-views'),
+  'WorkspaceRouteView'
 );
 const AgentDashboardRouteView = lazyNamed(
   () => import('@app/features/agent-dashboards/route-views'),
@@ -344,6 +352,14 @@ registerComponent(
   () => <PasswordsRouteView />,
   () => composableLayout()
 );
+// A page of the workspace shell (`workspace/:page`), only while it is on; it draws its own chrome.
+if (WORKSPACE_SHELL) {
+  registerComponent(
+    'workspace',
+    () => <WorkspaceRouteView />,
+    () => composableLayout(true)
+  );
+}
 registerComponent(
   'contracts',
   () => <ContractsRouteView />,

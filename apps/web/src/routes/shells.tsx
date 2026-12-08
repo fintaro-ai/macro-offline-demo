@@ -12,6 +12,7 @@ import {
   NO_SPLITS_TAB_HOST,
 } from '@components/app/tab-layout/DesktopTabsController';
 import { useIsAuthenticated } from '@core/auth';
+import { WORKSPACE_SHELL } from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { isTauri } from '@core/util/platform';
@@ -121,7 +122,9 @@ function MeetingMessageSync() {
 }
 
 function AppPage(props: ParentProps) {
-  useDismissBootShell();
+  // The workspace shell's look loads lazily: it dismisses the boot shell itself
+  // once applied, so no reload shows the app's plain frame first.
+  if (!WORKSPACE_SHELL) useDismissBootShell();
   return <AppChrome>{props.children}</AppChrome>;
 }
 

@@ -1,8 +1,10 @@
 import type { Language } from '@app/lib/i18n/languages';
 import type { AiUsageSnapshot } from '@service-auth/ai-billing-types';
+import type { ComputerStatus } from '@service-auth/generated/schemas/computerStatus';
 import type { GetLegacyUserPermissionsResponse } from '@service-auth/generated/schemas/getLegacyUserPermissionsResponse';
 import type { SeatPlan } from '@service-auth/generated/schemas/seatPlan';
 import type { Team } from '@service-auth/generated/schemas/team';
+import type { TeamAgent } from '@service-auth/generated/schemas/teamAgent';
 import type { TeamInviteDetails } from '@service-auth/generated/schemas/teamInviteDetails';
 import type { TeamRole } from '@service-auth/generated/schemas/teamRole';
 import type { DemoCtx } from '../../runtime/router';
@@ -18,6 +20,7 @@ export const AUTH_TABLES = {
   teams: 'teams',
   teamMembers: 'team_members',
   teamInvites: 'team_invites',
+  teamAgents: 'auth_team_agents',
 } as const;
 
 export const AUTH_KV = {
@@ -68,6 +71,14 @@ export type DemoTeamInviteRow = TeamInviteDetails;
 
 export type DemoBilling = AiUsageSnapshot;
 
+/** A team agent as `POST /team_agents` stores it. */
+export type DemoTeamAgent = {
+  id: string;
+  agent: TeamAgent;
+  computer: ComputerStatus;
+  removed?: boolean;
+};
+
 export function users(store: DemoStore) {
   return store.table<DemoUserRow>(AUTH_TABLES.users);
 }
@@ -82,6 +93,10 @@ export function teamMembers(store: DemoStore) {
 
 export function teamInvites(store: DemoStore) {
   return store.table<DemoTeamInviteRow>(AUTH_TABLES.teamInvites);
+}
+
+export function teamAgents(store: DemoStore) {
+  return store.table<DemoTeamAgent>(AUTH_TABLES.teamAgents);
 }
 
 export function memberId(teamId: string, userId: string): string {

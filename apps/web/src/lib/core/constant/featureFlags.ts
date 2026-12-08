@@ -1,5 +1,6 @@
 import { demoFlagValue } from '@app/demo/flags';
 import { DEMO_MODE } from '@app/demo/mode';
+import { workspaceShellRequested } from '@app/features/workspace-shell/request';
 import { analytics } from '@app/lib/analytics';
 
 /**
@@ -164,6 +165,18 @@ export const enableDialpad = defineFlag({
   key: 'enable-dialpad',
   env: 'ENABLE_DIALPAD',
 });
+
+/**
+ * The workspace shell (`features/workspace-shell`): a sidebar with screens,
+ * the team bar with the digital team, a start page and a glass look over the
+ * Macro app. Off by default, so the app stays macro main; builds that want it
+ * set `VITE_WORKSPACE_SHELL=true`, and demo builds also take
+ * `?workspace-shell`.
+ */
+export const WORKSPACE_SHELL = defineFlag({
+  env: 'WORKSPACE_SHELL',
+  default: DEMO_MODE && workspaceShellRequested(),
+}).enabled;
 
 /**
  * OCaml programs in agents' code mode. The harness reads the same key; the

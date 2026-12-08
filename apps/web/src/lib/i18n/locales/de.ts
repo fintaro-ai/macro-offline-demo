@@ -1,4 +1,10 @@
 import type { PartialDictionary } from '../dictionary';
+import workspaceBrain from './de/workspace-brain';
+import workspaceChat from './de/workspace-chat';
+import workspaceDashboard from './de/workspace-dashboard';
+import workspaceIt from './de/workspace-it';
+import workspaceShell from './de/workspace-shell';
+import workspaceWork from './de/workspace-work';
 
 export default {
   agentAutoArchive: {
@@ -12157,6 +12163,12 @@ export default {
     ssoFailed:
       'Diese Anmeldung hat nicht funktioniert. Melden Sie sich stattdessen mit Ihrer E-Mail-Adresse an.',
   },
+  workspaceBrain,
+  workspaceChat,
+  workspaceDashboard,
+  workspaceIt,
+  workspaceShell,
+  workspaceWork,
   home: {
     title: 'Home',
     notifications: 'Benachrichtigungen',
@@ -13289,7 +13301,8 @@ export default {
     wtMoodConfig: 'Tabs nach Wunsch',
     wtMoodDatabases: 'Tabellen und Einträge',
     wtMoodCanvases: 'Tafeln zum Denken',
-    wtConfigHint: 'Tabs ein- oder ausschalten. Leiste und Zifferntasten folgen sofort.',
+    wtConfigHint:
+      'Tabs ein- oder ausschalten. Leiste und Zifferntasten folgen sofort.',
     wtConfigTabs: 'Tabs',
     wtConfigReset: 'Auf Standard zurück',
     wtConfigNoMood: 'Macro',

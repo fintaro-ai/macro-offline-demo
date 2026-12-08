@@ -58,8 +58,8 @@ import emailViews from './en/email-views';
 import entityActions from './en/entity-actions';
 import entityIcons from './en/entity-icons';
 import githubConnect from './en/github-connect';
-import homeWidgets from './en/home-widgets';
 import home from './en/home';
+import homeWidgets from './en/home-widgets';
 import hotkeyProfiles from './en/hotkey-profiles';
 import htmlPreview from './en/html-preview';
 import imap from './en/imap';
@@ -112,6 +112,12 @@ import timeTracking from './en/time-tracking';
 import tours from './en/tours';
 import tutorials from './en/tutorials';
 import viewMenus from './en/view-menus';
+import workspaceBrain from './en/workspace-brain';
+import workspaceChat from './en/workspace-chat';
+import workspaceDashboard from './en/workspace-dashboard';
+import workspaceIt from './en/workspace-it';
+import workspaceShell from './en/workspace-shell';
+import workspaceWork from './en/workspace-work';
 
 /**
  * English, the source catalog. Each namespace lives in its own file under
@@ -229,6 +235,12 @@ export default {
   agentComposer,
   auth,
   home,
+  workspaceBrain,
+  workspaceChat,
+  workspaceDashboard,
+  workspaceIt,
+  workspaceShell,
+  workspaceWork,
   onboarding,
   settingsAppearance,
   tours,
