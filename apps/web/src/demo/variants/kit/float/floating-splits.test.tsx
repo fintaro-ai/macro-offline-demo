@@ -257,6 +257,10 @@ function fromPage(data: object) {
 const nextFrame = () =>
   new Promise((resolve) => requestAnimationFrame(resolve));
 
+/** Waits until the frame after the next one has had its turn. */
+const painted = () =>
+  new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+
 describe('FloatingSplits', () => {
   it('places each pane as a window, cascading, and reports an unbounded area', () => {
     const { windowOf, onArea } = setup();
@@ -352,6 +356,7 @@ describe('FloatingSplits', () => {
     const post = vi.spyOn(window.parent, 'postMessage');
     const first = setup(['p1']);
     fromPage({ type: VARIANT_WINDOW, op: 'native', view: 'board' });
+    await painted();
     expect(first.router.open).toHaveBeenCalledWith('/wt-native/board', {
       newPane: true,
       source: 'p1',
@@ -751,6 +756,7 @@ describe('FloatingSplits', () => {
     const { windowOf, setPanes, manager, result } = setup(['p1']);
     const from = { left: 10, top: 300, width: 40, height: 40 };
     fromPage({ type: VARIANT_WINDOW, op: 'open', viewId: 'tasks', from });
+    await painted();
     expect(manager.openWithSplit).toHaveBeenCalled();
     setPanes(['p1', 'p4'] as PaneId[]);
     // The stand-in flies; the window waits unseen in its box and shows as
@@ -813,9 +819,14 @@ describe('FloatingSplits', () => {
   });
 
   it('draws the new window at once, and the pane takes over from it', async () => {
-    const { windowOf, setPanes, result } = setup(['p1']);
+    const { windowOf, setPanes, result, manager } = setup(['p1']);
     const from = { left: 10, top: 300, width: 40, height: 40 };
     fromPage({ type: VARIANT_WINDOW, op: 'open', viewId: 'tasks', from });
+    // Macro makes the pane in one long task: it starts once the stand-in
+    // has been painted, so the press answers first.
+    expect(manager.openWithSplit).not.toHaveBeenCalled();
+    await painted();
+    expect(manager.openWithSplit).toHaveBeenCalledTimes(1);
     // Before Macro has made the pane, a stand-in flies out of the launcher
     // to where the window lands.
     const standIn = result.container.querySelector<HTMLElement>(

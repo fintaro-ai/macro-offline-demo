@@ -906,24 +906,43 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
    * the window at once where it will land (`opening`), flying out of that
    * box, so the press answers before Macro has made the pane.
    */
-  const noteOpenFrom = (from: VariantRect | undefined, title = '') => {
+  const noteOpenFrom = (from: VariantRect | undefined, title = ''): boolean => {
     const at = performance.now();
     const launcher = from ? onDesk(from) : undefined;
     openFrom = launcher ? { rect: launcher, at } : undefined;
     const area = untrack(desk);
-    if (area.width <= 0 || area.height <= 0 || untrack(float).overview) return;
+    if (area.width <= 0 || area.height <= 0 || untrack(float).overview)
+      return false;
     const probe = fitPolicy(
       place(untrack(float), OPENING_PANE, area),
       untrack(policy),
       area
     );
     const rect = probe.wins[OPENING_PANE]?.rect;
-    if (!rect) return;
+    if (!rect) return false;
     clearTimeout(openingTimer);
     openingBefore = new Set(untrack(() => props.panes()).map(String));
     setOpening({ rect, from: launcher, title, at });
     // An open Macro never answers with a pane does not leave it standing.
     openingTimer = setTimeout(dropOpening, OPEN_FROM_TTL_MS);
+    return true;
+  };
+  /**
+   * Starts an open once the frame that draws its stand-in is painted.
+   * Macro makes the pane in one long task, and a stand-in drawn in the same
+   * task would only show after it: painted first, its flight runs on the
+   * compositor while Macro works, so the press answers within a frame.
+   */
+  const openAfterStandIn = (raised: boolean, start: () => void) => {
+    if (!raised) {
+      start();
+      return;
+    }
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        if (!disposed) start();
+      }, 0)
+    );
   };
   /**
    * The new pane's window takes over from the stand-in: how much of its
@@ -1004,15 +1023,17 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
       }
       const item = navItemOf(viewId);
       if (!item || !manager) return;
-      noteOpenFrom(from, item.label);
-      manager.openWithSplit(sidebarContent(item.id, item.params), {
-        preferNewSplit: true,
-        replaceWhenFull: false,
-        allowDuplicate: newWindow,
-        search: demoDriveSearch(item.id),
-        mergeHistory: false,
-        referredFrom: 'sidebar',
-      });
+      const splits = manager;
+      openAfterStandIn(noteOpenFrom(from, item.label), () =>
+        splits.openWithSplit(sidebarContent(item.id, item.params), {
+          preferNewSplit: true,
+          replaceWhenFull: false,
+          allowDuplicate: newWindow,
+          search: demoDriveSearch(item.id),
+          mergeHistory: false,
+          referredFrom: 'sidebar',
+        })
+      );
     },
     route: (path, newWindow, from) => {
       const pane = activePane();
@@ -1020,8 +1041,10 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
         newWindow || !pane
           ? { newPane: true as const, source: pane as PaneId | undefined }
           : { pane: pane as PaneId };
-      if ('newPane' in target) noteOpenFrom(from);
-      fireAndForget(router.open(path, target), 'kit.float.route');
+      const raised = 'newPane' in target && noteOpenFrom(from);
+      openAfterStandIn(raised, () =>
+        fireAndForget(router.open(path, target), 'kit.float.route')
+      );
     },
     focus: (pane, from) => {
       noteLauncher(pane, from);
@@ -1091,13 +1114,12 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
         actions.focus(own.pane, from);
         return;
       }
-      noteOpenFrom(from);
-      fireAndForget(
-        router.open(nativeWindowHref(view), {
-          newPane: true,
-          source: activePane() as PaneId | undefined,
-        }),
-        'kit.float.native'
+      const source = activePane() as PaneId | undefined;
+      openAfterStandIn(noteOpenFrom(from), () =>
+        fireAndForget(
+          router.open(nativeWindowHref(view), { newPane: true, source }),
+          'kit.float.native'
+        )
       );
     },
     restoreLayout: (windows, order, focused) => {

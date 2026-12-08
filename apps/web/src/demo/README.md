@@ -824,7 +824,10 @@ The route is registered in
   or FLIPs, and the window waits unseen in its box and fades in as the
   stand-in lands (`revealAfter`). Motion on a stand-in starts once its
   element is in the document (`onElementConnect`): Chrome never starts an
-  animation made on a detached element, and a ref runs before attach. The
+  animation made on a detached element, and a ref runs before attach. An
+  open asks Macro for the pane only once the frame that draws its stand-in
+  is painted (`openAfterStandIn`): Macro makes the pane in one long task,
+  and the stand-in's flight runs on the compositor meanwhile. The
   overview scales every window
   (minimized ones too) into a grid with picks and captions, and "show
   desktop" slides them off the desk. Reduced motion (the system's, a
