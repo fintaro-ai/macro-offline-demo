@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 860" width="640" height="860" font-family="Helvetica, Arial, sans-serif">
+<rect width="640" height="860" fill="#fbfaf6"/>
+<rect x="0" y="0" width="640" height="10" fill="#1f4e8c"/>
+<text x="40" y="62" font-size="24" font-weight="700" fill="#1f4e8c">Schraubenhaus Kraus GmbH</text>
+<text x="40" y="84" font-size="11" fill="#555">Industriestraße 12 · 4600 Wels · Tel. 07242 4471-0</text>
+<text x="40" y="140" font-size="11" fill="#777">Empfänger</text>
+<text x="40" y="160" font-size="13" fill="#222">Alpenblick Maschinenbau GmbH</text>
+<text x="40" y="177" font-size="13" fill="#222">Wareneingang / Projekt Nordlicht</text>
+<text x="40" y="194" font-size="13" fill="#222">Gewerbepark 3, 4020 Linz</text>
+<text x="380" y="140" font-size="22" font-weight="700" fill="#222">Lieferschein</text>
+<text x="380" y="168" font-size="12" fill="#666">Lieferschein-Nr.</text><text x="600" y="168" font-size="12" text-anchor="end" fill="#222" font-weight="600">LS 2026-4471</text>
+<text x="380" y="188" font-size="12" fill="#666">Datum</text><text x="600" y="188" font-size="12" text-anchor="end" fill="#222" font-weight="600">18.11.2026</text>
+<text x="380" y="208" font-size="12" fill="#666">Ihre Bestellung</text><text x="600" y="208" font-size="12" text-anchor="end" fill="#222" font-weight="600">B-2026-0412</text>
+<rect x="40" y="270" width="560" height="28" fill="#ece9e1"/>
+<text x="52" y="289" font-size="11" font-weight="700" fill="#333" text-anchor="start">Pos.</text>
+<text x="92" y="289" font-size="11" font-weight="700" fill="#333" text-anchor="start">Artikel-Nr.</text>
+<text x="200" y="289" font-size="11" font-weight="700" fill="#333" text-anchor="start">Bezeichnung</text>
+<text x="540" y="289" font-size="11" font-weight="700" fill="#333" text-anchor="end">Menge</text>
+<text x="588" y="289" font-size="11" font-weight="700" fill="#333" text-anchor="end">Einh.</text>
+<line x1="40" y1="328" x2="600" y2="328" stroke="#ddd"/>
+<text x="52" y="318" font-size="12" fill="#222" text-anchor="start">10</text>
+<text x="92" y="318" font-size="12" fill="#222" text-anchor="start">SK-M8-40</text>
+<text x="200" y="318" font-size="12" fill="#222" text-anchor="start">Sechskantschraube M8×40 verzinkt</text>
+<text x="540" y="318" font-size="12" fill="#222" text-anchor="end">500</text>
+<text x="588" y="318" font-size="12" fill="#222" text-anchor="end">Stk</text>
+<line x1="40" y1="358" x2="600" y2="358" stroke="#ddd"/>
+<text x="52" y="348" font-size="12" fill="#222" text-anchor="start">20</text>
+<text x="92" y="348" font-size="12" fill="#222" text-anchor="start">US-M8-125</text>
+<text x="200" y="348" font-size="12" fill="#222" text-anchor="start">Unterlegscheibe DIN 125 M8</text>
+<text x="540" y="348" font-size="12" fill="#222" text-anchor="end">400</text>
+<text x="588" y="348" font-size="12" fill="#222" text-anchor="end">Stk</text>
+<line x1="40" y1="388" x2="600" y2="388" stroke="#ddd"/>
+<text x="52" y="378" font-size="12" fill="#222" text-anchor="start">30</text>
+<text x="92" y="378" font-size="12" fill="#222" text-anchor="start">KB-200-36</text>
+<text x="200" y="378" font-size="12" fill="#222" text-anchor="start">Kabelbinder 200×3,6 schwarz</text>
+<text x="540" y="378" font-size="12" fill="#222" text-anchor="end">1000</text>
+<text x="588" y="378" font-size="12" fill="#222" text-anchor="end">Stk</text>
+<text x="60" y="436" font-size="17" fill="#2a4fa8" font-family="Comic Sans MS, Segoe Print, cursive" transform="rotate(-3 60 436)">Gewindesicherung folgt mit nächster Tour</text>
+<text x="40" y="710" font-size="11" fill="#666">Ware vollständig und unbeschädigt erhalten:</text>
+<line x1="40" y1="760" x2="280" y2="760" stroke="#999"/><text x="40" y="776" font-size="10" fill="#888">Datum, Unterschrift Empfänger</text>
+<line x1="360" y1="760" x2="600" y2="760" stroke="#999"/><text x="360" y="776" font-size="10" fill="#888">Fahrer</text>
+<text x="320.0" y="830" font-size="9" fill="#999" text-anchor="middle">Beispielbeleg für die Vorführung – erfundene Firma, keine echte Lieferung</text>
+</svg>

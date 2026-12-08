@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 860" width="640" height="860" font-family="Helvetica, Arial, sans-serif">
+<rect width="640" height="860" fill="#fbfaf6"/>
+<rect x="0" y="0" width="640" height="10" fill="#b8451f"/>
+<text x="40" y="62" font-size="24" font-weight="700" fill="#b8451f">Kettentechnik Moser KG</text>
+<text x="40" y="84" font-size="11" fill="#555">Hafenstraße 40 · 4020 Linz · www.kettentechnik-moser.example</text>
+<text x="40" y="140" font-size="11" fill="#777">Empfänger</text>
+<text x="40" y="160" font-size="13" fill="#222">Alpenblick Maschinenbau GmbH</text>
+<text x="40" y="177" font-size="13" fill="#222">z. H. Clara Wimmer</text>
+<text x="40" y="194" font-size="13" fill="#222">Gewerbepark 3, 4020 Linz</text>
+<text x="380" y="140" font-size="22" font-weight="700" fill="#222">Lieferschein</text>
+<text x="380" y="168" font-size="12" fill="#666">Lieferschein-Nr.</text><text x="600" y="168" font-size="12" text-anchor="end" fill="#222" font-weight="600">LF-118230</text>
+<text x="380" y="188" font-size="12" fill="#666">Datum</text><text x="600" y="188" font-size="12" text-anchor="end" fill="#222" font-weight="600">18.11.2026</text>
+<text x="380" y="208" font-size="12" fill="#666">Ihre Bestellung</text><text x="600" y="208" font-size="12" text-anchor="end" fill="#222" font-weight="600">B-2026-0419</text>
+<rect x="40" y="270" width="560" height="28" fill="#ece9e1"/>
+<text x="52" y="289" font-size="11" font-weight="700" fill="#333" text-anchor="start">Pos.</text>
+<text x="92" y="289" font-size="11" font-weight="700" fill="#333" text-anchor="start">Artikel-Nr.</text>
+<text x="200" y="289" font-size="11" font-weight="700" fill="#333" text-anchor="start">Bezeichnung</text>
+<text x="540" y="289" font-size="11" font-weight="700" fill="#333" text-anchor="end">Menge</text>
+<text x="588" y="289" font-size="11" font-weight="700" fill="#333" text-anchor="end">Einh.</text>
+<line x1="40" y1="328" x2="600" y2="328" stroke="#ddd"/>
+<text x="52" y="318" font-size="12" fill="#222" text-anchor="start">10</text>
+<text x="92" y="318" font-size="12" fill="#222" text-anchor="start">EK-32-075</text>
+<text x="200" y="318" font-size="12" fill="#222" text-anchor="start">Energiekette 32 mm, Meterware</text>
+<text x="540" y="318" font-size="12" fill="#222" text-anchor="end">12</text>
+<text x="588" y="318" font-size="12" fill="#222" text-anchor="end">m</text>
+<line x1="40" y1="358" x2="600" y2="358" stroke="#ddd"/>
+<text x="52" y="348" font-size="12" fill="#222" text-anchor="start">20</text>
+<text x="92" y="348" font-size="12" fill="#222" text-anchor="start">GL-16-B</text>
+<text x="200" y="348" font-size="12" fill="#222" text-anchor="start">Kunststoff-Gleitlager mit Bund 16 mm</text>
+<text x="540" y="348" font-size="12" fill="#222" text-anchor="end">40</text>
+<text x="588" y="348" font-size="12" fill="#222" text-anchor="end">Stk</text>
+<line x1="40" y1="388" x2="600" y2="388" stroke="#ddd"/>
+<text x="52" y="378" font-size="12" fill="#222" text-anchor="start">30</text>
+<text x="92" y="378" font-size="12" fill="#222" text-anchor="start">LT-4X10</text>
+<text x="200" y="378" font-size="12" fill="#222" text-anchor="start">Schleppkettenleitung 4×1,0</text>
+<text x="540" y="378" font-size="12" fill="#222" text-anchor="end">25</text>
+<text x="588" y="378" font-size="12" fill="#222" text-anchor="end">m</text>
+<line x1="40" y1="418" x2="600" y2="418" stroke="#ddd"/>
+<text x="52" y="408" font-size="12" fill="#222" text-anchor="start">40</text>
+<text x="92" y="408" font-size="12" fill="#222" text-anchor="start">EK-32-AS</text>
+<text x="200" y="408" font-size="12" fill="#222" text-anchor="start">Anschlussteile-Set 32 mm</text>
+<text x="540" y="408" font-size="12" fill="#222" text-anchor="end">2</text>
+<text x="588" y="408" font-size="12" fill="#222" text-anchor="end">Set</text>
+<text x="40" y="710" font-size="11" fill="#666">Ware vollständig und unbeschädigt erhalten:</text>
+<line x1="40" y1="760" x2="280" y2="760" stroke="#999"/><text x="40" y="776" font-size="10" fill="#888">Datum, Unterschrift Empfänger</text>
+<line x1="360" y1="760" x2="600" y2="760" stroke="#999"/><text x="360" y="776" font-size="10" fill="#888">Fahrer</text>
+<text x="320.0" y="830" font-size="9" fill="#999" text-anchor="middle">Beispielbeleg für die Vorführung – erfundene Firma, keine echte Lieferung</text>
+</svg>
