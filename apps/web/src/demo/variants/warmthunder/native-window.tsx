@@ -103,6 +103,7 @@ function NativeWindow(props: { view: WtNativeView }) {
     <div
       class="wt-native-window"
       data-wt-native-window={props.view}
+      data-kit-view={props.view}
       data-theme={look().theme}
       style={look().tokens}
     >

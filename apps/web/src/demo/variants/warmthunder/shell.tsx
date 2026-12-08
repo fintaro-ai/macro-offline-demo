@@ -2127,6 +2127,7 @@ export function WarmthunderShell(props: KitShellProps) {
                           style={{ 'grid-area': areaOf(id) ?? 'a' }}
                           hidden={areaOf(id) === undefined}
                           data-wt-native={id}
+                          data-kit-view={id}
                         >
                           <NativeView
                             view={found().id}
