@@ -1,6 +1,9 @@
 import { t } from '@app/lib/i18n';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { useLocation, useNavigate } from '@solidjs/router';
 import { Show, Suspense } from 'solid-js';
+import { GuestPageState } from './components/guest-page-state';
+import { useBookingQuickWins } from './primitives/booking-quick-wins';
 import {
   createBookingReceiptSource,
   createPublicBookingSource,
@@ -18,6 +21,28 @@ const isEmbedded = () => window.parent !== window;
 /** Tells the page around a framed booking page that a booking was made. */
 const BOOKING_MADE = 'macro:booking-made';
 
+/** What a guest sees until the profile loads, or when it cannot. */
+function PageState(props: { failed: boolean; onRetry: () => void }) {
+  const quickWins = useBookingQuickWins();
+  return (
+    <Show
+      when={quickWins()}
+      fallback={
+        <div class="p-12 text-center text-ink-muted">
+          {props.failed
+            ? t('schedulingGuest.pageUnavailable')
+            : t('schedulingGuest.pageLoading')}
+        </div>
+      }
+    >
+      <GuestPageState
+        kind={props.failed ? 'unavailable' : 'loading'}
+        onRetry={props.onRetry}
+      />
+    </Show>
+  );
+}
+
 function BookingPageContent(params: BookingPageParams) {
   const navigate = useNavigate();
   const profile = usePublicProfileQuery(() => params.profile);
@@ -26,11 +51,12 @@ function BookingPageContent(params: BookingPageParams) {
     <Show
       when={profile.isSuccess ? profile.data : undefined}
       fallback={
-        <div class="p-12 text-center text-ink-muted">
-          {profile.isError
-            ? t('schedulingGuest.pageUnavailable')
-            : t('schedulingGuest.pageLoading')}
-        </div>
+        <PageState
+          failed={profile.isError}
+          onRetry={() => {
+            fireAndForget(profile.refetch(), 'scheduling');
+          }}
+        />
       }
     >
       {(p) => (
@@ -78,6 +104,9 @@ function ReceiptContent(params: { id: string }) {
   const source = createBookingReceiptSource(() => params.id, token);
   return (
     <BookingReceiptView
+      onRetry={() => {
+        fireAndForget(source.receipt.refetch(), 'scheduling');
+      }}
       receipt={source.receipt.isPending ? undefined : source.receipt.data}
       unavailable={source.receipt.isError}
       cancel={source.cancel}

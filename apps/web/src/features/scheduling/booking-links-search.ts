@@ -4,7 +4,14 @@ import { z } from 'zod';
 export const bookingLinksSearch = {
   namespace: 'scheduling',
   schema: z.object({
-    tab: z.enum(['links', 'availability', 'bookings', 'insights', 'page']),
+    tab: z.enum([
+      'overview',
+      'links',
+      'availability',
+      'bookings',
+      'insights',
+      'page',
+    ]),
     owner: z.string(),
     createBookingLink: z.boolean().optional(),
   }),

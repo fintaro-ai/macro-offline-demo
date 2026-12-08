@@ -4,7 +4,13 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { Button, cn } from '@ui';
 import { createSignal, Show } from 'solid-js';
 import { BookingAddToCalendar } from '../components/booking-add-to-calendar';
+import { GuestPageState } from '../components/guest-page-state';
 import { RescheduleForm } from '../components/reschedule-form';
+import {
+  formatTimeRange,
+  minutesBetween,
+  zoneLabel,
+} from '../core/booking-display';
 import { bookingAbandoned } from '../core/booking-list';
 import type { Booking, BookingReceipt } from '../core/types';
 import { useBookingQuickWins } from '../primitives/booking-quick-wins';
@@ -19,6 +25,8 @@ export function BookingReceiptView(props: {
     timeZone: string
   ) => Promise<{ startsAt: string; endsAt: string }[]>;
   reschedule: (start: string) => Promise<void>;
+  /** Refetches the receipt after a failed load. */
+  onRetry?: () => void;
   /** Shown inside another Macro page, which already frames the receipt. */
   embedded?: boolean;
 }) {
@@ -68,14 +76,25 @@ export function BookingReceiptView(props: {
         <Show
           when={props.receipt}
           fallback={
-            <p>
-              {props.unavailable
-                ? say(
-                    'bookingUx.receiptUnavailable',
-                    'We could not load this booking. Keep this private link and try again before making another booking.'
-                  )
-                : say('bookingUx.receiptLoading', 'Loading booking…')}
-            </p>
+            <Show
+              when={quickWins()}
+              fallback={
+                <p>
+                  {props.unavailable
+                    ? say(
+                        'bookingUx.receiptUnavailable',
+                        'We could not load this booking. Keep this private link and try again before making another booking.'
+                      )
+                    : say('bookingUx.receiptLoading', 'Loading booking…')}
+                </p>
+              }
+            >
+              <GuestPageState
+                bare
+                kind={props.unavailable ? 'unavailable' : 'loading'}
+                onRetry={props.onRetry}
+              />
+            </Show>
           }
         >
           {(r) => (
@@ -121,22 +140,65 @@ export function BookingReceiptView(props: {
                     {say('bookingUx.receiptWhen', 'When')}
                   </dt>
                   <dd>
-                    {new Date(r().booking.startsAt).toLocaleString(
-                      formatLocale(),
-                      {
-                        dateStyle: 'full',
-                        timeStyle: 'short',
-                        timeZone: r().booking.timeZone,
-                        ...guestHourCycle(),
-                      }
-                    )}
+                    <Show
+                      when={quickWins()}
+                      fallback={new Date(r().booking.startsAt).toLocaleString(
+                        formatLocale(),
+                        {
+                          dateStyle: 'full',
+                          timeStyle: 'short',
+                          timeZone: r().booking.timeZone,
+                          ...guestHourCycle(),
+                        }
+                      )}
+                    >
+                      <span class="block font-medium">
+                        {new Intl.DateTimeFormat(formatLocale(), {
+                          dateStyle: 'full',
+                          timeZone: r().booking.timeZone,
+                        }).format(new Date(r().booking.startsAt))}
+                      </span>
+                      <span class="block tabular-nums">
+                        {formatTimeRange(
+                          r().booking.startsAt,
+                          r().booking.endsAt,
+                          {
+                            timeZone: r().booking.timeZone,
+                            locale: formatLocale(),
+                            hourCycle:
+                              guestHourCycle().hourCycle === 'h23'
+                                ? 'h23'
+                                : undefined,
+                          }
+                        )}
+                      </span>
+                    </Show>
                   </dd>
                   <dt class="text-ink-muted">
                     {say('bookingUx.receiptTimeZone', 'Time zone')}
                   </dt>
                   <dd class="break-words">
-                    {r().booking.timeZone.replaceAll('_', ' ')}
+                    {quickWins()
+                      ? zoneLabel(
+                          r().booking.timeZone,
+                          formatLocale(),
+                          new Date(r().booking.startsAt)
+                        )
+                      : r().booking.timeZone.replaceAll('_', ' ')}
                   </dd>
+                  <Show when={quickWins()}>
+                    <dt class="text-ink-muted">
+                      {t('bookingUx.receiptDuration')}
+                    </dt>
+                    <dd>
+                      {t('bookingUx.receiptDurationValue', {
+                        count: minutesBetween(
+                          r().booking.startsAt,
+                          r().booking.endsAt
+                        ),
+                      })}
+                    </dd>
+                  </Show>
                   <Show when={r().booking.location}>
                     <dt class="text-ink-muted">
                       {say('bookingUx.receiptWhere', 'Where')}

@@ -201,4 +201,66 @@ describe('BookingPickerNext', () => {
       })
     );
   });
+
+  it('names the zone with its offset and announces how many times are open', async () => {
+    render(() => (
+      <BookingPickerNext
+        profile={profile}
+        event={intro}
+        source={source()}
+        onReceipt={vi.fn()}
+      />
+    ));
+    await screen.findByRole('button', { name: /Book 9:00/ });
+    expect(screen.getAllByText(/UTC/).length).toBeGreaterThan(0);
+    expect(
+      screen.getByText('3 times available on Wednesday, October 7')
+    ).toBeTruthy();
+    expect(screen.getByText('Wednesday, October 7')).toBeTruthy();
+  });
+
+  it('shows the chosen day, time range and zone, and marks optional questions', async () => {
+    const user = userEvent.setup();
+    const withQuestions: PublicEvent = {
+      ...intro,
+      questions: [
+        { id: 'q1', label: 'Topic', required: true },
+        { id: 'q2', label: 'Notes', required: false },
+      ],
+    };
+    render(() => (
+      <BookingPickerNext
+        profile={profile}
+        event={withQuestions}
+        source={source()}
+        onReceipt={vi.fn()}
+      />
+    ));
+    await user.click(await screen.findByRole('button', { name: /Book 9:00/ }));
+    expect(screen.getByText(/Wednesday, October 7, 9:00.*9:30/)).toBeTruthy();
+    expect(screen.getByLabelText('Topic')).toBeTruthy();
+    expect(screen.getByLabelText('Notes (optional)')).toBeTruthy();
+    expect(screen.queryByLabelText('Topic (optional)')).toBeNull();
+  });
+
+  it('collapses a long description until asked', async () => {
+    const user = userEvent.setup();
+    const long: PublicEvent = { ...intro, description: 'Agenda. '.repeat(40) };
+    render(() => (
+      <BookingPickerNext
+        profile={profile}
+        event={long}
+        source={source()}
+        onReceipt={vi.fn()}
+      />
+    ));
+    const more = await screen.findByRole('button', { name: 'Show more' });
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    await user.click(more);
+    expect(
+      screen
+        .getByRole('button', { name: 'Show less' })
+        .getAttribute('aria-expanded')
+    ).toBe('true');
+  });
 });

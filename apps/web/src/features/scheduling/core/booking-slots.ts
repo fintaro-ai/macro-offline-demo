@@ -66,7 +66,8 @@ export function formatSlotTime(
 ): string {
   return new Intl.DateTimeFormat(options.locale, {
     timeZone: options.timeZone,
-    hour: 'numeric',
+    // 24-hour times pad the hour (09:00), as timetables in 24-hour locales do.
+    hour: options.twelveHour ? 'numeric' : '2-digit',
     minute: '2-digit',
     hourCycle: options.twelveHour ? 'h12' : 'h23',
   }).format(new Date(startsAt));
@@ -117,21 +118,33 @@ export function monthGrid(date: string, weekStart: 0 | 1): string[] {
   );
 }
 
-/** Narrow weekday names for the grid header, starting on `weekStart`. */
+/**
+ * Weekday names for the grid header, starting on `weekStart`: one letter
+ * where the seven are distinct (S M T W T F S repeats, so it is not), else the
+ * first two letters of the short name (Mo Di Mi Do Fr Sa So).
+ */
 export function weekdayHeaders(
   locale: string,
   weekStart: 0 | 1
 ): { short: string; long: string }[] {
   // 2023-01-01 was a Sunday.
-  return Array.from({ length: 7 }, (_, index) => {
-    const day = new Date(Date.UTC(2023, 0, 1 + ((index + weekStart) % 7)));
-    const format = (weekdayStyle: 'narrow' | 'long') =>
-      new Intl.DateTimeFormat(locale, {
-        weekday: weekdayStyle,
-        timeZone: 'UTC',
-      }).format(day);
-    return { short: format('narrow'), long: format('long') };
-  });
+  const days = Array.from(
+    { length: 7 },
+    (_, index) => new Date(Date.UTC(2023, 0, 1 + ((index + weekStart) % 7)))
+  );
+  const format = (day: Date, weekdayStyle: 'narrow' | 'short' | 'long') =>
+    new Intl.DateTimeFormat(locale, {
+      weekday: weekdayStyle,
+      timeZone: 'UTC',
+    }).format(day);
+  const narrow = days.map((day) => format(day, 'narrow'));
+  const distinct = new Set(narrow).size === narrow.length;
+  return days.map((day, index) => ({
+    short: distinct
+      ? (narrow[index] ?? '')
+      : format(day, 'short').replace(/\.$/, '').slice(0, 2),
+    long: format(day, 'long'),
+  }));
 }
 
 /** The day an arrow key moves to in a month grid. */

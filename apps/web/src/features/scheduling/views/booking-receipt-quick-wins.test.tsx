@@ -73,3 +73,32 @@ it('offers no calendar actions for a cancelled booking', () => {
   expect(screen.getByText('Booking cancelled')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Add to calendar' })).toBeNull();
 });
+
+it('shows when the booking ends, how long it lasts and the zone offset', () => {
+  renderReceipt({
+    ...confirmed,
+    booking: { ...confirmed.booking, timeZone: 'Europe/Vienna' },
+  });
+  expect(screen.getByText(/7:00.PM.7:30.PM/)).toBeTruthy();
+  expect(screen.getByText('30 minutes')).toBeTruthy();
+  expect(screen.getByText(/Europe\/Vienna \(GMT\+2\)/)).toBeTruthy();
+});
+
+it('retries a booking that could not load', async () => {
+  const user = userEvent.setup();
+  const onRetry = vi.fn();
+  render(() => (
+    <BookingReceiptView
+      unavailable
+      onRetry={onRetry}
+      cancel={async () => confirmed.booking}
+      loadSlots={async () => []}
+      reschedule={async () => {}}
+    />
+  ));
+  expect(screen.getByRole('alert').textContent).toContain(
+    'This page is not available'
+  );
+  await user.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(onRetry).toHaveBeenCalledTimes(1);
+});

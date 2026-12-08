@@ -100,6 +100,42 @@ describe('month grid', () => {
     expect(weekdayHeaders('en-US', 0)[0]?.long).toBe('Sunday');
   });
 
+  it('keeps German and English weekday headers apart', () => {
+    // One letter repeats (D, M, S), so two letters name each day.
+    expect(weekdayHeaders('de-DE', 1).map((day) => day.short)).toEqual([
+      'Mo',
+      'Di',
+      'Mi',
+      'Do',
+      'Fr',
+      'Sa',
+      'So',
+    ]);
+    expect(weekdayHeaders('en-US', 1).map((day) => day.short)).toEqual([
+      'Mo',
+      'Tu',
+      'We',
+      'Th',
+      'Fr',
+      'Sa',
+      'Su',
+    ]);
+  });
+
+  it('pads 24-hour slot times and leaves 12-hour times alone', () => {
+    const at = '2027-01-12T08:05:00Z';
+    expect(
+      formatSlotTime(at, {
+        timeZone: 'UTC',
+        locale: 'de-DE',
+        twelveHour: false,
+      })
+    ).toBe('08:05');
+    expect(
+      formatSlotTime(at, { timeZone: 'UTC', locale: 'en-US', twelveHour: true })
+    ).toMatch(/^8:05/);
+  });
+
   it('moves by day and week with the arrow keys', () => {
     expect(moveDay('2027-02-28', 'ArrowRight')).toBe('2027-03-01');
     expect(moveDay('2027-03-01', 'ArrowLeft')).toBe('2027-02-28');

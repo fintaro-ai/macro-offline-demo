@@ -28,6 +28,11 @@ import {
 import { match } from 'ts-pattern';
 import { shiftAvailabilityMonth } from '../core/availability-month';
 import {
+  formatDayHeading,
+  formatTimeRange,
+  zoneLabel,
+} from '../core/booking-display';
+import {
   type DayPart,
   firstOpenDay,
   formatSlotTime,
@@ -173,6 +178,7 @@ export function BookingPickerNext(props: {
   let searchGeneration = 0;
   let grid: HTMLDivElement | undefined;
   let times: HTMLDivElement | undefined;
+  let zoneField: HTMLDivElement | undefined;
   let disposed = false;
   onCleanup(() => {
     disposed = true;
@@ -186,6 +192,21 @@ export function BookingPickerNext(props: {
   const days = () => monthGrid(`${month()}-01`, weekStart());
   const headers = () => weekdayHeaders(formatLocale(), weekStart());
   const groups = () => groupSlotsByDayPart(flow.slots(), zone());
+  const zoneText = () => zoneLabel(zone(), formatLocale());
+  const [descriptionOpen, setDescriptionOpen] = createSignal(false);
+  const longDescription = () => (event().description ?? '').length > 140;
+  const rangeOf = (startsAt: string) => {
+    const endsAt =
+      flow.slots().find((slot) => slot.startsAt === startsAt)?.endsAt ??
+      new Date(
+        Date.parse(startsAt) + event().durationMinutes * 60_000
+      ).toISOString();
+    return formatTimeRange(startsAt, endsAt, {
+      timeZone: zone(),
+      locale: formatLocale(),
+      hourCycle: clock() === '12h' ? 'h12' : 'h23',
+    });
+  };
   const slotTime = (startsAt: string) =>
     formatSlotTime(startsAt, {
       timeZone: zone(),
@@ -272,6 +293,13 @@ export function BookingPickerNext(props: {
 
   const pickSlot = (startsAt: string) => flow.select(startsAt);
 
+  const changeZone = () => {
+    zoneField?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    zoneField
+      ?.querySelector<HTMLElement>('button, input, [role="combobox"]')
+      ?.focus();
+  };
+
   const showTimesOnNarrow = () => {
     if (!times || times.offsetTop === 0) return;
     times.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -322,14 +350,31 @@ export function BookingPickerNext(props: {
                 {t('bookingUx.duration', { count: event().durationMinutes })}
               </SummaryRow>
               <SummaryRow icon={place().icon}>{place().label}</SummaryRow>
-              <SummaryRow icon={Globe}>
-                {zone().replaceAll('_', ' ')}
-              </SummaryRow>
+              <SummaryRow icon={Globe}>{zoneText()}</SummaryRow>
             </div>
             <Show when={event().description}>
-              <p class="mt-5 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted">
+              <p
+                class={cn(
+                  'mt-5 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink-muted',
+                  !descriptionOpen() && 'line-clamp-3 @3xl:line-clamp-none'
+                )}
+              >
                 {event().description}
               </p>
+              <Show when={longDescription()}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  class="mt-1 -ml-2 @3xl:hidden"
+                  aria-expanded={descriptionOpen()}
+                  onClick={() => setDescriptionOpen(!descriptionOpen())}
+                >
+                  {descriptionOpen()
+                    ? t('bookingUx.descriptionLess')
+                    : t('bookingUx.descriptionMore')}
+                </Button>
+              </Show>
             </Show>
             <Show when={flow.selected()}>
               {(selected) => (
@@ -338,12 +383,18 @@ export function BookingPickerNext(props: {
                     {t('bookingUx.selectedTime')}
                   </p>
                   <p class="mt-2 font-medium">
-                    {formatDay(date(), 'full')}, {slotTime(selected())}
+                    {t('bookingUx.selectedRange', {
+                      day: formatDayHeading(date(), formatLocale()),
+                      range: rangeOf(selected()),
+                    })}
+                  </p>
+                  <p class="mt-1 break-words text-xs text-ink-muted">
+                    {zoneText()}
                   </p>
                 </div>
               )}
             </Show>
-            <div class="mt-6">
+            <div ref={zoneField} class="mt-6">
               <Field label={t('bookingUx.yourTimeZone')}>
                 <TimeZoneInput
                   value={zone()}
@@ -458,7 +509,13 @@ export function BookingPickerNext(props: {
                   </Field>
                   <For each={event().questions}>
                     {(q) => (
-                      <Field label={`${q.label}${q.required ? ' *' : ''}`}>
+                      <Field
+                        label={
+                          q.required
+                            ? q.label
+                            : `${q.label} ${t('bookingUx.optionalSuffix')}`
+                        }
+                      >
                         <TextArea
                           disabled={locked()}
                           required={q.required}
@@ -492,10 +549,19 @@ export function BookingPickerNext(props: {
               <h3 class="text-lg font-semibold">
                 {t('bookingUx.selectHeading')}
               </h3>
-              <p class="mt-1 text-sm text-ink-muted">
-                {t('bookingUx.timesInZone', {
-                  zone: zone().replaceAll('_', ' '),
-                })}
+              <p class="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
+                <span class="min-w-0 break-words">
+                  {t('bookingUx.timesInZone', { zone: zoneText() })}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={locked()}
+                  onClick={changeZone}
+                >
+                  {t('bookingUx.changeZone')}
+                </Button>
               </p>
               <div class="mt-6 grid gap-6 @lg/booking-content:grid-cols-[minmax(240px,1fr)_200px]">
                 <div class="min-w-0">
@@ -612,7 +678,7 @@ export function BookingPickerNext(props: {
                         when={date()}
                         fallback={t('bookingUx.availableTimes')}
                       >
-                        {formatDay(date(), 'medium')}
+                        {formatDayHeading(date(), formatLocale())}
                       </Show>
                     </h4>
                     <Tabs
@@ -673,7 +739,7 @@ export function BookingPickerNext(props: {
                               type="button"
                               variant="secondary"
                               size="sm"
-                              class="mt-3"
+                              class="mt-3 h-auto min-h-8 w-full whitespace-normal py-1.5"
                               onClick={() =>
                                 fireAndForget(jumpToNextOpenDay(), 'scheduling')
                               }
@@ -686,7 +752,13 @@ export function BookingPickerNext(props: {
                       </div>
                     </Match>
                     <Match when={true}>
-                      <div class="flex flex-col gap-4">
+                      <div class="flex flex-col gap-4 @lg/booking-content:-mx-1 @lg/booking-content:max-h-[26rem] @lg/booking-content:overflow-y-auto @lg/booking-content:px-1 @lg/booking-content:pb-1">
+                        <p role="status" class="sr-only">
+                          {t('bookingUx.slotsAvailable', {
+                            count: flow.slots().length,
+                            day: formatDayHeading(date(), formatLocale()),
+                          })}
+                        </p>
                         <For each={groups()}>
                           {(group) => (
                             <div>

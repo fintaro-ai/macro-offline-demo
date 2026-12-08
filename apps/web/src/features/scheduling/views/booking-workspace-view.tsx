@@ -10,6 +10,7 @@ import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { followContentInsetBottom } from '@core/mobile/viewport-insets';
 import { fireAndForget } from '@core/util/fireAndForget';
 import CalendarIcon from '@icon/system/regular/calendar-blank.svg';
+import OverviewIcon from '@icon/system/regular/calendar-check.svg';
 import ChartIcon from '@icon/system/regular/chart-bar.svg';
 import CheckIcon from '@icon/system/regular/check.svg';
 import ClockIcon from '@icon/system/regular/clock.svg';
@@ -40,12 +41,24 @@ import { BookingsDateRange } from '../components/bookings-date-range';
 import { OwnerBadge } from '../components/owner-badge';
 import { useScheduling } from '../context/scheduling-context';
 import { reportDate, shiftReportDate } from '../core/insights';
+import { useBookingQuickWins } from '../primitives/booking-quick-wins';
 import { createBookingPageLeave } from '../primitives/create-booking-page-leave';
 import { createSchedulingOwner } from '../primitives/create-scheduling-owner';
+import { BookingOverviewView } from './booking-overview-view';
 import { OwnerSettingsSection } from './owner-settings-section';
 import { SchedulingMobileHeader } from './scheduling-mobile-header';
 
 const TABS = [
+  {
+    value: 'overview' as const,
+    get label() {
+      return t('bookingUx.overviewTab');
+    },
+    icon: OverviewIcon,
+    get description() {
+      return t('bookingUx.overviewHint');
+    },
+  },
   {
     value: 'links' as const,
     get label() {
@@ -107,6 +120,12 @@ export function BookingWorkspaceView(props: {
   registerSearchFocus?: (focus: (() => boolean) | undefined) => void;
 }) {
   const capabilities = useScheduling();
+  const quickWins = useBookingQuickWins();
+  // The overview belongs to the booking refinements; without them the
+  // workspace keeps the tabs it always had.
+  const tabs = createMemo(() =>
+    quickWins() ? TABS : TABS.filter((item) => item.value !== 'overview')
+  );
   const search = props.search;
   const setSearch = props.onSearchChange;
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -139,14 +158,19 @@ export function BookingWorkspaceView(props: {
             from: new Date(`${from()}T00:00:00`).toISOString(),
             to: new Date(`${shiftReportDate(to(), 1)}T00:00:00`).toISOString(),
           }),
-          () => search.tab === 'bookings' && selectedOwnerId() === id
+          () =>
+            (search.tab === 'bookings' || search.tab === 'overview') &&
+            selectedOwnerId() === id
         )
     )
   );
   const owner = () =>
     owners().find((item) => item.scope().id === selectedOwnerId()) ??
     owners()[0];
-  const tab = () => TABS.find((item) => item.value === search.tab) ?? TABS[0];
+  const tab = () =>
+    tabs().find((item) => item.value === search.tab) ??
+    tabs().find((item) => item.value === 'links') ??
+    TABS[1];
   const editingSchedule = () =>
     search.tab === 'availability' && !!owner()?.schedule();
   const hasListHeader = () =>
@@ -220,7 +244,7 @@ export function BookingWorkspaceView(props: {
   );
   const selectTab = (value: string) => {
     if (isSaving()) return;
-    const next = TABS.find((item) => item.value === value);
+    const next = tabs().find((item) => item.value === value);
     if (!next || next.value === search.tab) return;
     fireAndForget(requestSelection({ tab: next.value }), 'scheduling');
   };
@@ -368,7 +392,7 @@ export function BookingWorkspaceView(props: {
               headerless
             >
               <ViewSidebar.Nav aria-label={t('scheduling.tabsNav')}>
-                <For each={TABS}>
+                <For each={tabs()}>
                   {(item) => (
                     <ViewSidebar.Item
                       active={search.tab === item.value}
@@ -393,7 +417,7 @@ export function BookingWorkspaceView(props: {
       >
         <Show when={isTouchDevice()}>
           <SchedulingMobileHeader
-            tabs={TABS}
+            tabs={tabs()}
             tab={search.tab}
             scopes={scopes()}
             ownerId={selectedOwnerId()}
@@ -708,6 +732,19 @@ export function BookingWorkspaceView(props: {
                       team: current.scope().name,
                     })}
                   </p>
+                </Show>
+                <Show
+                  when={
+                    quickWins() &&
+                    search.tab === 'overview' &&
+                    owner() === current
+                  }
+                >
+                  <BookingOverviewView
+                    owner={current}
+                    onShowBookings={() => selectTab('bookings')}
+                    onShowLinks={() => selectTab('links')}
+                  />
                 </Show>
                 <Show when={search.tab === 'links' && owner() === current}>
                   <OwnerSettingsSection
