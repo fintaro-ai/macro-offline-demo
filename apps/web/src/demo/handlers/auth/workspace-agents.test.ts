@@ -3,6 +3,7 @@ import { handleDemoRequest } from '../../runtime/router';
 import { loadDemoSeeds, seedWorld } from '../../seed';
 import { setDemoStore } from '../../store/current';
 import { macroUserId } from '../../store/ids';
+import { memoryPersistence } from '../../store/persistence';
 import { DemoStore } from '../../store/store';
 import { loadDemoDomains } from '..';
 import { postMessage } from '../channels-calls-notifications/messages';
@@ -27,6 +28,8 @@ async function loadedStore() {
     locale: 'de',
     version: world.version,
     seed: () => world,
+    // A fresh world per test: the shared test localStorage would carry saves over
+    persistence: memoryPersistence(),
     hooks: [],
   });
   setDemoStore(store);
