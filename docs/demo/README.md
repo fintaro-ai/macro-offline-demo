@@ -190,6 +190,10 @@ python3 -m http.server 3006 -d /tmp/demo-serve   # http://localhost:3006/app/
 | `?demo-brand=kira` | Marke aus dem Branding Studio (`kira`, `fintaro-workspace`, `fintaro-website`, …; `macro` = Original Macro) |
 | `?demo-preset=sales` | Voreinstellung, was die Demo zeigt (`original`, `sales`, `communication`, `minimal`); `?demo-hide=` / `?demo-show=` schalten einzelne Teile |
 | `?demo-tools` | Demo-Werkzeuge einschalten (`?demo-tools=off` wieder aus) |
+| `?demo-gallery` | Galerie aller Varianten, Marken, Farbmodi, Logo- und Onboarding-Varianten mit Bildschirmfotos (Desktop und Handy), Filtern, **Öffnen** (genau diese Kombination in neuem Tab) und **Link kopieren**; Deutsch und Englisch, ohne `?demo-tools` |
+| `?demo-ui=warmthunder` / `warmthunder-tabs` / `macro` | Oberfläche aus dem UI-Kit: Warmthunder mit schwebenden Fenstern, Warmthunder mit Tabs oder wieder das normale Macro; für diesen Besucher gemerkt, ohne `?demo-tools` |
+| `?demo-logo=workspace` / `classic` | Wo eine Marke ihr Logo in der Seitenleiste zeigt: Kopfzeile über der Navigation (Standard) oder neben dem Einklappen-Knopf; gemerkt, ohne `?demo-tools` |
+| `?demo-focus=classic` / `reveal` / `focus` / `stage` / `quiet` | Wie sich die Demo präsentiert (auch `klassisch`, `aufbauen`, `fokus`, `bühne`, `ruhig`); gemerkt, ohne `?demo-tools` |
 | `?demo-tour` / `?demo-tour=<kapitel>` | Live-Agent spielt die ganze Tour oder ein Kapitel (`demo-anpassen`, `tastatur`, `crm`, …); schaltet die Demo-Werkzeuge ein und startet beim Laden ohne Klick (kein Startdialog) |
 | `?demo-tour-speed=slow` / `normal` / `fast` | Tempo des Live-Agenten (0,5×, 1×, 1,5×), für diesen Besucher gemerkt wie die Wahl in seiner Steuerung |
 | `#/mail`, `#/calendar`, … | Seite, auf der die Demo öffnet |

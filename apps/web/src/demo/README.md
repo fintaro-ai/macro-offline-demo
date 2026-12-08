@@ -746,7 +746,8 @@ opens with them, or without them for the one kit a `?demo-ui` link named
 (`variants/access.ts`: `DEMO_MODE`, the `demo-variants` part, and `DEMO_TOOLS`
 or that request). Otherwise the route sends the page home, which the gate
 check (`agent/e2e/gate.ts`) asserts for the plain page on every variant's
-route (no `[data-kit]` root). The route is registered in
+route (no `[data-kit]` root) and on the gallery's (no `[data-demo-gallery]`).
+The route is registered in
 `routes/app-router-view.tsx` behind `DEMO_MODE` and loads lazily.
 
 - `registry.ts` lists the variants (plain data), `shells.ts` names each
@@ -915,7 +916,8 @@ tools (`galleryAllowed`).
   generatedAt, shots: [{ card, device, locale, file, width, height }] }`); a
   shot in the viewer's language wins, another language stands in, and a card
   without one (or a page opened from disk, which cannot fetch it) shows a
-  neutral placeholder.
+  neutral placeholder. Non-demo builds drop `public/demo-gallery/`
+  (`stripDemoPublic()`, see App patches).
 - `scripts/gallery-shots.ts` takes the shots (see Smoke check and e2e suite).
 - Tests: `bunx vitest run --project demo src/demo/gallery
   src/demo/scripts/gallery-shots.test.ts`.
@@ -1384,7 +1386,8 @@ DevTools protocol, a two-key sequence retried at once from Tasks to home,
 skips, summary, progress kept; a phone
 must refuse it, `e2e/keyboard.ts`); `--gate` opens a
 page without `?demo-tools` and fails when it finds the hook, the layer, the
-practice bar or an entry point, or when a scripted key press opens anything
+practice bar or an entry point, when a scripted key press opens anything,
+or when a variant's route or the gallery's `#/demo-gallery` draws anything
 (`e2e/gate.ts`). A new chapter adds its file, one line in `scripts/index.ts`, its
 `demo.agent…` texts in English and German and its check; a new command group adds
 its file, one line in `commands/index.ts`, its keywords as
@@ -1894,7 +1897,9 @@ on a static build).
 screenshots against a served static build: each card's own link plus
 `demo-fast`, in a fresh context with the card's colour scheme (desktop
 1440x900, phone 390x844 with touch, device scale factor 1), after the demo
-and, for a kit, its live frame's ready (`iframe[data-kit-live-frame][data-ready]`);
+and, for a kit, its live frame's ready (`iframe[data-kit-live-frame][data-ready]`),
+with no request in flight (`trackTraffic` from `smoke.ts`), its fonts loaded
+and every image in view complete;
 scaled in the browser to 720 px (desktop) or 390 px (phone) wide and written
 as `<card>.<device>.<locale>.webp` with a merged `manifest.json`.
 `bun src/demo/studio/e2e/studio-e2e.ts <url>` drives every Branding Studio
@@ -1954,6 +1959,7 @@ steps under `pageCrashes`.
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The simulated calendar sign-in `#/demo-sign-in` (`booking/connections/sign-in-route.ts`) and the booking page simulator `#/booking-simulator` with its split view (`booking/simulator/route.ts`). |
 | `src/routes/app-router-view.tsx` | The demo gallery's route `#/demo-gallery` (`gallery/route.ts`), outside the app shell. |
+| `vite.base.ts` | Non-demo builds only: `stripDemoPublic()` (`vite-plugin.ts`) removes `public/demo-gallery/` (the gallery's screenshots and manifest) from the output after Vite copies `public/`, so the web app and native bundles never ship it (`scripts/demo-public.test.ts`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The UI kit's native windows `#/wt-native/board`, `…/notes`, `…/agenda` and their split views (`variants/warmthunder/native-route.ts`), opened as windows of the floating frame. |
 | `src/features/scheduling/components/booking-picker.tsx`, `booking-picker-next.tsx`, `reschedule-form.tsx`, `booking-add-to-calendar.tsx`, `views/booking-receipt-view.tsx` | Guests start in Vienna time instead of the browser's zone, except in a simulator frame with `?demo-tz`; both pickers' month grids start on Monday and guest times use the 24-hour clock in either language (`booking/guest-defaults.ts`: `guestWeekStart`, `guestTwelveHour`, `guestHourCycle`). Outside the demo each returns Macro's own default. |
 | `src/demo/install.ts` | Simulator frames apply their own color scheme and time zone (`booking/frame-env.ts`). The brand boots as Original Macro unless a kit was picked in the Branding Studio (`studio/engine/boot.ts`). WebMCP registers only with `?demo-tools`. |
