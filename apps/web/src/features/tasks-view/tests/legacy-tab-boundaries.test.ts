@@ -58,6 +58,7 @@ it.each([
       sort: [{ id: 'updated_at' }],
       facets: {},
       collapsedGroupIds: [],
+      collapsedTaskIds: [],
       collapsedSidebarSectionIds: [],
     };
     const storages = persistence.storages;
