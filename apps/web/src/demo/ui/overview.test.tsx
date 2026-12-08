@@ -18,6 +18,7 @@ const state = vi.hoisted(() => ({
   runTour: vi.fn(async () => ({ ok: true })),
   openAgentPanel: vi.fn(),
   playLiveSequence: vi.fn(),
+  reopen: false,
 }));
 
 vi.mock('@core/mobile/isTouchDevice', () => ({
@@ -59,14 +60,13 @@ vi.mock('../agent/ui/context', () => ({
     openPanel: state.openAgentPanel,
   }),
 }));
-vi.mock('../settings/access', () => ({
-  demoShows: () => true,
-  demoNavShown: () => true,
-}));
+vi.mock('../settings/access', () => ({ demoShows: () => true }));
 vi.mock('../settings/section', () => ({
   DemoSettingsSection: () => <div data-testid="demo-settings" />,
 }));
-vi.mock('../settings/state', () => ({ takeDemoSettingsReopen: () => false }));
+vi.mock('../settings/state', () => ({
+  takeDemoSettingsReopen: () => state.reopen,
+}));
 vi.mock('../store/current', () => ({
   getDemoStore: () => ({ ready: Promise.resolve() }),
 }));
@@ -143,6 +143,7 @@ beforeEach(() => {
   vi.stubGlobal('scrollTo', vi.fn());
   state.touch = false;
   state.mobile = false;
+  state.reopen = false;
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => Response.json({ version: 1, shots: [] }))
@@ -198,6 +199,19 @@ describe('the Demo button', () => {
     expect(screen.getByTestId('demo-settings')).toBeTruthy();
     expect(screen.getByText('Reset demo data')).toBeTruthy();
     expect(document.querySelector('[data-demo-overview]')).toBeNull();
+  });
+
+  it('reopens on the Options tab after a settings reload, then on the overview', async () => {
+    state.reopen = true;
+    const shell = mount();
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-demo-options]')).not.toBeNull()
+    );
+    expect(screen.getByTestId('demo-settings')).toBeTruthy();
+    shell.closePanel();
+    shell.openPanel();
+    expect(document.querySelector('[data-demo-overview]')).not.toBeNull();
+    expect(document.querySelector('[data-demo-options]')).toBeNull();
   });
 
   it('narrows the cards by search and by section', () => {

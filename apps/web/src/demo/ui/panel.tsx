@@ -31,9 +31,11 @@ import { useNavigate } from '@solidjs/router';
 import { Button, cn, Dialog, NavRow, Select, Tabs, Tooltip } from '@ui';
 import {
   type Component,
+  createEffect,
   createSignal,
   For,
   type JSX,
+  on,
   onCleanup,
   onMount,
   Show,
@@ -425,6 +427,17 @@ function ControlsSurface(props: {
 }) {
   const shell = useDemoShell();
   const [tab, setTab] = createSignal<PanelTab>(props.initialTab);
+  // Each opening starts on the tab the shell asks for, also when the dialog
+  // kept this content mounted while closed.
+  createEffect(
+    on(
+      shell.panelOpen,
+      (open) => {
+        if (open) setTab(props.initialTab);
+      },
+      { defer: true }
+    )
+  );
   const close = () => shell.closePanel();
   const tabs = () => [
     { value: 'overview' as const, label: t('demoOverview.tabOverview') },
@@ -687,6 +700,17 @@ export function DemoPanel(props: {
   // The Demo button opens the overview; a reopen after a settings reload
   // opens the Options tab the switch was changed in.
   const [initialTab, setInitialTab] = createSignal<PanelTab>('overview');
+  // Later openings start on the overview again: reset once the panel closes,
+  // whenever its content mounted.
+  createEffect(
+    on(
+      shell.panelOpen,
+      (open, wasOpen) => {
+        if (wasOpen && !open) setInitialTab('overview');
+      },
+      { defer: true }
+    )
+  );
   // A switch that needed a reload reopens the controls it was changed in,
   // once the demo's data is there: the controls read it.
   onMount(() => {
@@ -696,8 +720,6 @@ export function DemoPanel(props: {
         await getDemoStore().ready;
         setInitialTab('options');
         shell.openPanel();
-        // Later openings start on the overview again.
-        queueMicrotask(() => setInitialTab('overview'));
       })(),
       'demo-settings-reopen'
     );
