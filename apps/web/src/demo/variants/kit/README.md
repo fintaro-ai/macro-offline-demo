@@ -120,7 +120,7 @@ change. Window chrome styles are scoped under `[data-kit-float]`.
 | `persist.ts`, `history.ts` | A validated, migrating `localStorage` store that never throws (`createKitStore`); undo and redo stacks |
 | `brand.ts`, `brand-tokens.ts`, `assistant.tsx`, `process.ts` | What an applied Branding Studio kit lends (`--kit-*` tokens), the brand's house AI as an AI persona (Kira never in another brand's colours), the business process and its play-through |
 | `data/` | `createKitBackend()`: tasks, notes, agenda over Macro's endpoints |
-| `contract.ts` | The README headings and budgets the checks below use |
+| `contract.ts` | The README headings and budgets the checks below use (`kitBudgets`, `KIT_BUDGET_OVERRIDES`) |
 
 ## Rules
 
@@ -142,23 +142,43 @@ change. Window chrome styles are scoped under `[data-kit-float]`.
 
 - **`../kits.test.ts`** (vitest, `--project demo`), for every registered
   variant and kit folder: a shell, kit and layout; the variant's name and
-  hint in English and German; every `demoVariants.*` key the folder names in
-  both; the README's `##` headings `KIT_README_HEADINGS` in order (Open it,
-  Genre and ideas, Layout and motion, Launcher, Content, Brand and
-  assistant, Phone and tablet, Keys, State, Measured, Map) and no
-  `TODO(kit)`; every CSS selector under the kit's root (Warmthunder keeps
-  `[data-wt-root]` and `[data-wt-native-window]`); no `@import`, remote
-  `url()`, `http(s)://` host other than `demo.invalid`, raster file, or
-  import from another kit's folder. This folder: no kit imports, styles
+  hint in English and German; every message key the folder names in full
+  (any `<namespace>.<key>` literal whose namespace is one of the locale's:
+  `demoVariants.*`, `demo.*`, `nav.*`, …) in both; the README's `##`
+  headings `KIT_README_HEADINGS` in order (Open it, Genre and ideas, Layout
+  and motion, Launcher, Content, Brand and assistant, Phone and tablet,
+  Keys, State, Measured, Map) and no `TODO(kit)`; every CSS selector under
+  the kit's root (Warmthunder keeps `[data-wt-root]` and
+  `[data-wt-native-window]`): the root's attribute matched whole, in the
+  subject's compound or an ancestor's, not inside `:not()` or `:has()` and
+  not followed by a sibling combinator; no `@import`, remote `url()`,
+  `http(s)://` host other than `demo.invalid` and `www.w3.org` (the SVG
+  namespace), raster file, or import from another kit's folder. This
+  folder: every text it names in both languages, no kit imports, styles
   under `[data-kit-float]`.
 - **`demo/scripts/kit-check.ts`** (bun, Playwright, on `smoke.ts`): opens
   `?demo-ui=<id>` in a fresh context and measures painted and ready from
   the frame's address, every visible `[data-kit-launch]` entry (`data-kind`
   `native` for a kit view) from the press to the frame reporting it in
-  front, and the heap after a forced GC at boot, with four modules and at
-  the end; it checks one live frame, no Macro sidebar in it, nothing leaving
-  the page and no page errors, and `--plain` checks the plain URL shows no
-  kit. A window desktop keeps four windows and closes later ones again.
+  front, and a kit view's paint: from the press to its root drawn with
+  content plus two animation frames. **A kit view's root carries
+  `data-kit-view="<id>"`** wherever the kit draws it (the stage's view host
+  in a tab layout, the window's root in the frame); a hidden host
+  (`hidden`) or a parked window does not count. On a window desktop it
+  opens mail, tasks, calendar and board first (heap `four`), runs a
+  window-op pass on a window behind the front one (focus, minimize,
+  restore, maximize, restore, snap left, overview on and off, show desktop
+  on and off, each timed from the op to the frame's report showing it)
+  with every `[data-split-pane]` wrapper, its first child and its content
+  root tagged before and checked after (`remounts`), then opens windows up
+  to eight (heap `eight`) and closes later ones again. In a tab or pane
+  layout the heap point `four` is after four modules. It checks one live
+  frame, none of Macro's navigation in it (`[data-ui="single-sidebar"]`,
+  `[data-ui="sidebar-rail"]`, `[data-float-region="dock"] [data-mobile-dock-island]`;
+  `macroNavInFrame` names the one found), nothing leaving the page and no
+  page errors, and `--plain` checks the plain URL shows no kit. `--strict`
+  also fails on a remounted window and, on the desktop, on a window op
+  that showed no effect.
 
   ```sh
   cd apps/web
@@ -168,10 +188,14 @@ change. Window chrome styles are scoped under `[data-kit-float]`.
   ```
 
   `--budgets` (on a static build: `bunx vite build -c vite.config.ts --mode
-  demo --base ./`, served by any static server) compares with `KIT_BUDGETS`:
-  painted ≤ 3.5 s and ready ≤ 5 s from the frame's address, another module
-  in front ≤ 0.8 s, a kit view ≤ 150 ms, heap ≤ 220 MB with one window and
-  ≤ 280 MB with four. A kit's README records its numbers under Measured.
+  demo --base ./`, served by any static server) compares with
+  `kitBudgets(kit)` in `contract.ts`: the floor `KIT_BUDGETS` (painted ≤
+  3.5 s and ready ≤ 5 s from the frame's address, another module in front
+  ≤ 0.8 s, a kit view painted ≤ 150 ms, an op on one window ≤ 100 ms, heap
+  ≤ 220 MB with one window, ≤ 280 MB with four, ≤ 400 MB with eight) with
+  the kit's entry in `KIT_BUDGET_OVERRIDES` on top. Overview and show
+  desktop times are recorded, not budgeted. A kit's README records its
+  numbers and overrides under Measured.
 
 ## Map
 
@@ -185,5 +209,5 @@ change. Window chrome styles are scoped under `[data-kit-float]`.
 | `persist.ts`, `history.ts` | Kit state and undo |
 | `brand.ts`, `brand-tokens.ts`, `assistant.tsx`, `process.ts` | Brand, persona, business process |
 | `data/` | Macro as the backend |
-| `contract.ts` | README headings and budgets |
+| `contract.ts` | README headings, budgets and per-kit overrides |
 | `*.test.ts(x)` | One test file per module |

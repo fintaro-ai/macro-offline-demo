@@ -470,30 +470,56 @@ The arrangement a link sets is saved into the layout it opens. Examples:
 ## Measured
 
 `demo/scripts/kit-check.ts --budgets --strict` on a static demo build
-(`bunx vite build -c vite.config.ts --mode demo --base ./` of 7ccd1e1b6e,
+(`bunx vite build -c vite.config.ts --mode demo --base ./` of ce2dc08117,
 served locally), cold context, 2026-12-08. Times run from the frame's
-address being set (painted, ready) or from the launcher press to the frame
-reporting the module in front; heap after a forced GC.
+address being set (painted, ready), from the launcher press to the frame
+reporting the module in front (opening), from the press to a kit view's
+`[data-kit-view]` root drawn plus two animation frames (kit view painted),
+or from a window op sent to the frame's report showing it; heap after a
+forced GC.
 
-| Run | Painted | Ready | Opening a module | Kit view | Heap boot / 4 / end |
+Warmthunder holds itself to its plan's targets, tighter than the floor
+(`KIT_BUDGET_OVERRIDES.warmthunder` in `../kit/contract.ts`): painted ≤
+3.1 s, ready ≤ 4.5 s, an op on one window ≤ 50 ms, heap ≤ 190 MB with one
+window, ≤ 260 MB with mail, tasks, calendar and board, ≤ 330 MB with eight;
+opening ≤ 0.8 s and a kit view painted ≤ 150 ms as the floor.
+
+| Run | Painted | Ready | Opening a module | Kit view painted | Heap boot / 4 / 8 / end |
 | --- | --- | --- | --- | --- | --- |
-| `warmthunder`, desktop 1440x900, DE, light (two runs) | 2.03–2.16 s | 2.90–3.07 s | 32–563 ms (Calendar the slowest) | 45–69 ms | 128 / 155–156 / 179 MB |
-| `warmthunder`, desktop, EN, dark, Kira | 2.41 s | 3.35 s | 40–625 ms | 45–64 ms | 127 / 154 / 178 MB |
-| `warmthunder`, tablet 1100x820, DE | 1.99 s | 2.93 s | 49–510 ms | 41–50 ms | 128 / 157 / 178 MB |
-| `warmthunder`, phone 390x844, DE | 2.02 s | 2.83 s | 83–159 ms (4 tabs) | | 122 / 154 / 154 MB |
-| `warmthunder-tabs`, desktop, DE | 2.19 s | 3.10 s | 57–584 ms | 3 ms | 121 / 153 / 181 MB |
-| `warmthunder-tabs`, phone, EN, dark | 2.26 s | 3.17 s | 79–172 ms (4 tabs) | | 122 / 153 / 153 MB |
+| `warmthunder`, desktop 1440x900, DE, light (two runs) | 2.08–2.18 s | 2.95–3.02 s | 73–602 ms (Calendar the slowest) | 143–219 ms | 128 / 170 / 201–202 / 211 MB |
+| `warmthunder`, desktop, EN, dark, Kira | 2.13 s | 3.08 s | 81–705 ms | 122–206 ms | 127 / 168 / 200 / 210 MB |
+| `warmthunder`, tablet 1100x820, DE | 1.99 s | 2.89 s | 73–540 ms | 119–142 ms | 128 / 167 / 199 / 208 MB |
+| `warmthunder`, phone 390x844, DE | 1.90 s | 2.74 s | 82–149 ms (4 tabs) | | 122 / 154 / – / 154 MB |
+| `warmthunder-tabs`, desktop, DE | 2.19 s | 3.07 s | 44–467 ms | 31–52 ms | 121 / 150 / – / 179 MB |
+| `warmthunder-tabs`, phone, EN, dark | 2.08 s | 2.92 s | 76–151 ms (4 tabs) | | 122 / 153 / – / 153 MB |
 
-Every run: one live frame, no Macro sidebar in it, no request left the page,
-no page or console errors, every entry came to the front, all within
-`KIT_BUDGETS`; the plain URL showed no kit (`--plain`). On the desktop the
-first four windows stay open (heap "4"), later ones are closed again ("end"
-holds four windows after visiting all 17 modules and 3 kit views).
+Window ops on the desktop (a window behind the front one, then the whole
+desk), from the op to the frame's report: focus, minimize, restore,
+maximize, restore and snap left 15–48 ms; overview on and off and show
+desktop on and off 92–337 ms (recorded, not budgeted). On the tablet the
+same ops took 34–58 ms; every window is maximized there, so restoring to a
+free box shows no change. **Remounts: 0** in every window run (every
+`[data-split-pane]` wrapper, its title bar and its content root were the
+same nodes after the ops).
 
-Not measured by kit-check: drag and resize frame rates, motion durations
-and remounts on restack (unit-tested in `../kit/float/`), and a window's
-content paint (the open time ends at the frame's report, not at Macro's
-first paint).
+Every run: one live frame, none of Macro's navigation in it (sidebar, rail,
+phone dock), no request left the page, no page or console errors, every
+entry came to the front; the plain URL showed no kit (`--plain`). On the
+desktop the windows mail, tasks, calendar and board open first ("4"), then
+windows up to eight ("8"); later ones are closed again ("end" holds eight
+windows after visiting all 17 modules and 3 kit views).
+
+Over budget: **a kit view as a window paints in 119–219 ms against 150 ms**
+(the frame reports the window after 53–111 ms, the view's content follows;
+notes and agenda, opened as the ninth window, are the slowest), and the
+tablet's minimize took 58 ms once against 50 ms. In the tab layout a kit
+view paints in 31–52 ms. `--budgets` therefore fails on the window desktop
+until the kit view windows open faster.
+
+Not measured by kit-check: drag and resize frame rates and motion
+durations (unit-tested in `../kit/float/`), and a Macro window's content
+paint (its open time ends at the frame's report, not at Macro's first
+paint).
 
 ## Map
 
