@@ -1660,7 +1660,20 @@ the house AI's calls below).
   the transcript and the answer is read aloud (`agent/persona/call-reply.ts`).
   No microphone is used. With the live agent mounted, `agent-call.ts` answers
   the calls and a request it can show is handed over to it in the call.
+- **Entry points.** The call agent is reached like a person from each place
+  that reaches one: the DM's Call button and the composer's call action (the
+  original ones, which the house AI's DM shows with or without the tools), the
+  user card (hover card and sheet: "Call" / "Anrufen", demo only, with no Copy
+  email) and Cmd+K ("<name> anrufen", listed while a call agent is callable).
+  The card and Cmd+K open its DM and start the call as the DM's button does
+  (`agent/call/call-person.ts`: `joinChannelCall` with `join_call=start`).
+  `join_call=true` only joins a call already ringing, so it starts none. The
+  callable account is set on each world load by the call agent's hook
+  (`setDemoCallableUsers`, `settings/access.ts`). Mentions, people search and
+  Members reach it through its team membership. Email is out of scope: its
+  address ends in `.invalid`.
 - Tests: `agent/call/speech-queue.test.ts`, `agent/call/agent-call.test.ts`,
+  `agent/call/call-person.test.ts`,
   `agent/call/house-ai-call.test.ts`,
   `handlers/channels-calls-notifications/call-agents.test.ts` (with the house
   AI as a member, its answers and the hand-over),
@@ -2142,7 +2155,8 @@ steps under `pageCrashes`.
 | `src/components/app/sidebar-next/nav-items.ts`, `src/components/app/app-sidebar/sidebar.tsx`, `src/components/app/sidebar-next/list-nav.tsx`, `src/components/app/sidebar-next/view-switcher.tsx`, `src/components/app/mobile/mobile-dock-views.ts`, `src/components/app/mobile/use-mobile-nav.ts`, `src/components/app/mobile/MobileDockRow.tsx` | Drive's types as nav entries (`drive-types.ts`), behind the opt-in part `drive-types` (off by default, so the plain demo is unchanged): Databases, Forms, Canvases and Spreadsheets after Drive in the catalog, rail, single sidebar, More, view switcher and phone dock (`DEMO_NAV_ORDER`; a saved rail order gets them after Drive too). Each opens the original Drive at its root with the Type filter and All files (`demoDriveSearch`, no resume), the phone too (not Recent, which lists no databases or forms); only the entry Drive is filtered to is active (`demoDriveNavActive`), and Drive itself opens unfiltered while the entries show. Drive and Databases still hide them. |
 | `src/features/external-view/view-label.ts` (used by `sidebar-next/nav-items.ts`, `app-sidebar/sidebar.tsx`, `mobile/mobile-dock-views.ts`, `external-view.tsx`, `external-view-skeleton.tsx`), `src/features/hotkey-profiles/core/profiles.ts` | The External view (linked messengers such as WhatsApp) is named Messengers / Messenger in every demo, plain URL included, because the user asked: sidebar, rail, dock, split header, view title, skeleton and the Linear profile's "Go to" hint (`DEMO_MODE`; outside the demo it stays External). The view title and skeleton were hard-coded English and now go through `t()`; the rail's Activity label too (`nav.activity`, English unchanged). |
 | `src/components/app/split-layout/split-router/app-middleware.ts` | `redirectDemoHiddenRoutes`: a hidden part's route shows the start page (`demoRouteShown`). |
-| `src/features/command/Launcher.tsx` | Create entries, their commands and hotkeys of hidden parts are disabled (`withDemoParts`, `demoCreatableShown`). |
+| `src/features/command/Launcher.tsx` | Create entries, their commands and hotkeys of hidden parts are disabled (`withDemoParts`, `demoCreatableShown`). Demo only: the "<name> anrufen" command (`callPersonCommand`) follows the Call entry. |
+| `src/lib/core/component/userCardActions.tsx` | Demo only: a Call action for the page's call agent (`demoCallableUser`, `useCallPerson` in `agent/call/call-person.ts`) after DM, and no Copy email for it. |
 | `src/lib/core/constant/settingsTabsConfig.tsx` | Settings tabs of hidden parts are unavailable (`demoSettingsTabShown`); this also hides the rail's Downloads button. |
 | `src/features/sidebar-promotion/primitives/promotion-visibility.ts` | Promotion cards of hidden parts do not show (`demoPromotionShown`). |
 | `src/features/video-tutorials/views/BlockTutorial.tsx`, `src/components/app/sidebar-next/help-menu.tsx` | The part "Macro videos" (id `tutorial-videos`, shown by default, hidden by the `sales`, `communication` and `minimal` presets) gates every bundled Macro video in `availableTutorial`: list rows, empty-state pills, sidebar items, the video dialog and its "More videos from Macro" shelf; it switches without a reload (`src/demo/settings/macro-videos.test.tsx`). The help menu has no video entry and onboarding none; the view tours' YouTube video never shows in a demo build (`ViewTour.tsx`, offline). The help menu's tour and live agent items follow their parts. |
