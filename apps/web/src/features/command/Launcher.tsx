@@ -976,7 +976,10 @@ export function useCreateCommands(): CreatableBlock[] {
         close,
       }),
       // Demo only: "<name> anrufen" for the page's call agent while one is callable.
-      ...(callPerson ? [callPersonCommand(callPerson, close)] : []),
+      // Test DEMO_MODE in the entry too, so a plain build drops the command.
+      ...(DEMO_MODE && callPerson
+        ? [callPersonCommand(callPerson, close)]
+        : []),
     ]),
   ];
 }
