@@ -1,111 +1,379 @@
 /*
- * Fensterbank's look. Page styles hang under [data-kit='fensterbank'] (KitRoot sets
- * it); the root's own rules also name its class, because a floating frame's
- * <html> carries data-kit too. Window chrome in the frame hangs under
- * [data-kit-float][data-kit='fensterbank']. Classes start with `fb-`. No
- * @import, no remote url(), no filter or backdrop-filter on the frame or
- * its windows, and no transitions on a window's box.
+ * Fensterbank's look: a neutral blue-grey desk with one accent (an amber, or
+ * the applied brand's), light and dark. Page styles hang under
+ * [data-kit='fensterbank'] (KitRoot sets it); the root's own rules also name
+ * its class, because a floating frame's <html> carries data-kit too. Window
+ * chrome in the frame hangs under [data-kit-float][data-kit='fensterbank'].
+ * Classes start with `fb-`. No @import, no remote url(), no filter or
+ * backdrop-filter on the frame or its windows, and no transitions on a
+ * window's box.
  */
 
 [data-kit='fensterbank'].fb-root {
-  --paper: #f4f5f7;
+  --wall: #ccd6e1;
+  --beam: color-mix(in oklab, var(--accent) 24%, transparent);
+  --sill: #b2bfcd;
+  --bar: #eef1f5;
   --surface: #ffffff;
-  --ink: #1d242b;
-  --muted: #5b6672;
-  --line: rgba(29, 36, 43, 0.12);
-  --accent: var(--kit-accent, #2f6f8f);
-  --accent-ink: var(--kit-on-accent, #ffffff);
-  --radius: var(--kit-radius, 12px);
+  --ink: #1b242d;
+  --muted: #5a6876;
+  --line: rgba(27, 36, 45, 0.13);
+  --hover: rgba(27, 36, 45, 0.08);
+  --accent: var(--kit-accent, #e0902f);
+  --accent-ink: var(--kit-on-accent, #1c1404);
+  --radius: var(--kit-radius, 10px);
   --font: var(--kit-font-body, Inter, system-ui, sans-serif);
+  --fb-bar-h: 48px;
   color-scheme: light;
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
-  background: var(--paper);
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: var(--wall);
   color: var(--ink);
   font-family: var(--font);
+  font-size: 14px;
 }
 [data-kit='fensterbank'].fb-root[data-theme='dark'] {
-  --paper: #14181d;
-  --surface: #1c2229;
-  --ink: #eef1f4;
-  --muted: #a1abb5;
-  --line: rgba(238, 241, 244, 0.12);
+  --wall: #151b22;
+  --beam: color-mix(in oklab, var(--accent) 13%, transparent);
+  --sill: #0f141a;
+  --bar: #1a2129;
+  --surface: #232c36;
+  --ink: #e8edf2;
+  --muted: #9aa8b6;
+  --line: rgba(232, 237, 242, 0.14);
+  --hover: rgba(232, 237, 242, 0.09);
   color-scheme: dark;
 }
 
 [data-kit='fensterbank'] .fb-glyph {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   flex: none;
 }
+[data-kit='fensterbank'] button {
+  font: inherit;
+  color: inherit;
+}
+[data-kit='fensterbank'] button:focus-visible,
+[data-kit='fensterbank'] input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
-/* Launcher */
-[data-kit='fensterbank'] .fb-launcher {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+/* The desk: wallpaper, the one live frame over it, the shortcut tiles. */
+[data-kit='fensterbank'] .fb-main {
+  position: relative;
+  min-width: 0;
   min-height: 0;
-  padding: 16px 10px;
-  border-right: 1px solid var(--line);
+  overflow: hidden;
+}
+[data-kit='fensterbank'] .fb-wallpaper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+[data-kit='fensterbank'] .fb-wp-wall {
+  fill: var(--wall);
+}
+[data-kit='fensterbank'] .fb-wp-beam-a {
+  fill: var(--beam);
+}
+[data-kit='fensterbank'] .fb-wp-beam-b {
+  fill: var(--beam);
+  opacity: 0.55;
+}
+[data-kit='fensterbank'] .fb-wp-sill {
+  fill: var(--sill);
+}
+[data-kit='fensterbank'] .fb-wp-sill-edge {
+  fill: var(--surface);
+  opacity: 0.55;
+}
+[data-kit='fensterbank'] .fb-frame-host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+[data-kit='fensterbank'] .fb-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
   background: var(--surface);
-  overflow-y: auto;
+  opacity: 0;
+  transition: opacity 0.2s;
 }
-[data-kit='fensterbank'] .fb-brand {
-  padding: 0 8px;
-  font-weight: 600;
-  font-size: 15px;
+[data-kit='fensterbank'] .fb-frame[data-ready] {
+  opacity: 1;
 }
-[data-kit='fensterbank'] .fb-commands,
-[data-kit='fensterbank'] .fb-groups,
-[data-kit='fensterbank'] .fb-group {
+/* The window desk: the wallpaper shows through the see-through frame. */
+[data-kit='fensterbank'] .fb-frame-host[data-desk] .fb-frame {
+  background: transparent;
+}
+[data-kit='fensterbank'] .fb-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 14px;
+  pointer-events: none;
+}
+/* Where a layout cell would put the window (drawn above the frame). */
+[data-kit='fensterbank'] .fb-snap-preview {
+  position: absolute;
+  z-index: 5;
+  box-sizing: border-box;
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--accent) 60%, transparent);
+  pointer-events: none;
+}
+
+/* Shortcut tiles: columns from the top left, above the frame (the frame
+   takes every press over the desk), away while a window shows. */
+[data-kit='fensterbank'] .fb-tiles-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(auto-fill, 96px);
+  grid-auto-columns: 96px;
+  align-content: start;
+  justify-content: start;
+  gap: 4px;
+  padding: 16px;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+[data-kit='fensterbank'] .fb-tiles-layer[data-away] {
+  opacity: 0;
+  visibility: hidden;
+}
+[data-kit='fensterbank'] .fb-shortcut {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  pointer-events: auto;
+}
+[data-kit='fensterbank'] .fb-shortcut:hover {
+  background: color-mix(in oklab, var(--surface) 35%, transparent);
+}
+[data-kit='fensterbank'] .fb-shortcut[aria-pressed='true'] {
+  border-color: color-mix(in oklab, var(--accent) 65%, transparent);
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+}
+[data-kit='fensterbank'] .fb-shortcut-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: calc(var(--radius) + 2px);
+  background: var(--surface);
+  box-shadow: 0 1px 0 var(--line), 0 6px 14px -8px rgba(0, 0, 0, 0.35);
+}
+[data-kit='fensterbank'] .fb-shortcut-icon .fb-glyph {
+  width: 24px;
+  height: 24px;
+}
+[data-kit='fensterbank'] .fb-shortcut-label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-kit='fensterbank'] .fb-notice {
+  position: absolute;
+  z-index: 25;
+  bottom: 16px;
+  left: 50%;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.4);
+  transform: translateX(-50%);
+}
+
+/* Taskbar */
+[data-kit='fensterbank'] .fb-taskbar {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: var(--fb-bar-h);
+  padding: 0 0 0 8px;
+  border-top: 1px solid var(--line);
+  background: var(--bar);
+}
+[data-kit='fensterbank'] .fb-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+[data-kit='fensterbank'] .fb-start[aria-expanded='true'] {
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--accent-ink) 35%, transparent);
+}
+[data-kit='fensterbank'] .fb-pinned {
+  display: flex;
+  align-items: center;
   gap: 2px;
 }
-[data-kit='fensterbank'] .fb-groups {
-  gap: 12px;
+[data-kit='fensterbank'] .fb-tasks {
+  display: flex;
   flex: 1 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 100%;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+  overflow: hidden;
 }
-[data-kit='fensterbank'] .fb-group-label {
-  margin: 0;
-  padding: 0 8px 4px;
+[data-kit='fensterbank'] .fb-task {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 180px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  font-size: 13px;
+  text-align: left;
+}
+[data-kit='fensterbank'] .fb-task:hover {
+  background: var(--hover);
+}
+[data-kit='fensterbank'] .fb-task[data-state='front'] {
+  background: var(--surface);
+  box-shadow: inset 0 -3px 0 var(--accent), 0 0 0 1px var(--line);
+}
+[data-kit='fensterbank'] .fb-task[data-state='min'] {
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
 }
-[data-kit='fensterbank'] .fb-entry,
-[data-kit='fensterbank'] .fb-command {
+[data-kit='fensterbank'] .fb-task[data-state='open'] {
+  box-shadow: inset 0 -3px 0 var(--muted);
+}
+[data-kit='fensterbank'] .fb-task-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-kit='fensterbank'] .fb-tray {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+[data-kit='fensterbank'] .fb-tray-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+}
+[data-kit='fensterbank'] .fb-tray-button:hover,
+[data-kit='fensterbank'] .fb-tray-button[aria-expanded='true'] {
+  background: var(--hover);
+}
+[data-kit='fensterbank'] .fb-badge {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+[data-kit='fensterbank'] .fb-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 0 8px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+[data-kit='fensterbank'] .fb-clock-time {
+  font-size: 13px;
+  font-weight: 600;
+}
+[data-kit='fensterbank'] .fb-clock-date {
+  color: var(--muted);
+  font-size: 11px;
+}
+[data-kit='fensterbank'] .fb-show-desktop {
+  align-self: stretch;
+  width: 12px;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: transparent;
+}
+[data-kit='fensterbank'] .fb-show-desktop:hover {
+  background: color-mix(in oklab, var(--accent) 22%, transparent);
+}
+[data-kit='fensterbank'] .fb-show-desktop[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--accent) 45%, transparent);
+}
+
+/* Launcher entries: one look per place. */
+[data-kit='fensterbank'] .fb-entry {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 34px;
-  padding: 0 8px;
+  min-width: 0;
   border: 0;
-  border-radius: calc(var(--radius) - 4px);
   background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 14px;
   text-align: left;
 }
-[data-kit='fensterbank'] .fb-entry:hover,
-[data-kit='fensterbank'] .fb-command:hover {
-  background: var(--line);
-}
-[data-kit='fensterbank'] .fb-entry:focus-visible,
-[data-kit='fensterbank'] .fb-command:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+[data-kit='fensterbank'] .fb-entry:hover {
+  background: var(--hover);
 }
 [data-kit='fensterbank'] .fb-entry[aria-current='page'] {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: color-mix(in oklab, var(--accent) 20%, transparent);
 }
 [data-kit='fensterbank'] .fb-entry-icon {
   display: grid;
   place-items: center;
+  flex: none;
 }
 [data-kit='fensterbank'] .fb-entry-label {
   flex: 1 1 auto;
@@ -121,160 +389,516 @@
   background: var(--accent);
   color: var(--accent-ink);
   font-size: 11px;
+  font-weight: 600;
   line-height: 18px;
   text-align: center;
 }
-/* A module with an open window: a dot; the window in front: a bar. */
-[data-kit='fensterbank'] .fb-entry[data-mark] {
-  box-shadow: inset 3px 0 0 var(--muted);
+/* On the taskbar: the icon alone, a small line below it for its windows. */
+[data-kit='fensterbank'] .fb-entry[data-look='pinned'] {
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: calc(var(--radius) - 2px);
 }
-[data-kit='fensterbank'] .fb-entry[data-mark='front'] {
-  box-shadow: inset 3px 0 0 var(--accent);
+[data-kit='fensterbank'] .fb-entry[data-look='pinned'] .fb-entry-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[data-kit='fensterbank'] .fb-entry[data-look='pinned'] .fb-count {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  min-width: 14px;
+  padding: 0 3px;
+  font-size: 10px;
+  line-height: 14px;
+}
+[data-kit='fensterbank'] .fb-entry[data-look='pinned'][data-mark]::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 6px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--muted);
+  transform: translateX(-50%);
+}
+[data-kit='fensterbank'] .fb-entry[data-look='pinned'][data-mark='front']::after {
+  width: 16px;
+  background: var(--accent);
+}
+/* In the start menu: tiles and rows. */
+[data-kit='fensterbank'] .fb-entry[data-look='tile'] {
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-height: 72px;
+  padding: 8px 4px;
+  border-radius: var(--radius);
+  font-size: 12px;
+  text-align: center;
+}
+[data-kit='fensterbank'] .fb-entry[data-look='tile'] .fb-count {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+}
+[data-kit='fensterbank'] .fb-entry[data-look='row'] {
+  flex: 1 1 auto;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: calc(var(--radius) - 2px);
+}
+[data-kit='fensterbank'] .fb-entry[data-look='row'][data-mark]::before,
+[data-kit='fensterbank'] .fb-entry[data-look='tile'][data-mark]::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 25%;
+  width: 3px;
+  height: 50%;
+  border-radius: 2px;
+  background: var(--muted);
+}
+[data-kit='fensterbank'] .fb-entry[data-look='row'][data-mark='front']::before,
+[data-kit='fensterbank'] .fb-entry[data-look='tile'][data-mark='front']::before {
+  background: var(--accent);
 }
 
-/* Content: the one live frame, its poster and the kit's own views. */
-[data-kit='fensterbank'] .fb-main {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-[data-kit='fensterbank'] .fb-frame-host {
+/* Popovers: the start menu and the tray's flyouts, above the taskbar. */
+[data-kit='fensterbank'] .fb-popover {
   position: absolute;
-  inset: 0;
-}
-[data-kit='fensterbank'] .fb-frame-host[inert] {
-  visibility: hidden;
-}
-[data-kit='fensterbank'] .fb-frame {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: var(--surface);
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-[data-kit='fensterbank'] .fb-frame[data-ready] {
-  opacity: 1;
-}
-/* The window desktop: the desk shows through the see-through frame. */
-[data-kit='fensterbank'] .fb-frame-host[data-desk] {
-  background: linear-gradient(160deg, var(--paper), var(--line));
-}
-[data-kit='fensterbank'] .fb-frame-host[data-desk] .fb-frame {
-  background: transparent;
-}
-[data-kit='fensterbank'] .fb-poster {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  font-size: 14px;
-  pointer-events: none;
-}
-[data-kit='fensterbank'] .fb-view {
-  position: absolute;
-  inset: 0;
-  overflow-y: auto;
-  padding: 24px;
-  background: var(--paper);
-}
-[data-kit='fensterbank'] .fb-view-title {
-  margin: 0 0 16px;
-  font-size: 22px;
-  font-weight: 600;
-}
-[data-kit='fensterbank'] .fb-muted {
-  color: var(--muted);
-}
-[data-kit='fensterbank'] .fb-list {
+  z-index: 20;
+  bottom: calc(var(--fb-bar-h) + 8px);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 4px);
+  background: var(--surface);
+  box-shadow: 0 18px 48px -14px rgba(0, 0, 0, 0.45);
+}
+[data-kit='fensterbank'] .fb-start-menu {
+  left: 8px;
+  width: min(440px, calc(100% - 16px));
+  max-height: calc(100% - var(--fb-bar-h) - 24px);
+}
+[data-kit='fensterbank'] .fb-quick,
+[data-kit='fensterbank'] .fb-notify {
+  right: 8px;
+  width: min(320px, calc(100% - 16px));
+  max-height: calc(100% - var(--fb-bar-h) - 24px);
+  overflow-y: auto;
+}
+[data-kit='fensterbank'] .fb-popover-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+[data-kit='fensterbank'] .fb-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--bar);
+}
+[data-kit='fensterbank'] .fb-search:focus-within {
+  border-color: var(--accent);
+}
+[data-kit='fensterbank'] .fb-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 38px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+[data-kit='fensterbank'] .fb-search-input:focus-visible {
+  outline: 0;
+}
+[data-kit='fensterbank'] .fb-start-scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+}
+[data-kit='fensterbank'] .fb-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+[data-kit='fensterbank'] .fb-section-label {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+[data-kit='fensterbank'] .fb-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+[data-kit='fensterbank'] .fb-group-label {
+  margin: 6px 0 2px;
+  padding: 0 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+[data-kit='fensterbank'] .fb-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
-  margin: 0 0 20px;
-  padding: 0;
-  list-style: none;
 }
 [data-kit='fensterbank'] .fb-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: calc(var(--radius) - 4px);
-  background: var(--surface);
+  gap: 2px;
 }
-[data-kit='fensterbank'] .fb-check {
-  width: 18px;
-  height: 18px;
+[data-kit='fensterbank'] .fb-pin {
+  display: grid;
+  place-items: center;
   flex: none;
-  border: 1.5px solid var(--muted);
-  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: var(--muted);
+  opacity: 0.55;
+}
+[data-kit='fensterbank'] .fb-pin .fb-glyph {
+  width: 16px;
+  height: 16px;
+}
+[data-kit='fensterbank'] .fb-row:hover .fb-pin,
+[data-kit='fensterbank'] .fb-pin:focus-visible,
+[data-kit='fensterbank'] .fb-pin[aria-pressed='true'] {
+  opacity: 1;
+}
+[data-kit='fensterbank'] .fb-pin[aria-pressed='true'] {
+  color: var(--accent);
+}
+[data-kit='fensterbank'] .fb-pin:disabled {
+  opacity: 0.25;
+}
+[data-kit='fensterbank'] .fb-empty {
+  margin: 0;
+  padding: 8px;
+  color: var(--muted);
+}
+[data-kit='fensterbank'] .fb-start-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+[data-kit='fensterbank'] .fb-foot-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
   background: transparent;
 }
-[data-kit='fensterbank'] .fb-check:hover {
-  border-color: var(--accent);
+[data-kit='fensterbank'] .fb-foot-button:hover {
+  background: var(--hover);
+}
+[data-kit='fensterbank'] .fb-exit {
+  margin-left: auto;
+}
+[data-kit='fensterbank'] .fb-wide {
+  width: 100%;
+  justify-content: flex-start;
+  background: var(--hover);
 }
 
-/* Phone: the frame above a bottom bar, 44 px targets. */
+/* Quick settings */
+[data-kit='fensterbank'] .fb-quick {
+  gap: 12px;
+}
+[data-kit='fensterbank'] .fb-quick[data-embedded] {
+  position: static;
+  flex: 0 0 auto;
+  width: auto;
+  max-height: none;
+  overflow: visible;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+[data-kit='fensterbank'] .fb-quick[data-embedded] > * {
+  flex-shrink: 0;
+}
+[data-kit='fensterbank'] .fb-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+[data-kit='fensterbank'] .fb-field-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+[data-kit='fensterbank'] .fb-field-label {
+  flex: 1 1 auto;
+  font-size: 13px;
+  font-weight: 600;
+}
+[data-kit='fensterbank'] .fb-field-value {
+  color: var(--muted);
+  font-size: 13px;
+}
+[data-kit='fensterbank'] .fb-segments {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: calc(var(--radius) - 2px);
+  background: var(--bar);
+}
+[data-kit='fensterbank'] .fb-segment {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 34px;
+  border: 0;
+  border-radius: calc(var(--radius) - 4px);
+  background: transparent;
+  font-size: 13px;
+}
+[data-kit='fensterbank'] .fb-segment .fb-glyph {
+  width: 16px;
+  height: 16px;
+}
+[data-kit='fensterbank'] .fb-segment[aria-checked='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+[data-kit='fensterbank'] .fb-switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--line);
+}
+[data-kit='fensterbank'] .fb-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+[data-kit='fensterbank'] .fb-switch:checked {
+  background: var(--accent);
+}
+[data-kit='fensterbank'] .fb-switch:checked::after {
+  left: 21px;
+}
+
+/* The window switcher */
+[data-kit='fensterbank'] .fb-switcher {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(10, 16, 22, 0.28);
+  pointer-events: none;
+}
+[data-kit='fensterbank'] .fb-switcher-cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: min(760px, calc(100% - 32px));
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 4px);
+  background: var(--surface);
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+}
+[data-kit='fensterbank'] .fb-switcher-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 132px;
+  height: 92px;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--bar);
+}
+[data-kit='fensterbank'] .fb-switcher-card[aria-selected='true'] {
+  background: color-mix(in oklab, var(--accent) 22%, var(--bar));
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+[data-kit='fensterbank'] .fb-switcher-icon .fb-glyph {
+  width: 28px;
+  height: 28px;
+}
+[data-kit='fensterbank'] .fb-switcher-title {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-kit='fensterbank'] .fb-switcher-hint {
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Tablet: a tighter bar. */
+@media (max-width: 1100px) {
+  [data-kit='fensterbank'] .fb-task {
+    flex-basis: 140px;
+  }
+  [data-kit='fensterbank'] .fb-clock-date {
+    display: none;
+  }
+}
+
+/* Phone: the frame above a bottom bar and a start sheet, 44 px targets. */
 @media (max-width: 700px) {
   [data-kit='fensterbank'].fb-root {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
+    --fb-bar-h: calc(60px + var(--safe-bottom, 0px));
   }
-  [data-kit='fensterbank'] .fb-launcher {
-    grid-row: 2;
-    flex-direction: row;
+  [data-kit='fensterbank'] .fb-taskbar[data-phone] {
+    gap: 0;
+    padding: 0 4px var(--safe-bottom, 0px);
+  }
+  [data-kit='fensterbank'] .fb-entry[data-look='phone'],
+  [data-kit='fensterbank'] .fb-phone-button {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
     align-items: center;
-    gap: 4px;
-    padding: 4px 8px calc(4px + var(--safe-bottom, 0px));
-    border-top: 1px solid var(--line);
-    border-right: 0;
-    overflow: visible;
-  }
-  [data-kit='fensterbank'] .fb-groups,
-  [data-kit='fensterbank'] .fb-group {
-    flex-direction: row;
-    gap: 2px;
-  }
-  [data-kit='fensterbank'] .fb-entry,
-  [data-kit='fensterbank'] .fb-command {
     justify-content: center;
+    gap: 2px;
     min-width: 44px;
     min-height: 44px;
+    height: 56px;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    font-size: 11px;
   }
-  [data-kit='fensterbank'] .fb-entry-label {
+  [data-kit='fensterbank'] .fb-phone-button.fb-start {
+    color: var(--accent);
+  }
+  [data-kit='fensterbank'] .fb-entry[data-look='phone'] .fb-entry-label {
+    flex: none;
+    max-width: 100%;
+  }
+  [data-kit='fensterbank'] .fb-entry[data-look='phone'] .fb-count {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    top: 4px;
+    right: calc(50% - 22px);
+    min-width: 14px;
+    padding: 0 3px;
+    font-size: 10px;
+    line-height: 14px;
   }
-  [data-kit='fensterbank'] .fb-main {
-    grid-row: 1;
+  [data-kit='fensterbank'] .fb-entry[data-look='phone'][aria-current='page'] {
+    color: var(--accent);
+  }
+  [data-kit='fensterbank'] .fb-start-menu[data-phone] {
+    left: 0;
+    right: 0;
+    bottom: var(--fb-bar-h);
+    width: auto;
+    max-height: 82%;
+    overflow-y: auto;
+    border-bottom: 0;
+    border-radius: calc(var(--radius) + 6px) calc(var(--radius) + 6px) 0 0;
+  }
+  [data-kit='fensterbank'] .fb-start-menu[data-phone] .fb-start-scroll {
+    flex: 1 1 auto;
+    min-height: 140px;
+  }
+  [data-kit='fensterbank'] .fb-start-menu[data-phone] .fb-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  [data-kit='fensterbank'] .fb-entry[data-look='row'],
+  [data-kit='fensterbank'] .fb-entry[data-look='tile'],
+  [data-kit='fensterbank'] .fb-foot-button,
+  [data-kit='fensterbank'] .fb-segment,
+  [data-kit='fensterbank'] .fb-search-input {
+    min-height: 44px;
+  }
+  [data-kit='fensterbank'] .fb-pin {
+    width: 44px;
+    height: 44px;
+  }
+  [data-kit='fensterbank'] .fb-start-foot {
+    flex-wrap: wrap;
+  }
+  [data-kit='fensterbank'] .fb-quick,
+  [data-kit='fensterbank'] .fb-notify {
+    right: 8px;
+    left: 8px;
+    width: auto;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-kit='fensterbank'] .fb-frame {
+  [data-kit='fensterbank'] .fb-frame,
+  [data-kit='fensterbank'] .fb-tiles-layer {
     transition: none;
   }
 }
 
-/* Window chrome, inside the floating frame (window-chrome.tsx). */
+/* Window chrome, inside the floating frame (window-chrome.tsx). Macro's own
+   tokens colour it, so a window's bar matches the window under it. */
 [data-kit-float][data-kit='fensterbank'] .fb-title {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 0 6px 0 12px;
-  color: var(--color-ink-muted);
+  box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--color-ink) 9%, transparent);
 }
 [data-kit-float][data-kit='fensterbank'] .fb-title[data-active] {
-  color: var(--color-ink);
-  background: color-mix(in oklab, var(--kit-float-accent) 10%, transparent);
+  background: color-mix(in oklab, var(--kit-float-accent) 11%, transparent);
 }
 [data-kit-float][data-kit='fensterbank'] .fb-title-text {
   flex: 1 1 auto;
@@ -290,18 +914,96 @@
   place-items: center;
   width: 28px;
   height: 28px;
+  padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 7px;
   background: transparent;
   color: inherit;
 }
 [data-kit-float][data-kit='fensterbank'] .fb-title-button:hover {
-  background: color-mix(in oklab, currentColor 10%, transparent);
+  background: color-mix(in oklab, currentColor 12%, transparent);
+}
+[data-kit-float][data-kit='fensterbank'] .fb-title-button:last-child:hover {
+  background: #d6453d;
+  color: #ffffff;
+}
+[data-kit-float][data-kit='fensterbank'] .fb-title-button:focus-visible {
+  outline: 2px solid var(--kit-float-accent);
+  outline-offset: 1px;
 }
 [data-kit-float][data-kit='fensterbank'] .fb-title-button:disabled {
   opacity: 0.4;
 }
+[data-kit-float][data-kit='fensterbank'] .fb-title-button:last-child:disabled:hover {
+  background: transparent;
+  color: inherit;
+}
 [data-kit-float][data-kit='fensterbank'] .fb-glyph {
   width: 16px;
   height: 16px;
+}
+/* The kit layer spaces the title's buttons 44 px apart on tablets and touch;
+   the maximize button sits in its own wrapper, so say so here. */
+[data-kit-float][data-kit='fensterbank'] .kit-float-desk:not([data-policy='free']) .fb-maximize,
+[data-kit-float][data-kit='fensterbank'] .kit-float-desk:not([data-policy='free']) .fb-maximize + .fb-title-button {
+  margin-left: 12px;
+}
+@media (pointer: coarse) {
+  [data-kit-float][data-kit='fensterbank'] .fb-maximize,
+  [data-kit-float][data-kit='fensterbank'] .fb-maximize + .fb-title-button {
+    margin-left: 12px;
+  }
+}
+
+/* Snap layouts: the flyout under the maximize button. */
+[data-kit-float][data-kit='fensterbank'] .fb-maximize {
+  position: relative;
+  display: inline-flex;
+}
+[data-kit-float][data-kit='fensterbank'] .fb-flyout {
+  position: absolute;
+  z-index: 60;
+  top: 100%;
+  right: -34px;
+  display: grid;
+  grid-template-columns: repeat(2, 76px);
+  gap: 10px;
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid color-mix(in oklab, var(--color-ink) 14%, transparent);
+  border-radius: 12px;
+  background: var(--color-panel);
+  color: var(--color-ink);
+  box-shadow: 0 16px 40px -12px rgb(0 0 0 / 0.45);
+}
+[data-kit-float][data-kit='fensterbank'] .fb-layout {
+  position: relative;
+  height: 52px;
+  border-radius: 7px;
+  background: color-mix(in oklab, var(--color-ink) 7%, transparent);
+}
+[data-kit-float][data-kit='fensterbank'] .fb-title .fb-flyout .fb-cell {
+  position: absolute;
+  box-sizing: border-box;
+  display: block;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--color-ink) 24%, transparent);
+  box-shadow: 0 0 0 2px var(--color-panel);
+}
+[data-kit-float][data-kit='fensterbank'] .fb-title .fb-flyout .fb-cell::after {
+  content: none;
+}
+[data-kit-float][data-kit='fensterbank'] .fb-title .fb-flyout .fb-cell:hover,
+[data-kit-float][data-kit='fensterbank'] .fb-title .fb-flyout .fb-cell:focus-visible {
+  outline: 0;
+  background: var(--kit-float-accent);
+}
+[data-kit-float][data-kit='fensterbank'] .fb-title .fb-flyout .fb-cell[data-current] {
+  box-shadow: 0 0 0 2px var(--color-panel), inset 0 0 0 2px var(--kit-float-accent);
 }

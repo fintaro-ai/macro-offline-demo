@@ -33,7 +33,7 @@ export function isLive(id: string): boolean {
  * accent and fonts instead.
  */
 export const OWN_LOOK: KitOwnLook = {
-  accent: '#2f6f8f',
+  accent: '#b45f2b',
   onAccent: '#ffffff',
-  radius: 12,
+  radius: 14,
 };

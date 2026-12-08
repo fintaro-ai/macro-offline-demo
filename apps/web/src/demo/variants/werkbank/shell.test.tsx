@@ -10,7 +10,9 @@ import {
   VARIANT_NAV,
   VARIANT_VIEW,
   VARIANT_WINDOW,
+  VARIANT_WINDOWS,
   type VariantNavMessage,
+  type VariantWindowInfo,
 } from '../frame-messages';
 import type { LiveFrameProps } from '../kit/live-frame';
 
@@ -43,6 +45,7 @@ vi.mock('../../studio/engine/store', () => ({
 }));
 
 const { WerkbankShell } = await import('./shell');
+const { STORAGE_KEY } = await import('./state');
 
 const NAV: VariantNavMessage = {
   type: VARIANT_NAV,
@@ -114,11 +117,171 @@ describe('Werkbank shell', () => {
     ).toBe(true);
   });
 
-  it('leaves for Macro from its exit', () => {
+  it('leaves for Macro from the controls flyout and from the File menu', () => {
     const onExit = vi.fn();
     const { container } = mount(onExit);
-    const exit = container.querySelector<HTMLElement>('.wb-exit');
-    fireEvent.click(exit as HTMLElement);
+    fireEvent.click(
+      container.querySelector<HTMLElement>('[data-wb-flyout]') as HTMLElement
+    );
+    fireEvent.click(
+      container.querySelector<HTMLElement>('.wb-exit') as HTMLElement
+    );
     expect(onExit).toHaveBeenCalledOnce();
+    fireEvent.click(
+      container.querySelector<HTMLElement>('[data-menu="file"]') as HTMLElement
+    );
+    fireEvent.click(
+      container.querySelector<HTMLElement>(
+        '[data-menu-item="exit"]'
+      ) as HTMLElement
+    );
+    expect(onExit).toHaveBeenCalledTimes(2);
+  });
+});
+
+const windowInfo = (
+  pane: string,
+  z: number,
+  extra: Partial<VariantWindowInfo> = {}
+): VariantWindowInfo => ({
+  pane,
+  viewId: 'mail',
+  title: `Mail ${pane}`,
+  href: '/mail',
+  rect: { left: 0, top: 0, width: 0.5, height: 0.5 },
+  state: 'normal',
+  snap: 'none',
+  active: false,
+  z,
+  ...extra,
+});
+
+function report(windows: VariantWindowInfo[], overview = false) {
+  frame.props?.onWindows?.({
+    type: VARIANT_WINDOWS,
+    windows,
+    overview,
+    seq: ++seq,
+  });
+}
+let seq = 0;
+
+const ops = () =>
+  frame.posted.filter((message) => message.type === VARIANT_WINDOW);
+
+describe('Werkbank menu line and desk', () => {
+  it("names the front window's module in bold and runs its menu items", () => {
+    const { container } = mount();
+    report([windowInfo('a', 0), windowInfo('b', 1, { active: true })]);
+    expect(container.querySelector('[data-wb-appname]')?.textContent).toBe(
+      'Email'
+    );
+    fireEvent.click(
+      container.querySelector<HTMLElement>(
+        '[data-menu="window"]'
+      ) as HTMLElement
+    );
+    fireEvent.click(
+      container.querySelector<HTMLElement>(
+        '[data-menu-item="snap-left"]'
+      ) as HTMLElement
+    );
+    expect(ops()).toContainEqual(
+      expect.objectContaining({ op: 'snap', pane: 'b', zone: 'left' })
+    );
+    // The menu closes once an item has run.
+    expect(container.querySelector('.wb-menu')).toBeNull();
+  });
+
+  it('opens the front module in a new window from File', () => {
+    const { container } = mount();
+    report([windowInfo('b', 0, { active: true, viewId: 'tasks' })]);
+    fireEvent.click(
+      container.querySelector<HTMLElement>('[data-menu="file"]') as HTMLElement
+    );
+    fireEvent.click(
+      container.querySelector<HTMLElement>(
+        '[data-menu-item="new-window"]'
+      ) as HTMLElement
+    );
+    expect(ops()).toContainEqual(
+      expect.objectContaining({ op: 'open', viewId: 'tasks', newWindow: true })
+    );
+  });
+
+  it('shows every window on F3 and leaves the overview on Escape', () => {
+    mount();
+    report([windowInfo('a', 0, { active: true })]);
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { code: 'F3', key: 'F3' })
+    );
+    expect(ops()).toContainEqual(
+      expect.objectContaining({ op: 'overview', on: true })
+    );
+    report([windowInfo('a', 0, { active: true })], true);
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' })
+    );
+    expect(ops()).toContainEqual(
+      expect.objectContaining({ op: 'overview', on: false })
+    );
+  });
+
+  it('puts a minimized window in the dock and flies it back from its tile', () => {
+    const { container } = mount();
+    report([
+      windowInfo('a', 0, { active: true }),
+      windowInfo('b', 1, { state: 'min' }),
+    ]);
+    const tile = container.querySelector<HTMLElement>('[data-wb-away="b"]');
+    expect(tile).not.toBeNull();
+    fireEvent.click(tile as HTMLElement);
+    expect(ops()).toContainEqual(
+      expect.objectContaining({ op: 'restore', pane: 'b' })
+    );
+  });
+
+  it('minimizes the front window with Alt+M', () => {
+    mount();
+    report([windowInfo('a', 0), windowInfo('b', 1, { active: true })]);
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { code: 'KeyM', key: 'µ', altKey: true })
+    );
+    expect(ops()).toContainEqual(
+      expect.objectContaining({ op: 'minimize', pane: 'b' })
+    );
+  });
+
+  it('keeps the theme the person chose and draws it on the root', () => {
+    const { container } = mount();
+    fireEvent.click(
+      container.querySelector<HTMLElement>('[data-wb-flyout]') as HTMLElement
+    );
+    fireEvent.click(
+      container.querySelector<HTMLElement>(
+        '[data-theme-choice="dark"]'
+      ) as HTMLElement
+    );
+    expect(
+      container
+        .querySelector('[data-kit="werkbank"]')
+        ?.getAttribute('data-theme')
+    ).toBe('dark');
+    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as {
+      theme?: string;
+    };
+    expect(stored.theme).toBe('dark');
+  });
+
+  it("runs Search from the menu line through Macro's command menu", () => {
+    const { container } = mount();
+    fireEvent.click(
+      container.querySelector<HTMLElement>(
+        '.wb-top-right button'
+      ) as HTMLElement
+    );
+    expect(frame.posted.some((message) => message.command === 'search')).toBe(
+      true
+    );
   });
 });

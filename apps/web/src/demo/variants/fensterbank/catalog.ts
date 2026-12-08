@@ -1,39 +1,58 @@
 /**
- * Fensterbank's catalog: its own views, and its look where no brand is applied
- * (or followed). Every launcher entry that is not one of its own views is a
- * Macro module, shown in the live frame.
+ * Fensterbank's catalog: which Macro modules sit where on its desk, and its
+ * look where no brand is applied (or followed). Every launcher entry is a
+ * Macro module shown in the live frame; the kit has no views of its own.
  */
-import type { TranslationKey } from '@app/lib/i18n';
 import type { KitOwnLook } from '../kit/brand';
-import type { GlyphName } from './icons';
 
-/** One of the kit's own views, drawn over Macro's API. */
-export type FensterbankView = {
-  /** Never a Macro module id: it starts with the kit's id. */
-  id: string;
-  nameKey: TranslationKey;
-  icon: GlyphName;
-};
-
-export const NATIVE_VIEWS: readonly FensterbankView[] = [];
-
-/** The kit's own view `id`, if it is one. */
-export function nativeView(id: string): FensterbankView | undefined {
-  return NATIVE_VIEWS.find((view) => view.id === id);
+/** Every entry lives in the frame. The kit draws no views of its own. */
+export function isLive(): boolean {
+  return true;
 }
 
-/** Whether `id` is a Macro module (lives in the frame). */
-export function isLive(id: string): boolean {
-  return nativeView(id) === undefined;
-}
+/** The modules pinned to the taskbar until the person changes them. */
+export const DEFAULT_PINNED: readonly string[] = [
+  'home',
+  'mail',
+  'channels',
+  'calendar',
+  'tasks',
+  'documents',
+  'companies',
+  'agents',
+];
+
+/** The taskbar holds this many pinned modules. */
+export const MAX_PINNED = 8;
+
+/** The start menu lists this many recently opened modules. */
+export const MAX_RECENT = 5;
+
+/**
+ * The modules the plain desktop offers as shortcut tiles, in order; a module
+ * the frame does not list is skipped.
+ */
+export const DESKTOP_TILE_IDS: readonly string[] = [
+  'mail',
+  'channels',
+  'calendar',
+  'tasks',
+  'documents',
+  'agents',
+  'companies',
+  'contracts',
+];
+
+/** How many shortcut tiles the desktop shows at most. */
+export const MAX_TILES = 8;
 
 /**
  * The kit's own accent and radius, as `--kit-*` tokens on its root and in
- * the frame (`kitBrandTokens`). An applied Branding Studio kit lends its
- * accent and fonts instead.
+ * the frame (`kitBrandTokens`): one warm accent on a neutral blue-grey. An
+ * applied Branding Studio kit lends its accent and fonts instead.
  */
 export const OWN_LOOK: KitOwnLook = {
-  accent: '#2f6f8f',
-  onAccent: '#ffffff',
-  radius: 12,
+  accent: '#e0902f',
+  onAccent: '#1c1404',
+  radius: 10,
 };

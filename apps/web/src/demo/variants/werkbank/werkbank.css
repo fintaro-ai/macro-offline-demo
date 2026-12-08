@@ -1,37 +1,55 @@
 /*
- * Werkbank's look. Page styles hang under [data-kit='werkbank'] (KitRoot sets
- * it); the root's own rules also name its class, because a floating frame's
- * <html> carries data-kit too. Window chrome in the frame hangs under
+ * Werkbank's look: warm light grey and deep graphite, rounded, generous.
+ * Page styles hang under [data-kit='werkbank'] (KitRoot sets it); the root's
+ * own rules also name its class, because a floating frame's <html> carries
+ * data-kit too. Window chrome in the frame hangs under
  * [data-kit-float][data-kit='werkbank']. Classes start with `wb-`. No
- * @import, no remote url(), no filter or backdrop-filter on the frame or
- * its windows, and no transitions on a window's box.
+ * @import, no remote url(), no filter or backdrop-filter anywhere, and no
+ * transitions on a window's box. The dock's magnification is a transform
+ * scale of each icon's tile.
  */
 
 [data-kit='werkbank'].wb-root {
-  --paper: #f4f5f7;
-  --surface: #ffffff;
-  --ink: #1d242b;
-  --muted: #5b6672;
-  --line: rgba(29, 36, 43, 0.12);
-  --accent: var(--kit-accent, #2f6f8f);
+  --paper: #e9e6e1;
+  --paper-deep: #dcd8d1;
+  --surface: #f7f5f2;
+  --tile-top: #ffffff;
+  --tile-bottom: #ebe8e3;
+  --ink: #26221f;
+  --muted: #6b655e;
+  --line: rgba(38, 34, 31, 0.13);
+  --line-strong: rgba(38, 34, 31, 0.28);
+  --shadow: rgba(32, 26, 20, 0.3);
+  --glow: rgba(255, 255, 255, 0.7);
+  --accent: var(--kit-accent, #b45f2b);
   --accent-ink: var(--kit-on-accent, #ffffff);
-  --radius: var(--kit-radius, 12px);
+  --radius: var(--kit-radius, 14px);
   --font: var(--kit-font-body, Inter, system-ui, sans-serif);
   color-scheme: light;
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
-  background: var(--paper);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background:
+    radial-gradient(1100px 620px at 12% 0%, var(--glow), transparent 62%),
+    radial-gradient(900px 560px at 92% 100%, rgba(180, 95, 43, 0.1), transparent 64%),
+    linear-gradient(180deg, var(--paper), var(--paper-deep));
   color: var(--ink);
   font-family: var(--font);
 }
 [data-kit='werkbank'].wb-root[data-theme='dark'] {
-  --paper: #14181d;
-  --surface: #1c2229;
-  --ink: #eef1f4;
-  --muted: #a1abb5;
-  --line: rgba(238, 241, 244, 0.12);
+  --paper: #1a1c20;
+  --paper-deep: #121417;
+  --surface: #23262b;
+  --tile-top: #3a3e45;
+  --tile-bottom: #292c32;
+  --ink: #eceae6;
+  --muted: #a39d95;
+  --line: rgba(236, 234, 230, 0.13);
+  --line-strong: rgba(236, 234, 230, 0.3);
+  --shadow: rgba(0, 0, 0, 0.6);
+  --glow: rgba(255, 255, 255, 0.05);
   color-scheme: dark;
 }
 
@@ -41,100 +59,242 @@
   flex: none;
 }
 
-/* Launcher */
-[data-kit='werkbank'] .wb-launcher {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 0;
-  padding: 16px 10px;
-  border-right: 1px solid var(--line);
-  background: var(--surface);
-  overflow-y: auto;
-}
-[data-kit='werkbank'] .wb-brand {
-  padding: 0 8px;
-  font-weight: 600;
-  font-size: 15px;
-}
-[data-kit='werkbank'] .wb-commands,
-[data-kit='werkbank'] .wb-groups,
-[data-kit='werkbank'] .wb-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-[data-kit='werkbank'] .wb-groups {
-  gap: 12px;
-  flex: 1 1 auto;
-}
-[data-kit='werkbank'] .wb-group-label {
-  margin: 0;
-  padding: 0 8px 4px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
-}
-[data-kit='werkbank'] .wb-entry,
-[data-kit='werkbank'] .wb-command {
+/* The menu line */
+[data-kit='werkbank'] .wb-topline {
+  position: relative;
+  z-index: 40;
+  grid-row: 1;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   min-height: 34px;
-  padding: 0 8px;
+  padding: 0 14px;
+  background: color-mix(in oklab, var(--surface) 86%, transparent);
+  box-shadow: 0 1px 0 var(--line);
+  font-size: 13px;
+}
+[data-kit='werkbank'] .wb-mark {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+[data-kit='werkbank'] .wb-appname {
+  max-width: 22ch;
+  margin: 0 8px 0 2px;
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-kit='werkbank'] .wb-menus {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+[data-kit='werkbank'] .wb-menu-wrap {
+  position: relative;
+}
+[data-kit='werkbank'] .wb-menu-title,
+[data-kit='werkbank'] .wb-top-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 0 10px;
   border: 0;
-  border-radius: calc(var(--radius) - 4px);
+  border-radius: 8px;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 14px;
-  text-align: left;
 }
-[data-kit='werkbank'] .wb-entry:hover,
-[data-kit='werkbank'] .wb-command:hover {
+[data-kit='werkbank'] .wb-top-button {
+  min-width: 30px;
+  padding: 0 6px;
+}
+[data-kit='werkbank'] .wb-menu-title:hover,
+[data-kit='werkbank'] .wb-top-button:hover,
+[data-kit='werkbank'] .wb-menu-title[aria-expanded='true'],
+[data-kit='werkbank'] .wb-top-button[aria-expanded='true'] {
   background: var(--line);
 }
-[data-kit='werkbank'] .wb-entry:focus-visible,
-[data-kit='werkbank'] .wb-command:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+[data-kit='werkbank'] .wb-top-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
 }
-[data-kit='werkbank'] .wb-entry[aria-current='page'] {
+[data-kit='werkbank'] .wb-clock {
+  padding: 0 6px 0 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+
+/* Popups: menus, the controls flyout and the dock's tray */
+[data-kit='werkbank'] .wb-popup {
+  position: absolute;
+  z-index: 50;
+  min-width: 232px;
+  max-width: 340px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 18px 44px -12px var(--shadow);
+  font-size: 13px;
+}
+[data-kit='werkbank'] .wb-menu {
+  top: calc(100% + 5px);
+  left: 0;
+}
+[data-kit='werkbank'] .wb-flyout {
+  top: calc(100% + 5px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(324px, calc(100vw - 24px));
+  padding: 12px;
+}
+[data-kit='werkbank'] .wb-menu-item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 10px 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+[data-kit='werkbank'] .wb-menu-item:hover:not(:disabled),
+[data-kit='werkbank'] .wb-menu-item:focus-visible {
+  outline: none;
   background: var(--accent);
   color: var(--accent-ink);
 }
-[data-kit='werkbank'] .wb-entry-icon {
+[data-kit='werkbank'] .wb-menu-item:disabled {
+  opacity: 0.42;
+}
+[data-kit='werkbank'] .wb-menu-check {
   display: grid;
   place-items: center;
 }
-[data-kit='werkbank'] .wb-entry-label {
-  flex: 1 1 auto;
-  min-width: 0;
+[data-kit='werkbank'] .wb-menu-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-[data-kit='werkbank'] .wb-count {
-  min-width: 18px;
-  padding: 0 6px;
-  border-radius: 999px;
+[data-kit='werkbank'] .wb-menu-keys {
+  margin-left: 18px;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  opacity: 0.6;
+}
+[data-kit='werkbank'] .wb-menu-rule {
+  height: 1px;
+  margin: 5px 6px;
+  border: 0;
+  background: var(--line);
+}
+[data-kit='werkbank'] .wb-menu-heading,
+[data-kit='werkbank'] .wb-flyout-title {
+  padding: 4px 8px 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+[data-kit='werkbank'] .wb-flyout-title {
+  padding: 0 2px;
+}
+[data-kit='werkbank'] .wb-segments {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--line);
+}
+[data-kit='werkbank'] .wb-segment {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+}
+[data-kit='werkbank'] .wb-segment[aria-checked='true'] {
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 11px;
-  line-height: 18px;
-  text-align: center;
 }
-/* A module with an open window: a dot; the window in front: a bar. */
-[data-kit='werkbank'] .wb-entry[data-mark] {
-  box-shadow: inset 3px 0 0 var(--muted);
+[data-kit='werkbank'] .wb-flyout-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  padding: 0 4px 0 2px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
 }
-[data-kit='werkbank'] .wb-entry[data-mark='front'] {
-  box-shadow: inset 3px 0 0 var(--accent);
+[data-kit='werkbank'] button.wb-flyout-row:hover {
+  background: var(--line);
+}
+[data-kit='werkbank'] .wb-flyout-value {
+  color: var(--muted);
+  text-align: right;
+}
+[data-kit='werkbank'] .wb-switch {
+  position: relative;
+  width: 36px;
+  height: 22px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+[data-kit='werkbank'] .wb-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+[data-kit='werkbank'] .wb-switch[data-on] {
+  background: var(--accent);
+}
+[data-kit='werkbank'] .wb-switch[data-on]::after {
+  transform: translateX(14px);
+}
+[data-kit='werkbank'] .wb-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
 }
 
-/* Content: the one live frame, its poster and the kit's own views. */
+/* Content: the one live frame and its poster */
 [data-kit='werkbank'] .wb-main {
   position: relative;
+  grid-row: 2;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -159,10 +319,7 @@
 [data-kit='werkbank'] .wb-frame[data-ready] {
   opacity: 1;
 }
-/* The window desktop: the desk shows through the see-through frame. */
-[data-kit='werkbank'] .wb-frame-host[data-desk] {
-  background: linear-gradient(160deg, var(--paper), var(--line));
-}
+/* The window desktop: the wallpaper shows through the see-through frame. */
 [data-kit='werkbank'] .wb-frame-host[data-desk] .wb-frame {
   background: transparent;
 }
@@ -175,133 +332,397 @@
   font-size: 14px;
   pointer-events: none;
 }
-[data-kit='werkbank'] .wb-view {
+
+/* The dock */
+[data-kit='werkbank'] .wb-dock-row {
+  position: relative;
+  z-index: 35;
+  grid-row: 3;
+  display: flex;
+  justify-content: center;
+  padding: 4px 12px 12px;
+  pointer-events: none;
+}
+[data-kit='werkbank'] .wb-dock {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: 100%;
+  padding: 9px 14px 14px;
+  border-radius: 24px;
+  background: color-mix(in oklab, var(--surface) 80%, transparent);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 16px 40px -14px var(--shadow);
+  pointer-events: auto;
+}
+[data-kit='werkbank'] .wb-away-zone {
+  display: contents;
+}
+[data-kit='werkbank'] .wb-divider {
+  align-self: center;
+  width: 1px;
+  height: calc(var(--wb-size, 48px) * 0.78);
+  margin-bottom: 4px;
+  background: var(--line-strong);
+}
+[data-kit='werkbank'] .wb-entry[data-shape='dock'],
+[data-kit='werkbank'] .wb-away,
+[data-kit='werkbank'] .wb-stack,
+[data-kit='werkbank'] .wb-tray-button {
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--wb-size, 48px);
+  height: var(--wb-size, 48px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+[data-kit='werkbank'] .wb-tile {
   position: absolute;
   inset: 0;
-  overflow-y: auto;
-  padding: 24px;
-  background: var(--paper);
+  display: grid;
+  place-items: center;
+  border-radius: calc(var(--wb-size, 48px) * 0.27);
+  background: linear-gradient(180deg, var(--tile-top), var(--tile-bottom));
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 3px 8px -3px var(--shadow);
+  transform: scale(var(--wb-scale, 1));
+  transform-origin: 50% 100%;
+  transition: transform 90ms ease-out;
 }
-[data-kit='werkbank'] .wb-view-title {
-  margin: 0 0 16px;
-  font-size: 22px;
-  font-weight: 600;
+[data-kit='werkbank'] .wb-tile .wb-glyph {
+  width: calc(var(--wb-size, 48px) * 0.5);
+  height: calc(var(--wb-size, 48px) * 0.5);
 }
-[data-kit='werkbank'] .wb-muted {
-  color: var(--muted);
+[data-kit='werkbank'] .wb-entry:focus-visible {
+  outline: none;
 }
-[data-kit='werkbank'] .wb-list {
+[data-kit='werkbank'] .wb-entry:focus-visible .wb-tile {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 3px 8px -3px var(--shadow);
+}
+[data-kit='werkbank'] .wb-entry[aria-current='page'] .wb-tile {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 3px 8px -3px var(--shadow);
+}
+/* A module with a window: a dot under its icon; the window in front: brighter. */
+[data-kit='werkbank'] .wb-running {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+[data-kit='werkbank'] .wb-entry[data-mark='front'] .wb-running {
+  background: var(--accent);
+}
+[data-kit='werkbank'] .wb-count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  z-index: 1;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+[data-kit='werkbank'] .wb-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 16px);
+  z-index: 3;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+[data-kit='werkbank'] .wb-entry:hover > .wb-tip,
+[data-kit='werkbank'] .wb-entry:focus-visible > .wb-tip {
+  opacity: 1;
+}
+/* A window put away waits as a small window tile. */
+[data-kit='werkbank'] .wb-away .wb-tile {
+  align-content: end;
+  padding-bottom: 6px;
+  background: linear-gradient(180deg, var(--tile-bottom), var(--tile-top));
+}
+[data-kit='werkbank'] .wb-away .wb-tile .wb-glyph {
+  width: calc(var(--wb-size, 48px) * 0.38);
+  height: calc(var(--wb-size, 48px) * 0.38);
+}
+[data-kit='werkbank'] .wb-away-bar {
+  position: absolute;
+  top: 8px;
+  left: 20%;
+  right: 20%;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+[data-kit='werkbank'] .wb-stack[aria-pressed='true'] .wb-tile {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+[data-kit='werkbank'] .wb-tray {
+  right: auto;
+  bottom: calc(100% - 2px);
+  left: 50%;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 0 0 20px;
-  padding: 0;
-  list-style: none;
+  max-height: 60vh;
+  overflow-y: auto;
+  transform: translateX(-50%);
+  pointer-events: auto;
 }
-[data-kit='werkbank'] .wb-row {
+[data-kit='werkbank'] .wb-entry[data-shape='row'] {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: calc(var(--radius) - 4px);
-  background: var(--surface);
-}
-[data-kit='werkbank'] .wb-check {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  border: 1.5px solid var(--muted);
-  border-radius: 50%;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
   background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
 }
-[data-kit='werkbank'] .wb-check:hover {
-  border-color: var(--accent);
+[data-kit='werkbank'] .wb-entry[data-shape='row']:hover,
+[data-kit='werkbank'] .wb-entry[data-shape='row']:focus-visible {
+  outline: none;
+  background: var(--line);
+}
+[data-kit='werkbank'] .wb-entry[data-shape='row'] .wb-tile {
+  position: static;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  transform: none;
+  transition: none;
+}
+[data-kit='werkbank'] .wb-entry[data-shape='row'] .wb-tile .wb-glyph {
+  width: 16px;
+  height: 16px;
+}
+[data-kit='werkbank'] .wb-entry-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Phone: the frame above a bottom bar, 44 px targets. */
+[data-kit='werkbank'] .wb-phonebar {
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 4px 6px calc(4px + var(--safe-bottom, 0px));
+  background: var(--surface);
+  box-shadow: 0 -1px 0 var(--line);
+}
+[data-kit='werkbank'] .wb-phonebar .wb-entry,
+[data-kit='werkbank'] .wb-phonebar .wb-command {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-width: 44px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+}
+[data-kit='werkbank'] .wb-phonebar .wb-tile {
+  position: static;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  transform: none;
+  transition: none;
+}
+[data-kit='werkbank'] .wb-phonebar .wb-tile .wb-glyph {
+  width: 20px;
+  height: 20px;
+}
+[data-kit='werkbank'] .wb-phonebar .wb-running {
+  bottom: 2px;
+}
+[data-kit='werkbank'] .wb-phonebar .wb-count {
+  top: 2px;
+  right: 6px;
+}
+[data-kit='werkbank'] .wb-phonebar .wb-command:focus-visible {
+  outline: 2px solid var(--accent);
+}
 @media (max-width: 700px) {
   [data-kit='werkbank'].wb-root {
-    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
-  }
-  [data-kit='werkbank'] .wb-launcher {
-    grid-row: 2;
-    flex-direction: row;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 8px calc(4px + var(--safe-bottom, 0px));
-    border-top: 1px solid var(--line);
-    border-right: 0;
-    overflow: visible;
-  }
-  [data-kit='werkbank'] .wb-groups,
-  [data-kit='werkbank'] .wb-group {
-    flex-direction: row;
-    gap: 2px;
-  }
-  [data-kit='werkbank'] .wb-entry,
-  [data-kit='werkbank'] .wb-command {
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-  }
-  [data-kit='werkbank'] .wb-entry-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
   [data-kit='werkbank'] .wb-main {
     grid-row: 1;
   }
+  [data-kit='werkbank'] .wb-phonebar {
+    grid-row: 2;
+  }
+}
+
+/* Tablets: a narrower menu line. */
+@media (max-width: 899px) {
+  [data-kit='werkbank'] .wb-appname {
+    max-width: 12ch;
+  }
+  [data-kit='werkbank'] .wb-menu-title {
+    padding: 0 8px;
+  }
+  [data-kit='werkbank'] .wb-clock {
+    padding-left: 4px;
+  }
+}
+@media (pointer: coarse) {
+  [data-kit='werkbank'] .wb-menu-title,
+  [data-kit='werkbank'] .wb-top-button {
+    min-height: 44px;
+  }
+  [data-kit='werkbank'] .wb-top-button {
+    min-width: 44px;
+  }
+  [data-kit='werkbank'] .wb-menu-item,
+  [data-kit='werkbank'] .wb-segment,
+  [data-kit='werkbank'] .wb-flyout-row,
+  [data-kit='werkbank'] .wb-entry[data-shape='row'] {
+    min-height: 44px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-kit='werkbank'] .wb-frame {
+  [data-kit='werkbank'] .wb-frame,
+  [data-kit='werkbank'] .wb-tile {
     transition: none;
   }
 }
 
 /* Window chrome, inside the floating frame (window-chrome.tsx). */
+[data-kit-float][data-kit='werkbank'] .kit-float-window {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--color-ink) 9%, transparent),
+    0 3px 8px -2px rgb(32 26 20 / 0.1),
+    0 20px 44px -16px rgb(32 26 20 / 0.26);
+}
+[data-kit-float][data-kit='werkbank'] .kit-float-window[data-float-active] {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--color-ink) 13%, transparent),
+    0 4px 10px -2px rgb(32 26 20 / 0.14),
+    0 32px 64px -18px rgb(32 26 20 / 0.42);
+}
 [data-kit-float][data-kit='werkbank'] .wb-title {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 6px 0 12px;
   color: var(--color-ink-muted);
+  background: color-mix(in oklab, var(--color-ink) 3.5%, transparent);
+  box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--color-ink) 8%, transparent);
 }
 [data-kit-float][data-kit='werkbank'] .wb-title[data-active] {
   color: var(--color-ink);
-  background: color-mix(in oklab, var(--kit-float-accent) 10%, transparent);
+  background: color-mix(in oklab, var(--color-ink) 5%, transparent);
+}
+[data-kit-float][data-kit='werkbank'] .wb-dots,
+[data-kit-float][data-kit='werkbank'] .wb-title-balance {
+  display: flex;
+  flex: 0 0 76px;
+  align-items: center;
+  gap: 9px;
+  padding-left: 14px;
 }
 [data-kit-float][data-kit='werkbank'] .wb-title-text {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 560;
+  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-[data-kit-float][data-kit='werkbank'] .wb-title-button {
+[data-kit-float][data-kit='werkbank'] .wb-dot {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 14px;
+  height: 14px;
+  padding: 0;
   border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
+  border-radius: 50%;
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16);
 }
-[data-kit-float][data-kit='werkbank'] .wb-title-button:hover {
-  background: color-mix(in oklab, currentColor 10%, transparent);
+[data-kit-float][data-kit='werkbank'] .wb-dot::after {
+  content: '';
+  position: absolute;
+  inset: -8px -4.5px;
 }
-[data-kit-float][data-kit='werkbank'] .wb-title-button:disabled {
-  opacity: 0.4;
+[data-kit-float][data-kit='werkbank'] .wb-dot[data-dot='close'] {
+  background: #8c64d6;
 }
-[data-kit-float][data-kit='werkbank'] .wb-glyph {
-  width: 16px;
-  height: 16px;
+[data-kit-float][data-kit='werkbank'] .wb-dot[data-dot='minimize'] {
+  background: #2a9fb2;
+}
+[data-kit-float][data-kit='werkbank'] .wb-dot[data-dot='zoom'] {
+  background: #d4698f;
+}
+[data-kit-float][data-kit='werkbank'] .wb-title:not([data-active]) .wb-dot {
+  opacity: 0.5;
+}
+[data-kit-float][data-kit='werkbank'] .wb-dots:hover .wb-dot,
+[data-kit-float][data-kit='werkbank'] .wb-dot:focus-visible {
+  opacity: 1;
+}
+[data-kit-float][data-kit='werkbank'] .wb-dot:focus-visible {
+  outline: 2px solid var(--kit-float-accent);
+  outline-offset: 2px;
+}
+[data-kit-float][data-kit='werkbank'] .wb-dot:disabled {
+  opacity: 0.3;
+}
+[data-kit-float][data-kit='werkbank'] .wb-dot-glyph {
+  width: 8px;
+  height: 8px;
+  opacity: 0;
+}
+[data-kit-float][data-kit='werkbank'] .wb-dots:hover .wb-dot-glyph,
+[data-kit-float][data-kit='werkbank'] .wb-dot:focus-visible .wb-dot-glyph {
+  opacity: 1;
+}
+@media (pointer: coarse) {
+  [data-kit-float][data-kit='werkbank'] .wb-dot::after {
+    inset: -15px -5px;
+  }
+  [data-kit-float][data-kit='werkbank'] .wb-dot-glyph {
+    opacity: 1;
+  }
 }

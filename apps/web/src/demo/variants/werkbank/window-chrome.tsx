@@ -1,21 +1,22 @@
 /**
  * Werkbank's window title bar, drawn inside the floating frame for every
- * window (registered in `../chromes.ts`): the window's name, then Minimize,
- * Maximize/Restore and Close. A press on the bar itself (not a button)
- * starts a drag; a double-click maximizes or restores. Where the page is a
- * tablet's (`canMaximize` false) the windows fill the desk anyway, so
- * Maximize/Restore goes. The resize zones stay the kit layer's.
+ * window (registered in `../chromes.ts`): three round buttons at the left
+ * (Close, Minimize, Zoom, in the kit's own violet, teal and rose), the
+ * window's name in the middle. A press on the bar itself (not a button)
+ * starts a drag; a double-click zooms or gives the size back. Where the page
+ * is a tablet's (`canMaximize` false) the windows fill the desk anyway, so
+ * Zoom is shown dimmed and does nothing. The resize zones stay the kit
+ * layer's.
  *
  * It keeps the shared `kit-float-title` class (rounded top corners, 44 px
  * hit areas on tablets and coarse pointers) and renders in the frame's
- * document, whose root carries
- * `[data-kit-float][data-kit='werkbank']`: its styles hang under that.
+ * document, whose root carries `[data-kit-float][data-kit='werkbank']`: its
+ * styles hang under that.
  */
 import { t } from '@app/lib/i18n';
-import { Show } from 'solid-js';
 import type { FloatChromeProps } from '../kit/float/float-chrome';
 import { TITLE_HEIGHT } from '../kit/float/geometry';
-import { Glyph } from './icons';
+import { DotGlyph } from './icons';
 import './werkbank.css';
 
 function fromButton(event: Event): boolean {
@@ -24,6 +25,7 @@ function fromButton(event: Event): boolean {
 
 export default function WerkbankWindowChrome(props: FloatChromeProps) {
   const canMaximize = () => props.canMaximize !== false;
+  const zoomed = () => props.state === 'max';
   return (
     <div
       class="kit-float-title wb-title"
@@ -37,38 +39,43 @@ export default function WerkbankWindowChrome(props: FloatChromeProps) {
         if (!fromButton(event) && canMaximize()) props.onToggleMaximize();
       }}
     >
-      <span class="wb-title-text">{props.title}</span>
-      <button
-        type="button"
-        class="wb-title-button"
-        aria-label={t('demoVariants.kitWindowMinimize')}
-        onClick={() => props.onMinimize()}
-      >
-        <Glyph name="minimize" />
-      </button>
-      <Show when={canMaximize()}>
+      <span class="wb-dots">
         <button
           type="button"
-          class="wb-title-button"
+          class="wb-dot"
+          data-dot="close"
+          aria-label={t('demoVariants.kitWindowClose')}
+          disabled={!props.canClose}
+          onClick={() => props.onClose()}
+        >
+          <DotGlyph kind="close" />
+        </button>
+        <button
+          type="button"
+          class="wb-dot"
+          data-dot="minimize"
+          aria-label={t('demoVariants.kitWindowMinimize')}
+          onClick={() => props.onMinimize()}
+        >
+          <DotGlyph kind="minimize" />
+        </button>
+        <button
+          type="button"
+          class="wb-dot"
+          data-dot="zoom"
           aria-label={
-            props.state === 'max'
+            zoomed()
               ? t('demoVariants.kitWindowRestore')
               : t('demoVariants.kitWindowMaximize')
           }
+          disabled={!canMaximize()}
           onClick={() => props.onToggleMaximize()}
         >
-          <Glyph name={props.state === 'max' ? 'restore' : 'maximize'} />
+          <DotGlyph kind="zoom" zoomed={zoomed()} />
         </button>
-      </Show>
-      <button
-        type="button"
-        class="wb-title-button"
-        aria-label={t('demoVariants.kitWindowClose')}
-        disabled={!props.canClose}
-        onClick={() => props.onClose()}
-      >
-        <Glyph name="close" />
-      </button>
+      </span>
+      <span class="wb-title-text">{props.title}</span>
+      <span class="wb-title-balance" aria-hidden="true" />
     </div>
   );
 }

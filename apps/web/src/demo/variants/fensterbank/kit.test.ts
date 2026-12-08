@@ -1,11 +1,16 @@
 /**
- * Fensterbank's pure parts: its saved state, its catalog and how its own views
- * join Macro's modules in the launcher.
+ * Fensterbank's saved state and catalog: what is kept, what is dropped, and
+ * how the defaults hang together.
  */
 import { describe, expect, it } from 'vitest';
-import { moduleGroups } from '../kit/launcher';
-import { isLive, NATIVE_VIEWS, nativeView } from './catalog';
-import { freshState, SCHEMA, validateState } from './state';
+import {
+  DEFAULT_PINNED,
+  DESKTOP_TILE_IDS,
+  isLive,
+  MAX_PINNED,
+  MAX_RECENT,
+} from './catalog';
+import { freshState, SCHEMA, STORAGE_KEY, validateState } from './state';
 
 describe('Fensterbank state', () => {
   it('keeps a valid save and drops unknown fields', () => {
@@ -14,9 +19,19 @@ describe('Fensterbank state', () => {
         schema: SCHEMA,
         active: 'mail',
         followBrand: false,
+        theme: 'dark',
+        pinned: ['mail', 'tasks'],
+        recent: ['tasks'],
         extra: 1,
       })
-    ).toEqual({ schema: SCHEMA, active: 'mail', followBrand: false });
+    ).toEqual({
+      schema: SCHEMA,
+      active: 'mail',
+      followBrand: false,
+      theme: 'dark',
+      pinned: ['mail', 'tasks'],
+      recent: ['tasks'],
+    });
   });
 
   it('starts fresh from another schema or a broken value', () => {
@@ -24,32 +39,54 @@ describe('Fensterbank state', () => {
       freshState()
     );
     expect(validateState('nope')).toEqual(freshState());
+    expect(validateState(null)).toEqual(freshState());
     expect(
       validateState({ schema: SCHEMA, active: '<x>', followBrand: 'yes' })
     ).toEqual(freshState());
   });
+
+  it('repairs single fields of a save', () => {
+    const state = validateState({
+      schema: SCHEMA,
+      active: 'mail',
+      theme: 'sepia',
+      pinned: ['mail', 'mail', 'Bad Id', 7, 'tasks'],
+      recent: 'nope',
+    });
+    expect(state.theme).toBe('system');
+    expect(state.pinned).toEqual(['mail', 'tasks']);
+    expect(state.recent).toEqual([]);
+  });
+
+  it('bounds the pinned and recent lists', () => {
+    const many = Array.from({ length: 30 }, (_, index) => `app-${index}`);
+    const state = validateState({
+      schema: SCHEMA,
+      active: 'home',
+      pinned: many,
+      recent: many,
+    });
+    expect(state.pinned).toHaveLength(MAX_PINNED);
+    expect(state.recent).toHaveLength(MAX_RECENT);
+  });
+
+  it('saves under the demo world prefix, so a reset clears it', () => {
+    expect(STORAGE_KEY).toBe('macro-demo:world:variant-fensterbank');
+  });
 });
 
 describe('Fensterbank catalog', () => {
-  it('names its own views apart from Macro modules', () => {
-    for (const view of NATIVE_VIEWS) {
-      expect(view.id.startsWith('fensterbank-')).toBe(true);
-      expect(isLive(view.id)).toBe(false);
-      expect(nativeView(view.id)).toBe(view);
-    }
-    expect(isLive('mail')).toBe(true);
+  it('lists every entry in the frame, never a view of its own', () => {
+    expect(isLive()).toBe(true);
   });
 
-  it('lists its own views after Macro modules', () => {
-    const groups = moduleGroups(
-      [
-        { id: 'home', href: '/home' },
-        { id: 'mail', href: '/mail' },
-      ],
-      NATIVE_VIEWS.map((view) => view.id)
-    );
-    const ids = groups.flatMap((group) => group.ids);
-    expect(ids.slice(0, 2)).toEqual(['home', 'mail']);
-    expect(ids.slice(2)).toEqual(NATIVE_VIEWS.map((view) => view.id));
+  it('pins at most what the taskbar holds, each once', () => {
+    expect(DEFAULT_PINNED.length).toBeLessThanOrEqual(MAX_PINNED);
+    expect(new Set(DEFAULT_PINNED).size).toBe(DEFAULT_PINNED.length);
+    expect(freshState().pinned).toEqual([...DEFAULT_PINNED]);
+  });
+
+  it('offers each desktop tile once', () => {
+    expect(new Set(DESKTOP_TILE_IDS).size).toBe(DESKTOP_TILE_IDS.length);
   });
 });

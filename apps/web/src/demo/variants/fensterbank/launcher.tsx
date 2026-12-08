@@ -1,74 +1,54 @@
 /**
- * Fensterbank's launcher: Macro's modules as the live frame reports them,
- * grouped as the demo groups them, then the kit's own views. A side bar on
- * desktop and tablet, a bottom bar on a phone. Every entry carries
- * `data-kit-launch` (and `data-kind`) for `kit-check.ts`.
+ * Fensterbank's launcher entry: one Macro module as a button, drawn four
+ * ways (a taskbar icon, a start menu tile, a start menu row, a phone bar
+ * tab) with one set of gestures and attributes. Every entry carries
+ * `data-kit-launch` and `data-kind` for `kit-check.ts`.
  *
  * Gestures: a click opens (or raises) the module; a click on the one in
  * front takes it home; Shift-click or a middle click opens a new window;
- * resting the pointer for `PRELOAD_REST_MS` loads the module's code;
- * Alt+1…9 open the entries by number (the shell's keys).
+ * resting the pointer for `PRELOAD_REST_MS` loads the module's code; Alt+1…9
+ * open the entries by number (the shell's keys).
  */
-import { t } from '@app/lib/i18n';
-import { For, onCleanup, Show } from 'solid-js';
-import type { VariantNavMessage } from '../frame-messages';
-import {
-  groupLabel,
-  type KitModuleGroup,
-  moduleMeta,
-  numberOf,
-  type WindowMark,
-} from '../kit/launcher';
+import { onCleanup, Show } from 'solid-js';
+import { moduleMeta, type WindowMark } from '../kit/launcher';
 import { MacroIcon } from '../kit/macro-icon';
-import { isLive, nativeView } from './catalog';
-import { Glyph } from './icons';
 
 /** How long a pointer rests on an entry before its module's code loads. */
 export const PRELOAD_REST_MS = 120;
 
-export type LauncherProps = {
-  groups: KitModuleGroup[];
-  /** The entry in front: the module shown or the kit view open. */
-  active: string | undefined;
-  nav: VariantNavMessage | undefined;
-  /** Each module's windows on a window desktop. */
-  marks: Record<string, WindowMark>;
-  phone: boolean;
-  /** The applied brand's name, else the kit's. */
-  brandName: string;
-  onOpen: (id: string, newWindow: boolean) => void;
-  onPreload: (id: string) => void;
-  onSearch: () => void;
-  onCreate: () => void;
-  onExit: () => void;
-};
+export type LaunchLook = 'pinned' | 'tile' | 'row' | 'phone';
 
-type EntryProps = {
+export type LaunchButtonProps = {
   id: string;
+  look: LaunchLook;
+  /** Its Alt number, 0 for none. */
   number: number;
-  active: boolean;
+  /** The entry in front. */
+  current: boolean;
+  /** Unread, as Macro's own row shows it. */
   count?: number;
+  /** Its module's windows on the desk. */
   mark?: WindowMark;
   onOpen: (id: string, newWindow: boolean) => void;
   onPreload: (id: string) => void;
 };
 
-function entryLabel(id: string): string {
-  const view = nativeView(id);
-  return view ? t(view.nameKey) : moduleMeta(id).label();
-}
-
-function Entry(props: EntryProps) {
+export function LaunchButton(props: LaunchButtonProps) {
   let rest: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(rest));
   return (
     <button
       type="button"
       class="fb-entry"
+      data-look={props.look}
       data-kit-launch={props.id}
-      data-kind={isLive(props.id) ? 'macro' : 'native'}
+      data-kind="macro"
       data-mark={props.mark?.state}
-      aria-current={props.active ? 'page' : undefined}
+      data-count={
+        props.mark && props.mark.count > 1 ? props.mark.count : undefined
+      }
+      title={props.look === 'pinned' ? moduleMeta(props.id).label() : undefined}
+      aria-current={props.current ? 'page' : undefined}
       aria-keyshortcuts={props.number > 0 ? `Alt+${props.number}` : undefined}
       onClick={(event) => props.onOpen(props.id, event.shiftKey)}
       onAuxClick={(event) => {
@@ -83,99 +63,12 @@ function Entry(props: EntryProps) {
       onPointerLeave={() => clearTimeout(rest)}
     >
       <span class="fb-entry-icon" aria-hidden="true">
-        <Show
-          when={nativeView(props.id)}
-          fallback={<MacroIcon id={props.id} class="fb-glyph" />}
-        >
-          {(view) => <Glyph name={view().icon} />}
-        </Show>
+        <MacroIcon id={props.id} class="fb-glyph" />
       </span>
-      <span class="fb-entry-label">{entryLabel(props.id)}</span>
+      <span class="fb-entry-label">{moduleMeta(props.id).label()}</span>
       <Show when={props.count}>
         {(count) => <span class="fb-count">{count()}</span>}
       </Show>
     </button>
-  );
-}
-
-export function Launcher(props: LauncherProps) {
-  return (
-    <nav
-      class="fb-launcher"
-      data-phone={props.phone ? '' : undefined}
-      aria-label={t('demoVariants.fensterbankLauncher')}
-    >
-      <Show when={!props.phone}>
-        <div class="fb-brand">{props.brandName}</div>
-        <div class="fb-commands">
-          <button
-            type="button"
-            class="fb-command"
-            onClick={() => props.onSearch()}
-          >
-            <Glyph name="search" />
-            <span>{t('demoVariants.fensterbankSearch')}</span>
-          </button>
-          <button
-            type="button"
-            class="fb-command"
-            onClick={() => props.onCreate()}
-          >
-            <Glyph name="plus" />
-            <span>{t('demoVariants.fensterbankNew')}</span>
-          </button>
-        </div>
-      </Show>
-      <div class="fb-groups">
-        <For each={props.groups}>
-          {(group) => (
-            <section class="fb-group">
-              <Show
-                when={
-                  !props.phone &&
-                  groupLabel(group.id, () => t('demoVariants.fensterbankViews'))
-                }
-              >
-                {(label) => <h2 class="fb-group-label">{label()}</h2>}
-              </Show>
-              <For each={group.ids}>
-                {(id) => (
-                  <Entry
-                    id={id}
-                    number={numberOf(id, props.groups)}
-                    active={props.active === id}
-                    count={props.nav?.unread[id]?.count}
-                    mark={props.marks[id]}
-                    onOpen={props.onOpen}
-                    onPreload={props.onPreload}
-                  />
-                )}
-              </For>
-            </section>
-          )}
-        </For>
-      </div>
-      <Show when={props.phone}>
-        <button
-          type="button"
-          class="fb-command"
-          aria-label={t('demoVariants.fensterbankSearch')}
-          onClick={() => props.onSearch()}
-        >
-          <Glyph name="search" />
-        </button>
-      </Show>
-      <button
-        type="button"
-        class="fb-command fb-exit"
-        aria-label={t('demoVariants.fensterbankExit')}
-        onClick={() => props.onExit()}
-      >
-        <Glyph name="exit" />
-        <Show when={!props.phone}>
-          <span>{t('demoVariants.fensterbankExit')}</span>
-        </Show>
-      </button>
-    </nav>
   );
 }

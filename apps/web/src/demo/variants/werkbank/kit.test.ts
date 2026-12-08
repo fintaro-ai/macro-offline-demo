@@ -14,9 +14,15 @@ describe('Werkbank state', () => {
         schema: SCHEMA,
         active: 'mail',
         followBrand: false,
+        theme: 'dark',
         extra: 1,
       })
-    ).toEqual({ schema: SCHEMA, active: 'mail', followBrand: false });
+    ).toEqual({
+      schema: SCHEMA,
+      active: 'mail',
+      followBrand: false,
+      theme: 'dark',
+    });
   });
 
   it('starts fresh from another schema or a broken value', () => {
@@ -27,6 +33,35 @@ describe('Werkbank state', () => {
     expect(
       validateState({ schema: SCHEMA, active: '<x>', followBrand: 'yes' })
     ).toEqual(freshState());
+  });
+});
+
+describe('Werkbank state, field by field', () => {
+  it('keeps the other fields when one is broken', () => {
+    expect(
+      validateState({
+        schema: SCHEMA,
+        active: 'tasks',
+        followBrand: false,
+        theme: 'sepia',
+      })
+    ).toEqual({
+      schema: SCHEMA,
+      active: 'tasks',
+      followBrand: false,
+      theme: 'auto',
+    });
+  });
+
+  it("reads the scaffold's first save without a theme", () => {
+    expect(
+      validateState({ schema: SCHEMA, active: 'mail', followBrand: true })
+    ).toEqual({
+      schema: SCHEMA,
+      active: 'mail',
+      followBrand: true,
+      theme: 'auto',
+    });
   });
 });
 
