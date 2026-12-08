@@ -1,5 +1,7 @@
 // The demo controls: a faint launcher button at the bottom right (above the
-// phone dock on touch) opens a popover on desktop and a sheet on touch.
+// phone dock on touch) opens a large overview dialog on desktop and a
+// full-height sheet on touch: the demo's looks, features and files as cards
+// (`overview.tsx`), with every earlier option on its Options tab.
 import {
   interfaceLanguage,
   LANGUAGES,
@@ -8,6 +10,7 @@ import {
   t,
 } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
+import { isMobile } from '@core/mobile/isMobile';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowCounterClockwiseIcon from '@icon/system/regular/arrow-counter-clockwise.svg';
@@ -22,10 +25,10 @@ import PlayIcon from '@icon/system/regular/play.svg';
 import PresentationIcon from '@icon/system/regular/presentation.svg';
 import SignOutIcon from '@icon/system/regular/sign-out.svg';
 import UserPlusIcon from '@icon/system/regular/user-plus.svg';
-import { Popover } from '@kobalte/core/popover';
+import XIcon from '@icon/system/regular/x.svg';
 import { useSetUserLanguageMutation } from '@queries/auth/user-language';
 import { useNavigate } from '@solidjs/router';
-import { Button, cn, NavRow, Select, Tooltip } from '@ui';
+import { Button, cn, Dialog, NavRow, Select, Tabs, Tooltip } from '@ui';
 import {
   type Component,
   createSignal,
@@ -61,6 +64,7 @@ import {
   playLiveSequence,
   slotEvents,
 } from './live-events';
+import { DemoOverview } from './overview';
 
 const BRANDING_STUDIO_ROUTE = '/branding-studio';
 
@@ -222,11 +226,12 @@ function Divider() {
   return <div class="my-1 h-px shrink-0 bg-edge-muted" />;
 }
 
-/** Everything the controls offer; the same on desktop and in the phone sheet. */
-function PanelBody(props: { onClose: () => void }) {
+/**
+ * The language and the brand, always in view at the top of the controls:
+ * the live agent's chapters open the controls and pick the language there.
+ */
+function QuickBar(props: { onClose: () => void }) {
   const shell = useDemoShell();
-  // Undefined without `?demo-tools`: the controls then offer no agent.
-  const agent = useOfferedLiveAgent();
   const navigate = useNavigate();
   const setUserLanguage = useSetUserLanguageMutation();
 
@@ -250,6 +255,48 @@ function PanelBody(props: { onClose: () => void }) {
     });
   };
 
+  return (
+    <div data-demo-quick-bar class="flex flex-wrap items-end gap-x-4 gap-y-2">
+      <div class="flex min-w-0 flex-col gap-1">
+        <span class="text-[13px] font-medium text-ink">
+          {t('demo.panelLanguage')}
+        </span>
+        <LanguageSelect
+          value={interfaceLanguage()}
+          onChange={changeLanguage}
+          disabled={shell.busy()}
+        />
+      </div>
+      <div class="flex min-w-0 flex-1 basis-56 flex-col gap-1">
+        <span class="text-[13px] font-medium text-ink">
+          {t('demo.panelBrand')}
+        </span>
+        <BrandSelect label={t('demo.panelBrand')} />
+      </div>
+      <Show when={demoShows('demo-studio')}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            props.onClose();
+            navigate(BRANDING_STUDIO_ROUTE);
+          }}
+        >
+          <PaletteIcon class="size-3.5 shrink-0" />
+          {t('demo.panelOpenStudio')}
+        </Button>
+      </Show>
+    </div>
+  );
+}
+
+/** Every option the controls had before the overview; the Options tab. */
+function OptionsBody(props: { onClose: () => void }) {
+  const shell = useDemoShell();
+  // Undefined without `?demo-tools`: the controls then offer no agent.
+  const agent = useOfferedLiveAgent();
+  const navigate = useNavigate();
+
   const then = (action: () => void) => () => {
     props.onClose();
     action();
@@ -262,38 +309,7 @@ function PanelBody(props: { onClose: () => void }) {
   };
 
   return (
-    <div class="flex flex-col gap-1">
-      <div class="flex flex-col gap-2 px-2 pb-1">
-        <div class="flex items-center justify-between gap-3">
-          <span class="text-[13px] font-medium text-ink">
-            {t('demo.panelLanguage')}
-          </span>
-          <LanguageSelect
-            value={interfaceLanguage()}
-            onChange={changeLanguage}
-            disabled={shell.busy()}
-          />
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[13px] font-medium text-ink">
-              {t('demo.panelBrand')}
-            </span>
-            <Show when={demoShows('demo-studio')}>
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={then(() => navigate(BRANDING_STUDIO_ROUTE))}
-              >
-                <PaletteIcon class="size-3.5 shrink-0" />
-                {t('demo.panelOpenStudio')}
-              </Button>
-            </Show>
-          </div>
-          <BrandSelect label={t('demo.panelBrand')} />
-        </div>
-      </div>
-      <Divider />
+    <div data-demo-options class="mx-auto flex w-full max-w-xl flex-col gap-1">
       <DemoSettingsSection />
       <Divider />
       <PanelRow
@@ -393,17 +409,70 @@ function PanelBody(props: { onClose: () => void }) {
   );
 }
 
-function PanelHeader() {
+type PanelTab = 'overview' | 'options';
+
+/**
+ * Everything the Demo button opens, the same on desktop and in the phone
+ * sheet: the title, the language and brand, then the overview of every
+ * look, feature and file (`overview.tsx`) or, on the Options tab, the
+ * controls' options.
+ */
+function ControlsSurface(props: {
+  compact: boolean;
+  initialTab: PanelTab;
+  title: (children: string) => JSX.Element;
+  description: (children: string) => JSX.Element;
+}) {
+  const shell = useDemoShell();
+  const [tab, setTab] = createSignal<PanelTab>(props.initialTab);
+  const close = () => shell.closePanel();
+  const tabs = () => [
+    { value: 'overview' as const, label: t('demoOverview.tabOverview') },
+    { value: 'options' as const, label: t('demoOverview.tabOptions') },
+  ];
   return (
-    <div class="flex items-start gap-2 px-2 pt-1 pb-2">
-      <PresentationIcon class="mt-0.5 size-4 shrink-0 text-accent" />
-      <div class="flex min-w-0 flex-1 flex-col">
-        <Popover.Title class="text-sm font-semibold text-ink">
-          {t('demo.panelTitle')}
-        </Popover.Title>
-        <Popover.Description class="text-xs text-ink-muted">
-          {t('demo.panelSubtitle')}
-        </Popover.Description>
+    <div class="flex min-h-0 flex-1 flex-col">
+      <div class="flex shrink-0 flex-col gap-4 border-b border-edge-divider px-5 pt-5 pb-4 touch:pt-1">
+        <div class="flex items-start gap-3">
+          <PresentationIcon class="mt-1 size-5 shrink-0 text-accent" />
+          <div class="flex min-w-0 flex-1 flex-col">
+            {props.title(t('demo.panelTitle'))}
+            {props.description(t('demo.panelSubtitle'))}
+          </div>
+          <Show when={!props.compact}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t('demo.close')}
+              onClick={close}
+            >
+              <XIcon class="size-4" />
+            </Button>
+          </Show>
+        </div>
+        <QuickBar onClose={close} />
+        <Tabs
+          aria-label={t('demoOverview.tabsLabel')}
+          options={tabs()}
+          value={tab()}
+          onChange={setTab}
+          size="sm"
+        />
+      </div>
+      <div
+        data-demo-panel-body
+        class="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-[calc(var(--safe-bottom,0px)+1.5rem)]"
+      >
+        <Show
+          when={tab() === 'overview'}
+          fallback={<OptionsBody onClose={close} />}
+        >
+          <DemoOverview
+            compact={props.compact}
+            onClose={close}
+            onOptions={() => setTab('options')}
+          />
+        </Show>
       </div>
     </div>
   );
@@ -468,39 +537,16 @@ function LauncherCorner(props: {
   );
 }
 
-/** The launcher and its popover on desktop. */
+/** The launcher and the large overview dialog on desktop. */
 function DesktopPanel(props: {
   placement: TriggerPlacement;
   launcherShown: boolean;
+  initialTab: PanelTab;
 }) {
   const shell = useDemoShell();
   const launcher = createLauncher();
-  // Set by the trigger's click, read by the open request the click makes.
-  let pressOpens = false;
   return (
-    <Popover
-      open={shell.panelOpen()}
-      onOpenChange={(open) => {
-        if (!open) shell.closePanel();
-        else if (pressOpens) shell.openPanel();
-        pressOpens = false;
-      }}
-      placement="top-end"
-      gutter={8}
-      // The panel mounts and unmounts with the shell's state below, not
-      // through Kobalte's presence: presence waits on close for an exit
-      // animation once it missed the open animation's start, and the panel
-      // then stayed on screen after Escape.
-      forceMount
-    >
-      {/* The popover's anchor covers the button and stays in the corner
-          while the button is hidden, so Alt+Shift+D opens the controls in
-          the same place. */}
-      <Popover.Anchor
-        aria-hidden="true"
-        class="pointer-events-none fixed size-7"
-        style={triggerStyle(props.placement)}
-      />
+    <>
       <Show when={props.launcherShown}>
         <LauncherCorner placement={props.placement} awake={launcher.awake()}>
           <Tooltip
@@ -509,39 +555,57 @@ function DesktopPanel(props: {
             placement="left"
             as="span"
           >
-            <Popover.Trigger
-              as={Button}
+            <Button
               variant="secondary"
               size="icon-sm"
               aria-label={t('demo.shellTriggerLabel')}
+              aria-haspopup="dialog"
+              aria-expanded={shell.panelOpen()}
               onPointerEnter={launcher.onPointerEnter}
               onPointerLeave={launcher.onPointerLeave}
               onClick={(event: MouseEvent) => {
-                pressOpens = shell.panelOpen() || launcher.opens(event);
+                if (shell.panelOpen()) shell.closePanel();
+                else if (launcher.opens(event)) shell.openPanel();
               }}
             >
               <PresentationIcon class="size-4 shrink-0" />
-            </Popover.Trigger>
+            </Button>
           </Tooltip>
         </LauncherCorner>
       </Show>
-      <Show when={shell.panelOpen()}>
-        <Popover.Portal>
-          <Popover.Content
-            data-demo-panel
-            class="menu-surface z-modal flex max-h-[min(720px,calc(100dvh-72px))] w-84 flex-col overflow-y-auto p-2 outline-none animate-menu-open"
-          >
-            <PanelHeader />
-            <PanelBody onClose={() => shell.closePanel()} />
-          </Popover.Content>
-        </Popover.Portal>
-      </Show>
-    </Popover>
+      <Dialog
+        open={shell.panelOpen()}
+        onOpenChange={(open) => (open ? shell.openPanel() : shell.closePanel())}
+        position="center"
+        layout="flex"
+        class="h-[min(60rem,calc(100dvh-48px))] w-[min(88rem,calc(100vw-48px))]"
+      >
+        <div data-demo-panel class="flex min-h-0 flex-1 flex-col">
+          <ControlsSurface
+            compact={false}
+            initialTab={props.initialTab}
+            title={(text) => (
+              <Dialog.Title class="text-lg leading-6 font-semibold text-ink">
+                {text}
+              </Dialog.Title>
+            )}
+            description={(text) => (
+              <Dialog.Description class="text-sm text-ink-muted">
+                {text}
+              </Dialog.Description>
+            )}
+          />
+        </div>
+      </Dialog>
+    </>
   );
 }
 
-/** The phone sheet, opened from the More menu or the island on sign-in pages. */
-function TouchPanel() {
+/**
+ * The phone and tablet sheet, full height, opened from the More menu or the
+ * launcher; one card per row on a phone.
+ */
+function TouchPanel(props: { initialTab: PanelTab }) {
   const shell = useDemoShell();
   return (
     <MobileDrawer
@@ -552,22 +616,26 @@ function TouchPanel() {
     >
       <MobileDrawer.Portal>
         <MobileDrawer.Overlay />
-        <MobileDrawer.Content data-demo-panel targetHeight={85}>
+        <MobileDrawer.Content
+          data-demo-panel
+          targetHeight={100}
+          maxHeight={100}
+        >
           <MobileDrawer.Handle />
-          <div class="flex items-start gap-2 px-5 pb-2">
-            <PresentationIcon class="mt-0.5 size-5 shrink-0 text-accent" />
-            <div class="flex min-w-0 flex-1 flex-col">
+          <ControlsSurface
+            compact={isMobile()}
+            initialTab={props.initialTab}
+            title={(text) => (
               <MobileDrawer.Title class="text-base font-semibold text-ink">
-                {t('demo.panelTitle')}
+                {text}
               </MobileDrawer.Title>
+            )}
+            description={(text) => (
               <MobileDrawer.Description class="text-xs text-ink-muted">
-                {t('demo.panelSubtitle')}
+                {text}
               </MobileDrawer.Description>
-            </div>
-          </div>
-          <MobileDrawer.ScrollBody class="px-3">
-            <PanelBody onClose={() => shell.closePanel()} />
-          </MobileDrawer.ScrollBody>
+            )}
+          />
         </MobileDrawer.Content>
       </MobileDrawer.Portal>
     </MobileDrawer>
@@ -616,6 +684,9 @@ export function DemoPanel(props: {
 }) {
   const placement = createTriggerPlacement();
   const shell = useDemoShell();
+  // The Demo button opens the overview; a reopen after a settings reload
+  // opens the Options tab the switch was changed in.
+  const [initialTab, setInitialTab] = createSignal<PanelTab>('overview');
   // A switch that needed a reload reopens the controls it was changed in,
   // once the demo's data is there: the controls read it.
   onMount(() => {
@@ -623,7 +694,10 @@ export function DemoPanel(props: {
     fireAndForget(
       (async () => {
         await getDemoStore().ready;
+        setInitialTab('options');
         shell.openPanel();
+        // Later openings start on the overview again.
+        queueMicrotask(() => setInitialTab('overview'));
       })(),
       'demo-settings-reopen'
     );
@@ -635,13 +709,14 @@ export function DemoPanel(props: {
         <DesktopPanel
           placement={placement()}
           launcherShown={props.launcherShown && !placement().hidden}
+          initialTab={initialTab()}
         />
       }
     >
       <Show when={props.launcherShown && !placement().hidden}>
         <TouchTrigger placement={placement()} />
       </Show>
-      <TouchPanel />
+      <TouchPanel initialTab={initialTab()} />
     </Show>
   );
 }

@@ -183,6 +183,21 @@ export function panelLanguageTarget(context: ScriptContext): TargetSpec {
 }
 
 /**
+ * Shows the Options tab of the open demo controls, where the earlier rows
+ * (onboarding, reset, demo settings) are; the controls open on the overview.
+ */
+export function demoOptionsSteps(context: ScriptContext): AgentStep[] {
+  const options = byData('demo-options');
+  return [
+    click(byRole('radio', context.t('demoOverview.tabOptions')), {
+      label: 'show the demo options',
+      when: (screen) => !screen.find(options),
+    }),
+    waitFor({ target: options }),
+  ];
+}
+
+/**
  * Opens the demo controls on desktop: with a click on the launcher button
  * at the bottom right, or, while the `demo-launcher` part hides it, through
  * the shell itself, as Alt+Shift+D would (scripts never press global

@@ -17,7 +17,11 @@ import {
   waitFor,
 } from '../core/script';
 import { byRole, type TargetSpec } from '../core/target';
-import { desktopDemoControlsSteps, panelLanguageTarget } from './einstellungen';
+import {
+  demoOptionsSteps,
+  desktopDemoControlsSteps,
+  panelLanguageTarget,
+} from './einstellungen';
 
 type Controls = {
   language: TargetSpec;
@@ -48,7 +52,12 @@ export function demoControls(context: ScriptContext): Controls {
     confirmation: byRole('dialog', t('demo.resetConfirmTitle'), {
       contains: true,
     }),
-    open: [...open, waitFor({ target: language })],
+    // The rows are on the Options tab; the controls open on the overview.
+    open: [
+      ...open,
+      waitFor({ target: language }),
+      ...demoOptionsSteps(context),
+    ],
   };
 }
 

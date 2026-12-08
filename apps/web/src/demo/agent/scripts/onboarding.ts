@@ -23,6 +23,7 @@ import { byData, byRole } from '../core/target';
 import { openArea } from './areas';
 import {
   demoControlsSteps,
+  demoOptionsSteps,
   openSettingsSheetSteps,
   panelLanguageTarget,
 } from './einstellungen';
@@ -99,6 +100,7 @@ function build(context: ScriptContext): AgentScene[] {
     scene('clara', t('demo.agentOnboardSceneClara'), [
       say(t('demo.agentOnboardDemo')),
       ...demoControlsSteps(context),
+      ...demoOptionsSteps(context),
       moveTo(onboarding),
       say(t('demo.agentOnboardClara')),
       press('Escape'),
