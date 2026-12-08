@@ -13,6 +13,11 @@ import {
   BrandingStudioRouteView,
   brandingStudioRoute,
 } from '@app/demo/studio/route';
+import {
+  DemoSyncloginRouteView,
+  demoSyncloginRoute,
+} from '@app/demo/synclogin/route';
+import { DEMO_TOOLS } from '@app/demo/tools';
 import { VariantRouteView, variantRoute } from '@app/demo/variants/route';
 import { WT_NATIVE_ROUTES } from '@app/demo/variants/warmthunder/native-route';
 import { AgentsViewSkeleton } from '@app/features/agents-view/agents-view-skeleton';
@@ -294,6 +299,13 @@ export function appRouteElements(): JSX.Element {
           definition={contractSigningRoute}
           component={ContractSigningRoutePage}
         />
+        {/* Demo tools only: the SyncLogin screens (src/demo/synclogin). */}
+        {DEMO_MODE && DEMO_TOOLS && (
+          <Route
+            definition={demoSyncloginRoute}
+            component={DemoSyncloginRouteView}
+          />
+        )}
       </Route>
       <Route
         definition={formRespondRoute}

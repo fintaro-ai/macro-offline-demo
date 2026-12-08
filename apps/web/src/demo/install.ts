@@ -139,6 +139,11 @@ async function loadDemo(store: DemoStore): Promise<void> {
     detach(playLinkedLiveScene(), 'live edit link');
   }
 
+  // The SyncLogin screens' index in the demo controls (demo tools only).
+  if (DEMO_TOOLS) {
+    detach(import('./synclogin/panel'), 'synclogin panel');
+  }
+
   for (const delayMs of DATABASE_INVENTORY_DELAYS_MS) {
     setTimeout(
       () => detach(rememberAppDatabases(), 'database inventory'),
