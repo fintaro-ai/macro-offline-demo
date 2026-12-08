@@ -1107,13 +1107,15 @@ entry point must do the same or check `DEMO_TOOLS`.
   `menu-surface`, title row with Macro's `CallLiveChip` timer, a `bg-panel`
   tile with the persona's avatar as its "video" and the success-coloured
   speaking outline, name tag, a row of `icon-md` call buttons with a danger
-  end button). Below the tile: the live transcript (`role="log"`, about three
-  lines high and scrolling; the agent's newest line word by word at the run's
+  end button). Below the tile: the live transcript (`role="log"`, about four
+  lines high; it scrolls the newest line to its start and then follows its
+  spoken words in whole rows, `transcriptScrollTop`, with a spacer after the
+  last line so no line above shows cut; the agent's newest line word by word at the run's
   speed, held while paused or taken over; the visitor's typed or spoken
   requests from the panel as their own lines, including the request that
   started the run; the skipped-step note) and the chapter's steps (done
   ticked, current highlighted with `aria-current="step"`, closed by default),
-  each collapsible, then the chapter select and speed tabs. The transcript,
+  each collapsible, then the chapter select (a full row) and speed tabs. The transcript,
   the open sections, the corner and the call timer live in the agent's
   explain session (`createExplainSession`, a context created with the agent),
   so opening the full panel and closing it, or a new run, keep them; the timer
@@ -1123,16 +1125,21 @@ entry point must do the same or check `DEMO_TOOLS`.
   (stops the run) and open the full panel. Mute is shared with an agent call
   (`ui/explain-voice.ts`): a tour starts silent and Mute off reads each line
   aloud with a voice on the device; a call turns the voice on, and Mute
-  silences the call's speech too. The window moves to another corner when it
+  silences the call's speech too. During a call to the agent it docks above
+  Macro's call mini player (`data-demo-agent-window="docked"`): as wide as
+  the player, without its own tile, title row or end button, so the player's
+  video and the window read as one call window bottom right; hanging up in
+  the player ends the run. Otherwise the window moves to another corner when it
   would cover the element the cursor points at, the cursor or Macro's call
   player (`pickCorner`, staying put while its corner is free), and hides
-  while the panel is open. On a phone it is a small card above the dock
+  while the panel is open. On a phone it is a small card that stays above the dock
+  (`PHONE_CORNERS`)
   folded to the current sentence with the same buttons (screen readers hear
   each sentence once, whole); a tap unfolds the transcript, steps and speed. Under reduced motion lines appear whole. It
   carries `data-demo-agent-controls` with the run status, so the e2e checks
   drive it like the old bar (`e2e/interface.ts` unfolds the phone card before
   the speed). Each press records a `demo.agent_window.action` span and each
-  corner change `demo.agent_window.move` (action, corner, mode; no text).
+  corner change `demo.agent_window.move` (action, corner, docked, mode; no text).
   A finished run goes back to the docked bar with Again, New request and
   Close (`ui/controls.tsx`).
 - **How the cursor moves and looks** (`fx/motion.ts`, `fx/human.ts`,
@@ -1242,8 +1249,9 @@ entry point must do the same or check `DEMO_TOOLS`.
 - **Persona and training** (`agent/persona/`, `agent/lessons/`): the agent
   presents itself as the brand's house AI, "KI in Ausbildung" / "AI intern":
   Kira under the four Kira kits (`kira`, `kira-editorial`, `kira-sculptural`,
-  `kira-bento`), Fintaro under the Fintaro kits and, as the default, under
-  Original Macro and every other kit (`personaForKit`). The persona is data
+  `kira-bento`), Fintaro under the Fintaro kits and Macro (`MACRO_PERSONA`,
+  `DEFAULT_PERSONA`) under Original Macro and every other kit
+  (`personaForKit`), so no brand shows another brand's agent. The persona is data
   (name, role, avatar, tone, optional phrases; `declaredAi` is the literal
   `true`) and the panel title and the cursor tag always carry the AI label;
   a kit brings its own through `registerPersona(kitId, persona)`, else its
@@ -1566,7 +1574,7 @@ load hook (`bootAgentPersona`) makes one persona that account on every world
 load:
 
 - **With `?demo-tools` and the live agent offered** (part `demo-agent`): the
-  kit's persona, Fintaro under Original Macro, and its DM greets with an
+  kit's persona, Macro under Original Macro, and its DM greets with an
   invitation to call.
 - **In a branded demo without the tools** (a Kira or Fintaro kit, by
   `?demo-brand` or picked in the studio): the kit's house AI as its own
@@ -1825,7 +1833,17 @@ tools-only phone participants below. Every number is a fictional 555 number.
   `bun src/demo/scripts/design-samples.ts [--preview <dir>]` (from
   `apps/web`; `--preview` also writes PNGs). `design-samples.test.ts` opens
   each file in its engine in DE and EN and checks its layers, artboards and
-  screens. `files/assets.ts` serves them with their content types.
+  screens. `files/assets.ts` serves them with their content types, taken
+  from the shipped file's source name (`shippedType`): a built page inlines
+  small files such as the logo SVG as `data:` URLs, and an SVG served as
+  `application/octet-stream` does not render.
+- On a phone the Photoshop editor's layers and properties panel opens over
+  the canvas from a button in its bar (`psd-panels-toggle`, `DEMO_MODE` in
+  `features/block-psd/views/psd-editor.tsx`), so the design fits the screen.
+- Excel files (`xlsx`, also `xlsm` and `csv` there) open from Drive's detail in
+  Macro's uploaded-workbook preview (`UploadedWorkbookFile`, rendered by
+  `drive-view/views/UnknownDetail.tsx` behind `DEMO_MODE`), as the legacy file
+  block shows them, with its texts in German and English.
 - `management-cockpit` is a document of type `artifact` (an agent-published
   page), opened in the artifact block with version history and scenes.
   `handlers/documents-editors/dss/artifacts.ts` answers
