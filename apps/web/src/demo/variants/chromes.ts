@@ -14,6 +14,8 @@ import type { KitChromeModule } from './kit/float/float-chrome';
 export type ChromeModule = KitChromeModule;
 
 export const CHROMES: Readonly<Record<string, () => Promise<ChromeModule>>> = {
+  kulisse: () => import('./kulisse/window-chrome'),
+  lotse: () => import('./lotse/window-chrome'),
   // new-ui-kit: chromes
 };
 

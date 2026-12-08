@@ -337,4 +337,28 @@ export default {
   wtMoodScheduling: 'Links to book you',
   wtMoodCustomers: 'Companies and contacts',
   wtMoodContracts: 'Out for signature',
+
+  // Kulisse (`kulisse`), a UI kit: its texts start with `kulisse`.
+  panelKulisse: 'Kulisse',
+  panelKulisseHint:
+    'A calm stage: one window in the middle, the others waiting at the side',
+  kulisseLauncher: 'Apps',
+  kulisseSearch: 'Search',
+  kulisseNew: 'New',
+  kulisseExit: 'Back to Macro',
+  kulisseLoading: 'Loading {{name}} …',
+  kulisseWorkspace: 'Workspace',
+  kulisseViews: 'Views',
+
+  // Lotse (`lotse`), a UI kit: its texts start with `lotse`.
+  panelLotse: 'Lotse',
+  panelLotseHint:
+    'An agent-first desk: your AI pilot works beside you in plain sight',
+  lotseLauncher: 'Apps',
+  lotseSearch: 'Search',
+  lotseNew: 'New',
+  lotseExit: 'Back to Macro',
+  lotseLoading: 'Loading {{name}} …',
+  lotseWorkspace: 'Workspace',
+  lotseViews: 'Views',
 };

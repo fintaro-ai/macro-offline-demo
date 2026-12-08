@@ -1,0 +1,307 @@
+/*
+ * Kulisse's look. Page styles hang under [data-kit='kulisse'] (KitRoot sets
+ * it); the root's own rules also name its class, because a floating frame's
+ * <html> carries data-kit too. Window chrome in the frame hangs under
+ * [data-kit-float][data-kit='kulisse']. Classes start with `ku-`. No
+ * @import, no remote url(), no filter or backdrop-filter on the frame or
+ * its windows, and no transitions on a window's box.
+ */
+
+[data-kit='kulisse'].ku-root {
+  --paper: #f4f5f7;
+  --surface: #ffffff;
+  --ink: #1d242b;
+  --muted: #5b6672;
+  --line: rgba(29, 36, 43, 0.12);
+  --accent: var(--kit-accent, #2f6f8f);
+  --accent-ink: var(--kit-on-accent, #ffffff);
+  --radius: var(--kit-radius, 12px);
+  --font: var(--kit-font-body, Inter, system-ui, sans-serif);
+  color-scheme: light;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font);
+}
+[data-kit='kulisse'].ku-root[data-theme='dark'] {
+  --paper: #14181d;
+  --surface: #1c2229;
+  --ink: #eef1f4;
+  --muted: #a1abb5;
+  --line: rgba(238, 241, 244, 0.12);
+  color-scheme: dark;
+}
+
+[data-kit='kulisse'] .ku-glyph {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* Launcher */
+[data-kit='kulisse'] .ku-launcher {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px 10px;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  overflow-y: auto;
+}
+[data-kit='kulisse'] .ku-brand {
+  padding: 0 8px;
+  font-weight: 600;
+  font-size: 15px;
+}
+[data-kit='kulisse'] .ku-commands,
+[data-kit='kulisse'] .ku-groups,
+[data-kit='kulisse'] .ku-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+[data-kit='kulisse'] .ku-groups {
+  gap: 12px;
+  flex: 1 1 auto;
+}
+[data-kit='kulisse'] .ku-group-label {
+  margin: 0;
+  padding: 0 8px 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+[data-kit='kulisse'] .ku-entry,
+[data-kit='kulisse'] .ku-command {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: calc(var(--radius) - 4px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+[data-kit='kulisse'] .ku-entry:hover,
+[data-kit='kulisse'] .ku-command:hover {
+  background: var(--line);
+}
+[data-kit='kulisse'] .ku-entry:focus-visible,
+[data-kit='kulisse'] .ku-command:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+[data-kit='kulisse'] .ku-entry[aria-current='page'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+[data-kit='kulisse'] .ku-entry-icon {
+  display: grid;
+  place-items: center;
+}
+[data-kit='kulisse'] .ku-entry-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-kit='kulisse'] .ku-count {
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+/* A module with an open window: a dot; the window in front: a bar. */
+[data-kit='kulisse'] .ku-entry[data-mark] {
+  box-shadow: inset 3px 0 0 var(--muted);
+}
+[data-kit='kulisse'] .ku-entry[data-mark='front'] {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Content: the one live frame, its poster and the kit's own views. */
+[data-kit='kulisse'] .ku-main {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+[data-kit='kulisse'] .ku-frame-host {
+  position: absolute;
+  inset: 0;
+}
+[data-kit='kulisse'] .ku-frame-host[inert] {
+  visibility: hidden;
+}
+[data-kit='kulisse'] .ku-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--surface);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+[data-kit='kulisse'] .ku-frame[data-ready] {
+  opacity: 1;
+}
+/* The window desktop: the desk shows through the see-through frame. */
+[data-kit='kulisse'] .ku-frame-host[data-desk] {
+  background: linear-gradient(160deg, var(--paper), var(--line));
+}
+[data-kit='kulisse'] .ku-frame-host[data-desk] .ku-frame {
+  background: transparent;
+}
+[data-kit='kulisse'] .ku-poster {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 14px;
+  pointer-events: none;
+}
+[data-kit='kulisse'] .ku-view {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 24px;
+  background: var(--paper);
+}
+[data-kit='kulisse'] .ku-view-title {
+  margin: 0 0 16px;
+  font-size: 22px;
+  font-weight: 600;
+}
+[data-kit='kulisse'] .ku-muted {
+  color: var(--muted);
+}
+[data-kit='kulisse'] .ku-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+[data-kit='kulisse'] .ku-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: calc(var(--radius) - 4px);
+  background: var(--surface);
+}
+[data-kit='kulisse'] .ku-check {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  background: transparent;
+}
+[data-kit='kulisse'] .ku-check:hover {
+  border-color: var(--accent);
+}
+
+/* Phone: the frame above a bottom bar, 44 px targets. */
+@media (max-width: 700px) {
+  [data-kit='kulisse'].ku-root {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  [data-kit='kulisse'] .ku-launcher {
+    grid-row: 2;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px calc(4px + var(--safe-bottom, 0px));
+    border-top: 1px solid var(--line);
+    border-right: 0;
+    overflow: visible;
+  }
+  [data-kit='kulisse'] .ku-groups,
+  [data-kit='kulisse'] .ku-group {
+    flex-direction: row;
+    gap: 2px;
+  }
+  [data-kit='kulisse'] .ku-entry,
+  [data-kit='kulisse'] .ku-command {
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  [data-kit='kulisse'] .ku-entry-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-kit='kulisse'] .ku-main {
+    grid-row: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-kit='kulisse'] .ku-frame {
+    transition: none;
+  }
+}
+
+/* Window chrome, inside the floating frame (window-chrome.tsx). */
+[data-kit-float][data-kit='kulisse'] .ku-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px 0 12px;
+  color: var(--color-ink-muted);
+}
+[data-kit-float][data-kit='kulisse'] .ku-title[data-active] {
+  color: var(--color-ink);
+  background: color-mix(in oklab, var(--kit-float-accent) 10%, transparent);
+}
+[data-kit-float][data-kit='kulisse'] .ku-title-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-kit-float][data-kit='kulisse'] .ku-title-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+}
+[data-kit-float][data-kit='kulisse'] .ku-title-button:hover {
+  background: color-mix(in oklab, currentColor 10%, transparent);
+}
+[data-kit-float][data-kit='kulisse'] .ku-title-button:disabled {
+  opacity: 0.4;
+}
+[data-kit-float][data-kit='kulisse'] .ku-glyph {
+  width: 16px;
+  height: 16px;
+}

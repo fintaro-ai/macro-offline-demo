@@ -11,6 +11,8 @@
  */
 import type { Component } from 'solid-js';
 import type { KitLayout, KitShellProps } from './kit/kit-root';
+import { KulisseShell } from './kulisse/shell';
+import { LotseShell } from './lotse/shell';
 import { WarmthunderShell } from './warmthunder/shell';
 
 export type KitShell = {
@@ -29,6 +31,16 @@ export const SHELLS: Readonly<Record<string, KitShell>> = {
     kit: 'warmthunder',
     layout: 'tabs',
     component: WarmthunderShell,
+  },
+  kulisse: {
+    kit: 'kulisse',
+    layout: 'windows',
+    component: KulisseShell,
+  },
+  lotse: {
+    kit: 'lotse',
+    layout: 'windows',
+    component: LotseShell,
   },
   // new-ui-kit: shells
 };
