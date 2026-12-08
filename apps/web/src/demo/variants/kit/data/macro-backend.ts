@@ -1,8 +1,9 @@
 /**
- * Macro as the backend of a UI of your own: the few reads and writes the
- * Warmthunder native windows need, over the endpoints Macro's own app calls
- * (the Soup GraphQL endpoint, `create_markdown`, `calendar-events`). Any UI
- * can do the same; nothing here knows about Warmthunder's look.
+ * Macro as the backend of a UI of your own: the few reads and writes a UI
+ * kit's own views need (Warmthunder's board, notes and agenda), over the
+ * endpoints Macro's own app calls (the Soup GraphQL endpoint,
+ * `create_markdown`, `calendar-events`). Any kit can do the same
+ * (`kit-backend.ts`); nothing here knows about a kit's look.
  *
  * The transport is injected: `httpTransport()` posts to the app's service
  * hosts (in the offline demo the demo network answers them from the same

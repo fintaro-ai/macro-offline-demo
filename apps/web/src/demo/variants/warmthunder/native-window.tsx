@@ -17,13 +17,12 @@ import { toast } from '@core/component/Toast/Toast';
 import { debounce } from '@core/util/debounce';
 import { createSignal, onCleanup, onMount } from 'solid-js';
 import { getDemoStore } from '../../store/current';
+import { createKitBackend } from '../kit/data/kit-backend';
 import {
   frameElementScheme,
   PAGE_LOOK_EVENT,
 } from '../kit/float/frame-surface';
 import { nativeTab, type WtNativeView } from './catalog';
-import { httpTransport } from './data/http-transport';
-import { createMacroBackend } from './data/macro-backend';
 import { NativeView } from './native-views';
 
 /** The page tokens a native window copies from its frame element. */
@@ -73,7 +72,7 @@ function NativeWindow(props: { view: WtNativeView }) {
   const tab = nativeTab(props.view);
   const [look, setLook] = createSignal(readPageLook(), { equals: sameLook });
   const [revision, setRevision] = createSignal(0);
-  const backend = createMacroBackend(httpTransport());
+  const backend = createKitBackend();
   const bump = () => setRevision((value) => value + 1);
 
   onMount(() => {

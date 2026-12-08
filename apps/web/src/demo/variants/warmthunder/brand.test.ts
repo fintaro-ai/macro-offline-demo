@@ -16,7 +16,11 @@ describe('warmthunderBrand', () => {
   it('lends nothing under Original Macro, so Warmthunder keeps its own look', () => {
     expect(warmthunderBrand(originalMacroKit(), 'light')).toBeUndefined();
     expect(warmthunderBrand(undefined, 'dark')).toBeUndefined();
-    expect(brandStyle(undefined, '#327B82')).toEqual({ '--accent': '#327B82' });
+    expect(brandStyle(undefined, '#327B82')).toEqual({
+      '--accent': '#327B82',
+      '--kit-accent': '#327B82',
+    });
+    expect(brandStyle(undefined, '#327B82', 17)['--kit-radius']).toBe('17px');
   });
 
   it('takes the Kira kit’s lead colour, its ink and fonts per mode', async () => {
@@ -44,6 +48,19 @@ describe('warmthunderBrand', () => {
     expect(style['--accent-ink']).toBe(fintaro.themes.light.onPrimary);
     expect(style['--wt-font-body']).toBe(brand?.bodyFont);
     expect(style['--wt-font-heading']).toBe(brand?.headingFont);
+    // The kit-wide tokens the floating frame copies onto its windows.
+    expect(style['--kit-accent']).toBe(fintaro.themes.light.primary);
+    expect(style['--kit-on-accent']).toBe(fintaro.themes.light.onPrimary);
+    expect(style['--kit-font-body']).toBe(brand?.bodyFont);
+  });
+
+  it('never dresses Kira in another brand’s colours', async () => {
+    const kira = await preset('kira');
+    const fintaro = await preset('fintaro-workspace');
+    const style = brandStyle(warmthunderBrand(kira, 'light'), '#327B82');
+    expect(style['--kit-accent']).toBe(kira.themes.light.primary);
+    expect(style['--kit-accent']).not.toBe(fintaro.themes.light.primary);
+    expect(warmthunderAssistant(kira.id).name).toBe('Kira');
   });
 });
 
@@ -84,7 +101,7 @@ describe('the business process', () => {
 
   it('opens every step in one of Macro’s modules, a live tab', () => {
     for (const step of PROCESS_STEPS) {
-      expect(isLive(step.tabId), step.id).toBe(true);
+      expect(isLive(step.module), step.id).toBe(true);
       expect(step.route.startsWith('/'), step.id).toBe(true);
     }
   });

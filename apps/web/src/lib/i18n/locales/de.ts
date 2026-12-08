@@ -13201,6 +13201,11 @@ export default {
     wtProcessContract: 'Vertrag senden',
     wtProcessContractHint: 'Verträge zur Unterschrift',
     wtToastProcess: '{{name}} hat geöffnet: {{step}}',
+    wtProcessNow: 'Jetzt',
+    wtProcessDone: 'Erledigt',
+    wtProcessPlay: 'Ganzen Ablauf abspielen',
+    wtProcessStop: 'Ablauf anhalten',
+    wtToastProcessPlayed: '{{name}} hat den ganzen Ablauf gezeigt',
     wtFollowBrand: 'Marke {{name}} übernehmen',
     wtFollowBrandHint:
       'Farbe, Schriften und Zeichen kommen aus dem Marken-Kit {{name}}; Warmthunder behält eigenen Namen und Aufbau.',

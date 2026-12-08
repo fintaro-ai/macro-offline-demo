@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   FLOAT_ATTRIBUTE,
   frameElementScheme,
+  frameElementTokens,
   installFrameSurface,
 } from './frame-surface';
 
@@ -104,5 +105,56 @@ describe('installFrameSurface scheme', () => {
     await settle();
     expect(html.style.colorScheme).toBe('normal');
     undo();
+  });
+});
+
+describe('installFrameSurface brand tokens', () => {
+  /** A frame element whose computed tokens follow the page root's style. */
+  function brandedDesk() {
+    document.body.innerHTML =
+      '<div id="page"><div id="owner"></div></div><div id="desk"></div>';
+    const owner = document.getElementById('owner') as HTMLElement;
+    const page = document.getElementById('page') as HTMLElement;
+    const desk = document.getElementById('desk') as HTMLElement;
+    vi.spyOn(window, 'frameElement', 'get').mockReturnValue(owner);
+    const computed = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element) => {
+      if (element !== owner) return computed(element);
+      const kira = (page.getAttribute('style') ?? '').includes('kira');
+      const values: Record<string, string> = kira
+        ? { '--kit-accent': ' #4b2bd6', '--kit-font-body': 'Manrope' }
+        : { '--kit-accent': '#327b82', '--kit-radius': '17px' };
+      return {
+        colorScheme: 'normal',
+        getPropertyValue: (name: string) => values[name] ?? '',
+      } as unknown as CSSStyleDeclaration;
+    });
+    return { page, desk };
+  }
+
+  it('reads the tokens the page computes for the frame element', () => {
+    brandedDesk();
+    expect(frameElementTokens(window)).toEqual({
+      '--kit-accent': '#327b82',
+      '--kit-radius': '17px',
+    });
+    expect(frameElementTokens({ frameElement: null } as never)).toEqual({});
+  });
+
+  it('copies them onto the frame root, follows a brand change and undoes it', async () => {
+    const { page, desk } = brandedDesk();
+    const html = document.documentElement;
+    const undo = installFrameSurface(desk, 'warmthunder');
+    expect(html.style.getPropertyValue('--kit-accent')).toBe('#327b82');
+    expect(html.style.getPropertyValue('--kit-radius')).toBe('17px');
+    page.setAttribute('style', '--brand: kira');
+    await settle();
+    expect(html.style.getPropertyValue('--kit-accent')).toBe('#4b2bd6');
+    expect(html.style.getPropertyValue('--kit-font-body')).toBe('Manrope');
+    // A token the page no longer sets falls back to Macro's own.
+    expect(html.style.getPropertyValue('--kit-radius')).toBe('');
+    undo();
+    expect(html.style.getPropertyValue('--kit-accent')).toBe('');
+    expect(html.style.getPropertyValue('--kit-font-body')).toBe('');
   });
 });

@@ -8,7 +8,7 @@
  *   same-origin frame of the real app; which modules there are, and their
  *   names and icons, come from the app (`tabs.ts`);
  * - `native`: a view of the kit's own over Macro's endpoints
- *   (`data/macro-backend.ts`: Macro as the backend).
+ *   (`../kit/data/macro-backend.ts`: Macro as the backend).
  */
 import type { TranslationKey } from '@app/lib/i18n';
 import type { IconName } from './icons';

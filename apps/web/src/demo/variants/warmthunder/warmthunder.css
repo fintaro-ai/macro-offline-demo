@@ -1907,6 +1907,39 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
   height: 14px;
   color: var(--muted);
 }
+/* The checklist: the step in progress is marked, the steps done ticked. */
+[data-wt-root] .wt-assistant-steps li[data-state='current'] button {
+  background: var(--accent-soft);
+}
+[data-wt-root] .wt-assistant-steps li[data-state='done'] .wt-assistant-step-number {
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+[data-wt-root] .wt-assistant-steps .wt-assistant-step-number .wt-icon {
+  width: 12px;
+  height: 12px;
+  color: inherit;
+}
+[data-wt-root] .wt-assistant-step-state {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 9px;
+  font-weight: 650;
+  color: var(--accent);
+  background: var(--accent-soft);
+  vertical-align: 1px;
+}
+[data-wt-root] .wt-assistant-steps li[data-state='current'] .wt-assistant-step-state {
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+[data-wt-root] .wt-assistant-play {
+  width: 100%;
+  min-height: 36px;
+  margin-top: 8px;
+  justify-content: center;
+}
 @media (max-width: 700px) {
   [data-wt-root] .wt-assistant-name,
   [data-wt-root] .wt-assistant-ai {

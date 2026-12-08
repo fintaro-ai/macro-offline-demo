@@ -1,42 +1,35 @@
 /**
- * The desktop's assistant: the brand's house AI (Kira, Fintaro) as a person
- * at the foot of Warmthunder's tab rail, with its avatar, its name and the AI
- * label, and a card that offers the business process (`process.ts`). A step
- * opens the Macro tab where it happens; nothing here talks to
- * a model or the network. The persona is always shown as an AI.
+ * The desktop's assistant: the brand's house AI (Kira, Fintaro) as a persona
+ * at the foot of Warmthunder's launcher, with its avatar, its name and the
+ * AI label (`../kit/assistant.tsx`), and a card that offers the business
+ * process (`process.ts`) as a checklist: the step in progress is marked and
+ * the steps done are ticked (`../kit/process.ts`). A step opens or brings
+ * forward the module's window (a tab in the tab layout) at its route, and
+ * "Play the whole process" lays the steps out one after another. Nothing
+ * here talks to a model or the network; the persona is always shown as an
+ * AI.
  */
 import { t } from '@app/lib/i18n';
 import { For, onCleanup, onMount, Show } from 'solid-js';
-import { type AgentPersona, avatarLetter } from '../../agent/persona/persona';
+import type { AgentPersona } from '../../agent/persona/persona';
+import { assistantLabel, PersonaAvatar } from '../kit/assistant';
+import { NO_PROGRESS, type ProcessProgress, stepState } from '../kit/process';
 import { Icon } from './icons';
 import type { WtProcessStep } from './process';
 
+export { assistantLabel };
+
 function Avatar(props: { persona: AgentPersona }) {
   return (
-    <span
+    <PersonaAvatar
+      persona={props.persona}
       class="wt-assistant-avatar"
-      aria-hidden="true"
-      data-wt-persona-avatar={props.persona.id}
-    >
-      <Show
-        when={(() => {
-          const avatar = props.persona.avatar;
-          return avatar.kind === 'svg' ? avatar.svg : undefined;
-        })()}
-        fallback={avatarLetter(props.persona)}
-      >
-        {(svg) => <span class="wt-assistant-svg" innerHTML={svg()} />}
-      </Show>
-    </span>
+      svgClass="wt-assistant-svg"
+    />
   );
 }
 
-/** "Kira · KI": the name and the AI label, never one without the other. */
-export function assistantLabel(persona: AgentPersona): string {
-  return `${persona.name} · ${t('demo.fintaroAiLabel')}`;
-}
-
-/** The persona's chip at the foot of the rail; opens and closes the card. */
+/** The persona's chip at the foot of the launcher; opens and closes the card. */
 export function AssistantChip(props: {
   persona: AgentPersona;
   open: boolean;
@@ -64,11 +57,17 @@ export function AssistantChip(props: {
   );
 }
 
-/** The card beside the rail's foot: who the assistant is and the process. */
+/** The card beside the launcher's foot: who the assistant is and the process. */
 export function AssistantCard(props: {
   persona: AgentPersona;
   steps: readonly WtProcessStep[];
+  /** How far the process has come; nothing done when left out. */
+  progress?: ProcessProgress;
+  /** Set while the play-through runs. */
+  playing?: boolean;
   onStep: (step: WtProcessStep) => void;
+  /** Plays the whole process, or stops it while it runs. */
+  onPlay?: () => void;
   onClose: () => void;
 }) {
   let card: HTMLDivElement | undefined;
@@ -83,6 +82,7 @@ export function AssistantCard(props: {
     window.addEventListener('keydown', onKey, true);
     onCleanup(() => window.removeEventListener('keydown', onKey, true));
   });
+  const progress = () => props.progress ?? NO_PROGRESS;
   return (
     <div
       ref={card}
@@ -115,24 +115,55 @@ export function AssistantCard(props: {
       <p class="wt-kicker">{t('demoVariants.wtProcessTitle')}</p>
       <ol class="wt-assistant-steps">
         <For each={props.steps}>
-          {(step, index) => (
-            <li>
-              <button
-                type="button"
-                data-wt-process-step={step.id}
-                onClick={() => props.onStep(step)}
-              >
-                <span class="wt-assistant-step-number">{index() + 1}</span>
-                <span class="wt-assistant-step-text">
-                  <strong>{t(step.labelKey)}</strong>
-                  <small>{t(step.hintKey)}</small>
-                </span>
-                <Icon name="chevron" />
-              </button>
-            </li>
-          )}
+          {(step, index) => {
+            const state = () => stepState(progress(), step.id);
+            return (
+              <li data-state={state()}>
+                <button
+                  type="button"
+                  data-wt-process-step={step.id}
+                  aria-current={state() === 'current' ? 'step' : undefined}
+                  onClick={() => props.onStep(step)}
+                >
+                  <span class="wt-assistant-step-number">
+                    <Show when={state() === 'done'} fallback={index() + 1}>
+                      <Icon name="check" />
+                    </Show>
+                  </span>
+                  <span class="wt-assistant-step-text">
+                    <strong>
+                      {t(step.labelKey)}
+                      <Show when={state() !== 'todo'}>
+                        <span class="wt-assistant-step-state">
+                          {state() === 'done'
+                            ? t('demoVariants.wtProcessDone')
+                            : t('demoVariants.wtProcessNow')}
+                        </span>
+                      </Show>
+                    </strong>
+                    <small>{t(step.hintKey)}</small>
+                  </span>
+                  <Icon name="chevron" />
+                </button>
+              </li>
+            );
+          }}
         </For>
       </ol>
+      <Show when={props.onPlay && props.steps.length > 1}>
+        <button
+          type="button"
+          class="wt-button wt-assistant-play"
+          data-wt-process-play
+          aria-pressed={props.playing === true}
+          onClick={() => props.onPlay?.()}
+        >
+          <Icon name={props.playing ? 'close' : 'arrow'} />
+          {props.playing
+            ? t('demoVariants.wtProcessStop')
+            : t('demoVariants.wtProcessPlay')}
+        </button>
+      </Show>
     </div>
   );
 }

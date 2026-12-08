@@ -5,7 +5,7 @@
  * drawn by the page, records at once.
  *
  * Attributes: `window.view` (the module or kit view id), `window.kind`
- * (`macro` | `native`), `window.from` (`launcher` | `key` | `process`),
+ * (`macro` | `native`), `window.from` (`launcher` | `key` | `process` | `intro`),
  * `window.outcome` (`opened` | `focused` | `restored` | `timeout` |
  * `replaced` | `gone`) and `window.count` (windows on the desk when it
  * ends). Module ids and counts only: no titles, routes or content.
@@ -24,7 +24,7 @@ import type { WindowMark } from './launcher';
 /** An open the frame has not reported by now ends as timed out. */
 export const WINDOW_OPEN_LIMIT_MS = 5000;
 
-export type WindowOpenFrom = 'launcher' | 'key' | 'process';
+export type WindowOpenFrom = 'launcher' | 'key' | 'process' | 'intro';
 
 export type WindowOpenTracker = {
   /**

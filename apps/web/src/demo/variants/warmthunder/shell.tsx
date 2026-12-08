@@ -62,7 +62,6 @@ import { createStore, produce, reconcile, unwrap } from 'solid-js/store';
 import { readFocusMode } from '../../focus/mode';
 import { demoRouteShown } from '../../settings/access';
 import { getDemoStore } from '../../store/current';
-import { useBrandStudio } from '../../studio/engine/store';
 import { startVariantBridge } from '../frame-env';
 import {
   VARIANT_ROUTE,
@@ -77,6 +76,8 @@ import {
   type VariantWindowInfo,
   type VariantWindowsMessage,
 } from '../frame-messages';
+import { useKitBrand } from '../kit/brand';
+import { createKitBackend } from '../kit/data/kit-backend';
 import {
   applyLinkLayout,
   capChoice,
@@ -105,11 +106,21 @@ import { launchAction, recentWindows, windowMarks } from '../kit/launcher';
 import { LiveFrame } from '../kit/live-frame';
 import { nativeWindowHref } from '../kit/native-window';
 import {
+  finishProcess,
+  NO_PROGRESS,
+  PROCESS_PLAY_MS,
+  type ProcessMove,
+  type ProcessProgress,
+  processPlay,
+  startStep,
+} from '../kit/process';
+import {
   createWindowOpenTracker,
   type WindowOpenFrom,
 } from '../kit/window-open';
+import { createWindowWaiter, windowOf } from '../kit/window-wait';
 import { AssistantCard, AssistantChip, assistantLabel } from './assistant';
-import { brandStyle, warmthunderAssistant, warmthunderBrand } from './brand';
+import { brandStyle } from './brand';
 import {
   isLive,
   MOTIONS,
@@ -125,8 +136,6 @@ import {
   type WtCommand,
   windowCommands,
 } from './commands';
-import { httpTransport } from './data/http-transport';
-import { createMacroBackend } from './data/macro-backend';
 import {
   type CycleItem,
   CycleStrip,
@@ -194,6 +203,9 @@ import './warmthunder.css';
 type Dialog = 'settings' | 'history' | 'palette';
 
 type Toast = { id: number; text: string };
+
+/** The process play-through while it runs. */
+type ProcessPlayRun = { moves: ProcessMove<WtProcessStep>[]; index: number };
 
 /** What the page knows of the stage, never saved (the frame's: `frame`). */
 type Runtime = {
@@ -427,8 +439,18 @@ export function WarmthunderShell(props: KitShellProps) {
   const [revision, setRevision] = createSignal(0);
   const systemDark = createSystemDark();
   const [assistantOpen, setAssistantOpen] = createSignal(false);
+  /** How far the assistant's process has come (this session only). */
+  const [progress, setProgress] = createSignal<ProcessProgress>(NO_PROGRESS);
+  /** The process play-through while it runs: its moves and where it is. */
+  const [play, setPlay] = createSignal<ProcessPlayRun>();
+  /** Any other press takes over from the play-through. */
+  const stopPlay = () => {
+    if (!play()) return;
+    setPlay(undefined);
+    waiter.clear();
+  };
 
-  const backend = createMacroBackend(httpTransport());
+  const backend = createKitBackend();
   const bumpRevision = () => setRevision((value) => value + 1);
 
   // --- Toasts and history -------------------------------------------------
@@ -597,6 +619,9 @@ export function WarmthunderShell(props: KitShellProps) {
   let deskFrame: HTMLDivElement | undefined;
   const windowOpen = createWindowOpenTracker('warmthunder');
   const windows = () => frame.windows();
+  /** Follow-up ops that wait for a window the frame has not reported yet. */
+  const waiter = createWindowWaiter(windows);
+  onCleanup(waiter.clear);
   const marks = createMemo(() => windowMarks(windows()));
   /** The window in front: the active one, else the topmost shown. */
   const frontWindow = (): VariantWindowInfo | undefined => {
@@ -712,6 +737,7 @@ export function WarmthunderShell(props: KitShellProps) {
     from: WindowOpenFrom = 'launcher'
   ) => {
     setRuntime({ overlay: false, moreOpen: false });
+    stopPlay();
     finishIntro();
     if (!isLive(id)) {
       openNativeWindow(id, from, inFrame(press.from));
@@ -834,6 +860,7 @@ export function WarmthunderShell(props: KitShellProps) {
     frame.windowsReport(report);
     const list = windows();
     windowOpen.report(list);
+    waiter.report(list);
     if (!runtime.cycle) recent = recentWindows(recent, list);
     saveDeskSoon(report);
     // The module in front is the arrangement's: a restart at the phone
@@ -870,6 +897,7 @@ export function WarmthunderShell(props: KitShellProps) {
     >
   ) => {
     if (!desk()) return;
+    stopPlay();
     finishIntro();
     if (key.key === 'cycle') cycleWindows(key.back);
     else if (key.key === 'snap') snapFront(key.dir);
@@ -1052,6 +1080,7 @@ export function WarmthunderShell(props: KitShellProps) {
 
   /** A rail press: open the tab; again on the one in front, a module goes home. */
   const openTab = (id: string, options: LaunchPress) => {
+    stopPlay();
     if (desk()) {
       launch(id, options);
       return;
@@ -1186,19 +1215,17 @@ export function WarmthunderShell(props: KitShellProps) {
 
   // --- Brand and assistant -------------------------------------------------
 
-  const studio = useBrandStudio();
-  const uploadedFont = (id: string) =>
-    studio.fonts().find((font) => font.id === id);
-  /** What the applied kit lends the shell, unless the person turned it off. */
-  const brand = createMemo(() =>
-    state.settings.followBrand
-      ? warmthunderBrand(studio.activeKit(), theme(), uploadedFont)
-      : undefined
-  );
-  /** The applied kit's name, for the settings' switch (followed or not). */
-  const brandName = () =>
-    warmthunderBrand(studio.activeKit(), 'light')?.appName;
-  const assistant = () => warmthunderAssistant(studio.activeKit().id);
+  /**
+   * What the applied kit lends the shell, unless the person turned it off;
+   * its name for the settings' switch (followed or not); the assistant.
+   */
+  const kitBrand = useKitBrand({
+    follow: () => state.settings.followBrand,
+    theme,
+  });
+  const brand = kitBrand.brand;
+  const brandName = kitBrand.name;
+  const assistant = kitBrand.assistant;
   const processSteps = () => shownProcessSteps(demoRouteShown);
 
   /** Opens `path` in the live tab `tabId`: the tab comes forward with it. */
@@ -1240,9 +1267,15 @@ export function WarmthunderShell(props: KitShellProps) {
       )
     );
   };
+  /** A step of the process: its module's window (or tab) at its route. */
+  const runProcessStep = (step: WtProcessStep) => {
+    setProgress((progress) => startStep(progress, step.id));
+    openRoute(step.module, step.route);
+  };
   const openProcessStep = (step: WtProcessStep) => {
+    stopPlay();
     setAssistantOpen(false);
-    openRoute(step.tabId, step.route);
+    runProcessStep(step);
     notify(
       t('demoVariants.wtToastProcess', {
         name: assistant().name,
@@ -1250,6 +1283,62 @@ export function WarmthunderShell(props: KitShellProps) {
       })
     );
   };
+
+  /**
+   * One move of the play-through: the step comes forward; on the desk the
+   * second step's window snaps right, with the first one's beside it on the
+   * left, once the frame reports it.
+   */
+  const playMove = (move: ProcessMove<WtProcessStep>) => {
+    runProcessStep(move.step);
+    const beside = move.beside;
+    if (!desk() || !beside) return;
+    waiter.wait(move.step.module, (win) => {
+      frame.window({ op: 'snap', pane: win.pane, zone: 'right' });
+      const left = windowOf(windows(), beside);
+      if (left && left.pane !== win.pane)
+        frame.window({ op: 'snap', pane: left.pane, zone: 'left' });
+    });
+  };
+  /** Plays the whole process, or stops it while it runs. */
+  const togglePlay = () => {
+    if (play()) {
+      stopPlay();
+      return;
+    }
+    const moves = processPlay(processSteps());
+    const first = moves[0];
+    if (!first) return;
+    finishIntro();
+    setProgress(NO_PROGRESS);
+    setPlay({ moves, index: 0 });
+    playMove(first);
+  };
+  const advancePlay = () => {
+    const run = play();
+    if (!run) return;
+    const index = run.index + 1;
+    const move = run.moves[index];
+    if (!move) {
+      setPlay(undefined);
+      setProgress(finishProcess);
+      notify(
+        t('demoVariants.wtToastProcessPlayed', { name: assistant().name })
+      );
+      return;
+    }
+    setPlay({ ...run, index });
+    playMove(move);
+  };
+  // The play-through's clock is the outside system: each move schedules
+  // the next.
+  createEffect(
+    on(play, (run) => {
+      if (!run) return;
+      const timer = setTimeout(advancePlay, PROCESS_PLAY_MS);
+      onCleanup(() => clearTimeout(timer));
+    })
+  );
 
   const showSplit = () => {
     if (desk()) {
@@ -1315,6 +1404,17 @@ export function WarmthunderShell(props: KitShellProps) {
         run: () => openProcessStep(step),
       })
     ),
+    {
+      id: 'process-play',
+      icon: 'arrow',
+      label: () =>
+        play()
+          ? t('demoVariants.wtProcessStop')
+          : t('demoVariants.wtProcessPlay'),
+      hint: () => t('demoVariants.wtProcessTitle'),
+      keywords: ['ablauf', 'process', 'abspielen', 'play', 'prozess'],
+      run: togglePlay,
+    },
     {
       id: 'search',
       icon: 'search',
@@ -1464,8 +1564,9 @@ export function WarmthunderShell(props: KitShellProps) {
 
   /**
    * Escape: the window strip goes (nothing was focused yet), the overview
-   * leaves, a tablet's open rail closes, the introduction ends, the kit
-   * view's panel closes, else Focus. It never closes a window.
+   * leaves, the process play-through stops, a tablet's open rail closes,
+   * the introduction ends, the soft cap's question goes, else Focus. It
+   * never closes a window.
    */
   const pressEscape = (): boolean => {
     if (runtime.cycle) {
@@ -1474,6 +1575,10 @@ export function WarmthunderShell(props: KitShellProps) {
     }
     if (desk() && frame.state.windows?.overview) {
       frame.window({ op: 'overview', on: false });
+      return true;
+    }
+    if (play()) {
+      stopPlay();
       return true;
     }
     if (runtime.overlay) {
@@ -1580,7 +1685,7 @@ export function WarmthunderShell(props: KitShellProps) {
 
   const motion = () => MOTIONS[state.settings.motion];
   const rootStyle = () => ({
-    ...brandStyle(brand(), state.settings.accent),
+    ...brandStyle(brand(), state.settings.accent, state.settings.radius),
     '--radius': `${state.settings.radius}px`,
     '--gap': `${state.settings.gap}px`,
     '--blur': `${state.settings.wallpaperBlur}px`,
@@ -1653,7 +1758,7 @@ export function WarmthunderShell(props: KitShellProps) {
     if (step)
       starts.push({
         id: `process-${step.id}`,
-        meta: tabMeta(step.tabId),
+        meta: tabMeta(step.module),
         label: () => t(step.labelKey),
         run: () => openProcessStep(step),
       });
@@ -1997,6 +2102,9 @@ export function WarmthunderShell(props: KitShellProps) {
         <AssistantCard
           persona={assistant()}
           steps={processSteps()}
+          progress={progress()}
+          playing={play() !== undefined}
+          onPlay={togglePlay}
           onStep={openProcessStep}
           onClose={() => setAssistantOpen(false)}
         />

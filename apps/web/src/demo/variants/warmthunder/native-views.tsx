@@ -1,6 +1,6 @@
 /**
  * The kit's own views: Macro as the backend. They draw their own UI and read
- * and write Macro data only through Macro's API (`data/macro-backend.ts`),
+ * and write Macro data only through Macro's API (`../kit/data/macro-backend.ts`),
  * the same endpoints the app uses. A write here reaches the live Macro
  * windows over the variant bridge; a write there bumps `revision` (the
  * bridge's `onApplied`), and these views read again.
@@ -17,13 +17,13 @@ import {
   Switch,
 } from 'solid-js';
 import { createStore } from 'solid-js/store';
-import type { WtNativeView } from './catalog';
 import type {
   MacroAgendaItem,
   MacroBackend,
   MacroNote,
   MacroTask,
-} from './data/macro-backend';
+} from '../kit/data/macro-backend';
+import type { WtNativeView } from './catalog';
 import { Icon } from './icons';
 import './native-views.css';
 

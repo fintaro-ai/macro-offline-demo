@@ -209,6 +209,11 @@ export default {
   wtProcessContract: 'Send the contract',
   wtProcessContractHint: 'Contracts for signature',
   wtToastProcess: '{{name}} opened: {{step}}',
+  wtProcessNow: 'Now',
+  wtProcessDone: 'Done',
+  wtProcessPlay: 'Play the whole process',
+  wtProcessStop: 'Stop the process',
+  wtToastProcessPlayed: '{{name}} played the whole process',
   wtFollowBrand: 'Follow the {{name}} brand',
   wtFollowBrandHint:
     'Colour, fonts and mark come from the {{name}} brand kit; Warmthunder keeps its own name and layout.',

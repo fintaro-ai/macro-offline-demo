@@ -11,10 +11,16 @@
  *   backgrounds say. Macro sets none (`normal`), and a kit sets `light` or
  *   `dark` on its root, so the frame copies the scheme the page computes for
  *   its frame element and follows every change to it.
+ * - **The kit's brand tokens** (`KIT_BRAND_TOKENS`: accent, the ink on it,
+ *   fonts, radius) are copied from the frame element onto the frame's root
+ *   too, so the windows' chrome (`float.css`) wears the kit's look; a token
+ *   the page leaves unset falls back to Macro's own.
  *
  * The page is same-origin (`frame-env.ts`); without a readable frame element
  * (a demo opened as a file in some browsers) the scheme stays the frame's.
  */
+
+import { KIT_BRAND_TOKENS } from '../brand-tokens';
 
 /** Marks a document as a floating kit frame: `float.css` keys off it. */
 export const FLOAT_ATTRIBUTE = 'data-kit-float';
@@ -39,6 +45,26 @@ export function frameElementScheme(view: Window): string | undefined {
   const ownerView = owner?.ownerDocument.defaultView;
   if (!owner || !ownerView) return undefined;
   return ownerView.getComputedStyle(owner).colorScheme || undefined;
+}
+
+/**
+ * The kit's brand tokens the page computes for this frame's element, by
+ * name; empty without a readable frame element.
+ */
+export function frameElementTokens(view: Window): Record<string, string> {
+  let owner: Element | null = null;
+  try {
+    owner = view.frameElement;
+  } catch {
+    return {};
+  }
+  const style = owner?.ownerDocument.defaultView?.getComputedStyle(owner);
+  const tokens: Record<string, string> = {};
+  for (const token of KIT_BRAND_TOKENS) {
+    const value = style?.getPropertyValue?.(token).trim();
+    if (value) tokens[token] = value;
+  }
+  return tokens;
 }
 
 /** The elements between `body` and `root`, nearest first. */
@@ -97,8 +123,20 @@ export function installFrameSurface(
     if (html.style.colorScheme !== scheme) html.style.colorScheme = scheme;
   };
   followScheme();
+  const followTokens = () => {
+    if (!view) return;
+    const tokens = frameElementTokens(view);
+    for (const token of KIT_BRAND_TOKENS) {
+      const value = tokens[token];
+      if (value === undefined) html.style.removeProperty(token);
+      else if (html.style.getPropertyValue(token) !== value)
+        html.style.setProperty(token, value);
+    }
+  };
+  followTokens();
   const followPage = () => {
     followScheme();
+    followTokens();
     doc.dispatchEvent(new Event(PAGE_LOOK_EVENT));
   };
 
@@ -135,6 +173,7 @@ export function installFrameSurface(
   const onPageShow = (event: PageTransitionEvent) => {
     if (!event.persisted) return;
     followScheme();
+    followTokens();
     watch();
   };
   watch();
@@ -152,5 +191,6 @@ export function installFrameSurface(
     html.removeAttribute(FLOAT_ATTRIBUTE);
     html.removeAttribute('data-kit');
     html.style.removeProperty('color-scheme');
+    for (const token of KIT_BRAND_TOKENS) html.style.removeProperty(token);
   };
 }
