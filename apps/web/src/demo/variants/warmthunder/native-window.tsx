@@ -8,7 +8,8 @@
  *
  * The page's tokens (accent, surfaces, fonts) and colour scheme reach it
  * from the frame element, which inherits them from the kit's root: they are
- * copied onto the window's root and follow every change.
+ * copied onto the window's root and read again on every change to the page
+ * around the frame (`PAGE_LOOK_EVENT`) and to the system scheme.
  */
 import { t } from '@app/lib/i18n';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
@@ -16,7 +17,10 @@ import { toast } from '@core/component/Toast/Toast';
 import { debounce } from '@core/util/debounce';
 import { createSignal, onCleanup, onMount } from 'solid-js';
 import { getDemoStore } from '../../store/current';
-import { frameElementScheme } from '../kit/float/frame-surface';
+import {
+  frameElementScheme,
+  PAGE_LOOK_EVENT,
+} from '../kit/float/frame-surface';
 import { nativeTab, type WtNativeView } from './catalog';
 import { httpTransport } from './data/http-transport';
 import { createMacroBackend } from './data/macro-backend';
@@ -74,14 +78,22 @@ function NativeWindow(props: { view: WtNativeView }) {
 
   onMount(() => {
     if (tab) panel.handle.setDisplayName(t(tab.nameKey));
-    // The frame copies the page's scheme onto its root (`frame-surface.ts`):
-    // a change there is a theme or accent change on the page.
-    const observer = new MutationObserver(() => setLook(readPageLook()));
+    const readLook = () => setLook(readPageLook());
+    // The frame surface reports every change to the page around the frame
+    // (`frame-surface.ts`): an accent, font or brand change on the kit root.
+    document.addEventListener(PAGE_LOOK_EVENT, readLook);
+    onCleanup(() => document.removeEventListener(PAGE_LOOK_EVENT, readLook));
+    // It also copies the page's scheme onto this root.
+    const observer = new MutationObserver(readLook);
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['style', 'class', 'data-theme'],
     });
     onCleanup(() => observer.disconnect());
+    // With no scheme from the page, the system's decides.
+    const system = window.matchMedia?.('(prefers-color-scheme: dark)');
+    system?.addEventListener('change', readLook);
+    onCleanup(() => system?.removeEventListener('change', readLook));
   });
 
   // Created under the component's owner, so it is cleared with it.

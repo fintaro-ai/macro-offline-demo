@@ -19,6 +19,14 @@
 /** Marks a document as a floating kit frame: `float.css` keys off it. */
 export const FLOAT_ATTRIBUTE = 'data-kit-float';
 
+/**
+ * Dispatched on the frame document on every change to the page's frame
+ * element or its ancestors (a theme, accent, font or brand change), so
+ * windows that copy the page's tokens (`../../warmthunder/native-window.tsx`)
+ * read them again: the frame's own root only changes with the scheme.
+ */
+export const PAGE_LOOK_EVENT = 'kit:page-look';
+
 /** The colour scheme the page computes for this frame's element, if readable. */
 export function frameElementScheme(view: Window): string | undefined {
   let owner: Element | null = null;
@@ -89,6 +97,10 @@ export function installFrameSurface(
     if (html.style.colorScheme !== scheme) html.style.colorScheme = scheme;
   };
   followScheme();
+  const followPage = () => {
+    followScheme();
+    doc.dispatchEvent(new Event(PAGE_LOOK_EVENT));
+  };
 
   // The observer is the page's and watches the page's elements, but its
   // callback is this document's: it has to go when this document does
@@ -101,7 +113,7 @@ export function installFrameSurface(
     const OwnerObserver =
       watched[0]?.ownerDocument.defaultView?.MutationObserver;
     if (OwnerObserver && watched.length > 0) {
-      const observer = new OwnerObserver(followScheme);
+      const observer = new OwnerObserver(followPage);
       for (const element of watched)
         observer.observe(element, {
           attributes: true,
