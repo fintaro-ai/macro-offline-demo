@@ -817,7 +817,15 @@ The route is registered in
   everything with Web Animations, transform and opacity only: a new window
   flies out of the launcher box an op sent (`from`), minimize flies into
   it and restore back out, maximize, snap, arrange and undo FLIP, close
-  drops away before Macro closes the pane, the overview scales every window
+  drops away before Macro closes the pane. A window whose view lays out
+  during the motion (it opens, is restored, or changes size) is never
+  scaled, since a view measures its scaled box as it mounts or resizes and
+  keeps a narrow layout: a stand-in (its chrome over an empty body) flies
+  or FLIPs, and the window waits unseen in its box and fades in as the
+  stand-in lands (`revealAfter`). Motion on a stand-in starts once its
+  element is in the document (`onElementConnect`): Chrome never starts an
+  animation made on a detached element, and a ref runs before attach. The
+  overview scales every window
   (minimized ones too) into a grid with picks and captions, and "show
   desktop" slides them off the desk. Reduced motion (the system's, a
   `data-reduced-motion` ancestor of the frame element, which a kit sets

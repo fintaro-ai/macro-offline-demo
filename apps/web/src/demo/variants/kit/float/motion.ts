@@ -7,6 +7,15 @@
  * one holds its end (`fill: forwards`) until the caller commits the change
  * and cancels it.
  *
+ * A window whose view lays out during a motion (it opens, comes back from
+ * the launcher, or changes size) is never scaled: a view measures itself
+ * with `getBoundingClientRect` as it mounts or resizes, reads the scaled
+ * box, and keeps the narrow layout it picked for it after the motion. A
+ * stand-in of the window (its chrome over an empty body) makes the flight
+ * or the FLIP instead, and the window itself waits unseen in its final box
+ * and fades in as the stand-in lands (`revealAfter`). Only opacity and the
+ * stand-in's transform animate, so all of it stays on the compositor.
+ *
  * Reduced motion (the system's setting, an ancestor of the frame element
  * with `data-reduced-motion`, which a kit sets from its own setting, or
  * `setReducedMotion`) turns every fly, FLIP and slide into a 120 ms fade.
@@ -282,14 +291,34 @@ export function closeOut(element: Element): Motion {
   );
 }
 
-/** A window opened without a launcher box: a short grow and fade in. */
+/**
+ * A window in its final box stays unseen for `hold` ms (while a stand-in
+ * flies there), then fades in over 120 ms.
+ */
+export function revealAfter(element: Element, hold: number): Motion {
+  if (reducedMotion()) return fade(element, 0, 1);
+  const wait = Math.max(0, hold);
+  const duration = wait + DURATION.fadeIn;
+  return run(
+    element,
+    [
+      { opacity: 0, offset: 0 },
+      { opacity: 0, offset: wait / duration },
+      { opacity: 1, offset: 1 },
+    ],
+    { duration, easing: 'linear' }
+  );
+}
+
+/** A window opened without a launcher box: a short rise and fade in. */
 export function popIn(element: Element): Motion {
   if (reducedMotion()) return fade(element, 0, 1);
   return run(
     element,
     [
-      { transform: 'scale(0.97)', transformOrigin: CENTRE, opacity: 0 },
-      { transform: 'none', transformOrigin: CENTRE, opacity: 1 },
+      // A rise, not a grow: the window's view lays out as it mounts.
+      { transform: 'translateY(8px)', opacity: 0 },
+      { transform: 'none', opacity: 1 },
     ],
     {
       duration: DURATION.restore,

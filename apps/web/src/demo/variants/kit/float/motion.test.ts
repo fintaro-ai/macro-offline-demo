@@ -12,7 +12,9 @@ import {
   flyTo,
   flyTransform,
   moveBetween,
+  popIn,
   reducedMotion,
+  revealAfter,
   setReducedMotion,
 } from './motion';
 
@@ -91,6 +93,23 @@ describe('motions', () => {
     motion.cancel();
     expect(cancels[0]).toHaveBeenCalled();
     await expect(motion.finished).resolves.toBeUndefined();
+  });
+
+  it('keeps a window unseen while its stand-in flies, then fades it in', () => {
+    setReducedMotion(false);
+    const { element, calls } = animated();
+    revealAfter(element, 200);
+    const [call] = calls;
+    expect(call?.options.duration).toBe(200 + DURATION.fadeIn);
+    expect(call?.keyframes.map((frame) => frame.opacity)).toEqual([0, 0, 1]);
+    expect(call?.keyframes[1]?.offset).toBeCloseTo(
+      200 / (200 + DURATION.fadeIn)
+    );
+    // A view lays out as the window shows: nothing scales it.
+    popIn(element);
+    for (const { keyframes } of calls)
+      for (const frame of keyframes)
+        expect(String(frame.transform ?? '')).not.toMatch(/scale/);
   });
 
   it('FLIPs from the old box to the new one', () => {

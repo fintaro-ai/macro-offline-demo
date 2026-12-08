@@ -26,7 +26,7 @@ import {
   snapRect,
   TITLE_HEIGHT,
 } from './geometry';
-import { flipTransform, flyTransform, setReducedMotion } from './motion';
+import { DURATION, flyTransform, setReducedMotion } from './motion';
 
 const DESK = { width: 1600, height: 900 };
 
@@ -76,6 +76,19 @@ type FakeAnimation = {
 /** Every animation started on an element, by the element. */
 const animations = new Map<Element, FakeAnimation[]>();
 
+/** The stand-ins making a flight or a FLIP for a window, in order. */
+const proxies = (root: Element) => [
+  ...root.querySelectorAll<HTMLElement>('[data-kit-float-proxy]'),
+];
+
+/** Whether an animation keeps the window unseen, then fades it in. */
+/** Lets `onElementConnect` callbacks of the last render run. */
+const connected = () => Promise.resolve();
+
+const revealed = (animation: FakeAnimation | undefined) =>
+  animation?.keyframes[0]?.opacity === 0 &&
+  animation.keyframes.every((frame) => frame.transform === undefined);
+
 beforeEach(() => {
   setReducedMotion(false);
   spans.length = 0;
@@ -94,12 +107,26 @@ beforeEach(() => {
     animations.set(this, list);
     return animation as unknown as Animation;
   };
+  // jsdom has no ResizeObserver: `onElementConnect` hears of the
+  // connection as soon as the render that attached the element is done.
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private readonly callback: () => void) {}
+      observe() {
+        queueMicrotask(() => this.callback());
+      }
+      disconnect() {}
+    }
+  );
   setPageWidth(1600);
 });
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   setReducedMotion(undefined);
   Reflect.deleteProperty(HTMLElement.prototype, 'animate');
 });
@@ -544,8 +571,13 @@ describe('FloatingSplits', () => {
     expect(result.container.querySelector('[data-kit-float-ghost]')).toBeNull();
     expect(windowOf('p2').dataset.snap).toBe('left');
     expect(boxOf(windowOf('p2'))).toEqual(snapRect('left', DESK));
-    const flips = animations.get(windowOf('p2')) ?? [];
-    expect(flips.at(-1)?.keyframes[1]?.transform).toBe('none');
+    // The window changed size: a stand-in reshapes, the window waits.
+    expect(revealed(animations.get(windowOf('p2'))?.at(-1))).toBe(true);
+    await connected();
+    const [reshaping] = proxies(result.container);
+    expect(animations.get(reshaping!)?.[0]?.keyframes[1]?.transform).toBe(
+      'none'
+    );
     expect(spans.at(-1)).toMatchObject({
       name: 'kit.window_arrange',
       attrs: { 'arrange.op': 'snap', 'window.count': 3 },
@@ -715,17 +747,43 @@ describe('FloatingSplits', () => {
     expect(windowOf('p1').querySelector('[data-kit-float-resize]')).toBeNull();
   });
 
-  it('flies a new window out of the launcher entry the page sent', () => {
-    const { windowOf, setPanes, manager } = setup(['p1']);
+  it('flies a new window out of the launcher entry the page sent', async () => {
+    const { windowOf, setPanes, manager, result } = setup(['p1']);
     const from = { left: 10, top: 300, width: 40, height: 40 };
     fromPage({ type: VARIANT_WINDOW, op: 'open', viewId: 'tasks', from });
     expect(manager.openWithSplit).toHaveBeenCalled();
     setPanes(['p1', 'p4'] as PaneId[]);
-    const fly = animations.get(windowOf('p4'))?.[0];
-    expect(fly?.keyframes[0]?.transform).toBe(
+    // The stand-in flies; the window waits unseen in its box and shows as
+    // the stand-in lands.
+    await connected();
+    const standIn = result.container.querySelector('[data-kit-float-opening]');
+    expect(animations.get(standIn!)?.[0]?.keyframes[0]?.transform).toBe(
       flyTransform(from, boxOf(windowOf('p4')))
     );
-    expect(fly?.keyframes[0]?.opacity).toBe(0);
+    expect(revealed(animations.get(windowOf('p4'))?.[0])).toBe(true);
+  });
+
+  it('never scales a window while its view lays out', () => {
+    const { windowOf, setPanes, result } = setup(['p1']);
+    const from = { left: 10, top: 300, width: 40, height: 40 };
+    fromPage({ type: VARIANT_WINDOW, op: 'open', viewId: 'tasks', from });
+    setPanes(['p1', 'p4'] as PaneId[]);
+    fromPage({ type: VARIANT_WINDOW, op: 'maximize', pane: 'p1' });
+    fromPage({ type: VARIANT_WINDOW, op: 'minimize', pane: 'p4', from });
+    fromPage({ type: VARIANT_WINDOW, op: 'restore', pane: 'p4' });
+    // A view measures itself as it mounts or resizes; a scale would make it
+    // read the drawn box and keep a narrow layout after the motion.
+    const opened = animations.get(windowOf('p4')) ?? [];
+    const entering = [
+      ...(animations.get(windowOf('p1')) ?? []),
+      opened[0],
+      opened.at(-1),
+    ].flatMap((motion) => motion ?? []);
+    expect(entering).toHaveLength(3);
+    for (const motion of entering)
+      expect(revealed(motion), JSON.stringify(motion.keyframes)).toBe(true);
+    // Stand-ins make the maximize and the restore.
+    expect(proxies(result.container)).toHaveLength(2);
   });
 
   it('opens a window by an append at the end of the desk, behind no window', () => {
@@ -754,7 +812,7 @@ describe('FloatingSplits', () => {
     expect(children()).toEqual(['layer', 'p1', 'tail', 'p4', 'tail']);
   });
 
-  it('draws the new window at once, and the pane takes over from it', () => {
+  it('draws the new window at once, and the pane takes over from it', async () => {
     const { windowOf, setPanes, result } = setup(['p1']);
     const from = { left: 10, top: 300, width: 40, height: 40 };
     fromPage({ type: VARIANT_WINDOW, op: 'open', viewId: 'tasks', from });
@@ -766,23 +824,31 @@ describe('FloatingSplits', () => {
     expect(standIn).not.toBeNull();
     if (!standIn) return;
     expect(standIn.hasAttribute('data-split-pane')).toBe(false);
+    await connected();
     const landing = boxOf(standIn);
     expect(animations.get(standIn)?.[0]?.keyframes[0]?.transform).toBe(
       flyTransform(from, landing)
     );
-    standIn.getBoundingClientRect = () =>
-      new DOMRect(landing.left, landing.top, landing.width, landing.height);
-
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     setPanes(['p1', 'p4'] as PaneId[]);
 
+    expect(boxOf(windowOf('p4'))).toEqual(landing);
+    // The stand-in finishes its flight; the window shows as it lands.
+    const take = animations.get(windowOf('p4'));
+    expect(take).toHaveLength(1);
+    expect(revealed(take?.[0])).toBe(true);
+    expect(take?.[0]?.options.duration).toBeLessThanOrEqual(
+      DURATION.open + DURATION.fadeIn
+    );
+    // Once landed, the stand-in fades out and goes.
+    vi.advanceTimersByTime(DURATION.open);
+    const out = animations.get(standIn)?.at(-1);
+    expect(out?.keyframes.at(-1)?.opacity).toBe(0);
+    out?.finish();
+    await vi.runAllTimersAsync();
     expect(
       result.container.querySelector('[data-kit-float-opening]')
     ).toBeNull();
-    expect(boxOf(windowOf('p4'))).toEqual(landing);
-    // The pane's window starts where the stand-in was drawn: no second fly-in.
-    const take = animations.get(windowOf('p4'))?.[0];
-    expect(take?.keyframes[0]?.transform).toBe(flipTransform(landing, landing));
-    expect(take?.keyframes[0]?.opacity).toBeUndefined();
   });
 
   it('takes the stand-in down when the open shows a window Macro had', () => {
@@ -806,7 +872,7 @@ describe('FloatingSplits', () => {
     ).toBe(0);
   });
 
-  it('keeps a minimized window drawn while it flies into the launcher', () => {
+  it('keeps a minimized window drawn while it flies into the launcher', async () => {
     const { windowOf } = setup();
     const from = { left: 10, top: 300, width: 40, height: 40 };
     fromPage({ type: VARIANT_WINDOW, op: 'minimize', pane: 'p2', from });
@@ -821,8 +887,12 @@ describe('FloatingSplits', () => {
     fromPage({ type: VARIANT_WINDOW, op: 'restore', pane: 'p2' });
     expect(element.hasAttribute('data-leaving')).toBe(false);
     expect(element.hasAttribute('data-parked')).toBe(false);
-    // Restoring flies back out of the same entry.
-    expect(animations.get(element)?.at(-1)?.keyframes[0]?.transform).toBe(
+    // Restoring flies a stand-in back out of the same entry; the window
+    // shows as it lands.
+    expect(revealed(animations.get(element)?.at(-1))).toBe(true);
+    await connected();
+    const [back] = proxies(document.body);
+    expect(animations.get(back!)?.[0]?.keyframes[0]?.transform).toBe(
       flyTransform(from, boxOf(element))
     );
   });

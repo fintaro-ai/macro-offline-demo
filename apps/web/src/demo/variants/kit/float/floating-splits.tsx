@@ -19,10 +19,12 @@
  *   the zone. How much a pointer may do follows the page's width
  *   (`dragPolicy`): free on desktops, halves only on wide tablets, nothing
  *   below.
- * - Every change moves by transform (`motion.ts`): a new window flies out
- *   of the launcher entry it was opened from (a stand-in window flies at
- *   once, and the pane's window takes over from it once Macro made the
- *   pane), minimize flies into it,
+ * - Every change moves by transform (`motion.ts`), never scaling a window
+ *   while its view lays out: a stand-in (the chrome over an empty body)
+ *   makes the flight or the size change, and the window waits unseen in
+ *   its box and shows as the stand-in lands. A new window flies out of the
+ *   launcher entry it was opened from (its stand-in flies at once, before
+ *   Macro has made the pane), minimize flies into it,
  *   maximize, snap and arrange FLIP, close drops away, the overview scales
  *   every window into a grid, and "show desktop" slides them off the desk.
  * - A put-away window (minimized, or during "show desktop") stays mounted,
@@ -62,6 +64,7 @@ import { paneOf, splitOf } from '@components/app/split-layout/split-ids';
 import type { TiledSplitsProps } from '@components/app/split-layout/TiledSplits';
 import { PaneHiddenContext } from '@core/context/pane-visibility';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { onElementConnect } from '@core/util/onElementConnect';
 import { Telemetry } from '@macro-inc/observability';
 import { createElementSize } from '@solid-primitives/resize-observer';
 import {
@@ -156,6 +159,8 @@ import {
   type Motion,
   moveBetween,
   popIn,
+  reducedMotion,
+  revealAfter,
   slideTransform,
 } from './motion';
 import { type Gesture, type TrackOptions, trackPointer } from './pointer';
@@ -175,6 +180,20 @@ const OPEN_FROM_TTL_MS = 3000;
  * made the pane (`opening`); never a real pane id.
  */
 const OPENING_PANE = '\u0000opening';
+
+/**
+ * A stand-in making a window's flight or FLIP (its chrome over an empty
+ * body), while the window itself waits unseen in its final box: a view
+ * never lays out under a scale (`motion.ts`).
+ */
+type Flight = {
+  id: number;
+  kind: 'fly' | 'flip';
+  from: Rect;
+  to: Rect;
+  title: string;
+  duration: number;
+};
 
 /** A closing window that is still there after this was kept by Macro. */
 const CLOSE_KEPT_MS = 700;
@@ -360,6 +379,48 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
     );
   };
   onCleanup(() => clearTimeout(openingTimer));
+  const [flights, setFlights] = createSignal<Flight[]>([]);
+  let flightSeq = 0;
+  /** A stand-in flies `pane`'s window from `from` to `to` (none when reduced). */
+  const launchFlight = (
+    pane: string,
+    kind: Flight['kind'],
+    from: Rect,
+    to: Rect,
+    duration: number
+  ) => {
+    if (reducedMotion()) return;
+    flightSeq += 1;
+    const flight = {
+      id: flightSeq,
+      kind,
+      from,
+      to,
+      title: titleOf(pane),
+      duration,
+    };
+    setFlights((list) => [...list, flight]);
+  };
+  const landFlight = (id: number) =>
+    setFlights((list) => list.filter((flight) => flight.id !== id));
+  /**
+   * A window moves from `before` to its box `after`: by FLIP when its size
+   * stays, else a stand-in reshapes while the window waits unseen.
+   */
+  const reshape = (
+    pane: string,
+    element: HTMLElement,
+    before: Rect,
+    after: Rect,
+    duration: number = DURATION.flip
+  ) => {
+    if (before.width === after.width && before.height === after.height) {
+      flip(element, before, after, { duration });
+      return;
+    }
+    launchFlight(pane, 'flip', before, after, duration);
+    revealAfter(element, duration);
+  };
   /** A saved arrangement waiting for its panes and a sized desk. */
   let pendingRestore:
     | {
@@ -586,16 +647,14 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
         if (fresh) launchers.set(pane, from.rect);
         const standIn = takeOpening();
         if (standIn) {
-          // On from where the stand-in is drawn now, for what is left of
-          // its flight (nothing visible once it has landed).
-          flip(element, standIn.drawn, after.rect, {
-            duration: standIn.left,
-            easing: EASING.silk,
-          });
+          // The stand-in finishes its flight; the window shows as it lands.
+          revealAfter(element, standIn.left);
           continue;
         }
-        if (fresh) flyFrom(element, from.rect, after.rect);
-        else popIn(element);
+        if (fresh) {
+          launchFlight(pane, 'fly', from.rect, after.rect, DURATION.open);
+          revealAfter(element, DURATION.open);
+        } else popIn(element);
         continue;
       }
       const wasShown = shownIn(prev, pane);
@@ -626,14 +685,20 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
             duration: DURATION.awayBack,
             easing: EASING.out,
           });
-        } else
-          flyFrom(element, launcherOf(pane), after.rect, {
-            duration: DURATION.restore,
-          });
+        } else {
+          launchFlight(
+            pane,
+            'fly',
+            launcherOf(pane),
+            after.rect,
+            DURATION.restore
+          );
+          revealAfter(element, DURATION.restore);
+        }
         continue;
       }
       if (nowShown && !resized && !sameRect(before.rect, after.rect))
-        flip(element, before.rect, after.rect);
+        reshape(pane, element, before.rect, after.rect);
     }
     still.clear();
   };
@@ -761,8 +826,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
             before,
           });
           const placed = untrack(float).wins[pane]?.rect;
-          if (placed)
-            flip(element, candidate, placed, { duration: DURATION.drop });
+          if (placed) reshape(pane, element, candidate, placed, DURATION.drop);
           return;
         }
         if (policy === 'free') {
@@ -775,7 +839,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
         }
         // Halves only: a drop outside a zone puts the window back.
         const home = untrack(float).wins[pane]?.rect;
-        if (home) flip(element, candidate, home, { duration: DURATION.drop });
+        if (home) reshape(pane, element, candidate, home, DURATION.drop);
       },
       cancel: () => {
         setDragging(false);
@@ -785,7 +849,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
         // the drag stays as Macro left it.
         moveStill(pane, (state, size) => applyArrangement(state, before, size));
         const home = before.wins[pane]?.rect;
-        if (home) flip(element, candidate, home, { duration: DURATION.drop });
+        if (home) reshape(pane, element, candidate, home, DURATION.drop);
       },
     });
   };
@@ -862,30 +926,31 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
     openingTimer = setTimeout(dropOpening, OPEN_FROM_TTL_MS);
   };
   /**
-   * The stand-in's box as drawn now (on the desk) and how much of its
-   * flight is left, and it goes: the new pane's window takes over.
+   * The new pane's window takes over from the stand-in: how much of its
+   * flight is left. The stand-in lands, then fades as the window shows.
    */
-  const takeOpening = (): { drawn: Rect; left: number } | undefined => {
+  const takeOpening = (): { left: number } | undefined => {
     const standing = untrack(opening);
     const element = openingElement;
     if (!standing || !element) {
-      if (standing) clearOpening();
+      clearOpening();
       return undefined;
     }
-    const box = element.getBoundingClientRect();
-    const origin = deskOrigin();
-    const drawn: Rect = {
-      left: box.left - origin.x,
-      top: box.top - origin.y,
-      width: box.width,
-      height: box.height,
-    };
-    const left = Math.max(
-      DURATION.fadeIn,
-      DURATION.open - (performance.now() - standing.at)
-    );
-    clearOpening();
-    return drawn.width > 0 && drawn.height > 0 ? { drawn, left } : undefined;
+    clearTimeout(openingTimer);
+    openingElement = undefined;
+    const flown = performance.now() - standing.at;
+    const left = Math.min(DURATION.open, Math.max(0, DURATION.open - flown));
+    openingTimer = setTimeout(() => {
+      openingTimer = undefined;
+      fireAndForget(
+        (async () => {
+          await fade(element, 1, 0, { hold: true }).finished;
+          if (untrack(opening) === standing) setOpening(undefined);
+        })(),
+        'kit.float.opening'
+      );
+    }, left);
+    return { left };
   };
 
   const closeWindow = (pane: string) => {
@@ -1215,8 +1280,12 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
               ref={(element) => {
                 openingElement = element;
                 const { from, rect } = standing;
-                if (from) flyFrom(element, from, rect);
-                else popIn(element);
+                // A ref runs before its element is attached, and Chrome
+                // never starts an animation made on a detached element.
+                onElementConnect(element, () => {
+                  if (from) flyFrom(element, from, rect);
+                  else popIn(element);
+                });
               }}
             >
               <Chrome
@@ -1233,6 +1302,52 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
             </div>
           )}
         </Show>
+        <For each={flights()}>
+          {(flight) => (
+            <div
+              class="kit-float-window kit-float-proxy"
+              data-kit-float-proxy=""
+              aria-hidden="true"
+              inert
+              style={rectStyle(flight.to, float().order.length + 1)}
+              ref={(element) =>
+                onElementConnect(element, () => {
+                  const motion =
+                    flight.kind === 'fly'
+                      ? flyFrom(element, flight.from, flight.to, {
+                          duration: flight.duration,
+                        })
+                      : flip(element, flight.from, flight.to, {
+                          duration: flight.duration,
+                        });
+                  fireAndForget(
+                    (async () => {
+                      await motion.finished;
+                      await fade(element, 1, 0, {
+                        duration: DURATION.fadeIn,
+                        hold: true,
+                      }).finished;
+                      landFlight(flight.id);
+                    })(),
+                    'kit.float.flight'
+                  );
+                })
+              }
+            >
+              <Chrome
+                title={flight.title}
+                state="normal"
+                active={false}
+                canClose={false}
+                canMaximize={false}
+                onMinimize={() => {}}
+                onToggleMaximize={() => {}}
+                onClose={() => {}}
+              />
+              <div class="kit-float-body" />
+            </div>
+          )}
+        </For>
         <Show when={ghost()}>
           {(rect) => (
             <div
@@ -1241,7 +1356,9 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
               aria-hidden="true"
               style={rectStyle(rect(), 9000)}
               ref={(element) =>
-                fade(element, 0, 1, { duration: DURATION.ghost })
+                onElementConnect(element, () =>
+                  fade(element, 0, 1, { duration: DURATION.ghost })
+                )
               }
             />
           )}
