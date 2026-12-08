@@ -1,3 +1,5 @@
+import { rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 
 /**
@@ -87,4 +89,34 @@ export function demoHtml(options: {
       },
     },
   ];
+}
+
+/**
+ * The folders of `public/` only the demo reads: the gallery's screenshots and
+ * manifest (`gallery/manifest.ts`, written by `scripts/gallery-shots.ts`).
+ */
+export const DEMO_PUBLIC_FOLDERS = ['demo-gallery'] as const;
+
+/**
+ * Non-demo builds: removes `DEMO_PUBLIC_FOLDERS` from the output after Vite
+ * copied `public/` into it, so the web app and the native bundles never ship
+ * or serve them.
+ */
+export function stripDemoPublic(): Plugin {
+  let root = process.cwd();
+  let outDir = 'dist';
+  return {
+    name: 'macro-strip-demo-public',
+    apply: 'build',
+    configResolved(config) {
+      root = config.root;
+      outDir = config.build.outDir;
+    },
+    writeBundle(options) {
+      const dir = options.dir ?? resolve(root, outDir);
+      for (const folder of DEMO_PUBLIC_FOLDERS) {
+        rmSync(join(dir, folder), { recursive: true, force: true });
+      }
+    },
+  };
 }

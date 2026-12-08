@@ -19,7 +19,7 @@ import { keepImportMetaDev } from './scripts/keep-import-meta-dev';
 import { localDevServer } from './scripts/local-dev-server';
 import { sandboxedFrameBundle } from './scripts/sandboxed-frame-bundle';
 import { demoBrandAssets } from './src/demo/studio/vite-plugin';
-import { demoHtml } from './src/demo/vite-plugin';
+import { demoHtml, stripDemoPublic } from './src/demo/vite-plugin';
 
 function readShortSha(): string {
   try {
@@ -740,7 +740,8 @@ export const createAppViteConfig = (): UserConfigFn => {
               contentSecurityPolicy: true,
               modelsUrl: demoEnv.VITE_DEMO_MODELS_URL || undefined,
             })
-          : []),
+          : // public/ holds the demo gallery's screenshots; other builds drop them.
+            [stripDemoPublic()]),
       ],
       define: defineEnv(ENV_MODE, command),
       clearScreen: false,
