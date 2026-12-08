@@ -9773,6 +9773,12 @@ export default {
   markdownEditor: {
     collapseSection: 'Abschnitt einklappen',
     expandSection: 'Abschnitt ausklappen',
+    collapseToggle: 'Block einklappen',
+    expandToggle: 'Block ausklappen',
+    calloutToneLabel: 'Hinweisstil: {{tone}}',
+    calloutToneInfo: 'Info',
+    calloutToneWarning: 'Warnung',
+    calloutToneSuccess: 'Erfolg',
     syncUnsavedTitle: 'Änderungen nicht gespeichert',
     syncUnsavedDescription:
       'Ihre letzten Änderungen haben den Server noch nicht erreicht, daher sehen andere sie noch nicht. Lassen Sie dieses Dokument geöffnet, bis diese Meldung verschwindet.',

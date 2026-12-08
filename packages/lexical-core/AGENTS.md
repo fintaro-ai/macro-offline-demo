@@ -30,10 +30,10 @@ composer imports the URL matcher from this package; do not duplicate it.
 
 GitHub comment and PR bodies go through `normalizeGithubMarkdown`
 (`utils/github-markdown.ts`) before import: it rewrites GitHub's raw HTML into
-Markdown and keeps `<details>` for `transformers/details.ts`. `DetailsNode` is
-registered only in `StaticRenderNodeTypes` (read-only renderers); the details
-transformer is in every set but does nothing in an editor without the node, so
-editors and services keep `<details>` as text.
+Markdown and keeps `<details>` for `transformers/details.ts`. Markdown editors
+register both details nodes; the chat and calendar editors exclude them, and
+services keep `<details>` as text. Keep the summary first and restore the shared
+`open` attribute through `updateFromJSON`.
 
 Human user mention Markdown requires only a nonempty string `userId`; the importer
 derives a missing email from `macro|` IDs so web name lookup and clipboard round
