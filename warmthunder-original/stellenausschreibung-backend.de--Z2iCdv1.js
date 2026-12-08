@@ -1,0 +1,1 @@
+var e=new URL(`assets/stellenausschreibung-backend.de-EJZ0Bqhy.docx`,import.meta.url).href;export{e as default};

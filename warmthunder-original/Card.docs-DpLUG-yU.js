@@ -1,0 +1,1 @@
+export{t as default}from"./Card.docs-Cs8EbNQQ.js";

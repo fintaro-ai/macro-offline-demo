@@ -1,0 +1,1 @@
+var e=new URL(`assets/website-texte.en-cQJIb3kw.docx`,import.meta.url).href;export{e as default};

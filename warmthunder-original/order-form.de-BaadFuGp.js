@@ -1,0 +1,1 @@
+var e=new URL(`assets/order-form.de-COUrc3Rp.pdf`,import.meta.url).href;export{e as default};

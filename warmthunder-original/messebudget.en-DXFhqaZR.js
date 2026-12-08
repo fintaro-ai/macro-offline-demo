@@ -1,0 +1,1 @@
+var e=new URL(`assets/messebudget.en-GHa4yRp6.xlsx`,import.meta.url).href;export{e as default};

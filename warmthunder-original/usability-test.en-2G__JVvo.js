@@ -1,0 +1,1 @@
+var e=new URL(`web-hosted/usability-test.en-BWCs8HyX.mp4`,import.meta.url).href;export{e as default};

@@ -1,0 +1,1 @@
+var e=new URL(`assets/vortrag-wko.en-C0RjRMJ7.pptx`,import.meta.url).href;export{e as default};

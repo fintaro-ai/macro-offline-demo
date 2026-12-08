@@ -1,0 +1,1 @@
+var e=new URL(`assets/nis2-massnahmen.en-DobklUIz.xlsx`,import.meta.url).href;export{e as default};

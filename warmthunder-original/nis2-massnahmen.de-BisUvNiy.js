@@ -1,0 +1,1 @@
+var e=new URL(`assets/nis2-massnahmen.de-3q4Mv82s.xlsx`,import.meta.url).href;export{e as default};

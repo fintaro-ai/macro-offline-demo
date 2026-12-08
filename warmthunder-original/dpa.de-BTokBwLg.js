@@ -1,0 +1,1 @@
+var e=new URL(`assets/dpa.de-BjwspdnO.pdf`,import.meta.url).href;export{e as default};
