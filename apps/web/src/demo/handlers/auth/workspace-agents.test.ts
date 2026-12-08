@@ -2,8 +2,12 @@ import { beforeAll, expect, it } from 'vitest';
 import { handleDemoRequest } from '../../runtime/router';
 import { loadDemoSeeds, seedWorld } from '../../seed';
 import { setDemoStore } from '../../store/current';
+import { macroUserId } from '../../store/ids';
 import { DemoStore } from '../../store/store';
 import { loadDemoDomains } from '..';
+import { postMessage } from '../channels-calls-notifications/messages';
+import { commsTables } from '../channels-calls-notifications/model';
+import { direktRaum } from '../workspace/lib/chat/raeume';
 import { teamMembers, users } from './model';
 import { syncWorkspaceAgents } from './workspace-agents';
 
@@ -67,4 +71,41 @@ it('leaves a world without the shell as it is', async () => {
   const before = JSON.stringify(store.world.tables);
   syncWorkspaceAgents(store, false);
   expect(JSON.stringify(store.world.tables)).toBe(before);
+});
+
+function chatRows(store: DemoStore): string {
+  const comms = commsTables(store);
+  return JSON.stringify({
+    channels: comms.channels.list(),
+    messages: comms.messages.list(),
+    activities: comms.activities.list(),
+    notifications: comms.notifications.list(),
+  });
+}
+
+it('takes the chat with the digital team out with it', async () => {
+  const store = await loadedStore();
+  const viewer = store.session.userId;
+  expect(viewer).toBeTruthy();
+  if (!viewer) return;
+  const before = chatRows(store);
+
+  syncWorkspaceAgents(store, true);
+  const agent = macroUserId('ceo@agents.demo.invalid');
+  // As the workspace's chat does: a direct message with the agent, both writing
+  const room = direktRaum(viewer, agent);
+  postMessage(store, {
+    parent: { type: 'channel', id: room },
+    senderId: viewer,
+    content: 'Bitte die Angebote prüfen',
+  });
+  postMessage(store, {
+    parent: { type: 'channel', id: room },
+    senderId: agent,
+    content: 'Erledigt',
+  });
+  expect(chatRows(store)).not.toBe(before);
+
+  syncWorkspaceAgents(store, false);
+  expect(chatRows(store)).toBe(before);
 });

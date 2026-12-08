@@ -19,7 +19,7 @@ import MagicWandIcon from '@icon/system/regular/magic-wand.svg';
 import SparkleIcon from '@icon/system/regular/sparkle.svg';
 import SquaresFourIcon from '@icon/system/regular/squares-four.svg';
 import { cn } from '@ui/utils/classname';
-import { For, type JSX, Match, Show, Switch } from 'solid-js';
+import { For, type JSX, Match, onCleanup, Show, Switch } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { VoiceButton } from '../../components/dashboard/voice-button';
 import { Kugel, wordmarkName } from '../../components/kugel';
@@ -82,6 +82,10 @@ export function WelcomeView(props: { page: WelcomePage }) {
     speichert: false,
   });
   let lauf = 0;
+  // Leaving the page ends a running reveal: its loop checks `lauf`.
+  onCleanup(() => {
+    lauf += 1;
+  });
 
   function open(page: string, entry?: DashboardEntryProps) {
     fireAndForget(

@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { fireAndForget } from '@core/util/fireAndForget';
 import type { UseQueryResult } from '@tanstack/solid-query';
 import { type JSX, Match, Switch } from 'solid-js';
 import { isNoAccess } from '../../queries/work/work';
@@ -32,7 +33,7 @@ export function WorkPageState(props: {
             type="button"
             class="ws-btn"
             onClick={() => {
-              props.query.refetch().catch(() => undefined);
+              fireAndForget(props.query.refetch(), 'workspace-work');
             }}
           >
             {t('workspaceWork.retry')}

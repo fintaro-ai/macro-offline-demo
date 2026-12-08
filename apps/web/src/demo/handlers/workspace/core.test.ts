@@ -5,6 +5,7 @@ import { DEMO_PEOPLE, DEMO_VIEWER } from '../../seed/world';
 import { setDemoStore } from '../../store/current';
 import { DemoStore } from '../../store/store';
 import { loadDemoDomains } from '..';
+import { loadWorkspaceAreas } from '.';
 
 beforeAll(async () => {
   for (const failures of await Promise.all([
@@ -15,6 +16,8 @@ beforeAll(async () => {
       []
     );
   }
+  // The areas load only while the shell is on (`loadParts`); here always
+  await loadWorkspaceAreas();
 }, 120_000);
 
 let store: DemoStore;

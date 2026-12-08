@@ -11,7 +11,7 @@ export function anAgentDelegieren(
   p: Persona,
   agentId: string,
   text: string
-): { meldung: string; raum: string } {
+): { meldung: string; raum?: string } {
   const t = text.trim().slice(0, 300);
   if (!t) throw new Error('Bitte beschreib kurz, was erledigt werden soll.');
   const { roh, firmaId } = teamAgenten(p);
@@ -26,23 +26,24 @@ export function anAgentDelegieren(
   });
   const nr = aufgabe.identifier ?? aufgabe.id.slice(-6);
   const bestaetigung = `Aufgabe ${nr} angelegt: „${aufgabe.title}“. Ich melde mich hier, sobald ich fertig bin.`;
-  // The task exists. If the chat fails afterwards, still report success, or it would be sent twice.
-  let raum = `agent:${agent.id}`;
+  // The task exists. If the chat fails afterwards, still report success, or
+  // it would be sent twice; without a chat there is no room to open.
   try {
-    raum =
-      chatZustellung()?.anAgenten(
-        p,
-        { id: agent.id, name: agent.name },
-        t,
-        bestaetigung
-      ) ?? raum;
+    const raum = chatZustellung()?.anAgenten(
+      p,
+      { id: agent.id, name: agent.name },
+      t,
+      bestaetigung
+    );
+    return {
+      meldung: `${agent.name} hat die Aufgabe übernommen (${nr}).`,
+      ...(raum ? { raum } : {}),
+    };
   } catch {
     return {
       meldung: `${agent.name} hat die Aufgabe übernommen (${nr}). Die Bestätigung im Chat ließ sich gerade nicht senden.`,
-      raum,
     };
   }
-  return { meldung: `${agent.name} hat die Aufgabe übernommen (${nr}).`, raum };
 }
 
 /** Finds an @agent mention in a message (e.g. „@Vertriebs-Agent“). */

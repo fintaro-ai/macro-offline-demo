@@ -24,16 +24,26 @@ import { AgentAvatar } from '../avatar';
 import { scrollToEnd } from './scroll';
 import { VoiceButton } from './voice-button';
 
-/** Example questions on an empty conversation (the original's demo data). */
+/**
+ * Example questions on an empty conversation (the original's demo data): the
+ * chip shows the question in the interface language and sends the German
+ * one, which the brain's notes are written in.
+ */
 const EXAMPLES = [
-  'Was ist beim Polarwerk-Angebot offen?',
-  'Wie ist der Stand bei Projekt Nordlicht?',
-  'Wer darf Nachlässe über 5 % freigeben?',
-  'Wann ist Betriebsurlaub?',
+  {
+    label: 'workspaceChat.exampleOffer',
+    ask: 'Was ist beim Polarwerk-Angebot offen?',
+  },
+  {
+    label: 'workspaceChat.exampleProject',
+    ask: 'Wie ist der Stand bei Projekt Nordlicht?',
+  },
+  {
+    label: 'workspaceChat.exampleDiscount',
+    ask: 'Wer darf Nachlässe über 5 % freigeben?',
+  },
+  { label: 'workspaceChat.exampleHoliday', ask: 'Wann ist Betriebsurlaub?' },
 ] as const;
-
-/** What a „Merk dir …“ starts with, in the original's wording. */
-const REMEMBER_PREFIX = 'Merk dir: ';
 
 /**
  * The conversation with the assistant (the original's `Chat`, frameless):
@@ -118,16 +128,16 @@ export function AssistantChat(props: {
                   <button
                     type="button"
                     class="ws-pill ws-pill-muted hover:bg-ws-accent-soft hover:text-ws-accent-readable"
-                    onClick={() => start(example)}
+                    onClick={() => start(example.ask)}
                   >
-                    {example}
+                    {t(example.label)}
                   </button>
                 )}
               </For>
               <button
                 type="button"
                 class="ws-pill hover:opacity-80"
-                onClick={() => setText(REMEMBER_PREFIX)}
+                onClick={() => setText(t('workspaceChat.rememberPrefix'))}
               >
                 <FilePlusIcon class="size-3" />
                 {t('workspaceChat.remember')}

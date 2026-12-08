@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { queryReadyGate } from '@queries/gate';
 import { useMutation, useQuery } from '@tanstack/solid-query';
 import { Match, Switch } from 'solid-js';
 import { Approvals, type Decide } from '../../components/brain/approvals';
@@ -23,8 +24,7 @@ export default function BrainApprovalsPage() {
       return null;
     }
   };
-  const offen = () =>
-    page.isPending || page.isError ? 0 : (page.data?.offen ?? 0);
+  const offen = () => (queryReadyGate(page) ? page.data.offen : 0);
   return (
     <div class="min-w-0">
       <PageHeader
@@ -39,15 +39,15 @@ export default function BrainApprovalsPage() {
       <div class="px-4 pb-10 md:px-8">
         <Switch>
           <Match when={page.isPending}>
-            <div class="ws-card h-64 max-w-4xl animate-pulse" />
+            <div class="ws-card skeleton-shimmer h-64 max-w-4xl bg-skeleton" />
+          </Match>
+          <Match when={queryReadyGate(page) ? page.data : undefined}>
+            {(data) => <Approvals data={data()} decide={decide} />}
           </Match>
           <Match when={page.isError}>
             <p class="text-sm text-ws-muted">
               {t('workspaceBrain.unreachable')}
             </p>
-          </Match>
-          <Match when={page.isSuccess ? page.data : undefined}>
-            {(data) => <Approvals data={data()} decide={decide} />}
           </Match>
         </Switch>
       </div>

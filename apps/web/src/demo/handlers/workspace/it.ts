@@ -8,6 +8,7 @@
 import { status } from '../../runtime/reply';
 import { type DemoCtx, defineRoutes } from '../../runtime/router';
 import { BEREICHE } from './lib/brain';
+import { demoFirma } from './lib/demo-befuellen';
 import { euroCent } from './lib/format';
 import { newId } from './lib/id';
 import { bestellen, bestellung, weiter } from './lib/it/bestellung';
@@ -144,6 +145,7 @@ function setupPage() {
   const pc = paperclip();
   return {
     vorhanden: pc.firma()?.name ?? null,
+    vorschlag: demoFirma(),
     ich: p.id,
     modus: pc.modus,
     freigeberListe: PERSONAS.filter((x) => x.rolle !== 'ausscheidend').map(

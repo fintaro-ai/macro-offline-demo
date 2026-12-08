@@ -1,4 +1,4 @@
-import { t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import { queryReadyGate } from '@queries/gate';
 import { useQuery } from '@tanstack/solid-query';
 import { createSignal, Show, Suspense } from 'solid-js';
@@ -12,8 +12,9 @@ import type { ChatPageData } from '../../queries/chat/types';
 /** What the assistant answers from: the viewer's areas and projects. */
 function intro(data: ChatPageData | undefined) {
   const name = wordmarkName();
-  const areas = data?.bereiche.join(', ') ?? '';
-  const projects = data?.projekte.join(', ') ?? '';
+  const list = new Intl.ListFormat(formatLocale());
+  const areas = list.format(data?.bereiche ?? []);
+  const projects = list.format(data?.projekte ?? []);
   if (areas && projects)
     return t('workspaceChat.introAreasProjects', { name, areas, projects });
   if (areas) return t('workspaceChat.introAreas', { name, areas });

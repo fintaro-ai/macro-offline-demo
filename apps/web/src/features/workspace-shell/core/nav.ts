@@ -1,3 +1,4 @@
+import { match } from 'ts-pattern';
 import type { Persona } from './shell-types';
 
 /**
@@ -91,6 +92,8 @@ export type NavItem = {
 
 export type NavTitle = 'level1' | 'level2' | 'handover';
 
+type Nav = { title: NavTitle; items: NavItem[] };
+
 export function hasRight(p: Persona, right: string) {
   return p.rechte?.includes(right) ?? false;
 }
@@ -135,49 +138,45 @@ function workplaceItems(
 }
 
 /** The sidebar's title and entries for a person. */
-export function navFor(
-  p: Persona,
-  granted: readonly string[]
-): { title: NavTitle; items: NavItem[] } {
+export function navFor(p: Persona, granted: readonly string[]): Nav {
   const screens = screensOf(p, granted);
   // Modules (use cases), unlocked by rights groups like the screens
   const modules =
     granted.includes('delivery-notes') || hasRight(p, 'modul:lieferscheine');
-  switch (p.rolle) {
-    case 'it-admin':
-      return {
-        title: 'level2',
-        items: [
-          { page: 'overview', label: 'overview', icon: 'gauge' },
-          { page: 'ceo', label: 'ceo', icon: 'crown' },
-          { page: 'team', label: 'team', icon: 'network' },
-          { page: 'approvals', label: 'approvals', icon: 'shield' },
-          { page: 'rights', label: 'rights', icon: 'key' },
-          { page: 'order', label: 'order', icon: 'package' },
-          { page: 'setup', label: 'setup', icon: 'settings' },
-          ...workplaceItems(p, screens, true, modules),
-        ],
-      };
-    case 'hr':
-      return {
-        title: 'handover',
-        items: [
-          { page: 'handover', label: 'handover', icon: 'users' },
-          { page: 'brain-approvals', label: 'approvals', icon: 'shield' },
-          ...workplaceItems(p, screens, true, modules),
-        ],
-      };
-    case 'ausscheidend':
-      return {
-        title: 'handover',
-        items: [{ page: 'leaver-cockpit', label: 'leaver', icon: 'target' }],
-      };
-    default:
-      return {
-        title: 'level1',
-        items: workplaceItems(p, screens, false, modules),
-      };
-  }
+  const level1 = (): Nav => ({
+    title: 'level1',
+    items: workplaceItems(p, screens, false, modules),
+  });
+  // The role comes from the backend: an unknown one gets level 1
+  return match(p.rolle)
+    .returnType<Nav>()
+    .with('it-admin', () => ({
+      title: 'level2',
+      items: [
+        { page: 'overview', label: 'overview', icon: 'gauge' },
+        { page: 'ceo', label: 'ceo', icon: 'crown' },
+        { page: 'team', label: 'team', icon: 'network' },
+        { page: 'approvals', label: 'approvals', icon: 'shield' },
+        { page: 'rights', label: 'rights', icon: 'key' },
+        { page: 'order', label: 'order', icon: 'package' },
+        { page: 'setup', label: 'setup', icon: 'settings' },
+        ...workplaceItems(p, screens, true, modules),
+      ],
+    }))
+    .with('hr', () => ({
+      title: 'handover',
+      items: [
+        { page: 'handover', label: 'handover', icon: 'users' },
+        { page: 'brain-approvals', label: 'approvals', icon: 'shield' },
+        ...workplaceItems(p, screens, true, modules),
+      ],
+    }))
+    .with('ausscheidend', () => ({
+      title: 'handover',
+      items: [{ page: 'leaver-cockpit', label: 'leaver', icon: 'target' }],
+    }))
+    .with('mitarbeiter', level1)
+    .exhaustive(level1);
 }
 
 /** Level 1 shows its screens as mini desktops; IT and HR keep their list. */

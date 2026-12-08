@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { queryReadyGate } from '@queries/gate';
 import { useMutation, useQuery } from '@tanstack/solid-query';
 import { createSignal, Show } from 'solid-js';
@@ -72,7 +73,7 @@ export function SandboxView() {
                 running={running()}
                 error={error()}
                 act={(id, what) => {
-                  act(id, what).catch(() => undefined);
+                  fireAndForget(act(id, what), 'workspace-work');
                 }}
               />
             )}

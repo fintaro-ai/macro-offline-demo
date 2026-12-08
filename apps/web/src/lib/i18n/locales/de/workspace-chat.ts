@@ -34,6 +34,11 @@ export default {
   assistantEmptyText:
     'Ich antworte nur mit dem, was du sehen darfst – und sage immer, woher es kommt.',
   remember: 'Merk dir …',
+  rememberPrefix: 'Merk dir: ',
+  exampleOffer: 'Was ist beim Polarwerk-Angebot offen?',
+  exampleProject: 'Wie ist der Stand bei Projekt Nordlicht?',
+  exampleDiscount: 'Wer darf Nachlässe über 5 % freigeben?',
+  exampleHoliday: 'Wann ist Betriebsurlaub?',
   sourceMeta: '{{author}} · {{updated}}',
   suggestionWaiting: {
     one: 'Vorschlag „{{title}}“ wartet auf Freigabe · sichtbar für {{count}} Person',
@@ -48,12 +53,14 @@ export default {
   voice: 'Sprechen',
   voiceStop: 'Aufnahme beenden',
   attach: 'Dateien anhängen',
+  attachAfterFirstTask:
+    'Schick die erste Aufgabe als Text; Dateien gehen, sobald der Agent seinen Raum hat.',
   removeFile: '{{name}} entfernen',
   messagePlaceholder: 'Nachricht schreiben …',
   agentPlaceholder: 'Aufgabe für den Agenten …',
   messageLabel: 'Nachricht',
   sendMessage: 'Nachricht senden',
-  notSent: 'Nicht gesendet – keine Verbindung.',
+  notSent: 'Nicht gesendet – bitte versuch es noch einmal.',
   taskFailed:
     'Gesendet – der Agent konnte die Aufgabe gerade aber nicht übernehmen.',
 } satisfies NonNullable<PartialDictionary['workspaceChat']>;

@@ -110,12 +110,16 @@ export function direktRaum(von: string, an: string): string {
   }).id;
 }
 
-/** Agent rooms of private channels, of one person: channel id → agent id. */
+/**
+ * Agent rooms of private channels, of one person: channel id → agent id.
+ * Only rooms the person is still in count; one they left is no agent room.
+ */
 export function eigeneAgentenRaeume(p: Persona): Record<string, string> {
   const karte = readJson<Record<string, string>>(AGENTEN_RAEUME, {});
   const out: Record<string, string> = {};
   for (const [schluessel, channelId] of Object.entries(karte)) {
-    if (!schluessel.startsWith(`${p.id}|`) || !kanal(channelId)) continue;
+    if (!schluessel.startsWith(`${p.id}|`)) continue;
+    if (!istTeilnehmer(channelId, p.userId)) continue;
     out[channelId] = schluessel.slice(p.id.length + 1);
   }
   return out;
@@ -136,7 +140,7 @@ export function agentRaum(
   const vorhanden = readJson<Record<string, string>>(AGENTEN_RAEUME, {})[
     schluessel
   ];
-  if (vorhanden && kanal(vorhanden)) return { id: vorhanden };
+  if (vorhanden && istTeilnehmer(vorhanden, p.userId)) return { id: vorhanden };
   const neu = createChannel(store(), {
     ownerId: p.userId,
     channelType: 'private',

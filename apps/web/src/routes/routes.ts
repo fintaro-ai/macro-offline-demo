@@ -1,12 +1,12 @@
-import {
-  AGENT_DASHBOARD_ROUTE_ID,
-  DASHBOARD_ROUTE_ID,
-} from '@app/features/agent-dashboards/dashboard-navigation';
 import { AGENT_SCREEN_ROUTE_ID } from '@app/features/agent-screen/core/route';
 import {
   AGENTS_ARCHIVE_ROUTE_ID,
   AGENTS_ARCHIVE_VIEW_ID,
 } from '@app/features/agents-view/archive-navigation';
+import {
+  AGENT_DASHBOARD_ROUTE_ID,
+  DASHBOARD_ROUTE_ID,
+} from '@app/features/agent-dashboards/dashboard-navigation';
 import { agentsRouteSegments } from '@app/features/agents-view/core/route';
 import { agentDetailSearch } from '@app/features/block-agent/agent-route';
 import {

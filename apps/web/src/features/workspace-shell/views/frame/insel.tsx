@@ -43,22 +43,23 @@ type Approval = Extract<Message, { art: 'freigabe' }>;
 
 const SHORT_MS = 2800;
 const ERROR_MS = 5000;
-const SEEN_KEY = 'ws-insel-gesehen';
+/** What the island has announced this session, per person (`<prefix><persona id>`). */
+const SEEN_KEY_PREFIX = 'ws-insel-gesehen:';
 
 type Seen = { erledigt: string[]; sandbox: string[]; anfragen: string[] };
 
-function readSeen(): Seen | null {
+function readSeen(personaId: string): Seen | null {
   try {
-    const raw = sessionStorage.getItem(SEEN_KEY);
+    const raw = sessionStorage.getItem(SEEN_KEY_PREFIX + personaId);
     return raw ? (JSON.parse(raw) as Seen) : null;
   } catch {
     return null;
   }
 }
 
-function writeSeen(seen: Seen) {
+function writeSeen(personaId: string, seen: Seen) {
   try {
-    sessionStorage.setItem(SEEN_KEY, JSON.stringify(seen));
+    sessionStorage.setItem(SEEN_KEY_PREFIX + personaId, JSON.stringify(seen));
   } catch {
     // Storage is optional: without it, nothing is announced twice per load.
   }
@@ -98,6 +99,7 @@ function statusLine(s: InselStand | undefined) {
 }
 
 export function Insel(props: {
+  personaId: string;
   canSandbox: boolean;
   onOpen: (page: string) => void;
 }) {
@@ -126,7 +128,7 @@ export function Insel(props: {
         (w): w is Extract<Wartet, { art: 'sandbox' }> => w.art === 'sandbox'
       );
       const answered = s.meineAnfragen.filter((a) => a.status === 'erledigt');
-      const seen = readSeen();
+      const seen = readSeen(props.personaId);
       // On the very first load nothing is announced, only remembered
       if (seen) {
         for (const e of s.erledigt
@@ -151,7 +153,7 @@ export function Insel(props: {
             text: a.text,
           });
       }
-      writeSeen({
+      writeSeen(props.personaId, {
         erledigt: [
           ...new Set([
             ...(seen?.erledigt ?? []),

@@ -249,6 +249,13 @@ export type ItConnector = {
 /** `GET /workspace/it/page/setup`: what the setup wizard starts from. */
 export type ItSetupPage = {
   vorhanden: string | null;
+  /** What the wizard starts from: the company the rest of the demo shows. */
+  vorschlag: {
+    name: string;
+    beschreibung: string;
+    groesse: 50 | 100;
+    teams: { name: string; personen: number; kontingentEuro: number }[];
+  };
   /** The signed-in IT person: the first approver. */
   ich: string;
   modus: 'demo' | 'paperclip';

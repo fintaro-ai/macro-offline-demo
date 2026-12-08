@@ -164,17 +164,22 @@ export interface BefuellenErgebnis {
   dashboards: string[];
 }
 
-export function demoBefuellen(): BefuellenErgebnis {
-  const pc = paperclip();
-  const alt = pc.firma();
-
-  const plan: EinrichtungsPlan = {
-    firma: {
-      name: alt?.name || DEMO_TEAM.name,
-      beschreibung: alt?.description || DEMO_TEAM.description.de,
-      groesse: 50,
-      budgetMonatEuro: 900,
-    },
+/**
+ * The demo's company as the set-up installation has it: the one set up, else
+ * the demo world's team. The setup wizard starts from it too, so its fields
+ * match what the rest of the demo shows.
+ */
+export function demoFirma(): {
+  name: string;
+  beschreibung: string;
+  groesse: 50 | 100;
+  teams: EinrichtungsPlan['teams'];
+} {
+  const alt = paperclip().firma();
+  return {
+    name: alt?.name || DEMO_TEAM.name,
+    beschreibung: alt?.description || DEMO_TEAM.description.de,
+    groesse: 50,
     teams: [
       { name: 'Geschäftsführung', personen: 2, kontingentEuro: 100 },
       { name: 'Vertrieb', personen: 2, kontingentEuro: 140 },
@@ -184,6 +189,16 @@ export function demoBefuellen(): BefuellenErgebnis {
       { name: 'Marketing', personen: 1, kontingentEuro: 40 },
       { name: 'IT', personen: 1, kontingentEuro: 60 },
     ],
+  };
+}
+
+export function demoBefuellen(): BefuellenErgebnis {
+  const pc = paperclip();
+  const { teams, ...firma } = demoFirma();
+
+  const plan: EinrichtungsPlan = {
+    firma: { ...firma, budgetMonatEuro: 900 },
+    teams,
     ziele: [
       'Angebote schneller nachfassen',
       'Projekt Nordlicht termingerecht abnehmen',

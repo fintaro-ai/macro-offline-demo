@@ -63,6 +63,7 @@ export default {
   switchText:
     'In operation you sign in with your passkey. In this demo you choose a person – their groups decide what they see and may do.',
   switchUnavailable: 'The people cannot be loaded right now.',
+  switchFailed: 'Could not switch person. Try again.',
   roleIt: 'IT interface · Level 2',
   roleEmployee: 'Employee interface · Level 1',
   roleHr: 'Knowledge handover · HR',

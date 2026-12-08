@@ -149,7 +149,6 @@ export default {
     other: 'Who sees this? {{count}} people ({{extra}} via projects)',
   },
   history: { one: 'History ({{count}})', other: 'History ({{count}})' },
-  or: ' or ',
   waitsFor: 'Waiting for approval by {{names}}.',
   selfChecked:
     'You checked this in the handover. Someone else has to approve it (four-eyes principle).',

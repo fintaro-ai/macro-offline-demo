@@ -48,6 +48,9 @@ export function workFailure(error: unknown): WorkFailure {
   return status === 422 ? 'unreadable' : 'refused';
 }
 
+/** How long a miniature (`poll` false) takes cached data as fresh, instead of reading on every mount. */
+const PREVIEW_STALE_MS = 30_000;
+
 /**
  * The wall polls while the page is visible (not as a miniature): agents keep
  * working.
@@ -57,7 +60,7 @@ export function sandboxQueryOptions(poll: boolean) {
     queryKey: workKeys.sandbox.queryKey,
     queryFn: () =>
       throwOnErr(() => workspaceClient.get<SandboxState>('/sandbox')),
-    staleTime: 0,
+    staleTime: poll ? 0 : PREVIEW_STALE_MS,
     refetchInterval: poll ? 5000 : false,
   });
 }
@@ -84,7 +87,7 @@ export function cockpitQueryOptions(poll: boolean) {
   return queryOptions({
     queryKey: workKeys.cockpit.queryKey,
     queryFn: () => throwOnErr(() => workspaceClient.get<CockpitState>('/lage')),
-    staleTime: 0,
+    staleTime: poll ? 0 : PREVIEW_STALE_MS,
     refetchInterval: poll ? 15_000 : false,
   });
 }

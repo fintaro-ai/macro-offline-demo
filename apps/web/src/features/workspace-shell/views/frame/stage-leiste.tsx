@@ -36,6 +36,8 @@ const HEAD = 15;
 export function StageLeiste(props: {
   screens: ScreenId[];
   active: ScreenId | undefined;
+  /** Screens the workplace shows in a window (duo, free): their miniature rests. */
+  windowed: ScreenId[];
   page: string | undefined;
   modules: NavItem[];
   onOpen: (page: string) => void;
@@ -79,6 +81,7 @@ export function StageLeiste(props: {
               <MiniDesktop
                 id={id}
                 front={id === props.active}
+                windowed={props.windowed.includes(id)}
                 width={width()}
                 height={height()}
                 delay={300 + i() * 350}
@@ -126,6 +129,7 @@ export function StageLeiste(props: {
 function MiniDesktop(props: {
   id: ScreenId;
   front: boolean;
+  windowed: boolean;
   width: number;
   height: number;
   delay: number;
@@ -206,7 +210,7 @@ function MiniDesktop(props: {
                   width={props.width}
                   height={props.height - HEAD}
                   virtual={VIRTUAL.w}
-                  load={load() && !props.front}
+                  load={load() && !props.front && !props.windowed}
                   variant={props.variant}
                 />
               </div>

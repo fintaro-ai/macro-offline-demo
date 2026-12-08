@@ -37,19 +37,22 @@ export function ScreenWechsler(props: {
   const withButton = () => props.screens.length >= 2;
 
   onMount(() => {
-    // Captured on the window, before the app's own ⌘K (the command menu)
+    // Captured on the window, before the app's own ⌘K (the command menu), but
+    // only from the page itself: while typing or in another dialog or menu the
+    // app's command menu keeps it. The open switcher closes with it again.
     const onKey = (e: KeyboardEvent) => {
       if (
-        (e.metaKey || e.ctrlKey) &&
-        !e.altKey &&
-        !e.shiftKey &&
-        e.key.toLowerCase() === 'k' &&
-        withButton()
-      ) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        setOpen((o) => !o);
-      }
+        !(e.metaKey || e.ctrlKey) ||
+        e.altKey ||
+        e.shiftKey ||
+        e.key.toLowerCase() !== 'k' ||
+        !withButton()
+      )
+        return;
+      if (!open() && !shortcutIsOurs()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setOpen((o) => !o);
     };
     window.addEventListener('keydown', onKey, true);
     onCleanup(() => window.removeEventListener('keydown', onKey, true));
@@ -141,7 +144,6 @@ function Carousel(props: {
   const [dragging, setDragging] = createSignal(false);
   const [vw, setVw] = createSignal(window.innerWidth);
   const [vh, setVh] = createSignal(window.innerHeight);
-  const [loadAll, setLoadAll] = createSignal(false);
   const middle = () => ((Math.round(pos()) % n()) + n()) % n();
   const focused = () => props.screens[middle()] as ScreenId;
   let drag: { x: number; pos: number; moved: boolean } | null = null;
@@ -163,7 +165,6 @@ function Carousel(props: {
     window.addEventListener('resize', resize);
     const before = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const timer = setTimeout(() => setLoadAll(true), 450);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -202,7 +203,6 @@ function Carousel(props: {
       window.removeEventListener('resize', resize);
       window.removeEventListener('keydown', onKey, true);
       document.body.style.overflow = before;
-      clearTimeout(timer);
     });
   });
 
@@ -401,7 +401,8 @@ function Carousel(props: {
                     height={contentHeight()}
                     virtual={virtual()}
                     head={head}
-                    load={loadAll() || away() <= 1.5}
+                    // Real pages only for the front card and its neighbours; the rest show their sketch
+                    load={away() < 1.5}
                   />
                 </button>
               );
@@ -466,6 +467,17 @@ function Carousel(props: {
       </p>
     </div>
   );
+}
+
+/** Where focus may be for ⌘K to open the switcher: not in a field, nor in an open dialog or menu. */
+const KEEPS_SHORTCUT =
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+
+function shortcutIsOurs() {
+  const focused = document.activeElement;
+  if (focused?.closest(KEEPS_SHORTCUT)) return false;
+  // A modal elsewhere (focus may sit on <body> under it) keeps the shortcut too
+  return document.querySelector('[aria-modal="true"]') === null;
 }
 
 /** A card with the real screen, laid out at `virtual` px and scaled down. */

@@ -139,10 +139,16 @@ defineRoutes(
       const text =
         typeof b.text === 'string' ? b.text.trim().slice(0, 4000) : '';
       if (!id || !text) return status(400, { error: 'Raum und Text nötig' });
-      if (!id.startsWith('new-agent:') && !istTeilnehmer(id, p.userId))
+      const neuerAgentenRaum = id.startsWith('new-agent:');
+      if (!neuerAgentenRaum && !istTeilnehmer(id, p.userId))
         return status(403, { error: 'Kein Zugriff' });
+      const agent = agentDesRaums(p, id);
+      // A room of an agent that left the team takes no tasks, as in the original.
+      if (!agent && (neuerAgentenRaum || id in eigeneAgentenRaeume(p)))
+        return status(403, {
+          error: 'Dieser Agent gehört nicht (mehr) zu deinem Team.',
+        });
       try {
-        const agent = agentDesRaums(p, id);
         if (agent) {
           const d = anAgentDelegieren(p, agent.id, text);
           return { ok: true, meldung: d.meldung, raum: d.raum };

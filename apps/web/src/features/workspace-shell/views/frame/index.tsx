@@ -2,8 +2,10 @@ import '../../look.css';
 import { t } from '@app/lib/i18n';
 import { useNavigate } from '@app/lib/split-router';
 import { workspacePageRoute } from '@app/routes/routes';
+import { dismissBootShell } from '@components/app/boot-shell';
 import { FloatRegion } from '@components/app/mobile/float-regions/FloatRegion';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { type Span, Telemetry } from '@macro-inc/observability';
 import { createEffect, type JSX, on, onCleanup, onMount, Show } from 'solid-js';
 import { Marke } from '../../components/kugel';
 import { createWorkplace, LayoutButtons, WorkplaceArea } from './arbeitsplatz';
@@ -20,11 +22,15 @@ export { WorkspaceSidebar } from './sidebar';
 /**
  * Turns the shell's look on for the whole document while mounted: the
  * stylesheet comes with this module, and `data-workspace-shell` on <html>
- * scopes its rules, so they never apply while the shell is off.
+ * scopes its rules, so they never apply while the shell is off. It also
+ * dismisses index.html's boot shell (`AppPage` leaves it while the shell is
+ * on), so a load or reload never shows the app's plain frame first.
  */
 export function WorkspaceShellLook() {
   onMount(() => {
     document.documentElement.dataset.workspaceShell = '';
+    // The app shell leaves index.html's boot shell up until the look applies
+    dismissBootShell();
     onCleanup(() => {
       delete document.documentElement.dataset.workspaceShell;
     });
@@ -46,6 +52,7 @@ export function WorkspaceMain(props: {
   const workplace = createWorkplace({
     screens: shell.screens,
     active: shell.activeScreen,
+    personaId: () => shell.persona()?.id,
     arbeitsweise: () => shell.data()?.einstellungen?.arbeitsweise,
     enabled: () => shell.workplace() && !props.touch,
   });
@@ -88,6 +95,7 @@ export function WorkspaceMain(props: {
           onOpen={shell.openPage}
           insel={
             <Insel
+              personaId={shell.persona()?.id ?? ''}
               canSandbox={shell.screens().includes('sandbox')}
               onOpen={shell.openPage}
             />
@@ -139,16 +147,36 @@ export function WorkspaceMobileTabs() {
 
 let landedThisLoad = false;
 
+/** Navigates to the start page inside the redirect's span, and ends it. */
+async function goToStartPage(span: Span, navigation: () => Promise<unknown>) {
+  try {
+    await span.run(navigation);
+    span.setAttr('workspace_shell.outcome', 'navigated');
+  } finally {
+    span.end();
+  }
+}
+
 /**
  * Opening the app lands on the person's start page, once per page load: Home
  * mounts this while nothing is open in it, and shows itself again when it
  * calls `onDone` (at once on later visits, or when the backend has no answer).
+ * The wait for `/me` and the navigation are one `workspace_shell.start_redirect` span.
  */
 export function WorkspaceStartRedirect(props: { onDone: () => void }) {
   const shell = useShell();
   const navigate = useNavigate();
   onMount(() => {
     if (landedThisLoad) props.onDone();
+  });
+  const span = landedThisLoad
+    ? undefined
+    : Telemetry.span('workspace_shell.start_redirect');
+  // Left before landing (something opened in Home): the span ends as cancelled
+  onCleanup(() => {
+    if (landedThisLoad) return;
+    span?.setAttr('workspace_shell.outcome', 'cancelled');
+    span?.end();
   });
   createEffect(
     on(
@@ -157,16 +185,21 @@ export function WorkspaceStartRedirect(props: { onDone: () => void }) {
         if (landedThisLoad) return;
         if (failed) {
           landedThisLoad = true;
+          span?.setAttr('workspace_shell.outcome', 'no_profile');
+          span?.end();
           props.onDone();
           return;
         }
         if (!start) return;
         landedThisLoad = true;
-        fireAndForget(
+        span?.setAttr('workspace.page_id', start);
+        const navigation = async () =>
           navigate(
             { route: workspacePageRoute, params: { page: start } },
             { replace: true }
-          ),
+          );
+        fireAndForget(
+          span ? goToStartPage(span, navigation) : navigation(),
           'workspace-shell.start-page'
         );
       }

@@ -1,4 +1,4 @@
-import { t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowCounterClockwiseIcon from '@icon/system/regular/arrow-counter-clockwise.svg';
 import ArrowUUpLeftIcon from '@icon/system/regular/arrow-u-up-left.svg';
@@ -33,6 +33,19 @@ import { KeyDialog } from './key-dialog';
 import { NoteMarkdown } from './markdown';
 import { NotePreview } from './note-preview';
 import { when } from './when';
+
+/**
+ * The note stored with an approval confirmed by the hardware key and no note
+ * of its own: data, as the original stores it; shown translated.
+ */
+const KEY_CONFIRMED_NOTE = 'bestätigt per Hardware-Key';
+
+/** A decision's note as shown: the stored key note in the interface language. */
+function noteText(notiz: string): string {
+  return notiz === KEY_CONFIRMED_NOTE
+    ? t('workspaceBrain.confirmedByKey')
+    : notiz;
+}
 
 type Tab = 'offen' | 'erledigt' | 'meine';
 const TABS: readonly Tab[] = ['offen', 'erledigt', 'meine'];
@@ -194,9 +207,9 @@ export function Approvals(props: { data: ApprovalsPage; decide: Decide }) {
               ? t('workspaceBrain.toastAcceptedProjects', {
                   title: v.titel,
                   area: props.data.bereichTitel[v.bereich] ?? v.bereich,
-                  projects: (v.projekte ?? [])
-                    .map((x) => pr[x] ?? x)
-                    .join(', '),
+                  projects: new Intl.ListFormat(formatLocale()).format(
+                    (v.projekte ?? []).map((x) => pr[x] ?? x)
+                  ),
                   count: v.sichtbarFuer.length,
                 })
               : t('workspaceBrain.toastAccepted', {
@@ -404,7 +417,7 @@ function ProposalCard(props: {
     await props.onEntscheiden(
       props.v.id,
       'uebernehmen',
-      notiz().trim() || t('workspaceBrain.confirmedByKey'),
+      notiz().trim() || KEY_CONFIRMED_NOTE,
       geaendert() ? wahl() : undefined
     );
     setKey(false);
@@ -559,7 +572,12 @@ function ProposalCard(props: {
                   <span class="text-ws-muted">{when(h.wann)}</span> ·{' '}
                   <b>{h.wer}</b> {h.aktion}
                   <Show when={h.notiz}>
-                    <span class="text-ws-muted"> – „{h.notiz}“</span>
+                    {(notiz) => (
+                      <span class="text-ws-muted">
+                        {' '}
+                        – „{noteText(notiz())}“
+                      </span>
+                    )}
                   </Show>
                 </li>
               )}
@@ -578,7 +596,9 @@ function ProposalCard(props: {
       >
         <p class="border-t border-ws-line bg-ws-bg/60 px-5 py-3 text-xs text-ws-muted">
           {t('workspaceBrain.waitsFor', {
-            names: props.freigebende.join(t('workspaceBrain.or')),
+            names: new Intl.ListFormat(formatLocale(), {
+              type: 'disjunction',
+            }).format(props.freigebende),
           })}
         </p>
       </Show>
@@ -586,7 +606,9 @@ function ProposalCard(props: {
         <p class="border-t border-ws-line bg-ws-bg/60 px-5 py-3 text-xs text-ws-muted">
           {props.freigebende.length
             ? t('workspaceBrain.selfCheckedWho', {
-                names: props.freigebende.join(t('workspaceBrain.or')),
+                names: new Intl.ListFormat(formatLocale(), {
+                  type: 'disjunction',
+                }).format(props.freigebende),
               })
             : t('workspaceBrain.selfChecked')}
         </p>

@@ -5,6 +5,7 @@
  * view (iframe) or a screenshot renewed every two seconds.
  * The drawn apps are German demo content, like the scenes they show.
  */
+import { formatLocale } from '@app/lib/i18n';
 import GlobeIcon from '@icon/system/regular/globe.svg';
 import LockIcon from '@icon/system/regular/lock.svg';
 import MagnifyingGlassIcon from '@icon/system/regular/magnifying-glass.svg';
@@ -134,11 +135,10 @@ function DemoScreen(props: { scene: Scene; progress: SceneProgress }) {
             class="absolute right-[1.4cqw] text-[#5b6476]"
             style={{ 'font-size': '1.2cqw' }}
           >
-            {new Date().toLocaleTimeString('de-AT', {
+            {new Intl.DateTimeFormat(formatLocale(), {
               hour: '2-digit',
               minute: '2-digit',
-              timeZone: 'Europe/Vienna',
-            })}
+            }).format(new Date())}
           </span>
         </div>
       </Show>

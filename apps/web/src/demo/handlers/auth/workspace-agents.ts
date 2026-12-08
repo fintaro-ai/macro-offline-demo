@@ -19,6 +19,7 @@ import type { DemoText } from '../../seed/world';
 import { registerLoadHook } from '../../store/hooks';
 import { ids, macroUserId } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
+import { commsTables } from '../channels-calls-notifications/model';
 import {
   type DemoTeamAgent,
   type DemoUserRow,
@@ -175,11 +176,78 @@ function addWorkspaceAgents(store: DemoStore): void {
   }
 }
 
-/** Takes the digital team out of every team, users included. */
+function withoutAgents(
+  byUser: Record<string, string>,
+  isAgent: (userId: string) => boolean
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(byUser).filter(([userId]) => !isAgent(userId))
+  );
+}
+
+/**
+ * Takes the agents' traces out of the chat: their direct messages (the
+ * workspace's chat writes there, `workspace/lib/chat/raeume.ts`) with those
+ * rooms' messages, activities and notifications; elsewhere their messages,
+ * notifications, reactions and participations.
+ */
+function removeAgentChat(store: DemoStore, agentIds: readonly string[]): void {
+  const isAgent = (userId: string | null | undefined) =>
+    !!userId && agentIds.includes(userId);
+  const comms = commsTables(store);
+  // Direct messages with an agent go whole; other channels lose the agent
+  const rooms = comms.channels
+    .list(
+      (row) =>
+        row.channelType === 'direct_message' &&
+        row.participants.some((m) => isAgent(m.userId))
+    )
+    .map((row) => row.id);
+  const inRoom = (parentType: string, parentId: string) =>
+    parentType === 'channel' && rooms.includes(parentId);
+  for (const message of comms.messages.list(
+    (m) => inRoom(m.parentType, m.parentId) || isAgent(m.senderId)
+  ))
+    comms.messages.remove(message.id);
+  for (const activity of comms.activities.list(
+    (a) => inRoom(a.parentType, a.parentId) || isAgent(a.actorId)
+  ))
+    comms.activities.remove(activity.id);
+  for (const notification of comms.notifications.list(
+    (n) =>
+      rooms.includes(n.entityId) || isAgent(n.senderId) || isAgent(n.userId)
+  ))
+    comms.notifications.remove(notification.id);
+  for (const id of rooms) comms.channels.remove(id);
+  for (const channel of comms.channels.list((row) =>
+    row.participants.some((m) => isAgent(m.userId))
+  ))
+    comms.channels.update(channel.id, {
+      participants: channel.participants.filter((m) => !isAgent(m.userId)),
+      viewedAt: withoutAgents(channel.viewedAt, isAgent),
+      interactedAt: withoutAgents(channel.interactedAt, isAgent),
+    });
+  for (const message of comms.messages.list((m) =>
+    m.reactions.some((r) => r.users.some(isAgent))
+  ))
+    comms.messages.update(message.id, {
+      reactions: message.reactions
+        .map((r) => ({ ...r, users: r.users.filter((u) => !isAgent(u)) }))
+        .filter((r) => r.users.length > 0),
+    });
+}
+
+/** Takes the digital team out of every team, users and chat included. */
 function removeWorkspaceAgents(store: DemoStore): void {
+  const agentIds = WORKSPACE_AGENTS.map((seed) =>
+    macroUserId(agentEmail(seed.key))
+  );
+  // A world that never had the team stays untouched, not even an empty table.
+  const present = agentIds.filter((userId) => users(store).get(userId));
+  if (present.length === 0) return;
+  removeAgentChat(store, agentIds);
   for (const seed of WORKSPACE_AGENTS) {
     const userId = macroUserId(agentEmail(seed.key));
-    // A world that never had the team stays untouched, not even an empty table.
     if (!users(store).get(userId)) continue;
     teamAgents(store).remove(ids.uuid(`workspace-agent:${seed.key}`));
     for (const member of teamMembers(store).list(

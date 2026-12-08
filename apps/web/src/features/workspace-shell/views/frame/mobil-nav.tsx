@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import { t } from '@app/lib/i18n';
 import { NavGlyph } from '@components/app/sidebar-next/nav-glyph';
 import CaretUpIcon from '@icon/system/regular/caret-up.svg';
@@ -187,17 +188,20 @@ export function MobilMenue(props: {
             </div>
           </div>
           <div class="mt-4 flex items-center justify-between gap-2">
-            <button
-              type="button"
-              class="ws-btn ws-btn-ghost min-h-11 !px-3"
-              onClick={() => {
-                setOpen(false);
-                setSwitching(true);
-              }}
-            >
-              <SignOutIcon class="size-4" aria-hidden="true" />{' '}
-              {t('workspaceShell.switchPerson')}
-            </button>
+            {/* Switching person is the demo's sign-in */}
+            <Show when={DEMO_MODE} fallback={<span />}>
+              <button
+                type="button"
+                class="ws-btn ws-btn-ghost min-h-11 !px-3"
+                onClick={() => {
+                  setOpen(false);
+                  setSwitching(true);
+                }}
+              >
+                <SignOutIcon class="size-4" aria-hidden="true" />{' '}
+                {t('workspaceShell.switchPerson')}
+              </button>
+            </Show>
             <ThemeToggle />
           </div>
           <div class="mt-4 grid grid-cols-2 gap-2">
@@ -224,7 +228,9 @@ export function MobilMenue(props: {
           </div>
         </Sheet>
       </Show>
-      <PersonSwitchDialog open={switching()} onOpenChange={setSwitching} />
+      <Show when={DEMO_MODE}>
+        <PersonSwitchDialog open={switching()} onOpenChange={setSwitching} />
+      </Show>
     </>
   );
 }

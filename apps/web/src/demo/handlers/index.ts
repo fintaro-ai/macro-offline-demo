@@ -9,14 +9,26 @@ import '../graphql/soup/rest';
 
 export type DemoModuleFailure = { module: string; error: unknown };
 
-const DOMAINS = import.meta.glob('./*/index.ts');
+/**
+ * A domain may export `loadParts()`: modules it loads only in some builds
+ * (the workspace shell's areas). It runs right after the domain loads, so
+ * their routes are registered before the demo answers any request.
+ */
+type DomainModule = { loadParts?: () => Promise<unknown> };
+
+const DOMAINS = import.meta.glob<DomainModule>('./*/index.ts');
 
 /** Loads every domain, in folder order; returns the ones that failed. */
 export async function loadDemoDomains(): Promise<DemoModuleFailure[]> {
   const entries = Object.entries(DOMAINS).sort(([a], [b]) =>
     a.localeCompare(b)
   );
-  const results = await Promise.allSettled(entries.map(([, load]) => load()));
+  const results = await Promise.allSettled(
+    entries.map(async ([, load]) => {
+      const domain = await load();
+      await domain.loadParts?.();
+    })
+  );
   return results.flatMap((result, index) =>
     result.status === 'rejected'
       ? [

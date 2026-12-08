@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { queryReadyGate } from '@queries/gate';
 import { useMutation, useQuery } from '@tanstack/solid-query';
 import { createSignal, Show } from 'solid-js';
@@ -66,7 +67,7 @@ export function CockpitView() {
                 deciding={decide.isPending}
                 notice={notice()}
                 decide={(id, approve) => {
-                  decideStep(id, approve).catch(() => undefined);
+                  fireAndForget(decideStep(id, approve), 'workspace-work');
                 }}
               />
             )}

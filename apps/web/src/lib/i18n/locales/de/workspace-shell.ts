@@ -65,6 +65,7 @@ export default {
   switchText:
     'Im Betrieb meldest du dich mit deinem Passkey an. In dieser Demo wählst du eine Person – ihre Gruppen bestimmen, was sie sieht und darf.',
   switchUnavailable: 'Die Personen sind gerade nicht abrufbar.',
+  switchFailed: 'Wechseln hat nicht geklappt. Versuch es noch einmal.',
   roleIt: 'IT-Oberfläche · Ebene 2',
   roleEmployee: 'Mitarbeiter-Oberfläche · Ebene 1',
   roleHr: 'Wissensübergabe · HR',

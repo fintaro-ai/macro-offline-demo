@@ -28,6 +28,9 @@ export function brainApprovalsOptions() {
     queryFn: () =>
       throwOnErr(() => workspaceClient.get<ApprovalsPage>('/freigaben/wissen')),
     staleTime: 30_000,
+    // Proposals keep their objects across refetches, so each card keeps its
+    // draft note, open sections and project choice.
+    reconcile: 'id',
   });
 }
 

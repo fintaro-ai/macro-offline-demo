@@ -58,8 +58,8 @@ export function workspaceInselOptions() {
 }
 
 /** Signs in as another demo person; the caller reloads the page afterwards. */
-export async function switchPersona(userId: string) {
-  return throwOnErr(() => workspaceClient.post<Meldung>('/switch', { userId }));
+export function switchPersona(userId: string) {
+  return workspaceClient.post<Meldung>('/switch', { userId });
 }
 
 export type InselAktion =

@@ -1,10 +1,13 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import { t } from '@app/lib/i18n';
 import { hotkeyScopeNeutralAttribute } from '@core/dom-selectors';
+import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import SignOutIcon from '@icon/system/regular/sign-out.svg';
 import { createSignal, Show } from 'solid-js';
 import { Avatar } from '../../components/avatar';
 import { Marke } from '../../components/kugel';
 import { SCREENS } from '../../core/nav';
+import { createWorkplace } from './arbeitsplatz';
 import { navTitle } from './labels';
 import { MoreAreasMenu } from './more-areas';
 import { NavLinks } from './nav-links';
@@ -21,6 +24,14 @@ import { useShell } from './use-shell';
 export function WorkspaceSidebar() {
   const shell = useShell();
   const [switching, setSwitching] = createSignal(false);
+  // The frame's layout, to know which screens show in a window (their mini desktop then rests)
+  const workplace = createWorkplace({
+    screens: shell.screens,
+    active: shell.activeScreen,
+    personaId: () => shell.persona()?.id,
+    arbeitsweise: () => shell.data()?.einstellungen?.arbeitsweise,
+    enabled: () => shell.workplace() && !isTouchDevice(),
+  });
   const modules = () =>
     shell.nav()?.items.filter((i) => !SCREENS.some((s) => s.page === i.page)) ??
     [];
@@ -65,6 +76,7 @@ export function WorkspaceSidebar() {
         <StageLeiste
           screens={shell.screens()}
           active={shell.activeScreen()}
+          windowed={workplace.windowed()}
           page={shell.page()}
           modules={modules()}
           onOpen={shell.openPage}
@@ -86,14 +98,17 @@ export function WorkspaceSidebar() {
                   </div>
                 </div>
                 <div class="mt-2 flex items-center justify-between">
-                  <button
-                    type="button"
-                    class="ws-btn ws-btn-ghost !px-2 text-xs"
-                    onClick={() => setSwitching(true)}
-                  >
-                    <SignOutIcon class="size-[15px]" aria-hidden="true" />{' '}
-                    {t('workspaceShell.switchPerson')}
-                  </button>
+                  {/* Switching person is the demo's sign-in */}
+                  <Show when={DEMO_MODE} fallback={<span />}>
+                    <button
+                      type="button"
+                      class="ws-btn ws-btn-ghost !px-2 text-xs"
+                      onClick={() => setSwitching(true)}
+                    >
+                      <SignOutIcon class="size-[15px]" aria-hidden="true" />{' '}
+                      {t('workspaceShell.switchPerson')}
+                    </button>
+                  </Show>
                   <ThemeToggle />
                 </div>
               </div>
@@ -110,21 +125,25 @@ export function WorkspaceSidebar() {
                   {p().titel}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setSwitching(true)}
-                class="grid h-8 w-8 place-items-center rounded-full text-ws-muted hover:bg-ws-glass-hi hover:text-ws-ink"
-                title={t('workspaceShell.switchPerson')}
-                aria-label={t('workspaceShell.switchPerson')}
-              >
-                <SignOutIcon class="size-[15px]" aria-hidden="true" />
-              </button>
+              <Show when={DEMO_MODE}>
+                <button
+                  type="button"
+                  onClick={() => setSwitching(true)}
+                  class="grid h-8 w-8 place-items-center rounded-full text-ws-muted hover:bg-ws-glass-hi hover:text-ws-ink"
+                  title={t('workspaceShell.switchPerson')}
+                  aria-label={t('workspaceShell.switchPerson')}
+                >
+                  <SignOutIcon class="size-[15px]" aria-hidden="true" />
+                </button>
+              </Show>
               <ThemeToggle />
             </div>
           </Show>
         )}
       </Show>
-      <PersonSwitchDialog open={switching()} onOpenChange={setSwitching} />
+      <Show when={DEMO_MODE}>
+        <PersonSwitchDialog open={switching()} onOpenChange={setSwitching} />
+      </Show>
     </aside>
   );
 }

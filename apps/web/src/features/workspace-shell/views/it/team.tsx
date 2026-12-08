@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { onElementConnect } from '@core/util/onElementConnect';
 import CheckIcon from '@icon/system/regular/check.svg';
 import PauseIcon from '@icon/system/regular/pause.svg';
 import PencilSimpleIcon from '@icon/system/regular/pencil-simple.svg';
@@ -36,8 +37,22 @@ export function ItTeamView() {
   );
 }
 
+/**
+ * Scrolls a wide org chart so its root (the CEO agent) starts centred in
+ * view, as the original shows it, instead of at the chart's left edge.
+ */
+function centreOn(scroller: HTMLElement, root: HTMLElement) {
+  const view = scroller.getBoundingClientRect();
+  const node = root.getBoundingClientRect();
+  // A miniature is scaled: screen pixels back to the scroller's own.
+  const scale = view.width ? scroller.offsetWidth / view.width : 1;
+  scroller.scrollLeft +=
+    (node.left + node.width / 2 - (view.left + view.width / 2)) * scale;
+}
+
 function OrgChart(props: { data: Accessor<ItTeamPage> }) {
   const open = useOpenItPage();
+  let rootNode: HTMLDivElement | undefined;
   const ceo = () =>
     props.data().agenten.find((a) => a.role === 'ceo') ??
     props.data().agenten.find((a) => !a.reportsTo);
@@ -61,14 +76,25 @@ function OrgChart(props: { data: Accessor<ItTeamPage> }) {
         </button>
       </PageHeader>
       <div class="px-4 pb-10 md:px-8">
-        <div class="ws-card overflow-x-auto p-6 md:p-10">
+        <div
+          class="ws-card overflow-x-auto p-6 md:p-10"
+          ref={(scroller) =>
+            onElementConnect(scroller, () => {
+              if (rootNode) centreOn(scroller, rootNode);
+            })
+          }
+        >
           <div class="mx-auto flex w-fit flex-col items-center">
             <div class="mb-3 rounded-full bg-ws-bg px-4 py-1.5 text-xs text-ws-muted">
               {t('workspaceIt.humansWithApproval')}
             </div>
             <div class="h-6 w-px bg-ws-line" />
             <Show when={ceo()}>
-              {(c) => <AgentCard agent={c()} open={openTasks(c().id)} />}
+              {(c) => (
+                <div ref={rootNode}>
+                  <AgentCard agent={c()} open={openTasks(c().id)} />
+                </div>
+              )}
             </Show>
             <Show when={team().length > 0}>
               <div class="h-8 w-px bg-ws-line" />

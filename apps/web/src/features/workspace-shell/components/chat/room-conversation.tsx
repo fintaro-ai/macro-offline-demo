@@ -25,6 +25,7 @@ import {
   useSendMessageMutation,
 } from '@queries/messages/mutations';
 import { useMessageTimelineQuery } from '@queries/messages/timeline';
+import { timelineMessages } from '@queries/messages/timeline-entries';
 import type { MessageListItem } from '@service-storage/messages';
 import { useMutation } from '@tanstack/solid-query';
 import {
@@ -39,7 +40,7 @@ import {
 import { roomPostMutationOptions } from '../../queries/chat/chat';
 import { AgentAvatar } from '../avatar';
 import {
-  agentPrefixed,
+  agentWrote,
   type ChatRoom,
   isNewAgentRoom,
   newDirectRoomPeer,
@@ -56,34 +57,26 @@ function sentAt(iso: string) {
   }).format(new Date(iso));
 }
 
-/** A channel's root messages, oldest first, without deleted ones. */
-function chronological(
-  pages: readonly { entries: readonly { type: string }[] }[]
-): MessageListItem[] {
-  const out: MessageListItem[] = [];
-  for (const page of pages)
-    for (const entry of page.entries)
-      if (entry.type === 'message') {
-        // The timeline's message entries carry the message; other entries are skipped.
-        const message = (entry as unknown as { message: MessageListItem })
-          .message;
-        if (!message.deleted_at) out.push(message);
-      }
-  return out.reverse();
-}
-
 /** The messages of a Macro channel, live: Macro's own timeline query. */
 function ChannelMessages(props: {
   channelId: string;
   kind: ChatRoom['kind'];
   viewerId: string | undefined;
+  /** The viewer's own private agent room, where agents write as the viewer. */
+  privateAgentRoom: boolean;
 }) {
   const timeline = useMessageTimelineQuery(
     () => ({ type: 'channel', id: props.channelId }),
     () => null
   );
+  // The root messages, oldest first, without deleted ones.
   const messages = () =>
-    queryReadyGate(timeline) ? chronological(timeline.data.pages) : [];
+    queryReadyGate(timeline)
+      ? timeline.data.pages
+          .flatMap(timelineMessages)
+          .filter((message) => !message.deleted_at)
+          .reverse()
+      : [];
   let end: HTMLDivElement | undefined;
 
   createEffect(
@@ -112,7 +105,11 @@ function ChannelMessages(props: {
       </Switch>
       <For each={messages()}>
         {(message) => (
-          <MessageBubble message={message} viewerId={props.viewerId} />
+          <MessageBubble
+            message={message}
+            viewerId={props.viewerId}
+            privateAgentRoom={props.privateAgentRoom}
+          />
         )}
       </For>
       <div ref={end} />
@@ -134,9 +131,16 @@ function EmptyRoom(props: { kind: ChatRoom['kind'] }) {
 function MessageBubble(props: {
   message: MessageListItem;
   viewerId: string | undefined;
+  privateAgentRoom: boolean;
 }) {
   /** An agent writing over the person's account: „[Name] text“. */
-  const prefixed = () => agentPrefixed(props.message.content);
+  const prefixed = () =>
+    agentWrote(
+      props.message.content,
+      props.message.sender_id,
+      props.viewerId,
+      props.privateAgentRoom
+    );
   const mine = () =>
     !prefixed() &&
     !!props.viewerId &&
@@ -225,8 +229,11 @@ export function RoomConversation(props: {
 
   const pendingPeer = () => newDirectRoomPeer(props.room.id);
   const notInMacro = () => !!pendingPeer() || isNewAgentRoom(props.room.id);
+  // An agent without a room takes its first task as text; files go once the room exists.
+  const takesFiles = () => !isNewAgentRoom(props.room.id);
   const canSend = () =>
-    (!!text().trim() || attachments.attachments().length > 0) &&
+    (!!text().trim() ||
+      (takesFiles() && attachments.attachments().length > 0)) &&
     !sending() &&
     !attachments.hasPending();
 
@@ -247,8 +254,7 @@ export function RoomConversation(props: {
     setText('');
     try {
       if (isNewAgentRoom(props.room.id)) {
-        if (body) await firstTask(body);
-        else setText(body);
+        await firstTask(body);
         return;
       }
       const channelId = await channelFor();
@@ -330,6 +336,7 @@ export function RoomConversation(props: {
           channelId={props.room.id}
           kind={props.room.kind}
           viewerId={userId()}
+          privateAgentRoom={!!props.room.agentId}
         />
       </Show>
       <Show when={notice()}>
@@ -387,8 +394,13 @@ export function RoomConversation(props: {
           type="button"
           class="ws-btn ws-btn-ghost shrink-0 !px-2.5"
           onClick={() => fileInput?.click()}
+          disabled={!takesFiles()}
           aria-label={t('workspaceChat.attach')}
-          title={t('workspaceChat.attach')}
+          title={
+            takesFiles()
+              ? t('workspaceChat.attach')
+              : t('workspaceChat.attachAfterFirstTask')
+          }
         >
           <PaperclipIcon class="size-[17px]" />
         </button>

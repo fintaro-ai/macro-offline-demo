@@ -1,5 +1,6 @@
-import { t } from '@app/lib/i18n';
+import { formatLocale, t } from '@app/lib/i18n';
 import ShieldCheckIcon from '@icon/system/regular/shield-check.svg';
+import { queryReadyGate } from '@queries/gate';
 import { useQuery } from '@tanstack/solid-query';
 import { Match, Show, Switch } from 'solid-js';
 import { BrainView } from '../../components/brain/brain-view';
@@ -32,7 +33,9 @@ function ApprovalsCard(props: { data: BrainPageData }) {
       <Show when={props.data.freigabe.length > 0}>
         <p class="mt-2 text-xs text-ws-muted">
           {t('workspaceBrain.youReleaseFor', {
-            areas: props.data.freigabe.join(', '),
+            areas: new Intl.ListFormat(formatLocale()).format(
+              props.data.freigabe
+            ),
           })}
         </p>
       </Show>
@@ -59,15 +62,10 @@ export default function BrainPage() {
       <Switch>
         <Match when={page.isPending}>
           <div class="px-4 pb-8 md:px-8">
-            <div class="ws-card h-40 animate-pulse" />
+            <div class="ws-card skeleton-shimmer h-40 bg-skeleton" />
           </div>
         </Match>
-        <Match when={page.isError}>
-          <p class="px-4 pb-8 text-sm text-ws-muted md:px-8">
-            {t('workspaceBrain.unreachable')}
-          </p>
-        </Match>
-        <Match when={page.isSuccess ? page.data : undefined}>
+        <Match when={queryReadyGate(page) ? page.data : undefined}>
           {(data) => (
             <BrainView
               abteilungen={data().start.bereiche}
@@ -76,6 +74,11 @@ export default function BrainPage() {
               freigaben={<ApprovalsCard data={data()} />}
             />
           )}
+        </Match>
+        <Match when={page.isError}>
+          <p class="px-4 pb-8 text-sm text-ws-muted md:px-8">
+            {t('workspaceBrain.unreachable')}
+          </p>
         </Match>
       </Switch>
     </div>

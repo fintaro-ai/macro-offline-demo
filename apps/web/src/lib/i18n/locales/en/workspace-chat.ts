@@ -31,6 +31,11 @@ export default {
   assistantEmptyText:
     'I only answer with what you are allowed to see – and always say where it comes from.',
   remember: 'Remember …',
+  rememberPrefix: 'Remember: ',
+  exampleOffer: 'What is still open on the Polarwerk offer?',
+  exampleProject: 'Where does project Nordlicht stand?',
+  exampleDiscount: 'Who may approve discounts above 5 %?',
+  exampleHoliday: 'When is the company holiday?',
   sourceMeta: '{{author}} · {{updated}}',
   suggestionWaiting: {
     one: 'Suggestion “{{title}}” is waiting for approval · visible to {{count}} person',
@@ -45,6 +50,8 @@ export default {
   voice: 'Speak',
   voiceStop: 'Stop recording',
   attach: 'Attach files',
+  attachAfterFirstTask:
+    'Send the first task as text; files work once the agent has its room.',
   removeFile: 'Remove {{name}}',
   messagePlaceholder: 'Write a message …',
   agentPlaceholder: 'Task for the agent …',

@@ -115,10 +115,34 @@ export function plainPreview(content: string, max = 140): string {
     .slice(0, max);
 }
 
-function latestOf(channel: DirectoryChannel): ChatRoom['latest'] {
+/**
+ * Whether a message is an agent's written over the viewer's account: only in
+ * the viewer's own private agent room and only from the viewer, so nobody
+ * else can pose as an agent by typing „[Name] “.
+ */
+export function agentWrote(
+  content: string,
+  senderId: string,
+  viewerId: string | undefined,
+  privateAgentRoom: boolean
+): { name: string; text: string } | undefined {
+  if (!privateAgentRoom || !sameId(senderId, viewerId)) return undefined;
+  return agentPrefixed(content);
+}
+
+function latestOf(
+  channel: DirectoryChannel,
+  viewerId: string | undefined,
+  privateAgentRoom: boolean
+): ChatRoom['latest'] {
   const message = channel.latestNonThreadMessage;
   if (!message || message.deletedAt) return undefined;
-  const agent = agentPrefixed(message.content);
+  const agent = agentWrote(
+    message.content,
+    message.senderId,
+    viewerId,
+    privateAgentRoom
+  );
   const text = plainPreview(agent?.text ?? message.content);
   if (!text) return undefined;
   return {
@@ -130,10 +154,10 @@ function latestOf(channel: DirectoryChannel): ChatRoom['latest'] {
 }
 
 function roomOf(channel: DirectoryChannel, people: RoomPeople): ChatRoom {
-  const latest = latestOf(channel);
   const workspaceAgent = people.workspaceAgents.find(
     (agent) => agent.raum === channel.id
   );
+  const latest = latestOf(channel, people.viewerId, !!workspaceAgent);
   if (workspaceAgent)
     return {
       id: channel.id,
@@ -189,10 +213,12 @@ export function buildRooms(
         peerId: agent.userId,
       }
   );
+  // A remembered room the viewer is no longer in is not theirs: the agent
+  // starts over with a new room.
   const workspaceAgentRooms = people.workspaceAgents.map(
     (agent): ChatRoom =>
       rooms.find((room) => room.id === agent.raum) ?? {
-        id: agent.raum ?? `${NEW_AGENT_PREFIX}${agent.id}`,
+        id: `${NEW_AGENT_PREFIX}${agent.id}`,
         kind: 'agent',
         name: agent.name,
         agentId: agent.id,

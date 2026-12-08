@@ -69,13 +69,17 @@ function offeneFuer(p: Persona) {
     .filter((v) => wartetAufMich(v, p, darfB));
 }
 
-/** A search excerpt as readable text (no table, link or heading marks). */
+/**
+ * A search excerpt as readable text (no table, link, emphasis or heading
+ * marks): every excerpt the interface shows is plain text.
+ */
 function lesbar(ausschnitt: string) {
   return ausschnitt
     .replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g, '$1')
     .replace(/\[\[([^\]]*)\]\]/g, (_, x: string) =>
       (x.split('/').pop() ?? x).replace(/\.md$/, '')
     )
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/^\s*\|?\s*-{3,}.*$/gm, ' ')
     .replace(/[#|*_>`]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -158,15 +162,17 @@ defineRoutes(
             br.grep(u, str(b.muster), b.bereich ? str(b.bereich) : undefined)
           )
           .with('suche', () =>
-            br.suche(
-              u,
-              str(b.frage),
-              typeof b.k === 'number' ? b.k : undefined,
-              {
-                ...(b.abteilung ? { abteilung: str(b.abteilung) } : {}),
-                ...(b.projekt ? { projekt: str(b.projekt) } : {}),
-              }
-            )
+            br
+              .suche(
+                u,
+                str(b.frage),
+                typeof b.k === 'number' ? b.k : undefined,
+                {
+                  ...(b.abteilung ? { abteilung: str(b.abteilung) } : {}),
+                  ...(b.projekt ? { projekt: str(b.projekt) } : {}),
+                }
+              )
+              .map((t) => ({ ...t, ausschnitt: lesbar(t.ausschnitt) }))
           )
           .with('vorschlagen', () =>
             // Only known fields — `geprueftVon` and the like never come from the browser.

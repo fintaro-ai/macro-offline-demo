@@ -43,6 +43,7 @@ import {
   splitContentFromLocation,
   upgradeLegacyPath,
 } from '@components/app/split-layout/split-router/legacy-route';
+import { WORKSPACE_SHELL } from '@core/constant/featureFlags';
 import { isMobile } from '@core/mobile/isMobile';
 import { isNativeMobilePlatform } from '@core/mobile/isNativeMobilePlatform';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
@@ -441,7 +442,13 @@ export function appRouteElements(): JSX.Element {
         <Route definition={activityRoute} component={ActivityRouteView} />
         <Route definition={passwordsRoute} component={PasswordsRouteView} />
         <Route definition={contractsRoute} component={ContractsRouteView} />
-        <Route definition={workspacePageRoute} component={WorkspaceRouteView} />
+        {/* Only while the workspace shell is on; off, the path is not found, as in main. */}
+        {WORKSPACE_SHELL && (
+          <Route
+            definition={workspacePageRoute}
+            component={WorkspaceRouteView}
+          />
+        )}
         <Route
           definition={agentDashboardRoute}
           component={AgentDashboardRouteView}

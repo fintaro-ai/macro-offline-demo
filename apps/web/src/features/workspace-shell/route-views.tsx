@@ -1,12 +1,11 @@
 import { t } from '@app/lib/i18n';
 import { useParams } from '@app/lib/split-router';
+import { TraceFlow } from '@app/observability/flow';
 import {
-  RedirectSplit,
   usePageViewTracking,
   withAuth,
 } from '@components/app/split-layout/split-router/app-route-shell';
-import { WORKSPACE_SHELL } from '@core/constant/featureFlags';
-import { ErrorBoundary, Show } from 'solid-js';
+import { ErrorBoundary } from 'solid-js';
 import { WorkspacePage } from './views/pages';
 
 /** A page that is not built yet, or failed: the frame stays, with a short note. */
@@ -43,15 +42,22 @@ function WorkspaceRoutePage(props: { page: string }) {
   );
 }
 
-/** `workspace/:page`: one page of the workspace shell, while it is on. */
+/**
+ * `workspace/:page`: one page of the workspace shell. The route and the
+ * `workspace` component exist only while `WORKSPACE_SHELL` is on
+ * (`app-router-view.tsx`, `componentRegistry.tsx`); off, the path is not found.
+ * Each page load is a `workspace.page` flow under the route's view flow, with
+ * the page id (a fixed page name, never personal data).
+ */
 export const WorkspaceRouteView = withAuth(() => {
   const params = useParams<{ page: string }>();
   return (
-    <Show
-      when={WORKSPACE_SHELL}
-      fallback={<RedirectSplit to={{ type: 'component', id: 'home' }} />}
+    <TraceFlow
+      name="workspace.page"
+      attributes={{ 'workspace.page_id': params.page }}
+      key={() => params.page}
     >
       <WorkspaceRoutePage page={params.page} />
-    </Show>
+    </TraceFlow>
   );
 });

@@ -71,11 +71,10 @@ const pause = (ms: number) =>
 
 function startDraft(page: ItSetupPage): SetupDraft {
   return {
-    name: 'Alpenblick Maschinenbau GmbH',
-    beschreibung:
-      'Sondermaschinenbau aus Wels: Kühl- und Prozessanlagen, Fördertechnik, Service. Viele Angebote, lange Projekte, viel Erfahrungswissen bei langjährigen Mitarbeitenden.',
-    groesse: 100,
-    teams: defaultTeams(100),
+    name: page.vorschlag.name,
+    beschreibung: page.vorschlag.beschreibung,
+    groesse: page.vorschlag.groesse,
+    teams: page.vorschlag.teams.map((team) => ({ ...team })),
     ziele: [],
     ceoName: `${productName()} CEO`,
     ceoAuftrag: '',

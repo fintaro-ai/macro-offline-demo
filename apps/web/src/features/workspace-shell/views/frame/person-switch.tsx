@@ -1,5 +1,7 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import { t } from '@app/lib/i18n';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { Telemetry } from '@macro-inc/observability';
 import { queryReadyGate } from '@queries/gate';
 import { useQuery } from '@tanstack/solid-query';
 import { Dialog } from '@ui';
@@ -22,10 +24,27 @@ function roleText(rolle: Rolle) {
     .exhaustive(() => '');
 }
 
-/** Opens the app afresh, so the new person lands on their start page. */
-async function signInAs(persona: Persona) {
-  await switchPersona(persona.userId ?? persona.id);
-  location.assign(`${location.pathname}${location.search}`);
+/**
+ * Signs in as the person and opens the app afresh, so they land on their
+ * start page. False when the switch failed (nothing changed).
+ */
+async function signInAs(persona: Persona): Promise<boolean> {
+  const span = Telemetry.span('workspace_shell.switch_person');
+  try {
+    // A category only: persona ids are first names in the demo
+    span.setAttr('workspace_shell.persona_role', persona.rolle);
+    const result = await switchPersona(persona.userId ?? persona.id);
+    if (result.isErr()) {
+      span.setAttr('workspace_shell.outcome', 'failed');
+      span.error(result.error.map((e) => e.code).join(','));
+      return false;
+    }
+    span.setAttr('workspace_shell.outcome', 'switched');
+    location.assign(`${location.pathname}${location.search}`);
+    return true;
+  } finally {
+    span.end();
+  }
 }
 
 /**
@@ -39,13 +58,17 @@ export function PersonSwitchDialog(props: {
 }) {
   const personas = useQuery(() => ({
     ...workspacePersonasOptions(),
-    enabled: props.open,
+    enabled: DEMO_MODE && props.open,
   }));
   const list = () => (queryReadyGate(personas) ? personas.data : []);
   const [busy, setBusy] = createSignal<string>();
-  const choose = (p: Persona) => {
+  const [failed, setFailed] = createSignal(false);
+  const choose = async (p: Persona) => {
     setBusy(p.id);
-    fireAndForget(signInAs(p), 'workspace-shell.switch-person');
+    setFailed(false);
+    if (await signInAs(p)) return;
+    setBusy(undefined);
+    setFailed(true);
   };
   return (
     <Dialog
@@ -67,13 +90,20 @@ export function PersonSwitchDialog(props: {
             {t('workspaceShell.switchUnavailable')}
           </p>
         </Show>
+        <Show when={failed()}>
+          <p role="alert" class="mt-6 text-sm text-ws-muted">
+            {t('workspaceShell.switchFailed')}
+          </p>
+        </Show>
         <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <For each={list()}>
             {(p) => (
               <button
                 type="button"
                 disabled={busy() !== undefined}
-                onClick={() => choose(p)}
+                onClick={() =>
+                  fireAndForget(choose(p), 'workspace-shell.switch-person')
+                }
                 aria-current={p.aktiv ? 'true' : undefined}
                 class="ws-card ws-fade-up group flex flex-col items-start gap-3 p-5 text-left transition hover:-translate-y-0.5"
                 classList={{

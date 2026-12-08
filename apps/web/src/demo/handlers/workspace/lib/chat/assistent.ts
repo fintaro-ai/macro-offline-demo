@@ -331,8 +331,9 @@ function antworten(p: Persona, text: string, jetzt: string): ChatNachricht {
   };
 }
 
+/** „Merk dir …“, also as the English interface writes it („Remember: …“). */
 const MERKEN =
-  /^\s*(merk(e)? dir|notier(e)?|speicher(e)?|halte fest)[:,]?\s*(das)?[:,]?\s*([\s\S]*)$/i;
+  /^\s*(merk(e)? dir|notier(e)?|speicher(e)?|halte fest|remember)[:,]?\s*(das|this)?[:,]?\s*([\s\S]*)$/i;
 
 /** Asks the assistant; stores and returns the question and its answer. */
 export function fragen(p: Persona, text: string): ChatNachricht[] {

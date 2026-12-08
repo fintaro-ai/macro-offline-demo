@@ -279,10 +279,6 @@ html[data-workspace-shell][data-theme-light="false"] .ws-wechsler-flaeche::after
   .ws-rechte-speichern { bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
 }
 
-/* Mini-Vorschau eines Screens (Seitenleiste „Mini-Desktops“): ohne Scrollbalken, ohne Bedienung */
-html[data-ws-vorschau="1"], html[data-ws-vorschau="1"] body { overflow: hidden; scrollbar-width: none; }
-html[data-ws-vorschau="1"] ::-webkit-scrollbar { display: none; }
-
 /* Mini-Desktops in der Seitenleiste (components/StageLeiste.tsx) – nach Apples Stage Manager */
 .ws-stage-leiste { scrollbar-width: none; }
 .ws-stage-leiste::-webkit-scrollbar { display: none; }

@@ -6,6 +6,7 @@ import StackIcon from '@icon/system/regular/stack.svg';
 import XIcon from '@icon/system/regular/x.svg';
 import {
   type Component,
+  createMemo,
   createSignal,
   ErrorBoundary,
   For,
@@ -15,93 +16,107 @@ import {
   Show,
 } from 'solid-js';
 import { Dynamic } from 'solid-js/web';
+import { match } from 'ts-pattern';
 import { type ScreenId, screenById } from '../../core/nav';
 import type { Arbeitsweise } from '../../core/shell-types';
 import {
   ANORDNUNG_EVENT,
-  ANORDNUNG_STORAGE_KEY,
   type Anordnung,
+  type AnordnungEvent,
+  announceLayout,
+  readSavedLayout,
+  type WorkplaceLayout,
   WorkplaceLayoutContext,
+  writeSavedLayout,
 } from '../../primitives/workplace';
 import { WorkspacePage } from '../pages';
 import { navLabel } from './labels';
 
-type Layout = {
-  modus: Anordnung;
-  zweiter?: ScreenId;
-  weitere: ScreenId[];
-  pos: Record<string, { x: number; y: number }>;
-};
+type Layout = WorkplaceLayout;
 
 const MODES: readonly Anordnung[] = ['fokus', 'duo', 'frei'];
 
-/** This device's layout; without a saved choice the onboarding's way of working ("both" = duo with chat). */
-function readLayout(arbeitsweise?: Arbeitsweise): Layout {
-  try {
-    const saved = JSON.parse(
-      localStorage.getItem(ANORDNUNG_STORAGE_KEY) ?? 'null'
-    ) as Partial<Layout> | null;
-    if (saved?.modus && MODES.includes(saved.modus))
-      return {
-        modus: saved.modus,
-        zweiter: saved.zweiter,
-        weitere: Array.isArray(saved.weitere) ? saved.weitere : [],
-        pos: saved.pos ?? {},
-      };
-  } catch {
-    // A missing or broken entry falls back to the default below.
-  }
+/** Without a saved choice: the onboarding's way of working ("both" = duo with chat). */
+function defaultLayout(arbeitsweise: Arbeitsweise | undefined): Layout {
   return arbeitsweise === 'beides'
     ? { modus: 'duo', zweiter: 'chat', weitere: [], pos: {} }
     : { modus: 'fokus', weitere: [], pos: {} };
-}
-
-function writeLayout(layout: Layout) {
-  try {
-    localStorage.setItem(ANORDNUNG_STORAGE_KEY, JSON.stringify(layout));
-  } catch {
-    // Remembering the layout is a convenience; it still applies for this visit.
-  }
 }
 
 /**
  * The workplace's layouts: the shown page alone (focus), beside a second
  * screen (duo), or in a window with up to two more, offset and draggable
  * (free). The buttons for them sit at the right of the team bar
- * (`LayoutButtons`).
+ * (`LayoutButtons`). The layout is the person's saved one on this device,
+ * else the default for their way of working; both follow `/me` as it loads.
+ * Every workplace of the page (the frame's and the sidebar's) shows the same
+ * layout: a save is announced on the window.
  */
 export function createWorkplace(props: {
   screens: () => ScreenId[];
   active: () => ScreenId | undefined;
+  personaId: () => string | undefined;
   arbeitsweise: () => Arbeitsweise | undefined;
   enabled: () => boolean;
 }) {
-  const [layout, setLayout] = createSignal<Layout>(
-    readLayout(props.arbeitsweise())
-  );
+  // The layout chosen on this page, for whom: it wins over storage, also when storage fails
+  const [chosen, setChosen] = createSignal<{
+    persona: string;
+    layout: Layout;
+  }>();
+  const saved = createMemo(() => {
+    const id = props.personaId();
+    return id ? readSavedLayout(id) : null;
+  });
+  const layout = (): Layout => {
+    const id = props.personaId();
+    const c = chosen();
+    if (c && c.persona === id) return c.layout;
+    return saved() ?? defaultLayout(props.arbeitsweise());
+  };
+  const save = (next: Layout) => {
+    const persona = props.personaId();
+    if (!persona) return;
+    setChosen({ persona, layout: next });
+    writeSavedLayout(persona, next);
+    announceLayout({ art: 'gesichert', persona, layout: next });
+  };
+
   const [wide, setWide] = createSignal(false);
   onMount(() => {
-    const reload = () => setLayout(readLayout(props.arbeitsweise()));
-    window.addEventListener(ANORDNUNG_EVENT, reload);
+    const onLayout = (e: Event) => {
+      const detail = (e as CustomEvent<AnordnungEvent>).detail;
+      match(detail)
+        .with({ art: 'gesichert' }, (d) => {
+          setChosen({ persona: d.persona, layout: d.layout });
+        })
+        .with({ art: 'wunsch' }, (d) =>
+          save({
+            ...layout(),
+            modus: d.modus,
+            ...(d.zweiter ? { zweiter: d.zweiter } : {}),
+          })
+        )
+        .exhaustive();
+    };
+    window.addEventListener(ANORDNUNG_EVENT, onLayout);
     const mq = window.matchMedia('(min-width: 1100px)');
     const sync = () => setWide(mq.matches);
     sync();
     mq.addEventListener('change', sync);
     onCleanup(() => {
-      window.removeEventListener(ANORDNUNG_EVENT, reload);
+      window.removeEventListener(ANORDNUNG_EVENT, onLayout);
       mq.removeEventListener('change', sync);
     });
   });
-  const save = (next: Layout) => {
-    setLayout(next);
-    writeLayout(next);
-  };
   const others = () => props.screens().filter((s) => s !== props.active());
   const mode = (): Anordnung =>
     props.enabled() && wide() && others().length ? layout().modus : 'fokus';
   const second = () => {
-    const chosen = layout().zweiter;
-    return chosen && others().includes(chosen) ? chosen : others()[0];
+    const chosenSecond = layout().zweiter;
+    return chosenSecond && others().includes(chosenSecond)
+      ? chosenSecond
+      : others()[0];
   };
   const more = () => {
     const kept = layout()
@@ -112,6 +127,15 @@ export function createWorkplace(props: {
         if (kept.length < 2 && !kept.includes(s)) kept.push(s);
     return kept;
   };
+  /** The screens shown in a window beside the page (duo, free). */
+  const windowed = (): ScreenId[] => {
+    const m = mode();
+    if (m === 'duo') {
+      const s = second();
+      return s ? [s] : [];
+    }
+    return m === 'frei' ? more() : [];
+  };
   return {
     layout,
     save,
@@ -119,6 +143,7 @@ export function createWorkplace(props: {
     second,
     more,
     others,
+    windowed,
     canChoose: () => props.enabled() && wide() && props.screens().length > 1,
   };
 }

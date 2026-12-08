@@ -48,6 +48,7 @@ export function PagePreview(props: {
           inert
           aria-hidden="true"
           data-ws-preview=""
+          ref={(el) => settleWhenLoaded(el, () => setShown(true))}
           class="ws-preview-ground pointer-events-none absolute top-0 left-0 origin-top-left overflow-hidden transition-opacity duration-500 @container"
           classList={{ 'opacity-100': live(), 'opacity-0': !live() }}
           style={{
@@ -56,15 +57,9 @@ export function PagePreview(props: {
             transform: `scale(${scale()})`,
           }}
         >
-          <ErrorBoundary
-            fallback={() => {
-              setFailed(true);
-              return null;
-            }}
-          >
+          <ErrorBoundary fallback={<Failed onFailed={() => setFailed(true)} />}>
             <WorkspacePreviewContext.Provider value={true}>
               <WorkspacePage id={props.page} />
-              <Settled onSettled={() => setShown(true)} />
             </WorkspacePreviewContext.Provider>
           </ErrorBoundary>
         </div>
@@ -73,10 +68,29 @@ export function PagePreview(props: {
   );
 }
 
-function Settled(props: { onSettled: () => void }) {
-  onMount(() => {
-    const timer = setTimeout(props.onSettled, SETTLE_MS);
-    onCleanup(() => clearTimeout(timer));
-  });
+/** The page failed: the sketch stays. Set once mounted, not while rendering. */
+function Failed(props: { onFailed: () => void }) {
+  onMount(props.onFailed);
   return null;
+}
+
+/**
+ * Calls `onSettled` a moment after the page's content is in `el`. The page's
+ * own Suspense inserts nothing until the page and its first data have loaded,
+ * so the first element in `el` marks the page as loaded; the wait starts then.
+ */
+function settleWhenLoaded(el: HTMLElement, onSettled: () => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const observer = new MutationObserver(() => start());
+  const start = () => {
+    if (timer !== undefined || !el.firstElementChild) return;
+    observer.disconnect();
+    timer = setTimeout(onSettled, SETTLE_MS);
+  };
+  observer.observe(el, { childList: true });
+  start();
+  onCleanup(() => {
+    observer.disconnect();
+    clearTimeout(timer);
+  });
 }

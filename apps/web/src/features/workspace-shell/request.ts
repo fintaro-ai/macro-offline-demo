@@ -7,8 +7,11 @@
  * the demo ignore the URL and read only `VITE_WORKSPACE_SHELL` and
  * `VITE_WORKSPACE_SHELL_NAME` (`WORKSPACE_SHELL` in `featureFlags.ts`).
  *
- * Imports nothing: `featureFlags.ts` evaluates it while the app still loads.
+ * Imports only `demo/mode` (which imports nothing): `featureFlags.ts`
+ * evaluates it while the app still loads.
  */
+import { DEMO_MODE } from '@app/demo/mode';
+
 export const WORKSPACE_SHELL_STORAGE_KEY = 'macro-demo:workspace-shell';
 
 /** What localStorage holds while the shell is on without a name. */
@@ -34,7 +37,8 @@ function readStored(): string | null {
   }
 }
 
-const stored = readStored();
+// Outside the demo the URL and the stored choice are never read or written
+const stored = DEMO_MODE ? readStored() : null;
 
 export function workspaceShellRequested(): boolean {
   return stored !== null;

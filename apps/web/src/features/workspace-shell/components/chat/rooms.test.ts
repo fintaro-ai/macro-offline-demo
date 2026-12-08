@@ -2,6 +2,7 @@ import type { DirectoryChannel } from '@queries/channel/directory-core';
 import { describe, expect, it } from 'vitest';
 import {
   agentPrefixed,
+  agentWrote,
   buildRooms,
   newDirectRoomId,
   newDirectRoomPeer,
@@ -84,6 +85,43 @@ describe('buildRooms', () => {
     expect(agent).toMatchObject({ id: 'dm-agent', kind: 'agent' });
     expect(agent?.name).toBe('Sales agent');
   });
+
+  it('starts a new agent room when the remembered one is not listed', () => {
+    const rooms = buildRooms([], PEOPLE, (id) => id);
+    expect(rooms.find((room) => room.agentId === 'pc-1')?.id).toBe(
+      'new-agent:pc-1'
+    );
+  });
+
+  it('names an agent as the sender only in its private room', () => {
+    const latestNonThreadMessage = {
+      messageId: 'm-1',
+      threadId: null,
+      senderId: 'anna',
+      content: '[Project agent] Done.',
+      createdAt: '2026-01-02T00:00:00Z',
+      updatedAt: '2026-01-02T00:00:00Z',
+      deletedAt: null,
+      mentions: [],
+    };
+    const rooms = buildRooms(
+      [
+        channel('private-1', 'private', ['me'], {
+          latestNonThreadMessage: { ...latestNonThreadMessage, senderId: 'me' },
+        }),
+        channel('sales', 'team', ['me', 'anna'], { latestNonThreadMessage }),
+      ],
+      PEOPLE,
+      (id) => id
+    );
+    expect(rooms.find((room) => room.id === 'private-1')?.latest).toMatchObject(
+      { senderName: 'Project agent', text: 'Done.' }
+    );
+    expect(rooms.find((room) => room.id === 'sales')?.latest).toMatchObject({
+      senderName: undefined,
+      text: '[Project agent] Done.',
+    });
+  });
 });
 
 describe('room helpers', () => {
@@ -106,5 +144,12 @@ describe('room helpers', () => {
       text: 'Task created.',
     });
     expect(agentPrefixed('plain text')).toBeUndefined();
+  });
+
+  it('honours the agent prefix only from the viewer in a private agent room', () => {
+    const text = '[Project agent] Task created.';
+    expect(agentWrote(text, 'me', 'me', true)?.name).toBe('Project agent');
+    expect(agentWrote(text, 'anna', 'me', true)).toBeUndefined();
+    expect(agentWrote(text, 'me', 'me', false)).toBeUndefined();
   });
 });

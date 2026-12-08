@@ -151,7 +151,6 @@ export default {
     other: 'Wer sieht das? {{count}} Personen ({{extra}} über Projekte)',
   },
   history: { one: 'Verlauf ({{count}})', other: 'Verlauf ({{count}})' },
-  or: ' oder ',
   waitsFor: 'Wartet auf die Freigabe durch {{names}}.',
   selfChecked:
     'Du hast das in der Übergabe geprüft. Freigeben muss jemand anderes (Vier-Augen-Prinzip).',

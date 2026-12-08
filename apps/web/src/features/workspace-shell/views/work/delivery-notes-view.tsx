@@ -1,4 +1,5 @@
 import { t } from '@app/lib/i18n';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { queryReadyGate } from '@queries/gate';
 import { useMutation, useQuery } from '@tanstack/solid-query';
 import { createSignal, Show } from 'solid-js';
@@ -106,10 +107,10 @@ export function DeliveryNotesView() {
                 selected={selected()}
                 select={setChosen}
                 send={(command, what) => {
-                  send(command, what).catch(() => undefined);
+                  fireAndForget(send(command, what), 'workspace-work');
                 }}
                 photo={(file) => {
-                  photo(file).catch(() => undefined);
+                  fireAndForget(photo(file), 'workspace-work');
                 }}
               />
             )}
