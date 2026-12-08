@@ -317,15 +317,15 @@ describe('FrameNavBridge', () => {
     state.floating = true;
     mount();
     posted = [];
-    const escape = new KeyboardEvent('keydown', {
+    const press = new KeyboardEvent('keydown', {
       key: 'Escape',
       code: 'Escape',
       altKey: true,
       cancelable: true,
     });
-    window.dispatchEvent(escape);
+    window.dispatchEvent(press);
     window.dispatchEvent(new KeyboardEvent('keyup', { code: 'AltLeft' }));
-    expect(escape.defaultPrevented).toBe(true);
+    expect(press.defaultPrevented).toBe(true);
     expect(posted).toEqual([
       { type: VARIANT_KEY, key: 'escape' },
       { type: VARIANT_KEY, key: 'cycle-end' },
