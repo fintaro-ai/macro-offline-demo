@@ -263,7 +263,10 @@ switched while the kit is open):
 turns it off; under Original Macro the switch is not shown and Warmthunder
 looks as it always did. The kit's own theme (**Settings → Appearance**,
 light by default, or dark, or following the system) is separate from
-Macro's: the frame's windows follow Macro's colour mode.
+Macro's: the frame's windows follow Macro's colour mode. A `?demo-ui` link
+with `?demo-theme` sets both: the shell takes the link's mode once
+(`takeUiKitTheme` in `../ui-request.ts`) into its saved setting, so a dark
+link opens a dark kit around a dark frame.
 
 The foot of the rail holds the kit's assistant: the brand's house AI
 (`agent/persona`): Kira under the Kira kits, Fintaro under the Fintaro kits

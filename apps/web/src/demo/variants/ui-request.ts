@@ -12,12 +12,20 @@
  * screens. Import-free apart from the variant list, so `install.ts` can run
  * it before any app module.
  */
+import { DEMO_THEME_PARAM } from '../studio/engine/theme-request';
 import { isVariant, variantRoutePath } from './registry';
 
 export const DEMO_UI_PARAM = 'demo-ui';
 
 /** Under `LOCAL_STORAGE_WORLD_PREFIX` (`store/persistence.ts`): a reset clears it. */
 export const DEMO_UI_STORAGE_KEY = 'macro-demo:world:ui-kit';
+
+/**
+ * The `?demo-theme=` a kit link carried, as written, until the kit takes
+ * it (`takeUiKitTheme`): the app's colour mode is `theme-request.ts`'s, the
+ * kit's own theme setting follows the same link once.
+ */
+export const DEMO_UI_THEME_KEY = 'macro-demo:world:ui-kit-theme';
 
 /** Words a link may use to go back to Macro's own interface. */
 export const MACRO_WORDS: ReadonlySet<string> = new Set([
@@ -42,6 +50,8 @@ export function uiRequest(
 
 /** This load's link, for a page without storage. */
 let linkedThisLoad: string | undefined;
+/** This load's link's colour mode, for a page without storage. */
+let linkedThemeThisLoad: string | undefined;
 
 /** The variant a link asked for on this or an earlier load, if any. */
 export function requestedUiKit(): string | undefined {
@@ -68,13 +78,36 @@ export function applyUiBootParam(): void {
   history.replaceState(history.state, '', url.href);
   if (!request) return;
   linkedThisLoad = request.kind === 'variant' ? request.id : undefined;
+  const theme =
+    request.kind === 'variant'
+      ? (url.searchParams.get(DEMO_THEME_PARAM) ?? undefined)
+      : undefined;
+  linkedThemeThisLoad = theme;
   try {
     if (request.kind === 'variant') {
       localStorage.setItem(DEMO_UI_STORAGE_KEY, request.id);
     } else {
       localStorage.removeItem(DEMO_UI_STORAGE_KEY);
     }
+    if (theme === undefined) localStorage.removeItem(DEMO_UI_THEME_KEY);
+    else localStorage.setItem(DEMO_UI_THEME_KEY, theme);
   } catch {
     // Without storage the link holds for this load only.
+  }
+}
+
+/**
+ * The colour mode (`?demo-theme=`, unparsed) the link that opened the kit
+ * named, once: the kit sets its own theme from it and it is forgotten.
+ */
+export function takeUiKitTheme(): string | undefined {
+  const linked = linkedThemeThisLoad;
+  linkedThemeThisLoad = undefined;
+  try {
+    const stored = localStorage.getItem(DEMO_UI_THEME_KEY);
+    localStorage.removeItem(DEMO_UI_THEME_KEY);
+    return stored ?? linked;
+  } catch {
+    return linked;
   }
 }

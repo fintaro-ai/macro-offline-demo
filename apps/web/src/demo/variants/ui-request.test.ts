@@ -4,7 +4,9 @@ import { variantAllowed } from './access';
 import {
   applyUiBootParam,
   DEMO_UI_STORAGE_KEY,
+  DEMO_UI_THEME_KEY,
   requestedUiKit,
+  takeUiKitTheme,
   uiRequest,
 } from './ui-request';
 
@@ -83,6 +85,34 @@ describe('applyUiBootParam', () => {
 
     expect(location.search).toBe('?demo-tools');
     expect(location.hash).toBe('#/mail');
+  });
+
+  it("keeps a kit link's colour mode for the kit, once, and leaves the parameter", () => {
+    visit('?demo-ui=warmthunder&demo-theme=dark', '#/mail');
+    applyUiBootParam();
+
+    // The app's own colour mode reads it next (`theme-request.ts`).
+    expect(location.search).toBe('?demo-theme=dark');
+    expect(localStorage.getItem(DEMO_UI_THEME_KEY)).toBe('dark');
+    expect(takeUiKitTheme()).toBe('dark');
+    expect(takeUiKitTheme()).toBeUndefined();
+    expect(localStorage.getItem(DEMO_UI_THEME_KEY)).toBeNull();
+  });
+
+  it('forgets an earlier colour mode on a kit link without one, or a Macro link', () => {
+    localStorage.setItem(DEMO_UI_THEME_KEY, 'dark');
+    visit('?demo-ui=warmthunder', '#/mail');
+    applyUiBootParam();
+    expect(localStorage.getItem(DEMO_UI_THEME_KEY)).toBeNull();
+
+    localStorage.setItem(DEMO_UI_THEME_KEY, 'dark');
+    visit('?demo-ui=macro&demo-theme=light', '#/mail');
+    applyUiBootParam();
+    expect(takeUiKitTheme()).toBeUndefined();
+  });
+
+  it('keeps the colour mode under the world prefix too', () => {
+    expect(DEMO_UI_THEME_KEY.startsWith(LOCAL_STORAGE_WORLD_PREFIX)).toBe(true);
   });
 });
 

@@ -64,6 +64,7 @@ import { createStore, produce, reconcile, unwrap } from 'solid-js/store';
 import { readFocusMode } from '../../focus/mode';
 import { demoRouteShown } from '../../settings/access';
 import { getDemoStore } from '../../store/current';
+import { themeRequest } from '../../studio/engine/theme-request';
 import { startVariantBridge } from '../frame-env';
 import {
   VARIANT_ROUTE,
@@ -123,6 +124,7 @@ import {
   type WindowOpenFrom,
 } from '../kit/window-open';
 import { createWindowWaiter, windowOf } from '../kit/window-wait';
+import { takeUiKitTheme } from '../ui-request';
 import { AssistantCard, AssistantChip, assistantLabel } from './assistant';
 import { brandStyle } from './brand';
 import {
@@ -327,7 +329,16 @@ export function WarmthunderShell(props: KitShellProps) {
   if (link.reveal !== undefined) initial.settings.introReveal = link.reveal;
   if (link.focusBlur !== undefined) initial.settings.focusBlur = link.focusBlur;
   const linkedTabs = applyLinkTabs(initial, link);
-  if (link.reveal !== undefined || link.focusBlur !== undefined || linkedTabs)
+  // A kit link's `?demo-theme=` opens the kit in that mode too, once.
+  const linkedTheme = themeRequest(takeUiKitTheme());
+  if (linkedTheme)
+    initial.settings.theme = linkedTheme === 'system' ? 'auto' : linkedTheme;
+  if (
+    link.reveal !== undefined ||
+    link.focusBlur !== undefined ||
+    linkedTabs ||
+    linkedTheme
+  )
     saveState(storage, initial, slot);
   // The demo-wide focus mode turns the matching options on for this load;
   // a `wt-*` parameter above wins over it.

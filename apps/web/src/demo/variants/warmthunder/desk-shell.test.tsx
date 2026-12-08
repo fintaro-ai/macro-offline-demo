@@ -20,7 +20,8 @@ import {
   type VariantWindowsMessage,
 } from '../frame-messages';
 import type { LiveFrameProps } from '../kit/live-frame';
-import { loadDesk, SCHEMA, STORAGE_KEY } from './state';
+import { DEMO_UI_THEME_KEY } from '../ui-request';
+import { loadDesk, loadSaved, SCHEMA, STORAGE_KEY } from './state';
 import { tabMeta } from './tabs';
 
 type FrameHooks = {
@@ -181,6 +182,23 @@ afterEach(() => {
 });
 
 describe('the window desktop', () => {
+  it('opens in the colour mode the kit link named, once, and keeps it', () => {
+    localStorage.setItem(DEMO_UI_THEME_KEY, 'dark');
+    mount();
+
+    const root = document.querySelector('[data-wt-root]');
+    expect(root?.getAttribute('data-theme')).toBe('dark');
+    expect(loadSaved(localStorage).settings.theme).toBe('dark');
+    expect(localStorage.getItem(DEMO_UI_THEME_KEY)).toBeNull();
+  });
+
+  it("follows the system for a kit link's system mode", () => {
+    localStorage.setItem(DEMO_UI_THEME_KEY, 'system');
+    mount();
+
+    expect(loadSaved(localStorage).settings.theme).toBe('auto');
+  });
+
   it('opens a window, raises one behind and opens another on Shift', () => {
     mount();
     report([win('p1', 'mail', { active: true })]);
