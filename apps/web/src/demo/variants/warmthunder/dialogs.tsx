@@ -424,18 +424,22 @@ export function SettingsDialog(props: SettingsDialogProps) {
                 fallback={
                   <>
                     <span>{t('demoVariants.wtShortcutSplit')}</span>
-                    <kbd>⇧ Click</kbd>
+                    <kbd>{t('demoVariants.wtKeyShiftClick')}</kbd>
                   </>
                 }
               >
                 <span>{t('demoVariants.wtShortcutNewWindow')}</span>
-                <kbd>⇧ Click</kbd>
+                <kbd>{t('demoVariants.wtKeyShiftClick')}</kbd>
                 <span>{t('demoVariants.wtCmdWindowNext')}</span>
                 <kbd>Alt `</kbd>
+                <span>{t('demoVariants.wtShortcutPrevWindow')}</span>
+                <kbd>Alt ⇧ `</kbd>
                 <span>{t('demoVariants.wtShortcutSnap')}</span>
                 <kbd>Alt ← →</kbd>
                 <span>{t('demoVariants.wtCmdWindowMaximize')}</span>
                 <kbd>Alt ↑</kbd>
+                <span>{t('demoVariants.wtShortcutRestoreMinimize')}</span>
+                <kbd>Alt ↓</kbd>
                 <span>{t('demoVariants.wtCmdWindowMinimize')}</span>
                 <kbd>Alt M</kbd>
                 <span>{t('demoVariants.wtCmdWindowClose')}</span>

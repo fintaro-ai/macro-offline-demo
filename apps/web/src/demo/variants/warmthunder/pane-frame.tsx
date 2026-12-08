@@ -94,7 +94,7 @@ export function PaneBar(props: PaneBarProps) {
                   type="button"
                   class="wt-icon-button"
                   aria-label={t('demoVariants.wtSplitOpen')}
-                  title={`${t('demoVariants.wtSplitOpen')} · ⇧ Click`}
+                  title={`${t('demoVariants.wtSplitOpen')} · ${t('demoVariants.wtKeyShiftClick')}`}
                   aria-haspopup="menu"
                   aria-expanded={menu()}
                   onClick={() => (menu() ? closeMenu() : openMenu())}
