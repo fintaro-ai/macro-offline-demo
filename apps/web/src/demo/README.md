@@ -1650,7 +1650,18 @@ the house AI's calls below).
   agent's call window. Its Mute silences the call's speech as well
   (`ui/explain-voice.ts`). No microphone is needed: the viewer's own speech is
   not transcribed.
+- **The house AI without the tools** (`agent/call/house-ai-call.ts`, mounted
+  by `ui/shell.tsx` while a house AI boots and the live agent is not offered).
+  Its DM's Call button calls it; it greets the caller by name
+  (`demo.houseAiCallGreeting`) and stays on the call. Its voice and transcript
+  use the same session as the live agent's tour (`call-session.ts`). The
+  viewer types, in the call's chat or in the DM: `handlers/.../house-ai.ts`
+  answers, and during a call with the AI the question and the answer go into
+  the transcript and the answer is read aloud (`agent/persona/call-reply.ts`).
+  No microphone is used. With the live agent mounted, `agent-call.ts` answers
+  the calls and a request it can show is handed over to it in the call.
 - Tests: `agent/call/speech-queue.test.ts`, `agent/call/agent-call.test.ts`,
+  `agent/call/house-ai-call.test.ts`,
   `handlers/channels-calls-notifications/call-agents.test.ts` (with the house
   AI as a member, its answers and the hand-over),
   `agent/persona/house-ai.test.ts`. No browser check covers the flow yet.

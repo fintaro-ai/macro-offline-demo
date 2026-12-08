@@ -1279,6 +1279,8 @@ export default {
     'Hello, I am {{name}}, an AI. While we talk, I will show you around {{app}}.',
   agentCallGoodbye:
     'That was the short tour. You can hang up whenever you like.',
+  houseAiCallGreeting:
+    'Hello, I am {{name}}, an AI. Ask me in this call’s chat or in our chat.',
   fintaroTrainTitle: 'Train {{name}}',
   fintaroTrainDescription:
     'Show a task once in the app. {{name}} watches your clicks and typing, then repeats it with its own cursor. The lesson stays in this browser.',

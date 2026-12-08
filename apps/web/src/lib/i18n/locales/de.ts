@@ -7776,6 +7776,8 @@ export default {
     agentCallGreeting:
       'Guten Tag, ich bin {{name}}, eine KI. Während wir sprechen, zeige ich Ihnen {{app}}.',
     agentCallGoodbye: 'Das war die kurze Tour. Sie können jederzeit auflegen.',
+    houseAiCallGreeting:
+      'Hallo, ich bin {{name}}, eine KI. Fragen Sie mich hier im Chat des Anrufs oder in unserem Chat.',
     fintaroTrainTitle: '{{name}} beibringen',
     fintaroTrainDescription:
       'Zeigen Sie eine Aufgabe einmal in der App. {{name}} sieht Ihre Klicks und Eingaben und wiederholt sie dann mit dem eigenen Cursor. Die Lektion bleibt in diesem Browser.',

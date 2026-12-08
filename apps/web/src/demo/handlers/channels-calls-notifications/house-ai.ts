@@ -5,6 +5,7 @@
  * (`agent/persona/answer.ts` words it with the live agent's matcher, and
  * with the demo's tools hands what it can show to the live agent).
  */
+import { houseAiCallReply } from '../../agent/persona/call-reply';
 import { personaById } from '../../agent/persona/persona';
 import { detach, scheduleDemoEvent } from '../../runtime/timing';
 import type { DemoStore } from '../../store/store';
@@ -16,6 +17,7 @@ import {
   type MessageRow,
   mentionedUserIds,
   plainText,
+  timeOf,
 } from './model';
 
 const TYPING_MS = 900;
@@ -73,6 +75,29 @@ export function houseAiReplyTarget(
   };
 }
 
+/**
+ * The call under way in `channelId` that the AI is in, the latest one if
+ * several are still marked active.
+ */
+function liveCallWith(
+  store: DemoStore,
+  channelId: string,
+  userId: string
+): string | undefined {
+  const calls = commsTables(store).calls.list(
+    (call) =>
+      call.isActive &&
+      call.channelId === channelId &&
+      (call.liveColleagues ?? []).includes(userId)
+  );
+  let latest: (typeof calls)[number] | undefined;
+  for (const call of calls) {
+    if (!latest || timeOf(call.startedAt) > timeOf(latest.startedAt))
+      latest = call;
+  }
+  return latest?.id;
+}
+
 /** Answers `row` as the house AI; resolves once the reply is posted. */
 export async function answerAsHouseAi(
   store: DemoStore,
@@ -82,8 +107,9 @@ export async function answerAsHouseAi(
   const ai = houseAi(store);
   if (!target || !ai) return undefined;
   const { answerPersonaMessage } = await import('../../agent/persona/answer');
+  const question = plainText(row.content, 1000);
   const answer = await answerPersonaMessage({
-    request: plainText(row.content, 1000),
+    request: question,
     persona: ai.persona,
     locale: store.locale,
   });
@@ -93,7 +119,19 @@ export async function answerAsHouseAi(
     content: answer.text,
     threadId: target.threadId,
   });
-  if (answer.handOver) detach(answer.handOver(), 'the house AI hand-over');
+  // In a call with the AI, the call's session writes and speaks the answer
+  // (and hands the request over); otherwise the chat hands over alone.
+  const callId = liveCallWith(store, target.channelId, target.userId);
+  const heard =
+    callId !== undefined &&
+    houseAiCallReply({
+      callId,
+      question,
+      answer: answer.text,
+      handOver: answer.handOver,
+    });
+  if (answer.handOver && !heard)
+    detach(answer.handOver(), 'the house AI hand-over');
   return reply;
 }
 
