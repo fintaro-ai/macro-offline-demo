@@ -10,7 +10,10 @@ describe('variant shells', () => {
   });
 
   it('offers Warmthunder in two layouts of one kit', () => {
-    expect(shellOf('warmthunder')?.kit).toBe('warmthunder');
+    expect(shellOf('warmthunder')).toMatchObject({
+      kit: 'warmthunder',
+      layout: 'windows',
+    });
     expect(shellOf('warmthunder-tabs')).toMatchObject({
       kit: 'warmthunder',
       layout: 'tabs',

@@ -1,10 +1,10 @@
 /**
- * The rail, driven as a person would: click, Shift-click, rest the pointer,
- * and the brand that collapses it.
+ * The launcher, driven as a person would: click, Shift-click, middle click,
+ * rest the pointer, the window marks and the brand that collapses it.
  */
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PRELOAD_DELAY_MS, TabRail, type TabRailProps } from './tab-rail';
+import { Launcher, type LauncherProps, PRELOAD_DELAY_MS } from './launcher';
 import { tabMeta, type WtTabGroup } from './tabs';
 
 afterEach(() => {
@@ -18,7 +18,7 @@ const GROUPS: WtTabGroup[] = [
   { id: 'native', ids: ['board', 'notes'] },
 ];
 
-function renderRail(patch: Partial<TabRailProps> = {}) {
+function renderRail(patch: Partial<LauncherProps> = {}) {
   const handlers = {
     onToggleRail: vi.fn(),
     onTab: vi.fn(),
@@ -31,7 +31,7 @@ function renderRail(patch: Partial<TabRailProps> = {}) {
     onExit: vi.fn(),
   };
   render(() => (
-    <TabRail
+    <Launcher
       groups={GROUPS}
       active="mail"
       split={null}
@@ -50,7 +50,7 @@ const tab = (name: string) => screen.getByRole('button', { name });
 /** A module's button, by Macro's own name for it. */
 const moduleTab = (id: string) => tab(tabMeta(id).label());
 
-describe('TabRail', () => {
+describe('Launcher', () => {
   it('lists the tabs in their groups, the one in front marked', () => {
     renderRail();
     expect(moduleTab('mail').getAttribute('aria-current')).toBe('page');
@@ -94,9 +94,66 @@ describe('TabRail', () => {
   it('opens a tab on click and beside on Shift-click', () => {
     const handlers = renderRail();
     fireEvent.click(tab('Task board'));
-    expect(handlers.onTab).toHaveBeenLastCalledWith('board', { split: false });
+    expect(handlers.onTab).toHaveBeenLastCalledWith('board', {
+      split: false,
+      from: expect.objectContaining({ left: 0, top: 0 }),
+    });
     fireEvent.click(tab('Notes'), { shiftKey: true });
-    expect(handlers.onTab).toHaveBeenLastCalledWith('notes', { split: true });
+    expect(handlers.onTab).toHaveBeenLastCalledWith('notes', {
+      split: true,
+      from: expect.objectContaining({ left: 0, top: 0 }),
+    });
+  });
+
+  it('marks each module’s windows on the window desktop', () => {
+    renderRail({
+      marks: {
+        mail: { state: 'front', count: 2, panes: ['a', 'b'] },
+        channels: { state: 'min', count: 1, panes: ['c'] },
+      },
+    });
+    const mail = moduleTab('mail').querySelector('.wt-tab-run');
+    expect(mail?.getAttribute('data-state')).toBe('front');
+    expect(mail?.getAttribute('data-count')).toBe('2');
+    expect(moduleTab('mail').title).toContain('2 windows open');
+    const chat = moduleTab('channels').querySelector('.wt-tab-run');
+    expect(chat?.getAttribute('data-state')).toBe('min');
+    expect(chat?.hasAttribute('data-count')).toBe(false);
+    expect(moduleTab('channels').title).toContain('1 window minimized');
+    expect(moduleTab('home').querySelector('.wt-tab-run')).toBeNull();
+    expect(moduleTab('mail').getAttribute('data-run')).toBe('front');
+  });
+
+  it('opens a new window on a middle click, only on the window desktop', () => {
+    const handlers = renderRail();
+    fireEvent(
+      moduleTab('home'),
+      new MouseEvent('auxclick', { bubbles: true, button: 1 })
+    );
+    expect(handlers.onTab).not.toHaveBeenCalled();
+    cleanup();
+    const desk = renderRail({ marks: {} });
+    fireEvent(
+      moduleTab('home'),
+      new MouseEvent('auxclick', { bubbles: true, button: 1 })
+    );
+    expect(desk.onTab).toHaveBeenLastCalledWith('home', {
+      split: false,
+      newWindow: true,
+      from: expect.objectContaining({ left: 0, top: 0 }),
+    });
+  });
+
+  it('toggles the overview from its row, only where there is one', () => {
+    renderRail();
+    expect(screen.queryByRole('button', { name: /All windows/ })).toBeNull();
+    cleanup();
+    const onOverview = vi.fn();
+    renderRail({ marks: {}, overview: true, onOverview });
+    const row = screen.getByRole('button', { name: /All windows/ });
+    expect(row.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(row);
+    expect(onOverview).toHaveBeenCalledTimes(1);
   });
 
   it('loads a module’s code once the pointer rests on it', () => {

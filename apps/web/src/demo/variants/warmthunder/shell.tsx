@@ -1,12 +1,26 @@
 /**
  * Warmthunder: Macro's navigation taken over (a UI kit variant, see
- * `../README.md` and `./README.md`).
+ * `../README.md` and `./README.md`), in two layouts of one kit
+ * (`../shells.ts`):
  *
- * The rail (`tab-rail.tsx`) lists Macro's modules as tabs, as the one live
- * frame of the real app reports them, then the kit's native views over
- * Macro's API. The stage shows one tab, or two side by side (a live one
- * with a native one, or two native ones); a module's own navigation stays
- * in its Macro side panel inside the frame.
+ * - **`windows`** (variant `warmthunder`): a desktop. The launcher
+ *   (`launcher.tsx`) lists Macro's modules with marks for their windows;
+ *   the one live frame covers the desk right of it, loaded with
+ *   `?demo-layout=float`, so Macro's own panes are the floating windows
+ *   (`../kit/float/`) over the wallpaper the page draws. A click opens a
+ *   module's window or brings it forward (again on the one in front, the
+ *   module goes home), Shift or a middle click opens another window, Alt+1…9
+ *   do the same by number; the window keys (`keys.ts`) and the palette's
+ *   window commands drive the frame over `VARIANT_WINDOW`. The span
+ *   `warmthunder.window_open` (`../kit/window-open.ts`) runs from the press
+ *   to the frame reporting the window in front. Kit views open in a panel
+ *   on the desk (`desk.tsx`), and with no window showing a quiet card
+ *   offers three starts.
+ * - **`tabs`** (variant `warmthunder-tabs`): the launcher lists Macro's
+ *   modules as tabs, then the kit's native views over Macro's API. The
+ *   stage shows one tab, or two side by side (a live one with a native one,
+ *   or two native ones); a module's own navigation stays in its Macro side
+ *   panel inside the frame.
  *
  * There is exactly one live frame (`../kit/live-frame.tsx`). It stays in
  * one place in the document for the whole session (moving an iframe loads
@@ -18,14 +32,13 @@
  * alive and runs the span `warmthunder.tab_switch` from the press to the
  * frame reporting the module (or 5 s, `timeout`).
  *
- * Both variants of the kit (`warmthunder`, `warmthunder-tabs`, see
- * `../shells.ts`) draw this tab layout for now; the root is `KitRoot`.
- *
- * Tablets (701-1199 px) show the rail as icons; its brand lays the full
- * rail over the stage behind a scrim. Phones (700 px and below) take a
- * tab bar and a More sheet instead (`tab-bar.tsx`), one pane with no stage
- * bar, and a frame in Macro's phone layout: crossing 700 px loads the frame
- * once more in the other layout, at the route it showed.
+ * The root is `KitRoot`. Tablets (701-1199 px) show the launcher as icons;
+ * its brand lays the full launcher over the stage or desk behind a scrim
+ * (on the desk, windows open maximized there and snap only to halves, from
+ * 1024 px). Phones (700 px and below) take the tab layout in both variants:
+ * a tab bar and a More sheet (`tab-bar.tsx`), one pane with no stage bar,
+ * and a frame in Macro's phone layout: crossing 700 px loads the frame once
+ * more in the other layout, at the route it showed.
  *
  * The shell owns the arrangement only: `state.ts` holds it, `stage.ts`
  * places it, `history.ts` keeps undo (of the arrangement, not of tab
@@ -56,10 +69,19 @@ import {
   type VariantCommand,
   type VariantKey,
   type VariantNavMessage,
+  type VariantRect,
+  type VariantSnapKey,
+  type VariantWindowInfo,
+  type VariantWindowsMessage,
 } from '../frame-messages';
 import { createFrameEngine } from '../kit/frame-engine';
 import { createSystemDark, KitRoot, type KitShellProps } from '../kit/kit-root';
+import { launchAction, recentWindows, windowMarks } from '../kit/launcher';
 import { LiveFrame } from '../kit/live-frame';
+import {
+  createWindowOpenTracker,
+  type WindowOpenFrom,
+} from '../kit/window-open';
 import { AssistantCard, AssistantChip, assistantLabel } from './assistant';
 import { brandStyle, warmthunderAssistant, warmthunderBrand } from './brand';
 import {
@@ -72,9 +94,21 @@ import {
   type WtSettings,
   type WtWallpaperId,
 } from './catalog';
-import type { WtCommand } from './commands';
+import {
+  type WindowCommandLabel,
+  type WtCommand,
+  windowCommands,
+} from './commands';
 import { httpTransport } from './data/http-transport';
 import { createMacroBackend } from './data/macro-backend';
+import {
+  type CycleItem,
+  CycleStrip,
+  DeskEmpty,
+  DeskNative,
+  DeskPoster,
+  type DeskStart,
+} from './desk';
 import { HistoryDialog, PaletteDialog, SettingsDialog } from './dialogs';
 import {
   appendLog,
@@ -97,8 +131,9 @@ import {
   startIntroRun,
 } from './intro';
 import { IntroCard } from './intro-card';
-import { shellKeyOf, type WtKey } from './keys';
+import { shellKeyOf, snapKeyAction, type WtKey } from './keys';
 import { Landscape } from './landscape';
+import { Launcher, type LaunchPress } from './launcher';
 import { NativeView } from './native-views';
 import { StageBars } from './pane-frame';
 import { shownProcessSteps, type WtProcessStep } from './process';
@@ -122,7 +157,6 @@ import {
   type WtState,
 } from './state';
 import { MoreSheet, TabBar } from './tab-bar';
-import { TabRail } from './tab-rail';
 import {
   liveTabs,
   orderedTabs,
@@ -149,9 +183,21 @@ type Runtime = {
   overlay: boolean;
   /** A phone's More sheet is open. */
   moreOpen: boolean;
+  /** The window desktop: the kit view open in its panel. */
+  deskNative?: string;
+  /** The window desktop: the strip Alt+` is stepping through. */
+  cycle?: WindowCycle;
+  /** The window desktop: the window Focus maximized, to restore after. */
+  focusPane?: string;
 };
 
+/** Alt+` stepping through the windows, most recently used first. */
+type WindowCycle = { order: string[]; index: number };
+
 const TOAST_MS = 2600;
+/** The window strip goes after this long without another Alt+`. */
+const CYCLE_MS = 900;
+
 /** The frame's module while no live tab is in the arrangement. */
 const FALLBACK_LIVE_TAB = 'mail';
 
@@ -194,6 +240,9 @@ export function WarmthunderShell(props: KitShellProps) {
     moreOpen: false,
   });
   const compact = () => runtime.width <= COMPACT_MAX_WIDTH;
+  /** The window desktop: the `windows` layout, on tablets and desktops. */
+  const windowsLayout = props.layout === 'windows';
+  const desk = () => windowsLayout && !compact();
   const stageEnv = (): StageEnv => ({
     width: runtime.width,
     compact: compact(),
@@ -294,6 +343,9 @@ export function WarmthunderShell(props: KitShellProps) {
 
   /** Presses the stage's live tab in the frame, when it shows another. */
   const syncFrame = () => {
+    // On the desk the windows are the frame's; only the introduction
+    // presses modules there, in the window in front.
+    if (desk() && !intro()) return;
     const id = frameTab();
     if (!id || id === frame.at()) return;
     const route = routeNext?.tab === id ? routeNext.path : undefined;
@@ -331,6 +383,7 @@ export function WarmthunderShell(props: KitShellProps) {
     if (intro()) return;
     dropUnlisted(nav);
     const active = nav.active;
+    if (desk()) return;
     if (active && isLive(active) && active !== frame.at() && frame.settled())
       followFrame(active);
   };
@@ -348,6 +401,254 @@ export function WarmthunderShell(props: KitShellProps) {
     const tab = frameTab() ?? frame.at();
     frame.restart(phone, tab, hrefOf(tab));
   };
+
+  // --- Windows (the desk) ---------------------------------------------------
+
+  /** The floating frame's element, for launcher boxes in its pixels. */
+  let deskFrame: HTMLDivElement | undefined;
+  const windowOpen = createWindowOpenTracker('warmthunder');
+  const windows = () => frame.windows();
+  const marks = createMemo(() => windowMarks(windows()));
+  /** The window in front: the active one, else the topmost shown. */
+  const frontWindow = (): VariantWindowInfo | undefined => {
+    const list = windows();
+    return (
+      list.find((win) => win.active && win.state !== 'min') ??
+      [...list].reverse().find((win) => win.state !== 'min')
+    );
+  };
+  const deskEmpty = () =>
+    frame.state.windows !== undefined &&
+    !frame.state.windows.desktop &&
+    windows().every((win) => win.state === 'min');
+
+  /** A box on the page in the frame's pixels (a launcher entry's). */
+  const inFrame = (rect: DOMRect | undefined): VariantRect | undefined => {
+    if (!rect || !deskFrame) return undefined;
+    const origin = deskFrame.getBoundingClientRect();
+    return {
+      left: rect.left - origin.left,
+      top: rect.top - origin.top,
+      width: rect.width,
+      height: rect.height,
+    };
+  };
+  /** Module `id`'s launcher entry, in the frame's pixels. */
+  const launcherBox = (id: string | undefined): VariantRect | undefined => {
+    if (!id) return undefined;
+    const entry = document.querySelector(`[data-kit-launch="${id}"]`);
+    return inFrame(entry?.getBoundingClientRect());
+  };
+
+  /** A kit view on the desk: its panel opens (or closes again). */
+  const openNative = (id: string, from: WindowOpenFrom) => {
+    setRuntime('deskNative', id);
+    windowOpen.native(id, from, windows().length);
+    logEntry('demoVariants.wtLogWindowOpen', label(id));
+  };
+  /** The kit view the desk shows: the introduction's, else the one opened. */
+  const deskNativeShown = () => {
+    if (intro()) {
+      const active = view().active;
+      return isLive(active) ? undefined : active;
+    }
+    return runtime.deskNative;
+  };
+
+  /**
+   * A launcher press on the desk: open a new window, bring the module's
+   * window forward (out of the launcher when minimized) or, on the one in
+   * front, take it home (`launchAction`).
+   */
+  const launch = (
+    id: string,
+    press: LaunchPress,
+    from: WindowOpenFrom = 'launcher'
+  ) => {
+    setRuntime({ overlay: false, moreOpen: false });
+    finishIntro();
+    if (!isLive(id)) {
+      openNative(id, from);
+      return;
+    }
+    const mark = marks()[id];
+    const newWindow = press.split || press.newWindow === true;
+    const action = launchAction(mark, { newWindow });
+    if (action === 'home') {
+      frame.send({ type: VARIANT_VIEW, viewId: id });
+      return;
+    }
+    windowOpen.start(id, { mark, newWindow, from });
+    frame.window({
+      op: 'open',
+      viewId: id,
+      newWindow,
+      from: inFrame(press.from) ?? launcherBox(id),
+    });
+    logEntry(
+      newWindow
+        ? 'demoVariants.wtLogWindowNew'
+        : 'demoVariants.wtLogWindowOpen',
+      label(id)
+    );
+  };
+
+  /** A window op on the window in front, if there is one. */
+  const onFront = (run: (win: VariantWindowInfo) => void) => {
+    const win = frontWindow();
+    if (win) run(win);
+  };
+  const minimizeFront = () =>
+    onFront((win) =>
+      frame.window({
+        op: 'minimize',
+        pane: win.pane,
+        from: launcherBox(win.viewId),
+      })
+    );
+  const snapFront = (dir: VariantSnapKey) =>
+    onFront((win) => {
+      const action = snapKeyAction(dir, win);
+      if (action === 'left' || action === 'right')
+        frame.window({ op: 'snap', pane: win.pane, zone: action });
+      else if (action === 'minimize') minimizeFront();
+      else frame.window({ op: action, pane: win.pane });
+    });
+  const toggleOverview = () =>
+    frame.window({
+      op: 'overview',
+      on: !(frame.state.windows?.overview ?? false),
+    });
+  const toggleDesktop = () =>
+    frame.window({
+      op: 'desktop',
+      on: !(frame.state.windows?.desktop ?? false),
+    });
+
+  /** The windows, most recently used first (Alt+` steps through them). */
+  let recent: string[] = [];
+  let cycleTimer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(cycleTimer));
+  const endCycle = () => {
+    clearTimeout(cycleTimer);
+    setRuntime('cycle', undefined);
+    recent = recentWindows(recent, windows());
+  };
+  /** Alt+`: the next window (back: the previous), brought forward at once. */
+  const cycleWindows = (back: boolean) => {
+    const running = runtime.cycle;
+    const order = running?.order ?? recentWindows(recent, windows());
+    if (order.length < 2) return;
+    const step = back ? -1 : 1;
+    const index = ((running?.index ?? 0) + step + order.length) % order.length;
+    const pane = order[index];
+    if (!pane) return;
+    setRuntime('cycle', { order, index });
+    frame.window({ op: 'focus', pane });
+    clearTimeout(cycleTimer);
+    cycleTimer = setTimeout(endCycle, CYCLE_MS);
+  };
+  /** Escape on the strip: back to the window it started from. */
+  const cancelCycle = () => {
+    const first = runtime.cycle?.order[0];
+    if (first) frame.window({ op: 'focus', pane: first });
+    endCycle();
+  };
+  const cycleItems = (cycle: WindowCycle): CycleItem[] =>
+    cycle.order.map((pane) => {
+      const win = windows().find((each) => each.pane === pane);
+      const id = win?.viewId;
+      return {
+        pane,
+        title: win?.title || (id ? label(id) : ''),
+        meta: id ? tabMeta(id) : undefined,
+      };
+    });
+
+  /** The frame's windows: marks, the open span, the recent order. */
+  const onWindows = (report: VariantWindowsMessage) => {
+    frame.windowsReport(report);
+    const list = windows();
+    windowOpen.report(list);
+    if (!runtime.cycle) recent = recentWindows(recent, list);
+    // The module in front is the arrangement's: a restart at the phone
+    // width, or the tab layout, opens there.
+    const front = list.find((win) => win.active && win.state !== 'min');
+    const id = front?.viewId;
+    if (!id || intro() || id === state.active || !isLive(id)) return;
+    frame.follow(id);
+    setState('active', id);
+    persist();
+  };
+
+  /** Focus on the desk: the launcher steps aside, the front window fills. */
+  const focusDesk = (on: boolean) => {
+    if (on) {
+      const win = frontWindow();
+      if (win?.state === 'normal') {
+        frame.window({ op: 'maximize', pane: win.pane });
+        setRuntime('focusPane', win.pane);
+      }
+      return;
+    }
+    const pane = runtime.focusPane;
+    setRuntime('focusPane', undefined);
+    const win = windows().find((each) => each.pane === pane);
+    if (pane && win?.state === 'max') frame.window({ op: 'restore', pane });
+  };
+
+  /** A window key, pressed on the page or passed on by the frame. */
+  const runWindowKey = (
+    key: Extract<
+      WtKey,
+      { key: 'cycle' | 'snap' | 'minimize' | 'close' | 'overview' | 'desktop' }
+    >
+  ) => {
+    if (!desk()) return;
+    finishIntro();
+    if (key.key === 'cycle') cycleWindows(key.back);
+    else if (key.key === 'snap') snapFront(key.dir);
+    else if (key.key === 'minimize') minimizeFront();
+    else if (key.key === 'close')
+      onFront((win) => frame.window({ op: 'close', pane: win.pane }));
+    else if (key.key === 'overview') toggleOverview();
+    else toggleDesktop();
+  };
+
+  const WINDOW_LABELS: Record<WindowCommandLabel, TranslationKey> = {
+    next: 'demoVariants.wtCmdWindowNext',
+    overview: 'demoVariants.wtCmdWindowOverview',
+    desktop: 'demoVariants.wtCmdWindowDesktop',
+    minimize: 'demoVariants.wtCmdWindowMinimize',
+    maximize: 'demoVariants.wtCmdWindowMaximize',
+    left: 'demoVariants.wtCmdWindowLeft',
+    right: 'demoVariants.wtCmdWindowRight',
+    close: 'demoVariants.wtCmdWindowClose',
+    cascade: 'demoVariants.wtCmdArrangeCascade',
+    tile: 'demoVariants.wtCmdArrangeTile',
+    halves: 'demoVariants.wtCmdArrangeHalves',
+    maxAll: 'demoVariants.wtCmdArrangeMax',
+    undo: 'demoVariants.wtCmdWindowUndo',
+    redo: 'demoVariants.wtCmdWindowRedo',
+  };
+  const deskCommands = (): WtCommand[] =>
+    windowCommands(
+      {
+        next: () => cycleWindows(false),
+        overview: toggleOverview,
+        desktop: toggleDesktop,
+        minimize: minimizeFront,
+        maximize: () =>
+          onFront((win) => frame.window({ op: 'maximize', pane: win.pane })),
+        snap: (side) => snapFront(side),
+        close: () =>
+          onFront((win) => frame.window({ op: 'close', pane: win.pane })),
+        arrange: (mode) => frame.window({ op: 'arrange', mode }),
+        undo: () => frame.window({ op: 'undo' }),
+        redo: () => frame.window({ op: 'redo' }),
+      },
+      (key) => t(WINDOW_LABELS[key])
+    );
 
   // --- Introduction ---------------------------------------------------------
 
@@ -479,7 +780,11 @@ export function WarmthunderShell(props: KitShellProps) {
   };
 
   /** A rail press: open the tab; again on the one in front, a module goes home. */
-  const openTab = (id: string, options: { split: boolean }) => {
+  const openTab = (id: string, options: LaunchPress) => {
+    if (desk()) {
+      launch(id, options);
+      return;
+    }
     setRuntime({ overlay: false, moreOpen: false });
     // Phones show one pane: no split there.
     if (options.split && !compact()) {
@@ -524,14 +829,18 @@ export function WarmthunderShell(props: KitShellProps) {
   };
   const openNumber = (n: number) => {
     const id = tabAt(n, groups());
-    if (id) openTab(id, { split: false });
+    if (!id) return;
+    if (desk()) launch(id, { split: false }, 'key');
+    else openTab(id, { split: false });
   };
 
   const toggleFocus = () => {
     // A phone has no rail to step aside: no Focus there.
     if (compact()) return;
     finishIntro();
-    setRuntime('focus', (value) => !value);
+    const on = !runtime.focus;
+    setRuntime('focus', on);
+    if (desk()) focusDesk(on);
   };
   const toggleRail = () =>
     change(
@@ -547,7 +856,8 @@ export function WarmthunderShell(props: KitShellProps) {
   /** Macro's own Search or New, in the frame, which comes forward first. */
   const frameCommand = (command: VariantCommand) => {
     setRuntime({ overlay: false, moreOpen: false });
-    if (frameTab() === undefined) openTab(frame.at(), { split: false });
+    if (desk()) finishIntro();
+    else if (frameTab() === undefined) openTab(frame.at(), { split: false });
     else finishIntro();
     frame.command(command);
   };
@@ -622,6 +932,10 @@ export function WarmthunderShell(props: KitShellProps) {
 
   /** Opens `path` in the live tab `tabId`: the tab comes forward with it. */
   const openRoute = (tabId: string, path: string) => {
+    if (desk()) {
+      openDeskRoute(tabId, path);
+      return;
+    }
     routeNext = { tab: tabId, path };
     batch(() => {
       finishIntro();
@@ -631,6 +945,27 @@ export function WarmthunderShell(props: KitShellProps) {
     if (!routeNext) return;
     routeNext = undefined;
     frame.send({ type: VARIANT_ROUTE, path });
+  };
+  /**
+   * On the desk: `path` opens in the module's window, which comes forward
+   * first (a new one when it has none).
+   */
+  const openDeskRoute = (tabId: string, path: string) => {
+    finishIntro();
+    const mark = marks()[tabId];
+    const pane = mark?.panes.at(-1);
+    windowOpen.start(tabId, { mark, newWindow: false, from: 'process' });
+    if (pane) {
+      frame.window({ op: 'focus', pane, from: launcherBox(tabId) });
+      frame.window({ op: 'route', path });
+      return;
+    }
+    frame.window({
+      op: 'route',
+      path,
+      newWindow: true,
+      from: launcherBox(tabId),
+    });
   };
   const openProcessStep = (step: WtProcessStep) => {
     setAssistantOpen(false);
@@ -644,6 +979,11 @@ export function WarmthunderShell(props: KitShellProps) {
   };
 
   const showSplit = () => {
+    if (desk()) {
+      openNative(NATIVE_TABS[0]?.id ?? 'board', 'launcher');
+      finishIntro();
+      return;
+    }
     const liveTab = liveIds().includes('tasks') ? 'tasks' : liveIds()[0];
     const native = NATIVE_TABS[0]?.id ?? 'board';
     batch(() => {
@@ -730,6 +1070,7 @@ export function WarmthunderShell(props: KitShellProps) {
       keywords: ['previous', 'zurück', 'vorheriger', 'tab'],
       run: () => stepTabs(-1),
     },
+    ...(desk() ? deskCommands() : []),
     {
       id: 'split',
       icon: 'split',
@@ -848,8 +1189,20 @@ export function WarmthunderShell(props: KitShellProps) {
 
   // --- Keys -------------------------------------------------------------------
 
-  /** Escape: a tablet's open rail closes, else the introduction, else Focus. */
+  /**
+   * Escape: the window strip goes back, a tablet's open rail closes, the
+   * overview leaves, else the introduction ends, else Focus. It never
+   * closes a window.
+   */
   const pressEscape = (): boolean => {
+    if (runtime.cycle) {
+      cancelCycle();
+      return true;
+    }
+    if (desk() && frame.state.windows?.overview) {
+      frame.window({ op: 'overview', on: false });
+      return true;
+    }
     if (runtime.overlay) {
       setRuntime('overlay', false);
       return true;
@@ -860,6 +1213,7 @@ export function WarmthunderShell(props: KitShellProps) {
     }
     if (runtime.focus) {
       setRuntime('focus', false);
+      if (desk()) focusDesk(false);
       return true;
     }
     return false;
@@ -871,7 +1225,8 @@ export function WarmthunderShell(props: KitShellProps) {
     else if (key.key === 'undo') undo();
     else if (key.key === 'redo') redo();
     else if (key.key === 'focus') toggleFocus();
-    else openNumber(key.n);
+    else if (key.key === 'tab') openNumber(key.n);
+    else runWindowKey(key);
   };
 
   /** The page keys the frame passes on while it has focus. */
@@ -880,7 +1235,8 @@ export function WarmthunderShell(props: KitShellProps) {
     if (key.key === 'tab') openNumber(key.n);
     else if (key.key === 'focus') toggleFocus();
     else if (key.key === 'escape') pressEscape();
-    // The window keys come only from a floating frame, which tabs never load.
+    // The window keys come only from a floating frame (the desk).
+    else runWindowKey(key);
   };
 
   // --- Outside systems: size, keys, scheme, bridge --------------------------
@@ -897,7 +1253,13 @@ export function WarmthunderShell(props: KitShellProps) {
         setRuntime('width', width);
         if (!railIsTablet(width)) setRuntime('overlay', false);
         if (!phone) setRuntime('moreOpen', false);
-        if (phone) setRuntime('focus', false);
+        if (phone)
+          setRuntime({
+            focus: false,
+            focusPane: undefined,
+            deskNative: undefined,
+            cycle: undefined,
+          });
         if (crossed) restartFrame(phone);
       });
     };
@@ -906,7 +1268,7 @@ export function WarmthunderShell(props: KitShellProps) {
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (dialog() || runtime.moreOpen) return;
-      const key = shellKeyOf(event);
+      const key = shellKeyOf(event, { windows: desk() });
       if (!key) return;
       if (key.key === 'escape') {
         if (pressEscape()) event.preventDefault();
@@ -921,6 +1283,7 @@ export function WarmthunderShell(props: KitShellProps) {
       stopListening();
       bridge.stop();
       frame.dispose();
+      windowOpen.dispose();
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKeyDown);
     });
@@ -978,6 +1341,74 @@ export function WarmthunderShell(props: KitShellProps) {
   const primaryTab = createMemo(() => panes().primary);
   const secondaryTab = createMemo(() => panes().secondary);
 
+  /** The launcher entry marked current on the desk: the window in front. */
+  const deskActive = () => {
+    if (intro()) return view().active;
+    const front = Object.entries(marks()).find(
+      ([, mark]) => mark.state === 'front'
+    );
+    return front?.[0] ?? '';
+  };
+  /** The empty desk's starts: Mail, the first process step, the agenda. */
+  const deskStarts = (): DeskStart[] => {
+    const ids = liveIds();
+    const first = ids.includes(FALLBACK_LIVE_TAB) ? FALLBACK_LIVE_TAB : ids[0];
+    const step = processSteps()[0];
+    const agenda = nativeTab('agenda')?.id ?? NATIVE_TABS[0]?.id;
+    const starts: DeskStart[] = [];
+    if (first)
+      starts.push({
+        id: first,
+        meta: tabMeta(first),
+        label: () => t('demoVariants.wtDeskOpen', { name: label(first) }),
+        run: () => launch(first, { split: false }),
+      });
+    if (step)
+      starts.push({
+        id: `process-${step.id}`,
+        meta: tabMeta(step.tabId),
+        label: () => t(step.labelKey),
+        run: () => openProcessStep(step),
+      });
+    if (agenda)
+      starts.push({
+        id: agenda,
+        meta: tabMeta(agenda),
+        label: () => label(agenda),
+        run: () => launch(agenda, { split: false }),
+      });
+    return starts;
+  };
+
+  /** The introduction's card and the toasts, over the stage or the desk. */
+  const overlays = () => (
+    <>
+      <Show when={intro()} keyed>
+        {(run) => (
+          <IntroCard
+            step={run.steps[run.index] ?? { kind: 'calm' }}
+            index={run.index}
+            total={run.steps.length}
+            onNext={advanceIntro}
+            onSkip={finishIntro}
+            onShowSplit={showSplit}
+          />
+        )}
+      </Show>
+
+      <div class="wt-toasts" aria-live="polite">
+        <For each={toasts()}>
+          {(toast) => (
+            <div class="wt-toast" role="status">
+              <Icon name="check" />
+              {toast.text}
+            </div>
+          )}
+        </For>
+      </div>
+    </>
+  );
+
   return (
     <KitRoot
       variant={props.variant}
@@ -1032,10 +1463,10 @@ export function WarmthunderShell(props: KitShellProps) {
           </>
         }
       >
-        <TabRail
+        <Launcher
           groups={groups()}
           revealed={view().revealed}
-          active={view().active}
+          active={desk() ? deskActive() : view().active}
           split={panes().secondary ?? null}
           spotlight={view().spotlight}
           unread={frame.state.nav?.unread ?? {}}
@@ -1043,6 +1474,9 @@ export function WarmthunderShell(props: KitShellProps) {
           branded={brand() !== undefined}
           onToggleRail={pressBrand}
           onTab={openTab}
+          marks={desk() ? marks() : undefined}
+          overview={frame.state.windows?.overview === true}
+          onOverview={desk() ? toggleOverview : undefined}
           onPreload={frame.preload}
           onSearch={() => frameCommand('search')}
           onNew={() => frameCommand('create')}
@@ -1069,146 +1503,206 @@ export function WarmthunderShell(props: KitShellProps) {
         </Show>
       </Show>
 
-      <main
-        class="wt-stage"
-        aria-label={t('demoVariants.wtWorkspace')}
-        data-split={split() ? '' : undefined}
-        data-wt-active={panes().primary}
-      >
-        <Show when={!compact()}>
-          <StageBars
-            primary={primaryTab()}
-            secondary={secondaryTab()}
-            routeOf={(id) =>
-              isLive(id) ? frame.state.location || undefined : undefined
-            }
-            candidatesOf={splitCandidates}
-            focusedPane={runtime.focusedPane}
-            focus={runtime.focus}
-            onSplit={setSplit}
-            onCloseSplit={closeSplit}
-            onToggleFocus={toggleFocus}
-            onFocusPane={(area) => setRuntime('focusedPane', area)}
-          />
-        </Show>
-
-        <div class="wt-pane-card" style={{ 'grid-area': 'a' }} />
-        <Show when={split()}>
-          <div class="wt-pane-card" style={{ 'grid-area': 'b' }} />
-        </Show>
-
-        {/* The one live frame: always this element, only placed and hidden. */}
-        <div
-          class="wt-live-host"
-          style={{
-            'grid-area': panes().liveArea ?? 'a',
-            visibility: panes().liveArea ? 'visible' : 'hidden',
-          }}
-          inert={panes().liveArea === null}
-          data-wt-live-host={frameTab() ?? ''}
-        >
-          <div class="wt-poster" style={{ opacity: frameShown() ? 0 : 1 }}>
-            <div class="wt-poster-inner">
-              <Icon name="window" />
-              <span>
-                {t('demoVariants.wtWindowOpening', {
-                  name: label(posterTab()),
-                })}
-              </span>
-            </div>
-          </div>
-          {/* A new start (the phone width crossed) loads a new frame here. */}
-          <Show when={frame.start()} keyed>
-            {(start) => (
-              <LiveFrame
-                kit={props.kit}
-                spanPrefix="warmthunder"
-                class="wt-live"
-                name={label(posterTab())}
-                route={start.route}
-                phone={start.phone}
-                cause={start.cause}
-                ready={frame.state.ready}
-                onPainted={frame.painted}
-                onReady={frame.ready}
-                onReload={onFrameReload}
-                onLocation={frame.location}
-                onNav={onNav}
-                onKey={onFrameKey}
-                connect={frame.connect}
-              />
-            )}
-          </Show>
-        </div>
-
-        <div class="wt-native-hosts">
-          <For each={mountedNative()}>
-            {(id) => {
-              const tab = nativeTab(id);
-              return (
-                <Show when={tab}>
-                  {(found) => (
-                    <div
-                      class="wt-native-host"
-                      style={{ 'grid-area': areaOf(id) ?? 'a' }}
-                      hidden={areaOf(id) === undefined}
-                      data-wt-native={id}
-                    >
-                      <NativeView
-                        view={found().id}
-                        backend={backend}
-                        revision={revision}
-                        changed={bumpRevision}
-                        notify={notify}
-                      />
-                    </div>
-                  )}
-                </Show>
-              );
-            }}
-          </For>
-        </div>
-
-        <For each={['a', 'b'] as const}>
-          {(area) => (
-            <Show when={depth(area) === 'back'}>
-              <button
-                type="button"
-                class="wt-veil"
-                style={{ 'grid-area': area }}
-                aria-label={label(
-                  (area === 'a' ? panes().primary : panes().secondary) ?? ''
-                )}
-                onClick={() => setRuntime('focusedPane', area)}
+      <Show
+        when={desk()}
+        fallback={
+          <main
+            class="wt-stage"
+            aria-label={t('demoVariants.wtWorkspace')}
+            data-split={split() ? '' : undefined}
+            data-wt-active={panes().primary}
+          >
+            <Show when={!compact()}>
+              <StageBars
+                primary={primaryTab()}
+                secondary={secondaryTab()}
+                routeOf={(id) =>
+                  isLive(id) ? frame.state.location || undefined : undefined
+                }
+                candidatesOf={splitCandidates}
+                focusedPane={runtime.focusedPane}
+                focus={runtime.focus}
+                onSplit={setSplit}
+                onCloseSplit={closeSplit}
+                onToggleFocus={toggleFocus}
+                onFocusPane={(area) => setRuntime('focusedPane', area)}
               />
             </Show>
-          )}
-        </For>
 
-        <Show when={intro()} keyed>
-          {(run) => (
-            <IntroCard
-              step={run.steps[run.index] ?? { kind: 'calm' }}
-              index={run.index}
-              total={run.steps.length}
-              onNext={advanceIntro}
-              onSkip={finishIntro}
-              onShowSplit={showSplit}
-            />
-          )}
-        </Show>
+            <div class="wt-pane-card" style={{ 'grid-area': 'a' }} />
+            <Show when={split()}>
+              <div class="wt-pane-card" style={{ 'grid-area': 'b' }} />
+            </Show>
 
-        <div class="wt-toasts" aria-live="polite">
-          <For each={toasts()}>
-            {(toast) => (
-              <div class="wt-toast" role="status">
-                <Icon name="check" />
-                {toast.text}
+            {/* The one live frame: always this element, only placed and hidden. */}
+            <div
+              class="wt-live-host"
+              style={{
+                'grid-area': panes().liveArea ?? 'a',
+                visibility: panes().liveArea ? 'visible' : 'hidden',
+              }}
+              inert={panes().liveArea === null}
+              data-wt-live-host={frameTab() ?? ''}
+            >
+              <div class="wt-poster" style={{ opacity: frameShown() ? 0 : 1 }}>
+                <div class="wt-poster-inner">
+                  <Icon name="window" />
+                  <span>
+                    {t('demoVariants.wtWindowOpening', {
+                      name: label(posterTab()),
+                    })}
+                  </span>
+                </div>
               </div>
+              {/* A new start (the phone width crossed) loads a new frame here. */}
+              <Show when={frame.start()} keyed>
+                {(start) => (
+                  <LiveFrame
+                    kit={props.kit}
+                    spanPrefix="warmthunder"
+                    class="wt-live"
+                    name={label(posterTab())}
+                    route={start.route}
+                    phone={start.phone}
+                    cause={start.cause}
+                    ready={frame.state.ready}
+                    onPainted={frame.painted}
+                    onReady={frame.ready}
+                    onReload={onFrameReload}
+                    onLocation={frame.location}
+                    onNav={onNav}
+                    onKey={onFrameKey}
+                    connect={frame.connect}
+                  />
+                )}
+              </Show>
+            </div>
+
+            <div class="wt-native-hosts">
+              <For each={mountedNative()}>
+                {(id) => {
+                  const tab = nativeTab(id);
+                  return (
+                    <Show when={tab}>
+                      {(found) => (
+                        <div
+                          class="wt-native-host"
+                          style={{ 'grid-area': areaOf(id) ?? 'a' }}
+                          hidden={areaOf(id) === undefined}
+                          data-wt-native={id}
+                        >
+                          <NativeView
+                            view={found().id}
+                            backend={backend}
+                            revision={revision}
+                            changed={bumpRevision}
+                            notify={notify}
+                          />
+                        </div>
+                      )}
+                    </Show>
+                  );
+                }}
+              </For>
+            </div>
+
+            <For each={['a', 'b'] as const}>
+              {(area) => (
+                <Show when={depth(area) === 'back'}>
+                  <button
+                    type="button"
+                    class="wt-veil"
+                    style={{ 'grid-area': area }}
+                    aria-label={label(
+                      (area === 'a' ? panes().primary : panes().secondary) ?? ''
+                    )}
+                    onClick={() => setRuntime('focusedPane', area)}
+                  />
+                </Show>
+              )}
+            </For>
+
+            {overlays()}
+          </main>
+        }
+      >
+        <main
+          class="wt-desk"
+          aria-label={t('demoVariants.wtDesk')}
+          data-wt-desk
+          data-empty={deskEmpty() ? '' : undefined}
+        >
+          {/* The one live frame, see-through: Macro's panes are the windows. */}
+          <div
+            class="wt-desk-frame"
+            ref={deskFrame}
+            data-wt-live-host={frame.at()}
+          >
+            <Show when={frame.start()} keyed>
+              {(start) => (
+                <LiveFrame
+                  kit={props.kit}
+                  spanPrefix="warmthunder"
+                  class="wt-live"
+                  name={t('demoVariants.wtDesk')}
+                  route={start.route}
+                  phone={start.phone}
+                  float={!start.phone}
+                  cause={start.cause}
+                  ready={frame.state.ready}
+                  onPainted={frame.painted}
+                  onReady={frame.ready}
+                  onReload={onFrameReload}
+                  onLocation={frame.location}
+                  onNav={onNav}
+                  onWindows={onWindows}
+                  onKey={onFrameKey}
+                  connect={frame.connect}
+                />
+              )}
+            </Show>
+          </div>
+          <DeskPoster shown={frameShown()} name={label(posterTab())} />
+          <Show when={frameShown() && deskEmpty() && !intro()}>
+            <DeskEmpty
+              starts={deskStarts()}
+              assistant={
+                <AssistantChip
+                  persona={assistant()}
+                  open={assistantOpen()}
+                  onToggle={() => setAssistantOpen((open) => !open)}
+                />
+              }
+            />
+          </Show>
+          <Show when={deskNativeShown()} keyed>
+            {(id) => (
+              <Show when={nativeTab(id)}>
+                {(found) => (
+                  <DeskNative
+                    meta={tabMeta(id)}
+                    onClose={() => setRuntime('deskNative', undefined)}
+                  >
+                    <NativeView
+                      view={found().id}
+                      backend={backend}
+                      revision={revision}
+                      changed={bumpRevision}
+                      notify={notify}
+                    />
+                  </DeskNative>
+                )}
+              </Show>
             )}
-          </For>
-        </div>
-      </main>
+          </Show>
+          <Show when={runtime.cycle}>
+            {(cycle) => (
+              <CycleStrip items={cycleItems(cycle())} index={cycle().index} />
+            )}
+          </Show>
+          {overlays()}
+        </main>
+      </Show>
 
       <Show when={assistantOpen()}>
         <AssistantCard
@@ -1229,6 +1723,7 @@ export function WarmthunderShell(props: KitShellProps) {
         onReset={reset}
         onIntro={startIntro}
         brandName={brandName()}
+        windows={desk()}
       />
       <HistoryDialog
         open={dialog() === 'history'}
@@ -1243,7 +1738,10 @@ export function WarmthunderShell(props: KitShellProps) {
         open={dialog() === 'palette'}
         onClose={() => setDialog(undefined)}
         tabs={tabCommands()}
-        commands={systemCommands()}
+        commands={systemCommands().filter(
+          // On the desk, Shift opens another window: no split there.
+          (command) => !(desk() && command.id === 'split')
+        )}
       />
     </KitRoot>
   );

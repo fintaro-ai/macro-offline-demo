@@ -190,6 +190,8 @@ export type SettingsDialogProps = {
   onIntro: () => void;
   /** The applied kit's product name, when a kit other than Macro is applied. */
   brandName?: string;
+  /** The window desktop: its window keys join the shortcuts. */
+  windows?: boolean;
 };
 
 export function SettingsDialog(props: SettingsDialogProps) {
@@ -417,8 +419,32 @@ export function SettingsDialog(props: SettingsDialogProps) {
               <kbd>⌘/Ctrl K</kbd>
               <span>{t('demoVariants.wtShortcutTab')}</span>
               <kbd>Alt 1–9</kbd>
-              <span>{t('demoVariants.wtShortcutSplit')}</span>
-              <kbd>⇧ Click</kbd>
+              <Show
+                when={props.windows}
+                fallback={
+                  <>
+                    <span>{t('demoVariants.wtShortcutSplit')}</span>
+                    <kbd>⇧ Click</kbd>
+                  </>
+                }
+              >
+                <span>{t('demoVariants.wtShortcutNewWindow')}</span>
+                <kbd>⇧ Click</kbd>
+                <span>{t('demoVariants.wtCmdWindowNext')}</span>
+                <kbd>Alt `</kbd>
+                <span>{t('demoVariants.wtShortcutSnap')}</span>
+                <kbd>Alt ← →</kbd>
+                <span>{t('demoVariants.wtCmdWindowMaximize')}</span>
+                <kbd>Alt ↑</kbd>
+                <span>{t('demoVariants.wtCmdWindowMinimize')}</span>
+                <kbd>Alt M</kbd>
+                <span>{t('demoVariants.wtCmdWindowClose')}</span>
+                <kbd>Alt W</kbd>
+                <span>{t('demoVariants.wtCmdWindowOverview')}</span>
+                <kbd>Alt O</kbd>
+                <span>{t('demoVariants.wtCmdWindowDesktop')}</span>
+                <kbd>Alt D</kbd>
+              </Show>
               <span>{t('demoVariants.wtShortcutFocus')}</span>
               <kbd>Alt F</kbd>
               <span>{t('demoVariants.wtShortcutUndo')}</span>

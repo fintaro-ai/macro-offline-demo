@@ -14,7 +14,7 @@ import { createSignal, For, type JSX, Show } from 'solid-js';
 import type { VariantNavUnread } from '../frame-messages';
 import { WtDialog } from './dialogs';
 import { Icon, type IconName } from './icons';
-import { TabGlyph, TabMark } from './tab-rail';
+import { TabGlyph, TabMark } from './launcher';
 import { groupLabel, tabMeta, type WtTabGroup } from './tabs';
 
 type Unread = Readonly<Record<string, VariantNavUnread>>;

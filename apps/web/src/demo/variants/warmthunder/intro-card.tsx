@@ -9,7 +9,7 @@ import { type TranslationKey, t } from '@app/lib/i18n';
 import { For, Match, Show, Switch } from 'solid-js';
 import { Icon } from './icons';
 import type { IntroStep } from './intro';
-import { TabGlyph } from './tab-rail';
+import { TabGlyph } from './launcher';
 import { tabMeta } from './tabs';
 
 const TAB_TEXT: Record<string, TranslationKey> = {

@@ -237,7 +237,7 @@
   background: rgba(4, 18, 32, 0.22);
 }
 
-/* Rail: Macro's navigation, as Warmthunder's tabs (tab-rail.tsx) */
+/* Rail: Macro's navigation, as Warmthunder's launcher (launcher.tsx) */
 [data-wt-root] .wt-rail {
   position: absolute;
   left: 0;
@@ -456,6 +456,51 @@
 [data-wt-root] .wt-tab-call svg {
   width: 14px;
   height: 14px;
+}
+
+/* The window desktop's marks: a bar for the module in front, a dot while one
+   of its windows shows, a ring while all are minimized, and a count. */
+[data-wt-root] .wt-tab-run {
+  position: absolute;
+  left: 1px;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 2px;
+  transform: translateY(-50%);
+  background: var(--muted);
+  pointer-events: none;
+  transition:
+    height 0.2s var(--ease),
+    background 0.2s;
+}
+[data-wt-root] .wt-tab-run[data-state='front'] {
+  height: 16px;
+  background: var(--accent);
+}
+[data-wt-root] .wt-tab-run[data-state='min'] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--muted);
+  width: 5px;
+  height: 5px;
+}
+[data-wt-root] .wt-tab-run[data-count]::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(100% + 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 2px;
+  background: inherit;
+  box-shadow: inherit;
+}
+[data-wt-root] .wt-tab-run[data-state='front'][data-count]::after {
+  top: calc(100% + 3px);
+}
+[data-wt-root] .wt-rail-row[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--ink);
 }
 [data-wt-root] .wt-rail-bottom {
   display: flex;
@@ -772,6 +817,181 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
 }
 [data-wt-root] .wt-live[data-ready] {
   opacity: 1;
+}
+
+/* The window desktop (layout `windows`, desk.tsx): the wallpaper shows
+   through the one see-through frame, whose windows are Macro's panes. */
+[data-wt-root] .wt-desk {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: var(--rail-w);
+  isolation: isolate;
+  transition: left 0.28s var(--ease);
+}
+[data-wt-root] .wt-desk-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+[data-wt-root] .wt-desk .wt-live {
+  background: transparent;
+}
+[data-wt-root] .wt-desk-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  color: color-mix(in srgb, var(--surface-ink) 80%, transparent);
+  pointer-events: none;
+  transition: opacity 0.35s;
+}
+[data-wt-root] .wt-desk-poster .wt-icon {
+  width: 46px;
+  height: 46px;
+  stroke-width: 1.2;
+}
+/* The empty desktop's card: above the frame, which shows no window then. */
+[data-wt-root] .wt-desk-empty {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: 3;
+  width: min(420px, calc(100% - 48px));
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  border: 1px solid var(--line);
+  box-shadow: var(--window-shadow);
+  backdrop-filter: blur(22px) saturate(1.1);
+  animation: wt-desk-in 0.4s var(--ease) backwards;
+}
+@keyframes wt-desk-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 8px));
+  }
+}
+[data-wt-root] .wt-desk-empty-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+[data-wt-root] .wt-desk-empty-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 560;
+}
+[data-wt-root] .wt-desk-starts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+[data-wt-root] .wt-desk-start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 8px;
+  border-radius: 11px;
+  color: var(--ink);
+  text-align: left;
+  transition: background 0.18s;
+}
+@media (hover: hover) {
+  [data-wt-root] .wt-desk-start:hover {
+    background: var(--accent-soft);
+  }
+}
+[data-wt-root] .wt-desk-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+/* A kit view on the desk: a window-like panel above the frame. */
+[data-wt-root] .wt-desk-native {
+  position: absolute;
+  inset: var(--gap);
+  z-index: 4;
+  display: grid;
+  grid-template-rows: var(--bar-h) minmax(0, 1fr);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface-card);
+  box-shadow: var(--window-shadow);
+}
+[data-wt-root] .wt-desk-native-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 10px;
+  background: var(--titlebar);
+  border-bottom: 1px solid var(--line);
+}
+[data-wt-root] .wt-desk-native-bar .wt-tab-glyph {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+}
+[data-wt-root] .wt-desk-native-body {
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+}
+/* Alt+`: the windows in most recently used order, the one reached marked. */
+[data-wt-root] .wt-cycle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 6;
+  max-width: calc(100% - 48px);
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--paper) 90%, transparent);
+  border: 1px solid var(--line);
+  box-shadow: var(--window-shadow);
+  backdrop-filter: blur(22px);
+  pointer-events: none;
+}
+[data-wt-root] .wt-cycle-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 112px;
+  padding: 12px 8px 10px;
+  border-radius: 12px;
+  font-size: 11.5px;
+  text-align: center;
+  color: var(--ink);
+}
+[data-wt-root] .wt-cycle-card span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-wt-root] .wt-cycle-card[aria-selected='true'] {
+  background: var(--white);
+  box-shadow:
+    0 1px 2px rgba(14, 37, 53, 0.08),
+    inset 0 0 0 2px var(--accent-ring);
+  font-weight: 560;
+}
+[data-wt-root] .wt-cycle-card > .wt-icon {
+  width: 26px;
+  height: 26px;
 }
 
 /* Dialogs */

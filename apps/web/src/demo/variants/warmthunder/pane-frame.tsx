@@ -9,8 +9,8 @@
 import { t } from '@app/lib/i18n';
 import { createSignal, For, onCleanup, Show } from 'solid-js';
 import { Icon } from './icons';
+import { TabGlyph } from './launcher';
 import type { PaneArea } from './stage';
-import { TabGlyph } from './tab-rail';
 import { tabMeta } from './tabs';
 
 export type PaneBarProps = {
