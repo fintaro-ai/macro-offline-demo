@@ -5,6 +5,7 @@
 import { interfaceLanguage, t } from '@app/lib/i18n';
 import PaperPlaneIcon from '@icon/system/regular/paper-plane-right.svg';
 import PlayIcon from '@icon/system/regular/play.svg';
+import XIcon from '@icon/system/regular/x.svg';
 import { ActionDialogShell, Button, Dialog, Input } from '@ui';
 import { createSignal, For, Show } from 'solid-js';
 import { match } from 'ts-pattern';
@@ -89,9 +90,9 @@ export function AgentPanel() {
       position="center"
       class="w-140"
     >
-      <ActionDialogShell data-demo-agent-panel>
+      <ActionDialogShell data-demo-agent-panel class="relative">
         <ActionDialogShell.Body class="space-y-5">
-          <ActionDialogShell.Header>
+          <ActionDialogShell.Header class="pr-10">
             <ActionDialogShell.Title>
               <span class="flex items-center gap-2" data-demo-persona-title>
                 <PersonaAvatar />
@@ -242,6 +243,16 @@ export function AgentPanel() {
             {t('demo.agentStartTour')}
           </Button>
         </ActionDialogShell.Footer>
+        {/* Last in the tab order, so the request field keeps the first focus. */}
+        <Dialog.CloseButton
+          as={Button}
+          variant="ghost"
+          size="icon-sm"
+          class="absolute top-4 right-4"
+          aria-label={t('demo.close')}
+        >
+          <XIcon class="size-4" />
+        </Dialog.CloseButton>
       </ActionDialogShell>
     </Dialog>
   );

@@ -419,7 +419,11 @@ export function createLiveAgent(options: {
     });
     stage.think(false);
     stage.show(pointer);
-    const unwatch = watchTakeover(() => current.pause('takeover'));
+    // Input in the agent's own panel (typing, Escape or a press outside to
+    // close it) talks to the agent; it does not take the run over.
+    const unwatch = watchTakeover(() => {
+      if (!state.panelOpen) current.pause('takeover');
+    });
 
     running = current.start();
     const result = await running;
