@@ -4,6 +4,11 @@ import { type Accessor, createEffect, createSignal, onCleanup } from 'solid-js';
 /**
  * Tracks an element's border-box width for layout decisions.
  *
+ * The width is the element's layout width (`offsetWidth`), not its painted
+ * box: a scale transform on an ancestor (a window flying in) changes
+ * `getBoundingClientRect()` but not layout, so the observer never reports the
+ * real width once the transform ends and a painted reading would stick.
+ *
  * The first width is read when the element mounts so the initial layout is
  * right. Later observer-reported widths apply in the next animation frame:
  * they switch breakpoints that resize observed descendants, and doing that
@@ -45,6 +50,6 @@ export function createFrameWidth(
 }
 
 function laidOutWidth(element: HTMLElement): number | undefined {
-  const width = element.getBoundingClientRect().width;
+  const width = element.offsetWidth;
   return width > 0 ? width : undefined;
 }

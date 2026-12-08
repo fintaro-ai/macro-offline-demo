@@ -32,7 +32,10 @@ afterEach(() => {
 function setup() {
   let layoutWidth = 1000;
   const element = document.createElement('div');
-  element.getBoundingClientRect = () => new DOMRect(0, 0, layoutWidth, 600);
+  Object.defineProperty(element, 'offsetWidth', { get: () => layoutWidth });
+  // A scale transform shrinks the painted box but not the layout width.
+  element.getBoundingClientRect = () =>
+    new DOMRect(0, 0, layoutWidth * 0.2, 600 * 0.2);
   const [target, setTarget] = createSignal<HTMLElement>();
   const width = createRoot((dispose) => {
     cleanups.push(dispose);
@@ -54,6 +57,13 @@ describe('createFrameWidth', () => {
     const view = setup();
     expect(view.width()).toBeUndefined();
 
+    view.mount();
+
+    expect(view.width()).toBe(1000);
+  });
+
+  it('reads the layout width, not a transformed painted box', () => {
+    const view = setup();
     view.mount();
 
     expect(view.width()).toBe(1000);
