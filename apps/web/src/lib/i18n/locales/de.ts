@@ -13270,6 +13270,26 @@ export default {
     custom: 'Eigener Zeitplan ({{cron}})',
   },
   demoVariants: {
+    panelWerkbank: 'Werkbank',
+    panelWerkbankHint:
+      'Ein Werkbank-Desktop: Menüzeile oben, Dock unten und Fenster mit runden Knöpfen',
+    werkbankLauncher: 'Apps',
+    werkbankSearch: 'Suchen',
+    werkbankNew: 'Neu',
+    werkbankExit: 'Zurück zu Macro',
+    werkbankLoading: '{{name}} wird geladen …',
+    werkbankWorkspace: 'Arbeitsbereich',
+    werkbankViews: 'Ansichten',
+    panelFensterbank: 'Fensterbank',
+    panelFensterbankHint:
+      'Ein klassischer Desktop: Taskleiste unten, Startmenü, Infobereich und Fenster, die einrasten',
+    fensterbankLauncher: 'Apps',
+    fensterbankSearch: 'Suchen',
+    fensterbankNew: 'Neu',
+    fensterbankExit: 'Zurück zu Macro',
+    fensterbankLoading: '{{name}} wird geladen …',
+    fensterbankWorkspace: 'Arbeitsbereich',
+    fensterbankViews: 'Ansichten',
     panelLotse: 'Lotse',
     panelLotseHint:
       'Ein Schreibtisch mit Agent: Ihr KI-Lotse arbeitet sichtbar neben Ihnen',

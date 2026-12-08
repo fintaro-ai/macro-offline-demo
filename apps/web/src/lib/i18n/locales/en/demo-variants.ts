@@ -361,4 +361,28 @@ export default {
   lotseLoading: 'Loading {{name}} …',
   lotseWorkspace: 'Workspace',
   lotseViews: 'Views',
+
+  // Fensterbank (`fensterbank`), a UI kit: its texts start with `fensterbank`.
+  panelFensterbank: 'Fensterbank',
+  panelFensterbankHint:
+    'A classic desktop: taskbar at the foot, a start menu, a tray and windows that snap',
+  fensterbankLauncher: 'Apps',
+  fensterbankSearch: 'Search',
+  fensterbankNew: 'New',
+  fensterbankExit: 'Back to Macro',
+  fensterbankLoading: 'Loading {{name}} …',
+  fensterbankWorkspace: 'Workspace',
+  fensterbankViews: 'Views',
+
+  // Werkbank (`werkbank`), a UI kit: its texts start with `werkbank`.
+  panelWerkbank: 'Werkbank',
+  panelWerkbankHint:
+    'A workbench desktop: a menu line on top, a dock at the foot and windows with round controls',
+  werkbankLauncher: 'Apps',
+  werkbankSearch: 'Search',
+  werkbankNew: 'New',
+  werkbankExit: 'Back to Macro',
+  werkbankLoading: 'Loading {{name}} …',
+  werkbankWorkspace: 'Workspace',
+  werkbankViews: 'Views',
 };

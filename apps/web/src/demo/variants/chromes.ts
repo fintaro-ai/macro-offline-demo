@@ -16,6 +16,8 @@ export type ChromeModule = KitChromeModule;
 export const CHROMES: Readonly<Record<string, () => Promise<ChromeModule>>> = {
   kulisse: () => import('./kulisse/window-chrome'),
   lotse: () => import('./lotse/window-chrome'),
+  fensterbank: () => import('./fensterbank/window-chrome'),
+  werkbank: () => import('./werkbank/window-chrome'),
   // new-ui-kit: chromes
 };
 

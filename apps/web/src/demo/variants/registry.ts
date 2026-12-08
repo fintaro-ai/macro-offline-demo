@@ -34,6 +34,16 @@ export const VARIANTS: readonly VariantInfo[] = [
     nameKey: 'demoVariants.panelLotse',
     hintKey: 'demoVariants.panelLotseHint',
   },
+  {
+    id: 'fensterbank',
+    nameKey: 'demoVariants.panelFensterbank',
+    hintKey: 'demoVariants.panelFensterbankHint',
+  },
+  {
+    id: 'werkbank',
+    nameKey: 'demoVariants.panelWerkbank',
+    hintKey: 'demoVariants.panelWerkbankHint',
+  },
 ];
 
 export function variantRoutePath(id: string): string {

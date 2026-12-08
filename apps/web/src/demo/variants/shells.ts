@@ -10,10 +10,12 @@
  * layout in both.
  */
 import type { Component } from 'solid-js';
+import { FensterbankShell } from './fensterbank/shell';
 import type { KitLayout, KitShellProps } from './kit/kit-root';
 import { KulisseShell } from './kulisse/shell';
 import { LotseShell } from './lotse/shell';
 import { WarmthunderShell } from './warmthunder/shell';
+import { WerkbankShell } from './werkbank/shell';
 
 export type KitShell = {
   kit: string;
@@ -41,6 +43,16 @@ export const SHELLS: Readonly<Record<string, KitShell>> = {
     kit: 'lotse',
     layout: 'windows',
     component: LotseShell,
+  },
+  fensterbank: {
+    kit: 'fensterbank',
+    layout: 'windows',
+    component: FensterbankShell,
+  },
+  werkbank: {
+    kit: 'werkbank',
+    layout: 'windows',
+    component: WerkbankShell,
   },
   // new-ui-kit: shells
 };
