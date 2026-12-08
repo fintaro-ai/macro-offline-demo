@@ -39,6 +39,7 @@ import { loadedChannel, useChannelDirectory } from '@core/context/channels';
 import { useAddInboxFlow } from '@core/email-link';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { lazyNamed } from '@core/util/lazyNamed';
 import {
   type EntityData,
   EntitySelectionToolbar,
@@ -68,6 +69,7 @@ import {
   markChannelNotificationsSeenOnOpen,
   openEntityInSplitFromUnifiedList,
 } from '../../next-soup/utils';
+import { HomeSectionBoundary } from '../home-section-boundary';
 import { useHomeView } from '../home-view-context';
 import {
   createHomeListEntryStorage,
@@ -82,6 +84,22 @@ import { HomeDateGroupHeader } from './HomeDateGroupHeader';
 import { HomeEmptyState } from './HomeEmptyState';
 import { HomeListEntity } from './HomeListEntity';
 import { HomeListSkeleton } from './HomeListSkeleton';
+
+// The person's widgets at the top of touch Home; their code loads
+// only once the list is up.
+const MobileHomeWidgets = lazyNamed(
+  () => import('@app/features/home-widgets/views/mobile/home-widgets'),
+  'MobileHomeWidgets'
+);
+
+/** Touch Home's widgets, inside their own boundary so they never blank the list. */
+function TouchWidgets() {
+  return (
+    <HomeSectionBoundary title="widgets" fallback={null}>
+      <MobileHomeWidgets />
+    </HomeSectionBoundary>
+  );
+}
 
 type HomeActionRow = {
   entity: WithNotification<EntityData>;
@@ -288,6 +306,8 @@ export function HomeList(props: HomeListProps) {
 
   // The tutorial introduces Home; search results are not Home's list.
   const showsTutorial = () => state.tab === 'signal' && !state.search.trim();
+  // Touch Home is the Notifications list; its widgets head its first tab.
+  const showsWidgets = () => isTouchDevice() && showsTutorial();
 
   let scrollOffset = DEFAULT_HOME_LIST_STATE.scrollOffset;
   const readListState = (): HomeListStateSnapshot => ({
@@ -690,6 +710,11 @@ export function HomeList(props: HomeListProps) {
                   <Show when={showsTutorial()}>
                     <HomeTutorial />
                   </Show>
+                  <Show when={showsWidgets()}>
+                    <div class="touch:pt-(--mobile-content-inset-top)">
+                      <TouchWidgets />
+                    </div>
+                  </Show>
                   <HomeEmptyState onConnect={connectInbox} />
                 </div>
               </Match>
@@ -712,6 +737,9 @@ export function HomeList(props: HomeListProps) {
                     />
                     <Show when={showsTutorial()}>
                       <HomeTutorial />
+                    </Show>
+                    <Show when={showsWidgets()}>
+                      <TouchWidgets />
                     </Show>
                   </div>
                   <Virtualizer
