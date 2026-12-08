@@ -313,6 +313,25 @@ describe('FrameNavBridge', () => {
     expect(state.opens).toEqual([]);
   });
 
+  it('passes on Alt+Escape in a floating frame before the Alt release', () => {
+    state.floating = true;
+    mount();
+    posted = [];
+    const escape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      code: 'Escape',
+      altKey: true,
+      cancelable: true,
+    });
+    window.dispatchEvent(escape);
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'AltLeft' }));
+    expect(escape.defaultPrevented).toBe(true);
+    expect(posted).toEqual([
+      { type: VARIANT_KEY, key: 'escape' },
+      { type: VARIANT_KEY, key: 'cycle-end' },
+    ]);
+  });
+
   it('passes on letting go of Alt in a floating frame, which ends a cycle', () => {
     state.floating = true;
     mount();
@@ -508,6 +527,10 @@ describe('frameKeyOf', () => {
     expect(key({ code: 'Digit3' })).toEqual({ key: 'tab', n: 3 });
     expect(key({ code: 'KeyM', metaKey: true })).toBeUndefined();
     expect(key({ code: 'KeyM', altKey: false })).toBeUndefined();
+    // Escape with Alt (and Shift) held cancels the page's window cycle.
+    expect(key({ key: 'Escape' })).toEqual({ key: 'escape' });
+    expect(key({ key: 'Escape', shiftKey: true })).toEqual({ key: 'escape' });
+    expect(key({ key: 'Escape', altKey: false })).toEqual({ key: 'escape' });
   });
 
   it('passes on every key of the shared window key table', () => {

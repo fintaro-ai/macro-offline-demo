@@ -178,6 +178,10 @@ export function frameKeyOf(
   options: { windows?: boolean } = {}
 ): VariantKey | undefined {
   if (event.ctrlKey || event.metaKey) return undefined;
+  // In a floating frame Escape counts with Alt (and Shift) held too: it
+  // cancels the page's window cycle (Alt+` / Alt+Shift+`), which runs while
+  // Alt is down, before the Alt release would commit it.
+  if (options.windows && event.key === 'Escape') return { key: 'escape' };
   if (event.altKey && options.windows) {
     const key = windowKeyOf(event);
     if (key) return key;
@@ -407,8 +411,14 @@ export function FrameNavBridge() {
       if (key.key === 'escape') {
         // A window drag or resize takes this Escape for itself (pointer.ts
         // listens after this bridge, so it cannot stop it reaching here).
-        if (!overlayOpen(document) && !gestureActive())
-          post({ type: VARIANT_KEY, ...key });
+        if (overlayOpen(document) || gestureActive()) return;
+        // Alt+Escape is the page's (it cancels the window cycle), not the
+        // view's.
+        if (event.altKey) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        post({ type: VARIANT_KEY, ...key });
         return;
       }
       event.preventDefault();
