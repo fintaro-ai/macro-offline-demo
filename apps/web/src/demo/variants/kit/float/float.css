@@ -233,10 +233,15 @@ html[data-kit-float] body {
 /*
  * Tablets (`data-policy` none or halves) and coarse pointers: each title
  * button gets a 44 px target from an invisible hit area, so the bar keeps
- * its height (`TITLE_HEIGHT`) and the buttons their look.
+ * its height (`TITLE_HEIGHT`) and the buttons their look. The buttons
+ * (28 px) stand 44 px apart there (4 px gap + 12 px), so no hit area
+ * reaches over its neighbour: a tap on Maximize's edge never closes.
  */
 [data-kit-float] .kit-float-desk:not([data-policy='free']) .kit-float-title button {
   position: relative;
+}
+[data-kit-float] .kit-float-desk:not([data-policy='free']) .kit-float-title button + button {
+  margin-left: 12px;
 }
 [data-kit-float] .kit-float-desk:not([data-policy='free']) .kit-float-title button::after {
   content: '';
@@ -249,6 +254,9 @@ html[data-kit-float] body {
 @media (pointer: coarse) {
   [data-kit-float] .kit-float-title button {
     position: relative;
+  }
+  [data-kit-float] .kit-float-title button + button {
+    margin-left: 12px;
   }
   [data-kit-float] .kit-float-title button::after {
     content: '';
