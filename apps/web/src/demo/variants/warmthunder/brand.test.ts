@@ -76,11 +76,11 @@ describe('warmthunderAssistant', () => {
     }
   });
 
-  it('is Fintaro under the Fintaro kits and under Original Macro', () => {
+  it('is Fintaro under the Fintaro kits and Macro otherwise', () => {
     expect(warmthunderAssistant('fintaro-workspace').name).toBe('Fintaro');
     expect(warmthunderAssistant('fintaro-website').name).toBe('Fintaro');
-    expect(warmthunderAssistant(originalMacroKit().id).name).toBe('Fintaro');
-    expect(warmthunderAssistant(undefined).name).toBe('Fintaro');
+    expect(warmthunderAssistant(originalMacroKit().id).name).toBe('Macro');
+    expect(warmthunderAssistant(undefined).name).toBe('Macro');
   });
 
   it('is always declared an AI', () => {
