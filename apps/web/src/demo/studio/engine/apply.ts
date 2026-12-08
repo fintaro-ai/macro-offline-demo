@@ -21,6 +21,7 @@ import {
 } from './app-theme';
 import { setAppliedIdentity } from './identity';
 import {
+  fontPreviewStyleSheet,
   kitIdentity,
   kitStyleSheet,
   type UploadedFontLookup,
@@ -319,6 +320,32 @@ export function showKitStyle(
     'branding-uploaded-fonts'
   );
   writeStyleSheet(kitStyleSheet(kit, uploadedLookup(fonts)));
+}
+
+/**
+ * Shows `kit`'s font for `role` over Original Macro (`kit` is the original
+ * with that role's font replaced), writing only that role's font variables;
+ * with `role` undefined, takes it back so the app is exactly as it ships.
+ * The font browser previews this way before the original is duplicated.
+ */
+export function showOriginalFontPreview(
+  kit: BrandKit,
+  role: 'heading' | 'body' | 'mono' | undefined,
+  options: Pick<ApplyOptions, 'fonts'> = {}
+): void {
+  if (!role) {
+    writeStyleSheet(undefined);
+    return;
+  }
+  const ref = kit.typography[role];
+  const fonts = options.fonts ?? [];
+  ensureKitFontFaces(document, kit);
+  const named = new Set(ref.source === 'uploaded' ? (ref.fileIds ?? []) : []);
+  fireAndForget(
+    registerUploadedFonts(fonts.filter((font) => named.has(font.id))),
+    'branding-uploaded-fonts'
+  );
+  writeStyleSheet(fontPreviewStyleSheet(role, ref, uploadedLookup(fonts)));
 }
 
 /**

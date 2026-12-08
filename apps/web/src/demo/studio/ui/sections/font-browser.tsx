@@ -61,7 +61,8 @@ export type FontBrowserProps = {
   kit: BrandKit;
   uploaded: readonly UploadedFont[];
   catalog: readonly CatalogFamily[];
-  disabled: boolean;
+  /** Shows the list without previewing or picking anything. */
+  disabled?: boolean;
   loader: FontLoader;
   /** Shows `ref` for `role` over the app, or with `undefined` the kit's font again. */
   onPreview(role: FontRole, ref: FontRef | undefined): void;
@@ -635,7 +636,7 @@ function FontRow(props: {
   active: boolean;
   armed: boolean;
   committed: boolean;
-  disabled: boolean;
+  disabled?: boolean;
   loader: FontLoader;
   family: string;
   observe(element: Element, onChange: (visible: boolean) => void): () => void;

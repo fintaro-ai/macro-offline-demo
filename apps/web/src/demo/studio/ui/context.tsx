@@ -18,6 +18,7 @@ import {
   setReducedMotionSimulation,
   setTextScale,
   showKitStyle,
+  showOriginalFontPreview,
   useBrandStudio,
 } from '../engine';
 import { readDrafts, writeDrafts } from '../engine/draft';
@@ -66,8 +67,9 @@ export type StudioUi = {
   shownKit(): BrandKit;
   /**
    * Shows `ref` for `role` over the whole app at once (the page's kit
-   * stylesheet only, `showKitStyle`), or, with `undefined`, the kit's own
-   * font again. Never saved; editable kits only.
+   * stylesheet only, `showKitStyle`; over Original Macro only that role's
+   * font, `showOriginalFontPreview`), or, with `undefined`, the kit's own
+   * font again. Never saved.
    */
   previewFont(role: FontRole, ref: FontRef | undefined): void;
   fontPreview(): FontPreview | undefined;
@@ -208,7 +210,6 @@ export function StudioUiProvider(props: { children: JSX.Element }) {
     shownKit,
     fontPreview: () => state.fontPreview,
     previewFont: (role, ref) => {
-      if (isOriginalKit(studio.activeKit())) return;
       if (!ref && !state.fontPreview) return;
       setState(
         produce((draft) => {
@@ -216,6 +217,13 @@ export function StudioUiProvider(props: { children: JSX.Element }) {
           draft.showingBefore = false;
         })
       );
+      // Original Macro has no kit stylesheet: only the previewed font shows.
+      if (isOriginalKit(studio.activeKit())) {
+        showOriginalFontPreview(unwrap(shownKit()), ref ? role : undefined, {
+          fonts: studio.fonts(),
+        });
+        return;
+      }
       showKitStyle(unwrap(shownKit()), { fonts: studio.fonts() });
     },
     editable: () => !isOriginalKit(studio.activeKit()),

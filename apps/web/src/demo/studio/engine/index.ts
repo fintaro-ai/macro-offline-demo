@@ -19,6 +19,7 @@ export {
   registerKitThemes,
   restoreOriginalBrand,
   showKitStyle,
+  showOriginalFontPreview,
   syncBrandThemes,
   unregisterKitThemes,
 } from './apply';

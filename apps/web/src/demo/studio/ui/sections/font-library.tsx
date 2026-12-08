@@ -27,6 +27,7 @@ import {
   writeCatalogEnabled,
 } from '../../fonts/catalog';
 import type { FontLoader } from '../../fonts/loader';
+import { duplicateKit } from '../actions';
 import { type FontRole, useStudioUi } from '../context';
 import { FontBrowser, refKey, roleLabel } from './font-browser';
 import { createFontCommits } from './font-commits';
@@ -292,10 +293,13 @@ export function FontLibrary(props: { loader?: FontLoader }) {
           kit={ui.kit()}
           uploaded={ui.studio.fonts()}
           catalog={catalog.families}
-          disabled={!ui.editable()}
           loader={loader}
           onPreview={(forRole, ref) => ui.previewFont(forRole, ref)}
-          onCommit={commits.commit}
+          onCommit={(forRole, item) => {
+            // Original Macro is the app as it ships: a pick goes into a copy.
+            if (!ui.editable() && !duplicateKit(ui, ui.kit())) return;
+            commits.commit(forRole, item);
+          }}
           onRoleChange={setRole}
           footer={
             <CatalogControls state={catalog} onLoad={turnOn} onOff={turnOff} />

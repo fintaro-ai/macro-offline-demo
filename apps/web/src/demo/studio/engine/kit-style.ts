@@ -254,6 +254,27 @@ const CONTROL_RADIUS: Readonly<Record<'rounded' | 'square', string>> = {
 };
 
 /**
+ * One role's font over Original Macro, which has no kit stylesheet: only the
+ * variables of that role, so everything else stays exactly as the app ships.
+ * Headings also get the heading family, as a kit's stylesheet gives them.
+ */
+export function fontPreviewStyleSheet(
+  role: 'heading' | 'body' | 'mono',
+  ref: FontRef,
+  uploaded?: UploadedFontLookup
+): string {
+  const value = fontFamilyValue(ref, uploaded);
+  if (role === 'heading') {
+    return [
+      `:root:root {\n  --brand-font-heading: ${value};\n}`,
+      `:root:root :is(h1, h2, h3) {\n  font-family: var(--brand-font-heading);\n}`,
+    ].join('\n');
+  }
+  if (role === 'mono') return `:root:root {\n  --font-mono: ${value};\n}`;
+  return `:root:root {\n  --font-sans: ${value};\n  --brand-font-body: ${value};\n}`;
+}
+
+/**
  * The stylesheet that applies a kit's fonts, shape, density and button
  * materials to the whole document. Selectors carry `:root:root` so they beat
  * the app's `:root`, `[data-theme-light]` and `html:not(…)` rules wherever
