@@ -95,3 +95,33 @@ Recognize an exact child-page block anchor only on a typed child-page placeholde
 Use the child's Notion page URL when the placeholder has no mapped mention so
 the deferred workspace import pass can resolve it.
 Database cards remain a separate occurrence-based conversion.
+- Check every saved URL with `isAllowedLinkUrl` before it becomes a link node,
+  anchor or open call. Build sets from `STANDARD_TRANSFORMERS`, never Lexical's
+  `TRANSFORMERS` (its `LINK` keeps any URL). The web composer imports the URL
+  matcher (`utils/auto-link.ts`) from here; never duplicate it.
+- Protect URLs from inline formatting during import, not on rendered text; keep
+  unlink state through both Markdown and Lexical JSON saves.
+- Collaboration applies edits through `updateFromJSON`: restore editable
+  serialized fields there and keep viewer-resolved label caches local, or
+  clients overwrite each other's labels.
+- A user mention needs only `userId`, a document mention only `documentId`
+  (`documentName` is a cached label); `parseDateMentionBody` accepts JSON or a
+  bare ISO date.
+- GitHub bodies go through `normalizeGithubMarkdown` first. Markdown editors
+  register both details nodes. Keep the summary first and restore the shared
+  `open` attribute through `updateFromJSON`.
+- Table cell sets keep chip entries matching the paragraph sets (export in
+  `EXTERNAL_TRANSFORMERS` order), or tables drop chips.
+- `NodeReplacements` copies `ListNode` start when wrapping as `TaskListNode`, or
+  typed numbering resets to 1.
+- Images under list items export through `listItemImage`; add it to any new set
+  with image transformers. Indented pipe tables import as top-level tables that
+  end the list.
+- `PROMPT_LANGUAGE` (`prompt`) code blocks are hidden from generic language
+  menus; editors that opt in offer it themselves.
+- Notion database occurrences are counted per container across recursive
+  imports, ignoring code, comments and escaped tags; both parsers read
+  `crates/importers/import_notion/fixtures/database_occurrences.md`. Keep malformed and
+  external URLs, code and unmapped anchors intact.
+- Creation-time snapshots write explicit root pins as `pending:<definitionId>`;
+  omit initial pins to keep the blank golden snapshot.

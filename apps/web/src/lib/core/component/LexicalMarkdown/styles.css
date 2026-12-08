@@ -248,6 +248,38 @@ ol.static-md.depth-6 > li:not(.list-none)::before {
   text-decoration-thickness: max(0.1em, 1px);
 }
 
+/*
+Text and highlight colors. Text nodes store `var(--md-text-<token>)` and
+`var(--md-highlight-<token>)`, so each theme decides the look. Text colors mix
+in ink to keep 4.5:1 on light and dark pages; highlights stay light enough for
+ink text on top. `md-colors` brings them to swatches outside the editor.
+*/
+.md,
+.md-colors {
+  --md-text-gray: var(--color-ink-subtle);
+  --md-text-red: color-mix(in oklch, var(--color-red) 75%, var(--color-ink));
+  --md-text-yellow: color-mix(in oklch, var(--color-yellow) 55%, var(--color-ink));
+  --md-text-green: color-mix(in oklch, var(--color-green) 60%, var(--color-ink));
+  --md-text-blue: color-mix(in oklch, var(--color-blue) 75%, var(--color-ink));
+  --md-text-purple: color-mix(in oklch, var(--color-purple) 75%, var(--color-ink));
+  --md-highlight-yellow: color-mix(in oklch, var(--color-yellow) 28%, transparent);
+  --md-highlight-green: color-mix(in oklch, var(--color-green) 22%, transparent);
+  --md-highlight-blue: color-mix(in oklch, var(--color-blue) 22%, transparent);
+  --md-highlight-pink: color-mix(in oklch, var(--color-pink) 22%, transparent);
+  --md-highlight-purple: color-mix(in oklch, var(--color-purple) 22%, transparent);
+}
+
+/* The highlight format alone is Yellow. */
+.md-highlight {
+  background-color: var(--md-highlight-yellow);
+  color: inherit;
+}
+
+/* Another color is a background on the outer element; let it show through. */
+.md [style*='background-color'] > .md-highlight {
+  background-color: transparent;
+}
+
 .md-subscript,
 .md-superscript {
   font-size: 75%;
@@ -598,6 +630,80 @@ in a cell — move the indent inside the box so markers stay visible.
   margin-top: -1rem;
 }
 
+/* A callout's icon sits in the left padding, centered on the first line. */
+.md-callout > .md-callout-icon {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  display: flex;
+  align-items: center;
+  height: 1lh;
+  user-select: none;
+}
+
+/* Blocks inside a callout sit closer together than on the page. */
+.md-callout > :not(.md-callout-icon) {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.md-callout > :not(.md-callout-icon) + :not(.md-callout-icon) {
+  margin-top: 0.5em;
+}
+
+.md-toggle {
+  position: relative;
+  padding-inline-start: 18px;
+}
+
+.md-toggle > .md-toggle-chevron,
+.md-toggle > .md-toggle-summary > .md-toggle-chevron {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: -5px;
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.md-toggle-summary {
+  min-block-size: 24px;
+}
+
+:where(html[data-touch-device="true"]) details.md-toggle > .md-toggle-summary {
+  min-block-size: 44px;
+}
+
+:where(html[data-touch-device="true"]) details.md-toggle > .md-toggle-summary > .md-toggle-chevron {
+  inset-block-start: 10px;
+}
+
+details.md-toggle:not([open]) > .md-toggle-summary > .md-toggle-chevron > svg {
+  rotate: -90deg;
+}
+
+@media screen {
+  .md-toggle[data-open="false"]:not([data-find-revealed]) > :not(.md-toggle-chevron, .md-toggle-summary) {
+    display: none;
+  }
+
+  .md-toggle[data-find-revealed] > .md-toggle-chevron svg {
+    rotate: 0deg;
+  }
+}
+
+@media print {
+  .md-toggle > .md-toggle-chevron svg,
+  details.md-toggle:not([open]) > .md-toggle-summary > .md-toggle-chevron > svg {
+    rotate: 0deg;
+  }
+
+  details.md-toggle::details-content {
+    content-visibility: visible;
+  }
+}
+
 /*
 A ReplyTarget preview acts as a header for the message body that follows it, so
 pull the next block up close. This only shrinks the *following* block's top
@@ -686,6 +792,11 @@ mark {
 .md-highlight-selected-nodes {
   background-color: rgb(from var(--color-accent) r g b / 0.2);
   transition: background-color 0.3s ease;
+}
+
+.md-block-menu-selected {
+  background-color: rgb(from var(--color-accent) r g b / 0.15);
+  border-radius: 4px;
 }
 
 .md-highlight-replaced-nodes-background-color {
