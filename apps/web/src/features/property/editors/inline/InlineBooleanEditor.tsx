@@ -17,7 +17,6 @@ export function InlineBooleanEditor() {
   return (
     <button
       type="button"
-      data-property-toggle
       onClick={() => !isReadOnly() && !isSaving() && toggle()}
       disabled={isReadOnly()}
       class="flex items-center justify-end p-1"

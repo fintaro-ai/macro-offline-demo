@@ -9784,21 +9784,6 @@ export default {
     syncOfflineTitle: 'Nicht verbunden',
     syncOfflineDescription:
       'Möglicherweise sehen Sie nicht die neuesten Änderungen anderer. Ihre Änderungen werden synchronisiert, sobald die Verbindung wieder besteht.',
-    pendingDatabaseTitle: 'Neue Datenbank',
-    pendingDatabaseHint: 'Quelle wählen oder Esc drücken zum Entfernen',
-    creatingDatabase: 'Datenbank wird erstellt…',
-    databasePickerLabel: 'Datenbank auswählen',
-    databasePickerSearch: 'Suchen oder neue Datenbank benennen…',
-    databasePickerNewEmpty: 'Neue leere Datenbank',
-    databasePickerCreateNamed: '„{{name}}“ erstellen',
-    databasePickerExisting: 'Vorhandene Datenbanken',
-    databasePickerShowMore: 'Mehr anzeigen',
-    databasePickerLoading: 'Datenbanken werden geladen',
-    databasePickerLoadFailed: 'Ihre Datenbanken konnten nicht geladen werden.',
-    databasePickerCreateFailed:
-      'Ihre Datenbank konnte nicht erstellt werden. Versuchen Sie es erneut.',
-    databasePickerEmbedFailed:
-      'Die Datenbank konnte nicht eingefügt werden. Versuchen Sie es erneut.',
   },
   mcpClients: {
     unverifiedName: '{{name}} (nicht verifizierte App)',

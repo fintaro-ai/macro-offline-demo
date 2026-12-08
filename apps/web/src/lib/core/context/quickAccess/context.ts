@@ -14,8 +14,3 @@ export function useQuickAccess(): QuickAccessContextValue {
   }
   return value;
 }
-
-/** The quick access index, for a surface that also renders without one. */
-export function useOptionalQuickAccess(): QuickAccessContextValue | undefined {
-  return useContext(QuickAccessContext);
-}

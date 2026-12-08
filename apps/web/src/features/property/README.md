@@ -106,8 +106,8 @@ title-row tags retain their compact height.
 ## Property editor
 
 `PropertyEditorModal` is the editor that list rows and a multi-row selection,
-CRM stage, owner and revenue actions, an open item's commands and select, date and entity title pills open; the task
-composer renders its
+CRM stage, owner and revenue actions, an open item's commands, inline title
+pills and the side panel's **Add property** open; the task composer renders its
 `PropertyEditorDialog` directly. The dialog has no title row for the items it
 edits. When the modal saves a value for the selected items, a toast names only
 the property (`entityActions.toastPropertySet`: "Companies set", or "Companies
@@ -189,36 +189,6 @@ id (`isTemporaryGraphqlProperty`).
 
 The side panel skips an add of a property the item already carries: attaching
 it again would clear its value.
-
-## Add property popover
-
-**Add property** on a document's title row and in the side panel header opens
-`component/add-property/AddPropertyPopover.tsx`, a 320px popover under its
-button, not the editor modal; the task composer passes `onClick` and keeps the
-editor dialog. Its first step searches the definitions the
-entity takes and doesn't show (`usePropertySelection`, without
-`selectorHiddenDefinitionIds`; a provider with `pinnedPropertyIds` and
-`onPropertyPinned` offers its unpinned properties, so picking one pins it), the
-ones added most recently first (`recent-properties.ts`, per user and device),
-and ends with **Create "…"** when no loaded definition has the typed name, or
-the dependency property's earlier name (the server refuses a taken one). Picking adds the
-property through `addDefinitions(ids, { openValueEditor: true })`: the provider
-asks the chip of that definition to open its value editor once it shows
-(`core/value-editor-request.ts`, claimed by `Property.Root`, which clicks the
-chip's trigger but only focuses a `data-property-toggle` checkbox), so Escape
-there leaves the property empty. Text, number, link and checkbox chips edit in
-`ValuePopoverEditor`; other types keep `PopoverEditor`. A create in flight keeps
-the popover open.
-
-The second step (`CreatePropertyForm.tsx`) takes the name, one of the types in
-a two-column grid, single or multiple values where the type allows, and team or
-personal ownership, defaulting to the last owner chosen. Select types go
-through an options step before creating. ⌘↵ (Ctrl+Enter) creates; Back and
-Escape return to the search with its text kept, and Escape on the search closes
-the popover. The popover's Escape is a capture listener on `window`, ahead of the
-app's hotkeys; it ignores IME composition. Type, option and error handling are
-shared with `CreatePropertyModal` (`utils/property-data-type.ts`,
-`utils/create-property-error.ts`).
 
 ## Creating a property
 
