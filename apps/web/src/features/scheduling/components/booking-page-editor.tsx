@@ -1,9 +1,11 @@
 import { ListHeader } from '@app/components/view-shell/ListHeader';
+import { DEMO_MODE } from '@app/demo/mode';
 import { t } from '@app/lib/i18n';
 import { HeaderActionGroup } from '@components/app/HeaderActionGroup';
+import { lazyNamed } from '@core/util/lazyNamed';
 import { createResizeObserver } from '@solid-primitives/resize-observer';
 import { ButtonGroup, Tabs } from '@ui';
-import { createSignal, type JSX, Show } from 'solid-js';
+import { createSignal, type JSX, Show, Suspense } from 'solid-js';
 import type { PublicProfile } from '../core/types';
 import { Field, TextArea, TextInput } from './fields';
 import {
@@ -11,6 +13,14 @@ import {
   PublicBookingLayout,
 } from './public-booking-layout';
 import { PublicBookingProfile } from './public-booking-profile';
+
+// Demo builds only: the guest's page live in a frame (`demo/booking/live-preview.tsx`).
+const LiveBookingPreview = lazyNamed(
+  () => import('@app/demo/booking/live-preview'),
+  'LiveBookingPreview'
+);
+
+type EditorMode = 'edit' | 'preview' | 'live';
 
 export function BookingPageEditor(props: {
   headerTitle?: JSX.Element;
@@ -24,7 +34,7 @@ export function BookingPageEditor(props: {
   onSave: () => void;
   onRevert: () => void;
 }) {
-  const [mode, setMode] = createSignal<'edit' | 'preview'>('edit');
+  const [mode, setMode] = createSignal<EditorMode>('edit');
   const modeTabs = () => (
     <div class="pointer-events-auto rounded-full touch:bg-panel">
       <Tabs
@@ -32,6 +42,14 @@ export function BookingPageEditor(props: {
         options={[
           { value: 'edit', label: t('scheduling.edit') },
           { value: 'preview', label: t('scheduling.preview') },
+          ...(DEMO_MODE
+            ? [
+                {
+                  value: 'live' as const,
+                  label: t('bookingDemo.livePreviewTab'),
+                },
+              ]
+            : []),
         ]}
         value={mode()}
         onChange={setMode}
@@ -134,73 +152,80 @@ export function BookingPageEditor(props: {
         }
       >
         <div class="min-h-0 flex-1 overflow-y-auto">
-          <PublicBookingLayout
-            branding={
-              <div class="flex translate-y-7 self-start">
-                <PublicBookingBrand target="_blank" />
-              </div>
-            }
-          >
-            <Show
-              when={mode() === 'edit'}
-              fallback={<PublicBookingProfile profile={props.profile} />}
+          <Show when={mode() === 'live'}>
+            <Suspense>
+              <LiveBookingPreview profileId={props.profile.id} />
+            </Suspense>
+          </Show>
+          <Show when={mode() !== 'live'}>
+            <PublicBookingLayout
+              branding={
+                <div class="flex translate-y-7 self-start">
+                  <PublicBookingBrand target="_blank" />
+                </div>
+              }
             >
-              <PublicBookingProfile
-                profile={props.profile}
-                heading={
-                  <Field
-                    label={t('scheduling.displayName')}
-                    labelClass="sr-only"
-                    class="mt-3"
-                  >
-                    <TextInput
-                      class="h-[1lh] min-h-0 border-0 bg-transparent p-0 text-3xl font-semibold tracking-tight ring-1 ring-edge-frame ring-offset-4 ring-offset-panel @min-[640px]/public-booking:text-4xl"
-                      placeholder={t('scheduling.displayNamePlaceholder')}
-                      disabled={!props.canEdit || props.saving}
-                      value={props.profile.name}
-                      onInput={(event) =>
-                        props.onName(event.currentTarget.value)
-                      }
-                    />
-                  </Field>
-                }
-                introduction={
-                  <Field
-                    label={t('scheduling.introduction')}
-                    labelClass="sr-only"
-                    class="mt-4"
-                  >
-                    <TextArea
-                      ref={(element) => {
-                        let previousWidth = 0;
-                        // Kobalte handles value changes; reflow when width changes too.
-                        createResizeObserver(element, ({ width }) => {
-                          if (
-                            !element.isConnected ||
-                            width <= 0 ||
-                            width === previousWidth
-                          )
-                            return;
-                          previousWidth = width;
-                          element.style.height = 'auto';
-                          element.style.height = `${element.scrollHeight}px`;
-                        });
-                      }}
-                      autoResize
-                      rows={1}
-                      class="min-h-[1lh] overflow-hidden border-0 bg-transparent p-0 text-sm leading-relaxed text-ink-muted ring-1 ring-edge-frame ring-offset-4 ring-offset-panel"
-                      placeholder={t('scheduling.introductionPlaceholder')}
-                      disabled={!props.canEdit || props.saving}
-                      value={props.profile.description}
-                      onInput={(event) =>
-                        props.onDescription(event.currentTarget.value)
-                      }
-                    />
-                  </Field>
-                }
-              />
-            </Show>
-          </PublicBookingLayout>
+              <Show
+                when={mode() === 'edit'}
+                fallback={<PublicBookingProfile profile={props.profile} />}
+              >
+                <PublicBookingProfile
+                  profile={props.profile}
+                  heading={
+                    <Field
+                      label={t('scheduling.displayName')}
+                      labelClass="sr-only"
+                      class="mt-3"
+                    >
+                      <TextInput
+                        class="h-[1lh] min-h-0 border-0 bg-transparent p-0 text-3xl font-semibold tracking-tight ring-1 ring-edge-frame ring-offset-4 ring-offset-panel @min-[640px]/public-booking:text-4xl"
+                        placeholder={t('scheduling.displayNamePlaceholder')}
+                        disabled={!props.canEdit || props.saving}
+                        value={props.profile.name}
+                        onInput={(event) =>
+                          props.onName(event.currentTarget.value)
+                        }
+                      />
+                    </Field>
+                  }
+                  introduction={
+                    <Field
+                      label={t('scheduling.introduction')}
+                      labelClass="sr-only"
+                      class="mt-4"
+                    >
+                      <TextArea
+                        ref={(element) => {
+                          let previousWidth = 0;
+                          // Kobalte handles value changes; reflow when width changes too.
+                          createResizeObserver(element, ({ width }) => {
+                            if (
+                              !element.isConnected ||
+                              width <= 0 ||
+                              width === previousWidth
+                            )
+                              return;
+                            previousWidth = width;
+                            element.style.height = 'auto';
+                            element.style.height = `${element.scrollHeight}px`;
+                          });
+                        }}
+                        autoResize
+                        rows={1}
+                        class="min-h-[1lh] overflow-hidden border-0 bg-transparent p-0 text-sm leading-relaxed text-ink-muted ring-1 ring-edge-frame ring-offset-4 ring-offset-panel"
+                        placeholder={t('scheduling.introductionPlaceholder')}
+                        disabled={!props.canEdit || props.saving}
+                        value={props.profile.description}
+                        onInput={(event) =>
+                          props.onDescription(event.currentTarget.value)
+                        }
+                      />
+                    </Field>
+                  }
+                />
+              </Show>
+            </PublicBookingLayout>
+          </Show>
         </div>
       </section>
     </form>

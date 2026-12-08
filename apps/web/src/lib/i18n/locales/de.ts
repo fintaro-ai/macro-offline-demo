@@ -1612,6 +1612,11 @@ export default {
     simulatorDark: 'Dunkel',
     simulatorBrand: 'Marke',
     simulatorTimeZone: 'Zeitzone des Gasts',
+    livePreviewTab: 'Live',
+    livePreviewHint:
+      'Die öffentliche Buchungsseite, wie ein Gast sie sieht, in Wiener Zeit. Gespeicherte Änderungen erscheinen hier sofort.',
+    livePreviewOpen: 'Alle Geräte öffnen',
+    livePreviewLoading: 'Buchungsseite wird geladen …',
     simulatorReload: 'Rahmen neu laden',
     simulatorDevices: 'Geräte',
     simulatorFrameLoading: 'Buchungsseite wird geladen …',

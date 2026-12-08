@@ -64,6 +64,12 @@ export default {
 
   // The booking page simulator (#/booking-simulator).
   simulatorTitle: 'Booking page simulator',
+  // The live preview inside the booking page editor.
+  livePreviewTab: 'Live',
+  livePreviewHint:
+    'The public booking page as a guest sees it, in Vienna time. Saved changes show here at once.',
+  livePreviewOpen: 'Open all devices',
+  livePreviewLoading: 'Loading the booking page…',
   simulatorSubtitle:
     'The real booking page, live on three devices. A booking made in any frame shows up next to it at once.',
   simulatorPresets: 'Variants',
