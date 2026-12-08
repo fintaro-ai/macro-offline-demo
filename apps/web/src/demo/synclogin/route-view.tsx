@@ -6,6 +6,12 @@ import { useRouteParams } from '@app/lib/split-router';
 import { Match, Switch } from 'solid-js';
 import { DEMO_MODE } from '../mode';
 import { DEMO_TOOLS } from '../tools';
+import { AgentRequestScreen } from './connectors/agent-request';
+import { ConnectFlowScreen } from './connectors/connect-flow';
+import { ConnectorDetailScreen } from './connectors/connector-detail';
+import { ConnectorsIndexScreen } from './connectors/connectors-index';
+import { PrivacyScreen } from './connectors/privacy';
+import { SessionsScreen } from './connectors/sessions';
 import { demoSyncloginRoute } from './route';
 import { SyncloginScreenIndex } from './screen-index';
 import {
@@ -89,6 +95,40 @@ function ScreenPage(props: { screen?: SyncloginScreen }) {
       </Match>
       <Match when={props.screen === 'no-access'}>
         <NoAccessScreen />
+      </Match>
+      <Match when={props.screen === 'connectors'}>
+        <ConnectorsIndexScreen
+          onOpen={() => go('connector-detail')}
+          onConnect={() => go('connect')}
+          onSessions={() => go('sessions')}
+          onPrivacy={() => go('privacy')}
+        />
+      </Match>
+      <Match when={props.screen === 'connector-detail'}>
+        <ConnectorDetailScreen
+          onBack={() => go('connectors')}
+          onSessions={() => go('sessions')}
+          onPrivacy={() => go('privacy')}
+          onTimedGrant={() => go('perm-timed-grant')}
+        />
+      </Match>
+      <Match when={props.screen === 'sessions'}>
+        <SessionsScreen onBack={() => go('connectors')} />
+      </Match>
+      <Match when={props.screen === 'connect'}>
+        <ConnectFlowScreen
+          onBack={() => go('connectors')}
+          onDone={() => go('connectors')}
+        />
+      </Match>
+      <Match when={props.screen === 'agent-request'}>
+        <AgentRequestScreen onOpenDetail={() => go('connector-detail')} />
+      </Match>
+      <Match when={props.screen === 'privacy'}>
+        <PrivacyScreen
+          onBack={() => go('connectors')}
+          onConnectors={() => go('connectors')}
+        />
       </Match>
     </Switch>
   );

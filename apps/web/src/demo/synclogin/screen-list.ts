@@ -17,6 +17,12 @@ export const SYNCLOGIN_SCREENS = [
   'emergency-stop',
   'agent-activity-log',
   'no-access',
+  'connectors',
+  'connector-detail',
+  'sessions',
+  'connect',
+  'agent-request',
+  'privacy',
 ] as const;
 
 export type SyncloginScreen = (typeof SYNCLOGIN_SCREENS)[number];
