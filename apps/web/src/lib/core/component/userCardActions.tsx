@@ -11,6 +11,7 @@ import { toast } from '@core/component/Toast/Toast';
 import { isBotPrincipalId } from '@core/constant/macroAgent';
 import { useUserId } from '@core/context/user';
 import { useIsConnectedSecondaryInbox } from '@core/user';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { useOpenDirectMessage } from '@core/util/open-direct-message';
 import WideChat from '@icon/system/regular/chat.svg';
 import CopyIcon from '@icon/system/regular/copy.svg';
@@ -83,7 +84,8 @@ export function useUserCardActions(
   const { popoverSplit } = useSplitLayout();
   const openDm = useOpenDirectMessage();
   const agentProfile = useAgentProfile();
-  const callPerson = useCallPerson();
+  // Demo builds only: DEMO_MODE is fixed per build, so the hook order is too.
+  const callPerson = DEMO_MODE ? useCallPerson() : undefined;
 
   const userId = () => target().id;
   const canTreatAsUser = () =>
@@ -131,12 +133,15 @@ export function useUserCardActions(
 
   // Demo only: the page's call agent is called like a person (the DM, started
   // as its Call button starts it), with or without the demo's tools.
-  const callUser = async (event: MouseEvent) => {
+  const callUser = (event: MouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
     const recipientId = userId();
-    if (!recipientId) return;
-    await callPerson(recipientId, { preferNewSplit: event.shiftKey });
+    if (!recipientId || !callPerson) return;
+    fireAndForget(
+      callPerson(recipientId, { preferNewSplit: event.shiftKey }),
+      'demo-call-person'
+    );
   };
 
   const openTaskComposer = (event: MouseEvent) => {
@@ -200,7 +205,7 @@ export function useUserCardActions(
       });
     }
 
-    if (callable && canTreatAsUser()) {
+    if (callPerson && callable && canTreatAsUser()) {
       actions.push({
         id: 'call',
         label: t('demo.callPersonAction'),
