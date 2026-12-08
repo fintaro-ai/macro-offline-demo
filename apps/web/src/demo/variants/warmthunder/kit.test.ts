@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { LOCAL_STORAGE_WORLD_PREFIX } from '../../store/persistence';
-import { matchCommands, normalize, type WtCommand } from './commands';
+import {
+  matchCommands,
+  normalize,
+  type WtCommand,
+  windowCommands,
+} from './commands';
 import {
   appendLog,
   emptyStacks,
@@ -293,5 +298,48 @@ describe('commands', () => {
     expect(matchCommands(all, 'mail').map((c) => c.id)[0]).toBe('mail');
     expect(matchCommands(all, '')).toHaveLength(3);
     expect(matchCommands(all, 'xyz')).toEqual([]);
+  });
+
+  it('lists the window commands, found in German and English', () => {
+    const done: string[] = [];
+    const commands = windowCommands(
+      {
+        next: () => done.push('next'),
+        overview: () => done.push('overview'),
+        desktop: () => done.push('desktop'),
+        minimize: () => done.push('minimize'),
+        maximize: () => done.push('maximize'),
+        snap: (side) => done.push(`snap-${side}`),
+        close: () => done.push('close'),
+        arrange: (mode) => done.push(`arrange-${mode}`),
+        undo: () => done.push('undo'),
+        redo: () => done.push('redo'),
+      },
+      (key) => `label:${key}`
+    );
+    expect(commands).toHaveLength(14);
+    expect(new Set(commands.map((c) => c.id)).size).toBe(14);
+    for (const command of commands) command.run();
+    expect(done).toEqual([
+      'next',
+      'overview',
+      'desktop',
+      'minimize',
+      'maximize',
+      'snap-left',
+      'snap-right',
+      'close',
+      'arrange-cascade',
+      'arrange-tile',
+      'arrange-halves',
+      'arrange-max',
+      'undo',
+      'redo',
+    ]);
+    expect(matchCommands(commands, 'fenster schließen')[0]?.id).toBe(
+      'window-close'
+    );
+    expect(matchCommands(commands, 'übersicht')[0]?.id).toBe('window-overview');
+    expect(commands[0]?.label()).toBe('label:next');
   });
 });
