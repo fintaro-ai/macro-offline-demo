@@ -32,7 +32,6 @@ const STEP_MS: Record<AgentStep['kind'], number> = {
   assert: 300,
   call: 1500,
 };
-const MAX_BULLETS = 3;
 const OUTRO_RECAPS = 3;
 const LIST_ITEMS = '[role="row"], [role="listitem"], [role="option"], li, tr';
 
@@ -100,21 +99,6 @@ export function scenesMs(scenes: readonly AgentScene[]): number {
   return total;
 }
 
-/**
- * What an intro card lists: every scene of a short chapter. A longer one
- * leaves out its first scene, which only gets the visitor there, and lists
- * three of the others, spread evenly up to the last, where the result shows.
- */
-export function cardBullets(titles: readonly string[]): string[] {
-  if (titles.length <= MAX_BULLETS) return [...titles];
-
-  const span = titles.length - 2;
-  const picks = [0, 1, 2].map((pick) => 1 + Math.round((pick * span) / 2));
-  return picks
-    .map((index) => titles[index])
-    .filter((title) => title !== undefined);
-}
-
 export type ChapterPlace = {
   /** From 1. */
   index: number;
@@ -139,7 +123,9 @@ export function withChapterCards(
   if (!first || !last) return [...scenes];
 
   const titles = scenes.map((entry) => entry.title);
-  const bullets = cardBullets(titles);
+  // Every scene, as the agent's window lists the chapter's steps: the card
+  // and the window count the same steps.
+  const bullets = titles;
   const durationMs = scenesMs(scenes);
   let recapsBefore = 0;
   let introShown = false;

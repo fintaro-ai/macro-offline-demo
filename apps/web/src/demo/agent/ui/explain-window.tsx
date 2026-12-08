@@ -39,6 +39,7 @@ import {
 } from 'solid-js';
 import { CallLiveChip } from '../../../features/channel/Call/components/CallLiveChip';
 import { detach } from '../../runtime/timing';
+import { fxCues } from '../fx/cues';
 import { type Box, oversized } from '../fx/geometry';
 import { usePersona } from '../persona/context';
 import { PersonaAvatar } from '../persona/persona-avatar';
@@ -68,6 +69,8 @@ const PHONE_INSETS: CornerInsets = { side: 8, top: 12, bottom: 132 };
 const CURSOR_BOX = { left: -8, top: -8, width: 48, height: 48 };
 /** The desktop window stays a small call window, not a column. */
 const DESKTOP_MAX_HEIGHT = '50dvh';
+/** A phone's unfolded window leaves the other half of the screen to the app. */
+const PHONE_MAX_HEIGHT = '45dvh';
 /** The gap between the app's call player and the window docked above it. */
 const DOCK_GAP = 8;
 /** How often a docked window follows the call player, in ms. */
@@ -167,6 +170,12 @@ function boxOf(rect: DOMRect): Box {
   };
 }
 
+/** The chapter card on screen: the window keeps clear of it too. */
+function chapterCardBox(): Box | undefined {
+  const card = document.querySelector('[data-demo-fx-card]');
+  return card ? boxOf(card.getBoundingClientRect()) : undefined;
+}
+
 /** The app's call player, when a call is on: the window keeps clear of it. */
 function callPlayerBox(): Box | undefined {
   const player = document
@@ -196,7 +205,7 @@ function cornerStyle(
     bottom: corner.startsWith('bottom')
       ? `calc(${insets.bottom}px + var(--safe-bottom, 0px))`
       : 'auto',
-    'max-height': phone ? room : `min(${DESKTOP_MAX_HEIGHT}, ${room})`,
+    'max-height': `min(${phone ? PHONE_MAX_HEIGHT : DESKTOP_MAX_HEIGHT}, ${room})`,
   };
 }
 
@@ -245,6 +254,12 @@ export function ExplainWindow() {
    */
   const [dock, setDock] = createSignal<Box>();
   const docked = () => (phone() ? undefined : dock());
+  /**
+   * The phone card shows one sentence: folded by the visitor, or while a
+   * chapter card is up, which needs the middle of the small screen.
+   */
+  const folded = () =>
+    phone() && (!view().expanded || fxCues.card !== undefined);
 
   const run = () => agent.state.run;
   const status = () => run()?.status ?? 'idle';
@@ -310,7 +325,13 @@ export function ExplainWindow() {
     on(
       () => {
         const line = lastAgentLine();
-        return [lines().length, line && spoken(line), view().transcriptOpen];
+        // The panel closing mounts a new transcript, scrolled to its top.
+        return [
+          lines().length,
+          line && spoken(line),
+          view().transcriptOpen,
+          agent.state.panelOpen,
+        ];
       },
       () => queueMicrotask(follow)
     )
@@ -331,6 +352,8 @@ export function ExplainWindow() {
       const box = boxOf(focused.getBoundingClientRect());
       if (!oversized(box, viewport)) avoid.push(box);
     }
+    const card = chapterCardBox();
+    if (card && !oversized(card, viewport)) avoid.push(card);
     if (stage.visible) {
       avoid.push({
         ...CURSOR_BOX,
@@ -373,7 +396,14 @@ export function ExplainWindow() {
   };
   createEffect(
     on(
-      () => [stage.x, stage.y, stage.focus, stage.visible, view().expanded],
+      () => [
+        stage.x,
+        stage.y,
+        stage.focus,
+        stage.visible,
+        view().expanded,
+        fxCues.card,
+      ],
       schedulePlace
     )
   );
@@ -393,9 +423,10 @@ export function ExplainWindow() {
   const statusText = () =>
     status() === 'takeover'
       ? t('demo.agentTakeover')
-      : t('demo.agentSceneOf', {
-          index: (run()?.sceneIndex ?? 0) + 1,
-          count: run()?.sceneCount ?? 0,
+      : // The chapter's step, counted as the Steps list counts it.
+        t('demo.agentSceneOf', {
+          index: Math.max(1, currentStep()),
+          count: steps().length,
           title: scene()?.title ?? '',
         });
   const note = () => stage.waiting || stage.note;
@@ -497,14 +528,17 @@ export function ExplainWindow() {
         })()}
       >
         <Switch>
-          <Match when={phone() && !view().expanded}>
+          <Match when={folded()}>
             <button
               type="button"
               data-demo-agent-window-expand
               class="flex w-full items-center gap-3 px-3 pt-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent"
               aria-expanded={false}
               aria-label={t('demo.agentWindowShowMore')}
-              onClick={toggle('toggle-expanded')}
+              onClick={traced('toggle-expanded', () => {
+                // Folded for a chapter card, it is already unfolded underneath.
+                if (!view().expanded) session.toggle('toggle-expanded');
+              })}
             >
               <PersonaAvatar
                 class={cn(
@@ -563,7 +597,8 @@ export function ExplainWindow() {
               data-demo-agent-window-body
               class="flex min-h-0 flex-1 flex-col overflow-y-auto"
             >
-              <Show when={!docked()}>
+              {/* The video tile; a phone keeps the screen for the app. */}
+              <Show when={!docked() && !phone()}>
                 <div
                   class={cn(
                     'relative mx-2 flex min-h-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-panel',

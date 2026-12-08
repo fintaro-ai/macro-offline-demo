@@ -195,14 +195,25 @@ describe('pickCorner', () => {
 });
 
 describe('the phone card', () => {
-  it('stays above the dock even where the cursor works', () => {
-    const phone = { width: 390, height: 844 };
-    const size = { width: 320, height: 120 };
-    const insets = { side: 8, top: 12, bottom: 132 };
+  const phone = { width: 390, height: 844 };
+  const size = { width: 374, height: 120 };
+  const insets = { side: 8, top: 12, bottom: 132 };
+
+  it('sits above the dock while that covers nothing', () => {
+    expect(
+      pickCorner('bottom-right', size, phone, [], insets, PHONE_CORNERS)
+    ).toBe('bottom-right');
+  });
+
+  it('moves to the top when it would cover what the agent works on', () => {
     const under = cornerBox('bottom-right', size, phone, insets);
     expect(
-      pickCorner('top-right', size, phone, [under], insets, PHONE_CORNERS)
-    ).toBe('bottom-right');
+      pickCorner('bottom-right', size, phone, [under], insets, PHONE_CORNERS)
+    ).toBe('top-right');
+  });
+
+  it('never takes a left corner: it spans the phone', () => {
+    expect(PHONE_CORNERS.some((corner) => corner.endsWith('left'))).toBe(false);
   });
 });
 

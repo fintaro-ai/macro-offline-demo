@@ -193,6 +193,32 @@ describe('the explain window', () => {
     ).toContain('Show me the mail');
   });
 
+  it('counts the step within its chapter, as the Steps list does', () => {
+    const { agent, ask, setState } = fakeAgent();
+    mount(agent);
+    ask('Show me the board', 'Here is the board.');
+    setState({
+      scenes: [
+        { id: 'a1', title: 'Home', chapterId: 'a', chapterTitle: 'Start' },
+        { id: 'a2', title: 'Tasks', chapterId: 'a', chapterTitle: 'Start' },
+        { id: 'b1', title: 'Open', chapterId: 'b', chapterTitle: 'Board' },
+        { id: 'b2', title: 'Move', chapterId: 'b', chapterTitle: 'Board' },
+        { id: 'b3', title: 'Done', chapterId: 'b', chapterTitle: 'Board' },
+      ],
+    });
+    setState('run', { sceneIndex: 3, sceneCount: 5 });
+
+    const status = t('demo.agentSceneOf', {
+      index: 2,
+      count: 3,
+      title: 'Move',
+    });
+    expect(screen.getByText(status)).toBeTruthy();
+    expect(
+      screen.getByText(t('demo.agentWindowSteps', { index: 2, count: 3 }))
+    ).toBeTruthy();
+  });
+
   it('holds the words while the run is paused', () => {
     vi.useFakeTimers({
       toFake: ['setInterval', 'clearInterval', 'performance', 'Date'],

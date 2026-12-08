@@ -205,10 +205,12 @@ export function pickCorner(
 }
 
 /**
- * The corners a phone's window may take: above the dock only, where the
- * visitor's thumb is and the page header stays clear.
+ * The corners a phone's window may take: above the dock first, where the
+ * visitor's thumb is, else at the top when it would cover what the agent
+ * works on (an option low on the screen, a sheet's form). It spans the
+ * phone's width, so left and right are the same place.
  */
-export const PHONE_CORNERS: readonly Corner[] = ['bottom-right'];
+export const PHONE_CORNERS: readonly Corner[] = ['bottom-right', 'top-right'];
 
 /** Where a transcript's scroll top keeps the spoken words in view. */
 export function transcriptScrollTop(args: {

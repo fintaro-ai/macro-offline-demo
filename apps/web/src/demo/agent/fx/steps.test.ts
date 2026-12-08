@@ -11,7 +11,7 @@ import {
 import { byRole } from '../core/target';
 import { fxCues, resetCues } from './cues';
 import { expectedTypingMs } from './human';
-import { cardBullets, recap, scenesMs, withChapterCards } from './steps';
+import { recap, scenesMs, withChapterCards } from './steps';
 
 type Step = AgentScene['steps'][number];
 
@@ -34,27 +34,6 @@ async function run(step: Step | undefined, onPerform: (step: Step) => void) {
   if (step?.kind !== 'call') throw new Error('expected a call step');
   await step.run(screen(onPerform));
 }
-
-describe('cardBullets', () => {
-  it('lists every scene of a short chapter', () => {
-    expect(cardBullets(['Open', 'Switch', 'Restore'])).toEqual([
-      'Open',
-      'Switch',
-      'Restore',
-    ]);
-  });
-
-  it('leaves out the first scene of a longer chapter and keeps the last', () => {
-    expect(
-      cardBullets(['Home', 'Open Tasks', 'Create', 'In the list'])
-    ).toEqual(['Open Tasks', 'Create', 'In the list']);
-    expect(cardBullets(['a', 'b', 'c', 'd', 'e', 'f'])).toEqual([
-      'b',
-      'd',
-      'f',
-    ]);
-  });
-});
 
 describe('scenesMs', () => {
   it('adds up what the steps take at speed 1', () => {
@@ -110,6 +89,20 @@ describe('withChapterCards', () => {
     expect(last?.steps).toHaveLength(1);
     expect(performed).toEqual(['pause:intro']);
     expect(fxCues.card).toBeUndefined();
+  });
+
+  it('lists every scene on the intro card, as the agent window counts them', async () => {
+    const many = ['Home', 'Open', 'Board', 'Move', 'Result'].map((title) =>
+      scene(title.toLowerCase(), title, [say(title)])
+    );
+    const [first] = withChapterCards(many, chapter, { index: 1, count: 1 });
+    let bullets: readonly string[] | undefined;
+
+    await run(first?.steps[0], () => {
+      if (fxCues.card?.kind === 'intro') bullets = fxCues.card.bullets;
+    });
+
+    expect(bullets).toEqual(['Home', 'Open', 'Board', 'Move', 'Result']);
   });
 
   it('shows the intro once: a scene played again goes straight on', async () => {
