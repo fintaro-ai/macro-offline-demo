@@ -5,7 +5,7 @@
  */
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CycleStrip, DeskEmpty, DeskNative, DeskPoster } from './desk';
+import { CycleStrip, DeskEmpty, DeskPoster } from './desk';
 import { tabMeta } from './tabs';
 
 afterEach(cleanup);
@@ -36,21 +36,6 @@ describe('DeskEmpty', () => {
     expect(screen.getByTestId('assistant')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Open Mail' }));
     expect(run).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('DeskNative', () => {
-  it('shows a kit view under its name and closes it', () => {
-    const onClose = vi.fn();
-    render(() => (
-      <DeskNative meta={tabMeta('board')} onClose={onClose}>
-        <p>Board content</p>
-      </DeskNative>
-    ));
-    const panel = screen.getByRole('region', { name: 'Task board' });
-    expect(panel.textContent).toContain('Board content');
-    fireEvent.click(screen.getByRole('button', { name: 'Close window' }));
-    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -13289,6 +13289,26 @@ export default {
     wtIntroSplitBody:
       'Beide arbeiten auf denselben Daten: Haken Sie eine Aufgabe im Board ab, hat Macros Liste sie sofort.',
     wtIntroShowSplit: 'Teilung zeigen',
+    wtIntroDeskCalmBody:
+      'Die Module von Macro öffnen sich hier als Fenster, eines nach dem anderen. Jedes ist die echte App.',
+    wtIntroDeskRailKicker: 'DIE LEISTE',
+    wtIntroDeskRailTitle: 'Jedes Modul, gruppiert nach dem, was Sie tun.',
+    wtIntroDeskRailBody:
+      'Ein Klick öffnet das Fenster eines Moduls oder holt es nach vorn; Umschalt-Klick öffnet ein weiteres.',
+    wtIntroBesideKicker: 'NEBENEINANDER',
+    wtIntroBesideTitle: '{{name}} neben {{other}}',
+    wtIntroBesideBody:
+      'Ziehen Sie ein Fenster an seinem Titel an den Bildschirmrand, und es nimmt diese Hälfte ein.',
+    wtIntroOverviewKicker: 'ALLE FENSTER',
+    wtIntroOverviewTitle: 'Alle offenen Fenster auf einen Blick.',
+    wtIntroOverviewBody:
+      'Die Übersicht legt Ihre Fenster nebeneinander; wählen Sie eines, und es kommt nach vorn.',
+    wtIntroDoneKicker: 'IHR SCHREIBTISCH',
+    wtIntroDoneTitle: 'Diese Fenster behalten oder leer beginnen.',
+    wtIntroDoneBody:
+      'Ihre Fenster bleiben, wo Sie sie lassen, auch nach dem Neuladen.',
+    wtIntroKeep: 'Fenster behalten',
+    wtIntroStartEmpty: 'Leer beginnen',
     wtMoodHome: 'Wo der Tag beginnt',
     wtMoodScheduling: 'Links, über die man Sie bucht',
     wtMoodCustomers: 'Unternehmen und Kontakte',

@@ -2,12 +2,20 @@
  * Warmthunder's introduction ("Einstieg") and the kit's link parameters, as
  * plain functions the shell drives and the tests check.
  *
- * The introduction runs once when the kit opens fresh: a calm start, the
- * rail, then the first live tabs one by one (each really opened in the
- * live frame, so it is fast now), a native view, and a last card that
- * offers the split (a live tab beside a native one). It saves nothing: the
- * shell shows `introView(…)` instead of the saved arrangement while it
- * runs, so finishing or skipping it leaves that as it was.
+ * The introduction runs once when the kit opens fresh. In the tab layout:
+ * a calm start, the rail, then the first live tabs one by one (each really
+ * opened in the live frame, so it is fast now), a native view, and a last
+ * card that offers the split (a live tab beside a native one). It saves
+ * nothing there: the shell shows `introView(…)` instead of the saved
+ * arrangement while it runs, so finishing or skipping it leaves that as it
+ * was.
+ *
+ * On the window desktop (`deskIntroSteps`) the windows are real: a calm
+ * desktop, the launcher's groups come in, Mail flies in, Calendar snaps
+ * right while Mail moves left, the board flies in, a short overview, and a
+ * last card that keeps the windows or starts empty. Each window step waits
+ * until the frame reports its window (or `INTRO_WINDOW_WAIT_MS`), so a slow
+ * first load does not cut a module's time short.
  *
  * Link parameters (before the hash, or in the hash's own query):
  * - `wt-intro=1` runs it now, `wt-intro=0` never on this load;
@@ -46,7 +54,18 @@ export type IntroStep =
   | { kind: 'rail' }
   | { kind: 'tab'; id: string }
   | { kind: 'native'; id: string }
-  | { kind: 'split' };
+  | { kind: 'split' }
+  /** The window desktop: module `id`'s window flies in from the launcher. */
+  | { kind: 'window'; id: string }
+  /** Module `id`'s window snaps right, `with`'s window moves left. */
+  | { kind: 'beside'; id: string; with: string }
+  /** The windows side by side for a moment (the overview). */
+  | { kind: 'overview' }
+  /** The window desktop's last card: keep the windows, or start empty. */
+  | { kind: 'done' };
+
+/** The layout an introduction runs in. */
+export type IntroLayout = 'tabs' | 'windows';
 
 /** How long a step stays before the next one; the last waits for a click. */
 export const INTRO_CALM_MS = 2400;
@@ -56,6 +75,15 @@ export const INTRO_TAB_MS = 1800;
 export const INTRO_NATIVE_MS = 3200;
 /** Live tabs the introduction walks through. */
 export const INTRO_TABS = 4;
+/** A window's step, counted from the frame's report of that window. */
+export const INTRO_WINDOW_MS = 2200;
+export const INTRO_BESIDE_MS = 2600;
+export const INTRO_OVERVIEW_MS = 2400;
+/** A window step whose window the frame never reports moves on after this. */
+export const INTRO_WINDOW_WAIT_MS = 5000;
+/** The modules the window desktop's introduction opens, when listed. */
+export const INTRO_FIRST_WINDOW = 'mail';
+export const INTRO_SECOND_WINDOW = 'calendar';
 
 /** Calm, the rail, the first live tabs, a native view, the split. */
 export function introSteps(liveIds: readonly string[]): IntroStep[] {
@@ -71,11 +99,55 @@ export function introSteps(liveIds: readonly string[]): IntroStep[] {
   ];
 }
 
+/**
+ * The window desktop's steps: calm, the groups, the first module's window
+ * (Mail, else the first listed), the second beside it (Calendar, else the
+ * next), a kit view's window (the board), the overview, the last card. A
+ * desk with one module or none skips what it cannot show.
+ */
+export function deskIntroSteps(liveIds: readonly string[]): IntroStep[] {
+  const first = liveIds.includes(INTRO_FIRST_WINDOW)
+    ? INTRO_FIRST_WINDOW
+    : liveIds[0];
+  const second =
+    first !== INTRO_SECOND_WINDOW && liveIds.includes(INTRO_SECOND_WINDOW)
+      ? INTRO_SECOND_WINDOW
+      : liveIds.find((id) => id !== first);
+  const native = NATIVE_TABS[0]?.id ?? 'board';
+  const steps: IntroStep[] = [{ kind: 'calm' }, { kind: 'rail' }];
+  if (first) steps.push({ kind: 'window', id: first });
+  if (first && second) steps.push({ kind: 'beside', id: second, with: first });
+  steps.push({ kind: 'native', id: native }, { kind: 'overview' });
+  steps.push({ kind: 'done' });
+  return steps;
+}
+
 /** A running introduction: its steps, fixed when it starts, and where it is. */
 export type IntroRun = { steps: IntroStep[]; index: number };
 
-export function startIntroRun(liveIds: readonly string[]): IntroRun {
-  return { steps: introSteps(liveIds), index: 0 };
+export function startIntroRun(
+  liveIds: readonly string[],
+  layout: IntroLayout = 'tabs'
+): IntroRun {
+  return {
+    steps: layout === 'windows' ? deskIntroSteps(liveIds) : introSteps(liveIds),
+    index: 0,
+  };
+}
+
+/**
+ * On the window desktop: the module or kit view whose window step `step`
+ * waits for, if any.
+ */
+export function introWindow(step: IntroStep | undefined): string | undefined {
+  if (!step) return undefined;
+  if (
+    step.kind === 'window' ||
+    step.kind === 'beside' ||
+    step.kind === 'native'
+  )
+    return step.id;
+  return undefined;
 }
 
 /** The next step, or `undefined` once the last one is done. */
@@ -92,6 +164,9 @@ export function introDelay(step: IntroStep | undefined): number | undefined {
   if (step.kind === 'rail') return INTRO_RAIL_MS;
   if (step.kind === 'tab') return INTRO_TAB_MS;
   if (step.kind === 'native') return INTRO_NATIVE_MS;
+  if (step.kind === 'window') return INTRO_WINDOW_MS;
+  if (step.kind === 'beside') return INTRO_BESIDE_MS;
+  if (step.kind === 'overview') return INTRO_OVERVIEW_MS;
   return undefined;
 }
 
@@ -109,6 +184,8 @@ export type IntroView = {
  * The view at step `index`. With `reveal` the rail gains each tab as its
  * step comes (the native group with its step); without it every tab is
  * there and the light moves. The last step shows the saved arrangement.
+ * On the window desktop the launcher's groups come in whole with the rail
+ * step, and the light follows the window that flies in.
  */
 export function introView(
   saved: { active: string; split: string | null },
@@ -117,8 +194,23 @@ export function introView(
   reveal: boolean
 ): IntroView {
   const step = steps[index];
-  if (!step || step.kind === 'split') return { ...saved };
+  if (!step || step.kind === 'split' || step.kind === 'done')
+    return { ...saved };
   const reached = steps.slice(0, index + 1);
+  const onDesk = steps.some((entry) => entry.kind === 'done');
+  if (onDesk) {
+    const revealed =
+      reveal && !reached.some((entry) => entry.kind === 'rail')
+        ? []
+        : undefined;
+    if (
+      step.kind === 'window' ||
+      step.kind === 'beside' ||
+      step.kind === 'native'
+    )
+      return { revealed, active: step.id, split: null, spotlight: step.id };
+    return { revealed, active: saved.active, split: null };
+  }
   const revealed = reveal
     ? reached.flatMap((entry) => {
         if (entry.kind === 'tab') return [entry.id];

@@ -1,11 +1,14 @@
 /**
  * The introduction's caption card, driven by clicks: Next and Skip on the
- * way, Start and the split on the last card.
+ * way, Start and the split on the last card; on the window desktop the
+ * window steps and Keep these windows / Start empty.
  */
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
+import { createSignal } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { IntroStep } from './intro';
 import { IntroCard } from './intro-card';
+import { tabMeta } from './tabs';
 
 afterEach(cleanup);
 
@@ -46,6 +49,37 @@ describe('IntroCard', () => {
     fireEvent.click(screen.getByRole('button', { name: /Show split/ }));
     expect(handlers.onShowSplit).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(handlers.onNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('captions the window desktop and ends on keep or start empty', () => {
+    const handlers = {
+      onNext: vi.fn(),
+      onSkip: vi.fn(),
+      onShowSplit: vi.fn(),
+      onStartEmpty: vi.fn(),
+    };
+    const [step, setStep] = createSignal<IntroStep>({
+      kind: 'beside',
+      id: 'calendar',
+      with: 'mail',
+    });
+    const [index, setIndex] = createSignal(3);
+    render(() => (
+      <IntroCard step={step()} index={index()} total={7} desk {...handlers} />
+    ));
+    expect(screen.getByRole('heading', { name: / beside / }).textContent).toBe(
+      `${tabMeta('calendar').label()} beside ${tabMeta('mail').label()}`
+    );
+    setStep({ kind: 'overview' });
+    setIndex(5);
+    expect(screen.getByText('ALL WINDOWS')).toBeTruthy();
+    setStep({ kind: 'done' });
+    setIndex(6);
+    expect(screen.queryByRole('button', { name: /Show split/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Start empty' }));
+    expect(handlers.onStartEmpty).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Keep these windows' }));
     expect(handlers.onNext).toHaveBeenCalledTimes(1);
   });
 });

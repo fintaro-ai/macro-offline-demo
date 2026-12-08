@@ -505,3 +505,98 @@ describe('the window desktop', () => {
     expect(ops()).toEqual([{ op: 'restore', pane: 'p1' }]);
   });
 });
+
+describe('the introduction on the window desktop', () => {
+  const step = () =>
+    document.querySelector('[data-wt-intro]')?.getAttribute('data-step');
+
+  it('calms the desk, flies Mail in, snaps Calendar beside it, then the board and the overview', () => {
+    vi.useFakeTimers();
+    history.replaceState(null, '', '/?wt-intro=1');
+    mount();
+    expect(step()).toBe('calm');
+    // A window the frame brings up while the desk is calm goes quietly.
+    report([win('p1', 'tasks', { active: true })]);
+    expect(ops()).toEqual([{ op: 'minimize', pane: 'p1' }]);
+    report([win('p1', 'tasks', { state: 'min' })]);
+    frame.posted.length = 0;
+
+    vi.advanceTimersByTime(2400);
+    expect(step()).toBe('rail');
+    vi.advanceTimersByTime(2600);
+    expect(step()).toBe('window');
+    expect(ops()).toEqual([{ op: 'open', viewId: 'mail', newWindow: false }]);
+    frame.posted.length = 0;
+    // The clock waits for the frame's report of Mail's window.
+    vi.advanceTimersByTime(4000);
+    expect(step()).toBe('window');
+    report([
+      win('p1', 'tasks', { state: 'min' }),
+      win('p2', 'mail', { active: true }),
+    ]);
+    vi.advanceTimersByTime(2200);
+    expect(step()).toBe('beside');
+    expect(ops()).toEqual([
+      { op: 'open', viewId: 'calendar', newWindow: false },
+    ]);
+    frame.posted.length = 0;
+    report([
+      win('p1', 'tasks', { state: 'min' }),
+      win('p2', 'mail'),
+      win('p3', 'calendar', { active: true }),
+    ]);
+    expect(ops()).toEqual([
+      { op: 'snap', pane: 'p3', zone: 'right' },
+      { op: 'snap', pane: 'p2', zone: 'left' },
+    ]);
+    frame.posted.length = 0;
+
+    vi.advanceTimersByTime(2600);
+    expect(step()).toBe('native');
+    expect(ops()).toEqual([{ op: 'native', view: 'board' }]);
+    frame.posted.length = 0;
+    // A window that never comes holds its step no longer than the wait.
+    vi.advanceTimersByTime(5000 + 3200);
+    expect(step()).toBe('overview');
+    expect(ops()).toEqual([{ op: 'overview', on: true }]);
+    vi.advanceTimersByTime(2400);
+    expect(step()).toBe('done');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keep these windows' }));
+    expect(document.querySelector('[data-wt-intro]')).toBeNull();
+  });
+
+  it('starts empty from the last card', () => {
+    vi.useFakeTimers();
+    history.replaceState(null, '', '/?wt-intro=1');
+    mount();
+    vi.advanceTimersByTime(2400 + 2600);
+    report([
+      win('p1', 'mail'),
+      win('p2', 'calendar'),
+      { ...win('p3', 'board', { active: true }), native: 'board' },
+    ]);
+    vi.advanceTimersByTime(2200 + 2600 + 3200 + 2400);
+    expect(step()).toBe('done');
+    frame.posted.length = 0;
+    fireEvent.click(screen.getByRole('button', { name: 'Start empty' }));
+    expect(ops()).toEqual([
+      { op: 'minimize', pane: 'p1' },
+      { op: 'minimize', pane: 'p2' },
+      { op: 'minimize', pane: 'p3' },
+    ]);
+    expect(document.querySelector('[data-wt-intro]')).toBeNull();
+  });
+
+  it('ends on Escape and keeps the windows it opened', () => {
+    vi.useFakeTimers();
+    history.replaceState(null, '', '/?wt-intro=1');
+    mount();
+    vi.advanceTimersByTime(2400 + 2600);
+    report([win('p2', 'mail', { active: true })]);
+    frame.posted.length = 0;
+    press({ key: 'Escape', code: 'Escape' });
+    expect(document.querySelector('[data-wt-intro]')).toBeNull();
+    expect(ops()).toEqual([]);
+  });
+});

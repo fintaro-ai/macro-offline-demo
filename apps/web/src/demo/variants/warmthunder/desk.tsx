@@ -1,11 +1,10 @@
 /**
  * The parts of Warmthunder's window desktop the page draws around the one
  * floating frame (`shell.tsx`, layout `windows`): the empty-desktop card,
- * the panel the introduction shows a kit view in, the soft cap's question
- * and the strip of windows Alt+` steps through. The windows themselves,
- * kit views included, are Macro's panes inside the frame (`../kit/float/`);
- * nothing here is drawn over a window except the strip, the cap's question
- * and the introduction's panel, which stand above the whole frame.
+ * the soft cap's question and the strip of windows Alt+` steps through.
+ * The windows themselves, kit views included, are Macro's panes inside the
+ * frame (`../kit/float/`); nothing here is drawn over a window except the
+ * strip and the cap's question, which stand above the whole frame.
  */
 import { t } from '@app/lib/i18n';
 import { For, type JSX, onCleanup, onMount, Show } from 'solid-js';
@@ -73,44 +72,6 @@ export function DeskPoster(props: { shown: boolean; name: string }) {
         <span>{t('demoVariants.wtWindowOpening', { name: props.name })}</span>
       </div>
     </div>
-  );
-}
-
-/**
- * A kit view on the desk: a panel the page draws above the frame, with its
- * name and a close button. (Kit views become windows inside the frame in
- * a later step.)
- */
-export function DeskNative(props: {
-  meta: WtTabMeta;
-  onClose: () => void;
-  children: JSX.Element;
-}) {
-  return (
-    <section
-      class="wt-desk-native"
-      aria-label={props.meta.label()}
-      data-wt-desk-native={props.meta.id}
-    >
-      <header class="wt-desk-native-bar">
-        <TabGlyph meta={props.meta} />
-        <span class="wt-pane-label">{props.meta.label()}</span>
-        <span class="wt-tag" data-kind="native">
-          {t('demoVariants.wtKindNative')}
-        </span>
-        <span class="wt-pane-spacer" />
-        <button
-          type="button"
-          class="wt-icon-button"
-          aria-label={t('demoVariants.kitWindowClose')}
-          title={t('demoVariants.kitWindowClose')}
-          onClick={() => props.onClose()}
-        >
-          <Icon name="close" />
-        </button>
-      </header>
-      <div class="wt-desk-native-body">{props.children}</div>
-    </section>
   );
 }
 

@@ -141,7 +141,6 @@ import {
   CycleStrip,
   DeskCapPrompt,
   DeskEmpty,
-  DeskNative,
   DeskPoster,
   type DeskStart,
 } from './desk';
@@ -149,11 +148,14 @@ import { HistoryDialog, PaletteDialog, SettingsDialog } from './dialogs';
 import { Icon } from './icons';
 import {
   advanceIntroRun,
+  INTRO_WINDOW_WAIT_MS,
   type IntroRun,
+  type IntroStep,
   type IntroView,
   introDelay,
   introFromFocusMode,
   introView,
+  introWindow,
   readIntroLink,
   shouldRunIntro,
   startIntroRun,
@@ -409,7 +411,7 @@ export function WarmthunderShell(props: KitShellProps) {
       introSeen: initial.introSeen,
       automated: navigator.webdriver === true,
     })
-      ? startIntroRun(untrack(liveIds))
+      ? startIntroRun(untrack(liveIds), untrack(desk) ? 'windows' : 'tabs')
       : undefined
   );
   /** What the stage shows: the arrangement, or the introduction's view. */
@@ -477,9 +479,9 @@ export function WarmthunderShell(props: KitShellProps) {
 
   /** Presses the stage's live tab in the frame, when it shows another. */
   const syncFrame = () => {
-    // On the desk the windows are the frame's; only the introduction
-    // presses modules there, in the window in front.
-    if (desk() && !intro()) return;
+    // On the desk the windows are the frame's: the introduction opens
+    // windows there itself (`runDeskIntroStep`).
+    if (desk()) return;
     const id = frameTab();
     if (!id || id === frame.at()) return;
     const route = routeNext?.tab === id ? routeNext.path : undefined;
@@ -545,6 +547,8 @@ export function WarmthunderShell(props: KitShellProps) {
    * layout, once per crossing, where the old one was (or was asked) to be.
    */
   const restartFrame = (phone: boolean) => {
+    // The introduction belongs to the layout it started in.
+    finishIntro();
     const tab = frameTab() ?? frame.at();
     // Leaving the desk: the windows reported last are saved now, before the
     // restart forgets them (the debounced save would find no desk).
@@ -654,13 +658,6 @@ export function WarmthunderShell(props: KitShellProps) {
     return inFrame(entry?.getBoundingClientRect());
   };
 
-  /** The kit view the introduction shows on the desk, in its panel. */
-  const deskNativeShown = () => {
-    if (!intro()) return undefined;
-    const active = view().active;
-    return isLive(active) ? undefined : active;
-  };
-
   // --- Soft cap: at most `WINDOW_SOFT_CAP` windows without asking ----------
 
   const [capAsk, setCapAsk] = createSignal<CapAsk>();
@@ -743,13 +740,27 @@ export function WarmthunderShell(props: KitShellProps) {
       openNativeWindow(id, from, inFrame(press.from));
       return;
     }
-    const mark = marks()[id];
     const newWindow = press.split || press.newWindow === true;
-    const action = launchAction(mark, { newWindow });
+    const action = launchAction(marks()[id], { newWindow });
     if (action === 'home') {
       frame.send({ type: VARIANT_VIEW, viewId: id });
       return;
     }
+    openModuleWindow(id, from, { newWindow, box: inFrame(press.from) });
+  };
+
+  /**
+   * Module `id`'s window: a new one (`newWindow`, or when it has none, under
+   * the soft cap), else its window comes forward, flying in from `box` (its
+   * launcher entry by default).
+   */
+  const openModuleWindow = (
+    id: string,
+    from: WindowOpenFrom,
+    options: { newWindow?: boolean; box?: VariantRect } = {}
+  ) => {
+    const mark = marks()[id];
+    const newWindow = options.newWindow === true;
     const open = () => {
       const trace = windowOpen.start(id, { mark, newWindow, from });
       frame.window(
@@ -757,7 +768,7 @@ export function WarmthunderShell(props: KitShellProps) {
           op: 'open',
           viewId: id,
           newWindow,
-          from: inFrame(press.from) ?? launcherBox(id),
+          from: options.box ?? launcherBox(id),
         },
         { trace }
       );
@@ -771,6 +782,19 @@ export function WarmthunderShell(props: KitShellProps) {
     if (mark && !newWindow) open();
     else openCapped(open);
   };
+
+  /**
+   * Once the frame reports module `id`'s window, it snaps right and the
+   * window of `beside` (when it has one) snaps left: the introduction's
+   * and the play-through's two windows side by side.
+   */
+  const snapBeside = (id: string, beside: string) =>
+    waiter.wait(id, (win) => {
+      frame.window({ op: 'snap', pane: win.pane, zone: 'right' });
+      const left = windowOf(windows(), beside);
+      if (left && left.pane !== win.pane)
+        frame.window({ op: 'snap', pane: left.pane, zone: 'left' });
+    });
 
   /** A window op on the window in front, if there is one. */
   const onFront = (run: (win: VariantWindowInfo) => void) => {
@@ -861,6 +885,7 @@ export function WarmthunderShell(props: KitShellProps) {
     const list = windows();
     windowOpen.report(list);
     waiter.report(list);
+    keepDeskCalm(list);
     if (!runtime.cycle) recent = recentWindows(recent, list);
     saveDeskSoon(report);
     // The module in front is the arrangement's: a restart at the phone
@@ -951,30 +976,96 @@ export function WarmthunderShell(props: KitShellProps) {
 
   // --- Introduction ---------------------------------------------------------
 
-  /** Ends the introduction; the arrangement is as it was before. */
+  /** A window step whose window never came: its clock runs anyway. */
+  const [introLate, setIntroLate] = createSignal<IntroRun>();
+  let introWait: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(introWait));
+
+  /**
+   * Ends the introduction. In the tab layout the arrangement is as it was
+   * before; on the desk the windows it opened stay, the overview closes and
+   * they are saved as the desk.
+   */
   const finishIntro = () => {
     if (!intro()) return;
+    clearTimeout(introWait);
+    waiter.clear();
     setIntro(undefined);
     if (!state.introSeen) {
       setState('introSeen', true);
       persist();
     }
+    if (!desk()) return;
+    if (frame.state.windows?.overview)
+      frame.window({ op: 'overview', on: false });
+    writeDesk();
+  };
+  /** The desk's last card: every window goes into the launcher, then it ends. */
+  const startEmpty = () => {
+    for (const win of windows())
+      if (win.state !== 'min')
+        frame.window({
+          op: 'minimize',
+          pane: win.pane,
+          from: launcherBox(windowId(win)),
+        });
+    finishIntro();
+  };
+  /** The calm steps keep the desk clear: any window shown goes, quietly. */
+  const keepDeskCalm = (list: readonly VariantWindowInfo[]) => {
+    const kind = introStep()?.kind;
+    if (!desk() || (kind !== 'calm' && kind !== 'rail')) return;
+    for (const win of list)
+      if (win.state !== 'min') frame.window({ op: 'minimize', pane: win.pane });
+  };
+  /** What a step of the desk's introduction does in the frame. */
+  const runDeskIntroStep = (step: IntroStep | undefined) => {
+    if (!step) return;
+    if (step.kind === 'calm' || step.kind === 'rail') keepDeskCalm(windows());
+    else if (step.kind === 'window') openModuleWindow(step.id, 'intro');
+    else if (step.kind === 'beside') {
+      openModuleWindow(step.id, 'intro');
+      snapBeside(step.id, step.with);
+    } else if (step.kind === 'native') openNativeWindow(step.id, 'intro');
+    else if (step.kind === 'overview')
+      frame.window({ op: 'overview', on: true });
+    else if (step.kind === 'done' && frame.state.windows?.overview)
+      frame.window({ op: 'overview', on: false });
+  };
+  /** Moves the introduction to `run`; on the desk its step acts there. */
+  const goIntro = (run: IntroRun) => {
+    clearTimeout(introWait);
+    setIntro(run);
+    if (!desk()) return;
+    const step = run.steps[run.index];
+    runDeskIntroStep(step);
+    if (introWindow(step))
+      introWait = setTimeout(() => setIntroLate(run), INTRO_WINDOW_WAIT_MS);
   };
   const advanceIntro = () => {
     const run = intro();
     if (!run) return;
     const next = advanceIntroRun(run);
-    if (next) setIntro(next);
+    if (next) goIntro(next);
     else finishIntro();
   };
   const startIntro = () => {
     setDialog(undefined);
     setRuntime('focus', false);
-    setIntro(startIntroRun(liveIds()));
+    stopPlay();
+    goIntro(startIntroRun(liveIds(), desk() ? 'windows' : 'tabs'));
   };
+  // A desk introduction that starts with the kit: its first step acts too
+  // (the frame holds ops until its bridge is alive).
+  onMount(() => {
+    const run = intro();
+    if (run && desk()) runDeskIntroStep(run.steps[run.index]);
+  });
   /**
    * The step whose clock may run: a tab step waits until the frame has
-   * drawn and shows the tab, so each module gets its full time on screen.
+   * drawn and shows the tab, and a window step on the desk until the frame
+   * reports its window (or `INTRO_WINDOW_WAIT_MS`), so each module gets its
+   * full time on screen.
    */
   const introClock = createMemo(() => {
     const run = intro();
@@ -984,6 +1075,8 @@ export function WarmthunderShell(props: KitShellProps) {
     const waiting =
       !frame.state.nav || frame.state.pending !== undefined || !shown;
     if (step.kind === 'tab' && waiting) return undefined;
+    const id = desk() ? introWindow(step) : undefined;
+    if (id && !windowOf(windows(), id) && introLate() !== run) return undefined;
     return run;
   });
   // The introduction's clock is the outside system: each step that moves on
@@ -1293,12 +1386,7 @@ export function WarmthunderShell(props: KitShellProps) {
     runProcessStep(move.step);
     const beside = move.beside;
     if (!desk() || !beside) return;
-    waiter.wait(move.step.module, (win) => {
-      frame.window({ op: 'snap', pane: win.pane, zone: 'right' });
-      const left = windowOf(windows(), beside);
-      if (left && left.pane !== win.pane)
-        frame.window({ op: 'snap', pane: left.pane, zone: 'left' });
-    });
+    snapBeside(move.step.module, beside);
   };
   /** Plays the whole process, or stops it while it runs. */
   const togglePlay = () => {
@@ -1784,6 +1872,8 @@ export function WarmthunderShell(props: KitShellProps) {
             onNext={advanceIntro}
             onSkip={finishIntro}
             onShowSplit={showSplit}
+            desk={desk()}
+            onStartEmpty={startEmpty}
           />
         )}
       </Show>
@@ -2066,23 +2156,6 @@ export function WarmthunderShell(props: KitShellProps) {
                 />
               }
             />
-          </Show>
-          <Show when={deskNativeShown()} keyed>
-            {(id) => (
-              <Show when={nativeTab(id)}>
-                {(found) => (
-                  <DeskNative meta={tabMeta(id)} onClose={finishIntro}>
-                    <NativeView
-                      view={found().id}
-                      backend={backend}
-                      revision={revision}
-                      changed={bumpRevision}
-                      notify={notify}
-                    />
-                  </DeskNative>
-                )}
-              </Show>
-            )}
           </Show>
           <Show when={capAsk()}>
             {(ask) => (

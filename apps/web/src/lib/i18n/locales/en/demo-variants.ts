@@ -294,6 +294,26 @@ export default {
   wtIntroSplitBody:
     'Both work on the same data: tick a task off on the board and Macro’s list has it at once.',
   wtIntroShowSplit: 'Show split',
+  wtIntroDeskCalmBody:
+    'Macro’s modules open here as windows, one at a time. Each one is the real app.',
+  wtIntroDeskRailKicker: 'THE LAUNCHER',
+  wtIntroDeskRailTitle: 'Every module, grouped by what you do.',
+  wtIntroDeskRailBody:
+    'A click opens a module’s window or brings it to the front; Shift-click opens another one.',
+  wtIntroBesideKicker: 'SIDE BY SIDE',
+  wtIntroBesideTitle: '{{name}} beside {{other}}',
+  wtIntroBesideBody:
+    'Drag a window by its title to the edge of the screen and it takes that half.',
+  wtIntroOverviewKicker: 'ALL WINDOWS',
+  wtIntroOverviewTitle: 'Every open window at a glance.',
+  wtIntroOverviewBody:
+    'The overview lays your windows out side by side; pick one and it comes to the front.',
+  wtIntroDoneKicker: 'YOUR DESK',
+  wtIntroDoneTitle: 'Keep these windows, or start empty.',
+  wtIntroDoneBody:
+    'Your windows stay where you leave them, also after a reload.',
+  wtIntroKeep: 'Keep these windows',
+  wtIntroStartEmpty: 'Start empty',
   wtMoodHome: 'Where the day starts',
   wtMoodScheduling: 'Links to book you',
   wtMoodCustomers: 'Companies and contacts',

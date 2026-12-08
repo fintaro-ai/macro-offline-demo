@@ -2,16 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from './catalog';
 import {
   advanceIntroRun,
+  deskIntroSteps,
+  INTRO_BESIDE_MS,
   INTRO_CALM_MS,
   INTRO_NATIVE_MS,
+  INTRO_OVERVIEW_MS,
   INTRO_RAIL_MS,
   INTRO_TAB_MS,
   INTRO_TABS,
+  INTRO_WINDOW_MS,
   type IntroRun,
   introDelay,
   introFromFocusMode,
   introSteps,
   introView,
+  introWindow,
   readIntroLink,
   shouldRunIntro,
   startIntroRun,
@@ -121,6 +126,78 @@ describe('introduction sequence', () => {
     const last = run.steps.length - 1;
     expect(introView(SAVED, run.steps, last, true)).toEqual(SAVED);
     expect(SAVED).toEqual({ active: 'board', split: 'tasks' });
+  });
+});
+
+describe('introduction on the window desktop', () => {
+  it('opens Mail, Calendar beside it, the board, the overview, a last card', () => {
+    const run = startIntroRun(LIVE, 'windows');
+    expect(run.steps).toEqual([
+      { kind: 'calm' },
+      { kind: 'rail' },
+      { kind: 'window', id: 'mail' },
+      { kind: 'beside', id: 'calendar', with: 'mail' },
+      { kind: 'native', id: 'board' },
+      { kind: 'overview' },
+      { kind: 'done' },
+    ]);
+    const { ms, last } = play(run);
+    expect(last.steps[last.index]).toEqual({ kind: 'done' });
+    expect(ms).toBe(
+      INTRO_CALM_MS +
+        INTRO_RAIL_MS +
+        INTRO_WINDOW_MS +
+        INTRO_BESIDE_MS +
+        INTRO_NATIVE_MS +
+        INTRO_OVERVIEW_MS
+    );
+  });
+
+  it('falls back to the modules the demo lists', () => {
+    expect(deskIntroSteps(['tasks', 'documents']).slice(2, 4)).toEqual([
+      { kind: 'window', id: 'tasks' },
+      { kind: 'beside', id: 'documents', with: 'tasks' },
+    ]);
+    expect(deskIntroSteps(['calendar']).map((step) => step.kind)).toEqual([
+      'calm',
+      'rail',
+      'window',
+      'native',
+      'overview',
+      'done',
+    ]);
+    expect(deskIntroSteps([]).map((step) => step.kind)).toEqual([
+      'calm',
+      'rail',
+      'native',
+      'overview',
+      'done',
+    ]);
+  });
+
+  it("waits for each step's window, and for nothing else", () => {
+    const steps = deskIntroSteps(LIVE);
+    expect(steps.map(introWindow)).toEqual([
+      undefined,
+      undefined,
+      'mail',
+      'calendar',
+      'board',
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it('brings the groups in whole with the rail, and lights the window that flies in', () => {
+    const steps = deskIntroSteps(LIVE);
+    const at = (index: number) => introView(SAVED, steps, index, true);
+    expect(at(0).revealed).toEqual([]);
+    expect(at(1).revealed).toBeUndefined();
+    expect(at(2)).toMatchObject({ active: 'mail', spotlight: 'mail' });
+    expect(at(3)).toMatchObject({ active: 'calendar', spotlight: 'calendar' });
+    expect(at(5).spotlight).toBeUndefined();
+    expect(at(6)).toEqual(SAVED);
+    expect(introView(SAVED, steps, 0, false).revealed).toBeUndefined();
   });
 });
 

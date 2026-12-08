@@ -916,36 +916,6 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
   font-size: 11.5px;
   color: var(--muted);
 }
-/* A kit view on the desk: a window-like panel above the frame. */
-[data-wt-root] .wt-desk-native {
-  position: absolute;
-  inset: var(--gap);
-  z-index: 4;
-  display: grid;
-  grid-template-rows: var(--bar-h) minmax(0, 1fr);
-  border-radius: var(--radius);
-  overflow: hidden;
-  background: var(--surface-card);
-  box-shadow: var(--window-shadow);
-}
-[data-wt-root] .wt-desk-native-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 6px 0 10px;
-  background: var(--titlebar);
-  border-bottom: 1px solid var(--line);
-}
-[data-wt-root] .wt-desk-native-bar .wt-tab-glyph {
-  width: 22px;
-  height: 22px;
-  border-radius: 7px;
-}
-[data-wt-root] .wt-desk-native-body {
-  position: relative;
-  min-height: 0;
-  overflow: auto;
-}
 /* Alt+`: the windows in most recently used order, the one reached marked. */
 /* The soft cap's question: one more window than the desk holds. */
 [data-wt-root] .wt-desk-cap {
