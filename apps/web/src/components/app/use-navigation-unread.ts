@@ -1,10 +1,12 @@
-import type { InboxRowType } from '@app/features/notifications-inbox/core/inbox-row';
 import {
   MAIL_ROW_TYPES,
   unreadChatRows,
   unreadRows,
 } from '@app/features/notifications-inbox/core/inbox-unread';
-import { createInboxUnread } from '@app/features/notifications-inbox/queries/inbox-unread';
+import {
+  createNavigationUnread,
+  type NavigationUnreadCounts,
+} from '@app/features/notifications-inbox/queries/inbox-unread';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import {
   enableNavigationUnreadCounts,
@@ -19,7 +21,6 @@ import {
 } from '@service-storage/graphql-soup';
 import { createMemo } from 'solid-js';
 import { usePresenceUnread } from './use-presence-unread';
-import { createChannelsUnread, createMailUnread } from './view-unread';
 
 /** What a navigation section shows about unread notifications. */
 export type NavigationUnread = {
@@ -45,44 +46,55 @@ export type NavigationUnreadOptions = {
   homeIsNotifications?: boolean;
 };
 
+type CountSection = (
+  unread: NavigationUnreadCounts,
+  options: { passwords: boolean }
+) => number | undefined;
+
 /**
- * Each section's unread items. Notifications counts the unread rows of the
- * notifications inbox, pushed by the server. While numbers show, Mail counts
- * its Important tab's unread threads and Channels its conversations with an
- * unread dot, by their views' own queries. Those queries run only while
- * numbers show; without numbers Mail's dot comes from its inbox rows and
- * Chat's from its chat rows, which match its own sidebar (thread replies and
- * reactions leave it read). A dot and its number always agree.
+ * What each section counts: the row count of the unread list its view
+ * shows. Notifications lists inbox rows. Channels lists conversations and
+ * Mail lists threads, which the server counts from those lists' own
+ * filters; from a server that sends only inbox rows they fall back to the
+ * rows of their kind. While the server cannot count Mail it has no count:
+ * the inbox's mail rows are a different number, and showing them would make
+ * the badge jump when the count returns.
+ */
+const COUNTED_SECTIONS: Record<string, CountSection> = {
+  home: (unread, options) => unreadRows(unread.inbox, options),
+  notifications: (unread, options) => unreadRows(unread.inbox, options),
+  channels: (unread) => unread.channels ?? unreadChatRows(unread.inbox),
+  mail: (unread, options) => {
+    if (unread.mail === null) return undefined;
+    return (
+      unread.mail ??
+      unreadRows(unread.inbox, { ...options, rowTypes: MAIL_ROW_TYPES })
+    );
+  },
+};
+
+const NOTHING_UNREAD: NavigationUnreadCounts = { inbox: [] };
+
+/**
+ * Unified notifications count each section's unread items from the server's
+ * one navigation stream, so a dot and its number always agree. Numbers show
+ * only while `enableNavigationUnreadCounts` is on.
  */
 function useCountedUnread(options: NavigationUnreadOptions): NavigationUnread {
   const userId = useUserId();
   const passwordsFlag = useFeatureFlag(enablePasswords);
-  const inbox = createInboxUnread({
+  const counts = createNavigationUnread({
     client: getGraphqlSoupClient,
     enabled: () => Boolean(userId()),
     onReconnected: subscribeGraphqlSoupReconnected,
   });
-  const views = createMemo(() =>
-    showsNumbers()
-      ? {
-          mail: createMailUnread({ exact: true }),
-          channels: createChannelsUnread(),
-        }
-      : undefined
-  );
 
-  const inboxRows = (rowTypes?: readonly InboxRowType[]) =>
-    unreadRows(inbox() ?? [], {
-      rowTypes,
+  const unread = (id: string): number | undefined => {
+    const countRows = COUNTED_SECTIONS[id];
+    if (!countRows) return undefined;
+    return countRows(counts() ?? NOTHING_UNREAD, {
       passwords: !passwordsFlag().loading && passwordsFlag().enabled,
     });
-  const unread = (id: string): number | undefined => {
-    if (id === 'home' || id === 'notifications') return inboxRows();
-    const counted = views();
-    if (id === 'mail') return counted?.mail() ?? inboxRows(MAIL_ROW_TYPES);
-    if (id === 'channels')
-      return counted?.channels() ?? unreadChatRows(inbox() ?? []);
-    return undefined;
   };
 
   return {
@@ -105,7 +117,7 @@ export function useNavigationUnread(
     return unified().enabled ? 'counted' : 'presence';
   });
   // Each source lives only while its mode holds, so a viewer never runs
-  // both the inbox count stream and Home's presence query.
+  // both the navigation count stream and Home's presence query.
   const source = createMemo((): NavigationUnread | undefined => {
     if (mode() === 'undecided') return undefined;
     if (mode() === 'counted') return useCountedUnread(options);
