@@ -8,12 +8,19 @@ import type { Property } from '@property/types';
 import { isDateProperty } from '@property/utils';
 import { formatStartDue, startDueOf } from '@property/utils/start-due';
 import { Key } from '@solid-primitives/keyed';
-import { createSignal, type ParentProps, Show } from 'solid-js';
+import { createSignal, type JSX, type ParentProps, Show } from 'solid-js';
 import type { ProjectWorkspaceProps } from '../../context/project-workspace';
 import { useProjectsContext } from '../../context/projects-context';
 import { canEditProject } from '../../core/project';
 
-export function ProjectSummary(props: ParentProps<ProjectWorkspaceProps>) {
+export function ProjectSummary(
+  props: ParentProps<
+    ProjectWorkspaceProps & {
+      /** The project's tags, first among its property pills. */
+      tags?: JSX.Element;
+    }
+  >
+) {
   const [error, setError] = createSignal<string>();
   // The due date pill reads as the range and sets the start too; the start
   // has no pill of its own.
@@ -87,6 +94,7 @@ export function ProjectSummary(props: ParentProps<ProjectWorkspaceProps>) {
         class="mb-6 mt-3 flex flex-row flex-wrap items-center gap-2 text-sm empty:hidden"
         aria-label="Project properties"
       >
+        {props.tags}
         <Key each={pills()} by="propertyDefinitionId">
           {(property) => (
             <PropertyValuePill

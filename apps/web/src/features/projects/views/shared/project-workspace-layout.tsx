@@ -53,7 +53,6 @@ export function ProjectWorkspaceLayout(
                 entityType="INITIATIVE"
                 canEdit={canEditProject(props.project)}
                 documentName={props.project.name}
-                showTags={false}
                 defaultProperties={() =>
                   startDateEnabled()
                     ? [

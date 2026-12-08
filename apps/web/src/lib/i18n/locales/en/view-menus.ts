@@ -76,6 +76,10 @@ export default {
   priority: 'Priority',
   priorities: 'Priorities',
   assignee: 'Assignee',
+  tag: 'Tag',
+  noTag: 'No tag',
+  tagCount: { one: '{{count}} tag', other: '{{count}} tags' },
+  moreTagCount: { one: '+{{count}} tag', other: '+{{count}} tags' },
 
   // People display options
   peopleDisplayOptions: 'People display options',
@@ -200,6 +204,7 @@ export default {
   projectSortSummary: 'Sort: {{sort}} (newest first)',
   statusFilterApplied: 'Status filter applied',
   priorityFilterApplied: 'Priority filter applied',
+  tagFilterApplied: 'Tag filter applied',
   dueFromSummary: 'Due from: {{date}}',
   dueThroughSummary: 'Due through: {{date}}',
   duplicateView: 'Duplicate saved view',

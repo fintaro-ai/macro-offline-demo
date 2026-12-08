@@ -4,6 +4,7 @@ import type {
   ProjectCreationInput,
   ProjectPropertyDraft,
   ProjectsContext,
+  ProjectTagDraft,
 } from '../context/projects-context';
 import type { ProjectDetail } from '../core/project';
 
@@ -40,6 +41,10 @@ export function createProjectComposer(
   const [shareWithTeam, setShareWithTeam] = createSignal(
     initial?.shareWithTeam ?? true
   );
+  // Tag option ids drafted per tag set; a project creates with them.
+  const [tags, setTags] = createSignal<readonly ProjectTagDraft[]>(
+    initial?.tags ?? []
+  );
   const [drafts, setDrafts] = createSignal(
     new Map<string, ProjectPropertyDraft>(
       initial?.properties.map((draft) => [
@@ -56,6 +61,7 @@ export function createProjectComposer(
     description: description(),
     shareWithTeam: shareWithTeam(),
     properties: [...drafts().values()],
+    tags: [...tags()],
     error: error(),
   });
   return {
@@ -66,6 +72,19 @@ export function createProjectComposer(
     shareWithTeam,
     setShareWithTeam,
     drafts,
+    tags,
+    /** The tag options drafted for one tag set. */
+    tagOptionIds: (propertyDefinitionId: string) =>
+      tags().find((tag) => tag.propertyDefinitionId === propertyDefinitionId)
+        ?.optionIds ?? [],
+    setTagOptionIds(propertyDefinitionId: string, optionIds: string[]) {
+      setTags((previous) => [
+        ...previous.filter(
+          (tag) => tag.propertyDefinitionId !== propertyDefinitionId
+        ),
+        ...(optionIds.length ? [{ propertyDefinitionId, optionIds }] : []),
+      ]);
+    },
     pending,
     error,
     snapshot,
@@ -75,6 +94,7 @@ export function createProjectComposer(
       setDescription('');
       setShareWithTeam(true);
       setDrafts(new Map());
+      setTags([]);
       setError(undefined);
     },
     saveDraft: (property: Property, value: PropertyApiValues) =>

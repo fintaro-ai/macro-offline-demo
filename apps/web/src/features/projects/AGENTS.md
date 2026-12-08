@@ -2,11 +2,11 @@
 
 ## Scope
 
-Task projects are initiatives, not legacy Drive folders. `projects.tsx` composes authorized sources with shared task layouts and project collections.
+Task projects are initiatives, not legacy Drive folders. `projects.tsx` composes authorized sources with shared task layouts, project collections, and the tag catalog.
 
 ## Start here
 
-- `core/project.ts`: project identity, access, collection settings, and viewer-relative scopes.
+- `core/project.ts`: project identity, access, collection settings, tag filters, and viewer-relative scopes.
 - `core/project-saved-view.ts`: versioned `projects` definitions; search and scroll remain local.
 - `project-saved-views.tsx`: saved-view production composition, route/account scope, and settings ownership.
 - `views/project-saved-views.tsx`: shared saved-view lists, menus, dialogs, and explicit saves.

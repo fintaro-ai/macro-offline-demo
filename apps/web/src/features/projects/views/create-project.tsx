@@ -1,16 +1,23 @@
 import type { EditorControls } from '@core/component/LexicalMarkdown/builder/types';
+import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { buildStartDateDefaultProperty } from '@entity/extractors-property';
 import ArrowsOutIcon from '@icon/system/regular/arrows-out.svg';
 import XIcon from '@icon/system/regular/x.svg';
 import { PropertyValuePill } from '@property/component/PropertyValuePill';
 import { startDueEditorFor } from '@property/editors/popover/start-due-editor-for';
 import { SYSTEM_PROPERTY_IDS } from '@property/identifiers';
+import {
+  InlineTagsPill,
+  InlineTagsSheetPill,
+} from '@property/tags/EntityRowTags';
+import { useLocalDocTags } from '@property/tags/useDocTags';
 import type { Property } from '@property/types';
 import { isDateProperty } from '@property/utils';
 import { formatStartDue, startDueOf } from '@property/utils/start-due';
 import { Button, EntityComposer, ToggleSwitch } from '@ui';
 import { $getRoot } from 'lexical';
 import { For, onMount, Show } from 'solid-js';
+import { Dynamic } from 'solid-js/web';
 import { ProjectDescriptionComposer } from '../components/project-description-composer';
 import { useProjectsContext } from '../context/projects-context';
 import {
@@ -32,6 +39,11 @@ export function CreateProject(props: {
   const composer = createProjectComposer(
     context.createCommands(),
     props.initialDraft
+  );
+  const tags = useLocalDocTags(
+    (definitionId) => [...composer.tagOptionIds(definitionId)],
+    (definition, optionIds) =>
+      composer.setTagOptionIds(definition.id, optionIds)
   );
   // The due date pill reads as the range and drafts the start too.
   const startDateEnabled = () => context.startDatesEnabled?.() ?? false;
@@ -68,7 +80,19 @@ export function CreateProject(props: {
     editor.update(() => $getRoot().getFirstChild()?.selectStart());
     editor.focus();
   };
+  // A tag deleted while the draft was open would fail the whole create. The
+  // composer reads the tag sets itself, so until they load nothing is dropped.
+  const dropDeletedTags = () => {
+    if (tags.tagSets().length === 0) return;
+    const known = new Set(tags.appliedTags().map((tag) => tag.optionId));
+    for (const draft of composer.tags())
+      composer.setTagOptionIds(
+        draft.propertyDefinitionId,
+        draft.optionIds.filter((id) => known.has(id))
+      );
+  };
   const submit = () => {
+    dropDeletedTags();
     const submission = composer.submit();
     if (submission) props.onSubmit(submission);
   };
@@ -114,7 +138,8 @@ export function CreateProject(props: {
             when={
               composer.name() ||
               composer.description().trim() ||
-              composer.drafts().size > 0
+              composer.drafts().size > 0 ||
+              composer.tags().length > 0
             }
           >
             <Button
@@ -186,6 +211,19 @@ export function CreateProject(props: {
           </EntityComposer.Body>
           <div>
             <EntityComposer.Properties>
+              <Show when={!composer.pending()}>
+                {/* The same pill picks tags in a stacked sheet on touch. */}
+                <Dynamic
+                  component={
+                    isTouchDevice() ? InlineTagsSheetPill : InlineTagsPill
+                  }
+                  docTags={tags}
+                  variant="secondary"
+                  size="xs"
+                  showPlaceholder
+                  class="shrink-0"
+                />
+              </Show>
               <For each={definitions.properties()}>
                 {(property) => (
                   <PropertyValuePill

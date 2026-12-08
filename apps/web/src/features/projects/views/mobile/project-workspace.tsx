@@ -4,6 +4,7 @@ import { ProjectTimeEntry } from '@app/features/time-tracking/project-time';
 import { t } from '@app/lib/i18n';
 import { FloatRegions } from '@components/app/mobile/float-regions/float-region-state';
 import { followContentInsetBottom } from '@core/mobile/viewport-insets';
+import { InlineTagsSheetPill } from '@property/tags/EntityRowTags';
 import { createElementSize } from '@solid-primitives/resize-observer';
 import { createSignal, Show } from 'solid-js';
 import { AddProjectTasks } from '../../add-project-tasks';
@@ -12,6 +13,7 @@ import type { ProjectWorkspaceProps } from '../../context/project-workspace';
 import { canEditProject } from '../../core/project';
 import { ProjectTasksProvider } from '../../project-tasks-provider';
 import { ProjectSummary } from '../shared/project-summary';
+import { ProjectTags } from '../shared/project-tags';
 import { ProjectTasksEmptyState } from '../shared/project-tasks-empty-state';
 import { ProjectWorkspaceLayout } from '../shared/project-workspace-layout';
 import { MobileProjectDescription } from './project-description';
@@ -64,7 +66,16 @@ export function MobileProjectWorkspace(props: ProjectWorkspaceProps) {
             ref={setSummary}
             class="px-5 pt-[calc(var(--mobile-content-inset-top,0px)+1rem)] pb-8"
           >
-            <ProjectSummary {...props}>
+            <ProjectSummary
+              {...props}
+              tags={
+                <ProjectTags
+                  projectId={props.project.id}
+                  canEdit={canEditProject(props.project)}
+                  pill={InlineTagsSheetPill}
+                />
+              }
+            >
               <MobileProjectDescription
                 ref={setDescription}
                 availableHeight={descriptionHeight()}

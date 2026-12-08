@@ -11833,6 +11833,11 @@ export default {
     unifiedSearchLength: '0:46',
   },
   viewMenus: {
+    tag: 'Tag',
+    noTag: 'Kein Tag',
+    tagCount: { one: '{{count}} Tag', other: '{{count}} Tags' },
+    moreTagCount: { one: '+{{count}} Tag', other: '+{{count}} Tags' },
+    tagFilterApplied: 'Tagfilter aktiv',
     addTask: 'Aufgabe hinzufügen',
     crmVisibility: 'Sichtbarkeit',
     crmVisible: 'Sichtbar',
