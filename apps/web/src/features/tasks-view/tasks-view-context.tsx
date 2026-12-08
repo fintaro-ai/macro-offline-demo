@@ -19,7 +19,10 @@ import {
 import { normalizeFacetSelection } from '@app/features/soup';
 import { createTagFacetContext } from '@app/features/soup/filters/facets/tag-facet';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
-import { enableGantt } from '@app/lib/core/constant/featureFlags';
+import {
+  enableGantt,
+  enableTaskTree,
+} from '@app/lib/core/constant/featureFlags';
 import { t } from '@app/lib/i18n';
 import { makePersistedState } from '@app/lib/persistence';
 import {
@@ -67,6 +70,7 @@ import {
 import { TASK_DEFAULT_GROUP_BY } from './constants';
 import { toTaskBoardGrouping } from './core/task-board';
 import type { DateBucketBoundaries } from './core/task-due-date';
+import { displayedTaskLayout } from './core/task-layout';
 import { isProjectTab } from './core/task-navigation';
 import type { TaskFacetContext } from './filters/task-facets';
 import { DEFAULT_TASK_FACET_SELECTION } from './filters/task-facets';
@@ -169,6 +173,8 @@ export type TasksViewContext = {
   showTaskProject: Accessor<boolean>;
   showProjectFilter: Accessor<boolean>;
   ganttEnabled: Accessor<boolean>;
+  /** The `enable-task-tree` flag; false while it loads. */
+  treeEnabled: Accessor<boolean>;
   setState: SetStoreFunction<TasksViewState>;
   selectedTask: Accessor<TaskDetailTarget | undefined>;
   source: TasksDataSource;
@@ -229,6 +235,8 @@ export const [TasksViewProvider, useTasksView] = createAssertedContextProvider<
   const showTaskProject = () => !props.hideTaskProject;
   const ganttFlag = useFeatureFlag(enableGantt);
   const ganttEnabled = () => ganttFlag().enabled;
+  const treeFlag = useFeatureFlag(enableTaskTree);
+  const treeEnabled = () => treeFlag().enabled;
   const calendar = createDateBucketBoundariesSignal();
 
   const initial = props.initialState ?? {};
@@ -263,6 +271,7 @@ export const [TasksViewProvider, useTasksView] = createAssertedContextProvider<
         dueDate: initial.dueDate,
         startDate: initial.startDate,
         collapsedGroupIds: [...(initial.collapsedGroupIds ?? [])],
+        collapsedTaskIds: [...(initial.collapsedTaskIds ?? [])],
         collapsedSidebarSectionIds: [
           ...(initial.collapsedSidebarSectionIds ?? []),
         ],
@@ -312,13 +321,11 @@ export const [TasksViewProvider, useTasksView] = createAssertedContextProvider<
       return isSavedViewActive();
     },
     get layout() {
-      if (
-        isTouchDevice() ||
-        (persistedState.layout === 'gantt' && !ganttEnabled())
-      ) {
-        return 'list';
-      }
-      return persistedState.layout;
+      return displayedTaskLayout(persistedState.layout, {
+        touch: isTouchDevice(),
+        gantt: ganttEnabled(),
+        tree: treeEnabled(),
+      });
     },
     get groupBy() {
       if (state.layout !== 'board') {
@@ -820,6 +827,7 @@ export const [TasksViewProvider, useTasksView] = createAssertedContextProvider<
     showTaskProject,
     showProjectFilter: () => !props.hideTaskProject,
     ganttEnabled,
+    treeEnabled,
     setState: setStateWithSearch,
     selectedTask,
     source,
