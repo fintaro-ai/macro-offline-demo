@@ -6,6 +6,7 @@
 import { status } from '../../../runtime/reply';
 import { getDemoStore } from '../../../store/current';
 import { currentUser, users } from '../../auth/model';
+import { demoSicherstellen } from './demo-start';
 import { type Persona, personaById, personaFuerNutzer } from './personas';
 import { darf, mitRechten } from './rechte';
 import type { ScreenId } from './screens';
@@ -14,6 +15,8 @@ import type { ScreenId } from './screens';
 export function getPersona(): Persona | null {
   const user = currentUser({ store: getDemoStore() });
   if (!user || user.isAgent) return null;
+  // Every workspace route reads the person first: the demo fills itself here once.
+  demoSicherstellen();
   return mitRechten(personaFuerNutzer(user));
 }
 

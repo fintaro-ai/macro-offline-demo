@@ -18,6 +18,7 @@ import {
 import { chatZustellung } from './lib/chat-zustellung';
 import { anAgentDelegieren } from './lib/delegation';
 import { demoBefuellen } from './lib/demo-befuellen';
+import { demoLeeren } from './lib/demo-start';
 import {
   anfrageErledigt,
   inselDelegieren,
@@ -32,7 +33,7 @@ import {
   getPersona,
   setSession,
 } from './lib/session';
-import { resetJson, updateJson } from './lib/store';
+import { updateJson } from './lib/store';
 import { kollegen, teamDaten } from './lib/team';
 import { werkzeugAusfuehren } from './lib/werkzeuge';
 
@@ -260,12 +261,7 @@ defineRoutes(
       const praefixe = Array.isArray(b.praefixe)
         ? b.praefixe.filter((x): x is string => typeof x === 'string')
         : undefined;
-      const passt = (key: string) =>
-        key.startsWith('workspace:') &&
-        (!praefixe?.length ||
-          praefixe.some((x) => key.slice('workspace:'.length).startsWith(x)));
-      const geloescht = Object.keys(ctx.store.world.kv).filter(passt).length;
-      resetJson(praefixe?.length ? praefixe : undefined);
+      const geloescht = demoLeeren(praefixe);
       return { ok: true, geloescht };
     });
   },

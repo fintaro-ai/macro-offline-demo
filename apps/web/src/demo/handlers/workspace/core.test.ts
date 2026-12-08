@@ -76,8 +76,8 @@ it('describes Lena as an employee of the management', async () => {
     'cockpit',
     'workshop',
   ]);
-  // No dashboard built yet: the welcome page first
-  expect(body.startPage).toBe('welcome');
+  // The demo starts with every dashboard built
+  expect(body.startPage).toBe('dashboard');
   expect(body.istIT).toBe(false);
 });
 
@@ -126,34 +126,38 @@ it('lists the demo people as personas', async () => {
   expect(body.personas.find((p) => p.aktiv)?.id).toBe('lena');
 });
 
-it('shows the team bar and the island before and after the demo is filled', async () => {
-  const team = await call<{
-    ich: string;
-    mitglieder: { id: string }[];
-    agenten: unknown[];
-    firmaEingerichtet: boolean;
-  }>('GET', '/team');
+type TeamBar = {
+  ich: string;
+  mitglieder: { id: string }[];
+  agenten: { name: string }[];
+  firmaEingerichtet: boolean;
+};
+
+it('starts set up: the first read fills the digital team once', async () => {
+  const team = await call<TeamBar>('GET', '/team');
   expect(team.body.ich).toBe('lena');
   expect(team.body.mitglieder.map((m) => m.id)).not.toContain('lena');
   expect(team.body.mitglieder[0]?.id).toBe('max');
-  expect(team.body.firmaEingerichtet).toBe(false);
-
-  let insel = await call<{ firma: boolean; agenten: unknown[] }>(
-    'GET',
-    '/insel'
+  expect(team.body.firmaEingerichtet).toBe(true);
+  expect(team.body.agenten.map((a) => a.name)).toEqual(
+    expect.arrayContaining(['CEO-Agent', 'Buchhaltungs-Agent'])
   );
-  expect(insel.body).toMatchObject({ firma: false, agenten: [] });
+  expect(store.kv.get('workspace:bestellung')).toMatchObject({
+    status: 'eingeladen',
+  });
 
-  // Only the IT may fill the demo
-  expect((await call('POST', '/demo/befuellen')).status).toBe(403);
+  // Filled once: a second read keeps the same team
+  const ids = store.kv
+    .get<{ agenten: { id: string }[] }>('workspace:paperclip-demo')
+    ?.agenten.map((a) => a.id);
+  await call('GET', '/insel');
+  expect(
+    store.kv
+      .get<{ agenten: { id: string }[] }>('workspace:paperclip-demo')
+      ?.agenten.map((a) => a.id)
+  ).toEqual(ids);
+
   await call('POST', '/switch', { userId: MAX.userId });
-  const filled = await call<{ ok: boolean; agenten: number; aufgaben: number }>(
-    'POST',
-    '/demo/befuellen'
-  );
-  expect(filled.body.ok).toBe(true);
-  expect(filled.body.agenten).toBe(12);
-
   const itInsel = await call<{
     istIT: boolean;
     agenten: { name: string }[];
@@ -166,11 +170,38 @@ it('shows the team bar and the island before and after the demo is filled', asyn
   expect(itInsel.body.wartet.map((w) => w.art)).toEqual(
     expect.arrayContaining(['paperclip', 'anfrage'])
   );
+});
 
-  // Lena's team: the management's agents
-  await call('POST', '/switch', { userId: DEMO_VIEWER.userId });
-  insel = await call('GET', '/insel');
-  expect(insel.body.firma).toBe(true);
+it('stays empty after a reset until the demo is filled again', async () => {
+  // Only the IT may reset or fill the demo
+  expect((await call('POST', '/demo/reset')).status).toBe(403);
+  expect((await call('POST', '/demo/befuellen')).status).toBe(403);
+
+  await call('POST', '/switch', { userId: MAX.userId });
+  const reset = await call<{ ok: boolean; geloescht: number }>(
+    'POST',
+    '/demo/reset'
+  );
+  expect(reset.body.ok).toBe(true);
+  expect(reset.body.geloescht).toBeGreaterThan(0);
+
+  for (let i = 0; i < 2; i++) {
+    const team = await call<TeamBar>('GET', '/team');
+    expect(team.body).toMatchObject({ firmaEingerichtet: false, agenten: [] });
+  }
+  expect(store.kv.get('workspace:bestellung')).toBeUndefined();
+
+  const filled = await call<{ ok: boolean; agenten: number }>(
+    'POST',
+    '/demo/befuellen'
+  );
+  expect(filled.body).toMatchObject({ ok: true, agenten: 12 });
+  expect((await call<TeamBar>('GET', '/team')).body.firmaEingerichtet).toBe(
+    true
+  );
+});
+
+it('delegates from the island to the best-fitting agent of the team', async () => {
   const delegated = await call<{ ok: boolean; meldung: string }>(
     'POST',
     '/insel',
