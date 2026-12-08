@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { useUserId } from '@core/context/user';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { getDisplayName, idToEmail, tryMacroId } from '@core/user';
@@ -92,7 +93,9 @@ export function PendingDirectMessage(props: PendingDirectMessageProps) {
         <DirectMessageEmptyState />
       </div>
       <DraftComposer
-        placeholder={`Type @ to share with ${placeholderName(recipientName(props.recipientId))}`}
+        placeholder={t('channelComposer.typeToShareWith', {
+          name: placeholderName(recipientName(props.recipientId)),
+        })}
         autofocus={!isTouchDevice()}
         onSend={send}
       />

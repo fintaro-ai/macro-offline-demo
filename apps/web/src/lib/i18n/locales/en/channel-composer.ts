@@ -38,4 +38,7 @@ export default {
   voiceMemoLimit: 'Voice memos stop at 5 minutes; this one was attached.',
   voiceMemoUploadFailed: 'Could not attach the voice memo.',
   voiceMemoInterrupted: 'Recording moved to another message box.',
+  typeToShareWith: 'Type @ to share with {{name}}',
+  typeToShare: 'Type @ to share',
+  messageAgent: 'Message {{name}}',
 };

@@ -10666,7 +10666,10 @@
     "viewMenus.urgent": "1b015904cc",
     "viewMenus.vaultViews": "6fc9e8d782",
     "viewMenus.videos": "c9a9639463",
-    "viewMenus.viewActions": "ccf738b323"
+    "viewMenus.viewActions": "ccf738b323",
+    "channelComposer.typeToShareWith": "f17c83c22b",
+    "channelComposer.typeToShare": "d998055dd6",
+    "channelComposer.messageAgent": "f0dc355a72"
   },
   "exceptions": {
     "de": {
