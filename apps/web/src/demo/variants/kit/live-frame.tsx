@@ -44,12 +44,37 @@ import {
 
 /**
  * A frame that has drawn nothing by now (its files were refused, see
- * `booking/frame-ready.ts`) loads once more.
+ * `booking/frame-ready.ts`) loads once more, unless it is still starting
+ * (a dev server or a slow device serves the app's thousands of modules for
+ * longer): then it is asked again every `START_RECHECK_MS`, up to
+ * `START_WAIT_LIMIT_MS` after its address was set.
  */
 const PAINT_LIMIT_MS = 12_000;
 
+/** How often a frame that is still starting is checked again. */
+const START_RECHECK_MS = 2000;
+
+/** A frame still starting after this long counts as stuck after all. */
+const START_WAIT_LIMIT_MS = 60_000;
+
+/** The mark the app sets once its root has mounted (`index.tsx`). */
+const ROOT_MOUNTED_MARK = 'macro.boot.root-mounted';
+
 /** A frame that never says it is ready shows itself after this long. */
 const READY_LIMIT_MS = 20_000;
+
+/**
+ * Whether a blank frame is still starting rather than stuck: its document
+ * still loads its files, or the app has mounted and loads its first view.
+ * A reload then would only start the same work again.
+ */
+function frameStarting(frame: HTMLIFrameElement | undefined): boolean {
+  const view = frame?.contentWindow;
+  const doc = frame?.contentDocument;
+  if (!view || !doc) return false;
+  if (doc.readyState !== 'complete') return true;
+  return view.performance.getEntriesByName(ROOT_MOUNTED_MARK).length > 0;
+}
 
 /** Whether a frame still shows nothing: no text in its document. */
 function frameIsBlank(frame: HTMLIFrameElement | undefined): boolean {
@@ -191,8 +216,15 @@ export function LiveFrame(props: LiveFrameProps) {
     };
     window.addEventListener('message', onMessage);
 
+    const startWaitOver = () =>
+      performance.now() - bootStart > START_WAIT_LIMIT_MS;
     const onPaintLimit = () => {
       if (painted() || reloaded || !frameIsBlank(frame)) return;
+      if (frameStarting(frame) && !startWaitOver()) {
+        boot?.event('frame.still_starting');
+        paintLimit = setTimeout(onPaintLimit, START_RECHECK_MS);
+        return;
+      }
       reloaded = true;
       console.warn('[demo] UI kit frame stayed blank, loading again', {
         kit: props.kit,
@@ -203,6 +235,12 @@ export function LiveFrame(props: LiveFrameProps) {
     };
     const onReadyLimit = () => {
       if (props.ready) return;
+      // Shown while it still loads, the frame would replace the poster
+      // with an empty desk: wait for its first paint instead.
+      if (!painted() && frameStarting(frame) && !startWaitOver()) {
+        readyLimit = setTimeout(onReadyLimit, START_RECHECK_MS);
+        return;
+      }
       endBoot('limit');
       props.onReady();
     };

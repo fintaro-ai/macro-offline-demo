@@ -67,7 +67,12 @@ changes nothing when an anchor is missing. The `demo-ui-kit` skill
 writes the page's world to storage first (`store.flush()`), records
 `<spanPrefix>.frame_boot` (`frame.route`, `frame.phone`, `frame.layout`,
 `frame.cause`, an event and `frame.painted_ms` at the first paint) and
-loads once more when it stays blank for 12 s. It carries
+loads once more when it stays blank for 12 s, unless it is still starting
+(its document still loads its files, or the app has mounted and loads its
+first view; event `frame.still_starting`), which it waits for up to 60 s:
+a reload there only starts the same download again (a dev server serves the
+app's modules for longer than 12 s). The ready limit waits the same way, so
+the poster never gives way to an empty desk. It carries
 `data-kit-live-frame=<kit>` and `data-kit-frame-layout`.
 
 `createFrameEngine(options)` (`frame-engine.ts`) is what the page knows of
