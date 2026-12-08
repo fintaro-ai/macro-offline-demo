@@ -20,7 +20,9 @@ import {
 } from '@app/lib/signals/store-array-updaters';
 import { useGlobalNotificationSource } from '@components/app/GlobalAppState';
 import { SwipableRowProvider } from '@components/app/mobile/SwipableRow';
+import { useSplitLayout } from '@components/app/split-layout/layout';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
+import { MenuItem } from '@core/component/ContextMenu';
 import { useUserId } from '@core/context/user';
 import { HotkeyTags } from '@core/hotkey/constants';
 import { registerHotkey } from '@core/hotkey/hotkeys';
@@ -38,6 +40,7 @@ import {
 } from '@entity';
 import { soupPropertyToProperty } from '@entity/extractors-property';
 import CheckIcon from '@icon/system/regular/check.svg';
+import SubtaskIcon from '@icon/system/regular/tree-structure.svg';
 import SpinnerIcon from '@icon/system/regular/spinner.svg';
 import { markRowNotificationsSeenOnOpen } from '@notifications/mark-row-seen';
 import { PROPERTY_OPTION_IDS, SYSTEM_PROPERTY_IDS } from '@property';
@@ -62,6 +65,7 @@ import {
   type TasksListStateSnapshot,
 } from '../../persistence';
 import type { TasksDataSourceItem } from '../../queries/use-tasks-query';
+import { openSubtaskComposer } from '../../open-subtask-composer';
 import {
   type TasksListActivationMetadata,
   useTasksView,
@@ -74,6 +78,13 @@ import { TASK_LIST_COLUMNS } from './task-grid-template';
 import './task-list.css';
 import { ProjectAssignmentDialog } from '@app/features/projects/projects';
 import { fireAndForget } from '@core/util/fireAndForget';
+
+/** Marks a disclosure key as a task's subtasks; any other key is a group. */
+const TASK_DISCLOSURE_PREFIX = 'task:';
+const disclosedTaskId = (key: string) =>
+  key.startsWith(TASK_DISCLOSURE_PREFIX)
+    ? key.slice(TASK_DISCLOSURE_PREFIX.length)
+    : undefined;
 
 const getStatusProperty = (task: TaskEntityWithProperties) => {
   const status = task.properties?.find(
@@ -105,6 +116,7 @@ export type TaskListProps = {
 
 export function TaskList(props: TaskListProps) {
   const panel = useSplitPanelOrThrow();
+  const layout = useSplitLayout();
   const userId = useUserId();
   const notificationSource = useGlobalNotificationSource();
   const {
@@ -132,6 +144,30 @@ export function TaskList(props: TaskListProps) {
     );
   const toggleGroup = (groupId: string) =>
     setState('collapsedGroupIds', toggleValue(groupId));
+  const isTaskExpanded = (taskId: string) =>
+    !state.collapsedTaskIds.includes(taskId);
+  const setTaskExpanded = (taskId: string, expanded: boolean) =>
+    setState(
+      'collapsedTaskIds',
+      expanded ? removeValue(taskId) : addUnique(taskId)
+    );
+  /**
+   * Opens the composer for a new subtask of a task. The task is expanded
+   * first, so the subtask shows under it once saved.
+   */
+  const addSubtask = (taskId: string) => {
+    setTaskExpanded(taskId, true);
+    openSubtaskComposer(layout, taskId);
+  };
+  /** A task row's place in the tree layout; none in the other layouts. */
+  const treeMeta = (rowId: string) => source.treeMeta?.(rowId);
+  // A subtask whose parent is not a row of its group names the parent instead.
+  const detachedParentReferenceIds = createMemo(() => {
+    const ids = props.referencePropertyIds ?? [];
+    return ids.includes(SYSTEM_PROPERTY_IDS.PARENT_TASK)
+      ? ids
+      : [...ids, SYSTEM_PROPERTY_IDS.PARENT_TASK];
+  });
 
   function openEntity(
     entity: EntityData,
@@ -338,14 +374,38 @@ export function TaskList(props: TaskListProps) {
     },
     disclosure: {
       isHeader: (row) => row.kind === 'group-header',
-      getKey: (row) =>
-        row.kind === 'section-header' ? undefined : row.groupId,
-      isExpanded: isGroupExpanded,
-      setExpanded: setGroupExpanded,
-      getFocusKey: (groupId) =>
-        visibleRows().find(
-          (row) => row.kind === 'group-header' && row.groupId === groupId
-        )?.id,
+      // In the tree layout a key that can change a task's subtasks does that;
+      // every other key goes to the row's group, as in the other layouts.
+      getKey: (row, expanding) => {
+        if (row.kind === 'section-header') return undefined;
+        if (
+          row.kind === 'entity' &&
+          treeMeta(row.id)?.childCount &&
+          isTaskExpanded(row.entity.id) !== expanding
+        ) {
+          return `${TASK_DISCLOSURE_PREFIX}${row.entity.id}`;
+        }
+        return row.groupId;
+      },
+      isExpanded: (key) => {
+        const taskId = disclosedTaskId(key);
+        return taskId === undefined
+          ? isGroupExpanded(key)
+          : isTaskExpanded(taskId);
+      },
+      setExpanded: (key, expanded) => {
+        const taskId = disclosedTaskId(key);
+        if (taskId === undefined) setGroupExpanded(key, expanded);
+        else setTaskExpanded(taskId, expanded);
+      },
+      // A collapsed group hands focus to its header; a task keeps it.
+      getFocusKey: (key, row) =>
+        disclosedTaskId(key) === undefined
+          ? visibleRows().find(
+              (header) =>
+                header.kind === 'group-header' && header.groupId === key
+            )?.id
+          : row.id,
     },
   });
 
@@ -659,6 +719,17 @@ export function TaskList(props: TaskListProps) {
                               list={actionState}
                               selectedEntities={selectedTasks}
                               viewContext={entityActionViewContext()}
+                              extraItems={
+                                <Show when={state.layout === 'tree'}>
+                                  <MenuItem
+                                    icon={SubtaskIcon}
+                                    text={t('create.addSubtask')}
+                                    onClick={() =>
+                                      addSubtask(entityRow().entity.id)
+                                    }
+                                  />
+                                </Show>
+                              }
                               onOpenChange={(open) => {
                                 if (!open) return;
                                 list.focus.set(entityRow().id, {
@@ -670,8 +741,28 @@ export function TaskList(props: TaskListProps) {
                             >
                               <TaskListEntity
                                 referencePropertyIds={
-                                  props.referencePropertyIds
+                                  treeMeta(entityRow().id)?.detachedParentId ===
+                                  undefined
+                                    ? props.referencePropertyIds
+                                    : detachedParentReferenceIds()
                                 }
+                                treeDepth={treeMeta(entityRow().id)?.depth}
+                                treeExpanded={
+                                  treeMeta(entityRow().id)?.childCount
+                                    ? isTaskExpanded(entityRow().entity.id)
+                                    : undefined
+                                }
+                                onTreeToggle={() => {
+                                  // The rows under a collapsed task leave
+                                  // the list, so focus moves to the task.
+                                  list.focus.set(entityRow().id, {
+                                    reason: 'pointer',
+                                  });
+                                  setTaskExpanded(
+                                    entityRow().entity.id,
+                                    !isTaskExpanded(entityRow().entity.id)
+                                  );
+                                }}
                                 showProject={showTaskProject()}
                                 calendar={calendar}
                                 rowId={entityRow().id}
