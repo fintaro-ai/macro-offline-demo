@@ -1,1 +1,0 @@
-import{r as e}from"./model-BlEqZ-FP.js";function t(t){return t.table(e.initiatives)}export{t};

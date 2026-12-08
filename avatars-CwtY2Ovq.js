@@ -1,1 +1,0 @@
-export{Oi as initialsAvatar}from"./startup-app-1-uBBebak7.js";

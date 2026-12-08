@@ -1,0 +1,1 @@
+import{aa as e}from"./startup-app-canvasRender-4-CdLYiApu.js";import{Ht as t,rn as n}from"./vendor-1-DtNtgUFG.js";import{bt as r,gt as i,pt as a}from"./startup-app-canvasRender-5-CiVGr8L_.js";function o(o,s,c){let l=i();if(l!==void 0&&(c?.ownBlock!==!0||l!==o||a()))return;let u=e();t(n(s,(e,t)=>{e!==void 0&&e!==t&&r(e,o,u)}))}export{o as t};

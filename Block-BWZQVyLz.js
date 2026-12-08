@@ -1,1 +1,0 @@
-import{Rt as e}from"./vendor-1-DtNtgUFG.js";import{wt as t}from"./startup-app-canvasRender-5-m8GSAxyo.js";import{t as n}from"./pr-page-eP-heGmo.js";function r(){let r=t();return e(n,{foreignEntityId:r})}export{r as default};

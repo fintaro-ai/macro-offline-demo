@@ -1,0 +1,1 @@
+export{t as default}from"./HoldButton.docs-DN_MLr0O.js";

@@ -1,1 +1,0 @@
-export{t as default}from"./Spinner.docs-CMKOl3u7.js";

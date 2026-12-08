@@ -1,0 +1,1 @@
+export{t as default}from"./Slider.docs-DW9N0FPB.js";

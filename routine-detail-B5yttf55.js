@@ -1,1 +1,0 @@
-export{t as Routine}from"./routine-detail-_F2-v8MH.js";

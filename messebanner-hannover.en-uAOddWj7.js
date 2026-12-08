@@ -1,0 +1,1 @@
+var e=new URL(`assets/messebanner-hannover.en-AQTdR8jg.psd`,import.meta.url).href;export{e as default};

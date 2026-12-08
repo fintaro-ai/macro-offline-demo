@@ -1,0 +1,1 @@
+var e=new URL(`assets/kundenportal-app.en-B3F-OsoU.fig`,import.meta.url).href;export{e as default};

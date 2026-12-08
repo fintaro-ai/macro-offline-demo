@@ -1,0 +1,1 @@
+export{r as Slider}from"./startup-app-canvasRender-2-DRY9VmAz.js";

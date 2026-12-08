@@ -1,0 +1,1 @@
+var e=new URL(`assets/logo-bogen-2027.en-CtB_2M9R.ai`,import.meta.url).href;export{e as default};

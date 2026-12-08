@@ -1,0 +1,1 @@
+export{t as default}from"./Checkbox.docs-C-0x9MCR.js";

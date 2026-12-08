@@ -1,0 +1,1 @@
+export{wn as resolveComponent}from"./startup-app-4-DMtznoGv.js";

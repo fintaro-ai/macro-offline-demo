@@ -1,1 +1,0 @@
-export{zt as Badge,Bt as CountBadge,Vt as badgeClasses,Ht as badgeTriggerClasses,Ut as badgeVariants}from"./startup-app-canvasRender-2-D-Tu8kLi.js";

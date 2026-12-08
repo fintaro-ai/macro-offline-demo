@@ -1,0 +1,1 @@
+export{t as default}from"./Tabs.docs-BnWtyMDl.js";
