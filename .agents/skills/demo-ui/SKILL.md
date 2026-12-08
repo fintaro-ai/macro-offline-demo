@@ -166,6 +166,12 @@ never on the plain URL (the `--gate` check covers its route).
   never add a `<Match>` there. Build the shell on `variants/kit/`: `KitRoot`
   as its root, one `LiveFrame` driven by `createFrameEngine`. Several variants
   may share a kit (`warmthunder`, `warmthunder-tabs`).
+- For windows, keep Macro's panes in the one frame and float them
+  (`liveFrameUrl(..., { float: true })`, `variants/kit/float/`): drive them
+  only through `engine.window(op)` (`VARIANT_WINDOW`) and read
+  `engine.windows()` (`VARIANT_WINDOWS`). The core seam is one guarded
+  `<Dynamic>` in `SplitLayout.tsx`; never move a pane into another parent or
+  a second iframe, which remounts it.
 - Follow `apps/web/src/demo/variants/warmthunder/README.md` to add one.
 
 ## Feature flags

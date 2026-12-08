@@ -300,7 +300,8 @@ a rotation right after a tap keeps the tap.
 | File | Role |
 | --- | --- |
 | `shell.tsx` | The shell: state, the arrangement the frame follows, actions, keyboard, render (on `KitRoot`) |
-| `../kit/live-frame.tsx`, `../kit/frame-engine.ts`, `../kit/kit-root.tsx` | Shared with every kit: the live frame, what the page knows of it (held messages, the switch span, idle preload, reload, the 700 px restart) and the root element |
+| `../kit/live-frame.tsx`, `../kit/frame-engine.ts`, `../kit/kit-root.tsx` | Shared with every kit: the live frame, what the page knows of it (held messages, the switch span, idle preload, reload, the 700 px restart, a floating frame's window ops and report) and the root element |
+| `../kit/float/` | Shared window desktop inside the frame (`?demo-layout=float`): geometry, window store, title bar, frame surface, window bridge |
 | `tab-rail.tsx` | The rail: brand, Search, New, grouped tabs with unread and preload, assistant and system buttons; a tablet's overlay |
 | `tab-bar.tsx` | The phone's tab bar and More sheet |
 | `pane-frame.tsx` | The panes' stage bars: name, kind, route, split menu, Focus, close split |
@@ -319,7 +320,7 @@ a rotation right after a tap keeps the tap.
 | `warmthunder.css` | All styles, scoped under `[data-wt-root]`, classes prefixed `wt-` |
 | `data/` | `MacroBackend` and its HTTP transport |
 | `kit.test.ts`, `tabs.test.ts`, `data/macro-backend.test.ts` | Unit tests for the stage, state and migration, history, commands, tabs and groups, and the data adapter |
-| `../kit/frame-engine.test.ts`, `../shells.test.ts` | The frame engine (holding, switches, preload, reload, restart, `restartRoute`); a shell for every registered variant |
+| `../kit/frame-engine.test.ts`, `../shells.test.ts` | The frame engine (holding, switches, preload, reload, restart, `restartRoute`, window ops and reports); a shell for every registered variant |
 | `tab-rail.test.tsx` | The rail: the pinned kit views, click, Shift-click, preload on rest, reveal, collapse |
 | `intro.test.ts`, `intro-card.test.tsx` | The introduction's sequence, view, link and start rule, the focus option's state; the card's buttons |
 | `brand.test.ts`, `assistant.test.tsx` | The brand mapping per kit and mode, the persona per kit, the process steps; the assistant's chip and card |
