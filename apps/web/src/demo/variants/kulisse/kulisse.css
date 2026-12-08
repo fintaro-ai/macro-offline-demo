@@ -1,38 +1,68 @@
 /*
- * Kulisse's look. Page styles hang under [data-kit='kulisse'] (KitRoot sets
- * it); the root's own rules also name its class, because a floating frame's
- * <html> carries data-kit too. Window chrome in the frame hangs under
- * [data-kit-float][data-kit='kulisse']. Classes start with `ku-`. No
- * @import, no remote url(), no filter or backdrop-filter on the frame or
- * its windows, and no transitions on a window's box.
+ * Kulisse's look: a calm single stage. Page styles hang under
+ * [data-kit='kulisse'] (KitRoot sets it); the root's own rules also name its
+ * class, because a floating frame's <html> carries data-kit too. Window
+ * chrome in the frame hangs under [data-kit-float][data-kit='kulisse'].
+ * Classes start with `ku-`. No @import, no remote url(), no raster, no
+ * filter or backdrop-filter on the frame or its windows, and no transition
+ * on a window's box (windows move only through the kit's motion layer).
  */
 
 [data-kit='kulisse'].ku-root {
-  --paper: #f4f5f7;
-  --surface: #ffffff;
-  --ink: #1d242b;
-  --muted: #5b6672;
-  --line: rgba(29, 36, 43, 0.12);
-  --accent: var(--kit-accent, #2f6f8f);
+  --paper: #ece8e1;
+  --surface: #f8f6f2;
+  --ink: #26221e;
+  --muted: #6b645b;
+  --line: rgba(38, 34, 30, 0.14);
+  --shadow: rgba(38, 34, 30, 0.16);
+  --accent: var(--kit-accent, #b0522b);
   --accent-ink: var(--kit-on-accent, #ffffff);
   --radius: var(--kit-radius, 12px);
   --font: var(--kit-font-body, Inter, system-ui, sans-serif);
+  --ku-ls-sky-top: #e4dfd5;
+  --ku-ls-sky-low: #f1d9c6;
+  --ku-ls-sun: color-mix(in oklab, var(--accent) 55%, #ffffff);
+  --ku-ls-far: #cfc8bb;
+  --ku-ls-mid: #bab2a4;
+  --ku-ls-near: #9e978a;
+  /* The desk: where the frame (and the stage plate) sits on the page. */
+  --ku-top: 36px;
+  --ku-left: 0px;
+  --ku-right: 0px;
+  --ku-bottom: 96px;
   color-scheme: light;
   position: fixed;
   inset: 0;
-  display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
+  overflow: hidden;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font);
 }
 [data-kit='kulisse'].ku-root[data-theme='dark'] {
-  --paper: #14181d;
-  --surface: #1c2229;
-  --ink: #eef1f4;
-  --muted: #a1abb5;
-  --line: rgba(238, 241, 244, 0.12);
+  --paper: #1a1816;
+  --surface: #26231f;
+  --ink: #efebe4;
+  --muted: #a8a198;
+  --line: rgba(239, 235, 228, 0.16);
+  --shadow: rgba(0, 0, 0, 0.45);
+  --ku-ls-sky-top: #12100e;
+  --ku-ls-sky-low: #2e241d;
+  --ku-ls-sun: color-mix(in oklab, var(--accent) 70%, #000000);
+  --ku-ls-far: #2b2723;
+  --ku-ls-mid: #221f1b;
+  --ku-ls-near: #191714;
   color-scheme: dark;
+}
+[data-kit='kulisse'].ku-root.ku-stage {
+  --ku-top: 52px;
+  --ku-left: 196px;
+  --ku-right: 36px;
+}
+[data-kit='kulisse'].ku-root[data-dock='auto'] {
+  --ku-bottom: 20px;
+}
+[data-kit='kulisse'].ku-root[data-dock='auto']:not(.ku-stage) {
+  --ku-bottom: 0px;
 }
 
 [data-kit='kulisse'] .ku-glyph {
@@ -41,110 +71,414 @@
   flex: none;
 }
 
-/* Launcher */
-[data-kit='kulisse'] .ku-launcher {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 0;
-  padding: 16px 10px;
-  border-right: 1px solid var(--line);
-  background: var(--surface);
-  overflow-y: auto;
+/* Landscape: sky, one low sun, three ridges. Behind everything. */
+[data-kit='kulisse'] .ku-landscape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
-[data-kit='kulisse'] .ku-brand {
-  padding: 0 8px;
-  font-weight: 600;
-  font-size: 15px;
+[data-kit='kulisse'] .ku-ls-sky-top {
+  stop-color: var(--ku-ls-sky-top);
 }
-[data-kit='kulisse'] .ku-commands,
-[data-kit='kulisse'] .ku-groups,
-[data-kit='kulisse'] .ku-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+[data-kit='kulisse'] .ku-ls-sky-low {
+  stop-color: var(--ku-ls-sky-low);
 }
-[data-kit='kulisse'] .ku-groups {
-  gap: 12px;
-  flex: 1 1 auto;
+[data-kit='kulisse'] .ku-ls-sun {
+  fill: var(--ku-ls-sun);
 }
-[data-kit='kulisse'] .ku-group-label {
-  margin: 0;
-  padding: 0 8px 4px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
+[data-kit='kulisse'] .ku-ls-halo {
+  fill: var(--ku-ls-sun);
+  opacity: 0.22;
 }
-[data-kit='kulisse'] .ku-entry,
-[data-kit='kulisse'] .ku-command {
+[data-kit='kulisse'] .ku-ls-far {
+  fill: var(--ku-ls-far);
+}
+[data-kit='kulisse'] .ku-ls-mid {
+  fill: var(--ku-ls-mid);
+}
+[data-kit='kulisse'] .ku-ls-near {
+  fill: var(--ku-ls-near);
+}
+
+/* Top line: no clock, only what the stage needs. */
+[data-kit='kulisse'] .ku-topline {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36px;
   display: flex;
   align-items: center;
+  gap: 16px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+[data-kit='kulisse'] .ku-brand {
+  font-weight: 600;
+  white-space: nowrap;
+}
+[data-kit='kulisse'] .ku-now {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-kit='kulisse'] .ku-top-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+[data-kit='kulisse'] .ku-top-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--surface) 70%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+}
+[data-kit='kulisse'] .ku-top-icon {
+  justify-content: center;
+  width: 28px;
+  padding: 0;
+}
+[data-kit='kulisse'] .ku-top-button:hover {
+  background: var(--surface);
+}
+[data-kit='kulisse'] .ku-top-button[aria-checked='true'],
+[data-kit='kulisse'] .ku-top-button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+[data-kit='kulisse'] .ku-top-button:focus-visible,
+[data-kit='kulisse'] .ku-entry:focus-visible,
+[data-kit='kulisse'] .ku-command:focus-visible,
+[data-kit='kulisse'] .ku-card-main:focus-visible,
+[data-kit='kulisse'] .ku-card-act:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The stage plate: the calm surface the front window rests on. */
+[data-kit='kulisse'] .ku-plate {
+  position: absolute;
+  z-index: 1;
+  top: var(--ku-top);
+  left: var(--ku-left);
+  right: var(--ku-right);
+  bottom: var(--ku-bottom);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 18px 48px var(--shadow);
+  pointer-events: none;
+}
+
+/* Strip: stacked title cards, shaded by depth in plain colour. */
+[data-kit='kulisse'] .ku-strip {
+  position: absolute;
+  z-index: 3;
+  top: var(--ku-top);
+  left: 16px;
+  bottom: var(--ku-bottom);
+  width: 164px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 4px 2px 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+[data-kit='kulisse'] .ku-card {
+  --ku-shade: calc(100% - var(--ku-depth, 0) * 9%);
+  position: relative;
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--surface) var(--ku-shade), var(--paper));
+  box-shadow: 0 2px 8px var(--shadow);
+  cursor: grab;
+}
+[data-kit='kulisse'] .ku-card[data-odd] {
+  margin-left: 6px;
+}
+[data-kit='kulisse'] .ku-card:hover {
+  border-color: var(--accent);
+}
+[data-kit='kulisse'] .ku-card-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
   gap: 10px;
-  min-height: 34px;
-  padding: 0 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 10px;
   border: 0;
-  border-radius: calc(var(--radius) - 4px);
+  border-radius: inherit;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 14px;
   text-align: left;
+}
+[data-kit='kulisse'] .ku-card-icons {
+  display: flex;
+  align-items: center;
+}
+[data-kit='kulisse'] .ku-card[data-pair] .ku-card-icons {
+  flex-direction: column;
+  gap: 4px;
+}
+[data-kit='kulisse'] .ku-card-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+}
+[data-kit='kulisse'] .ku-card-icon .ku-glyph {
+  width: 20px;
+  height: 20px;
+}
+[data-kit='kulisse'] .ku-card-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+[data-kit='kulisse'] .ku-card-title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-kit='kulisse'] .ku-card-hint {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-kit='kulisse'] .ku-card-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+[data-kit='kulisse'] .ku-card-actions {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 1px 4px var(--shadow);
+}
+[data-kit='kulisse'] .ku-card:hover .ku-card-actions,
+[data-kit='kulisse'] .ku-card:focus-within .ku-card-actions {
+  display: flex;
+}
+[data-kit='kulisse'] .ku-card-act {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+}
+[data-kit='kulisse'] .ku-card-act:hover {
+  background: var(--line);
+}
+[data-kit='kulisse'] .ku-card-act .ku-glyph {
+  width: 16px;
+  height: 16px;
+}
+@media (hover: none) {
+  [data-kit='kulisse'] .ku-card-actions {
+    display: flex;
+  }
+  [data-kit='kulisse'] .ku-card-act {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Dock: Macro's modules, one pill at the bottom. */
+[data-kit='kulisse'] .ku-launcher {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease;
+}
+[data-kit='kulisse'] .ku-launcher[data-hidden] {
+  opacity: 0;
+  transform: translateY(calc(100% + 24px));
+}
+[data-kit='kulisse'] .ku-dock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 24px);
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: 0 10px 30px var(--shadow);
+  overflow-x: auto;
+  pointer-events: auto;
+  scrollbar-width: none;
+}
+[data-kit='kulisse'] .ku-launcher[data-hidden] .ku-dock {
+  pointer-events: none;
+}
+[data-kit='kulisse'] .ku-dock-zone {
+  position: absolute;
+  z-index: 5;
+  left: 20%;
+  right: 20%;
+  bottom: 0;
+  height: 14px;
+}
+[data-kit='kulisse'] .ku-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+[data-kit='kulisse'] .ku-sep {
+  flex: none;
+  width: 1px;
+  height: 24px;
+  margin: 0 4px;
+  background: var(--line);
+}
+[data-kit='kulisse'] .ku-entry,
+[data-kit='kulisse'] .ku-command {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: inherit;
 }
 [data-kit='kulisse'] .ku-entry:hover,
 [data-kit='kulisse'] .ku-command:hover {
   background: var(--line);
 }
-[data-kit='kulisse'] .ku-entry:focus-visible,
-[data-kit='kulisse'] .ku-command:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-[data-kit='kulisse'] .ku-entry[aria-current='page'] {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
 [data-kit='kulisse'] .ku-entry-icon {
   display: grid;
   place-items: center;
 }
-[data-kit='kulisse'] .ku-entry-label {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+[data-kit='kulisse'] .ku-entry .ku-glyph,
+[data-kit='kulisse'] .ku-command .ku-glyph {
+  width: 22px;
+  height: 22px;
+}
+[data-kit='kulisse'] .ku-entry[aria-current='page'] {
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+/* A module with an open window: a dot; the window in front: a bar. */
+[data-kit='kulisse'] .ku-entry[data-mark]::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--muted);
+  transform: translateX(-50%);
+}
+[data-kit='kulisse'] .ku-entry[data-mark='front']::after {
+  width: 14px;
+  background: var(--accent);
 }
 [data-kit='kulisse'] .ku-count {
-  min-width: 18px;
-  padding: 0 6px;
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  padding: 0 4px;
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 11px;
-  line-height: 18px;
+  font-size: 10px;
+  line-height: 16px;
   text-align: center;
 }
-/* A module with an open window: a dot; the window in front: a bar. */
-[data-kit='kulisse'] .ku-entry[data-mark] {
-  box-shadow: inset 3px 0 0 var(--muted);
+
+/* Tip: the one hover label. */
+[data-kit='kulisse'] .ku-tip {
+  position: fixed;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  max-width: 260px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+  pointer-events: none;
 }
-[data-kit='kulisse'] .ku-entry[data-mark='front'] {
-  box-shadow: inset 3px 0 0 var(--accent);
+[data-kit='kulisse'] .ku-tip[data-side='right'] {
+  transform: translateY(-50%);
+}
+[data-kit='kulisse'] .ku-tip[data-side='top'] {
+  transform: translate(-50%, -100%);
+}
+[data-kit='kulisse'] .ku-tip-text {
+  font-weight: 500;
+}
+[data-kit='kulisse'] .ku-tip-hint {
+  opacity: 0.7;
+  font-size: 11px;
 }
 
-/* Content: the one live frame, its poster and the kit's own views. */
+/* Content: the one live frame, its poster and the drop target. */
 [data-kit='kulisse'] .ku-main {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
 }
 [data-kit='kulisse'] .ku-frame-host {
   position: absolute;
-  inset: 0;
-}
-[data-kit='kulisse'] .ku-frame-host[inert] {
-  visibility: hidden;
+  top: var(--ku-top);
+  left: var(--ku-left);
+  right: var(--ku-right);
+  bottom: var(--ku-bottom);
+  border-radius: 18px;
+  pointer-events: auto;
 }
 [data-kit='kulisse'] .ku-frame {
   position: absolute;
@@ -152,19 +486,12 @@
   width: 100%;
   height: 100%;
   border: 0;
-  background: var(--surface);
+  background: transparent;
   opacity: 0;
   transition: opacity 0.2s;
 }
 [data-kit='kulisse'] .ku-frame[data-ready] {
   opacity: 1;
-}
-/* The window desktop: the desk shows through the see-through frame. */
-[data-kit='kulisse'] .ku-frame-host[data-desk] {
-  background: linear-gradient(160deg, var(--paper), var(--line));
-}
-[data-kit='kulisse'] .ku-frame-host[data-desk] .ku-frame {
-  background: transparent;
 }
 [data-kit='kulisse'] .ku-poster {
   position: absolute;
@@ -175,91 +502,87 @@
   font-size: 14px;
   pointer-events: none;
 }
-[data-kit='kulisse'] .ku-view {
+[data-kit='kulisse'] .ku-drop {
   position: absolute;
-  inset: 0;
-  overflow-y: auto;
-  padding: 24px;
-  background: var(--paper);
+  z-index: 6;
+  top: var(--ku-top);
+  left: var(--ku-left);
+  right: var(--ku-right);
+  bottom: var(--ku-bottom);
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent);
+  border-radius: 18px;
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
 }
-[data-kit='kulisse'] .ku-view-title {
-  margin: 0 0 16px;
-  font-size: 22px;
-  font-weight: 600;
-}
-[data-kit='kulisse'] .ku-muted {
-  color: var(--muted);
-}
-[data-kit='kulisse'] .ku-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0 0 20px;
-  padding: 0;
-  list-style: none;
-}
-[data-kit='kulisse'] .ku-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: calc(var(--radius) - 4px);
-  background: var(--surface);
-}
-[data-kit='kulisse'] .ku-check {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  border: 1.5px solid var(--muted);
-  border-radius: 50%;
-  background: transparent;
-}
-[data-kit='kulisse'] .ku-check:hover {
-  border-color: var(--accent);
+[data-kit='kulisse'] .ku-drop-label {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 500;
 }
 
-/* Phone: the frame above a bottom bar, 44 px targets. */
+/* Tablet: a narrower strip, titles only. */
+@media (max-width: 1023px) {
+  [data-kit='kulisse'].ku-root.ku-stage {
+    --ku-left: 156px;
+    --ku-right: 20px;
+  }
+  [data-kit='kulisse'] .ku-strip {
+    width: 124px;
+  }
+  [data-kit='kulisse'] .ku-card-hint {
+    display: none;
+  }
+}
+
+/* Phone: the frame above a bottom bar, 44 px targets, no landscape. */
 @media (max-width: 700px) {
-  [data-kit='kulisse'].ku-root {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
+  [data-kit='kulisse'].ku-root,
+  [data-kit='kulisse'].ku-root.ku-stage,
+  [data-kit='kulisse'].ku-root[data-dock='auto'] {
+    --ku-top: 0px;
+    --ku-left: 0px;
+    --ku-right: 0px;
+    --ku-bottom: calc(56px + var(--safe-bottom, 0px));
+  }
+  [data-kit='kulisse'] .ku-landscape {
+    display: none;
+  }
+  [data-kit='kulisse'] .ku-frame-host {
+    border-radius: 0;
   }
   [data-kit='kulisse'] .ku-launcher {
-    grid-row: 2;
-    flex-direction: row;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 8px calc(4px + var(--safe-bottom, 0px));
-    border-top: 1px solid var(--line);
-    border-right: 0;
-    overflow: visible;
+    bottom: 0;
+    justify-content: stretch;
   }
-  [data-kit='kulisse'] .ku-groups,
+  [data-kit='kulisse'] .ku-launcher[data-hidden] {
+    opacity: 1;
+    transform: none;
+  }
+  [data-kit='kulisse'] .ku-dock {
+    justify-content: space-around;
+    width: 100%;
+    max-width: none;
+    padding: 6px 8px calc(6px + var(--safe-bottom, 0px));
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
   [data-kit='kulisse'] .ku-group {
-    flex-direction: row;
-    gap: 2px;
+    flex: 1 1 auto;
+    justify-content: space-around;
   }
-  [data-kit='kulisse'] .ku-entry,
-  [data-kit='kulisse'] .ku-command {
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-  }
-  [data-kit='kulisse'] .ku-entry-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  [data-kit='kulisse'] .ku-main {
-    grid-row: 1;
+  [data-kit='kulisse'] .ku-sep {
+    display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-kit='kulisse'] .ku-frame {
+  [data-kit='kulisse'] .ku-frame,
+  [data-kit='kulisse'] .ku-launcher {
     transition: none;
   }
 }
@@ -275,6 +598,9 @@
 [data-kit-float][data-kit='kulisse'] .ku-title[data-active] {
   color: var(--color-ink);
   background: color-mix(in oklab, var(--kit-float-accent) 10%, transparent);
+}
+[data-kit-float][data-kit='kulisse'] .ku-title[data-stage] {
+  cursor: default;
 }
 [data-kit-float][data-kit='kulisse'] .ku-title-text {
   flex: 1 1 auto;

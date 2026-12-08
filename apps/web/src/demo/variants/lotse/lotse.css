@@ -1,37 +1,47 @@
 /*
- * Lotse's look. Page styles hang under [data-kit='lotse'] (KitRoot sets
- * it); the root's own rules also name its class, because a floating frame's
- * <html> carries data-kit too. Window chrome in the frame hangs under
- * [data-kit-float][data-kit='lotse']. Classes start with `lo-`. No
- * @import, no remote url(), no filter or backdrop-filter on the frame or
- * its windows, and no transitions on a window's box.
+ * Lotse's look: cool graphite with a soft teal accent. Page styles hang
+ * under [data-kit='lotse'] (KitRoot sets it); the root's own rules also name
+ * its class, because a floating frame's <html> carries data-kit too. Window
+ * chrome in the frame hangs under [data-kit-float][data-kit='lotse'].
+ * Classes start with `lo-`. No @import, no remote url(), no filter or
+ * backdrop-filter on the frame or its windows, and no transitions on a
+ * window's box (the pilot's cursor label is a page element, not a window).
  */
 
 [data-kit='lotse'].lo-root {
-  --paper: #f4f5f7;
-  --surface: #ffffff;
-  --ink: #1d242b;
-  --muted: #5b6672;
-  --line: rgba(29, 36, 43, 0.12);
-  --accent: var(--kit-accent, #2f6f8f);
+  --paper: #e9edef;
+  --surface: #f8fafb;
+  --raised: #ffffff;
+  --ink: #192226;
+  --muted: #56646b;
+  --line: rgba(25, 34, 38, 0.13);
+  --hover: rgba(25, 34, 38, 0.07);
+  --dots: rgba(25, 34, 38, 0.1);
+  --desk-far: #dde4e7;
+  --accent: var(--kit-accent, #2a7f84);
   --accent-ink: var(--kit-on-accent, #ffffff);
+  --accent-soft: color-mix(in oklab, var(--accent) 14%, transparent);
   --radius: var(--kit-radius, 12px);
   --font: var(--kit-font-body, Inter, system-ui, sans-serif);
   color-scheme: light;
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-columns: 232px minmax(0, 1fr) auto;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font);
 }
 [data-kit='lotse'].lo-root[data-theme='dark'] {
-  --paper: #14181d;
-  --surface: #1c2229;
-  --ink: #eef1f4;
-  --muted: #a1abb5;
-  --line: rgba(238, 241, 244, 0.12);
+  --paper: #101518;
+  --surface: #171d21;
+  --raised: #1e262b;
+  --ink: #e6edf0;
+  --muted: #98a7ae;
+  --line: rgba(230, 237, 240, 0.13);
+  --hover: rgba(230, 237, 240, 0.08);
+  --dots: rgba(230, 237, 240, 0.09);
+  --desk-far: #0b0f11;
   color-scheme: dark;
 }
 
@@ -40,8 +50,29 @@
   height: 18px;
   flex: none;
 }
+[data-kit='lotse'] .lo-muted {
+  color: var(--muted);
+}
+[data-kit='lotse'] .lo-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[data-kit='lotse'] button,
+[data-kit='lotse'] input {
+  font: inherit;
+  color: inherit;
+}
+[data-kit='lotse'] button:focus-visible,
+[data-kit='lotse'] input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
 
-/* Launcher */
+/* Launcher: the rail on the left */
 [data-kit='lotse'] .lo-launcher {
   display: flex;
   flex-direction: column;
@@ -53,9 +84,21 @@
   overflow-y: auto;
 }
 [data-kit='lotse'] .lo-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 0 8px;
-  font-weight: 600;
+  font-weight: 650;
   font-size: 15px;
+  letter-spacing: 0.01em;
+}
+[data-kit='lotse'] .lo-brand::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 3px 3px 3px 9px;
+  background: var(--accent);
+  transform: rotate(45deg);
 }
 [data-kit='lotse'] .lo-commands,
 [data-kit='lotse'] .lo-groups,
@@ -85,21 +128,19 @@
   border: 0;
   border-radius: calc(var(--radius) - 4px);
   background: transparent;
-  color: inherit;
-  font: inherit;
   font-size: 14px;
   text-align: left;
 }
 [data-kit='lotse'] .lo-entry:hover,
 [data-kit='lotse'] .lo-command:hover {
-  background: var(--line);
-}
-[data-kit='lotse'] .lo-entry:focus-visible,
-[data-kit='lotse'] .lo-command:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  background: var(--hover);
 }
 [data-kit='lotse'] .lo-entry[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+[data-kit='lotse'] .lo-command[aria-pressed='true'] {
   background: var(--accent);
   color: var(--accent-ink);
 }
@@ -124,17 +165,24 @@
   line-height: 18px;
   text-align: center;
 }
-/* A module with an open window: a dot; the window in front: a bar. */
+/* A module with an open window: a bar; the window in front: an accent bar. */
 [data-kit='lotse'] .lo-entry[data-mark] {
-  box-shadow: inset 3px 0 0 var(--muted);
+  box-shadow: inset 3px 0 0 var(--line);
 }
 [data-kit='lotse'] .lo-entry[data-mark='front'] {
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
-/* Content: the one live frame, its poster and the kit's own views. */
+/* Content: the centre column holds the desk and the timeline */
+[data-kit='lotse'] .lo-center {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
 [data-kit='lotse'] .lo-main {
   position: relative;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -159,9 +207,12 @@
 [data-kit='lotse'] .lo-frame[data-ready] {
   opacity: 1;
 }
-/* The window desktop: the desk shows through the see-through frame. */
+/* The window desktop: a dotted graphite desk shows through the frame. */
 [data-kit='lotse'] .lo-frame-host[data-desk] {
-  background: linear-gradient(160deg, var(--paper), var(--line));
+  background:
+    radial-gradient(circle at 1px 1px, var(--dots) 1px, transparent 1.5px) 0 0 /
+      22px 22px,
+    linear-gradient(160deg, var(--paper), var(--desk-far));
 }
 [data-kit='lotse'] .lo-frame-host[data-desk] .lo-frame {
   background: transparent;
@@ -175,9 +226,43 @@
   font-size: 14px;
   pointer-events: none;
 }
+
+/* The pilot's cursor label, on the page above the frame */
+[data-kit='lotse'] .lo-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  pointer-events: none;
+  transition: transform 0.38s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+[data-kit='lotse'] .lo-cursor-arrow {
+  width: 18px;
+  height: 18px;
+  fill: var(--accent);
+  stroke: var(--raised);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+[data-kit='lotse'] .lo-cursor-label {
+  margin-top: 12px;
+  padding: 2px 8px;
+  border-radius: 999px 999px 999px 4px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Own view: the Today board */
 [data-kit='lotse'] .lo-view {
   position: absolute;
   inset: 0;
+  z-index: 2;
   overflow-y: auto;
   padding: 24px;
   background: var(--paper);
@@ -185,16 +270,40 @@
 [data-kit='lotse'] .lo-view-title {
   margin: 0 0 16px;
   font-size: 22px;
-  font-weight: 600;
+  font-weight: 650;
 }
-[data-kit='lotse'] .lo-muted {
+[data-kit='lotse'] .lo-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 20px;
+}
+[data-kit='lotse'] .lo-figure {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+[data-kit='lotse'] .lo-figure dt {
   color: var(--muted);
+  font-size: 12px;
+}
+[data-kit='lotse'] .lo-figure dd {
+  margin: 4px 0 0;
+  font-size: 26px;
+  font-weight: 650;
+  color: var(--accent);
+}
+[data-kit='lotse'] .lo-board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
 }
 [data-kit='lotse'] .lo-list {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin: 0 0 20px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -205,21 +314,400 @@
   min-height: 40px;
   padding: 0 12px;
   border-radius: calc(var(--radius) - 4px);
-  background: var(--surface);
+  background: var(--raised);
+}
+[data-kit='lotse'] .lo-row-time {
+  min-width: 44px;
+  font-variant-numeric: tabular-nums;
 }
 [data-kit='lotse'] .lo-check {
-  width: 18px;
-  height: 18px;
+  position: relative;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+[data-kit='lotse'] .lo-check::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+}
+[data-kit='lotse'] .lo-check:hover::after {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+[data-kit='lotse'] .lo-retry {
+  margin-top: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* The pilot panel on the right */
+[data-kit='lotse'] .lo-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 320px;
+  min-height: 0;
+  padding: 16px 14px;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+[data-kit='lotse'] .lo-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+[data-kit='lotse'] .lo-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 650;
+  overflow: hidden;
+}
+[data-kit='lotse'] .lo-avatar-svg {
+  display: grid;
+  width: 100%;
+  height: 100%;
+}
+[data-kit='lotse'] .lo-avatar-svg svg {
+  width: 100%;
+  height: 100%;
+}
+[data-kit='lotse'] .lo-panel-who {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+[data-kit='lotse'] .lo-panel-name {
+  font-weight: 650;
+  font-size: 14px;
+}
+[data-kit='lotse'] .lo-panel-who .lo-muted {
+  font-size: 12px;
+}
+[data-kit='lotse'] .lo-icon-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+[data-kit='lotse'] .lo-icon-button:hover {
+  background: var(--hover);
+}
+[data-kit='lotse'] .lo-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+[data-kit='lotse'] .lo-mode-line {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+[data-kit='lotse'] .lo-take {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 550;
+}
+[data-kit='lotse'] .lo-take:hover {
+  background: var(--hover);
+}
+[data-kit='lotse'] .lo-take[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+[data-kit='lotse'] .lo-panel-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+[data-kit='lotse'] .lo-panel-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+[data-kit='lotse'] .lo-empty {
+  margin: 0;
+  font-size: 13px;
+}
+[data-kit='lotse'] .lo-tasks,
+[data-kit='lotse'] .lo-steps {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-kit='lotse'] .lo-tasks {
+  gap: 10px;
+}
+[data-kit='lotse'] .lo-task {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+}
+[data-kit='lotse'] .lo-task[data-status='queued'] {
+  opacity: 0.7;
+}
+[data-kit='lotse'] .lo-task-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+[data-kit='lotse'] .lo-task-title {
+  font-size: 13px;
+  font-weight: 650;
+}
+[data-kit='lotse'] .lo-task-state {
+  color: var(--muted);
+  font-size: 11px;
+}
+[data-kit='lotse'] .lo-bar {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--hover);
+  overflow: hidden;
+}
+[data-kit='lotse'] .lo-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+[data-kit='lotse'] .lo-steps {
+  gap: 6px;
+}
+[data-kit='lotse'] .lo-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+[data-kit='lotse'] .lo-step[data-status='queued'] {
+  color: var(--muted);
+}
+[data-kit='lotse'] .lo-step-text {
+  min-width: 0;
+}
+[data-kit='lotse'] .lo-step-mark {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
   flex: none;
   border: 1.5px solid var(--muted);
   border-radius: 50%;
-  background: transparent;
 }
-[data-kit='lotse'] .lo-check:hover {
+[data-kit='lotse'] .lo-step-mark[data-status='running'] {
   border-color: var(--accent);
+  border-top-color: transparent;
+  animation: lo-spin 0.9s linear infinite;
+}
+[data-kit='lotse'] .lo-step-mark[data-status='done'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+[data-kit='lotse'] .lo-step-mark .lo-glyph {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.4;
+}
+@keyframes lo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+[data-kit='lotse'] .lo-compose {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+[data-kit='lotse'] .lo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+[data-kit='lotse'] .lo-chip {
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  font-size: 12px;
+}
+[data-kit='lotse'] .lo-chip:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+[data-kit='lotse'] .lo-unknown {
+  margin: 0;
+  font-size: 12px;
+}
+[data-kit='lotse'] .lo-prompt {
+  display: flex;
+  gap: 6px;
+}
+[data-kit='lotse'] .lo-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  font-size: 14px;
+}
+[data-kit='lotse'] .lo-send {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+[data-kit='lotse'] .lo-send:disabled {
+  opacity: 0.4;
 }
 
-/* Phone: the frame above a bottom bar, 44 px targets. */
+/* The timeline strip along the foot of the desk */
+[data-kit='lotse'] .lo-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  height: 48px;
+  padding: 0 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+[data-kit='lotse'] .lo-strip-label {
+  flex: none;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+[data-kit='lotse'] .lo-strip-empty {
+  margin: 0;
+  font-size: 13px;
+}
+[data-kit='lotse'] .lo-events {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+}
+[data-kit='lotse'] .lo-event {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  font-size: 13px;
+}
+[data-kit='lotse'] .lo-event[data-earlier] {
+  background: transparent;
+}
+[data-kit='lotse'] .lo-event[data-undone] .lo-event-title {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+[data-kit='lotse'] .lo-event-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+[data-kit='lotse'] .lo-event[data-status='running'] .lo-event-dot {
+  background: var(--accent);
+}
+[data-kit='lotse'] .lo-event[data-status='done'] .lo-event-dot {
+  background: var(--accent);
+  opacity: 0.55;
+}
+[data-kit='lotse'] .lo-event-time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+[data-kit='lotse'] .lo-event-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 12px;
+  font-weight: 550;
+}
+[data-kit='lotse'] .lo-event-action:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+[data-kit='lotse'] .lo-event-action .lo-glyph {
+  width: 14px;
+  height: 14px;
+}
+
+/* A narrower desktop gives the panel less room */
+@media (max-width: 1100px) {
+  [data-kit='lotse'].lo-root {
+    grid-template-columns: 200px minmax(0, 1fr) auto;
+  }
+  [data-kit='lotse'] .lo-panel {
+    width: 280px;
+  }
+}
+
+/* Phone: the frame above a bottom bar, 44 px targets; the panel is a sheet. */
 @media (max-width: 700px) {
   [data-kit='lotse'].lo-root {
     grid-template-columns: minmax(0, 1fr);
@@ -229,8 +717,8 @@
     grid-row: 2;
     flex-direction: row;
     align-items: center;
-    gap: 4px;
-    padding: 4px 8px calc(4px + var(--safe-bottom, 0px));
+    gap: 0;
+    padding: 4px 4px calc(4px + var(--safe-bottom, 0px));
     border-top: 1px solid var(--line);
     border-right: 0;
     overflow: visible;
@@ -238,13 +726,18 @@
   [data-kit='lotse'] .lo-groups,
   [data-kit='lotse'] .lo-group {
     flex-direction: row;
-    gap: 2px;
+    gap: 0;
+  }
+  [data-kit='lotse'] .lo-groups {
+    flex: 1 1 auto;
+    justify-content: space-between;
   }
   [data-kit='lotse'] .lo-entry,
   [data-kit='lotse'] .lo-command {
     justify-content: center;
     min-width: 44px;
     min-height: 44px;
+    padding: 0;
   }
   [data-kit='lotse'] .lo-entry-label {
     position: absolute;
@@ -253,14 +746,72 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
-  [data-kit='lotse'] .lo-main {
+  [data-kit='lotse'] .lo-count {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+  }
+  [data-kit='lotse'] .lo-entry {
+    position: relative;
+  }
+  [data-kit='lotse'] .lo-center {
     grid-row: 1;
+  }
+  [data-kit='lotse'] .lo-view {
+    padding: 16px;
+  }
+  [data-kit='lotse'] .lo-figures,
+  [data-kit='lotse'] .lo-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-kit='lotse'] .lo-check {
+    width: 44px;
+    height: 44px;
+    margin: -10px;
+  }
+  [data-kit='lotse'] .lo-check::after {
+    inset: 10px;
+  }
+  [data-kit='lotse'] .lo-sheet {
+    position: absolute;
+    right: 0;
+    bottom: calc(52px + var(--safe-bottom, 0px));
+    left: 0;
+    z-index: 5;
+    display: flex;
+    max-height: 66%;
+    border-top: 1px solid var(--line);
+    border-radius: var(--radius) var(--radius) 0 0;
+    background: var(--surface);
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.18);
+  }
+  [data-kit='lotse'] .lo-sheet .lo-panel {
+    width: 100%;
+    border-left: 0;
+  }
+  [data-kit='lotse'] .lo-icon-button,
+  [data-kit='lotse'] .lo-take,
+  [data-kit='lotse'] .lo-chip,
+  [data-kit='lotse'] .lo-input,
+  [data-kit='lotse'] .lo-send {
+    min-height: 44px;
+  }
+  [data-kit='lotse'] .lo-icon-button,
+  [data-kit='lotse'] .lo-send {
+    min-width: 44px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   [data-kit='lotse'] .lo-frame {
     transition: none;
+  }
+  [data-kit='lotse'] .lo-cursor {
+    transition: opacity 0.12s;
+  }
+  [data-kit='lotse'] .lo-step-mark[data-status='running'] {
+    animation: none;
+    border-top-color: var(--accent);
   }
 }
 
@@ -269,19 +820,20 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 0 6px 0 12px;
+  padding: 0 6px 0 14px;
   color: var(--color-ink-muted);
 }
 [data-kit-float][data-kit='lotse'] .lo-title[data-active] {
   color: var(--color-ink);
   background: color-mix(in oklab, var(--kit-float-accent) 10%, transparent);
+  box-shadow: inset 0 -2px 0 var(--kit-float-accent);
 }
 [data-kit-float][data-kit='lotse'] .lo-title-text {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 550;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

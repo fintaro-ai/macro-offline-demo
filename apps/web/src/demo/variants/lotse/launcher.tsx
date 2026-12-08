@@ -7,7 +7,8 @@
  * Gestures: a click opens (or raises) the module; a click on the one in
  * front takes it home; Shift-click or a middle click opens a new window;
  * resting the pointer for `PRELOAD_REST_MS` loads the module's code;
- * Alt+1…9 open the entries by number (the shell's keys).
+ * Alt+1…9 open the entries by number (the shell's keys). The Pilot switch
+ * opens and closes the pilot panel (Alt+F too).
  */
 import { t } from '@app/lib/i18n';
 import { For, onCleanup, Show } from 'solid-js';
@@ -40,6 +41,9 @@ export type LauncherProps = {
   onPreload: (id: string) => void;
   onSearch: () => void;
   onCreate: () => void;
+  /** Whether the pilot panel is open, and the switch for it. */
+  panelOpen: boolean;
+  onTogglePanel: () => void;
   onExit: () => void;
 };
 
@@ -124,6 +128,17 @@ export function Launcher(props: LauncherProps) {
             <Glyph name="plus" />
             <span>{t('demoVariants.lotseNew')}</span>
           </button>
+          <button
+            type="button"
+            class="lo-command lo-pilot-toggle"
+            data-kit-pilot-toggle=""
+            aria-pressed={props.panelOpen}
+            aria-keyshortcuts="Alt+F"
+            onClick={() => props.onTogglePanel()}
+          >
+            <Glyph name="pilot" />
+            <span>{t('demoVariants.lotsePilot')}</span>
+          </button>
         </div>
       </Show>
       <div class="lo-groups">
@@ -163,6 +178,16 @@ export function Launcher(props: LauncherProps) {
           onClick={() => props.onSearch()}
         >
           <Glyph name="search" />
+        </button>
+        <button
+          type="button"
+          class="lo-command lo-pilot-toggle"
+          data-kit-pilot-toggle=""
+          aria-pressed={props.panelOpen}
+          aria-label={t('demoVariants.lotsePilot')}
+          onClick={() => props.onTogglePanel()}
+        >
+          <Glyph name="pilot" />
         </button>
       </Show>
       <button

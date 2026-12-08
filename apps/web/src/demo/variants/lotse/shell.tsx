@@ -1,12 +1,18 @@
 /**
- * Lotse: a UI kit over Macro (see README.md). Its own launcher beside
- * one live frame of the real Macro app, driven by `createFrameEngine`.
- * On desktop and tablet Macro's panes are the windows of a see-through
- * desk (`?demo-layout=float`); a launcher press opens or raises a module's
- * window (`engine.window`), and `<id>.window_open` times it. Phones get the
- * frame in Macro's phone layout and a bottom bar.
+ * Lotse: a UI kit over Macro (see README.md). A desk where an AI pilot
+ * works beside you in plain sight. The page draws the launcher on the left,
+ * the pilot panel on the right and a timeline along the foot, around one
+ * live frame of the real Macro app driven by `createFrameEngine`. On desktop
+ * and tablet Macro's panes are the windows of a see-through desk
+ * (`?demo-layout=float`); the pilot opens, raises and snaps them through the
+ * same window ops a launcher press uses, and a cursor label on the page
+ * marks the window it works in. Phones get the frame in Macro's phone layout,
+ * a bottom bar and the panel as a sheet. The kit's own view (Today) draws
+ * over Macro's API (`createKitBackend`) above the frame and reads again
+ * whenever the world changes (the variant bridge).
  */
 import { t } from '@app/lib/i18n';
+import { fireAndForget } from '@core/util/fireAndForget';
 import {
   createMemo,
   createSignal,
@@ -24,9 +30,11 @@ import {
   type VariantRect,
   type VariantWindowsMessage,
 } from '../frame-messages';
+import { assistantLabel } from '../kit/assistant';
 import { kitBrandTokens, useKitBrand } from '../kit/brand';
+import { createKitBackend } from '../kit/data/kit-backend';
 import { createFrameEngine } from '../kit/frame-engine';
-import { altDigit, typingIn } from '../kit/keys';
+import { altDigit, altPress, typingIn } from '../kit/keys';
 import {
   createSystemDark,
   KIT_PHONE_MAX_WIDTH,
@@ -47,9 +55,18 @@ import {
 import { LiveFrame } from '../kit/live-frame';
 import { browserStorage } from '../kit/persist';
 import { createWindowOpenTracker } from '../kit/window-open';
+import { createWindowWaiter, windowOf } from '../kit/window-wait';
 import { isLive, NATIVE_VIEWS, OWN_LOOK } from './catalog';
 import { Launcher } from './launcher';
-import { kitStore } from './state';
+import { type LogEntry, runningTask } from './pilot';
+import { cursorPlace, targetModule } from './pilot-cursor';
+import { PilotPanel } from './pilot-panel';
+import { planForPrompt } from './pilot-plans';
+import { createPilot, type PilotHost } from './pilot-runner';
+import { EMPTY_WORLD, type PilotWorld, readWorld } from './pilot-world';
+import { kitStore, LOG_KEEP, type LotseState } from './state';
+import { Timeline } from './timeline';
+import { TodayView } from './today-view';
 import './lotse.css';
 
 /** A Macro module's own route. */
@@ -57,18 +74,34 @@ function moduleRoute(id: string): string {
   return navItemOf(id)?.href ?? `/${id}`;
 }
 
+/** From this page width the pilot snaps windows to halves (`fitPolicy`). */
+const SNAP_MIN_WIDTH = 1024;
+
 export function LotseShell(props: KitShellProps) {
   const storage = browserStorage();
-  const saved = kitStore.load(storage);
+  let state: LotseState = kitStore.load(storage);
+  const save = (patch: Partial<LotseState>) => {
+    state = { ...state, ...patch };
+    kitStore.save(storage, state);
+  };
   const [width, setWidth] = createSignal(window.innerWidth);
   const phone = () => width() <= KIT_PHONE_MAX_WIDTH;
   /** What the kit shows: a Macro module, or one of its own views. */
-  const [active, setActive] = createSignal(saved.active);
+  const [active, setActive] = createSignal(state.active);
+  /** The panel beside the desk, and (apart) the sheet on a phone. */
+  const [panel, setPanel] = createSignal(state.panel);
+  const [sheet, setSheet] = createSignal(false);
+  const [log, setLog] = createSignal<LogEntry[]>(state.log);
+  const [revision, setRevision] = createSignal(0);
+  const [base, setBase] = createSignal<PilotWorld>(EMPTY_WORLD);
+  const [deskSize, setDeskSize] = createSignal({ width: 0, height: 0 });
+  const backend = createKitBackend();
   const systemDark = createSystemDark();
   const theme = () => (systemDark() ? 'dark' : 'light');
-  const brand = useKitBrand({ follow: () => saved.followBrand, theme });
+  const brand = useKitBrand({ follow: () => state.followBrand, theme });
+  const persona = () => brand.assistant();
 
-  const startAt = isLive(saved.active) ? saved.active : 'home';
+  const startAt = isLive(state.active) ? state.active : 'home';
   const engine = createFrameEngine({
     spanPrefix: 'lotse',
     startAt,
@@ -91,6 +124,7 @@ export function LotseShell(props: KitShellProps) {
   /** Macro's panes float as windows everywhere but on a phone. */
   const desk = () => props.layout === 'windows' && !engine.start().phone;
   const tracker = createWindowOpenTracker('lotse');
+  const waiter = createWindowWaiter(() => engine.windows());
   const marks = createMemo(() => windowMarks(engine.windows()));
   let deskHost: HTMLDivElement | undefined;
   /** Launcher entry `id`'s box in the frame's pixels: a window flies out of it. */
@@ -113,9 +147,12 @@ export function LotseShell(props: KitShellProps) {
     return front?.viewId ?? front?.native;
   };
 
+  /** The kit's own view on show, if one is. */
+  const shownView = () => (isLive(active()) ? undefined : active());
+
   const remember = (id: string) => {
     setActive(id);
-    kitStore.save(storage, { ...saved, active: id });
+    save({ active: id });
   };
 
   /** A launcher press: open (or raise) the module, or show a kit view. */
@@ -146,6 +183,140 @@ export function LotseShell(props: KitShellProps) {
     engine.send({ type: VARIANT_VIEW, viewId: id });
   };
 
+  /** The world the pilot reports: Macro's data, and mail as the frame counts it. */
+  const unreadMail = () => engine.state.nav?.unread.mail?.count ?? 0;
+  const world = createMemo<PilotWorld>(() => ({
+    ...base(),
+    unreadMail: unreadMail(),
+  }));
+  let worldRead = 0;
+  const readAgain = async () => {
+    const mine = ++worldRead;
+    try {
+      const next = await readWorld(backend, unreadMail(), new Date());
+      if (mine === worldRead) setBase(next);
+    } catch (error) {
+      console.error('[demo] Lotse world read failed', error);
+    }
+  };
+  /** Macro's data may have changed: the board and the pilot read again. */
+  const refresh = () => {
+    setRevision((value) => value + 1);
+    fireAndForget(readAgain(), 'lotse.world');
+  };
+
+  /**
+   * The module the pilot opened whose window the frame has not reported
+   * yet: a window opens in front when it arrives, so a raise that is sent
+   * before then would be taken back.
+   */
+  let arriving: string | undefined;
+  /** The pilot's hands on the desk: the same window ops a press sends. */
+  const host: PilotHost = {
+    world,
+    // The frame has said what it holds and drawn its first view.
+    ready: () => engine.state.nav !== undefined && engine.state.painted,
+    has: (module) => live().some((item) => item.id === module),
+    open: (module, zone, arranged) => {
+      // The pilot works where the person can see it, never behind a view.
+      if (!isLive(active())) remember(module);
+      if (!desk()) {
+        engine.show(module);
+        return;
+      }
+      const mark = marks()[module];
+      const trace = tracker.start(module, {
+        mark,
+        newWindow: false,
+        from: 'process',
+      });
+      engine.window(
+        { op: 'open', viewId: module, from: launcherBox(module) },
+        { trace }
+      );
+      arriving = module;
+      waiter.wait(module, () => {
+        if (arriving === module) arriving = undefined;
+      });
+      if (!zone || width() < SNAP_MIN_WIDTH) return;
+      waiter.wait(module, (win) => {
+        // A window that opened into its free half is there already.
+        if (win.snap === zone) return;
+        engine.window({ op: 'snap', pane: win.pane, zone });
+        arranged();
+      });
+    },
+    focus: (module) => {
+      if (!desk()) {
+        engine.show(module);
+        return;
+      }
+      const raise = () => {
+        const win = windowOf(engine.windows(), module);
+        if (win) engine.window({ op: 'focus', pane: win.pane });
+      };
+      if (arriving) waiter.wait(arriving, raise);
+      else raise();
+    },
+    undo: (times) => {
+      for (let step = 0; step < times; step += 1) engine.window({ op: 'undo' });
+    },
+    redo: (times) => {
+      for (let step = 0; step < times; step += 1) engine.window({ op: 'redo' });
+    },
+  };
+  const pilot = createPilot({
+    host,
+    watching: state.watching,
+    onWatching: (watching) => save({ watching }),
+    onDone: (task) => {
+      const next = [{ plan: task.plan, at: task.startedAt }, ...log()].slice(
+        0,
+        LOG_KEEP
+      );
+      setLog(next);
+      save({ log: next });
+    },
+  });
+  /** The log of earlier sessions: what this session's tasks do not show. */
+  const earlier = () =>
+    log().filter(
+      (entry) =>
+        !pilot
+          .tasks()
+          .some(
+            (task) => task.plan === entry.plan && task.startedAt === entry.at
+          )
+    );
+
+  const panelOpen = () => (phone() ? sheet() : panel());
+  const togglePanel = () => {
+    if (phone()) {
+      setSheet(!sheet());
+      return;
+    }
+    setPanel(!panel());
+    save({ panel: panel() });
+  };
+  const closePanel = () => {
+    if (phone()) setSheet(false);
+    else {
+      setPanel(false);
+      save({ panel: false });
+    }
+  };
+
+  /** The pilot's cursor label: on the window it works in, while it is watched. */
+  const cursor = createMemo(() => {
+    if (!desk() || shownView() !== undefined || !pilot.watching())
+      return undefined;
+    return cursorPlace(
+      engine.windows(),
+      targetModule(runningTask(pilot.tasks())),
+      deskSize()
+    );
+  });
+
   const onNav = (nav: VariantNavMessage) => {
     engine.nav(nav);
     if (desk()) return;
@@ -159,11 +330,14 @@ export function LotseShell(props: KitShellProps) {
   const onWindows = (report: VariantWindowsMessage) => {
     engine.windowsReport(report);
     tracker.report(engine.windows());
+    waiter.report(engine.windows());
   };
   const onFrameKey = (key: VariantKey) => {
     if (key.key === 'tab') {
       const id = idAt(key.n, groups());
       if (id) open(id);
+    } else if (key.key === 'focus') {
+      togglePanel();
     } else if (key.key === 'escape' && !isLive(active())) {
       remember(engine.at());
     }
@@ -177,6 +351,22 @@ export function LotseShell(props: KitShellProps) {
     // The page's writes reach the frame, and the frame's reach the page.
     const bridge = startVariantBridge(getDemoStore());
     onCleanup(() => bridge.stop());
+    onCleanup(bridge.onApplied(refresh));
+    fireAndForget(readAgain(), 'lotse.world');
+
+    const measure = () => {
+      if (!deskHost) return;
+      setDeskSize({
+        width: deskHost.clientWidth,
+        height: deskHost.clientHeight,
+      });
+    };
+    measure();
+    if (typeof ResizeObserver === 'function' && deskHost) {
+      const observer = new ResizeObserver(measure);
+      observer.observe(deskHost);
+      onCleanup(() => observer.disconnect());
+    }
     const onResize = () => {
       const wasPhone = phone();
       setWidth(window.innerWidth);
@@ -187,6 +377,15 @@ export function LotseShell(props: KitShellProps) {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (typingIn(event)) return;
+      if (altPress(event) && !event.shiftKey && event.code === 'KeyF') {
+        event.preventDefault();
+        togglePanel();
+        return;
+      }
+      if (event.key === 'Escape' && phone() && sheet()) {
+        setSheet(false);
+        return;
+      }
       const n = altDigit(event);
       const id = n === undefined ? undefined : idAt(n, groups());
       if (!id) return;
@@ -196,6 +395,8 @@ export function LotseShell(props: KitShellProps) {
     window.addEventListener('resize', onResize);
     window.addEventListener('keydown', onKeyDown);
     onCleanup(() => {
+      pilot.dispose();
+      waiter.clear();
       engine.dispose();
       tracker.dispose();
       window.removeEventListener('resize', onResize);
@@ -209,6 +410,26 @@ export function LotseShell(props: KitShellProps) {
     return active();
   };
 
+  const runPrompt = (text: string): boolean => {
+    const plan = planForPrompt(text);
+    if (!plan) return false;
+    pilot.run(plan);
+    return true;
+  };
+
+  const panelView = () => (
+    <PilotPanel
+      persona={persona()}
+      tasks={pilot.tasks()}
+      watching={pilot.watching()}
+      phone={phone()}
+      onWatching={pilot.setWatching}
+      onPlan={pilot.run}
+      onPrompt={runPrompt}
+      onClose={closePanel}
+    />
+  );
+
   return (
     <KitRoot
       variant={props.variant}
@@ -217,6 +438,7 @@ export function LotseShell(props: KitShellProps) {
       width={width()}
       theme={theme()}
       class="lo-root"
+      data-panel={!phone() && panel() ? '' : undefined}
       data-demo-trigger-hidden={phone() ? '' : undefined}
       style={kitBrandTokens(brand.brand(), OWN_LOOK)}
     >
@@ -231,47 +453,93 @@ export function LotseShell(props: KitShellProps) {
         onPreload={engine.preload}
         onSearch={() => engine.command('search')}
         onCreate={() => engine.command('create')}
+        panelOpen={panelOpen()}
+        onTogglePanel={togglePanel}
         onExit={props.onExit}
       />
-      <main class="lo-main" aria-label={t('demoVariants.lotseWorkspace')}>
-        <div
-          class="lo-frame-host"
-          ref={deskHost}
-          data-desk={desk() ? '' : undefined}
-        >
-          {/* A new start (the phone width crossed) loads a new frame here. */}
-          <Show when={engine.start()} keyed>
-            {(start) => (
-              <LiveFrame
-                kit={props.kit}
-                spanPrefix="lotse"
-                class="lo-frame"
-                name={t('demoVariants.lotseWorkspace')}
-                route={start.route}
-                phone={start.phone}
-                float={props.layout === 'windows' && !start.phone}
-                onWindows={onWindows}
-                cause={start.cause}
-                ready={engine.state.ready}
-                onPainted={engine.painted}
-                onReady={engine.ready}
-                onReload={onReload}
-                onLocation={engine.location}
-                onNav={onNav}
-                onKey={onFrameKey}
-                connect={engine.connect}
-              />
+      <div class="lo-center">
+        <main class="lo-main" aria-label={t('demoVariants.lotseWorkspace')}>
+          <div
+            class="lo-frame-host"
+            ref={deskHost}
+            data-desk={desk() ? '' : undefined}
+            inert={shownView() !== undefined}
+          >
+            {/* A new start (the phone width crossed) loads a new frame here. */}
+            <Show when={engine.start()} keyed>
+              {(start) => (
+                <LiveFrame
+                  kit={props.kit}
+                  spanPrefix="lotse"
+                  class="lo-frame"
+                  name={t('demoVariants.lotseWorkspace')}
+                  route={start.route}
+                  phone={start.phone}
+                  float={props.layout === 'windows' && !start.phone}
+                  onWindows={onWindows}
+                  cause={start.cause}
+                  ready={engine.state.ready}
+                  onPainted={engine.painted}
+                  onReady={engine.ready}
+                  onReload={onReload}
+                  onLocation={engine.location}
+                  onNav={onNav}
+                  onKey={onFrameKey}
+                  connect={engine.connect}
+                />
+              )}
+            </Show>
+          </div>
+          <Show when={!engine.state.painted}>
+            <div class="lo-poster" role="status">
+              {t('demoVariants.lotseLoading', {
+                name: moduleMeta(engine.at()).label(),
+              })}
+            </div>
+          </Show>
+          <Show when={cursor()}>
+            {(place) => (
+              <div
+                class="lo-cursor"
+                data-kit-pilot-cursor=""
+                aria-hidden="true"
+                style={{
+                  transform: `translate(${place().left}px, ${place().top}px)`,
+                }}
+              >
+                <svg class="lo-cursor-arrow" viewBox="0 0 16 16">
+                  <path d="M2 1.5 13 7l-4.6 1.6L6.6 13z" />
+                </svg>
+                <span class="lo-cursor-label">{assistantLabel(persona())}</span>
+              </div>
             )}
           </Show>
-        </div>
-        <Show when={!engine.state.painted}>
-          <div class="lo-poster" role="status">
-            {t('demoVariants.lotseLoading', {
-              name: moduleMeta(engine.at()).label(),
-            })}
-          </div>
+          <Show when={shownView()}>
+            {(id) => (
+              <section class="lo-view" data-kit-view={id()}>
+                <TodayView
+                  backend={backend}
+                  revision={revision}
+                  changed={refresh}
+                  world={world}
+                />
+              </section>
+            )}
+          </Show>
+        </main>
+        <Show when={!phone()}>
+          <Timeline
+            tasks={pilot.tasks()}
+            earlier={earlier()}
+            onUndo={pilot.undo}
+            onRedo={pilot.redo}
+          />
         </Show>
-      </main>
+      </div>
+      <Show when={!phone() && panel()}>{panelView()}</Show>
+      <Show when={phone() && sheet()}>
+        <div class="lo-sheet">{panelView()}</div>
+      </Show>
     </KitRoot>
   );
 }

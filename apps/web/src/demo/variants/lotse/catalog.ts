@@ -1,5 +1,5 @@
 /**
- * Lotse's catalog: its own views, and its look where no brand is applied
+ * Lotse's catalog: its one own view, and its look where no brand is applied
  * (or followed). Every launcher entry that is not one of its own views is a
  * Macro module, shown in the live frame.
  */
@@ -15,7 +15,12 @@ export type LotseView = {
   icon: GlyphName;
 };
 
-export const NATIVE_VIEWS: readonly LotseView[] = [];
+/** The id of the Today board, the kit's one own view. */
+export const TODAY_VIEW_ID = 'lotse-today';
+
+export const NATIVE_VIEWS: readonly LotseView[] = [
+  { id: TODAY_VIEW_ID, nameKey: 'demoVariants.lotseToday', icon: 'today' },
+];
 
 /** The kit's own view `id`, if it is one. */
 export function nativeView(id: string): LotseView | undefined {
@@ -29,11 +34,11 @@ export function isLive(id: string): boolean {
 
 /**
  * The kit's own accent and radius, as `--kit-*` tokens on its root and in
- * the frame (`kitBrandTokens`). An applied Branding Studio kit lends its
- * accent and fonts instead.
+ * the frame (`kitBrandTokens`). A soft teal on cool graphite; an applied
+ * Branding Studio kit lends its accent and fonts instead.
  */
 export const OWN_LOOK: KitOwnLook = {
-  accent: '#2f6f8f',
+  accent: '#2a7f84',
   onAccent: '#ffffff',
   radius: 12,
 };

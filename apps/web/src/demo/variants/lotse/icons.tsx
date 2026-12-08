@@ -13,7 +13,16 @@ export type GlyphName =
   | 'minimize'
   | 'maximize'
   | 'restore'
-  | 'close';
+  | 'close'
+  | 'pilot'
+  | 'send'
+  | 'check'
+  | 'undo'
+  | 'redo'
+  | 'hand'
+  | 'eye'
+  | 'panel'
+  | 'dot';
 
 export function Glyph(props: { name: GlyphName }) {
   return (
@@ -54,6 +63,38 @@ export function Glyph(props: { name: GlyphName }) {
         </Match>
         <Match when={props.name === 'close'}>
           <path d="m7 7 10 10M17 7 7 17" />
+        </Match>
+        <Match when={props.name === 'pilot'}>
+          <path d="M12 3.5 19 18l-7-3.2L5 18z" />
+          <path d="M12 14.8V20" />
+        </Match>
+        <Match when={props.name === 'send'}>
+          <path d="M5 12h12M12 6l6 6-6 6" />
+        </Match>
+        <Match when={props.name === 'check'}>
+          <path d="m6 12.5 4 4 8-9" />
+        </Match>
+        <Match when={props.name === 'undo'}>
+          <path d="M9 8 5 12l4 4" />
+          <path d="M5 12h8a5 5 0 0 1 0 10" transform="translate(0 -5)" />
+        </Match>
+        <Match when={props.name === 'redo'}>
+          <path d="m15 8 4 4-4 4" />
+          <path d="M19 12h-8a5 5 0 0 0 0 10" transform="translate(0 -5)" />
+        </Match>
+        <Match when={props.name === 'hand'}>
+          <path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11m0-1V5a1.5 1.5 0 0 1 3 0v6m0-3a1.5 1.5 0 0 1 3 0v6.5A5.5 5.5 0 0 1 11.5 20h-1A5.5 5.5 0 0 1 6 15.5V13a1.5 1.5 0 0 1 2-1.4" />
+        </Match>
+        <Match when={props.name === 'eye'}>
+          <path d="M3 12s3.4-6 9-6 9 6 9 6-3.4 6-9 6-9-6-9-6z" />
+          <circle cx="12" cy="12" r="2.6" />
+        </Match>
+        <Match when={props.name === 'panel'}>
+          <rect x="4" y="5" width="16" height="14" rx="3" />
+          <path d="M14.5 5v14" />
+        </Match>
+        <Match when={props.name === 'dot'}>
+          <circle cx="12" cy="12" r="3" fill="currentColor" />
         </Match>
       </Switch>
     </svg>
