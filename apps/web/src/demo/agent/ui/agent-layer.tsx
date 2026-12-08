@@ -32,6 +32,7 @@ import { AgentPanel } from './agent-panel';
 import { LiveAgentContext, useLiveAgent } from './context';
 import { AgentControls } from './controls';
 import { AgentCursor } from './cursor';
+import { createExplainVoice, ExplainVoiceContext } from './explain-voice';
 import { RecorderBar } from './fintaro-training';
 import { KeyboardPracticeBar } from './keyboard-practice';
 
@@ -51,6 +52,8 @@ function OfferedLiveAgent(props: ParentProps) {
   const persona = createMemo(() => personaForKit(studio.activeKit().id));
   const training = createTraining();
   const agent = createLiveAgent({ brands, persona });
+  // Whether its lines are read aloud: the call window's Mute and a call share it.
+  const voice = createExplainVoice();
   onMount(() => {
     onCleanup(exposeAgentApi(agent));
     onCleanup(exposeFintaroApi(agent, training, persona));
@@ -60,7 +63,7 @@ function OfferedLiveAgent(props: ParentProps) {
     // The WebMCP tools play the catalogue's commands through this agent.
     onCleanup(connectLiveAgent(agent));
     // Calling the agent from its conversation (`../call/`).
-    const callDeps = liveAgentCallDeps();
+    const callDeps = liveAgentCallDeps(voice);
     onCleanup(callDeps.dispose);
     onCleanup(connectAgentCalls(agent, callDeps));
     onCleanup(
@@ -74,7 +77,9 @@ function OfferedLiveAgent(props: ParentProps) {
     <LiveAgentContext.Provider value={agent}>
       <PersonaContext.Provider value={persona}>
         <TrainingContext.Provider value={training}>
-          {props.children}
+          <ExplainVoiceContext.Provider value={voice}>
+            {props.children}
+          </ExplainVoiceContext.Provider>
         </TrainingContext.Provider>
       </PersonaContext.Provider>
     </LiveAgentContext.Provider>

@@ -7,7 +7,7 @@ import { interfaceLanguage, t } from '@app/lib/i18n';
 import { callKeys } from '@app/lib/queries/call/keys';
 import { queryClient } from '@app/lib/queries/client';
 import { getDemoStore } from '../../store/current';
-import { createNarration } from '../../voice/narration';
+import type { ExplainVoice } from '../ui/explain-voice';
 import {
   type AgentCallDeps,
   CALL_CHAPTER_ID,
@@ -32,7 +32,10 @@ function unlockSpeechOnFirstTap(): () => void {
   return () => window.removeEventListener('pointerdown', unlock, true);
 }
 
-export function liveAgentCallDeps(): AgentCallDeps & { dispose: () => void } {
+/** The call shares the call window's voice: its Mute silences the call too. */
+export function liveAgentCallDeps(
+  voice: ExplainVoice
+): AgentCallDeps & { dispose: () => void } {
   return {
     store: getDemoStore,
     refreshRecord: (callId) => {
@@ -40,7 +43,9 @@ export function liveAgentCallDeps(): AgentCallDeps & { dispose: () => void } {
         queryKey: callKeys.record(callId).queryKey,
       });
     },
-    narration: createNarration(),
+    narration: voice.narration,
+    onCall: voice.setInCall,
+    audible: voice.audible,
     language: () => spokenLanguageFor(interfaceLanguage()),
     greeting: (name) => t('demo.agentCallGreeting', { name }),
     goodbye: () => t('demo.agentCallGoodbye'),

@@ -124,6 +124,10 @@ export async function checkInterface(
     await waitForStatus(page, 'running');
 
     stage = 'speed';
+    // The phone's call card is folded to one sentence: unfold it first.
+    const expand = controls.locator('[data-demo-agent-window-expand]');
+    if (viewport === 'phone' && (await expand.count()) > 0)
+      await expand.click();
     await controls.getByText(FAST[locale], { exact: true }).click();
     if ((await runView(page)).speed !== 1.5) return 'the speed did not change';
 

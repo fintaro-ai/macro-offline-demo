@@ -55,6 +55,10 @@ export type AgentCallDeps = {
   chapterId: string;
   /** How often the volume is checked while muted, in ms. */
   volumePollMs?: number;
+  /** Told when the call begins and ends (the call window's voice, `../ui/explain-voice.ts`). */
+  onCall?: (active: boolean) => void;
+  /** False while the visitor muted the agent in its call window. */
+  audible?: () => boolean;
 };
 
 /** The chapter a call shows: works on desktop and phone, no reload. */
@@ -79,11 +83,13 @@ function startCall(
   let following = false;
   const { narration } = deps;
   narration.setEnabled(true);
+  deps.onCall?.(true);
 
   const queue = createSpeechQueue({
     speak: (text) => {
       const volume = participant.volume();
-      if (volume <= 0) return Promise.resolve(false);
+      if (volume <= 0 || deps.audible?.() === false)
+        return Promise.resolve(false);
       return narration.speak(text, deps.language(), { volume });
     },
     stopSpeaking: () => narration.cancel(),
@@ -119,7 +125,8 @@ function startCall(
 
   // Turned down to 0 for the viewer: stop the line being read aloud.
   const mutePoll = setInterval(() => {
-    if (participant.volume() <= 0) narration.cancel();
+    if (participant.volume() <= 0 || deps.audible?.() === false)
+      narration.cancel();
   }, deps.volumePollMs ?? 300);
 
   const end = () => {
@@ -131,6 +138,7 @@ function startCall(
     clearInterval(mutePoll);
     queue.cancel();
     narration.setEnabled(false);
+    deps.onCall?.(false);
     detach(agent.stop(), 'the agent call stop');
     onEnd();
   };

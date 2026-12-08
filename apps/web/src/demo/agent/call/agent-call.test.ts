@@ -187,6 +187,27 @@ describe('calling the agent', () => {
     disconnect();
   });
 
+  it('tells the call window when it begins and ends, and its Mute silences the call', async () => {
+    const call = startCall(store, callAgentDmId('fintaro'), viewerId(store));
+    const { agent } = fakeAgent();
+    const narration = fakeNarration();
+    const onCall = vi.fn<(active: boolean) => void>();
+    const disconnect = connectAgentCalls(agent, {
+      ...deps(narration),
+      onCall,
+      audible: () => false,
+    });
+
+    const { hangUp } = joinAgent(call.id);
+    await flush();
+    expect(onCall).toHaveBeenCalledWith(true);
+    expect(said(call.id)).toHaveLength(1);
+    expect(narration.speak).not.toHaveBeenCalled();
+    hangUp();
+    expect(onCall).toHaveBeenLastCalledWith(false);
+    disconnect();
+  });
+
   it('answers only its own call agent', async () => {
     const { agent } = fakeAgent();
     const disconnect = connectAgentCalls(agent, deps(fakeNarration()));

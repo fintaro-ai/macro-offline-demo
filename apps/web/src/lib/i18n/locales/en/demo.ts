@@ -288,6 +288,17 @@ export default {
   agentBackendErrorUnavailable: 'The model isn’t available.',
   agentTourTitle: 'Autopilot tour',
   agentControls: 'Live agent controls',
+  agentWindowLabel: 'Call with {{name}}',
+  agentWindowTranscript: 'Transcript',
+  agentWindowSteps: 'Steps · {{index}} of {{count}}',
+  agentWindowStepDone: 'Done',
+  agentWindowEmpty: 'The agent is about to start…',
+  agentWindowYou: 'You',
+  agentWindowMute: 'Mute the agent',
+  agentWindowUnmute: 'Read the agent’s words aloud',
+  agentWindowOpenPanel: 'Open the full panel',
+  agentWindowShowMore: 'Show the transcript, steps and speed',
+  agentWindowShowLess: 'Show less',
   agentChapter: 'Chapter',
   agentSceneOf: 'Step {{index}} of {{count}} · {{title}}',
   agentPrevious: 'Previous step',
@@ -1319,7 +1330,8 @@ export default {
   wholeFlowBooked:
     'The confirmation is in your inbox, the contact is in the CRM and a follow-up task is in your list.',
   wholeFlowWrite: 'Now I write to {{customer}} and say thanks for the booking.',
-  wholeFlowWriteAgain: 'This mail is already in the thread from an earlier run.',
+  wholeFlowWriteAgain:
+    'This mail is already in the thread from an earlier run.',
   wholeFlowWritten:
     '{{customer}} answers on their own in a moment; you’ll see it in the inbox.',
   wholeFlowOffer:

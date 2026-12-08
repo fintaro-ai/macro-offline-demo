@@ -202,7 +202,9 @@ export function AgentFx() {
     return count > 0 ? (run()?.stepIndex ?? 0) / count : 0;
   };
 
-  // A tour or chapter is narrated in the caption bar; a request the agent
+  // A tour or chapter is narrated in the agent's call window while it runs
+  // (`ui/explain-window.tsx`): the caption bar then carries only the recap
+  // chip and the keys, and the finished run's summary. A request the agent
   // carries out keeps its short answers in the bubble beside the cursor.
   const narrated = () => agent.state.mode !== 'command';
   // The narration leaves with the agent: a visitor who took over has the
@@ -272,7 +274,7 @@ export function AgentFx() {
           note={stage.waiting || stage.note}
           recap={fxCues.recaps[fxCues.recaps.length - 1]}
           summary={openedSummary()}
-          narrated={narrated()}
+          narrated={narrated() && !live()}
         >
           <KeysView cue={fxCues.keys} side={layout.captionSide} />
         </CaptionBar>
