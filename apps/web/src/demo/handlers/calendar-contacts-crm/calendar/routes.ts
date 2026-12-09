@@ -28,7 +28,7 @@ import {
 } from '../../../runtime/router';
 import { scheduleDemoEvent } from '../../../runtime/timing';
 import { demoMeetingUrl } from '../../../seed/calendar-contacts-crm/meeting-link';
-import { DEMO_DOMAIN, DEMO_PEOPLE } from '../../../seed/world';
+import { DEMO_DOMAIN, DEMO_PEOPLE, DEMO_TEAM } from '../../../seed/world';
 import { macroUserId } from '../../../store/ids';
 import { type DemoViewer, personByEmail, viewerOf } from '../shared/people';
 import { addDays, DEMO_TIME_ZONE, daysBetween } from '../shared/time';
@@ -809,7 +809,7 @@ function eventIcs(row: CalendarEventRow): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Alpenblick Software GmbH//Demo//DE',
+    `PRODID:-//${DEMO_TEAM.name}//Demo//DE`,
     'BEGIN:VEVENT',
     `UID:${row.icalUid}`,
     `DTSTAMP:${icsDate(Date.parse(row.updatedAt) || Date.now())}`,

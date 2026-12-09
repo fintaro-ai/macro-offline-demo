@@ -10,6 +10,7 @@ import type { QuestionTally } from '@service-storage/generated/schemas/questionT
 import { json, status } from '../../runtime/reply';
 import { defineRoutes } from '../../runtime/router';
 import { emitGateway } from '../../runtime/ws/gateway';
+import { DEMO_TEAM } from '../../seed/world';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
 import { registerSurfaceSeeder } from '../documents-editors/content/registry';
@@ -458,7 +459,9 @@ function share(form: FormRow) {
     owner: form.ownerId,
     is_public: form.audience === 'public',
     public_access_level: form.audience === 'public' ? 'view' : null,
-    team_share_permissions: [{ team_id: ids.uuid('team:alpenblick'), access_level: 'edit' }],
+    team_share_permissions: [
+      { team_id: ids.uuid(`team:${DEMO_TEAM.key}`), access_level: 'edit' },
+    ],
     channel_share_permissions: [],
   };
 }
@@ -621,4 +624,4 @@ defineRoutes(
   OWNER
 );
 
-export { json, cellToValue };
+export { cellToValue, json };

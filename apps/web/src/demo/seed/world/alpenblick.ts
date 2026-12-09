@@ -12,6 +12,8 @@ export const ALPENBLICK_DOMAIN = 'alpenblick.example';
 const TEAM: DemoTeam = {
   key: 'alpenblick',
   name: 'Alpenblick Software GmbH',
+  shortName: 'Alpenblick',
+  taskPrefix: 'ALP',
   // Never the Macro staff slug (`MACRO`), which unlocks internal pages.
   slug: 'ALPENBLICK',
   domain: ALPENBLICK_DOMAIN,
@@ -237,5 +239,18 @@ export const ALPENBLICK_PACK: DemoWorldPack = {
     en: 'Alpenblick Software GmbH · Mariahilfer Straße 47 · 1060 Vienna, Austria',
   },
   mailLogo: true,
+  siteCard: {
+    de: {
+      title: 'Alpenblick Cloud – Einsatzplanung für Mittelstand und Stadtwerke',
+      description:
+        'Plantafel, Techniker-App und Kundenportal. Hosting in Deutschland.',
+    },
+    en: {
+      title:
+        'Alpenblick Cloud – field scheduling for mid-sized companies and utilities',
+      description:
+        'Planning board, technician app and customer portal. Hosted in Germany.',
+    },
+  },
   kitIds: [],
 };

@@ -6,13 +6,16 @@
  * empty and wait for their first editor's `/initialize`.
  */
 import { MARKDOWN_GOLDEN } from '@macro-inc/lexical-core/markdown-golden.1';
+import { expandMarkup } from '../../../seed/documents-editors/markup';
 import {
   type DemoDocExtras,
   DOC_KEYS_KV,
 } from '../../../seed/documents-editors/rows';
-import { expandMarkup } from '../../../seed/documents-editors/markup';
 import { DEMO_VIEWER } from '../../../seed/world';
+import { runtimeWorldText } from '../../../seed/world/rewrite';
+import { ids } from '../../../store/ids';
 import type { DemoStore } from '../../../store/store';
+import { presignedUrlFor } from '../files/storage';
 import {
   DOCS_TABLES,
   type DocInfo,
@@ -20,8 +23,6 @@ import {
   storedMarkdown,
 } from '../model';
 import { type RoomSeed, setRoomSeeder } from '../sync/rooms';
-import { ids } from '../../../store/ids';
-import { presignedUrlFor } from '../files/storage';
 import { generatedMarkdown } from './generated';
 import { kindSeeder, registerKindSeeder, surfaceSeed } from './registry';
 
@@ -38,7 +39,8 @@ export async function catalogMarkdown(
   const load = CONTENT[`../../../seed/documents-editors/content/${key}.ts`];
   if (!load) return undefined;
   const module = await load();
-  return module.default[locale];
+  // The seeded bodies were written for the default cast: a pack's cast shows.
+  return runtimeWorldText(module.default[locale]);
 }
 
 function blockNameOf(fileType: string | null): string {
@@ -86,7 +88,7 @@ async function seedMarkdown(
       ? await catalogMarkdown(doc.contentKey, store.locale)
       : undefined) ??
     storedMarkdown(store, id) ??
-    generatedMarkdown(doc, store.locale);
+    runtimeWorldText(generatedMarkdown(doc, store.locale));
   if (!source.trim()) return { kind: 'markdown', snapshot: MARKDOWN_GOLDEN };
 
   const now = new Date();

@@ -35,8 +35,14 @@ const SEED_KEYS = ALPENBLICK_PACK.people.map((person) => person.key);
 
 describe('the default pack', () => {
   it('keeps the data every seed was written for (hash of the cast, taken before packs existed)', () => {
+    // `shortName` and `taskPrefix` were added later, for the other packs.
+    const {
+      shortName: _short,
+      taskPrefix: _prefix,
+      ...team
+    } = ALPENBLICK_PACK.team;
     const json = JSON.stringify([
-      ALPENBLICK_PACK.team,
+      team,
       ALPENBLICK_PACK.people,
       ALPENBLICK_PACK.newHire,
     ]);

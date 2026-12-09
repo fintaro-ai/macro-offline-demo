@@ -17,10 +17,19 @@ import {
   memberId,
 } from '../handlers/auth/model';
 import { registerSeed } from './registry';
-import { DEMO_NEW_HIRE, DEMO_TEAM, type DemoPerson } from './world';
+import { DEMO_NEW_HIRE, DEMO_PACK, DEMO_TEAM, type DemoPerson } from './world';
 
 /** Email links (`GET /email/email/links`); the email domain owns this table. */
 export const EMAIL_LINKS_TABLE = 'email_links';
+
+/**
+ * The person's part of the referral code: the seed key, which is the first
+ * name in the default cast; a pack with its own cast uses the first name,
+ * because its seed keys are the default cast's.
+ */
+function referralName(person: DemoPerson): string {
+  return DEMO_PACK.rewrite ? person.firstName : person.key;
+}
 
 function userRow(
   person: DemoPerson,
@@ -40,7 +49,7 @@ function userRow(
     hasTrialed: true,
     hasChromeExt: false,
     aiDataConsent: true,
-    referralCode: `${teamKey.toUpperCase()}-${person.key.toUpperCase()}`,
+    referralCode: `${teamKey.toUpperCase()}-${referralName(person).toUpperCase()}`,
     permissions: [],
     language: null,
     group: null,

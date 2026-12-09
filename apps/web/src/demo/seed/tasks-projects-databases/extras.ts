@@ -3,13 +3,29 @@
  * ledger, in German and English.
  */
 import type { FormRow } from '../../handlers/tasks-projects-databases/forms';
-import type { ImportEntityRow, ImportRunRow, SlackJob } from '../../handlers/tasks-projects-databases/imports';
-import { dayAt, SYS, TPD, TPD_KV } from '../../handlers/tasks-projects-databases/model';
-import { assignmentId, type PropsRow, V } from '../../handlers/tasks-projects-databases/properties';
+import type {
+  ImportEntityRow,
+  ImportRunRow,
+  SlackJob,
+} from '../../handlers/tasks-projects-databases/imports';
+import {
+  dayAt,
+  SYS,
+  TPD,
+  TPD_KV,
+} from '../../handlers/tasks-projects-databases/model';
+import {
+  assignmentId,
+  type PropsRow,
+  V,
+} from '../../handlers/tasks-projects-databases/properties';
+import {
+  githubPeople,
+  REPOSITORIES,
+} from '../../handlers/tasks-projects-databases/reviews-ids';
 import type { PullRequestRow } from '../../handlers/tasks-projects-databases/reviews-model';
-import type { TimeEntryRow } from '../../handlers/tasks-projects-databases/time';
 import type { TaskRow } from '../../handlers/tasks-projects-databases/tasks';
-import { REPOSITORIES } from '../../handlers/tasks-projects-databases/reviews-ids';
+import type { TimeEntryRow } from '../../handlers/tasks-projects-databases/time';
 import type { DemoWorld } from '../../store/types';
 import type { DemoSeedContext } from '../registry';
 import { DEMO_PEOPLE, type DemoText, demoPerson } from '../world';
@@ -240,7 +256,11 @@ export function seedPullRequests(world: DemoWorld, ctx: DemoSeedContext) {
   });
   world.tables[TPD.prs] = prs;
   // Lena's linked GitHub identity, so the Reviews "me" scopes work.
-  world.kv['auth:github-link'] = { github_user_id: '81200101', github_username: 'lena-hofer', reauthentication_required: false };
+  world.kv['auth:github-link'] = {
+    github_user_id: '81200101',
+    github_username: githubPeople().lena!.login,
+    reauthentication_required: false,
+  };
 }
 
 // --- time entries -----------------------------------------------------------------------

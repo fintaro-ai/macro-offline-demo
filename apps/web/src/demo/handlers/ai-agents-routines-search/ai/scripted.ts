@@ -5,19 +5,26 @@
  * it found as chips. Every answer is built from the store at the time of the
  * turn, so it names items that exist and opens them.
  */
-import { DEMO_COMPANIES, type DemoCompany } from '../../../seed/world';
+import {
+  DEMO_COMPANIES,
+  DEMO_VIEWER,
+  type DemoCompany,
+  findDemoPerson,
+} from '../../../seed/world';
+import { runtimeWorldText } from '../../../seed/world/rewrite';
 import type { DemoLocale } from '../../../store/types';
+import type { SearchHit } from '../search/engine';
+import { toSearchItem } from '../search/items';
 import type { CorpusEntry, CorpusKind } from '../shared/corpus';
 import { corpus, fold } from '../shared/corpus';
-import { toSearchItem } from '../search/items';
-import type { SearchHit } from '../search/engine';
 import { cite, personByKey, personTag, who } from './mentions';
 import type { AiProvider, AiTurn, Beat, ToolBeat } from './provider';
 
 type Text = { de: string; en: string };
 
+/** The text in `locale`, with the default cast's words swapped for the active pack's. */
 function t(locale: DemoLocale, text: Text): string {
-  return text[locale];
+  return runtimeWorldText(text[locale]);
 }
 
 export function euro(value: number, locale: DemoLocale): string {
@@ -222,8 +229,19 @@ function greeting(turn: AiTurn): Beat[] {
   const hour = Number(
     new Intl.DateTimeFormat('de-AT', { hour: 'numeric', hour12: false, timeZone: 'Europe/Vienna' }).format(turn.now)
   );
-  const de = hour < 11 ? 'Guten Morgen, Lena!' : hour < 18 ? 'Hallo Lena!' : 'Guten Abend, Lena!';
-  const en = hour < 11 ? 'Good morning, Lena!' : hour < 18 ? 'Hi Lena!' : 'Good evening, Lena!';
+  const first = (findDemoPerson(turn.viewerId) ?? DEMO_VIEWER).firstName;
+  const de =
+    hour < 11
+      ? `Guten Morgen, ${first}!`
+      : hour < 18
+        ? `Hallo ${first}!`
+        : `Guten Abend, ${first}!`;
+  const en =
+    hour < 11
+      ? `Good morning, ${first}!`
+      : hour < 18
+        ? `Hi ${first}!`
+        : `Good evening, ${first}!`;
   return [
     {
       kind: 'text',
@@ -266,8 +284,13 @@ const MEMORY_LINES: Text[] = [
   { de: 'Jour fixe ist montags um 9:30, Sprint-Review donnerstags um 14:00.', en: 'Weekly meeting Mondays at 9:30, sprint review Thursdays at 14:00.' },
 ];
 
-export function memoryContent(locale: DemoLocale, extra: string[] = []): string {
-  return [...MEMORY_LINES.map((line) => line[locale]), ...extra].map((line) => `- ${line}`).join('\n');
+export function memoryContent(
+  locale: DemoLocale,
+  extra: string[] = []
+): string {
+  return [...MEMORY_LINES.map((line) => t(locale, line)), ...extra]
+    .map((line) => `- ${line}`)
+    .join('\n');
 }
 
 function remember(turn: AiTurn): Beat[] {

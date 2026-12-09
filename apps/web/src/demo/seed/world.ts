@@ -97,6 +97,13 @@ export function demoPerson(key: string): DemoPerson | undefined {
   return DEMO_PEOPLE.find((person) => person.key === resolved);
 }
 
+/** The team's name and, when it has one, its town: the line under an imported signature. */
+export function demoTeamLine(): string {
+  return DEMO_TEAM.city
+    ? `${DEMO_TEAM.name} · ${DEMO_TEAM.city}`
+    : DEMO_TEAM.name;
+}
+
 /** The person for `key`, else the signed-in user: for seeds that must name someone. */
 export function demoPersonOrViewer(key: string): DemoPerson {
   return demoPerson(key) ?? DEMO_VIEWER;

@@ -6,16 +6,18 @@
  */
 import { emailDocument } from '../../assets/email/documents';
 import { EMAIL_IMAGES } from '../../assets/email/images';
+import { DEMO_ORIGIN } from '../../mode';
 import { bytes, json, noContent, status } from '../../runtime/reply';
 import { type DemoCtx, defineRoutes } from '../../runtime/router';
-import { DEMO_ORIGIN } from '../../mode';
+import { DEMO_DOMAIN, DEMO_TEAM, demoTeamLine } from '../../seed/world';
 import { currentUser } from '../auth/model';
+import { invitationResolutions } from './invitations';
 import {
+  dataUrlBytes,
+  deriveThread,
   type EmailAttachmentRow,
   type EmailLinkRow,
   type EmailMessageRow,
-  dataUrlBytes,
-  deriveThread,
   emailTables,
   linkFromHeaders,
   restLink,
@@ -39,7 +41,6 @@ import {
   submitSend,
 } from './ops';
 import { restMessage, restPlainMessage, restThread } from './projection';
-import { invitationResolutions } from './invitations';
 
 const OWNER = 'email';
 
@@ -107,11 +108,11 @@ function icsPlaceholder(name: string): string {
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Alpenblick//Demo//DE',
+    `PRODID:-//${DEMO_TEAM.shortName}//Demo//DE`,
     'METHOD:REQUEST',
     'BEGIN:VEVENT',
-    `UID:${name}@alpenblick.example`,
-    'SUMMARY:Alpenblick',
+    `UID:${name}@${DEMO_DOMAIN}`,
+    `SUMMARY:${DEMO_TEAM.shortName}`,
     'END:VEVENT',
     'END:VCALENDAR',
     '',
@@ -138,7 +139,7 @@ function eml(message: EmailMessageRow): string {
     message.cc.length ? `Cc: ${message.cc.map(address).join(', ')}` : '',
     `Subject: ${message.subject ?? ''}`,
     `Date: ${new Date(message.internalDateTs ?? message.updatedAt).toUTCString()}`,
-    `Message-ID: <${message.id}@alpenblick.example>`,
+    `Message-ID: <${message.id}@${DEMO_DOMAIN}>`,
     'MIME-Version: 1.0',
     'Content-Type: text/html; charset=UTF-8',
     '',
@@ -939,7 +940,7 @@ defineRoutes(
       const link = requireLink(ctx);
       if (!link || link.provider !== 'GMAIL') return status(404, { error: 'no signature' });
       const name = link.demo?.displayName ?? link.email_address;
-      const signature = `<div><b>${name}</b><br>Alpenblick Software GmbH · Wien<br>${link.email_address}</div>`;
+      const signature = `<div><b>${name}</b><br>${demoTeamLine()}<br>${link.email_address}</div>`;
       emailTables(ctx.store).links.update(link.id, {
         settings: { ...link.settings, signature },
         updated_at: nowIso(),

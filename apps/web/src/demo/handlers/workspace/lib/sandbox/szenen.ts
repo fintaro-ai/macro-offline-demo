@@ -6,6 +6,8 @@
  * Every company and person is invented.
  */
 import type { Scene } from '@app/features/workspace-shell/components/work/model/sandbox';
+import { DEMO_DOMAIN } from '../../../../seed/world';
+import { ALPENBLICK_DOMAIN } from '../../../../seed/world/alpenblick';
 
 const ANGEBOTE = [
   ['A-2026-114', 'Polarwerk AG', 'Kühlanlage Graz', '48.200 €', '12 Tage'],
@@ -533,6 +535,20 @@ const RULES: [RegExp, SceneId][] = [
  * from the agent's workspace metadata.
  */
 export function sceneFor(agent: {
+  role?: string | null;
+  name: string;
+  vorlage?: string;
+  team?: string;
+}): Scene {
+  const scene = pickScene(agent);
+  // The scenes name their web addresses on the default company's domain.
+  return {
+    ...scene,
+    adresse: scene.adresse.replace(ALPENBLICK_DOMAIN, DEMO_DOMAIN),
+  };
+}
+
+function pickScene(agent: {
   role?: string | null;
   name: string;
   vorlage?: string;

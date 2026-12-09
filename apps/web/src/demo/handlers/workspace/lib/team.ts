@@ -3,6 +3,7 @@
  * presence) and the department's agents from the digital team. Feeds the
  * team bar and the island.
  */
+import { runtimeWorldText } from '../../../seed/world/rewrite';
 import { getDemoStore } from '../../../store/current';
 import { teamMembers, teamOf, users } from '../../auth/model';
 import { agentTeam, type PcAgent, type PcIssue, paperclip } from './paperclip';
@@ -108,6 +109,10 @@ function alsKollege(p: Persona): Kollege {
     titel: p.titel,
     farbe: p.farbe,
     ...anwesenheit,
+    statusText:
+      anwesenheit.statusText === undefined
+        ? undefined
+        : runtimeWorldText(anwesenheit.statusText),
     personaId: p.id,
     userId: p.userId,
     abteilung: p.abteilung,

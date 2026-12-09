@@ -7,23 +7,23 @@
 import { registerSoupEntity, type SoupEntity } from '../../graphql/soup/entities';
 import { bytes, status, text } from '../../runtime/reply';
 import { defineExternalRoutes, defineRoutes } from '../../runtime/router';
-import { DEMO_PEOPLE } from '../../seed/world';
 import { initialsAvatar } from '../../seed/avatars';
+import { DEMO_PEOPLE } from '../../seed/world';
 import type { DemoStore } from '../../store/store';
 import { recordActivity } from './activity';
 import { asArray, isRecord, OWNER, viewerId } from './model';
+import { githubPeople, REPOSITORIES, VIEWER_GITHUB_ID } from './reviews-ids';
 import {
   type PullRequestRow,
   pullRequestsTable,
   setGithubPullRequestMapper,
 } from './reviews-model';
 
-import { GITHUB_PEOPLE, REPOSITORIES, VIEWER_GITHUB_ID } from './reviews-ids';
-
-export { GITHUB_PEOPLE, REPOSITORIES, VIEWER_GITHUB_ID };
+export { githubPeople, REPOSITORIES, VIEWER_GITHUB_ID };
 
 function person(key: string) {
-  const entry = GITHUB_PEOPLE[key] ?? GITHUB_PEOPLE.ci!;
+  const people = githubPeople();
+  const entry = people[key] ?? people.ci!;
   return { githubUserId: entry.id, login: entry.login };
 }
 
@@ -475,8 +475,13 @@ export { text };
 // GitHub avatars, by login (`https://github.com/<login>.png`) and by account
 // id (`https://avatars.githubusercontent.com/u/<id>`): the team's pictures,
 // and initials for bots.
-function githubAvatar(entry: (typeof GITHUB_PEOPLE)[string] | undefined, fallback: string) {
-  const person = entry?.userKey ? DEMO_PEOPLE.find((candidate) => candidate.key === entry.userKey) : undefined;
+function githubAvatar(
+  entry: ReturnType<typeof githubPeople>[string] | undefined,
+  fallback: string
+) {
+  const person = entry?.userKey
+    ? DEMO_PEOPLE.find((candidate) => candidate.key === entry.userKey)
+    : undefined;
   const label = (entry?.login ?? fallback).replace(/[-_[\]]+/g, ' ').trim();
   const url = person?.avatarUrl ?? initialsAvatar(label || 'GitHub');
   const svg = decodeURIComponent(url.replace(/^data:image\/svg\+xml;charset=utf-8,/, ''));
@@ -486,14 +491,20 @@ function githubAvatar(entry: (typeof GITHUB_PEOPLE)[string] | undefined, fallbac
 defineExternalRoutes('github.com', (r) => {
   r.get('/:file', (ctx) => {
     const login = (ctx.params.file ?? '').replace(/\.png$/, '');
-    const entry = Object.values(GITHUB_PEOPLE).find((candidate) => candidate.login === login || candidate.login.replace('[bot]', '') === login);
+    const entry = Object.values(githubPeople()).find(
+      (candidate) =>
+        candidate.login === login ||
+        candidate.login.replace('[bot]', '') === login
+    );
     return githubAvatar(entry, login);
   });
 });
 
 defineExternalRoutes('avatars.githubusercontent.com', (r) => {
   r.get('/u/:id', (ctx) => {
-    const entry = Object.values(GITHUB_PEOPLE).find((candidate) => String(candidate.id) === ctx.params.id);
+    const entry = Object.values(githubPeople()).find(
+      (candidate) => String(candidate.id) === ctx.params.id
+    );
     return githubAvatar(entry, 'GitHub');
   });
 });

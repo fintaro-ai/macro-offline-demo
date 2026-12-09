@@ -1,7 +1,10 @@
 /** Fictional GitHub identities and repositories of the Reviews demo. */
+import { DEMO_PACK, DEMO_TEAM, demoPerson } from '../../seed/world';
 
-/** The team's GitHub identities (numeric ids as strings). */
-export const GITHUB_PEOPLE: Record<string, { id: string; login: string; userKey?: string }> = {
+type GithubAccount = { id: string; login: string; userKey?: string };
+
+/** The default cast's GitHub identities (numeric ids as strings). */
+const GITHUB_ACCOUNTS: Record<string, GithubAccount> = {
   lena: { id: '81200101', login: 'lena-hofer', userKey: 'lena' },
   max: { id: '81200102', login: 'mgruber', userKey: 'max' },
   david: { id: '81200108', login: 'dnovak', userKey: 'david' },
@@ -14,7 +17,32 @@ export const GITHUB_PEOPLE: Record<string, { id: string; login: string; userKey?
   deps: { id: '91000003', login: 'paketwart[bot]' },
 };
 
-export const VIEWER_GITHUB_ID = GITHUB_PEOPLE.lena!.id;
+/**
+ * The identities of the active world pack: the default cast's logins, or, in a
+ * pack with its own cast, the first name of the person who holds the seat and
+ * a bot named after the team.
+ */
+export function githubPeople(): Record<string, GithubAccount> {
+  return Object.fromEntries(
+    Object.entries(GITHUB_ACCOUNTS).map(([key, account]) => {
+      if (key === 'ci') {
+        return [key, { ...account, login: `${DEMO_TEAM.key}-ci[bot]` }];
+      }
+      const person =
+        DEMO_PACK.rewrite && account.userKey
+          ? demoPerson(account.userKey)
+          : undefined;
+      return [
+        key,
+        person
+          ? { ...account, login: person.firstName.toLowerCase() }
+          : account,
+      ];
+    })
+  );
+}
+
+export const VIEWER_GITHUB_ID = GITHUB_ACCOUNTS.lena!.id;
 
 export const REPOSITORIES: Record<string, string> = {
   cloud: '70100001',

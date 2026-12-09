@@ -6,7 +6,12 @@
 import { SYSTEM_PROPERTY_IDS } from '@property/constants';
 import type { DemoGraphqlContext } from '../../graphql/resolvers';
 import type { DemoCtx } from '../../runtime/router';
-import { DEMO_PEOPLE, demoPerson, findDemoPerson } from '../../seed/world';
+import {
+  DEMO_PEOPLE,
+  DEMO_TEAM,
+  demoPerson,
+  findDemoPerson,
+} from '../../seed/world';
 import type { DemoStore } from '../../store/store';
 
 export const OWNER = 'tasks-projects-databases';
@@ -46,8 +51,10 @@ export const TPD_KV = {
 
 export const SYS = SYSTEM_PROPERTY_IDS;
 
-/** The team prefix of task numbers (`ALP-42`). */
-export const TASK_PREFIX = 'ALP';
+/** The team prefix of task numbers (`ALP-42`), after the active world pack. */
+export function taskPrefix(): string {
+  return DEMO_TEAM.taskPrefix;
+}
 
 export type StoreLike = { store: DemoStore };
 

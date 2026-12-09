@@ -47,8 +47,8 @@ describe('createRewriter', () => {
     const sophie = now('sophie');
     expect(rewriter.text('Sophies Team')).toBe(`${sophie.firstName}' Team`);
     expect(rewriter.text('Sophie’s team')).toBe(`${sophie.firstName}’s team`);
-    expect(rewriter.text('Maximilian Gruber und Max')).toBe(
-      `${now('max').name} und ${now('max').firstName}`
+    expect(rewriter.text('Maximilian Gruber (Max)')).toBe(
+      `${now('max').name} (${now('max').firstName})`
     );
   });
 
@@ -172,6 +172,65 @@ describe('rewriteWorldData', () => {
       },
     });
     expect(data.kv.team).toBe('KIRA');
+  });
+});
+
+describe('a pack with its own team', () => {
+  const english = createRewriter(KIRA_PACK, 'en')!;
+
+  it('words a colleague without a gendered title or noun', () => {
+    expect(
+      rewriter.text(
+        `Frau ${old('anna').lastName} aus unserer Buchhaltung meldet sich.`
+      )
+    ).toBe(`${now(KIRA_PACK.aliases.anna!).firstName} meldet sich.`);
+    expect(
+      english.text(`Ms ${old('anna').lastName} from our accounting team`)
+    ).toBe(
+      `${now(KIRA_PACK.aliases.anna!).firstName} from our accounting team`
+    );
+    expect(english.text(`Dear Ms ${old('sophie').lastName},`)).toBe(
+      `Dear ${now('sophie').firstName},`
+    );
+  });
+
+  it('drops the default company’s second office and towns for neutral wording', () => {
+    expect(
+      rewriter.text('Das Büro München braucht IT-Ausstattung Büro München.')
+    ).toBe('Der neue Standort braucht IT-Ausstattung für den neuen Standort.');
+    expect(rewriter.text(`${old('sophie').name} ist unterwegs – München`)).toBe(
+      `${now('sophie').name} ist unterwegs`
+    );
+    expect(rewriter.text('büro-münchen')).toBe('neuer-standort');
+    expect(english.text('The Munich office opens.')).toBe(
+      'The new site opens.'
+    );
+    expect(english.text('munich-office')).toBe('new-site');
+  });
+
+  it('keeps an external customer’s town', () => {
+    expect(rewriter.text('Wartungsplanung München')).toBe(
+      'Wartungsplanung München'
+    );
+    expect(rewriter.text('Messegelände Wien, Halle C')).toBe(
+      'Messegelände Wien, Halle C'
+    );
+  });
+
+  it('turns the ticket prefix, the CI login and the greeting into the team’s', () => {
+    expect(rewriter.text('Ticket ALP-142 und alp-77')).toBe(
+      'Ticket KIRA-142 und kira-77'
+    );
+    expect(rewriter.text('alpenblick-ci[bot]')).toBe('kira-ci[bot]');
+    expect(rewriter.text('Hallo Lena!')).toBe(
+      `Hallo ${now('lena').firstName}!`
+    );
+  });
+
+  it('collapses a name said twice in a row', () => {
+    expect(
+      rewriter.text(`${old('lena').firstName} und ${old('lena').firstName}`)
+    ).toBe(now('lena').firstName);
   });
 });
 

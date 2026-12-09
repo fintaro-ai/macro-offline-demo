@@ -39,6 +39,130 @@ function isPlanContext(text: string, offset: number, length: number): boolean {
   );
 }
 
+/**
+ * Place words and plans of the default company that would be invented for
+ * another one: its second office, its home town and its colleagues' towns.
+ * Literal phrase, then the neutral wording that replaces it; `capital` marks
+ * a replacement that starts with a capital where a sentence begins. Longer
+ * phrases come before the shorter ones they contain (single pass, first
+ * match wins). External customers, venues and trade fairs are not listed:
+ * they stay where they are.
+ */
+const SITE_PHRASES: readonly {
+  from: string;
+  to: string;
+  capital?: boolean;
+}[] = [
+  // German
+  {
+    from: 'IT-Ausstattung Büro München',
+    to: 'IT-Ausstattung für den neuen Standort',
+  },
+  {
+    from: 'Gewerbeanmeldung Zweigniederlassung München',
+    to: 'Gewerbeanmeldung für den neuen Standort',
+  },
+  { from: 'für die Niederlassung München', to: 'für den neuen Standort' },
+  { from: 'das Büro in München', to: 'einen neuen Standort' },
+  { from: 'Das Büro München', to: 'Der neue Standort' },
+  { from: 'Büro München', to: 'neuer Standort', capital: true },
+  { from: 'büro-münchen', to: 'neuer-standort' },
+  { from: 'Mietvertrag Leopoldstraße', to: 'Mietvertrag' },
+  { from: 'Account Executive München', to: 'Account Executive' },
+  { from: 'Stellen für München', to: 'Stellen für den neuen Standort' },
+  { from: 'Aus München: ', to: 'Update: ' },
+  { from: 'unterwegs – München', to: 'unterwegs' },
+  { from: 'ist Geschäftsführerin der', to: 'arbeitet bei' },
+  { from: 'Support Engineer Graz', to: 'Support Engineer' },
+  { from: 'die zwei neuen Kolleginnen', to: 'die zwei neuen Teammitglieder' },
+  { from: 'Budget, München,', to: 'Budget, neuer Standort,' },
+  { from: 'wie steht München', to: 'wie steht der neue Standort' },
+  { from: ' München bekommt seine Box Donnerstag per Post.', to: '' },
+  { from: ' in Wien an der Rezeption', to: ' an der Rezeption' },
+  { from: ' im Vertrieb in Wien', to: ' im Vertrieb' },
+  { from: 'eine Woche in Wien, um', to: 'eine Woche vor Ort, um' },
+  { from: 'Zweites Büro in Berlin prüfen', to: 'Weiteren Standort prüfen' },
+  { from: 'für alle aus Berlin, Brno und Linz', to: 'für alle, die anreisen' },
+  { from: 'aus Brno', to: 'aus dem Home-Office' },
+  { from: 'in Brno.', to: 'unterwegs.' },
+  { from: 'Brno (remote)', to: 'Remote' },
+  { from: 'im Prater', to: 'im Park' },
+  { from: 'Fortbildung ITIL in Graz', to: 'Fortbildung ITIL' },
+  { from: 'dem Support in Graz', to: 'dem Support' },
+  { from: 'Kaffeevollautomat in Graz', to: 'Kaffeevollautomat' },
+  { from: 'Location in Wien buchen', to: 'Location buchen' },
+  { from: ' in Wien-Grinzing', to: '' },
+  { from: 'Büro Wien, Raum Kahlenberg', to: 'Büro, Besprechungsraum 1' },
+  { from: 'Büro Wien, Raum Leopoldsberg', to: 'Büro, Besprechungsraum 2' },
+  {
+    from: 'Besprechungsraum Kahlenberg, Mariahilfer Straße 88, 1070 Wien',
+    to: 'Besprechungsraum 1',
+  },
+  { from: 'Büro Wien', to: 'Büro' },
+  { from: 'Arbeitszeiten Wien', to: 'Arbeitszeiten' },
+  { from: 'Gesprächszeiten Wien', to: 'Gesprächszeiten' },
+  { from: 'Interviewzeiten Berlin', to: 'Interviewzeiten' },
+  { from: 'Support-Sprechstunde Berlin', to: 'Support-Sprechstunde' },
+  { from: 'Sprechstunde aus Berlin, an', to: 'An' },
+  { from: 'Build-Server Wien', to: 'Build-Server' },
+  // English
+  { from: 'Munich branch office', to: 'new site' },
+  { from: 'Munich branch', to: 'new site' },
+  { from: 'The Munich office', to: 'The new site' },
+  { from: 'Munich office', to: 'new site', capital: true },
+  { from: 'munich-office', to: 'new-site' },
+  { from: 'the Leopoldstraße lease', to: 'the lease' },
+  { from: 'Account Executive Munich', to: 'Account Executive' },
+  { from: 'Munich roles', to: 'new roles' },
+  { from: 'From Munich: ', to: 'Update: ' },
+  { from: 'is the CEO of', to: 'works at' },
+  { from: 'Support Engineer Graz', to: 'Support Engineer' },
+  { from: 'budget, Munich,', to: 'budget, new site,' },
+  { from: 'how is Munich going', to: 'how is the new site going' },
+  { from: ' Munich gets its box by post on Thursday.', to: '' },
+  { from: ' at reception in Vienna', to: ' at reception' },
+  { from: 'joins Sales in Vienna', to: 'joins Sales' },
+  { from: 'a week in Vienna in January', to: 'a week on site in January' },
+  { from: 'Evaluate a second office in Berlin', to: 'Evaluate another site' },
+  {
+    from: 'everyone from Berlin, Brno and Linz',
+    to: 'everyone who travels in',
+  },
+  { from: 'from Brno', to: 'from the home office' },
+  { from: 'be in Brno then', to: 'be away then' },
+  { from: 'in the Prater', to: 'in the park' },
+  { from: 'ITIL training in Graz', to: 'ITIL training' },
+  { from: 'the support team in Graz', to: 'the support team' },
+  { from: 'The coffee machine in Graz', to: 'The coffee machine' },
+  { from: 'book a venue in Vienna', to: 'book a venue' },
+  { from: ' in Vienna-Grinzing', to: '' },
+  { from: 'Vienna office, room Kahlenberg', to: 'Office, meeting room 1' },
+  { from: 'Vienna office, room Leopoldsberg', to: 'Office, meeting room 2' },
+  {
+    from: 'Kahlenberg meeting room, Mariahilfer Straße 88, 1070 Vienna',
+    to: 'Meeting room 1',
+  },
+  { from: 'Vienna office', to: 'office', capital: true },
+  { from: 'Working hours Vienna', to: 'Working hours' },
+  { from: 'Meeting hours Vienna', to: 'Meeting hours' },
+  { from: 'Interview hours Berlin', to: 'Interview hours' },
+  { from: 'Support desk Berlin', to: 'Support desk' },
+  { from: 'Run from Berlin, closed', to: 'Closed' },
+  { from: 'Vienna build server', to: 'Build server' },
+];
+
+/** Whether a sentence (or the text) starts at `offset`. */
+function startsSentence(input: string, offset: number): boolean {
+  return (
+    offset === 0 ||
+    /(?:[.!?]\s+|\n\s*)$/.test(input.slice(Math.max(0, offset - 4), offset))
+  );
+}
+
+function capitalized(text: string): string {
+  return `${text.charAt(0).toLocaleUpperCase()}${text.slice(1)}`;
+}
+
 type Target = { first: string; name: string; email: string };
 
 function targetOf(to: DemoWorldPack, from: DemoPerson): Target | undefined {
@@ -89,7 +213,22 @@ export function createRewriter(
     add(escapeRegExp(from.email), () => target.email);
   }
 
-  // 2. Salutations with a title and surname: no gender or surname is carried over.
+  const byFull = new Map<string, Target>();
+  for (const { from, target } of people) {
+    byFull.set(from.name, target);
+    if (from.firstName === 'Maximilian') {
+      byFull.set(`Max ${from.lastName}`, target);
+    }
+  }
+  const fullNames = [...byFull.keys()].sort((a, b) => b.length - a.length);
+
+  const byFirst = new Map<string, Target>();
+  for (const { from, target } of people) {
+    byFirst.set(from.firstName, target);
+    if (from.firstName === 'Maximilian') byFirst.set('Max', target);
+  }
+  const firsts = [...byFirst.keys()].sort((a, b) => b.length - a.length);
+
   const surnames = people
     .filter(({ from }) => from.lastName)
     .map(({ from }) => from.lastName)
@@ -99,31 +238,73 @@ export function createRewriter(
   );
   const surnameOf = (text: string): Target | undefined =>
     bySurname.get(surnames.find((surname) => text.endsWith(surname)) ?? '');
+
+  // 2. Salutations with a title and surname: no gender or surname is carried
+  // over, and "Liebe"/"Lieber" (gendered) becomes the neutral "Hallo".
   if (surnames.length) {
     const surname = surnames.map(escapeRegExp).join('|');
-    add(`Sehr geehrte[r]? (?:Frau|Herr) (?:${surname})`, (text) => {
+    add(`[Ss]ehr geehrte[r]? (?:Frau|Herr) (?:${surname})`, (text) => {
       const target = surnameOf(text);
-      return target ? `Guten Tag ${target.first}` : text;
+      if (!target) return text;
+      return `${text.startsWith('S') ? 'Guten' : 'guten'} Tag ${target.first}`;
     });
-    add(`Dear (?:Ms|Mr|Mrs|Mx)\\.? (?:${surname})`, (text) => {
+    add(`Liebe[r]? (?:Frau|Herr) (?:${surname})`, (text) => {
       const target = surnameOf(text);
-      return target ? `Dear ${target.first}` : text;
+      return target ? `Hallo ${target.first}` : text;
     });
+    add(`[Dd]ear (?:Ms|Mr|Mrs|Mx)\\.? (?:${surname})`, (text) => {
+      const target = surnameOf(text);
+      if (!target) return text;
+      return `${text.startsWith('D') ? 'Dear' : 'dear'} ${target.first}`;
+    });
+  }
+
+  // 2b. A gendered noun, a role or a pronoun that went with a renamed person
+  // names no one for the pack: "Meine Kollegin Sophie Wagner, Leiterin
+  // Vertrieb DACH, übernimmt" becomes "Jens übernimmt", "Michael aus dem
+  // Customer Success" becomes "Michael", "Jonas, er betreut" repeats the
+  // name. Deterministic and without a gender field: the pack's people state
+  // none.
+  if (fullNames.length) {
+    const names = [...fullNames, ...firsts].map(escapeRegExp).join('|');
+    const titled = surnames.length
+      ? `(?:Frau|Herrn?|Ms|Mr) (?:${surnames.map(escapeRegExp).join('|')})|`
+      : '';
+    const person = `(?:${titled}${names})\\b`;
+    const colleague =
+      '(?:[Mm]eine Kollegin|[Mm]ein Kollege|[Uu]nsere Kollegin|[Uu]nser Kollege|[Mm]y colleague|[Oo]ur colleague) ';
+    const claim =
+      ' aus dem Customer Success| aus unserer Buchhaltung| from Customer Success| from our accounts team| \\((?:Vertrieb|Customer Success|sales|customer success)\\)|, (?:Leiterin|Leitung) Vertrieb DACH,?|, Head of Sales DACH,?';
+    const bare = new RegExp(`^${colleague}|(?:${claim})$`, 'g');
     add(
-      `(?:Frau|Herr|Ms|Mr|Mrs)\\.? (?:${surname})`,
+      `(?:${colleague})${person}(?:${claim})?|${person}(?:${claim})`,
+      (text) => rewriter.text(text.replace(bare, ''))
+    );
+
+    // The site lead of a second office is a plan of the default company.
+    const lead = '(?: übernimmt die Standortleitung| takes over as site lead)';
+    add(`, ${person}${lead}`, () => '');
+    add(`${person}${lead}\\. `, () => '');
+
+    // "Bitte mit Jonas abstimmen, er betreut": the pronoun gives way to the
+    // renamed person's name.
+    add(`${person}(?: [a-zäöüß]+)?, (?:er|sie|he|she) `, (text) => {
+      const head = text.replace(/, (?:er|sie|he|she) $/, '');
+      const name = head.replace(/ [a-zäöüß]+$/, '');
+      return `${rewriter.text(head)} – ${rewriter.text(name)} `;
+    });
+  }
+
+  // 2c. A title with a surname.
+  if (surnames.length) {
+    const surname = surnames.map(escapeRegExp).join('|');
+    add(
+      `(?:Frau|Herrn?|Ms|Mr|Mrs)\\.? (?:${surname})`,
       (text) => surnameOf(text)?.first ?? text
     );
   }
 
   // 3. Full names, longest first ("Maximilian Gruber" before "Maximilian").
-  const byFull = new Map<string, Target>();
-  for (const { from, target } of people) {
-    byFull.set(from.name, target);
-    if (from.firstName === 'Maximilian') {
-      byFull.set(`Max ${from.lastName}`, target);
-    }
-  }
-  const fullNames = [...byFull.keys()].sort((a, b) => b.length - a.length);
   if (fullNames.length) {
     add(
       fullNames.map(escapeRegExp).join('|'),
@@ -150,21 +331,50 @@ export function createRewriter(
     () => 'Company, hosting in Germany'
   );
 
+  // 4b. Places and plans of the default company that would be invented for
+  // another one: neutral wording instead (`SITE_PHRASES`).
+  for (const phrase of SITE_PHRASES) {
+    add(escapeRegExp(phrase.from), (_text, offset, input) =>
+      phrase.capital && startsSentence(input, offset)
+        ? capitalized(phrase.to)
+        : phrase.to
+    );
+  }
+
+  // The signed-in user's booking page names the role of the default cast's
+  // managing director: the pack's public role stands there.
+  const viewerRole = to.people[0]?.role[locale];
+  if (viewerRole) {
+    add('Geschäftsführerin\\. Buchen', () => `${viewerRole}. Buchen`);
+    add('Managing Director\\. Book', () => `${viewerRole}. Book`);
+  }
+
   // 5. The organization and its domain.
-  add(`${escapeRegExp(source.teamName)}|Alpenblick GmbH`, () => teamName);
+  add(
+    `(?:${escapeRegExp(source.teamName)}|Alpenblick GmbH)(?: in| ·) (?:Wien|Vienna)`,
+    () => teamName
+  );
+  add(
+    `${escapeRegExp(source.teamName)}|Alpenblick GmbH|Alpenblick Software`,
+    () => teamName
+  );
   add('Alpenblick Cloud', () => platform);
   add(escapeRegExp(source.domain), () => to.domain);
   add('ALPENBLICK|Alpenblick', () => teamName);
   add('alpenblick', () => to.team.key);
 
+  // Task numbers and the branches named after them: "ALP-110", "alp-110".
+  const oldPrefix = source.taskPrefix;
+  const newPrefix = to.team.taskPrefix;
+  add(`\\b${escapeRegExp(oldPrefix)}-\\d+`, (text) =>
+    text.replace(oldPrefix, newPrefix)
+  );
+  add(`\\b${escapeRegExp(oldPrefix.toLowerCase())}-\\d+`, (text) =>
+    text.replace(oldPrefix.toLowerCase(), newPrefix.toLowerCase())
+  );
+
   // 6. First names, with a German genitive `s`: "Lena" and "Lenas"; a
   // "Liebe Lena" salutation becomes the neutral "Hallo Gabriel".
-  const byFirst = new Map<string, Target>();
-  for (const { from, target } of people) {
-    byFirst.set(from.firstName, target);
-    if (from.firstName === 'Maximilian') byFirst.set('Max', target);
-  }
-  const firsts = [...byFirst.keys()].sort((a, b) => b.length - a.length);
   if (firsts.length) {
     add(
       `(?:Liebe[r]? )?(?:${firsts.join('|')})s?\\b`,
@@ -220,16 +430,32 @@ export function createRewriter(
   const combined = new RegExp(pattern, 'g');
   const probe = new RegExp(pattern);
 
-  return {
+  // Two old people who share one seat in the pack turn "Tobias oder Jonas"
+  // into "Michael oder Michael": say it once.
+  const newNames = [
+    ...new Set(people.flatMap(({ target }) => [target.name, target.first])),
+  ]
+    .sort((a, b) => b.length - a.length)
+    .map(escapeRegExp)
+    .join('|');
+  const twice = new RegExp(
+    `\\b(${newNames})(?: (?:oder|or|und|and) )\\1\\b`,
+    'g'
+  );
+
+  const rewriter: WorldRewriter = {
     applies: (value) => probe.test(value),
     text: (value) =>
-      value.replace(combined, (match: string, ...rest: unknown[]) => {
-        const offset = rest[rest.length - 2] as number;
-        const input = rest[rest.length - 1] as string;
-        const rule = rules.find((candidate) => candidate.whole.test(match));
-        return rule ? rule.replace(match, offset, input) : match;
-      }),
+      value
+        .replace(combined, (match: string, ...rest: unknown[]) => {
+          const offset = rest[rest.length - 2] as number;
+          const input = rest[rest.length - 1] as string;
+          const rule = rules.find((candidate) => candidate.whole.test(match));
+          return rule ? rule.replace(match, offset, input) : match;
+        })
+        .replace(twice, '$1'),
   };
+  return rewriter;
 }
 
 function rewriteKeys(

@@ -21,6 +21,8 @@ export const KIRA_DOMAIN = 'kira.example';
 const TEAM: DemoTeam = {
   key: 'kira',
   name: 'KIRA',
+  shortName: 'KIRA',
+  taskPrefix: 'KIRA',
   // Never the Macro staff slug (`MACRO`), which unlocks internal pages.
   slug: 'KIRA',
   domain: KIRA_DOMAIN,
@@ -186,6 +188,13 @@ export const KIRA_PACK: DemoWorldPack = {
     en: 'KIRA',
   },
   mailLogo: false,
+  siteCard: {
+    de: {
+      title: 'KIRA – KI für Unternehmen',
+      description: TEAM.description.de,
+    },
+    en: { title: 'KIRA – AI for companies', description: TEAM.description.en },
+  },
   // Public role text only, written without pronouns.
   blurbs: {
     lena: 'Gründer und Tech-Visionär. Sieht Geschäftsführung, Projekte und Allgemeines.',
@@ -210,6 +219,7 @@ export const KIRA_PACK: DemoWorldPack = {
       domain: ALPENBLICK_PACK.domain,
       people: [...ALPENBLICK_PACK.people, ALPENBLICK_PACK.newHire],
       teamName: ALPENBLICK_PACK.team.name,
+      taskPrefix: ALPENBLICK_PACK.team.taskPrefix,
     },
   },
 };

@@ -10,3 +10,7 @@
 # Prefer placeholders (customer@example.com) over exceptions.
 
 # Preserve the pinned upstream API specification verbatim.
+
+# The demo's default cast has invented people with numbers in the reserved 555 range; the numbers are part of the seeded world, so the world stays byte-identical.
+apps/web/src/demo/seed/world/alpenblick.ts:+43 316 555 0110
+apps/web/src/demo/seed/world/alpenblick.ts:+43 732 555 0112

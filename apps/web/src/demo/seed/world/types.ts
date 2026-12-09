@@ -72,11 +72,17 @@ export type DemoCompany = {
   contacts: readonly DemoContact[];
 };
 
+export type DemoLinkCard = { title: string; description: string };
+
 export type DemoGroup = { key: DemoGroupKey; name: DemoText };
 
 export type DemoTeam = {
   key: string;
   name: string;
+  /** The name in running text and file headers (`Alpenblick`, `KIRA`). */
+  shortName: string;
+  /** The prefix of task numbers (`ALP-42`). */
+  taskPrefix: string;
   slug: string;
   domain: string;
   city: string;
@@ -121,6 +127,8 @@ export type DemoWorldPack = {
   blurbs?: Readonly<Record<string, string>>;
   /** The house AI of the brand's kits, when the pack belongs to a brand. */
   houseAi?: { personaId: string; role: DemoText };
+  /** The link preview of the team's own website, per language. */
+  siteCard: { de: DemoLinkCard; en: DemoLinkCard };
   /** The Branding Studio kits that open this pack's world. */
   kitIds: readonly string[];
   /**
@@ -133,5 +141,10 @@ export type DemoWorldPack = {
 /** What the rewrite needs to turn the default cast's words into the pack's. */
 export type DemoWorldRewrite = {
   /** The default cast, for the words to replace. */
-  from: { domain: string; people: readonly DemoPerson[]; teamName: string };
+  from: {
+    domain: string;
+    people: readonly DemoPerson[];
+    teamName: string;
+    taskPrefix: string;
+  };
 };

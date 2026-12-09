@@ -87,6 +87,57 @@ describe.each(['de', 'en'] as const)('the Kira world (%s)', (locale) => {
     expect(json).not.toMatch(/alpenblick/i);
   });
 
+  it('holds no handle, ticket prefix, login or code of the default company', () => {
+    const json = JSON.stringify(world());
+    // Case-insensitive: handles and codes are written in lower and upper case.
+    expect(json).not.toMatch(
+      /alpenblick|alp-\d|KIRA-(?:LENA|MAX|SOPHIE|JONAS)\b/i
+    );
+    expect(json).not.toMatch(/\b(?:lena|sophie|miriam|maximilian)[.@_-]/i);
+    expect(json).not.toMatch(/\bHallo Lena\b|\bLiebe Lena\b/);
+    // Ticket references and the CI bot carry the team's own prefix.
+    expect(json).toMatch(/KIRA-\d+/);
+    for (const bot of json.match(/[\w-]+\[bot\]/g) ?? []) {
+      expect(bot).toBe('kira-ci[bot]');
+    }
+  });
+
+  it('gives every account the team’s referral code, built from the first name', () => {
+    const users = world().tables.users as Record<
+      string,
+      { email: string; referralCode?: string }
+    >;
+    for (const person of [...KIRA_PACK.people, KIRA_PACK.newHire]) {
+      expect(users[person.userId]?.referralCode, person.email).toBe(
+        `KIRA-${person.firstName.toUpperCase()}`
+      );
+    }
+  });
+
+  it('names no office, branch or town of the default company’s own', () => {
+    const json = JSON.stringify(world());
+    expect(json).not.toMatch(
+      /Büro München|Niederlassung München|Zweigniederlassung|büro-münchen|Munich (?:office|branch)|munich-office|Leopoldstraße|Kahlenberg|Leopoldsberg|Wien-Grinzing|Vienna-Grinzing|unterwegs – München/
+    );
+    expect(json).not.toMatch(/Büro Wien|Vienna office/);
+  });
+
+  it('writes no gendered title or noun before a name of the team', () => {
+    const json = JSON.stringify(world());
+    const first = [...KIRA_PACK.people, KIRA_PACK.newHire].map(
+      (person) => person.firstName
+    );
+    const title =
+      /\b(?:Frau|Herrn?|Ms\.?|Mrs\.?|Mr\.?|Kollegin|Chefin|Geschäftsführerin)\s+(?:NAMES)\b/;
+    const found = new RegExp(
+      title.source.replace('NAMES', first.join('|'))
+    ).exec(json);
+    expect(found && json.slice(found.index - 30, found.index + 60)).toBeNull();
+    // The booking page names the role of the signed-in person, not the default one.
+    expect(json).not.toContain('Geschäftsführerin. Buchen');
+    expect(json).not.toContain('Managing Director. Book');
+  });
+
   it('puts every member of a chat, an event and a record among the users', () => {
     const users = world().tables.users as Record<string, unknown>;
     const channels = Object.values(world().tables.comms_channels ?? {}) as {

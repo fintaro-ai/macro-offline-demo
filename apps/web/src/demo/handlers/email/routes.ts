@@ -2,15 +2,16 @@ import type { Label } from '@service-email/generated/schemas/label';
 import { emailDocument } from '../../assets/email/documents';
 import { EMAIL_IMAGES, emailImageUrl } from '../../assets/email/images';
 import { status } from '../../runtime/reply';
-import { defineRoutes, type DemoCtx } from '../../runtime/router';
+import { type DemoCtx, defineRoutes } from '../../runtime/router';
+import { demoTeamLine } from '../../seed/world';
+import { invitationResolutions } from './invitations';
 import {
+  type EmailAttachmentRow,
   emailTables,
   linkFromHeaders,
   threadAccess,
   toBase64,
-  type EmailAttachmentRow,
 } from './model';
-import { invitationResolutions } from './invitations';
 import { nowIso } from './ops';
 import { restThread } from './projection';
 
@@ -90,7 +91,7 @@ defineRoutes('email', (r) => {
     if (!inbox || inbox.provider !== 'GMAIL')
       return status(404, { error: 'no signature' });
     const name = inbox.demo?.displayName ?? inbox.email_address;
-    const signature = `<div><b>${name}</b><br>Alpenblick Software GmbH · Wien<br>${inbox.email_address}</div>`;
+    const signature = `<div><b>${name}</b><br>${demoTeamLine()}<br>${inbox.email_address}</div>`;
     emailTables(ctx.store).links.update(inbox.id, {
       settings: { ...inbox.settings, signature },
       updated_at: nowIso(),

@@ -7,25 +7,40 @@
  */
 import { bytes, status } from '../../../runtime/reply';
 import { hashString } from '../../../runtime/timing';
+import { DEMO_DOMAIN, DEMO_PACK } from '../../../seed/world';
 import type { DemoLocale } from '../../../store/types';
 import { sharedRoutes } from '../routes';
 
 type Card = { title: string; description: string };
 
-const KNOWN: Record<string, { de: Card; en: Card }> = {
-  'alpenblick.example': {
-    de: { title: 'Alpenblick Cloud – Einsatzplanung für Mittelstand und Stadtwerke', description: 'Plantafel, Techniker-App und Kundenportal. Hosting in Deutschland.' },
-    en: { title: 'Alpenblick Cloud – field scheduling for mid-sized companies and utilities', description: 'Planning board, technician app and customer portal. Hosted in Germany.' },
-  },
-  'donautal-logistik.example': {
-    de: { title: 'Donautal Logistik AG – Ihr Logistikpartner an der Donau', description: 'Kontraktlogistik und Transporte ab Regensburg, Straubing und Passau.' },
-    en: { title: 'Donautal Logistik AG – your logistics partner on the Danube', description: 'Contract logistics and transport from Regensburg, Straubing and Passau.' },
-  },
-  'stadtwerke-feldkirch.example': {
-    de: { title: 'Stadtwerke Feldkirch – Ausschreibungen', description: 'Aktuelle Vergabeverfahren der Stadtwerke Feldkirch.' },
-    en: { title: 'Stadtwerke Feldkirch – tenders', description: 'Current procurement procedures of Stadtwerke Feldkirch.' },
-  },
-};
+/** Prepared cards by host: the team's own site, then the customers'. */
+function knownCards(): Record<string, { de: Card; en: Card }> {
+  return {
+    [DEMO_DOMAIN]: DEMO_PACK.siteCard,
+    'donautal-logistik.example': {
+      de: {
+        title: 'Donautal Logistik AG – Ihr Logistikpartner an der Donau',
+        description:
+          'Kontraktlogistik und Transporte ab Regensburg, Straubing und Passau.',
+      },
+      en: {
+        title: 'Donautal Logistik AG – your logistics partner on the Danube',
+        description:
+          'Contract logistics and transport from Regensburg, Straubing and Passau.',
+      },
+    },
+    'stadtwerke-feldkirch.example': {
+      de: {
+        title: 'Stadtwerke Feldkirch – Ausschreibungen',
+        description: 'Aktuelle Vergabeverfahren der Stadtwerke Feldkirch.',
+      },
+      en: {
+        title: 'Stadtwerke Feldkirch – tenders',
+        description: 'Current procurement procedures of Stadtwerke Feldkirch.',
+      },
+    },
+  };
+}
 
 function cardFor(raw: string, locale: DemoLocale) {
   let url: URL;
@@ -35,7 +50,7 @@ function cardFor(raw: string, locale: DemoLocale) {
     return null;
   }
   const host = url.hostname.replace(/^www\./, '');
-  const known = KNOWN[host]?.[locale];
+  const known = knownCards()[host]?.[locale];
   const path = url.pathname.split('/').filter(Boolean).pop() ?? '';
   const readable = decodeURIComponent(path)
     .replace(/[-_]+/g, ' ')

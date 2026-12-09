@@ -13,6 +13,7 @@ import { demoAppUrl, toDemoAppUrl } from '../../runtime/app-url';
 import { noContent, status } from '../../runtime/reply';
 import { type DemoCtx, defineRoutes } from '../../runtime/router';
 import { EMAIL_LINKS_TABLE } from '../../seed/auth';
+import { DEMO_TEAM } from '../../seed/world';
 import { AUTH_KV, currentUser } from './model';
 
 /** Inbox links started with `POST /link/gmail|outlook`, awaiting `/email/init`. */
@@ -107,7 +108,7 @@ defineRoutes(
       const link: GithubLinkStatusResponse = {
         github_user_id: ctx.ids.uuid(`github:${user.id}`),
         github_username:
-          user.email.split('@')[0]?.replace(/\./g, '-') ?? 'alpenblick',
+          user.email.split('@')[0]?.replace(/\./g, '-') ?? DEMO_TEAM.key,
         reauthentication_required: false,
       };
       ctx.store.kv.set(AUTH_KV.githubLink, link);

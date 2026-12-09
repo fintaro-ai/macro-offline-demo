@@ -6,18 +6,22 @@
  * pushes `database_table_changed` on the gateway.
  */
 import { propertyDateGroupKey } from '@queries/soup/grouped/date-ranges';
-import { registerResolvers } from '../../graphql/resolvers';
 import type { DemoGraphqlContext } from '../../graphql/resolvers';
-import { registerSoupEntity, type SoupEntity } from '../../graphql/soup/entities';
+import { registerResolvers } from '../../graphql/resolvers';
+import {
+  registerSoupEntity,
+  type SoupEntity,
+} from '../../graphql/soup/entities';
 import { json, noContent, status } from '../../runtime/reply';
 import { type DemoCtx, defineRoutes, defineSharedRoutes } from '../../runtime/router';
 import { emitGateway } from '../../runtime/ws/gateway';
+import { DEMO_TEAM } from '../../seed/world';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
 import { recordActivity } from './activity';
 import {
-  type DatabaseRow,
   DATA_TYPES,
+  type DatabaseRow,
   DB,
   type DbColumnRow,
   type DbRowRow,
@@ -37,13 +41,13 @@ import {
   type OptionRow,
   options,
   optionsOf,
+  type PropertyValue,
   propertySortValue,
   propsTable,
-  type PropertyValue,
   putValue,
   removeAssignment,
-  valueOf,
   V,
+  valueOf,
 } from './properties';
 import { propertyGroupKeys } from './tasks';
 
@@ -1238,7 +1242,12 @@ function share(db: DatabaseRow) {
     owner: db.ownerId,
     is_public: false,
     public_access_level: null,
-    team_share_permissions: [{ team_id: ids.uuid('team:alpenblick'), access_level: db.teamAccess }],
+    team_share_permissions: [
+      {
+        team_id: ids.uuid(`team:${DEMO_TEAM.key}`),
+        access_level: db.teamAccess,
+      },
+    ],
     channel_share_permissions: [],
   };
 }
@@ -1469,4 +1478,4 @@ defineSharedRoutes('cognition', (r) => {
   });
 }, OWNER);
 
-export { restDatabase, databaseDetail, listedDatabase, cellToValue };
+export { cellToValue, databaseDetail, listedDatabase, restDatabase };

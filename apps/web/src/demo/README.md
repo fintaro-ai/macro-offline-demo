@@ -451,12 +451,16 @@ How a boot gets its cast:
   cast's lowercase first names in booking slugs and branch prefixes follow
   the pack too.
 - Handlers and seeds that need an address use `DEMO_DOMAIN`, never a literal
-  `alpenblick.example`; the rewrite catches the ones the seeds wrote.
+  `alpenblick.example`; the rewrite catches the ones the seeds wrote. The same
+  goes for the ticket prefix (`taskPrefix`), the short team name (`shortName`),
+  the site's unfurl card (`siteCard`) and GitHub logins (`githubPeople()`):
+  read them from the active pack, so the default world stays byte-identical.
 
 A kit that brings its own cast adds a pack file, lists it in
 `DEMO_WORLD_PACKS` and gives it the kit ids; `seed/world/kira-world.test.ts`
 (twelve keys resolve, unique emails, roles present, the signed-in user is the
-founder, no images, no word of the default cast left) is the model for its
+founder, no images, no word, handle, ticket prefix, office or gendered title
+of the default cast left) is the model for its
 test.
 
 ### GraphQL
@@ -2681,13 +2685,22 @@ walks through it (desktop only).
 
 ## Known gaps
 
-- World packs, phase 2 (content): under the Kira kits the seeds' text is
-  rewritten word by word, so what a word swap cannot fix stays: pronouns and
-  gendered nouns that referred to a default-cast person, place names (Wien,
-  München, "Büro München") and the tasks and events built on a second office,
-  and the default company's invented facts (founding year, headcount, offices,
-  customers). A content pass per seed should replace them with text written
-  for the pack.
+- World packs, phase 2 (content): the Kira rewrite also words around gender
+  (a title and surname becomes the first name, "Frau Steiner aus unserer
+  Buchhaltung" becomes the person's first name, a name said twice in a row
+  collapses), drops the default company's second office, home town and
+  headcount (`SITE_PHRASES`, `rewrite.ts`), and turns the ticket prefix, the
+  CI bot login, referral codes, the unfurl card of the team's site, calendar
+  PRODIDs and the scripted AI greeting into the pack's (`DemoTeam.shortName`,
+  `taskPrefix`, `DemoWorldPack.siteCard`). What stays: external customers,
+  venues and trade fairs in Wien, München, Graz or Linz (and the CRM city
+  options built from them), the `Europe/Berlin` time zone and `+43` numbers,
+  the default company's invented facts in the seeded prose that no phrase
+  names, and literal old names in the agent scripts (`agent/scripts`), WebMCP
+  tools, the live-edit adapters, the canvas, spreadsheet and artifact
+  generators and the workspace personas' descriptions (the Kira `blurbs`
+  replace the latter). A content pass per seed would replace them with text
+  written for the pack.
 - World packs, phase 3 (binary assets): the seeded PDFs, PSD files and other
   binary samples still carry the default cast's names and company; only text
   seeds are rewritten.

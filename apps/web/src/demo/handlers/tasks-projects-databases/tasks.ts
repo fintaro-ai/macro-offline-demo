@@ -9,6 +9,7 @@ import type { DemoGraphqlContext } from '../../graphql/resolvers';
 import type { SoupEntity } from '../../graphql/soup/entities';
 import type { DemoStore } from '../../store/store';
 import { entityActivity } from './activity';
+import { isFavorite, isRecord, SYS, TPD, TPD_KV, taskPrefix } from './model';
 import {
   dateOf,
   entityProperties,
@@ -19,13 +20,12 @@ import {
   selectIds,
   valueOf,
 } from './properties';
-import { isFavorite, isRecord, SYS, TASK_PREFIX, TPD, TPD_KV } from './model';
 
 export type TaskRow = {
   id: string;
   name: string;
   ownerId: string;
-  /** Team task number (`ALP-<number>`). */
+  /** Team task number (`<prefix>-<number>`, the active pack's `taskPrefix`). */
   number: number;
   markdown: string;
   createdAt: string;
@@ -61,7 +61,7 @@ export function taskProjectId(store: DemoStore, taskId: string): string | undefi
 }
 
 export function shortId(task: TaskRow): string {
-  return `${TASK_PREFIX}-${task.number}`;
+  return `${taskPrefix()}-${task.number}`;
 }
 
 export function nextTaskNumber(store: DemoStore): number {
