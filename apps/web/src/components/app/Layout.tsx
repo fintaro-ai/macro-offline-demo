@@ -65,10 +65,7 @@ import { virtualKeyboardVisible } from '@core/mobile/virtualKeyboard';
 import { hasLoginCookie, updateCookie } from '@core/util/cookies';
 import { lazy } from '@core/util/lazy';
 import { lazyNamed } from '@core/util/lazyNamed';
-import {
-  hasOverlayTitleBar as detectOverlayTitleBar,
-  isDesktopPlatform,
-} from '@core/util/platform';
+import { isDesktopPlatform } from '@core/util/platform';
 import { useDesktopZoom } from '@macro/tauri/zoom';
 import { queryClient } from '@queries/client';
 import { useLocation } from '@solidjs/router';
@@ -98,6 +95,7 @@ import { installRowPress } from './mobile/rowPress';
 import { SwipeDownDismissKeyboard } from './mobile/SwipeDownDismissKeyboard';
 import { SessionExpiredRedirect } from './SessionExpiredRedirect';
 import { useCloseTabShortcut } from './tab-layout/close-tab-shortcut';
+import { hasDesktopTitleBar } from './tab-layout/desktop-tabs-support';
 import { useAppSquishHandlers } from './useAppSquishHandlers';
 
 const StarterDatabase = lazy(async () => {
@@ -173,7 +171,7 @@ function hasOpened(opened: () => boolean) {
  * routes that show it.
  */
 export function RootFrame(props: ParentProps) {
-  const hasOverlayTitleBar = detectOverlayTitleBar();
+  const hasOverlayTitleBar = hasDesktopTitleBar();
   const { paywallOpen, showPaywall } = usePaywallState();
   const { usageLimitOpen } = useAiUsageLimitState();
   const location = useLocation();

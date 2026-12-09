@@ -19,6 +19,9 @@
  *   Macro's own interface, without the demo tools (`variants/ui-request.ts`)
  * - `?demo-logo=workspace|classic`: where a kit puts its logo in the
  *   sidebar (`studio/engine/logo-request.ts`)
+ * - `?demo-desktop-tabs[=off]`: Macro with desktop tabs, the way the installed
+ *   desktop program shows it, or without them again
+ *   (`desktop-tabs/request.ts`); inert on touch devices
  * - `#/<route>`: the page the demo opens on
  *
  * All of them apply on load, with no click: the start dialog stays closed for
@@ -28,6 +31,7 @@
 
 import type { TranslationKey } from '@app/lib/i18n';
 import type { AgentSpeedId } from '../agent/runtime/speed';
+import { DESKTOP_TABS_PARAM } from '../desktop-tabs/request';
 import { DEMO_FOCUS_PARAM, type DemoFocusMode } from '../focus/mode';
 import type { DemoStartFlow } from '../store/meta';
 import {
@@ -58,6 +62,11 @@ export type DemoLinkOptions = {
   ui?: string;
   /** Where a kit puts its logo; left out keeps the visitor's. */
   logo?: DemoLogoVariant;
+  /**
+   * Desktop tabs on (`true`) or off again (`false`) for the visitor; left out
+   * keeps the visitor's.
+   */
+  desktopTabs?: boolean;
   /** A hash route such as `/mail`. */
   route?: string;
   /**
@@ -115,6 +124,11 @@ export function demoLink(
     parts.push(`${DEMO_UI_PARAM}=${encodeURIComponent(options.ui)}`);
   }
   if (options.logo) parts.push(`${DEMO_LOGO_PARAM}=${options.logo}`);
+  if (options.desktopTabs !== undefined) {
+    parts.push(
+      options.desktopTabs ? DESKTOP_TABS_PARAM : `${DESKTOP_TABS_PARAM}=off`
+    );
+  }
   // The variant puts the page on its own route (`variants/ui-request.ts`).
   const route = options.ui ? undefined : options.route?.replace(/^#?\/?/, '');
   return `${base}?${parts.join('&')}${route ? `#/${route}` : ''}`;

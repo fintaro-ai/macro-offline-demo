@@ -37,6 +37,10 @@ import {
 } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { useOfferedLiveAgent } from '../agent/ui/context';
+import {
+  demoDesktopTabsRequested,
+  setDemoDesktopTabs,
+} from '../desktop-tabs/state';
 import { galleryBase, galleryLink } from '../gallery/cards';
 import {
   EMPTY_MANIFEST,
@@ -85,6 +89,17 @@ function cardTitle(card: OverviewCard): string {
 /** The button's words: a look is applied, the rest opened or started. */
 function actionLabel(card: OverviewCard): string {
   if (card.action.kind === 'look') return t('demoOverview.apply');
+  // A switch says what the click does to it.
+  if (
+    card.action.kind === 'command' &&
+    card.action.command === 'desktop-tabs'
+  ) {
+    return t(
+      demoDesktopTabsRequested()
+        ? 'demoDesktopTabs.switchOff'
+        : 'demoDesktopTabs.switchOn'
+    );
+  }
   if (card.action.kind === 'command') return t('demoOverview.start');
   return t('demoOverview.open');
 }
@@ -297,6 +312,16 @@ export function DemoOverview(props: OverviewProps) {
     }
     if (name === 'gallery') {
       window.open(galleryPageUrl(location.href), '_blank', 'noopener');
+      return;
+    }
+    if (name === 'desktop-tabs') {
+      // No Cmd/Ctrl-click and no title area to put a strip in on touch.
+      if (isTouchDevice()) {
+        toast.failure(t('demoDesktopTabs.touchToast'));
+        return;
+      }
+      // The overview is not the settings: the controls stay closed.
+      setDemoDesktopTabs(!demoDesktopTabsRequested(), false);
       return;
     }
     if (name === 'guide') return shell.openGuide();

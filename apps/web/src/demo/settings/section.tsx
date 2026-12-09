@@ -7,6 +7,7 @@ import { t } from '@app/lib/i18n';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import { Button, cn, Input, Select, ToggleSwitch } from '@ui';
 import { createMemo, createSignal, For, Show } from 'solid-js';
+import { DesktopTabsRow } from '../desktop-tabs/control';
 import { FocusModeRow } from '../focus/control';
 import { DEMO_TOOLS } from '../tools';
 import { DemoLinkCard } from './link-card';
@@ -350,6 +351,7 @@ export function DemoSettingsSection() {
       </Show>
 
       <FocusModeRow />
+      <DesktopTabsRow />
 
       <Button
         variant="ghost"

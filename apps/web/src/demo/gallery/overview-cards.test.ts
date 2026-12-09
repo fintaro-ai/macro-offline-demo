@@ -63,6 +63,7 @@ describe('overview cards', () => {
     expect(newIds.sort()).toEqual(
       [
         'feature-agent-call',
+        'feature-desktop-tabs',
         'file-agent-page',
         'file-figma',
         'file-html',
@@ -93,6 +94,14 @@ describe('overview cards', () => {
       kind: 'route',
       route: '/branding-studio/typography',
     });
+  });
+
+  it('offer Desktop tabs as a switch, in every demo, whatever parts are hidden', () => {
+    const entry = card('feature-desktop-tabs');
+    expect(entry.section).toBe('features');
+    expect(entry.action).toEqual({ kind: 'command', command: 'desktop-tabs' });
+    expect(entry.needs).toBeUndefined();
+    expect(shotOf(entry)).toBe('app');
   });
 
   it('offer each card only where the page has what it needs', () => {

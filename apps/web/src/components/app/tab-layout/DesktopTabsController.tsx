@@ -7,20 +7,14 @@ import { enableDesktopTabs } from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { registerHotkey } from '@core/hotkey/hotkeys';
 import { TOKENS } from '@core/hotkey/tokens';
-import { isPlatform } from '@core/util/platform';
-import { type as osType } from '@tauri-apps/plugin-os';
 import { onCleanup, Show } from 'solid-js';
+import { desktopTabsSupported } from './desktop-tabs-support';
 import { installOpenInNewTabIntentTracker } from './open-in-tab-intent';
 import {
   createTabManager,
   type TabLayoutHost,
   type TabManager,
 } from './tab-manager';
-
-/** Whether this build can show desktop tabs; the flag still decides per user. */
-export function desktopTabsSupported(): boolean {
-  return isPlatform('desktop') && osType() === 'macos';
-}
 
 function registerTabHotkeys(tabManager: TabManager) {
   registerHotkey({

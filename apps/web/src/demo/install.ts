@@ -13,6 +13,7 @@
 
 import { applyTourBootParam } from './agent/runtime/tour-link';
 import { applySimulatorFrameEnvironment } from './booking/frame-env';
+import { applyDesktopTabsBootParam } from './desktop-tabs/request';
 import { bootDemoFocus } from './focus/state';
 import { applyGalleryBootParam } from './gallery/request';
 import {
@@ -171,6 +172,8 @@ function install(): void {
     applyBrandedThemeDefault(branded);
     // A link's focus mode (`?demo-focus=`), after the wipe; `classic` loads nothing.
     bootDemoFocus();
+    // A link's desktop tabs (`?demo-desktop-tabs[=off]`), stored after the wipe.
+    applyDesktopTabsBootParam();
   }
 
   const meta = readDemoMeta();

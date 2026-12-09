@@ -6,6 +6,7 @@
 
 import { isLanguage } from '@app/lib/i18n/languages';
 import { LIVE_AGENT_KEY_STORAGE_KEY } from './agent/backend/key';
+import { DESKTOP_TABS_STORAGE_KEY } from './desktop-tabs/request';
 import { DEMO_FOCUS_STORAGE_KEY } from './focus/mode';
 import { delay } from './runtime/timing';
 import { DEMO_SETTINGS_STORAGE_KEY } from './settings/choice';
@@ -157,6 +158,8 @@ function clearLocalStorage(wipe: DemoWipe): void {
     if (!wipe.keepWorlds && key === DEMO_FOCUS_STORAGE_KEY) continue;
     // ... and a kit's logo goes back to the workspace header.
     if (!wipe.keepWorlds && key === DEMO_LOGO_STORAGE_KEY) continue;
+    // ... and the plain app comes back: desktop tabs are off.
+    if (!wipe.keepWorlds && key === DESKTOP_TABS_STORAGE_KEY) continue;
     kept.push([key, localStorage.getItem(key) ?? '']);
   }
   localStorage.clear();

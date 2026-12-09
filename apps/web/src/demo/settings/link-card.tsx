@@ -47,6 +47,21 @@ const OWN_CHOICE = 'own';
 /** The interface option for Macro's own (no `?demo-ui`). */
 const MACRO_UI = 'macro';
 
+/** What the link says about desktop tabs: nothing, on, or off again. */
+const TABS_LABELS = {
+  [KEEP]: 'demoDesktopTabs.linkKeep',
+  on: 'demoDesktopTabs.linkOn',
+  off: 'demoDesktopTabs.linkOff',
+} as const;
+
+type TabsId = keyof typeof TABS_LABELS;
+
+/** The link's `desktopTabs` option for a choice; none for `keep`. */
+function desktopTabsOf(id: TabsId): boolean | undefined {
+  if (id === KEEP) return undefined;
+  return id === 'on';
+}
+
 const THEME_LABELS = {
   [KEEP]: 'demoSettings.linkThemeKeep',
   light: 'demoSettings.linkThemeLight',
@@ -180,6 +195,7 @@ export function DemoLinkCard() {
     demoFocusMode() === 'classic' ? KEEP : demoFocusMode()
   );
   const [ui, setUi] = createSignal(MACRO_UI);
+  const [tabs, setTabs] = createSignal<TabsId>(KEEP);
   const [presetId, setPresetId] = createSignal(OWN_CHOICE);
   const preset = () =>
     DEMO_LINK_PRESETS.find((entry) => entry.id === presetId());
@@ -219,6 +235,12 @@ export function DemoLinkCard() {
       label: t(FOCUS_MODE_LABELS[id].label),
     })),
   ]);
+  const tabsOptions = createMemo<Option[]>(() =>
+    (Object.keys(TABS_LABELS) as TabsId[]).map((id) => ({
+      id,
+      label: t(TABS_LABELS[id]),
+    }))
+  );
   const uiOptions = createMemo<Option[]>(() => [
     { id: MACRO_UI, label: t('demoSettings.linkUiMacro') },
     ...VARIANTS.map((variant) => ({
@@ -255,6 +277,7 @@ export function DemoLinkCard() {
       route: withPage() ? currentRoute() : undefined,
       ui: ui() === MACRO_UI ? undefined : ui(),
       logo: presenterLogo(demoLogoVariant(), withBrand() && branded()),
+      desktopTabs: desktopTabsOf(tabs()),
       tools: audience === 'team',
     });
   };
@@ -411,6 +434,18 @@ export function DemoLinkCard() {
                 options={uiOptions()}
                 value={ui()}
                 onChange={setUi}
+              />
+            </Row>
+            <Row
+              label={t('demoDesktopTabs.linkLabel')}
+              description={t('demoDesktopTabs.linkHint')}
+            >
+              <OptionSelect
+                label={t('demoDesktopTabs.linkLabel')}
+                data="desktop-tabs"
+                options={tabsOptions()}
+                value={tabs()}
+                onChange={(id) => setTabs(id as TabsId)}
               />
             </Row>
             <Row

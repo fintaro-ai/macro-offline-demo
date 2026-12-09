@@ -57,7 +57,8 @@ export type OverviewCommand =
   | 'about'
   | 'flags'
   | 'options'
-  | 'gallery';
+  | 'gallery'
+  | 'desktop-tabs';
 
 export type OverviewAction =
   /** Opens the look in this tab: the gallery card's link (`galleryLink`). */
@@ -158,6 +159,13 @@ const FEATURES: readonly FeatureSpec[] = [
     title: 'demoOverview.featureGuide',
     hint: 'demoOverview.featureGuideHint',
     action: { kind: 'command', command: 'guide' },
+  },
+  {
+    // Switches the mode on or off with a reload (`desktop-tabs/state.ts`).
+    id: 'desktop-tabs',
+    title: 'demoDesktopTabs.cardTitle',
+    hint: 'demoDesktopTabs.cardHint',
+    action: { kind: 'command', command: 'desktop-tabs' },
   },
   {
     id: 'booking',
@@ -437,6 +445,7 @@ const OPTIONS: readonly OptionSpec[] = [
 /** Cards added in this release; the overview marks them NEU. */
 const NEW_CARD_IDS: ReadonlySet<string> = new Set([
   'feature-agent-call',
+  'feature-desktop-tabs',
   'file-photoshop',
   'file-illustrator',
   'file-figma',

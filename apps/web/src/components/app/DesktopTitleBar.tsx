@@ -3,12 +3,13 @@ import { t } from '@app/lib/i18n';
 import { globalSplitManager } from '@app/signal/splitLayout';
 import { splitBackInterceptor } from '@components/app/split-layout/back-interceptor';
 import { DesktopTabStrip } from '@components/app/tab-layout/DesktopTabStrip';
+import { titleBarHasWindowControls } from '@components/app/tab-layout/desktop-tabs-support';
 import { TOKENS } from '@core/hotkey/tokens';
 import CaretLeftIcon from '@icon/system/regular/caret-left.svg';
 import CaretRightIcon from '@icon/system/regular/caret-right.svg';
 import ColumnsPlusIcon from '@icon/system/regular/columns-plus-right.svg';
 import RowsPlusIcon from '@icon/system/regular/rows-plus-bottom.svg';
-import { Button } from '@ui';
+import { Button, cn } from '@ui';
 import { Show } from 'solid-js';
 
 export function DesktopTitleBar() {
@@ -17,7 +18,11 @@ export function DesktopTitleBar() {
   return (
     <div
       data-tauri-drag-region
-      class="absolute inset-x-0 top-0 flex h-[40px] items-center justify-between pl-[88px] pr-3 select-none"
+      class={cn(
+        'absolute inset-x-0 top-0 flex h-[40px] items-center justify-between pr-3 select-none',
+        // The macOS window's own controls sit at the left; a browser has none.
+        titleBarHasWindowControls() ? 'pl-[88px]' : 'pl-3'
+      )}
     >
       <div class="flex items-center gap-1">
         <Button

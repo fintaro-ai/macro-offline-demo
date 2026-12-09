@@ -55,8 +55,8 @@ export function clearShellState(): void {
  * The boot parameters that decide how the demo starts: the start, reset and
  * language (`lifecycle.ts`), and what a copied link adds (`settings/link.ts`):
  * the kit, the colour mode, the live agent's tour, the UI kit variant, the
- * focus mode and the logo variant, which the start dialog would otherwise
- * cover.
+ * focus mode, the logo variant and desktop tabs, which the start dialog would
+ * otherwise cover.
  */
 export const START_PARAMS = [
   'demo-start',
@@ -69,6 +69,7 @@ export const START_PARAMS = [
   'demo-focus',
   'demo-logo',
   'demo-gallery',
+  'demo-desktop-tabs',
 ];
 
 /**

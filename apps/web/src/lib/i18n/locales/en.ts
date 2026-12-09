@@ -43,6 +43,7 @@ import databaseSyncs from './en/database-syncs';
 import dateGroups from './en/date-groups';
 import demo from './en/demo';
 import demoAgentCommands from './en/demo-agent-commands';
+import demoDesktopTabs from './en/demo-desktop-tabs';
 import demoFocus from './en/demo-focus';
 import demoGallery from './en/demo-gallery';
 import demoOverview from './en/demo-overview';
@@ -174,6 +175,7 @@ export default {
   databaseAnswers,
   demo,
   demoAgentCommands,
+  demoDesktopTabs,
   demoFocus,
   demoGallery,
   demoOverview,

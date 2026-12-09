@@ -803,6 +803,9 @@ The route is registered in
   one-pass procedure and acceptance list for a new kit.
 - `lotse/` is the agent-first desk kit (layout `windows`): a collapsible right panel with a scripted pilot (plans over the demo world, always labelled an AI) that opens, raises and snaps Macro's real windows through the window ops, a cursor label on the window it works, a bottom timeline with undo, and a Today board; the pilot's logic is pure (`pilot*.ts`), see `variants/lotse/README.md`.
 - `kulisse/` is the calm single-stage kit (layout `windows`): one window large and centred on a soft landscape, the others waiting as title cards in a strip at the side (click swaps, Shift-click or a drop pairs two windows as one grouped card), a dock of Macro's modules that can slide away, and a stage switch that lets the windows float freely again; the stage is a pure deck over the frame's window reports (`stage.ts`), saved as modules, see `variants/kulisse/README.md`.
+- `werkbank/` is the desktop kit (layout `windows`): a menu line on top (the front window's module in bold, File, Edit, View and Window menus that run the window ops, Search, a controls flyout and a clock) and a floating dock below (Macro's modules, a magnification by scale only, running dots, minimized windows flying into its right part, a stack for all windows) around Macro's real windows with three round buttons at the left of the title bar; F3 shows every window; the rules are pure (`menus.ts`, `dock.ts`, `desk.ts`), see `variants/werkbank/README.md`.
+- `fensterbank/` is the classic-desktop kit (layout `windows`): a wallpaper with a few shortcut tiles, Macro's real windows with a title bar and three buttons at the right (minimize, maximize or restore, close) and a snap layouts flyout over Maximize, and a taskbar along the foot (a start button and menu with search, pinned and recent modules and every module by group, one button per open window where the front one is marked and a press on it minimizes, a tray with notifications, quick settings and a clock, and a show-desktop strip); Alt+` and Ctrl+Alt+Tab open a window switcher; the rules are pure (`taskbar-model.ts`, `snap-layouts.ts`, `keys.ts`), see `variants/fensterbank/README.md`.
+- `zweiklang/` is the chat-and-tabs kit (layout `pane`): a resizable left column with a chat list, the open conversation (a scripted, always-labelled house AI over Macro's real counts, collapsed step rows) and a prompt box, and on the right a scrollable tab strip with a "+" menu of every Macro module, pinned tabs, drag to reorder and Alt/Ctrl+1…9, over the one live frame plus three views of its own (Today, Notes preview, Activity); a phone shows Chats or Views above a bottom navigation, a tablet an overlay column (`variants/zweiklang/README.md`).
 - `kit/README.md` is the shared kit API: the model (one frame per session;
   layouts `tabs`, `windows`, `pane`; phones take tabs), how to register a
   variant, the frame engine and window ops, the shared pieces, the rules and
@@ -1793,8 +1796,15 @@ tools-only phone participants below. Every number is a fictional 555 number.
   tells screen readers how many times a day has, and tells weekdays apart
   (Mo Di Mi Do Fr Sa So, or the narrow names when they are distinct). A
   loading or unavailable guest page is a card at its loaded size with Try
-  again (`components/guest-page-state.tsx`); the receipt adds the end time,
-  the duration and the zone's offset.
+  again, and a link to an event the host closed or that does not exist is a
+  card with **Show all events** instead of bare text
+  (`components/guest-page-state.tsx`); the receipt adds the end time, the
+  duration and the zone's offset, shows a meeting address as an **Open the
+  meeting link** link and brings the reschedule form into view when it opens.
+  On phones the intro card no longer carries the zone field (the calendar
+  starts about 320 px higher; **Change time zone** opens the field beside the
+  times), controls and times are 44 px high on touch, and a times list that
+  scrolls fades out at its foot while more times wait below.
 - **Termine und Buchung** (`features/scheduling/views/booking-overview-view.tsx`,
   first tab *Übersicht* / *Overview* of the Terminplanung workspace, only
   with `?demo-tools`; open it from the workspace's sidebar): four counters
@@ -1803,7 +1813,9 @@ tools-only phone participants below. Every number is a fictional 555 number.
   zone beside the zone guests see (`defaultGuestTimeZone`), and a **Noch
   offen** box (requests to confirm, bookings the calendar did not take,
   calendars to reconnect or connect, switched-off links) with shortcuts to
-  the Bookings and Links tabs. It reads the owner's own queries, so
+  the Bookings and Links tabs; calendars to reconnect or connect open
+  Settings › Calendar (`openCalendarSettings` of the scheduling context,
+  optional, wired in `scheduling.tsx`). It reads the owner's own queries, so
   everything is the demo world's data; bookings count over the workspace's
   date range (30 days either side of today). The pure derivation is
   `core/booking-overview.ts`.

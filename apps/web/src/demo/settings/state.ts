@@ -97,7 +97,7 @@ export function demoSettingsReopened(): boolean {
 }
 
 /** Long enough for the switch to show its new state before the page goes. */
-const RELOAD_DELAY_MS = 450;
+export const RELOAD_DELAY_MS = 450;
 
 let reloadPage = (reopenControls: boolean): void => {
   try {
@@ -109,6 +109,15 @@ let reloadPage = (reopenControls: boolean): void => {
   location.reload();
 };
 let reloadTimer: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * Reloads the page, as a part that is read once per page does; the controls
+ * open again after it when `reopenControls` says so. For switches that live
+ * beside the parts (desktop tabs, `../desktop-tabs/state.ts`).
+ */
+export function reloadDemoPage(reopenControls: boolean): void {
+  reloadPage(reopenControls);
+}
 
 /** Tests replace the reload; returns a function that restores it. */
 export function setDemoSettingsReloader(
