@@ -20,6 +20,8 @@ interface ImportMetaEnv {
   readonly VITE_DEMO_BASE?: string;
   readonly VITE_DEMO_SOURCEMAP?: string;
   readonly VITE_DEMO_MODELS_URL?: string;
+  /** The demo site's public address; set, the page carries the link-preview tags. */
+  readonly VITE_DEMO_SITE_URL?: string;
   /** `true` turns the workspace shell on over the app (`WORKSPACE_SHELL`). */
   readonly VITE_WORKSPACE_SHELL?: string;
   /** The workspace shell's wordmark name (`workspaceShellName`). */

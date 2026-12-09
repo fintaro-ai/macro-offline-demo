@@ -46,6 +46,37 @@ const PRECONNECT = /<link\s+rel="preconnect"[^>]*>/g;
 /** The page's `<meta>` that names a model folder the site hosts (`ai/local/folder.ts`). */
 const MODELS_META = 'macro-demo-models';
 
+/** The preview image, in the folder only the demo ships (`DEMO_PUBLIC_FOLDERS`). */
+const SOCIAL_PREVIEW_IMAGE = 'demo-gallery/social-preview.png';
+const SOCIAL_PREVIEW_TITLE = 'Macro Offline-Demo';
+const SOCIAL_PREVIEW_TEXT =
+  'Der Macro-Webclient im Browser, ohne Server: E-Mail, Aufgaben, Dokumente, Chat, Kalender und Agenten mit erfundenen Daten, auf Deutsch und Englisch.';
+
+/**
+ * The `<meta>` tags that give a shared link its card (title, text, 1200x630
+ * image) on LinkedIn, chat apps and the like. Those fetchers read absolute
+ * addresses only, so the site's own address is needed.
+ */
+function socialPreview(siteUrl: string): string[] {
+  const site = `${siteUrl.replace(/\/+$/, '')}/`;
+  const image = `${site}${SOCIAL_PREVIEW_IMAGE}`;
+  const meta = (attribute: string, name: string, content: string) =>
+    `<meta ${attribute}="${name}" content="${content.replace(/"/g, '&quot;')}" />`;
+  return [
+    meta('property', 'og:type', 'website'),
+    meta('property', 'og:url', site),
+    meta('property', 'og:title', SOCIAL_PREVIEW_TITLE),
+    meta('property', 'og:description', SOCIAL_PREVIEW_TEXT),
+    meta('property', 'og:image', image),
+    meta('property', 'og:image:width', '1200'),
+    meta('property', 'og:image:height', '630'),
+    meta('name', 'twitter:card', 'summary_large_image'),
+    meta('name', 'twitter:title', SOCIAL_PREVIEW_TITLE),
+    meta('name', 'twitter:description', SOCIAL_PREVIEW_TEXT),
+    meta('name', 'twitter:image', image),
+  ];
+}
+
 /**
  * Demo builds' `index.html`: no preconnect to the API gateway (a DNS lookup
  * and TLS handshake to a real host), a strict Content-Security-Policy, and,
@@ -55,12 +86,15 @@ const MODELS_META = 'macro-demo-models';
 export function demoHtml(options: {
   contentSecurityPolicy: boolean;
   modelsUrl?: string;
+  /** The site's public address (`VITE_DEMO_SITE_URL`), for the link preview. */
+  siteUrl?: string;
 }): Plugin[] {
   const head = [
     options.contentSecurityPolicy &&
       `<meta http-equiv="Content-Security-Policy" content="${DEMO_CONTENT_SECURITY_POLICY}" />`,
     options.modelsUrl &&
       `<meta name="${MODELS_META}" content="${options.modelsUrl.replace(/"/g, '&quot;')}" />`,
+    ...(options.siteUrl ? socialPreview(options.siteUrl) : []),
   ].filter(Boolean);
   return [
     {

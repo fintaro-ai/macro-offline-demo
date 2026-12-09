@@ -23,7 +23,7 @@
     "test:functional": "just test-functional",
     "i18n:status": "bun scripts/i18n-status.ts",
     "demo:openapi": "bun src/demo/scripts/build-openapi-index.ts",
-    "demo:pages:build": "VITE_DEMO_BASE=./ VITE_DEMO_SOURCEMAP=false vite build -c vite.config.ts --mode demo",
+    "demo:pages:build": "VITE_DEMO_BASE=./ VITE_DEMO_SOURCEMAP=false VITE_DEMO_SITE_URL=https://fintaro-ai.github.io/macro-offline-demo/ vite build -c vite.config.ts --mode demo",
     "demo:pages": "bun run demo:pages:build && node ../../scripts/demo-pages/pack.mjs dist ../../site",
     "demo:e2e": "bun tests/demo-e2e/acceptance.spec.ts",
     "native:e2e:build": "bash tests/native/build.sh",
