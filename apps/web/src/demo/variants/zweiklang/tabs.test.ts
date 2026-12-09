@@ -9,7 +9,9 @@ import {
   moveTab,
   openTab,
   pruneTabs,
+  replaceTab,
   stepTab,
+  type TabEntry,
   tabIdAt,
   tabNumber,
   togglePin,
@@ -145,5 +147,38 @@ describe('pruning', () => {
     expect(pruneTabs(defaultTabs(), 'mail', () => false).active).toBe(
       TODAY_VIEW
     );
+  });
+});
+
+describe('replacing in a full pane', () => {
+  const full = (): TabEntry[] => [
+    { id: 'zweiklang-today', pinned: true },
+    ...Array.from({ length: 11 }, (_, index) => ({
+      id: `m${index}`,
+      pinned: false,
+    })),
+  ];
+
+  it('gives the tab in front its place, when it is not pinned', () => {
+    const result = replaceTab(full(), 'm3', 'extra');
+    expect(result?.active).toBe('extra');
+    expect(result?.tabs).toHaveLength(12);
+    expect(result?.tabs[4]).toEqual({ id: 'extra', pinned: false });
+    expect(hasTab(result?.tabs ?? [], 'm3')).toBe(false);
+  });
+
+  it('takes the last tab that is not pinned when the one in front is pinned', () => {
+    const result = replaceTab(full(), 'zweiklang-today', 'extra');
+    expect(result?.tabs.at(-1)).toEqual({ id: 'extra', pinned: false });
+    expect(result?.tabs[0]).toEqual({ id: 'zweiklang-today', pinned: true });
+  });
+
+  it('shows a tab that is open already, and gives up when every tab is pinned', () => {
+    expect(replaceTab(full(), 'm1', 'm5')).toEqual({
+      tabs: full(),
+      active: 'm5',
+    });
+    const pinned = full().map((tab) => ({ ...tab, pinned: true }));
+    expect(replaceTab(pinned, 'm1', 'extra')).toBeUndefined();
   });
 });

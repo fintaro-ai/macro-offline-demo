@@ -22,8 +22,12 @@ import { hasTab, type TabEntry } from './tabs';
 /** How long a pointer rests on an entry before its module's code loads. */
 export const PRELOAD_REST_MS = 120;
 
-/** What opens a tab: `background` keeps the tab in front where it is. */
-export type OpenEntry = (id: string, background: boolean) => void;
+/**
+ * What opens a tab: `background` keeps the tab in front where it is. It
+ * answers whether the tab opened; a menu or sheet that stays open shows why
+ * it did not (the pane is full).
+ */
+export type OpenEntry = (id: string, background: boolean) => boolean;
 
 export type EntryGestures = {
   onClick: (event: MouseEvent) => void;
@@ -39,7 +43,7 @@ export type EntryGestures = {
 export function createEntryGestures(
   id: () => string,
   handlers: {
-    onOpen: OpenEntry;
+    onOpen: (id: string, background: boolean) => unknown;
     onPreload: (id: string) => void;
     onMiddle?: (id: string) => void;
   }
@@ -125,6 +129,13 @@ export type ViewsListProps = {
 export function ViewsList(props: ViewsListProps) {
   return (
     <>
+      <Show when={props.notice}>
+        {(notice) => (
+          <p class="zk-menu-note" role="status">
+            {notice()}
+          </p>
+        )}
+      </Show>
       <For each={props.groups}>
         {(group) => (
           <section class="zk-group">
@@ -150,13 +161,6 @@ export function ViewsList(props: ViewsListProps) {
           </section>
         )}
       </For>
-      <Show when={props.notice}>
-        {(notice) => (
-          <p class="zk-menu-note" role="status">
-            {notice()}
-          </p>
-        )}
-      </Show>
       <p class="zk-menu-hint">{t('demoVariants.zweiklangMenuHint')}</p>
     </>
   );
@@ -227,8 +231,10 @@ export function AddMenu(props: ViewsListProps & { class?: string }) {
   };
 
   const open: OpenEntry = (id, background) => {
-    props.onOpen(id, background);
-    if (!background) close(false);
+    // A full pane keeps the menu open, so its notice shows.
+    const opened = props.onOpen(id, background);
+    if (opened && !background) close(false);
+    return opened;
   };
 
   return (

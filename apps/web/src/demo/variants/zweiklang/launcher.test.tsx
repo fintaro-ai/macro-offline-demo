@@ -23,8 +23,8 @@ const GROUPS = moduleGroups(
   NATIVE_VIEWS.map((view) => view.id)
 );
 
-function menu() {
-  const onOpen = vi.fn();
+function menu(opens = true) {
+  const onOpen = vi.fn(() => opens);
   const onPreload = vi.fn();
   const view = render(() => (
     <AddMenu
@@ -158,6 +158,14 @@ describe('add menu', () => {
     expect(container.querySelector('[role="menu"]')).toBeNull();
   });
 
+  it('stays open when the entry did not open (the pane is full)', () => {
+    const { container, onOpen } = menu(false);
+    fireEvent.click(toggle(container));
+    fireEvent.click(item(container, 'home') as HTMLElement);
+    expect(onOpen).toHaveBeenLastCalledWith('home', false);
+    expect(container.querySelector('[role="menu"]')).not.toBeNull();
+  });
+
   it('closes on Escape and moves with the arrow keys', () => {
     const { container } = menu();
     fireEvent.click(toggle(container));
@@ -189,7 +197,7 @@ describe('views list', () => {
         active="mail"
         nav={undefined}
         notice="Full"
-        onOpen={() => undefined}
+        onOpen={() => true}
         onPreload={() => undefined}
       />
     ));

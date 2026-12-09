@@ -119,7 +119,9 @@ describe('Zweiklang state', () => {
     const data = new Map<string, string>();
     const storage = {
       getItem: (key: string) => data.get(key) ?? null,
-      setItem: (key: string, value: string) => void data.set(key, value),
+      setItem: (key: string, value: string) => {
+        data.set(key, value);
+      },
     };
     const state = { ...freshState(), theme: 'light' as const, leftWidth: 360 };
     kitStore.save(storage, state);

@@ -56,8 +56,8 @@ vi.mock('../../studio/engine/store', () => ({
 }));
 
 const { ZweiklangShell } = await import('./shell');
-const { TODAY_VIEW } = await import('./catalog');
-const { kitStore, LEFT_MAX, LEFT_MIN } = await import('./state');
+const { ACTIVITY_VIEW, NOTES_VIEW, TODAY_VIEW } = await import('./catalog');
+const { freshState, kitStore, LEFT_MAX, LEFT_MIN } = await import('./state');
 
 const NAV: VariantNavMessage = {
   type: VARIANT_NAV,
@@ -81,6 +81,37 @@ function mount(onExit = () => undefined) {
     />
   ));
   frame.props?.onNav?.(NAV);
+  return view;
+}
+
+/** Twelve tabs (the pane's limit): Today, Notes and Recent changes, then nine modules. */
+const FULL_IDS = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'];
+const FULL_NAV: VariantNavMessage = {
+  type: VARIANT_NAV,
+  items: [...FULL_IDS, 'extra'].map((id) => ({ id, href: `/${id}` })),
+  active: 'm1',
+  unread: {},
+};
+
+function mountFull() {
+  const state = freshState();
+  state.tabs = [
+    { id: TODAY_VIEW, pinned: true },
+    { id: NOTES_VIEW, pinned: false },
+    { id: ACTIVITY_VIEW, pinned: false },
+    ...FULL_IDS.map((id) => ({ id, pinned: false })),
+  ];
+  state.active = 'm1';
+  localStorage.setItem(kitStore.key, JSON.stringify(state));
+  const view = render(() => (
+    <ZweiklangShell
+      variant="zweiklang"
+      kit="zweiklang"
+      layout="pane"
+      onExit={() => undefined}
+    />
+  ));
+  frame.props?.onNav?.(FULL_NAV);
   return view;
 }
 
@@ -311,6 +342,99 @@ describe('Zweiklang shell', () => {
     expect(container.querySelector('[role="dialog"]')).not.toBeNull();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(container.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('closes the tablet chat overlay on Escape, from the prompt box too', () => {
+    setWidth(900);
+    const { container } = mount();
+    const root = container.querySelector(
+      '[data-kit="zweiklang"]'
+    ) as HTMLElement;
+    const toggle = container.querySelector(
+      '[data-zk-toggle-chat]'
+    ) as HTMLElement;
+    toggle.focus();
+    fireEvent.click(toggle);
+    expect(root.getAttribute('data-chat')).toBe('shown');
+    const field = container.querySelector(
+      '.zk-prompt-field'
+    ) as HTMLTextAreaElement;
+    field.focus();
+    fireEvent.keyDown(field, { key: 'Escape' });
+    expect(root.getAttribute('data-chat')).toBe('hidden');
+    expect(container.querySelector('.zk-left-scrim')).toBeNull();
+    // An Escape with the overlay shut does nothing.
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(root.getAttribute('data-chat')).toBe('hidden');
+  });
+
+  it('keeps what was typed while another chat is still answering', async () => {
+    const { container } = mount();
+    const field = () =>
+      container.querySelector<HTMLTextAreaElement>('.zk-prompt-field');
+    const submit = () =>
+      fireEvent.submit(container.querySelector('.zk-prompt') as HTMLElement);
+    fireEvent.input(field() as HTMLTextAreaElement, {
+      target: { value: 'Zeig mir die Aufgaben' },
+    });
+    submit();
+    // The first chat is thinking; open the other one and type there.
+    const rows = container.querySelectorAll<HTMLElement>('.zk-chat-row');
+    fireEvent.click(rows[rows.length - 1]);
+    fireEvent.input(field() as HTMLTextAreaElement, {
+      target: { value: 'Und die Mails?' },
+    });
+    submit();
+    expect(field()?.value).toBe('Und die Mails?');
+    // Once the answer is in, the same draft goes out and the box empties.
+    await vi.waitFor(() =>
+      expect(
+        container.querySelector('.zk-send')?.hasAttribute('disabled')
+      ).toBe(false)
+    );
+    submit();
+    expect(field()?.value).toBe('');
+  });
+
+  it('leaves the + menu open with its notice when the pane is full', () => {
+    const { container } = mountFull();
+    fireEvent.click(container.querySelector('.zk-add-button') as HTMLElement);
+    const menu = container.querySelector('[role="menu"]') as HTMLElement;
+    fireEvent.click(
+      menu.querySelector('[data-kit-launch="extra"]') as HTMLElement
+    );
+    expect(tab(container, 'extra')).toBeNull();
+    expect(container.querySelector('[role="menu"]')).not.toBeNull();
+    expect(container.querySelector('.zk-menu-note')?.textContent).toContain(
+      '12'
+    );
+  });
+
+  it('leaves the phone sheet open with its notice when the pane is full', () => {
+    setWidth(390);
+    const { container } = mountFull();
+    const views = container.querySelector('[data-zk-phone="views"]');
+    fireEvent.click(views as HTMLElement);
+    fireEvent.click(views as HTMLElement);
+    const sheet = container.querySelector('[role="dialog"]') as HTMLElement;
+    fireEvent.click(
+      sheet.querySelector('[data-kit-launch="extra"]') as HTMLElement
+    );
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(sheet.querySelector('.zk-menu-note')?.textContent).toContain('12');
+    expect(tab(container, 'extra')).toBeNull();
+  });
+
+  it('gives the tab in front to a module the frame goes to by itself when the pane is full', () => {
+    const { container } = mountFull();
+    frame.props?.onNav?.({ ...FULL_NAV, active: 'extra' });
+    expect(tab(container, 'extra')?.getAttribute('aria-current')).toBe('page');
+    expect(tab(container, 'm1')).toBeNull();
+    expect(container.querySelectorAll('[role="tab"]')).toHaveLength(12);
+    // The header names the module in front, as the strip does.
+    expect(container.querySelector('.zk-pane-name')?.textContent).toBe(
+      tab(container, 'extra')?.textContent
+    );
   });
 
   it('leaves for Macro from its exit', () => {

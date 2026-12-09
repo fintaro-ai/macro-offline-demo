@@ -51,6 +51,26 @@ export function openTab(
   return [...tabs, { id, pinned: false }];
 }
 
+/**
+ * Makes room for `id` in a full pane by replacing one tab with it, in the
+ * same place: the tab in front when it is not pinned (its module moved on
+ * by itself), else the last tab that is not pinned. Undefined when every tab
+ * is pinned, and the same list when `id` is open already.
+ */
+export function replaceTab(
+  tabs: readonly TabEntry[],
+  active: string,
+  id: string
+): Closed | undefined {
+  if (hasTab(tabs, id)) return { tabs: [...tabs], active: id };
+  const front = tabs.findIndex((tab) => tab.id === active && !tab.pinned);
+  const index = front >= 0 ? front : tabs.findLastIndex((tab) => !tab.pinned);
+  if (index < 0) return undefined;
+  const replaced = [...tabs];
+  replaced[index] = { id, pinned: false };
+  return { tabs: replaced, active: id };
+}
+
 /** Which tabs remain, and which one shows, after closing `id`. */
 export type Closed = { tabs: TabEntry[]; active: string };
 

@@ -290,7 +290,8 @@ export function Transcript(props: TranscriptProps) {
 export type PromptProps = {
   persona: AgentPersona;
   disabled: boolean;
-  onSend: (text: string) => void;
+  /** Whether the message went; the draft stays when it did not. */
+  onSend: (text: string) => boolean;
 };
 
 /** The prompt box: multiline text, suggestion chips, attach, send, model chip. */
@@ -309,7 +310,7 @@ export function Prompt(props: PromptProps) {
   const send = (text: string) => {
     const clean = text.trim();
     if (!clean || props.disabled) return;
-    props.onSend(clean.slice(0, PROMPT_MAX));
+    if (!props.onSend(clean.slice(0, PROMPT_MAX))) return;
     setDraft('');
     setNote(false);
     queueMicrotask(grow);

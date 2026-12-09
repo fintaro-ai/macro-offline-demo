@@ -57,7 +57,7 @@ through `createKitBackend()` and follow the frame's writes:
   count.
 - Notes preview: create a note, list notes, preview one, open it in
   Documents.
-- Activity: tasks and notes by last change.
+- Recent changes: tasks and notes by last change.
 
 The conversation is scripted and offline. A rule table (`chat.ts`, German
 and English stems) answers a message from real counts (open tasks, unread
@@ -103,24 +103,41 @@ tab. `?demo-reset` clears it.
 
 ## Measured
 
-`kit-check.ts --strict` on 2026-12-09, against a shared dev server (not a
-static build: the static build was killed by the machine's memory limit, so
-`--budgets` was not run and the painted and ready times below are dev-server
-cold loads, far over the 3.5 s and 5 s floor):
+2026-12-09, `kit-check.ts --kit=zweiklang --strict --budgets` on a **static build**
+(`bunx vite build -c vite.config.ts --mode demo --base ./` of 8d5d25e5ed plus
+the uncommitted working tree, served by a plain static file server), headless
+Chromium, fresh context, German, light, desktop 1440x900 and phone 390x844, on
+a machine with no other build or browser running. Times run from the frame's
+address being set (painted, ready), from the press to the frame reporting the
+entry in front (a module to the front), or from a window op sent to the
+frame's report showing it; heap after a forced GC. No `KIT_BUDGET_OVERRIDES`
+entry is set: the kit is held to the floor.
 
-| Run | Result |
-| --- | --- |
-| Desktop DE light | Passed: one frame, no Macro navigation in it, no request left the page, no page errors; painted 47.8 s, ready 50.1 s |
-| Phone EN dark | Passed (same checks); painted 37.4 s, ready 41.4 s |
-| Desktop EN dark, phone DE light | Entries came to the front, but the frame's ready report came after the check's limit (dev-server load), so the run failed on "the frame never said it was ready" |
+Zweiklang is a pane layout, so there are no windows: the window-op and
+8-window rows do not apply.
 
-- A module to the front (tab press to the frame reporting it): 54 to 193 ms
-  (Mail 117 to 193, Tasks 57 to 87, Calendar 54 to 79).
-- Own view (Today) painted: 20 to 98 ms after the press.
-- Heap: 440 to 500 MB on the dev server (dev modules, unminified); the 220 and
-  280 MB budgets are for a static build and were not measured.
+| Measure | Floor budget | Desktop | Phone |
+| --- | --- | --- | --- |
+| First paint | 3.5 s | 2.50 s | 2.06 s |
+| Ready | 5 s | 3.38 s | 2.93 s |
+| A module to the front, median | 0.8 s | 219 ms (3 tabs) | 130 ms (3 tabs) |
+| A module to the front, slowest | 0.8 s | 575 ms (Calendar) | 453 ms (Calendar) |
+| Own view (Today) painted | 150 ms | 33 ms | 37 ms |
+| Heap, boot | 220 MB | 132 MB | 124 MB |
+| Heap, 4 modules visited | 280 MB | 174 MB | 150 MB |
+
+Both runs exit 0 with **no budget over**: one live frame, no Macro navigation
+in it, no request left the page, no page or console error. One sample per
+viewport. This replaces the earlier dev-server notes (painted 37 to 48 s, heap
+440 to 500 MB), which were dev-server numbers, and the two runs that failed
+there on the frame's ready report coming after the check's limit; those
+failures came from dev-server load, and the static build did not reproduce
+them.
+
+- The plain demo URL in a fresh context shows Macro and no `[data-kit]` root
+  (checked in the earlier dev-server runs; `--plain` was not set on the static
+  build runs).
 - No `KIT_BUDGET_OVERRIDES` entry.
-- The plain demo URL in a fresh context shows Macro and no `[data-kit]` root.
 
 ## Map
 
@@ -133,7 +150,7 @@ cold loads, far over the 3.5 s and 5 s floor):
 | `launcher.tsx` | The "+" menu, the views list and the entry gestures |
 | `pane-header.tsx` | The right pane's header line |
 | `phone.tsx` | The phone's bottom navigation and the sheet of views |
-| `native-views.tsx` | Today, Notes preview, Activity |
+| `native-views.tsx` | Today, Notes preview, Recent changes |
 | `catalog.ts` | The kit's own views, which entries are Macro's, its own look |
 | `icons.tsx` | Inline SVG glyphs drawn for the kit |
 | `state.ts` | Saved state (`createKitStore`) and its migration |

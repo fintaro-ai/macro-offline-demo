@@ -83,6 +83,7 @@ import {
   moveTab,
   openTab,
   pruneTabs,
+  replaceTab,
   tabIdAt,
   togglePin,
 } from './tabs';
@@ -228,19 +229,23 @@ export function ZweiklangShell(props: KitShellProps) {
     noticeTimer = setTimeout(() => setFull(false), NOTICE_MS);
   };
 
-  /** Opens `id` as a tab; `background` leaves the tab in front where it is. */
-  const open = (id: string, background: boolean, route?: string) => {
+  /**
+   * Opens `id` as a tab; `background` leaves the tab in front where it is.
+   * False when the pane is full, with its notice showing.
+   */
+  const open = (id: string, background: boolean, route?: string): boolean => {
     const tabs = openTab(state.tabs, id);
     if (!tabs) {
       warnFull();
-      return;
+      return false;
     }
     setState('tabs', tabs);
     if (background) {
       engine.preload(id);
-      return;
+      return true;
     }
     show(id, route);
+    return true;
   };
 
   const select = (id: string) => {
@@ -282,10 +287,25 @@ export function ZweiklangShell(props: KitShellProps) {
     if (!shown || !isLive(shown) || !isLive(state.active)) return;
     if (shown !== engine.at() && engine.settled()) {
       // The frame moved by itself (Macro's command menu, a link): the pane follows.
-      engine.follow(shown);
+      // A full pane gives the page's tab in front (else the last unpinned one)
+      // to the new module, so the header and the strip never show a stale tab.
       const tabs = openTab(state.tabs, shown);
-      if (tabs) setState('tabs', tabs);
-      setState('active', tabs ? shown : state.active);
+      const next = tabs
+        ? undefined
+        : replaceTab(state.tabs, state.active, shown);
+      if (tabs) {
+        engine.follow(shown);
+        setState('tabs', tabs);
+        setState('active', shown);
+      } else if (next) {
+        engine.follow(shown);
+        setState('tabs', next.tabs);
+        setState('active', next.active);
+      } else {
+        // Every tab is pinned and none can go: the frame goes back to the tab in front.
+        warnFull();
+        engine.send({ type: VARIANT_VIEW, viewId: state.active });
+      }
     }
   };
 
@@ -311,15 +331,19 @@ export function ZweiklangShell(props: KitShellProps) {
     return current ? transcriptOf(current, counts()) : [];
   });
   const replying = () => thinking() !== undefined && thinking() === chat()?.id;
+  // One answer is due at a time, in whichever chat asked: the others wait,
+  // and what is typed there stays in the box.
+  const waiting = () => thinking() !== undefined;
 
   const patchChat = (id: string, change: (each: Chat) => Chat) =>
     setState('chats', (chats) =>
       chats.map((each) => (each.id === id ? change(each) : each))
     );
 
-  const send = (text: string) => {
+  /** Whether the message went: false while an answer is still due, so the draft stays. */
+  const send = (text: string): boolean => {
     const current = chat();
-    if (!current || thinking() !== undefined) return;
+    if (!current || thinking() !== undefined) return false;
     const answer = answerTo(text);
     const asked = counts();
     const span = Telemetry.span('zweiklang.chat_reply');
@@ -348,6 +372,7 @@ export function ZweiklangShell(props: KitShellProps) {
       span.setAttr('chat.steps', answer.steps.length);
       span.end();
     }, REPLY_DELAY_MS);
+    return true;
   };
 
   const startChat = () => {
@@ -374,9 +399,25 @@ export function ZweiklangShell(props: KitShellProps) {
     if (tablet()) return overlay();
     return !state.leftHidden;
   };
+  let overlayOpener: Element | null = null;
+  const closeOverlay = () => {
+    setOverlay(false);
+    // The column goes inert: focus returns to what opened it.
+    if (overlayOpener instanceof HTMLElement && overlayOpener.isConnected)
+      overlayOpener.focus();
+    overlayOpener = null;
+  };
   const toggleChat = () => {
-    if (tablet()) setOverlay(!overlay());
-    else setState('leftHidden', !state.leftHidden);
+    if (!tablet()) {
+      setState('leftHidden', !state.leftHidden);
+      return;
+    }
+    if (overlay()) {
+      closeOverlay();
+      return;
+    }
+    overlayOpener = document.activeElement;
+    setOverlay(true);
   };
   const cycleTheme = () => setState('theme', nextTheme(state.theme));
   const leftWidth = () => dragWidth() ?? state.leftWidth;
@@ -426,6 +467,13 @@ export function ZweiklangShell(props: KitShellProps) {
       engine.restart(phone(), tab, moduleRoute(tab));
     };
     const onKeyDown = (event: KeyboardEvent) => {
+      // Escape closes the tablet's chat overlay, from the prompt box too.
+      if (event.key === 'Escape' && tablet() && overlay()) {
+        if (event.defaultPrevented) return;
+        event.preventDefault();
+        closeOverlay();
+        return;
+      }
       if (typingIn(event)) return;
       const alt = altDigit(event);
       const ctrlDigit =
@@ -552,7 +600,7 @@ export function ZweiklangShell(props: KitShellProps) {
           thinking={replying()}
           onShow={openFromView}
         />
-        <Prompt persona={persona()} disabled={replying()} onSend={send} />
+        <Prompt persona={persona()} disabled={waiting()} onSend={send} />
       </aside>
       <Show when={tablet() && overlay()}>
         <button
@@ -560,7 +608,7 @@ export function ZweiklangShell(props: KitShellProps) {
           class="zk-scrim zk-left-scrim"
           tabIndex={-1}
           aria-label={t('demoVariants.zweiklangCloseChat')}
-          onClick={() => setOverlay(false)}
+          onClick={closeOverlay}
         />
       </Show>
       <div
@@ -685,8 +733,10 @@ export function ZweiklangShell(props: KitShellProps) {
                 : undefined
             }
             onOpen={(id, background) => {
-              open(id, background);
-              if (!background) setSheet(false);
+              const opened = open(id, background);
+              // A full pane keeps the sheet open, so its notice shows.
+              if (opened && !background) setSheet(false);
+              return opened;
             }}
             onPreload={engine.preload}
             onClose={() => setSheet(false)}
