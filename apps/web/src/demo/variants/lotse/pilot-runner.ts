@@ -10,17 +10,18 @@ import { Telemetry } from '@macro-inc/observability';
 import { createSignal } from 'solid-js';
 import {
   addTask,
-  canRedo,
-  canUndo,
+  arrangedOn,
   finishStep,
-  markArranged,
   newTask,
   nextQueued,
   type PilotTask,
+  redoTarget,
   replaceTask,
   runningStep,
   runningTask,
+  staleAll,
   startTask,
+  undoTarget,
   withUndone,
 } from './pilot';
 import { metricOf, type Plan, type PlanStep, planOf } from './pilot-plans';
@@ -70,6 +71,12 @@ export type Pilot = {
   setWatching: (watching: boolean) => void;
   undo: (id: number) => void;
   redo: (id: number) => void;
+  /**
+   * The person arranged windows themselves: the pilot's earlier
+   * arrangements lie under theirs on the frame's one undo stack, so they can
+   * no longer be taken back alone.
+   */
+  userArranged: () => void;
   dispose: () => void;
 };
 
@@ -108,7 +115,7 @@ export function createPilot(options: PilotOptions): Pilot {
       return;
     }
     options.host.open(step.module, step.zone, () =>
-      update(task.id, markArranged)
+      setTasks(arrangedOn(tasks(), task.id))
     );
   };
 
@@ -197,16 +204,20 @@ export function createPilot(options: PilotOptions): Pilot {
     },
     setWatching,
     undo: (id) => {
-      const task = tasks().find((each) => each.id === id);
-      if (!task || !canUndo(task)) return;
+      const task = undoTarget(tasks());
+      if (!task || task.id !== id) return;
       options.host.undo(task.arranged);
       update(id, (each) => withUndone(each, true));
     },
     redo: (id) => {
-      const task = tasks().find((each) => each.id === id);
-      if (!task || !canRedo(task)) return;
+      const task = redoTarget(tasks());
+      if (!task || task.id !== id) return;
       options.host.redo(task.arranged);
       update(id, (each) => withUndone(each, false));
+    },
+    userArranged: () => {
+      const next = staleAll(tasks());
+      if (next !== tasks()) setTasks(next);
     },
     dispose: () => {
       endSpan('dropped');

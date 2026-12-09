@@ -65,10 +65,12 @@ export function Timeline(props: TimelineProps) {
                 </span>
                 <Show when={task.status === 'running'}>
                   <span class="lo-muted lo-event-time">
-                    {Math.round(progressOf(task) * 100)} %
+                    {t('demoVariants.lotseProgress', {
+                      percent: Math.round(progressOf(task) * 100),
+                    })}
                   </span>
                 </Show>
-                <Show when={canUndo(task)}>
+                <Show when={canUndo(props.tasks, task)}>
                   <button
                     type="button"
                     class="lo-event-action"
@@ -79,7 +81,7 @@ export function Timeline(props: TimelineProps) {
                     <span>{t('demoVariants.lotseUndo')}</span>
                   </button>
                 </Show>
-                <Show when={canRedo(task)}>
+                <Show when={canRedo(props.tasks, task)}>
                   <button
                     type="button"
                     class="lo-event-action"

@@ -195,6 +195,42 @@ describe('the pilot', () => {
     dispose();
   });
 
+  it('never undoes after the person arranged windows themselves', () => {
+    const fake = fakeHost();
+    const { pilot, dispose } = make(fake);
+    pilot.run(INBOX);
+    fake.arranged[0]?.();
+    vi.advanceTimersByTime(PILOT_STEP_MS * 3);
+    const id = pilot.tasks()[0]?.id ?? 0;
+    // The person drags a window: the frame's undo now holds their move on top.
+    pilot.userArranged();
+    expect(pilot.tasks()[0]?.stale).toBe(true);
+    pilot.undo(id);
+    expect(fake.calls.filter((call) => call.startsWith('undo'))).toEqual([]);
+    expect(pilot.tasks()[0]?.undone).toBe(false);
+    dispose();
+  });
+
+  it('undoes only the newest of two tasks', () => {
+    const fake = fakeHost();
+    const { pilot, dispose } = make(fake);
+    pilot.run(INBOX);
+    fake.arranged[0]?.();
+    vi.advanceTimersByTime(PILOT_STEP_MS * 3);
+    pilot.run(WEEK);
+    fake.arranged.at(-1)?.();
+    vi.advanceTimersByTime(PILOT_STEP_MS * 5);
+    const [newer, older] = pilot.tasks();
+    expect(newer?.status).toBe('done');
+    pilot.undo(older?.id ?? 0);
+    expect(fake.calls.filter((call) => call.startsWith('undo'))).toEqual([]);
+    pilot.undo(newer?.id ?? 0);
+    expect(fake.calls.filter((call) => call.startsWith('undo'))).toEqual([
+      'undo 1',
+    ]);
+    dispose();
+  });
+
   it('stops its clock when disposed', () => {
     const fake = fakeHost();
     const { pilot, dispose } = make(fake);

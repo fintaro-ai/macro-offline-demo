@@ -22,7 +22,14 @@ export type GlyphName =
   | 'hand'
   | 'eye'
   | 'panel'
-  | 'dot';
+  | 'dot'
+  | 'activity'
+  | 'overview'
+  | 'desktop'
+  | 'snapLeft'
+  | 'snapRight'
+  | 'tidy'
+  | 'sliders';
 
 export function Glyph(props: { name: GlyphName }) {
   return (
@@ -75,12 +82,12 @@ export function Glyph(props: { name: GlyphName }) {
           <path d="m6 12.5 4 4 8-9" />
         </Match>
         <Match when={props.name === 'undo'}>
-          <path d="M9 8 5 12l4 4" />
-          <path d="M5 12h8a5 5 0 0 1 0 10" transform="translate(0 -5)" />
+          <path d="M8 6 4 10l4 4" />
+          <path d="M4 10h9a5 5 0 0 1 0 10H8" />
         </Match>
         <Match when={props.name === 'redo'}>
-          <path d="m15 8 4 4-4 4" />
-          <path d="M19 12h-8a5 5 0 0 0 0 10" transform="translate(0 -5)" />
+          <path d="m16 6 4 4-4 4" />
+          <path d="M20 10h-9a5 5 0 0 0 0 10h5" />
         </Match>
         <Match when={props.name === 'hand'}>
           <path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11m0-1V5a1.5 1.5 0 0 1 3 0v6m0-3a1.5 1.5 0 0 1 3 0v6.5A5.5 5.5 0 0 1 11.5 20h-1A5.5 5.5 0 0 1 6 15.5V13a1.5 1.5 0 0 1 2-1.4" />
@@ -95,6 +102,57 @@ export function Glyph(props: { name: GlyphName }) {
         </Match>
         <Match when={props.name === 'dot'}>
           <circle cx="12" cy="12" r="3" fill="currentColor" />
+        </Match>
+        <Match when={props.name === 'activity'}>
+          <path d="M10 7h9M10 12h9M10 17h9M5.5 7h.01M5.5 12h.01M5.5 17h.01" />
+        </Match>
+        <Match when={props.name === 'overview'}>
+          <rect x="4" y="4" width="7" height="7" rx="2" />
+          <rect x="13" y="4" width="7" height="7" rx="2" />
+          <rect x="4" y="13" width="7" height="7" rx="2" />
+          <rect x="13" y="13" width="7" height="7" rx="2" />
+        </Match>
+        <Match when={props.name === 'desktop'}>
+          <rect x="3.5" y="4.5" width="17" height="11" rx="2.5" />
+          <path d="M9 20h6M12 15.5V20" />
+        </Match>
+        <Match when={props.name === 'snapLeft'}>
+          <rect x="4" y="5" width="16" height="14" rx="3" />
+          <path d="M12 5v14" />
+          <rect
+            x="4"
+            y="5"
+            width="8"
+            height="14"
+            rx="3"
+            fill="currentColor"
+            fill-opacity="0.3"
+            stroke="none"
+          />
+        </Match>
+        <Match when={props.name === 'snapRight'}>
+          <rect x="4" y="5" width="16" height="14" rx="3" />
+          <path d="M12 5v14" />
+          <rect
+            x="12"
+            y="5"
+            width="8"
+            height="14"
+            rx="3"
+            fill="currentColor"
+            fill-opacity="0.3"
+            stroke="none"
+          />
+        </Match>
+        <Match when={props.name === 'tidy'}>
+          <rect x="4" y="5" width="7" height="14" rx="2" />
+          <rect x="13" y="5" width="7" height="6" rx="2" />
+          <rect x="13" y="13" width="7" height="6" rx="2" />
+        </Match>
+        <Match when={props.name === 'sliders'}>
+          <path d="M5 8h7M18 8h1M5 16h1M12 16h7" />
+          <circle cx="15" cy="8" r="2" />
+          <circle cx="9" cy="16" r="2" />
         </Match>
       </Switch>
     </svg>

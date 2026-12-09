@@ -7,6 +7,7 @@
  */
 import type { TranslationKey } from '@app/lib/i18n';
 import type { PilotWorld } from './pilot-world';
+import { holdsPattern, wordsOf } from './text';
 
 export type PlanId = 'week' | 'inbox' | 'today';
 
@@ -31,8 +32,14 @@ export type PlanStep = {
 export type Plan = {
   id: PlanId;
   titleKey: TranslationKey;
-  /** Words (lower case, any language) that hand the plan over by prompt. */
+  /**
+   * Patterns that name the plan (English and German, in `normalizeText`
+   * form: lower case, umlauts written out). A word, a run of words, or a
+   * word start ending in `*`; see `holdsPattern`.
+   */
   keywords: readonly string[];
+  /** Patterns that only point at it: two of them, or one with a keyword. */
+  hints: readonly string[];
   steps: readonly PlanStep[];
 };
 
@@ -40,7 +47,8 @@ export const PLANS: readonly Plan[] = [
   {
     id: 'week',
     titleKey: 'demoVariants.lotsePlanWeek',
-    keywords: ['week', 'woche', 'prepare', 'vorbereit'],
+    keywords: ['week', 'weeks', 'weekly', 'woche', 'woche*', 'wochen*'],
+    hints: ['prepare', 'vorbereit*', 'plan', 'planen', 'ahead', 'kommende*'],
     steps: [
       {
         id: 'calendar',
@@ -81,7 +89,25 @@ export const PLANS: readonly Plan[] = [
   {
     id: 'inbox',
     titleKey: 'demoVariants.lotsePlanInbox',
-    keywords: ['inbox', 'mail', 'post', 'posteingang'],
+    keywords: [
+      'inbox',
+      'inbox zero',
+      'mail',
+      'mails',
+      'emails',
+      'email',
+      'posteingang*',
+      'postfach*',
+    ],
+    hints: [
+      'clear',
+      'empty',
+      'sort',
+      'through',
+      'leeren',
+      'aufraeum*',
+      'durchgehen',
+    ],
     steps: [
       {
         id: 'mail',
@@ -114,7 +140,8 @@ export const PLANS: readonly Plan[] = [
   {
     id: 'today',
     titleKey: 'demoVariants.lotsePlanToday',
-    keywords: ['today', 'heute', 'day', 'tag'],
+    keywords: ['today', 'heute', 'tagesplan*', 'tagesuebersicht', 'daily'],
+    hints: ['day', 'tag', 'plan', 'planen', 'agenda'],
     steps: [
       {
         id: 'calendar',
@@ -151,15 +178,42 @@ export function planOf(id: string): Plan | undefined {
   return PLANS.find((plan) => plan.id === id);
 }
 
+/** What a keyword and a hint weigh in `planForPrompt`. */
+const KEYWORD_WEIGHT = 2;
+const HINT_WEIGHT = 1;
+/** A plan needs this much to be asked for: a keyword, or two hints. */
+const MATCH_MIN = 2;
+
+/** How much of `plan` the typed words ask for. */
+export function scoreOf(plan: Plan, words: readonly string[]): number {
+  const keywords = plan.keywords.filter((each) => holdsPattern(words, each));
+  const hints = plan.hints.filter((each) => holdsPattern(words, each));
+  return (
+    (keywords.length > 0 ? KEYWORD_WEIGHT : 0) +
+    Math.min(hints.length, 2) * HINT_WEIGHT
+  );
+}
+
 /**
- * The plan a typed task asks for: the first plan, in the order above, with
- * a keyword in the text; undefined when the pilot knows none of them.
+ * The plan a typed task asks for, whatever its case, umlauts or language
+ * (`normalizeText`): the plan with the highest score, the first of them in
+ * the order above on a tie; undefined when no plan reaches `MATCH_MIN`.
+ * Words match as whole words (or a marked word start), so "monday" is not
+ * "day" and "weekend" is not "week".
  */
 export function planForPrompt(text: string): Plan | undefined {
-  const words = text.toLowerCase();
-  return PLANS.find((plan) =>
-    plan.keywords.some((keyword) => words.includes(keyword))
-  );
+  const words = wordsOf(text);
+  if (words.length === 0) return undefined;
+  let best: Plan | undefined;
+  let bestScore = 0;
+  for (const plan of PLANS) {
+    const score = scoreOf(plan, words);
+    if (score > bestScore) {
+      best = plan;
+      bestScore = score;
+    }
+  }
+  return bestScore >= MATCH_MIN ? best : undefined;
 }
 
 /** The figure a step reports, from the world; 0 for a step with none. */

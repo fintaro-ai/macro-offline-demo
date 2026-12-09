@@ -2,18 +2,22 @@
 import { describe, expect, it } from 'vitest';
 import {
   addTask,
+  arrangedOn,
   canRedo,
   canUndo,
   finishStep,
   logOf,
-  markArranged,
   newTask,
   nextQueued,
+  type PilotTask,
   progressOf,
+  redoTarget,
   runningStep,
   runningTask,
+  staleAll,
   startTask,
   TASK_LIMIT,
+  undoTarget,
   withUndone,
 } from './pilot';
 import { PLANS, planOf } from './pilot-plans';
@@ -85,27 +89,79 @@ describe('the list', () => {
 });
 
 describe('undo', () => {
-  const finished = () => {
-    let task = startTask(newTask(1, WEEK, 0), 0);
+  /** A finished task `id` that arranged `times` windows. */
+  const finished = (id = 1, times = 0): PilotTask => {
+    let task = startTask(newTask(id, WEEK, id), id);
     for (let step = 0; step < WEEK.steps.length; step += 1)
       task = finishStep(task, 0);
-    return task;
+    let tasks: readonly PilotTask[] = [task];
+    for (let each = 0; each < times; each += 1) tasks = arrangedOn(tasks, id);
+    return tasks[0] ?? task;
   };
 
   it('is offered only for a finished task that arranged windows', () => {
-    expect(canUndo(finished())).toBe(false);
-    const arranged = markArranged(finished());
-    expect(canUndo(arranged)).toBe(true);
-    expect(canRedo(arranged)).toBe(false);
-    expect(canUndo(markArranged(startTask(newTask(2, WEEK, 0), 0)))).toBe(
-      false
-    );
+    const plain = finished();
+    expect(canUndo([plain], plain)).toBe(false);
+    const arranged = finished(1, 1);
+    expect(canUndo([arranged], arranged)).toBe(true);
+    expect(canRedo([arranged], arranged)).toBe(false);
+    const running = arrangedOn([startTask(newTask(2, WEEK, 0), 0)], 2);
+    expect(undoTarget(running)).toBeUndefined();
   });
 
   it('turns into redo once taken back', () => {
-    const undone = withUndone(markArranged(finished()), true);
-    expect(canUndo(undone)).toBe(false);
-    expect(canRedo(undone)).toBe(true);
+    const undone = withUndone(finished(1, 1), true);
+    expect(canUndo([undone], undone)).toBe(false);
+    expect(canRedo([undone], undone)).toBe(true);
+  });
+
+  it('takes back only the newest task, then the one before', () => {
+    const first = finished(1, 1);
+    const second = finished(2, 2);
+    const tasks = [second, first];
+    expect(undoTarget(tasks)?.id).toBe(2);
+    expect(canUndo(tasks, first)).toBe(false);
+    const secondGone = [withUndone(second, true), first];
+    expect(undoTarget(secondGone)?.id).toBe(1);
+    expect(redoTarget(secondGone)?.id).toBe(2);
+    const bothGone = [withUndone(second, true), withUndone(first, true)];
+    expect(undoTarget(bothGone)).toBeUndefined();
+    // Put back in the order they were taken back: the newest was first.
+    expect(redoTarget(bothGone)?.id).toBe(1);
+  });
+
+  it('waits for a running task that has arranged windows', () => {
+    const first = finished(1, 1);
+    const running = arrangedOn([startTask(newTask(2, WEEK, 5), 5)], 2)[0];
+    expect(running && undoTarget([running, first])).toBeUndefined();
+    const idle = startTask(newTask(2, WEEK, 5), 5);
+    expect(undoTarget([idle, first])?.id).toBe(1);
+  });
+
+  it('loses redo for a task when a newer arrangement clears the stack', () => {
+    const first = withUndone(finished(1, 1), true);
+    const next = [startTask(newTask(2, WEEK, 9), 9), first];
+    const after = arrangedOn(next, 2);
+    expect(after.find((task) => task.id === 1)?.stale).toBe(true);
+    expect(redoTarget(after)).toBeUndefined();
+    expect(after.find((task) => task.id === 2)?.arranged).toBe(1);
+  });
+
+  it('is gone for every task once the person arranged windows', () => {
+    const tasks = [finished(2, 1), finished(1, 2)];
+    const stale = staleAll(tasks);
+    expect(stale.every((task) => task.stale)).toBe(true);
+    expect(undoTarget(stale)).toBeUndefined();
+    expect(redoTarget(stale)).toBeUndefined();
+    // Tasks that arranged nothing are left as they are.
+    const plain = [finished()];
+    expect(staleAll(plain)).toBe(plain);
+  });
+
+  it('comes back for arrangements the pilot makes after the person', () => {
+    const stale = staleAll([finished(1, 1)]);
+    const later = arrangedOn([finished(2, 0), ...stale], 2);
+    expect(undoTarget(later)?.id).toBe(2);
   });
 });
 

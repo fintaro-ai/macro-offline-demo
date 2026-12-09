@@ -27,6 +27,13 @@ export type PilotTask = {
   arranged: number;
   /** Whether those arrangements are taken back now. */
   undone: boolean;
+  /**
+   * Whether the arrangements can no longer be taken back on their own: the
+   * person arranged windows after them, or a newer arrangement cleared
+   * what redo held. The frame's undo is one stack over everyone's moves, so
+   * undoing a stale task would take the person's own moves back with it.
+   */
+  stale: boolean;
 };
 
 /** How many tasks the list keeps, newest first. */
@@ -46,6 +53,7 @@ export function newTask(id: number, plan: Plan, at: number): PilotTask {
     startedAt: at,
     arranged: 0,
     undone: false,
+    stale: false,
   };
 }
 
@@ -118,19 +126,67 @@ export function nextQueued(tasks: readonly PilotTask[]): PilotTask | undefined {
   return [...tasks].reverse().find((task) => task.status === 'queued');
 }
 
-/** One more arrangement the task made. */
-export function markArranged(task: PilotTask): PilotTask {
-  return { ...task, arranged: task.arranged + 1 };
+/**
+ * The tasks whose arrangements are still the pilot's own on the frame's undo
+ * stack, oldest first: they made arrangements and nothing else touched them.
+ */
+function liveGroups(tasks: readonly PilotTask[]): PilotTask[] {
+  return tasks
+    .filter((task) => task.arranged > 0 && !task.stale)
+    .sort((a, b) => a.id - b.id);
+}
+
+/**
+ * One more arrangement the task `id` made. It goes on top of the stack and
+ * clears what redo held, so tasks that were undone can no longer be redone.
+ */
+export function arrangedOn(
+  tasks: readonly PilotTask[],
+  id: number
+): PilotTask[] {
+  return tasks.map((task) => {
+    if (task.id === id) return { ...task, arranged: task.arranged + 1 };
+    if (task.arranged > 0 && task.undone && !task.stale)
+      return { ...task, stale: true };
+    return task;
+  });
+}
+
+/**
+ * The person arranged windows: every task's arrangements so far lie under
+ * theirs on the frame's undo stack, so none can be taken back alone.
+ */
+export function staleAll(tasks: readonly PilotTask[]): readonly PilotTask[] {
+  if (tasks.every((task) => task.stale || task.arranged === 0)) return tasks;
+  return tasks.map((task) =>
+    task.arranged > 0 && !task.stale ? { ...task, stale: true } : task
+  );
+}
+
+/**
+ * The one task undo can take back now: the newest that is not undone, when
+ * it is finished (a running task's arrangements are on top and still change).
+ */
+export function undoTarget(tasks: readonly PilotTask[]): PilotTask | undefined {
+  const top = liveGroups(tasks)
+    .reverse()
+    .find((task) => !task.undone);
+  return top?.status === 'done' ? top : undefined;
+}
+
+/** The one task redo can put back now: the one undone last. */
+export function redoTarget(tasks: readonly PilotTask[]): PilotTask | undefined {
+  return liveGroups(tasks).find((task) => task.undone);
 }
 
 /** Whether the timeline can take the task's arrangements back. */
-export function canUndo(task: PilotTask): boolean {
-  return task.status === 'done' && task.arranged > 0 && !task.undone;
+export function canUndo(tasks: readonly PilotTask[], task: PilotTask): boolean {
+  return undoTarget(tasks)?.id === task.id;
 }
 
 /** Whether the timeline can put them back again. */
-export function canRedo(task: PilotTask): boolean {
-  return task.status === 'done' && task.arranged > 0 && task.undone;
+export function canRedo(tasks: readonly PilotTask[], task: PilotTask): boolean {
+  return redoTarget(tasks)?.id === task.id;
 }
 
 /** Undo or redo sets the flag; the desk ops are the runner's. */
