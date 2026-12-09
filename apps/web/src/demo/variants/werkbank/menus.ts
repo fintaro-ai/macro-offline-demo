@@ -145,7 +145,7 @@ export function menuModel(context: MenuContext): MenuDef[] {
     {
       id: 'view',
       items: [
-        item('overview', 'demoVariants.werkbankOverview', hasDesk, 'F3'),
+        item('overview', 'demoVariants.werkbankOverview', hasDesk, 'Alt+O'),
         item('desktop', 'demoVariants.werkbankDesktop', hasDesk, 'Alt+D'),
         SEPARATOR,
         { kind: 'heading', label: 'demoVariants.werkbankArrange' },

@@ -40,7 +40,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('the Desktop tabs switch', () => {
+// Each test imports the settings module fresh; a cold import can outlast the default.
+describe('the Desktop tabs switch', { timeout: 30_000 }, () => {
   it('switches the mode on with a click and reloads once', async () => {
     await mount();
     const toggle = screen.getByRole('switch');

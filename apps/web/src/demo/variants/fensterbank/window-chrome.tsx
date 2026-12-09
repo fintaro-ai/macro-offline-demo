@@ -1,10 +1,11 @@
 /**
  * Fensterbank's window title bar, drawn inside the floating frame for every
  * window (registered in `../chromes.ts`): the window's name, then Minimize,
- * Maximize/Restore and Close, at the right. A press on the bar itself (not a
- * button) starts a drag; a double-click maximizes or restores. Where the page
- * is a tablet's (`canMaximize` false) the windows fill the desk anyway, so
- * Maximize/Restore goes. The resize zones stay the kit layer's.
+ * Maximize/Restore and Close, at the right. A root window's name is its
+ * module's in the interface language (`window-title.ts`). A press on the bar
+ * itself (not a button) starts a drag; a double-click maximizes or restores.
+ * Where the page is a tablet's (`canMaximize` false) the windows fill the desk
+ * anyway, so Maximize/Restore goes. The resize zones stay the kit layer's.
  *
  * The maximize button carries the snap layouts flyout (`snap-flyout.tsx`):
  * it opens after the pointer rests on the button, on a long press on touch
@@ -25,6 +26,7 @@ import { type SnapZone, TITLE_HEIGHT } from '../kit/float/geometry';
 import { Glyph } from './icons';
 import { forwardSwitchKeys, requestPreview, requestSnap } from './page-link';
 import { SnapFlyout } from './snap-flyout';
+import { localWindowTitle } from './window-title';
 import './fensterbank.css';
 
 /** The pointer rests on Maximize this long before the layouts open. */
@@ -96,7 +98,7 @@ export default function FensterbankWindowChrome(props: FloatChromeProps) {
         if (!fromButton(event) && canMaximize()) props.onToggleMaximize();
       }}
     >
-      <span class="fb-title-text">{props.title}</span>
+      <span class="fb-title-text">{localWindowTitle(props.title)}</span>
       <button
         type="button"
         class="fb-title-button"

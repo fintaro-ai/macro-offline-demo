@@ -194,7 +194,16 @@ export function applyPendingWipe(): void {
   writeDemoMeta(meta);
 }
 
-/** The app reads the login hint while its modules load; the installer sets it first. */
+/**
+ * The app reads the login hint while its modules load; the installer sets it
+ * first. A production build has evaluated the app's identity gate
+ * (`@core/context/user-info-gate`) before the installer runs, and the gate
+ * read the hint once, at import: on a wiped page (a start link, a restart, a
+ * first visit) it saw no hint, never asked who is signed in and sent the
+ * visitor to the signed-out `/welcome`, where the onboarding ran in English
+ * and the agent's walk lost its route. The gate listens for the `storage`
+ * event another tab's sign-in raises, so signing in raises it here too.
+ */
 export function syncLoginHint(signedIn: boolean): void {
   try {
     if (signedIn) localStorage.setItem(LOGIN_HINT_KEY, 'true');
@@ -202,7 +211,13 @@ export function syncLoginHint(signedIn: boolean): void {
   } catch {
     // Without storage the cookie still carries the hint.
   }
-  if (!signedIn) clearLoginCookie();
+  if (!signedIn) {
+    clearLoginCookie();
+    return;
+  }
+  window.dispatchEvent(
+    new StorageEvent('storage', { key: LOGIN_HINT_KEY, newValue: 'true' })
+  );
 }
 
 /** Starts the interface in the demo's language on a first visit or a switch. */

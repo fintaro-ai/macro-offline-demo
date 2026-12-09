@@ -2,6 +2,8 @@
  * Fensterbank's saved state and catalog: what is kept, what is dropped, and
  * how the defaults hang together.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PINNED,
@@ -88,5 +90,19 @@ describe('Fensterbank catalog', () => {
 
   it('offers each desktop tile once', () => {
     expect(new Set(DESKTOP_TILE_IDS).size).toBe(DESKTOP_TILE_IDS.length);
+  });
+});
+
+describe('Fensterbank desk width', () => {
+  // jsdom has no layout, so the guard reads the rule itself: without an
+  // explicit column the root grid is as wide as its widest content, and many
+  // taskbar buttons pushed the tray and the windows off a tablet's screen.
+  it('keeps the root a single column the page cannot be outgrown by', () => {
+    const css = readFileSync(
+      join(process.cwd(), 'src/demo/variants/fensterbank/fensterbank.css'),
+      'utf8'
+    );
+    const root = css.match(/\[data-kit='fensterbank'\]\.fb-root \{[^}]*\}/);
+    expect(root?.[0]).toContain('grid-template-columns: minmax(0, 1fr);');
   });
 });

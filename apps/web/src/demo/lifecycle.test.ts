@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyPendingWipe } from './lifecycle';
+import { applyPendingWipe, syncLoginHint } from './lifecycle';
 import { writeDemoMeta } from './store/meta';
 import { DEMO_TOOLS_STORAGE_KEY } from './tools';
 
@@ -8,6 +8,34 @@ beforeEach(() => {
   vi.stubGlobal('indexedDB', { deleteDatabase: vi.fn() });
 });
 afterEach(() => vi.unstubAllGlobals());
+
+describe('the login hint', () => {
+  it('raises the storage event the identity gate waits for when signing in', () => {
+    const heard: StorageEvent[] = [];
+    const listener = (event: Event) => heard.push(event as StorageEvent);
+    window.addEventListener('storage', listener);
+
+    syncLoginHint(true);
+
+    window.removeEventListener('storage', listener);
+    expect(localStorage.getItem('macro:login')).toBe('true');
+    expect(heard).toHaveLength(1);
+    expect(heard[0].key).toBe('macro:login');
+  });
+
+  it('removes the hint without raising that event when signed out', () => {
+    localStorage.setItem('macro:login', 'true');
+    const heard: StorageEvent[] = [];
+    const listener = (event: Event) => heard.push(event as StorageEvent);
+    window.addEventListener('storage', listener);
+
+    syncLoginHint(false);
+
+    window.removeEventListener('storage', listener);
+    expect(localStorage.getItem('macro:login')).toBeNull();
+    expect(heard).toHaveLength(0);
+  });
+});
 
 describe('the boot wipe', () => {
   it.each([true, false])(

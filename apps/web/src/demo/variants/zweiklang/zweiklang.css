@@ -537,6 +537,7 @@
   grid-column: 3;
   grid-row: 1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
@@ -605,6 +606,8 @@
   white-space: nowrap;
 }
 [data-kit='zweiklang'] .zk-tab[data-pinned] .zk-tab-button {
+  min-width: 44px;
+  justify-content: center;
   padding: 0 12px;
 }
 [data-kit='zweiklang'] .zk-entry-icon {

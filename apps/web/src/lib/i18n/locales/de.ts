@@ -13657,6 +13657,11 @@ export default {
     lotseToolNeedsWindow: 'braucht ein offenes Fenster',
     lotseToolNeedsWide: 'braucht einen breiteren Arbeitsplatz',
     lotseToolNeedsDesk: 'zuerst zum Arbeitsplatz zurückkehren',
+    lotseName: 'Lotse',
+    lotseDock: 'Offene Fenster und Fensterwerkzeuge',
+    lotseDockEmpty: 'Keine Fenster geöffnet',
+    lotseWindow: 'Fenster',
+    lotseWindowMinimized: '{{name}}, minimiert',
     panelKulisse: 'Kulisse',
     panelKulisseHint:
       'Eine ruhige Bühne: ein Fenster in der Mitte, die anderen warten am Rand',

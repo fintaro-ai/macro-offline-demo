@@ -42,6 +42,7 @@ Tabs persist per user and restore on launch. Call pages (`/app/meet/...`) keep
 the strip although they hide the rest of the app chrome; switching tabs there
 leaves the call running in the background. In the browser and on other
 platforms the strip does not render.
+The offline demo can show the strip in a browser (`?demo-desktop-tabs`, see `apps/web/src/demo/README.md`); the app itself is unchanged.
 
 The same entity can be open in several tabs. Selecting or opening something a
 background tab shows opens it in the current tab, with no toast and no switch,

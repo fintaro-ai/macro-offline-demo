@@ -217,6 +217,13 @@ async function waitForCard(
   return ready && kitReady && quiet;
 }
 
+/** Whether the card's click ends in a page reload (the Desktop tabs switch). */
+function isReloadingCommand(card: OverviewCard): boolean {
+  return (
+    card.action.kind === 'command' && card.action.command === 'desktop-tabs'
+  );
+}
+
 /**
  * Opens the overview with Alt+Shift+D (on a phone the More menu's demo row)
  * and clicks the card's own button, then
@@ -257,8 +264,20 @@ async function openFromOverview(
     `[data-overview-card="${card.id}"] [data-overview-action]`
   );
   await button.scrollIntoViewIfNeeded({ timeout });
-  if (touch) await button.tap({ timeout });
-  else await button.click({ timeout });
+  if (touch) {
+    await button.tap({ timeout });
+  } else if (isReloadingCommand(card)) {
+    // The switch applies by a reload a moment after the click: wait for
+    // that page, or the shot catches the old one mid-reload.
+    const reloaded = page.waitForEvent('domcontentloaded', {
+      timeout: options.timeoutMs,
+    });
+    await button.click({ timeout });
+    await reloaded;
+    await succeeds(() => waitForDemo(page, 600, options.timeoutMs));
+  } else {
+    await button.click({ timeout });
+  }
   const quiet = await waitForQuiet(page, 600, 20_000);
   return ready && quiet;
 }

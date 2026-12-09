@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-08T12:31:26.850Z",
+  "generatedAt": "2026-12-09T01:15:52.085Z",
   "shots": [
     {
       "card": "feature-agent-call",
@@ -353,6 +353,22 @@
       "file": "feature-crm.phone.en.webp",
       "width": 390,
       "height": 844
+    },
+    {
+      "card": "feature-desktop-tabs",
+      "device": "desktop",
+      "locale": "de",
+      "file": "feature-desktop-tabs.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "feature-desktop-tabs",
+      "device": "desktop",
+      "locale": "en",
+      "file": "feature-desktop-tabs.desktop.en.webp",
+      "width": 720,
+      "height": 450
     },
     {
       "card": "feature-drive",

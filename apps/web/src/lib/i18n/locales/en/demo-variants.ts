@@ -453,6 +453,11 @@ export default {
   lotseToolNeedsWindow: 'needs an open window',
   lotseToolNeedsWide: 'needs a wider desk',
   lotseToolNeedsDesk: 'return to the desk first',
+  lotseName: 'Lotse',
+  lotseDock: 'Open windows and window tools',
+  lotseDockEmpty: 'No windows open',
+  lotseWindow: 'Window',
+  lotseWindowMinimized: '{{name}}, minimized',
 
   // Fensterbank (`fensterbank`), a UI kit: its texts start with `fensterbank`.
   panelFensterbank: 'Fensterbank',

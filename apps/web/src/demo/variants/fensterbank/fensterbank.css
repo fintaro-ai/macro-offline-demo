@@ -28,6 +28,9 @@
   position: fixed;
   inset: 0;
   display: grid;
+  /* One column that never grows past the page: many taskbar buttons shrink
+     and clip, they never push the tray or the windows off screen. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   background: var(--wall);
   color: var(--ink);
@@ -253,14 +256,21 @@
   height: 100%;
   padding-left: 8px;
   border-left: 1px solid var(--line);
-  overflow: hidden;
+  /* Past what fits, the buttons scroll (a swipe or the wheel) behind the
+     tray, never under it or past the page's edge. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+[data-kit='fensterbank'] .fb-tasks::-webkit-scrollbar {
+  display: none;
 }
 [data-kit='fensterbank'] .fb-task {
   display: flex;
   align-items: center;
   gap: 8px;
   flex: 0 1 180px;
-  min-width: 0;
+  min-width: 40px;
   height: 36px;
   padding: 0 10px;
   border: 0;
@@ -339,6 +349,7 @@
   font-size: 11px;
 }
 [data-kit='fensterbank'] .fb-show-desktop {
+  flex: none;
   align-self: stretch;
   width: 12px;
   padding: 0;

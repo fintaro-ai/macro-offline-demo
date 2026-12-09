@@ -58,7 +58,7 @@ no window can sit behind the shelf.
   - File: New window (the front module in another window), New… and Search
     (Macro's own menus, in the frame), Close window, Back to Macro.
   - Edit: undo and redo of the window arrangement.
-  - View: All windows (F3), Show desktop (Alt+D), and Arrange: cascade, tile,
+  - View: All windows (Alt+O), Show desktop (Alt+D), and Arrange: cascade, tile,
     halves, fill the desk.
   - Window: Minimize, Zoom, Snap left, Snap right, and the open windows (the
     one in front is checked).
@@ -83,8 +83,9 @@ no window can sit behind the shelf.
   middle, a soft layered shadow and no `backdrop-filter`. A press on the bar
   drags the window, a double-click zooms it. Zoom is dimmed where windows fill
   the desk anyway (tablets). Resize zones and snapping stay the kit layer's.
-- **Overview:** F3 (by `event.code`), the stack and View → All windows lay
-  every window out as tiles (`overview` op); Escape or the same key leaves.
+- **Overview:** Alt+O (works from inside a window), F3 (page focus only), the
+  stack and View → All windows lay every window out as tiles (`overview` op);
+  Escape or the same key leaves.
 
 **Motion.** Every window moves through `../kit/float/motion.ts` (transform and
 opacity, at most 420 ms, a 120 ms fade under reduced motion): opening flies
@@ -153,17 +154,19 @@ Tablets keep the window desktop, every window maximized (halves from
 ## Keys
 
 All keys are read by `event.code`, on the page and passed on from inside the
-frame (`VARIANT_KEY`), except F3, which only the page sees.
+frame (`VARIANT_KEY`), except F3, which only the page sees (the frame forwards
+no function keys; once focus is in a window, use Alt+O. Forwarding F3 is a
+change to the shared frame key layer, not to this kit).
 
 | Key | Effect |
 | --- | --- |
-| F3 | The overview of every window (again: leave it) |
+| F3 | The overview of every window (again: leave it); page focus only |
 | Alt+1…9 | Open the dock's entry by number |
 | Alt+\` / Alt+Shift+\` | Bring the next / previous window forward |
 | Alt+← / Alt+→ | Snap the front window to a half |
 | Alt+↑ / Alt+↓ | Zoom (restore) / restore a placed window, minimize a free one |
 | Alt+M, Alt+W | Minimize, close the front window |
-| Alt+O, Alt+D | The overview, show the desktop |
+| Alt+O, Alt+D | The overview (the menus' key, works from inside a window), show the desktop |
 | Escape | Close the open menu or flyout, then leave the overview |
 
 Typing in a field keeps its keys (`typingIn`): Option+digit types `[`, `|` and

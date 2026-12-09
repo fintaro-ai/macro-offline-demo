@@ -2,11 +2,13 @@
  * Werkbank's rules about the windows of its desk: the one in front, the
  * window a step key brings forward, snap keys, Zoom and what the dock is told.
  */
-import { describe, expect, it } from 'vitest';
+import { interfaceLanguageReady, setInterfaceLanguage } from '@app/lib/i18n';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { VariantWindowInfo } from '../frame-messages';
 import {
   cyclePane,
   frontWindow,
+  localWindowTitle,
   minimizedWindows,
   panesToTell,
   snapKeyAction,
@@ -140,5 +142,22 @@ describe('windowName', () => {
     expect(
       windowName(win('a', 0, { viewId: undefined, title: 'Sketch' }))
     ).toBe('Sketch');
+  });
+});
+
+describe('localWindowTitle', () => {
+  afterEach(() => setInterfaceLanguage('en'));
+
+  it('names a root window in the interface language, and leaves other titles', async () => {
+    setInterfaceLanguage('de');
+    await interfaceLanguageReady(5000);
+    expect(localWindowTitle('Tasks')).toBe('Aufgaben');
+    expect(localWindowTitle('Calendar')).toBe('Kalender');
+    expect(localWindowTitle('Email')).toBe('E-Mail');
+    expect(localWindowTitle('Channels')).toBe('Chat');
+    expect(localWindowTitle('Quarterly plan')).toBe('Quarterly plan');
+    setInterfaceLanguage('en');
+    expect(localWindowTitle('Tasks')).toBe('Tasks');
+    expect(localWindowTitle('Quarterly plan')).toBe('Quarterly plan');
   });
 });

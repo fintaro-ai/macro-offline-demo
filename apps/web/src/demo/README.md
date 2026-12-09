@@ -83,6 +83,7 @@ module, worker and asset counts.
 | `?demo-hide=<id>,…`, `?demo-show=<id>,…` | Parts (`settings/parts.ts`) hidden or shown on top of the preset (or of the stored choice without one). With `?demo-reset` they apply after the reset. Removed once applied. `simulation` is an alias of `demo-simulation` (`PART_ALIASES`), so `?demo-show=simulation` starts the [simulation](#simulation-simulation). |
 | `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [demo shell](#demo-shell), the [live agent](#live-agent) with its entry points and test hook, the Branding Studio's entry points, WebMCP and the local-AI panel. Off by default: the plain URL is macro main with the original brand and nothing else. Stays in the URL and is remembered in localStorage (`macro-demo-tools`, shared by the origin's tabs); `?demo-tools=off` turns them off again. |
 | `?workspace-shell` | Turns the workspace shell on (`WORKSPACE_SHELL`, `features/workspace-shell`): its own frame and pages over the app on two levels — the employees' workplace (dashboard, communication over the app's channels, brain, sandbox, cockpit, workshop, delivery notes) and the IT's area (overview, CEO agent, digital team, approvals, rights, order, setup). `?workspace-shell=<name>` names its wordmark. Its backend is `handlers/workspace/` (`/dss/workspace/…`), which fills a finished company once on first read; the demo person `max` is the IT admin, switch person from the sidebar footer. Off by default; remembered in localStorage (`macro-demo:workspace-shell`, kept by the demo's resets); `?workspace-shell=off` turns it off. Stays in the URL. |
+| `?demo-desktop-tabs`, `?demo-desktop-tabs=off` | Shows Macro the way the installed desktop program does ([Desktop tabs](#desktop-tabs-desktop-tabs)): a tab strip in the title area and one split layout per tab. `=off` turns it off. Removed once applied and remembered in localStorage (`macro-demo:desktop-tabs`); works with the demo tools on or off, inert on touch devices and in demo frames. |
 
 ## How it works
 
@@ -640,6 +641,7 @@ everything else.
 | `macro-demo:world:variant-warmthunder` | Warmthunder's arrangement and settings (`variants/warmthunder/state.ts`), a per-viewer convenience. Kept by a language or start switch, cleared by a full reset. |
 | `macro-demo:world:ui-kit` | The UI kit a `?demo-ui` link asked for (`variants/ui-request.ts`); it lets `#/variants/<kit>` open for that kit without the demo's tools. Cleared by a full reset and by `?demo-ui=macro`. |
 | `macro-demo:world:ui-kit-theme` | The `?demo-theme` value a `?demo-ui` link carried (`variants/ui-request.ts`), until the kit shell reads it once into its own theme setting and removes it. |
+| `macro-demo:desktop-tabs` | `1` while [Desktop tabs](#desktop-tabs-desktop-tabs) is on; absent means off (`desktop-tabs/request.ts`). Cleared by a full reset, kept by a language or start switch. Tab layouts live in the app's own tab persistence, not here. |
 | `macro-demo:focus-mode` | The viewer's [focus mode](#focus-modes-focus) (`focus/mode.ts`); absent means `classic`. Cleared by a full reset, kept by a language switch. |
 | `macro-demo:logo-variant` | The viewer's [logo variant](#url-parameters-read-before-the-hash-removed-once-applied) for a kit's sidebar (`studio/engine/logo-request.ts`); absent means `workspace`. Cleared by a full reset. |
 | `macro-demo:brand-light-default` | Set while the stored theme mode `light` was the branded demo's choice, not the visitor's (`studio/engine/brand-defaults.ts`). |
@@ -801,7 +803,7 @@ The route is registered in
   missing (exit 3); `scripts/new-ui-kit.test.ts` holds the anchors. The
   `demo-ui-kit` skill (`.agents/skills/demo-ui-kit/SKILL.md`) is the
   one-pass procedure and acceptance list for a new kit.
-- `lotse/` is the agent-first desk kit (layout `windows`): a collapsible right panel with a scripted pilot (plans over the demo world, always labelled an AI) that opens, raises and snaps Macro's real windows through the window ops, a cursor label on the window it works, a bottom timeline with undo, and a Today board; the pilot's logic is pure (`pilot*.ts`), see `variants/lotse/README.md`.
+- `lotse/` is the agent-first desk kit (layout `windows`): a collapsible right panel with a scripted pilot (plans over the demo world, always labelled an AI) that opens, raises and snaps Macro's real windows through the window ops, a cursor label on the window it works, a bottom timeline with undo (undo is scoped to the pilot's own snaps), a bottom toolbar (activity switch, dock of the open windows with overview, desktop, halves and tidy tools, a command field, Alt+K), and a Today board; the pilot's logic is pure (`pilot*.ts`), see `variants/lotse/README.md`.
 - `kulisse/` is the calm single-stage kit (layout `windows`): one window large and centred on a soft landscape, the others waiting as title cards in a strip at the side (click swaps, Shift-click or a drop pairs two windows as one grouped card), a dock of Macro's modules that can slide away, and a stage switch that lets the windows float freely again; the stage is a pure deck over the frame's window reports (`stage.ts`), saved as modules, see `variants/kulisse/README.md`.
 - `werkbank/` is the desktop kit (layout `windows`): a menu line on top (the front window's module in bold, File, Edit, View and Window menus that run the window ops, Search, a controls flyout and a clock) and a floating dock below (Macro's modules, a magnification by scale only, running dots, minimized windows flying into its right part, a stack for all windows) around Macro's real windows with three round buttons at the left of the title bar; F3 shows every window; the rules are pure (`menus.ts`, `dock.ts`, `desk.ts`), see `variants/werkbank/README.md`.
 - `fensterbank/` is the classic-desktop kit (layout `windows`): a wallpaper with a few shortcut tiles, Macro's real windows with a title bar and three buttons at the right (minimize, maximize or restore, close) and a snap layouts flyout over Maximize, and a taskbar along the foot (a start button and menu with search, pinned and recent modules and every module by group, one button per open window where the front one is marked and a press on it minimizes, a tray with notifications, quick settings and a clock, and a show-desktop strip); Alt+` and Ctrl+Alt+Tab open a window switcher; the rules are pure (`taskbar-model.ts`, `snap-layouts.ts`, `keys.ts`), see `variants/fensterbank/README.md`.
@@ -2036,6 +2038,41 @@ running page's signal; app code reads it through one accessor per kind in
   (`studio/engine/types.ts`); an applied kit applies it unless the presenter
   switched parts by hand. „Zurücksetzen“ hands the choice back to the kits.
 
+### Desktop tabs (`desktop-tabs/`)
+
+Macro as the installed desktop program shows it: a tab strip in the title
+area, one split layout per tab, Cmd/Ctrl-click and "Open in new tab" menu
+items, and tabs restored after a reload. In the real app this is
+`components/app/tab-layout` (flag `enable-desktop-tabs`, macOS desktop app
+only); the demo's own flags turn the flag on (`flags.ts`), so what gates it
+in a browser is the platform check.
+
+- **Seam**: `components/app/tab-layout/desktop-tabs-support.ts` holds the
+  three questions the app asks (`desktopTabsSupported`, `hasDesktopTitleBar`,
+  `titleBarHasWindowControls`). Each asks `demoDesktopTabsActive()` first,
+  behind `DEMO_MODE`; without the mode they answer what the macOS checks
+  answered before, so Macro main and a plain demo URL are unchanged. The
+  demo's bar starts at the page's left edge (a browser has no window
+  controls); the strip, back/forward and split buttons are the app's own
+  `DesktopTitleBar` and `DesktopTabStrip`, so nothing is redrawn.
+- **Switch**: `?demo-desktop-tabs` / `?demo-desktop-tabs=off`
+  (`request.ts`), read by the installer after the boot wipe, stored as
+  `macro-demo:desktop-tabs` and removed from the address. The mode is decided
+  once per page (`active.ts`), so the controls switch it with one reload
+  (`state.ts`): the Desktop tabs row in "Demo anpassen" (`control.tsx`), the
+  Desktop tabs card in the overview (`gallery/overview-cards.ts`, command
+  `desktop-tabs`) and the link builder's Desktop tabs choice
+  (`settings/link.ts`, `link-card.tsx`). The toggles live in the demo tools;
+  the link and the stored choice work without them.
+- **Inert** on touch devices (no Cmd/Ctrl-click, no title area; the switch is
+  disabled and the card says so with a toast) and inside demo frames (a
+  device frame or kit frame shows the app as the page around it decides).
+- **Gallery shot**: the card's desktop shots are taken by
+  `scripts/gallery-shots.ts`, which waits for the reload the click causes
+  (`isReloadingCommand`). A phone run would only photograph the toast.
+- Tests: `desktop-tabs/*.test.ts(x)` (request, state, activity, switch
+  gesture, link) and `components/app/tab-layout/tests/desktop-tabs-support.test.ts`.
+
 ### Focus modes (`focus/`)
 
 How the demo presents itself, in the onboarding tour and, if chosen, while
@@ -2171,6 +2208,7 @@ steps under `pageCrashes`.
 | `vitest.config.ts` | Project `demo` runs `src/demo/**/*.test.ts(x)`: `bunx vitest run --project demo src/demo`. |
 | `src/routes/Root.tsx` | `DemoBrandRoot` (`studio/brand-root.tsx`): one Branding Studio state above the app, the studio and the demo shell. |
 | `src/routes/Root.tsx` | `DemoShellMount` (`ui/mount.tsx`) beside the router's root frame: the start dialog, demo controls and guide. |
+| `src/components/app/tab-layout/desktop-tabs-support.ts`, `DesktopTabsController.tsx`, `DesktopTitleBar.tsx`, `Layout.tsx` | The one seam for Desktop tabs: `desktopTabsSupported()` (was inline in the controller), `hasDesktopTitleBar()` and `titleBarHasWindowControls()` ask the demo (`desktop-tabs/active.ts`) only behind `DEMO_MODE`. Outside the demo they answer exactly what the macOS-only checks answered before; the flag `enable-desktop-tabs` still decides per user. |
 | `src/components/app/mobile/MobileDockRow.tsx` | With `?demo-tools`, the phone's More menu opens the demo controls and the live agent (`ui/more-menu-item.tsx`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The simulated calendar sign-in `#/demo-sign-in` (`booking/connections/sign-in-route.ts`) and the booking page simulator `#/booking-simulator` with its split view (`booking/simulator/route.ts`). |

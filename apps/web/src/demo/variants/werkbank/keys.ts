@@ -5,7 +5,8 @@
  * next window, Alt+arrows snap, Alt+M minimizes, Alt+W closes, Alt+O is
  * the overview again, Alt+D shows the desktop). The frame passes the Alt
  * keys on from inside (`VARIANT_KEY`); F3 reaches the page only, since the
- * frame passes no function keys.
+ * frame passes no function keys, so once focus is in a window Alt+O is the
+ * overview key that works and the menus show it.
  */
 import type { VariantWindowKey } from '../frame-messages';
 import { altDigit, altPress, type KitKeyEvent, windowKeyOf } from '../kit/keys';

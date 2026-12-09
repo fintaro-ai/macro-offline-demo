@@ -103,7 +103,24 @@ tab. `?demo-reset` clears it.
 
 ## Measured
 
-MEASURED_PLACEHOLDER
+`kit-check.ts --strict` on 2026-12-09, against a shared dev server (not a
+static build: the static build was killed by the machine's memory limit, so
+`--budgets` was not run and the painted and ready times below are dev-server
+cold loads, far over the 3.5 s and 5 s floor):
+
+| Run | Result |
+| --- | --- |
+| Desktop DE light | Passed: one frame, no Macro navigation in it, no request left the page, no page errors; painted 47.8 s, ready 50.1 s |
+| Phone EN dark | Passed (same checks); painted 37.4 s, ready 41.4 s |
+| Desktop EN dark, phone DE light | Entries came to the front, but the frame's ready report came after the check's limit (dev-server load), so the run failed on "the frame never said it was ready" |
+
+- A module to the front (tab press to the frame reporting it): 54 to 193 ms
+  (Mail 117 to 193, Tasks 57 to 87, Calendar 54 to 79).
+- Own view (Today) painted: 20 to 98 ms after the press.
+- Heap: 440 to 500 MB on the dev server (dev modules, unminified); the 220 and
+  280 MB budgets are for a static build and were not measured.
+- No `KIT_BUDGET_OVERRIDES` entry.
+- The plain demo URL in a fresh context shows Macro and no `[data-kit]` root.
 
 ## Map
 

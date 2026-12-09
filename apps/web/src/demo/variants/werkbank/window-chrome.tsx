@@ -16,6 +16,7 @@
 import { t } from '@app/lib/i18n';
 import type { FloatChromeProps } from '../kit/float/float-chrome';
 import { TITLE_HEIGHT } from '../kit/float/geometry';
+import { localWindowTitle } from './desk';
 import { DotGlyph } from './icons';
 import './werkbank.css';
 
@@ -74,7 +75,7 @@ export default function WerkbankWindowChrome(props: FloatChromeProps) {
           <DotGlyph kind="zoom" zoomed={zoomed()} />
         </button>
       </span>
-      <span class="wb-title-text">{props.title}</span>
+      <span class="wb-title-text">{localWindowTitle(props.title)}</span>
       <span class="wb-title-balance" aria-hidden="true" />
     </div>
   );
