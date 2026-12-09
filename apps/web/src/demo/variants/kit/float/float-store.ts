@@ -20,8 +20,13 @@ import {
   type SnapZone,
   snapRect,
 } from './geometry';
-import { cascadeRects, freeZoneFor, openRect, tileLayout } from './placement';
-import type { SnappedPeer } from './snap';
+import {
+  cascadeRects,
+  freeZoneFor,
+  openRect,
+  type Peer,
+  tileLayout,
+} from './placement';
 
 /** A window's state: free, minimized or filling the desk. */
 export type WinState = 'normal' | 'min' | 'max';
@@ -106,13 +111,17 @@ export function magnetBoxes(state: FloatState, except: string): Rect[] {
   return boxes;
 }
 
-/** The other windows shown in a half or quarter, for the zones beside them. */
-export function snappedPeers(state: FloatState, except: string): SnappedPeer[] {
-  const peers: SnappedPeer[] = [];
+/**
+ * The other windows shown in a half or quarter, for the zones beside them
+ * (`snap.neighbourZoneAt`). Free windows are left out: a drag may drop onto
+ * them, where a new window (`placement`) goes around them.
+ */
+export function snappedPeers(state: FloatState, except: string): Peer[] {
+  const peers: Peer[] = [];
   for (const pane of shownPanes(state)) {
     const win = state.wins[pane];
     if (win && pane !== except && win.state === 'normal' && win.snap !== 'none')
-      peers.push({ zone: win.snap, rect: win.rect });
+      peers.push({ rect: win.rect, snap: win.snap });
   }
   return peers;
 }
@@ -153,7 +162,7 @@ export function placeRect(state: FloatState, desk: Size): Rect {
 
 /**
  * Adds a window in front. Beside a snapped window it takes the free half or
- * quarter; below `OPEN_MAXIMIZED_BELOW` of desk width it otherwise opens
+ * quarter; below `OPEN_MAXIMIZED_BELOW` of desk (stage) width it otherwise opens
  * maximized, keeping its free box for later. A new window ends "show
  * desktop".
  */

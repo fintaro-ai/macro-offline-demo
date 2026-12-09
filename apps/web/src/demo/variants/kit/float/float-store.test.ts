@@ -34,16 +34,16 @@ import {
   unfit,
 } from './float-store';
 import {
-  cascade,
   firstRect,
   fromFraction,
   MIN_HEIGHT,
   MIN_WIDTH,
   maximizedRect,
+  OPEN_MAXIMIZED_BELOW,
   type Rect,
   snapRect,
 } from './geometry';
-import { TITLE_COVER_MAX, titleCovered } from './placement';
+import { cascadeRects, TITLE_COVER_MAX, titleCovered } from './placement';
 
 const DESK = { width: 1600, height: 900 };
 
@@ -54,14 +54,30 @@ describe('place and reconcile', () => {
     const state = three();
     expect(state.order).toEqual(['a', 'b', 'c']);
     expect(state.wins.a?.rect).toEqual(firstRect(DESK));
-    expect(state.wins.b?.rect).toEqual(cascade(firstRect(DESK), DESK));
-    expect(state.wins.c?.rect).toEqual(
-      cascade(cascade(firstRect(DESK), DESK), DESK)
+    const [, second, third] = cascadeRects(3, DESK);
+    expect(state.wins.b?.rect).toEqual(second);
+    expect(state.wins.c?.rect).toEqual(third);
+  });
+
+  it('opens free windows on a laptop desk: the stage, not the page, decides', () => {
+    // A 1440 px page less a 236 px rail leaves a 1204 px desk.
+    const laptop = { width: 1440 - 236, height: 800 };
+    expect(laptop.width).toBeGreaterThanOrEqual(OPEN_MAXIMIZED_BELOW);
+    expect(place(EMPTY_FLOAT, 'a', laptop).wins.a?.state).toBe('normal');
+    expect(reconcile(EMPTY_FLOAT, ['a', 'b'], laptop).wins.b?.state).toBe(
+      'normal'
     );
+    // The same page at 1280 px leaves 1044 px, which still opens maximized.
+    const small = { width: 1280 - 236, height: 800 };
+    expect(place(EMPTY_FLOAT, 'a', small).wins.a?.state).toBe('max');
+    const edge = (width: number) =>
+      place(EMPTY_FLOAT, 'a', { width, height: 800 }).wins.a?.state;
+    expect(edge(OPEN_MAXIMIZED_BELOW - 1)).toBe('max');
+    expect(edge(OPEN_MAXIMIZED_BELOW)).toBe('normal');
   });
 
   it('opens new windows maximized on a narrow desk, keeping a free box', () => {
-    const narrow = { width: 1100, height: 800 };
+    const narrow = { width: OPEN_MAXIMIZED_BELOW - 100, height: 800 };
     const state = place(EMPTY_FLOAT, 'a', narrow);
     expect(state.wins.a?.state).toBe('max');
     expect(state.wins.a?.rect).toEqual(maximizedRect(narrow));
@@ -100,7 +116,7 @@ describe('place and reconcile', () => {
   });
 
   it('opens beside a snapped window even on a narrow desk, else maximized', () => {
-    const narrow = { width: 1100, height: 800 };
+    const narrow = { width: OPEN_MAXIMIZED_BELOW - 100, height: 800 };
     const snapped = snap(place(EMPTY_FLOAT, 'a', narrow), 'a', 'right', narrow);
     const state = place(snapped, 'b', narrow);
     expect(state.wins.b?.snap).toBe('left');
@@ -171,11 +187,11 @@ describe('what a dragged window lines up with', () => {
     let state = snap(three(), 'a', 'left', DESK);
     state = snap(state, 'b', 'br', DESK);
     expect(snappedPeers(state, 'c')).toEqual([
-      { zone: 'left', rect: snapRect('left', DESK) },
-      { zone: 'br', rect: snapRect('br', DESK) },
+      { snap: 'left', rect: snapRect('left', DESK) },
+      { snap: 'br', rect: snapRect('br', DESK) },
     ]);
     expect(snappedPeers(state, 'a')).toEqual([
-      { zone: 'br', rect: snapRect('br', DESK) },
+      { snap: 'br', rect: snapRect('br', DESK) },
     ]);
     expect(snappedPeers(minimize(state, 'a'), 'c')).toHaveLength(1);
   });
@@ -450,7 +466,7 @@ describe('restoreArrangement', () => {
     );
     expect(wide.wins.a?.rect).toEqual(firstRect(DESK));
     expect(wide.wins.a?.state).toBe('normal');
-    const narrowDesk = { width: 1100, height: 800 };
+    const narrowDesk = { width: OPEN_MAXIMIZED_BELOW - 100, height: 800 };
     const narrow = restoreArrangement(
       EMPTY_FLOAT,
       ['a'],

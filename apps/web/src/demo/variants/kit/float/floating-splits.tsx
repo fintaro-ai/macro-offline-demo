@@ -228,7 +228,7 @@ function applyRect(element: HTMLElement, rect: Rect) {
   element.style.height = `${rect.height}px`;
 }
 
-/** Ctrl or Cmd held: a drag moves and resizes freely, without the magnets. */
+/** Ctrl or Cmd held: a drag moves and resizes freely, without magnets or neighbour zones. */
 const bypassMagnet = (event: PointerEvent) => event.ctrlKey || event.metaKey;
 
 /** The kit whose frame this is (`?demo-variant-frame=<kit>`). */
@@ -820,10 +820,18 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
       move: (delta, moved) => {
         if (!start) return;
         candidate = moveRect(start, delta, area);
-        zone = dragZoneFor(policy, deskPoint(moved), area, snapped);
+        // Ctrl or Cmd turns off every pull but the desk's own edge zones:
+        // the zones beside snapped windows and the magnets.
+        const bypass = bypassMagnet(moved);
+        zone = dragZoneFor(
+          policy,
+          deskPoint(moved),
+          area,
+          bypass ? [] : snapped
+        );
         // A zone owns the drop; otherwise a free drag's edges are pulled
-        // onto the desk's and the other windows' lines (Ctrl or Cmd: free).
-        if (!zone && policy === 'free' && !bypassMagnet(moved)) {
+        // onto the desk's and the other windows' lines.
+        if (!zone && policy === 'free' && !bypass) {
           const pulled = magnetMove(candidate, peers, area);
           candidate = pulled.rect;
           setGuides(pulled.guides);

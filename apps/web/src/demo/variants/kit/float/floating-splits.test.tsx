@@ -19,7 +19,6 @@ import {
 import { deskFromReport } from '../desk-layout';
 import FloatingSplits from './floating-splits';
 import {
-  cascade,
   firstRect,
   maximizedRect,
   moveRect,
@@ -27,6 +26,7 @@ import {
   TITLE_HEIGHT,
 } from './geometry';
 import { DURATION, flyTransform, setReducedMotion } from './motion';
+import { cascadeRects } from './placement';
 
 const DESK = { width: 1600, height: 900 };
 
@@ -272,7 +272,7 @@ describe('FloatingSplits', () => {
   it('places each pane as a window, cascading, and reports an unbounded area', () => {
     const { windowOf, onArea } = setup();
     expect(boxOf(windowOf('p1'))).toEqual(firstRect(DESK));
-    expect(boxOf(windowOf('p2'))).toEqual(cascade(firstRect(DESK), DESK));
+    expect(boxOf(windowOf('p2'))).toEqual(cascadeRects(2, DESK)[1]);
     expect(Number(windowOf('p3').style.zIndex)).toBeGreaterThan(
       Number(windowOf('p1').style.zIndex)
     );
@@ -330,7 +330,7 @@ describe('FloatingSplits', () => {
   it('places a pane Macro adds in front and forgets one it closes', () => {
     const { windowOf, setPanes, result } = setup(['p1']);
     setPanes(['p1', 'p4'] as PaneId[]);
-    expect(boxOf(windowOf('p4'))).toEqual(cascade(firstRect(DESK), DESK));
+    expect(boxOf(windowOf('p4'))).toEqual(cascadeRects(2, DESK)[1]);
     setPanes(['p4'] as PaneId[]);
     expect(result.container.querySelector('[data-split-pane="p1"]')).toBeNull();
   });
@@ -807,6 +807,18 @@ describe('FloatingSplits', () => {
     window.dispatchEvent(pointer('pointerup', at.x, at.y));
     expect(windowOf('p3').dataset.snap).toBe('right');
     expect(boxOf(windowOf('p3'))).toEqual(snapRect('right', DESK));
+  });
+
+  it('does not snap beside a snapped window while Ctrl or Cmd is held', async () => {
+    const { windowOf, result } = setup();
+    fromPage({ type: VARIANT_WINDOW, op: 'snap', pane: 'p1', zone: 'left' });
+    const title = windowOf('p3').querySelector('[data-kit-float-title]')!;
+    const edge = snapRect('left', DESK);
+    const at = { x: edge.left + edge.width + 40, y: 400 };
+    await drag(title, { x: 500, y: 100 }, at, { metaKey: true });
+    expect(result.container.querySelector('[data-kit-float-ghost]')).toBeNull();
+    window.dispatchEvent(pointer('pointerup', at.x, at.y, { metaKey: true }));
+    expect(windowOf('p3').dataset.snap).toBe('none');
   });
 
   it('pulls a resized edge onto the line of another window', async () => {

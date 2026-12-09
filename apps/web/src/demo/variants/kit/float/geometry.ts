@@ -50,8 +50,13 @@ export const SNAP_GAP = 8;
 /** How far each new window moves right and down from the one before. */
 export const CASCADE_STEP = 28;
 
-/** Below this desk width a new window opens maximized. */
-export const OPEN_MAXIMIZED_BELOW = 1280;
+/**
+ * Below this desk width a new window opens maximized. The desk is the stage
+ * the windows float on (the frame's root, after the kit's rail), not the
+ * page: a 1440 px laptop with a 236 px rail has a 1204 px desk and opens
+ * free windows; a 1280 px page has a 1044 px desk and opens maximized.
+ */
+export const OPEN_MAXIMIZED_BELOW = 1100;
 
 /** A pointer this close to the top, left or right edge snaps. */
 export const SNAP_EDGE = 24;
@@ -142,24 +147,6 @@ export function firstRect(desk: Size): Rect {
     },
     desk
   );
-}
-
-/**
- * The next window after `from`: `CASCADE_STEP` right and down, the same
- * size; back where the first window starts once it would leave the desk.
- */
-export function cascade(from: Rect, desk: Size): Rect {
-  const next = {
-    ...from,
-    left: from.left + CASCADE_STEP,
-    top: from.top + CASCADE_STEP,
-  };
-  const fits =
-    next.left + next.width <= desk.width &&
-    next.top + next.height <= desk.height;
-  if (fits) return constrain(next, desk);
-  const start = firstRect(desk);
-  return constrain({ ...from, left: start.left, top: start.top }, desk);
 }
 
 /** The zone a window dragged with the pointer at `point` snaps to, if any. */

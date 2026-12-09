@@ -4,8 +4,10 @@ import {
   MIN_WIDTH,
   type Rect,
   SNAP_GAP,
+  type SnapZone,
   snapRect,
 } from './geometry';
+import { freeZoneFor, type Peer, zoneIsFree } from './placement';
 import {
   dragZoneFor,
   MAGNET_DISTANCE,
@@ -181,7 +183,7 @@ describe('magnetResize', () => {
 });
 
 describe('neighbour zones', () => {
-  const left = { zone: 'left' as const, rect: snapRect('left', DESK) };
+  const left = { snap: 'left' as const, rect: snapRect('left', DESK) };
 
   it('snaps to the free half from beside a snapped window, not only at the edge', () => {
     const edge = left.rect.left + left.rect.width;
@@ -207,20 +209,20 @@ describe('neighbour zones', () => {
   });
 
   it('takes the other side for a window snapped right', () => {
-    const right = { zone: 'right' as const, rect: snapRect('right', DESK) };
+    const right = { snap: 'right' as const, rect: snapRect('right', DESK) };
     expect(
       neighbourZoneAt({ x: right.rect.left - 30, y: 300 }, [right], DESK)
     ).toBe('left');
   });
 
   it('snaps to the quarter beside a snapped quarter, and widens it to a free half', () => {
-    const tl = { zone: 'tl' as const, rect: snapRect('tl', DESK) };
+    const tl = { snap: 'tl' as const, rect: snapRect('tl', DESK) };
     const edge = tl.rect.left + tl.rect.width;
     // Beside a top-left quarter the whole right half is free: it widens.
     expect(neighbourZoneAt({ x: edge + 20, y: 200 }, [tl], DESK)).toBe('right');
     // With the bottom left taken as well, and the top right still free.
-    const bl = { zone: 'bl' as const, rect: snapRect('bl', DESK) };
-    const br = { zone: 'br' as const, rect: snapRect('br', DESK) };
+    const bl = { snap: 'bl' as const, rect: snapRect('bl', DESK) };
+    const br = { snap: 'br' as const, rect: snapRect('br', DESK) };
     expect(neighbourZoneAt({ x: edge + 20, y: 200 }, [tl, bl, br], DESK)).toBe(
       'tr'
     );
@@ -230,7 +232,7 @@ describe('neighbour zones', () => {
   });
 
   it('offers nothing when the zone is taken', () => {
-    const right = { zone: 'right' as const, rect: snapRect('right', DESK) };
+    const right = { snap: 'right' as const, rect: snapRect('right', DESK) };
     const edge = left.rect.left + left.rect.width;
     expect(
       neighbourZoneAt({ x: edge + 20, y: 400 }, [left, right], DESK)
@@ -255,13 +257,97 @@ describe('neighbour zones', () => {
     ).toBeUndefined();
   });
 
+  it('leaves the neighbour zones out without peers (Ctrl or Cmd held)', () => {
+    const edge = left.rect.left + left.rect.width;
+    const beside = { x: edge + 20, y: 400 };
+    expect(dragZoneFor('free', beside, DESK, [left])).toBe('right');
+    expect(dragZoneFor('free', beside, DESK, [])).toBeUndefined();
+    // The desk's own edge still takes the drop.
+    expect(dragZoneFor('free', { x: 800, y: 4 }, DESK, [])).toBe('max');
+  });
+
   it('gives only halves where only halves are allowed', () => {
-    const tl = { zone: 'tl' as const, rect: snapRect('tl', DESK) };
-    const bl = { zone: 'bl' as const, rect: snapRect('bl', DESK) };
-    const br = { zone: 'br' as const, rect: snapRect('br', DESK) };
+    const tl = { snap: 'tl' as const, rect: snapRect('tl', DESK) };
+    const bl = { snap: 'bl' as const, rect: snapRect('bl', DESK) };
+    const br = { snap: 'br' as const, rect: snapRect('br', DESK) };
     const edge = tl.rect.left + tl.rect.width;
     expect(
       dragZoneFor('halves', { x: edge + 20, y: 200 }, DESK, [tl, bl, br])
     ).toBe('right');
+  });
+});
+
+/** A small seeded generator, so a failing case can be replayed. */
+function seeded(seed: number) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+describe('free zones and neighbour zones agree on the same geometry', () => {
+  const ZONES: SnapZone[] = ['left', 'right', 'tl', 'tr', 'bl', 'br'];
+
+  it('offers the same zones to a new window and to a drag', () => {
+    for (let seed = 1; seed <= 150; seed += 1) {
+      const next = seeded(seed);
+      const pick = (min: number, max: number) =>
+        Math.round(min + next() * (max - min));
+      const desk = { width: pick(700, 1920), height: pick(560, 1080) };
+      const peers: Peer[] = [];
+      for (let index = pick(0, 4); index > 0; index -= 1) {
+        const snap = ZONES[pick(0, ZONES.length - 1)] as SnapZone;
+        peers.push({ snap, rect: snapRect(snap, desk) });
+      }
+      for (let index = pick(0, 2); index > 0; index -= 1) {
+        const width = pick(MIN_WIDTH, desk.width);
+        const height = pick(320, desk.height);
+        peers.push({
+          snap: 'none',
+          rect: {
+            left: pick(0, desk.width - width),
+            top: pick(0, desk.height - height),
+            width,
+            height,
+          },
+        });
+      }
+      const taken = peers.map((peer) => peer.rect);
+      const where = `seed ${seed}, desk ${desk.width}x${desk.height}`;
+      const offered = new Set<SnapZone>();
+      for (let y = 0; y <= desk.height; y += 24) {
+        for (let x = 0; x <= desk.width; x += 24) {
+          const zone = neighbourZoneAt({ x, y }, peers, desk);
+          if (!zone) continue;
+          // A drag is only ever offered a zone no window covers.
+          expect(zoneIsFree(zone, taken, desk), where).toBe(true);
+          offered.add(zone);
+        }
+      }
+      const free = freeZoneFor(peers, desk);
+      // A new window opens in a zone a drag could take too, and in none
+      // when a drag has none to take.
+      if (free) expect([...offered], where).toContain(free);
+      else expect([...offered], where).toEqual([]);
+    }
+  });
+
+  it('offers a new window nothing where a drag has nothing (a half beside a half, half covered)', () => {
+    const left: Peer = { snap: 'left', rect: snapRect('left', DESK) };
+    // A free window over the lower right: the right half is covered, and a
+    // lone top-right quarter is no neighbour of a half.
+    const cover: Peer = {
+      snap: 'none',
+      rect: { left: 900, top: 400, width: 600, height: 440 },
+    };
+    expect(freeZoneFor([left, cover], DESK)).toBeUndefined();
+    const edge = left.rect.left + left.rect.width;
+    expect(
+      neighbourZoneAt({ x: edge + 20, y: 200 }, [left, cover], DESK)
+    ).toBeUndefined();
   });
 });

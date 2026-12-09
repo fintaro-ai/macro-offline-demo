@@ -128,19 +128,30 @@ Placement and snapping are pure functions of pixel boxes on the desk:
   strip; otherwise it shrinks (to 85, 72, 60 %), then takes the nearest
   free spot, and only as a last resort the least covering one, so a title
   bar is never fully hidden and the tenth window does not land on the first.
-  When a snapped window leaves a free half or quarter (`freeZoneFor`), a new
+  When a snapped window leaves a free half or quarter beside it
+  (`freeZoneFor`, the zones a drag could take too: `neighbourOffers`), a new
   window opens snapped there.
+- **Maximized or free** (`OPEN_MAXIMIZED_BELOW`, 1100 px): decided by the
+  desk (stage) width, the frame's floating root after the kit's rail, never
+  the page's. A 1440 px laptop with a 236 px rail has a 1204 px desk and
+  opens free windows; a 1280 px page has 1044 px and opens them maximized.
+  `place` and `reconcile` both read the desk width, so a new window and a
+  restored one agree.
 - **Magnets** (`snap.magnetMove`, `magnetResize`): a dragged or resized
   window's edges pull to the desk inset and to the aligned or facing edges
   (8 px gap) of the other windows that show, within 12 px per axis, and a
   1 px guide line (`data-kit-float-guide="x|y"`, a static line) shows what
   it took. Only moved edges pull, never below the minimum size. Hold Ctrl or
-  Cmd (or Shift or Alt when resizing) to move freely.
+  Cmd (or Shift or Alt when resizing) to move freely: that turns off every
+  magnet and the neighbour zones; the desk's own edge zones still take a drop.
 - **Zones**: the screen-edge zones are 24 px wide (64 px in corners). Next
   to a snapped window the free half or quarter takes a drag within 72 px of
   the shared edge (`neighbourZoneAt`, `dragZoneFor`); the 1024-1199 px
-  policy maps quarters to halves.
-- **Arrange**: cascade uses `cascadeRects`; tile (`tileLayout`) fills rows
+  policy maps quarters to halves. A drag only counts snapped windows as
+  taking a zone (it may drop onto a free window); a new window also goes
+  around free ones.
+- **Arrange**: cascade uses `cascadeRects` (the only cascade; `openRect`
+  gives each step); tile (`tileLayout`) fills rows
   of equal windows and falls back to the cascade when the rows would be
   shorter than the minimum height.
 

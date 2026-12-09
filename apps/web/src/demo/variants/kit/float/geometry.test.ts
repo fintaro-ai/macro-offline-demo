@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   awayOffset,
-  CASCADE_STEP,
-  cascade,
   constrain,
   DESK_INSET,
   dragPolicy,
@@ -96,23 +94,6 @@ describe('placing', () => {
     expect(firstRect({ width: 700, height: 600 }).width).toBe(
       700 - 2 * DESK_INSET
     );
-  });
-
-  it('cascades by one step and wraps back to the start', () => {
-    const first = firstRect(DESK);
-    const second = cascade(first, DESK);
-    expect(second.left).toBe(first.left + CASCADE_STEP);
-    expect(second.top).toBe(first.top + CASCADE_STEP);
-    let rect = first;
-    for (let step = 0; step < 20; step += 1) rect = cascade(rect, DESK);
-    expect(rect.left + rect.width).toBeLessThanOrEqual(DESK.width);
-    expect(rect.top + rect.height).toBeLessThanOrEqual(DESK.height);
-    const wrapped = cascade(
-      { ...first, left: DESK.width - first.width, top: 60 },
-      DESK
-    );
-    expect(wrapped.left).toBe(first.left);
-    expect(wrapped.top).toBe(first.top);
   });
 });
 

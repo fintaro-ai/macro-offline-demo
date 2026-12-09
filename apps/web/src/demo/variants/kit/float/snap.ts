@@ -25,7 +25,7 @@ import {
   SNAP_GAP,
   type SnapZone,
 } from './geometry';
-import { zoneIsFree } from './placement';
+import { neighbourOffers, type Peer, type Side } from './placement';
 
 /** An edge this close to a target (pixels) is pulled onto it. */
 export const MAGNET_DISTANCE = 12;
@@ -177,36 +177,6 @@ export function magnetResize(
   return { rect: { left, top, width, height }, guides };
 }
 
-/** A window snapped into a zone, as drawn. */
-export type SnappedPeer = { zone: SnapZone; rect: Rect };
-
-/** The side of a snapped window the zone beside it touches. */
-type Side = 'left' | 'right' | 'top' | 'bottom';
-
-/** For each zone: the zones touching it, and the side of it they touch. */
-const NEIGHBOURS: Partial<
-  Record<SnapZone, readonly { zone: SnapZone; side: Side }[]>
-> = {
-  left: [{ zone: 'right', side: 'right' }],
-  right: [{ zone: 'left', side: 'left' }],
-  tl: [
-    { zone: 'tr', side: 'right' },
-    { zone: 'bl', side: 'bottom' },
-  ],
-  tr: [
-    { zone: 'tl', side: 'left' },
-    { zone: 'br', side: 'bottom' },
-  ],
-  bl: [
-    { zone: 'br', side: 'right' },
-    { zone: 'tl', side: 'top' },
-  ],
-  br: [
-    { zone: 'bl', side: 'left' },
-    { zone: 'tr', side: 'top' },
-  ],
-};
-
 /** The strip of `NEIGHBOUR_REACH` (and the gap) along one side of a box, outside it. */
 function stripBeside(box: Rect, side: Side): Rect {
   const depth = SNAP_GAP + NEIGHBOUR_REACH;
@@ -224,52 +194,34 @@ const holds = (box: Rect, point: Point) =>
   point.y >= box.top &&
   point.y <= box.top + box.height;
 
-/** A free quarter becomes the free half it is part of. */
-function widenZone(
-  zone: SnapZone,
-  taken: readonly Rect[],
-  desk: Size
-): SnapZone {
-  const half =
-    zone === 'tl' || zone === 'bl'
-      ? 'left'
-      : zone === 'tr' || zone === 'br'
-        ? 'right'
-        : undefined;
-  return half && zoneIsFree(half, taken, desk) ? half : zone;
-}
-
 /**
  * The free zone next to a snapped window that a drag at `point` snaps to: the
  * pointer within `NEIGHBOUR_REACH` of the snapped window's shared edge, along
  * it. A free quarter widens to its free half. Nothing when the zone is taken.
+ * `peers` is every other window shown; the zones are `neighbourOffers`, the
+ * same a new window opens in (`freeZoneFor`).
  */
 export function neighbourZoneAt(
   point: Point,
-  peers: readonly SnappedPeer[],
+  peers: readonly Peer[],
   desk: Size
 ): SnapZone | undefined {
-  const taken = peers.map((peer) => peer.rect);
-  for (const peer of peers) {
-    for (const { zone, side } of NEIGHBOURS[peer.zone] ?? []) {
-      if (!holds(stripBeside(peer.rect, side), point)) continue;
-      if (!zoneIsFree(zone, taken, desk)) continue;
-      return widenZone(zone, taken, desk);
-    }
-  }
-  return undefined;
+  return neighbourOffers(peers, desk).find((offer) =>
+    holds(stripBeside(offer.peer.rect, offer.side), point)
+  )?.zone;
 }
 
 /**
  * The zone a drag at `point` snaps to: the desk's edges and corners as
  * `dragZoneAt` has them, else the free zone beside a snapped window. Where
- * only halves are allowed a quarter counts as its side.
+ * only halves are allowed a quarter counts as its side. Pass no `peers` to
+ * leave the neighbour zones out (Ctrl or Cmd held).
  */
 export function dragZoneFor(
   policy: DragPolicy,
   point: Point,
   desk: Size,
-  peers: readonly SnappedPeer[]
+  peers: readonly Peer[]
 ): SnapZone | undefined {
   const edge = dragZoneAt(policy, point, desk);
   if (edge || policy === 'none') return edge;

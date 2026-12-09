@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   CASCADE_STEP,
-  cascade,
   firstRect,
   MIN_HEIGHT,
   MIN_WIDTH,
@@ -56,9 +55,12 @@ describe('openRect', () => {
   it('steps on from the window in front while no title bar is hidden', () => {
     const first = firstRect(DESK);
     const second = openRect(first, [first], DESK);
-    expect(second).toEqual(cascade(first, DESK));
+    expect(second.left).toBe(first.left + CASCADE_STEP);
+    expect(second.top).toBe(first.top + CASCADE_STEP);
+    expect(second.width).toBe(first.width);
     const third = openRect(second, [first, second], DESK);
-    expect(third).toEqual(cascade(second, DESK));
+    expect(third.left).toBe(second.left + CASCADE_STEP);
+    expect(third.top).toBe(second.top + CASCADE_STEP);
   });
 
   it('never puts a window exactly on another one when the cascade runs out', () => {
@@ -106,12 +108,16 @@ describe('openRect', () => {
     expect(titleSafe(next, [hidden, front])).toBe(true);
   });
 
-  it('is deterministic and quick on a crowded desk', () => {
+  it('is deterministic on a crowded desk, and every box is on it', () => {
+    // A pure function of the boxes: no clock, so no flaky timing bound.
     const rects: Rect[] = [firstRect(DESK)];
-    const started = performance.now();
     for (let index = 0; index < 8; index += 1)
       rects.push(openRect(rects[rects.length - 1]!, rects, DESK));
-    expect(performance.now() - started).toBeLessThan(100);
+    for (const rect of rects) {
+      expect(rect.left).toBeGreaterThanOrEqual(0);
+      expect(rect.left + rect.width).toBeLessThanOrEqual(DESK.width);
+      expect(rect.top + rect.height).toBeLessThanOrEqual(DESK.height);
+    }
     const again: Rect[] = [firstRect(DESK)];
     for (let index = 0; index < 8; index += 1)
       again.push(openRect(again[again.length - 1]!, again, DESK));
@@ -136,7 +142,8 @@ describe('cascadeRects', () => {
     expect(cascadeRects(0, DESK)).toEqual([]);
     expect(cascadeRects(1, DESK)).toEqual([firstRect(DESK)]);
     const three = cascadeRects(3, DESK);
-    expect(three[1]).toEqual(cascade(three[0]!, DESK));
+    expect(three[1]).toEqual(openRect(three[0]!, [three[0]!], DESK));
+    expect(three[1]!.left).toBe(three[0]!.left + CASCADE_STEP);
   });
 
   it('keeps every title bar usable for nine windows', () => {

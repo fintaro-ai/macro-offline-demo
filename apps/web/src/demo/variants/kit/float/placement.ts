@@ -231,17 +231,85 @@ export function zoneIsFree(
   return taken.every((rect) => overlapArea(rect, box) / area <= ZONE_FREE_MAX);
 }
 
+/** The side of a snapped window that the zone beside it touches. */
+export type Side = 'left' | 'right' | 'top' | 'bottom';
+
+/** For each zone: the zones touching it, and the side of it they touch. */
+const NEIGHBOURS: Partial<
+  Record<SnapZone, readonly { zone: SnapZone; side: Side }[]>
+> = {
+  left: [{ zone: 'right', side: 'right' }],
+  right: [{ zone: 'left', side: 'left' }],
+  tl: [
+    { zone: 'tr', side: 'right' },
+    { zone: 'bl', side: 'bottom' },
+  ],
+  tr: [
+    { zone: 'tl', side: 'left' },
+    { zone: 'br', side: 'bottom' },
+  ],
+  bl: [
+    { zone: 'br', side: 'right' },
+    { zone: 'tl', side: 'top' },
+  ],
+  br: [
+    { zone: 'bl', side: 'left' },
+    { zone: 'tr', side: 'top' },
+  ],
+};
+
+/** A free quarter becomes the free half it is part of. */
+function widenZone(
+  zone: SnapZone,
+  taken: readonly Rect[],
+  desk: Size
+): SnapZone {
+  const half =
+    zone === 'tl' || zone === 'bl'
+      ? 'left'
+      : zone === 'tr' || zone === 'br'
+        ? 'right'
+        : undefined;
+  return half && zoneIsFree(half, taken, desk) ? half : zone;
+}
+
+/** A free zone beside a snapped window, and the side of that window it touches. */
+export type NeighbourOffer = { peer: Peer; side: Side; zone: SnapZone };
+
+/**
+ * The one definition of "a free zone next to a snapped window", shared by a
+ * new window (`freeZoneFor`) and a drag (`neighbourZoneAt` in `snap.ts`), so
+ * both see the same geometry: for each snapped window, the zones that touch
+ * it and that no window covers (`peers` is every window shown, free ones
+ * included), a free quarter widened to its free half.
+ */
+export function neighbourOffers(
+  peers: readonly Peer[],
+  desk: Size
+): NeighbourOffer[] {
+  const taken = peers.map((peer) => peer.rect);
+  const offers: NeighbourOffer[] = [];
+  for (const peer of peers) {
+    if (peer.snap === 'none') continue;
+    for (const { zone, side } of NEIGHBOURS[peer.snap] ?? []) {
+      if (!zoneIsFree(zone, taken, desk)) continue;
+      offers.push({ peer, side, zone: widenZone(zone, taken, desk) });
+    }
+  }
+  return offers;
+}
+
 /**
  * The half or quarter a new window takes: only when a window is snapped
- * already (someone is arranging the desk by zones) and a zone is free.
+ * already (someone is arranging the desk by zones) and a zone beside one is
+ * free: the zones a drag could snap to as well (`neighbourOffers`).
  */
 export function freeZoneFor(
   peers: readonly Peer[],
   desk: Size
 ): SnapZone | undefined {
-  if (!peers.some((peer) => peer.snap !== 'none')) return undefined;
-  const taken = peers.map((peer) => peer.rect);
-  return ZONE_ORDER.find((zone) => zoneIsFree(zone, taken, desk));
+  const offered = new Set(neighbourOffers(peers, desk).map((o) => o.zone));
+  return ZONE_ORDER.find((zone) => offered.has(zone));
 }
 
 /**

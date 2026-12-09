@@ -58,8 +58,10 @@ split panes are the windows (`../kit/float/`): one frame for every window,
 so a window is a Macro pane with all of Macro inside it.
 
 - **Opening:** a new window flies out of its launcher entry (`from`, the
-  entry's box in the frame's pixels); below 1280 px of desk width it opens
-  maximized. Minimize flies into the entry, restore back out; maximize,
+  entry's box in the frame's pixels); below 1100 px of desk width (the stage
+  beside the rail, not the page: a 1440 px laptop has a 1204 px desk and
+  opens free windows) it opens maximized. Minimize flies into the entry,
+  restore back out; maximize,
   snap, arrange and undo move by FLIP; close drops away. Everything moves by
   transform and opacity only (`../kit/float/motion.ts`); with reduced motion
   (the system's or the kit's setting, `data-reduced-motion` on the root)
