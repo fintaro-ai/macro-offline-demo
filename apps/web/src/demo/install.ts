@@ -4,8 +4,9 @@
  * demo builds, at `noop.ts` otherwise), so it runs before any app module.
  *
  * Its static imports are demo modules and side-effect-free app constants
- * only, plus the theme signals (`studio/engine/theme-resync.ts`), which a
- * production build evaluates before this module anyway. Everything here is
+ * only, plus the theme signals (`studio/engine/theme-resync.ts`) and the
+ * interface language (`variants/page-language.ts`), which a production build
+ * evaluates before this module anyway. Everything here is
  * synchronous until the network is patched; the domain handlers and seeds,
  * which may import app modules, load afterwards and the router waits for
  * them (`store.ready`).
@@ -57,6 +58,7 @@ import { resyncThemeSignals } from './studio/engine/theme-resync';
 import { applyStudioFrameEnvironment } from './studio/frame';
 import { DEMO_TOOLS } from './tools';
 import { applyVariantFrameEnvironment } from './variants/frame-env';
+import { adoptStoredInterfaceLanguage } from './variants/page-language';
 import { applyUiBootParam } from './variants/ui-request';
 // Socket servers register now: the app opens its sockets before any domain loads.
 import './runtime/ws/gateway';
@@ -179,6 +181,12 @@ function install(): void {
   const meta = readDemoMeta();
   if (!isStudioOnboardingPreview()) syncLoginHint(bootSignedIn(meta));
   setInterfaceLanguageHint(bootInterfaceLanguage(meta), false);
+  // A production build has evaluated `lib/i18n/i18n.ts` before this installer
+  // (shared startup chunks), so it read the language stored before the wipe;
+  // the app's first render waits on the language, so switching it here paints
+  // the first screen in the boot language. A new onboarding user has no
+  // account language sync to correct it later.
+  adoptStoredInterfaceLanguage();
   // The kit picked in the Branding Studio, if any, before the theme feature
   // reads its storage; otherwise the app stays Original Macro.
   bootBrand();
