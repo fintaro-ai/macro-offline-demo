@@ -136,6 +136,8 @@ export default {
   fileFigmaHint: 'A .fig design file with its frames.',
   fileAgentPage: 'Agent page',
   fileAgentPageHint: 'An HTML page an agent built, such as a dashboard.',
+  fileChat: 'Chat session',
+  fileChatHint: 'A chat with the agent about the DACH pipeline.',
   fileOther: 'File',
   fileOtherHint: 'Another kind of file from the favourites.',
 

@@ -1,0 +1,30 @@
+import type { PartialDictionary } from '../../dictionary';
+
+export default {
+  add: 'Zur Seitenleiste hinzufügen',
+  addNamed: '{{name}} zur Seitenleiste hinzufügen',
+  edit: 'Tab bearbeiten',
+  editNamed: 'Tab {{name}} bearbeiten',
+  remove: 'Aus der Seitenleiste entfernen',
+  removeNamed: '{{name}} aus der Seitenleiste entfernen',
+  marker: 'In der Seitenleiste',
+  dialogTitleAdd: 'Zur Seitenleiste hinzufügen',
+  dialogTitleEdit: 'Tab der Seitenleiste bearbeiten',
+  dialogDescription:
+    'Wählen Sie ein Symbol und einen Namen. Die Seite öffnet sich als eigener Tab in der Seitenleiste.',
+  nameLabel: 'Name',
+  namePlaceholder: 'Name des Tabs',
+  searchLabel: 'Symbole suchen',
+  searchPlaceholder: 'Symbole suchen…',
+  iconsLabel: 'Symbole',
+  iconOption: 'Symbol {{name}}',
+  noIcons: 'Kein Symbol passt zu „{{query}}“',
+  showMore: 'Weitere Symbole anzeigen',
+  previewLabel: 'Vorschau',
+  confirmAdd: 'Hinzufügen',
+  confirmSave: 'Speichern',
+  cancel: 'Abbrechen',
+  added: 'Zur Seitenleiste hinzugefügt',
+  saved: 'Tab gespeichert',
+  removed: 'Aus der Seitenleiste entfernt',
+} satisfies PartialDictionary;

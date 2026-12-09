@@ -160,6 +160,14 @@ describe('overview cards', () => {
     ).toBe(true);
     expect(cardOffered(card('kits-macro-macro-light'), none)).toBe(true);
     expect(cardOffered(card('file-pdf'), none)).toBe(true);
+    // The chat session needs the Agents part, and is the first file card.
+    expect(cardOffered(card('file-chat'), none)).toBe(false);
+    expect(
+      cardOffered(card('file-chat'), { ...none, part: (id) => id === 'agents' })
+    ).toBe(true);
+    expect(OVERVIEW_CARDS.find((entry) => entry.section === 'files')?.id).toBe(
+      'file-chat'
+    );
   });
 
   it('name only parts the demo settings have', () => {

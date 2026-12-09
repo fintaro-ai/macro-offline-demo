@@ -36,6 +36,7 @@ const ENTITY_BLOCKS: Record<
   string
 > = {
   PROJECT: 'project',
+  AGENT_SESSION: 'agent',
   INITIATIVE: 'initiative',
   DATABASE: 'database',
   FORM: 'form',

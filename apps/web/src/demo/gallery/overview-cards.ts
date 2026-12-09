@@ -292,6 +292,7 @@ const FEATURES: readonly FeatureSpec[] = [
  * added to the favourites later) shows the generic file label and its id.
  */
 export const FILE_TEXT: Partial<Record<string, Text>> = {
+  chat: { title: 'demoOverview.fileChat', hint: 'demoOverview.fileChatHint' },
   word: { title: 'demoOverview.fileWord', hint: 'demoOverview.fileWordHint' },
   pdf: { title: 'demoOverview.filePdf', hint: 'demoOverview.filePdfHint' },
   excel: {
@@ -379,6 +380,7 @@ export const FILE_TEXT: Partial<Record<string, Text>> = {
  * item's view. Kinds that are plain documents need no part.
  */
 export const FILE_PARTS: Partial<Record<string, string>> = {
+  chat: 'agents',
   'crm-company': 'crm',
   contract: 'contracts',
   call: 'calls',

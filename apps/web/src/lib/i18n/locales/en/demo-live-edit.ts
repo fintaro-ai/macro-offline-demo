@@ -1,0 +1,51 @@
+// Demo builds only (src/demo/live-edit): agents that write into real files
+// while the visitor watches, one at a time or several in parallel.
+export default {
+  title: 'Live editing',
+  hint: 'Agents write into real files while you watch: one at a time, or several in parallel. Opens the file and starts at once.',
+  noScenes: 'No live demos are available yet.',
+  start: 'Start',
+  stop: 'Stop',
+  playing: 'Running',
+  agentsLabel: 'Agents',
+  agentCount: { one: '{{count}} agent', other: '{{count}} agents' },
+  modeParallel: 'Agents write at the same time',
+  modeSequence: 'Agents take turns',
+  unknownScene: 'There is no live demo called "{{id}}".',
+
+  barLabel: 'Live editing',
+  pause: 'Pause',
+  resume: 'Resume',
+  restart: 'Start again',
+  close: 'Close',
+  speedLabel: 'Speed',
+  speedValue: '{{speed}}×',
+  statusPreparing: 'Getting the file ready …',
+  statusRunning: 'Live',
+  statusPaused: 'Paused',
+  statusPausedInput: 'Paused while you edit',
+  statusFinished: 'Done',
+  statusStopped: 'Stopped',
+  statusFailed: 'The live demo could not start.',
+
+  chipsLabel: 'Agents at work',
+  chipWriting: 'Agent {{name}} is writing …',
+  chipWorking: 'Agent {{name}} is working …',
+  chipWaiting: 'Agent {{name}} is waiting',
+  chipDone: 'Agent {{name}} is done',
+  chipPaused: 'Agent {{name}} is paused',
+  chipStatus: 'Agent {{name}}: {{status}}',
+  cursorLabel: 'Agent {{name}}',
+
+  roleWriter: 'Writer',
+  roleEditor: 'Editor',
+  roleAnalyst: 'Analyst',
+  roleCoder: 'Developer',
+  roleDesigner: 'Designer',
+  roleResearcher: 'Researcher',
+  roleReviewer: 'Reviewer',
+
+  sceneMarkdownSingleTitle: 'Agent writes a note',
+  sceneMarkdownSingleDescription:
+    'Mara writes a short meeting note into a new document, typing live in the real editor.',
+};

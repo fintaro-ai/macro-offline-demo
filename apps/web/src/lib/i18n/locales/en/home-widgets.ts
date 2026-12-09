@@ -22,4 +22,11 @@ export default {
   pickSearching: 'Finding…',
   pickNoResults: 'Nothing found',
   pickLoadMore: 'Show more',
+  dashboardAdd: 'Add as dashboard',
+  dashboardRemove: 'Remove from dashboard',
+  dashboardMarker: 'On your dashboard',
+  dashboardTaller: 'Make taller',
+  dashboardShorter: 'Make shorter',
+  dashboardFrameTitle: 'Dashboard {{name}}',
+  resizeFailed: 'Couldn’t change the height.',
 };

@@ -7,18 +7,21 @@
  */
 import { DEFAULT_MODEL, Model } from '@core/component/AI/constant/model';
 import { MACRO_NEW_BOT_ID } from '@core/constant/macroNew';
-import type { DemoWorld } from '../../store/types';
 import type { AgentRow } from '../../handlers/ai-agents-routines-search/agents/bots';
 import {
   type SessionRow,
   TABLES,
 } from '../../handlers/ai-agents-routines-search/shared/tables';
+import type { DemoWorld } from '../../store/types';
 import type { DemoSeedContext } from '../registry';
 
 export const AGENT_KEYS = ['sales', 'support', 'release'] as const;
 export type AgentKey = (typeof AGENT_KEYS)[number];
 
-export function agentBotId(ctx: Pick<DemoSeedContext, 'ids'>, key: AgentKey): string {
+export function agentBotId(
+  ctx: Pick<DemoSeedContext, 'ids'>,
+  key: AgentKey
+): string {
   return ctx.ids.uuid(`ai:agent:${key}`);
 }
 
@@ -135,7 +138,11 @@ type SessionSeed = {
   key: string;
   name: { de: string; en: string };
   /** Minutes before now of each turn. */
-  turns: { at: { days?: number; hours?: number; minutes?: number }; prompt: { de: string; en: string }; intent?: string }[];
+  turns: {
+    at: { days?: number; hours?: number; minutes?: number };
+    prompt: { de: string; en: string };
+    intent?: string;
+  }[];
   agent?: AgentKey;
   source?: SessionRow['source'];
   visibility?: SessionRow['visibility'];
@@ -155,110 +162,298 @@ const SESSIONS: SessionSeed[] = [
   {
     key: 'ai:session:day',
     name: { de: 'Tagesüberblick', en: 'Daily overview' },
-    turns: [{ at: { hours: -1, minutes: -40 }, prompt: { de: 'Was steht heute an?', en: 'What’s on today?' }, intent: 'day' }],
+    turns: [
+      {
+        at: { hours: -1, minutes: -40 },
+        prompt: { de: 'Was steht heute an?', en: 'What’s on today?' },
+        intent: 'day',
+      },
+    ],
   },
   {
     key: 'ai:session:donautal',
-    name: { de: 'Status Donautal Logistik AG', en: 'Donautal Logistik AG status' },
+    name: {
+      de: 'Status Donautal Logistik AG',
+      en: 'Donautal Logistik AG status',
+    },
     turns: [
-      { at: { hours: -3, minutes: -10 }, prompt: { de: 'Wie steht es um Donautal Logistik?', en: 'How are things with Donautal Logistik?' }, intent: 'customer' },
-      { at: { hours: -3, minutes: -4 }, prompt: { de: 'Entwirf eine Antwort an Markus Ebner zu den Staffelpreisen von Donautal.', en: 'Draft a reply to Markus Ebner at Donautal about volume pricing.' }, intent: 'email-draft' },
+      {
+        at: { hours: -3, minutes: -10 },
+        prompt: {
+          de: 'Wie steht es um Donautal Logistik?',
+          en: 'How are things with Donautal Logistik?',
+        },
+        intent: 'customer',
+      },
+      {
+        at: { hours: -3, minutes: -4 },
+        prompt: {
+          de: 'Entwirf eine Antwort an Markus Ebner zu den Staffelpreisen von Donautal.',
+          en: 'Draft a reply to Markus Ebner at Donautal about volume pricing.',
+        },
+        intent: 'email-draft',
+      },
     ],
     unread: true,
   },
   {
     key: 'ai:session:jourfixe',
     name: { de: 'Jour fixe zusammengefasst', en: 'Weekly meeting summary' },
-    turns: [{ at: { days: -1, hours: -2 }, prompt: { de: 'Fasse das Protokoll vom letzten Jour fixe zusammen.', en: 'Summarize the minutes of the last weekly meeting.' }, intent: 'summarize' }],
+    turns: [
+      {
+        at: { days: -1, hours: -2 },
+        prompt: {
+          de: 'Fasse das Protokoll vom letzten Jour fixe zusammen.',
+          en: 'Summarize the minutes of the last weekly meeting.',
+        },
+        intent: 'summarize',
+      },
+    ],
   },
   {
     key: 'ai:session:compare',
     name: { de: 'Angebote im Vergleich', en: 'Offers compared' },
-    turns: [{ at: { days: -1, hours: -5 }, prompt: { de: 'Vergleiche die offenen Angebote für Donautal, Feldkirch und Hofmann.', en: 'Compare the open offers for Donautal, Feldkirch and Hofmann.' }, intent: 'compare' }],
+    turns: [
+      {
+        at: { days: -1, hours: -5 },
+        prompt: {
+          de: 'Vergleiche die offenen Angebote für Donautal, Feldkirch und Hofmann.',
+          en: 'Compare the open offers for Donautal, Feldkirch and Hofmann.',
+        },
+        intent: 'compare',
+      },
+    ],
   },
   {
     key: 'ai:session:pipeline',
     name: { de: 'Vertriebspipeline DACH', en: 'DACH sales pipeline' },
     agent: 'sales',
-    turns: [{ at: { days: -2, hours: -1 }, prompt: { de: 'Wie sieht unsere Pipeline für Dezember aus?', en: 'What does our pipeline look like for December?' }, intent: 'pipeline' }],
+    // The seeded chat favorite (`storage-drive-projects/favorites.ts`, kind
+    // `chat`): three turns, six messages, one fixed id.
+    turns: [
+      {
+        at: { days: -2, hours: -1 },
+        prompt: {
+          de: 'Wie sieht unsere Pipeline für Dezember aus?',
+          en: 'What does our pipeline look like for December?',
+        },
+        intent: 'pipeline',
+      },
+      {
+        at: { days: -2, hours: -1, minutes: 8 },
+        prompt: {
+          de: 'Vergleiche die offenen Angebote für Donautal, Feldkirch und Hofmann.',
+          en: 'Compare the open offers for Donautal, Feldkirch and Hofmann.',
+        },
+        intent: 'compare',
+      },
+      {
+        at: { days: -2, hours: -1, minutes: 15 },
+        prompt: {
+          de: 'Was muss ich diese Woche für die Stadtwerke Feldkirch noch erledigen?',
+          en: 'What do I still need to do for Stadtwerke Feldkirch this week?',
+        },
+        intent: 'customer',
+      },
+    ],
   },
   {
     key: 'ai:session:feldkirch',
-    name: { de: 'Vorbereitung Stadtwerke Feldkirch', en: 'Stadtwerke Feldkirch prep' },
+    name: {
+      de: 'Vorbereitung Stadtwerke Feldkirch',
+      en: 'Stadtwerke Feldkirch prep',
+    },
     agent: 'sales',
-    turns: [{ at: { days: -2, hours: -6 }, prompt: { de: 'Bereite mich auf das Gespräch mit den Stadtwerken Feldkirch vor.', en: 'Prepare me for the call with Stadtwerke Feldkirch.' }, intent: 'customer' }],
+    turns: [
+      {
+        at: { days: -2, hours: -6 },
+        prompt: {
+          de: 'Bereite mich auf das Gespräch mit den Stadtwerken Feldkirch vor.',
+          en: 'Prepare me for the call with Stadtwerke Feldkirch.',
+        },
+        intent: 'customer',
+      },
+    ],
   },
   {
     key: 'ai:session:support',
     name: { de: 'Support-Triage', en: 'Support triage' },
     agent: 'support',
-    turns: [{ at: { days: -1, hours: -8 }, prompt: { de: 'Welche Supportfälle sind heute dringend?', en: 'Which support cases are urgent today?' }, intent: 'support' }],
+    turns: [
+      {
+        at: { days: -1, hours: -8 },
+        prompt: {
+          de: 'Welche Supportfälle sind heute dringend?',
+          en: 'Which support cases are urgent today?',
+        },
+        intent: 'support',
+      },
+    ],
     unread: true,
   },
   {
     key: 'ai:session:release',
     name: { de: 'Release 4.3 – Stand', en: 'Release 4.3 status' },
     agent: 'release',
-    turns: [{ at: { days: -3, hours: -2 }, prompt: { de: 'Wie ist der Stand für Release 4.3 „Gletscher“?', en: 'What’s the status of release 4.3 “Gletscher”?' }, intent: 'release' }],
+    turns: [
+      {
+        at: { days: -3, hours: -2 },
+        prompt: {
+          de: 'Wie ist der Stand für Release 4.3 „Gletscher“?',
+          en: 'What’s the status of release 4.3 “Gletscher”?',
+        },
+        intent: 'release',
+      },
+    ],
   },
   {
     key: ROUTINE_RUN_SESSIONS.inbox,
     name: { de: 'Posteingang zusammengefasst', en: 'Inbox summary' },
     source: 'ROUTINE',
     routineKey: 'inbox',
-    turns: [{ at: { hours: -4 }, prompt: { de: 'Fasse meinen Posteingang der letzten 24 Stunden zusammen und markiere, was heute eine Antwort braucht.', en: 'Summarize my inbox from the last 24 hours and flag what needs a reply today.' }, intent: 'inbox' }],
+    turns: [
+      {
+        at: { hours: -4 },
+        prompt: {
+          de: 'Fasse meinen Posteingang der letzten 24 Stunden zusammen und markiere, was heute eine Antwort braucht.',
+          en: 'Summarize my inbox from the last 24 hours and flag what needs a reply today.',
+        },
+        intent: 'inbox',
+      },
+    ],
   },
   {
     key: ROUTINE_RUN_SESSIONS.weekly,
     name: { de: 'Wochenbericht Vertrieb', en: 'Weekly sales report' },
     source: 'ROUTINE',
     routineKey: 'weekly',
-    turns: [{ at: { days: -6, hours: -3 }, prompt: { de: 'Erstelle den Wochenbericht Vertrieb für das Team.', en: 'Create the weekly sales report for the team.' }, intent: 'weekly' }],
+    turns: [
+      {
+        at: { days: -6, hours: -3 },
+        prompt: {
+          de: 'Erstelle den Wochenbericht Vertrieb für das Team.',
+          en: 'Create the weekly sales report for the team.',
+        },
+        intent: 'weekly',
+      },
+    ],
   },
   {
     key: ROUTINE_RUN_SESSIONS.offers,
     name: { de: 'Offene Angebote geprüft', en: 'Open offers reviewed' },
     source: 'ROUTINE',
     routineKey: 'offers',
-    turns: [{ at: { days: -3, hours: -5 }, prompt: { de: 'Prüfe alle offenen Angebote und nenne die, bei denen wir nachfassen müssen.', en: 'Review all open offers and list the ones we need to follow up on.' }, intent: 'compare' }],
+    turns: [
+      {
+        at: { days: -3, hours: -5 },
+        prompt: {
+          de: 'Prüfe alle offenen Angebote und nenne die, bei denen wir nachfassen müssen.',
+          en: 'Review all open offers and list the ones we need to follow up on.',
+        },
+        intent: 'compare',
+      },
+    ],
   },
   {
     key: 'ai:session:suggestion-invoices',
-    name: { de: 'November-Belege an die Steuerberatung', en: 'November receipts to the tax advisor' },
+    name: {
+      de: 'November-Belege an die Steuerberatung',
+      en: 'November receipts to the tax advisor',
+    },
     source: 'AGENT',
     visibility: 'UNLISTED',
-    turns: [{ at: { hours: -20 }, prompt: { de: 'Sende alle Eingangsrechnungen vom November gesammelt an Moser Steuerberatung.', en: 'Send all incoming November invoices to Moser Steuerberatung in one email.' }, intent: 'find' }],
+    turns: [
+      {
+        at: { hours: -20 },
+        prompt: {
+          de: 'Sende alle Eingangsrechnungen vom November gesammelt an Moser Steuerberatung.',
+          en: 'Send all incoming November invoices to Moser Steuerberatung in one email.',
+        },
+        intent: 'find',
+      },
+    ],
   },
   {
     key: 'ai:session:remember',
     name: { de: 'Erinnerung gespeichert', en: 'Memory saved' },
-    turns: [{ at: { days: -4, hours: -1 }, prompt: { de: 'Merk dir, dass Angebote an Stadtwerke immer über Sophie Wagner laufen.', en: 'Remember that offers to municipal utilities always go through Sophie Wagner.' }, intent: 'remember' }],
+    turns: [
+      {
+        at: { days: -4, hours: -1 },
+        prompt: {
+          de: 'Merk dir, dass Angebote an Stadtwerke immer über Sophie Wagner laufen.',
+          en: 'Remember that offers to municipal utilities always go through Sophie Wagner.',
+        },
+        intent: 'remember',
+      },
+    ],
   },
   {
     key: 'ai:session:kaltenbach',
-    name: { de: 'Verlängerung Brauerei Kaltenbach', en: 'Brauerei Kaltenbach renewal' },
-    turns: [{ at: { days: -5, hours: -3 }, prompt: { de: 'Wie steht es um die Verlängerung bei der Brauerei Kaltenbach?', en: 'Where are we with the Brauerei Kaltenbach renewal?' }, intent: 'customer' }],
+    name: {
+      de: 'Verlängerung Brauerei Kaltenbach',
+      en: 'Brauerei Kaltenbach renewal',
+    },
+    turns: [
+      {
+        at: { days: -5, hours: -3 },
+        prompt: {
+          de: 'Wie steht es um die Verlängerung bei der Brauerei Kaltenbach?',
+          en: 'Where are we with the Brauerei Kaltenbach renewal?',
+        },
+        intent: 'customer',
+      },
+    ],
   },
   {
     key: 'ai:session:inbox',
     name: { de: 'Posteingang am Montag', en: 'Monday inbox' },
-    turns: [{ at: { days: -6, hours: -7 }, prompt: { de: 'Fasse meine ungelesenen Mails zusammen.', en: 'Summarize my unread email.' }, intent: 'inbox' }],
+    turns: [
+      {
+        at: { days: -6, hours: -7 },
+        prompt: {
+          de: 'Fasse meine ungelesenen Mails zusammen.',
+          en: 'Summarize my unread email.',
+        },
+        intent: 'inbox',
+      },
+    ],
   },
   {
     key: 'ai:session:tasks',
     name: { de: 'Offene Aufgaben', en: 'Open tasks' },
     archived: true,
-    turns: [{ at: { days: -8, hours: -2 }, prompt: { de: 'Welche Aufgaben sind diese Woche fällig?', en: 'Which tasks are due this week?' }, intent: 'tasks' }],
+    turns: [
+      {
+        at: { days: -8, hours: -2 },
+        prompt: {
+          de: 'Welche Aufgaben sind diese Woche fällig?',
+          en: 'Which tasks are due this week?',
+        },
+        intent: 'tasks',
+      },
+    ],
   },
   {
     key: 'ai:session:help',
     name: { de: 'Was Macro kann', en: 'What Macro can do' },
     archived: true,
-    turns: [{ at: { days: -12 }, prompt: { de: 'Was kannst du alles für mich tun?', en: 'What can you do for me?' }, intent: 'help' }],
+    turns: [
+      {
+        at: { days: -12 },
+        prompt: {
+          de: 'Was kannst du alles für mich tun?',
+          en: 'What can you do for me?',
+        },
+        intent: 'help',
+      },
+    ],
   },
 ];
 
-export function sessionId(ctx: Pick<DemoSeedContext, 'ids'>, key: string): string {
+export function sessionId(
+  ctx: Pick<DemoSeedContext, 'ids'>,
+  key: string
+): string {
   return ctx.ids.uuid(key);
 }
 
@@ -275,14 +470,22 @@ export function seedSessions(world: DemoWorld, ctx: DemoSeedContext): void {
     const first = turns[0]!.at;
     const last = turns[turns.length - 1]!.at;
     const updated = new Date(Date.parse(last) + 70_000).toISOString();
-    const routineId = seed.routineKey ? ctx.ids.uuid(`ai:routine:${seed.routineKey}`) : null;
+    const routineId = seed.routineKey
+      ? ctx.ids.uuid(`ai:routine:${seed.routineKey}`)
+      : null;
     rows[id] = {
       id,
       name: ctx.text(seed.name),
       ownerId: owner.userId,
       botId: seed.agent ? agentBotId(ctx, seed.agent) : MACRO_NEW_BOT_ID,
       harness: 'in-memory',
-      model: seed.model ?? (seed.agent === 'release' ? Model.opus55 : seed.agent === 'support' ? Model.haiku55 : DEFAULT_MODEL),
+      model:
+        seed.model ??
+        (seed.agent === 'release'
+          ? Model.opus55
+          : seed.agent === 'support'
+            ? Model.haiku55
+            : DEFAULT_MODEL),
       effort: 'medium',
       acpSessionId: `acp-${id}`,
       source: seed.source ?? 'USER',
@@ -291,11 +494,17 @@ export function seedSessions(world: DemoWorld, ctx: DemoSeedContext): void {
       turnState: 'idle',
       createdAt: first,
       updatedAt: updated,
-      viewedAt: seed.unread ? new Date(Date.parse(first) - 60_000).toISOString() : updated,
+      viewedAt: seed.unread
+        ? new Date(Date.parse(first) - 60_000).toISOString()
+        : updated,
       archivedAt: seed.archived ? updated : null,
       archivedBy: seed.archived ? 'USER' : null,
       origin: routineId
-        ? { origin: 'routine', routine: routineId, firing: { kind: 'scheduled', at: first } }
+        ? {
+            origin: 'routine',
+            routine: routineId,
+            firing: { kind: 'scheduled', at: first },
+          }
         : { origin: 'requested', by: owner.userId },
       instructions: null,
       named: true,

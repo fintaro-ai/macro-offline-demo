@@ -25,6 +25,7 @@ import {
   setInterfaceLanguageHint,
   syncLoginHint,
 } from './lifecycle';
+import { applyLiveEditBootParam, liveEditLinked } from './live-edit/request';
 import { DEMO_MODE, isStudioOnboardingPreview } from './mode';
 import { exposeDemoApi } from './runtime/api';
 import { recordDemoIssue } from './runtime/diagnostics';
@@ -131,12 +132,22 @@ async function loadDemo(store: DemoStore): Promise<void> {
     detach(startSimulation(store), 'simulation');
   }
 
+  // A link's live edit plays once the app is on screen; the plain page loads none of it.
+  if (liveEditLinked() && window.parent === window) {
+    detach(playLinkedLiveScene(), 'live edit link');
+  }
+
   for (const delayMs of DATABASE_INVENTORY_DELAYS_MS) {
     setTimeout(
       () => detach(rememberAppDatabases(), 'database inventory'),
       delayMs
     );
   }
+}
+
+async function playLinkedLiveScene(): Promise<void> {
+  const { startRequestedLiveScene } = await import('./live-edit/boot');
+  await startRequestedLiveScene();
 }
 
 function install(): void {
@@ -176,6 +187,8 @@ function install(): void {
     bootDemoFocus();
     // A link's desktop tabs (`?demo-desktop-tabs[=off]`), stored after the wipe.
     applyDesktopTabsBootParam();
+    // A link's live edit (`?demo-live=<scene>`), played once the app is shown.
+    applyLiveEditBootParam();
   }
 
   const meta = readDemoMeta();

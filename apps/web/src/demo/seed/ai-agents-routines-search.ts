@@ -15,5 +15,5 @@ registerSeed(
     seedSessions(world, ctx);
     seedRoutines(world, ctx);
   },
-  { order: 200, version: 1 }
+  { order: 200, version: 2 }
 );

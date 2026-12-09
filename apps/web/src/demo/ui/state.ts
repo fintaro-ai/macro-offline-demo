@@ -70,6 +70,7 @@ export const START_PARAMS = [
   'demo-logo',
   'demo-gallery',
   'demo-desktop-tabs',
+  'demo-live',
   'workspace-shell',
 ];
 

@@ -9,6 +9,7 @@ import { Button, cn, Input, Select, ToggleSwitch } from '@ui';
 import { createMemo, createSignal, For, Show } from 'solid-js';
 import { DesktopTabsRow } from '../desktop-tabs/control';
 import { FocusModeRow } from '../focus/control';
+import { LiveEditSection } from '../live-edit/control';
 import { DEMO_TOOLS } from '../tools';
 import {
   WorkspaceThemeNameRow,
@@ -361,6 +362,8 @@ export function DemoSettingsSection() {
       <Show when={demoWorkspaceThemeRequested()}>
         <WorkspaceThemeNameRow />
       </Show>
+
+      <LiveEditSection />
 
       <Button
         variant="ghost"

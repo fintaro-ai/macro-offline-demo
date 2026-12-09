@@ -1572,4 +1572,9 @@ export default {
     'Practising needs a keyboard. On a phone I can only show the shortcuts.',
   agentReplyPracticeEmpty:
     'The app offers none of these shortcuts on this page right now.',
+
+  // A web link file in the Drive (src/demo/web-link).
+  webLinkOpen: 'Open website',
+  webLinkHint: 'Opens in a new tab. This demo does not load the page itself.',
+  webLinkBroken: 'This link could not be read.',
 };

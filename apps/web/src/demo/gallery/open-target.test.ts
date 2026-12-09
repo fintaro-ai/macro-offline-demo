@@ -52,6 +52,13 @@ describe('favoriteRoute', () => {
     expect(favoriteRoute(store, 'channel')).toBe(
       `/channel/${favoriteEntityId({ ids }, channel)}`
     );
+    const chat = DRIVE_FAVORITES.find((seed) => seed.kind === 'chat')!;
+    expect(favoriteRoute(store, 'chat')).toBe(
+      `/agent/${ids.uuid('ai:session:pipeline')}`
+    );
+    expect(favoriteRoute(store, 'chat')).toBe(
+      `/agent/${favoriteEntityId({ ids }, chat)}`
+    );
     const company = DRIVE_FAVORITES.find(
       (seed) => seed.kind === 'crm-company'
     )!;

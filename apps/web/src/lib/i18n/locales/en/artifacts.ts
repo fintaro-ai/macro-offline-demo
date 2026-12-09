@@ -40,4 +40,24 @@ export default {
   chatHide: 'Hide page',
   chatShow: 'Show page',
   embedOpen: 'Open {{name}}',
+  // Sharing an artifact: the row action and the Share dialog's public page.
+  shareAction: 'Share',
+  shareRow: 'Share {{name}}',
+  linkCopied: 'Link copied to clipboard.',
+  linkCopyFailed: 'Could not copy the link.',
+  publicPageTitle: 'Public page',
+  publicPageDescription:
+    'Anyone with this link sees the page on its own, full screen and read-only. No sign-in needed.',
+  publicPageRole: 'View only',
+  publicPageLinkLabel: 'Public page link',
+  publicPageCopy: 'Copy link',
+  publicPageOpen: 'Open page',
+  publicPagePrivacy: 'The link holds only the page’s ID, no personal data.',
+  // The public page itself: the page alone, with a small footer.
+  sharedPageLoading: 'Loading page',
+  sharedPageUnavailableTitle: 'This page isn’t available',
+  sharedPageUnavailableDescription:
+    'The link may be wrong, or the page is no longer shared.',
+  sharedPageReadOnly: 'View only',
+  sharedPageMadeWith: 'Made with Macro',
 };

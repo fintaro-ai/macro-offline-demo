@@ -47,6 +47,7 @@ import demoDesktopTabs from './en/demo-desktop-tabs';
 import demoFocus from './en/demo-focus';
 import demoGallery from './en/demo-gallery';
 import demoLeadHunt from './en/demo-lead-hunt';
+import demoLiveEdit from './en/demo-live-edit';
 import demoOverview from './en/demo-overview';
 import demoSettings from './en/demo-settings';
 import demoTelephony from './en/demo-telephony';
@@ -119,6 +120,7 @@ import workspaceBrain from './en/workspace-brain';
 import workspaceChat from './en/workspace-chat';
 import workspaceDashboard from './en/workspace-dashboard';
 import workspaceIt from './en/workspace-it';
+import sidebarTabs from './en/sidebar-tabs';
 import workspaceShell from './en/workspace-shell';
 import workspaceWork from './en/workspace-work';
 
@@ -181,6 +183,7 @@ export default {
   demoFocus,
   demoGallery,
   demoLeadHunt,
+  demoLiveEdit,
   demoOverview,
   demoSettings,
   demoTelephony,
@@ -245,6 +248,7 @@ export default {
   workspaceChat,
   workspaceDashboard,
   workspaceIt,
+  sidebarTabs,
   workspaceShell,
   workspaceWork,
   onboarding,

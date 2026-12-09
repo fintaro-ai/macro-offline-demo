@@ -3,6 +3,7 @@ import workspaceBrain from './de/workspace-brain';
 import workspaceChat from './de/workspace-chat';
 import workspaceDashboard from './de/workspace-dashboard';
 import workspaceIt from './de/workspace-it';
+import sidebarTabs from './de/sidebar-tabs';
 import workspaceShell from './de/workspace-shell';
 import workspaceWork from './de/workspace-work';
 
@@ -1174,6 +1175,51 @@ export default {
     cardHint:
       'Öffnet die Demo in einem neuen Tab: Agenten finden Leads, schreiben Entwürfe in Mail und füllen eine Datenbank.',
   },
+  demoLiveEdit: {
+    title: 'Live-Bearbeitung',
+    hint: 'Agenten schreiben live in echte Dateien, während Sie zusehen: einzeln oder mehrere parallel. Öffnet die Datei und startet sofort.',
+    noScenes: 'Es sind noch keine Live-Demos verfügbar.',
+    start: 'Starten',
+    stop: 'Stoppen',
+    playing: 'Läuft',
+    agentsLabel: 'Agenten',
+    agentCount: { one: '{{count}} Agent', other: '{{count}} Agenten' },
+    modeParallel: 'Die Agenten schreiben gleichzeitig',
+    modeSequence: 'Die Agenten kommen nacheinander dran',
+    unknownScene: 'Es gibt keine Live-Demo „{{id}}“.',
+    barLabel: 'Live-Bearbeitung',
+    pause: 'Pausieren',
+    resume: 'Fortsetzen',
+    restart: 'Noch einmal starten',
+    close: 'Schließen',
+    speedLabel: 'Tempo',
+    speedValue: '{{speed}}×',
+    statusPreparing: 'Die Datei wird vorbereitet …',
+    statusRunning: 'Live',
+    statusPaused: 'Pausiert',
+    statusPausedInput: 'Pausiert, solange Sie bearbeiten',
+    statusFinished: 'Fertig',
+    statusStopped: 'Gestoppt',
+    statusFailed: 'Die Live-Demo konnte nicht starten.',
+    chipsLabel: 'Agenten bei der Arbeit',
+    chipWriting: 'Agent {{name}} schreibt …',
+    chipWorking: 'Agent {{name}} arbeitet …',
+    chipWaiting: 'Agent {{name}} wartet',
+    chipDone: 'Agent {{name}} ist fertig',
+    chipPaused: 'Agent {{name}} pausiert',
+    chipStatus: 'Agent {{name}}: {{status}}',
+    cursorLabel: 'Agent {{name}}',
+    roleWriter: 'Texte',
+    roleEditor: 'Lektorat',
+    roleAnalyst: 'Analyse',
+    roleCoder: 'Entwicklung',
+    roleDesigner: 'Gestaltung',
+    roleResearcher: 'Recherche',
+    roleReviewer: 'Prüfung',
+    sceneMarkdownSingleTitle: 'Agent schreibt eine Notiz',
+    sceneMarkdownSingleDescription:
+      'Mara schreibt eine kurze Besprechungsnotiz in ein neues Dokument und tippt live im echten Editor.',
+  },
   demoDesktopTabs: {
     title: 'Desktop-Tabs',
     switchHint:
@@ -1428,6 +1474,8 @@ export default {
     fileAgentPage: 'Agent-Seite',
     fileAgentPageHint:
       'Eine HTML-Seite, die ein Agent gebaut hat, etwa ein Dashboard.',
+    fileChat: 'Chat-Sitzung',
+    fileChatHint: 'Ein Chat mit dem Agenten über die DACH-Pipeline.',
     fileOther: 'Datei',
     fileOtherHint: 'Eine weitere Dateiart aus den Favoriten.',
     optionSettings: 'Demo-Einstellungen',
@@ -3456,6 +3504,25 @@ export default {
     emptyTitle: 'Noch keine Artefakte',
     emptyDescription:
       'Seiten, die Agenten veröffentlichen, erscheinen hier, zusammen mit allen anderen HTML-Dokumenten, die Sie öffnen können.',
+    shareAction: 'Teilen',
+    shareRow: '{{name}} teilen',
+    linkCopied: 'Link in die Zwischenablage kopiert.',
+    linkCopyFailed: 'Der Link konnte nicht kopiert werden.',
+    publicPageTitle: 'Öffentliche Seite',
+    publicPageDescription:
+      'Jeder mit diesem Link sieht die Seite für sich, im Vollbild und schreibgeschützt. Keine Anmeldung nötig.',
+    publicPageRole: 'Nur ansehen',
+    publicPageLinkLabel: 'Link zur öffentlichen Seite',
+    publicPageCopy: 'Link kopieren',
+    publicPageOpen: 'Seite öffnen',
+    publicPagePrivacy:
+      'Der Link enthält nur die ID der Seite, keine persönlichen Daten.',
+    sharedPageLoading: 'Seite wird geladen',
+    sharedPageUnavailableTitle: 'Diese Seite ist nicht verfügbar',
+    sharedPageUnavailableDescription:
+      'Der Link ist möglicherweise falsch, oder die Seite wird nicht mehr geteilt.',
+    sharedPageReadOnly: 'Nur ansehen',
+    sharedPageMadeWith: 'Erstellt mit Macro',
   },
   calendar: {
     dayEvents: 'Termine des Tages',
@@ -8221,6 +8288,10 @@ export default {
       'Üben braucht eine Tastatur. Auf dem Handy kann ich die Tastenkürzel nur zeigen.',
     agentReplyPracticeEmpty:
       'Die App bietet auf dieser Seite gerade keines dieser Tastenkürzel an.',
+    webLinkOpen: 'Webseite öffnen',
+    webLinkHint:
+      'Öffnet sich in einem neuen Tab. Diese Demo lädt die Seite selbst nicht.',
+    webLinkBroken: 'Dieser Link konnte nicht gelesen werden.',
   },
   databaseSyncs: {
     syncFrom: 'Synchronisieren aus…',
@@ -12294,6 +12365,7 @@ export default {
   workspaceChat,
   workspaceDashboard,
   workspaceIt,
+  sidebarTabs,
   workspaceShell,
   workspaceWork,
   home: {
@@ -14088,5 +14160,12 @@ export default {
     pickSearching: 'Suche läuft…',
     pickNoResults: 'Nichts gefunden',
     pickLoadMore: 'Mehr anzeigen',
+    dashboardAdd: 'Als Dashboard hinzufügen',
+    dashboardRemove: 'Vom Dashboard entfernen',
+    dashboardMarker: 'Auf Ihrem Dashboard',
+    dashboardTaller: 'Höher machen',
+    dashboardShorter: 'Niedriger machen',
+    dashboardFrameTitle: 'Dashboard {{name}}',
+    resizeFailed: 'Die Höhe konnte nicht geändert werden.',
   },
 } satisfies PartialDictionary;

@@ -73,17 +73,18 @@ module, worker and asset counts.
 | `?demo-fast` | No simulated latency or scripted delays (stays in the URL). Tests use it. |
 | `?demo-frame=desktop\|phone\|tablet` | Only inside an iframe: a Branding Studio device frame (`studio/frame.ts`; stays in the URL). Phone and tablet answer pointer and hover media queries as a touch device, so the app takes their layout; every frame keeps out of the page's history and takes `?demo-scheme=light\|dark` (below) for its own scheme. |
 | `?demo-frame-kit=draft\|saved` | Only inside a device frame: show the studio's unapplied draft of the applied kit (else the kit as saved), or the kit as saved, for before/after (`studio/engine/draft.ts`). Such a frame only follows the page: it writes no boot snapshot, saved kits or brand request (stays in the URL). |
-| `?demo-shell` | With `?demo-tools`, shows the demo shell under automation (`navigator.webdriver`), where it is hidden so other suites see the plain app. Never shows it without `?demo-tools` (stays in the URL). |
-| `?demo-clean` | Hides the demo shell, for screenshots (stays in the URL). Without `?demo-tools` it is hidden anyway. |
+| `?demo-shell` | With `?demo-tools`, shows the demo shell under automation (`navigator.webdriver`), where it is hidden so other suites see the plain app. Never shows it without `?demo-tools`; without them it lets the [hot corner](#hot-corner-on-the-plain-page) work under automation (stays in the URL). |
+| `?demo-clean` | Hides the demo shell and the hot corner, for screenshots (stays in the URL). Without `?demo-tools` the shell is hidden anyway. |
 | `?demo-chrome=none` | Only inside an iframe: the app draws no navigation chrome (no single sidebar, rail or phone dock) and its content card fills the frame; `variants/frame-nav.tsx` reports and drives the navigation for the page around it instead (`mode.ts`, `demoFrameChromeless`; stays in the URL). Warmthunder's live frame loads with it. |
 | `?demo-layout=float` | Only with `?demo-chrome=none` inside an iframe: Macro's split panes are floating windows over a transparent desk (`mode.ts`, `demoFrameFloating`; `variants/kit/float/`; stays in the URL). A window desktop's live frame loads with it. |
 | `?demo-sim` | Only inside an iframe: marks a booking simulator frame, which joins the simulator's store bridge (`booking/bridge.ts`; stays in the URL). |
 | `?demo-scheme=light\|dark`, `?demo-tz=<zone>` | Only inside an iframe: the frame's color scheme and default time zone, independent of the parent page (`booking/frame-env.ts`; stay in the URL). |
 | `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`) or a saved set of this browser. Applied, stored and removed from the URL before the app loads. |
 | `?demo-hide=<id>,…`, `?demo-show=<id>,…` | Parts (`settings/parts.ts`) hidden or shown on top of the preset (or of the stored choice without one). With `?demo-reset` they apply after the reset. Removed once applied. `simulation` is an alias of `demo-simulation` (`PART_ALIASES`), so `?demo-show=simulation` starts the [simulation](#simulation-simulation). |
-| `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [demo shell](#demo-shell), the [live agent](#live-agent) with its entry points and test hook, the Branding Studio's entry points, WebMCP and the local-AI panel. Off by default: the plain URL is macro main with the original brand and nothing else. Stays in the URL and is remembered in localStorage (`macro-demo-tools`, shared by the origin's tabs); `?demo-tools=off` turns them off again. |
+| `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [demo shell](#demo-shell), the [live agent](#live-agent) with its entry points and test hook, the Branding Studio's entry points, WebMCP and the local-AI panel. Off by default: the plain URL is macro main with the original brand and nothing else, except the [hot corner](#hot-corner-on-the-plain-page), which shows the Demo button only while a mouse is at the bottom right. Stays in the URL and is remembered in localStorage (`macro-demo-tools`, shared by the origin's tabs); `?demo-tools=off` turns them off again. |
 | `?workspace-shell` | Turns the workspace shell on (`WORKSPACE_SHELL`, `features/workspace-shell`): its own frame and pages over the app on two levels — the employees' workplace (dashboard, communication over the app's channels, brain, sandbox, cockpit, workshop, delivery notes) and the IT's area (overview, CEO agent, digital team, approvals, rights, order, setup). `?workspace-shell=<name>` names its wordmark. Its backend is `handlers/workspace/` (`/dss/workspace/…`), which fills a finished company once on first read; the demo person `max` is the IT admin, switch person from the sidebar footer. Off by default; remembered in localStorage (`macro-demo:workspace-shell`, kept by the demo's resets); `?workspace-shell=off` turns it off. Stays in the URL. Also a selectable theme: the Workspace theme row in „Demo anpassen“, the overview card and the link builder switch it with a reload ([Workspace theme](#workspace-theme-workspace-theme)); a switch there removes the parameter from the address first, or it would win again on the reload. |
 | `?demo-desktop-tabs`, `?demo-desktop-tabs=off` | Shows Macro the way the installed desktop program does ([Desktop tabs](#desktop-tabs-desktop-tabs)): a tab strip in the title area and one split layout per tab. `=off` turns it off. Removed once applied and remembered in localStorage (`macro-demo:desktop-tabs`; `=off` removes only that key); works with the demo tools on or off, inert on touch devices and in demo frames. |
+| `?demo-live=<scene>`, `&demo-live-agents=<n>`, `&demo-live-speed=slow\|normal\|fast` | Starts a live editing scene once the app is shown ([Live editing](#live-editing-live-edit)): agents write into a real file while you watch. Removed from the address, so a reload does not play it again; works with the demo tools on or off. An unknown scene id says so in a toast. |
 
 ## How it works
 
@@ -460,12 +461,16 @@ the shared `documents` table's Drive fields, folders (`drive_folders`),
 favorites and history: `favoritesOnly` and `isFavorited` read its favorites
 for every type. The seeded favorites are one ordered list,
 `seed/storage-drive-projects/favorites.ts`: one item per kind a presenter
-opens (Word, PDF, Excel, Macro sheet, PowerPoint, note, canvas, image, SVG,
-Photoshop, Illustrator, Figma, video, agent page, HTML page, contract PDF,
-code file, folder, task project, database, form, channel, mail thread, call,
-CRM company), with the design files together; `favorites.test.ts` beside it
-checks that each resolves in both languages and that file-backed ones serve
-their bytes. See Design samples and agent pages below for the PSD, AI, Fig
+opens, a chat session first (the agent session `ai:session:pipeline`, three
+turns, six messages; one fixed seed entity with a stable id in both
+languages, so a reload or `?demo-reset` shows it once and opening or
+favoriting it adds no session and no second favorite), then Word, PDF, Excel,
+Macro sheet, PowerPoint, note, canvas, image, SVG, Photoshop, Illustrator,
+Figma, video, agent page, HTML page, contract PDF, code file, folder, task
+project, database, form, channel, mail thread, call, CRM company, with the
+design files together; `favorites.test.ts` beside it checks that each
+resolves in both languages and that file-backed ones serve their bytes, and
+`seed/storage-drive-projects/idempotency.test.ts` that seeding twice adds no row. See Design samples and agent pages below for the PSD, AI, Fig
 and artifact items. A favorite type without a Soup entity (database,
 form) is toggled with no Soup effects, as the service answers it. The
 generic entity mutations (`renameEntities`,
@@ -703,7 +708,8 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   controls in the same corner, also while the button is hidden. On the plain
   demo it turns the tools on (`macro-demo-tools`) and opens the page again with
   `?demo-tools` (without `?demo-clean`, with `?demo-shell` under automation)
-  and the controls open. On desktop they are a large `@ui` `Dialog` (up to
+  and the controls open; a mouse reaches the same through the
+  [hot corner](#hot-corner-on-the-plain-page). On desktop they are a large `@ui` `Dialog` (up to
   88rem x 60rem), on touch a full-height `MobileDrawer`. On desktop the header keeps
   language (a select of Macro's 21 interface languages by their own names,
   `LANGUAGES`), brand and Open studio in view (the live agent finds the
@@ -769,11 +775,49 @@ registerDemoLiveEvent({
 `requestDemoShell('panel' | 'guide' | 'about' | 'start')` (`ui/visibility.ts`)
 opens a surface from anywhere. The whole shell is one of the demo's tools: it
 mounts only with `?demo-tools` (`demoShellVisible`), so the plain URL is macro
-main and nothing else; reset and language stay reachable there through
+main and nothing else (the hot corner below is the one deliberate exception,
+and shows only on hover); reset and language stay reachable there through
 `?demo-reset`, `?demo-locale` and Settings → Appearance. With the tools it is
 hidden under automation (`navigator.webdriver`) unless the page has
-`?demo-shell`, and always with `?demo-clean`. Without the shell only the
-Alt+Shift+D shortcut is registered (`ui/mount.tsx`); it draws nothing.
+`?demo-shell`, and always with `?demo-clean`. Without the shell the plain page
+draws nothing at rest: Alt+Shift+D is registered (`ui/mount.tsx`) and the hot
+corner below waits for a mouse.
+
+### Hot corner on the plain page
+
+The plain page (no `?demo-tools`) is macro main and shows nothing of the demo
+at rest. The hot corner is the one deliberate exception to that, and it shows
+only on hover: when a mouse enters a 56 x 56 px zone
+at the bottom right of the page, the launcher's Demo button (the shell's
+button, same look, tooltip and names, no new text) fades in there, and it fades
+out 1.5 s after the mouse left the zone and the button. A click does what
+Alt+Shift+D does on the plain page (`openDemoToolsPage`: the tools turn on and
+the page opens again with `?demo-tools` and the controls open), with the
+launcher's dwell guard (`createLauncherGuard`): a click before the mouse rested
+on the button for 300 ms only wakes it for 3 s; the keyboard, and automation
+under `?demo-shell`, open at once. Keyboard users keep Alt+Shift+D; the button
+is a normal button in the tab order and stays while it has visible keyboard
+focus, so Enter opens it; a mouse click's focus does not hold it.
+
+- `ui/hot-corner.ts` is the pure part (zone test, `hotCornerAvailable`, the
+  show and hide timing in `createHotCorner`), tested in `hot-corner.test.ts`;
+  `ui/hot-corner-button.tsx` is the lazy component
+  (`hot-corner-button.test.tsx`), `ui/hot-corner.css` its fade and
+  `ui/trigger-placement.ts` the corner position it shares with the shell's
+  launcher. `DemoShellMount` loads it only in demo builds (`DEMO_MODE`), so a
+  non-demo build never imports it.
+- It never exists on touch devices (phones reach the controls through the More
+  menu; a pointer that is not a mouse is ignored too), under automation unless
+  `?demo-shell` asks, with `?demo-clean`, and while the demo shell shows
+  (`?demo-tools`: the shell owns the button, so there is no duplicate).
+- It takes no clicks from the app: there is no element over the page. One
+  passive document `pointermove` listener tests the zone, the button is in the
+  DOM only while shown, a held mouse button (a drag through the corner) does not
+  show it, and a page that marks the corner as its own
+  (`data-demo-trigger-hidden`) does not either. The button sits at `z-float`
+  like the launcher (above the app, below dialogs), uses no `filter` or
+  `backdrop-filter`, and with `prefers-reduced-motion` it appears and leaves
+  without a fade.
 
 ## UI kit variants (`variants/`)
 
@@ -982,6 +1026,10 @@ tools (`galleryAllowed`).
 - `shot.tsx` draws one shot or the placeholder; the demo overview
   (`ui/overview.tsx`) shows the same shots on its look cards, and its other
   cards (`overview-cards.ts`) share the manifest under their own ids.
+  The "Agents find leads" card (`feature-lead-hunt`, a `page` card whose path is
+  `LEAD_HUNT_PATH`, `?demo-live=lead-hunt`) opens the live scene in a new tab; it
+  has no shot of its own (`shotOf` is undefined for a page card), so it shows the
+  placeholder until a shot is added to the manifest by hand.
 - `scripts/gallery-shots.ts` takes the shots (see Smoke check and e2e suite).
 - Tests: `bunx vitest run --project demo src/demo/gallery
   src/demo/scripts/gallery-shots.test.ts src/demo/ui/overview.test.tsx`.
@@ -1511,6 +1559,70 @@ its file, one line in `commands/index.ts`, its keywords as
 `demoAgentCommands.*` keys in English and German (the catalogue test fails
 without both) and its check.
 
+## Live editing (`live-edit/`)
+
+Agents write into real files while the visitor watches: one agent typing a
+note into the real editor, or several in parallel, each with a name, a colour,
+a chip and a cursor like a collaborator. Scenes are data (`live-edit/scenes`),
+editors are adapters loaded on first use (`live-edit/adapters`); nothing
+loads on a page that never starts one, and nothing leaves the page.
+`live-edit/README.md` is the guide for adapter and scene authors.
+
+- **Start**: `?demo-live=markdown-single` (see the URL table), the "Live
+  editing" section of the demo controls (with `?demo-tools`, or on a page
+  opened with `?demo-live`), or `__MACRO_DEMO__.liveEdit.start(id)`.
+- **Controls**: a floating dock with the agent chips and a bar (pause, resume,
+  stop, speed 0.5 / 1 / 2, start again, close). The dock keeps clear of the Demo
+  button, the agent's call window, the phone dock and the place being written.
+  The speed is the live agent's speed.
+- **Pausing**: a real key or click in an editable place pauses the run until
+  Resume; scrolling and reading do not.
+- **Registry for the gallery**: `liveSceneCards()` in `live-edit/registry.ts`
+  lists the scenes (title and description keys, agent count, mode, file type)
+  without loading an editor.
+- **Markdown** (`markdown-single`): the agent is another collaborator of the
+  note's sync room, so the open editor merges its typing like a remote edit.
+  The scene creates its note ("Besprechungsnotiz – live geschrieben") in Drive
+  and restores it on the next run, so a second run never doubles the text.
+- **Find me leads** (`lead-hunt`, `lead-hunt-lite`; code in `lead-hunt/`,
+  adapter in `live-edit/adapters/lead-hunt.ts`): up to six agents (`n` of
+  `?demo-live-agents=n`, at least 3) work across three real surfaces at once.
+  A real agent session shows the visitor's prompt and the agents' notes; Mail's
+  Drafts tab fills with outreach drafts typed live by two writers; at the end a
+  "Leads" database appears and its rows fill in, and the session closes with a
+  message that links to it. Desktop shows the session and the second surface
+  side by side, a phone one pane at a time. The lite scene has three agents and
+  three leads (about 50 s, the full one 70-90 s).
+  - **Composite adapter.** A scene has one `kind` and one file, so the scenes
+    use `kind: 'email'` and `createLeadHuntAdapter(base?)` dispatches by
+    `file.id`: its own file goes to the lead-hunt path (ops `lead-show`,
+    `lead-note`, `lead-found`, `lead-score`, `lead-draft-open`,
+    `lead-draft-done`, `lead-db-create`, `lead-db-row`, `lead-close`, and the
+    standard typed `subject:<n>` / `body:<n>` ops); every other file goes to
+    the wrapped generic email adapter. `adapters/index.ts` registers `'email'`
+    exactly once, wrapped by it; `lead-hunt/adapter-registration.test.ts`
+    fails on a second `registerLiveAdapter('email'`, which would replace the
+    first silently. No `'database'` adapter is needed: the Leads database is
+    written through `applyOps` by `lead-hunt/database-writer.ts`.
+  - **Profiles.** The prompt is the same in every world; the leads, the
+    outreach text and the closing line follow the kit the page booted with
+    (`bootKitId()`): `fintaro` and `kira` have their own, anything else
+    (Original Macro, any other kit) gets the `default` world. Chosen at
+    `prepare` from the interface language; switching language mid-run is not
+    supported, the next run uses it. All companies are invented, addresses are
+    role mailboxes on reserved `.example` domains, nobody is a named person.
+  - **State.** Drafts stay the viewer's own mailbox drafts and are never sent;
+    the database is not in Drive before it appears (about 61 s); every id is
+    deterministic (`lead-hunt/ids.ts`), so a replay, a stop and start or a
+    reload leaves exactly six drafts, six threads, one database with six rows
+    and one prompt in the session. The next `prepare` or `reset` removes them.
+  - **Entry points.** The link `?demo-live=lead-hunt[&demo-live-agents=n]`, the
+    "Live editing" section of the demo controls, and the "Agents find leads"
+    card of the demo overview (a `page` card that opens the link in a new tab;
+    the page starts the scene itself, so the world follows that tab's kit).
+- `__MACRO_DEMO__.liveEdit`: `start(id, { agents?, speed? })`, `stop()`,
+  `reset()`, `state()`; present once the feature has loaded.
+
 ## Simulation (`simulation/`)
 
 An opt-in part (`demo-simulation`, alias `simulation`) that shows agents at
@@ -1875,9 +1987,14 @@ tools-only phone participants below. Every number is a fictional 555 number.
 
 - Agents → Artifacts (phone: Settings → Artifacts) is the original page; it
   lists every HTML document (`fileType` html/htm, no mail attachments). The
-  Drive seeds five (`seed/storage-drive-projects/catalog.ts`, keys
+  Drive seeds seven (`seed/storage-drive-projects/catalog.ts`, keys
   `artefakt-*`, in their department folders): sales pipeline, support KPIs,
-  project portfolio status, 12-month cash flow plan and an ROI calculator.
+  project portfolio status, 12-month cash flow plan, an ROI calculator, a bar
+  chart dashboard (`regions.ts`: revenue per month and open deals per region as
+  stacked bars with a metric switch, a region filter and a table; the open
+  deals are the pipeline page's deals, counted per region) and a working team
+  poll (`poll.ts`: options as buttons with live bars and percentages, one vote
+  per visit kept only in the frame, a reset, a bar chart of the result).
   A row opens in the original Code block, which renders HTML in its sandboxed
   `srcdoc` frame (Code/Render toggle for the source).
 - Each page is generated per locale (`registerAssetGenerator`) and is
@@ -1887,14 +2004,83 @@ tools-only phone participants below. Every number is a fictional 555 number.
   Numbers and dates use `Intl` with `de-DE`/`en-US`; dates are relative to
   today. Data matches the world (CRM companies, people, projects, the Drive's
   pipeline export and ticket statistics). Charts have hover tooltips and
-  tables; filters, sliders and inputs work in the frame.
+  tables; filters, sliders and inputs work in the frame. `artifactPage` takes
+  an optional `css` for parts only one page has (the poll's option buttons).
 - `enable-html-code-mode` stays off (Feature flags), as in production; if a
   build turns it on, `GET /agent-harness/documents/:id/build` answers
   `{ status: 'plain' }`, so the preview still shows the stored page.
 - `generate/artifacts/artifacts.test.ts` checks that every page is
   self-contained, runs its script in a DOM in DE and EN (tiles, charts,
-  filters, inputs), and that the Artifacts query lists exactly these
+  filters, inputs; the metric switch and region filter of the bar chart page;
+  a vote raising its bar, locking the options and the reset restoring the poll), and that the Artifacts query lists exactly these
   documents with their bytes and a plain build.
+- **Dashboards**: **Add as dashboard** / **Remove from dashboard** sits on
+  every Artifacts row (an icon; hover on desktop, always on touch, plus a
+  marker on rows that are dashboards) and in the header of the page opened in
+  Drive (`DashboardHeaderButton` in `drive-view/views/CodeDetail.tsx`, beside
+  Render/Code) and of the Code block (`features/home-widgets/views/add-as-dashboard-button`).
+  A dashboard is a Home widget for the HTML document, the surface the app
+  already has for items a person shows on Home (server-kept, ordered, one per
+  person, at most 6); agent dashboards (`features/agent-dashboards`) are
+  agent-composed dynamic-UI views, not HTML. The tile (desktop Home under the
+  composer, touch Home's Widgets section) is the stored page in a frame with
+  `sandbox="allow-scripts"` (no same-origin) under the Code block's strict
+  Content-Security-Policy (no network, forms or base), so it loads nothing
+  and sends nothing; the frame's `color-scheme` follows the app's light or dark
+  scheme, but `prefers-color-scheme` inside it still follows the browser. A tile's menu moves it up or down, makes it taller or shorter in
+  four steps (240 to 640 px, kept as the widget's `height`), and removes it;
+  touch tiles show a fixed 240 px preview that opens the page on a tap.
+  `handlers/home-widgets/` answers `/dss/home-widgets` (list, add, settings,
+  order, remove) from kv `home-widgets:<userId>`, so the choice survives a
+  reload; Home takes six, then answers 409 (`handlers/home-widgets/home-widgets.test.ts`).
+  The title menu's plain **Add to Home** is hidden for HTML pages: this is
+  their action. Published `artifact` documents are still left out of Home.
+- **Sharing**: every Artifacts row has a **Share** icon button (hover or
+  focus on desktop, always on touch; the row's accessible name names the
+  page) that opens the app's own Share dialog (`useShareModal`) for that
+  document. The same dialog opens from the page's header (Drive detail and
+  Code block) for an HTML document. Invite with a role, Copy link and the
+  permission list are the app's (`ShareModal`, `getPermissions`). Demo builds
+  add two things (`features/artifacts/views/artifact-share.tsx`, DEMO_MODE
+  only; other builds keep the dialog untouched): **Copy link** copies a link
+  that works where the demo runs (the app's own link is a path that neither a
+  page opened from disk nor a static host answers): the page's own address
+  plus `#/code/<id>`, the document in the app. And a **Public page** card
+  (owners and editors; `ShareModal`'s `publicPage` slot) with a read-only
+  link `<page>#/shared/<id>`, Copy link and Open page.
+- **Sidebar tabs** (`sidebar-tabs/`, DEMO_MODE only): **Add to sidebar** sits
+  on every Artifacts row (an icon; hover on desktop, always on touch), in the
+  header of the page opened in Drive and in the Code block's header and title
+  menu. It opens the icon selector (`ui/tab-dialog.tsx`: a name field prefilled
+  with the page's name, a searchable grid of Macro's interface icons from
+  `@icon/system/regular`, loaded lazily, arrow keys move through the grid, a
+  live preview of the tab as the rail and the sidebar draw it, Add / Cancel;
+  the same dialog edits a tab and offers Remove). The page then is a tab of its
+  own: `nav.ts` makes a `SidebarNextNavItem` with id `artifact-tab:<documentId>`
+  that `use-nav-item-gates.ts` hands to the nav as `gates.custom`, so the rail,
+  More, the view switcher, Customize sidebar (reorder, hide, Edit, Remove) and
+  the single sidebar (after the pinned apps) list it, and the phone dock and
+  More sheet add it after the app's views (`mobile-dock-views.ts`). Pressing it
+  opens the document's Code block (`sidebarContent`), so the active state and
+  the split menu work as for any entry; the tab's own menu has **Edit tab** and
+  **Remove from sidebar**. Tabs are saved per user in the browser (`store.ts`,
+  `macro:sidebar:artifact-tabs:<user>`); other builds never read them, so the
+  sidebar is unchanged without tabs. Kit chromes with their own sidebar (the
+  workspace shell, kits pinned from the single sidebar's pins) do not list the
+  tabs; they list the rail's items where they draw the rail.
+- **Public page** (`#/shared/<id>`, `features/artifacts/route.ts`): a demo-only
+  top-level route mounted outside the app shell (`routes/app-router-view.tsx`),
+  so no header, sidebar or dock: the stored HTML document alone, full screen,
+  in the same sandboxed `srcdoc` frame (`sandbox="allow-scripts"`, no referrer),
+  with a thin footer (View only, Made with Macro). Its colors follow
+  `prefers-color-scheme`, not the app theme; the text follows the stored
+  interface language. It is a hash route, so it works from `file://` and a
+  static host alike. The link holds only the opaque document id: no name,
+  address, locale or any person's data. An id that is not an HTML document
+  (or is gone) shows "This page isn't available", and every other document
+  type stays unreachable through this route. In this offline demo the "public"
+  page reads the demo's own browser-local store, so the link opens the page
+  where that store holds the document; it is not a hosted copy.
 
 ## Design samples and agent pages
 
@@ -1931,6 +2117,29 @@ tools-only phone participants below. Every number is a fictional 555 number.
   artifact pages below. The frame loads a blob URL per page; a restore
   publishes the old files as a new current version, kept in the store.
   `dss/artifacts.test.ts` covers every route in DE and EN.
+
+## Web links (`seed/storage-drive-projects/web-links.ts`)
+
+- The original app has no link file type, so the demo adds one: files of the
+  type `url` (an internet shortcut, `[InternetShortcut]` and a `URL=` line,
+  generated by `handlers/documents-editors/generate/web-links.ts`). The Sales
+  DACH folder (`vertrieb`) holds two, a product site and the documentation
+  (`link-produktseite`, `link-dokumentation`; targets in `WEB_LINK_TARGETS`,
+  public pages only). They are ordinary Drive items: they count in the
+  folder, list, search and the Drive's file facets like any file.
+- Drive shows them with a globe icon (`EntityIcon`, `weblink`, behind
+  `DEMO_MODE`) and the domain in the name. Opening one shows a card (title,
+  address, **Open website**) in the unknown-file preview
+  (`block-unknown/component/UnknownFilePreview.tsx`, demo builds only; the
+  card is `web-link/web-link-preview.tsx`). The page is never fetched or
+  embedded; **Open website** opens a new tab without opener or referrer
+  through `openExternalSite` (`runtime/network.ts`), the demo's one deliberate
+  exit: only http(s) pages outside the demo, only from a real click or key.
+  Anything else a page or a file asks to open stays blocked and answers with
+  the offline notice. A shortcut whose `URL=` is not an http(s) address
+  (`javascript:`, `file:`, `data:`) shows the card without the button.
+- Add a link: a catalog item with `fileType: WEB_LINK_FILE_TYPE` and an entry
+  in `WEB_LINK_TARGETS`; `web-links.test.ts` checks both lists agree.
 
 ## Contracts (`handlers/contracts/`)
 
