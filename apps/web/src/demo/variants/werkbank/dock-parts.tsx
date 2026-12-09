@@ -7,7 +7,7 @@ import { t } from '@app/lib/i18n';
 import { Show } from 'solid-js';
 import type { VariantWindowInfo } from '../frame-messages';
 import { MacroIcon } from '../kit/macro-icon';
-import { windowEntry } from './desk';
+import { windowEntry, windowName } from './desk';
 import { Glyph } from './icons';
 
 export function PutAwayTile(props: {
@@ -21,7 +21,7 @@ export function PutAwayTile(props: {
       data-wb-slot=""
       data-wb-away={props.win.pane}
       aria-label={t('demoVariants.werkbankRestoreWindow', {
-        title: props.win.title,
+        title: windowName(props.win),
       })}
       onClick={(event) => props.onRestore(props.win, event.currentTarget)}
     >
@@ -32,7 +32,7 @@ export function PutAwayTile(props: {
         </Show>
       </span>
       <span class="wb-tip" role="presentation">
-        {props.win.title}
+        {windowName(props.win)}
       </span>
     </button>
   );

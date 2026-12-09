@@ -43,14 +43,37 @@ export function frontWindow(
   return windows.find((win) => win.active && win.state !== 'min');
 }
 
+/** A path without its query, hash or trailing slash. */
+function pathOf(href: string): string {
+  const path = href.split(/[?#]/)[0] ?? '';
+  return path.length > 1 ? path.replace(/\/+$/, '') : path;
+}
+
 /**
- * The taskbar's buttons, in `order`. While "show desktop" has every window
- * put away none is in front.
+ * What a window is called on the taskbar and in the switcher. A window on
+ * its module's home route takes the module's own name, which follows the
+ * interface language (Macro's split name does not always); a window deeper
+ * in (a document, a thread) keeps the title Macro reports for it.
+ */
+export function windowLabel(
+  win: Pick<VariantWindowInfo, 'href' | 'title'>,
+  module: { href?: string; label: () => string } | undefined
+): string {
+  if (module?.href !== undefined && pathOf(win.href) === pathOf(module.href))
+    return module.label();
+  return win.title || module?.label() || '';
+}
+
+/**
+ * The taskbar's buttons, in `order`; `labelOf` names a window (its reported
+ * title when left out). While "show desktop" has every window put away none
+ * is in front.
  */
 export function taskItems(
   windows: readonly VariantWindowInfo[],
   order: readonly string[],
-  desktop = false
+  desktop = false,
+  labelOf: (win: VariantWindowInfo) => string = (win) => win.title
 ): TaskItem[] {
   const front = desktop ? undefined : frontWindow(windows)?.pane;
   const items: TaskItem[] = [];
@@ -60,7 +83,7 @@ export function taskItems(
     let state: TaskState = 'open';
     if (pane === front) state = 'front';
     else if (win.state === 'min') state = 'min';
-    items.push({ pane, id: win.viewId, title: win.title, state });
+    items.push({ pane, id: win.viewId, title: labelOf(win), state });
   }
   return items;
 }

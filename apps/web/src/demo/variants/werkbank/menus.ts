@@ -14,7 +14,7 @@ import type {
   VariantWindowInfo,
   VariantWindowOp,
 } from '../frame-messages';
-import { frontWindow, windowEntry, zoomOp } from './desk';
+import { frontWindow, windowEntry, windowName, zoomOp } from './desk';
 
 export type MenuId = 'file' | 'edit' | 'view' | 'window';
 
@@ -115,7 +115,7 @@ export function menuModel(context: MenuContext): MenuDef[] {
       id: `focus:${win.pane}`,
       label: 'demoVariants.werkbankOpenWindows',
       enabled: true,
-      text: win.title,
+      text: windowName(win),
       checked: win.pane === front?.pane,
     }));
   return [

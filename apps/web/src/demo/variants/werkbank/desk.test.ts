@@ -11,6 +11,7 @@ import {
   panesToTell,
   snapKeyAction,
   windowEntry,
+  windowName,
   zoomOp,
 } from './desk';
 
@@ -125,5 +126,19 @@ describe('panesToTell', () => {
     const closed = panesToTell([win('b', 0, { active: true })], new Set(['a']));
     expect(closed.told.has('a')).toBe(false);
     expect(closed.tell).toEqual(['b']);
+  });
+});
+
+describe('windowName', () => {
+  it('names a module window by its module, else by the reported title', () => {
+    expect(
+      windowName(win('a', 0, { viewId: 'mail', title: 'Posteingang' }))
+    ).toBe('Email');
+    expect(
+      windowName(win('a', 0, { viewId: 'no-such-module', title: 'Sketch' }))
+    ).toBe('Sketch');
+    expect(
+      windowName(win('a', 0, { viewId: undefined, title: 'Sketch' }))
+    ).toBe('Sketch');
   });
 });

@@ -63,6 +63,7 @@ import {
   minimizedWindows,
   panesToTell,
   snapKeyAction,
+  windowName,
 } from './desk';
 import { werkbankKeyOf } from './keys';
 import { Launcher } from './launcher';
@@ -408,8 +409,7 @@ export function WerkbankShell(props: KitShellProps) {
   const appName = () => {
     const win = front();
     if (!desk() || !win) return undefined;
-    if (win.viewId) return moduleMeta(win.viewId).label();
-    return win.title || undefined;
+    return windowName(win) || undefined;
   };
   const clock = () => formatClock(now(), formatLocale());
 

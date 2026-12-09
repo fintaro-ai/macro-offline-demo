@@ -10,6 +10,17 @@ import type {
   VariantWindowInfo,
   VariantWindowOp,
 } from '../frame-messages';
+import { navItemOf } from '../kit/launcher';
+
+/**
+ * A window's name for the menus and the dock: its module's name in the
+ * interface language (Macro's own navigation label), else the title the frame
+ * reported, which Macro's panes do not always translate.
+ */
+export function windowName(win: VariantWindowInfo): string {
+  const label = win.viewId ? navItemOf(win.viewId)?.label : undefined;
+  return label ?? win.title;
+}
 
 /** The module or kit view a window shows, which names its launcher entry. */
 export function windowEntry(win: VariantWindowInfo): string | undefined {

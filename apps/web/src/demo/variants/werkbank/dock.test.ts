@@ -8,6 +8,7 @@ import {
   DOCK_MARGIN,
   DOCK_MAX_SIZE,
   DOCK_MIN_SIZE,
+  DOCK_TOUCH_SIZE,
   dockLayout,
   dockScales,
   dockSplit,
@@ -18,6 +19,15 @@ import {
 } from './dock';
 
 describe('dockLayout', () => {
+  it('keeps every icon a touch target under a coarse pointer', () => {
+    const layout = dockLayout(768, 21, 0, DOCK_TOUCH_SIZE);
+    expect(layout.size).toBe(44);
+    expect(layout.capacity).toBeLessThan(21);
+    expect(dockWidth(layout.capacity + 2, 44)).toBeLessThanOrEqual(
+      768 - 2 * DOCK_MARGIN
+    );
+  });
+
   it('uses the largest icons when everything fits', () => {
     expect(dockLayout(1920, 14, 0)).toEqual({
       size: DOCK_MAX_SIZE,

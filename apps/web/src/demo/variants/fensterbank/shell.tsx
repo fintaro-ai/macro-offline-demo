@@ -96,8 +96,14 @@ import {
   togglePin,
   totalUnread,
   unreadEntries,
+  windowLabel,
 } from './taskbar-model';
 import './fensterbank.css';
+
+/** A Macro module's home route and name, for naming its windows. */
+function moduleOf(id: string) {
+  return { href: navItemOf(id)?.href, label: moduleMeta(id).label };
+}
 
 /** A Macro module's own route. */
 function moduleRoute(id: string): string {
@@ -168,8 +174,11 @@ export function FensterbankShell(props: KitShellProps) {
     (previous) => taskOrder(previous, engine.windows()),
     []
   );
+  /** A window's name: its module's own on the module's home route. */
+  const windowName = (win: VariantWindowInfo): string =>
+    windowLabel(win, win.viewId ? moduleOf(win.viewId) : undefined);
   const tasks = createMemo(() =>
-    taskItems(engine.windows(), order(), showingDesktop())
+    taskItems(engine.windows(), order(), showingDesktop(), windowName)
   );
   /** The plain desktop shows its tiles while no window does. */
   const tilesAway = () =>
@@ -359,7 +368,7 @@ export function FensterbankShell(props: KitShellProps) {
   const switcherItems = (running: Switching): SwitcherItem[] =>
     running.order.map((pane) => {
       const win = engine.windows().find((each) => each.pane === pane);
-      return { pane, id: win?.viewId, title: win?.title ?? '' };
+      return { pane, id: win?.viewId, title: win ? windowName(win) : '' };
     });
 
   type WindowKey =

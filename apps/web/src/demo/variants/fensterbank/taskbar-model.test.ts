@@ -17,6 +17,7 @@ import {
   togglePin,
   totalUnread,
   unreadEntries,
+  windowLabel,
 } from './taskbar-model';
 
 function win(
@@ -209,5 +210,45 @@ describe('stepIndex', () => {
     expect(stepIndex(2, 1, 3)).toBe(0);
     expect(stepIndex(1, 1, 3)).toBe(2);
     expect(stepIndex(0, 1, 0)).toBe(0);
+  });
+});
+
+describe('windowLabel', () => {
+  const mail = { href: '/mail', label: () => 'E-Mail' };
+
+  it('names a window on its module home route by the module', () => {
+    expect(windowLabel({ href: '/mail', title: 'Email' }, mail)).toBe('E-Mail');
+    expect(windowLabel({ href: '/mail/', title: 'Email' }, mail)).toBe(
+      'E-Mail'
+    );
+    expect(windowLabel({ href: '/mail?q=a#x', title: 'Email' }, mail)).toBe(
+      'E-Mail'
+    );
+  });
+
+  it('keeps the reported title deeper in the module', () => {
+    expect(
+      windowLabel({ href: '/mail/thread/9', title: 'Offer for Berger' }, mail)
+    ).toBe('Offer for Berger');
+  });
+
+  it('falls back to what it has', () => {
+    expect(windowLabel({ href: '/x', title: 'Notes' }, undefined)).toBe(
+      'Notes'
+    );
+    expect(windowLabel({ href: '/mail/9', title: '' }, mail)).toBe('E-Mail');
+    expect(windowLabel({ href: '/x', title: '' }, undefined)).toBe('');
+  });
+});
+
+describe('taskItems with a naming rule', () => {
+  it('labels each button by the rule', () => {
+    const items = taskItems(
+      [win('a', { active: true })],
+      ['a'],
+      false,
+      (each) => `name ${each.pane}`
+    );
+    expect(items[0]?.title).toBe('name a');
   });
 });

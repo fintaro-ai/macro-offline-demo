@@ -15,6 +15,8 @@ export const DOCK_DIVIDER = 19;
 /** The page's margin on each side of the dock. */
 export const DOCK_MARGIN = 20;
 export const DOCK_MIN_SIZE = 34;
+/** The smallest icon under a coarse pointer (a touch target). */
+export const DOCK_TOUCH_SIZE = 44;
 export const DOCK_MAX_SIZE = 52;
 /** The icon size steps the dock tries, largest first. */
 const SIZE_STEP = 2;
@@ -47,11 +49,12 @@ export function dockWidth(slots: number, size: number): number {
 export function dockLayout(
   width: number,
   modules: number,
-  minimized: number
+  minimized: number,
+  minSize: number = DOCK_MIN_SIZE
 ): DockLayout {
   const room = width - 2 * DOCK_MARGIN;
   const fixed = minimized + 1;
-  for (let size = DOCK_MAX_SIZE; size >= DOCK_MIN_SIZE; size -= SIZE_STEP) {
+  for (let size = DOCK_MAX_SIZE; size >= minSize; size -= SIZE_STEP) {
     if (dockWidth(modules + fixed, size) <= room) {
       return { size, capacity: modules };
     }
@@ -59,11 +62,11 @@ export function dockLayout(
   let capacity = 0;
   while (
     capacity < modules &&
-    dockWidth(capacity + 1 + 1 + fixed, DOCK_MIN_SIZE) <= room
+    dockWidth(capacity + 1 + 1 + fixed, minSize) <= room
   ) {
     capacity += 1;
   }
-  return { size: DOCK_MIN_SIZE, capacity: Math.max(1, capacity) };
+  return { size: minSize, capacity: Math.max(1, capacity) };
 }
 
 /** The modules on the shelf, and those in the tray. */

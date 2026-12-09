@@ -72,6 +72,13 @@ tokens inside the frame, follow Macro's theme (the demo's theme control),
 because a window's bar should match the window under it. The two can differ
 (a dark taskbar over light windows); that is by design, not a bug.
 
+Window names: the taskbar buttons and the switcher name a window on its
+module's home route by the module's own name (German in a German run);
+deeper in (a document, a thread) they show the title Macro reports. The
+title bar inside the frame always shows Macro's own split name, which Macro
+leaves English for some modules ("Email", "Tasks", "Calendar") in a German
+run; the kit cannot change that without reaching into the frame.
+
 ## Launcher
 
 Macro's modules as the frame reports them (`VARIANT_NAV`), grouped by
@@ -135,14 +142,32 @@ and their positions are the float layer's, not saved here.
 
 ## Measured
 
-`kit-check.ts --kit=fensterbank --strict --plain` against a vite dev server
-(port 3015) on a heavily shared machine (load average above 20, other
-agents' browsers and servers running), headless Chromium. Numbers from a dev
-server on such a machine are not budget numbers (`--budgets` is meant for a
-static build); see the hand-off for what ran. No `KIT_BUDGET_OVERRIDES`
-entry is added.
+2026-12-09. `kit-check.ts --kit=fensterbank --strict` against a vite dev
+server (not a static build) on a shared four-core machine at load 6 to 18,
+headless Chromium, cold module cache. Dev-server numbers are not budget
+numbers: the painted and ready times and the heap include unminified
+modules and the dev server's cold transforms, so `--budgets` is not claimed
+(it is meant for a static build, which was not made here). No
+`KIT_BUDGET_OVERRIDES` entry is added.
 
-MEASURED_PLACEHOLDER
+| Run | Result |
+| --- | --- |
+| Desktop 1440x900, en, light, `--strict` | No failures. Every entry (8 modules) came to the front in 111 to 1437 ms (calendar slowest, first open); 0 remounted windows over focus, minimize, restore, maximize, snap left, overview and show desktop; one live frame, no Macro navigation in it, no outside request, no page error. Window ops 10 to 276 ms (minimize 118, snap left 218). Heap 486 / 548 / 590 MB with 1 / 4 / 8 windows. Painted 37 s, ready 39 s from the frame's address (cold dev server). |
+| Phone 390x844, en, dark, `--strict` | No failures. Home, mail, chat, tasks reach the front in 2 to 262 ms; one frame, no Macro navigation, no error. Painted 34 s, ready 37 s (cold dev server). |
+| Desktop de, light | Two earlier runs on a cold server left the first two to four launches (mail, tasks, calendar, home) timing out at the 8 s limit while later ones took 369 to 1792 ms; they passed once the modules were cached. |
+
+By hand with Playwright screenshots (de light, en dark, phone de light): the
+plain desktop with tiles, the start menu, three windows, the snap layouts
+flyout and its page preview, the Alt+` and Ctrl+Alt+Tab switcher, quick
+settings, the phone bar and start sheet; the plain demo URL shows Macro and
+no kit root.
+
+Over budget on this machine (budget in brackets): painted and ready
+(3.5 s, 5 s), heap (220 / 280 / 400 MB), one window op (100 ms: minimize 118,
+snap left 218), a first module open (800 ms: calendar 1437). Not measured:
+frame rate while dragging, motion duration, `--budgets` on a static build,
+`agent-e2e.ts --gate`, tablet (701 to 1199 px), touch long press on
+Maximize, Branding Studio brands.
 
 ## Map
 
@@ -157,7 +182,7 @@ MEASURED_PLACEHOLDER
 | `window-chrome.tsx`, `snap-flyout.tsx` | The title bar inside the floating frame and the snap-layouts flyout over its maximize button |
 | `page-link.ts` | The chrome ↔ page channel (events on the frame element) and the Alt-release forwarding |
 | `launcher.tsx` | The launcher entries and their gestures |
-| `taskbar-model.ts`, `snap-layouts.ts`, `keys.ts` | Pure logic: window buttons, pins and recents, snap layouts and cells, key mapping |
+| `taskbar-model.ts`, `snap-layouts.ts`, `keys.ts` | Pure logic: window buttons and their names, pins and recents, snap layouts and cells, key mapping |
 | `catalog.ts`, `state.ts` | Defaults (pinned, tiles, own look) and saved state (`createKitStore`) |
 | `icons.tsx` | Inline SVG glyphs drawn for the kit |
 | `fensterbank.css` | Every style, scoped under the kit's root |

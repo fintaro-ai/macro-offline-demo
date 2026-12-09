@@ -17,7 +17,7 @@ import {
   numberOf,
   type WindowMark,
 } from '../kit/launcher';
-import { dockLayout, dockScales, dockSplit } from './dock';
+import { DOCK_TOUCH_SIZE, dockLayout, dockScales, dockSplit } from './dock';
 import { PutAwayTile, StackButton, TrayButton } from './dock-parts';
 import { Entry } from './entry';
 import { Glyph } from './icons';
@@ -54,6 +54,12 @@ function reducedMotion(): boolean {
   );
 }
 
+function coarsePointer(): boolean {
+  return (
+    typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
+  );
+}
+
 /** Sets each slot's scale for a pointer at `pointerX`; none resets them. */
 function magnify(dock: HTMLElement, pointerX: number | undefined) {
   const slots = [...dock.querySelectorAll<HTMLElement>('[data-wb-slot]')];
@@ -70,7 +76,12 @@ function magnify(dock: HTMLElement, pointerX: number | undefined) {
 function Dock(props: LauncherProps) {
   const ids = createMemo(() => props.groups.flatMap((group) => group.ids));
   const layout = createMemo(() =>
-    dockLayout(props.width, ids().length, props.away.length)
+    dockLayout(
+      props.width,
+      ids().length,
+      props.away.length,
+      coarsePointer() ? DOCK_TOUCH_SIZE : undefined
+    )
   );
   const split = createMemo(() => dockSplit(ids(), layout().capacity));
   let frame: number | undefined;
