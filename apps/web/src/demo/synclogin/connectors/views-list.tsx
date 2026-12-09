@@ -89,6 +89,9 @@ const CATEGORY_LABELS: Record<string, () => string> = {
   connCategoryFiles: () => t('demoSynclogin.connCategoryFiles'),
   connCategoryChat: () => t('demoSynclogin.connCategoryChat'),
   connCategoryKnowledge: () => t('demoSynclogin.connCategoryKnowledge'),
+  connCategoryTasks: () => t('demoSynclogin.connCategoryTasks'),
+  connCategoryDev: () => t('demoSynclogin.connCategoryDev'),
+  connCategoryCustom: () => t('demoSynclogin.connCategoryCustom'),
 };
 
 /** Agent and device names by their sample key. Each calls `t()` when rendered. */
@@ -163,7 +166,7 @@ export function scopeSummary(connector: Connector): string {
 }
 
 /** The category name of a connector, or nothing when the key is unknown. */
-function categoryLabel(key: string): string {
+export function categoryLabel(key: string): string {
   return CATEGORY_LABELS[key]?.() ?? '';
 }
 

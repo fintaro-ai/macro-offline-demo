@@ -378,6 +378,15 @@ export default {
   connCategoryFiles: 'Files',
   connCategoryChat: 'Chat',
   connCategoryKnowledge: 'Knowledge',
+  connCategoryTasks: 'Tasks',
+  connCategoryDev: 'Development',
+  connCategoryCustom: 'Custom server',
+  ovDescCustom: 'Own MCP server for internal documents',
+  ovDescLinear: 'Read and create issues and projects in Linear',
+  ovDescAsana: 'Read tasks and projects from Asana',
+  ovDescGithub: 'Read repositories, issues and pull requests',
+  ovDescHubspot: 'Read contacts and deals from HubSpot',
+  ovDescJira: 'Read tickets and sprints from Jira',
   connPurposeCrm:
     'Reads contacts and deals so the assistant can answer questions about sales.',
   connPurposeMail:

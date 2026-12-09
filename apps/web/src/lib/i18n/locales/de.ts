@@ -1914,6 +1914,15 @@ export default {
     connCategoryFiles: 'Dateien',
     connCategoryChat: 'Chat',
     connCategoryKnowledge: 'Wissen',
+    connCategoryTasks: 'Aufgaben',
+    connCategoryDev: 'Entwicklung',
+    connCategoryCustom: 'Eigener Server',
+    ovDescCustom: 'Eigener MCP-Server für interne Dokumente',
+    ovDescLinear: 'Tickets und Projekte aus Linear lesen und anlegen',
+    ovDescAsana: 'Aufgaben und Projekte aus Asana lesen',
+    ovDescGithub: 'Repositories, Issues und Pull Requests lesen',
+    ovDescHubspot: 'Kontakte und Deals aus HubSpot lesen',
+    ovDescJira: 'Tickets und Sprints aus Jira lesen',
     connPurposeCrm:
       'Liest Kontakte und Deals, damit Ihr Assistent Fragen zum Vertrieb beantworten kann.',
     connPurposeMail:
