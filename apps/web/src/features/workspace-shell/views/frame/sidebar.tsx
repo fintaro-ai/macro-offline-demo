@@ -89,13 +89,14 @@ export function WorkspaceSidebar() {
               onClick={() => setCollapsed(true)}
             />
           </div>
+          {/* Leaves room for the buttons on the right; a long name is cut. */}
           <button
             type="button"
-            class="block rounded-full outline-none focus-visible:outline-2 focus-visible:outline-ws-accent"
+            class="block max-w-[calc(100%-4.25rem)] rounded-full outline-none focus-visible:outline-2 focus-visible:outline-ws-accent"
             aria-label={t('workspaceShell.goHome')}
             onClick={home}
           >
-            <Marke size={26} />
+            <Marke size={22} />
           </button>
           <Show when={shell.nav()}>
             {(nav) => (

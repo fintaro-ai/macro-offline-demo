@@ -10,6 +10,11 @@ import { createMemo, createSignal, For, Show } from 'solid-js';
 import { DesktopTabsRow } from '../desktop-tabs/control';
 import { FocusModeRow } from '../focus/control';
 import { DEMO_TOOLS } from '../tools';
+import {
+  WorkspaceThemeNameRow,
+  WorkspaceThemeRow,
+} from '../workspace-theme/control';
+import { demoWorkspaceThemeRequested } from '../workspace-theme/state';
 import { DemoLinkCard } from './link-card';
 import {
   DEMO_PART_GROUPS,
@@ -352,6 +357,10 @@ export function DemoSettingsSection() {
 
       <FocusModeRow />
       <DesktopTabsRow />
+      <WorkspaceThemeRow />
+      <Show when={demoWorkspaceThemeRequested()}>
+        <WorkspaceThemeNameRow />
+      </Show>
 
       <Button
         variant="ghost"

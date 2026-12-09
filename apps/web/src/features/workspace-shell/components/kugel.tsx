@@ -122,14 +122,14 @@ export function Marke(props: { size?: number; text?: boolean }) {
   const size = () => props.size ?? 26;
   return (
     <span
-      class="inline-flex items-center gap-2.5"
+      class="inline-flex max-w-full min-w-0 items-center gap-2.5"
       role="img"
       aria-label={wordmarkName()}
     >
       <Kugel size={size()} schein={false} />
       <Show when={props.text ?? true}>
         <span
-          class="font-semibold"
+          class="min-w-0 truncate font-semibold"
           style={{
             'font-size': `${size() * 0.68}px`,
             'letter-spacing': '.16em',

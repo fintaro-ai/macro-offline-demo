@@ -217,11 +217,14 @@ async function waitForCard(
   return ready && kitReady && quiet;
 }
 
-/** Whether the card's click ends in a page reload (the Desktop tabs switch). */
-function isReloadingCommand(card: OverviewCard): boolean {
-  return (
-    card.action.kind === 'command' && card.action.command === 'desktop-tabs'
-  );
+/**
+ * Whether the card's click ends in a page reload: the Desktop tabs switch on a
+ * desktop (a phone only gets a toast) and the workspace theme switch on both.
+ */
+function isReloadingCommand(card: OverviewCard, touch: boolean): boolean {
+  if (card.action.kind !== 'command') return false;
+  if (card.action.command === 'workspace-theme') return true;
+  return card.action.command === 'desktop-tabs' && !touch;
 }
 
 /**
@@ -264,19 +267,16 @@ async function openFromOverview(
     `[data-overview-card="${card.id}"] [data-overview-action]`
   );
   await button.scrollIntoViewIfNeeded({ timeout });
-  if (touch) {
-    await button.tap({ timeout });
-  } else if (isReloadingCommand(card)) {
-    // The switch applies by a reload a moment after the click: wait for
-    // that page, or the shot catches the old one mid-reload.
-    const reloaded = page.waitForEvent('domcontentloaded', {
-      timeout: options.timeoutMs,
-    });
-    await button.click({ timeout });
+  // A switch applies by a reload a moment after the click: wait for that
+  // page, or the shot catches the old one mid-reload.
+  const reloaded = isReloadingCommand(card, touch)
+    ? page.waitForEvent('domcontentloaded', { timeout: options.timeoutMs })
+    : undefined;
+  if (touch) await button.tap({ timeout });
+  else await button.click({ timeout });
+  if (reloaded) {
     await reloaded;
     await succeeds(() => waitForDemo(page, 600, options.timeoutMs));
-  } else {
-    await button.click({ timeout });
   }
   const quiet = await waitForQuiet(page, 600, 20_000);
   return ready && quiet;

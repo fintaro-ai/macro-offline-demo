@@ -38,6 +38,17 @@ Die Adresse legt fest, wie die Demo öffnet. Beispiele für die [Live-Demo](http
 | [`?demo-locale=en#/mail`](https://fintaro-ai.github.io/macro-offline-demo/?demo-locale=en#/mail) | auf Englisch im Postfach |
 | [`?demo-tour=demo-anpassen`](https://fintaro-ai.github.io/macro-offline-demo/?demo-tour=demo-anpassen) | mit dem Live-Agenten, der zeigt, was sich einstellen lässt |
 | [`?demo-preset=sales&demo-tour`](https://fintaro-ai.github.io/macro-offline-demo/?demo-preset=sales&demo-tour) | als Vertriebs-Demo mit der ganzen Agenten-Tour |
+| [`?workspace-shell`](https://fintaro-ai.github.io/macro-offline-demo/?workspace-shell) | mit der Arbeitsplatz-Oberfläche (Workspace-Theme), Wortmarke „Workspace“ |
+| [`?workspace-shell=Fintaro`](https://fintaro-ai.github.io/macro-offline-demo/?workspace-shell=Fintaro) | mit der Arbeitsplatz-Oberfläche und der Wortmarke „Fintaro“ |
+| [`?demo-brand=fintaro-workspace&workspace-shell`](https://fintaro-ai.github.io/macro-offline-demo/?demo-brand=fintaro-workspace&workspace-shell) | im Fintaro-Branding mit der Arbeitsplatz-Oberfläche |
+| [`?demo-ui=kulisse`](https://fintaro-ai.github.io/macro-offline-demo/?demo-ui=kulisse) | in der Oberfläche „Kulisse“ |
+| [`?demo-ui=lotse`](https://fintaro-ai.github.io/macro-offline-demo/?demo-ui=lotse) | in der Oberfläche „Lotse“ |
+| [`?demo-ui=fensterbank`](https://fintaro-ai.github.io/macro-offline-demo/?demo-ui=fensterbank) | in der Oberfläche „Fensterbank“ (Windows-Art) |
+| [`?demo-ui=werkbank`](https://fintaro-ai.github.io/macro-offline-demo/?demo-ui=werkbank) | in der Oberfläche „Werkbank“ (macOS-Art) |
+| [`?demo-ui=zweiklang`](https://fintaro-ai.github.io/macro-offline-demo/?demo-ui=zweiklang) | in der Oberfläche „Zweiklang“ (Chat links, Tabs rechts) |
+| [`?demo-desktop-tabs`](https://fintaro-ai.github.io/macro-offline-demo/?demo-desktop-tabs) | mit Desktop-Tabs wie im installierten Desktop-Programm (nicht auf Touch-Geräten) |
+
+Die Links zu Arbeitsplatz-Oberfläche, Oberflächen-Kits und Desktop-Tabs funktionieren erst, sobald die Live-Seite neu veröffentlicht ist; bis dahin zeigt sie den älteren Stand.
 
 Alle Parameter: [URL-Parameter](docs/demo/README.md#url-parameter). In der Demo baut **Demo anpassen → Link für die nächsten Besucher** den Link per Klick.
 

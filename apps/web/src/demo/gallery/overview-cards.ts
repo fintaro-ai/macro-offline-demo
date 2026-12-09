@@ -58,7 +58,8 @@ export type OverviewCommand =
   | 'flags'
   | 'options'
   | 'gallery'
-  | 'desktop-tabs';
+  | 'desktop-tabs'
+  | 'workspace-theme';
 
 export type OverviewAction =
   /** Opens the look in this tab: the gallery card's link (`galleryLink`). */
@@ -166,6 +167,13 @@ const FEATURES: readonly FeatureSpec[] = [
     title: 'demoDesktopTabs.cardTitle',
     hint: 'demoDesktopTabs.cardHint',
     action: { kind: 'command', command: 'desktop-tabs' },
+  },
+  {
+    // Switches the theme on or off with a reload (`workspace-theme/state.ts`).
+    id: 'workspace-theme',
+    title: 'demoWorkspaceTheme.cardTitle',
+    hint: 'demoWorkspaceTheme.cardHint',
+    action: { kind: 'command', command: 'workspace-theme' },
   },
   {
     id: 'booking',
@@ -446,6 +454,7 @@ const OPTIONS: readonly OptionSpec[] = [
 const NEW_CARD_IDS: ReadonlySet<string> = new Set([
   'feature-agent-call',
   'feature-desktop-tabs',
+  'feature-workspace-theme',
   'file-photoshop',
   'file-illustrator',
   'file-figma',

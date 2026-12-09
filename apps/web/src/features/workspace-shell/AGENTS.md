@@ -11,7 +11,7 @@ entry point checks the flag and the code loads lazily.
 
 | Path | Contents |
 | --- | --- |
-| `request.ts` | The demo's URL switch and wordmark name, remembered in localStorage; the build's name; reads the URL and storage only in demo builds; imports only `demo/mode`. |
+| `request.ts` | The demo's URL switch and wordmark name, remembered in localStorage; the build's name; reads the URL and storage only in demo builds; imports only `demo/mode`. It also writes the choice (`writeWorkspaceShellChoice`, `dropWorkspaceShellParam`, `normalizeWorkspaceShellName`) for the demo's "Demo anpassen" switch (`src/demo/workspace-theme/`, which reloads the page); the URL parameter wins over storage on every load, so the switch drops it first. |
 | `look.css` | The look (glass, colour ground, Inter, orange), every class `ws-`, every property `--ws-`, scoped to `html[data-workspace-shell]`; strips the pane card around workspace pages. |
 | `core/pages.ts` | Page ids (`#/workspace/<page>`), level 1 and level 2. |
 | `core/nav.ts` | Screens (original ids `chat`, `wissen` … → page ids), the sidebar's entries per role (`navFor`), active entry. |

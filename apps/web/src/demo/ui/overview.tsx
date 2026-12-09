@@ -67,6 +67,10 @@ import { DEMO_GALLERY_PARAM } from '../gallery/request';
 import { loadManifest, Shot } from '../gallery/shot';
 import { demoShows } from '../settings/access';
 import { getDemoStore } from '../store/current';
+import {
+  demoWorkspaceThemeRequested,
+  setDemoWorkspaceTheme,
+} from '../workspace-theme/state';
 import { restartOnboarding, showSignIn } from './actions';
 import { useDemoShell } from './context';
 import { demoToolsUrl } from './launcher';
@@ -98,6 +102,16 @@ function actionLabel(card: OverviewCard): string {
       demoDesktopTabsRequested()
         ? 'demoDesktopTabs.switchOff'
         : 'demoDesktopTabs.switchOn'
+    );
+  }
+  if (
+    card.action.kind === 'command' &&
+    card.action.command === 'workspace-theme'
+  ) {
+    return t(
+      demoWorkspaceThemeRequested()
+        ? 'demoWorkspaceTheme.switchOff'
+        : 'demoWorkspaceTheme.switchOn'
     );
   }
   if (card.action.kind === 'command') return t('demoOverview.start');
@@ -322,6 +336,11 @@ export function DemoOverview(props: OverviewProps) {
       }
       // The overview is not the settings: the controls stay closed.
       setDemoDesktopTabs(!demoDesktopTabsRequested(), false);
+      return;
+    }
+    if (name === 'workspace-theme') {
+      // The overview is not the settings: the controls stay closed.
+      setDemoWorkspaceTheme(!demoWorkspaceThemeRequested(), false);
       return;
     }
     if (name === 'guide') return shell.openGuide();

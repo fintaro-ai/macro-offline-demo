@@ -82,7 +82,7 @@ module, worker and asset counts.
 | `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`) or a saved set of this browser. Applied, stored and removed from the URL before the app loads. |
 | `?demo-hide=<id>,…`, `?demo-show=<id>,…` | Parts (`settings/parts.ts`) hidden or shown on top of the preset (or of the stored choice without one). With `?demo-reset` they apply after the reset. Removed once applied. `simulation` is an alias of `demo-simulation` (`PART_ALIASES`), so `?demo-show=simulation` starts the [simulation](#simulation-simulation). |
 | `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [demo shell](#demo-shell), the [live agent](#live-agent) with its entry points and test hook, the Branding Studio's entry points, WebMCP and the local-AI panel. Off by default: the plain URL is macro main with the original brand and nothing else. Stays in the URL and is remembered in localStorage (`macro-demo-tools`, shared by the origin's tabs); `?demo-tools=off` turns them off again. |
-| `?workspace-shell` | Turns the workspace shell on (`WORKSPACE_SHELL`, `features/workspace-shell`): its own frame and pages over the app on two levels — the employees' workplace (dashboard, communication over the app's channels, brain, sandbox, cockpit, workshop, delivery notes) and the IT's area (overview, CEO agent, digital team, approvals, rights, order, setup). `?workspace-shell=<name>` names its wordmark. Its backend is `handlers/workspace/` (`/dss/workspace/…`), which fills a finished company once on first read; the demo person `max` is the IT admin, switch person from the sidebar footer. Off by default; remembered in localStorage (`macro-demo:workspace-shell`, kept by the demo's resets); `?workspace-shell=off` turns it off. Stays in the URL. |
+| `?workspace-shell` | Turns the workspace shell on (`WORKSPACE_SHELL`, `features/workspace-shell`): its own frame and pages over the app on two levels — the employees' workplace (dashboard, communication over the app's channels, brain, sandbox, cockpit, workshop, delivery notes) and the IT's area (overview, CEO agent, digital team, approvals, rights, order, setup). `?workspace-shell=<name>` names its wordmark. Its backend is `handlers/workspace/` (`/dss/workspace/…`), which fills a finished company once on first read; the demo person `max` is the IT admin, switch person from the sidebar footer. Off by default; remembered in localStorage (`macro-demo:workspace-shell`, kept by the demo's resets); `?workspace-shell=off` turns it off. Stays in the URL. Also a selectable theme: the Workspace theme row in „Demo anpassen“, the overview card and the link builder switch it with a reload ([Workspace theme](#workspace-theme-workspace-theme)); a switch there removes the parameter from the address first, or it would win again on the reload. |
 | `?demo-desktop-tabs`, `?demo-desktop-tabs=off` | Shows Macro the way the installed desktop program does ([Desktop tabs](#desktop-tabs-desktop-tabs)): a tab strip in the title area and one split layout per tab. `=off` turns it off. Removed once applied and remembered in localStorage (`macro-demo:desktop-tabs`; `=off` removes only that key); works with the demo tools on or off, inert on touch devices and in demo frames. |
 
 ## How it works
@@ -642,6 +642,7 @@ everything else.
 | `macro-demo:world:ui-kit` | The UI kit a `?demo-ui` link asked for (`variants/ui-request.ts`); it lets `#/variants/<kit>` open for that kit without the demo's tools. Cleared by a full reset and by `?demo-ui=macro`. |
 | `macro-demo:world:ui-kit-theme` | The `?demo-theme` value a `?demo-ui` link carried (`variants/ui-request.ts`), until the kit shell reads it once into its own theme setting and removes it. |
 | `macro-demo:desktop-tabs` | `1` while [Desktop tabs](#desktop-tabs-desktop-tabs) is on; absent means off (`desktop-tabs/request.ts`). Cleared by a full reset, kept by a language or start switch. Switching the mode off removes only this key. The tabs themselves live in the app's own tab persistence (`macro:desktop:tabs:<user>`, `tab-layout/tab-persistence.ts`), which the switch never touches: it stays in localStorage after the mode is off (and comes back if the mode is switched on again) until a demo start or reset clears the page's storage. |
+| `macro-demo:workspace-shell` | The workspace shell's choice: the wordmark name, or `1` for on without a name; absent means off (`features/workspace-shell/request.ts`, switched by the [Workspace theme](#workspace-theme-workspace-theme) controls). Kept by a reset, a language or a start switch. The link's `?workspace-shell` is read on every load and wins over it. |
 | `macro-demo:focus-mode` | The viewer's [focus mode](#focus-modes-focus) (`focus/mode.ts`); absent means `classic`. Cleared by a full reset, kept by a language switch. |
 | `macro-demo:logo-variant` | The viewer's [logo variant](#url-parameters-read-before-the-hash-removed-once-applied) for a kit's sidebar (`studio/engine/logo-request.ts`); absent means `workspace`. Cleared by a full reset. |
 | `macro-demo:brand-light-default` | Set while the stored theme mode `light` was the branded demo's choice, not the visitor's (`studio/engine/brand-defaults.ts`). |
@@ -2075,6 +2076,39 @@ in a browser is the platform check.
   (`isReloadingCommand`). A phone run would only photograph the toast.
 - Tests: `desktop-tabs/*.test.ts(x)` (request, state, activity, switch
   gesture, link) and `components/app/tab-layout/tests/desktop-tabs-support.test.ts`.
+
+### Workspace theme (`workspace-theme/`)
+
+The workspace shell (`features/workspace-shell`, `WORKSPACE_SHELL`) as a theme
+of the demo, selectable the way Desktop tabs is. The shell itself, its
+`?workspace-shell[=<name>|off]` parameter and its storage key
+`macro-demo:workspace-shell` are unchanged (`features/workspace-shell/request.ts`);
+`workspace-theme/` only adds the controls.
+
+- **Switch**: the Workspace theme row in „Demo anpassen“ (`control.tsx`,
+  `WorkspaceThemeRow`) and, while it is on, a Wordmark name field
+  (`WorkspaceThemeNameRow`, at most 32 characters, the rules of
+  `normalizeWorkspaceShellName`; applied when the field is left or Enter is
+  pressed). The overview card (`gallery/overview-cards.ts`, command
+  `workspace-theme`) and the link builder's Workspace theme choice
+  (`settings/link.ts` option `workspaceShell`, `link-card.tsx`) use the same
+  state. The shell is decided once per page, so a switch is stored at once
+  (`writeWorkspaceShellChoice`) and applied by one reload (`state.ts`).
+- **Parameter**: unlike `?demo-desktop-tabs`, `?workspace-shell` is read on
+  every load and stays in the address, and the address wins over the stored
+  choice. A switch therefore removes it first (`dropWorkspaceShellParam`);
+  switching off also leaves a `#/workspace/<page>` route, which exists only
+  while the theme is on. A reset (`?demo-reset`) keeps the choice, as before.
+- **Link**: `?workspace-shell` (on), `?workspace-shell=<name>` (on, named),
+  `?workspace-shell=off`; it counts as a start choice (`START_PARAMS`), so a
+  link that carries it opens without the start dialog. It combines with
+  `?demo-brand=…` and `?demo-theme=…`.
+- **Not inert** on touch devices (the shell has its own phone layout) and
+  independent of Desktop tabs, which asks for a desktop title bar.
+- **Gallery shot**: `scripts/gallery-shots.ts` waits for the reload the click
+  causes on desktop and phone (`isReloadingCommand`).
+- Tests: `workspace-theme/*.test.ts(x)` (state, control, link),
+  `features/workspace-shell/request.test.ts`.
 
 ### Focus modes (`focus/`)
 

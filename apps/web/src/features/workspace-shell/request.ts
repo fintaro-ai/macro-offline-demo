@@ -12,16 +12,20 @@
  */
 import { DEMO_MODE } from '@app/demo/mode';
 
+export const WORKSPACE_SHELL_PARAM = 'workspace-shell';
 export const WORKSPACE_SHELL_STORAGE_KEY = 'macro-demo:workspace-shell';
 
 /** What localStorage holds while the shell is on without a name. */
 const ON_WITHOUT_NAME = '1';
 const OFF_VALUES = ['off', '0', 'false'];
-const NAME_MAX_LENGTH = 32;
+export const WORKSPACE_SHELL_NAME_MAX_LENGTH = 32;
+const NAME_MAX_LENGTH = WORKSPACE_SHELL_NAME_MAX_LENGTH;
 
 function readStored(): string | null {
   try {
-    const param = new URLSearchParams(location.search).get('workspace-shell');
+    const param = new URLSearchParams(location.search).get(
+      WORKSPACE_SHELL_PARAM
+    );
     if (param === null)
       return localStorage.getItem(WORKSPACE_SHELL_STORAGE_KEY);
     if (OFF_VALUES.includes(param)) {
@@ -34,6 +38,54 @@ function readStored(): string | null {
     return value;
   } catch {
     return null;
+  }
+}
+
+/**
+ * The wordmark name a text asks for: trimmed and cut to the limit; none for
+ * the words that mean "on without a name" or "off" in a link or in storage.
+ */
+export function normalizeWorkspaceShellName(
+  text: string | null | undefined
+): string | undefined {
+  const name = (text ?? '').trim().slice(0, NAME_MAX_LENGTH).trim();
+  if (name === '' || name === 'true' || name === ON_WITHOUT_NAME)
+    return undefined;
+  return OFF_VALUES.includes(name) ? undefined : name;
+}
+
+/**
+ * Stores the demo controls' choice the way the link does (`readStored`): on
+ * keeps the name (or `1`), off removes the key. Without storage the choice
+ * lasts for this page only.
+ */
+export function writeWorkspaceShellChoice(on: boolean, name?: string): void {
+  try {
+    if (!on) localStorage.removeItem(WORKSPACE_SHELL_STORAGE_KEY);
+    else {
+      localStorage.setItem(
+        WORKSPACE_SHELL_STORAGE_KEY,
+        normalizeWorkspaceShellName(name) ?? ON_WITHOUT_NAME
+      );
+    }
+  } catch {
+    // Without storage the shell keeps this page's choice.
+  }
+}
+
+/**
+ * Takes `?workspace-shell` out of the address: the link's value wins over the
+ * stored choice on every load, so a switch in the demo controls drops it
+ * before the reload that applies the switch.
+ */
+export function dropWorkspaceShellParam(): void {
+  try {
+    const url = new URL(location.href);
+    if (!url.searchParams.has(WORKSPACE_SHELL_PARAM)) return;
+    url.searchParams.delete(WORKSPACE_SHELL_PARAM);
+    history.replaceState(history.state, '', url.href);
+  } catch {
+    // Without history access the link's choice stays in the address.
   }
 }
 

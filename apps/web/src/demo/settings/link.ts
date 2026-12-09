@@ -22,6 +22,9 @@
  * - `?demo-desktop-tabs[=off]`: Macro with desktop tabs, the way the installed
  *   desktop program shows it, or without them again
  *   (`desktop-tabs/request.ts`); inert on touch devices
+ * - `?workspace-shell[=<name>|off]`: the workspace theme (the workspace shell,
+ *   `features/workspace-shell`) on, with a wordmark name, or off again. The
+ *   shell reads it on every load and the parameter stays in the address
  * - `#/<route>`: the page the demo opens on
  *
  * All of them apply on load, with no click: the start dialog stays closed for
@@ -29,6 +32,10 @@
  * tour once the demo has loaded.
  */
 
+import {
+  normalizeWorkspaceShellName,
+  WORKSPACE_SHELL_PARAM,
+} from '@app/features/workspace-shell/request';
 import type { TranslationKey } from '@app/lib/i18n';
 import type { AgentSpeedId } from '../agent/runtime/speed';
 import { DESKTOP_TABS_PARAM } from '../desktop-tabs/request';
@@ -67,6 +74,11 @@ export type DemoLinkOptions = {
    * keeps the visitor's.
    */
   desktopTabs?: boolean;
+  /**
+   * The workspace theme on (`true`, with an optional wordmark name) or off
+   * again (`false`) for the visitor; left out keeps the visitor's.
+   */
+  workspaceShell?: { on: boolean; name?: string };
   /** A hash route such as `/mail`. */
   route?: string;
   /**
@@ -127,6 +139,17 @@ export function demoLink(
   if (options.desktopTabs !== undefined) {
     parts.push(
       options.desktopTabs ? DESKTOP_TABS_PARAM : `${DESKTOP_TABS_PARAM}=off`
+    );
+  }
+  if (options.workspaceShell) {
+    const { on, name } = options.workspaceShell;
+    const named = on ? normalizeWorkspaceShellName(name) : undefined;
+    parts.push(
+      !on
+        ? `${WORKSPACE_SHELL_PARAM}=off`
+        : named
+          ? `${WORKSPACE_SHELL_PARAM}=${encodeURIComponent(named)}`
+          : WORKSPACE_SHELL_PARAM
     );
   }
   // The variant puts the page on its own route (`variants/ui-request.ts`).

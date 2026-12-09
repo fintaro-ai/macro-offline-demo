@@ -1184,6 +1184,26 @@ export default {
     linkOn: 'An',
     linkOff: 'Aus',
   },
+  demoWorkspaceTheme: {
+    title: 'Arbeitsplatz-Oberfläche',
+    switchHint:
+      'Ein Arbeitsplatz-Rahmen über Macro: Seitenleiste mit Bildschirmen, Dashboard, Team-Chat und ein digitales Team. Lädt die Seite neu.',
+    reloading: 'Lädt neu, um die Arbeitsplatz-Oberfläche anzuwenden …',
+    nameLabel: 'Name der Wortmarke',
+    nameHint:
+      'Steht in der Seitenleiste, bis zu 32 Zeichen. Leer lassen für den Standardnamen. Lädt die Seite neu.',
+    cardTitle: 'Arbeitsplatz-Oberfläche',
+    cardHint:
+      'Ein Arbeitsplatz-Rahmen über Macro: eigene Seitenleiste, Dashboard, Team-Chat, Wissen und ein digitales Team für Mitarbeitende und IT. Lädt die Seite neu; funktioniert auch auf dem Handy.',
+    switchOn: 'Einschalten',
+    switchOff: 'Ausschalten',
+    linkLabel: 'Arbeitsplatz-Oberfläche',
+    linkHint:
+      'Der Link schaltet die Arbeitsplatz-Oberfläche ein, auf Wunsch mit Namen, oder wieder aus.',
+    linkKeep: 'Wie beim Besucher eingestellt',
+    linkOn: 'An',
+    linkOff: 'Aus',
+  },
   demoFocus: {
     title: 'Fokusmodus',
     hint: 'Wie sich die Demo zeigt, in der Tour und bei der Nutzung. Gilt sofort.',

@@ -64,6 +64,7 @@ describe('overview cards', () => {
       [
         'feature-agent-call',
         'feature-desktop-tabs',
+        'feature-workspace-theme',
         'file-agent-page',
         'file-figma',
         'file-html',
@@ -100,6 +101,17 @@ describe('overview cards', () => {
     const entry = card('feature-desktop-tabs');
     expect(entry.section).toBe('features');
     expect(entry.action).toEqual({ kind: 'command', command: 'desktop-tabs' });
+    expect(entry.needs).toBeUndefined();
+    expect(shotOf(entry)).toBe('app');
+  });
+
+  it('offer the workspace theme as a switch, in every demo, whatever parts are hidden', () => {
+    const entry = card('feature-workspace-theme');
+    expect(entry.section).toBe('features');
+    expect(entry.action).toEqual({
+      kind: 'command',
+      command: 'workspace-theme',
+    });
     expect(entry.needs).toBeUndefined();
     expect(shotOf(entry)).toBe('app');
   });

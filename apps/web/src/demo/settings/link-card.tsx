@@ -14,7 +14,7 @@ import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
 import LinkIcon from '@icon/system/regular/link.svg';
-import { Button, cn, Select, ToggleSwitch } from '@ui';
+import { Button, cn, Input, Select, ToggleSwitch } from '@ui';
 import {
   createMemo,
   createResource,
@@ -32,6 +32,7 @@ import { ORIGINAL_KIT_ID } from '../studio/engine/original';
 import { useBrandStudio } from '../studio/engine/store';
 import type { DemoThemeRequest } from '../studio/engine/theme-request';
 import { VARIANTS } from '../variants/registry';
+import { WORKSPACE_SHELL_NAME_MAX_LENGTH } from '../workspace-theme/state';
 import { DEMO_LINK_PRESETS, demoLink, presenterLogo, presetLink } from './link';
 import { demoChoice } from './state';
 
@@ -60,6 +61,24 @@ type TabsId = keyof typeof TABS_LABELS;
 function desktopTabsOf(id: TabsId): boolean | undefined {
   if (id === KEEP) return undefined;
   return id === 'on';
+}
+
+/** What the link says about the workspace theme: nothing, on, or off again. */
+const SHELL_LABELS = {
+  [KEEP]: 'demoWorkspaceTheme.linkKeep',
+  on: 'demoWorkspaceTheme.linkOn',
+  off: 'demoWorkspaceTheme.linkOff',
+} as const;
+
+type ShellId = keyof typeof SHELL_LABELS;
+
+/** The link's `workspaceShell` option for a choice; none for `keep`. */
+function workspaceShellOf(
+  id: ShellId,
+  name: string
+): { on: boolean; name?: string } | undefined {
+  if (id === KEEP) return undefined;
+  return id === 'on' ? { on: true, name } : { on: false };
 }
 
 const THEME_LABELS = {
@@ -196,6 +215,8 @@ export function DemoLinkCard() {
   );
   const [ui, setUi] = createSignal(MACRO_UI);
   const [tabs, setTabs] = createSignal<TabsId>(KEEP);
+  const [shell, setShell] = createSignal<ShellId>(KEEP);
+  const [shellName, setShellName] = createSignal('');
   const [presetId, setPresetId] = createSignal(OWN_CHOICE);
   const preset = () =>
     DEMO_LINK_PRESETS.find((entry) => entry.id === presetId());
@@ -241,6 +262,12 @@ export function DemoLinkCard() {
       label: t(TABS_LABELS[id]),
     }))
   );
+  const shellOptions = createMemo<Option[]>(() =>
+    (Object.keys(SHELL_LABELS) as ShellId[]).map((id) => ({
+      id,
+      label: t(SHELL_LABELS[id]),
+    }))
+  );
   const uiOptions = createMemo<Option[]>(() => [
     { id: MACRO_UI, label: t('demoSettings.linkUiMacro') },
     ...VARIANTS.map((variant) => ({
@@ -278,6 +305,7 @@ export function DemoLinkCard() {
       ui: ui() === MACRO_UI ? undefined : ui(),
       logo: presenterLogo(demoLogoVariant(), withBrand() && branded()),
       desktopTabs: desktopTabsOf(tabs()),
+      workspaceShell: workspaceShellOf(shell(), shellName()),
       tools: audience === 'team',
     });
   };
@@ -448,6 +476,32 @@ export function DemoLinkCard() {
                 onChange={(id) => setTabs(id as TabsId)}
               />
             </Row>
+            <Row
+              label={t('demoWorkspaceTheme.linkLabel')}
+              description={t('demoWorkspaceTheme.linkHint')}
+            >
+              <OptionSelect
+                label={t('demoWorkspaceTheme.linkLabel')}
+                data="workspace-theme"
+                options={shellOptions()}
+                value={shell()}
+                onChange={(id) => setShell(id as ShellId)}
+              />
+            </Row>
+            <Show when={shell() === 'on'}>
+              <Row label={t('demoWorkspaceTheme.nameLabel')}>
+                <Input
+                  size="sm"
+                  class="w-40"
+                  data-demo-link="workspace-theme-name"
+                  aria-label={t('demoWorkspaceTheme.nameLabel')}
+                  placeholder={t('workspaceShell.defaultName')}
+                  maxLength={WORKSPACE_SHELL_NAME_MAX_LENGTH}
+                  value={shellName()}
+                  onInput={(event) => setShellName(event.currentTarget.value)}
+                />
+              </Row>
+            </Show>
             <Row
               label={t('demoSettings.linkPage')}
               description={t('demoSettings.linkPageHint')}

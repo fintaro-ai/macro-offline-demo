@@ -50,6 +50,7 @@ import demoOverview from './en/demo-overview';
 import demoSettings from './en/demo-settings';
 import demoTelephony from './en/demo-telephony';
 import demoVariants from './en/demo-variants';
+import demoWorkspaceTheme from './en/demo-workspace-theme';
 import dialpad from './en/dialpad';
 import dictation from './en/dictation';
 import drive from './en/drive';
@@ -182,6 +183,7 @@ export default {
   demoSettings,
   demoTelephony,
   demoVariants,
+  demoWorkspaceTheme,
   databaseSyncs,
   dateGroups,
   dictation,
