@@ -17,6 +17,8 @@ import {
 import { planOf } from './pilot-plans';
 
 export type TimelineProps = {
+  /** The id the toolbar's activity switch points at. */
+  id?: string;
   tasks: readonly PilotTask[];
   /** Finished tasks of earlier sessions. */
   earlier: readonly LogEntry[];
@@ -38,7 +40,11 @@ function title(plan: string): string {
 
 export function Timeline(props: TimelineProps) {
   return (
-    <section class="lo-strip" aria-label={t('demoVariants.lotseTimeline')}>
+    <section
+      id={props.id}
+      class="lo-strip"
+      aria-label={t('demoVariants.lotseTimeline')}
+    >
       <h2 class="lo-strip-label">{t('demoVariants.lotseTimeline')}</h2>
       <Show
         when={props.tasks.length + props.earlier.length > 0}

@@ -147,7 +147,7 @@ export function PilotPanel(props: PilotPanelProps) {
         <button
           type="button"
           class="lo-take"
-          aria-pressed={!props.watching}
+          data-taken={!props.watching ? '' : undefined}
           onClick={() => props.onWatching(!props.watching)}
         >
           <Glyph name={props.watching ? 'hand' : 'eye'} />

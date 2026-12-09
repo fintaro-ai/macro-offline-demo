@@ -56,7 +56,9 @@ import { LiveFrame } from '../kit/live-frame';
 import { browserStorage } from '../kit/persist';
 import { createWindowOpenTracker } from '../kit/window-open';
 import { createWindowWaiter, windowOf } from '../kit/window-wait';
-import { isLive, NATIVE_VIEWS, OWN_LOOK } from './catalog';
+import { createArrangementWatch } from './arrangement-watch';
+import { isLive, NATIVE_VIEWS, nativeView, OWN_LOOK } from './catalog';
+import { canHalves } from './desk-fit';
 import { Launcher } from './launcher';
 import { type LogEntry, runningTask } from './pilot';
 import { cursorPlace, targetModule } from './pilot-cursor';
@@ -67,6 +69,19 @@ import { EMPTY_WORLD, type PilotWorld, readWorld } from './pilot-world';
 import { kitStore, LOG_KEEP, type LotseState } from './state';
 import { Timeline } from './timeline';
 import { TodayView } from './today-view';
+import { Toolbar, toolLabel } from './toolbar';
+import {
+  type Command,
+  type CommandEntry,
+  type DockItem,
+  dockAction,
+  dockItems,
+  frontWindow,
+  mergeOrder,
+  resolveCommand,
+  type ToolId,
+  toolStates,
+} from './toolbar-model';
 import './lotse.css';
 
 /** A Macro module's own route. */
@@ -74,8 +89,10 @@ function moduleRoute(id: string): string {
   return navItemOf(id)?.href ?? `/${id}`;
 }
 
-/** From this page width the pilot snaps windows to halves (`fitPolicy`). */
-const SNAP_MIN_WIDTH = 1024;
+/** How long a line about the last command stays under the toolbar. */
+const STATUS_MS = 4000;
+/** The element the toolbar's activity switch opens and closes. */
+const STRIP_ID = 'lo-strip';
 
 export function LotseShell(props: KitShellProps) {
   const storage = browserStorage();
@@ -95,6 +112,16 @@ export function LotseShell(props: KitShellProps) {
   const [revision, setRevision] = createSignal(0);
   const [base, setBase] = createSignal<PilotWorld>(EMPTY_WORLD);
   const [deskSize, setDeskSize] = createSignal({ width: 0, height: 0 });
+  /** Whether the pilot's timeline strip shows above the toolbar. */
+  const [activity, setActivity] = createSignal(true);
+  /** The dock's order: windows keep their place as stacking changes. */
+  const [dockOrder, setDockOrder] = createSignal<readonly string[]>([]);
+  /** What the last command did, for a few seconds. */
+  const [status, setStatus] = createSignal<string>();
+  let statusTimer: ReturnType<typeof setTimeout> | undefined;
+  let commandInput: HTMLInputElement | undefined;
+  /** Tells the person's window moves from the pilot's snaps. */
+  const watch = createArrangementWatch();
   const backend = createKitBackend();
   const systemDark = createSystemDark();
   const theme = () => (systemDark() ? 'dark' : 'light');
@@ -127,9 +154,10 @@ export function LotseShell(props: KitShellProps) {
   const waiter = createWindowWaiter(() => engine.windows());
   const marks = createMemo(() => windowMarks(engine.windows()));
   let deskHost: HTMLDivElement | undefined;
-  /** Launcher entry `id`'s box in the frame's pixels: a window flies out of it. */
-  const launcherBox = (id: string): VariantRect | undefined => {
-    const entry = document.querySelector(`[data-kit-launch="${id}"]`);
+  /** Whether the desk, as measured, holds two windows side by side. */
+  const halves = () => canHalves(width(), deskSize().width);
+  /** `entry`'s box in the frame's pixels: a window flies out of or into it. */
+  const boxOf = (entry: Element | null): VariantRect | undefined => {
     if (!entry || !deskHost) return undefined;
     const box = entry.getBoundingClientRect();
     const origin = deskHost.getBoundingClientRect();
@@ -140,6 +168,9 @@ export function LotseShell(props: KitShellProps) {
       height: box.height,
     };
   };
+  /** Launcher entry `id`'s box. */
+  const launcherBox = (id: string): VariantRect | undefined =>
+    boxOf(document.querySelector(`[data-kit-launch="${id}"]`));
   const frontModule = () => {
     const front = [...engine.windows()]
       .reverse()
@@ -238,10 +269,13 @@ export function LotseShell(props: KitShellProps) {
       waiter.wait(module, () => {
         if (arriving === module) arriving = undefined;
       });
-      if (!zone || width() < SNAP_MIN_WIDTH) return;
+      // The desk itself decides, not the page: the launcher and an open
+      // panel take their share of the page's width.
+      if (!zone || !halves()) return;
       waiter.wait(module, (win) => {
         // A window that opened into its free half is there already.
         if (win.snap === zone) return;
+        watch.expectSnap(win.pane, zone, Date.now());
         engine.window({ op: 'snap', pane: win.pane, zone });
         arranged();
       });
@@ -329,6 +363,11 @@ export function LotseShell(props: KitShellProps) {
   };
   const onWindows = (report: VariantWindowsMessage) => {
     engine.windowsReport(report);
+    // The frame has one undo stack over everyone's moves: once the person
+    // arranges a window, the pilot's earlier moves can no longer be taken
+    // back on their own.
+    if (watch.report(engine.windows(), Date.now())) pilot.userArranged();
+    setDockOrder(mergeOrder(dockOrder(), engine.windows()));
     tracker.report(engine.windows());
     waiter.report(engine.windows());
   };
@@ -377,6 +416,11 @@ export function LotseShell(props: KitShellProps) {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (typingIn(event)) return;
+      if (altPress(event) && !event.shiftKey && event.code === 'KeyK') {
+        event.preventDefault();
+        commandInput?.focus();
+        return;
+      }
       if (altPress(event) && !event.shiftKey && event.code === 'KeyF') {
         event.preventDefault();
         togglePanel();
@@ -410,6 +454,114 @@ export function LotseShell(props: KitShellProps) {
     return active();
   };
 
+  /** Shows a line about the last command for a few seconds. */
+  const say = (text: string) => {
+    clearTimeout(statusTimer);
+    setStatus(text);
+    statusTimer = setTimeout(() => setStatus(undefined), STATUS_MS);
+  };
+  onCleanup(() => clearTimeout(statusTimer));
+
+  const toolContext = createMemo(() => ({
+    desk: desk(),
+    covered: shownView() !== undefined,
+    windows: engine.windows(),
+    halves: halves(),
+    overview: engine.state.windows?.overview === true,
+    desktop: engine.state.windows?.desktop === true,
+  }));
+  const tools = createMemo(() => toolStates(toolContext()));
+  const dock = createMemo(() => dockItems(dockOrder(), engine.windows()));
+
+  /** A dock press, as a task bar does it: restore, minimize the front, or raise. */
+  const onDockWindow = (item: DockItem, button: HTMLElement) => {
+    // The person works where they can see the window, never behind a view.
+    if (!isLive(active())) {
+      remember(item.id && isLive(item.id) ? item.id : engine.at());
+    }
+    engine.window({
+      op: dockAction(item.state),
+      pane: item.pane,
+      from: boxOf(button),
+    });
+  };
+
+  /** Runs a window tool; false when it cannot run now. */
+  const runTool = (tool: ToolId): boolean => {
+    if (!tools()[tool].enabled) return false;
+    const { overview, desktop } = toolContext();
+    if (tool === 'overview') {
+      engine.window({ op: 'overview', on: !overview });
+    } else if (tool === 'desktop') {
+      engine.window({ op: 'desktop', on: !desktop });
+    } else if (tool === 'tidy') {
+      // The person's own arrangement goes on the frame's one undo stack,
+      // over the pilot's: the pilot can no longer take its own back alone.
+      pilot.userArranged();
+      engine.window({ op: 'arrange', mode: 'tile' });
+    } else {
+      const front = frontWindow(engine.windows());
+      if (!front) return false;
+      pilot.userArranged();
+      engine.window({ op: 'snap', pane: front.pane, zone: tool });
+    }
+    return true;
+  };
+
+  const labelOf = (id: string): string => {
+    const view = nativeView(id);
+    return view ? t(view.nameKey) : moduleMeta(id).label();
+  };
+  const commandEntries = (): CommandEntry[] =>
+    groups().flatMap((group) =>
+      group.ids.map((id) => ({ id, labels: [labelOf(id)] }))
+    );
+  const openPanel = () => {
+    if (phone()) {
+      setSheet(true);
+      return;
+    }
+    setPanel(true);
+    save({ panel: true });
+  };
+
+  /** What the toolbar's command field was sent. */
+  const runCommand = (text: string) => {
+    const command: Command = resolveCommand(text, commandEntries());
+    if (command.kind === 'none') {
+      engine.command('search');
+    } else if (command.kind === 'search') {
+      engine.command('search');
+      say(t('demoVariants.lotseCmdUnknown', { text: command.text }));
+    } else if (command.kind === 'open') {
+      open(command.id);
+      say(t('demoVariants.lotseCmdOpened', { name: labelOf(command.id) }));
+    } else if (command.kind === 'pilot') {
+      openPanel();
+      say(
+        t('demoVariants.lotseCmdRan', { what: t('demoVariants.lotsePilot') })
+      );
+    } else if (command.kind === 'plan') {
+      pilot.run(command.plan);
+      say(
+        t('demoVariants.lotseCmdPilot', {
+          name: persona().name,
+          task: t(command.plan.titleKey),
+        })
+      );
+    } else if (phone()) {
+      say(t('demoVariants.lotseCmdPhone'));
+    } else if (runTool(command.tool)) {
+      say(
+        t('demoVariants.lotseCmdRan', {
+          what: toolLabel(command.tool, { enabled: true }),
+        })
+      );
+    } else {
+      say(toolLabel(command.tool, tools()[command.tool]));
+    }
+  };
+
   const runPrompt = (text: string): boolean => {
     const plan = planForPrompt(text);
     if (!plan) return false;
@@ -439,7 +591,7 @@ export function LotseShell(props: KitShellProps) {
       theme={theme()}
       class="lo-root"
       data-panel={!phone() && panel() ? '' : undefined}
-      data-demo-trigger-hidden={phone() ? '' : undefined}
+      data-demo-trigger-hidden=""
       style={kitBrandTokens(brand.brand(), OWN_LOOK)}
     >
       <Launcher
@@ -448,7 +600,7 @@ export function LotseShell(props: KitShellProps) {
         nav={engine.state.nav}
         marks={marks()}
         phone={phone()}
-        brandName={brand.name() ?? 'Lotse'}
+        brandName={brand.name() ?? t('demoVariants.lotseName')}
         onOpen={open}
         onPreload={engine.preload}
         onSearch={() => engine.command('search')}
@@ -527,14 +679,35 @@ export function LotseShell(props: KitShellProps) {
             )}
           </Show>
         </main>
-        <Show when={!phone()}>
+        <Show when={!phone() && activity()}>
           <Timeline
+            id={STRIP_ID}
             tasks={pilot.tasks()}
             earlier={earlier()}
             onUndo={pilot.undo}
             onRedo={pilot.redo}
           />
         </Show>
+        <Toolbar
+          phone={phone()}
+          items={dock()}
+          labelOf={labelOf}
+          tools={tools()}
+          pressed={{
+            overview: toolContext().overview,
+            desktop: toolContext().desktop,
+          }}
+          activityOpen={activity()}
+          activityId={STRIP_ID}
+          status={status()}
+          inputRef={(input) => {
+            commandInput = input;
+          }}
+          onActivity={() => setActivity(!activity())}
+          onWindow={onDockWindow}
+          onTool={runTool}
+          onCommand={runCommand}
+        />
       </div>
       <Show when={!phone() && panel()}>{panelView()}</Show>
       <Show when={phone() && sheet()}>

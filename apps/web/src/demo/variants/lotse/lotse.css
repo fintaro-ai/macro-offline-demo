@@ -179,6 +179,8 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  /* The toolbar answers to the width of this column, not of the page. */
+  container-type: inline-size;
 }
 [data-kit='lotse'] .lo-main {
   position: relative;
@@ -439,7 +441,7 @@
 [data-kit='lotse'] .lo-take:hover {
   background: var(--hover);
 }
-[data-kit='lotse'] .lo-take[aria-pressed='true'] {
+[data-kit='lotse'] .lo-take[data-taken] {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
@@ -697,6 +699,266 @@
   height: 14px;
 }
 
+/*
+ * The desk toolbar along the foot (toolbar.tsx): the activity switch on the
+ * left, the dock (windows, a rule, window tools) in the middle, the command
+ * field on the right. A hover magnifies an item and, less, its neighbours;
+ * the dot under an item says front (wide, accent), open (small) or put away
+ * (hollow). Transforms on these buttons only, never on a window's box; no
+ * filter or backdrop-filter anywhere.
+ */
+[data-kit='lotse'] .lo-toolbar {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+[data-kit='lotse'] .lo-bar-button {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 550;
+}
+[data-kit='lotse'] .lo-bar-button:hover {
+  background: var(--hover);
+}
+[data-kit='lotse'] .lo-bar-button[aria-expanded='true'] {
+  border-color: transparent;
+  background: var(--accent-soft);
+}
+[data-kit='lotse'] .lo-dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+[data-kit='lotse'] .lo-dock-item {
+  position: relative;
+  display: grid;
+  flex: 0 1 38px;
+  place-items: center;
+  width: 38px;
+  min-width: 28px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.9, 0.25, 1.2),
+    background 0.15s;
+  transform-origin: 50% 100%;
+}
+[data-kit='lotse'] .lo-dock-item .lo-glyph {
+  width: 20px;
+  height: 20px;
+}
+/* The dot under an item */
+[data-kit='lotse'] .lo-dock-item[data-state]::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--muted);
+  opacity: 0.55;
+}
+[data-kit='lotse'] .lo-dock-item[data-state='front']::after {
+  left: calc(50% - 6px);
+  width: 12px;
+  background: var(--accent);
+  opacity: 1;
+}
+[data-kit='lotse'] .lo-dock-item[data-state='min']::after {
+  box-sizing: border-box;
+  background: transparent;
+  border: 1px solid var(--muted);
+  opacity: 1;
+}
+[data-kit='lotse'] .lo-dock-item[data-state='min'] .lo-glyph {
+  opacity: 0.55;
+}
+/* Window tools: quieter, no dot; a mode that is on shows in the accent. */
+[data-kit='lotse'] .lo-dock-tool {
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+[data-kit='lotse'] .lo-dock-tool:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+[data-kit='lotse'] .lo-dock-tool[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+[data-kit='lotse'] .lo-dock-tool[aria-disabled='true'] {
+  opacity: 0.4;
+}
+[data-kit='lotse'] .lo-dock-tool[aria-disabled='true']:hover {
+  background: transparent;
+  color: var(--muted);
+}
+[data-kit='lotse'] .lo-dock-rule {
+  align-self: center;
+  flex: none;
+  width: 1px;
+  height: 24px;
+  margin: 0 4px;
+  background: var(--line);
+}
+[data-kit='lotse'] .lo-dock-empty {
+  padding: 0 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-kit='lotse'] .lo-dock-item:hover {
+    z-index: 1;
+    transform: translateY(-4px) scale(1.18);
+  }
+  [data-kit='lotse'] .lo-dock-item:has(+ .lo-dock-item:hover),
+  [data-kit='lotse'] .lo-dock-item:hover + .lo-dock-item {
+    transform: translateY(-2px) scale(1.06);
+  }
+}
+/* The tooltip, one shared element placed over the item it names */
+[data-kit='lotse'] .lo-tip {
+  position: fixed;
+  z-index: 20;
+  max-width: 280px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 550;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 12px));
+  white-space: nowrap;
+}
+[data-kit='lotse'] .lo-toolbar-status {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 4;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 6px 14px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--raised);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+/* The command field: a pill with the key hint and a go button */
+[data-kit='lotse'] .lo-command-form {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 8px;
+  width: 100%;
+  max-width: 320px;
+  height: 40px;
+  padding: 0 4px 0 12px;
+  border-radius: 999px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--muted);
+}
+[data-kit='lotse'] .lo-command-form:focus-within {
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 0 3px var(--accent-soft);
+}
+[data-kit='lotse'] .lo-command-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+}
+[data-kit='lotse'] .lo-command-input:focus-visible {
+  outline: none;
+}
+[data-kit='lotse'] .lo-command-input::placeholder {
+  color: var(--muted);
+}
+[data-kit='lotse'] .lo-kbd {
+  flex: none;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: nowrap;
+}
+[data-kit='lotse'] .lo-command-go {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--hover);
+  color: var(--ink);
+}
+[data-kit='lotse'] .lo-command-go:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+/* A narrower desk gives up labels first, then the halves and the key hint */
+@container (max-width: 940px) {
+  [data-kit='lotse'] .lo-kbd {
+    display: none;
+  }
+}
+@container (max-width: 760px) {
+  [data-kit='lotse'] .lo-activity-label {
+    display: none;
+  }
+  [data-kit='lotse'] .lo-activity {
+    padding: 0 10px;
+  }
+}
+@container (max-width: 620px) {
+  [data-kit='lotse'] .lo-toolbar {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 150px);
+    gap: 8px;
+  }
+  [data-kit='lotse'] .lo-dock-tool[data-kit-tool='left'],
+  [data-kit='lotse'] .lo-dock-tool[data-kit-tool='right'],
+  [data-kit='lotse'] .lo-dock-tool[data-kit-tool='tidy'] {
+    display: none;
+  }
+}
+
 /* A narrower desktop gives the panel less room */
 @media (max-width: 1100px) {
   [data-kit='lotse'].lo-root {
@@ -788,6 +1050,27 @@
   [data-kit='lotse'] .lo-sheet .lo-panel {
     width: 100%;
     border-left: 0;
+  }
+  [data-kit='lotse'] .lo-toolbar {
+    display: block;
+    height: auto;
+    padding: 6px 12px;
+  }
+  [data-kit='lotse'] .lo-command-form {
+    max-width: none;
+    height: 48px;
+    padding: 0 4px 0 14px;
+  }
+  [data-kit='lotse'] .lo-command-input {
+    height: 44px;
+    font-size: 16px;
+  }
+  [data-kit='lotse'] .lo-command-go {
+    width: 44px;
+    height: 44px;
+  }
+  [data-kit='lotse'] .lo-toolbar-status {
+    bottom: calc(100% + 4px);
   }
   [data-kit='lotse'] .lo-icon-button,
   [data-kit='lotse'] .lo-take,

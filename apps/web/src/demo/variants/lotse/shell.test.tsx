@@ -137,7 +137,15 @@ const ops = (op: string) =>
 const entry = (container: HTMLElement, id: string) =>
   container.querySelector<HTMLElement>(`[data-kit-launch="${id}"]`);
 
+/** The desk's measured width in jsdom, which lays nothing out. */
+let deskWidth = 1000;
+Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+  configurable: true,
+  get: () => deskWidth,
+});
+
 beforeEach(() => {
+  deskWidth = 1000;
   frame.posted = [];
   frame.props = undefined;
   applied.listeners.clear();
@@ -339,7 +347,9 @@ describe('Lotse pilot at work', () => {
     fireEvent.click(chip(container, 'inbox'));
     const take = container.querySelector('.lo-take') as HTMLElement;
     fireEvent.click(take);
-    expect(take.getAttribute('aria-pressed')).toBe('true');
+    // The label flips (Take over, Hand back), so it is no pressed toggle.
+    expect(take.hasAttribute('aria-pressed')).toBe(false);
+    expect(take.hasAttribute('data-taken')).toBe(true);
     expect(container.querySelector('[data-kit-pilot-cursor]')).toBeNull();
     const opened = ops('open').length;
     await vi.advanceTimersByTimeAsync(PILOT_STEP_MS * 5);
@@ -382,5 +392,288 @@ describe('Lotse pilot at work', () => {
     fireEvent.click(entry(container, 'lotse-today') as HTMLElement);
     fireEvent.click(chip(container, 'week'));
     expect(container.querySelector('[data-kit-view]')).toBeNull();
+  });
+});
+
+describe('Lotse pilot on a narrow desk', () => {
+  it('opens windows but snaps none when the desk holds no two halves', async () => {
+    vi.useFakeTimers();
+    // The page is wide enough, the desk (launcher and panel take theirs) is not.
+    deskWidth = 700;
+    const { container } = mount();
+    fireEvent.click(
+      container.querySelector('[data-kit-plan="week"]') as HTMLElement
+    );
+    report([win('p1', 'calendar', { active: true })]);
+    await vi.advanceTimersByTimeAsync(PILOT_STEP_MS);
+    expect(ops('open').map((op) => op.viewId)).toContain('tasks');
+    report([win('p1', 'calendar'), win('p2', 'tasks', { active: true, z: 1 })]);
+    expect(ops('snap')).toEqual([]);
+  });
+});
+
+describe('Lotse undo stays with the pilot', () => {
+  it('cannot take back the pilot once the person moved a window', async () => {
+    vi.useFakeTimers();
+    const { container } = mount();
+    fireEvent.click(
+      container.querySelector('[data-kit-plan="today"]') as HTMLElement
+    );
+    report([win('p1', 'calendar', { active: true })]);
+    expect(ops('snap')).toHaveLength(1);
+    // The window sits in its half; later the person drags it elsewhere.
+    report([win('p1', 'calendar', { active: true, snap: 'left' })]);
+    await vi.advanceTimersByTimeAsync(PILOT_STEP_MS * 3);
+    expect(container.querySelector('[data-kit-undo]')).not.toBeNull();
+    report([
+      win('p1', 'calendar', {
+        active: true,
+        snap: 'none',
+        rect: { left: 0.3, top: 0.2, width: 0.4, height: 0.5 },
+      }),
+    ]);
+    expect(container.querySelector('[data-kit-undo]')).toBeNull();
+    expect(ops('undo')).toEqual([]);
+  });
+
+  it('keeps it when only a window opened or came to the front', async () => {
+    vi.useFakeTimers();
+    const { container } = mount();
+    fireEvent.click(
+      container.querySelector('[data-kit-plan="today"]') as HTMLElement
+    );
+    report([win('p1', 'calendar', { active: true })]);
+    report([win('p1', 'calendar', { active: true, snap: 'left' })]);
+    await vi.advanceTimersByTimeAsync(PILOT_STEP_MS * 3);
+    report([
+      win('p1', 'calendar', { snap: 'left' }),
+      win('p9', 'notes', { active: true, z: 1 }),
+    ]);
+    expect(container.querySelector('[data-kit-undo]')).not.toBeNull();
+  });
+});
+
+describe('Lotse toolbar', () => {
+  const tool = (container: HTMLElement, id: string) =>
+    container.querySelector(`[data-kit-tool="${id}"]`) as HTMLElement;
+  const dockItem = (container: HTMLElement, pane: string) =>
+    container.querySelector(`[data-kit-dock="${pane}"]`) as HTMLElement;
+  const send = (container: HTMLElement, text: string) => {
+    const input = container.querySelector(
+      '.lo-command-input'
+    ) as HTMLInputElement;
+    input.value = text;
+    fireEvent.submit(input.closest('form') as HTMLFormElement);
+  };
+
+  it('hides the demo controls island, since the kit has its own exit', () => {
+    const { container } = mount();
+    expect(
+      container
+        .querySelector('[data-kit="lotse"]')
+        ?.hasAttribute('data-demo-trigger-hidden')
+    ).toBe(true);
+  });
+
+  it('draws one dock button per window, the front one current', () => {
+    const { container } = mount();
+    expect(container.querySelector('[data-kit-dock]')).toBeNull();
+    report([
+      win('p1', 'mail', { title: 'Mail' }),
+      win('p2', 'tasks', { title: 'Tasks', active: true, z: 1 }),
+      win('p3', 'calendar', { title: 'Calendar', state: 'min' }),
+    ]);
+    expect(dockItem(container, 'p2').getAttribute('aria-current')).toBe('true');
+    expect(dockItem(container, 'p1').getAttribute('data-state')).toBe('open');
+    expect(dockItem(container, 'p3').getAttribute('data-state')).toBe('min');
+    expect(dockItem(container, 'p3').getAttribute('aria-label')).toBe(
+      'Calendar, minimized'
+    );
+    // Only the two mode switches are toggles.
+    expect(dockItem(container, 'p1').hasAttribute('aria-pressed')).toBe(false);
+    expect(tool(container, 'overview').getAttribute('aria-pressed')).toBe(
+      'false'
+    );
+    expect(tool(container, 'left').hasAttribute('aria-pressed')).toBe(false);
+  });
+
+  it('presses like a task bar: raise, minimize the front, restore', () => {
+    const { container } = mount();
+    report([
+      win('p1', 'mail', { title: 'Mail' }),
+      win('p2', 'tasks', { title: 'Tasks', active: true, z: 1 }),
+      win('p3', 'calendar', { title: 'Calendar', state: 'min' }),
+    ]);
+    fireEvent.click(dockItem(container, 'p1'));
+    fireEvent.click(dockItem(container, 'p2'));
+    fireEvent.click(dockItem(container, 'p3'));
+    expect(ops('focus')).toEqual([expect.objectContaining({ pane: 'p1' })]);
+    expect(ops('minimize')).toEqual([expect.objectContaining({ pane: 'p2' })]);
+    expect(ops('restore')).toEqual([expect.objectContaining({ pane: 'p3' })]);
+  });
+
+  it('keeps the dock order while stacking changes', () => {
+    const { container } = mount();
+    report([win('p1', 'mail'), win('p2', 'tasks', { z: 1, active: true })]);
+    report([
+      win('p2', 'tasks', { z: 0 }),
+      win('p1', 'mail', { z: 1, active: true }),
+    ]);
+    const panes = [...container.querySelectorAll('[data-kit-dock]')].map(
+      (item) => item.getAttribute('data-kit-dock')
+    );
+    expect(panes).toEqual(['p1', 'p2']);
+  });
+
+  it('moves through the dock with the arrow keys, one Tab stop', () => {
+    const { container } = mount();
+    report([win('p1', 'mail'), win('p2', 'tasks', { z: 1, active: true })]);
+    const stops = () =>
+      [...container.querySelectorAll('.lo-dock [data-rove]')].filter(
+        (item) => item.getAttribute('tabindex') === '0'
+      );
+    expect(stops()).toHaveLength(1);
+    const first = dockItem(container, 'p1');
+    first.focus();
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(dockItem(container, 'p2'));
+    expect(stops()).toEqual([dockItem(container, 'p2')]);
+    fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'End' });
+    expect(document.activeElement).toBe(tool(container, 'tidy'));
+    fireEvent.keyDown(document.activeElement as HTMLElement, {
+      key: 'ArrowRight',
+    });
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('keeps a tool that cannot run focusable, and says why in its name', () => {
+    const { container } = mount();
+    const overview = tool(container, 'overview');
+    expect(overview.getAttribute('aria-disabled')).toBe('true');
+    expect(overview.getAttribute('aria-label')).toBe(
+      'Overview (needs an open window)'
+    );
+    expect(overview.hasAttribute('disabled')).toBe(false);
+    fireEvent.click(overview);
+    expect(ops('overview')).toEqual([]);
+  });
+
+  it('runs the window tools through the engine', () => {
+    const { container } = mount();
+    report([win('p1', 'mail'), win('p2', 'tasks', { z: 1, active: true })]);
+    fireEvent.click(tool(container, 'overview'));
+    expect(ops('overview')).toEqual([
+      expect.objectContaining({ op: 'overview', on: true }),
+    ]);
+    fireEvent.click(tool(container, 'left'));
+    expect(ops('snap')).toEqual([
+      expect.objectContaining({ pane: 'p2', zone: 'left' }),
+    ]);
+    fireEvent.click(tool(container, 'tidy'));
+    expect(ops('arrange')).toEqual([expect.objectContaining({ mode: 'tile' })]);
+  });
+
+  it('needs a wider desk for the halves, and says so', () => {
+    deskWidth = 600;
+    const { container } = mount();
+    report([win('p1', 'mail', { active: true })]);
+    expect(tool(container, 'left').getAttribute('aria-label')).toBe(
+      'Snap left (needs a wider desk)'
+    );
+    fireEvent.click(tool(container, 'left'));
+    expect(ops('snap')).toEqual([]);
+  });
+
+  it('turns an arrangement by the person into one the pilot cannot undo', async () => {
+    vi.useFakeTimers();
+    const { container } = mount();
+    fireEvent.click(
+      container.querySelector('[data-kit-plan="today"]') as HTMLElement
+    );
+    report([win('p1', 'calendar', { active: true })]);
+    report([win('p1', 'calendar', { active: true, snap: 'left' })]);
+    await vi.advanceTimersByTimeAsync(PILOT_STEP_MS * 3);
+    expect(container.querySelector('[data-kit-undo]')).not.toBeNull();
+    fireEvent.click(tool(container, 'right'));
+    expect(container.querySelector('[data-kit-undo]')).toBeNull();
+  });
+
+  it('runs commands in either language and says what it did', () => {
+    const { container } = mount();
+    report([win('p1', 'mail', { active: true })]);
+    send(container, 'Übersicht');
+    expect(ops('overview')).toHaveLength(1);
+    expect(container.querySelector('.lo-toolbar-status')?.textContent).toBe(
+      'Done: Overview'
+    );
+    send(container, 'tasks');
+    expect(ops('open').map((op) => op.viewId)).toContain('tasks');
+    send(container, 'rechts');
+    expect(ops('snap')).toEqual([expect.objectContaining({ zone: 'right' })]);
+  });
+
+  it('hands a sentence to the pilot as a task', () => {
+    vi.useFakeTimers();
+    const { container } = mount();
+    send(container, 'Clear the inbox');
+    expect(container.querySelector('[data-kit-task="inbox"]')).not.toBeNull();
+    expect(container.querySelector('.lo-toolbar-status')).not.toBeNull();
+  });
+
+  it('opens the search of Macro for blank or unknown text', () => {
+    const { container } = mount();
+    send(container, '');
+    send(container, 'order pizza');
+    const searches = frame.posted.filter(
+      (message) => message.command === 'search'
+    );
+    expect(searches).toHaveLength(2);
+    expect(container.querySelector('.lo-toolbar-status')?.textContent).toMatch(
+      /order pizza/
+    );
+  });
+
+  it('focuses the command field from Alt+K', () => {
+    const { container } = mount();
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { code: 'KeyK', key: 'k', altKey: true })
+    );
+    expect(document.activeElement).toBe(
+      container.querySelector('.lo-command-input')
+    );
+  });
+
+  it('opens and closes the activity strip from its switch', () => {
+    const { container } = mount();
+    const strip = () => container.querySelector('.lo-strip');
+    const toggle = container.querySelector('.lo-activity') as HTMLElement;
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.getAttribute('aria-controls')).toBe(strip()?.id);
+    fireEvent.click(toggle);
+    expect(strip()).toBeNull();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('Lotse toolbar on a phone', () => {
+  it('keeps only the command field, and says windows need a larger screen', () => {
+    const before = window.innerWidth;
+    window.innerWidth = 390;
+    try {
+      const { container } = mount();
+      expect(container.querySelector('.lo-dock')).toBeNull();
+      expect(container.querySelector('.lo-activity')).toBeNull();
+      const input = container.querySelector(
+        '.lo-command-input'
+      ) as HTMLInputElement;
+      input.value = 'overview';
+      fireEvent.submit(input.closest('form') as HTMLFormElement);
+      expect(ops('overview')).toEqual([]);
+      expect(container.querySelector('.lo-toolbar-status')?.textContent).toBe(
+        'Windows are only on larger screens.'
+      );
+    } finally {
+      window.innerWidth = before;
+    }
   });
 });
