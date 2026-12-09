@@ -18,6 +18,8 @@ import { useUserId } from '@core/context/user';
 import { idToDisplayName } from '@core/user/util';
 import ArrowDown from '@icon/system/regular/arrow-down.svg';
 import ArrowUp from '@icon/system/regular/arrow-up.svg';
+import ArrowsInSimple from '@icon/system/regular/arrows-in-simple.svg';
+import ArrowsOutLineVertical from '@icon/system/regular/arrows-out-line-vertical.svg';
 import ArrowsOutSimple from '@icon/system/regular/arrows-out-simple.svg';
 import DotsThree from '@icon/system/regular/dots-three.svg';
 import Plus from '@icon/system/regular/plus.svg';
@@ -28,9 +30,11 @@ import type { HomeWidget } from '@service-storage/home-widgets';
 import { Button, Card, Dropdown } from '@ui';
 import { For, Match, Show, Switch } from 'solid-js';
 import {
-  DESKTOP_WIDGET_MAX_HEIGHT,
+  desktopWidgetHeight,
   moveWidget,
+  resizeTile,
   WIDGET_READY_TIMEOUT_MS,
+  widgetView,
 } from '../core/home-widgets';
 import {
   createIdleStart,
@@ -40,6 +44,7 @@ import {
   useHomeWidgets,
   useRemoveHomeWidget,
   useReorderHomeWidgets,
+  useResizeHomeWidget,
 } from '../queries/home-widgets';
 import { useAddToHome } from './shared/add-to-home';
 import { useHomeWidgetsAvailable } from './shared/home-widgets-available';
@@ -49,6 +54,8 @@ import { WidgetBody } from './shared/widget-body';
 type WidgetActions = {
   open: (widget: HomeWidget, shiftKey: boolean) => void;
   move: (itemId: string, delta: -1 | 1) => void;
+  /** A dashboard tile one step taller (1) or shorter (−1). */
+  resize: (widget: HomeWidget, delta: -1 | 1) => void;
   remove: (itemId: string) => void;
 };
 
@@ -58,6 +65,8 @@ function WidgetMenu(props: {
   last: boolean;
   actions: WidgetActions;
 }) {
+  const tile = () => widgetView(props.widget) === 'html';
+  const height = () => desktopWidgetHeight(props.widget);
   return (
     <Dropdown>
       <Dropdown.Trigger
@@ -84,11 +93,35 @@ function WidgetMenu(props: {
             <ArrowDown class="size-4 shrink-0" />
             <span class="flex-1 truncate">{t('homeWidgets.moveDown')}</span>
           </Dropdown.Item>
+          <Show when={tile()}>
+            <Dropdown.Item
+              disabled={resizeTile(height(), 1) === undefined}
+              onSelect={() => props.actions.resize(props.widget, 1)}
+            >
+              <ArrowsOutLineVertical class="size-4 shrink-0" />
+              <span class="flex-1 truncate">
+                {t('homeWidgets.dashboardTaller')}
+              </span>
+            </Dropdown.Item>
+            <Dropdown.Item
+              disabled={resizeTile(height(), -1) === undefined}
+              onSelect={() => props.actions.resize(props.widget, -1)}
+            >
+              <ArrowsInSimple class="size-4 shrink-0" />
+              <span class="flex-1 truncate">
+                {t('homeWidgets.dashboardShorter')}
+              </span>
+            </Dropdown.Item>
+          </Show>
           <Dropdown.Item
             onSelect={() => props.actions.remove(props.widget.itemId)}
           >
             <Trash class="size-4 shrink-0" />
-            <span class="flex-1 truncate">{t('homeWidgets.remove')}</span>
+            <span class="flex-1 truncate">
+              {tile()
+                ? t('homeWidgets.dashboardRemove')
+                : t('homeWidgets.remove')}
+            </span>
           </Dropdown.Item>
         </Dropdown.Group>
       </Dropdown.Content>
@@ -177,7 +210,7 @@ function DesktopHomeWidget(props: {
             >
               <WidgetBody
                 widget={props.widget}
-                maxHeight={DESKTOP_WIDGET_MAX_HEIGHT}
+                maxHeight={desktopWidgetHeight(props.widget)}
                 interactive
                 onLoadState={load.report}
               />
@@ -193,6 +226,7 @@ function WidgetList() {
   const widgets = useHomeWidgets(() => true);
   const remove = useRemoveHomeWidget();
   const reorder = useReorderHomeWidgets();
+  const resize = useResizeHomeWidget();
   const addToHome = useAddToHome();
   const openWidget = useOpenWidget();
   usePending('home.widgets.list', () => widgets.isPending);
@@ -222,6 +256,10 @@ function WidgetList() {
         delta
       );
       if (order) reorder.mutate(order);
+    },
+    resize: (widget, delta) => {
+      const height = resizeTile(desktopWidgetHeight(widget), delta);
+      if (height !== undefined) resize.mutate({ widget, height });
     },
     remove: (itemId) => remove.mutate(itemId),
   };

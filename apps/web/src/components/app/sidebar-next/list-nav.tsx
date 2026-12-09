@@ -1,5 +1,11 @@
 import { demoDriveNavActive } from '@app/demo/drive-types';
 import { DEMO_MODE } from '@app/demo/mode';
+import { tabNavActive } from '@app/demo/sidebar-tabs/nav';
+import { useSidebarTabs } from '@app/demo/sidebar-tabs/store';
+import {
+  isSidebarTabItem,
+  SidebarTabMenuItems,
+} from '@app/demo/sidebar-tabs/ui/tab-menu-items';
 import { parseAgentsRoute } from '@app/features/agents-view/core/route';
 import { NextMeetingBadgePill } from '@app/features/meetings/components/next-meeting-badge-pill';
 import { unreadLabel } from '@app/features/notifications-inbox/core/inbox-unread';
@@ -43,9 +49,17 @@ export type ListNavProps = {
  * router's current entry, including the owning workspace for nested details.
  * Never infer selection from the multi-pane URL.
  */
-function isNavItemActive(item: SidebarNextNavItem) {
+function isNavItemActive(
+  item: SidebarNextNavItem,
+  hasTab?: (documentId: string) => boolean
+) {
   const activeContent = globalSplitManager()?.activeSplit()?.content();
   if (!activeContent) return false;
+  // Demo builds: an opened sidebar tab is the active entry, not Drive.
+  const tabActive = hasTab
+    ? tabNavActive(hasTab, item.id, activeContent)
+    : undefined;
+  if (tabActive !== undefined) return tabActive;
   // Demo builds: Drive and its type entries (src/demo/drive-types.ts).
   const demoActive = DEMO_MODE
     ? demoDriveNavActive(item.id, activeContent)
@@ -75,7 +89,8 @@ export function useListNavAction(item: () => SidebarNextNavItem) {
 
   const content = () => sidebarContent(item().id, item().params);
   const preload = () => layout.preloadContent(content());
-  const isActive = () => isNavItemActive(item());
+  const tabs = DEMO_MODE ? useSidebarTabs() : undefined;
+  const isActive = () => isNavItemActive(item(), tabs?.has);
 
   const navigate = (event: MouseEvent) => {
     // The row acts on mousedown to beat the focus change, so suppress the
@@ -150,12 +165,20 @@ export const ListNav = (props: ListNavProps) => {
       // The trigger defaults to `w-full h-7`, which clips the round button.
       triggerClass="size-(--rail-button-size)"
       additionalActions={
-        <Show when={props.item.id !== 'home'}>
-          <MenuSeparator />
-          <MenuItem
-            text={t('nav.hideFromSidebar')}
-            onClick={() => hideSidebarItem(props.item.id)}
-          />
+        <Show
+          when={isSidebarTabItem(props.item.id)}
+          fallback={
+            <Show when={props.item.id !== 'home'}>
+              <MenuSeparator />
+              <MenuItem
+                text={t('nav.hideFromSidebar')}
+                onClick={() => hideSidebarItem(props.item.id)}
+              />
+            </Show>
+          }
+        >
+          {/* Demo builds: a sidebar tab edits or leaves instead of hiding. */}
+          <SidebarTabMenuItems navId={props.item.id} name={props.item.label} />
         </Show>
       }
     >

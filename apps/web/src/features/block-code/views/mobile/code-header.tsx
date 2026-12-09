@@ -23,7 +23,7 @@ export function MobileCodeHeader(props: CodeHeaderProps) {
   const blockId = useBlockId();
   const blockAlias = useBlockAliasedName();
   const name = useBlockDocumentName();
-  const { ops, actions } = useCodeHeaderTools();
+  const { ops, actions } = useCodeHeaderTools(() => props.isHtmlFile);
 
   const htmlView: BlockTool = {
     label: () =>
@@ -44,7 +44,12 @@ export function MobileCodeHeader(props: CodeHeaderProps) {
       name={name() ?? ''}
       iconType={blockAlias}
       badges={<CodeFileTypeChip />}
-      menuTools={[htmlView, actions.askMacro, actions.share]}
+      menuTools={[
+        htmlView,
+        ...(props.isHtmlFile ? [actions.sidebarTab, actions.dashboard] : []),
+        actions.askMacro,
+        actions.share,
+      ]}
       ops={ops}
     />
   );

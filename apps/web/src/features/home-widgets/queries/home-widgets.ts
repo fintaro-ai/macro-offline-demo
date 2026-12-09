@@ -138,6 +138,48 @@ export function useReorderHomeWidgets() {
 }
 
 /**
+ * Give a widget a new height: a dashboard tile's step. The tile takes it at
+ * once and the server keeps it with the widget's other settings.
+ */
+export function useResizeHomeWidget() {
+  return useMutation(
+    () => ({
+      mutationFn: (args: { widget: HomeWidget; height: number }) =>
+        throwOnErr(() =>
+          storageServiceClient.homeWidgets.update(args.widget.itemId, {
+            ...args.widget.settings,
+            height: args.height,
+          })
+        ),
+      onMutate: async (args: { widget: HomeWidget; height: number }) => {
+        const context = await snapshotWidgets();
+        queryClient.setQueryData<HomeWidget[]>(KEY, (widgets) =>
+          widgets?.map((stored) =>
+            stored.itemId === args.widget.itemId
+              ? {
+                  ...stored,
+                  settings: { ...stored.settings, height: args.height },
+                }
+              : stored
+          )
+        );
+        return context;
+      },
+      onError: (
+        _error: unknown,
+        _args: { widget: HomeWidget; height: number },
+        context?: Snapshot
+      ) => {
+        restoreWidgets(context);
+        toast.failure(t('homeWidgets.resizeFailed'));
+      },
+      onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
+    }),
+    () => queryClient
+  );
+}
+
+/**
  * Save the height a widget measured, so Home reserves its slot next time.
  * Quiet: a widget removed meanwhile answers 404, which is fine, since the
  * server never adds one back for a late save.

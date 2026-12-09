@@ -13,6 +13,7 @@ export function ArtifactsListView(props: {
     artifact: WithNotification<DocumentEntity>,
     event: MouseEvent
   ) => void;
+  onShare?: (artifact: WithNotification<DocumentEntity>) => void;
 }) {
   const view = createArtifactsList(props.source);
   const [sentinel, setSentinel] = createSignal<HTMLDivElement>();
@@ -34,6 +35,7 @@ export function ArtifactsListView(props: {
       loadMoreFailed={props.source.loadMoreFailed()}
       sentinelRef={setSentinel}
       onOpen={props.onOpen}
+      onShare={props.onShare}
       onRetry={() => fireAndForget(props.source.retry(), 'artifacts')}
       onLoadMore={loadMore}
     />

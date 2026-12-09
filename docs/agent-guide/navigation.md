@@ -699,6 +699,15 @@ move to the top of More in rail order, and More and the footer remain reachable.
 The room is measured along the dock for each size and alignment
 (`rail-fit.ts`).
 Touch devices retain the flag-gated Reviews tab in Tasks.
+Demo builds only: an HTML artifact added with **Add to sidebar** (Agents →
+Artifacts row, the page's header, or the Code block's title menu) is a tab of
+its own after the apps, with the icon and name chosen in the icon selector.
+It lists in Customize sidebar, where it reorders and hides like an app and has
+**Edit <name>** and **Remove <name> from the sidebar** buttons; its right-click
+menu on the rail and in the single sidebar offers **Edit tab** and **Remove from
+sidebar**. Pressing it opens the page in the main area, the tab is active while
+that page shows, and on touch the tab joins the dock and More. It is saved per
+user in the browser (`macro:sidebar:artifact-tabs:<user>`).
 Scheduling appears in Customize sidebar only when the calendar-scheduling flag is
 on. It starts hidden in More, including for existing sidebar preferences. Enable
 its checkbox to place it on the rail, then reorder or hide it like other apps.

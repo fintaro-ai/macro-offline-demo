@@ -25,7 +25,8 @@ const STAGES: readonly { key: Stage; de: string; en: string }[] = [
   { key: 'upgrade', de: 'Upgrade', en: 'Upgrade' },
 ];
 
-const DEALS: readonly {
+/** Open deals; the regions page counts them per region. */
+export const DEALS: readonly {
   company: string;
   city: string;
   stage: Stage;

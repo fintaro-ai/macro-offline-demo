@@ -323,6 +323,8 @@ interface ShareModalProps extends ManagedDialogProps {
   people?: Component;
   /** Entity-owned controls in the standard link-sharing area. */
   linkSharing?: Component;
+  /** An extra section after link sharing, e.g. a public page of the entity. */
+  publicPage?: Component;
   /** Whether `people` lists anyone, for the link-sharing status. */
   hasDirectShares?: boolean;
   directPeopleIds?: readonly string[];
@@ -633,6 +635,7 @@ interface MobileShareDrawerProps {
   owner?: string;
   people?: Component;
   linkSharing?: Component;
+  publicPage?: Component;
   hasDirectShares?: boolean;
   directPeopleIds?: readonly string[];
   userPermissions: Permissions;
@@ -670,6 +673,7 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
       });
     if (
       props.linkSharing ||
+      props.publicPage ||
       (props.userPermissions === Permissions.OWNER &&
         !isLinkSharingDisabledForItem(props.itemType))
     )
@@ -908,30 +912,43 @@ function MobileShareDrawer(props: MobileShareDrawerProps) {
           </Show>
           <Show when={effectiveActiveTab() === 'link'}>
             <Show
-              when={props.linkSharing}
-              fallback={
-                <LinkSharingControls
-                  allowedAccessLevels={shareLevelsFor(
-                    props.itemType,
-                    props.blockAlias
-                  )}
-                  loading={props.permissionsLoading}
-                  editPermissionEnabled={props.editPermissionEnabled}
-                  linkShare={props.linkShare}
-                  linkShareAccessLevel={props.linkShareAccessLevel}
-                  hasExplicitShares={
-                    (props.recipients?.length ?? 0) > 0 ||
-                    !!props.hasDirectShares
-                  }
-                  setLinkShareScope={props.setLinkShareScope}
-                  setLinkShareAccessLevel={props.setLinkShareAccessLevel}
-                  copyLink={props.copyLink}
-                  teamShare={props.teamShare}
-                />
+              when={
+                props.linkSharing ||
+                (props.userPermissions === Permissions.OWNER &&
+                  !isLinkSharingDisabledForItem(props.itemType))
               }
             >
+              <Show
+                when={props.linkSharing}
+                fallback={
+                  <LinkSharingControls
+                    allowedAccessLevels={shareLevelsFor(
+                      props.itemType,
+                      props.blockAlias
+                    )}
+                    loading={props.permissionsLoading}
+                    editPermissionEnabled={props.editPermissionEnabled}
+                    linkShare={props.linkShare}
+                    linkShareAccessLevel={props.linkShareAccessLevel}
+                    hasExplicitShares={
+                      (props.recipients?.length ?? 0) > 0 ||
+                      !!props.hasDirectShares
+                    }
+                    setLinkShareScope={props.setLinkShareScope}
+                    setLinkShareAccessLevel={props.setLinkShareAccessLevel}
+                    copyLink={props.copyLink}
+                    teamShare={props.teamShare}
+                  />
+                }
+              >
+                <div class="p-4">
+                  <Dynamic component={props.linkSharing} />
+                </div>
+              </Show>
+            </Show>
+            <Show when={props.publicPage}>
               <div class="p-4">
-                <Dynamic component={props.linkSharing} />
+                <Dynamic component={props.publicPage} />
               </div>
             </Show>
           </Show>
@@ -1548,6 +1565,7 @@ export function ShareModal(props: ShareModalProps) {
           owner={props.owner ?? requests.state()?.owner ?? undefined}
           people={props.people}
           linkSharing={props.linkSharing}
+          publicPage={props.publicPage}
           hasDirectShares={
             props.hasDirectShares || requests.grants().length > 0
           }
@@ -1864,6 +1882,19 @@ export function ShareModal(props: ShareModalProps) {
                   <Dynamic component={props.linkSharing} />
                 </div>
               </Show>
+            </Panel.Body>
+          </Panel>
+        </Show>
+        <Show when={props.publicPage}>
+          <Panel
+            depth={2}
+            hideBorder
+            class="elevated-surface rounded-[24px] bg-dialog"
+          >
+            <Panel.Body>
+              <div class="p-4">
+                <Dynamic component={props.publicPage} />
+              </div>
             </Panel.Body>
           </Panel>
         </Show>

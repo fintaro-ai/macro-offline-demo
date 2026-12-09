@@ -1,0 +1,29 @@
+/*
+ * The public page of an artifact follows the system's color scheme, not the
+ * app's theme: it is a page for people outside the app, so its own tokens
+ * stand here and the frame inside (a page that reads `prefers-color-scheme`)
+ * agrees with it.
+ */
+.shared-artifact {
+  --shared-artifact-bg: #ffffff;
+  --shared-artifact-ink: #1a1a1a;
+  --shared-artifact-ink-muted: #6b6b6b;
+  --shared-artifact-edge: #e6e6e6;
+  color-scheme: light dark;
+  background: var(--shared-artifact-bg);
+  color: var(--shared-artifact-ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  .shared-artifact {
+    --shared-artifact-bg: #121212;
+    --shared-artifact-ink: #ececec;
+    --shared-artifact-ink-muted: #9a9a9a;
+    --shared-artifact-edge: #2a2a2a;
+  }
+}
+
+.shared-artifact__footer {
+  border-top: 1px solid var(--shared-artifact-edge);
+  color: var(--shared-artifact-ink-muted);
+}

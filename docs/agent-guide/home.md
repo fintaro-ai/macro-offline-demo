@@ -326,6 +326,22 @@ use a glass sheet with a title, description, Close confirmation button, and
 side-by-side cancel and confirm actions. Pending actions disable both buttons
 and prevent dismissal; canceling leaves the underlying data unchanged.
 
+## Dashboards: HTML pages as Home widgets
+
+An HTML document (`html`/`htm`) becomes a dashboard with **Add as dashboard**
+(Agents → Artifacts: the icon on the row, hover on desktop, always shown on
+touch; the page's header and title menu in the Code block). The same button
+reads **Remove from dashboard** while the page is one. A dashboard is a Home
+widget (`features/home-widgets`), so it is kept on the server per person, in
+order, up to six: a seventh answers "Home shows at most 6 widgets". Desktop
+Home shows it under the composer as a tile: the page in a frame that runs its
+own script but loads nothing and sends nothing, in the app's light or dark
+scheme, with Open, and a menu to move it, make it taller or shorter (four
+steps, 240–640 px) or remove it. Touch Home lists it in Widgets as a 240 px
+preview that opens the page on a tap; the page's header menu adds and removes.
+A published artifact (`artifact` document) is not an HTML page and is not added
+this way.
+
 ## Suggestions on Home
 
 With `enable-suggestions` on (desktop only), the idle pane shows, below the composer:

@@ -22,7 +22,9 @@ import {
 export function CodeHeader(props: CodeHeaderProps) {
   const blockId = useBlockId();
   const name = useBlockDocumentName();
-  const { ops, openShare, actions } = useCodeHeaderTools();
+  const { ops, openShare, copyLink, actions } = useCodeHeaderTools(
+    () => props.isHtmlFile
+  );
 
   return (
     <>
@@ -43,9 +45,22 @@ export function CodeHeader(props: CodeHeaderProps) {
       </SplitHeaderRight>
 
       <BlockToolbar
-        tools={[actions.askMacro]}
-        trailing={<ShareTrigger onClick={openShare} />}
-        menuTools={[actions.askMacro, actions.share]}
+        tools={
+          props.isHtmlFile
+            ? [actions.sidebarTab, actions.dashboard, actions.askMacro]
+            : [actions.askMacro]
+        }
+        trailing={<ShareTrigger onClick={openShare} copyLink={copyLink()} />}
+        menuTools={
+          props.isHtmlFile
+            ? [
+                actions.sidebarTab,
+                actions.dashboard,
+                actions.askMacro,
+                actions.share,
+              ]
+            : [actions.askMacro, actions.share]
+        }
         ops={ops}
         id={blockId}
         itemType="document"

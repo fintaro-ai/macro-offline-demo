@@ -1,13 +1,17 @@
+import { useSidebarTabBlockTool } from '@app/demo/sidebar-tabs/ui/add-to-sidebar';
+import { createArtifactShareExtras } from '@app/features/artifacts/views/artifact-share';
 import {
   ChatWithAgentButton,
   ChatWithAgentIcon,
   openChatWithAgent,
 } from '@app/features/chat/ChatWithAgentButton';
+import { useDashboardBlockTool } from '@app/features/home-widgets/views/add-as-dashboard-button';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import { t } from '@app/lib/i18n';
 import type { BlockTool } from '@components/app/block-tool';
 import type { FileOperation } from '@components/app/split-layout/components/SplitFileMenu';
 import { useBlockAliasedName, useBlockId } from '@core/block';
+import { Permissions } from '@core/component/SharePermissions';
 import { getShareDrawerRecipientInput } from '@core/component/TopBar/ShareButton';
 import { useShareModal } from '@core/component/TopBar/shareModal';
 import { blockMetadataSignal, blockTextSignal } from '@core/signal/load';
@@ -30,7 +34,7 @@ export interface CodeHeaderProps {
 }
 
 /** The code block's title menu operations and named header actions. */
-export function useCodeHeaderTools() {
+export function useCodeHeaderTools(isHtmlFile: () => boolean = () => false) {
   const analytics = useAnalytics();
 
   const blockId = useBlockId();
@@ -40,6 +44,14 @@ export function useCodeHeaderTools() {
 
   const blockAlias = useBlockAliasedName();
   const permissions = useGetPermissions();
+  // Demo builds: an HTML document's Copy link and Public page (none elsewhere).
+  const htmlShare = createArtifactShareExtras({
+    documentId: () => blockId,
+    enabled: isHtmlFile,
+    canPublish: () =>
+      permissions() === Permissions.OWNER ||
+      permissions() === Permissions.CAN_EDIT,
+  });
   const openShare = useShareModal(() => ({
     id: blockId,
     blockAlias,
@@ -47,6 +59,7 @@ export function useCodeHeaderTools() {
     name: name() ?? '',
     userPermissions: permissions(),
     owner: blockMetadataSignal()?.owner,
+    ...htmlShare(),
   }));
 
   const downloadDocument = createCallback(() => {
@@ -101,5 +114,19 @@ export function useCodeHeaderTools() {
     focusTarget: getShareDrawerRecipientInput,
   };
 
-  return { ops, openShare, actions: { askMacro, share } };
+  // An HTML page can be added to Home as a dashboard tile.
+  const dashboard = useDashboardBlockTool(() => blockId);
+  // Demo builds: the page can also become a tab of the sidebar.
+  const sidebarTab = useSidebarTabBlockTool(
+    () => blockId,
+    () => name() ?? ''
+  );
+
+  return {
+    ops,
+    openShare,
+    /** Demo builds: an HTML document's Copy link; `undefined` elsewhere. */
+    copyLink: () => htmlShare().copyLink,
+    actions: { askMacro, share, dashboard, sidebarTab },
+  };
 }

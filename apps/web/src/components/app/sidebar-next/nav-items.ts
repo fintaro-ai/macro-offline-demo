@@ -271,6 +271,12 @@ export type NavItemGates = {
   showExternal: boolean;
   showPasswords: boolean;
   showContracts: boolean;
+  /**
+   * Demo builds: the HTML artifacts the person added as tabs of their own
+   * (`src/demo/sidebar-tabs`). Absent everywhere else, so the catalog stays
+   * as it is.
+   */
+  custom?: readonly SidebarNextNavItem[];
   /** User preferences for which items are shown and in what order. */
   prefs: SidebarPrefs;
 };
@@ -375,7 +381,13 @@ export const customizableNavItems = (
   gates: NavItemGates
 ): SidebarNextNavItem[] =>
   orderNavItems(
-    SIDEBAR_NEXT_NAV_ITEMS.filter((item) => isNavItemAvailable(item, gates)),
+    [
+      ...SIDEBAR_NEXT_NAV_ITEMS.filter((item) =>
+        isNavItemAvailable(item, gates)
+      ),
+      // Added tabs follow the catalog until the person orders them.
+      ...(gates.custom ?? []),
+    ],
     gates.prefs.order
   );
 

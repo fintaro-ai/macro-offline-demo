@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { useSidebarTabItems } from '@app/demo/sidebar-tabs/use-tab-items';
 import { useActivityFeedFlag } from '@app/features/activity/use-activity-feed-flag';
 import { useUnifiedNotificationsFlag } from '@app/features/notifications-inbox/use-unified-notifications-flag';
 import { useSuggestionsFlag } from '@app/features/suggestions/use-suggestions-flag';
@@ -30,6 +32,8 @@ export function useNavItemGates(): Accessor<NavItemGates> {
   const external = useFeatureFlag(enableWhatsappLinked);
   const contracts = useFeatureFlag(enableContracts);
   const { prefs } = useSidebarPrefs();
+  // Demo builds: the artifacts added to the sidebar (src/demo/sidebar-tabs).
+  const tabItems = DEMO_MODE ? useSidebarTabItems() : undefined;
 
   return createMemo(() => ({
     showNotifications: notifications(),
@@ -43,6 +47,7 @@ export function useNavItemGates(): Accessor<NavItemGates> {
       passwords().enabled && team.isSuccess && Boolean(team.data?.team),
     showExternal: external().enabled,
     showContracts: contracts().enabled,
+    custom: tabItems?.(),
     prefs: prefs(),
   }));
 }

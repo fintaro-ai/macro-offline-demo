@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import { AppearanceGlyph } from '@app/features/entity-appearance/components/appearance-glyph';
 import {
   appearanceColor,
@@ -149,6 +150,7 @@ export type EntityWithValidIcon =
   | 'files'
   | 'crm_company'
   | 'html'
+  | 'weblink'
   | 'initiative'
   | 'reminder'
   | 'external_chat'
@@ -322,6 +324,14 @@ export const ENTITY_ICON_CONFIGS: Record<EntityWithValidIcon, IconConfig> = {
     foreground: 'text-code',
     background: 'bg-code/20',
     prettyName: 'Code',
+  },
+  // Demo builds only: a web link file (`url`, an internet shortcut).
+  weblink: {
+    icon: GlobeIcon,
+    boldIcon: GlobeIconBold,
+    foreground: 'text-blue',
+    background: 'bg-blue/20',
+    prettyName: 'Web link',
   },
   csv: {
     icon: FileCsv,
@@ -563,6 +573,7 @@ export function isArchiveType(ext: string): boolean {
 function validateEntity(entity: string): EntityWithValidIcon {
   if (entity === 'automation') return 'routine';
   if (entity === 'ics') return 'calendar';
+  if (DEMO_MODE && entity === 'url') return 'weblink';
   if (entity in ENTITY_ICON_CONFIGS) {
     return entity as EntityWithValidIcon;
   } else if (isBlockAlias(entity)) {
@@ -729,6 +740,7 @@ export function getEntityIconType(entity: EntityIconData): EntityWithValidIcon {
       if (e.subType?.type === 'task') return 'task';
       if (e.fileType === 'spreadsheet') return 'spreadsheet';
       if (e.fileType === 'ics') return 'calendar';
+      if (DEMO_MODE && e.fileType === 'url') return 'weblink';
       if (e.fileType && isArchiveType(e.fileType)) return 'archive';
       const blockName = itemToBlockName(e, true);
       return blockName === 'unknown' ? 'document' : blockName;

@@ -5,6 +5,8 @@ import {
 } from '@app/demo/drive-types';
 import { DEMO_MODE } from '@app/demo/mode';
 import { demoNavShown } from '@app/demo/settings/access';
+import type { TabNavId } from '@app/demo/sidebar-tabs/tabs';
+import { useSidebarTabDockViews } from '@app/demo/sidebar-tabs/use-dock-views';
 import { externalViewLabel } from '@app/features/external-view/view-label';
 import { useFeatureFlag } from '@app/lib/analytics/posthog';
 import { t } from '@app/lib/i18n';
@@ -43,7 +45,11 @@ import type { MobileNavViewId } from './mobile-nav-views';
 
 export type MobileDockView = {
   /** Demo builds add Drive's type entries (src/demo/drive-types.ts). */
-  id: Exclude<MobileNavViewId, 'search' | 'settings'> | DriveTypeNavId;
+  id:
+    | Exclude<MobileNavViewId, 'search' | 'settings'>
+    | DriveTypeNavId
+    // Demo builds add the HTML pages added to the sidebar (src/demo/sidebar-tabs).
+    | TabNavId;
   label: string;
   /** Phosphor glyph for this view. */
   icon: MobileDockIcon;
@@ -174,20 +180,22 @@ export const MOBILE_DOCK_VIEWS: readonly MobileDockView[] = [
 ];
 
 export function useMobileDockViews() {
+  const tabViews = useSidebarTabDockViews();
   const reviews = useFeatureFlag(enableTasksReviews);
   const passwords = useFeatureFlag(enablePasswords);
   const team = useCurrentTeamQuery(() => passwords().enabled);
   const passwordsAvailable = () =>
     passwords().enabled && team.isSuccess && Boolean(team.data?.team);
   const external = useFeatureFlag(enableWhatsappLinked);
-  return createMemo(() =>
-    MOBILE_DOCK_VIEWS.filter(
+  return createMemo(() => [
+    ...MOBILE_DOCK_VIEWS.filter(
       (view) => view.id !== 'reviews' || reviews().enabled
     )
       .filter((view) => view.id !== 'companies' || crmAccessAllowed())
       .filter((view) => view.id !== 'passwords' || passwordsAvailable())
       .filter((view) => view.id !== 'external' || external().enabled)
       // Demo builds: an area the presenter hid (src/demo/settings).
-      .filter((view) => !DEMO_MODE || demoNavShown(view.id))
-  );
+      .filter((view) => !DEMO_MODE || demoNavShown(view.id)),
+    ...tabViews(),
+  ]);
 }

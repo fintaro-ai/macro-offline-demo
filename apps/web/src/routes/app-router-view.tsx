@@ -16,6 +16,10 @@ import {
 import { VariantRouteView, variantRoute } from '@app/demo/variants/route';
 import { WT_NATIVE_ROUTES } from '@app/demo/variants/warmthunder/native-route';
 import { AgentsViewSkeleton } from '@app/features/agents-view/agents-view-skeleton';
+import {
+  SharedArtifactRouteView,
+  sharedArtifactRoute,
+} from '@app/features/artifacts/route';
 import { AgentSignup } from '@app/features/auth/auth';
 import { CalendarViewSkeleton } from '@app/features/calendar-view/calendar-view-skeleton';
 import { ChannelInviteAcceptance } from '@app/features/channel-invitations/ChannelInviteAcceptance';
@@ -302,6 +306,13 @@ export function appRouteElements(): JSX.Element {
       {/* Demo builds only: UI kit variants draw their own shell (src/demo/variants). */}
       {DEMO_MODE && (
         <Route definition={variantRoute} component={VariantRouteView} />
+      )}
+      {/* Demo builds only: the public page of an HTML artifact (features/artifacts). */}
+      {DEMO_MODE && (
+        <Route
+          definition={sharedArtifactRoute}
+          component={SharedArtifactRouteView}
+        />
       )}
       {/* Demo builds only: the demo gallery draws its own page (src/demo/gallery). */}
       {DEMO_MODE && (

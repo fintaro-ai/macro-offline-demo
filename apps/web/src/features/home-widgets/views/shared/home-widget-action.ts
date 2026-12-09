@@ -1,13 +1,14 @@
 /**
  * Add to Home and Remove from Home for an item's title menu: shown while
  * Home widgets are available, for a document or database, as one entry that
- * reads by whether the item is on Home already. Artifacts are left out (see
- * `homeItem`): they are added through their own flow.
+ * reads by whether the item is on Home already. Published artifacts are
+ * left out (see `homeItem`), and so are HTML pages: both are added through
+ * their own flow (HTML pages as dashboards).
  */
 
 import { beginInteraction } from '@app/observability/flow';
 import type { EntityData } from '@entity';
-import { homeItem } from '../../core/home-widgets';
+import { homeItem, widgetView } from '../../core/home-widgets';
 import {
   useAddHomeWidget,
   useHomeWidgets,
@@ -22,8 +23,11 @@ export function makeHomeWidgetAction() {
   const add = useAddHomeWidget();
   const remove = useRemoveHomeWidget();
 
-  const canExecute = (entity: EntityData): boolean =>
-    available() && homeItem(entity) !== undefined;
+  // An HTML page has its own action, Add as dashboard (`views/add-as-dashboard-button`).
+  const canExecute = (entity: EntityData): boolean => {
+    const item = homeItem(entity);
+    return available() && item !== undefined && widgetView(item) !== 'html';
+  };
 
   const isOnHome = (entity: EntityData): boolean =>
     widgets.isSuccess &&

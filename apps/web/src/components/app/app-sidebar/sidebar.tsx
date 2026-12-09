@@ -7,6 +7,7 @@ import {
 import { demoDriveSearch, isDriveTypeNavId } from '@app/demo/drive-types';
 import { DEMO_MODE } from '@app/demo/mode';
 import { demoNavShown, demoShows } from '@app/demo/settings/access';
+import { tabContentForNavId } from '@app/demo/sidebar-tabs/nav';
 import { useActivityFeedFlag } from '@app/features/activity/use-activity-feed-flag';
 import { calendarPath } from '@app/features/calendar-view/calendar-url';
 import { CALENDAR_VIEW_ID } from '@app/features/calendar-view/types';
@@ -226,6 +227,9 @@ export function sidebarContent(
   if (DEMO_MODE && isDriveTypeNavId(viewId)) {
     return { type: 'component', id: 'documents', params };
   }
+  // Demo builds: a sidebar tab is its HTML page (src/demo/sidebar-tabs).
+  const tab = DEMO_MODE ? tabContentForNavId(viewId) : undefined;
+  if (tab) return tab;
   return {
     type: 'component',
     id: viewId === 'calendar' ? CALENDAR_VIEW_ID : viewId,

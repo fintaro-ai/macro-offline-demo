@@ -1,5 +1,6 @@
 import { ContentLoading } from '@app/components/app/ContentLoading';
 import { DEMO_MODE } from '@app/demo/mode';
+import { useSidebarTabDockViews } from '@app/demo/sidebar-tabs/use-dock-views';
 import { DemoMoreMenuItem } from '@app/demo/ui/more-menu-item';
 import { MobileSearchInput } from '@app/features/command/mobile/MobileSearchInput';
 import { SearchState } from '@app/features/command/mobile/mobileSearchState';
@@ -211,11 +212,13 @@ function MobileNavigationDockRow(props: { vertical?: boolean }) {
   // The dock's bell is Home, and opens Notifications when that view is on.
   const unread = useNavigationUnread({ homeIsNotifications: true });
   const userId = useUserId();
+  // Demo builds: the HTML pages added to the sidebar follow the app's views.
+  const tabViews = useSidebarTabDockViews();
   const preferences = createMemo(() =>
-    createMobileDockOrder(
-      userId(),
-      MOBILE_DOCK_VIEWS.map((view) => view.id)
-    )
+    createMobileDockOrder(userId(), [
+      ...MOBILE_DOCK_VIEWS.map((view) => view.id),
+      ...tabViews().map((view) => view.id),
+    ])
   );
   const dockViews = createMemo(() => {
     const order = preferences().order();

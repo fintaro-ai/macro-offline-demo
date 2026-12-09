@@ -6,6 +6,14 @@ import {
   isDriveTypeNavId,
 } from '@app/demo/drive-types';
 import { DEMO_MODE } from '@app/demo/mode';
+import { openDocumentId, tabContent } from '@app/demo/sidebar-tabs/nav';
+import { useSidebarTabs } from '@app/demo/sidebar-tabs/store';
+import {
+  isTabNavId,
+  type TabNavId,
+  tabDocumentId,
+  tabNavId,
+} from '@app/demo/sidebar-tabs/tabs';
 import { CALENDAR_VIEW_ID } from '@app/features/calendar-view/types';
 import type { MobileSearchRouteState } from '@app/features/command/mobile/mobile-search-route-state';
 import { useUnifiedNotificationsFlag } from '@app/features/notifications-inbox/use-unified-notifications-flag';
@@ -38,9 +46,13 @@ export type MobileDockNavId =
   | 'passwords'
   | 'settings'
   // Demo builds: Drive's type entries (src/demo/drive-types.ts).
-  | DriveTypeNavId;
+  | DriveTypeNavId
+  // Demo builds: HTML pages added to the sidebar (src/demo/sidebar-tabs).
+  | TabNavId;
 
 function mobileNavContent(id: Exclude<MobileDockNavId, 'settings'>) {
+  // Demo builds: a sidebar tab opens its HTML page.
+  if (DEMO_MODE && isTabNavId(id)) return tabContent(tabDocumentId(id) ?? '');
   if (id === 'projects') {
     return {
       type: 'component' as const,
@@ -135,10 +147,17 @@ export function useForegroundMobileView(): Accessor<
  * builds the drive type entry Drive is filtered to.
  */
 export function useForegroundMobileDockView(): Accessor<
-  MobileNavViewId | DriveTypeNavId | undefined
+  MobileNavViewId | DriveTypeNavId | TabNavId | undefined
 > {
   const view = useForegroundMobileView();
+  const tabs = useSidebarTabs();
   return () => {
+    // Demo builds: the page of a sidebar tab lights that tab.
+    if (DEMO_MODE) {
+      const content = globalSplitManager()?.activeSplit()?.content();
+      const documentId = content && openDocumentId(content);
+      if (documentId && tabs.has(documentId)) return tabNavId(documentId);
+    }
     const current = view();
     if (!DEMO_MODE || current !== 'documents') return current;
     const content = globalSplitManager()?.activeSplit()?.content();

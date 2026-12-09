@@ -264,3 +264,75 @@ it('omits CRM from the rail, More, and customization for a denied member', () =>
     customizableNavItems(defaultGates()).some((item) => item.id === 'companies')
   ).toBe(true);
 });
+
+describe('sidebar tabs added from HTML artifacts (demo builds)', () => {
+  const tab = (documentId: string, label: string) => ({
+    id: `artifact-tab:${documentId}`,
+    label,
+    href: `/code/${documentId}`,
+    params: { artifactTab: documentId },
+    icon: SIDEBAR_NEXT_NAV_ITEMS[0].icon,
+    iconActive: SIDEBAR_NEXT_NAV_ITEMS[0].iconActive,
+  });
+  const sales = tab('doc-1', 'Sales');
+  const cash = tab('doc-2', 'Cash');
+
+  it('changes nothing while there are no tabs', () => {
+    const plain = defaultGates();
+    const empty = defaultGates({ custom: [] });
+    for (const list of [
+      customizableNavItems,
+      visibleNavItems,
+      moreMenuItems,
+    ] as const) {
+      expect(list(empty).map((item) => item.id)).toEqual(
+        list(plain).map((item) => item.id)
+      );
+    }
+  });
+
+  it('puts new tabs after the catalog, on the rail, in their saved order', () => {
+    const ids = visibleNavItems(defaultGates({ custom: [sales, cash] })).map(
+      (item) => item.id
+    );
+    expect(ids.slice(-2)).toEqual([sales.id, cash.id]);
+  });
+
+  it('places a tab where the customized order puts it', () => {
+    const gates = defaultGates({
+      custom: [sales, cash],
+      prefs: defaultPrefs({ order: ['home', cash.id, 'mail', sales.id] }),
+    });
+    expect(
+      customizableNavItems(gates)
+        .map((item) => item.id)
+        .slice(0, 4)
+    ).toEqual(['home', cash.id, 'mail', sales.id]);
+  });
+
+  it('lists a hidden tab in More and keeps it in Customize sidebar', () => {
+    const gates = defaultGates({
+      custom: [sales],
+      prefs: defaultPrefs({
+        hidden: new Set([...DEFAULT_HIDDEN_IDS, sales.id]),
+      }),
+    });
+    expect(moreMenuItems(gates).map((item) => item.id)).toContain(sales.id);
+    expect(visibleNavItems(gates).map((item) => item.id)).not.toContain(
+      sales.id
+    );
+    expect(customizableNavItems(gates).map((item) => item.id)).toContain(
+      sales.id
+    );
+  });
+
+  it('skips a saved position of a tab that was removed', () => {
+    const gates = defaultGates({
+      custom: [],
+      prefs: defaultPrefs({ order: ['home', sales.id, 'mail'] }),
+    });
+    const ids = customizableNavItems(gates).map((item) => item.id);
+    expect(ids).not.toContain(sales.id);
+    expect(ids.slice(0, 2)).toEqual(['home', 'mail']);
+  });
+});

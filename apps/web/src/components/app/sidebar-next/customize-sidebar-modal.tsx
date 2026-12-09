@@ -1,3 +1,5 @@
+import { isSidebarTabItem } from '@app/demo/sidebar-tabs/ui/tab-menu-items';
+import { SidebarTabRowActions } from '@app/demo/sidebar-tabs/ui/tab-row-actions';
 import { t } from '@app/lib/i18n';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import CaretDownIcon from '@icon/system/regular/caret-down.svg';
@@ -176,6 +178,10 @@ function CustomizeNavRow(props: {
           <span class="min-w-0 truncate">{props.item.label}</span>
         </Checkbox.Label>
       </Checkbox>
+      {/* Demo builds: a sidebar tab's icon and name change here too. */}
+      <Show when={isSidebarTabItem(props.item.id)}>
+        <SidebarTabRowActions navId={props.item.id} name={props.item.label} />
+      </Show>
     </div>
   );
 }

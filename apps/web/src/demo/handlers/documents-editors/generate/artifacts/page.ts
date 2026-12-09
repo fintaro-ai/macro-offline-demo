@@ -285,6 +285,8 @@ export type ArtifactPage = {
   data: Record<string, unknown>;
   /** The page's own script; runs after `DATA` and the shared helpers. */
   script: string;
+  /** Extra CSS for parts only this page has, after the shared styles. */
+  css?: string;
 };
 
 /** One self-contained HTML document: no external stylesheet, font, image or script. */
@@ -296,7 +298,7 @@ export function artifactPage(page: ArtifactPage): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(page.title)}</title>
-<style>${BASE_CSS}</style>
+<style>${BASE_CSS}${page.css ?? ''}</style>
 </head>
 <body>
 <main>

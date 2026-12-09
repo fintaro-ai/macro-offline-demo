@@ -1,7 +1,7 @@
 /**
  * What a widget shows under its header, chosen by its item: a database's
- * table, a note or canvas in its editor, or any other document as its
- * preview card. On touch a widget takes no input
+ * table, a note or canvas in its editor, an HTML page in its sandboxed
+ * frame, or any other document as its preview card. On touch a widget takes no input
  * (`interactive` is false), so the list scrolls over it; its host opens the
  * item on a tap.
  */
@@ -14,6 +14,7 @@ import type { HomeWidget } from '@service-storage/home-widgets';
 import { cn } from '@ui';
 import { createSignal, Match, onMount, Suspense, Switch } from 'solid-js';
 import { type WidgetLoadState, widgetView } from '../../core/home-widgets';
+import { HtmlWidgetFrame } from './html-widget-frame';
 
 // The database table loads its own code only when a database widget shows.
 const DocumentDatabase = lazyNamed(
@@ -93,6 +94,15 @@ export function WidgetBody(props: WidgetBodyProps) {
         <Match when={widgetView(props.widget) === 'editor'}>
           <ReadyOnMount onLoadState={props.onLoadState} />
           <EditorWidget {...props} />
+        </Match>
+        <Match when={widgetView(props.widget) === 'html'}>
+          <HtmlWidgetFrame
+            documentId={props.widget.itemId}
+            name={props.widget.name}
+            height={props.maxHeight}
+            interactive={props.interactive}
+            onLoadState={props.onLoadState}
+          />
         </Match>
         <Match when={widgetView(props.widget) === 'card'}>
           <ReadyOnMount onLoadState={props.onLoadState} />

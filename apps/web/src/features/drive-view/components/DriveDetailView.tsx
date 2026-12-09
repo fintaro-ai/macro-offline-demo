@@ -12,6 +12,7 @@ import {
   entityDetailTarget,
 } from '@app/components/entity-detail/entity-detail-target';
 import { ViewBreadcrumbs, ViewShell } from '@app/components/view-shell';
+import { createArtifactHeaderShare } from '@app/features/artifacts/views/artifact-share';
 import { MarkdownDetailBreadcrumbItem } from '@block-md/component/MarkdownDetailBreadcrumbItem';
 import type { MarkdownDocumentKind } from '@block-md/types';
 import { SidePanel } from '@components/app/side-panel';
@@ -81,6 +82,11 @@ function DriveDetailTopBar() {
       blockAlias: detail.blockType,
     };
   });
+  // Demo builds: an HTML document's Share also offers its public page.
+  const artifactShare = createArtifactHeaderShare(() => {
+    const detail = activeDetail();
+    return detail && { id: detail.target.id, blockType: detail.blockType };
+  });
 
   return (
     <ViewShell.TopBar class="touch:flex">
@@ -95,7 +101,10 @@ function DriveDetailTopBar() {
         <Show when={activeDetail()}>
           {(detail) => (
             <ShareTrigger
-              onClick={openShare}
+              onClick={() => {
+                if (!artifactShare?.open()) openShare();
+              }}
+              copyLink={artifactShare?.copyLink()}
               id={detail().target.id}
               blockType={detail().blockType}
               hotkeyScope={panel.splitHotkeyScope}

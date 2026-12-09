@@ -22,11 +22,11 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { Entity, type EntityData } from '@entity';
 import { UnreadIndicator } from '@entity/components/UnreadIndicator';
 import { unreadFilterFn } from '@entity/utils/filter';
+import FunnelIcon from '@icon/system/regular/funnel-simple.svg';
 import {
   type SoupAstItemsQueryArgs,
   useSoupAstItemsQuery,
 } from '@queries/soup/items';
-import FunnelIcon from '@icon/system/regular/funnel-simple.svg';
 import { Button, ToggleSwitch } from '@ui';
 import { createMemo, For, Show } from 'solid-js';
 import { recentsSectionShown } from './recents-visibility';

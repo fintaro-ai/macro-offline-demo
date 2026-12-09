@@ -1,4 +1,9 @@
 import { ListSkeleton } from '@app/components/view-shell/ListSkeleton';
+import { SidebarTabRowButton } from '@app/demo/sidebar-tabs/ui/add-to-sidebar';
+import {
+  DashboardRowButton,
+  DashboardRowMarker,
+} from '@app/features/home-widgets/views/add-as-dashboard-button';
 import { t } from '@app/lib/i18n';
 import EmptyStateDocGraphic from '@design/empty-state-doc.svg';
 import EmptyStateNoAccessGraphic from '@design/empty-state-no-access.svg';
@@ -12,6 +17,7 @@ import {
 import { Button, EmptyStatePanel } from '@ui';
 import { createSignal, For, Match, Show, Switch } from 'solid-js';
 import type { ArtifactsListView } from '../primitives/artifacts-list';
+import { ArtifactShareButton } from './artifact-share-button';
 
 function ArtifactsSkeleton(props: { label: string; count: number }) {
   return (
@@ -52,10 +58,22 @@ export function ArtifactsList(props: {
     artifact: WithNotification<DocumentEntity>,
     event: MouseEvent
   ) => void;
+  /** Adds a Share action to every row; absent where sharing is not offered. */
+  onShare?: (artifact: WithNotification<DocumentEntity>) => void;
   onRetry: () => void;
   onLoadMore: () => void;
 }) {
   const [list, setList] = createSignal<HTMLElement>();
+  const shareAction = (artifact: WithNotification<DocumentEntity>) => (
+    <Show when={props.onShare}>
+      {(share) => (
+        <ArtifactShareButton
+          name={artifact.name}
+          onShare={() => share()(artifact)}
+        />
+      )}
+    </Show>
+  );
   return (
     <div class="flex size-full min-h-0 min-w-0 flex-col">
       <Switch>
@@ -100,6 +118,31 @@ export function ArtifactsList(props: {
                             entity={artifact}
                             hideCheckbox
                             timestamp={artifact.updatedAt}
+                            leadingAction={
+                              <>
+                                <DashboardRowMarker documentId={artifact.id} />
+                                {shareAction(artifact)}
+                              </>
+                            }
+                            actions={
+                              <>
+                                <SidebarTabRowButton
+                                  documentId={artifact.id}
+                                  name={artifact.name}
+                                />
+                                <DashboardRowButton documentId={artifact.id} />
+                              </>
+                            }
+                            touchActions={
+                              <>
+                                <SidebarTabRowButton
+                                  documentId={artifact.id}
+                                  name={artifact.name}
+                                />
+                                <DashboardRowButton documentId={artifact.id} />
+                                {shareAction(artifact)}
+                              </>
+                            }
                             onClick={(event) => props.onOpen(artifact, event)}
                           />
                         </div>

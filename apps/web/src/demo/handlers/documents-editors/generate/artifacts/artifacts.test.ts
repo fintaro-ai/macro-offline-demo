@@ -25,6 +25,9 @@ import type { DemoLocale } from '../../../../store/types';
 import { loadDemoDomains } from '../../..';
 import { documentBlob } from '../../files/storage';
 import { HTML_ARTIFACTS } from '.';
+import { DEALS } from './pipeline';
+import { POLL_ELIGIBLE, POLL_OPTIONS } from './poll';
+import { pipelineByRegion, REGIONS } from './regions';
 import { supportDays } from './support';
 
 const LOCALES: readonly DemoLocale[] = ['de', 'en'];
@@ -210,6 +213,149 @@ describe('HTML artifact pages', () => {
       created.toLocaleString('en-US')
     );
     dom.window.close();
+  });
+});
+
+describe('Bar chart dashboard (regions)', () => {
+  const key = 'artefakt-regionen';
+
+  for (const locale of LOCALES) {
+    it(`switches the metric and the region (${locale})`, () => {
+      const { dom, document, errors } = render(HTML_ARTIFACTS[key]!(locale));
+      const chart = () => document.querySelector('#monthly')!.innerHTML;
+      const title = () => document.querySelector('#chart-title')!.textContent;
+      const revenueChart = chart();
+      const revenueTitle = title();
+      expect(revenueChart).toContain('data-tip');
+      // One stacked segment per region and month.
+      expect(document.querySelectorAll('#monthly .seg')).toHaveLength(
+        REGIONS.length * 12
+      );
+
+      document
+        .querySelector<HTMLButtonElement>('#metric [data-value="deals"]')!
+        .click();
+      expect(chart()).not.toBe(revenueChart);
+      expect(title()).not.toBe(revenueTitle);
+      expect(
+        document
+          .querySelector('#metric [data-value="deals"]')!
+          .getAttribute('aria-pressed')
+      ).toBe('true');
+      expect(
+        document
+          .querySelector('#metric [data-value="revenue"]')!
+          .getAttribute('aria-pressed')
+      ).toBe('false');
+
+      const allRows = document.querySelectorAll('#table tr').length;
+      expect(allRows).toBe(REGIONS.length);
+      expect(document.querySelectorAll('#table-foot tr')).toHaveLength(1);
+      document
+        .querySelector<HTMLButtonElement>('#region [data-value="nord"]')!
+        .click();
+      expect(document.querySelectorAll('#table tr')).toHaveLength(1);
+      expect(document.querySelectorAll('#table-foot tr')).toHaveLength(0);
+      expect(document.querySelectorAll('#monthly .seg').length).toBeLessThan(
+        REGIONS.length * 12
+      );
+      expect(errors).toEqual([]);
+      expect(document.body.textContent).not.toMatch(/NaN|undefined/);
+      dom.window.close();
+    });
+  }
+
+  it('counts the open deals of the sales pipeline', () => {
+    const pipeline = pipelineByRegion();
+    const total = Object.values(pipeline).reduce(
+      (sum, region) => sum + region.count,
+      0
+    );
+    expect(total).toBe(DEALS.length);
+    const { dom, document } = render(HTML_ARTIFACTS[key]!('en'));
+    expect(document.querySelector('#t-deals')!.textContent).toBe(String(total));
+    dom.window.close();
+  });
+});
+
+describe('Poll', () => {
+  const key = 'artefakt-umfrage';
+  const seeded = POLL_OPTIONS.reduce((sum, option) => sum + option.votes, 0);
+
+  for (const locale of LOCALES) {
+    it(`counts one vote per visit and resets (${locale})`, () => {
+      const { dom, document, errors } = render(HTML_ARTIFACTS[key]!(locale));
+      const votes = () => document.querySelector('#t-votes')!.textContent;
+      const options = () => [
+        ...document.querySelectorAll<HTMLButtonElement>('#opts .opt'),
+      ];
+      const fill = (index: number) =>
+        parseFloat(
+          options()[index]!.querySelector<HTMLElement>('.fill')!.style.width
+        );
+      const chart = () => document.querySelector('#chart')!.innerHTML;
+
+      // The page's first draw ran before the test fixed the frame's width, so
+      // draw once at that width and compare from there.
+      options()[0]!.click();
+      document.querySelector<HTMLButtonElement>('#reset')!.click();
+
+      expect(options()).toHaveLength(POLL_OPTIONS.length);
+      expect(votes()).toBe(String(seeded));
+      expect(document.querySelector('#t-open')!.textContent).toBe(
+        String(POLL_ELIGIBLE - seeded)
+      );
+      expect(
+        document.querySelector<HTMLButtonElement>('#reset')!.disabled
+      ).toBe(true);
+      expect(options().every((option) => !option.disabled)).toBe(true);
+
+      // Berlin is the third option; voting for it raises its bar.
+      const berlin = 2;
+      const barBefore = fill(berlin);
+      const chartBefore = chart();
+      const percentBefore =
+        options()[berlin]!.querySelector('.pct')!.textContent;
+      options()[berlin]!.click();
+      expect(votes()).toBe(String(seeded + 1));
+      expect(fill(berlin)).toBeGreaterThan(barBefore);
+      expect(options()[berlin]!.querySelector('.pct')!.textContent).not.toBe(
+        percentBefore
+      );
+      expect(options()[berlin]!.getAttribute('aria-checked')).toBe('true');
+      expect(chart()).not.toBe(chartBefore);
+      expect(document.querySelector('#status')!.textContent).not.toBe('');
+      // One vote per visit: every option is locked, a second click counts nothing.
+      expect(options().every((option) => option.disabled)).toBe(true);
+      options()[0]!.click();
+      expect(votes()).toBe(String(seeded + 1));
+      expect(
+        document.querySelector<HTMLButtonElement>('#reset')!.disabled
+      ).toBe(false);
+
+      // The shares add up to the whole.
+      const shares = options().map((option) =>
+        parseFloat(option.querySelector<HTMLElement>('.fill')!.style.width)
+      );
+      expect(shares.reduce((a, b) => a + b, 0)).toBeGreaterThan(99.5);
+      expect(shares.reduce((a, b) => a + b, 0)).toBeLessThan(100.5);
+
+      document.querySelector<HTMLButtonElement>('#reset')!.click();
+      expect(votes()).toBe(String(seeded));
+      expect(fill(berlin)).toBe(barBefore);
+      expect(chart()).toBe(chartBefore);
+      expect(options().every((option) => !option.disabled)).toBe(true);
+      expect(errors).toEqual([]);
+      expect(document.body.textContent).not.toMatch(/NaN|undefined/);
+      dom.window.close();
+    });
+  }
+
+  it('addresses the team formally in German', () => {
+    const html = HTML_ARTIFACTS[key]!('de');
+    expect(html).toContain('Ihre Stimme');
+    expect(html).toContain('wählen Sie');
+    expect(html).not.toMatch(/\b(deine|dein|du)\b/i);
   });
 });
 

@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import { openEntityInSplitFromUnifiedList } from '@app/features/next-soup/utils';
 import { useMobileSettings } from '@app/features/settings/context/mobile-settings';
 import { SettingsPage } from '@app/features/settings/primitives';
@@ -8,6 +9,7 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import type { DocumentEntity, WithNotification } from '@entity';
 import { markRowNotificationsSeenOnOpen } from '@notifications/mark-row-seen';
 import { createArtifactListSource } from './queries/artifact-source';
+import { createArtifactShareDialog } from './views/artifact-share';
 import { ArtifactsListView } from './views/artifacts-list-view';
 
 /** Opens an artifact the way any list row opens its document. */
@@ -26,6 +28,16 @@ function createArtifactOpener() {
   };
 }
 
+/**
+ * The Share action of each row, which the demo adds: the app's own Share
+ * dialog with the artifact's public page. Other builds list rows as before.
+ */
+function createArtifactSharer() {
+  if (!DEMO_MODE) return undefined;
+  const share = createArtifactShareDialog();
+  return (artifact: WithNotification<DocumentEntity>) => share(artifact.id);
+}
+
 /** Agents → Artifacts: every HTML document the viewer can open. */
 export function ArtifactsPage() {
   const source = createArtifactListSource(
@@ -33,7 +45,9 @@ export function ArtifactsPage() {
     useGlobalNotificationSource()
   );
   const open = createArtifactOpener();
-  return <ArtifactsListView source={source} onOpen={open} />;
+  // Created once here: inside the JSX prop it would run on every read.
+  const share = createArtifactSharer();
+  return <ArtifactsListView source={source} onOpen={open} onShare={share} />;
 }
 
 /** Settings → Artifacts: the touch entry to the list the Agents sidebar links on desktop. */
@@ -44,6 +58,7 @@ export function ArtifactsSettings() {
     useGlobalNotificationSource()
   );
   const open = createArtifactOpener();
+  const sharer = createArtifactSharer();
   return (
     <SettingsPage
       title={t('settingsNav.tabArtifacts')}
@@ -55,6 +70,7 @@ export function ArtifactsSettings() {
           settings.close();
           open(artifact, event);
         }}
+        onShare={sharer}
       />
     </SettingsPage>
   );

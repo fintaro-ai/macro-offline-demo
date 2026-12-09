@@ -5,6 +5,7 @@
 import type { DemoLocale } from '../../../store/types';
 import { registerAssetGenerator } from '../files/assets';
 import './artifacts';
+import './web-links';
 
 function textBlob(text: string, type: string): Blob {
   return new Blob([text], { type });
@@ -39,7 +40,13 @@ function tickets(locale: DemoLocale): string {
   const categories =
     locale === 'de'
       ? ['Login/SSO', 'Mobile App', 'Plantafel', 'Schnittstellen', 'Abrechnung']
-      : ['Login/SSO', 'Mobile app', 'Planning board', 'Integrations', 'Billing'];
+      : [
+          'Login/SSO',
+          'Mobile app',
+          'Planning board',
+          'Integrations',
+          'Billing',
+        ];
   const separator = locale === 'de' ? ';' : ',';
   const rows = [header];
   for (let day = 1; day <= 30; day += 1) {
@@ -186,7 +193,9 @@ function openApi(locale: DemoLocale): string {
     {
       openapi: '3.1.0',
       info: {
-        title: de ? 'Alpenblick Kundenportal API' : 'Alpenblick customer portal API',
+        title: de
+          ? 'Alpenblick Kundenportal API'
+          : 'Alpenblick customer portal API',
         version: '4.3.0',
         description: de
           ? 'Schnittstelle für Störungsmeldungen und Auftragsstatus im Kundenportal.'
@@ -211,7 +220,12 @@ function openApi(locale: DemoLocale): string {
           get: {
             summary: de ? 'Auftragsstatus abrufen' : 'Get job status',
             parameters: [
-              { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+              {
+                name: 'id',
+                in: 'path',
+                required: true,
+                schema: { type: 'string' },
+              },
             ],
             responses: { '200': { description: 'OK' } },
           },
@@ -226,7 +240,9 @@ function openApi(locale: DemoLocale): string {
               anlageId: { type: 'string', example: 'TRAFO-FK-0815' },
               beschreibung: {
                 type: 'string',
-                example: de ? 'Kühlung fällt sporadisch aus' : 'Cooling fails intermittently',
+                example: de
+                  ? 'Kühlung fällt sporadisch aus'
+                  : 'Cooling fails intermittently',
               },
               prioritaet: { type: 'string', enum: ['P1', 'P2', 'P3', 'P4'] },
             },

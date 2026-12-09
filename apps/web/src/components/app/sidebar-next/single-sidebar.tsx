@@ -1,6 +1,10 @@
 import { ViewSidebar } from '@app/components/view-shell';
 import { DEMO_MODE } from '@app/demo/mode';
 import { demoShows } from '@app/demo/settings/access';
+import {
+  isSidebarTabItem,
+  SidebarTabMenuItems,
+} from '@app/demo/sidebar-tabs/ui/tab-menu-items';
 import { useCalendarPreferences } from '@app/features/calendar/utils/preferences';
 import { useHasActiveChannelsCall } from '@app/features/channels-view/use-has-active-call';
 import { unreadLabel } from '@app/features/notifications-inbox/core/inbox-unread';
@@ -89,13 +93,21 @@ function PinnedRow(props: PinnedRowProps) {
       content={nav.content}
       triggerClass="h-auto"
       additionalActions={
-        <>
-          <MenuSeparator />
-          <MenuItem
-            text={t('nav.unpinFromSidebar')}
-            onClick={() => props.onUnpin()}
-          />
-        </>
+        <Show
+          when={isSidebarTabItem(props.item.id)}
+          fallback={
+            <>
+              <MenuSeparator />
+              <MenuItem
+                text={t('nav.unpinFromSidebar')}
+                onClick={() => props.onUnpin()}
+              />
+            </>
+          }
+        >
+          {/* Demo builds: a sidebar tab edits or leaves (src/demo/sidebar-tabs). */}
+          <SidebarTabMenuItems navId={props.item.id} name={props.item.label} />
+        </Show>
       }
     >
       <ViewSidebar.Item
@@ -293,10 +305,12 @@ export function SingleSidebar(props: { onCollapse: () => void }) {
     const byId = new Map<string, SidebarNextNavItem>(
       destinations().map((item) => [item.id, item])
     );
-    return pins
+    const apps = pins
       .pins()
       .map((id) => byId.get(id))
       .filter((item): item is SidebarNextNavItem => item !== undefined);
+    // Demo builds: the tabs the person added follow the pinned apps.
+    return [...apps, ...(gates().custom ?? [])];
   };
 
   return (

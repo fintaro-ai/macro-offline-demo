@@ -1,3 +1,5 @@
+import { SidebarTabHeaderButton } from '@app/demo/sidebar-tabs/ui/add-to-sidebar';
+import { DashboardHeaderButton } from '@app/features/home-widgets/views/add-as-dashboard-button';
 import { useAnalytics } from '@app/lib/analytics/analytics-context';
 import {
   type CodeBlockMode,
@@ -51,6 +53,11 @@ function CodeDetailContent(props: {
       <Show when={isHtmlFile}>
         <SidePanel.HeaderActions>
           <CodeModeControl mode={mode()} onModeChange={setMode} />
+          <SidebarTabHeaderButton
+            documentId={documentId}
+            name={documentDownloadName(props.data.documentMetadata)}
+          />
+          <DashboardHeaderButton documentId={documentId} />
         </SidePanel.HeaderActions>
       </Show>
       <div class="relative min-h-0 min-w-0 flex-1 overflow-hidden">
