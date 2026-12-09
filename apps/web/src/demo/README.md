@@ -83,7 +83,7 @@ module, worker and asset counts.
 | `?demo-hide=<id>,…`, `?demo-show=<id>,…` | Parts (`settings/parts.ts`) hidden or shown on top of the preset (or of the stored choice without one). With `?demo-reset` they apply after the reset. Removed once applied. `simulation` is an alias of `demo-simulation` (`PART_ALIASES`), so `?demo-show=simulation` starts the [simulation](#simulation-simulation). |
 | `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [demo shell](#demo-shell), the [live agent](#live-agent) with its entry points and test hook, the Branding Studio's entry points, WebMCP and the local-AI panel. Off by default: the plain URL is macro main with the original brand and nothing else. Stays in the URL and is remembered in localStorage (`macro-demo-tools`, shared by the origin's tabs); `?demo-tools=off` turns them off again. |
 | `?workspace-shell` | Turns the workspace shell on (`WORKSPACE_SHELL`, `features/workspace-shell`): its own frame and pages over the app on two levels — the employees' workplace (dashboard, communication over the app's channels, brain, sandbox, cockpit, workshop, delivery notes) and the IT's area (overview, CEO agent, digital team, approvals, rights, order, setup). `?workspace-shell=<name>` names its wordmark. Its backend is `handlers/workspace/` (`/dss/workspace/…`), which fills a finished company once on first read; the demo person `max` is the IT admin, switch person from the sidebar footer. Off by default; remembered in localStorage (`macro-demo:workspace-shell`, kept by the demo's resets); `?workspace-shell=off` turns it off. Stays in the URL. |
-| `?demo-desktop-tabs`, `?demo-desktop-tabs=off` | Shows Macro the way the installed desktop program does ([Desktop tabs](#desktop-tabs-desktop-tabs)): a tab strip in the title area and one split layout per tab. `=off` turns it off. Removed once applied and remembered in localStorage (`macro-demo:desktop-tabs`); works with the demo tools on or off, inert on touch devices and in demo frames. |
+| `?demo-desktop-tabs`, `?demo-desktop-tabs=off` | Shows Macro the way the installed desktop program does ([Desktop tabs](#desktop-tabs-desktop-tabs)): a tab strip in the title area and one split layout per tab. `=off` turns it off. Removed once applied and remembered in localStorage (`macro-demo:desktop-tabs`; `=off` removes only that key); works with the demo tools on or off, inert on touch devices and in demo frames. |
 
 ## How it works
 
@@ -641,7 +641,7 @@ everything else.
 | `macro-demo:world:variant-warmthunder` | Warmthunder's arrangement and settings (`variants/warmthunder/state.ts`), a per-viewer convenience. Kept by a language or start switch, cleared by a full reset. |
 | `macro-demo:world:ui-kit` | The UI kit a `?demo-ui` link asked for (`variants/ui-request.ts`); it lets `#/variants/<kit>` open for that kit without the demo's tools. Cleared by a full reset and by `?demo-ui=macro`. |
 | `macro-demo:world:ui-kit-theme` | The `?demo-theme` value a `?demo-ui` link carried (`variants/ui-request.ts`), until the kit shell reads it once into its own theme setting and removes it. |
-| `macro-demo:desktop-tabs` | `1` while [Desktop tabs](#desktop-tabs-desktop-tabs) is on; absent means off (`desktop-tabs/request.ts`). Cleared by a full reset, kept by a language or start switch. Tab layouts live in the app's own tab persistence, not here. |
+| `macro-demo:desktop-tabs` | `1` while [Desktop tabs](#desktop-tabs-desktop-tabs) is on; absent means off (`desktop-tabs/request.ts`). Cleared by a full reset, kept by a language or start switch. Switching the mode off removes only this key. The tabs themselves live in the app's own tab persistence (`macro:desktop:tabs:<user>`, `tab-layout/tab-persistence.ts`), which the switch never touches: it stays in localStorage after the mode is off (and comes back if the mode is switched on again) until a demo start or reset clears the page's storage. |
 | `macro-demo:focus-mode` | The viewer's [focus mode](#focus-modes-focus) (`focus/mode.ts`); absent means `classic`. Cleared by a full reset, kept by a language switch. |
 | `macro-demo:logo-variant` | The viewer's [logo variant](#url-parameters-read-before-the-hash-removed-once-applied) for a kit's sidebar (`studio/engine/logo-request.ts`); absent means `workspace`. Cleared by a full reset. |
 | `macro-demo:brand-light-default` | Set while the stored theme mode `light` was the branded demo's choice, not the visitor's (`studio/engine/brand-defaults.ts`). |
@@ -2063,7 +2063,10 @@ in a browser is the platform check.
   Desktop tabs card in the overview (`gallery/overview-cards.ts`, command
   `desktop-tabs`) and the link builder's Desktop tabs choice
   (`settings/link.ts`, `link-card.tsx`). The toggles live in the demo tools;
-  the link and the stored choice work without them.
+  the link and the stored choice work without them. Switching off removes
+  only `macro-demo:desktop-tabs`; the app's own tab persistence key
+  (`macro:desktop:tabs:<user>`) is left as it is, so the open tabs are still
+  in storage after the mode is off.
 - **Inert** on touch devices (no Cmd/Ctrl-click, no title area; the switch is
   disabled and the card says so with a toast) and inside demo frames (a
   device frame or kit frame shows the app as the page around it decides).
