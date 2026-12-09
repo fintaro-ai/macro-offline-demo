@@ -43,11 +43,16 @@ registerSeed(
     const people = new Map(
       ctx.people.map((person) => [person.key, person.userId])
     );
+    // A key without a person of its own (a pack with fewer people than the
+    // seeds have keys) names the person who stands in.
     const user = (key: string) => {
-      const id = people.get(key);
+      const id = ctx.person(key)?.userId;
       if (!id) throw Error('Unknown demo channel participant ' + key);
       return id;
     };
+    // One-to-one chats of the same two people are one chat: a stand-in's
+    // chat joins the first one instead of making a second with the same pair.
+    const directChats = new Map<string, string>();
     const teamId = ctx.ids.uuid(`team:${ctx.team.key}`);
     const viewer = ctx.people[0]!.userId;
     const documentKeys = (world.kv[DOC_KEYS_KV] ?? {}) as Record<
@@ -61,10 +66,16 @@ registerSeed(
       ...SEED_CHANNELS,
       ...SLACK_DEMO_CHANNELS,
     ] as readonly SeedChannel[]) {
-      const id = ctx.ids.uuid(`channel:${seed.key}`);
       const owner = user(seed.owner);
       const members =
         seed.members === 'all' ? [...people.values()] : seed.members.map(user);
+      const pair =
+        seed.type === 'direct_message'
+          ? [...new Set([owner, ...members])].sort().join('|')
+          : undefined;
+      const mergedInto = pair ? directChats.get(pair) : undefined;
+      const id = mergedInto ?? ctx.ids.uuid(`channel:${seed.key}`);
+      if (pair && !mergedInto) directChats.set(pair, id);
       const createdAt = ctx.at({ days: -seed.createdDaysAgo });
       const viewedAt = ctx.at({ minutes: -(seed.viewedMinutesAgo ?? 0) });
       const channelMessages: MessageRow[] = [];
@@ -129,7 +140,11 @@ registerSeed(
           addMessage(reply, threadId ?? messageId);
       }
       for (const message of seed.messages) addMessage(message, null);
-      const row: ChannelRow = {
+      const first = mergedInto
+        ? (channels[mergedInto] as ChannelRow | undefined)
+        : undefined;
+      if (first && latest > first.updatedAt) first.updatedAt = latest;
+      const row: ChannelRow = first ?? {
         id,
         name: seed.name ? ctx.text(seed.name) : null,
         channelType: seed.type,

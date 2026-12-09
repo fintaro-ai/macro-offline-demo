@@ -8,6 +8,7 @@
 
 import {
   DEMO_NEW_HIRE,
+  DEMO_PACK,
   DEMO_PEOPLE,
   type DemoGroupKey,
   type DemoPerson,
@@ -137,7 +138,7 @@ function aufbauen(person: DemoPerson, index: number): Persona {
       rolle: 'it-admin',
       gruppen: ['it', 'vertrieb', 'nordlicht', 'alle'],
       farbe,
-      beschreibung: extra?.beschreibung ?? '',
+      beschreibung: DEMO_PACK.blurbs?.[person.key] ?? extra?.beschreibung ?? '',
     };
   }
   const gruppe = person.groups[0];
@@ -156,7 +157,7 @@ function aufbauen(person: DemoPerson, index: number): Persona {
       'alle',
     ],
     farbe,
-    beschreibung: extra?.beschreibung ?? '',
+    beschreibung: DEMO_PACK.blurbs?.[person.key] ?? extra?.beschreibung ?? '',
   };
 }
 

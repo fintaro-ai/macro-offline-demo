@@ -608,8 +608,7 @@ function workday(day: DayNumber, timeZone: string): DayNumber {
 
 export function seedScheduling(world: DemoWorld, ctx: DemoSeedContext): void {
   const viewer = ctx.people[0]!;
-  const person = (key: string) =>
-    ctx.people.find((entry) => entry.key === key)!;
+  const person = (key: string) => ctx.person(key)!;
   const sophie = person('sophie');
   const jonas = person('jonas');
   const lukas = person('lukas');

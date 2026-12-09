@@ -18,7 +18,7 @@ import type { AccessLevel } from '@service-storage/generated/schemas/accessLevel
 import type { DocumentMetadata } from '@service-storage/generated/schemas/documentMetadata';
 import { soupEntityMappers } from '../../graphql/soup/entities';
 import type { DemoCtx } from '../../runtime/router';
-import { findDemoPerson } from '../../seed/world';
+import { DEMO_VIEWER, findDemoPerson } from '../../seed/world';
 import type { DemoStore } from '../../store/store';
 
 export const DOCUMENTS_TABLE = 'documents';
@@ -154,7 +154,7 @@ export function normalizeDocument(
       str(raw.owner_id) ??
       str(metadata.ownerId) ??
       str(raw.userId) ??
-      'macro|lena.hofer@alpenblick.example',
+      DEMO_VIEWER.userId,
     fileType: fileType === 'markdown' ? 'md' : fileType,
     projectId:
       str(raw.projectId) ?? str(raw.project_id) ?? str(raw.folderId) ?? null,
@@ -189,7 +189,7 @@ export function documentsTable(store: DemoStore) {
 }
 
 export function viewerId(ctx: Pick<DemoCtx, 'store'>): string {
-  return ctx.store.session.userId ?? 'macro|lena.hofer@alpenblick.example';
+  return ctx.store.session.userId ?? DEMO_VIEWER.userId;
 }
 
 /**

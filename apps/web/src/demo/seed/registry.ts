@@ -1,14 +1,24 @@
 import { hashString } from '../runtime/timing';
 import type { DemoIds } from '../store/ids';
 import type { DemoLocale, DemoWorld } from '../store/types';
-import type { DemoCompany, DemoPerson, DemoTeam, DemoText } from './world';
+import type {
+  DemoCompany,
+  DemoPerson,
+  DemoTeam,
+  DemoText,
+  DemoWorldPack,
+} from './world';
 
 export type DemoSeedContext = {
   locale: DemoLocale;
   now: Date;
   ids: DemoIds;
-  /** The twelve Alpenblick people; `people[0]` is the signed-in user. */
+  /** The active cast's people; `people[0]` is the signed-in user. */
   people: readonly DemoPerson[];
+  /** The person a seed key means; a key without a person of its own resolves to its stand-in. */
+  person(key: string): DemoPerson | undefined;
+  /** The active world pack (the default cast, or a brand's own). */
+  pack: DemoWorldPack;
   companies: readonly DemoCompany[];
   team: DemoTeam;
   /** The locale's half of a `{ de, en }` text. */

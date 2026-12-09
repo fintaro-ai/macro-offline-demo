@@ -5,7 +5,7 @@
  * plain date in the locale's format).
  */
 import type { DemoLocale } from '../../store/types';
-import { DEMO_PEOPLE } from '../world';
+import { demoPerson } from '../world';
 
 export type MarkupContext = {
   locale: DemoLocale;
@@ -50,7 +50,7 @@ function shortDay(locale: DemoLocale, date: Date): string {
 }
 
 export function personMention(key: string): string {
-  const person = DEMO_PEOPLE.find((candidate) => candidate.key === key);
+  const person = demoPerson(key);
   if (!person) return `@${key}`;
   return `<m-user-mention>${JSON.stringify({
     userId: person.userId,
@@ -105,8 +105,6 @@ export function expandMarkup(markdown: string, context: MarkupContext): string {
       })}</m-document-mention>`;
     })
     .replace(/(^|[\s(„"])@([a-z]+)\b/g, (match, lead: string, key: string) =>
-      DEMO_PEOPLE.some((person) => person.key === key)
-        ? `${lead}${personMention(key)}`
-        : match
+      demoPerson(key) ? `${lead}${personMention(key)}` : match
     );
 }

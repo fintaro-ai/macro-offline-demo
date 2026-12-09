@@ -102,7 +102,9 @@ entries: the startup chunks run it first, the theme signals among it, so the
 installer re-reads the theme keys it wrote into them
 (`studio/engine/theme-resync.ts`). It then loads every domain
 (`handlers/*/index.ts`) and seed (`seed/*.ts`) with `import.meta.glob` and
-loads the world. Every route waits for that (`store.ready`).
+loads the world. Every route waits for that (`store.ready`). Between the
+brand and the world, `applyBootWorldPack` (`store/world-pack.ts`) picks the
+cast of the boot ([World packs](#world-packs-seedworld)).
 
 Every service resolves to `https://demo.invalid/<prefix>` (`servers.ts`):
 `auth`, `dss`, `email`, `calendar`, `cognition`, `notification`, `contacts`,
@@ -171,7 +173,8 @@ theme colour themselves: Kira Secure Suite's dark mode (KIRA defines none) is
 built on KIRA's ink, slate, paper and gold; Fintaro is white with navy and
 periwinkle in light mode and black with the blue of navy's scale in dark mode.
 `studio/presets/presets.test.ts` checks text, muted text, links and primary
-buttons at 4.5:1 in both modes. `fintaro-website` is a website import
+buttons at 4.5:1 in both modes. The four Kira kits also open the Kira brand's team
+([World packs](#world-packs-seedworld)). `fintaro-website` is a website import
 (`studio/scripts/brand-from-url.ts https://fintaro.ai`); the three
 `kira-editorial`/`-sculptural`/`-bento` kits are outdated drafts kept for
 comparison. The script also designs the fictional companies: the demo world's
@@ -367,12 +370,16 @@ registerSeed('documents', (world, ctx) => {
   (loading a world older than an hour shifts every ISO timestamp to now).
 - Bump `version` when your seed's output changes; worlds made by another
   version are reseeded (visitors' changes are lost).
-- The people, the team and the companies are in `seed/world.ts`
-  (`DEMO_PEOPLE`, `DEMO_VIEWER` = Lena, `DEMO_NEW_HIRE` = Clara,
-  `DEMO_TEAM`, `DEMO_COMPANIES`, `findDemoPerson`); user ids are
-  `macro|<email>`, pictures are `data:` SVG initials. Shared tables: `users`,
-  `teams`, `team_members`, `team_invites` (`handlers/auth/model.ts`), `people`,
-  `companies`, `email_links`.
+- The people and the team belong to the active world pack, the companies are
+  in `seed/world.ts` (`DEMO_PEOPLE`, `DEMO_VIEWER` = the signed-in user,
+  `DEMO_NEW_HIRE`, `DEMO_TEAM`, `DEMO_DOMAIN`, `DEMO_COMPANIES`,
+  `findDemoPerson`, `demoPerson(key)`); user ids are `macro|<email>`, pictures
+  are `data:` SVG initials. Ask for a person by the seed's own key
+  (`ctx.person('anna')`, `demoPerson('anna')`), never by `DEMO_PEOPLE.find`
+  or an index: a pack with fewer people maps the key onto a stand-in. Read the
+  `DEMO_*` exports inside functions, never while a module is evaluated.
+  Shared tables: `users`, `teams`, `team_members`, `team_invites`
+  (`handlers/auth/model.ts`), `people`, `companies`, `email_links`.
 - In handlers: `ctx.store.table<Row>(name)` (`get`, `list(filter?)`, `insert`,
   `upsert`, `update(id, patch)`, `remove`, `count`) and `ctx.store.kv`
   (`get/set/delete`, keys `<domain>:<name>`). Every write emits a change event
@@ -389,6 +396,64 @@ registerSeed('documents', (world, ctx) => {
   configurations are the canonical form the app saves, which
   `views.test.ts` checks with the app's own decoders. Every open task has a
   start date (`withStartDate` in `work.ts`), so the timeline has a bar for it.
+
+### World packs (`seed/world/`)
+
+A world pack is the cast a brand's world is made of: the team, its people,
+the newcomer, the keys that stand in for a missing person, who has no CRM
+access, the pending invitation, the mail signature footer, short blurbs and
+the Branding Studio kits that open it (`DemoWorldPack`, `seed/world/types.ts`).
+There are two:
+
+- **Alpenblick** (`alpenblick.ts`): the fictional Vienna software company all
+  seeds were written for. It opens for Original Macro, Fintaro and every kit
+  without a pack of its own; its world is never rewritten and its seed output
+  is the same as before packs existed (`seed/world/default-world.test.ts`).
+- **Kira** (`kira.ts`): the Kira brand's team, as a snapshot of its public
+  team page. It opens for the four Kira kits (`KIRA_KIT_IDS`). First names and
+  the public role text only: no photos (initials avatars), no surnames except
+  the signed-in user's own, mailboxes on the fictional `kira.example`, no
+  phone numbers, and no claim about anyone beyond the role text. Nine people
+  (the signed-in founder first) play the twelve keys the seeds use
+  (`aliases`: three keys stand in for a colleague with the same seat), the
+  office dog is only part of the team description, and the house AI stays the
+  call agent's account (`<persona>@call-agents.demo.invalid`, see
+  [Calling the agent](#calling-the-agent-agentcall-handlerschannels-calls-notificationscall-agentsts)),
+  not a `DemoPerson`.
+
+How a boot gets its cast:
+
+- `applyBootWorldPack` (`store/world-pack.ts`, called once by the installer
+  after the brand is known and before the store loads) activates the pack of
+  the boot's kit (`activateWorldPack`). `seed/world.ts` re-exports the active
+  cast as live bindings (`export let DEMO_PEOPLE`, …), so about sixty
+  importers need no change, and tests activate a pack
+  (`activateWorldPackById`) before importing a seed.
+- Each pack has its own saved world: `worldKey(locale, pack)` is `v1:<locale>`
+  for the default pack (worlds saved before packs stay valid) and
+  `v1:<locale>:kira` for Kira. Seed versions are not bumped. Switching brands
+  keeps each world's changes.
+- The first boot on another pack than the last one (`meta.worldPack`) moves
+  the session onto the same seat in the new cast (`remapSession`, by seed key,
+  an unknown user becomes the signed-in user) and clears the app's caches
+  (scope caches, worlds kept), because they are keyed by user. A Branding
+  Studio onboarding preview follows its parent's pack and writes nothing.
+  A pick in the studio changes the world on the next load, not live.
+- Seeds still write some default-cast words literally (names in prose, the
+  organization, `alpenblick.example`). A pack's `rewrite` turns them into the
+  pack's: one ordered single-pass table (`seed/world/rewrite.ts`), applied
+  once over every string and key of the seeded tables and kv
+  (`rewriteWorldData`, idempotent) and at runtime through the brand text swap
+  (`runtimeWorldText` in `studio/engine/identity.ts`), for text the app builds
+  while it runs.
+- Handlers and seeds that need an address use `DEMO_DOMAIN`, never a literal
+  `alpenblick.example`; the rewrite catches the ones the seeds wrote.
+
+A kit that brings its own cast adds a pack file, lists it in
+`DEMO_WORLD_PACKS` and gives it the kit ids; `seed/world/kira-world.test.ts`
+(twelve keys resolve, unique emails, roles present, the signed-in user is the
+founder, no images, no word of the default cast left) is the model for its
+test.
 
 ### GraphQL
 
@@ -1725,8 +1790,8 @@ load:
 The hook removes the account, its team membership, its conversation and the
 calls held there or with it (with their messages, activity, notification,
 mute, section, history and favourite rows) when none of these applies or
-another persona takes over. The world is stored per locale for both modes,
-so the plain URL never lists it or an orphaned call. The kit is read at boot
+another persona takes over. The world is stored per locale (and per world
+pack) for both modes, so the plain URL never lists it or an orphaned call. The kit is read at boot
 (`?demo-brand` first, then the stored studio kit): a kit switched in the
 Branding Studio swaps the persona on the next load. The account and the
 conversation are reused across calls and replays; `?demo-reset` creates them
@@ -2542,6 +2607,22 @@ answers in its DM with the note. The live agent's chapter `agent-bildschirm`
 walks through it (desktop only).
 
 ## Known gaps
+
+- World packs, phase 2 (content): under the Kira kits the seeds' text is
+  rewritten word by word, so what a word swap cannot fix stays: pronouns and
+  gendered nouns that referred to a default-cast person, place names (Wien,
+  München, "Büro München") and the tasks and events built on a second office,
+  and the default company's invented facts (founding year, headcount, offices,
+  customers). A content pass per seed should replace them with text written
+  for the pack.
+- World packs, phase 3 (binary assets): the seeded PDFs, PSD files and other
+  binary samples still carry the default cast's names and company; only text
+  seeds are rewritten.
+- Kira gallery screenshots (`gallery/`) were taken in the default cast and show
+  its people until they are retaken.
+- A brand picked live in the Branding Studio changes the world only on the
+  next load (the cast is read once per boot); the page keeps the previous
+  cast until then.
 
 - Macro's channel and call surfaces are not translated yet (main shows
   them in English too): in a German demo the composer placeholder „Type @ to

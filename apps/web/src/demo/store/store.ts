@@ -21,13 +21,23 @@ export type DemoStoreLoadOptions = {
   /** Bumped when seeds change: an older saved world is reseeded. */
   version: number;
   seed: (locale: DemoLocale, now: Date) => DemoWorld;
+  /** The cast the world is made of; a pack other than the default has its own saved world. */
+  worldPack?: string;
   /** The session the meta carried over (from the other locale or a start). */
   session?: DemoSession;
   hooks: readonly DemoLoadHook[];
 };
 
-function worldKey(locale: DemoLocale): string {
-  return `v1:${locale}`;
+const DEFAULT_PACK_ID = 'alpenblick';
+
+/**
+ * The default cast keeps the original key, so worlds saved before packs
+ * existed are found again; another pack saves beside it.
+ */
+export function worldKey(locale: DemoLocale, pack?: string): string {
+  return pack && pack !== DEFAULT_PACK_ID
+    ? `v1:${locale}:${pack}`
+    : `v1:${locale}`;
 }
 
 /**
@@ -42,6 +52,7 @@ export class DemoStore {
   private resolveReady: () => void = () => {};
   private rejectReady: (error: unknown) => void = () => {};
   private loaded: DemoWorld | undefined;
+  private packId: string | undefined;
   private persistence: DemoPersistence | undefined;
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
   private saving: Promise<void> = Promise.resolve();
@@ -123,7 +134,10 @@ export class DemoStore {
       this.persistenceKind = this.persistence.kind;
 
       const now = new Date();
-      const saved = await this.persistence.read(worldKey(options.locale));
+      this.packId = options.worldPack;
+      const saved = await this.persistence.read(
+        worldKey(options.locale, options.worldPack)
+      );
       const fresh = !saved || saved.version !== options.version;
       const world = fresh ? options.seed(options.locale, now) : saved;
 
@@ -173,7 +187,7 @@ export class DemoStore {
     if (!persistence || !world) return;
     await this.saving.catch(() => undefined);
     try {
-      await persistence.write(worldKey(world.locale), world);
+      await persistence.write(worldKey(world.locale, this.packId), world);
     } catch (error) {
       console.error('[demo] could not save the demo world', error);
     }

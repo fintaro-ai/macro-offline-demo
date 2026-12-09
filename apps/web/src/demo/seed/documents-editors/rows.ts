@@ -5,7 +5,7 @@
 import type { Message } from '@service-storage/generated/schemas/message';
 import type { ThreadState } from '@service-storage/generated/schemas/threadState';
 import type { DemoSeedContext } from '../registry';
-import { DEMO_PEOPLE } from '../world';
+import { DEMO_PEOPLE, demoPerson } from '../world';
 import { personMention } from './markup';
 import type { DemoDocSpec } from './types';
 
@@ -61,10 +61,7 @@ export const FILE_CONTENT_TYPES: Record<string, string> = {
 };
 
 function userId(key: string): string {
-  return (
-    DEMO_PEOPLE.find((person) => person.key === key)?.userId ??
-    DEMO_PEOPLE[0]!.userId
-  );
+  return demoPerson(key)?.userId ?? DEMO_PEOPLE[0]!.userId;
 }
 
 /** `@max` in a comment becomes a user mention chip. */
@@ -76,7 +73,7 @@ export function expandCommentMentions(text: string): {
   const content = text.replace(
     /(^|\s)@([a-z]+)\b/g,
     (match, lead: string, key: string) => {
-      const person = DEMO_PEOPLE.find((candidate) => candidate.key === key);
+      const person = demoPerson(key);
       if (!person) return match;
       mentions.push({ entity_id: person.userId, entity_type: 'user' });
       return `${lead}${personMention(key)}`;

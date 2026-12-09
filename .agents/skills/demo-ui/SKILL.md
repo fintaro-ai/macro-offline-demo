@@ -112,6 +112,13 @@ If it is an app defect, record it under Known gaps; do not cover it with custom 
   without tools, Original Macro shows. Ask the user before letting a stored kit
   apply with tools off, and record the answer in the README.
 - `brandText` swaps the name only when a kit is applied; keep "Macro" in labels.
+- A brand may bring its own cast, a world pack (`seed/world/`, README "World
+  packs"): the Kira kits open the Kira team, every other kit and Original Macro
+  keep the Alpenblick cast, whose seed output must stay byte-identical
+  (`seed/world/default-world.test.ts`). Seeds ask for people by their seed key
+  (`demoPerson(key)`, `ctx.person(key)`), never `DEMO_PEOPLE.find` or an
+  index, and read `DEMO_*` only inside functions. A pack uses first names and
+  public role text only, no photos, no surnames, `.example` mailboxes.
 - A probe for the brand switch and the database row exists in the orchestrator
   scratchpad (`polish/brand-db2.cjs`, if present).
 

@@ -57,7 +57,7 @@ export function driveTagId(ctx: Pick<DemoSeedContext, 'ids'>, key: string) {
 }
 
 function userIdOf(ctx: DemoSeedContext, key: string): string {
-  const person = ctx.people.find((candidate) => candidate.key === key);
+  const person = ctx.person(key);
   return person?.userId ?? ctx.people[0]!.userId;
 }
 

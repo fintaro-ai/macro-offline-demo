@@ -25,7 +25,7 @@ import {
 import type { DemoWorld } from '../../store/types';
 import type { DemoSeedContext } from '../registry';
 import type { DemoText } from '../world';
-import { DEMO_PEOPLE } from '../world';
+import { DEMO_PEOPLE, demoPerson } from '../world';
 
 type Cell =
   | string
@@ -79,7 +79,7 @@ export type DbSpec = {
 };
 
 function personId(key: string) {
-  return DEMO_PEOPLE.find((person) => person.key === key)?.userId ?? DEMO_PEOPLE[0]!.userId;
+  return demoPerson(key)?.userId ?? DEMO_PEOPLE[0]!.userId;
 }
 
 function isText(value: unknown): value is DemoText {

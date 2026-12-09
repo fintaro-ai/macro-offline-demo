@@ -6,7 +6,7 @@
 import { SYSTEM_PROPERTY_IDS } from '@property/constants';
 import type { DemoGraphqlContext } from '../../graphql/resolvers';
 import type { DemoCtx } from '../../runtime/router';
-import { DEMO_PEOPLE, findDemoPerson } from '../../seed/world';
+import { DEMO_PEOPLE, demoPerson, findDemoPerson } from '../../seed/world';
 import type { DemoStore } from '../../store/store';
 
 export const OWNER = 'tasks-projects-databases';
@@ -65,7 +65,7 @@ export function personName(userId: string): string {
 }
 
 export function personByKey(key: string) {
-  const person = DEMO_PEOPLE.find((candidate) => candidate.key === key);
+  const person = demoPerson(key);
   if (!person) throw new Error(`[demo] unknown person ${key}`);
   return person;
 }

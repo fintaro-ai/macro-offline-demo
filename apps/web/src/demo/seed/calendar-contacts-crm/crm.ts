@@ -6,7 +6,7 @@
  */
 import type { DemoWorld } from '../../store/types';
 import type { DemoSeedContext } from '../registry';
-import type { DemoCompanyStage, DemoText } from '../world';
+import { DEMO_PACK, type DemoCompanyStage, type DemoText } from '../world';
 import {
   CRM_KV,
   CRM_TABLES,
@@ -430,7 +430,8 @@ function contactEmail(name: string, domain: string): string {
 
 function personId(world: DemoWorld, key: string): string | null {
   const people = world.tables.people as Record<string, { key: string; userId: string }> | undefined;
-  return Object.values(people ?? {}).find((person) => person.key === key)?.userId ?? null;
+  const resolved = DEMO_PACK.aliases[key] ?? key;
+  return Object.values(people ?? {}).find((person) => person.key === resolved)?.userId ?? null;
 }
 
 export function seedCrm(world: DemoWorld, ctx: DemoSeedContext): void {

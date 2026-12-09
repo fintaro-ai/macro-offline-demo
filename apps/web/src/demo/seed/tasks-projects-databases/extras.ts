@@ -12,14 +12,14 @@ import type { TaskRow } from '../../handlers/tasks-projects-databases/tasks';
 import { REPOSITORIES } from '../../handlers/tasks-projects-databases/reviews-ids';
 import type { DemoWorld } from '../../store/types';
 import type { DemoSeedContext } from '../registry';
-import { DEMO_PEOPLE, type DemoText } from '../world';
+import { DEMO_PEOPLE, type DemoText, demoPerson } from '../world';
 import { type DbSpec, writeDatabase } from './databases';
 import { TASKS } from './work';
 
 const T = (de: string, en: string): DemoText => ({ de, en });
 
 function personId(key: string) {
-  return DEMO_PEOPLE.find((person) => person.key === key)?.userId ?? DEMO_PEOPLE[0]!.userId;
+  return demoPerson(key)?.userId ?? DEMO_PEOPLE[0]!.userId;
 }
 
 function hash(value: string) {

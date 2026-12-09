@@ -23,13 +23,10 @@ import {
   FILE_CONTENT_TYPES,
 } from './documents-editors/rows';
 import { registerSeed } from './registry';
-import { DEMO_PEOPLE } from './world';
+import { DEMO_PEOPLE, demoPerson } from './world';
 
 function personId(key: string): string {
-  return (
-    DEMO_PEOPLE.find((person) => person.key === key)?.userId ??
-    DEMO_PEOPLE[0]!.userId
-  );
+  return demoPerson(key)?.userId ?? DEMO_PEOPLE[0]!.userId;
 }
 
 function normalizeName(name: string): string {

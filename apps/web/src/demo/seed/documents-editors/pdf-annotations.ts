@@ -5,7 +5,7 @@
  */
 import type { DemoWorld } from '../../store/types';
 import type { DemoSeedContext } from '../registry';
-import { DEMO_PEOPLE } from '../world';
+import { DEMO_PEOPLE, demoPerson } from '../world';
 import { expandCommentMentions } from './rows';
 
 type Highlight = {
@@ -84,7 +84,7 @@ const HIGHLIGHTS: Highlight[] = [
 ];
 
 function userId(key: string): string {
-  return DEMO_PEOPLE.find((person) => person.key === key)?.userId ?? DEMO_PEOPLE[0]!.userId;
+  return demoPerson(key)?.userId ?? DEMO_PEOPLE[0]!.userId;
 }
 
 export function seedPdfAnnotations(world: DemoWorld, ctx: DemoSeedContext): void {

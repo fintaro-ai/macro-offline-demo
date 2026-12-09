@@ -27,6 +27,7 @@ import {
 } from 'lexical';
 import { LoroDoc } from 'loro-crdt';
 import { hashString } from '../../../runtime/timing';
+import { DEMO_VIEWER } from '../../../seed/world';
 
 /** A comment mark around the first occurrence of `phrase`. */
 export type CommentMarkSpec = { markId: string; phrase: string };
@@ -165,7 +166,7 @@ export async function buildMarkdownSnapshot(
 
   const steps = input.history.length
     ? input.history
-    : [{ userId: 'macro|lena.hofer@alpenblick.example', timestamp: 0 }];
+    : [{ userId: DEMO_VIEWER.userId, timestamp: 0 }];
   for (const [position, step] of steps.entries()) {
     const last = position === steps.length - 1;
     const count = last

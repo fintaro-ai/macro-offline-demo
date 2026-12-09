@@ -31,6 +31,13 @@ is the coding-agent path that ships a kit with the build.
   businesses with `.example` addresses; never name real people.
 - Ask the user before adding a real company's brand; record the source in
   `source.notes`.
+- A kit can bring its own cast, a world pack (`seed/world/<brand>.ts`, listed
+  in `DEMO_WORLD_PACKS` with the kit ids; README "World packs"). Use only
+  first names and public role text, initials avatars (no photos), no surnames
+  except the signed-in user's own, `.example` mailboxes and no copied phone
+  numbers; map the seeds' twelve person keys with `aliases` when the cast is
+  smaller, and keep the default pack's output unchanged. Add a world test
+  after `seed/world/kira-world.test.ts`.
 
 ## 2. Gather the assets
 
@@ -109,6 +116,7 @@ names them:
 
 - `apps/web/src/demo/README.md` "Branding Studio kits": where the kit comes
   from and anything derived.
+- `docs/demo/README.md` "Demo-Welt" row when the kit brings a world pack.
 - `docs/demo/STATUS.md`: a row for the new kit or changed studio behaviour.
 - Commit the script, the JSON files, `revisions.ts`, `index.ts` and tests
   together, as one Conventional Commit (`feat(demo): add the <name> kit`).

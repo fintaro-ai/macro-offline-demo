@@ -1,4 +1,5 @@
 import { createSignal } from 'solid-js';
+import { runtimeWorldText } from '../../seed/world/rewrite';
 import { svgParts } from './svg';
 import type { BrandLogo } from './types';
 
@@ -42,11 +43,19 @@ export function brandAppName(): string | undefined {
   return name && name !== 'Macro' ? name : undefined;
 }
 
-/** `text` with the product name "Macro" replaced by the applied brand's name. Reactive. */
+/**
+ * `text` with the product name "Macro" replaced by the applied brand's name,
+ * and the default cast's words (the people and the company of the demo
+ * world) replaced by the brand's own team when its world pack has one
+ * (`seed/world/rewrite.ts`; no effect without such a pack). Reactive.
+ */
 export function brandText(text: string): string {
   const name = brandAppName();
-  if (!name || !text.includes('Macro')) return text;
-  return text.replace(PRODUCT_NAME, () => name);
+  const swapped =
+    name && text.includes('Macro')
+      ? text.replace(PRODUCT_NAME, () => name)
+      : text;
+  return runtimeWorldText(swapped);
 }
 
 /** The first letter of a name, for monogram marks (`Kira` → `K`). */

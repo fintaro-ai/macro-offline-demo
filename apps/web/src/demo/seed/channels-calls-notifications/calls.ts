@@ -13,7 +13,7 @@ import {
 } from '../../handlers/channels-calls-notifications/model';
 import type { DemoWorld } from '../../store/types';
 import type { DemoSeedContext } from '../registry';
-import { DEMO_PEOPLE } from '../world';
+import { DEMO_PEOPLE, demoPerson } from '../world';
 import type { SeedText } from './channels';
 import {
   DIALPAD_CONNECTED_AT,
@@ -174,8 +174,7 @@ const LIVE_PAIRING: Line[] = [
   ],
 ];
 
-const person = (key: string) =>
-  DEMO_PEOPLE.find((candidate) => candidate.key === key) ?? DEMO_PEOPLE[0]!;
+const person = (key: string) => demoPerson(key) ?? DEMO_PEOPLE[0]!;
 
 const CALLS: SeedCall[] = [
   {

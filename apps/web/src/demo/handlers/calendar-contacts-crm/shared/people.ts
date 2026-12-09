@@ -10,6 +10,7 @@ import {
   DEMO_NEW_HIRE,
   DEMO_PEOPLE,
   type DemoPerson,
+  demoPerson,
 } from '../../../seed/world';
 import { initialsAvatar } from '../../../seed/avatars';
 import { AUTH_TABLES, type DemoUserRow } from '../../auth/model';
@@ -84,7 +85,7 @@ export function nameForEmail(email: string): string {
 }
 
 export function teammate(key: string): DemoPerson {
-  const found = DEMO_PEOPLE.find((person) => person.key === key);
+  const found = demoPerson(key);
   if (!found) throw new Error(`[demo] unknown teammate ${key}`);
   return found;
 }

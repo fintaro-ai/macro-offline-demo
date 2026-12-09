@@ -32,7 +32,7 @@ import {
   type TaskRow,
   tasksTable,
 } from '../handlers/tasks-projects-databases/tasks';
-import { DEMO_COMPANIES, DEMO_PEOPLE, type DemoPerson } from '../seed/world';
+import { DEMO_COMPANIES, type DemoPerson, demoPerson } from '../seed/world';
 import { getDemoStore } from '../store/current';
 import type { DemoStore } from '../store/store';
 import type { DemoLocale } from '../store/types';
@@ -57,7 +57,7 @@ function signedInStore(): DemoStore | undefined {
 }
 
 function person(key: string): DemoPerson | undefined {
-  return DEMO_PEOPLE.find((candidate) => candidate.key === key);
+  return demoPerson(key);
 }
 
 /* ------------------------------------------------------------- message */

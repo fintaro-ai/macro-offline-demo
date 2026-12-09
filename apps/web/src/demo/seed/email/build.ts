@@ -16,7 +16,7 @@ import type {
 } from '../../handlers/email/model';
 import { escapeHtml, htmlToText, snippetOf, toBase64 } from '../../handlers/email/model';
 import type { DemoSeedContext } from '../registry';
-import { DEMO_COMPANIES, DEMO_PEOPLE, type DemoText } from '../world';
+import { DEMO_COMPANIES, DEMO_PACK, type DemoText, demoPerson } from '../world';
 
 export type T = DemoText;
 
@@ -113,11 +113,6 @@ type Party = {
   company?: string;
 };
 
-const ALPENBLICK_ADDRESS = {
-  de: 'Alpenblick Software GmbH · Mariahilfer Straße 47 · 1060 Wien',
-  en: 'Alpenblick Software GmbH · Mariahilfer Straße 47 · 1060 Vienna, Austria',
-};
-
 const COMPANY_ADDRESSES: Record<string, string> = {
   donautal: 'Hafenstraße 12 · 93055 Regensburg',
   feldkirch: 'Leusbündtweg 49 · 6800 Feldkirch',
@@ -197,17 +192,17 @@ const EXTERNAL: Record<string, { name: string; email: string; signature?: T }> =
 };
 
 function personParty(key: string): Party | undefined {
-  const person = DEMO_PEOPLE.find((candidate) => candidate.key === key);
+  const person = demoPerson(key);
   if (!person) return undefined;
   return {
     name: person.name,
     email: person.email,
     photoUrl: person.avatarUrl,
     signature: {
-      de: `${person.role.de}\n${ALPENBLICK_ADDRESS.de}\nT ${person.phone}`,
-      en: `${person.role.en}\n${ALPENBLICK_ADDRESS.en}\nT ${person.phone}`,
+      de: `${person.role.de}\n${DEMO_PACK.signatureFooter.de}\nT ${person.phone}`,
+      en: `${person.role.en}\n${DEMO_PACK.signatureFooter.en}\nT ${person.phone}`,
     },
-    logo: 'logo-alpenblick',
+    logo: DEMO_PACK.mailLogo ? 'logo-alpenblick' : undefined,
   };
 }
 

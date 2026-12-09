@@ -459,7 +459,7 @@ function seedConnections(world: DemoWorld, ctx: DemoSeedContext): void {
   world.tables[TABLES.connectors] = connectors;
 
   const lena = ctx.people[0]!;
-  const max = ctx.people.find((person) => person.key === 'max') ?? lena;
+  const max = ctx.person('max') ?? lena;
   const harnesses: Record<string, HarnessRow> = {};
   const harness = (key: string, row: Omit<HarnessRow, 'id' | 'kind' | 'allow_permission_bypass'>) => {
     const id = ctx.ids.uuid(`ai:harness:${key}`);

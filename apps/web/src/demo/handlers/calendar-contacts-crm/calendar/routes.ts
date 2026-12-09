@@ -28,7 +28,7 @@ import {
 } from '../../../runtime/router';
 import { scheduleDemoEvent } from '../../../runtime/timing';
 import { demoMeetingUrl } from '../../../seed/calendar-contacts-crm/meeting-link';
-import { DEMO_PEOPLE } from '../../../seed/world';
+import { DEMO_DOMAIN, DEMO_PEOPLE } from '../../../seed/world';
 import { macroUserId } from '../../../store/ids';
 import { type DemoViewer, personByEmail, viewerOf } from '../shared/people';
 import { addDays, DEMO_TIME_ZONE, daysBetween } from '../shared/time';
@@ -253,7 +253,7 @@ async function createEvent(ctx: DemoCtx): Promise<unknown> {
   const idempotencyKey = body.idempotencyKey ?? undefined;
   if (idempotencyKey) {
     const existing = eventsTable(ctx.store).list(
-      (row) => row.icalUid === `${idempotencyKey}@alpenblick.example`
+      (row) => row.icalUid === `${idempotencyKey}@${DEMO_DOMAIN}`
     )[0];
     if (existing) return toCalendarEvent(existing, viewer);
   }
@@ -309,7 +309,7 @@ async function createEvent(ctx: DemoCtx): Promise<unknown> {
     },
     reminders: body.reminders ?? { useDefault: true, overrides: [] },
     readOnly: false,
-    icalUid: `${idempotencyKey ?? id}@alpenblick.example`,
+    icalUid: `${idempotencyKey ?? id}@${DEMO_DOMAIN}`,
     sequence: 0,
     createdAt: now,
     updatedAt: now,
@@ -596,7 +596,7 @@ async function copyEvent(ctx: DemoCtx): Promise<unknown> {
     readOnly: false,
     isSnapshot: true,
     copiedFrom: source.id,
-    icalUid: `${id}@alpenblick.example`,
+    icalUid: `${id}@${DEMO_DOMAIN}`,
     createdAt: now,
     updatedAt: now,
     exceptions: {},

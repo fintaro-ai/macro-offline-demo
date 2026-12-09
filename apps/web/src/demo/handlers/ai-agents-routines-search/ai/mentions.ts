@@ -2,7 +2,7 @@
  * Mention tags in prompts and answers: the composer sends `<m-…-mention>`
  * tags, and the agent's Markdown uses them to cite items as chips.
  */
-import { DEMO_PEOPLE, type DemoPerson } from '../../../seed/world';
+import { type DemoPerson, demoPerson } from '../../../seed/world';
 import type { CorpusEntry } from '../shared/corpus';
 import type { TurnMention } from './provider';
 
@@ -81,7 +81,7 @@ export function personTag(person: Pick<DemoPerson, 'userId' | 'name'>): string {
 }
 
 export function personByKey(key: string): DemoPerson | undefined {
-  return DEMO_PEOPLE.find((person) => person.key === key);
+  return demoPerson(key);
 }
 
 /** `@Sophie` style chips for a person key, or the plain name. */

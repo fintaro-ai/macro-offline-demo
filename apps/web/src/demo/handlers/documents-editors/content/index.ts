@@ -11,6 +11,7 @@ import {
   DOC_KEYS_KV,
 } from '../../../seed/documents-editors/rows';
 import { expandMarkup } from '../../../seed/documents-editors/markup';
+import { DEMO_VIEWER } from '../../../seed/world';
 import type { DemoStore } from '../../../store/store';
 import {
   DOCS_TABLES,
@@ -144,7 +145,7 @@ setRoomSeeder(async (store, id, doc) => {
       markdown,
       history: [
         {
-          userId: store.session.userId ?? 'macro|lena.hofer@alpenblick.example',
+          userId: store.session.userId ?? DEMO_VIEWER.userId,
           timestamp: Math.floor(Date.now() / 1000),
         },
       ],

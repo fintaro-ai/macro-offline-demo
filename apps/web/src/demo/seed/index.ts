@@ -8,7 +8,14 @@ import type { DemoModuleFailure } from '../handlers';
 import { ids } from '../store/ids';
 import type { DemoLocale, DemoWorld } from '../store/types';
 import { type DemoSeedContext, runSeeds, seedVersion } from './registry';
-import { DEMO_COMPANIES, DEMO_PEOPLE, DEMO_TEAM } from './world';
+import {
+  DEMO_COMPANIES,
+  DEMO_PACK,
+  DEMO_PEOPLE,
+  DEMO_TEAM,
+  demoPerson,
+} from './world';
+import { createRewriter, rewriteWorldData } from './world/rewrite';
 
 const SEED_MODULES = import.meta.glob(['./*.ts', '!./index.ts']);
 
@@ -52,6 +59,8 @@ export function seedWorld(locale: DemoLocale, now: Date): DemoWorld {
     now,
     ids,
     people: DEMO_PEOPLE,
+    person: demoPerson,
+    pack: DEMO_PACK,
     companies: DEMO_COMPANIES,
     team: DEMO_TEAM,
     text: (value) => value[locale],
@@ -62,5 +71,9 @@ export function seedWorld(locale: DemoLocale, now: Date): DemoWorld {
   };
 
   runSeeds(world, context);
+  // A pack with its own cast: the words the seeds wrote for the default
+  // cast (names, mailboxes, the organization) become the pack's.
+  const rewriter = createRewriter(DEMO_PACK, locale);
+  if (rewriter) rewriteWorldData(rewriter, world);
   return world;
 }

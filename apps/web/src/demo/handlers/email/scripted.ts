@@ -9,6 +9,7 @@
 import { detach, scheduleDemoEvent } from '../../runtime/timing';
 import {
   DEMO_COMPANIES,
+  DEMO_DOMAIN,
   DEMO_PEOPLE,
   type DemoCompanyRow,
   type DemoPersonRow,
@@ -220,7 +221,7 @@ setReplyScript(scriptReply);
 function deliverInquiry(store: DemoStore): void {
   const tables = emailTables(store);
   const link = tables.links.list(
-    (row) => row.email_address === 'vertrieb@alpenblick.example'
+    (row) => row.email_address === `vertrieb@${DEMO_DOMAIN}`
   )[0];
   if (!link || !markScripted(store, 'inquiry:auer')) return;
   const threadId = ids.uuid('email-thread:live-inquiry');

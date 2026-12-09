@@ -32,9 +32,9 @@ function avatar(initials: string, color: string): string {
 
 export function seedAgents(world: DemoWorld, ctx: DemoSeedContext): void {
   const owner = ctx.people[0]!;
-  const sophie = ctx.people.find((person) => person.key === 'sophie') ?? owner;
-  const tobias = ctx.people.find((person) => person.key === 'tobias') ?? owner;
-  const max = ctx.people.find((person) => person.key === 'max') ?? owner;
+  const sophie = ctx.person('sophie') ?? owner;
+  const tobias = ctx.person('tobias') ?? owner;
+  const max = ctx.person('max') ?? owner;
   const defs: {
     key: AgentKey;
     name: string;

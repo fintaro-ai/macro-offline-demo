@@ -41,6 +41,12 @@ export type DemoMeta = {
   pendingWipe?: DemoWipe;
   /** The app's IndexedDB databases, last listed while the demo ran. */
   knownDatabases?: string[];
+  /**
+   * The world pack (cast) the last boot ran on; absent means the default.
+   * A boot on another pack remaps the session and clears the app's caches
+   * (`store/world-pack.ts`).
+   */
+  worldPack?: string;
 };
 
 /** Local storage keys with this prefix belong to the demo and survive wipes. */

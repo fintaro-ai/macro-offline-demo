@@ -46,6 +46,7 @@ import {
 } from './store/meta';
 import { memoryPersistence } from './store/persistence';
 import { DemoStore } from './store/store';
+import { activeWorldPackId, applyBootWorldPack } from './store/world-pack';
 import { bootBrand } from './studio/engine/boot';
 import {
   applyBrandedLanguageDefault,
@@ -115,6 +116,7 @@ async function loadDemo(store: DemoStore): Promise<void> {
     locale: meta.locale,
     version: seeds.demoSeedVersion(),
     seed: seeds.seedWorld,
+    worldPack: activeWorldPackId(),
     session: meta.session,
     hooks: loadHooks(),
     persistence: isStudioOnboardingPreview() ? memoryPersistence() : undefined,
@@ -203,6 +205,8 @@ function install(): void {
   // The kit picked in the Branding Studio, if any, before the theme feature
   // reads its storage; otherwise the app stays Original Macro.
   bootBrand();
+  // The cast the world is made of follows the brand (store/world-pack.ts).
+  applyBootWorldPack();
   // ... and the theme signals follow: a production build has evaluated the
   // theme module before this installer (shared startup chunks run first).
   resyncThemeSignals();

@@ -1,337 +1,117 @@
 /**
- * The fictional world every domain seeds from: Alpenblick Software GmbH in
- * Vienna, its people, and the companies it works with. Everything here is
- * invented; domains use the `.example` TLD only. Names are the same in both
- * locales; descriptive text comes as `{ de, en }`.
+ * The fictional world every domain seeds from: a team, its people, and the
+ * companies it works with. Everything here is invented; domains use the
+ * `.example` TLD only. Names are the same in both locales; descriptive text
+ * comes as `{ de, en }`.
+ *
+ * The team and its people belong to a world pack (`world/`): Alpenblick
+ * Software GmbH in Vienna for Original Macro and every kit without a cast of
+ * its own, the Kira brand's team for the Kira kits. `activateWorldPack` picks
+ * one once per boot, before any world loads; the exports below are live
+ * bindings, so importers see the active cast. Read them inside functions,
+ * never while a module is evaluated.
  */
-import { macroUserId } from '../store/ids';
-import { initialsAvatar } from './avatars';
 import { registerSeed } from './registry';
-
-export type DemoText = { de: string; en: string };
-
-export type DemoGroupKey =
-  | 'management'
-  | 'sales'
-  | 'product'
-  | 'success'
-  | 'finance'
-  | 'marketing'
-  | 'people';
-
-export type DemoTeamRole = 'owner' | 'admin' | 'member';
-
-export type DemoSeatPlan = 'premium' | 'business' | 'max';
-
-export type DemoPerson = {
-  /** Stable seed key, e.g. `lena`; use it in `ids.uuid('…:lena')`. */
-  key: string;
-  userId: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  name: string;
-  role: DemoText;
-  location: string;
-  groups: readonly DemoGroupKey[];
-  phone: string;
-  avatarUrl: string;
-  teamRole: DemoTeamRole;
-  seatPlan: DemoSeatPlan;
-  /** Days before the demo date the person joined Alpenblick. */
-  joinedDaysAgo: number;
-};
-
-export type DemoCompanyStage =
-  | 'lead'
-  | 'qualified'
-  | 'proposal'
-  | 'negotiation'
-  | 'won'
-  | 'customer'
-  | 'lost'
-  | 'partner'
-  | 'service-provider'
-  | 'supplier';
-
-export type DemoContact = {
-  key: string;
-  name: string;
-  email: string;
-  role: DemoText;
-  phone: string;
-};
-
-export type DemoCompany = {
-  key: string;
-  name: string;
-  domain: string;
-  city: string;
-  country: 'AT' | 'DE';
-  industry: DemoText;
-  stage: DemoCompanyStage;
-  status: DemoText;
-  /** Expected annual value in euros; `null` for partners and suppliers. */
-  pipelineValueEur: number | null;
-  contacts: readonly DemoContact[];
-};
-
-export type DemoGroup = { key: DemoGroupKey; name: DemoText };
-
-export type DemoTeam = {
-  key: string;
-  name: string;
-  slug: string;
-  domain: string;
-  city: string;
-  description: DemoText;
-  /** Monthly price per user in euros; Enterprise is priced on request. */
-  plans: readonly { key: string; name: string; priceEur: number | null }[];
-  groups: readonly DemoGroup[];
-};
-
-export const DEMO_DOMAIN = 'alpenblick.example';
-
-export const DEMO_TEAM: DemoTeam = {
-  key: 'alpenblick',
-  name: 'Alpenblick Software GmbH',
-  // Never the Macro staff slug (`MACRO`), which unlocks internal pages.
-  slug: 'ALPENBLICK',
-  domain: DEMO_DOMAIN,
-  city: 'Wien',
-  description: {
-    de: 'B2B-SaaS „Alpenblick Cloud“: Einsatzplanung, Wartung und Kundenportal für Mittelstand und Stadtwerke. 38 Mitarbeitende in Wien, München und Berlin.',
-    en: 'B2B SaaS “Alpenblick Cloud”: field scheduling, maintenance and a customer portal for mid-sized companies and municipal utilities. 38 people in Vienna, Munich and Berlin.',
-  },
-  plans: [
-    { key: 'starter', name: 'Starter', priceEur: 29 },
-    { key: 'business', name: 'Business', priceEur: 79 },
-    { key: 'enterprise', name: 'Enterprise', priceEur: null },
-  ],
-  groups: [
-    { key: 'management', name: { de: 'Geschäftsführung', en: 'Management' } },
-    { key: 'sales', name: { de: 'Vertrieb', en: 'Sales' } },
-    {
-      key: 'product',
-      name: { de: 'Produkt & Entwicklung', en: 'Product & Engineering' },
-    },
-    {
-      key: 'success',
-      name: {
-        de: 'Customer Success & Support',
-        en: 'Customer Success & Support',
-      },
-    },
-    { key: 'finance', name: { de: 'Finanzen', en: 'Finance' } },
-    { key: 'marketing', name: { de: 'Marketing', en: 'Marketing' } },
-    { key: 'people', name: { de: 'People', en: 'People' } },
-  ],
-};
-
-type PersonInput = Omit<
+import { ALPENBLICK_PACK } from './world/alpenblick';
+import { KIRA_PACK } from './world/kira';
+import type {
+  DemoCompany,
   DemoPerson,
-  'userId' | 'email' | 'name' | 'avatarUrl'
-> & { localPart: string };
+  DemoTeam,
+  DemoWorldPack,
+} from './world/types';
 
-function person(input: PersonInput): DemoPerson {
-  const { localPart, ...rest } = input;
-  const email = `${localPart}@${DEMO_DOMAIN}`;
-  const name = `${input.firstName} ${input.lastName}`;
-  return {
-    ...rest,
-    email,
-    name,
-    userId: macroUserId(email),
-    avatarUrl: initialsAvatar(name),
-  };
-}
+export type {
+  DemoCompany,
+  DemoCompanyStage,
+  DemoContact,
+  DemoGroup,
+  DemoGroupKey,
+  DemoPerson,
+  DemoSeatPlan,
+  DemoTeam,
+  DemoTeamRole,
+  DemoText,
+  DemoWorldPack,
+} from './world/types';
 
-/** The twelve people of Alpenblick. `DEMO_PEOPLE[0]` is the signed-in user. */
-export const DEMO_PEOPLE: readonly DemoPerson[] = [
-  person({
-    key: 'lena',
-    localPart: 'lena.hofer',
-    firstName: 'Lena',
-    lastName: 'Hofer',
-    role: { de: 'Geschäftsführerin (CEO)', en: 'Managing Director (CEO)' },
-    location: 'Wien',
-    groups: ['management'],
-    phone: '+43 1 555 0101',
-    teamRole: 'owner',
-    seatPlan: 'max',
-    joinedDaysAgo: 2900,
-  }),
-  person({
-    key: 'max',
-    localPart: 'max.gruber',
-    firstName: 'Maximilian',
-    lastName: 'Gruber',
-    role: { de: 'CTO', en: 'CTO' },
-    location: 'Wien',
-    groups: ['management', 'product'],
-    phone: '+43 1 555 0102',
-    teamRole: 'admin',
-    seatPlan: 'max',
-    joinedDaysAgo: 2880,
-  }),
-  person({
-    key: 'sophie',
-    localPart: 'sophie.wagner',
-    firstName: 'Sophie',
-    lastName: 'Wagner',
-    role: { de: 'Leitung Vertrieb DACH', en: 'Head of Sales DACH' },
-    location: 'München',
-    groups: ['sales'],
-    phone: '+49 89 555 0103',
-    teamRole: 'admin',
-    seatPlan: 'business',
-    joinedDaysAgo: 1460,
-  }),
-  person({
-    key: 'jonas',
-    localPart: 'jonas.berger',
-    firstName: 'Jonas',
-    lastName: 'Berger',
-    role: { de: 'Customer Success', en: 'Customer Success' },
-    location: 'Wien',
-    groups: ['success'],
-    phone: '+43 1 555 0104',
-    teamRole: 'member',
-    seatPlan: 'business',
-    joinedDaysAgo: 1100,
-  }),
-  person({
-    key: 'anna',
-    localPart: 'anna.steiner',
-    firstName: 'Anna',
-    lastName: 'Steiner',
-    role: { de: 'Finanzen & Buchhaltung', en: 'Finance & Accounting' },
-    location: 'Wien',
-    groups: ['finance'],
-    phone: '+43 1 555 0105',
-    teamRole: 'member',
-    seatPlan: 'business',
-    joinedDaysAgo: 1700,
-  }),
-  person({
-    key: 'lukas',
-    localPart: 'lukas.mayer',
-    firstName: 'Lukas',
-    lastName: 'Mayer',
-    role: { de: 'Produktmanagement', en: 'Product Management' },
-    location: 'Berlin',
-    groups: ['product'],
-    phone: '+49 30 555 0106',
-    teamRole: 'member',
-    seatPlan: 'business',
-    joinedDaysAgo: 900,
-  }),
-  person({
-    key: 'katharina',
-    localPart: 'katharina.huber',
-    firstName: 'Katharina',
-    lastName: 'Huber',
-    role: { de: 'Marketing', en: 'Marketing' },
-    location: 'Wien',
-    groups: ['marketing'],
-    phone: '+43 1 555 0107',
-    teamRole: 'member',
-    seatPlan: 'business',
-    joinedDaysAgo: 760,
-  }),
-  person({
-    key: 'david',
-    localPart: 'david.novak',
-    firstName: 'David',
-    lastName: 'Novak',
-    role: { de: 'Senior Developer', en: 'Senior Developer' },
-    location: 'Brno (remote)',
-    groups: ['product'],
-    phone: '+420 5 555 0108',
-    teamRole: 'member',
-    seatPlan: 'max',
-    joinedDaysAgo: 1300,
-  }),
-  person({
-    key: 'elif',
-    localPart: 'elif.yilmaz',
-    firstName: 'Elif',
-    lastName: 'Yılmaz',
-    role: { de: 'UX-Design', en: 'UX Design' },
-    location: 'Berlin',
-    groups: ['product'],
-    phone: '+49 30 555 0109',
-    teamRole: 'member',
-    seatPlan: 'business',
-    joinedDaysAgo: 640,
-  }),
-  person({
-    key: 'tobias',
-    localPart: 'tobias.schmid',
-    firstName: 'Tobias',
-    lastName: 'Schmid',
-    role: { de: 'Support-Lead', en: 'Support Lead' },
-    location: 'Graz',
-    groups: ['success'],
-    phone: '+43 316 555 0110',
-    teamRole: 'member',
-    seatPlan: 'business',
-    joinedDaysAgo: 1000,
-  }),
-  person({
-    key: 'miriam',
-    localPart: 'miriam.kovac',
-    firstName: 'Miriam',
-    lastName: 'Kovač',
-    role: { de: 'People & Recruiting', en: 'People & Recruiting' },
-    location: 'Wien',
-    groups: ['people'],
-    phone: '+43 1 555 0111',
-    teamRole: 'admin',
-    seatPlan: 'business',
-    joinedDaysAgo: 820,
-  }),
-  person({
-    key: 'felix',
-    localPart: 'felix.brandstaetter',
-    firstName: 'Felix',
-    lastName: 'Brandstätter',
-    role: { de: 'Werkstudent Data', en: 'Working Student, Data' },
-    location: 'Linz',
-    groups: ['product'],
-    phone: '+43 732 555 0112',
-    teamRole: 'member',
-    seatPlan: 'premium',
-    joinedDaysAgo: 150,
-  }),
+/** Every pack, the default first. */
+export const DEMO_WORLD_PACKS: readonly DemoWorldPack[] = [
+  ALPENBLICK_PACK,
+  KIRA_PACK,
 ];
 
+/** The pack a boot without a brand of its own (and Original Macro) shows. */
+export const DEFAULT_WORLD_PACK_ID = ALPENBLICK_PACK.id;
+
+/** The pack of a Branding Studio kit: its own, else the default. */
+export function worldPackForKit(kitId: string | undefined): DemoWorldPack {
+  return (
+    DEMO_WORLD_PACKS.find((pack) => kitId && pack.kitIds.includes(kitId)) ??
+    ALPENBLICK_PACK
+  );
+}
+
+export let DEMO_PACK: DemoWorldPack = ALPENBLICK_PACK;
+export let DEMO_DOMAIN: string = ALPENBLICK_PACK.domain;
+export let DEMO_TEAM: DemoTeam = ALPENBLICK_PACK.team;
+/** The active cast. `DEMO_PEOPLE[0]` is the signed-in user. */
+export let DEMO_PEOPLE: readonly DemoPerson[] = ALPENBLICK_PACK.people;
 /** The signed-in demo user. */
-export const DEMO_VIEWER: DemoPerson = DEMO_PEOPLE[0]!;
+export let DEMO_VIEWER: DemoPerson = ALPENBLICK_PACK.people[0]!;
+/**
+ * A new hire who is invited to the team but has not onboarded yet:
+ * `?demo-start=onboarding` signs them in, and the real onboarding runs.
+ */
+export let DEMO_NEW_HIRE: DemoPerson = ALPENBLICK_PACK.newHire;
 
 /**
- * A new hire who is invited to Alpenblick but has not onboarded yet:
- * `?demo-start=onboarding` signs her in, and the real onboarding runs.
+ * Makes the pack of `kitId` the active cast. Called once per boot, right
+ * after the brand is known and before the store loads; seeds and handlers
+ * read the cast afterwards. Returns the pack.
  */
-export const DEMO_NEW_HIRE: DemoPerson = person({
-  key: 'clara',
-  localPart: 'clara.neumann',
-  firstName: 'Clara',
-  lastName: 'Neumann',
-  role: { de: 'Vertrieb (neu im Team)', en: 'Sales (new to the team)' },
-  location: 'Wien',
-  groups: ['sales'],
-  phone: '+43 1 555 0113',
-  teamRole: 'member',
-  seatPlan: 'business',
-  joinedDaysAgo: 0,
-});
+export function activateWorldPack(kitId: string | undefined): DemoWorldPack {
+  return activatePack(worldPackForKit(kitId));
+}
+
+/** Activates a pack by its id (tests, tools); an unknown id keeps the default. */
+export function activateWorldPackById(id: string): DemoWorldPack {
+  return activatePack(
+    DEMO_WORLD_PACKS.find((pack) => pack.id === id) ?? ALPENBLICK_PACK
+  );
+}
+
+function activatePack(pack: DemoWorldPack): DemoWorldPack {
+  DEMO_PACK = pack;
+  DEMO_DOMAIN = pack.domain;
+  DEMO_TEAM = pack.team;
+  DEMO_PEOPLE = pack.people;
+  DEMO_VIEWER = pack.people[0]!;
+  DEMO_NEW_HIRE = pack.newHire;
+  return pack;
+}
+
+/** The person a seed means by `key`; a key without a person of its own resolves to its stand-in. */
+export function demoPerson(key: string): DemoPerson | undefined {
+  const resolved = DEMO_PACK.aliases[key] ?? key;
+  return DEMO_PEOPLE.find((person) => person.key === resolved);
+}
+
+/** The person for `key`, else the signed-in user: for seeds that must name someone. */
+export function demoPersonOrViewer(key: string): DemoPerson {
+  return demoPerson(key) ?? DEMO_VIEWER;
+}
 
 export function findDemoPerson(userIdOrEmail: string): DemoPerson | undefined {
   const needle = userIdOrEmail.toLowerCase();
   return [...DEMO_PEOPLE, DEMO_NEW_HIRE].find(
     (candidate) => candidate.userId === needle || candidate.email === needle
   );
+}
+
+/** Whether the person may use the CRM (the setting's one example has none). */
+export function demoPersonHasCrmAccess(person: DemoPerson): boolean {
+  return !DEMO_PACK.noCrmAccess.includes(person.key);
 }
 
 type CompanyInput = Omit<DemoCompany, 'contacts'> & {
@@ -675,7 +455,7 @@ export const DEMO_COMPANIES: readonly DemoCompany[] = [
   }),
 ];
 
-/** Rows of the `people` table: one per Alpenblick person and the new hire. */
+/** Rows of the `people` table: one per person of the active cast and the new hire. */
 export type DemoPersonRow = DemoPerson & { id: string; joinedAt: string };
 
 /** Rows of the `companies` table. */

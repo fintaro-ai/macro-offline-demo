@@ -1,6 +1,6 @@
 /**
- * Accounts, the team and billing: Lena Hofer signed in as the owner of
- * Alpenblick Software GmbH on the Business plan, eleven colleagues, two
+ * Accounts, the team and billing: the first person of the active cast signed
+ * in as the owner of its team on the Business plan, eleven colleagues, two
  * pending invites (one for the new hire who onboards with
  * `?demo-start=onboarding`), and a linked work inbox.
  */
@@ -17,13 +17,14 @@ import {
   memberId,
 } from '../handlers/auth/model';
 import { registerSeed } from './registry';
-import { DEMO_NEW_HIRE, type DemoPerson } from './world';
+import { DEMO_NEW_HIRE, DEMO_TEAM, type DemoPerson } from './world';
 
 /** Email links (`GET /email/email/links`); the email domain owns this table. */
 export const EMAIL_LINKS_TABLE = 'email_links';
 
 function userRow(
   person: DemoPerson,
+  teamKey: string,
   createdAt: string,
   overrides: Partial<DemoUserRow> = {}
 ): DemoUserRow {
@@ -39,7 +40,7 @@ function userRow(
     hasTrialed: true,
     hasChromeExt: false,
     aiDataConsent: true,
-    referralCode: `ALPENBLICK-${person.key.toUpperCase()}`,
+    referralCode: `${teamKey.toUpperCase()}-${person.key.toUpperCase()}`,
     permissions: [],
     language: null,
     group: null,
@@ -50,7 +51,7 @@ function userRow(
 
 /** The new hire before onboarding: no license, tutorial not done. */
 export function freshNewHireRow(createdAt: string): DemoUserRow {
-  return userRow(DEMO_NEW_HIRE, createdAt, {
+  return userRow(DEMO_NEW_HIRE, DEMO_TEAM.key, createdAt, {
     licenseStatus: 'inactive',
     tutorialComplete: false,
     hasTrialed: false,
@@ -74,6 +75,7 @@ registerSeed(
     for (const person of ctx.people) {
       users[person.userId] = userRow(
         person,
+        ctx.team.key,
         ctx.at({ days: -person.joinedDaysAgo })
       );
     }
@@ -106,13 +108,12 @@ registerSeed(
         role: person.teamRole,
         plan: person.seatPlan,
         // The working student has no CRM access, to show the setting.
-        crm_access: person.key !== 'felix',
+        crm_access: !ctx.pack.noCrmAccess.includes(person.key),
       };
     }
     world.tables[AUTH_TABLES.teamMembers] = members;
 
-    const miriam =
-      ctx.people.find((person) => person.key === 'miriam') ?? viewer;
+    const miriam = ctx.person('miriam') ?? viewer;
     const invites: DemoTeamInviteRow[] = [
       {
         id: ctx.ids.uuid('invite:clara'),
@@ -127,7 +128,7 @@ registerSeed(
       {
         id: ctx.ids.uuid('invite:paul'),
         team_id: teamId,
-        email: `paul.lechner@${ctx.team.domain}`,
+        email: ctx.pack.pendingInvite,
         invited_by: viewer.userId,
         team_role: 'member',
         is_agent: false,
@@ -187,7 +188,7 @@ registerSeed(
         userId: viewer.userId,
       },
     ] satisfies StatusUpdate[];
-    world.kv[AUTH_KV.inviteLink] = ctx.ids.uuid('invite-link:alpenblick');
+    world.kv[AUTH_KV.inviteLink] = ctx.ids.uuid(`invite-link:${ctx.team.key}`);
 
     const inbox: Link = {
       id: ctx.ids.uuid(`email-link:${viewer.key}`),

@@ -11,6 +11,7 @@ import type {
   SchedulingProfile,
 } from '@app/features/scheduling/core/types';
 import { demoMeetingUrl } from '../../../seed/calendar-contacts-crm/meeting-link';
+import { DEMO_DOMAIN } from '../../../seed/world';
 import type { DemoStore } from '../../../store/store';
 import { type CalendarEventRow, defaultReminders } from '../calendar/model';
 import { type DayNumber, localToUtcIso } from '../shared/time';
@@ -188,7 +189,7 @@ export function bookingEventRow(
     },
     reminders: defaultReminders(),
     readOnly: false,
-    icalUid: `${row.id}@buchung.alpenblick.example`,
+    icalUid: `${row.id}@buchung.${DEMO_DOMAIN}`,
     sequence: (existing?.sequence ?? -1) + 1,
     createdAt: existing?.createdAt ?? options.now,
     updatedAt: options.now,

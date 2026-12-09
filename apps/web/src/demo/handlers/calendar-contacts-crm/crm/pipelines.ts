@@ -12,7 +12,7 @@ import { type DemoCtx, defineRoutes } from '../../../runtime/router';
 import { ids } from '../../../store/ids';
 import { registerLoadHook } from '../../../store/hooks';
 import type { DemoStore } from '../../../store/store';
-import { DEMO_PEOPLE } from '../../../seed/world';
+import { demoPerson } from '../../../seed/world';
 import {
   applyOps,
   createDatabase,
@@ -227,7 +227,7 @@ function seedPipeline(store: DemoStore, seed: PipelineSeed): void {
   const databaseId = key('database');
   const tableId = key('table');
   const now = store.world.seededAt;
-  const owner = DEMO_PEOPLE.find((person) => person.key === seed.owner)!.userId;
+  const owner = demoPerson(seed.owner)!.userId;
   const today = todayIn(new Date());
   const de = store.locale === 'de';
   const text = (value: { de: string; en: string }) => (de ? value.de : value.en);
@@ -297,7 +297,7 @@ function seedPipeline(store: DemoStore, seed: PipelineSeed): void {
         const entityType = column.entity ?? 'USER';
         const entityId =
           entityType === 'USER'
-            ? DEMO_PEOPLE.find((person) => person.key === cell)?.userId ?? String(cell)
+            ? demoPerson(String(cell))?.userId ?? String(cell)
             : entityType === 'COMPANY'
               ? ids.uuid(`company:${cell}`)
               : ids.uuid(`crm-contact:${cell}`);
