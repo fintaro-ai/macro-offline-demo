@@ -127,6 +127,9 @@ const ORIGINAL_WARMTHUNDER: OverviewCard = {
   needs: ['hosted', { part: 'demo-variants' }],
 };
 
+/** The live scene "Agents find leads", started by the link's `?demo-live`. */
+export const LEAD_HUNT_PATH = '?demo-live=lead-hunt';
+
 type FeatureSpec = Text & {
   id: string;
   action: OverviewAction;
@@ -147,6 +150,15 @@ const FEATURES: readonly FeatureSpec[] = [
     hint: 'demoOverview.featureAgentCallHint',
     action: { kind: 'command', command: 'agent-call' },
     needs: ['agent'],
+  },
+  {
+    // The live scene `lead-hunt` (`lead-hunt/`): a link opens it in a new tab,
+    // where the page starts it once the app is shown (`live-edit/boot.ts`).
+    id: 'lead-hunt',
+    title: 'demoLeadHunt.sceneTitle',
+    hint: 'demoLeadHunt.cardHint',
+    action: { kind: 'page', path: LEAD_HUNT_PATH },
+    needs: [{ part: 'agents' }, { part: 'mail' }, { part: 'databases' }],
   },
   {
     id: 'agent-panel',
@@ -453,6 +465,7 @@ const OPTIONS: readonly OptionSpec[] = [
 /** Cards added in this release; the overview marks them NEU. */
 const NEW_CARD_IDS: ReadonlySet<string> = new Set([
   'feature-agent-call',
+  'feature-lead-hunt',
   'feature-desktop-tabs',
   'feature-workspace-theme',
   'file-photoshop',

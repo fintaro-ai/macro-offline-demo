@@ -1164,6 +1164,16 @@ export default {
     consentExpired:
       'Diese Verbindungsanfrage ist abgelaufen. Starten Sie erneut unter Einstellungen → Integrationen.',
   },
+  demoLeadHunt: {
+    sceneTitle: 'Agenten finden Leads',
+    sceneDescription:
+      'Mehrere Agenten finden Leads, schreiben Anschreiben und füllen die Datenbank. Sie sehen alles live.',
+    sceneLiteTitle: 'Agenten finden Leads (kurz)',
+    sceneLiteDescription:
+      'Drei Agenten finden drei Leads, schreiben die Entwürfe und füllen die Datenbank. Etwa eine Minute.',
+    cardHint:
+      'Öffnet die Demo in einem neuen Tab: Agenten finden Leads, schreiben Entwürfe in Mail und füllen eine Datenbank.',
+  },
   demoDesktopTabs: {
     title: 'Desktop-Tabs',
     switchHint:

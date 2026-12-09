@@ -8,6 +8,7 @@ import {
   FILE_TEXT,
   filterOverview,
   isHostedPage,
+  LEAD_HUNT_PATH,
   OVERVIEW_CARDS,
   OVERVIEW_SECTIONS,
   type OverviewEnv,
@@ -64,6 +65,7 @@ describe('overview cards', () => {
       [
         'feature-agent-call',
         'feature-desktop-tabs',
+        'feature-lead-hunt',
         'feature-workspace-theme',
         'file-agent-page',
         'file-figma',
@@ -95,6 +97,22 @@ describe('overview cards', () => {
       kind: 'route',
       route: '/branding-studio/typography',
     });
+  });
+
+  it('open the lead hunt scene by its link, in a page of its own', () => {
+    const entry = card('feature-lead-hunt');
+    expect(entry.section).toBe('features');
+    expect(entry.action).toEqual({ kind: 'page', path: LEAD_HUNT_PATH });
+    expect(
+      pageHref('https://demo.example.test/macro/app/', LEAD_HUNT_PATH)
+    ).toBe('https://demo.example.test/macro/app/?demo-live=lead-hunt');
+    expect(entry.needs).toEqual([
+      { part: 'agents' },
+      { part: 'mail' },
+      { part: 'databases' },
+    ]);
+    // A new tab shows nothing worth a shot; the gate's own shot is placed by hand.
+    expect(shotOf(entry)).toBeUndefined();
   });
 
   it('offer Desktop tabs as a switch, in every demo, whatever parts are hidden', () => {
