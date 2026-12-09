@@ -454,6 +454,25 @@ function patchBeaconAndPopups(): void {
   };
 }
 
+/**
+ * The demo's one deliberate way out: a new tab on a page of the web that the
+ * visitor asked for with a click or key press (a web link file in the Drive,
+ * `web-link/web-link-preview.tsx`). The tab opens without `opener` and
+ * `referrer`, so it learns nothing of the demo, and the demo itself never
+ * loads the page. Without a user gesture, or for anything but an http(s) page
+ * outside the demo, it opens nothing and answers false.
+ */
+export function openExternalSite(href: string): boolean {
+  const { kind, url } = classifyUrl(href);
+  if (kind !== 'external' || !url) return false;
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
+  if (navigator.userActivation && !navigator.userActivation.isActive) {
+    return false;
+  }
+  NATIVE_OPEN(url.href, '_blank', 'noopener,noreferrer');
+  return true;
+}
+
 /** Opens or downloads a demo-served file through a blob URL. */
 async function openDemoResource(
   href: string,

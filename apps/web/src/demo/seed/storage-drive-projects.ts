@@ -37,8 +37,9 @@ import {
  * 3: five HTML artifacts (dashboards) for Agents > Artifacts.
  * 4: design files (PSD, AI, Fig) and the Management-Cockpit artifact;
  *    Favorites gain SVG, design files, agent page and HTML page.
+ * 5: a chat session is the first favorite; two web links in Sales DACH.
  */
-export const DRIVE_SEED_VERSION = 4;
+export const DRIVE_SEED_VERSION = 5;
 
 export function driveFolderId(ctx: Pick<DemoSeedContext, 'ids'>, key: string) {
   return ctx.ids.uuid(`drive-folder:${key}`);

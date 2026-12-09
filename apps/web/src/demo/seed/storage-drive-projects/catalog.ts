@@ -6,6 +6,7 @@
  * documents domain renders.
  */
 import type { DemoText } from '../world';
+import { WEB_LINK_FILE_TYPE } from './web-links';
 
 export type DriveAccess = 'view' | 'comment' | 'edit';
 
@@ -1098,6 +1099,35 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     sizeKb: 17,
   },
   {
+    key: 'artefakt-regionen',
+    name: {
+      de: 'Umsatz und offene Deals nach Region',
+      en: 'Revenue and open deals by region',
+    },
+    fileType: 'html',
+    folder: 'finanzen',
+    owner: 'anna',
+    share: TEAM_VIEW,
+    created: 2,
+    updated: 1.5,
+    viewed: 1,
+    sizeKb: 18,
+  },
+  {
+    key: 'artefakt-umfrage',
+    name: {
+      de: 'Umfrage: Teamtag im Frühjahr',
+      en: 'Poll: spring team day',
+    },
+    fileType: 'html',
+    folder: 'hr-onboarding',
+    owner: 'miriam',
+    share: TEAM_COMMENT,
+    created: 1,
+    updated: 0.6,
+    sizeKb: 14,
+  },
+  {
     // Published as an artifact (versions and scenes): `dss/artifacts.ts`.
     key: 'management-cockpit',
     name: { de: 'Management-Cockpit', en: 'Management cockpit' },
@@ -1651,6 +1681,36 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     attachmentFrom: 'g.kaltenbach@brauerei-kaltenbach.example',
     tags: ['kunde', 'vertrag'],
     sizeKb: 156,
+  },
+  // Web links (`web-links.ts`): files of the type `url` that open a page of
+  // the web in a new tab.
+  {
+    key: 'link-produktseite',
+    name: { de: 'Produktseite (macro.com)', en: 'Product site (macro.com)' },
+    fileType: WEB_LINK_FILE_TYPE,
+    folder: 'vertrieb',
+    owner: 'sophie',
+    share: TEAM_VIEW,
+    created: 12,
+    updated: 5,
+    viewed: 0.6,
+    tags: ['intern'],
+    sizeKb: 1,
+  },
+  {
+    key: 'link-dokumentation',
+    name: {
+      de: 'Dokumentation (docs.macro.com)',
+      en: 'Documentation (docs.macro.com)',
+    },
+    fileType: WEB_LINK_FILE_TYPE,
+    folder: 'vertrieb',
+    owner: 'sophie',
+    share: TEAM_VIEW,
+    created: 12,
+    updated: 5,
+    tags: ['intern'],
+    sizeKb: 1,
   },
   // --- Trash --------------------------------------------------------------
   {

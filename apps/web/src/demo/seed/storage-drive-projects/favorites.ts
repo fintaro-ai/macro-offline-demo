@@ -1,8 +1,8 @@
 /**
  * The viewer's favorites, in sidebar order: one entry per kind of item a
- * presenter can open from Favorites (Word, PDF, Excel, Macro sheet, deck,
- * note, canvas; the design files: image, SVG, Photoshop, Illustrator,
- * Figma; video, agent page (artifact), HTML page, contract, code, folder,
+ * presenter can open from Favorites (a chat session first, then Word, PDF,
+ * Excel, Macro sheet, deck, note, canvas; the design files: image, SVG,
+ * Photoshop, Illustrator, Figma; video, agent page (artifact), HTML page, contract, code, folder,
  * project, database, form, channel, mail, call, company). This list is the
  * only source of seeded favorites; keys point to entities other seeds
  * create with the same ids in both languages.
@@ -10,6 +10,7 @@
 
 /** The kind of item a favorite demonstrates (one entry each). */
 export type DriveFavoriteKind =
+  | 'chat'
   | 'word'
   | 'pdf'
   | 'excel'
@@ -38,13 +39,15 @@ export type DriveFavoriteKind =
 
 /**
  * `DOCUMENT` keys are Drive item keys (`catalog.ts`), `PROJECT` keys Drive
- * folder keys; the rest are the keys of the seed that creates the entity.
+ * folder keys; the rest are the keys of the seed that creates the entity
+ * (`AGENT_SESSION`: the session key without its `ai:session:` prefix).
  */
 export type DriveFavoriteSeed = {
   kind: DriveFavoriteKind;
   entityType:
     | 'DOCUMENT'
     | 'PROJECT'
+    | 'AGENT_SESSION'
     | 'INITIATIVE'
     | 'DATABASE'
     | 'FORM'
@@ -56,6 +59,9 @@ export type DriveFavoriteSeed = {
 };
 
 export const DRIVE_FAVORITES: readonly DriveFavoriteSeed[] = [
+  // The "DACH sales pipeline" chat (`seed/ai-agents-routines-search/agents.ts`,
+  // three turns): a fixed session, so seeding never adds another one.
+  { kind: 'chat', entityType: 'AGENT_SESSION', key: 'pipeline' },
   { kind: 'word', entityType: 'DOCUMENT', key: 'angebot-hofmann' },
   { kind: 'pdf', entityType: 'DOCUMENT', key: 'angebot-donautal-pdf' },
   { kind: 'excel', entityType: 'DOCUMENT', key: 'budget-kostenstellen' },
@@ -88,6 +94,7 @@ export const FAVORITE_ID_PREFIX: Record<
   Exclude<DriveFavoriteSeed['entityType'], 'DOCUMENT' | 'PROJECT'>,
   string
 > = {
+  AGENT_SESSION: 'ai:session:',
   INITIATIVE: 'tpd:project:',
   DATABASE: 'tpd:db:',
   FORM: 'tpd:form:',

@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import { ContentLoading } from '@components/app/ContentLoading';
 import { lazyNamed } from '@core/util/lazyNamed';
 import { useQuery } from '@tanstack/solid-query';
@@ -7,6 +8,14 @@ import {
   textPreviewQueryOptions,
 } from '../queries/text-preview';
 import { UnknownContent } from './UnknownContent';
+
+// Demo builds only: a web link file (`url`) shows its address and opens it.
+const DemoWebLinkPreview = DEMO_MODE
+  ? lazyNamed(
+      () => import('@app/demo/web-link/web-link-preview'),
+      'WebLinkPreview'
+    )
+  : () => null;
 
 const UnknownTextContent = lazyNamed(
   () => import('./UnknownTextContent'),
@@ -26,6 +35,8 @@ export function UnknownFilePreview(props: {
 }) {
   const preview = useQuery(() => textPreviewQueryOptions(props.file));
   const text = () => (preview.isSuccess ? preview.data : null);
+  const webLink = () =>
+    DEMO_MODE && props.file?.fileType === 'url' ? props.file : undefined;
 
   return (
     <Switch
@@ -38,6 +49,13 @@ export function UnknownFilePreview(props: {
         />
       }
     >
+      <Match when={webLink()}>
+        {(file) => (
+          <Suspense fallback={<ContentLoading />}>
+            <DemoWebLinkPreview file={file()} name={props.fileName} />
+          </Suspense>
+        )}
+      </Match>
       <Match when={preview.isLoading}>
         <ContentLoading />
       </Match>
