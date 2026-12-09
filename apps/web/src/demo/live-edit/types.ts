@@ -25,6 +25,8 @@ export const LIVE_SCENE_KINDS = [
   'document',
   'task',
   'calendar',
+  /** A scene that works in several files of different kinds at once (`scenes/showcase/`). */
+  'team',
 ] as const;
 export type LiveSceneKind = (typeof LIVE_SCENE_KINDS)[number];
 

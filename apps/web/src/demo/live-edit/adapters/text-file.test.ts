@@ -9,9 +9,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   clearLiveCode,
+  type LiveCodeFrame,
   liveCodeFrame,
   liveCodeSurfaceMounted,
-  type LiveCodeFrame,
   onVisitorCode,
   publishLiveCode,
   reportVisitorCode,
@@ -20,8 +20,8 @@ import {
 } from '../code-bridge';
 import { createOverlayStore } from '../overlay';
 import {
-  CODE_PARALLEL_FILE_ID,
   CODE_PARALLEL_DOCS_FILE,
+  CODE_PARALLEL_FILE_ID,
 } from '../scenes/code/ids';
 import type {
   AdapterEnv,
@@ -45,7 +45,12 @@ const FILE: LiveFileRef = {
   seed: { de: '<p>Anfang</p>\n', en: '<p>Start</p>\n' },
   route: () => '/code/file-1',
 };
-const MARA: AgentSpec = { id: 'mara', name: 'Mara', color: 'blue', role: 'coder' };
+const MARA: AgentSpec = {
+  id: 'mara',
+  name: 'Mara',
+  color: 'blue',
+  role: 'coder',
+};
 
 function fakeDeps() {
   const log = {
@@ -90,7 +95,11 @@ function env(touch = false): AdapterEnv {
   };
 }
 
-const typed = (text: string): EditOp => ({ kind: 'insert', target: 'main', text });
+const typed = (text: string): EditOp => ({
+  kind: 'insert',
+  target: 'main',
+  text,
+});
 
 beforeEach(() => resetLiveCodeBridge());
 
@@ -123,10 +132,18 @@ describe('code bridge', () => {
 
 describe('panelAfter', () => {
   it('replaces the lines, appends on request, and hides', () => {
-    const line = (en: string) => ({ text: { de: en, en }, tone: 'ok' as const });
+    const line = (en: string) => ({
+      text: { de: en, en },
+      tone: 'ok' as const,
+    });
     const first = panelAfter(
       undefined,
-      { kind: 'panel', title: { de: 'T', en: 'T' }, state: 'running', lines: [line('a')] },
+      {
+        kind: 'panel',
+        title: { de: 'T', en: 'T' },
+        state: 'running',
+        lines: [line('a')],
+      },
       'en'
     );
     expect(first).toEqual({
@@ -142,7 +159,9 @@ describe('panelAfter', () => {
     expect(second?.lines.map((each) => each.text)).toEqual(['a', 'b']);
     expect(second?.state).toBe('passed');
     expect(second?.title).toBe('T');
-    expect(panelAfter(second, { kind: 'panel', hide: true }, 'en')).toBeUndefined();
+    expect(
+      panelAfter(second, { kind: 'panel', hide: true }, 'en')
+    ).toBeUndefined();
   });
 });
 
@@ -163,7 +182,12 @@ describe('text-file adapter', () => {
     expect(last()?.preview).toBe('<p>Start</p>\n<b>x</b>');
 
     await adapter.apply(
-      { kind: 'panel', title: { de: 'L', en: 'Run' }, state: 'running', lines: [] },
+      {
+        kind: 'panel',
+        title: { de: 'L', en: 'Run' },
+        state: 'running',
+        lines: [],
+      },
       MARA,
       e
     );
@@ -216,7 +240,8 @@ function stubAdapter(name: string, calls: string[]): EditorAdapter {
     kind: 'code',
     prepare: async (file) => void calls.push(`${name}.prepare:${file.id}`),
     open: async () => void calls.push(`${name}.open`),
-    apply: async (op, agent) => void calls.push(`${name}.apply:${agent.id}:${op.kind}`),
+    apply: async (op, agent) =>
+      void calls.push(`${name}.apply:${agent.id}:${op.kind}`),
     presence: async (agent) => void calls.push(`${name}.presence:${agent.id}`),
     reset: async (file) => void calls.push(`${name}.reset:${file.id}`),
     finish: async (file) => void calls.push(`${name}.finish:${file.id}`),
@@ -224,7 +249,12 @@ function stubAdapter(name: string, calls: string[]): EditorAdapter {
 }
 
 describe('code adapter with documentation', () => {
-  const JONAS: AgentSpec = { id: 'jonas', name: 'Jonas', color: 'teal', role: 'writer' };
+  const JONAS: AgentSpec = {
+    id: 'jonas',
+    name: 'Jonas',
+    color: 'teal',
+    role: 'writer',
+  };
   const PARALLEL: LiveFileRef = {
     ...FILE,
     id: CODE_PARALLEL_FILE_ID,

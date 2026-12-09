@@ -46,8 +46,8 @@ import {
   emptyScene,
   type TypedTexts,
 } from './canvas-doc';
-import { ensureDriveRow, viewerOf } from './drive-row';
 import { showRoute, waitFor } from './dom';
+import { ensureDriveRow, viewerOf } from './drive-row';
 import { flashRects } from './flash';
 
 /** The element the canvas draws a scene item in. */
@@ -61,7 +61,9 @@ export function itemRects(id: string): Rect[] {
   if (!element) return [];
   const box = element.getBoundingClientRect();
   if (box.width <= 0 || box.height <= 0) return [];
-  return [{ left: box.left, top: box.top, width: box.width, height: box.height }];
+  return [
+    { left: box.left, top: box.top, width: box.width, height: box.height },
+  ];
 }
 
 /** The agent's stand-in account when a scene gives it none. */
@@ -179,18 +181,16 @@ class CanvasAdapter implements EditorAdapter {
   async open(file: LiveFileRef, env: AdapterEnv): Promise<void> {
     showRoute(file.route({ touch: env.touch }));
     await waitFor(
-      () => document.querySelector('[data-graphics-item], [data-graphics-grid]'),
+      () =>
+        document.querySelector('[data-graphics-item], [data-graphics-grid]'),
       { signal: env.signal, timeoutMs: 45_000 }
     );
   }
 
   async apply(op: EditOp, agent: AgentSpec, env: AdapterEnv): Promise<void> {
     const room = await openRoom(this.fileId, this.store());
-    const written = this.write(
-      room,
-      agent.id,
-      accountOf(agent),
-      (scene) => applyCanvasOp(scene, op, this.typed)
+    const written = this.write(room, agent.id, accountOf(agent), (scene) =>
+      applyCanvasOp(scene, op, this.typed)
     );
     if (!written || env.signal.aborted || !written.ref) return;
     this.showCursor(agent, written.ref, env);

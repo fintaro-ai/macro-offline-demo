@@ -107,7 +107,10 @@ export function reportVisitorCode(id: string, text: string): void {
   for (const listener of [...(visitorListeners.get(id) ?? [])]) listener(text);
 }
 
-export function onVisitorCode(id: string, listener: VisitorListener): () => void {
+export function onVisitorCode(
+  id: string,
+  listener: VisitorListener
+): () => void {
   bucket(visitorListeners, id).add(listener);
   return () => visitorListeners.get(id)?.delete(listener);
 }

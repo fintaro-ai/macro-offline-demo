@@ -429,7 +429,7 @@ function layoutFrom(store: DemoStore, form: FormRow, body: Record<string, unknow
  * The world is saved at once: the Preview opens a second tab, which reads
  * it from IndexedDB. Dynamic imports keep `loro-crdt` out of install.
  */
-async function publishLayout(store: DemoStore, form: FormRow, viewer: string) {
+export async function publishLayout(store: DemoStore, form: FormRow, viewer: string) {
   const { roomIfExists } = await import('../documents-editors/sync/rooms');
   const pending = roomIfExists(form.id, store);
   if (!pending) return { detail: formDetail(store, form, viewer) };

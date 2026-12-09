@@ -57,9 +57,7 @@ class CodeDocsAdapter implements EditorAdapter {
 
   private forAgent(agent: AgentSpec): EditorAdapter | undefined {
     if (!this.paired) return this.base;
-    return CODE_PARALLEL_DOCS_AGENTS.includes(agent.id)
-      ? this.docs
-      : this.base;
+    return CODE_PARALLEL_DOCS_AGENTS.includes(agent.id) ? this.docs : this.base;
   }
 
   async prepare(file: LiveFileRef, env: AdapterEnv): Promise<void> {

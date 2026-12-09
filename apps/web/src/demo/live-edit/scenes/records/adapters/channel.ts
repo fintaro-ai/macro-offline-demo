@@ -1,0 +1,271 @@
+/**
+ * Live editing of a channel's message box (kind `channel`).
+ *
+ * The scene's own private channel holds one message from a colleague (the
+ * request the agent answers) and an empty composer. The agent types its
+ * message into the real composer: the page's Lexical editor is found from the
+ * DOM and changed at its end (`lexical-compose.ts`), so the text appears as if
+ * typed, with no key event, no focus change and no request. The message is
+ * never posted: the visitor decides, with the composer's own send button.
+ * Pressing send by hand posts it as the visitor; the next run takes that
+ * message out again.
+ *
+ * Ops: `insert` / `delete` (typed text) on the target `message`. A newline in
+ * the typed text starts a paragraph.
+ */
+import { createChannel } from '../../../../handlers/channels-calls-notifications/channels';
+import {
+  apiMessage,
+  emitMessageEvent,
+} from '../../../../handlers/channels-calls-notifications/messages';
+import {
+  type ChannelRow,
+  commsTables,
+  type MessageRow,
+  nowIso,
+  viewerId,
+} from '../../../../handlers/channels-calls-notifications/model';
+import { DEMO_PEOPLE } from '../../../../seed/world';
+import { getDemoStore } from '../../../../store/current';
+import { ids } from '../../../../store/ids';
+import type { DemoStore } from '../../../../store/store';
+import {
+  caretRectAtEnd,
+  editorRoots,
+  routeIsShown,
+  showRoute,
+  waitFor,
+} from '../../../adapters/dom';
+import {
+  type AdapterEnv,
+  type AgentSpec,
+  type EditOp,
+  type EditorAdapter,
+  isDeleteOp,
+  isInsertOp,
+  type LiveFileRef,
+  type PresencePosition,
+  pickText,
+} from '../../../types';
+import {
+  appendToComposer,
+  clearComposer,
+  composerText,
+  lexicalEditorOf,
+  trimComposer,
+} from './lexical-compose';
+
+/** The target the scene types into. */
+export const CHANNEL_MESSAGE_TARGET = 'message';
+
+/** The id of the colleague's request in the scene's channel. */
+export function channelRequestId(channelId: string): string {
+  return ids.uuid(`live-edit:channel-request:${channelId}`);
+}
+
+/**
+ * The composer of the open channel: the message box whose name starts
+ * "Type @ to share with" (the app does not translate it), else the lowest
+ * rich-text editor on screen.
+ */
+export function findChannelComposer(
+  roots: () => HTMLElement[] = editorRoots
+): HTMLElement | undefined {
+  const all = roots();
+  const named = all.find((root) =>
+    /^Type @ to share with /i.test(root.getAttribute('aria-label') ?? '')
+  );
+  if (named) return named;
+  return [...all].sort(
+    (a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top
+  )[0];
+}
+
+export type ChannelAdapterDeps = {
+  store: () => DemoStore;
+  /** The message box on screen, if any. */
+  findComposer: () => HTMLElement | undefined;
+};
+
+const realDeps: ChannelAdapterDeps = {
+  store: getDemoStore,
+  findComposer: () => findChannelComposer(),
+};
+
+/** The colleagues who share the channel: the cast without the viewer. */
+function colleaguesOf(viewer: string): string[] {
+  return DEMO_PEOPLE.filter((person) => person.userId !== viewer)
+    .slice(0, 3)
+    .map((person) => person.userId);
+}
+
+/**
+ * Makes the channel and its request exist, and takes out whatever an earlier
+ * run left (a message the visitor sent). Idempotent.
+ */
+export function ensureChannel(
+  store: DemoStore,
+  file: LiveFileRef,
+  locale: 'de' | 'en'
+): ChannelRow {
+  const viewer = viewerId(store);
+  const tables = commsTables(store);
+  const name = pickText(file.name, locale);
+  const colleagues = colleaguesOf(viewer);
+  let channel = tables.channels.get(file.id);
+  if (!channel) {
+    channel = createChannel(store, {
+      id: file.id,
+      ownerId: viewer,
+      channelType: 'private',
+      name,
+      participants: colleagues,
+    });
+  } else {
+    const patch: Partial<ChannelRow> = {};
+    if (channel.name !== name) patch.name = name;
+    if (channel.deletedAt) patch.deletedAt = null;
+    if (Object.keys(patch).length > 0) {
+      channel = tables.channels.update(file.id, patch) ?? channel;
+    }
+  }
+
+  const requestId = channelRequestId(file.id);
+  const content = file.seed ? pickText(file.seed, locale) : '';
+  const asker = colleagues[0] ?? viewer;
+  const existing = tables.messages.get(requestId);
+  if (existing) {
+    if (existing.content !== content || existing.deletedAt) {
+      tables.messages.update(requestId, { content, deletedAt: null });
+    }
+  } else if (content) {
+    const at = new Date(Date.now() - 25 * 60_000).toISOString();
+    const row: MessageRow = {
+      id: requestId,
+      parentType: 'channel',
+      parentId: file.id,
+      threadId: null,
+      kind: 'message',
+      senderId: asker,
+      content,
+      mentions: [],
+      attachments: [],
+      reactions: [],
+      createdAt: at,
+      updatedAt: at,
+      editedAt: null,
+      deletedAt: null,
+    };
+    tables.messages.insert(row);
+  }
+
+  // A message an earlier run's visitor sent is taken out, so a run never doubles it.
+  const sent = tables.messages.list(
+    (row) =>
+      row.parentType === 'channel' &&
+      row.parentId === file.id &&
+      row.id !== requestId &&
+      !row.deletedAt
+  );
+  for (const row of sent) {
+    const updated = tables.messages.update(row.id, { deletedAt: nowIso() });
+    if (updated) {
+      emitMessageEvent({ type: 'channel', id: file.id }, viewer, {
+        type: 'message_deleted',
+        message: apiMessage(updated),
+      });
+    }
+  }
+  return channel;
+}
+
+class ChannelAdapter implements EditorAdapter {
+  readonly kind = 'channel' as const;
+  private shown = new Set<string>();
+
+  constructor(private readonly deps: ChannelAdapterDeps) {}
+
+  private composerEditor() {
+    const root = this.deps.findComposer();
+    const editor = root && lexicalEditorOf(root);
+    return root && editor ? { root, editor } : undefined;
+  }
+
+  async prepare(file: LiveFileRef, env: AdapterEnv): Promise<void> {
+    ensureChannel(this.deps.store(), file, env.locale);
+  }
+
+  async open(file: LiveFileRef, env: AdapterEnv): Promise<void> {
+    const route = file.route({ touch: env.touch });
+    if (routeIsShown(route)) {
+      // Shown from an earlier run: leave and come back, so the channel
+      // loads again with its messages as they are now.
+      location.hash = '#/home';
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+    showRoute(route);
+    const found = await waitFor(() => this.composerEditor(), {
+      signal: env.signal,
+      timeoutMs: 30_000,
+    });
+    // Every run starts from an empty box.
+    if (composerText(found.editor) !== '') await clearComposer(found.editor);
+  }
+
+  async apply(op: EditOp, agent: AgentSpec, env: AdapterEnv): Promise<void> {
+    if (!isInsertOp(op) && !isDeleteOp(op)) {
+      throw new Error(`live-edit channel: unknown op "${op.kind}"`);
+    }
+    const found = this.composerEditor();
+    // The visitor left the channel: nothing to type into.
+    if (!found) return;
+    if (isInsertOp(op)) await appendToComposer(found.editor, op.text);
+    else await trimComposer(found.editor, op.count);
+    if (!env.signal.aborted) this.showCaret(agent, env);
+  }
+
+  private showCaret(agent: AgentSpec, env: AdapterEnv): void {
+    this.shown.add(agent.id);
+    env.overlay.place(agent.id, {
+      kind: 'caret',
+      rects: () => {
+        const root = this.deps.findComposer();
+        const rect = root && caretRectAtEnd(root);
+        return rect ? [rect] : [];
+      },
+    });
+  }
+
+  presence(
+    agent: AgentSpec,
+    position: PresencePosition | undefined,
+    env: AdapterEnv
+  ): void {
+    if (!position) {
+      this.shown.delete(agent.id);
+      env.overlay.place(agent.id, undefined);
+      return;
+    }
+    this.showCaret(agent, env);
+  }
+
+  async reset(file: LiveFileRef, env: AdapterEnv): Promise<void> {
+    ensureChannel(this.deps.store(), file, env.locale);
+    const found = this.composerEditor();
+    if (found && composerText(found.editor) !== '') {
+      await clearComposer(found.editor);
+    }
+  }
+
+  finish(_file: LiveFileRef, env: AdapterEnv): void {
+    for (const id of this.shown) env.overlay.place(id, undefined);
+    this.shown.clear();
+  }
+}
+
+/** The one adapter of the channel kind. */
+export function createChannelAdapter(
+  deps: ChannelAdapterDeps = realDeps
+): EditorAdapter {
+  return new ChannelAdapter(deps);
+}

@@ -32,6 +32,7 @@ import {
   withShapeLabel,
 } from '@macro-inc/graphics';
 import { plainRichText } from '@macro-inc/lexical-core/canvas-text';
+import { match } from 'ts-pattern';
 import { type EditOp, isDeleteOp, isInsertOp } from '../types';
 
 /** The Lexical line height the canvas labels use, per font size. */
@@ -249,18 +250,12 @@ function anchorPoint(
   const { width, height } = item.geometry;
   const tx = item.transform[4];
   const ty = item.transform[5];
-  switch (anchor) {
-    case 'top':
-      return { x: tx + width / 2, y: ty };
-    case 'bottom':
-      return { x: tx + width / 2, y: ty + height };
-    case 'left':
-      return { x: tx, y: ty + height / 2 };
-    case 'right':
-      return { x: tx + width, y: ty + height / 2 };
-    default:
-      return { x: tx + width / 2, y: ty + height / 2 };
-  }
+  return match(anchor)
+    .with('top', () => ({ x: tx + width / 2, y: ty }))
+    .with('bottom', () => ({ x: tx + width / 2, y: ty + height }))
+    .with('left', () => ({ x: tx, y: ty + height / 2 }))
+    .with('right', () => ({ x: tx + width, y: ty + height / 2 }))
+    .otherwise(() => ({ x: tx + width / 2, y: ty + height / 2 }));
 }
 
 function createLink(
@@ -429,21 +424,15 @@ export function applyCanvasOp(
     if (change) typed.set(key, text);
     return change;
   }
-  switch (op.kind) {
-    case 'box': {
-      return createBox(document, op as CanvasBoxOp);
-    }
-    case 'text-box':
-      return createTextBox(document, op as CanvasTextBoxOp);
-    case 'link':
-      return createLink(document, op as CanvasLinkOp);
-    case 'move':
-      return moveItem(document, op as CanvasMoveOp);
-    case 'recolor':
-      return recolorItem(document, op as CanvasRecolorOp);
-    default:
+  return match(op.kind)
+    .with('box', () => createBox(document, op as CanvasBoxOp))
+    .with('text-box', () => createTextBox(document, op as CanvasTextBoxOp))
+    .with('link', () => createLink(document, op as CanvasLinkOp))
+    .with('move', () => moveItem(document, op as CanvasMoveOp))
+    .with('recolor', () => recolorItem(document, op as CanvasRecolorOp))
+    .otherwise(() => {
       throw new Error(`canvas: the op "${op.kind}" is not known`);
-  }
+    });
 }
 
 /** The scene without anything an agent drew: only the surface stays. */

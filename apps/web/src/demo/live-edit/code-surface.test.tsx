@@ -37,7 +37,10 @@ describe('LiveCodeSurface', () => {
     publishLiveCode('doc', { text: 'one' });
     publishLiveCode('other', { text: 'nope' });
     publishLiveCode('doc', { text: 'one two' });
-    expect(onText.mock.calls.map((call) => call[0])).toEqual(['one', 'one two']);
+    expect(onText.mock.calls.map((call) => call[0])).toEqual([
+      'one',
+      'one two',
+    ]);
   });
 
   it('shows source beside the preview for a split frame, then the body again', () => {

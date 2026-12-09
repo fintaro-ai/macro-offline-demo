@@ -43,7 +43,8 @@ export type ChipLine =
  */
 export function chipLine(agent: AgentState, paused: boolean): ChipLine {
   if (agent.activity === 'done') return { kind: 'done' };
-  if (paused) return { kind: 'paused' };
+  // An agent the visitor holds alone reads as paused too.
+  if (paused || agent.held) return { kind: 'paused' };
   if (agent.activity === 'writing') return { kind: 'writing' };
   if (agent.activity === 'working' && agent.status) {
     return { kind: 'status', status: agent.status };

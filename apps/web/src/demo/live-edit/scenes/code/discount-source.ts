@@ -62,13 +62,13 @@ export const TESTS: readonly SrcLine[] = [
   ['// Prüfungen', '// Checks'],
   'function check(name: string, actual: number, expected: number): void {',
   '  if (actual === expected) {',
-  '    console.log(`ok   ${name}`);',
+  `    console.log(\`ok   \${name}\`);`,
   '    return;',
   '  }',
-  '  console.log(`FAIL ${name}`);',
+  `  console.log(\`FAIL \${name}\`);`,
   [
-    '  console.log(`     erwartet ${expected}, erhalten ${actual}`);',
-    '  console.log(`     expected ${expected}, got ${actual}`);',
+    `  console.log(\`     erwartet \${expected}, erhalten \${actual}\`);`,
+    `  console.log(\`     expected \${expected}, got \${actual}\`);`,
   ],
   '}',
   '',
@@ -101,7 +101,10 @@ export function discountSource(compare: string) {
 
 /** What the run panel shows (the command line and the script's own output). */
 export const RUN_TITLE = text('Ausführung · rabatt.ts', 'Run · discount.ts');
-export const RUN_COMMAND = out(text('$ run rabatt.ts', '$ run discount.ts'), 'dim');
+export const RUN_COMMAND = out(
+  text('$ run rabatt.ts', '$ run discount.ts'),
+  'dim'
+);
 
 /** The script's output with the bug: three checks pass, two fail. */
 export const RUN_FAILED: readonly PanelLineSpec[] = [
@@ -134,7 +137,4 @@ export const RUN_PASSED: readonly PanelLineSpec[] = [
   out(text('ok   40 bleibt 40', 'ok   40 stays 40'), 'ok'),
 ];
 
-export const RUN_PASSED_SUMMARY = out(
-  text('5 bestanden', '5 passed'),
-  'ok'
-);
+export const RUN_PASSED_SUMMARY = out(text('5 bestanden', '5 passed'), 'ok');

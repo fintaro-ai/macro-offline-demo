@@ -8,7 +8,6 @@
  */
 import { registerLiveScene } from '../../registry';
 import type { LiveScene } from '../../types';
-import { CODE_SINGLE_FILE_ID } from './ids';
 import {
   BUGGY_COMPARE,
   FIXED_COMPARE,
@@ -20,9 +19,10 @@ import {
   RUN_PASSED,
   RUN_PASSED_SUMMARY,
   RUN_TITLE,
-  TESTS,
   rateLines,
+  TESTS,
 } from './discount-source';
+import { CODE_SINGLE_FILE_ID } from './ids';
 import {
   panelAdd,
   panelShow,
@@ -48,7 +48,9 @@ export const CODE_SINGLE: LiveScene = {
     created: true,
     // A phone opens a file alone; the desktop in Drive, as the tour does.
     route: ({ touch }) =>
-      touch ? `/code/${CODE_SINGLE_FILE_ID}` : `/drive/code/${CODE_SINGLE_FILE_ID}`,
+      touch
+        ? `/code/${CODE_SINGLE_FILE_ID}`
+        : `/drive/code/${CODE_SINGLE_FILE_ID}`,
   },
   timelines: [
     {

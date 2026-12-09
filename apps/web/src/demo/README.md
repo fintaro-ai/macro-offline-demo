@@ -1651,6 +1651,14 @@ loads on a page that never starts one, and nothing leaves the page.
 - **Registry for the gallery**: `liveSceneCards()` in `live-edit/registry.ts`
   lists the scenes (title and description keys, agent count, mode, file type)
   without loading an editor.
+- **Agent team** (`?demo-live=agent-team`; `live-edit/scenes/showcase/`): five
+  agents write five files at once on one project (offer text, price table,
+  cover mail as a Mail draft that is never sent, a one-page HTML overview and a
+  task list), about 90 s. A board at the left lists each agent with its state,
+  its file and an Open button, lets you pause one agent while the others carry
+  on, and ends with a summary card. A composite adapter of kind `team` plays
+  each file with its own editor adapter; only the offer text is required, the
+  other parts are skipped when their editor is unavailable.
 - **Markdown** (`markdown-single`, `markdown-parallel`, `markdown-review`;
   scenes in `live-edit/scenes/markdown/`): each agent is another collaborator
   of the note's sync room, so the open editor merges its typing like a remote
@@ -1684,6 +1692,25 @@ loads on a page that never starts one, and nothing leaves the page.
   editor through the real presentation engine: title slide, agenda, a chart
   slide where the columns appear and a callout is typed, a closing slide. The
   stage follows her from slide to slide.
+- **Code and HTML** (`code-single`, `code-parallel`, `html-dashboard`; scenes in
+  `live-edit/scenes/code/` and `scenes/html/`, adapter
+  `live-edit/adapters/text-file.ts`): Mara streams a small module with its checks
+  into the Code block, runs it (a scripted result panel, no real execution),
+  fixes the failing line and runs it again; with `code-parallel` Jonas writes the
+  documentation in a note beside it (two panes); in `html-dashboard` Elias writes
+  a self-contained dashboard while the block's Render preview fills in. The
+  block's demo hook (`CodeContent`, `DEMO_MODE` only) is inert in production.
+- **Records** (`form-feedback`, `database-customers`, `email-reply`,
+  `channel-update`; scenes and adapters in `live-edit/scenes/records/`): Mara
+  builds a feedback form in the form builder (questions are columns, the layout
+  goes through the form's shared room); Mara and Jonas fill and clean up a
+  customer table cell by cell at once (every write is the grid's own
+  `applyOps`); Elias drafts a reply in Mail's new-email composer (never sent);
+  Noor types a weekly update into a channel's message box (never posted). The
+  scene's file is made by the scene (the form, its table and the private channel
+  are the scene's own, with fixed ids), so a replay starts clean. The generic
+  `'email'` adapter (`scenes/records/adapters/email-compose.ts`) is the one the
+  lead-hunt adapter wraps.
 - **Find me leads** (`lead-hunt`, `lead-hunt-lite`; code in `lead-hunt/`,
   adapter in `live-edit/adapters/lead-hunt.ts`): up to six agents (`n` of
   `?demo-live-agents=n`, at least 3) work across three real surfaces at once.

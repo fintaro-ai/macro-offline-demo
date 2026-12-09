@@ -8,8 +8,8 @@
 import { describe, expect, it } from 'vitest';
 import { liveSceneCards } from '../../registry';
 import type { LiveLocale } from '../../types';
-import { replayAgent } from '../code/replay';
 import { src } from '../code/plan';
+import { replayAgent } from '../code/replay';
 import {
   CHART,
   SCRIPT,
@@ -58,9 +58,7 @@ describe('html-dashboard plan', () => {
       const styles = src(STYLES)[locale];
       expect(at(styles)).toBeGreaterThan(at('</title>'));
       expect(at(styles)).toBeLessThan(at('</head>'));
-      const order = [TILES, TABLE, CHART].map((part) =>
-        at(src(part)[locale])
-      );
+      const order = [TILES, TABLE, CHART].map((part) => at(src(part)[locale]));
       expect(order.every((index) => index > at('</header>'))).toBe(true);
       expect(order[0]).toBeLessThan(order[1] as number);
       expect(order[1]).toBeLessThan(order[2] as number);
@@ -150,8 +148,8 @@ describe('html-dashboard registration', () => {
     expect(HTML_DASHBOARD.agents[0]?.role).toBe('designer');
     expect(HTML_DASHBOARD.file.id).toBe(HTML_DASHBOARD_FILE_ID);
     expect(HTML_DASHBOARD.file.fileType).toBe('html');
-    expect(
-      liveSceneCards().some((card) => card.id === 'html-dashboard')
-    ).toBe(true);
+    expect(liveSceneCards().some((card) => card.id === 'html-dashboard')).toBe(
+      true
+    );
   });
 });

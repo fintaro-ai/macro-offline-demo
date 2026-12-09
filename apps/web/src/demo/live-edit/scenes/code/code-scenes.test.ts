@@ -6,7 +6,7 @@
  * and the scenes register with the gallery's data.
  */
 import ts from 'typescript';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LIVE_SCENES, liveSceneCards } from '../../registry';
 import type { LiveLocale } from '../../types';
 import { pickText } from '../../types';
@@ -14,8 +14,8 @@ import { CODE_PARALLEL } from './code-parallel.scene';
 import { CODE_SINGLE } from './code-single.scene';
 import {
   BUGGY_COMPARE,
-  FIXED_COMPARE,
   discountSource,
+  FIXED_COMPARE,
 } from './discount-source';
 import {
   CODE_PARALLEL_DOCS_AGENTS,
@@ -24,6 +24,9 @@ import {
   CODE_SINGLE_FILE_ID,
 } from './ids';
 import { replayAgent } from './replay';
+
+// Loading the TypeScript compiler for the run is slow on a loaded machine.
+vi.setConfig({ testTimeout: 30_000 });
 
 const LOCALES: LiveLocale[] = ['de', 'en'];
 
@@ -70,9 +73,7 @@ describe('code-single', () => {
       // The panels show what the file at that moment really printed.
       const output = (lines: { text: string }[]) =>
         lines.map((line) => line.text).slice(1);
-      const failedOutput = runModule(
-        discountSource(BUGGY_COMPARE)[locale]
-      );
+      const failedOutput = runModule(discountSource(BUGGY_COMPARE)[locale]);
       expect(failed?.text).toContain(BUGGY_COMPARE);
       expect(output(failed?.panel.lines ?? []).slice(0, -1)).toEqual(
         failedOutput

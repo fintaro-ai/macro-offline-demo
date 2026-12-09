@@ -50,6 +50,11 @@ content. A real keystroke or click in an editable place pauses the run
 One OpenTelemetry span `demo.live_edit.run` covers a run (scene, kind, agent
 count, speed, outcome, edits, pauses). Never put typed text in it.
 
+`pauseAgent(id)` and `resumeAgent(id)` hold one agent while the others carry on
+(`AgentState.held`; the chip says paused). The run's own pause and resume leave
+a held agent held, a held agent keeps a run from finishing, and in a sequential
+run a held agent does not take its turn. Used by the agent team's board.
+
 ## Adding an adapter
 
 An adapter implements `EditorAdapter` for one `LiveSceneKind` and registers a
@@ -164,8 +169,41 @@ second document.
 | `sheet-team` | `sheet` | 2 or 3 (Mara, Elias, Noor) | One spreadsheet in Drive | A quarterly plan: Mara fills the revenue block, Elias the cost block at the same time; with 3 agents Noor adds a result block and a column chart. Needs at least 2 agents. |
 | `canvas-architecture` | `canvas` | 1 or 2 (Mara, Jonas) | One canvas in Drive | A system overview: Mara draws six boxes one by one, types their labels and connects them with arrows bound to the boxes; with 2 agents Jonas sticks four review notes on the board at the same time. `scenes/canvas/`. |
 | `slides-deck` | `slides` | 1 (Mara) | One presentation in Drive | A short deck from the first slide of a sample: title slide, agenda with typed bullets, a chart slide (columns appear, a second series is added, a callout and a note are typed), a closing slide and speaker notes. `scenes/slides/`. |
+| `code-single` | `code` | 1 (Mara) | One TypeScript file in Drive | A small module and its checks streamed into the Code block with syntax highlighting, a scripted run (result panel under the editor, never a real execution) with two failing checks, the wrong comparison selected and fixed, a second run that passes. `scenes/code/`. |
+| `code-parallel` | `code` | 2 (Mara, Jonas) | A code file and a note, two panes | Mara writes the same module while Jonas writes its documentation in a note beside it; two cursors in two editors at once. A phone has one pane: Mara's `show` ops take the visitor to the note and back. Needs 2 agents. |
+| `html-dashboard` | `html` | 1 (Elias) | One HTML file in Drive, source beside Render preview | A revenue dashboard written in parts (structure, styles, key figures, table, chart frame, script); the preview refreshes at each part boundary and the page's own script draws the chart from its table. Self-contained: no external address. `scenes/html/`. |
+| `form-feedback` | `form` | 1 (Mara) | One form's builder (`/form/<id>`) | A customer feedback form: Mara types the section title and description, adds five questions (single choice with its answers added one by one, checkboxes, a 0 to 10 score, free text, an optional email), types the help texts, marks two required and publishes the layout for Preview. Questions are columns of the form's table, the layout goes through the form's shared room. `scenes/records/`. |
+| `database-customers` | `database` | 1 or 2 (Mara, Jonas) | One database grid in Drive | Mara names the columns and enters six customers cell by cell with uneven values; Jonas follows one row behind and normalises country codes, phone numbers, spelling and status in the same grid. Needs at least 1 agent. `scenes/records/`. |
+| `email-reply` | `email` | 1 (Elias) | Mail's new-email composer | A reply to a customer: the address becomes a chip, subject and body are typed; the draft is never sent. A phone writes the subject at once. `scenes/records/`. |
+| `channel-update` | `channel` | 1 (Noor) | The message box of a private channel | A weekly update typed into the real composer under a colleague's request; never posted, the visitor presses send. `scenes/records/`. |
 | `lead-hunt` | `email` | 3 to 6 (Mara, Elias, Pavel, then Noor, Tilda, Ines) | An agent session, Mail's Drafts, a "Leads" database | 70-90 s; composite adapter `adapters/lead-hunt.ts`, code in `../lead-hunt/`. |
 | `lead-hunt-lite` | `email` | 3 (Mara, Elias, Pavel) | The same three | About 50 s, three leads. |
+| `agent-team` | `team` | 2 to 5 (Mara, Noor, Lena, Elias, Pavel) | A note, a spreadsheet, a Mail draft, an HTML page and a task list, plus the board | The flagship: five agents write five files at once on one project, about 90 s. Composite adapter `scenes/showcase/team-adapter.ts`; see [The agent team](#the-agent-team-scenesshowcase). `scenes/showcase/`. |
+
+## The records adapters (`scenes/records/adapters/`)
+
+Form, database, mail composer and channel message box. Each writes through the
+demo backend's own call and the real editor shows it, with no request out:
+
+- `database.ts`: `applyOps` of the database handler (ops `rename-column`,
+  `column`, `row`, `cell`); the grid follows the `database_table_changed`
+  frame. A cell of a row nobody made yet is skipped, so two agents can run one
+  row apart. The scene registers its first column with `registerDatabaseScene`.
+- `form.ts`: a column through `applyOps`, the layout through the form's sync
+  room (`readLayout` / `applyLayout` on the agent's own fork, as the sheet
+  adapter does); ops `question`, `option`, `required`, `publish`, and typed
+  `help:<key>`, `section:title`, `section:description`. `form-doc.ts` holds the
+  pure layout changes.
+- `email-compose.ts`: the composer's address and subject inputs (native setter
+  plus an `input` event; a trailing comma makes the recipient chip) and the
+  body's Lexical editor (`lexical-compose.ts`, found through `__lexicalEditor`,
+  changed at its end without focus). The autosaved draft of an earlier run is
+  removed by subject (`registerEmailSceneSubjects`).
+- `channel.ts`: the scene's own private channel with a colleague's request
+  (`ensureChannel`), and the composer's Lexical editor; nothing is posted.
+- Tests: next to each adapter (a real demo store, a stand-in builder or
+  composer) and `scenes/records/records-scenes.test.ts` (plans valid, both
+  languages, every plan played through its adapter).
 
 ## The sheet adapter
 
@@ -227,6 +265,40 @@ changes of others reach the agent's engine as `applyCollabChanges`.
   sample, through the engine). `prepare` seeds the sync room from them and a
   second run restores the entries by diff.
 
+## The text-file adapter (code, HTML)
+
+One adapter (`adapters/text-file.ts`, kinds `code` and `html`) plays text
+files in the real Code block. The block has no sync room, so the adapter does
+not write the stored file while it plays: it keeps the text in a pure model
+(`adapters/text-doc.ts`, one caret or selection per agent, carried across the
+other agents' edits) and publishes frames on a small bus (`code-bridge.ts`).
+`LiveCodeSurface` (`code-surface.tsx`), mounted by `CodeContent` only when
+`DEMO_MODE` is on, hands each frame's text to the block's own text (no save, no
+request), shows a split (source and Render preview) for HTML, and the scripted
+run panel under the editor. The file's stored text is written once, at
+`finish`; `reset` puts the seed back. A visitor's own edit is reported back
+(`reportVisitorCode`) and adopted, so the agent keeps typing after it.
+
+- Ops: `goto` (`to`, `line`, `after`/`before` a phrase), `select` (`find`,
+  `line`), `erase`, plus typed text at the caret (typing over a selection
+  replaces it); `preview` (refresh the HTML preview, which reloads its frame,
+  so scenes do it at part boundaries only); `panel` (`title`, `state`,
+  `lines`, `append`, `hide`). A phrase is a string or a `{ de, en }` pair.
+  Builders are in `scenes/code/plan.ts`.
+- Typing pace `stream` (`TypingPace` in `types.ts`, `planStream` in
+  `cadence.ts`): a model's own output, a line (long ones in pieces) at a time,
+  no slips. Use it for bulk text; `brisk` with `slips: false` for the lines the
+  visitor should read being typed.
+- `code` is a composite adapter (`adapters/code-docs.ts`): the scene
+  `code-parallel` has a second file, a note, played by the Markdown adapter for
+  the agents in `CODE_PARALLEL_DOCS_AGENTS`; `show` ops switch the one pane on
+  a phone. Every other code scene goes straight to the text-file adapter.
+- Tests: `adapters/text-doc.test.ts`, `adapters/text-file.test.ts`,
+  `code-surface.test.tsx`, `scenes/code/code-scenes.test.ts` (the scripted run
+  output is checked against the module really run) and
+  `scenes/html/html-dashboard.test.ts` (whole pages at each preview, no external
+  address, the page's script run on the finished page).
+
 ## Composite adapters
 
 A scene has one `kind` and one `file`, so a scene that works across several
@@ -246,8 +318,48 @@ adapter: it takes the kind of its main surface, recognises its own file by
   `lead-hunt/adapter-registration.test.ts` fails on that.
 - A composite adapter never writes a `database` adapter's files: the Leads
   database is written through the demo backend's own `applyOps`
-  (`lead-hunt/database-writer.ts`), so no `'database'` registration is needed.
+  (`lead-hunt/database-writer.ts`), so it needs no `'database'` registration;
+  the `database` kind belongs to `scenes/records/adapters/database.ts`. The
+  generic `'email'` adapter it wraps is `scenes/records/adapters/email-compose.ts`.
 - The world a scene shows is chosen at `prepare` from `bootKitId()` and the
   interface language (`lead-hunt/profile.ts`); scene data stays world-neutral.
 - If `types.ts` gains a multi-surface hook, migrate by deleting the `show` ops;
   the writers and profiles stay.
+
+## The agent team (`scenes/showcase/`)
+
+`agent-team` is the one scene of kind `team`: five agents write five files of
+different kinds at the same time, on one project ("Angebot Donautal"): Mara the
+offer text (a note), Noor the price table (a spreadsheet), Lena the cover mail
+(a Mail draft, never sent), Elias a one-page overview (an HTML file) and Pavel
+the task list (a checklist note). It runs about 90 s, offline, and a second run
+replaces every file.
+
+- **One adapter per file.** `team-adapter.ts` is a composite adapter: it keeps
+  one editor adapter per part (`team-parts.ts`) and routes each agent's steps
+  to the adapter of its own file (`partOfAgent`). `team-deps.ts` holds the real
+  wiring (loaded only when the scene starts); the adapter and its tests take the
+  same shape of dependencies. `adapters/index.ts` registers `'team'` once.
+- **Only one file is on screen at a time.** All five agents write through the
+  demo backend whether or not their file is shown; an agent's cursor is drawn
+  only while its own file is (`gatedOverlay`, `isShown`).
+- **Optional parts.** Only the offer text is required. A part that cannot be
+  prepared or fails while it plays is marked unavailable on the board and its
+  agent's steps are skipped.
+- **The board** (`board.tsx`, `board-mount.tsx`, pure rows in `team-model.ts`)
+  is docked at the left edge, collapsible, and starts collapsed on a phone. It
+  lists each agent with its state (writing, waiting, done, paused), its file and
+  an Open button, a Pause or Resume button per agent, and a summary card when
+  the run ends (files, edits, time, "the cover mail is a draft and was not
+  sent", Run again, Close). The board asks the run for what it needs through
+  `team-control.ts`, so it never imports the adapter.
+- **Cover mail** (`mail-draft.ts`): a Mail draft written with `saveDraft`
+  (deterministic ids, replaced on a second run) and `refresh_email`; it grows in
+  Drafts while Lena types and is never sent.
+- **Timing.** Waits are stretched so each agent works for most of the run
+  (`stretchWaits`); Pavel ticks each task a few seconds after the agent that
+  wrote the file is done (`scheduled`, `nominalDurationMs`), so a real run
+  drifts a few seconds from the plan.
+- **Figures.** `offer-data.ts` holds the price lines and totals once; the note,
+  table, mail, page and tasks all read from it, and `agent-team.test.ts` checks
+  they agree.

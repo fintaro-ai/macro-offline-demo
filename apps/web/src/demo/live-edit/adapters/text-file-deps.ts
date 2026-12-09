@@ -5,10 +5,10 @@
  * tests load without the store.
  */
 import {
-  UPLOADS,
   filesTable,
   latestVersion,
   storeVersion,
+  UPLOADS,
 } from '../../handlers/documents-editors/files/storage';
 import {
   type DemoDocumentRow,
@@ -77,8 +77,7 @@ async function ensureFile(
     if (Object.keys(patch).length > 0) table.update(file.id, patch);
   } else {
     const now = new Date().toISOString();
-    const owner =
-      store.session.userId ?? 'macro|lena.hofer@alpenblick.example';
+    const owner = store.session.userId ?? 'macro|lena.hofer@alpenblick.example';
     table.insert({
       id: file.id,
       __typename: 'GraphqlSoupDocument',

@@ -49,7 +49,9 @@ describe('planTyping', () => {
     for (const tick of ticks) {
       expect(Array.from(tick.insert ?? '').length).toBeLessThanOrEqual(48);
     }
-    expect(scriptMsOf(ticks)).toBeLessThan(scriptMsOf(planTyping(text, { rng: createRng('s'), pace: 'brisk' })));
+    expect(scriptMsOf(ticks)).toBeLessThan(
+      scriptMsOf(planTyping(text, { rng: createRng('s'), pace: 'brisk' }))
+    );
   });
 
   it('plans nothing for an empty text', () => {

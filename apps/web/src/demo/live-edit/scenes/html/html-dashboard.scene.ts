@@ -7,6 +7,8 @@
  * the frame constantly). The page is self-contained, like the seeded
  * artifacts: no external address, font or image.
  */
+
+import { ids } from '../../../store/ids';
 import { registerLiveScene } from '../../registry';
 import type { LiveScene } from '../../types';
 import {
@@ -26,7 +28,6 @@ import {
   TABLE,
   TILES,
 } from './dashboard-source';
-import { ids } from '../../../store/ids';
 
 export const HTML_DASHBOARD_FILE_ID = ids.uuid('live-edit:html-dashboard');
 

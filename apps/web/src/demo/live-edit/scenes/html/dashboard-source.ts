@@ -79,7 +79,10 @@ export const TILES: readonly SrcLine[] = [
   '    <div class="tile">',
   ['      <span>Bestes Quartal</span>', '      <span>Best quarter</span>'],
   '      <b>Q4</b>',
-  ['      <span>1.325 Tausend Euro</span>', '      <span>1,325 thousand euro</span>'],
+  [
+    '      <span>1.325 Tausend Euro</span>',
+    '      <span>1,325 thousand euro</span>',
+  ],
   '    </div>',
   '    <div class="tile">',
   [
@@ -150,7 +153,10 @@ export const CHART: readonly SrcLine[] = [
 
 export const SCRIPT: readonly SrcLine[] = [
   '<script>',
-  ['  // Die Zahlen kommen aus der Tabelle', '  // The numbers come from the table'],
+  [
+    '  // Die Zahlen kommen aus der Tabelle',
+    '  // The numbers come from the table',
+  ],
   "  const rows = [...document.querySelectorAll('tbody tr')].map((tr) => ({",
   '    values: [1, 2, 3, 4].map((i) => Number(tr.cells[i].textContent)),',
   '  }));',

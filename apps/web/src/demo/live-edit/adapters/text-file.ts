@@ -152,7 +152,11 @@ class TextFileAdapter implements EditorAdapter {
 
   async prepare(file: LiveFileRef, env: AdapterEnv): Promise<void> {
     this.remember(file, env);
-    await this.deps.ensureFile(file, pickText(file.name, env.locale), this.seed);
+    await this.deps.ensureFile(
+      file,
+      pickText(file.name, env.locale),
+      this.seed
+    );
     this.publish();
   }
 
@@ -237,7 +241,11 @@ class TextFileAdapter implements EditorAdapter {
 
   async reset(file: LiveFileRef, env: AdapterEnv): Promise<void> {
     this.remember(file, env);
-    await this.deps.ensureFile(file, pickText(file.name, env.locale), this.seed);
+    await this.deps.ensureFile(
+      file,
+      pickText(file.name, env.locale),
+      this.seed
+    );
     // The open block takes the seed, then loses its split and panel.
     this.deps.publish(file.id, { text: this.seed });
     this.deps.clear(file.id);

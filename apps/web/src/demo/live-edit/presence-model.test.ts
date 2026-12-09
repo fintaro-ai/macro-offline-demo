@@ -65,6 +65,18 @@ describe('chipLine', () => {
       kind: 'done',
     });
   });
+
+  it('says paused for an agent the visitor holds alone, while the run plays', () => {
+    expect(chipLine(agent({ activity: 'writing', held: true }), false)).toEqual(
+      {
+        kind: 'paused',
+      }
+    );
+    // A held agent that is done stays done.
+    expect(chipLine(agent({ activity: 'done', held: true }), false)).toEqual({
+      kind: 'done',
+    });
+  });
 });
 
 describe('placeDock', () => {

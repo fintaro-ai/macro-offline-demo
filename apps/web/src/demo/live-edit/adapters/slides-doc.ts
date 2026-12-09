@@ -34,6 +34,7 @@ import type {
   ParaPatch,
   RunPatch,
 } from '@core/pptx-engine/types';
+import { match } from 'ts-pattern';
 import {
   type EditOp,
   isDeleteOp,
@@ -419,16 +420,12 @@ export function planSlideOp(
     typed.set(op.target, text);
     return writeText(ref, text);
   }
-  switch (op.kind) {
-    case 'adopt':
-      return adopt(op as SlideAdoptOp);
-    case 'slide':
-      return addSlide(op as SlideAddOp, facts);
-    case 'shape':
-      return addShape(op as SlideShapeOp, facts, locale);
-    case 'format':
-      return formatShape(op as SlideFormatOp);
-    case 'fill': {
+  return match(op.kind)
+    .with('adopt', () => adopt(op as SlideAdoptOp))
+    .with('slide', () => addSlide(op as SlideAddOp, facts))
+    .with('shape', () => addShape(op as SlideShapeOp, facts, locale))
+    .with('format', () => formatShape(op as SlideFormatOp))
+    .with('fill', () => {
       const fill = op as SlideFillOp;
       return single(
         shapeFocus(fill.shape),
@@ -446,8 +443,8 @@ export function planSlideOp(
         },
         true
       );
-    }
-    case 'place': {
+    })
+    .with('place', () => {
       const place = op as SlidePlaceOp;
       return single(shapeFocus(place.shape), (refs) => {
         const at = target(refs, place.shape);
@@ -464,8 +461,8 @@ export function planSlideOp(
             ]
           : [];
       });
-    }
-    case 'chart': {
+    })
+    .with('chart', () => {
       const chart = op as SlideChartOp;
       return single(shapeFocus(chart.shape), (refs) => {
         const at = target(refs, chart.shape);
@@ -487,8 +484,8 @@ export function planSlideOp(
             ]
           : [];
       });
-    }
-    case 'notes': {
+    })
+    .with('notes', () => {
       const notes = op as SlideNotesOp;
       return single({ slide: notes.slide }, (refs) => {
         const slide = refs.slides.get(notes.slide);
@@ -496,10 +493,10 @@ export function planSlideOp(
           ? []
           : [{ op: 'setNotes', slide, text: resolve(notes.text, locale) }];
       });
-    }
-    default:
+    })
+    .otherwise(() => {
       throw new Error(`slides: the op "${op.kind}" is not known`);
-  }
+    });
 }
 
 /** The slide ref a shape ref was created on, if the run knows it. */

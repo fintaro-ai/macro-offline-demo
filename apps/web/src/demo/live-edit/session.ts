@@ -72,6 +72,8 @@ export type AgentState = {
   status?: string;
   /** Edits applied so far. */
   edits: number;
+  /** The visitor holds this agent alone (`pauseAgent`); the others carry on. */
+  held?: boolean;
 };
 
 export type SessionSnapshot = {
@@ -246,6 +248,8 @@ type Run = {
   edits: number;
   pauses: number;
   finishedRunners: number;
+  /** Agents the visitor holds one by one; a run's resume leaves them held. */
+  held: Set<string>;
 };
 
 export class LiveEditSession {
@@ -350,6 +354,7 @@ export class LiveEditSession {
       edits: 0,
       pauses: 0,
       finishedRunners: 0,
+      held: new Set(),
     };
     this.run = run;
     this.last = { scene, run };
@@ -443,7 +448,10 @@ export class LiveEditSession {
       return;
     }
     // One after the other: the next agent's turn (the run is not paused here).
-    if (!run.scene.parallel) run.runners[index + 1]?.go();
+    const next = run.agents[index + 1];
+    if (!run.scene.parallel && next && !run.held.has(next.id)) {
+      run.runners[index + 1]?.go();
+    }
   }
 
   /** The actions of one agent's timeline, made one at a time. */
@@ -638,11 +646,45 @@ export class LiveEditSession {
     if (!run || this.state.status !== 'paused') return;
     this.set({ status: 'running', pauseReason: undefined });
     if (run.scene.parallel) {
-      for (const runner of run.runners) runner.go();
+      run.runners.forEach((runner, index) => {
+        if (!run.held.has(run.agents[index]?.id ?? '')) runner.go();
+      });
       return;
     }
     // One after the other: only the agent whose turn it is.
-    run.runners[run.finishedRunners]?.go();
+    const turn = run.agents[run.finishedRunners]?.id ?? '';
+    if (!run.held.has(turn)) run.runners[run.finishedRunners]?.go();
+  }
+
+  /**
+   * Holds one agent where it is while the others carry on (the agent team's
+   * board). The run's own pause and resume leave it held. Ignored for an agent
+   * that is done, unknown, or already held.
+   */
+  pauseAgent(id: string): void {
+    const run = this.run;
+    if (!run || !isActiveStatus(this.state.status)) return;
+    const index = run.agents.findIndex((agent) => agent.id === id);
+    const state = this.state.agents[index];
+    if (index < 0 || !state || state.activity === 'done') return;
+    if (run.held.has(id)) return;
+    run.held.add(id);
+    run.pauses += 1;
+    run.runners[index]?.hold();
+    this.setAgent(id, { held: true });
+  }
+
+  /** Lets a held agent carry on (at once while the run plays, with the run's resume when it is paused). */
+  resumeAgent(id: string): void {
+    const run = this.run;
+    if (!run || !run.held.delete(id)) return;
+    this.setAgent(id, { held: false });
+    if (this.state.status !== 'running') return;
+    const index = run.agents.findIndex((agent) => agent.id === id);
+    // One after the other, an agent whose turn has not come waits for it.
+    if (run.scene.parallel || index === run.finishedRunners) {
+      run.runners[index]?.go();
+    }
   }
 
   /** Changes the speed, for the rest of this run and the next ones. */

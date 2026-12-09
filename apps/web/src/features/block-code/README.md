@@ -12,6 +12,10 @@ A block for editing code files with syntax highlighting and formatting.
   controls; replace appears only when the document is editable
 - Read-only viewers keep a caret and can select and copy code, but cannot edit
   it (`EditorState.readOnly`, not `EditorView.editable`)
+- Demo builds (`DEMO_MODE` only) wrap the body in `LiveCodeSurface`
+  (`src/demo/live-edit/code-surface.tsx`): live editing scenes show an agent's
+  text, a source/preview split and a run panel there; without a run it renders
+  the body unchanged, and production builds skip it.
 - HTML files render in a sandboxed `srcdoc` frame (`HtmlPreview`). Behind
   `enableHtmlCodeMode`, a stored document renders the agent harness's build
   of its saved source (`queries/document-programs.ts`, keyed in

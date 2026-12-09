@@ -11,7 +11,7 @@
  */
 import { registerLiveScene } from '../../registry';
 import type { LiveScene } from '../../types';
-import { list, paragraph, heading, table } from '../markdown/plan';
+import { heading, list, paragraph, table } from '../markdown/plan';
 import {
   FIXED_COMPARE,
   HEADER,
@@ -20,13 +20,10 @@ import {
   RUN_PASSED,
   RUN_PASSED_SUMMARY,
   RUN_TITLE,
-  TESTS,
   rateLines,
+  TESTS,
 } from './discount-source';
-import {
-  CODE_PARALLEL_DOCS_ID,
-  CODE_PARALLEL_FILE_ID,
-} from './ids';
+import { CODE_PARALLEL_DOCS_ID, CODE_PARALLEL_FILE_ID } from './ids';
 import {
   panelAdd,
   panelShow,
@@ -108,7 +105,10 @@ export const CODE_PARALLEL: LiveScene = {
         status('trägt die Stufen ein', 'adds the tiers'),
         ...heading('tiers-h', text('Rabattstufen', 'Discount tiers')),
         ...table('tiers', [
-          [text('Ab Warenwert', 'From order total'), text('Rabatt', 'Discount')],
+          [
+            text('Ab Warenwert', 'From order total'),
+            text('Rabatt', 'Discount'),
+          ],
           [text('100 €', '€100'), text('5 %', '5%')],
           [text('250 €', '€250'), text('8 %', '8%')],
           [text('500 €', '€500'), text('10 %', '10%')],

@@ -3,14 +3,10 @@
  * typing cadence and the text model, with no page, and reports what the file
  * held at each preview and each panel. Not used outside tests.
  */
-import {
-  applyTextOp,
-  createTextDoc,
-  isTextOp,
-} from '../../adapters/text-doc';
+import { applyTextOp, createTextDoc, isTextOp } from '../../adapters/text-doc';
 import { panelAfter } from '../../adapters/text-file';
-import type { LivePanel } from '../../code-bridge';
 import { createRng, planTyping } from '../../cadence';
+import type { LivePanel } from '../../code-bridge';
 import type { LiveLocale, LiveScene, PlanStep } from '../../types';
 import { pickText } from '../../types';
 
