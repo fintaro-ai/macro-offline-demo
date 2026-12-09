@@ -1,17 +1,24 @@
 import { SearchBar } from '@app/components/view-shell';
 import { DEMO_MODE } from '@app/demo/mode';
 import { DEMO_TOOLS } from '@app/demo/tools';
-import { ConnectionMore } from '@app/features/settings/connections/connection-more';
 import {
   SettingsCard,
   SettingsSection,
 } from '@app/features/settings/primitives';
-import { formatLocale, t } from '@app/lib/i18n';
+import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { Badge, Button, confirmDialog, Item } from '@ui';
+import PlusIcon from '@icon/system/regular/plus.svg';
+import { Button, confirmDialog } from '@ui';
 import { createSignal, For, Show } from 'solid-js';
 import { AGENT_GRANTS, CONNECTORS, type Connector, SESSIONS } from './sample';
+import {
+  ConnectorAddCustomDialog,
+  ConnectorRow,
+  ConnectorTable,
+  type RowStatus,
+  scopeSummary,
+} from './views-list';
 
 export type ConnectorsIndexProps = {
   /** Opens the management view of a connected app. */
@@ -24,30 +31,8 @@ export type ConnectorsIndexProps = {
   onPrivacy: () => void;
 };
 
-/**
- * Scope labels by their sample key. Each value calls `t()` when rendered, so
- * the labels follow the interface language.
- */
-const SCOPE_LABELS: Record<string, () => string> = {
-  connScopeContacts: () => t('demoSynclogin.connScopeContacts'),
-  connScopeDeals: () => t('demoSynclogin.connScopeDeals'),
-  connScopeMailRead: () => t('demoSynclogin.connScopeMailRead'),
-  connScopeMailSend: () => t('demoSynclogin.connScopeMailSend'),
-  connScopeCalendarRead: () => t('demoSynclogin.connScopeCalendarRead'),
-  connScopeCalendarWrite: () => t('demoSynclogin.connScopeCalendarWrite'),
-  connScopeFilesRead: () => t('demoSynclogin.connScopeFilesRead'),
-  connScopeChannelsRead: () => t('demoSynclogin.connScopeChannelsRead'),
-  connScopeMessagesWrite: () => t('demoSynclogin.connScopeMessagesWrite'),
-  connScopePagesRead: () => t('demoSynclogin.connScopePagesRead'),
-};
-
-/** Joins scope names as a list in the interface language ("a, b and c"). */
-function joinScopes(scopes: readonly string[]): string {
-  return new Intl.ListFormat(formatLocale(), {
-    style: 'long',
-    type: 'conjunction',
-  }).format(scopes);
-}
+/** The one app not yet connected that the list shows, from the sample data. */
+const SHOWN_AVAILABLE_ID = 'google-drive';
 
 /** When the app was last used, as the interface words it. */
 function lastUsedText(days: number | null): string {
@@ -57,28 +42,23 @@ function lastUsedText(days: number | null): string {
 }
 
 /**
- * The searchable list of SyncLogin connections: connected apps first, then the
- * apps that are available. Each row has its scope summary, last use, a primary
- * action (Verwalten or Verbinden) and an overflow menu. Trennen asks first in a
- * danger confirmation, then moves the app to the available list with a toast;
- * nothing is disconnected anywhere else. Demo tools only; renders nothing
- * otherwise.
+ * The Macro integrations page for SyncLogin: a search field with Eigenen
+ * Connector hinzufügen beside it, then one table of the connected apps first
+ * and the available ones after, as Macro's integrations table lists them. Each
+ * row has its status word, a primary action (Verwalten or Verbinden) and an
+ * overflow menu. Trennen asks first in a danger confirmation, then moves the
+ * app to the available list with a toast; nothing is disconnected anywhere
+ * else. Demo tools only; renders nothing otherwise.
  */
 export function ConnectorsIndexScreen(props: ConnectorsIndexProps) {
   if (!DEMO_MODE || !DEMO_TOOLS) return null;
 
   const [query, setQuery] = createSignal('');
   const [disconnected, setDisconnected] = createSignal<readonly string[]>([]);
+  const [adding, setAdding] = createSignal(false);
 
-  const statusOf = (connector: Connector) =>
+  const statusOf = (connector: Connector): RowStatus =>
     disconnected().includes(connector.id) ? 'available' : connector.status;
-
-  /** An unmapped scope key shows a generic label, never the raw key. */
-  const scopeLabel = (key: string): string =>
-    SCOPE_LABELS[key]?.() ?? t('demoSynclogin.connScopeOther');
-
-  const scopeSummary = (connector: Connector) =>
-    joinScopes(connector.scopes.map((scope) => scopeLabel(scope.labelKey)));
 
   const matchesQuery = (connector: Connector) => {
     const needle = query().trim().toLowerCase();
@@ -89,16 +69,18 @@ export function ConnectorsIndexScreen(props: ConnectorsIndexProps) {
     );
   };
 
+  /** Connected apps, the apps disconnected here, and the one shown available app. */
+  const listed = () =>
+    CONNECTORS.filter(
+      (connector) =>
+        connector.status === 'connected' ||
+        connector.id === SHOWN_AVAILABLE_ID ||
+        disconnected().includes(connector.id)
+    ).filter(matchesQuery);
   const connectedRows = () =>
-    CONNECTORS.filter(
-      (connector) =>
-        statusOf(connector) === 'connected' && matchesQuery(connector)
-    );
+    listed().filter((connector) => statusOf(connector) === 'connected');
   const availableRows = () =>
-    CONNECTORS.filter(
-      (connector) =>
-        statusOf(connector) === 'available' && matchesQuery(connector)
-    );
+    listed().filter((connector) => statusOf(connector) === 'available');
 
   async function disconnect(connector: Connector) {
     const confirmed = await confirmDialog({
@@ -124,29 +106,14 @@ export function ConnectorsIndexScreen(props: ConnectorsIndexProps) {
   }
 
   function renderRow(connector: Connector) {
-    const connected = () => statusOf(connector) === 'connected';
+    const status = () => statusOf(connector);
+    const connected = () => status() === 'connected';
     return (
-      <Item class="flex-wrap">
-        <Item.Media>
-          <connector.icon class="size-5" />
-        </Item.Media>
-        <Item.Content class="basis-[calc(100%-3.25rem)] sm:basis-0">
-          <Item.Title>
-            <span class="flex flex-wrap items-center gap-2">
-              {connector.name}
-              <Show when={connector.viaSyncLogin}>
-                <Badge variant="outline" size="sm">
-                  {t('demoSynclogin.connViaSyncLogin')}
-                </Badge>
-              </Show>
-            </span>
-          </Item.Title>
-          <Item.Description>{scopeSummary(connector)}</Item.Description>
-          <Item.Metadata>
-            {lastUsedText(connector.lastUsedDaysAgo)}
-          </Item.Metadata>
-        </Item.Content>
-        <Item.Actions class="pl-[3.25rem] sm:pl-0">
+      <ConnectorRow
+        connector={connector}
+        status={status()}
+        lastUsed={lastUsedText(connector.lastUsedDaysAgo)}
+        primary={
           <Button
             variant="secondary"
             size="sheet"
@@ -160,28 +127,26 @@ export function ConnectorsIndexScreen(props: ConnectorsIndexProps) {
               ? t('demoSynclogin.connManage')
               : t('demoSynclogin.connConnect')}
           </Button>
-          <ConnectionMore
-            items={[
-              {
-                label: t('demoSynclogin.connManage'),
-                icon: 'settings',
-                onSelect: () => props.onOpen(connector.id),
-              },
-              {
-                label: t('demoSynclogin.connRemove'),
-                icon: 'disconnect',
-                danger: true,
-                disabled: !connected(),
-                onSelect: () =>
-                  fireAndForget(
-                    disconnect(connector),
-                    'demo.synclogin.connectors.disconnect'
-                  ),
-              },
-            ]}
-          />
-        </Item.Actions>
-      </Item>
+        }
+        items={[
+          {
+            label: t('demoSynclogin.lstSettings'),
+            icon: 'settings',
+            onSelect: () => props.onOpen(connector.id),
+          },
+          {
+            label: t('demoSynclogin.lstDisconnect'),
+            icon: 'disconnect',
+            danger: true,
+            disabled: !connected(),
+            onSelect: () =>
+              fireAndForget(
+                disconnect(connector),
+                'demo.synclogin.connectors.disconnect'
+              ),
+          },
+        ]}
+      />
     );
   }
 
@@ -211,44 +176,44 @@ export function ConnectorsIndexScreen(props: ConnectorsIndexProps) {
         </div>
       }
     >
-      <SearchBar
-        label={t('demoSynclogin.connSearch')}
-        placeholder={t('demoSynclogin.connSearch')}
-        value={query()}
-        onValueChange={setQuery}
-        class="w-full"
-      />
-
-      <Show when={connectedRows().length > 0}>
-        <div class="flex flex-col gap-2">
-          <h3 class="text-sm font-medium text-ink-muted">
-            {t('demoSynclogin.connSectionConnected')}
-          </h3>
-          <SettingsCard>
-            <For each={connectedRows()}>
-              {(connector) => renderRow(connector)}
-            </For>
-          </SettingsCard>
+      <div class="flex flex-wrap gap-2">
+        <div class="min-w-48 flex-1">
+          <SearchBar
+            size="sm"
+            label={t('demoSynclogin.connSearch')}
+            placeholder={t('demoSynclogin.connSearch')}
+            value={query()}
+            onValueChange={setQuery}
+            class="w-full"
+          />
         </div>
-      </Show>
+        <Button
+          variant="secondary"
+          size="sheet"
+          onClick={() => setAdding(true)}
+        >
+          <PlusIcon class="size-4" />
+          {t('demoSynclogin.lstAddCustom')}
+        </Button>
+      </div>
 
-      <Show when={availableRows().length > 0}>
-        <div class="flex flex-col gap-2">
-          <h3 class="text-sm font-medium text-ink-muted">
-            {t('demoSynclogin.connSectionAvailable')}
-          </h3>
-          <SettingsCard>
-            <For each={availableRows()}>
-              {(connector) => renderRow(connector)}
-            </For>
-          </SettingsCard>
-        </div>
-      </Show>
+      <SettingsCard>
+        <ConnectorTable
+          label={t('demoSynclogin.connTitle')}
+          noMatch={
+            connectedRows().length + availableRows().length === 0
+              ? t('demoSynclogin.lstNoMatch', { query: query().trim() })
+              : undefined
+          }
+        >
+          <For each={[...connectedRows(), ...availableRows()]}>
+            {(connector) => renderRow(connector)}
+          </For>
+        </ConnectorTable>
+      </SettingsCard>
 
-      <Show when={connectedRows().length + availableRows().length === 0}>
-        <p class="py-6 text-center text-sm text-ink-muted">
-          {t('demoSynclogin.connNoMatch', { query: query().trim() })}
-        </p>
+      <Show when={adding()}>
+        <ConnectorAddCustomDialog open onOpenChange={setAdding} />
       </Show>
     </SettingsSection>
   );

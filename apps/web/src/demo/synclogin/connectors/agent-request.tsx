@@ -6,6 +6,7 @@ import EyeIcon from '@icon/system/regular/eye.svg';
 import PencilIcon from '@icon/system/regular/pencil.svg';
 import ProhibitIcon from '@icon/system/regular/prohibit.svg';
 import RobotIcon from '@icon/system/regular/robot.svg';
+import TimerIcon from '@icon/system/regular/timer.svg';
 import { Badge, Button, Card, Item } from '@ui';
 import { type Component, createSignal, For, Show } from 'solid-js';
 import { CONNECTORS, type ConnectorLevel } from './sample';
@@ -13,13 +14,15 @@ import { CONNECTORS, type ConnectorLevel } from './sample';
 export type AgentRequestProps = {
   /** Opens the access detail of the app the agent asked for. */
   onOpenDetail?: () => void;
+  /** The state the card starts in; open (waiting for an answer) by default. */
+  initialState?: 'open' | 'once' | 'granted' | 'denied' | 'expired';
 };
 
 /**
  * Where the request stands: waiting for an answer, allowed once, allowed until
- * Friday, or declined.
+ * Friday, declined, or expired without an answer.
  */
-type RequestState = 'open' | 'once' | 'granted' | 'denied';
+type RequestState = 'open' | 'once' | 'granted' | 'denied' | 'expired';
 
 /**
  * Scope labels by their sample key. Each value calls `t()` when rendered, so
@@ -59,7 +62,9 @@ export function AgentRequestScreen(props: AgentRequestProps) {
   const connector = CONNECTORS.find((entry) => entry.id === 'pipedrive');
   if (!connector) return null;
 
-  const [state, setState] = createSignal<RequestState>('open');
+  const [state, setState] = createSignal<RequestState>(
+    props.initialState ?? 'open'
+  );
 
   /** An unmapped scope key shows a generic label, never the raw key. */
   const scopeLabel = (key: string): string =>
@@ -97,7 +102,7 @@ export function AgentRequestScreen(props: AgentRequestProps) {
         </Card.Header>
 
         <Show
-          when={state() === 'denied'}
+          when={state() === 'denied' || state() === 'expired'}
           fallback={
             <>
               <Card.Body class="flex flex-col gap-3">
@@ -176,13 +181,55 @@ export function AgentRequestScreen(props: AgentRequestProps) {
           }
         >
           <Card.Body class="flex items-start gap-2">
-            <ProhibitIcon class="mt-0.5 size-4 shrink-0 text-failure-ink" />
+            <Show
+              when={state() === 'denied'}
+              fallback={
+                <TimerIcon class="mt-0.5 size-4 shrink-0 text-ink-muted" />
+              }
+            >
+              <ProhibitIcon class="mt-0.5 size-4 shrink-0 text-failure-ink" />
+            </Show>
             <span class="min-w-0 break-words text-ink">
-              {t('demoSynclogin.connRequestDenied')}
+              {state() === 'denied'
+                ? t('demoSynclogin.connRequestDenied')
+                : t('demoSynclogin.impRequestExpired')}
             </span>
           </Card.Body>
         </Show>
       </Card>
     </section>
+  );
+}
+
+/** The request card already granted (Erlauben), with Zugriff ändern. Demo tools only. */
+export function AgentRequestGrantedScreen(props: AgentRequestProps) {
+  if (!DEMO_MODE || !DEMO_TOOLS) return null;
+  return (
+    <AgentRequestScreen
+      onOpenDetail={props.onOpenDetail}
+      initialState="granted"
+    />
+  );
+}
+
+/** The request card after Ablehnen: the declined text. Demo tools only. */
+export function AgentRequestDeniedScreen(props: AgentRequestProps) {
+  if (!DEMO_MODE || !DEMO_TOOLS) return null;
+  return (
+    <AgentRequestScreen
+      onOpenDetail={props.onOpenDetail}
+      initialState="denied"
+    />
+  );
+}
+
+/** The request card after it expired without an answer. Demo tools only. */
+export function AgentRequestExpiredScreen(props: AgentRequestProps) {
+  if (!DEMO_MODE || !DEMO_TOOLS) return null;
+  return (
+    <AgentRequestScreen
+      onOpenDetail={props.onOpenDetail}
+      initialState="expired"
+    />
   );
 }
