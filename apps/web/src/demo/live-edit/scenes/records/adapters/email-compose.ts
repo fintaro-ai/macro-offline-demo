@@ -253,6 +253,12 @@ class EmailComposeAdapter implements EditorAdapter {
   }
 
   private fieldDone(target: string): void {
+    if (fieldOf(target) === 'to') {
+      // The page focuses the address field on open; leaving it closes the
+      // suggestion list, which would otherwise cover the subject row.
+      this.deps.to()?.blur();
+      return;
+    }
     if (fieldOf(target) !== 'subject' || !this.touch) return;
     const field = this.deps.subject();
     if (field) setFieldValue(field, this.subjectText);

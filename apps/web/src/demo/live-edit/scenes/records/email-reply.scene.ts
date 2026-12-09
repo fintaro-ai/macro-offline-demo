@@ -73,6 +73,7 @@ export const EMAIL_REPLY: LiveScene = {
         pause(2000),
         status('trägt den Empfänger ein', 'adds the recipient'),
         typed(MAIL_TO, REPLY.to, { exact: true }),
+        op('field-done', { target: MAIL_TO }),
         pause(800),
         status('formuliert den Betreff', 'words the subject'),
         typed(MAIL_SUBJECT, REPLY.subject),

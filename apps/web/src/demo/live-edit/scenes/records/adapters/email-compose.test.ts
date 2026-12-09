@@ -178,6 +178,21 @@ describe('apply on desktop', () => {
 });
 
 describe('apply on a phone', () => {
+  it('leaves the address field at field-done so its suggestions close', async () => {
+    const mail = adapter();
+    await mail.prepare(FILE, world.env);
+    document.body.append(to);
+    to.focus();
+    expect(document.activeElement).toBe(to);
+    await mail.apply(
+      { kind: 'field-done', target: MAIL_TO },
+      ELIAS,
+      world.env
+    );
+    expect(document.activeElement).not.toBe(to);
+    to.remove();
+  });
+
   it('writes the subject once, at field-done', async () => {
     const touch = await freshWorld('en', { touch: true });
     const mail = adapter();
