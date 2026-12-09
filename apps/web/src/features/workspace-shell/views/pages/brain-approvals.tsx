@@ -45,7 +45,7 @@ export default function BrainApprovalsPage() {
             {(data) => <Approvals data={data()} decide={decide} />}
           </Match>
           <Match when={page.isError}>
-            <p class="text-sm text-ws-muted">
+            <p class="ws-note max-w-4xl" role="status">
               {t('workspaceBrain.unreachable')}
             </p>
           </Match>

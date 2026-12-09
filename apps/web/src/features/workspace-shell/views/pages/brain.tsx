@@ -76,9 +76,11 @@ export default function BrainPage() {
           )}
         </Match>
         <Match when={page.isError}>
-          <p class="px-4 pb-8 text-sm text-ws-muted md:px-8">
-            {t('workspaceBrain.unreachable')}
-          </p>
+          <div class="px-4 pb-8 md:px-8">
+            <p class="ws-note" role="status">
+              {t('workspaceBrain.unreachable')}
+            </p>
+          </div>
         </Match>
       </Switch>
     </div>

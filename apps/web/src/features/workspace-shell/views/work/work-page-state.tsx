@@ -22,7 +22,7 @@ export function WorkPageState(props: {
         />
       </Match>
       <Match when={props.query.isError && isNoAccess(props.query.error)}>
-        <p class="ws-card p-5 text-sm text-ws-muted">
+        <p class="ws-note" role="status">
           {t('workspaceWork.noAccess')}
         </p>
       </Match>

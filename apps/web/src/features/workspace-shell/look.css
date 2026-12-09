@@ -45,7 +45,7 @@ html[data-workspace-shell] {
   --ws-shadow-sm: 0 1px 2px rgba(31, 38, 60, .06), 0 4px 12px rgba(31, 38, 60, .08);
   --ws-shadow-pop: 0 8px 24px rgba(31, 38, 60, .16), 0 2px 6px rgba(31, 38, 60, .08);
   /* Cards carry no backdrop blur (they are large); a denser fill keeps text steady over the colour ground */
-  --ws-card-fill: rgba(255, 255, 255, .64);
+  --ws-card-fill: rgba(255, 255, 255, .72);
   --ws-ease: cubic-bezier(.2, .8, .2, 1);
   --ws-hit: 44px;
 }
@@ -62,7 +62,7 @@ html[data-workspace-shell][data-theme-light="false"] {
   --ws-shadow: 0 18px 46px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .3);
   --ws-shadow-sm: 0 1px 2px rgba(0, 0, 0, .35), 0 4px 12px rgba(0, 0, 0, .3);
   --ws-shadow-pop: 0 8px 24px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .35);
-  --ws-card-fill: rgba(34, 37, 48, .66);
+  --ws-card-fill: rgba(34, 37, 48, .74);
   --ws-on-accent: #1a0e00;
   --ws-focus: #64d2ff;
 }
@@ -148,11 +148,18 @@ html[data-workspace-shell] .touch\:bg-panel:has([data-workspace-page]) { backgro
 .ws-glass, .ws-card {
   position: relative;
   background: var(--ws-card);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
   border: 1px solid transparent;
   border-radius: var(--ws-radius);
   box-shadow: var(--ws-shadow), inset 0 1px 1px var(--ws-glass-hi);
+}
+/* Cards are the large surfaces: a denser fill instead of a backdrop blur. Only the frame's chrome (sidebar, team bar,
+   tab bar, island) blurs. */
+.ws-card {
+  background: var(--ws-card-fill);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .ws-glass::before, .ws-card::before {
   content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
@@ -160,33 +167,44 @@ html[data-workspace-shell] .touch\:bg-panel:has([data-workspace-page]) { backgro
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
 }
+/* Free layout: windows overlap, so each is opaque (no blur to hide the one behind it) */
+[data-ws-mode="frei"] > .ws-card, [data-ws-mode="frei"] > [id^="ws-fenster-"] > .ws-card { background: var(--ws-card-solid); }
 /* Glas in Glas wird nicht noch einmal unscharf (spart Rechenzeit, bleibt klar) */
 .ws-card .ws-card, .ws-glass .ws-card, .ws-card .ws-glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--ws-glass-hi); box-shadow: none; }
 .ws-glass-strong { background: var(--ws-glass-strong); }
 
-.ws-btn { display: inline-flex; align-items: center; gap: .45rem; border: 1px solid var(--ws-line); background: var(--ws-glass-strong); color: var(--ws-ink);
-  border-radius: 999px; padding: .55rem 1.05rem; font-size: .88rem; font-weight: 500; cursor: pointer;
-  transition: background .15s, color .15s, border-color .15s, transform .15s; }
-.ws-btn:hover { border-color: rgba(31, 38, 60, .22); }
-.ws-btn:active { transform: scale(.98); }
-.ws-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.ws-btn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; border: 1px solid var(--ws-line); background: var(--ws-glass-strong); color: var(--ws-ink);
+  border-radius: 999px; padding: .55rem 1.05rem; font-size: .88rem; font-weight: 500; line-height: 1.25; cursor: pointer; box-shadow: var(--ws-shadow-sm);
+  transition: background .18s var(--ws-ease), color .18s var(--ws-ease), border-color .18s var(--ws-ease), box-shadow .18s var(--ws-ease), transform .18s var(--ws-ease); }
+.ws-btn:hover { border-color: color-mix(in srgb, var(--ws-ink) 24%, transparent); box-shadow: var(--ws-shadow-pop); }
+.ws-btn:active { transform: scale(.98); box-shadow: var(--ws-shadow-sm); }
+.ws-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
 .ws-btn-primary { background: var(--ws-slate); border-color: var(--ws-slate); color: var(--ws-on-slate); font-weight: 600; }
 .ws-btn-primary:hover { background: var(--ws-slate-deep); border-color: var(--ws-slate-deep); color: var(--ws-on-slate); }
-.ws-btn-accent { background: var(--ws-accent); border-color: var(--ws-accent); color: #1a0e00; font-weight: 600; }
-.ws-btn-ghost { border-color: transparent; background: transparent; }
-.ws-btn-ghost:hover { background: var(--ws-glass-hi); border-color: transparent; }
+.ws-btn-accent { background: var(--ws-accent); border-color: var(--ws-accent); color: var(--ws-on-accent); font-weight: 600; }
+.ws-btn-accent:hover { background: var(--ws-accent-strong); border-color: var(--ws-accent-strong); }
+.ws-btn-ghost { border-color: transparent; background: transparent; box-shadow: none; }
+.ws-btn-ghost:hover { background: var(--ws-glass-hi); border-color: transparent; box-shadow: none; }
 .ws-btn-danger:hover { border-color: var(--ws-warn); color: var(--ws-warn); }
 .ws-input { width: 100%; padding: .6rem .85rem; font: inherit; font-size: .92rem; color: var(--ws-ink); background: var(--ws-glass-strong);
-  border: 1px solid var(--ws-line); border-radius: 14px; }
+  border: 1px solid var(--ws-line); border-radius: 14px; transition: border-color .18s var(--ws-ease), box-shadow .18s var(--ws-ease), background .18s var(--ws-ease); }
 .ws-input::placeholder { color: var(--ws-muted); }
-.ws-input:focus { outline: 2px solid var(--ws-accent); outline-offset: -1px; }
-.ws-pill { display: inline-flex; align-items: center; gap: .3rem; font-size: .74rem; font-weight: 600; padding: .2rem .65rem; border-radius: 999px;
-  background: var(--ws-accent-soft); color: var(--ws-accent-readable); }
-.ws-pill-ok { background: var(--ws-ok-soft); color: var(--ws-ok); }
-.ws-pill-warn { background: var(--ws-warn-soft); color: var(--ws-warn); }
-.ws-pill-info { background: var(--ws-info-soft); color: var(--ws-info); }
+.ws-input:hover { border-color: color-mix(in srgb, var(--ws-ink) 24%, transparent); }
+.ws-input:focus { outline: 2px solid var(--ws-focus); outline-offset: -1px; border-color: transparent; box-shadow: 0 0 0 4px color-mix(in srgb, var(--ws-focus) 18%, transparent); }
+.ws-pill { display: inline-flex; align-items: center; gap: .3rem; font-size: .74rem; font-weight: 600; line-height: 1.3; padding: .2rem .65rem; border-radius: 999px;
+  background: var(--ws-accent-soft); color: var(--ws-accent-readable); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-accent) 28%, transparent);
+  transition: background .18s var(--ws-ease), color .18s var(--ws-ease); }
+button.ws-pill:hover, a.ws-pill:hover { background: color-mix(in srgb, var(--ws-accent) 32%, transparent); }
+.ws-pill-ok { background: var(--ws-ok-soft); color: var(--ws-ok); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-ok) 26%, transparent); }
+.ws-pill-warn { background: var(--ws-warn-soft); color: var(--ws-warn); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-warn) 26%, transparent); }
+.ws-pill-info { background: var(--ws-info-soft); color: var(--ws-info); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-info) 26%, transparent); }
 .ws-pill-muted { background: var(--ws-glass-hi); color: var(--ws-muted); box-shadow: inset 0 0 0 1px var(--ws-line); }
-.ws-eyebrow { font-family: var(--font-mono); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ws-muted); font-weight: 500; }
+.ws-eyebrow { font-family: var(--font-mono); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ws-muted); font-weight: 500; line-height: 1.4; }
+/* A note in place of content: nothing yet, nothing reachable, nothing found */
+.ws-note { display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: 2.25rem 1.5rem; text-align: center; font-size: .9rem; line-height: 1.5; color: var(--ws-muted);
+  border: 1px dashed var(--ws-line); border-radius: calc(var(--ws-radius) - 8px); background: color-mix(in srgb, var(--ws-glass-hi) 60%, transparent); }
+/* Keyboard focus: one ring colour across the shell (the brand's focus colour, else a blue that holds on glass) */
+html[data-workspace-shell] [data-workspace-root] :focus-visible { outline-color: var(--ws-focus); }
 
 @keyframes ws-fade-up-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .ws-fade-up { animation: ws-fade-up-in .35s ease both; }
@@ -233,7 +251,9 @@ html[data-workspace-shell] .touch\:bg-panel:has([data-workspace-page]) { backgro
 /* Arbeitsplatz: in Fenstern (Duo/Frei) und eingebetteten Screens gibt es keine Team-Leiste darüber */
 .ws-fenster-inhalt .ws-sticky-unter-team, .ws-eingebettet .ws-sticky-unter-team { top: .75rem; }
 /* Gesichter-Streifen der Team-Leiste: weicher Auslauf rechts nur, wenn noch Gesichter verborgen sind */
-.ws-team-streifen[data-mehr="1"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.ws-team-streifen[data-mehr="1"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+.ws-team-streifen { scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+.ws-team-streifen > * { scroll-snap-align: start; }
 /* Befehlsleiste im Dashboard: beim Scrollen über Inhalt – fast deckendes Glas. Die Unschärfe greift hier
    nicht (der Screen trägt einen view-transition-name und ist damit eigene „Backdrop-Wurzel“), Text schien scharf durch. */
 .ws-sticky-unter-team.ws-card { background: color-mix(in srgb, var(--ws-card-solid) 95%, transparent); }
@@ -241,7 +261,7 @@ html[data-workspace-shell] .touch\:bg-panel:has([data-workspace-page]) { backgro
 /* Screen-Wechsler (components/arbeitsplatz/ScreenWechsler.tsx) – gebogenes Karussell as a curved carousel,
    in the glass look: der Arbeitsplatz bleibt verschwommen dahinter, die Karten sind
    Glasfenster mit dem echten Inhalt. Hell/Dunkel über die App-Farben. */
-.ws-wechsler { font-family: inherit; }
+.ws-wechsler { font-family: inherit; overflow: clip; overscroll-behavior: contain; }
 /* Einblenden an den Kindern, nicht am Dialog selbst: Deckkraft am Elternteil würde die Unschärfe (backdrop-filter) abschalten */
 .ws-wechsler > * { animation: ws-wechsler-auf .28s ease both; }
 .ws-wechsler-grund { position: absolute; inset: 0; cursor: default;
@@ -264,7 +284,7 @@ html[data-workspace-shell] .touch\:bg-panel:has([data-workspace-page]) { backgro
 .ws-wechsler-flaeche::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: linear-gradient(150deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, 0) 32%); }
 .ws-wechsler-flaeche.ist-vorne { box-shadow: inset 0 0 0 1px var(--ws-glass-rim), 0 0 0 2px var(--ws-accent), 0 6px 18px rgba(31, 38, 60, .16); }
-.ws-wechsler-karte:focus-visible .ws-wechsler-flaeche { box-shadow: 0 0 0 3px var(--ws-accent), 0 6px 18px rgba(31, 38, 60, .16); }
+.ws-wechsler-karte:focus-visible .ws-wechsler-flaeche { box-shadow: 0 0 0 3px var(--ws-focus), 0 6px 18px rgba(31, 38, 60, .16); }
 /* Weicher Schatten als eigenes Element unter der Karte (ein großer box-shadow hinterlässt im 3D-Raum harte Kanten) */
 .ws-wechsler-karte::after { content: ""; position: absolute; left: 8%; right: 8%; bottom: -26px; height: 40px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(closest-side, rgba(31, 38, 60, .22), transparent); filter: blur(6px); transform: translateZ(-1px); }
@@ -291,26 +311,48 @@ html[data-workspace-shell][data-theme-light="false"] .ws-wechsler-flaeche::after
 .ws-mobil-tab { display: flex; flex: 1 1 0; min-width: 0; min-height: 52px; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   border-radius: 20px; padding: 6px 2px; color: var(--ws-muted); font-size: 10.5px; font-weight: 500; line-height: 1.1; transition: background .15s, color .15s; }
 .ws-mobil-tab > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ws-mobil-tab.an { color: var(--ws-ink); font-weight: 650; background: var(--ws-glass-strong); box-shadow: 0 2px 10px rgba(31, 38, 60, .10); }
-.ws-mobil-tab.an svg { color: var(--ws-accent-strong); }
+.ws-mobil-tab:active { background: var(--ws-glass-hi); }
+.ws-mobil-tab.an { color: var(--ws-ink); font-weight: 650; background: var(--ws-accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-accent) 38%, transparent); }
+.ws-mobil-tab.an svg { color: var(--ws-accent-readable); }
 .ws-mobil-blatt { margin-bottom: env(safe-area-inset-bottom); border-radius: 28px; animation: ws-mobil-blatt .22s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes ws-mobil-blatt { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 767.98px) and (pointer: coarse) {
+  /* The demo's corner button reads --dock-inset-bottom: it sits above the tab bar (bar 62px + 8px margin, less the trigger's own 12px edge, plus a 8px gap) instead of on its last tab */
+  html[data-workspace-shell] { --dock-inset-bottom: 70px; }
+}
 @media (max-width: 767.98px) {
   /* Platz für die Tab-Leiste, damit nichts dahinter verschwindet */
   .ws-mobil-platz-unten { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
 /* Fingerbedienung: Tippziele mindestens ~32–40 px hoch (Chips, Kästchen, kleine Symbolknöpfe) */
 @media (pointer: coarse) {
-  button.ws-pill, a.ws-pill { min-height: 34px; padding-top: .35rem; padding-bottom: .35rem; }
-  input[type="checkbox"], input[type="radio"] { min-width: 22px; min-height: 22px; }
+  /* Small pills and symbol buttons keep their look and get a 44px hit area from a transparent extension */
+  button.ws-pill, a.ws-pill { position: relative; min-height: 34px; padding-top: .35rem; padding-bottom: .35rem; }
+  button.ws-pill::after, a.ws-pill::after { content: ""; position: absolute; inset: -5px -2px; }
+  .ws-btn { min-height: var(--ws-hit); }
+  input[type="checkbox"], input[type="radio"] { min-width: 24px; min-height: 24px; }
   input[type="range"] { min-height: 32px; }
-  select { min-height: 36px; }
+  select, .ws-input { min-height: var(--ws-hit); }
+  .ws-insel-kapsel { min-height: var(--ws-hit); }
+  .ws-team-streifen > div > button { display: grid; min-width: var(--ws-hit); min-height: var(--ws-hit); place-items: center; }
+  .ws-screens-seitlich-hinweis { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .ws-mobil-blatt { animation: none; } }
 @media (max-width: 767.98px) {
   /* Speichern-Leiste der Rechte-Matrix über der Tab-Leiste statt über dem Inhalt der Tab-Leiste */
   .ws-rechte-speichern { bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
 }
+
+/* The active entry of the sidebar and of the phone sheet: accent tint, a bar on its edge and an accent icon, so the place you are in is the one coloured thing in the list */
+[data-seitenleiste] button[aria-current="page"], .ws-mobil-blatt button[aria-current="page"] {
+  position: relative; background: var(--ws-accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-accent) 34%, transparent);
+}
+[data-seitenleiste] button[aria-current="page"]::before, .ws-mobil-blatt button[aria-current="page"]::before {
+  content: ""; position: absolute; left: 6px; top: 50%; width: 3px; height: 16px; margin-top: -8px; border-radius: 3px; background: var(--ws-accent-strong);
+}
+[data-seitenleiste] button[aria-current="page"] svg, .ws-mobil-blatt button[aria-current="page"] svg { color: var(--ws-accent-readable); }
+[data-seitenleiste] nav button:not([aria-current="page"]):hover { background: var(--ws-glass-hi); }
+[data-seitenleiste] nav button { transition: background .18s var(--ws-ease), color .18s var(--ws-ease), box-shadow .18s var(--ws-ease); }
 
 /* Mini-Desktops in der Seitenleiste (components/StageLeiste.tsx) – nach Apples Stage Manager */
 .ws-stage-leiste { scrollbar-width: none; }
@@ -325,7 +367,7 @@ html[data-workspace-shell][data-theme-light="false"] .ws-wechsler-flaeche::after
   box-shadow: 0 0 0 1px var(--ws-line), 0 10px 26px rgba(31, 38, 60, .22), 0 2px 6px rgba(31, 38, 60, .12); }
 .ws-stage-desktop:hover .ws-stage-fenster, .ws-stage-desktop:focus-visible .ws-stage-fenster { transform: translateZ(14px) scale(1.04);
   box-shadow: 0 0 0 1px var(--ws-line), 0 16px 34px rgba(31, 38, 60, .28), 0 2px 6px rgba(31, 38, 60, .14); }
-.ws-stage-desktop:focus-visible .ws-stage-fenster { box-shadow: 0 0 0 2px var(--ws-accent), 0 16px 34px rgba(31, 38, 60, .28); }
+.ws-stage-desktop:focus-visible .ws-stage-fenster { box-shadow: 0 0 0 2px var(--ws-focus), 0 16px 34px rgba(31, 38, 60, .28); }
 .ws-stage-kopf { display: flex; align-items: center; gap: 3px; padding: 0 6px; background: var(--ws-glass-hi); border-bottom: 1px solid var(--ws-line); }
 .ws-stage-kopf span { margin-left: 4px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; font-weight: 600; color: var(--ws-ink); opacity: .8; }
 .ws-stage-kopf i { width: 5px; height: 5px; border-radius: 50%; background: #ff5f57; }
@@ -362,12 +404,12 @@ html[data-workspace-shell][data-theme-light="false"] .ws-wechsler-flaeche::after
 /* Die Insel (components/arbeitsplatz/Insel.tsx) – schwarz, immer da, in der Team-Leiste; klappt nur darunter auf */
 .ws-insel-kapsel { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 7px; border-radius: 999px; background: #0b0b0f; color: #fff;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 10px 26px rgba(0, 0, 0, .26); transition: width .45s cubic-bezier(.3, 1.25, .4, 1), background .3s; outline-offset: 3px; }
-.ws-insel-kapsel:focus-visible { outline: 2px solid var(--ws-accent); }
+.ws-insel-kapsel:focus-visible { outline: 2px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 5px var(--ws-focus); }
 .ws-insel-ruhe { width: 200px; }
 .ws-insel-aktiv { width: 420px; }
 .ws-insel-kurz { width: 400px; animation: ws-insel-plopp .5s cubic-bezier(.3, 1.4, .4, 1); }
 .ws-insel-text { flex: 1 1 auto; }
-.ws-insel-wartet { flex: none; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: #ff9f0a; color: #1d1d1f; white-space: nowrap; }
+.ws-insel-wartet { flex: none; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: var(--ws-accent); color: var(--ws-on-accent); white-space: nowrap; }
 /* Die Insel steht genau mittig – damit links alle Kolleg:innen Platz haben, wird sie mit der Breite schmäler */
 @media (max-width: 1535.98px) { .ws-insel-aktiv, .ws-insel-kurz { width: 360px; } }
 @media (max-width: 1279.98px) { .ws-insel-aktiv, .ws-insel-kurz { width: 300px; } .ws-insel-ruhe { width: 180px; } }
@@ -383,6 +425,8 @@ html[data-workspace-shell][data-theme-light="false"] .ws-wechsler-flaeche::after
 .ws-insel-knopf { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .ws-insel-knopf-weich { background: rgba(255, 255, 255, .12); color: #fff; }
 .ws-insel-knopf-weich:hover { background: rgba(255, 255, 255, .2); }
+.ws-insel-knopf { transition: background .18s var(--ws-ease), transform .18s var(--ws-ease); }
+.ws-insel-knopf:active { transform: scale(.97); }
 .ws-insel-dreht { animation: ws-kugel-dreh 2.4s linear infinite; }
 @keyframes ws-insel-fallen { from { opacity: 0; transform: translateX(-50%) translateY(-14px) scaleY(.86); } to { opacity: 1; transform: translateX(-50%); } }
 @keyframes ws-insel-plopp { 0% { transform: scale(.94); } 60% { transform: scale(1.03); } 100% { transform: none; } }
@@ -472,7 +516,7 @@ html[data-ws-intro="ende"] .ws-insel-kapsel { animation: ws-insel-plopp .6s cubi
    senkrecht mittig. Die Kerbe kommt nur, wenn es den Knopf gibt (Klasse mit-kerbe aus ScreenWechsler).
    Seitenleiste: 12px Abstand + 240px breit → Knopfmitte 8px innerhalb ihres rechten Randes. */
 @media (min-width: 768px) {
-  [data-seitenleiste].ws-mit-kerbe {
+  [data-seitenleiste].ws-mit-kerbe:not([data-seitenleiste-collapsed]) {
     /* Maske größer als die Leiste, damit ihr Schatten außen erhalten bleibt */
     -webkit-mask: radial-gradient(circle 29px at calc(100% - 68px) 50%, transparent 28px, #000 29px) -60px -60px / calc(100% + 120px) calc(100% + 120px) no-repeat;
     mask: radial-gradient(circle 29px at calc(100% - 68px) 50%, transparent 28px, #000 29px) -60px -60px / calc(100% + 120px) calc(100% + 120px) no-repeat;
@@ -485,8 +529,10 @@ html[data-ws-intro="ende"] .ws-insel-kapsel { animation: ws-insel-plopp .6s cubi
   -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
   box-shadow: 0 4px 14px rgba(31, 38, 60, .14), inset 0 1px 1px var(--ws-glass-hi); cursor: pointer;
   transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s; }
+/* Folded, the rail is 56px wide (12px from the edge): the button sits on the rail's centre line, mid height, clear of the page */
+body:has([data-seitenleiste-collapsed]) .ws-screens-seitlich { left: 40px; }
 .ws-screens-seitlich:hover { transform: scale(1.07); box-shadow: 0 6px 18px rgba(31, 38, 60, .2), inset 0 1px 1px var(--ws-glass-hi); }
-.ws-screens-seitlich:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ws-accent), 0 4px 14px rgba(31, 38, 60, .14); }
+.ws-screens-seitlich:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ws-focus), 0 4px 14px rgba(31, 38, 60, .14); }
 .ws-screens-seitlich-hinweis { position: absolute; left: calc(100% + 10px); top: 50%; transform: translate(-6px, -50%); opacity: 0; pointer-events: none;
   white-space: nowrap; border-radius: 999px; background: var(--ws-slate); color: var(--ws-on-slate); padding: 6px 11px; font-size: 12px; font-weight: 600;
   box-shadow: 0 4px 14px rgba(31, 38, 60, .18); transition: opacity .15s, transform .15s; }

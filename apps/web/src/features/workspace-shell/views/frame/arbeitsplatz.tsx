@@ -286,7 +286,7 @@ export function WorkplaceArea(props: {
             'size-full': w.mode() === 'fokus',
             'ws-card flex h-full flex-col overflow-hidden !p-0':
               w.mode() !== 'fokus',
-            'absolute inset-y-0 left-0 w-[62%]': w.mode() === 'frei',
+            'absolute inset-y-0 left-0 w-[56%]': w.mode() === 'frei',
           }}
           style={{
             'z-index':
@@ -333,9 +333,10 @@ export function WorkplaceArea(props: {
                   id={`ws-fenster-${s}`}
                   class="absolute"
                   style={{
-                    left: p() ? `${p()?.x}px` : `${48 + i() * 6}%`,
+                    // Start right of the main window, so its title and screen picker stay reachable
+                    left: p() ? `${p()?.x}px` : `${58 + Math.min(i(), 3) * 2}%`,
                     top: p() ? `${p()?.y}px` : `${3 + i() * 9}%`,
-                    width: 'min(46%, 640px)',
+                    width: 'min(40%, 600px)',
                     height: '72%',
                     'z-index': top() === s ? 6 : 2 + i(),
                   }}

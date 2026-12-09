@@ -12,7 +12,7 @@ entry point checks the flag and the code loads lazily.
 | Path | Contents |
 | --- | --- |
 | `request.ts` | The demo's URL switch and wordmark name, remembered in localStorage; the build's name; reads the URL and storage only in demo builds; imports only `demo/mode`. It also writes the choice (`writeWorkspaceShellChoice`, `dropWorkspaceShellParam`, `normalizeWorkspaceShellName`) for the demo's "Demo anpassen" switch (`src/demo/workspace-theme/`, which reloads the page); the URL parameter wins over storage on every load, so the switch drops it first. |
-| `look.css` | The look (glass, colour ground, Inter, orange), every class `ws-`, every property `--ws-`, scoped to `html[data-workspace-shell]`; strips the pane card around workspace pages. |
+| `look.css` | The look (glass, colour ground, Inter, orange), every class `ws-`, every property `--ws-`, scoped to `html[data-workspace-shell]`; strips the pane card around workspace pages. With a brand (`html[data-brand-kit]`) `--ws-accent` follows the brand's accent, `--ws-slate` (filled buttons) its primary and `--ws-focus` its focus colour; without one the orange stays. |
 | `core/pages.ts` | Page ids (`#/workspace/<page>`), level 1 and level 2. |
 | `core/nav.ts` | Screens (original ids `chat`, `wissen` … → page ids), the sidebar's entries per role (`navFor`), active entry. |
 | `core/shell-types.ts` | The backend's shapes the frame reads (`/me`, `/team`, `/insel`, `/personas`). |
@@ -78,6 +78,13 @@ the sidebar footer.
   `useShouldRefresh()`. A query that reads on every mount (`staleTime: 0`)
   gives miniatures a staleTime (`PREVIEW_STALE_MS` in `queries/work`). The ⌘K
   carousel mounts real pages only for the front card and its neighbours.
+- Chrome blurs (`ws-glass`: sidebar, team bar, tab bar, island); `ws-card` does
+  not, so it is a dense fill. Windows in the Free layout are opaque on purpose:
+  they overlap and nothing blurs the one behind. Do not put `backdrop-filter`
+  on a large surface.
+- On phones `look.css` sets `--dock-inset-bottom` so the demo's corner button
+  sits above the tab bar (`#ws-mobil-leiste`); keep it in step with the bar's
+  height.
 - "Switch person" (sidebar footer, phone person menu) is the demo's sign-in:
   it exists only in demo builds (`DEMO_MODE`).
 
