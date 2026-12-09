@@ -1,12 +1,12 @@
 import type { SplitContent } from '@components/app/split-layout/layoutManager';
 import { describe, expect, it } from 'vitest';
 import {
+  openDocumentId,
   tabContent,
   tabContentForNavId,
+  tabNavActive,
   tabNavItem,
   tabNavItems,
-  openDocumentId,
-  tabNavActive,
 } from './nav';
 import { type SidebarTab, tabNavId } from './tabs';
 
@@ -108,7 +108,10 @@ describe('tabNavActive', () => {
       tabNavActive(has, 'documents', { type: 'code', id: 'doc-2' })
     ).toBeUndefined();
     expect(
-      tabNavActive(has, tabNavId('doc-1'), { type: 'component', id: 'calendar' })
+      tabNavActive(has, tabNavId('doc-1'), {
+        type: 'component',
+        id: 'calendar',
+      })
     ).toBe(false);
   });
 });

@@ -43,9 +43,9 @@ import '../seed/auth';
 import '../seed/email';
 import { setDemoStore } from '../store/current';
 import { DemoStore } from '../store/store';
-import { leadHuntIds } from './ids';
 import { leadSchemaIds } from './database-writer';
 import { signatureOf, viewerFirstName } from './email-writer';
+import { leadHuntIds } from './ids';
 import { selectProfile } from './profile';
 
 // Pacing of the agent session's own frames is not under test.
@@ -147,9 +147,7 @@ async function runToEnd(
 // --- what a run leaves behind --------------------------------------------------------
 
 function drafts() {
-  const wanted = new Map(
-    LEADS.map((n) => [leadHuntIds.draft(n), n] as const)
-  );
+  const wanted = new Map(LEADS.map((n) => [leadHuntIds.draft(n), n] as const));
   return emailTables(store)
     .messages.list((message) => wanted.has(message.id))
     .map((message) => ({
@@ -228,16 +226,12 @@ function endState(): EndState {
     databases: DB.databases(store).list().length,
     rowIds: rows.map((row) => row.id),
     statuses: rows.map((row) =>
-      cellText(
-        LEADS.find((n) => leadHuntIds.row(n) === row.id) ?? 0,
-        'status'
-      )
+      cellText(LEADS.find((n) => leadHuntIds.row(n) === row.id) ?? 0, 'status')
     ),
     prompts: all
       .filter((content) => content.method === 'session/prompt')
       .map((content) => content.params?.prompt?.[0]?.text ?? ''),
-    handshakes: all.filter((content) => content.method === 'initialize')
-      .length,
+    handshakes: all.filter((content) => content.method === 'initialize').length,
     results: all
       .filter((content) => content.result?.stopReason)
       .map((content) => content.result?.stopReason),
@@ -258,9 +252,7 @@ function expectFinished(state: EndState, n: number): void {
   for (const draft of state.drafts) {
     const lead = PROFILE.leads[(draft.n ?? 1) - 1];
     expect(draft.subject).toBe(lead?.subject.de);
-    expect(draft.bodyText).toBe(
-      `${lead?.body.de}\n\n${signatureOf(first)}`
-    );
+    expect(draft.bodyText).toBe(`${lead?.body.de}\n\n${signatureOf(first)}`);
     expect(draft.isDraft).toBe(true);
     expect(draft.isSent).toBe(false);
   }
@@ -292,7 +284,9 @@ describe('the lead-hunt scene, played by the real session', () => {
     expect(live.snapshot().status).toBe('finished');
     expectFinished(endState(), 3);
     // Nothing of the other three leads exists.
-    expect(emailTables(store).messages.get(leadHuntIds.draft(4))).toBeUndefined();
+    expect(
+      emailTables(store).messages.get(leadHuntIds.draft(4))
+    ).toBeUndefined();
   });
 
   it('runs with 6 agents: 6 leads found, drafted, scored and in the database', async () => {
@@ -307,9 +301,9 @@ describe('the lead-hunt scene, played by the real session', () => {
     expect(answerText()).toContain(`Eignung ${PROFILE.leads[0]?.score}/100`);
     // Every finding was announced once.
     for (const lead of PROFILE.leads) {
-      expect(answerText().split(lead.company).length - 1).toBeGreaterThanOrEqual(
-        1
-      );
+      expect(
+        answerText().split(lead.company).length - 1
+      ).toBeGreaterThanOrEqual(1);
     }
   });
 
@@ -321,7 +315,9 @@ describe('the lead-hunt scene, played by the real session', () => {
     expect(live.snapshot().status).toBe('finished');
     expectFinished(endState(), 6);
     // The visitor is looking at the session when the closing message ends.
-    expect(location.hash).toBe(`#/agents/${encodeURIComponent(leadHuntIds.session)}`);
+    expect(location.hash).toBe(
+      `#/agents/${encodeURIComponent(leadHuntIds.session)}`
+    );
   });
 
   it('plays the lite scene with 3 leads', async () => {

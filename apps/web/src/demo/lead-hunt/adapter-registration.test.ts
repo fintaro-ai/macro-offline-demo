@@ -13,8 +13,8 @@
  *       await (await import('./email')).createEmailAdapter()));
  */
 import { describe, expect, it } from 'vitest';
-import { hasLiveAdapter, loadLiveAdapter } from '../live-edit/registry';
 import adaptersSource from '../live-edit/adapters/index.ts?raw';
+import { hasLiveAdapter, loadLiveAdapter } from '../live-edit/registry';
 import '../live-edit/adapters';
 
 const REGISTRATION = /registerLiveAdapter\(\s*'email'/g;

@@ -22,7 +22,7 @@ import { createEmailWriter, viewerFirstName } from './email-writer';
 import { selectProfile } from './profile';
 import { createSessionBridge } from './session-bridge';
 import type { LeadHuntDeps } from './state';
-import { showsOneSurface, showSurface } from './surfaces';
+import { showSurface, showsOneSurface } from './surfaces';
 
 /** The parts a caller may replace (tests: other surfaces or writers). */
 export type LeadHuntDepsOverrides = Partial<LeadHuntDeps>;
