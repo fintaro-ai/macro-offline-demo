@@ -102,3 +102,23 @@ it('retries a booking that could not load', async () => {
   await user.click(screen.getByRole('button', { name: 'Try again' }));
   expect(onRetry).toHaveBeenCalledTimes(1);
 });
+
+it('turns a meeting address into a link to open', () => {
+  renderReceipt({
+    ...confirmed,
+    booking: {
+      ...confirmed.booking,
+      location: 'https://meet.example/room-1',
+    },
+  });
+  const link = screen.getByRole('link', { name: 'Open the meeting link' });
+  expect(link.getAttribute('href')).toBe('https://meet.example/room-1');
+  expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+  // A place's name stays plain text.
+  cleanup();
+  renderReceipt(confirmed);
+  expect(
+    screen.queryByRole('link', { name: 'Open the meeting link' })
+  ).toBeNull();
+  expect(screen.getByText('Studio 4')).toBeTruthy();
+});

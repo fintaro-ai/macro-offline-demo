@@ -76,7 +76,7 @@ it('derives the counters from the owner’s bookings and links', () => {
   );
   expect(values).toEqual([
     '1Upcoming bookings',
-    '1Today',
+    '1Bookings today',
     '1Awaiting confirmation',
     '1Active links',
   ]);

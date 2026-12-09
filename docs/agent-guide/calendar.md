@@ -527,11 +527,15 @@ carry more: the picker's zone line shows the zone's offset (`Europe/Vienna
 (GMT+1)`) beside **Change time zone**, 24-hour times are padded, the chosen
 time reads as a range with its zone, optional questions say `(optional)`, a
 page that is loading or cannot load is a card at the page's size (with
-**Try again**), the receipt adds the end time, duration and zone offset, and
+**Try again**), a closed or unknown event is a card with **Show all events**,
+on narrow widths the zone field opens beside the times from **Change time
+zone**, the receipt adds the end time, duration and zone offset, shows a
+meeting address as a link and scrolls the reschedule form into view, and
 Scheduling's first tab, **Overview**, shows
 upcoming, today, awaiting-confirmation and active-link counters over the loaded
 date range, each connected calendar's status, the host's zone beside the zone
-guests see, and what is still open, with shortcuts to Bookings and Links.
+guests see, and what is still open, with shortcuts to Bookings, Links and
+Settings › Calendar (for a calendar to reconnect or connect).
 Calendar provider failures show an error; they never report a
 confirmed booking. Current integrations check hosts' connected calendars that
 count as Busy in Settings → Calendar (every calendar unless turned off) and

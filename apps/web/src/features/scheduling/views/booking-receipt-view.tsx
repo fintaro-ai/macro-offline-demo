@@ -15,6 +15,11 @@ import { bookingAbandoned } from '../core/booking-list';
 import type { Booking, BookingReceipt } from '../core/types';
 import { useBookingQuickWins } from '../primitives/booking-quick-wins';
 
+/** A location that is a link to open (a video meeting), not a place's name. */
+function isWebAddress(location: string): boolean {
+  return /^https?:\/\/\S+$/.test(location);
+}
+
 export function BookingReceiptView(props: {
   receipt?: BookingReceipt;
   unavailable: boolean;
@@ -203,7 +208,21 @@ export function BookingReceiptView(props: {
                     <dt class="text-ink-muted">
                       {say('bookingUx.receiptWhere', 'Where')}
                     </dt>
-                    <dd class="break-words">{r().booking.location}</dd>
+                    <dd class="break-words">
+                      <Show
+                        when={quickWins() && isWebAddress(r().booking.location)}
+                        fallback={r().booking.location}
+                      >
+                        <a
+                          href={r().booking.location}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="underline underline-offset-2"
+                        >
+                          {t('bookingUx.receiptJoinLink')}
+                        </a>
+                      </Show>
+                    </dd>
                   </Show>
                   <dt class="text-ink-muted">
                     {say('bookingUx.receiptGuest', 'Guest')}
@@ -324,20 +343,34 @@ export function BookingReceiptView(props: {
                     r().booking.status === 'confirmed')
                 }
               >
-                <RescheduleForm
-                  load={props.loadSlots}
-                  submit={async (start) => {
-                    setError('');
-                    setBusy(true);
-                    try {
-                      await props.reschedule(start);
-                      setRescheduling(false);
-                    } finally {
-                      setBusy(false);
-                    }
+                <div
+                  ref={(form) => {
+                    // The form opens below the buttons, often past the fold
+                    // on a phone; bring it into view.
+                    if (quickWins())
+                      queueMicrotask(() =>
+                        form.scrollIntoView?.({
+                          block: 'nearest',
+                          behavior: 'smooth',
+                        })
+                      );
                   }}
-                  onCancel={() => setRescheduling(false)}
-                />
+                >
+                  <RescheduleForm
+                    load={props.loadSlots}
+                    submit={async (start) => {
+                      setError('');
+                      setBusy(true);
+                      try {
+                        await props.reschedule(start);
+                        setRescheduling(false);
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                    onCancel={() => setRescheduling(false)}
+                  />
+                </div>
               </Show>
               <Show when={error() && r().booking.status !== 'cancelled'}>
                 <p role="alert" class="mt-4 text-sm text-failure">

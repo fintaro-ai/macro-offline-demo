@@ -8,15 +8,17 @@ import { Show } from 'solid-js';
  * a card at the loaded page's width, so nothing jumps when content arrives.
  */
 export function GuestPageState(props: {
-  kind: 'loading' | 'unavailable';
+  kind: 'loading' | 'unavailable' | 'closed';
   /** Only the state itself, for a page that already draws its own frame. */
   bare?: boolean;
   /** Offered with the unavailable state; refetches the page. */
   onRetry?: () => void;
+  /** Offered with the closed state; opens the host's other events. */
+  onShowEvents?: () => void;
 }) {
   const content = () => (
     <Show
-      when={props.kind === 'unavailable'}
+      when={props.kind !== 'loading'}
       fallback={
         <div
           role="status"
@@ -33,12 +35,23 @@ export function GuestPageState(props: {
       <div role="alert" class="flex flex-col items-start gap-3">
         <WarningCircle class="size-8 text-ink-muted" aria-hidden="true" />
         <h1 class="text-xl font-semibold tracking-tight">
-          {t('bookingUx.pageUnavailableTitle')}
+          {props.kind === 'closed'
+            ? t('bookingUx.pageClosedTitle')
+            : t('bookingUx.pageUnavailableTitle')}
         </h1>
         <p class="max-w-prose text-sm text-ink-muted">
-          {t('bookingUx.pageUnavailableHint')}
+          {props.kind === 'closed'
+            ? t('bookingUx.pageClosedHint')
+            : t('bookingUx.pageUnavailableHint')}
         </p>
-        <Show when={props.onRetry}>
+        <Show when={props.kind === 'closed' && props.onShowEvents}>
+          {(showEvents) => (
+            <Button variant="secondary" onClick={() => showEvents()()}>
+              {t('bookingUx.pageShowEvents')}
+            </Button>
+          )}
+        </Show>
+        <Show when={props.kind === 'unavailable' && props.onRetry}>
           {(retry) => (
             <Button variant="secondary" onClick={() => retry()()}>
               {t('bookingUx.pageRetry')}

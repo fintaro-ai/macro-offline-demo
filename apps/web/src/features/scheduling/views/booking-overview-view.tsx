@@ -39,6 +39,7 @@ export function BookingOverviewView(props: {
       data={data()}
       onShowBookings={props.onShowBookings}
       onShowLinks={props.onShowLinks}
+      onOpenCalendarSettings={capabilities.openCalendarSettings}
     />
   );
 }

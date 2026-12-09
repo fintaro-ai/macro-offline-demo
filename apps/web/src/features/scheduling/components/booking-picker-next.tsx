@@ -179,6 +179,8 @@ export function BookingPickerNext(props: {
   let grid: HTMLDivElement | undefined;
   let times: HTMLDivElement | undefined;
   let zoneField: HTMLDivElement | undefined;
+  let zoneFieldNarrow: HTMLDivElement | undefined;
+  let timesList: HTMLDivElement | undefined;
   let disposed = false;
   onCleanup(() => {
     disposed = true;
@@ -194,6 +196,18 @@ export function BookingPickerNext(props: {
   const groups = () => groupSlotsByDayPart(flow.slots(), zone());
   const zoneText = () => zoneLabel(zone(), formatLocale());
   const [descriptionOpen, setDescriptionOpen] = createSignal(false);
+  // On narrow widths the zone field leaves the intro card, which would push
+  // the calendar below the fold, and opens beside the times on request.
+  const [zoneOpen, setZoneOpen] = createSignal(false);
+  // The times list scrolls beside the month; a fade at its foot tells the
+  // guest that more times wait below.
+  const [moreBelow, setMoreBelow] = createSignal(false);
+  const updateMoreBelow = () => {
+    if (!timesList) return setMoreBelow(false);
+    setMoreBelow(
+      timesList.scrollHeight - timesList.scrollTop - timesList.clientHeight > 4
+    );
+  };
   const longDescription = () => (event().description ?? '').length > 140;
   const rangeOf = (startsAt: string) => {
     const endsAt =
@@ -294,11 +308,32 @@ export function BookingPickerNext(props: {
   const pickSlot = (startsAt: string) => flow.select(startsAt);
 
   const changeZone = () => {
-    zoneField?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    zoneField
-      ?.querySelector<HTMLElement>('button, input, [role="combobox"]')
-      ?.focus();
+    // The intro card's field is hidden on narrow widths (display: none).
+    const beside = zoneField?.offsetParent !== null;
+    if (!beside) setZoneOpen(true);
+    const field = beside ? zoneField : zoneFieldNarrow;
+    queueMicrotask(() => {
+      field?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      field
+        ?.querySelector<HTMLElement>('button, input, [role="combobox"]')
+        ?.focus();
+    });
   };
+
+  const zoneControl = () => (
+    <Field label={t('bookingUx.yourTimeZone')}>
+      <TimeZoneInput
+        value={zone()}
+        disabled={locked()}
+        onChange={(value) => {
+          setZone(value);
+          setMonth(currentMonth());
+          flow.reset();
+          fireAndForget(openFirstDay(), 'scheduling');
+        }}
+      />
+    </Field>
+  );
 
   const showTimesOnNarrow = () => {
     if (!times || times.offsetTop === 0) return;
@@ -366,7 +401,7 @@ export function BookingPickerNext(props: {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  class="mt-1 -ml-2 @3xl:hidden"
+                  class="mt-1 -ml-2 touch:min-h-[44px] @3xl:hidden"
                   aria-expanded={descriptionOpen()}
                   onClick={() => setDescriptionOpen(!descriptionOpen())}
                 >
@@ -394,19 +429,8 @@ export function BookingPickerNext(props: {
                 </div>
               )}
             </Show>
-            <div ref={zoneField} class="mt-6">
-              <Field label={t('bookingUx.yourTimeZone')}>
-                <TimeZoneInput
-                  value={zone()}
-                  disabled={locked()}
-                  onChange={(value) => {
-                    setZone(value);
-                    setMonth(currentMonth());
-                    flow.reset();
-                    fireAndForget(openFirstDay(), 'scheduling');
-                  }}
-                />
-              </Field>
+            <div ref={zoneField} class="mt-6 hidden @3xl:block">
+              {zoneControl()}
             </div>
           </div>
         </aside>
@@ -557,12 +581,18 @@ export function BookingPickerNext(props: {
                   type="button"
                   variant="ghost"
                   size="sm"
+                  class="touch:min-h-[44px]"
                   disabled={locked()}
                   onClick={changeZone}
                 >
                   {t('bookingUx.changeZone')}
                 </Button>
               </p>
+              <Show when={zoneOpen()}>
+                <div ref={zoneFieldNarrow} class="mt-3 max-w-sm @3xl:hidden">
+                  {zoneControl()}
+                </div>
+              </Show>
               <div class="mt-6 grid gap-6 @lg/booking-content:grid-cols-[minmax(240px,1fr)_200px]">
                 <div class="min-w-0">
                   <div class="flex items-center justify-between gap-2">
@@ -574,6 +604,7 @@ export function BookingPickerNext(props: {
                         type="button"
                         variant="ghost"
                         size="sm"
+                        class="touch:min-h-[44px]"
                         disabled={month() === currentMonth() && !date()}
                         onClick={() => {
                           setMonth(currentMonth());
@@ -588,6 +619,7 @@ export function BookingPickerNext(props: {
                         type="button"
                         variant="ghost"
                         size="icon-md"
+                        class="touch:min-h-[44px] touch:min-w-[44px]"
                         disabled={month() <= currentMonth()}
                         onClick={() => shiftMonth(-1)}
                       >
@@ -599,6 +631,7 @@ export function BookingPickerNext(props: {
                         type="button"
                         variant="ghost"
                         size="icon-md"
+                        class="touch:min-h-[44px] touch:min-w-[44px]"
                         onClick={() => shiftMonth(1)}
                       >
                         <CaretRight class="size-4" />
@@ -609,7 +642,7 @@ export function BookingPickerNext(props: {
                     ref={grid}
                     role="group"
                     aria-label={t('bookingUx.chooseDate')}
-                    class="mt-3 grid grid-cols-7 gap-1"
+                    class="mt-3 grid grid-cols-7 gap-1 touch:gap-0"
                     onKeyDown={onGridKey}
                   >
                     <For each={headers()}>
@@ -752,7 +785,19 @@ export function BookingPickerNext(props: {
                       </div>
                     </Match>
                     <Match when={true}>
-                      <div class="flex flex-col gap-4 @lg/booking-content:-mx-1 @lg/booking-content:max-h-[26rem] @lg/booking-content:overflow-y-auto @lg/booking-content:px-1 @lg/booking-content:pb-1">
+                      <div
+                        ref={(el) => {
+                          timesList = el;
+                          queueMicrotask(updateMoreBelow);
+                        }}
+                        data-times-more-below={moreBelow() || undefined}
+                        onScroll={updateMoreBelow}
+                        class={cn(
+                          'flex flex-col gap-4 @lg/booking-content:-mx-1 @lg/booking-content:max-h-[26rem] @lg/booking-content:overflow-y-auto @lg/booking-content:px-1 @lg/booking-content:pb-1',
+                          moreBelow() &&
+                            '@lg/booking-content:[mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)]'
+                        )}
+                      >
                         <p role="status" class="sr-only">
                           {t('bookingUx.slotsAvailable', {
                             count: flow.slots().length,
@@ -772,7 +817,7 @@ export function BookingPickerNext(props: {
                                       type="button"
                                       variant="secondary"
                                       data-booking-slot={slot.startsAt}
-                                      class="tabular-nums"
+                                      class="tabular-nums touch:min-h-[44px]"
                                       aria-label={t('bookingUx.slotLabel', {
                                         time: slotTime(slot.startsAt),
                                       })}

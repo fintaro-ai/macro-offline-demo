@@ -97,6 +97,7 @@ function SchedulingHost(props: ParentProps) {
         createSource: createSchedulingSource,
         link: schedulingLink,
         openTeamSettings: () => settings.openSettings('Team'),
+        openCalendarSettings: () => settings.openSettings('Calendar'),
         copyLink: async (profile, slug) => {
           if (!(await copyBookingLink(profile, slug)))
             throw new Error(t('calendar.bookingLinkCopyError'));

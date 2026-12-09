@@ -83,6 +83,8 @@ export function BookingOverview(props: {
   data?: BookingOverviewData;
   onShowBookings: () => void;
   onShowLinks: () => void;
+  /** Where calendars are connected; without it those items carry no button. */
+  onOpenCalendarSettings?: () => void;
 }) {
   return (
     <section
@@ -222,26 +224,41 @@ export function BookingOverview(props: {
                         <span class="min-w-0 break-words">
                           {openText(item)}
                         </span>
-                        <Show
-                          when={
-                            item.kind !== 'noConnection' &&
-                            item.kind !== 'reconnect'
-                          }
-                        >
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={
-                              item.kind === 'disabled'
-                                ? props.onShowLinks
-                                : props.onShowBookings
+                        <Switch>
+                          <Match
+                            when={
+                              item.kind === 'noConnection' ||
+                              item.kind === 'reconnect'
                             }
                           >
-                            {item.kind === 'disabled'
-                              ? t('bookingUx.overviewShowLinks')
-                              : t('bookingUx.overviewShowBookings')}
-                          </Button>
-                        </Show>
+                            <Show when={props.onOpenCalendarSettings}>
+                              {(open) => (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => open()()}
+                                >
+                                  {t('bookingUx.overviewOpenCalendarSettings')}
+                                </Button>
+                              )}
+                            </Show>
+                          </Match>
+                          <Match when={true}>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={
+                                item.kind === 'disabled'
+                                  ? props.onShowLinks
+                                  : props.onShowBookings
+                              }
+                            >
+                              {item.kind === 'disabled'
+                                ? t('bookingUx.overviewShowLinks')
+                                : t('bookingUx.overviewShowBookings')}
+                            </Button>
+                          </Match>
+                        </Switch>
                       </li>
                     )}
                   </For>

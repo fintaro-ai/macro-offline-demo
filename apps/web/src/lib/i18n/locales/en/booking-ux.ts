@@ -98,6 +98,7 @@ export default {
   descriptionLess: 'Show less',
   selectedRange: '{{day}}, {{range}}',
   receiptDuration: 'Duration',
+  receiptJoinLink: 'Open the meeting link',
   receiptDurationValue: {
     one: '{{count}} minute',
     other: '{{count}} minutes',
@@ -107,11 +108,15 @@ export default {
   pageUnavailableHint:
     'The link may be wrong, or the page could not be loaded. Check your connection and try again.',
   pageLoadingLabel: 'Loading the booking page',
+  pageClosedTitle: 'This event is not open for booking',
+  pageClosedHint:
+    'The host may have switched it off, or the link has changed. Their other events are still open.',
+  pageShowEvents: 'Show all events',
   overviewTitle: 'Appointments and booking',
   overviewHint: 'Your bookings, links and calendar connections at a glance.',
   overviewTab: 'Overview',
   overviewUpcoming: 'Upcoming bookings',
-  overviewToday: 'Today',
+  overviewToday: 'Bookings today',
   overviewPending: 'Awaiting confirmation',
   overviewLinks: 'Active links',
   overviewConnections: 'Calendar connections',
@@ -145,5 +150,6 @@ export default {
   },
   overviewShowBookings: 'Show bookings',
   overviewShowLinks: 'Show links',
+  overviewOpenCalendarSettings: 'Calendar settings',
   overviewLoading: 'Loading your overview',
 };

@@ -172,6 +172,56 @@ describe('BookingPickerNext', () => {
     );
   });
 
+  it('opens a time zone field beside the times from Change time zone', async () => {
+    const user = userEvent.setup();
+    render(() => (
+      <BookingPickerNext
+        profile={profile}
+        event={intro}
+        source={source()}
+        onReceipt={vi.fn()}
+      />
+    ));
+    await screen.findByRole('button', { name: /Book 9:00/ });
+    // The intro card's field is the only one until the guest asks.
+    expect(screen.getAllByText('Your time zone')).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Change time zone' }));
+    expect(screen.getAllByText('Your time zone')).toHaveLength(2);
+  });
+
+  it('marks a times list that scrolls with more times below', async () => {
+    const scrollHeight = vi
+      .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+      .mockReturnValue(500);
+    const clientHeight = vi
+      .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+      .mockReturnValue(200);
+    render(() => (
+      <BookingPickerNext
+        profile={profile}
+        event={intro}
+        source={source()}
+        onReceipt={vi.fn()}
+      />
+    ));
+    await screen.findByRole('button', { name: /Book 9:00/ });
+    const list = () =>
+      document
+        .querySelector('[data-booking-slot]')
+        ?.closest('.flex-col') as HTMLElement;
+    await waitFor(() =>
+      expect(list().hasAttribute('data-times-more-below')).toBe(true)
+    );
+    // At the foot of the list the fade goes away.
+    list().scrollTop = 300;
+    list().dispatchEvent(new Event('scroll'));
+    await waitFor(() =>
+      expect(list().hasAttribute('data-times-more-below')).toBe(false)
+    );
+    scrollHeight.mockRestore();
+    clientHeight.mockRestore();
+  });
+
   it('books the chosen time and hands back the receipt', async () => {
     const user = userEvent.setup();
     const onReceipt = vi.fn();

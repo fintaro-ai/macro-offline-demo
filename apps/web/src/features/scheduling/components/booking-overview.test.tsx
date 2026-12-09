@@ -25,17 +25,24 @@ const data: BookingOverviewData = {
   guestZone: 'Europe/Vienna',
 };
 
-function setup(over: Partial<BookingOverviewData> = {}) {
+function setup(
+  over: Partial<BookingOverviewData> = {},
+  withCalendarSettings = false
+) {
   const onShowBookings = vi.fn();
   const onShowLinks = vi.fn();
+  const onOpenCalendarSettings = vi.fn();
   render(() => (
     <BookingOverview
       data={{ ...data, ...over }}
       onShowBookings={onShowBookings}
       onShowLinks={onShowLinks}
+      onOpenCalendarSettings={
+        withCalendarSettings ? onOpenCalendarSettings : undefined
+      }
     />
   ));
-  return { onShowBookings, onShowLinks };
+  return { onShowBookings, onShowLinks, onOpenCalendarSettings };
 }
 
 it('shows the four counters', () => {
@@ -45,7 +52,7 @@ it('shows the four counters', () => {
   );
   expect(values).toEqual([
     '5Upcoming bookings',
-    '2Today',
+    '2Bookings today',
     '3Awaiting confirmation',
     '4Active links',
   ]);
@@ -98,9 +105,35 @@ it('opens bookings or links from what is still open', async () => {
     within(disabled as HTMLElement).getByRole('button', { name: 'Show links' })
   );
   expect(onShowLinks).toHaveBeenCalledTimes(1);
-  // A calendar that needs reconnecting has no shortcut here.
+  // Without a settings shortcut a calendar that needs reconnecting has none.
   const reconnect = document.querySelector('[data-open-item="reconnect"]');
   expect(within(reconnect as HTMLElement).queryByRole('button')).toBeNull();
+});
+
+it('opens the calendar settings from a calendar that needs reconnecting or is missing', async () => {
+  const user = userEvent.setup();
+  const { onOpenCalendarSettings } = setup(
+    {
+      openItems: [
+        { kind: 'reconnect', count: 1 },
+        { kind: 'noConnection', count: 1 },
+      ],
+    },
+    true
+  );
+  const reconnect = document.querySelector('[data-open-item="reconnect"]');
+  await user.click(
+    within(reconnect as HTMLElement).getByRole('button', {
+      name: 'Calendar settings',
+    })
+  );
+  const missing = document.querySelector('[data-open-item="noConnection"]');
+  await user.click(
+    within(missing as HTMLElement).getByRole('button', {
+      name: 'Calendar settings',
+    })
+  );
+  expect(onOpenCalendarSettings).toHaveBeenCalledTimes(2);
 });
 
 it('says nothing is waiting when all is well, and asks for a calendar when none is connected', () => {

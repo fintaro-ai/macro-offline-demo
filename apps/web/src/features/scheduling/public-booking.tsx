@@ -43,6 +43,21 @@ function PageState(props: { failed: boolean; onRetry: () => void }) {
   );
 }
 
+/** What a guest sees on a link to an event the host closed or that never existed. */
+function ClosedEvent(props: { onShowEvents: () => void }) {
+  const quickWins = useBookingQuickWins();
+  return (
+    <Show
+      when={quickWins()}
+      fallback={
+        <p class="p-12 text-center">{t('schedulingGuest.eventClosed')}</p>
+      }
+    >
+      <GuestPageState kind="closed" onShowEvents={props.onShowEvents} />
+    </Show>
+  );
+}
+
 function BookingPageContent(params: BookingPageParams) {
   const navigate = useNavigate();
   const profile = usePublicProfileQuery(() => params.profile);
@@ -65,7 +80,9 @@ function BookingPageContent(params: BookingPageParams) {
             !params.slug || p().eventTypes.some((e) => e.slug === params.slug)
           }
           fallback={
-            <p class="p-12 text-center">{t('schedulingGuest.eventClosed')}</p>
+            <ClosedEvent
+              onShowEvents={() => navigate(`/book/${params.profile}`)}
+            />
           }
         >
           <PublicBookingView

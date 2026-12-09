@@ -40,6 +40,8 @@ export type SchedulingCapabilities = {
   copyLink: (profile: SchedulingProfile, slug?: string) => Promise<void>;
   link: (profile: SchedulingProfile, slug?: string) => string;
   openTeamSettings: () => void;
+  /** Opens Settings › Calendar, where accounts are connected; the overview offers it when set. */
+  openCalendarSettings?: () => void;
   manageBooking: (id: string) => Promise<void>;
   createBookingLinkWithAgent: (scope: SchedulingScope) => Promise<void>;
 };
