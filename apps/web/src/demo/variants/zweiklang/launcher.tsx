@@ -1,181 +1,261 @@
 /**
- * Zweiklang's launcher: Macro's modules as the live frame reports them,
- * grouped as the demo groups them, then the kit's own views. A side bar on
- * desktop and tablet, a bottom bar on a phone. Every entry carries
- * `data-kit-launch` (and `data-kind`) for `kit-check.ts`.
+ * Zweiklang's launcher: the menu behind the pane's "+" button, which lists
+ * every Macro module the live frame reports (grouped as the demo groups
+ * them, Macro's own names and icons) and then the kit's own views. Each
+ * entry opens as a tab of the right pane. Every entry, here and in the tab
+ * strip, carries `data-kit-launch` (and `data-kind`) for `kit-check.ts`.
  *
- * Gestures: a click opens (or raises) the module; a click on the one in
- * front takes it home; Shift-click or a middle click opens a new window;
- * resting the pointer for `PRELOAD_REST_MS` loads the module's code;
- * Alt+1…9 open the entries by number (the shell's keys).
+ * Gestures: a click opens the tab and shows it (a click on the tab in front
+ * takes its module home); Shift-click or a middle click opens it in the
+ * background; resting the pointer for `PRELOAD_REST_MS` loads the module's
+ * code; Alt+1…9 select tabs by number (the shell's keys).
  */
 import { t } from '@app/lib/i18n';
-import { For, onCleanup, Show } from 'solid-js';
+import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import type { VariantNavMessage } from '../frame-messages';
-import {
-  groupLabel,
-  type KitModuleGroup,
-  moduleMeta,
-  numberOf,
-  type WindowMark,
-} from '../kit/launcher';
+import { groupLabel, type KitModuleGroup } from '../kit/launcher';
 import { MacroIcon } from '../kit/macro-icon';
-import { isLive, nativeView } from './catalog';
+import { entryLabel, isLive, nativeView } from './catalog';
 import { Glyph } from './icons';
+import { hasTab, type TabEntry } from './tabs';
 
 /** How long a pointer rests on an entry before its module's code loads. */
 export const PRELOAD_REST_MS = 120;
 
-export type LauncherProps = {
-  groups: KitModuleGroup[];
-  /** The entry in front: the module shown or the kit view open. */
-  active: string | undefined;
-  nav: VariantNavMessage | undefined;
-  /** Each module's windows on a window desktop. */
-  marks: Record<string, WindowMark>;
-  phone: boolean;
-  /** The applied brand's name, else the kit's. */
-  brandName: string;
-  onOpen: (id: string, newWindow: boolean) => void;
-  onPreload: (id: string) => void;
-  onSearch: () => void;
-  onCreate: () => void;
-  onExit: () => void;
+/** What opens a tab: `background` keeps the tab in front where it is. */
+export type OpenEntry = (id: string, background: boolean) => void;
+
+export type EntryGestures = {
+  onClick: (event: MouseEvent) => void;
+  onAuxClick: (event: MouseEvent) => void;
+  onPointerEnter: () => void;
+  onPointerLeave: () => void;
 };
 
-type EntryProps = {
-  id: string;
-  number: number;
-  active: boolean;
-  count?: number;
-  mark?: WindowMark;
-  onOpen: (id: string, newWindow: boolean) => void;
-  onPreload: (id: string) => void;
-};
-
-function entryLabel(id: string): string {
-  const view = nativeView(id);
-  return view ? t(view.nameKey) : moduleMeta(id).label();
-}
-
-function Entry(props: EntryProps) {
+/**
+ * The gestures of a launcher entry for `id`: click (Shift: background),
+ * middle click (`onMiddle`, else background) and the 120 ms preload rest.
+ */
+export function createEntryGestures(
+  id: () => string,
+  handlers: {
+    onOpen: OpenEntry;
+    onPreload: (id: string) => void;
+    onMiddle?: (id: string) => void;
+  }
+): EntryGestures {
   let rest: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(rest));
+  return {
+    onClick: (event) => handlers.onOpen(id(), event.shiftKey),
+    onAuxClick: (event) => {
+      if (event.button !== 1) return;
+      event.preventDefault();
+      if (handlers.onMiddle) handlers.onMiddle(id());
+      else handlers.onOpen(id(), true);
+    },
+    onPointerEnter: () => {
+      clearTimeout(rest);
+      rest = setTimeout(() => handlers.onPreload(id()), PRELOAD_REST_MS);
+    },
+    onPointerLeave: () => clearTimeout(rest),
+  };
+}
+
+/** The icon of an entry: its own glyph, else Macro's icon of the module. */
+export function EntryIcon(props: { id: string }) {
+  return (
+    <Show
+      when={nativeView(props.id)}
+      fallback={<MacroIcon id={props.id} class="zk-glyph" />}
+    >
+      {(view) => <Glyph name={view().icon} />}
+    </Show>
+  );
+}
+
+type ItemProps = {
+  id: string;
+  open: boolean;
+  active: boolean;
+  count?: number;
+  onOpen: OpenEntry;
+  onPreload: (id: string) => void;
+};
+
+function MenuItem(props: ItemProps) {
+  const gestures = createEntryGestures(() => props.id, props);
   return (
     <button
       type="button"
-      class="zk-entry"
+      role="menuitem"
+      class="zk-menu-item"
       data-kit-launch={props.id}
       data-kind={isLive(props.id) ? 'macro' : 'native'}
-      data-mark={props.mark?.state}
+      data-open={props.open ? '' : undefined}
       aria-current={props.active ? 'page' : undefined}
-      aria-keyshortcuts={props.number > 0 ? `Alt+${props.number}` : undefined}
-      onClick={(event) => props.onOpen(props.id, event.shiftKey)}
-      onAuxClick={(event) => {
-        if (event.button !== 1) return;
-        event.preventDefault();
-        props.onOpen(props.id, true);
-      }}
-      onPointerEnter={() => {
-        clearTimeout(rest);
-        rest = setTimeout(() => props.onPreload(props.id), PRELOAD_REST_MS);
-      }}
-      onPointerLeave={() => clearTimeout(rest)}
+      {...gestures}
     >
       <span class="zk-entry-icon" aria-hidden="true">
-        <Show
-          when={nativeView(props.id)}
-          fallback={<MacroIcon id={props.id} class="zk-glyph" />}
-        >
-          {(view) => <Glyph name={view().icon} />}
-        </Show>
+        <EntryIcon id={props.id} />
       </span>
       <span class="zk-entry-label">{entryLabel(props.id)}</span>
       <Show when={props.count}>
         {(count) => <span class="zk-count">{count()}</span>}
       </Show>
+      <Show when={props.open}>
+        <span class="zk-menu-open">{t('demoVariants.zweiklangMenuOpen')}</span>
+      </Show>
     </button>
   );
 }
 
-export function Launcher(props: LauncherProps) {
+export type ViewsListProps = {
+  groups: KitModuleGroup[];
+  tabs: readonly TabEntry[];
+  active: string;
+  nav: VariantNavMessage | undefined;
+  onOpen: OpenEntry;
+  onPreload: (id: string) => void;
+  /** Says why a view could not open (the pane is full). */
+  notice?: string;
+};
+
+/** Every module and own view of the menu, grouped; the body of menu and sheet. */
+export function ViewsList(props: ViewsListProps) {
   return (
-    <nav
-      class="zk-launcher"
-      data-phone={props.phone ? '' : undefined}
-      aria-label={t('demoVariants.zweiklangLauncher')}
-    >
-      <Show when={!props.phone}>
-        <div class="zk-brand">{props.brandName}</div>
-        <div class="zk-commands">
-          <button
-            type="button"
-            class="zk-command"
-            onClick={() => props.onSearch()}
-          >
-            <Glyph name="search" />
-            <span>{t('demoVariants.zweiklangSearch')}</span>
-          </button>
-          <button
-            type="button"
-            class="zk-command"
-            onClick={() => props.onCreate()}
-          >
-            <Glyph name="plus" />
-            <span>{t('demoVariants.zweiklangNew')}</span>
-          </button>
+    <>
+      <For each={props.groups}>
+        {(group) => (
+          <section class="zk-group">
+            <Show
+              when={groupLabel(group.id, () =>
+                t('demoVariants.zweiklangViews')
+              )}
+            >
+              {(label) => <h2 class="zk-group-label">{label()}</h2>}
+            </Show>
+            <For each={group.ids}>
+              {(id) => (
+                <MenuItem
+                  id={id}
+                  open={hasTab(props.tabs, id)}
+                  active={props.active === id}
+                  count={props.nav?.unread[id]?.count}
+                  onOpen={props.onOpen}
+                  onPreload={props.onPreload}
+                />
+              )}
+            </For>
+          </section>
+        )}
+      </For>
+      <Show when={props.notice}>
+        {(notice) => (
+          <p class="zk-menu-note" role="status">
+            {notice()}
+          </p>
+        )}
+      </Show>
+      <p class="zk-menu-hint">{t('demoVariants.zweiklangMenuHint')}</p>
+    </>
+  );
+}
+
+/** The menu items in `root`, in order. */
+function menuItems(root: HTMLElement | undefined): HTMLElement[] {
+  return root
+    ? [...root.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    : [];
+}
+
+/** The "+" button and the menu it opens; closes on Escape or an outside press. */
+export function AddMenu(props: ViewsListProps & { class?: string }) {
+  const [shown, setShown] = createSignal(false);
+  let button: HTMLButtonElement | undefined;
+  let menu: HTMLDivElement | undefined;
+
+  const close = (refocus: boolean) => {
+    setShown(false);
+    if (refocus) button?.focus();
+  };
+
+  onMount(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      if (!shown()) return;
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        (menu?.contains(target) || button?.contains(target))
+      )
+        return;
+      close(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    onCleanup(() => document.removeEventListener('pointerdown', onPointerDown));
+  });
+
+  const toggle = () => {
+    const next = !shown();
+    setShown(next);
+    // The menu mounts with the signal; focus its first entry once it has.
+    if (next) queueMicrotask(() => menuItems(menu)[0]?.focus());
+  };
+
+  const onMenuKey = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      close(true);
+      return;
+    }
+    const items = menuItems(menu);
+    const index = items.indexOf(document.activeElement as HTMLElement);
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      items[(index + 1) % items.length]?.focus();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      items[(index - 1 + items.length) % items.length]?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      items.at(-1)?.focus();
+    }
+  };
+
+  const open: OpenEntry = (id, background) => {
+    props.onOpen(id, background);
+    if (!background) close(false);
+  };
+
+  return (
+    <div class={props.class ?? 'zk-add'}>
+      <button
+        ref={button}
+        type="button"
+        class="zk-icon-button zk-add-button"
+        aria-haspopup="menu"
+        aria-expanded={shown()}
+        aria-label={t('demoVariants.zweiklangAddTab')}
+        title={t('demoVariants.zweiklangAddTab')}
+        onClick={toggle}
+      >
+        <Glyph name="plus" />
+      </button>
+      <Show when={shown()}>
+        <div
+          ref={menu}
+          class="zk-menu"
+          role="menu"
+          aria-label={t('demoVariants.zweiklangAddTab')}
+          onKeyDown={onMenuKey}
+        >
+          <ViewsList {...props} onOpen={open} />
         </div>
       </Show>
-      <div class="zk-groups">
-        <For each={props.groups}>
-          {(group) => (
-            <section class="zk-group">
-              <Show
-                when={
-                  !props.phone &&
-                  groupLabel(group.id, () => t('demoVariants.zweiklangViews'))
-                }
-              >
-                {(label) => <h2 class="zk-group-label">{label()}</h2>}
-              </Show>
-              <For each={group.ids}>
-                {(id) => (
-                  <Entry
-                    id={id}
-                    number={numberOf(id, props.groups)}
-                    active={props.active === id}
-                    count={props.nav?.unread[id]?.count}
-                    mark={props.marks[id]}
-                    onOpen={props.onOpen}
-                    onPreload={props.onPreload}
-                  />
-                )}
-              </For>
-            </section>
-          )}
-        </For>
-      </div>
-      <Show when={props.phone}>
-        <button
-          type="button"
-          class="zk-command"
-          aria-label={t('demoVariants.zweiklangSearch')}
-          onClick={() => props.onSearch()}
-        >
-          <Glyph name="search" />
-        </button>
-      </Show>
-      <button
-        type="button"
-        class="zk-command zk-exit"
-        aria-label={t('demoVariants.zweiklangExit')}
-        onClick={() => props.onExit()}
-      >
-        <Glyph name="exit" />
-        <Show when={!props.phone}>
-          <span>{t('demoVariants.zweiklangExit')}</span>
-        </Show>
-      </button>
-    </nav>
+    </div>
   );
 }

@@ -1,8 +1,8 @@
 # Zweiklang (UI kit)
 
-Zweiklang is a UI kit over the offline Macro demo, scaffolded by
-`demo/scripts/new-ui-kit.ts` and built with the `demo-ui-kit` skill. The
-shared kit API is `../kit/README.md`.
+Zweiklang is a UI kit over the offline Macro demo, built with the
+`demo-ui-kit` skill. The shared kit API is `../kit/README.md`. Two voices
+side by side: a conversation on the left, the work as tabs on the right.
 
 ## Open it
 
@@ -12,69 +12,113 @@ shared kit API is `../kit/README.md`.
 
 ## Genre and ideas
 
-TODO(kit): the genre in your own words (never a product name), the ideas
-taken from it, and what was deliberately not taken.
+The genre is the agent coding app: a list of chats and the open
+conversation in a left column, the prompt box below it, and on the right
+everything the conversation can work on, as tabs. Taken from it: the split
+between talking and doing, a transcript with collapsed step rows, a prompt
+box with suggestion chips, a scrollable tab strip with a "+" menu. Not
+taken: any code-editing surface, diffs, a terminal, accounts and billing
+chrome, a real model behind the prompt, and every name, mark, colour and
+measurement of a product. Own choices: calm graphite with one accent,
+generous line height, the assistant unboxed and the person boxed.
 
 ## Layout and motion
 
-Layout `pane` (`../shells.ts`).
-The live frame sits in one fixed pane beside the launcher; a launcher press
-switches the module in it.
-
-TODO(kit): describe the spatial model and any motion of the kit's own.
+Layout `pane` (`../shells.ts`). Desktop (above 1200 px): the chat column
+(340 to 420 px, saved, resized by its gutter with pointer or arrow keys,
+Home and End jump to the limits) beside the right pane; Alt+C or the
+header's toggle hides the column and the pane fills the page. Tablet (701
+to 1199 px): the column is an overlay from the left with a scrim. Phone:
+see below. The right pane is a tab strip, a header line (title, route,
+pin, Search, New, column toggle, exit) and the stage. The stage holds the
+one live frame; a kit view is drawn on the page above it and the frame is
+`inert` and hidden while it shows. Motion is limited to the tablet overlay,
+the tab-strip details and a fade of the frame; reduced motion removes it.
 
 ## Launcher
 
-Macro's modules as the frame reports them (`VARIANT_NAV`), grouped by
-`moduleGroups`, with Macro's names and icons, then the kit's own views. A
-click opens (or raises) a module, a click on the one in front takes it
-home, Shift-click or a middle click opens a new window, a 120 ms rest
-preloads, Alt+1…9 open entries by number. Every entry carries
-`data-kit-launch` and `data-kind`.
+The tabs are the launcher. The "+" menu lists every Macro module as the
+frame reports it (`VARIANT_NAV`), grouped by `moduleGroups`, with Macro's
+names and icons, then the kit's three views. A click opens a tab (or shows
+it), a click on the module in front takes it home, Shift-click or a middle
+click on a menu entry opens a background tab, a middle click on a tab
+closes it, a 120 ms rest preloads, Alt+1…9 select tabs by number. Every
+entry carries `data-kit-launch` and `data-kind`; the tab in front also
+`aria-current="page"`. Tabs drag to reorder (or Ctrl+Shift+Arrow), can be
+pinned (pinned tabs stand first and show an icon only) and at most 12
+stay open.
 
 ## Content
 
-One live frame per session (`LiveFrame`, `createFrameEngine`), never a
-lookalike of a Macro screen.
+The kit's own views (`catalog.ts`, `native-views.tsx`) read Macro's data
+through `createKitBackend()` and follow the frame's writes:
+
+- Today: today's agenda, open tasks (tick one off) and the unread mail
+  count.
+- Notes preview: create a note, list notes, preview one, open it in
+  Documents.
+- Activity: tasks and notes by last change.
+
+The conversation is scripted and offline. A rule table (`chat.ts`, German
+and English stems) answers a message from real counts (open tasks, unread
+mail, events today) and may open a view on the right with the same step as
+a press. There are four scripted chats, new chats are kept in the kit's own
+state (Macro's agent sessions are not readable through the kit backend).
+Step rows are collapsed by default.
 
 ## Brand and assistant
 
 The kit's own accent and radius (`OWN_LOOK` in `catalog.ts`) as `--kit-*`
 tokens; an applied Branding Studio kit lends its accent and fonts
-(`useKitBrand`, followed by default). The house AI, where the kit shows
-one, is the brand's AI persona (`kitAssistant`, `PersonaAvatar`), always
-labelled an AI.
+(`useKitBrand`, followed by default). The assistant is the house AI of the
+applied brand (`kitAssistant`, `PersonaAvatar`) and is always labelled as an
+AI (`assistantLabel`). Macro inside the frame keeps Macro's own colour
+mode: with the kit in dark and Macro in light, the frame is a light panel in
+a dark page (a known limit of the shared frame).
 
 ## Phone and tablet
 
-Phones (700 px and narrower) get the frame in Macro's phone layout above a
-bottom bar with four modules, the kit's views, Search and the exit; the
-frame loads once more when the width crosses 700 px.
+Phones (700 px and narrower) show one panel at a time over a bottom
+navigation: Chats, Views and Macro, 44 px targets. Views is the tab strip
+and the stage; a second press on it opens a sheet with every view, Search,
+New and the exit. The frame loads once more in Macro's phone layout when
+the width crosses 700 px. Tablets get the overlay column described above.
 
 ## Keys
 
-Alt+1…9 open launcher entries by number (also pressed inside the frame);
-Escape inside the frame leaves a kit view. Typing in a field keeps its keys.
+Alt+1…9 and Ctrl+1…9 select tabs by number (also pressed inside the
+frame), Alt+W closes the tab in front, Alt+C shows or hides the chat column.
+In the strip: arrows move focus, Home and End jump, Delete closes,
+Ctrl+Shift+Arrow reorders. In the prompt: Enter sends, Shift+Enter adds a
+line. Typing in a field keeps its keys.
 
 ## State
 
-`STORAGE_KEY` in `state.ts` (`macro-demo:world:variant-zweiklang`), schema 1:
-the entry shown last and whether the brand is followed. `?demo-reset`
-clears it.
+`STORAGE_KEY` in `state.ts` (`macro-demo:world:variant-zweiklang`), schema 2:
+tabs and which are pinned, the tab in front, the chats with their messages
+(reply ids and counts, never translated text, so a saved chat follows the
+interface language), column width and visibility, the phone panel, theme and
+whether the brand is followed. Schema 1 (the entry shown last) migrates to a
+tab. `?demo-reset` clears it.
 
 ## Measured
 
-TODO(kit): the `kit-check.ts` numbers (desktop and phone, `--budgets` on a
-static build) with the date, and any `KIT_BUDGET_OVERRIDES` entry.
+MEASURED_PLACEHOLDER
 
 ## Map
 
 | File | Role |
 | --- | --- |
-| `shell.tsx` | The shell: `KitRoot`, launcher, the one live frame, keys, the 700 px restart |
-| `launcher.tsx` | The launcher entries and their gestures |
+| `shell.tsx` | The shell: state, tabs, the chat flow, the one live frame, keys, the 700 px restart |
+| `chat-column.tsx` | Chat list, transcript, prompt box |
+| `chat.ts` | The scripted conversation: rule table, scripted chats, saving |
+| `tab-strip.tsx`, `tabs.ts` | The tab strip and its pure list functions |
+| `launcher.tsx` | The "+" menu, the views list and the entry gestures |
+| `pane-header.tsx` | The right pane's header line |
+| `phone.tsx` | The phone's bottom navigation and the sheet of views |
+| `native-views.tsx` | Today, Notes preview, Activity |
 | `catalog.ts` | The kit's own views, which entries are Macro's, its own look |
 | `icons.tsx` | Inline SVG glyphs drawn for the kit |
-| `state.ts` | Saved state (`createKitStore`) |
+| `state.ts` | Saved state (`createKitStore`) and its migration |
 | `zweiklang.css` | Every style, scoped under the kit's root |
-| `kit.test.ts`, `shell.test.tsx` | Pure logic, and the shell over a stand-in frame |
+| `*.test.ts(x)` | Pure logic, gestures, and the shell over a stand-in frame |
