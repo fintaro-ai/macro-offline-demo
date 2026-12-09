@@ -533,7 +533,9 @@ for every type. The seeded favorites are one ordered list,
 opens, a chat session first (the agent session `ai:session:pipeline`, three
 turns, six messages; one fixed seed entity with a stable id in both
 languages, so a reload or `?demo-reset` shows it once and opening or
-favoriting it adds no session and no second favorite), then Word, PDF, Excel,
+favoriting it adds no session and no second favorite; Drive's own Favorites
+list and Starred view lead with it too, a `DEMO_MODE` branch in
+`features/drive-view/queries/drive-sidebar-source.ts`), then Word, PDF, Excel,
 Macro sheet, PowerPoint, note, canvas, image, SVG, Photoshop, Illustrator,
 Figma, video, agent page, HTML page, contract PDF, code file, folder, task
 project, database, form, channel, mail thread, call, CRM company, with the
@@ -1649,10 +1651,39 @@ loads on a page that never starts one, and nothing leaves the page.
 - **Registry for the gallery**: `liveSceneCards()` in `live-edit/registry.ts`
   lists the scenes (title and description keys, agent count, mode, file type)
   without loading an editor.
-- **Markdown** (`markdown-single`): the agent is another collaborator of the
-  note's sync room, so the open editor merges its typing like a remote edit.
-  The scene creates its note ("Besprechungsnotiz – live geschrieben") in Drive
-  and restores it on the next run, so a second run never doubles the text.
+- **Markdown** (`markdown-single`, `markdown-parallel`, `markdown-review`;
+  scenes in `live-edit/scenes/markdown/`): each agent is another collaborator
+  of the note's sync room, so the open editor merges its typing like a remote
+  edit. Each scene creates its note in Drive ("Projektbrief – Kundenportal",
+  "Quartalsbericht – Kundenportal", "Ankündigung – Kundenportal (Entwurf)") and
+  restores its seed on the next run, so a second run never doubles the text.
+  - `markdown-single`: Mara writes a project brief (headings, bullets, a table
+    typed cell by cell, a checklist she ticks off); the editor's word count
+    follows.
+  - `markdown-parallel` (`?demo-live-agents=2|3`): the note starts with an
+    outline; Mara writes the summary, Jonas builds the risk table and Lena the
+    checklist at the same time, three coloured cursors in one document.
+  - `markdown-review`: Jonas selects phrases of a rough draft, strikes them
+    through and types the replacement beside them, then takes the suggestions
+    over, while Mara adds a section below. The editor has no suggestion mode,
+    so a suggestion is struck text with the new text next to it.
+- **Spreadsheet** (`sheet-revenue`, `sheet-team`; scenes in
+  `live-edit/scenes/sheet/`, adapter `live-edit/adapters/sheet.ts`): agents
+  write into the native spreadsheet as collaborators of its sync room, and each
+  written cell flashes in the agent's colour. `sheet-revenue`: Mara builds a
+  revenue table with formulas, a total row, number formats and a header style.
+  `sheet-team` (`?demo-live-agents=2|3`): Mara and Elias fill two blocks at the
+  same time; with 3 agents Noor adds a result block and a chart.
+- **Canvas** (`canvas-architecture`; scene in `live-edit/scenes/canvas/`, adapter
+  `live-edit/adapters/canvas.ts`): Mara draws a system overview on the canvas,
+  boxes appear one by one, labels are typed and arrows bound to the boxes
+  connect them; with `?demo-live-agents=2` Jonas sticks review notes on the
+  board at the same time.
+- **Presentation** (`slides-deck`; scene in `live-edit/scenes/slides/`, adapter
+  `live-edit/adapters/slides.ts`): Mara builds a short deck in the presentation
+  editor through the real presentation engine: title slide, agenda, a chart
+  slide where the columns appear and a callout is typed, a closing slide. The
+  stage follows her from slide to slide.
 - **Find me leads** (`lead-hunt`, `lead-hunt-lite`; code in `lead-hunt/`,
   adapter in `live-edit/adapters/lead-hunt.ts`): up to six agents (`n` of
   `?demo-live-agents=n`, at least 3) work across three real surfaces at once.
@@ -2104,6 +2135,11 @@ tools-only phone participants below. Every number is a fictional 555 number.
   reload; Home takes six, then answers 409 (`handlers/home-widgets/home-widgets.test.ts`).
   The title menu's plain **Add to Home** is hidden for HTML pages: this is
   their action. Published `artifact` documents are still left out of Home.
+  Not demo-only, on purpose: the dashboard is a reusable Home feature, shown
+  wherever Home widgets are (`enable-artifacts` flag, web app), and it uses
+  only what the app's own Home widget contract has (`document` item type,
+  `settings.height`, both in the generated `HomeWidgetSettings` schema), so a
+  real backend takes it without a change. Without that flag nothing shows.
 - **Sharing**: every Artifacts row has a **Share** icon button (hover or
   focus on desktop, always on touch; the row's accessible name names the
   page) that opens the app's own Share dialog (`useShareModal`) for that
@@ -2134,7 +2170,13 @@ tools-only phone participants below. Every number is a fictional 555 number.
   the split menu work as for any entry; the tab's own menu has **Edit tab** and
   **Remove from sidebar**. Tabs are saved per user in the browser (`store.ts`,
   `macro:sidebar:artifact-tabs:<user>`); other builds never read them, so the
-  sidebar is unchanged without tabs. Kit chromes with their own sidebar (the
+  sidebar is unchanged without tabs. The boot wipe (`lifecycle.ts`) clears
+  every key that is not demo-prefixed, so a load with `?demo-locale=`, reset or
+  start parameters starts without tabs; a plain reload keeps them. Hooks that
+  read the tabs (`useSidebarTabs` needs the user context) are called only under
+  `DEMO_MODE ? … : undefined`, so other builds never reach them. The icon
+  search matches the set's English names plus a small German word list
+  (`icon-aliases.ts`: "stern" finds `star`). Kit chromes with their own sidebar (the
   workspace shell, kits pinned from the single sidebar's pins) do not list the
   tabs; they list the rail's items where they draw the rail.
 - **Public page** (`#/shared/<id>`, `features/artifacts/route.ts`): a demo-only

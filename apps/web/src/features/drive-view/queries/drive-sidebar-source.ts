@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import { useFavoritesData } from '@queries/favorites/favorites';
 import { useDatabasesQuery } from '@queries/storage/databases';
 import { useFormsQuery } from '@queries/storage/forms';
@@ -38,6 +39,8 @@ function createSidebarFavorites() {
           favorite.entityType === 'project' ||
           favorite.entityType === 'database' ||
           favorite.entityType === 'form' ||
+          // The demo's seeded chat leads Drive's favorites too.
+          (DEMO_MODE && favorite.entityType === 'agent_session') ||
           (favorite.entityType === 'document' &&
             favorite.documentSubType !== 'task')
       )
