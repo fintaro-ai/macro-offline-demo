@@ -10,9 +10,11 @@ import { tabNavId } from './tabs';
  * after the app's own, with the icon and name they chose.
  */
 export function useSidebarTabDockViews() {
-  const store = useSidebarTabs();
+  // The hook reads the user context: call it in demo builds only, so a build
+  // (or test) without that provider never reaches it.
+  const store = DEMO_MODE ? useSidebarTabs() : undefined;
   return createMemo(() =>
-    DEMO_MODE
+    store
       ? store.tabs().map((tab): MobileDockView => {
           const { icon, iconActive } = tabIcon(tab.icon);
           return {

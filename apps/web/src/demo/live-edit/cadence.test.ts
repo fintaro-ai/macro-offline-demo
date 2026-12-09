@@ -39,6 +39,19 @@ describe('planTyping', () => {
     }
   });
 
+  it('streams a text a line at a time, with no slips and never half an emoji', () => {
+    const text = `<ul>\n  <li>${'x'.repeat(130)}</li>\n\n  <li>😀 ok</li>\n</ul>`;
+    const ticks = planTyping(text, { rng: createRng('s'), pace: 'stream' });
+    expect(textOfTicks(ticks)).toBe(text);
+    expect(ticks.every((tick) => tick.insert && !tick.remove)).toBe(true);
+    // Whole lines or pieces of a long one, far fewer events than keys.
+    expect(ticks.length).toBeLessThan(Array.from(text).length / 4);
+    for (const tick of ticks) {
+      expect(Array.from(tick.insert ?? '').length).toBeLessThanOrEqual(48);
+    }
+    expect(scriptMsOf(ticks)).toBeLessThan(scriptMsOf(planTyping(text, { rng: createRng('s'), pace: 'brisk' })));
+  });
+
   it('plans nothing for an empty text', () => {
     expect(planTyping('', { rng: createRng(1) })).toEqual([]);
   });

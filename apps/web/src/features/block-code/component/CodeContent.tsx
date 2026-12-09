@@ -1,3 +1,6 @@
+import { reportVisitorCode } from '@app/demo/live-edit/code-bridge';
+import { LiveCodeSurface } from '@app/demo/live-edit/code-surface';
+import { DEMO_MODE } from '@app/demo/mode';
 import { createSignal, Show } from 'solid-js';
 import { isHtmlFileType } from '../util/fileMode';
 import { CodeMirror } from './CodeMirror';
@@ -38,19 +41,24 @@ export function CodeContent(props: CodeContentProps) {
     }
   };
 
-  return (
-    <Show
-      when={showHtmlPreview()}
-      fallback={
-        <CodeMirror
-          text={props.text}
-          fileType={props.fileType}
-          readOnly={props.readOnly}
-          onTextChange={props.onTextChange}
-          onSave={save}
-        />
-      }
-    >
+  const editor = () => (
+    <CodeMirror
+      text={props.text}
+      fileType={props.fileType}
+      readOnly={props.readOnly}
+      onTextChange={(text) => {
+        // The demo's live-editing agent keeps up with what the visitor types.
+        if (DEMO_MODE && props.documentId) {
+          reportVisitorCode(props.documentId, text);
+        }
+        props.onTextChange(text);
+      }}
+      onSave={save}
+    />
+  );
+
+  const body = () => (
+    <Show when={showHtmlPreview()} fallback={editor()}>
       <HtmlPreview
         text={props.text}
         documentId={props.documentId}
@@ -58,5 +66,21 @@ export function CodeContent(props: CodeContentProps) {
         savedVersion={savedVersion()}
       />
     </Show>
+  );
+
+  // Demo builds only: shows what a live-editing agent writes into the file
+  // (its text, a split preview, a run panel). Inert until a run publishes.
+  if (!DEMO_MODE) return body();
+  return (
+    <LiveCodeSurface
+      documentId={props.documentId}
+      onText={props.onTextChange}
+      source={editor}
+      preview={(html) => (
+        <HtmlPreview text={html()} documentId={props.documentId} />
+      )}
+    >
+      {body()}
+    </LiveCodeSurface>
   );
 }

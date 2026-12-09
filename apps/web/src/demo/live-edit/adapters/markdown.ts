@@ -13,16 +13,34 @@
  * The editor's own commands are not driven: they would need its focus, and
  * they write as the viewer.
  *
- * The edit vocabulary (what a scene's `op` and `type` steps say):
+ * The edit vocabulary (what a scene's `op` and `type` steps say). Block
+ * changes are pure functions in `markdown-blocks.ts`; this file writes them:
  *
- * - `{ kind: 'block', target, prefix? }` appends an empty block named `target`;
- *   `prefix` is the Markdown that makes its kind: `''` (paragraph, the
- *   default), `'## '` (heading), `'- '` (bullet), `'1. '` (numbered), `'> '` (quote).
- * - `insert` / `delete` (typed text) change the end of the block `target`.
+ * - `{ kind: 'block', target, prefix?, after? }` adds an empty block named
+ *   `target`; `prefix` is the Markdown that makes its kind: `''` (paragraph,
+ *   the default), `'## '` (heading), `'- '` (bullet), `'1. '` (numbered),
+ *   `'> '` (quote). It goes at the end, or right behind the block `after`.
+ * - `{ kind: 'list', target, prefix, items, after? }` adds a list of `items`
+ *   empty items (`'- '`, `'1. '`, or `'- [ ] '` for a checklist); typed text
+ *   goes into one with the target `name#<item>` (from 0).
+ * - `{ kind: 'table', target, rows, cols, after? }` adds a table whose first
+ *   row is the header, every cell empty; typed text goes into a cell with the
+ *   target `name#<row>,<col>` (from 0).
+ * - `{ kind: 'check', target: 'name#<item>', checked? }` ticks a checklist item.
+ * - `insert` / `delete` (typed text) change the end of the block (or cell, or
+ *   item) `target`; after `strike` they work at the caret instead.
+ * - `{ kind: 'select', target, find }` shows the agent's selection over the
+ *   phrase `find` (a `LiveText`) of the block, without writing.
+ * - `{ kind: 'strike', target, find }` marks the phrase as struck through, as
+ *   a tracked deletion looks, and puts the caret right behind it: the typed
+ *   replacement lands there. `{ kind: 'accept', target }` takes the block's
+ *   suggestions over (struck text goes). The editor has no suggestion mode, so
+ *   this is how a suggested edit is shown.
  * - `{ kind: 'remove', target }` takes the block out again.
  *
  * `target` is a name the scene makes up; the adapter keeps the block ids it
  * derived from it (deterministic per document, so a rerun finds the same ids).
+ * A seed block (`LiveFileRef.seed`) is `seed:<n>` from 0, the heading first.
  */
 import { Mirror } from '@loro-mirror/core';
 import { MARKDOWN_LORO_SCHEMA } from '@macro-inc/lexical-core/markdown-loro-schema';
@@ -51,6 +69,7 @@ import {
   isDeleteOp,
   isInsertOp,
   type LiveFileRef,
+  type LiveText,
   type PresencePosition,
   pickText,
 } from '../types';
@@ -61,15 +80,36 @@ import {
   showRoute,
   waitFor,
 } from './dom';
+import {
+  acceptStrikes,
+  appendToBlock,
+  changeNodeAt,
+  emptyBlock,
+  emptyList,
+  emptyTable,
+  firstLeaf,
+  insertAt,
+  leafTemplate,
+  type MdNode,
+  offsetOfPhrase,
+  parseTarget,
+  removeBefore,
+  setChecked,
+  strikePhrase,
+  textOfBlock,
+  trimBlock,
+} from './markdown-blocks';
+import { subElement, textRects } from './markdown-dom';
 
-/** A node of the document's Lexical state as the Loro schema stores it. */
-export type MdNode = {
-  $?: { id?: string };
-  type?: string;
-  text?: string;
-  children?: MdNode[];
-  [field: string]: unknown;
-};
+// The pure helpers keep their old home for importers of this module.
+export {
+  appendToBlock,
+  emptyBlock,
+  type MdNode,
+  textOfBlock,
+  trimBlock,
+} from './markdown-blocks';
+
 type MdState = { root: { children?: MdNode[]; [field: string]: unknown } };
 
 /** The agent's stand-in account when a scene gives it none. */
@@ -77,105 +117,13 @@ function accountOf(agent: AgentSpec): string {
   return agent.userId ?? `macro|${agent.id}@agents.demo.invalid`;
 }
 
-/** The first text leaf under `node`, with the list it sits in. */
-function firstLeaf(
-  node: MdNode
-): { parent: MdNode; index: number; leaf: MdNode } | undefined {
-  const children = node.children ?? [];
-  for (const [index, child] of children.entries()) {
-    if (child.type === 'text') return { parent: node, index, leaf: child };
-    const inner = firstLeaf(child);
-    if (inner) return inner;
-  }
-  return undefined;
-}
-
-function lastLeaf(
-  node: MdNode
-): { parent: MdNode; index: number; leaf: MdNode } | undefined {
-  const children = node.children ?? [];
-  for (let index = children.length - 1; index >= 0; index -= 1) {
-    const child = children[index] as MdNode;
-    if (child.type === 'text') return { parent: node, index, leaf: child };
-    const inner = lastLeaf(child);
-    if (inner) return inner;
-  }
-  return undefined;
-}
-
-/** The text of a block: its text leaves, in order. */
-export function textOfBlock(block: MdNode): string {
-  if (block.type === 'text') return block.text ?? '';
-  return (block.children ?? []).map(textOfBlock).join('');
-}
-
-/**
- * The empty block of a kind: the converted Markdown of `<prefix>x` with its
- * text taken out. Ids come from `key` and are the same every time.
- */
-export function emptyBlock(key: string, prefix: string): MdNode {
-  const state = markdownToStableState(key, `${prefix}x`) as unknown as MdState;
-  const block = state.root.children?.[0];
-  if (!block) throw new Error(`live-edit: "${prefix}" makes no block`);
-  const found = firstLeaf(block);
-  if (found) found.parent.children?.splice(found.index, 1);
-  return block;
-}
-
-/** The leaf an empty block's first character goes into: a copy of the template's. */
-function leafTemplate(key: string, prefix: string): MdNode {
-  const state = markdownToStableState(key, `${prefix}x`) as unknown as MdState;
-  const found = state.root.children?.[0] && firstLeaf(state.root.children[0]);
-  if (!found) throw new Error(`live-edit: "${prefix}" has no text`);
-  return found.leaf;
-}
-
-/** The block with `text` added at its end (in its last leaf, or in a new one). */
-export function appendToBlock(
-  block: MdNode,
-  text: string,
-  leaf: () => MdNode
-): MdNode {
-  const next = structuredClone(block);
-  const found = lastLeaf(next);
-  if (found) {
-    found.leaf.text = `${found.leaf.text ?? ''}${text}`;
-    return next;
-  }
-  // An empty block: the first character brings the text leaf.
-  const fresh = structuredClone(leaf());
-  fresh.text = text;
-  const holder = innermostParent(next);
-  holder.children = [...(holder.children ?? []), fresh];
-  return next;
-}
-
-/** Where an empty block's text leaf goes: the deepest element along its first children. */
-function innermostParent(block: MdNode): MdNode {
-  let node = block;
-  for (;;) {
-    const first = node.children?.[0];
-    if (!first || first.type === 'text') return node;
-    node = first;
-  }
-}
-
-/** The block with `count` characters taken off its end; a leaf left empty goes. */
-export function trimBlock(block: MdNode, count: number): MdNode {
-  const next = structuredClone(block);
-  let left = count;
-  while (left > 0) {
-    const found = lastLeaf(next);
-    if (!found) break;
-    const text = found.leaf.text ?? '';
-    if (text.length > left) {
-      found.leaf.text = text.slice(0, text.length - left);
-      break;
-    }
-    left -= text.length;
-    found.parent.children?.splice(found.index, 1);
-  }
-  return next;
+function isLiveText(value: unknown): value is LiveText {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as LiveText).de === 'string' &&
+    typeof (value as LiveText).en === 'string'
+  );
 }
 
 async function settleMirror(): Promise<void> {
@@ -222,20 +170,38 @@ export async function writeBlocks(
 /** What a run keeps for the block of a target. */
 type Target = { id: string; prefix: string };
 
-/** The seed text of a created note: its heading, the document's name. */
-function seedMarkdown(name: string): string {
+/** The seed of a created note when the scene gives none: its heading, the document's name. */
+function defaultSeed(name: string): string {
   return `# ${name}`;
 }
 
+/** The text leaf of a block that never had one (a seed block with no text). */
+const PLAIN_LEAF: MdNode = {
+  type: 'text',
+  text: '',
+  format: 0,
+  detail: 0,
+  mode: 'normal',
+  style: '',
+  version: 1,
+};
+
 class MarkdownAdapter implements EditorAdapter {
   readonly kind = 'markdown' as const;
-  /** The blocks the run made, by the scene's name for them. */
+  /** The blocks the run made (and the seed's), by the scene's name for them. */
   private targets = new Map<string, Target>();
   private leaves = new Map<string, MdNode>();
+  /** Where typing goes in a block after a suggestion: an offset into its text. */
+  private carets = new Map<string, number>();
+  /** A selection an agent shows over a phrase of a block. */
+  private selections = new Map<string, { offset: number; length: number }>();
   /** Agents with a cursor on screen. */
   private shown = new Set<string>();
+  /** Counts the writes of every agent, so a cursor looks its block up again after any of them. */
+  private revision = 0;
   private documentId = '';
   private documentName = '';
+  private seedText = '';
 
   private store(): DemoStore {
     return getDemoStore();
@@ -249,7 +215,7 @@ class MarkdownAdapter implements EditorAdapter {
   private seedBlocks(): MdNode[] {
     const state = markdownToStableState(
       `doc:${this.documentId}`,
-      seedMarkdown(this.documentName)
+      this.seedText
     ) as unknown as MdState;
     return state.root.children ?? [];
   }
@@ -257,8 +223,18 @@ class MarkdownAdapter implements EditorAdapter {
   private rememberFile(file: LiveFileRef, env: AdapterEnv): void {
     this.documentId = file.id;
     this.documentName = pickText(file.name, env.locale);
+    this.seedText = file.seed
+      ? pickText(file.seed, env.locale)
+      : defaultSeed(this.documentName);
     this.targets = new Map();
     this.leaves = new Map();
+    this.carets = new Map();
+    this.selections = new Map();
+    for (const [index, block] of this.seedBlocks().entries()) {
+      this.targets.set(`seed:${index}`, { id: block.$?.id ?? '', prefix: '' });
+      const found = firstLeaf(block);
+      if (found) this.leaves.set(`seed:${index}`, found.leaf);
+    }
   }
 
   /** The row in Drive, restored if the visitor removed it. */
@@ -266,9 +242,17 @@ class MarkdownAdapter implements EditorAdapter {
     const store = this.store();
     const table = documentsTable(store);
     const now = new Date().toISOString();
+    const name = pickText(file.name, env.locale);
     const existing = table.get(file.id);
     if (existing) {
-      if (existing.deletedAt) table.update(file.id, { deletedAt: null });
+      // The note was made in another language, or removed: bring it back as it is called now.
+      const patch: Partial<DemoDocumentRow> = {};
+      if (existing.deletedAt) patch.deletedAt = null;
+      if (existing.name !== name) {
+        patch.name = name;
+        patch.displayName = name;
+      }
+      if (Object.keys(patch).length > 0) table.update(file.id, patch);
       return;
     }
     const owner = this.viewer();
@@ -276,8 +260,8 @@ class MarkdownAdapter implements EditorAdapter {
       id: file.id,
       __typename: 'GraphqlSoupDocument',
       entityType: 'DOCUMENT',
-      name: pickText(file.name, env.locale),
-      displayName: pickText(file.name, env.locale),
+      name,
+      displayName: name,
       ownerId: owner,
       ownerType: 'USER',
       fileType: file.fileType,
@@ -307,7 +291,7 @@ class MarkdownAdapter implements EditorAdapter {
     if (!roomIfExists(file.id, store)) {
       const built = await buildNewMarkdownSnapshot(
         `doc:${file.id}`,
-        seedMarkdown(this.documentName),
+        this.seedText,
         this.viewer(),
         new Date()
       );
@@ -324,7 +308,11 @@ class MarkdownAdapter implements EditorAdapter {
     await writeBlocks(room, this.documentId, this.viewer(), (blocks) => {
       const same =
         blocks.length === seed.length &&
-        blocks.every((block, index) => block.$?.id === seed[index]?.$?.id);
+        blocks.every(
+          (block, index) =>
+            block.$?.id === seed[index]?.$?.id &&
+            textOfBlock(block) === textOfBlock(seed[index] as MdNode)
+        );
       // Nothing to take back: no edit, no history entry.
       return same ? undefined : structuredClone(seed);
     });
@@ -341,104 +329,248 @@ class MarkdownAdapter implements EditorAdapter {
   async apply(op: EditOp, agent: AgentSpec, env: AdapterEnv): Promise<void> {
     const room = await openRoom(this.documentId, this.store());
     const userId = accountOf(agent);
+    const target = String(op.target);
+    const ref = parseTarget(target);
 
     if (op.kind === 'block') {
-      const target = String(op.target);
       const prefix = typeof op.prefix === 'string' ? op.prefix : '';
-      await this.addBlock(room, userId, target, prefix);
+      const key = this.keyOf(ref.name);
+      const block = emptyBlock(key, prefix);
+      this.leaves.set(ref.name, leafTemplate(key, prefix));
+      await this.addBlock(room, userId, ref.name, block, prefix, op.after);
+    } else if (op.kind === 'table') {
+      const { block, leaf } = emptyTable(
+        this.keyOf(ref.name),
+        Number(op.rows) || 2,
+        Number(op.cols) || 2
+      );
+      this.leaves.set(ref.name, leaf);
+      await this.addBlock(room, userId, ref.name, block, '|', op.after);
+    } else if (op.kind === 'list') {
+      const prefix = typeof op.prefix === 'string' ? op.prefix : '- ';
+      const { block, leaf } = emptyList(
+        this.keyOf(ref.name),
+        prefix,
+        Number(op.items) || 1
+      );
+      this.leaves.set(ref.name, leaf);
+      await this.addBlock(room, userId, ref.name, block, prefix, op.after);
     } else if (op.kind === 'remove') {
-      await this.removeBlock(room, userId, String(op.target));
+      await this.removeBlock(room, userId, ref.name);
+    } else if (op.kind === 'check') {
+      const item = ref.path[0] ?? 0;
+      const checked = op.checked !== false;
+      await this.edit(room, userId, ref.name, (block) =>
+        setChecked(block, item, checked)
+      );
+    } else if (op.kind === 'select') {
+      this.select(room, ref.name, this.phrase(op, env));
+    } else if (op.kind === 'strike') {
+      await this.strike(room, userId, ref.name, this.phrase(op, env));
+    } else if (op.kind === 'accept') {
+      await this.edit(room, userId, ref.name, acceptStrikes);
+      this.carets.delete(ref.name);
+      this.selections.delete(ref.name);
     } else if (isInsertOp(op)) {
-      await this.edit(room, userId, op.target, (block, leaf) =>
-        appendToBlock(block, op.text, leaf)
-      );
+      await this.insert(room, userId, ref, op.text);
     } else if (isDeleteOp(op)) {
-      await this.edit(room, userId, op.target, (block) =>
-        trimBlock(block, op.count)
-      );
+      await this.delete(room, userId, ref, op.count);
     } else {
       throw new Error(`live-edit markdown: unknown op "${op.kind}"`);
     }
+    this.revision += 1;
     if (env.signal.aborted) return;
-    await this.showCursor(room, agent, String(op.target), env);
+    await this.showCursor(room, agent, target, env);
+  }
+
+  /** The `find` of an op, in the world's language. */
+  private phrase(op: EditOp, env: AdapterEnv): string {
+    const find = (op as { find?: unknown }).find;
+    if (isLiveText(find)) return pickText(find, env.locale);
+    return typeof find === 'string' ? find : '';
+  }
+
+  /** The key a block's ids come from: stable for the document and the name. */
+  private keyOf(name: string): string {
+    return `live:${this.documentId}:${name}`;
   }
 
   private async addBlock(
     room: SyncRoom,
     userId: string,
-    target: string,
-    prefix: string
+    name: string,
+    block: MdNode,
+    prefix: string,
+    after: unknown
   ): Promise<void> {
-    const key = `live:${this.documentId}:${target}`;
-    const block = emptyBlock(key, prefix);
-    this.targets.set(target, { id: block.$?.id ?? '', prefix });
-    this.leaves.set(target, leafTemplate(key, prefix));
-    await writeBlocks(room, this.documentId, userId, (blocks) =>
-      blocks.some((each) => each.$?.id === block.$?.id)
-        ? undefined
-        : [...blocks, block]
-    );
+    this.targets.set(name, { id: block.$?.id ?? '', prefix });
+    const behind =
+      typeof after === 'string' ? this.targets.get(after) : undefined;
+    await writeBlocks(room, this.documentId, userId, (blocks) => {
+      if (blocks.some((each) => each.$?.id === block.$?.id)) return undefined;
+      const index = behind
+        ? blocks.findIndex((each) => each.$?.id === behind.id)
+        : -1;
+      // Right behind the block it names, or at the end.
+      if (index < 0) return [...blocks, block];
+      return [...blocks.slice(0, index + 1), block, ...blocks.slice(index + 1)];
+    });
   }
 
   private async removeBlock(
     room: SyncRoom,
     userId: string,
-    target: string
+    name: string
   ): Promise<void> {
-    const known = this.targets.get(target);
+    const known = this.targets.get(name);
     if (!known) return;
     await writeBlocks(room, this.documentId, userId, (blocks) =>
       blocks.some((each) => each.$?.id === known.id)
         ? blocks.filter((each) => each.$?.id !== known.id)
         : undefined
     );
-    this.targets.delete(target);
+    this.targets.delete(name);
+    this.carets.delete(name);
+    this.selections.delete(name);
   }
 
+  /** Writes a changed copy of the block named `name`; nothing when the visitor removed it. */
   private async edit(
     room: SyncRoom,
     userId: string,
-    target: string,
-    change: (block: MdNode, leaf: () => MdNode) => MdNode
+    name: string,
+    change: (block: MdNode) => MdNode | undefined
   ): Promise<void> {
-    const known = this.targets.get(target);
-    if (!known) throw new Error(`live-edit markdown: no block "${target}"`);
-    const leaf = () => this.leaves.get(target) as MdNode;
+    const known = this.targets.get(name);
+    if (!known) throw new Error(`live-edit markdown: no block "${name}"`);
     await writeBlocks(room, this.documentId, userId, (blocks) => {
       const index = blocks.findIndex((each) => each.$?.id === known.id);
       // A block the visitor removed is not written again.
       if (index < 0) return undefined;
+      const changed = change(blocks[index] as MdNode);
+      if (!changed) return undefined;
       const next = [...blocks];
-      next[index] = change(blocks[index] as MdNode, leaf);
+      next[index] = changed;
       return next;
     });
   }
 
-  /** The agent's cursor: at the end of the block it just wrote. */
+  private leafOf(name: string): () => MdNode {
+    return () => this.leaves.get(name) ?? PLAIN_LEAF;
+  }
+
+  private async insert(
+    room: SyncRoom,
+    userId: string,
+    ref: { name: string; path: number[] },
+    text: string
+  ): Promise<void> {
+    const caret = ref.path.length === 0 ? this.carets.get(ref.name) : undefined;
+    if (caret !== undefined) {
+      this.carets.set(ref.name, caret + text.length);
+      await this.edit(room, userId, ref.name, (block) =>
+        insertAt(block, caret, text, this.keyOf(ref.name))
+      );
+      return;
+    }
+    const leaf = this.leafOf(ref.name);
+    await this.edit(room, userId, ref.name, (block) =>
+      changeNodeAt(block, ref.path, (node) => appendToBlock(node, text, leaf))
+    );
+  }
+
+  private async delete(
+    room: SyncRoom,
+    userId: string,
+    ref: { name: string; path: number[] },
+    count: number
+  ): Promise<void> {
+    const caret = ref.path.length === 0 ? this.carets.get(ref.name) : undefined;
+    if (caret !== undefined) {
+      this.carets.set(ref.name, Math.max(0, caret - count));
+      await this.edit(room, userId, ref.name, (block) =>
+        removeBefore(block, caret, count)
+      );
+      return;
+    }
+    await this.edit(room, userId, ref.name, (block) =>
+      changeNodeAt(block, ref.path, (node) => trimBlock(node, count))
+    );
+  }
+
+  /** Shows the selection of a phrase; the block's text is read from the room. */
+  private select(room: SyncRoom, name: string, find: string): void {
+    const known = this.targets.get(name);
+    if (!known) return;
+    const block = this.blocksOf(room).find((each) => each.$?.id === known.id);
+    const offset = block ? offsetOfPhrase(block, find) : -1;
+    if (offset < 0) return;
+    this.selections.set(name, { offset, length: find.length });
+  }
+
+  private async strike(
+    room: SyncRoom,
+    userId: string,
+    name: string,
+    find: string
+  ): Promise<void> {
+    let caret: number | undefined;
+    await this.edit(room, userId, name, (block) => {
+      const hit = strikePhrase(block, find, this.keyOf(name));
+      if (!hit) return undefined;
+      caret = hit.caret;
+      return hit.block;
+    });
+    this.selections.delete(name);
+    if (caret !== undefined) this.carets.set(name, caret);
+  }
+
+  private blocksOf(room: SyncRoom): MdNode[] {
+    const state = room.doc.toJSON() as { root?: { children?: MdNode[] } };
+    return state.root?.children ?? [];
+  }
+
+  /** The agent's cursor: at its caret or selection in the block it just wrote, else at the block's end. */
   private async showCursor(
     room: SyncRoom,
     agent: AgentSpec,
     target: string,
-    env: AdapterEnv
+    env: AdapterEnv,
+    range?: { offset: number; length: number }
   ): Promise<void> {
-    const known = this.targets.get(target);
+    const ref = parseTarget(target);
+    const known = this.targets.get(ref.name);
     if (!known) return;
-    const state = room.doc.toJSON() as { root?: { children?: MdNode[] } };
-    const index = (state.root?.children ?? []).findIndex(
-      (block) => block.$?.id === known.id
-    );
-    if (index < 0) return;
+    if (!this.blocksOf(room).some((block) => block.$?.id === known.id)) return;
     this.shown.add(agent.id);
     let found: HTMLElement | undefined;
+    let index = -1;
+    let seen = -1;
     env.overlay.place(agent.id, {
-      kind: 'caret',
+      kind: range || this.selections.has(ref.name) ? 'selection' : 'caret',
       rects: () => {
+        // Any agent's write can move the block: look its place up again after one.
+        if (seen !== this.revision) {
+          index = this.blocksOf(room).findIndex(
+            (block) => block.$?.id === known.id
+          );
+          seen = this.revision;
+        }
         // The editor is looked up again only when the one found has gone.
         if (!found?.isConnected) {
           found = editorHolding(this.documentName) ?? editorRoots()[0];
         }
-        const element = found?.children[index];
-        const rect = element && caretRectAtEnd(element);
+        const block = index >= 0 ? found?.children[index] : undefined;
+        const element = block && subElement(block, ref.path);
+        if (!element) return [];
+        const selection = range ?? this.selections.get(ref.name);
+        if (selection) {
+          return textRects(element, selection.offset, selection.length);
+        }
+        const caret =
+          ref.path.length === 0 ? this.carets.get(ref.name) : undefined;
+        if (caret !== undefined) return textRects(element, caret, 0);
+        const rect = caretRectAtEnd(element);
         return rect ? [rect] : [];
       },
     });
@@ -455,7 +587,11 @@ class MarkdownAdapter implements EditorAdapter {
       return;
     }
     const room = await openRoom(this.documentId, this.store());
-    await this.showCursor(room, agent, position.target, env);
+    const range =
+      position.offset !== undefined
+        ? { offset: position.offset, length: position.length ?? 0 }
+        : undefined;
+    await this.showCursor(room, agent, position.target, env, range);
   }
 
   async reset(file: LiveFileRef, env: AdapterEnv): Promise<void> {

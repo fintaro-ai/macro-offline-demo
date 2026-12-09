@@ -7,6 +7,8 @@ import { DEMO_MODE } from '@app/demo/mode';
 import { t } from '@app/lib/i18n';
 import { MenuItem, MenuSeparator } from '@core/component/ContextMenu';
 import { toast } from '@core/component/Toast/Toast';
+import PencilSimpleIcon from '@icon/system/regular/pencil-simple.svg?component-solid';
+import XIcon from '@icon/system/regular/x.svg?component-solid';
 import { getOwner, Show } from 'solid-js';
 import { useSidebarTabs } from '../store';
 import { isTabNavId, tabDocumentId } from '../tabs';
@@ -26,6 +28,7 @@ export function SidebarTabMenuItems(props: { navId: string; name: string }) {
           <MenuSeparator />
           <MenuItem
             text={t('sidebarTabs.edit')}
+            icon={PencilSimpleIcon}
             onClick={() =>
               openSidebarTabDialog(
                 { documentId: documentId(), documentName: props.name },
@@ -35,6 +38,7 @@ export function SidebarTabMenuItems(props: { navId: string; name: string }) {
           />
           <MenuItem
             text={t('sidebarTabs.remove')}
+            icon={XIcon}
             onClick={() => {
               store.remove(documentId());
               toast.success(t('sidebarTabs.removed'));

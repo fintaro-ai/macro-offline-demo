@@ -28,6 +28,9 @@ vi.mock('@entity', () => ({
     props.children,
   ListLayoutProvider: (props: { children: JSX.Element }) => props.children,
 }));
+vi.mock('@app/demo/sidebar-tabs/ui/add-to-sidebar', () => ({
+  SidebarTabRowButton: () => null,
+}));
 vi.mock('@app/features/home-widgets/views/add-as-dashboard-button', () => ({
   DashboardRowButton: (props: { documentId: string }) => (
     <button type="button" data-dashboard-button={props.documentId}>

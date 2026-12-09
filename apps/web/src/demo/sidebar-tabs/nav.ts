@@ -7,7 +7,8 @@
  * active state, unread dots and split menu of other entries work unchanged.
  */
 
-import { routeParams, type SplitLocation } from '@app/lib/split-router';
+import { routeParams } from '@app/lib/split-router/routes/queries';
+import type { SplitLocation } from '@app/lib/split-router/routes/types';
 import type { SidebarNextNavItem } from '@components/app/sidebar-next/nav-items';
 import type { SplitContent } from '@components/app/split-layout/layoutManager';
 import { tabIcon } from './icons';

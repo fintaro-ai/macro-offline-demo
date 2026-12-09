@@ -45,7 +45,40 @@ export default {
   roleResearcher: 'Researcher',
   roleReviewer: 'Reviewer',
 
-  sceneMarkdownSingleTitle: 'Agent writes a note',
+  panelLabel: 'Run result',
+  panelRunning: 'Running',
+  panelPassed: 'Passed',
+  panelFailed: 'Failed',
+
+  sceneCodeSingleTitle: 'Agent writes code and fixes a bug',
+  sceneCodeSingleDescription:
+    'Mara writes a small module with its checks into the Code block, line by line with syntax highlighting. She runs it, reads the two failures, fixes the wrong line and runs it again.',
+  sceneCodeParallelTitle: 'Code and docs at the same time',
+  sceneCodeParallelDescription:
+    'Mara writes the code while Jonas writes its documentation, side by side in two panes. Each has a name, a color and a cursor.',
+  sceneHtmlDashboardTitle: 'Agent builds a dashboard live',
+  sceneHtmlDashboardDescription:
+    'Elias writes an HTML dashboard step by step while the preview beside the code fills in: structure, styles, key figures, a table and a chart.',
+
+  sceneMarkdownSingleTitle: 'Agent writes a project brief',
   sceneMarkdownSingleDescription:
-    'Mara writes a short meeting note into a new document, typing live in the real editor.',
+    'Mara writes a project brief into a new note, typing live in the real editor: headings, bullets, a table and a checklist she ticks off.',
+  sceneMarkdownParallelTitle: 'Three agents write one report',
+  sceneMarkdownParallelDescription:
+    'Mara, Jonas and Lena fill the sections of one shared report at the same time: summary, a risk table and next steps. Each has a name, a color and a cursor.',
+  sceneMarkdownReviewTitle: 'Agent reviews while another writes',
+  sceneMarkdownReviewDescription:
+    'Jonas goes through a rough draft and suggests better phrases, struck through and rewritten in place, while Mara adds a new section below.',
+  sceneSheetRevenueTitle: 'Agent builds a revenue table',
+  sceneSheetRevenueDescription:
+    'Mara builds a revenue table in a spreadsheet cell by cell: header, quarterly figures, formulas, totals and formats.',
+  sceneSheetTeamTitle: 'Agents build a plan together',
+  sceneSheetTeamDescription:
+    'Mara, Elias and Noor fill one spreadsheet at the same time: revenue, costs and an evaluation with a chart. Each agent has its own color.',
+  sceneCanvasArchitectureTitle: 'Agent draws a system diagram',
+  sceneCanvasArchitectureDescription:
+    'Mara draws an architecture diagram on the canvas: boxes appear, labels are typed and arrows connect them. Jonas sticks review notes on the board at the same time.',
+  sceneSlidesDeckTitle: 'Agent builds a presentation',
+  sceneSlidesDeckDescription:
+    'Mara builds a short deck in the presentation editor: a title slide, an agenda, a chart slide where the columns appear and a callout is typed beside them, and a closing slide.',
 };

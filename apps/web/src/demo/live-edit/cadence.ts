@@ -75,10 +75,40 @@ type Pace = {
   slipChance: number;
 };
 
-const PACES: Record<TypingPace, Pace> = {
+const PACES: Record<Exclude<TypingPace, 'stream'>, Pace> = {
   calm: { keyMs: 78, slipChance: 0.09 },
   brisk: { keyMs: 40, slipChance: 0.04 },
 };
+
+/** `stream`: the gap between two chunks, and the longest chunk of a long line. */
+const STREAM_GAP_MS = [70, 170] as const;
+const STREAM_BLANK_LINE_MS = [160, 300] as const;
+const STREAM_PIECE = 48;
+
+/**
+ * A model's output as it arrives: a line (or a piece of a long one) per
+ * keystroke event, a little longer after a blank line. Applying the ticks in
+ * order still ends at `text`.
+ */
+function planStream(text: string, rng: Rng): TypingTick[] {
+  const ticks: TypingTick[] = [];
+  let owed = between(rng, FIRST_KEY_MS);
+  for (const line of text.match(/[^\n]*\n|[^\n]+/g) ?? []) {
+    const chars = Array.from(line);
+    for (let at = 0; at < chars.length; at += STREAM_PIECE) {
+      const piece = chars.slice(at, at + STREAM_PIECE).join('');
+      ticks.push({
+        delayMs: round(owed + between(rng, STREAM_GAP_MS)),
+        insert: piece,
+      });
+      owed = 0;
+    }
+    if (line.trim() === '' && line.length > 0) {
+      owed = between(rng, STREAM_BLANK_LINE_MS);
+    }
+  }
+  return ticks;
+}
 
 /** The pause before the first key, as if the agent had just looked at the page. */
 const FIRST_KEY_MS = [160, 360] as const;
@@ -160,6 +190,7 @@ export function planTyping(
   options: CadenceOptions
 ): TypingTick[] {
   const { rng } = options;
+  if (options.pace === 'stream') return planStream(text, rng);
   const pace = PACES[options.pace ?? 'calm'];
   const slips = options.slips ?? true;
   const chars = Array.from(text);

@@ -19,8 +19,8 @@ This file is for people who add an editor adapter (a file type) or a scene.
 | `live.ts` | The one session of the page, with real dependencies; `startLiveScene`, `stopLiveScene`, `setLiveSpeed`, `window.__MACRO_DEMO__.liveEdit`. |
 | `request.ts`, `boot.ts` | The `?demo-live=` link. `request.ts` is import-free, the installer reads it; `boot.ts` plays it once the app is shown. |
 | `control.tsx` | The "Live editing" section of the demo controls. |
-| `adapters/` | One adapter per editor kind (`markdown.ts`), loaded on first use. |
-| `scenes/*.scene.ts` | One scene each; `catalog.ts` imports them all. |
+| `adapters/` | One adapter per editor kind (`markdown.ts`, `sheet.ts`, `canvas.ts`, `slides.ts`), loaded on first use. |
+| `scenes/**/*.scene.ts` | One scene each (also in subfolders such as `scenes/sheet/`); `catalog.ts` imports them all. |
 
 ## Using it
 
@@ -123,6 +123,27 @@ Driving Lexical's commands (`editor.update`, `dispatchCommand`) was the other
 option. It needs the editor mounted and focused, moves the visitor's caret, and
 cannot write as a second author. The sync room can.
 
+### What the markdown adapter can write
+
+Beyond typing into a block, a scene can (documented in `adapters/markdown.ts`,
+pure parts in `adapters/markdown-blocks.ts`):
+
+- add blocks, lists (`'- '`, `'1. '`, `'- [ ] '`) and tables, at the end or right
+  behind another block (`after`), so agents that write at the same time each
+  fill their own place; `LiveFileRef.seed` gives a created note an outline to
+  fill, and its blocks are `seed:<n>`;
+- type into one table cell (`name#row,col`) or list item (`name#item`), tick a
+  checklist item (`check`);
+- suggest an edit: `select` shows the agent's selection over a phrase (a
+  `LiveText`), `strike` strikes it through and puts the caret behind it so the
+  next typed text lands there, `accept` takes the block's suggestions over. The
+  editor has no suggestion mode, so a suggestion is struck text with its
+  replacement beside it.
+
+Scene helpers (`scenes/markdown/plan.ts`) build these steps; the scene tests
+(`scenes/markdown/markdown-scenes.test.ts`) check each plan and play it through
+the adapter with the agents interleaved, in both languages.
+
 ## Tests
 
 `bun run test -- src/demo/live-edit` from `apps/web`. The session is tested
@@ -136,9 +157,75 @@ second document.
 
 | Scene id | Kind | Agents | Surfaces | Notes |
 | --- | --- | --- | --- | --- |
-| `markdown-single` | `markdown` | 1 (Mara) | One note in Drive | The proof scene; `adapters/markdown.ts`. |
+| `markdown-single` | `markdown` | 1 (Mara) | One note in Drive | A project brief: headings, bullets, a table typed cell by cell, a checklist she ticks; the editor's own word count follows. About 70 s. `scenes/markdown/`. |
+| `markdown-parallel` | `markdown` | 2 or 3 (Mara, Jonas, Lena) | One note in Drive | One report with an outline; each agent fills its section at the same time (summary, risk table, checklist). Needs at least 2 agents. |
+| `markdown-review` | `markdown` | 2 (Mara, Jonas) | One note in Drive | A rough draft: Jonas selects phrases, strikes them through and types the replacement behind them, then takes the suggestions over, while Mara adds a section below. |
+| `sheet-revenue` | `sheet` | 1 (Mara) | One spreadsheet in Drive | A revenue table built cell by cell: header, four product lines with `SUM` formulas, a total row, a share column, then number and percent formats, header and total styling and column widths. Every written cell flashes in her colour. `scenes/sheet/`. |
+| `sheet-team` | `sheet` | 2 or 3 (Mara, Elias, Noor) | One spreadsheet in Drive | A quarterly plan: Mara fills the revenue block, Elias the cost block at the same time; with 3 agents Noor adds a result block and a column chart. Needs at least 2 agents. |
+| `canvas-architecture` | `canvas` | 1 or 2 (Mara, Jonas) | One canvas in Drive | A system overview: Mara draws six boxes one by one, types their labels and connects them with arrows bound to the boxes; with 2 agents Jonas sticks four review notes on the board at the same time. `scenes/canvas/`. |
+| `slides-deck` | `slides` | 1 (Mara) | One presentation in Drive | A short deck from the first slide of a sample: title slide, agenda with typed bullets, a chart slide (columns appear, a second series is added, a callout and a note are typed), a closing slide and speaker notes. `scenes/slides/`. |
 | `lead-hunt` | `email` | 3 to 6 (Mara, Elias, Pavel, then Noor, Tilda, Ines) | An agent session, Mail's Drafts, a "Leads" database | 70-90 s; composite adapter `adapters/lead-hunt.ts`, code in `../lead-hunt/`. |
 | `lead-hunt-lite` | `email` | 3 (Mara, Elias, Pavel) | The same three | About 50 s, three leads. |
+
+## The sheet adapter
+
+The native spreadsheet is a Loro document in the demo's sync room. Like the
+markdown adapter, each agent keeps a Loro fork with its own peer id, commits,
+exports an update and hands it to the room (`registerPeer`, `applyUpdates`,
+`broadcastUpdates`); the open editor merges it like a remote edit. Pure parts
+are in `adapters/sheet-doc.ts` (ops, seed, reset), seeds in
+`adapters/sheet-seeds.ts` (keyed by file id, registered by the scene).
+
+- Ops: `insert` / `delete` (append to or trim a cell), `cell` (`ref`, `value`,
+  `style`, `sheet`), `style` (`range`, `style`), `widths`, `chart` (`chart`,
+  `range`, `orientation`, `at`, `title`, size). A target is `B3` or `1!B3`
+  (tab number, so localized tab names do not matter).
+- The cursor is a box over the grid cells' `data-address`; a written cell
+  flashes in the agent's colour (skipped under reduced motion).
+- Reset is a diff against the seed, so an open editor follows it.
+- Only the native workbook is edited; uploaded `.xlsx` files are read-only.
+- `scenes/sheet/plan.ts` has the step builders (`put`, `label`, `paint`,
+  `widths`); `plan.test.ts` checks the plans.
+
+## The canvas adapter
+
+The canvas is a Loro document in the demo's sync room, read and written
+through the graphics package's own backend (`createLoroGraphicsBackendFromDoc`,
+the one the editor uses). Each agent keeps a fork with its own peer id; an op
+reads the scene, changes it with the pure functions of `adapters/canvas-doc.ts`
+and commits it, and the update goes to the room like an editor's.
+
+- Ops: `box` (a rectangle or ellipse; `sticky` makes a note), `text-box`,
+  `link` (a connector bound to two shapes, so it follows them when they move),
+  `move`, `recolor`, and `insert` / `delete` on `label:<id>` (a shape's label)
+  or `text:<id>` (a free text), written as the whole text.
+- The cursor is a box around the item (`[data-graphics-item]`); a new shape
+  flashes in the agent's colour. The camera is the visitor's own, so scenes
+  draw inside about 860 by 620 units from the corner.
+- Reset takes every item off the scene, through the room.
+- `scenes/canvas/plan.ts` has the step builders (`drawBox`, `drawText`,
+  `drawLink`); `canvas-scenes.test.ts` plays the plan in both languages.
+
+## The slides adapter
+
+The presentation is flat string maps on a Loro document (the layout the Rust
+engine defines in `pptx_engine::collab`). Each agent keeps a fork with its own
+peer id and its own instance of the real presentation engine (the page's
+worker). An op becomes engine edits (`adapters/slides-doc.ts`); the entry
+changes the engine reports are written into the fork and handed to the room;
+changes of others reach the agent's engine as `applyCollabChanges`.
+
+- Positions are fractions of the slide; slides and shapes are named by `ref`.
+  Ops: `adopt` (name a slide of the file), `slide`, `shape` (text box, preset
+  shape, chart, line), `format`, `fill`, `place`, `chart`, `notes`, and
+  `insert` / `delete` on `text:<shape ref>` (written as the whole text).
+- The stage follows the agent to a new slide by clicking its thumbnail once
+  per move; the cursor is a box around the shape on the stage, or around the
+  thumbnail while the stage shows another slide.
+- The scene's file is `ids.uuid('doc:live-edit-slides-deck')`; its bytes are
+  made in the page by `scenes/slides/base-deck.ts` (first slide of a shipped
+  sample, through the engine). `prepare` seeds the sync room from them and a
+  second run restores the entries by diff.
 
 ## Composite adapters
 

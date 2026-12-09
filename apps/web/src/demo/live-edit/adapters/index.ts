@@ -17,3 +17,49 @@ registerLiveAdapter('email', async () => {
   const { createLeadHuntAdapter } = await import('./lead-hunt');
   return createLeadHuntAdapter();
 });
+
+registerLiveAdapter('sheet', async () => {
+  const { createSheetAdapter } = await import('./sheet');
+  return createSheetAdapter();
+});
+
+registerLiveAdapter('canvas', async () => {
+  const { createCanvasAdapter } = await import('./canvas');
+  return createCanvasAdapter();
+});
+
+registerLiveAdapter('slides', async () => {
+  const { createSlidesAdapter } = await import('./slides');
+  return createSlidesAdapter();
+});
+
+// Code (and the parallel scene's documentation note) and HTML pages share one
+// text-file adapter over the Code block (see text-file.ts); `code` is wrapped
+// by the composite for the scene that writes a second file. Register each
+// kind once: a second registration replaces the first.
+registerLiveAdapter('code', async () => {
+  const [
+    { createTextFileAdapter },
+    { realTextFileDeps },
+    { createCodeDocsAdapter },
+  ] = await Promise.all([
+    import('./text-file'),
+    import('./text-file-deps'),
+    import('./code-docs'),
+  ]);
+  return createCodeDocsAdapter(
+    createTextFileAdapter('code', realTextFileDeps()),
+    {
+      loadDocs: async () =>
+        (await import('./markdown')).createMarkdownAdapter(),
+    }
+  );
+});
+
+registerLiveAdapter('html', async () => {
+  const [{ createTextFileAdapter }, { realTextFileDeps }] = await Promise.all([
+    import('./text-file'),
+    import('./text-file-deps'),
+  ]);
+  return createTextFileAdapter('html', realTextFileDeps());
+});

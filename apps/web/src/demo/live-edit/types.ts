@@ -89,8 +89,11 @@ export type EditOp =
   | { kind: 'delete'; target: string; count: number }
   | { kind: string; [field: string]: unknown };
 
-/** How an agent types: calm for prose, brisk for code and data. */
-export type TypingPace = 'calm' | 'brisk';
+/**
+ * How an agent types: calm for prose, brisk for code and data, `stream` for a
+ * model's own output: whole lines (long ones in pieces) at a time, no slips.
+ */
+export type TypingPace = 'calm' | 'brisk' | 'stream';
 
 /** One step of an agent's timeline. */
 export type PlanStep =
@@ -130,6 +133,12 @@ export type LiveFileRef = {
   name: LiveText;
   /** The scene creates the file (and restores it on reset) instead of finding it. */
   created: boolean;
+  /**
+   * What a created file holds before the agents write, if more than its name
+   * (the Markdown adapter: Markdown text whose first line is the heading `# <name>`;
+   * the default is just that heading). Optional and adapter-specific.
+   */
+  seed?: LiveText;
   /** The route that shows the file; a phone often opens a file on its own. */
   route: (env: { touch: boolean }) => string;
 };

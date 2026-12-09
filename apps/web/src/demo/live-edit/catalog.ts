@@ -6,6 +6,6 @@
  */
 import './adapters';
 
-import.meta.glob('./scenes/*.scene.ts', { eager: true });
+import.meta.glob('./scenes/**/*.scene.ts', { eager: true });
 
 export * from './registry';

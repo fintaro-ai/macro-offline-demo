@@ -1216,9 +1216,40 @@ export default {
     roleDesigner: 'Gestaltung',
     roleResearcher: 'Recherche',
     roleReviewer: 'Prüfung',
-    sceneMarkdownSingleTitle: 'Agent schreibt eine Notiz',
+    panelLabel: 'Ergebnis der Ausführung',
+    panelRunning: 'Läuft',
+    panelPassed: 'Bestanden',
+    panelFailed: 'Fehlgeschlagen',
+    sceneCodeSingleTitle: 'Agent schreibt Code und behebt einen Fehler',
+    sceneCodeSingleDescription:
+      'Mara schreibt ein kleines Modul samt Prüfungen in den Code-Block, Zeile für Zeile mit Syntaxhervorhebung. Sie führt es aus, liest die zwei Fehlschläge, behebt die falsche Zeile und führt es erneut aus.',
+    sceneCodeParallelTitle: 'Code und Doku gleichzeitig',
+    sceneCodeParallelDescription:
+      'Mara schreibt den Code, während Jonas die Dokumentation dazu schreibt, nebeneinander in zwei Fenstern. Jeder hat Namen, Farbe und Cursor.',
+    sceneHtmlDashboardTitle: 'Agent baut live ein Dashboard',
+    sceneHtmlDashboardDescription:
+      'Elias schreibt Schritt für Schritt ein HTML-Dashboard, während sich die Vorschau neben dem Code füllt: Gerüst, Gestaltung, Kennzahlen, eine Tabelle und ein Diagramm.',
+    sceneMarkdownSingleTitle: 'Agent schreibt einen Projektbrief',
     sceneMarkdownSingleDescription:
-      'Mara schreibt eine kurze Besprechungsnotiz in ein neues Dokument und tippt live im echten Editor.',
+      'Mara schreibt einen Projektbrief in eine neue Notiz und tippt live im echten Editor: Überschriften, Aufzählungen, eine Tabelle und eine Checkliste, die sie abhakt.',
+    sceneMarkdownParallelTitle: 'Drei Agenten schreiben einen Bericht',
+    sceneMarkdownParallelDescription:
+      'Mara, Jonas und Lena füllen gleichzeitig die Abschnitte eines gemeinsamen Berichts: Zusammenfassung, eine Risikotabelle und nächste Schritte. Jeder hat Namen, Farbe und Cursor.',
+    sceneMarkdownReviewTitle: 'Agent prüft, während ein anderer schreibt',
+    sceneMarkdownReviewDescription:
+      'Jonas geht einen groben Entwurf durch und schlägt bessere Formulierungen vor, durchgestrichen und direkt daneben neu geschrieben, während Mara darunter einen neuen Abschnitt ergänzt.',
+    sceneSheetRevenueTitle: 'Agent baut eine Umsatztabelle',
+    sceneSheetRevenueDescription:
+      'Mara baut in einer Tabelle Zelle für Zelle eine Umsatztabelle auf: Kopfzeile, Quartalswerte, Formeln, Summen und Formate.',
+    sceneSheetTeamTitle: 'Agenten bauen gemeinsam einen Plan',
+    sceneSheetTeamDescription:
+      'Mara, Elias und Noor füllen gleichzeitig eine Tabelle: Umsatz, Kosten und eine Auswertung mit Diagramm. Jeder Agent hat seine eigene Farbe.',
+    sceneCanvasArchitectureTitle: 'Agent zeichnet ein Systemdiagramm',
+    sceneCanvasArchitectureDescription:
+      'Mara zeichnet auf der Zeichenfläche ein Architekturdiagramm: Kästen erscheinen, Beschriftungen werden getippt und Pfeile verbinden sie. Jonas klebt gleichzeitig Prüfnotizen an die Tafel.',
+    sceneSlidesDeckTitle: 'Agent baut eine Präsentation',
+    sceneSlidesDeckDescription:
+      'Mara baut im Präsentationseditor eine kurze Präsentation auf: Titelfolie, Agenda, eine Diagrammfolie, bei der die Säulen erscheinen und daneben ein Hinweis getippt wird, und eine Schlussfolie.',
   },
   demoDesktopTabs: {
     title: 'Desktop-Tabs',

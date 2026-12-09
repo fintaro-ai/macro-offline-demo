@@ -150,10 +150,12 @@ export function useForegroundMobileDockView(): Accessor<
   MobileNavViewId | DriveTypeNavId | TabNavId | undefined
 > {
   const view = useForegroundMobileView();
-  const tabs = useSidebarTabs();
+  // Demo builds only: the hook reads the user context, which other builds
+  // (and bare tests) may not provide.
+  const tabs = DEMO_MODE ? useSidebarTabs() : undefined;
   return () => {
     // Demo builds: the page of a sidebar tab lights that tab.
-    if (DEMO_MODE) {
+    if (tabs) {
       const content = globalSplitManager()?.activeSplit()?.content();
       const documentId = content && openDocumentId(content);
       if (documentId && tabs.has(documentId)) return tabNavId(documentId);

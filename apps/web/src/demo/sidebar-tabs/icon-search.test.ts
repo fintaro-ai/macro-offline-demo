@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { aliasWords } from './icon-aliases';
 import {
   filterIconNames,
   gridMove,
@@ -48,6 +49,23 @@ describe('filterIconNames', () => {
       'gauge',
       'chart-gantt',
     ]);
+  });
+
+  it('finds an icon by a German word for it, with a second word narrowing', () => {
+    expect(filterIconNames(names, 'stern')).toEqual(['star']);
+    expect(filterIconNames(names, 'Sterne')).toEqual(['star']);
+    expect(filterIconNames(names, 'haus')).toEqual(['house']);
+    expect(filterIconNames(names, 'diagramm')).toEqual([
+      'bar-chart-x',
+      'chart-bar',
+      'chart-gantt',
+    ]);
+    expect(filterIconNames(names, 'diagramm gantt')).toEqual(['chart-gantt']);
+  });
+
+  it('lets a short word match names only, not aliases', () => {
+    expect(filterIconNames(names, 'st')).toEqual(['star']);
+    expect(aliasWords('st')).toEqual([]);
   });
 
   it('is empty when nothing matches', () => {

@@ -2,6 +2,7 @@
  * Searching the icon names of the picker. Pure, so the ranking is tested
  * without loading a single icon.
  */
+import { aliasWords } from './icon-aliases';
 
 /** The words of a query, lower-cased; hyphens and spaces both separate. */
 export function searchWords(query: string): string[] {
@@ -27,12 +28,22 @@ export function filterIconNames(
   const words = searchWords(query);
   if (words.length === 0) return [...names];
   const flat = words.join('-');
+  // Each typed word, with the English words a German one stands for.
+  const candidates = words.map((word) => [word, ...aliasWords(word)]);
+  const first = candidates[0] ?? [];
   const ranked: { name: string; rank: number; order: number }[] = [];
   names.forEach((name, order) => {
-    if (!words.every((word) => name.includes(word))) return;
+    if (
+      !candidates.every((options) =>
+        options.some((option) => name.includes(option))
+      )
+    )
+      return;
     const rank = name.startsWith(flat)
       ? 0
-      : nameWords(name).some((part) => part.startsWith(words[0] ?? ''))
+      : nameWords(name).some((part) =>
+            first.some((option) => part.startsWith(option))
+          )
         ? 1
         : 2;
     ranked.push({ name, rank, order });
