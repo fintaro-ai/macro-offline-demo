@@ -72,12 +72,13 @@ tokens inside the frame, follow Macro's theme (the demo's theme control),
 because a window's bar should match the window under it. The two can differ
 (a dark taskbar over light windows); that is by design, not a bug.
 
-Window names: the taskbar buttons and the switcher name a window on its
-module's home route by the module's own name (German in a German run);
-deeper in (a document, a thread) they show the title Macro reports. The
-title bar inside the frame always shows Macro's own split name, which Macro
-leaves English for some modules ("Email", "Tasks", "Calendar") in a German
-run; the kit cannot change that without reaching into the frame.
+Window names: the taskbar buttons, the switcher and the title bar name a
+window on its module's home route by the module's own name in the interface
+language ("Start", "E-Mail", "Aufgaben" in a German run). The title bar draws
+inside the frame, where the language is known, so `window-title.ts` maps the
+English root name Macro reports to the module's label (`SIDEBAR_NEXT_NAV_ITEMS`
+and `inEnglish`); nothing reaches into the frame's DOM. Deeper in (a document,
+a thread) every name is the title Macro reports.
 
 ## Launcher
 
@@ -112,9 +113,12 @@ a sheet with the same search, pinned and all modules, the colour mode and
 the way back to Macro; the frame loads once more when the width crosses
 700 px (`engine.restart`).
 Tablets keep the window desktop, every window maximized by the float layer
-(halves from 1024 px, `fitPolicy`); the snap flyout is therefore only on
-windows that may be moved, and touch gets it by a long press on the maximize
-button.
+(halves from 1024 px, `fitPolicy`). The root is one `minmax(0, 1fr)` column, so
+many open windows never widen the page: the taskbar buttons shrink (a basis of
+180 px, 140 px at 1100 px and below, down to 40 px) and then scroll behind the
+tray and the show-desktop strip, which stay in view. The snap flyout is
+therefore only on windows that may be moved, and touch gets it by a long press
+on the maximize button.
 
 ## Keys
 
@@ -162,12 +166,19 @@ flyout and its page preview, the Alt+` and Ctrl+Alt+Tab switcher, quick
 settings, the phone bar and start sheet; the plain demo URL shows Macro and
 no kit root.
 
+Tablet and window titles (2026-12-09, Playwright probe, dev server): with 3 to
+9 windows open at 720 px (9, en), 900 px (7 en, 6 de dark) and 1440 px
+(3 to 5) the page, the root, the taskbar and the desk are exactly the viewport
+wide (no horizontal scroll), the tray's right edge is 18 px inside it and the
+show-desktop strip ends at the edge. In the German run the title bars read
+"Start", "E-Mail", "Aufgaben", "Chat", "Agenten", "Kunden", like the taskbar.
+
 Over budget on this machine (budget in brackets): painted and ready
 (3.5 s, 5 s), heap (220 / 280 / 400 MB), one window op (100 ms: minimize 118,
 snap left 218), a first module open (800 ms: calendar 1437). Not measured:
 frame rate while dragging, motion duration, `--budgets` on a static build,
-`agent-e2e.ts --gate`, tablet (701 to 1199 px), touch long press on
-Maximize, Branding Studio brands.
+`agent-e2e.ts --gate`, touch long press on Maximize, a real tablet or
+touch device, Branding Studio brands.
 
 ## Map
 

@@ -2309,15 +2309,6 @@ walks through it (desktop only).
   sidebar favorites either (Macro's More sheet lists views only), so the
   overview's file cards are the phone's way to the new file types.
 
-- Production builds start the interface in the language stored before the
-  boot parameters applied: `startupChunks()` (`vite.base.ts`) puts
-  `lib/i18n/i18n.ts` in a shared startup chunk that the installer's chunk
-  imports, so it reads `interface-language-v1` before the installer has wiped
-  storage and written the boot language. A first `?demo-locale=de` (or
-  branded) link therefore paints the app in the browser's language until the
-  account language sync switches it (about 2.3 s); a reload starts in German.
-  The dev server keeps the installer first. UI kit pages adopt the stored
-  language themselves (`variants/page-language.ts`).
 - Shortcuts on a keyboard layout that types `/` or `;` with Shift (German,
   French): in the app, as in production, Shift+7 (`/`) does not open the
   search and Control/Command+Shift+comma (`cmd+;`) does not open the
