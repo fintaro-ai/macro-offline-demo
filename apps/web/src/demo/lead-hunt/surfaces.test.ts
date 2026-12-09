@@ -105,6 +105,24 @@ describe('showSurface', () => {
     ).rejects.toThrow('timed out');
   });
 
+  it('accepts the stacked agent route a phone lands on for the session', async () => {
+    const controller = new AbortController();
+    location.hash = '#/agent/sess-1';
+    await showSurface('session', phone, { signal: controller.signal });
+    expect(location.hash).toBe('#/agent/sess-1');
+  });
+
+  it('keeps the split session route strict on desktop', async () => {
+    const controller = new AbortController();
+    location.hash = '#/agent/sess-1';
+    await expect(
+      showSurface('session', desktop, {
+        signal: controller.signal,
+        timeoutMs: 150,
+      })
+    ).rejects.toThrow('timed out');
+  });
+
   it('does not write a route that is already shown', async () => {
     const controller = new AbortController();
     // The router may have normalised the hash (extra search keys); it must stay.

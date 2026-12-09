@@ -109,13 +109,29 @@ export function isShown(route: string): boolean {
   );
 }
 
+/**
+ * Whether a phone shows the session. A touch layout is stacked, and the router
+ * writes the session there as the agent block (`/agent/<id>`, singular), not as
+ * the split route `/agents/<id>` this scene asks for, so either path counts.
+ */
+function phoneShowsSession(sessionId: string): boolean {
+  const path = splitRoute(location.hash.replace(/^#/, '')).path;
+  const id = encodeURIComponent(sessionId);
+  return path === `/agent/${id}` || path === `/agents/${id}`;
+}
+
 /** What the page shows once `surface` is mounted. */
-function mountedElement(surface: LeadSurface): HTMLElement | undefined {
+function mountedElement(
+  surface: LeadSurface,
+  touch: boolean
+): HTMLElement | undefined {
   if (surface === 'session') {
     return (
       document.querySelector<HTMLElement>(
         '[data-agents-workspace][data-session="1"]'
-      ) ?? undefined
+      ) ??
+      // The stacked agent block has no split workspace; its route is the proof.
+      (touch ? document.body : undefined)
     );
   }
   if (surface === 'database') {
@@ -138,11 +154,14 @@ export async function showSurface(
   env: { signal: AbortSignal; timeoutMs?: number }
 ): Promise<void> {
   const route = routeFor(surface, target);
+  const phoneSession = surface === 'session' && target.touch;
+  const shown = () =>
+    phoneSession ? phoneShowsSession(target.sessionId) : isShown(route);
   // Not `showRoute`: it treats `/agents/<id>` as shown while a second pane is
   // open and ignores the search, and this scene needs both to be exact.
-  if (!isShown(route)) location.hash = `#${route}`;
+  if (!shown()) location.hash = `#${route}`;
 
-  await waitFor(() => isShown(route) && mountedElement(surface), {
+  await waitFor(() => shown() && mountedElement(surface, target.touch), {
     signal: env.signal,
     timeoutMs: env.timeoutMs ?? 20_000,
   });

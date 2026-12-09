@@ -67,8 +67,6 @@ export const LEAD_OP_KINDS = [
 const CHIPS_AT_MS = 2500;
 /** A draft is opened at least this long after its lead was found. */
 const OPEN_AFTER_FOUND_MS = 1200;
-/** The database is created this long after the last draft is done. */
-const DATABASE_AFTER_DRAFTS_MS = 1500;
 /** How many seeded runs the database wait covers (both languages each). */
 const SEEDED_RUNS = 24;
 
@@ -84,6 +82,13 @@ type Timing = {
   scoreGapMs: number;
   /** Pause between rows and after the closing message. */
   afterCloseMs: number;
+  /**
+   * The database is created this long after the last draft is done. The full
+   * scene leaves a beat so the viewer sees the finished drafts before Mail gives
+   * way to the database (browser gate: the database shows at 60-66 s, the closing
+   * message at 76-86 s); the short scene goes straight on.
+   */
+  databaseAfterDraftsMs: number;
   /** Pace of the body: calm for prose, brisk where the scene must stay short. */
   bodyPace: 'calm' | 'brisk';
 };
@@ -95,6 +100,7 @@ const FULL_TIMING: Timing = {
   firstScoreAt: 9000,
   scoreGapMs: 3200,
   afterCloseMs: 5500,
+  databaseAfterDraftsMs: 9000,
   bodyPace: 'calm',
 };
 
@@ -105,6 +111,7 @@ const LITE_TIMING: Timing = {
   firstScoreAt: 6000,
   scoreGapMs: 3500,
   afterCloseMs: 4000,
+  databaseAfterDraftsMs: 1500,
   bodyPace: 'brisk',
 };
 
@@ -448,7 +455,7 @@ export function buildLeadHuntTimelines(
     'pavel',
     databaseAgent(
       leads.map((each) => each.n),
-      Math.max(0, draftsEnd + DATABASE_AFTER_DRAFTS_MS - CHIPS_AT_MS),
+      Math.max(0, draftsEnd + timing.databaseAfterDraftsMs - CHIPS_AT_MS),
       timing.afterCloseMs
     )
   );
