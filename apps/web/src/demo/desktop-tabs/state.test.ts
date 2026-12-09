@@ -67,13 +67,17 @@ describe('setDemoDesktopTabs', () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it('reloads out of the mode, leaving nothing stored', async () => {
+  it("reloads out of the mode, removing its key and leaving the app's tabs", async () => {
     const { setDemoDesktopTabs } = await load(true);
+    localStorage.setItem('macro:desktop:tabs:someone', '{"version":1}');
 
     setDemoDesktopTabs(false, false);
     vi.advanceTimersByTime(RELOAD_DELAY_MS);
 
     expect(localStorage.getItem(DESKTOP_TABS_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem('macro:desktop:tabs:someone')).toBe(
+      '{"version":1}'
+    );
     expect(reload).toHaveBeenCalledExactlyOnceWith(false);
   });
 

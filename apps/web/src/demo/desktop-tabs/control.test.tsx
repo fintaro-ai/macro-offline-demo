@@ -8,6 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RELOAD_DELAY_MS } from '../settings/state';
 import { DESKTOP_TABS_STORAGE_KEY } from './request';
 
+/** The app's own tab persistence key (`components/app/tab-layout`). */
+const APP_TABS_KEY = 'macro:desktop:tabs:someone';
+
 const touch = vi.hoisted(() => ({ value: false }));
 
 vi.mock('@core/mobile/isTouchDevice', () => ({
@@ -60,8 +63,9 @@ describe('the Desktop tabs switch', { timeout: 30_000 }, () => {
     expect(reload).toHaveBeenCalledExactlyOnceWith(true);
   });
 
-  it('switches it off again, leaving nothing stored', async () => {
+  it("switches it off again, removing its own key and leaving the app's tabs", async () => {
     localStorage.setItem(DESKTOP_TABS_STORAGE_KEY, '1');
+    localStorage.setItem(APP_TABS_KEY, '{"version":1}');
     await mount();
     const toggle = screen.getByRole('switch');
     expect(checked(toggle)).toBe('true');
@@ -70,6 +74,7 @@ describe('the Desktop tabs switch', { timeout: 30_000 }, () => {
     vi.advanceTimersByTime(RELOAD_DELAY_MS);
 
     expect(localStorage.getItem(DESKTOP_TABS_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(APP_TABS_KEY)).toBe('{"version":1}');
     expect(reload).toHaveBeenCalledTimes(1);
   });
 

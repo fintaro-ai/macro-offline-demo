@@ -14,7 +14,11 @@
 export const DESKTOP_TABS_PARAM = 'demo-desktop-tabs';
 export const DESKTOP_TABS_STORAGE_KEY = 'macro-demo:desktop-tabs';
 
-/** What localStorage holds while the mode is on; off leaves nothing behind. */
+/**
+ * What localStorage holds while the mode is on; off removes this key. The
+ * app's own tab persistence (`macro:desktop:tabs:<user>`) is not ours to
+ * touch: it stays until a demo start or reset clears the page's storage.
+ */
 const ON = '1';
 const ON_WORDS = ['', 'on', '1', 'true', 'an', 'ein'];
 const OFF_WORDS = ['off', '0', 'false', 'aus'];
@@ -39,7 +43,7 @@ export function readDesktopTabsRequested(): boolean {
   }
 }
 
-/** Stores the choice; off leaves nothing behind. */
+/** Stores the choice; off removes its key and nothing else. */
 export function writeDesktopTabsRequested(on: boolean): void {
   try {
     if (on) localStorage.setItem(DESKTOP_TABS_STORAGE_KEY, ON);

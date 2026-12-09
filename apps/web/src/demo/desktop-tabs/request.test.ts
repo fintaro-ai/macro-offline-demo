@@ -14,6 +14,11 @@ import {
   writeDesktopTabsRequested,
 } from './request';
 
+/** The app's own tab persistence (`components/app/tab-layout/tab-persistence.ts`). */
+const APP_TABS_KEY = 'macro:desktop:tabs:someone';
+const APP_TABS =
+  '{"version":1,"active":0,"tabs":[{"paneCount":1,"url":"/mail"}]}';
+
 beforeEach(() => {
   localStorage.clear();
 });
@@ -46,8 +51,11 @@ describe('a link value', () => {
 });
 
 describe('the stored choice', () => {
-  it('is off until it is written, and leaves nothing behind when off', () => {
+  it('is off until it is written, and removes only its own key when off', () => {
     expect(readDesktopTabsRequested()).toBe(false);
+
+    // The app's own tab persistence is not this switch's to remove.
+    localStorage.setItem(APP_TABS_KEY, APP_TABS);
 
     writeDesktopTabsRequested(true);
     expect(readDesktopTabsRequested()).toBe(true);
@@ -56,6 +64,7 @@ describe('the stored choice', () => {
     writeDesktopTabsRequested(false);
     expect(readDesktopTabsRequested()).toBe(false);
     expect(localStorage.getItem(DESKTOP_TABS_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(APP_TABS_KEY)).toBe(APP_TABS);
   });
 });
 
