@@ -8,7 +8,7 @@ Die Demo lässt sich auch als statische Website veröffentlichen, etwa auf GitHu
 
 Die normale Adresse zeigt Macro main und sonst nichts: die Original-Marke, keine Demo-Steuerung, kein Startdialog,
 kein Leitfaden, kein Live-Agent. Branding Studio, Demo-Steuerung, Live-Agent, WebMCP und lokale KI erscheinen nur
-mit `?demo-tools` in der Adresse; eine dort gewählte Marke bleibt gespeichert.
+mit `?demo-tools` in der Adresse; eine dort gewählte Marke bleibt gespeichert. Einzige Ausnahme ist die Ecke unten rechts: Fährt eine Maus dorthin, blendet sich der Demo-Knopf ein (nicht am Handy, nicht mit `?demo-clean`) und fadet wieder aus, wenn die Maus weg ist; ein Klick schaltet die Werkzeuge an. Alt+Shift+D tut dasselbe.
 
 | | |
 | --- | --- |

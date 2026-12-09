@@ -12,7 +12,7 @@ Das ZIP entpacken und `Macro-Offline.html` im Browser öffnen. Für diese Fassun
 
 ## Stand: was geht und was nicht
 
-Die normale Adresse zeigt den Macro-Webclient wie Macro main (Original-Marke, keine Demo-Zusätze). Demo-Werkzeuge (Branding Studio, Live-Agent, WebMCP, lokale KI, Demo-Einstellungen) erscheinen nur mit `?demo-tools`.
+Die normale Adresse zeigt den Macro-Webclient wie Macro main (Original-Marke, keine Demo-Zusätze). Demo-Werkzeuge (Branding Studio, Live-Agent, WebMCP, lokale KI, Demo-Einstellungen) erscheinen nur mit `?demo-tools` oder über die Ecke unten rechts: Fährt die Maus dorthin, blendet sich der Demo-Knopf ein, ein Klick schaltet die Werkzeuge an.
 
 | Status | Anzahl |
 |---|---|

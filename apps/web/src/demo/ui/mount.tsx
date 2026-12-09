@@ -1,21 +1,46 @@
 // The demo shell's mount point: `routes/Root.tsx` renders it beside the
 // router's root frame in demo builds only. The shell itself loads lazily and
 // can never take the app down with it.
+import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { lazy } from '@core/util/lazy';
 import { ErrorBoundary, onCleanup, onMount, Show, Suspense } from 'solid-js';
-import { demoShellVisible } from './visibility';
+import { hotCornerAvailable } from './hot-corner';
+import {
+  DEMO_CLEAN_PARAM,
+  DEMO_SHELL_PARAM,
+  demoShellVisible,
+} from './visibility';
 
 const DemoShell = /* @__PURE__ */ lazy(() => import('./shell'));
 // The house AI answers calls in every demo build, with or without `?demo-tools`.
 const HouseAiCallsMount = /* @__PURE__ */ lazy(
   () => import('./house-ai-calls-mount')
 );
+const DemoHotCorner = /* @__PURE__ */ lazy(() => import('./hot-corner-button'));
+
+/**
+ * The plain page's hot corner (`hot-corner.ts`): the Demo button when a mouse
+ * enters the bottom right corner. Not on touch, not with the shell (it owns
+ * the button), not with `?demo-clean`, not under automation unless
+ * `?demo-shell` asks.
+ */
+function hotCornerWanted(): boolean {
+  const params = new URLSearchParams(location.search);
+  return hotCornerAvailable({
+    touch: isTouchDevice(),
+    automated: navigator.webdriver === true,
+    clean: params.has(DEMO_CLEAN_PARAM),
+    shellRequested: params.has(DEMO_SHELL_PARAM),
+    shellVisible: demoShellVisible(),
+  });
+}
 
 /**
  * Without the shell (the plain demo, `?demo-clean`, automation) Alt+Shift+D
- * still reaches the demo controls: it turns the demo's tools on and opens
- * the page again with them open. With the shell, `shell.tsx` owns the key.
+ * (and the hot corner) still reaches the demo controls: it turns the demo's
+ * tools on and opens the page again with them open. With the shell,
+ * `shell.tsx` owns the key.
  */
 function registerPlainLauncherHotkey(): () => void {
   let dispose: (() => void) | undefined;
@@ -51,6 +76,18 @@ export function DemoShellMount() {
           <HouseAiCallsMount />
         </Suspense>
       </ErrorBoundary>
+      <Show when={hotCornerWanted()}>
+        <ErrorBoundary
+          fallback={(error) => {
+            console.error('[demo] the hot corner failed', error);
+            return null;
+          }}
+        >
+          <Suspense>
+            <DemoHotCorner />
+          </Suspense>
+        </ErrorBoundary>
+      </Show>
       <Show when={demoShellVisible()}>
         <ErrorBoundary
           fallback={(error) => {

@@ -1,0 +1,27 @@
+/*
+ * The hot corner's button (`hot-corner-button.tsx`): it fades in when it mounts and
+ * fades out while it leaves. Only this attribute is styled, and no filter or
+ * backdrop filter is used, so it adds no compositing layer to the page.
+ */
+[data-demo-hot-corner] {
+  opacity: 1;
+  transition: opacity var(--demo-hot-corner-fade, 200ms) ease-out;
+  animation: demo-hot-corner-in var(--demo-hot-corner-fade, 200ms) ease-out;
+}
+
+[data-demo-hot-corner][data-leaving] {
+  opacity: 0;
+}
+
+@keyframes demo-hot-corner-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-demo-hot-corner] {
+    transition: none;
+    animation: none;
+  }
+}
