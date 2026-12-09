@@ -24,11 +24,6 @@ beforeAll(async () => {
   worlds.en = seeds.seedWorld('en', NOW);
 }, 180_000);
 
-/** A word on its own, with letters like č and ä counted as letters. */
-function wordPattern(word: string): RegExp {
-  return new RegExp(`(?<![\\p{L}\\p{N}])${word}(?![\\p{L}\\p{N}])`, 'u');
-}
-
 // The invented newcomer keeps her first name in the brand's world.
 const OLD_WORDS = [
   ...new Set(
@@ -40,6 +35,21 @@ const OLD_WORDS = [
   'Maximilian',
   'Alpenblick',
 ];
+const OLD_SURNAMES = new Set(
+  ALPENBLICK_PACK.people.map((person) => person.lastName)
+);
+
+/**
+ * A surname after a capitalized word is an external person or business that
+ * only shares the name ("Sandra Gruber", "Elektro Huber OG"): it stays.
+ */
+function leftoverPattern(word: string): RegExp {
+  const external = OLD_SURNAMES.has(word) ? '(?<!\\p{Lu}\\p{L}+ )' : '';
+  return new RegExp(
+    `(?<![\\p{L}\\p{N}])${external}${word}(?![\\p{L}\\p{N}])`,
+    'u'
+  );
+}
 
 describe.each(['de', 'en'] as const)('the Kira world (%s)', (locale) => {
   const world = () => worlds[locale]!;
@@ -68,7 +78,7 @@ describe.each(['de', 'en'] as const)('the Kira world (%s)', (locale) => {
   it('holds no word of the default cast: no name, surname, mailbox or organization', () => {
     const json = JSON.stringify(world());
     for (const word of OLD_WORDS) {
-      const found = wordPattern(word).exec(json);
+      const found = leftoverPattern(word).exec(json);
       expect(
         found && json.slice(Math.max(0, found.index - 40), found.index + 60),
         word

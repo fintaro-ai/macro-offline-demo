@@ -186,11 +186,33 @@ export function createRewriter(
     );
   }
 
-  // 7. A surname left on its own.
+  // 6b. A first name in lowercase inside a booking slug ("lena-und-jonas") or
+  // a branch prefix ("david/portal"): the keys and handles that stay as they are
+  // never have a second name or a slash after them.
+  if (firsts.length) {
+    const lower = new Map<string, string>();
+    for (const first of firsts) {
+      const target = byFirst.get(first);
+      if (target) lower.set(first.toLowerCase(), target.first.toLowerCase());
+    }
+    const names = [...lower.keys()].join('|');
+    const branchNames = [...lower.keys()].filter((name) => name !== 'max');
+    const swap = (text: string): string =>
+      text.replace(/\p{Ll}+/gu, (word) => lower.get(word) ?? word);
+    add(`(?:${names})-(?:und|and)-(?:${names})\\b`, swap);
+    add(`(?<![A-Za-z0-9.@/_-])(?:${branchNames.join('|')})/`, swap);
+  }
+
+  // 7. A surname left on its own, unless a capitalized word stands before it:
+  // "Sandra Gruber", "Elektro Huber OG" and "Heurigen Mayer" are external
+  // people and businesses that only share the name.
   if (surnames.length) {
     add(
       `\\b(?:${surnames.map(escapeRegExp).join('|')})\\b`,
-      (text) => bySurname.get(text)?.first ?? text
+      (text, offset, input) =>
+        /\p{Lu}\p{L}+ $/u.test(input.slice(Math.max(0, offset - 24), offset))
+          ? text
+          : (bySurname.get(text)?.first ?? text)
     );
   }
 

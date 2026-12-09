@@ -446,6 +446,10 @@ How a boot gets its cast:
   (`rewriteWorldData`, idempotent) and at runtime through the brand text swap
   (`runtimeWorldText` in `studio/engine/identity.ts`), for text the app builds
   while it runs.
+  A surname after a capitalized word is an external person or business that
+  only shares the name ("Sandra Gruber", "Elektro Huber OG") and stays; the
+  cast's lowercase first names in booking slugs and branch prefixes follow
+  the pack too.
 - Handlers and seeds that need an address use `DEMO_DOMAIN`, never a literal
   `alpenblick.example`; the rewrite catches the ones the seeds wrote.
 

@@ -113,6 +113,31 @@ describe('createRewriter', () => {
     );
   });
 
+  it('leaves a surname alone after a capitalized word: external people and businesses', () => {
+    expect(rewriter.text('Sandra Gruber')).toBe('Sandra Gruber');
+    expect(rewriter.text('Hausverwaltung Gruber & Söhne')).toBe(
+      'Hausverwaltung Gruber & Söhne'
+    );
+    expect(rewriter.text('im Heurigen Mayer am Pfarrplatz')).toBe(
+      'im Heurigen Mayer am Pfarrplatz'
+    );
+    expect(rewriter.text(`${old('sophie').lastName} hat zugesagt`)).toBe(
+      `${now('sophie').firstName} hat zugesagt`
+    );
+  });
+
+  it('turns the cast’s lowercase first names in a booking slug and a branch prefix', () => {
+    expect(rewriter.text('lena-und-jonas')).toBe(
+      `${now('lena').firstName.toLowerCase()}-und-${now('jonas').firstName.toLowerCase()}`
+    );
+    expect(rewriter.text('david/portal-rechnungen')).toBe(
+      `${now('david').firstName.toLowerCase()}/portal-rechnungen`
+    );
+    // Keys and mailbox parts stay.
+    expect(rewriter.text('"key":"david"')).toBe('"key":"david"');
+    expect(rewriter.text('/api/max/users')).toBe('/api/max/users');
+  });
+
   it('never leaves a word of the default cast behind', () => {
     const everything = ALPENBLICK_PACK.people
       .flatMap((person) => [person.name, person.firstName, person.email])
