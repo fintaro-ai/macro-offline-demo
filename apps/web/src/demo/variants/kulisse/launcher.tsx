@@ -159,7 +159,14 @@ export function Launcher(props: LauncherProps) {
   return (
     <>
       <Show when={!props.phone && props.hideDock}>
-        <div class="ku-dock-zone" aria-hidden="true" onPointerEnter={reveal} />
+        <div class="ku-dock-zone" aria-hidden="true">
+          <div
+            class="ku-dock-handle"
+            onPointerEnter={reveal}
+            onPointerDown={reveal}
+            onPointerLeave={settle}
+          />
+        </div>
       </Show>
       <nav
         class="ku-launcher"
@@ -206,15 +213,13 @@ export function Launcher(props: LauncherProps) {
             onClick={props.onSearch}
             onTip={props.onTip}
           />
-          <Show when={!props.phone}>
-            <Command
-              glyph="plus"
-              label={t('demoVariants.kulisseNew')}
-              phone={props.phone}
-              onClick={props.onCreate}
-              onTip={props.onTip}
-            />
-          </Show>
+          <Command
+            glyph="plus"
+            label={t('demoVariants.kulisseNew')}
+            phone={props.phone}
+            onClick={props.onCreate}
+            onTip={props.onTip}
+          />
           <Show when={props.phone}>
             <Command
               glyph="exit"

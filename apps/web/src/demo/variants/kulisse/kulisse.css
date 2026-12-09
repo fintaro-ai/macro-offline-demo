@@ -355,13 +355,36 @@
 [data-kit='kulisse'] .ku-launcher[data-hidden] .ku-dock {
   pointer-events: none;
 }
+/* The zone passes every click through; only the small handle in it takes the
+   pointer (the frame below never sees a pointer move, so something on the
+   page must). */
 [data-kit='kulisse'] .ku-dock-zone {
   position: absolute;
   z-index: 5;
-  left: 20%;
-  right: 20%;
+  left: 0;
+  right: 0;
   bottom: 0;
+  display: flex;
+  justify-content: center;
   height: 14px;
+  pointer-events: none;
+}
+[data-kit='kulisse'] .ku-dock-handle {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 140px;
+  height: 14px;
+  padding-bottom: 3px;
+  pointer-events: auto;
+}
+[data-kit='kulisse'] .ku-dock-handle::after {
+  content: '';
+  width: 48px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--muted);
+  opacity: 0.55;
 }
 [data-kit='kulisse'] .ku-group {
   display: flex;

@@ -114,8 +114,17 @@ describe('Kulisse dock', () => {
     expect(container.querySelector('.ku-exit')).toBeNull();
   });
 
-  it('is a bar with Search and the way back to Macro on a phone', () => {
-    const { container, onExit, onTip, entry } = renderDock({ phone: true });
+  it('is a bar with Search, New and the way back to Macro on a phone', () => {
+    const { container, onExit, onCreate, onTip, entry } = renderDock({
+      phone: true,
+    });
+    const commands = [
+      ...container.querySelectorAll<HTMLElement>('.ku-command'),
+    ];
+    // Search, New and the exit: New is on a phone too.
+    expect(commands).toHaveLength(3);
+    fireEvent.click(commands[1] as HTMLElement);
+    expect(onCreate).toHaveBeenCalledOnce();
     expect(
       container.querySelector('.ku-launcher')?.hasAttribute('data-phone')
     ).toBe(true);
@@ -131,11 +140,19 @@ describe('Kulisse dock', () => {
     const nav = container.querySelector('.ku-launcher') as HTMLElement;
     expect(nav.hasAttribute('data-hidden')).toBe(true);
     fireEvent.pointerEnter(
-      container.querySelector('.ku-dock-zone') as HTMLElement
+      container.querySelector('.ku-dock-handle') as HTMLElement
     );
     expect(nav.hasAttribute('data-hidden')).toBe(false);
     fireEvent.pointerLeave(nav);
     vi.advanceTimersByTime(DOCK_HIDE_MS);
     expect(nav.hasAttribute('data-hidden')).toBe(true);
+  });
+
+  it('keeps its zone empty: only the handle in it is a hit area', () => {
+    const { container } = renderDock({ hideDock: true });
+    const zone = container.querySelector('.ku-dock-zone') as HTMLElement;
+    expect([...zone.children].map((child) => child.className)).toEqual([
+      'ku-dock-handle',
+    ]);
   });
 });

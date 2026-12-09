@@ -257,10 +257,33 @@ describe('Kulisse shell', () => {
       info('p3', 'home', { z: 0 }),
     ]);
     frame.posted = [];
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    // From the kit's own chrome (the focused dock entry) Escape goes back.
+    fireEvent.keyDown(entry(container, 'tasks') as HTMLElement, {
+      key: 'Escape',
+    });
     expect(ops()).toContainEqual(
       expect.objectContaining({ op: 'focus', pane: 'p1' })
     );
+  });
+
+  it('leaves Escape from Macro’s content to Macro', () => {
+    const { container } = mount();
+    report(THREE());
+    fireEvent.click(
+      card(container, 'p2')?.querySelector('.ku-card-main') as HTMLElement
+    );
+    report([
+      info('p1', 'mail', { z: 1 }),
+      info('p2', 'tasks', { state: 'max', active: true, z: 2 }),
+      info('p3', 'home', { z: 0 }),
+    ]);
+    frame.posted = [];
+    // Escape pressed in the frame (a menu or dialog of Macro) is reported.
+    frame.props?.onKey?.({ key: 'escape' });
+    // And an Escape on the page, outside the kit's chrome, is not the kit's.
+    const outside = container.querySelector('[data-testid="live-frame"]');
+    fireEvent.keyDown(outside as HTMLElement, { key: 'Escape' });
+    expect(ops()).toEqual([]);
   });
 
   it('saves the deck as modules, never pane ids', () => {

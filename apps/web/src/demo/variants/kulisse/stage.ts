@@ -413,8 +413,8 @@ export type SavedDeck = { front: string[]; strip: string[][] };
 
 export const EMPTY_SAVED_DECK: SavedDeck = { front: [], strip: [] };
 
-/** An entry id as a saved link could carry it. */
-const ENTRY_ID = /^[a-z][a-z0-9-]{0,47}$/;
+/** An entry id as a saved link could carry it; the one source of the kit. */
+export const ENTRY_ID = /^[a-z][a-z0-9-]{0,47}$/;
 
 function readIds(value: unknown, limit: number): string[] {
   if (!Array.isArray(value)) return [];

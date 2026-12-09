@@ -33,6 +33,7 @@ import {
   type VariantWindowTrace,
 } from '../frame-messages';
 import { kitBrandTokens, useKitBrand } from '../kit/brand';
+import { type DeskLayout, deskRoute } from '../kit/desk-layout';
 import { dragPolicy } from '../kit/float/geometry';
 import { createFrameEngine } from '../kit/frame-engine';
 import {
@@ -56,7 +57,7 @@ import { LiveFrame } from '../kit/live-frame';
 import { browserStorage } from '../kit/persist';
 import { createWindowOpenTracker } from '../kit/window-open';
 import { isLive, NATIVE_VIEWS, OWN_LOOK } from './catalog';
-import { type KulisseKey, kulisseKeyOf } from './keys';
+import { inKitChrome, type KulisseKey, kulisseKeyOf } from './keys';
 import { Landscape } from './landscape';
 import { Launcher } from './launcher';
 import {
@@ -95,8 +96,12 @@ function moduleRoute(id: string): string {
 
 /** The address a frame starts at to hold these modules, one pane each. */
 export function deckStartRoute(ids: readonly string[]): string | undefined {
-  if (ids.length === 0) return undefined;
-  return ids.map(moduleRoute).join('/~');
+  const layout: DeskLayout = {
+    windows: ids.map((id) => ({ id, state: 'normal', snap: 'none' })),
+    order: ids.map((_, index) => index),
+    focused: 0,
+  };
+  return deskRoute(layout, moduleRoute);
 }
 
 /** Reports that change nothing but geometry wait this long before a check. */
@@ -516,7 +521,11 @@ export function KulisseShell(props: KitShellProps) {
     tracker.report(engine.windows());
     reconcile();
   };
-  const onFrameKey = (key: VariantKey) => handleKey(key);
+  /** Escape in the frame is Macro's own (a menu, a dialog): never the stage's. */
+  const onFrameKey = (key: VariantKey) => {
+    if (key.key === 'escape') return;
+    handleKey(key);
+  };
   const onReload = () => {
     engine.reload();
     if (desk()) {
@@ -546,7 +555,10 @@ export function KulisseShell(props: KitShellProps) {
     const onKeyDown = (event: KeyboardEvent) => {
       const key = kulisseKeyOf(event, { windows: desk() });
       if (!key) return;
-      if (key.key !== 'escape') event.preventDefault();
+      if (key.key === 'escape') {
+        // Only the kit's own chrome answers Escape, never Macro's content.
+        if (!inKitChrome(event)) return;
+      } else event.preventDefault();
       handleKey(key);
     };
     window.addEventListener('resize', onResize);
@@ -581,7 +593,7 @@ export function KulisseShell(props: KitShellProps) {
       <Landscape />
       <Show when={!phone()}>
         <Topline
-          brandName={brand.name() ?? 'Kulisse'}
+          brandName={brand.name() ?? t('demoVariants.panelKulisse')}
           titles={titles()}
           pair={deck().front.length > 1}
           stage={stageShown()}

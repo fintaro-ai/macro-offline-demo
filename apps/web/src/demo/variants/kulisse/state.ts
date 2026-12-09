@@ -10,7 +10,12 @@
  */
 import { LOCAL_STORAGE_WORLD_PREFIX } from '../../store/persistence';
 import { createKitStore } from '../kit/persist';
-import { EMPTY_SAVED_DECK, readSavedDeck, type SavedDeck } from './stage';
+import {
+  EMPTY_SAVED_DECK,
+  ENTRY_ID,
+  readSavedDeck,
+  type SavedDeck,
+} from './stage';
 
 export const STORAGE_KEY = `${LOCAL_STORAGE_WORLD_PREFIX}variant-kulisse`;
 export const SCHEMA = 2;
@@ -43,9 +48,6 @@ export function freshState(): KulisseState {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
-/** An entry id as a link could carry it. */
-const ENTRY_ID = /^[a-z][a-z0-9-]{0,47}$/;
 
 /** A stored value made safe: unknown fields dropped, the rest checked. */
 export function validateState(data: unknown): KulisseState {
