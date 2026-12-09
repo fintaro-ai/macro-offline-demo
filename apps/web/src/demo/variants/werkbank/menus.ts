@@ -79,16 +79,6 @@ export type MenuAction =
   | { kind: 'open'; viewId: string }
   | { kind: 'exit' };
 
-const ARRANGE: Record<
-  'arrange-cascade' | 'arrange-tile' | 'arrange-halves' | 'arrange-max',
-  VariantArrange
-> = {
-  'arrange-cascade': 'cascade',
-  'arrange-tile': 'tile',
-  'arrange-halves': 'halves',
-  'arrange-max': 'max',
-};
-
 const SEPARATOR: MenuItem = { kind: 'separator' };
 
 function item(
@@ -177,6 +167,73 @@ export function menuModel(context: MenuContext): MenuDef[] {
   ];
 }
 
+/** An item that is not a window of the Window menu. */
+type FixedItemId = Exclude<MenuItemId, `focus:${string}`>;
+
+/** What an item asks of the page for the windows on the desk, or undefined. */
+type Resolve = (
+  context: MenuContext,
+  front: VariantWindowInfo | undefined
+) => MenuAction | undefined;
+
+const windowOp = (op: VariantWindowOp): MenuAction => ({ kind: 'window', op });
+
+/** An item that needs the front window and asks for an op on it. */
+const onFront =
+  (ask: (front: VariantWindowInfo) => MenuAction | undefined): Resolve =>
+  (_context, front) =>
+    front ? ask(front) : undefined;
+
+const arrange =
+  (mode: VariantArrange): Resolve =>
+  () =>
+    windowOp({ op: 'arrange', mode });
+
+const snap = (zone: 'left' | 'right'): Resolve =>
+  onFront((front) => windowOp({ op: 'snap', pane: front.pane, zone }));
+
+/** Every fixed item and what choosing it asks for. */
+const RESOLVERS: Record<FixedItemId, Resolve> = {
+  search: () => ({ kind: 'command', command: 'search' }),
+  new: () => ({ kind: 'command', command: 'create' }),
+  exit: () => ({ kind: 'exit' }),
+  undo: () => windowOp({ op: 'undo' }),
+  redo: () => windowOp({ op: 'redo' }),
+  overview: (context) => windowOp({ op: 'overview', on: !context.overview }),
+  desktop: (context) => windowOp({ op: 'desktop', on: !context.desktop }),
+  'arrange-cascade': arrange('cascade'),
+  'arrange-tile': arrange('tile'),
+  'arrange-halves': arrange('halves'),
+  'arrange-max': arrange('max'),
+  'new-window': onFront((front) => {
+    const viewId = windowEntry(front);
+    return viewId ? { kind: 'open', viewId } : undefined;
+  }),
+  // A last pane cannot close (Macro keeps one open).
+  close: (context, front) =>
+    front && context.windows.length > 1
+      ? windowOp({ op: 'close', pane: front.pane })
+      : undefined,
+  minimize: onFront((front) => windowOp({ op: 'minimize', pane: front.pane })),
+  zoom: onFront((front) => windowOp(zoomOp(front))),
+  'snap-left': snap('left'),
+  'snap-right': snap('right'),
+};
+
+/** A window of the Window menu: a minimized one comes back, the others come forward. */
+function focusAction(
+  pane: string,
+  context: MenuContext
+): MenuAction | undefined {
+  const win = context.windows.find((each) => each.pane === pane);
+  if (!win) return undefined;
+  return windowOp({ op: win.state === 'min' ? 'restore' : 'focus', pane });
+}
+
+function isFixedItem(id: MenuItemId): id is FixedItemId {
+  return !id.startsWith('focus:');
+}
+
 /**
  * What choosing `id` asks of the page, or undefined when it cannot run (a
  * window item with no front window, an unknown id).
@@ -185,62 +242,8 @@ export function menuAction(
   id: MenuItemId,
   context: MenuContext
 ): MenuAction | undefined {
-  const front = frontWindow(context.windows);
-  if (id === 'search') return { kind: 'command', command: 'search' };
-  if (id === 'new') return { kind: 'command', command: 'create' };
-  if (id === 'exit') return { kind: 'exit' };
-  if (id === 'undo' || id === 'redo') {
-    return { kind: 'window', op: { op: id } };
-  }
-  if (id === 'overview') {
-    return { kind: 'window', op: { op: 'overview', on: !context.overview } };
-  }
-  if (id === 'desktop') {
-    return { kind: 'window', op: { op: 'desktop', on: !context.desktop } };
-  }
-  if (id === 'arrange-cascade' || id === 'arrange-tile') {
-    return { kind: 'window', op: { op: 'arrange', mode: ARRANGE[id] } };
-  }
-  if (id === 'arrange-halves' || id === 'arrange-max') {
-    return { kind: 'window', op: { op: 'arrange', mode: ARRANGE[id] } };
-  }
-  if (id.startsWith('focus:')) {
-    const pane = id.slice('focus:'.length);
-    const win = context.windows.find((each) => each.pane === pane);
-    if (!win) return undefined;
-    // A minimized window comes back; the others come forward.
-    return {
-      kind: 'window',
-      op: { op: win.state === 'min' ? 'restore' : 'focus', pane },
-    };
-  }
-  if (!front) return undefined;
-  if (id === 'new-window') {
-    const viewId = windowEntry(front);
-    return viewId ? { kind: 'open', viewId } : undefined;
-  }
-  if (id === 'close') {
-    return context.windows.length > 1
-      ? { kind: 'window', op: { op: 'close', pane: front.pane } }
-      : undefined;
-  }
-  if (id === 'minimize') {
-    return { kind: 'window', op: { op: 'minimize', pane: front.pane } };
-  }
-  if (id === 'zoom') return { kind: 'window', op: zoomOp(front) };
-  if (id === 'snap-left') {
-    return {
-      kind: 'window',
-      op: { op: 'snap', pane: front.pane, zone: 'left' },
-    };
-  }
-  if (id === 'snap-right') {
-    return {
-      kind: 'window',
-      op: { op: 'snap', pane: front.pane, zone: 'right' },
-    };
-  }
-  return undefined;
+  if (!isFixedItem(id)) return focusAction(id.slice('focus:'.length), context);
+  return RESOLVERS[id]?.(context, frontWindow(context.windows));
 }
 
 /** The enabled items of a menu, in order: what the arrow keys walk. */

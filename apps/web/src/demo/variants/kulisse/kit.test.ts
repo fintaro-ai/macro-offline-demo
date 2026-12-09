@@ -77,8 +77,12 @@ describe('Kulisse state', () => {
     const storage = new Map<string, string>();
     const fake = {
       getItem: (key: string) => storage.get(key) ?? null,
-      setItem: (key: string, value: string) => void storage.set(key, value),
-      removeItem: (key: string) => void storage.delete(key),
+      setItem: (key: string, value: string) => {
+        storage.set(key, value);
+      },
+      removeItem: (key: string) => {
+        storage.delete(key);
+      },
     };
     const state = {
       ...freshState(),

@@ -146,19 +146,33 @@ and their positions are the float layer's, not saved here.
 
 ## Measured
 
-2026-12-09. `kit-check.ts --kit=fensterbank --strict` against a vite dev
-server (not a static build) on a shared four-core machine at load 6 to 18,
-headless Chromium, cold module cache. Dev-server numbers are not budget
-numbers: the painted and ready times and the heap include unminified
-modules and the dev server's cold transforms, so `--budgets` is not claimed
-(it is meant for a static build, which was not made here). No
-`KIT_BUDGET_OVERRIDES` entry is added.
+2026-12-09, `kit-check.ts --kit=fensterbank --strict --budgets` on a **static build**
+(`bunx vite build -c vite.config.ts --mode demo --base ./` of 8d5d25e5ed plus
+the uncommitted working tree, served by a plain static file server), headless
+Chromium, fresh context, German, light, desktop 1440x900 and phone 390x844, on
+a machine with no other build or browser running. Times run from the frame's
+address being set (painted, ready), from the press to the frame reporting the
+entry in front (a module to the front), or from a window op sent to the
+frame's report showing it; heap after a forced GC. No `KIT_BUDGET_OVERRIDES`
+entry is set: the kit is held to the floor.
 
-| Run | Result |
-| --- | --- |
-| Desktop 1440x900, en, light, `--strict` | No failures. Every entry (8 modules) came to the front in 111 to 1437 ms (calendar slowest, first open); 0 remounted windows over focus, minimize, restore, maximize, snap left, overview and show desktop; one live frame, no Macro navigation in it, no outside request, no page error. Window ops 10 to 276 ms (minimize 118, snap left 218). Heap 486 / 548 / 590 MB with 1 / 4 / 8 windows. Painted 37 s, ready 39 s from the frame's address (cold dev server). |
-| Phone 390x844, en, dark, `--strict` | No failures. Home, mail, chat, tasks reach the front in 2 to 262 ms; one frame, no Macro navigation, no error. Painted 34 s, ready 37 s (cold dev server). |
-| Desktop de, light | Two earlier runs on a cold server left the first two to four launches (mail, tasks, calendar, home) timing out at the 8 s limit while later ones took 369 to 1792 ms; they passed once the modules were cached. |
+| Measure | Floor budget | Desktop | Phone |
+| --- | --- | --- | --- |
+| First paint | 3.5 s | 2.33 s | 2.07 s |
+| Ready | 5 s | 3.45 s | 3.06 s |
+| A module to the front, median | 0.8 s | 244 ms (8 entries) | 126 ms (4 entries) |
+| A module to the front, slowest | 0.8 s | 640 ms (Calendar, first open) | 227 ms (Chat) |
+| One window op, slowest budgeted | 100 ms | 89 ms (minimize) | no windows |
+| Heap, 1 window | 220 MB | 131 MB | 123 MB |
+| Heap, 4 windows | 280 MB | 185 MB | 153 MB |
+| Heap, 8 windows | 400 MB | 222 MB | no windows |
+
+Both runs exit 0 with **no budget over**: one live frame, no Macro navigation
+in it, no request left the page, no page or console error, 0 remounts over
+focus, minimize, restore, maximize, snap left, overview and show desktop
+(overview on 158 ms and off 133 ms are recorded, not budgeted). One sample per
+viewport. This replaces the earlier dev-server notes, whose times and heap
+(painted 37 s, heap 486 MB) were dev-server numbers and not budget numbers.
 
 By hand with Playwright screenshots (de light, en dark, phone de light): the
 plain desktop with tiles, the start menu, three windows, the snap layouts
@@ -173,12 +187,9 @@ wide (no horizontal scroll), the tray's right edge is 18 px inside it and the
 show-desktop strip ends at the edge. In the German run the title bars read
 "Start", "E-Mail", "Aufgaben", "Chat", "Agenten", "Kunden", like the taskbar.
 
-Over budget on this machine (budget in brackets): painted and ready
-(3.5 s, 5 s), heap (220 / 280 / 400 MB), one window op (100 ms: minimize 118,
-snap left 218), a first module open (800 ms: calendar 1437). Not measured:
-frame rate while dragging, motion duration, `--budgets` on a static build,
-`agent-e2e.ts --gate`, touch long press on Maximize, a real tablet or
-touch device, Branding Studio brands.
+Not measured: frame rate while dragging, motion duration,
+`agent-e2e.ts --gate`, touch long press on Maximize, a real tablet or touch
+device, Branding Studio brands. The hand checks above ran on a dev server.
 
 ## Map
 

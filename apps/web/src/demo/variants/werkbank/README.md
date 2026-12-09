@@ -148,8 +148,6 @@ desktop, every window maximized (halves from 1024 px, `fitPolicy`); Zoom is
 dimmed there, and the title buttons get 44 px hit areas (also under a coarse
 pointer). The dock's icons get smaller before they wait in the tray
 (`dockLayout`), and the magnification is for a mouse only.
-Tablets keep the window desktop, every window maximized (halves from
-1024 px, `fitPolicy`).
 
 ## Keys
 
@@ -169,8 +167,8 @@ change to the shared frame key layer, not to this kit).
 | Alt+O, Alt+D | The overview (the menus' key, works from inside a window), show the desktop |
 | Escape | Close the open menu or flyout, then leave the overview |
 
-Typing in a field keeps its keys (`typingIn`): Option+digit types `[`, `|` and
-`{` on a German Mac.
+Typing in a field keeps its keys (`typingIn`): on some keyboard layouts
+(German, for one) Alt+digit types `[`, `|` and `{`.
 
 ## State
 
@@ -184,46 +182,40 @@ is Macro data. The windows themselves are Macro's panes: the frame keeps them.
 
 ## Measured
 
-`demo/scripts/kit-check.ts --strict --plain --budgets` on a static demo build
-(`bunx vite build -c vite.config.ts --mode demo --base ./` of 5b009e7ce3 plus
-this kit's uncommitted files, served locally), cold context, 2026-12-09. Times
-run from the frame's address being set (painted, ready), from the dock press
-to the frame reporting the module in front (opening), or from a window op sent
-to the frame's report showing it; heap after a forced GC. Werkbank has no
-views of its own, so there is no kit view time, and no entry in
-`KIT_BUDGET_OVERRIDES`: it is held to the floor.
+2026-12-09, `kit-check.ts --kit=werkbank --strict --budgets` on a **static build**
+(`bunx vite build -c vite.config.ts --mode demo --base ./` of 8d5d25e5ed plus
+the uncommitted working tree, served by a plain static file server), headless
+Chromium, fresh context, German, light, desktop 1440x900 and phone 390x844, on
+a machine with no other build or browser running. Times run from the frame's
+address being set (painted, ready), from the press to the frame reporting the
+entry in front (a module to the front), or from a window op sent to the
+frame's report showing it; heap after a forced GC. No `KIT_BUDGET_OVERRIDES`
+entry is set: the kit is held to the floor.
 
-| Run | Painted | Ready | Opening a module | Heap boot / 4 / 8 / end |
-| --- | --- | --- | --- | --- |
-| desktop 1440x900, DE, light | 3.36 s | 4.77 s | 145 ms to 1.9 s (median 480 ms) | 131 / 184 / 206 / 216 MB |
-| desktop 1440x900, EN, dark (earlier build, before the window-name and touch-size changes) | 3.32 s | 4.46 s | 119 ms to 903 ms | 129 / 182 / 204 / 216 MB |
-| phone 390x844, EN, dark | 2.95 s | 4.40 s | 121 to 500 ms (4 tabs) | 122 / 151 / – / 151 MB |
-| phone 390x844, DE, light (earlier build) | 2.04 s | 3.09 s | 79 to 200 ms (4 tabs) | 123 / 153 / – / 153 MB |
+| Measure | Floor budget | Desktop | Phone |
+| --- | --- | --- | --- |
+| First paint | 3.5 s | 2.29 s | 2.18 s |
+| Ready | 5 s | 3.23 s | 3.19 s |
+| A module to the front, median | 0.8 s | 195 ms (17 entries) | 130 ms (4 entries) |
+| A module to the front, slowest | 0.8 s | 694 ms (Documents; Calendar 668) | 262 ms (Chat) |
+| One window op, slowest budgeted | 100 ms | 98 ms (snap left) | no windows |
+| Heap, 1 window | 220 MB | 131 MB | 123 MB |
+| Heap, 4 windows | 280 MB | 184 MB | 153 MB |
+| Heap, 8 windows | 400 MB | 206 MB (218 MB at the end) | no windows |
 
-Window ops on the desktop (a window behind the front one, then the whole
-desk), from the op to the frame's report, across the three desktop runs: focus
-56-69 ms, minimize 98-114, restore 50-106, maximize 55-108, snap left 39-188;
-overview on 127-800, overview off 5-238 and show desktop 6-137 are recorded,
-not budgeted. **Remounts: 0** in every window run. Every run: one live frame,
-none of Macro's navigation in it, no request left the page, no page or console
-errors, every dock entry came to the front; the plain URL showed no kit.
+Both runs exit 0 with **no budget over**. Werkbank has no views of its own, so
+there is no kit view time. One live frame, no Macro navigation in it, no
+request left the page, no page or console error, 0 remounts, every dock entry
+came to the front. Overview on (187 ms) is recorded, not budgeted. One sample
+per viewport; snap left at 98 ms is 2 ms under the floor, so a slower machine
+can put it over.
 
-Over budget, on a machine shared with other builds and browsers (load average
-6 to 10 on 4 cores, and out-of-memory kills of other processes during the
-session): painted and ready on the desktop once (3.6 s / 5.1 s against 3.5 s
-/ 5.0 s), Calendar, Documents, Tasks and Reviews opening 0.8 to 1.9 s against
-0.8 s (the cold load of Macro's own module code, not the kit), and single
-window ops of 100 to 190 ms against 100 ms. A control run of Warmthunder
-(`--kit=warmthunder`, same build, same minute) was just as slow: painted
-4.1 s, ready 5.9 s, minimize 124 ms, snap left 190 ms, modules opening up to
-1.7 s. The numbers therefore say the machine, not the kit; they were not
-re-measured on a quiet machine, so `--budgets` is **not** recorded as passing
-on the desktop. The phone runs passed `--budgets`.
-
-Not measured: the dock's magnification frame rate and the motion durations
-(the window motion is the kit layer's and unit-tested in `../kit/float/`), a
-Macro window's content paint, and a real touch tablet (the tablet width was
-checked at 1100 and 820 px with a mouse).
+This replaces the earlier table, which was taken on a machine shared with
+other builds and recorded desktop budget misses (painted 3.6 s, ready 5.1 s,
+single window ops of 100 to 190 ms) that this quiet run does not repeat. The
+earlier notes on the dock's magnification frame rate, the motion durations,
+a Macro window's content paint and a real touch tablet (checked at 1100 and
+820 px with a mouse) stay open: not measured.
 
 ## Map
 

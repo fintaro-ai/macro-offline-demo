@@ -106,9 +106,10 @@ export function WerkbankShell(props: KitShellProps) {
   const [popup, setPopup] = createSignal<Popup | undefined>();
   const [now, setNow] = createSignal(new Date());
   const systemDark = createSystemDark();
-  const resolvedTheme = () => {
-    if (theme() === 'auto') return systemDark() ? 'dark' : 'light';
-    return theme();
+  const resolvedTheme = (): 'light' | 'dark' => {
+    const chosen = theme();
+    if (chosen === 'auto') return systemDark() ? 'dark' : 'light';
+    return chosen;
   };
   const brand = useKitBrand({ follow: followBrand, theme: resolvedTheme });
 

@@ -4,6 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  type FrameWindow,
   forwardSwitchKeys,
   PREVIEW_EVENT,
   readPreviewRequest,
@@ -17,10 +18,10 @@ import {
 } from './page-link';
 
 /** An iframe in the test page, standing in for the live frame. */
-function framed(): { owner: HTMLIFrameElement; view: Window } {
+function framed(): { owner: HTMLIFrameElement; view: FrameWindow } {
   const owner = document.createElement('iframe');
   document.body.append(owner);
-  const view = owner.contentWindow;
+  const view = owner.contentWindow as FrameWindow | null;
   if (!view) throw new Error('no frame window');
   return { owner, view };
 }

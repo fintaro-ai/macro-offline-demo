@@ -135,40 +135,33 @@ the first frame (`deckFromSaved`). `?demo-reset` clears it.
 
 ## Measured
 
-9 December 2026, `kit-check.ts --strict --plain` on a **dev server** (Vite,
-unbundled, headless Chromium, 1440x900 and 390x844) with the whole matrix: desktop and
-phone, `--locale=de|en`, `--theme=light|dark`, eight runs. All eight pass
-(no request left the page, no page error, one live frame, no Macro
-navigation in it, no window remounted in the window ops, no kit on the plain
-URL, every launcher entry came to the front). The one desktop run that did not
-reach a report (the browser was killed by the machine running out of memory
-at the plain-URL step) was run again and passed. Each desktop run logs one console
-error, a 403 from the dev server for a font in the shared `node_modules`
-(outside its file root); it comes from the dev setup, not the kit.
+2026-12-09, `kit-check.ts --kit=kulisse --strict --budgets` on a **static build**
+(`bunx vite build -c vite.config.ts --mode demo --base ./` of 8d5d25e5ed plus
+the uncommitted working tree, served by a plain static file server), headless
+Chromium, fresh context, German, light, desktop 1440x900 and phone 390x844, on
+a machine with no other build or browser running. Times run from the frame's
+address being set (painted, ready), from the press to the frame reporting the
+entry in front (a module to the front), or from a window op sent to the
+frame's report showing it; heap after a forced GC. No `KIT_BUDGET_OVERRIDES`
+entry is set: the kit is held to the floor.
 
-**Budgets: not measured (dev server).** `--budgets` needs a static build
-(`bunx vite build -c vite.config.ts --mode demo --base ./`), which the machine
-could not hold next to the other work. The dev server loads every module on
-its own, so the numbers below are for orientation only; paint, ready and the
-heap are over the floor budgets (paint and ready by 4 to 10 times, heap by
-more than 2 times), which says nothing about the built kit. No
-`KIT_BUDGET_OVERRIDES` entry is set.
-
-| Measure | Floor budget | Dev server, desktop (4 runs) | Dev server, phone (4 runs) |
+| Measure | Floor budget | Desktop | Phone |
 | --- | --- | --- | --- |
-| First paint | 3.5 s | 13.8 to 36.5 s | 14.4 to 31.3 s |
-| Ready | 5 s | 14.9 to 37.5 s | 16.4 to 34.3 s |
-| A module to the front, median | 0.8 s | 184 to 214 ms | 121 to 127 ms |
-| A module to the front, slowest | 0.8 s | 649 to 1789 ms (the 1.8 s one was Calendar, cold) | 154 to 180 ms |
-| One window op, slowest | 100 ms | 77 to 129 ms (overview on 129 ms) | none (no windows) |
-| Heap, 1 window | 220 MB | 485 to 487 MB | 477 to 480 MB (modules only) |
-| Heap, 4 windows | 280 MB | 548 to 551 MB | 493 to 514 MB |
-| Heap, 8 windows | 400 MB | 576 to 579 MB | none |
+| First paint | 3.5 s | 2.45 s | 2.07 s |
+| Ready | 5 s | 3.55 s | 3.05 s |
+| A module to the front, median | 0.8 s | 192 ms (17 entries) | 122 ms (4 entries) |
+| A module to the front, slowest | 0.8 s | 641 ms (Calendar, first open) | 223 ms (Chat) |
+| One window op, slowest budgeted (focus, minimize, restore, maximize, snap) | 100 ms | 81 ms (restore) | no windows |
+| Heap, 1 window | 220 MB | 131 MB | 123 MB |
+| Heap, 4 windows | 280 MB | 187 MB | 153 MB |
+| Heap, 8 windows | 400 MB | 211 MB (226 MB at the end) | no windows |
 
-Desktop runs went through 17 launcher entries (all `front`), the four- and
-eight-window passes and 11 window ops (8 with a measured reaction, 3 already
-in place), 0 remounts. Phone runs went through the 4 entries of the bar
-(3 `front`, Home already in front).
+Both runs exit 0 with **no budget over**: one live frame, no Macro navigation
+in it, no request left the page, no page or console error, 0 remounts over the
+window ops (8 reacted, 3 already in place, overview on 93 ms is recorded, not
+budgeted). The run is one sample per viewport, not a distribution; the first
+open of Calendar and Documents is the slowest (641 and 485 ms) and the
+closest to the 800 ms floor.
 
 Seen by hand in a headless browser on the dev server (1440x900 and 390x844,
 German and English, light and dark), with screenshots looked at:
@@ -202,7 +195,8 @@ nothing of the agent, the demo shell or the kit route.
 
 Not checked: tablet width, drag to the stage, the dock's auto-hide timing,
 reload with a saved deck in a browser (the shell test covers the saved deck
-as modules), `--budgets`.
+as modules). The hand checks above and the `agent-e2e.ts` gate ran on the dev
+server; the static-build run is the `kit-check.ts` table.
 
 ## Map
 

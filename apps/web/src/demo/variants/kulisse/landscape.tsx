@@ -12,7 +12,6 @@ export function Landscape() {
       viewBox="0 0 1600 900"
       preserveAspectRatio="xMidYMax slice"
       aria-hidden="true"
-      focusable="false"
     >
       <defs>
         <linearGradient id="ku-sky" x1="0" y1="0" x2="0" y2="1">
@@ -33,7 +32,7 @@ export function Landscape() {
       />
       <path
         class="ku-ls-near"
-        d="M0 740 C180 700 340 760 520 742 C700 724 820 676 1000 700 C1180 724 1300 770 1460 752 C1530 744 1580 730 1600 726 V900 H0 Z"
+        d="M0 740 C180 700 340 760 520 742 C700 724, 820 676, 1000 700 C1180 724 1300 770 1460 752 C1530 744 1580 730 1600 726 V900 H0 Z"
       />
     </svg>
   );

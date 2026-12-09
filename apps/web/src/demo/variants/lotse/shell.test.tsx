@@ -88,7 +88,7 @@ const NAV: VariantNavMessage = {
     { id: 'tasks', href: '/tasks' },
   ],
   active: 'home',
-  unread: { mail: { count: 3 } } as VariantNavMessage['unread'],
+  unread: { mail: { has: true, count: 3 } },
 };
 
 function mount(onExit = () => undefined, painted = true) {

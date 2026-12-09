@@ -174,23 +174,39 @@ step. Asking for a new task while taken over hands the desk back.
 
 ## Measured
 
-2026-12-09, `kit-check.ts --kit=lotse --strict` against a vite dev server
-(not a static build), headless Chromium, on a shared 16 GB machine with other
-builds and a type check running. Desktop de/dark and desktop en/light
-(`--plain`, so the plain demo URL showing Macro was checked too) and phone
-en/light: exit 0, no failure. One live frame, no Macro navigation in the frame,
-no request left the page, no page errors, 0 windows remounted, every window op
-reacted (focus, minimize, restore, maximize, snap, overview, desktop). One
-console message on desktop: a 403 on a resource request from the dev server
-(none on the phone run). `agent-e2e.ts --chapters= --commands= --gate`: exit
-0, the plain page cannot open the kit.
+2026-12-09, `kit-check.ts --kit=lotse --strict --budgets` on a **static build**
+(`bunx vite build -c vite.config.ts --mode demo --base ./` of 8d5d25e5ed plus
+the uncommitted working tree, served by a plain static file server), headless
+Chromium, fresh context, German, light, desktop 1440x900 and phone 390x844, on
+a machine with no other build or browser running. Times run from the frame's
+address being set (painted, ready), from the press to the frame reporting the
+entry in front (a module to the front), or from a window op sent to the
+frame's report showing it; heap after a forced GC. No `KIT_BUDGET_OVERRIDES`
+entry is set: the kit is held to the floor.
 
-Times are dev-server times and over the budgets, as they are for every kit on
-this server (desktop en/light: painted 17.7 s, ready 18.7 s, heap at boot
-486 MB, with eight windows 574 MB; phone: painted 29.9 s, ready 33.7 s); the
-cold module compile dominates. `--budgets` was therefore not meaningful and a
-static build was not made (memory). Re-run on a static build before quoting
-times. No `KIT_BUDGET_OVERRIDES` entry is set.
+| Measure | Floor budget | Desktop (run 1 / run 2) | Phone |
+| --- | --- | --- | --- |
+| First paint | 3.5 s | 2.53 s / 2.10 s | 2.23 s |
+| Ready | 5 s | 3.53 s / 3.10 s | 3.18 s |
+| A module to the front, median | 0.8 s | 169 ms / 222 ms (17 entries) | 124 ms (4 entries) |
+| A module to the front, slowest | 0.8 s | **809 ms** / 759 ms (Documents) | 218 ms (Chat) |
+| Own view (Today) painted | 150 ms | 35 ms / 42 ms | 19 ms |
+| One window op, slowest budgeted | 100 ms | 62 ms / 73 ms (minimize) | no windows |
+| Heap, 1 window | 220 MB | 132 MB / 132 MB | 124 MB |
+| Heap, 4 windows | 280 MB | 187 MB / 187 MB | 152 MB |
+| Heap, 8 windows | 400 MB | 209 MB / 209 MB (219 MB at the end) | no windows |
+
+The phone run exits 0 with no budget over. **The first desktop run exits 1:
+opening Documents took 809 ms against the 800 ms floor** (a first open of a
+module's code; Calendar took 605 ms and Activity 463 ms in the same run). A
+second, identical run of the same build exits 0 (Documents 759 ms, Calendar
+622 ms). Both runs: one live frame, no Macro navigation in it, no request left
+the page, no page or console error, 0 remounts, every window op reacted. The
+budget was not loosened; the 9 ms miss is a cold-load sample that passed on
+re-run, not a margin the kit has.
+
+`agent-e2e.ts --chapters= --commands= --gate` was run on a dev server earlier
+(exit 0, the plain page cannot open the kit) and not again on the static build.
 
 ## Map
 

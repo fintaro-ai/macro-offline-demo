@@ -22,6 +22,9 @@ export type SwitchRequest = { back: boolean };
 /** The zone a hovered layout cell would snap to; none: the preview goes. */
 export type PreviewRequest = { zone: SnapZone | undefined };
 
+/** A window with its globals (`CustomEvent`, `KeyboardEvent`): `window` or a frame's. */
+export type FrameWindow = Window & typeof globalThis;
+
 /** The page's element holding this frame, if the page is ours to read. */
 export function pageFrameElement(view: Window): Element | null {
   try {
@@ -34,7 +37,7 @@ export function pageFrameElement(view: Window): Element | null {
 
 /** Asks the page to snap window `pane` into `zone`; false without a page. */
 export function requestSnap(
-  view: Window,
+  view: FrameWindow,
   pane: string,
   zone: SnapZone
 ): boolean {
@@ -51,7 +54,7 @@ export function requestSnap(
 
 /** Shows (or, without a zone, takes away) the page's snap preview. */
 export function requestPreview(
-  view: Window,
+  view: FrameWindow,
   zone: SnapZone | undefined
 ): boolean {
   const owner = pageFrameElement(view);
@@ -97,7 +100,7 @@ export function readSwitchRequest(event: Event): SwitchRequest {
 const forwarders = new WeakMap<Document, { count: number; stop: () => void }>();
 
 /** Dispatches `type` (with `detail`) on the page's frame element. */
-function tell(view: Window, type: string, detail?: object): boolean {
+function tell(view: FrameWindow, type: string, detail?: object): boolean {
   const owner = pageFrameElement(view);
   if (!owner) return false;
   owner.dispatchEvent(
@@ -111,7 +114,7 @@ function tell(view: Window, type: string, detail?: object): boolean {
  * forwards Ctrl+Alt+Tab: one listener per frame document, shared by every
  * bar, taken down with the last one. Returns the release.
  */
-export function forwardSwitchKeys(view: Window): () => void {
+export function forwardSwitchKeys(view: FrameWindow): () => void {
   const doc = view.document;
   const existing = forwarders.get(doc);
   if (existing) {
