@@ -86,6 +86,7 @@ import {
   VARIANT_NAV,
   VARIANT_ROUTE,
   type VariantCommand,
+  type VariantDemoKey,
   type VariantKey,
   type VariantNavMessage,
   type VariantNavUnread,
@@ -176,8 +177,12 @@ export function frameKeyOf(
     'key' | 'code' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'
   >,
   options: { windows?: boolean } = {}
-): VariantKey | undefined {
+): VariantKey | VariantDemoKey | undefined {
   if (event.ctrlKey || event.metaKey) return undefined;
+  // Alt+Shift+D opens the demo gallery on the page, by key position (Option+D
+  // types another character on a Mac), in every frame and with a field focused.
+  if (event.altKey && event.shiftKey && event.code === 'KeyD')
+    return { key: 'demo' };
   // In a floating frame Escape counts with Alt (and Shift) held too: it
   // cancels the page's window cycle (Alt+` / Alt+Shift+`), which runs while
   // Alt is down, before the Alt release would commit it.
@@ -407,7 +412,8 @@ export function FrameNavBridge() {
       if (event.isComposing) return;
       const key = frameKeyOf(event, { windows });
       if (!key) return;
-      if (key.key !== 'escape' && typingTarget(event)) return;
+      if (key.key !== 'escape' && key.key !== 'demo' && typingTarget(event))
+        return;
       if (key.key === 'escape') {
         // A window drag or resize takes this Escape for itself (pointer.ts
         // listens after this bridge, so it cannot stop it reaching here).

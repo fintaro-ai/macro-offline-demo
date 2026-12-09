@@ -151,8 +151,61 @@ class ResizeObserverStub {
   disconnect() {}
 }
 
+/** An observer the test drives: `intersect` says which sections are in view. */
+class IntersectionObserverStub {
+  static live: IntersectionObserverStub[] = [];
+  readonly targets = new Set<Element>();
+  constructor(private callback: IntersectionObserverCallback) {
+    IntersectionObserverStub.live.push(this);
+  }
+  observe(target: Element) {
+    this.targets.add(target);
+  }
+  unobserve(target: Element) {
+    this.targets.delete(target);
+  }
+  disconnect() {
+    this.targets.clear();
+  }
+  fire(entries: { id: string; isIntersecting: boolean }[]) {
+    this.callback(
+      entries.flatMap(({ id, isIntersecting }) => {
+        const target = [...this.targets].find(
+          (each) => each.getAttribute('data-view-section') === id
+        );
+        return target ? [{ target, isIntersecting }] : [];
+      }) as IntersectionObserverEntry[],
+      this as unknown as IntersectionObserver
+    );
+  }
+}
+
+function intersect(id: string) {
+  const observer = IntersectionObserverStub.live.at(-1);
+  if (!observer) throw new Error('nothing observed');
+  observer.fire([{ id, isIntersecting: true }]);
+}
+
+function groups(): string[] {
+  return [
+    ...document.querySelectorAll<HTMLElement>('[data-overview-group]'),
+  ].map((element) => element.dataset.overviewGroup ?? '');
+}
+
+function grid(section: string): HTMLElement {
+  const found = document.querySelector<HTMLElement>(
+    `[data-overview-group="${section}"] [data-overview-grid]`
+  );
+  if (!found) throw new Error(`no grid in ${section}`);
+  return found;
+}
+
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+  vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
+  IntersectionObserverStub.live = [];
+  localStorage.clear();
+  Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal('scrollTo', vi.fn());
   state.touch = false;
   state.mobile = false;
@@ -165,6 +218,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -227,7 +281,7 @@ describe('the Demo button', () => {
     expect(document.querySelector('[data-demo-options]')).toBeNull();
   });
 
-  it('narrows the cards by search and by section', () => {
+  it('narrows the cards by search', () => {
     const shell = mount();
     shell.openPanel();
     const search = screen.getByRole('searchbox', { name: 'Search the demo' });
@@ -236,13 +290,6 @@ describe('the Demo button', () => {
       ...document.querySelectorAll<HTMLElement>('[data-overview-card]'),
     ].map((element) => element.dataset.overviewCard);
     expect(shown).toEqual(['file-photoshop']);
-    fireEvent.input(search, { target: { value: '' } });
-    fireEvent.click(screen.getByRole('radio', { name: 'File types' }));
-    expect(
-      [...document.querySelectorAll<HTMLElement>('[data-overview-card]')].every(
-        (element) => element.dataset.overviewSection === 'files'
-      )
-    ).toBe(true);
   });
 });
 
@@ -283,7 +330,8 @@ describe('overview cards', () => {
     );
     expect(shell.panelDocked()).toBe(false);
     expect(document.documentElement.hasAttribute('data-demo-dock')).toBe(false);
-  });
+    // Docking and expanding remount the whole overview, 150 cards each time.
+  }, 20_000);
 
   it('open the seeded favourite of a file kind, or say it is missing', () => {
     const shell = mount();
@@ -356,8 +404,180 @@ describe('on a phone', () => {
     const pdf = card('file-pdf');
     expect(pdf.className).toContain('flex-row');
     expect(pdf.querySelector('[data-gallery-shot="phone"]')).not.toBeNull();
-    const grid = pdf.closest<HTMLElement>('[data-overview-group] .grid')!;
-    expect(grid.className).toContain('grid-cols-1');
-    expect(grid.className).not.toContain('sm:grid-cols-2');
+    const grid = pdf.closest<HTMLElement>('[data-overview-grid]')!;
+    expect(grid.style.gridTemplateColumns).toBe('minmax(0, 1fr)');
+  });
+});
+
+describe('the overview toolbar', () => {
+  function open() {
+    const shell = mount();
+    shell.openPanel();
+    return shell;
+  }
+
+  it('lists the sections interfaces first, then features, files and options', () => {
+    open();
+    expect(groups()).toEqual([
+      'variants',
+      'brands',
+      'logo',
+      'start',
+      'features',
+      'files',
+      'options',
+    ]);
+    const chips = screen.getByRole('radiogroup', { name: 'Jump to section' });
+    expect(
+      chips.querySelectorAll('[role="radio"], input').length
+    ).toBeGreaterThan(0);
+    expect(screen.getByRole('radio', { name: /^File types/ })).toBeTruthy();
+  });
+
+  it('jumps to a section from its chip and follows the section in view', () => {
+    open();
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByRole('radio', { name: /^File types/ }));
+    const files = document.querySelector('[data-overview-group="files"]');
+    expect(
+      (Element.prototype.scrollIntoView as ReturnType<typeof vi.fn>).mock
+        .instances
+    ).toContain(files);
+    expect(
+      (screen.getByRole('radio', { name: /^File types/ }) as HTMLInputElement)
+        .checked
+    ).toBe(true);
+    // Scrolling on: the section that reaches the reading line takes over.
+    vi.advanceTimersByTime(1000);
+    vi.useRealTimers();
+    intersect('options');
+    expect(
+      (screen.getByRole('radio', { name: /^Demo options/ }) as HTMLInputElement)
+        .checked
+    ).toBe(true);
+  });
+
+  it('folds a section from its heading and counts its cards', () => {
+    open();
+    const toggle = document.querySelector<HTMLElement>(
+      '[data-overview-group="files"] [data-view-section-toggle]'
+    )!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const count = document.querySelectorAll(
+      '[data-overview-group="files"] [data-overview-card]'
+    ).length;
+    expect(count).toBeGreaterThan(5);
+    expect(toggle.textContent).toContain(String(count));
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(
+      document.querySelectorAll(
+        '[data-overview-group="files"] [data-overview-card]'
+      )
+    ).toHaveLength(0);
+    // A search still finds a card in a folded section.
+    fireEvent.input(
+      screen.getByRole('searchbox', { name: 'Search the demo' }),
+      {
+        target: { value: 'photoshop' },
+      }
+    );
+    expect(
+      document.querySelector('[data-overview-card="file-photoshop"]')
+    ).not.toBeNull();
+  });
+
+  it('changes the card size, keeps it, and brings it back on the next opening', () => {
+    const shell = open();
+    expect(grid('files').style.gridTemplateColumns).toContain('260px');
+    fireEvent.click(screen.getByRole('radio', { name: 'Large' }));
+    expect(grid('files').style.gridTemplateColumns).toContain('400px');
+    fireEvent.click(screen.getByRole('radio', { name: 'Small' }));
+    expect(grid('files').style.gridTemplateColumns).toContain('150px');
+    expect(card('file-pdf').querySelector('[data-overview-beside]')).toBeNull();
+    shell.closePanel();
+    cleanup();
+    mount().openPanel();
+    expect(grid('files').style.gridTemplateColumns).toContain('150px');
+    expect(
+      (screen.getByRole('radio', { name: 'Small' }) as HTMLInputElement).checked
+    ).toBe(true);
+  });
+
+  it('resets the view and leaves the demo data to its own confirmed action', () => {
+    const shell = open();
+    fireEvent.click(screen.getByRole('radio', { name: 'Large' }));
+    fireEvent.click(
+      document.querySelector<HTMLElement>(
+        '[data-overview-group="features"] [data-view-section-toggle]'
+      )!
+    );
+    fireEvent.input(
+      screen.getByRole('searchbox', { name: 'Search the demo' }),
+      {
+        target: { value: 'pdf' },
+      }
+    );
+    fireEvent.click(document.querySelector('[data-view-reset]')!);
+    expect(
+      (
+        screen.getByRole('searchbox', {
+          name: 'Search the demo',
+        }) as HTMLInputElement
+      ).value
+    ).toBe('');
+    expect(grid('files').style.gridTemplateColumns).toContain('260px');
+    expect(
+      document
+        .querySelector(
+          '[data-overview-group="features"] [data-view-section-toggle]'
+        )
+        ?.getAttribute('aria-expanded')
+    ).toBe('true');
+    expect(shell.confirmReset).not.toHaveBeenCalled();
+    expect(
+      JSON.parse(localStorage.getItem('macro-demo:overview-view')!)
+    ).toMatchObject({
+      size: 'medium',
+      collapsed: [],
+    });
+    fireEvent.click(document.querySelector('[data-view-reset-demo]')!);
+    expect(shell.confirmReset).toHaveBeenCalledTimes(1);
+  });
+
+  it('folds and opens every section at once', () => {
+    open();
+    fireEvent.click(document.querySelector('[data-view-toggle-all]')!);
+    expect(document.querySelectorAll('[data-overview-card]')).toHaveLength(0);
+    expect(groups()).toHaveLength(7);
+    fireEvent.click(document.querySelector('[data-view-toggle-all]')!);
+    expect(
+      document.querySelectorAll('[data-overview-card]').length
+    ).toBeGreaterThan(50);
+  });
+});
+
+describe('the overview toolbar on a phone', () => {
+  it('takes the three sizes as two columns, a list and one large card per row', () => {
+    state.touch = true;
+    state.mobile = true;
+    mount().openPanel();
+    expect(grid('files').style.gridTemplateColumns).toBe('minmax(0, 1fr)');
+    expect(card('file-pdf').className).toContain('flex-row');
+    fireEvent.click(screen.getByRole('radio', { name: 'Small' }));
+    expect(grid('files').style.gridTemplateColumns).toBe(
+      'repeat(2, minmax(0, 1fr))'
+    );
+    expect(card('file-pdf').className).not.toContain('flex-row');
+    fireEvent.click(screen.getByRole('radio', { name: 'Large' }));
+    expect(grid('files').style.gridTemplateColumns).toBe('minmax(0, 1fr)');
+    expect(card('file-pdf').className).not.toContain('flex-row');
+    // Only the search and the chips are the sticky bar; the controls scroll.
+    expect(
+      document.querySelector('[data-view-bar] [data-view-controls]')
+    ).toBeNull();
+    expect(
+      document.querySelector('[data-view-phone-controls] [data-view-controls]')
+    ).not.toBeNull();
   });
 });

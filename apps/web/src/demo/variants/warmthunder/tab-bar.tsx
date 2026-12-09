@@ -105,6 +105,8 @@ export type MoreListProps = {
   onAssistant: () => void;
   onSettings: () => void;
   onHistory: () => void;
+  /** Opens the demo gallery; left out where the demo's controls are not on. */
+  onDemo?: () => void;
   onExit: () => void;
 };
 
@@ -268,6 +270,16 @@ export function MoreList(props: MoreListProps) {
           label={t('demoVariants.wtHistory')}
           onClick={props.onHistory}
         />
+        <Show when={props.onDemo}>
+          {(demo) => (
+            <MoreRow
+              icon="grid"
+              data="demo"
+              label={t('demo.shellMenuItem')}
+              onClick={demo()}
+            />
+          )}
+        </Show>
         <MoreRow
           icon="exit"
           data="exit"

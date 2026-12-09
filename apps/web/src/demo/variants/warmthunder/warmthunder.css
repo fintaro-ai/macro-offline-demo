@@ -10,7 +10,13 @@
   --muted: #70808d;
   --accent: #327b82;
   --accent-ink: #fff;
-  --accent-soft: color-mix(in srgb, var(--accent) 9%, transparent);
+  /* The brand's visible colour (Kira's gold, Fintaro's sky blue; the kit's own
+     accent under no brand) with its ink: tints, bars and badges. \`--accent\`
+     stays the lead colour (text, focus, filled buttons). */
+  --hl: var(--kit-highlight, var(--accent));
+  --hl-ink: var(--kit-on-highlight, var(--accent-ink));
+  --accent-soft: color-mix(in srgb, var(--hl) 14%, transparent);
+  --hl-soft: color-mix(in srgb, var(--hl) 26%, transparent);
   --accent-ring: color-mix(in srgb, var(--accent) 25%, transparent);
   --panel: rgba(247, 249, 251, 0.9);
   --line: rgba(54, 78, 99, 0.12);
@@ -375,10 +381,11 @@
   white-space: nowrap;
 }
 [data-wt-root] .wt-tab[aria-current='page'] {
-  background: var(--white);
+  background: color-mix(in srgb, var(--hl) 22%, var(--white));
   box-shadow:
     0 1px 2px rgba(14, 37, 53, 0.08),
-    inset 0 0 0 1px var(--line);
+    inset 0 0 0 1px var(--line),
+    inset 3px 0 0 var(--hl);
   font-weight: 560;
 }
 [data-wt-root] .wt-tab[data-split] {
@@ -434,8 +441,8 @@
   border-radius: 9px;
   display: grid;
   place-items: center;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--hl);
+  color: var(--hl-ink);
   font-size: 10px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -499,8 +506,29 @@
   top: calc(100% + 3px);
 }
 [data-wt-root] .wt-rail-row[aria-pressed='true'] {
-  background: var(--accent-soft);
+  background: var(--hl-soft);
+  box-shadow: inset 3px 0 0 var(--hl);
   color: var(--ink);
+}
+/* The Demo button: the one way into the demo gallery, tinted so it reads. */
+[data-wt-root] .wt-rail-row.wt-demo {
+  background: var(--hl-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hl) 60%, transparent);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+[data-wt-root] .wt-rail-row.wt-demo:hover {
+  background: color-mix(in srgb, var(--hl) 38%, transparent);
+}
+[data-wt-root] .wt-rail-row.wt-demo svg {
+  width: 18px;
+  height: 18px;
+  margin: 0 3px;
+  flex: none;
+}
+[data-wt-root] .wt-rail[data-collapsed] .wt-demo [data-kit-demo-label] {
+  display: none;
 }
 [data-wt-root] .wt-rail-bottom {
   display: flex;
@@ -509,11 +537,6 @@
   padding-top: 8px;
   border-top: 1px solid var(--line);
   flex-shrink: 0;
-}
-/* The demo's controls island sits in the bottom-left corner: the rail ends
-   above it (phones hide the island, see data-demo-trigger-hidden). */
-body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
-  padding-bottom: 46px;
 }
 [data-wt-root] .wt-rail-buttons {
   display: flex;
@@ -2026,6 +2049,8 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
 }
 [data-wt-root] .wt-tabbar-item:is([aria-current='page'], [data-active]) {
   color: var(--ink);
+  background: var(--accent-soft);
+  box-shadow: inset 0 3px 0 var(--hl);
 }
 [data-wt-root] .wt-tabbar-item[data-spotlight] {
   animation: wt-spotlight 1.6s var(--ease) infinite;
@@ -2163,13 +2188,23 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
   color: var(--ink);
 }
 [data-wt-root] .wt-window-card-open[aria-current='page'] {
-  box-shadow: inset 0 0 0 2px var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--hl);
   font-weight: 600;
 }
 [data-wt-root] .wt-window-card-text {
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+/* A card's name may take two lines, so a badge never clips it ("Kale…"). */
+[data-wt-root] .wt-window-card-text .wt-more-label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 [data-wt-root] .wt-window-card-text small {
   font-size: 11px;
@@ -2228,8 +2263,8 @@ body:has([data-demo-shell-trigger]) [data-wt-root] .wt-rail-bottom {
   color: var(--ink);
 }
 [data-wt-root] .wt-more-row[aria-current='page'] {
-  background: var(--white);
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: color-mix(in srgb, var(--hl) 22%, var(--white));
+  box-shadow: inset 3px 0 0 var(--hl), inset 0 0 0 1px var(--line);
   font-weight: 600;
 }
 [data-wt-root] .wt-more-row > .wt-icon {

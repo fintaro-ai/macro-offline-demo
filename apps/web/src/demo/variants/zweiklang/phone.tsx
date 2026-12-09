@@ -6,6 +6,7 @@
  */
 import { t } from '@app/lib/i18n';
 import { onCleanup, onMount } from 'solid-js';
+import { DemoEntry } from '../kit/demo-entry';
 import { Glyph } from './icons';
 import { ViewsList, type ViewsListProps } from './launcher';
 import type { PhonePanel } from './state';
@@ -50,13 +51,14 @@ export function PhoneNav(props: PhoneNavProps) {
         class="zk-phone-button"
         data-zk-phone="macro"
         aria-current={
-          props.panel === 'views' && props.macroInFront ? 'true' : undefined
+          props.panel === 'views' && props.macroInFront ? 'page' : undefined
         }
         onClick={() => props.onMacro()}
       >
         <Glyph name="frame" />
         <span>{t('demoVariants.zweiklangPhoneMacro')}</span>
       </button>
+      <DemoEntry class="zk-phone-button zk-demo" />
     </nav>
   );
 }
@@ -139,6 +141,7 @@ export function ViewsSheet(props: ViewsSheetProps) {
             <Glyph name="plus" />
             <span>{t('demoVariants.zweiklangNew')}</span>
           </button>
+          <DemoEntry class="zk-button zk-demo" />
           <button
             type="button"
             class="zk-button"

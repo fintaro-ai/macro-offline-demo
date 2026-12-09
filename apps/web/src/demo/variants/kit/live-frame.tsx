@@ -41,6 +41,7 @@ import {
   type VariantNavMessage,
   type VariantWindowsMessage,
 } from '../frame-messages';
+import { openDemoGallery } from './demo-entry';
 
 /**
  * A frame that has drawn nothing by now (its files were refused, see
@@ -212,7 +213,10 @@ export function LiveFrame(props: LiveFrameProps) {
         return;
       }
       const key = asKeyMessage(event.data);
-      if (key) props.onKey?.(key);
+      // Alt+Shift+D pressed in the frame is the page's, for every kit.
+      if (!key) return;
+      if (key.key === 'demo') openDemoGallery();
+      else props.onKey?.(key);
     };
     window.addEventListener('message', onMessage);
 

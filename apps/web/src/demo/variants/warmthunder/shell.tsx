@@ -65,6 +65,7 @@ import { readFocusMode } from '../../focus/mode';
 import { demoRouteShown } from '../../settings/access';
 import { getDemoStore } from '../../store/current';
 import { themeRequest } from '../../studio/engine/theme-request';
+import { requestDemoShell } from '../../ui/visibility';
 import { startVariantBridge } from '../frame-env';
 import {
   VARIANT_ROUTE,
@@ -81,6 +82,7 @@ import {
 } from '../frame-messages';
 import { useKitBrand } from '../kit/brand';
 import { createKitBackend } from '../kit/data/kit-backend';
+import { demoEntryShown } from '../kit/demo-entry';
 import {
   applyLinkLayout,
   capChoice,
@@ -2008,7 +2010,7 @@ export function WarmthunderShell(props: KitShellProps) {
       theme={theme()}
       data-wt-root
       data-reduced-motion={state.settings.reducedMotion ? '' : undefined}
-      data-demo-trigger-hidden={compact() ? '' : undefined}
+      data-demo-trigger-hidden={rail() === 'hidden' ? undefined : ''}
       data-rail={rail()}
       data-focus={runtime.focus ? '' : undefined}
       data-intro={introStep()?.kind}
@@ -2053,6 +2055,11 @@ export function WarmthunderShell(props: KitShellProps) {
               onAssistant={closing(() => setAssistantOpen(true))}
               onSettings={closing(() => setDialog('settings'))}
               onHistory={closing(() => setDialog('history'))}
+              onDemo={
+                demoEntryShown()
+                  ? closing(() => requestDemoShell('panel'))
+                  : undefined
+              }
               onExit={closing(() => props.onExit())}
             />
           </>

@@ -22,6 +22,7 @@ import {
   untrack,
 } from 'solid-js';
 import { getDemoStore } from '../../store/current';
+import { themeRequest } from '../../studio/engine/theme-request';
 import { startVariantBridge } from '../frame-env';
 import {
   VARIANT_VIEW,
@@ -56,6 +57,7 @@ import { LiveFrame } from '../kit/live-frame';
 import { browserStorage } from '../kit/persist';
 import { createWindowOpenTracker } from '../kit/window-open';
 import { createWindowWaiter, windowOf } from '../kit/window-wait';
+import { takeUiKitTheme } from '../ui-request';
 import { createArrangementWatch } from './arrangement-watch';
 import { isLive, NATIVE_VIEWS, nativeView, OWN_LOOK } from './catalog';
 import { canHalves } from './desk-fit';
@@ -94,6 +96,9 @@ const STATUS_MS = 4000;
 /** The element the toolbar's activity switch opens and closes. */
 const STRIP_ID = 'lo-strip';
 
+/** The page width from which the pilot panel opens beside the desk. */
+export const PANEL_OPEN_MIN_WIDTH = 1100;
+
 export function LotseShell(props: KitShellProps) {
   const storage = browserStorage();
   let state: LotseState = kitStore.load(storage);
@@ -105,8 +110,14 @@ export function LotseShell(props: KitShellProps) {
   const phone = () => width() <= KIT_PHONE_MAX_WIDTH;
   /** What the kit shows: a Macro module, or one of its own views. */
   const [active, setActive] = createSignal(state.active);
-  /** The panel beside the desk, and (apart) the sheet on a phone. */
-  const [panel, setPanel] = createSignal(state.panel);
+  /**
+   * The panel beside the desk, and (apart) the sheet on a phone. Below 1100
+   * px the rail and the panel would leave the desk about 540 px, so it opens
+   * folded (the pilot switch and Alt+F open it).
+   */
+  const [panel, setPanel] = createSignal(
+    state.panel && window.innerWidth > PANEL_OPEN_MIN_WIDTH
+  );
   const [sheet, setSheet] = createSignal(false);
   const [log, setLog] = createSignal<LogEntry[]>(state.log);
   const [revision, setRevision] = createSignal(0);
@@ -124,7 +135,15 @@ export function LotseShell(props: KitShellProps) {
   const watch = createArrangementWatch();
   const backend = createKitBackend();
   const systemDark = createSystemDark();
-  const theme = () => (systemDark() ? 'dark' : 'light');
+  // A kit link's `?demo-theme=light|dark` opens the kit in that mode (once;
+  // the kit has no theme setting of its own, so a reload follows the system).
+  const linkedTheme = themeRequest(takeUiKitTheme());
+  const theme = () =>
+    linkedTheme === 'light' || linkedTheme === 'dark'
+      ? linkedTheme
+      : systemDark()
+        ? 'dark'
+        : 'light';
   const brand = useKitBrand({ follow: () => state.followBrand, theme });
   const persona = () => brand.assistant();
 

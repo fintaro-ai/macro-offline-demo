@@ -49,7 +49,9 @@ export const VARIANT_COMMAND = 'macro:demo-variant-command';
  * A floating frame also passes on the window keys: `cycle` (Alt+` and
  * Alt+Shift+`), `snap` (Alt+arrows), `minimize` (Alt+M), `close` (Alt+W),
  * `overview` (Alt+O) and `desktop` (Alt+D), and `cycle-end` when Alt is let
- * go, which commits a running cycle.
+ * go, which commits a running cycle. Alt+Shift+D (`{ key: 'demo' }`, a
+ * `VariantDemoKey`) is passed on in every frame, also while a field has
+ * focus: the page opens the demo gallery, never the frame itself.
  */
 export const VARIANT_KEY = 'macro:demo-variant-key';
 
@@ -119,6 +121,12 @@ export type VariantKey =
   /** Alt was let go in a floating frame: a running window cycle commits. */
   | { key: 'cycle-end' }
   | VariantWindowKey;
+
+/**
+ * Alt+Shift+D pressed in a frame. Kept apart from `VariantKey`: the kits'
+ * key handlers never see it, `LiveFrame` answers it for every kit.
+ */
+export type VariantDemoKey = { key: 'demo' };
 
 /** A box as shares of the frame's desk (0…1). */
 export type VariantRect = {
@@ -236,7 +244,10 @@ export type VariantWindowsMessage = {
   seq: number;
 };
 
-export type VariantKeyMessage = { type: typeof VARIANT_KEY } & VariantKey;
+export type VariantKeyMessage = { type: typeof VARIANT_KEY } & (
+  | VariantKey
+  | VariantDemoKey
+);
 
 /** `data` as a `VARIANT_VIEW` message, or undefined. */
 export function asViewMessage(data: unknown): VariantViewMessage | undefined {
@@ -293,7 +304,9 @@ const PLAIN_KEYS = [
 const SNAP_KEYS: readonly VariantSnapKey[] = ['left', 'right', 'up', 'down'];
 
 /** `data` as a `VARIANT_KEY` message, or undefined. */
-export function asKeyMessage(data: unknown): VariantKey | undefined {
+export function asKeyMessage(
+  data: unknown
+): VariantKey | VariantDemoKey | undefined {
   const value = data as {
     type?: unknown;
     key?: unknown;
@@ -302,6 +315,7 @@ export function asKeyMessage(data: unknown): VariantKey | undefined {
     dir?: unknown;
   } | null;
   if (value?.type !== VARIANT_KEY) return undefined;
+  if (value.key === 'demo') return { key: 'demo' };
   const plain = PLAIN_KEYS.find((key) => key === value.key);
   if (plain) return { key: plain };
   if (value.key === 'cycle') return { key: 'cycle', back: value.back === true };

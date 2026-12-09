@@ -90,6 +90,7 @@ import {
   type VariantWindowInfo,
 } from '../../frame-messages';
 import { nativeViewOf, nativeWindowHref } from '../native-window';
+import { localWindowTitle } from '../window-title';
 import {
   createWindowsReporter,
   type FloatActions,
@@ -1241,7 +1242,7 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
       const href = route ? formatPanePath(router.routes, route) : '';
       const info: VariantWindowInfo = {
         pane,
-        title: handle?.displayName() ?? '',
+        title: localWindowTitle(handle?.displayName() ?? ''),
         href,
         rect: toFraction(win.rect, area),
         state: win.state,
@@ -1310,7 +1311,9 @@ export default function FloatingSplits(props: FloatingSplitsProps) {
     float().overview ? overviewBoxes(float(), desk()) : undefined
   );
   const titleOf = (pane: string) =>
-    manager?.getSplit(splitOf(pane as PaneId))?.displayName() ?? '';
+    localWindowTitle(
+      manager?.getSplit(splitOf(pane as PaneId))?.displayName() ?? ''
+    );
 
   return (
     <div

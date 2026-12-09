@@ -26,6 +26,7 @@ import PhoneCallIcon from '@icon/system/fill/phone-call-fill.svg';
 import { createEffect, For, type JSX, on, onCleanup, Show } from 'solid-js';
 import BrandMark from '../../studio/engine/brand-mark';
 import type { VariantNavUnread } from '../frame-messages';
+import { DemoEntry } from '../kit/demo-entry';
 import type { WindowMark } from '../kit/launcher';
 import { MacroIcon } from '../kit/macro-icon';
 import { Icon } from './icons';
@@ -364,6 +365,7 @@ export function Launcher(props: LauncherProps) {
 
       <div class="wt-rail-bottom">
         {props.assistant}
+        <DemoEntry class="wt-rail-row wt-demo" />
         <div class="wt-rail-buttons">
           <button
             type="button"

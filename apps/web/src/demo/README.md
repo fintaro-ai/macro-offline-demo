@@ -723,6 +723,7 @@ everything else.
 | `macro-demo:world:ui-kit-theme` | The `?demo-theme` value a `?demo-ui` link carried (`variants/ui-request.ts`), until the kit shell reads it once into its own theme setting and removes it. |
 | `macro-demo:desktop-tabs` | `1` while [Desktop tabs](#desktop-tabs-desktop-tabs) is on; absent means off (`desktop-tabs/request.ts`). Cleared by a full reset, kept by a language or start switch. Switching the mode off removes only this key. The tabs themselves live in the app's own tab persistence (`macro:desktop:tabs:<user>`, `tab-layout/tab-persistence.ts`), which the switch never touches: it stays in localStorage after the mode is off (and comes back if the mode is switched on again) until a demo start or reset clears the page's storage. |
 | `macro-demo:workspace-shell` | The workspace shell's choice: the wordmark name, or `1` for on without a name; absent means off (`features/workspace-shell/request.ts`, switched by the [Workspace theme](#workspace-theme-workspace-theme) controls). Kept by a reset, a language or a start switch. The link's `?workspace-shell` is read on every load and wins over it. |
+| `macro-demo:overview-view`, `macro-demo:gallery-view` | The card size and the folded sections of the demo overview and of the gallery page (`gallery/view-state.ts`), a per-viewer convenience. Kept by starts and language switches, cleared by „Demo-Daten zurücksetzen“ together with `macro-demo:shell` (`clearShellState`); **Reset view** writes the defaults back. |
 | `macro-demo:focus-mode` | The viewer's [focus mode](#focus-modes-focus) (`focus/mode.ts`); absent means `classic`. Cleared by a full reset, kept by a language switch. |
 | `macro-demo:logo-variant` | The viewer's [logo variant](#url-parameters-read-before-the-hash-removed-once-applied) for a kit's sidebar (`studio/engine/logo-request.ts`); absent means `workspace`. Cleared by a full reset. |
 | `macro-demo:brand-light-default` | Set while the stored theme mode `light` was the branded demo's choice, not the visitor's (`studio/engine/brand-defaults.ts`). |
@@ -780,7 +781,15 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   (⌥⇧D, `ui/launcher-hotkey.ts`, the app's `registerHotkey` on the global
   scope, kept out of the command menu with `hide` and out of the shortcut
   sheet with `sheetHidden`) opens and closes the
-  controls in the same corner, also while the button is hidden. On the plain
+  controls in the same corner, also while the button is hidden. In a UI kit it
+  works with the focus in the Macro frame too: the frame passes the key to the
+  kit's page (`VariantDemoKey`, `variants/frame-nav.tsx`) and the page opens
+  the demo window, so the frame never reloads itself; each kit also draws its
+  own Demo button in its chrome (`variants/kit/demo-entry.tsx`) where the
+  corner button steps aside (`data-demo-trigger-hidden`). The demo window
+  opens on **Overview** (the gallery); the earlier controls are its
+  **Options** tab. Plain Shift+D is not a demo key: Macro's task view binds it
+  to "set due date" (`hotkey-profiles`), so only Alt+Shift+D opens it. On the plain
   demo it turns the tools on (`macro-demo-tools`) and opens the page again with
   `?demo-tools` (without `?demo-clean`, with `?demo-shell` under automation)
   and the controls open; a mouse reaches the same through the
@@ -800,9 +809,28 @@ lazily beside the router's root frame (`ui/mount.tsx`):
 - **Demo overview** (`ui/overview.tsx`, model in `gallery/overview-cards.ts`):
   every choice as a big card with its screenshot (the gallery's `Shot` and
   manifest, neutral placeholder without one), a title, one line and an
-  action, in sections Features, File types, Themes and brands, UI variants,
-  Onboarding and focus, Logo, Demo options, with a search field (every word
-  must match) and section `Tabs`. Looks are the gallery's cards under their
+  action, in sections UI variants, Themes and brands, Logo, Onboarding and
+  focus, Features, File types, Demo options (`OVERVIEW_SECTIONS`). The bar on
+  top (`gallery/view-toolbar.tsx`, shared with the gallery page) sticks to the
+  scrolling area and holds the search (every word must match), a small /
+  medium / large card size (`Tabs`; `gallery/view-state.ts` turns it into the
+  grid: cards at least 150, 260 or 400 px wide, on a phone sheet two columns,
+  the list of rows, or one large card per row; small cards drop the hint),
+  **Reset view** (size, search, folds and scroll back to the default; the
+  filter of the gallery page too) beside a separate, danger-coloured **Reset
+  demo data…** that asks for the confirmation first (`shell.confirmReset`; the
+  gallery page, which has no shell, has its own `ConfirmDialog` over
+  `resetDemoData`), fold all, and one chip per section with its card count
+  that jumps to the section and follows the one in view (`gallery/scroll-spy.ts`,
+  one `IntersectionObserver` rooted in the scrolling ancestor, held for 800 ms
+  after a jump). Section headings are disclosure buttons with the card count;
+  a folded section renders no cards, a search shows its matches anyway. On a
+  phone sheet only the search and the chips stick; the size, reset and (on the
+  gallery page) filters scroll with the page, the filters behind a Filter
+  button. The size and the folded sections are remembered per surface
+  (`macro-demo:overview-view`, `macro-demo:gallery-view`; kept by starts and
+  language switches, cleared with the shell's state by „Demo-Daten
+  zurücksetzen“, `clearShellState`). Looks are the gallery's cards under their
   ids (apply = reload into `galleryLink` with the tools kept; a new-tab link
   beside it); the original Warmthunder copy (`../warmthunder-original/`)
   shows on the hosted site only (`isHostedPage`). Features open their route
@@ -1092,6 +1120,11 @@ tools (`galleryAllowed`).
   interface language, and per card a desktop and a phone screenshot, a short
   description, Open and Copy link. One column on phones, two from `md`, three
   from `xl`.
+  The page shares the overview's bar (`view-toolbar.tsx`, `view-section.tsx`,
+  `view-state.ts`: search over the card names, size, Reset view and a confirmed
+  Reset demo data, section chips with counts, foldable sections), with the four
+  filter groups labelled above it; the card grid follows the size instead of
+  fixed columns.
 - `manifest.ts` reads `public/demo-gallery/manifest.json` (`{ version: 1,
   generatedAt, shots: [{ card, device, locale, file, width, height }] }`); a
   shot in the viewer's language wins, another language stands in, and a card

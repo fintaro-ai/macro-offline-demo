@@ -6,6 +6,7 @@
  */
 import { t } from '@app/lib/i18n';
 import { Show } from 'solid-js';
+import { DemoEntry } from '../kit/demo-entry';
 import { Glyph } from './icons';
 
 export type ToplineProps = {
@@ -57,6 +58,7 @@ export function Topline(props: ToplineProps) {
         >
           <Glyph name="dock" />
         </button>
+        <DemoEntry class="ku-top-button ku-demo" />
         <button
           type="button"
           class="ku-top-button ku-exit"

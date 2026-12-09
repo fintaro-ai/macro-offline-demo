@@ -14,6 +14,10 @@
    <html>; a token the page leaves unset falls back to Macro's own. */
 html[data-kit-float] {
   --kit-float-accent: var(--kit-accent, var(--color-accent));
+  /* The brand's visible colour (its accent), for the active window, the snap
+     zone and the pick ring; `--kit-float-accent` stays the lead colour. */
+  --kit-float-hl: var(--kit-highlight, var(--kit-float-accent));
+  --kit-float-focus: var(--kit-focus, var(--color-ink));
   --kit-float-radius: var(--kit-radius, 14px);
 }
 
@@ -167,16 +171,16 @@ html[data-kit-float] body {
   position: absolute;
   pointer-events: none;
   border-radius: var(--kit-float-radius);
-  background: color-mix(in oklab, var(--kit-float-accent) 12%, transparent);
+  background: color-mix(in oklab, var(--kit-float-hl) 16%, transparent);
   box-shadow: inset 0 0 0 2px
-    color-mix(in oklab, var(--kit-float-accent) 45%, transparent);
+    color-mix(in oklab, var(--kit-float-hl) 60%, transparent);
 }
 
 /* The line a dragged or resized edge was pulled onto. */
 [data-kit-float] .kit-float-guide {
   position: absolute;
   pointer-events: none;
-  background: color-mix(in oklab, var(--kit-float-accent) 70%, transparent);
+  background: color-mix(in oklab, var(--kit-float-hl) 80%, transparent);
 }
 
 /* Overview: the wallpaper dims under the windows, and a layer above them
@@ -205,7 +209,7 @@ html[data-kit-float] body {
 
 [data-kit-float] .kit-float-pick:hover,
 [data-kit-float] .kit-float-pick:focus-visible {
-  box-shadow: 0 0 0 2px var(--kit-float-accent);
+  box-shadow: 0 0 0 2px var(--kit-float-focus);
 }
 
 [data-kit-float] .kit-float-caption {
@@ -235,7 +239,9 @@ html[data-kit-float] body {
 
 [data-kit-float] .kit-float-window[data-float-active] .kit-float-title {
   color: var(--color-ink);
-  background: color-mix(in oklab, var(--kit-float-accent) 6%, transparent);
+  background: color-mix(in oklab, var(--kit-float-hl) 14%, transparent);
+  /* The active window's mark: a bar under the title in the brand colour. */
+  box-shadow: inset 0 -2px 0 var(--kit-float-hl);
 }
 
 [data-kit-float] .kit-float-body {

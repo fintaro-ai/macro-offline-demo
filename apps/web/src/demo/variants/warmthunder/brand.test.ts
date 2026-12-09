@@ -19,6 +19,7 @@ describe('warmthunderBrand', () => {
     expect(brandStyle(undefined, '#327B82')).toEqual({
       '--accent': '#327B82',
       '--kit-accent': '#327B82',
+      '--kit-highlight': '#327B82',
     });
     expect(brandStyle(undefined, '#327B82', 17)['--kit-radius']).toBe('17px');
   });
@@ -52,6 +53,23 @@ describe('warmthunderBrand', () => {
     expect(style['--kit-accent']).toBe(fintaro.themes.light.primary);
     expect(style['--kit-on-accent']).toBe(fintaro.themes.light.onPrimary);
     expect(style['--kit-font-body']).toBe(brand?.bodyFont);
+  });
+
+  it('shows the brand’s accent as the highlight, and its focus colour for rings', async () => {
+    const kira = await preset('kira');
+    const fintaro = await preset('fintaro-workspace');
+    // Kira's light primary is ink-dark: the visible colour is its gold accent.
+    const light = brandStyle(warmthunderBrand(kira, 'light'), '#327B82');
+    expect(light['--kit-accent']).toBe(kira.themes.light.primary);
+    expect(light['--kit-highlight']).toBe(kira.themes.light.accent);
+    expect(light['--kit-on-highlight']).toBe(kira.themes.light.onAccent);
+    expect(light['--kit-focus']).toBe(kira.themes.light.focus);
+    const dark = brandStyle(warmthunderBrand(fintaro, 'dark'), '#327B82');
+    expect(dark['--kit-highlight']).toBe(fintaro.themes.dark.accent);
+    // Under Original Macro the kit's own accent is its highlight; the ring stays ink.
+    const own = brandStyle(undefined, '#327B82');
+    expect(own['--kit-highlight']).toBe('#327B82');
+    expect(own).not.toHaveProperty('--kit-focus');
   });
 
   it('never dresses Kira in another brand’s colours', async () => {

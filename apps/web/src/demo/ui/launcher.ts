@@ -149,3 +149,15 @@ export function demoToolsUrl(href: string, automated: boolean): string {
     .replace(/(^|&)(demo-tools|demo-shell)=(?=&|$)/g, '$1$2');
   return url.toString();
 }
+
+/** The parameter that marks a UI kit's live frame (`variants/frame-env.ts`). */
+const KIT_FRAME_PARAM = 'demo-variant-frame';
+
+/**
+ * Whether this document is a UI kit's live frame: the kit's page answers
+ * Alt+Shift+D there (the frame passes it on, `frameKeyOf`), so the frame
+ * never opens the demo controls, which would load the frame itself again.
+ */
+export function isKitFrame(search: string, framed: boolean): boolean {
+  return framed && new URLSearchParams(search).has(KIT_FRAME_PARAM);
+}

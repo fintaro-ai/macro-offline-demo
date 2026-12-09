@@ -23,6 +23,7 @@ import {
   untrack,
 } from 'solid-js';
 import { getDemoStore } from '../../store/current';
+import { themeRequest } from '../../studio/engine/theme-request';
 import { startVariantBridge } from '../frame-env';
 import {
   VARIANT_VIEW,
@@ -55,6 +56,7 @@ import {
 import { LiveFrame } from '../kit/live-frame';
 import { browserStorage } from '../kit/persist';
 import { createWindowOpenTracker } from '../kit/window-open';
+import { takeUiKitTheme } from '../ui-request';
 import { isLive, NATIVE_VIEWS, OWN_LOOK } from './catalog';
 import { formatClock, untilNextMinute } from './clock';
 import {
@@ -97,6 +99,12 @@ type WindowKeyPress = Extract<
 export function WerkbankShell(props: KitShellProps) {
   const storage = browserStorage();
   const saved = kitStore.load(storage);
+  // A kit link's `?demo-theme=` opens the kit in that mode, once.
+  const linkedTheme = themeRequest(takeUiKitTheme());
+  if (linkedTheme) {
+    saved.theme = linkedTheme === 'system' ? 'auto' : linkedTheme;
+    kitStore.save(storage, saved);
+  }
   const [width, setWidth] = createSignal(window.innerWidth);
   const phone = () => width() <= KIT_PHONE_MAX_WIDTH;
   /** What the kit shows: a Macro module, or one of its own views. */
@@ -422,7 +430,7 @@ export function WerkbankShell(props: KitShellProps) {
       width={width()}
       theme={resolvedTheme()}
       class="wb-root"
-      data-demo-trigger-hidden={phone() ? '' : undefined}
+      data-demo-trigger-hidden=""
       style={kitBrandTokens(brand.brand(), OWN_LOOK)}
     >
       <Show when={!phone()}>

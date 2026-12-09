@@ -19,6 +19,7 @@ export default {
     other: '{{count}} combinations',
   },
   empty: 'No combination matches these filters.',
+  search: 'Search the gallery',
 
   uiMacro: 'Macro',
   uiMacroHint:

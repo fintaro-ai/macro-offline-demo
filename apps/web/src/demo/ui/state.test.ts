@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { openedWithStartChoice } from './state';
+import { OVERVIEW_VIEW_KEY, writeViewPrefs } from '../gallery/view-state';
+import {
+  clearShellState,
+  DEMO_SHELL_STORAGE_KEY,
+  openedWithStartChoice,
+  writeShellState,
+} from './state';
 
 function openedWith(url: string) {
   vi.spyOn(performance, 'getEntriesByType').mockReturnValue([
@@ -25,5 +31,15 @@ describe('openedWithStartChoice', () => {
   it('keeps the start dialog closed for a link that carries only a focus mode', () => {
     openedWith('https://example.test/demo/?demo-focus=stage');
     expect(openedWithStartChoice()).toBe(true);
+  });
+});
+
+describe('clearShellState', () => {
+  it('forgets the card views’ size and folds with the start choice', () => {
+    writeShellState({ started: true });
+    writeViewPrefs(OVERVIEW_VIEW_KEY, { size: 'large', collapsed: ['files'] });
+    clearShellState();
+    expect(localStorage.getItem(DEMO_SHELL_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(OVERVIEW_VIEW_KEY)).toBeNull();
   });
 });

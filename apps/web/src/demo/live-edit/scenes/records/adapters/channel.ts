@@ -64,16 +64,29 @@ export function channelRequestId(channelId: string): string {
 }
 
 /**
+ * Every rich-text editor of the page, the laid-out ones first. A phone shows
+ * the channel's box as a collapsed pill whose editor has no size, so unlike
+ * `editorRoots` this keeps editors without one.
+ */
+function composerRoots(): HTMLElement[] {
+  const laidOut = editorRoots();
+  const rest = [
+    ...document.querySelectorAll<HTMLElement>('[data-lexical-editor="true"]'),
+  ].filter((root) => !laidOut.includes(root));
+  return [...laidOut, ...rest];
+}
+
+/**
  * The composer of the open channel: the message box whose name starts
- * "Type @ to share with" (the app does not translate it), else the lowest
- * rich-text editor on screen.
+ * "Type @ to share with" (translated in the interface language: "Tippen Sie
+ * @, um mit ..."), else the lowest rich-text editor on screen.
  */
 export function findChannelComposer(
-  roots: () => HTMLElement[] = editorRoots
+  roots: () => HTMLElement[] = composerRoots
 ): HTMLElement | undefined {
   const all = roots();
   const named = all.find((root) =>
-    /^Type @ to share with /i.test(root.getAttribute('aria-label') ?? '')
+    /^(Type|Tippen Sie) @/i.test(root.getAttribute('aria-label') ?? '')
   );
   if (named) return named;
   return [...all].sort(
@@ -85,12 +98,32 @@ export type ChannelAdapterDeps = {
   store: () => DemoStore;
   /** The message box on screen, if any. */
   findComposer: () => HTMLElement | undefined;
+  /** Whether the page shows `text` (the request above the box). */
+  pageShows?: (text: string) => boolean;
 };
+
+function documentShows(text: string): boolean {
+  return document.body.textContent?.includes(text) ?? false;
+}
 
 const realDeps: ChannelAdapterDeps = {
   store: getDemoStore,
   findComposer: () => findChannelComposer(),
+  pageShows: documentShows,
 };
+
+/** Keeps the end of a long message in view, as typing does. */
+export function scrollToEnd(root: HTMLElement): void {
+  for (let node: HTMLElement | null = root; node; node = node.parentElement) {
+    if (node.scrollHeight > node.clientHeight + 1) {
+      const overflow = getComputedStyle(node).overflowY;
+      if (overflow === 'auto' || overflow === 'scroll') {
+        node.scrollTop = node.scrollHeight;
+        return;
+      }
+    }
+  }
+}
 
 /** The colleagues who share the channel: the cast without the viewer. */
 function colleaguesOf(viewer: string): string[] {
@@ -204,10 +237,17 @@ class ChannelAdapter implements EditorAdapter {
       await new Promise((resolve) => setTimeout(resolve, 150));
     }
     showRoute(route);
-    const found = await waitFor(() => this.composerEditor(), {
-      signal: env.signal,
-      timeoutMs: 30_000,
-    });
+    // The box of the channel, not the Home composer the page shows while the
+    // channel loads: the colleague's request is on screen only then.
+    const request = file.seed ? pickText(file.seed, env.locale) : '';
+    const shows = this.deps.pageShows ?? documentShows;
+    const found = await waitFor(
+      () =>
+        request === '' || shows(request.slice(0, 40))
+          ? this.composerEditor()
+          : undefined,
+      { signal: env.signal, timeoutMs: 30_000 }
+    );
     // Every run starts from an empty box.
     if (composerText(found.editor) !== '') await clearComposer(found.editor);
   }
@@ -221,6 +261,7 @@ class ChannelAdapter implements EditorAdapter {
     if (!found) return;
     if (isInsertOp(op)) await appendToComposer(found.editor, op.text);
     else await trimComposer(found.editor, op.count);
+    scrollToEnd(found.root);
     if (!env.signal.aborted) this.showCaret(agent, env);
   }
 

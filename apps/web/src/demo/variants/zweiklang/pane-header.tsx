@@ -5,6 +5,7 @@
  */
 import { t } from '@app/lib/i18n';
 import { Show } from 'solid-js';
+import { DemoEntry } from '../kit/demo-entry';
 import { Glyph } from './icons';
 
 export type PaneHeaderProps = {
@@ -89,6 +90,7 @@ export function PaneHeader(props: PaneHeaderProps) {
         >
           <Glyph name="column" />
         </button>
+        <DemoEntry class="zk-button zk-demo" />
         <button
           type="button"
           class="zk-icon-button zk-exit"

@@ -33,13 +33,18 @@ export type OverviewSection =
   | 'files'
   | 'options';
 
+/**
+ * The sections in page order: the interfaces and looks first (what the
+ * button is mostly used for), then the features, the file kinds and the
+ * demo's own options.
+ */
 export const OVERVIEW_SECTIONS: readonly OverviewSection[] = [
+  'variants',
+  'brands',
+  'logo',
+  'start',
   'features',
   'files',
-  'brands',
-  'variants',
-  'start',
-  'logo',
   'options',
 ];
 

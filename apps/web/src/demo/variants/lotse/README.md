@@ -45,8 +45,11 @@ most 420 ms, a 120 ms fade under reduced motion.
 
 The shell is a grid: launcher (232 px; 200 px under 1100 px), the desk
 (the frame, the timeline strip, the toolbar), and the panel (collapsible,
-280 px). The kit has its own exit, so the demo controls island is hidden
-(`data-demo-trigger-hidden`) and no longer sits over the panel's Send button. The
+280 px). The corner Demo button is hidden (`data-demo-trigger-hidden`), so it
+never sits over the panel's Send button; the rail has its own Demo button
+(`DemoEntry`, beside Search, New and Pilot) and the phone bar one more. The
+rail's commands and its exit stay in view while only the module list scrolls.
+Below 1100 px the panel opens folded (Alt+F opens it). The
 pilot cursor is a page-level overlay above the frame (`pointer-events: none`,
 `data-kit-pilot-cursor`); it moves with a transform transition of 0.38 s and
 fades under reduced motion. It sits inside the working window, below its title

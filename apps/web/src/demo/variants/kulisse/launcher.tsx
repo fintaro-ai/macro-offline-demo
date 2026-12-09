@@ -14,6 +14,7 @@
 import { t } from '@app/lib/i18n';
 import { createSignal, For, onCleanup, Show } from 'solid-js';
 import type { VariantNavMessage } from '../frame-messages';
+import { DemoEntry } from '../kit/demo-entry';
 import {
   type KitModuleGroup,
   moduleMeta,
@@ -221,6 +222,7 @@ export function Launcher(props: LauncherProps) {
             onTip={props.onTip}
           />
           <Show when={props.phone}>
+            <DemoEntry compact class="ku-command ku-demo-command" />
             <Command
               glyph="exit"
               class="ku-exit"

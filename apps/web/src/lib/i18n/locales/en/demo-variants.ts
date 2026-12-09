@@ -338,6 +338,9 @@ export default {
   wtMoodCustomers: 'Companies and contacts',
   wtMoodContracts: 'Out for signature',
 
+  // The Demo button every kit draws in its own chrome (`kit/demo-entry.tsx`).
+  kitDemoEntry: 'Demo',
+
   // Kulisse (`kulisse`), a UI kit: its texts start with `kulisse`.
   panelKulisse: 'Kulisse',
   panelKulisseHint:

@@ -21,6 +21,7 @@ import {
 } from 'solid-js';
 import { match } from 'ts-pattern';
 import { getDemoStore } from '../../store/current';
+import { themeRequest } from '../../studio/engine/theme-request';
 import { startVariantBridge } from '../frame-env';
 import {
   VARIANT_VIEW,
@@ -56,6 +57,7 @@ import {
 import { LiveFrame } from '../kit/live-frame';
 import { browserStorage } from '../kit/persist';
 import { createWindowOpenTracker } from '../kit/window-open';
+import { takeUiKitTheme } from '../ui-request';
 import { isLive, NATIVE_VIEWS, OWN_LOOK } from './catalog';
 import { inKitChrome, type KulisseKey, kulisseKeyOf } from './keys';
 import { Landscape } from './landscape';
@@ -129,7 +131,15 @@ export function KulisseShell(props: KitShellProps) {
   const [dragKey, setDragKey] = createSignal<string>();
   const [tip, setTip] = createSignal<TipInfo>();
   const systemDark = createSystemDark();
-  const theme = () => (systemDark() ? 'dark' : 'light');
+  // A kit link's `?demo-theme=light|dark` opens the kit in that mode (once;
+  // the kit has no theme setting of its own, so a reload follows the system).
+  const linkedTheme = themeRequest(takeUiKitTheme());
+  const theme = () =>
+    linkedTheme === 'light' || linkedTheme === 'dark'
+      ? linkedTheme
+      : systemDark()
+        ? 'dark'
+        : 'light';
   const brand = useKitBrand({ follow: () => saved.followBrand, theme });
 
   /** The windows the last visit left, to put back over the first frame. */

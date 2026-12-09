@@ -23,6 +23,8 @@ html[data-workspace-shell] {
   --ws-accent-strong: #f08a00;
   --ws-accent-soft: rgba(255, 159, 10, .16);
   --ws-accent-readable: #b45309;
+  --ws-on-accent: #1a0e00;
+  --ws-focus: #0062c4;
   --ws-slate: #1d1d1f;
   --ws-slate-deep: #000000;
   --ws-on-slate: #ffffff;
@@ -40,6 +42,12 @@ html[data-workspace-shell] {
   --ws-blob-c: rgba(255, 208, 222, .50);
   --ws-radius: 28px;
   --ws-shadow: 0 18px 46px rgba(31, 38, 60, .10), 0 2px 6px rgba(31, 38, 60, .04);
+  --ws-shadow-sm: 0 1px 2px rgba(31, 38, 60, .06), 0 4px 12px rgba(31, 38, 60, .08);
+  --ws-shadow-pop: 0 8px 24px rgba(31, 38, 60, .16), 0 2px 6px rgba(31, 38, 60, .08);
+  /* Cards carry no backdrop blur (they are large); a denser fill keeps text steady over the colour ground */
+  --ws-card-fill: rgba(255, 255, 255, .64);
+  --ws-ease: cubic-bezier(.2, .8, .2, 1);
+  --ws-hit: 44px;
 }
 
 html[data-workspace-shell][data-theme-light="false"] {
@@ -52,6 +60,31 @@ html[data-workspace-shell][data-theme-light="false"] {
   --ws-glass-hi: rgba(255, 255, 255, .10); --ws-glass-rim: rgba(255, 255, 255, .35); --ws-glass-strong: rgba(60, 64, 78, .70);
   --ws-blob-a: rgba(255, 140, 40, .28); --ws-blob-b: rgba(70, 120, 255, .26); --ws-blob-c: rgba(190, 80, 160, .20);
   --ws-shadow: 0 18px 46px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .3);
+  --ws-shadow-sm: 0 1px 2px rgba(0, 0, 0, .35), 0 4px 12px rgba(0, 0, 0, .3);
+  --ws-shadow-pop: 0 8px 24px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .35);
+  --ws-card-fill: rgba(34, 37, 48, .66);
+  --ws-on-accent: #1a0e00;
+  --ws-focus: #64d2ff;
+}
+
+/* With a brand (data-brand-kit): the brand's accent paints the accent, its primary the filled buttons, its focus colour
+   the rings. Light fills of the accent keep dark text; text in the accent is darkened (or, in dark, lifted) for AA. */
+html[data-workspace-shell][data-brand-kit] {
+  --ws-accent: var(--color-brand-accent, #ff9f0a);
+  --ws-on-accent: var(--color-brand-on-accent, #1a0e00);
+  --ws-accent-strong: color-mix(in srgb, var(--ws-accent) 86%, #000);
+  --ws-accent-soft: color-mix(in srgb, var(--ws-accent) 22%, transparent);
+  --ws-accent-readable: color-mix(in srgb, var(--ws-accent) 48%, #000);
+  --ws-slate: var(--color-accent, #1d1d1f);
+  --ws-on-slate: var(--color-accent-contrast, #ffffff);
+  --ws-slate-deep: color-mix(in srgb, var(--ws-slate) 84%, #000);
+  --ws-focus: var(--color-edge-focus, #0062c4);
+}
+html[data-workspace-shell][data-brand-kit][data-theme-light="false"] {
+  --ws-accent-strong: color-mix(in srgb, var(--ws-accent) 86%, #fff);
+  --ws-accent-soft: color-mix(in srgb, var(--ws-accent) 26%, transparent);
+  --ws-accent-readable: color-mix(in srgb, var(--ws-accent) 82%, #fff);
+  --ws-slate-deep: color-mix(in srgb, var(--ws-slate) 84%, #fff);
 }
 
 

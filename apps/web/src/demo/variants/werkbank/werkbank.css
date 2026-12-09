@@ -21,8 +21,14 @@
   --line-strong: rgba(38, 34, 31, 0.28);
   --shadow: rgba(32, 26, 20, 0.3);
   --glow: rgba(255, 255, 255, 0.7);
-  --accent: var(--kit-accent, #b45f2b);
-  --accent-ink: var(--kit-on-accent, #ffffff);
+  /* The kit's visible colour is the brand's accent (Kira's gold, Fintaro's
+     sky blue; the kit's own copper under no brand) with its ink: fills,
+     tints, rings. Text in that colour mixes it with the ink; the ring is
+     the brand's focus colour, ink under no brand. */
+  --accent: var(--kit-highlight, var(--kit-accent, #b45f2b));
+  --accent-ink: var(--kit-on-highlight, var(--kit-on-accent, #ffffff));
+  --accent-text: color-mix(in oklab, var(--accent) 50%, var(--ink));
+  --ring: var(--kit-focus, var(--ink));
   --radius: var(--kit-radius, 14px);
   --font: var(--kit-font-body, Inter, system-ui, sans-serif);
   color-scheme: light;
@@ -33,7 +39,7 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   background:
     radial-gradient(1100px 620px at 12% 0%, var(--glow), transparent 62%),
-    radial-gradient(900px 560px at 92% 100%, rgba(180, 95, 43, 0.1), transparent 64%),
+    radial-gradient(900px 560px at 92% 100%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 64%),
     linear-gradient(180deg, var(--paper), var(--paper-deep));
   color: var(--ink);
   font-family: var(--font);
@@ -76,7 +82,7 @@
 [data-kit='werkbank'] .wb-mark {
   display: grid;
   place-items: center;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 [data-kit='werkbank'] .wb-appname {
   max-width: 22ch;
@@ -116,6 +122,21 @@
 [data-kit='werkbank'] .wb-menu-title[aria-expanded='true'],
 [data-kit='werkbank'] .wb-top-button[aria-expanded='true'] {
   background: var(--line);
+}
+/* The Demo button: the one way into the demo gallery, tinted so it reads. */
+[data-kit='werkbank'] .wb-top-button.wb-demo {
+  gap: 6px;
+  padding: 0 10px;
+  background: color-mix(in oklab, var(--accent) 24%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent) 60%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+}
+[data-kit='werkbank'] .wb-top-button.wb-demo:hover {
+  background: color-mix(in oklab, var(--accent) 38%, transparent);
+}
+[data-kit='werkbank'] .wb-phonebar .wb-demo {
+  background: color-mix(in oklab, var(--accent) 22%, transparent);
 }
 [data-kit='werkbank'] .wb-top-right {
   display: flex;
@@ -578,7 +599,7 @@
   right: 6px;
 }
 [data-kit='werkbank'] .wb-phonebar .wb-command:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ring);
 }
 @media (max-width: 700px) {
   [data-kit='werkbank'].wb-root {
@@ -649,7 +670,8 @@
 }
 [data-kit-float][data-kit='werkbank'] .wb-title[data-active] {
   color: var(--color-ink);
-  background: color-mix(in oklab, var(--color-ink) 5%, transparent);
+  background: color-mix(in oklab, var(--kit-float-hl) 14%, transparent);
+  box-shadow: inset 0 -2px 0 var(--kit-float-hl);
 }
 [data-kit-float][data-kit='werkbank'] .wb-dots,
 [data-kit-float][data-kit='werkbank'] .wb-title-balance {
@@ -703,7 +725,7 @@
   opacity: 1;
 }
 [data-kit-float][data-kit='werkbank'] .wb-dot:focus-visible {
-  outline: 2px solid var(--kit-float-accent);
+  outline: 2px solid var(--kit-float-focus);
   outline-offset: 2px;
 }
 [data-kit-float][data-kit='werkbank'] .wb-dot:disabled {

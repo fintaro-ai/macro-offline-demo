@@ -1,11 +1,11 @@
 import type { PartialDictionary } from '../dictionary';
 import demoLiveRecords from './de/demo-live-records';
 import demoLiveTeam from './de/demo-live-team';
+import sidebarTabs from './de/sidebar-tabs';
 import workspaceBrain from './de/workspace-brain';
 import workspaceChat from './de/workspace-chat';
 import workspaceDashboard from './de/workspace-dashboard';
 import workspaceIt from './de/workspace-it';
-import sidebarTabs from './de/sidebar-tabs';
 import workspaceShell from './de/workspace-shell';
 import workspaceWork from './de/workspace-work';
 
@@ -1335,6 +1335,7 @@ export default {
       other: '{{count}} Kombinationen',
     },
     empty: 'Keine Kombination passt zu diesen Filtern.',
+    search: 'Galerie durchsuchen',
     uiMacro: 'Macro',
     uiMacroHint:
       'Macros eigene Oberfläche mit Seitenleiste, wie die normale Demo sie zeigt',
@@ -1381,6 +1382,19 @@ export default {
       other: '{{count}} Karten',
     },
     empty: 'Keine Karte passt zu dieser Suche.',
+    viewSize: 'Kartengröße',
+    sizeSmall: 'Klein',
+    sizeMedium: 'Mittel',
+    sizeLarge: 'Groß',
+    viewReset: 'Ansicht zurücksetzen',
+    viewResetHint:
+      'Zurück zur Standardansicht: mittlere Karten, keine Suche, alle Bereiche geöffnet, ganz oben',
+    demoReset: 'Demodaten zurücksetzen …',
+    demoResetHint: 'Setzt die Daten der Demo zurück. Sie bestätigen zuvor.',
+    collapseAll: 'Alle einklappen',
+    expandAll: 'Alle ausklappen',
+    sectionsLabel: 'Zu Bereich springen',
+    filters: 'Filter',
     apply: 'Anwenden',
     open: 'Öffnen',
     openBeside: 'Daneben',
@@ -13812,6 +13826,7 @@ export default {
     panelKulisse: 'Kulisse',
     panelKulisseHint:
       'Eine ruhige Bühne: ein Fenster in der Mitte, die anderen warten am Rand',
+    kitDemoEntry: 'Demo',
     kulisseLauncher: 'Apps',
     kulisseSearch: 'Suchen',
     kulisseNew: 'Neu',

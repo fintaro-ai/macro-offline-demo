@@ -76,6 +76,12 @@ AI (`assistantLabel`). Macro inside the frame keeps Macro's own colour
 mode: with the kit in dark and Macro in light, the frame is a light panel in
 a dark page (a known limit of the shared frame).
 
+The visible colour is the brand's highlight (`--kit-highlight`: washes, bars,
+the Demo button); its text colour is darkened in the light theme. The corner
+Demo button is hidden (`data-demo-trigger-hidden`); the pane header has the
+Demo button (`DemoEntry`) beside the exit, the phone's bottom navigation a
+fourth item and the views sheet a row.
+
 ## Phone and tablet
 
 Phones (700 px and narrower) show one panel at a time over a bottom

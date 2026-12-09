@@ -10,6 +10,7 @@
  */
 import { t } from '@app/lib/i18n';
 import { For, type JSX, Show } from 'solid-js';
+import { DemoEntry } from '../kit/demo-entry';
 import { Glyph, type GlyphName } from './icons';
 import {
   MENU_LABELS,
@@ -258,6 +259,7 @@ export function Topline(props: ToplineProps) {
         </For>
       </nav>
       <div class="wb-top-right">
+        <DemoEntry class="wb-top-button wb-demo" />
         <button
           type="button"
           class="wb-top-button"

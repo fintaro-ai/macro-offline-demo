@@ -12,6 +12,7 @@ import {
   DEMO_LAUNCHER_HOTKEY,
   demoLauncherShown,
   demoToolsUrl,
+  isKitFrame,
   LAUNCHER_DWELL_MS,
   LAUNCHER_WAKE_MS,
   type LauncherPress,
@@ -244,5 +245,37 @@ describe('Alt+Shift+D', () => {
     expect(sessionStorage.getItem(DEMO_SETTINGS_REOPEN_KEY)).toBe('1');
     expect(opened).toHaveLength(1);
     expect(new URL(opened[0] ?? '').searchParams.has('demo-tools')).toBe(true);
+  });
+
+  it('in a UI kit frame never loads the frame itself (the page answers the key)', () => {
+    const opened: string[] = [];
+    disposers.push(setDemoLauncherNavigator((url) => opened.push(url)));
+    const framed = vi
+      .spyOn(window, 'parent', 'get')
+      .mockReturnValue({} as Window);
+    history.replaceState(
+      null,
+      '',
+      '/app/?demo-variant-frame=lotse&demo-clean=1'
+    );
+    try {
+      openDemoToolsPage();
+    } finally {
+      framed.mockRestore();
+      history.replaceState(null, '', '/');
+    }
+    expect(opened).toEqual([]);
+    expect(localStorage.getItem(DEMO_TOOLS_STORAGE_KEY)).toBeNull();
+  });
+});
+
+describe('isKitFrame', () => {
+  it('is a framed document that carries the kit frame parameter', () => {
+    expect(isKitFrame('?demo-variant-frame=kulisse&demo-clean=1', true)).toBe(
+      true
+    );
+    expect(isKitFrame('?demo-variant-frame=kulisse', false)).toBe(false);
+    expect(isKitFrame('?demo-tools', true)).toBe(false);
+    expect(isKitFrame('', true)).toBe(false);
   });
 });

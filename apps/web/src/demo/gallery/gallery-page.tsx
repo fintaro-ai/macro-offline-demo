@@ -19,6 +19,7 @@ import {
   t,
 } from '@app/lib/i18n';
 import { nativeLanguageName } from '@app/lib/i18n/languages';
+import { isMobile } from '@core/mobile/isMobile';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowSquareOutIcon from '@icon/system/regular/arrow-square-out.svg';
 import LinkIcon from '@icon/system/regular/link.svg';
@@ -27,6 +28,7 @@ import {
   Badge,
   buttonClasses,
   Card,
+  ConfirmDialog,
   CopyButton,
   cn,
   type TabOption,
@@ -36,6 +38,7 @@ import {
   createMemo,
   createSignal,
   For,
+  type JSX,
   onCleanup,
   onMount,
   Show,
@@ -44,6 +47,7 @@ import { createStore } from 'solid-js/store';
 import { INTERFACE_LANGUAGE_KEY } from '../lifecycle';
 import { DEMO_MODE } from '../mode';
 import { DEMO_TOOLS } from '../tools';
+import { resetDemoData } from '../ui/actions';
 import {
   adoptStoredInterfaceLanguage,
   followStoredInterfaceLanguage,
@@ -63,6 +67,7 @@ import {
   type GalleryCard,
   type GalleryDevice,
   type GalleryFilter,
+  type GallerySection,
   galleryLink,
   SECTION_LABELS,
   shownDevices,
@@ -71,7 +76,23 @@ import {
 } from './cards';
 import { EMPTY_MANIFEST, type GalleryManifest, shotFor } from './manifest';
 import { galleryAllowed, galleryLinked } from './request';
+import { createScrollSpy } from './scroll-spy';
 import { loadManifest, Shot } from './shot';
+import { ViewSection } from './view-section';
+import {
+  defaultViewPrefs,
+  GALLERY_VIEW_KEY,
+  joinTitle,
+  matchesQuery,
+  presentSections,
+  readViewPrefs,
+  type ThumbLayout,
+  type ThumbSize,
+  thumbLayout,
+  toggleCollapsed,
+  writeViewPrefs,
+} from './view-state';
+import { ViewToolbar } from './view-toolbar';
 
 /** How long the page waits for the messages of a language it switched to. */
 const LANGUAGE_WAIT_MS = 600;
@@ -103,10 +124,11 @@ function GalleryCardView(props: {
   card: GalleryCard;
   manifest: GalleryManifest;
   devices: readonly GalleryDevice[];
+  layout: ThumbLayout;
 }) {
   const text = () => cardText(props.card);
   const title = () =>
-    `${t(text().title)} · ${t(BRAND_LABELS[props.card.brand])}`;
+    joinTitle(t(text().title), t(BRAND_LABELS[props.card.brand]));
   const link = () => galleryLink(location.href, props.card, galleryLanguage());
   const shot = (device: GalleryDevice) =>
     shotFor(props.manifest, props.card.id, device, galleryLanguage());
@@ -151,7 +173,9 @@ function GalleryCardView(props: {
       </Card.Media>
       <Card.Header>
         <Card.Title>{title()}</Card.Title>
-        <Card.Description>{t(text().hint)}</Card.Description>
+        <Card.Description class={cn(props.layout.terse && 'sr-only')}>
+          {t(text().hint)}
+        </Card.Description>
         <div class="flex flex-wrap gap-1 pt-1">
           <Show when={props.card.section !== 'kits'}>
             <Badge variant="outline" size="xs">
@@ -163,7 +187,7 @@ function GalleryCardView(props: {
           </Badge>
         </div>
       </Card.Header>
-      <Card.Footer class="justify-end">
+      <Card.Footer class="flex-wrap justify-end">
         <CopyButton
           variant="ghost"
           size="sm"
@@ -178,7 +202,7 @@ function GalleryCardView(props: {
           target="_blank"
           rel="noopener"
           data-gallery-open
-          class={buttonClasses({ variant: 'secondary', size: 'sm' })}
+          class={buttonClasses({ variant: 'accent', size: 'sm' })}
         >
           <ArrowSquareOutIcon class="size-3.5" />
           {t('demoGallery.open')}
@@ -188,9 +212,23 @@ function GalleryCardView(props: {
   );
 }
 
+/** A labelled filter group: the name says what its options pick. */
+function FilterGroup(props: { label: string; children: JSX.Element }) {
+  return (
+    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span class="text-xs font-medium text-ink-muted">{props.label}</span>
+      {props.children}
+    </div>
+  );
+}
+
 function GalleryPage() {
   const [filter, setFilter] = createStore<GalleryFilter>({ ...ALL_FILTER });
+  const [query, setQuery] = createSignal('');
   const [manifest, setManifest] = createSignal<GalleryManifest>(EMPTY_MANIFEST);
+  const [prefs, setPrefs] = createStore(readViewPrefs(GALLERY_VIEW_KEY));
+  const [confirmingReset, setConfirmingReset] = createSignal(false);
+  const [resetting, setResetting] = createSignal(false);
   onMount(() => {
     let live = true;
     onCleanup(() => {
@@ -203,8 +241,91 @@ function GalleryPage() {
     fireAndForget(read(), 'demo-gallery-manifest');
   });
 
-  const cards = createMemo(() => filterCards(GALLERY_CARDS, filter));
+  const savePrefs = () =>
+    writeViewPrefs(GALLERY_VIEW_KEY, {
+      size: prefs.size,
+      collapsed: [...prefs.collapsed],
+    });
+  const setSize = (size: ThumbSize) => {
+    setPrefs('size', size);
+    savePrefs();
+  };
+  const toggleSection = (section: string) => {
+    setPrefs('collapsed', toggleCollapsed(prefs.collapsed, section));
+    savePrefs();
+  };
+
+  const searchText = (card: GalleryCard) =>
+    [
+      t(cardText(card).title),
+      t(cardText(card).hint),
+      t(BRAND_LABELS[card.brand]),
+      t(THEME_LABELS[card.theme]),
+      t(uiLabel(card.ui).label),
+    ].join(' ');
+  const cards = createMemo(() =>
+    filterCards(GALLERY_CARDS, filter).filter((card) =>
+      matchesQuery(searchText(card), query())
+    )
+  );
   const devices = () => shownDevices(filter);
+  const activeFilters = () =>
+    [filter.ui, filter.brand, filter.theme, filter.device].filter(
+      (value) => value !== 'all'
+    ).length;
+  const compact = () => isMobile();
+  const layout = () => thumbLayout(prefs.size, compact());
+  const sections = createMemo(() =>
+    presentSections(
+      GALLERY_SECTIONS,
+      cards().map((card) => card.section)
+    )
+  );
+  const cardsOf = (section: GallerySection) =>
+    cards().filter((card) => card.section === section);
+  // A search shows its matches in every section, folded or not.
+  const folded = (section: string) =>
+    query().trim() === '' && prefs.collapsed.includes(section);
+
+  let page: HTMLElement | undefined;
+  let bar: HTMLElement | undefined;
+  const spy = createScrollSpy({
+    bar: () => bar,
+    sections,
+    element: (id) =>
+      page?.querySelector<HTMLElement>(`[data-view-section="${id}"]`),
+  });
+  const chips = () =>
+    sections().map((section) => ({
+      id: section,
+      label: t(SECTION_LABELS[section].label),
+      count: cardsOf(section).length,
+    }));
+  const allCollapsed = () =>
+    sections().length > 0 && sections().every((section) => folded(section));
+  const toggleAll = () => {
+    setPrefs('collapsed', allCollapsed() ? [] : [...sections()]);
+    savePrefs();
+  };
+  /** Back to the default view: filters, search, size, folds and the top. */
+  const resetView = () => {
+    const fresh = defaultViewPrefs();
+    setFilter({ ...ALL_FILTER });
+    setQuery('');
+    setPrefs({ size: fresh.size, collapsed: fresh.collapsed });
+    savePrefs();
+    spy.reset();
+    if (page) page.scrollTop = 0;
+  };
+  const resetDemo = async () => {
+    setResetting(true);
+    try {
+      await resetDemoData();
+    } finally {
+      setResetting(false);
+      setConfirmingReset(false);
+    }
+  };
 
   const uiOptions = () => [
     allOption<string>('demoGallery.filterAll'),
@@ -237,9 +358,60 @@ function GalleryPage() {
       label: nativeLanguageName(language),
     }));
 
+  const filters = () => (
+    <div
+      data-gallery-filters
+      class="flex flex-wrap items-center gap-x-4 gap-y-2"
+    >
+      <FilterGroup label={t('demoGallery.filterUi')}>
+        <Tabs
+          aria-label={t('demoGallery.filterUi')}
+          options={uiOptions()}
+          value={filter.ui}
+          onChange={(ui) => setFilter('ui', ui)}
+          size="sm"
+          wrap
+        />
+      </FilterGroup>
+      <FilterGroup label={t('demoGallery.filterBrand')}>
+        <Tabs
+          aria-label={t('demoGallery.filterBrand')}
+          options={brandOptions()}
+          value={filter.brand}
+          onChange={(brand) => setFilter('brand', brand)}
+          size="sm"
+          wrap
+        />
+      </FilterGroup>
+      <FilterGroup label={t('demoGallery.filterTheme')}>
+        <Tabs
+          aria-label={t('demoGallery.filterTheme')}
+          options={themeOptions()}
+          value={filter.theme}
+          onChange={(theme) => setFilter('theme', theme)}
+          size="sm"
+          wrap
+        />
+      </FilterGroup>
+      <FilterGroup label={t('demoGallery.filterDevice')}>
+        <Tabs
+          aria-label={t('demoGallery.filterDevice')}
+          options={deviceOptions()}
+          value={filter.device}
+          onChange={(device) => setFilter('device', device)}
+          size="sm"
+          wrap
+        />
+      </FilterGroup>
+    </div>
+  );
+
   return (
     <main
       data-demo-gallery
+      ref={(element) => {
+        page = element;
+      }}
       class="fixed inset-0 overflow-y-auto bg-panel text-ink [overflow-anchor:none]"
     >
       <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 pt-[calc(env(safe-area-inset-top,0px)+1.5rem)] pb-[calc(env(safe-area-inset-bottom,0px)+3rem)] sm:px-6">
@@ -261,46 +433,29 @@ function GalleryPage() {
           />
         </header>
 
-        <div
-          data-gallery-filters
-          class="flex flex-wrap items-center gap-x-4 gap-y-2"
-        >
-          <Tabs
-            aria-label={t('demoGallery.filterUi')}
-            options={uiOptions()}
-            value={filter.ui}
-            onChange={(ui) => setFilter('ui', ui)}
-            size="sm"
-            wrap
-          />
-          <Tabs
-            aria-label={t('demoGallery.filterBrand')}
-            options={brandOptions()}
-            value={filter.brand}
-            onChange={(brand) => setFilter('brand', brand)}
-            size="sm"
-            wrap
-          />
-          <Tabs
-            aria-label={t('demoGallery.filterTheme')}
-            options={themeOptions()}
-            value={filter.theme}
-            onChange={(theme) => setFilter('theme', theme)}
-            size="sm"
-            wrap
-          />
-          <Tabs
-            aria-label={t('demoGallery.filterDevice')}
-            options={deviceOptions()}
-            value={filter.device}
-            onChange={(device) => setFilter('device', device)}
-            size="sm"
-            wrap
-          />
-          <span data-gallery-count class="text-xs text-ink-subtle">
-            {t('demoGallery.count', { count: cards().length })}
-          </span>
-        </div>
+        <ViewToolbar
+          view="gallery"
+          class="-mx-4 px-4 pt-3 sm:-mx-6 sm:px-6"
+          ref={(element) => {
+            bar = element;
+          }}
+          compact={compact()}
+          query={query()}
+          onQuery={setQuery}
+          searchLabel={t('demoGallery.search')}
+          size={prefs.size}
+          onSize={setSize}
+          countText={t('demoGallery.count', { count: cards().length })}
+          chips={chips()}
+          active={spy.active()}
+          onJump={spy.jump}
+          onResetView={resetView}
+          onResetDemo={() => setConfirmingReset(true)}
+          allCollapsed={allCollapsed()}
+          onToggleAll={toggleAll}
+          filters={filters()}
+          activeFilters={activeFilters()}
+        />
 
         <Show
           when={cards().length > 0}
@@ -314,45 +469,54 @@ function GalleryPage() {
               keeps the cards that stay mounted (images, copy state). */}
           <For each={GALLERY_SECTIONS}>
             {(section) => {
-              const list = createMemo(() =>
-                cards().filter((card) => card.section === section)
-              );
+              const list = createMemo(() => cardsOf(section));
               return (
                 <Show when={list().length > 0}>
-                  <section
-                    data-gallery-section={section}
-                    aria-labelledby={`demo-gallery-${section}`}
-                    class="flex flex-col gap-3"
+                  <ViewSection
+                    id={section}
+                    headingId={`demo-gallery-${section}`}
+                    attrs={{ 'data-gallery-section': section }}
+                    title={t(SECTION_LABELS[section].label)}
+                    hint={t(SECTION_LABELS[section].hint)}
+                    count={list().length}
+                    collapsed={folded(section)}
+                    active={spy.active() === section}
+                    onToggle={() => toggleSection(section)}
                   >
-                    <div class="flex flex-col gap-0.5">
-                      <h2
-                        id={`demo-gallery-${section}`}
-                        class="text-base font-semibold leading-6"
-                      >
-                        {t(SECTION_LABELS[section].label)}
-                      </h2>
-                      <p class="text-sm leading-5 text-ink-muted">
-                        {t(SECTION_LABELS[section].hint)}
-                      </p>
-                    </div>
-                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    <div
+                      data-gallery-grid
+                      class="grid gap-4"
+                      style={{ 'grid-template-columns': layout().columns }}
+                    >
                       <For each={list()}>
                         {(card) => (
                           <GalleryCardView
                             card={card}
                             manifest={manifest()}
                             devices={devices()}
+                            layout={layout()}
                           />
                         )}
                       </For>
                     </div>
-                  </section>
+                  </ViewSection>
                 </Show>
               );
             }}
           </For>
         </Show>
       </div>
+      <ConfirmDialog
+        open={confirmingReset()}
+        onOpenChange={setConfirmingReset}
+        title={t('demo.resetConfirmTitle')}
+        body={t('demo.resetConfirmBody')}
+        confirmLabel={t('demo.resetConfirm')}
+        cancelLabel={t('demo.cancel')}
+        tone="danger"
+        pending={resetting()}
+        onConfirm={() => fireAndForget(resetDemo(), 'demo-gallery-reset')}
+      />
     </main>
   );
 }

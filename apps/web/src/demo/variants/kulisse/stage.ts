@@ -18,8 +18,6 @@
  * Panes are Macro's pane ids as `VARIANT_WINDOWS` reports them; they change
  * with every load, so what is saved is the modules (`SavedDeck`).
  */
-import { inEnglish } from '@app/lib/i18n';
-import { SIDEBAR_NEXT_NAV_ITEMS } from '@components/app/sidebar-next/nav-items';
 import type {
   VariantRect,
   VariantWindowInfo,
@@ -372,29 +370,7 @@ export function windowName(id: string | undefined, title: string): string {
   return (id ? navItemOf(id)?.label : undefined) ?? title;
 }
 
-/**
- * Macro names a few split roots in English whatever the language; one is not
- * the English name of its module ("Channels" is the Chat module's).
- */
-const ROOT_TITLE_MODULE: Readonly<Record<string, string>> = {
-  Channels: 'channels',
-};
-
-/**
- * A window's title for the title bar: a root window's English name becomes
- * Macro's name for its module in the interface language; any other title (a
- * document, a thread) stays as it is. Read where it renders, so it follows
- * the language.
- */
-export function localWindowTitle(title: string): string {
-  const id = Object.hasOwn(ROOT_TITLE_MODULE, title)
-    ? ROOT_TITLE_MODULE[title]
-    : undefined;
-  const item = SIDEBAR_NEXT_NAV_ITEMS.find(
-    (each) => each.id === id || inEnglish(() => each.label) === title
-  );
-  return item?.label ?? title;
-}
+export { localWindowTitle } from '../kit/window-title';
 
 /** A window's place on a card. */
 export type CardMember = {

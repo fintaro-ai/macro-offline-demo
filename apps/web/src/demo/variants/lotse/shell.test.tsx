@@ -144,7 +144,10 @@ Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
   get: () => deskWidth,
 });
 
+const PAGE_WIDTH = window.innerWidth;
 beforeEach(() => {
+  // A page wide enough for the panel to open beside the desk (above 1100 px).
+  window.innerWidth = 1280;
   deskWidth = 1000;
   frame.posted = [];
   frame.props = undefined;
@@ -156,6 +159,27 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  window.innerWidth = PAGE_WIDTH;
+});
+
+describe('Lotse shell: the demo way in', () => {
+  it('opens the pilot panel folded on a tablet width, open on a desktop', () => {
+    window.innerWidth = 1024;
+    const tablet = mount();
+    expect(
+      tablet.container
+        .querySelector('[data-kit="lotse"]')
+        ?.hasAttribute('data-panel')
+    ).toBe(false);
+    cleanup();
+    window.innerWidth = 1280;
+    const desktop = mount();
+    expect(
+      desktop.container
+        .querySelector('[data-kit="lotse"]')
+        ?.hasAttribute('data-panel')
+    ).toBe(true);
+  });
 });
 
 describe('Lotse shell', () => {

@@ -39,6 +39,12 @@ export type KitBrand = {
   accent: string;
   /** Text and icons on the accent. */
   onAccent: string;
+  /** The mode's accent colour: the fill kits tint selected items with. */
+  highlight: string;
+  /** Text and icons on the highlight. */
+  onHighlight: string;
+  /** The brand's focus colour, for focus rings. */
+  focus: string;
   headingFont: string;
   bodyFont: string;
 };
@@ -62,6 +68,9 @@ export function kitBrand(
     appName: kit.appName,
     accent: colors.primary,
     onAccent: colors.onPrimary,
+    highlight: colors.accent,
+    onHighlight: colors.onAccent,
+    focus: colors.focus,
     headingFont: fontFamilyValue(kit.typography.heading, uploaded),
     bodyFont: fontFamilyValue(kit.typography.body, uploaded),
   };
@@ -96,6 +105,12 @@ export function kitBrandTokens(
   };
   const onAccent = brand?.onAccent ?? own.onAccent;
   if (onAccent) tokens['--kit-on-accent'] = onAccent;
+  // Under no brand the kit's own accent is also its highlight and focus.
+  tokens['--kit-highlight'] = brand?.highlight ?? own.accent;
+  const onHighlight = brand?.onHighlight ?? own.onAccent;
+  if (onHighlight) tokens['--kit-on-highlight'] = onHighlight;
+  // Only a brand brings its own focus colour; else the kit's ring is ink.
+  if (brand) tokens['--kit-focus'] = brand.focus;
   const body = brand?.bodyFont ?? own.bodyFont;
   if (body) tokens['--kit-font-body'] = body;
   const heading = brand?.headingFont ?? own.headingFont;

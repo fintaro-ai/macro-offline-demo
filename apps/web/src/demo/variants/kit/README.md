@@ -166,6 +166,7 @@ change. Window chrome styles are scoped under `[data-kit-float]`.
 | --- | --- |
 | `launcher.ts`, `macro-icon.tsx` | Modules from the report or `DEMO_NAV_ORDER` (`liveModules`), groups (`moduleGroups`, `DEMO_NAV_GROUPS`), Alt numbers, Macro's names and icons, window marks, what a press does (`launchAction`: open, raise, home), most recently used order, the phone's modules |
 | `keys.ts` | Alt keys by `event.code`, the typing rule (`typingIn`), the window key table (`windowKeyOf`) |
+| `demo-entry.tsx`, `window-title.ts` | The kit's own Demo button and the Alt+Shift+D answer (`openDemoGallery`); a window's name in the interface language |
 | `window-open.ts`, `window-wait.ts` | The `<kit>.window_open` span from press to the frame reporting the window; waiting for a window the frame has not reported |
 | `desk-layout.ts`, `native-window.ts` | A window desktop's saved windows, start route, `restore-layout` op, link layouts, the soft cap (`WINDOW_SOFT_CAP`, 8); kit view routes |
 | `persist.ts`, `history.ts` | A validated, migrating `localStorage` store that never throws (`createKitStore`); undo and redo stacks |
@@ -186,8 +187,28 @@ change. Window chrome styles are scoped under `[data-kit-float]`.
   `@import`, no remote `url()`.
 - No `filter` or `backdrop-filter` on the frame or windows, and never move
   the frame in the document (that loads it again).
-- An exit back to Macro is always reachable; keep the demo controls island's
-  corner free or set `data-demo-trigger-hidden` with your own exit.
+- An exit back to Macro is always reachable.
+- The Demo button is always reachable. A kit that fills the corners sets
+  `data-demo-trigger-hidden` (the corner button then steps aside) and draws
+  its own: `<DemoEntry class="…" />` (`demo-entry.tsx`) in its own chrome (top
+  line, rail, taskbar tray, the phone's bar or sheet), 44 px on touch, tinted
+  with the brand's highlight, never over a window or a dock. It opens the
+  same large demo window as the corner button and shows only where the demo's
+  controls exist (`demoShellVisible`). Alt+Shift+D works in every kit, also
+  with the focus inside the Macro frame: the frame passes it on
+  (`VariantDemoKey`, `frameKeyOf`) and `LiveFrame` answers it for every kit
+  (`openDemoGallery`); the frame itself never opens the controls. Plain
+  Shift+D is not a demo key: Macro's task view uses it for "set due date".
+- Colour: `--kit-accent` is the brand's lead colour (Kira's and Fintaro's are
+  ink-dark in light mode), `--kit-highlight` / `--kit-on-highlight` its
+  accent and the ink on it (Kira's gold, Fintaro's sky blue) and
+  `--kit-focus` its focus colour (set only under a brand; the kit's ring is
+  ink otherwise). Kits use the highlight for fills, tints and bars (the
+  active window and tab, the selected item, badges, the Demo button), never
+  as text on the paper, and keep modest areas: no large surface is tinted.
+  The floating windows' chrome reads it as `--kit-float-hl` (`float.css`).
+- Window titles go through `localWindowTitle` (`window-title.ts`), also in
+  the floating frame's overview, so a German page never shows "Tasks".
 
 ## Checks
 

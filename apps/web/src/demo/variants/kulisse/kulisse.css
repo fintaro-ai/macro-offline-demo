@@ -17,11 +17,17 @@
   --shadow: rgba(38, 34, 30, 0.16);
   --accent: var(--kit-accent, #b0522b);
   --accent-ink: var(--kit-on-accent, #ffffff);
+  /* The brand's visible colour (Kira's gold, Fintaro's sky blue) as a fill,
+     with its ink; never as text on the paper. The ring is the brand's focus
+     colour, ink under no brand. */
+  --hl: var(--kit-highlight, var(--accent));
+  --hl-ink: var(--kit-on-highlight, var(--accent-ink));
+  --ring: var(--kit-focus, var(--ink));
   --radius: var(--kit-radius, 12px);
   --font: var(--kit-font-body, Inter, system-ui, sans-serif);
   --ku-ls-sky-top: #e4dfd5;
   --ku-ls-sky-low: #f1d9c6;
-  --ku-ls-sun: color-mix(in oklab, var(--accent) 55%, #ffffff);
+  --ku-ls-sun: color-mix(in oklab, var(--hl) 55%, #ffffff);
   --ku-ls-far: #cfc8bb;
   --ku-ls-mid: #bab2a4;
   --ku-ls-near: #9e978a;
@@ -47,7 +53,7 @@
   --shadow: rgba(0, 0, 0, 0.45);
   --ku-ls-sky-top: #12100e;
   --ku-ls-sky-low: #2e241d;
-  --ku-ls-sun: color-mix(in oklab, var(--accent) 70%, #000000);
+  --ku-ls-sun: color-mix(in oklab, var(--hl) 70%, #000000);
   --ku-ls-far: #2b2723;
   --ku-ls-mid: #221f1b;
   --ku-ls-near: #191714;
@@ -153,21 +159,30 @@
   width: 28px;
   padding: 0;
 }
+/* The Demo button: the one way into the demo gallery, tinted so it reads. */
+[data-kit='kulisse'] .ku-demo {
+  border-color: color-mix(in oklab, var(--hl) 70%, transparent);
+  background: color-mix(in oklab, var(--hl) 24%, var(--surface));
+  font-weight: 600;
+}
+[data-kit='kulisse'] .ku-demo:hover {
+  background: color-mix(in oklab, var(--hl) 38%, var(--surface));
+}
 [data-kit='kulisse'] .ku-top-button:hover {
   background: var(--surface);
 }
 [data-kit='kulisse'] .ku-top-button[aria-checked='true'],
 [data-kit='kulisse'] .ku-top-button[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
+  border-color: var(--hl);
+  background: var(--hl);
+  color: var(--hl-ink);
 }
 [data-kit='kulisse'] .ku-top-button:focus-visible,
 [data-kit='kulisse'] .ku-entry:focus-visible,
 [data-kit='kulisse'] .ku-command:focus-visible,
 [data-kit='kulisse'] .ku-card-main:focus-visible,
 [data-kit='kulisse'] .ku-card-act:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
@@ -215,7 +230,7 @@
   margin-left: 6px;
 }
 [data-kit='kulisse'] .ku-card:hover {
-  border-color: var(--accent);
+  border-color: var(--hl);
 }
 [data-kit='kulisse'] .ku-card-main {
   display: grid;
@@ -276,7 +291,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--hl);
 }
 [data-kit='kulisse'] .ku-card-actions {
   position: absolute;
@@ -426,8 +441,9 @@
   height: 22px;
 }
 [data-kit='kulisse'] .ku-entry[aria-current='page'] {
-  background: color-mix(in oklab, var(--accent) 16%, transparent);
-  color: var(--accent);
+  background: color-mix(in oklab, var(--hl) 28%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hl) 55%, transparent);
+  color: var(--ink);
 }
 /* A module with an open window: a dot; the window in front: a bar. */
 [data-kit='kulisse'] .ku-entry[data-mark]::after {
@@ -443,7 +459,7 @@
 }
 [data-kit='kulisse'] .ku-entry[data-mark='front']::after {
   width: 14px;
-  background: var(--accent);
+  background: var(--hl);
 }
 [data-kit='kulisse'] .ku-count {
   position: absolute;
@@ -452,8 +468,8 @@
   min-width: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--hl);
+  color: var(--hl-ink);
   font-size: 10px;
   line-height: 16px;
   text-align: center;
@@ -534,15 +550,15 @@
   bottom: var(--ku-bottom);
   display: grid;
   place-items: center;
-  border: 2px dashed var(--accent);
+  border: 2px dashed var(--hl);
   border-radius: 18px;
-  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  background: color-mix(in oklab, var(--hl) 14%, transparent);
 }
 [data-kit='kulisse'] .ku-drop-label {
   padding: 8px 16px;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--hl);
+  color: var(--hl-ink);
   font-size: 14px;
   font-weight: 500;
 }
@@ -559,6 +575,36 @@
   [data-kit='kulisse'] .ku-card-hint {
     display: none;
   }
+}
+
+/* A narrow desktop or tablet: the whole dock fits, so nothing hides at the
+   edge behind a scrollbar that is not drawn (17 modules, Search, New). */
+@media (min-width: 701px) and (max-width: 1100px) {
+  [data-kit='kulisse'] .ku-dock {
+    gap: 2px;
+    padding: 5px 6px;
+  }
+  [data-kit='kulisse'] .ku-group {
+    gap: 0;
+  }
+  [data-kit='kulisse'] .ku-entry,
+  [data-kit='kulisse'] .ku-command {
+    width: 38px;
+    height: 40px;
+  }
+  [data-kit='kulisse'] .ku-sep {
+    margin: 0 2px;
+  }
+}
+
+/* The Demo button in the phone's dock: a command like the others. */
+[data-kit='kulisse'] .ku-demo-command {
+  background: color-mix(in oklab, var(--hl) 26%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hl) 60%, transparent);
+}
+[data-kit='kulisse'] .ku-demo-command svg {
+  width: 22px;
+  height: 22px;
 }
 
 /* Phone: the frame above a bottom bar, 44 px targets, no landscape. */
@@ -620,7 +666,8 @@
 }
 [data-kit-float][data-kit='kulisse'] .ku-title[data-active] {
   color: var(--color-ink);
-  background: color-mix(in oklab, var(--kit-float-accent) 10%, transparent);
+  background: color-mix(in oklab, var(--kit-float-hl) 18%, transparent);
+  box-shadow: inset 0 -2px 0 var(--kit-float-hl);
 }
 [data-kit-float][data-kit='kulisse'] .ku-title[data-stage] {
   cursor: default;

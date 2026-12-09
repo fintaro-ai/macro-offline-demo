@@ -17,10 +17,14 @@
   --muted: #9aa4af;
   --line: rgba(232, 235, 239, 0.1);
   --line-strong: rgba(232, 235, 239, 0.22);
-  --accent: var(--kit-accent, #5b9fb8);
-  --accent-ink: var(--kit-on-accent, #0f1418);
+  /* The kit's visible colour is the brand's accent (Kira's gold, Fintaro's
+     sky blue; the kit's own blue-green under no brand) with its ink: fills,
+     washes and bars. Text in that colour (--accent-text) is darkened in the
+     light theme, where a light accent has no contrast on the paper. */
+  --accent: var(--kit-highlight, var(--kit-accent, #5b9fb8));
+  --accent-ink: var(--kit-on-highlight, var(--kit-on-accent, #0f1418));
   --accent-text: var(--accent);
-  --accent-wash: color-mix(in srgb, var(--accent) 16%, transparent);
+  --accent-wash: color-mix(in srgb, var(--accent) 22%, transparent);
   --radius: var(--kit-radius, 10px);
   --font: var(--kit-font-body, Inter, system-ui, 'Segoe UI', sans-serif);
   --font-head: var(--kit-font-heading, var(--font));
@@ -47,8 +51,8 @@
   --muted: #566170;
   --line: rgba(27, 32, 38, 0.12);
   --line-strong: rgba(27, 32, 38, 0.28);
-  --accent-text: color-mix(in srgb, var(--accent) 62%, #000);
-  --accent-wash: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-text: color-mix(in srgb, var(--accent) 55%, #000);
+  --accent-wash: color-mix(in srgb, var(--accent) 22%, transparent);
   color-scheme: light;
 }
 
@@ -107,6 +111,17 @@
   border-radius: calc(var(--radius) - 2px);
   background: transparent;
 }
+/* The Demo button: the one way into the demo gallery, tinted so it reads. */
+[data-kit='zweiklang'] .zk-demo {
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+  background: var(--accent-wash);
+  font-weight: 600;
+}
+[data-kit='zweiklang'] .zk-pane-actions .zk-demo {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+}
 [data-kit='zweiklang'] .zk-button-accent {
   border-color: transparent;
   background: var(--accent);
@@ -150,6 +165,10 @@
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.01em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 [data-kit='zweiklang'] .zk-left-actions {
   display: flex;

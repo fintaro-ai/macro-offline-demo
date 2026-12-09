@@ -256,7 +256,19 @@ class EmailComposeAdapter implements EditorAdapter {
     if (fieldOf(target) === 'to') {
       // The page focuses the address field on open; leaving it closes the
       // suggestion list, which would otherwise cover the subject row.
-      this.deps.to()?.blur();
+      const input = this.deps.to();
+      input?.blur();
+      // The list closes on a press outside it, which blur alone is not.
+      input?.ownerDocument.body.dispatchEvent(
+        new (typeof PointerEvent === 'function' ? PointerEvent : MouseEvent)(
+          'pointerdown',
+          {
+            bubbles: true,
+            pointerType: 'mouse',
+            button: 0,
+          }
+        )
+      );
       return;
     }
     if (fieldOf(target) !== 'subject' || !this.touch) return;

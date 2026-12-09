@@ -6,6 +6,7 @@
  * greets the next visitor again.
  */
 import { z } from 'zod';
+import { clearViewPrefs } from '../gallery/view-state';
 import { DEMO_STORAGE_PREFIX } from '../store/meta';
 
 export const DEMO_SHELL_STORAGE_KEY = `${DEMO_STORAGE_PREFIX}shell`;
@@ -49,6 +50,8 @@ export function clearShellState(): void {
   } catch {
     // Nothing stored, nothing to clear.
   }
+  // The card views' size and folds go with it: a reset demo opens on the default view.
+  clearViewPrefs();
 }
 
 /**

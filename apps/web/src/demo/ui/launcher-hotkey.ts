@@ -10,7 +10,7 @@ import { registerHotkey } from '@core/hotkey/hotkeys';
 import type { RegisterHotkeyReturn } from '@core/hotkey/types';
 import { DEMO_SETTINGS_REOPEN_KEY } from '../settings/state';
 import { DEMO_TOOLS_STORAGE_KEY } from '../tools';
-import { DEMO_LAUNCHER_HOTKEY, demoToolsUrl } from './launcher';
+import { DEMO_LAUNCHER_HOTKEY, demoToolsUrl, isKitFrame } from './launcher';
 
 /** Registers the shortcut on the app's global scope. */
 export function registerDemoLauncherHotkey(
@@ -55,6 +55,9 @@ export function setDemoLauncherNavigator(
  * shows them.
  */
 export function openDemoToolsPage(): void {
+  // A UI kit's frame passes the key to its page; loading the frame itself
+  // with the tools would end the kit's desk.
+  if (isKitFrame(location.search, window.parent !== window)) return;
   try {
     localStorage.setItem(DEMO_TOOLS_STORAGE_KEY, '1');
     sessionStorage.setItem(DEMO_SETTINGS_REOPEN_KEY, '1');

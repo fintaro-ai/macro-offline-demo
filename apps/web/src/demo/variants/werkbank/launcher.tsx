@@ -12,6 +12,7 @@
 import { t } from '@app/lib/i18n';
 import { createMemo, For, Show } from 'solid-js';
 import type { VariantNavMessage, VariantWindowInfo } from '../frame-messages';
+import { DemoEntry } from '../kit/demo-entry';
 import {
   type KitModuleGroup,
   numberOf,
@@ -182,6 +183,7 @@ function PhoneBar(props: LauncherProps) {
       >
         <Glyph name="search" />
       </button>
+      <DemoEntry compact class="wb-command wb-demo" />
       <button
         type="button"
         class="wb-command"

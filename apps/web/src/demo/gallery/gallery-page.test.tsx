@@ -7,7 +7,11 @@
 import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ redirects: [] as string[] }));
+const state = vi.hoisted(() => ({
+  redirects: [] as string[],
+  mobile: false,
+  resetDemoData: vi.fn(async () => undefined),
+}));
 
 vi.mock('@app/components/app/boot-shell', () => ({
   dismissBootShell: () => undefined,
@@ -18,6 +22,8 @@ vi.mock('@solidjs/router', () => ({
     return null;
   },
 }));
+vi.mock('@core/mobile/isMobile', () => ({ isMobile: () => state.mobile }));
+vi.mock('../ui/actions', () => ({ resetDemoData: state.resetDemoData }));
 vi.mock('../mode', () => ({ DEMO_MODE: true }));
 vi.mock('../tools', () => ({ DEMO_TOOLS: false }));
 vi.mock('../variants/page-language', () => ({
@@ -30,7 +36,17 @@ import { GalleryRouteView } from './gallery-page';
 
 const SHOT_CARD = 'kits-warmthunder-kira-light';
 
+class ObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 beforeEach(() => {
+  localStorage.clear();
+  vi.stubGlobal('ResizeObserver', ObserverStub);
+  vi.stubGlobal('IntersectionObserver', ObserverStub);
+  Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal(
     'fetch',
     vi.fn(async () =>
@@ -53,6 +69,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  state.mobile = false;
   vi.unstubAllGlobals();
   state.redirects.length = 0;
   history.replaceState(null, '', '/');
@@ -135,5 +152,149 @@ describe('GalleryRouteView', () => {
     fireEvent.click(brand.querySelector('[value="kira"]') as HTMLElement);
     expect(cards().length).toBeLessThan(GALLERY_CARDS.length);
     expect(document.querySelector(selector)).toBe(before);
+  });
+
+  function openGallery() {
+    history.replaceState(null, '', '/app/?demo-gallery#/demo-gallery');
+    render(() => <GalleryRouteView />);
+  }
+
+  function columns(section: string): string {
+    const grid = document.querySelector<HTMLElement>(
+      `[data-gallery-section="${section}"] [data-gallery-grid]`
+    );
+    if (!grid) throw new Error(`no grid in ${section}`);
+    return grid.style.gridTemplateColumns;
+  }
+
+  it('labels every filter group', () => {
+    openGallery();
+    const filters = document.querySelector('[data-gallery-filters]')!;
+    for (const label of ['Interface', 'Brand', 'Colour mode', 'Device']) {
+      expect(
+        [...filters.querySelectorAll('span')].some(
+          (span) => span.textContent === label
+        )
+      ).toBe(true);
+    }
+  });
+
+  it('searches the card names and counts what is left', () => {
+    openGallery();
+    const search = screen.getByRole('searchbox', {
+      name: 'Search the gallery',
+    });
+    fireEvent.input(search, { target: { value: 'fintaro dark' } });
+    expect(cards().length).toBeGreaterThan(0);
+    expect(cards().length).toBeLessThan(GALLERY_CARDS.length);
+    expect(
+      cards().every(
+        (card) =>
+          card.dataset.galleryBrand === 'fintaro' &&
+          card.dataset.galleryTheme === 'dark'
+      )
+    ).toBe(true);
+    fireEvent.input(search, { target: { value: 'zzzz nothing' } });
+    expect(cards()).toHaveLength(0);
+    expect(
+      screen.getByText('No combination matches these filters.')
+    ).toBeTruthy();
+  });
+
+  it('changes the card size and remembers it', () => {
+    openGallery();
+    expect(columns('kits')).toContain('260px');
+    fireEvent.click(screen.getByRole('radio', { name: 'Large' }));
+    expect(columns('kits')).toContain('400px');
+    expect(
+      JSON.parse(localStorage.getItem('macro-demo:gallery-view')!).size
+    ).toBe('large');
+    cleanup();
+    openGallery();
+    expect(columns('kits')).toContain('400px');
+  });
+
+  it('shows section chips with counts, jumps to a section and folds it', () => {
+    openGallery();
+    const kits = cards().filter((card) => card.dataset.galleryUi).length;
+    expect(kits).toBe(GALLERY_CARDS.length);
+    const chip = screen.getByRole('radio', { name: /^Onboarding and focus/ });
+    fireEvent.click(chip);
+    expect(
+      (Element.prototype.scrollIntoView as ReturnType<typeof vi.fn>).mock
+        .instances
+    ).toContain(document.querySelector('[data-gallery-section="start"]'));
+    const toggle = document.querySelector<HTMLElement>(
+      '[data-gallery-section="start"] [data-view-section-toggle]'
+    )!;
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(
+      document.querySelector(
+        '[data-gallery-section="start"] [data-gallery-card]'
+      )
+    ).toBeNull();
+  });
+
+  it('resets the filters, search, size and folds in one click', () => {
+    openGallery();
+    const brand = screen.getByRole('radiogroup', { name: 'Brand' });
+    fireEvent.click(brand.querySelector('[value="kira"]') as HTMLElement);
+    fireEvent.input(
+      screen.getByRole('searchbox', { name: 'Search the gallery' }),
+      {
+        target: { value: 'dark' },
+      }
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'Small' }));
+    fireEvent.click(
+      document.querySelector(
+        '[data-gallery-section="logo"] [data-view-section-toggle]'
+      )!
+    );
+    expect(cards().length).toBeLessThan(GALLERY_CARDS.length);
+    fireEvent.click(document.querySelector('[data-view-reset]')!);
+    expect(cards()).toHaveLength(GALLERY_CARDS.length);
+    expect(columns('kits')).toContain('260px');
+    expect(
+      (
+        screen.getByRole('searchbox', {
+          name: 'Search the gallery',
+        }) as HTMLInputElement
+      ).value
+    ).toBe('');
+  });
+
+  it('resets the demo data only after a confirmation', async () => {
+    openGallery();
+    fireEvent.click(document.querySelector('[data-view-reset-demo]')!);
+    expect(state.resetDemoData).not.toHaveBeenCalled();
+    const confirm = await screen.findByRole('button', { name: 'Reset' });
+    fireEvent.click(confirm);
+    await vi.waitFor(() =>
+      expect(state.resetDemoData).toHaveBeenCalledTimes(1)
+    );
+  });
+
+  it('folds the filters behind a button on a phone and counts the ones set', () => {
+    state.mobile = true;
+    openGallery();
+    expect(document.querySelector('[data-gallery-filters]')).toBeNull();
+    // The bar keeps only the search and the chips; the controls scroll.
+    expect(
+      document.querySelector('[data-view-bar] [data-view-controls]')
+    ).toBeNull();
+    const toggle = document.querySelector<HTMLElement>(
+      '[data-view-filters-toggle]'
+    )!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const brand = screen.getByRole('radiogroup', { name: 'Brand' });
+    fireEvent.click(brand.querySelector('[value="kira"]') as HTMLElement);
+    expect(toggle.textContent).toContain('1');
+    // Two columns of small cards on a phone.
+    fireEvent.click(screen.getByRole('radio', { name: 'Small' }));
+    expect(columns('kits')).toBe('repeat(2, minmax(0, 1fr))');
   });
 });

@@ -184,11 +184,7 @@ describe('apply on a phone', () => {
     document.body.append(to);
     to.focus();
     expect(document.activeElement).toBe(to);
-    await mail.apply(
-      { kind: 'field-done', target: MAIL_TO },
-      ELIAS,
-      world.env
-    );
+    await mail.apply({ kind: 'field-done', target: MAIL_TO }, ELIAS, world.env);
     expect(document.activeElement).not.toBe(to);
     to.remove();
   });

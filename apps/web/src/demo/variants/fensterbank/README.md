@@ -105,6 +105,14 @@ tokens; an applied Branding Studio kit lends its accent and fonts
 (`useKitBrand`, followed by default; "Follow brand" in the quick settings).
 The kit shows no house AI.
 
+The visible colour is the brand's highlight (`--kit-highlight`, with its ink):
+the active title's tint and bar, the start button, badges, the Demo button;
+text in it is mixed with the ink (`--accent-text`) and the focus ring is the
+brand's focus colour, ink under no brand. The corner Demo button is hidden
+(`data-demo-trigger-hidden`); the tray has the Demo button (`DemoEntry`) beside
+the clock, the phone's bar one more. A crowded taskbar hides the task labels
+and keeps the icons.
+
 ## Phone and tablet
 
 Phones (700 px and narrower) get the frame in Macro's phone layout above a

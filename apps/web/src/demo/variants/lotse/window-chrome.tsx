@@ -15,6 +15,7 @@ import { t } from '@app/lib/i18n';
 import { Show } from 'solid-js';
 import type { FloatChromeProps } from '../kit/float/float-chrome';
 import { TITLE_HEIGHT } from '../kit/float/geometry';
+import { localWindowTitle } from '../kit/window-title';
 import { Glyph } from './icons';
 import './lotse.css';
 
@@ -37,7 +38,7 @@ export default function LotseWindowChrome(props: FloatChromeProps) {
         if (!fromButton(event) && canMaximize()) props.onToggleMaximize();
       }}
     >
-      <span class="lo-title-text">{props.title}</span>
+      <span class="lo-title-text">{localWindowTitle(props.title)}</span>
       <button
         type="button"
         class="lo-title-button"

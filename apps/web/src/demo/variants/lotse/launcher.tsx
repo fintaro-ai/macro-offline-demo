@@ -13,6 +13,7 @@
 import { t } from '@app/lib/i18n';
 import { For, onCleanup, Show } from 'solid-js';
 import type { VariantNavMessage } from '../frame-messages';
+import { DemoEntry } from '../kit/demo-entry';
 import {
   groupLabel,
   type KitModuleGroup,
@@ -139,6 +140,7 @@ export function Launcher(props: LauncherProps) {
             <Glyph name="pilot" />
             <span>{t('demoVariants.lotsePilot')}</span>
           </button>
+          <DemoEntry class="lo-command lo-demo" />
         </div>
       </Show>
       <div class="lo-groups">
@@ -189,6 +191,7 @@ export function Launcher(props: LauncherProps) {
         >
           <Glyph name="pilot" />
         </button>
+        <DemoEntry compact class="lo-command lo-demo" />
       </Show>
       <button
         type="button"

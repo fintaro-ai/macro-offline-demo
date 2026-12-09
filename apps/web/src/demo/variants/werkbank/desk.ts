@@ -5,8 +5,6 @@
  * floating frame's report (`VariantWindowInfo`, back to front); nothing here
  * touches the frame.
  */
-import { inEnglish } from '@app/lib/i18n';
-import { SIDEBAR_NEXT_NAV_ITEMS } from '@components/app/sidebar-next/nav-items';
 import type {
   VariantSnapKey,
   VariantWindowInfo,
@@ -24,29 +22,7 @@ export function windowName(win: VariantWindowInfo): string {
   return label ?? win.title;
 }
 
-/**
- * Macro names a few split roots in English whatever the language; one is not
- * the English name of its module ("Channels" is the Chat module's).
- */
-const ROOT_TITLE_MODULE: Readonly<Record<string, string>> = {
-  Channels: 'channels',
-};
-
-/**
- * A window's title for its title bar: a root window's English pane name
- * becomes Macro's name for its module in the interface language; any other
- * title (a document, a thread) stays as it is. Read where it renders, so it
- * follows the language.
- */
-export function localWindowTitle(title: string): string {
-  const id = Object.hasOwn(ROOT_TITLE_MODULE, title)
-    ? ROOT_TITLE_MODULE[title]
-    : undefined;
-  const item = SIDEBAR_NEXT_NAV_ITEMS.find(
-    (each) => each.id === id || inEnglish(() => each.label) === title
-  );
-  return item?.label ?? title;
-}
+export { localWindowTitle } from '../kit/window-title';
 
 /** The module or kit view a window shows, which names its launcher entry. */
 export function windowEntry(win: VariantWindowInfo): string | undefined {

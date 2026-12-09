@@ -386,7 +386,10 @@ breakpoints of `../kit/kit-root.tsx`):
   mobile search, New Macro's create menu, both in the frame
   (`VARIANT_COMMAND`). Phones get no split, no Focus and no swipe; the demo
   controls island is hidden (`data-demo-trigger-hidden`), since the sheet has
-  the exit.
+  the exit and a "Demo-Steuerung" row (`onDemo`) that opens the demo window.
+  On a desktop the corner button is hidden too (`DemoEntry` in the rail's foot,
+  icon only in the collapsed rail); only Focus, which hides the rail, brings
+  the corner button back.
 
 The frame loads with `demo-frame=phone` on a phone (Macro's phone layout,
 touch). Crossing 700 px loads a new frame once, in the other layout, at the

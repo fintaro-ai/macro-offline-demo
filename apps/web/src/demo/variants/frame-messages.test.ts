@@ -202,6 +202,10 @@ describe('asKeyMessage', () => {
       expect(key({ key: name })).toEqual({ key: name });
   });
 
+  it('reads Alt+Shift+D from a frame', () => {
+    expect(key({ key: 'demo' })).toEqual({ key: 'demo' });
+  });
+
   it('keeps reading the tab keys and rejects the rest', () => {
     expect(key({ key: 'tab', n: 3 })).toEqual({ key: 'tab', n: 3 });
     expect(key({ key: 'escape' })).toEqual({ key: 'escape' });

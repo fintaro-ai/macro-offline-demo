@@ -495,6 +495,34 @@ describe('frameKeyOf', () => {
     expect(key({ code: 'ArrowLeft', altKey: true })).toBeUndefined();
   });
 
+  it('passes Alt+Shift+D on, by key position, in every frame', () => {
+    const key = (init: Partial<KeyboardEvent>, windows: boolean) =>
+      frameKeyOf(
+        {
+          key: 'D',
+          code: 'KeyD',
+          altKey: true,
+          ctrlKey: false,
+          metaKey: false,
+          shiftKey: true,
+          ...init,
+        },
+        { windows }
+      );
+    for (const windows of [false, true]) {
+      expect(key({}, windows)).toEqual({ key: 'demo' });
+      // Option+Shift+D types another character on a Mac: the key position counts.
+      expect(key({ key: 'Î' }, windows)).toEqual({ key: 'demo' });
+      // Not plain Shift+D (a task's due date in Macro), not Alt+D alone, not with Cmd or Ctrl.
+      expect(key({ altKey: false }, windows)).toBeUndefined();
+      expect(key({ metaKey: true }, windows)).toBeUndefined();
+      expect(key({ ctrlKey: true }, windows)).toBeUndefined();
+    }
+    // Alt+D without Shift stays the floating frame's "show desktop".
+    expect(key({ shiftKey: false }, true)).toEqual({ key: 'desktop' });
+    expect(key({ shiftKey: false }, false)).toBeUndefined();
+  });
+
   it('maps the window keys in a floating frame, by key position', () => {
     const key = (init: Partial<KeyboardEvent>) =>
       frameKeyOf(

@@ -101,8 +101,14 @@ lookalike of a Macro screen. The kit has no views of its own
 The kit's own accent and radius (`OWN_LOOK` in `catalog.ts`) as `--kit-*`
 tokens; an applied Branding Studio kit lends its accent and fonts
 (`useKitBrand`, followed by default), and its name shows in the top line. The
-kit shows no assistant. Light and dark follow the system scheme (the landscape
-is one drawing, `landscape.tsx`, coloured by CSS variables).
+kit shows no assistant. Light and dark follow the system scheme, or the mode
+of a `?demo-theme=light|dark` link (the landscape is one drawing,
+`landscape.tsx`, coloured by CSS variables). The visible colour is the brand's
+highlight (`--kit-highlight`): the active dock entry, the count badges, the
+stage switch, the sun. The corner Demo button is hidden
+(`data-demo-trigger-hidden`); the top line has the Demo button (`DemoEntry`)
+beside Exit, the phone's dock one more. Between 701 and 1100 px the dock's
+entries shrink so Search and New stay inside.
 
 ## Phone and tablet
 

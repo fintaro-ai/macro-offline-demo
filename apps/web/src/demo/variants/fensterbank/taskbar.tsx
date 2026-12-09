@@ -9,6 +9,7 @@
 import { formatLocale, t } from '@app/lib/i18n';
 import { createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import type { VariantNavMessage } from '../frame-messages';
+import { DemoEntry } from '../kit/demo-entry';
 import {
   type KitModuleGroup,
   moduleMeta,
@@ -185,6 +186,7 @@ export function Taskbar(props: TaskbarProps) {
         >
           <Glyph name="sliders" />
         </button>
+        <DemoEntry class="fb-tray-button fb-demo" />
         <Clock />
       </div>
       <button
@@ -244,6 +246,7 @@ export function PhoneBar(props: PhoneBarProps) {
       >
         <Glyph name="search" />
       </button>
+      <DemoEntry compact class="fb-phone-button fb-demo" />
       <button
         type="button"
         class="fb-phone-button fb-start"

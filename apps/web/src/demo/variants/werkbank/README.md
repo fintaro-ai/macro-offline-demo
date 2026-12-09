@@ -140,7 +140,9 @@ Phones (700 px and narrower) get the frame in Macro's phone layout (no menu
 line, no windows) above a bottom bar (`PhoneBar`): four of Macro's modules
 (`phoneModules`), Search, New and the exit, each a 44 px target; the demo
 controls island is hidden (`data-demo-trigger-hidden`) since the bar has the
-exit. The frame loads once more, in the other layout, when the width crosses
+exit and its own Demo button (`DemoEntry`). On desktop and tablet the menu
+line's right side carries the Demo button, and the corner button is hidden, so
+it never touches the dock. The frame loads once more, in the other layout, when the width crosses
 700 px (once per crossing).
 
 Tablets (701 to 1199 px) keep the menu line, the dock and the window

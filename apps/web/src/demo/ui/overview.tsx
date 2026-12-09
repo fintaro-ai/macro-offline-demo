@@ -14,19 +14,9 @@ import { toast } from '@core/component/Toast/Toast';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowSquareOutIcon from '@icon/system/regular/arrow-square-out.svg';
-import MagnifyingGlassIcon from '@icon/system/regular/magnifying-glass.svg';
 import { Telemetry } from '@macro-inc/observability';
 import { useNavigate } from '@solidjs/router';
-import {
-  Badge,
-  Button,
-  buttonClasses,
-  Card,
-  cn,
-  Input,
-  type TabOption,
-  Tabs,
-} from '@ui';
+import { Badge, Button, buttonClasses, Card, cn } from '@ui';
 import {
   createMemo,
   createSignal,
@@ -60,11 +50,25 @@ import {
   type OverviewCommand,
   type OverviewEnv,
   type OverviewFilter,
-  type OverviewSection,
   pageHref,
 } from '../gallery/overview-cards';
 import { DEMO_GALLERY_PARAM } from '../gallery/request';
+import { createScrollSpy } from '../gallery/scroll-spy';
 import { loadManifest, Shot } from '../gallery/shot';
+import { ViewSection } from '../gallery/view-section';
+import {
+  defaultViewPrefs,
+  joinTitle,
+  OVERVIEW_VIEW_KEY,
+  presentSections,
+  readViewPrefs,
+  type ThumbLayout,
+  type ThumbSize,
+  thumbLayout,
+  toggleCollapsed,
+  writeViewPrefs,
+} from '../gallery/view-state';
+import { ViewToolbar } from '../gallery/view-toolbar';
 import { demoShows } from '../settings/access';
 import { getDemoStore } from '../store/current';
 import {
@@ -85,9 +89,7 @@ function searchText(card: OverviewCard): string {
 }
 
 function cardTitle(card: OverviewCard): string {
-  return card.subtitle
-    ? `${t(card.title)} · ${t(card.subtitle)}`
-    : t(card.title);
+  return joinTitle(t(card.title), card.subtitle && t(card.subtitle));
 }
 
 /** The button's words: a look is applied, the rest opened or started. */
@@ -140,6 +142,7 @@ function OverviewCardView(props: {
   card: OverviewCard;
   manifest: GalleryManifest;
   compact: boolean;
+  layout: ThumbLayout;
   /** Opens the card and docks the window on the right; none when it can't. */
   onBeside?: (card: OverviewCard) => void;
   onRun: (card: OverviewCard) => void;
@@ -157,15 +160,18 @@ function OverviewCardView(props: {
       variant="raised"
       data-overview-card={props.card.id}
       data-overview-section={props.card.section}
-      class={cn(props.compact && 'flex-row items-stretch')}
+      class={cn(props.layout.row && 'flex-row items-stretch')}
     >
       <Card.Media
-        class={cn(props.compact ? 'w-24 shrink-0 p-2 pr-0' : 'p-3 pb-0')}
+        class={cn(props.layout.row ? 'w-24 shrink-0 p-2 pr-0' : 'p-3 pb-0')}
       >
         <Shot
           shot={shot()}
           device={shownDevice()}
-          class={cn(props.compact && shownDevice() === 'desktop' && 'mt-2')}
+          class={cn(
+            props.layout.row && shownDevice() === 'desktop' && 'mt-2',
+            !props.layout.row && shownDevice() === 'phone' && 'mx-auto w-3/5'
+          )}
           alt={t('demoGallery.shotAlt', {
             title: cardTitle(props.card),
             device:
@@ -190,7 +196,9 @@ function OverviewCardView(props: {
               </Badge>
             </Show>
           </Card.Title>
-          <Card.Description>{t(props.card.hint)}</Card.Description>
+          <Card.Description class={cn(props.layout.terse && 'sr-only')}>
+            {t(props.card.hint)}
+          </Card.Description>
           <Show when={props.card.theme}>
             {(theme) => (
               <div class="flex flex-wrap gap-1 pt-1">
@@ -201,7 +209,7 @@ function OverviewCardView(props: {
             )}
           </Show>
         </Card.Header>
-        <Card.Footer class="mt-auto justify-end">
+        <Card.Footer class="mt-auto flex-wrap justify-end">
           <Show when={newTab()}>
             {(href) => (
               <a
@@ -217,7 +225,11 @@ function OverviewCardView(props: {
               </a>
             )}
           </Show>
-          <Show when={props.onBeside && besideCard(props.card)}>
+          <Show
+            when={
+              !props.layout.terse && props.onBeside && besideCard(props.card)
+            }
+          >
             <Button
               variant="ghost"
               size="sm"
@@ -231,7 +243,7 @@ function OverviewCardView(props: {
             </Button>
           </Show>
           <Button
-            variant="secondary"
+            variant="accent"
             size="sm"
             data-overview-action
             onClick={() => props.onRun(props.card)}
@@ -284,6 +296,21 @@ export function DemoOverview(props: OverviewProps) {
     section: 'all',
     query: '',
   });
+  // What the viewer keeps between openings: the card size and folded sections.
+  const [prefs, setPrefs] = createStore(readViewPrefs(OVERVIEW_VIEW_KEY));
+  const savePrefs = () =>
+    writeViewPrefs(OVERVIEW_VIEW_KEY, {
+      size: prefs.size,
+      collapsed: [...prefs.collapsed],
+    });
+  const setSize = (size: ThumbSize) => {
+    setPrefs('size', size);
+    savePrefs();
+  };
+  const toggleSection = (section: string) => {
+    setPrefs('collapsed', toggleCollapsed(prefs.collapsed, section));
+    savePrefs();
+  };
 
   const env = (): OverviewEnv => ({
     agent: agent !== undefined && demoShows('demo-agent'),
@@ -294,6 +321,51 @@ export function DemoOverview(props: OverviewProps) {
     OVERVIEW_CARDS.filter((card) => cardOffered(card, env()))
   );
   const cards = createMemo(() => filterOverview(offered(), filter, searchText));
+  const layout = () => thumbLayout(prefs.size, props.compact);
+  const sections = createMemo(() =>
+    presentSections(
+      OVERVIEW_SECTIONS,
+      cards().map((card) => card.section)
+    )
+  );
+  // A search shows its matches in every section, folded or not.
+  const folded = (section: string) =>
+    filter.query.trim() === '' && prefs.collapsed.includes(section);
+  const cardsOf = (section: string) =>
+    cards().filter((card) => card.section === section);
+
+  let bar: HTMLElement | undefined;
+  let root: HTMLElement | undefined;
+  const spy = createScrollSpy({
+    bar: () => bar,
+    sections,
+    element: (id) =>
+      root?.querySelector<HTMLElement>(`[data-view-section="${id}"]`),
+  });
+  const chips = () =>
+    sections().map((section) => ({
+      id: section,
+      label: t(OVERVIEW_SECTION_LABELS[section].title),
+      count: cardsOf(section).length,
+    }));
+  const allCollapsed = () =>
+    sections().length > 0 && sections().every((section) => folded(section));
+  const toggleAll = () => {
+    setPrefs('collapsed', allCollapsed() ? [] : [...sections()]);
+    savePrefs();
+  };
+  /** Back to the default view: size, search, folds and the top of the page. */
+  const resetView = () => {
+    const fresh = defaultViewPrefs();
+    setFilter({ section: 'all', query: '' });
+    setPrefs({ size: fresh.size, collapsed: fresh.collapsed });
+    savePrefs();
+    spy.reset();
+    // The nearest scrolling ancestor is the surface's body.
+    for (let each = bar?.parentElement; each; each = each.parentElement) {
+      if (each.scrollHeight > each.clientHeight) each.scrollTop = 0;
+    }
+  };
 
   onMount(() => {
     const span = Telemetry.span('demo.overview_open');
@@ -301,16 +373,6 @@ export function DemoOverview(props: OverviewProps) {
     span.setAttr('overview.compact', props.compact);
     span.end();
   });
-
-  const sectionOptions = (): TabOption<OverviewSection | 'all'>[] => [
-    { value: 'all', label: t('demoOverview.filterAll') },
-    ...OVERVIEW_SECTIONS.filter((section) =>
-      offered().some((card) => card.section === section)
-    ).map((section) => ({
-      value: section,
-      label: t(OVERVIEW_SECTION_LABELS[section].title),
-    })),
-  ];
 
   const go = (route: string, beside = false) => {
     if (beside) shell.dockPanel();
@@ -418,31 +480,34 @@ export function DemoOverview(props: OverviewProps) {
   };
 
   return (
-    <div data-demo-overview class="flex flex-col gap-5">
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div class="relative w-full sm:w-64">
-          <MagnifyingGlassIcon class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-muted" />
-          <Input
-            type="search"
-            class="w-full pl-8"
-            value={filter.query}
-            placeholder={t('demoOverview.search')}
-            aria-label={t('demoOverview.search')}
-            onInput={(event) => setFilter('query', event.currentTarget.value)}
-          />
-        </div>
-        <Tabs
-          aria-label={t('demoOverview.filterSection')}
-          options={sectionOptions()}
-          value={filter.section}
-          onChange={(section) => setFilter('section', section)}
-          size="sm"
-          wrap
-        />
-        <span data-overview-count class="text-xs text-ink-subtle">
-          {t('demoOverview.count', { count: cards().length })}
-        </span>
-      </div>
+    <div
+      data-demo-overview
+      ref={(element) => {
+        root = element;
+      }}
+      class="flex flex-col gap-5"
+    >
+      <ViewToolbar
+        view="overview"
+        class="-mx-5 -mt-4 px-5 pt-4"
+        ref={(element) => {
+          bar = element;
+        }}
+        compact={props.compact}
+        query={filter.query}
+        onQuery={(query) => setFilter('query', query)}
+        searchLabel={t('demoOverview.search')}
+        size={prefs.size}
+        onSize={setSize}
+        countText={t('demoOverview.count', { count: cards().length })}
+        chips={chips()}
+        active={spy.active()}
+        onJump={spy.jump}
+        onResetView={resetView}
+        onResetDemo={() => shell.confirmReset()}
+        allCollapsed={allCollapsed()}
+        onToggleAll={toggleAll}
+      />
       <Show
         when={cards().length > 0}
         fallback={
@@ -453,34 +518,24 @@ export function DemoOverview(props: OverviewProps) {
       >
         <For each={OVERVIEW_SECTIONS}>
           {(section) => {
-            const list = createMemo(() =>
-              cards().filter((card) => card.section === section)
-            );
+            const list = createMemo(() => cardsOf(section));
             return (
               <Show when={list().length > 0}>
-                <section
-                  data-overview-group={section}
-                  aria-labelledby={`demo-overview-${section}`}
-                  class="flex flex-col gap-3"
+                <ViewSection
+                  id={section}
+                  headingId={`demo-overview-${section}`}
+                  attrs={{ 'data-overview-group': section }}
+                  title={t(OVERVIEW_SECTION_LABELS[section].title)}
+                  hint={t(OVERVIEW_SECTION_LABELS[section].hint)}
+                  count={list().length}
+                  collapsed={folded(section)}
+                  active={spy.active() === section}
+                  onToggle={() => toggleSection(section)}
                 >
-                  <div class="flex flex-col gap-0.5">
-                    <h3
-                      id={`demo-overview-${section}`}
-                      class="text-base font-semibold leading-6 text-ink"
-                    >
-                      {t(OVERVIEW_SECTION_LABELS[section].title)}
-                    </h3>
-                    <p class="text-sm leading-5 text-ink-muted">
-                      {t(OVERVIEW_SECTION_LABELS[section].hint)}
-                    </p>
-                  </div>
                   <div
-                    class={cn(
-                      'grid gap-4',
-                      props.compact
-                        ? 'grid-cols-1'
-                        : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4'
-                    )}
+                    data-overview-grid
+                    class="grid gap-4"
+                    style={{ 'grid-template-columns': layout().columns }}
                   >
                     <For each={list()}>
                       {(card) => (
@@ -488,6 +543,7 @@ export function DemoOverview(props: OverviewProps) {
                           card={card}
                           manifest={manifest()}
                           compact={props.compact}
+                          layout={layout()}
                           onBeside={
                             isTouchDevice() || shell.panelDocked()
                               ? undefined
@@ -498,7 +554,7 @@ export function DemoOverview(props: OverviewProps) {
                       )}
                     </For>
                   </div>
-                </section>
+                </ViewSection>
               </Show>
             );
           }}
