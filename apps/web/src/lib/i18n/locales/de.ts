@@ -221,14 +221,14 @@ export default {
       'Ihre Buchungen, Links und Kalenderverbindungen auf einen Blick.',
     overviewTab: 'Übersicht',
     overviewUpcoming: 'Anstehende Buchungen',
-    overviewToday: 'Termine heute',
+    overviewToday: 'Buchungen heute',
     overviewPending: 'Warten auf Bestätigung',
     overviewLinks: 'Aktive Links',
     overviewConnections: 'Kalenderverbindungen',
     overviewNoConnections:
       'Es ist kein Kalender verbunden. Verbinden Sie einen, damit Buchungen auf Überschneidungen geprüft werden können.',
     overviewConnectionReady: 'Verbunden',
-    overviewConnectionAttention: 'Braucht Aufmerksamkeit',
+    overviewConnectionAttention: 'Erfordert Aufmerksamkeit',
     overviewZoneHeading: 'Zeitzonen',
     overviewYourZone: 'Ihre Zeitzone',
     overviewGuestZone: 'Gäste sehen Zeiten in',
@@ -1442,9 +1442,9 @@ export default {
     copyLinkHint: 'Öffnet die Demo mit allem, was hier gewählt ist',
     shareTeam: 'Fürs Team teilen',
     shareTeamHint:
-      'Link mit Demo-Tools: Das Team sieht den Demo-Button und den Agent',
+      'Link mit Demo-Werkzeugen: Das Team sieht den Demo-Knopf und den Agent',
     shareEveryone: 'Für alle teilen',
-    shareEveryoneHint: 'Schlichter Link ohne Demo-Tools, für jeden',
+    shareEveryoneHint: 'Schlichter Link ohne Demo-Werkzeuge, für alle',
     linkTitle: 'Link für die nächsten Besucher',
     linkSubtitle:
       'Marke, Start, Sprache, Seite und Live-Agent: Ein Link öffnet die Demo mit allem zusammen.',
@@ -1490,7 +1490,7 @@ export default {
     linkAgentTools:
       'Mit dem Agenten schaltet der Link auch die Demo-Werkzeuge ein.',
     linkCopied: 'Link kopiert',
-    linkCopiedTeam: 'Team-Link kopiert (mit Demo-Tools)',
+    linkCopiedTeam: 'Team-Link kopiert (mit Demo-Werkzeugen)',
     linkCopiedEveryone: 'Öffentlicher Link kopiert',
     linkCopyFailed: 'Der Link konnte nicht kopiert werden',
     needsReload: 'Lädt die Seite neu',
@@ -13406,21 +13406,33 @@ export default {
     zweiklangStepOpen: 'Ansicht geöffnet · {{view}}',
     zweiklangThinking: '{{name}} denkt nach …',
     zweiklangShowView: '{{view}} rechts zeigen',
-    zweiklangReplyWelcome: 'Guten Tag, ich bin {{name}}, eine in diesen Arbeitsbereich eingebaute KI. Ich öffne jede Ansicht rechts und fasse zusammen, was ansteht. Womit beginnen wir?',
-    zweiklangReplyHello: 'Guten Tag! Fragen Sie mich nach Ihrem Tag, Ihren Aufgaben, Ihrer Post oder Ihrem Kalender, dann öffne ich es rechts.',
-    zweiklangReplyToday: 'Hier ist Ihr Tag. Offene Aufgaben: {{tasks}}. Ungelesene E-Mails: {{mail}}. Termine heute: {{events}}. Ich habe rechts „Heute“ geöffnet.',
-    zweiklangReplyTasks: 'Offene Aufgaben: {{tasks}}. Ich habe Ihre Aufgaben rechts geöffnet, dort können Sie sie abhaken.',
-    zweiklangReplyMail: 'Ungelesene E-Mails: {{mail}}. Ich habe Ihren Posteingang rechts geöffnet.',
-    zweiklangReplyCalendar: 'Termine heute: {{events}}. Ich habe den Kalender rechts geöffnet.',
-    zweiklangReplyNotes: 'Hier sind Ihre neuesten Notizen. Ich habe rechts die Notizvorschau geöffnet.',
-    zweiklangReplyActivity: 'Das hat sich zuletzt geändert. Ich habe rechts die Aktivität geöffnet.',
-    zweiklangReplyContracts: 'Ich habe rechts die Verträge geöffnet, dort können Sie das Paket vorbereiten und zur Unterschrift senden.',
+    zweiklangReplyWelcome:
+      'Guten Tag, ich bin {{name}}, eine in diesen Arbeitsbereich eingebaute KI. Ich öffne jede Ansicht rechts und fasse zusammen, was ansteht. Womit beginnen wir?',
+    zweiklangReplyHello:
+      'Guten Tag! Fragen Sie mich nach Ihrem Tag, Ihren Aufgaben, Ihrer Post oder Ihrem Kalender, dann öffne ich es rechts.',
+    zweiklangReplyToday:
+      'Hier ist Ihr Tag. Offene Aufgaben: {{tasks}}. Ungelesene E-Mails: {{mail}}. Termine heute: {{events}}. Ich habe rechts „Heute“ geöffnet.',
+    zweiklangReplyTasks:
+      'Offene Aufgaben: {{tasks}}. Ich habe Ihre Aufgaben rechts geöffnet, dort können Sie sie abhaken.',
+    zweiklangReplyMail:
+      'Ungelesene E-Mails: {{mail}}. Ich habe Ihren Posteingang rechts geöffnet.',
+    zweiklangReplyCalendar:
+      'Termine heute: {{events}}. Ich habe den Kalender rechts geöffnet.',
+    zweiklangReplyNotes:
+      'Hier sind Ihre neuesten Notizen. Ich habe rechts die Notizvorschau geöffnet.',
+    zweiklangReplyActivity:
+      'Das hat sich zuletzt geändert. Ich habe rechts die letzten Änderungen geöffnet.',
+    zweiklangReplyContracts:
+      'Ich habe rechts die Verträge geöffnet, dort können Sie das Paket vorbereiten und zur Unterschrift senden.',
     zweiklangReplyCustomers: 'Ich habe Ihre Kunden rechts geöffnet.',
-    zweiklangReplyAgents: 'Ich habe rechts die Agenten geöffnet. Sie arbeiten neben Ihnen und können Aufgaben übernehmen.',
+    zweiklangReplyAgents:
+      'Ich habe rechts die Agenten geöffnet. Sie arbeiten neben Ihnen und können Aufgaben übernehmen.',
     zweiklangReplyChannels: 'Ich habe rechts den Chat geöffnet.',
     zweiklangReplyDocuments: 'Ich habe Ihre Dokumente rechts geöffnet.',
-    zweiklangReplyHelp: 'Ich kann jede Ansicht rechts öffnen: E-Mail, Chat, Kalender, Aufgaben, Dokumente, Kunden, Verträge und Agenten. Probieren Sie einen der Vorschläge unten.',
-    zweiklangReplyFallback: 'Diese Demo folgt nur einem kleinen Drehbuch und versteht das noch nicht. Fragen Sie nach Ihrem Tag, Ihren Aufgaben, Ihrer Post oder Ihrem Kalender.',
+    zweiklangReplyHelp:
+      'Ich kann jede Ansicht rechts öffnen: E-Mail, Chat, Kalender, Aufgaben, Dokumente, Kunden, Verträge und Agenten. Probieren Sie einen der Vorschläge unten.',
+    zweiklangReplyFallback:
+      'Diese Demo folgt nur einem kleinen Drehbuch und versteht das noch nicht. Fragen Sie nach Ihrem Tag, Ihren Aufgaben, Ihrer Post oder Ihrem Kalender.',
     zweiklangTabs: 'Geöffnete Ansichten',
     zweiklangAddTab: 'Ansicht öffnen',
     zweiklangCloseTab: '{{name}} schließen',
@@ -13428,7 +13440,8 @@ export default {
     zweiklangUnpinTab: '{{name}} lösen',
     zweiklangMenuOpen: 'Geöffnet',
     zweiklangMenuHint: 'Umschalt-Klick öffnet im Hintergrund',
-    zweiklangTabLimit: 'Schließen Sie zuerst einen Tab: Es passen höchstens {{max}} Tabs.',
+    zweiklangTabLimit:
+      'Schließen Sie zuerst einen Tab: Es passen höchstens {{max}} Tabs.',
     zweiklangOwnView: 'Ansicht dieses Arbeitsbereichs',
     zweiklangHideChat: 'Chat ausblenden',
     zweiklangShowChat: 'Chat einblenden',
@@ -13440,7 +13453,7 @@ export default {
     zweiklangThemeSystem: 'System',
     zweiklangToday: 'Heute',
     zweiklangNotes: 'Notizvorschau',
-    zweiklangActivity: 'Aktivität',
+    zweiklangActivity: 'Letzte Änderungen',
     zweiklangViewError: '{{name}} konnte nicht gelesen werden.',
     zweiklangRetry: 'Erneut versuchen',
     zweiklangTodayAgenda: 'Termine',
@@ -13474,7 +13487,6 @@ export default {
     werkbankExit: 'Zurück zu Macro',
     werkbankLoading: '{{name}} wird geladen …',
     werkbankWorkspace: 'Arbeitsbereich',
-    werkbankViews: 'Ansichten',
     werkbankMenuBar: 'Menüleiste',
     werkbankMenuFile: 'Datei',
     werkbankMenuEdit: 'Bearbeiten',
@@ -13497,7 +13509,6 @@ export default {
     werkbankSnapLeft: 'Links anheften',
     werkbankSnapRight: 'Rechts anheften',
     werkbankOpenWindows: 'Geöffnete Fenster',
-    werkbankNoWindow: 'Kein Fenster geöffnet',
     werkbankControls: 'Steuerung',
     werkbankTheme: 'Darstellung',
     werkbankThemeAuto: 'Automatisch',
@@ -13507,7 +13518,6 @@ export default {
     werkbankLanguage: 'Sprache',
     werkbankLanguageFollows: '{{name}}, folgt Macro',
     werkbankClock: 'Datum und Uhrzeit',
-    werkbankDock: 'Dock',
     werkbankDockMore: 'Weitere Apps',
     werkbankDockPut: 'Weggelegte Fenster',
     werkbankRestoreWindow: '{{title}} einblenden',
