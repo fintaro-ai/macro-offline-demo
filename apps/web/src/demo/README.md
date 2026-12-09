@@ -2692,15 +2692,28 @@ walks through it (desktop only).
   headcount (`SITE_PHRASES`, `rewrite.ts`), and turns the ticket prefix, the
   CI bot login, referral codes, the unfurl card of the team's site, calendar
   PRODIDs and the scripted AI greeting into the pack's (`DemoTeam.shortName`,
-  `taskPrefix`, `DemoWorldPack.siteCard`). What stays: external customers,
+  `taskPrefix`, `DemoWorldPack.siteCard`). The same table drops private facts
+  the seeds invented for the default cast (a birthday, leave reasons, an
+  allergy, a plus-one), the default company's registered address and
+  register entry, the Vienna venue of the party and a title a real person
+  does not hold (CTO, head of sales); the default cast's phone numbers and
+  signature roles become the stand-in's. Two seed keys that one person stands
+  in for list that person once (`dedupeStandIns` for member, invitee and
+  reaction lists, `onePerPerson` for sign-ups, polls and leave requests, the
+  calendar's attendee list). What stays: external customers,
   venues and trade fairs in Wien, München, Graz or Linz (and the CRM city
   options built from them), the `Europe/Berlin` time zone and `+43` numbers,
   the default company's invented facts in the seeded prose that no phrase
   names, and literal old names in the agent scripts (`agent/scripts`), WebMCP
   tools, the live-edit adapters, the canvas, spreadsheet and artifact
   generators and the workspace personas' descriptions (the Kira `blurbs`
-  replace the latter). A content pass per seed would replace them with text
-  written for the pack.
+  replace the latter). Still invented for the real team and not named by a
+  phrase: the default company's plans and figures (a new site and its lease,
+  budget and revenue targets, hiring, a home-office policy, an open-position
+  list), each person's menu choice in the party sign-up, hobbies in the chat
+  (a running group) and who staffs which trade-fair shift (the same person
+  can hold both shifts of a day). A content pass per seed would replace them
+  with text written for the pack.
 - World packs, phase 3 (binary assets): the seeded PDFs, PSD files and other
   binary samples still carry the default cast's names and company; only text
   seeds are rewritten.

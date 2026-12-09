@@ -15,7 +15,11 @@ import {
   DEMO_TEAM,
   demoPerson,
 } from './world';
-import { createRewriter, rewriteWorldData } from './world/rewrite';
+import {
+  createRewriter,
+  dedupeStandIns,
+  rewriteWorldData,
+} from './world/rewrite';
 
 const SEED_MODULES = import.meta.glob(['./*.ts', '!./index.ts']);
 
@@ -74,6 +78,17 @@ export function seedWorld(locale: DemoLocale, now: Date): DemoWorld {
   // A pack with its own cast: the words the seeds wrote for the default
   // cast (names, mailboxes, the organization) become the pack's.
   const rewriter = createRewriter(DEMO_PACK, locale);
-  if (rewriter) rewriteWorldData(rewriter, world);
+  if (rewriter) {
+    rewriteWorldData(rewriter, world);
+    dedupeStandIns(
+      world,
+      new Set(
+        [...DEMO_PACK.people, DEMO_PACK.newHire].flatMap((person) => [
+          person.userId,
+          person.email,
+        ])
+      )
+    );
+  }
   return world;
 }

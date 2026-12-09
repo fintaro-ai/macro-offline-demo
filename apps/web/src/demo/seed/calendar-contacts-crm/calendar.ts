@@ -28,7 +28,7 @@ import {
 import { macroUserId } from '../../store/ids';
 import type { DemoWorld } from '../../store/types';
 import type { DemoSeedContext } from '../registry';
-import type { DemoText } from '../world';
+import { type DemoText, demoPerson } from '../world';
 import { demoMeetingUrl } from './meeting-link';
 
 const DOMAIN = 'alpenblick.example';
@@ -49,8 +49,12 @@ const TEAM_ADDRESSES: Record<string, string> = {
   felix: `felix.brandstaetter@${DOMAIN}`,
 };
 
+/**
+ * A seed key's mailbox: the active cast's (a pack with fewer people maps
+ * several keys onto one person), else the default cast's, else an outside address.
+ */
 function address(who: string): string {
-  return TEAM_ADDRESSES[who] ?? who;
+  return demoPerson(who)?.email ?? TEAM_ADDRESSES[who] ?? who;
 }
 
 export const CALENDAR_IDS = {
@@ -1087,7 +1091,7 @@ export function seedCalendar(world: DemoWorld, ctx: DemoSeedContext): void {
     const organizerEmail = address(seed.organizer);
     const others = (seed.attendees ?? []).map(attendeeRow);
     const organizerIsViewer = organizerEmail === viewer.email;
-    const attendees: AttendeeRow[] =
+    const listed: AttendeeRow[] =
       others.length || !organizerIsViewer
         ? [
             { email: organizerEmail, organizer: true, response: 'accepted' },
@@ -1102,6 +1106,11 @@ export function seedCalendar(world: DemoWorld, ctx: DemoSeedContext): void {
             ...others.filter((entry) => entry.email !== viewer.email),
           ]
         : [];
+    // Two keys that one person stands in for list that person once.
+    const attendees = listed.filter(
+      (entry, index) =>
+        listed.findIndex((other) => other.email === entry.email) === index
+    );
     const location =
       typeof seed.location === 'string'
         ? seed.location

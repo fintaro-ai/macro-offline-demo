@@ -10,7 +10,7 @@
  * Pure and free of the demo's runtime, so the startup bundle can import it.
  */
 import type { DemoLocale } from '../../store/types';
-import type { DemoPerson, DemoWorldPack } from './types';
+import type { DemoPerson, DemoText, DemoWorldPack } from './types';
 
 export type WorldRewriter = {
   /** The text with the old cast's words replaced. */
@@ -53,7 +53,59 @@ const SITE_PHRASES: readonly {
   to: string;
   capital?: boolean;
 }[] = [
+  // The default cast's own addresses, plans and private facts that no name
+  // rule reaches: a signature block, the register entry, a venue, a birthday.
   // German
+  { from: 'Büro München: Leopoldstraße 31, 80802 München\n', to: '' },
+  { from: '\n\nSitz Wien · FN 512345 x · HG Wien · UID ATU 12345678', to: '' },
+  { from: ', Mariahilfer Straße 123/4, 1060 Wien', to: '' },
+  {
+    from: 'Gilt für alle Standorte (Wien, München, Berlin)',
+    to: 'Gilt für das ganze Team',
+  },
+  { from: 'Wien, Besprechungsraum „Schneeberg“', to: 'Besprechungsraum 1' },
+  { from: ' · **Entschuldigt:** @lukas (Kundentermin Berlin)', to: '' },
+  { from: ' im Heurigen „Zum Weinberg“ in Wien-Grinzing', to: '' },
+  { from: ' im Heurigen Mayer am Pfarrplatz', to: '' },
+  { from: ' im Heurigen in Grinzing', to: '' },
+  { from: ' – Heuriger in Grinzing', to: '' },
+  { from: 'Heuriger Zum Weinberg, Cobenzlgasse 15, 1190 Wien', to: '' },
+  {
+    from: 'Neuer Vietnamese am Naschmarkt',
+    to: 'Neuer Vietnamese um die Ecke',
+  },
+  { from: 'Mit dem Büro in München', to: 'Mit dem neuen Standort' },
+  { from: ' für das Team in Wien einstellen', to: ' für das Team einstellen' },
+  { from: 'Backend-Entwicklung in Wien ist', to: 'Backend-Entwicklung ist' },
+  { from: ' in Wien, München, Berlin und remote', to: '' },
+  { from: '(Wien: Rezeption Mariahilfer Straße)', to: '(Rezeption)' },
+  { from: 'Donnerstag in Wien, mit', to: 'Donnerstag, mit' },
+  { from: 'Modellen in Graz', to: 'Modellen' },
+  { from: 'Das Büro in Wien bleibt', to: 'Das Büro bleibt' },
+  { from: '(Support Graz)', to: '(Support)' },
+  { from: 'mit unserem CTO @max', to: 'mit @max' },
+  { from: 'Büro Anna Steiner, 3. OG', to: 'Besprechungsraum, 3. OG' },
+  { from: ' – Geburtstag von Anna', to: '' },
+  { from: ' 🏃‍♀️', to: ' 🏃' },
+  { from: 'Skiurlaub in Saalbach.', to: 'Urlaub.' },
+  { from: 'Umzug in die neue Wohnung.', to: 'Nach Absprache.' },
+  { from: 'Elternzeit-Übergang, bitte mit', to: 'Übergabe bitte mit' },
+  { from: 'Laktoseintoleranz', to: 'Keine Hinweise' },
+  { from: 'Nussallergie', to: 'Keine Hinweise' },
+  { from: 'Begleitung: Martina', to: 'Mit Begleitung' },
+  // Two seed keys, one person: no one covers or thanks oneself.
+  {
+    from: 'Jonas vertritt mich im Support',
+    to: 'das Team vertritt mich im Support',
+  },
+  {
+    from: 'Bereitschaft diese Woche: Jonas.',
+    to: 'Bereitschaft diese Woche: ich.',
+  },
+  {
+    from: 'damit Anna die Abrechnung vorbereiten kann',
+    to: 'damit die Abrechnung vorbereitet werden kann',
+  },
   {
     from: 'IT-Ausstattung Büro München',
     to: 'IT-Ausstattung für den neuen Standort',
@@ -106,6 +158,57 @@ const SITE_PHRASES: readonly {
   { from: 'Sprechstunde aus Berlin, an', to: 'An' },
   { from: 'Build-Server Wien', to: 'Build-Server' },
   // English
+  { from: 'Munich office: Leopoldstraße 31, 80802 Munich, Germany\n', to: '' },
+  {
+    from: '\n\nRegistered office Vienna · FN 512345 x · Commercial Court Vienna · VAT ATU 12345678',
+    to: '',
+  },
+  { from: ', Mariahilfer Straße 123/4, 1060 Vienna', to: '' },
+  {
+    from: 'Covers all sites (Vienna, Munich, Berlin)',
+    to: 'Covers the whole team',
+  },
+  { from: 'Vienna, meeting room “Schneeberg”', to: 'Meeting room 1' },
+  { from: ' · **Apologies:** @lukas (customer meeting in Berlin)', to: '' },
+  {
+    from: ' at the “Zum Weinberg” wine tavern in Vienna-Grinzing',
+    to: '',
+  },
+  { from: ' at Heuriger Mayer am Pfarrplatz', to: '' },
+  { from: ' at a Heuriger in Grinzing', to: '' },
+  { from: ' – wine tavern in Grinzing', to: '' },
+  {
+    from: 'New Vietnamese place at Naschmarkt',
+    to: 'New Vietnamese place around the corner',
+  },
+  { from: ' for the Vienna team', to: ' for the team' },
+  {
+    from: 'the Vienna market for backend engineers is tight',
+    to: 'the market for backend engineers is tight',
+  },
+  { from: ' in Vienna, Munich, Berlin and remote', to: '' },
+  { from: '(Vienna: reception at Mariahilfer Straße)', to: '(reception)' },
+  { from: 'Thursday in Vienna, with', to: 'Thursday, with' },
+  { from: 'with 8 models in Graz', to: 'with 8 models' },
+  { from: '(support Graz)', to: '(support)' },
+  { from: 'with our CTO @max', to: 'with @max' },
+  { from: "Anna Steiner's office, 3rd floor", to: 'Meeting room, 3rd floor' },
+  { from: ' – it is Anna’s birthday', to: '' },
+  { from: 'Skiing holiday in Saalbach.', to: 'Holiday.' },
+  { from: 'Moving to the new flat.', to: 'As agreed.' },
+  {
+    from: 'Parental leave handover, please align with',
+    to: 'Handover, please align with',
+  },
+  { from: 'Lactose intolerance', to: 'No notes' },
+  { from: 'Nut allergy', to: 'No notes' },
+  { from: 'Plus-one: Martina', to: 'With a plus-one' },
+  {
+    from: 'Jonas covers support for me',
+    to: 'the team covers support for me',
+  },
+  { from: 'On call this week: Jonas.', to: 'On call this week: me.' },
+  { from: 'so Anna can prepare payroll', to: 'so payroll can be prepared' },
   { from: 'Munich branch office', to: 'new site' },
   { from: 'Munich branch', to: 'new site' },
   { from: 'The Munich office', to: 'The new site' },
@@ -163,13 +266,25 @@ function capitalized(text: string): string {
   return `${text.charAt(0).toLocaleUpperCase()}${text.slice(1)}`;
 }
 
-type Target = { first: string; name: string; email: string };
+type Target = {
+  first: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: DemoText;
+};
 
 function targetOf(to: DemoWorldPack, from: DemoPerson): Target | undefined {
   const key = to.aliases[from.key] ?? from.key;
   const person = [...to.people, to.newHire].find((each) => each.key === key);
   return person
-    ? { first: person.firstName, name: person.name, email: person.email }
+    ? {
+        first: person.firstName,
+        name: person.name,
+        email: person.email,
+        phone: person.phone,
+        role: person.role,
+      }
     : undefined;
 }
 
@@ -211,6 +326,25 @@ export function createRewriter(
   // 1. Mail addresses: the old person's mailbox becomes the stand-in's.
   for (const { from, target } of people) {
     add(escapeRegExp(from.email), () => target.email);
+  }
+
+  // 1b. The default cast's phone numbers become the stand-in's.
+  for (const { from, target } of people) {
+    add(`${escapeRegExp(from.phone)}(?!\\d)`, () => target.phone);
+  }
+
+  // The signed-in user's phone line (the dial pad's) is the default
+  // cast's first line.
+  const viewerPhone = to.people[0]?.phone;
+  if (viewerPhone) add('\\+43 1 555 0142(?!\\d)', () => viewerPhone);
+
+  // 1c. A signature block ("**Name**" and the role on the next line) takes
+  // the stand-in's public role, never the default person's title.
+  for (const { from, target } of people) {
+    add(
+      `\\*\\*${escapeRegExp(from.name)}\\*\\*\\n${escapeRegExp(from.role[locale])}`,
+      () => `**${target.name}**\n${target.role[locale]}`
+    );
   }
 
   const byFull = new Map<string, Target>();
@@ -502,6 +636,48 @@ export function rewriteWorldData(
 ): void {
   rewriteValue(rewriter, data.tables);
   rewriteValue(rewriter, data.kv);
+}
+
+/** The id of a person a list names, for a string or a `{ entityId }` reference. */
+function listedPerson(
+  entry: unknown,
+  people: ReadonlySet<string>
+): string | undefined {
+  if (typeof entry === 'string') return people.has(entry) ? entry : undefined;
+  const id = (entry as { entityId?: unknown } | null)?.entityId;
+  return typeof id === 'string' && people.has(id) ? id : undefined;
+}
+
+function dedupeValue(value: unknown, people: ReadonlySet<string>): void {
+  if (Array.isArray(value)) {
+    // Two seed keys that one person stands in for list that person twice
+    // (members, invitees, the users of a reaction): keep the first.
+    const seen = new Set<string>();
+    for (let index = 0; index < value.length; index += 1) {
+      const id = listedPerson(value[index], people);
+      if (id === undefined) continue;
+      if (seen.has(id)) {
+        value.splice(index, 1);
+        index -= 1;
+      } else seen.add(id);
+    }
+    for (const entry of value) dedupeValue(entry, people);
+  } else if (value && typeof value === 'object') {
+    for (const entry of Object.values(value)) dedupeValue(entry, people);
+  }
+}
+
+/**
+ * After a rewrite onto a pack with fewer people than the seeds' keys, lists
+ * of people (members, invitees, reaction users, references) name each person
+ * once. `people` holds the pack's user ids and mailboxes.
+ */
+export function dedupeStandIns(
+  data: { tables: Record<string, unknown>; kv: Record<string, unknown> },
+  people: ReadonlySet<string>
+): void {
+  dedupeValue(data.tables, people);
+  dedupeValue(data.kv, people);
 }
 
 let runtimeRewriter: WorldRewriter | undefined;

@@ -34,6 +34,22 @@ import { TASKS } from './work';
 
 const T = (de: string, en: string): DemoText => ({ de, en });
 
+/**
+ * One row per person: a pack with fewer people than the seeds' keys maps two
+ * keys onto one person, who then answers a sign-up or asks for leave once.
+ */
+function onePerPerson<Row extends readonly [string, ...unknown[]]>(
+  rows: Row[]
+): Row[] {
+  const seen = new Set<string>();
+  return rows.filter(([who]) => {
+    const person = demoPerson(who)?.key ?? who;
+    if (seen.has(person)) return false;
+    seen.add(person);
+    return true;
+  });
+}
+
 function personId(key: string) {
   return demoPerson(key)?.userId ?? DEMO_PEOPLE[0]!.userId;
 }
@@ -471,7 +487,7 @@ export function seedForms(world: DemoWorld, ctx: DemoSeedContext) {
   });
 
   // Sign-up: Weihnachtsfeier 2026.
-  const attendees: [string, string, string, DemoText][] = [
+  const attendees = onePerPerson<[string, string, string, DemoText]>([
     ['max', 'mit', 'fleisch', T('', '')],
     ['sophie', 'ja', 'vegetarisch', T('', '')],
     ['jonas', 'mit', 'fleisch', T('Begleitung: Martina', 'Plus-one: Martina')],
@@ -481,7 +497,7 @@ export function seedForms(world: DemoWorld, ctx: DemoSeedContext) {
     ['elif', 'ja', 'vegetarisch', T('Nussallergie', 'Nut allergy')],
     ['tobias', 'mit', 'fleisch', T('', '')],
     ['miriam', 'ja', 'vegan', T('', '')],
-  ];
+  ]);
   const signupSpec: DbSpec = {
     key: 'weihnachtsfeier',
     name: T('Weihnachtsfeier 2026 – Anmeldung', 'Christmas party 2026 – sign-up'),
@@ -529,7 +545,7 @@ export function seedForms(world: DemoWorld, ctx: DemoSeedContext) {
   });
 
   // Request form: time off, answered by the team and approved by HR.
-  const requests: [string, string, number, number, string, DemoText][] = [
+  const requests = onePerPerson<[string, string, number, number, string, DemoText]>([
     [
       'jonas',
       'urlaub',
@@ -566,7 +582,7 @@ export function seedForms(world: DemoWorld, ctx: DemoSeedContext) {
         'Parental leave handover, please align with Lena.'
       ),
     ],
-  ];
+  ]);
   const leaveSpec: DbSpec = {
     key: 'urlaubsantrag',
     name: T('Urlaubsantrag 2027', 'Time-off request 2027'),
@@ -733,7 +749,7 @@ export function seedForms(world: DemoWorld, ctx: DemoSeedContext) {
   });
 
   // Channel poll: which date for the Christmas party.
-  const votes: [string, string][] = [['max', 'fr19'], ['sophie', 'do18'], ['jonas', 'fr19'], ['anna', 'fr19'], ['katharina', 'do18'], ['elif', 'fr19'], ['tobias', 'fr12'], ['felix', 'fr19']];
+  const votes = onePerPerson<[string, string]>([['max', 'fr19'], ['sophie', 'do18'], ['jonas', 'fr19'], ['anna', 'fr19'], ['katharina', 'do18'], ['elif', 'fr19'], ['tobias', 'fr12'], ['felix', 'fr19']]);
   const pollSpec: DbSpec = {
     key: 'umfrage-termin',
     name: T('Weihnachtsfeier: Welcher Termin passt Ihnen?', 'Christmas party: which date suits you?'),

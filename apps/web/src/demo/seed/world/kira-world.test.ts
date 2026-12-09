@@ -12,8 +12,13 @@ import type { DemoLocale, DemoWorld } from '../../store/types';
 import { activateWorldPackById, DEMO_PEOPLE, DEMO_TEAM } from '../world';
 import { ALPENBLICK_PACK } from './alpenblick';
 import { KIRA_PACK } from './kira';
+import { createRewriter } from './rewrite';
 
 const NOW = new Date('2026-12-09T08:00:00Z');
+/** The seeded document bodies: they are worded at runtime, not in the tables. */
+const DOCUMENT_BODIES = import.meta.glob<{
+  default: Record<DemoLocale, string>;
+}>('../documents-editors/content/*.ts', { eager: true });
 const worlds: Partial<Record<DemoLocale, DemoWorld>> = {};
 
 beforeAll(async () => {
@@ -136,6 +141,102 @@ describe.each(['de', 'en'] as const)('the Kira world (%s)', (locale) => {
     // The booking page names the role of the signed-in person, not the default one.
     expect(json).not.toContain('Geschäftsführerin. Buchen');
     expect(json).not.toContain('Managing Director. Book');
+  });
+
+  it('states no private fact, venue, registered address or title of a real person', () => {
+    const json = JSON.stringify(world());
+    expect(json).not.toMatch(
+      /Geburtstag|birthday|Elternzeit|parental leave|Allergie[^ns]|\ballergy\b|Laktose|[Ll]actose|Saalbach|Naschmarkt|Grinzing|Heurig|wine tavern|Cobenzl|Pfarrplatz|Leopoldstraße|Mariahilfer|FN 512345|ATU 12345678|[Ww]ohnung|new flat/
+    );
+    // No gendered emoji for a person whose gender the pack does not state.
+    expect(json).not.toMatch(/\u2640|\u2642/);
+    // None of the default cast's phone lines or job titles.
+    for (const person of ALPENBLICK_PACK.people) {
+      expect(json, person.phone).not.toContain(person.phone);
+    }
+    expect(json).not.toMatch(
+      /Leitung Vertrieb DACH|Head of Sales DACH|\bCTO\b/
+    );
+  });
+
+  it('words the document bodies without the default cast’s names, offices or titles', () => {
+    const rewriter = createRewriter(KIRA_PACK, locale)!;
+    const bodies = Object.entries(DOCUMENT_BODIES).map(
+      ([path, module]) => [path, rewriter.text(module.default[locale])] as const
+    );
+    expect(bodies.length).toBeGreaterThan(10);
+    for (const [path, text] of bodies) {
+      for (const word of OLD_WORDS) {
+        const found = leftoverPattern(word).exec(text);
+        expect(
+          found && text.slice(Math.max(0, found.index - 40), found.index + 60),
+          `${path} ${word}`
+        ).toBeNull();
+      }
+      expect(text, path).not.toMatch(
+        /alpenblick|Mariahilfer|Leopoldstraße|FN 512345|Grinzing|Heurig|wine tavern|\bCTO\b|Büro in München|Munich office|Vienna team|Team in Wien|Schneeberg/i
+      );
+      // The default company's towns: only a trade fair or a customer may name them.
+      for (const line of text.split('\n')) {
+        if (/Wien|Vienna|München|Munich|Graz/.test(line)) {
+          expect(line, path).toMatch(
+            /Instandhaltung Wien|Messe Wien|Moser Steuerberatung|Salzburg|Linz|\(Wien\)/
+          );
+        }
+      }
+    }
+  });
+
+  it('lists nobody twice where two seed keys share one seat, and no one thanks or covers themselves', () => {
+    const tables = world().tables as Record<string, Record<string, unknown>>;
+    const events = Object.values(tables.cal_events ?? {}) as {
+      title: string;
+      attendees: { email: string }[];
+    }[];
+    for (const event of events) {
+      const emails = event.attendees.map((attendee) => attendee.email);
+      expect(new Set(emails).size, event.title).toBe(emails.length);
+    }
+    const initiatives = Object.values(tables.tpd_initiatives ?? {}) as {
+      name?: string;
+      memberIds?: string[];
+    }[];
+    for (const initiative of initiatives) {
+      const ids = initiative.memberIds ?? [];
+      expect(new Set(ids).size, initiative.name).toBe(ids.length);
+    }
+    // A sign-up or a leave request is answered once per person.
+    for (const form of Object.values(tables.tpd_forms ?? {}) as {
+      name: string;
+      responses: { userId: string | null }[];
+    }[]) {
+      const users = form.responses.flatMap((response) =>
+        response.userId ? [response.userId] : []
+      );
+      expect(new Set(users).size, form.name).toBe(users.length);
+    }
+    for (const message of Object.values(tables.comms_messages ?? {}) as {
+      content: string;
+      senderId: string;
+      reactions?: { users: string[] }[];
+    }[]) {
+      for (const reaction of message.reactions ?? []) {
+        expect(new Set(reaction.users).size).toBe(reaction.users.length);
+      }
+      // A first name in the sender's own message: "so Doris can ..." from Doris.
+      const sender = [...KIRA_PACK.people, KIRA_PACK.newHire].find(
+        (person) => person.userId === message.senderId
+      );
+      const text = message.content.replace(
+        /<m-user-mention>.*?<\/m-user-mention>/g,
+        ''
+      );
+      if (sender) {
+        expect(text, sender.firstName).not.toMatch(
+          new RegExp(`(?<![\\p{L}])${sender.firstName}(?![\\p{L}])`, 'u')
+        );
+      }
+    }
   });
 
   it('puts every member of a chat, an event and a record among the users', () => {

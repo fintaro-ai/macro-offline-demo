@@ -9,6 +9,7 @@ import { ALPENBLICK_PACK } from './alpenblick';
 import { KIRA_PACK } from './kira';
 import {
   createRewriter,
+  dedupeStandIns,
   rewriteWorldData,
   runtimeWorldText,
   setRuntimeWorldRewriter,
@@ -231,6 +232,137 @@ describe('a pack with its own team', () => {
     expect(
       rewriter.text(`${old('lena').firstName} und ${old('lena').firstName}`)
     ).toBe(now('lena').firstName);
+  });
+});
+
+describe('the default cast’s private facts, phones and titles', () => {
+  const english = createRewriter(KIRA_PACK, 'en')!;
+
+  it('says nothing about a birthday, leave, health or a plus-one of a real person', () => {
+    expect(
+      rewriter.text('Es gibt Kuchen in der Küche – Geburtstag von Anna! 🎂')
+    ).toBe('Es gibt Kuchen in der Küche! 🎂');
+    expect(
+      english.text('There is cake in the kitchen – it is Anna’s birthday! 🎂')
+    ).toBe('There is cake in the kitchen! 🎂');
+    expect(
+      rewriter.text('Elternzeit-Übergang, bitte mit Lena abstimmen.')
+    ).toBe(`Übergabe bitte mit ${now('lena').firstName} abstimmen.`);
+    expect(rewriter.text('Umzug in die neue Wohnung.')).not.toMatch(/Umzug/);
+    expect(english.text('Nut allergy')).toBe('No notes');
+    expect(rewriter.text('Begleitung: Martina')).toBe('Mit Begleitung');
+  });
+
+  it('keeps no gendered emoji and no Vienna venue for the team', () => {
+    expect(rewriter.text('wer ist dabei? 🏃‍♀️')).toBe('wer ist dabei? 🏃');
+    expect(
+      rewriter.text('Weihnachtsfeier Alpenblick – Heuriger in Grinzing')
+    ).toBe('Weihnachtsfeier KIRA');
+    expect(
+      rewriter.text('Heuriger Zum Weinberg, Cobenzlgasse 15, 1190 Wien')
+    ).toBe('');
+    expect(rewriter.text('Neuer Vietnamese am Naschmarkt 🍜')).toBe(
+      'Neuer Vietnamese um die Ecke 🍜'
+    );
+  });
+
+  it('does not make a person cover, thank or name themselves', () => {
+    expect(
+      rewriter.text(
+        'Ich bin am 19. und 20.12. auf Urlaub, Jonas vertritt mich im Support.'
+      )
+    ).toBe(
+      'Ich bin am 19. und 20.12. auf Urlaub, das Team vertritt mich im Support.'
+    );
+    expect(english.text('On call this week: Jonas.')).toBe(
+      'On call this week: me.'
+    );
+  });
+
+  it('drops the default company’s registered address, register entry and Munich line', () => {
+    expect(
+      rewriter.text(
+        'Alpenblick Software GmbH, Mariahilfer Straße 123/4, 1060 Wien · **Geschäftsführung:**'
+      )
+    ).toBe('KIRA · **Geschäftsführung:**');
+    expect(
+      rewriter.text(
+        'Alpenblick Software GmbH\nBüro München: Leopoldstraße 31, 80802 München\nTelefon'
+      )
+    ).toBe('KIRA\nTelefon');
+    expect(
+      english.text(
+        'x\n\nRegistered office Vienna · FN 512345 x · Commercial Court Vienna · VAT ATU 12345678'
+      )
+    ).toBe('x');
+  });
+
+  it('gives a signature block the stand-in’s public role and phone, not the default title', () => {
+    const sophie = now('sophie');
+    expect(
+      rewriter.text(
+        '**Sophie Wagner**\nLeitung Vertrieb DACH\n\nTelefon +49 89 555 0103'
+      )
+    ).toBe(`**${sophie.name}**\n${sophie.role.de}\n\nTelefon ${sophie.phone}`);
+    expect(english.text('**Sophie Wagner**\nHead of Sales DACH')).toBe(
+      `**${sophie.name}**\n${sophie.role.en}`
+    );
+    expect(rewriter.text('+43 1 555 0142')).toBe(now('lena').phone);
+    // An external number stays.
+    expect(rewriter.text('+49 89 555 0199')).toBe('+49 89 555 0199');
+  });
+
+  it('gives no one a title they do not hold', () => {
+    expect(rewriter.text('mit unserem CTO @max')).toBe('mit @max');
+    expect(english.text('A call with our CTO @max clears')).toBe(
+      'A call with @max clears'
+    );
+  });
+});
+
+describe('dedupeStandIns', () => {
+  it('names a person once where two seed keys stand in for them', () => {
+    const a = 'macro|doris@kira.example';
+    const b = 'macro|michael@kira.example';
+    const data = {
+      tables: {
+        initiatives: {
+          x: {
+            memberIds: [
+              a,
+              b,
+              a,
+              b,
+              'someone@else.example',
+              'someone@else.example',
+            ],
+          },
+        },
+        reactions: { y: { users: [b, b] } },
+        props: {
+          references: [
+            { entityId: a, entityType: 'USER' },
+            { entityId: a, entityType: 'USER' },
+          ],
+        },
+        transcript: [
+          { userId: a, text: 'one' },
+          { userId: a, text: 'two' },
+        ],
+      },
+      kv: {},
+    };
+    dedupeStandIns(data, new Set([a, b]));
+    expect(data.tables.initiatives.x.memberIds).toEqual([
+      a,
+      b,
+      'someone@else.example',
+      'someone@else.example',
+    ]);
+    expect(data.tables.reactions.y.users).toEqual([b]);
+    expect(data.tables.props.references).toHaveLength(1);
+    // Different lines of one speaker are not duplicates.
+    expect(data.tables.transcript).toHaveLength(2);
   });
 });
 
