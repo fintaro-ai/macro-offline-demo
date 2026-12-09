@@ -1,0 +1,1 @@
+import{Cr as e}from"./startup-app-4-goHWkV2J.js";function t(e){return`import:${e}`}function n(n,r){e(n,t(r))}export{t as n,n as t};

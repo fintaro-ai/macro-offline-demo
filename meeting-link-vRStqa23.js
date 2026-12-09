@@ -1,0 +1,1 @@
+import{Ji as e}from"./startup-app-canvasRender-1-CmlNd5QA.js";function t(t){let n=t.toLowerCase().replace(/[^a-z0-9]/g,``).padEnd(10,`x`);return`${e}/video-meeting/${n.slice(0,3)}-${n.slice(3,7)}-${n.slice(7,10)}`}export{t};

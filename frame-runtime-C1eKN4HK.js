@@ -1,0 +1,1 @@
+export{n as startVariantFrameRuntime}from"./frame-runtime-Cdvn2Hh9.js";

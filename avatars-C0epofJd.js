@@ -1,0 +1,1 @@
+export{Vi as initialsAvatar}from"./startup-app-1-HAxbtWtv.js";

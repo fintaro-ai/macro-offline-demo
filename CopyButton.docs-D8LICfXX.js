@@ -1,1 +1,0 @@
-export{t as default}from"./CopyButton.docs-BXB5XhDT.js";

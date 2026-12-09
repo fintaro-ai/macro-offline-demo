@@ -1,0 +1,1 @@
+import{Ol as e}from"./startup-app-canvasRender-9-DJI21Vh_.js";import{O as t,p as n}from"./startup-app-canvasRender-3-CDlfLTto.js";import{r}from"./store-DM1dbceG.js";function i(i){n.invalidateQueries({queryKey:e._def}),n.invalidateQueries({queryKey:t._def}),r(i)}export{i as t};

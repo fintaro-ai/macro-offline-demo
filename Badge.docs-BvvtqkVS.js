@@ -1,1 +1,0 @@
-export{t as default}from"./Badge.docs-BCcS27lH.js";

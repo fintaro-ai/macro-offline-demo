@@ -1,0 +1,1 @@
+import{ti as e}from"./startup-app-canvasRender-7-D01f-r9n.js";import{C as t}from"./vendor-10-DtMnFA8v.js";import{Pt as n}from"./vendor-11-ByihQplR.js";import{Zt as r}from"./startup-app-canvasRender-11-DB9hU1qU.js";function i(i,a){let o=i.getMinutes()<30?30:60,s=t(n(i),o);return{...r(i,a),...e({allDay:!1,start:s,end:t(s,30)})}}export{i as t};

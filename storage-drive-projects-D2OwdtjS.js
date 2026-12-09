@@ -1,1 +1,0 @@
-export{t as DRIVE_SEED_VERSION,n as driveDocumentId,r as driveFolderId,i as driveTagId,a as favoriteEntityId}from"./storage-drive-projects-BsOTMSfL.js";

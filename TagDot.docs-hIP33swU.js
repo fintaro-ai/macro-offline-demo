@@ -1,0 +1,1 @@
+export{t as default}from"./TagDot.docs-tF-am8ud.js";

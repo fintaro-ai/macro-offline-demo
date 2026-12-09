@@ -1,0 +1,1 @@
+import{j as e}from"./vendor-3-BJkUhZY2.js";import{bo as t}from"./startup-app-canvasRender-6-rcGhIIGi.js";function n(n,r){return new e(t.databaseQuery({model:r,...n})).mapErr(e=>({kind:`service`,errors:e}))}export{n as generateDatabaseQuery};

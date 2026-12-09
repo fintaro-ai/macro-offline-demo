@@ -1,0 +1,1 @@
+export{Jn as resolveComponent}from"./startup-app-4-goHWkV2J.js";

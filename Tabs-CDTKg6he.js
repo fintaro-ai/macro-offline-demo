@@ -1,0 +1,1 @@
+export{di as Tabs}from"./startup-app-canvasRender-3-CDlfLTto.js";

@@ -1,0 +1,1 @@
+import{gi as e}from"./startup-app-canvasRender-6-rcGhIIGi.js";import{fs as t}from"./startup-app-canvasRender-4-DtLNj3V4.js";var n=new Map;async function r(r){let i=n.get(r);if(i&&!e(i))return i;let a=await t.collabSurfaces.createToken({id:r});if(a.isErr())console.error(`failed to mint collab surface token`,a.error);else return n.set(r,a.value.token),a.value.token}export{r as t};

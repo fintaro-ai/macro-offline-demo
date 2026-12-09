@@ -1,1 +1,0 @@
-import{ar as e}from"./startup-app-canvasRender-2-DJefs0BD.js";function t(t){return e(t===`GMAIL`?`bookingDemo.providerGoogle`:`bookingDemo.providerOutlook`)}export{t};

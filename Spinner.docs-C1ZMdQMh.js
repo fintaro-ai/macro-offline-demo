@@ -1,0 +1,1 @@
+export{t as default}from"./Spinner.docs-BPmkfU2U.js";

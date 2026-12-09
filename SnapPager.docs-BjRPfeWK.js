@@ -1,0 +1,1 @@
+export{t as default}from"./SnapPager.docs-P2OYKMRB.js";

@@ -1,0 +1,1 @@
+import{dt as e}from"./startup-app-canvasRender-8-BN_Eesht.js";import{Zn as t}from"./startup-app-canvasRender-2-z6kL2AM7.js";function n(e){return e===`classic`?`classic`:`minimalist`}function r(e){return t()?`minimalist`:e}var[i,a]=e(`macro:pref:email:row-style`,{default:`minimalist`}),o=()=>n(i()),s=()=>r(o());function c(e){a(e)}export{s as n,c as r,o as t};

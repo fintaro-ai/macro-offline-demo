@@ -1,0 +1,1 @@
+export{t as Routine}from"./routine-detail-DwXAigmC.js";

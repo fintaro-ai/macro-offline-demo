@@ -1,1 +1,0 @@
-export{t as Routine}from"./routine-detail-B3UZ4lqT.js";

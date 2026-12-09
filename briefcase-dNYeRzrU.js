@@ -1,0 +1,1 @@
+export{et as default}from"./startup-app-canvasRender-11-DB9hU1qU.js";

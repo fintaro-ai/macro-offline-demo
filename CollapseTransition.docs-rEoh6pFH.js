@@ -1,1 +1,0 @@
-export{t as default}from"./CollapseTransition.docs-Bn-OvA2w.js";

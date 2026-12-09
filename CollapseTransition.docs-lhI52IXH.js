@@ -1,0 +1,1 @@
+export{t as default}from"./CollapseTransition.docs-DRrcLXy5.js";

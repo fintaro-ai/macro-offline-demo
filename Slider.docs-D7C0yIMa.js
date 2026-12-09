@@ -1,0 +1,1 @@
+export{t as default}from"./Slider.docs-0_FzTIEp.js";

@@ -1,1 +1,0 @@
-import{r as e}from"./model-CMR3I138.js";function t(t){return t.table(e.initiatives)}export{t};
