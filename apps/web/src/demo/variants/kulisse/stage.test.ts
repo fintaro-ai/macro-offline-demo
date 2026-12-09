@@ -3,7 +3,8 @@
  * becomes window ops, how a card swaps, pairs and separates, and what is
  * saved of it.
  */
-import { describe, expect, it } from 'vitest';
+import { interfaceLanguageReady, setInterfaceLanguage } from '@app/lib/i18n';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { VariantWindowInfo } from '../frame-messages';
 import {
   cardsOf,
@@ -14,6 +15,7 @@ import {
   frontPanes,
   goBack,
   groupKey,
+  localWindowTitle,
   pairFront,
   paneForModule,
   planStage,
@@ -110,6 +112,17 @@ describe('syncDeck', () => {
     });
     expect(next.front).toEqual(['b']);
     expect(next.strip).toEqual([['a']]);
+  });
+
+  it('lets Escape go back to the window a new one took the stage from', () => {
+    const next = syncDeck(
+      deck(['a'], ['b']),
+      [win('a', { z: 1 }), win('b', { z: 0 }), win('c', { z: 5 })],
+      { follow: false, frontWasShown: true }
+    );
+    expect(next.front).toEqual(['c']);
+    expect(next.prev).toBe('a');
+    expect(goBack(next).front).toEqual(['a']);
   });
 
   it('returns the same deck when nothing changed', () => {
@@ -334,6 +347,23 @@ describe('what the page shows of a deck', () => {
     expect(paneForModule(deck(['c'], ['a'], ['b']), wins, 'mail')).toBe('b');
     expect(paneForModule(deck(['a'], ['b']), wins, 'mail')).toBe('a');
     expect(paneForModule(deck(['a']), wins, 'home')).toBeUndefined();
+  });
+});
+
+describe('window title bar names', () => {
+  afterEach(() => setInterfaceLanguage('en'));
+
+  it('names a root window in the interface language, and leaves other titles', async () => {
+    setInterfaceLanguage('de');
+    await interfaceLanguageReady(5000);
+    expect(localWindowTitle('Tasks')).toBe('Aufgaben');
+    expect(localWindowTitle('Home')).toBe('Start');
+    expect(localWindowTitle('Email')).toBe('E-Mail');
+    expect(localWindowTitle('Channels')).toBe('Chat');
+    expect(localWindowTitle('Quarterly plan')).toBe('Quarterly plan');
+    setInterfaceLanguage('en');
+    expect(localWindowTitle('Tasks')).toBe('Tasks');
+    expect(localWindowTitle('Channels')).toBe('Chat');
   });
 });
 

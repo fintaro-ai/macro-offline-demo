@@ -266,6 +266,58 @@ describe('Kulisse shell', () => {
     );
   });
 
+  it('keeps the window Escape went back to while the frame catches up', () => {
+    const { container } = mount();
+    report(THREE());
+    fireEvent.click(
+      card(container, 'p2')?.querySelector('.ku-card-main') as HTMLElement
+    );
+    report([
+      info('p1', 'mail', { z: 1 }),
+      info('p2', 'tasks', { state: 'max', active: true, z: 2 }),
+      info('p3', 'home', { z: 0 }),
+    ]);
+    fireEvent.keyDown(entry(container, 'tasks') as HTMLElement, {
+      key: 'Escape',
+    });
+    frame.posted = [];
+    // A report from before the ops took effect: Mail still minimized. It is
+    // the frame catching up, not Mail being minimized from outside.
+    report([
+      info('p1', 'mail', { z: 1 }),
+      info('p2', 'tasks', { state: 'max', active: true, z: 2 }),
+      info('p3', 'home', { z: 0 }),
+    ]);
+    vi.advanceTimersByTime(500);
+    expect(ops()).not.toContainEqual(
+      expect.objectContaining({ op: 'focus', pane: 'p2' })
+    );
+    expect(container.querySelector('.ku-topline')?.textContent).toContain(
+      'Email'
+    );
+  });
+
+  it('goes back from a window that was just opened', () => {
+    const { container } = mount();
+    report([
+      info('p1', 'mail', { state: 'max', active: true, z: 1 }),
+      info('p3', 'home', { z: 0 }),
+    ]);
+    // A new window (Tasks) opens and takes the stage over Mail.
+    report([
+      info('p1', 'mail', { z: 1 }),
+      info('p2', 'tasks', { state: 'max', active: true, z: 2 }),
+      info('p3', 'home', { z: 0 }),
+    ]);
+    frame.posted = [];
+    fireEvent.keyDown(entry(container, 'tasks') as HTMLElement, {
+      key: 'Escape',
+    });
+    expect(ops()).toContainEqual(
+      expect.objectContaining({ op: 'focus', pane: 'p1' })
+    );
+  });
+
   it('leaves Escape from Macro’s content to Macro', () => {
     const { container } = mount();
     report(THREE());

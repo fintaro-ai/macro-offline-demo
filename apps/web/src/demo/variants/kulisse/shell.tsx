@@ -284,6 +284,9 @@ export function KulisseShell(props: KitShellProps) {
   ) => {
     if (sameDeck(next, deck())) return;
     setDeck(next);
+    // The new front has not been seen shown yet: a report that still has it
+    // minimized is the frame catching up, not a minimize from outside.
+    frontWasShown = false;
     lastPlan = '';
     repeats = 0;
     runPlan(boxes, trace);

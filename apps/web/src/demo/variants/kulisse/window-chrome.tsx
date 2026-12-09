@@ -20,6 +20,7 @@ import type { FloatChromeProps } from '../kit/float/float-chrome';
 import { PAGE_LOOK_EVENT } from '../kit/float/frame-surface';
 import { TITLE_HEIGHT } from '../kit/float/geometry';
 import { Glyph } from './icons';
+import { localWindowTitle } from './stage';
 import './kulisse.css';
 
 function fromButton(event: Event): boolean {
@@ -58,7 +59,7 @@ export default function KulisseWindowChrome(props: FloatChromeProps) {
         if (!fromButton(event) && canMaximize()) props.onToggleMaximize();
       }}
     >
-      <span class="ku-title-text">{props.title}</span>
+      <span class="ku-title-text">{localWindowTitle(props.title)}</span>
       <button
         type="button"
         class="ku-title-button"
