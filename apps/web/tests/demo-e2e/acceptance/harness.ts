@@ -78,6 +78,23 @@ export type StepIssues = {
   pageErrors: string[];
 };
 
+/**
+ * A refusal the app answers itself, so it is not a failure of the page. The
+ * upstream navigation-unread subscription (`inbox-unread.ts`) asks for
+ * `navigationUnreadUpdates`, which the server schema in this repository does
+ * not have; the app catches "Cannot query field" and reads the inbox counts
+ * from `notificationInboxUnreadUpdates` instead. Every page logs it once.
+ */
+export function isExpectedRefusal(issue: DemoIssue): boolean {
+  return (
+    issue.kind === 'graphql-error' &&
+    issue.key === 'NavigationUnreadUpdates' &&
+    /(?:Cannot query|Unknown) field ["']navigationUnreadUpdates["']/.test(
+      issue.detail ?? ''
+    )
+  );
+}
+
 export function issueCount(issues: StepIssues): number {
   return (
     issues.externalRequests.length +
@@ -314,11 +331,13 @@ export class Session {
   /** What happened since `mark`. */
   async issues(): Promise<StepIssues> {
     const collector = this.collector;
-    const unhandled = await this.page
-      .evaluate(() =>
-        (window.__MACRO_DEMO__?.unhandled ?? []).map((issue) => ({ ...issue }))
-      )
-      .catch(() => [] as DemoIssue[]);
+    const unhandled = (
+      await this.page
+        .evaluate(() =>
+          (window.__MACRO_DEMO__?.unhandled ?? []).map((issue) => ({ ...issue }))
+        )
+        .catch(() => [] as DemoIssue[])
+    ).filter((issue) => !isExpectedRefusal(issue));
     return {
       externalRequests:
         collector?.externalRequests.slice(this.marks.external) ?? [],

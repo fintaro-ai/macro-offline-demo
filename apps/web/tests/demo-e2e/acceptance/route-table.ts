@@ -23,12 +23,16 @@ const DEFINITION_FILES = [
   'src/demo/studio/route.ts',
   'src/demo/booking/connections/sign-in-route.ts',
   'src/demo/booking/simulator/route.ts',
+  'src/demo/gallery/route.ts',
+  'src/demo/variants/route.ts',
+  'src/features/artifacts/route.ts',
 ].filter((file) => existsSync(join(WEB_ROOT, file)));
 
 /** Files that hold the path constants those definitions refer to by name. */
 const CONSTANT_FILES = [
   'src/demo/booking/connections/paths.ts',
   'src/demo/booking/simulator/route-path.ts',
+  'src/features/artifacts/core/share-link.ts',
 ].filter((file) => existsSync(join(WEB_ROOT, file)));
 
 const TREE_FILE = 'src/routes/app-router-view.tsx';
@@ -127,7 +131,15 @@ function definitions(): Map<string, Definition> {
       const open = (match.index ?? 0) + match[0].length - 1;
       const body = source.slice(open, closing(source, open));
       const raw = property(body, 'path');
-      const path = raw === undefined ? undefined : (constants.get(raw) ?? raw);
+      // A template path (`${SHARED_PATH}/:documentId`) resolves each named
+      // constant inside it; a plain name resolves to its value.
+      const path =
+        raw === undefined
+          ? undefined
+          : (constants.get(raw) ?? raw).replace(
+              /\$\{(\w+)\}/g,
+              (_, name: string) => constants.get(name) ?? _
+            );
       found.set(match[1] as string, {
         path: path?.replace(/^\/+/, ''),
         // `defineRoute({ ...otherRoute, id })` keeps the other route's path.
@@ -208,6 +220,10 @@ export function readRouteTable(): RouteDefinition[] {
     const selfClosing = attributes.endsWith('/>');
     const name = /definition=\{(\w+)\}/.exec(attributes)?.[1];
     tag.lastIndex = index + 1;
+    // `WT_NATIVE_ROUTES.map((entry) => <Route definition={entry.route} />)`:
+    // the Warmthunder kit's native windows are built by `nativeRoute(view)`,
+    // which the parser cannot read. The kit check (`kit-check.ts`) visits them.
+    if (attributes.includes('definition={entry.route}')) continue;
     if (!name) throw new Error(`<Route> without a definition: ${attributes}`);
     if (name === 'route') {
       // `debugRoutes.map(({ route }) => <Route definition={route} />)`.
