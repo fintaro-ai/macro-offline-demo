@@ -251,7 +251,7 @@ async function ceoSenden(ctx: DemoCtx) {
       budgetEuro: 40,
     });
     antwort =
-      'Dafür haben wir noch niemanden. Ich habe einen Einkaufs-Agenten mit 40 € Monatsbudget zur Freigabe vorgelegt – sobald du freigibst, stelle ich ihn ein.';
+      'Dafür haben wir noch niemanden. Ich habe einen Einkaufs-Agenten mit 40 € Monatsbudget zur Freigabe vorgelegt – sobald Sie freigeben, stelle ich ihn ein.';
   } else if (
     /wie läuft|status|lage|überblick|ueberblick|bericht|how is|going|overview|report/.test(
       t
@@ -273,7 +273,7 @@ async function ceoSenden(ctx: DemoCtx) {
     const ziel = passenderAgent(team, t) ?? team[0];
     const titel = text
       .replace(
-        /^(bitte\s+)?(kümmere?\s+dich(\s+bitte)?\s+(um|darum)|kannst du( bitte)?|könnt ihr|erstelle( bitte)?|mach( bitte)?)\s*/i,
+        /^(bitte\s+)?(kümmere?\s+dich(\s+bitte)?\s+(um|darum)|kümmern\s+sie\s+sich(\s+bitte)?\s+(um|darum)|kannst du( bitte)?|können sie( bitte)?|könnt ihr|erstelle( bitte)?|erstellen sie( bitte)?|mach( bitte)?|machen sie( bitte)?)\s*/i,
         ''
       )
       .replace(/^(das|die|den|der|ein|eine)\s+/i, '')
@@ -465,9 +465,9 @@ async function vorschlag(ctx: DemoCtx) {
   return {
     ziele: ZIEL_VORSCHLAEGE.slice(0, 3),
     agenten: vorlagenFuer(`${name ?? ''}: ${beschreibung ?? ''}`),
-    ceoAuftrag: `Führe das digitale Team von ${name || 'uns'}: verteile Aufgaben, achte auf die Budgets und hole dir Freigaben, bevor etwas nach außen geht.`,
+    ceoAuftrag: `Führen Sie das digitale Team von ${name || 'uns'}: Verteilen Sie Aufgaben, achten Sie auf die Budgets und holen Sie sich Freigaben, bevor etwas nach außen geht.`,
     begruendung:
-      'Aus deiner Beschreibung abgeleitet. Wissens-Agent ist immer dabei, damit das Second Brain gepflegt bleibt.',
+      'Aus Ihrer Beschreibung abgeleitet. Wissens-Agent ist immer dabei, damit das Second Brain gepflegt bleibt.',
     quelle: 'regel',
   };
 }

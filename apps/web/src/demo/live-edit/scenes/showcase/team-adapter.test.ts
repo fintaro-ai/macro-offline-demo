@@ -8,7 +8,12 @@ import type {
   PresenceOverlay,
 } from '../../types';
 import { AGENT_TEAM } from './agent-team.scene';
-import { createTeamAdapter, gatedOverlay, type TeamDeps } from './team-adapter';
+import {
+  createTeamAdapter,
+  gatedOverlay,
+  type TeamDeps,
+  tickWaitsFor,
+} from './team-adapter';
 import { teamController } from './team-control';
 import { TEAM_PARTS, type TeamPartId } from './team-parts';
 
@@ -66,6 +71,11 @@ type Rig = {
   placed: Map<string, OverlayAnchor | undefined>;
   mounted: { count: number; unmounted: number };
   failed: TeamPartId[];
+  /** The parts whose agent is done; a `whenDone` for another waits until it is released. */
+  done: Set<TeamPartId>;
+  release(id: TeamPartId): void;
+  waited: TeamPartId[];
+  abort: AbortController;
 };
 
 function rig(
@@ -78,7 +88,19 @@ function rig(
   const shown = new Set<TeamPartId>(TEAM_PARTS.map((part) => part.id));
   const mounted = { count: 0, unmounted: 0 };
   const failed: TeamPartId[] = [];
+  const done = new Set<TeamPartId>();
+  const waited: TeamPartId[] = [];
+  const waiters = new Map<TeamPartId, (() => void)[]>();
+  const abort = new AbortController();
   const deps: TeamDeps = {
+    whenDone: (part, signal) => {
+      waited.push(part.id);
+      if (done.has(part.id) || signal.aborted) return Promise.resolve();
+      return new Promise<void>((resolve) => {
+        waiters.set(part.id, [...(waiters.get(part.id) ?? []), resolve]);
+        signal.addEventListener('abort', () => resolve());
+      });
+    },
     makePartAdapter: async (part) => parts.get(part.id) as EditorAdapter,
     isShown: (part) => shown.has(part.id),
     mountBoard: () => {
@@ -100,12 +122,19 @@ function rig(
     env: {
       locale: 'en',
       touch: false,
-      signal: new AbortController().signal,
+      signal: abort.signal,
       overlay,
     },
     placed,
     mounted,
     failed,
+    done,
+    waited,
+    abort,
+    release: (id) => {
+      done.add(id);
+      for (const resolve of waiters.get(id) ?? []) resolve();
+    },
   };
 }
 
@@ -251,6 +280,72 @@ describe('the team adapter', () => {
       await r.adapter.reset(file, r.env);
     }
     expect(r.mounted).toEqual({ count: 2, unmounted: 2 });
+  });
+});
+
+describe('the task list’s ticks', () => {
+  const tick = (item: number): EditOp => ({
+    kind: 'check',
+    target: `seed:2#${item}`,
+  });
+
+  it('reads which file a tick waits for', () => {
+    expect(tickWaitsFor(tick(0))).toBe('offer');
+    expect(tickWaitsFor(tick(1))).toBe('prices');
+    expect(tickWaitsFor(tick(2))).toBe('mail');
+    expect(tickWaitsFor(tick(3))).toBe('dashboard');
+    expect(tickWaitsFor(tick(4))).toBeUndefined();
+    expect(tickWaitsFor({ kind: 'check', target: 'seed:3#0' })).toBeUndefined();
+    expect(
+      tickWaitsFor({ kind: 'insert', target: 'seed:2#0' })
+    ).toBeUndefined();
+  });
+
+  it('holds a tick until the agent whose file it ticks off is done', async () => {
+    const r = rig();
+    await r.adapter.prepare(file, r.env);
+    const ticked = Promise.resolve(
+      r.adapter.apply(tick(1), agentOf('pavel'), r.env)
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(r.waited).toEqual(['prices']);
+    expect(r.parts.get('tasks')?.calls).toEqual(['prepare']);
+    r.release('prices');
+    await ticked;
+    expect(r.parts.get('tasks')?.calls).toContain('apply:pavel:check');
+  });
+
+  it('ticks at once when the agent is already done', async () => {
+    const r = rig();
+    await r.adapter.prepare(file, r.env);
+    r.done.add('offer');
+    await r.adapter.apply(tick(0), agentOf('pavel'), r.env);
+    expect(r.parts.get('tasks')?.calls).toContain('apply:pavel:check');
+  });
+
+  it('does not tick when the run ends while it waits', async () => {
+    const r = rig();
+    await r.adapter.prepare(file, r.env);
+    const ticked = Promise.resolve(
+      r.adapter.apply(tick(3), agentOf('pavel'), r.env)
+    );
+    await Promise.resolve();
+    r.abort.abort();
+    await ticked;
+    expect(r.parts.get('tasks')?.calls).not.toContain('apply:pavel:check');
+  });
+
+  it('never holds typing or the other agents’ edits', async () => {
+    const r = rig();
+    await r.adapter.prepare(file, r.env);
+    await r.adapter.apply(
+      { kind: 'insert', target: 'added#0', text: 'x' },
+      agentOf('pavel'),
+      r.env
+    );
+    await r.adapter.apply({ kind: 'cell' }, agentOf('noor'), r.env);
+    expect(r.waited).toEqual([]);
   });
 });
 

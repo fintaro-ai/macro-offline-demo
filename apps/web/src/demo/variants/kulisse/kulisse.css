@@ -161,7 +161,7 @@
 }
 /* The Demo button: the one way into the demo gallery, tinted so it reads. */
 [data-kit='kulisse'] .ku-demo {
-  border-color: color-mix(in oklab, var(--hl) 70%, transparent);
+  border-color: color-mix(in oklab, var(--hl) 55%, currentColor);
   background: color-mix(in oklab, var(--hl) 24%, var(--surface));
   font-weight: 600;
 }
@@ -600,7 +600,7 @@
 /* The Demo button in the phone's dock: a command like the others. */
 [data-kit='kulisse'] .ku-demo-command {
   background: color-mix(in oklab, var(--hl) 26%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hl) 60%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hl) 55%, currentColor);
 }
 [data-kit='kulisse'] .ku-demo-command svg {
   width: 22px;

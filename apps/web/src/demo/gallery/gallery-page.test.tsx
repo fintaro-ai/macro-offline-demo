@@ -236,6 +236,26 @@ describe('GalleryRouteView', () => {
     ).toBeNull();
   });
 
+  it('keeps the search and the chips in the sticky bar on a wide page', () => {
+    openGallery();
+    const bar = document.querySelector('[data-view-bar]')!;
+    expect(bar.querySelector('input[type="search"]')).not.toBeNull();
+    expect(bar.querySelector('[data-view-chips]')).not.toBeNull();
+    // The size and reset controls scroll away with the page.
+    expect(bar.querySelector('[data-view-controls]')).toBeNull();
+    expect(document.querySelector('[data-view-controls]')).not.toBeNull();
+  });
+
+  it('jumps again when the chip of the section in view is pressed', () => {
+    openGallery();
+    const scroll = Element.prototype.scrollIntoView as ReturnType<typeof vi.fn>;
+    const chip = screen.getByRole('radio', { name: /^Onboarding and focus/ });
+    const label = chip.closest('[role="group"]')!.querySelector('label')!;
+    fireEvent.click(label);
+    fireEvent.click(label);
+    expect(scroll).toHaveBeenCalledTimes(2);
+  });
+
   it('resets the filters, search, size and folds in one click', () => {
     openGallery();
     const brand = screen.getByRole('radiogroup', { name: 'Brand' });
@@ -280,9 +300,12 @@ describe('GalleryRouteView', () => {
     state.mobile = true;
     openGallery();
     expect(document.querySelector('[data-gallery-filters]')).toBeNull();
-    // The bar keeps only the search and the chips; the controls scroll.
+    // The bar keeps only the chips; the search and the controls scroll.
     expect(
       document.querySelector('[data-view-bar] [data-view-controls]')
+    ).toBeNull();
+    expect(
+      document.querySelector('[data-view-bar] input[type="search"]')
     ).toBeNull();
     const toggle = document.querySelector<HTMLElement>(
       '[data-view-filters-toggle]'

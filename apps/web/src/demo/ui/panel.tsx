@@ -24,6 +24,7 @@ import InfoIcon from '@icon/system/regular/info.svg';
 import PaletteIcon from '@icon/system/regular/palette.svg';
 import PlayIcon from '@icon/system/regular/play.svg';
 import PresentationIcon from '@icon/system/regular/presentation.svg';
+import SidebarSimpleIcon from '@icon/system/regular/sidebar-simple.svg';
 import SignOutIcon from '@icon/system/regular/sign-out.svg';
 import UserPlusIcon from '@icon/system/regular/user-plus.svg';
 import XIcon from '@icon/system/regular/x.svg';
@@ -54,6 +55,15 @@ import {
 } from './actions';
 import { BrandSelect } from './brand-select';
 import { useDemoShell } from './context';
+import {
+  clearDockRestore,
+  type DockRestore,
+  dockPlacement,
+  readDockRestore,
+  setDockHandoff,
+  takeDockHandoff,
+} from './dock';
+import { DockedFrame } from './docked-panel';
 import { type DemoLiveEvent, demoPanelSections } from './extensions';
 import {
   createLauncherGuard,
@@ -67,7 +77,6 @@ import {
   playLiveSequence,
   slotEvents,
 } from './live-events';
-import './dock.css';
 import { DemoOverview } from './overview';
 import {
   createTriggerPlacement,
@@ -368,7 +377,23 @@ function ControlsSurface(props: {
   description: (children: string) => JSX.Element;
 }) {
   const shell = useDemoShell();
-  const [tab, setTab] = createSignal<PanelTab>(props.initialTab);
+  // A dock, an undock or a soft reload remounts the controls: the surface
+  // before left its tab and scroll position for this one to take.
+  const carried = takeDockHandoff();
+  const [tab, setTab] = createSignal<PanelTab>(
+    carried?.tab ?? props.initialTab
+  );
+  let body: HTMLDivElement | undefined;
+  /** The tab and scroll position, for the surface the dock moves them to. */
+  const snapshot = (): DockRestore => ({
+    at: Date.now(),
+    tab: tab(),
+    scroll: body?.scrollTop ?? 0,
+  });
+  const dockHere = () => {
+    setDockHandoff(snapshot());
+    shell.dockPanel();
+  };
   // Each opening starts on the tab the shell asks for, also when the dialog
   // kept this content mounted while closed.
   createEffect(
@@ -399,13 +424,34 @@ function ControlsSurface(props: {
             {props.title(t('demo.panelTitle'))}
             {props.description(t('demo.panelSubtitle'))}
           </div>
+          <Show when={!props.docked}>
+            <Button
+              variant="ghost"
+              size={isTouchDevice() ? 'sheet' : 'icon-sm'}
+              data-demo-dock-button
+              aria-label={t(
+                dockPlacement({
+                  touch: isTouchDevice(),
+                  viewportWidth: window.innerWidth,
+                }) === 'bottom'
+                  ? 'demo.dockSheet'
+                  : 'demo.dock'
+              )}
+              onClick={dockHere}
+            >
+              <SidebarSimpleIcon class="size-4" />
+            </Button>
+          </Show>
           <Show when={props.docked}>
             <Button
               variant="ghost"
               size="icon-sm"
               data-demo-undock
               aria-label={t('demo.undock')}
-              onClick={() => shell.undockPanel()}
+              onClick={() => {
+                setDockHandoff(snapshot());
+                shell.undockPanel();
+              }}
             >
               <CornersOutIcon class="size-4" />
             </Button>
@@ -435,6 +481,9 @@ function ControlsSurface(props: {
       </div>
       <div
         data-demo-panel-body
+        ref={(element) => {
+          body = element;
+        }}
         class="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-[calc(var(--safe-bottom,0px)+1.5rem)]"
       >
         <Show
@@ -452,6 +501,7 @@ function ControlsSurface(props: {
         >
           <DemoOverview
             compact={props.compact}
+            restore={carried}
             onClose={close}
             onOptions={() => setTab('options')}
           />
@@ -521,20 +571,13 @@ function LauncherCorner(props: {
 }
 
 /**
- * The panel docked on the right: the app narrows to what is left of the
- * window, so the screen an overview card opened stays live beside the
- * overview (`dock.css` makes the room).
+ * The panel docked beside the live app (`docked-panel.tsx`): a column on the
+ * right, or a bottom sheet on a phone and a narrow window. The look picked in
+ * it shows live in the app beside or above it (`dock.css` makes the room).
  */
 function DockedPanel(props: { initialTab: PanelTab }) {
-  onMount(() => document.documentElement.setAttribute('data-demo-dock', ''));
-  onCleanup(() => document.documentElement.removeAttribute('data-demo-dock'));
   return (
-    <aside
-      data-demo-panel
-      data-demo-dock
-      aria-label={t('demo.panelTitle')}
-      class="fixed inset-y-0 right-0 z-float flex w-(--demo-dock-width) flex-col border-l border-edge-divider bg-panel shadow-xl"
-    >
+    <DockedFrame>
       <ControlsSurface
         compact
         docked
@@ -544,7 +587,7 @@ function DockedPanel(props: { initialTab: PanelTab }) {
         )}
         description={(text) => <p class="text-xs text-ink-muted">{text}</p>}
       />
-    </aside>
+    </DockedFrame>
   );
 }
 
@@ -558,7 +601,7 @@ function DesktopPanel(props: {
   const launcher = createLauncher();
   return (
     <>
-      <Show when={props.launcherShown}>
+      <Show when={props.launcherShown && !shell.panelDocked()}>
         <LauncherCorner placement={props.placement} awake={launcher.awake()}>
           <Tooltip
             label={t('demo.shellMenuItem')}
@@ -622,37 +665,42 @@ function DesktopPanel(props: {
 function TouchPanel(props: { initialTab: PanelTab }) {
   const shell = useDemoShell();
   return (
-    <MobileDrawer
-      side="bottom"
-      open={shell.panelOpen()}
-      onOpenChange={(open) => (open ? shell.openPanel() : shell.closePanel())}
-      restoreFocus
-    >
-      <MobileDrawer.Portal>
-        <MobileDrawer.Overlay />
-        <MobileDrawer.Content
-          data-demo-panel
-          targetHeight={100}
-          maxHeight={100}
-        >
-          <MobileDrawer.Handle />
-          <ControlsSurface
-            compact={isMobile()}
-            initialTab={props.initialTab}
-            title={(text) => (
-              <MobileDrawer.Title class="text-base font-semibold text-ink">
-                {text}
-              </MobileDrawer.Title>
-            )}
-            description={(text) => (
-              <MobileDrawer.Description class="text-xs text-ink-muted">
-                {text}
-              </MobileDrawer.Description>
-            )}
-          />
-        </MobileDrawer.Content>
-      </MobileDrawer.Portal>
-    </MobileDrawer>
+    <>
+      <Show when={shell.panelDocked()}>
+        <DockedPanel initialTab={props.initialTab} />
+      </Show>
+      <MobileDrawer
+        side="bottom"
+        open={shell.panelOpen() && !shell.panelDocked()}
+        onOpenChange={(open) => (open ? shell.openPanel() : shell.closePanel())}
+        restoreFocus
+      >
+        <MobileDrawer.Portal>
+          <MobileDrawer.Overlay />
+          <MobileDrawer.Content
+            data-demo-panel
+            targetHeight={100}
+            maxHeight={100}
+          >
+            <MobileDrawer.Handle />
+            <ControlsSurface
+              compact={isMobile()}
+              initialTab={props.initialTab}
+              title={(text) => (
+                <MobileDrawer.Title class="text-base font-semibold text-ink">
+                  {text}
+                </MobileDrawer.Title>
+              )}
+              description={(text) => (
+                <MobileDrawer.Description class="text-xs text-ink-muted">
+                  {text}
+                </MobileDrawer.Description>
+              )}
+            />
+          </MobileDrawer.Content>
+        </MobileDrawer.Portal>
+      </MobileDrawer>
+    </>
   );
 }
 
@@ -714,6 +762,23 @@ export function DemoPanel(props: {
   );
   // A switch that needed a reload reopens the controls it was changed in,
   // once the demo's data is there: the controls read it.
+  // A look that reloaded the page left a record: dock the controls again on
+  // the tab and scroll position they had, once the demo's data is there.
+  onMount(() => {
+    const restore = readDockRestore();
+    if (!restore) return;
+    // Cleared only once docked: a look can reload the page a second time
+    // while it settles, and the next load must still find the record.
+    fireAndForget(
+      (async () => {
+        await getDemoStore().ready;
+        setDockHandoff(restore);
+        shell.dockPanel();
+        clearDockRestore();
+      })(),
+      'demo-dock-restore'
+    );
+  });
   onMount(() => {
     if (!takeDemoSettingsReopen()) return;
     fireAndForget(
@@ -736,7 +801,11 @@ export function DemoPanel(props: {
         />
       }
     >
-      <Show when={props.launcherShown && !placement().hidden}>
+      <Show
+        when={
+          props.launcherShown && !placement().hidden && !shell.panelDocked()
+        }
+      >
         <TouchTrigger placement={placement()} />
       </Show>
       <TouchPanel initialTab={initialTab()} />

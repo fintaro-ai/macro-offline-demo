@@ -33,6 +33,8 @@ export type TeamPart = {
    * the file the run opens first, is required.
    */
   optional: boolean;
+  /** The file's name without the project, short enough to tell the rows of the board apart. */
+  label: LiveText;
   file: LiveFileRef;
 };
 
@@ -87,6 +89,7 @@ export const TEAM_PARTS: readonly TeamPart[] = [
     agent: 'mara',
     kind: 'markdown',
     optional: false,
+    label: text('Angebotstext', 'Offer text'),
     file: {
       id: OFFER_ID,
       fileType: 'md',
@@ -104,6 +107,7 @@ export const TEAM_PARTS: readonly TeamPart[] = [
     agent: 'noor',
     kind: 'sheet',
     optional: true,
+    label: text('Preistabelle', 'Price table'),
     file: {
       id: PRICES_ID,
       fileType: 'spreadsheet',
@@ -121,6 +125,7 @@ export const TEAM_PARTS: readonly TeamPart[] = [
     agent: 'lena',
     kind: 'mail',
     optional: true,
+    label: text('Begleitmail', 'Cover mail'),
     file: {
       id: MAIL_THREAD_ID,
       fileType: 'email',
@@ -137,6 +142,7 @@ export const TEAM_PARTS: readonly TeamPart[] = [
     agent: 'elias',
     kind: 'html',
     optional: true,
+    label: text('Übersichtsseite', 'Overview page'),
     file: {
       id: DASHBOARD_ID,
       fileType: 'html',
@@ -154,6 +160,7 @@ export const TEAM_PARTS: readonly TeamPart[] = [
     agent: 'pavel',
     kind: 'markdown',
     optional: true,
+    label: text('Aufgabenliste', 'Task list'),
     file: {
       id: TASKS_ID,
       fileType: 'md',
@@ -166,6 +173,17 @@ export const TEAM_PARTS: readonly TeamPart[] = [
       route: ({ touch }) => notePath('md', TASKS_ID, touch),
     },
   },
+];
+
+/**
+ * The file each checklist item of the task list waits for, in the order of
+ * `TASK_SEEDS`: Pavel ticks an item once the agent who writes that file is done.
+ */
+export const TASK_TICK_PARTS: readonly TeamPartId[] = [
+  'offer',
+  'prices',
+  'mail',
+  'dashboard',
 ];
 
 /** The part an agent writes, if it writes one. */

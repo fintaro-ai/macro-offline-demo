@@ -171,7 +171,7 @@ export function aktion(
     );
   }
   const agent = visibleAgents(person).find((a) => a.id === id);
-  if (!agent) throw new SandboxRefusal('Diese Sitzung gibt es für dich nicht.');
+  if (!agent) throw new SandboxRefusal('Diese Sitzung gibt es für Sie nicht.');
   const scene = sceneOf(agent);
   const now = Date.now();
   const when = new Date(now).toISOString();
@@ -191,7 +191,7 @@ export function aktion(
             'Wartet schon auf eine Freigabe – nichts zu pausieren.'
           );
         if (entry.uebernommen)
-          throw new SandboxRefusal('Du steuerst gerade selbst.');
+          throw new SandboxRefusal('Sie steuern gerade selbst.');
         entry.zeit = pauseClock(entry.zeit, now);
         log('pausiert');
       })

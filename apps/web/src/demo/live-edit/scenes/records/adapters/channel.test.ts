@@ -7,6 +7,7 @@
  */
 import { createEditor, type LexicalEditor } from 'lexical';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { subscribeTopic } from '../../../../graphql/pubsub';
 import { commsTables } from '../../../../handlers/channels-calls-notifications/model';
 import { DEMO_PEOPLE } from '../../../../seed/world';
 import { ids } from '../../../../store/ids';
@@ -16,6 +17,7 @@ import {
   channelRequestId,
   createChannelAdapter,
   ensureChannel,
+  expandCollapsedComposer,
   findChannelComposer,
 } from './channel';
 import { composerText } from './lexical-compose';
@@ -194,5 +196,79 @@ describe('findChannelComposer', () => {
     low.getBoundingClientRect = () => ({ top: 500 }) as DOMRect;
     expect(findChannelComposer(() => [other, low])).toBe(low);
     expect(findChannelComposer(() => [])).toBeUndefined();
+  });
+});
+
+describe('the phone pill', () => {
+  const boxOf = (width: number, height: number) => () =>
+    ({ width, height, top: 0, left: 0 }) as DOMRect;
+
+  it('opens a box that rests as a pill, once, and leaves a shown box alone', () => {
+    const host = document.createElement('div');
+    const pill = document.createElement('button');
+    pill.setAttribute('data-collapsed-input-preview', '');
+    pill.getBoundingClientRect = boxOf(300, 32);
+    const surface = document.createElement('div');
+    const box = document.createElement('div');
+    box.getBoundingClientRect = boxOf(0, 0);
+    surface.append(box);
+    host.append(pill, surface);
+    const onClick = vi.fn();
+    pill.addEventListener('click', onClick);
+
+    expect(expandCollapsedComposer(box)).toBe(true);
+    expect(onClick).toHaveBeenCalledOnce();
+
+    // The box is shown now: nothing to open.
+    box.getBoundingClientRect = boxOf(300, 120);
+    expect(expandCollapsedComposer(box)).toBe(false);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('does not click a pill that is not on screen', () => {
+    const host = document.createElement('div');
+    const pill = document.createElement('button');
+    pill.setAttribute('data-collapsed-input-preview', '');
+    pill.getBoundingClientRect = boxOf(0, 0);
+    const box = document.createElement('div');
+    box.getBoundingClientRect = boxOf(0, 0);
+    host.append(pill, box);
+    const onClick = vi.fn();
+    pill.addEventListener('click', onClick);
+    expect(expandCollapsedComposer(box)).toBe(false);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('opens the box before each write of the agent', async () => {
+    const expand = vi.fn(() => false);
+    const channel = createChannelAdapter({
+      store: () => world.store,
+      findComposer: () => root,
+      expand,
+    });
+    await channel.prepare(FILE, world.env);
+    await channel.apply(
+      { kind: 'insert', target: CHANNEL_MESSAGE_TARGET, text: 'Hi' },
+      NOOR,
+      world.env
+    );
+    expect(expand).toHaveBeenCalledWith(root);
+    expect(composerText(editor)).toBe('Hi');
+  });
+});
+
+describe('the channel directory', () => {
+  it('is told about the channel as a soup update, so headers and lists name it', async () => {
+    const received: unknown[] = [];
+    const stream = subscribeTopic('soupUpdates', {});
+    const next = stream.next();
+    ensureChannel(world.store, FILE, 'en');
+    const event = await next;
+    received.push(event.value);
+    await stream.return?.();
+    const patches = (
+      received[0] as { soupUpdates: { item?: { id: string } }[] }
+    ).soupUpdates;
+    expect(patches.map((patch) => patch.item?.id)).toContain(FILE.id);
   });
 });

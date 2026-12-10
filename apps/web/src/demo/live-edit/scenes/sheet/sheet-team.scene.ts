@@ -3,7 +3,7 @@
  * block of the same sheet, so every cursor is on screen at once: Mara writes
  * the revenue block, Elias the cost block, and Noor, who starts a little
  * later, builds the evaluation from formulas over both blocks and puts a
- * column chart beside the data. With two agents only the two blocks are
+ * column chart under the evaluation. With two agents only the two blocks are
  * written. The workbook is a new file in Drive; every run starts empty.
  */
 
@@ -117,6 +117,8 @@ export const EVALUATION = { header: COSTS.total + 2 } as const;
 const EVAL_REVENUE = EVALUATION.header + 1;
 const EVAL_COSTS = EVALUATION.header + 2;
 const EVAL_RESULT = EVALUATION.header + 3;
+/** The chart goes under the evaluation, in the first columns: visible on a phone, too. */
+const CHART_AT = `A${EVAL_RESULT + 2}`;
 
 function evaluationSteps(): PlanStep[] {
   const plan: PlanStep[] = [
@@ -158,7 +160,7 @@ function evaluationSteps(): PlanStep[] {
     status('zeichnet ein Diagramm', 'draws a chart'),
     {
       kind: 'move',
-      position: { target: `G${REVENUE.header}` },
+      position: { target: CHART_AT },
     },
     pause(500),
     {
@@ -168,13 +170,13 @@ function evaluationSteps(): PlanStep[] {
         chart: 'column',
         range: `A${EVALUATION.header}:E${EVAL_COSTS}`,
         orientation: 'rows',
-        at: `G${REVENUE.header}`,
+        at: CHART_AT,
         title: text(
           'Umsatz und Kosten je Quartal',
           'Revenue and costs per quarter'
         ),
-        width: 420,
-        height: 260,
+        width: 360,
+        height: 220,
       },
     },
     pause(1200)

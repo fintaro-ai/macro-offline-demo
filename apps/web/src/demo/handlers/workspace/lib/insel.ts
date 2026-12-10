@@ -233,7 +233,8 @@ export function inselDelegieren(
   text: string
 ): { meldung: string } {
   const t = text.trim().slice(0, 300);
-  if (!t) throw new Error('Bitte beschreib kurz, was erledigt werden soll.');
+  if (!t)
+    throw new Error('Bitte beschreiben Sie kurz, was erledigt werden soll.');
   if (ziel === 'it') {
     const anfrage: ItAnfrage = {
       id: newId('anf-'),
@@ -243,13 +244,13 @@ export function inselDelegieren(
       status: 'offen',
     };
     updateJson<ItAnfrage[]>(ANFRAGEN, [], (l) => [anfrage, ...l].slice(0, 100));
-    return { meldung: 'An die IT geschickt – du bekommst Bescheid.' };
+    return { meldung: 'An die IT geschickt – Sie bekommen Bescheid.' };
   }
   if (ziel === 'assistent') {
     const a = passenderAgent(p, t);
     if (!a)
       throw new Error(
-        'Deinem Team sind noch keine Agenten zugeordnet – schick es an die IT.'
+        'Ihrem Team sind noch keine Agenten zugeordnet – schicken Sie es an die IT.'
       );
     const r = anAgentDelegieren(p, a.id, t);
     return {

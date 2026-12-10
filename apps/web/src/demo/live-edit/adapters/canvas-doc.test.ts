@@ -16,6 +16,7 @@ import { canvasSnapshot } from '../../handlers/documents-editors/content/canvas'
 import {
   applyCanvasOp,
   CANVAS_COLORS,
+  compactOp,
   drawnIds,
   emptyScene,
   labelHeight,
@@ -44,6 +45,75 @@ describe('canvas-doc', () => {
     expect(parseTextTarget('label:a-1')).toEqual({ kind: 'label', id: 'a-1' });
     expect(parseTextTarget('text:t')).toEqual({ kind: 'text', id: 't' });
     expect(parseTextTarget('A1')).toBeUndefined();
+  });
+
+  it('replaces the place, size and anchors with the compact entry, and leaves other ops alone', () => {
+    const box = {
+      kind: 'box',
+      id: 'b',
+      x: 40,
+      y: 90,
+      w: 170,
+      h: 70,
+      compact: { x: 20, y: 124, w: 150 },
+    };
+    expect(compactOp(box)).toEqual({
+      kind: 'box',
+      id: 'b',
+      x: 20,
+      y: 124,
+      w: 150,
+      h: 70,
+    });
+    expect(
+      compactOp({
+        kind: 'text-box',
+        id: 't',
+        x: 40,
+        y: 24,
+        w: 520,
+        size: 24,
+        compact: { x: 20, y: 76, w: 350, size: 19 },
+      })
+    ).toEqual({ kind: 'text-box', id: 't', x: 20, y: 76, w: 350, size: 19 });
+    expect(
+      compactOp({
+        kind: 'link',
+        id: 'l',
+        from: 'a',
+        to: 'b',
+        fromAnchor: 'right',
+        compact: { fromAnchor: 'bottom', toAnchor: 'left' },
+      })
+    ).toEqual({
+      kind: 'link',
+      id: 'l',
+      from: 'a',
+      to: 'b',
+      fromAnchor: 'bottom',
+      toAnchor: 'left',
+    });
+    const plain = { kind: 'box', id: 'p', x: 1, y: 2, w: 3, h: 4 };
+    expect(compactOp(plain)).toBe(plain);
+    const typing = { kind: 'insert', target: 'label:b', text: 'x' };
+    expect(compactOp(typing)).toBe(typing);
+  });
+
+  it('draws free text and arrows in the theme inks unless a colour is given', () => {
+    const { scene } = blank();
+    const typed: TypedTexts = new Map();
+    const text = run(
+      scene,
+      { kind: 'text-box', id: 't', x: 0, y: 0, w: 100 },
+      typed
+    );
+    expect(text?.document.items.t?.appearance.stroke).toBe('var(--color-ink)');
+    const own = run(
+      scene,
+      { kind: 'text-box', id: 't2', x: 0, y: 0, w: 100, color: '#ff0000' },
+      typed
+    );
+    expect(own?.document.items.t2?.appearance.stroke).toBe('#ff0000');
   });
 
   it('counts the lines of a label', () => {

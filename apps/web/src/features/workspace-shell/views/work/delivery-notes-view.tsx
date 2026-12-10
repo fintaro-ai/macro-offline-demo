@@ -4,6 +4,7 @@ import { queryReadyGate } from '@queries/gate';
 import { useMutation, useQuery } from '@tanstack/solid-query';
 import { createSignal, Show } from 'solid-js';
 import { match } from 'ts-pattern';
+import { wordmarkName } from '../../components/kugel';
 import { PageHeader } from '../../components/page-header';
 import { DeliveryNotes } from '../../components/work/delivery-notes';
 import {
@@ -12,7 +13,6 @@ import {
   deliveryNotesQueryOptions,
   workFailure,
 } from '../../queries/work/work';
-import { workspaceShellName } from '../../request';
 import { WorkPageState } from './work-page-state';
 
 /** Shrinks a photo in the browser (at most 1600 px, JPEG): less to send. */
@@ -43,7 +43,7 @@ export function DeliveryNotesView() {
   const [error, setError] = createSignal<string | null>(null);
   const [byHand, setByHand] = createSignal(false);
   const [chosen, setChosen] = createSignal<string | null>(null);
-  const name = () => workspaceShellName() ?? t('workspaceShell.defaultName');
+  const name = () => wordmarkName();
 
   // The first note is open until the person picks one.
   const selected = () =>

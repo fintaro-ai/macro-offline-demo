@@ -84,6 +84,7 @@ import {
   acceptStrikes,
   appendToBlock,
   changeNodeAt,
+  derivedId,
   emptyBlock,
   emptyList,
   emptyTable,
@@ -99,7 +100,7 @@ import {
   textOfBlock,
   trimBlock,
 } from './markdown-blocks';
-import { subElement, textRects } from './markdown-dom';
+import { followDelta, scrollerOf, subElement, textRects } from './markdown-dom';
 
 // The pure helpers keep their old home for importers of this module.
 export {
@@ -147,6 +148,7 @@ export async function writeBlocks(
   copy.setPeerId(peer);
   const before = copy.oplogVersion();
   const mirror = new Mirror({ doc: copy, schema: MARKDOWN_LORO_SCHEMA });
+  let update: Uint8Array;
   try {
     const state = mirror.getState() as unknown as MdState;
     const next = change([...(state.root.children ?? [])]);
@@ -157,15 +159,30 @@ export async function writeBlocks(
     mirror.sync();
     await settleMirror();
     copy.commit();
+    update = copy.export({ mode: 'update', from: before });
   } finally {
     mirror.dispose();
+    // The copy is one per edit and holds the document's history: give its
+    // memory back now, not when the collector gets to it (thousands of
+    // keystrokes otherwise pile up in the page's WebAssembly memory).
+    copy.free();
   }
-  const update = copy.export({ mode: 'update', from: before });
   room.registerPeer(peer, userId);
   if (!room.applyUpdates([update], userId)) return false;
   room.broadcastUpdates(undefined, [update]);
   return true;
 }
+
+/** How long the page stays where the visitor scrolled it. */
+const VISITOR_SCROLL_HOLD_MS = 5_000;
+/** The page moves in one step (a smooth scroll lags the cursors drawn over it); the next look waits a moment. */
+const FOLLOW_SETTLE_MS = 400;
+/** An agent that wrote within this long is at work. */
+const OTHER_AT_WORK_MS = 2_500;
+/** Room the followed caret keeps from the window's top (the header) and bottom (the dock, a phone's own dock). */
+const FOLLOW_TOP_MARGIN = 96;
+const FOLLOW_BOTTOM_MARGIN = 190;
+const FOLLOW_BOTTOM_MARGIN_TOUCH = 260;
 
 /** What a run keeps for the block of a target. */
 type Target = { id: string; prefix: string };
@@ -202,6 +219,15 @@ class MarkdownAdapter implements EditorAdapter {
   private documentId = '';
   private documentName = '';
   private seedText = '';
+  /** When the visitor last scrolled the page themselves; the page then stays where they put it. */
+  private visitorScrolledAt = Number.NEGATIVE_INFINITY;
+  private followedAt = Number.NEGATIVE_INFINITY;
+  /** Each agent's writing place and when it last wrote, so following one never turns the page away from another at work. */
+  private places = new Map<
+    string,
+    { rects: () => readonly { top: number; height: number }[]; at: number }
+  >();
+  private watching: AbortController | undefined;
 
   private store(): DemoStore {
     return getDemoStore();
@@ -230,6 +256,7 @@ class MarkdownAdapter implements EditorAdapter {
     this.leaves = new Map();
     this.carets = new Map();
     this.selections = new Map();
+    this.places.clear();
     for (const [index, block] of this.seedBlocks().entries()) {
       this.targets.set(`seed:${index}`, { id: block.$?.id ?? '', prefix: '' });
       const found = firstLeaf(block);
@@ -318,7 +345,25 @@ class MarkdownAdapter implements EditorAdapter {
     });
   }
 
+  /** Notes the visitor's own scrolling (wheel, touch, keys, scroll bar), so following never fights it. */
+  private watchVisitorScroll(): void {
+    if (this.watching) return;
+    const watching = new AbortController();
+    this.watching = watching;
+    const note = () => {
+      this.visitorScrolledAt = performance.now();
+    };
+    for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) {
+      window.addEventListener(type, note, {
+        capture: true,
+        passive: true,
+        signal: watching.signal,
+      });
+    }
+  }
+
   async open(file: LiveFileRef, env: AdapterEnv): Promise<void> {
+    this.watchVisitorScroll();
     showRoute(file.route({ touch: env.touch }));
     await waitFor(() => editorHolding(this.documentName), {
       signal: env.signal,
@@ -455,8 +500,24 @@ class MarkdownAdapter implements EditorAdapter {
     });
   }
 
-  private leafOf(name: string): () => MdNode {
-    return () => this.leaves.get(name) ?? PLAIN_LEAF;
+  /**
+   * The text leaf an empty block, item or cell gets with its first character.
+   * Items and cells share one template, but the editor binds nodes by their
+   * id: two leaves with one id are one node to it, and only the last typed
+   * would show. So a place inside a block gets an id of its own.
+   */
+  private leafOf(name: string, path: readonly number[]): () => MdNode {
+    return () => {
+      const template = this.leaves.get(name) ?? PLAIN_LEAF;
+      if (path.length === 0) return template;
+      return {
+        ...template,
+        $: {
+          ...(template.$ ?? {}),
+          id: derivedId(`${this.keyOf(name)}:leaf:${path.join(',')}`),
+        },
+      };
+    };
   }
 
   private async insert(
@@ -473,7 +534,7 @@ class MarkdownAdapter implements EditorAdapter {
       );
       return;
     }
-    const leaf = this.leafOf(ref.name);
+    const leaf = this.leafOf(ref.name, ref.path);
     await this.edit(room, userId, ref.name, (block) =>
       changeNodeAt(block, ref.path, (node) => appendToBlock(node, text, leaf))
     );
@@ -546,34 +607,85 @@ class MarkdownAdapter implements EditorAdapter {
     let found: HTMLElement | undefined;
     let index = -1;
     let seen = -1;
+    const rectsNow = () => {
+      // Any agent's write can move the block: look its place up again after one.
+      if (seen !== this.revision) {
+        index = this.blocksOf(room).findIndex(
+          (block) => block.$?.id === known.id
+        );
+        seen = this.revision;
+      }
+      // The editor is looked up again only when the one found has gone.
+      if (!found?.isConnected) {
+        found = editorHolding(this.documentName) ?? editorRoots()[0];
+      }
+      const block = index >= 0 ? found?.children[index] : undefined;
+      const element = block && subElement(block, ref.path);
+      if (!element) return [];
+      const selection = range ?? this.selections.get(ref.name);
+      if (selection) {
+        return textRects(element, selection.offset, selection.length);
+      }
+      const caret =
+        ref.path.length === 0 ? this.carets.get(ref.name) : undefined;
+      if (caret !== undefined) return textRects(element, caret, 0);
+      const rect = caretRectAtEnd(element);
+      return rect ? [rect] : [];
+    };
+    // A name beside the caret covers whatever follows it: it goes behind the
+    // caret only where nothing does (the end of a block), else above the line.
+    const caretOffset =
+      ref.path.length === 0 ? this.carets.get(ref.name) : undefined;
+    const textFollows = (): boolean => {
+      if (caretOffset === undefined) return false;
+      const block = index >= 0 ? found?.children[index] : undefined;
+      return (block?.textContent?.length ?? 0) > caretOffset;
+    };
+    rectsNow();
     env.overlay.place(agent.id, {
       kind: range || this.selections.has(ref.name) ? 'selection' : 'caret',
-      rects: () => {
-        // Any agent's write can move the block: look its place up again after one.
-        if (seen !== this.revision) {
-          index = this.blocksOf(room).findIndex(
-            (block) => block.$?.id === known.id
-          );
-          seen = this.revision;
-        }
-        // The editor is looked up again only when the one found has gone.
-        if (!found?.isConnected) {
-          found = editorHolding(this.documentName) ?? editorRoots()[0];
-        }
-        const block = index >= 0 ? found?.children[index] : undefined;
-        const element = block && subElement(block, ref.path);
-        if (!element) return [];
-        const selection = range ?? this.selections.get(ref.name);
-        if (selection) {
-          return textRects(element, selection.offset, selection.length);
-        }
-        const caret =
-          ref.path.length === 0 ? this.carets.get(ref.name) : undefined;
-        if (caret !== undefined) return textRects(element, caret, 0);
-        const rect = caretRectAtEnd(element);
-        return rect ? [rect] : [];
-      },
+      rects: rectsNow,
+      flag: textFollows() ? 'above' : 'after',
     });
+    this.places.set(agent.id, { rects: rectsNow, at: performance.now() });
+    this.follow(agent.id, rectsNow()[0], found, env);
+  }
+
+  /**
+   * Keeps the writing place on screen: a note grows below the fold, and
+   * nobody watches an agent type where they cannot see it. The editor's own
+   * scroller moves in one step to bring the caret to a calm height (a smooth
+   * scroll lags the cursors drawn over it), rarely, never within a few seconds
+   * of the visitor's own scrolling, and never away from another agent that is
+   * in view and at work.
+   */
+  private follow(
+    agentId: string,
+    caret: { top: number; height: number } | undefined,
+    editor: HTMLElement | undefined,
+    env: AdapterEnv
+  ): void {
+    if (!caret || !editor || env.signal.aborted) return;
+    const now = performance.now();
+    if (now - this.visitorScrolledAt < VISITOR_SCROLL_HOLD_MS) return;
+    // A scroll that was just started is still on its way.
+    if (now - this.followedAt < FOLLOW_SETTLE_MS) return;
+    const margins = {
+      top: FOLLOW_TOP_MARGIN,
+      bottom: env.touch ? FOLLOW_BOTTOM_MARGIN_TOUCH : FOLLOW_BOTTOM_MARGIN,
+    };
+    if (followDelta(caret, window.innerHeight, margins) === 0) return;
+    // Several agents write apart: the page stays with one that is in view and at work.
+    for (const [other, place] of this.places) {
+      if (other === agentId || now - place.at > OTHER_AT_WORK_MS) continue;
+      const seen = place.rects()[0];
+      if (seen && followDelta(seen, window.innerHeight, margins) === 0) return;
+    }
+    const delta = followDelta(caret, window.innerHeight, margins);
+    const scroller = scrollerOf(editor);
+    if (!scroller) return;
+    this.followedAt = now;
+    scroller.scrollBy({ top: delta, behavior: 'auto' });
   }
 
   async presence(
@@ -583,6 +695,7 @@ class MarkdownAdapter implements EditorAdapter {
   ): Promise<void> {
     if (!position) {
       this.shown.delete(agent.id);
+      this.places.delete(agent.id);
       env.overlay.place(agent.id, undefined);
       return;
     }
@@ -601,6 +714,9 @@ class MarkdownAdapter implements EditorAdapter {
   }
 
   finish(_file: LiveFileRef, env: AdapterEnv): void {
+    this.watching?.abort();
+    this.watching = undefined;
+    this.places.clear();
     for (const id of this.shown) env.overlay.place(id, undefined);
     this.shown.clear();
   }

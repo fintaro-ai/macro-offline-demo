@@ -82,3 +82,44 @@ export function textRects(
   const height = Number.parseFloat(style.lineHeight) || 20;
   return [{ left: box.left, top: box.top, width: 2, height }];
 }
+
+/** What a caret may come close to before the page follows it: room for the header above and the dock below. */
+export type FollowMargins = { top: number; bottom: number };
+
+/** Where the followed caret comes to rest, as a share of the window's height from the top. */
+const FOLLOW_REST = 0.42;
+
+/**
+ * How far the page must scroll (down is positive) so the writing place stays in
+ * view: nothing while the caret sits between the margins, else enough to bring
+ * it to a calm resting height, so it jumps rarely and never line by line.
+ */
+export function followDelta(
+  caret: { top: number; height: number },
+  viewportHeight: number,
+  margins: FollowMargins
+): number {
+  const bottom = caret.top + caret.height;
+  if (caret.top >= margins.top && bottom <= viewportHeight - margins.bottom) {
+    return 0;
+  }
+  return Math.round(caret.top - viewportHeight * FOLLOW_REST);
+}
+
+/** The element that scrolls the editor: its nearest ancestor with room to scroll. */
+export function scrollerOf(element: Element): HTMLElement | undefined {
+  for (
+    let node: HTMLElement | null = element.parentElement;
+    node;
+    node = node.parentElement
+  ) {
+    const { overflowY } = getComputedStyle(node);
+    if (
+      (overflowY === 'auto' || overflowY === 'scroll') &&
+      node.scrollHeight > node.clientHeight + 1
+    ) {
+      return node;
+    }
+  }
+  return undefined;
+}

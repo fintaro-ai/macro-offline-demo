@@ -112,14 +112,19 @@ function CaretMark(props: {
   name: string;
   color: string;
   ink: string;
+  flag?: 'above' | 'after';
 }) {
   const side = () =>
-    flagSide({
-      left: props.rect.left,
-      top: props.rect.top,
-      width: props.rect.width,
-      height: props.rect.height,
-    });
+    flagSide(
+      {
+        left: props.rect.left,
+        top: props.rect.top,
+        width: props.rect.width,
+        height: props.rect.height,
+      },
+      props.flag,
+      { viewportWidth: window.innerWidth, name: props.name }
+    );
   return (
     <span
       data-demo-live-caret
@@ -141,7 +146,14 @@ function CaretMark(props: {
           color: props.ink,
           ...(side() === 'above'
             ? { bottom: '100%', 'margin-bottom': '2px' }
-            : { top: '100%', 'margin-top': '2px' }),
+            : side() === 'below'
+              ? { top: '100%', 'margin-top': '2px' }
+              : {
+                  left: '100%',
+                  top: '50%',
+                  transform: 'translateY(-50%)',
+                  'margin-left': '4px',
+                }),
         }}
       >
         {props.name}
@@ -195,6 +207,7 @@ export function AgentCursors(props: {
                             name={known().name}
                             color={palette().solid}
                             ink={palette().ink}
+                            flag={placed.anchor.flag}
                           />
                         ) : (
                           <span

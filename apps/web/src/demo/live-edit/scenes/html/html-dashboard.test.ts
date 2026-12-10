@@ -121,6 +121,53 @@ describe('html-dashboard plan', () => {
     });
   }
 
+  it('declares no top-level name that a browser window already owns', () => {
+    // A top-level const/let of one of these throws in a real browser
+    // ("Identifier 'top' has already been declared"); jsdom's Function
+    // wrapper never shows it, so the names are checked in the source.
+    const reserved = new Set([
+      'top',
+      'name',
+      'status',
+      'length',
+      'parent',
+      'self',
+      'location',
+      'frames',
+      'window',
+      'document',
+      'history',
+      'event',
+      'screen',
+      'origin',
+      'opener',
+      'closed',
+      'external',
+      'navigator',
+      'performance',
+      'print',
+      'close',
+      'open',
+      'stop',
+      'focus',
+      'blur',
+      'find',
+      'scroll',
+      'alert',
+      'confirm',
+    ]);
+    for (const locale of LOCALES) {
+      const code = src(SCRIPT)[locale];
+      const declared = [
+        ...code.matchAll(
+          /^ {2}(?:const|let|var|function)\s+([A-Za-z_$][\w$]*)/gm
+        ),
+      ].map((match) => match[1]);
+      expect(declared.length).toBeGreaterThan(5);
+      for (const name of declared) expect(reserved.has(name), name).toBe(false);
+    }
+  });
+
   it('shows the same numbers in both languages and adds up', () => {
     const { text } = replayAgent(HTML_DASHBOARD, 'elias', 'en');
     const page = new DOMParser().parseFromString(text, 'text/html');

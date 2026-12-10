@@ -189,14 +189,16 @@ defineRoutes(
       const text =
         typeof b.text === 'string' ? b.text.trim().slice(0, 300) : '';
       if (!text)
-        return status(400, { error: 'Bitte beschreib die Aufgabe kurz.' });
+        return status(400, {
+          error: 'Bitte beschreiben Sie die Aufgabe kurz.',
+        });
       const k = kollegen(p).find((m) => m.id === an);
       if (!k)
-        return status(403, { error: 'Diese Person ist nicht in deinem Team.' });
+        return status(403, { error: 'Diese Person ist nicht in Ihrem Team.' });
       if (!darf(p, 'screen:chat'))
         return status(403, {
           error:
-            'Aufgaben werden über den Chat zugestellt – der ist für dich nicht freigeschaltet.',
+            'Aufgaben werden über den Chat zugestellt – der ist für Sie nicht freigeschaltet.',
         });
       try {
         chatZustellung()?.anKollegen(p, k, text);

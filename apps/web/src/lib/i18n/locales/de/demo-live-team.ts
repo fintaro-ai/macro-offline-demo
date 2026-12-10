@@ -18,6 +18,7 @@ export default {
   stateWaiting: 'Wartet',
   stateDone: 'Fertig',
   statePaused: 'Angehalten',
+  stateStopped: 'Gestoppt',
   stateUnavailable: 'Nicht verfügbar',
 
   open: 'Öffnen',

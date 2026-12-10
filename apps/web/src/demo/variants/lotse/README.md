@@ -48,7 +48,10 @@ The shell is a grid: launcher (232 px; 200 px under 1100 px), the desk
 280 px). The corner Demo button is hidden (`data-demo-trigger-hidden`), so it
 never sits over the panel's Send button; the rail has its own Demo button
 (`DemoEntry`, beside Search, New and Pilot) and the phone bar one more. The
-rail's commands and its exit stay in view while only the module list scrolls.
+rail's commands and its exit stay in view while only the module list scrolls;
+the exit label stays on one line (an ellipsis cuts a long brand name) and the
+list fades out at its bottom edge until it is scrolled to the end, so a
+half-cut row reads as "more below" (scroll-driven animation, `lo-fade-end`).
 Below 1100 px the panel opens folded (Alt+F opens it). The
 pilot cursor is a page-level overlay above the frame (`pointer-events: none`,
 `data-kit-pilot-cursor`); it moves with a transform transition of 0.38 s and
@@ -207,6 +210,15 @@ second, identical run of the same build exits 0 (Documents 759 ms, Calendar
 the page, no page or console error, 0 remounts, every window op reacted. The
 budget was not loosened; the 9 ms miss is a cold-load sample that passed on
 re-run, not a margin the kit has.
+
+Layout spot checks on a dev server (2026-12-09, Kira, Playwright Chromium; not
+the budget run above): at 1024x700 the rail's exit row sits at y 658 and
+32 px high on one line (viewport 700), the module list is 466 px of a 797 px
+scroll height and fades at its bottom edge; at 1440x900 (German) the exit row
+is at y 850, 34 px high. On a 390x844 touch phone the Demo button is 40 px wide
+and 44 px high (nine buttons share the bar), one button, and a tap opens the
+gallery. Alt+Shift+D pressed with the focus in the Macro frame, about 4 s
+after the frame first showed text at 1024x700, opened it after 385 ms.
 
 `agent-e2e.ts --chapters= --commands= --gate` was run on a dev server earlier
 (exit 0, the plain page cannot open the kit) and not again on the static build.

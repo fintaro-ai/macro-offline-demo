@@ -53,6 +53,7 @@ function steps(): PlanStep[] {
       index: 0,
       title: 'cover-title',
       body: 'cover-sub',
+      clearRest: true,
     }),
     ...typeInto(
       'cover-title',
@@ -191,8 +192,8 @@ function steps(): PlanStep[] {
     ...addShape({
       ref: 'close-bar',
       slide: 'close',
-      x: 0.4,
-      y: 0.62,
+      x: 0.275,
+      y: 0.8,
       w: 0.2,
       h: 0.012,
       shape: { kind: 'shape', preset: 'rect' },
@@ -217,8 +218,8 @@ export const SLIDES_DECK: LiveScene = {
       en: 'Launch progress – built live.pptx',
     },
     created: true,
-    route: ({ touch }) =>
-      touch ? `/pptx/${FILE_ID}` : `/drive/pptx/${FILE_ID}`,
+    // The presentation block has no Drive-nested route (it falls back to Home).
+    route: () => `/pptx/${FILE_ID}`,
   },
   timelines: [{ agent: 'mara', steps: steps() }],
 };

@@ -33,7 +33,7 @@ chatAnbinden({
   anKollegen(p, kollege, text) {
     if (!kollege.userId) throw new Error('Diese Person hat keinen Chat.');
     const raum = direktRaum(p.userId, kollege.userId);
-    alsPerson(raum, p, `📌 Aufgabe für dich: ${text}`);
+    alsPerson(raum, p, `📌 Aufgabe für Sie: ${text}`);
   },
   anAgenten(p, agent, text, bestaetigung) {
     const roh = teamAgenten(p).roh.find((a) => a.id === agent.id);
@@ -146,7 +146,7 @@ defineRoutes(
       // A room of an agent that left the team takes no tasks, as in the original.
       if (!agent && (neuerAgentenRaum || id in eigeneAgentenRaeume(p)))
         return status(403, {
-          error: 'Dieser Agent gehört nicht (mehr) zu deinem Team.',
+          error: 'Dieser Agent gehört nicht (mehr) zu Ihrem Team.',
         });
       try {
         if (agent) {

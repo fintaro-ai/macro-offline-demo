@@ -113,6 +113,13 @@ describe('placeDock', () => {
     }
   });
 
+  it('goes to the bottom left before it covers the header at the top', () => {
+    // Writing near the bottom centre: the dock leaves the centre, but not for the title bar.
+    const caret = { left: 600, top: 700, width: 2, height: 20 };
+    const placement = placeDock({ ...base, obstacles: [caret] });
+    expect(placement.anchor).toBe('bottom-left');
+  });
+
   it('stays where it is while nothing covers it', () => {
     const placement = placeDock({
       ...base,
@@ -170,6 +177,18 @@ describe('flag side', () => {
   it('flips below a caret at the top of the window', () => {
     expect(flagSide({ left: 0, top: 10, width: 2, height: 18 })).toBe('below');
     expect(flagSide({ left: 0, top: 200, width: 2, height: 18 })).toBe('above');
+  });
+
+  it('sits behind a caret that asks for it while the window has room', () => {
+    const caret = { left: 400, top: 200, width: 2, height: 18 };
+    const room = { viewportWidth: 1280, name: 'Mara' };
+    expect(flagSide(caret, 'after', room)).toBe('after');
+    // No room behind a caret at the window's edge: above it, or below at the top.
+    const edge = { ...caret, left: 1250 };
+    expect(flagSide(edge, 'after', room)).toBe('above');
+    expect(flagSide({ ...edge, top: 5 }, 'after', room)).toBe('below');
+    // Without the request nothing changes.
+    expect(flagSide(caret, 'above', room)).toBe('above');
   });
 });
 

@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { canvasSnapshot } from '../../../handlers/documents-editors/content/canvas';
 import {
   applyCanvasOp,
+  compactOp,
   drawnIds,
   parseTextTarget,
   type TypedTexts,
@@ -34,6 +35,8 @@ import {
 
 /** The area a canvas shows when it opens, in scene units, with a margin. */
 const VISIBLE = { width: 860, height: 620 };
+/** What a phone shows: 390 wide, a header pill above y = 64 and the live bar from about y = 556. */
+const PHONE = { width: 370, top: 64, height: 556 };
 
 function opsOf(steps: readonly PlanStep[], locale: LiveLocale): EditOp[] {
   const ops: EditOp[] = [];
@@ -62,7 +65,7 @@ function emptyCanvas(): GraphicsDocument {
 type Played = { scene: GraphicsDocument; touched: Map<string, string[]> };
 
 /** Plays the agents (a count of them) one after the other into a blank canvas. */
-function play(locale: LiveLocale, count: number): Played {
+function play(locale: LiveLocale, count: number, compact = false): Played {
   let scene = emptyCanvas();
   const typed: TypedTexts = new Map();
   const touched = new Map<string, string[]>();
@@ -72,7 +75,7 @@ function play(locale: LiveLocale, count: number): Played {
   for (const timeline of CANVAS_ARCHITECTURE.timelines) {
     if (!agents.has(timeline.agent)) continue;
     for (const op of opsOf(timeline.steps, locale)) {
-      const change = applyCanvasOp(scene, op, typed);
+      const change = applyCanvasOp(scene, compact ? compactOp(op) : op, typed);
       expect(change, JSON.stringify(op)).toBeDefined();
       if (!change) continue;
       scene = change.document;
@@ -219,6 +222,71 @@ describe('canvas-architecture', () => {
         }
       }
     });
+  });
+
+  describe('on a narrow screen', () => {
+    it('keeps every shape inside the phone area, clear of the header, without overlap', () => {
+      const { scene: played } = play('de', 2, true);
+      const boxes = [...ARCHITECTURE_BOXES, ...ARCHITECTURE_NOTES].map((box) =>
+        boxOf(played, box.id)
+      );
+      for (const box of boxes) {
+        expect(box.left, box.id).toBeGreaterThanOrEqual(0);
+        expect(box.top, box.id).toBeGreaterThanOrEqual(PHONE.top);
+        expect(box.right, box.id).toBeLessThanOrEqual(PHONE.width);
+        expect(box.bottom, box.id).toBeLessThanOrEqual(PHONE.height);
+      }
+      for (const [index, a] of boxes.entries()) {
+        for (const b of boxes.slice(index + 1)) {
+          const apart =
+            a.right <= b.left ||
+            b.right <= a.left ||
+            a.bottom <= b.top ||
+            b.bottom <= a.top;
+          expect(apart, `${a.id} and ${b.id} overlap`).toBe(true);
+        }
+      }
+    });
+
+    it('puts the title below the header and inside the width', () => {
+      const { scene: played } = play('en', 1, true);
+      const title = played.items['live-title'];
+      expect(title?.type).toBe('text');
+      if (title?.type !== 'text') return;
+      expect(title.transform[5]).toBeGreaterThanOrEqual(PHONE.top);
+      expect(title.transform[4] + title.geometry.width).toBeLessThanOrEqual(
+        PHONE.width
+      );
+    });
+
+    it('still binds every arrow to two drawn shapes', () => {
+      const { scene: played } = play('en', 1, true);
+      for (const link of ARCHITECTURE_LINKS) {
+        const item = played.items[link.id];
+        expect(item?.type, link.id).toBe('connector');
+      }
+    });
+
+    it('gives every shape, text and the arrows that change sides a compact entry', () => {
+      for (const box of [...ARCHITECTURE_BOXES, ...ARCHITECTURE_NOTES]) {
+        expect(box.compact, box.id).toBeDefined();
+      }
+      const check = ARCHITECTURE_LINKS.find(
+        (link) => link.id === 'live-l-check'
+      );
+      expect(check && 'compact' in check).toBe(true);
+    });
+  });
+
+  it('draws the title and arrows in the theme-following inks, not a fixed dark colour', () => {
+    const { scene: played } = play('de', 1);
+    const title = played.items['live-title'];
+    expect(title?.appearance.stroke).toBe('var(--color-ink)');
+    for (const link of ARCHITECTURE_LINKS) {
+      expect(played.items[link.id]?.appearance.stroke, link.id).toBe(
+        'var(--color-ink-muted)'
+      );
+    }
   });
 
   it('types every label into a shape the same agent has already drawn', () => {

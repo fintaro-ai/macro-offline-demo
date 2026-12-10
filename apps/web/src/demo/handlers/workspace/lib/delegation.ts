@@ -13,11 +13,12 @@ export function anAgentDelegieren(
   text: string
 ): { meldung: string; raum?: string } {
   const t = text.trim().slice(0, 300);
-  if (!t) throw new Error('Bitte beschreib kurz, was erledigt werden soll.');
+  if (!t)
+    throw new Error('Bitte beschreiben Sie kurz, was erledigt werden soll.');
   const { roh, firmaId } = teamAgenten(p);
   const agent = roh.find((a) => a.id === agentId);
   if (!firmaId || !agent)
-    throw new Error('Diesen Agenten gibt es in deinem Team nicht.');
+    throw new Error('Diesen Agenten gibt es in Ihrem Team nicht.');
   const aufgabe = paperclip().aufgabeAnlegen(firmaId, {
     title: t.length > 90 ? `${t.slice(0, 87)}…` : t,
     description: `Von ${p.name} (${p.abteilung || 'Team'}) über den Arbeitsplatz:\n\n${t}`,

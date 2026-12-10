@@ -179,6 +179,8 @@ html[data-workspace-shell] .touch\:bg-panel:has([data-workspace-page]) { backgro
 .ws-btn:hover { border-color: color-mix(in srgb, var(--ws-ink) 24%, transparent); box-shadow: var(--ws-shadow-pop); }
 .ws-btn:active { transform: scale(.98); box-shadow: var(--ws-shadow-sm); }
 .ws-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+/* A filled button that cannot act yet keeps the brand's tint instead of fading to grey */
+.ws-btn-primary:disabled { opacity: 1; background: color-mix(in srgb, var(--ws-accent) 30%, var(--ws-glass-strong)); border-color: color-mix(in srgb, var(--ws-accent) 38%, transparent); color: color-mix(in srgb, var(--ws-ink) 62%, transparent); }
 .ws-btn-primary { background: var(--ws-slate); border-color: var(--ws-slate); color: var(--ws-on-slate); font-weight: 600; }
 .ws-btn-primary:hover { background: var(--ws-slate-deep); border-color: var(--ws-slate-deep); color: var(--ws-on-slate); }
 .ws-btn-accent { background: var(--ws-accent); border-color: var(--ws-accent); color: var(--ws-on-accent); font-weight: 600; }
@@ -538,3 +540,32 @@ body:has([data-seitenleiste-collapsed]) .ws-screens-seitlich { left: 40px; }
   box-shadow: 0 4px 14px rgba(31, 38, 60, .18); transition: opacity .15s, transform .15s; }
 .ws-screens-seitlich-hinweis kbd { margin-left: 4px; font-family: inherit; font-weight: 500; opacity: .7; }
 .ws-screens-seitlich:hover .ws-screens-seitlich-hinweis, .ws-screens-seitlich:focus-visible .ws-screens-seitlich-hinweis { opacity: 1; transform: translate(0, -50%); }
+
+/* ---- Repair pass: the demo's corner button, the team strip's "+N", scroll cues ---- */
+/* The demo's corner button (bottom right): solid enough to find on the glass, a 44px target on touch */
+html[data-workspace-shell] [data-demo-shell-trigger] { opacity: .96; }
+html[data-workspace-shell] [data-demo-shell-trigger] button {
+  color: var(--ws-ink); background: var(--ws-glass-strong); border: 1px solid var(--ws-line);
+  box-shadow: var(--ws-shadow-pop); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+html[data-workspace-shell] [data-demo-shell-trigger] button:hover { background: var(--ws-card-solid); }
+@media (pointer: coarse) {
+  html[data-workspace-shell] [data-demo-shell-trigger] button { min-width: var(--ws-hit); min-height: var(--ws-hit); }
+}
+/* Next to the island the team strip shows whole faces; the rest sits behind a "+N" chip (team-leiste.tsx) */
+.ws-team-streifen[data-plus] { padding-right: 54px; }
+.ws-team-streifen [data-ausgeblendet] { visibility: hidden; }
+.ws-team-plus { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; min-width: 40px; height: 36px; padding: 0 9px;
+  border-radius: 999px; font-size: 12.5px; font-weight: 650; color: var(--ws-ink); background: var(--ws-glass-strong); box-shadow: inset 0 0 0 1px var(--ws-line);
+  transition: background .18s var(--ws-ease), box-shadow .18s var(--ws-ease); }
+.ws-team-plus:hover, .ws-team-plus[aria-expanded="true"] { background: var(--ws-accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ws-accent) 40%, transparent); }
+.ws-team-liste { position: absolute; left: 12px; top: calc(100% + 8px); z-index: 45; display: flex; flex-direction: column; gap: 2px; width: min(320px, calc(100vw - 2rem));
+  max-height: 60dvh; overflow-y: auto; padding: 6px; border-radius: 20px; animation: ws-fade-up-in .22s ease both; }
+.ws-team-liste-zeile { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 8px; border-radius: 14px; text-align: left; transition: background .15s; }
+.ws-team-liste-zeile:hover { background: var(--ws-glass-hi); }
+/* A sideways scroller shows it: a thin bar and a fade at each edge with more behind it (org chart) */
+.ws-scroll-x { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ws-ink) 28%, transparent) transparent; }
+.ws-scroll-x[data-rechts="1"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+.ws-scroll-x[data-links="1"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
+.ws-scroll-x[data-links="1"][data-rechts="1"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
+@media (prefers-reduced-motion: reduce) { .ws-team-liste { animation: none; } }

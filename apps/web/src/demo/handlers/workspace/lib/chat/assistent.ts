@@ -305,10 +305,10 @@ function antworten(p: Persona, text: string, jetzt: string): ChatNachricht {
   let liste = [...quellen.values()].slice(0, 4);
   let antwort: string;
   if (sperre) {
-    antwort = `Das gehört zum Bereich „${sperre}“, den du nicht sehen darfst. Wenn du es für deine Arbeit brauchst, frag deine IT oder die Bereichsleitung.`;
+    antwort = `Das gehört zum Bereich „${sperre}“, den Sie nicht sehen dürfen. Wenn Sie es für Ihre Arbeit brauchen, fragen Sie Ihre IT oder die Bereichsleitung.`;
   } else if (!treffer.length) {
     antwort =
-      'Dazu finde ich in deinen Bereichen nichts. Entweder steht es noch nicht im Brain – oder es liegt in einem Bereich, den du nicht sehen darfst. Wenn du es weißt: sag „Merk dir …“.';
+      'Dazu finde ich in Ihren Bereichen nichts. Entweder steht es noch nicht im Brain – oder es liegt in einem Bereich, den Sie nicht sehen dürfen. Wenn Sie es wissen: Sagen Sie „Merken Sie sich …“.';
   } else {
     const demo = demoAntwort(
       p,
@@ -318,7 +318,7 @@ function antworten(p: Persona, text: string, jetzt: string): ChatNachricht {
     if (demo) antwort = demo;
     else {
       antwort =
-        'Dazu finde ich in deinen Bereichen nichts Passendes. Wenn du es weißt: sag „Merk dir …“ – dann kommt es nach Freigabe ins Brain.';
+        'Dazu finde ich in Ihren Bereichen nichts Passendes. Wenn Sie es wissen: Sagen Sie „Merken Sie sich …“ – dann kommt es nach Freigabe ins Brain.';
       liste = [];
     }
   }
@@ -333,7 +333,7 @@ function antworten(p: Persona, text: string, jetzt: string): ChatNachricht {
 
 /** „Merk dir …“, also as the English interface writes it („Remember: …“). */
 const MERKEN =
-  /^\s*(merk(e)? dir|notier(e)?|speicher(e)?|halte fest|remember)[:,]?\s*(das|this)?[:,]?\s*([\s\S]*)$/i;
+  /^\s*(merk(e)? dir|merken sie sich|notier(e)?|notieren sie|speicher(e)?|speichern sie|halte fest|halten sie fest|remember)[:,]?\s*(das|this)?[:,]?\s*([\s\S]*)$/i;
 
 /** Asks the assistant; stores and returns the question and its answer. */
 export function fragen(p: Persona, text: string): ChatNachricht[] {

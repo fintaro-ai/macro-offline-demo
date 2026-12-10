@@ -137,7 +137,7 @@ export function rechteSpeichern(neu: RechteStand, wer: Persona): string | null {
     wer.rolle === 'it-admin' &&
     !neu.personen[wer.id]?.rechtegruppen.includes('it')
   )
-    return 'Du kannst dich nicht selbst aus der IT-Gruppe nehmen.';
+    return 'Sie können sich nicht selbst aus der IT-Gruppe nehmen.';
   const freigeber: Record<string, string[]> = {};
   for (const [b, liste] of Object.entries(
     istObjekt(neu.freigeber) ? neu.freigeber : {}

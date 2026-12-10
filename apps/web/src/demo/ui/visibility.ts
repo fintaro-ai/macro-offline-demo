@@ -27,6 +27,8 @@ export function demoShellVisible(): boolean {
 /** What another part of the app can ask the shell to open. */
 export type DemoShellSurface =
   | 'panel'
+  /** The demo controls, closed when open (Alt+Shift+D from a kit's frame). */
+  | 'panel-toggle'
   | 'guide'
   | 'about'
   | 'start'
@@ -36,15 +38,32 @@ export type DemoShellSurface =
 const OPEN_EVENT = 'macro-demo:shell-open';
 
 /**
- * Asks the mounted shell to open a surface, e.g. from the phone's More
- * menu, which lives outside the shell's component tree.
+ * How long a request waits for the shell to mount. The shell loads lazily (a
+ * dev server takes many seconds), and a key pressed in a UI kit's frame can
+ * reach the page before it: the request is kept and answered at mount,
+ * instead of being dropped.
  */
-export function requestDemoShell(surface: DemoShellSurface): void {
+export const SHELL_REQUEST_HOLD_MS = 60_000;
+
+let held: { surface: DemoShellSurface; at: number } | undefined;
+let shellListening = 0;
+
+/**
+ * Asks the mounted shell to open a surface, e.g. from the phone's More
+ * menu, which lives outside the shell's component tree. While the shell has
+ * not mounted yet the latest request is held for `SHELL_REQUEST_HOLD_MS`.
+ */
+export function requestDemoShell(
+  surface: DemoShellSurface,
+  now: number = Date.now()
+): void {
+  if (shellListening === 0) held = { surface, at: now };
   window.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: surface }));
 }
 
 const SURFACES: readonly DemoShellSurface[] = [
   'panel',
+  'panel-toggle',
   'guide',
   'about',
   'start',
@@ -55,14 +74,30 @@ function isSurface(value: unknown): value is DemoShellSurface {
   return SURFACES.some((surface) => surface === value);
 }
 
-/** Listens for `requestDemoShell`; returns the unsubscribe function. */
+/**
+ * Listens for `requestDemoShell`; returns the unsubscribe function. The shell
+ * passes `holdsRequests` and gets the request made before it mounted.
+ */
 export function onDemoShellRequest(
-  listener: (surface: DemoShellSurface) => void
+  listener: (surface: DemoShellSurface) => void,
+  options: { holdsRequests?: boolean; now?: number } = {}
 ): () => void {
   const handle = (event: Event) => {
     const surface = event instanceof CustomEvent ? event.detail : undefined;
     if (isSurface(surface)) listener(surface);
   };
   window.addEventListener(OPEN_EVENT, handle);
-  return () => window.removeEventListener(OPEN_EVENT, handle);
+  if (options.holdsRequests) {
+    shellListening += 1;
+    const request = held;
+    held = undefined;
+    const now = options.now ?? Date.now();
+    if (request && now - request.at <= SHELL_REQUEST_HOLD_MS) {
+      listener(request.surface);
+    }
+  }
+  return () => {
+    window.removeEventListener(OPEN_EVENT, handle);
+    if (options.holdsRequests) shellListening -= 1;
+  };
 }

@@ -784,7 +784,9 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   controls in the same corner, also while the button is hidden. In a UI kit it
   works with the focus in the Macro frame too: the frame passes the key to the
   kit's page (`VariantDemoKey`, `variants/frame-nav.tsx`) and the page opens
-  the demo window, so the frame never reloads itself; each kit also draws its
+  the demo window (the surface `panel-toggle`, so a second press closes it
+  again; a press before the lazy shell has mounted is held for 60 s and
+  answered at mount, `ui/visibility.ts`), so the frame never reloads itself; each kit also draws its
   own Demo button in its chrome (`variants/kit/demo-entry.tsx`) where the
   corner button steps aside (`data-demo-trigger-hidden`). The demo window
   opens on **Overview** (the gallery); the earlier controls are its
@@ -810,24 +812,52 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   every choice as a big card with its screenshot (the gallery's `Shot` and
   manifest, neutral placeholder without one), a title, one line and an
   action, in sections UI variants, Themes and brands, Logo, Onboarding and
-  focus, Features, File types, Demo options (`OVERVIEW_SECTIONS`). The bar on
-  top (`gallery/view-toolbar.tsx`, shared with the gallery page) sticks to the
-  scrolling area and holds the search (every word must match), a small /
-  medium / large card size (`Tabs`; `gallery/view-state.ts` turns it into the
-  grid: cards at least 150, 260 or 400 px wide, on a phone sheet two columns,
-  the list of rows, or one large card per row; small cards drop the hint),
-  **Reset view** (size, search, folds and scroll back to the default; the
-  filter of the gallery page too) beside a separate, danger-coloured **Reset
-  demo data…** that asks for the confirmation first (`shell.confirmReset`; the
-  gallery page, which has no shell, has its own `ConfirmDialog` over
-  `resetDemoData`), fold all, and one chip per section with its card count
-  that jumps to the section and follows the one in view (`gallery/scroll-spy.ts`,
-  one `IntersectionObserver` rooted in the scrolling ancestor, held for 800 ms
-  after a jump). Section headings are disclosure buttons with the card count;
-  a folded section renders no cards, a search shows its matches anyway. On a
-  phone sheet only the search and the chips stick; the size, reset and (on the
-  gallery page) filters scroll with the page, the filters behind a Filter
-  button. The size and the folded sections are remembered per surface
+  focus, Features, File types, Demo options (`OVERVIEW_SECTIONS`). The sticky
+  bar on top (`gallery/view-toolbar.tsx`, shared with the gallery page) is one
+  short row: the search (every word must match) and one chip per section with
+  its card count that jumps to the section and follows the one in view
+  (`gallery/scroll-spy.ts`, one `IntersectionObserver` rooted in the scrolling
+  ancestor, held for 800 ms after a jump); a chip pressed while it is already
+  selected jumps again (`jumpAgain`, since a radio group is silent then). The
+  bar sticks at `top: -1rem` in the panel, whose body pads 1rem: a sticky
+  bar sits inside a scroller's padding, so `top: 0` left a strip of cards
+  above it. Below it scroll the controls: a small / medium / large card size
+  (`gallery/view-state.ts` turns it into the grid: cards at least 150, 260 or
+  400 px wide, on a phone sheet two columns, the list of rows, or one large
+  card per row; small cards drop the hint), **Reset view** (size, search,
+  folds and scroll back to the default; the filter of the gallery page too)
+  beside a separate, danger-coloured **Reset demo data…** that asks for the
+  confirmation first (the overview has its own `ConfirmDialog` over
+  `resetDemoData`, so Cancel leaves the overview open, where
+  `shell.confirmReset` closes the panel first; the gallery page has its own
+  too), fold all and the count. Section headings are disclosure buttons with
+  the card count; a folded section renders no cards, a search shows its
+  matches anyway. On a phone sheet only the chips stick; the search, the
+  controls and (on the gallery page) filters scroll with the page, the filters
+  behind a Filter button. Every control is a 44px target on touch (`Button`
+  `sheet`, `Input` `xl`; the choice chips draw 28px pills in a 44px item that
+  takes the tap). **The dock** (`ui/docked-panel.tsx`, `ui/dock.ts`,
+  `ui/dock.css`): the **Dock** button in the header of the large window, and
+  **Beside** on a card, shrink the controls to a column on the right of a
+  mouse window at least 1100px wide (a bottom sheet on a phone, a tablet and
+  a narrower window), while the real app narrows to the room left of it
+  (`#root` gets the width, with `contain: layout` so fixed chrome and a UI
+  kit's desktop narrow with it; portals keep the whole window). A look card
+  clicked in the dock applies to that preview: the brand and the colour mode
+  switch in place (`dock-look.ts`), everything else (interface kit, onboarding
+  start, focus mode, logo header, another world pack) is a soft reload behind
+  a shimmer that docks the controls again on the same tab and scroll position
+  (`macro-demo:dock-restore` in localStorage, kept 60 s, read only by the tab that wrote it); the card on screen
+  is marked **On screen** and its button is off (`lookIsActive`). The column
+  is 320 to 720px wide and leaves the app 720px (`clampDockWidth`); drag its
+  edge, or focus the handle and use Left/Right (Shift for larger steps),
+  Home, End and Enter (default); the size is remembered
+  (`macro-demo:dock`). The sheet is 30 to 75% of the window high (Up/Down).
+  The X, Escape from inside it and Alt+Shift+D close it; the Demo button is
+  hidden while it is docked, and Beside on a screen (not a look) is not offered over a
+  UI kit or on the booking simulator (three whole apps in frames). The selected chips and
+  the bar's rule take the kit's brand accent (`--color-brand-accent`). The
+  size and the folded sections are remembered per surface
   (`macro-demo:overview-view`, `macro-demo:gallery-view`; kept by starts and
   language switches, cleared with the shell's state by „Demo-Daten
   zurücksetzen“, `clearShellState`). Looks are the gallery's cards under their
@@ -1121,9 +1151,9 @@ tools (`galleryAllowed`).
   description, Open and Copy link. One column on phones, two from `md`, three
   from `xl`.
   The page shares the overview's bar (`view-toolbar.tsx`, `view-section.tsx`,
-  `view-state.ts`: search over the card names, size, Reset view and a confirmed
-  Reset demo data, section chips with counts, foldable sections), with the four
-  filter groups labelled above it; the card grid follows the size instead of
+  `view-state.ts`: search over the card names and section chips with counts in
+  the sticky bar; size, Reset view and a confirmed Reset demo data below it;
+  foldable sections), with the four filter groups labelled above it; the card grid follows the size instead of
   fixed columns.
 - `manifest.ts` reads `public/demo-gallery/manifest.json` (`{ version: 1,
   generatedAt, shots: [{ card, device, locale, file, width, height }] }`); a
@@ -1723,7 +1753,8 @@ loads on a page that never starts one, and nothing leaves the page.
   `live-edit/adapters/canvas.ts`): Mara draws a system overview on the canvas,
   boxes appear one by one, labels are typed and arrows bound to the boxes
   connect them; with `?demo-live-agents=2` Jonas sticks review notes on the
-  board at the same time.
+  board at the same time. Narrow screens (under 720 px) and touch use a compact
+  layout that fits a phone camera.
 - **Presentation** (`slides-deck`; scene in `live-edit/scenes/slides/`, adapter
   `live-edit/adapters/slides.ts`): Mara builds a short deck in the presentation
   editor through the real presentation engine: title slide, agenda, a chart

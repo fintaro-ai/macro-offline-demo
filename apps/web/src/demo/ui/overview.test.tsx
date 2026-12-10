@@ -5,7 +5,13 @@
  * the language still in view, the cards open what they show, the Options
  * tab keeps the earlier controls, and a phone gets one card per row.
  */
-import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@solidjs/testing-library';
 import { createSignal, type JSX, type ParentProps, Show } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -19,6 +25,16 @@ const state = vi.hoisted(() => ({
   openAgentPanel: vi.fn(),
   playLiveSequence: vi.fn(),
   reopen: false,
+  resetDemoData: vi.fn(async () => undefined),
+  look: {
+    ui: 'macro',
+    brand: 'macro',
+    theme: 'light',
+    logo: 'workspace',
+    focus: 'classic',
+    world: 'alpenblick',
+  } as Record<string, string | undefined>,
+  applyLookLive: vi.fn(),
 }));
 
 vi.mock('@core/mobile/isTouchDevice', () => ({
@@ -71,8 +87,19 @@ vi.mock('../store/current', () => ({
   getDemoStore: () => ({ ready: Promise.resolve() }),
 }));
 vi.mock('./brand-select', () => ({ BrandSelect: () => <div /> }));
+// What the preview shows, and the in-place switch, are driven by the test.
+vi.mock('./dock-look', () => ({
+  readLookState: () => state.look,
+  applyLookLive: state.applyLookLive,
+  worldOfBrand: (brand: string) => (brand === 'kira' ? 'kira' : 'alpenblick'),
+}));
+vi.mock('../studio/engine', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useBrandStudio: () => ({ activeKit: () => ({ id: 'macro-original' }) }),
+}));
 vi.mock('./actions', () => ({
   demoSignedIn: () => true,
+  resetDemoData: state.resetDemoData,
   restartOnboarding: vi.fn(),
   showSignIn: vi.fn(),
   switchLanguageSignedOut: vi.fn(),
@@ -116,7 +143,7 @@ function fakeShell() {
     openAbout: vi.fn(),
     openStart: vi.fn(),
     confirmReset: vi.fn(),
-    run: vi.fn(),
+    run: vi.fn((action: () => Promise<unknown>) => action()),
     busy: () => false,
   };
   return shell;
@@ -205,11 +232,21 @@ beforeEach(() => {
   vi.stubGlobal('IntersectionObserver', IntersectionObserverStub);
   IntersectionObserverStub.live = [];
   localStorage.clear();
+  sessionStorage.clear();
+  state.look = {
+    ui: 'macro',
+    brand: 'macro',
+    theme: 'light',
+    logo: 'workspace',
+    focus: 'classic',
+    world: 'alpenblick',
+  };
   Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal('scrollTo', vi.fn());
   state.touch = false;
   state.mobile = false;
   state.reopen = false;
+  vi.stubGlobal('innerWidth', 1440);
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => Response.json({ version: 1, shots: [] }))
@@ -333,6 +370,29 @@ describe('overview cards', () => {
     // Docking and expanding remount the whole overview, 150 cards each time.
   }, 20_000);
 
+  it('offers Beside for screens, not for the booking simulator or over a kit, and for looks everywhere', () => {
+    const shell = mount();
+    shell.openPanel();
+    const beside = (id: string) =>
+      card(id).querySelector('[data-overview-beside]');
+    expect(beside('feature-studio-fonts')).not.toBeNull();
+    expect(beside('kits-macro-kira-dark')).not.toBeNull();
+    // Three whole apps in frames: not a card to dock beside.
+    expect(beside('feature-booking')).toBeNull();
+    cleanup();
+    // A narrow window still docks: as a sheet below the app.
+    vi.stubGlobal('innerWidth', 1024);
+    mount().openPanel();
+    expect(beside('feature-studio-fonts')).not.toBeNull();
+    cleanup();
+    vi.stubGlobal('innerWidth', 1440);
+    localStorage.setItem('macro-demo:world:ui-kit', 'warmthunder');
+    mount().openPanel();
+    // A route would leave the kit; a look keeps the preview in it.
+    expect(beside('feature-studio-fonts')).toBeNull();
+    expect(beside('kits-lotse-macro-dark')).not.toBeNull();
+  }, 20_000);
+
   it('open the seeded favourite of a file kind, or say it is missing', () => {
     const shell = mount();
     shell.openPanel();
@@ -360,11 +420,13 @@ describe('overview cards', () => {
     expect(state.navigate).toHaveBeenCalledWith('/channel/dm');
   });
 
-  it('run the shell’s own options', () => {
+  it('run the shell’s own options', async () => {
     const shell = mount();
     shell.openPanel();
+    // The reset asks over the overview, which stays open behind it.
     press('option-reset');
-    expect(shell.confirmReset).toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(shell.confirmReset).not.toHaveBeenCalled();
     press('option-flags');
     expect(shell.openAbout).toHaveBeenCalledWith('flags');
     press('option-options');
@@ -386,6 +448,206 @@ describe('overview cards', () => {
     expect(url.searchParams.get('demo-brand')).toBe('kira');
     expect(url.searchParams.get('demo-theme')).toBe('dark');
     expect(url.searchParams.has('demo-tools')).toBe(true);
+  });
+});
+
+describe('the dock beside the live preview', () => {
+  const DOCK_BUTTON = 'Show the demo beside the app, with a live preview';
+
+  /** The docked frame; the closed dialog may keep its own Close button. */
+  function dockAside(): HTMLElement {
+    const aside = document.querySelector<HTMLElement>('aside[data-demo-dock]');
+    if (!aside) throw new Error('not docked');
+    return aside;
+  }
+
+  function lookButton(id: string): HTMLButtonElement {
+    const button = card(id).querySelector<HTMLButtonElement>(
+      '[data-overview-action]'
+    );
+    if (!button) throw new Error(`no button on ${id}`);
+    return button;
+  }
+
+  it('docks from the header of the large window, with a handle, a size that is remembered and a close button', () => {
+    const shell = mount();
+    shell.openPanel();
+    fireEvent.click(screen.getByRole('button', { name: DOCK_BUTTON }));
+    expect(shell.panelDocked()).toBe(true);
+    const root = document.documentElement;
+    expect(root.getAttribute('data-demo-dock')).toBe('side');
+    // The app narrows to the room the column leaves.
+    expect(root.style.getPropertyValue('--demo-dock-width')).toBe('416px');
+    const handle = screen.getByRole('separator', {
+      name: 'Resize the demo column',
+    });
+    expect(handle.getAttribute('aria-valuenow')).toBe('416');
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(handle.getAttribute('aria-valuenow')).toBe('440');
+    expect(root.style.getPropertyValue('--demo-dock-width')).toBe('440px');
+    fireEvent.keyDown(handle, { key: 'ArrowLeft', shiftKey: true });
+    expect(handle.getAttribute('aria-valuenow')).toBe('536');
+    expect(JSON.parse(localStorage.getItem('macro-demo:dock') ?? '{}')).toEqual(
+      {
+        width: 536,
+      }
+    );
+    fireEvent.keyDown(handle, { key: 'End' });
+    expect(handle.getAttribute('aria-valuenow')).toBe('720');
+    fireEvent.keyDown(handle, { key: 'Home' });
+    expect(handle.getAttribute('aria-valuenow')).toBe('320');
+    // The X closes the column and gives the page its width back.
+    fireEvent.click(within(dockAside()).getByRole('button', { name: 'Close' }));
+    expect(shell.panelOpen()).toBe(false);
+    expect(root.hasAttribute('data-demo-dock')).toBe(false);
+    expect(root.style.getPropertyValue('--demo-dock-width')).toBe('');
+    // The next docking opens at the size the viewer left.
+    shell.openPanel();
+    fireEvent.click(screen.getByRole('button', { name: DOCK_BUTTON }));
+    expect(
+      screen
+        .getByRole('separator', { name: 'Resize the demo column' })
+        .getAttribute('aria-valuenow')
+    ).toBe('320');
+  }, 20_000);
+
+  it('keeps the tab it was on and closes on Escape from inside the column', () => {
+    const shell = mount();
+    shell.openPanel();
+    fireEvent.click(screen.getByRole('radio', { name: 'Options' }));
+    fireEvent.click(screen.getByRole('button', { name: DOCK_BUTTON }));
+    expect(shell.panelDocked()).toBe(true);
+    expect(document.querySelector('[data-demo-options]')).not.toBeNull();
+    fireEvent.keyDown(
+      within(dockAside()).getByRole('button', { name: 'Close' }),
+      {
+        key: 'Escape',
+      }
+    );
+    expect(shell.panelOpen()).toBe(false);
+  });
+
+  it('becomes a bottom sheet in a narrow window, which the app does not squeeze sideways for', () => {
+    vi.stubGlobal('innerWidth', 1024);
+    vi.stubGlobal('innerHeight', 800);
+    const shell = mount();
+    shell.openPanel();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Show the demo below the app, with a live preview',
+      })
+    );
+    const root = document.documentElement;
+    expect(root.getAttribute('data-demo-dock')).toBe('bottom');
+    expect(root.style.getPropertyValue('--demo-dock-height')).toBe('400px');
+    expect(root.style.getPropertyValue('--demo-dock-width')).toBe('');
+    const handle = screen.getByRole('separator', {
+      name: 'Resize the demo sheet',
+    });
+    expect(handle.getAttribute('aria-orientation')).toBe('horizontal');
+    fireEvent.keyDown(handle, { key: 'ArrowUp' });
+    expect(handle.getAttribute('aria-valuenow')).toBe('424');
+    // On a phone the sheet is the dock too, not the full-height drawer.
+    shell.closePanel();
+    cleanup();
+    state.touch = true;
+    state.mobile = true;
+    const phone = mount();
+    phone.openPanel();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Show the demo below the app, with a live preview',
+      })
+    );
+    expect(phone.panelDocked()).toBe(true);
+    expect(document.documentElement.getAttribute('data-demo-dock')).toBe(
+      'bottom'
+    );
+    expect(document.querySelector('[data-sheet-height]')).toBeNull();
+  }, 20_000);
+
+  it('marks the look on screen and leaves its button off', () => {
+    const shell = mount();
+    shell.openPanel();
+    const active = card('kits-macro-macro-light');
+    expect(active.hasAttribute('data-overview-active')).toBe(true);
+    expect(active.querySelector('[data-overview-active-badge]')).not.toBeNull();
+    expect(lookButton('kits-macro-macro-light').disabled).toBe(true);
+    expect(
+      card('kits-macro-macro-dark').hasAttribute('data-overview-active')
+    ).toBe(false);
+    expect(lookButton('kits-macro-macro-dark').disabled).toBe(false);
+    expect(shell.panelOpen()).toBe(true);
+  });
+
+  it('switches the colour mode of the preview in place, with the column staying', () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    const shell = mount();
+    shell.openPanel();
+    fireEvent.click(screen.getByRole('button', { name: DOCK_BUTTON }));
+    press('kits-macro-macro-dark');
+    expect(state.applyLookLive).toHaveBeenCalledTimes(1);
+    expect(state.applyLookLive.mock.calls[0]![0]).toMatchObject({
+      id: 'kits-macro-macro-dark',
+    });
+    expect(assign).not.toHaveBeenCalled();
+    expect(shell.panelDocked()).toBe(true);
+    expect(
+      document.documentElement.hasAttribute('data-demo-dock-applying')
+    ).toBe(false);
+  }, 20_000);
+
+  it('reloads for a look that needs it, behind a shimmer, and docks again on the other side', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', {
+      ...window.location,
+      href: 'http://localhost:3071/app/?demo-tools#/home',
+      assign,
+    });
+    const shell = mount();
+    shell.openPanel();
+    fireEvent.click(screen.getByRole('button', { name: DOCK_BUTTON }));
+    press('kits-lotse-macro-light');
+    expect(
+      document.documentElement.hasAttribute('data-demo-dock-applying')
+    ).toBe(true);
+    expect(lookButton('kits-lotse-macro-light').textContent).toBe('Applying…');
+    // The dock waits in this tab's storage for the reloaded page.
+    expect(localStorage.getItem('macro-demo:dock-restore')).not.toBeNull();
+    await vi.waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+    const url = new URL(assign.mock.calls[0]![0] as string);
+    expect(url.searchParams.get('demo-ui')).toBe('lotse');
+
+    // The reloaded page: a new shell, closed, docks itself again.
+    cleanup();
+    document.documentElement.removeAttribute('data-demo-dock-applying');
+    const reloaded = mount();
+    await vi.waitFor(() => expect(reloaded.panelDocked()).toBe(true));
+    expect(document.querySelector('[data-demo-overview]')).not.toBeNull();
+    expect(localStorage.getItem('macro-demo:dock-restore')).toBeNull();
+  }, 20_000);
+
+  it('Beside on a look docks the column and applies the look', () => {
+    const shell = mount();
+    shell.openPanel();
+    const beside = card('kits-macro-macro-dark').querySelector<HTMLElement>(
+      '[data-overview-beside]'
+    );
+    if (!beside) throw new Error('no Beside button on the look');
+    fireEvent.click(beside);
+    expect(shell.panelDocked()).toBe(true);
+    expect(state.applyLookLive).toHaveBeenCalledTimes(1);
+  }, 20_000);
+
+  it('does not dock after a restore record has gone stale', async () => {
+    localStorage.setItem(
+      'macro-demo:dock-restore',
+      JSON.stringify({ at: Date.now() - 120_000, tab: 'overview', scroll: 0 })
+    );
+    const shell = mount();
+    await Promise.resolve();
+    expect(shell.panelOpen()).toBe(false);
   });
 });
 
@@ -505,7 +767,7 @@ describe('the overview toolbar', () => {
   });
 
   it('resets the view and leaves the demo data to its own confirmed action', () => {
-    const shell = open();
+    open();
     fireEvent.click(screen.getByRole('radio', { name: 'Large' }));
     fireEvent.click(
       document.querySelector<HTMLElement>(
@@ -534,15 +796,45 @@ describe('the overview toolbar', () => {
         )
         ?.getAttribute('aria-expanded')
     ).toBe('true');
-    expect(shell.confirmReset).not.toHaveBeenCalled();
+    expect(state.resetDemoData).not.toHaveBeenCalled();
     expect(
       JSON.parse(localStorage.getItem('macro-demo:overview-view')!)
     ).toMatchObject({
       size: 'medium',
       collapsed: [],
     });
+  });
+
+  it('asks before resetting the demo data, and Cancel leaves the overview open', async () => {
+    const shell = open();
     fireEvent.click(document.querySelector('[data-view-reset-demo]')!);
-    expect(shell.confirmReset).toHaveBeenCalledTimes(1);
+    expect(state.resetDemoData).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    // The shell's own confirmation would have closed the panel first.
+    expect(shell.confirmReset).not.toHaveBeenCalled();
+    expect(shell.panelOpen()).toBe(true);
+    expect(document.querySelector('[data-demo-overview]')).not.toBeNull();
+    expect(state.resetDemoData).not.toHaveBeenCalled();
+    fireEvent.click(document.querySelector('[data-view-reset-demo]')!);
+    fireEvent.click(await screen.findByRole('button', { name: 'Reset' }));
+    await vi.waitFor(() =>
+      expect(state.resetDemoData).toHaveBeenCalledTimes(1)
+    );
+    expect(shell.run).toHaveBeenCalledTimes(1);
+  });
+
+  it('jumps again when the chip of the section in view is pressed', () => {
+    open();
+    const scroll = Element.prototype.scrollIntoView as ReturnType<typeof vi.fn>;
+    const chip = screen.getByRole('radio', { name: /^File types/ });
+    const label = chip.closest('[role="group"]')!.querySelector('label')!;
+    fireEvent.click(label);
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect((chip as HTMLInputElement).checked).toBe(true);
+    // The chip is already selected: the radio group says nothing, the jump
+    // still scrolls back to the section.
+    fireEvent.click(label);
+    expect(scroll).toHaveBeenCalledTimes(2);
   });
 
   it('folds and opens every section at once', () => {
@@ -572,12 +864,29 @@ describe('the overview toolbar on a phone', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Large' }));
     expect(grid('files').style.gridTemplateColumns).toBe('minmax(0, 1fr)');
     expect(card('file-pdf').className).not.toContain('flex-row');
-    // Only the search and the chips are the sticky bar; the controls scroll.
+    // Only the chips are the sticky bar; the search and the controls scroll.
     expect(
       document.querySelector('[data-view-bar] [data-view-controls]')
     ).toBeNull();
     expect(
+      document.querySelector('[data-view-bar] input[type="search"]')
+    ).toBeNull();
+    expect(
       document.querySelector('[data-view-phone-controls] [data-view-controls]')
     ).not.toBeNull();
+    expect(
+      document.querySelector('[data-view-phone-controls] input[type="search"]')
+    ).not.toBeNull();
+  });
+
+  it('gives the card buttons a 44px target on touch', () => {
+    state.touch = true;
+    state.mobile = true;
+    mount().openPanel();
+    const action = card('file-pdf').querySelector('[data-overview-action]');
+    expect(action?.className).toContain('min-h-11');
+    expect(document.querySelector('[data-view-reset]')?.className).toContain(
+      'min-h-11'
+    );
   });
 });

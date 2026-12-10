@@ -78,6 +78,61 @@ export function boxRects(ref: string): Rect[] {
   return [{ left, top, width: right - left, height: bottom - top }];
 }
 
+/** The nearest ancestor the page scrolls inside (the grid's own scroller). */
+function scrollerOf(element: HTMLElement): HTMLElement | null {
+  for (
+    let parent = element.parentElement;
+    parent;
+    parent = parent.parentElement
+  ) {
+    const { overflowX, overflowY } = getComputedStyle(parent);
+    if (/(auto|scroll)/.test(`${overflowX} ${overflowY}`)) return parent;
+  }
+  return null;
+}
+
+const REVEAL_MARGIN = 12;
+
+/**
+ * Scrolls the grid just far enough that the cell (or the first cell of a
+ * range) is fully on screen, past the sticky row and column headers. A phone
+ * shows only the first columns, so without this the visitor would watch A to C
+ * fill up while everything the agent writes further right happens off screen.
+ * The distance is the smallest that fits, and a cell already in view does not
+ * move the grid. Does nothing for a cell that is not drawn (the grid draws the
+ * cells near its window, which covers a row's next few columns).
+ */
+export function revealCell(ref: string): void {
+  const first = ref.split(':')[0];
+  const cell = first ? cellElement(first) : null;
+  if (!cell) return;
+  const scroller = scrollerOf(cell);
+  const corner = cellElement('A1');
+  if (!scroller || !corner) return;
+  const view = scroller.getBoundingClientRect();
+  // A1 sits right under the headers when the grid is scrolled to its start.
+  const home = corner.getBoundingClientRect();
+  const headerWidth = Math.max(0, home.left - view.left + scroller.scrollLeft);
+  const headerHeight = Math.max(0, home.top - view.top + scroller.scrollTop);
+  const box = cell.getBoundingClientRect();
+  const minLeft = view.left + headerWidth + REVEAL_MARGIN;
+  const maxRight = view.right - REVEAL_MARGIN;
+  const minTop = view.top + headerHeight + REVEAL_MARGIN;
+  const maxBottom = view.bottom - REVEAL_MARGIN;
+  let dx = 0;
+  let dy = 0;
+  if (box.right > maxRight) dx = box.right - maxRight;
+  // A cell wider than the window shows its start.
+  if (box.left - dx < minLeft) dx = box.left - minLeft;
+  if (box.bottom > maxBottom) dy = box.bottom - maxBottom;
+  if (box.top - dy < minTop) dy = box.top - minTop;
+  if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+  scroller.scrollTo({
+    left: Math.max(0, scroller.scrollLeft + dx),
+    top: Math.max(0, scroller.scrollTop + dy),
+  });
+}
+
 const FLASH_MS = 700;
 
 /**
@@ -136,6 +191,7 @@ class SheetAdapter implements EditorAdapter {
   private seed: ResolvedSeedSheet[] = [];
   private held = new Map<string, Held>();
   private shown = new Set<string>();
+  private followed: string | undefined;
 
   private store(): DemoStore {
     return getDemoStore();
@@ -288,6 +344,12 @@ class SheetAdapter implements EditorAdapter {
 
   private showCursor(agent: AgentSpec, ref: string, env: AdapterEnv): void {
     this.shown.add(agent.id);
+    // The grid follows one agent at a time (the first one on it, the next when
+    // that one leaves); several agents pulling it around would only make it jump.
+    if (!this.followed || !this.shown.has(this.followed)) {
+      this.followed = agent.id;
+    }
+    if (this.followed === agent.id) revealCell(ref);
     env.overlay.place(agent.id, { kind: 'box', rects: () => boxRects(ref) });
   }
 
@@ -318,6 +380,7 @@ class SheetAdapter implements EditorAdapter {
   finish(_file: LiveFileRef, env: AdapterEnv): void {
     for (const id of this.shown) env.overlay.place(id, undefined);
     this.shown.clear();
+    this.followed = undefined;
     this.held.clear();
   }
 }

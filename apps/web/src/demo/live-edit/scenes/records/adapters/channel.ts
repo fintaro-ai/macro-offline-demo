@@ -13,6 +13,8 @@
  * Ops: `insert` / `delete` (typed text) on the target `message`. A newline in
  * the typed text starts a paragraph.
  */
+
+import { publish } from '../../../../graphql/pubsub';
 import { createChannel } from '../../../../handlers/channels-calls-notifications/channels';
 import {
   apiMessage,
@@ -29,6 +31,10 @@ import { DEMO_PEOPLE } from '../../../../seed/world';
 import { getDemoStore } from '../../../../store/current';
 import { ids } from '../../../../store/ids';
 import type { DemoStore } from '../../../../store/store';
+import {
+  findSoupEntities,
+  soupPatchesFor,
+} from '../../../../variants/soup-patches';
 import {
   caretRectAtEnd,
   editorRoots,
@@ -100,7 +106,42 @@ export type ChannelAdapterDeps = {
   findComposer: () => HTMLElement | undefined;
   /** Whether the page shows `text` (the request above the box). */
   pageShows?: (text: string) => boolean;
+  /**
+   * Opens the box when a phone shows it as a one-line pill (which can only
+   * show the first line of a draft). True when it was opened.
+   */
+  expand?: (root: HTMLElement) => boolean;
 };
+
+/** Whether the element has a box on screen. */
+function laidOut(element: Element): boolean {
+  const box = element.getBoundingClientRect();
+  return box.width > 0 && box.height > 0;
+}
+
+/**
+ * On a phone the message box rests as a one-line pill showing the first line
+ * of the draft. A tap opens the real box (the pill's own button, which the
+ * page opens on a click; a script's click is not the visitor's input, so the
+ * agent is not paused). The box then grows with the text, as a person's does.
+ */
+export function expandCollapsedComposer(root: HTMLElement): boolean {
+  if (laidOut(root)) return false;
+  for (
+    let node: HTMLElement | null = root.parentElement;
+    node;
+    node = node.parentElement
+  ) {
+    const pill = node.querySelector<HTMLElement>(
+      '[data-collapsed-input-preview]'
+    );
+    if (!pill) continue;
+    if (!laidOut(pill)) return false;
+    pill.click();
+    return true;
+  }
+  return false;
+}
 
 function documentShows(text: string): boolean {
   return document.body.textContent?.includes(text) ?? false;
@@ -110,6 +151,7 @@ const realDeps: ChannelAdapterDeps = {
   store: getDemoStore,
   findComposer: () => findChannelComposer(),
   pageShows: documentShows,
+  expand: expandCollapsedComposer,
 };
 
 /** Keeps the end of a long message in view, as typing does. */
@@ -130,6 +172,22 @@ function colleaguesOf(viewer: string): string[] {
   return DEMO_PEOPLE.filter((person) => person.userId !== viewer)
     .slice(0, 3)
     .map((person) => person.userId);
+}
+
+/**
+ * Tells the open app about the channel, as the server's `soupUpdates` push
+ * would: the channel directory (which names the header, the sidebar list and
+ * the phone's channel list) learns a channel only from such a patch, so a
+ * channel made straight in the store would show as "New Channel" or not at
+ * all until the next reload.
+ */
+export function publishChannelPatch(store: DemoStore, channelId: string): void {
+  const patches = soupPatchesFor(
+    [channelId],
+    findSoupEntities(store, [channelId]),
+    new Map()
+  );
+  if (patches.length > 0) publish('soupUpdates', patches);
 }
 
 /**
@@ -209,6 +267,7 @@ export function ensureChannel(
       });
     }
   }
+  publishChannelPatch(store, file.id);
   return channel;
 }
 
@@ -259,6 +318,8 @@ class ChannelAdapter implements EditorAdapter {
     const found = this.composerEditor();
     // The visitor left the channel: nothing to type into.
     if (!found) return;
+    // A phone shows a pill with the first line only: open the box so the text is seen growing.
+    this.deps.expand?.(found.root);
     if (isInsertOp(op)) await appendToComposer(found.editor, op.text);
     else await trimComposer(found.editor, op.count);
     scrollToEnd(found.root);

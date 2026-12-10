@@ -143,7 +143,8 @@ export function suggest(
     pause(1100),
     { kind: 'op', op: { kind: 'strike', target, find } },
     pause(420),
-    type(target, replacement),
+    // A space first: the struck phrase and its replacement must not run together.
+    type(target, text(` ${replacement.de}`, ` ${replacement.en}`)),
     pause(900),
   ];
 }

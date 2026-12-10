@@ -37,6 +37,9 @@ export function ScreenWechsler(props: {
   // Where focus was before opening: the open switcher owns the keyboard and gives focus back on closing
   let returnFocus: HTMLElement | null = null;
   const withButton = () => props.screens.length >= 2;
+  // Into the app root, not <body>: the overview then shares the stacking context of the demo button (z 90 over this z 89), so that stays reachable.
+  const overlayMount = () =>
+    document.querySelector<HTMLElement>('[data-ws-frame]') ?? document.body;
 
   const show = () => {
     const before = document.activeElement;
@@ -102,6 +105,7 @@ export function ScreenWechsler(props: {
                 type="button"
                 onClick={show}
                 class="ws-screens-seitlich grid"
+                classList={{ invisible: open() }}
                 aria-haspopup="dialog"
                 aria-expanded={open()}
                 aria-label={t('workspaceShell.screensShortcut')}
@@ -128,7 +132,7 @@ export function ScreenWechsler(props: {
         </button>
       </Show>
       <Show when={open()}>
-        <Portal>
+        <Portal mount={overlayMount()}>
           <div data-workspace-root>
             <Carousel
               screens={props.screens}
@@ -267,7 +271,7 @@ function Carousel(props: {
   return (
     <div
       ref={dialog}
-      class="ws-wechsler fixed inset-0 z-[90] flex flex-col items-center overflow-hidden text-ws-ink"
+      class="ws-wechsler fixed inset-0 z-[89] flex flex-col items-center overflow-hidden text-ws-ink"
       role="dialog"
       aria-modal="true"
       aria-label={t('workspaceShell.switchScreen')}

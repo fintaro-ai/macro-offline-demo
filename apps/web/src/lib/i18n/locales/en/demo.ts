@@ -34,6 +34,10 @@ export default {
   cancel: 'Cancel',
   close: 'Close',
   undock: 'Show the demo as a large window again',
+  dock: 'Show the demo beside the app, with a live preview',
+  dockSheet: 'Show the demo below the app, with a live preview',
+  dockResize: 'Resize the demo column',
+  dockResizeSheet: 'Resize the demo sheet',
 
   // Start dialog.
   startTitle: 'Macro demo · Alpenblick Software GmbH',

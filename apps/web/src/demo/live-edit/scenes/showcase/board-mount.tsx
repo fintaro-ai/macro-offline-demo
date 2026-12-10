@@ -7,19 +7,48 @@
  */
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
-import { createEffect, on } from 'solid-js';
+import { createEffect, createSignal, on, onCleanup, onMount } from 'solid-js';
 import { render } from 'solid-js/web';
 import { getDemoStore } from '../../../store/current';
 import { liveEditSession, liveEditState } from '../../live';
 import { isActiveStatus } from '../../session';
 import { TeamBoard } from './board';
 import { teamController } from './team-control';
+import { stackBottom } from './team-model';
 import { TEAM_SCENE_ID } from './team-parts';
 
 /** The board's host element. */
 export const BOARD_ATTRIBUTE = 'data-demo-team-board-host';
 
+/** How often a phone's board looks for the dock again. */
+const STACK_FRAME_MS = 200;
+
 type Mounted = { unmount: () => void };
+
+function boxOf(selector: string): DOMRect | undefined {
+  const rect = document.querySelector(selector)?.getBoundingClientRect();
+  return rect && rect.width > 0 && rect.height > 0 ? rect : undefined;
+}
+
+/** Where a phone's board sits: on the live dock, or above the phone's bottom chrome. */
+function bottomNow(): number {
+  const viewportHeight = window.innerHeight;
+  let chromeReach = 0;
+  for (const element of document.querySelectorAll(
+    '[data-mobile-dock-island],[data-float-region]'
+  )) {
+    const rect = element.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      chromeReach = Math.max(chromeReach, viewportHeight - rect.top);
+    }
+  }
+  const dock = boxOf('[data-demo-live-dock]');
+  return stackBottom({
+    viewportHeight,
+    dock: dock ? { top: dock.top, height: dock.height } : undefined,
+    chromeReach,
+  });
+}
 
 let mounted: Mounted | undefined;
 
@@ -55,6 +84,21 @@ function BoardHost(props: { onGone: () => void }) {
   });
 
   const locale = () => (getDemoStore().locale === 'de' ? 'de' : 'en');
+  const touch = isTouchDevice();
+
+  // On a phone the board rides on the live dock, which moves with the writing.
+  const [bottom, setBottom] = createSignal<number | undefined>(undefined);
+  onMount(() => {
+    if (!touch) return;
+    const look = () => setBottom(bottomNow());
+    look();
+    const timer = window.setInterval(look, STACK_FRAME_MS);
+    window.addEventListener('resize', look);
+    onCleanup(() => {
+      window.clearInterval(timer);
+      window.removeEventListener('resize', look);
+    });
+  });
 
   return (
     <TeamBoard
@@ -62,7 +106,8 @@ function BoardHost(props: { onGone: () => void }) {
       locale={locale()}
       statusOf={(id) => teamController()?.status(id) ?? 'ready'}
       elapsedMs={() => (endedAt ?? Date.now()) - startedAt}
-      touch={isTouchDevice()}
+      touch={touch}
+      bottomOffset={bottom()}
       onOpen={(id) => {
         const controller = teamController();
         if (controller) {

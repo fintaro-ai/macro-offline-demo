@@ -4,8 +4,10 @@ import {
   emptyRefs,
   entryChanges,
   placeholderOf,
+  planSlideOp,
   shapeBox,
   slideRefOfShape,
+  textBoxesOf,
   withChanges,
 } from './slides-doc';
 
@@ -102,5 +104,113 @@ describe('slides-doc outline helpers', () => {
     refs.shapes.set('title', { slide: 7, shape: 1 });
     expect(slideRefOfShape(refs, 'title')).toBe('cover');
     expect(slideRefOfShape(refs, 'nope')).toBeUndefined();
+  });
+});
+
+describe('slides-doc adopt on a slide without placeholders', () => {
+  // The sample's cover: a full-bleed rectangle and three text boxes.
+  const outline = {
+    width: 960,
+    height: 540,
+    slides: [
+      {
+        id: 256,
+        shapes: [
+          {
+            id: 2,
+            kind: 'shape',
+            textEditable: true,
+            hidden: false,
+            x: 0,
+            y: 0,
+            w: 960,
+            h: 540,
+          },
+          {
+            id: 5,
+            kind: 'text',
+            textEditable: true,
+            hidden: false,
+            x: 65,
+            y: 446,
+            w: 828,
+            h: 43,
+          },
+          {
+            id: 3,
+            kind: 'text',
+            textEditable: true,
+            hidden: false,
+            x: 65,
+            y: 166,
+            w: 828,
+            h: 100,
+          },
+          {
+            id: 4,
+            kind: 'text',
+            textEditable: true,
+            hidden: false,
+            x: 65,
+            y: 274,
+            w: 828,
+            h: 72,
+          },
+          {
+            id: 6,
+            kind: 'text',
+            textEditable: true,
+            hidden: true,
+            x: 0,
+            y: 0,
+            w: 5,
+            h: 5,
+          },
+        ],
+      },
+    ],
+  } as never;
+
+  it('lists the visible text boxes in reading order', () => {
+    expect(textBoxesOf(outline, 256)).toEqual([3, 4, 5]);
+    expect(textBoxesOf(outline, 1)).toEqual([]);
+  });
+
+  it('binds the title and body to the first two boxes and empties the third', () => {
+    const facts = { width: 960, height: 540, layouts: [] };
+    const plan = planSlideOp(
+      {
+        kind: 'adopt',
+        ref: 'cover',
+        index: 0,
+        title: 't',
+        body: 'b',
+        clearRest: true,
+      },
+      facts,
+      new Map(),
+      'en'
+    );
+    const refs = emptyRefs();
+    const [bind, clear] = plan?.stages ?? [];
+    bind?.bindOutline?.(outline, refs);
+    expect(refs.shapes.get('t')).toEqual({ slide: 256, shape: 3 });
+    expect(refs.shapes.get('b')).toEqual({ slide: 256, shape: 4 });
+    expect(clear?.ops(refs)).toEqual([
+      { op: 'setText', slide: 256, shape: 5, text: '' },
+    ]);
+  });
+
+  it('leaves the other boxes alone without clearRest', () => {
+    const plan = planSlideOp(
+      { kind: 'adopt', ref: 'cover', index: 0, title: 't' },
+      { width: 960, height: 540, layouts: [] },
+      new Map(),
+      'en'
+    );
+    const refs = emptyRefs();
+    const [bind, clear] = plan?.stages ?? [];
+    bind?.bindOutline?.(outline, refs);
+    expect(clear?.ops(refs)).toEqual([]);
   });
 });

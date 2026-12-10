@@ -43,7 +43,7 @@ export function apiMitScreen(
     auchRollen.includes(p.rolle)
   )
     return p;
-  return status(403, { error: 'Das ist für dich nicht freigeschaltet.' });
+  return status(403, { error: 'Das ist für Sie nicht freigeschaltet.' });
 }
 
 /** For routes bound to a role (IT level): 403 for anyone else. */
@@ -51,7 +51,7 @@ export function apiMitRolle(...rollen: Persona['rolle'][]): Persona | Response {
   const p = apiPersona();
   if (p instanceof Response) return p;
   if (rollen.includes(p.rolle)) return p;
-  return status(403, { error: 'Das ist für dich nicht freigeschaltet.' });
+  return status(403, { error: 'Das ist für Sie nicht freigeschaltet.' });
 }
 
 /**

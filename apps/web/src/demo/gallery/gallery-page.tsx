@@ -92,7 +92,12 @@ import {
   toggleCollapsed,
   writeViewPrefs,
 } from './view-state';
-import { ViewToolbar } from './view-toolbar';
+import {
+  ViewTabs,
+  ViewToolbar,
+  viewButtonSize,
+  viewTabsSize,
+} from './view-toolbar';
 
 /** How long the page waits for the messages of a language it switched to. */
 const LANGUAGE_WAIT_MS = 600;
@@ -187,10 +192,10 @@ function GalleryCardView(props: {
           </Badge>
         </div>
       </Card.Header>
-      <Card.Footer class="flex-wrap justify-end">
+      <Card.Footer class="mt-auto flex-wrap justify-end">
         <CopyButton
           variant="ghost"
-          size="sm"
+          size={viewButtonSize()}
           icon={<LinkIcon class="size-3.5" />}
           data-gallery-copy
           onClick={copy}
@@ -202,7 +207,7 @@ function GalleryCardView(props: {
           target="_blank"
           rel="noopener"
           data-gallery-open
-          class={buttonClasses({ variant: 'accent', size: 'sm' })}
+          class={buttonClasses({ variant: 'accent', size: viewButtonSize() })}
         >
           <ArrowSquareOutIcon class="size-3.5" />
           {t('demoGallery.open')}
@@ -364,42 +369,38 @@ function GalleryPage() {
       class="flex flex-wrap items-center gap-x-4 gap-y-2"
     >
       <FilterGroup label={t('demoGallery.filterUi')}>
-        <Tabs
-          aria-label={t('demoGallery.filterUi')}
+        <ViewTabs
+          label={t('demoGallery.filterUi')}
           options={uiOptions()}
           value={filter.ui}
           onChange={(ui) => setFilter('ui', ui)}
-          size="sm"
           wrap
         />
       </FilterGroup>
       <FilterGroup label={t('demoGallery.filterBrand')}>
-        <Tabs
-          aria-label={t('demoGallery.filterBrand')}
+        <ViewTabs
+          label={t('demoGallery.filterBrand')}
           options={brandOptions()}
           value={filter.brand}
           onChange={(brand) => setFilter('brand', brand)}
-          size="sm"
           wrap
         />
       </FilterGroup>
       <FilterGroup label={t('demoGallery.filterTheme')}>
-        <Tabs
-          aria-label={t('demoGallery.filterTheme')}
+        <ViewTabs
+          label={t('demoGallery.filterTheme')}
           options={themeOptions()}
           value={filter.theme}
           onChange={(theme) => setFilter('theme', theme)}
-          size="sm"
           wrap
         />
       </FilterGroup>
       <FilterGroup label={t('demoGallery.filterDevice')}>
-        <Tabs
-          aria-label={t('demoGallery.filterDevice')}
+        <ViewTabs
+          label={t('demoGallery.filterDevice')}
           options={deviceOptions()}
           value={filter.device}
           onChange={(device) => setFilter('device', device)}
-          size="sm"
           wrap
         />
       </FilterGroup>
@@ -429,7 +430,7 @@ function GalleryPage() {
             options={languageOptions()}
             value={galleryLanguage()}
             onChange={chooseLanguage}
-            size="sm"
+            size={viewTabsSize()}
           />
         </header>
 

@@ -1,5 +1,5 @@
 import { fireEvent, render } from '@solidjs/testing-library';
-import type { JSX } from 'solid-js';
+import { createSignal, type JSX } from 'solid-js';
 import { describe, expect, it, vi } from 'vitest';
 import type { AgentState, SessionSnapshot } from '../../session';
 import { TeamBoard, type TeamBoardProps } from './board';
@@ -71,11 +71,97 @@ describe('TeamBoard', () => {
     expect(row(container, 'noor')?.getAttribute('data-state')).toBe('done');
     expect(row(container, 'lena')?.getAttribute('data-state')).toBe('waiting');
     expect(row(container, 'elias')?.getAttribute('data-state')).toBe('paused');
-    expect(row(container, 'mara')?.textContent).toContain('writes the scope');
     expect(row(container, 'mara')?.textContent).toContain('Writing');
     expect(
       container.querySelector('[data-demo-team-progress]')?.textContent
     ).toContain('1 of 5');
+  });
+
+  it('keeps each row and its buttons while the run changes, so a press never lands on a node that was rebuilt', () => {
+    const [snapshot, setSnapshot] = createSignal(state());
+    const board = props();
+    const { container } = render(() => (
+      <TeamBoard {...board} state={snapshot()} />
+    ));
+    const open = row(container, 'lena')?.querySelector('[data-demo-team-open]');
+    const hold = row(container, 'mara')?.querySelector('[data-demo-team-hold]');
+    const li = row(container, 'noor');
+    for (let step = 0; step < 5; step += 1) {
+      // A fresh snapshot with fresh agent objects, as the session makes them.
+      setSnapshot(
+        state({
+          agents: snapshot().agents.map((each) => ({
+            ...each,
+            edits: each.edits + step + 1,
+          })),
+        })
+      );
+    }
+    expect(row(container, 'lena')?.querySelector('[data-demo-team-open]')).toBe(
+      open
+    );
+    expect(row(container, 'mara')?.querySelector('[data-demo-team-hold]')).toBe(
+      hold
+    );
+    expect(row(container, 'noor')).toBe(li);
+    fireEvent.click(open as Element);
+    expect(board.onOpen).toHaveBeenCalledWith('mail');
+  });
+
+  it('follows the state of a row in place', () => {
+    const [snapshot, setSnapshot] = createSignal(state());
+    const { container } = render(() => (
+      <TeamBoard {...props()} state={snapshot()} />
+    ));
+    const li = row(container, 'lena');
+    expect(li?.getAttribute('data-state')).toBe('waiting');
+    setSnapshot(
+      state({
+        agents: snapshot().agents.map((each) =>
+          each.id === 'lena'
+            ? { ...each, activity: 'writing', status: 'writes the opening' }
+            : each
+        ),
+      })
+    );
+    expect(row(container, 'lena')).toBe(li);
+    expect(li?.getAttribute('data-state')).toBe('writing');
+    expect(
+      li?.querySelector('[data-demo-team-line]')?.getAttribute('title')
+    ).toBe('writes the opening');
+  });
+
+  it('tells the rows apart by a short file name, with the full name and kind to hover', () => {
+    const { container } = render(() => <TeamBoard {...props()} />);
+    const files = [...container.querySelectorAll('[data-demo-team-file]')];
+    const labels = files.map((element) => element.textContent);
+    expect(new Set(labels).size).toBe(5);
+    expect(labels).toContain('Price table');
+    const prices = row(container, 'noor')?.querySelector(
+      '[data-demo-team-file]'
+    );
+    expect(prices?.getAttribute('title')).toContain('Donautal offer');
+    expect(prices?.getAttribute('title')).toContain('Spreadsheet');
+  });
+
+  it('says what an agent does on a phone, and in a hover title on a desktop', () => {
+    const desktop = render(() => <TeamBoard {...props()} />);
+    expect(row(desktop.container, 'mara')?.textContent).not.toContain(
+      'writes the scope'
+    );
+    expect(
+      row(desktop.container, 'mara')
+        ?.querySelector('[data-demo-team-line]')
+        ?.getAttribute('title')
+    ).toBe('writes the scope');
+    desktop.unmount();
+    const phone = render(() => <TeamBoard {...props({ touch: true })} />);
+    fireEvent.click(
+      phone.container.querySelector('[data-demo-team-toggle]') as Element
+    );
+    expect(row(phone.container, 'mara')?.textContent).toContain(
+      'writes the scope'
+    );
   });
 
   it('opens the file of a row with its Open button', () => {
@@ -160,11 +246,22 @@ describe('TeamBoard', () => {
     ).toBe(true);
   });
 
-  it('keeps the live dock clear of it and out of the visitor-edit watch', () => {
-    const { container } = render(() => <TeamBoard {...props()} />);
-    const board = container.querySelector('[data-demo-team-board]');
+  it('is an obstacle the live dock keeps clear of on a desktop, and rides on the dock on a phone', () => {
+    const desktop = render(() => <TeamBoard {...props()} />);
+    const board = desktop.container.querySelector('[data-demo-team-board]');
     expect(board?.hasAttribute('data-demo-fx-card')).toBe(true);
+    // The dock skips what carries the live edit's own mark: the desktop board must not.
+    expect(board?.hasAttribute('data-demo-live-edit-ui')).toBe(false);
     expect(board?.getAttribute('aria-label')).toBe('Agent team');
+    desktop.unmount();
+    const phone = render(() => (
+      <TeamBoard {...props({ touch: true, bottomOffset: 200 })} />
+    ));
+    const onPhone = phone.container.querySelector<HTMLElement>(
+      '[data-demo-team-board]'
+    );
+    expect(onPhone?.hasAttribute('data-demo-live-edit-ui')).toBe(true);
+    expect(onPhone?.style.bottom).toBe('200px');
   });
 
   it('has no summary while the run plays', () => {
@@ -214,13 +311,17 @@ describe('TeamBoard summary', () => {
     expect(board.onClose).toHaveBeenCalledOnce();
   });
 
-  it('says the run was stopped when it was', () => {
+  it('says the run was stopped when it was, and shows no agent as writing', () => {
     const { container } = render(() => (
       <TeamBoard {...props({ state: state({ status: 'stopped' }) })} />
     ));
     const summary = container.querySelector('[data-demo-team-summary]');
     expect(summary?.hasAttribute('data-complete')).toBe(false);
     expect(summary?.textContent).toContain('The run was stopped');
+    expect(row(container, 'mara')?.getAttribute('data-state')).toBe('stopped');
+    expect(row(container, 'mara')?.textContent).toContain('Stopped');
+    expect(row(container, 'mara')?.textContent).not.toContain('Writing');
+    expect(row(container, 'noor')?.getAttribute('data-state')).toBe('done');
   });
 
   it('lets no agent be held once the run is over, but files can still be opened', () => {

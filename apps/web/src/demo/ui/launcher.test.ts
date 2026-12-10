@@ -247,12 +247,13 @@ describe('Alt+Shift+D', () => {
     expect(new URL(opened[0] ?? '').searchParams.has('demo-tools')).toBe(true);
   });
 
-  it('in a UI kit frame never loads the frame itself (the page answers the key)', () => {
+  it('in a UI kit frame never loads the frame itself and passes the key to its page', () => {
     const opened: string[] = [];
     disposers.push(setDemoLauncherNavigator((url) => opened.push(url)));
-    const framed = vi
-      .spyOn(window, 'parent', 'get')
-      .mockReturnValue({} as Window);
+    const posted: unknown[][] = [];
+    const framed = vi.spyOn(window, 'parent', 'get').mockReturnValue({
+      postMessage: (...args: unknown[]) => posted.push(args),
+    } as unknown as Window);
     history.replaceState(
       null,
       '',
@@ -266,6 +267,10 @@ describe('Alt+Shift+D', () => {
     }
     expect(opened).toEqual([]);
     expect(localStorage.getItem(DEMO_TOOLS_STORAGE_KEY)).toBeNull();
+    // It is the page's key: sent up as the frame bridge would send it.
+    expect(posted).toEqual([
+      [{ type: 'macro:demo-variant-key', key: 'demo' }, location.origin],
+    ]);
   });
 });
 

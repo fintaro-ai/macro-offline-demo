@@ -73,6 +73,7 @@ import {
   removeDatabase,
   viewerOf,
 } from './db-store';
+import { createFollower, type Follower } from './follow';
 import {
   addQuestion,
   FORM_QUESTION_TYPES,
@@ -143,6 +144,8 @@ export type FormAdapterDeps = {
   /** A short pause after a schema change, so the builder knows the column before the question. */
   settle: (ms: number, signal: AbortSignal) => Promise<void>;
   rect: (selector: string) => Rect | undefined;
+  /** The element of the question or section on screen, which the page follows. */
+  element?: (selector: string) => Element | undefined;
 };
 
 const realDeps: FormAdapterDeps = {
@@ -161,10 +164,11 @@ const realDeps: FormAdapterDeps = {
       );
     }),
   rect: (selector) => builderRect(selector),
+  element: (selector) => document.querySelector(selector) ?? undefined,
 };
 
 /** How long the builder gets to learn a new column. */
-const SCHEMA_SETTLE_MS = 400;
+const SCHEMA_SETTLE_MS = 600;
 
 /** One agent's copy of the form's layout document. */
 type Held = { doc: LoroDoc; peer: bigint };
@@ -181,8 +185,14 @@ class FormAdapter implements EditorAdapter {
   /** The text typed so far by target. */
   private texts = new Map<string, string>();
   private shown = new Set<string>();
+  private follower: Follower | undefined;
 
   constructor(private readonly deps: FormAdapterDeps) {}
+
+  /** Scrolls the builder so the question or section being written stays in view. */
+  private follow(selector: string): void {
+    this.follower?.follow(this.deps.element?.(selector));
+  }
 
   private get fid() {
     return formIds(this.file?.id ?? '');
@@ -253,6 +263,8 @@ class FormAdapter implements EditorAdapter {
       location.hash = '#/home';
       await new Promise((resolve) => setTimeout(resolve, 150));
     }
+    this.follower?.dispose();
+    this.follower = createFollower(env);
     showRoute(route);
     await waitFor(() => document.querySelector('[data-form-section]'), {
       signal: env.signal,
@@ -469,7 +481,9 @@ class FormAdapter implements EditorAdapter {
   }
 
   private showSection(agent: AgentSpec, env: AdapterEnv): void {
-    this.place(agent, env, `[data-form-section="${this.fid.section}"]`);
+    const selector = `[data-form-section="${this.fid.section}"]`;
+    this.place(agent, env, selector);
+    this.follow(selector);
   }
 
   /** The builder draws the question a moment after the write: wait for it, then flash. */
@@ -484,8 +498,10 @@ class FormAdapter implements EditorAdapter {
       if (env.signal.aborted || tries > 15) return;
       tries += 1;
       const rect = this.deps.rect(selector);
-      if (rect) flashRects([rect], color);
-      else setTimeout(attempt, 100);
+      if (rect) {
+        this.follow(selector);
+        flashRects([rect], color);
+      } else setTimeout(attempt, 100);
     };
     attempt();
   }
@@ -516,6 +532,8 @@ class FormAdapter implements EditorAdapter {
   finish(_file: LiveFileRef, env: AdapterEnv): void {
     for (const id of this.shown) env.overlay.place(id, undefined);
     this.shown.clear();
+    this.follower?.dispose();
+    this.follower = undefined;
   }
 }
 

@@ -15,6 +15,7 @@ export default {
   stateWaiting: 'Waiting',
   stateDone: 'Done',
   statePaused: 'Paused',
+  stateStopped: 'Stopped',
   stateUnavailable: 'Not available',
 
   open: 'Open',

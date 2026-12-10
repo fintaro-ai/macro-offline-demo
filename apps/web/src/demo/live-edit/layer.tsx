@@ -22,6 +22,7 @@ import {
 import type { PlacedAnchor } from './overlay';
 import { AgentCursors, LiveDockContent } from './presence';
 import { type DockAnchor, hotCornerBox, placeDock } from './presence-model';
+import { isActiveStatus } from './session';
 import { LIVE_EDIT_UI_ATTRIBUTE } from './user-input';
 
 /** The layer's host element. */
@@ -34,6 +35,8 @@ const OBSTACLE_SELECTOR = [
   '[data-demo-fx-card]',
   '[data-mobile-dock-island]',
   '[data-float-region]',
+  // The canvas's drawing tools (centered at the bottom of a desktop canvas).
+  '[role="toolbar"][aria-label="Drawing tools"]',
 ].join(',');
 
 /** How often the dock and the cursors look at the page again. */
@@ -117,7 +120,11 @@ function LiveEditLayer() {
       touch,
       bottomChrome: touch ? bottomChromeNow(viewport.height) : 0,
       topInset: touch ? getSafeAreaInset('top') : 0,
-      current: position()?.anchor,
+      // Once the run is over nothing is being written, so the dock goes back to
+      // its first free place instead of staying where a cursor once pushed it.
+      current: isActiveStatus(liveEditState().status)
+        ? position()?.anchor
+        : undefined,
     });
     const current = position();
     if (

@@ -191,13 +191,17 @@ change. Window chrome styles are scoped under `[data-kit-float]`.
 - The Demo button is always reachable. A kit that fills the corners sets
   `data-demo-trigger-hidden` (the corner button then steps aside) and draws
   its own: `<DemoEntry class="…" />` (`demo-entry.tsx`) in its own chrome (top
-  line, rail, taskbar tray, the phone's bar or sheet), 44 px on touch, tinted
+  line, rail, taskbar tray, the phone's bar or sheet), 44 px tall on touch
+  (Lotse's nine-button phone bar makes it 40 px wide), tinted
   with the brand's highlight, never over a window or a dock. It opens the
   same large demo window as the corner button and shows only where the demo's
   controls exist (`demoShellVisible`). Alt+Shift+D works in every kit, also
   with the focus inside the Macro frame: the frame passes it on
   (`VariantDemoKey`, `frameKeyOf`) and `LiveFrame` answers it for every kit
-  (`openDemoGallery`); the frame itself never opens the controls. Plain
+  (`openDemoGallery`, a toggle: the focus stays in the frame while the
+  controls are open, so the next press closes them; a press before the shell
+  has mounted is held for 60 s and answered at mount, `ui/visibility.ts`); the
+  frame itself never opens the controls. Plain
   Shift+D is not a demo key: Macro's task view uses it for "set due date".
 - Colour: `--kit-accent` is the brand's lead colour (Kira's and Fintaro's are
   ink-dark in light mode), `--kit-highlight` / `--kit-on-highlight` its

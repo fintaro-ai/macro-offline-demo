@@ -13,8 +13,16 @@ import {
 } from '@app/features/workspace-shell/core/dashboard/program';
 import { abteilungFuer } from '../arbeitsplatz';
 import type { Persona } from '../personas';
+import { englisch, inEnglisch, sprache } from '../sprache';
 import { ABTEILUNGEN } from './abteilungen';
-import { BLOECKE, type Block, programmAus, STANDARD } from './bloecke';
+import {
+  BLOECKE,
+  type Block,
+  blockLabel,
+  programmAus,
+  STANDARD,
+} from './bloecke';
+import { DASHBOARD_EN } from './englisch';
 
 /** What the generator needs of the signed-in person. */
 export type DashboardPerson = Pick<
@@ -46,7 +54,17 @@ export function begruessung(p: Pick<DashboardPerson, 'vorname'>, now: Date) {
     .formatToParts(now)
     .find((x) => x.type === 'hour');
   const h = Number(teil?.value ?? 12);
-  const gruss = h < 11 ? 'Guten Morgen' : h < 17 ? 'Hallo' : 'Guten Abend';
+  const gruss = englisch()
+    ? h < 11
+      ? 'Good morning'
+      : h < 17
+        ? 'Hello'
+        : 'Good evening'
+    : h < 11
+      ? 'Guten Morgen'
+      : h < 17
+        ? 'Hallo'
+        : 'Guten Abend';
   return `${gruss}, ${p.vorname}`;
 }
 
@@ -62,7 +80,7 @@ export function wunschChips(
 ): WunschChip[] {
   return erlaubteBloecke(werkzeuge).map((b) => ({
     id: b.id,
-    label: b.label,
+    label: blockLabel(b.label),
     vorgeschlagen: standardIds(p).includes(b.id),
   }));
 }
@@ -94,7 +112,7 @@ export function demoNeu(
   ids.sort((a, b) => Number(istKennzahl(b)) - Number(istKennzahl(a)));
   return programmAus(
     begruessung(p, now),
-    'Dein Tag auf einen Blick – gebaut aus deinen Wünschen',
+    'Ihr Tag auf einen Blick – gebaut aus Ihren Wünschen',
     ids.slice(0, 8)
   );
 }
@@ -105,20 +123,23 @@ export function demoNeu(
  * original's demo. It needs the sales tools.
  */
 function vertriebsDashboard(p: DashboardPerson): string {
-  return [
-    `root = Dashboard(${JSON.stringify(`Guten Tag, ${p.name}`)}, [k_pipeline, k_freigaben, t_volumen, l_aufgaben, l_termine, g_umsatz], ${JSON.stringify(`Übersicht ${p.abteilung}`)})`,
-    'pl = Query("pipeline", {}, {rows: [], gewichtet: 0, ziel: 0})',
-    'fr = Query("freigaben_offen", {}, {anzahl: 0, rows: []})',
-    'au = Query("meine_aufgaben", {}, {rows: []})',
-    'te = Query("termine_heute", {}, {rows: []})',
-    'um = Query("umsatz_monate", {}, {rows: []})',
-    'k_pipeline = Kennzahl("Gewichtete Pipeline", pl.gewichtet, "€", "Ziel Q4: " + pl.ziel / 1000000 + " Mio €", pl.gewichtet >= pl.ziel ? "auf" : "ab", "m")',
-    'k_freigaben = Kennzahl("Offene Freigaben", fr.anzahl, null, "Wissen, das auf dich wartet", fr.anzahl > 0 ? "auf" : "gleich", "s")',
-    't_volumen = Tabelle("Pipeline Volumen je Kunde", pl.rows, ["kunde", "thema", "volumen", "phase", "wahrscheinlichkeit"], ["Kunde", "Thema", "Volumen", "Phase", "Wahrscheinlichkeit"], [null, null, "€", null, "%"], "l")',
-    'l_aufgaben = Liste("Meine Aufgaben", au.rows, "titel", "quelle", "status", "faellig", "l")',
-    'l_termine = Liste("Termine heute", te.rows, "titel", "ort", null, "zeit", "m")',
-    'g_umsatz = Linie("Umsatz vs. Plan", um.rows.monat, um.rows.umsatz, um.rows.plan, "Plan", "Mio €", "xl")',
-  ].join('\n');
+  return inEnglisch(
+    [
+      `root = Dashboard(${JSON.stringify(`${sprache('Guten Tag', 'Hello')}, ${p.name}`)}, [k_pipeline, k_freigaben, t_volumen, l_aufgaben, l_termine, g_umsatz], ${JSON.stringify(`Übersicht ${p.abteilung}`)})`,
+      'pl = Query("pipeline", {}, {rows: [], gewichtet: 0, ziel: 0})',
+      'fr = Query("freigaben_offen", {}, {anzahl: 0, rows: []})',
+      'au = Query("meine_aufgaben", {}, {rows: []})',
+      'te = Query("termine_heute", {}, {rows: []})',
+      'um = Query("umsatz_monate", {}, {rows: []})',
+      'k_pipeline = Kennzahl("Gewichtete Pipeline", pl.gewichtet, "€", "Ziel Q4: " + pl.ziel / 1000000 + " Mio €", pl.gewichtet >= pl.ziel ? "auf" : "ab", "m")',
+      'k_freigaben = Kennzahl("Offene Freigaben", fr.anzahl, null, "Wissen, das auf Sie wartet", fr.anzahl > 0 ? "auf" : "gleich", "s")',
+      't_volumen = Tabelle("Pipeline Volumen je Kunde", pl.rows, ["kunde", "thema", "volumen", "phase", "wahrscheinlichkeit"], ["Kunde", "Thema", "Volumen", "Phase", "Wahrscheinlichkeit"], [null, null, "€", null, "%"], "l")',
+      'l_aufgaben = Liste("Meine Aufgaben", au.rows, "titel", "quelle", "status", "faellig", "l")',
+      'l_termine = Liste("Termine heute", te.rows, "titel", "ort", null, "zeit", "m")',
+      'g_umsatz = Linie("Umsatz vs. Plan", um.rows.monat, um.rows.umsatz, um.rows.plan, "Plan", "Mio €", "xl")',
+    ].join('\n'),
+    DASHBOARD_EN
+  );
 }
 
 const VERTRIEBS_WERKZEUGE = [
@@ -175,7 +196,7 @@ export function demoAendern(
     if (!vorhanden) {
       return {
         programm,
-        antwort: 'Diese Kachel finde ich auf deinem Dashboard nicht.',
+        antwort: 'Diese Kachel finde ich auf Ihrem Dashboard nicht.',
       };
     }
     const ids = info.ids.filter((i) => i !== vorhanden.id);
@@ -235,7 +256,7 @@ export function demoAendern(
   if (!treffer.length && gesperrt) {
     return {
       programm,
-      antwort: `„${gesperrt.label}“ gehört zu einem Bereich, für den du keine Rechte hast. Frag deine IT, wenn du ihn brauchst.`,
+      antwort: `„${gesperrt.label}“ gehört zu einem Bereich, für den Sie keine Rechte haben. Fragen Sie Ihre IT, wenn Sie ihn brauchen.`,
     };
   }
   if (treffer.length && vorhanden) {

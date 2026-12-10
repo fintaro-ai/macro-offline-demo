@@ -5,18 +5,38 @@
  * approve the mail, review the page). The ticks are lined up with the other
  * agents' plans (`timing.ts`), a few seconds after each is done.
  */
-import type { PlanStep } from '../../types';
+import type { LiveText, PlanStep } from '../../types';
 import { list, pause, status, tick } from '../markdown/plan';
 import { text } from './offer-data';
-import { TASK_BLOCKS, type TeamPartId } from './team-parts';
+import { TASK_BLOCKS, TASK_TICK_PARTS, type TeamPartId } from './team-parts';
 import { scheduled, type Timed } from './timing';
 
-/** The checklist items in the order of `TASK_SEEDS`, and the file each one waits for. */
-const TICKS: readonly { item: number; waitsFor: TeamPartId }[] = [
-  { item: 0, waitsFor: 'offer' },
-  { item: 1, waitsFor: 'prices' },
-  { item: 2, waitsFor: 'mail' },
-  { item: 3, waitsFor: 'dashboard' },
+/** The checklist items in the order of `TASK_SEEDS`, the file each one waits for and what Pavel says while he looks at it. */
+const TICKS: readonly {
+  item: number;
+  waitsFor: TeamPartId;
+  checking: LiveText;
+}[] = [
+  {
+    item: 0,
+    waitsFor: TASK_TICK_PARTS[0] ?? 'offer',
+    checking: text('prüft den Angebotstext', 'checks the offer text'),
+  },
+  {
+    item: 1,
+    waitsFor: TASK_TICK_PARTS[1] ?? 'prices',
+    checking: text('prüft die Preistabelle', 'checks the price table'),
+  },
+  {
+    item: 2,
+    waitsFor: TASK_TICK_PARTS[2] ?? 'mail',
+    checking: text('prüft die Begleitmail', 'checks the cover mail'),
+  },
+  {
+    item: 3,
+    waitsFor: TASK_TICK_PARTS[3] ?? 'dashboard',
+    checking: text('prüft die Übersichtsseite', 'checks the overview page'),
+  },
 ];
 
 /** Seconds after a file is done that its task is ticked (script ms). */
@@ -77,14 +97,14 @@ export function tasksSteps(
         ),
       ],
     },
-    ...TICKS.flatMap(({ item, waitsFor }): Timed[] => {
+    ...TICKS.flatMap(({ item, waitsFor, checking }): Timed[] => {
       const finished = doneAt[waitsFor];
       if (finished === undefined) return [];
       return [
         {
           at: finished + TICK_AFTER_MS,
           steps: [
-            status('hakt Erledigtes ab', 'ticks off what is done'),
+            { kind: 'status', text: checking },
             tick(TASK_BLOCKS.open, item),
             pause(900),
           ],

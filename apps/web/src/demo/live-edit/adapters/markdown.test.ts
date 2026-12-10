@@ -228,6 +228,44 @@ describe('typing', () => {
     expect(textOfBlock(block as MdNode)).toBe('Erster Punkt');
   });
 
+  it('gives every typed list item and table cell a node id of its own', async () => {
+    // The editor binds nodes to their ids: two text nodes with one id are one
+    // node to it, and only the last one typed shows.
+    const adapter = createMarkdownAdapter();
+    await adapter.prepare(FILE, env);
+    await adapter.apply(
+      { kind: 'list', target: 'points', prefix: '- ', items: 3 },
+      MARA,
+      env
+    );
+    await adapter.apply(
+      { kind: 'table', target: 'grid', rows: 2, cols: 2 },
+      MARA,
+      env
+    );
+    for (const [index, words] of ['Eins', 'Zwei', 'Drei'].entries()) {
+      await type(adapter, MARA, `points#${index}`, words);
+    }
+    for (const [cell, words] of ['A', 'B', 'C', 'D'].entries()) {
+      await type(
+        adapter,
+        MARA,
+        `grid#${Math.floor(cell / 2)},${cell % 2}`,
+        words
+      );
+    }
+    const room = await openRoom(FILE.id, store);
+    const seen: string[] = [];
+    const visit = (node: MdNode) => {
+      if (node.$?.id) seen.push(node.$.id);
+      for (const child of node.children ?? []) visit(child);
+    };
+    for (const block of blocksOf(room)) visit(block);
+    expect(new Set(seen).size).toBe(seen.length);
+    expect(textOfBlock(blocksOf(room)[1] as MdNode)).toBe('EinsZweiDrei');
+    expect(textOfBlock(blocksOf(room)[2] as MdNode)).toBe('ABCD');
+  });
+
   it('lets two agents write into two blocks at once without losing a character', async () => {
     const adapter = createMarkdownAdapter();
     await adapter.prepare(FILE, env);

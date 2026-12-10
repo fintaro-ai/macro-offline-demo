@@ -118,8 +118,9 @@ overview), then the entries. The live entries are the modules the frame's
 what the account or the demo settings hide), in that order and grouped as
 the demo groups its navigation (`DEMO_NAV_GROUPS` in `demo/nav-order.ts`:
 Home, then communication, planning, work, customers, more). The modules
-scroll; the Warmthunder views (Task board, Notes, Agenda) stay pinned below
-them, and the entry in front scrolls into view. Under 1000 px of height a
+scroll (a list that scrolls fades out at its bottom edge until it is
+scrolled to the end, `wt-fade-end`); the Warmthunder views (Task board,
+Notes, Agenda) stay pinned below them, and the entry in front scrolls into view. Under 1000 px of height a
 pointer gets denser rows (touch keeps its larger ones), so at 1440x900 only
 the last module group needs the scroll. Until the first report the rail
 shows `DEMO_NAV_ORDER` without what `demoNavShown` hides, so it paints at

@@ -8,10 +8,12 @@ import XIcon from '@icon/system/regular/x.svg';
 import { queryReadyGate } from '@queries/gate';
 import { useQuery } from '@tanstack/solid-query';
 import {
+  createEffect,
   createSignal,
   For,
   type JSX,
   Match,
+  on,
   onCleanup,
   onMount,
   Show,
@@ -111,6 +113,29 @@ function markOverflow(el: HTMLElement) {
 }
 
 /**
+ * Next to the island the strip is one row of whole faces: what does not fit
+ * wraps into a second row that is clipped away, and a "+N" chip lists those
+ * colleagues. Returns their ids. The chip's room is reserved first
+ * (`data-plus`) so no face is cut in half.
+ */
+function fitFaces(strip: HTMLElement): string[] {
+  const faces = [...strip.querySelectorAll<HTMLElement>('[data-kollege]')];
+  const find = () => {
+    const top = faces[0]?.offsetTop ?? 0;
+    return faces.filter((face) => face.offsetTop > top + 4);
+  };
+  delete strip.dataset.plus;
+  for (const face of faces) face.removeAttribute('data-ausgeblendet');
+  let out = find();
+  if (out.length > 0) {
+    strip.dataset.plus = '';
+    out = find();
+  }
+  for (const face of out) face.setAttribute('data-ausgeblendet', '');
+  return out.map((face) => face.dataset.kollege ?? '');
+}
+
+/**
  * The own team: always in the workplace, on every screen. With the island
  * (from tablets on) three columns of equal sides, so the island stands exactly
  * in the bar's middle; the digital team lives in the island then.
@@ -119,25 +144,48 @@ export function TeamLeiste(props: {
   right?: JSX.Element;
   switcher?: JSX.Element;
   insel?: JSX.Element;
+  /** Whether `insel` is given: read from here, as reading `insel` builds the island again. */
+  withIsland: boolean;
   touch: boolean;
   onOpen: (page: string) => void;
 }) {
   const query = useQuery(() => workspaceTeamOptions());
   const team = () => (queryReadyGate(query) ? query.data : undefined);
   const [open, setOpen] = createSignal<string | null>(null);
+  const [clipped, setClipped] = createSignal<string[]>([]);
+  const [listOpen, setListOpen] = createSignal(false);
   let box: HTMLDivElement | undefined;
   let strip: HTMLDivElement | undefined;
+  const withIsland = () => props.withIsland;
+  const wide = () => withIsland() && !props.touch;
+  const refit = () => {
+    if (!strip) return;
+    if (wide()) {
+      strip.dataset.mehr = '';
+      setClipped(fitFaces(strip));
+    } else {
+      delete strip.dataset.plus;
+      setClipped([]);
+      markOverflow(strip);
+    }
+  };
 
   onMount(() => {
     const away = (e: MouseEvent) => {
-      if (box && !box.contains(e.target as Node)) setOpen(null);
+      if (box && !box.contains(e.target as Node)) {
+        setOpen(null);
+        setListOpen(false);
+      }
     };
     const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(null);
+      if (e.key === 'Escape') {
+        setOpen(null);
+        setListOpen(false);
+      }
     };
     document.addEventListener('mousedown', away);
     document.addEventListener('keydown', esc);
-    const observer = new ResizeObserver(() => strip && markOverflow(strip));
+    const observer = new ResizeObserver(refit);
     if (strip) observer.observe(strip);
     onCleanup(() => {
       document.removeEventListener('mousedown', away);
@@ -149,8 +197,9 @@ export function TeamLeiste(props: {
   const others = () =>
     team()?.mitglieder.filter((m) => m.id !== team()?.ich) ?? [];
   const here = () => others().filter((m) => m.status === 'da').length;
-  const withIsland = () => props.insel !== undefined;
-  const wide = () => withIsland() && !props.touch;
+  // New people, a new layout: fit the faces again once they are drawn
+  createEffect(on(others, () => queueMicrotask(refit)));
+  const clippedPeople = () => others().filter((m) => clipped().includes(m.id));
 
   return (
     <div
@@ -159,7 +208,8 @@ export function TeamLeiste(props: {
       classList={{
         'mx-2 mt-2': props.touch,
         'mx-3 mt-3 mr-4': !props.touch,
-        'grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]': wide(),
+        'grid grid-cols-[minmax(0,1fr)_auto_auto] xl:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]':
+          wide(),
       }}
       role="group"
       aria-label={t('workspaceShell.yourTeam')}
@@ -185,18 +235,19 @@ export function TeamLeiste(props: {
         </div>
         <div
           ref={strip}
-          onScroll={(e) => markOverflow(e.currentTarget)}
-          class="ws-team-streifen flex min-w-0 flex-1 items-center overflow-x-auto py-1"
+          onScroll={(e) => !wide() && markOverflow(e.currentTarget)}
+          class="ws-team-streifen relative flex min-w-0 flex-1 items-center py-1"
           classList={{
-            'gap-0 [&>*+*]:-ml-2 2xl:gap-1.5 2xl:border-l 2xl:border-ws-line 2xl:pl-3 2xl:[&>*+*]:ml-0':
+            'h-[50px] flex-wrap content-start overflow-hidden gap-0 [&>*+*]:-ml-2 2xl:gap-1.5 2xl:border-l 2xl:border-ws-line 2xl:pl-3 2xl:[&>*+*]:ml-0':
               wide(),
+            'overflow-x-auto': !wide(),
             'gap-1.5 sm:border-l sm:border-ws-line sm:pl-3': !wide(),
           }}
           style={{ 'scrollbar-width': 'none' }}
         >
           <For each={others()}>
             {(k) => (
-              <div class="relative">
+              <div class="relative" data-kollege={k.id}>
                 <button
                   type="button"
                   onClick={() => setOpen(open() === k.id ? null : k.id)}
@@ -214,6 +265,21 @@ export function TeamLeiste(props: {
               </div>
             )}
           </For>
+          <Show when={wide() && clipped().length > 0}>
+            <button
+              type="button"
+              class="ws-team-plus"
+              data-team-plus
+              aria-haspopup="true"
+              aria-expanded={listOpen()}
+              aria-label={t('workspaceShell.teamMore', {
+                count: clipped().length,
+              })}
+              onClick={() => setListOpen(!listOpen())}
+            >
+              +{clipped().length}
+            </button>
+          </Show>
           {/* Without the island the digital team sits here, after a line */}
           <Show when={!withIsland() && (team()?.agenten.length ?? 0) > 0}>
             <span
@@ -255,6 +321,33 @@ export function TeamLeiste(props: {
         </Show>
         {props.switcher}
       </div>
+
+      <Show when={listOpen() && clippedPeople().length > 0}>
+        <div class="ws-team-liste ws-glass" role="group">
+          <For each={clippedPeople()}>
+            {(k) => (
+              <button
+                type="button"
+                class="ws-team-liste-zeile"
+                onClick={() => {
+                  setListOpen(false);
+                  setOpen(k.id);
+                }}
+              >
+                <Face k={k} size={30} />
+                <span class="min-w-0 text-left">
+                  <span class="block truncate text-sm leading-tight font-medium">
+                    {k.name}
+                  </span>
+                  <span class="block truncate text-[11px] leading-tight text-ws-muted">
+                    {k.titel}
+                  </span>
+                </span>
+              </button>
+            )}
+          </For>
+        </div>
+      </Show>
 
       <Show when={team() && open()} keyed>
         {(id) => (

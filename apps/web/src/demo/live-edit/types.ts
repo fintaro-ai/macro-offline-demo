@@ -179,6 +179,13 @@ export type OverlayAnchor = {
   /** One rect: a caret; several: a selection or a cell. */
   rects: () => readonly Rect[];
   kind: 'caret' | 'selection' | 'box';
+  /**
+   * Where a caret's name flag sits: `above` (the default) covers the end of the
+   * line over it; `after` sits behind the caret on its own line, for a caret at
+   * the end of its text, where nothing is covered. Falls back to `above` where
+   * the window has no room behind the caret.
+   */
+  flag?: 'above' | 'after';
 };
 
 /** The overlay an adapter uses to draw an agent's cursor and selection. */

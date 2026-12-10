@@ -12,7 +12,8 @@ import { status } from '../../runtime/reply';
 import { type DemoCtx, defineRoutes } from '../../runtime/router';
 import { abteilungFuer, einstellungen } from './lib/arbeitsplatz';
 import { ABTEILUNGEN } from './lib/dashboard/abteilungen';
-import { BLOECKE } from './lib/dashboard/bloecke';
+import { BLOECKE, blockLabel } from './lib/dashboard/bloecke';
+import { ABTEILUNG_EN } from './lib/dashboard/englisch';
 import {
   demoAendern,
   demoNeu,
@@ -25,6 +26,7 @@ import { hasLLM } from './lib/llm';
 import type { Persona } from './lib/personas';
 import { darf } from './lib/rechte';
 import { apiMitScreen } from './lib/session';
+import { englisch } from './lib/sprache';
 import { readJson, updateJson, writeJson } from './lib/store';
 import { werkzeugeFuer } from './lib/werkzeuge';
 
@@ -188,7 +190,9 @@ defineRoutes(
         versionen: s.versionen.length,
         werkzeuge,
         ki: hasLLM(),
-        labels: Object.fromEntries(BLOECKE.map((b) => [b.id, b.label])),
+        labels: Object.fromEntries(
+          BLOECKE.map((b) => [b.id, blockLabel(b.label)])
+        ),
         vorschlaege: wunschChips(p, werkzeuge)
           .filter((c) => !s.programm?.includes(`${c.id} =`))
           .slice(0, 4)
@@ -210,7 +214,10 @@ defineRoutes(
         abteilungStart: e.abteilung ?? abteilungFuer(p.abteilung),
         weiseStart: e.arbeitsweise ?? null,
         chat: darf(p, 'screen:chat'),
-        abteilungen: ABTEILUNGEN,
+        abteilungen: ABTEILUNGEN.map((a) => ({
+          ...a,
+          ...(englisch() ? ABTEILUNG_EN[a.id] : {}),
+        })),
       };
     });
   },

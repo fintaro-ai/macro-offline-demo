@@ -6,7 +6,7 @@
 import type { Persona } from './personas';
 
 export interface ChatZustellung {
-  /** A task for a colleague, as a message in the direct room (`📌 Aufgabe für dich: …`). */
+  /** A task for a colleague, as a message in the direct room (`📌 Aufgabe für Sie: …`). */
   anKollegen(
     p: Persona,
     kollege: { id: string; name: string; userId?: string },

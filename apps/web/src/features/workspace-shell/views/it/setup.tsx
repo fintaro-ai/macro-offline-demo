@@ -235,8 +235,11 @@ function Wizard(props: { page: Accessor<ItSetupPage> }) {
     <div class="min-h-full">
       <header class="flex items-center justify-between border-b border-ws-line bg-ws-card px-4 py-3 md:px-8">
         <div class="flex items-center gap-3">
-          <Marke size={26} />
-          <span class="hidden text-sm text-ws-muted sm:inline">
+          {/* On phones the frame's header already carries the wordmark */}
+          <span class="hidden md:inline-flex">
+            <Marke size={26} />
+          </span>
+          <span class="text-sm font-medium text-ws-ink md:font-normal md:text-ws-muted">
             {t('workspaceIt.setupForIt')}
           </span>
         </div>

@@ -21,10 +21,10 @@ export default {
   empty: 'No combination matches these filters.',
   search: 'Search the gallery',
 
-  uiMacro: 'Macro',
+  uiMacro: 'Standard interface',
   uiMacroHint:
-    'Macro’s own interface with its sidebar, as the plain demo shows it',
-  brandMacro: 'Macro',
+    'The original interface with its sidebar, as the plain demo shows it',
+  brandMacro: 'Original brand',
   brandKira: 'Kira',
   brandFintaro: 'Fintaro',
   themeLight: 'Light',

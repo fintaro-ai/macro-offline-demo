@@ -113,7 +113,9 @@
 }
 /* The Demo button: the one way into the demo gallery, tinted so it reads. */
 [data-kit='zweiklang'] .zk-demo {
-  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+  /* Mixed with the text colour, so the edge reads on paper (the bare
+     highlight, Kira's gold, is 1.8:1 on white). */
+  border-color: color-mix(in srgb, var(--accent) 55%, currentColor);
   background: var(--accent-wash);
   font-weight: 600;
 }
@@ -1195,12 +1197,16 @@
   [data-kit='zweiklang'] .zk-row-kind {
     min-width: 0;
   }
+  /* The bottom bar has the Demo button; the header's would be a second. */
+  [data-kit='zweiklang'] .zk-pane-actions .zk-demo {
+    display: none;
+  }
   [data-kit='zweiklang'] .zk-phone-nav {
     grid-column: 1;
     grid-row: 2;
     z-index: 3;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     padding-bottom: env(safe-area-inset-bottom, 0px);
     border-top: 1px solid var(--line);
     background: var(--side);
@@ -1210,12 +1216,20 @@
     flex-direction: row;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 5px;
     min-height: 52px;
-    padding: 0 8px;
+    padding: 0 4px;
     border: 0;
     background: transparent;
     color: var(--muted);
+  }
+  /* One line: a long brand name ("Kira Secure Suite") is cut with an
+     ellipsis instead of growing the bar to two or three rows. */
+  [data-kit='zweiklang'] .zk-phone-button > span:not(.zk-count) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   [data-kit='zweiklang'] .zk-phone-button[aria-current='page'] {
     box-shadow: inset 0 2px 0 var(--accent);

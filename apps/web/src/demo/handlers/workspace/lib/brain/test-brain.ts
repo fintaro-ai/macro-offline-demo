@@ -399,7 +399,7 @@ function seed() {
     titel: 'Polarwerk: neues Volumen nach Telefonat',
     inhalt:
       'Telefonat mit Markus Reiter (Einkauf) am 6.11.: Polarwerk will ohne Wärmerückgewinnung und mit kleinerem zweiten Strang bestellen. Neues Volumen 3,9 Mio € netto. Entscheidung weiterhin Ende Dezember.',
-    begruendung: 'Aus dem Chat: „Merk dir das zum Polarwerk-Angebot.“',
+    begruendung: 'Aus dem Chat: „Merken Sie sich das zum Polarwerk-Angebot.“',
     quelle: 'chat',
   });
   testBrain.vorschlagen(
@@ -485,7 +485,7 @@ function vorschlagen(u: BrainNutzer, v: VorschlagEingabe): Vorschlag {
   if (fremd)
     throw new Error(
       PROJEKTE[fremd]
-        ? `Du bist nicht im Projekt „${PROJEKTE[fremd].titel}“`
+        ? `Sie sind nicht im Projekt „${PROJEKTE[fremd].titel}“`
         : `Unbekanntes Projekt ${fremd}`
     );
   const vorhanden = alle.get(pfad);
@@ -593,7 +593,7 @@ function entscheiden(
     );
   if (v.geprueftVon?.id === u.id)
     throw new Error(
-      'Vier-Augen-Prinzip: Du hast das schon in der Übergabe geprüft – freigeben muss jemand anderes.'
+      'Vier-Augen-Prinzip: Sie haben das schon in der Übergabe geprüft – freigeben muss jemand anderes.'
     );
   if (!sichererPfad(v.bereich, v.pfad)) throw new Error('Ungültiger Pfad');
   if (aktion === 'zuruecknehmen' && v.status === 'offen')

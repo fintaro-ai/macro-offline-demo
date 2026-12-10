@@ -67,8 +67,9 @@ const EDGE = 12;
 /** The anchors by device: a phone keeps above its dock and away from the top bar. */
 const DESKTOP_ORDER: readonly DockAnchor[] = [
   'bottom-center',
-  'top-center',
+  // Before the top: the header with its title is what the visitor reads, the sidebar's foot is not.
   'bottom-left',
+  'top-center',
   'top-right',
 ];
 /** On a phone the header's title and islands sit at the top, so the dock goes above the bottom chrome first. */
@@ -155,7 +156,27 @@ export function hotCornerBox(viewport: Size, size: number): Box {
   };
 }
 
-/** The name flag sits above a caret, or below it at the top of the window. */
-export function flagSide(rect: Box): 'above' | 'below' {
+/** The width a name flag takes, estimated from its name (11px type, padding included). */
+export function flagWidth(name: string): number {
+  return Math.ceil(name.length * 7 + 16);
+}
+
+/**
+ * The name flag sits above a caret, or below it at the top of the window; a
+ * caret that asks for `after` gets it behind the caret while the window has
+ * room for it there.
+ */
+export function flagSide(
+  rect: Box,
+  want: 'above' | 'after' = 'above',
+  room?: { viewportWidth: number; name: string }
+): 'above' | 'below' | 'after' {
+  if (
+    want === 'after' &&
+    room &&
+    rect.left + rect.width + 4 + flagWidth(room.name) <= room.viewportWidth - 8
+  ) {
+    return 'after';
+  }
   return rect.top < 28 ? 'below' : 'above';
 }

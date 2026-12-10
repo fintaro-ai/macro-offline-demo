@@ -70,7 +70,7 @@ vi.mock('@ui', () => ({
 }));
 
 import { LiveEditSection } from './control';
-import './scenes/markdown-single.scene';
+import './scenes/markdown/markdown-single.scene';
 import { registerLiveScene } from './registry';
 import { resetLiveEditRequest } from './request';
 import type { LiveScene } from './types';

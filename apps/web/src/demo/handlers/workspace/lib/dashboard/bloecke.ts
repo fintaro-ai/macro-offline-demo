@@ -2,6 +2,9 @@
  * Ready-made dashboard blocks for the rule-based generator: each is the
  * tile's statement plus the `Query` statements it reads. Data stays German.
  */
+import { englisch, inEnglisch } from '../sprache';
+import { DASHBOARD_EN } from './englisch';
+
 export interface Block {
   /** The tile statement's name. */
   id: string;
@@ -35,7 +38,7 @@ export const BLOECKE: Block[] = [
     werkzeug: 'freigaben_offen',
     stichworte: /freigabe|genehmig|vorschl/i,
     queries: [`fr = Query("freigaben_offen", {}, {anzahl: 0, rows: []})`],
-    kachel: `b_freigaben = Kennzahl("Offene Freigaben", fr.anzahl, null, "Wissen, das auf dich wartet", null, "s", "/app/freigaben")`,
+    kachel: `b_freigaben = Kennzahl("Offene Freigaben", fr.anzahl, null, "Wissen, das auf Sie wartet", null, "s", "/app/freigaben")`,
   },
   {
     id: 'b_pipeline',
@@ -207,6 +210,11 @@ export const STANDARD: Record<string, string[]> = {
   it: ['b_freigaben', 'b_agenten', 'b_termine', 'b_aufgaben', 'b_neu'],
 };
 
+/** A block's chip label in the world's language. */
+export function blockLabel(label: string): string {
+  return englisch() ? (DASHBOARD_EN[label] ?? label) : label;
+}
+
 export function programmAus(
   titel: string,
   untertitel: string,
@@ -216,9 +224,12 @@ export function programmAus(
     .map((id) => BLOECKE.find((b) => b.id === id))
     .filter((b): b is Block => b !== undefined);
   const queries = [...new Set(bl.flatMap((b) => b.queries))];
-  return [
-    `root = Dashboard(${JSON.stringify(titel)}, [${bl.map((b) => b.id).join(', ')}], ${JSON.stringify(untertitel)})`,
-    ...bl.map((b) => b.kachel),
-    ...queries,
-  ].join('\n');
+  return inEnglisch(
+    [
+      `root = Dashboard(${JSON.stringify(titel)}, [${bl.map((b) => b.id).join(', ')}], ${JSON.stringify(untertitel)})`,
+      ...bl.map((b) => b.kachel),
+      ...queries,
+    ].join('\n'),
+    DASHBOARD_EN
+  );
 }

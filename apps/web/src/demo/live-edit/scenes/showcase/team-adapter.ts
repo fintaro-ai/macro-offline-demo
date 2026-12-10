@@ -38,6 +38,8 @@ import {
 import {
   partOfAgent,
   primaryPart,
+  TASK_BLOCKS,
+  TASK_TICK_PARTS,
   TEAM_PARTS,
   type TeamPart,
   type TeamPartId,
@@ -52,7 +54,28 @@ export type TeamDeps = {
   mountBoard?(): void | (() => void) | Promise<void | (() => void)>;
   /** Tells the page a file could not be opened. */
   onOpenFailed?(part: TeamPart): void;
+  /**
+   * Resolves once the agent who writes `part` is done (at once when it
+   * already is, or does not play), and a moment later when it had to wait.
+   * Rejects or resolves early when `signal` aborts. The task list's ticks
+   * wait on it, so a task is only ticked off when its file really is done.
+   */
+  whenDone?(part: TeamPart, signal: AbortSignal): Promise<void>;
 };
+
+/**
+ * The file a tick of the task list waits for, if the op is one: a `check` in
+ * the list's open section names the item (`seed:2#1`) in the order of
+ * `TASK_TICK_PARTS`.
+ */
+export function tickWaitsFor(op: EditOp): TeamPartId | undefined {
+  if (op.kind !== 'check') return undefined;
+  const target = String(op.target);
+  const prefix = `${TASK_BLOCKS.open}#`;
+  if (!target.startsWith(prefix)) return undefined;
+  const item = Number(target.slice(prefix.length));
+  return Number.isInteger(item) ? TASK_TICK_PARTS[item] : undefined;
+}
 
 type Entry = {
   part: TeamPart;
@@ -182,10 +205,28 @@ class TeamAdapter implements EditorAdapter {
     const entry = part ? this.entries.get(part.id) : undefined;
     if (!entry?.adapter || !entry.available) return;
     try {
+      if (!(await this.waitForTickTarget(op, entry.part, env))) return;
       await entry.adapter.apply(op, agent, this.envFor(entry, env));
     } catch (cause) {
       this.lose(entry, cause);
     }
+  }
+
+  /**
+   * A tick of the task list waits until the agent whose file it ticks off is
+   * done. Returns false when the run ended while it waited.
+   */
+  private async waitForTickTarget(
+    op: EditOp,
+    part: TeamPart,
+    env: AdapterEnv
+  ): Promise<boolean> {
+    if (part.id !== 'tasks' || !this.deps.whenDone) return true;
+    const waitsFor = tickWaitsFor(op);
+    const other = waitsFor ? this.entries.get(waitsFor)?.part : undefined;
+    if (!other) return true;
+    await this.deps.whenDone(other, env.signal);
+    return !env.signal.aborted;
   }
 
   async presence(

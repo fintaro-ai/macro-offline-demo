@@ -285,6 +285,21 @@ describe('pause and resume', () => {
     expect(session.snapshot().status).toBe('finished');
   });
 
+  it('keeps the edit count of each agent across a pause and a resume', async () => {
+    const { session } = harness();
+    await session.start(scene());
+    await vi.advanceTimersByTimeAsync(600);
+    const counted = () => session.snapshot().agents.map((each) => each.edits);
+    const before = counted();
+    expect(before[0]).toBeGreaterThan(0);
+    session.pause();
+    expect(counted()).toEqual(before);
+    session.resume();
+    expect(counted()).toEqual(before);
+    await vi.advanceTimersByTimeAsync(LONG);
+    expect(counted()[0]).toBeGreaterThan(before[0] ?? 0);
+  });
+
   it('keeps what was left of a wait across a pause', async () => {
     const waiting = scene({
       agents: [agent('a')],

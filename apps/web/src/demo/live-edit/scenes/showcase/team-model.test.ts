@@ -6,6 +6,7 @@ import {
   formatElapsed,
   progress,
   rowState,
+  stackBottom,
   summarize,
 } from './team-model';
 import type { TeamPartId } from './team-parts';
@@ -26,16 +27,16 @@ const READY = (): PartStatus => 'ready';
 
 describe('rowState', () => {
   it('maps the activity of an agent to what the board says', () => {
-    expect(rowState(agent('mara'), 'ready', false)).toBe('waiting');
+    expect(rowState(agent('mara'), 'ready', 'running')).toBe('waiting');
     expect(
-      rowState(agent('mara', { activity: 'working' }), 'ready', false)
+      rowState(agent('mara', { activity: 'working' }), 'ready', 'running')
     ).toBe('writing');
     expect(
-      rowState(agent('mara', { activity: 'writing' }), 'ready', false)
+      rowState(agent('mara', { activity: 'writing' }), 'ready', 'running')
     ).toBe('writing');
-    expect(rowState(agent('mara', { activity: 'done' }), 'ready', false)).toBe(
-      'done'
-    );
+    expect(
+      rowState(agent('mara', { activity: 'done' }), 'ready', 'running')
+    ).toBe('done');
   });
 
   it('says paused for a held agent and for every agent while the run is paused', () => {
@@ -43,20 +44,39 @@ describe('rowState', () => {
       rowState(
         agent('mara', { activity: 'writing', held: true }),
         'ready',
-        false
+        'running'
       )
     ).toBe('paused');
     expect(
-      rowState(agent('mara', { activity: 'writing' }), 'ready', true)
+      rowState(agent('mara', { activity: 'writing' }), 'ready', 'paused')
     ).toBe('paused');
+  });
+
+  it('says stopped for every agent that is not done once the run was stopped', () => {
+    expect(
+      rowState(agent('mara', { activity: 'writing' }), 'ready', 'stopped')
+    ).toBe('stopped');
+    expect(
+      rowState(agent('mara', { activity: 'waiting' }), 'ready', 'failed')
+    ).toBe('stopped');
+    expect(
+      rowState(agent('mara', { activity: 'done' }), 'ready', 'stopped')
+    ).toBe('done');
+    expect(
+      rowState(agent('mara', { activity: 'writing' }), 'unavailable', 'stopped')
+    ).toBe('unavailable');
   });
 
   it('keeps done over paused, and unavailable over everything', () => {
     expect(
-      rowState(agent('mara', { activity: 'done', held: true }), 'ready', true)
+      rowState(
+        agent('mara', { activity: 'done', held: true }),
+        'ready',
+        'paused'
+      )
     ).toBe('done');
     expect(
-      rowState(agent('mara', { activity: 'writing' }), 'unavailable', false)
+      rowState(agent('mara', { activity: 'writing' }), 'unavailable', 'running')
     ).toBe('unavailable');
   });
 });
@@ -79,6 +99,35 @@ describe('boardRows', () => {
     expect(de[0]?.fileName).not.toBe(en[0]?.fileName);
     expect(de[1]?.kind).toBe('sheet');
     expect(de[2]?.kind).toBe('mail');
+  });
+
+  it('gives every row a short file label of its own, so the rows can be told apart', () => {
+    for (const locale of ['de', 'en'] as const) {
+      const rows = boardRows(
+        ['mara', 'noor', 'lena', 'elias', 'pavel'].map((id) => agent(id)),
+        'running',
+        READY,
+        locale
+      );
+      const labels = rows.map((row) => row.label);
+      expect(new Set(labels).size).toBe(5);
+      for (const row of rows) {
+        expect(row.fileName).toContain('Donautal');
+        expect(row.label).not.toContain('Donautal');
+        expect(row.label.length).toBeLessThanOrEqual(16);
+      }
+    }
+  });
+
+  it('shows no agent as writing after a stop', () => {
+    const rows = boardRows(agents, 'stopped', READY, 'en');
+    expect(rows.map((row) => row.state)).toEqual([
+      'stopped',
+      'done',
+      'stopped',
+    ]);
+    expect(rows.every((row) => row.status === undefined)).toBe(true);
+    expect(rows.every((row) => !row.canHold)).toBe(true);
   });
 
   it('shows what the agent says only while it writes', () => {
@@ -179,5 +228,38 @@ describe('formatElapsed', () => {
   it('reads a bad span as zero', () => {
     expect(formatElapsed(-5)).toBe('0:00');
     expect(formatElapsed(Number.NaN)).toBe('0:00');
+  });
+});
+
+describe('stackBottom', () => {
+  it('sits right on top of a dock in the lower half of the window', () => {
+    expect(
+      stackBottom({
+        viewportHeight: 844,
+        dock: { top: 600, height: 150 },
+        chromeReach: 80,
+      })
+    ).toBe(252);
+  });
+
+  it('sits above the phone’s bottom chrome when the dock is at the top or missing', () => {
+    expect(
+      stackBottom({
+        viewportHeight: 844,
+        dock: { top: 12, height: 150 },
+        chromeReach: 80,
+      })
+    ).toBe(92);
+    expect(stackBottom({ viewportHeight: 844, chromeReach: 0 })).toBe(12);
+  });
+
+  it('never goes below the chrome', () => {
+    expect(
+      stackBottom({
+        viewportHeight: 844,
+        dock: { top: 800, height: 40 },
+        chromeReach: 120,
+      })
+    ).toBe(132);
   });
 });

@@ -30,6 +30,8 @@ export default {
   openBeside: 'Beside',
   openBesideLabel: 'Open {{title}} and dock this window on the right',
   start: 'Start',
+  activeBadge: 'On screen',
+  applying: 'Applying…',
   newTabLabel: 'Open {{title}} in a new tab',
   newBadge: 'New',
   fileMissing: 'This demo world does not have that item right now.',

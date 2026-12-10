@@ -16,7 +16,7 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import ArrowSquareOutIcon from '@icon/system/regular/arrow-square-out.svg';
 import { Telemetry } from '@macro-inc/observability';
 import { useNavigate } from '@solidjs/router';
-import { Badge, Button, buttonClasses, Card, cn } from '@ui';
+import { Badge, Button, buttonClasses, Card, ConfirmDialog, cn } from '@ui';
 import {
   createMemo,
   createSignal,
@@ -31,7 +31,7 @@ import {
   demoDesktopTabsRequested,
   setDemoDesktopTabs,
 } from '../desktop-tabs/state';
-import { galleryBase, galleryLink } from '../gallery/cards';
+import { type GalleryCard, galleryBase, galleryLink } from '../gallery/cards';
 import {
   EMPTY_MANIFEST,
   type GalleryManifest,
@@ -68,15 +68,26 @@ import {
   toggleCollapsed,
   writeViewPrefs,
 } from '../gallery/view-state';
-import { ViewToolbar } from '../gallery/view-toolbar';
+import { ViewToolbar, viewButtonSize } from '../gallery/view-toolbar';
 import { demoShows } from '../settings/access';
 import { getDemoStore } from '../store/current';
+import { type BrandStudio, useBrandStudio } from '../studio/engine';
+import { requestedUiKit } from '../variants/ui-request';
 import {
   demoWorkspaceThemeRequested,
   setDemoWorkspaceTheme,
 } from '../workspace-theme/state';
-import { restartOnboarding, showSignIn } from './actions';
+import { resetDemoData, restartOnboarding, showSignIn } from './actions';
 import { useDemoShell } from './context';
+import {
+  type DockRestore,
+  type LookApply,
+  lookApplyMode,
+  lookIsActive,
+  setDockHandoff,
+  writeDockRestore,
+} from './dock';
+import { applyLookLive, readLookState, worldOfBrand } from './dock-look';
 import { demoToolsUrl } from './launcher';
 import { playLiveSequence } from './live-events';
 
@@ -143,8 +154,12 @@ function OverviewCardView(props: {
   manifest: GalleryManifest;
   compact: boolean;
   layout: ThumbLayout;
-  /** Opens the card and docks the window on the right; none when it can't. */
+  /** Opens the card and docks the window beside the app; none when it can't. */
   onBeside?: (card: OverviewCard) => void;
+  /** The look this card applies is the one on screen. */
+  active?: boolean;
+  /** The card's look is being applied to the preview. */
+  applying?: boolean;
   onRun: (card: OverviewCard) => void;
 }) {
   const device = (): GalleryShotDevice => (props.compact ? 'phone' : 'desktop');
@@ -160,7 +175,12 @@ function OverviewCardView(props: {
       variant="raised"
       data-overview-card={props.card.id}
       data-overview-section={props.card.section}
-      class={cn(props.layout.row && 'flex-row items-stretch')}
+      data-overview-active={props.active ? '' : undefined}
+      aria-current={props.active ? 'true' : undefined}
+      class={cn(
+        props.layout.row && 'flex-row items-stretch',
+        props.active && 'ring-2 ring-brand-accent'
+      )}
     >
       <Card.Media
         class={cn(props.layout.row ? 'w-24 shrink-0 p-2 pr-0' : 'p-3 pb-0')}
@@ -185,6 +205,16 @@ function OverviewCardView(props: {
         <Card.Header>
           <Card.Title>
             {cardTitle(props.card)}
+            <Show when={props.active}>
+              <Badge
+                variant="accent"
+                size="xs"
+                class="ml-2 align-middle"
+                data-overview-active-badge=""
+              >
+                {t('demoOverview.activeBadge')}
+              </Badge>
+            </Show>
             <Show when={props.card.isNew}>
               <Badge
                 variant="accent"
@@ -219,7 +249,11 @@ function OverviewCardView(props: {
                 aria-label={t('demoOverview.newTabLabel', {
                   title: cardTitle(props.card),
                 })}
-                class={buttonClasses({ variant: 'ghost', size: 'icon-sm' })}
+                data-overview-newtab
+                class={buttonClasses({
+                  variant: 'ghost',
+                  size: isTouchDevice() ? 'sheet' : 'icon-sm',
+                })}
               >
                 <ArrowSquareOutIcon class="size-3.5" />
               </a>
@@ -232,7 +266,7 @@ function OverviewCardView(props: {
           >
             <Button
               variant="ghost"
-              size="sm"
+              size={viewButtonSize()}
               data-overview-beside
               aria-label={t('demoOverview.openBesideLabel', {
                 title: cardTitle(props.card),
@@ -244,11 +278,14 @@ function OverviewCardView(props: {
           </Show>
           <Button
             variant="accent"
-            size="sm"
+            size={viewButtonSize()}
             data-overview-action
+            disabled={props.active || props.applying}
             onClick={() => props.onRun(props.card)}
           >
-            {actionLabel(props.card)}
+            {props.applying
+              ? t('demoOverview.applying')
+              : actionLabel(props.card)}
           </Button>
         </Card.Footer>
       </div>
@@ -256,9 +293,22 @@ function OverviewCardView(props: {
   );
 }
 
-/** Whether a card opens a screen the window can dock beside. */
+/** The booking simulator loads three whole apps: not a card to dock beside. */
+const BESIDE_EXCLUDED_ROUTES: readonly string[] = ['/booking-simulator'];
+
+/**
+ * Whether a card opens something the window can dock beside. A look applies
+ * to the live preview, over a kit or not; a route or file would leave a UI
+ * kit, which draws its own frame, and the booking simulator is too heavy.
+ */
 function besideCard(card: OverviewCard): boolean {
-  return card.action.kind === 'route' || card.action.kind === 'file';
+  if (card.action.kind === 'look') return true;
+  if (requestedUiKit() !== undefined) return false;
+  if (card.action.kind === 'file') return true;
+  return (
+    card.action.kind === 'route' &&
+    !BESIDE_EXCLUDED_ROUTES.includes(card.action.route)
+  );
 }
 
 export type OverviewProps = {
@@ -268,6 +318,8 @@ export type OverviewProps = {
   onClose: () => void;
   /** Switches the surface to its Options tab. */
   onOptions: () => void;
+  /** What the surface before this one left: scroll position, applied card. */
+  restore?: DockRestore;
 };
 
 /** The manifest of the gallery's screenshots, read once per overview. */
@@ -287,8 +339,35 @@ function createManifest() {
   return manifest;
 }
 
+/** The studio, or none where the overview is mounted without one. */
+function tryBrandStudio(): BrandStudio | undefined {
+  try {
+    return useBrandStudio();
+  } catch {
+    return undefined;
+  }
+}
+
+/** The scrolling ancestor of an element: the surface's body. */
+function scrollerOf(element: HTMLElement | undefined): HTMLElement | undefined {
+  for (let each = element?.parentElement; each; each = each.parentElement) {
+    if (each.scrollHeight > each.clientHeight) return each;
+  }
+  return undefined;
+}
+
+/** How long the preview waits behind its shimmer before the page reloads. */
+const APPLY_PAINT_MS = 60;
+
 export function DemoOverview(props: OverviewProps) {
   const shell = useDemoShell();
+  const studio = tryBrandStudio();
+  // The look the preview shows, so its card is marked and a click on it does
+  // nothing; the brand and the colour mode follow a live switch.
+  const look = createMemo(() => readLookState(studio?.activeKit().id));
+  const lookActive = (card: OverviewCard) =>
+    card.action.kind === 'look' && lookIsActive(card.action.card, look());
+  const [applying, setApplying] = createSignal<string>();
   const agent = useOfferedLiveAgent();
   const navigate = useNavigate();
   const manifest = createManifest();
@@ -311,6 +390,10 @@ export function DemoOverview(props: OverviewProps) {
     setPrefs('collapsed', toggleCollapsed(prefs.collapsed, section));
     savePrefs();
   };
+
+  // The reset asks here, over the overview: Cancel leaves it open (the
+  // shell's own confirmation closes the panel first).
+  const [confirmingReset, setConfirmingReset] = createSignal(false);
 
   const env = (): OverviewEnv => ({
     agent: agent !== undefined && demoShows('demo-agent'),
@@ -362,10 +445,30 @@ export function DemoOverview(props: OverviewProps) {
     savePrefs();
     spy.reset();
     // The nearest scrolling ancestor is the surface's body.
-    for (let each = bar?.parentElement; each; each = each.parentElement) {
-      if (each.scrollHeight > each.clientHeight) each.scrollTop = 0;
-    }
+    const scroller = scrollerOf(bar);
+    if (scroller) scroller.scrollTop = 0;
   };
+
+  // After a dock move or a soft reload the list opens where it was left.
+  onMount(() => {
+    const restore = props.restore;
+    if (!restore || restore.scroll <= 0) return;
+    let tries = 0;
+    const apply = () => {
+      const scroller = scrollerOf(bar);
+      if (scroller) scroller.scrollTop = restore.scroll;
+      // The cards render over a few frames: look again until it holds.
+      if (
+        (!scroller || scroller.scrollTop < restore.scroll - 1) &&
+        tries < 20
+      ) {
+        tries += 1;
+        timer = setTimeout(apply, 50);
+      }
+    };
+    let timer = setTimeout(apply, 0);
+    onCleanup(() => clearTimeout(timer));
+  });
 
   onMount(() => {
     const span = Telemetry.span('demo.overview_open');
@@ -407,7 +510,10 @@ export function DemoOverview(props: OverviewProps) {
     }
     if (name === 'guide') return shell.openGuide();
     if (name === 'restart') return shell.openStart();
-    if (name === 'reset') return shell.confirmReset();
+    if (name === 'reset') {
+      setConfirmingReset(true);
+      return;
+    }
     if (name === 'about') return shell.openAbout();
     if (name === 'flags') return shell.openAbout('flags');
     if (name === 'onboarding') {
@@ -441,6 +547,48 @@ export function DemoOverview(props: OverviewProps) {
     else agent.openPanel();
   };
 
+  /**
+   * Applies a look. In the dock the preview beside it changes: brand and
+   * colour mode in place, anything else by a soft reload that keeps the dock
+   * (`dock.ts`) behind a shimmer. Without the dock the page reloads as ever.
+   */
+  const applyLook = (
+    card: OverviewCard,
+    target: GalleryCard,
+    mode: LookApply,
+    beside: boolean
+  ) => {
+    const docked = beside || shell.panelDocked();
+    if (beside) {
+      setDockHandoff({
+        at: Date.now(),
+        tab: 'overview',
+        scroll: scrollerOf(bar)?.scrollTop ?? 0,
+      });
+      shell.dockPanel();
+    }
+    if (mode === 'active') return;
+    if (docked && mode === 'live' && studio) {
+      applyLookLive(target, studio);
+      return;
+    }
+    const url = lookUrl(card);
+    if (!url) return;
+    if (!docked) {
+      location.assign(url);
+      return;
+    }
+    writeDockRestore({
+      at: Date.now(),
+      tab: 'overview',
+      scroll: scrollerOf(bar)?.scrollTop ?? 0,
+    });
+    setApplying(card.id);
+    document.documentElement.setAttribute('data-demo-dock-applying', '');
+    // One paint of the shimmer, then the page goes.
+    setTimeout(() => location.assign(url), APPLY_PAINT_MS);
+  };
+
   const run = (card: OverviewCard, beside = false) => {
     const span = Telemetry.span('demo.overview_card');
     span.setAttr('overview.card', card.id);
@@ -448,9 +596,10 @@ export function DemoOverview(props: OverviewProps) {
     span.setAttr('overview.action', card.action.kind);
     const action = card.action;
     if (action.kind === 'look') {
-      const url = lookUrl(card);
+      const mode = lookApplyMode(action.card, look(), worldOfBrand);
+      span.setAttr('overview.look_mode', mode);
       span.end();
-      if (url) location.assign(url);
+      applyLook(card, action.card, mode, beside);
       return;
     }
     if (action.kind === 'page') {
@@ -487,9 +636,16 @@ export function DemoOverview(props: OverviewProps) {
       }}
       class="flex flex-col gap-5"
     >
+      <span class="sr-only" role="status">
+        {applying() ? t('demoOverview.applying') : ''}
+      </span>
       <ViewToolbar
         view="overview"
-        class="-mx-5 -mt-4 px-5 pt-4"
+        class={
+          props.compact
+            ? '-top-4 -mx-5 px-5 pt-1'
+            : '-top-4 -mx-5 -mt-4 px-5 pt-4'
+        }
         ref={(element) => {
           bar = element;
         }}
@@ -504,7 +660,7 @@ export function DemoOverview(props: OverviewProps) {
         active={spy.active()}
         onJump={spy.jump}
         onResetView={resetView}
-        onResetDemo={() => shell.confirmReset()}
+        onResetDemo={() => setConfirmingReset(true)}
         allCollapsed={allCollapsed()}
         onToggleAll={toggleAll}
       />
@@ -544,10 +700,12 @@ export function DemoOverview(props: OverviewProps) {
                           manifest={manifest()}
                           compact={props.compact}
                           layout={layout()}
+                          active={lookActive(card)}
+                          applying={applying() === card.id}
                           onBeside={
-                            isTouchDevice() || shell.panelDocked()
-                              ? undefined
-                              : (each) => run(each, true)
+                            !shell.panelDocked()
+                              ? (each) => run(each, true)
+                              : undefined
                           }
                           onRun={run}
                         />
@@ -560,6 +718,22 @@ export function DemoOverview(props: OverviewProps) {
           }}
         </For>
       </Show>
+      <ConfirmDialog
+        open={confirmingReset()}
+        onOpenChange={setConfirmingReset}
+        title={t('demo.resetConfirmTitle')}
+        body={t('demo.resetConfirmBody')}
+        confirmLabel={t('demo.resetConfirm')}
+        cancelLabel={t('demo.cancel')}
+        tone="danger"
+        pending={shell.busy()}
+        onConfirm={() =>
+          shell.run(async () => {
+            await resetDemoData();
+            return true;
+          })
+        }
+      />
     </div>
   );
 }

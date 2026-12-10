@@ -11,10 +11,14 @@ import { t } from '@app/lib/i18n';
 import { Show } from 'solid-js';
 import { demoShellVisible, requestDemoShell } from '../../ui/visibility';
 
-/** Opens the demo gallery for a key press that reached the page from a frame. */
+/**
+ * Opens (or, when it is open, closes) the demo gallery for Alt+Shift+D that
+ * reached the page from a frame: the focus stays in the frame while the
+ * gallery is open, so the next press comes the same way.
+ */
 export function openDemoGallery(): void {
   if (demoShellVisible()) {
-    requestDemoShell('panel');
+    requestDemoShell('panel-toggle');
     return;
   }
   // Without the controls the page turns the tools on and loads again.

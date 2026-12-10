@@ -360,6 +360,34 @@
   flex-direction: column;
   gap: 12px;
 }
+/* A list that scrolls fades out at the bottom edge until it is scrolled to
+   the end, so a half-cut row reads as "more below". Without scroll-driven
+   animations the list simply stops. */
+@property --wt-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes wt-fade-end {
+  from {
+    --wt-fade: 32px;
+  }
+  92%,
+  to {
+    --wt-fade: 0px;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  [data-wt-root] .wt-tab-list {
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(100% - var(--wt-fade)),
+      transparent
+    );
+    animation: wt-fade-end linear both;
+    animation-timeline: scroll(self block);
+  }
+}
 [data-wt-root] .wt-tab-group {
   display: flex;
   flex-direction: column;
@@ -513,7 +541,7 @@
 /* The Demo button: the one way into the demo gallery, tinted so it reads. */
 [data-wt-root] .wt-rail-row.wt-demo {
   background: var(--hl-soft);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hl) 60%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hl) 55%, currentColor);
   color: var(--ink);
   font-size: 12.5px;
   font-weight: 600;

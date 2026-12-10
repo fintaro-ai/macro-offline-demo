@@ -101,9 +101,8 @@ describe('slides-deck', () => {
     expect(scene.file.fileType).toBe('pptx');
     expect(scene.file.created).toBe(true);
     expect(scene.file.name.de).not.toBe(scene.file.name.en);
-    expect(scene.file.route({ touch: false })).toBe(
-      `/drive/pptx/${scene.file.id}`
-    );
+    // The presentation block has no Drive-nested route.
+    expect(scene.file.route({ touch: false })).toBe(`/pptx/${scene.file.id}`);
     expect(scene.file.route({ touch: true })).toBe(`/pptx/${scene.file.id}`);
     for (const key of [scene.titleKey, scene.descriptionKey]) {
       const [namespace, name] = key.split('.') as [string, string];

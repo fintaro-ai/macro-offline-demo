@@ -84,7 +84,7 @@ it('refuses a task for an agent that is not on the team', async () => {
   });
   expect(refused.status).toBe(403);
   expect(refused.body.error).toBe(
-    'Dieser Agent gehört nicht (mehr) zu deinem Team.'
+    'Dieser Agent gehört nicht (mehr) zu Ihrem Team.'
   );
 });
 

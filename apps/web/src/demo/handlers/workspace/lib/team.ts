@@ -9,6 +9,7 @@ import { teamMembers, teamOf, users } from '../../auth/model';
 import { agentTeam, type PcAgent, type PcIssue, paperclip } from './paperclip';
 import { type Persona, personaFuerNutzer } from './personas';
 import { darf } from './rechte';
+import { englisch } from './sprache';
 
 export type Anwesenheit = 'da' | 'besprechung' | 'fokus' | 'weg';
 
@@ -101,6 +102,21 @@ export const ANWESENHEIT_TEXT: Record<Anwesenheit, string> = {
   weg: 'nicht da',
 };
 
+/** The status lines in the English world. */
+const STATUS_EN: Record<string, string> = {
+  'Kundentermin bis 11:00': 'Customer meeting until 11:00',
+  'unterwegs – München': 'travelling – Munich',
+  'Fokuszeit – Monatsabschluss': 'Focus time – month-end close',
+  'Sprint-Planung': 'Sprint planning',
+  'Fokuszeit bis 12:00': 'Focus time until 12:00',
+  'Support-Übergabe': 'Support handover',
+  Vorlesung: 'Lecture',
+};
+
+function statusZeile(text: string): string {
+  return runtimeWorldText(englisch() ? (STATUS_EN[text] ?? text) : text);
+}
+
 function alsKollege(p: Persona): Kollege {
   const anwesenheit = ANWESENHEIT[p.id] ?? { status: 'da' as const };
   return {
@@ -112,7 +128,7 @@ function alsKollege(p: Persona): Kollege {
     statusText:
       anwesenheit.statusText === undefined
         ? undefined
-        : runtimeWorldText(anwesenheit.statusText),
+        : statusZeile(anwesenheit.statusText),
     personaId: p.id,
     userId: p.userId,
     abteilung: p.abteilung,

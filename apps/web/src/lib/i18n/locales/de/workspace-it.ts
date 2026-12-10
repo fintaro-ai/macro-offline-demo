@@ -7,7 +7,7 @@ export default {
   toWorkplace: 'Zu meinem Arbeitsplatz',
   noAccessTitle: 'Nur für die IT',
   noAccessText:
-    'Dieser Bereich gehört der IT. Die IT schaltet dir Screens über Rechtegruppen frei.',
+    'Dieser Bereich gehört der IT. Die IT schaltet Ihnen Ansichten über Rechtegruppen frei.',
   loadError: 'Das ließ sich nicht laden.',
   cancel: 'Abbrechen',
   close: 'Schließen',
@@ -84,7 +84,7 @@ export default {
   greetMorning: 'Guten Morgen, {{name}}',
   greetDay: 'Hallo, {{name}}',
   greetEvening: 'Guten Abend, {{name}}',
-  overviewIntro: 'Dein digitales Team: {{agents}}, {{goals}}.',
+  overviewIntro: 'Ihr digitales Team: {{agents}}, {{goals}}.',
   agentCount: { one: '{{count}} Agent', other: '{{count}} Agenten' },
   goalCount: { one: '{{count}} Ziel', other: '{{count}} Ziele' },
   overviewDemo: 'Demo-Speicher – Werte simuliert.',
@@ -97,7 +97,7 @@ export default {
   demoFillFailed: 'Hat nicht geklappt.',
   setUpTitle: 'Eingerichtet.',
   setUpText:
-    'Dein CEO-Agent hat seine Strategie zur Freigabe vorgelegt – du findest sie unter',
+    'Ihr CEO-Agent hat seine Strategie zur Freigabe vorgelegt – Sie finden sie unter',
   approvalsLink: 'Freigaben',
   orderNumber: 'Bestellung {{number}}',
   orderBanner: '{{package}} · Status: {{step}}',
@@ -108,12 +108,12 @@ export default {
   tileSpend: 'Ausgaben diesen Monat',
   tileSpendSub: '{{percent}} % von {{budget}} (inkl. Reserve)',
   tileApprovals: 'Offene Freigaben',
-  waitingForYou: 'warten auf dich',
+  waitingForYou: 'warten auf Sie',
   allDecided: 'alles entschieden',
   orgChart: 'Organigramm',
   runsTitle: 'Läufe der letzten 14 Tage',
   runsEmpty:
-    'Noch keine Läufe – sobald die Agenten arbeiten, siehst du hier jeden Tag.',
+    'Noch keine Läufe – sobald die Agenten arbeiten, sehen Sie hier jeden Tag.',
   runsLabel: 'Agenten-Läufe pro Tag',
   runsDay: '{{date}}: {{succeeded}} erfolgreich, {{failed}} fehlgeschlagen',
   runsFrom: 'vor 14 Tagen',
@@ -127,19 +127,21 @@ export default {
   ceoAgent: 'CEO-Agent',
   ceoFallbackName: 'CEO',
   ceoIntro:
-    'Du sprichst mit dem CEO, er führt das Team. Aufgaben und Anfragen landen direkt beim digitalen Team.',
+    'Sie sprechen mit dem CEO, er führt das Team. Aufgaben und Anfragen landen direkt beim digitalen Team.',
   ceoEmpty:
-    'Sag mir, was erledigt werden soll. Ich verteile es an das Team und hole mir deine Freigabe, wo nötig.',
+    'Sagen Sie mir, was erledigt werden soll. Ich verteile es an das Team und hole mir Ihre Freigabe, wo nötig.',
   ceoThinking: 'denkt nach und verteilt …',
   ceoPlaceholder: 'Nachricht an {{name}} …',
   ceoSuggestWeek: 'Wie läuft es diese Woche?',
-  ceoSuggestOffer: 'Kümmere dich um das Polarwerk-Angebot, Entscheidung naht.',
+  ceoSuggestOffer:
+    'Kümmern Sie sich um das Polarwerk-Angebot, die Entscheidung naht.',
   ceoSuggestPurchasing: 'Wir brauchen jemanden für den Einkauf.',
-  ceoSuggestReport: 'Erstelle bis Freitag einen Statusbericht zu Nordlicht.',
+  ceoSuggestReport:
+    'Erstellen Sie bis Freitag einen Statusbericht zu Nordlicht.',
 
   // Digitales Team
   teamIntro:
-    'Der CEO-Agent verteilt die Arbeit. Budgets, Pausen und neue Agenten steuerst du hier – neue Agenten nur mit Freigabe.',
+    'Der CEO-Agent verteilt die Arbeit. Budgets, Pausen und neue Agenten steuern Sie hier – neue Agenten nur mit Freigabe.',
   requestAgent: 'Agent anfragen',
   humansWithApproval: 'Menschen mit Freigabe-Recht',
   taskCount: { one: '{{count}} Aufgabe', other: '{{count}} Aufgaben' },
@@ -154,7 +156,7 @@ export default {
   approvalsEyebrow: 'Menschen entscheiden',
   approvalsTitle: 'Freigaben',
   approvalsIntro:
-    'Was die Agenten nicht allein entscheiden dürfen, landet hier. Jede Entscheidung wird mit deinem Namen protokolliert.',
+    'Was die Agenten nicht allein entscheiden dürfen, landet hier. Jede Entscheidung wird mit Ihrem Namen protokolliert.',
   knowledgeApprovals: 'Wissens-Freigaben',
   openCount: { one: 'Offen ({{count}})', other: 'Offen ({{count}})' },
   allDecidedLong: 'Alles entschieden.',
@@ -176,11 +178,12 @@ export default {
   // Hardware-Key
   keyDialogLabel: 'Freigabe bestätigen',
   keyTitle: 'Mit Hardware-Key bestätigen',
-  keyText: '„{{title}}“ – berühre deinen YubiKey oder bestätige mit Passkey.',
+  keyText:
+    '„{{title}}“ – berühren Sie Ihren YubiKey oder bestätigen Sie mit Passkey.',
   keyUse: 'Key verwenden',
   keyNoKey: 'Kein Key zur Hand? Demo ohne Key',
   keyFailed:
-    'Kein Key erkannt. In der Demo kannst du trotzdem fortfahren – im Betrieb wäre die Freigabe hier gesperrt.',
+    'Kein Key erkannt. In der Demo können Sie trotzdem fortfahren – im Betrieb wäre die Freigabe hier gesperrt.',
   keyContinueDemo: 'Demo: ohne Key fortfahren',
   howHardwareKey: 'Hardware-Key',
   howDemo: 'Demo ohne Key',
@@ -189,12 +192,12 @@ export default {
   rightsEyebrow: 'IT · Rechte',
   rightsTitle: 'Rechte und Freischaltungen',
   rightsIntro:
-    'Wer welche Screens sieht, wer Agenten bauen und abnehmen darf und wer Wissen freigibt – über Rechtegruppen. Im Betrieb sind das Gruppen in Pocket ID.',
+    'Wer welche Ansichten sieht, wer Agenten bauen und abnehmen darf und wer Wissen freigibt – über Rechtegruppen. Im Betrieb sind das Gruppen in Pocket ID.',
   rightsGroups: 'Rechtegruppen',
   rightsGroupsIntro:
     'Was eine Gruppe darf. Jede Person kann in mehreren Gruppen sein.',
   right: 'Recht',
-  kindScreen: 'Screen',
+  kindScreen: 'Ansicht',
   kindAbility: 'Fähigkeit',
   kindModule: 'Modul',
   rightChat: 'Kommunikation',
@@ -217,15 +220,15 @@ export default {
   rightDeliveryNotesHint:
     'Lieferscheine erfassen, mit der Bestellung abgleichen, Wareneingang buchen',
   groupRightLabel: '{{group}}: {{right}}',
-  itKeepsScreens: 'Die IT behält alle Screens',
+  itKeepsScreens: 'Die IT behält alle Ansichten',
   people: 'Personen',
   peopleIntro:
-    'Gruppen, Abteilungen und Projekte je Person. Daraus ergeben sich die Screens und was jemand im Brain sieht: alles aus der Abteilung, dazu alles, was seinen Projekten zugeordnet ist.',
+    'Gruppen, Abteilungen und Projekte je Person. Daraus ergeben sich die Ansichten und was jemand im Brain sieht: alles aus der Abteilung, dazu alles, was seinen Projekten zugeordnet ist.',
   person: 'Person',
   departmentsAndProjects: 'Abteilungen & Projekte',
-  screens: 'Screens',
+  screens: 'Ansichten',
   personInGroup: '{{person}} in {{group}}',
-  cannotLeaveIt: 'Du kannst dich nicht selbst aus der IT nehmen',
+  cannotLeaveIt: 'Sie können sich nicht selbst aus der IT nehmen',
   departmentsOf: 'Abteilungen von {{name}}',
   projectsOf: 'Projekte von {{name}}',
   department: 'Abteilung',
@@ -261,10 +264,10 @@ export default {
   orderEyebrowNumber: 'IT · Bestellung {{number}}',
   noOrderTitle: 'Noch keine Bestellung',
   noOrderText:
-    'Paket und Preis ergeben sich aus der Einrichtung. Am Ende des Assistenten bestellst du den Server.',
+    'Paket und Preis ergeben sich aus der Einrichtung. Am Ende des Assistenten bestellen Sie den Server.',
   toSetup: 'Zur Einrichtung',
   orderIntro:
-    '{{company}} · {{users}} · bestellt von {{by}}. Den Fortschritt siehst du hier – auch als Ansicht für die Geschäftsführung.',
+    '{{company}} · {{users}} · bestellt von {{by}}. Den Fortschritt sehen Sie hier – auch als Ansicht für die Geschäftsführung.',
   stepOrdered: 'Bestellt',
   stepOrderedText: 'Bestellung ist bei {{name}} eingegangen.',
   stepPrepared: 'Server vorbereitet',
@@ -303,13 +306,13 @@ export default {
   setupStepRules: 'Regeln',
   setupStepSummary: 'Übersicht',
   setupExisting:
-    '„{{name}}“ ist bereits eingerichtet. Wenn du hier fertig wirst, entsteht eine weitere Firma.',
+    '„{{name}}“ ist bereits eingerichtet. Wenn Sie hier fertig werden, entsteht eine weitere Firma.',
   stepN: 'Schritt {{n}}',
   setupCompanyTitle: 'Für wen richten wir {{name}} ein?',
   setupCompanyText:
     'Ein, zwei Sätze reichen. Daraus schlägt {{name}} später Ziele und das passende digitale Team vor.',
   companyName: 'Firmenname',
-  whatDoYouDo: 'Was macht ihr?',
+  whatDoYouDo: 'Was macht Ihr Unternehmen?',
   howManyPeople: 'Wie viele Menschen arbeiten mit {{name}}?',
   usersTeams: 'Nutzer · {{teams}} Teams à 10',
   setupTeamsTitle: 'Teams und Kontingente',
@@ -331,10 +334,11 @@ export default {
     'Ziele geben dem CEO-Agenten die Richtung. Jede Aufgabe, die er verteilt, hängt an einem davon.',
   suggestGoals: 'Ziele und Team vorschlagen lassen',
   chosenGoals: 'Gewählte Ziele',
-  noGoals: 'Noch keine – wähle unten oder lass dir welche vorschlagen.',
+  noGoals:
+    'Noch keine – wählen Sie unten oder lassen Sie sich welche vorschlagen.',
   removeGoal: 'Ziel entfernen',
   ownGoal: 'Eigenes Ziel …',
-  setupTeamTitle: 'Dein digitales Team',
+  setupTeamTitle: 'Ihr digitales Team',
   setupTeamText:
     'Der CEO-Agent führt, die anderen berichten an ihn. Jeder Agent hat ein Monatsbudget – ist es aufgebraucht, pausiert er und fragt nach.',
   ceoNameLabel: 'Name des CEO-Agenten',
@@ -343,11 +347,11 @@ export default {
   perMonthShort: '€ / Mon.',
   setupConnectorsTitle: 'Woran wird {{name}} angebunden?',
   setupConnectorsText:
-    'Konnektoren geben den Agenten Zugriff auf eure Systeme. Alles läuft über den {{name}} AI Server im Haus.',
+    'Konnektoren geben den Agenten Zugriff auf Ihre Systeme. Alles läuft über den {{name}} AI Server im Haus.',
   neededBy: 'gebraucht von {{names}}',
   setupRulesTitle: 'Regeln und Freigaben',
   setupRulesText:
-    'Hier legst du fest, wann ein Mensch entscheiden muss. Jeder Schritt der Agenten wird protokolliert.',
+    'Hier legen Sie fest, wann ein Mensch entscheiden muss. Jeder Schritt der Agenten wird protokolliert.',
   ruleNewAgents: 'Neue Agenten brauchen eine Freigabe',
   ruleNewAgentsText:
     'Will der CEO-Agent jemanden einstellen, entscheidet ein Mensch.',
@@ -361,12 +365,12 @@ export default {
   almostDone: 'Fast fertig',
   setupSummaryTitle: 'Das entsteht jetzt',
   setupSummaryText:
-    'Daraus ergibt sich dein Paket. Mit „Bestellen & Einrichten“ bestellst du den Server und {{name}} legt alles für das digitale Team an. Der CEO-Agent legt dir danach seine Strategie zur Freigabe vor.',
+    'Daraus ergibt sich Ihr Paket. Mit „Bestellen & Einrichten“ bestellen Sie den Server und {{name}} legt alles für das digitale Team an. Der CEO-Agent legt Ihnen danach seine Strategie zur Freigabe vor.',
   agentBudgetMonth: 'Agenten-Budget / Monat',
   capWithReserve: 'Obergrenze inkl. 20 % Reserve: {{amount}}',
   quotasMonth: 'Kontingente / Monat',
   euroPerMonth: '{{amount}} € / Monat',
-  orgPreviewApprovers: 'Freigaben: du und deine Freigeber',
+  orgPreviewApprovers: 'Freigaben: Sie und Ihre Freigeber',
   teamLine: {
     one: '{{name}} · {{count}} Person · {{amount}} €',
     other: '{{name}} · {{count}} Personen · {{amount}} €',
@@ -391,13 +395,13 @@ export default {
   livePreview: 'Live-Vorschau',
   newCompany: 'Neue Firma',
   peopleTeams: '{{people}} Personen · {{teams}} Teams',
-  agentsInStep4: 'Agenten wählst du in Schritt 4.',
+  agentsInStep4: 'Agenten wählen Sie in Schritt 4.',
   quotas: 'Kontingente',
   aiUseMax: 'KI-Verbrauch / Monat (höchstens)',
   aiUseNote:
     'Obergrenzen für Rechenleistung, keine Fixkosten. Das Agenten-Budget ist mit 20 % Reserve ({{amount}}) im Paketpreis enthalten; die Team-Kontingente werden nach Verbrauch abgerechnet.',
   packageAndPrice: 'Paket und Preis',
-  yourPackage: 'Dein Paket',
+  yourPackage: 'Ihr Paket',
   guidePricesLong: 'Richtwerte – Preise werden noch definiert',
   dataVolume: 'Datenmenge:',
   noLicenses: 'Keine Nutzerlizenzen. Mehr Daten in Stufen zu {{size}} GB.',

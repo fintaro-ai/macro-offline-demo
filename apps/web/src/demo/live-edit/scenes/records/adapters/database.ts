@@ -49,6 +49,7 @@ import {
   removeDatabase,
   viewerOf,
 } from './db-store';
+import { createFollower, type Follower } from './follow';
 
 export type ColumnType = 'text' | 'number' | 'select' | 'date' | 'boolean';
 
@@ -136,12 +137,12 @@ type ColumnOp = {
   options?: { key: string; label: LiveText }[];
 };
 
-/** The window box of a grid cell: the data column `index` (from 0) of a row. */
-export function gridCellRect(
+/** The grid cell: the data column `index` (from 0) of a row, or the row itself. */
+export function gridCellElement(
   rowId: string,
   index: number,
   root: ParentNode = document
-): Rect | undefined {
+): HTMLElement | undefined {
   const row = [
     ...root.querySelectorAll<HTMLElement>('[data-grid-row-id]'),
   ].find((element) => element.dataset.gridRowId === rowId);
@@ -150,7 +151,43 @@ export function gridCellRect(
   const cell = row.querySelector<HTMLElement>(
     `[data-grid-cell][data-grid-column="${index + 1}"]`
   );
-  const box = (cell ?? row).getBoundingClientRect();
+  return cell ?? row;
+}
+
+/**
+ * How much of a row's left side stays covered when the grid scrolls sideways:
+ * the right edge of its sticky cells (the open button, the first column).
+ */
+export function stickyInset(cell: HTMLElement): number {
+  const row = cell.closest<HTMLElement>('[data-grid-row-id]');
+  if (!row) return 0;
+  let edge = row.getBoundingClientRect().left;
+  for (const other of row.querySelectorAll<HTMLElement>('[data-grid-cell]')) {
+    if (other === cell || getComputedStyle(other).position !== 'sticky') {
+      continue;
+    }
+    edge = Math.max(edge, other.getBoundingClientRect().right);
+  }
+  // The row's open button is a sticky sibling that is not a data cell.
+  for (const other of row.children) {
+    if (other === cell || !(other instanceof HTMLElement)) continue;
+    if (getComputedStyle(other).position === 'sticky') {
+      edge = Math.max(edge, other.getBoundingClientRect().right);
+    }
+  }
+  const scroller = row.parentElement?.getBoundingClientRect().left ?? 0;
+  return Math.max(0, edge - Math.max(scroller, 0));
+}
+
+/** The window box of a grid cell: the data column `index` (from 0) of a row. */
+export function gridCellRect(
+  rowId: string,
+  index: number,
+  root: ParentNode = document
+): Rect | undefined {
+  const cell = gridCellElement(rowId, index, root);
+  if (!cell) return undefined;
+  const box = cell.getBoundingClientRect();
   if (box.width <= 0 || box.height <= 0) return undefined;
   return { left: box.left, top: box.top, width: box.width, height: box.height };
 }
@@ -158,12 +195,18 @@ export function gridCellRect(
 export type DatabaseAdapterDeps = {
   store: () => DemoStore;
   cellRect: (rowId: string, index: number) => Rect | undefined;
+  /** The cell on screen, which the grid follows. */
+  cellElement?: (rowId: string, index: number) => HTMLElement | undefined;
 };
 
 const realDeps: DatabaseAdapterDeps = {
   store: getDemoStore,
   cellRect: (rowId, index) => gridCellRect(rowId, index),
+  cellElement: (rowId, index) => gridCellElement(rowId, index),
 };
+
+/** How long the agent the grid follows may stay quiet before another one leads. */
+const LEAD_QUIET_MS = 3_000;
 
 class DatabaseAdapter implements EditorAdapter {
   readonly kind = 'database' as const;
@@ -172,8 +215,23 @@ class DatabaseAdapter implements EditorAdapter {
   /** Column keys in grid order. */
   private columns: string[] = [];
   private shown = new Set<string>();
+  private follower: Follower | undefined;
+  private lead: string | undefined;
+  private leadAt = Number.NEGATIVE_INFINITY;
 
   constructor(private readonly deps: DatabaseAdapterDeps) {}
+
+  /** Scrolls the grid so the cell being written stays in view, down and, on a phone, across. */
+  private follow(agentId: string, rowId: string, index: number): void {
+    const cell = this.deps.cellElement?.(rowId, index);
+    if (!cell) return;
+    // Agents write apart: the grid stays with the one that led until it has been quiet a while.
+    const now = performance.now();
+    if (this.lead !== agentId && now - this.leadAt < LEAD_QUIET_MS) return;
+    this.lead = agentId;
+    this.leadAt = now;
+    this.follower?.follow(cell, { leftInset: stickyInset(cell) });
+  }
 
   private get ids() {
     return dbIds(this.file?.id ?? '');
@@ -211,6 +269,9 @@ class DatabaseAdapter implements EditorAdapter {
       location.hash = '#/home';
       await new Promise((resolve) => setTimeout(resolve, 150));
     }
+    this.follower?.dispose();
+    this.follower = createFollower(env);
+    this.lead = undefined;
     showRoute(route);
     await waitFor(() => document.querySelector('[role="grid"][data-grid]'), {
       signal: env.signal,
@@ -336,7 +397,30 @@ class DatabaseAdapter implements EditorAdapter {
     });
   }
 
+  /** The newest column's header, which a phone has to scroll to. */
+  private followColumn(agentId: string, header: HTMLElement): void {
+    const now = performance.now();
+    if (this.lead !== agentId && now - this.leadAt < LEAD_QUIET_MS) return;
+    this.lead = agentId;
+    this.leadAt = now;
+    const cell = document.querySelector<HTMLElement>(
+      '[data-grid-row-id] [data-grid-cell]'
+    );
+    this.follower?.follow(header, {
+      leftInset: cell ? stickyInset(cell) : 0,
+    });
+  }
+
   private showColumn(agent: AgentSpec, env: AdapterEnv): void {
+    // The grid draws the header a moment after the write.
+    setTimeout(() => {
+      if (env.signal.aborted) return;
+      const headers = document.querySelectorAll<HTMLElement>(
+        '[role="columnheader"]'
+      );
+      const last = headers[headers.length - 1];
+      if (last) this.followColumn(agent.id, last);
+    }, 200);
     this.place(agent, env, () => {
       const headers = document.querySelectorAll<HTMLElement>(
         '[role="columnheader"]'
@@ -375,8 +459,10 @@ class DatabaseAdapter implements EditorAdapter {
       if (env.signal.aborted || tries > 15) return;
       tries += 1;
       const rect = this.deps.cellRect(rowId, index);
-      if (rect) flashRects([rect], color);
-      else setTimeout(attempt, 100);
+      if (rect) {
+        this.follow(agent.id, rowId, index);
+        flashRects([rect], color);
+      } else setTimeout(attempt, 100);
     };
     attempt();
   }
@@ -403,6 +489,8 @@ class DatabaseAdapter implements EditorAdapter {
   finish(_file: LiveFileRef, env: AdapterEnv): void {
     for (const id of this.shown) env.overlay.place(id, undefined);
     this.shown.clear();
+    this.follower?.dispose();
+    this.follower = undefined;
   }
 }
 

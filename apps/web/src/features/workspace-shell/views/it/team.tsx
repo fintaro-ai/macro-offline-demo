@@ -7,7 +7,7 @@ import PlayIcon from '@icon/system/regular/play.svg';
 import PlusIcon from '@icon/system/regular/plus.svg';
 import { useMutation, useQuery } from '@tanstack/solid-query';
 import { cn } from '@ui/utils/classname';
-import { type Accessor, createSignal, For, Show } from 'solid-js';
+import { type Accessor, createSignal, For, onCleanup, Show } from 'solid-js';
 import { euroCent, spentShare, statusText } from '../../components/it/format';
 import { AgentTile, BudgetBar, StatusDot } from '../../components/it/parts';
 import { PageHeader } from '../../components/page-header';
@@ -50,6 +50,13 @@ function centreOn(scroller: HTMLElement, root: HTMLElement) {
     (node.left + node.width / 2 - (view.left + view.width / 2)) * scale;
 }
 
+/** Marks which sides of a scroller have more to show (`data-links`, `data-rechts`), for the edge fades. */
+function markEdges(el: HTMLElement) {
+  el.dataset.links = el.scrollLeft > 2 ? '1' : '';
+  el.dataset.rechts =
+    el.scrollLeft + el.clientWidth < el.scrollWidth - 2 ? '1' : '';
+}
+
 function OrgChart(props: { data: Accessor<ItTeamPage> }) {
   const open = useOpenItPage();
   let rootNode: HTMLDivElement | undefined;
@@ -77,10 +84,15 @@ function OrgChart(props: { data: Accessor<ItTeamPage> }) {
       </PageHeader>
       <div class="px-4 pb-10 md:px-8">
         <div
-          class="ws-card overflow-x-auto p-6 md:p-10"
+          class="ws-card ws-scroll-x overflow-x-auto p-6 md:p-10"
+          onScroll={(e) => markEdges(e.currentTarget)}
           ref={(scroller) =>
             onElementConnect(scroller, () => {
               if (rootNode) centreOn(scroller, rootNode);
+              markEdges(scroller);
+              const observer = new ResizeObserver(() => markEdges(scroller));
+              observer.observe(scroller);
+              onCleanup(() => observer.disconnect());
             })
           }
         >
@@ -164,7 +176,12 @@ function AgentCard(props: { agent: ItAgent; open: number }) {
           radius={12}
         />
         <div class="min-w-0">
-          <div class="truncate font-semibold">{props.agent.name}</div>
+          <div
+            class="line-clamp-2 leading-tight font-semibold [overflow-wrap:anywhere] hyphens-auto"
+            title={props.agent.name}
+          >
+            {props.agent.name}
+          </div>
           <div class="flex items-center gap-1 whitespace-nowrap text-[11px] text-ws-muted">
             <StatusDot status={props.agent.status} />
             {statusText(props.agent.status)} ·{' '}

@@ -140,13 +140,19 @@ export default function DemoShell() {
   };
 
   onMount(() => {
-    const stop = onDemoShellRequest((surface) => {
-      if (surface === 'panel') api.openPanel();
-      else if (surface === 'guide') api.openGuide();
-      else if (surface === 'about') api.openAbout();
-      else if (surface === 'start') api.openStart();
-      // 'agent' opens the Live-Agent panel, which its provider handles.
-    });
+    const stop = onDemoShellRequest(
+      (surface) => {
+        if (surface === 'panel') api.openPanel();
+        else if (surface === 'panel-toggle') {
+          if (state.panel) api.closePanel();
+          else api.openPanel();
+        } else if (surface === 'guide') api.openGuide();
+        else if (surface === 'about') api.openAbout();
+        else if (surface === 'start') api.openStart();
+        // 'agent' opens the Live-Agent panel, which its provider handles.
+      },
+      { holdsRequests: true }
+    );
     onCleanup(stop);
     // Alt+Shift+D opens and closes the demo controls, also while the
     // launcher button is hidden.

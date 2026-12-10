@@ -63,6 +63,7 @@ export function WorkspaceMain(props: {
   return (
     <div
       data-workspace-root
+      data-ws-frame
       class="flex size-full min-w-0 flex-col text-ws-ink"
       style={{ '--ws-team-unten': '0px' }}
     >
@@ -93,6 +94,7 @@ export function WorkspaceMain(props: {
         <TeamLeiste
           touch={props.touch}
           onOpen={shell.openPage}
+          withIsland
           insel={
             <Insel
               personaId={shell.persona()?.id ?? ''}

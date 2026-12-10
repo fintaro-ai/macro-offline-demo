@@ -167,7 +167,10 @@ export const FORM_FEEDBACK: LiveScene = {
         typed(FORM_SECTION_DESCRIPTION, FORM_INTRO, { pace: 'brisk' }),
         pause(900),
         ...QUESTIONS.flatMap(questionSteps),
-        status('veröffentlicht den Entwurf', 'publishes the draft'),
+        status(
+          'speichert das Layout für die Vorschau',
+          'saves the layout for the preview'
+        ),
         op('publish'),
         pause(1800),
       ],

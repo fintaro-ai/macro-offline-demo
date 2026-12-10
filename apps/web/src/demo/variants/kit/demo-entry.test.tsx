@@ -11,7 +11,9 @@ vi.mock('../../ui/visibility', () => ({
   requestDemoShell: (surface: string) => shell.requests.push(surface),
 }));
 
-const { DemoEntry, demoEntryShown } = await import('./demo-entry');
+const { DemoEntry, demoEntryShown, openDemoGallery } = await import(
+  './demo-entry'
+);
 
 describe('DemoEntry', () => {
   beforeEach(() => {
@@ -48,5 +50,10 @@ describe('DemoEntry', () => {
     const { container } = render(() => <DemoEntry />);
     expect(container.querySelector('[data-kit-demo-entry]')).toBeNull();
     expect(demoEntryShown()).toBe(false);
+  });
+
+  it('answers Alt+Shift+D from a frame as a toggle of the controls', () => {
+    openDemoGallery();
+    expect(shell.requests).toEqual(['panel-toggle']);
   });
 });

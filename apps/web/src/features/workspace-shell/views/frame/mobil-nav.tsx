@@ -59,6 +59,7 @@ export function MobilLeiste(props: {
       <nav
         id="ws-mobil-leiste"
         data-workspace-root
+        data-mobile-dock-island
         class="ws-mobil-leiste ws-glass pointer-events-auto mx-2 mb-2 flex items-stretch justify-around px-1 py-1"
         aria-label={t('workspaceShell.mainNavigation')}
       >

@@ -42,6 +42,9 @@ const STICKY_TURN = -0.025;
 
 export const CANVAS_COLORS = {
   ink: '#1e293b',
+  /** Free text and arrows follow the theme, as the canvas's own default ink does. */
+  text: 'var(--color-ink)',
+  connector: 'var(--color-ink-muted)',
   line: '#475569',
   blue: '#dbeafe',
   green: '#dcfce7',
@@ -72,7 +75,12 @@ export type CanvasBoxOp = {
   opacity?: number;
   /** A sticky note: a slight turn and no outline. */
   sticky?: boolean;
+  /** Where and how large it stands on a narrow screen (see `compactOp`). */
+  compact?: CompactBox;
 };
+
+/** The box an item takes on a narrow screen; what it leaves out stays as drawn. */
+export type CompactBox = { x: number; y: number; w?: number; h?: number };
 
 export type CanvasTextBoxOp = {
   kind: 'text-box';
@@ -82,6 +90,8 @@ export type CanvasTextBoxOp = {
   w: number;
   size?: number;
   color?: string;
+  /** Where it stands on a narrow screen; `size` replaces the font size. */
+  compact?: CompactBox & { size?: number };
 };
 
 export type CanvasLinkOp = {
@@ -95,10 +105,29 @@ export type CanvasLinkOp = {
   head?: ConnectorHead;
   color?: string;
   dashed?: boolean;
+  /** The anchors it uses on a narrow screen. */
+  compact?: { fromAnchor?: ConnectorAnchor; toAnchor?: ConnectorAnchor };
 };
 
 export type CanvasMoveOp = { kind: 'move'; id: string; x: number; y: number };
 export type CanvasRecolorOp = { kind: 'recolor'; id: string; fill: string };
+
+/**
+ * The op as a narrow screen draws it (a phone, a small window): the box,
+ * text or anchors its `compact` entry names replace the desktop ones. Any
+ * other op, and an op without a `compact` entry, is returned as it is.
+ */
+export function compactOp(op: EditOp): EditOp {
+  const named = op as { kind?: string; compact?: unknown };
+  if (!named.compact) return op;
+  const { compact, ...rest } = named as typeof named & {
+    compact: Record<string, unknown>;
+  };
+  const detail = Object.fromEntries(
+    Object.entries(compact).filter(([, value]) => value !== undefined)
+  );
+  return { ...rest, ...detail } as EditOp;
+}
 
 /** The result of one op: the new scene and what it touched (for the cursor and the flash). */
 export type CanvasChange = {
@@ -225,7 +254,7 @@ function createTextBox(
     transform: translation(op.x, op.y),
     appearance: {
       fill: 'transparent',
-      stroke: op.color ?? CANVAS_COLORS.ink,
+      stroke: op.color ?? CANVAS_COLORS.text,
       strokeWidth: 2,
       opacity: 1,
       cornerRadius: 0,
@@ -285,7 +314,7 @@ function createLink(
     transform: translation(0, 0),
     appearance: {
       fill: 'transparent',
-      stroke: op.color ?? CANVAS_COLORS.line,
+      stroke: op.color ?? CANVAS_COLORS.connector,
       strokeWidth: 2,
       ...(op.dashed ? { strokeStyle: 'dashed' as const } : {}),
       opacity: 1,

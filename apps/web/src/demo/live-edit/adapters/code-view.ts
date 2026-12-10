@@ -41,8 +41,21 @@ function clamp(view: EditorView, pos: number): number {
   return Math.max(0, Math.min(pos, view.state.doc.length));
 }
 
+/** The phone's floating bottom chrome (composer, dock), which can lie over the editor's lower edge. */
+const BOTTOM_CHROME_SELECTOR = '[data-mobile-dock-island],[data-float-region]';
+
+/** The editor's scroller, cut off above the phone's bottom chrome that covers it. */
 function visibleBox(view: EditorView): DOMRect {
-  return view.scrollDOM.getBoundingClientRect();
+  const box = view.scrollDOM.getBoundingClientRect();
+  let bottom = box.bottom;
+  for (const element of document.querySelectorAll(BOTTOM_CHROME_SELECTOR)) {
+    const chrome = element.getBoundingClientRect();
+    if (chrome.width <= 0 || chrome.height <= 0) continue;
+    if (chrome.top > box.top + REVEAL_MARGIN && chrome.top < bottom) {
+      bottom = chrome.top;
+    }
+  }
+  return new DOMRect(box.left, box.top, box.width, bottom - box.top);
 }
 
 /** The caret as a thin box one line high. */
@@ -53,8 +66,9 @@ function caretRect(view: EditorView, pos: number): Rect | undefined {
   if (coords.bottom < scroller.top || coords.top > scroller.bottom) {
     return undefined;
   }
+  // A caret on a long line can lie right of the editor; keep its flag at the edge.
   return {
-    left: coords.left,
+    left: Math.max(scroller.left, Math.min(coords.left, scroller.right - 2)),
     top: coords.top,
     width: 2,
     height: Math.max(coords.bottom - coords.top, 12),
@@ -105,20 +119,32 @@ export const domCodeViewPort: CodeViewPort = {
   reveal(pos) {
     const view = firstView();
     if (!view) return;
-    const coords = view.coordsAtPos(clamp(view, pos));
+    const at = clamp(view, pos);
+    const coords = view.coordsAtPos(at);
     const scroller = visibleBox(view);
-    if (
+    const inView =
       coords &&
       coords.top >= scroller.top + REVEAL_MARGIN / 2 &&
-      coords.bottom <= scroller.bottom - REVEAL_MARGIN / 2
-    ) {
+      coords.bottom <= scroller.bottom - REVEAL_MARGIN / 2;
+    // A long line (an assertion) never drags the code sideways: the view
+    // always shows the lines from their first column, under the gutter.
+    const home = () => {
+      if (view.scrollDOM.scrollLeft !== 0) view.scrollDOM.scrollLeft = 0;
+    };
+    if (inView) {
+      home();
       return;
     }
     view.dispatch({
-      effects: EditorView.scrollIntoView(clamp(view, pos), {
+      effects: EditorView.scrollIntoView(at, {
         y: 'nearest',
-        yMargin: REVEAL_MARGIN,
+        yMargin:
+          REVEAL_MARGIN +
+          (view.scrollDOM.getBoundingClientRect().bottom - scroller.bottom),
       }),
     });
+    // The editor scrolls on its next measure, and sideways too when the line
+    // is long; put the first column back once it has.
+    requestAnimationFrame(() => requestAnimationFrame(home));
   },
 };

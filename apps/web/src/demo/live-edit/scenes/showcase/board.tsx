@@ -4,9 +4,12 @@
  * summary card. It only draws what `team-model.ts` decided; `board-mount.tsx`
  * puts it on the page and wires it to the run.
  *
- * The board is docked at the left edge, collapsible, and carries
- * `data-demo-fx-card` so the live dock keeps clear of it. On a phone it starts
- * collapsed to one line below the header.
+ * On a desktop the board is docked at the bottom left, as wide as the app's
+ * navigation column (so it never reaches into the list beside it), two lines
+ * per agent, collapsible, and carries `data-demo-fx-card` so the live dock
+ * keeps clear of it. On a phone it starts collapsed to one line and stacks on
+ * the live dock (`bottomOffset`), which is why it does not count as an
+ * obstacle there.
  */
 import { t } from '@app/lib/i18n';
 import ArrowSquareOutIcon from '@icon/system/regular/arrow-square-out.svg';
@@ -16,7 +19,7 @@ import PauseIcon from '@icon/system/regular/pause.svg';
 import PlayIcon from '@icon/system/regular/play.svg';
 import { Button } from '@ui';
 import { cn } from '@ui/utils/classname';
-import { createSignal, For, Show } from 'solid-js';
+import { createSignal, Index, Show } from 'solid-js';
 import { match } from 'ts-pattern';
 import { AGENT_PALETTES } from '../../presence-model';
 import type { SessionSnapshot } from '../../session';
@@ -40,6 +43,11 @@ export type TeamBoardProps = {
   /** How long the run took, for the summary; read when the run is over. */
   elapsedMs(): number;
   touch: boolean;
+  /**
+   * On a phone: how far the board sits above the window's bottom edge, so it
+   * stacks on the live dock (`board-mount.tsx` reads where the dock is).
+   */
+  bottomOffset?: number;
   onOpen(id: TeamPartId): void;
   onHold(agentId: string): void;
   onRelease(agentId: string): void;
@@ -63,6 +71,7 @@ export function stateText(state: RowState): string {
     .with('writing', () => t('demoLiveTeam.stateWriting'))
     .with('waiting', () => t('demoLiveTeam.stateWaiting'))
     .with('done', () => t('demoLiveTeam.stateDone'))
+    .with('stopped', () => t('demoLiveTeam.stateStopped'))
     .with('paused', () => t('demoLiveTeam.statePaused'))
     .with('unavailable', () => t('demoLiveTeam.stateUnavailable'))
     .exhaustive();
@@ -80,16 +89,23 @@ export function kindText(kind: TeamPartKind): string {
 
 function Row(props: {
   row: BoardRow;
+  touch: boolean;
   onOpen(id: TeamPartId): void;
   onHold(agentId: string): void;
   onRelease(agentId: string): void;
 }) {
   const palette = () => AGENT_PALETTES[props.row.color];
+  const quiet = () =>
+    props.row.state === 'unavailable' || props.row.state === 'done';
+  const holdLabel = () =>
+    props.row.held
+      ? t('demoLiveTeam.resumeLabel', { name: props.row.name })
+      : t('demoLiveTeam.pauseLabel', { name: props.row.name });
   return (
     <li
       data-demo-team-row={props.row.agentId}
       data-state={props.row.state}
-      class="flex min-w-0 flex-col gap-0.5 rounded-xl px-2 py-1.5"
+      class="flex min-w-0 flex-col rounded-xl px-2 py-1"
     >
       <div class="flex min-w-0 items-center gap-2 text-xs">
         <span
@@ -98,52 +114,53 @@ function Row(props: {
             'size-2.5 shrink-0 rounded-full',
             props.row.state === 'writing' &&
               'animate-pulse motion-reduce:animate-none',
-            (props.row.state === 'unavailable' || props.row.state === 'done') &&
-              'opacity-60'
+            quiet() && 'opacity-60'
           )}
           style={{ background: palette().solid }}
         />
-        <span class="min-w-0 truncate font-medium text-ink">
+        <span
+          title={t(ROLE_KEYS[props.row.role])}
+          class="shrink-0 font-medium text-ink"
+        >
           {props.row.name}
         </span>
-        <span class="shrink-0 text-ink-muted">
-          {t(ROLE_KEYS[props.row.role])}
-        </span>
         <span
-          data-demo-team-state
-          class={cn(
-            'ml-auto shrink-0 rounded-full px-2 py-0.5 text-[11px]',
-            props.row.state === 'done' && 'bg-ink/5 text-ink-muted',
-            props.row.state === 'writing' && 'text-ink',
-            props.row.state === 'waiting' && 'text-ink-muted',
-            props.row.state === 'paused' && 'text-ink-muted',
-            props.row.state === 'unavailable' && 'text-ink-muted'
-          )}
+          data-demo-team-file
+          title={`${props.row.fileName} (${kindText(props.row.kind)})`}
+          class="min-w-0 flex-1 truncate text-ink-muted"
         >
-          {stateText(props.row.state)}
+          {props.row.label}
         </span>
       </div>
       <div class="flex min-w-0 items-center gap-1 pl-[18px]">
-        <div class="min-w-0 flex-1">
-          <div data-demo-team-file class="truncate text-xs text-ink">
-            {props.row.fileName}
-          </div>
-          <div class="truncate text-[11px] text-ink-muted">
-            <Show when={props.row.status} fallback={kindText(props.row.kind)}>
+        <div
+          data-demo-team-line
+          title={props.row.status}
+          class="flex min-w-0 flex-1 items-baseline gap-1 text-[11px]"
+        >
+          <span
+            data-demo-team-state
+            class={cn(
+              'shrink-0',
+              props.row.state === 'writing' && 'font-medium text-ink',
+              props.row.state !== 'writing' && 'text-ink-muted'
+            )}
+          >
+            {stateText(props.row.state)}
+          </span>
+          <Show when={props.touch && props.row.status}>
+            <span class="min-w-0 truncate text-ink-muted">
               {props.row.status}
-            </Show>
-          </div>
+            </span>
+          </Show>
         </div>
         <Show when={props.row.canHold}>
           <Button
             variant="ghost"
-            size="icon-sm"
+            size={props.touch ? 'icon-md' : 'icon-xs'}
             data-demo-team-hold={props.row.held ? 'resume' : 'pause'}
-            aria-label={
-              props.row.held
-                ? t('demoLiveTeam.resumeLabel', { name: props.row.name })
-                : t('demoLiveTeam.pauseLabel', { name: props.row.name })
-            }
+            title={holdLabel()}
+            aria-label={holdLabel()}
             onClick={() =>
               props.row.held
                 ? props.onRelease(props.row.agentId)
@@ -157,7 +174,7 @@ function Row(props: {
         </Show>
         <Button
           variant="ghost"
-          size="sm"
+          size={props.touch ? 'md' : 'xs'}
           disabled={!props.row.canOpen}
           data-demo-team-open={props.row.partId}
           aria-label={t('demoLiveTeam.openLabel', {
@@ -189,18 +206,26 @@ export function TeamBoard(props: TeamBoardProps) {
   const counts = () => progress(rows());
   return (
     <section
-      {...{ [LIVE_EDIT_UI_ATTRIBUTE]: '' }}
+      {...(props.touch ? { [LIVE_EDIT_UI_ATTRIBUTE]: '' } : {})}
       data-demo-team-board
       data-demo-fx-card
       data-status={props.state.status}
       data-collapsed={collapsed() ? '' : undefined}
       aria-label={t('demoLiveTeam.boardLabel')}
       class={cn(
-        'menu-surface fixed z-float flex flex-col rounded-2xl px-2 py-2',
+        'menu-surface fixed z-float flex flex-col rounded-2xl px-1 py-2',
         props.touch
-          ? 'top-[calc(env(safe-area-inset-top)+3.5rem)] left-3 w-[min(22rem,calc(100vw-24px))]'
-          : 'bottom-3 left-3 w-[19rem] max-w-[calc(100vw-24px)]'
+          ? 'left-3 w-[min(22rem,calc(100vw-24px))]'
+          : 'bottom-3 left-2 w-[15.5rem]'
       )}
+      style={
+        props.touch
+          ? {
+              bottom: `${props.bottomOffset ?? 96}px`,
+              'max-height': `calc(100dvh - ${(props.bottomOffset ?? 96) + 72}px)`,
+            }
+          : undefined
+      }
     >
       <div class="flex min-w-0 items-center gap-2 px-2">
         <h2 class="m-0 min-w-0 flex-1 truncate text-sm font-semibold text-ink">
@@ -232,21 +257,22 @@ export function TeamBoard(props: TeamBoardProps) {
         </Button>
       </div>
       <Show when={!collapsed()}>
-        <ul
-          aria-live="polite"
-          aria-atomic="false"
-          class="m-0 mt-1 flex list-none flex-col p-0"
-        >
-          <For each={rows()}>
+        <ul class="m-0 mt-1 flex min-h-0 list-none flex-col overflow-y-auto p-0">
+          {/* By position, not by object: every session snapshot makes new row
+              objects, and a keyed list would rebuild the buttons under the
+              visitor's finger. The agents keep their order, so a row is an
+              agent. */}
+          <Index each={rows()}>
             {(row) => (
               <Row
-                row={row}
+                row={row()}
+                touch={props.touch}
                 onOpen={props.onOpen}
                 onHold={props.onHold}
                 onRelease={props.onRelease}
               />
             )}
-          </For>
+          </Index>
         </ul>
         <Show when={summary()}>
           {(sum) => (

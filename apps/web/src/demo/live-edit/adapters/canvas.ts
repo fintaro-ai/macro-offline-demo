@@ -42,6 +42,7 @@ import {
 import {
   applyCanvasOp,
   type CanvasChange,
+  compactOp,
   drawnIds,
   emptyScene,
   type TypedTexts,
@@ -49,6 +50,9 @@ import {
 import { showRoute, waitFor } from './dom';
 import { ensureDriveRow, viewerOf } from './drive-row';
 import { flashRects } from './flash';
+
+/** Below this window width the scene's compact layout is drawn. */
+const NARROW_SCREEN_PX = 720;
 
 /** The element the canvas draws a scene item in. */
 function itemElement(id: string): HTMLElement | null {
@@ -81,6 +85,8 @@ class CanvasAdapter implements EditorAdapter {
   private held = new Map<string, Held>();
   private shown = new Set<string>();
   private typed: TypedTexts = new Map();
+  /** A narrow screen draws the scene's `compact` layout. */
+  private compact = false;
 
   private store(): DemoStore {
     return getDemoStore();
@@ -179,6 +185,7 @@ class CanvasAdapter implements EditorAdapter {
   }
 
   async open(file: LiveFileRef, env: AdapterEnv): Promise<void> {
+    this.compact = env.touch || window.innerWidth < NARROW_SCREEN_PX;
     showRoute(file.route({ touch: env.touch }));
     await waitFor(
       () =>
@@ -189,8 +196,9 @@ class CanvasAdapter implements EditorAdapter {
 
   async apply(op: EditOp, agent: AgentSpec, env: AdapterEnv): Promise<void> {
     const room = await openRoom(this.fileId, this.store());
+    const drawn = this.compact ? compactOp(op) : op;
     const written = this.write(room, agent.id, accountOf(agent), (scene) =>
-      applyCanvasOp(scene, op, this.typed)
+      applyCanvasOp(scene, drawn, this.typed)
     );
     if (!written || env.signal.aborted || !written.ref) return;
     this.showCursor(agent, written.ref, env);

@@ -1,4 +1,7 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { brandAppName } from '@app/demo/studio/engine/identity';
 import { t } from '@app/lib/i18n';
+import BrandMark from '@icon/macro-logo.svg';
 import { Show } from 'solid-js';
 import { workspaceShellName } from '../request';
 
@@ -112,12 +115,33 @@ export function Kugel(props: {
   );
 }
 
-/** The wordmark's name: the build's or the demo URL's, else the default. */
-export function wordmarkName() {
-  return workspaceShellName() ?? t('workspaceShell.defaultName');
+/**
+ * The applied brand's name in a demo (Kira, Fintaro), else undefined. The
+ * demo's Branding Studio is the only brand a build of this shell can take.
+ */
+function brandName() {
+  return DEMO_MODE ? brandAppName() : undefined;
 }
 
-/** Wordmark: the sphere and the name, letter-spaced. */
+/**
+ * The wordmark's name: the build's or the demo URL's, else the applied
+ * brand's, else the default.
+ */
+export function wordmarkName() {
+  return workspaceShellName() ?? brandName() ?? t('workspaceShell.defaultName');
+}
+
+/** The applied brand's name when the wordmark follows it (the link names none). */
+function followedBrand() {
+  return workspaceShellName() ? undefined : brandName();
+}
+
+/**
+ * Wordmark: the brand's mark under an applied brand (and no name in the
+ * link), else the sphere, then the name, letter-spaced. A brand's name is
+ * cut to its first word ("Kira Secure Suite" is "Kira"): the sidebar's row
+ * is narrow and the full name is the label's.
+ */
 export function Marke(props: { size?: number; text?: boolean }) {
   const size = () => props.size ?? 26;
   return (
@@ -126,17 +150,26 @@ export function Marke(props: { size?: number; text?: boolean }) {
       role="img"
       aria-label={wordmarkName()}
     >
-      <Kugel size={size()} schein={false} />
+      <Show
+        when={followedBrand()}
+        fallback={<Kugel size={size()} schein={false} />}
+      >
+        <BrandMark
+          class="shrink-0 text-ws-ink"
+          style={{ width: `${size()}px`, height: `${size()}px` }}
+          aria-hidden="true"
+        />
+      </Show>
       <Show when={props.text ?? true}>
         <span
           class="min-w-0 truncate font-semibold"
           style={{
             'font-size': `${size() * 0.68}px`,
-            'letter-spacing': '.16em',
+            'letter-spacing': followedBrand() ? '.08em' : '.16em',
           }}
           aria-hidden="true"
         >
-          {wordmarkName()}
+          {followedBrand()?.split(/\s+/)[0] ?? wordmarkName()}
         </span>
       </Show>
     </span>

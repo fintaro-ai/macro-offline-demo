@@ -12,7 +12,9 @@
  *
  * Operations (`EditOp.kind`):
  * - `adopt`: names a slide of the file the scene starts from. `{ ref, index,
- *   title?, body? }`; `title` and `body` name its placeholders.
+ *   title?, body?, clearRest? }`; `title` and `body` name its placeholders, or
+ *   (on a slide without placeholders) its first and second text box in
+ *   reading order; `clearRest` empties the other text boxes.
  * - `slide`: adds a slide at the end. `{ ref, layout, title?, body? }`.
  * - `shape`: adds a shape (text box, preset shape, table, chart, line).
  *   `{ ref, slide, shape, x, y, w, h, fill?, line? }`.
@@ -96,6 +98,8 @@ export type SlideAdoptOp = {
   index: number;
   title?: string;
   body?: string;
+  /** Empties the slide's other text boxes (the sample's leftover lines). */
+  clearRest?: boolean;
 };
 export type SlideAddOp = {
   kind: 'slide';
@@ -233,6 +237,22 @@ export function placeholderOf(
   )?.id;
 }
 
+/** The slide's text boxes (not placeholders), in reading order. */
+export function textBoxesOf(outline: DeckOutline, slideId: number): number[] {
+  const slide = outline.slides.find((candidate) => candidate.id === slideId);
+  if (!slide) return [];
+  return slide.shapes
+    .filter(
+      (shape) =>
+        shape.kind === 'text' &&
+        shape.placeholder === undefined &&
+        shape.textEditable &&
+        !shape.hidden
+    )
+    .sort((a, b) => a.y - b.y || a.x - b.x)
+    .map((shape) => shape.id);
+}
+
 function bindPlaceholders(
   outline: DeckOutline,
   slideRef: string,
@@ -249,6 +269,25 @@ function bindPlaceholders(
   }
 }
 
+/** Binds the title and body of a slide that has no placeholders to its text boxes. */
+function bindTextBoxes(
+  outline: DeckOutline,
+  slideRef: string,
+  names: { title?: string; body?: string },
+  refs: Refs
+): void {
+  const slideId = refs.slides.get(slideRef);
+  if (slideId === undefined) return;
+  const boxes = textBoxesOf(outline, slideId);
+  const wanted = [names.title, names.body];
+  wanted.forEach((name, at) => {
+    const shape = boxes[at];
+    if (name && shape !== undefined && !refs.shapes.has(name)) {
+      refs.shapes.set(name, { slide: slideId, shape });
+    }
+  });
+}
+
 function target(refs: Refs, ref: string) {
   return refs.shapes.get(ref);
 }
@@ -259,6 +298,7 @@ function hex(color: string): string {
 }
 
 function adopt(op: SlideAdoptOp): SlidePlan {
+  let leftovers: { slide: number; shape: number }[] = [];
   return {
     flash: false,
     focus: { slide: op.ref },
@@ -270,7 +310,23 @@ function adopt(op: SlideAdoptOp): SlidePlan {
           if (!slide) return;
           refs.slides.set(op.ref, slide.id);
           bindPlaceholders(outline, op.ref, op, refs);
+          bindTextBoxes(outline, op.ref, op, refs);
+          if (op.clearRest) {
+            const bound = new Set(
+              [op.title, op.body].flatMap((name) => {
+                const at = name ? refs.shapes.get(name) : undefined;
+                return at ? [at.shape] : [];
+              })
+            );
+            leftovers = textBoxesOf(outline, slide.id)
+              .filter((shape) => !bound.has(shape))
+              .map((shape) => ({ slide: slide.id, shape }));
+          }
         },
+      },
+      {
+        ops: () =>
+          leftovers.map((at) => ({ op: 'setText' as const, ...at, text: '' })),
       },
     ],
   };

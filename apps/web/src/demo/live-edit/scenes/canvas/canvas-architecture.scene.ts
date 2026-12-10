@@ -6,7 +6,9 @@
  * is drawn. The canvas is a new file in Drive; every run starts empty.
  *
  * The camera is the visitor's own: the whole drawing stays inside the area a
- * canvas shows when it opens (about 860 by 620 units from the corner).
+ * canvas shows when it opens (about 860 by 620 units from the corner). On a
+ * narrow screen (a phone) each item takes its `compact` place instead: two
+ * columns of 150-unit shapes inside about 350 by 600 units.
  */
 
 import { ids } from '../../../store/ids';
@@ -31,6 +33,7 @@ const BOX = { w: 170, h: 70 } as const;
 export const ARCHITECTURE_BOXES: readonly DrawnBox[] = [
   {
     id: 'live-web',
+    compact: { x: 20, y: 124, w: 150, h: 56 },
     x: 40,
     y: 90,
     ...BOX,
@@ -39,6 +42,7 @@ export const ARCHITECTURE_BOXES: readonly DrawnBox[] = [
   },
   {
     id: 'live-gateway',
+    compact: { x: 200, y: 124, w: 150, h: 56 },
     x: 290,
     y: 90,
     ...BOX,
@@ -47,6 +51,7 @@ export const ARCHITECTURE_BOXES: readonly DrawnBox[] = [
   },
   {
     id: 'live-docs',
+    compact: { x: 200, y: 216, w: 150, h: 56 },
     x: 540,
     y: 90,
     ...BOX,
@@ -55,6 +60,7 @@ export const ARCHITECTURE_BOXES: readonly DrawnBox[] = [
   },
   {
     id: 'live-auth',
+    compact: { x: 20, y: 216, w: 150, h: 56 },
     x: 290,
     y: 250,
     ...BOX,
@@ -63,6 +69,7 @@ export const ARCHITECTURE_BOXES: readonly DrawnBox[] = [
   },
   {
     id: 'live-sync',
+    compact: { x: 200, y: 308, w: 150, h: 56 },
     x: 540,
     y: 250,
     ...BOX,
@@ -71,6 +78,7 @@ export const ARCHITECTURE_BOXES: readonly DrawnBox[] = [
   },
   {
     id: 'live-db',
+    compact: { x: 200, y: 400, w: 150, h: 72 },
     shape: 'ellipse',
     x: 540,
     y: 410,
@@ -84,9 +92,15 @@ export const ARCHITECTURE_BOXES: readonly DrawnBox[] = [
 /** The arrows, in the order they are drawn. */
 export const ARCHITECTURE_LINKS = [
   { id: 'live-l-web', from: 'live-web', to: 'live-gateway' },
-  { id: 'live-l-docs', from: 'live-gateway', to: 'live-docs' },
+  {
+    id: 'live-l-docs',
+    from: 'live-gateway',
+    to: 'live-docs',
+    compact: { fromAnchor: 'bottom', toAnchor: 'top' },
+  },
   {
     id: 'live-l-auth',
+    compact: { fromAnchor: 'bottom', toAnchor: 'top' },
     from: 'live-gateway',
     to: 'live-auth',
     fromAnchor: 'bottom',
@@ -108,6 +122,7 @@ export const ARCHITECTURE_LINKS = [
   },
   {
     id: 'live-l-check',
+    compact: { fromAnchor: 'bottom', toAnchor: 'left' },
     from: 'live-auth',
     to: 'live-sync',
     fromAnchor: 'right',
@@ -120,6 +135,7 @@ export const ARCHITECTURE_LINKS = [
 export const ARCHITECTURE_NOTES: readonly DrawnBox[] = [
   {
     id: 'live-note-1',
+    compact: { x: 20, y: 344, w: 150, h: 64 },
     x: 40,
     y: 330,
     w: 150,
@@ -133,6 +149,7 @@ export const ARCHITECTURE_NOTES: readonly DrawnBox[] = [
   },
   {
     id: 'live-note-2',
+    compact: { x: 20, y: 416, w: 150, h: 64 },
     x: 205,
     y: 350,
     w: 150,
@@ -146,6 +163,7 @@ export const ARCHITECTURE_NOTES: readonly DrawnBox[] = [
   },
   {
     id: 'live-note-3',
+    compact: { x: 20, y: 488, w: 150, h: 64 },
     x: 40,
     y: 470,
     w: 150,
@@ -156,6 +174,7 @@ export const ARCHITECTURE_NOTES: readonly DrawnBox[] = [
   },
   {
     id: 'live-note-4',
+    compact: { x: 200, y: 488, w: 150, h: 64 },
     x: 205,
     y: 490,
     w: 150,
@@ -173,7 +192,14 @@ function diagramSteps(): PlanStep[] {
   const plan: PlanStep[] = [
     status('beschriftet die Übersicht', 'titles the overview'),
     ...drawText(
-      { id: 'live-title', x: 40, y: 24, w: 520, size: 24 },
+      {
+        id: 'live-title',
+        x: 40,
+        y: 24,
+        w: 520,
+        size: 24,
+        compact: { x: 20, y: 76, w: 350, size: 19 },
+      },
       text('So hängt das System zusammen', 'How the system fits together')
     ),
     pause(300),

@@ -85,7 +85,9 @@ fourth item and the views sheet a row.
 ## Phone and tablet
 
 Phones (700 px and narrower) show one panel at a time over a bottom
-navigation: Chats, Views and Macro, 44 px targets. Views is the tab strip
+navigation: Chats, Views, Macro and Demo (four equal columns, one line each,
+a long brand name is cut with an ellipsis; the pane header's Demo button is
+hidden there so there is only one), 44 px targets. Views is the tab strip
 and the stage; a second press on it opens a sheet with every view, Search,
 New and the exit. The frame loads once more in Macro's phone layout when
 the width crosses 700 px. Tablets get the overlay column described above.
@@ -140,6 +142,14 @@ there on the frame's ready report coming after the check's limit; those
 failures came from dev-server load, and the static build did not reproduce
 them.
 
+- Layout spot checks on a dev server (2026-12-09, Playwright Chromium, not
+  the static build): on a 390x844 touch phone (Kira en light, Fintaro de dark)
+  the bottom bar is one row, 53 px high with four buttons, and the only Demo
+  button is 98x52 (the pane header's is hidden); a tap opens the gallery. At
+  1024x700 (Fintaro, de, dark) the Demo button is the one in the pane header,
+  84x34, and its click opens the gallery. With the Macro frame in front and
+  the focus in it, Alt+Shift+D opened the gallery after 13 ms (5 s after the
+  frame's first text) and 534 ms (at its first text).
 - The plain demo URL in a fresh context shows Macro and no `[data-kit]` root
   (checked in the earlier dev-server runs; `--plain` was not set on the static
   build runs).

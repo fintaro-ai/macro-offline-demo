@@ -88,6 +88,7 @@ export default {
   pageMissing: 'This page is not available yet.',
   pageFailed: 'This page could not be shown.',
   yourTeam: 'Your team',
+  teamMore: 'More team members ({{count}})',
   colleagueLabel: '{{name}}, {{title}}, {{presence}}',
   presenceHere: 'available',
   presenceMeeting: 'in a meeting',

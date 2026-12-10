@@ -107,7 +107,10 @@ function expectedBlocks(scene: LiveScene, locale: LiveLocale): ModelBlock[] {
     const block = blocks.find((each) => each.name === name);
     if (!block) continue;
     for (const edit of list) {
-      block.text = block.text.replace(edit.find, edit.replacement);
+      // The replacement is typed with a leading space; taking it over keeps one space.
+      block.text = block.text
+        .replace(edit.find, edit.replacement)
+        .replace(/ {2,}/g, ' ');
     }
   }
   return blocks;
@@ -212,7 +215,9 @@ describe('the plan of each scene', () => {
               if (step.kind !== 'type') continue;
               const words = pickText(step.text, locale);
               expect(words.trim().length).toBeGreaterThan(0);
-              expect(words).toBe(words.trim());
+              // A suggestion's replacement starts with the space that sets it apart from the struck phrase.
+              expect(words).toBe(words.trimEnd());
+              expect(words.trimStart()).toBe(words.trim());
             }
           }
         });

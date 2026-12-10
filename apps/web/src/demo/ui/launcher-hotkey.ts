@@ -10,6 +10,7 @@ import { registerHotkey } from '@core/hotkey/hotkeys';
 import type { RegisterHotkeyReturn } from '@core/hotkey/types';
 import { DEMO_SETTINGS_REOPEN_KEY } from '../settings/state';
 import { DEMO_TOOLS_STORAGE_KEY } from '../tools';
+import { VARIANT_KEY } from '../variants/frame-messages';
 import { DEMO_LAUNCHER_HOTKEY, demoToolsUrl, isKitFrame } from './launcher';
 
 /** Registers the shortcut on the app's global scope. */
@@ -56,8 +57,16 @@ export function setDemoLauncherNavigator(
  */
 export function openDemoToolsPage(): void {
   // A UI kit's frame passes the key to its page; loading the frame itself
-  // with the tools would end the kit's desk.
-  if (isKitFrame(location.search, window.parent !== window)) return;
+  // with the tools would end the kit's desk. The frame's own bridge
+  // (`variants/frame-nav.tsx`) forwards the key too, but it loads lazily and
+  // seconds after the first paint on a dev server: this answers until then.
+  if (isKitFrame(location.search, window.parent !== window)) {
+    window.parent.postMessage(
+      { type: VARIANT_KEY, key: 'demo' },
+      location.origin
+    );
+    return;
+  }
   try {
     localStorage.setItem(DEMO_TOOLS_STORAGE_KEY, '1');
     sessionStorage.setItem(DEMO_SETTINGS_REOPEN_KEY, '1');

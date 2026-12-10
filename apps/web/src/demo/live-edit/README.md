@@ -82,7 +82,9 @@ Rules an adapter keeps:
    documentation next to the adapter.
 6. **`presence`** places a caret, selection or box with
    `env.overlay.place(agent.id, { kind, rects })`. `rects` is a function: the
-   layer asks again as the page scrolls and reflows. `undefined` hides it.
+   layer asks again as the page scrolls and reflows. `undefined` hides it. A
+   caret at the end of its text passes `flag: 'after'`, so its name sits behind
+   it instead of covering the line above.
 7. **`finish`** drops everything the adapter holds (editor references, anchors).
 
 Write the adapter's pure part (building the new document state from an op) as
@@ -124,6 +126,25 @@ The open editor merges it exactly like a remote collaborator's edit: no reload,
 no focus change, no request, and two agents write at once without losing a
 character (tested with a second document standing in for the editor).
 
+Three things the adapter keeps true so the open editor shows what the document
+holds:
+
+- **Every node id is unique.** The editor binds its nodes to the document's
+  `$.id`s. A list's items and a table's cells share one leaf template, so each
+  place gets an id of its own (`leafOf` in `markdown.ts`); two text nodes with
+  one id are one node to the editor and only the last typed would show, while
+  the Loro document (and a reload) looks right. The adapter test checks that
+  ids stay unique after typing into every item and cell.
+- **The page follows the writing place.** A note grows below the fold, so after
+  each write the adapter scrolls the editor's own scroller, in one step and
+  rarely, to bring the caret to a calm height (`followDelta`); not within five
+  seconds of the visitor's own wheel, touch or key scrolling, and not away from
+  another agent that is in view and wrote in the last seconds. Without it the
+  dock has no clear place near the writing and jumps to the top of the window.
+- **The write's copy is freed.** Each write forks the room's document; the fork
+  is freed right after its update is exported (`copy.free()`), otherwise
+  thousands of keystrokes pile up in the page's WebAssembly memory.
+
 Driving Lexical's commands (`editor.update`, `dispatchCommand`) was the other
 option. It needs the editor mounted and focused, moves the visitor's caret, and
 cannot write as a second author. The sync room can.
@@ -143,7 +164,9 @@ pure parts in `adapters/markdown-blocks.ts`):
   `LiveText`), `strike` strikes it through and puts the caret behind it so the
   next typed text lands there, `accept` takes the block's suggestions over. The
   editor has no suggestion mode, so a suggestion is struck text with its
-  replacement beside it.
+  replacement beside it; the scene helper `suggest` types the replacement with
+  a leading space so the two read apart, and `accept` keeps one space where the
+  struck run went.
 
 Scene helpers (`scenes/markdown/plan.ts`) build these steps; the scene tests
 (`scenes/markdown/markdown-scenes.test.ts`) check each plan and play it through
@@ -220,6 +243,12 @@ are in `adapters/sheet-doc.ts` (ops, seed, reset), seeds in
   (tab number, so localized tab names do not matter).
 - The cursor is a box over the grid cells' `data-address`; a written cell
   flashes in the agent's colour (skipped under reduced motion).
+- The grid follows one agent (the first on it, the next when that one
+  leaves): `revealCell` scrolls the grid's scroller the least distance that
+  brings the agent's cell past the sticky headers, so on a phone the columns
+  to the right of C come into view. Other agents never pull the grid.
+- Keep scene content narrow and near the top left: a chart goes under the
+  data (`sheet-team`: `A18`, 360 x 220 px), not in a column a phone cannot show.
 - Reset is a diff against the seed, so an open editor follows it.
 - Only the native workbook is edited; uploaded `.xlsx` files are read-only.
 - `scenes/sheet/plan.ts` has the step builders (`put`, `label`, `paint`,
@@ -240,6 +269,11 @@ and commits it, and the update goes to the room like an editor's.
 - The cursor is a box around the item (`[data-graphics-item]`); a new shape
   flashes in the agent's colour. The camera is the visitor's own, so scenes
   draw inside about 860 by 620 units from the corner.
+- A narrow screen (touch, or a window under 720 px) draws the scene's compact
+  layout: `box`, `text-box` and `link` ops may carry `compact` (a place and
+  size, or other anchors) that `compactOp` swaps in; a phone shows about 350
+  by 600 units below the header. Free text and arrows default to the theme
+  inks (`var(--color-ink)`, `var(--color-ink-muted)`), so they read in dark.
 - Reset takes every item off the scene, through the room.
 - `scenes/canvas/plan.ts` has the step builders (`drawBox`, `drawText`,
   `drawLink`); `canvas-scenes.test.ts` plays the plan in both languages.
@@ -254,7 +288,10 @@ changes the engine reports are written into the fork and handed to the room;
 changes of others reach the agent's engine as `applyCollabChanges`.
 
 - Positions are fractions of the slide; slides and shapes are named by `ref`.
-  Ops: `adopt` (name a slide of the file), `slide`, `shape` (text box, preset
+  The presentation block opens at `/pptx/<id>` only (no `/drive/pptx/...`
+  route: it falls back to Home). Ops: `adopt` (name a slide of the file; its
+  title and body are its placeholders, or the first two text boxes when it has
+  none, and `clearRest` empties the other text boxes), `slide`, `shape` (text box, preset
   shape, chart, line), `format`, `fill`, `place`, `chart`, `notes`, and
   `insert` / `delete` on `text:<shape ref>` (written as the whole text).
 - The stage follows the agent to a new slide by clicking its thumbnail once
@@ -348,18 +385,26 @@ replaces every file.
   agent's steps are skipped.
 - **The board** (`board.tsx`, `board-mount.tsx`, pure rows in `team-model.ts`)
   is docked at the left edge, collapsible, and starts collapsed on a phone. It
-  lists each agent with its state (writing, waiting, done, paused), its file and
-  an Open button, a Pause or Resume button per agent, and a summary card when
+  lists each agent with its state (writing, waiting, done, paused, stopped), its
+  file (a short name that tells the rows apart, and its kind), what the agent
+  says it does, an Open button, a Pause or Resume button per agent, and a summary card when
   the run ends (files, edits, time, "the cover mail is a draft and was not
   sent", Run again, Close). The board asks the run for what it needs through
   `team-control.ts`, so it never imports the adapter.
 - **Cover mail** (`mail-draft.ts`): a Mail draft written with `saveDraft`
   (deterministic ids, replaced on a second run) and `refresh_email`; it grows in
   Drafts while Lena types and is never sent.
+- **Rows are stable.** The board lists rows with `<Index>`, never `<For>`: every
+  session snapshot makes new row objects, and a keyed list would rebuild the
+  Open and Pause buttons under the visitor's finger (a press held for 100 ms
+  never completed a click). `board.test.tsx` keeps the nodes identical across
+  snapshots.
 - **Timing.** Waits are stretched so each agent works for most of the run
-  (`stretchWaits`); Pavel ticks each task a few seconds after the agent that
-  wrote the file is done (`scheduled`, `nominalDurationMs`), so a real run
-  drifts a few seconds from the plan.
+  (`stretchWaits`); Pavel's ticks are lined up with the other plans
+  (`scheduled`, `nominalDurationMs`) and the adapter holds each tick until the
+  agent whose file it ticks off really is done (`whenDone` in `team-deps.ts`,
+  `tickWaitsFor`), so the list never says "done" about a file still being
+  written, whether the run is slow or an agent is paused.
 - **Figures.** `offer-data.ts` holds the price lines and totals once; the note,
   table, mail, page and tasks all read from it, and `agent-team.test.ts` checks
   they agree.

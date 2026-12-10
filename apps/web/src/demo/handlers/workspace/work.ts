@@ -178,7 +178,7 @@ function workshopAccess(): Persona | Response {
   if (person instanceof Response) return person;
   if (!darf(person, 'screen:manufaktur')) {
     return status(403, {
-      error: 'Die Manufaktur ist für dich nicht freigeschaltet.',
+      error: 'Die Manufaktur ist für Sie nicht freigeschaltet.',
     });
   }
   return person;
@@ -221,7 +221,7 @@ function notesAccess(): Persona | Response {
   if (person instanceof Response) return person;
   if (!darf(person, 'modul:lieferscheine')) {
     return status(403, {
-      error: 'Lieferscheine sind für dich nicht freigeschaltet.',
+      error: 'Lieferscheine sind für Sie nicht freigeschaltet.',
     });
   }
   return person;
@@ -267,7 +267,7 @@ function notesCommand(person: Persona, b: Body) {
     // No vision model in the demo: the page offers entry by hand.
     return status(422, {
       error:
-        'Der Assistent konnte den Lieferschein nicht lesen. Du kannst ihn von Hand erfassen.',
+        'Der Assistent konnte den Lieferschein nicht lesen. Sie können ihn von Hand erfassen.',
       vonHand: true,
     });
   }

@@ -313,6 +313,10 @@ describe('sheet-team', () => {
     expect(drawing?.type).toBe('chart');
     if (drawing?.type !== 'chart') throw new Error('no chart');
     expect(drawing.chart.title).toBe('Umsatz und Kosten je Quartal');
+    // Under the evaluation (rows 13 to 16), in the first column and small
+    // enough for a phone's three columns, not in a far-away column.
+    expect(drawing.from).toMatchObject({ row: 17, column: 0 });
+    expect(drawing.width).toBeLessThanOrEqual(360);
     expect(
       drawing.chart.references.every((each) =>
         each.startsWith("'Quartalsplan'!")

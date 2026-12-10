@@ -213,6 +213,22 @@ describe('suggestions', () => {
     expect(hasStrikes(accepted)).toBe(false);
   });
 
+  it('takes a replacement typed with a leading space over without doubling the space', () => {
+    const block = paragraphOf(key, 'Wir sind ganz neu hier, nicht alt.');
+    const hit = strikePhrase(block, 'ganz neu', key);
+    let next = hit?.block as MdNode;
+    let caret = hit?.caret ?? 0;
+    for (const char of ' frisch') {
+      next = insertAt(next, caret, char, key);
+      caret += 1;
+    }
+    // Struck and replacement read apart while the suggestion is open.
+    expect(textOfBlock(next)).toBe('Wir sind ganz neu frisch hier, nicht alt.');
+    const accepted = acceptStrikes(next);
+    expect(textOfBlock(accepted)).toBe('Wir sind frisch hier, nicht alt.');
+    expect(accepted.children).toHaveLength(1);
+  });
+
   it('finds nothing to strike when the phrase is missing or spans formats', () => {
     const block = paragraphOf(key, 'Ein Satz.');
     expect(strikePhrase(block, 'fehlt', key)).toBeUndefined();

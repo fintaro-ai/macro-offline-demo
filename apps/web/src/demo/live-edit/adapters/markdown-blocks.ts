@@ -443,17 +443,30 @@ export function acceptStrikes(block: MdNode): MdNode {
   const next = structuredClone(block);
   const visit = (parent: MdNode) => {
     const kept: MdNode[] = [];
+    // A struck run went since the last plain text: where the two sides meet, one space is enough.
+    let dropped = false;
     for (const child of parent.children ?? []) {
       if (child.type !== 'text') {
         visit(child);
         kept.push(child);
+        dropped = false;
         continue;
       }
-      if (isStruck(child)) continue;
+      if (isStruck(child)) {
+        dropped = true;
+        continue;
+      }
       const last = kept[kept.length - 1];
+      let words = child.text ?? '';
+      if (dropped && last?.type === 'text' && (last.text ?? '').endsWith(' ')) {
+        words = words.replace(/^ +/, '');
+      }
+      dropped = false;
+      // A run that was only the doubled space is gone with it.
+      if (!words && child.text) continue;
       if (last && last.type === 'text' && sameLook(last, child)) {
-        last.text = `${last.text ?? ''}${child.text ?? ''}`;
-      } else kept.push(child);
+        last.text = `${last.text ?? ''}${words}`;
+      } else kept.push({ ...child, text: words });
     }
     if (parent.children) parent.children = kept;
   };

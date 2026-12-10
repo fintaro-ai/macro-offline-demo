@@ -81,11 +81,13 @@ export function speichern(
   raw: Record<string, unknown>
 ): WorkshopEntry {
   if (!darf(person, 'manufaktur:bauen'))
-    throw forbidden('Du hast kein Recht, Agenten zu bauen.');
+    throw forbidden('Sie haben kein Recht, Agenten zu bauen.');
   const name = text(raw.name, 60);
   const task = text(raw.auftrag, 2000);
   if (name.length < 3)
-    throw new WorkshopRefusal('Bitte gib einen Namen an (mind. 3 Zeichen).');
+    throw new WorkshopRefusal(
+      'Bitte geben Sie einen Namen an (mind. 3 Zeichen).'
+    );
   if (task.length < 15)
     throw new WorkshopRefusal(
       'Beschreib in ein, zwei Sätzen, was er tun soll.'
@@ -167,7 +169,7 @@ export function probelauf(
   input: string
 ): WorkshopEntry {
   if (!darf(person, 'manufaktur:bauen'))
-    throw forbidden('Du hast kein Recht, Agenten zu bauen.');
+    throw forbidden('Sie haben kein Recht, Agenten zu bauen.');
   const entry = manufakturStand().eintraege.find((x) => x.id === id);
   if (!entry || entry.autor.id !== person.id) throw notFound();
   if (entry.status !== 'entwurf' && entry.status !== 'zurueckgegeben')
@@ -233,7 +235,7 @@ function check(
   )
     throw forbidden('Nur wer ihn gebaut hat, kann das.');
   if (action === 'einreichen' && !darf(person, 'manufaktur:bauen'))
-    throw forbidden('Du hast kein Recht, Agenten zu bauen.');
+    throw forbidden('Sie haben kein Recht, Agenten zu bauen.');
   if (accepting && !darf(person, 'agenten:abnehmen'))
     throw forbidden('Abnehmen darf nur, wer das Recht dazu hat.');
   if (accepting && own)

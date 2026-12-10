@@ -259,7 +259,7 @@ it('answers 403 when a right is missing', async () => {
   const tool = await call<{ error: string }>('POST', '/werkzeuge/pipeline');
   expect(tool).toEqual({
     status: 403,
-    body: { error: 'Das ist für dich nicht freigeschaltet.' },
+    body: { error: 'Das ist für Sie nicht freigeschaltet.' },
   });
   const delegate = await call('POST', '/team/delegieren', {
     agentId: 'x',
