@@ -24,7 +24,7 @@ export type T = DemoText;
 export type When = { d: number; t: string } | { ago: number };
 
 export type AttachmentSpec =
-  | { pdf: string }
+  | { pdf: string; driveKey?: string }
   | { image: string; name: T }
   | { ics: true; name?: string }
   | { file: T; mime: string; size: number };
@@ -367,6 +367,7 @@ function attachmentRows(
         mimeType: 'application/pdf',
         sizeBytes: 38_000 + ((index * 7919) % 90_000),
         asset: `pdf:${spec.pdf}`,
+        documentId: spec.driveKey ? ctx.ids.uuid(`doc:${spec.driveKey}`) : undefined,
       };
     }
     if ('image' in spec) {

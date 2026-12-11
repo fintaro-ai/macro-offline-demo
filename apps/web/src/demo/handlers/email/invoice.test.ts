@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { executeDemoGraphql } from '../../graphql/executor';
+import { handleDemoRequest } from '../../runtime/router';
+import { ids } from '../../store/ids';
 import { demoSeedVersion, seedWorld } from '../../seed';
 import '../../seed/auth';
 import '../../seed/email';
@@ -56,6 +58,21 @@ describe.each(['de', 'en'] as const)('invoice review in %s', (locale) => {
     expect(reply.scheduledSendTime).toBeNull();
     expect(db.sends.count()).toBe(0);
     expect(request.attachments[0]?.asset).toBe('pdf:rechnung-kaltenbach');
+    const preview = (id: string) =>
+      handleDemoRequest(
+        new Request(
+          `https://demo.invalid/email/email/attachments/${id}/document_id`
+        )
+      );
+    const [attachment] = request.attachments;
+    if (!attachment) throw new Error('Missing customer attachment');
+    expect((await preview('missing')).status).toBe(404);
+    const response = await preview(attachment.id);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      attachment_id: attachment.id,
+      document_id: ids.uuid('doc:ausgangsrechnung-kaltenbach'),
+    });
     const pdf = emailDocument('rechnung-kaltenbach', locale);
     const drive = await assetBlob(
       'ausgangsrechnung-kaltenbach',

@@ -288,7 +288,7 @@ Tender office`,
         from: 'kaltenbach.aigner',
         to: ['lena'],
         at: { ago: 18 },
-        attachments: [{ pdf: invoice.attachment }],
+        attachments: [{ pdf: invoice.attachment, driveKey: invoice.document }],
         noSignature: true,
         body: {
           de: `Guten Tag Frau Hofer,
