@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import { executeDemoGraphql } from '../../graphql/executor';
+import { demoSeedVersion, seedWorld } from '../../seed';
+import '../../seed/auth';
+import '../../seed/email';
+import { TASKS } from '../../seed/tasks-projects-databases/work';
+import { DEMO_LINK_PRESETS, presetLink } from '../../settings/link';
+import { setDemoStore } from '../../store/current';
+import { memoryPersistence } from '../../store/persistence';
+import { DemoStore } from '../../store/store';
+import { assetBlob } from '../documents-editors/files/assets';
+import '../documents-editors/generate';
+import './index';
+import { emailDocument } from '../../assets/email/documents';
+import { emailTables, toBase64 } from './model';
+
+describe.each(['de', 'en'] as const)('invoice review in %s', (locale) => {
+  it('opens the actual invoice reply, preserves it on reload and sends once on approval', async () => {
+    const preset = DEMO_LINK_PRESETS.find(
+      (entry) => entry.id === 'fintaro-rechnung'
+    );
+    if (!preset) throw new Error('Missing invoice link');
+    const url = new URL(
+      presetLink('file:///Demo.html?demo-tour#/home', preset)
+    );
+    expect(url.searchParams.get('demo-brand')).toBe('fintaro-workspace');
+    expect(url.searchParams.get('demo-preset')).toBe('minimal');
+    for (const key of ['demo-tour', 'demo-reset', 'demo-start', 'demo-tools']) {
+      expect(url.searchParams.has(key)).toBe(false);
+    }
+    const threadId = url.hash.split('#/mail/')[1];
+    const persistence = memoryPersistence();
+    const open = async () => {
+      const store = new DemoStore(locale);
+      setDemoStore(store);
+      await store.load({
+        locale,
+        version: demoSeedVersion(),
+        seed: seedWorld,
+        persistence,
+        hooks: [],
+      });
+      return store;
+    };
+    const first = await open();
+    const db = emailTables(first);
+    const messages = db.messages.list((m) => m.threadId === threadId);
+    expect(messages).toHaveLength(2);
+    const request = messages.find((m) => !m.isDraft);
+    const reply = messages.find((m) => m.isDraft);
+    if (!request || !reply) throw new Error('Expected request and draft');
+    expect(reply.replyingToId).toBe(request.id);
+    expect(reply.to.map((r) => r.email)).toEqual([request.from.email]);
+    expect(reply.bodyText).toContain('PO-4410');
+    expect(reply.bodyText).toContain('BK-4471');
+    expect(reply.scheduledSendTime).toBeNull();
+    expect(db.sends.count()).toBe(0);
+    expect(request.attachments[0]?.asset).toBe('pdf:rechnung-kaltenbach');
+    const pdf = emailDocument('rechnung-kaltenbach', locale);
+    const drive = await assetBlob(
+      'ausgangsrechnung-kaltenbach',
+      locale,
+      'application/pdf'
+    );
+    if (!pdf || !drive) throw new Error('Missing invoice');
+    const reader = new FileReader();
+    const read = new Promise((resolve, reject) => {
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+    });
+    reader.readAsDataURL(drive);
+    expect(await read).toBe(
+      `data:application/pdf;base64,${toBase64(pdf.bytes)}`
+    );
+    expect(
+      TASKS.find((t) => t.key === 'kaltenbach-rechnung')?.t[locale]
+    ).toContain('2026-1187');
+    await first.flush();
+    const reopened = emailTables(await open());
+    expect(reopened.messages.get(reply.id)).toMatchObject({
+      isDraft: true,
+      isSent: false,
+      bodyText: reply.bodyText,
+    });
+    expect(reopened.sends.count()).toBe(0);
+    const input = {
+      attempt: {
+        linkId: reply.linkId,
+        attemptId: 'eb390001-5555-4444-8111-111111111111',
+      },
+      message: {
+        draftId: reply.id,
+        draftGeneration: reply.draftGeneration,
+        threadDbId: threadId,
+        replyingToId: request.id,
+        subject: reply.subject,
+        to: reply.to.map(({ email }) => ({ email })),
+        bodyText: reply.bodyText,
+      },
+      attachmentIds: [],
+      forwardedAttachmentIds: [],
+    };
+    for (let i = 0; i < 2; i++) {
+      const result = await executeDemoGraphql({
+        query:
+          'mutation($input:SendEmailAttemptInput!){sendEmailAttempt(input:$input){attempt{status} thread{id}}}',
+        variables: { input },
+      });
+      expect(result.errors).toBeUndefined();
+      expect(result.data).toMatchObject({
+        sendEmailAttempt: {
+          attempt: { status: 'SENT' },
+          thread: { id: threadId },
+        },
+      });
+    }
+    expect(reopened.sends.count()).toBe(1);
+    expect(
+      reopened.messages.count((m) => m.threadId === threadId && m.isSent)
+    ).toBe(1);
+  });
+});

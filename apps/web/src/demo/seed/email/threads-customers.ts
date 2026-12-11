@@ -2,6 +2,7 @@
  * Lena's customer, partner and supplier conversations, and the calendar
  * invitations in her inbox (German and English, same ids).
  */
+import { invoice } from './invoice';
 import type { ThreadSpec } from './build';
 
 export const CUSTOMER_THREADS: ThreadSpec[] = [
@@ -274,11 +275,11 @@ Tender office`,
     ],
   },
   {
-    key: 'kaltenbach-rechnung',
+    key: invoice.key,
     mailbox: 'lena',
     subject: {
-      de: 'Rechnung 2026-1187 und Erweiterung auf 52 Nutzer',
-      en: 'Invoice 2026-1187 and expanding to 52 users',
+      de: `${invoice.seats} oder ${invoice.requested} Lizenzen? · Rechnung ${invoice.number}`,
+      en: `${invoice.seats} or ${invoice.requested} seats? · Invoice ${invoice.number}`,
     },
     labels: ['kunden-kaltenbach', 'rechnungen'],
     focus: { category: 'CUSTOMER', importance: 71, needsReply: true, needsFollowUp: false, importanceTrend: 'FLAT' },
@@ -286,70 +287,48 @@ Tender office`,
       {
         from: 'kaltenbach.aigner',
         to: ['lena'],
-        cc: ['anna'],
-        at: { d: 4, t: '10:30' },
-        attachments: [{ pdf: 'rechnung-kaltenbach' }],
+        at: { ago: 18 },
+        attachments: [{ pdf: invoice.attachment }],
+        noSignature: true,
         body: {
-          de: `Sehr geehrte Frau Hofer,
+          de: `Guten Tag Frau Hofer,
 
-anbei Ihre Rechnung 2026-1187 zur Information. Die Rechnung lautet auf 45 Nutzer – wir arbeiten inzwischen mit 52 Personen in Disposition und Außendienst mit Alpenblick Cloud.
+auf der Rechnung stehen ${invoice.seats} Lizenzen. Inzwischen sind wir ${invoice.requested}. Bitte ergänzen Sie auch unsere Bestellnummer ${invoice.order}, sonst kann ich die Zahlung nicht freigeben.
 
-Könnten Sie die Rechnung bitte entsprechend anpassen und unsere Bestellnummer PO-4410 ergänzen? Ohne Bestellnummer kann unsere Buchhaltung die Zahlung leider nicht freigeben.
-
-Freundliche Grüße aus Salzburg
+Vielen Dank
 Theresa Aigner`,
-          en: `Dear Ms Hofer,
+          en: `Hello Ms Hofer,
 
-please find your invoice 2026-1187 attached for reference. The invoice is for 45 users – we now have 52 people in dispatch and field service working with Alpenblick Cloud.
+the invoice lists ${invoice.seats} seats. We now use ${invoice.requested}. Please add our purchase order ${invoice.order} so I can release the payment.
 
-Could you please adjust the invoice accordingly and add our purchase order number PO-4410? Without the PO number our accounts department cannot release the payment.
-
-Best regards from Salzburg
+Thank you,
 Theresa Aigner`,
         },
       },
       {
         from: 'lena',
         to: ['kaltenbach.aigner'],
-        cc: ['anna'],
-        at: { d: 4, t: '13:12' },
+        at: { ago: 16 },
+        draft: true,
+        noQuote: true,
+        noSignature: true,
         body: {
-          de: `Sehr geehrte Frau Aigner,
+          de: `Guten Tag Frau Aigner,
 
-vielen Dank für den Hinweis – und schön zu hören, dass Ihr Team wächst. Frau Steiner aus unserer Buchhaltung stellt Ihnen bis morgen eine korrigierte Rechnung über 52 Nutzer mit der Bestellnummer PO-4410 aus. Die zusätzlichen sieben Lizenzen berechnen wir anteilig ab Dezember.
+ich ergänze ${invoice.order} auf der Rechnung. Sie nutzen jetzt ${invoice.requested} statt ${invoice.seats} Lizenzen. Für Hallein sind ab 1. Dezember acht weitere bestellt (BK-4471).
 
-Mit freundlichen Grüßen
+Sind die ${invoice.requested - invoice.seats} zusätzlichen Lizenzen darin enthalten oder sollen wir sie separat abrechnen?
+
+Freundliche Grüße
 Lena Hofer`,
-          en: `Dear Ms Aigner,
+          en: `Hello Ms Aigner,
 
-thank you for letting us know – and great to hear that your team is growing. Ms Steiner from our accounts team will send you a corrected invoice for 52 users with purchase order PO-4410 by tomorrow. We will charge the seven additional licences pro rata from December.
+I’ll add ${invoice.order} to the invoice. You now use ${invoice.requested} seats instead of ${invoice.seats}. Order BK-4471 covers eight more seats in Hallein from 1 December.
 
-Kind regards
+Are the ${invoice.requested - invoice.seats} additional seats part of that order, or should we bill them separately?
+
+Kind regards,
 Lena Hofer`,
-        },
-      },
-      {
-        from: 'kaltenbach.kaltenbach',
-        to: ['lena'],
-        at: { d: 1, t: '18:05' },
-        read: true,
-        body: {
-          de: `Grüß Gott Frau Hofer,
-
-eine kurze Rückmeldung aus der Brauerei: Die Tourenplanung für unsere Gastro-Lieferungen läuft seit der Umstellung deutlich ruhiger, unsere Fahrer sparen pro Tag fast eine Stunde.
-
-Wir überlegen, unseren Gastronomie-Kunden ein Portal für Nachbestellungen und Reklamationen anzubieten. Hätten Sie im Jänner Zeit für ein Gespräch dazu?
-
-Herzliche Grüße
-Georg Kaltenbach`,
-          en: `Dear Ms Hofer,
-
-some quick feedback from the brewery: route planning for our deliveries to restaurants has been much smoother since the switch – our drivers save almost an hour a day.
-
-We are considering offering our restaurant customers a portal for reorders and complaints. Would you have time to talk about it in January?
-
-Warm regards
-Georg Kaltenbach`,
         },
       },
     ],

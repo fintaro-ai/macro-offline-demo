@@ -42,6 +42,9 @@ export default {
   linkPresetKiraProcess: 'Kira · Whole process',
   linkPresetKiraProcessHint:
     'Kira Secure Suite in German, signed in: Kira plays one customer from the booking to the won deal.',
+  linkPresetInvoice: 'Fintaro · Review an invoice',
+  linkPresetInvoiceHint:
+    'The seat count differs. Check the draft reply. The email stays in the demo.',
   linkPresetFintaroProcess: 'Fintaro · Whole process',
   linkPresetFintaroProcessHint:
     'Fintaro in German, signed in: Fintaro plays one customer from the booking to the won deal.',

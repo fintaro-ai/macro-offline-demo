@@ -3,6 +3,7 @@
  * and English. Days are relative to the demo's today; ids come from the keys
  * (`tpd:task:<key>`, `tpd:project:<key>`), the same in both locales.
  */
+import { invoice } from '../email/invoice';
 import type { DemoText } from '../world';
 
 /** b = not started, p = in progress, r = in review, d = completed, x = canceled */
@@ -303,7 +304,7 @@ const LISTED_TASKS: TaskSeed[] = [
   { key: 'steinbauer', t: T('Bäckerei Steinbauer: Upgrade auf Business anbieten', 'Bäckerei Steinbauer: offer the upgrade to Business'), s: 'b', p: 'm', a: ['jonas'], due: 4, tags: ['vertrieb', 'kunde'], companies: ['steinbauer'] },
   { key: 'feldkirch', t: T('Stadtwerke Feldkirch: Ausschreibungsunterlagen einreichen', 'Stadtwerke Feldkirch: submit the tender documents'), s: 'p', p: 'u', a: ['sophie', 'lena'], by: 'sophie', due: 2, tags: ['kunde', 'vertrieb'], companies: ['feldkirch'], points: 5 },
   { key: 'investor', t: T('Investor-Update Q4 vorbereiten', 'Prepare the Q4 investor update'), s: 'b', p: 'h', a: ['lena'], due: 6 },
-  { key: 'kaltenbach-rechnung', t: T('Brauerei Kaltenbach: Rechnung 2026-118 klären', 'Brauerei Kaltenbach: clarify invoice 2026-118'), s: 'r', p: 'm', a: ['anna'], by: 'jonas', due: 1, companies: ['kaltenbach'] },
+  { key: invoice.key, t: T(`Brauerei Kaltenbach: Rechnung ${invoice.number} klären`, `Brauerei Kaltenbach: clarify invoice ${invoice.number}`), s: 'r', p: 'm', a: ['anna'], by: 'jonas', due: 1, companies: ['kaltenbach'] },
   { key: 'leasing', t: T('Firmenwagen-Leasing verlängern', 'Renew the company car lease'), s: 'b', p: 'l', a: ['anna'], due: 20 },
   { key: 'bewerbungen', t: T('Bewerbungsgespräche Senior Developer koordinieren', 'Coordinate the senior developer interviews'), s: 'p', p: 'm', a: ['miriam'], due: 3, tags: ['intern'] },
   { key: 'okr', t: T('OKR-Check-in Q4 mit den Teamleads', 'Q4 OKR check-in with the team leads'), s: 'b', p: 'm', a: ['lena'], due: 5, tags: ['intern'] },

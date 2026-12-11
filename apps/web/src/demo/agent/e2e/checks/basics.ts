@@ -10,7 +10,6 @@ import {
   gridShows,
   type Locale,
   route,
-  shows,
 } from '../check';
 
 const TASK_TITLE: Record<Locale, string> = {
@@ -40,8 +39,22 @@ async function brandsToApply(page: Page, locale: Locale): Promise<string[]> {
 const chapters: Record<string, ChapterCheck> = {
   'home-und-aufgabe': async (page, locale) => {
     if (route(page) !== '/tasks') return `the route is ${route(page)}`;
-    const shown = await gridShows(page, TASK_TITLE[locale]);
-    return shown ? undefined : 'the new task is not in the list';
+    if (await gridShows(page, TASK_TITLE[locale]))
+      return 'the tour submitted a task';
+    const draft = await page.evaluate(() => {
+      const saved: unknown = JSON.parse(
+        localStorage.getItem('task-composer-draft') ?? 'null'
+      );
+      return saved &&
+        typeof saved === 'object' &&
+        'title' in saved &&
+        typeof saved.title === 'string'
+        ? saved.title
+        : undefined;
+    });
+    return draft === TASK_TITLE[locale]
+      ? undefined
+      : 'the task draft is missing';
   },
   // The chapter ends with the brand it started with: the reset demo's
   // Original Macro, so the studio offers the others and not that one.
@@ -76,13 +89,19 @@ const commands: CommandCase[] = [
       en: 'Create a task for Sophie: follow up on the offer, due Friday',
     },
     verify: async (page, locale) => {
-      if (!/^\/tasks?\/.+/.test(route(page)))
+      if (!route(page).startsWith('/tasks'))
         return `the route is ${route(page)}`;
       const title =
         locale === 'de' ? 'Angebot nachfassen' : 'follow up on the offer';
-      return (await shows(page, title))
-        ? undefined
-        : 'the created task did not open';
+      const field = page
+        .getByRole('dialog')
+        .getByRole('textbox', { name: 'Title', exact: true });
+      if (!(await field.isVisible()) || (await field.textContent()) !== title) {
+        return 'the draft was not left open for review';
+      }
+      return (await gridShows(page, title))
+        ? 'the agent submitted a task'
+        : undefined;
     },
   },
   {

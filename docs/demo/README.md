@@ -6,6 +6,14 @@ Einzige Ausnahme: Gibt eine vortragende Person dem Live-Agenten einen Claude-API
 Quellstand und weitere Entwicklung liegen auf [`main`](https://github.com/fintaro-ai/macro-offline-demo/tree/main). Die [Offline-Downloads](https://github.com/fintaro-ai/macro-offline-demo/releases) sind nach gebauter Revision gekennzeichnet.
 Die Demo lässt sich auch als statische Website veröffentlichen, etwa auf GitHub Pages: [HOSTING.md](HOSTING.md).
 
+**Fintaro · Rechnung prüfen** öffnet im echten Postfach die Rechnung 2026-1187 und einen bearbeitbaren Entwurf.
+Unter „Link für die nächsten Besucher“ den fertigen Link wählen oder an die lokale Demo-Datei anhängen
+
+`?demo-preset=minimal&demo-clean&demo-brand=fintaro-workspace#/mail/3e3e812f-8166-505a-9041-fb3b167c73ff`
+
+Zum ersten Test ein frisches Browserprofil verwenden. Der Link setzt keine Daten zurück. Eine bereits geladene
+Beispielwelt behält ihren bisherigen Mailverlauf. Der blaue Sendepfeil arbeitet nur innerhalb der Demo.
+
 Die normale Adresse zeigt Macro main und sonst nichts: die Original-Marke, keine Demo-Steuerung, kein Startdialog,
 kein Leitfaden, kein Live-Agent. Branding Studio, Demo-Steuerung, Live-Agent, WebMCP und lokale KI erscheinen nur
 mit `?demo-tools` in der Adresse; eine dort gewählte Marke bleibt gespeichert. Einzige Ausnahme ist die Ecke unten rechts: Fährt eine Maus dorthin, blendet sich der Demo-Knopf ein (nicht am Handy, nicht mit `?demo-clean`) und fadet wieder aus, wenn die Maus weg ist; ein Klick schaltet die Werkzeuge an. Alt+Shift+D tut dasselbe.
@@ -196,7 +204,7 @@ python3 -m http.server 3006 -d /tmp/demo-serve   # http://localhost:3006/app/
 | `?workspace-shell` / `?workspace-shell=<Name>` / `?workspace-shell=off` | Arbeitsplatz-Oberfläche an (mit Namen im Wortzeichen, höchstens 32 Zeichen) oder wieder aus; bleibt in der Adresse, gemerkt, ohne `?demo-tools`; kombinierbar mit `?demo-brand=…` |
 | `?demo-logo=workspace` / `classic` | Wo eine Marke ihr Logo in der Seitenleiste zeigt: Kopfzeile über der Navigation (Standard) oder neben dem Einklappen-Knopf; gemerkt, ohne `?demo-tools` |
 | `?demo-focus=classic` / `reveal` / `focus` / `stage` / `quiet` | Wie sich die Demo präsentiert (auch `klassisch`, `aufbauen`, `fokus`, `bühne`, `ruhig`); gemerkt, ohne `?demo-tools` |
-| `?demo-tour` / `?demo-tour=<kapitel>` | Live-Agent spielt die ganze Tour oder ein Kapitel (`demo-anpassen`, `tastatur`, `crm`, …); schaltet die Demo-Werkzeuge ein und startet beim Laden ohne Klick (kein Startdialog) |
+| `?demo-tour` / `?demo-tour=<kapitel>` | Startet beim Laden die ganze Tour oder ein bekanntes Kapitel (z. B. `crm`). Die Tour aktiviert die Werkzeuge nur für diesen Aufruf. Ist die Tour ungültig, mehrfach angegeben oder mit `demo-tools=off` kombiniert, entfällt auch eine wartende Tour. Das Tempo bleibt dann unverändert. |
 | `?demo-tour-speed=slow` / `normal` / `fast` | Tempo des Live-Agenten (0,5×, 1×, 1,5×), für diesen Besucher gemerkt wie die Wahl in seiner Steuerung |
 | `#/mail`, `#/calendar`, … | Seite, auf der die Demo öffnet |
 | `?demo-fast` | Ohne simulierte Wartezeiten |

@@ -58,7 +58,7 @@ import {
   threadAnswered,
 } from './mail-steps';
 import { onlyWhen, replayOf } from './replay';
-import { createTaskSteps, findTaskSteps } from './task-steps';
+import { closeTaskPreview, createTaskSteps } from './task-steps';
 
 /** The customer the pass follows through every area. */
 const CUSTOMER = 'donautal';
@@ -128,27 +128,24 @@ function taskStop(context: ScriptContext): Stop {
   const assignee = findDemoPerson(ASSIGNEE_EMAIL);
   const due = findDate('friday', context.now())?.date;
   const row = byText(title, { within: byRole('grid'), contains: true });
+  const replay = replayOf((screen) => Boolean(screen.find(row)));
 
   return {
     part: 'tasks',
     scene: scene('task', t('demo.agentTypingSceneTask'), [
       ...openArea(context, 'tasks'),
       waitFor({ target: byRole('grid'), idle: true, label: 'the task list' }),
-      ...typedOnce(context, {
-        exists: (screen) => Boolean(screen.find(row)),
-        caption: t('demo.agentTypingTask'),
-        // Urgent tasks lead the list, where the new one is easy to find.
-        typing: createTaskSteps(context, {
-          title,
-          urgent: true,
-          assignee,
-          due,
-        }),
-        show: findTaskSteps(title),
-        result: row,
-        recap: t('demo.agentTypingRecapTask', { name: assignee?.name ?? '' }),
-        item: title,
-      }),
+      replay.look,
+      ...replay.first([
+        say(t('demo.agentTypingTask')),
+        pause(BEFORE_TYPING_MS),
+        ...calmly(
+          createTaskSteps(context, { title, urgent: true, assignee, due })
+        ),
+        pause(AFTER_TYPING_MS),
+        ...closeTaskPreview(context),
+      ]),
+      ...replay.again([moveTo(row), say(t('demo.agentTypingAgain'))]),
     ]),
   };
 }

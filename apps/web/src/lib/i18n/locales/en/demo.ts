@@ -337,12 +337,10 @@ export default {
     'I cannot get past “{{step}}” here. Start the step again, or reset the demo data in the demo controls.',
 
   agentChapterHomeTitle: 'Home and a new task',
-  agentChapterHomeSummary:
-    'From Home to Tasks, a task with an assignee and a due date, and the task in the list.',
+  agentChapterHomeSummary: 'From Home to a task draft with an assignee and due date.',
   agentHomeSceneHome: 'Home',
   agentHomeSceneTasks: 'Open Tasks',
-  agentHomeSceneCreate: 'Create a task',
-  agentHomeSceneShow: 'The task in the list',
+  agentHomeSceneCreate: 'Draft a task',
   agentHomeWelcome:
     'Hello, I am the live agent. I use the app with my own cursor, just as you would. This is Lena Hofer’s Home at Alpenblick Software.',
   agentHomeInbox:
@@ -350,13 +348,11 @@ export default {
   agentHomeOpenTasks: 'Next I open Tasks.',
   agentHomeTasksList:
     'Lena’s open tasks, grouped by priority, each with a due date, a project and the people in charge.',
-  agentHomeCreate: 'I create a new task: the Donautal offer needs a follow-up.',
+  agentHomeCreate: 'I’ll draft a task to follow up on the Donautal offer.',
   agentHomeAssign: '{{name}} from sales takes it on with Lena.',
   agentHomeDue: 'It is due on Friday.',
-  agentHomeSubmit: 'That is all it needs. I create the task.',
-  agentHomeUrgent: 'It is urgent, so it will lead the list.',
-  agentHomeDone:
-    'There it is, at the top, with its assignees and due date. The task is real demo data: you can open and edit it.',
+  agentHomeSubmit: 'You decide whether to create the task.',
+  agentHomeUrgent: 'I’ll mark it as urgent.',
 
   agentChapterBrandTitle: 'Branding',
   agentChapterBrandSummary:
@@ -399,13 +395,11 @@ export default {
   agentParamChapter: 'which chapter',
   agentReplyShowArea: 'I open {{area}}.',
   agentSayShowArea: 'This is {{area}}.',
-  agentReplyTask: 'I create the task “{{title}}”.',
-  agentReplyTaskFor: 'I create the task “{{title}}” for {{name}}.',
-  agentReplyTaskDue: 'I create the task “{{title}}”, due {{date}}.',
+  agentReplyTask: 'I’ll draft the task “{{title}}”.',
+  agentReplyTaskFor: 'I’ll draft the task “{{title}}” for {{name}}.',
+  agentReplyTaskDue: 'I’ll draft the task “{{title}}”, due {{date}}.',
   agentReplyTaskForDue:
-    'I create the task “{{title}}” for {{name}}, due {{date}}.',
-  agentSayTaskCreated:
-    'Done: “{{title}}” is created and open. You can go on editing it.',
+    'I’ll draft the task “{{title}}” for {{name}}, due {{date}}.',
   agentReplyLanguage: 'I switch the demo to {{language}}.',
   agentReplyLanguageSame: 'The demo is already in {{language}}.',
   agentSayLanguage:
@@ -512,14 +506,13 @@ export default {
   agentTypingSceneMail: 'Reply to a mail',
   agentTypingSceneCalendar: 'Plan an event',
   agentTypingSceneCrm: 'Note at the customer',
-  agentTypingTask: 'First a task: title, assignee and due date.',
+  agentTypingTask: 'First, a task draft with an assignee and due date.',
   agentTypingDocument: 'Now a short paragraph at the end of the backlog.',
   agentTypingChannel: 'A quick update for #{{channel}}.',
   agentTypingMail: 'Now a reply to {{name}}.',
   agentTypingCalendar: 'An event with {{name}} as a guest.',
   agentTypingCrm: 'Last, a note at {{company}}.',
   agentTypingAgain: 'This is already here from an earlier run.',
-  agentTypingRecapTask: 'Task for {{name}}',
   agentTypingRecapDocument: 'Paragraph in {{name}}',
   agentTypingRecapChannel: 'Message in #{{channel}}',
   agentTypingRecapMail: 'Reply to {{name}}',
@@ -677,7 +670,7 @@ export default {
   // Callouts beside the element the live agent acts on: what and why.
   agentCalloutTaskTitle: 'Name the task so everyone knows what to do',
   agentCalloutTaskDue: 'Set a due date so nothing slips',
-  agentCalloutTaskCreate: 'Create the task and put it on the list',
+  agentCalloutTaskCreate: 'Select Create to add this task',
   agentCalloutDocsClick: 'Click into the document to add a line',
   agentCalloutDocsWrite: 'Write the idea straight into the document',
   agentCalloutDocsComment: 'Send the comment so the team sees it',
@@ -697,7 +690,6 @@ export default {
   agentCalloutShareOpen: 'Share the document with the team',
   agentCalloutShareSend: 'Share it in the channel',
   agentCalloutTailorCopy: 'Copy the link to share this demo',
-  agentHomeRecapTask: 'Task created · {{name}} · due {{date}}',
   agentBrandRecapSwitched: 'Brand switched · {{name}}',
   agentBrandRecapContrast: 'Contrast checked',
   agentBrandRecapRestored: 'Brand restored · {{name}}',

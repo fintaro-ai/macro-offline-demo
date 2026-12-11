@@ -65,7 +65,7 @@ module, worker and asset counts.
 | `?demo-locale=de\|en` | Loads that locale's world and interface language. |
 | `?demo-brand=<kit>` | Opens the demo in that Branding Studio kit (`kira`, `fintaro-workspace`, `macro` for Original Macro; `studio/engine/brand-request.ts`). A branded demo (this link, or a kit picked in the studio) opens in German and in light mode unless the visitor chose a language or a mode (`studio/engine/brand-defaults.ts`): a branded boot without `?demo-locale`, for a visitor without a chosen language outside the German world, boots as if the link carried `?demo-locale=de`; with no stored theme mode it stores `light`, and gives the system's mode back once the app is Original Macro again and the mode is still that `light`. Picking a branded kit switches the mode at once; the language it only offers, once per page, in a toast (`studio/engine/kit-language.ts`), since a reload would end a live agent run or the booking simulator's kit swap: **Switch to German** saves the studio and reloads into the German world, **Keep language** records the current language as chosen, and without an answer the next boot opens in German. Original Macro keeps macro main's defaults. |
 | `?demo-theme=light\|dark\|system` | Opens the demo in that colour mode (`studio/engine/theme-request.ts`; also `hell`, `dunkel`, `auto`): written to the app's theme setting (`macro-theme-mode`, Settings > Appearance), which also picks the applied kit's light or dark theme. Read after the boot wipe, before the branded light default, and counts as the visitor's choice: a branded boot keeps it and an Original Macro boot does not give it back. |
-| `?demo-tour[=<chapter>]` | The live agent plays the whole tour, or one chapter (`agent/runtime/tour-link.ts`), as soon as the demo has loaded, with no click; it turns `?demo-tools` on. The note it leaves the agent lasts five minutes (a reload's one minute), so a cold first load still starts it. `?demo-tour-speed=slow\|normal\|fast` sets its speed. |
+| `?demo-tour[=<chapter>]` | `?demo-tour` or `?demo-tour=tour` starts the full tour on load. A known chapter ID starts that chapter. A tour enables tools for this page only. An invalid or repeated tour parameter, or a tour paired with `demo-tools=off`, cancels pending tours and ignores the accompanying speed. A valid link waits up to five minutes for the agent to load (`agent/runtime/tour-link.ts`). `?demo-tour-speed=slow\|normal\|fast\|turbo` also works alone. |
 | `?demo-ui=<kit>` | Opens a [UI kit variant](#ui-kit-variants-variants) (`warmthunder`, `warmthunder-tabs`) without the demo's tools (`variants/ui-request.ts`): read once after the boot wipe, removed from the address, remembered under the world prefix (`macro-demo:world:ui-kit`) and the page moved to `#/variants/<kit>`, so a reload stays in the kit. Only the kit the link named opens; the panel list stays a tool. `macro` (also `original`, `off`) forgets it; `?demo-reset` does too. Combines with `?demo-brand`, `?demo-locale`, `?demo-theme`; with `?demo-theme` the kit's own theme setting opens in that mode too (`system` is the kit's Auto), kept under `macro-demo:world:ui-kit-theme` until the kit takes it (`takeUiKitTheme`). |
 | `?demo-focus=classic\|reveal\|focus\|stage\|quiet` | How the demo presents itself, in the tour and while it is used ([Focus modes](#focus-modes-focus); also `aufbauen`, `fokus`, `bühne`, `ruhig`, `klassisch`). Stored for this viewer (`macro-demo:focus-mode`), read after the boot wipe so a reset link can carry it; an unknown value changes nothing. Works without `?demo-tools`. |
 | `?demo-logo=workspace\|classic` | Where a Branding Studio kit puts its logo in the desktop sidebar (`studio/engine/logo-request.ts`; also `kopfzeile`, `klassisch`). `workspace`, the default: a 56px workspace header with the 22px wordmark at the nav icon column, level with the pane titles, the collapse button shown on hover or keyboard focus, and the kit's mark on the collapsed rail's expand button (the icon comes back on hover). `classic`: the wordmark beside the collapse button and no mark on the rail. Original Macro renders Macro's own header with either. Stored for this viewer (`macro-demo:logo-variant`), read after the boot wipe, removed from the address; `?demo-reset` brings `workspace` back; an unknown value changes nothing. Works without `?demo-tools`. |
@@ -1424,7 +1424,7 @@ entry point must do the same or check `DEMO_TOOLS`.
 
   | Chapter | Created once | On a replay |
   | --- | --- | --- |
-  | `home-und-aufgabe` | the task, found in the list | points at the task; a task the visitor completed or deleted is created again |
+  | `home-und-aufgabe` | the task, found in the list | points at it or previews a draft. Only the visitor submits. An existing draft is left untouched |
   | `e-mail` | the reply in the customer's thread | says so and shows the thread under Sent |
   | `kanaele` | the answer, the thumbs-up, the thread reply | points at each; the thumbs-up is left alone (its button would take it back) |
   | `kalender` | the event on next week's Tuesday | goes to that week and shows it |
@@ -2433,7 +2433,11 @@ running page's signal; app code reads it through one accessor per kind in
   a UI kit; a kit drops the page). Everything it carries starts on load, with no click: a
   link with any of these keeps the start dialog closed (`ui/state.ts`,
   `START_PARAMS`), and the agent starts once the demo has loaded. „Fertiger
-  Link“ offers ready-made links (`DEMO_LINK_PRESETS`); „Kira · Onboarding
+  Link“ offers ready-made links (`DEMO_LINK_PRESETS`). “Fintaro · Rechnung prüfen”
+  opens the seeded customer thread with an editable reply in a fresh profile.
+  It never resets an existing world. Drive and Mail render the same invoice
+  from `seed/email/invoice.ts` through `assets/email/documents.ts`.
+  „Kira · Onboarding
   (hell)“ is Kira Secure Suite in its white light theme, German, in the real
   onboarding, which the agent walks through step by step (DE/EN captions,
   `agent/scripts/onboarding-steps.ts`) before it shows Home's setup card:

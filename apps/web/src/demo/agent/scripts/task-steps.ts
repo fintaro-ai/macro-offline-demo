@@ -1,7 +1,6 @@
 /**
- * The steps that create a task through the app's own composer and find it in
- * the list again. The chapter "home-und-aufgabe" and the command "create
- * task" share them.
+ * The task chapters and the create-task command share the same review.
+ * Only the visitor submits the app’s composer.
  */
 import { DEMO_VIEWER, type DemoPerson } from '../../seed/world';
 import {
@@ -144,20 +143,21 @@ function dueSteps(context: ScriptContext, due: Date): AgentStep[] {
   ];
 }
 
-/** Opens the composer, fills it in and creates the task. */
+/** Fill an empty composer and point out the native submit button. */
 export function createTaskSteps(
   context: ScriptContext,
   draft: TaskDraft,
-  narrate: {
+  options: {
     urgent?: AgentStep;
     assignee?: AgentStep;
     due?: AgentStep;
     create?: AgentStep;
   } = {}
 ): AgentStep[] {
-  const clearDraft = byRole('button', 'Clear Draft', {
-    within: composer(context),
-  });
+  const within = composer(context);
+  const title = byRole('textbox', 'Title', { within });
+  const clear = byRole('button', /^Clear( Draft)?$/, { within });
+  const submit = byRole('button', context.t('create.taskCreate'), { within });
   const assignee =
     draft.assignee && draft.assignee.userId !== DEMO_VIEWER.userId
       ? draft.assignee
@@ -165,52 +165,34 @@ export function createTaskSteps(
 
   return [
     ...openComposer(context),
-    waitFor({ target: composer(context) }),
-    // A draft from an earlier, unfinished run would add to what is typed.
-    click(clearDraft, {
-      label: 'clear an old draft',
-      when: (screen) => Boolean(screen.find(clearDraft)),
-      onFail: 'skip',
+    waitFor({ target: title }),
+    // Description-only drafts have a blank title, but still offer Clear.
+    assert({
+      check: ({ find }) => find(title)?.textContent === '' && !find(clear),
+      message: 'an empty task draft',
+      retries: 0,
     }),
-    type(draft.title, {
-      target: byRole('textbox', 'Title', { within: composer(context) }),
-      clear: true,
-      label: 'write the title',
-    }),
-    ...(draft.urgent && narrate.urgent ? [narrate.urgent] : []),
+    type(draft.title, { target: title, label: 'write the title', retries: 0 }),
+    ...(draft.urgent && options.urgent ? [options.urgent] : []),
     ...(draft.urgent ? urgentSteps(context) : []),
-    ...(assignee && narrate.assignee ? [narrate.assignee] : []),
+    ...(assignee && options.assignee ? [options.assignee] : []),
     ...(assignee ? assignSteps(context, assignee) : []),
-    ...(draft.due && narrate.due ? [narrate.due] : []),
+    ...(draft.due && options.due ? [options.due] : []),
     ...(draft.due ? dueSteps(context, draft.due) : []),
-    ...(narrate.create ? [narrate.create] : []),
-    click(
-      byRole('button', context.t('create.taskCreate'), {
-        within: composer(context),
-      }),
-      { label: 'create the task' }
-    ),
-    waitFor({ gone: composer(context), idle: true }),
+    ...(options.create ? [options.create] : []),
+    moveTo(submit, {
+      label: 'review the task',
+      callout: context.t('demo.agentCalloutTaskCreate'),
+      retries: 0,
+    }),
   ];
 }
 
-/** Points at the task's row in the list on screen. */
-export function findTaskSteps(title: string): AgentStep[] {
-  const row = byText(title, { within: byRole('grid'), contains: true });
+/** A tour can continue without submitting. Direct requests leave the draft open. */
+export function closeTaskPreview(context: ScriptContext): AgentStep[] {
+  const dialog = composer(context);
   return [
-    assert({ target: row, message: `the task "${title}" in the list` }),
-    moveTo(row),
-  ];
-}
-
-/** Opens the task from the notice the app shows once it is created. */
-export function openCreatedTaskSteps(context: ScriptContext): AgentStep[] {
-  const open = byRole('button', context.t('entityActions.open'), {
-    within: byData('macro-toast'),
-  });
-  return [
-    click(open, { label: 'open the new task' }),
-    // The task opens under the list on desktop and as its own page on a phone.
-    waitFor({ route: /^\/tasks?\/.+/, idle: true }),
+    press('Escape', { target: dialog, retries: 0 }),
+    waitFor({ gone: dialog, idle: true, retries: 0 }),
   ];
 }

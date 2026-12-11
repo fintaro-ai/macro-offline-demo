@@ -5,6 +5,7 @@
  * the demo world (OKRs, roadmap, offers, …) keep the `doc:<slug>` keys the
  * documents domain renders.
  */
+import { invoice } from '../email/invoice';
 import type { DemoText } from '../world';
 import { WEB_LINK_FILE_TYPE } from './web-links';
 
@@ -1410,10 +1411,10 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     sizeKb: 88,
   },
   {
-    key: 'ausgangsrechnung-kaltenbach',
+    key: invoice.document,
     name: {
-      de: 'Ausgangsrechnung AR-2026-1187 Kaltenbach',
-      en: 'Invoice AR-2026-1187 Kaltenbach',
+      de: `Ausgangsrechnung ${invoice.number} Kaltenbach`,
+      en: `Invoice ${invoice.number} Kaltenbach`,
     },
     fileType: 'pdf',
     folder: 'fi-rechnungen',
