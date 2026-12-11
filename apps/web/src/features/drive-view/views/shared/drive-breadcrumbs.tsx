@@ -1,26 +1,28 @@
 import { ViewBreadcrumbs } from '@app/components/view-shell';
 import type { ParentProps } from 'solid-js';
-import { DriveLocationBreadcrumbItems } from '../components/DriveBreadcrumbs';
-import { useDriveView } from '../context/drive-context';
+import { DriveLocationBreadcrumbItems } from '../../components/DriveBreadcrumbs';
+import { useDriveView } from '../../context/drive-context';
 import {
   DRIVE_VIEW_BREADCRUMB,
   type DriveLocationBreadcrumb,
   driveCallBreadcrumbValue,
-} from '../core/breadcrumbs';
-import { useDriveDetailNavigation } from '../drive-detail-navigation';
+} from '../../core/breadcrumbs';
+import { useOptionalDriveDetailNavigation } from '../../drive-detail-navigation';
 
 export function DriveBreadcrumbs(
   props: ParentProps<{ entries: DriveLocationBreadcrumb[] }>
 ) {
   const { state, sidebar, actions } = useDriveView();
 
-  const navigation = useDriveDetailNavigation();
+  // The app mounts the navigation provider above every Drive workspace; the
+  // optional read keeps the breadcrumb trail rendering where a fixture does not.
+  const navigation = useOptionalDriveDetailNavigation();
 
   const activeValue = () => {
-    const callId = navigation.activeCallId();
+    const callId = navigation?.activeCallId();
     return callId
       ? driveCallBreadcrumbValue(callId)
-      : (navigation.active()?.value ??
+      : (navigation?.active()?.value ??
           props.entries.at(-1)?.value ??
           DRIVE_VIEW_BREADCRUMB);
   };
@@ -31,7 +33,7 @@ export function DriveBreadcrumbs(
         const breadcrumb = props.entries.find((entry) => entry.value === value);
 
         if (!breadcrumb) {
-          navigation.popTo(value);
+          navigation?.popTo(value);
 
           return;
         }
@@ -48,7 +50,7 @@ export function DriveBreadcrumbs(
             location.kind === 'folder' &&
             current.id === location.id);
 
-        if (isCurrent) navigation.clear();
+        if (isCurrent) navigation?.clear();
         else state.navigate(location);
       }}
     >

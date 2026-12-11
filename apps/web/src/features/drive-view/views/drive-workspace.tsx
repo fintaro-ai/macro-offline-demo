@@ -10,7 +10,6 @@ import { DriveFileDropzone } from '../components/drive-file-dropzone';
 import { useDriveView } from '../context/drive-context';
 import { driveLocationBreadcrumbs } from '../core/breadcrumbs';
 import { useDriveDetailNavigation } from '../drive-detail-navigation';
-import { DriveBreadcrumbs } from './drive-breadcrumbs';
 import {
   DriveFolderHierarchy,
   DriveFolderPath,
@@ -20,6 +19,7 @@ import { DriveHeader } from './drive-header';
 import { DriveList } from './drive-list';
 import { DriveMobileControls } from './drive-mobile-controls';
 import { DriveSidebar } from './drive-sidebar';
+import { DriveBreadcrumbs } from './shared/drive-breadcrumbs';
 
 export function DriveLoading() {
   return (
