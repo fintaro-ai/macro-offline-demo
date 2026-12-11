@@ -3,8 +3,16 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
 if (!process.argv[2])
-  throw Error('Usage: node finance-smoke.cjs Fintaro-Offline.html [mobile]');
-const file = pathToFileURL(process.argv[2]).href;
+  throw Error('Usage: node finance-smoke.cjs FILE_OR_HTTPS_SITE [mobile]');
+const hosted = /^https:\/\//.test(process.argv[2]);
+const site = hosted ? new URL(process.argv[2]) : pathToFileURL(process.argv[2]);
+if (site.username || site.password || site.search)
+  throw Error('Use a clean site URL without credentials or query parameters.');
+const file = site.href;
+const cdp = process.env.BCLI_CDP_URL;
+if (hosted && !cdp) throw Error('Hosted E2E requires a remote bcli session.');
+if (cdp && (!hosted || !cdp.startsWith('https://')))
+  throw Error('Remote E2E needs an HTTPS site and an HTTPS discovery endpoint.');
 const mobile = process.argv[3] === 'mobile';
 const label = mobile ? 'Mobile' : 'Desktop';
 const results = { steps: [], errors: [], external: [], warnings: [] };
@@ -13,7 +21,9 @@ function pass(step) {
   console.log('PASS', step);
 }
 (async () => {
-  const browser = await chromium.launch({
+  const browser = cdp ? await chromium.connectOverCDP(cdp, {timeout: 30000})
+    .catch(() => { throw Error('Remote browser connection failed. Check session status.'); })
+    : await chromium.launch({
     executablePath: process.env.CHROME,
     args:
       process.env.LOW_MEMORY === '1'
@@ -32,6 +42,7 @@ function pass(step) {
         : [],
   });
   results.browser = browser.version();
+  results.runner = cdp ? 'bcli' : 'offline';
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     ...(mobile
@@ -47,7 +58,30 @@ function pass(step) {
     locale: 'de-AT',
     offline: file.startsWith('file:'),
   });
+  const authorization = process.env.FINANCE_SITE_TOKEN;
+  if (hosted && authorization) {
+    if (site.origin !== process.env.FINANCE_SITE_ORIGIN)
+      throw Error('The review token is restricted to the private Fintaro site.');
+    await context.route(site.origin + '/**', async (route) => {
+      const request = route.request();
+      if (new URL(request.url()).origin !== site.origin) return route.abort();
+      // Scope the header to this one first-party request. Never pass it to redirects.
+      const response = await route.fetch({
+        headers: { ...request.headers(), 'OAI-Sites-Authorization': 'Bearer ' + authorization },
+        maxRedirects: 0,
+      });
+      await route.fulfill({ response });
+    });
+  }
   const p = await context.newPage();
+  const shot = async (path) => {
+    if (!cdp) return p.screenshot({path});
+    const protocol = await context.newCDPSession(p);
+    try {
+      const {data} = await protocol.send('Page.captureScreenshot', {format:'png'});
+      fs.writeFileSync(path,Buffer.from(data,'base64'));
+    } finally { await protocol.detach(); }
+  };
   p.setDefaultTimeout(11000);
   p.on('pageerror', (e) => {
     results.errors.push(e.message);
@@ -58,7 +92,8 @@ function pass(step) {
       results.warnings.push(m.text().slice(0, 150));
   });
   p.on('request', (r) => {
-    if (/^https?:/.test(r.url())) results.external.push(new URL(r.url()).hostname);
+    if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== site.origin)
+      results.external.push(new URL(r.url()).hostname);
   });
   const root = p.locator('[data-finance]').first();
   const find = (t) => root.getByText(t, { exact: true }).first();
@@ -92,7 +127,7 @@ function pass(step) {
     await p.waitForTimeout(1000);
     console.log('title', await p.title());
     await layout();
-    await p.screenshot({ path: label + '.png' });
+    await shot(label + '.png');
     pass('Kaltstart und Layout');
     await click('Geschäftsführung');
     await click('Anpassen');
@@ -106,7 +141,19 @@ function pass(step) {
     assert.equal(await root.locator('[data-entry]').count(), 3);
     pass('Lokale Frage mit drei Forderungen');
     await click('Übersicht');
+    if (!mobile) {
+      await root.locator('[data-entry="B-1048"]').first().focus();
+      await p.keyboard.press('ArrowDown');
+      assert.equal(await p.evaluate(() => document.activeElement?.dataset.entry), 'B-1047');
+      await p.keyboard.press('Enter');
+      await check('Beleg anfordern');
+      await find('Beleg anfordern').focus();
+      await p.keyboard.press('Escape');
+      await check('Finanzübersicht');
+      pass('Tastatur in der Prüfliste');
+    }
     await row('B-1041');
+    await check('Umsatzsteuervoranmeldung');
     assert.equal(
       await find('Originalbeleg öffnen ↗︎').getAttribute('href'),
       '#/pdf/a1069634-a7ac-53a2-8410-c8e66daa97df'
@@ -209,14 +256,12 @@ function pass(step) {
       .first()
       .waitFor({ timeout: 10000 });
     pass('Echter Macro-Task geöffnet');
-    await p.screenshot({ path: label + '-Task.png' });
+    await shot(label + '-Task.png');
     if (mobile) {
       const dock = p.getByRole('button', { name: 'Finanzen', exact: true }).first();
-      if (await dock.isVisible()) {
-        await dock.tap();
-        await check('Finanzübersicht');
-        pass('Finanzen im mobilen Dock');
-      }
+      await dock.tap();
+      await check('Finanzübersicht');
+      pass('Finanzen im mobilen Dock');
     }
     if (!mobile) {
       await p.locator('[data-sidebar-next-item=home]').first().click();
@@ -224,6 +269,12 @@ function pass(step) {
       await p.locator('[data-sidebar-next-item=finance]').first().click();
       await check('Finanzübersicht');
       pass('Start und Sidebar zurück zu Finanzen');
+    }
+    await click('Weiterprüfen');
+    await check('Gespeicherte Aufgabe öffnen ↗︎');
+    await click('← Zurück');
+    pass('Zum Vorgang nach der Macro-Aufgabe zurückkehren');
+    if (!mobile) {
       await row('B-1041');
       await click('Originalbeleg öffnen ↗︎');
       await p.locator('[data-page-number] canvas, .textLayer').first().waitFor({
@@ -237,7 +288,7 @@ function pass(step) {
     assert.deepEqual(results.external, []);
     pass('Keine unbehandelten Fehler oder externen Requests');
   } catch (e) {
-    console.log('FAIL', e.message.slice(0, 600), p.url());
+    console.log('FAIL', e.message.slice(0, 600), new URL(p.url()).origin);
     results.failed = e.message.slice(0, 430);
     console.log(
       (
@@ -249,10 +300,11 @@ function pass(step) {
         )
       ).slice(-1200)
     );
-    await p.screenshot({ path: label + '-error.png', timeout: 2500 }).catch(() => {});
+    if (!cdp) await p.screenshot({ path: label + '-error.png', timeout: 2500 }).catch(() => {});
     process.exitCode = 1;
   } finally {
     fs.writeFileSync(label + '.json', JSON.stringify(results, null, 2));
+    await context.close().catch(() => {});
     await browser.close();
   }
 })();

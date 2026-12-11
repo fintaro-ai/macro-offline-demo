@@ -119,6 +119,80 @@ function Finance(props: { store: DemoStore }) {
   const balance = () => Array.from(bank().values()).reduce((a, b) => a + b, 0);
   const active = () => rows().find((r) => r.id === selected());
   const currentBlocks = () => state().blocks[state().role];
+  // Only keep the reference, never a draft, amount or document, after a handoff.
+  const resumeKey = key + ':handoff';
+  const [last, setLast] = createSignal(readHandoff());
+  function readHandoff() {
+    try {
+      return sessionStorage.getItem(resumeKey) ?? '';
+    } catch {
+      return '';
+    }
+  }
+  function remember(id: string) {
+    setLast(id);
+    try {
+      if (id) sessionStorage.setItem(resumeKey, id);
+      else sessionStorage.removeItem(resumeKey);
+    } catch {
+      // Private browsing can disallow session storage.
+    }
+  }
+  const resume = () => rows().find((r) => r.id === last());
+  function rememberLink(event: MouseEvent) {
+    const target = event.target;
+    if (target instanceof Element && target.closest('a[href^="#/"]') && active()) {
+      remember(selected());
+    }
+  }
+  function onFinanceKey(event: KeyboardEvent) {
+    const target = event.target;
+    if (
+      !(target instanceof HTMLElement) || event.defaultPrevented ||
+      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+      event.isComposing || target.closest('input, textarea, select, [contenteditable]')
+    ) return;
+    if (event.key === 'Escape' && !draft() && !confirm()) {
+      if (ask()) setAsk(false);
+      else if (active()) backToList();
+      else if (edit()) setEdit(false);
+      else return;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (!target.matches('[data-entry]') || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    const entries = Array.from(viewport.querySelectorAll<HTMLElement>('[data-entry]'));
+    const next = entries.indexOf(target) + (event.key === 'ArrowDown' ? 1 : -1);
+    event.preventDefault();
+    event.stopPropagation();
+    entries[next]?.focus();
+  }
+  function backToList() {
+    const before = selected();
+    setSelected('');
+    setDraft('');
+    setConfirm('');
+    setMessage('');
+    setUndo(undefined);
+    requestAnimationFrame(() => {
+      const buttons = Array.from(viewport.querySelectorAll<HTMLElement>('[data-entry]'));
+      (buttons.find((b) => b.dataset.entry === before) ?? buttons[0])?.focus();
+    });
+  }
+  function related(r: Entry) {
+    const labels =
+      r.company === 'kaltenbach'
+        ? ['Korrektur der Rechnung 2026-1187', 'Nachbestellung Kaltenbach', 'Rahmenvertrag Kaltenbach']
+        : r.company === 'moser'
+          ? ['Unterlagen für die Steuerberatung', 'Termin mit Moser']
+          : r.company === 'rzsued'
+            ? ['Rechnungsordner', 'Umsatzsteuervoranmeldung']
+            : r.status === 'receivable'
+              ? ['Offene Forderungen']
+              : [];
+    return destinations.filter((item) => labels.includes(item.label));
+  }
   const vat = () =>
     rows()
       .filter((r) => r.status === 'approved')
@@ -171,6 +245,13 @@ function Finance(props: { store: DemoStore }) {
     setAnswer('');
     setQuestion('');
     viewport.scrollTop = 0;
+    requestAnimationFrame(() => {
+      const nav = viewport.querySelector('.ff-nav');
+      const current = nav?.querySelector('[data-checked]');
+      if (current && nav && nav.scrollWidth > nav.clientWidth) {
+        current.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    });
   }
   function list(f: Filter = 'Alle', q = '') {
     navigate('Buchungen');
@@ -178,6 +259,7 @@ function Finance(props: { store: DemoStore }) {
     setTerm(q);
   }
   function show(r: Entry) {
+    if (r.id === last()) remember('');
     setSelected(r.id);
     setDraft('');
     setConfirm('');
@@ -269,7 +351,7 @@ function Finance(props: { store: DemoStore }) {
             <small>{d.detail}</small>
           </div>
           <span class="ff-arrow" aria-hidden="true">
-            ↗︎
+            ›
           </span>
         </a>
       )}
@@ -594,13 +676,7 @@ function Finance(props: { store: DemoStore }) {
         <div class="ff-line ff-wrap">
           <Button
             variant="ghost"
-            onClick={() => {
-              setSelected('');
-              setDraft('');
-              setConfirm('');
-              setMessage('');
-              setUndo(undefined);
-            }}
+            onClick={backToList}
           >
             ← Zurück
           </Button>
@@ -653,6 +729,10 @@ function Finance(props: { store: DemoStore }) {
                 <p>400,00 € + 80,00 € USt = 480,00 €</p>
                 <small>Demo-Beleg aus dem Postfach · 11.12.2026</small>
               </div>
+            </Show>
+            <Show when={related(r()).length}>
+              <h2 class="ff-related">Zum Vorgang</h2>
+              <Links items={related(r())} />
             </Show>
           </section>
           <section class="ff-block">
@@ -1121,12 +1201,13 @@ function Finance(props: { store: DemoStore }) {
     </>
   );
   return (
-    <div class="ff-root" ref={viewport} data-finance="" lang="de">
+    <div class="ff-root" ref={viewport} data-finance="" lang="de"
+      on:click={rememberLink} on:keydown={onFinanceKey}>
       <div class="ff-body">
         <header class="ff-line ff-wrap">
           <div class="ff-actions">
             <strong>Finanzen</strong>
-            <Badge variant="outline">Offline-Demo</Badge>
+            <Badge variant="outline">Demodaten</Badge>
           </div>
           <div class="ff-actions">
             <Show when={state().closed}>
@@ -1143,12 +1224,27 @@ function Finance(props: { store: DemoStore }) {
         <nav class="ff-nav" aria-label="Finanzmodul">
           <Tabs
             aria-label="Finanzansicht"
-            wrap
+            variant="grouped"
+            touch="pills"
             options={pages.map((p) => ({ value: p, label: p }))}
             value={page()}
             onChange={(p: Page) => navigate(p)}
           />
         </nav>
+        <Show when={!active() && page() === 'Übersicht' && resume()}>
+          {(entry) => (
+            <div class="ff-line ff-wrap ff-notice">
+              <div>
+                <strong>{entry().name}</strong>
+                <small>Zuletzt geöffnet · {entry().reference}</small>
+              </div>
+              <div class="ff-actions">
+                <Button variant="outline" onClick={() => show(entry())}>Weiterprüfen</Button>
+                <Button variant="ghost" onClick={() => remember('')}>Ausblenden</Button>
+              </div>
+            </div>
+          )}
+        </Show>
         <Show when={ask()}>
           <Ask />
         </Show>
@@ -1261,6 +1357,7 @@ function Finance(props: { store: DemoStore }) {
                   <Button
                     variant="danger"
                     onClick={() => {
+                      remember('');
                       save(start());
                       setUndo(undefined);
                       navigate('Übersicht');

@@ -70,8 +70,39 @@
   margin-top: 3px;
 }
 .ff-root .ff-nav {
-  padding-bottom: 14px;
+  padding: 2px 0 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
   border-bottom: 1px solid var(--ff-edge);
+}
+.ff-root .ff-nav > * {
+  min-width: max-content;
+}
+.ff-root .ff-related {
+  padding-top: 16px;
+  margin-top: 20px;
+  border-top: 1px solid var(--ff-edge);
+}
+.ff-root .ff-notice > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ff-root .ff-notice {
+  gap: 10px;
+}
+.ff-root :is(.ff-line, .ff-row) > h1,
+.ff-root .ff-row > div {
+  overflow-wrap: anywhere;
+}
+.ff-root .ff-row:focus-visible {
+  border-radius: 6px;
+  background-color: var(--ff-hover);
+}
+.ff-root a.ff-row .ff-arrow {
+  color: currentColor;
+  opacity: .6;
+  font-family: inherit;
 }
 .ff-root a:not(.ff-row) {
   color: var(--ff-blue);
@@ -331,7 +362,7 @@
 }
 @container finance (max-width: 620px) {
   .ff-body {
-    gap: 16px;
+    gap: 14px;
     padding: 14px 12px 115px;
   }
   .ff-root .ff-block,
@@ -376,6 +407,20 @@
   }
   .ff-root .ff-delay input {
     height: 28px;
+  }
+  .ff-root .ff-nav {
+    margin-inline: -12px;
+    padding-inline: 12px;
+    scroll-padding-inline: 12px;
+  }
+  .ff-root .ff-nav label {
+    min-height: 38px;
+  }
+  .ff-root .ff-notice .ff-actions {
+    width: 100%;
+  }
+  .ff-root .ff-notice .ff-actions > button:first-child {
+    flex: 1;
   }
 }
 

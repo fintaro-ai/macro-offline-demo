@@ -58,3 +58,21 @@ MACRO_FINANCE_DEMO=1 node scripts/offline-html/pack.cjs "$work/finance" Fintaro-
 ```
 
 Danach mit den beiden Browserläufen oben testen. Die lokale PDF-Vorschau, die Checkliste zum Jahresabschluss und die Rechnungsroutine sind zusätzlich über **Werkzeuge** erreichbar.
+
+## Rückkehr aus Macro
+
+Nach dem Öffnen einer Aufgabe, eines Belegs oder eines Kontakts aus der Buchungsansicht bietet die Übersicht **Weiterprüfen** an. Im Sitzungsspeicher steht nur die zuletzt verlassene Vorgangs-ID je Demo-Benutzer. **Ausblenden** oder das Zurücksetzen der Finanzdaten löscht die Zuordnung. Innerhalb der Prüfliste wechseln die Pfeiltasten die markierte Zeile. Die Eingabetaste öffnet sie, Escape kehrt zur Liste zurück. Entwürfe und offene Bestätigungen sind von dieser Abkürzung ausgenommen.
+
+## Gehostete Demo mit bcli prüfen
+
+Der gehostete Lauf verwendet eine eigene, autorisierte bcli-Cloudsession und Playwright über CDP. Bei einer HTTPS-Adresse verlangt der Test eine laufende Remote-Sitzung. Er öffnet für jeden Test einen eigenen Browserkontext ohne gespeicherte Anmeldungen. Die URL darf keinen Schlüssel enthalten. Bei einer geschützten Site den Testzugriff über die Umgebung des Runners bereitstellen. `FINANCE_SITE_ORIGIN` muss genau dem Ursprung der Site entsprechen. `FINANCE_SITE_TOKEN` bleibt im Arbeitsspeicher und wird ausschließlich an diesen Ursprung gesendet. Keine Zugangs- oder Sitzungsdaten in die Protokolle übernehmen.
+
+```sh
+# Die Sitzungs-ID und der Ursprung stammen aus der aktuellen eigenen Sitzung.
+export BCLI_CDP_URL="$(bcli --env cloud session url "$SID")"
+node scripts/offline-html/finance-smoke.cjs "$FINANCE_SITE_ORIGIN"
+node scripts/offline-html/finance-smoke.cjs "$FINANCE_SITE_ORIGIN" mobile
+unset BCLI_CDP_URL FINANCE_SITE_TOKEN
+```
+
+Die vom Tester angelegte Sitzung auch bei Fehlern mit `bcli --env cloud session stop "$SID"` schließen und den Zustand prüfen. Bei einem nicht erreichbaren Exit-Node bleibt die Browserprüfung offen. Die bisherige Offline-Abnahme und die Prüfung der veröffentlichten URL sind getrennt zu dokumentieren.
