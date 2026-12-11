@@ -7,6 +7,7 @@ import {
   BookingSimulatorRouteView,
   bookingSimulatorRoute,
 } from '@app/demo/booking/simulator/route';
+import { FinanceRouteView, financeRoute } from '@app/demo/finance/route';
 import { GalleryRouteView, galleryRoute } from '@app/demo/gallery/route';
 import { DEMO_MODE } from '@app/demo/mode';
 import {
@@ -608,6 +609,9 @@ export function appRouteElements(): JSX.Element {
             definition={brandingStudioRoute}
             component={BrandingStudioRouteView}
           />
+        )}
+        {DEMO_MODE && (
+          <Route definition={financeRoute} component={FinanceRouteView} />
         )}
         {/* Demo builds only: the booking page simulator (src/demo/booking). */}
         {DEMO_MODE && (

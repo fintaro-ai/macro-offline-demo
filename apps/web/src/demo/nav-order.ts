@@ -27,7 +27,7 @@ export const DEMO_NAV_GROUPS: readonly {
   id: DemoNavGroupId;
   ids: readonly string[];
 }[] = [
-  { id: 'start', ids: ['home'] },
+  { id: 'start', ids: ['home', 'finance'] },
   {
     id: 'communication',
     ids: ['notifications', 'mail', 'channels', 'calls', 'external'],

@@ -3,11 +3,19 @@
  * task or document another domain seeded by name only): a short business
  * note built from its title, in the world's language.
  */
+import { checklists } from '../../../finance/checklists';
+import { ids } from '../../../store/ids';
 import type { DemoLocale } from '../../../store/types';
 import type { DocInfo } from '../model';
 import { personName } from '../model';
 
+const financeNotes = new Map(
+  Object.entries(checklists).map(([key, body]) => [ids.uuid(key), body] as const)
+);
+
 export function generatedMarkdown(doc: DocInfo, locale: DemoLocale): string {
+  const checklist = locale === 'de' && financeNotes.get(doc.id);
+  if (checklist) return checklist;
   const owner = personName(doc.ownerId);
   if (doc.subType === 'task') {
     return locale === 'de'

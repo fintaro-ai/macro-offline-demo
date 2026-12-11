@@ -1,0 +1,250 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { pathToFileURL } = require('node:url');
+if (!process.argv[2])
+  throw Error('Usage: node finance-smoke.cjs Fintaro-Offline.html [mobile]');
+const file = pathToFileURL(process.argv[2]).href;
+const mobile = process.argv[3] === 'mobile';
+const label = mobile ? 'Mobile' : 'Desktop';
+const results = { steps: [], errors: [], external: [], warnings: [] };
+function pass(step) {
+  results.steps.push(step);
+  console.log('PASS', step);
+}
+(async () => {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME,
+    args:
+      process.env.LOW_MEMORY === '1'
+        ? [
+            '--no-zygote',
+            '--single-process',
+            '--disable-dev-shm-usage',
+            '--disable-gpu',
+            '--disable-webgl',
+            '--disable-software-rasterizer',
+            '--renderer-process-limit=1',
+            '--js-flags=--max-old-space-size=440',
+            '--disk-cache-size=1048576',
+            '--disable-background-networking',
+          ]
+        : [],
+  });
+  results.browser = browser.version();
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    ...(mobile
+      ? {
+          viewport: { width: 390, height: 844 },
+          isMobile: true,
+          hasTouch: true,
+          deviceScaleFactor: 1,
+          userAgent:
+            'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Mobile Safari/537.36',
+        }
+      : {}),
+    locale: 'de-AT',
+    offline: file.startsWith('file:'),
+  });
+  const p = await context.newPage();
+  p.setDefaultTimeout(11000);
+  p.on('pageerror', (e) => {
+    results.errors.push(e.message);
+    console.log('ERR', e.stack.slice(0, 320));
+  });
+  p.on('console', (m) => {
+    if (['warning', 'error'].includes(m.type()) && results.warnings.length < 14)
+      results.warnings.push(m.text().slice(0, 150));
+  });
+  p.on('request', (r) => {
+    if (/^https?:/.test(r.url())) results.external.push(new URL(r.url()).hostname);
+  });
+  const root = p.locator('[data-finance]').first();
+  const find = (t) => root.getByText(t, { exact: true }).first();
+  const check = async (t) => find(t).waitFor({ state: 'visible' });
+  const click = async (t) => {
+    const el = find(t);
+    if (mobile) {
+      await el.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      await el.tap();
+    } else await el.click();
+  };
+  const row = (id) =>
+    root
+      .locator('[data-entry="' + id + '"]')
+      .first()
+      .click();
+  const layout = async () => {
+    const v = await root.evaluate((x) => [
+      x.scrollWidth,
+      x.clientWidth,
+      document.documentElement.scrollWidth,
+      innerWidth,
+    ]);
+    console.log('widths', v);
+    assert(v[0] <= v[1] + 1 && v[2] <= v[3] + 1);
+  };
+  try {
+    await p.goto(file, { waitUntil: 'domcontentloaded', timeout: 85000 });
+    await root.waitFor({ timeout: 30000 });
+    await check('Finanzübersicht');
+    await p.waitForTimeout(1000);
+    console.log('title', await p.title());
+    await layout();
+    await p.screenshot({ path: label + '.png' });
+    pass('Kaltstart und Layout');
+    await click('Geschäftsführung');
+    await click('Anpassen');
+    await click('Ausblenden');
+    await click('Fertig');
+    await click('Buchhaltung');
+    pass('Rollen und Dashboard');
+    await click('Finanzen fragen');
+    await click('Offene Forderungen');
+    await click('Posten anzeigen →');
+    assert.equal(await root.locator('[data-entry]').count(), 3);
+    pass('Lokale Frage mit drei Forderungen');
+    await click('Übersicht');
+    await row('B-1041');
+    assert.equal(
+      await find('Originalbeleg öffnen ↗︎').getAttribute('href'),
+      '#/pdf/a1069634-a7ac-53a2-8410-c8e66daa97df'
+    );
+    await click('← Zurück');
+    pass('Direktlink zum Originalbeleg');
+    await row('B-1048');
+    await check('Beleg zuordnen');
+    await click('Beleg zuordnen');
+    await click('Freigeben');
+    await check('Buchung freigegeben');
+    await click('Rückgängig');
+    await click('Freigeben');
+    await click('← Zurück');
+    await check('3 Vorgänge');
+    pass('Beleg, Freigabe und Rückgängig');
+    await row('B-1047');
+    await click('Beleg anfordern');
+    await click('Verwerfen');
+    await check('Beleg anfordern');
+    await click('Beleg anfordern');
+    await click('Aufgabe speichern');
+    await check('Gespeicherte Aufgabe öffnen ↗︎');
+    const href = await find('Gespeicherte Aufgabe öffnen ↗︎').getAttribute('href');
+    console.log(href);
+    pass('Aufgabenentwurf verwerfen und speichern');
+    await p.waitForTimeout(700);
+    await p.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
+    await root.waitFor({ timeout: 25000 });
+    await check('3 Vorgänge');
+    await row('B-1047');
+    assert.equal(await find('Gespeicherte Aufgabe öffnen ↗︎').getAttribute('href'), href);
+    pass('Persistenz über Reload');
+    await click('← Zurück');
+    await click('Buchungen');
+    await p.getByLabel('Buchungen suchen').first().fill('Moser');
+    assert.equal(await root.locator('[data-entry]').count(), 1);
+    await layout();
+    const downloadButton = async (s) => {
+      const [dl] = await Promise.all([p.waitForEvent('download'), click(s)]);
+      return fs.readFileSync(await dl.path(), 'utf8');
+    };
+    const csv = await downloadButton('CSV exportieren');
+    assert(csv.includes('Moser'));
+    pass('Buchungen suchen und CSV exportieren');
+    await click('Quellen');
+    await click('Pausieren');
+    await click('Aktivieren');
+    const tpl = await downloadButton('Vorlage laden');
+    const upload = async (data) =>
+      root
+        .locator('input[type=file]')
+        .setInputFiles({
+          name: 'Demo.csv',
+          mimeType: 'text/csv',
+          buffer: Buffer.from(data),
+        });
+    await upload(tpl);
+    await click('Import bestätigen');
+    await upload(tpl);
+    await root.getByText(/1 doppelt/).waitFor();
+    pass('Quellen und Import mit Dublettenprüfung');
+    await click('Quartal');
+    await click('Abschluss vorbereiten');
+    await click('Abbrechen');
+    await click('Abschluss vorbereiten');
+    await click('Abschluss bestätigen');
+    await check('Q4 geschlossen');
+    await click('Quartal wieder öffnen');
+    await click('Öffnen bestätigen');
+    pass('Abschluss abbrechen, bestätigen und wieder öffnen');
+    await click('Werkzeuge');
+    await layout();
+    const links = await root
+      .locator('a')
+      .evaluateAll((as) =>
+        as.map((a) => [a.innerText.split('\n')[0], a.getAttribute('href')])
+      );
+    console.log('links', links.length);
+    assert.equal(new Set(links.map(([, href]) => href)).size, 46);
+    assert.equal(links.length, 46);
+    assert(links.every(([, href]) => href.startsWith('#/')));
+    await p.getByLabel('Werkzeuge suchen').first().fill('Moser');
+    assert((await root.locator('a').count()) > 0);
+    pass('Werkzeugverzeichnis und Suche');
+    await click('Aktivität');
+    await check('Buchung freigegeben');
+    await click('Einrichtung');
+    await click('Finanzdaten zurücksetzen');
+    await click('Zurücksetzen bestätigen');
+    await check('4 Vorgänge');
+    pass('Protokoll und Rücksetzung');
+    await row('B-1047');
+    await click('Beleg anfordern');
+    await click('Aufgabe speichern');
+    await click('Gespeicherte Aufgabe öffnen ↗︎');
+    await p.waitForTimeout(1700);
+    await p
+      .getByText(/Beleg anfordern.*Druckerei Prater OG/)
+      .first()
+      .waitFor({ timeout: 10000 });
+    pass('Echter Macro-Task geöffnet');
+    await p.screenshot({ path: label + '-Task.png' });
+    if (mobile) {
+      const dock = p.getByRole('button', { name: 'Finanzen', exact: true }).first();
+      if (await dock.isVisible()) {
+        await dock.tap();
+        await check('Finanzübersicht');
+        pass('Finanzen im mobilen Dock');
+      }
+    }
+    if (!mobile) {
+      await p.locator('[data-sidebar-next-item=home]').first().click();
+      await p.waitForTimeout(600);
+      await p.locator('[data-sidebar-next-item=finance]').first().click();
+      await check('Finanzübersicht');
+      pass('Start und Sidebar zurück zu Finanzen');
+    }
+    assert.deepEqual(results.errors, []);
+    assert.deepEqual(results.external, []);
+    pass('Keine unbehandelten Fehler oder externen Requests');
+  } catch (e) {
+    console.log('FAIL', e.message.slice(0, 600), p.url());
+    results.failed = e.message.slice(0, 430);
+    console.log(
+      (
+        await root.innerText({ timeout: 500 }).catch(() =>
+          p
+            .locator('body')
+            .innerText({ timeout: 500 })
+            .catch(() => '')
+        )
+      ).slice(-1200)
+    );
+    await p.screenshot({ path: label + '-error.png', timeout: 2500 }).catch(() => {});
+    process.exitCode = 1;
+  } finally {
+    fs.writeFileSync(label + '.json', JSON.stringify(results, null, 2));
+    await browser.close();
+  }
+})();

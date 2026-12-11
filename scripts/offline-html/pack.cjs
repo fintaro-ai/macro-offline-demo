@@ -56,10 +56,11 @@ function transform(key, main, refs) {
       if(text.slice(i.e,i.e+4)==='.url') edits.push([i.s,i.e+4,JSON.stringify(baseURL(key))]);
       continue;
     }
-    if(!i.n || !main) continue;
-    const target=asset(key,i.n);
+    const ref=i.n || (i.d>=0 && /^`\.\.?\/[a-zA-Z0-9._/-]+`$/.test(text.slice(i.s,i.e)) ? text.slice(i.s+1,i.e-1) : null);
+    if(!ref || !main) continue;
+    const target=asset(key,ref);
     if(!target) {
-      if(i.n.startsWith('.')) missing.add(key+' -> '+i.n);
+      if(ref.startsWith('.')) missing.add(key+' -> '+ref);
       continue;
     }
     edits.push([i.s,i.e,i.d===-1 ? virtual(target) : JSON.stringify(virtual(target))]);
@@ -106,6 +107,19 @@ const mime = {'.wasm':'application/wasm','.woff2':'font/woff2','.woff':'font/wof
    for(const r of refs) if(r.endsWith('.js')) workerRefs.add(r);
  }
  let html=fs.readFileSync(all.get('index.html'),'utf8');
+ // Only the opt-in Finance package defaults to the branded, signed-in demo.
+ if(process.env.MACRO_FINANCE_DEMO==='1'){
+   const start=`<script>
+   if (!location.hash && !location.search) {
+     const next = new URL(location.href);
+     next.search = '?demo-brand=fintaro-workspace&demo-locale=de&workspace-shell=off';
+     next.hash = '/finance';
+     try { history.replaceState(history.state, '', next.href); }
+     catch { location.replace(next.href); }
+   }
+   </script>`;
+   html=html.replace('</head>',start+'\n</head>');
+ }
  const entry=html.match(/<script\b(?=[^>]*type=["']module["'])(?=[^>]*src=["']([^"']+)["'])[^>]*>[\s\S]*?<\/script>/i)?.[1];
  if(!entry || !asset('index.html',entry)) throw Error('No actual Vite entry in index.html');
  html=html.replace(/<script\b(?=[^>]*type=["']module["'])(?=[^>]*src=)[^>]*>[\s\S]*?<\/script>/gi,'');

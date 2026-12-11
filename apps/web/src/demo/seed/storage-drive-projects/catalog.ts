@@ -299,7 +299,7 @@ export const DRIVE_FOLDERS: readonly DriveFolderSeed[] = [
   },
   {
     key: 'fi-rechnungen',
-    name: { de: 'Eingangsrechnungen', en: 'Incoming invoices' },
+    name: { de: 'Rechnungen', en: 'Invoices' },
     owner: 'anna',
     parent: 'finanzen',
     share: { kind: 'direct', people: ['lena'], level: 'view' },
@@ -1391,7 +1391,6 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     share: { kind: 'direct', people: ['lena'], level: 'view' },
     created: 5,
     updated: 5,
-    attachmentFrom: 'buchhaltung@rechenzentrum-sued.example',
     sizeKb: 96,
   },
   {
@@ -1406,7 +1405,6 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     share: { kind: 'direct', people: ['lena'], level: 'view' },
     created: 34,
     updated: 34,
-    attachmentFrom: 'kanzlei@moser-steuerberatung.example',
     sizeKb: 88,
   },
   {

@@ -38,6 +38,7 @@ import { isMobileNavViewId, type MobileNavViewId } from './mobile-nav-views';
  */
 export type MobileDockNavId =
   | ListView
+  | 'finance'
   | 'calendar'
   | 'projects'
   | 'reviews'
@@ -147,7 +148,7 @@ export function useForegroundMobileView(): Accessor<
  * builds the drive type entry Drive is filtered to.
  */
 export function useForegroundMobileDockView(): Accessor<
-  MobileNavViewId | DriveTypeNavId | TabNavId | undefined
+  MobileNavViewId | 'finance' | DriveTypeNavId | TabNavId | undefined
 > {
   const view = useForegroundMobileView();
   // Demo builds only: the hook reads the user context, which other builds
@@ -159,6 +160,11 @@ export function useForegroundMobileDockView(): Accessor<
       const content = globalSplitManager()?.activeSplit()?.content();
       const documentId = content && openDocumentId(content);
       if (documentId && tabs.has(documentId)) return tabNavId(documentId);
+    }
+    if (DEMO_MODE) {
+      const currentPane = globalSplitManager()?.activeSplit()?.content();
+      if (currentPane?.type === 'component' && currentPane.id === 'finance')
+        return 'finance';
     }
     const current = view();
     if (!DEMO_MODE || current !== 'documents') return current;

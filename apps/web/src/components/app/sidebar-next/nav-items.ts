@@ -1,5 +1,6 @@
 import { EXTERNAL_VIEW_PATH, LIST_VIEW_PATHS } from '@app/constants/list-views';
 import { DRIVE_TYPE_NAV_ITEMS } from '@app/demo/drive-types';
+import { FINANCE_NAV_ITEM } from '@app/demo/finance/nav';
 import { DEMO_MODE } from '@app/demo/mode';
 import { demoNavShown } from '@app/demo/settings/access';
 import { BRANDING_STUDIO_NAV_ITEM } from '@app/demo/studio/nav';
@@ -85,6 +86,7 @@ export const SIDEBAR_NEXT_NAV_ITEMS = [
     hotkey: 'h',
     hotkeyToken: TOKENS.sidebar.goTo.home,
   },
+  ...(DEMO_MODE ? [FINANCE_NAV_ITEM] : []),
   // Demo builds only: the Branding Studio (src/demo/studio).
   ...(DEMO_MODE && DEMO_TOOLS ? [BRANDING_STUDIO_NAV_ITEM] : []),
   {
