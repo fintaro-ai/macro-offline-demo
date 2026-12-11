@@ -2,6 +2,7 @@ import {
   DateTimeRange,
   DateTimeRangeFields,
 } from '@app/components/date-time-range/date-time-range-fields';
+import { t } from '@app/lib/i18n';
 import { MarkdownTextarea } from '@core/component/LexicalMarkdown/component/core/MarkdownTextarea';
 import InfoIcon from '@icon/system/regular/info.svg';
 import SpinnerIcon from '@icon/system/regular/spinner.svg';
@@ -42,13 +43,14 @@ import type { EventFormState } from './event-form-state';
 import { RecurrenceBuilder } from './RecurrenceBuilder';
 
 /** Whether edits to a recurring event patch one occurrence or the whole series. */
-const RECURRING_EDIT_SCOPE_OPTIONS = [
-  { scope: 'this_event', label: 'This event' },
-  { scope: 'all', label: 'All events' },
-] as const satisfies readonly {
-  scope: CalendarUpdateScope;
-  label: string;
-}[];
+const recurringEditScopeOptions = () =>
+  [
+    { scope: 'this_event', label: t('calendar.thisEvent') },
+    { scope: 'all', label: t('calendar.allEvents') },
+  ] as const satisfies readonly {
+    scope: CalendarUpdateScope;
+    label: string;
+  }[];
 
 const EventFormPartsContext = createContext<EventFormState>();
 
@@ -620,13 +622,13 @@ function EditScope(props: { class?: string }) {
         value={form.editScope()}
         onChange={(value) => form.changeEditScope(value as CalendarUpdateScope)}
         disabled={form.formIsDisabled()}
-        aria-label="Apply changes to"
+        aria-label={t('calendar.applyChangesTo')}
         class={cn(
           'flex-row items-center gap-3 text-xs text-ink-muted',
           props.class
         )}
       >
-        <For each={RECURRING_EDIT_SCOPE_OPTIONS}>
+        <For each={recurringEditScopeOptions()}>
           {(option) => (
             <RadioGroup.Item value={option.scope} class="gap-1.5">
               <RadioGroup.ItemControl />

@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import AlignMiddle from '@icon/system/regular/align-center-vertical-simple.svg';
 import CaretRight from '@icon/system/regular/caret-right.svg';
 import Check from '@icon/system/regular/check.svg';
@@ -195,9 +196,27 @@ export function NumberFormatMenu(props: SpreadsheetToolbarProps) {
 }
 
 const FONT_FAMILIES = [
-  { value: 'sans', label: 'Sans serif', font: 'var(--font-sans)' },
-  { value: 'serif', label: 'Serif', font: 'Georgia, serif' },
-  { value: 'mono', label: 'Monospace', font: 'var(--font-mono)' },
+  {
+    value: 'sans',
+    get label() {
+      return t('brandingStudio.fontCategorySans');
+    },
+    font: 'var(--font-sans)',
+  },
+  {
+    value: 'serif',
+    get label() {
+      return t('brandingStudio.fontCategorySerif');
+    },
+    font: 'Georgia, serif',
+  },
+  {
+    value: 'mono',
+    get label() {
+      return t('brandingStudio.fontCategoryMono');
+    },
+    font: 'var(--font-mono)',
+  },
 ] as const;
 
 export function FontFamilyMenu(props: SpreadsheetToolbarProps) {
@@ -209,7 +228,7 @@ export function FontFamilyMenu(props: SpreadsheetToolbarProps) {
       trigger={
         <span class="w-20 text-left">
           {FONT_FAMILIES.find((font) => font.value === props.cell?.fontFamily)
-            ?.label ?? 'Sans serif'}
+            ?.label ?? t('brandingStudio.fontCategorySans')}
         </span>
       }
     >

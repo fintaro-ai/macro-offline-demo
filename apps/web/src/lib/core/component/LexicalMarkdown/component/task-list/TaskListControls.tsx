@@ -14,6 +14,7 @@ import {
   type ListFilterGroup,
 } from '@app/components/view-shell';
 import { combine, literal, NIL_UUID } from '@app/features/soup/filters/facets';
+import { t } from '@app/lib/i18n';
 import { UserIcon } from '@core/component/UserIcon';
 import {
   isTaskEntity,
@@ -370,7 +371,7 @@ export function TaskListBar(props: {
           )}
         >
           <ListFilterDropdown
-            label="Filter tasks"
+            label={t('tasksView.filterTasks')}
             open={menuOpen()}
             onOpenChange={setMenuOpen}
             groups={filterGroups()}

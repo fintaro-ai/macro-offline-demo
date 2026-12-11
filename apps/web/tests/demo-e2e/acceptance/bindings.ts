@@ -630,11 +630,18 @@ const BINDERS: Record<string, Binder> = {
       mayRedirect: true,
     }),
   ],
-  calendarSettingsRoute: (world) => [
+  calendarSettingsRoute: (world, options) => [
     page(
       '/calendar/settings',
       'view',
-      names((world.tables.cal_calendars ?? []).map((row) => row.name))
+      names([
+        ...(world.tables.cal_calendars ?? []).map((row) => row.name),
+        // A phone lists the accounts on this page and keeps the calendars one
+        // tap deeper, under Busy calendars; there the account address shows at once.
+        ...(options.viewport === 'phone'
+          ? (world.tables.cal_calendars ?? []).map((row) => row.emailAddress)
+          : []),
+      ])
     ),
   ],
   channelsSplitRoute: (world) => [
