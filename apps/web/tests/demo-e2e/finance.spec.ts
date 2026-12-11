@@ -58,6 +58,13 @@ try {
     await button('Zuordnung bestätigen').click();
     await button('Zuordnung lösen').waitFor();
     await saveAndReload();
+    await button('Zuordnung lösen').click();
+    await close();
+    await saveAndReload();
+    await pane.locator('[data-row=AB-4-119]').click();
+    assert.equal(await pane.locator('.fn-choice').count(), 2);
+    await pane.locator('.fn-choice').first().click();
+    await button('Zuordnung bestätigen').click();
     await button('Zuordnung lösen').waitFor();
     await close();
     await pane.locator('[data-view=overview]').click();

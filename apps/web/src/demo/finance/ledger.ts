@@ -113,6 +113,11 @@ export function bookings(quarter: Quarter, data: Ledger): Booking[] {
         if (data.retrieved[source]) receipts.push(receipt);
       }
       const choice = data.decisions[id];
+      // Reopening removes a decision, not the existing receipt candidates.
+      // Preserve the review category even for saved decisions from older demos.
+      const restored =
+        choice?.status === 'missing' &&
+        (original === 'multiple' || original === 'partial');
       let linked = original === 'matched' ? receipt.id : undefined;
       if (choice)
         linked = choice.status === 'matched' ? choice.receipt : undefined;
@@ -122,7 +127,7 @@ export function bookings(quarter: Quarter, data: Ledger): Booking[] {
         name,
         cents,
         source,
-        status: choice?.status ?? original,
+        status: restored ? original : (choice?.status ?? original),
         receipts,
         linked,
       };

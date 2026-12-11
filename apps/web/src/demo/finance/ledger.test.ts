@@ -62,6 +62,23 @@ describe('offline receipt review', () => {
       open: 3,
     });
   });
+  it('restores the original filter and suggestions when a review is undone', () => {
+    const data = emptyLedger();
+    const linked = decide(
+      data,
+      q,
+      'AB-4-119',
+      { status: 'matched', receipt: 'R-4-870' },
+      'match'
+    );
+    const marked = decide(linked, q, 'AB-4-118', { status: 'private' }, 'hide');
+    const reopen = (ledger: typeof data, id: string) =>
+      decide(ledger, q, id, { status: 'missing' }, 'reopen');
+    const restored = reopen(reopen(marked, 'AB-4-119'), 'AB-4-118');
+    expect(bookings(q, restored)).toEqual(bookings(q, data));
+    expect(restored.events).toHaveLength(4);
+    expect(bookings(q, reopen(data, 'AB-4-115'))[5].status).toBe('missing');
+  });
   it('blocks unapproved retrieval and never automatically applies suggestions', () => {
     const data = emptyLedger();
     expect(retrieve(data, 'portal', 'fetch')).toBe(data);

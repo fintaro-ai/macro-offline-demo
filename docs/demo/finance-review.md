@@ -17,10 +17,10 @@ Nach dem Build die Datei mit dem Zusatz `?demo-tools&demo-brand=fintaro-workspac
 
 | Prüfung | Ergebnis |
 | --- | --- |
-| Belegprüfung und Aufgaben mit lokalem Demo-Speicher | 5 Vitest-Fälle bestanden |
+| Belegprüfung und Aufgaben mit lokalem Demo-Speicher | 6 Vitest-Fälle bestanden, einschließlich Wiederherstellung der Belegvorschläge im ursprünglichen Filter. |
 | Workspace einschließlich Agentennachrichten | 44 Vitest-Fälle bestanden. Chromium bestätigte nach zwei Wechseln mit Neuladen identische IDs und Inhalte in IndexedDB. |
 | UI-Änderungen | 47 isolierte Tests und 8 Chromium-Prüfungen bestanden. Einige umgebende Dienste waren im Test ersetzt. |
-| Finance-Modul ohne Netzwerk | Vier Durchläufe mit 1440, 820, 390 und 320 Pixeln Breite auf Deutsch oder Englisch bestanden. Keine externen Anfragen und keine Seitenfehler in diesen Durchläufen. Der separate Prüfaufbau verwendete dieselbe Finance-Komponente, den DemoStore und die Aufgabenfunktionen mit vereinfachter Navigation und Aufgabendetailansicht. |
+| Finance-Modul ohne Netzwerk | Vier Durchläufe mit 1440, 820, 390 und 320 Pixeln Breite auf Deutsch oder Englisch bestanden. Zwei unabhängige Touch-Tests bei 1024 Pixeln bestätigten außerdem Quartalswechsel, Rücknahme, doppelte Abrufe und erneute Zuordnung. Keine externen Anfragen und keine Seitenfehler in diesen Durchläufen. Der separate Prüfaufbau verwendete dieselbe Finance-Komponente, den DemoStore und die Aufgabenfunktionen mit vereinfachter Navigation und Aufgabendetailansicht. |
 | Gesamte Anwendung | Offen. Der Runner hatte keine zehn generierten WebAssembly-Pakete und keine Rust-Buildumgebung. Die Typprüfung des Teilauszugs kann die fehlenden Module nicht auflösen. |
 
 Für die Abnahme des vollständigen Pakets die [Build-Anleitung](../../apps/web/src/demo/README.md#run-it) verwenden. Der Browserlauf erwartet eine frische lokale Datei und nutzt jeweils ein eigenes Profil.
