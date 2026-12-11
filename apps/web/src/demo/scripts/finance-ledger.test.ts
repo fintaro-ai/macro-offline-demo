@@ -143,6 +143,15 @@ test('spreadsheet formulas stay literal and quoted multiline fields survive', ()
   assert.deepEqual(parseCsv(text, []).entries, [row]);
 });
 
+test('a leading C0 control cannot hide a formula during CSV export', () => {
+  for (let code = 0; code < 32; code++) {
+    const note = String.fromCharCode(code) + '=1+1';
+    const row = { ...initialEntries[0], note };
+    assert.ok(csv([row]).includes(`"'${note}"`), String(code));
+    assert.deepEqual(parseCsv(csv([row]), []).entries, [row]);
+  }
+});
+
 test('malformed dates, money and receivables do not block valid rows', () => {
   const row = initialEntries[0];
   const text = csv([

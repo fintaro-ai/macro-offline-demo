@@ -420,6 +420,7 @@ export const statuses: Record<Status, string> = {
 
 // Keep formula-like data literal in spreadsheets, even after leading whitespace.
 // Double a leading apostrophe as well so the importer can reverse the escape.
+// biome-ignore lint/suspicious/noControlCharactersInRegex: CSV formula detection must cover every leading C0 character, including NUL.
 const unsafeCell = /^(?:[\t\r\n']|[\s\u0000-\u001f]*[=+@\-＝＋＠－])/u;
 function quote(value = ''): string {
   const literal = unsafeCell.test(value) ? "'" + value : value;
