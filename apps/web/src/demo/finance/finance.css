@@ -1,9 +1,31 @@
+.finance-workspace {
+  display:grid; grid-template-rows:auto minmax(0,1fr);
+  width:100%; min-width:0; height:100%; min-height:0;
+  grid-template-columns:minmax(0,1fr);
+}
+.fn-workspace-bar { display:flex; gap:4px; padding:7px 12px; align-items:center;
+  border-bottom:1px solid var(--color-edge-muted,#dfe6f3) }
+.fn-workspace-bar button {
+  display:flex; align-items:center; gap:7px; cursor:pointer; padding:7px 11px;
+  min-height:34px; font-size:13px; font-weight:550; border-radius:7px;
+  color:var(--color-ink-muted,#52617b); background:transparent
+}
+.fn-workspace-bar button:hover {background:color-mix(in srgb,currentColor 6%,transparent)}
+.fn-workspace-bar button[aria-pressed=true] {
+  color:var(--color-ink,#192a6e); background:color-mix(in srgb,#6989db 15%,transparent)
+}
+.fn-workspace-bar button:focus-visible {outline:2px solid #6989db}
+.fn-workspace-bar svg {width:17px;height:17px;fill:currentColor}
+@media (max-width:580px) {
+  .fn-workspace-bar {padding:5px 6px}
+  .fn-workspace-bar button {font-size:12px;gap:4px;flex:1;justify-content:center;min-height:39px;padding:5px}
+}
 .finance-pane {
   --fn-ink:#192a6e; --fn-quiet:#596783; --fn-border:#dee5f1;
   --fn-page:#f5f7fc; --fn-paper:#fff; --fn-hover:#edf2ff;
   --fn-matched:#4360b4; --fn-partial:#99ceeb; --fn-multiple:#e8ad51; --fn-missing:#d2695b;
   height:100%; min-width:0; width:100%; overflow:auto; background:var(--fn-page);
-  color:var(--fn-ink); font-family:"Plus Jakarta Sans",system-ui,sans-serif; font-size:14px; line-height:1.5;
+  color:var(--fn-ink); font-family:inherit; font-size:14px; line-height:1.5;
   container:finance / inline-size; color-scheme:light;
 }
 .dark-mode .finance-pane, [data-theme="dark"] .finance-pane {
@@ -105,6 +127,7 @@
  .finance-pane .fn-metrics svg {display:none}
 }
 @container finance (max-width:560px) {
+ .finance-pane .fn-demo {display:none}
  .finance-pane .fn-stage {gap:12px}
  .finance-pane nav {justify-content:space-between;gap:0}
  .finance-pane nav button {font-size:clamp(10px,2.83cqi,13px);padding:7px 1px 9px;flex:1;flex-direction:column;gap:5px}

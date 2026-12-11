@@ -19,6 +19,7 @@ export const filters = [
   'income',
 ] as const;
 export const paramsSchema = z.object({
+  area: z.enum(['receipts', 'accounts']),
   section: z.enum(views),
   quarter: z.enum(quarters),
   filter: z.enum(filters),
@@ -27,6 +28,7 @@ export const paramsSchema = z.object({
 });
 export type Page = z.infer<typeof paramsSchema>;
 export const defaults: Page = {
+  area: 'receipts',
   section: 'overview',
   quarter: quarters[0],
   filter: 'all',

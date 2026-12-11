@@ -1,0 +1,458 @@
+/* The host supplies typography, colours, controls and scrolling around the pane. */
+.ff-root {
+  --ff-edge: var(--color-edge-muted, #e1e5ef);
+  --ff-muted: var(--color-ink-muted, #606b7f);
+  --ff-blue: var(--color-accent, #192a6e);
+  --ff-secondary: color-mix(in srgb, var(--ff-blue) 30%, #92d4ff);
+  --ff-hover: color-mix(in srgb, var(--ff-blue) 5%, transparent);
+  container: finance / inline-size;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--color-ink, inherit);
+  font-size: 14px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.ff-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1360px;
+  margin: auto;
+  padding: 16px clamp(16px, 3cqw, 42px) 112px;
+}
+.ff-root h1 {
+  font-size: clamp(23px, 3cqw, 29px);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.ff-root h2,
+.ff-root header > div:first-child > strong {
+  font-size: 16px;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  font-weight: 650;
+}
+.ff-root strong {
+  font-weight: 600;
+}
+.ff-root .ff-line,
+.ff-actions,
+.ff-root .ff-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.ff-root .ff-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.ff-root .ff-wrap {
+  flex-wrap: wrap;
+}
+.ff-root :is(.ff-sub, small, .ff-category, .ff-date, .ff-arrow, summary) {
+  color: var(--ff-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.ff-root :is(small, .ff-sub) {
+  display: block;
+  line-height: 1.5;
+  margin-top: 3px;
+}
+.ff-root .ff-nav {
+  padding: 2px 0 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  border-bottom: 1px solid var(--ff-edge);
+}
+.ff-root .ff-nav > * {
+  min-width: max-content;
+}
+.ff-root .ff-related {
+  padding-top: 16px;
+  margin-top: 20px;
+  border-top: 1px solid var(--ff-edge);
+}
+.ff-root .ff-notice > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ff-root .ff-notice {
+  gap: 10px;
+}
+.ff-root :is(.ff-line, .ff-row) > h1,
+.ff-root .ff-row > div {
+  overflow-wrap: anywhere;
+}
+.ff-root .ff-row:focus-visible {
+  border-radius: 6px;
+  background-color: var(--ff-hover);
+}
+.ff-root a.ff-row .ff-arrow {
+  color: currentColor;
+  opacity: .6;
+  font-family: inherit;
+}
+.ff-root a:not(.ff-row) {
+  color: var(--ff-blue);
+  font-weight: 550;
+  font-size: 13px;
+}
+.ff-root a:not(.ff-row):hover {
+  text-decoration: underline;
+}
+.ff-root .ff-block,
+.ff-kpis {
+  border: 1px solid var(--ff-edge);
+  border-radius: 14px;
+  min-width: 0;
+}
+.ff-root .ff-block {
+  padding: 18px 20px;
+  overflow-wrap: anywhere;
+}
+.ff-block > h2,
+.ff-block > .ff-line:first-child {
+  margin-bottom: 8px;
+}
+.ff-root .ff-block > :is(p, label, .ff-actions, .ff-rule, .ff-receipt) {
+  display: block;
+  margin: 14px 0;
+}
+.ff-root .ff-block > .ff-actions,
+.ff-root .ff-block > .ff-line {
+  display: flex;
+}
+.ff-root .ff-block > :last-child {
+  margin-bottom: 0;
+}
+.ff-root .ff-block > .ff-line:first-child:not(.ff-rule) {
+  min-height: 26px;
+}
+.ff-root .ff-block > .ff-line.ff-rule {
+  margin: 0;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--ff-edge);
+}
+.ff-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.ff-root .ff-row {
+  width: 100%;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--ff-edge);
+  text-align: left;
+  font-size: 14px;
+}
+.ff-root .ff-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 5px;
+}
+.ff-root .ff-row > div:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.ff-root .ff-row > div > strong,
+.ff-root .ff-row > div > small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ff-root .ff-row > div > strong {
+  font-weight: 550;
+}
+.ff-root .ff-row .ff-money {
+  white-space: nowrap;
+}
+.ff-root .ff-date {
+  width: 60px;
+}
+.ff-root .ff-category {
+  width: 18%;
+}
+.ff-root .ff-status {
+  width: 17%;
+}
+.ff-root .ff-arrow {
+  font-size: 18px;
+  line-height: 1;
+}
+.ff-root :is(button.ff-row, a.ff-row, .ff-kpis button, summary) {
+  cursor: pointer;
+}
+.ff-root :is(button.ff-row, a.ff-row):hover {
+  background: var(--ff-hover);
+  box-shadow: 0 0 0 5px var(--ff-hover);
+  border-radius: 6px;
+}
+.ff-root :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--ff-blue);
+  outline-offset: 2px;
+}
+.ff-root .ff-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+}
+.ff-root .ff-kpis button {
+  text-align: left;
+  padding: 17px 20px;
+  min-width: 0;
+}
+.ff-root .ff-kpis button + button {
+  border-left: 1px solid var(--ff-edge);
+}
+.ff-root .ff-kpis button:hover {
+  background: var(--ff-hover);
+}
+.ff-root .ff-kpis span {
+  font-size: 13px;
+  color: var(--ff-muted);
+}
+.ff-root .ff-kpis strong {
+  display: block;
+  font-size: clamp(18px, 2.13cqw, 27px);
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 3px 0;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.ff-root .ff-kpis button:first-child strong {
+  color: var(--ff-blue);
+}
+.ff-search {
+  width: min(270px, 100%);
+}
+.ff-notice,
+.ff-receipt,
+.ff-ask {
+  background: var(--ff-hover);
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+.ff-root .ff-ask .ff-line input {
+  flex: 1;
+}
+.ff-root .ff-receipt {
+  padding: 18px;
+}
+.ff-root .ff-legend {
+  display: flex;
+  gap: 8px 18px;
+  font-size: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.ff-legend span:before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--ff-blue);
+}
+.ff-legend span + span:before {
+  background: var(--ff-secondary);
+}
+.ff-plot {
+  display: flex;
+  gap: 10px;
+  height: 184px;
+  padding-bottom: 20px;
+}
+.ff-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 4px 0;
+  text-align: right;
+  font-size: 11px;
+  color: var(--ff-muted);
+  white-space: nowrap;
+}
+.ff-graph {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  color: var(--ff-blue);
+}
+.ff-graph svg,
+.ff-graph input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ff-graph input {
+  opacity: 0;
+  cursor: crosshair;
+}
+.ff-graph:focus-within {
+  outline: 1px solid currentColor;
+}
+.ff-dates {
+  position: absolute;
+  inset: auto 0 -12px;
+  display: flex;
+  justify-content: space-between;
+  color: var(--ff-muted);
+  font-size: 11px;
+}
+.ff-root .ff-delay {
+  margin-top: 7px;
+  display: flex !important;
+  font-size: 13px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ff-delay input {
+  flex: 1;
+  min-width: 60px;
+  accent-color: var(--ff-blue);
+  cursor: pointer;
+}
+.ff-root summary {
+  font-size: 12px;
+}
+.ff-root table {
+  font-size: 13px;
+  width: 100%;
+  text-align: right;
+  margin-top: 8px;
+}
+.ff-root :is(td, th) {
+  padding: 4px 0;
+}
+.ff-root :is(td, th):first-child {
+  text-align: left;
+}
+@container finance (max-width: 880px) {
+  .ff-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ff-root .ff-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ff-root .ff-kpis button:nth-child(odd) {
+    border-left: 0;
+  }
+  .ff-root .ff-kpis button:nth-child(n + 3) {
+    border-top: 1px solid var(--ff-edge);
+  }
+  .ff-root .ff-category {
+    display: none;
+  }
+}
+@container finance (max-width: 620px) {
+  .ff-body {
+    gap: 14px;
+    padding: 14px 12px 115px;
+  }
+  .ff-root .ff-block,
+  .ff-root .ff-kpis button {
+    padding: 13px 12px;
+  }
+  .ff-root .ff-row {
+    gap: 7px;
+    font-size: 13px;
+  }
+  .ff-root .ff-kpis strong {
+    font-size: clamp(15px, 4.7cqw, 20px);
+  }
+  .ff-root :is(small, .ff-sub, .ff-kpis span) {
+    font-size: 12px;
+  }
+  .ff-root .ff-date,
+  .ff-root .ff-status {
+    display: none;
+  }
+  .ff-root .ff-search {
+    width: 100%;
+  }
+  .ff-root .ff-row > div > strong,
+  .ff-root .ff-row > div > small {
+    white-space: normal;
+  }
+  .ff-root .ff-money {
+    font-size: 12px;
+  }
+  .ff-root .ff-actions {
+    gap: 6px;
+  }
+  .ff-root .ff-line {
+    gap: 8px;
+  }
+  .ff-root .ff-legend {
+    gap: 4px 12px;
+  }
+  .ff-root .ff-delay > span {
+    width: 100%;
+  }
+  .ff-root .ff-delay input {
+    height: 28px;
+  }
+  .ff-root .ff-nav {
+    margin-inline: -12px;
+    padding-inline: 12px;
+    scroll-padding-inline: 12px;
+  }
+  .ff-root .ff-nav label {
+    min-height: 38px;
+  }
+  .ff-root .ff-notice .ff-actions {
+    width: 100%;
+  }
+  .ff-root .ff-notice .ff-actions > button:first-child {
+    flex: 1;
+  }
+}
+
+.ff-root .ff-mobile {
+  display: none;
+}
+@container finance (max-width: 620px) {
+  .ff-root .ff-mobile {
+    display: inline;
+  }
+  .ff-root .ff-block {
+    scroll-margin-bottom: 125px;
+  }
+  .ff-root :is(button, input, a) {
+    scroll-margin-block: 14px 130px;
+  }
+  .ff-body {
+    padding-bottom: 160px;
+  }
+}
+@container finance (max-width: 315px) {
+  .ff-root .ff-kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ff-root .ff-kpis button + button {
+    border-top: 1px solid var(--ff-edge);
+    border-left: 0;
+  }
+  .ff-root .ff-row {
+    flex-wrap: wrap;
+  }
+  .ff-root .ff-row > div:first-of-type {
+    min-width: 100%;
+  }
+}

@@ -1,4 +1,3 @@
-import { financeEnabled } from '@app/demo/finance/enabled';
 import type { ListView } from '@app/constants/list-views';
 import {
   type DriveTypeNavId,
@@ -6,6 +5,7 @@ import {
   driveTypeNavIdOf,
   isDriveTypeNavId,
 } from '@app/demo/drive-types';
+import { financeEnabled } from '@app/demo/finance/enabled';
 import { DEMO_MODE } from '@app/demo/mode';
 import { openDocumentId, tabContent } from '@app/demo/sidebar-tabs/nav';
 import { useSidebarTabs } from '@app/demo/sidebar-tabs/store';
@@ -149,7 +149,7 @@ export function useForegroundMobileView(): Accessor<
  * builds the drive type entry Drive is filtered to.
  */
 export function useForegroundMobileDockView(): Accessor<
-  MobileNavViewId | 'finance' | DriveTypeNavId | TabNavId | undefined
+  MobileNavViewId | DriveTypeNavId | TabNavId | undefined
 > {
   const view = useForegroundMobileView();
   // Demo builds only: the hook reads the user context, which other builds
@@ -159,12 +159,6 @@ export function useForegroundMobileDockView(): Accessor<
     // Demo builds: the page of a sidebar tab lights that tab.
     if (tabs) {
       const content = globalSplitManager()?.activeSplit()?.content();
-      if (
-        financeEnabled &&
-        content?.type === 'component' &&
-        content.id === 'finance'
-      )
-        return 'finance';
       const documentId = content && openDocumentId(content);
       if (documentId && tabs.has(documentId)) return tabNavId(documentId);
     }
@@ -197,6 +191,7 @@ export function useMobileNavNavigate(): (id: MobileDockNavId) => void {
   const unifiedNotifications = useUnifiedNotificationsFlag();
 
   return (id) => {
+    if (id === 'finance' && !financeEnabled) return;
     if (id === 'settings') {
       toggleSettings();
       return;

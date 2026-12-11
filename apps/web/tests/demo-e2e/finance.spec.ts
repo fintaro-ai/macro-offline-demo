@@ -8,25 +8,43 @@ import { chromium } from '@playwright/test';
 
 const base = new URL(process.argv[2]);
 assert.equal(base.protocol, 'file:', 'Expected the offline HTML file');
-base.searchParams.set('demo-tools', '1');
-base.searchParams.set('demo-brand', 'fintaro-workspace');
+base.searchParams.set('demo-tools', 'off');
 base.searchParams.set('demo-locale', 'de');
 base.hash = '/finance';
 
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH,
-});
-try {
-  for (const viewport of [
-    { width: 1440, height: 900 },
-    { width: 390, height: 844 },
-  ]) {
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 1440, height: 900 },
+]) {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    args:
+      process.env.LOW_MEMORY === '1'
+        ? [
+            '--no-zygote',
+            '--single-process',
+            '--js-flags=--max-old-space-size=440',
+            '--renderer-process-limit=1',
+            '--disable-webgl',
+            '--disable-software-rasterizer',
+            '--disable-dev-shm-usage',
+            '--disable-gpu',
+          ]
+        : [],
+  });
+  try {
     const touch = viewport.width < 600;
     const context = await browser.newContext({
       viewport,
       offline: true,
       isMobile: touch,
       hasTouch: touch,
+      ...(touch
+        ? {
+            userAgent:
+              'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Mobile Safari/537.36',
+          }
+        : {}),
       locale: 'de-AT',
       timezoneId: 'Europe/Vienna',
     });
@@ -37,17 +55,31 @@ try {
     const page = await context.newPage();
     page.on('pageerror', (err) => errors.push(err.message));
     page.on('websocket', (socket) => errors.push(new URL(socket.url()).origin));
-    await page.goto(base.href);
-    const pane = page.locator('[data-finance]');
+    page.setDefaultTimeout(45000);
+    await page.goto(base.href, { waitUntil: 'domcontentloaded' });
+    const module = page.locator('[data-macro-finance]').first();
+    const pane = module.locator('.finance-pane');
+    const nav = (name: string) =>
+      page.getByRole('button', { name, exact: true }).first();
     const button = (name: string) =>
       pane.getByRole('button', { name, exact: true });
     const saveAndReload = async () => {
       await page.locator('[data-finance][aria-busy=false]').waitFor();
-      await page.reload();
+      await page.reload({ waitUntil: 'domcontentloaded' });
       await pane.waitFor();
     };
     const close = () => button('Schließen').click();
     await pane.locator('.fn-ring').waitFor();
+    console.log('Macro running', viewport.width);
+    await nav(touch ? 'Chat' : 'Aufgaben').click();
+    await page.waitForURL(touch ? /#\/channels/ : /#\/tasks/);
+    await nav('Finanzen').click();
+    await module.getByRole('button', { name: 'Konten & Planung' }).click();
+    await module
+      .locator('[data-finance-accounts]')
+      .getByText('Finanzübersicht', { exact: true })
+      .waitFor();
+    await module.getByRole('button', { name: 'Belegprüfung' }).click();
     assert.equal(await pane.locator('.fn-ring b').innerText(), '76%');
     assert(await pane.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
     await pane.locator('[data-filter=multiple]').click();
@@ -58,9 +90,11 @@ try {
     await button('Zuordnung bestätigen').click();
     await button('Zuordnung lösen').waitFor();
     await saveAndReload();
+    console.log('State reloaded', viewport.width, page.url().split('#')[1]);
     await button('Zuordnung lösen').click();
     await close();
     await saveAndReload();
+    console.log('State reloaded', viewport.width, page.url().split('#')[1]);
     await pane.locator('[data-row=AB-4-119]').click();
     assert.equal(await pane.locator('.fn-choice').count(), 2);
     await pane.locator('.fn-choice').first().click();
@@ -75,10 +109,29 @@ try {
     await button('Aufgabe vorbereiten').click();
     await button('Aufgabe erstellen').click();
     await button('Aufgabe öffnen').waitFor();
+    await pane
+      .locator('dialog')
+      .getByRole('button', { name: 'Aufgabe öffnen', exact: true })
+      .click();
+    await page.waitForURL(/#\/tasks?\/[0-9a-f-]{36}/);
+    await page
+      .getByText('Beleg zur Buchung AB-4-120 im Finanzbereich prüfen.', {
+        exact: true,
+      })
+      .first()
+      .waitFor();
+    await page.goBack();
+    await page.waitForURL(/#\/finance(?:\?|$)/);
+    await pane.waitFor();
+    if (!(await pane.locator('dialog[open]').count())) {
+      await pane.locator('[data-row=AB-4-120]').click();
+    }
+    await button('Aufgabe öffnen').waitFor();
     await pane.locator('dialog .fn-link').click();
     await button('Ablehnen').click();
     await pane.locator('.fn-warning').waitFor();
     await saveAndReload();
+    console.log('State reloaded', viewport.width, page.url().split('#')[1]);
     await pane.locator('.fn-warning').waitFor();
     assert.equal(await button('Jetzt abrufen').count(), 0);
     await button('Freigabe erneut anfragen').click();
@@ -97,10 +150,32 @@ try {
     assert(csv.includes('Nordlicht') && !csv.includes('Formwerk'));
     await pane.locator('[data-view=quarter]').click();
     await pane.getByText(/Beleg prüfen · Formwerk/).waitFor();
+    console.log('Task and CSV verified', viewport.width);
+    await module.getByRole('button', { name: 'Konten & Planung' }).click();
+    const accounts = module.locator('[data-finance-accounts]');
+    await accounts.locator('[data-entry="B-1041"]').first().click();
+    await accounts
+      .getByRole('link', { name: /Originalbeleg öffnen/ })
+      .first()
+      .click();
+    await page.waitForURL(/\/pdf\/a1069634-a7ac-53a2-8410-c8e66daa97df/);
+    await page.locator('[data-page-number] canvas:visible').first().waitFor();
+    await page
+      .locator('.textLayer')
+      .filter({ hasText: '0847' })
+      .first()
+      .waitFor();
+    console.log('Native invoice verified', viewport.width);
+    await page.goBack();
+    await accounts.getByRole('button', { name: 'Weiterprüfen' }).click();
+    await accounts
+      .getByText(/RZS-2026-11-0847/)
+      .first()
+      .waitFor();
     assert.deepEqual(errors, []);
     console.log('Finance flow passed', viewport);
     await context.close();
+  } finally {
+    await browser.close();
   }
-} finally {
-  await browser.close();
 }

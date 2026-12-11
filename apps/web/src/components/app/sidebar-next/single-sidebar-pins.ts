@@ -1,6 +1,6 @@
 import { financeEnabled } from '@app/demo/finance/enabled';
 import { DEMO_MODE } from '@app/demo/mode';
-import { DEMO_NAV_ORDER } from '@app/demo/nav-order';
+import { demoSidebarOrder } from '@app/demo/nav-order';
 import { BRANDING_STUDIO_VIEW_ID } from '@app/demo/studio/ui/route-path';
 import { DEMO_TOOLS } from '@app/demo/tools';
 import { makePersistedState } from '@app/lib/persistence';
@@ -17,22 +17,19 @@ import { SIDEBAR_NEXT_NAV_ITEMS } from './nav-items';
 /**
  * Pinned until someone changes them: Email, Calendar, Tasks, Drive. With
  * `demoAllProductsNav` (on in every offline demo, `src/demo/flags.ts`) every
- * product is pinned in the demo's grouped order (`DEMO_NAV_ORDER`), Home
- * first; only the Branding Studio pin (src/demo/studio) right after Home
- * needs `?demo-tools`.
+ * product is pinned in the demo's grouped order. Only the Branding Studio
+ * pin needs the presenter's tools.
  */
 export function defaultSingleSidebarPins(build: {
   allProducts: boolean;
   demoTools: boolean;
-  finance?: boolean;
+  finance: boolean;
 }): string[] {
-  const tools = build.demoTools
-    ? ['home', ...(build.finance ? ['finance'] : []), BRANDING_STUDIO_VIEW_ID]
-    : [];
-  if (!build.allProducts) {
-    return [...tools, 'mail', 'calendar', 'tasks', 'documents'];
-  }
-  return [...new Set([...tools, ...DEMO_NAV_ORDER])];
+  const tools = build.demoTools ? [BRANDING_STUDIO_VIEW_ID] : [];
+  if (build.allProducts) return demoSidebarOrder(tools, build.finance);
+  const start = build.demoTools || build.finance ? ['home'] : [];
+  if (build.finance) start.push('finance');
+  return [...start, ...tools, 'mail', 'calendar', 'tasks', 'documents'];
 }
 
 export const DEFAULT_SINGLE_SIDEBAR_PINS: readonly string[] =

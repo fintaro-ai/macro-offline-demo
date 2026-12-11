@@ -1,10 +1,10 @@
-import { financeEnabled } from '@app/demo/finance/enabled';
-import { financeNavItem } from '@app/demo/finance/nav';
 import {
   DRIVE_TYPE_ENTRIES,
   type DriveTypeNavId,
   driveTypeLabel,
 } from '@app/demo/drive-types';
+import { financeEnabled } from '@app/demo/finance/enabled';
+import { financeNavItem } from '@app/demo/finance/nav';
 import { DEMO_MODE } from '@app/demo/mode';
 import { demoNavShown } from '@app/demo/settings/access';
 import type { TabNavId } from '@app/demo/sidebar-tabs/tabs';
@@ -49,7 +49,6 @@ export type MobileDockView = {
   /** Demo builds add Drive's type entries (src/demo/drive-types.ts). */
   id:
     | Exclude<MobileNavViewId, 'search' | 'settings'>
-    | 'finance'
     | DriveTypeNavId
     // Demo builds add the HTML pages added to the sidebar (src/demo/sidebar-tabs).
     | TabNavId;

@@ -15,6 +15,7 @@ const DEMO_ONLY_IDS: readonly string[] = [...DRIVE_TYPE_NAV_IDS, 'finance'];
 describe('sidebar demo flags', () => {
   it('are on in every demo, plain link included', () => {
     expect(demoFlagValue({ key: 'demo-all-products-nav' })).toBe(true);
+    expect(demoFlagValue({ env: 'DEMO_FINANCE' })).toBe(true);
     expect(demoFlagValue({ key: 'demo-compact-recents' })).toBe(true);
   });
 });
@@ -33,8 +34,9 @@ describe('DEMO_NAV_ORDER', () => {
   });
 
   it('starts with Home and groups communication before planning and work', () => {
-    expect(DEMO_NAV_ORDER.slice(0, 6)).toEqual([
+    expect(DEMO_NAV_ORDER.slice(0, 7)).toEqual([
       'home',
+      'finance',
       'notifications',
       'mail',
       'channels',
@@ -42,7 +44,7 @@ describe('DEMO_NAV_ORDER', () => {
       // Messengers (WhatsApp) sit with the other conversations.
       'external',
     ]);
-    expect(DEMO_NAV_ORDER.slice(6, 15)).toEqual([
+    expect(DEMO_NAV_ORDER.slice(7, 16)).toEqual([
       'calendar',
       'booking-links',
       'tasks',
@@ -70,7 +72,7 @@ describe('DEMO_NAV_GROUPS', () => {
     expect(DEMO_NAV_GROUPS.flatMap((group) => group.ids)).toEqual(
       DEMO_NAV_ORDER
     );
-    expect(DEMO_NAV_GROUPS[0]?.ids).toEqual(['home']);
+    expect(DEMO_NAV_GROUPS[0]?.ids).toEqual(['home', 'finance']);
   });
 });
 
@@ -86,45 +88,59 @@ describe('defaultSingleSidebarPins', () => {
   it('pins every product in demo order with demoAllProductsNav', () => {
     const pins = defaultSingleSidebarPins({
       allProducts: true,
+      finance: true,
       demoTools: false,
     });
     expect(pins).toEqual(DEMO_NAV_ORDER);
     // Every default pin survives normalization against the catalog (the
     // drive type entries are in it only in demo builds).
-    expect(normalizePins(pins)).toEqual(
-      pins.filter((id) => !DEMO_ONLY_IDS.includes(id))
-    );
+    const available = new Set(SIDEBAR_NEXT_NAV_ITEMS.map((item) => item.id));
+    expect(normalizePins(pins)).toEqual(pins.filter((id) => available.has(id)));
   });
 
-  it('offers Finance beside Home only with demo tools', () => {
-    const build = { allProducts: true, finance: true };
-    expect(defaultSingleSidebarPins({ ...build, demoTools: true })[1]).toBe(
-      'finance'
-    );
-    expect(
-      defaultSingleSidebarPins({ ...build, demoTools: false })
-    ).not.toContain('finance');
-  });
-
-  it('puts the Branding Studio after Home with demo tools', () => {
-    const pins = defaultSingleSidebarPins({
-      allProducts: true,
-      demoTools: true,
-    });
-    expect(pins.slice(0, 3)).toEqual([
+  it.each([
+    false,
+    true,
+  ])('keeps Finance beside Home with demoTools=%s on desktop and phone', (demoTools) => {
+    const build = { allProducts: true, finance: true, demoTools };
+    const pins = defaultSingleSidebarPins(build);
+    const tools = demoTools ? ['branding-studio'] : [];
+    expect(pins.slice(0, 2)).toEqual(['home', 'finance']);
+    expect(defaultSidebarPrefs(true, tools, true).order).toEqual(pins);
+    expect(pins.includes('branding-studio')).toBe(demoTools);
+    expect(new Set(pins).size).toBe(pins.length);
+    expect(inDemoNavOrder(['mail', 'finance', 'home', 'calendar'])).toEqual([
       'home',
-      'branding-studio',
-      'notifications',
+      'finance',
+      'mail',
+      'calendar',
     ]);
-    expect(pins).toHaveLength(DEMO_NAV_ORDER.length + 1);
+  });
+
+  it('respects disabled Finance without hiding the presenter tools', () => {
+    const build = { allProducts: true, demoTools: true, finance: false };
+    const pins = defaultSingleSidebarPins(build);
+    expect(pins).not.toContain('finance');
+    expect(pins.slice(0, 2)).toEqual(['home', 'branding-studio']);
+    expect(defaultSidebarPrefs(true, ['branding-studio'], false).order).toEqual(
+      pins
+    );
   });
 
   it('keeps the product defaults with the flag off', () => {
     expect(
-      defaultSingleSidebarPins({ allProducts: false, demoTools: false })
+      defaultSingleSidebarPins({
+        allProducts: false,
+        finance: false,
+        demoTools: false,
+      })
     ).toEqual(['mail', 'calendar', 'tasks', 'documents']);
     expect(
-      defaultSingleSidebarPins({ allProducts: false, demoTools: true })
+      defaultSingleSidebarPins({
+        allProducts: false,
+        finance: false,
+        demoTools: true,
+      })
     ).toEqual([
       'home',
       'branding-studio',
@@ -138,17 +154,17 @@ describe('defaultSingleSidebarPins', () => {
 
 describe('defaultSidebarPrefs', () => {
   it('shows every rail item in demo order with demoAllProductsNav', () => {
-    const prefs = defaultSidebarPrefs(true, []);
+    const prefs = defaultSidebarPrefs(true, [], true);
     expect([...prefs.hidden]).toEqual([]);
     expect(prefs.order).toEqual(DEMO_NAV_ORDER);
   });
 
-  it('keeps demo tool entries right after Home', () => {
-    const prefs = defaultSidebarPrefs(true, ['branding-studio']);
+  it('keeps the studio after the product shortcuts', () => {
+    const prefs = defaultSidebarPrefs(true, ['branding-studio'], true);
     expect(prefs.order.slice(0, 3)).toEqual([
       'home',
+      'finance',
       'branding-studio',
-      'notifications',
     ]);
   });
 

@@ -732,7 +732,7 @@ export function Finance(props: {
       <div class="fn-stage">
         <header class="fn-row">
           <h1>{tr('Finanzen', 'Finance')}</h1>
-          <span class="fn-demo">Offline · Demo</span>
+          <span class="fn-demo">Alpenkarte · Demo</span>
           <select
             aria-label={titles.quarter}
             value={q()}

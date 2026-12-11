@@ -12,7 +12,7 @@ channels, tasks, CRM, calendar, AI, …) to the demo.
 
 ## Finance pane
 
-The demo tools add `#/finance` under `DEMO_FINANCE`. Both the route and the component registry use the same gate as the rail, mobile dock and demo panel. The page uses the split router's `finance` namespace for the quarter, section, filter and detail. Data lives in the current demo world under a team, viewer and quarter key. A full demo reset removes it. Fetching a source only proposes matching sample receipts. Confirming a follow-up creates a regular task in the demo's task table. See [flow and coverage](../../../../docs/demo/finance-review.md).
+Offline builds include `#/finance` by default, independently of `?demo-tools`. Set `VITE_DEMO_FINANCE=false` to omit the entry. Both the route and the component registry use the same gate as the rail, mobile dock and demo panel. The page uses the split router's `finance` namespace for the quarter, section, filter and detail. The receipt ledger is scoped by team, viewer and quarter. The separate Wise and Erste Bank examples are scoped by viewer in the same local store. A full demo reset removes it. Fetching a source only proposes matching sample receipts. Confirming a follow-up creates a regular task in the demo's task table. See [flow and coverage](../../../../docs/demo/finance-review.md).
 
 ## Run it
 

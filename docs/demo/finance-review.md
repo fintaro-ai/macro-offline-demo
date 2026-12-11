@@ -4,32 +4,61 @@ Dieser Quellstand ergänzt die Macro-Demo um eine native Ansicht mit Beispieldat
 
 ## Einstieg
 
-Nach dem Build die Datei mit dem Zusatz `?demo-tools&demo-brand=fintaro-workspace&demo-locale=de#/finance` öffnen. Bei einem bereits angepassten Menü findet sich **Finanzen** auch in den Demo-Einstellungen. Der Schalter `?demo-tools=off` blendet das Modul aus.
+Unter **Start** in der Seitenleiste oder über das mobile Dock **Finanzen** wählen. Der direkte Pfad `#/finance` funktioniert auch ohne Vorführmodus. Die normale Offline-Demo und das Live-Produkt verwenden unterschiedliche Build-Einstellungen. Nur in der Demo ist das Modul verfügbar.
+
+**Belegprüfung** und **Konten & Planung** sind Ansichten derselben Macro-Route. Sie nutzen dieselbe aktive Person und dieselbe lokale Aufgabenablage. Die Zahlen beziehen sich auf getrennte Beispiele. Die Alpenkarte zeigt die Belegabdeckung, Wise und Erste Bank zeigen die Freigabe der Bankumsätze. Der lokale Quartalsabschluss der Bankbeispiele sperrt ausschließlich diese Bankumsätze.
 
 1. In der Übersicht für Q4 2026 sind 13 von 17 belegpflichtigen Ausgaben zugeordnet. Auf **Mehrere Treffer** klicken und die Hotelbuchung öffnen.
 2. Nur der Vorschlag mit übereinstimmendem Betrag lässt sich bestätigen. Das Ergebnis steigt auf 14 von 17. **Zuordnung lösen** öffnet die Buchung wieder.
 3. Bei **Formwerk Cloud** die Aufgabe vorbereiten. Erst **Aufgabe erstellen** schreibt eine Aufgabe in Macro. Über die Quelle und den Quartalsbereich lässt sich die offene Aufgabe erneut aufrufen.
 4. Eine abgelehnte Quelle bleibt gesperrt. Erneut anfragen, erlauben und abrufen. Eine Zuordnung erfolgt erst nach der Prüfung. Alle Zugangsdaten, Anfragen und Belege sind simuliert. Die Demo nimmt keine Passwörter entgegen und führt keine Zahlungen aus.
 5. Die Suche und der Statusfilter bestimmen den Umfang der CSV in **Buchungen**. Der Export in **Quartal** enthält alle Zeilen des ausgewählten Quartals.
-6. Das Umschalten des Workspace-Themes bewahrt die Direktnachrichten mit dem digitalen Team lokal auf. Bereits in früheren Fassungen gelöschte Nachrichten kann es nicht wiederherstellen.
+6. Unter **Konten & Planung** zwischen Buchhaltung und Geschäftsführung wechseln. Den Kontostand mit den offenen Forderungen vergleichen und die Liquiditätsplanung öffnen. Bei **Rechenzentrum Süd** über **Originalbeleg öffnen** in die PDF-Ansicht wechseln. Zurück in **Konten & Planung** führt **Weiterprüfen** zur zuletzt geöffneten Buchung.
+7. Unter **Werkzeuge** führen 46 Verweise unter anderem zu Drive, E-Mail, Kalender, Aufgaben und CRM. Die Texte des Kontenbereichs sind deutsch. Alle Beträge sind Beispiele. Für CSV-Importe nur Testdaten verwenden.
+8. Das Umschalten des Workspace-Themes bewahrt die Direktnachrichten mit dem digitalen Team lokal auf. Bereits in früheren Fassungen gelöschte Nachrichten kann es nicht wiederherstellen.
+
+## Integrierte Einzeldatei
+
+Der reguläre Weg ist ein vollständiger Demo-Build aus diesem Quellzweig. Alternativ kann das Finanzmodul in den vorgebauten Macro-Client aus [269f4e62](https://github.com/fintaro-ai/macro-offline-demo/tree/269f4e62e18ed525833f3eba821991c8a747249f/apps/web/src/demo/finance) eingebunden werden. Als Eingabe dient die dort nach Anleitung gepackte HTML-Datei mit den Finanzrouten auf dem öffentlichen Webclient [7e9d863c](https://github.com/fintaro-ai/macro-offline-demo/commit/7e9d863c7cebb2f4215040256ba1f912a2232e73). Die verwendete Eingabe hatte den SHA-256-Wert `8a0bef473eeffde88fa64c0fb1b0b1fbd1f92ce86c267dc924db6f35bd6cdaaf`.
+
+Die ergänzende Tastatursteuerung, verwandte Belege und die Wiederaufnahme einer Buchung stammen aus [6f4ae0bc](https://github.com/fintaro-ai/macro-offline-demo/commit/6f4ae0bc361264eeee02e22d24bb27848ae65677). Der Browser merkt sich für die Wiederaufnahme nur die Referenz der Buchung.
+
+Das Skript kompiliert `route-view.tsx` samt beiden Ansichten neu. Die Komponenten verwenden die Solid-Instanz des Clients, seine Split-Navigation, den DemoStore und die Aufgabenfunktionen. Der bestehende Client enthält bereits den PDF-Worker sowie die Katalog- und Seed-Anpassungen aus dem Kontenbereich. Die übrigen Änderungen im Quellzweig, darunter die sieben UI-Portierungen und der Fix zum Workspace-Wechsel, benötigen für die Paketabnahme einen vollständigen Neubau.
+
+Im Repository-Stamm mit Node 24, einem leeren Ausgabeziel und den oben beschriebenen Eingabedaten ausführen.
+
+```sh
+export MACRO_DEPS="$(mktemp -d)"
+npm install --prefix "$MACRO_DEPS" vite-plugin-solid@2.11.10 @babel/core@7.29.19 \
+  babel-preset-solid@1.9.19 esbuild@0.28.2 acorn@8.19.2 solid-js@1.9.9 \
+  zod@4.6.7 @phosphor-icons/core@2.1.1
+node scripts/offline-html/macro-finance.cjs Fintaro-Offline.html Macro-Offline.html
+node --experimental-strip-types --test apps/web/src/demo/scripts/finance-accounts.test.ts
+```
 
 ## Prüfumfang
 
 | Prüfung | Ergebnis |
 | --- | --- |
+| Navigation und Bankbeispiele | 18 Tests für Navigation und Aktivierung sowie 13 Tests für Konten und Planung bestanden. |
 | Belegprüfung und Aufgaben mit lokalem Demo-Speicher | 6 Vitest-Fälle bestanden, einschließlich Wiederherstellung der Belegvorschläge im ursprünglichen Filter. |
 | Workspace einschließlich Agentennachrichten | 44 Vitest-Fälle bestanden. Chromium bestätigte nach zwei Wechseln mit Neuladen identische IDs und Inhalte in IndexedDB. |
 | UI-Änderungen | 47 isolierte Tests und 8 Chromium-Prüfungen bestanden. Einige umgebende Dienste waren im Test ersetzt. |
 | Finance-Modul ohne Netzwerk | Vier Durchläufe mit 1440, 820, 390 und 320 Pixeln Breite auf Deutsch oder Englisch bestanden. Zwei unabhängige Touch-Tests bei 1024 Pixeln bestätigten außerdem Quartalswechsel, Rücknahme, doppelte Abrufe und erneute Zuordnung. Keine externen Anfragen und keine Seitenfehler in diesen Durchläufen. Der separate Prüfaufbau verwendete dieselbe Finance-Komponente, den DemoStore und die Aufgabenfunktionen mit vereinfachter Navigation und Aufgabendetailansicht. |
-| Gesamte Anwendung | Offen. Der Runner hatte keine zehn generierten WebAssembly-Pakete und keine Rust-Buildumgebung. Die Typprüfung des Teilauszugs kann die fehlenden Module nicht auflösen. |
+| Integrierte Macro-Einzeldatei vom 12.12.2026 | Der vollständige Finanzablauf in `finance.spec.ts` bestand in Chromium 143 mit 390 × 844 (Touch-Emulation) und 1440 × 900. Pro Profil drei Neuladungen. Die Prüfung umfasst Chat bzw. Aufgaben → Finanzen, Belegvergleich und Rücknahme, den nativen Aufgaben-Editor samt Rückweg, Freigabe und Abruf, gefilterte CSV und Buchung B-1041 → PDF mit Rechnungstext → Weiterprüfen. Keine externen HTTP- oder WebSocket-Anfragen, keine unbehandelten JavaScript-Ausnahmen im Abschlusslauf. |
+| Vollständiger Neubau des Quellzweigs | Offen. Der Runner hatte keine zehn generierten WebAssembly-Pakete und keine Rust-Buildumgebung. Die Typprüfung des Teilauszugs kann die fehlenden Module nicht auflösen. |
+
+Die geprüfte HTML-Datei umfasst 157.740.456 Byte. SHA-256 `ea5c4be2ef04db57f85d93a7924fb6be8e823ea31454eed6f55983e454d7a2d7`. Auf dem speicherbeschränkten Runner stürzte Chromium bei früheren Start- und Neuladeversuchen ab. Der abschließende Lauf nutzte `LOW_MEMORY=1` und ein eigenes Browserprofil pro Auflösung. Der Client meldete in der Diagnose Hinweise zu WebGPU, ungelesenen Benachrichtigungen und mobilen Tastenkürzeln. Physische Geräte, weitere Funktionen des Clients und die Freigabe des Gesamtpakets sind separat zu prüfen.
 
 Für die Abnahme des vollständigen Pakets die [Build-Anleitung](../../apps/web/src/demo/README.md#run-it) verwenden. Der Browserlauf erwartet eine frische lokale Datei und nutzt jeweils ein eigenes Profil.
 
 ```sh
 cd apps/web
 bunx vitest run src/demo/finance src/demo/handlers/auth/workspace-agents.test.ts
-bun tests/demo-e2e/finance.spec.ts file:///path/to/Macro-Offline.html
+node --experimental-strip-types tests/demo-e2e/finance.spec.ts file:///path/to/Macro-Offline.html
 ```
+
+Für den Browserlauf kann `CHROMIUM_PATH` auf die lokale Browserdatei verweisen. `LOW_MEMORY=1` verwendet einen einzelnen Chromium-Prozess für isolierte Testdaten und schaltet die Grafikbeschleunigung aus. Die Testdatei öffnet die native Navigation mit ausgeschalteten Demo-Werkzeugen und prüft beide Bildschirmgrößen in separaten Browsern.
 
 ## UI ports
 

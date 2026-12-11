@@ -1,6 +1,6 @@
 /**
  * The demo's navigation with the flag `demo-all-products-nav` (on in every
- * demo, `flags.ts`): every product, Home first, then grouped: communication
+ * demo, `flags.ts`): Home and Finance first, followed by communication
  * (notifications, mail, chat, calls, messengers), planning (calendar,
  * scheduling, tasks), work (Drive with its opt-in type entries, agents),
  * customers (CRM, contracts), and
@@ -27,7 +27,7 @@ export const DEMO_NAV_GROUPS: readonly {
   id: DemoNavGroupId;
   ids: readonly string[];
 }[] = [
-  { id: 'start', ids: ['home'] },
+  { id: 'start', ids: ['home', 'finance'] },
   {
     id: 'communication',
     ids: ['notifications', 'mail', 'channels', 'calls', 'external'],
@@ -53,6 +53,18 @@ export const DEMO_NAV_GROUPS: readonly {
 export const DEMO_NAV_ORDER: readonly string[] = DEMO_NAV_GROUPS.flatMap(
   (group) => group.ids
 );
+
+/** Keep the presenter tools after the opening group in both desktop layouts. */
+export function demoSidebarOrder(
+  tools: readonly string[],
+  finance: boolean
+): string[] {
+  return DEMO_NAV_GROUPS.flatMap((group) => {
+    if (group.id !== 'start') return group.ids;
+    const start = group.ids.filter((id) => finance || id !== 'finance');
+    return [...start, ...tools];
+  });
+}
 
 /**
  * `ids` in demo order: ids in `DEMO_NAV_ORDER` first, by that order, then the

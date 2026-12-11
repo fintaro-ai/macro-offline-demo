@@ -29,7 +29,7 @@ Bekannte Lücken: E-Mail-Versand und Verträge per Mail (nur lokal), englische R
 
 ## Finanzen in der Offline-Demo
 
-In einem Build dieses Branches öffnet `?demo-tools&demo-brand=fintaro-workspace&demo-locale=de#/finance` die Belegprüfung. Die normale Startansicht bleibt unverändert. Finanzen ist auch über die Seitenleiste, die mobile Navigation und die Demo-Einstellungen erreichbar. Die oben verlinkte Veröffentlichung ist älter.
+In der Offline-Demo steht **Finanzen** nach **Start** in der Seitenleiste und am Handy im Dock. Der Direkteinstieg lautet `#/finance`. Die Belegprüfung legt bestätigte Rückfragen in Macro an. Unter **Konten & Planung** gibt es Bankumsätze, Forderungen, Liquiditätsplanung, Quartalsabschluss und Verweise in Drive. Die öffentliche Live-Demo hat einen eigenen Versionsstand.
 
 [Bedienung, übernommene UI-Änderungen und Prüfumfang](docs/demo/finance-review.md)
 
