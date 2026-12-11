@@ -1,5 +1,8 @@
-import type { TaskRow } from '../handlers/tasks-projects-databases/tasks';
-import type { PropsRow } from '../handlers/tasks-projects-databases/properties';
+import { PROPERTY_OPTION_IDS } from '@property/constants';
+import { SYS } from '../handlers/tasks-projects-databases/model';
+import { V, valueOf as propertyValue } from '../handlers/tasks-projects-databases/properties';
+import { tasksTable } from '../handlers/tasks-projects-databases/tasks';
+import { createTask } from '../handlers/tasks-projects-databases/tasks-rest';
 import { ABTEILUNGEN } from '../handlers/workspace/lib/dashboard/abteilungen';
 import { ids } from '../store/ids';
 import type { DemoStore } from '../store/store';
@@ -7,12 +10,7 @@ import { type Entry, initialEntries } from './ledger';
 
 export type Role = 'office' | 'gf';
 export type Block =
-  | 'b_rechnungen'
-  | 'b_umsatz'
-  | 'b_freigaben'
-  | 'b_aufgaben'
-  | 'b_post'
-  | 'b_termine';
+  'b_rechnungen' | 'b_umsatz' | 'b_freigaben' | 'b_aufgaben' | 'b_post' | 'b_termine';
 export const blockLabels: Record<Block, string> = {
   b_rechnungen: 'Offene Posten',
   b_umsatz: 'Liquidität',
@@ -54,8 +52,7 @@ export function start(): State {
   };
 }
 
-export const pending = (r: Entry) =>
-  ['suggested', 'missing', 'review'].includes(r.status);
+export const pending = (r: Entry) => ['suggested', 'missing', 'review'].includes(r.status);
 export const sum = (rows: Entry[]) => rows.reduce((total, row) => total + row.amount, 0);
 export const opening: Record<string, number> = {
   Wise: 3_720_000,
@@ -81,8 +78,7 @@ export function normalize(s: string) {
 // Reuse the seeded closing project's receipt task as the assignment template.
 // Only the explicit confirmation below creates a task. Repeated clicks reuse it.
 export function receiptTask(store: DemoStore, entry: Entry, body: string) {
-  const tasks = store.table<TaskRow>('tpd_tasks');
-  const props = store.table<PropsRow>('tpd_entity_properties');
+  const tasks = tasksTable(store);
   const key = 'finance-' + entry.id;
   const id = ids.uuid('tpd:task:' + key);
   const existing = tasks.get(id);
@@ -91,43 +87,28 @@ export function receiptTask(store: DemoStore, entry: Entry, body: string) {
     throw new Error('Die Aufgabe liegt im Papierkorb. Bitte dort wiederherstellen.');
   const templateId = ids.uuid('tpd:task:ja-belege');
   const template = tasks.get(templateId);
-  const source = props.get(templateId);
-  if (!template || !source || template.deletedAt || !store.session.userId) {
-    throw new Error(
-      'Die Vorlage für den Jahresabschluss ist in diesem Arbeitsbereich nicht verfügbar.'
-    );
+  const ownerId = store.session.userId;
+  const assignees = propertyValue(store, templateId, SYS.ASSIGNEES);
+  const project = propertyValue(store, templateId, SYS.PROJECT);
+  if (!template || template.deletedAt || !ownerId || !assignees || !project) {
+    throw new Error('Zuständigkeit oder Projekt für den Jahresabschluss fehlt.');
   }
-  const now = new Date().toISOString();
-  const number =
-    Math.max(
-      store.kv.get<number>('tpd:task-counter') ?? 0,
-      ...tasks.list().map((t) => t.number)
-    ) + 1;
-  const values = Object.fromEntries(
-    Object.entries(source.values).map(([field, assignment]) => [
-      field,
-      { ...assignment, aid: ids.uuid('tpd:assignment:' + id + ':' + field) },
-    ])
-  );
   const name =
     (entry.status === 'receivable' ? 'Zahlung klären' : 'Beleg anfordern') +
     ' · ' +
     entry.name +
     ' · ' +
     entry.reference;
-  props.upsert({ id, entityType: 'DOCUMENT', values });
-  tasks.insert({
+  createTask(store, {
     id,
     name,
     markdown: body,
-    ownerId: store.session.userId,
-    teamId: template.teamId,
-    number,
-    createdAt: now,
-    updatedAt: now,
-    viewedAt: now,
-    deletedAt: null,
+    ownerId,
+    propertyValues: [
+      { definitionId: SYS.STATUS, value: V.select(PROPERTY_OPTION_IDS.STATUS.NOT_STARTED) },
+      { definitionId: SYS.ASSIGNEES, value: assignees },
+      { definitionId: SYS.PROJECT, value: project },
+    ],
   });
-  store.kv.set('tpd:task-counter', number);
   return key;
 }

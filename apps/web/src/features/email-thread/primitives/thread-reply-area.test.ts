@@ -1,11 +1,17 @@
 import { batch, createRoot, createSignal } from 'solid-js';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EmailMessage } from '../../email-message/core/email-message';
 import { message } from '../tests/fixtures';
 import { createThreadReplyArea } from './thread-reply-area';
 
+const mode = vi.hoisted(() => ({ DEMO_MODE: false }));
+vi.mock('@app/demo/mode', () => mode);
+
 const disposers: (() => void)[] = [];
-afterEach(() => disposers.splice(0).forEach((dispose) => dispose()));
+afterEach(() => {
+  mode.DEMO_MODE = false;
+  disposers.splice(0).forEach((dispose) => dispose());
+});
 
 function setup(touch: boolean) {
   return createRoot((dispose) => {
@@ -59,6 +65,15 @@ function setup(touch: boolean) {
 }
 
 describe('thread reply placement', () => {
+  it('lets visitors read the message before opening a demo draft on touch', () => {
+    mode.DEMO_MODE = true;
+    const touch = setup(true);
+    expect(touch.mobileId()).toBeUndefined();
+    expect(touch.area.mobileMessage()?.db_id).toBe('parent');
+    expect(touch.area.info()?.draft).toEqual(touch.draft);
+    expect(setup(false).bottomOpen()).toBe(true);
+  });
+
   it.each([false, true])(
     'opens cached drafts without the thread reset overriding them (touch=%s)',
     (touch) => {

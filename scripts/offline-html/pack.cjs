@@ -111,7 +111,7 @@ const mime = {'.wasm':'application/wasm','.woff2':'font/woff2','.woff':'font/wof
  }
  for (const entry of workerRefs) {
    const refs=new Set();
-   const result=await esbuild.build({entryPoints:[all.get(entry)],bundle:true,format:pdfWorker(entry)?'iife':'esm',target:'esnext',platform:'browser',write:false,legalComments:'none',minifyWhitespace:true,
+   const result=await esbuild.build({absWorkingDir:dist,entryPoints:[all.get(entry)],bundle:true,format:pdfWorker(entry)?'iife':'esm',target:'esnext',platform:'browser',write:false,legalComments:'none',minifyWhitespace:true,
      plugins:[{name:'offline-worker-urls',setup(build){build.onLoad({filter:/\.js$/},args=>{
        const key=path.relative(dist,args.path).split(path.sep).join('/');
        if(!all.has(key)) return;
@@ -138,7 +138,8 @@ const mime = {'.wasm':'application/wasm','.woff2':'font/woff2','.woff':'font/wof
  if(!entry || !asset('index.html',entry)) throw Error('No actual Vite entry in index.html');
  html=html.replace(/<script\b(?=[^>]*type=["']module["'])(?=[^>]*src=)[^>]*>[\s\S]*?<\/script>/gi,'');
  html=html.replace(/<link\b[^>]*>/gi,tag=>{
-   if(/rel=["']modulepreload["']/i.test(tag)) return '';
+   // All resources are in this file. Preloads run before blob URLs exist.
+   if(/rel=["'](?:module)?preload["']/i.test(tag)) return '';
    const match=tag.match(/\bhref=(["'])(.*?)\1/i);if(!match) return tag;
    const key=asset('index.html',match[2]);if(!key) return tag;
    return tag.replace(match[0],'data-macro-href="'+encodeURIComponent(key)+'"').replace(/\bcrossorigin(?:=["'][^"']*["'])?/ig,'');

@@ -9,6 +9,8 @@ export const invoice = {
   seats: 45,
   requested: 52,
   order: 'PO-4410',
+  agreement: 'rahmenvertrag-kaltenbach',
+  extension: { document: 'bestellung-kaltenbach', number: 'BK-4471', seats: 8 },
   price: 948,
   vatPercent: 20,
 } as const;

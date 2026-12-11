@@ -12,6 +12,10 @@
  * them (`store.ready`).
  */
 
+import { bootKitId } from './agent/persona/current';
+import { invoiceWorkspace } from './finance/workspace';
+import { invoice } from './seed/email/invoice';
+import { ids } from './store/ids';
 import { applyTourBootParam } from './agent/runtime/tour-link';
 import { applySimulatorFrameEnvironment } from './booking/frame-env';
 import { applyDesktopTabsBootParam } from './desktop-tabs/request';
@@ -44,7 +48,7 @@ import {
   bootInterfaceLanguage,
   readDemoMeta,
 } from './store/meta';
-import { memoryPersistence } from './store/persistence';
+import { memoryPersistence, openDemoPersistence } from './store/persistence';
 import { DemoStore } from './store/store';
 import { activeWorldPackId, applyBootWorldPack } from './store/world-pack';
 import { bootBrand } from './studio/engine/boot';
@@ -112,14 +116,23 @@ async function loadDemo(store: DemoStore): Promise<void> {
   }
 
   const meta = readDemoMeta();
+  const version = seeds.demoSeedVersion();
+  let persistence = isStudioOnboardingPreview() ? memoryPersistence() : undefined;
+  if (!persistence && bootKitId() === 'fintaro-workspace') {
+    persistence = invoiceWorkspace(
+      await openDemoPersistence(),
+      version,
+      ids.uuid(`email-message:${invoice.key}:0`)
+    );
+  }
   await store.load({
     locale: meta.locale,
-    version: seeds.demoSeedVersion(),
+    version,
     seed: seeds.seedWorld,
     worldPack: activeWorldPackId(),
     session: meta.session,
     hooks: loadHooks(),
-    persistence: isStudioOnboardingPreview() ? memoryPersistence() : undefined,
+    persistence,
   });
 
   // One of the demo's tools: the plain page offers agents nothing macro main

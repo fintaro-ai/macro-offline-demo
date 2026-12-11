@@ -17,13 +17,17 @@
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
 }
+/* Two floating rows in Macro's touch shell (New and the navigation dock). */
+html[data-touch-device='true'] .ff-root {
+  height: calc(100% - var(--safe-bottom, 0px) - 2 * (var(--mobile-chrome-button-size, 46px) + var(--mobile-chrome-gap, 12px)) - 8px);
+}
 .ff-body {
   display: flex;
   flex-direction: column;
   gap: 20px;
   max-width: 1360px;
   margin: auto;
-  padding: 16px clamp(16px, 3cqw, 42px) 112px;
+  padding: 16px clamp(16px, 3cqw, 42px);
 }
 .ff-root h1 {
   font-size: clamp(23px, 3cqw, 29px);
@@ -75,11 +79,14 @@
 }
 .ff-root a:not(.ff-row) {
   color: var(--ff-blue);
+  text-decoration: underline;
+  text-decoration-color: var(--ff-edge);
+  text-underline-offset: 3px;
   font-weight: 550;
   font-size: 13px;
 }
 .ff-root a:not(.ff-row):hover {
-  text-decoration: underline;
+  text-decoration-color: currentColor;
 }
 .ff-root .ff-block,
 .ff-kpis {
@@ -107,7 +114,7 @@
   margin-bottom: 0;
 }
 .ff-root .ff-block > .ff-line:first-child:not(.ff-rule) {
-  min-height: 26px;
+  min-height: 32px;
 }
 .ff-root .ff-block > .ff-line.ff-rule {
   margin: 0;
@@ -313,6 +320,9 @@
   text-align: left;
 }
 @container finance (max-width: 880px) {
+  .ff-comparison {
+    order: -1;
+  }
   .ff-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -332,7 +342,7 @@
 @container finance (max-width: 620px) {
   .ff-body {
     gap: 16px;
-    padding: 14px 12px 115px;
+    padding: 14px 12px 24px;
   }
   .ff-root .ff-block,
   .ff-root .ff-kpis button {
@@ -386,14 +396,8 @@
   .ff-root .ff-mobile {
     display: inline;
   }
-  .ff-root .ff-block {
-    scroll-margin-bottom: 125px;
-  }
   .ff-root :is(button, input, a) {
-    scroll-margin-block: 14px 130px;
-  }
-  .ff-body {
-    padding-bottom: 160px;
+    scroll-margin-block: 14px;
   }
 }
 @container finance (max-width: 315px) {

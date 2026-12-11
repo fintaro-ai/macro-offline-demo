@@ -2,7 +2,9 @@
 
 **Die Einzeldatei startet in der Kundenmail.** Öffne den PDF-Anhang und vergleiche ihn mit der Bestellung BK-4471. Die Kundin nutzt sieben zusätzliche Lizenzen, für Hallein sind acht bestellt. Ob sie zusammengehören, ist offen. Der Antwortentwurf fragt nach. Der blaue Pfeil sendet nur in der lokalen Demo.
 
-Öffne **Finanzen → Forderungen → Brauerei Kaltenbach**. Die 51.192 € sind fällig und fehlen auf dem Konto. Über **Kundenmail öffnen** kommst du zurück. Auf dem Handy führt der Pfeil links oben über **Save Draft** zur Nachricht. Im unteren Menü liegt **Finanzen**.
+Öffne **Finanzen → Forderungen → Brauerei Kaltenbach**. Die 51.192 € sind offen. Vergleiche Rechnung, Vertrag und Bestellung. In Annas Aufgabe kannst du die Klärung abhaken. Die Firmenakte und Theresa Aigners Kontakt liegen direkt am Fall. **Morgen um 9 Uhr erinnern** stellt die E-Mail in Macro zurück. Die Offline-Demo verschickt keine Benachrichtigung.
+
+Am Handy siehst du die Nachricht und eine Vorschau. Tippe auf den Entwurf, um ihn zu bearbeiten. Der Pfeil links oben führt über **Save Draft** zur Nachricht. **Finanzen** liegt im unteren Menü.
 
 Der Demo-Build behält die normale Macro-Startseite. Der fertige Link **Fintaro · Rechnung prüfen** öffnet den Fall. Für die Übersicht direkt `?demo-brand=fintaro-workspace#/finance` verwenden. Der Stichtag ist der 11. Dezember 2026. Ein neues Browserprofil zeigt den Ausgangszustand, ein vorhandenes behält seine eigenen Daten.
 

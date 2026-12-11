@@ -45,6 +45,7 @@ function pass(step) {
         }
       : {}),
     locale: 'de-AT',
+    timezoneId: 'Europe/Vienna',
     offline: file.startsWith('file:'),
   });
   const p = await context.newPage();
@@ -54,8 +55,7 @@ function pass(step) {
     console.log('ERR', e.stack.slice(0, 320));
   });
   p.on('console', (m) => {
-    if (['warning', 'error'].includes(m.type()) && results.warnings.length < 14)
-      results.warnings.push(m.text().slice(0, 150));
+    if (['warning', 'error'].includes(m.type())) results.warnings.push(m.text());
   });
   p.on('request', (r) => {
     if (/^https?:/.test(r.url())) results.external.push(new URL(r.url()).hostname);
@@ -87,12 +87,35 @@ function pass(step) {
   };
   try {
     await p.goto(file, { waitUntil: 'domcontentloaded', timeout: 85000 });
-    await p.locator('[contenteditable=true]').filter({hasText:'BK-4471'}).first().waitFor({timeout:30000});
+    const draft = p
+      .locator('[contenteditable=true]')
+      .filter({ hasText: 'BK-4471' })
+      .first();
+    const mail = p
+      .getByText('auf der Rechnung stehen 45 Lizenzen', { exact: false })
+      .filter({ visible: true })
+      .first();
+    await mail.waitFor({ timeout: 30000 });
     if (mobile) {
+      const preview = p.getByRole('button', { name: /PO-4410.*BK-4471/ }).first();
+      await preview.waitFor();
+      assert.equal(await draft.isVisible(), false);
+      assert(
+        await mail.evaluate((el) => {
+          const { top, bottom } = el.getBoundingClientRect();
+          return top >= 0 && bottom <= innerHeight;
+        })
+      );
+      await p.screenshot({ path: label + '-Mail.png' });
+      pass('Kundenmail und Vorschau vor dem Öffnen des Editors sichtbar');
+      await preview.tap();
+      await draft.waitFor();
       await p.getByRole('button', { name: 'Go Back' }).first().tap();
       await p.getByText('Save Draft', { exact: true }).tap();
+      await preview.waitFor();
       await p.getByRole('button', { name: 'Finanzen', exact: true }).first().tap();
     } else {
+      await draft.waitFor();
       await p.locator('[data-sidebar-next-item=finance]').first().click();
     }
     pass('Vom Rechnungsentwurf zu Finanzen');
@@ -116,13 +139,73 @@ function pass(step) {
     await row('B-1024');
     await check('2026-1187');
     assert.match((await root.innerText()).replaceAll('\u00a0', ' '), /51\.192,00 €/);
-    assert.match(await find('Kundenmail öffnen ↗︎').getAttribute('href'), /#\/mail\/3e3e812f-/);
+    const thread = (await find('Kundenmail öffnen').getAttribute('href')).split('/').at(-1);
+    assert.equal(thread, '3e3e812f-8166-505a-9041-fb3b167c73ff');
+    await check('Lizenzen abgleichen');
+    await check('In Prüfung');
+    await check('PO-4410');
+    if (mobile) {
+      const area = await root.boundingBox();
+      const dock = await p
+        .getByRole('button', { name: 'Finanzen', exact: true })
+        .first()
+        .boundingBox();
+      assert(area && dock && area.y + area.height <= dock.y);
+    }
+    const order = await find('Bestellung BK-4471').boundingBox();
+    assert(order && order.y > 0 && order.y + order.height < p.viewportSize().height);
+    await layout();
+    for (const [label, href] of [
+      ['Rahmenvertrag', '#/pdf/0ca873a9-9ea1-5e5e-9cf1-ebe3c721ae5a'],
+      ['Bestellung BK-4471', '#/pdf/3c3fb92a-06f8-5fea-9880-f3bb4a7a8fe3'],
+      ['Aufgabe öffnen', '#/tasks/f73a1c74-ee6d-59f3-89fc-221a50956417'],
+      ['Theresa Aigner', '#/companies/contact/0854c91a-778c-56c6-a3be-f0b406c8fc36'],
+      ['Firmenakte', '#/companies/company/9dfdb8b5-1eb1-566b-ae52-7e888f62fafc'],
+    ])
+      assert.equal(await find(label).getAttribute('href'), href);
+    await p.screenshot({ path: label + '-Invoice.png' });
+    pass('Direktziele der Forderung und Darstellung');
+    const readReminder = () =>
+      p.evaluate(async (id) => {
+        const result = await fetch('https://demo.invalid/dss/reminders/email/' + id);
+        if (!result.ok) throw Error('Reminder read failed: ' + result.status);
+        return (await result.json()).followup;
+      }, thread);
+    assert.equal(await readReminder(), null);
+    await click('Morgen um 9 Uhr erinnern');
+    await check('Erinnerung entfernen');
+    const reminder = await readReminder();
+    assert.equal(reminder?.threadId, thread);
+    assert.equal(reminder?.state, 'pending');
+    const nine = new Date();
+    nine.setDate(nine.getDate() + 1);
+    nine.setHours(9, 0, 0, 0);
+    assert.equal(reminder.remindAt, nine.toISOString());
+    await click('Erinnerung entfernen');
+    await check('Morgen um 9 Uhr erinnern');
+    assert.equal(await readReminder(), null);
+    pass('Macro-Wiedervorlage setzen, im Postfach nachlesen und zurücknehmen');
+    for (const [link, target] of [
+      ['Aufgabe öffnen', 'auf der Rechnung ergänzen.'],
+      ['Theresa Aigner', 'theresa.aigner@brauerei-kaltenbach.example'],
+    ]) {
+      await click(link);
+      await p
+        .getByText(target, { exact: false })
+        .filter({ visible: true })
+        .first()
+        .waitFor();
+      assert(!(await p.locator('body').innerText()).includes('[[doc:'));
+      await p.goBack({ waitUntil: 'commit' });
+      await check('Lizenzen abgleichen');
+    }
+    pass('Aufgabe und Kontakt öffnen und jeweils zur Rechnung zurückkehren');
     await click('← Zurück');
     pass('Vier Forderungen inklusive der offenen Rechnung von Kaltenbach');
     await click('Übersicht');
     await row('B-1041');
     assert.equal(
-      await find('Originalbeleg öffnen ↗︎').getAttribute('href'),
+      await find('Originalbeleg öffnen').getAttribute('href'),
       '#/pdf/a1069634-a7ac-53a2-8410-c8e66daa97df'
     );
     await click('← Zurück');
@@ -143,8 +226,8 @@ function pass(step) {
     await check('Beleg anfordern');
     await click('Beleg anfordern');
     await click('Aufgabe speichern');
-    await check('Gespeicherte Aufgabe öffnen ↗︎');
-    const href = await find('Gespeicherte Aufgabe öffnen ↗︎').getAttribute('href');
+    await check('Gespeicherte Aufgabe öffnen');
+    const href = await find('Gespeicherte Aufgabe öffnen').getAttribute('href');
     console.log(href);
     pass('Aufgabenentwurf verwerfen und speichern');
     await p.waitForTimeout(700);
@@ -152,7 +235,7 @@ function pass(step) {
     await root.waitFor({ timeout: 25000 });
     await check('3 Vorgänge');
     await row('B-1047');
-    assert.equal(await find('Gespeicherte Aufgabe öffnen ↗︎').getAttribute('href'), href);
+    assert.equal(await find('Gespeicherte Aufgabe öffnen').getAttribute('href'), href);
     pass('Persistenz über Reload');
     await click('← Zurück');
     await click('Buchungen');
@@ -171,13 +254,11 @@ function pass(step) {
     await click('Aktivieren');
     const tpl = await downloadButton('Vorlage laden');
     const upload = async (data) =>
-      root
-        .locator('input[type=file]')
-        .setInputFiles({
-          name: 'Demo.csv',
-          mimeType: 'text/csv',
-          buffer: Buffer.from(data),
-        });
+      root.locator('input[type=file]').setInputFiles({
+        name: 'Demo.csv',
+        mimeType: 'text/csv',
+        buffer: Buffer.from(data),
+      });
     await upload(tpl);
     await click('Import bestätigen');
     await upload(tpl);
@@ -216,7 +297,7 @@ function pass(step) {
     await row('B-1047');
     await click('Beleg anfordern');
     await click('Aufgabe speichern');
-    await click('Gespeicherte Aufgabe öffnen ↗︎');
+    await click('Gespeicherte Aufgabe öffnen');
     await p.waitForTimeout(1700);
     await p
       .getByText(/Beleg anfordern.*Druckerei Prater OG/)
@@ -239,7 +320,7 @@ function pass(step) {
       await check('Finanzübersicht');
       pass('Start und Sidebar zurück zu Finanzen');
       await row('B-1041');
-      await click('Originalbeleg öffnen ↗︎');
+      await click('Originalbeleg öffnen');
       await p.locator('[data-page-number] canvas, .textLayer').first().waitFor({
         state: 'visible',
         timeout: 25000,

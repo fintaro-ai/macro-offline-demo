@@ -304,7 +304,23 @@ const LISTED_TASKS: TaskSeed[] = [
   { key: 'steinbauer', t: T('Bäckerei Steinbauer: Upgrade auf Business anbieten', 'Bäckerei Steinbauer: offer the upgrade to Business'), s: 'b', p: 'm', a: ['jonas'], due: 4, tags: ['vertrieb', 'kunde'], companies: ['steinbauer'] },
   { key: 'feldkirch', t: T('Stadtwerke Feldkirch: Ausschreibungsunterlagen einreichen', 'Stadtwerke Feldkirch: submit the tender documents'), s: 'p', p: 'u', a: ['sophie', 'lena'], by: 'sophie', due: 2, tags: ['kunde', 'vertrieb'], companies: ['feldkirch'], points: 5 },
   { key: 'investor', t: T('Investor-Update Q4 vorbereiten', 'Prepare the Q4 investor update'), s: 'b', p: 'h', a: ['lena'], due: 6 },
-  { key: invoice.key, t: T(`Brauerei Kaltenbach: Rechnung ${invoice.number} klären`, `Brauerei Kaltenbach: clarify invoice ${invoice.number}`), s: 'r', p: 'm', a: ['anna'], by: 'jonas', due: 1, companies: ['kaltenbach'] },
+  {
+    key: invoice.key,
+    t: T(`Brauerei Kaltenbach: Rechnung ${invoice.number} klären`, `Brauerei Kaltenbach: clarify invoice ${invoice.number}`),
+    s: 'r', p: 'm', a: ['anna'], by: 'jonas', due: 1, companies: ['kaltenbach'],
+    md: T(
+      `Theresa Aigner braucht die Bestellnummer **${invoice.order}** für die Zahlungsfreigabe. Die Rechnung umfasst ${invoice.seats} Lizenzen, sie meldet ${invoice.requested}.
+
+- [ ] ${invoice.order} auf der Rechnung ergänzen.
+- [ ] Mit Lena klären, ob die ${invoice.requested - invoice.seats} zusätzlichen Plätze in der Nachbestellung ${invoice.extension.number} für Hallein enthalten sind.
+- [ ] Die bestätigte Anzahl hier festhalten und erst dann die Abrechnung anpassen.`,
+      `Theresa Aigner needs **${invoice.order}** to release payment. The invoice lists ${invoice.seats} seats and she reports ${invoice.requested}.
+
+- [ ] Add ${invoice.order} to the invoice.
+- [ ] Ask Lena whether order ${invoice.extension.number} for Hallein covers the ${invoice.requested - invoice.seats} additional seats.
+- [ ] Record the confirmed number here before adjusting the invoice.`
+    ),
+  },
   { key: 'leasing', t: T('Firmenwagen-Leasing verlängern', 'Renew the company car lease'), s: 'b', p: 'l', a: ['anna'], due: 20 },
   { key: 'bewerbungen', t: T('Bewerbungsgespräche Senior Developer koordinieren', 'Coordinate the senior developer interviews'), s: 'p', p: 'm', a: ['miriam'], due: 3, tags: ['intern'] },
   { key: 'okr', t: T('OKR-Check-in Q4 mit den Teamleads', 'Q4 OKR check-in with the team leads'), s: 'b', p: 'm', a: ['lena'], due: 5, tags: ['intern'] },

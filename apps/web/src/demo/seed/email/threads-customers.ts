@@ -315,7 +315,7 @@ Theresa Aigner`,
         body: {
           de: `Guten Tag Frau Aigner,
 
-ich ergänze ${invoice.order} auf der Rechnung. Sie nutzen jetzt ${invoice.requested} statt ${invoice.seats} Lizenzen. Für Hallein sind ab 1. Dezember acht weitere bestellt (BK-4471).
+ich ergänze ${invoice.order} auf der Rechnung. Sie nutzen jetzt ${invoice.requested} statt ${invoice.seats} Lizenzen. Für Hallein sind ab 1. Dezember ${invoice.extension.seats} weitere bestellt (${invoice.extension.number}).
 
 Sind die ${invoice.requested - invoice.seats} zusätzlichen Lizenzen darin enthalten oder sollen wir sie separat abrechnen?
 
@@ -323,7 +323,7 @@ Freundliche Grüße
 Lena Hofer`,
           en: `Hello Ms Aigner,
 
-I’ll add ${invoice.order} to the invoice. You now use ${invoice.requested} seats instead of ${invoice.seats}. Order BK-4471 covers eight more seats in Hallein from 1 December.
+I’ll add ${invoice.order} to the invoice. You now use ${invoice.requested} seats instead of ${invoice.seats}. Order ${invoice.extension.number} covers ${invoice.extension.seats} more seats in Hallein from 1 December.
 
 Are the ${invoice.requested - invoice.seats} additional seats part of that order, or should we bill them separately?
 

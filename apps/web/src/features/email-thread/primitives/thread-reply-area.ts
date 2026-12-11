@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import { type Accessor, createEffect, createMemo } from 'solid-js';
 import type { EmailMessage } from '../../email-message/core/email-message';
 
@@ -46,7 +47,8 @@ export function createThreadReplyArea(options: {
     if (!lastMessage?.db_id) return;
     if (options.drafts.getDraftForMessage(lastMessage.db_id)) {
       if (options.isTouch()) {
-        if (!mobileReplyShown)
+        // Demo replies are prepared examples. Let visitors read the customer first.
+        if (!DEMO_MODE && !mobileReplyShown)
           options.mobileReply.openForMessage(lastMessage.db_id);
       } else {
         options.bottomReply.setOpen(true);

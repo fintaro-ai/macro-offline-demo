@@ -50,6 +50,8 @@ function group(name: string, links: Omit<Destination, 'group'>[]): Destination[]
 
 // Keep the same seed keys as the regular Macro demo. The links only navigate.
 // In particular, opening a routine or a conversation never starts a new run.
+export const contactHref = `#/companies/contact/${ids.uuid('crm-contact:kaltenbach:aigner')}`;
+
 export const destinations: Destination[] = [
   ...group('Post & Gespräche', [
     {
@@ -107,7 +109,7 @@ export const destinations: Destination[] = [
     {
       label: 'Nachbestellung Kaltenbach',
       detail: 'Die Lizenzerweiterung mit der ursprünglichen Rechnung vergleichen',
-      href: docHref('bestellung-kaltenbach'),
+      href: docHref(invoice.extension.document),
     },
   ]),
   ...group('Aufgaben & Abschluss', [
@@ -173,7 +175,7 @@ export const destinations: Destination[] = [
     {
       label: 'Theresa Aigner',
       detail: 'Ansprechpartnerin in der Buchhaltung von Kaltenbach',
-      href: `#/companies/contact/${ids.uuid('crm-contact:kaltenbach:aigner')}`,
+      href: contactHref,
     },
     {
       label: 'Moser Steuerberatung',
@@ -193,7 +195,7 @@ export const destinations: Destination[] = [
     {
       label: 'Rahmenvertrag Kaltenbach',
       detail: 'Den unterzeichneten Vertrag als PDF öffnen',
-      href: docHref('rahmenvertrag-kaltenbach'),
+      href: docHref(invoice.agreement),
     },
   ]),
   ...group('Kommunikation & Termine', [

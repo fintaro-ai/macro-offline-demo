@@ -85,6 +85,7 @@ const original = {
   ui: 'startup-app-canvasRender-2-z6kL2AM7.js',
   tabs: 'startup-app-canvasRender-3-CDlfLTto.js',
   wallet: 'wallet-CJbr2D-8.js',
+  reminders: 'startup-app-canvasRender-10-ZB48GKOU.js',
 };
 const extra = Object.fromEntries(Object.entries(solidNames).map(([k]) => [k, 'FT_' + k]));
 const ext = (file, names) => 'export {' + names + '} from "./' + file + '";';
@@ -107,11 +108,18 @@ const adapters = {
     ext(original.ui, 'It as Button, Ot as Input, pt as Badge, Lt as buttonClasses') +
     ext(original.tabs, 'di as Tabs'),
   store: ext(original.store, 'ya as getDemoStore, Hi as ids'),
+  reminders: ext(original.reminders, 'w as useEmailFollowupQuery,FTFollowup as executeEmailFollowup'),
+  tasks:
+    ext('tasks-rest-FP9zePST.js', 't as createTask') +
+    ext('tasks-BwVE5Zum.js', 'h as tasksTable,m as taskStatus') +
+    ext('properties-hRBwePJO.js', 'n as V,h as optionLabel,D as valueOf') +
+    ext('model-DDm15Hf3.js', 'n as SYS,r as TPD') +
+    ext(original.tabs, 'Z as PROPERTY_OPTION_IDS'),
 };
 const plugin = {
   name: 'finance-native',
   setup(build) {
-    build.onResolve({ filter: /^\.\/(?:startup-app-|vendor-)/ }, (args) => ({
+    build.onResolve({ namespace: 'native', filter: /^\.\/.*\.js$/ }, (args) => ({
       path: args.path,
       external: true,
     }));
@@ -119,11 +127,18 @@ const plugin = {
       path: 'solid',
       namespace: 'native',
     }));
+    build.onResolve({ filter: /^@queries\/reminders\/email-followup$/ }, () => ({
+      path: 'reminders', namespace: 'native',
+    }));
     build.onResolve({ filter: /^@ui$/ }, () => ({ path: 'ui', namespace: 'native' }));
     build.onResolve({ filter: /\/store\/(?:ids|current)$/ }, () => ({
       path: 'store',
       namespace: 'native',
     }));
+    build.onResolve(
+      { filter: /\/handlers\/tasks-projects-databases\/(tasks-rest|tasks|properties|model)$|^@property\/constants$/ },
+      () => ({ path: 'tasks', namespace: 'native' })
+    );
     build.onLoad({ filter: /.*/, namespace: 'native' }, (args) => ({
       contents: adapters[args.path],
       loader: 'js',
@@ -169,6 +184,11 @@ async function main() {
   });
   const view = result.outputFiles[0].text;
   const changes = {};
+  changes[original.reminders] = change(
+    raw(original.reminders),
+    'async function mT(e,t,n){let r=await on(()=>Cr.reminders.setEmailFollowup(e,t))',
+    'export {mT as FTFollowup};async function mT(e,t,n){let r=await on(()=>Cr.reminders.setEmailFollowup(e,t))'
+  );
   changes[original.solid] =
     raw(original.solid) +
     '\nexport{' +
@@ -271,8 +291,18 @@ async function main() {
   const { DRIVE_ITEMS } = await source('seed/storage-drive-projects/catalog.ts');
   const { TASKS } = await source('seed/tasks-projects-databases/work.ts');
   const { emailDocument } = await source('assets/email/documents.ts');
+  // Use the same mailbox selection as the source build, before loading a world.
+  const workspace = esbuild.transformSync(read(path.join(src, 'workspace.ts')), {
+    loader: 'ts', target: 'es2022', format: 'iife', globalName: 'FTWorkspace',
+  });
+  const requestId = load('uuid').v5(`email-message:${invoice.key}:0`, namespace);
+  changes[original.store] = workspace.code + change(
+    raw(original.store),
+    'this.persistence=e.persistence??await Ls()',
+    `this.persistence=e.persistence??FTWorkspace.invoiceWorkspace(await Ls(),e.version,"${requestId}")`
+  );
   const thread = CUSTOMER_THREADS.find((t) => t.key === invoice.key);
-  const title = TASKS.find((t) => t.key === invoice.key).t;
+  const task = TASKS.find((t) => t.key === invoice.key);
   const name = DRIVE_ITEMS.find((d) => d.key === invoice.document).name;
   const mail = 'email-Dm969xtA.js';
   const tasks = 'tasks-projects-databases-COx3Ig-K.js';
@@ -289,9 +319,13 @@ async function main() {
     'asset:`pdf:${e.pdf}`',
     'asset:`pdf:${e.pdf}`,documentId:e.driveKey?n.ids.uuid(`doc:${e.driveKey}`):undefined'
   );
-  changes[tasks] = raw(tasks);
+  changes[tasks] = between(
+    tasks,
+    '{key:`' + invoice.key + '`',
+    '},{key:`',
+    JSON.stringify(task).slice(0, -1)
+  );
   for (const locale of ['de', 'en']) {
-    changes[tasks] = change(changes[tasks], title[locale].replace(invoice.number, '2026-118'), title[locale]);
     changes[drive] = change(changes[drive], name[locale].replace(invoice.number, 'AR-2026-1187'), name[locale]);
     const file = fs.readdirSync(base).find((key) => key.startsWith(invoice.document + '.' + locale + '-') && key.endsWith('.js'));
     if (!file) throw Error('Missing Drive asset for ' + locale);
@@ -307,6 +341,13 @@ async function main() {
     { loader: 'ts', target: 'es2022' }
   );
   changes[routes] = between(routes, 'e.get(`/email/attachments/:id`', '});function X(', compiled.code.trim().replace(/;$/, ''));
+  // The pinned client predates the demo guard in thread-reply-area.ts.
+  const threadView = 'EmailThreadLoadGate-BznQa0zj.js';
+  changes[threadView] = change(
+    raw(threadView),
+    'e.isTouch()?n||e.mobileReply.openForMessage(i.db_id):e.bottomReply.setOpen(!0)',
+    '!e.isTouch()&&e.bottomReply.setOpen(!0)'
+  );
   const exports = new Map();
   function named(file, code) {
     const ast = acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'module' });
