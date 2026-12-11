@@ -1,5 +1,9 @@
 # Macro Offline Demo
 
+**[Fintaro · Rechnung prüfen](apps/web/src/demo/finance/README.md)** öffnet die Kundenmail mit einem Entwurf. Auf der Rechnung stehen 45 Lizenzen, die Kundin nutzt 52. Der Beleg öffnet sich direkt aus der Mail. In **Finanzen → Forderungen** steht derselbe Betrag noch offen.
+
+Das [Funktionsverzeichnis für Fintaro](docs/demo/FINTARO.md) ordnet die vorhandene Macro-Inventur nach zehn Einsatzgebieten und verweist auf die einzelnen Prüfstände und Lücken.
+
 Die eigenständige Offline-Demo von Fintaro enthält den Macro-Webclient, das Branding Studio und synthetische DACH-Daten auf Deutsch und Englisch.
 
 **[Live im Browser öffnen](https://fintaro-ai.github.io/macro-offline-demo/)** · **[Offline-Demo herunterladen](https://github.com/fintaro-ai/macro-offline-demo/releases/download/offline-demo-2026-11-30-4f74c67e/macro-offline-demo-4f74c67e-f780bbbe7240.html.zip)** · **[Galerie mit acht Marken und 56 Ansichten](docs/demo/README.md)** · **[Build und Prüfungen](apps/web/src/demo/README.md)**

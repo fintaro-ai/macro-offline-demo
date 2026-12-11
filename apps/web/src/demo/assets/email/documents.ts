@@ -3,9 +3,9 @@
  * definitions (nothing large is kept in the saved world). Each document has
  * a German and an English version with the same file key.
  */
-import { invoice } from '../../seed/email/invoice';
+import { gross, invoice, net, vat } from '../../seed/email/invoice.ts';
 import type { DemoLocale } from '../../store/types';
-import { businessPdf, type PdfDocument } from './pdf';
+import { businessPdf, type PdfDocument } from './pdf.ts';
 
 type Doc = { filename: string; pdf: PdfDocument };
 
@@ -22,8 +22,7 @@ function eur(locale: DemoLocale, value: number): string {
   }).format(value);
 }
 
-const net = invoice.seats * invoice.price;
-const vat = (net * invoice.vatPercent) / 100;
+const issueDate = new Date(invoice.date);
 
 const DOCUMENTS: Record<string, (locale: DemoLocale) => Doc> = {
   'angebot-donautal': (l) => ({
@@ -72,8 +71,8 @@ const DOCUMENTS: Record<string, (locale: DemoLocale) => Doc> = {
       title: l === 'de' ? `Rechnung ${invoice.number}` : `Invoice ${invoice.number}`,
       meta:
         l === 'de'
-          ? [`Rechnungsnummer: ${invoice.number}`, 'Rechnungsdatum: 02.11.2026', 'Leistungszeitraum: 12/2026 – 11/2027', 'Kundennummer: K-10442']
-          : [`Invoice no.: ${invoice.number}`, 'Invoice date: 2 Nov 2026', 'Service period: 12/2026 – 11/2027', 'Customer no.: K-10442'],
+          ? [`Rechnungsnummer: ${invoice.number}`, `Rechnungsdatum: ${issueDate.toLocaleDateString('de-DE', { timeZone: 'UTC', dateStyle: 'medium' })}`, 'Leistungszeitraum: 12/2026 – 11/2027', 'Kundennummer: K-10442']
+          : [`Invoice no.: ${invoice.number}`, `Invoice date: ${issueDate.toLocaleDateString('en-GB', { timeZone: 'UTC', dateStyle: 'medium' })}`, 'Service period: 12/2026 – 11/2027', 'Customer no.: K-10442'],
       recipient: ['Brauerei Kaltenbach KG', l === 'de' ? 'Buchhaltung, z. Hd. Frau Theresa Aigner' : 'Accounting, attn. Ms Theresa Aigner', 'Brauhausgasse 3', '5020 Salzburg'],
       intro: l === 'de' ? ['Wir erlauben uns, folgende Leistungen in Rechnung zu stellen:'] : ['We are pleased to invoice the following services:'],
       table: {
@@ -84,12 +83,12 @@ const DOCUMENTS: Record<string, (locale: DemoLocale) => Doc> = {
           ['', l === 'de' ? 'Zwischensumme netto' : 'Subtotal (net)', '', '', eur(l, net)],
           ['', l === 'de' ? `zzgl. ${invoice.vatPercent} % USt.` : `plus ${invoice.vatPercent}% VAT`, '', '', eur(l, vat)],
         ],
-        total: ['', l === 'de' ? 'Rechnungsbetrag' : 'Amount due', '', '', eur(l, net + vat)],
+        total: ['', l === 'de' ? 'Rechnungsbetrag' : 'Amount due', '', '', eur(l, gross)],
       },
       outro:
         l === 'de'
-          ? ['Zahlbar innerhalb von 30 Tagen ohne Abzug auf das unten angegebene Konto.', 'Bitte geben Sie bei der Überweisung die Rechnungsnummer an.', '', 'Vielen Dank für Ihr Vertrauen!']
-          : ['Payable within 30 days without deduction to the account below.', 'Please quote the invoice number with your payment.', '', 'Thank you for your business!'],
+          ? [`Zahlbar innerhalb von ${invoice.termDays} Tagen ohne Abzug auf das unten angegebene Konto.`, 'Bitte geben Sie bei der Überweisung die Rechnungsnummer an.', '', 'Vielen Dank für Ihr Vertrauen!']
+          : [`Payable within ${invoice.termDays} days without deduction to the account below.`, 'Please quote the invoice number with your payment.', '', 'Thank you for your business!'],
       footer: ALPENBLICK_FOOTER[l],
     },
   }),

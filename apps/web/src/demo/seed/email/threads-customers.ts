@@ -2,7 +2,7 @@
  * Lena's customer, partner and supplier conversations, and the calendar
  * invitations in her inbox (German and English, same ids).
  */
-import { invoice } from './invoice';
+import { invoice } from './invoice.ts';
 import type { ThreadSpec } from './build';
 
 export const CUSTOMER_THREADS: ThreadSpec[] = [

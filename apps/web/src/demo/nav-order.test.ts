@@ -10,7 +10,7 @@ import { DEMO_NAV_GROUPS, DEMO_NAV_ORDER, inDemoNavOrder } from './nav-order';
 import { DRIVE_TYPE_NAV_IDS } from './settings/parts';
 
 /** Demo-only entries the catalog lists only in demo builds. */
-const DEMO_ONLY_IDS: readonly string[] = DRIVE_TYPE_NAV_IDS;
+const DEMO_ONLY_IDS: readonly string[] = [...DRIVE_TYPE_NAV_IDS, 'finance'];
 
 describe('sidebar demo flags', () => {
   it('are on in every demo, plain link included', () => {
@@ -33,8 +33,9 @@ describe('DEMO_NAV_ORDER', () => {
   });
 
   it('starts with Home and groups communication before planning and work', () => {
-    expect(DEMO_NAV_ORDER.slice(0, 6)).toEqual([
+    expect(DEMO_NAV_ORDER.slice(0, 7)).toEqual([
       'home',
+      'finance',
       'notifications',
       'mail',
       'channels',
@@ -42,7 +43,7 @@ describe('DEMO_NAV_ORDER', () => {
       // Messengers (WhatsApp) sit with the other conversations.
       'external',
     ]);
-    expect(DEMO_NAV_ORDER.slice(6, 15)).toEqual([
+    expect(DEMO_NAV_ORDER.slice(7, 16)).toEqual([
       'calendar',
       'booking-links',
       'tasks',
@@ -70,7 +71,7 @@ describe('DEMO_NAV_GROUPS', () => {
     expect(DEMO_NAV_GROUPS.flatMap((group) => group.ids)).toEqual(
       DEMO_NAV_ORDER
     );
-    expect(DEMO_NAV_GROUPS[0]?.ids).toEqual(['home']);
+    expect(DEMO_NAV_GROUPS[0]?.ids).toEqual(['home', 'finance']);
   });
 });
 
@@ -104,7 +105,7 @@ describe('defaultSingleSidebarPins', () => {
     expect(pins.slice(0, 3)).toEqual([
       'home',
       'branding-studio',
-      'notifications',
+      'finance',
     ]);
     expect(pins).toHaveLength(DEMO_NAV_ORDER.length + 1);
   });
@@ -138,7 +139,7 @@ describe('defaultSidebarPrefs', () => {
     expect(prefs.order.slice(0, 3)).toEqual([
       'home',
       'branding-studio',
-      'notifications',
+      'finance',
     ]);
   });
 

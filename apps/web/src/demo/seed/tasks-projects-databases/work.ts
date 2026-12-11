@@ -3,7 +3,7 @@
  * and English. Days are relative to the demo's today; ids come from the keys
  * (`tpd:task:<key>`, `tpd:project:<key>`), the same in both locales.
  */
-import { invoice } from '../email/invoice';
+import { invoice } from '../email/invoice.ts';
 import type { DemoText } from '../world';
 
 /** b = not started, p = in progress, r = in review, d = completed, x = canceled */
