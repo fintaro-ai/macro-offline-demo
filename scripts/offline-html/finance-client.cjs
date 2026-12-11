@@ -89,6 +89,7 @@ const original = {
 const extra = Object.fromEntries(Object.entries(solidNames).map(([k]) => [k, 'FT_' + k]));
 const ext = (file, names) => 'export {' + names + '} from "./' + file + '";';
 const adapters = {
+  worker: 'export default function PdfJsWorker() { return new Worker(new URL("pdfjs-worker-anw5SW9o.js", import.meta.url).href, {type:"module"}) }',
   solid:
     ext(
       original.solid,
@@ -111,6 +112,32 @@ const adapters = {
 const plugin = {
   name: 'finance-native',
   setup(build) {
+    // Use the same icon modules that ship in the pinned offline client.
+    const proofModules = {
+      '../assets/documents-editors/rechnung-rz-sued.de.pdf?inline': 'rechnung-rz-sued.de-BoYhx-7Q.js',
+      '../assets/documents-editors/honorarnote-moser.de.pdf?inline': 'honorarnote-moser.de-ByWRl4oa.js',
+      '../assets/documents-editors/ausgangsrechnung-kaltenbach.de.pdf?inline': 'ausgangsrechnung-kaltenbach.de-8cf7w4Sa.js',
+    };
+    build.onResolve({ filter: /\.pdf\?inline$/ }, ({ path: file }) => {
+      if (!proofModules[file]) throw Error('Unmapped finance document ' + file);
+      return { path: './' + proofModules[file], external: true };
+    });
+    build.onResolve({ filter: /^pdfjs-dist$/ }, () => ({
+      path: './pdf-Crjz9rTC.js', external: true,
+    }));
+    build.onResolve({ filter: /\/pdfjs-worker\?worker$/ }, () => ({
+      path: 'worker', namespace: 'native',
+    }));
+    const icons = {
+      '@phosphor/bank.svg': 'bank-BSwxgVWW.js',
+      '@phosphor/receipt.svg': 'receipt-B_HtLPyB.js',
+      '@phosphor/clipboard-text.svg': 'clipboard-text-XqIg-RfZ.js',
+      '@phosphor/calendar-blank.svg': 'calendar-blank-3tlLCp5M.js',
+    };
+    build.onResolve({ filter: /^@phosphor\// }, ({ path: icon }) => {
+      if (!icons[icon]) throw Error('Unmapped finance icon ' + icon);
+      return { path: './' + icons[icon], external: true };
+    });
     build.onResolve({ filter: /^\.\/(?:startup-app-|vendor-)/ }, (args) => ({
       path: args.path,
       external: true,
@@ -286,9 +313,10 @@ async function main() {
     if (node.type === 'ImportDeclaration') {
       const name = node.source.value.slice(2);
       if (!exports.has(name)) named(name, raw(name));
-      for (const spec of node.specifiers)
-        if (!exports.get(name).has(spec.imported.name))
-          throw Error(name + ' has no ' + spec.imported.name);
+      for (const spec of node.specifiers) {
+        const key = spec.type === 'ImportDefaultSpecifier' ? 'default' : spec.imported.name;
+        if (!exports.get(name).has(key)) throw Error(name + ' has no ' + key);
+      }
     }
   const css = path.join(src, 'finance.css');
   const style = fs.existsSync(css) ? read(css) : '';

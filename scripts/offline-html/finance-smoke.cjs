@@ -151,9 +151,54 @@ function pass(step) {
       await p.keyboard.press('Escape');
       await check('Finanzübersicht');
       pass('Tastatur in der Prüfliste');
+
+      await row('B-1048');
+      await root.locator('.ff-review').waitFor({ state: 'visible' });
+      assert((await root.evaluate((el) => el.clientWidth)) >= 900);
+      const rail = root.locator('.ff-rail');
+      await rail.waitFor({ state: 'visible' });
+      await check('Beleg zuordnen');
+      const railBox = await rail.boundingBox();
+      const actionBox = await find('Beleg zuordnen').boundingBox();
+      assert(railBox && actionBox && railBox.x + railBox.width <= actionBox.x);
+      const current = (id) => rail.locator(`[data-review="${id}"][aria-current="true"]`);
+      await current('B-1048').click();
+      await current('B-1048').press('j');
+      await current('B-1047').waitFor({ state: 'visible' });
+      await click('Beleg anfordern');
+      const draft = root.getByLabel('Aufgabenentwurf', { exact: true });
+      const text = 'Bitte den fehlenden Beleg für B-1047 nachreichen.';
+      await draft.fill(text);
+      await rail.locator('[data-review="B-1041"]').click();
+      await current('B-1041').press('k');
+      await current('B-1047').waitFor({ state: 'visible' });
+      assert.equal(await draft.inputValue(), text);
+      await click('Verwerfen');
+      await check('Beleg anfordern');
+      pass('Prüfliste links und Entwurf beim Wechsel mit J/K');
+      await click('Nächster Prüffall →');
+      await current('B-1041').press('Escape');
+      await check('Finanzübersicht');
+      pass('Nächster Prüffall in Reihenfolge und Escape zurück zur Übersicht');
     }
     await row('B-1041');
     await check('Umsatzsteuervoranmeldung');
+    if (!mobile) {
+      const current = root.locator('[data-review="B-1041"]');
+      await current.press('Space');
+      const proof = root.locator('.ff-proof[data-ready="true"] canvas');
+      await proof.waitFor({ state: 'visible' });
+      assert((await proof.evaluate((canvas) => canvas.width)) >= 1199);
+      await proof.click();
+      assert.equal(await proof.getAttribute('aria-pressed'), 'true');
+      await proof.press('Escape');
+      await proof.waitFor({state: 'detached'});
+      await click('Fokus');
+      assert(!(await root.locator('.ff-rail').isVisible()));
+      await click('Liste zeigen');
+      await root.locator('.ff-rail').waitFor({state:'visible'});
+      pass('PDF-Vorschau, Vergrößerung und Fokusmodus');
+    }
     assert.equal(
       await find('Originalbeleg öffnen ↗︎').getAttribute('href'),
       '#/pdf/a1069634-a7ac-53a2-8410-c8e66daa97df'

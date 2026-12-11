@@ -61,7 +61,15 @@ Danach mit den beiden Browserläufen oben testen. Die lokale PDF-Vorschau, die C
 
 ## Rückkehr aus Macro
 
-Nach dem Öffnen einer Aufgabe, eines Belegs oder eines Kontakts aus der Buchungsansicht bietet die Übersicht **Weiterprüfen** an. Im Sitzungsspeicher steht nur die zuletzt verlassene Vorgangs-ID je Demo-Benutzer. **Ausblenden** oder das Zurücksetzen der Finanzdaten löscht die Zuordnung. Innerhalb der Prüfliste wechseln die Pfeiltasten die markierte Zeile. Die Eingabetaste öffnet sie, Escape kehrt zur Liste zurück. Entwürfe und offene Bestätigungen sind von dieser Abkürzung ausgenommen.
+Nach dem Öffnen einer Aufgabe, eines Belegs oder eines Kontakts aus der Buchungsansicht bietet die Übersicht **Weiterprüfen** an. Im Sitzungsspeicher steht nur die zuletzt verlassene Vorgangs-ID je Demo-Benutzer. **Ausblenden** oder das Zurücksetzen der Finanzdaten löscht die Zuordnung. Innerhalb der Prüfliste wechseln die Pfeiltasten die markierte Zeile. Die Eingabetaste öffnet sie, Escape kehrt zur Liste zurück. Texteingaben, Dialoge und offene Bestätigungen sind von dieser Abkürzung ausgenommen.
+
+## Prüfung auf dem MacBook
+
+- Ab 900 px Platz im Macro-Bereich bleiben Liste und Detail nebeneinander geöffnet. Beide Seiten scrollen unabhängig. **Fokus** blendet die Liste aus. Schmalere Bereiche zeigen automatisch das Detail mit Vor- und Zurücknavigation.
+- Die Prüfreihenfolge folgt beim Öffnen dem Suchergebnis, der gefilterten Buchungsliste oder dem jeweiligen Abschnitt der Übersicht. Eine Freigabe bleibt bis zum Wechsel sichtbar. **Nächster Prüffall** überspringt geklärte Buchungen und beginnt am Ende wieder vorne.
+- **J** und **K** wechseln die Buchung. Im Listenbereich funktionieren auch die Pfeiltasten. **Escape** schließt zuerst die Vorschau, dann den Fokus und schließlich die Prüfung. Tastenkombinationen mit Modifikatortasten gehören weiterhin zu Macro.
+- In der Prüfliste öffnet die Leertaste bei **Rechenzentrum Süd**, **Moser** und **Kaltenbach** die erste PDF-Seite. Alternativ **Vorschau** wählen. Klick oder Eingabetaste vergrößert den Beleg. Das vollständige PDF öffnet über den Drive-Verweis. Dafür werden die mitgelieferten PDFs und der PDF-Worker aus Macro verwendet.
+- Ungespeicherte Aufgabenentwürfe bleiben je Buchung bis zum Verwerfen, Speichern, Zurücksetzen oder Verlassen des Finanzmoduls im Arbeitsspeicher. Ein Neuladen verwirft Entwürfe. Der Demo-Speicher enthält nur die ausdrücklich gespeicherte Aufgabe.
 
 ## Gehostete Demo mit bcli prüfen
 
