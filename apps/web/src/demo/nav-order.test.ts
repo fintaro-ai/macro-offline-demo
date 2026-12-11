@@ -10,7 +10,7 @@ import { DEMO_NAV_GROUPS, DEMO_NAV_ORDER, inDemoNavOrder } from './nav-order';
 import { DRIVE_TYPE_NAV_IDS } from './settings/parts';
 
 /** Demo-only entries the catalog lists only in demo builds. */
-const DEMO_ONLY_IDS: readonly string[] = DRIVE_TYPE_NAV_IDS;
+const DEMO_ONLY_IDS: readonly string[] = [...DRIVE_TYPE_NAV_IDS, 'finance'];
 
 describe('sidebar demo flags', () => {
   it('are on in every demo, plain link included', () => {
@@ -94,6 +94,16 @@ describe('defaultSingleSidebarPins', () => {
     expect(normalizePins(pins)).toEqual(
       pins.filter((id) => !DEMO_ONLY_IDS.includes(id))
     );
+  });
+
+  it('offers Finance beside Home only with demo tools', () => {
+    const build = { allProducts: true, finance: true };
+    expect(defaultSingleSidebarPins({ ...build, demoTools: true })[1]).toBe(
+      'finance'
+    );
+    expect(
+      defaultSingleSidebarPins({ ...build, demoTools: false })
+    ).not.toContain('finance');
   });
 
   it('puts the Branding Studio after Home with demo tools', () => {

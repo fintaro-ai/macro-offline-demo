@@ -267,11 +267,11 @@ or right edge to scroll to other columns. Drops move immediately while saves are
 queued, so another drag does not need to wait for the previous save.
 
 The first nonempty entry in a new default Text column, including a new database's
-or table's Name column, sets its type. A plain number
-becomes Number; starting with `@` and choosing an item makes it the corresponding
-reference type. Other entries keep Text, and identifiers with leading zeros stay
-text. Choosing Text explicitly disables inference. Populated columns never infer a
-new type. Reference cells use Macro’s native mention menu, limited to the selected
+or table's Name column, sets its type. A plain number becomes Number. Choosing an
+item from a standalone `@` search makes the column the corresponding reference
+type, such as Contact. Other entries keep Text, including identifiers with leading
+zeros. Choosing Text explicitly disables inference. Populated columns never infer a
+new type. Single-reference cells use Macro’s native mention menu, limited to the selected
 kind (for example, People shows users, Tasks shows tasks). Arrow keys navigate and
 Enter chooses; Escape returns without changing the value. Delete clears a selected
 reference cell. Click a populated document/file reference (or press Enter) to open
@@ -279,9 +279,16 @@ it in another split while keeping the database open. On touch, tapping uses the
 app's normal forward navigation. Right-click a populated editable reference to
 choose a replacement; F2 also opens the picker, and Escape cancels. Empty
 references still open the picker on click. Read-only references can be opened but
-not changed. Text supports markdown and inline native mentions such as
-`Say hi to @Maya`, stored using the same mention encoding as documents. A mention
-inside a sentence preserves Text.
+not changed.
+
+Multi-value entity columns such as Contacts show a named chip for each stored
+reference. These fields are read-only. Linked-record relation fields keep their
+own picker for records in the related table.
+
+Text supports Markdown and inline native mentions, including CRM contacts when
+contact search is enabled. Type `@` followed by part of a contact’s name, then
+choose the contact to save the surrounding text and the mention together. The
+cell uses the same mention encoding as documents.
 
 ### Select options
 

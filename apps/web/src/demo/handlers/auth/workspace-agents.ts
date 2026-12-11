@@ -5,7 +5,8 @@
  * Not a seed: a seed would change the seed version and reseed every saved
  * world, and a seed's output must not depend on the URL. A load hook adds the
  * team while the shell is on and takes it out again while it is off, so a
- * world with the shell off holds exactly what macro main's does.
+ * world with the shell off shows only Macro's own team and chat. The team's
+ * direct messages stay in that demo world for the next switch back.
  *
  * Rows follow what `POST /team_agents` writes (team-agents.ts): an agent user,
  * its team membership, and the agent with its computer. Ids come from fixed
@@ -19,7 +20,13 @@ import type { DemoText } from '../../seed/world';
 import { registerLoadHook } from '../../store/hooks';
 import { ids, macroUserId } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
-import { commsTables } from '../channels-calls-notifications/model';
+import {
+  type ActivityRow,
+  type ChannelRow,
+  commsTables,
+  type MessageRow,
+  type NotificationRow,
+} from '../channels-calls-notifications/model';
 import {
   type DemoTeamAgent,
   type DemoUserRow,
@@ -174,6 +181,7 @@ function addWorkspaceAgents(store: DemoStore): void {
       teamMembers(store).insert(row.member);
     teamAgents(store).insert(row.teamAgent);
   }
+  restoreDirectMessages(store, team.id);
 }
 
 function withoutAgents(
@@ -185,40 +193,73 @@ function withoutAgents(
   );
 }
 
-/**
- * Takes the agents' traces out of the chat: their direct messages (the
- * workspace's chat writes there, `workspace/lib/chat/raeume.ts`) with those
- * rooms' messages, activities and notifications; elsewhere their messages,
- * notifications, reactions and participations.
- */
-function removeAgentChat(store: DemoStore, agentIds: readonly string[]): void {
+type WorkspaceDirectMessages = {
+  channels: ChannelRow[];
+  messages: MessageRow[];
+  activities: ActivityRow[];
+  notifications: NotificationRow[];
+};
+
+function directMessagesKey(teamId: string): string {
+  return `auth:workspace-direct-messages:${teamId}`;
+}
+
+/** Restore the original ids and read state without replaying posts or alerts. */
+function restoreDirectMessages(store: DemoStore, teamId: string): void {
+  const key = directMessagesKey(teamId);
+  const saved = store.kv.get<WorkspaceDirectMessages>(key);
+  if (!saved) return;
+
+  const comms = commsTables(store);
+  for (const row of saved.channels) comms.channels.upsert(row);
+  for (const row of saved.messages) comms.messages.upsert(row);
+  for (const row of saved.activities) comms.activities.upsert(row);
+  for (const row of saved.notifications) comms.notifications.upsert(row);
+  store.kv.delete(key);
+}
+
+/** Hide agent DMs and remove the agents' traces in shared channels. */
+function removeAgentChat(
+  store: DemoStore,
+  agentIds: readonly string[],
+  teamId: string
+): void {
   const isAgent = (userId: string | null | undefined) =>
     !!userId && agentIds.includes(userId);
   const comms = commsTables(store);
-  // Direct messages with an agent go whole; other channels lose the agent
-  const rooms = comms.channels
-    .list(
-      (row) =>
-        row.channelType === 'direct_message' &&
-        row.participants.some((m) => isAgent(m.userId))
-    )
-    .map((row) => row.id);
-  const inRoom = (parentType: string, parentId: string) =>
-    parentType === 'channel' && rooms.includes(parentId);
-  for (const message of comms.messages.list(
-    (m) => inRoom(m.parentType, m.parentId) || isAgent(m.senderId)
-  ))
-    comms.messages.remove(message.id);
-  for (const activity of comms.activities.list(
-    (a) => inRoom(a.parentType, a.parentId) || isAgent(a.actorId)
-  ))
-    comms.activities.remove(activity.id);
-  for (const notification of comms.notifications.list(
-    (n) =>
-      rooms.includes(n.entityId) || isAgent(n.senderId) || isAgent(n.userId)
-  ))
+  const rooms = comms.channels.list(
+    (row) =>
+      row.channelType === 'direct_message' &&
+      row.participants.some((m) => isAgent(m.userId))
+  );
+  const roomIds = new Set(rooms.map((room) => room.id));
+  const inRoom = (row: MessageRow | ActivityRow) =>
+    row.parentType === 'channel' && roomIds.has(row.parentId);
+  const messages = comms.messages.list((m) => inRoom(m) || isAgent(m.senderId));
+  const activities = comms.activities.list(
+    (a) => inRoom(a) || isAgent(a.actorId)
+  );
+  const notifications = comms.notifications.list(
+    (n) => roomIds.has(n.entityId) || isAgent(n.senderId) || isAgent(n.userId)
+  );
+
+  // Keep the entire conversation, including the visitor's side. Saving only
+  // these rooms lets the visitor edit unrelated channels while the shell is off.
+  if (rooms.length > 0) {
+    const saved: WorkspaceDirectMessages = {
+      channels: rooms,
+      messages: messages.filter(inRoom),
+      activities: activities.filter(inRoom),
+      notifications: notifications.filter((n) => roomIds.has(n.entityId)),
+    };
+    store.kv.set(directMessagesKey(teamId), saved);
+  }
+
+  for (const message of messages) comms.messages.remove(message.id);
+  for (const activity of activities) comms.activities.remove(activity.id);
+  for (const notification of notifications)
     comms.notifications.remove(notification.id);
-  for (const id of rooms) comms.channels.remove(id);
+  for (const room of rooms) comms.channels.remove(room.id);
   for (const channel of comms.channels.list((row) =>
     row.participants.some((m) => isAgent(m.userId))
   ))
@@ -243,9 +284,13 @@ function removeWorkspaceAgents(store: DemoStore): void {
     macroUserId(agentEmail(seed.key))
   );
   // A world that never had the team stays untouched, not even an empty table.
-  const present = agentIds.filter((userId) => users(store).get(userId));
-  if (present.length === 0) return;
-  removeAgentChat(store, agentIds);
+  if (!agentIds.some((userId) => users(store).get(userId))) return;
+  // The viewer may have signed out or switched teams since the last load.
+  const agent = teamAgents(store).list((row) =>
+    agentIds.includes(row.agent.userId)
+  )[0];
+  if (!agent) return;
+  removeAgentChat(store, agentIds, agent.agent.teamId);
   for (const seed of WORKSPACE_AGENTS) {
     const userId = macroUserId(agentEmail(seed.key));
     if (!users(store).get(userId)) continue;

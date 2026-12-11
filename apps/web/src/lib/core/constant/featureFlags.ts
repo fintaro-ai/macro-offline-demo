@@ -1305,6 +1305,12 @@ export const enableBookingQuickWins = defineFlag({
  */
 export const demoAllProductsNav = defineFlag({ key: 'demo-all-products-nav' });
 
+/** The offline-only Finance pane uses synthetic receipts. */
+export const DEMO_FINANCE = defineFlag({
+  env: 'DEMO_FINANCE',
+  default: false,
+}).enabled;
+
 /**
  * Offline demo only: the single sidebar's Recents header shows its unread
  * filter as an icon toggle, and the section hides while it has no rows. No

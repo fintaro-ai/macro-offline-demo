@@ -1,3 +1,5 @@
+import { financeEnabled } from '@app/demo/finance/enabled';
+import { financeNavItem } from '@app/demo/finance/nav';
 import {
   DRIVE_TYPE_ENTRIES,
   type DriveTypeNavId,
@@ -47,6 +49,7 @@ export type MobileDockView = {
   /** Demo builds add Drive's type entries (src/demo/drive-types.ts). */
   id:
     | Exclude<MobileNavViewId, 'search' | 'settings'>
+    | 'finance'
     | DriveTypeNavId
     // Demo builds add the HTML pages added to the sidebar (src/demo/sidebar-tabs).
     | TabNavId;
@@ -69,6 +72,7 @@ export const MOBILE_DOCK_VIEWS: readonly MobileDockView[] = [
     icon: BellIcon,
     iconActive: BellFillIcon,
   },
+  ...(financeEnabled ? [financeNavItem] : []),
   {
     id: 'calendar',
     get label() {

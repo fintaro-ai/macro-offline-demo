@@ -46,6 +46,7 @@ export const DEMO_FLAG_OVERRIDES: Readonly<Record<string, boolean>> = {
   'enable-html-code-mode': false,
   // Product UI changes the demo shows only with `?demo-tools`, so the default
   // demo stays identical to production.
+  DEMO_FINANCE: DEMO_TOOLS,
   'enable-booking-quick-wins': DEMO_TOOLS,
   // Shortcut profiles (another app's keys in Mail or Tasks) are on only in
   // dev builds of production; the plain demo matches its Settings → Shortcuts.

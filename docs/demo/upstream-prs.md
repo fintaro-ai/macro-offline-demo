@@ -1,5 +1,8 @@
 # Offene Upstream-PRs mit UI-Änderungen in der Demo
 
+[Ergänzung vom 11. Dezember 2026 mit sieben späteren UI-Änderungen und offenen Abhängigkeiten](finance-review.md#ui-ports). Die folgende Tabelle dokumentiert den historischen Stand.
+
+
 Stand der offenen Pull Requests von macro-inc/macro mit Änderungen an der Weboberfläche (UI). Von **300** UI-PRs sind **252** in der Demo enthalten: 150 ließen sich direkt übernehmen, bei 102 wurden Konflikte mit dem aktuellen `main` gelöst. 48 wurden übersprungen, jeweils mit Begründung.
 
 Grundlage: GitHub-Test-Merges `refs/pull/<n>/merge` gegen Upstream-`main` vom 28.11.2026; je PR ein Commit auf `demo/ui-prs-on-snapshot`. Nur die Frontend-Anteile zählen für die Demo; Backend-Dateien behalten den Stand von `main`.

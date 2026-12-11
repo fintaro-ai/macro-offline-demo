@@ -9,6 +9,7 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { useSplitNavigationHandler } from '@core/util/useSplitNavigationHandler';
 import { Button, Dialog, Panel } from '@ui';
 import {
+  createMemo,
   createSignal,
   createUniqueId,
   For,
@@ -33,9 +34,11 @@ import {
 } from '../components/email-policy-rules';
 import { useCrmContext } from '../context/crm-context';
 import type { EmailPolicySource } from '../context/email-policy';
-import type {
-  EmailBlockScope,
-  MailboxDomainConflict,
+import { emailSharingMode } from '../core/email-policy';
+import {
+  type EmailBlockScope,
+  type MailboxDomainConflict,
+  partitionBlockedDomains,
 } from '../core/email-privacy';
 import { createEmailPolicySettings } from '../primitives/email-policy-settings';
 import {
@@ -105,6 +108,13 @@ function DomainBlocklist(props: {
     props.scope === 'team'
       ? settings()?.archivedTeamDomains?.[domain]
       : undefined;
+  const grouped = createMemo(() =>
+    partitionBlockedDomains(
+      domains() ?? [],
+      settings()?.archivedTeamDomains,
+      props.scope === 'team' && Boolean(canRemove())
+    )
+  );
   const openCompany = (id: string, preferNewSplit: boolean) => {
     props.onOpenCompany?.();
     navigation.openWithSplit(
@@ -113,9 +123,7 @@ function DomainBlocklist(props: {
     );
   };
   const rowDescription = (domain: string) =>
-    archivedCompany(domain)
-      ? t('crm.privacyArchivedCompanyDomain')
-      : domainWarningText(warnings()?.[domain]);
+    domainWarningText(warnings()?.[domain]);
   // An archived company's domain can't be removed until the company is
   // restored, so admins get the company instead. No action returns undefined:
   // SettingsRow renders its control column for any truthy child.
@@ -166,6 +174,17 @@ function DomainBlocklist(props: {
       }
     );
   };
+  const renderDomainRow = (item: string) => (
+    <SettingsRow
+      label={<span class="wrap-anywhere">{item}</span>}
+      description={rowDescription(item)}
+      // A long domain wraps beside Remove instead of pushing it onto
+      // its own line in the phone settings sheet.
+      class="flex-nowrap"
+    >
+      {rowAction(item)}
+    </SettingsRow>
+  );
   return (
     <SettingsSection
       title={
@@ -179,60 +198,84 @@ function DomainBlocklist(props: {
           : t('crm.privacyPersonalDescription')
       }
     >
-      <SettingsCard>
-        <For
-          each={domains()}
-          fallback={
-            <p class="px-6 py-3 text-sm text-ink-muted">
+      <Show
+        when={grouped().regular.length > 0 || grouped().archived.length > 0}
+        fallback={
+          <SettingsCard>
+            <p class="px-4 py-3 text-sm text-ink-muted">
               {t('crm.privacyNoDomains')}
             </p>
-          }
-        >
-          {(item) => (
-            <SettingsRow
-              label={<span class="wrap-anywhere">{item}</span>}
-              description={rowDescription(item)}
-              // A long domain wraps beside Remove instead of pushing it onto
-              // its own line in the phone settings sheet.
-              class="flex-nowrap"
-            >
-              {rowAction(item)}
-            </SettingsRow>
-          )}
-        </For>
-        <form onSubmit={add} class="flex flex-col gap-2 px-6 py-3">
-          <div class="flex gap-2">
-            <input
-              aria-label={
-                props.scope === 'team'
-                  ? t('crm.privacyTeamDomainLabel')
-                  : t('crm.privacyPersonalDomainLabel')
-              }
-              class="settings-input min-w-0 flex-1"
-              aria-invalid={!!input.error}
-              aria-describedby={input.error ? errorId : undefined}
-              placeholder={t('crm.privacyDomainPlaceholder')}
-              value={input.domain}
-              onInput={(e) =>
-                setInput({ domain: e.currentTarget.value, error: undefined })
-              }
-            />
-            <Button
-              type="submit"
-              variant="secondary"
-              size="sm"
-              disabled={busy() || !input.domain.trim()}
-            >
-              {t('crm.privacyAddDomain')}
-            </Button>
-          </div>
-          <Show when={input.error}>
-            <p id={errorId} class="text-sm text-failure" role="alert">
-              {input.error}
-            </p>
-          </Show>
-        </form>
-      </SettingsCard>
+          </SettingsCard>
+        }
+      >
+        <Show when={grouped().regular.length > 0}>
+          <SettingsCard>
+            <For each={grouped().regular}>{renderDomainRow}</For>
+          </SettingsCard>
+        </Show>
+        <Show when={grouped().archived.length > 0}>
+          <p
+            class={
+              grouped().regular.length > 0
+                ? 'border-t border-ink/5 pt-3 text-xs text-ink-muted'
+                : 'pt-1 text-xs text-ink-muted'
+            }
+          >
+            {t('crm.privacyArchivedCompanyDomainsNote')}
+          </p>
+          <SettingsCard>
+            <For each={grouped().archived}>{renderDomainRow}</For>
+          </SettingsCard>
+        </Show>
+      </Show>
+      <form
+        onSubmit={add}
+        class="flex flex-col gap-2 border-t border-ink/5 pt-3"
+      >
+        <div class="flex gap-2">
+          <input
+            aria-label={
+              props.scope === 'team'
+                ? t('crm.privacyTeamDomainLabel')
+                : t('crm.privacyPersonalDomainLabel')
+            }
+            class="settings-input min-w-0 flex-1"
+            aria-invalid={!!input.error}
+            aria-describedby={input.error ? errorId : undefined}
+            placeholder={t('crm.privacyDomainPlaceholder')}
+            value={input.domain}
+            onInput={(e) =>
+              setInput({ domain: e.currentTarget.value, error: undefined })
+            }
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape' || event.defaultPrevented) return;
+              // Escape cancels a composition before it leaves the field. Safari
+              // reports that key as not composing; its key code still marks it.
+              if (event.isComposing || event.keyCode === 229) return;
+              const panel = event.currentTarget.closest<HTMLElement>(
+                '[data-settings-panel]'
+              );
+              if (!panel) return;
+              event.preventDefault();
+              event.currentTarget.blur();
+              panel.focus({ preventScroll: true });
+            }}
+          />
+          <Button
+            type="submit"
+            variant="secondary"
+            size="sm"
+            disabled={busy() || !input.domain.trim()}
+          >
+            {t('crm.privacyAddDomain')}
+          </Button>
+        </div>
+        <Show when={input.error}>
+          <p id={errorId} class="text-sm text-failure" role="alert">
+            {input.error}
+          </p>
+        </Show>
+      </form>
     </SettingsSection>
   );
 }
@@ -490,11 +533,16 @@ function SelectiveEmailPrivacy(
     () => !settings.state.historyLoaded && !settings.state.historyError
   );
   const policy = settings.policy;
+  const mode = () => emailSharingMode(policy());
   const mailbox = () => policy()?.mailbox_email;
   // Opt-in keys on the linked mailbox, so Connect email does too.
   const needsMailbox = () => !policy()?.enabled && !policy()?.link_id;
+  const showHeaderHistory = () =>
+    mode() !== 'selected' &&
+    (settings.state.history.length > 0 || Boolean(settings.state.historyError));
   const go = (next: EmailPolicyPage) => {
     if (settings.state.busy) return;
+    if (next === 'all' && mode() === 'all') return;
     if (next === 'editor' || next === 'preview' || next === 'all')
       settings.beginEdit();
     setPage(next);
@@ -534,9 +582,11 @@ function SelectiveEmailPrivacy(
               </span>
             }
             description={
-              !policy()?.enabled
-                ? t('crm.policyOff')
-                : policy()?.mode === 'selected'
+              mode() === 'off'
+                ? mailbox()
+                  ? t('crm.policyOff')
+                  : t('crm.privacyOff')
+                : mode() === 'selected'
                   ? t('crm.policySelected')
                   : t('crm.policyAll')
             }
@@ -548,7 +598,11 @@ function SelectiveEmailPrivacy(
               </Show>
               <Show when={settings.canAuthor()}>
                 <Button
-                  variant="secondary"
+                  variant={
+                    mode() === 'off' && !needsMailbox()
+                      ? 'primary'
+                      : 'secondary'
+                  }
                   size="sm"
                   disabled={settings.state.busy}
                   onClick={() => go('mode')}
@@ -568,94 +622,87 @@ function SelectiveEmailPrivacy(
                   {t('crm.privacyStop')}
                 </Button>
               </Show>
+              <Show when={showHeaderHistory()}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={settings.state.busy}
+                  onClick={() => go('history')}
+                >
+                  {t('crm.policyHistory')}
+                </Button>
+              </Show>
             </div>
           </SettingsRow>
         </SettingsCard>
       </SettingsSection>
-      <SettingsSection
-        title={t('crm.policyRules')}
-        actions={
-          <Show when={settings.canAuthor() && policy()?.rules}>
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={settings.state.busy}
-              onClick={() => go('editor')}
-            >
-              {t('crm.policyEdit')}
-            </Button>
+      <Show when={mode() === 'selected'}>
+        <SettingsSection
+          title={t('crm.policyRules')}
+          description={t('crm.policyRuleDescription')}
+          actions={
+            <Show when={settings.canAuthor()}>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={settings.state.busy}
+                onClick={() => go('editor')}
+              >
+                {t('crm.policyEdit')}
+              </Button>
+            </Show>
+          }
+        >
+          <Show
+            when={policy()?.rules}
+            fallback={
+              <p class="text-sm text-ink-muted">{t('crm.policyEmpty')}</p>
+            }
+          >
+            {(rules) => (
+              <EmailPolicyRules
+                rules={rules()}
+                createName={settings.createRuleName}
+              />
+            )}
           </Show>
-        }
-      >
-        <Show
-          when={policy()?.rules}
-          fallback={
-            <SettingsRow
-              label={t('crm.policyChoose')}
-              description={t('crm.policyChoices')}
-              stackOnNarrow
-            >
+          <Show when={!settings.canAuthor()}>
+            <p class="text-sm text-ink-muted">{t('crm.policyGateOff')}</p>
+          </Show>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <Show when={attribution()}>
+              {(event) => (
+                <p class="text-xs text-ink-muted">
+                  {t('crm.policyUpdated', {
+                    actor: policyActor(event().entry.actor_kind),
+                    time: policyTime(event().created_at),
+                  })}
+                </p>
+              )}
+            </Show>
+            <div class="flex gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={settings.state.busy}
+                onClick={() => go('history')}
+              >
+                {t('crm.policyHistory')}
+              </Button>
               <Show when={settings.canAuthor()}>
                 <Button
                   variant="secondary"
                   size="sm"
                   disabled={settings.state.busy || !policy()?.token}
-                  onClick={() => go('editor')}
+                  onClick={() => go('preview')}
                 >
-                  {t('crm.policySetup')}
+                  {t('crm.policyPreview')}
                 </Button>
               </Show>
-            </SettingsRow>
-          }
-        >
-          {(rules) => (
-            <>
-              <p class="text-sm text-ink-muted">
-                {t('crm.policyRuleDescription')}
-              </p>
-              <EmailPolicyRules
-                rules={rules()}
-                createName={settings.createRuleName}
-              />
-            </>
-          )}
-        </Show>
-        <Show when={!settings.canAuthor()}>
-          <p class="text-sm text-ink-muted">{t('crm.policyGateOff')}</p>
-        </Show>
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <Show when={attribution()}>
-            {(event) => (
-              <p class="text-xs text-ink-muted">
-                {t('crm.policyUpdated', {
-                  actor: policyActor(event().entry.actor_kind),
-                  time: policyTime(event().created_at),
-                })}
-              </p>
-            )}
-          </Show>
-          <div class="flex gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={settings.state.busy}
-              onClick={() => go('history')}
-            >
-              {t('crm.policyHistory')}
-            </Button>
-            <Show when={settings.canAuthor()}>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={settings.state.busy || !policy()?.token}
-                onClick={() => go('preview')}
-              >
-                {t('crm.policyPreview')}
-              </Button>
-            </Show>
+            </div>
           </div>
-        </div>
-      </SettingsSection>
+        </SettingsSection>
+      </Show>
       <Show when={props.source.query.isPending || props.source.query.isError}>
         <p class="text-sm text-ink-muted" role="status">
           {props.source.query.isError

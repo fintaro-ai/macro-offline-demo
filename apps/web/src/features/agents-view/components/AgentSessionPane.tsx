@@ -1,3 +1,4 @@
+import { useInlinePreviewLayout } from '@app/components/view-shell/use-inline-preview-layout';
 import { DEFAULT_VIEW_SHELL_BREAKPOINT_THRESHOLDS } from '@app/components/view-shell/view-shell-layout';
 import { AgentSessionProvider } from '@app/features/block-agent/agent-session-provider';
 import { AgentComposer } from '@app/features/block-agent/component/AgentComposer';
@@ -453,9 +454,16 @@ export function AgentSessionPane(props: {
   onSessionId: (sessionId: string) => void;
   onDeleted: () => void;
 }) {
+  const inlinePreviewLayout = useInlinePreviewLayout();
   return (
     <>
-      <FloatRegion region="dock" priority={10} />
+      {/* On a wide touch pane the list stays visible. There is no Back
+          button beside it, so the dock remains the way out. */}
+      <FloatRegion
+        region="dock"
+        priority={10}
+        active={() => !inlinePreviewLayout()}
+      />
       <AgentSessionProvider blockId={props.id} onSessionId={props.onSessionId}>
         <AgentChangesProvider>
           <JobRevealProvider cancelInMenu={isTouchDevice()}>

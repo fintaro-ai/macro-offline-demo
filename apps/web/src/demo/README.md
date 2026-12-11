@@ -10,6 +10,10 @@ import an empty module instead and carry no demo code.
 This file is the contract for everyone who adds a domain (documents, mail,
 channels, tasks, CRM, calendar, AI, …) to the demo.
 
+## Finance pane
+
+The demo tools add `#/finance` under `DEMO_FINANCE`. Both the route and the component registry use the same gate as the rail, mobile dock and demo panel. The page uses the split router's `finance` namespace for the quarter, section, filter and detail. Data lives in the current demo world under a team, viewer and quarter key. A full demo reset removes it. Fetching a source only proposes matching sample receipts. Confirming a follow-up creates a regular task in the demo's task table. See [flow and coverage](../../../../docs/demo/finance-review.md).
+
 ## Run it
 
 ```sh

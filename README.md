@@ -27,6 +27,12 @@ Die normale Adresse zeigt den Macro-Webclient wie Macro main (Original-Marke, ke
 
 Bekannte Lücken: E-Mail-Versand und Verträge per Mail (nur lokal), englische Restexte in einzelnen Ansichten.
 
+## Finanzen in der Offline-Demo
+
+In einem Build dieses Branches öffnet `?demo-tools&demo-brand=fintaro-workspace&demo-locale=de#/finance` die Belegprüfung. Die normale Startansicht bleibt unverändert. Finanzen ist auch über die Seitenleiste, die mobile Navigation und die Demo-Einstellungen erreichbar. Die oben verlinkte Veröffentlichung ist älter.
+
+[Bedienung, übernommene UI-Änderungen und Prüfumfang](docs/demo/finance-review.md)
+
 ## Links mit fertiger Einstellung
 
 Die Adresse legt fest, wie die Demo öffnet. Beispiele für die [Live-Demo](https://fintaro-ai.github.io/macro-offline-demo/):

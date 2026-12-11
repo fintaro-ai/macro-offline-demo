@@ -6087,6 +6087,7 @@ export default {
       'Verwenden Sie schema_version: 1 und ein include-Array. Ein leeres Array wählt nichts aus. Es genügt, wenn eine Regel zutrifft; Ausschlüsse haben immer Vorrang.',
     policyModeTitle: 'E-Mail-Freigabe ändern',
     policyModeDescription: 'Wählen Sie, was Ihr Hauptpostfach beiträgt.',
+    policyModeCurrent: 'Aktuell',
     policyModeSelected: 'Per Regeln ausgewählt',
     policyModeAll: 'Alle zulässigen E-Mails',
     policyModeAllDescription:
@@ -6326,6 +6327,8 @@ export default {
     privacyNoDomains: 'Keine Domains gesperrt.',
     privacyRemove: 'Entfernen',
     privacyRemoveDomain: '{{domain}} entfernen',
+    privacyArchivedCompanyDomainsNote:
+      'Archivierte Unternehmen – stellen Sie das Unternehmen wieder her, um seine Domain zu entfernen.',
     privacyArchivedCompanyDomain:
       'Das zugehörige Unternehmen ist archiviert. Stellen Sie zuerst das Unternehmen wieder her, um diese Domain zu entfernen.',
     privacyOpenArchivedCompany: 'Unternehmen öffnen',

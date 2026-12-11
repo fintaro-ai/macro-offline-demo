@@ -1,3 +1,5 @@
+import { financeEnabled } from '@app/demo/finance/enabled';
+import { FinanceRouteView, financeRoute } from '@app/demo/finance/route';
 import { HASH_ROUTING, ROUTER_BASE } from '@app/constants/routerBase';
 import {
   DemoSignInView,
@@ -602,6 +604,9 @@ export function appRouteElements(): JSX.Element {
         <Route definition={foldersRoute} component={FoldersRouteView} />
         <Route definition={searchRoute} component={SearchRouteView} />
         <Route definition={prDetailRoute} component={PrDetailRouteView} />
+        {financeEnabled && (
+          <Route definition={financeRoute} component={FinanceRouteView} />
+        )}
         {/* Demo builds only: the Branding Studio (src/demo/studio). */}
         {DEMO_MODE && (
           <Route

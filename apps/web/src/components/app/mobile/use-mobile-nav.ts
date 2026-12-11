@@ -1,3 +1,4 @@
+import { financeEnabled } from '@app/demo/finance/enabled';
 import type { ListView } from '@app/constants/list-views';
 import {
   type DriveTypeNavId,
@@ -44,6 +45,7 @@ export type MobileDockNavId =
   | 'booking-links'
   | 'external'
   | 'passwords'
+  | 'finance'
   | 'settings'
   // Demo builds: Drive's type entries (src/demo/drive-types.ts).
   | DriveTypeNavId
@@ -147,7 +149,7 @@ export function useForegroundMobileView(): Accessor<
  * builds the drive type entry Drive is filtered to.
  */
 export function useForegroundMobileDockView(): Accessor<
-  MobileNavViewId | DriveTypeNavId | TabNavId | undefined
+  MobileNavViewId | 'finance' | DriveTypeNavId | TabNavId | undefined
 > {
   const view = useForegroundMobileView();
   // Demo builds only: the hook reads the user context, which other builds
@@ -157,6 +159,12 @@ export function useForegroundMobileDockView(): Accessor<
     // Demo builds: the page of a sidebar tab lights that tab.
     if (tabs) {
       const content = globalSplitManager()?.activeSplit()?.content();
+      if (
+        financeEnabled &&
+        content?.type === 'component' &&
+        content.id === 'finance'
+      )
+        return 'finance';
       const documentId = content && openDocumentId(content);
       if (documentId && tabs.has(documentId)) return tabNavId(documentId);
     }

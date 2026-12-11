@@ -1,3 +1,4 @@
+import { financeEnabled } from '@app/demo/finance/enabled';
 import { DEMO_MODE } from '@app/demo/mode';
 import { DEMO_NAV_ORDER } from '@app/demo/nav-order';
 import { BRANDING_STUDIO_VIEW_ID } from '@app/demo/studio/ui/route-path';
@@ -23,8 +24,11 @@ import { SIDEBAR_NEXT_NAV_ITEMS } from './nav-items';
 export function defaultSingleSidebarPins(build: {
   allProducts: boolean;
   demoTools: boolean;
+  finance?: boolean;
 }): string[] {
-  const tools = build.demoTools ? ['home', BRANDING_STUDIO_VIEW_ID] : [];
+  const tools = build.demoTools
+    ? ['home', ...(build.finance ? ['finance'] : []), BRANDING_STUDIO_VIEW_ID]
+    : [];
   if (!build.allProducts) {
     return [...tools, 'mail', 'calendar', 'tasks', 'documents'];
   }
@@ -35,6 +39,7 @@ export const DEFAULT_SINGLE_SIDEBAR_PINS: readonly string[] =
   defaultSingleSidebarPins({
     allProducts: DEMO_MODE && isFeatureEnabled(demoAllProductsNav),
     demoTools: DEMO_MODE && DEMO_TOOLS,
+    finance: financeEnabled,
   });
 
 const pinsSchema = z.array(z.string());

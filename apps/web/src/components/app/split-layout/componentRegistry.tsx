@@ -1,3 +1,5 @@
+import { financeEnabled } from '@app/demo/finance/enabled';
+import { FinanceRouteView } from '@app/demo/finance/route';
 import { BookingSimulatorRouteView } from '@app/demo/booking/simulator/route';
 import { BOOKING_SIMULATOR_VIEW_ID } from '@app/demo/booking/simulator/route-path';
 import { DEMO_MODE } from '@app/demo/mode';
@@ -563,6 +565,14 @@ registerComponent(
 
 // Demo builds only: the Branding Studio (src/demo/studio), the booking
 // simulator and the UI kit's native windows (src/demo/variants).
+if (financeEnabled) {
+  registerComponent(
+    'finance',
+    () => <FinanceRouteView />,
+    () => composableLayout(true)
+  );
+}
+
 if (DEMO_MODE) {
   registerComponent(
     BRANDING_STUDIO_VIEW_ID,
