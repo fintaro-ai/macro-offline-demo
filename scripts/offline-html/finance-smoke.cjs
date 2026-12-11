@@ -224,6 +224,14 @@ function pass(step) {
       await p.locator('[data-sidebar-next-item=finance]').first().click();
       await check('Finanzübersicht');
       pass('Start und Sidebar zurück zu Finanzen');
+      await row('B-1041');
+      await click('Originalbeleg öffnen ↗︎');
+      await p.locator('[data-page-number] canvas, .textLayer').first().waitFor({
+        state: 'visible',
+        timeout: 25000,
+      });
+      assert.match(await p.title(), /Rechnung RZ Süd/);
+      pass('PDF der Buchung lokal geladen');
     }
     assert.deepEqual(results.errors, []);
     assert.deepEqual(results.external, []);

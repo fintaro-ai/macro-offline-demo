@@ -47,6 +47,7 @@ function visit(root, fn) {
     }
   }
 }
+const pdfWorker = key => /(^|\/)pdfjs-worker[-.].*\.js$/.test(key);
 function transform(key, main, refs) {
   let text = fs.readFileSync(all.get(key), 'utf8').replace(/^\s*\/\/[#@]\s*sourceMappingURL=.*$/gm,'');
   const [imports] = lexer.parse(text);
@@ -68,6 +69,19 @@ function transform(key, main, refs) {
   if(/\bnew\s+URL\s*\(/.test(text)) {
     const tree=acorn.parse(text,{ecmaVersion:'latest',sourceType:'module',allowHashBang:true});
     visit(tree,n=>{
+      // In a local file, Chromium can reject the module worker at its blob
+      // URL. The PDF worker is bundled as a self-contained classic script.
+      if(n.type==='NewExpression' && n.callee?.name==='Worker') {
+        const [src, options] = n.arguments;
+        const url = src?.type==='MemberExpression' ? src.object : src;
+        if(url?.type==='NewExpression' && url.callee?.name==='URL' &&
+           pdfWorker(asset(key,literal(url.arguments[0])) || '')) {
+          const type = options?.properties?.find(p =>
+            (p.key?.name ?? literal(p.key))==='type'
+          )?.value;
+          if(literal(type)==='module') edits.push([type.start,type.end,'"classic"']);
+        }
+      }
       if(n.type!=='NewExpression' || n.callee?.type!=='Identifier' || n.callee.name!=='URL') return;
       edits.push([n.start,n.callee.end,'globalThis.__macroOfflineURL']);
       const ref=literal(n.arguments[0]); const target=asset(key,ref);
@@ -97,7 +111,7 @@ const mime = {'.wasm':'application/wasm','.woff2':'font/woff2','.woff':'font/wof
  }
  for (const entry of workerRefs) {
    const refs=new Set();
-   const result=await esbuild.build({entryPoints:[all.get(entry)],bundle:true,format:'esm',target:'esnext',platform:'browser',write:false,legalComments:'none',minifyWhitespace:true,
+   const result=await esbuild.build({entryPoints:[all.get(entry)],bundle:true,format:pdfWorker(entry)?'iife':'esm',target:'esnext',platform:'browser',write:false,legalComments:'none',minifyWhitespace:true,
      plugins:[{name:'offline-worker-urls',setup(build){build.onLoad({filter:/\.js$/},args=>{
        const key=path.relative(dist,args.path).split(path.sep).join('/');
        if(!all.has(key)) return;
