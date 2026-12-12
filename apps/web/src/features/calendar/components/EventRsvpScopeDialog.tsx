@@ -1,3 +1,4 @@
+import { t } from '@app/lib/i18n';
 import { MobileDrawer } from '@components/app/mobile/MobileDrawer';
 import { isMobile } from '@core/mobile/isMobile';
 import CheckIcon from '@icon/system/regular/check.svg';
@@ -7,13 +8,14 @@ import type { CalendarRsvpScope } from '@service-email/client';
 import { Button, Dialog, Panel, RadioGroup } from '@ui';
 import { For, Show } from 'solid-js';
 
-const SCOPE_OPTIONS = [
-  { scope: 'this_event', label: 'This event' },
-  { scope: 'all', label: 'All events' },
-] as const satisfies readonly {
-  scope: CalendarRsvpScope;
-  label: string;
-}[];
+const scopeOptions = () =>
+  [
+    { scope: 'this_event', label: t('calendar.thisEvent') },
+    { scope: 'all', label: t('calendar.allEvents') },
+  ] as const satisfies readonly {
+    scope: CalendarRsvpScope;
+    label: string;
+  }[];
 
 /** The caller owns the pending response; dismissing never submits it. */
 export function EventRsvpScopeDialog(props: {
@@ -55,7 +57,7 @@ export function EventRsvpScopeDialog(props: {
                 aria-label="Response applies to"
                 class="max-w-80 text-sm text-ink-muted"
               >
-                <For each={SCOPE_OPTIONS}>
+                <For each={scopeOptions()}>
                   {(option) => (
                     <RadioGroup.Item value={option.scope}>
                       <RadioGroup.ItemControl />
@@ -115,7 +117,7 @@ export function EventRsvpScopeDialog(props: {
                 <KobalteRadioGroup
                   value={props.scope}
                   onChange={(value) => {
-                    const option = SCOPE_OPTIONS.find(
+                    const option = scopeOptions().find(
                       (option) => option.scope === value
                     );
                     if (option) props.onScopeChange(option.scope);
@@ -123,7 +125,7 @@ export function EventRsvpScopeDialog(props: {
                   aria-label="Response applies to"
                   class="flex flex-col gap-1"
                 >
-                  <For each={SCOPE_OPTIONS}>
+                  <For each={scopeOptions()}>
                     {(option) => (
                       <KobalteRadioGroup.Item
                         value={option.scope}

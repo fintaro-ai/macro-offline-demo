@@ -64,6 +64,7 @@ import {
 import { ShareProvenanceBadge } from '../../components/redesign/share-provenance-badge';
 import { useDriveView } from '../../context/drive-context';
 import { useDriveRedesign } from '../../context/drive-redesign-context';
+import { driveLocationBreadcrumbs } from '../../core/breadcrumbs';
 import {
   driveItemKind,
   groupByTimeBucket,
@@ -78,6 +79,7 @@ import {
 import type { DriveRootBrowseMode } from '../../core/drive-view-mode';
 import { folderAncestors } from '../../core/folder-tree';
 import { useOptionalDriveDetailNavigation } from '../../drive-detail-navigation';
+import { DriveBreadcrumbs } from '../shared/drive-breadcrumbs';
 import {
   type DriveDisplayRow,
   useDriveDisplayItems,
@@ -654,7 +656,27 @@ function MobileLoading() {
  * action sheets with inline rename, Trash & Starred views, and a quick-create
  * sheet.
  */
+/**
+ * Touch Drive gives its detail views the same breadcrumb Root as the desktop
+ * workspace: a detail's crumbs and location outlet only render inside it.
+ */
 export function DriveRedesignMobileWorkspace(props: { tour?: JSX.Element }) {
+  const { state, sidebar } = useDriveView();
+  const navigation = useOptionalDriveDetailNavigation();
+  const breadcrumbs = createMemo(() =>
+    navigation?.showsLocation()
+      ? driveLocationBreadcrumbs(state.value().location, sidebar.folders())
+      : []
+  );
+
+  return (
+    <DriveBreadcrumbs entries={breadcrumbs()}>
+      <DriveRedesignMobileLayout tour={props.tour} />
+    </DriveBreadcrumbs>
+  );
+}
+
+function DriveRedesignMobileLayout(props: { tour?: JSX.Element }) {
   const { state, source, sidebar, actions } = useDriveView();
   const { preferences, inlineEdit, host } = useDriveRedesign();
   const display = useDriveDisplayItems();

@@ -70,7 +70,7 @@ function DesktopTasksControls(
     scopeId: panel.splitHotkeyScope,
     enabled: panel.isPanelActive,
     filter: {
-      description: 'Filter tasks',
+      description: () => t('tasksView.filterTasks'),
       run: () => {
         if (!filterTrigger) return false;
 
@@ -79,7 +79,7 @@ function DesktopTasksControls(
       },
     },
     sort: {
-      description: 'Sort tasks',
+      description: () => t('tasksView.sortTasks'),
       // A sort menu hidden with the header's view options has no trigger to open beside.
       condition: () => !isSearching() && !props.hideViewOptions,
       run: () => {

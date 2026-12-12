@@ -109,3 +109,37 @@ describe('breadcrumb tooltip sizing', () => {
     expect(titleCrumb?.className).not.toContain('shrink-0');
   });
 });
+
+describe('breadcrumb root ownership', () => {
+  it('rejects a detail outlet and its items when no root wraps them', () => {
+    // A phone detail mounted outside the Drive workspace's root: its crumbs
+    // must not render, so the failure is loud rather than a blank view.
+    expect(() =>
+      render(() => <ViewBreadcrumbs.Outlet aria-label="Detail location" />)
+    ).toThrow('ViewBreadcrumbs items must be inside <ViewBreadcrumbs.Root>');
+  });
+
+  it('renders a detail subtree crumbs when the root wraps its outlet and items', () => {
+    render(() => (
+      <ViewBreadcrumbs.Root value="report" onChange={() => {}}>
+        <Show when={true}>
+          <ViewBreadcrumbs.Item value="folder" order={0} metadata={{}}>
+            <ViewBreadcrumbs.Button>My Files</ViewBreadcrumbs.Button>
+          </ViewBreadcrumbs.Item>
+          <ViewBreadcrumbs.Item value="report" order={1} metadata={{}}>
+            <ViewBreadcrumbs.Button isActive>Report.md</ViewBreadcrumbs.Button>
+          </ViewBreadcrumbs.Item>
+          <ViewBreadcrumbs.Outlet aria-label="File location" />
+        </Show>
+      </ViewBreadcrumbs.Root>
+    ));
+
+    const location = screen.getByRole('navigation', { name: 'File location' });
+    expect(
+      within(location).getByRole('button', { name: 'My Files' })
+    ).toBeTruthy();
+    expect(
+      within(location).getByRole('button', { name: 'Report.md' })
+    ).toBeTruthy();
+  });
+});
