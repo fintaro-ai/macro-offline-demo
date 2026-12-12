@@ -6,7 +6,17 @@ import CalendarIcon from '@phosphor/calendar-blank.svg';
 import CheckListIcon from '@phosphor/clipboard-text.svg';
 import ReceiptIcon from '@phosphor/receipt.svg';
 import BankIcon from '@phosphor/bank.svg';
-import { Badge, Button, Input, Tabs } from '@ui';
+import WalletIcon from '@phosphor/wallet.svg';
+import MailIcon from '@phosphor/envelope-simple.svg';
+import DoneIcon from '@phosphor/check-square.svg';
+import SparkleIcon from '@phosphor/sparkle.svg';
+import FolderIcon from '@phosphor/folder-open.svg';
+import PencilIcon from '@phosphor/pencil.svg';
+import ClockIcon from '@phosphor/clock.svg';
+import {
+  Badge, Button, Card, CountBadge, Hotkey, Input, Item,
+  NavRow, Panel, ProgressRing, Scroll, Tabs,
+} from '@ui';
 import {
   createMemo,
   createResource,
@@ -179,6 +189,7 @@ function Finance(props: { store: DemoStore }) {
   const [staged, setStaged] = createSignal<ReturnType<typeof parseCsv>>();
   const [fileText, setFileText] = createSignal('');
   let viewport!: HTMLDivElement;
+  let scrollPort!: HTMLDivElement;
   let file!: HTMLInputElement;
   const rows = () => state().entries;
   const queue = createMemo(() => rows().filter(pending));
@@ -356,7 +367,7 @@ function Finance(props: { store: DemoStore }) {
     setFocusMode(false);
     requestAnimationFrame(() => {
       if (!viewport.isConnected || selected()) return;
-      viewport.scrollTop = returnTop;
+      scrollPort.scrollTop = returnTop;
       const buttons = Array.from(viewport.querySelectorAll<HTMLElement>('[data-entry]'));
       const activity = originActivity && page() === 'Aktivität'
         ? Array.from(viewport.querySelectorAll<HTMLElement>('[data-activity]'))
@@ -437,7 +448,7 @@ function Finance(props: { store: DemoStore }) {
     setAsk(false);
     setAnswer('');
     setQuestion('');
-    viewport.scrollTop = 0;
+    scrollPort.scrollTop = 0;
     requestAnimationFrame(() => {
       const nav = viewport.querySelector('.ff-nav');
       const current = nav?.querySelector('[data-checked]');
@@ -471,7 +482,7 @@ function Finance(props: { store: DemoStore }) {
   function show(r: Entry, activity = '') {
     if (r.id === selected()) return;
     if (!selected()) {
-      returnTop = viewport.scrollTop;
+      returnTop = scrollPort.scrollTop;
       originActivity = activity;
       let group = rows();
       let title = 'Buchungen';
@@ -496,7 +507,7 @@ function Finance(props: { store: DemoStore }) {
     setMessage('');
     setAsk(false);
     setUndo(undefined);
-    viewport.scrollTop = 0;
+    scrollPort.scrollTop = 0;
     requestAnimationFrame(() => {
       if (!viewport.isConnected || selected() !== r.id) return;
       if (viewport.querySelector('.ff-detail input:focus')) return;
@@ -606,192 +617,208 @@ function Finance(props: { store: DemoStore }) {
     const key = taskFor(r);
     return key ? taskHref(key) : undefined;
   };
+  // The host supplies the list's spacing, focus treatment and typography.
   const Links = (p: { items: typeof destinations }) => (
     <For each={p.items}>
       {(d) => (
-        <a class="ff-row" href={d.href}>
-          <div>
-            <strong>{d.label}</strong>
-            <small>{d.detail}</small>
-          </div>
-          <span class="ff-arrow" aria-hidden="true">
-            ›
-          </span>
+        <a class="ff-resource" href={d.href} title={d.label + ' · ' + d.detail}>
+          <Item size="sm">
+            <Item.Media class="ff-media">
+              {d.href.startsWith('#/mail') ? <MailIcon />
+                : d.href.startsWith('#/calendar') ? <CalendarIcon />
+                : d.href.startsWith('#/tasks') ? <DoneIcon />
+                : d.href.startsWith('#/pdf') ? <ReceiptIcon /> : <FolderIcon />}
+            </Item.Media>
+            <Item.Content>
+              <Item.Title>{d.label}</Item.Title>
+              <Item.Description>{d.detail}</Item.Description>
+            </Item.Content>
+            <span class="ff-arrow" aria-hidden="true">›</span>
+          </Item>
         </a>
       )}
     </For>
   );
-  const Row = (p: { r: Entry; short?: boolean }) => (
-    <button
-      type="button"
-      class="ff-row ff-transaction"
-      data-entry={p.r.id}
-      data-state={p.r.status}
-      onClick={() => show(p.r)}
-    >
-      <Show when={!p.short}>
-        <span class="ff-date">{day(p.r.date)}</span>
-      </Show>
-      <div>
-        <strong>{p.r.name}</strong>
-        <small>
-          <Show when={!p.short}>
-            <span class="ff-mobile">{statuses[p.r.status]} · </span>
-          </Show>
-          {p.short
-            ? statuses[p.r.status] + ' · ' + p.r.reference
-            : p.r.reference + ' · ' + p.r.account}
-          {rowMark(p.r)}
-        </small>
-      </div>
-      <Show when={!p.short}>
-        <span class="ff-category">{p.r.category}</span>
-        <span class="ff-status">
-          <Badge
-            variant={
-              p.r.status === 'approved' ? 'success' : pending(p.r) ? 'accent' : 'outline'
-            }
-          >
-            {statuses[p.r.status]}
-          </Badge>
-        </span>
-      </Show>
-      <strong class="ff-money">{euro(p.r.amount)}</strong>
-      <span class="ff-arrow" aria-hidden="true">
-        ›
-      </span>
-    </button>
-  );
-  const Ask = () => (
-    <div class="ff-block ff-ask">
-      <form
-        class="ff-line"
-        onSubmit={(e) => {
-          e.preventDefault();
-          askFinance(question());
-        }}
+  const Row = (p: { r: Entry; short?: boolean }) => {
+    const due = () => p.short && p.r.status === 'receivable' && p.r.due;
+    const subtitle = () => {
+      const date = due();
+      if (date) return (date < '2026-12-11' ? 'Überfällig seit ' : 'Fällig am ') + day(date);
+      return p.short
+        ? statuses[p.r.status] + ' · ' + p.r.reference
+        : p.r.reference + ' · ' + p.r.account;
+    };
+    return (
+      <Button
+        type="button" appearance="bare" variant="ghost" fullWidth
+        class="ff-entry" data-entry={p.r.id} data-state={p.r.status}
+        title={p.r.name + ' · ' + subtitle()} onClick={() => show(p.r)}
       >
-        <Input
-          aria-label="Frage zu den Demodaten"
-          placeholder="Wie viel ist offen?"
-          value={question()}
-          onInput={(e) => setQuestion(e.currentTarget.value)}
-        />
-        <Button type="submit" disabled={!question().trim()}>
-          Fragen
-        </Button>
-      </form>
-      <div class="ff-actions">
-        <For each={['Offene Forderungen', 'Fehlende Belege', 'Kontostand', 'USt-Saldo']}>
-          {(s) => (
-            <Button variant="outline" size="sm" onClick={() => askFinance(s)}>
-              {s}
-            </Button>
-          )}
-        </For>
-        <span class="ff-sub">Lokale Auswertung · ohne KI-Verbindung</span>
+        <Item size="sm">
+          <Show when={!p.short}><span class="ff-date">{day(p.r.date)}</span></Show>
+          <Item.Media class="ff-media">
+            {p.r.status === 'missing' ? <MailIcon /> : p.r.status === 'suggested' ? <SparkleIcon />
+              : p.r.status === 'approved' ? <DoneIcon /> : p.r.status === 'receivable' ? <ClockIcon />
+              : <ReceiptIcon />}
+          </Item.Media>
+          <Item.Content>
+            <Item.Title>{p.r.name}</Item.Title>
+            <Item.Description>
+              <Show when={!p.short}>
+                <span class="ff-mobile">{statuses[p.r.status]} · </span>
+              </Show>
+              {subtitle()}{rowMark(p.r)}
+            </Item.Description>
+          </Item.Content>
+          <Show when={!p.short}>
+            <span class="ff-category">{p.r.category}</span>
+            <span class="ff-status">
+              <Badge size="sm" variant={p.r.status === 'approved' ? 'success' : pending(p.r) ? 'accent' : 'outline'}>
+                {statuses[p.r.status]}
+              </Badge>
+            </span>
+          </Show>
+          <strong class="ff-money">{euro(p.r.amount)}</strong>
+          <span class="ff-arrow" aria-hidden="true">›</span>
+        </Item>
+      </Button>
+    );
+  };
+  const Ask = () => (
+    <Card class="ff-query">
+      <div class="ff-block ff-ask">
+        <form
+          class="ff-line"
+          onSubmit={(e) => {
+            e.preventDefault();
+            askFinance(question());
+          }}
+        >
+          <Input
+            aria-label="Frage zu den Demodaten"
+            placeholder="Wie viel ist offen?"
+            value={question()}
+            onInput={(e) => setQuestion(e.currentTarget.value)}
+          />
+          <Button type="submit" disabled={!question().trim()}>
+            Fragen
+          </Button>
+        </form>
+        <div class="ff-actions">
+          <For each={['Offene Forderungen', 'Fehlende Belege', 'Kontostand', 'USt-Saldo']}>
+            {(s) => (
+              <Button variant="outline" size="sm" onClick={() => askFinance(s)}>
+                {s}
+              </Button>
+            )}
+          </For>
+          <span class="ff-sub">Lokale Auswertung · ohne KI-Verbindung</span>
+        </div>
+        <div aria-live="polite">
+          <Switch>
+            <Match when={answer() === 'open'}>
+              Aus {open().length} Rechnungen sind {euro(sum(open()))} offen. Davon sind{' '}
+              {euro(sum(late()))} überfällig.{' '}
+              <Button variant="ghost" onClick={() => list('Forderungen')}>
+                Posten anzeigen →
+              </Button>
+            </Match>
+            <Match when={answer() === 'missing'}>
+              {missingLabel()}.
+              Insgesamt sind {queue().length}{' '}
+              {queue().length === 1 ? 'Vorgang' : 'Vorgänge'} zu prüfen.{' '}
+              <Button variant="ghost" onClick={() => list('Zu prüfen')}>
+                Prüfliste öffnen →
+              </Button>
+            </Match>
+            <Match when={answer() === 'bank'}>
+              Die Konten enthalten zusammen {euro(balance())}. Offene Rechnungen sind noch
+              nicht eingerechnet.{' '}
+              <Button variant="ghost" onClick={() => navigate('Quellen')}>
+                Konten ansehen →
+              </Button>
+            </Match>
+            <Match when={answer() === 'tax'}>
+              Die freigegebenen Buchungen ergeben einen USt-Saldo von {euro(vat())}.{' '}
+              <Button variant="ghost" onClick={() => navigate('Quartal')}>
+                Vorbereitung öffnen →
+              </Button>
+            </Match>
+            <Match when={answer() === 'search'}>
+              Ich kann die vier Fragen oben auswerten oder in den Buchungen suchen.{' '}
+              <Button variant="ghost" onClick={() => list('Alle', question())}>
+                Buchungen durchsuchen →
+              </Button>
+            </Match>
+          </Switch>
+        </div>
       </div>
-      <div aria-live="polite">
-        <Switch>
-          <Match when={answer() === 'open'}>
-            Aus {open().length} Rechnungen sind {euro(sum(open()))} offen. Davon sind{' '}
-            {euro(sum(late()))} überfällig.{' '}
-            <Button variant="ghost" onClick={() => list('Forderungen')}>
-              Posten anzeigen →
-            </Button>
-          </Match>
-          <Match when={answer() === 'missing'}>
-            {missingLabel()}.
-            Insgesamt sind {queue().length}{' '}
-            {queue().length === 1 ? 'Vorgang' : 'Vorgänge'} zu prüfen.{' '}
-            <Button variant="ghost" onClick={() => list('Zu prüfen')}>
-              Prüfliste öffnen →
-            </Button>
-          </Match>
-          <Match when={answer() === 'bank'}>
-            Die Konten enthalten zusammen {euro(balance())}. Offene Rechnungen sind noch
-            nicht eingerechnet.{' '}
-            <Button variant="ghost" onClick={() => navigate('Quellen')}>
-              Konten ansehen →
-            </Button>
-          </Match>
-          <Match when={answer() === 'tax'}>
-            Die freigegebenen Buchungen ergeben einen USt-Saldo von {euro(vat())}.{' '}
-            <Button variant="ghost" onClick={() => navigate('Quartal')}>
-              Vorbereitung öffnen →
-            </Button>
-          </Match>
-          <Match when={answer() === 'search'}>
-            Ich kann die vier Fragen oben auswerten oder in den Buchungen suchen.{' '}
-            <Button variant="ghost" onClick={() => list('Alle', question())}>
-              Buchungen durchsuchen →
-            </Button>
-          </Match>
-        </Switch>
-      </div>
-    </div>
+    </Card>
   );
   const Editor = () => (
-    <section class="ff-block">
-      <div class="ff-line">
-        <h2>Übersicht anpassen</h2>
-        <Button
-          variant="ghost"
-          onClick={() =>
-            save({ blocks: { ...state().blocks, [state().role]: preset(state().role) } })
-          }
+    <Card>
+      <section class="ff-block">
+        <div class="ff-line">
+          <h2>Übersicht anpassen</h2>
+          <Button
+            variant="ghost"
+            onClick={() =>
+              save({ blocks: { ...state().blocks, [state().role]: preset(state().role) } })
+            }
+          >
+            Vorlage laden
+          </Button>
+        </div>
+        <p class="ff-sub">
+          Die Reihenfolge gilt für die ausgewählte Ansicht auf diesem Gerät.
+        </p>
+        <For
+          each={[...currentBlocks(), ...blocks.filter((b) => !currentBlocks().includes(b))]}
         >
-          Vorlage laden
-        </Button>
-      </div>
-      <p class="ff-sub">
-        Die Reihenfolge gilt für die ausgewählte Ansicht auf diesem Gerät.
-      </p>
-      <For
-        each={[...currentBlocks(), ...blocks.filter((b) => !currentBlocks().includes(b))]}
-      >
-        {(b) => (
-          <div class="ff-line ff-rule">
-            <span>{blockLabels[b]}</span>
-            <div class="ff-actions">
-              <Show when={currentBlocks().includes(b)}>
+          {(b) => (
+            <div class="ff-line ff-rule">
+              <span>{blockLabels[b]}</span>
+              <div class="ff-actions">
+                <Show when={currentBlocks().includes(b)}>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={blockLabels[b] + ' nach oben'}
+                    disabled={currentBlocks()[0] === b}
+                    onClick={() => move(b, -1)}
+                  >
+                    ↑
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label={blockLabels[b] + ' nach unten'}
+                    disabled={currentBlocks().at(-1) === b}
+                    onClick={() => move(b, 1)}
+                  >
+                    ↓
+                  </Button>
+                </Show>
                 <Button
                   size="sm"
-                  variant="ghost"
-                  aria-label={blockLabels[b] + ' nach oben'}
-                  disabled={currentBlocks()[0] === b}
-                  onClick={() => move(b, -1)}
+                  variant="outline"
+                  disabled={currentBlocks().length === 1 && currentBlocks()[0] === b}
+                  onClick={() => move(b, 0)}
                 >
-                  ↑
+                  {currentBlocks().includes(b) ? 'Ausblenden' : 'Hinzufügen'}
                 </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={blockLabels[b] + ' nach unten'}
-                  disabled={currentBlocks().at(-1) === b}
-                  onClick={() => move(b, 1)}
-                >
-                  ↓
-                </Button>
-              </Show>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={currentBlocks().length === 1 && currentBlocks()[0] === b}
-                onClick={() => move(b, 0)}
-              >
-                {currentBlocks().includes(b) ? 'Ausblenden' : 'Hinzufügen'}
-              </Button>
+              </div>
             </div>
-          </div>
-        )}
-      </For>
-    </section>
+          )}
+        </For>
+      </section>
+    </Card>
   );
   function missingLabel() {
     const n = queue().filter((row) => row.status === 'missing').length;
     return n === 1 ? '1 Beleg fehlt' : n + ' Belege fehlen';
   }
+  const completion = () => 1 - queue().length / Math.max(1, rows().length - open().length);
   const Overview = () => (
     <>
       <div class="ff-line ff-wrap">
@@ -807,62 +834,70 @@ function Finance(props: { store: DemoStore }) {
             onChange={(role: Role) => save({ role })}
           />
           <Button variant="ghost" onClick={() => setEdit(!edit())}>
+            <PencilIcon />
             {edit() ? 'Fertig' : 'Anpassen'}
           </Button>
+          <Show when={!edit() && !state().closed && queue().length > 0}>
+            <Button onClick={() => show(queue()[0])}>
+              <DoneIcon />Prüfung starten
+            </Button>
+          </Show>
         </div>
       </div>
       <Show when={edit()}>
         <Editor />
       </Show>
-      <div class="ff-kpis">
-        <button onClick={() => navigate('Quellen')}>
+      <Card class="ff-kpis">
+        <Button appearance="bare" variant="ghost" onClick={() => navigate('Quellen')}>
           <span><BankIcon />Kontostand</span>
           <strong>{euro(balance())}</strong>
           <small>{bank().size} Bankkonten</small>
-        </button>
-        <button onClick={() => list('Forderungen')}>
+        </Button>
+        <Button appearance="bare" variant="ghost" onClick={() => list('Forderungen')}>
           <span><ReceiptIcon />Forderungen</span>
           <strong>{euro(sum(open()))}</strong>
           <small>{euro(sum(late()))} überfällig</small>
-        </button>
-        <button onClick={() => list('Zu prüfen')}>
+        </Button>
+        <Button appearance="bare" variant="ghost" onClick={() => list('Zu prüfen')}>
           <span><CheckListIcon />Zu prüfen</span>
           <strong>{queue().length} {queue().length === 1 ? 'Vorgang' : 'Vorgänge'}</strong>
           <small>
             {missingLabel()}
           </small>
-        </button>
-        <button onClick={() => navigate('Quartal')}>
-          <span><CalendarIcon />Quartal 4 · 2026</span>
+        </Button>
+        <Button appearance="bare" variant="ghost" onClick={() => navigate('Quartal')}>
+          <span><ProgressRing fraction={completion()} size="md" />Quartal 4 · 2026</span>
           <strong>
             {state().closed
               ? 'Gesperrt'
-              : Math.round(
-                  100 * (1 - queue().length / Math.max(1, rows().length - open().length))
-                ) + ' %'}
+              : Math.round(100 * completion()) + ' %'}
           </strong>
           <small>{state().closed ? 'Abschluss bestätigt' : 'Bankumsätze geklärt'}</small>
-        </button>
-      </div>
+        </Button>
+      </Card>
       <div class="ff-grid">
         <For each={currentBlocks()}>
           {(b) => (
             <Switch>
               <Match when={b === 'b_freigaben'}>
-                <section class="ff-block">
-                  <div class="ff-line">
-                    <h2>Zu prüfen</h2>
+                <Card class="ff-collection">
+                  <Card.Header class="ff-card-head">
+                    <Card.Title class="ff-title">
+                      <CheckListIcon />Zu prüfen<CountBadge count={queue().length} variant="neutral" />
+                    </Card.Title>
                     <Button variant="ghost" size="sm" onClick={() => list('Zu prüfen')}>
                       Alle anzeigen →
                     </Button>
-                  </div>
-                  <For
-                    each={queue().slice(0, 4)}
-                    fallback={<p>Alle Vorgänge sind geklärt.</p>}
-                  >
-                    {(r) => <Row r={r} short />}
-                  </For>
-                </section>
+                  </Card.Header>
+                  <Card.Body class="ff-list">
+                    <For
+                      each={queue().slice(0, 4)}
+                      fallback={<p>Alle Vorgänge sind geklärt.</p>}
+                    >
+                      {(r) => <Row r={r} short />}
+                    </For>
+                  </Card.Body>
+                </Card>
               </Match>
               <Match when={b === 'b_umsatz'}>
                 <Projection
@@ -873,40 +908,34 @@ function Finance(props: { store: DemoStore }) {
                 />
               </Match>
               <Match when={b === 'b_rechnungen'}>
-                <section class="ff-block">
-                  <div class="ff-line">
-                    <h2>Offene Posten</h2>
+                <Card class="ff-collection">
+                  <Card.Header class="ff-card-head">
+                    <Card.Title class="ff-title">
+                      <ClockIcon />Offene Posten<CountBadge count={open().length} variant="neutral" />
+                    </Card.Title>
                     <Button variant="ghost" size="sm" onClick={() => list('Forderungen')}>
                       Alle anzeigen →
                     </Button>
-                  </div>
-                  <For
-                    each={open()
-                      .slice()
-                      .sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''))
-                      .slice(0, 4)}
-                  >
-                    {(r) => (
-                      <button class="ff-row" data-entry={r.id} data-state={r.status} onClick={() => show(r)}>
-                        <div>
-                          <strong>{r.name}</strong>
-                          <small>
-                            {r.due &&
-                              (r.due < '2026-12-11' ? 'Überfällig seit ' : 'Fällig am ') +
-                                day(r.due)}
-                          </small>
-                        </div>
-                        <strong class="ff-money">{euro(r.amount)}</strong>
-                        <span class="ff-arrow">›</span>
-                      </button>
-                    )}
-                  </For>
-                </section>
+                  </Card.Header>
+                  <Card.Body class="ff-list">
+                    <For
+                      each={open()
+                        .slice()
+                        .sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''))
+                        .slice(0, 4)}
+                    >
+                      {(r) => <Row r={r} short />}
+                    </For>
+                  </Card.Body>
+                </Card>
               </Match>
               <Match when={b === 'b_post' || b === 'b_termine' || b === 'b_aufgaben'}>
-                <section class="ff-block">
-                  <div class="ff-line">
-                    <h2>{blockLabels[b]}</h2>
+                <Card class="ff-collection">
+                  <Card.Header class="ff-card-head">
+                    <Card.Title class="ff-title">
+                      {b === 'b_post' ? <MailIcon /> : b === 'b_termine' ? <CalendarIcon /> : <DoneIcon />}
+                      {blockLabels[b]}
+                    </Card.Title>
                     <a
                       href={
                         b === 'b_post'
@@ -918,19 +947,21 @@ function Finance(props: { store: DemoStore }) {
                     >
                       Öffnen ↗︎
                     </a>
-                  </div>
-                  <Links
-                    items={
-                      b === 'b_post'
-                        ? destinations.slice(1, 4)
-                        : b === 'b_termine'
-                          ? destinations.slice(4, 6)
-                          : destinations
-                              .filter((d) => d.group === 'Aufgaben & Abschluss')
-                              .slice(1, 4)
-                    }
-                  />
-                </section>
+                  </Card.Header>
+                  <Card.Body class="ff-list">
+                    <Links
+                      items={
+                        b === 'b_post'
+                          ? destinations.slice(1, 4)
+                          : b === 'b_termine'
+                            ? destinations.slice(4, 6)
+                            : destinations
+                                .filter((d) => d.group === 'Aufgaben & Abschluss')
+                                .slice(1, 4)
+                      }
+                    />
+                  </Card.Body>
+                </Card>
               </Match>
             </Switch>
           )}
@@ -960,225 +991,229 @@ function Finance(props: { store: DemoStore }) {
           <h1>{euro(r().amount)}</h1>
         </div>
         <div class="ff-grid">
-          <section class="ff-block">
-            <div class="ff-line">
-              <h2>{receivable() ? 'Ausgangsrechnung' : 'Belegabgleich'}</h2>
-              <Badge variant="accent">{statuses[r().status]}</Badge>
-            </div>
-            <Show when={preview() && proofKey()} keyed>
-              {(doc) => <Proof doc={doc} />}
-            </Show>
-            <For
-              each={[
-                ['Referenz', r().reference],
-                ['Kategorie', r().category],
-                ['Netto', euro(r().amount - r().vat)],
-                ['USt', euro(r().vat)],
-                ['Brutto', euro(r().amount)],
-              ]}
-            >
-              {(pair) => (
-                <div class="ff-line ff-rule">
-                  <span>{pair[0]}</span>
-                  <strong>{pair[1]}</strong>
-                </div>
-              )}
-            </For>
-            <p>{r().note}</p>
-            <Show when={r().due}>
-              <p>Fällig am {day(r().due ?? '')}{r().due?.slice(0, 4)}</p>
-            </Show>
-            <div class="ff-actions">
-              <Show when={r().status !== 'missing' ? r().doc : undefined}>
-                {(doc) => <a href={docHref(doc())}>Originalbeleg öffnen ↗︎</a>}
-              </Show>
-              <Show when={alsoShowTask(r())}>
-                <a href={taskLink(r())}>Gespeicherte Aufgabe öffnen ↗︎</a>
-              </Show>
-              <Show when={r().company}>
-                {(company) => <a href={companyHref(company())}>Firma in Macro ↗︎</a>}
-              </Show>
-            </div>
-            <Show when={r().id === 'B-1048' && r().status !== 'missing'}>
-              <div class="ff-receipt">
-                <strong>RE-8042 · Bürobedarf Donau GmbH</strong>
-                <p>8 Kartons Kopierpapier zu 50,00 € netto</p>
-                <p>400,00 € + 80,00 € USt = 480,00 €</p>
-                <small>Demo-Beleg aus dem Postfach · 11.12.2026</small>
+          <Card>
+            <section class="ff-block">
+              <div class="ff-line">
+                <h2>{receivable() ? 'Ausgangsrechnung' : 'Belegabgleich'}</h2>
+                <Badge variant="accent">{statuses[r().status]}</Badge>
               </div>
-            </Show>
-            <Show when={related(r()).length}>
-              <h2 class="ff-related">Zum Vorgang</h2>
-              <Links items={related(r())} />
-            </Show>
-          </section>
-          <section class="ff-block">
-            <h2>{receivable() ? 'Zahlung klären' : 'Prüfung'}</h2>
-            <Show
-              when={!state().closed}
-              fallback={
-                <p>
-                  Die Periode ist geschlossen. Du kannst sie im Quartal wieder öffnen.
-                </p>
-              }
-            >
-              <Switch>
-                <Match when={r().status === 'suggested'}>
-                  <p>
-                    Der Beleg passt zu Betrag, Firma und Referenz. Ordne ihn zuerst zu und
-                    prüfe danach die Freigabe.
-                  </p>
-                  <div class="ff-actions">
-                    <Button onClick={() => update(r(), 'review', 'Beleg zugeordnet')}>
-                      Beleg zuordnen
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => update(r(), 'missing', 'Vorschlag abgelehnt')}
-                    >
-                      Passt nicht
-                    </Button>
+              <Show when={preview() && proofKey()} keyed>
+                {(doc) => <Proof doc={doc} />}
+              </Show>
+              <For
+                each={[
+                  ['Referenz', r().reference],
+                  ['Kategorie', r().category],
+                  ['Netto', euro(r().amount - r().vat)],
+                  ['USt', euro(r().vat)],
+                  ['Brutto', euro(r().amount)],
+                ]}
+              >
+                {(pair) => (
+                  <div class="ff-line ff-rule">
+                    <span>{pair[0]}</span>
+                    <strong>{pair[1]}</strong>
                   </div>
-                </Match>
-                <Match when={r().status === 'review'}>
+                )}
+              </For>
+              <p>{r().note}</p>
+              <Show when={r().due}>
+                <p>Fällig am {day(r().due ?? '')}{r().due?.slice(0, 4)}</p>
+              </Show>
+              <div class="ff-actions">
+                <Show when={r().status !== 'missing' ? r().doc : undefined}>
+                  {(doc) => <a href={docHref(doc())}>Originalbeleg öffnen ↗︎</a>}
+                </Show>
+                <Show when={alsoShowTask(r())}>
+                  <a href={taskLink(r())}>Gespeicherte Aufgabe öffnen ↗︎</a>
+                </Show>
+                <Show when={r().company}>
+                  {(company) => <a href={companyHref(company())}>Firma in Macro ↗︎</a>}
+                </Show>
+              </div>
+              <Show when={r().id === 'B-1048' && r().status !== 'missing'}>
+                <div class="ff-receipt">
+                  <strong>RE-8042 · Bürobedarf Donau GmbH</strong>
+                  <p>8 Kartons Kopierpapier zu 50,00 € netto</p>
+                  <p>400,00 € + 80,00 € USt = 480,00 €</p>
+                  <small>Demo-Beleg aus dem Postfach · 11.12.2026</small>
+                </div>
+              </Show>
+              <Show when={related(r()).length}>
+                <h2 class="ff-related">Zum Vorgang</h2>
+                <Links items={related(r())} />
+              </Show>
+            </section>
+          </Card>
+          <Card>
+            <section class="ff-block">
+              <h2>{receivable() ? 'Zahlung klären' : 'Prüfung'}</h2>
+              <Show
+                when={!state().closed}
+                fallback={
                   <p>
-                    Bitte Betrag und Kategorie gegen den Beleg prüfen. Die Freigabe zählt
-                    für den lokalen Quartalsentwurf.
+                    Die Periode ist geschlossen. Du kannst sie im Quartal wieder öffnen.
                   </p>
-                  <div class="ff-actions">
-                    <Button
-                      onClick={() => update(r(), 'approved', 'Buchung freigegeben')}
-                    >
-                      Freigeben
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => update(r(), 'missing', 'Zuordnung aufgehoben')}
-                    >
-                      Passt nicht
-                    </Button>
-                  </div>
-                </Match>
-                <Match when={r().status === 'missing' || receivable()}>
-                  <p>
-                    {receivable()
-                      ? 'Die Zahlung steht aus.'
-                      : 'Für diese Zahlung fehlt ein passender Beleg.'}{' '}
-                    Die Buchhaltung kann das in einer Aufgabe klären.
-                  </p>
-                  <Show
-                    when={writing() || !taskFor(r())}
-                    fallback={<a href={taskLink(r())}>Gespeicherte Aufgabe öffnen ↗︎</a>}
-                  >
-                    <Show
-                      when={!writing()}
-                      fallback={
-                        <>
-                          <label>
-                            Aufgabenentwurf
-                            <Input
-                              aria-label="Aufgabenentwurf"
-                              value={draft()}
-                              onInput={(e) => setDraft(e.currentTarget.value)}
-                            />
-                          </label>
-                          <div class="ff-actions">
-                            <Button
-                              disabled={!draft().trim()}
-                              onClick={() => makeTask(r())}
-                            >
-                              Aufgabe speichern
-                            </Button>
-                            <Button variant="ghost" onClick={discardDraft}>
-                              Verwerfen
-                            </Button>
-                          </div>
-                        </>
-                      }
-                    >
-                      <Button
-                        onClick={() =>
-                          setDraft(
-                            'Bitte ' +
-                              (receivable() ? 'Zahlungseingang zu ' : 'Beleg für ') +
-                              r().reference +
-                              ' von ' +
-                              r().name +
-                              ' über ' +
-                              euro(Math.abs(r().amount)) +
-                              (receivable() ? ' prüfen.' : ' anfordern.')
-                          )
-                        }
-                      >
-                        {receivable() ? 'Rückfrage vorbereiten' : 'Beleg anfordern'}
+                }
+              >
+                <Switch>
+                  <Match when={r().status === 'suggested'}>
+                    <p>
+                      Der Beleg passt zu Betrag, Firma und Referenz. Ordne ihn zuerst zu und
+                      prüfe danach die Freigabe.
+                    </p>
+                    <div class="ff-actions">
+                      <Button onClick={() => update(r(), 'review', 'Beleg zugeordnet')}>
+                        Beleg zuordnen
                       </Button>
-                    </Show>
-                  </Show>
-                  <Show when={!receivable() && !writing()}>
+                      <Button
+                        variant="outline"
+                        onClick={() => update(r(), 'missing', 'Vorschlag abgelehnt')}
+                      >
+                        Passt nicht
+                      </Button>
+                    </div>
+                  </Match>
+                  <Match when={r().status === 'review'}>
+                    <p>
+                      Bitte Betrag und Kategorie gegen den Beleg prüfen. Die Freigabe zählt
+                      für den lokalen Quartalsentwurf.
+                    </p>
                     <div class="ff-actions">
                       <Button
-                        variant="outline"
-                        onClick={() => update(r(), 'private', 'Als privat markiert')}
+                        onClick={() => update(r(), 'approved', 'Buchung freigegeben')}
                       >
-                        Privat
+                        Freigeben
                       </Button>
                       <Button
                         variant="outline"
-                        onClick={() => update(r(), 'exempt', 'Ausnahme erfasst')}
+                        onClick={() => update(r(), 'missing', 'Zuordnung aufgehoben')}
                       >
-                        Kein Beleg nötig
+                        Passt nicht
                       </Button>
-                      <Show when={r().doc || r().id === 'B-1048'}>
+                    </div>
+                  </Match>
+                  <Match when={r().status === 'missing' || receivable()}>
+                    <p>
+                      {receivable()
+                        ? 'Die Zahlung steht aus.'
+                        : 'Für diese Zahlung fehlt ein passender Beleg.'}{' '}
+                      Die Buchhaltung kann das in einer Aufgabe klären.
+                    </p>
+                    <Show
+                      when={writing() || !taskFor(r())}
+                      fallback={<a href={taskLink(r())}>Gespeicherte Aufgabe öffnen ↗︎</a>}
+                    >
+                      <Show
+                        when={!writing()}
+                        fallback={
+                          <>
+                            <label>
+                              Aufgabenentwurf
+                              <Input
+                                aria-label="Aufgabenentwurf"
+                                value={draft()}
+                                onInput={(e) => setDraft(e.currentTarget.value)}
+                              />
+                            </label>
+                            <div class="ff-actions">
+                              <Button
+                                disabled={!draft().trim()}
+                                onClick={() => makeTask(r())}
+                              >
+                                Aufgabe speichern
+                              </Button>
+                              <Button variant="ghost" onClick={discardDraft}>
+                                Verwerfen
+                              </Button>
+                            </div>
+                          </>
+                        }
+                      >
                         <Button
-                          variant="ghost"
-                          onClick={() => update(r(), 'review', 'Beleg erneut zugeordnet')}
+                          onClick={() =>
+                            setDraft(
+                              'Bitte ' +
+                                (receivable() ? 'Zahlungseingang zu ' : 'Beleg für ') +
+                                r().reference +
+                                ' von ' +
+                                r().name +
+                                ' über ' +
+                                euro(Math.abs(r().amount)) +
+                                (receivable() ? ' prüfen.' : ' anfordern.')
+                            )
+                          }
                         >
-                          Erneut zuordnen
+                          {receivable() ? 'Rückfrage vorbereiten' : 'Beleg anfordern'}
                         </Button>
                       </Show>
-                    </div>
-                  </Show>
-                </Match>
-                <Match when={true}>
-                  <p>Der Vorgang ist geklärt.</p>
-                  <Button
-                    variant="outline"
-                    onClick={() =>
-                      update(
-                        r(),
-                        r().status === 'approved' ? 'review' : 'missing',
-                        'Prüfung wieder geöffnet'
-                      )
-                    }
-                  >
-                    Erneut prüfen
+                    </Show>
+                    <Show when={!receivable() && !writing()}>
+                      <div class="ff-actions">
+                        <Button
+                          variant="outline"
+                          onClick={() => update(r(), 'private', 'Als privat markiert')}
+                        >
+                          Privat
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={() => update(r(), 'exempt', 'Ausnahme erfasst')}
+                        >
+                          Kein Beleg nötig
+                        </Button>
+                        <Show when={r().doc || r().id === 'B-1048'}>
+                          <Button
+                            variant="ghost"
+                            onClick={() => update(r(), 'review', 'Beleg erneut zugeordnet')}
+                          >
+                            Erneut zuordnen
+                          </Button>
+                        </Show>
+                      </div>
+                    </Show>
+                  </Match>
+                  <Match when={true}>
+                    <p>Der Vorgang ist geklärt.</p>
+                    <Button
+                      variant="outline"
+                      onClick={() =>
+                        update(
+                          r(),
+                          r().status === 'approved' ? 'review' : 'missing',
+                          'Prüfung wieder geöffnet'
+                        )
+                      }
+                    >
+                      Erneut prüfen
+                    </Button>
+                  </Match>
+                </Switch>
+                <Show when={undo() && !writing() && undo()?.after === r()}>
+                  <Button variant="ghost" onClick={revert}>
+                    Rückgängig
                   </Button>
-                </Match>
-              </Switch>
-              <Show when={undo() && !writing() && undo()?.after === r()}>
-                <Button variant="ghost" onClick={revert}>
-                  Rückgängig
-                </Button>
+                </Show>
               </Show>
-            </Show>
-            <small>
-              Die Demo speichert lokal. Es wird keine Nachricht verschickt und keine
-              Zahlung ausgelöst.
-            </small>
-            <Show when={nextPending()}>
-              <div class="ff-rule">
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    const next = nextPending();
-                    if (next) show(next);
-                  }}
-                >
-                  Nächster Prüffall →
-                </Button>
-              </div>
-            </Show>
-          </section>
+              <small>
+                Die Demo speichert lokal. Es wird keine Nachricht verschickt und keine
+                Zahlung ausgelöst.
+              </small>
+              <Show when={nextPending()}>
+                <div class="ff-rule">
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      const next = nextPending();
+                      if (next) show(next);
+                    }}
+                  >
+                    Nächster Prüffall →
+                  </Button>
+                </div>
+              </Show>
+            </section>
+          </Card>
         </div>
       </>
     );
@@ -1216,7 +1251,7 @@ function Finance(props: { store: DemoStore }) {
         <div class="ff-stack">
           <For each={review()}>
             {(item) => (
-              <button type="button" class="ff-case" data-review={item.id}
+              <NavRow type="button" class="ff-case" active={item.id === selected()} data-review={item.id}
                 data-state={item.status}
                 aria-current={item.id === selected() ? 'true' : 'false'}
                 tabIndex={item.id === selected() ? 0 : -1}
@@ -1230,11 +1265,14 @@ function Finance(props: { store: DemoStore }) {
                   {statuses[item.status]}
                   {rowMark(item)}
                 </span>
-              </button>
+              </NavRow>
             )}
           </For>
         </div>
-        <footer><kbd>J</kbd><kbd>K</kbd> Wechseln <kbd>esc</kbd> Zurück</footer>
+        <footer class="ff-native-keys">
+          <Hotkey shortcut="J" theme="subtle" /><Hotkey shortcut="K" theme="subtle" />
+          Wechseln <Hotkey shortcut="Esc" theme="subtle" /> Zurück
+        </footer>
       </aside>
       <article class="ff-detail" tabIndex={-1} aria-label="Buchung prüfen">
         <Detail row={active()!} />
@@ -1276,21 +1314,23 @@ function Finance(props: { store: DemoStore }) {
         <span class="ff-sub">{visible().length} Treffer</span>
         <strong>{euro(sum(visible()))}</strong>
       </div>
-      <section class="ff-block">
-        <For
-          each={visible()}
-          fallback={
-            <div class="ff-line">
-              Keine passenden Einträge.
-              <Button variant="ghost" onClick={() => list()}>
-                Filter löschen
-              </Button>
-            </div>
-          }
-        >
-          {(r) => <Row r={r} />}
-        </For>
-      </section>
+      <Card>
+        <section class="ff-block ff-ledger">
+          <For
+            each={visible()}
+            fallback={
+              <div class="ff-line">
+                Keine passenden Einträge.
+                <Button variant="ghost" onClick={() => list()}>
+                  Filter löschen
+                </Button>
+              </div>
+            }
+          >
+            {(r) => <Row r={r} />}
+          </For>
+        </section>
+      </Card>
     </>
   );
   const Sources = () => (
@@ -1300,118 +1340,122 @@ function Finance(props: { store: DemoStore }) {
         Simulierte Verbindungen · letzter Datenstand 11.12.2026. Pausieren erhält alle
         vorhandenen Buchungen.
       </p>
-      <section class="ff-block">
-        <For each={sources}>
-          {(s) => (
-            <div class="ff-row ff-wrap">
-              <div>
-                <strong>{s[0]}</strong>
-                <small>
-                  {s[1]} · {state().sources.includes(s[0]) ? 'Aktiv' : 'Pausiert'}
-                </small>
-              </div>
-              <Show when={bank().has(s[0])}>
-                <Button variant="ghost" onClick={() => list('Alle', s[0])}>
-                  {euro(bank().get(s[0]) ?? 0)} →
-                </Button>
-              </Show>
-              <Show when={s[2]}>{(href) => <a href={href()}>Öffnen ↗︎</a>}</Show>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  const enabled = state().sources.includes(s[0]);
-                  save(
-                    {
-                      sources: enabled
-                        ? state().sources.filter((v) => v !== s[0])
-                        : [...state().sources, s[0]],
-                    },
-                    s[0] + (enabled ? ' pausiert' : ' aktiviert')
-                  );
-                }}
-              >
-                {state().sources.includes(s[0]) ? 'Pausieren' : 'Aktivieren'}
-              </Button>
-            </div>
-          )}
-        </For>
-      </section>
-      <section class="ff-block">
-        <h2>CSV importieren</h2>
-        <p>
-          Bitte nur erfundene Daten im Format der Vorlage verwenden. Doppelte Buchungen
-          werden übersprungen.
-        </p>
-        <input
-          hidden
-          ref={file}
-          type="file"
-          accept=".csv,text/csv"
-          onChange={async (e) => {
-            const f = e.currentTarget.files?.[0];
-            file.value = '';
-            if (!f) return;
-            setStaged(undefined);
-            setMessage('');
-            if (f.size > 1000000) {
-              setMessage('Bitte eine Datei unter 1 MB verwenden.');
-              return;
-            }
-            try {
-              importText(await f.text());
-            } catch {
-              setMessage('Datei konnte nicht gelesen werden.');
-            }
-          }}
-        />
-        <div class="ff-actions">
-          <Button disabled={state().closed} onClick={() => file.click()}>
-            CSV auswählen
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() =>
-              download([
-                {
-                  id: 'IMP-01',
-                  date: '2026-12-10',
-                  name: 'Donaublick Papier KG',
-                  reference: 'DO-01',
-                  amount: -6000,
-                  vat: -1000,
-                  category: 'Papier',
-                  account: 'Wise',
-                  status: 'suggested',
-                },
-              ])
-            }
-          >
-            Vorlage laden
-          </Button>
-        </div>
-        <Show when={staged()}>
-          {(s) => (
-            <div>
-              <p>
-                {s().entries.length} neu · {s().duplicates} doppelt · {s().errors.length}{' '}
-                Fehler
-              </p>
-              <For each={s().errors.slice(0, 4)}>{(error) => <p>{error}</p>}</For>
-              <div class="ff-actions">
+      <Card>
+        <section class="ff-block">
+          <For each={sources}>
+            {(s) => (
+              <div class="ff-row ff-wrap">
+                <div>
+                  <strong>{s[0]}</strong>
+                  <small>
+                    {s[1]} · {state().sources.includes(s[0]) ? 'Aktiv' : 'Pausiert'}
+                  </small>
+                </div>
+                <Show when={bank().has(s[0])}>
+                  <Button variant="ghost" onClick={() => list('Alle', s[0])}>
+                    {euro(bank().get(s[0]) ?? 0)} →
+                  </Button>
+                </Show>
+                <Show when={s[2]}>{(href) => <a href={href()}>Öffnen ↗︎</a>}</Show>
                 <Button
-                  disabled={state().closed || !!s().errors.length || !s().entries.length}
-                  onClick={importRows}
+                  variant="outline"
+                  onClick={() => {
+                    const enabled = state().sources.includes(s[0]);
+                    save(
+                      {
+                        sources: enabled
+                          ? state().sources.filter((v) => v !== s[0])
+                          : [...state().sources, s[0]],
+                      },
+                      s[0] + (enabled ? ' pausiert' : ' aktiviert')
+                    );
+                  }}
                 >
-                  Import bestätigen
-                </Button>
-                <Button variant="ghost" onClick={() => setStaged(undefined)}>
-                  Abbrechen
+                  {state().sources.includes(s[0]) ? 'Pausieren' : 'Aktivieren'}
                 </Button>
               </div>
-            </div>
-          )}
-        </Show>
-      </section>
+            )}
+          </For>
+        </section>
+      </Card>
+      <Card>
+        <section class="ff-block">
+          <h2>CSV importieren</h2>
+          <p>
+            Bitte nur erfundene Daten im Format der Vorlage verwenden. Doppelte Buchungen
+            werden übersprungen.
+          </p>
+          <input
+            hidden
+            ref={file}
+            type="file"
+            accept=".csv,text/csv"
+            onChange={async (e) => {
+              const f = e.currentTarget.files?.[0];
+              file.value = '';
+              if (!f) return;
+              setStaged(undefined);
+              setMessage('');
+              if (f.size > 1000000) {
+                setMessage('Bitte eine Datei unter 1 MB verwenden.');
+                return;
+              }
+              try {
+                importText(await f.text());
+              } catch {
+                setMessage('Datei konnte nicht gelesen werden.');
+              }
+            }}
+          />
+          <div class="ff-actions">
+            <Button disabled={state().closed} onClick={() => file.click()}>
+              CSV auswählen
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() =>
+                download([
+                  {
+                    id: 'IMP-01',
+                    date: '2026-12-10',
+                    name: 'Donaublick Papier KG',
+                    reference: 'DO-01',
+                    amount: -6000,
+                    vat: -1000,
+                    category: 'Papier',
+                    account: 'Wise',
+                    status: 'suggested',
+                  },
+                ])
+              }
+            >
+              Vorlage laden
+            </Button>
+          </div>
+          <Show when={staged()}>
+            {(s) => (
+              <div>
+                <p>
+                  {s().entries.length} neu · {s().duplicates} doppelt · {s().errors.length}{' '}
+                  Fehler
+                </p>
+                <For each={s().errors.slice(0, 4)}>{(error) => <p>{error}</p>}</For>
+                <div class="ff-actions">
+                  <Button
+                    disabled={state().closed || !!s().errors.length || !s().entries.length}
+                    onClick={importRows}
+                  >
+                    Import bestätigen
+                  </Button>
+                  <Button variant="ghost" onClick={() => setStaged(undefined)}>
+                    Abbrechen
+                  </Button>
+                </div>
+              </div>
+            )}
+          </Show>
+        </section>
+      </Card>
     </>
   );
   const Quarter = () => (
@@ -1422,70 +1466,72 @@ function Finance(props: { store: DemoStore }) {
           {state().closed ? 'Abgeschlossen' : 'In Vorbereitung'}
         </Badge>
       </div>
-      <section class="ff-block">
-        <h2>Vorbereitung für die Steuerberatung</h2>
-        <button class="ff-row" onClick={() => list('Zu prüfen')}>
-          <div>
-            <strong>Ungeklärte Vorgänge</strong>
-            <small>
-              {queue().length} von {rows().length - open().length} Bankumsätzen
-            </small>
-          </div>
-          <strong>{euro(sum(queue()))} →</strong>
-        </button>
-        <button class="ff-row" onClick={() => list('Freigegeben')}>
-          <div>
-            <strong>USt-Saldo der freigegebenen Buchungen</strong>
-            <small>Rechenbeispiel aus den erfassten Steuerbeträgen</small>
-          </div>
-          <strong>{euro(vat())} →</strong>
-        </button>
-        <Links
-          items={destinations.filter((d) =>
-            [
-              'Umsatzsteuervoranmeldung',
-              'Jahresabschluss 2026',
-              'Checkliste zum Jahresabschluss',
-            ].includes(d.label)
-          )}
-        />
-        <div class="ff-actions">
-          <Button variant="outline" onClick={() => download(rows())}>
-            Gesamtes Quartal als CSV
-          </Button>
-          <Button onClick={() => setConfirm('quarter')}>
-            {state().closed ? 'Quartal wieder öffnen' : 'Abschluss vorbereiten'}
-          </Button>
-        </div>
-        <Show when={confirm() === 'quarter'}>
-          <p>
-            {state().closed
-              ? 'Buchungen lassen sich danach wieder bearbeiten.'
-              : 'Die Demo sperrt die Periode für Änderungen. ' +
-                queue().length +
-                ' ungeklärte Vorgänge bleiben als Ausnahmen sichtbar.'}{' '}
-            Es erfolgt keine Übermittlung.
-          </p>
+      <Card>
+        <section class="ff-block">
+          <h2>Vorbereitung für die Steuerberatung</h2>
+          <button class="ff-row" onClick={() => list('Zu prüfen')}>
+            <div>
+              <strong>Ungeklärte Vorgänge</strong>
+              <small>
+                {queue().length} von {rows().length - open().length} Bankumsätzen
+              </small>
+            </div>
+            <strong>{euro(sum(queue()))} →</strong>
+          </button>
+          <button class="ff-row" onClick={() => list('Freigegeben')}>
+            <div>
+              <strong>USt-Saldo der freigegebenen Buchungen</strong>
+              <small>Rechenbeispiel aus den erfassten Steuerbeträgen</small>
+            </div>
+            <strong>{euro(vat())} →</strong>
+          </button>
+          <Links
+            items={destinations.filter((d) =>
+              [
+                'Umsatzsteuervoranmeldung',
+                'Jahresabschluss 2026',
+                'Checkliste zum Jahresabschluss',
+              ].includes(d.label)
+            )}
+          />
           <div class="ff-actions">
-            <Button
-              onClick={() => {
-                save(
-                  { closed: !state().closed },
-                  state().closed
-                    ? 'Quartal wieder geöffnet'
-                    : 'Quartal mit ' + queue().length + ' Ausnahmen abgeschlossen'
-                );
-                setConfirm('');
-              }}
-            >
-              {state().closed ? 'Öffnen bestätigen' : 'Abschluss bestätigen'}
+            <Button variant="outline" onClick={() => download(rows())}>
+              Gesamtes Quartal als CSV
             </Button>
-            <Button variant="ghost" onClick={() => setConfirm('')}>
-              Abbrechen
+            <Button onClick={() => setConfirm('quarter')}>
+              {state().closed ? 'Quartal wieder öffnen' : 'Abschluss vorbereiten'}
             </Button>
           </div>
-        </Show>
-      </section>
+          <Show when={confirm() === 'quarter'}>
+            <p>
+              {state().closed
+                ? 'Buchungen lassen sich danach wieder bearbeiten.'
+                : 'Die Demo sperrt die Periode für Änderungen. ' +
+                  queue().length +
+                  ' ungeklärte Vorgänge bleiben als Ausnahmen sichtbar.'}{' '}
+              Es erfolgt keine Übermittlung.
+            </p>
+            <div class="ff-actions">
+              <Button
+                onClick={() => {
+                  save(
+                    { closed: !state().closed },
+                    state().closed
+                      ? 'Quartal wieder geöffnet'
+                      : 'Quartal mit ' + queue().length + ' Ausnahmen abgeschlossen'
+                  );
+                  setConfirm('');
+                }}
+              >
+                {state().closed ? 'Öffnen bestätigen' : 'Abschluss bestätigen'}
+              </Button>
+              <Button variant="ghost" onClick={() => setConfirm('')}>
+                Abbrechen
+              </Button>
+            </div>
+          </Show>
+        </section>
+      </Card>
     </>
   );
   const Tools = () => (
@@ -1516,10 +1562,12 @@ function Finance(props: { store: DemoStore }) {
               );
             return (
               <Show when={items().length}>
-                <section class="ff-block">
-                  <h2>{g}</h2>
-                  <Links items={items()} />
-                </section>
+                <Card>
+                  <section class="ff-block">
+                    <h2>{g}</h2>
+                    <Links items={items()} />
+                  </section>
+                </Card>
               </Show>
             );
           }}
@@ -1539,181 +1587,187 @@ function Finance(props: { store: DemoStore }) {
   return (
     <div class="ff-root" ref={viewport} data-finance="" lang="de"
       on:click={rememberLink} on:keydown={onFinanceKey}>
-      <div class="ff-body">
-        <div class="ff-top">
-          <header class="ff-line ff-wrap">
-            <div class="ff-actions">
-              <strong>Finanzen</strong>
-              <Badge variant="outline">Demodaten</Badge>
-            </div>
-            <div class="ff-actions">
-              <Show when={state().closed}>
-                <Badge variant="secondary">Q4 geschlossen</Badge>
-              </Show>
-              <Button
-                variant={ask() ? 'secondary' : 'primary'}
-                onClick={() => setAsk(!ask())}
-              >
-                {ask() ? 'Schließen' : 'Finanzen fragen'}
-              </Button>
-            </div>
-          </header>
+      <Panel depth={0} hideBorder class="ff-shell">
+        <Panel.Header class="ff-head">
+          <div class="ff-brand">
+            <WalletIcon /><strong>Finanzen</strong>
+            <Badge size="xs" variant="outline">Demodaten</Badge>
+          </div>
           <nav class="ff-nav" aria-label="Finanzmodul">
             <Tabs
-              aria-label="Finanzansicht"
-              variant="grouped"
-              touch="pills"
+              aria-label="Finanzansicht" variant="grouped" touch="pills"
               options={pages.map((p) => ({ value: p, label: p }))}
-              value={page()}
-              onChange={(p: Page) => navigate(p)}
+              value={page()} onChange={(p: Page) => navigate(p)}
             />
           </nav>
-        </div>
-        <Show when={!active() && page() === 'Übersicht' && resume()}>
-          {(entry) => (
-            <div class="ff-line ff-wrap ff-notice">
-              <div>
-                <strong>{entry().name}</strong>
-                <small>Zuletzt geöffnet · {entry().reference}</small>
-              </div>
-              <div class="ff-actions">
-                <Button variant="outline" onClick={() => show(entry())}>Weiterprüfen</Button>
-                <Button variant="ghost" onClick={() => remember('')}>Ausblenden</Button>
-              </div>
-            </div>
-          )}
-        </Show>
-        <Show when={ask()}>
-          <Ask />
-        </Show>
-        <Show when={message()}>
-          <div role="status" class="ff-notice ff-line">
-            <span>{message()}</span>
-            <Button variant="ghost" size="sm" onClick={() => setMessage('')}>
-              OK
+          <div class="ff-actions">
+            <Show when={state().closed}>
+              <Badge size="sm" variant="secondary">Q4 geschlossen</Badge>
+            </Show>
+            <Button variant={ask() ? 'secondary' : 'ghost'} onClick={() => setAsk(!ask())}>
+              <SparkleIcon />{ask() ? 'Schließen' : 'Finanzen fragen'}
             </Button>
           </div>
-        </Show>
-        <Switch>
-          <Match when={active()}>
-            <Review />
-          </Match>
-          <Match when={page() === 'Übersicht'}>
-            <Overview />
-          </Match>
-          <Match when={page() === 'Buchungen'}>
-            <Ledger />
-          </Match>
-          <Match when={page() === 'Quellen'}>
-            <Sources />
-          </Match>
-          <Match when={page() === 'Quartal'}>
-            <Quarter />
-          </Match>
-          <Match when={page() === 'Werkzeuge'}>
-            <Tools />
-          </Match>
-          <Match when={page() === 'Aktivität'}>
-            <h1>Aktivität</h1>
-            <section class="ff-block">
-              <For each={state().history}>
-                {(item) => (
-                  <div class="ff-row" data-activity={item.at}>
+        </Panel.Header>
+        <Panel.Body>
+          <Scroll scrollRef={(element) => { scrollPort = element; }}
+            viewportProps={{ 'data-finance-scroll': '' }}
+            contentProps={{ class: 'ff-content' }}>
+            <div class="ff-body">
+              <Show when={!active() && page() === 'Übersicht' && resume()}>
+                {(entry) => (
+                  <div class="ff-line ff-wrap ff-notice">
                     <div>
-                      <strong>{item.label}</strong>
-                      <small>
-                        {new Date(item.at).toLocaleString('de-AT')} ·{' '}
-                        {item.id ?? 'Finanzen'}
-                      </small>
+                      <strong>{entry().name}</strong>
+                      <small>Zuletzt geöffnet · {entry().reference}</small>
                     </div>
-                    <Show when={activityTask(item.id, item.task)}>
-                      {(t) => <a href={taskHref(t())}>Aufgabe ↗︎</a>}
-                    </Show>
-                    <Show when={item.id}>
-                      <Button
-                        variant="ghost"
-                        onClick={() => {
-                          const r = rows().find((r) => r.id === item.id);
-                          if (r) show(r, item.at);
-                        }}
-                      >
-                        Zum Vorgang →
-                      </Button>
-                    </Show>
+                    <div class="ff-actions">
+                      <Button variant="outline" onClick={() => show(entry())}>Weiterprüfen</Button>
+                      <Button variant="ghost" onClick={() => remember('')}>Ausblenden</Button>
+                    </div>
                   </div>
                 )}
-              </For>
-              <div class="ff-row">
-                <div>
-                  <strong>Demodaten bereit</strong>
-                  <small>
-                    11.12.2026 · Zwei Bankkonten, 26 Umsätze und drei Forderungen
-                  </small>
-                </div>
-              </div>
-            </section>
-          </Match>
-          <Match when={page() === 'Einrichtung'}>
-            <h1>Einrichtung</h1>
-            <section class="ff-block">
-              <h2>Alpenblick Software GmbH</h2>
-              <p>
-                Wien · EUR · 4. Quartal 2026 · Alle Werte sind erfunden. Die Ansichten
-                ändern die Reihenfolge der Bausteine und keine Zugriffsrechte.
-              </p>
-              <div class="ff-actions">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    navigate('Übersicht');
-                    setEdit(true);
-                  }}
-                >
-                  Übersicht anpassen
-                </Button>
-                <Button variant="outline" onClick={() => navigate('Quellen')}>
-                  Quellen verwalten
-                </Button>
-              </div>
-              <Links items={destinations.slice(-2)} />
-            </section>
-            <section class="ff-block">
-              <h2>Demo zurücksetzen</h2>
-              <p>
-                Entfernt lokale Änderungen an Buchungen, Importen, Ansichten und Verlauf.
-                In Macro gespeicherte Aufgaben und andere Bereiche bleiben erhalten.
-              </p>
-              <Show
-                when={confirm() === 'reset'}
-                fallback={
-                  <Button variant="outline" onClick={() => setConfirm('reset')}>
-                    Finanzdaten zurücksetzen
-                  </Button>
-                }
-              >
-                <div class="ff-actions">
-                  <Button
-                    variant="danger"
-                    onClick={() => {
-                      remember('');
-                      setDrafts(new Map());
-                      save(start());
-                      setUndo(undefined);
-                      navigate('Übersicht');
-                      setMessage('Finanzdaten zurückgesetzt');
-                    }}
-                  >
-                    Zurücksetzen bestätigen
-                  </Button>
-                  <Button variant="ghost" onClick={() => setConfirm('')}>
-                    Abbrechen
+              </Show>
+              <Show when={ask()}>
+                <Ask />
+              </Show>
+              <Show when={message()}>
+                <div role="status" class="ff-notice ff-line">
+                  <span>{message()}</span>
+                  <Button variant="ghost" size="sm" onClick={() => setMessage('')}>
+                    OK
                   </Button>
                 </div>
               </Show>
-            </section>
-          </Match>
-        </Switch>
-      </div>
+              <Switch>
+                <Match when={active()}>
+                  <Review />
+                </Match>
+                <Match when={page() === 'Übersicht'}>
+                  <Overview />
+                </Match>
+                <Match when={page() === 'Buchungen'}>
+                  <Ledger />
+                </Match>
+                <Match when={page() === 'Quellen'}>
+                  <Sources />
+                </Match>
+                <Match when={page() === 'Quartal'}>
+                  <Quarter />
+                </Match>
+                <Match when={page() === 'Werkzeuge'}>
+                  <Tools />
+                </Match>
+                <Match when={page() === 'Aktivität'}>
+                  <h1>Aktivität</h1>
+                  <Card>
+                    <section class="ff-block">
+                      <For each={state().history}>
+                        {(item) => (
+                          <div class="ff-row" data-activity={item.at}>
+                            <div>
+                              <strong>{item.label}</strong>
+                              <small>
+                                {new Date(item.at).toLocaleString('de-AT')} ·{' '}
+                                {item.id ?? 'Finanzen'}
+                              </small>
+                            </div>
+                            <Show when={activityTask(item.id, item.task)}>
+                              {(t) => <a href={taskHref(t())}>Aufgabe ↗︎</a>}
+                            </Show>
+                            <Show when={item.id}>
+                              <Button
+                                variant="ghost"
+                                onClick={() => {
+                                  const r = rows().find((r) => r.id === item.id);
+                                  if (r) show(r, item.at);
+                                }}
+                              >
+                                Zum Vorgang →
+                              </Button>
+                            </Show>
+                          </div>
+                        )}
+                      </For>
+                      <div class="ff-row">
+                        <div>
+                          <strong>Demodaten bereit</strong>
+                          <small>
+                            11.12.2026 · Zwei Bankkonten, 26 Umsätze und drei Forderungen
+                          </small>
+                        </div>
+                      </div>
+                    </section>
+                  </Card>
+                </Match>
+                <Match when={page() === 'Einrichtung'}>
+                  <h1>Einrichtung</h1>
+                  <Card>
+                    <section class="ff-block">
+                      <h2>Alpenblick Software GmbH</h2>
+                      <p>
+                        Wien · EUR · 4. Quartal 2026 · Alle Werte sind erfunden. Die Ansichten
+                        ändern die Reihenfolge der Bausteine und keine Zugriffsrechte.
+                      </p>
+                      <div class="ff-actions">
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            navigate('Übersicht');
+                            setEdit(true);
+                          }}
+                        >
+                          Übersicht anpassen
+                        </Button>
+                        <Button variant="outline" onClick={() => navigate('Quellen')}>
+                          Quellen verwalten
+                        </Button>
+                      </div>
+                      <Links items={destinations.slice(-2)} />
+                    </section>
+                  </Card>
+                  <Card>
+                    <section class="ff-block">
+                      <h2>Demo zurücksetzen</h2>
+                      <p>
+                        Entfernt lokale Änderungen an Buchungen, Importen, Ansichten und Verlauf.
+                        In Macro gespeicherte Aufgaben und andere Bereiche bleiben erhalten.
+                      </p>
+                      <Show
+                        when={confirm() === 'reset'}
+                        fallback={
+                          <Button variant="outline" onClick={() => setConfirm('reset')}>
+                            Finanzdaten zurücksetzen
+                          </Button>
+                        }
+                      >
+                        <div class="ff-actions">
+                          <Button
+                            variant="danger"
+                            onClick={() => {
+                              remember('');
+                              setDrafts(new Map());
+                              save(start());
+                              setUndo(undefined);
+                              navigate('Übersicht');
+                              setMessage('Finanzdaten zurückgesetzt');
+                            }}
+                          >
+                            Zurücksetzen bestätigen
+                          </Button>
+                          <Button variant="ghost" onClick={() => setConfirm('')}>
+                            Abbrechen
+                          </Button>
+                        </div>
+                      </Show>
+                    </section>
+                  </Card>
+                </Match>
+              </Switch>
+            </div>
+          </Scroll>
+        </Panel.Body>
+      </Panel>
     </div>
   );
 }

@@ -95,7 +95,18 @@ function pass(step) {
     if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== site.origin)
       results.external.push(new URL(r.url()).hostname);
   });
-  const root = p.locator('[data-finance]').first();
+  // The header and navigation are siblings of the scrollable finance content.
+  const root = p.locator('.ff-root:visible').first();
+  const shell = root.locator('.ff-shell[data-surface]');
+  const scroll = root.locator('[data-finance-scroll]');
+  const laptop = { width: 1280, height: 800 };
+  const resize = async (size) => {
+    await p.setViewportSize(size);
+    // Let Macro update its sidebar and container queries before reading geometry.
+    await root.evaluate(() => new Promise((done) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => done(true)))
+    ));
+  };
   const find = (t) => root.getByText(t, { exact: true }).first();
   const check = async (t) => find(t).waitFor({ state: 'visible' });
   const click = async (t) => {
@@ -116,14 +127,43 @@ function pass(step) {
     assert((await proof.evaluate((canvas) => canvas.width)) >= 1199);
   };
   const layout = async () => {
-    const v = await root.evaluate((x) => [
-      x.scrollWidth,
-      x.clientWidth,
-      document.documentElement.scrollWidth,
-      innerWidth,
-    ]);
+    const v = await root.evaluate((x) => {
+      const scroller = x.querySelector('[data-finance-scroll]');
+      return [
+        x.scrollWidth,
+        x.clientWidth,
+        document.documentElement.scrollWidth,
+        innerWidth,
+        scroller?.scrollWidth ?? 0,
+        scroller?.clientWidth ?? 0,
+      ];
+    });
     console.log('widths', v);
-    assert(v[0] <= v[1] + 1 && v[2] <= v[3] + 1);
+    assert(v[0] <= v[1] + 1 && v[2] <= v[3] + 1 && v[4] <= v[5] + 1);
+  };
+  const nativeOverview = async () => {
+    await shell.locator('.ff-head').waitFor({ state: 'visible' });
+    await scroll.waitFor({ state: 'visible' });
+    await scroll.locator('.ff-kpis[data-slot="card"]').waitFor({ state: 'visible' });
+    const rows = scroll.locator('[data-entry] [data-slot="item"]');
+    await rows.nth(3).waitFor({ state: 'visible' });
+    const entries = await rows.evaluateAll((items) =>
+      items.map((item) => item.closest('[data-entry]').dataset.entry)
+    );
+    assert(new Set(entries).size >= 4, 'Mindestens vier Buchungen müssen Macro Item verwenden');
+    await layout();
+  };
+  const nativeRail = async (rail) => {
+    await rail.waitFor({ state: 'visible' });
+    await root.locator('.ff-native-keys').first().waitFor({ state: 'visible' });
+    const buttons = rail.locator('button[data-review][data-button][data-slot="button"]');
+    await buttons.first().waitFor({ state: 'visible' });
+    assert.equal(await buttons.count(), await rail.locator('[data-review]').count());
+    await check('Beleg zuordnen');
+    const railBox = await rail.boundingBox();
+    const actionBox = await find('Beleg zuordnen').boundingBox();
+    assert(railBox && actionBox && railBox.x + railBox.width <= actionBox.x);
+    await layout();
   };
   try {
     await p.goto(file, { waitUntil: 'domcontentloaded', timeout: 85000 });
@@ -131,9 +171,18 @@ function pass(step) {
     await check('Finanzübersicht');
     await p.waitForTimeout(1000);
     console.log('title', await p.title());
-    await layout();
+    await nativeOverview();
     await shot(label + '.png');
     pass('Kaltstart und Layout');
+    pass('Macro Panel, Scroll, Card und Item in der Übersicht');
+    if (!mobile) {
+      const desktop = p.viewportSize();
+      await resize(laptop);
+      await nativeOverview();
+      await shot('MacBook-1280.png');
+      await resize(desktop);
+      pass('Native Übersicht bei 1280 × 800');
+    }
     await click('Geschäftsführung');
     await click('Anpassen');
     await click('Ausblenden');
@@ -157,15 +206,24 @@ function pass(step) {
       await check('Finanzübersicht');
       pass('Tastatur in der Prüfliste');
 
-      await row('B-1048');
+      await click('Prüfung starten');
       await root.locator('.ff-review').waitFor({ state: 'visible' });
       assert((await root.evaluate((el) => el.clientWidth)) >= 900);
       const rail = root.locator('.ff-rail');
-      await rail.waitFor({ state: 'visible' });
-      await check('Beleg zuordnen');
-      const railBox = await rail.boundingBox();
-      const actionBox = await find('Beleg zuordnen').boundingBox();
-      assert(railBox && actionBox && railBox.x + railBox.width <= actionBox.x);
+      await nativeRail(rail);
+      const desktop = p.viewportSize();
+      await resize(laptop);
+      if ((await root.evaluate((el) => el.clientWidth)) >= 900) {
+        await nativeRail(rail);
+      } else {
+        await rail.waitFor({ state: 'hidden' });
+        await check('Beleg zuordnen');
+        await layout();
+      }
+      await shot('MacBook-Review-1280.png');
+      await resize(desktop);
+      await nativeRail(rail);
+      pass('Macro-Schaltflächen und Tastaturhinweise bei 1280 und 1440 px');
       const current = (id) => rail.locator(`[data-review="${id}"][aria-current="true"]`);
       await current('B-1048').click();
       await current('B-1048').press('j');
@@ -213,12 +271,12 @@ function pass(step) {
       await checkPreview();
       const wide = p.viewportSize();
       const rail = root.locator('.ff-rail');
-      await p.setViewportSize({ width: 880, height: 800 });
+      await resize({ width: 880, height: 800 });
       await rail.waitFor({ state: 'hidden' });
       assert((await root.evaluate((el) => el.clientWidth)) < 900);
       await checkPreview();
       await layout();
-      await p.setViewportSize(wide);
+      await resize(wide);
       await rail.waitFor({ state: 'visible' });
       assert((await root.evaluate((el) => el.clientWidth)) >= 900);
       assert.equal(await current.getAttribute('aria-current'), 'true');
@@ -293,7 +351,7 @@ function pass(step) {
       await click('← Zurück');
       pass('PDF-Wechsel von Moser zu Kaltenbach entfernt die vorherige Vorschau');
     }
-    await p.getByLabel('Buchungen suchen').first().fill('Moser');
+    await root.getByLabel('Buchungen suchen').first().fill('Moser');
     assert.equal(await root.locator('[data-entry]').count(), 1);
     await layout();
     if (!mobile) {
@@ -359,7 +417,7 @@ function pass(step) {
     assert.equal(new Set(links.map(([, href]) => href)).size, 46);
     assert.equal(links.length, 46);
     assert(links.every(([, href]) => href.startsWith('#/')));
-    await p.getByLabel('Werkzeuge suchen').first().fill('Moser');
+    await root.getByLabel('Werkzeuge suchen').first().fill('Moser');
     assert((await root.locator('a').count()) > 0);
     pass('Werkzeugverzeichnis und Suche');
     await click('Aktivität');

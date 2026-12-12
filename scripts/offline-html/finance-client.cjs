@@ -105,8 +105,8 @@ const adapters = {
       /function setProperty\(node, name, value\) \{[^}]*\}/
     )[0],
   ui:
-    ext(original.ui, 'It as Button, Ot as Input, pt as Badge, Lt as buttonClasses') +
-    ext(original.tabs, 'di as Tabs'),
+    ext(original.ui, 'It as Button, Ot as Input, pt as Badge, Lt as buttonClasses, Jn as Panel, Xn as Scroll, R as Item, L as Card, Kt as Hotkey, mt as CountBadge') +
+    ext(original.tabs, 'di as Tabs, Ti as NavRow, bi as ProgressRing'),
   store: ext(original.store, 'ya as getDemoStore, Hi as ids'),
 };
 const plugin = {
@@ -129,6 +129,14 @@ const plugin = {
       path: 'worker', namespace: 'native',
     }));
     const icons = {
+      '@phosphor/wallet.svg': 'wallet-CJbr2D-8.js',
+      '@phosphor/envelope-simple.svg': 'envelope-simple-pgFp0RbN.js',
+      '@phosphor/check-square.svg': 'check-square-Cc8c_lUM.js',
+      '@phosphor/sparkle.svg': 'sparkle-DDfbEz4J.js',
+      '@phosphor/chart-line-up.svg': 'chart-line-up-DcT2WB6z.js',
+      '@phosphor/folder-open.svg': 'folder-open-BnlAH2Ei.js',
+      '@phosphor/pencil.svg': 'pencil-C9RghRBJ.js',
+      '@phosphor/clock.svg': 'clock-BXHsGAld.js',
       '@phosphor/bank.svg': 'bank-BSwxgVWW.js',
       '@phosphor/receipt.svg': 'receipt-B_HtLPyB.js',
       '@phosphor/clipboard-text.svg': 'clipboard-text-XqIg-RfZ.js',

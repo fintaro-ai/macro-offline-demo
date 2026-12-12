@@ -18,6 +18,8 @@ Dieser Zweig erweitert die deutsche Offline-Demo für die fiktive Alpenblick Sof
 
 ## Technische Einbindung
 
+Der Arbeitsbereich verwendet zwölf Komponenten aus Macro. `Panel` und `Scroll` bilden den Rahmen. `Card`, `Item` und `NavRow` zeigen die Finanzdaten. `Badge`, `CountBadge`, `ProgressRing`, `Hotkey`, `Button`, `Tabs` und `Input` kommen ebenfalls aus `@ui`. Die Anordnung der Bereiche, die Finanzlogik und das SVG der 13-Wochen-Vorschau gehören zum Modul. Die Demodaten bleiben lokal. Für die Finanzfunktionen ist kein AJAX-Backend erforderlich.
+
 - `nav.ts` und `route.ts` registrieren einen einzigen neuen Arbeitsbereich über Sidebar, Dock und Split-Router. Standardaktionen laufen über die Komponenten aus `@ui`.
 - `destinations.ts` berechnet die Dokument-, E-Mail-, Aufgaben- und Firmenverweise über die UUIDs der vorhandenen Demo-Seeds.
 - `state.ts` speichert in der lokalen Demo-Welt pro angemeldeter Person. Vorlagen ändern die Anzeige. Eine bestätigte Rückfrage verwendet das Aufgabenprojekt und die Eigenschaften der vorhandenen Belegaufgabe.
@@ -65,6 +67,7 @@ Nach dem Öffnen einer Aufgabe, eines Belegs oder eines Kontakts aus der Buchung
 
 ## Prüfung auf dem MacBook
 
+- **Prüfung starten** öffnet den ersten ungeklärten Bankumsatz. Die Aktion erscheint, solange offene Prüffälle vorliegen und die Übersicht im Lesemodus ist.
 - Ab 900 px Platz im Macro-Bereich bleiben Liste und Detail nebeneinander geöffnet. Beide Seiten scrollen unabhängig. **Fokus** blendet die Liste aus. Schmalere Bereiche zeigen automatisch das Detail mit Vor- und Zurücknavigation.
 - Die Prüfreihenfolge folgt beim Öffnen dem Suchergebnis, der gefilterten Buchungsliste oder dem jeweiligen Abschnitt der Übersicht. Eine Freigabe bleibt bis zum Wechsel sichtbar. **Nächster Prüffall** überspringt geklärte Buchungen und beginnt am Ende wieder vorne.
 - **J** und **K** wechseln die Buchung. Im Listenbereich funktionieren auch die Pfeiltasten. **Escape** schließt zuerst die Vorschau, dann den Fokus und schließlich die Prüfung. Tastenkombinationen mit Modifikatortasten gehören weiterhin zu Macro.
