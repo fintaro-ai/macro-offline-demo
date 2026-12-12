@@ -99,6 +99,7 @@ function pass(step) {
     const fimura = process.env.MACRO_FINANCE_DEMO === 'fimura';
     const brand = fimura ? 'fimura' : 'fintaro-workspace';
     await p.locator(`html[data-brand-kit="${brand}"]`).waitFor();
+    const draftNote = 'Bitte bis Freitag prüfen.';
     if (fimura) assert.match(await p.title(), /FIMURA/);
     if (mobile) {
       const preview = p.getByRole('button', { name: /PO-4410.*BK-4471/ }).first();
@@ -120,6 +121,12 @@ function pass(step) {
       await p.getByRole('button', { name: 'Finanzen', exact: true }).first().tap();
     } else {
       await draft.waitFor();
+      if (fimura) {
+        await draft.press('Control+End');
+        await p.keyboard.press('Enter');
+        await p.keyboard.insertText(draftNote);
+        await draft.filter({ hasText: draftNote }).waitFor();
+      }
       await p.locator('[data-sidebar-next-item=finance]').first().click();
     }
     pass('Vom Rechnungsentwurf zu Finanzen');
@@ -332,6 +339,19 @@ function pass(step) {
       });
       assert.match(await p.title(), /Rechnung RZ Süd/);
       pass('PDF der Buchung lokal geladen');
+    }
+    if (fimura && !mobile) {
+      // Both brands use the same synthetic user, thread and browser profile.
+      for (const kit of ['fintaro-workspace', 'fimura']) {
+        const url = new URL(file);
+        url.search = `?demo-preset=minimal&demo-clean&demo-brand=${kit}`;
+        url.hash = `/mail/${thread}`;
+        await p.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 85000 });
+        await p.locator(`html[data-brand-kit="${kit}"]`).waitFor({ timeout: 30000 });
+        await draft.waitFor({ timeout: 30000 });
+        assert.equal((await draft.innerText()).includes(draftNote), kit === 'fimura');
+      }
+      pass('Eigener Mailentwurf nach Wechsel zu Fintaro und zurück');
     }
     assert.deepEqual(results.errors, []);
     assert.deepEqual(results.external, []);

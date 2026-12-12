@@ -1,4 +1,9 @@
+import { bootKitId } from '@app/demo/agent/persona/current';
 import { DEMO_MODE, isStudioOnboardingPreview } from '@app/demo/mode';
+import {
+  brandRequestId,
+  DEMO_BRAND_PARAM,
+} from '@app/demo/studio/engine/brand-request';
 import type { SaveEmailDraft } from '@app/features/email-compose/context/compose-capabilities';
 import type {
   DraftAttempt,
@@ -30,13 +35,23 @@ import {
 
 import type { EmailSendIntent } from './send-intent';
 
-// The signup frame runs a different synthetic user under the same origin.
-const preview = DEMO_MODE && isStudioOnboardingPreview();
-const EPOCH_KEY = preview
-  ? 'macro-demo:studio-preview:email-working-copies:epoch'
+// The preview and FIMURA share message IDs with the default demo inbox.
+// The editor can start before the installer consumes the brand in the URL.
+function draftScope() {
+  if (!DEMO_MODE) return;
+  if (isStudioOnboardingPreview()) return 'macro-demo:studio-preview';
+  const requested =
+    typeof location === 'undefined'
+      ? undefined
+      : brandRequestId(new URLSearchParams(location.search).get(DEMO_BRAND_PARAM));
+  if ((requested ?? bootKitId()) === 'fimura') return 'macro-fimura';
+}
+const scope = draftScope();
+const EPOCH_KEY = scope
+  ? `${scope}:email-working-copies:epoch`
   : 'email-working-copies:epoch';
-const databaseName = preview
-  ? 'macro-demo-studio-preview-email-working-copies-v1'
+const databaseName = scope
+  ? `${scope.replace(':', '-')}-email-working-copies-v1`
   : undefined;
 export const localDraftStore = createLocalDraftStore(databaseName, (event) => {
   const context = {

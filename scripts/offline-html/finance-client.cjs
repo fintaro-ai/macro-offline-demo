@@ -316,6 +316,19 @@ async function main() {
     'this.persistence=e.persistence??await Ls()',
     `this.persistence=e.persistence??FTWorkspace.invoiceWorkspace(await Ls(),e.version,"${requestId}",G_()??$g()?.kit?.id)`
   );
+  // The editor can start before the installer has consumed the brand URL.
+  // Match local-drafts.ts, including the preview's existing storage names.
+  const drafts = 'startup-app-canvasRender-4-DtLNj3V4.js';
+  const draftScope = `it() ? "macro-demo:studio-preview" :
+    (new URLSearchParams(location.search).get("demo-brand")?.trim().toLowerCase()
+      || ftPending() || ftSnapshot()?.kit?.id) === "fimura" ? "macro-fimura" : void 0`;
+  changes[drafts] =
+    'import {$n as ftPending,tr as ftSnapshot} from "./' + original.store + '";\n' +
+    change(
+      raw(drafts),
+      'var da=it(),fa=da?`macro-demo:studio-preview:email-working-copies:epoch`:`email-working-copies:epoch`,V=ci(da?`macro-demo-studio-preview-email-working-copies-v1`:void 0,',
+      `var da=${draftScope},fa=(da?da+":":"")+"email-working-copies:epoch",V=ci(da?da.replace(":","-")+"-email-working-copies-v1":void 0,`
+    );
   const thread = CUSTOMER_THREADS.find((t) => t.key === invoice.key);
   const task = TASKS.find((t) => t.key === invoice.key);
   const name = DRIVE_ITEMS.find((d) => d.key === invoice.document).name;
