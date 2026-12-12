@@ -1,3 +1,11 @@
+import rzProof from '../../assets/documents-editors/rechnung-rz-sued.de.pdf?inline';
+import moserProof from '../../assets/documents-editors/honorarnote-moser.de.pdf?inline';
+import kaltenbachProof from '../../assets/documents-editors/ausgangsrechnung-kaltenbach.de.pdf?inline';
+import PdfJsWorker from '../../../features/block-pdf/PdfViewer/pdfjs-worker?worker';
+import CalendarIcon from '@phosphor/calendar-blank.svg';
+import CheckListIcon from '@phosphor/clipboard-text.svg';
+import ReceiptIcon from '@phosphor/receipt.svg';
+import BankIcon from '@phosphor/bank.svg';
 import { Badge, Button, Input, Tabs } from '@ui';
 import {
   createMemo,
@@ -5,6 +13,7 @@ import {
   For,
   Match,
   onCleanup,
+  onMount,
   Show,
   Switch,
 } from 'solid-js';
@@ -18,6 +27,7 @@ import {
   normalize,
   pending,
   preset,
+  linkedReceipt,
   receiptTask,
   type Role,
   type State,
@@ -44,6 +54,8 @@ const filters = [
   'Beleg fehlt',
   'Forderungen',
   'Freigegeben',
+  'Mit Aufgabe',
+  'Entwürfe',
 ] as const;
 type Filter = (typeof filters)[number];
 const roles: { value: Role; label: string }[] = [
@@ -77,8 +89,10 @@ export function AccountsView(props: { store: DemoStore }) {
   const snapshot = accountSnapshot();
   const read = () => snapshot.read(store.kv.get<State | string>(key)) ?? start();
   const [state, setState] = createSignal(read());
+  const [taskRevision, setTaskRevision] = createSignal(0);
   onCleanup(
     store.on((c) => {
+      if (c.table === 'tpd_tasks') setTaskRevision((revision) => revision + 1);
       if (c.table === 'kv' && c.id === key) setState(read());
     })
   );
@@ -90,7 +104,62 @@ export function AccountsView(props: { store: DemoStore }) {
   const [ask, setAsk] = createSignal(false);
   const [selected, setSelected] = createSignal('');
   const [message, setMessage] = createSignal('');
-  const [draft, setDraft] = createSignal('');
+  // Task text stays in memory in this mounted pane. An empty input is still a draft.
+  const [drafts, setDrafts] = createSignal<ReadonlyMap<string, string>>(new Map());
+  const draft = () => drafts().get(selected()) ?? '';
+  const writing = () => drafts().has(selected());
+  function setDraft(text: string) {
+    if (!writing()) requestAnimationFrame(() => {
+      viewport.querySelector<HTMLElement>('.ff-detail input[aria-label="Aufgabenentwurf"]')?.focus();
+    });
+    setDrafts(new Map(drafts()).set(selected(), text));
+  }
+  function discardDraft() {
+    const next = new Map(drafts());
+    next.delete(selected());
+    setDrafts(next);
+    recoverFocus();
+  }
+  const [reviewIds, setReviewIds] = createSignal<string[]>([]);
+  const [collection, setCollection] = createSignal('');
+  const [focusMode, setFocusMode] = createSignal(false);
+  let returnTop = 0;
+  let originActivity = '';
+  // Only reclaim focus if this split owned it before the responsive layout
+  // hid an element. Resizing an unrelated Macro panel must not steal focus.
+  onMount(() => {
+    let owned: HTMLElement | null = null;
+    const mark = (e: FocusEvent) => {
+      owned = e.target instanceof HTMLElement && e.target.closest('.ff-review') ? e.target : null;
+    };
+    viewport.addEventListener('focusin', mark);
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!viewport.isConnected || !selected() || !owned?.isConnected) return;
+        if (!owned.getClientRects().length &&
+            (document.activeElement === document.body || document.activeElement === owned)) {
+          viewport.querySelector<HTMLElement>('.ff-detail')?.focus({ preventScroll: true });
+        }
+        revealCurrent();
+      });
+    });
+    observer.observe(viewport);
+    onCleanup(() => {
+      viewport.removeEventListener('focusin', mark);
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    });
+  });
+  function revealCurrent() {
+    const current = viewport.querySelector<HTMLElement>('[data-review][aria-current="true"]');
+    if (current?.offsetWidth) current.scrollIntoView({ block: 'nearest' });
+  }
+  function toggleFocus() {
+    setFocusMode(!focusMode());
+    if (!focusMode()) requestAnimationFrame(revealCurrent);
+  }
   const [confirm, setConfirm] = createSignal('');
   const [edit, setEdit] = createSignal(false);
   const [undo, setUndo] = createSignal<{ before: Entry; after: Entry }>();
@@ -132,39 +201,160 @@ export function AccountsView(props: { store: DemoStore }) {
       remember(selected());
     }
   }
+  const [preview, setPreview] = createSignal(false);
+  const proofs = new Map([
+    ['rechnung-rz-sued', rzProof],
+    ['honorarnote-moser', moserProof],
+    ['ausgangsrechnung-kaltenbach', kaltenbachProof],
+  ]);
+  const proofKey = () => {
+    const row = active();
+    if (row?.doc && row.status !== 'missing' && proofs.has(row.doc)) return row.doc;
+  };
+  function Proof(p: { doc: string }) {
+    const figure = document.createElement('figure');
+    figure.className = 'ff-proof';
+    const caption = document.createElement('figcaption');
+    caption.setAttribute('role', 'status');
+    caption.textContent = 'Beleg wird geladen …';
+    const canvas = document.createElement('canvas');
+    canvas.hidden = true;
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'Erste Seite des Originalbelegs');
+    figure.append(canvas, caption);
+    let stopped = false;
+    let dispose: (() => Promise<void>) | undefined;
+    onCleanup(() => {
+      stopped = true;
+      dispose?.().catch(() => {});
+    });
+    onMount(async () => {
+      try {
+        const file = proofs.get(p.doc);
+        if (!file) return;
+        const [mod, source] = await Promise.all([
+          import('pdfjs-dist'),
+          fetch(file).then((response) => response.arrayBuffer()),
+        ]);
+        if (stopped) return;
+        const pdf = (mod as unknown as { default?: typeof import('pdfjs-dist') }).default ?? mod;
+        if (!pdf.GlobalWorkerOptions.workerPort)
+          pdf.GlobalWorkerOptions.workerPort = new PdfJsWorker();
+        const task = pdf.getDocument({ data: new Uint8Array(source), isEvalSupported: false });
+        dispose = async () => { await task.destroy(); };
+        const doc = await task.promise;
+        if (stopped) return;
+        const page = await doc.getPage(1);
+        if (stopped) return;
+        const base = page.getViewport({ scale: 1 });
+        const area = page.getViewport({ scale: 1200 / base.width });
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw Error('canvas');
+        canvas.width = Math.ceil(area.width);
+        canvas.height = Math.ceil(area.height);
+        await page.render({ canvasContext: ctx, viewport: area }).promise;
+        if (stopped) return;
+        canvas.hidden = false;
+        caption.textContent = 'Seite 1 von ' + doc.numPages + ' · Zum Vergrößern anklicken';
+        figure.dataset.ready = 'true';
+        canvas.tabIndex = 0;
+        canvas.setAttribute('role', 'button');
+        const zoom = () => {
+          const large = figure.classList.toggle('ff-zoom');
+          canvas.setAttribute('aria-pressed', String(large));
+          caption.textContent = 'Seite 1 von ' + doc.numPages + (large ? ' · Verkleinern' : ' · Zum Vergrößern anklicken');
+          if (!large) figure.scrollTo(0, 0);
+        };
+        canvas.onclick = zoom;
+        canvas.onkeydown = (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            zoom();
+          }
+        };
+      } catch {
+        if (!stopped) caption.textContent = 'Vorschau nicht verfügbar. Öffne den Originalbeleg in Drive.';
+      }
+    });
+    return figure;
+  }
+  function recoverFocus() {
+    requestAnimationFrame(() => {
+      if (!viewport.isConnected || !selected() || document.activeElement !== document.body) return;
+      const current = viewport.querySelector<HTMLElement>('[data-review][aria-current="true"]');
+      const detail = viewport.querySelector<HTMLElement>('.ff-detail');
+      (current?.offsetWidth ? current : detail)?.focus({ preventScroll: true });
+    });
+  }
   function onFinanceKey(event: KeyboardEvent) {
     const target = event.target;
     if (
       !(target instanceof HTMLElement) || event.defaultPrevented ||
       event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-      event.isComposing || target.closest('input, textarea, select, [contenteditable]')
+      event.isComposing || target.closest('[role="dialog"], [role="menu"], [role="tablist"], [role="radiogroup"]')
     ) return;
-    if (event.key === 'Escape' && !draft() && !confirm()) {
-      if (ask()) setAsk(false);
-      else if (active()) backToList();
-      else if (edit()) setEdit(false);
+    if (target.matches('input[aria-label="Buchungen suchen"]')) {
+      if (event.key === 'Escape' && term()) setTerm('');
+      else if (event.key === 'ArrowDown' && visible().length)
+        viewport.querySelector<HTMLElement>('[data-entry]')?.focus();
+      else if (event.key === 'Enter' && visible().length === 1) show(visible()[0]);
       else return;
       event.preventDefault();
       event.stopPropagation();
       return;
     }
-    if (!target.matches('[data-entry]') || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
-    const entries = Array.from(viewport.querySelectorAll<HTMLElement>('[data-entry]'));
-    const next = entries.indexOf(target) + (event.key === 'ArrowDown' ? 1 : -1);
+    if (target.closest('input, textarea, select, [contenteditable]')) return;
+    if (event.key === ' ' && target.matches('[data-review]') && proofKey()) {
+      if (!event.repeat) setPreview(!preview());
+    } else if (event.key === 'Escape' && !confirm()) {
+      if (ask()) setAsk(false);
+      else if (preview()) { setPreview(false); recoverFocus(); }
+      else if (active() && focusMode()) toggleFocus();
+      else if (active()) backToList();
+      else if (edit()) setEdit(false);
+      else return;
+    } else {
+      const step = event.key === 'j' || event.key === 'ArrowDown' ? 1 :
+        event.key === 'k' || event.key === 'ArrowUp' ? -1 : 0;
+      if (!step || ask()) return;
+      if (target.closest('.ff-review')) {
+        if (event.key.startsWith('Arrow') && !target.matches('[data-review]')) return;
+        stepTo(step);
+      } else {
+        if (!target.matches('[data-entry]')) return;
+        const entries = Array.from(viewport.querySelectorAll<HTMLElement>('[data-entry]'));
+        const next = entries.indexOf(target) + step;
+        if (next < 0 && page() === 'Buchungen')
+          viewport.querySelector<HTMLElement>('input[aria-label="Buchungen suchen"]')?.focus();
+        else entries[next]?.focus();
+      }
+    }
     event.preventDefault();
     event.stopPropagation();
-    entries[next]?.focus();
   }
   function backToList() {
     const before = selected();
+    const position = index();
+    setPreview(false);
     setSelected('');
-    setDraft('');
     setConfirm('');
     setMessage('');
     setUndo(undefined);
+    setFocusMode(false);
     requestAnimationFrame(() => {
+      if (!viewport.isConnected || selected()) return;
+      viewport.scrollTop = returnTop;
       const buttons = Array.from(viewport.querySelectorAll<HTMLElement>('[data-entry]'));
-      (buttons.find((b) => b.dataset.entry === before) ?? buttons[0])?.focus();
+      const activity = originActivity && page() === 'Aktivität'
+        ? Array.from(viewport.querySelectorAll<HTMLElement>('[data-activity]'))
+            .find((el) => el.dataset.activity === originActivity)?.querySelector('button')
+        : undefined;
+      const target = activity ?? buttons.find((b) => b.dataset.entry === before)
+        ?? buttons[Math.min(position, buttons.length - 1)];
+      if (target) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'nearest' });
+      } else viewport.querySelector<HTMLElement>('.ff-nav [data-checked]')?.focus();
     });
   }
   function related(r: Entry) {
@@ -189,6 +379,8 @@ export function AccountsView(props: { store: DemoStore }) {
       if (filter() === 'Zu prüfen' && !pending(r)) return false;
       if (filter() === 'Beleg fehlt' && r.status !== 'missing') return false;
       if (filter() === 'Forderungen' && r.status !== 'receivable') return false;
+      if (filter() === 'Mit Aufgabe' && !taskFor(r)) return false;
+      if (filter() === 'Entwürfe' && !drafts().has(r.id)) return false;
       if (filter() === 'Freigegeben' && r.status !== 'approved') return false;
       return normalize(
         [
@@ -218,11 +410,12 @@ export function AccountsView(props: { store: DemoStore }) {
       .catch(() => setMessage('Der Browser konnte die Änderungen nicht speichern.'));
   }
   function navigate(p: Page) {
+    setPreview(false);
     setSelected('');
     setPage(p);
     setFilter('Alle');
     setTerm('');
-    setDraft('');
+    setFocusMode(false);
     setConfirm('');
     setMessage('');
     setEdit(false);
@@ -245,27 +438,77 @@ export function AccountsView(props: { store: DemoStore }) {
     setFilter(f);
     setTerm(q);
   }
-  function show(r: Entry) {
+  // Snapshot the order, never the objects. Approving a row must not displace
+  // it while the user is checking the result or undoing the change.
+  const review = createMemo(() => {
+    const byId = new Map(rows().map((row) => [row.id, row] as const));
+    return reviewIds().flatMap((id) => byId.get(id) ?? []);
+  });
+  const index = () => review().findIndex((item) => item.id === selected());
+  const nextPending = createMemo(() => {
+    const all = review();
+    const i = index();
+    if (i < 0) return;
+    return [...all.slice(i + 1), ...all.slice(0, i)].find(pending);
+  });
+  function stepTo(step: number) {
+    const next = review()[index() + step];
+    if (next) show(next);
+  }
+  function show(r: Entry, activity = '') {
+    if (r.id === selected()) return;
+    if (!selected()) {
+      returnTop = viewport.scrollTop;
+      originActivity = activity;
+      let group = rows();
+      let title = 'Buchungen';
+      if (page() === 'Buchungen' && visible().some((v) => v.id === r.id)) {
+        group = visible();
+        title = filter() === 'Alle' ? 'Buchungen' : filter();
+        if (term().trim()) title += ' · ' + term().trim();
+      } else if (pending(r)) {
+        group = queue();
+        title = 'Prüfliste';
+      } else if (r.status === 'receivable') {
+        group = open().slice().sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''));
+        title = 'Offene Posten';
+      }
+      setReviewIds(group.map((v) => v.id));
+      setCollection(title);
+    }
     if (r.id === last()) remember('');
+    setPreview(false);
     setSelected(r.id);
-    setDraft('');
     setConfirm('');
     setMessage('');
     setAsk(false);
     setUndo(undefined);
     viewport.scrollTop = 0;
+    requestAnimationFrame(() => {
+      if (!viewport.isConnected || selected() !== r.id) return;
+      if (viewport.querySelector('.ff-detail input:focus')) return;
+      const current = viewport.querySelector<HTMLElement>('[data-review][aria-current="true"]');
+      const detail = viewport.querySelector<HTMLElement>('.ff-detail');
+      if (detail) detail.scrollTop = 0;
+      if (current?.offsetWidth) {
+        current.focus({ preventScroll: true });
+        current.scrollIntoView({ block: 'nearest' });
+      } else detail?.focus({ preventScroll: true });
+    });
   }
   function update(r: Entry, status: Status, label: string) {
-    if (state().closed || active() !== r) return;
+    if (state().closed || writing() || active() !== r) return;
+    if (status === 'missing') setPreview(false);
     const after = { ...r, status };
     setUndo({ before: r, after });
-    setDraft('');
+    discardDraft();
     setConfirm('');
     save({ entries: rows().map((v) => (v.id === r.id ? after : v)) }, label, r.id);
   }
   function revert() {
+    recoverFocus();
     const u = undo();
-    if (!u || state().closed || active() !== u.after) return;
+    if (!u || writing() || state().closed || active() !== u.after) return;
     save(
       { entries: rows().map((r) => (r === u.after ? u.before : r)) },
       'Änderung rückgängig gemacht',
@@ -297,16 +540,34 @@ export function AccountsView(props: { store: DemoStore }) {
   function makeTask(r: Entry) {
     if (state().closed || !draft().trim() || active() !== r) return;
     try {
+      if (taskFor(r)) {
+        setMessage('Es gibt bereits eine Aufgabe. Dein Entwurf bleibt zum Kopieren geöffnet.');
+        return;
+      }
       const task = receiptTask(store, r, draft().trim());
       if (!state().history.some((h) => h.task === task))
         save({}, 'Aufgabe für die Buchhaltung gespeichert', r.id, task);
-      setDraft('');
+      discardDraft();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Bitte erneut versuchen.');
     }
   }
   function taskFor(r: Entry) {
-    return state().history.find((h) => h.id === r.id && h.task)?.task;
+    taskRevision();
+    const previous = state().history.find((h) => h.id === r.id && h.task)?.task;
+    return linkedReceipt(store, r, previous);
+  }
+  function activityTask(id?: string, key?: string) {
+    if (!key || !id) return;
+    const entry = rows().find((row) => row.id === id);
+    if (entry && taskFor(entry) === key) return key;
+  }
+  function rowMark(r: Entry) {
+    return drafts().has(r.id) ? ' · Entwurf' : taskFor(r) ? ' · Aufgabe' : '';
+  }
+  function alsoShowTask(r: Entry) {
+    return taskFor(r) && (writing() || state().closed ||
+      (r.status !== 'missing' && r.status !== 'receivable'));
   }
   function importText(text: string) {
     const result = parseCsv(text, rows());
@@ -328,7 +589,10 @@ export function AccountsView(props: { store: DemoStore }) {
     setStaged(undefined);
     setFileText('');
   }
-  const taskLink = (r: Entry) => taskHref(taskFor(r) ?? 'ja-belege');
+  const taskLink = (r: Entry) => {
+    const key = taskFor(r);
+    return key ? taskHref(key) : undefined;
+  };
   const Links = (p: { items: typeof destinations }) => (
     <For each={p.items}>
       {(d) => (
@@ -349,6 +613,7 @@ export function AccountsView(props: { store: DemoStore }) {
       type="button"
       class="ff-row ff-transaction"
       data-entry={p.r.id}
+      data-state={p.r.status}
       onClick={() => show(p.r)}
     >
       <Show when={!p.short}>
@@ -363,6 +628,7 @@ export function AccountsView(props: { store: DemoStore }) {
           {p.short
             ? statuses[p.r.status] + ' · ' + p.r.reference
             : p.r.reference + ' · ' + p.r.account}
+          {rowMark(p.r)}
         </small>
       </div>
       <Show when={!p.short}>
@@ -422,7 +688,7 @@ export function AccountsView(props: { store: DemoStore }) {
             </Button>
           </Match>
           <Match when={answer() === 'missing'}>
-            {queue().filter((r) => r.status === 'missing').length} Belege fehlen.
+            {missingLabel()}.
             Insgesamt sind {queue().length}{' '}
             {queue().length === 1 ? 'Vorgang' : 'Vorgänge'} zu prüfen.{' '}
             <Button variant="ghost" onClick={() => list('Zu prüfen')}>
@@ -509,6 +775,10 @@ export function AccountsView(props: { store: DemoStore }) {
       </For>
     </section>
   );
+  function missingLabel() {
+    const n = queue().filter((row) => row.status === 'missing').length;
+    return n === 1 ? '1 Beleg fehlt' : n + ' Belege fehlen';
+  }
   const Overview = () => (
     <>
       <div class="ff-line ff-wrap">
@@ -533,24 +803,24 @@ export function AccountsView(props: { store: DemoStore }) {
       </Show>
       <div class="ff-kpis">
         <button onClick={() => navigate('Quellen')}>
-          <span>Kontostand</span>
+          <span><BankIcon />Kontostand</span>
           <strong>{euro(balance())}</strong>
           <small>{bank().size} Bankkonten</small>
         </button>
         <button onClick={() => list('Forderungen')}>
-          <span>Forderungen</span>
+          <span><ReceiptIcon />Forderungen</span>
           <strong>{euro(sum(open()))}</strong>
           <small>{euro(sum(late()))} überfällig</small>
         </button>
         <button onClick={() => list('Zu prüfen')}>
-          <span>Zu prüfen</span>
-          <strong>{queue().length} Vorgänge</strong>
+          <span><CheckListIcon />Zu prüfen</span>
+          <strong>{queue().length} {queue().length === 1 ? 'Vorgang' : 'Vorgänge'}</strong>
           <small>
-            {queue().filter((r) => r.status === 'missing').length} Belege fehlen
+            {missingLabel()}
           </small>
         </button>
         <button onClick={() => navigate('Quartal')}>
-          <span>Quartal 4 · 2026</span>
+          <span><CalendarIcon />Quartal 4 · 2026</span>
           <strong>
             {state().closed
               ? 'Gesperrt'
@@ -604,7 +874,7 @@ export function AccountsView(props: { store: DemoStore }) {
                       .slice(0, 4)}
                   >
                     {(r) => (
-                      <button class="ff-row" onClick={() => show(r)}>
+                      <button class="ff-row" data-entry={r.id} data-state={r.status} onClick={() => show(r)}>
                         <div>
                           <strong>{r.name}</strong>
                           <small>
@@ -660,7 +930,7 @@ export function AccountsView(props: { store: DemoStore }) {
     const receivable = () => r().status === 'receivable';
     return (
       <>
-        <div class="ff-line ff-wrap">
+        <div class="ff-line ff-wrap ff-toolbar">
           <Button
             variant="ghost"
             onClick={backToList}
@@ -670,6 +940,7 @@ export function AccountsView(props: { store: DemoStore }) {
           <span class="ff-sub">
             {r().id} · {day(r().date)}2026 · {r().account}
           </span>
+          <ReviewTools />
         </div>
         <div class="ff-line ff-wrap">
           <h1>{r().name}</h1>
@@ -681,6 +952,9 @@ export function AccountsView(props: { store: DemoStore }) {
               <h2>{receivable() ? 'Ausgangsrechnung' : 'Belegabgleich'}</h2>
               <Badge variant="accent">{statuses[r().status]}</Badge>
             </div>
+            <Show when={preview() && proofKey()} keyed>
+              {(doc) => <Proof doc={doc} />}
+            </Show>
             <For
               each={[
                 ['Referenz', r().reference],
@@ -704,6 +978,9 @@ export function AccountsView(props: { store: DemoStore }) {
             <div class="ff-actions">
               <Show when={r().status !== 'missing' ? r().doc : undefined}>
                 {(doc) => <a href={docHref(doc())}>Originalbeleg öffnen ↗︎</a>}
+              </Show>
+              <Show when={alsoShowTask(r())}>
+                <a href={taskLink(r())}>Gespeicherte Aufgabe öffnen ↗︎</a>
               </Show>
               <Show when={r().company}>
                 {(company) => <a href={companyHref(company())}>Firma in Macro ↗︎</a>}
@@ -777,11 +1054,11 @@ export function AccountsView(props: { store: DemoStore }) {
                     Die Buchhaltung kann das in einer Aufgabe klären.
                   </p>
                   <Show
-                    when={!taskFor(r())}
+                    when={writing() || !taskFor(r())}
                     fallback={<a href={taskLink(r())}>Gespeicherte Aufgabe öffnen ↗︎</a>}
                   >
                     <Show
-                      when={!draft()}
+                      when={!writing()}
                       fallback={
                         <>
                           <label>
@@ -799,7 +1076,7 @@ export function AccountsView(props: { store: DemoStore }) {
                             >
                               Aufgabe speichern
                             </Button>
-                            <Button variant="ghost" onClick={() => setDraft('')}>
+                            <Button variant="ghost" onClick={discardDraft}>
                               Verwerfen
                             </Button>
                           </div>
@@ -824,7 +1101,7 @@ export function AccountsView(props: { store: DemoStore }) {
                       </Button>
                     </Show>
                   </Show>
-                  <Show when={!receivable() && !draft()}>
+                  <Show when={!receivable() && !writing()}>
                     <div class="ff-actions">
                       <Button
                         variant="outline"
@@ -865,7 +1142,7 @@ export function AccountsView(props: { store: DemoStore }) {
                   </Button>
                 </Match>
               </Switch>
-              <Show when={undo() && undo()?.after === r()}>
+              <Show when={undo() && !writing() && undo()?.after === r()}>
                 <Button variant="ghost" onClick={revert}>
                   Rückgängig
                 </Button>
@@ -875,12 +1152,12 @@ export function AccountsView(props: { store: DemoStore }) {
               Die Demo speichert lokal. Es wird keine Nachricht verschickt und keine
               Zahlung ausgelöst.
             </small>
-            <Show when={queue().some((q) => q.id !== r().id)}>
+            <Show when={nextPending()}>
               <div class="ff-rule">
                 <Button
                   variant="secondary"
                   onClick={() => {
-                    const next = queue().find((q) => q.id !== r().id);
+                    const next = nextPending();
                     if (next) show(next);
                   }}
                 >
@@ -893,6 +1170,65 @@ export function AccountsView(props: { store: DemoStore }) {
       </>
     );
   };
+  const ReviewTools = () => (
+    <div class="ff-actions ff-review-tools">
+      <Show when={proofKey()}>
+        <Button size="sm" variant="outline" aria-pressed={preview()}
+          title="Vorschau mit Leertaste in der Liste" onClick={() => setPreview(!preview())}>
+          {preview() ? 'Vorschau schließen' : 'Vorschau'}
+        </Button>
+      </Show>
+      <span class="ff-position" aria-live="polite">
+        {index() + 1} von {review().length}
+      </span>
+      <Button variant="outline" size="sm" aria-label="Vorige Buchung"
+        disabled={index() < 1} onClick={() => stepTo(-1)}>↑</Button>
+      <Button variant="outline" size="sm" aria-label="Nächste Buchung"
+        disabled={index() + 1 >= review().length} onClick={() => stepTo(1)}>↓</Button>
+      <span class="ff-toggle">
+        <Button size="sm" variant="ghost" aria-pressed={focusMode()}
+          onClick={toggleFocus}>
+          {focusMode() ? 'Liste zeigen' : 'Fokus'}
+        </Button>
+      </span>
+    </div>
+  );
+  const Review = () => (
+    <div class="ff-review" data-focus={focusMode() ? 'on' : 'off'}>
+      <aside class="ff-rail" aria-label="Buchungsliste">
+        <div class="ff-line ff-rail-title">
+          <strong title={collection()}>{collection()}</strong>
+          <Badge variant="outline">{review().length}</Badge>
+        </div>
+        <div class="ff-stack">
+          <For each={review()}>
+            {(item) => (
+              <button type="button" class="ff-case" data-review={item.id}
+                data-state={item.status}
+                aria-current={item.id === selected() ? 'true' : 'false'}
+                tabIndex={item.id === selected() ? 0 : -1}
+                onClick={() => show(item)}>
+                <span class="ff-case-line">
+                  <strong title={item.name}>{item.name}</strong>
+                  <b>{euro(item.amount)}</b>
+                </span>
+                <small>{item.reference} · {day(item.date)}</small>
+                <span class="ff-state">
+                  {statuses[item.status]}
+                  {rowMark(item)}
+                </span>
+              </button>
+            )}
+          </For>
+        </div>
+        <footer><kbd>J</kbd><kbd>K</kbd> Wechseln <kbd>esc</kbd> Zurück</footer>
+      </aside>
+      <article class="ff-detail" tabIndex={-1} aria-label="Buchung prüfen">
+        <Detail row={active()!} />
+      </article>
+    </div>
+  );
+
   const Ledger = () => (
     <>
       <div class="ff-line ff-wrap">
@@ -1191,33 +1527,35 @@ export function AccountsView(props: { store: DemoStore }) {
     <div class="ff-root" ref={viewport} data-finance="" data-finance-accounts="" lang="de"
       on:click={rememberLink} on:keydown={onFinanceKey}>
       <div class="ff-body">
-        <header class="ff-line ff-wrap">
-          <div class="ff-actions">
-            <strong>Wise &amp; Erste Bank</strong>
-            <Badge variant="outline">Demodaten</Badge>
-          </div>
-          <div class="ff-actions">
-            <Show when={state().closed}>
-              <Badge variant="secondary">Q4 geschlossen</Badge>
-            </Show>
-            <Button
-              variant={ask() ? 'secondary' : 'primary'}
-              onClick={() => setAsk(!ask())}
-            >
-              {ask() ? 'Schließen' : 'Finanzen fragen'}
-            </Button>
-          </div>
-        </header>
-        <nav class="ff-nav" aria-label="Finanzmodul">
-          <Tabs
-            aria-label="Finanzansicht"
-            variant="grouped"
-            touch="pills"
-            options={pages.map((p) => ({ value: p, label: p }))}
-            value={page()}
-            onChange={(p: Page) => navigate(p)}
-          />
-        </nav>
+        <div class="ff-top">
+          <header class="ff-line ff-wrap">
+            <div class="ff-actions">
+              <strong>Wise &amp; Erste Bank</strong>
+              <Badge variant="outline">Demodaten</Badge>
+            </div>
+            <div class="ff-actions">
+              <Show when={state().closed}>
+                <Badge variant="secondary">Q4 geschlossen</Badge>
+              </Show>
+              <Button
+                variant={ask() ? 'secondary' : 'primary'}
+                onClick={() => setAsk(!ask())}
+              >
+                {ask() ? 'Schließen' : 'Finanzen fragen'}
+              </Button>
+            </div>
+          </header>
+          <nav class="ff-nav" aria-label="Finanzmodul">
+            <Tabs
+              aria-label="Finanzansicht"
+              variant="grouped"
+              touch="pills"
+              options={pages.map((p) => ({ value: p, label: p }))}
+              value={page()}
+              onChange={(p: Page) => navigate(p)}
+            />
+          </nav>
+        </div>
         <Show when={!active() && page() === 'Übersicht' && resume()}>
           {(entry) => (
             <div class="ff-line ff-wrap ff-notice">
@@ -1245,7 +1583,7 @@ export function AccountsView(props: { store: DemoStore }) {
         </Show>
         <Switch>
           <Match when={active()}>
-            <Detail row={active()!} />
+            <Review />
           </Match>
           <Match when={page() === 'Übersicht'}>
             <Overview />
@@ -1267,7 +1605,7 @@ export function AccountsView(props: { store: DemoStore }) {
             <section class="ff-block">
               <For each={state().history}>
                 {(item) => (
-                  <div class="ff-row">
+                  <div class="ff-row" data-activity={item.at}>
                     <div>
                       <strong>{item.label}</strong>
                       <small>
@@ -1275,7 +1613,7 @@ export function AccountsView(props: { store: DemoStore }) {
                         {item.id ?? 'Finanzen'}
                       </small>
                     </div>
-                    <Show when={item.task}>
+                    <Show when={activityTask(item.id, item.task)}>
                       {(t) => <a href={taskHref(t())}>Aufgabe ↗︎</a>}
                     </Show>
                     <Show when={item.id}>
@@ -1283,7 +1621,7 @@ export function AccountsView(props: { store: DemoStore }) {
                         variant="ghost"
                         onClick={() => {
                           const r = rows().find((r) => r.id === item.id);
-                          if (r) show(r);
+                          if (r) show(r, item.at);
                         }}
                       >
                         Zum Vorgang →
@@ -1345,6 +1683,7 @@ export function AccountsView(props: { store: DemoStore }) {
                     variant="danger"
                     onClick={() => {
                       remember('');
+                      setDrafts(new Map());
                       save(start());
                       setUndo(undefined);
                       navigate('Übersicht');

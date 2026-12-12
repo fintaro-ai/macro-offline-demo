@@ -154,6 +154,14 @@ for (const viewport of [
     await module.getByRole('button', { name: 'Konten & Planung' }).click();
     const accounts = module.locator('[data-finance-accounts]');
     await accounts.locator('[data-entry="B-1041"]').first().click();
+    await accounts.getByRole('button', { name: 'Vorschau', exact: true }).click();
+    const preview = accounts.locator('.ff-proof[data-ready="true"] canvas');
+    await preview.waitFor();
+    assert(await preview.evaluate((el: HTMLCanvasElement) => el.width > 0));
+    await preview.click();
+    assert.equal(await preview.getAttribute('aria-pressed'), 'true');
+    await preview.press('Escape');
+    await preview.waitFor({ state: 'detached' });
     await accounts
       .getByRole('link', { name: /Originalbeleg öffnen/ })
       .first()

@@ -17,6 +17,14 @@ Unter **Start** in der Seitenleiste oder über das mobile Dock **Finanzen** wäh
 7. Unter **Werkzeuge** führen 46 Verweise unter anderem zu Drive, E-Mail, Kalender, Aufgaben und CRM. Die Texte des Kontenbereichs sind deutsch. Alle Beträge sind Beispiele. Für CSV-Importe nur Testdaten verwenden.
 8. Das Umschalten des Workspace-Themes bewahrt die Direktnachrichten mit dem digitalen Team lokal auf. Bereits in früheren Fassungen gelöschte Nachrichten kann es nicht wiederherstellen.
 
+## Prüfung im Kontenbereich
+
+Im Bereich **Konten & Planung** eine Buchung öffnen. **Vorschau** zeigt die erste Seite eines verfügbaren Beispielbelegs. Ein Klick auf die Seite vergrößert sie. **Originalbeleg öffnen** wechselt zum PDF in Macro. Über Zurück und **Weiterprüfen** gelangt man wieder zum Fall.
+
+Bei breiten Ansichten bleibt links die Prüfliste sichtbar. Mit J und K wechselt man die Buchung. Die Leertaste öffnet in der Prüfliste die Vorschau. Escape schließt sie. Aufgabenentwürfe bleiben beim Wechsel zwischen Buchungen im geöffneten Kontenbereich erhalten. Ein Neuladen verwirft die Entwürfe. Nach einem Zurücksetzen des Kontenbeispiels werden bestehende Aufgaben wieder aus Macro gelesen.
+
+Diese Funktionen stammen aus dem öffentlichen [Finance-Workspace](https://github.com/fintaro-ai/macro-offline-demo/commit/6b2a0cd59fcde42a4339c31a3c2a4bd0e64da053). Die gemeinsame Finance-Route und die Speicherung der unveränderten Buchungsdaten bleiben erhalten.
+
 ## Integrierte Einzeldatei
 
 Der reguläre Weg ist ein vollständiger Demo-Build aus diesem Quellzweig. Alternativ kann das Finanzmodul in den vorgebauten Macro-Client aus [269f4e62](https://github.com/fintaro-ai/macro-offline-demo/tree/269f4e62e18ed525833f3eba821991c8a747249f/apps/web/src/demo/finance) eingebunden werden. Als Eingabe dient die dort nach Anleitung gepackte HTML-Datei mit den Finanzrouten auf dem öffentlichen Webclient [7e9d863c](https://github.com/fintaro-ai/macro-offline-demo/commit/7e9d863c7cebb2f4215040256ba1f912a2232e73). Die verwendete Eingabe hatte den SHA-256-Wert `8a0bef473eeffde88fa64c0fb1b0b1fbd1f92ce86c267dc924db6f35bd6cdaaf`.

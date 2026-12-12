@@ -78,15 +78,31 @@ export function normalize(s: string) {
     .replace(/[^a-z0-9]/g, '');
 }
 
+// The activity log can be cleared independently of Macro tasks. Resolve the
+// relationship in the task store. Imported rows may reuse IDs after a reset.
+function receiptKey(entry: Entry) {
+  if (initialEntries.some((seed) => seed.id === entry.id)) return 'finance-' + entry.id;
+  const identity = JSON.stringify([
+    entry.id, entry.name, entry.reference, entry.date, entry.amount, entry.account,
+  ]);
+  return 'finance-import-' + ids.uuid(identity);
+}
+export function linkedReceipt(store: DemoStore, entry: Entry, previous?: string) {
+  const key = previous ?? receiptKey(entry);
+  const task = store.table<TaskRow>('tpd_tasks').get(ids.uuid('tpd:task:' + key));
+  return task && !task.deletedAt ? key : undefined;
+}
+
 // Reuse the seeded closing project's receipt task as the assignment template.
-// Only the explicit confirmation below creates a task. Repeated clicks reuse it.
+// A second writer must never report an unsaved draft as a successful edit.
 export function receiptTask(store: DemoStore, entry: Entry, body: string) {
   const tasks = store.table<TaskRow>('tpd_tasks');
   const props = store.table<PropsRow>('tpd_entity_properties');
-  const key = 'finance-' + entry.id;
+  const key = receiptKey(entry);
   const id = ids.uuid('tpd:task:' + key);
   const existing = tasks.get(id);
-  if (existing && !existing.deletedAt) return key;
+  if (existing && !existing.deletedAt)
+    throw new Error('Eine Aufgabe ist bereits vorhanden. Dein Entwurf bleibt geöffnet.');
   if (existing)
     throw new Error('Die Aufgabe liegt im Papierkorb. Bitte dort wiederherstellen.');
   const templateId = ids.uuid('tpd:task:ja-belege');

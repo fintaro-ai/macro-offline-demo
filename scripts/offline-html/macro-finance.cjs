@@ -52,7 +52,23 @@ const commons = "startup-app-canvasRender-3-CDlfLTto.js";
 const solidExports = [...modules[vendor].matchAll(/\bas FT_([\w$]+)/g)].map(
 	([, s]) => "FT_" + s + " as " + s,
 );
+// The prebuilt client already carries all three sample PDFs and its PDF.js
+// runtime. Reuse its module map and its bundled classic worker on file://.
+const proofs = {
+	"assets/documents-editors/rechnung-rz-sued.de.pdf?inline": "rechnung-rz-sued.de-BoYhx-7Q.js",
+	"assets/documents-editors/honorarnote-moser.de.pdf?inline": "honorarnote-moser.de-ByWRl4oa.js",
+	"assets/documents-editors/ausgangsrechnung-kaltenbach.de.pdf?inline": "ausgangsrechnung-kaltenbach.de-8cf7w4Sa.js",
+	"pdfjs-dist": "pdf-Crjz9rTC.js",
+};
+const worker = "pdfjs-worker-anw5SW9o.js";
+if (!pkg.workers[worker] || !modules[proofs["pdfjs-dist"]])
+	throw Error("Missing packaged PDF.js runtime");
 const targets = {
+	"features/block-pdf/PdfViewer/pdfjs-worker?worker":
+		`export default function PdfJsWorker() {
+			const url = globalThis.__macroOfflineURL("file:///__macro_offline__/${worker}");
+			return new Worker(url.href, { type: "classic" });
+		}`,
 	"solid-js":
 		reexport(vendor, solidExports.join(",")) +
 		'import {FT_isHydrating as isHydrating} from "' +
@@ -126,6 +142,8 @@ const plugin = {
 			if (args.path.startsWith(prefix))
 				return { path: args.path, external: true };
 			const key = args.path.replace(/^(\.\.\/)+/, "");
+			if (Object.hasOwn(proofs, key))
+				return { path: prefix + proofs[key], external: true };
 			if (Object.hasOwn(targets, key)) return { path: key, namespace: "macro" };
 			if (/^@phosphor\/[a-z0-9-]+\.svg$/.test(key))
 				return {
@@ -177,7 +195,9 @@ async function main() {
 	const exportsOf = (ast) =>
 		new Set(
 			ast.flatMap((n) =>
-				n.type === "ExportNamedDeclaration"
+				n.type === "ExportDefaultDeclaration"
+					? ["default"]
+					: n.type === "ExportNamedDeclaration"
 					? n.specifiers.map((s) => s.exported.name)
 					: [],
 			),
@@ -189,9 +209,10 @@ async function main() {
 		const name = node.source.value.slice(prefix.length);
 		if (!modules[name]) throw Error("Missing client module " + name);
 		const names = exportsOf(parse(modules[name]));
-		for (const spec of node.specifiers)
-			if (!names.has(spec.imported.name))
-				throw Error("Missing " + name + " export " + spec.imported.name);
+		for (const spec of node.specifiers) {
+			const id = spec.type === "ImportDefaultSpecifier" ? "default" : spec.imported.name;
+			if (!names.has(id)) throw Error("Missing " + name + " export " + id);
+		}
 	}
 	modules[finance] = js;
 	modules[routes] = once(
