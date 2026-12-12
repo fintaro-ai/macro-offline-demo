@@ -1,4 +1,8 @@
-# Macro Offline Demo
+# Macro Offline Demo · FIMURA
+
+**[FIMURA · Rechnung prüfen](apps/web/src/demo/finance/README.md)** startet mit einer Kundenmail. Zur Rechnung 2026-1187 gehören Vertrag, Bestellung, Kontakt und Annas Aufgabe. Zum Ausprobieren im Build dieses Zweigs **Demo anpassen → FIMURA · Rechnung prüfen** wählen.
+
+Die allgemeinen Download- und Pages-Links weiter unten zeigen die veröffentlichte Basisversion. FIMURA ist in diesem Zweig als eigene Variante enthalten.
 
 **[Fintaro · Rechnung prüfen](apps/web/src/demo/finance/README.md)** öffnet die Kundenmail mit einem Entwurf. Auf der Rechnung stehen 45 Lizenzen, die Kundin nutzt 52. Der Beleg öffnet sich direkt aus der Mail. In **Finanzen → Forderungen** steht derselbe Betrag noch offen.
 

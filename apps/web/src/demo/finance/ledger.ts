@@ -537,7 +537,7 @@ export function parseCsv(
     header.length !== columns.length ||
     columns.some((c, i) => c !== header[i].trim())
   ) {
-    errors.push('Bitte die Kopfzeile aus dem Fintaro-CSV-Export übernehmen.');
+    errors.push('Bitte die Kopfzeile aus dem CSV-Export übernehmen.');
     return { entries, duplicates, errors };
   }
 

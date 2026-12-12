@@ -77,7 +77,9 @@ function download(rows: Entry[]) {
   link.href = URL.createObjectURL(
     new Blob([csv(rows)], { type: 'text/csv;charset=utf-8' })
   );
-  link.download = 'Fintaro-Q4-2026.csv';
+  const brand =
+    document.documentElement.dataset.brandKit === 'fimura' ? 'FIMURA' : 'Fintaro';
+  link.download = `${brand}-Q4-2026.csv`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 3000);
 }

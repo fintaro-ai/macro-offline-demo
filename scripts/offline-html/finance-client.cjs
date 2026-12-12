@@ -296,10 +296,25 @@ async function main() {
     loader: 'ts', target: 'es2022', format: 'iife', globalName: 'FTWorkspace',
   });
   const requestId = load('uuid').v5(`email-message:${invoice.key}:0`, namespace);
-  changes[original.store] = workspace.code + change(
+  // Mirror the studio's lazy preset registry in the pinned client. The
+  // source build discovers the same file with import.meta.glob.
+  const fimura = JSON.parse(read(path.resolve(src, '../studio/presets/fimura.json')));
+  changes['fimura.js'] = 'export default ' + JSON.stringify(fimura) + ';';
+  let app = change(
     raw(original.store),
+    'brands:[`fintaro-workspace`',
+    'brands:[`fimura`,`fintaro-workspace`'
+  );
+  app = change(app, '"fintaro-workspace":`2026-', 'fimura:' + JSON.stringify(fimura.updatedAt) + ',"fintaro-workspace":`2026-');
+  app = change(app, '"./fintaro-workspace.json":',
+    '"./fimura.json":()=>import("./fimura.js").then(m=>m.default),"./fintaro-workspace.json":');
+  app = change(app, 'jf=new Map([...kf.map',
+    'jf=new Map([["fimura",{...Tf,id:"fimura",name:"FIMURA"}],...kf.map');
+  // G_ reads the pending brand request, $g reads the stored boot snapshot.
+  changes[original.store] = workspace.code + change(
+    app,
     'this.persistence=e.persistence??await Ls()',
-    `this.persistence=e.persistence??FTWorkspace.invoiceWorkspace(await Ls(),e.version,"${requestId}")`
+    `this.persistence=e.persistence??FTWorkspace.invoiceWorkspace(await Ls(),e.version,"${requestId}",G_()??$g()?.kit?.id)`
   );
   const thread = CUSTOMER_THREADS.find((t) => t.key === invoice.key);
   const task = TASKS.find((t) => t.key === invoice.key);

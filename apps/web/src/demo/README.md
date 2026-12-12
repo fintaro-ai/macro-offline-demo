@@ -159,6 +159,9 @@ gallery, that the boards mount and follow kit changes, and the overlay scoping.
 
 ### Branding Studio kits
 
+`fimura` is the invoice demo's text-only wordmark. It shares the finance
+palette and typefaces. Its mailbox is stored independently from Fintaro.
+
 `studio/presets/*.json` are written by `studio/scripts/build-presets.ts`;
 regenerate them rather than editing by hand. The official Kira Secure Suite
 (`kira`) and Fintaro (`fintaro-workspace`) kits come from their brand repositories at a

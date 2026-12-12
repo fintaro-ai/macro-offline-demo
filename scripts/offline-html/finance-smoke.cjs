@@ -96,6 +96,10 @@ function pass(step) {
       .filter({ visible: true })
       .first();
     await mail.waitFor({ timeout: 30000 });
+    const fimura = process.env.MACRO_FINANCE_DEMO === 'fimura';
+    const brand = fimura ? 'fimura' : 'fintaro-workspace';
+    await p.locator(`html[data-brand-kit="${brand}"]`).waitFor();
+    if (fimura) assert.match(await p.title(), /FIMURA/);
     if (mobile) {
       const preview = p.getByRole('button', { name: /PO-4410.*BK-4471/ }).first();
       await preview.waitFor();
@@ -232,6 +236,7 @@ function pass(step) {
     pass('Aufgabenentwurf verwerfen und speichern');
     await p.waitForTimeout(700);
     await p.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
+    await p.locator(`html[data-brand-kit="${brand}"]`).waitFor({ timeout: 30000 });
     await root.waitFor({ timeout: 25000 });
     await check('3 Vorgänge');
     await row('B-1047');

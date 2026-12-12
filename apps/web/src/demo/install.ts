@@ -118,11 +118,13 @@ async function loadDemo(store: DemoStore): Promise<void> {
   const meta = readDemoMeta();
   const version = seeds.demoSeedVersion();
   let persistence = isStudioOnboardingPreview() ? memoryPersistence() : undefined;
-  if (!persistence && bootKitId() === 'fintaro-workspace') {
+  const brand = bootKitId();
+  if (!persistence && (brand === 'fintaro-workspace' || brand === 'fimura')) {
     persistence = invoiceWorkspace(
       await openDemoPersistence(),
       version,
-      ids.uuid(`email-message:${invoice.key}:0`)
+      ids.uuid(`email-message:${invoice.key}:0`),
+      brand
     );
   }
   await store.load({

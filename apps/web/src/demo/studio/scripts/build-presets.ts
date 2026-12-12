@@ -1324,6 +1324,32 @@ ${entries}
   );
 }
 
+/** Share the invoice demo's visual tokens, never its other brand's assets. */
+function fimuraKit(base: BrandKit): BrandKit {
+  return {
+    schema: base.schema,
+    id: 'fimura',
+    name: 'FIMURA',
+    appName: 'FIMURA',
+    status: 'proposal',
+    source: {
+      kind: 'preset',
+      notes: ['Finance demo variant. Shared palette and typography with a text wordmark.'],
+    },
+    logos: {
+      wordmark: typeWordmark('FIMURA', 'plus-jakarta-sans', 800, {
+        letterSpacing: 0.02,
+      }),
+    },
+    colors: base.colors,
+    typography: base.typography,
+    shape: base.shape,
+    createdAt: '2026-12-12T00:00:00.000Z',
+    updatedAt: '2026-12-12T00:00:00.000Z',
+    themes: base.themes,
+  };
+}
+
 function main(): void {
   const imports = IMPORT_REVIEWS.map(reviewImport).filter(
     (kit): kit is BrandKit => Boolean(kit)
@@ -1337,9 +1363,11 @@ function main(): void {
       'fintaro-repo': { type: 'string' },
     },
   });
+  const fintaro = officialBrand(FINTARO_SOURCE, values['fintaro-repo'], fintaroOfficial);
   const brands = [
     officialBrand(KIRA_SOURCE, values['kira-repo'], kiraOfficial),
-    officialBrand(FINTARO_SOURCE, values['fintaro-repo'], fintaroOfficial),
+    fintaro,
+    fimuraKit(fintaro),
   ];
   for (const kit of brands) writePreset(kit);
 

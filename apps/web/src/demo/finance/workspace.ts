@@ -7,19 +7,21 @@ import type { DemoPersistence } from '../store/persistence';
 export function invoiceWorkspace(
   storage: DemoPersistence,
   version: number,
-  requestId: string
+  requestId: string,
+  brand: 'fintaro-workspace' | 'fimura' = 'fintaro-workspace'
 ): DemoPersistence {
+  const suffix = brand === 'fimura' ? ':fimura' : ':fintaro';
   return {
     kind: storage.kind,
     async read(key) {
-      const current = await storage.read(`${key}:fintaro`);
-      if (current) return current;
+      const current = await storage.read(key + suffix);
+      if (current || brand === 'fimura') return current;
       const previous = await storage.read(key);
       if (previous?.version !== version) return;
       const request = previous.tables.email_messages?.[requestId] as
         EmailMessageRow | undefined;
       return request?.attachments?.[0]?.documentId ? previous : undefined;
     },
-    write: (key, world) => storage.write(`${key}:fintaro`, world),
+    write: (key, world) => storage.write(key + suffix, world),
   };
 }

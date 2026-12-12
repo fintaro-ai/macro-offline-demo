@@ -1,5 +1,7 @@
 # Was geht, was nicht
 
+**FIMURA** ist im Feature-Zweig als eigene Marke für den [Rechnungsfall](../../apps/web/src/demo/finance/README.md) angelegt. Die folgende Inventur bezieht sich auf die bisherige Basisversion.
+
 Stand: Inventur vom 4. Dezember 2026, Branch `integration/demo-next`. Die Inventur lief vor der Umstellung auf "reines Macro": Seitdem zeigt die normale URL die Original-Marke Macro, und Demo-Werkzeuge (Demo-Knopf, Startdialog, Guide, Branding Studio, Agent, WebMCP, lokale KI) erscheinen nur mit `?demo-tools`. Einträge, die noch "sichtbar (Standard)" für diese Werkzeuge sagen, sind damit überholt. Die Notizen zur Marke und zur Sichtbarkeit ohne ?demo-tools sind nachgezogen; Status und Anzahlen stammen weiter aus der Inventur.
 
 | Status | Anzahl |

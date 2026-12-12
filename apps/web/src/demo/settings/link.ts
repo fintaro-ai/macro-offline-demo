@@ -179,10 +179,13 @@ export function presetLink(href: string, preset: DemoLinkPreset): string {
   return demoLink(href, preset.choice, preset.options);
 }
 
-export const DEMO_LINK_PRESETS: readonly DemoLinkPreset[] = [
-  {
-    id: 'fintaro-rechnung',
-    labelKey: 'demoSettings.linkPresetInvoice',
+function invoiceLink(brand: 'fimura' | 'fintaro-workspace'): DemoLinkPreset {
+  const fimura = brand === 'fimura';
+  return {
+    id: fimura ? 'fimura-rechnung' : 'fintaro-rechnung',
+    labelKey: fimura
+      ? 'demoSettings.linkPresetFimuraInvoice'
+      : 'demoSettings.linkPresetInvoice',
     descriptionKey: 'demoSettings.linkPresetInvoiceHint',
     choice: {
       origin: 'manual',
@@ -190,10 +193,15 @@ export const DEMO_LINK_PRESETS: readonly DemoLinkPreset[] = [
       hidden: demoPreset('minimal')?.hidden ?? [],
     },
     options: {
-      brand: 'fintaro-workspace',
+      brand,
       route: `/mail/${ids.uuid('email-thread:' + invoice.key)}`,
     },
-  },
+  };
+}
+
+export const DEMO_LINK_PRESETS: readonly DemoLinkPreset[] = [
+  invoiceLink('fintaro-workspace'),
+  invoiceLink('fimura'),
   {
     // Kira Secure Suite in its white light theme, in German, starting in the
     // real onboarding, which the agent walks through and then shows Home's

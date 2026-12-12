@@ -122,11 +122,13 @@ const mime = {'.wasm':'application/wasm','.woff2':'font/woff2','.woff':'font/wof
  }
  let html=fs.readFileSync(all.get('index.html'),'utf8');
  // Only the opt-in Finance package defaults to the branded, signed-in demo.
- if(process.env.MACRO_FINANCE_DEMO==='1'){
+ const finance=process.env.MACRO_FINANCE_DEMO;
+ if(finance==='1' || finance==='fimura'){
+   const brand=finance==='fimura'?'fimura':'fintaro-workspace';
    const start=`<script>
    if (!location.hash && !location.search) {
      const next = new URL(location.href);
-     next.search = '?demo-preset=minimal&demo-clean&demo-brand=fintaro-workspace';
+     next.search = '?demo-preset=minimal&demo-clean&demo-brand=${brand}';
      next.hash = '/mail/3e3e812f-8166-505a-9041-fb3b167c73ff';
      try { history.replaceState(history.state, '', next.href); }
      catch { location.replace(next.href); }

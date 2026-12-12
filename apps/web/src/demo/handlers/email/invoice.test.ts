@@ -45,6 +45,25 @@ describe.each(['de', 'en'] as const)('invoice review in %s', (locale) => {
     ).toBeUndefined();
   });
 
+  it('keeps the FIMURA mailbox separate from both previous demos', async () => {
+    const db = memoryPersistence();
+    const key = `v1:${locale}`;
+    const version = demoSeedVersion();
+    const id = ids.uuid('email-message:kaltenbach-rechnung:0');
+    const original = seedWorld(locale, new Date());
+    const fintaro = invoiceWorkspace(db, version, id);
+    const fimura = invoiceWorkspace(db, version, id, 'fimura');
+    await db.write(key, original);
+    await fintaro.write(key, original);
+    expect(await fimura.read(key)).toBeUndefined();
+    const edited = structuredClone(original);
+    edited.kv['note'] = 'FIMURA';
+    await fimura.write(key, edited);
+    expect(await invoiceWorkspace(db, version, id, 'fimura').read(key)).toEqual(edited);
+    expect(await fintaro.read(key)).toEqual(original);
+    expect(await db.read(key)).toEqual(original);
+  });
+
   it('opens the actual invoice reply, preserves it on reload and sends once on approval', async () => {
     const preset = DEMO_LINK_PRESETS.find((entry) => entry.id === 'fintaro-rechnung');
     if (!preset) throw new Error('Missing invoice link');
@@ -55,6 +74,12 @@ describe.each(['de', 'en'] as const)('invoice review in %s', (locale) => {
       expect(url.searchParams.has(key)).toBe(false);
     }
     const threadId = url.hash.split('#/mail/')[1];
+    const variant = DEMO_LINK_PRESETS.find((entry) => entry.id === 'fimura-rechnung');
+    if (!variant) throw new Error('Missing FIMURA link');
+    const link = new URL(presetLink('file:///Demo.html?demo-reset#/home', variant));
+    expect(link.searchParams.get('demo-brand')).toBe('fimura');
+    expect(link.searchParams.has('demo-reset')).toBe(false);
+    expect(link.hash).toBe(url.hash);
     const persistence = memoryPersistence();
     const open = async () => {
       const store = new DemoStore(locale);

@@ -1593,6 +1593,7 @@ export default {
     linkPresetKiraProcess: 'Kira · Gesamter Ablauf',
     linkPresetKiraProcessHint:
       'Kira Secure Suite auf Deutsch, angemeldet: Kira spielt eine Kundin von der Buchung bis zum gewonnenen Deal durch.',
+    linkPresetFimuraInvoice: 'FIMURA · Rechnung prüfen',
     linkPresetInvoice: 'Fintaro · Rechnung prüfen',
     linkPresetInvoiceHint:
       'Die Anzahl der Lizenzen stimmt nicht. Prüfen Sie den Antwortentwurf. Die Mail bleibt in der Demo.',

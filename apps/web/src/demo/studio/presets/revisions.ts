@@ -9,6 +9,7 @@ export const PRESET_REVISIONS: Readonly<Record<string, string>> = {
   donautal: '2026-11-29T00:00:00.000Z',
   feldkirch: '2026-11-29T00:00:00.000Z',
   fichtenried: '2026-12-07T15:00:00.000Z',
+  fimura: '2026-12-12T00:00:00.000Z',
   'fintaro-website': '2026-11-29T02:38:51.720Z',
   'fintaro-workspace': '2026-12-07T00:00:00.000Z',
   grauwald: '2026-12-07T15:00:00.000Z',

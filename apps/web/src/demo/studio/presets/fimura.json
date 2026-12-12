@@ -1,0 +1,195 @@
+{
+  "schema": "macro-demo-brandkit/1",
+  "id": "fimura",
+  "name": "FIMURA",
+  "appName": "FIMURA",
+  "status": "proposal",
+  "source": {
+    "kind": "preset",
+    "notes": [
+      "Finance demo variant. Shared palette and typography with a text wordmark."
+    ]
+  },
+  "logos": {
+    "wordmark": {
+      "wordmark": {
+        "text": "FIMURA",
+        "fontFamily": "Plus Jakarta Sans",
+        "weight": 800,
+        "letterSpacing": 0.02,
+        "case": "as-is"
+      }
+    }
+  },
+  "colors": {
+    "primary": "#192a6e",
+    "secondary": "#4360b4",
+    "accent": "#99ceeb",
+    "neutral": "#526078",
+    "success": "#1a9c6e",
+    "warning": "#d97706",
+    "danger": "#c4312f",
+    "info": "#99ceeb",
+    "scales": {
+      "primary": {
+        "50": "#f1f5ff",
+        "100": "#e1eaff",
+        "200": "#c9d9ff",
+        "300": "#a6beff",
+        "400": "#789bff",
+        "500": "#547aff",
+        "600": "#3859f9",
+        "700": "#2d48dc",
+        "800": "#243bb5",
+        "900": "#203594",
+        "950": "#192a6e"
+      },
+      "neutral": {
+        "50": "#f7faff",
+        "100": "#eef4ff",
+        "200": "#dae6fb",
+        "300": "#c6d5ee",
+        "400": "#92a2bc",
+        "500": "#65748d",
+        "600": "#526078",
+        "700": "#334057",
+        "800": "#1b263a",
+        "900": "#0d1729",
+        "950": "#030a19"
+      },
+      "secondary": {
+        "50": "#f2f5fe",
+        "100": "#e2eafc",
+        "200": "#cad9fb",
+        "300": "#a9bff6",
+        "400": "#7f9eec",
+        "500": "#6182dc",
+        "600": "#4a6ac5",
+        "700": "#4360b4",
+        "800": "#32498d",
+        "900": "#2b3e75",
+        "950": "#19274d"
+      },
+      "accent": {
+        "50": "#eff7fb",
+        "100": "#dcedf6",
+        "200": "#bfdff0",
+        "300": "#99ceeb",
+        "400": "#5aacd5",
+        "500": "#2292c2",
+        "600": "#007aa6",
+        "700": "#00698f",
+        "800": "#005576",
+        "900": "#004864",
+        "950": "#002e41"
+      }
+    }
+  },
+  "typography": {
+    "heading": {
+      "family": "Plus Jakarta Sans",
+      "source": "bundled",
+      "fileIds": [
+        "plus-jakarta-sans"
+      ],
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "fallback": "-apple-system, BlinkMacSystemFont, Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+    },
+    "body": {
+      "family": "Plus Jakarta Sans",
+      "source": "bundled",
+      "fileIds": [
+        "plus-jakarta-sans"
+      ],
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "fallback": "-apple-system, BlinkMacSystemFont, Roboto, \"Helvetica Neue\", Arial, \"Noto Sans\", sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\""
+    },
+    "mono": {
+      "family": "JetBrains Mono",
+      "source": "bundled",
+      "fileIds": [
+        "jetbrains-mono"
+      ],
+      "weights": [
+        100,
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800
+      ],
+      "fallback": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace"
+    },
+    "baseSize": 14,
+    "headingWeight": 800,
+    "bodyWeight": 400
+  },
+  "shape": {
+    "radius": 10,
+    "density": "default",
+    "borderWidth": 1,
+    "shadow": "soft",
+    "controls": "rounded",
+    "primaryButton": "brand"
+  },
+  "createdAt": "2026-12-12T00:00:00.000Z",
+  "updatedAt": "2026-12-12T00:00:00.000Z",
+  "themes": {
+    "light": {
+      "background": "#ffffff",
+      "surface": "#ffffff",
+      "surfaceRaised": "#ffffff",
+      "border": "#dfe4ef",
+      "text": "#1a1a1a",
+      "textMuted": "#526078",
+      "textInverse": "#ffffff",
+      "primary": "#192a6e",
+      "onPrimary": "#ffffff",
+      "accent": "#99ceeb",
+      "onAccent": "#192a6e",
+      "link": "#4360b4",
+      "focus": "#4360b4",
+      "selection": "#4360b429",
+      "success": "#1a9c6e",
+      "warning": "#d97706",
+      "danger": "#c4312f"
+    },
+    "dark": {
+      "background": "#050608",
+      "surface": "#0c0d10",
+      "surfaceRaised": "#15171b",
+      "border": "#2a2d33",
+      "text": "#ffffff",
+      "textMuted": "#a3a8b2",
+      "textInverse": "#050608",
+      "primary": "#547aff",
+      "onPrimary": "#050608",
+      "accent": "#99ceeb",
+      "onAccent": "#050608",
+      "link": "#789bff",
+      "focus": "#789bff",
+      "selection": "#547aff47",
+      "success": "#1a9c6e",
+      "warning": "#d97706",
+      "danger": "#c4312f"
+    }
+  }
+}

@@ -120,6 +120,7 @@ export const FINTARO_KIT_IDS = [
 
 const registry = new Map<string, AgentPersona>([
   ...KIRA_KIT_IDS.map((kitId) => [kitId, KIRA_PERSONA] as const),
+  ['fimura', { ...FINTARO_PERSONA, id: 'fimura', name: 'FIMURA' }],
   ...FINTARO_KIT_IDS.map((kitId) => [kitId, FINTARO_PERSONA] as const),
 ]);
 

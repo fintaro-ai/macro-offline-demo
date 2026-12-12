@@ -1,4 +1,6 @@
-# Fintaro · Finanzen in Macro
+# FIMURA und Fintaro · Finanzen in Macro
+
+Im Demo-Build öffnet **FIMURA · Rechnung prüfen** denselben Rechnungsfall wie Fintaro. Beide Varianten speichern Bearbeitungen getrennt. Direkt zum Finanzmodul führt `?demo-brand=fimura#/finance`. Die Wortmarke ist ein Entwurf, die Farben und Schriften stammen aus der bestehenden Finanzdemo.
 
 **Die Einzeldatei startet in der Kundenmail.** Öffne den PDF-Anhang und vergleiche ihn mit der Bestellung BK-4471. Die Kundin nutzt sieben zusätzliche Lizenzen, für Hallein sind acht bestellt. Ob sie zusammengehören, ist offen. Der Antwortentwurf fragt nach. Der blaue Pfeil sendet nur in der lokalen Demo.
 
@@ -6,7 +8,7 @@
 
 Am Handy siehst du die Nachricht und eine Vorschau. Tippe auf den Entwurf, um ihn zu bearbeiten. Der Pfeil links oben führt über **Save Draft** zur Nachricht. **Finanzen** liegt im unteren Menü.
 
-Der Demo-Build behält die normale Macro-Startseite. Der fertige Link **Fintaro · Rechnung prüfen** öffnet den Fall. Für die Übersicht direkt `?demo-brand=fintaro-workspace#/finance` verwenden. Der Stichtag ist der 11. Dezember 2026. Ein neues Browserprofil zeigt den Ausgangszustand, ein vorhandenes behält seine eigenen Daten.
+Der Demo-Build behält die normale Macro-Startseite. Für die bisherige Fintaro-Übersicht `?demo-brand=fintaro-workspace#/finance` verwenden. Der Stichtag ist der 11. Dezember 2026. Ein neues Browserprofil zeigt den Ausgangszustand, ein vorhandenes behält seine eigenen Daten.
 
 ## Rundgang in drei Minuten
 
@@ -40,9 +42,17 @@ node scripts/offline-html/finance-smoke.cjs Fintaro-Offline.html
 node scripts/offline-html/finance-smoke.cjs Fintaro-Offline.html mobile
 ```
 
+Für die FIMURA-Einzeldatei statt der Fintaro-Befehle nach dem Vite-Build ausführen.
+
+```sh
+MACRO_FINANCE_DEMO=fimura MACRO_DEPS="$PWD" node scripts/offline-html/pack.cjs apps/web/dist FIMURA-Offline.html
+MACRO_FINANCE_DEMO=fimura node scripts/offline-html/finance-smoke.cjs FIMURA-Offline.html
+MACRO_FINANCE_DEMO=fimura node scripts/offline-html/finance-smoke.cjs FIMURA-Offline.html mobile
+```
+
 Der Browserlauf benötigt Playwright mit Chromium und schreibt Prüfprotokoll und Screenshots ins Arbeitsverzeichnis. Optional legt `CHROME` die ausführbare Browserdatei fest. Die Demo lässt sich ohne Webserver per Doppelklick öffnen. Bei einem Paket ohne `MACRO_FINANCE_DEMO` bleibt der bisherige Einstieg erhalten.
 
-Die getestete Einzeldatei verwendet den veröffentlichten Macro-Webclient aus `gh-pages` (7e9d863c, Webclient e348c65f) mit neu kompiliertem Finanzmodul und integrierten Navigations- und Route-Einträgen. Der Quellzweig basiert auf dem jüngeren Stand 0bf140d4. Auch die Mail, die verknüpfte Rechnung und die Vorschau werden beim Packen aktualisiert. Der vollständige Neubau einschließlich WASM, Aufgabenagent und Tour-Links ist separat zu prüfen. Das Einzelpaket enthält keine zusätzlichen Tutorialvideos und keine Zweitkopie der alternativen Oberfläche Warmthunder.
+Die bisherige Fintaro-Einzeldatei verwendet den veröffentlichten Macro-Webclient aus `gh-pages` (7e9d863c, Webclient e348c65f) mit neu kompiliertem Finanzmodul und integrierten Navigations- und Route-Einträgen. Der Quellzweig basiert auf dem jüngeren Stand 0bf140d4. Auch die Mail, die verknüpfte Rechnung und die Vorschau werden beim Packen aktualisiert. Der vollständige Neubau einschließlich WASM, Aufgabenagent und Tour-Links ist separat zu prüfen. Das Einzelpaket enthält keine zusätzlichen Tutorialvideos und keine Zweitkopie der alternativen Oberfläche Warmthunder.
 
 ### Einzeldatei aus dem veröffentlichten Client bauen
 
@@ -58,7 +68,7 @@ npm install --prefix "$MACRO_DEPS" @babel/core@7.29.19 @babel/preset-typescript@
   acorn@8.19.2 babel-preset-solid@1.9.19 es-module-lexer@1.7.0 esbuild@0.28.2 \
   solid-js@1.9.20 uuid@11.1.1
 node --experimental-strip-types scripts/offline-html/finance-client.cjs "$work/client" "$work/finance"
-MACRO_FINANCE_DEMO=1 node scripts/offline-html/pack.cjs "$work/finance" Fintaro-Offline.html
+MACRO_FINANCE_DEMO=fimura node scripts/offline-html/pack.cjs "$work/finance" FIMURA-Offline.html
 ```
 
 Danach mit den beiden Browserläufen oben testen. Die lokale PDF-Vorschau, die Checkliste zum Jahresabschluss und die Rechnungsroutine sind zusätzlich über **Werkzeuge** erreichbar.
