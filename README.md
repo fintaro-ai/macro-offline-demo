@@ -1,12 +1,82 @@
 # Macro Offline Demo
 
-**FIMURA einschalten** · Im Startfenster unter **Marke → FIMURA** wählen. In einer laufenden Demo öffnet **⌥ ⇧ D** am Mac oder **Alt + Umschalt + D** unter Windows die Demo-Steuerung. Dort kannst du unter **Marke** auch wieder zu **Original Macro** wechseln. Auf dem Handy liegt die Auswahl unter **Demo-Steuerung → Optionen → Marke**.
+**FIMURA** · Im Startfenster **Marke → FIMURA → Demo starten** wählen. Die Demo läuft offline mit Beispieldaten.
 
-**[FIMURA · Rechnung prüfen](apps/web/src/demo/finance/README.md)** startet mit einer Kundenmail. Zur Rechnung 2026-1187 gehören Vertrag, Bestellung, Kontakt und Annas Aufgabe. Zum Ausprobieren im Build dieses Zweigs **Demo anpassen → FIMURA · Rechnung prüfen** wählen.
+[Marke wechseln](#marke-wechseln) · [Rechnung prüfen](#rechnung-prüfen) · [Am Handy](#am-handy) · [Buchhaltung](#buchhaltung) · [Dunkelmodus](#dunkelmodus) · [Bauanleitung](apps/web/src/demo/finance/README.md#build-und-prüfung)
 
-Die allgemeinen Download- und Pages-Links weiter unten zeigen die veröffentlichte Basisversion. FIMURA ist in diesem Zweig als eigene Variante enthalten.
+[![FIMURA zeigt Kontostand, vier offene Forderungen, die Liquidität der nächsten 13 Wochen und den Posteingang.](docs/demo/screenshots/fimura/desktop-doc-finanzen.png)](docs/demo/screenshots/fimura/desktop-doc-finanzen.png)
 
-**[Fintaro · Rechnung prüfen](apps/web/src/demo/finance/README.md)** öffnet die Kundenmail mit einem Entwurf. Auf der Rechnung stehen 45 Lizenzen, die Kundin nutzt 52. Der Beleg öffnet sich direkt aus der Mail. In **Finanzen → Forderungen** steht derselbe Betrag noch offen.
+[Alle 25 Screenshots](docs/demo/screenshots/fimura) · Ein Klick aufs Bild öffnet die Originalgröße.
+
+## Marke wechseln
+
+Die Demo läuft schon? Mit **⌥ ⇧ D** am Mac oder **Alt + Umschalt + D** unter Windows öffnest du die Demo-Steuerung. Unter **Marke** kannst du jederzeit zwischen FIMURA und Original Macro wechseln.
+
+| Marke auswählen | FIMURA starten |
+| --- | --- |
+| [![Im Startfenster ist das Menü mit Original Macro, Kira, FIMURA und Fintaro geöffnet.](docs/demo/screenshots/fimura/desktop-dialog-marken.png)](docs/demo/screenshots/fimura/desktop-dialog-marken.png) | [![FIMURA ist ausgewählt. Unten rechts steht Demo starten.](docs/demo/screenshots/fimura/desktop-dialog-gewaehlt.png)](docs/demo/screenshots/fimura/desktop-dialog-gewaehlt.png) |
+
+## Rechnung prüfen
+
+**45 Lizenzen stehen auf der Rechnung, 52 nutzt die Kundin.** Für Hallein wurden acht weitere Plätze bestellt. Sind die sieben bereits genutzten darin enthalten?
+
+Öffne **Demo anpassen → FIMURA · Rechnung prüfen**. Die [Offline-Einzeldatei](apps/web/src/demo/finance/README.md#einzeldatei-aus-dem-veröffentlichten-client-bauen) startet direkt in der Kundenmail.
+
+| Mail und Entwurf | Rechnung 2026-1187 |
+| --- | --- |
+| [![Die Kundin meldet 52 genutzte Lizenzen und bittet um die Bestellnummer PO-4410.](docs/demo/screenshots/fimura/desktop-light-post.png)](docs/demo/screenshots/fimura/desktop-light-post.png) | [![Die Ausgangsrechnung zeigt 45 Lizenzen und einen Gesamtbetrag von 51.192 Euro.](docs/demo/screenshots/fimura/desktop-doc-rechnung.png)](docs/demo/screenshots/fimura/desktop-doc-rechnung.png) |
+
+| Vertrag | Bestellung |
+| --- | --- |
+| [![Im Rahmenvertrag sind 45 Plätze zu je 79 Euro im Monat vereinbart.](docs/demo/screenshots/fimura/desktop-light-vertrag.png)](docs/demo/screenshots/fimura/desktop-light-vertrag.png) | [![Die Bestellung für Hallein nennt acht zusätzliche Plätze ab Dezember.](docs/demo/screenshots/fimura/desktop-light-bestellung.png)](docs/demo/screenshots/fimura/desktop-light-bestellung.png) |
+
+| Offene Forderung | Annas Aufgabe |
+| --- | --- |
+| [![Die Fallansicht stellt Rechnung, Kundenangabe und Nachbestellung nebeneinander.](docs/demo/screenshots/fimura/desktop-light-rechnung.png)](docs/demo/screenshots/fimura/desktop-light-rechnung.png) | [![Anna kann die offenen Punkte zur Rechnung anhand der Checkliste klären.](docs/demo/screenshots/fimura/desktop-light-aufgabe.png)](docs/demo/screenshots/fimura/desktop-light-aufgabe.png) |
+
+## Am Handy
+
+Die Marke findest du unter **Demo-Steuerung → Optionen → Marke**. Über **Finanzen** im unteren Menü kommst du zur Übersicht.
+
+| Marke | Salden | Beleg |
+| --- | --- | --- |
+| [![Die mobile Demo-Steuerung zeigt die ausgewählte Marke FIMURA.](docs/demo/screenshots/fimura/phone-picker-gewaehlt.png)](docs/demo/screenshots/fimura/phone-picker-gewaehlt.png) | [![Kontostand und offene Vorgänge in der mobilen Finanzübersicht.](docs/demo/screenshots/fimura/phone-light-uebersicht.png)](docs/demo/screenshots/fimura/phone-light-uebersicht.png) | [![Beleg und Zahlung auf dem Handy vergleichen.](docs/demo/screenshots/fimura/phone-light-pruefen.png)](docs/demo/screenshots/fimura/phone-light-pruefen.png) |
+
+| Frage | Posten | Details |
+| --- | --- | --- |
+| [![Die lokale Auswertung zeigt die offenen Forderungen.](docs/demo/screenshots/fimura/phone-light-frage.png)](docs/demo/screenshots/fimura/phone-light-frage.png) | [![Liste der vier offenen Rechnungen auf dem Handy.](docs/demo/screenshots/fimura/phone-light-forderungen.png)](docs/demo/screenshots/fimura/phone-light-forderungen.png) | [![Details der offenen Rechnung von Kaltenbach auf dem Handy.](docs/demo/screenshots/fimura/phone-light-rechnung.png)](docs/demo/screenshots/fimura/phone-light-rechnung.png) |
+
+## Buchhaltung
+
+Von **81.432 €** offenen Forderungen sind **59.952 €** überfällig. Unter **Finanzen fragen → Offene Forderungen → Posten anzeigen** siehst du die vier Rechnungen hinter der Summe.
+
+| Finanzen fragen | Die vier Rechnungen |
+| --- | --- |
+| [![Lokale Auswertung der offenen und überfälligen Forderungen.](docs/demo/screenshots/fimura/desktop-light-frage.png)](docs/demo/screenshots/fimura/desktop-light-frage.png) | [![Vier offene Posten mit Betrag und Fälligkeit, darunter Kaltenbach mit 51.192 Euro.](docs/demo/screenshots/fimura/desktop-light-forderungen.png)](docs/demo/screenshots/fimura/desktop-light-forderungen.png) |
+
+| Buchungen | Beleg prüfen |
+| --- | --- |
+| [![Liste der Bankumsätze mit Suche und Filtern.](docs/demo/screenshots/fimura/desktop-light-buchungen.png)](docs/demo/screenshots/fimura/desktop-light-buchungen.png) | [![Die Buchhaltung prüft die Rechnung RE-8042 gegen die Zahlung von 480 Euro.](docs/demo/screenshots/fimura/desktop-light-pruefen.png)](docs/demo/screenshots/fimura/desktop-light-pruefen.png) |
+
+| Datenquellen | Werkzeuge |
+| --- | --- |
+| [![Beispielkonten, Postfach, Drive und CSV-Import im Überblick.](docs/demo/screenshots/fimura/desktop-light-quellen.png)](docs/demo/screenshots/fimura/desktop-light-quellen.png) | [![Verweise auf die zugehörigen E-Mails, Dokumente und Aufgaben in Macro.](docs/demo/screenshots/fimura/desktop-light-werkzeuge.png)](docs/demo/screenshots/fimura/desktop-light-werkzeuge.png) |
+
+| Abschluss Q4 | Liquidität über 13 Wochen |
+| --- | --- |
+| [![Offene Vorgänge vor dem Abschluss des vierten Quartals.](docs/demo/screenshots/fimura/desktop-light-abschluss.png)](docs/demo/screenshots/fimura/desktop-light-abschluss.png) | [![Die Geschäftsführung sieht, wie sich ein drei Wochen späterer Zahlungseingang von 12.000 Euro auswirkt.](docs/demo/screenshots/fimura/desktop-light-leitung.png)](docs/demo/screenshots/fimura/desktop-light-leitung.png) |
+
+## Dunkelmodus
+
+| Posteingang | Liquidität |
+| --- | --- |
+| [![Mail und Entwurf zur Lizenzfrage im Dunkelmodus.](docs/demo/screenshots/fimura/desktop-dark-post.png)](docs/demo/screenshots/fimura/desktop-dark-post.png) | [![Liquiditätsplanung mit Plan und Szenario auf dunklem Hintergrund.](docs/demo/screenshots/fimura/desktop-dark-leitung.png)](docs/demo/screenshots/fimura/desktop-dark-leitung.png) |
+
+Aufgenommen mit Chromium aus [Version 489ef53](https://github.com/fintaro-ai/macro-offline-demo/commit/489ef5330695ace36d845f9ba8b39fd3933219d8). Die Handyansichten sind im Browser bei 390 × 844 Pixeln simuliert.
+
+## Veröffentlichte Basisversion
+
+Die folgenden Download- und Pages-Links führen zur Basisversion. Für FIMURA und [Fintaro · Rechnung prüfen](apps/web/src/demo/finance/README.md) verwende den Build dieses Zweigs.
 
 Das [Funktionsverzeichnis für Fintaro](docs/demo/FINTARO.md) ordnet die vorhandene Macro-Inventur nach zehn Einsatzgebieten und verweist auf die einzelnen Prüfstände und Lücken.
 
