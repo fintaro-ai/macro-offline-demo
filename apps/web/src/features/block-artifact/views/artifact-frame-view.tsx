@@ -1,16 +1,21 @@
+import { DEMO_MODE } from '@app/demo/mode';
 import { liveThemeMode } from '@app/features/theme/signals/themeSignals';
 import { t } from '@app/lib/i18n';
 import { TraceFlow, usePending } from '@app/observability/flow';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { Button } from '@ui/components/Button';
 import { Spinner } from '@ui/components/Spinner';
-import { Match, Show, Switch } from 'solid-js';
+import { lazy, Match, Show, Switch } from 'solid-js';
 import { ArtifactFrame } from '../components/artifact-frame';
 import { createArtifactFrame } from '../primitives/create-artifact-frame';
 import {
   useArtifactViewUrlQuery,
   type ViewUrlTarget,
 } from '../queries/artifact';
+
+const DashboardRecords = /* @__PURE__ */ lazy(
+  () => import('@app/demo/my-dashboards/records')
+);
 
 export type ArtifactFrameViewProps = ViewUrlTarget & { name: string };
 
@@ -48,6 +53,18 @@ function ArtifactFrameContent(props: ArtifactFrameViewProps) {
   usePending('artifact.view_url', () => viewUrl.isLoading);
 
   const url = () => (viewUrl.isSuccess ? viewUrl.data.url : undefined);
+  const demoPage = () => {
+    if (
+      !DEMO_MODE ||
+      !viewUrl.isSuccess ||
+      globalThis.location?.protocol !== 'file:'
+    )
+      return;
+    const data = viewUrl.data;
+    if ('demoPage' in data && typeof data.demoPage === 'string')
+      return data.demoPage;
+  };
+  let element: HTMLIFrameElement | undefined;
   const frame = createArtifactFrame({
     url,
     origin: () => (viewUrl.isSuccess ? viewUrl.data.origin : undefined),
@@ -80,15 +97,36 @@ function ArtifactFrameContent(props: ArtifactFrameViewProps) {
             <div class="w-full" style={{ height: frameHeight() }}>
               <ArtifactFrame
                 url={src()}
+                demoPage={demoPage()}
                 title={t('artifacts.frameTitle', { name: props.name })}
                 loaded={frame.loaded()}
-                ref={frame.setElement}
+                ref={(el) => {
+                  element = el;
+                  frame.setElement(el);
+                }}
                 onLoad={frame.onLoad}
               />
             </div>
           )}
         </Match>
       </Switch>
+      {DEMO_MODE && (
+        <Show
+          when={
+            !props.scene && frame.loaded() && viewUrl.isSuccess && viewUrl.data
+          }
+          keyed
+        >
+          {(data) => (
+            <DashboardRecords
+              id={props.documentId}
+              version={data.version}
+              url={data.url}
+              frame={element}
+            />
+          )}
+        </Show>
+      )}
       <Show when={!viewUrl.isError && !frame.loaded()}>
         <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
           <Spinner label={t('artifacts.loadingArtifact')} />

@@ -17,7 +17,7 @@ const OWNERS = [
 
 type Owner = (typeof OWNERS)[number]['key'];
 
-const STAGES: readonly { key: Stage; de: string; en: string }[] = [
+export const STAGES: readonly { key: Stage; de: string; en: string }[] = [
   { key: 'lead', de: 'Lead', en: 'Lead' },
   { key: 'qualified', de: 'Qualifiziert', en: 'Qualified' },
   { key: 'proposal', de: 'Angebot', en: 'Proposal' },
@@ -146,7 +146,7 @@ export const DEALS: readonly {
 ];
 
 /** Closed-won contract value per owner for the last twelve months, oldest first. */
-const WON: Record<Owner, readonly number[]> = {
+export const WON: Record<Owner, readonly number[]> = {
   sophie: [24000, 0, 38400, 12000, 0, 52800, 18000, 0, 31200, 0, 45600, 21600],
   jonas: [4740, 9480, 0, 7110, 5400, 0, 12640, 4740, 0, 9480, 6320, 0],
   clara: [0, 0, 0, 0, 0, 0, 0, 0, 0, 5400, 0, 6840],

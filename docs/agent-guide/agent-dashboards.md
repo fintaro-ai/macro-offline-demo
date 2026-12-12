@@ -1,5 +1,9 @@
 # Agent dashboards
 
+> In the offline demo, [personal dashboards](../demo/dashboard-builder/README.md)
+> use versioned HTML artifacts and the Agents composer. The local demo
+> controls are separate from SDK-managed dynamic views and live publishing.
+
 A dashboard is a saved, versioned dynamic-UI `View` (`crates/dynamic_ui`) that
 an agent account composes for itself. People only view dashboards; agents
 create and change them through the SDK. The `enable-agent-dashboards` flag

@@ -54,6 +54,9 @@ import { useNavItemGates } from './use-nav-item-gates';
 const SHARED_SCROLL = DEMO_MODE && isFeatureEnabled(demoAllProductsNav);
 
 // Both read entity lists; keep them out of the startup bundle.
+const MyDashboards = /* @__PURE__ */ lazy(
+  () => import('@app/demo/my-dashboards/sidebar')
+);
 const FavoritesSection = lazyNamed(
   () => import('./favorites-section'),
   'FavoritesSection'
@@ -346,6 +349,11 @@ export function SingleSidebar(props: { onCollapse: () => void }) {
             : 'contents'
         }
       >
+        {DEMO_MODE && (
+          <Suspense>
+            <MyDashboards />
+          </Suspense>
+        )}
         <ViewSidebar.Nav
           aria-label={t('nav.appNavigation')}
           class="px-(--sidebar-gutter) pt-4"

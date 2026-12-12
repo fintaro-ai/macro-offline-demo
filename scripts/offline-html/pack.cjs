@@ -6,7 +6,7 @@ const crypto = require('node:crypto');
 const {createRequire} = require('node:module');
 const dist = path.resolve(process.argv[2] || '');
 const output = path.resolve(process.argv[3] || '');
-if (!process.argv[3] || !fs.existsSync(path.join(dist, 'index.html'))) throw Error('Usage: node pack.cjs DIST OUTPUT.html');
+if (!process.argv[3] || !fs.existsSync(path.join(dist, 'index.html'))) throw Error('Usage: node pack.cjs DIST OUTPUT.html [--dashboard-builder]');
 const load = createRequire(path.join(process.env.MACRO_DEPS || path.resolve(dist, '../web-build'), 'package.json'));
 const lexer = load('es-module-lexer');
 const acorn = load('acorn');
@@ -106,6 +106,13 @@ const mime = {'.wasm':'application/wasm','.woff2':'font/woff2','.woff':'font/wof
    for(const r of refs) if(r.endsWith('.js')) workerRefs.add(r);
  }
  let html=fs.readFileSync(all.get('index.html'),'utf8');
+ // Only the optional builder download starts with a draft. Preserve deep links.
+ if (process.argv.slice(4).includes('--dashboard-builder')) {
+   const query = '?demo-dashboard-builder=1&demo-locale=de&workspace-shell=off&demo-tools=off&demo-hide=view-tours#/agents';
+   const launch = '<script>if(!location.hash&&!location.search){history.replaceState(history.state,"",' + JSON.stringify(query) + ')}<\/script>';
+   if (!/<head\b[^>]*>/i.test(html)) throw Error('Builder package needs an HTML head');
+   html=html.replace(/<head\b[^>]*>/i, tag=>tag+launch);
+ }
  const entry=html.match(/<script\b(?=[^>]*type=["']module["'])(?=[^>]*src=["']([^"']+)["'])[^>]*>[\s\S]*?<\/script>/i)?.[1];
  if(!entry || !asset('index.html',entry)) throw Error('No actual Vite entry in index.html');
  html=html.replace(/<script\b(?=[^>]*type=["']module["'])(?=[^>]*src=)[^>]*>[\s\S]*?<\/script>/gi,'');

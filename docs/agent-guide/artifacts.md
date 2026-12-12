@@ -1,5 +1,9 @@
 # Artifacts
 
+> In the offline demo, [personal dashboards](../demo/dashboard-builder/README.md)
+> use versioned HTML artifacts and the Agents composer. The local demo
+> controls are separate from SDK-managed dynamic views and live publishing.
+
 An artifact is an HTML page (plus its CSS, scripts, images and fonts) that an
 agent published as a Macro item, with versions and optional named scenes. It is
 a document with file type `artifact`, so Drive, Recent, search, sharing,

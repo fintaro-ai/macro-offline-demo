@@ -7,6 +7,8 @@ const FRAME_SANDBOX =
 
 export function ArtifactFrame(props: {
   url: string;
+  /** A local offline snapshot has no server origin. Keep it opaque. */
+  demoPage?: string;
   title: string;
   loaded: boolean;
   ref: (element: HTMLIFrameElement) => void;
@@ -16,8 +18,9 @@ export function ArtifactFrame(props: {
     <iframe
       ref={props.ref}
       title={props.title}
+      srcdoc={props.demoPage}
       src={props.url}
-      sandbox={FRAME_SANDBOX}
+      sandbox={props.demoPage ? 'allow-scripts' : FRAME_SANDBOX}
       referrerPolicy="no-referrer"
       data-artifact-frame
       class="size-full border-0 bg-surface transition-opacity duration-150"

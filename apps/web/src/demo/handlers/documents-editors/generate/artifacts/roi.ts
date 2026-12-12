@@ -7,6 +7,17 @@
 import type { DemoLocale } from '../../../../store/types';
 import { artifactPage, pick } from './page';
 
+export const ROI_DEFAULTS = {
+  techs: 40,
+  dispatchers: 4,
+  minutes: 15,
+  hours: 6,
+  rate: 58,
+  workDays: 220,
+  workWeeks: 46,
+  business: { key: 'business', price: 79, setup: 14900 },
+} as const;
+
 const SCRIPT = String.raw`
 var T = DATA.t;
 var FIELDS = ['techs', 'dispatchers', 'minutes', 'hours', 'rate'];
@@ -77,11 +88,11 @@ export function roiArtifact(locale: DemoLocale): string {
 <section class="card" style="margin-bottom:12px">
   <h2>${t('Eingaben', 'Inputs')}</h2><p class="sub">${t('Werte des Kunden', 'The customer’s figures')}</p>
   <div class="controls">
-    ${range('techs', t('Techniker im Außendienst', 'Field technicians'), 5, 300, 5, 40)}
-    ${range('dispatchers', t('Disponent:innen', 'Dispatchers'), 1, 30, 1, 4)}
-    ${range('minutes', t('Ersparnis je Techniker und Tag', 'Saved per technician per day'), 5, 60, 5, 15)}
-    ${range('hours', t('Ersparnis je Disponent:in und Woche', 'Saved per dispatcher per week'), 0, 20, 1, 6)}
-    ${range('rate', t('Interner Stundensatz', 'Internal hourly cost'), 30, 120, 2, 58)}
+    ${range('techs', t('Techniker im Außendienst', 'Field technicians'), 5, 300, 5, ROI_DEFAULTS.techs)}
+    ${range('dispatchers', t('Disponent:innen', 'Dispatchers'), 1, 30, 1, ROI_DEFAULTS.dispatchers)}
+    ${range('minutes', t('Ersparnis je Techniker und Tag', 'Saved per technician per day'), 5, 60, 5, ROI_DEFAULTS.minutes)}
+    ${range('hours', t('Ersparnis je Disponent:in und Woche', 'Saved per dispatcher per week'), 0, 20, 1, ROI_DEFAULTS.hours)}
+    ${range('rate', t('Interner Stundensatz', 'Internal hourly cost'), 30, 120, 2, ROI_DEFAULTS.rate)}
     <div class="control"><label for="plan"><span>${t('Tarif', 'Plan')}</span></label><select id="plan" style="width:100%;font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)"><option value="business" selected>Business</option><option value="starter">Starter</option></select></div>
   </div>
 </section>
@@ -100,10 +111,10 @@ export function roiArtifact(locale: DemoLocale): string {
     data: {
       plans: [
         { key: 'starter', price: 29, setup: 4900 },
-        { key: 'business', price: 79, setup: 14900 },
+        ROI_DEFAULTS.business,
       ],
-      workDays: 220,
-      workWeeks: 46,
+      workDays: ROI_DEFAULTS.workDays,
+      workWeeks: ROI_DEFAULTS.workWeeks,
       t: {
         users: t('{n} Nutzer', '{n} users'),
         perUser: t('pro Nutzer/Monat', 'per user/month'),

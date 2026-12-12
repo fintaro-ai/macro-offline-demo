@@ -7,11 +7,11 @@
 import type { DemoLocale } from '../../../../store/types';
 import { artifactPage, pick } from './page';
 
-const OPENING_BALANCE = 1_240_000;
+export const OPENING_BALANCE = 1_240_000;
 const MINIMUM_LIQUIDITY = 400_000;
 
 /** Plan per month, in euros; index 0 is next month. */
-const PLAN = {
+export const PLAN = {
   /** Subscription receipts before the scenario. */
   subscriptions: [
     236_000, 240_700, 245_500, 250_400, 255_400, 260_500, 265_700, 271_000,

@@ -22,6 +22,7 @@ import { projectsArtifact } from '../generate/artifacts/projects';
 import { supportArtifact } from '../generate/artifacts/support';
 import { findDocument } from '../model';
 import { docRoutes } from '../routes';
+import { dashboardRevisions, restoreDashboard } from './dashboard-artifacts';
 
 type PageBuilder = (locale: DemoLocale) => string;
 
@@ -106,6 +107,21 @@ function seedKeyOf(documentId: string): string | undefined {
 }
 
 function versionsOf(ctx: DemoCtx, documentId: string): Version[] | undefined {
+  const dashboards = dashboardRevisions(ctx, documentId);
+  if (dashboards) {
+    return dashboards.map((revision, index) => ({
+      number: index + 1,
+      createdAt: revision.createdAt,
+      createdBy: revision.createdBy,
+      message: revision.title,
+      seed: {
+        published: 0,
+        message: null,
+        files: { 'index.html': () => revision.html, ...Object.fromEntries((revision.pages??[]).map(page=>[page.path,()=>page.html])) },
+        scenes: (revision.pages??[]).map(({id,path,title})=>({id,path,title})),
+      },
+    }));
+  }
   const key = seedKeyOf(documentId);
   const doc = findDocument(ctx, documentId);
   if (!key || !doc || doc.deletedAt) return undefined;
@@ -196,8 +212,14 @@ async function summaryBody(
 /** One blob URL per page and locale, kept for the page's lifetime. */
 const PAGE_URLS = new Map<string, string>();
 
-function pageUrl(build: PageBuilder, path: string, locale: DemoLocale) {
-  const key = `${path}:${build.name}:${locale}`;
+function pageUrl(
+  documentId: string,
+  version: number,
+  build: PageBuilder,
+  path: string,
+  locale: DemoLocale
+) {
+  const key = `${documentId}:${version}:${path}:${locale}`;
   let url = PAGE_URLS.get(key);
   if (!url) {
     url = URL.createObjectURL(new Blob([build(locale)], { type: 'text/html' }));
@@ -261,6 +283,12 @@ docRoutes('dss', (r) => {
     const versions = versionsOf(ctx, id);
     const from = versionNumber(ctx);
     if (!versions?.[from - 1]) return NOT_FOUND();
+    if (restoreDashboard(ctx, id, from)) {
+      const restored = versionsOf(ctx, id)?.at(-1);
+      if (!restored) return NOT_FOUND();
+      await ctx.store.flush();
+      return json(await versionBody(restored, ctx.locale));
+    }
     const key = `${ARTIFACT_RESTORES_KEY}${id}`;
     const restores = ctx.store.kv.get<Restore[]>(key) ?? [];
     ctx.store.kv.set(key, [
@@ -276,22 +304,28 @@ docRoutes('dss', (r) => {
   });
 
   r.post('/artifacts/:id/view_url', async (ctx) => {
-    const versions = versionsOf(ctx, ctx.params.id ?? '');
-    if (!versions?.length) return NOT_FOUND();
-    const request = (await ctx.json().catch(() => ({}))) as {
+    const id = ctx.params.id ?? '';
+    const request = await ctx.json<{
       version?: number | null;
       scene?: string | null;
-    };
-    const version = request.version
-      ? versions[request.version - 1]
-      : versions.at(-1);
+    }>().catch(() => undefined);
+    const versions = versionsOf(ctx, id);
+    if (!versions?.length) return NOT_FOUND();
+    const version = request?.version == null
+      ? versions.at(-1)
+      : versions[request.version - 1];
     if (!version) return NOT_FOUND();
-    const scene = version.seed.scenes.find((each) => each.id === request.scene);
+    const scene = version.seed.scenes.find((each) => each.id === request?.scene);
     const path = scene?.path ?? 'index.html';
     const build = version.seed.files[path];
     if (!build) return NOT_FOUND();
     return json({
-      url: pageUrl(build, path, ctx.locale),
+      url: pageUrl(id, version.number, build, path, ctx.locale),
+      // Chromium offsets touches twice for a blob frame under file://.
+      // Only local, owner-checked dashboards get the isolated inline view.
+      ...(globalThis.location?.protocol === 'file:' && dashboardRevisions(ctx, id)
+        ? { demoPage: build(ctx.locale) }
+        : {}),
       origin: frameOrigin(),
       version: version.number,
       expires_at: new Date(ctx.now().getTime() + 3_600_000).toISOString(),
