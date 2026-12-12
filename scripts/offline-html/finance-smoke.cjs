@@ -344,12 +344,21 @@ function pass(step) {
       // Both brands use the same synthetic user, thread and browser profile.
       for (const kit of ['fintaro-workspace', 'fimura']) {
         const url = new URL(file);
-        url.search = `?demo-preset=minimal&demo-clean&demo-brand=${kit}`;
+        url.search = `?demo-preset=minimal&demo-tools&demo-shell&demo-brand=${kit}`;
         url.hash = `/mail/${thread}`;
         await p.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 85000 });
         await p.locator(`html[data-brand-kit="${kit}"]`).waitFor({ timeout: 30000 });
         await draft.waitFor({ timeout: 30000 });
         assert.equal((await draft.innerText()).includes(draftNote), kit === 'fimura');
+        if (kit === 'fintaro-workspace') {
+          // A direct link alone cannot prove the theme is in the picker.
+          await p.locator('[data-demo-shell-trigger] button').press('Enter');
+          await p.locator('[data-demo-panel-brand]').click();
+          await p.getByRole('option', { name: 'FIMURA', exact: true }).click();
+          await p.locator('html[data-brand-kit="fimura"]').waitFor();
+          assert.equal(new URL(p.url()).hash, url.hash);
+          pass('FIMURA direkt im Markenmenü aktivieren');
+        }
       }
       pass('Eigener Mailentwurf nach Wechsel zu Fintaro und zurück');
     }

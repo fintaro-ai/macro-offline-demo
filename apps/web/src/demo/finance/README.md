@@ -1,5 +1,7 @@
 # FIMURA und Fintaro · Finanzen in Macro
 
+**Nur das Design ändern** · In der [Demo-Steuerung](../../../../../README.md) unter **Marke** FIMURA wählen. Die aktuelle Ansicht bleibt offen. Beim nächsten Start lädt die Demo das Postfach der gewählten Marke.
+
 Im Demo-Build öffnet **FIMURA · Rechnung prüfen** denselben Rechnungsfall wie Fintaro. Beide Varianten speichern Bearbeitungen getrennt. Direkt zum Finanzmodul führt `?demo-brand=fimura#/finance`. Die Wortmarke ist ein Entwurf, die Farben und Schriften stammen aus der bestehenden Finanzdemo.
 
 **Die Einzeldatei startet in der Kundenmail.** Öffne den PDF-Anhang und vergleiche ihn mit der Bestellung BK-4471. Die Kundin nutzt sieben zusätzliche Lizenzen, für Hallein sind acht bestellt. Ob sie zusammengehören, ist offen. Der Antwortentwurf fragt nach. Der blaue Pfeil sendet nur in der lokalen Demo.

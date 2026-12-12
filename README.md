@@ -1,4 +1,6 @@
-# Macro Offline Demo · FIMURA
+# Macro Offline Demo
+
+**FIMURA einschalten** · Im Startfenster unter **Marke → FIMURA** wählen. In einer laufenden Demo öffnet **⌥ ⇧ D** am Mac oder **Alt + Umschalt + D** unter Windows die Demo-Steuerung. Dort kannst du unter **Marke** auch wieder zu **Original Macro** wechseln. Auf dem Handy liegt die Auswahl unter **Demo-Steuerung → Optionen → Marke**.
 
 **[FIMURA · Rechnung prüfen](apps/web/src/demo/finance/README.md)** startet mit einer Kundenmail. Zur Rechnung 2026-1187 gehören Vertrag, Bestellung, Kontakt und Annas Aufgabe. Zum Ausprobieren im Build dieses Zweigs **Demo anpassen → FIMURA · Rechnung prüfen** wählen.
 

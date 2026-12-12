@@ -1,16 +1,17 @@
-// The brand picker the start dialog and the demo controls share: Original
-// Macro and the official Kira Secure Suite and Fintaro kits (plus the active kit), applied
-// live through the Branding Studio's public engine API.
+// The start dialog and demo controls share this live brand picker.
 import { Select } from '@ui';
 import { createMemo, Show } from 'solid-js';
 import type { DemoLocale } from '../store/types';
 import { type BrandKit, isOriginalKit, useBrandStudio } from '../studio/engine';
 import { demoLocale } from './actions';
 
-/** The official brand kits (`studio/presets`), offered beside the original. */
-const FEATURED_KIT_IDS: readonly string[] = ['kira', 'fintaro-workspace'];
+const FEATURED_KIT_IDS: readonly string[] = [
+  'kira',
+  'fimura',
+  'fintaro-workspace',
+];
 
-/** The kits a visitor picks from first: the original and the official brands. */
+/** Keep a custom kit in the list while it is active. */
 function featuredKits(
   kits: readonly BrandKit[],
   active: BrandKit

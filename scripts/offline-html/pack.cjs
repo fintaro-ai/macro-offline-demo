@@ -124,11 +124,14 @@ const mime = {'.wasm':'application/wasm','.woff2':'font/woff2','.woff':'font/wof
  // Only the opt-in Finance package defaults to the branded, signed-in demo.
  const finance=process.env.MACRO_FINANCE_DEMO;
  if(finance==='1' || finance==='fimura'){
-   const brand=finance==='fimura'?'fimura':'fintaro-workspace';
+   // Keep the native brand picker reachable on touch devices in the FIMURA demo.
+   const launch=finance==='fimura'
+     ? 'demo-tools&demo-brand=fimura'
+     : 'demo-clean&demo-brand=fintaro-workspace';
    const start=`<script>
    if (!location.hash && !location.search) {
      const next = new URL(location.href);
-     next.search = '?demo-preset=minimal&demo-clean&demo-brand=${brand}';
+     next.search = '?demo-preset=minimal&${launch}';
      next.hash = '/mail/3e3e812f-8166-505a-9041-fb3b167c73ff';
      try { history.replaceState(history.state, '', next.href); }
      catch { location.replace(next.href); }

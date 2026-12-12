@@ -300,6 +300,13 @@ async function main() {
   // source build discovers the same file with import.meta.glob.
   const fimura = JSON.parse(read(path.resolve(src, '../studio/presets/fimura.json')));
   changes['fimura.js'] = 'export default ' + JSON.stringify(fimura) + ';';
+  // The start dialog and demo controls share the short list in brand-select.tsx.
+  const shell = 'shell-DXnbqpDm.js';
+  changes[shell] = change(
+    raw(shell),
+    'd_=[`kira`,`fintaro-workspace`]',
+    'd_=[`kira`,`fimura`,`fintaro-workspace`]'
+  );
   let app = change(
     raw(original.store),
     'brands:[`fintaro-workspace`',
