@@ -29,6 +29,7 @@ import {
   normalize,
   pending,
   preset,
+  linkedReceipt,
   receiptTask,
   type Role,
   type State,
@@ -54,6 +55,8 @@ const filters = [
   'Beleg fehlt',
   'Forderungen',
   'Freigegeben',
+  'Mit Aufgabe',
+  'Entwürfe',
 ] as const;
 type Filter = (typeof filters)[number];
 const roles: { value: Role; label: string }[] = [
@@ -99,8 +102,10 @@ function Finance(props: { store: DemoStore }) {
   const key = 'finance:v1:' + store.session.userId;
   const read = () => store.kv.get<State>(key) ?? start();
   const [state, setState] = createSignal(read());
+  const [taskRevision, setTaskRevision] = createSignal(0);
   onCleanup(
     store.on((c) => {
+      if (c.table === 'tpd_tasks') setTaskRevision((revision) => revision + 1);
       if (c.table === 'kv' && c.id === key) setState(read());
     })
   );
@@ -132,6 +137,42 @@ function Finance(props: { store: DemoStore }) {
   const [collection, setCollection] = createSignal('');
   const [focusMode, setFocusMode] = createSignal(false);
   let returnTop = 0;
+  let originActivity = '';
+  // Only reclaim focus if this split owned it before the responsive layout
+  // hid an element. Resizing an unrelated Macro panel must not steal focus.
+  onMount(() => {
+    let owned: HTMLElement | null = null;
+    const mark = (e: FocusEvent) => {
+      owned = e.target instanceof HTMLElement && e.target.closest('.ff-review') ? e.target : null;
+    };
+    viewport.addEventListener('focusin', mark);
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!viewport.isConnected || !selected() || !owned?.isConnected) return;
+        if (!owned.getClientRects().length &&
+            (document.activeElement === document.body || document.activeElement === owned)) {
+          viewport.querySelector<HTMLElement>('.ff-detail')?.focus({ preventScroll: true });
+        }
+        revealCurrent();
+      });
+    });
+    observer.observe(viewport);
+    onCleanup(() => {
+      viewport.removeEventListener('focusin', mark);
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    });
+  });
+  function revealCurrent() {
+    const current = viewport.querySelector<HTMLElement>('[data-review][aria-current="true"]');
+    if (current?.offsetWidth) current.scrollIntoView({ block: 'nearest' });
+  }
+  function toggleFocus() {
+    setFocusMode(!focusMode());
+    if (!focusMode()) requestAnimationFrame(revealCurrent);
+  }
   const [confirm, setConfirm] = createSignal('');
   const [edit, setEdit] = createSignal(false);
   const [undo, setUndo] = createSignal<{ before: Entry; after: Entry }>();
@@ -263,14 +304,25 @@ function Finance(props: { store: DemoStore }) {
     if (
       !(target instanceof HTMLElement) || event.defaultPrevented ||
       event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-      event.isComposing || target.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="menu"], [role="tablist"], [role="radiogroup"]')
+      event.isComposing || target.closest('[role="dialog"], [role="menu"], [role="tablist"], [role="radiogroup"]')
     ) return;
+    if (target.matches('input[aria-label="Buchungen suchen"]')) {
+      if (event.key === 'Escape' && term()) setTerm('');
+      else if (event.key === 'ArrowDown' && visible().length)
+        viewport.querySelector<HTMLElement>('[data-entry]')?.focus();
+      else if (event.key === 'Enter' && visible().length === 1) show(visible()[0]);
+      else return;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    if (target.closest('input, textarea, select, [contenteditable]')) return;
     if (event.key === ' ' && target.matches('[data-review]') && proofKey()) {
       if (!event.repeat) setPreview(!preview());
     } else if (event.key === 'Escape' && !confirm()) {
       if (ask()) setAsk(false);
       else if (preview()) { setPreview(false); recoverFocus(); }
-      else if (active() && focusMode()) setFocusMode(false);
+      else if (active() && focusMode()) toggleFocus();
       else if (active()) backToList();
       else if (edit()) setEdit(false);
       else return;
@@ -284,7 +336,10 @@ function Finance(props: { store: DemoStore }) {
       } else {
         if (!target.matches('[data-entry]')) return;
         const entries = Array.from(viewport.querySelectorAll<HTMLElement>('[data-entry]'));
-        entries[entries.indexOf(target) + step]?.focus();
+        const next = entries.indexOf(target) + step;
+        if (next < 0 && page() === 'Buchungen')
+          viewport.querySelector<HTMLElement>('input[aria-label="Buchungen suchen"]')?.focus();
+        else entries[next]?.focus();
       }
     }
     event.preventDefault();
@@ -303,7 +358,11 @@ function Finance(props: { store: DemoStore }) {
       if (!viewport.isConnected || selected()) return;
       viewport.scrollTop = returnTop;
       const buttons = Array.from(viewport.querySelectorAll<HTMLElement>('[data-entry]'));
-      const target = buttons.find((b) => b.dataset.entry === before)
+      const activity = originActivity && page() === 'Aktivität'
+        ? Array.from(viewport.querySelectorAll<HTMLElement>('[data-activity]'))
+            .find((el) => el.dataset.activity === originActivity)?.querySelector('button')
+        : undefined;
+      const target = activity ?? buttons.find((b) => b.dataset.entry === before)
         ?? buttons[Math.min(position, buttons.length - 1)];
       if (target) {
         target.focus({ preventScroll: true });
@@ -333,6 +392,8 @@ function Finance(props: { store: DemoStore }) {
       if (filter() === 'Zu prüfen' && !pending(r)) return false;
       if (filter() === 'Beleg fehlt' && r.status !== 'missing') return false;
       if (filter() === 'Forderungen' && r.status !== 'receivable') return false;
+      if (filter() === 'Mit Aufgabe' && !taskFor(r)) return false;
+      if (filter() === 'Entwürfe' && !drafts().has(r.id)) return false;
       if (filter() === 'Freigegeben' && r.status !== 'approved') return false;
       return normalize(
         [
@@ -407,10 +468,11 @@ function Finance(props: { store: DemoStore }) {
     const next = review()[index() + step];
     if (next) show(next);
   }
-  function show(r: Entry) {
+  function show(r: Entry, activity = '') {
     if (r.id === selected()) return;
     if (!selected()) {
       returnTop = viewport.scrollTop;
+      originActivity = activity;
       let group = rows();
       let title = 'Buchungen';
       if (page() === 'Buchungen' && visible().some((v) => v.id === r.id)) {
@@ -448,7 +510,7 @@ function Finance(props: { store: DemoStore }) {
     });
   }
   function update(r: Entry, status: Status, label: string) {
-    if (state().closed || active() !== r) return;
+    if (state().closed || writing() || active() !== r) return;
     if (status === 'missing') setPreview(false);
     const after = { ...r, status };
     setUndo({ before: r, after });
@@ -459,7 +521,7 @@ function Finance(props: { store: DemoStore }) {
   function revert() {
     recoverFocus();
     const u = undo();
-    if (!u || state().closed || active() !== u.after) return;
+    if (!u || writing() || state().closed || active() !== u.after) return;
     save(
       { entries: rows().map((r) => (r === u.after ? u.before : r)) },
       'Änderung rückgängig gemacht',
@@ -491,6 +553,10 @@ function Finance(props: { store: DemoStore }) {
   function makeTask(r: Entry) {
     if (state().closed || !draft().trim() || active() !== r) return;
     try {
+      if (taskFor(r)) {
+        setMessage('Es gibt bereits eine Aufgabe. Dein Entwurf bleibt zum Kopieren geöffnet.');
+        return;
+      }
       const task = receiptTask(store, r, draft().trim());
       if (!state().history.some((h) => h.task === task))
         save({}, 'Aufgabe für die Buchhaltung gespeichert', r.id, task);
@@ -500,7 +566,21 @@ function Finance(props: { store: DemoStore }) {
     }
   }
   function taskFor(r: Entry) {
-    return state().history.find((h) => h.id === r.id && h.task)?.task;
+    taskRevision();
+    const previous = state().history.find((h) => h.id === r.id && h.task)?.task;
+    return linkedReceipt(store, r, previous);
+  }
+  function activityTask(id?: string, key?: string) {
+    if (!key || !id) return;
+    const entry = rows().find((row) => row.id === id);
+    if (entry && taskFor(entry) === key) return key;
+  }
+  function rowMark(r: Entry) {
+    return drafts().has(r.id) ? ' · Entwurf' : taskFor(r) ? ' · Aufgabe' : '';
+  }
+  function alsoShowTask(r: Entry) {
+    return taskFor(r) && (writing() || state().closed ||
+      (r.status !== 'missing' && r.status !== 'receivable'));
   }
   function importText(text: string) {
     const result = parseCsv(text, rows());
@@ -522,7 +602,10 @@ function Finance(props: { store: DemoStore }) {
     setStaged(undefined);
     setFileText('');
   }
-  const taskLink = (r: Entry) => taskHref(taskFor(r) ?? 'ja-belege');
+  const taskLink = (r: Entry) => {
+    const key = taskFor(r);
+    return key ? taskHref(key) : undefined;
+  };
   const Links = (p: { items: typeof destinations }) => (
     <For each={p.items}>
       {(d) => (
@@ -558,6 +641,7 @@ function Finance(props: { store: DemoStore }) {
           {p.short
             ? statuses[p.r.status] + ' · ' + p.r.reference
             : p.r.reference + ' · ' + p.r.account}
+          {rowMark(p.r)}
         </small>
       </div>
       <Show when={!p.short}>
@@ -908,6 +992,9 @@ function Finance(props: { store: DemoStore }) {
               <Show when={r().status !== 'missing' ? r().doc : undefined}>
                 {(doc) => <a href={docHref(doc())}>Originalbeleg öffnen ↗︎</a>}
               </Show>
+              <Show when={alsoShowTask(r())}>
+                <a href={taskLink(r())}>Gespeicherte Aufgabe öffnen ↗︎</a>
+              </Show>
               <Show when={r().company}>
                 {(company) => <a href={companyHref(company())}>Firma in Macro ↗︎</a>}
               </Show>
@@ -980,7 +1067,7 @@ function Finance(props: { store: DemoStore }) {
                     Die Buchhaltung kann das in einer Aufgabe klären.
                   </p>
                   <Show
-                    when={!taskFor(r())}
+                    when={writing() || !taskFor(r())}
                     fallback={<a href={taskLink(r())}>Gespeicherte Aufgabe öffnen ↗︎</a>}
                   >
                     <Show
@@ -1068,7 +1155,7 @@ function Finance(props: { store: DemoStore }) {
                   </Button>
                 </Match>
               </Switch>
-              <Show when={undo() && undo()?.after === r()}>
+              <Show when={undo() && !writing() && undo()?.after === r()}>
                 <Button variant="ghost" onClick={revert}>
                   Rückgängig
                 </Button>
@@ -1113,7 +1200,7 @@ function Finance(props: { store: DemoStore }) {
         disabled={index() + 1 >= review().length} onClick={() => stepTo(1)}>↓</Button>
       <span class="ff-toggle">
         <Button size="sm" variant="ghost" aria-pressed={focusMode()}
-          onClick={() => setFocusMode(!focusMode())}>
+          onClick={toggleFocus}>
           {focusMode() ? 'Liste zeigen' : 'Fokus'}
         </Button>
       </span>
@@ -1141,7 +1228,7 @@ function Finance(props: { store: DemoStore }) {
                 <small>{item.reference} · {day(item.date)}</small>
                 <span class="ff-state">
                   {statuses[item.status]}
-                  {drafts().has(item.id) ? ' · Entwurf' : taskFor(item) ? ' · Aufgabe' : ''}
+                  {rowMark(item)}
                 </span>
               </button>
             )}
@@ -1531,7 +1618,7 @@ function Finance(props: { store: DemoStore }) {
             <section class="ff-block">
               <For each={state().history}>
                 {(item) => (
-                  <div class="ff-row">
+                  <div class="ff-row" data-activity={item.at}>
                     <div>
                       <strong>{item.label}</strong>
                       <small>
@@ -1539,7 +1626,7 @@ function Finance(props: { store: DemoStore }) {
                         {item.id ?? 'Finanzen'}
                       </small>
                     </div>
-                    <Show when={item.task}>
+                    <Show when={activityTask(item.id, item.task)}>
                       {(t) => <a href={taskHref(t())}>Aufgabe ↗︎</a>}
                     </Show>
                     <Show when={item.id}>
@@ -1547,7 +1634,7 @@ function Finance(props: { store: DemoStore }) {
                         variant="ghost"
                         onClick={() => {
                           const r = rows().find((r) => r.id === item.id);
-                          if (r) show(r);
+                          if (r) show(r, item.at);
                         }}
                       >
                         Zum Vorgang →

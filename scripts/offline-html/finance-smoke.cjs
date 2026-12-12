@@ -110,6 +110,11 @@ function pass(step) {
       .locator('[data-entry="' + id + '"]')
       .first()
       .click();
+  const proof = root.locator('.ff-proof[data-ready="true"] canvas');
+  const checkPreview = async () => {
+    await proof.waitFor({ state: 'visible', timeout: 25000 });
+    assert((await proof.evaluate((canvas) => canvas.width)) >= 1199);
+  };
   const layout = async () => {
     const v = await root.evaluate((x) => [
       x.scrollWidth,
@@ -167,13 +172,32 @@ function pass(step) {
       await current('B-1047').waitFor({ state: 'visible' });
       await click('Beleg anfordern');
       const draft = root.getByLabel('Aufgabenentwurf', { exact: true });
+      await draft.fill('');
+      await draft.waitFor({ state: 'visible' });
+      assert.equal(await draft.inputValue(), '');
+      assert(await root.getByRole('button', { name: 'Aufgabe speichern' }).isDisabled());
+      await draft.press('j');
+      await draft.press('k');
+      assert.equal(await draft.inputValue(), 'jk');
+      assert(await current('B-1047').isVisible());
+      pass('Leerer Entwurf bleibt offen und J/K im Eingabefeld schreiben Text');
       const text = 'Bitte den fehlenden Beleg für B-1047 nachreichen.';
       await draft.fill(text);
       await rail.locator('[data-review="B-1041"]').click();
       await current('B-1041').press('k');
       await current('B-1047').waitFor({ state: 'visible' });
       assert.equal(await draft.inputValue(), text);
+      await click('← Zurück');
+      await click('Buchungen');
+      await click('Entwürfe');
+      assert.equal(await root.locator('[data-entry]').count(), 1);
+      await row('B-1047');
+      assert.equal(await draft.inputValue(), text);
       await click('Verwerfen');
+      await click('← Zurück');
+      assert.equal(await root.locator('[data-entry]').count(), 0);
+      await click('Übersicht');
+      await row('B-1047');
       await check('Beleg anfordern');
       pass('Prüfliste links und Entwurf beim Wechsel mit J/K');
       await click('Nächster Prüffall →');
@@ -186,9 +210,21 @@ function pass(step) {
     if (!mobile) {
       const current = root.locator('[data-review="B-1041"]');
       await current.press('Space');
-      const proof = root.locator('.ff-proof[data-ready="true"] canvas');
-      await proof.waitFor({ state: 'visible' });
-      assert((await proof.evaluate((canvas) => canvas.width)) >= 1199);
+      await checkPreview();
+      const wide = p.viewportSize();
+      const rail = root.locator('.ff-rail');
+      await p.setViewportSize({ width: 880, height: 800 });
+      await rail.waitFor({ state: 'hidden' });
+      assert((await root.evaluate((el) => el.clientWidth)) < 900);
+      await checkPreview();
+      await layout();
+      await p.setViewportSize(wide);
+      await rail.waitFor({ state: 'visible' });
+      assert((await root.evaluate((el) => el.clientWidth)) >= 900);
+      assert.equal(await current.getAttribute('aria-current'), 'true');
+      await checkPreview();
+      await layout();
+      pass('PDF und Auswahl bleiben beim Wechsel über die 900-px-Grenze erhalten');
       await proof.click();
       assert.equal(await proof.getAttribute('aria-pressed'), 'true');
       await proof.press('Escape');
@@ -234,12 +270,54 @@ function pass(step) {
     pass('Persistenz über Reload');
     await click('← Zurück');
     await click('Buchungen');
+    await click('Mit Aufgabe');
+    assert.deepEqual(
+      await root.locator('[data-entry]').evaluateAll((buttons) =>
+        buttons.map((button) => button.dataset.entry)
+      ),
+      ['B-1047']
+    );
+    pass('Filter mit genau einer verknüpften Aufgabe');
+    await click('Alle');
+    if (!mobile) {
+      await row('B-1027');
+      await click('Vorschau');
+      await checkPreview();
+      const original = find('Originalbeleg öffnen ↗︎');
+      assert.equal(await original.getAttribute('href'), '#/pdf/3d680413-4509-5177-b4d4-59521f84267e');
+      await root.locator('[data-review="B-1024"]').click();
+      await root.locator('.ff-proof').waitFor({ state: 'detached' });
+      assert.equal(await original.getAttribute('href'), '#/pdf/9cdc6409-fa47-5cd6-a5ad-eab9afa1278d');
+      await click('Vorschau');
+      await checkPreview();
+      await click('← Zurück');
+      pass('PDF-Wechsel von Moser zu Kaltenbach entfernt die vorherige Vorschau');
+    }
     await p.getByLabel('Buchungen suchen').first().fill('Moser');
     assert.equal(await root.locator('[data-entry]').count(), 1);
     await layout();
+    if (!mobile) {
+      const field = root.getByLabel('Buchungen suchen', { exact: true });
+      await field.press('ArrowDown');
+      assert.equal(await p.evaluate(() => document.activeElement?.dataset.entry), 'B-1027');
+      await p.keyboard.press('ArrowUp');
+      assert(await field.evaluate((el) => el === document.activeElement));
+      await field.press('Enter');
+      await check('Vorschau');
+      await click('← Zurück');
+      assert.equal(await field.inputValue(), 'Moser');
+      pass('Tastatur von der Suche zur Buchung und zurück mit aktivem Filter');
+    }
     const downloadButton = async (s) => {
       const [dl] = await Promise.all([p.waitForEvent('download'), click(s)]);
-      return fs.readFileSync(await dl.path(), 'utf8');
+      if (!cdp) return fs.readFileSync(await dl.path(), 'utf8');
+      // CDP runs on a different host. Read the short-lived export in its own tab.
+      assert.match(dl.url(), /^blob:/);
+      return p.evaluate(async (url) => {
+        const response = await fetch(url);
+        if (!response.ok) throw Error('CSV-Export konnte nicht gelesen werden');
+        return response.text();
+      }, dl.url());
     };
     const csv = await downloadButton('CSV exportieren');
     assert(csv.includes('Moser'));
@@ -286,14 +364,25 @@ function pass(step) {
     pass('Werkzeugverzeichnis und Suche');
     await click('Aktivität');
     await check('Buchung freigegeben');
+    if (!mobile) {
+      const activity = root.locator('[data-activity]').filter({hasText:'Buchung freigegeben'}).last();
+      const from = await activity.getAttribute('data-activity');
+      await activity.getByRole('button', {name:'Zum Vorgang →'}).click();
+      await click('← Zurück');
+      await p.waitForFunction((at) =>
+        document.activeElement?.closest('[data-activity]')?.dataset.activity === at, from);
+      pass('Aktivitätsliste erhält den ursprünglichen Tastaturfokus');
+    }
     await click('Einrichtung');
     await click('Finanzdaten zurücksetzen');
     await click('Zurücksetzen bestätigen');
     await check('4 Vorgänge');
     pass('Protokoll und Rücksetzung');
     await row('B-1047');
-    await click('Beleg anfordern');
-    await click('Aufgabe speichern');
+    await check('Gespeicherte Aufgabe öffnen ↗︎');
+    assert.equal(await find('Gespeicherte Aufgabe öffnen ↗︎').getAttribute('href'), href);
+    assert.equal(await find('Beleg anfordern').count(), 0);
+    pass('Die vorhandene Macro-Aufgabe bleibt nach dem Zurücksetzen verknüpft');
     await click('Gespeicherte Aufgabe öffnen ↗︎');
     await p.waitForTimeout(1700);
     await p

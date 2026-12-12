@@ -71,6 +71,13 @@ Nach dem Öffnen einer Aufgabe, eines Belegs oder eines Kontakts aus der Buchung
 - In der Prüfliste öffnet die Leertaste bei **Rechenzentrum Süd**, **Moser** und **Kaltenbach** die erste PDF-Seite. Alternativ **Vorschau** wählen. Klick oder Eingabetaste vergrößert den Beleg. Das vollständige PDF öffnet über den Drive-Verweis. Dafür werden die mitgelieferten PDFs und der PDF-Worker aus Macro verwendet.
 - Ungespeicherte Aufgabenentwürfe bleiben je Buchung bis zum Verwerfen, Speichern, Zurücksetzen oder Verlassen des Finanzmoduls im Arbeitsspeicher. Ein Neuladen verwirft Entwürfe. Der Demo-Speicher enthält nur die ausdrücklich gespeicherte Aufgabe.
 
+### Suche, Aufgaben und Rückkehr
+
+- Mit **↓** aus der Buchungssuche zum ersten Treffer springen, mit **↑** wieder zurück. Bei genau einem Treffer öffnet **Enter** die Buchung. **Escape** im Suchfeld entfernt den Suchtext.
+- **Mit Aufgabe** zeigt Buchungen mit einer noch vorhandenen Macro-Aufgabe. Die Liste liest den Aufgabenbestand direkt, auch nach einem Zurücksetzen der Finanzdaten. Eine zweite Bearbeitung überschreibt keine vorhandene Aufgabe. Bei einem Konflikt bleibt der Entwurf zum Kopieren geöffnet.
+- **Entwürfe** sammelt ungespeicherte Rückfragen im geöffneten Finanzmodul. Beim Wechsel zwischen Vorgängen bleibt der Text erhalten. Erst **Verwerfen** oder **Aufgabe speichern** beendet die Bearbeitung. Ein Finanz-Reset, Verlassen des Moduls oder Neuladen verwirft alle offenen Entwürfe.
+- Aus **Aktivität** öffnet **Zum Vorgang** die Buchung. **Zurück** setzt den Fokus auf den Ausgangseintrag.
+
 ## Gehostete Demo mit bcli prüfen
 
 Der gehostete Lauf verwendet eine eigene, autorisierte bcli-Cloudsession und Playwright über CDP. Bei einer HTTPS-Adresse verlangt der Test eine laufende Remote-Sitzung. Er öffnet für jeden Test einen eigenen Browserkontext ohne gespeicherte Anmeldungen. Die URL darf keinen Schlüssel enthalten. Bei einer geschützten Site den Testzugriff über die Umgebung des Runners bereitstellen. `FINANCE_SITE_ORIGIN` muss genau dem Ursprung der Site entsprechen. `FINANCE_SITE_TOKEN` bleibt im Arbeitsspeicher und wird ausschließlich an diesen Ursprung gesendet. Keine Zugangs- oder Sitzungsdaten in die Protokolle übernehmen.
