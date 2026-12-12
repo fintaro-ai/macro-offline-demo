@@ -1593,6 +1593,9 @@ export default {
     linkPresetKiraProcess: 'Kira · Gesamter Ablauf',
     linkPresetKiraProcessHint:
       'Kira Secure Suite auf Deutsch, angemeldet: Kira spielt eine Kundin von der Buchung bis zum gewonnenen Deal durch.',
+    linkPresetFintaroFinance: 'Fintaro Finance',
+    linkPresetFintaroFinanceHint:
+      'Öffnet die Belegprüfung mit Konten und Planung im blauen Finance-Theme.',
     linkPresetFintaroProcess: 'Fintaro · Gesamter Ablauf',
     linkPresetFintaroProcessHint:
       'Fintaro auf Deutsch, angemeldet: Fintaro spielt eine Kundin von der Buchung bis zum gewonnenen Deal durch.',

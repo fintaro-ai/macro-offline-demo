@@ -1,0 +1,163 @@
+/* Keep the financial views on the same tokens as the surrounding Macro
+   split. Switching the brand or the appearance updates the mounted pane. */
+[data-brand-kit='fintaro-finance'] .finance-workspace {
+  --finance-paper: var(--color-surface-1);
+  --finance-ink: var(--color-content-0);
+  --finance-quiet: var(--color-content-2);
+  --finance-wash: color-mix(in srgb, var(--brand-primary) 10%, var(--finance-paper));
+  background: var(--color-surface-0);
+  color: var(--finance-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-brand-kit='fintaro-finance'] .fn-workspace-bar {
+  background: var(--finance-paper);
+  border-color: var(--color-edge);
+  gap: 6px;
+}
+
+[data-brand-kit='fintaro-finance'] .fn-workspace-bar button {
+  color: var(--finance-quiet);
+}
+
+[data-brand-kit='fintaro-finance'] .fn-workspace-bar button[aria-pressed='true'] {
+  background: var(--finance-wash);
+  color: var(--color-link);
+  font-weight: 700;
+}
+
+[data-brand-kit='fintaro-finance'] .finance-pane {
+  --fn-ink: var(--finance-ink);
+  --fn-quiet: var(--finance-quiet);
+  --fn-border: var(--color-edge);
+  --fn-page: var(--color-surface-0);
+  --fn-paper: var(--finance-paper);
+  --fn-hover: var(--finance-wash);
+  --fn-matched: var(--brand-primary);
+  --fn-partial: var(--brand-accent);
+}
+
+[data-brand-kit='fintaro-finance'][data-theme-light='false'] .finance-pane {
+  color-scheme: dark;
+  --fn-partial: #4a93ac;
+}
+
+[data-brand-kit='fintaro-finance'] .ff-root {
+  --ff-edge: var(--color-edge);
+  --ff-blue: var(--brand-primary);
+  --ff-paper: var(--finance-paper);
+  --ff-muted: var(--finance-quiet);
+  color: var(--finance-ink);
+  background: var(--color-surface-0);
+}
+
+[data-brand-kit='fintaro-finance'] .finance-workspace :is(.ff-block, .ff-kpis, .ff-rail, .fn-box, .fn-metrics button) {
+  background: var(--finance-paper);
+  border-color: var(--color-edge);
+  border-radius: var(--brand-radius);
+  box-shadow: none;
+}
+
+[data-brand-kit='fintaro-finance'] .finance-pane .fn-box.fn-next {
+  background: var(--finance-wash);
+  border-color: color-mix(in srgb, var(--brand-primary) 32%, var(--finance-paper));
+  color: var(--finance-ink);
+}
+
+[data-brand-kit='fintaro-finance'] .finance-pane .fn-next::after {
+  display: none;
+}
+
+[data-brand-kit='fintaro-finance'] .fn-next .fn-eyebrow,
+[data-brand-kit='fintaro-finance'] .finance-pane nav button[aria-current] {
+  color: var(--color-link);
+  border-color: var(--brand-primary);
+}
+
+[data-brand-kit='fintaro-finance'] .finance-pane .fn-next p {
+  color: var(--finance-quiet);
+}
+
+[data-brand-kit='fintaro-finance'] .finance-pane .fn-primary {
+  background: var(--brand-primary);
+  color: var(--brand-on-primary);
+  border-color: transparent;
+}
+
+[data-brand-kit='fintaro-finance'] .finance-pane .fn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--brand-primary) 90%, var(--finance-ink));
+}
+
+[data-brand-kit='fintaro-finance'] .finance-workspace :is(.fn-number, .ff-money, .ff-case-line b) {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+
+[data-brand-kit='fintaro-finance'] .finance-workspace :is(button, input, select, a, summary):focus-visible {
+  outline: 2px solid var(--color-edge-focus);
+  outline-offset: -2px;
+}
+
+[data-brand-kit='fintaro-finance'] .finance-pane .fn-primary:focus-visible {
+  outline-color: var(--brand-on-primary);
+  outline-offset: -4px;
+}
+
+/* A desktop split can be much narrower than the browser window. */
+[data-brand-kit='fintaro-finance'] .finance-workspace {
+  container: finance-split / inline-size;
+}
+
+@container finance-split (max-width: 325px) {
+  .fn-workspace-bar {
+    flex-wrap: wrap;
+  }
+  .fn-workspace-bar button {
+    flex: 1 1 100%;
+    min-width: 0;
+    justify-content: center;
+    overflow-wrap: anywhere;
+    padding-inline: 3px;
+  }
+  .finance-pane .fn-stage {
+    padding-inline: 6px;
+    overflow-wrap: anywhere;
+  }
+  .finance-pane .fn-completion,
+  .finance-pane .fn-next {
+    padding: 10px;
+  }
+  .finance-pane .fn-progress {
+    flex-direction: column;
+  }
+  .finance-pane .fn-ring {
+    width: min(94px, 100%);
+  }
+  .finance-pane .fn-ring b {
+    font-size: 19px;
+  }
+  .finance-pane .fn-key {
+    width: 100%;
+  }
+  .finance-pane .fn-key button {
+    padding-inline: 0;
+    line-height: 1.4;
+  }
+  .finance-pane .fn-key i {
+    flex-shrink: 0;
+  }
+  .finance-pane .fn-metrics,
+  .finance-pane .fn-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .finance-pane .fn-line .fn-number,
+  .finance-pane .fn-line .fn-pill {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .finance-pane .fn-primary,
+  .finance-pane .fn-pill {
+    white-space: normal;
+  }
+}

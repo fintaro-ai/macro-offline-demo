@@ -1,6 +1,20 @@
 # Finanzen in Macro
 
-Dieser Quellstand ergänzt die Macro-Demo um eine native Ansicht mit Beispieldaten. Die veröffentlichten Downloads enthalten diese Änderung noch nicht.
+Dieser Quellstand ergänzt die Macro-Demo um eine native Ansicht mit Beispieldaten. Die öffentlichen Downloads bleiben unverändert.
+
+## Fintaro Finance
+
+Im Startdialog oder in der Demo-Steuerung **Fintaro Finance** als Marke wählen. **Finanzen** in der Seitenleiste oder im mobilen Dock öffnet das Modul. Original Macro und das offizielle Fintaro-Design bleiben als eigene Optionen verfügbar.
+
+| Einstieg im neuen Build | URL ab dem Fragezeichen |
+| --- | --- |
+| Hell | `?demo-brand=fintaro-finance&demo-theme=light&demo-locale=de&workspace-shell=off#/finance` |
+| Dunkel | `?demo-brand=fintaro-finance&demo-theme=dark&demo-locale=de&workspace-shell=off#/finance` |
+| Original Macro | `?demo-brand=macro#/finance` |
+
+Der vollständige Quellbuild enthält eine zusätzliche Linkvorlage für Fintaro Finance. Beim regulären Demo-Start bleibt die Markenauswahl unverändert. Die eigens gepackte Finance-Einzeldatei öffnet ohne URL-Optionen direkt die blaue Belegprüfung. Sie lädt die Marke über das Branding Studio des vorgebauten Clients. Die zusätzliche Linkvorlage ist nur im vollständigen Quellbuild enthalten.
+
+Der Preset-Generator verwendet das bereits enthaltene öffentliche Fintaro-Kit mit lokalen Schriften und Logos. Nach Änderungen im Repository-Stamm `bun apps/web/src/demo/studio/scripts/build-presets.ts` ausführen und die erzeugte JSON-Datei sowie die Revisionen prüfen.
 
 ## Einstieg
 
@@ -37,14 +51,26 @@ Im Repository-Stamm mit Node 24, einem leeren Ausgabeziel und den oben beschrieb
 
 ```sh
 export MACRO_DEPS="$(mktemp -d)"
-npm install --prefix "$MACRO_DEPS" vite-plugin-solid@2.11.10 @babel/core@7.29.19 \
+npm install --prefix "$MACRO_DEPS" --legacy-peer-deps vite-plugin-solid@2.11.10 @babel/core@7.29.19 \
   babel-preset-solid@1.9.19 esbuild@0.28.2 acorn@8.19.2 solid-js@1.9.9 \
   zod@4.6.7 @phosphor-icons/core@2.1.1
 node scripts/offline-html/macro-finance.cjs Fintaro-Offline.html Macro-Offline.html
 node --experimental-strip-types --test apps/web/src/demo/scripts/finance-accounts.test.ts
 ```
 
-## Prüfumfang
+## Prüfung des Finance-Themes
+
+52 Vitest-Fälle für Marken, Links, Persona und Beleglogik sowie 13 Node-Tests für den Kontenbereich bestanden. Die kompakte HTML-Datei lief offline in Chromium mit 390 × 844 Pixeln im Dunkelmodus und 1440 × 900 Pixeln im hellen Modus. Der Test prüft die Farben beider Bereiche, drei Neuladungen pro Profil, Zuordnung und Rücknahme, Macro-Aufgaben, Quellenfreigabe, CSV, PDF-Vorschau, Vergrößerung und Rückkehr vom Originalbeleg.
+
+Der Test benötigt Playwright mit Chromium und eine neu gepackte Einzeldatei. Im Repository-Stamm ausführen.
+
+```sh
+node --experimental-strip-types apps/web/tests/demo-e2e/finance.spec.ts "file://$PWD/Macro-Offline.html"
+```
+
+Diese Prüfung deckt das neu gebaute Finanzmodul im vorgebauten Client ab. Der vollständige Rust-, WebAssembly- und Vite-Neubau bleibt offen.
+
+## Frühere Prüfungen vor dem neuen Theme
 
 | Prüfung | Ergebnis |
 | --- | --- |

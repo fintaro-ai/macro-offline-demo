@@ -34,6 +34,11 @@ for (const viewport of [
   });
   try {
     const touch = viewport.width < 600;
+    const mode = touch ? 'dark' : 'light';
+    const start = new URL(base);
+    start.searchParams.set('demo-brand', 'fintaro-finance');
+    start.searchParams.set('demo-theme', mode);
+    start.searchParams.set('workspace-shell', 'off');
     const context = await browser.newContext({
       viewport,
       offline: true,
@@ -56,7 +61,19 @@ for (const viewport of [
     page.on('pageerror', (err) => errors.push(err.message));
     page.on('websocket', (socket) => errors.push(new URL(socket.url()).origin));
     page.setDefaultTimeout(45000);
-    await page.goto(base.href, { waitUntil: 'domcontentloaded' });
+    await page.goto(start.href, { waitUntil: 'domcontentloaded' });
+    const theme = page.locator(
+      `html[data-brand-kit="fintaro-finance"][data-theme-light="${!touch}"]`
+    );
+    const assertTheme = async () => {
+      await theme.waitFor({ state: 'attached' });
+      assert.equal(
+        await theme.evaluate((el) =>
+          getComputedStyle(el).getPropertyValue('--brand-primary').trim()
+        ),
+        touch ? '#99b9ff' : '#4360b4'
+      );
+    };
     const module = page.locator('[data-macro-finance]').first();
     const pane = module.locator('.finance-pane');
     const nav = (name: string) =>
@@ -67,9 +84,17 @@ for (const viewport of [
       await page.locator('[data-finance][aria-busy=false]').waitFor();
       await page.reload({ waitUntil: 'domcontentloaded' });
       await pane.waitFor();
+      await assertTheme();
     };
     const close = () => button('Schließen').click();
     await pane.locator('.fn-ring').waitFor();
+    await assertTheme();
+    const paper = () =>
+      module.locator('.finance-pane, .ff-root').evaluate((el) =>
+        getComputedStyle(el).backgroundColor
+      );
+    const ground = await paper();
+    assert.equal(ground, touch ? 'rgb(10, 15, 30)' : 'rgb(244, 247, 252)');
     console.log('Macro running', viewport.width);
     await nav(touch ? 'Chat' : 'Aufgaben').click();
     await page.waitForURL(touch ? /#\/channels/ : /#\/tasks/);
@@ -79,6 +104,7 @@ for (const viewport of [
       .locator('[data-finance-accounts]')
       .getByText('Finanzübersicht', { exact: true })
       .waitFor();
+    assert.equal(await paper(), ground);
     await module.getByRole('button', { name: 'Belegprüfung' }).click();
     assert.equal(await pane.locator('.fn-ring b').innerText(), '76%');
     assert(await pane.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));

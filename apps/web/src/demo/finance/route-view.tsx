@@ -9,6 +9,7 @@ import { getDemoStore } from '../store/current';
 import { AccountsView } from './accounts/view';
 import { Finance } from './finance';
 import { defaults, paramsSchema } from './search';
+import './fintaro-theme.css';
 
 export function FinanceRouteView() {
   const navigate = useNavigate();

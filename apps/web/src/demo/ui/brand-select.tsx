@@ -7,10 +7,14 @@ import type { DemoLocale } from '../store/types';
 import { type BrandKit, isOriginalKit, useBrandStudio } from '../studio/engine';
 import { demoLocale } from './actions';
 
-/** The official brand kits (`studio/presets`), offered beside the original. */
-const FEATURED_KIT_IDS: readonly string[] = ['kira', 'fintaro-workspace'];
+/** Featured kits offered beside Original Macro. */
+const FEATURED_KIT_IDS: readonly string[] = [
+  'kira',
+  'fintaro-workspace',
+  'fintaro-finance',
+];
 
-/** The kits a visitor picks from first: the original and the official brands. */
+/** Keep the current selection visible even for a custom kit. */
 function featuredKits(
   kits: readonly BrandKit[],
   active: BrandKit

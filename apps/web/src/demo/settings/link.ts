@@ -244,6 +244,20 @@ export const DEMO_LINK_PRESETS: readonly DemoLinkPreset[] = [
     },
   },
   {
+    id: 'fintaro-finance',
+    labelKey: 'demoSettings.linkPresetFintaroFinance',
+    descriptionKey: 'demoSettings.linkPresetFintaroFinanceHint',
+    choice: ORIGINAL_CHOICE,
+    options: {
+      brand: 'fintaro-finance',
+      start: 'signed-in',
+      language: 'de',
+      theme: 'light',
+      workspaceShell: { on: false },
+      route: '/finance',
+    },
+  },
+  {
     // The same process under the Fintaro brand, played by Fintaro.
     id: 'fintaro-gesamter-ablauf',
     labelKey: 'demoSettings.linkPresetFintaroProcess',

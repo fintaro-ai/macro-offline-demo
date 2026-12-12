@@ -44,6 +44,67 @@ function once(text, before, after) {
 		throw Error("Unexpected input: " + before);
 	return text.slice(0, pos) + after + text.slice(pos + before.length);
 }
+// The compact build uses the pinned client instead of rebuilding Vite's
+// preset glob. Register the generated kit in the same Studio, gallery, AI
+// and picker as the source build. Fail on a different client layout.
+function registerFinanceTheme() {
+	const kit = JSON.parse(
+		fs.readFileSync(join(src, "../studio/presets/fintaro-finance.json"), "utf8"),
+	);
+	const studio = "startup-app-1-HAxbtWtv.js";
+	const picker = "shell-DXnbqpDm.js";
+	const moduleName = "fintaro-finance-preset.js";
+	if (kit.id !== "fintaro-finance" || !kit.updatedAt || modules[moduleName])
+		throw Error("Unexpected Finance preset");
+	modules[moduleName] = "export default " + JSON.stringify(kit) + ";";
+	const entries = [
+		["Af=[`fintaro-workspace`,", "Af=[`fintaro-workspace`,`fintaro-finance`,"],
+		["brands:[`fintaro-workspace`,", "brands:[`fintaro-workspace`,`fintaro-finance`,"],
+		['"fintaro-workspace":`2026-12-07T00:00:00.000Z`',
+			'"fintaro-workspace":`2026-12-07T00:00:00.000Z`,"fintaro-finance":' +
+				JSON.stringify(kit.updatedAt)],
+		['"./fintaro-workspace.json":',
+			'"./fintaro-finance.json":()=>import("' + prefix + moduleName +
+				'").then(m=>m.default),"./fintaro-workspace.json":'],
+	];
+	for (const [before, after] of entries)
+		modules[studio] = once(modules[studio], before, after);
+	modules[picker] = once(
+		modules[picker],
+		"d_=[`kira`,`fintaro-workspace`]",
+		"d_=[`kira`,`fintaro-workspace`,`fintaro-finance`]",
+	);
+}
+
+// A file: reload can drop both browser storage areas while IndexedDB keeps
+// the kit. Carry the selected mode in the normal demo link, alongside the
+// existing route. Remove the hint when switching to another kit.
+function keepFileAppearance() {
+	if (location.protocol !== "file:" || window.parent !== window) return;
+	const root = document.documentElement;
+	let active = false;
+	const sync = () => {
+		const finance = root.dataset.brandKit === "fintaro-finance";
+		if (!finance && !active) return;
+		try {
+			const url = new URL(location.href);
+			if (url.searchParams.has("demo-reset")) return;
+			const mode = JSON.parse(localStorage.getItem("macro-theme-mode") || "null");
+			if (finance && ["dark", "light", "system"].includes(mode))
+				url.searchParams.set("demo-theme", mode);
+			else if (active) url.searchParams.delete("demo-theme");
+			active = finance;
+			if (url.href !== location.href)
+				history.replaceState(history.state, "", url.href);
+		} catch {
+			// A browser may disable localStorage for file URLs.
+		}
+	};
+	new MutationObserver(sync).observe(root, {
+		attributeFilter: ["data-brand-kit", "data-theme-light"],
+	});
+}
+
 // Resolve the same already-loaded Solid instance, router, typed IDs and task
 // handlers as the rest of the client. A second Solid instance loses pane context.
 const reexport = (name, spec) =>
@@ -161,7 +222,7 @@ const plugin = {
 		build.onLoad({ filter: /.*/, namespace: "icon" }, (args) => {
 			const shape = fs
 				.readFileSync(args.path, "utf8")
-				.replace(/<svg[^>]*>/, '<svg viewBox="0 0 256 256" aria-hidden="true">')
+				.replace(/<svg[^>]*>/, '<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">')
 				.replace(/<title>.*?<\/title>/, "");
 			return compile(
 				"export default function Icon(){return " + shape + "}",
@@ -174,6 +235,7 @@ const plugin = {
 	},
 };
 async function main() {
+	registerFinanceTheme();
 	const build = await esbuild.build({
 		entryPoints: [join(src, "route-view.tsx")],
 		bundle: true,
@@ -221,13 +283,14 @@ async function main() {
 		'id:"view-finance",path:"finance",search:["finance"],claim:',
 	);
 	let head = client.toString("utf8", 0, split);
+	head = once(head, "</head>", `<script>(${keepFileAppearance})();</script></head>`);
 	const old = head.match(/<style id="fintaro-finance">[\s\S]*?<\/style>/)?.[0];
 	if (!old || /<\/style/i.test(css)) throw Error("Unexpected Finance styles");
 	head = once(head, old, '<style id="macro-finance">' + css + "</style>");
 	head = once(
 		head,
 		"?demo-brand=fintaro-workspace&demo-locale=de&workspace-shell=off",
-		"?demo-locale=de&workspace-shell=off",
+		"?demo-brand=fintaro-finance&demo-locale=de&workspace-shell=off",
 	);
 	// Avoid materialising all 66 MB of JS as one UTF-16 JSON string and then
 	// keeping it in the runtime asset resolver alongside the module blobs.

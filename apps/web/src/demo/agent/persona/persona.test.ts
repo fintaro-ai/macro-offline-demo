@@ -31,6 +31,7 @@ describe('the persona', () => {
     expect(MACRO_PERSONA.name).toBe('Macro');
     expect(MACRO_PERSONA.declaredAi).toBe(true);
     expect(personaForKit('fintaro-workspace')).toBe(FINTARO_PERSONA);
+    expect(personaForKit('fintaro-finance')).toBe(FINTARO_PERSONA);
     expect(personaById('macro-ai')).toBe(MACRO_PERSONA);
   });
 
