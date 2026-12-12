@@ -1,5 +1,8 @@
 # Macro Offline Demo
 
+> [!WARNING]
+> **FIMURA · UI/UX verworfen.** Die gezeigte Oberfläche und Bedienung nicht übernehmen. Die 25 Screenshots dokumentieren den abgelehnten Entwurf.
+
 **FIMURA** · Im Startfenster **Marke → FIMURA → Demo starten** wählen. Die Demo läuft offline mit Beispieldaten.
 
 [Marke wechseln](#marke-wechseln) · [Rechnung prüfen](#rechnung-prüfen) · [Am Handy](#am-handy) · [Buchhaltung](#buchhaltung) · [Dunkelmodus](#dunkelmodus) · [Bauanleitung](apps/web/src/demo/finance/README.md#build-und-prüfung)
