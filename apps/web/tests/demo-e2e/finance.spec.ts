@@ -177,9 +177,44 @@ for (const viewport of [
     await page.goBack();
     await accounts.getByRole('button', { name: 'Weiterprüfen' }).click();
     await accounts
+      .locator('.ff-detail')
       .getByText(/RZS-2026-11-0847/)
       .first()
       .waitFor();
+    if (!touch) {
+      // The bank example can be reset independently from Macro tasks.
+      const tab = (label: string) =>
+        accounts.locator('nav').getByText(label, { exact: true }).click();
+      await tab('Buchungen');
+      const missing = accounts.locator('[data-entry="B-1047"]').first();
+      await missing.click();
+      const action = (name: string) =>
+        accounts.getByRole('button', { name, exact: true });
+      await action('Beleg anfordern').click();
+      const draft = accounts.getByLabel('Aufgabenentwurf', { exact: true });
+      const body = 'Bitte den Testbeleg für DP-2641 zuordnen';
+      await draft.fill(body);
+      await accounts.locator('[data-review="B-1047"]').press('j');
+      await accounts
+        .locator('[data-review="B-1047"][aria-current="false"]')
+        .waitFor({ state: 'attached' });
+      await page.keyboard.press('k');
+      assert.equal(await draft.inputValue(), body);
+      await action('Aufgabe speichern').click();
+      const task = accounts
+        .locator('.ff-detail')
+        .getByRole('link', { name: /Gespeicherte Aufgabe/ });
+      const href = await task.getAttribute('href');
+      assert(href);
+      await tab('Einrichtung');
+      await action('Finanzdaten zurücksetzen').click();
+      await action('Zurücksetzen bestätigen').click();
+      await tab('Buchungen');
+      await missing.click();
+      assert.equal(await task.getAttribute('href'), href);
+      assert.equal(await action('Beleg anfordern').count(), 0);
+      console.log('Keyboard draft and task recovery verified');
+    }
     assert.deepEqual(errors, []);
     console.log('Finance flow passed', viewport);
     await context.close();
