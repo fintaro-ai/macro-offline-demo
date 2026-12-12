@@ -1,5 +1,22 @@
 # Macro Offline Demo
 
+## Dashboard Builder
+
+**[Builder starten und Offline-Datei erzeugen](docs/demo/dashboard-builder/README.md)** · [Bausteine](docs/demo/dashboard-builder/images/modules.png) · [Handy](docs/demo/dashboard-builder/images/mobile.png) · [Versionen](docs/demo/dashboard-builder/images/versions.png)
+
+Über **Meine Dashboards → +** eine Vorlage wählen, Module ergänzen und den Entwurf im Chat absenden. Das Dashboard erscheint in der Seitenleiste. Die verlinkte Live-Demo und der allgemeine Download weiter unten folgen dem Hauptzweig. Für den Builder die Anleitung dieses Branches verwenden.
+
+[![Editor mit den Vorlagen Mein Tag, Standortvergleich, Vertrieb, Finanzen, Büro und Team](docs/demo/dashboard-builder/images/builder.png)](docs/demo/dashboard-builder/README.md)
+
+<details>
+<summary>Gespeichertes Dashboard neben dem Agenten-Chat anzeigen</summary>
+
+![Ansicht mit fünf Bausteinen](docs/demo/dashboard-builder/images/view.png)
+
+</details>
+
+## Allgemeine Offline-Demo
+
 Die eigenständige Offline-Demo von Fintaro enthält den Macro-Webclient, das Branding Studio und synthetische DACH-Daten auf Deutsch und Englisch.
 
 **[Live im Browser öffnen](https://fintaro-ai.github.io/macro-offline-demo/)** · **[Offline-Demo herunterladen](https://github.com/fintaro-ai/macro-offline-demo/releases/download/offline-demo-2026-11-30-4f74c67e/macro-offline-demo-4f74c67e-f780bbbe7240.html.zip)** · **[Galerie mit acht Marken und 56 Ansichten](docs/demo/README.md)** · **[Build und Prüfungen](apps/web/src/demo/README.md)**
