@@ -19,7 +19,7 @@ import {
   Show,
   Suspense,
 } from 'solid-js';
-import { type DemoLocale, demoLocaleFor } from '../store/types';
+import { type DemoLocale, demoLocaleFor, isDemoLocale } from '../store/types';
 import {
   createMeetingEngine,
   type MeetingEvent,
@@ -41,7 +41,10 @@ function timestamp(index: number) {
 }
 
 export default function MeetingLive() {
-  const [locale, setLocale] = createSignal<DemoLocale>(demoLocaleFor(interfaceLanguage()));
+  const requested = new URLSearchParams(location.search).get('meeting-live');
+  const [locale, setLocale] = createSignal<DemoLocale>(
+    isDemoLocale(requested) ? requested : demoLocaleFor(interfaceLanguage())
+  );
   const say = (de: string, en: string) => (locale() === 'de' ? de : en);
   const script = createMemo(() => pilotMeeting(locale()));
   const [source, setSource] = createSignal(locale());
@@ -52,6 +55,8 @@ export default function MeetingLive() {
   const [voice, setVoice] = createSignal(false);
   const [error, setError] = createSignal(false);
   const [following, setFollowing] = createSignal(true);
+  // Remount audio controls on pause, exit or a language change to stop playback.
+  const playback = createMemo(() => ({ language: locale(), status: status() }));
   const running = () => status() === 'running';
   const active = () => running() || status() === 'paused';
   const current = createMemo(() => turns().filter((turn): turn is Line => turn.type === 'line').at(-1));
@@ -367,8 +372,8 @@ export default function MeetingLive() {
                 >
                   <MicIcon class="size-4" /> {say('Voice testen', 'Test voice')}
                 </Button>
-                <Show when={count() > 0 && !voice() && status() !== 'paused' && locale()} keyed>
-                  {(language) => <Playback locale={language} index={count() - 1} />}
+                <Show when={count() > 0 && !voice() && playback()} keyed>
+                  {(mode) => <Playback locale={mode.language} index={count() - 1} />}
                 </Show>
               </div>
               <Show when={voice()}>

@@ -18,8 +18,10 @@ export default function VoiceTest(props: {
 }) {
   const say = (de: string, en: string) => (props.locale === 'de' ? de : en);
   const [requesting, setRequesting] = createSignal(false);
+  const [finishing, setFinishing] = createSignal(false);
   const [failed, setFailed] = createSignal(false);
   let alive = true;
+  let finalText = '';
   let timeout: ReturnType<typeof setTimeout> | undefined;
   let folder: HTMLInputElement | undefined;
 
@@ -27,6 +29,11 @@ export default function VoiceTest(props: {
     options: () => ({ language: props.locale }),
     onFinal: ({ text }) => {
       if (!alive || !text.trim()) return;
+      if (finishing()) {
+        finalText ||= text.trim();
+        return;
+      }
+      clearTimeout(timeout);
       voice.cancel();
       props.onDraft(text.trim());
       props.onClose();
@@ -46,14 +53,45 @@ export default function VoiceTest(props: {
     }
   }
 
+  const retryable = () =>
+    Boolean(voice.engine()) &&
+    (voice.error()?.kind === 'microphone-denied' ||
+      voice.error()?.kind === 'no-microphone');
+  const canStart = () => voice.state() === 'ready' || retryable();
+
+  // stop() closes the microphone immediately and waits for the decoder.
+  // Cancelling or revoking unmounts the test and drops any late result.
+  async function finish() {
+    if (!alive || !listening() || finishing()) return;
+    clearTimeout(timeout);
+    setFinishing(true);
+    try {
+      await voice.stop();
+      if (!alive) return;
+      if (finalText) props.onDraft(finalText);
+      props.onClose();
+    } catch {
+      if (!alive) return;
+      voice.cancel();
+      setFailed(true);
+      setFinishing(false);
+    }
+  }
+
+  function flush() {
+    fireAndForget(finish(), 'meeting-voice-finish');
+  }
+
   async function start() {
-    if (requesting() || voice.state() !== 'ready') return;
+    if (requesting() || finishing() || !canStart()) return;
+    finalText = '';
+    setFailed(false);
     setRequesting(true);
     try {
       const opened = await voice.start();
       if (!alive) return;
       if (opened) {
-        timeout = setTimeout(props.onClose, 15_000);
+        timeout = setTimeout(flush, 15_000);
       } else {
         setFailed(true);
       }
@@ -69,7 +107,9 @@ export default function VoiceTest(props: {
   });
   onCleanup(() => {
     alive = false;
+    finalText = '';
     clearTimeout(timeout);
+    voice.cancel();
   });
 
   return (
@@ -112,7 +152,10 @@ export default function VoiceTest(props: {
             'Voice test unavailable. Check your microphone and permissions or type a contribution.'
           )}
         </Show>
-        <Show when={listening()}>
+        <Show when={finishing()}>
+          {say('Satz wird verarbeitet …', 'Finishing the sentence…')}
+        </Show>
+        <Show when={listening() && !finishing()}>
           <div class="flex flex-wrap items-center gap-2 text-sm">
             <VoiceWaveform levels={voice.levels()} speaking={voice.speaking()} />
             {voice.partial()?.text || say('Mikrofon aktiv', 'Microphone on')}
@@ -150,7 +193,12 @@ export default function VoiceTest(props: {
           {say('Modellordner wählen', 'Choose model folder')}
         </Button>
       </Show>
-      <Show when={voice.state() === 'ready'}>
+      <Show when={listening() && !finishing()}>
+        <Button data-testid="meeting-voice-finish" variant="accent" onClick={flush}>
+          {say('Satz abschließen', 'Finish sentence')}
+        </Button>
+      </Show>
+      <Show when={canStart() && !finishing()}>
         <Button
           data-testid="meeting-voice-start"
           variant="accent"

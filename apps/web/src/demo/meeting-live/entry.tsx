@@ -8,8 +8,8 @@ export function MeetingEntry(props: { locale?: DemoLocale }) {
   const language = () => props.locale ?? demoLocaleFor(interfaceLanguage());
   const open = () => {
     const url = new URL(location.href);
-    url.searchParams.set('meeting-live', '');
-    url.searchParams.set('demo-locale', language());
+    // demo-locale would also reset the workspace's app storage.
+    url.searchParams.set('meeting-live', language());
     location.assign(url.href);
   };
 
