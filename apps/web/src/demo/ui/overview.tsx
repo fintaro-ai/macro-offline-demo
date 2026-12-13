@@ -69,6 +69,7 @@ import {
   writeViewPrefs,
 } from '../gallery/view-state';
 import { ViewToolbar, viewButtonSize } from '../gallery/view-toolbar';
+import { MeetingEntry } from '../meeting-live/entry';
 import { demoShows } from '../settings/access';
 import { getDemoStore } from '../store/current';
 import { type BrandStudio, useBrandStudio } from '../studio/engine';
@@ -664,6 +665,9 @@ export function DemoOverview(props: OverviewProps) {
         allCollapsed={allCollapsed()}
         onToggleAll={toggleAll}
       />
+      <Show when={!filter.query || 'meeting live fintaro astra voice audio'.includes(filter.query.trim().toLowerCase())}>
+        <MeetingEntry />
+      </Show>
       <Show
         when={cards().length > 0}
         fallback={
