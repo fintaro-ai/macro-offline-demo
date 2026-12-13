@@ -48,6 +48,9 @@ test('WebAssembly quantizes to a 16-bit coordinate',()=>{
   const bytes=new Uint8Array(JSON.parse(source.match(/new Uint8Array\((\[[\d,]+\])\)/)[1]));
   const {unit}=new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
   assert.deepEqual([0,.5,1].map(unit),[0,32768,65535]);
+  const fallback=source.slice(source.indexOf('let quantize'),source.indexOf('  try {'));
+  const js=vm.runInNewContext(fallback+'\nquantize');
+  for(let i=0;i<65535;i++)assert.equal(js((i+.5)/65535),unit((i+.5)/65535));
 });
 test('direct codes fail closed on invalid input',async()=>{
   const {api}=create('https://example.org/',()=>assert.fail());

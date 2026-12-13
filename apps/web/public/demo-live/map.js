@@ -39,7 +39,9 @@
     }
     for(const pair of d.links)if(!Array.isArray(pair)||pair.length!==2||pair[0]===pair[1]||!pair.every(id=>ids.has(id)))fail();
     if(d!==example && (!str(d.observedAt,35)||!/(Z|[+-]\d\d:\d\d)$/.test(d.observedAt)||!Number.isFinite(Date.parse(d.observedAt))||Date.parse(d.observedAt)>Date.now()))fail();
-    return d;
+    if(d===example)return d;
+    const nodes=d.nodes.map(({id,group,label,col,row,state,value,max,unit})=>({id,group,label,col,row,state,value,max,unit}));
+    return {version:1,title:d.title,observedAt:d.observedAt,source:d.source==='kubectl-query'?'kubectl-query':d.source==='import'?'import':'snapshot',nodes,links:d.links.map(([a,b])=>[a,b])};
   }
   function boot(){
     const host=document.createElement('div');
@@ -67,11 +69,11 @@
     function fit(){
       if(panel.hidden)return;
       zoom=Math.min(1.45,(board.clientWidth-38)/w,(board.clientHeight-42)/h);
-      zoom=Math.max(.08,zoom);
+      zoom=Math.max(.01,zoom);
       tx=(board.clientWidth-w*zoom)/2;ty=(board.clientHeight-h*zoom)/2;sync();
     }
     function change(next,x=board.clientWidth/2,y=board.clientHeight/2){
-      next=Math.max(.08,Math.min(3,next));tx=x-(x-tx)*next/zoom;ty=y-(y-ty)*next/zoom;zoom=next;sync();
+      next=Math.max(.01,Math.min(3,next));tx=x-(x-tx)*next/zoom;ty=y-(y-ty)*next/zoom;zoom=next;sync();
     }
     function focus(id){
       selected=id;
@@ -88,8 +90,8 @@
         el.style.opacity=n&&!near.has(el.dataset.id)?'.42':'1';
         el.setAttribute('aria-pressed',String(el.dataset.id===id));
       }
-      if(!n)return;
       const body=one('.detail');body.replaceChildren();
+      if(!n){selected='';return;}
       tag(body,'small',n.group);tag(body,'h2',n.label);tag(body,'strong',status[n.state]).style.color=colors[n.state];
       tag(body,'p',metric(n));tag(body,'small','Verknüpfungen');
       for(const peer of map.nodes.filter(t=>t.id!==id&&near.has(t.id))){
@@ -161,13 +163,16 @@
       end();write(one('.notice'),e instanceof SyntaxError?'JSON konnte nicht gelesen werden.':e.message||'Datei nicht verfügbar.');
     }
     one('input').onchange=async e=>{
-      const file=e.target.files[0];if(!file)return;end();try{await read(file,version,true);}catch(e){error(e)}e.target.value='';
+      const file=e.target.files[0];e.target.value='';if(!file||panel.hidden)return;end();const seq=version;
+      try{await read(file,seq,true);}catch(e){if(seq===version)error(e)}
     };
     one('.load').onclick=async()=>{
       if(!window.showOpenFilePicker){one('input').click();return;}
+      let seq=version;
       try{
         const [handle]=await window.showOpenFilePicker({types:[{description:'Snapshot',accept:{'application/json':['.json']}}]});
-        end();const seq=version;const file=await handle.getFile();
+        if(seq!==version||panel.hidden)return;
+        end();seq=version;const file=await handle.getFile();
         if(seq!==version)return;
         await read(file,seq,true);if(seq!==version)return;
         let modified=file.lastModified,busy=false;
@@ -185,7 +190,7 @@
             stamp();
           }catch(e){if(seq===version)error(e)}finally{busy=false}
         },5000);
-      }catch(e){if(e.name!=='AbortError')error(e)}
+      }catch(e){if(seq===version&&e.name!=='AbortError')error(e)}
     };
     one('.sample').onclick=()=>{
       const link=document.createElement('a');
@@ -209,7 +214,7 @@
       }else{tx+=dx;ty+=dy;sync();}
       points.set(e.pointerId,[e.clientX,e.clientY]);
     };
-    board.onpointerup=board.onpointercancel=e=>points.delete(e.pointerId);
+    board.onpointerup=board.onpointercancel=board.onlostpointercapture=e=>points.delete(e.pointerId);
     board.addEventListener('click',e=>{if(moved&&e.detail){e.stopPropagation();moved=false;}else if(!e.target.closest('button'))focus('')},true);
     board.addEventListener('wheel',e=>{e.preventDefault();const r=board.getBoundingClientRect();change(zoom*Math.exp(-e.deltaY*.0017),e.clientX-r.left,e.clientY-r.top)},{passive:false});
     one('.plus').onclick=()=>change(zoom*1.25);
@@ -219,7 +224,7 @@
       panel.hidden=false;one('.launch').hidden=true;draw();one('.close').focus();
     }
     function hide(){
-      end();panel.hidden=true;one('.launch').hidden=false;map=example;selected='';draw(false);write(one('.notice'),'');
+      end();points.clear();moved=false;panel.hidden=true;one('.launch').hidden=false;map=example;selected='';draw(false);write(one('.notice'),'');
     }
     one('.close').onclick=hide;one('.launch').onclick=show;
     panel.onkeydown=e=>{

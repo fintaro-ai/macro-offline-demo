@@ -16,7 +16,10 @@
   }
   // scripts/demo-pages/unit.wat, embedded so the same code also runs from file://.
   const bytes = new Uint8Array([0,97,115,109,1,0,0,0,1,6,1,96,1,124,1,127,3,2,1,0,7,8,1,4,117,110,105,116,0,0,10,18,1,16,0,32,0,68,0,0,0,0,224,255,239,64,162,158,171,11]);
-  let quantize = x => Math.round(x * 65535);
+  let quantize = x => {
+    const n=x*65535, lower=Math.floor(n);
+    return n-lower===0.5 ? lower+(lower%2) : Math.round(n);
+  };
   try {
     quantize = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports.unit;
   } catch { /* Optional when the browser disallows WebAssembly. */ }
@@ -90,14 +93,14 @@
       } catch { failed(); } finally {sending=false;}
     }
     s.send = ev => {
-      if(!peer) return;
+      if(!peer) return false;
       if(queue.length>16){
-        if(ev.type!=='point') report('connected','Übertragung ausgelastet. Bitte erneut senden.');
-        return;
+        return false;
       }
       if(ev.type==='point' && queue.at(-1)?.type==='point') queue.pop();
       queue.push(ev);
       void flush();
+      return true;
     };
     s.shutdown = () => {
       if (started) request('',{type:'bye'},true).catch(()=>{});
@@ -171,7 +174,11 @@
       if(typeof data!=='string'||data.length>4200) return;
       try {handle(s,JSON.parse(data));} catch { /* Ignore malformed frames. */ }
     };
-    s.send=ev=>{if(c.readyState==='open' && c.bufferedAmount<65536)c.send(JSON.stringify(ev));};
+    s.send=ev=>{
+      if(c.readyState!=='open'||c.bufferedAmount>=65536)return false;
+      c.send(JSON.stringify(ev));
+      return true;
+    };
   }
   async function local(s,description) {
     const pc=s.pc;
@@ -205,7 +212,7 @@
       await s.pc.setRemoteDescription(decode(code,'answer'));
       if(s===session && s.channel?.readyState!=='open')report('waiting');
     },
-    send(data){const event=clean(data);if(event && event.type!=='bye')session?.send?.(event);},
+    send(data){const event=clean(data);return !!(event && event.type!=='bye' && session?.send?.(event));},
     close:()=>stop()
   });
   window.addEventListener('pagehide',()=>{if(session)stop();});

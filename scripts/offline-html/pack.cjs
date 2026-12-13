@@ -82,6 +82,7 @@ const mime = {'.wasm':'application/wasm','.woff2':'font/woff2','.woff':'font/wof
  await lexer.init;
  const workerRefs=new Set();
  for(const [key,file] of all) {
+   if(/^demo-live\/(client|panel|map)\.js$/.test(key)) continue;
    if(key.endsWith('.js')) {
      const refs=new Set();
      modules[key]=transform(key,true,refs);
@@ -106,6 +107,11 @@ const mime = {'.wasm':'application/wasm','.woff2':'font/woff2','.woff':'font/wof
    for(const r of refs) if(r.endsWith('.js')) workerRefs.add(r);
  }
  let html=fs.readFileSync(all.get('index.html'),'utf8');
+ // Load the add-on in the same order as Pages, without fetching adjacent files.
+ html=html.replace(/<script data-demo-live src="\.\/(demo-live\/(?:client|panel|map)\.js)"><\/script>/g,(_,key)=>{
+   const source=fs.readFileSync(all.get(key),'utf8').replace(/<\/script/gi,'<\\/script');
+   return '<script>'+source+'</script>';
+ });
  const entry=html.match(/<script\b(?=[^>]*type=["']module["'])(?=[^>]*src=["']([^"']+)["'])[^>]*>[\s\S]*?<\/script>/i)?.[1];
  if(!entry || !asset('index.html',entry)) throw Error('No actual Vite entry in index.html');
  html=html.replace(/<script\b(?=[^>]*type=["']module["'])(?=[^>]*src=)[^>]*>[\s\S]*?<\/script>/gi,'');
