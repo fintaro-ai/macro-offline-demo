@@ -45,7 +45,15 @@ kubectl get pods,services,deployments,statefulsets,daemonsets,pvc,ingress -o jso
   | node scripts/demo-pages/live-snapshot.mjs "$HOME/demo-snapshot.json"
 ```
 
-Für einen messbaren Abruf im aktuell freigegebenen Namespace dient `node scripts/demo-pages/live-snapshot.mjs "$HOME/demo-snapshot.json" --current-namespace`. Das fragt kubectl einmal lesend ab. Nur wenn eine autorisierte Quelle diesen Abruf regelmäßig erneuert, kann die Anzeige auf Live wechseln. Der Zeitstempel des Direktabrufs steht für den Beginn der Abfrage. Die Angaben sind auf die abgefragte Auswahl beschränkt. Es werden keine Rollen, Zugänge oder Jobs angelegt.
+Für einen messbaren Abruf im aktuell freigegebenen Namespace dient `node scripts/demo-pages/live-snapshot.mjs "$HOME/demo-snapshot.json" --current-namespace`. Das fragt kubectl einmal lesend ab. Für fortlaufende Messungen auf dem autorisierten Rechner die folgende Variante starten und die Ausgabedatei einmal im Netzplan öffnen.
+
+```sh
+node scripts/demo-pages/live-snapshot.mjs "$HOME/demo-snapshot.json" --current-namespace --watch
+```
+
+Der Prozess behält Kontextname und Namespace vom Start bei und wartet nach jedem Abruf 15 Sekunden. Strg+C beendet ihn. Bei Fehlern stoppt er, die zuletzt gültige Datei bleibt erhalten und der Netzplan verlässt den Live-Modus, sobald die Daten veraltet sind. Die Datei bleibt privat außerhalb des Webordners. Das andere Gerät erhält keine Messwerte über die Kopplung.
+
+ Der Zeitstempel des Direktabrufs steht für den Beginn der Abfrage. Die Angaben sind auf die abgefragte Auswahl beschränkt. Es werden keine Rollen, Zugänge oder Jobs angelegt.
 
 ## Test
 

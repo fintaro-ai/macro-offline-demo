@@ -17,7 +17,9 @@ class El {
 }
 const dict={},root=new El('shadow'),win={addEventListener(){}};win.top=win;
 const doc={readyState:'complete',body:new El('body'),createElement:n=>new El(n),createElementNS:(ns,n)=>new El(n),addEventListener(){}};
-new Function('window','document','location','URLSearchParams','clearInterval',source)(win,doc,{search:'?demo-map=1'},class{get(k){return k==='demo-map'?'1':null}},()=>{});
+let now=Date.now(),tick;
+class Time extends Date{static now(){return now}}
+new Function('window','document','location','URLSearchParams','clearInterval','setInterval','Date',source)(win,doc,{search:'?demo-map=1'},class{get(k){return k==='demo-map'?'1':null}},()=>{},f=>{tick=f},Time);
 const ok=[];
 function check(v,k){if(!v)throw Error(k);ok.push(k)}
 check(dict['.world'].children.length===12,'cards');
@@ -56,5 +58,22 @@ await late;
 check(dict['.notice'].textContent===''&&dict.h1.textContent===wide.title,'ignore stale failed read');
 check(parseInt(dict['.scale'].textContent)<=4,'fit 20 columns on mobile');
 dict['.close'].onclick();
-if(ok.length!==14)throw Error('Missing checks');
+dict['.launch'].onclick();
+let updated=1000;
+let origin='kubectl-query';
+const handle={getFile:async()=>({lastModified:updated,size:5000,text:async()=>JSON.stringify({...wide,observedAt:new Date(updated).toISOString(),source:origin})})};
+win.showOpenFilePicker=async()=>[handle];
+await dict['.load'].onclick();
+check(dict['.time'].textContent.startsWith('Snapshot'),'first observation has no live badge');
+updated=now=16000;
+await tick();
+check(dict['.time'].textContent.startsWith('Live'),'live after a fresh sample');
+now=46000;
+await tick();
+check(dict['.time'].textContent.startsWith('Snapshot'),'stale data loses live badge');
+updated=now=47000;origin='import';
+await tick();
+check(dict['.time'].textContent.startsWith('Import'),'refreshing an imported file is not live');
+dict['.close'].onclick();
+if(ok.length!==18)throw Error('Missing checks');
 });

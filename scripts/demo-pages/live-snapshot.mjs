@@ -40,14 +40,50 @@ export function snapshot(list, now = new Date(), sampled = false) {
   return {version:1,source:sampled?'kubectl-query':'import',title:'Kubernetes · Ausgewählte Ressourcen',observedAt:now.toISOString(),nodes,links};
 }
 
+// Hold no long-lived Kubernetes credentials in this process. Each poll uses
+// the chosen context and namespace. Do not follow a context switch silently.
+export function sampler(query, clock = () => new Date()) {
+  const target=query(['config','current-context']).trim();
+  if (!target || target.startsWith('-')) throw Error('Expected a Kubernetes context');
+  const scope=query(['config','view','--minify','--context',target,'-o','jsonpath={.contexts[0].context.namespace}']).trim() || 'default';
+  const args=['get','pods,services,deployments,statefulsets,daemonsets,pvc,ingress','--context',target,'--namespace',scope,'-o','json','--request-timeout=12s'];
+  return () => {
+    const before=clock();
+    return snapshot(JSON.parse(query(args)),before,true);
+  };
+}
+
+export function refresh(collect, save, schedule, failed) {
+  function run() {
+    try { save(collect()); }
+    catch { failed(); return; }
+    schedule(run,15000);
+  }
+  run();
+}
+
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url) {
-  const target=process.argv[2];
-  if (!target?.endsWith('.json')) throw Error('Provide a private output file outside the web root');
-  const sampled=process.argv[3]==='--current-namespace';
-  const start=new Date();
-  const raw=sampled?execFileSync('kubectl',['get','pods,services,deployments,statefulsets,daemonsets,pvc,ingress','-o','json','--request-timeout=12s'],{encoding:'utf8',timeout:15000,maxBuffer:40*1024*1024}):readFileSync(0,'utf8');
-  const data=snapshot(JSON.parse(raw),start,sampled);
-  const tmp=target+'.tmp-'+process.pid;
-  writeFileSync(tmp,JSON.stringify(data,null,2),{flag:'wx',mode:0o600});
-  renameSync(tmp,target);
+  const [target,mode,watch,...extra]=process.argv.slice(2);
+  if (!target?.endsWith('.json') || (mode!==undefined && mode!=='--current-namespace') ||
+      (watch!==undefined && watch!=='--watch') || extra.length)
+    throw Error('Usage: live-snapshot.mjs PRIVATE.json [--current-namespace [--watch]]');
+  function save(data) {
+    const tmp=target+'.tmp-'+process.pid;
+    writeFileSync(tmp,JSON.stringify(data,null,2),{flag:'wx',mode:0o600});
+    renameSync(tmp,target);
+  }
+  function failed() {
+    console.error('Snapshot stopped. Check input, scoped kubectl access and private output path. No retry scheduled.');
+    process.exitCode=1;
+  }
+  try {
+    if (!mode) save(snapshot(JSON.parse(readFileSync(0,'utf8'))));
+    else {
+      const collect=sampler(args=>execFileSync('kubectl',args,{
+        encoding:'utf8',timeout:15000,maxBuffer:40*1024*1024,stdio:['ignore','pipe','pipe']
+      }));
+      if (watch) refresh(collect,save,setTimeout,failed);
+      else save(collect());
+    }
+  } catch { failed(); }
 }
