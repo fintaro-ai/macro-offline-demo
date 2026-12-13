@@ -420,8 +420,8 @@ export default function MeetingLive() {
             </div>
           </Card>
 
-          <aside class="flex min-w-0 flex-col gap-4" aria-label="Fintaro">
-            <Card variant="raised" class="gap-3 p-4">
+          <aside class="contents min-w-0 flex-col gap-4 lg:flex" aria-label="Fintaro">
+            <Card variant="raised" data-testid="meeting-assistant" class="order-first gap-3 p-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="flex items-center gap-2 font-semibold">
                   <span class="grid size-8 place-items-center rounded-full bg-accent/15">
@@ -437,14 +437,15 @@ export default function MeetingLive() {
                 </p>
                 <p data-testid="meeting-suggestion" aria-live="polite" class="mt-2 text-base font-medium leading-6">
                   {suggestion() ?? say(
-                    'Fintaro schlägt passende Rückfragen zum Demogespräch vor.',
-                    'Fintaro will suggest follow-up questions based on the sample conversation.'
+                    'Die Rückfragen folgen dem vorbereiteten Demogespräch.',
+                    'Suggestions follow the scripted conversation.'
                   )}
                 </p>
               </div>
               <Show when={active() && prompt()}>
                 {(item) => (
                   <Button
+                    data-testid="meeting-use-suggestion"
                     variant="secondary"
                     disabled={voice() || Boolean(draft())}
                     onClick={() => edit(localize(item()).suggestion ?? '')}
@@ -494,8 +495,16 @@ export default function MeetingLive() {
               </section>
             </Card>
             <Show when={count()}>
-              <Button data-testid="meeting-revoke" variant="danger-ghost" onClick={discard}>
-                {say('Freigabe widerrufen und Verlauf löschen', 'Revoke consent and clear history')}
+              <Button
+                data-testid="meeting-revoke"
+                variant="danger-ghost"
+                aria-label={say(
+                  'Freigabe widerrufen und Verlauf löschen',
+                  'Revoke consent and clear history'
+                )}
+                onClick={discard}
+              >
+                {say('Widerrufen und löschen', 'Revoke and clear')}
               </Button>
             </Show>
           </aside>

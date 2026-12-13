@@ -405,6 +405,10 @@ export function DemoOverview(props: OverviewProps) {
     OVERVIEW_CARDS.filter((card) => cardOffered(card, env()))
   );
   const cards = createMemo(() => filterOverview(offered(), filter, searchText));
+  const showMeeting = () =>
+    'meeting live fintaro astra voice audio'.includes(
+      filter.query.trim().toLowerCase()
+    );
   const layout = () => thumbLayout(prefs.size, props.compact);
   const sections = createMemo(() =>
     presentSections(
@@ -656,7 +660,9 @@ export function DemoOverview(props: OverviewProps) {
         searchLabel={t('demoOverview.search')}
         size={prefs.size}
         onSize={setSize}
-        countText={t('demoOverview.count', { count: cards().length })}
+        countText={t('demoOverview.count', {
+          count: cards().length + Number(showMeeting()),
+        })}
         chips={chips()}
         active={spy.active()}
         onJump={spy.jump}
@@ -665,11 +671,11 @@ export function DemoOverview(props: OverviewProps) {
         allCollapsed={allCollapsed()}
         onToggleAll={toggleAll}
       />
-      <Show when={!filter.query || 'meeting live fintaro astra voice audio'.includes(filter.query.trim().toLowerCase())}>
+      <Show when={showMeeting()}>
         <MeetingEntry />
       </Show>
       <Show
-        when={cards().length > 0}
+        when={cards().length > 0 || showMeeting()}
         fallback={
           <p class="py-12 text-center text-sm text-ink-muted">
             {t('demoOverview.empty')}

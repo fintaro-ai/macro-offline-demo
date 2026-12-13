@@ -59,6 +59,12 @@ export default function VoiceTest(props: {
       voice.error()?.kind === 'no-microphone');
   const canStart = () => voice.state() === 'ready' || retryable();
 
+  function microphoneLabel() {
+    if (requesting()) return say('Warte auf Freigabe …', 'Waiting for permission…');
+    if (retryable()) return say('Mikrofon erneut testen', 'Retry microphone');
+    return say('Mikrofon freigeben', 'Enable microphone');
+  }
+
   // stop() closes the microphone immediately and waits for the decoder.
   // Cancelling or revoking unmounts the test and drops any late result.
   async function finish() {
@@ -146,7 +152,7 @@ export default function VoiceTest(props: {
             'Local speech model missing. Choose the models/voice folder or type a contribution.'
           )}
         </Show>
-        <Show when={!missingFiles() && (failed() || voice.error())}>
+        <Show when={!requesting() && !missingFiles() && (failed() || voice.error())}>
           {say(
             'Sprachtest nicht verfügbar. Prüfe Mikrofon und Freigabe oder tippe deinen Beitrag.',
             'Voice test unavailable. Check your microphone and permissions or type a contribution.'
@@ -206,9 +212,7 @@ export default function VoiceTest(props: {
           onClick={() => fireAndForget(start(), 'meeting-voice-test')}
         >
           <MicrophoneIcon class="size-4" />
-          {requesting()
-            ? say('Warte auf Freigabe …', 'Waiting for permission…')
-            : say('Mikrofon für einen Satz freigeben', 'Enable mic for one sentence')}
+          {microphoneLabel()}
         </Button>
       </Show>
     </div>
