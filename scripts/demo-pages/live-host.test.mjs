@@ -53,8 +53,15 @@ test('two roles, private assets and expiring tab leases', async t => {
   assert.deepEqual(result.events,events);
   assert.deepEqual((await (await poll(other,result.cursor)).json()).events,[]);
   assert.equal((await send(headers,{type:'bye'})).status,200);
-  assert.equal((await poll(duplicate)).status,200);
+  assert.equal((await poll(duplicate)).status,410);
+  assert.equal((await poll(other)).status,410);
+  assert.equal((await poll(headers)).status,410);
+
+  const next=await start(opts);
+  t.after(() => { next.server.close(); next.server.closeAllConnections(); });
+  const url=new URL(next.links[0]);
+  const attempt=()=>fetch(url.origin+'/__macro_live?after=0',{headers:{...headers,origin:url.origin,authorization:'Bearer '+url.hash.slice(6)}});
+  assert.equal((await attempt()).status,200);
   clock += 10001;
-  assert.equal((await poll(headers)).status,200);
-  assert.equal((await (await poll(headers)).json()).peer,false);
+  assert.equal((await attempt()).status,410);
 });

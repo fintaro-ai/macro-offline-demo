@@ -50,7 +50,7 @@
   function handle(s, data) {
     if (s !== session) return;
     const event = clean(data);
-    if (event?.type === 'bye') return stop();
+    if (event?.type === 'bye') { s.shutdown = undefined; return stop(); }
     if (event) ui.receive(event);
   }
 
@@ -78,6 +78,11 @@
     function failed(res) {
       if (s !== session) return;
       const code = res?.status;
+      if (code===410) {
+        s.shutdown=undefined;
+        if(started) return stop();
+        return stop('Sitzung beendet. Bitte neue Links vom Host anfordern.');
+      }
       stop(code===409?'Dieser Link wird bereits verwendet. Nur einen Tab je Gerät öffnen.':
         code===403 || code===401?'Link ungültig. Neuen Link vom Host anfordern.':
         'Privater Host nicht erreichbar. Netzwerk und Link prüfen.');

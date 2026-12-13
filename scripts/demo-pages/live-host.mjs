@@ -36,7 +36,11 @@ function valid(event) {
 }
 function room(network, now) {
   const sides = [0,1].map(() => ({ token: randomBytes(16).toString('hex'), until: 0, events: [] }));
-  let cursor = 0;
+  let cursor = 0, closed = false;
+  function end() {
+    closed=true;
+    for (const role of sides) {role.id=null; role.until=0; role.events=[];}
+  }
   async function relay(req, reply, query) {
     const side = sides.find(s => req.headers.authorization === 'Bearer ' + s.token);
     const id = req.headers['x-demo-client'];
@@ -57,6 +61,10 @@ function room(network, now) {
       if (!Number.isSafeInteger(after)) return reply(400);
     } else return reply(400);
     const time = now();
+    if (closed || sides.some(role => role.id && role.until <= time)) {
+      end();
+      return reply(410);
+    }
     if (side.until > time && side.id !== id) return reply(409);
     if (event && side.id !== id) return reply(409);
     if (side.id !== id || side.until <= time) side.events=[];
@@ -64,7 +72,8 @@ function room(network, now) {
     side.until = time + 10000;
     if (event) {
       if (event.type === 'bye') {
-        side.until = 0; side.id = null; side.events=[];peer.events=[];
+        end();
+        return reply(200,{ok:true});
       } else if(peer.until<=time) return reply(409);
       if (event.type === 'point' && peer.events.at(-1)?.event.type==='point') peer.events.pop();
       if (peer.events.length>=128) return reply(429);

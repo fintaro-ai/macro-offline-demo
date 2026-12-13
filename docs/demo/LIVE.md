@@ -28,7 +28,7 @@ Die Beispieladresse durch die eigene Tailscale-IPv4 ersetzen. Für WLAN eine Adr
 node scripts/demo-pages/live-host.mjs --root=site --bind=192.168.1.30 --cert=/etc/demo/tls.crt --key=/etc/demo/tls.key
 ```
 
-Host- und Gastlink unterscheiden sich. Je Link nur einen Tab öffnen. Einen Link wie einen Schlüssel behandeln. Keine Freigabe über öffentliche Weiterleitungen. Bei HTTP im privaten Netz ist die Übertragung auf die Verschlüsselung des Transportwegs angewiesen. Für WLAN HTTPS verwenden. Den Prozess nach der Demo beenden.
+Host- und Gastlink unterscheiden sich. Je Link nur einen Tab öffnen. Einen Link wie einen Schlüssel behandeln. Keine Freigabe über öffentliche Weiterleitungen. Bei HTTP im privaten Netz ist die Übertragung auf die Verschlüsselung des Transportwegs angewiesen. Für WLAN HTTPS verwenden. Nach dem Trennen oder zehn Sekunden ohne Rückmeldung eines bereits verbundenen Tabs verfallen beide Links. Den Prozess nach der Demo beenden. Für eine neue Sitzung den Prozess neu starten und frische Links verwenden.
 
 ## Infrastrukturkarte
 

@@ -46,13 +46,18 @@ for(const [x,y,msg] of [[A,B,'vom Host'],[B,A,'<b>Gast</b>']]) {
   x.e.laser.onclick();await wait();await y.tick();
   check(y.e.peer.hidden,'clear');
 }
-A.e.end.onclick();await wait();await B.tick();await wait();
+A.e.end.onclick();await wait();
+const D=launch(0);await wait();
+check(D.e.dock.dataset.s==='error','closed host link cannot be reused');
+await B.tick();await wait();
+const E=launch(1);await wait();
+check(E.e.dock.dataset.s==='error','closed guest link cannot be reused');
 check(A.e.dock.dataset.s==='offline'&&B.e.dock.dataset.s==='offline','disconnect');
 check(A.e.current.textContent==='Noch keine Notiz'&&B.e.current.textContent==='Noch keine Notiz','cleared');
 return cases;
 };
 for (const network of ['wlan','tailscale']) {
   test('two clients exchange pointers and notes, not an extra guest on '+network,async()=>{
-    assert.equal(await simulate(host,readScript('client'),readScript('panel'),network),13);
+    assert.equal(await simulate(host,readScript('client'),readScript('panel'),network),15);
   });
 }
