@@ -17,3 +17,10 @@ test('publish aggregate counts only, exclude completed pods and unknown states',
   assert.doesNotMatch(JSON.stringify(data),/internal-node|hidden-ip|sensitive/);
   assert.throws(()=>snapshot({kind:'List',items:[{kind:'Secret'}]}));
 });
+test('surplus replicas cannot compensate for a second deployment and piped files are not live',()=>{
+  const data=snapshot({kind:'List',items:[2,0].map(readyReplicas=>({kind:'Deployment',spec:{replicas:1},status:{readyReplicas}}))});
+  assert.equal(data.nodes[0].state,'warn');
+  assert.equal(data.nodes[0].value,1);
+  assert.equal(data.nodes[0].max,2);
+  assert.equal(data.source,'import');
+});

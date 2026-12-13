@@ -38,7 +38,7 @@
       ids.add(n.id);positions.add(n.col+','+n.row);
     }
     for(const pair of d.links)if(!Array.isArray(pair)||pair.length!==2||pair[0]===pair[1]||!pair.every(id=>ids.has(id)))fail();
-    if(d!==example && (!str(d.observedAt,35)||!/(Z|[+-]\d\d:\d\d)$/.test(d.observedAt)||!Number.isFinite(Date.parse(d.observedAt))||Date.parse(d.observedAt)>Date.now()+60000))fail();
+    if(d!==example && (!str(d.observedAt,35)||!/(Z|[+-]\d\d:\d\d)$/.test(d.observedAt)||!Number.isFinite(Date.parse(d.observedAt))||Date.parse(d.observedAt)>Date.now()))fail();
     return d;
   }
   function boot(){
@@ -106,9 +106,9 @@
       const t=one('.time');
       if(map===example){write(t,'Beispieldaten');t.style.color='#f5cb91';return;}
       const age=Date.now()-Date.parse(map.observedAt);
-      const live=watching&&age>=0&&age<30000;
+      const live=watching&&map.source==='kubectl-query'&&age>=0&&age<30000;
       t.style.color=live?'#5ae5ca':'#f5cb91';
-      write(t,(live?'Live · ':'Snapshot · ')+new Date(map.observedAt).toLocaleString('de-AT'));
+      write(t,(live?'Live · ':map.source==='import'?'Import · ':'Snapshot · ')+new Date(map.observedAt).toLocaleString('de-AT'));
     }
     function draw(reset=true){
       svg.replaceChildren();

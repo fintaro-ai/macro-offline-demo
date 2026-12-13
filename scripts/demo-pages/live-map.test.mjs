@@ -1,0 +1,39 @@
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+const source=readFileSync(new URL('../../apps/web/public/demo-live/map.js',import.meta.url),'utf8');
+const specimen={version:1,title:"Test",observedAt:"2026-01-01T00:00:00Z",nodes:Array.from({length:10},(_,i)=>({id:String(i),label:'Service '+i,group:'Test',col:i%4,row:Math.floor(i/4),value:1,max:4,unit:'Pods',state:'warn'})),links:Array.from({length:9},(_,i)=>[String(i),String(i+1)])};
+test('exercise map lifecycle and reset a local snapshot', async () => {
+class El {
+  constructor(name){this.n=name;this.children=[];this.style={setProperty(k,v){this[k]=v}};this.dataset={};this.attributes={};this.clientWidth=1280;this.clientHeight=700;}
+  append(c){this.children.push(c);c.parent=this}
+  attachShadow(){return root}
+  querySelector(q){return dict[q]??=new El(q)}
+  querySelectorAll(q){return this.children.filter(c=>c.n===q)}
+  replaceChildren(){this.children=[]}
+  setAttribute(n,v){this.attributes[n]=v}
+  addEventListener(){}
+  focus(){}
+  remove(){if(this.parent)this.parent.children=this.parent.children.filter(t=>t!==this)}
+}
+const dict={},root=new El('shadow'),win={addEventListener(){}};win.top=win;
+const doc={readyState:'complete',body:new El('body'),createElement:n=>new El(n),createElementNS:(ns,n)=>new El(n),addEventListener(){}};
+new Function('window','document','location','URLSearchParams','clearInterval',source)(win,doc,{search:'?demo-map=1'},class{get(k){return k==='demo-map'?'1':null}},()=>{});
+const ok=[];
+function check(v,k){if(!v)throw Error(k);ok.push(k)}
+check(dict['.world'].children.length===12,'cards');
+check(dict['svg'].children.length===12,'links');
+check(!dict['section'].hidden,'url opens canvas');
+dict['.world'].children[0].onclick();
+check(!dict.aside.hidden,'inspect');
+dict['.dismiss'].onclick();
+check(dict.aside.hidden,'close details');
+const old=dict['.world'].style.transform;
+dict['.plus'].onclick();check(old!==dict['.world'].style.transform,'zoom');
+const file=JSON.stringify(specimen);
+await dict.input.onchange({target:{files:[{size:file.length,text:async()=>file}]}});
+check(dict.h1.textContent===specimen.title,'snapshot');
+check(dict['svg'].children.length===9,'snapshot edges');
+check(dict['.time'].textContent.startsWith('Snapshot'),'no false live');
+dict['.close'].onclick();check(dict.section.hidden&&dict.h1.textContent==='Beispielnetz','reset');
+if(ok.length!==10)throw Error('Missing checks');
+});
