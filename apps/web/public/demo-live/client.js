@@ -90,7 +90,11 @@
       } catch { failed(); } finally {sending=false;}
     }
     s.send = ev => {
-      if (!peer || queue.length>16) return;
+      if(!peer) return;
+      if(queue.length>16){
+        if(ev.type!=='point') report('connected','Übertragung ausgelastet. Bitte erneut senden.');
+        return;
+      }
       if(ev.type==='point' && queue.at(-1)?.type==='point') queue.pop();
       queue.push(ev);
       void flush();
@@ -127,7 +131,10 @@
     if(media.length!==1||!/^m=application \d+ UDP\/DTLS\/SCTP webrtc-datachannel$/.test(media[0]))
       throw Error('Nur direkte Datenverbindungen sind möglich.');
     const kept=lines.filter(l=>{
-      if(!l.startsWith('a=candidate:')) return true;
+      if (!l.startsWith('a=candidate:')) {
+        // Never allow a remote endpoint to inject alternative ICE or media targets.
+        return !/^a=(?:remote-candidates|ice-server|candidate\s):/i.test(l);
+      }
       const fields=l.split(/\s+/);
       return fields[6]==='typ' && fields[7]==='host' && fields[2].toLowerCase()==='udp' &&
         (privateIP(fields[4]) || /^[a-z0-9-]+\.local$/i.test(fields[4]) || /^fd[0-9a-f]{2}:[a-f0-9:]+$/i.test(fields[4]));
