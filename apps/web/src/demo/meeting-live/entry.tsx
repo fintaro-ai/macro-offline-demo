@@ -19,7 +19,7 @@ export function MeetingEntry(props: { locale?: DemoLocale }) {
         <p class="font-medium text-ink">Meeting Live</p>
         <p class="text-xs leading-5 text-ink-muted">
           {language() === 'de'
-            ? 'Fintaro im simulierten Gespräch mit Voice und Audio testen.'
+            ? 'Fintaro in einem simulierten Gespräch mit Sprache und Ton testen.'
             : 'Try Fintaro in a simulated meeting with voice and audio.'}
         </p>
       </div>
