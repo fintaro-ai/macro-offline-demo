@@ -111,6 +111,7 @@ import settingsNotifications from './en/settings-notifications';
 import settingsShortcuts from './en/settings-shortcuts';
 import settingsTeams from './en/settings-teams';
 import shortcuts from './en/shortcuts';
+import sidebarTabs from './en/sidebar-tabs';
 import splitMenu from './en/split-menu';
 import subRoutines from './en/sub-routines';
 import suggestions from './en/suggestions';
@@ -126,7 +127,6 @@ import workspaceBrain from './en/workspace-brain';
 import workspaceChat from './en/workspace-chat';
 import workspaceDashboard from './en/workspace-dashboard';
 import workspaceIt from './en/workspace-it';
-import sidebarTabs from './en/sidebar-tabs';
 import workspaceShell from './en/workspace-shell';
 import workspaceWork from './en/workspace-work';
 

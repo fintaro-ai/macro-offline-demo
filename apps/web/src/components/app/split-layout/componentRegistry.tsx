@@ -1,7 +1,7 @@
-import { financeEnabled } from '@app/demo/finance/enabled';
-import { FinanceRouteView } from '@app/demo/finance/route';
 import { BookingSimulatorRouteView } from '@app/demo/booking/simulator/route';
 import { BOOKING_SIMULATOR_VIEW_ID } from '@app/demo/booking/simulator/route-path';
+import { financeEnabled } from '@app/demo/finance/enabled';
+import { FinanceRouteView } from '@app/demo/finance/route';
 import { DEMO_MODE } from '@app/demo/mode';
 import { NETZPLAN_VIEW_ID } from '@app/demo/netzplan/request';
 import { NetzplanRouteView } from '@app/demo/netzplan/route';

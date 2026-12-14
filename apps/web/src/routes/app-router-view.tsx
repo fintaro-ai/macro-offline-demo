@@ -1,5 +1,3 @@
-import { financeEnabled } from '@app/demo/finance/enabled';
-import { FinanceRouteView, financeRoute } from '@app/demo/finance/route';
 import { HASH_ROUTING, ROUTER_BASE } from '@app/constants/routerBase';
 import {
   DemoSignInView,
@@ -9,6 +7,8 @@ import {
   BookingSimulatorRouteView,
   bookingSimulatorRoute,
 } from '@app/demo/booking/simulator/route';
+import { financeEnabled } from '@app/demo/finance/enabled';
+import { FinanceRouteView, financeRoute } from '@app/demo/finance/route';
 import { GalleryRouteView, galleryRoute } from '@app/demo/gallery/route';
 import { DEMO_MODE } from '@app/demo/mode';
 import { NetzplanRouteView, netzplanRoute } from '@app/demo/netzplan/route';
