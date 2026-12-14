@@ -1383,10 +1383,11 @@ export default {
       other: '{{count}} Karten',
     },
     empty: 'Keine Karte passt zu dieser Suche.',
-    viewSize: 'Kartengröße',
+    viewSize: 'Darstellung',
     sizeSmall: 'Klein',
     sizeMedium: 'Mittel',
     sizeLarge: 'Groß',
+    sizeList: 'Liste',
     viewReset: 'Ansicht zurücksetzen',
     viewResetHint:
       'Zurück zur Standardansicht: mittlere Karten, keine Suche, alle Bereiche geöffnet, ganz oben',
@@ -2666,6 +2667,9 @@ export default {
     galleryThemes: 'Farbschemata der App',
     galleryThemesHint:
       'Die mitgelieferten Farbschemata färben die App um und behalten Namen, Logo und Schriften der aktiven Marke.',
+    galleryLayout: 'Darstellung',
+    galleryCards: 'Karten',
+    galleryList: 'Liste',
     active: 'Aktiv',
     apply: 'Anwenden',
     applyBrand: '{{name}} anwenden',

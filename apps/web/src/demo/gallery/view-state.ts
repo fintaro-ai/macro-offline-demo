@@ -1,8 +1,10 @@
 /**
  * The pure parts of the demo's card views (the overview, `ui/overview.tsx`,
- * and the gallery page, `gallery-page.tsx`): the thumbnail size steps and the
- * grid each one makes, which section is in view, the search over card names,
- * and what a viewer remembers (the size and the sections they folded).
+ * the gallery page, `gallery-page.tsx`, and the Branding Studio's gallery,
+ * `studio/ui/sections/gallery.tsx`): the thumbnail size steps and the
+ * list, the grid each one makes, which section is in view, the search over
+ * card names, and what a viewer remembers (the size and the sections they
+ * folded).
  *
  * The remembered choices are a per-viewer convenience under the demo's
  * storage prefix. Starts, language switches and the demo's own reset
@@ -18,8 +20,16 @@ export const THUMB_SIZES: readonly ThumbSize[] = ['small', 'medium', 'large'];
 
 export const DEFAULT_THUMB_SIZE: ThumbSize = 'medium';
 
-export function isThumbSize(value: unknown): value is ThumbSize {
-  return THUMB_SIZES.some((size) => size === value);
+/**
+ * What the view's size control picks: a card size, or the list, one compact
+ * row per entry with a small thumbnail beside its title and hint.
+ */
+export type ViewSize = ThumbSize | 'list';
+
+export const VIEW_SIZES: readonly ViewSize[] = [...THUMB_SIZES, 'list'];
+
+export function isViewSize(value: unknown): value is ViewSize {
+  return VIEW_SIZES.some((size) => size === value);
 }
 
 /**
@@ -40,46 +50,64 @@ export type ThumbLayout = {
   row: boolean;
   /** The one-line hint is dropped: the card is only a title and a picture. */
   terse: boolean;
+  /** Plain rows with separators instead of cards (the list). */
+  list: boolean;
 };
 
 /**
- * The grid a size makes. A phone sheet (`compact`) takes the three steps as
- * two columns of small cards, the list of rows it always had, and one large
- * card per row; wider surfaces fill each row with as many cards as fit.
+ * The grid a size makes. The list is one row per entry everywhere. A phone
+ * sheet (`compact`) takes the three card steps as two columns of small cards,
+ * the card rows it always had, and one large card per row; wider surfaces
+ * fill each row with as many cards as fit.
  */
-export function thumbLayout(size: ThumbSize, compact: boolean): ThumbLayout {
+export function thumbLayout(size: ViewSize, compact: boolean): ThumbLayout {
+  if (size === 'list') {
+    return { columns: 'minmax(0, 1fr)', row: true, terse: false, list: true };
+  }
+
   if (compact) {
     if (size === 'small') {
       return {
         columns: 'repeat(2, minmax(0, 1fr))',
         row: false,
         terse: true,
+        list: false,
       };
     }
     return {
       columns: 'minmax(0, 1fr)',
       row: size === 'medium',
       terse: false,
+      list: false,
     };
   }
+
   return {
     columns: `repeat(auto-fill, minmax(min(100%, ${THUMB_COLUMN_MIN[size]}px), 1fr))`,
     row: false,
     terse: size === 'small',
+    list: false,
   };
 }
 
 /** The saved choices of one view. */
 export type ViewPrefs = {
-  size: ThumbSize;
+  /** A card size or the list; values stored before the list still load. */
+  size: ViewSize;
   /** Ids of the sections the viewer folded. */
   collapsed: string[];
 };
 
 export const OVERVIEW_VIEW_KEY = `${DEMO_STORAGE_PREFIX}overview-view`;
 export const GALLERY_VIEW_KEY = `${DEMO_STORAGE_PREFIX}gallery-view`;
+/** The Branding Studio's gallery: cards or the list (`size` only). */
+export const STUDIO_GALLERY_VIEW_KEY = `${DEMO_STORAGE_PREFIX}studio-gallery-view`;
 
-const VIEW_KEYS: readonly string[] = [OVERVIEW_VIEW_KEY, GALLERY_VIEW_KEY];
+const VIEW_KEYS: readonly string[] = [
+  OVERVIEW_VIEW_KEY,
+  GALLERY_VIEW_KEY,
+  STUDIO_GALLERY_VIEW_KEY,
+];
 
 export function defaultViewPrefs(): ViewPrefs {
   return { size: DEFAULT_THUMB_SIZE, collapsed: [] };
@@ -96,7 +124,7 @@ export function parseViewPrefs(raw: string | null): ViewPrefs {
   try {
     const value: unknown = JSON.parse(raw);
     if (!isRecord(value)) return prefs;
-    if (isThumbSize(value.size)) prefs.size = value.size;
+    if (isViewSize(value.size)) prefs.size = value.size;
     if (Array.isArray(value.collapsed)) {
       prefs.collapsed = value.collapsed.filter(
         (id): id is string => typeof id === 'string'

@@ -2,6 +2,7 @@ import { t } from '@app/lib/i18n';
 import DotsIcon from '@icon/system/regular/dots-three.svg';
 import { Badge, Button, cn, Dropdown, Tooltip } from '@ui';
 import { type JSX, Show } from 'solid-js';
+import { ViewListRow } from '../../../gallery/view-list';
 import { fontFamilyValue } from '../../engine';
 import type { BrandKit, ThemeMode } from '../../engine/types';
 import { localized, statusLabel } from '../kit-text';
@@ -69,17 +70,63 @@ export function MiniApp(props: { kit: BrandKit; mode: ThemeMode }) {
   );
 }
 
-/**
- * One brand in the gallery: light and dark thumbnails, its name and status,
- * and Apply (or Active). `menu` adds the card's More actions.
- */
-export function KitCard(props: {
+type KitEntryProps = {
   kit: BrandKit;
   active: boolean;
   edited?: boolean;
   onApply: () => void;
   menu?: JSX.Element;
-}) {
+};
+
+/** The kit's status, and Edited when the viewer changed a preset. */
+function KitBadges(props: KitEntryProps) {
+  return (
+    <>
+      <Badge
+        size="xs"
+        variant={props.kit.status === 'approved' ? 'success' : 'outline'}
+      >
+        {statusLabel(props.kit.status)}
+      </Badge>
+      <Show when={props.edited}>
+        <Badge size="xs" variant="accent">
+          {t('brandingStudio.edited')}
+        </Badge>
+      </Show>
+    </>
+  );
+}
+
+/** Apply, or Active for the kit on screen. */
+function KitApply(props: KitEntryProps) {
+  return (
+    <Show
+      when={!props.active}
+      fallback={
+        <Badge size="xs" variant="accent">
+          {t('brandingStudio.active')}
+        </Badge>
+      }
+    >
+      <Button
+        size="xs"
+        variant="secondary"
+        aria-label={t('brandingStudio.applyBrand', {
+          name: props.kit.name,
+        })}
+        onClick={() => props.onApply()}
+      >
+        {t('brandingStudio.apply')}
+      </Button>
+    </Show>
+  );
+}
+
+/**
+ * One brand in the gallery: light and dark thumbnails, its name and status,
+ * and Apply (or Active). `menu` adds the card's More actions.
+ */
+export function KitCard(props: KitEntryProps) {
   const note = () => localized(props.kit.statusNote);
   return (
     <article
@@ -110,41 +157,48 @@ export function KitCard(props: {
           <Show when={props.menu}>{props.menu}</Show>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
-          <Badge
-            size="xs"
-            variant={props.kit.status === 'approved' ? 'success' : 'outline'}
-          >
-            {statusLabel(props.kit.status)}
-          </Badge>
-          <Show when={props.edited}>
-            <Badge size="xs" variant="accent">
-              {t('brandingStudio.edited')}
-            </Badge>
-          </Show>
+          <KitBadges {...props} />
           <span class="ml-auto">
-            <Show
-              when={!props.active}
-              fallback={
-                <Badge size="xs" variant="accent">
-                  {t('brandingStudio.active')}
-                </Badge>
-              }
-            >
-              <Button
-                size="xs"
-                variant="secondary"
-                aria-label={t('brandingStudio.applyBrand', {
-                  name: props.kit.name,
-                })}
-                onClick={() => props.onApply()}
-              >
-                {t('brandingStudio.apply')}
-              </Button>
-            </Show>
+            <KitApply {...props} />
           </span>
         </div>
       </div>
     </article>
+  );
+}
+
+/**
+ * One brand as a row of the gallery's list: the card's light and dark
+ * thumbnails at half size, the name with its status, the status note, then
+ * Apply (or Active) and the card's More actions.
+ */
+export function KitRow(props: KitEntryProps) {
+  return (
+    <ViewListRow
+      attrs={{ 'data-kit-id': props.kit.id, 'data-brand-keep': '' }}
+      current={props.active}
+      thumbnail={
+        <div class="h-12 w-20 shrink-0 overflow-hidden rounded-md border border-edge-muted">
+          <div class="flex h-24 w-40 origin-top-left scale-50">
+            <MiniApp kit={props.kit} mode="light" />
+            <MiniApp kit={props.kit} mode="dark" />
+          </div>
+        </div>
+      }
+      title={
+        <span class="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+          {props.kit.name}
+          <KitBadges {...props} />
+        </span>
+      }
+      hint={localized(props.kit.statusNote)}
+      actions={
+        <>
+          <KitApply {...props} />
+          <Show when={props.menu}>{props.menu}</Show>
+        </>
+      }
+    />
   );
 }
 

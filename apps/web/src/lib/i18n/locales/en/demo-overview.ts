@@ -12,10 +12,11 @@ export default {
     other: '{{count}} cards',
   },
   empty: 'No card matches this search.',
-  viewSize: 'Card size',
+  viewSize: 'Layout',
   sizeSmall: 'Small',
   sizeMedium: 'Medium',
   sizeLarge: 'Large',
+  sizeList: 'List',
   viewReset: 'Reset view',
   viewResetHint:
     'Back to the default view: medium cards, no search, every section open, at the top',

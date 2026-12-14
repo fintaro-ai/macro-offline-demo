@@ -766,6 +766,57 @@ describe('the overview toolbar', () => {
     ).toBe(true);
   });
 
+  it('lists the cards as plain rows with the same actions, and keeps the list', () => {
+    const shell = open();
+    fireEvent.click(screen.getByRole('radio', { name: 'List' }));
+    expect(grid('files').getAttribute('role')).toBe('list');
+    expect(grid('files').style.gridTemplateColumns).toBe('minmax(0, 1fr)');
+    const pdf = card('file-pdf');
+    expect(pdf.getAttribute('role')).toBe('listitem');
+    expect(pdf.dataset.overviewSection).toBe('files');
+    // One small desktop thumbnail, the title and the hint on one line.
+    expect(pdf.querySelectorAll('[data-gallery-shot]')).toHaveLength(1);
+    expect(
+      pdf.querySelector('[data-gallery-placeholder="desktop"]')
+    ).not.toBeNull();
+    expect(
+      pdf.querySelector('[data-slot="item-description"]')?.className
+    ).toContain('truncate');
+    // The card's own buttons: Beside, and the action that opens the file.
+    expect(pdf.querySelector('[data-overview-beside]')).not.toBeNull();
+    state.favoriteRoute.mockReturnValueOnce('/pdf/demo-pdf');
+    press('file-pdf');
+    expect(state.navigate).toHaveBeenCalledWith('/pdf/demo-pdf');
+    expect(
+      JSON.parse(localStorage.getItem('macro-demo:overview-view')!).size
+    ).toBe('list');
+    shell.closePanel();
+    cleanup();
+    mount().openPanel();
+    expect(card('file-pdf').getAttribute('role')).toBe('listitem');
+    expect(
+      (screen.getByRole('radio', { name: 'List' }) as HTMLInputElement).checked
+    ).toBe(true);
+    // Reset view brings the medium cards back.
+    fireEvent.click(document.querySelector('[data-view-reset]')!);
+    expect(grid('files').getAttribute('role')).toBeNull();
+    expect(grid('files').style.gridTemplateColumns).toContain('260px');
+  });
+
+  it('marks the look on screen in the list as on the card', () => {
+    open();
+    fireEvent.click(screen.getByRole('radio', { name: 'List' }));
+    const active = card('kits-macro-macro-light');
+    expect(active.getAttribute('role')).toBe('listitem');
+    expect(active.hasAttribute('data-overview-active')).toBe(true);
+    expect(active.getAttribute('aria-current')).toBe('true');
+    expect(active.querySelector('[data-overview-active-badge]')).not.toBeNull();
+    expect(
+      active.querySelector<HTMLButtonElement>('[data-overview-action]')
+        ?.disabled
+    ).toBe(true);
+  });
+
   it('resets the view and leaves the demo data to its own confirmed action', () => {
     open();
     fireEvent.click(screen.getByRole('radio', { name: 'Large' }));
@@ -877,6 +928,22 @@ describe('the overview toolbar on a phone', () => {
     expect(
       document.querySelector('[data-view-phone-controls] input[type="search"]')
     ).not.toBeNull();
+  });
+
+  it('keeps the list one row per card, with the desktop thumbnail', () => {
+    state.touch = true;
+    state.mobile = true;
+    mount().openPanel();
+    fireEvent.click(screen.getByRole('radio', { name: 'List' }));
+    expect(grid('files').style.gridTemplateColumns).toBe('minmax(0, 1fr)');
+    const pdf = card('file-pdf');
+    expect(pdf.getAttribute('role')).toBe('listitem');
+    expect(
+      pdf.querySelector('[data-gallery-placeholder="desktop"]')
+    ).not.toBeNull();
+    expect(pdf.querySelector('[data-overview-action]')?.className).toContain(
+      'min-h-11'
+    );
   });
 
   it('gives the card buttons a 44px target on touch', () => {

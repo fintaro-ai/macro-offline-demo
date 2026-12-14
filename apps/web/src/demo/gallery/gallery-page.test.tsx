@@ -214,6 +214,74 @@ describe('GalleryRouteView', () => {
     expect(columns('kits')).toContain('400px');
   });
 
+  it('lists the cards as plain rows with one thumbnail and the same actions, and remembers it', async () => {
+    openGallery();
+    fireEvent.click(screen.getByRole('radio', { name: 'List' }));
+    const grid = document.querySelector<HTMLElement>(
+      '[data-gallery-section="kits"] [data-gallery-grid]'
+    );
+    if (!grid) throw new Error('no grid in kits');
+    expect(grid.getAttribute('role')).toBe('list');
+    expect(grid.style.gridTemplateColumns).toBe('minmax(0, 1fr)');
+    expect(cards()).toHaveLength(GALLERY_CARDS.length);
+    expect(
+      cards().every((card) => card.getAttribute('role') === 'listitem')
+    ).toBe(true);
+
+    const row = document.querySelector<HTMLElement>(
+      `[data-gallery-card="${SHOT_CARD}"]`
+    );
+    if (!row) throw new Error('row missing');
+    // One small thumbnail per row, the desktop shot while both devices show.
+    expect(row.querySelectorAll('[data-gallery-shot]')).toHaveLength(1);
+    const image = await vi.waitFor(() => {
+      const found = row.querySelector('img');
+      if (!found) throw new Error('no shot yet');
+      return found;
+    });
+    expect(image.getAttribute('src')).toContain(
+      `demo-gallery/${SHOT_CARD}.desktop.en.webp`
+    );
+    const entry = GALLERY_CARDS.find((each) => each.id === SHOT_CARD);
+    const open = row.querySelector<HTMLAnchorElement>('[data-gallery-open]');
+    if (!open || !entry) throw new Error('open missing');
+    expect(open.href).toBe(galleryLink(location.href, entry, 'en'));
+    expect(open.target).toBe('_blank');
+    expect(row.querySelector('[data-gallery-copy]')).not.toBeNull();
+
+    // A phone-only filter puts the phone shot in the row.
+    const device = screen.getByRole('radiogroup', { name: 'Device' });
+    fireEvent.click(device.querySelector('[value="phone"]') as HTMLElement);
+    expect(
+      document.querySelectorAll('[data-gallery-shot="desktop"]')
+    ).toHaveLength(0);
+    expect(
+      document.querySelectorAll('[data-gallery-shot="phone"]').length
+    ).toBe(cards().length);
+
+    expect(
+      JSON.parse(localStorage.getItem('macro-demo:gallery-view')!).size
+    ).toBe('list');
+    cleanup();
+    openGallery();
+    expect(
+      document
+        .querySelector('[data-gallery-section="kits"] [data-gallery-grid]')
+        ?.getAttribute('role')
+    ).toBe('list');
+    fireEvent.click(document.querySelector('[data-view-reset]')!);
+    expect(columns('kits')).toContain('260px');
+    expect(cards()[0]?.getAttribute('role')).toBeNull();
+  });
+
+  it('keeps the list one row per card on a phone', () => {
+    state.mobile = true;
+    openGallery();
+    fireEvent.click(screen.getByRole('radio', { name: 'List' }));
+    expect(columns('kits')).toBe('minmax(0, 1fr)');
+    expect(cards()[0]?.getAttribute('role')).toBe('listitem');
+  });
+
   it('shows section chips with counts, jumps to a section and folds it', () => {
     openGallery();
     const kits = cards().filter((card) => card.dataset.galleryUi).length;

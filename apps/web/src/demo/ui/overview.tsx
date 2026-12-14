@@ -7,7 +7,9 @@
  * a feature or file opens in Macro, an option runs the shell's own action.
  *
  * Wide layouts show the desktop shot above the text; the phone sheet lists
- * one card per row with the phone shot beside the text.
+ * one card per row with the phone shot beside the text. The list
+ * (`gallery/view-list.tsx`) shows every card as a plain row with a small
+ * thumbnail, with the same actions.
  */
 import { interfaceLanguage, t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
@@ -55,6 +57,7 @@ import {
 import { DEMO_GALLERY_PARAM } from '../gallery/request';
 import { createScrollSpy } from '../gallery/scroll-spy';
 import { loadManifest, Shot } from '../gallery/shot';
+import { ViewGrid, ViewListRow } from '../gallery/view-list';
 import { ViewSection } from '../gallery/view-section';
 import {
   defaultViewPrefs,
@@ -63,9 +66,9 @@ import {
   presentSections,
   readViewPrefs,
   type ThumbLayout,
-  type ThumbSize,
   thumbLayout,
   toggleCollapsed,
+  type ViewSize,
   writeViewPrefs,
 } from '../gallery/view-state';
 import { ViewToolbar, viewButtonSize } from '../gallery/view-toolbar';
@@ -150,7 +153,7 @@ function lookUrl(card: OverviewCard): string | undefined {
   return demoToolsUrl(link, navigator.webdriver === true);
 }
 
-function OverviewCardView(props: {
+type OverviewEntryProps = {
   card: OverviewCard;
   manifest: GalleryManifest;
   compact: boolean;
@@ -162,21 +165,136 @@ function OverviewCardView(props: {
   /** The card's look is being applied to the preview. */
   applying?: boolean;
   onRun: (card: OverviewCard) => void;
+};
+
+/** What specs and the dock find a card or a list row by. */
+function entryAttrs(
+  props: OverviewEntryProps
+): Record<string, string | undefined> {
+  return {
+    'data-overview-card': props.card.id,
+    'data-overview-section': props.card.section,
+    'data-overview-active': props.active ? '' : undefined,
+  };
+}
+
+/** A card's screenshot: the wanted device's, else the other's in its frame. */
+function OverviewShot(props: {
+  card: OverviewCard;
+  manifest: GalleryManifest;
+  device: GalleryShotDevice;
+  /** Where the shot sits, for the device it shows. */
+  class: (shown: GalleryShotDevice) => string | undefined;
+  thumbnail?: boolean;
 }) {
-  const device = (): GalleryShotDevice => (props.compact ? 'phone' : 'desktop');
-  const other = (): GalleryShotDevice => (props.compact ? 'desktop' : 'phone');
-  // The layout's own shot, else the other device's in its frame.
+  const other = (): GalleryShotDevice =>
+    props.device === 'desktop' ? 'phone' : 'desktop';
   const shot = () =>
-    shotFor(props.manifest, props.card.id, device(), interfaceLanguage()) ??
+    shotFor(props.manifest, props.card.id, props.device, interfaceLanguage()) ??
     shotFor(props.manifest, props.card.id, other(), interfaceLanguage());
-  const shownDevice = () => shot()?.device ?? device();
+  const shown = () => shot()?.device ?? props.device;
+  return (
+    <Shot
+      shot={shot()}
+      device={shown()}
+      thumbnail={props.thumbnail}
+      class={props.class(shown())}
+      alt={t('demoGallery.shotAlt', {
+        title: cardTitle(props.card),
+        device:
+          shown() === 'desktop'
+            ? t('demoGallery.deviceDesktop')
+            : t('demoGallery.devicePhone'),
+      })}
+    />
+  );
+}
+
+/** The marks after a card's title: on screen, new. */
+function OverviewBadges(props: { card: OverviewCard; active?: boolean }) {
+  return (
+    <>
+      <Show when={props.active}>
+        <Badge
+          variant="accent"
+          size="xs"
+          class="ml-2 align-middle"
+          data-overview-active-badge=""
+        >
+          {t('demoOverview.activeBadge')}
+        </Badge>
+      </Show>
+      <Show when={props.card.isNew}>
+        <Badge
+          variant="accent"
+          size="xs"
+          class="ml-2 align-middle"
+          data-overview-new=""
+        >
+          {t('demoOverview.newBadge')}
+        </Badge>
+      </Show>
+    </>
+  );
+}
+
+/** A card's actions: a new tab for a look, Beside, then the main action. */
+function OverviewActions(props: OverviewEntryProps) {
   const newTab = () => lookUrl(props.card);
+  return (
+    <>
+      <Show when={newTab()}>
+        {(href) => (
+          <a
+            href={href()}
+            target="_blank"
+            rel="noopener"
+            aria-label={t('demoOverview.newTabLabel', {
+              title: cardTitle(props.card),
+            })}
+            data-overview-newtab
+            class={buttonClasses({
+              variant: 'ghost',
+              size: isTouchDevice() ? 'sheet' : 'icon-sm',
+            })}
+          >
+            <ArrowSquareOutIcon class="size-3.5" />
+          </a>
+        )}
+      </Show>
+      <Show
+        when={!props.layout.terse && props.onBeside && besideCard(props.card)}
+      >
+        <Button
+          variant="ghost"
+          size={viewButtonSize()}
+          data-overview-beside
+          aria-label={t('demoOverview.openBesideLabel', {
+            title: cardTitle(props.card),
+          })}
+          onClick={() => props.onBeside?.(props.card)}
+        >
+          {t('demoOverview.openBeside')}
+        </Button>
+      </Show>
+      <Button
+        variant="accent"
+        size={viewButtonSize()}
+        data-overview-action
+        disabled={props.active || props.applying}
+        onClick={() => props.onRun(props.card)}
+      >
+        {props.applying ? t('demoOverview.applying') : actionLabel(props.card)}
+      </Button>
+    </>
+  );
+}
+
+function OverviewCardView(props: OverviewEntryProps) {
   return (
     <Card
       variant="raised"
-      data-overview-card={props.card.id}
-      data-overview-section={props.card.section}
-      data-overview-active={props.active ? '' : undefined}
+      {...entryAttrs(props)}
       aria-current={props.active ? 'true' : undefined}
       class={cn(
         props.layout.row && 'flex-row items-stretch',
@@ -186,46 +304,23 @@ function OverviewCardView(props: {
       <Card.Media
         class={cn(props.layout.row ? 'w-24 shrink-0 p-2 pr-0' : 'p-3 pb-0')}
       >
-        <Shot
-          shot={shot()}
-          device={shownDevice()}
-          class={cn(
-            props.layout.row && shownDevice() === 'desktop' && 'mt-2',
-            !props.layout.row && shownDevice() === 'phone' && 'mx-auto w-3/5'
-          )}
-          alt={t('demoGallery.shotAlt', {
-            title: cardTitle(props.card),
-            device:
-              shownDevice() === 'desktop'
-                ? t('demoGallery.deviceDesktop')
-                : t('demoGallery.devicePhone'),
-          })}
+        <OverviewShot
+          card={props.card}
+          manifest={props.manifest}
+          device={props.compact ? 'phone' : 'desktop'}
+          class={(shown) =>
+            cn(
+              props.layout.row && shown === 'desktop' && 'mt-2',
+              !props.layout.row && shown === 'phone' && 'mx-auto w-3/5'
+            )
+          }
         />
       </Card.Media>
       <div class="flex min-w-0 flex-1 flex-col">
         <Card.Header>
           <Card.Title>
             {cardTitle(props.card)}
-            <Show when={props.active}>
-              <Badge
-                variant="accent"
-                size="xs"
-                class="ml-2 align-middle"
-                data-overview-active-badge=""
-              >
-                {t('demoOverview.activeBadge')}
-              </Badge>
-            </Show>
-            <Show when={props.card.isNew}>
-              <Badge
-                variant="accent"
-                size="xs"
-                class="ml-2 align-middle"
-                data-overview-new=""
-              >
-                {t('demoOverview.newBadge')}
-              </Badge>
-            </Show>
+            <OverviewBadges card={props.card} active={props.active} />
           </Card.Title>
           <Card.Description class={cn(props.layout.terse && 'sr-only')}>
             {t(props.card.hint)}
@@ -241,56 +336,50 @@ function OverviewCardView(props: {
           </Show>
         </Card.Header>
         <Card.Footer class="mt-auto flex-wrap justify-end">
-          <Show when={newTab()}>
-            {(href) => (
-              <a
-                href={href()}
-                target="_blank"
-                rel="noopener"
-                aria-label={t('demoOverview.newTabLabel', {
-                  title: cardTitle(props.card),
-                })}
-                data-overview-newtab
-                class={buttonClasses({
-                  variant: 'ghost',
-                  size: isTouchDevice() ? 'sheet' : 'icon-sm',
-                })}
-              >
-                <ArrowSquareOutIcon class="size-3.5" />
-              </a>
-            )}
-          </Show>
-          <Show
-            when={
-              !props.layout.terse && props.onBeside && besideCard(props.card)
-            }
-          >
-            <Button
-              variant="ghost"
-              size={viewButtonSize()}
-              data-overview-beside
-              aria-label={t('demoOverview.openBesideLabel', {
-                title: cardTitle(props.card),
-              })}
-              onClick={() => props.onBeside?.(props.card)}
-            >
-              {t('demoOverview.openBeside')}
-            </Button>
-          </Show>
-          <Button
-            variant="accent"
-            size={viewButtonSize()}
-            data-overview-action
-            disabled={props.active || props.applying}
-            onClick={() => props.onRun(props.card)}
-          >
-            {props.applying
-              ? t('demoOverview.applying')
-              : actionLabel(props.card)}
-          </Button>
+          <OverviewActions {...props} />
         </Card.Footer>
       </div>
     </Card>
+  );
+}
+
+/**
+ * A card as a row of the list: the desktop shot as a small thumbnail (a
+ * landscape picture suits a row on every device), the title and its marks,
+ * the hint on one line, and the card's actions.
+ */
+function OverviewListRow(props: OverviewEntryProps) {
+  return (
+    <ViewListRow
+      attrs={entryAttrs(props)}
+      current={props.active}
+      thumbnail={
+        <OverviewShot
+          card={props.card}
+          manifest={props.manifest}
+          device="desktop"
+          thumbnail
+          class={(shown) =>
+            cn('shrink-0 rounded-md', shown === 'desktop' ? 'w-20' : 'w-6')
+          }
+        />
+      }
+      title={
+        <>
+          {cardTitle(props.card)}
+          <OverviewBadges card={props.card} active={props.active} />
+          <Show when={props.card.theme}>
+            {(theme) => (
+              <Badge variant="secondary" size="xs" class="ml-2 align-middle">
+                {t(theme())}
+              </Badge>
+            )}
+          </Show>
+        </>
+      }
+      hint={t(props.card.hint)}
+      actions={<OverviewActions {...props} />}
+    />
   );
 }
 
@@ -383,7 +472,7 @@ export function DemoOverview(props: OverviewProps) {
       size: prefs.size,
       collapsed: [...prefs.collapsed],
     });
-  const setSize = (size: ThumbSize) => {
+  const setSize = (size: ViewSize) => {
     setPrefs('size', size);
     savePrefs();
   };
@@ -698,30 +787,35 @@ export function DemoOverview(props: OverviewProps) {
                   active={spy.active() === section}
                   onToggle={() => toggleSection(section)}
                 >
-                  <div
-                    data-overview-grid
-                    class="grid gap-4"
-                    style={{ 'grid-template-columns': layout().columns }}
+                  <ViewGrid
+                    layout={layout()}
+                    attrs={{ 'data-overview-grid': '' }}
                   >
                     <For each={list()}>
-                      {(card) => (
-                        <OverviewCardView
-                          card={card}
-                          manifest={manifest()}
-                          compact={props.compact}
-                          layout={layout()}
-                          active={lookActive(card)}
-                          applying={applying() === card.id}
-                          onBeside={
-                            !shell.panelDocked()
-                              ? (each) => run(each, true)
-                              : undefined
-                          }
-                          onRun={run}
-                        />
-                      )}
+                      {(card) => {
+                        const entry = (): OverviewEntryProps => ({
+                          card,
+                          manifest: manifest(),
+                          compact: props.compact,
+                          layout: layout(),
+                          active: lookActive(card),
+                          applying: applying() === card.id,
+                          onBeside: !shell.panelDocked()
+                            ? (each) => run(each, true)
+                            : undefined,
+                          onRun: run,
+                        });
+                        return (
+                          <Show
+                            when={layout().list}
+                            fallback={<OverviewCardView {...entry()} />}
+                          >
+                            <OverviewListRow {...entry()} />
+                          </Show>
+                        );
+                      }}
                     </For>
-                  </div>
+                  </ViewGrid>
                 </ViewSection>
               </Show>
             );
