@@ -154,7 +154,7 @@ module, worker and asset counts.
 | `?demo-layout=float` | Only with `?demo-chrome=none` inside an iframe: Macro's split panes are floating windows over a transparent desk (`mode.ts`, `demoFrameFloating`; `variants/kit/float/`; stays in the URL). A window desktop's live frame loads with it. |
 | `?demo-sim` | Only inside an iframe: marks a booking simulator frame, which joins the simulator's store bridge (`booking/bridge.ts`; stays in the URL). |
 | `?demo-scheme=light\|dark`, `?demo-tz=<zone>` | Only inside an iframe: the frame's color scheme and default time zone, independent of the parent page (`booking/frame-env.ts`; stay in the URL). |
-| `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`) or a saved set of this browser. Applied, stored and removed from the URL before the app loads. |
+| `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`, `dashboards`) or a saved set of this browser. Applied, stored and removed from the URL before the app loads. |
 | `?demo-hide=<id>,…`, `?demo-show=<id>,…` | Parts (`settings/parts.ts`) hidden or shown on top of the preset (or of the stored choice without one). With `?demo-reset` they apply after the reset. Removed once applied. `simulation` is an alias of `demo-simulation` (`PART_ALIASES`), so `?demo-show=simulation` starts the [simulation](#simulation-simulation). |
 | `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [demo shell](#demo-shell), the [live agent](#live-agent) with its entry points and test hook, the Branding Studio's entry points, WebMCP and the local-AI panel. Off by default: the plain URL is macro main with the original brand and nothing else, except the [hot corner](#hot-corner-on-the-plain-page), which shows the Demo button only while a mouse is at the bottom right. Stays in the URL and is remembered in localStorage (`macro-demo-tools`, shared by the origin's tabs); `?demo-tools=off` turns them off again. |
 | `?workspace-shell` | Turns the workspace shell on (`WORKSPACE_SHELL`, `features/workspace-shell`): its own frame and pages over the app on two levels — the employees' workplace (dashboard, communication over the app's channels, brain, sandbox, cockpit, workshop, delivery notes) and the IT's area (overview, CEO agent, digital team, approvals, rights, order, setup). `?workspace-shell=<name>` names its wordmark. Its backend is `handlers/workspace/` (`/dss/workspace/…`), which fills a finished company once on first read; the demo person `max` is the IT admin, switch person from the sidebar footer. Off by default; remembered in localStorage (`macro-demo:workspace-shell`, kept by the demo's resets); `?workspace-shell=off` turns it off. Stays in the URL. Also a selectable theme: the Workspace theme row in „Demo anpassen“, the overview card and the link builder switch it with a reload ([Workspace theme](#workspace-theme-workspace-theme)); a switch there removes the parameter from the address first, or it would win again on the reload. |
@@ -940,7 +940,10 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   ids (apply = reload into `galleryLink` with the tools kept; a new-tab link
   beside it); the original Warmthunder copy (`../warmthunder-original/`)
   shows on the hosted site only (`isHostedPage`). Features open their route
-  or run the agent tour, agent panel or agent call (`agentCallRoute`); file
+  or run the agent tour, agent panel or agent call (`agentCallRoute`), or
+  open the start screen of [Live together](live-together/README.md)
+  (`feature-live-together`: `requestLiveTogether`, offered only where the
+  transport is on the page, the `live` need); file
   types get one card per kind in `seed/storage-drive-projects/favorites.ts`
   and open that favourite (`gallery/open-target.ts`, which also finds a
   document the seed adopted by name); options run the shell's own commands.
@@ -977,6 +980,15 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   shot (`MODULE_SHOTS`, taken by `gallery-shots.ts --sections=modules`), else
   its icon on a tile. Spans `demo.overview_module_switch` and
   `demo.overview_module_live`.
+- **Zusammen live / Live together** (`live-together/`, its
+  [README](live-together/README.md); the user guide and own host are
+  [`docs/demo/LIVE.md`](../../../../docs/demo/LIVE.md)): two devices share a
+  pointer and short notes. It loads lazily once asked for: the overview's
+  Features card, its section in the demo controls, the phone's More row,
+  Alt+Shift+L or a `?demo-connect` link. `vite-plugin.ts` (`demoLiveScripts`)
+  adds the transport `public/demo-live/client.js` and the network map
+  `map.js` as classic scripts to every demo page; `scripts/offline-html/pack.cjs`
+  inlines both into the single file.
 - **Demo anpassen / Tailor the demo** (`settings/section.tsx`), in the demo
   controls below the brand: see [Tailor the demo](#tailor-the-demo). The
   overview's Modules section switches the same parts.

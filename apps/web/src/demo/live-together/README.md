@@ -8,7 +8,7 @@ else. Content, files and data stay on each device. Demo builds only.
 | File | Owns |
 | --- | --- |
 | `public/demo-live/client.js` | The transport, plain JS (`window.MacroLive`): the only code that touches `RTCPeerConnection` and `/__macro_live`. Frozen API: `boot`, `mount`, `offer`, `answer`, `accept`, `send`, `close`, `status`. |
-| `request.ts` | Whether the module should load (a link, the demo controls, the phone's More row, Alt+Shift+L); imports nothing of the app, since the demo shell's mount reads it on every page. |
+| `request.ts` | Whether the module should load (a link, the demo controls, the overview's `feature-live-together` card, the phone's More row, Alt+Shift+L); imports nothing of the app, since the demo shell's mount reads it on every page. |
 | `hotkey.ts` | Alt+Shift+L (`event.code === 'KeyL'`), ignored in text fields. |
 | `bridge.ts` | Mirrors the transport's status and events into one store, owns the spans and clears notes and pointer when a session ends. `createLiveTogether(api)` takes the transport, so tests pass `fake-live.ts`. |
 | `host-guard.ts` | Once a tab has seen a host session: a lazy chunk that fails because the host stopped never reloads the tab into the browser's error page. It checks whether the page's origin answers; if it does, the app's own recovery (`recoverFromFailedLoad`) runs, otherwise the tab stays and says so (a short notice, once per burst of failed chunks). It takes `vite:preloadError` through `failed-load.ts`, a seat the demo installer adds before `index.tsx` adds its own listener (listeners run in the order added). |

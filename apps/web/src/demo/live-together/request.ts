@@ -1,6 +1,7 @@
 /**
  * Whether "Zusammen live" should load, without loading it (README.md). The
- * entry points (demo controls, the phone's More row, Alt+Shift+L) ask here;
+ * entry points (demo controls, the overview's card, the phone's More row,
+ * Alt+Shift+L) ask here;
  * `bridge.ts` loads only once one of them, or a link, wants it.
  *
  * This module imports no app module: the demo shell's mount reads it on every

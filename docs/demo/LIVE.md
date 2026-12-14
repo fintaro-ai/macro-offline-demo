@@ -4,7 +4,7 @@
 
 Die Demo funktioniert weiterhin allein. **Zusammen live** teilt nur den eingeschalteten Zeiger und bewusst gesendete Notizen mit höchstens 600 Zeichen. Beide Geräte öffnen dieselbe Ansicht selbst. Dateien, Messwerte, Anmeldungen, Mail und Änderungen im Workspace bleiben auf dem jeweiligen Gerät.
 
-Einstieg: **Live starten** in den Demo-Einstellungen, am Handy **Mehr → Zusammen live**, auf dem Desktop jederzeit ⌥⇧L (Alt+Umschalt+L). Während einer Sitzung zeigt die Seitenleiste am Desktop eine grüne Live-Marke mit Zeiger, Notizen und **Sitzung beenden**; am Handy steht dieselbe Steuerung als Leiste über der Navigation.
+Einstieg: die Karte **Zusammen live** in der Demo-Übersicht (Funktionen), **Live starten** in den Demo-Einstellungen, am Handy **Mehr → Zusammen live**, auf dem Desktop jederzeit ⌥⇧L (Alt+Umschalt+L). Während einer Sitzung zeigt die Seitenleiste am Desktop eine grüne Live-Marke mit Zeiger, Notizen und **Sitzung beenden**; am Handy steht dieselbe Steuerung als Leiste über der Navigation.
 
 ## Direkt koppeln
 
