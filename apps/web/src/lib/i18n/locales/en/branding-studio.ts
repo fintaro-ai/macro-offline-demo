@@ -101,6 +101,9 @@ export default {
   galleryThemes: 'App themes',
   galleryThemesHint:
     'The built-in themes recolor the app and keep the active brand’s name, logo and fonts.',
+  galleryLayout: 'Layout',
+  galleryCards: 'Cards',
+  galleryList: 'List',
   active: 'Active',
   apply: 'Apply',
   applyBrand: 'Apply {{name}}',

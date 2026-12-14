@@ -2666,6 +2666,9 @@ export default {
     galleryThemes: 'Farbschemata der App',
     galleryThemesHint:
       'Die mitgelieferten Farbschemata färben die App um und behalten Namen, Logo und Schriften der aktiven Marke.',
+    galleryLayout: 'Darstellung',
+    galleryCards: 'Karten',
+    galleryList: 'Liste',
     active: 'Aktiv',
     apply: 'Anwenden',
     applyBrand: '{{name}} anwenden',

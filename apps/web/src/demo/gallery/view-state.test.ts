@@ -10,6 +10,7 @@ import {
   pickActiveSection,
   presentSections,
   readViewPrefs,
+  STUDIO_GALLERY_VIEW_KEY,
   THUMB_COLUMN_MIN,
   THUMB_SIZES,
   thumbLayout,
@@ -135,10 +136,12 @@ describe('remembered view choices', () => {
   it('are cleared for every view by the demo reset', () => {
     writeViewPrefs(OVERVIEW_VIEW_KEY, { size: 'small', collapsed: [] });
     writeViewPrefs(GALLERY_VIEW_KEY, { size: 'large', collapsed: ['logo'] });
+    writeViewPrefs(STUDIO_GALLERY_VIEW_KEY, { size: 'list', collapsed: [] });
     localStorage.setItem('macro-demo:other', 'kept');
     clearViewPrefs();
     expect(localStorage.getItem(OVERVIEW_VIEW_KEY)).toBeNull();
     expect(localStorage.getItem(GALLERY_VIEW_KEY)).toBeNull();
+    expect(localStorage.getItem(STUDIO_GALLERY_VIEW_KEY)).toBeNull();
     expect(localStorage.getItem('macro-demo:other')).toBe('kept');
   });
 });

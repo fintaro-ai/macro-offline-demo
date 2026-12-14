@@ -1,6 +1,7 @@
 /**
  * The pure parts of the demo's card views (the overview, `ui/overview.tsx`,
- * and the gallery page, `gallery-page.tsx`): the thumbnail size steps and the
+ * the gallery page, `gallery-page.tsx`, and the Branding Studio's gallery,
+ * `studio/ui/sections/gallery.tsx`): the thumbnail size steps and the
  * list, the grid each one makes, which section is in view, the search over
  * card names, and what a viewer remembers (the size and the sections they
  * folded).
@@ -99,8 +100,14 @@ export type ViewPrefs = {
 
 export const OVERVIEW_VIEW_KEY = `${DEMO_STORAGE_PREFIX}overview-view`;
 export const GALLERY_VIEW_KEY = `${DEMO_STORAGE_PREFIX}gallery-view`;
+/** The Branding Studio's gallery: cards or the list (`size` only). */
+export const STUDIO_GALLERY_VIEW_KEY = `${DEMO_STORAGE_PREFIX}studio-gallery-view`;
 
-const VIEW_KEYS: readonly string[] = [OVERVIEW_VIEW_KEY, GALLERY_VIEW_KEY];
+const VIEW_KEYS: readonly string[] = [
+  OVERVIEW_VIEW_KEY,
+  GALLERY_VIEW_KEY,
+  STUDIO_GALLERY_VIEW_KEY,
+];
 
 export function defaultViewPrefs(): ViewPrefs {
   return { size: DEFAULT_THUMB_SIZE, collapsed: [] };

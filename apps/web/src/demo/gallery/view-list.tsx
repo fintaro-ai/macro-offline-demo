@@ -7,7 +7,7 @@
  * same keyboard order, as the entry's card.
  */
 import { cn, Item, Tooltip } from '@ui';
-import type { JSX } from 'solid-js';
+import { type JSX, Show } from 'solid-js';
 import type { ThumbLayout } from './view-state';
 
 export function ViewGrid(props: {
@@ -68,7 +68,8 @@ export function ViewListRow(props: {
   thumbnail: JSX.Element;
   /** The title and its marks. */
   title: JSX.Element;
-  hint: string;
+  /** One line under the title; none leaves the title alone. */
+  hint?: string;
   actions: JSX.Element;
 }) {
   return (
@@ -82,7 +83,7 @@ export function ViewListRow(props: {
       {props.thumbnail}
       <Item.Content class="basis-48 gap-0.5">
         <Item.Title>{props.title}</Item.Title>
-        <RowHint hint={props.hint} />
+        <Show when={props.hint}>{(hint) => <RowHint hint={hint()} />}</Show>
       </Item.Content>
       <Item.Actions class="ml-auto flex-wrap justify-end">
         {props.actions}
