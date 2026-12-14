@@ -3,7 +3,7 @@ import { AGENT_CHAPTERS } from '../scripts';
 import { rememberAfterReload, takeResumeNote } from './resume';
 import { rememberedAgentSpeed } from './speed';
 import { applyTourBootParam } from './tour-link';
-import { TOUR_CHAPTER_IDS } from './tour-request';
+import { tourChapterIds } from './tour-request';
 
 // Checking the chapter registry needs neither the sidebar nor translation data.
 vi.mock('@components/app/sidebar-next/nav-items', () => ({
@@ -15,7 +15,15 @@ function visit(search: string): void {
   history.replaceState(null, '', `/demo/${search}#/mail`);
 }
 
+/** A fresh `../../tools`, read as a demo build (or not) reads it. */
+async function freshTools(demo = true) {
+  vi.stubEnv('VITE_DEMO_MODE', demo ? 'true' : 'false');
+  vi.resetModules();
+  return import('../../tools');
+}
+
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.useRealTimers();
   localStorage.clear();
   visit('');
@@ -23,7 +31,7 @@ afterEach(() => {
 
 describe('applyTourBootParam', () => {
   it('accepts links to exactly the registered chapters', () => {
-    expect(new Set(TOUR_CHAPTER_IDS)).toEqual(
+    expect(new Set(tourChapterIds())).toEqual(
       new Set(AGENT_CHAPTERS.map((chapter) => chapter.id))
     );
   });
@@ -39,8 +47,7 @@ describe('applyTourBootParam', () => {
   ])('rejects %s without running even a pending tour', async (query) => {
     rememberAfterReload({ kind: 'run' });
     visit(`?${query}&demo-tour-speed=slow&keep=1`);
-    vi.resetModules();
-    const tools = await import('../../tools');
+    const tools = await freshTools();
     applyTourBootParam();
 
     expect(takeResumeNote()).toBeUndefined();
@@ -60,8 +67,7 @@ describe('applyTourBootParam', () => {
     'enables tools for %s on this visit only',
     async (search, chapterId) => {
       visit(search);
-      vi.resetModules();
-      const tools = await import('../../tools');
+      const tools = await freshTools();
       applyTourBootParam();
 
       expect(tools.DEMO_TOOLS).toBe(true);
@@ -70,10 +76,20 @@ describe('applyTourBootParam', () => {
     }
   );
 
+  it.each(['?demo-tour', '?demo-tour=tastatur'])(
+    'leaves tools off for %s outside a demo build',
+    async (search) => {
+      visit(search);
+      const tools = await freshTools(false);
+
+      expect(tools.DEMO_TOOLS).toBe(false);
+      expect(localStorage.getItem(tools.DEMO_TOOLS_STORAGE_KEY)).toBeNull();
+    }
+  );
+
   it('respects explicit tools even with a bad tour', async () => {
     visit('?demo-tools&demo-tour=!');
-    vi.resetModules();
-    const tools = await import('../../tools');
+    const tools = await freshTools();
     applyTourBootParam();
 
     expect(tools.DEMO_TOOLS).toBe(true);

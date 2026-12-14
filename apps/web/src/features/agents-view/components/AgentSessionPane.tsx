@@ -52,7 +52,10 @@ import { LoadErrorPanel } from '@core/component/EntityLoadGate';
 import { Permissions } from '@core/component/SharePermissions';
 import { ShareTrigger } from '@core/component/TopBar/ShareButton';
 import { useShareModal } from '@core/component/TopBar/shareModal';
-import { enableAgentSessionActivity } from '@core/constant/featureFlags';
+import {
+  enableAgentSessionActivity,
+  enableUpstreamPreviewPorts,
+} from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { createOpenTracker } from '@core/internal/open-tracker';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
@@ -455,14 +458,16 @@ export function AgentSessionPane(props: {
   onDeleted: () => void;
 }) {
   const inlinePreviewLayout = useInlinePreviewLayout();
+  const previewPorts = useFeatureFlag(enableUpstreamPreviewPorts);
   return (
     <>
-      {/* On a wide touch pane the list stays visible. There is no Back
+      {/* Behind `enableUpstreamPreviewPorts`, a preview of an upstream change:
+          on a wide touch pane the list stays visible. There is no Back
           button beside it, so the dock remains the way out. */}
       <FloatRegion
         region="dock"
         priority={10}
-        active={() => !inlinePreviewLayout()}
+        active={() => !previewPorts().enabled || !inlinePreviewLayout()}
       />
       <AgentSessionProvider blockId={props.id} onSessionId={props.onSessionId}>
         <AgentChangesProvider>

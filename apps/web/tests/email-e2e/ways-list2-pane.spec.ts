@@ -123,7 +123,8 @@ test.describe('other ways to use the reading pane, in a Gmail inbox', () => {
   });
 
   // When this fails, E with the pointer over another row marks the thread
-  // the pane shows done, not the row under the pointer.
+  // the pane shows done, not the row under the pointer. The behaviour is
+  // behind enableUpstreamPreviewPorts, which `build-email-e2e` turns on.
   test('E over another row marks that row done while the thread has the keyboard', async ({
     page,
     mailbox,

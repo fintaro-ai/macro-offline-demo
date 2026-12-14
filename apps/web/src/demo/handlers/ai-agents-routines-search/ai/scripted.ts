@@ -13,6 +13,7 @@ import {
 } from '../../../seed/world';
 import { runtimeWorldText } from '../../../seed/world/rewrite';
 import type { DemoLocale } from '../../../store/types';
+import { DEMO_TOOLS } from '../../../tools';
 import type { SearchHit } from '../search/engine';
 import { toSearchItem } from '../search/items';
 import type { CorpusEntry, CorpusKind } from '../shared/corpus';
@@ -786,7 +787,8 @@ export function scriptedBeats(turn: AiTurn): Beat[] {
 
 /** A short session title from the prompt's intent. */
 export function titleFor(intent: string, text: string, locale: DemoLocale): string {
-  const board = /dashboard\s+[„“"«]([^“”"»]+)[“”"»]\s+(?:mit|with)\b/i.exec(text);
+  // A dashboard command names its session only where the builder answers.
+  const board = DEMO_TOOLS ? /dashboard\s+[„“"«]([^“”"»]+)[“”"»]\s+(?:mit|with)\b/i.exec(text) : null;
   if (board?.[1]) return board[1].slice(0, 100);
   const company = companyIn(text);
   const titles: Partial<Record<Intent, Text>> = {

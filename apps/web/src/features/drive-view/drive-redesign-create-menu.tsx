@@ -5,7 +5,12 @@ import {
   type CreatableName,
   useCreatableEnabled,
 } from '@app/features/command/Launcher';
+import { useOptionalFlagEnabled } from '@app/lib/analytics/posthog';
 import { type TranslationKey, t } from '@app/lib/i18n';
+import {
+  enableUpstreamPreviewPorts,
+  isFeatureEnabled,
+} from '@core/constant/featureFlags';
 import FileIcon from '@icon/system/regular/file.svg';
 import FolderIcon from '@icon/system/regular/folder.svg';
 import FolderPlusIcon from '@icon/system/regular/folder-plus.svg';
@@ -48,6 +53,11 @@ export function DriveRedesignCreateMenu(props: {
   const { state, sidebar, actions } = useDriveView();
   const { host } = useDriveRedesign();
   const isEnabled = useCreatableEnabled();
+  // A preview of an upstream change (`enableUpstreamPreviewPorts`): a wide
+  // menu with one line per choice. With the flag off the menu is main's.
+  const singleLine =
+    useOptionalFlagEnabled(enableUpstreamPreviewPorts) ??
+    (() => isFeatureEnabled(enableUpstreamPreviewPorts));
 
   const isToolbar = () => props.presentation === 'toolbar';
   const destination = () =>
@@ -72,7 +82,13 @@ export function DriveRedesignCreateMenu(props: {
         menu
         aria-label={label()}
       />
-      <Dropdown.Content class="max-h-[75vh] w-[32rem] max-w-[calc(100vw-2rem)] overflow-y-auto">
+      <Dropdown.Content
+        class={
+          singleLine()
+            ? 'max-h-[75vh] w-[32rem] max-w-[calc(100vw-2rem)] overflow-y-auto'
+            : 'max-h-[75vh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto'
+        }
+      >
         <Dropdown.Group>
           <Dropdown.GroupLabel class="min-w-0 gap-1.5">
             <span class="shrink-0">{t('create.createIn')}</span>
@@ -82,14 +98,14 @@ export function DriveRedesignCreateMenu(props: {
             </span>
           </Dropdown.GroupLabel>
           <CreateMenuItem
-            singleLine
+            singleLine={singleLine()}
             icon={FolderPlusIcon}
             title={t('drive.newFolderInline')}
             description={t('create.guideFolderProject')}
             onSelect={props.onStartInlineFolder}
           />
           <CreateMenuItem
-            singleLine
+            singleLine={singleLine()}
             icon={FolderIcon}
             title={t('drive.newFolderWithFiles')}
             description={t('create.guideUploadFolder')}
@@ -102,7 +118,7 @@ export function DriveRedesignCreateMenu(props: {
           <For each={options()}>
             {(option) => (
               <CreateMenuItem
-                singleLine
+                singleLine={singleLine()}
                 icon={option.icon ?? FileIcon}
                 title={option.label}
                 description={t(
@@ -116,14 +132,14 @@ export function DriveRedesignCreateMenu(props: {
         </Dropdown.Group>
         <Dropdown.Group>
           <CreateMenuItem
-            singleLine
+            singleLine={singleLine()}
             icon={UploadIcon}
             title={t('drive.uploadFiles')}
             description={t('create.guideUploadFiles')}
             onSelect={actions.uploadFiles}
           />
           <CreateMenuItem
-            singleLine
+            singleLine={singleLine()}
             icon={FolderIcon}
             title={t('drive.uploadFolder')}
             description={t('create.guideUploadFolder')}
