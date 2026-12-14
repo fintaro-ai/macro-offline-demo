@@ -48,6 +48,8 @@
   };
   // Every failure the UI can show is one of these codes (src/demo/live-together maps them).
   const fail = code => Object.assign(new Error(code), {code});
+  // The private host's lease (scripts/demo-pages/live-host.mjs): a side silent this long has gone.
+  const LEASE_MS = 10000;
   let ui, session, mounted = false;
   let current = Object.freeze({state:'offline', role:null, route:null, network:null, invite:null, expiresAt:null, reason:null});
   function report(s, state, reason = null) {
@@ -94,21 +96,26 @@
     if (!privateIP(url.hostname) || !/^https?:$/.test(url.protocol)) return stop('not-private');
     const key = Array.from(crypto.getRandomValues(new Uint8Array(12)), n=>n.toString(16).padStart(2,'0')).join('');
     const headers = {Authorization:'Bearer '+token,'X-Demo-Client':key,'Content-Type':'application/json'};
+    let cursor = 0, peer = false, started = false, sending = false, misses = 0, seq = 0;
+    // The last answer from the host: the lease runs from there, on both ends.
+    let heard = Date.now();
+    const leaseLeft = () => heard + LEASE_MS - Date.now();
     const request = (after, body, closing=false, seq) => nativeFetch('/__macro_live'+after,{
       method:body?'POST':'GET',headers:seq?{...headers,'X-Demo-Seq':String(seq)}:headers,
       body:body && JSON.stringify(body),credentials:'omit',
       redirect:'error',mode:'same-origin',referrerPolicy:'no-referrer',cache:'no-store',
-      signal:closing?undefined:AbortSignal.timeout(6000),keepalive:closing
+      // A request never outlasts the lease: past it the host has ended the room anyway.
+      signal:closing?undefined:AbortSignal.timeout(Math.max(1000,Math.min(6000,leaseLeft()))),keepalive:closing
     });
-    let cursor = 0, peer = false, started = false, sending = false, misses = 0, seq = 0;
     const queue = [];
-    // `again` retries a dropped request (Wi-Fi hiccup, a busy phone): the session ends only
-    // when several in a row fail, well inside the host's lease.
+    // `again` retries a dropped request (Wi-Fi hiccup, a busy phone) until the host's lease
+    // would have run out; then this side ends as the host does, at the same time.
     async function failed(res, again) {
       if (s !== session) return;
       const code = res?.status;
-      if (again && (!res || code>=500 || code===429) && ++misses<=5) {
-        s[again===poll?'poll':'retry']=setTimeout(again,Math.min(4000,250*2**misses));
+      const left = leaseLeft();
+      if (again && (!res || code>=500 || code===429) && ++misses<=5 && left>0) {
+        s[again===poll?'poll':'retry']=setTimeout(again,Math.min(4000,250*2**misses,left));
         return;
       }
       if (code===410) {
@@ -136,6 +143,7 @@
           if (!res.ok) { queue.unshift(item); return await failed(res, flush); }
           item = undefined;
           misses = 0;
+          heard = Date.now();
         }
       } catch { if (item) queue.unshift(item); await failed(undefined, flush); } finally {sending=false;}
     }
@@ -161,6 +169,7 @@
         if(!Array.isArray(data.events)||!Number.isSafeInteger(data.cursor)||data.cursor<cursor||
            !['wlan','tailscale','local'].includes(data.network)||typeof data.peer!=='boolean') return await failed();
         misses=0;
+        heard=Date.now();
         cursor=data.cursor;
         s.network=data.network;
         if (data.peer) s.connected=true;

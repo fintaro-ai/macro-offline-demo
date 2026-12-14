@@ -37,7 +37,7 @@ Open on this computer: http://100.80.20.10:8787/?demo-connect=host#pair=<host>.<
 Guest link (also shown as a QR code on the host page): http://100.80.20.10:8787/?demo-connect=join#pair=<gast>
 ```
 
-Den ersten Link auf Gerät A öffnen: er zeigt den Gastlink als QR-Code. Gerät B scannt ihn und verbindet sofort. Je Link nur einen Tab öffnen. Einen Link wie einen Schlüssel behandeln. Keine Freigabe über öffentliche Weiterleitungen. Bei HTTP im privaten Netz ist die Übertragung auf die Verschlüsselung des Transportwegs angewiesen. Für WLAN HTTPS verwenden. Kurze Aussetzer (ein verlorener Abruf, ein beschäftigtes Handy) überbrückt die Seite mit neuen Versuchen; eine doppelt angekommene Notiz verwirft der Host. Nach dem Trennen oder 30 Sekunden ohne Rückmeldung eines bereits verbundenen Tabs verfallen beide Links. Für eine neue Sitzung den Prozess neu starten und frische Links verwenden.
+Den ersten Link auf Gerät A öffnen: er zeigt den Gastlink als QR-Code. Gerät B scannt ihn und verbindet sofort. Je Link nur einen Tab öffnen. Einen Link wie einen Schlüssel behandeln. Keine Freigabe über öffentliche Weiterleitungen. Bei HTTP im privaten Netz ist die Übertragung auf die Verschlüsselung des Transportwegs angewiesen. Für WLAN HTTPS verwenden. Kurze Aussetzer (ein verlorener Abruf, ein beschäftigtes Handy) überbrückt die Seite mit neuen Versuchen; eine doppelt angekommene Notiz verwirft der Host. Nach dem Trennen oder zehn Sekunden ohne Rückmeldung eines Tabs verfallen beide Links; beide Geräte melden das Ende dann gleichzeitig. Für eine neue Sitzung den Prozess neu starten und frische Links verwenden.
 
 | Option | Bedeutung |
 | --- | --- |

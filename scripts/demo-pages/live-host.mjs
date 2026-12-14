@@ -34,9 +34,9 @@ function valid(event) {
     default: return false;
   }
 }
-// A side that stops polling this long has gone; the room ends. Long enough for a phone
-// that is busy booting the app or briefly in the background.
-const LEASE_MS = 30_000;
+// A side that stops polling this long has gone; the room ends. The client retries a dropped
+// request only this long too (LEASE_MS in client.js), so both devices end together.
+const LEASE_MS = 10_000;
 function room(network, now) {
   const sides = [0,1].map(() => ({ token: randomBytes(16).toString('hex'), until: 0, events: [] }));
   let cursor = 0, closed = false, reason = 'lease';

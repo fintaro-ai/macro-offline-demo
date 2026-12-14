@@ -3,16 +3,17 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
+import { LEASE_MS } from './live-host.mjs';
 const source=readFileSync(new URL('../../apps/web/public/demo-live/client.js',import.meta.url),'utf8');
 const english=readFileSync(new URL('../../apps/web/src/lib/i18n/locales/en/demo-live-together.ts',import.meta.url),'utf8');
 
-function create(href,fetch=()=>assert.fail('no request expected'),rtc) {
+function create(href,fetch=()=>assert.fail('no request expected'),rtc,clock=Date) {
   const calls=[],events=[],states=[],timers=[];
   const window={fetch,RTCPeerConnection:rtc,addEventListener(){}};
   window.top=window;
   const history={replaceState(_,__,x){calls.push(x)}};
   vm.runInNewContext(source,{URL,window,history,location:{href},crypto:webcrypto,WebAssembly,
-    btoa,atob,AbortSignal,setTimeout:f=>timers.push(f),clearTimeout(){},Date});
+    btoa,atob,AbortSignal,setTimeout:(f,ms)=>timers.push(Object.assign(()=>f(),{ms})),clearTimeout(){},Date:clock});
   const api=window.MacroLive;
   api.mount({status:v=>states.push(v),receive:v=>events.push(v)});
   return {calls,events,states,api,timers};
@@ -257,4 +258,24 @@ test('ML1 stays accepted and is the fallback when a code cannot be compacted',()
   assert.equal(codec.decode(code,'offer').sdp,codec.localSDP(raw));
   for(const bad of ['ML2.','ML2.op~a~b','ML2.zz~a~b~c~d','ML2.op~Yq8z~x~'+'A'.repeat(43)+'~10.0.0.1!zzzzzz','ML2.op~Yq8z~x~'+'A'.repeat(43)+'~8.8.8.8!1a'])
     assert.throws(()=>codec.decode(bad,'offer'),e=>['bad-code','no-path'].includes(e.code),bad);
+});
+
+test('a dropped host link retries only as long as the host lease, then ends with the host',async()=>{
+  const clock={t:0,now(){return this.t;}};
+  let requests=0;
+  const rt=create('http://192.168.1.4/?demo-connect=join#pair='+A,async()=>{
+    requests++;
+    if(requests===1) return json(200,{cursor:0,network:'wlan',peer:true,events:[]});
+    throw Error('offline');
+  },undefined,clock);
+  await tick();
+  assert.equal(rt.states.at(-1).state,'connected');
+  // The next poll is due after 320 ms; from there every request fails.
+  while(rt.timers.length){const next=rt.timers.shift();clock.t+=next.ms;next();await tick();}
+  assert.deepEqual(pick(rt.states.at(-1)),['ended','lost','host']);
+  // live-host.mjs ends the room 10 s after the last answer; this side ends then too.
+  assert.equal(Number(source.match(/const LEASE_MS = (\d+);/)[1]),LEASE_MS);
+  assert.equal(LEASE_MS,10000);
+  assert.ok(clock.t<=10000+320,'ended at '+clock.t);
+  assert.ok(clock.t>=9000,'ended at '+clock.t);
 });
