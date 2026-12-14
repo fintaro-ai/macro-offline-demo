@@ -1,3 +1,4 @@
+// @vitest-environment node
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { accountSnapshot } from '../finance/accounts/snapshot.ts';
@@ -14,7 +15,11 @@ import {
 
 // This file can run on a clean Node 24 installation. The regular demo test
 // project also picks it up, so register with Vitest when it owns the run.
-const { test } = process.env.VITEST ? await import('vitest') : await import('node:test');
+// The Node specifier stays out of Vite's import analysis, which cannot bundle it.
+const nodeTest = 'node:test';
+const { test } = process.env.VITEST
+  ? await import('vitest')
+  : ((await import(/* @vite-ignore */ nodeTest)) as typeof import('node:test'));
 
 test('bank balance excludes the three outstanding invoices', () => {
   const paid = initialEntries.filter((e) => e.status !== 'receivable');

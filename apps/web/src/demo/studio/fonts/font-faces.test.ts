@@ -29,7 +29,8 @@ describe('ensureKitFontFaces', () => {
   it('loads the library for a kit that names one of its families', async () => {
     ensureKitFontFaces(document, kitWithHeading('eb-garamond', 'EB Garamond'));
     await expect
-      .poll(() => document.getElementById(LIBRARY_STYLE)?.textContent ?? '')
+      // The library is a lazy chunk; a loaded full suite needs more than the default 1s.
+      .poll(() => document.getElementById(LIBRARY_STYLE)?.textContent ?? '', { timeout: 15_000 })
       .toContain('font-family: "EB Garamond"');
     expect(getBundledFont('eb-garamond')?.tier).toBe('library');
   });
