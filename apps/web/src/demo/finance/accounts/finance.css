@@ -189,9 +189,9 @@
   color: var(--ff-mark, var(--ff-blue));
   background-color: color-mix(in srgb, currentColor 9%, transparent);
 }
-.ff-root [data-state="missing"] { --ff-mark: var(--color-warning, #b57825); }
-.ff-root [data-state="review"] { --ff-mark: var(--color-violet-ink, #7a68bf); }
-.ff-root [data-state="approved"] { --ff-mark: var(--color-success, #228870); }
+.ff-root [data-state="missing"] { --ff-mark: var(--color-warning); }
+.ff-root [data-state="review"] { --ff-mark: var(--color-violet-ink); }
+.ff-root [data-state="approved"] { --ff-mark: var(--color-success); }
 .ff-root [data-state="receivable"] { --ff-mark: var(--color-ink-muted); }
 .ff-root .ff-money { white-space: nowrap; letter-spacing: -.015em; }
 .ff-root .ff-ledger { padding: 5px 9px; }
