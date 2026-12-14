@@ -70,7 +70,8 @@ export type OverviewCommand =
   | 'options'
   | 'gallery'
   | 'desktop-tabs'
-  | 'workspace-theme';
+  | 'workspace-theme'
+  | 'live-together';
 
 export type OverviewAction =
   /** Opens the look in this tab: the gallery card's link (`galleryLink`). */
@@ -84,8 +85,11 @@ export type OverviewAction =
   | { kind: 'command'; command: OverviewCommand };
 
 /** What a card needs to be offered at all. */
-/** A part id of `settings/parts.ts` (`DEMO_PARTS`), the agent, or the hosted site. */
-export type OverviewNeed = { part: string } | 'agent' | 'hosted';
+/**
+ * A part id of `settings/parts.ts` (`DEMO_PARTS`), the agent, the hosted
+ * site, or the "Zusammen live" transport (`live-together/request.ts`).
+ */
+export type OverviewNeed = { part: string } | 'agent' | 'hosted' | 'live';
 
 export type OverviewCard = {
   /** Stable: screenshot files and the manifest are named by it. */
@@ -183,6 +187,15 @@ const FEATURES: readonly FeatureSpec[] = [
     title: 'demoOverview.featureGuide',
     hint: 'demoOverview.featureGuideHint',
     action: { kind: 'command', command: 'guide' },
+  },
+  {
+    // Opens the start screen of "Zusammen live" (`live-together/`), as the
+    // demo controls and `?demo-connect=1` do.
+    id: 'live-together',
+    title: 'demoOverview.featureLiveTogether',
+    hint: 'demoOverview.featureLiveTogetherHint',
+    action: { kind: 'command', command: 'live-together' },
+    needs: ['live'],
   },
   {
     // Switches the mode on or off with a reload (`desktop-tabs/state.ts`).
@@ -481,6 +494,7 @@ const NEW_CARD_IDS: ReadonlySet<string> = new Set([
   'feature-lead-hunt',
   'feature-desktop-tabs',
   'feature-workspace-theme',
+  'feature-live-together',
   'file-photoshop',
   'file-illustrator',
   'file-figma',
@@ -581,6 +595,8 @@ export const OVERVIEW_SECTION_LABELS: Record<OverviewSection, Text> = {
 export type OverviewEnv = {
   agent: boolean;
   hosted: boolean;
+  /** The live transport is on the page (`liveTogetherAvailable`). */
+  live: boolean;
   part: (id: string) => boolean;
 };
 
@@ -588,6 +604,7 @@ export function cardOffered(card: OverviewCard, env: OverviewEnv): boolean {
   return (card.needs ?? []).every((need) => {
     if (need === 'agent') return env.agent;
     if (need === 'hosted') return env.hosted;
+    if (need === 'live') return env.live;
     return env.part(need.part);
   });
 }

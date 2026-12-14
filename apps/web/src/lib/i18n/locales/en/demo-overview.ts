@@ -95,6 +95,9 @@ export default {
     'Type a request and the agent does it in the real interface.',
   featureGuide: 'Guided tour',
   featureGuideHint: 'Chapters that point out each part of the app.',
+  featureLiveTogether: 'Live together',
+  featureLiveTogetherHint:
+    'Point things out on a second device with a pointer and short notes. Content stays on each device.',
   featureBooking: 'Booking simulator',
   featureBookingHint:
     'A real booking page on phone, tablet and desktop, with the confirmation in the calendar.',

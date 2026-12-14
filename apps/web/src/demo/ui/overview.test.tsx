@@ -609,6 +609,27 @@ describe('overview cards', { timeout: SLOW_TEST_MS }, () => {
     expect(state.navigate).toHaveBeenCalledWith('/channel/dm');
   });
 
+  it('offers Zusammen live only with its transport, and opens its start screen', async () => {
+    const { liveTogetherRequest } = await import('../live-together/request');
+    mount().openPanel();
+    expect(
+      document.querySelector('[data-overview-card="feature-live-together"]')
+    ).toBeNull();
+    cleanup();
+
+    const live = window as unknown as { MacroLive?: { boot: null } };
+    live.MacroLive = { boot: null };
+    try {
+      const shell = mount();
+      shell.openPanel();
+      press('feature-live-together');
+      expect(liveTogetherRequest()?.screen).toBe('start');
+      expect(shell.panelOpen()).toBe(false);
+    } finally {
+      delete live.MacroLive;
+    }
+  });
+
   it('run the shell’s own options', async () => {
     const shell = mount();
     shell.openPanel();

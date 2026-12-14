@@ -71,6 +71,10 @@ import {
   writeViewPrefs,
 } from '../gallery/view-state';
 import { ViewToolbar, viewButtonSize } from '../gallery/view-toolbar';
+import {
+  liveTogetherAvailable,
+  requestLiveTogether,
+} from '../live-together/request';
 import { MeetingEntry } from '../meeting-live/entry';
 import { demoShows } from '../settings/access';
 import { getDemoStore } from '../store/current';
@@ -402,6 +406,7 @@ export function DemoOverview(props: OverviewProps) {
   const env = (): OverviewEnv => ({
     agent: agent !== undefined && demoShows('demo-agent'),
     hosted: isHostedPage(location.href),
+    live: liveTogetherAvailable(),
     part: demoShows,
   });
   const offered = createMemo(() =>
@@ -543,6 +548,10 @@ export function DemoOverview(props: OverviewProps) {
       });
     }
     props.onClose();
+    if (name === 'live-together') {
+      requestLiveTogether();
+      return;
+    }
     if (name === 'live-events') {
       playLiveSequence((route) => navigate(route));
       return;

@@ -1464,6 +1464,9 @@ export default {
       'Schreiben Sie eine Bitte, und der Agent erledigt sie in der echten Oberfläche.',
     featureGuide: 'Geführte Tour',
     featureGuideHint: 'Kapitel, die jeden Teil der App zeigen.',
+    featureLiveTogether: 'Zusammen live',
+    featureLiveTogetherHint:
+      'Zeigen Sie auf einem zweiten Gerät, worauf es ankommt: mit Zeiger und kurzen Notizen. Inhalte bleiben auf jedem Gerät.',
     featureBooking: 'Buchungsseiten-Simulator',
     featureBookingHint:
       'Eine echte Buchungsseite auf Smartphone, Tablet und Desktop, mit der Bestätigung im Kalender.',

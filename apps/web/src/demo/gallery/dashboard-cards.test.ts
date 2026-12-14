@@ -112,6 +112,7 @@ describe('dashboard cards', () => {
     const without = (hidden: string): OverviewEnv => ({
       agent: true,
       hosted: false,
+      live: false,
       part: (id) => id !== hidden,
     });
     const offered = (env: OverviewEnv) =>
