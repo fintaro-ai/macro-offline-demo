@@ -28,6 +28,15 @@
   }
   globalThis.__macroOfflineURL=originURL;
   function exists(k) {return urls.has(k)||binary.has(k)||Object.hasOwn(pkg.styles,k)||Object.hasOwn(pkg.workers,k)||imported.has(k);}
+  // A file next to this page (`new URL('demo-gallery/x.webp', location.href)`):
+  // under file:// nothing lies there, but the package holds it.
+  const pageDir = new URL('.', location.href);
+  function packagedKey(href) {
+    let u; try {u=new URL(href,location.href);} catch {return;}
+    if(u.protocol!=='file:' || pageDir.protocol!=='file:' || !u.pathname.startsWith(pageDir.pathname)) return;
+    const k=decodeURIComponent(u.pathname.slice(pageDir.pathname.length));
+    return k && exists(k) ? k : undefined;
+  }
   function resource(key) {
     if(urls.has(key)) return urls.get(key);
     if(active.has(key)) throw Error('Cyclic offline worker or stylesheet asset: '+key);
@@ -51,6 +60,14 @@
       urls.set(key,url); return url;
     } finally {active.delete(key);}
   }
+  // fetch() cannot read file: URLs; answer packaged ones (the gallery's
+  // manifest, say) from the package before any app module wraps fetch.
+  const nativeFetch=globalThis.fetch;
+  globalThis.fetch=function(input,init) {
+    const href=typeof input==='string'?input:input instanceof URL?input.href:undefined;
+    const k=href && packagedKey(href);
+    return k ? nativeFetch.call(this,resource(k),init) : nativeFetch.apply(this,arguments);
+  };
   const imports={};
   for(const [key,code] of Object.entries(pkg.modules)) {
     const url=object(code,'text/javascript',key);imports[virtual(key)]=url;imported.set(key,url);
@@ -67,7 +84,9 @@
   function remapElement(node) {
     if(!(node instanceof Element) || !node.matches('img,source,video,audio,track,link[rel="icon"]')) return;
     const attr=node.localName==='link'?'href':'src'; const value=node.getAttribute(attr);
-    if(!value || /^(?:[a-z][\w+.-]*:|\/\/|#)/i.test(value)) return;
+    if(!value) return;
+    if(/^file:/i.test(value)) {const k=packagedKey(value); if(k) node.setAttribute(attr,resource(k)); return;}
+    if(/^(?:[a-z][\w+.-]*:|\/\/|#)/i.test(value)) return;
     let k=value.split(/[?#]/,1)[0].replace(/^(?:\.\/)+/,'').replace(/^\/(?:app\/)?/,'');
     if(exists(k)) node.setAttribute(attr,resource(k));
   }

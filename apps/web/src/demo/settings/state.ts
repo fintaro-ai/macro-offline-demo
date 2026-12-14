@@ -74,7 +74,16 @@ export function demoReloadPending(): boolean {
 /** Set in sessionStorage before a reload the demo controls asked for. */
 export const DEMO_SETTINGS_REOPEN_KEY = 'macro-demo:settings-reopen';
 
+/**
+ * The tab of the demo controls a switch was changed on: Options (Tailor the
+ * demo) or the overview's Modules section. A reload reopens that tab.
+ */
+export type DemoSettingsTab = 'overview' | 'options';
+
 let reopened = false;
+let reopenedTab: DemoSettingsTab = 'options';
+/** The tab the next reload reopens, set by the switch that caused it. */
+let switchedOn: DemoSettingsTab = 'options';
 
 /**
  * Whether the demo controls asked for the reload this page came from; the
@@ -82,8 +91,10 @@ let reopened = false;
  */
 export function takeDemoSettingsReopen(): boolean {
   try {
-    if (sessionStorage.getItem(DEMO_SETTINGS_REOPEN_KEY) === null) return false;
+    const mark = sessionStorage.getItem(DEMO_SETTINGS_REOPEN_KEY);
+    if (mark === null) return false;
     sessionStorage.removeItem(DEMO_SETTINGS_REOPEN_KEY);
+    reopenedTab = mark === 'overview' ? 'overview' : 'options';
   } catch {
     return false;
   }
@@ -93,7 +104,12 @@ export function takeDemoSettingsReopen(): boolean {
 
 /** The section opens its switches again when the controls were reopened. */
 export function demoSettingsReopened(): boolean {
-  return reopened;
+  return reopened && reopenedTab === 'options';
+}
+
+/** The tab a reopen after a reload shows: where the switch was changed. */
+export function demoSettingsReopenTab(): DemoSettingsTab {
+  return reopenedTab;
 }
 
 /** Long enough for the switch to show its new state before the page goes. */
@@ -102,7 +118,12 @@ export const RELOAD_DELAY_MS = 450;
 let reloadPage = (reopenControls: boolean): void => {
   try {
     // The controls reopen after the reload when they were open before it.
-    if (reopenControls) sessionStorage.setItem(DEMO_SETTINGS_REOPEN_KEY, '1');
+    if (reopenControls) {
+      sessionStorage.setItem(
+        DEMO_SETTINGS_REOPEN_KEY,
+        switchedOn === 'overview' ? 'overview' : '1'
+      );
+    }
   } catch {
     // Without storage the controls simply stay closed.
   }
@@ -179,21 +200,29 @@ function leaveHiddenRoute(hidden: readonly string[]): void {
   if (area && !shownIn(hidden, 'routes', area)) location.hash = '#/home';
 }
 
-function commit(next: DemoChoice): void {
+function commit(next: DemoChoice, from: DemoSettingsTab = 'options'): void {
   if (next === demoChoice()) return;
+  switchedOn = from;
   writeChoice(next);
   state().setChoice(next);
   reloadWhenBootPartsChanged();
   leaveHiddenRoute(next.hidden);
 }
 
-/** Shows or hides one part, by hand. */
-export function setDemoPartShown(id: string, shown: boolean): void {
+/**
+ * Shows or hides one part, by hand, from the tab `from` of the demo controls
+ * (a reload the part needs reopens that tab).
+ */
+export function setDemoPartShown(
+  id: string,
+  shown: boolean,
+  from: DemoSettingsTab = 'options'
+): void {
   if (!isDemoPartId(id)) return;
   const current = demoChoice();
   if (partShownIn(current.hidden, id) === shown) return;
   const hidden = withPartShown(current.hidden, id, shown);
-  commit(manualChoice(current, hidden, demoCustomSets()));
+  commit(manualChoice(current, hidden, demoCustomSets()), from);
 }
 
 /** Applies a built-in preset or a saved set, by hand. Unknown ids do nothing. */
@@ -205,8 +234,8 @@ export function applyDemoPreset(id: string): boolean {
 }
 
 /** Back to the original app; a Branding Studio kit may choose again. */
-export function resetDemoChoice(): void {
-  commit({ ...ORIGINAL_CHOICE, kit: demoChoice().kit });
+export function resetDemoChoice(from: DemoSettingsTab = 'options'): void {
+  commit({ ...ORIGINAL_CHOICE, kit: demoChoice().kit }, from);
 }
 
 /** An applied Branding Studio kit: its choice applies unless one was made by hand. */

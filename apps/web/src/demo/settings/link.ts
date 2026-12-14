@@ -25,6 +25,11 @@
  * - `?workspace-shell[=<name>|off]`: the workspace theme (the workspace shell,
  *   `features/workspace-shell`) on, with a wordmark name, or off again. The
  *   shell reads it on every load and the parameter stays in the address
+ * - `?demo-dashboard-builder=1`: the Agents composer opens with the dashboard
+ *   builder on its Mein Tag template (`my-dashboards/launch.ts`); only with
+ *   the route `/agents`
+ * - `?demo-live=<scene>`: a live editing scene plays once the demo has loaded
+ *   (`live-edit/request.ts`)
  * - `#/<route>`: the page the demo opens on
  *
  * All of them apply on load, with no click: the start dialog stays closed for
@@ -40,6 +45,8 @@ import type { TranslationKey } from '@app/lib/i18n';
 import type { AgentSpeedId } from '../agent/runtime/speed';
 import { DESKTOP_TABS_PARAM } from '../desktop-tabs/request';
 import { DEMO_FOCUS_PARAM, type DemoFocusMode } from '../focus/mode';
+import { LIVE_PARAM } from '../live-edit/request';
+import { DASHBOARD_BUILDER_PARAM } from '../my-dashboards/launch';
 import { invoice } from '../seed/email/invoice';
 import { ids } from '../store/ids';
 import type { DemoStartFlow } from '../store/meta';
@@ -51,7 +58,7 @@ import {
 import type { DemoThemeRequest } from '../studio/engine/theme-request';
 import { DEMO_UI_PARAM } from '../variants/ui-request';
 import { choiceLink, type DemoChoice, ORIGINAL_CHOICE } from './choice';
-import { demoPreset } from './presets';
+import { DASHBOARDS_PRESET_ID, demoPreset } from './presets';
 
 export type DemoLinkOptions = {
   brand?: string;
@@ -82,6 +89,13 @@ export type DemoLinkOptions = {
    * again (`false`) for the visitor; left out keeps the visitor's.
    */
   workspaceShell?: { on: boolean; name?: string };
+  /**
+   * Opens the Agents composer with the dashboard builder on its Mein Tag
+   * template; the link then always opens on `/agents`.
+   */
+  dashboardBuilder?: boolean;
+  /** A live editing scene to play once the demo has loaded (`html-dashboard`). */
+  live?: string;
   /** A hash route such as `/mail`. */
   route?: string;
   /**
@@ -155,8 +169,17 @@ export function demoLink(
           : WORKSPACE_SHELL_PARAM
     );
   }
-  // The variant puts the page on its own route (`variants/ui-request.ts`).
-  const route = options.ui ? undefined : options.route?.replace(/^#?\/?/, '');
+  if (options.dashboardBuilder) parts.push(`${DASHBOARD_BUILDER_PARAM}=1`);
+  if (options.live) {
+    parts.push(`${LIVE_PARAM}=${encodeURIComponent(options.live)}`);
+  }
+  // The variant puts the page on its own route (`variants/ui-request.ts`);
+  // the builder opens only in the Agents composer.
+  const route = options.ui
+    ? undefined
+    : options.dashboardBuilder
+      ? 'agents'
+      : options.route?.replace(/^#?\/?/, '');
   return `${base}?${parts.join('&')}${route ? `#/${route}` : ''}`;
 }
 
@@ -172,6 +195,13 @@ export type DemoLinkPreset = {
   descriptionKey: TranslationKey;
   choice: DemoChoice;
   options: DemoLinkOptions;
+};
+
+/** The parts of the dashboard demos: the built-in preset `dashboards`. */
+export const DASHBOARDS_CHOICE: DemoChoice = {
+  hidden: demoPreset(DASHBOARDS_PRESET_ID)?.hidden ?? [],
+  preset: DASHBOARDS_PRESET_ID,
+  origin: 'manual',
 };
 
 /** The link a ready-made preset builds, independent of the presenter's choice. */
@@ -272,6 +302,37 @@ export const DEMO_LINK_PRESETS: readonly DemoLinkPreset[] = [
       theme: 'light',
       workspaceShell: { on: false },
       route: '/finance',
+    },
+  },
+  {
+    // The dashboard builder in Macro's own interface, German and light: the
+    // Agents composer opens on the Mein Tag template; nothing is sent until
+    // the visitor sends the draft (`my-dashboards/launch.ts`).
+    id: 'dashboard-builder-my-day',
+    labelKey: 'demoSettings.linkPresetDashboardBuilder',
+    descriptionKey: 'demoSettings.linkPresetDashboardBuilderHint',
+    choice: DASHBOARDS_CHOICE,
+    options: {
+      start: 'signed-in',
+      language: 'de',
+      theme: 'light',
+      workspaceShell: { on: false },
+      dashboardBuilder: true,
+    },
+  },
+  {
+    // An agent writes an HTML dashboard into the Code block while its
+    // preview fills in (`live-edit/scenes/html/html-dashboard.scene.ts`).
+    id: 'dashboard-live',
+    labelKey: 'demoSettings.linkPresetDashboardLive',
+    descriptionKey: 'demoSettings.linkPresetDashboardLiveHint',
+    choice: DASHBOARDS_CHOICE,
+    options: {
+      start: 'signed-in',
+      language: 'de',
+      theme: 'light',
+      workspaceShell: { on: false },
+      live: 'html-dashboard',
     },
   },
   {

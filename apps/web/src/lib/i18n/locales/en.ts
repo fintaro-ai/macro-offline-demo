@@ -52,6 +52,7 @@ import demoLeadHunt from './en/demo-lead-hunt';
 import demoLiveEdit from './en/demo-live-edit';
 import demoLiveRecords from './en/demo-live-records';
 import demoLiveTeam from './en/demo-live-team';
+import demoLiveTogether from './en/demo-live-together';
 import demoNetzplan from './en/demo-netzplan';
 import demoOverview from './en/demo-overview';
 import demoSettings from './en/demo-settings';
@@ -192,6 +193,7 @@ export default {
   demoGallery,
   demoLeadHunt,
   demoLiveEdit,
+  demoLiveTogether,
   demoLiveRecords,
   demoLiveTeam,
   demoNetzplan,

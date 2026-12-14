@@ -224,12 +224,13 @@ describe('the model of what a demo shows', () => {
 });
 
 describe('presets', () => {
-  it('has the four built-in presets with texts in both languages', () => {
+  it('has the five built-in presets with texts in both languages', () => {
     expect(DEMO_PRESETS.map((preset) => preset.id)).toEqual([
       'original',
       'sales',
       'communication',
       'minimal',
+      'dashboards',
     ]);
     for (const preset of DEMO_PRESETS) {
       for (const key of [preset.labelKey, preset.descriptionKey]) {
@@ -276,6 +277,26 @@ describe('presets', () => {
     expect(
       minimal.filter((id) => demoPart(id)?.group === 'navigation')
     ).toEqual([]);
+
+    // The dashboard demos keep what they open and every area a dashboard
+    // block counts, and drop the setup noise.
+    const dashboards = demoPreset('dashboards')?.hidden ?? [];
+    for (const id of [
+      'agents',
+      'drive',
+      'mail',
+      'tasks',
+      'calendar',
+      'crm',
+      'channels',
+      'notifications',
+      'home-composer',
+      'ai-entries',
+    ]) {
+      expect(dashboards, id).not.toContain(id);
+    }
+    for (const id of minimal) expect(dashboards, id).toContain(id);
+    expect(sameHidden(dashboards, minimal)).toBe(false);
   });
 
   it('hides no demo tool in a preset: those stay the presenter’s', () => {

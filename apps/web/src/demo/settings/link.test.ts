@@ -122,6 +122,41 @@ describe('demoLink', () => {
     expect(presetLink(HREF, preset)).not.toContain('demo-hide');
   });
 
+  it('opens the dashboard builder on the Agents route, whatever route is given', () => {
+    const link = demoLink(HREF, ORIGINAL_CHOICE, {
+      dashboardBuilder: true,
+      route: '/mail',
+    });
+    expect(link).toBe(
+      'https://example.test/demo/?demo-preset=original&demo-clean&demo-dashboard-builder=1#/agents'
+    );
+    expect(demoLink(HREF, ORIGINAL_CHOICE, { route: '/mail' })).not.toContain(
+      'demo-dashboard-builder'
+    );
+  });
+
+  it('carries a live scene', () => {
+    expect(demoLink(HREF, ORIGINAL_CHOICE, { live: 'html-dashboard' })).toBe(
+      'https://example.test/demo/?demo-preset=original&demo-clean&demo-live=html-dashboard'
+    );
+  });
+
+  it('builds the dashboard links on the dashboards preset, German and light', () => {
+    const builder = DEMO_LINK_PRESETS.find(
+      (entry) => entry.id === 'dashboard-builder-my-day'
+    );
+    const live = DEMO_LINK_PRESETS.find(
+      (entry) => entry.id === 'dashboard-live'
+    );
+    if (!builder || !live) throw new Error('missing dashboard presets');
+    expect(presetLink(HREF, builder)).toBe(
+      'https://example.test/demo/?demo-preset=dashboards&demo-clean&demo-start=signed-in&demo-locale=de&demo-theme=light&workspace-shell=off&demo-dashboard-builder=1#/agents'
+    );
+    expect(presetLink(HREF, live)).toBe(
+      'https://example.test/demo/?demo-preset=dashboards&demo-clean&demo-start=signed-in&demo-locale=de&demo-theme=light&workspace-shell=off&demo-live=html-dashboard'
+    );
+  });
+
   it('names the whole tour without a value and keeps the controls for it', () => {
     const link = demoLink(HREF, ORIGINAL_CHOICE, { tour: 'tour' });
     expect(link).toContain('&demo-tour');

@@ -23,27 +23,33 @@ import {
   MACRO_UI,
   THEME_LABELS,
 } from './cards';
+import { DASHBOARD_CARDS } from './dashboard-cards';
 
 export type OverviewSection =
+  | 'modules'
   | 'brands'
   | 'variants'
   | 'logo'
   | 'start'
   | 'features'
+  | 'dashboards'
   | 'files'
   | 'options';
 
 /**
- * The sections in page order: the interfaces and looks first (what the
- * button is mostly used for), then the features, the file kinds and the
+ * The sections in page order: every module with its switch first
+ * (`module-cards.ts`, drawn by `ui/module-section.tsx`, not a card of this
+ * list), then the interfaces and looks, the features, the file kinds and the
  * demo's own options.
  */
 export const OVERVIEW_SECTIONS: readonly OverviewSection[] = [
+  'modules',
   'variants',
   'brands',
   'logo',
   'start',
   'features',
+  'dashboards',
   'files',
   'options',
 ];
@@ -64,7 +70,8 @@ export type OverviewCommand =
   | 'options'
   | 'gallery'
   | 'desktop-tabs'
-  | 'workspace-theme';
+  | 'workspace-theme'
+  | 'live-together';
 
 export type OverviewAction =
   /** Opens the look in this tab: the gallery card's link (`galleryLink`). */
@@ -78,8 +85,11 @@ export type OverviewAction =
   | { kind: 'command'; command: OverviewCommand };
 
 /** What a card needs to be offered at all. */
-/** A part id of `settings/parts.ts` (`DEMO_PARTS`), the agent, or the hosted site. */
-export type OverviewNeed = { part: string } | 'agent' | 'hosted';
+/**
+ * A part id of `settings/parts.ts` (`DEMO_PARTS`), the agent, the hosted
+ * site, or the "Zusammen live" transport (`live-together/request.ts`).
+ */
+export type OverviewNeed = { part: string } | 'agent' | 'hosted' | 'live';
 
 export type OverviewCard = {
   /** Stable: screenshot files and the manifest are named by it. */
@@ -177,6 +187,15 @@ const FEATURES: readonly FeatureSpec[] = [
     title: 'demoOverview.featureGuide',
     hint: 'demoOverview.featureGuideHint',
     action: { kind: 'command', command: 'guide' },
+  },
+  {
+    // Opens the start screen of "Zusammen live" (`live-together/`), as the
+    // demo controls and `?demo-connect=1` do.
+    id: 'live-together',
+    title: 'demoOverview.featureLiveTogether',
+    hint: 'demoOverview.featureLiveTogetherHint',
+    action: { kind: 'command', command: 'live-together' },
+    needs: ['live'],
   },
   {
     // Switches the mode on or off with a reload (`desktop-tabs/state.ts`).
@@ -484,6 +503,7 @@ const NEW_CARD_IDS: ReadonlySet<string> = new Set([
   'feature-desktop-tabs',
   'feature-workspace-theme',
   'feature-netzplan',
+  'feature-live-together',
   'file-photoshop',
   'file-illustrator',
   'file-figma',
@@ -512,6 +532,7 @@ function buildCardList(): OverviewCard[] {
         needs: feature.needs,
       })
     ),
+    ...DASHBOARD_CARDS,
     ...DRIVE_FAVORITES.map(
       (favorite): OverviewCard => ({
         id: `file-${favorite.kind}`,
@@ -541,9 +562,17 @@ function buildCardList(): OverviewCard[] {
 export const OVERVIEW_CARDS: readonly OverviewCard[] = buildCards();
 
 export const OVERVIEW_SECTION_LABELS: Record<OverviewSection, Text> = {
+  modules: {
+    title: 'demoOverview.sectionModules',
+    hint: 'demoOverview.sectionModulesHint',
+  },
   features: {
     title: 'demoOverview.sectionFeatures',
     hint: 'demoOverview.sectionFeaturesHint',
+  },
+  dashboards: {
+    title: 'demoOverview.sectionDashboards',
+    hint: 'demoOverview.sectionDashboardsHint',
   },
   files: {
     title: 'demoOverview.sectionFiles',
@@ -575,6 +604,8 @@ export const OVERVIEW_SECTION_LABELS: Record<OverviewSection, Text> = {
 export type OverviewEnv = {
   agent: boolean;
   hosted: boolean;
+  /** The live transport is on the page (`liveTogetherAvailable`). */
+  live: boolean;
   part: (id: string) => boolean;
 };
 
@@ -582,6 +613,7 @@ export function cardOffered(card: OverviewCard, env: OverviewEnv): boolean {
   return (card.needs ?? []).every((need) => {
     if (need === 'agent') return env.agent;
     if (need === 'hosted') return env.hosted;
+    if (need === 'live') return env.live;
     return env.part(need.part);
   });
 }

@@ -40,6 +40,9 @@ export default {
   sectionFeatures: 'Features',
   sectionFeaturesHint:
     'What Macro can do, each opened right here with the demo’s own data.',
+  sectionDashboards: 'Dashboards',
+  sectionDashboardsHint:
+    'Every dashboard in the demo as its own demo: built with the agent, written live, as HTML pages and on an agent’s profile.',
   sectionFiles: 'File types',
   sectionFilesHint:
     'One favourite of every kind of file and item, opened in its real viewer or editor.',
@@ -51,6 +54,29 @@ export default {
     'Other interfaces built on Macro, under every brand, light and dark.',
   sectionOptions: 'Demo options',
   sectionOptionsHint: 'Restart, reset, live events and what this demo shows.',
+  sectionModules: 'Modules',
+  sectionModulesHint:
+    'Every part of the app with its switch. Rest the pointer on a picture for a large preview; Live loads the real module.',
+  modulesState: 'Show modules',
+  modulesAll: 'All',
+  modulesOn: 'On',
+  modulesOff: 'Off',
+  modulesActive: {
+    one: '{{count}} of {{total}} active',
+    other: '{{count}} of {{total}} active',
+  },
+  modulesNoneOn: 'No module is on.',
+  modulesNoneOff: 'No module is off.',
+  modulePreview: 'Preview of {{title}}',
+  modulePreviewOpen: 'Preview',
+  modulePreviewMode: 'Preview',
+  moduleScreenshot: 'Screenshot',
+  moduleLive: 'Live',
+  moduleLiveShow: 'Show live',
+  moduleLiveOff: 'Switch the module on to see it live.',
+  moduleLiveNone: 'This module has no page of its own to show live.',
+  moduleLiveLoading: 'Loading the module…',
+  moduleLiveFrame: 'Live view of {{title}}',
 
   variantOriginal: 'Warmthunder (original copy)',
   variantOriginalHint:
@@ -67,6 +93,9 @@ export default {
     'Type a request and the agent does it in the real interface.',
   featureGuide: 'Guided tour',
   featureGuideHint: 'Chapters that point out each part of the app.',
+  featureLiveTogether: 'Live together',
+  featureLiveTogetherHint:
+    'Point things out on a second device with a pointer and short notes. Content stays on each device.',
   featureBooking: 'Booking simulator',
   featureBookingHint:
     'A real booking page on phone, tablet and desktop, with the confirmation in the calendar.',
@@ -101,6 +130,28 @@ export default {
   featureDriveHint: 'Every file of the team, by folder, type and owner.',
   featureAgents: 'Agents',
   featureAgentsHint: 'AI agents, their sessions and the pages they made.',
+
+  dashboardBuilder: 'Dashboard builder · My day',
+  dashboardBuilderHint:
+    'The Agents composer with the dashboard builder on the My day template: pick blocks, send, and the agent builds your dashboard. Opens in a new tab.',
+  dashboardLive: 'Dashboard built live',
+  dashboardLiveHint:
+    'An agent writes an HTML dashboard into a file while its preview fills in. Opens in a new tab.',
+  dashboardCashflow: 'Cash flow plan',
+  dashboardCashflowHint:
+    'Twelve months of balance and net cash flow with a scenario slider, as an HTML dashboard.',
+  dashboardRoi: 'ROI calculator',
+  dashboardRoiHint:
+    'Payback and return of a scheduling project, with inputs that recalculate the charts.',
+  dashboardPipeline: 'Sales pipeline',
+  dashboardPipelineHint:
+    'Open deals by stage and region with filters and a table, as an HTML dashboard.',
+  dashboardAgent: 'Agent dashboard',
+  dashboardAgentHint:
+    'The dashboard the agent teammate keeps on its profile: this week’s orders and what comes next.',
+  dashboardWorkspace: 'Workspace dashboard',
+  dashboardWorkspaceHint:
+    'The workspace theme’s dashboard with key figures, project progress and revenue. Opens in a new tab and turns the workspace theme on.',
 
   fileWord: 'Word document',
   fileWordHint: 'An offer as a .docx, in the Word editor.',

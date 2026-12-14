@@ -465,6 +465,7 @@ export function createBlockOrchestrator(): BlockOrchestrator {
       opts?.location
     );
 
+    let mounted = false;
     const element = createBlockElement({
       id,
       type,
@@ -473,11 +474,16 @@ export function createBlockOrchestrator(): BlockOrchestrator {
       ownedHandle,
       opts,
       onCleanup: () => {
-        deregisterBlock(type, id, scope);
+        // A host can move the element to a new owner in one update (a split
+        // panel swapping its providers on a touch device): it unmounts and
+        // mounts again at once. Deregister only if it stayed unmounted, or
+        // the shown block loses its handle and links into it time out.
+        queueMicrotask(() => {
+          if (!mounted) deregisterBlock(type, id, scope);
+        });
       },
     });
 
-    let mounted = false;
     const mountOnce = () => {
       if (mounted) {
         return (

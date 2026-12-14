@@ -3,7 +3,8 @@
  * and card model with `@ui` parts; the router, the demo world, the agent and
  * the shell's actions are stood in. The button opens the large overview with
  * the language still in view, the cards open what they show, the Options
- * tab keeps the earlier controls, and a phone gets one card per row.
+ * tab keeps the earlier controls, and a phone gets one card per row. The
+ * Modules section switches parts of the app over a stand-in choice.
  */
 import {
   cleanup,
@@ -25,6 +26,7 @@ const state = vi.hoisted(() => ({
   openAgentPanel: vi.fn(),
   playLiveSequence: vi.fn(),
   reopen: false,
+  reopenTab: 'options' as 'options' | 'overview',
   resetDemoData: vi.fn(async () => undefined),
   look: {
     ui: 'macro',
@@ -50,6 +52,8 @@ vi.mock('@components/app/mobile/MobileDrawer', () => {
   MobileDrawer.Portal = Pass;
   MobileDrawer.Overlay = () => null;
   MobileDrawer.Handle = () => null;
+  MobileDrawer.ScrollBody = Pass;
+  MobileDrawer.KeyboardFooter = Pass;
   MobileDrawer.Content = (
     props: ParentProps<{ targetHeight?: number; maxHeight?: number }> &
       JSX.HTMLAttributes<HTMLDivElement>
@@ -80,9 +84,22 @@ vi.mock('../settings/access', () => ({ demoShows: () => true }));
 vi.mock('../settings/section', () => ({
   DemoSettingsSection: () => <div data-testid="demo-settings" />,
 }));
-vi.mock('../settings/state', () => ({
-  takeDemoSettingsReopen: () => state.reopen,
-}));
+// The choice of parts, in memory: the Modules section reads and switches it.
+vi.mock('../settings/state', async () => {
+  const { createSignal } = await import('solid-js');
+  const { withPartShown } = await import('../settings/parts');
+  const [hidden, setHidden] = createSignal<readonly string[]>([]);
+  return {
+    takeDemoSettingsReopen: () => state.reopen,
+    demoSettingsReopenTab: () => state.reopenTab,
+    demoChoice: () => ({ hidden: hidden() }),
+    demoReloadPending: () => false,
+    setDemoPartShown: vi.fn((id: string, shown: boolean) =>
+      setHidden((list) => withPartShown(list, id, shown))
+    ),
+    resetDemoChoice: vi.fn(() => setHidden([])),
+  };
+});
 vi.mock('../store/current', () => ({
   getDemoStore: () => ({ ready: Promise.resolve() }),
 }));
@@ -111,6 +128,7 @@ vi.mock('./live-events', () => ({
   slotEvents: () => [],
 }));
 
+import { resetDemoChoice, setDemoPartShown } from '../settings/state';
 import { type DemoShellApi, DemoShellContext } from './context';
 import { DemoPanel } from './panel';
 
@@ -148,6 +166,12 @@ function fakeShell() {
   };
   return shell;
 }
+
+/**
+ * Docking, reloading and mounting the whole overview again take several
+ * seconds in jsdom, more on a busy machine.
+ */
+const SLOW_TEST_MS = 40_000;
 
 function mount(shell = fakeShell()) {
   render(() => (
@@ -246,6 +270,8 @@ beforeEach(() => {
   state.touch = false;
   state.mobile = false;
   state.reopen = false;
+  state.reopenTab = 'options';
+  resetDemoChoice();
   vi.stubGlobal('innerWidth', 1440);
   vi.stubGlobal(
     'fetch',
@@ -271,7 +297,9 @@ describe('the Demo button', () => {
     expect(document.querySelector('[data-demo-overview]')).not.toBeNull();
     expect(screen.getByRole('group', { name: 'Language' })).toBeTruthy();
     for (const group of [
+      'modules',
       'features',
+      'dashboards',
       'files',
       'brands',
       'variants',
@@ -318,6 +346,16 @@ describe('the Demo button', () => {
     expect(document.querySelector('[data-demo-options]')).toBeNull();
   });
 
+  it('reopens on the overview after a reload a module switch asked for', async () => {
+    state.reopen = true;
+    state.reopenTab = 'overview';
+    mount();
+    await vi.waitFor(() =>
+      expect(document.querySelector('[data-demo-overview]')).not.toBeNull()
+    );
+    expect(document.querySelector('[data-module-section]')).not.toBeNull();
+  });
+
   it('narrows the cards by search', () => {
     const shell = mount();
     shell.openPanel();
@@ -330,7 +368,159 @@ describe('the Demo button', () => {
   });
 });
 
-describe('overview cards', () => {
+function moduleCard(id: string): HTMLElement {
+  const found = document.querySelector<HTMLElement>(
+    `[data-module-section] [data-module-card="${id}"]`
+  );
+  if (!found) throw new Error(`no module ${id}`);
+  return found;
+}
+
+function moduleIds(): string[] {
+  return [
+    ...document.querySelectorAll<HTMLElement>(
+      '[data-module-section] [data-module-card]'
+    ),
+  ].map((element) => element.dataset.moduleCard ?? '');
+}
+
+function switchModule(id: string) {
+  const input = moduleCard(id).querySelector<HTMLInputElement>(
+    '[data-module-switch] input'
+  );
+  if (!input) throw new Error(`no switch on ${id}`);
+  fireEvent.click(input);
+}
+
+function activeCount(): string {
+  return document.querySelector('[data-module-count]')?.textContent ?? '';
+}
+
+describe('the Modules section', { timeout: SLOW_TEST_MS }, () => {
+  function open() {
+    const shell = mount();
+    shell.openPanel();
+    return shell;
+  }
+
+  it('shows every module grouped like the parts, with icon, hint and a switch', () => {
+    open();
+    const groupsShown = [
+      ...document.querySelectorAll<HTMLElement>('[data-module-group]'),
+    ].map((element) => element.dataset.moduleGroup);
+    // The demo's own parts need the demo tools, which this page has not.
+    expect(groupsShown).toEqual(['start', 'navigation', 'ai', 'integrations']);
+    const mail = moduleCard('mail');
+    expect(mail.textContent).toContain('Email');
+    expect(mail.querySelector('[data-module-switch]')).not.toBeNull();
+    expect(mail.hasAttribute('data-module-on')).toBe(true);
+    // Without its screenshot a module shows its icon on a tile.
+    expect(
+      moduleCard('connect-tools').querySelector('[data-module-icon-tile]')
+    ).not.toBeNull();
+    const total = moduleIds().length;
+    const on = document.querySelectorAll(
+      '[data-module-section] [data-module-card][data-module-on]'
+    ).length;
+    expect(activeCount()).toBe(`${on} of ${total} active`);
+  });
+
+  it('switches a module with the same choice as Tailor the demo and keeps it dimmed', () => {
+    open();
+    const before = activeCount();
+    switchModule('mail');
+    expect(setDemoPartShown).toHaveBeenCalledWith('mail', false, 'overview');
+    expect(moduleCard('mail').hasAttribute('data-module-on')).toBe(false);
+    expect(moduleCard('mail').querySelector('.grayscale')).not.toBeNull();
+    expect(activeCount()).not.toBe(before);
+    switchModule('mail');
+    expect(moduleCard('mail').hasAttribute('data-module-on')).toBe(true);
+    expect(activeCount()).toBe(before);
+  });
+
+  it('filters by All, On and Off and resets to the original', () => {
+    open();
+    switchModule('calendar');
+    const bar = document.querySelector<HTMLElement>('[data-module-bar]')!;
+    fireEvent.click(within(bar).getByRole('radio', { name: /^Off\b/ }));
+    const off = moduleIds();
+    expect(off).toContain('calendar');
+    expect(off).not.toContain('mail');
+    fireEvent.click(within(bar).getByRole('radio', { name: /^On\b/ }));
+    expect(moduleIds()).toContain('mail');
+    expect(moduleIds()).not.toContain('calendar');
+    fireEvent.click(within(bar).getByRole('radio', { name: /^All\b/ }));
+    expect(moduleIds()).toContain('calendar');
+    fireEvent.click(document.querySelector('[data-module-reset]')!);
+    expect(resetDemoChoice).toHaveBeenLastCalledWith('overview');
+    expect(moduleCard('calendar').hasAttribute('data-module-on')).toBe(true);
+  });
+
+  it('lists the modules one per row with the overview list, and keeps it', () => {
+    open();
+    expect(document.querySelector('[data-module-grid]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'List' }));
+    expect(document.querySelector('[data-module-list]')).not.toBeNull();
+    expect(document.querySelector('[data-module-grid]')).toBeNull();
+    cleanup();
+    open();
+    expect(document.querySelector('[data-module-list]')).not.toBeNull();
+  });
+
+  it('finds modules by the overview search', () => {
+    open();
+    const search = screen.getByRole('searchbox', { name: 'Search the demo' });
+    fireEvent.input(search, { target: { value: 'calendar' } });
+    expect(moduleIds()).toContain('calendar');
+    expect(moduleIds()).not.toContain('mail');
+  });
+
+  it('opens the preview from the picture, with Live off while the module is off', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview of Email' }));
+    const preview = document.querySelector('[data-module-preview="mail"]');
+    expect(preview).not.toBeNull();
+    expect(document.querySelector('[data-module-live-reason]')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Live' }));
+    const frame = document.querySelector<HTMLIFrameElement>(
+      '[data-module-live="mail"] iframe'
+    );
+    expect(frame?.src).toContain('demo-frame=desktop');
+    expect(frame?.src).toContain('demo-clean');
+    expect(frame?.src).toContain('#/mail');
+    // Switched off in the dialog: back to the screenshot, Live explained.
+    const dialogSwitch = document.querySelector<HTMLInputElement>(
+      '[data-module-preview] [data-module-switch] input'
+    );
+    fireEvent.click(dialogSwitch!);
+    expect(document.querySelector('[data-module-live] iframe')).toBeNull();
+    expect(document.querySelector('[data-module-live-reason]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(document.querySelector('[data-module-preview]')).toBeNull();
+  });
+
+  it('opens a module in Macro from the preview', () => {
+    open();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Preview of Calendar' })
+    );
+    fireEvent.click(document.querySelector('[data-module-open]')!);
+    expect(state.navigate).toHaveBeenCalledWith('/calendar');
+  });
+
+  it('opens the same preview as a sheet from a tap on a phone', () => {
+    state.touch = true;
+    state.mobile = true;
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview of Email' }));
+    expect(
+      document.querySelector('[data-module-preview="mail"]')
+    ).not.toBeNull();
+    expect(document.querySelector('[data-module-hover]')).toBeNull();
+  });
+});
+
+describe('overview cards', { timeout: SLOW_TEST_MS }, () => {
   it('open a feature in Macro and close the overview', () => {
     const shell = mount();
     shell.openPanel();
@@ -368,7 +558,7 @@ describe('overview cards', () => {
     expect(shell.panelDocked()).toBe(false);
     expect(document.documentElement.hasAttribute('data-demo-dock')).toBe(false);
     // Docking and expanding remount the whole overview, 150 cards each time.
-  }, 20_000);
+  });
 
   it('offers Beside for screens, not for the booking simulator or over a kit, and for looks everywhere', () => {
     const shell = mount();
@@ -391,7 +581,7 @@ describe('overview cards', () => {
     // A route would leave the kit; a look keeps the preview in it.
     expect(beside('feature-studio-fonts')).toBeNull();
     expect(beside('kits-lotse-macro-dark')).not.toBeNull();
-  }, 20_000);
+  });
 
   it('open the seeded favourite of a file kind, or say it is missing', () => {
     const shell = mount();
@@ -418,6 +608,27 @@ describe('overview cards', () => {
     state.agentCallRoute.mockReturnValueOnce('/channel/dm');
     press('feature-agent-call');
     expect(state.navigate).toHaveBeenCalledWith('/channel/dm');
+  });
+
+  it('offers Zusammen live only with its transport, and opens its start screen', async () => {
+    const { liveTogetherRequest } = await import('../live-together/request');
+    mount().openPanel();
+    expect(
+      document.querySelector('[data-overview-card="feature-live-together"]')
+    ).toBeNull();
+    cleanup();
+
+    const live = window as unknown as { MacroLive?: { boot: null } };
+    live.MacroLive = { boot: null };
+    try {
+      const shell = mount();
+      shell.openPanel();
+      press('feature-live-together');
+      expect(liveTogetherRequest()?.screen).toBe('start');
+      expect(shell.panelOpen()).toBe(false);
+    } finally {
+      delete live.MacroLive;
+    }
   });
 
   it('run the shell’s own options', async () => {
@@ -451,7 +662,7 @@ describe('overview cards', () => {
   });
 });
 
-describe('the dock beside the live preview', () => {
+describe('the dock beside the live preview', { timeout: SLOW_TEST_MS }, () => {
   const DOCK_BUTTON = 'Show the demo beside the app, with a live preview';
 
   /** The docked frame; the closed dialog may keep its own Close button. */
@@ -509,7 +720,7 @@ describe('the dock beside the live preview', () => {
         .getByRole('separator', { name: 'Resize the demo column' })
         .getAttribute('aria-valuenow')
     ).toBe('320');
-  }, 20_000);
+  });
 
   it('keeps the tab it was on and closes on Escape from inside the column', () => {
     const shell = mount();
@@ -564,7 +775,7 @@ describe('the dock beside the live preview', () => {
       'bottom'
     );
     expect(document.querySelector('[data-sheet-height]')).toBeNull();
-  }, 20_000);
+  });
 
   it('marks the look on screen and leaves its button off', () => {
     const shell = mount();
@@ -596,7 +807,7 @@ describe('the dock beside the live preview', () => {
     expect(
       document.documentElement.hasAttribute('data-demo-dock-applying')
     ).toBe(false);
-  }, 20_000);
+  });
 
   it('reloads for a look that needs it, behind a shimmer, and docks again on the other side', async () => {
     const assign = vi.fn();
@@ -626,7 +837,7 @@ describe('the dock beside the live preview', () => {
     await vi.waitFor(() => expect(reloaded.panelDocked()).toBe(true));
     expect(document.querySelector('[data-demo-overview]')).not.toBeNull();
     expect(localStorage.getItem('macro-demo:dock-restore')).toBeNull();
-  }, 20_000);
+  });
 
   it('Beside on a look docks the column and applies the look', () => {
     const shell = mount();
@@ -638,7 +849,7 @@ describe('the dock beside the live preview', () => {
     fireEvent.click(beside);
     expect(shell.panelDocked()).toBe(true);
     expect(state.applyLookLive).toHaveBeenCalledTimes(1);
-  }, 20_000);
+  });
 
   it('does not dock after a restore record has gone stale', async () => {
     localStorage.setItem(
@@ -678,14 +889,16 @@ describe('the overview toolbar', () => {
     return shell;
   }
 
-  it('lists the sections interfaces first, then features, files and options', () => {
+  it('lists the sections modules first, then interfaces, features, dashboards, files and options', () => {
     open();
     expect(groups()).toEqual([
+      'modules',
       'variants',
       'brands',
       'logo',
       'start',
       'features',
+      'dashboards',
       'files',
       'options',
     ]);
@@ -892,7 +1105,7 @@ describe('the overview toolbar', () => {
     open();
     fireEvent.click(document.querySelector('[data-view-toggle-all]')!);
     expect(document.querySelectorAll('[data-overview-card]')).toHaveLength(0);
-    expect(groups()).toHaveLength(7);
+    expect(groups()).toHaveLength(9);
     fireEvent.click(document.querySelector('[data-view-toggle-all]')!);
     expect(
       document.querySelectorAll('[data-overview-card]').length

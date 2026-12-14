@@ -102,11 +102,14 @@ export const OVERVIEW_VIEW_KEY = `${DEMO_STORAGE_PREFIX}overview-view`;
 export const GALLERY_VIEW_KEY = `${DEMO_STORAGE_PREFIX}gallery-view`;
 /** The Branding Studio's gallery: cards or the list (`size` only). */
 export const STUDIO_GALLERY_VIEW_KEY = `${DEMO_STORAGE_PREFIX}studio-gallery-view`;
+/** The overview's Modules section: its on/off filter (the view is the overview's). */
+export const MODULES_VIEW_KEY = `${DEMO_STORAGE_PREFIX}overview-modules`;
 
 const VIEW_KEYS: readonly string[] = [
   OVERVIEW_VIEW_KEY,
   GALLERY_VIEW_KEY,
   STUDIO_GALLERY_VIEW_KEY,
+  MODULES_VIEW_KEY,
 ];
 
 export function defaultViewPrefs(): ViewPrefs {

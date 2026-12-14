@@ -1,4 +1,3 @@
-import { financeEnabled } from '../finance/enabled';
 // The demo controls: a faint launcher button at the bottom right (above the
 // phone dock on touch) opens a large overview dialog on desktop and a
 // full-height sheet on touch: the demo's looks, features and files as cards
@@ -44,9 +43,13 @@ import {
   Show,
 } from 'solid-js';
 import { useOfferedLiveAgent } from '../agent/ui/context';
+import { financeEnabled } from '../finance/enabled';
 import { demoShows } from '../settings/access';
 import { DemoSettingsSection } from '../settings/section';
-import { takeDemoSettingsReopen } from '../settings/state';
+import {
+  demoSettingsReopenTab,
+  takeDemoSettingsReopen,
+} from '../settings/state';
 import { getDemoStore } from '../store/current';
 import {
   demoSignedIn,
@@ -760,7 +763,8 @@ export function DemoPanel(props: {
   const placement = createTriggerPlacement();
   const shell = useDemoShell();
   // The Demo button opens the overview; a reopen after a settings reload
-  // opens the Options tab the switch was changed in.
+  // opens the tab the switch was changed in (Options, or the overview's
+  // Modules).
   const [initialTab, setInitialTab] = createSignal<PanelTab>('overview');
   // Later openings start on the overview again: reset once the panel closes,
   // whenever its content mounted.
@@ -797,7 +801,7 @@ export function DemoPanel(props: {
     fireAndForget(
       (async () => {
         await getDemoStore().ready;
-        setInitialTab('options');
+        setInitialTab(demoSettingsReopenTab());
         shell.openPanel();
       })(),
       'demo-settings-reopen'

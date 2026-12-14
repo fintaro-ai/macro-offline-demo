@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { GALLERY_CARDS } from '../gallery/cards';
+import { DASHBOARD_CARDS } from '../gallery/dashboard-cards';
+import { MODULE_SHOTS } from '../gallery/module-cards';
 import { DRIVE_FAVORITES } from '../seed/storage-drive-projects/favorites';
 import {
   overviewShotUrl,
+  pageShotUrl,
   pickCards,
+  routeShotUrl,
   SHOT_CARDS,
   shotUrl,
 } from './gallery-shots';
@@ -33,6 +37,46 @@ describe('gallery-shots', () => {
     expect(url.href).not.toContain('demo-fast=');
   });
 
+  it('opens a page card’s own page in the language, signed in, without delays', () => {
+    const url = new URL(
+      pageShotUrl(
+        'http://localhost:3006/app/?demo-tools#/mail',
+        '?demo-dashboard-builder=1&workspace-shell=off#/agents',
+        'en'
+      )
+    );
+    expect(`${url.origin}${url.pathname}`).toBe('http://localhost:3006/app/');
+    expect(url.searchParams.get('demo-dashboard-builder')).toBe('1');
+    expect(url.searchParams.get('workspace-shell')).toBe('off');
+    expect(url.searchParams.get('demo-locale')).toBe('en');
+    expect(url.searchParams.get('demo-start')).toBe('signed-in');
+    expect(url.searchParams.has('demo-tools')).toBe(false);
+    expect(url.searchParams.has('demo-fast')).toBe(true);
+    expect(url.href).not.toContain('demo-fast=');
+    expect(url.hash).toBe('#/agents');
+    // A parameter without a value stays without one.
+    expect(
+      pageShotUrl('http://localhost:3006/app/', '?workspace-shell#/x', 'de')
+    ).toContain('?workspace-shell&');
+  });
+
+  it('shoots every dashboard card on its page or in the app', () => {
+    const dashboards = pickCards(undefined, ['dashboards']);
+    expect(dashboards.map((card) => card.id).sort()).toEqual(
+      DASHBOARD_CARDS.map((card) => card.id).sort()
+    );
+    const builder = dashboards.find((card) => card.id === 'dashboard-builder');
+    expect(builder && 'page' in builder).toBe(true);
+    const cashflow = dashboards.find(
+      (card) => card.id === 'dashboard-cashflow'
+    );
+    expect(cashflow && 'app' in cashflow).toBe(true);
+    // The original Warmthunder copy lives on the hosted site only.
+    expect(
+      SHOT_CARDS.some((card) => card.id === 'variant-warmthunder-original')
+    ).toBe(false);
+  });
+
   it('shoots every look and every app card of the overview', () => {
     for (const look of GALLERY_CARDS) {
       expect(SHOT_CARDS.some((card) => card.id === look.id)).toBe(true);
@@ -43,6 +87,23 @@ describe('gallery-shots', () => {
       ).toBe(true);
     }
     expect(SHOT_CARDS.some((card) => card.id === 'feature-booking')).toBe(true);
+  });
+
+  it('shoots each Modules route no card covers on the plain demo', () => {
+    const modules = pickCards(undefined, ['modules']);
+    expect(modules.map((card) => card.id).sort()).toEqual(
+      MODULE_SHOTS.map((shot) => shot.id).sort()
+    );
+    expect(modules.every((card) => 'route' in card)).toBe(true);
+    const url = new URL(
+      routeShotUrl('http://localhost:3006/app/', '/settings/billing', 'en')
+    );
+    expect(url.hash).toBe('#/settings/billing');
+    expect(url.searchParams.get('demo-locale')).toBe('en');
+    expect(url.searchParams.get('demo-start')).toBe('signed-in');
+    expect(url.searchParams.has('demo-clean')).toBe(true);
+    expect(url.searchParams.has('demo-tools')).toBe(false);
+    expect(url.href).not.toContain('demo-fast=');
   });
 
   it('picks cards by id, by section, or all', () => {
