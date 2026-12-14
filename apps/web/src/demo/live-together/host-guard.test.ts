@@ -67,6 +67,24 @@ describe('host guard', () => {
     expect(unreachable).not.toHaveBeenCalled();
   });
 
+  it('checks again after a probe that threw', async () => {
+    appListener();
+    const recover = vi.fn();
+    const reachable = vi
+      .fn<() => Promise<boolean>>()
+      .mockRejectedValueOnce(new Error('probe failed'))
+      .mockResolvedValueOnce(true);
+    cleanups.push(
+      installHostGuard({ reachable, recover, unreachable: vi.fn() })
+    );
+    failChunk();
+    await settle();
+    failChunk();
+    await settle();
+    expect(reachable).toHaveBeenCalledTimes(2);
+    expect(recover).toHaveBeenCalledTimes(1);
+  });
+
   it('leaves every other page to the app', () => {
     const app = appListener();
     failChunk();

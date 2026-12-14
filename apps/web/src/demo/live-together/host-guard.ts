@@ -63,8 +63,13 @@ export function installHostGuard(
   let toldAt = Number.NEGATIVE_INFINITY;
   const check = async () => {
     checking = true;
-    const up = await reachable();
-    checking = false;
+    let up: boolean;
+    try {
+      up = await reachable();
+    } finally {
+      // A probe that throws must not leave every later failed chunk swallowed.
+      checking = false;
+    }
     if (up) {
       recover();
       return;
