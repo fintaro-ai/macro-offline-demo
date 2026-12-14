@@ -90,22 +90,26 @@ for (const viewport of [
     await pane.locator('.fn-ring').waitFor();
     await assertTheme();
     const paper = () =>
-      module.locator('.finance-pane, .ff-root').evaluate((el) =>
-        getComputedStyle(el).backgroundColor
-      );
+      module
+        .locator('.finance-pane, .ff-root')
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
     const ground = await paper();
     assert.equal(ground, touch ? 'rgb(10, 15, 30)' : 'rgb(244, 247, 252)');
     console.log('Macro running', viewport.width);
     await nav(touch ? 'Chat' : 'Aufgaben').click();
     await page.waitForURL(touch ? /#\/channels/ : /#\/tasks/);
     await nav('Finanzen').click();
-    await module.getByRole('button', { name: 'Konten & Planung' }).click();
+    await module
+      .getByRole('radio', { name: 'Konten & Planung', exact: true })
+      .click();
     await module
       .locator('[data-finance-accounts]')
       .getByText('Finanzübersicht', { exact: true })
       .waitFor();
     assert.equal(await paper(), ground);
-    await module.getByRole('button', { name: 'Belegprüfung' }).click();
+    await module
+      .getByRole('radio', { name: 'Belegprüfung', exact: true })
+      .click();
     assert.equal(await pane.locator('.fn-ring b').innerText(), '76%');
     assert(await pane.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
     await pane.locator('[data-filter=multiple]').click();
@@ -127,7 +131,7 @@ for (const viewport of [
     await button('Zuordnung bestätigen').click();
     await button('Zuordnung lösen').waitFor();
     await close();
-    await pane.locator('[data-view=overview]').click();
+    await pane.getByRole('radio', { name: 'Übersicht', exact: true }).click();
     assert.equal(await pane.locator('.fn-ring b').innerText(), '82%');
     await pane.locator('[data-row=AB-4-120]').click();
     await button('Aufgabe vorbereiten').click();
@@ -168,19 +172,23 @@ for (const viewport of [
     await button('Zuordnung bestätigen').click();
     await button('Zuordnung lösen').waitFor();
     await close();
-    await pane.locator('[data-view=bookings]').click();
+    await pane.getByRole('radio', { name: 'Buchungen', exact: true }).click();
     await pane.getByRole('searchbox').fill('Nordlicht');
     const pending = page.waitForEvent('download');
     await button('CSV').click();
     const csv = await readFile(await (await pending).path(), 'utf8');
     assert(csv.includes('Nordlicht') && !csv.includes('Formwerk'));
-    await pane.locator('[data-view=quarter]').click();
+    await pane.getByRole('radio', { name: 'Quartal', exact: true }).click();
     await pane.getByText(/Beleg prüfen · Formwerk/).waitFor();
     console.log('Task and CSV verified', viewport.width);
-    await module.getByRole('button', { name: 'Konten & Planung' }).click();
+    await module
+      .getByRole('radio', { name: 'Konten & Planung', exact: true })
+      .click();
     const accounts = module.locator('[data-finance-accounts]');
     await accounts.locator('[data-entry="B-1041"]').first().click();
-    await accounts.getByRole('button', { name: 'Vorschau', exact: true }).click();
+    await accounts
+      .getByRole('button', { name: 'Vorschau', exact: true })
+      .click();
     const preview = accounts.locator('.ff-proof[data-ready="true"] canvas');
     await preview.waitFor();
     assert(await preview.evaluate((el: HTMLCanvasElement) => el.width > 0));

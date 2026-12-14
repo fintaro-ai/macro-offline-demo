@@ -1,5 +1,6 @@
 import type { PartialDictionary } from '../dictionary';
 import demoDashboards from './de/demo-dashboards';
+import demoFinance from './de/demo-finance';
 import demoLiveRecords from './de/demo-live-records';
 import demoLiveTeam from './de/demo-live-team';
 import sidebarTabs from './de/sidebar-tabs';
@@ -13110,6 +13111,7 @@ export default {
       'Diese Anmeldung hat nicht funktioniert. Melden Sie sich stattdessen mit Ihrer E-Mail-Adresse an.',
   },
   demoDashboards,
+  demoFinance,
   demoLiveRecords,
   demoLiveTeam,
   workspaceBrain,

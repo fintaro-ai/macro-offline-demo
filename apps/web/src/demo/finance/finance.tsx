@@ -1,47 +1,46 @@
+import Arrow from '@phosphor/arrow-right.svg';
+import Calendar from '@phosphor/calendar-blank.svg';
+import Next from '@phosphor/caret-right.svg';
 import Chart from '@phosphor/chart-donut.svg';
-import Receipt from '@phosphor/receipt.svg';
+import Check from '@phosphor/check-circle.svg';
+import Download from '@phosphor/download-simple.svg';
 import Plugs from '@phosphor/plugs-connected.svg';
 import Pulse from '@phosphor/pulse.svg';
-import Calendar from '@phosphor/calendar-blank.svg';
-import Arrow from '@phosphor/arrow-right.svg';
-import Next from '@phosphor/caret-right.svg';
-import Check from '@phosphor/check-circle.svg';
+import Receipt from '@phosphor/receipt.svg';
 import Close from '@phosphor/x.svg';
-import Download from '@phosphor/download-simple.svg';
-import Find from '@phosphor/magnifying-glass.svg';
+import { Button, buttonClasses, Input, Tabs } from '@ui';
 import {
+  createEffect,
   createMemo,
   createSignal,
-  createEffect,
+  For,
+  Match,
   on,
   onCleanup,
-  For,
   Show,
   Switch,
-  Match,
 } from 'solid-js';
-import { Dynamic } from 'solid-js/web';
 import type { DemoStore } from '../store/store';
 import {
+  type Booking,
   bookings,
+  type Decision,
   decide,
   exportCsv,
+  type Ledger,
   quarters,
   required,
   retrieve,
+  type Source,
   setAccess,
   sourceName,
   sources,
   summarize,
   unresolved,
-  type Booking,
-  type Decision,
-  type Ledger,
-  type Source,
 } from './ledger';
-import { financeKey, followUp, openTask, readLedger } from './workspace';
-import { defaults, filters, type Page, views } from './search';
 import { presentation } from './presentation';
+import { defaults, filters, type Page, views } from './search';
+import { financeKey, followUp, openTask, readLedger } from './workspace';
 import './finance.css';
 
 const icons = {
@@ -59,7 +58,9 @@ export function Finance(props: {
   change: (patch: Partial<Page>) => void;
   visitTask: (id: string) => void;
 }) {
-  const { tr, amount, date, stamp, titles, labels, accessLabel } = presentation(props.store.locale);
+  const { tr, amount, date, stamp, titles, labels, accessLabel } = presentation(
+    props.store.locale
+  );
   const section = createMemo(() => props.params.section);
   const q = createMemo(() => props.params.quarter);
   const [query, search] = createSignal('');
@@ -372,16 +373,15 @@ export function Finance(props: {
                     'The quarterly summary is ready to export.'
                   )}
             </p>
-            <button
-              class="fn-primary"
-              type="button"
+            <Button
+              variant="primary"
               onClick={() => (totals().open ? list('open') : go('quarter'))}
             >
               {totals().open
                 ? tr('Buchungen prüfen', 'Review bookings')
                 : titles.quarter}
-              <Arrow />
-            </button>
+              <Arrow class="size-4" />
+            </Button>
           </section>
         </div>
         <div class="fn-metrics">
@@ -404,10 +404,10 @@ export function Finance(props: {
         <section class="fn-box">
           <div class="fn-row">
             <h2>{tr('Offene Buchungen', 'Pending bookings')}</h2>
-            <button class="fn-link" type="button" onClick={() => list('all')}>
+            <Button variant="ghost" size="sm" onClick={() => list('all')}>
               {tr('Alle anzeigen', 'View all')}
-              <Arrow />
-            </button>
+              <Arrow class="size-4" />
+            </Button>
           </div>
           <Show
             when={totals().open}
@@ -432,21 +432,17 @@ export function Finance(props: {
       <section class="fn-box">
         <div class="fn-row">
           <h2>{sourceName[p.source]}</h2>
-          <button type="button" class="fn-link" onClick={() => go('sources')}>
+          <Button variant="ghost" size="sm" onClick={() => go('sources')}>
             {tr('Alle Quellen', 'All sources')}
-          </button>
+          </Button>
         </div>
         <div class="fn-pad">
           <Show when={related()}>
             {(row) => (
-              <button
-                type="button"
-                class="fn-primary"
-                onClick={() => reviewTask(row())}
-              >
+              <Button variant="primary" onClick={() => reviewTask(row())}>
                 {tr('Aufgabe öffnen', 'Open task')}
-                <Arrow />
-              </button>
+                <Arrow class="size-4" />
+              </Button>
             )}
           </Show>
           <p>
@@ -463,13 +459,12 @@ export function Finance(props: {
                   'Fetch blocked. Access was denied.'
                 )}
               </p>
-              <button
-                type="button"
-                class="fn-control"
+              <Button
+                variant="secondary"
                 onClick={() => access(p.source, 'pending')}
               >
                 {tr('Freigabe erneut anfragen', 'Request access again')}
-              </button>
+              </Button>
             </Match>
             <Match when={state() === 'pending'}>
               <p>
@@ -481,20 +476,18 @@ export function Finance(props: {
                 {tr(' lesen?', '?')}
               </p>
               <div class="fn-actions">
-                <button
-                  type="button"
-                  class="fn-primary"
+                <Button
+                  variant="primary"
                   onClick={() => access(p.source, 'ready')}
                 >
                   {tr('Zugriff erlauben', 'Allow access')}
-                </button>
-                <button
-                  type="button"
-                  class="fn-control"
+                </Button>
+                <Button
+                  variant="secondary"
                   onClick={() => access(p.source, 'denied')}
                 >
                   {tr('Ablehnen', 'Deny')}
-                </button>
+                </Button>
               </div>
             </Match>
             <Match when={state() === 'ready'}>
@@ -506,13 +499,9 @@ export function Finance(props: {
                       'Ready for the first fetch.'
                     )}
               </p>
-              <button
-                type="button"
-                class="fn-primary"
-                onClick={() => fetchSource(p.source)}
-              >
+              <Button variant="primary" onClick={() => fetchSource(p.source)}>
                 {tr('Jetzt abrufen', 'Fetch now')}
-              </button>
+              </Button>
             </Match>
           </Switch>
         </div>
@@ -532,14 +521,14 @@ export function Finance(props: {
       <>
         <div class="fn-row">
           <span class="fn-eyebrow">{p.row.id}</span>
-          <button
-            type="button"
-            class="fn-control"
+          <Button
+            variant="ghost"
+            size="icon-md"
             onClick={dismiss}
             aria-label={tr('Schließen', 'Close')}
           >
-            <Close />
-          </button>
+            <Close class="size-4" />
+          </Button>
         </div>
         <div class="fn-pad">
           <div class="fn-row">
@@ -562,9 +551,8 @@ export function Finance(props: {
             when={unresolved(p.row)}
             fallback={
               <Show when={p.row.status !== 'income'}>
-                <button
-                  type="button"
-                  class="fn-control"
+                <Button
+                  variant="secondary"
                   onClick={() =>
                     choose(
                       p.row,
@@ -576,7 +564,7 @@ export function Finance(props: {
                   {p.row.linked
                     ? tr('Zuordnung lösen', 'Unlink receipt')
                     : tr('Wieder öffnen', 'Reopen')}
-                </button>
+                </Button>
               </Show>
             }
           >
@@ -622,9 +610,8 @@ export function Finance(props: {
                   </button>
                 )}
               </For>
-              <button
-                type="button"
-                class="fn-primary"
+              <Button
+                variant="primary"
                 disabled={!canLink()}
                 onClick={() => {
                   const doc = receipt();
@@ -636,47 +623,45 @@ export function Finance(props: {
                     );
                 }}
               >
-                <Check />
+                <Check class="size-4" />
                 {tr('Zuordnung bestätigen', 'Confirm match')}
-              </button>
+              </Button>
             </Show>
             <div class="fn-actions">
-              <button
-                type="button"
-                class="fn-control"
+              <Button
+                variant="secondary"
                 onClick={() =>
                   choose(p.row, { status: 'private' }, labels.private)
                 }
               >
                 {tr('Als privat markieren', 'Mark personal')}
-              </button>
-              <button
-                type="button"
-                class="fn-control"
+              </Button>
+              <Button
+                variant="secondary"
                 onClick={() =>
                   choose(p.row, { status: 'exempt' }, labels.exempt)
                 }
               >
                 {labels.exempt}
-              </button>
+              </Button>
             </div>
           </Show>
           <hr />
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             class="fn-link"
             onClick={() => showSource(p.row.source)}
           >
             {sourceName[p.row.source]}
-            <Arrow />
-          </button>
+            <Arrow class="size-4" />
+          </Button>
           <Show when={task(p.row) || unresolved(p.row)}>
             <Show
               when={confirm() && !task(p.row)}
               fallback={
-                <button
-                  type="button"
-                  class="fn-control"
+                <Button
+                  variant="secondary"
                   onClick={() =>
                     task(p.row) ? reviewTask(p.row) : prompt(true)
                   }
@@ -684,7 +669,7 @@ export function Finance(props: {
                   {task(p.row)
                     ? tr('Aufgabe öffnen', 'Open task')
                     : tr('Aufgabe vorbereiten', 'Prepare task')}
-                </button>
+                </Button>
               }
             >
               <div class="fn-preview">
@@ -694,23 +679,18 @@ export function Finance(props: {
                   {p.row.id}
                 </p>
                 <div class="fn-actions">
-                  <button
-                    type="button"
-                    class="fn-primary"
+                  <Button
+                    variant="primary"
                     onClick={() => {
                       reviewTask(p.row);
                       prompt(false);
                     }}
                   >
                     {tr('Aufgabe erstellen', 'Create task')}
-                  </button>
-                  <button
-                    type="button"
-                    class="fn-control"
-                    onClick={() => prompt(false)}
-                  >
+                  </Button>
+                  <Button variant="secondary" onClick={() => prompt(false)}>
                     {tr('Abbrechen', 'Cancel')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </Show>
@@ -732,8 +712,8 @@ export function Finance(props: {
       <div class="fn-stage">
         <header class="fn-row">
           <h1>{tr('Finanzen', 'Finance')}</h1>
-          <span class="fn-demo">Alpenkarte · Demo</span>
           <select
+            class={buttonClasses({ variant: 'secondary', size: 'md' })}
             aria-label={titles.quarter}
             value={q()}
             onChange={(e) => {
@@ -746,21 +726,17 @@ export function Finance(props: {
             </For>
           </select>
         </header>
-        <nav aria-label={tr('Finanzbereiche', 'Finance areas')}>
-          <For each={views}>
-            {(view) => (
-              <button
-                type="button"
-                aria-current={section() === view ? 'page' : undefined}
-                onClick={() => go(view)}
-                data-view={view}
-              >
-                <Dynamic component={icons[view]} />
-                {titles[view]}
-              </button>
-            )}
-          </For>
-        </nav>
+        <Tabs
+          aria-label={tr('Finanzbereiche', 'Finance areas')}
+          class="self-start"
+          options={views.map((view) => ({
+            value: view,
+            label: titles[view],
+            icon: icons[view],
+          }))}
+          value={section()}
+          onChange={(view) => go(view)}
+        />
         <Show when={message() && !detail()}>
           <p class="fn-notice" role="status">
             {message()}
@@ -772,20 +748,19 @@ export function Finance(props: {
           </Match>
           <Match when={section() === 'bookings'}>
             <div class="fn-controls">
-              <label>
-                <Find />
-                <input
-                  type="search"
-                  aria-label={tr('Buchungen suchen', 'Search bookings')}
-                  placeholder={tr(
-                    'Partner, Betrag oder Beleg',
-                    'Merchant, amount or receipt'
-                  )}
-                  value={query()}
-                  onInput={(e) => search(e.currentTarget.value)}
-                />
-              </label>
+              <Input
+                class="min-w-40 flex-1"
+                type="search"
+                aria-label={tr('Buchungen suchen', 'Search bookings')}
+                placeholder={tr(
+                  'Partner, Betrag oder Beleg',
+                  'Merchant, amount or receipt'
+                )}
+                value={query()}
+                onInput={(e) => search(e.currentTarget.value)}
+              />
               <select
+                class={buttonClasses({ variant: 'secondary', size: 'md' })}
                 aria-label={tr('Belegstatus', 'Receipt status')}
                 value={props.params.filter}
                 onChange={(e) => {
@@ -797,15 +772,14 @@ export function Finance(props: {
                   {(v) => <option value={v}>{labels[v]}</option>}
                 </For>
               </select>
-              <button
-                type="button"
-                class="fn-control"
+              <Button
+                variant="secondary"
                 disabled={!visible().length}
                 onClick={() => download(visible())}
               >
-                <Download />
+                <Download class="size-4" />
                 CSV
-              </button>
+              </Button>
             </div>
             <section class="fn-box">
               <div class="fn-row">
@@ -901,14 +875,10 @@ export function Finance(props: {
                 <h2>
                   {q()} · {titles.quarter}
                 </h2>
-                <button
-                  type="button"
-                  class="fn-control"
-                  onClick={() => download(rows())}
-                >
-                  <Download />
+                <Button variant="secondary" onClick={() => download(rows())}>
+                  <Download class="size-4" />
                   CSV
-                </button>
+                </Button>
               </div>
               <div class="fn-pad">
                 <p>
@@ -916,14 +886,10 @@ export function Finance(props: {
                   {tr('Ausgaben belegt', 'expenses matched')} ·{' '}
                   {amount(totals().pendingCents)} {tr('offen', 'pending')}
                 </p>
-                <button
-                  type="button"
-                  class="fn-link"
-                  onClick={() => list('open')}
-                >
+                <Button variant="ghost" size="sm" onClick={() => list('open')}>
                   {tr('Offene Buchungen', 'Pending bookings')}
-                  <Arrow />
-                </button>
+                  <Arrow class="size-4" />
+                </Button>
                 <hr />
                 <h3>{tr('Offene Aufgaben', 'Open tasks')}</h3>
                 <For
@@ -933,14 +899,14 @@ export function Finance(props: {
                   }
                 >
                   {(row) => (
-                    <button
-                      type="button"
-                      class="fn-link"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => reviewTask(row)}
                     >
                       {task(row)?.name}
-                      <Arrow />
-                    </button>
+                      <Arrow class="size-4" />
+                    </Button>
                   )}
                 </For>
               </div>
@@ -950,6 +916,7 @@ export function Finance(props: {
       </div>
       <dialog
         ref={dialog}
+        class="elevated-surface"
         aria-label={tr('Buchung prüfen', 'Review booking')}
         onCancel={(event) => {
           event.preventDefault();

@@ -1,9 +1,9 @@
 /* The host supplies typography, colours, controls and scrolling around the pane. */
 .ff-root {
-  --ff-edge: var(--color-edge-muted, #e1e5ef);
-  --ff-muted: var(--color-ink-muted, #606b7f);
-  --ff-blue: var(--color-accent, #192a6e);
-  --ff-secondary: color-mix(in srgb, var(--ff-blue) 30%, #92d4ff);
+  --ff-edge: var(--color-edge-muted);
+  --ff-muted: var(--color-ink-muted);
+  --ff-blue: var(--color-accent);
+  --ff-secondary: color-mix(in srgb, var(--ff-blue) 40%, transparent);
   --ff-hover: color-mix(in srgb, var(--ff-blue) 5%, transparent);
   container: finance / inline-size;
   height: 100%;
@@ -197,7 +197,6 @@
 }
 .ff-root :is(button.ff-row, a.ff-row):hover {
   background: var(--ff-hover);
-  box-shadow: 0 0 0 5px var(--ff-hover);
   border-radius: 6px;
 }
 .ff-root :is(a, button, summary):focus-visible {
@@ -484,9 +483,6 @@
   flex: none;
   stroke-width: 1.65;
 }
-.ff-root .ff-kpis button:first-child {
-  background: linear-gradient(110deg, var(--ff-hover), transparent);
-}
 .ff-root .ff-kpis button:first-child:hover {
   background: var(--ff-tint);
 }
@@ -503,11 +499,11 @@
   border-radius: 50%;
   background: var(--ff-dot, var(--ff-muted));
 }
-.ff-root [data-state="missing"] { --ff-dot: #cf7c24; }
-.ff-root [data-state="review"] { --ff-dot: #7763d4; }
-.ff-root [data-state="suggested"] { --ff-dot: #4784d7; }
-.ff-root [data-state="approved"] { --ff-dot: #259a83; }
-.ff-root [data-state="receivable"] { --ff-dot: #4698b8; }
+.ff-root [data-state="missing"] { --ff-dot: var(--color-warning); }
+.ff-root [data-state="review"] { --ff-dot: var(--color-violet); }
+.ff-root [data-state="suggested"] { --ff-dot: var(--color-accent); }
+.ff-root [data-state="approved"] { --ff-dot: var(--color-success); }
+.ff-root [data-state="receivable"] { --ff-dot: var(--color-cyan); }
 .ff-root .ff-arrow { font-variant-emoji: text; }
 .ff-root .ff-review,
 .ff-root .ff-detail {
