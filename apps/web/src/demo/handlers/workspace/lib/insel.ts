@@ -69,6 +69,8 @@ export interface InselAnbindung {
   sandbox: {
     /** The team's running sandbox session, if any */
     laufend(p: Persona, agentIds: ReadonlySet<string>): InselLaufend;
+    /** Agents of the team whose sandbox session is running, with their job */
+    aktiv(p: Persona, agentIds: ReadonlySet<string>): Map<string, string>;
     /** Sandbox steps waiting for this person's approval */
     wartet(p: Persona, agentIds: ReadonlySet<string>): Wartet[];
     aktion(p: Persona, sitzung: string, aktion: 'freigeben' | 'ablehnen'): void;
@@ -100,6 +102,23 @@ const zeit = (i: PcIssue) => i.updatedAt ?? i.createdAt;
 /** Who may approve sandbox steps: the IT or whoever sees the cockpit. */
 export function darfSandboxFreigeben(p: Persona): boolean {
   return p.rolle === 'it-admin' || darf(p, 'screen:lage');
+}
+
+/** An agent working in its sandbox works, even without a task in progress. */
+function mitSandbox(
+  agenten: InselStand['agenten'],
+  p: Persona,
+  ids: ReadonlySet<string>
+): InselStand['agenten'] {
+  // No agents without a company: then the sandbox is not asked at all
+  if (!agenten.length) return agenten;
+  const imSandbox = anbindung.sandbox?.aktiv(p, ids);
+  if (!imSandbox) return agenten;
+  return agenten.map((a) => {
+    const job = imSandbox.get(a.id);
+    if (a.arbeitet || job === undefined) return a;
+    return { ...a, arbeitet: true, aufgabe: a.aufgabe ?? job };
+  });
 }
 
 export function inselStand(p: Persona): InselStand {
@@ -196,9 +215,11 @@ export function inselStand(p: Persona): InselStand {
       wann: zeit(a),
     }));
 
+  const agentenStand = mitSandbox(agenten, p, ids);
+
   return {
     firma: Boolean(firma),
-    agenten,
+    agenten: agentenStand,
     laufend,
     wartet,
     naechste,

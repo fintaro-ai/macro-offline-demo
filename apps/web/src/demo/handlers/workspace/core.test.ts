@@ -281,3 +281,22 @@ it('keeps settings from onboarding and starts with the chat when chosen', async 
   const { body } = await call<Me>('GET', '/me');
   expect(body.startPage).toBe('communication');
 });
+
+it('counts an agent working in its sandbox as working, in the island and the cockpit', async () => {
+  const island = await call<{
+    laufend: { agent: string } | null;
+    agenten: { name: string; arbeitet: boolean }[];
+  }>('GET', '/insel');
+  expect(island.body.laufend).not.toBeNull();
+  const running = island.body.agenten.find(
+    (a) => a.name === island.body.laufend!.agent
+  );
+  expect(running?.arbeitet).toBe(true);
+
+  const cockpit = await call<{
+    agenten: { name: string; arbeitet: boolean }[];
+  }>('GET', '/lage');
+  expect(
+    cockpit.body.agenten.find((a) => a.name === running!.name)?.arbeitet
+  ).toBe(true);
+});
