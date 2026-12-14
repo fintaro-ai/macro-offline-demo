@@ -29,7 +29,7 @@ function note(device: string, text: string, onReply: () => void) {
       title,
       content: () => (
         <span
-          class="line-clamp-4 block whitespace-pre-wrap text-ink"
+          class="line-clamp-4 whitespace-pre-wrap text-ink"
           data-demo-live-note-toast
         >
           {text}
