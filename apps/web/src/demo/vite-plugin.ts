@@ -119,7 +119,9 @@ export function demoHtml(options: {
       apply: 'build',
       transformIndexHtml: {
         order: 'post',
-        handler: (html) => html.replace(/(\s(?:href|src)=")\.\/\/+/g, '$1./'),
+        handler: (html) => html
+          .replace(/(\s(?:href|src)=")\.\/\/+/g, '$1./')
+          .replace('</head>', '<script data-demo-live src="./demo-live/client.js"></script>\n    <script data-demo-live src="./demo-live/panel.js"></script>\n    <script data-demo-live src="./demo-live/map.js"></script>\n  </head>'),
       },
     },
   ];
@@ -129,7 +131,7 @@ export function demoHtml(options: {
  * The folders of `public/` only the demo reads: the gallery's screenshots and
  * manifest (`gallery/manifest.ts`, written by `scripts/gallery-shots.ts`).
  */
-export const DEMO_PUBLIC_FOLDERS = ['demo-gallery'] as const;
+export const DEMO_PUBLIC_FOLDERS = ['demo-gallery', 'demo-live'] as const;
 
 /**
  * Non-demo builds: removes `DEMO_PUBLIC_FOLDERS` from the output after Vite

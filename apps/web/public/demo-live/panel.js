@@ -56,7 +56,7 @@
             <details><summary>Eigenes WLAN oder Tailscale</summary>
               <p>Im Demo-Ordner auf dem Host starten und PRIVATE_IP durch die eigene WLAN- oder Tailscale-IP ersetzen.</p>
               <code>node scripts/demo-pages/live-host.mjs --root=site --bind=PRIVATE_IP</code>
-              <p>Den ausgegebenen Link nur mit den Teilnehmenden im selben Netz teilen.</p>
+              <p>Im WLAN zusätzlich --cert=DATEI und --key=DATEI für HTTPS angeben. Den Host-Link behalten. Nur den Gastlink privat weitergeben.</p>
             </details>
             <details id="manual"><summary>Direkt koppeln</summary>
               <p>Codes nur privat austauschen. Eine Person erstellt die Einladung. Die andere fügt sie unten ein und erstellt die Antwort.</p>
@@ -152,7 +152,11 @@
       if (card.hidden) open(true);
     }
     function send(event) {
-      try { api.send(event); return true; }
+      try {
+        if (api.send(event)) return true;
+        if (event.type === 'note') error('Übertragung ausgelastet oder getrennt. Bitte erneut senden.');
+        return false;
+      }
       catch (e) { enableLaser(false); error(e); return false; }
     }
     el('laser').onclick = () => {
@@ -194,7 +198,7 @@
       el('setup').hidden = live;
       el('tools').hidden = !live;
       el('end').hidden = state === 'offline';
-      if (live || state === 'offline') {
+      if (live || state === 'offline' || state === 'error') {
         el('result').hidden = true;
         el('in').value = el('out').value = '';
       }
@@ -250,7 +254,10 @@
       try { api.close(); status({state:'offline'}); } catch (e) { error(e); }
     };
     status({state:'offline'});
-    if (new URLSearchParams(location.search).get('demo-connect') === '1') open(true);
+    if (new URLSearchParams(location.search).get('demo-connect') === '1') {
+      el('manual').open = true;
+      open(true);
+    }
     try { api.mount({status, receive}); } catch (e) { error(e); }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once:true});
