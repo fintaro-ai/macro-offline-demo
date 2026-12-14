@@ -7763,7 +7763,8 @@ export default {
       'Bei „{{step}}“ komme ich hier nicht weiter. Starten Sie den Schritt noch einmal oder setzen Sie die Demo-Daten in der Demo-Steuerung zurück.',
 
     agentChapterHomeTitle: 'Start und neue Aufgabe',
-    agentChapterHomeSummary: 'Vom Start zum Aufgabenentwurf mit Zuständigkeit und Fälligkeit.',
+    agentChapterHomeSummary:
+      'Vom Start zum Aufgabenentwurf mit Zuständigkeit und Fälligkeit.',
     agentHomeSceneHome: 'Start',
     agentHomeSceneTasks: 'Aufgaben öffnen',
     agentHomeSceneCreate: 'Aufgabe vorbereiten',
@@ -7936,7 +7937,8 @@ export default {
     agentTypingSceneMail: 'Auf eine E-Mail antworten',
     agentTypingSceneCalendar: 'Termin planen',
     agentTypingSceneCrm: 'Notiz beim Kunden',
-    agentTypingTask: 'Zuerst ein Aufgabenentwurf mit Zuständigkeit und Fälligkeit.',
+    agentTypingTask:
+      'Zuerst ein Aufgabenentwurf mit Zuständigkeit und Fälligkeit.',
     agentTypingDocument: 'Jetzt ein kurzer Absatz am Ende des Backlogs.',
     agentTypingChannel: 'Ein kurzes Update für #{{channel}}.',
     agentTypingMail: 'Jetzt eine Antwort an {{name}}.',

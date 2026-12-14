@@ -337,7 +337,8 @@ export default {
     'I cannot get past “{{step}}” here. Start the step again, or reset the demo data in the demo controls.',
 
   agentChapterHomeTitle: 'Home and a new task',
-  agentChapterHomeSummary: 'From Home to a task draft with an assignee and due date.',
+  agentChapterHomeSummary:
+    'From Home to a task draft with an assignee and due date.',
   agentHomeSceneHome: 'Home',
   agentHomeSceneTasks: 'Open Tasks',
   agentHomeSceneCreate: 'Draft a task',
