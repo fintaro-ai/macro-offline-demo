@@ -7,6 +7,7 @@ import { ActionDialogShell, Button, Dialog, RadioGroup, Tabs } from '@ui';
 import { createSignal, For } from 'solid-js';
 import { rememberAfterReload } from '../agent/runtime/resume';
 import { useOfferedLiveAgent } from '../agent/ui/context';
+import { MeetingEntry } from '../meeting-live/entry';
 import { detach } from '../runtime/timing';
 import type { DemoStartFlow } from '../store/meta';
 import type { DemoLocale } from '../store/types';
@@ -138,6 +139,8 @@ export function StartDialog(props: {
               <p class="text-xs text-ink-muted">{t('demo.startBrandHint')}</p>
             </section>
           </div>
+
+          <MeetingEntry locale={locale()} />
 
           <section class="flex flex-col gap-2">
             <RadioGroup
