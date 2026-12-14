@@ -1,49 +1,45 @@
 /**
  * Groups B–E: the routes that cannot work without an external system. Each
- * checks the caller's access exactly as the spec says, validates what it
- * reads itself, then asks the system's port. Without an adapter the port
- * answers 503 `{ error: "<system> ist nicht angebunden" }`, so the whole
- * `/workspace` surface exists and fails clearly.
+ * checks the caller's access exactly as the spec says, parses its body with
+ * the route's schema (`domain/commands.ts`: unknown keys stripped, spec
+ * limits enforced) and applies the rules it can decide itself, then asks
+ * the system's port. Without an adapter the port answers 503
+ * `{ error: "<system> ist nicht angebunden" }`, so the whole `/workspace`
+ * surface exists and fails clearly.
  */
-import { z } from 'zod';
 import type { AssistantMessage } from '../../../../apps/web/src/features/workspace-shell/queries/chat/types';
 import type { Deps, GatewayApp } from '../app';
 import { jsonObject, parseBody } from '../body';
+import {
+  AGENT_UPDATE,
+  APPROVAL_DECISION,
+  BRAIN_DASHBOARD_CALL,
+  BRAIN_TOOL_CALL,
+  BRAIN_TOOLS,
+  CEO_MESSAGE,
+  DELEGATION,
+  ISLAND_ACTION,
+  PROPOSAL_DECISION,
+  QUESTION,
+  RIGHTS_STATE,
+  ROOM_POST,
+  SANDBOX_COMMAND,
+  SETUP_PLAN,
+  WORKSHOP_COMMAND,
+} from '../domain/commands';
 import { mayUseTool, toolByName } from '../domain/dashboard/tools';
 import { badRequest, forbidden, NotConnectedError, notFound } from '../errors';
-import { requireIt, requireRight, requireScreens } from '../identity/caller';
+import {
+  darfSandboxFreigeben,
+  requireIt,
+  requireRight,
+  requireScreens,
+} from '../identity/caller';
 import { chatKey } from './work';
 
-const BRAIN_TOOLS = ['start', 'ls', 'lesen', 'grep', 'suche', 'vorschlagen'];
-const BRAIN_DASHBOARD_TOOLS = ['brain_suche', 'freigaben_offen', 'wissen_neu'];
 const KNOWLEDGE_ROLES = ['hr', 'it-admin'] as const;
 const MAX_CHAT = 60;
-
-const DECISION_BODY = z.object({
-  id: z.string().min(1),
-  aktion: z.enum(['uebernehmen', 'ablehnen', 'rueckfrage', 'zuruecknehmen']),
-  notiz: z.string().max(1000).optional(),
-  projekte: z.array(z.string()).max(10).optional(),
-});
-
-const QUESTION_BODY = z.object({
-  text: z
-    .string()
-    .catch('')
-    .transform((text) => text.trim().slice(0, 4000)),
-});
-
-const SANDBOX_BODY = z.object({
-  id: z.string().min(1),
-  tun: z.enum([
-    'pausieren',
-    'fortsetzen',
-    'uebernehmen',
-    'zurueckgeben',
-    'freigeben',
-    'ablehnen',
-  ]),
-});
+const INVALID = 'Ungültige Eingabe';
 
 export function registerConnectedRoutes(app: GatewayApp, deps: Deps) {
   const { brain, synclogin, paperclip, sandbox } = deps;
@@ -59,7 +55,7 @@ export function registerConnectedRoutes(app: GatewayApp, deps: Deps) {
   app.post('/workspace/brain/vorschlaege', async (c) => {
     const caller = c.get('caller');
     requireScreens(caller, ['wissen'], KNOWLEDGE_ROLES);
-    const decision = await parseBody(c, DECISION_BODY, 'Unbekannte Aktion');
+    const decision = await parseBody(c, PROPOSAL_DECISION, 'Unbekannte Aktion');
     return c.json(await brain.decide(caller, decision));
   });
 
@@ -69,7 +65,14 @@ export function registerConnectedRoutes(app: GatewayApp, deps: Deps) {
     requireScreens(caller, ['chat', 'wissen'], KNOWLEDGE_ROLES);
     const tool = c.req.param('tool');
     if (!BRAIN_TOOLS.includes(tool)) throw notFound('Unbekanntes Werkzeug');
-    return c.json(await brain.tool(caller, tool, await jsonObject(c)));
+
+    // Only the spec's fields reach the brain (never `geprueftVon` and the like).
+    const parsed = BRAIN_TOOL_CALL.safeParse({
+      ...(await jsonObject(c)),
+      tool,
+    });
+    if (!parsed.success) throw badRequest(INVALID);
+    return c.json(await brain.tool(caller, parsed.data));
   });
 
   app.get('/workspace/wissen', async (c) => {
@@ -97,7 +100,7 @@ export function registerConnectedRoutes(app: GatewayApp, deps: Deps) {
   app.post('/workspace/chat', async (c) => {
     const caller = c.get('caller');
     requireScreens(caller, ['chat']);
-    const { text } = QUESTION_BODY.parse(await jsonObject(c));
+    const { text } = await parseBody(c, QUESTION, 'Frage fehlt');
     if (!text) throw badRequest('Frage fehlt');
 
     const frage: AssistantMessage = {
@@ -129,12 +132,16 @@ export function registerConnectedRoutes(app: GatewayApp, deps: Deps) {
     if (!mayUseTool(caller, tool)) throw forbidden('Kein Zugriff');
     const args = await jsonObject(c);
 
-    if (BRAIN_DASHBOARD_TOOLS.includes(name)) {
-      return c.json(await brain.dashboardTool(caller, name, args));
-    }
     if (name === 'agenten_status') {
       return c.json(await paperclip.agentStatus(caller));
     }
+
+    const brainCall = BRAIN_DASHBOARD_CALL.safeParse({ ...args, name });
+    if (brainCall.success) {
+      return c.json(await brain.dashboardTool(caller, brainCall.data));
+    }
+    if (name.startsWith('brain_')) throw badRequest(INVALID);
+
     // Which system answers the business tools is open (spec question 7).
     throw new NotConnectedError(`Datenquelle für ${name}`);
   });
@@ -156,7 +163,8 @@ export function registerConnectedRoutes(app: GatewayApp, deps: Deps) {
   app.put('/workspace/it/rechte', async (c) => {
     const caller = c.get('caller');
     requireIt(caller);
-    return c.json(await synclogin.saveRights(caller, await jsonObject(c)));
+    const state = await parseBody(c, RIGHTS_STATE, 'Ungültige Daten');
+    return c.json(await synclogin.saveRights(caller, state));
   });
 
   // ---------- (D) Paperclip ----------
@@ -171,13 +179,34 @@ export function registerConnectedRoutes(app: GatewayApp, deps: Deps) {
 
   app.post('/workspace/insel', async (c) => {
     const caller = c.get('caller');
-    return c.json(await paperclip.islandAction(caller, await jsonObject(c)));
+    const action = await parseBody(c, ISLAND_ACTION, 'Unbekannte Aktion');
+
+    // The per-action rules the gateway decides before Paperclip is asked.
+    if (action.aktion === 'delegieren' && !action.text) {
+      throw badRequest('Bitte beschreiben Sie die Aufgabe kurz.');
+    }
+    const entscheiden =
+      action.aktion === 'freigeben' || action.aktion === 'ablehnen';
+    if (entscheiden && !darfSandboxFreigeben(caller)) {
+      throw forbidden('Sie dürfen Sandbox-Schritte nicht freigeben.');
+    }
+    if (
+      action.aktion === 'anfrage-erledigt' &&
+      caller.persona.rolle !== 'it-admin'
+    ) {
+      throw forbidden('Nur die IT kann Anfragen erledigen.');
+    }
+    return c.json(await paperclip.islandAction(caller, action));
   });
 
   app.post('/workspace/team/delegieren', async (c) => {
     const caller = c.get('caller');
     requireScreens(caller, ['chat']);
-    return c.json(await paperclip.delegate(caller, await jsonObject(c)));
+    const delegation = await parseBody(c, DELEGATION, 'Agent und Text nötig');
+    if (!delegation.text) {
+      throw badRequest('Bitte beschreiben Sie die Aufgabe kurz.');
+    }
+    return c.json(await paperclip.delegate(caller, delegation));
   });
 
   app.get('/workspace/chat/seite', async (c) => {
@@ -189,7 +218,9 @@ export function registerConnectedRoutes(app: GatewayApp, deps: Deps) {
   app.post('/workspace/chat/raum', async (c) => {
     const caller = c.get('caller');
     requireScreens(caller, ['chat']);
-    return c.json(await paperclip.roomPost(caller, await jsonObject(c)));
+    const post = await parseBody(c, ROOM_POST, 'Raum und Text nötig');
+    if (!post.text.trim()) throw badRequest('Leere Nachricht');
+    return c.json(await paperclip.roomPost(caller, post));
   });
 
   app.get('/workspace/lage', async (c) => {
@@ -205,7 +236,8 @@ export function registerConnectedRoutes(app: GatewayApp, deps: Deps) {
       'screen:manufaktur',
       'Die Manufaktur ist für Sie nicht freigeschaltet.'
     );
-    return c.json(await paperclip.workshopCommand(caller, await jsonObject(c)));
+    const command = await parseBody(c, WORKSHOP_COMMAND, INVALID);
+    return c.json(await paperclip.workshopCommand(caller, command));
   });
 
   app.get('/workspace/it/page/overview', async (c) => {
@@ -247,25 +279,30 @@ export function registerConnectedRoutes(app: GatewayApp, deps: Deps) {
   app.post('/workspace/it/ceo', async (c) => {
     const caller = c.get('caller');
     requireIt(caller);
-    return c.json(await paperclip.ceoWrite(caller, await jsonObject(c)));
+    const message = await parseBody(c, CEO_MESSAGE, 'Leere Nachricht');
+    if (!message.text) throw badRequest('Leere Nachricht');
+    return c.json(await paperclip.ceoWrite(caller, message));
   });
 
   app.post('/workspace/it/agent', async (c) => {
     const caller = c.get('caller');
     requireIt(caller);
-    return c.json(await paperclip.agentUpdate(caller, await jsonObject(c)));
+    const update = await parseBody(c, AGENT_UPDATE, 'Agent nicht gefunden');
+    return c.json(await paperclip.agentUpdate(caller, update));
   });
 
   app.post('/workspace/it/freigaben', async (c) => {
     const caller = c.get('caller');
     requireIt(caller);
-    return c.json(await paperclip.approvalDecide(caller, await jsonObject(c)));
+    const decision = await parseBody(c, APPROVAL_DECISION, 'Unbekannte Aktion');
+    return c.json(await paperclip.approvalDecide(caller, decision));
   });
 
   app.post('/workspace/it/einrichten', async (c) => {
     const caller = c.get('caller');
     requireIt(caller);
-    return c.json(await paperclip.setup(caller, await jsonObject(c)));
+    const plan = await parseBody(c, SETUP_PLAN, 'Plan unvollständig');
+    return c.json(await paperclip.setup(caller, plan));
   });
 
   app.delete('/workspace/it/einrichten', async (c) => {
@@ -285,10 +322,16 @@ export function registerConnectedRoutes(app: GatewayApp, deps: Deps) {
   app.post('/workspace/sandbox', async (c) => {
     const caller = c.get('caller');
     requireScreens(caller, ['sandbox', 'lage']);
-    const body = await parseBody(c, SANDBOX_BODY, 'Unbekannte Aktion');
-    // Approving needs either screen; controlling a session needs the wall.
-    const entscheiden = body.tun === 'freigeben' || body.tun === 'ablehnen';
+    const command = await parseBody(c, SANDBOX_COMMAND, 'Unbekannte Aktion');
+
+    // Approving needs darfSandboxFreigeben (400, as the spec's refusals);
+    // controlling a session needs the wall itself.
+    const entscheiden =
+      command.tun === 'freigeben' || command.tun === 'ablehnen';
+    if (entscheiden && !darfSandboxFreigeben(caller)) {
+      throw badRequest('Sie dürfen Sandbox-Schritte nicht freigeben.');
+    }
     if (!entscheiden) requireScreens(caller, ['sandbox']);
-    return c.json(await sandbox.act(caller, body));
+    return c.json(await sandbox.act(caller, command));
   });
 }

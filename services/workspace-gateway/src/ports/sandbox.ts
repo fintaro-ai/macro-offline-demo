@@ -4,14 +4,14 @@
  * back, approve, reject (spec section 5).
  */
 import type { SandboxState } from '../../../../apps/web/src/features/workspace-shell/components/work/model/sandbox';
-import type { JsonObject } from '../body';
+import type { SandboxCommand } from '../domain/commands';
 import { NotConnectedError } from '../errors';
 import type { Caller } from '../identity/caller';
 import { HttpAdapter } from './http-adapter';
 
 export interface SandboxPort {
   wall(caller: Caller): Promise<SandboxState>;
-  act(caller: Caller, body: JsonObject): Promise<SandboxState>;
+  act(caller: Caller, command: SandboxCommand): Promise<SandboxState>;
 }
 
 const SYSTEM = 'Sandbox-Steuerung';

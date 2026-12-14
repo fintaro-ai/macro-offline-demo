@@ -11,27 +11,27 @@ import type {
   Proposal,
 } from '../../../../apps/web/src/features/workspace-shell/queries/brain/types';
 import type { AssistantMessage } from '../../../../apps/web/src/features/workspace-shell/queries/chat/types';
-import type { JsonObject } from '../body';
+import type {
+  BrainDashboardCall,
+  BrainToolCall,
+  ProposalDecision,
+} from '../domain/commands';
 import { NotConnectedError } from '../errors';
 import type { Caller } from '../identity/caller';
 import { HttpAdapter } from './http-adapter';
 
 export interface BrainPort {
   /** `POST /brain/:tool`: start, ls, lesen, grep, suche, vorschlagen. */
-  tool(caller: Caller, tool: string, args: JsonObject): Promise<unknown>;
+  tool(caller: Caller, call: BrainToolCall): Promise<unknown>;
   proposals(caller: Caller): Promise<Proposal[]>;
-  decide(caller: Caller, decision: JsonObject): Promise<Proposal>;
+  decide(caller: Caller, decision: ProposalDecision): Promise<Proposal>;
   page(caller: Caller): Promise<BrainPage>;
   net(caller: Caller): Promise<KnowledgeNet>;
   approvalsPage(caller: Caller): Promise<ApprovalsPage>;
   /** The assistant's answer to one question (may file a proposal). */
   answer(caller: Caller, text: string): Promise<AssistantMessage>;
   /** Brain-backed dashboard tools: brain_suche, freigaben_offen, wissen_neu. */
-  dashboardTool(
-    caller: Caller,
-    name: string,
-    args: JsonObject
-  ): Promise<unknown>;
+  dashboardTool(caller: Caller, call: BrainDashboardCall): Promise<unknown>;
 }
 
 const SYSTEM = 'Brain';

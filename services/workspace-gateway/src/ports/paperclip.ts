@@ -24,7 +24,16 @@ import type {
   ItTeamPage,
 } from '../../../../apps/web/src/features/workspace-shell/queries/it/types';
 import type { CockpitState } from '../../../../apps/web/src/features/workspace-shell/queries/work/types';
-import type { JsonObject } from '../body';
+import type {
+  AgentUpdate,
+  ApprovalDecision,
+  CeoMessage,
+  Delegation,
+  IslandAction,
+  RoomPost,
+  SetupPlan,
+  WorkshopCommand,
+} from '../domain/commands';
 import { NotConnectedError } from '../errors';
 import type { Caller } from '../identity/caller';
 import { HttpAdapter } from './http-adapter';
@@ -34,22 +43,25 @@ export interface PaperclipPort {
   hasCompany(caller: Caller): Promise<boolean>;
   team(caller: Caller): Promise<TeamDaten>;
   island(caller: Caller): Promise<InselStand>;
-  islandAction(caller: Caller, action: JsonObject): Promise<Meldung>;
-  delegate(caller: Caller, body: JsonObject): Promise<Meldung>;
+  islandAction(caller: Caller, action: IslandAction): Promise<Meldung>;
+  delegate(caller: Caller, delegation: Delegation): Promise<Meldung>;
   chatPage(caller: Caller): Promise<ChatPageData>;
-  roomPost(caller: Caller, body: JsonObject): Promise<RoomPostResult>;
+  roomPost(caller: Caller, post: RoomPost): Promise<RoomPostResult>;
   cockpit(caller: Caller): Promise<CockpitState>;
-  workshopCommand(caller: Caller, command: JsonObject): Promise<unknown>;
+  workshopCommand(caller: Caller, command: WorkshopCommand): Promise<unknown>;
   itOverview(caller: Caller): Promise<ItOverview>;
   itCeoPage(caller: Caller): Promise<ItCeoPage>;
   itTeamPage(caller: Caller): Promise<ItTeamPage>;
   itApprovalsPage(caller: Caller): Promise<ItApprovalsPage>;
   itSetupPage(caller: Caller): Promise<ItSetupPage>;
   ceoConversation(caller: Caller): Promise<ItCeoMessage[]>;
-  ceoWrite(caller: Caller, body: JsonObject): Promise<ItCeoMessage[]>;
-  agentUpdate(caller: Caller, body: JsonObject): Promise<{ ok: true }>;
-  approvalDecide(caller: Caller, body: JsonObject): Promise<ItApproval>;
-  setup(caller: Caller, plan: JsonObject): Promise<unknown>;
+  ceoWrite(caller: Caller, message: CeoMessage): Promise<ItCeoMessage[]>;
+  agentUpdate(caller: Caller, update: AgentUpdate): Promise<{ ok: true }>;
+  approvalDecide(
+    caller: Caller,
+    decision: ApprovalDecision
+  ): Promise<ItApproval>;
+  setup(caller: Caller, plan: SetupPlan): Promise<unknown>;
   teardown(caller: Caller): Promise<{ ok: true }>;
   /** The `agenten_status` dashboard tool. */
   agentStatus(caller: Caller): Promise<unknown>;

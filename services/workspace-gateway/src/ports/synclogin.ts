@@ -8,7 +8,7 @@ import type {
   ItRightsPage,
   ItRightsState,
 } from '../../../../apps/web/src/features/workspace-shell/queries/it/types';
-import type { JsonObject } from '../body';
+import type { RightsStateInput } from '../domain/commands';
 import { NotConnectedError } from '../errors';
 import type { Caller } from '../identity/caller';
 import { HttpAdapter } from './http-adapter';
@@ -18,7 +18,7 @@ export interface SyncLoginPort {
   rights(caller: Caller): Promise<ItRightsState>;
   saveRights(
     caller: Caller,
-    state: JsonObject
+    state: RightsStateInput
   ): Promise<{ ok: true; stand: ItRightsState }>;
 }
 

@@ -1,6 +1,26 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { call, type Gateway, type Session, startGateway } from './harness';
 
+const SETUP_PLAN = {
+  firma: {
+    name: 'Beispiel AG',
+    beschreibung: '',
+    groesse: 50,
+    budgetMonatEuro: 500,
+  },
+  teams: [{ name: 'Vertrieb', personen: 5, kontingentEuro: 100 }],
+  ziele: ['Angebote schneller'],
+  ceo: { name: 'CEO', auftrag: 'Führen', budgetEuro: 100 },
+  agenten: [],
+  konnektoren: ['mail'],
+  freigabe: {
+    neueAgentenBrauchenFreigabe: true,
+    rabattGrenzeProzent: 10,
+    freigeber: ['it'],
+    hardwareKey: false,
+  },
+};
+
 let gateway: Gateway;
 beforeEach(() => {
   gateway = startGateway();
@@ -47,7 +67,13 @@ const ROUTES: [string, string, Session, unknown, string][] = [
   // (C) SyncLogin
   ['GET', '/workspace/it/page/rights', 'it', undefined, 'SyncLogin'],
   ['GET', '/workspace/it/rechte', 'it', undefined, 'SyncLogin'],
-  ['PUT', '/workspace/it/rechte', 'it', { gruppen: [] }, 'SyncLogin'],
+  [
+    'PUT',
+    '/workspace/it/rechte',
+    'it',
+    { gruppen: [], personen: {} },
+    'SyncLogin',
+  ],
   // (D) Paperclip
   ['GET', '/workspace/team', 'vertrieb', undefined, 'Paperclip'],
   ['GET', '/workspace/insel', 'vertrieb', undefined, 'Paperclip'],
@@ -96,7 +122,7 @@ const ROUTES: [string, string, Session, unknown, string][] = [
     { id: 'f', aktion: 'approve' },
     'Paperclip',
   ],
-  ['POST', '/workspace/it/einrichten', 'it', { firma: {} }, 'Paperclip'],
+  ['POST', '/workspace/it/einrichten', 'it', SETUP_PLAN, 'Paperclip'],
   ['DELETE', '/workspace/it/einrichten', 'it', undefined, 'Paperclip'],
   // (E) sandbox control
   ['GET', '/workspace/sandbox', 'it', undefined, 'Sandbox-Steuerung'],
