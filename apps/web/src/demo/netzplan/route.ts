@@ -3,16 +3,16 @@
 // its own chunk.
 import { defineRoute } from '@app/lib/split-router';
 import { lazyNamed } from '@core/util/lazyNamed';
-import { DEMO_MAP_PARAM, NETZPLAN_VIEW_ID } from './request';
+import { NETZPLAN_VIEW_ID } from './request';
 
 /**
  * `#/netzplan`; split content `{ type: 'component', id: 'netzplan' }` opens
- * it. It keeps `?demo-map` in the address (`request.ts`).
+ * it. `?demo-map` sits in the page's query, which the hash routes never
+ * change (`request.ts`).
  */
 export const netzplanRoute = defineRoute({
   id: `view-${NETZPLAN_VIEW_ID}`,
   path: NETZPLAN_VIEW_ID,
-  externalSearch: [DEMO_MAP_PARAM],
   claim: () => ({ namespace: 'component', id: NETZPLAN_VIEW_ID }),
 });
 

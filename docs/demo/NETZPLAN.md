@@ -6,7 +6,7 @@ Der Netzplan zeigt Systeme, ihren Zustand und ihre logischen Verbindungen. Er is
 
 ## Öffnen
 
-- Über den Link mit `?demo-map=1`. Die Demo öffnet dann direkt `#/netzplan`, ohne die Demo-Werkzeuge. Der Parameter bleibt in der Adresse, ein Neuladen bleibt also im Netzplan.
+- Über den Link mit `?demo-map=1`. Die Demo öffnet dann direkt `#/netzplan`, ohne die Demo-Werkzeuge. Der Parameter bleibt in der Adresse: Ein Neuladen öffnet wieder den Netzplan, auch nachdem er geschlossen oder eine andere Seite geöffnet wurde.
 - Mit `?demo-tools` über die Karte **Netzplan** in der Demo-Übersicht.
 
 Die normale Adresse zeigt den Netzplan nie. Ohne einen der beiden Wege führt `#/netzplan` zur Startseite.
