@@ -29,7 +29,7 @@ export function pilotMeeting(locale: DemoLocale): MeetingLine[] {
       ),
       insight: {
         suggestion: say(
-          'Schlage einen Pilotstart mit zwei Teams vor. Wer macht mit?',
+          'Schlagen Sie einen Pilotstart mit zwei Teams vor. Wer macht mit?',
           'Suggest a two-team pilot. Who could take part?'
         ),
       },
@@ -41,9 +41,12 @@ export function pilotMeeting(locale: DemoLocale): MeetingLine[] {
         'Design and Sales have volunteered. I’ll send their invitations by Friday.'
       ),
       insight: {
-        task: say('Ari · Bis Freitag beide Teams einladen', 'Ari · Invite both teams by Friday'),
+        task: say(
+          'Ari · Bis Freitag beide Teams einladen',
+          'Ari · Invite both teams by Friday'
+        ),
         suggestion: say(
-          'Bestätige die beiden Teams und den Starttermin.',
+          'Bestätigen Sie die beiden Teams und den Starttermin.',
           'Confirm the two teams and their start date.'
         ),
       },
@@ -73,7 +76,7 @@ export function pilotMeeting(locale: DemoLocale): MeetingLine[] {
       ),
       insight: {
         suggestion: say(
-          'Frag nach einem klaren Kriterium für die Freigabe.',
+          'Fragen Sie nach einem klaren Kriterium für die Freigabe.',
           'Ask for a clear condition for expanding the pilot.'
         ),
       },
@@ -107,7 +110,7 @@ export function pilotMeeting(locale: DemoLocale): MeetingLine[] {
           'Noah · Review bookings by noon on Tuesday'
         ),
         suggestion: say(
-          'Vereinbare einen Termin, um die Ergebnisse gemeinsam zu prüfen.',
+          'Vereinbaren Sie einen Termin, um die Ergebnisse gemeinsam zu prüfen.',
           'Pick a time to review the results together.'
         ),
       },
@@ -124,7 +127,7 @@ export function pilotMeeting(locale: DemoLocale): MeetingLine[] {
           'Mila · Prepare the summary by Tuesday at 2 pm'
         ),
         suggestion: say(
-          'Kläre, was passiert, wenn bis dahin noch Buchungen fehlen.',
+          'Klären Sie, was passiert, wenn bis dahin noch Buchungen fehlen.',
           'Ask what happens if there are too few bookings by then.'
         ),
       },
@@ -141,7 +144,7 @@ export function pilotMeeting(locale: DemoLocale): MeetingLine[] {
           'Extend the pilot one day if there are fewer than ten bookings'
         ),
         suggestion: say(
-          'Fasse Termin und Freigabekriterium für alle zusammen.',
+          'Fassen Sie Termin und Freigabekriterium für alle zusammen.',
           'Recap the review time and the condition for expanding.'
         ),
       },

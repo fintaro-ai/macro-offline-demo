@@ -110,7 +110,7 @@ export default function Generator(props: {
       </div>
       <p class="text-sm text-ink-muted">
         {tr(
-          'Wähle eine Vorlage oder kombiniere Bausteine. Sende den Entwurf im Chat, um ihn zu speichern.',
+          'Wählen Sie eine Vorlage oder kombinieren Sie Bausteine. Senden Sie den Entwurf im Chat, um ihn zu speichern.',
           'Describe a dashboard in chat or select a template. Send to open it beside the chat and save it under My dashboards.'
         )}
       </p>

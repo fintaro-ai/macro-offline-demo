@@ -76,7 +76,7 @@ const prefix = process.argv[3] || require('node:path').join(require('node:fs').m
  const release=dialog.getByRole('button',{name:'V1 veröffentlichen',exact:true})
  await dialog.getByText('Lokale Demo',{exact:true}).waitFor()
  await sub.fill('-finanzen!')
- await dialog.getByText(/Verwende .*Bindestriche/).waitFor()
+ await dialog.getByText(/Verwenden Sie .*Bindestriche/).waitFor()
  assert.equal(await release.isDisabled(),true)
  assert.equal(await dialog.locator('.db-current').count(),0)
  await shot('ungueltig')

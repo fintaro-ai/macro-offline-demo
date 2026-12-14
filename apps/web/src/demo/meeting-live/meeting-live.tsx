@@ -378,7 +378,7 @@ export default function MeetingLive() {
                     <p class="font-medium">Mila · Noah · Ari</p>
                     <p class="max-w-xs text-sm leading-6 text-ink-muted">
                       {say(
-                        'Wer testet den neuen Kalender zuerst? Lade Fintaro ein, um die Demo zu starten. Das Mikrofon bleibt aus.',
+                        'Wer testet den neuen Kalender zuerst? Laden Sie Fintaro ein, um die Demo zu starten. Das Mikrofon bleibt aus.',
                         'Who should try the new calendar first? Invite Fintaro to start the demo. Your microphone stays off.'
                       )}
                     </p>
@@ -400,14 +400,14 @@ export default function MeetingLive() {
                     >
                       {turn.type === 'line'
                         ? turn.speaker.charAt(0)
-                        : say('Du', 'You')}
+                        : say('Sie', 'You')}
                     </span>
                     <div class="min-w-0 flex-1">
                       <div class="flex items-center gap-2 text-xs">
                         <strong class="font-semibold">
                           {turn.type === 'line'
                             ? turn.speaker
-                            : say('Du · nur hier', 'You · local only')}
+                            : say('Sie · nur hier', 'You · local only')}
                         </strong>
                         {turn.type === 'line' && (
                           <span class="tabular-nums text-ink-muted">
@@ -528,7 +528,7 @@ export default function MeetingLive() {
               <div class="rounded-xl bg-accent/5 p-3">
                 <p class="flex items-center gap-1.5 text-xs font-medium text-ink-muted">
                   <LockIcon class="size-3.5" />{' '}
-                  {say('Vorschlag nur für dich', 'Private suggestion')}
+                  {say('Vorschlag nur für Sie', 'Private suggestion')}
                 </p>
                 <p
                   data-testid="meeting-suggestion"

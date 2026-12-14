@@ -60,7 +60,8 @@ export default function VoiceTest(props: {
   const canStart = () => voice.state() === 'ready' || retryable();
 
   function microphoneLabel() {
-    if (requesting()) return say('Warte auf Freigabe …', 'Waiting for permission…');
+    if (requesting())
+      return say('Warten auf Freigabe …', 'Waiting for permission…');
     if (retryable()) return say('Mikrofon erneut testen', 'Retry microphone');
     return say('Mikrofon freigeben', 'Enable microphone');
   }
@@ -125,7 +126,9 @@ export default function VoiceTest(props: {
       class="flex flex-col gap-2 rounded-xl bg-ink/5 p-3 text-sm"
     >
       <div class="flex items-center justify-between gap-2">
-        <strong class="font-medium">{say('Lokaler Sprachtest', 'Local voice test')}</strong>
+        <strong class="font-medium">
+          {say('Lokaler Sprachtest', 'Local voice test')}
+        </strong>
         <Button
           data-testid="meeting-voice-cancel"
           variant="ghost"
@@ -137,24 +140,30 @@ export default function VoiceTest(props: {
       </div>
       <p class="text-xs leading-5 text-ink-muted">
         {say(
-          'Nur deine Stimme testen. Ein Beispielsatz wird auf diesem Gerät zum Entwurf. Das Mikrofon schließt nach einem Satz oder spätestens nach 15 Sekunden.',
+          'Nur Ihre eigene Stimme testen. Ein Beispielsatz wird auf diesem Gerät zum Entwurf. Das Mikrofon schließt nach einem Satz oder spätestens nach 15 Sekunden.',
           'Test only your own voice. One sample sentence becomes a draft on this device. The microphone closes after one sentence or 15 seconds, whichever comes first.'
         )}
       </p>
       <div role="status">
         <Show when={voice.state() === 'loading'}>
-          {say('Lokales Sprachmodell wird geladen', 'Loading local speech model')}
-          {' · '}{Math.round((voice.progress()?.ratio ?? 0) * 100)}%
+          {say(
+            'Lokales Sprachmodell wird geladen',
+            'Loading local speech model'
+          )}
+          {' · '}
+          {Math.round((voice.progress()?.ratio ?? 0) * 100)}%
         </Show>
         <Show when={missingFiles()}>
           {say(
-            'Lokales Sprachmodell fehlt. Wähle den Ordner models/voice oder tippe deinen Beitrag.',
+            'Lokales Sprachmodell fehlt. Wählen Sie den Ordner models/voice oder tippen Sie Ihren Beitrag.',
             'Local speech model missing. Choose the models/voice folder or type a contribution.'
           )}
         </Show>
-        <Show when={!requesting() && !missingFiles() && (failed() || voice.error())}>
+        <Show
+          when={!requesting() && !missingFiles() && (failed() || voice.error())}
+        >
           {say(
-            'Sprachtest nicht verfügbar. Prüfe Mikrofon und Freigabe oder tippe deinen Beitrag.',
+            'Sprachtest nicht verfügbar. Prüfen Sie Mikrofon und Freigabe oder tippen Sie Ihren Beitrag.',
             'Voice test unavailable. Check your microphone and permissions or type a contribution.'
           )}
         </Show>
@@ -163,7 +172,10 @@ export default function VoiceTest(props: {
         </Show>
         <Show when={listening() && !finishing()}>
           <div class="flex flex-wrap items-center gap-2 text-sm">
-            <VoiceWaveform levels={voice.levels()} speaking={voice.speaking()} />
+            <VoiceWaveform
+              levels={voice.levels()}
+              speaking={voice.speaking()}
+            />
             {voice.partial()?.text || say('Mikrofon aktiv', 'Microphone on')}
           </div>
         </Show>
@@ -182,7 +194,10 @@ export default function VoiceTest(props: {
             const files = Array.from(event.currentTarget.files ?? []);
             event.currentTarget.value = '';
             if (files.length) {
-              fireAndForget(prepare(() => voice.useFolderFiles(files)), 'meeting-voice-folder');
+              fireAndForget(
+                prepare(() => voice.useFolderFiles(files)),
+                'meeting-voice-folder'
+              );
             }
           }}
         />
@@ -190,7 +205,10 @@ export default function VoiceTest(props: {
           variant="secondary"
           onClick={() => {
             if (voice.canPickFolder) {
-              fireAndForget(prepare(voice.chooseFolder), 'meeting-voice-folder');
+              fireAndForget(
+                prepare(voice.chooseFolder),
+                'meeting-voice-folder'
+              );
             } else {
               folder?.click();
             }
@@ -200,7 +218,11 @@ export default function VoiceTest(props: {
         </Button>
       </Show>
       <Show when={listening() && !finishing()}>
-        <Button data-testid="meeting-voice-finish" variant="accent" onClick={flush}>
+        <Button
+          data-testid="meeting-voice-finish"
+          variant="accent"
+          onClick={flush}
+        >
           {say('Satz abschließen', 'Finish sentence')}
         </Button>
       </Show>

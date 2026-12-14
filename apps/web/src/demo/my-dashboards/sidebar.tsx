@@ -82,7 +82,7 @@ export default function MyDashboards() {
     if (pending.draft().trim()) {
       toast.alert(
         de()
-          ? 'Im neuen Chat liegt noch ein Entwurf. Sende oder leere ihn zuerst.'
+          ? 'Im neuen Chat liegt noch ein Entwurf. Senden oder leeren Sie ihn zuerst.'
           : 'Send or clear the existing new chat draft first.'
       );
       return;

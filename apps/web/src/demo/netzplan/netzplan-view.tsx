@@ -83,7 +83,11 @@ function NetzplanPage(props: { onClose: () => void }) {
   );
   const [selected, setSelected] = createSignal<string>();
 
-  const map = createMemo(() => state().map ?? exampleMap(exampleLanguage()));
+  // Build the example once per language, not on every session update (each
+  // visibilitychange touches the session): a fresh map would recreate every
+  // row and lose focus and selection.
+  const example = createMemo(() => exampleMap(exampleLanguage()));
+  const map = createMemo(() => state().map ?? example());
   const selectedNode = () => map().nodes.find((node) => node.id === selected());
   // Only a system of the shown map counts: an opened file without the
   // selected id must not fade every row of the map.
