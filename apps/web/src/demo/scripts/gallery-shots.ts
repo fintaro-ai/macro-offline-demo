@@ -7,7 +7,7 @@
  *   bun src/demo/scripts/gallery-shots.ts http://localhost:3006/app/ \
  *     [--out=public/demo-gallery] [--locale=de|en] \
  *     [--devices=desktop,phone] \
- *     [--sections=kits,logo,start,features,dashboards,files,options] \
+ *     [--sections=kits,logo,start,features,dashboards,files,options,modules] \
  *     [--cards=<id>,<id>] [--format=webp|png] [--quality=0.8] \
  *     [--desktop-width=720] [--phone-width=390] [--settle=800] \
  *     [--timeout=120000] [--json=<report file>]
@@ -23,7 +23,9 @@
  * dashboard; not the hosted-only original Warmthunder) opens that page
  * itself, with the language and `demo-fast`; a live scene's shot waits until
  * its run has finished (`[data-demo-live-dock][data-status="finished"]`).
- * Either way in a
+ * A Modules route no card covers (`MODULE_SHOTS` in
+ * `gallery/module-cards.ts`, section `modules`) opens on the plain demo with
+ * `demo-clean` and the route's hash. Either way in a
  * fresh context with its colour scheme: desktop 1440x900, phone 390x844 with
  * touch, both at device scale factor 1. It waits for the demo (`waitForDemo`)
  * and, for a UI kit variant, for its root and its live frame's ready
@@ -54,6 +56,7 @@ import {
   parseGalleryManifest,
   shotFileName,
 } from '../gallery/manifest';
+import { MODULE_SHOTS } from '../gallery/module-cards';
 import {
   OVERVIEW_CARDS,
   type OverviewCard,
@@ -79,7 +82,8 @@ type Format = 'webp' | 'png';
 export type ShotCard =
   | { id: string; theme: 'light' | 'dark'; look: GalleryCard }
   | { id: string; theme: 'light' | 'dark'; app: OverviewCard }
-  | { id: string; theme: 'light' | 'dark'; page: OverviewCard; path: string };
+  | { id: string; theme: 'light' | 'dark'; page: OverviewCard; path: string }
+  | { id: string; theme: 'light' | 'dark'; route: string };
 
 /** A card that opens a page of this build in a new tab, shot on that page. */
 function pageShot(card: OverviewCard): ShotCard[] {
@@ -100,11 +104,16 @@ export const SHOT_CARDS: readonly ShotCard[] = [
     (card): ShotCard => ({ id: card.id, theme: 'light', app: card })
   ),
   ...OVERVIEW_CARDS.flatMap(pageShot),
+  // The Modules section's routes no card covers (`gallery/module-cards.ts`).
+  ...MODULE_SHOTS.map(
+    (shot): ShotCard => ({ id: shot.id, theme: 'light', route: shot.route })
+  ),
 ];
 
 /** The sections `--sections` names: the gallery's and the overview's. */
 function sectionOf(card: ShotCard): string {
   if ('look' in card) return card.look.section;
+  if ('route' in card) return 'modules';
   return 'app' in card ? card.app.section : card.page.section;
 }
 
@@ -187,6 +196,31 @@ export function overviewShotUrl(baseUrl: string, locale: string): string {
   }
   // `demo-clean` would hide the shell, and with it the phone's way in.
   url.searchParams.delete('demo-clean');
+  return url.href.replace(/=(?=&|#|$)/g, '');
+}
+
+/**
+ * A module's route on the plain demo (Macro's interface and brand, light,
+ * signed in, the original parts), without the demo's tools or chrome.
+ */
+export function routeShotUrl(
+  baseUrl: string,
+  route: string,
+  locale: string
+): string {
+  const url = new URL(
+    demoLink(galleryBase(baseUrl), ORIGINAL_CHOICE, {
+      ui: 'macro',
+      brand: 'macro',
+      theme: 'light',
+      language: locale,
+      start: 'signed-in',
+      focus: 'classic',
+    })
+  );
+  url.searchParams.set('demo-fast', '');
+  url.searchParams.set('demo-clean', '');
+  url.hash = `#${route}`;
   return url.href.replace(/=(?=&|#|$)/g, '');
 }
 
@@ -428,9 +462,11 @@ async function shoot(
     const url =
       'look' in card
         ? shotUrl(options.baseUrl, card.look, options.locale)
-        : 'page' in card
-          ? pageShotUrl(options.baseUrl, card.path, options.locale)
-          : overviewShotUrl(options.baseUrl, options.locale);
+        : 'route' in card
+          ? routeShotUrl(options.baseUrl, card.route, options.locale)
+          : 'page' in card
+            ? pageShotUrl(options.baseUrl, card.path, options.locale)
+            : overviewShotUrl(options.baseUrl, options.locale);
     await page.goto(url, {
       waitUntil: 'domcontentloaded',
       timeout: options.timeoutMs,
@@ -438,8 +474,8 @@ async function shoot(
     const opened =
       'look' in card
         ? await waitForCard(page, card.look, options)
-        : 'page' in card
-          ? await openPage(page, card.path, options)
+        : 'route' in card || 'page' in card
+          ? await openPage(page, 'route' in card ? '' : card.path, options)
           : await openFromOverview(page, card.app, options);
     const ready =
       opened && (await succeeds(() => drawn(page, options.timeoutMs)));
@@ -531,6 +567,7 @@ export async function runGalleryShots(
     new Set([
       ...GALLERY_CARDS.map((card) => card.id),
       ...OVERVIEW_CARDS.map((card) => card.id),
+      ...MODULE_SHOTS.map((shot) => shot.id),
     ]),
     new Date().toISOString()
   );
@@ -580,7 +617,7 @@ async function main(): Promise<void> {
   const baseUrl = process.argv.slice(2).find((arg) => !arg.startsWith('--'));
   if (!baseUrl) {
     console.error(
-      'usage: bun src/demo/scripts/gallery-shots.ts <base URL> [--out=public/demo-gallery] [--locale=de|en] [--devices=desktop,phone] [--sections=kits,logo,start,features,dashboards,files,options] [--cards=<id>,…] [--format=webp|png]'
+      'usage: bun src/demo/scripts/gallery-shots.ts <base URL> [--out=public/demo-gallery] [--locale=de|en] [--devices=desktop,phone] [--sections=kits,logo,start,features,dashboards,files,options,modules] [--cards=<id>,…] [--format=webp|png]'
     );
     process.exit(2);
   }

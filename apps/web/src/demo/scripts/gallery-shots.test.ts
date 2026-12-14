@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { GALLERY_CARDS } from '../gallery/cards';
 import { DASHBOARD_CARDS } from '../gallery/dashboard-cards';
+import { MODULE_SHOTS } from '../gallery/module-cards';
 import { DRIVE_FAVORITES } from '../seed/storage-drive-projects/favorites';
 import {
   overviewShotUrl,
   pageShotUrl,
   pickCards,
+  routeShotUrl,
   SHOT_CARDS,
   shotUrl,
 } from './gallery-shots';
@@ -85,6 +87,23 @@ describe('gallery-shots', () => {
       ).toBe(true);
     }
     expect(SHOT_CARDS.some((card) => card.id === 'feature-booking')).toBe(true);
+  });
+
+  it('shoots each Modules route no card covers on the plain demo', () => {
+    const modules = pickCards(undefined, ['modules']);
+    expect(modules.map((card) => card.id).sort()).toEqual(
+      MODULE_SHOTS.map((shot) => shot.id).sort()
+    );
+    expect(modules.every((card) => 'route' in card)).toBe(true);
+    const url = new URL(
+      routeShotUrl('http://localhost:3006/app/', '/settings/billing', 'en')
+    );
+    expect(url.hash).toBe('#/settings/billing');
+    expect(url.searchParams.get('demo-locale')).toBe('en');
+    expect(url.searchParams.get('demo-start')).toBe('signed-in');
+    expect(url.searchParams.has('demo-clean')).toBe(true);
+    expect(url.searchParams.has('demo-tools')).toBe(false);
+    expect(url.href).not.toContain('demo-fast=');
   });
 
   it('picks cards by id, by section, or all', () => {
