@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-14T10:17:09.431Z",
+  "generatedAt": "2026-12-14T11:14:31.900Z",
   "shots": [
     {
       "card": "dashboard-agent",
@@ -3311,6 +3311,390 @@
       "device": "phone",
       "locale": "en",
       "file": "logo-classic-kira-light.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-activity",
+      "device": "desktop",
+      "locale": "de",
+      "file": "module-activity.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-activity",
+      "device": "desktop",
+      "locale": "en",
+      "file": "module-activity.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-activity",
+      "device": "phone",
+      "locale": "de",
+      "file": "module-activity.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-activity",
+      "device": "phone",
+      "locale": "en",
+      "file": "module-activity.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-external",
+      "device": "desktop",
+      "locale": "de",
+      "file": "module-external.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-external",
+      "device": "desktop",
+      "locale": "en",
+      "file": "module-external.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-external",
+      "device": "phone",
+      "locale": "de",
+      "file": "module-external.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-external",
+      "device": "phone",
+      "locale": "en",
+      "file": "module-external.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-for-you",
+      "device": "desktop",
+      "locale": "de",
+      "file": "module-for-you.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-for-you",
+      "device": "desktop",
+      "locale": "en",
+      "file": "module-for-you.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-for-you",
+      "device": "phone",
+      "locale": "de",
+      "file": "module-for-you.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-for-you",
+      "device": "phone",
+      "locale": "en",
+      "file": "module-for-you.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-home",
+      "device": "desktop",
+      "locale": "de",
+      "file": "module-home.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-home",
+      "device": "desktop",
+      "locale": "en",
+      "file": "module-home.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-home",
+      "device": "phone",
+      "locale": "de",
+      "file": "module-home.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-home",
+      "device": "phone",
+      "locale": "en",
+      "file": "module-home.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-notifications",
+      "device": "desktop",
+      "locale": "de",
+      "file": "module-notifications.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-notifications",
+      "device": "desktop",
+      "locale": "en",
+      "file": "module-notifications.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-notifications",
+      "device": "phone",
+      "locale": "de",
+      "file": "module-notifications.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-notifications",
+      "device": "phone",
+      "locale": "en",
+      "file": "module-notifications.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-passwords",
+      "device": "desktop",
+      "locale": "de",
+      "file": "module-passwords.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-passwords",
+      "device": "desktop",
+      "locale": "en",
+      "file": "module-passwords.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-passwords",
+      "device": "phone",
+      "locale": "de",
+      "file": "module-passwords.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-passwords",
+      "device": "phone",
+      "locale": "en",
+      "file": "module-passwords.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-recent",
+      "device": "desktop",
+      "locale": "de",
+      "file": "module-recent.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-recent",
+      "device": "desktop",
+      "locale": "en",
+      "file": "module-recent.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-recent",
+      "device": "phone",
+      "locale": "de",
+      "file": "module-recent.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-recent",
+      "device": "phone",
+      "locale": "en",
+      "file": "module-recent.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-reviews",
+      "device": "desktop",
+      "locale": "de",
+      "file": "module-reviews.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-reviews",
+      "device": "desktop",
+      "locale": "en",
+      "file": "module-reviews.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-reviews",
+      "device": "phone",
+      "locale": "de",
+      "file": "module-reviews.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-reviews",
+      "device": "phone",
+      "locale": "en",
+      "file": "module-reviews.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-routines",
+      "device": "desktop",
+      "locale": "de",
+      "file": "module-routines.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-routines",
+      "device": "desktop",
+      "locale": "en",
+      "file": "module-routines.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-routines",
+      "device": "phone",
+      "locale": "de",
+      "file": "module-routines.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-routines",
+      "device": "phone",
+      "locale": "en",
+      "file": "module-routines.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-settings-billing",
+      "device": "desktop",
+      "locale": "de",
+      "file": "module-settings-billing.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-settings-billing",
+      "device": "desktop",
+      "locale": "en",
+      "file": "module-settings-billing.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-settings-billing",
+      "device": "phone",
+      "locale": "de",
+      "file": "module-settings-billing.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-settings-billing",
+      "device": "phone",
+      "locale": "en",
+      "file": "module-settings-billing.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-settings-connections",
+      "device": "desktop",
+      "locale": "de",
+      "file": "module-settings-connections.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-settings-connections",
+      "device": "desktop",
+      "locale": "en",
+      "file": "module-settings-connections.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-settings-connections",
+      "device": "phone",
+      "locale": "de",
+      "file": "module-settings-connections.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-settings-connections",
+      "device": "phone",
+      "locale": "en",
+      "file": "module-settings-connections.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-settings-downloads",
+      "device": "desktop",
+      "locale": "de",
+      "file": "module-settings-downloads.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-settings-downloads",
+      "device": "desktop",
+      "locale": "en",
+      "file": "module-settings-downloads.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "module-settings-downloads",
+      "device": "phone",
+      "locale": "de",
+      "file": "module-settings-downloads.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "module-settings-downloads",
+      "device": "phone",
+      "locale": "en",
+      "file": "module-settings-downloads.phone.en.webp",
       "width": 390,
       "height": 844
     },
