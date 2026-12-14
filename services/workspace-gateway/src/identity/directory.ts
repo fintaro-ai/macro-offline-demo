@@ -2,8 +2,8 @@
  * Who a Macro user is in the workspace: tenant, person id, role,
  * department, title, data areas and default rights groups. Production gets
  * this from SyncLogin (spec: identity); until then an admin seeds the
- * SQLite tables (`bun run seed-people`). A Macro user without an entry is an
- * employee without a department, as in the demo.
+ * SQLite tables (`bun run seed-people`). A Macro user without an entry has
+ * no workspace profile: every route answers 403 (spec, "When /me fails").
  */
 import type { Database } from 'bun:sqlite';
 import { z } from 'zod';
@@ -18,7 +18,16 @@ export const ROLLEN = [
 export const DIRECTORY_ENTRY = z.object({
   macroUserId: z.string().min(1),
   tenant: z.string().min(1),
-  personId: z.string().min(1),
+  /**
+   * Opaque person id: store keys and span fields use it, so it must not be
+   * the Macro user id or an email.
+   */
+  personId: z
+    .string()
+    .min(1)
+    .refine((id) => !id.includes('@') && !id.includes('|'), {
+      message: 'must be opaque, not a Macro user id or email',
+    }),
   name: z.string().nullable(),
   vorname: z.string().nullable(),
   titel: z.string(),
@@ -46,29 +55,6 @@ export interface PersonDirectory {
   byMacroUser(macroUserId: string): DirectoryEntry | null;
   byPersonId(tenant: string, personId: string): DirectoryEntry | null;
   dataAreas(tenant: string): DataArea[];
-}
-
-export const DEFAULT_TENANT = 'default';
-const DEFAULT_FARBE = '#3e4859';
-
-/** The entry of a Macro user nobody mapped yet. */
-export function unmappedEntry(
-  macroUserId: string,
-  name: string | null
-): DirectoryEntry {
-  return {
-    macroUserId,
-    tenant: DEFAULT_TENANT,
-    personId: macroUserId,
-    name,
-    vorname: null,
-    titel: 'Mitarbeiter:in',
-    abteilung: '',
-    rolle: 'mitarbeiter',
-    gruppen: ['alle'],
-    rechtegruppen: ['mitarbeitende'],
-    farbe: DEFAULT_FARBE,
-  };
 }
 
 const ROW = z.object({

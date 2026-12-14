@@ -66,14 +66,23 @@ describe('POST /workspace/team/aufgabe', () => {
     ]);
   });
 
-  test('accepts an unmapped colleague by Macro user id', async () => {
+  test('403 for a Macro user id instead of a person id', async () => {
     const response = await call(gateway, 'POST', '/workspace/team/aufgabe', {
-      body: { an: 'macro|neu@example.test', text: 'Hallo' },
+      body: { an: 'macro|it@example.test', text: 'Hallo' },
     });
-    expect(response.status).toBe(200);
-    expect(gateway.macro.posted[0]?.channelId).toBe(
-      'dm-macro|neu@example.test'
-    );
+    expect(response.status).toBe(403);
+  });
+
+  test('refuses agents: 400 for a bot id, 403 for a mapped agent', async () => {
+    const bot = await call(gateway, 'POST', '/workspace/team/aufgabe', {
+      body: { an: 'bot|helper', text: 'Hallo' },
+    });
+    expect(bot.status).toBe(400);
+    const mapped = await call(gateway, 'POST', '/workspace/team/aufgabe', {
+      body: { an: 'helper', text: 'Hallo' },
+    });
+    expect(mapped.status).toBe(403);
+    expect(gateway.macro.posted).toEqual([]);
   });
 
   test('cuts the text at 300 characters', async () => {
@@ -102,12 +111,14 @@ describe('POST /workspace/team/aufgabe', () => {
     expect(gateway.macro.posted).toEqual([]);
   });
 
-  test('403 without the chat screen', async () => {
+  test('403 without the chat screen, before Macro is asked for the team', async () => {
     const response = await call(gateway, 'POST', '/workspace/team/aufgabe', {
       session: 'einkauf',
       body: { an: 'it', text: 'Hallo' },
     });
     expect(response.status).toBe(403);
+    const paths = gateway.macro.requests.map((r) => r.path);
+    expect(paths).not.toContain('/auth/team');
     expect(gateway.macro.posted).toEqual([]);
   });
 

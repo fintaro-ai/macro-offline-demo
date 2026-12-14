@@ -28,6 +28,9 @@ const WORKPLACE_BODY = z.object({
   arbeitsweise: z.enum(ARBEITSWEISEN).optional().catch(undefined),
 });
 
+/** Macro's id prefix of agent personas. */
+const AGENT_PREFIX = 'bot|';
+
 const TASK_BODY = z.object({
   an: z.string().catch(''),
   text: z
@@ -70,19 +73,29 @@ export function registerCoreRoutes(app: GatewayApp, deps: Deps) {
     const { an, text } = TASK_BODY.parse(await jsonObject(c));
     if (!text) throw badRequest('Bitte beschreiben Sie die Aufgabe kurz.');
 
-    // `an` is the colleague's person id (or their Macro user id when unmapped).
-    const kollege = deps.directory.byPersonId(caller.tenant, an);
-    const kollegeUserId = kollege?.macroUserId ?? an;
-    const team = await deps.macro.teamMemberIds(caller.auth);
-    const imTeam =
-      kollegeUserId !== caller.persona.userId && team.includes(kollegeUserId);
-    if (!imTeam) throw forbidden('Diese Person ist nicht in Ihrem Team.');
-
+    // Chat first: without it nothing is asked of Macro.
     if (!darf(caller.persona, 'screen:chat')) {
       throw forbidden(
         'Aufgaben werden über den Chat zugestellt – der ist für Sie nicht freigeschaltet.'
       );
     }
+
+    // Agents (`bot|…`) get tasks through delegation, not as a colleague.
+    if (an.startsWith(AGENT_PREFIX)) {
+      throw badRequest('Aufgaben an Agenten gehen über „Delegieren“.');
+    }
+
+    // `an` is the colleague's person id in the caller's tenant.
+    const kollege = deps.directory.byPersonId(caller.tenant, an);
+    const moeglich =
+      kollege !== null &&
+      kollege.macroUserId !== caller.persona.userId &&
+      !kollege.macroUserId.startsWith(AGENT_PREFIX);
+    const team = moeglich ? await deps.macro.teamMemberIds(caller.auth) : [];
+    if (!kollege || !team.includes(kollege.macroUserId)) {
+      throw forbidden('Diese Person ist nicht in Ihrem Team.');
+    }
+    const kollegeUserId = kollege.macroUserId;
 
     const raum = await deps.macro.directMessage(caller.auth, kollegeUserId);
     await deps.macro.postMessage(
@@ -91,7 +104,7 @@ export function registerCoreRoutes(app: GatewayApp, deps: Deps) {
       `📌 Aufgabe für Sie: ${text}`
     );
 
-    const vorname = kollege?.vorname ?? kollege?.name?.split(/\s+/)[0];
+    const vorname = kollege.vorname ?? kollege.name?.split(/\s+/)[0];
     const meldung = vorname
       ? `Aufgabe an ${vorname} geschickt.`
       : 'Aufgabe geschickt.';

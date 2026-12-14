@@ -33,7 +33,10 @@ const SESSIONS: Record<string, FakeUser> = {
     name: 'Hana Personal',
     isAgent: false,
   },
+  /** Signed in to Macro, but nobody mapped them in the directory. */
   neu: { userId: 'macro|neu@example.test', name: 'Ben Neu', isAgent: false },
+  /** Macro never answers for this session (timeout test). */
+  slow: { userId: 'macro|slow@example.test', name: 'Sam Slow', isAgent: false },
   agent: { userId: 'macro|agent@example.test', name: 'Bot', isAgent: true },
 };
 
@@ -44,6 +47,7 @@ const TEAM = [
   'macro|einkauf@example.test',
   'macro|hr@example.test',
   'macro|neu@example.test',
+  'bot|helper',
   'macro|agent@example.test',
 ];
 
@@ -58,6 +62,8 @@ export interface FakeMacro {
   posted: PostedMessage[];
   directMessages: { from: string; to: string }[];
   failPosts: boolean;
+  /** Every request Macro received: path and `traceparent`. */
+  requests: { path: string; traceparent: string | null }[];
   stop(): void;
 }
 
@@ -75,14 +81,23 @@ export function startFakeMacro(): FakeMacro {
     posted: [],
     directMessages: [],
     failPosts: false,
+    requests: [],
   };
 
   const server = Bun.serve({
     port: 0,
     async fetch(request) {
+      const path = new URL(request.url).pathname;
+      fake.requests.push({
+        path,
+        traceparent: request.headers.get('traceparent'),
+      });
       const user = sessionOf(request);
       if (!user) return new Response('unauthorized', { status: 401 });
-      const path = new URL(request.url).pathname;
+      // Never answers; the gateway's timeout must end the request.
+      if (user.userId === 'macro|slow@example.test') {
+        return new Promise<Response>(() => {});
+      }
 
       if (path === '/auth/user/legacy_user_permissions') {
         return Response.json({
@@ -139,6 +154,9 @@ export interface Gateway {
   store: (tenant?: string) => TenantStore;
   stop(): void;
 }
+
+/** The fake Macro's timeout in tests (production: 5 s). */
+export const MACRO_TIMEOUT_MS = 200;
 
 /** A fixed clock: 10:00 in Vienna. */
 export const NOW = new Date('2026-12-14T09:00:00.000Z');
@@ -214,6 +232,20 @@ export function startGateway(overrides: Partial<Deps> = {}): Gateway {
     rechtegruppen: ['mitarbeitende'],
     farbe: '#9e6614',
   });
+  // An agent teammate someone mapped by mistake; tasks must not reach it.
+  directory.upsertPerson({
+    macroUserId: 'bot|helper',
+    tenant: 'acme',
+    personId: 'helper',
+    name: 'Helfer',
+    vorname: null,
+    titel: 'Agent',
+    abteilung: 'Vertrieb',
+    rolle: 'mitarbeiter',
+    gruppen: ['alle'],
+    rechtegruppen: [],
+    farbe: '#8a4f9e',
+  });
   directory.upsertDataArea('acme', {
     id: 'projekt-x',
     label: 'Projekt X',
@@ -221,7 +253,7 @@ export function startGateway(overrides: Partial<Deps> = {}): Gateway {
   });
 
   const app = createApp({
-    macro: new HttpMacroClient(macro.url),
+    macro: new HttpMacroClient(macro.url, MACRO_TIMEOUT_MS),
     directory,
     store,
     brain: new NotConnectedBrain(),
@@ -229,6 +261,7 @@ export function startGateway(overrides: Partial<Deps> = {}): Gateway {
     paperclip: new NotConnectedPaperclip(),
     sandbox: new NotConnectedSandbox(),
     now: () => NOW,
+    localTools: false,
     ...overrides,
   });
 

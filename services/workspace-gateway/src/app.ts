@@ -72,12 +72,17 @@ export function createApp(deps: Deps): GatewayApp {
 
   // Every route resolves the person from the Macro session first.
   app.use('/workspace/*', async (c, next) => {
-    const caller = await resolveCaller(deps, {
+    const result = await resolveCaller(deps, {
       cookie: c.req.header('cookie'),
       authorization: c.req.header('authorization'),
     });
-    if (!caller) return c.json({ error: 'Nicht angemeldet' }, 401);
-    c.set('caller', caller);
+    if (result.kind === 'signed-out') {
+      return c.json({ error: 'Nicht angemeldet' }, 401);
+    }
+    if (result.kind === 'no-profile') {
+      return c.json({ error: 'Kein Arbeitsplatz-Profil' }, 403);
+    }
+    c.set('caller', result.caller);
     await next();
   });
 

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { DIRECTORY_ENTRY } from '../src/identity/directory';
 import { RECHTE_KEY, standardRechte } from '../src/identity/rights';
 import { call, type Gateway, startGateway } from './harness';
 
@@ -8,7 +9,7 @@ beforeEach(() => {
 });
 afterEach(() => gateway.stop());
 
-async function me(session: 'it' | 'vertrieb' | 'einkauf' | 'hr' | 'neu') {
+async function me(session: 'it' | 'vertrieb' | 'einkauf' | 'hr') {
   const response = await call(gateway, 'GET', '/workspace/me', { session });
   expect(response.status).toBe(200);
   return response.json();
@@ -50,16 +51,34 @@ describe('person mapping', () => {
     ]);
   });
 
-  test('an unmapped Macro user is an employee without department', async () => {
-    const body = await me('neu');
-    expect(body.persona).toMatchObject({
-      id: 'macro|neu@example.test',
-      name: 'Ben Neu',
-      rolle: 'mitarbeiter',
-      abteilung: '',
-      gruppen: ['alle'],
-      rechtegruppen: ['mitarbeitende'],
-    });
+  test('a Macro user without a directory entry has no profile: 403', async () => {
+    for (const path of ['/workspace/me', '/workspace/dashboard/page']) {
+      const response = await call(gateway, 'GET', path, { session: 'neu' });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        error: 'Kein Arbeitsplatz-Profil',
+      });
+    }
+  });
+
+  test('the directory refuses a person id that is an email or Macro id', () => {
+    for (const personId of ['someone@example.test', 'macro|someone']) {
+      expect(
+        DIRECTORY_ENTRY.safeParse({
+          macroUserId: 'macro|someone@example.test',
+          tenant: 'acme',
+          personId,
+          name: null,
+          vorname: null,
+          titel: 'x',
+          abteilung: 'x',
+          rolle: 'mitarbeiter',
+          gruppen: [],
+          rechtegruppen: [],
+          farbe: '#000000',
+        }).success
+      ).toBe(false);
+    }
   });
 
   test('a saved rights state overrides the directory defaults', async () => {
