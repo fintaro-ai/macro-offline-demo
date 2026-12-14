@@ -32,7 +32,7 @@ const prefix = process.argv[3] || require('node:path').join(require('node:fs').m
  await cat.waitFor()
  await shot('module')
  console.log('MODULES',await cat.locator('[data-module]').evaluateAll(items=>items.map(i=>[i.dataset.module,i.innerText.split('\n').join(' ')])))
- assert.equal(await cat.locator('[data-module]').count(),25)
+ assert.equal(await cat.locator('[data-module]').count(),26)
  await search.fill('CRM')
  await cat.locator('[data-module=companies] .db-select').click()
  await cat.getByRole('button',{name:/Beispiele/}).click()

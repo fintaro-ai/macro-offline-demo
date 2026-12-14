@@ -44,11 +44,11 @@ Examples for the offline command provider in German and English
 - `Ergänze Cashflow`, `Cashflow nach oben`, `Entferne Cashflow`
 - `Create dashboard “Finance” with Cashflow, ROI.`, `Add Support tickets`
 
-The six templates use the same 30 blocks. **Alle Module** includes 25 native
-destinations, including four Drive filters, Agent pages and the Tasks project
-view. Native gates determine navigation availability. Twenty views supply
-aggregates from the signed-in demo world. Home, For you, Passwords, Activity and
-Integrations only open their original view. The catalog is defined in
+The six templates use the same 30 blocks. **Alle Module** includes 26 native
+destinations, including Finance, four Drive filters, Agent pages and the Tasks
+project view. Native gates determine navigation availability. Twenty views supply
+aggregates from the signed-in demo world. Home, Finance, For you, Passwords,
+Activity and Integrations only open their original view. The catalog is defined in
 `handlers/documents-editors/generate/artifacts/dashboard-catalog.ts`.
 `dss/module-metrics.ts` reduces requested rows to fixed labels and counts.
 No message content, contact names, vault entries or connection credentials

@@ -26,7 +26,8 @@ const prefix = process.argv[3] || require('node:path').join(require('node:fs').m
  await closeTour()
  await shot('start')
  await btn('Neues Dashboard').click()
- await btn('Finanzen').click()
+ // The sidebar also has a Finanzen entry: pick the template inside the picker.
+ await p.locator('[data-dashboard-picker]:visible').first().getByRole('button',{name:'Finanzen',exact:true}).click()
  await shot('vorlage')
  await btn('Alle Module').click()
  const cat=p.getByRole('dialog',{name:'Macro-Module'})

@@ -16,7 +16,7 @@
 |---|---|
 | <img src="images/modules.png" alt="Modulkatalog mit Suche, Auswahl und Verknüpfungen" width="475"> | <img src="images/mobile.png" alt="Vorlagen und Entwurf am Handy" width="250"> |
 
-Die sechs Vorlagen lassen sich kombinieren. Von 25 Zielen liefern 20 Kennzahlen. Fünf öffnen ausschließlich ihre native Ansicht. Zehn zusätzliche Bausteine enthalten feste Beispieldaten. Die vier Detailansichten für Posteingang, Aufgaben, Kalender und Firmen laden die Einträge beim Öffnen neu.
+Die sechs Vorlagen lassen sich kombinieren. Von 26 Zielen liefern 20 Kennzahlen. Sechs öffnen ausschließlich ihre native Ansicht. Zehn zusätzliche Bausteine enthalten feste Beispieldaten. Die vier Detailansichten für Posteingang, Aufgaben, Kalender und Firmen laden die Einträge beim Öffnen neu.
 
 ![Gespeichertes Dashboard mit fünf Karten neben dem Chat](images/view.png)
 

@@ -31,7 +31,7 @@ const prefix = process.argv[3] || require('node:path').join(require('node:fs').m
  await cat.locator('.db-option[data-module=mail] .db-stat').waitFor()
  const source=await cat.locator('[data-module]').evaluateAll(items=>items.map(i=>({id:i.dataset.module,value:i.querySelector('.db-stat')?.textContent,name:i.querySelector('strong').innerText,description:i.querySelector('small').innerText,available:!i.querySelector('.db-launch').disabled})))
  console.log('CATALOG',JSON.stringify(source))
- assert.equal(source.length,25)
+ assert.equal(source.length,26)
  const countable=source.filter(m=>m.value!==undefined)
  assert.equal(countable.length,20)
  for(const m of countable){
