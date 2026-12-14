@@ -41,8 +41,13 @@ describe('Live together dialog', () => {
     expect(
       await screen.findByRole('img', { name: 'QR code to join' })
     ).toBeTruthy();
-    const link = screen.getByLabelText<HTMLInputElement>('Copy link');
+    // The field is named for what it holds; its button for what it does.
+    const link = screen.getByRole<HTMLInputElement>('textbox', {
+      name: 'Invite link',
+    });
     expect(link.value).toContain('?demo-connect=join#offer=ML2.');
+    expect(screen.queryByRole('textbox', { name: 'Copy link' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Copy link' })).toBeTruthy();
     emit({
       state: 'waiting',
       role: 'a',
@@ -71,6 +76,7 @@ describe('Live together dialog', () => {
     expect(
       await screen.findByRole('button', { name: 'Copy reply' })
     ).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: 'Your reply' })).toBeTruthy();
   });
 
   it('says why a pasted code is wrong, inline', async () => {
@@ -122,7 +128,7 @@ describe('Live together dialog', () => {
       'No direct path found'
     );
     expect(screen.queryByRole('img', { name: 'QR code to join' })).toBeNull();
-    expect(screen.queryByLabelText('Copy link')).toBeNull();
+    expect(screen.queryByLabelText('Invite link')).toBeNull();
     expect(screen.queryByText(/Waiting for Device B/)).toBeNull();
     expect(screen.queryByLabelText('Reply from Device B')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull();

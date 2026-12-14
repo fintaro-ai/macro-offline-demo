@@ -98,6 +98,8 @@ const canShare = () =>
 /** A readonly field with copy (and share where the browser can). */
 function CodeField(props: {
   value: string;
+  /** What the field holds (its accessible name), not what its button does. */
+  label: string;
   copyLabel: string;
   shareLabel?: string;
   /** Share is the primary way out (the phone's reply). */
@@ -134,7 +136,7 @@ function CodeField(props: {
           value={props.value}
           size={isMobile() ? 'xl' : 'md'}
           class="min-w-0 flex-1 font-mono text-base sm:text-xs"
-          aria-label={props.copyLabel}
+          aria-label={props.label}
           data-demo-live-code
           onFocus={(event) => event.currentTarget.select()}
         />
@@ -347,6 +349,11 @@ function InviteScreen(props: { live: LiveTogether }) {
               </p>
               <CodeField
                 value={value()}
+                label={
+                  linked()
+                    ? t('demoLiveTogether.inviteLinkField')
+                    : t('demoLiveTogether.inviteCodeField')
+                }
                 copyLabel={
                   linked()
                     ? t('demoLiveTogether.copyLink')
@@ -491,6 +498,7 @@ function ReplyScreen(props: { live: LiveTogether }) {
         </p>
         <CodeField
           value={code()}
+          label={t('demoLiveTogether.replyField')}
           copyLabel={t('demoLiveTogether.copyReply')}
           primaryShare={isMobile()}
         />
@@ -529,6 +537,9 @@ function HostScreen(props: { live: LiveTogether }) {
             </p>
             <CodeField
               value={value()}
+              label={t('demoLiveTogether.guestLinkField', {
+                device: t('demoLiveTogether.deviceB'),
+              })}
               copyLabel={t('demoLiveTogether.copyLink')}
               shareLabel={t('demoLiveTogether.share')}
             />
