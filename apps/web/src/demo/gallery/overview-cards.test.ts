@@ -63,6 +63,13 @@ describe('overview cards', () => {
     );
     expect(newIds.sort()).toEqual(
       [
+        'dashboard-agent',
+        'dashboard-builder',
+        'dashboard-cashflow',
+        'dashboard-live',
+        'dashboard-pipeline',
+        'dashboard-roi',
+        'dashboard-workspace',
         'feature-agent-call',
         'feature-desktop-tabs',
         'feature-lead-hunt',

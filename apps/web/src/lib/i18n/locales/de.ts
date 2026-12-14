@@ -1408,6 +1408,9 @@ export default {
     sectionFeatures: 'Funktionen',
     sectionFeaturesHint:
       'Was Macro kann, jeweils direkt hier mit den Daten der Demo geöffnet.',
+    sectionDashboards: 'Dashboards',
+    sectionDashboardsHint:
+      'Jedes Dashboard der Demo als eigene Demo: mit dem Agenten gebaut, live geschrieben, als HTML-Seite und im Profil eines Agenten.',
     sectionFiles: 'Dateitypen',
     sectionFilesHint:
       'Ein Favorit jeder Datei- und Elementart, geöffnet im echten Viewer oder Editor.',
@@ -1472,6 +1475,27 @@ export default {
     featureAgents: 'Agenten',
     featureAgentsHint:
       'KI-Agenten, ihre Sitzungen und die Seiten, die sie gebaut haben.',
+    dashboardBuilder: 'Dashboard-Builder · Mein Tag',
+    dashboardBuilderHint:
+      'Der Agenten-Composer mit dem Dashboard-Builder auf der Vorlage „Mein Tag“: Bausteine wählen, senden, und der Agent baut Ihr Dashboard. Öffnet in einem neuen Tab.',
+    dashboardLive: 'Live gebautes Dashboard',
+    dashboardLiveHint:
+      'Ein Agent schreibt ein HTML-Dashboard in eine Datei, während sich die Vorschau füllt. Öffnet in einem neuen Tab.',
+    dashboardCashflow: 'Liquiditätsplanung',
+    dashboardCashflowHint:
+      'Zwölf Monate Kontostand und Netto-Cashflow mit Szenario-Regler, als HTML-Dashboard.',
+    dashboardRoi: 'ROI-Rechner',
+    dashboardRoiHint:
+      'Amortisation und Rendite eines Einsatzplanungs-Projekts, mit Eingaben, die die Diagramme neu berechnen.',
+    dashboardPipeline: 'Vertriebs-Pipeline',
+    dashboardPipelineHint:
+      'Offene Deals nach Phase und Region mit Filtern und Tabelle, als HTML-Dashboard.',
+    dashboardAgent: 'Agenten-Dashboard',
+    dashboardAgentHint:
+      'Das Dashboard, das die Agenten-Teamkollegin in ihrem Profil führt: die Bestellungen dieser Woche und was als Nächstes kommt.',
+    dashboardWorkspace: 'Workspace-Dashboard',
+    dashboardWorkspaceHint:
+      'Das Dashboard der Workspace-Oberfläche mit Kennzahlen, Projektfortschritt und Umsatz. Öffnet in einem neuen Tab und schaltet die Workspace-Oberfläche ein.',
     fileWord: 'Word-Dokument',
     fileWordHint: 'Ein Angebot als .docx im Word-Editor.',
     filePdf: 'PDF',

@@ -39,6 +39,9 @@ export default {
   sectionFeatures: 'Features',
   sectionFeaturesHint:
     'What Macro can do, each opened right here with the demo’s own data.',
+  sectionDashboards: 'Dashboards',
+  sectionDashboardsHint:
+    'Every dashboard in the demo as its own demo: built with the agent, written live, as HTML pages and on an agent’s profile.',
   sectionFiles: 'File types',
   sectionFilesHint:
     'One favourite of every kind of file and item, opened in its real viewer or editor.',
@@ -100,6 +103,28 @@ export default {
   featureDriveHint: 'Every file of the team, by folder, type and owner.',
   featureAgents: 'Agents',
   featureAgentsHint: 'AI agents, their sessions and the pages they made.',
+
+  dashboardBuilder: 'Dashboard builder · My day',
+  dashboardBuilderHint:
+    'The Agents composer with the dashboard builder on the My day template: pick blocks, send, and the agent builds your dashboard. Opens in a new tab.',
+  dashboardLive: 'Dashboard built live',
+  dashboardLiveHint:
+    'An agent writes an HTML dashboard into a file while its preview fills in. Opens in a new tab.',
+  dashboardCashflow: 'Cash flow plan',
+  dashboardCashflowHint:
+    'Twelve months of balance and net cash flow with a scenario slider, as an HTML dashboard.',
+  dashboardRoi: 'ROI calculator',
+  dashboardRoiHint:
+    'Payback and return of a scheduling project, with inputs that recalculate the charts.',
+  dashboardPipeline: 'Sales pipeline',
+  dashboardPipelineHint:
+    'Open deals by stage and region with filters and a table, as an HTML dashboard.',
+  dashboardAgent: 'Agent dashboard',
+  dashboardAgentHint:
+    'The dashboard the agent teammate keeps on its profile: this week’s orders and what comes next.',
+  dashboardWorkspace: 'Workspace dashboard',
+  dashboardWorkspaceHint:
+    'The workspace theme’s dashboard with key figures, project progress and revenue. Opens in a new tab and turns the workspace theme on.',
 
   fileWord: 'Word document',
   fileWordHint: 'An offer as a .docx, in the Word editor.',

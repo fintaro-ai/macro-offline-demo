@@ -23,6 +23,7 @@ import {
   MACRO_UI,
   THEME_LABELS,
 } from './cards';
+import { DASHBOARD_CARDS } from './dashboard-cards';
 
 export type OverviewSection =
   | 'brands'
@@ -30,6 +31,7 @@ export type OverviewSection =
   | 'logo'
   | 'start'
   | 'features'
+  | 'dashboards'
   | 'files'
   | 'options';
 
@@ -44,6 +46,7 @@ export const OVERVIEW_SECTIONS: readonly OverviewSection[] = [
   'logo',
   'start',
   'features',
+  'dashboards',
   'files',
   'options',
 ];
@@ -503,6 +506,7 @@ function buildCardList(): OverviewCard[] {
         needs: feature.needs,
       })
     ),
+    ...DASHBOARD_CARDS,
     ...DRIVE_FAVORITES.map(
       (favorite): OverviewCard => ({
         id: `file-${favorite.kind}`,
@@ -535,6 +539,10 @@ export const OVERVIEW_SECTION_LABELS: Record<OverviewSection, Text> = {
   features: {
     title: 'demoOverview.sectionFeatures',
     hint: 'demoOverview.sectionFeaturesHint',
+  },
+  dashboards: {
+    title: 'demoOverview.sectionDashboards',
+    hint: 'demoOverview.sectionDashboardsHint',
   },
   files: {
     title: 'demoOverview.sectionFiles',

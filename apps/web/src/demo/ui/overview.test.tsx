@@ -272,6 +272,7 @@ describe('the Demo button', () => {
     expect(screen.getByRole('group', { name: 'Language' })).toBeTruthy();
     for (const group of [
       'features',
+      'dashboards',
       'files',
       'brands',
       'variants',
@@ -678,7 +679,7 @@ describe('the overview toolbar', () => {
     return shell;
   }
 
-  it('lists the sections interfaces first, then features, files and options', () => {
+  it('lists the sections interfaces first, then features, dashboards, files and options', () => {
     open();
     expect(groups()).toEqual([
       'variants',
@@ -686,6 +687,7 @@ describe('the overview toolbar', () => {
       'logo',
       'start',
       'features',
+      'dashboards',
       'files',
       'options',
     ]);
@@ -841,7 +843,7 @@ describe('the overview toolbar', () => {
     open();
     fireEvent.click(document.querySelector('[data-view-toggle-all]')!);
     expect(document.querySelectorAll('[data-overview-card]')).toHaveLength(0);
-    expect(groups()).toHaveLength(7);
+    expect(groups()).toHaveLength(8);
     fireEvent.click(document.querySelector('[data-view-toggle-all]')!);
     expect(
       document.querySelectorAll('[data-overview-card]').length
