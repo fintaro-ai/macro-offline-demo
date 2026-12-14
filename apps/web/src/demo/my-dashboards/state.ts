@@ -9,4 +9,5 @@ export type Dashboard = {
   blocks: string[];
 };
 /** Only the addressed Macro composer shows the picker. Draft text stays in Macro. */
-export const [dashboardPane, setDashboardPane] = createSignal<string>();
+export const [dashboardPane, setDashboardPane] =
+  /* @__PURE__ */ createSignal<string>();
