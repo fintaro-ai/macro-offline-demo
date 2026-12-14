@@ -57,8 +57,11 @@ export default {
   notePlaceholder: 'Kurze Notiz an {{device}}',
   counter: '{{count}} / 600',
   send: 'Senden',
-  noteToast: '{{device}}: {{text}}',
-  noteToastMore: '{{device}}: {{text}} (+{{count}})',
+  noteFrom: 'Notiz von {{device}}',
+  notesFrom: {
+    one: '{{count}} Notiz von {{device}}',
+    other: '{{count}} Notizen von {{device}}',
+  },
   reply: 'Antworten',
 
   end: 'Beenden',
