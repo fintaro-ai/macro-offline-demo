@@ -46,7 +46,7 @@ Bekannte Lücken: E-Mail-Versand und Verträge per Mail (nur lokal), englische R
 
 ## Finanzen in der Offline-Demo
 
-In der Offline-Demo steht **Finanzen** nach **Start** in der Seitenleiste und am Handy im Dock. Der Direkteinstieg lautet `#/finance`. Die Belegprüfung legt bestätigte Rückfragen in Macro an. Unter **Konten & Planung** gibt es Bankumsätze, Forderungen, Liquiditätsplanung, Quartalsabschluss und Verweise in Drive. Die öffentliche Live-Demo hat einen eigenen Versionsstand.
+In der Offline-Demo steht **Finanzen** nach **Start** in der Seitenleiste und am Handy im Dock. Der Direkteinstieg lautet `#/finance`. Die Belegprüfung legt bestätigte Rückfragen in Macro an. Unter **Konten & Planung** gibt es Bankumsätze, Forderungen, Liquiditätsplanung, Quartalsabschluss und Verweise in Drive. Die verlinkte Live-Demo enthält Finanzen ebenfalls, der allgemeine Download (`4f74c67e`) noch nicht.
 
 Der fertige Link **Fintaro · Rechnung prüfen** öffnet die Kundenmail zur Rechnung 2026-1187 mit einem Antwortentwurf. Auf der Rechnung stehen 45 Lizenzen, die Kundin nutzt 52. Der Beleg öffnet sich direkt aus der Mail. Unter **Konten & Planung** steht derselbe Betrag als offene Forderung.
 

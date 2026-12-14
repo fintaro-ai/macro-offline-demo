@@ -1001,8 +1001,10 @@ registerDemoLiveEvent({
 `requestDemoShell('panel' | 'guide' | 'about' | 'start')` (`ui/visibility.ts`)
 opens a surface from anywhere. The whole shell is one of the demo's tools: it
 mounts only with `?demo-tools` (`demoShellVisible`), so the plain URL is macro
-main and nothing else (the hot corner below is the one deliberate exception,
-and shows only on hover); reset and language stay reachable there through
+main and nothing else of the shell (the hot corner below is the one deliberate
+exception, and shows only on hover; the [Finance pane](#finance-pane) is a
+product view, not part of the shell, and also shows there unless
+`VITE_DEMO_FINANCE=false`); reset and language stay reachable there through
 `?demo-reset`, `?demo-locale` and Settings → Appearance. With the tools it is
 hidden under automation (`navigator.webdriver`) unless the page has
 `?demo-shell`, and always with `?demo-clean`. Without the shell the plain page
@@ -1011,8 +1013,9 @@ corner below waits for a mouse.
 
 ### Hot corner on the plain page
 
-The plain page (no `?demo-tools`) is macro main and shows nothing of the demo
-at rest. The hot corner is the one deliberate exception to that, and it shows
+The plain page (no `?demo-tools`) is macro main and shows nothing of the demo's
+tools at rest (the [Finance pane](#finance-pane) is a product view of its own,
+not a tool). The hot corner is the one deliberate exception to that, and it shows
 only on hover: when a mouse enters a 56 x 56 px zone
 at the bottom right of the page, the launcher's Demo button (the shell's
 button, same look, tooltip and names, no new text) fades in there, and it fades
@@ -1353,7 +1356,8 @@ entry point must do the same or check `DEMO_TOOLS`.
   customer's thread, an event with the customer's contact as guest on next
   week's Thursday, and a note on the company page.
   Each scene says one caption, pauses 1.2 s, types at the calm pace, pauses
-  1 s and pulses the result. An area the demo hides is left out. Its e2e
+  1 s and pulses the result; the task scene closes its draft instead (Escape,
+  `closeTaskPreview`). An area the demo hides is left out. Its e2e
   check is `e2e/checks/durchtippen.ts`.
 - **Languages**: the agent speaks the interface language (captions, chapter
   cards, panel, controls and the keyboard practice through `t()`, dates through
