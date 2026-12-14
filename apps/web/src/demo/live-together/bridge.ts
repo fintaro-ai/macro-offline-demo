@@ -13,6 +13,7 @@ import { createRoot, untrack } from 'solid-js';
 import { createStore, produce } from 'solid-js/store';
 import { match } from 'ts-pattern';
 import { whenAppShown } from './app-shown';
+import { installHostGuard } from './host-guard';
 import { notices } from './notices';
 import {
   type LiveBoot,
@@ -215,6 +216,20 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
   let counts = { notes: 0, points: 0 };
   let lingerTimer: ReturnType<typeof setTimeout> | undefined;
   let cancelConnectedNotice = () => undefined as void;
+  let hostGuarded = false;
+
+  /**
+   * A host link's page loads the rest of the app from the host: once this tab
+   * has seen one, a chunk that fails because the host stopped must not reload
+   * into an error page (`host-guard.ts`).
+   */
+  function guardHostChunks() {
+    if (hostGuarded) return;
+    hostGuarded = true;
+    installHostGuard({
+      unreachable: () => whenAppShown(() => notices.hostGone()),
+    });
+  }
 
   const peerName = () =>
     state.status.role === 'b'
@@ -273,6 +288,7 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
     // A copy: the store merges the new status into the same object.
     const before = { ...state.status };
     setState('status', status);
+    if (status.route === 'host') guardHostChunks();
     match(status.state)
       .with('connected', () => {
         if (before.state === 'connected') return;

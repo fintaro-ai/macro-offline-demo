@@ -92,6 +92,9 @@ export default {
     'This reply belongs to another invite. Paste the reply to this invite.',
   reasonNotInvite: "That's a reply, not an invite.",
   hostNewLinks: 'A new session needs new links from the host.',
+  hostGone: 'Host no longer reachable',
+  hostGoneBody:
+    "Part of the app couldn't load. What's already open keeps working. Reload once the host runs again.",
 
   techTitle: 'For IT',
   techBody:

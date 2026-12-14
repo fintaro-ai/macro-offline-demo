@@ -26,6 +26,7 @@ import {
   syncLoginHint,
 } from './lifecycle';
 import { applyLiveEditBootParam, liveEditLinked } from './live-edit/request';
+import { installFailedLoadSeat } from './live-together/failed-load';
 import { DEMO_MODE, isStudioOnboardingPreview } from './mode';
 import { exposeDemoApi } from './runtime/api';
 import { recordDemoIssue } from './runtime/diagnostics';
@@ -226,6 +227,8 @@ function install(): void {
   installDemoNetwork();
   installDemoMedia();
   installAnalyticsStubs();
+  // Before the app's own listener: a live host session may take failed chunks.
+  installFailedLoadSeat();
   exposeDemoApi(store);
 
   // A store that cannot load fails every demo request instead of hanging it.

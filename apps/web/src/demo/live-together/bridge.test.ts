@@ -6,6 +6,7 @@ const notices = vi.hoisted(() => ({
   note: vi.fn(),
   ended: vi.fn(),
   linkError: vi.fn(),
+  hostGone: vi.fn(),
 }));
 vi.mock('./notices', () => ({ notices }));
 

@@ -94,6 +94,9 @@ export default {
   reasonStaleReply:
     'Diese Antwort gehört zu einer anderen Einladung. Bitte die Antwort auf diese Einladung einfügen.',
   hostNewLinks: 'Für eine neue Sitzung braucht es neue Links vom Host.',
+  hostGone: 'Host nicht mehr erreichbar',
+  hostGoneBody:
+    'Ein Teil der App konnte nicht laden. Was schon offen ist, funktioniert weiter. Neu laden, sobald der Host wieder läuft.',
 
   techTitle: 'Für Technik',
   techBody:

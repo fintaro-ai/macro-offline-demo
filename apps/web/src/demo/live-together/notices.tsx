@@ -105,6 +105,27 @@ export const notices = {
     }
     toast.alert(message, { actions });
   },
+  /**
+   * The host stopped and a part of the app it serves could not load: the tab
+   * stays and says so, without the app's reload offer.
+   */
+  hostGone() {
+    toast.custom(
+      {
+        title: t('demoLiveTogether.hostGone'),
+        icon: SignOutIcon,
+        color: 'var(--color-ink-muted)',
+        content: () => (
+          <p class="text-sm text-ink-muted" data-demo-live-host-gone>
+            {t('demoLiveTogether.hostGoneBody')}
+          </p>
+        ),
+      },
+      // Transient: on a phone the session's lost notice, a few seconds
+      // later, takes its place instead of hiding behind it.
+      { duration: 8000 }
+    );
+  },
   /** S10: a host link failed before any session existed (no Beenden). */
   linkError(reason: LiveReason, device: string) {
     toast.alert(reasonText(reason, device));
