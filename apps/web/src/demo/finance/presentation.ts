@@ -1,5 +1,5 @@
 /** Keep the same terminology in the pane, its details and the CSV. */
-export function presentation(language:'de'|'en') {
+export function presentation(language: 'de' | 'en') {
   const de = language === 'de';
   const tr = (german: string, english: string) => (de ? german : english);
   const locale = tr('de-AT', 'en-IE');

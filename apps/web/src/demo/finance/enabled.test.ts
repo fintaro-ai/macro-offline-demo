@@ -7,21 +7,20 @@ afterEach(() => {
   history.replaceState(null, '', '/');
 });
 
-it.each([
-  '/',
-  '/?demo-tools=off',
-  '/?demo-tools',
-])('registers the Finance destination in the offline demo at %s', async (url) => {
-  vi.stubEnv('VITE_DEMO_MODE', 'true');
-  vi.stubEnv('VITE_DEMO_FINANCE', undefined);
-  history.replaceState(null, '', url);
-  const { financeEnabled } = await import('./enabled');
-  const { isMobileNavViewId } = await import(
-    '@components/app/mobile/mobile-nav-views'
-  );
-  expect(financeEnabled).toBe(true);
-  expect(isMobileNavViewId('finance')).toBe(true);
-});
+it.each(['/', '/?demo-tools=off', '/?demo-tools'])(
+  'registers the Finance destination in the offline demo at %s',
+  async (url) => {
+    vi.stubEnv('VITE_DEMO_MODE', 'true');
+    vi.stubEnv('VITE_DEMO_FINANCE', undefined);
+    history.replaceState(null, '', url);
+    const { financeEnabled } = await import('./enabled');
+    const { isMobileNavViewId } = await import(
+      '@components/app/mobile/mobile-nav-views'
+    );
+    expect(financeEnabled).toBe(true);
+    expect(isMobileNavViewId('finance')).toBe(true);
+  }
+);
 
 it.each([
   { demo: 'false', finance: 'true' },

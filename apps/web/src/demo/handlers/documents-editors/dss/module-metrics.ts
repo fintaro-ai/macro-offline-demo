@@ -60,9 +60,9 @@ import type { FormRow } from '../../tasks-projects-databases/forms';
 import { initiativesTable } from '../../tasks-projects-databases/initiatives-model';
 import { SYS, TPD } from '../../tasks-projects-databases/model';
 import {
+  valueOf as propertyValue,
   referenceIds,
   selectIds,
-  valueOf as propertyValue,
 } from '../../tasks-projects-databases/properties';
 import { pullRequestsTable } from '../../tasks-projects-databases/reviews-model';
 import type { TaskRow } from '../../tasks-projects-databases/tasks';
@@ -201,9 +201,9 @@ function readMetrics(
               !row.deletedAt &&
               (!row.teamId || row.teamId === teamId) &&
               (row.ownerId === viewer ||
-                referenceIds(propertyValue(store, row.id, SYS.ASSIGNEES)).includes(
-                  viewer
-                ))
+                referenceIds(
+                  propertyValue(store, row.id, SYS.ASSIGNEES)
+                ).includes(viewer))
           );
         const status = PROPERTY_OPTION_IDS.STATUS;
         const bucketFor = (task: TaskRow) => {

@@ -1,12 +1,12 @@
-import { it, expect } from 'vitest';
-import {
-  tasksTable,
-  COMPLETED,
-} from '../handlers/tasks-projects-databases/tasks';
-import { setValue, V } from '../handlers/tasks-projects-databases/properties';
+import { expect, it } from 'vitest';
 import { SYS } from '../handlers/tasks-projects-databases/model';
-import { DemoStore } from '../store/store';
+import { setValue, V } from '../handlers/tasks-projects-databases/properties';
+import {
+  COMPLETED,
+  tasksTable,
+} from '../handlers/tasks-projects-databases/tasks';
 import { memoryPersistence } from '../store/persistence';
+import { DemoStore } from '../store/store';
 import { bookings } from './ledger';
 import { followUp, openTask, readLedger } from './workspace';
 
