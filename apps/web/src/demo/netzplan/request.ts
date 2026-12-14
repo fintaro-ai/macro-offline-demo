@@ -2,9 +2,10 @@
  * `?demo-map=1` in a link: the demo opens its Netzplan (`#/netzplan`,
  * `netzplan-view.tsx`) without the demo's tools, the way `?demo-gallery`
  * opens the gallery; the README publishes that link. The parameter stays in
- * the address while the Netzplan shows (its route keeps it), so a reload
- * stays there; leaving the Netzplan drops it. With `?demo-tools` the route
- * also opens from the demo overview's card. The plain URL never shows it.
+ * the address (the demo's hash routes never change the query), so a reload
+ * opens the Netzplan again, also after leaving it. With `?demo-tools` the
+ * route also opens from the demo overview's card. The plain URL never shows
+ * it.
  * Import-free, so the installer runs it at boot.
  */
 

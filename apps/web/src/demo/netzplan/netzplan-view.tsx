@@ -85,6 +85,9 @@ function NetzplanPage(props: { onClose: () => void }) {
 
   const map = createMemo(() => state().map ?? exampleMap(exampleLanguage()));
   const selectedNode = () => map().nodes.find((node) => node.id === selected());
+  // Only a system of the shown map counts: an opened file without the
+  // selected id must not fade every row of the map.
+  const selectedId = () => selectedNode()?.id;
 
   const chooseView = (next: NetzplanView) => {
     setView(next);
@@ -293,14 +296,14 @@ function NetzplanPage(props: { onClose: () => void }) {
               fallback={
                 <NetzplanList
                   map={map()}
-                  selected={selected()}
+                  selected={selectedId()}
                   onSelect={setSelected}
                 />
               }
             >
               <NetzplanMap
                 map={map()}
-                selected={selected()}
+                selected={selectedId()}
                 onSelect={setSelected}
               />
             </Show>

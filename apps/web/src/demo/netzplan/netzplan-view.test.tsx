@@ -167,6 +167,37 @@ describe('the Netzplan', () => {
     expect(document.querySelector('[data-netzplan-discard]')).toBeNull();
   });
 
+  it('drops a selection the opened file does not have', async () => {
+    render(() => <NetzplanRouteView />);
+    fireEvent.click(all('[data-netzplan-node]')[0]);
+    const node = (id: string, row: number) => ({
+      id,
+      group: 'Test',
+      label: id,
+      col: 0,
+      row,
+      state: 'ok',
+      value: null,
+      max: null,
+      unit: '',
+    });
+    await openFile(
+      JSON.stringify({
+        version: 1,
+        title: 'Two systems',
+        observedAt: new Date(Date.now() - 60_000).toISOString(),
+        nodes: [node('a', 0), node('b', 1)],
+        links: [['a', 'b']],
+      })
+    );
+    const rows = all('[data-netzplan-node]');
+    expect(rows).toHaveLength(2);
+    expect(rows.filter((row) => row.className.includes('opacity-40'))).toEqual(
+      []
+    );
+    expect(document.querySelector('[data-netzplan-details]')).toBeNull();
+  });
+
   it('names why a file was refused and keeps the example', async () => {
     render(() => <NetzplanRouteView />);
     await openFile('{"version": 2}');
