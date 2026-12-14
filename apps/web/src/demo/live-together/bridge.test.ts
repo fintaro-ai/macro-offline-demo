@@ -111,7 +111,9 @@ describe('createLiveTogether', () => {
     );
     live.openControls(true);
     expect(live.state.unread).toBe(0);
-    expect(live.state.focusNote).toBe(1);
+    expect(live.state.noteFocus).toBe(true);
+    expect(live.claimNoteFocus()).toBe(true);
+    expect(live.claimNoteFocus()).toBe(false);
     expect(live.sendNote(`  ${'x'.repeat(NOTE_LIMIT + 20)}  `)).toBe(true);
     expect(sent.at(-1)).toEqual({ type: 'note', text: 'x'.repeat(NOTE_LIMIT) });
     for (let i = 0; i < NOTES_KEPT + 5; i++)

@@ -30,25 +30,49 @@ export function LivePair() {
   );
 }
 
+/**
+ * Answers a request for the note field when controls open: their popover or
+ * sheet calls this from its open autofocus, so its own first control (the
+ * pointer switch) does not take focus instead.
+ */
+export function focusRequestedNote(
+  live: LiveTogether,
+  event: Event,
+  root: HTMLElement | undefined
+) {
+  if (!live.claimNoteFocus()) return;
+  const field = root?.querySelector<HTMLElement>('[data-demo-live-note-input]');
+  if (!field) return;
+  event.preventDefault();
+  field.focus();
+}
+
 export function LiveSessionControls(props: {
   live: LiveTogether;
   class?: string;
   /** Rows of notes shown before the list scrolls. */
   compact?: boolean;
+  /**
+   * These controls answer "Antworten" while they are already open (the rail
+   * popover, the phone sheet); the demo controls' copy never takes focus.
+   */
+  ownsNoteFocus?: boolean;
 }) {
   const live = props.live;
   const device = () => live.peerName();
   let field: HTMLTextAreaElement | undefined;
   let list: HTMLDivElement | undefined;
 
-  // "Antworten" and the island's note button ask for the field (external DOM).
+  // "Antworten" while these controls are open already (external DOM). When
+  // the request opens them, their opener's autofocus answers it instead.
   createEffect(
     on(
-      () => live.state.focusNote,
-      (count) => {
-        if (count > 0) queueMicrotask(() => field?.focus());
+      () => live.state.noteFocus,
+      (wanted) => {
+        if (wanted && props.ownsNoteFocus && live.claimNoteFocus())
+          field?.focus();
       },
-      { defer: false }
+      { defer: true }
     )
   );
   createEffect(

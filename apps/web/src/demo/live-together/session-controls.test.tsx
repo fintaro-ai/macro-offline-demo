@@ -46,4 +46,21 @@ describe('Live together session controls', () => {
     fireEvent.click(screen.getByRole('button', { name: 'End session' }));
     expect(api.close).toHaveBeenCalled();
   });
+
+  it('answers Reply in its own note field, and the demo controls copy does not', async () => {
+    const { live, emit } = await liveOverFake();
+    emit({ state: 'connected', role: 'a', route: 'host', network: 'wlan' });
+    render(() => (
+      <>
+        <LiveSessionControls live={live} />
+        <LiveSessionControls live={live} ownsNoteFocus />
+      </>
+    ));
+    live.openControls(true);
+    const [, owned] = screen.getAllByLabelText<HTMLTextAreaElement>(
+      'Short note to Device B'
+    );
+    expect(document.activeElement).toBe(owned);
+    expect(live.state.noteFocus).toBe(false);
+  });
 });

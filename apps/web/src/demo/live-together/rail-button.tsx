@@ -13,10 +13,11 @@ import { Popover } from '@kobalte/core/popover';
 import { Button, Spinner } from '@ui';
 import { Match, Show, Switch } from 'solid-js';
 import { liveTogether } from './bridge';
-import { LiveSessionControls } from './session-controls';
+import { focusRequestedNote, LiveSessionControls } from './session-controls';
 
 export function LiveTogetherRailButton() {
   const live = liveTogether;
+  let content: HTMLDivElement | undefined;
   const state = () => live.state.status.state;
   const connected = () => state() === 'connected';
   const pending = () =>
@@ -69,8 +70,14 @@ export function LiveTogetherRailButton() {
           </Show>
         </Popover.Trigger>
         <Popover.Portal>
-          <Popover.Content class="menu-surface z-modal w-75 max-w-[calc(100vw-1rem)] overflow-hidden p-3 outline-none animate-menu-open">
-            <LiveSessionControls live={live} compact />
+          <Popover.Content
+            ref={(element: HTMLDivElement) => (content = element)}
+            class="menu-surface z-modal w-75 max-w-[calc(100vw-1rem)] overflow-hidden p-3 outline-none animate-menu-open"
+            onOpenAutoFocus={(event: Event) =>
+              focusRequestedNote(live, event, content)
+            }
+          >
+            <LiveSessionControls live={live} compact ownsNoteFocus />
           </Popover.Content>
         </Popover.Portal>
       </Popover>

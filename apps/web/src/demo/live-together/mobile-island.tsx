@@ -13,7 +13,11 @@ import SignOutIcon from '@icon/system/regular/sign-out.svg';
 import { Button, Dialog, Panel, Spinner } from '@ui';
 import { Match, Show, Switch } from 'solid-js';
 import { type LiveTogether, routeLabel } from './bridge';
-import { LivePair, LiveSessionControls } from './session-controls';
+import {
+  focusRequestedNote,
+  LivePair,
+  LiveSessionControls,
+} from './session-controls';
 
 function islandTitle(live: LiveTogether): string {
   if (live.state.status.state === 'connected')
@@ -24,6 +28,7 @@ function islandTitle(live: LiveTogether): string {
 
 export function LiveTogetherIsland(props: { live: LiveTogether }) {
   const live = props.live;
+  let sheet: HTMLDivElement | undefined;
   const connected = () => live.state.status.state === 'connected';
   const hostWaiting = () =>
     live.state.status.route === 'host' &&
@@ -111,11 +116,14 @@ export function LiveTogetherIsland(props: { live: LiveTogether }) {
         <Dialog
           open={connected() && live.state.controlsOpen}
           onOpenChange={(open) => live.setControlsOpen(open)}
+          onOpenAutoFocus={(event: Event) =>
+            focusRequestedNote(live, event, sheet)
+          }
           aria-label={t('demoLiveTogether.title')}
         >
-          <Panel depth={2}>
+          <Panel depth={2} ref={(element: HTMLDivElement) => (sheet = element)}>
             <Panel.Body class="p-5">
-              <LiveSessionControls live={live} />
+              <LiveSessionControls live={live} ownsNoteFocus />
             </Panel.Body>
           </Panel>
         </Dialog>

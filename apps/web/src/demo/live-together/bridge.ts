@@ -164,8 +164,8 @@ type LiveState = {
   draft: string;
   unread: number;
   controlsOpen: boolean;
-  /** Bumps when "Antworten" or the island's note button asks for the field. */
-  focusNote: number;
+  /** "Antworten" or the island's note button asked for the note field. */
+  noteFocus: boolean;
   pointerOn: boolean;
   peerPoint: { x: number; y: number; at: number } | null;
   /** "Getrennt" on the rail button or island, for LINGER_MS after an end. */
@@ -183,7 +183,7 @@ const INITIAL: LiveState = {
   draft: '',
   unread: 0,
   controlsOpen: false,
-  focusNote: 0,
+  noteFocus: false,
   pointerOn: false,
   peerPoint: null,
   lingering: false,
@@ -233,6 +233,7 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
       pointerOn: false,
       peerPoint: null,
       controlsOpen: false,
+      noteFocus: false,
       code: null,
       inlineError: null,
     });
@@ -366,10 +367,20 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
       produce((draft) => {
         draft.controlsOpen = true;
         draft.unread = 0;
-        if (focusNote) draft.focusNote += 1;
+        if (focusNote) draft.noteFocus = true;
       })
     );
     publish();
+  }
+
+  /**
+   * Whether a request for the note field is still open; the controls that
+   * answer it (their opener's autofocus, or the open controls) clear it.
+   */
+  function claimNoteFocus(): boolean {
+    if (!state.noteFocus) return false;
+    setState('noteFocus', false);
+    return true;
   }
 
   function setControlsOpen(open: boolean) {
@@ -493,6 +504,7 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
     openDialog,
     closeDialog,
     openControls,
+    claimNoteFocus,
     setControlsOpen,
     start,
     join,
