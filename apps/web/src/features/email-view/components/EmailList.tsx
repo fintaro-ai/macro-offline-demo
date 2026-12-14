@@ -36,6 +36,10 @@ import { SwipableRowProvider } from '@components/app/mobile/SwipableRow';
 import { useSplitPanelOrThrow } from '@components/app/split-layout/layoutUtils';
 import { createSplitAutofocus } from '@components/app/split-layout/utils/createSplitAutofocus';
 import { toast } from '@core/component/Toast/Toast';
+import {
+  enableUpstreamPreviewPorts,
+  isFeatureEnabled,
+} from '@core/constant/featureFlags';
 import { useAddInboxFlow } from '@core/email-link';
 import { hotkeyScopeTree } from '@core/hotkey/state';
 import { TOKENS } from '@core/hotkey/tokens';
@@ -546,8 +550,11 @@ export function EmailList(props: EmailListProps) {
   // hover Done button does, and never the open thread: a row that cannot be
   // marked done takes the key and does nothing. A leader key (g, c) waiting
   // for its second key activates a command scope under the reader's, and
-  // keeps its E.
+  // keeps its E. A preview of an upstream change behind
+  // `enableUpstreamPreviewPorts`: with the flag off, E reaches the open thread
+  // as before.
   useHotkeyInterceptor((context) => {
+    if (!isFeatureEnabled(enableUpstreamPreviewPorts)) return false;
     if (context.eventType !== 'keydown') return false;
     if (context.pressedKeysString !== 'e' || context.isEditableFocused) {
       return false;
