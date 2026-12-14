@@ -142,8 +142,8 @@ const targets = {
 	"@ui":
 		reexport(
 			"startup-app-canvasRender-2-z6kL2AM7.js",
-			"It as Button, Ot as Input, pt as Badge, Lt as buttonClasses",
-		) + reexport(commons, "di as Tabs"),
+			"It as Button, Ot as Input, pt as Badge, Lt as buttonClasses, Jn as Panel, Xn as Scroll, R as Item, L as Card, Kt as Hotkey, mt as CountBadge",
+		) + reexport(commons, "di as Tabs, Ti as NavRow, bi as ProgressRing"),
 	"@app/lib/split-router": reexport(
 		"startup-app-canvasRender-5-D5mP_Mzv.js",
 		"fc as useNavigate, vc as createSearchParams",

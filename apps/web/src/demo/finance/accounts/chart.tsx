@@ -1,3 +1,5 @@
+import { Card } from '@ui';
+import ChartIcon from '@phosphor/chart-line-up.svg';
 import { For, createMemo, createSignal } from 'solid-js';
 import { euro, forecast, type Entry } from './ledger';
 
@@ -29,9 +31,9 @@ export function Projection(props: {
       .map((p, i) => x(i) + ',' + y(p[key]))
       .join(' ');
   return (
-    <section class="ff-block ff-plan">
+    <Card class="ff-projection"><section class="ff-block ff-plan">
       <div class="ff-line">
-        <h2>Liquidität · 13 Wochen</h2>
+        <Card.Title class="ff-title"><ChartIcon />Liquidität · 13 Wochen</Card.Title>
         <span class="ff-sub">Stand am {day(current().date)}</span>
       </div>
       <div class="ff-legend">
@@ -183,6 +185,6 @@ export function Projection(props: {
           </tbody>
         </table>
       </details>
-    </section>
+    </section></Card>
   );
 }
