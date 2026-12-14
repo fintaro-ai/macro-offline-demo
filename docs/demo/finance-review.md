@@ -108,7 +108,7 @@ Für den Browserlauf kann `CHROMIUM_PATH` auf die lokale Browserdatei verweisen.
 
 Snapshot of the public GitHub repositories on 2026-12-11. The demo started at [0bf140d4](https://github.com/fintaro-ai/macro-offline-demo/commit/0bf140d4b8494b8055cfcd1f655d3adb0bbc6372). The public upstream main revision was [8d27174a](https://github.com/macro-inc/macro/commit/8d27174a725df4d697d1ea607f7533f270637d39).
 
-The following are selective web changes. The first four rows identify the public merge revision. The last three identify the public PR head because those PRs closed without merging on GitHub.
+The following are selective web changes. The first four rows identify the public merge revision. The last three identify the public PR head because those PRs closed without merging on GitHub. Those three show only with `?demo-tools`: they sit behind the feature flag `enable-upstream-preview-ports`, which the demo ties to its tools, so the plain URL keeps main's behaviour.
 
 | Source | Revision | Scope |
 | --- | --- | --- |

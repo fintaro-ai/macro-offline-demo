@@ -149,6 +149,8 @@ module, worker and asset counts.
 | `?demo-logo=workspace\|classic` | Where a Branding Studio kit puts its logo in the desktop sidebar (`studio/engine/logo-request.ts`; also `kopfzeile`, `klassisch`). `workspace`, the default: a 56px workspace header with the 22px wordmark at the nav icon column, level with the pane titles, the collapse button shown on hover or keyboard focus, and the kit's mark on the collapsed rail's expand button (the icon comes back on hover). `classic`: the wordmark beside the collapse button and no mark on the rail. Original Macro renders Macro's own header with either. Stored for this viewer (`macro-demo:logo-variant`), read after the boot wipe, removed from the address; `?demo-reset` brings `workspace` back; an unknown value changes nothing. Works without `?demo-tools`. |
 | `?demo-gallery` | Opens the [demo gallery](#demo-gallery-gallery) (`gallery/request.ts`) without the demo's tools: the installer puts the page on `#/demo-gallery` and the parameter stays in the address, so a reload stays there and the links it opens (new tabs, without it) are the demo plus their own choices. A deliberate demo page like `?demo-ui`; the plain URL never shows it. With `?demo-tools` the route also opens from the demo controls. |
 | `?demo-map=1` | Opens the [Netzplan](#netzplan-netzplan) (`netzplan/request.ts`) without the demo's tools, like `?demo-gallery`: the installer puts the page on `#/netzplan` and the parameter stays in the address (the hash routes never change the query), so a reload opens the Netzplan again, also after Close or a move to another page. It counts as a start choice (`START_PARAMS`, `ui/state.ts`), so a link with `?demo-tools` too opens without the start dialog. The plain URL never shows it. With `?demo-tools` the route also opens from the demo overview's card. |
+| `?meeting-live=de\|en` | Replaces the whole app with the Meeting Live page (`studio/brand-root.tsx`, `meeting-live/`): `DemoBrandRoot` renders only the meeting, without the router, the app's providers, the demo shell or a tour. The value picks the meeting's language; another value or none takes the interface language's. Works without `?demo-tools` and stays in the address, so a reload opens the meeting again; leaving the meeting removes it. With `?demo-tools` the start dialog and the demo overview open it (`meeting-live/entry.tsx`). The plain URL never shows it. |
+| `?demo-dashboard-builder=1` | One-shot, only on `#/agents` and only with `?demo-tools`, whose builder entries read it: opens the [dashboard builder](#personal-dashboards-in-the-native-ui) in the new-chat composer with the **Mein Tag** template selected (`my-dashboards/launch.ts`; on touch the phone composer's sheet). Removed from the address once applied (the router's history state kept). Another value, another route or a move away before the builder mounts leaves it unused. |
 | `?demo-fast` | No simulated latency or scripted delays (stays in the URL). Tests use it. |
 | `?demo-frame=desktop\|phone\|tablet` | Only inside an iframe: a Branding Studio device frame (`studio/frame.ts`; stays in the URL). Phone and tablet answer pointer and hover media queries as a touch device, so the app takes their layout; every frame keeps out of the page's history and takes `?demo-scheme=light\|dark` (below) for its own scheme. |
 | `?demo-frame-kit=draft\|saved` | Only inside a device frame: show the studio's unapplied draft of the applied kit (else the kit as saved), or the kit as saved, for before/after (`studio/engine/draft.ts`). Such a frame only follows the page: it writes no boot snapshot, saved kits or brand request (stays in the URL). |
@@ -160,7 +162,7 @@ module, worker and asset counts.
 | `?demo-scheme=light\|dark`, `?demo-tz=<zone>` | Only inside an iframe: the frame's color scheme and default time zone, independent of the parent page (`booking/frame-env.ts`; stay in the URL). |
 | `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`) or a saved set of this browser. Applied, stored and removed from the URL before the app loads. |
 | `?demo-hide=<id>,…`, `?demo-show=<id>,…` | Parts (`settings/parts.ts`) hidden or shown on top of the preset (or of the stored choice without one). With `?demo-reset` they apply after the reset. Removed once applied. `simulation` is an alias of `demo-simulation` (`PART_ALIASES`), so `?demo-show=simulation` starts the [simulation](#simulation-simulation). |
-| `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [demo shell](#demo-shell), the [live agent](#live-agent) with its entry points and test hook, the Branding Studio's entry points, WebMCP and the local-AI panel. Off by default: the plain URL is macro main with the original brand and nothing else, except the [hot corner](#hot-corner-on-the-plain-page), which shows the Demo button only while a mouse is at the bottom right. Stays in the URL and is remembered in localStorage (`macro-demo-tools`, shared by the origin's tabs); `?demo-tools=off` turns them off again. |
+| `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [demo shell](#demo-shell), the [live agent](#live-agent) with its entry points and test hook, the Branding Studio's entry points, WebMCP and the local-AI panel. Off by default: the plain URL is macro main with the original brand and nothing else, except the [hot corner](#hot-corner-on-the-plain-page), which shows the Demo button only while a mouse is at the bottom right, and the [Finance pane](#finance-pane) (`VITE_DEMO_FINANCE=false` leaves it out). Stays in the URL and is remembered in localStorage (`macro-demo-tools`, shared by the origin's tabs); `?demo-tools=off` turns them off again. |
 | `?workspace-shell` | Turns the workspace shell on (`WORKSPACE_SHELL`, `features/workspace-shell`): its own frame and pages over the app on two levels — the employees' workplace (dashboard, communication over the app's channels, brain, sandbox, cockpit, workshop, delivery notes) and the IT's area (overview, CEO agent, digital team, approvals, rights, order, setup). `?workspace-shell=<name>` names its wordmark. Its backend is `handlers/workspace/` (`/dss/workspace/…`), which fills a finished company once on first read; the demo person `max` is the IT admin, switch person from the sidebar footer. Off by default; remembered in localStorage (`macro-demo:workspace-shell`, kept by the demo's resets); `?workspace-shell=off` turns it off. Stays in the URL. Also a selectable theme: the Workspace theme row in „Demo anpassen“, the overview card and the link builder switch it with a reload ([Workspace theme](#workspace-theme-workspace-theme)); a switch there removes the parameter from the address first, or it would win again on the reload. |
 | `?demo-desktop-tabs`, `?demo-desktop-tabs=off` | Shows Macro the way the installed desktop program does ([Desktop tabs](#desktop-tabs-desktop-tabs)): a tab strip in the title area and one split layout per tab. `=off` turns it off. Removed once applied and remembered in localStorage (`macro-demo:desktop-tabs`; `=off` removes only that key); works with the demo tools on or off, inert on touch devices and in demo frames. |
 | `?demo-live=<scene>`, `&demo-live-agents=<n>`, `&demo-live-speed=slow\|normal\|fast` | Starts a live editing scene once the app is shown ([Live editing](#live-editing-live-edit)): agents write into a real file while you watch. Removed from the address, so a reload does not play it again; works with the demo tools on or off. An unknown scene id says so in a toast. |
@@ -999,8 +1001,10 @@ registerDemoLiveEvent({
 `requestDemoShell('panel' | 'guide' | 'about' | 'start')` (`ui/visibility.ts`)
 opens a surface from anywhere. The whole shell is one of the demo's tools: it
 mounts only with `?demo-tools` (`demoShellVisible`), so the plain URL is macro
-main and nothing else (the hot corner below is the one deliberate exception,
-and shows only on hover); reset and language stay reachable there through
+main and nothing else of the shell (the hot corner below is the one deliberate
+exception, and shows only on hover; the [Finance pane](#finance-pane) is a
+product view, not part of the shell, and also shows there unless
+`VITE_DEMO_FINANCE=false`); reset and language stay reachable there through
 `?demo-reset`, `?demo-locale` and Settings → Appearance. With the tools it is
 hidden under automation (`navigator.webdriver`) unless the page has
 `?demo-shell`, and always with `?demo-clean`. Without the shell the plain page
@@ -1009,8 +1013,9 @@ corner below waits for a mouse.
 
 ### Hot corner on the plain page
 
-The plain page (no `?demo-tools`) is macro main and shows nothing of the demo
-at rest. The hot corner is the one deliberate exception to that, and it shows
+The plain page (no `?demo-tools`) is macro main and shows nothing of the demo's
+tools at rest (the [Finance pane](#finance-pane) is a product view of its own,
+not a tool). The hot corner is the one deliberate exception to that, and it shows
 only on hover: when a mouse enters a 56 x 56 px zone
 at the bottom right of the page, the launcher's Demo button (the shell's
 button, same look, tooltip and names, no new text) fades in there, and it fades
@@ -1345,12 +1350,14 @@ entry point must do the same or check `DEMO_TOOLS`.
   for as "durchtippen", "tippen", "typing tour" or "type through"; desktop
   only, not part of the whole tour): one calm pass with Donautal as the
   customer, one scene per area, each opened once from the sidebar (no
-  `navigate` after the first `openArea`): a task with assignee and due date,
-  a paragraph at the end of "Ideen-Backlog 2027", a message in the sales
-  channel, a reply to the customer's thread, an event with the customer's
-  contact as guest on next week's Thursday, and a note on the company page.
+  `navigate` after the first `openArea`): a task draft with assignee and due
+  date (filled and closed, never submitted), a paragraph at the end of
+  "Ideen-Backlog 2027", a message in the sales channel, a reply to the
+  customer's thread, an event with the customer's contact as guest on next
+  week's Thursday, and a note on the company page.
   Each scene says one caption, pauses 1.2 s, types at the calm pace, pauses
-  1 s and pulses the result. An area the demo hides is left out. Its e2e
+  1 s and pulses the result; the task scene closes its draft instead (Escape,
+  `closeTaskPreview`). An area the demo hides is left out. Its e2e
   check is `e2e/checks/durchtippen.ts`.
 - **Languages**: the agent speaks the interface language (captions, chapter
   cards, panel, controls and the keyboard practice through `t()`, dates through
@@ -1554,7 +1561,7 @@ entry point must do the same or check `DEMO_TOOLS`.
 
   | Chapter | Created once | On a replay |
   | --- | --- | --- |
-  | `home-und-aufgabe` | the task, found in the list | points at it or previews a draft. Only the visitor submits. An existing draft is left untouched |
+  | `home-und-aufgabe` | nothing: it fills a task draft (title, urgency, assignee, due date) and closes it; only the visitor submits | points at the task when the visitor submitted it (found in the list), else previews a draft. An existing draft is left untouched |
   | `e-mail` | the reply in the customer's thread | says so and shows the thread under Sent |
   | `kanaele` | the answer, the thumbs-up, the thread reply | points at each; the thumbs-up is left alone (its button would take it back) |
   | `kalender` | the event on next week's Tuesday | goes to that week and shows it |
@@ -1562,7 +1569,7 @@ entry point must do the same or check `DEMO_TOOLS`.
   | `routinen` | the routine, by its name | opens it and runs it once more: each run adds a run to its history, as "Run now" does |
   | `team-und-freigaben` | the share with the sales channel | opens the channel and points at the message that carries the document |
   | `crm` | the note at the customer | points at the note; the deal's stage alternates as before |
-  | `durchtippen` | the task, the paragraph, the channel message, the reply, the event and the company note (each its own text, distinct from the area chapters) | points at each and says it is there from an earlier run |
+  | `durchtippen` | the paragraph, the channel message, the reply, the event and the company note (each its own text, distinct from the area chapters); the task it only previews as a draft and closes, so only the visitor submits it | points at each and says it is there from an earlier run; the task only when the visitor submitted it, else it previews a draft (an existing draft is left untouched) |
   | `agenten` | the request in the sales assistant's session | points at the earlier answer |
   | `agent-bildschirm` | the agent teammate Lotta (Invite Agent) | opens the DM with the agent hired earlier; taking over and handing back play on every run |
   | `fintaro-angebot`, `fintaro-termin` | the offer reply, the booked event | says so and shows it under Sent, in the calendar |
@@ -2792,7 +2799,7 @@ steps under `pageCrashes`.
 | `src/lib/i18n/i18n.ts`, `src/lib/core/signal/tabTitle.ts`, `src/lib/utils/favicon.ts` | The applied Branding Studio kit's name and mark instead of "Macro" (`studio/engine/identity.ts`); every `t()` message, the sign-in page's included. |
 | `vite.base.ts` | `demoBrandAssets()` (`studio/vite-plugin.ts`) points `@icon/macro-logo.svg` and the sign-in `MacroMarkIcon` at the studio's brand marks. |
 | `vitest.config.ts` | Project `demo` runs `src/demo/**/*.test.ts(x)`: `bunx vitest run --project demo src/demo`. |
-| `src/routes/Root.tsx` | `DemoBrandRoot` (`studio/brand-root.tsx`): one Branding Studio state above the app, the studio and the demo shell. |
+| `src/routes/Root.tsx` | `DemoBrandRoot` (`studio/brand-root.tsx`): one Branding Studio state above the app, the studio and the demo shell. With `?meeting-live` it renders only the Meeting Live page instead (`meeting-live/`, [URL parameters](#url-parameters-read-before-the-hash-removed-once-applied)). |
 | `src/routes/Root.tsx` | `DemoShellMount` (`ui/mount.tsx`) beside the router's root frame: the start dialog, demo controls and guide. |
 | `src/components/app/tab-layout/desktop-tabs-support.ts`, `DesktopTabsController.tsx`, `DesktopTitleBar.tsx`, `Layout.tsx` | The one seam for Desktop tabs: `desktopTabsSupported()` (was inline in the controller), `hasDesktopTitleBar()` and `titleBarHasWindowControls()` ask the demo (`desktop-tabs/active.ts`) only behind `DEMO_MODE`. Outside the demo they answer exactly what the macOS-only checks answered before; the flag `enable-desktop-tabs` still decides per user. |
 | `src/features/auth/views/auth-view.tsx`, `src/features/auth/components/login-picker.tsx` | Behind `enableDemoSyncLogin` (`ENABLE_DEMO_SYNCLOGIN`, on only with `?demo-tools`): **Continue with SyncLogin** above Google, which then turns outlined, and the simulated SyncLogin steps (`synclogin/login-flow.tsx`) in the same sign-in card. Flag off, the original picker renders. |
@@ -2806,14 +2813,18 @@ steps under `pageCrashes`.
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The UI kit's native windows `#/wt-native/board`, `…/notes`, `…/agenda` and their split views (`variants/warmthunder/native-route.ts`), opened as windows of the floating frame. |
 | `src/features/scheduling/components/booking-picker.tsx`, `booking-picker-next.tsx`, `reschedule-form.tsx`, `booking-add-to-calendar.tsx`, `views/booking-receipt-view.tsx`, `views/booking-workspace-view.tsx`, `public-booking.tsx` | Guests start in Vienna time instead of the browser's zone, except in a simulator frame with `?demo-tz`; both pickers' month grids start on Monday and guest times use the 24-hour clock in either language (`booking/guest-defaults.ts`: `guestWeekStart`, `guestTwelveHour`, `guestHourCycle`). Outside the demo each returns Macro's own default. Behind `enable-booking-quick-wins` (`?demo-tools` here): the next picker's zone, time and description refinements, the guest loading and unavailable cards (`public-booking.tsx`), the receipt's end time, duration and zone offset, and the workspace's *Overview* tab (`booking-workspace-view.tsx`); the flag off leaves each as macro main has it. |
 | `src/demo/install.ts` | Simulator frames apply their own color scheme and time zone (`booking/frame-env.ts`). The brand boots as Original Macro unless a kit was picked in the Branding Studio (`studio/engine/boot.ts`). WebMCP registers only with `?demo-tools`. |
-| `src/components/app/sidebar-next/nav-items.ts` | The Branding Studio's rail entry after Home (`studio/nav.ts`). |
-| `src/components/app/sidebar-next/single-sidebar-pins.ts` | With `?demo-tools` the Branding Studio follows Home in the single sidebar (`enable-single-sidebar`). With the flag `demo-all-products-nav` (on in every demo, `flags.ts`) it pins every product, grouped in `DEMO_NAV_ORDER` (`nav-order.ts`): Home first, then communication (Notifications, Mail, Channels, Calls, Messengers), planning (Calendar, Scheduling, Tasks), work (Drive with its opt-in type entries, Agents), customers (Customers, Contracts) and the rest (For you, Passwords, Activity, Reviews); unavailable or hidden ones are skipped. Flag off: Macro's four pins. Saved pins win. |
-| `src/components/app/sidebar-next/use-sidebar-prefs.ts` | With `demo-all-products-nav` the collapsed rail hides nothing and uses the same order (`defaultSidebarPrefs`), the studio right after Home (id from the import-free `studio/ui/route-path.ts`). Overflow still goes to More; saved prefs win. |
+| `src/components/app/sidebar-next/nav-items.ts` | Behind `financeEnabled` (`finance/enabled.ts`: `DEMO_MODE && DEMO_FINANCE`, on by default, off with `VITE_DEMO_FINANCE=false`) Finance's entry (`financeNavItem`, `finance/nav.ts`) right after Home; then, with `?demo-tools`, the Branding Studio's rail entry (`studio/nav.ts`). |
+| `src/components/app/sidebar-next/single-sidebar-pins.ts` | Home and Finance (while `financeEnabled`) are the start group, and with `?demo-tools` the Branding Studio follows that group in the single sidebar (`enable-single-sidebar`; `demoSidebarOrder`). With the flag `demo-all-products-nav` (on in every demo, `flags.ts`) it pins every product, grouped in `DEMO_NAV_ORDER` (`nav-order.ts`): Home and Finance first, then communication (Notifications, Mail, Channels, Calls, Messengers), planning (Calendar, Scheduling, Tasks), work (Drive with its opt-in type entries, Agents), customers (Customers, Contracts) and the rest (For you, Passwords, Activity, Reviews); unavailable or hidden ones are skipped. Flag off: Macro's four pins (Mail, Calendar, Tasks, Drive) after the start group, so with the tools off Home, Finance, Mail, Calendar, Tasks, Drive; with Finance off too, only Macro's four. Saved pins win. |
+| `src/components/app/sidebar-next/use-sidebar-prefs.ts` | With `demo-all-products-nav` the collapsed rail hides nothing and uses the same order (`defaultSidebarPrefs`, `demoSidebarOrder`): Home and Finance first, the studio right after them with `?demo-tools` (id from the import-free `studio/ui/route-path.ts`). Overflow still goes to More; saved prefs win. |
 | `src/components/app/mobile/mobile-dock-order.ts` | With `demo-all-products-nav` the phone dock's default order follows `DEMO_NAV_ORDER` (`inDemoNavOrder`); a saved order wins. |
+| `src/components/app/mobile/mobile-dock-views.ts`, `src/components/app/mobile/mobile-nav-views.ts`, `src/components/app/mobile/use-mobile-nav.ts` | Behind `financeEnabled`: Finance (`financeNavItem`) joins the phone dock's views after the first one (`home`, labelled Notifications) and the mobile navigation's views after `home` (`MOBILE_NAV_VIEW_IDS`); `MobileDockNavId` gains `finance`, and `useMobileNavNavigate` ignores it while Finance is off. With `VITE_DEMO_FINANCE=false` the lists are Macro's. |
+| `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | Behind `financeEnabled`: the [Finance pane](#finance-pane)'s route `#/finance` (`financeRoute`, `finance/route.ts`) and its split view `finance` (`FinanceRouteView`). |
 | `src/components/app/sidebar-next/favorites-section.tsx` | With `demo-all-products-nav` the single sidebar lists every favorite instead of the first 8 (`FAVORITES_LIMIT`), so the seeded one-per-kind list shows whole. |
-| `src/components/app/sidebar-next/single-sidebar.tsx` | With `demo-all-products-nav` pins, Favorites and Recents share one scroll region, so 17 pins never push the footer off a short window. Flag off: the wrapper is `display: contents` and only the sections scroll, as in Macro. |
+| `src/components/app/sidebar-next/single-sidebar.tsx` | With `demo-all-products-nav` pins, Favorites and Recents share one scroll region, so 18 pins (Finance included) never push the footer off a short window. Flag off: the wrapper is `display: contents` and only the sections scroll, as in Macro. |
 | `src/components/app/sidebar-next/single-sidebar.tsx` (dashboards) | With `?demo-tools` (`DEMO_MODE && DEMO_TOOLS`) the personal dashboard builder's **Meine Dashboards** section (`my-dashboards/sidebar.tsx`) sits above the nav. Without the tools: Macro's sidebar. |
-| `src/features/agents-view/views/NewChatPage.tsx` | With `?demo-tools` the new-chat composer offers **Dashboard erstellen**, swaps the greeting for the builder's picker in the addressed pane, and wraps the phone composer with the builder's grid button (`my-dashboards/generator.tsx`, `phone.tsx`). Without the tools: the original composer. |
+| `src/features/agents-view/views/NewChatPage.tsx` | With `?demo-tools` the new-chat composer offers **Dashboard erstellen**, swaps the greeting for the builder's picker in the addressed pane, and wraps the phone composer with the builder's grid button (`my-dashboards/generator.tsx`, `phone.tsx`). Without the tools: the original composer. The builder's pane signal (`dashboardPane`, `setDashboardPane`) is a static import from `my-dashboards/state.ts`, a module that holds only that Solid signal and a type; the generator and phone parts load lazily, and every use is behind `DEMO_MODE && DEMO_TOOLS`. |
+| `src/routes/routes.ts` | Only under `DEMO_MODE && DEMO_TOOLS`, `LEGACY_TYPES_OPEN_TO_AGENTS` gains `artifact`, so the agent can open a dashboard it built (`artifact/<id>`). Without the tools: Macro's list. |
+| `src/demo/handlers/ai-agents-routines-search/index.ts` | The dashboard chat provider (`DASHBOARD_PROVIDER`, `ai/dashboard.ts`: the builder's explicit commands in a native agent session) registers only with `?demo-tools`; without them the other offline providers answer. |
 | `src/features/block-artifact/artifact-block.tsx`, `views/artifact-frame-view.tsx` | With `?demo-tools` an artifact's header carries the dashboard publish button and its frame the records overlay (`my-dashboards/publish.tsx`, `records.tsx`). `DEMO_MODE` alone: a `file:` page renders the offline snapshot through `srcdoc`, which only makes the original viewer work offline. |
 | `src/components/app/sidebar-next/single-sidebar.tsx` (header row) | The header row is a local `OriginalHeader` (the collapse button); demo builds lazily wrap it in `studio/sidebar-brand.tsx`, which renders it unchanged under Original Macro (also as the Suspense fallback). With a kit applied it renders the [logo variant](#url-parameters-read-before-the-hash-removed-once-applied)'s header: `workspace` a 56px row with the kit's wordmark (its inverted file in dark mode, else its name in the heading font, 18px) first at the nav icon column, opening Home, and the collapse button at the end, shown on hover or keyboard focus (always on touch); `classic` Macro's row with the wordmark beside the collapse button. |
 | `src/components/app/sidebar-next/sidebar-rail.tsx` (expand button) | Demo builds lazily wrap the expand button's icon in `studio/rail-brand.tsx`: with a kit applied and the `workspace` logo variant it shows the kit's mark (`BrandMark`: its icon file, else its monogram) sized `--rail-button-size` minus 0.75rem, and the sidebar icon on hover or keyboard focus, in the same slot, so the rail's fit count does not change. Original Macro and `classic`: only the icon. |
@@ -2842,6 +2853,9 @@ steps under `pageCrashes`.
 | `src/features/home/home-view.tsx`, `src/features/home/components/HomeSetupPromotion.tsx` | Without `home-composer` the start page shows no composer; the setup card's invite action follows `invite-team`. |
 | `src/features/agents-view/model-selector.tsx`, `src/features/dictation/availability.ts`, `src/features/chat/ChatWithAgentButton.tsx` | The model picker, voice input and Chat with Agent buttons follow `model-picker`, `voice-input` and `ai-entries`. |
 | `src/features/contracts/contracts.tsx` | Sign now opens the signing page in the same tab (`openInThisTab`), so the sender signs in the page that holds the demo's data. |
+| `src/features/email-view/components/EmailList.tsx` | Behind the feature flag `enable-upstream-preview-ports` (`enableUpstreamPreviewPorts`, `featureFlags.ts`), which `DEMO_FLAG_OVERRIDES` (`flags.ts`) ties to `DEMO_TOOLS`: beside the reading pane, E marks the hovered row done, as its hover Done button does, never the open thread. Flag off (the plain URL and the real app): macro main's behaviour. |
+| `src/features/drive-view/drive-redesign-create-menu.tsx` | Behind `enable-upstream-preview-ports`: Drive's create menu is wide, with single-line items (`CreateMenuItem` `singleLine`). Flag off: macro main's menu. |
+| `src/features/agents-view/components/AgentSessionPane.tsx` | Behind `enable-upstream-preview-ports`: on a wide touch pane, where the session list stays beside the inline preview (`useInlinePreviewLayout`) and there is no Back button, the phone dock stays. Flag off: macro main's behaviour. |
 | `src/components/app/PreviewPanel.tsx` | Not demo-specific, a fix: the preview's focus containment ignores focus in a dialog its content portals out (the phone's full-screen reply composer of a CRM record's email with a draft), which looped with the dialog's focus trap into "Maximum call stack size exceeded". |
 | `src/features/agent-screen/screen-reference.ts` | Not demo-specific, a fix: a screen link written as the app path alone (`/app/screen/<id>`) is read without the page's origin, which is `null` for a page opened from a file, so an agent's screen chip shows there too. |
 
@@ -2857,10 +2871,14 @@ render as a plain sandboxed frame). Two product UI
 changes are on in every demo, plain URL included: `demo-all-products-nav`
 (every product in the sidebar, rail and dock, every favorite, one scroll
 region) and `demo-compact-recents` (Recents' icon filter, hidden while empty).
+`DEMO_FINANCE` (the [Finance pane](#finance-pane)) is on in every demo too,
+plain URL included; `VITE_DEMO_FINANCE=false` leaves it out.
 `enable-booking-quick-wins` shows only with `?demo-tools`, and so do the
 shortcut profiles (`enable-hotkey-profiles`, on only in dev builds of
-production: Settings → Shortcuts' profile section). They are read once
-per page; switching the tools needs a reload.
+production: Settings → Shortcuts' profile section) and
+`enable-upstream-preview-ports` (Mail's E on the hovered row, Drive's wide
+create menu, the phone dock beside an agent session's inline preview; App
+patches). They are read once per page; switching the tools needs a reload.
 
 SyncLogin (`synclogin/`, `ENABLE_DEMO_SYNCLOGIN: DEMO_TOOLS`) shows only with
 `?demo-tools`: a sign-in choice in Macro's own card (the known account, a
