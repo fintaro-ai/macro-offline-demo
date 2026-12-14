@@ -46,6 +46,7 @@ const app = createApp({
     ? new HttpSandbox(config.SANDBOX_API_URL, config.SANDBOX_API_TOKEN)
     : new NotConnectedSandbox(),
   now: () => new Date(),
+  localTools: config.ENVIRONMENT === 'local',
 });
 
 const server = Bun.serve({ port: config.PORT, fetch: app.fetch });

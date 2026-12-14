@@ -119,7 +119,7 @@ export function bestellen(
       return alt.status === 'bestellt' ? { ...alt, firma, kalkulation } : alt;
     }
     return {
-      nummer: `WS-${jetzt.getFullYear()}-${vierStellen()}`,
+      nummer: `WS-${jetzt.getUTCFullYear()}-${vierStellen()}`,
       firma,
       kalkulation,
       bestelltVon: wer,
@@ -131,7 +131,10 @@ export function bestellen(
   return neu;
 }
 
-/** Moves the order one step on and logs it (until a vendor reports steps). */
+/**
+ * Moves the order one step on and logs it. Local runs only: in operation a
+ * vendor reports the steps (spec question 12).
+ */
 export function weiter(
   store: TenantStore,
   wer: string,

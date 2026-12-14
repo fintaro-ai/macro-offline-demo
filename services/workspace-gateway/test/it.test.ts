@@ -46,6 +46,8 @@ describe('IT level, group A', () => {
   });
 
   test('order: place, re-place while ordered, move on, then keep', async () => {
+    gateway.stop();
+    gateway = startGateway({ localTools: true });
     const empty = await call(gateway, 'GET', '/workspace/it/bestellung', {
       session: 'it',
     });
@@ -93,6 +95,43 @@ describe('IT level, group A', () => {
       body: { firma: 'Später AG', groesse: 50, datenGb: 500, agentenBudget: 0 },
     });
     expect((await kept.json()).bestellung.firma).toBe('Neu AG');
+  });
+
+  test('order: moving on by hand is refused outside local runs', async () => {
+    await call(gateway, 'POST', '/workspace/it/bestellung', {
+      session: 'it',
+      body: {
+        firma: 'Beispiel AG',
+        groesse: 50,
+        datenGb: 500,
+        agentenBudget: 0,
+      },
+    });
+    const response = await call(gateway, 'POST', '/workspace/it/bestellung', {
+      session: 'it',
+      body: { weiter: true },
+    });
+    expect(response.status).toBe(400);
+    const page = await call(gateway, 'GET', '/workspace/it/bestellung', {
+      session: 'it',
+    });
+    expect((await page.json()).bestellung.status).toBe('bestellt');
+  });
+
+  test('order number uses the UTC year', async () => {
+    const timeZone = process.env.TZ;
+    process.env.TZ = 'Pacific/Kiritimati';
+    gateway.stop();
+    gateway = startGateway({ now: () => new Date('2026-12-31T23:30:00.000Z') });
+    try {
+      const response = await call(gateway, 'POST', '/workspace/it/bestellung', {
+        session: 'it',
+        body: { firma: 'X', groesse: 50, datenGb: 500, agentenBudget: 0 },
+      });
+      expect((await response.json()).bestellung.nummer).toStartWith('WS-2026-');
+    } finally {
+      process.env.TZ = timeZone;
+    }
   });
 
   test('order refuses an incomplete body', async () => {

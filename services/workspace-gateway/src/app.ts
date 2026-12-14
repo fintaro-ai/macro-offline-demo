@@ -32,6 +32,8 @@ export interface Deps {
   paperclip: PaperclipPort;
   sandbox: SandboxPort;
   now: () => Date;
+  /** `ENVIRONMENT=local`: tools for local runs, such as advancing an order. */
+  localTools: boolean;
 }
 
 const SMALL_BODY = 256 * 1024;

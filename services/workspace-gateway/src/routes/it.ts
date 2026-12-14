@@ -65,6 +65,8 @@ export function registerItRoutes(app: GatewayApp, deps: Deps) {
     const body = parsed.data;
     const wer = caller.persona.name;
     if ('weiter' in body) {
+      // Advancing by hand is for local runs; a vendor reports real steps.
+      if (!deps.localTools) throw badRequest('Nur lokal verfügbar');
       const page: ItOrderPage = {
         bestellung: weiter(caller.store, wer, deps.now()),
         richtwerte: PREISE.platzhalter,
