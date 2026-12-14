@@ -126,7 +126,7 @@ export default function PhoneGenerator(props: {
                 {props.draft.trim()
                   ? tr('Im Chat liegt ein Entwurf.', 'A draft is in the chat.')
                   : tr(
-                      'Der Chat sendet erst auf deinen Befehl.',
+                      'Der Chat sendet erst auf Ihren Befehl.',
                       'Review before sending.'
                     )}
               </span>

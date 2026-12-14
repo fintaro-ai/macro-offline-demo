@@ -283,7 +283,7 @@ function Panel(props: PanelProps) {
         choose(latest.version);
         setError(
           tr(
-            'Der Stand hat sich geändert. Prüfe die aktualisierte Auswahl.',
+            'Der Stand hat sich geändert. Prüfen Sie die aktualisierte Auswahl.',
             'The dashboard has changed. Check the refreshed selection.'
           )
         );
@@ -300,7 +300,7 @@ function Panel(props: PanelProps) {
           setMode('view');
           setMessage(
             tr(
-              'Privat gespeichert. Öffne die Kopie in „Meine Dashboards“.',
+              'Privat gespeichert. Öffnen Sie die Kopie in „Meine Dashboards“.',
               'Saved privately. Open the copy in My dashboards.'
             )
           );
@@ -328,7 +328,7 @@ function Panel(props: PanelProps) {
       if (current())
         setError(
           tr(
-            'Aktion fehlgeschlagen. Prüfe deine Zugriffe und öffne das Dashboard erneut.',
+            'Aktion fehlgeschlagen. Prüfen Sie Ihre Zugriffe und öffnen Sie das Dashboard erneut.',
             'Action failed. Check your access and reopen the dashboard.'
           )
         );
@@ -371,7 +371,7 @@ function Panel(props: PanelProps) {
         await load();
         setError(
           tr(
-            'Neue Version verfügbar. Prüfe deine Auswahl.',
+            'Neue Version verfügbar. Prüfen Sie Ihre Auswahl.',
             'New version available. Review your selection.'
           )
         );
@@ -384,7 +384,7 @@ function Panel(props: PanelProps) {
     } catch {
       setError(
         tr(
-          'Aktualisierung fehlgeschlagen. Prüfe deine Zugriffe.',
+          'Aktualisierung fehlgeschlagen. Prüfen Sie Ihre Zugriffe.',
           'Could not update. Check your access.'
         )
       );
@@ -582,7 +582,7 @@ function Panel(props: PanelProps) {
                               </strong>
                               <p>
                                 {tr(
-                                  'Die Kopie übernimmt die Reihenfolge und lädt deine aktuellen Werte. Sie startet ohne Freigabe und eigenen Tab.',
+                                  'Die Kopie übernimmt die Reihenfolge, lädt Ihre aktuellen Werte und startet ohne Freigabe und eigenen Tab.',
                                   'The copy preserves block order and loads your current data. It starts without sharing or a pinned tab.'
                                 )}
                               </p>
@@ -622,7 +622,7 @@ function Panel(props: PanelProps) {
                               <Show when={copyTitle().trim() === d().title}>
                                 <span>
                                   {tr(
-                                    'Wähle einen anderen Namen als das Original.',
+                                    'Wählen Sie einen anderen Namen als das Original.',
                                     'Choose a different name from the original.'
                                   )}
                                 </span>
@@ -639,7 +639,7 @@ function Panel(props: PanelProps) {
                               </strong>
                               <p>
                                 {tr(
-                                  'Du übernimmst die damaligen Werte. Alle Versionen und die Freigabe bleiben erhalten.',
+                                  'Sie übernehmen die damaligen Werte. Alle Versionen und die Freigabe bleiben erhalten.',
                                   'This restores the saved values. All versions and the published view are preserved.'
                                 )}
                               </p>
@@ -734,7 +734,7 @@ function Panel(props: PanelProps) {
                   <Show when={!valid()}>
                     <div class="text-xs">
                       {tr(
-                        'Verwende a–z, 0–9 und Bindestriche innerhalb des Namens.',
+                        'Verwenden Sie a–z, 0–9 und Bindestriche innerhalb des Namens.',
                         'Use a–z, 0–9 and interior hyphens.'
                       )}
                     </div>

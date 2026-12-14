@@ -33,7 +33,7 @@ const tr = (de: string, en: string) => (interfaceLanguage() === 'de' ? de : en);
 const supportsRows = new Set<string>(RECORD_MODULE_IDS);
 const denied = () =>
   tr(
-    'Diese Ansicht ist nicht mehr verfügbar. Öffne das Dashboard erneut.',
+    'Diese Ansicht ist nicht mehr verfügbar. Öffnen Sie das Dashboard erneut.',
     'This view is no longer available. Reopen the dashboard.'
   );
 
@@ -407,9 +407,9 @@ export default function DashboardRecords(props: {
           <Show when={!data() && !error()}>
             <p class="db-record-note">
               {busy()
-                ? tr('Lade Einträge …', 'Loading records …')
+                ? tr('Einträge werden geladen …', 'Loading records …')
                 : tr(
-                    'Öffne das Modul, um den aktuellen Stand anzusehen.',
+                    'Öffnen Sie das Modul, um den aktuellen Stand anzusehen.',
                     'Open the module to see the current data.'
                   )}
             </p>

@@ -26,7 +26,7 @@ const tr = (de: string, en: string) => (lang() === 'de' ? de : en);
 const label = (id: string) =>
   DASHBOARD_BLOCKS.find((b) => b.id === id)?.label[lang()] ?? id;
 const descriptions: Record<string, [string, string]> = {
-  home: ['Deine Startseite mit Widgets', 'Home and widgets'],
+  home: ['Ihre Startseite mit Widgets', 'Home and widgets'],
   'for-you': ['Persönliche Vorschläge', 'Personal suggestions'],
   activity: ['Änderungen im Arbeitsbereich', 'Workspace activity'],
   contracts: ['Verträge und Unterschriften', 'Contracts and signatures'],
@@ -280,7 +280,7 @@ export default function Catalog(props: {
               fallback={
                 <p>
                   {tr(
-                    'Mit den Pfeilen änderst du die Reihenfolge.',
+                    'Mit den Pfeilen ändern Sie die Reihenfolge.',
                     'Use the arrows to change the order.'
                   )}
                 </p>
@@ -314,7 +314,7 @@ export default function Catalog(props: {
               >
                 <p role="alert">
                   {tr(
-                    'Kennzahlen derzeit nicht verfügbar. Öffne das Modul direkt.',
+                    'Kennzahlen derzeit nicht verfügbar. Öffnen Sie das Modul direkt.',
                     'Metrics unavailable. Open the source instead.'
                   )}
                 </p>
@@ -322,7 +322,7 @@ export default function Catalog(props: {
               <p>
                 {tab() === 'modules'
                   ? tr(
-                      'Wähle Kennzahlen mit + aus. Der Pfeil öffnet das Modul.',
+                      'Wählen Sie Kennzahlen mit + aus. Der Pfeil öffnet das Modul.',
                       'Use + to add a metric. The arrow opens the module.'
                     )
                   : tr(
@@ -452,7 +452,7 @@ export default function Catalog(props: {
               <Show when={!staged().length}>
                 <p class="db-nothing">
                   {tr(
-                    'Wähle zuerst ein Modul oder Beispiel.',
+                    'Wählen Sie zuerst ein Modul oder Beispiel.',
                     'Select a module or sample to start.'
                   )}
                 </p>

@@ -579,7 +579,7 @@ export function dashboardArtifact(
     </style>
     ${filters}
     ${glance}
-    <section class="grid">${body || `<p class="empty">${t('Wähle einen Baustein aus.', 'Choose a block.')}</p>`}</section>`,
+    <section class="grid">${body || `<p class="empty">${t('Wählen Sie einen Baustein aus.', 'Choose a block.')}</p>`}</section>`,
     footer: t(
       'Alle Werte sind Beispieldaten. Die Tabellen zeigen die Einzelwerte der Diagramme.',
       'All values are sample data. The tables show the exact values behind the charts.'

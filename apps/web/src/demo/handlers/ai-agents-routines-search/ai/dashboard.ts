@@ -169,7 +169,7 @@ async function apply(turn: AiTurn, command: Command): Promise<Beat[]> {
   ];
   const unavailable = () =>
     reply(
-      'Dieses Dashboard ist für dich gerade nicht verfügbar.',
+      'Dieses Dashboard ist für Sie gerade nicht verfügbar.',
       'This dashboard is not available to you right now.'
     );
   if (!sameViewer(turn)) return unavailable();
@@ -220,7 +220,7 @@ async function apply(turn: AiTurn, command: Command): Promise<Beat[]> {
   } else {
     if (command.action === 'create' && current)
       return reply(
-        'Diesen Dashboard-Namen gibt es schon. Bitte wähle einen anderen Namen.',
+        'Diesen Dashboard-Namen gibt es schon. Bitte wählen Sie einen anderen Namen.',
         'That dashboard name already exists. Please choose another one.'
       );
     const body = current
@@ -236,7 +236,7 @@ async function apply(turn: AiTurn, command: Command): Promise<Beat[]> {
     );
     if (result.status === 409)
       return reply(
-        'Das Dashboard wurde inzwischen geändert. Bitte versuche es noch einmal.',
+        'Das Dashboard wurde inzwischen geändert. Bitte versuchen Sie es noch einmal.',
         'The dashboard was updated in the meantime. Please try again.'
       );
     if (!result.ok) return unavailable();
@@ -289,7 +289,7 @@ export const DASHBOARD_PROVIDER: AiProvider = {
         kind: 'text',
         text:
           turn.locale === 'de'
-            ? 'Die Offline-Demo konnte den Dashboard-Stand nicht bestätigen. Bitte prüfe ihn in der Seitenleiste.'
+            ? 'Die Offline-Demo konnte den Dashboard-Stand nicht bestätigen. Bitte prüfen Sie ihn in der Seitenleiste.'
             : 'The offline demo could not confirm the dashboard version. Please check the sidebar.',
       },
     ]);
