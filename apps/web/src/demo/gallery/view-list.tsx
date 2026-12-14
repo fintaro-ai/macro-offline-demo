@@ -20,10 +20,7 @@ export function ViewGrid(props: {
     <div
       {...props.attrs}
       role={props.layout.list ? 'list' : undefined}
-      class={cn(
-        'grid',
-        props.layout.list ? 'divide-y divide-edge-muted' : 'gap-4'
-      )}
+      class={cn('grid', !props.layout.list && 'gap-4')}
       style={{ 'grid-template-columns': props.layout.columns }}
     >
       {props.children}
@@ -56,7 +53,9 @@ function RowHint(props: { hint: string }) {
 }
 
 /**
- * One entry of the list. The row itself is no click target: its actions are
+ * One entry of the list, its separator a bottom edge of its own: `Item`
+ * renders inside a `display: contents` layer, so a `divide-y` on the list
+ * would draw nothing. The row itself is no click target: its actions are
  * the card's buttons and links. Where the actions do not fit beside the text
  * (a phone, a narrow dock), they wrap under it, aligned to the right.
  */
@@ -78,7 +77,7 @@ export function ViewListRow(props: {
       role="listitem"
       size="sm"
       aria-current={props.current ? 'true' : undefined}
-      class="flex-wrap rounded-none not-touch:hover:bg-hover"
+      class="flex-wrap rounded-none border-b-edge-muted not-touch:hover:bg-hover"
     >
       {props.thumbnail}
       <Item.Content class="basis-48 gap-0.5">
