@@ -6,6 +6,7 @@ import CheckIcon from '@icon/system/regular/check.svg';
 import PaperPlaneTiltIcon from '@icon/system/regular/paper-plane-tilt.svg';
 import XIcon from '@icon/system/regular/x.svg';
 import { queryReadyGate } from '@queries/gate';
+import { createResizeObserver } from '@solid-primitives/resize-observer';
 import { useQuery } from '@tanstack/solid-query';
 import {
   createEffect,
@@ -73,9 +74,12 @@ function stayInWindow(panel: HTMLElement) {
     );
   };
   onElementConnect(panel, () => {
-    place();
-    window.addEventListener('resize', place);
-    onCleanup(() => window.removeEventListener('resize', place));
+    // Again whenever the window or the island's width changes (its badge, its transition)
+    const anchor = panel.parentElement;
+    createResizeObserver(
+      anchor ? [anchor, document.documentElement] : [document.documentElement],
+      place
+    );
   });
 }
 

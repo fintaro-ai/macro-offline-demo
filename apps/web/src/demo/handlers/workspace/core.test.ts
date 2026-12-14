@@ -299,4 +299,36 @@ it('counts an agent working in its sandbox as working, in the island and the coc
   expect(
     cockpit.body.agenten.find((a) => a.name === running!.name)?.arbeitet
   ).toBe(true);
+
+  const team = await call<{ agenten: { name: string; arbeitet: boolean }[] }>(
+    'GET',
+    '/team'
+  );
+  expect(
+    team.body.agenten.find((a) => a.name === running!.name)?.arbeitet
+  ).toBe(true);
+});
+
+it('does not count a paused agent as working because its sandbox still plays', async () => {
+  const island = await call<{ laufend: { agent: string } | null }>(
+    'GET',
+    '/insel'
+  );
+  const name = island.body.laufend!.agent;
+
+  await call('POST', '/switch', { userId: MAX.userId });
+  const itTeam = await call<{ agenten: { id: string; name: string }[] }>(
+    'GET',
+    '/it/page/team'
+  );
+  const agent = itTeam.body.agenten.find((a) => a.name === name)!;
+  await call('POST', '/it/agent', { id: agent.id, pause: true });
+  await call('POST', '/switch', { userId: DEMO_VIEWER.userId });
+
+  const cockpit = await call<{
+    agenten: { name: string; arbeitet: boolean }[];
+  }>('GET', '/lage');
+  expect(cockpit.body.agenten.find((a) => a.name === name)?.arbeitet).toBe(
+    false
+  );
 });

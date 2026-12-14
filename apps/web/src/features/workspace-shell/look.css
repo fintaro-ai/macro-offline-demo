@@ -423,7 +423,7 @@ html[data-workspace-shell][data-theme-light="false"] .ws-wechsler-flaeche::after
 /* Centred below the island; --ws-insel-shift (set in insel.tsx) keeps it inside the window */
 .ws-insel-fallen { position: absolute; left: 50%; top: calc(100% + 10px); width: min(560px, calc(100vw - 1.5rem)); z-index: 45; box-sizing: border-box;
   border-radius: 28px; background: #0b0b0f; color: #fff; padding: 16px 18px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 24px 60px rgba(0, 0, 0, .35);
-  transform: translateX(calc(-50% + var(--ws-insel-shift, 0px))); transform-origin: 50% 0; animation: ws-insel-fallen .34s cubic-bezier(.3, 1.3, .4, 1) both; }
+  transform: translateX(calc(-50% + var(--ws-insel-shift, 0px))); transform-origin: 50% 0; animation: ws-insel-fallen .34s cubic-bezier(.3, 1.3, .4, 1) backwards; }
 .ws-insel-panel { width: min(780px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 9rem); overflow-y: auto; }
 .ws-insel-knopf { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .ws-insel-knopf-weich { background: rgba(255, 255, 255, .12); color: #fff; }

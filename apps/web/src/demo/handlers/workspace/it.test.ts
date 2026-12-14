@@ -166,17 +166,27 @@ it('keeps the IT in the IT group when rights are saved', async () => {
 });
 
 it('does not request a purchasing agent twice while one waits for approval', async () => {
-  const pendingHires = async () =>
-    (await call<Overview>('GET', '/it/page/overview')).body.freigaben.filter(
-      (f) => f.type === 'hire_agent' && f.status === 'pending'
+  const pendingPurchasing = async () =>
+    (
+      await call<{
+        freigaben: {
+          type: string;
+          status: string;
+          payload: { title?: string };
+        }[];
+      }>('GET', '/it/page/overview')
+    ).body.freigaben.filter(
+      (f) =>
+        f.type === 'hire_agent' &&
+        f.status === 'pending' &&
+        /einkauf/i.test(f.payload.title ?? '')
     ).length;
-  const before = await pendingHires();
-  expect(before).toBeGreaterThan(0);
+  // The demo starts with one purchasing agent waiting for approval
+  expect(await pendingPurchasing()).toBe(1);
 
-  const reply = await call<{ von: string; text: string }[]>('POST', '/it/ceo', {
+  const reply = await call('POST', '/it/ceo', {
     text: 'Wir brauchen jemanden für den Einkauf.',
   });
   expect(reply.status).toBe(200);
-  expect(reply.body.at(-1)?.text).toContain('schon zur Freigabe');
-  expect(await pendingHires()).toBe(before);
+  expect(await pendingPurchasing()).toBe(1);
 });

@@ -47,7 +47,7 @@ import {
   sitzungen,
 } from './lib/sandbox';
 import { apiMitScreen, apiPersona } from './lib/session';
-import { teamAgenten, teamFuer } from './lib/team';
+import { sandboxAktivAnbinden, teamAgenten, teamFuer } from './lib/team';
 
 type Body = Record<string, unknown>;
 
@@ -113,16 +113,12 @@ function cockpit(person: Persona): CockpitState {
   return {
     team: team.name || person.abteilung,
     firma: Boolean(company),
-    agenten: agenten.map((a) => {
-      // The island also counts agents working in their sandbox
-      const stand = island.agenten.find((x) => x.id === a.id) ?? a;
-      return {
-        id: a.id,
-        name: a.name,
-        arbeitet: stand.arbeitet,
-        ...(stand.aufgabe ? { aufgabe: stand.aufgabe } : {}),
-      };
-    }),
+    agenten: agenten.map((a) => ({
+      id: a.id,
+      name: a.name,
+      arbeitet: a.arbeitet,
+      ...(a.aufgabe ? { aufgabe: a.aufgabe } : {}),
+    })),
     aufgaben: tasks.slice(0, 8).map((task) => ({
       id: task.id,
       title: task.title,
@@ -304,6 +300,15 @@ function notesCommand(person: Persona, b: Body) {
 
 // ---------- Island ----------
 
+sandboxAktivAnbinden(
+  (person, agentIds) =>
+    new Map(
+      sitzungen(person)
+        .filter((s) => agentIds.has(s.agent.id) && s.status === 'laeuft')
+        .map((s) => [s.agent.id, s.aufgabe])
+    )
+);
+
 inselAnbinden({
   sandbox: {
     laufend(person, agentIds) {
@@ -324,13 +329,6 @@ inselAnbinden({
         schritt: view.szene.schritte[progress.schritt]?.text,
         fortschritt: Math.min(1, (progress.schritt + progress.anteil) / steps),
       };
-    },
-    aktiv(person, agentIds) {
-      return new Map(
-        sitzungen(person)
-          .filter((s) => agentIds.has(s.agent.id) && s.status === 'laeuft')
-          .map((s) => [s.agent.id, s.aufgabe])
-      );
     },
     wartet(person, agentIds) {
       return sitzungen(person)

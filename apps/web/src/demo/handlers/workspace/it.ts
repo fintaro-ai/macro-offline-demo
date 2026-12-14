@@ -216,11 +216,7 @@ type Geplant = {
 /** Whether the message asks for a purchasing agent the team does not have yet. */
 function asksForPurchasing(text: string, team: PcAgent[]): boolean {
   return (
-    /einstell|brauchen jemand|neuen agent|neuer agent|einkauf|need someone|purchas/.test(
-      text
-    ) &&
-    !team.some((a) => /einkauf/i.test(a.name)) &&
-    /einkauf|purchas/.test(text)
+    /einkauf|purchas/.test(text) && !team.some((a) => /einkauf/i.test(a.name))
   );
 }
 
