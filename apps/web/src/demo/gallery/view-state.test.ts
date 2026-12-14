@@ -14,6 +14,7 @@ import {
   THUMB_SIZES,
   thumbLayout,
   toggleCollapsed,
+  VIEW_SIZES,
   writeViewPrefs,
 } from './view-state';
 
@@ -48,17 +49,36 @@ describe('thumbnail sizes', () => {
       columns: 'repeat(2, minmax(0, 1fr))',
       row: false,
       terse: true,
+      list: false,
     });
     expect(thumbLayout('medium', true)).toEqual({
       columns: 'minmax(0, 1fr)',
       row: true,
       terse: false,
+      list: false,
     });
     expect(thumbLayout('large', true)).toEqual({
       columns: 'minmax(0, 1fr)',
       row: false,
       terse: false,
+      list: false,
     });
+  });
+
+  it('offers the list after the card sizes, one row per entry on every surface', () => {
+    expect(VIEW_SIZES).toEqual(['small', 'medium', 'large', 'list']);
+    const row = {
+      columns: 'minmax(0, 1fr)',
+      row: true,
+      terse: false,
+      list: true,
+    };
+    expect(thumbLayout('list', false)).toEqual(row);
+    expect(thumbLayout('list', true)).toEqual(row);
+    for (const size of THUMB_SIZES) {
+      expect(thumbLayout(size, false).list).toBe(false);
+      expect(thumbLayout(size, true).list).toBe(false);
+    }
   });
 });
 
@@ -80,6 +100,23 @@ describe('remembered view choices', () => {
   it('live under the demo prefix, so starts and language switches keep them', () => {
     expect(OVERVIEW_VIEW_KEY.startsWith('macro-demo:')).toBe(true);
     expect(GALLERY_VIEW_KEY.startsWith('macro-demo:')).toBe(true);
+  });
+
+  it('keep the list, and still load the card sizes stored before it', () => {
+    writeViewPrefs(GALLERY_VIEW_KEY, { size: 'list', collapsed: ['kits'] });
+    expect(readViewPrefs(GALLERY_VIEW_KEY)).toEqual({
+      size: 'list',
+      collapsed: ['kits'],
+    });
+    // What a build without the list wrote.
+    localStorage.setItem(
+      OVERVIEW_VIEW_KEY,
+      JSON.stringify({ v: 1, size: 'large', collapsed: ['files'] })
+    );
+    expect(readViewPrefs(OVERVIEW_VIEW_KEY)).toEqual({
+      size: 'large',
+      collapsed: ['files'],
+    });
   });
 
   it('fall back field by field on anything unreadable', () => {
