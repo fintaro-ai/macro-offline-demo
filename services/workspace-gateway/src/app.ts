@@ -42,20 +42,21 @@ export function createApp(deps: Deps): GatewayApp {
   app.get('/health', (c) => c.json({ ok: true }));
 
   // One span per request, joined to the browser's trace (`traceparent`).
+  // Its fields hold ids only: the opaque person id, never the Macro user id.
   app.use('/workspace/*', async (c, next) => {
     const traceparent = c.req.header('traceparent');
     const run = () =>
       Telemetry.span(
         'workspace.request',
-        {
-          attributes: {
-            'http.request.method': c.req.method,
-            'url.path': c.req.path,
-          },
-        },
+        { attributes: { 'http.request.method': c.req.method } },
         async (span) => {
           await next();
+          // After `next`, the route path is the matched handler's.
+          span.setAttr('http.route', c.req.routePath);
           span.setAttr('http.response.status_code', c.res.status);
+          if (c.res.status >= 500) {
+            span.error(new Error(`HTTP ${c.res.status}`));
+          }
           const caller = c.get('caller');
           if (caller) {
             span.setAttr('workspace.tenant', caller.tenant);
