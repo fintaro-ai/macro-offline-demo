@@ -51,10 +51,21 @@ const TEAM = z.object({
 
 const CHANNEL = z.object({ channel_id: z.string() });
 
+/** A Macro answer with its body read (`null` when empty). */
+interface MacroResponse {
+  status: number;
+  ok: boolean;
+  body: unknown;
+}
+
 export class HttpMacroClient implements MacroPort {
   private readonly baseUrl: string;
 
-  constructor(baseUrl: string) {
+  constructor(
+    baseUrl: string,
+    /** How long Macro may take before the route answers 502. */
+    private readonly timeoutMs = 5000
+  ) {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
   }
 
@@ -68,7 +79,7 @@ export class HttpMacroClient implements MacroPort {
     if (response.status === 401 || response.status === 403) return null;
     if (!response.ok) throw new UpstreamError('Anmeldung nicht prüfbar');
 
-    const parsed = WHO_AM_I.safeParse(await response.json());
+    const parsed = WHO_AM_I.safeParse(response.body);
     if (!parsed.success) throw new UpstreamError('Anmeldung nicht prüfbar');
     if (!parsed.data.userId || parsed.data.isAgent) return null;
     return { userId: parsed.data.userId, name: parsed.data.name ?? null };
@@ -79,7 +90,7 @@ export class HttpMacroClient implements MacroPort {
     if (response.status === 204) return [];
     if (!response.ok) throw new UpstreamError('Team gerade nicht abrufbar');
 
-    const parsed = TEAM.safeParse(await response.json());
+    const parsed = TEAM.safeParse(response.body);
     if (!parsed.success) throw new UpstreamError('Team gerade nicht abrufbar');
     return parsed.data.members.map((member) => member.user_id);
   }
@@ -94,7 +105,7 @@ export class HttpMacroClient implements MacroPort {
     );
     if (!response.ok) throw new UpstreamError('Chat gerade nicht erreichbar');
 
-    const parsed = CHANNEL.safeParse(await response.json());
+    const parsed = CHANNEL.safeParse(response.body);
     if (!parsed.success)
       throw new UpstreamError('Chat gerade nicht erreichbar');
     return parsed.data.channel_id;
@@ -111,14 +122,18 @@ export class HttpMacroClient implements MacroPort {
     if (!response.ok) throw new UpstreamError('Chat gerade nicht erreichbar');
   }
 
-  /** One Macro request in a client span, with the session and trace forwarded. */
+  /**
+   * One Macro request in a client span, with the session and trace
+   * forwarded. The body is read here, inside the timeout, so a slow or
+   * broken answer becomes 502 too.
+   */
   private call(
     spanName: string,
     auth: ForwardedAuth,
     method: 'GET' | 'POST',
     path: string,
     body?: unknown
-  ): Promise<Response> {
+  ): Promise<MacroResponse> {
     return Telemetry.span(spanName, { kind: 'client' }, async (span) => {
       const headers: Record<string, string> = { accept: 'application/json' };
       if (auth.cookie) headers.cookie = auth.cookie;
@@ -131,9 +146,14 @@ export class HttpMacroClient implements MacroPort {
           method,
           headers,
           body: body === undefined ? undefined : JSON.stringify(body),
+          signal: AbortSignal.timeout(this.timeoutMs),
         });
         span.setAttr('http.response.status_code', response.status);
-        return response;
+        // Only a successful answer's body is read; error bodies are not JSON.
+        if (!response.ok) await response.body?.cancel();
+        const text = response.ok ? await response.text() : '';
+        const json: unknown = text ? JSON.parse(text) : null;
+        return { status: response.status, ok: response.ok, body: json };
       } catch (error) {
         span.error(error);
         throw new UpstreamError('Macro gerade nicht erreichbar');

@@ -9,6 +9,9 @@ import { Telemetry } from '@macro-inc/observability';
 import { NotImplementedYetError, UpstreamError } from '../errors';
 import type { Caller } from '../identity/caller';
 
+/** How long an external system may take before the route answers 502. */
+export const OUTBOUND_TIMEOUT_MS = 5000;
+
 export class HttpAdapter {
   private readonly baseUrl: string;
 
@@ -33,6 +36,7 @@ export class HttpAdapter {
   ): Promise<unknown> {
     const spanName = `${this.system.toLowerCase()}.request`;
     return Telemetry.span(spanName, { kind: 'client' }, async (span) => {
+      // The directory's opaque person id, never the Macro user id (an email).
       span.setAttr('workspace.tenant', caller.tenant);
       span.setAttr('workspace.person_id', caller.persona.id);
 
@@ -46,19 +50,25 @@ export class HttpAdapter {
       if (body !== undefined) headers['content-type'] = 'application/json';
       span.injectTraceHeaders(headers);
 
-      const response = await fetch(`${this.baseUrl}${path}`, {
-        method,
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-      }).catch((error: unknown) => {
+      // The body is read inside the timeout, so a slow answer is a 502 too.
+      try {
+        const response = await fetch(`${this.baseUrl}${path}`, {
+          method,
+          headers,
+          body: body === undefined ? undefined : JSON.stringify(body),
+          signal: AbortSignal.timeout(OUTBOUND_TIMEOUT_MS),
+        });
+        span.setAttr('http.response.status_code', response.status);
+        if (!response.ok) {
+          await response.body?.cancel();
+          throw new UpstreamError(`${this.system} hat einen Fehler gemeldet`);
+        }
+        return await response.json();
+      } catch (error) {
         span.error(error);
+        if (error instanceof UpstreamError) throw error;
         throw new UpstreamError(`${this.system} gerade nicht erreichbar`);
-      });
-      span.setAttr('http.response.status_code', response.status);
-      if (!response.ok) {
-        throw new UpstreamError(`${this.system} hat einen Fehler gemeldet`);
       }
-      return response.json();
     });
   }
 }

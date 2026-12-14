@@ -6,7 +6,8 @@
  * (demo-only: personas, switch, demo fill/reset) is deliberately absent.
  */
 import { Telemetry } from '@macro-inc/observability';
-import { Hono } from 'hono';
+import { type Context, Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { HttpError } from './errors';
 import { type Caller, resolveCaller } from './identity/caller';
 import type { PersonDirectory } from './identity/directory';
@@ -32,6 +33,11 @@ export interface Deps {
   sandbox: SandboxPort;
   now: () => Date;
 }
+
+const SMALL_BODY = 256 * 1024;
+const PHOTO_BODY = 4 * 1024 * 1024;
+
+const tooLarge = (c: Context) => c.json({ error: 'Anfrage zu groß' }, 413);
 
 export type GatewayEnv = { Variables: { caller: Caller } };
 export type GatewayApp = Hono<GatewayEnv>;
@@ -70,6 +76,15 @@ export function createApp(deps: Deps): GatewayApp {
     }
     await run();
   });
+
+  // Bodies are small JSON; only delivery-note photos need more.
+  const smallBody = bodyLimit({ maxSize: SMALL_BODY, onError: tooLarge });
+  const photoBody = bodyLimit({ maxSize: PHOTO_BODY, onError: tooLarge });
+  app.use('/workspace/*', (c, next) =>
+    c.req.path === '/workspace/lieferscheine'
+      ? photoBody(c, next)
+      : smallBody(c, next)
+  );
 
   // Every route resolves the person from the Macro session first.
   app.use('/workspace/*', async (c, next) => {
