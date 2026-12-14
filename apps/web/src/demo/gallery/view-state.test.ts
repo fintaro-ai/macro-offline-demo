@@ -169,11 +169,11 @@ describe('sections', () => {
 
   it('keep the last one in a gap, and start on the first', () => {
     const order = ['a', 'b', 'c'];
-    expect(pickActiveSection(new Set(), order, 'b')).toBe('b');
-    expect(pickActiveSection(new Set(), order, undefined)).toBe('a');
+    expect(pickActiveSection(new Set<string>(), order, 'b')).toBe('b');
+    expect(pickActiveSection(new Set<string>(), order, undefined)).toBe('a');
     // A section the filter removed is not kept.
-    expect(pickActiveSection(new Set(), order, 'gone')).toBe('a');
-    expect(pickActiveSection(new Set(), [], 'a')).toBeUndefined();
+    expect(pickActiveSection(new Set<string>(), order, 'gone')).toBe('a');
+    expect(pickActiveSection(new Set<string>(), [], 'a')).toBeUndefined();
   });
 });
 
