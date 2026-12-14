@@ -38,7 +38,7 @@ const prefix = process.argv[3] || require('node:path').join(require('node:fs').m
    const item=cat.locator('[data-module="'+m.id+'"] .db-select')
    if(await item.getAttribute('aria-pressed')!=='true')await item.click()
  }
- await cat.getByRole('radio',{name:/Beispiele/}).click()
+ await cat.locator('label').filter({hasText:/^Beispiele/}).first().click()
  for(const item of await cat.locator('.db-select').all())await item.click()
  await shot('examples')
  await cat.getByRole('button',{name:'Übernehmen'}).click()
