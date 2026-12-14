@@ -449,12 +449,14 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
 
   /**
    * Says at once when typed or pasted text cannot be a code (`final` on
-   * blur; while typing it only clears that error once the text looks right).
+   * blur). Only an edit clears that error, once the text looks right: on blur
+   * the text is unchanged, and text that only looks like a code may already
+   * have been refused for real.
    */
   function checkCode(text: string, final: boolean) {
     const bad = text.trim() !== '' && !looksLikeCode(text);
     if (bad && final) setState('inlineError', 'bad-code');
-    else if (!bad && state.inlineError === 'bad-code')
+    else if (!bad && !final && state.inlineError === 'bad-code')
       setState('inlineError', null);
   }
 

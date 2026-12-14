@@ -147,6 +147,19 @@ describe('Live together dialog', () => {
     );
     const connect = screen.getByRole('button', { name: 'Connect' });
     expect(connect.hasAttribute('disabled')).toBe(false);
+    // Pasted text shaped like a code that is none: refused, and the reason
+    // stays when focus leaves the field (as it does on the way to Connect).
+    fireEvent.input(reply, {
+      target: { value: 'ML2.xxxxxxxxxxxxxxxxxxxxxxxx' },
+    });
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      "That isn't a valid code. Copy all of it."
+    );
+    fireEvent.blur(reply);
+    expect(screen.getByRole('alert').textContent).toBe(
+      "That isn't a valid code. Copy all of it."
+    );
+    fireEvent.input(reply, { target: { value: '' } });
     // A reply to an older invite is refused; this invite still waits.
     fireEvent.input(reply, {
       target: { value: 'ML2.aaOld1~reply-to-an-older-invite' },
