@@ -7,13 +7,13 @@ import { LEASE_MS } from './live-host.mjs';
 const source=readFileSync(new URL('../../apps/web/public/demo-live/client.js',import.meta.url),'utf8');
 const english=readFileSync(new URL('../../apps/web/src/lib/i18n/locales/en/demo-live-together.ts',import.meta.url),'utf8');
 
-function create(href,fetch=()=>assert.fail('no request expected'),rtc,clock=Date) {
+function create(href,fetch=()=>assert.fail('no request expected'),rtc,clock=Date,extra={}) {
   const calls=[],events=[],states=[],timers=[];
   const window={fetch,RTCPeerConnection:rtc,addEventListener(){}};
   window.top=window;
   const history={replaceState(_,__,x){calls.push(x)}};
   vm.runInNewContext(source,{URL,window,history,location:{href},crypto:webcrypto,WebAssembly,
-    btoa,atob,AbortSignal,setTimeout:(f,ms)=>timers.push(Object.assign(()=>f(),{ms})),clearTimeout(){},Date:clock});
+    btoa,atob,AbortSignal,setTimeout:(f,ms)=>timers.push(Object.assign(()=>f(),{ms})),clearTimeout(){},Date:clock,...extra});
   const api=window.MacroLive;
   api.mount({status:v=>states.push(v),receive:v=>events.push(v)});
   return {calls,events,states,api,timers};
@@ -280,6 +280,48 @@ test('a dropped host link retries only as long as the host lease, then ends with
   assert.equal(LEASE_MS,10000);
   assert.ok(clock.t<=10000+320,'ended at '+clock.t);
   assert.ok(clock.t>=9000,'ended at '+clock.t);
+});
+
+test('a page busy booting keeps its host lease through a worker; a silent page loses it',async()=>{
+  const workers=[];
+  let source='';
+  class FakeBlob{constructor(parts){source=parts.join('');}}
+  class TestURL extends URL{static createObjectURL(){return 'blob:keeper';} static revokeObjectURL(){}}
+  class FakeWorker{constructor(){this.source=source;this.sent=[];workers.push(this);} postMessage(m){this.sent.push(m);} terminate(){this.ended=true;}}
+  const rt=create('http://192.168.1.4/?demo-connect=join#pair='+A,async()=>json(200,{cursor:3,network:'wlan',peer:false,events:[]}),
+    undefined,Date,{Worker:FakeWorker,Blob:FakeBlob,URL:TestURL});
+  await tick();
+  const [keeper]=workers;
+  assert.equal(rt.states.at(-1).state,'waiting');
+  // Each answered poll tells the worker how far the page has read.
+  assert.deepEqual(keeper.sent,[3]);
+  // The worker's own code, on a clock of its own.
+  const clock={t:0},fetched=[];
+  let every,answers=0;
+  const scope={Date:{now:()=>clock.t},setInterval(f,ms){every=f;assert.equal(ms,2000);},
+    fetch:async(url,init)=>{fetched.push({url,init});return {ok:true};},postMessage(){answers++;}};
+  vm.runInNewContext(keeper.source,scope);
+  const step=async()=>{clock.t+=2000;every();await tick();};
+  // While the page polls itself, the worker stays quiet.
+  scope.onmessage({data:3});
+  await step();
+  assert.equal(fetched.length,0);
+  // The page goes quiet (its main thread busy): the worker answers the host for it,
+  // from the page's cursor, as the same client.
+  await step();
+  assert.equal(fetched.length,1);
+  assert.equal(fetched[0].url,'http://192.168.1.4/__macro_live?after=3');
+  assert.equal(fetched[0].init.headers.Authorization,'Bearer '+A);
+  assert.equal(answers,1);
+  keeper.onmessage();
+  // A page silent for longer than BUSY_MS is gone or frozen: the worker lets the lease run out.
+  while(clock.t<=30000) await step();
+  const sent=fetched.length;
+  await step();
+  await step();
+  assert.equal(fetched.length,sent);
+  rt.api.close();
+  assert.equal(keeper.ended,true);
 });
 
 // A stand-in RTCPeerConnection: enough of the signaling states for invites and replies.

@@ -50,6 +50,24 @@
   const fail = code => Object.assign(new Error(code), {code});
   // The private host's lease (scripts/demo-pages/live-host.mjs): a side silent this long has gone.
   const LEASE_MS = 10000;
+  // Booting the app can keep this page's main thread busy for longer than the lease. A
+  // worker answers the host meanwhile, only while the page itself polled within BUSY_MS
+  // and not in the last few seconds: a closed or frozen page still loses its lease.
+  const BUSY_MS = 30000;
+  function keeper(address, headers, onHeard) {
+    let worker;
+    try {
+      const source = 'let c=0,t=Date.now();onmessage=e=>{c=e.data;t=Date.now();};' +
+        'setInterval(()=>{const q=Date.now()-t;if(q<2500||q>' + BUSY_MS + ')return;' +
+        'fetch(' + JSON.stringify(address) + '+"?after="+c,{headers:' + JSON.stringify(headers) +
+        ',credentials:"omit",cache:"no-store",redirect:"error",mode:"same-origin"})' +
+        '.then(r=>{if(r.ok)postMessage(0);},()=>{});},2000);';
+      const blob = URL.createObjectURL(new Blob([source], {type:'text/javascript'}));
+      try { worker = new Worker(blob); } finally { URL.revokeObjectURL(blob); }
+    } catch { return null; /* Without workers only the page itself polls, as before. */ }
+    worker.onmessage = onHeard;
+    return worker;
+  }
   // A direct pairing whose reply has been pasted connects within this, or has no path.
   const CONNECT_MS = 20000;
   let ui, session, mounted = false;
@@ -71,6 +89,7 @@
     clearTimeout(s.poll);
     clearTimeout(s.retry);
     clearTimeout(s.connect);
+    s.keeper?.terminate();
     if (s.shutdown) s.shutdown();
     s.channel?.close();
     s.pc?.close();
@@ -103,6 +122,9 @@
     // The last answer from the host: the lease runs from there, on both ends.
     let heard = Date.now();
     const leaseLeft = () => heard + LEASE_MS - Date.now();
+    s.keeper = keeper(new URL('/__macro_live', location.href).href, headers, () => {
+      if (s === session) heard = Date.now();
+    });
     const request = (after, body, closing=false, seq) => nativeFetch('/__macro_live'+after,{
       method:body?'POST':'GET',headers:seq?{...headers,'X-Demo-Seq':String(seq)}:headers,
       body:body && JSON.stringify(body),credentials:'omit',
@@ -174,6 +196,7 @@
         misses=0;
         heard=Date.now();
         cursor=data.cursor;
+        s.keeper?.postMessage(cursor);
         s.network=data.network;
         if (data.peer) s.connected=true;
         if (!started || peer!==data.peer) report(s, data.peer?'connected':'waiting');
