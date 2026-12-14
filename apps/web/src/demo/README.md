@@ -965,8 +965,10 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   (`moduleFrameUrl`: `frameAddress(…, { kit: 'saved' })` plus `demo-clean`
   and `#<route>`), scaled to the dialog, only while the module is on and has a
   route. One dialog, so one live frame at a time, removed on close; Open
-  navigates there. On touch a tap on the picture opens the same preview as a
-  sheet (phone frame). A module's screenshot is a feature or file card's shot
+  navigates there. The loaded module takes the focus, so an Escape it leaves
+  unhandled closes the dialog too. On touch a tap on the picture opens the
+  same preview as a sheet (phone frame), with Close and Open in the sheet's
+  pinned `Dialog.Footer` below its scrolling body. A module's screenshot is a feature or file card's shot
   where one covers its route (`MODULE_SPECS`), else its own `module-<route>`
   shot (`MODULE_SHOTS`, taken by `gallery-shots.ts --sections=modules`), else
   its icon on a tile. Spans `demo.overview_module_switch` and

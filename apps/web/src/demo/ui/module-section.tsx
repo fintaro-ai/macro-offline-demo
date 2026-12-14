@@ -504,6 +504,7 @@ function LiveFrame(props: {
   card: ModuleCard;
   route: string;
   device: 'desktop' | 'phone';
+  onEscape: () => void;
 }) {
   const [box, setBox] = createSignal<HTMLElement>();
   const size = createElementSize(box);
@@ -538,7 +539,19 @@ function LiveFrame(props: {
             height: `${frame().height}px`,
             transform: `scale(${scale()})`,
           }}
-          onLoad={() => setLoaded(true)}
+          onLoad={(event) => {
+            setLoaded(true);
+            // The module takes the focus once it has loaded, so the dialog
+            // never sees Escape; an Escape the module leaves unhandled closes it.
+            event.currentTarget.contentWindow?.addEventListener(
+              'keydown',
+              (key) => {
+                if (key.key === 'Escape' && !key.defaultPrevented) {
+                  props.onEscape();
+                }
+              }
+            );
+          }}
         />
         <Show when={!loaded()}>
           <div class="absolute inset-0 flex items-center justify-center bg-page text-sm text-ink-muted">
@@ -633,10 +646,17 @@ function PreviewDialog(props: {
                   card={card}
                   route={route()}
                   device={props.compact ? 'phone' : 'desktop'}
+                  onEscape={props.onClose}
                 />
               )}
             </Show>
-            <div class="flex flex-wrap justify-end gap-2">
+            {/* On a phone the footer stays pinned below the sheet's scrolling body. */}
+            <Dialog.Footer
+              class={cn(
+                'flex-wrap justify-end gap-2 border-t-0',
+                props.compact ? 'px-5' : 'min-h-0 px-0'
+              )}
+            >
               <Button
                 variant="ghost"
                 size={viewButtonSize()}
@@ -656,7 +676,7 @@ function PreviewDialog(props: {
                   </Button>
                 )}
               </Show>
-            </div>
+            </Dialog.Footer>
           </div>
         )}
       </Show>
