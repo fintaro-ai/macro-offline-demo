@@ -119,6 +119,18 @@ describe('the Netzplan', () => {
     expect(document.querySelector('[data-netzplan-details]')).toBeNull();
   });
 
+  it('keeps the example rows and selection when the tab comes back', () => {
+    render(() => <NetzplanRouteView />);
+    const before = all('[data-netzplan-node]');
+    fireEvent.click(before[0]);
+    // Returning to the tab touches the session, which emits a new state.
+    document.dispatchEvent(new Event('visibilitychange'));
+    const after = all('[data-netzplan-node]');
+    expect(after).toHaveLength(before.length);
+    after.forEach((row, index) => expect(row).toBe(before[index]));
+    expect(after[0].getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('switches to the list, grouped, and remembers it', () => {
     const first = render(() => <NetzplanRouteView />);
     fireEvent.click(screen.getByRole('radio', { name: 'List' }));
