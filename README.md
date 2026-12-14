@@ -17,8 +17,6 @@
 
 ## Allgemeine Offline-Demo
 
-[Netzplan](https://fintaro-ai.github.io/macro-offline-demo/?demo-map=1) · [Live-Kopplung](https://fintaro-ai.github.io/macro-offline-demo/?demo-connect=1) · [Betrieb im WLAN oder über Tailscale](docs/demo/LIVE.md)
-
 Die eigenständige Offline-Demo von Fintaro enthält den Macro-Webclient, das Branding Studio und synthetische DACH-Daten auf Deutsch und Englisch.
 
 **[Live im Browser öffnen](https://fintaro-ai.github.io/macro-offline-demo/)** · **[Offline-Demo herunterladen](https://github.com/fintaro-ai/macro-offline-demo/releases/download/offline-demo-2026-11-30-4f74c67e/macro-offline-demo-4f74c67e-f780bbbe7240.html.zip)** · **[Galerie mit acht Marken und 56 Ansichten](docs/demo/README.md)** · **[Build und Prüfungen](apps/web/src/demo/README.md)**
