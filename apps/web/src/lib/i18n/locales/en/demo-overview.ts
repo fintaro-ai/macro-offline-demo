@@ -61,9 +61,6 @@ export default {
   modulesAll: 'All',
   modulesOn: 'On',
   modulesOff: 'Off',
-  modulesView: 'Module view',
-  modulesGallery: 'Gallery',
-  modulesList: 'List',
   modulesActive: {
     one: '{{count}} of {{total}} active',
     other: '{{count}} of {{total}} active',

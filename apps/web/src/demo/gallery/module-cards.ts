@@ -147,10 +147,6 @@ export type ModuleState = 'all' | 'on' | 'off';
 
 export const MODULE_STATES: readonly ModuleState[] = ['all', 'on', 'off'];
 
-export type ModuleView = 'gallery' | 'list';
-
-export const MODULE_VIEWS: readonly ModuleView[] = ['gallery', 'list'];
-
 /** Whether the module shows under the stored list of switched parts. */
 export function moduleOn(card: ModuleCard, hidden: readonly string[]): boolean {
   return partShownIn(hidden, card.part.id);
@@ -186,10 +182,15 @@ export function countOn(
   return cards.filter((card) => moduleOn(card, hidden)).length;
 }
 
-export type ModulePrefs = { state: ModuleState; view: ModuleView };
+/**
+ * The section's own choice: its on/off filter. Cards or list follow the
+ * overview's view (`gallery/view-state.ts`); a stored `view` from before is
+ * ignored.
+ */
+export type ModulePrefs = { state: ModuleState };
 
 export function defaultModulePrefs(): ModulePrefs {
-  return { state: 'all', view: 'gallery' };
+  return { state: 'all' };
 }
 
 /** What a stored value says; every field falls back on its own. */
@@ -201,11 +202,9 @@ export function parseModulePrefs(raw: string | null): ModulePrefs {
     if (typeof value !== 'object' || value === null) return prefs;
     const record = value as Record<string, unknown>;
     const state = MODULE_STATES.find((each) => each === record.state);
-    const view = MODULE_VIEWS.find((each) => each === record.view);
     if (state) prefs.state = state;
-    if (view) prefs.view = view;
   } catch {
-    // Unreadable choices are the default view.
+    // Unreadable choices are the default filter.
   }
   return prefs;
 }

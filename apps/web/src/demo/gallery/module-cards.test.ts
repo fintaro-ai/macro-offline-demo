@@ -102,18 +102,11 @@ describe('module cards', () => {
   });
 
   it('read stored preferences field by field', () => {
-    expect(parseModulePrefs(null)).toEqual({ state: 'all', view: 'gallery' });
+    expect(parseModulePrefs(null)).toEqual({ state: 'all' });
     expect(parseModulePrefs('{"state":"off","view":"list"}')).toEqual({
       state: 'off',
-      view: 'list',
     });
-    expect(parseModulePrefs('{"state":"maybe","view":"list"}')).toEqual({
-      state: 'all',
-      view: 'list',
-    });
-    expect(parseModulePrefs('not json')).toEqual({
-      state: 'all',
-      view: 'gallery',
-    });
+    expect(parseModulePrefs('{"state":"maybe"}')).toEqual({ state: 'all' });
+    expect(parseModulePrefs('not json')).toEqual({ state: 'all' });
   });
 });

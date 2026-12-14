@@ -456,8 +456,9 @@ describe('the Modules section', { timeout: SLOW_TEST_MS }, () => {
     expect(moduleCard('calendar').hasAttribute('data-module-on')).toBe(true);
   });
 
-  it('lists the modules one per row and keeps the view', () => {
+  it('lists the modules one per row with the overview list, and keeps it', () => {
     open();
+    expect(document.querySelector('[data-module-grid]')).not.toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: 'List' }));
     expect(document.querySelector('[data-module-list]')).not.toBeNull();
     expect(document.querySelector('[data-module-grid]')).toBeNull();

@@ -44,11 +44,9 @@ import {
   countOn,
   filterModules,
   MODULE_STATES,
-  MODULE_VIEWS,
   type ModuleCard,
   type ModulePrefs,
   type ModuleState,
-  type ModuleView,
   moduleOn,
   offeredModules,
   parseModulePrefs,
@@ -77,11 +75,6 @@ const STATE_LABELS = {
   on: 'demoOverview.modulesOn',
   off: 'demoOverview.modulesOff',
 } as const satisfies Record<ModuleState, string>;
-
-const VIEW_LABELS = {
-  gallery: 'demoOverview.modulesGallery',
-  list: 'demoOverview.modulesList',
-} as const satisfies Record<ModuleView, string>;
 
 function moduleTitle(card: ModuleCard): string {
   return t(card.part.labelKey);
@@ -114,8 +107,8 @@ function writePrefs(prefs: ModulePrefs): void {
 
 /**
  * The modules this page offers and the section's own filter: the overview's
- * search (`query`) narrows them, the state filter (All, On, Off) the cards
- * shown, and the view picks gallery or list. Reactive to the choice.
+ * search (`query`) narrows them and the state filter (All, On, Off) the cards
+ * shown; cards or list follow the overview's view. Reactive to the choice.
  */
 export function createModules(query: () => string) {
   const [prefs, setPrefs] = createStore<ModulePrefs>(readPrefs());
@@ -139,7 +132,7 @@ export function createModules(query: () => string) {
       moduleText
     )
   );
-  const save = () => writePrefs({ state: prefs.state, view: prefs.view });
+  const save = () => writePrefs({ state: prefs.state });
   return {
     prefs,
     matching,
@@ -153,13 +146,9 @@ export function createModules(query: () => string) {
       setPrefs('state', state);
       save();
     },
-    setView: (view: ModuleView) => {
-      setPrefs('view', view);
-      save();
-    },
-    /** Back to All in a gallery (the overview's Reset view). */
+    /** Back to All (the overview's Reset view). */
     reset: () => {
-      setPrefs({ state: 'all', view: 'gallery' });
+      setPrefs({ state: 'all' });
       save();
     },
   };
@@ -684,7 +673,7 @@ function PreviewDialog(props: {
   );
 }
 
-/** The section's own bar: the state filter, gallery or list, the count, reset. */
+/** The section's own bar: the state filter, the count, reset. */
 function ModuleBar(props: { modules: Modules }) {
   const stateOptions = (): TabOption<ModuleState>[] =>
     MODULE_STATES.map((state) => ({
@@ -692,8 +681,6 @@ function ModuleBar(props: { modules: Modules }) {
       label: t(STATE_LABELS[state]),
       count: props.modules.countIn(state),
     }));
-  const viewOptions = (): TabOption<ModuleView>[] =>
-    MODULE_VIEWS.map((view) => ({ value: view, label: t(VIEW_LABELS[view]) }));
   const hiddenAny = () => props.modules.on() < props.modules.total();
   return (
     <div data-module-bar class="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -702,12 +689,6 @@ function ModuleBar(props: { modules: Modules }) {
         options={stateOptions()}
         value={props.modules.prefs.state}
         onChange={props.modules.setState}
-      />
-      <ViewTabs
-        label={t('demoOverview.modulesView')}
-        options={viewOptions()}
-        value={props.modules.prefs.view}
-        onChange={props.modules.setView}
       />
       <Badge variant="secondary" size="xs" data-module-count>
         {t('demoOverview.modulesActive', {
@@ -788,7 +769,7 @@ export function ModuleSection(props: {
                 {t(DEMO_PART_GROUP_LABELS[entry.group])}
               </div>
               <Show
-                when={props.modules.prefs.view === 'list'}
+                when={props.layout.list}
                 fallback={
                   <div
                     data-module-grid

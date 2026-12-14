@@ -1435,9 +1435,6 @@ export default {
     modulesAll: 'Alle',
     modulesOn: 'An',
     modulesOff: 'Aus',
-    modulesView: 'Modulansicht',
-    modulesGallery: 'Galerie',
-    modulesList: 'Liste',
     modulesActive: {
       one: '{{count}} von {{total}} aktiv',
       other: '{{count}} von {{total}} aktiv',

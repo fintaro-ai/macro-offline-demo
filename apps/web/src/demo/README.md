@@ -815,7 +815,7 @@ everything else.
 | `macro-demo:desktop-tabs` | `1` while [Desktop tabs](#desktop-tabs-desktop-tabs) is on; absent means off (`desktop-tabs/request.ts`). Cleared by a full reset, kept by a language or start switch. Switching the mode off removes only this key. The tabs themselves live in the app's own tab persistence (`macro:desktop:tabs:<user>`, `tab-layout/tab-persistence.ts`), which the switch never touches: it stays in localStorage after the mode is off (and comes back if the mode is switched on again) until a demo start or reset clears the page's storage. |
 | `macro-demo:workspace-shell` | The workspace shell's choice: the wordmark name, or `1` for on without a name; absent means off (`features/workspace-shell/request.ts`, switched by the [Workspace theme](#workspace-theme-workspace-theme) controls). Kept by a reset, a language or a start switch. The link's `?workspace-shell` is read on every load and wins over it. |
 | `macro-demo:overview-view`, `macro-demo:gallery-view`, `macro-demo:studio-gallery-view` | The card size or the list (`size`: `small`, `medium`, `large` or `list`; values stored before the list still load) and the folded sections of the demo overview and of the gallery page, and the Branding Studio gallery's „Karten / Liste“ (`list` or a card size, no folds) (`gallery/view-state.ts`), a per-viewer convenience. Kept by starts and language switches, cleared by „Demo-Daten zurücksetzen“ together with `macro-demo:shell` (`clearShellState`); **Reset view** writes the defaults back. |
-| `macro-demo:overview-modules` | The overview's Modules section: its on/off filter and gallery or list (`gallery/view-state.ts`), a per-viewer convenience, kept and cleared like `macro-demo:overview-view`. |
+| `macro-demo:overview-modules` | The overview's Modules section: its on/off filter (`gallery/view-state.ts`); cards or list follow `macro-demo:overview-view`, a per-viewer convenience, kept and cleared like `macro-demo:overview-view`. |
 | `macro-demo:netzplan-view` | The [Netzplan](#netzplan-netzplan)'s view, `map` or `list` (`netzplan/view-state.ts`); absent means the map on a desktop and the list on a phone. Kept by starts and language switches, cleared by „Demo-Daten zurücksetzen“ with `macro-demo:shell` (`clearShellState`). An opened snapshot file is never stored. |
 | `macro-demo:focus-mode` | The viewer's [focus mode](#focus-modes-focus) (`focus/mode.ts`); absent means `classic`. Cleared by a full reset, kept by a language switch. |
 | `macro-demo:logo-variant` | The viewer's [logo variant](#url-parameters-read-before-the-hash-removed-once-applied) for a kit's sidebar (`studio/engine/logo-request.ts`); absent means `workspace`. Cleared by a full reset. |
@@ -984,10 +984,11 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   once per page says so and reloads, and the reload reopens the overview
   (`macro-demo:settings-reopen` = `overview`, `demoSettingsReopenTab`). A
   module that is off keeps its card, dimmed and grey. Its own bar filters
-  All, On or Off (with counts), switches Gallery and List, shows „x von y
-  aktiv“ and resets to the original (`resetDemoChoice`); the filter and view
-  are remembered (`macro-demo:overview-modules`), and the overview's search
-  and Reset view apply. On a mouse device a picture held under the pointer
+  All, On or Off (with counts), shows „x von y aktiv“ and resets to the
+  original (`resetDemoChoice`); the filter is remembered
+  (`macro-demo:overview-modules`). Cards or list follow the overview's own
+  view (its List shows one module per row), and the overview's search and
+  Reset view apply. On a mouse device a picture held under the pointer
   shows a large preview (`HoverCard`, 250 ms); its Live button, or a click on
   the picture, opens the preview dialog, where Screenshot and Live switch:
   Live loads the real module in a desktop device frame
