@@ -14,7 +14,7 @@ else. Content, files and data stay on each device. Demo builds only.
 | `notices.ts` | The toasts: connected, a merged burst of notes with **Reply**, ended with the reason (and **New invite** for direct sessions), link errors. |
 | `dialog.tsx` | S0 start, S1 invite (QR, link, reply field), S3a scanned invite, S3b pasted invite, S4 reply, S5 host invite. Errors show inline on the screen that caused them. |
 | `session-controls.tsx` | S6: who is live, the pointer switch, notes, End. Rendered by the rail popover, the phone sheet and the demo controls. |
-| `rail-button.tsx` | The desktop rail's mark after the call button (`sidebar-rail.tsx`): spinner, then green; **Disconnected** for six seconds after an end. |
+| `rail-slot.tsx`, `rail-button.tsx` | The desktop mark after the call button, in the rail (`sidebar-rail.tsx`) and the single sidebar's footer (`single-sidebar.tsx`): spinner, then green with the session controls in a popover; **Disconnected** for six seconds after an end. The slot loads the button only once a session is wanted. |
 | `mobile-island.tsx` | The phone island in the `call` float region (priority −1): pointer, notes, end. |
 | `pointer-layer.tsx` | Sends this device's pointer as fractions of `#root` (at most 15 per second) and draws the peer's cursor, which fades after two seconds. |
 | `mount.tsx` | Connects the bridge and renders the dialog, island and pointer layer; loaded by `demo/ui/mount.tsx` once `liveTogetherWanted()`. |

@@ -106,7 +106,8 @@ async function session(a, b, prefix) {
 
   // A shares its pointer; B sees it with A's name, and it fades.
   await openRail(a);
-  await a.page.getByRole('switch').first().click();
+  await a.page.locator('[data-demo-live-controls] [data-demo-live-pointer] [role="switch"]').check({ force: true });
+  if (!(await a.page.locator('[data-demo-live-controls] [data-demo-live-pointer] [role="switch"]').isChecked())) throw Error('the pointer switch did not turn on');
   await shot(a, `${prefix}-07-controls`);
   await a.page.keyboard.press('Escape');
   for (let step = 0; step <= 10; step += 1) {

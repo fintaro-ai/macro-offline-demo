@@ -5,6 +5,7 @@
  */
 import { t } from '@app/lib/i18n';
 import { toast } from '@core/component/Toast/Toast';
+import SignOutIcon from '@icon/system/regular/sign-out.svg';
 import type { LiveReason } from './bridge';
 import { reasonText } from './bridge';
 
@@ -53,18 +54,37 @@ export const notices = {
   ) {
     burst = undefined;
     const message = reasonText(reason, options.device);
-    if (options.route === 'host') {
+    const hostNote = options.route === 'host';
+    const actions = hostNote
+      ? []
+      : [
+          {
+            label: t('demoLiveTogether.newInvite'),
+            onClick: options.onNewInvite,
+          },
+        ];
+    // Ending on purpose is not a fault: a quiet notice, not a warning.
+    if (reason === 'self' || reason === 'peer-left') {
+      toast.custom({
+        title: message,
+        icon: SignOutIcon,
+        color: 'var(--color-ink-muted)',
+        actions,
+        content: hostNote
+          ? () => (
+              <p class="text-sm text-ink-muted">
+                {t('demoLiveTogether.hostNewLinks')}
+              </p>
+            )
+          : undefined,
+      });
+      return;
+    }
+    if (hostNote) {
       toast.alert(message, { subtext: t('demoLiveTogether.hostNewLinks') });
       return;
     }
-    toast.alert(message, {
-      actions: [
-        {
-          label: t('demoLiveTogether.newInvite'),
-          onClick: options.onNewInvite,
-        },
-      ],
-    });
+    toast.alert(message, { actions });
   },
   /** S10: a host link failed before any session existed (no Beenden). */
   linkError(reason: LiveReason, device: string) {

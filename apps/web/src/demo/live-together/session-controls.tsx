@@ -86,7 +86,7 @@ export function LiveSessionControls(props: {
           onChange={(on) => live.setPointer(on)}
           label={t('demoLiveTogether.pointer')}
           labelClass="text-sm text-ink"
-          class="flex items-center justify-between gap-3"
+          class="flex w-full flex-row-reverse items-center justify-between gap-3"
           data-demo-live-pointer
         />
         <p class="text-xs leading-5 text-ink-muted">

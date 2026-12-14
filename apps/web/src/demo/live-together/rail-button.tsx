@@ -46,7 +46,7 @@ export function LiveTogetherRailButton() {
           as={Button}
           variant={connected() ? 'success' : 'secondary'}
           size="icon-md"
-          class="relative size-(--rail-button-size) cursor-default rounded-xl"
+          class="relative size-[var(--rail-button-size,2.25rem)] cursor-default rounded-xl"
           aria-label={label()}
           tooltip={{ content: label(), placement: dockPopoverPlacement() }}
           draggable={false}
@@ -58,7 +58,7 @@ export function LiveTogetherRailButton() {
               <Spinner size="sm" decorative />
             </Match>
             <Match when={true}>
-              <ShareNetworkIcon class="size-(--rail-icon-size)" />
+              <ShareNetworkIcon class="size-[var(--rail-icon-size,1.125rem)]" />
             </Match>
           </Switch>
           <Show when={live.state.unread > 0}>
