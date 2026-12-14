@@ -7,6 +7,7 @@
  */
 import { z } from 'zod';
 import { clearViewPrefs } from '../gallery/view-state';
+import { clearNetzplanView } from '../netzplan/view-state';
 import { DEMO_STORAGE_PREFIX } from '../store/meta';
 
 export const DEMO_SHELL_STORAGE_KEY = `${DEMO_STORAGE_PREFIX}shell`;
@@ -52,6 +53,8 @@ export function clearShellState(): void {
   }
   // The card views' size and folds go with it: a reset demo opens on the default view.
   clearViewPrefs();
+  // ... and the Netzplan's view, map or list.
+  clearNetzplanView();
 }
 
 /**

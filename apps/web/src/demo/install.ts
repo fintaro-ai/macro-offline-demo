@@ -27,6 +27,7 @@ import {
 } from './lifecycle';
 import { applyLiveEditBootParam, liveEditLinked } from './live-edit/request';
 import { DEMO_MODE, isStudioOnboardingPreview } from './mode';
+import { applyNetzplanBootParam } from './netzplan/request';
 import { exposeDemoApi } from './runtime/api';
 import { recordDemoIssue } from './runtime/diagnostics';
 import { installDemoMedia } from './runtime/media';
@@ -184,6 +185,8 @@ function install(): void {
     applyUiBootParam();
     // A gallery link (`?demo-gallery`) opens the gallery's route, without tools.
     applyGalleryBootParam();
+    // A Netzplan link (`?demo-map=1`) opens the Netzplan's route, without tools.
+    applyNetzplanBootParam();
     // A link's logo variant (`?demo-logo=workspace|classic`) for a kit's sidebar.
     applyLogoBootParam();
     // A link's colour mode (`?demo-theme=`) counts as the visitor's choice ...
