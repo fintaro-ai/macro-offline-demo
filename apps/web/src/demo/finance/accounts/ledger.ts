@@ -386,7 +386,10 @@ export const initialEntries: Entry[] = [
   },
 ];
 
-const currency = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
+const currency = new Intl.NumberFormat('de-DE', {
+  style: 'currency',
+  currency: 'EUR',
+});
 
 export function euro(cents: number): string {
   return currency.format(cents / 100);
@@ -468,7 +471,8 @@ function records(text: string): string[][] {
   for (let i = 0; i <= text.length; i++) {
     const ch = text[i];
     if (quoted) {
-      if (ch === undefined) throw new Error('Das letzte Anführungszeichen fehlt.');
+      if (ch === undefined)
+        throw new Error('Das letzte Anführungszeichen fehlt.');
       if (ch === '"' && text[i + 1] === '"') {
         field += '"';
         i++;
@@ -478,7 +482,9 @@ function records(text: string): string[][] {
       } else field += ch;
     } else if (ch === ';' || ch === '\n' || ch === '\r' || ch === undefined) {
       row.push(
-        field.startsWith("'") && unsafeCell.test(field.slice(1)) ? field.slice(1) : field
+        field.startsWith("'") && unsafeCell.test(field.slice(1))
+          ? field.slice(1)
+          : field
       );
       field = '';
       closed = false;
@@ -506,11 +512,15 @@ function parseCents(value: string): number {
 function validDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(value + 'T00:00:00Z');
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  return (
+    Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
+  );
 }
 
 function identity(row: Pick<Entry, 'name' | 'reference'>): string {
-  return JSON.stringify([row.name, row.reference].map((s) => s.trim().toLowerCase()));
+  return JSON.stringify(
+    [row.name, row.reference].map((s) => s.trim().toLowerCase())
+  );
 }
 
 export function parseCsv(
@@ -545,8 +555,10 @@ export function parseCsv(
   const references = new Set(existing.map(identity));
   const keys = Object.keys(statuses) as Status[];
   rows.forEach((row, i) => {
-    const fail = (why: string) => errors.push('Datensatz ' + (i + 2) + ': ' + why);
-    if (row.length !== columns.length) return fail('Die Spaltenzahl stimmt nicht.');
+    const fail = (why: string) =>
+      errors.push('Datensatz ' + (i + 2) + ': ' + why);
+    if (row.length !== columns.length)
+      return fail('Die Spaltenzahl stimmt nicht.');
     const [
       id,
       date,
@@ -564,7 +576,9 @@ export function parseCsv(
     ] = row;
     const status = keys.find((k) => k === label || statuses[k] === label);
     if (![id, name, reference, category, account].every((v) => v.trim())) {
-      return fail('ID, Partner, Referenz, Kategorie und Konto sind Pflichtfelder.');
+      return fail(
+        'ID, Partner, Referenz, Kategorie und Konto sind Pflichtfelder.'
+      );
     }
     if (!status) return fail('Unbekannter Status.');
     if (!validDate(date) || (due && !validDate(due)))
@@ -626,7 +640,9 @@ export function forecast(
   normal: number;
   scenario: number;
 }[] {
-  const weeks = Number.isFinite(delay) ? Math.min(8, Math.max(0, Math.trunc(delay))) : 0;
+  const weeks = Number.isFinite(delay)
+    ? Math.min(8, Math.max(0, Math.trunc(delay)))
+    : 0;
   const receipts = entries
     .filter((e) => e.status === 'receivable' && e.due && validDate(e.due))
     .map((e) => ({

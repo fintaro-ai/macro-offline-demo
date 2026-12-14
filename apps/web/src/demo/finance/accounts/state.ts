@@ -1,6 +1,9 @@
 import { PROPERTY_OPTION_IDS } from '@property/constants';
 import { SYS } from '../../handlers/tasks-projects-databases/model';
-import { V, valueOf as propertyValue } from '../../handlers/tasks-projects-databases/properties';
+import {
+  valueOf as propertyValue,
+  V,
+} from '../../handlers/tasks-projects-databases/properties';
 import { tasksTable } from '../../handlers/tasks-projects-databases/tasks';
 import { createTask } from '../../handlers/tasks-projects-databases/tasks-rest';
 import { ABTEILUNGEN } from '../../handlers/workspace/lib/dashboard/abteilungen';
@@ -10,7 +13,12 @@ import { type Entry, initialEntries } from './ledger';
 
 export type Role = 'office' | 'gf';
 export type Block =
-  'b_rechnungen' | 'b_umsatz' | 'b_freigaben' | 'b_aufgaben' | 'b_post' | 'b_termine';
+  | 'b_rechnungen'
+  | 'b_umsatz'
+  | 'b_freigaben'
+  | 'b_aufgaben'
+  | 'b_post'
+  | 'b_termine';
 export const blockLabels: Record<Block, string> = {
   b_rechnungen: 'Offene Posten',
   b_umsatz: 'Liquidität',
@@ -26,11 +34,18 @@ export function preset(role: Role): Block[] {
     Object.hasOwn(blockLabels, id)
   );
   const order: Block[] =
-    role === 'office' ? ['b_freigaben', 'b_umsatz'] : ['b_umsatz', 'b_rechnungen'];
+    role === 'office'
+      ? ['b_freigaben', 'b_umsatz']
+      : ['b_umsatz', 'b_rechnungen'];
   return [...new Set([...order, ...supported])];
 }
 
-export type HistoryItem = { at: string; label: string; id?: string; task?: string };
+export type HistoryItem = {
+  at: string;
+  label: string;
+  id?: string;
+  task?: string;
+};
 export type State = {
   entries: Entry[];
   history: HistoryItem[];
@@ -52,8 +67,10 @@ export function start(): State {
   };
 }
 
-export const pending = (r: Entry) => ['suggested', 'missing', 'review'].includes(r.status);
-export const sum = (rows: Entry[]) => rows.reduce((total, row) => total + row.amount, 0);
+export const pending = (r: Entry) =>
+  ['suggested', 'missing', 'review'].includes(r.status);
+export const sum = (rows: Entry[]) =>
+  rows.reduce((total, row) => total + row.amount, 0);
 export const opening: Record<string, number> = {
   Wise: 3_720_000,
   'Erste Bank': 5_180_000,
@@ -78,13 +95,23 @@ export function normalize(s: string) {
 // The activity log can be cleared independently of Macro tasks. Resolve the
 // relationship in the task store. Imported rows may reuse IDs after a reset.
 function receiptKey(entry: Entry) {
-  if (initialEntries.some((seed) => seed.id === entry.id)) return 'finance-' + entry.id;
+  if (initialEntries.some((seed) => seed.id === entry.id))
+    return 'finance-' + entry.id;
   const identity = JSON.stringify([
-    entry.id, entry.name, entry.reference, entry.date, entry.amount, entry.account,
+    entry.id,
+    entry.name,
+    entry.reference,
+    entry.date,
+    entry.amount,
+    entry.account,
   ]);
   return 'finance-import-' + ids.uuid(identity);
 }
-export function linkedReceipt(store: DemoStore, entry: Entry, previous?: string) {
+export function linkedReceipt(
+  store: DemoStore,
+  entry: Entry,
+  previous?: string
+) {
   const key = previous ?? receiptKey(entry);
   const task = tasksTable(store).get(ids.uuid('tpd:task:' + key));
   return task && !task.deletedAt ? key : undefined;
@@ -98,16 +125,22 @@ export function receiptTask(store: DemoStore, entry: Entry, body: string) {
   const id = ids.uuid('tpd:task:' + key);
   const existing = tasks.get(id);
   if (existing && !existing.deletedAt)
-    throw new Error('Eine Aufgabe ist bereits vorhanden. Dein Entwurf bleibt geöffnet.');
+    throw new Error(
+      'Eine Aufgabe ist bereits vorhanden. Dein Entwurf bleibt geöffnet.'
+    );
   if (existing)
-    throw new Error('Die Aufgabe liegt im Papierkorb. Bitte dort wiederherstellen.');
+    throw new Error(
+      'Die Aufgabe liegt im Papierkorb. Bitte dort wiederherstellen.'
+    );
   const templateId = ids.uuid('tpd:task:ja-belege');
   const template = tasks.get(templateId);
   const ownerId = store.session.userId;
   const assignees = propertyValue(store, templateId, SYS.ASSIGNEES);
   const project = propertyValue(store, templateId, SYS.PROJECT);
   if (!template || template.deletedAt || !ownerId || !assignees || !project) {
-    throw new Error('Zuständigkeit oder Projekt für den Jahresabschluss fehlt.');
+    throw new Error(
+      'Zuständigkeit oder Projekt für den Jahresabschluss fehlt.'
+    );
   }
   const name =
     (entry.status === 'receivable' ? 'Zahlung klären' : 'Beleg anfordern') +
@@ -121,7 +154,10 @@ export function receiptTask(store: DemoStore, entry: Entry, body: string) {
     markdown: body,
     ownerId,
     propertyValues: [
-      { definitionId: SYS.STATUS, value: V.select(PROPERTY_OPTION_IDS.STATUS.NOT_STARTED) },
+      {
+        definitionId: SYS.STATUS,
+        value: V.select(PROPERTY_OPTION_IDS.STATUS.NOT_STARTED),
+      },
       { definitionId: SYS.ASSIGNEES, value: assignees },
       { definitionId: SYS.PROJECT, value: project },
     ],

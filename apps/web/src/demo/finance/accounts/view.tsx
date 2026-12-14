@@ -1,25 +1,32 @@
-import rzProof from '../../assets/documents-editors/rechnung-rz-sued.de.pdf?inline';
-import moserProof from '../../assets/documents-editors/honorarnote-moser.de.pdf?inline';
-import PdfJsWorker from '../../../features/block-pdf/PdfViewer/pdfjs-worker?worker';
 import { fireAndForget } from '@core/util/fireAndForget';
+import BankIcon from '@phosphor/bank.svg';
+import CalendarIcon from '@phosphor/calendar-blank.svg';
+import DoneIcon from '@phosphor/check-square.svg';
+import CheckListIcon from '@phosphor/clipboard-text.svg';
+import ClockIcon from '@phosphor/clock.svg';
+import MailIcon from '@phosphor/envelope-simple.svg';
+import FolderIcon from '@phosphor/folder-open.svg';
+import PencilIcon from '@phosphor/pencil.svg';
+import ReceiptIcon from '@phosphor/receipt.svg';
+import SparkleIcon from '@phosphor/sparkle.svg';
+import WalletIcon from '@phosphor/wallet.svg';
 import {
   executeEmailFollowup,
   useEmailFollowupQuery,
 } from '@queries/reminders/email-followup';
-import CalendarIcon from '@phosphor/calendar-blank.svg';
-import CheckListIcon from '@phosphor/clipboard-text.svg';
-import ReceiptIcon from '@phosphor/receipt.svg';
-import BankIcon from '@phosphor/bank.svg';
-import WalletIcon from '@phosphor/wallet.svg';
-import MailIcon from '@phosphor/envelope-simple.svg';
-import DoneIcon from '@phosphor/check-square.svg';
-import SparkleIcon from '@phosphor/sparkle.svg';
-import FolderIcon from '@phosphor/folder-open.svg';
-import PencilIcon from '@phosphor/pencil.svg';
-import ClockIcon from '@phosphor/clock.svg';
 import {
-  Badge, Button, Card, CountBadge, Hotkey, Input, Item,
-  NavRow, Panel, ProgressRing, Scroll, Tabs,
+  Badge,
+  Button,
+  Card,
+  CountBadge,
+  Hotkey,
+  Input,
+  Item,
+  NavRow,
+  Panel,
+  ProgressRing,
+  Scroll,
+  Tabs,
 } from '@ui';
 import {
   createMemo,
@@ -31,38 +38,51 @@ import {
   Show,
   Switch,
 } from 'solid-js';
+import PdfJsWorker from '../../../features/block-pdf/PdfViewer/pdfjs-worker?worker';
+import moserProof from '../../assets/documents-editors/honorarnote-moser.de.pdf?inline';
+import rzProof from '../../assets/documents-editors/rechnung-rz-sued.de.pdf?inline';
 import { emailDocument } from '../../assets/email/documents';
 import { TPD } from '../../handlers/tasks-projects-databases/model';
 import { optionLabel } from '../../handlers/tasks-projects-databases/properties';
-import { tasksTable, taskStatus } from '../../handlers/tasks-projects-databases/tasks';
+import {
+  taskStatus,
+  tasksTable,
+} from '../../handlers/tasks-projects-databases/tasks';
 import { invoice } from '../../seed/email/invoice';
 import { ids } from '../../store/ids';
 import type { DemoStore } from '../../store/store';
+import { day, Projection } from './chart';
 import {
+  companyHref,
   contactHref,
   destinations,
   docHref,
-  companyHref,
   taskHref,
   threadHref,
 } from './destinations';
-import { csv, type Entry, euro, parseCsv, statuses, type Status } from './ledger';
+import {
+  csv,
+  type Entry,
+  euro,
+  parseCsv,
+  type Status,
+  statuses,
+} from './ledger';
+import { accountSnapshot } from './snapshot';
 import {
   accounts,
-  blockLabels,
   type Block,
+  blockLabels,
+  linkedReceipt,
   normalize,
   pending,
   preset,
-  linkedReceipt,
-  receiptTask,
   type Role,
+  receiptTask,
   type State,
   start,
   sum,
 } from './state';
-import { day, Projection } from './chart';
-import { accountSnapshot } from './snapshot';
 import './finance.css';
 
 const pages = [
@@ -130,7 +150,8 @@ function InvoiceReview(props: { store: DemoStore }) {
   );
 
   const followup = useEmailFollowupQuery(() => threadId);
-  const reminder = () => (followup.data?.state === 'pending' ? followup.data : undefined);
+  const reminder = () =>
+    followup.data?.state === 'pending' ? followup.data : undefined;
   const [saving, setSaving] = createSignal(false);
   const [error, setError] = createSignal(false);
   async function toggleReminder() {
@@ -146,7 +167,12 @@ function InvoiceReview(props: { store: DemoStore }) {
       await executeEmailFollowup(
         threadId,
         previous
-          ? { type: 'remove', operationId, expectedRevision: previous.revision, undo: true }
+          ? {
+              type: 'remove',
+              operationId,
+              expectedRevision: previous.revision,
+              undo: true,
+            }
           : {
               type: 'set',
               operationId,
@@ -190,10 +216,10 @@ function InvoiceReview(props: { store: DemoStore }) {
         <strong>{invoice.requested}</strong>
       </div>
       <p>
-        Auf der Rechnung fehlt <strong>{invoice.order}</strong>. Vertrag und Bestellung
-        ergeben {invoice.seats + invoice.extension.seats} Plätze. Gehören die{' '}
-        {invoice.requested - invoice.seats} zusätzlich genutzten Lizenzen zur Bestellung für
-        Hallein?
+        Auf der Rechnung fehlt <strong>{invoice.order}</strong>. Vertrag und
+        Bestellung ergeben {invoice.seats + invoice.extension.seats} Plätze.
+        Gehören die {invoice.requested - invoice.seats} zusätzlich genutzten
+        Lizenzen zur Bestellung für Hallein?
       </p>
       <Show when={status() !== undefined}>
         <div class="ff-line ff-rule">
@@ -205,7 +231,9 @@ function InvoiceReview(props: { store: DemoStore }) {
         <Button
           variant="outline"
           disabled={saving() || !followup.isSuccess}
-          onClick={() => fireAndForget(toggleReminder(), 'finance.invoice-reminder')}
+          onClick={() =>
+            fireAndForget(toggleReminder(), 'finance.invoice-reminder')
+          }
         >
           {saving()
             ? 'Speichert …'
@@ -223,7 +251,8 @@ export function AccountsView(props: { store: DemoStore }) {
   const store = props.store;
   const key = 'finance:v1:' + store.session.userId;
   const snapshot = accountSnapshot();
-  const read = () => snapshot.read(store.kv.get<State | string>(key)) ?? start();
+  const read = () =>
+    snapshot.read(store.kv.get<State | string>(key)) ?? start();
   const [state, setState] = createSignal(read());
   const [taskRevision, setTaskRevision] = createSignal(0);
   onCleanup(
@@ -241,13 +270,20 @@ export function AccountsView(props: { store: DemoStore }) {
   const [selected, setSelected] = createSignal('');
   const [message, setMessage] = createSignal('');
   // Task text stays in memory in this mounted pane. An empty input is still a draft.
-  const [drafts, setDrafts] = createSignal<ReadonlyMap<string, string>>(new Map());
+  const [drafts, setDrafts] = createSignal<ReadonlyMap<string, string>>(
+    new Map()
+  );
   const draft = () => drafts().get(selected()) ?? '';
   const writing = () => drafts().has(selected());
   function setDraft(text: string) {
-    if (!writing()) requestAnimationFrame(() => {
-      viewport.querySelector<HTMLElement>('.ff-detail input[aria-label="Aufgabenentwurf"]')?.focus();
-    });
+    if (!writing())
+      requestAnimationFrame(() => {
+        viewport
+          .querySelector<HTMLElement>(
+            '.ff-detail input[aria-label="Aufgabenentwurf"]'
+          )
+          ?.focus();
+      });
     setDrafts(new Map(drafts()).set(selected(), text));
   }
   function discardDraft() {
@@ -266,7 +302,10 @@ export function AccountsView(props: { store: DemoStore }) {
   onMount(() => {
     let owned: HTMLElement | null = null;
     const mark = (e: FocusEvent) => {
-      owned = e.target instanceof HTMLElement && e.target.closest('.ff-review') ? e.target : null;
+      owned =
+        e.target instanceof HTMLElement && e.target.closest('.ff-review')
+          ? e.target
+          : null;
     };
     viewport.addEventListener('focusin', mark);
     let frame = 0;
@@ -274,9 +313,14 @@ export function AccountsView(props: { store: DemoStore }) {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         if (!viewport.isConnected || !selected() || !owned?.isConnected) return;
-        if (!owned.getClientRects().length &&
-            (document.activeElement === document.body || document.activeElement === owned)) {
-          viewport.querySelector<HTMLElement>('.ff-detail')?.focus({ preventScroll: true });
+        if (
+          !owned.getClientRects().length &&
+          (document.activeElement === document.body ||
+            document.activeElement === owned)
+        ) {
+          viewport
+            .querySelector<HTMLElement>('.ff-detail')
+            ?.focus({ preventScroll: true });
         }
         revealCurrent();
       });
@@ -289,7 +333,9 @@ export function AccountsView(props: { store: DemoStore }) {
     });
   });
   function revealCurrent() {
-    const current = viewport.querySelector<HTMLElement>('[data-review][aria-current="true"]');
+    const current = viewport.querySelector<HTMLElement>(
+      '[data-review][aria-current="true"]'
+    );
     if (current?.offsetWidth) current.scrollIntoView({ block: 'nearest' });
   }
   function toggleFocus() {
@@ -306,7 +352,9 @@ export function AccountsView(props: { store: DemoStore }) {
   let file!: HTMLInputElement;
   const rows = () => state().entries;
   const queue = createMemo(() => rows().filter(pending));
-  const open = createMemo(() => rows().filter((r) => r.status === 'receivable'));
+  const open = createMemo(() =>
+    rows().filter((r) => r.status === 'receivable')
+  );
   const late = () => open().filter((r) => r.due && r.due < '2026-12-11');
   const bank = createMemo(() => accounts(rows()));
   const balance = () => Array.from(bank().values()).reduce((a, b) => a + b, 0);
@@ -334,7 +382,11 @@ export function AccountsView(props: { store: DemoStore }) {
   const resume = () => rows().find((r) => r.id === last());
   function rememberLink(event: MouseEvent) {
     const target = event.target;
-    if (target instanceof Element && target.closest('a[href^="#/"]') && active()) {
+    if (
+      target instanceof Element &&
+      target.closest('a[href^="#/"]') &&
+      active()
+    ) {
       remember(selected());
     }
   }
@@ -357,7 +409,8 @@ export function AccountsView(props: { store: DemoStore }) {
   ]);
   const proofKey = () => {
     const row = active();
-    if (row?.doc && row.status !== 'missing' && proofs.has(row.doc)) return row.doc;
+    if (row?.doc && row.status !== 'missing' && proofs.has(row.doc))
+      return row.doc;
   };
   function Proof(p: { doc: string }) {
     const figure = document.createElement('figure');
@@ -382,11 +435,18 @@ export function AccountsView(props: { store: DemoStore }) {
         if (!load) return;
         const [mod, source] = await Promise.all([import('pdfjs-dist'), load()]);
         if (stopped) return;
-        const pdf = (mod as unknown as { default?: typeof import('pdfjs-dist') }).default ?? mod;
+        const pdf =
+          (mod as unknown as { default?: typeof import('pdfjs-dist') })
+            .default ?? mod;
         if (!pdf.GlobalWorkerOptions.workerPort)
           pdf.GlobalWorkerOptions.workerPort = new PdfJsWorker();
-        const task = pdf.getDocument({ data: new Uint8Array(source), isEvalSupported: false });
-        dispose = async () => { await task.destroy(); };
+        const task = pdf.getDocument({
+          data: new Uint8Array(source),
+          isEvalSupported: false,
+        });
+        dispose = async () => {
+          await task.destroy();
+        };
         const doc = await task.promise;
         if (stopped) return;
         const page = await doc.getPage(1);
@@ -400,14 +460,18 @@ export function AccountsView(props: { store: DemoStore }) {
         await page.render({ canvasContext: ctx, viewport: area }).promise;
         if (stopped) return;
         canvas.hidden = false;
-        caption.textContent = 'Seite 1 von ' + doc.numPages + ' · Zum Vergrößern anklicken';
+        caption.textContent =
+          'Seite 1 von ' + doc.numPages + ' · Zum Vergrößern anklicken';
         figure.dataset.ready = 'true';
         canvas.tabIndex = 0;
         canvas.setAttribute('role', 'button');
         const zoom = () => {
           const large = figure.classList.toggle('ff-zoom');
           canvas.setAttribute('aria-pressed', String(large));
-          caption.textContent = 'Seite 1 von ' + doc.numPages + (large ? ' · Verkleinern' : ' · Zum Vergrößern anklicken');
+          caption.textContent =
+            'Seite 1 von ' +
+            doc.numPages +
+            (large ? ' · Verkleinern' : ' · Zum Vergrößern anklicken');
           if (!large) figure.scrollTo(0, 0);
         };
         canvas.onclick = zoom;
@@ -418,15 +482,24 @@ export function AccountsView(props: { store: DemoStore }) {
           }
         };
       } catch {
-        if (!stopped) caption.textContent = 'Vorschau nicht verfügbar. Öffne den Originalbeleg in Drive.';
+        if (!stopped)
+          caption.textContent =
+            'Vorschau nicht verfügbar. Öffne den Originalbeleg in Drive.';
       }
     });
     return figure;
   }
   function recoverFocus() {
     requestAnimationFrame(() => {
-      if (!viewport.isConnected || !selected() || document.activeElement !== document.body) return;
-      const current = viewport.querySelector<HTMLElement>('[data-review][aria-current="true"]');
+      if (
+        !viewport.isConnected ||
+        !selected() ||
+        document.activeElement !== document.body
+      )
+        return;
+      const current = viewport.querySelector<HTMLElement>(
+        '[data-review][aria-current="true"]'
+      );
       const detail = viewport.querySelector<HTMLElement>('.ff-detail');
       (current?.offsetWidth ? current : detail)?.focus({ preventScroll: true });
     });
@@ -434,15 +507,24 @@ export function AccountsView(props: { store: DemoStore }) {
   function onFinanceKey(event: KeyboardEvent) {
     const target = event.target;
     if (
-      !(target instanceof HTMLElement) || event.defaultPrevented ||
-      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-      event.isComposing || target.closest('[role="dialog"], [role="menu"], [role="tablist"], [role="radiogroup"]')
-    ) return;
+      !(target instanceof HTMLElement) ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      target.closest(
+        '[role="dialog"], [role="menu"], [role="tablist"], [role="radiogroup"]'
+      )
+    )
+      return;
     if (target.matches('input[aria-label="Buchungen suchen"]')) {
       if (event.key === 'Escape' && term()) setTerm('');
       else if (event.key === 'ArrowDown' && visible().length)
         viewport.querySelector<HTMLElement>('[data-entry]')?.focus();
-      else if (event.key === 'Enter' && visible().length === 1) show(visible()[0]);
+      else if (event.key === 'Enter' && visible().length === 1)
+        show(visible()[0]);
       else return;
       event.preventDefault();
       event.stopPropagation();
@@ -453,24 +535,35 @@ export function AccountsView(props: { store: DemoStore }) {
       if (!event.repeat) setPreview(!preview());
     } else if (event.key === 'Escape' && !confirm()) {
       if (ask()) setAsk(false);
-      else if (preview()) { setPreview(false); recoverFocus(); }
-      else if (active() && focusMode()) toggleFocus();
+      else if (preview()) {
+        setPreview(false);
+        recoverFocus();
+      } else if (active() && focusMode()) toggleFocus();
       else if (active()) backToList();
       else if (edit()) setEdit(false);
       else return;
     } else {
-      const step = event.key === 'j' || event.key === 'ArrowDown' ? 1 :
-        event.key === 'k' || event.key === 'ArrowUp' ? -1 : 0;
+      const step =
+        event.key === 'j' || event.key === 'ArrowDown'
+          ? 1
+          : event.key === 'k' || event.key === 'ArrowUp'
+            ? -1
+            : 0;
       if (!step || ask()) return;
       if (target.closest('.ff-review')) {
-        if (event.key.startsWith('Arrow') && !target.matches('[data-review]')) return;
+        if (event.key.startsWith('Arrow') && !target.matches('[data-review]'))
+          return;
         stepTo(step);
       } else {
         if (!target.matches('[data-entry]')) return;
-        const entries = Array.from(viewport.querySelectorAll<HTMLElement>('[data-entry]'));
+        const entries = Array.from(
+          viewport.querySelectorAll<HTMLElement>('[data-entry]')
+        );
         const next = entries.indexOf(target) + step;
         if (next < 0 && page() === 'Buchungen')
-          viewport.querySelector<HTMLElement>('input[aria-label="Buchungen suchen"]')?.focus();
+          viewport
+            .querySelector<HTMLElement>('input[aria-label="Buchungen suchen"]')
+            ?.focus();
         else entries[next]?.focus();
       }
     }
@@ -489,23 +582,36 @@ export function AccountsView(props: { store: DemoStore }) {
     requestAnimationFrame(() => {
       if (!viewport.isConnected || selected()) return;
       scrollPort.scrollTop = returnTop;
-      const buttons = Array.from(viewport.querySelectorAll<HTMLElement>('[data-entry]'));
-      const activity = originActivity && page() === 'Aktivität'
-        ? Array.from(viewport.querySelectorAll<HTMLElement>('[data-activity]'))
-            .find((el) => el.dataset.activity === originActivity)?.querySelector('button')
-        : undefined;
-      const target = activity ?? buttons.find((b) => b.dataset.entry === before)
-        ?? buttons[Math.min(position, buttons.length - 1)];
+      const buttons = Array.from(
+        viewport.querySelectorAll<HTMLElement>('[data-entry]')
+      );
+      const activity =
+        originActivity && page() === 'Aktivität'
+          ? Array.from(
+              viewport.querySelectorAll<HTMLElement>('[data-activity]')
+            )
+              .find((el) => el.dataset.activity === originActivity)
+              ?.querySelector('button')
+          : undefined;
+      const target =
+        activity ??
+        buttons.find((b) => b.dataset.entry === before) ??
+        buttons[Math.min(position, buttons.length - 1)];
       if (target) {
         target.focus({ preventScroll: true });
         target.scrollIntoView({ block: 'nearest' });
-      } else viewport.querySelector<HTMLElement>('.ff-nav [data-checked]')?.focus();
+      } else
+        viewport.querySelector<HTMLElement>('.ff-nav [data-checked]')?.focus();
     });
   }
   function related(r: Entry) {
     const labels =
       r.company === 'kaltenbach'
-        ? ['Korrektur der Rechnung 2026-1187', 'Nachbestellung Kaltenbach', 'Rahmenvertrag Kaltenbach']
+        ? [
+            'Korrektur der Rechnung 2026-1187',
+            'Nachbestellung Kaltenbach',
+            'Rahmenvertrag Kaltenbach',
+          ]
         : r.company === 'moser'
           ? ['Unterlagen für die Steuerberatung', 'Termin mit Moser']
           : r.company === 'rzsued'
@@ -540,7 +646,12 @@ export function AccountsView(props: { store: DemoStore }) {
       ).includes(normalize(term()));
     })
   );
-  function save(changes: Partial<State>, label?: string, id?: string, task?: string) {
+  function save(
+    changes: Partial<State>,
+    label?: string,
+    id?: string,
+    task?: string
+  ) {
     const next = { ...state(), ...changes };
     if (label) {
       next.history = [
@@ -552,7 +663,9 @@ export function AccountsView(props: { store: DemoStore }) {
     store.kv.set(key, snapshot.write(next));
     store
       .flush()
-      .catch(() => setMessage('Der Browser konnte die Änderungen nicht speichern.'));
+      .catch(() =>
+        setMessage('Der Browser konnte die Änderungen nicht speichern.')
+      );
   }
   function navigate(p: Page) {
     setPreview(false);
@@ -615,7 +728,9 @@ export function AccountsView(props: { store: DemoStore }) {
         group = queue();
         title = 'Prüfliste';
       } else if (r.status === 'receivable') {
-        group = open().slice().sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''));
+        group = open()
+          .slice()
+          .sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''));
         title = 'Offene Posten';
       }
       setReviewIds(group.map((v) => v.id));
@@ -632,7 +747,9 @@ export function AccountsView(props: { store: DemoStore }) {
     requestAnimationFrame(() => {
       if (!viewport.isConnected || selected() !== r.id) return;
       if (viewport.querySelector('.ff-detail input:focus')) return;
-      const current = viewport.querySelector<HTMLElement>('[data-review][aria-current="true"]');
+      const current = viewport.querySelector<HTMLElement>(
+        '[data-review][aria-current="true"]'
+      );
       const detail = viewport.querySelector<HTMLElement>('.ff-detail');
       if (detail) detail.scrollTop = 0;
       if (current?.offsetWidth) {
@@ -648,7 +765,11 @@ export function AccountsView(props: { store: DemoStore }) {
     setUndo({ before: r, after });
     discardDraft();
     setConfirm('');
-    save({ entries: rows().map((v) => (v.id === r.id ? after : v)) }, label, r.id);
+    save(
+      { entries: rows().map((v) => (v.id === r.id ? after : v)) },
+      label,
+      r.id
+    );
   }
   function revert() {
     recoverFocus();
@@ -686,7 +807,9 @@ export function AccountsView(props: { store: DemoStore }) {
     if (state().closed || !draft().trim() || active() !== r) return;
     try {
       if (taskFor(r)) {
-        setMessage('Es gibt bereits eine Aufgabe. Dein Entwurf bleibt zum Kopieren geöffnet.');
+        setMessage(
+          'Es gibt bereits eine Aufgabe. Dein Entwurf bleibt zum Kopieren geöffnet.'
+        );
         return;
       }
       const task = receiptTask(store, r, draft().trim());
@@ -694,7 +817,9 @@ export function AccountsView(props: { store: DemoStore }) {
         save({}, 'Aufgabe für die Buchhaltung gespeichert', r.id, task);
       discardDraft();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Bitte erneut versuchen.');
+      setMessage(
+        error instanceof Error ? error.message : 'Bitte erneut versuchen.'
+      );
     }
   }
   function taskFor(r: Entry) {
@@ -711,22 +836,33 @@ export function AccountsView(props: { store: DemoStore }) {
     return drafts().has(r.id) ? ' · Entwurf' : taskFor(r) ? ' · Aufgabe' : '';
   }
   function alsoShowTask(r: Entry) {
-    return taskFor(r) && (writing() || state().closed ||
-      (r.status !== 'missing' && r.status !== 'receivable'));
+    return (
+      taskFor(r) &&
+      (writing() ||
+        state().closed ||
+        (r.status !== 'missing' && r.status !== 'receivable'))
+    );
   }
   function importText(text: string) {
     const result = parseCsv(text, rows());
-    if (result.entries.some((r) => r.date < '2026-10-01' || r.date > '2026-12-11'))
-      result.errors.push('Bitte nur Buchungen vom 01.10. bis 11.12.2026 verwenden.');
+    if (
+      result.entries.some((r) => r.date < '2026-10-01' || r.date > '2026-12-11')
+    )
+      result.errors.push(
+        'Bitte nur Buchungen vom 01.10. bis 11.12.2026 verwenden.'
+      );
     if (result.entries.length > 500)
-      result.errors.push('Die Demo unterstützt bis zu 500 neue Zeilen pro Datei.');
+      result.errors.push(
+        'Die Demo unterstützt bis zu 500 neue Zeilen pro Datei.'
+      );
     setFileText(text);
     setStaged(result);
     return result;
   }
   function importRows() {
     const result = importText(fileText());
-    if (state().closed || !result.entries.length || result.errors.length) return;
+    if (state().closed || !result.entries.length || result.errors.length)
+      return;
     const entries = [...result.entries, ...rows()].sort((a, b) =>
       b.date.localeCompare(a.date)
     );
@@ -745,16 +881,25 @@ export function AccountsView(props: { store: DemoStore }) {
         <a class="ff-resource" href={d.href} title={d.label + ' · ' + d.detail}>
           <Item size="sm">
             <Item.Media class="ff-media">
-              {d.href.startsWith('#/mail') ? <MailIcon />
-                : d.href.startsWith('#/calendar') ? <CalendarIcon />
-                : d.href.startsWith('#/tasks') ? <DoneIcon />
-                : d.href.startsWith('#/pdf') ? <ReceiptIcon /> : <FolderIcon />}
+              {d.href.startsWith('#/mail') ? (
+                <MailIcon />
+              ) : d.href.startsWith('#/calendar') ? (
+                <CalendarIcon />
+              ) : d.href.startsWith('#/tasks') ? (
+                <DoneIcon />
+              ) : d.href.startsWith('#/pdf') ? (
+                <ReceiptIcon />
+              ) : (
+                <FolderIcon />
+              )}
             </Item.Media>
             <Item.Content>
               <Item.Title>{d.label}</Item.Title>
               <Item.Description>{d.detail}</Item.Description>
             </Item.Content>
-            <span class="ff-arrow" aria-hidden="true">›</span>
+            <span class="ff-arrow" aria-hidden="true">
+              ›
+            </span>
           </Item>
         </a>
       )}
@@ -764,23 +909,42 @@ export function AccountsView(props: { store: DemoStore }) {
     const due = () => p.short && p.r.status === 'receivable' && p.r.due;
     const subtitle = () => {
       const date = due();
-      if (date) return (date < '2026-12-11' ? 'Überfällig seit ' : 'Fällig am ') + day(date);
+      if (date)
+        return (
+          (date < '2026-12-11' ? 'Überfällig seit ' : 'Fällig am ') + day(date)
+        );
       return p.short
         ? statuses[p.r.status] + ' · ' + p.r.reference
         : p.r.reference + ' · ' + p.r.account;
     };
     return (
       <Button
-        type="button" appearance="bare" variant="ghost" fullWidth
-        class="ff-entry" data-entry={p.r.id} data-state={p.r.status}
-        title={p.r.name + ' · ' + subtitle()} onClick={() => show(p.r)}
+        type="button"
+        appearance="bare"
+        variant="ghost"
+        fullWidth
+        class="ff-entry"
+        data-entry={p.r.id}
+        data-state={p.r.status}
+        title={p.r.name + ' · ' + subtitle()}
+        onClick={() => show(p.r)}
       >
         <Item size="sm">
-          <Show when={!p.short}><span class="ff-date">{day(p.r.date)}</span></Show>
+          <Show when={!p.short}>
+            <span class="ff-date">{day(p.r.date)}</span>
+          </Show>
           <Item.Media class="ff-media">
-            {p.r.status === 'missing' ? <MailIcon /> : p.r.status === 'suggested' ? <SparkleIcon />
-              : p.r.status === 'approved' ? <DoneIcon /> : p.r.status === 'receivable' ? <ClockIcon />
-              : <ReceiptIcon />}
+            {p.r.status === 'missing' ? (
+              <MailIcon />
+            ) : p.r.status === 'suggested' ? (
+              <SparkleIcon />
+            ) : p.r.status === 'approved' ? (
+              <DoneIcon />
+            ) : p.r.status === 'receivable' ? (
+              <ClockIcon />
+            ) : (
+              <ReceiptIcon />
+            )}
           </Item.Media>
           <Item.Content>
             <Item.Title>{p.r.name}</Item.Title>
@@ -788,19 +952,31 @@ export function AccountsView(props: { store: DemoStore }) {
               <Show when={!p.short}>
                 <span class="ff-mobile">{statuses[p.r.status]} · </span>
               </Show>
-              {subtitle()}{rowMark(p.r)}
+              {subtitle()}
+              {rowMark(p.r)}
             </Item.Description>
           </Item.Content>
           <Show when={!p.short}>
             <span class="ff-category">{p.r.category}</span>
             <span class="ff-status">
-              <Badge size="sm" variant={p.r.status === 'approved' ? 'success' : pending(p.r) ? 'accent' : 'outline'}>
+              <Badge
+                size="sm"
+                variant={
+                  p.r.status === 'approved'
+                    ? 'success'
+                    : pending(p.r)
+                      ? 'accent'
+                      : 'outline'
+                }
+              >
                 {statuses[p.r.status]}
               </Badge>
             </span>
           </Show>
           <strong class="ff-money">{euro(p.r.amount)}</strong>
-          <span class="ff-arrow" aria-hidden="true">›</span>
+          <span class="ff-arrow" aria-hidden="true">
+            ›
+          </span>
         </Item>
       </Button>
     );
@@ -826,7 +1002,14 @@ export function AccountsView(props: { store: DemoStore }) {
           </Button>
         </form>
         <div class="ff-actions">
-          <For each={['Offene Forderungen', 'Fehlende Belege', 'Kontostand', 'USt-Saldo']}>
+          <For
+            each={[
+              'Offene Forderungen',
+              'Fehlende Belege',
+              'Kontostand',
+              'USt-Saldo',
+            ]}
+          >
             {(s) => (
               <Button variant="outline" size="sm" onClick={() => askFinance(s)}>
                 {s}
@@ -838,35 +1021,36 @@ export function AccountsView(props: { store: DemoStore }) {
         <div aria-live="polite">
           <Switch>
             <Match when={answer() === 'open'}>
-              Aus {open().length} Rechnungen sind {euro(sum(open()))} offen. Davon sind{' '}
-              {euro(sum(late()))} überfällig.{' '}
+              Aus {open().length} Rechnungen sind {euro(sum(open()))} offen.
+              Davon sind {euro(sum(late()))} überfällig.{' '}
               <Button variant="ghost" onClick={() => list('Forderungen')}>
                 Posten anzeigen →
               </Button>
             </Match>
             <Match when={answer() === 'missing'}>
-              {missingLabel()}.
-              Insgesamt sind {queue().length}{' '}
+              {missingLabel()}. Insgesamt sind {queue().length}{' '}
               {queue().length === 1 ? 'Vorgang' : 'Vorgänge'} zu prüfen.{' '}
               <Button variant="ghost" onClick={() => list('Zu prüfen')}>
                 Prüfliste öffnen →
               </Button>
             </Match>
             <Match when={answer() === 'bank'}>
-              Die Konten enthalten zusammen {euro(balance())}. Offene Rechnungen sind noch
-              nicht eingerechnet.{' '}
+              Die Konten enthalten zusammen {euro(balance())}. Offene Rechnungen
+              sind noch nicht eingerechnet.{' '}
               <Button variant="ghost" onClick={() => navigate('Quellen')}>
                 Konten ansehen →
               </Button>
             </Match>
             <Match when={answer() === 'tax'}>
-              Die freigegebenen Buchungen ergeben einen USt-Saldo von {euro(vat())}.{' '}
+              Die freigegebenen Buchungen ergeben einen USt-Saldo von{' '}
+              {euro(vat())}.{' '}
               <Button variant="ghost" onClick={() => navigate('Quartal')}>
                 Vorbereitung öffnen →
               </Button>
             </Match>
             <Match when={answer() === 'search'}>
-              Ich kann die vier Fragen oben auswerten oder in den Buchungen suchen.{' '}
+              Ich kann die vier Fragen oben auswerten oder in den Buchungen
+              suchen.{' '}
               <Button variant="ghost" onClick={() => list('Alle', question())}>
                 Buchungen durchsuchen →
               </Button>
@@ -884,7 +1068,12 @@ export function AccountsView(props: { store: DemoStore }) {
           <Button
             variant="ghost"
             onClick={() =>
-              save({ blocks: { ...state().blocks, [state().role]: preset(state().role) } })
+              save({
+                blocks: {
+                  ...state().blocks,
+                  [state().role]: preset(state().role),
+                },
+              })
             }
           >
             Vorlage laden
@@ -894,7 +1083,10 @@ export function AccountsView(props: { store: DemoStore }) {
           Die Reihenfolge gilt für die ausgewählte Ansicht auf diesem Gerät.
         </p>
         <For
-          each={[...currentBlocks(), ...blocks.filter((b) => !currentBlocks().includes(b))]}
+          each={[
+            ...currentBlocks(),
+            ...blocks.filter((b) => !currentBlocks().includes(b)),
+          ]}
         >
           {(b) => (
             <div class="ff-line ff-rule">
@@ -923,7 +1115,9 @@ export function AccountsView(props: { store: DemoStore }) {
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={currentBlocks().length === 1 && currentBlocks()[0] === b}
+                  disabled={
+                    currentBlocks().length === 1 && currentBlocks()[0] === b
+                  }
                   onClick={() => move(b, 0)}
                 >
                   {currentBlocks().includes(b) ? 'Ausblenden' : 'Hinzufügen'}
@@ -939,7 +1133,8 @@ export function AccountsView(props: { store: DemoStore }) {
     const n = queue().filter((row) => row.status === 'missing').length;
     return n === 1 ? '1 Beleg fehlt' : n + ' Belege fehlen';
   }
-  const completion = () => 1 - queue().length / Math.max(1, rows().length - open().length);
+  const completion = () =>
+    1 - queue().length / Math.max(1, rows().length - open().length);
   const Overview = () => (
     <>
       <div class="ff-line ff-wrap">
@@ -960,7 +1155,8 @@ export function AccountsView(props: { store: DemoStore }) {
           </Button>
           <Show when={!edit() && !state().closed && queue().length > 0}>
             <Button onClick={() => show(queue()[0])}>
-              <DoneIcon />Prüfung starten
+              <DoneIcon />
+              Prüfung starten
             </Button>
           </Show>
         </div>
@@ -969,31 +1165,61 @@ export function AccountsView(props: { store: DemoStore }) {
         <Editor />
       </Show>
       <Card class="ff-kpis">
-        <Button appearance="bare" variant="ghost" onClick={() => navigate('Quellen')}>
-          <span><BankIcon />Kontostand</span>
+        <Button
+          appearance="bare"
+          variant="ghost"
+          onClick={() => navigate('Quellen')}
+        >
+          <span>
+            <BankIcon />
+            Kontostand
+          </span>
           <strong>{euro(balance())}</strong>
           <small>{bank().size} Bankkonten</small>
         </Button>
-        <Button appearance="bare" variant="ghost" onClick={() => list('Forderungen')}>
-          <span><ReceiptIcon />Forderungen</span>
+        <Button
+          appearance="bare"
+          variant="ghost"
+          onClick={() => list('Forderungen')}
+        >
+          <span>
+            <ReceiptIcon />
+            Forderungen
+          </span>
           <strong>{euro(sum(open()))}</strong>
           <small>{euro(sum(late()))} überfällig</small>
         </Button>
-        <Button appearance="bare" variant="ghost" onClick={() => list('Zu prüfen')}>
-          <span><CheckListIcon />Zu prüfen</span>
-          <strong>{queue().length} {queue().length === 1 ? 'Vorgang' : 'Vorgänge'}</strong>
-          <small>
-            {missingLabel()}
-          </small>
+        <Button
+          appearance="bare"
+          variant="ghost"
+          onClick={() => list('Zu prüfen')}
+        >
+          <span>
+            <CheckListIcon />
+            Zu prüfen
+          </span>
+          <strong>
+            {queue().length} {queue().length === 1 ? 'Vorgang' : 'Vorgänge'}
+          </strong>
+          <small>{missingLabel()}</small>
         </Button>
-        <Button appearance="bare" variant="ghost" onClick={() => navigate('Quartal')}>
-          <span><ProgressRing fraction={completion()} size="md" />Quartal 4 · 2026</span>
+        <Button
+          appearance="bare"
+          variant="ghost"
+          onClick={() => navigate('Quartal')}
+        >
+          <span>
+            <ProgressRing fraction={completion()} size="md" />
+            Quartal 4 · 2026
+          </span>
           <strong>
             {state().closed
               ? 'Gesperrt'
               : Math.round(100 * completion()) + ' %'}
           </strong>
-          <small>{state().closed ? 'Abschluss bestätigt' : 'Bankumsätze geklärt'}</small>
+          <small>
+            {state().closed ? 'Abschluss bestätigt' : 'Bankumsätze geklärt'}
+          </small>
         </Button>
       </Card>
       <div class="ff-grid">
@@ -1004,9 +1230,15 @@ export function AccountsView(props: { store: DemoStore }) {
                 <Card class="ff-collection">
                   <Card.Header class="ff-card-head">
                     <Card.Title class="ff-title">
-                      <CheckListIcon />Zu prüfen<CountBadge count={queue().length} variant="neutral" />
+                      <CheckListIcon />
+                      Zu prüfen
+                      <CountBadge count={queue().length} variant="neutral" />
                     </Card.Title>
-                    <Button variant="ghost" size="sm" onClick={() => list('Zu prüfen')}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => list('Zu prüfen')}
+                    >
                       Alle anzeigen →
                     </Button>
                   </Card.Header>
@@ -1032,9 +1264,15 @@ export function AccountsView(props: { store: DemoStore }) {
                 <Card class="ff-collection">
                   <Card.Header class="ff-card-head">
                     <Card.Title class="ff-title">
-                      <ClockIcon />Offene Posten<CountBadge count={open().length} variant="neutral" />
+                      <ClockIcon />
+                      Offene Posten
+                      <CountBadge count={open().length} variant="neutral" />
                     </Card.Title>
-                    <Button variant="ghost" size="sm" onClick={() => list('Forderungen')}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => list('Forderungen')}
+                    >
                       Alle anzeigen →
                     </Button>
                   </Card.Header>
@@ -1042,7 +1280,9 @@ export function AccountsView(props: { store: DemoStore }) {
                     <For
                       each={open()
                         .slice()
-                        .sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''))
+                        .sort((a, b) =>
+                          (a.due ?? '').localeCompare(b.due ?? '')
+                        )
                         .slice(0, 4)}
                     >
                       {(r) => <Row r={r} short />}
@@ -1050,11 +1290,19 @@ export function AccountsView(props: { store: DemoStore }) {
                   </Card.Body>
                 </Card>
               </Match>
-              <Match when={b === 'b_post' || b === 'b_termine' || b === 'b_aufgaben'}>
+              <Match
+                when={b === 'b_post' || b === 'b_termine' || b === 'b_aufgaben'}
+              >
                 <Card class="ff-collection">
                   <Card.Header class="ff-card-head">
                     <Card.Title class="ff-title">
-                      {b === 'b_post' ? <MailIcon /> : b === 'b_termine' ? <CalendarIcon /> : <DoneIcon />}
+                      {b === 'b_post' ? (
+                        <MailIcon />
+                      ) : b === 'b_termine' ? (
+                        <CalendarIcon />
+                      ) : (
+                        <DoneIcon />
+                      )}
                       {blockLabels[b]}
                     </Card.Title>
                     <a
@@ -1077,7 +1325,9 @@ export function AccountsView(props: { store: DemoStore }) {
                           : b === 'b_termine'
                             ? destinations.slice(4, 6)
                             : destinations
-                                .filter((d) => d.group === 'Aufgaben & Abschluss')
+                                .filter(
+                                  (d) => d.group === 'Aufgaben & Abschluss'
+                                )
                                 .slice(1, 4)
                       }
                     />
@@ -1097,10 +1347,7 @@ export function AccountsView(props: { store: DemoStore }) {
     return (
       <>
         <div class="ff-line ff-wrap ff-toolbar">
-          <Button
-            variant="ghost"
-            onClick={backToList}
-          >
+          <Button variant="ghost" onClick={backToList}>
             ← Zurück
           </Button>
           <span class="ff-sub">
@@ -1140,7 +1387,10 @@ export function AccountsView(props: { store: DemoStore }) {
               </For>
               <p>{r().note}</p>
               <Show when={r().due}>
-                <p>Fällig am {day(r().due ?? '')}{r().due?.slice(0, 4)}</p>
+                <p>
+                  Fällig am {day(r().due ?? '')}
+                  {r().due?.slice(0, 4)}
+                </p>
               </Show>
               <div class="ff-actions">
                 <Show when={r().status !== 'missing' ? r().doc : undefined}>
@@ -1179,28 +1429,38 @@ export function AccountsView(props: { store: DemoStore }) {
                     ? 'Zahlung klären'
                     : 'Prüfung'}
               </h2>
-              <Show when={!isInvoice()} fallback={<InvoiceReview store={store} />}>
+              <Show
+                when={!isInvoice()}
+                fallback={<InvoiceReview store={store} />}
+              >
                 <Show
                   when={!state().closed}
                   fallback={
                     <p>
-                      Die Periode ist geschlossen. Du kannst sie im Quartal wieder öffnen.
+                      Die Periode ist geschlossen. Du kannst sie im Quartal
+                      wieder öffnen.
                     </p>
                   }
                 >
                   <Switch>
                     <Match when={r().status === 'suggested'}>
                       <p>
-                        Der Beleg passt zu Betrag, Firma und Referenz. Ordne ihn zuerst zu und
-                        prüfe danach die Freigabe.
+                        Der Beleg passt zu Betrag, Firma und Referenz. Ordne ihn
+                        zuerst zu und prüfe danach die Freigabe.
                       </p>
                       <div class="ff-actions">
-                        <Button onClick={() => update(r(), 'review', 'Beleg zugeordnet')}>
+                        <Button
+                          onClick={() =>
+                            update(r(), 'review', 'Beleg zugeordnet')
+                          }
+                        >
                           Beleg zuordnen
                         </Button>
                         <Button
                           variant="outline"
-                          onClick={() => update(r(), 'missing', 'Vorschlag abgelehnt')}
+                          onClick={() =>
+                            update(r(), 'missing', 'Vorschlag abgelehnt')
+                          }
                         >
                           Passt nicht
                         </Button>
@@ -1208,18 +1468,22 @@ export function AccountsView(props: { store: DemoStore }) {
                     </Match>
                     <Match when={r().status === 'review'}>
                       <p>
-                        Bitte Betrag und Kategorie gegen den Beleg prüfen. Die Freigabe zählt
-                        für den lokalen Quartalsentwurf.
+                        Bitte Betrag und Kategorie gegen den Beleg prüfen. Die
+                        Freigabe zählt für den lokalen Quartalsentwurf.
                       </p>
                       <div class="ff-actions">
                         <Button
-                          onClick={() => update(r(), 'approved', 'Buchung freigegeben')}
+                          onClick={() =>
+                            update(r(), 'approved', 'Buchung freigegeben')
+                          }
                         >
                           Freigeben
                         </Button>
                         <Button
                           variant="outline"
-                          onClick={() => update(r(), 'missing', 'Zuordnung aufgehoben')}
+                          onClick={() =>
+                            update(r(), 'missing', 'Zuordnung aufgehoben')
+                          }
                         >
                           Passt nicht
                         </Button>
@@ -1234,7 +1498,11 @@ export function AccountsView(props: { store: DemoStore }) {
                       </p>
                       <Show
                         when={writing() || !taskFor(r())}
-                        fallback={<a href={taskLink(r())}>Gespeicherte Aufgabe öffnen</a>}
+                        fallback={
+                          <a href={taskLink(r())}>
+                            Gespeicherte Aufgabe öffnen
+                          </a>
+                        }
                       >
                         <Show
                           when={!writing()}
@@ -1245,7 +1513,9 @@ export function AccountsView(props: { store: DemoStore }) {
                                 <Input
                                   aria-label="Aufgabenentwurf"
                                   value={draft()}
-                                  onInput={(e) => setDraft(e.currentTarget.value)}
+                                  onInput={(e) =>
+                                    setDraft(e.currentTarget.value)
+                                  }
                                 />
                               </label>
                               <div class="ff-actions">
@@ -1266,7 +1536,9 @@ export function AccountsView(props: { store: DemoStore }) {
                             onClick={() =>
                               setDraft(
                                 'Bitte ' +
-                                  (receivable() ? 'Zahlungseingang zu ' : 'Beleg für ') +
+                                  (receivable()
+                                    ? 'Zahlungseingang zu '
+                                    : 'Beleg für ') +
                                   r().reference +
                                   ' von ' +
                                   r().name +
@@ -1276,7 +1548,9 @@ export function AccountsView(props: { store: DemoStore }) {
                               )
                             }
                           >
-                            {receivable() ? 'Rückfrage vorbereiten' : 'Beleg anfordern'}
+                            {receivable()
+                              ? 'Rückfrage vorbereiten'
+                              : 'Beleg anfordern'}
                           </Button>
                         </Show>
                       </Show>
@@ -1284,20 +1558,26 @@ export function AccountsView(props: { store: DemoStore }) {
                         <div class="ff-actions">
                           <Button
                             variant="outline"
-                            onClick={() => update(r(), 'private', 'Als privat markiert')}
+                            onClick={() =>
+                              update(r(), 'private', 'Als privat markiert')
+                            }
                           >
                             Privat
                           </Button>
                           <Button
                             variant="outline"
-                            onClick={() => update(r(), 'exempt', 'Ausnahme erfasst')}
+                            onClick={() =>
+                              update(r(), 'exempt', 'Ausnahme erfasst')
+                            }
                           >
                             Kein Beleg nötig
                           </Button>
                           <Show when={r().doc || r().id === 'B-1048'}>
                             <Button
                               variant="ghost"
-                              onClick={() => update(r(), 'review', 'Beleg erneut zugeordnet')}
+                              onClick={() =>
+                                update(r(), 'review', 'Beleg erneut zugeordnet')
+                              }
                             >
                               Erneut zuordnen
                             </Button>
@@ -1328,8 +1608,8 @@ export function AccountsView(props: { store: DemoStore }) {
                   </Show>
                 </Show>
                 <small>
-                  Die Demo speichert lokal. Es wird keine Nachricht verschickt und keine
-                  Zahlung ausgelöst.
+                  Die Demo speichert lokal. Es wird keine Nachricht verschickt
+                  und keine Zahlung ausgelöst.
                 </small>
               </Show>
               <Show when={nextPending()}>
@@ -1354,21 +1634,44 @@ export function AccountsView(props: { store: DemoStore }) {
   const ReviewTools = () => (
     <div class="ff-actions ff-review-tools">
       <Show when={proofKey()}>
-        <Button size="sm" variant="outline" aria-pressed={preview()}
-          title="Vorschau mit Leertaste in der Liste" onClick={() => setPreview(!preview())}>
+        <Button
+          size="sm"
+          variant="outline"
+          aria-pressed={preview()}
+          title="Vorschau mit Leertaste in der Liste"
+          onClick={() => setPreview(!preview())}
+        >
           {preview() ? 'Vorschau schließen' : 'Vorschau'}
         </Button>
       </Show>
       <span class="ff-position" aria-live="polite">
         {index() + 1} von {review().length}
       </span>
-      <Button variant="outline" size="sm" aria-label="Vorige Buchung"
-        disabled={index() < 1} onClick={() => stepTo(-1)}>↑</Button>
-      <Button variant="outline" size="sm" aria-label="Nächste Buchung"
-        disabled={index() + 1 >= review().length} onClick={() => stepTo(1)}>↓</Button>
+      <Button
+        variant="outline"
+        size="sm"
+        aria-label="Vorige Buchung"
+        disabled={index() < 1}
+        onClick={() => stepTo(-1)}
+      >
+        ↑
+      </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        aria-label="Nächste Buchung"
+        disabled={index() + 1 >= review().length}
+        onClick={() => stepTo(1)}
+      >
+        ↓
+      </Button>
       <span class="ff-toggle">
-        <Button size="sm" variant="ghost" aria-pressed={focusMode()}
-          onClick={toggleFocus}>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-pressed={focusMode()}
+          onClick={toggleFocus}
+        >
           {focusMode() ? 'Liste zeigen' : 'Fokus'}
         </Button>
       </span>
@@ -1384,16 +1687,23 @@ export function AccountsView(props: { store: DemoStore }) {
         <div class="ff-stack">
           <For each={review()}>
             {(item) => (
-              <NavRow type="button" class="ff-case" active={item.id === selected()} data-review={item.id}
+              <NavRow
+                type="button"
+                class="ff-case"
+                active={item.id === selected()}
+                data-review={item.id}
                 data-state={item.status}
                 aria-current={item.id === selected() ? 'true' : 'false'}
                 tabIndex={item.id === selected() ? 0 : -1}
-                onClick={() => show(item)}>
+                onClick={() => show(item)}
+              >
                 <span class="ff-case-line">
                   <strong title={item.name}>{item.name}</strong>
                   <b>{euro(item.amount)}</b>
                 </span>
-                <small>{item.reference} · {day(item.date)}</small>
+                <small>
+                  {item.reference} · {day(item.date)}
+                </small>
                 <span class="ff-state">
                   {statuses[item.status]}
                   {rowMark(item)}
@@ -1403,7 +1713,8 @@ export function AccountsView(props: { store: DemoStore }) {
           </For>
         </div>
         <footer class="ff-native-keys">
-          <Hotkey shortcut="J" theme="subtle" /><Hotkey shortcut="K" theme="subtle" />
+          <Hotkey shortcut="J" theme="subtle" />
+          <Hotkey shortcut="K" theme="subtle" />
           Wechseln <Hotkey shortcut="Esc" theme="subtle" /> Zurück
         </footer>
       </aside>
@@ -1421,7 +1732,10 @@ export function AccountsView(props: { store: DemoStore }) {
           <Button variant="outline" onClick={() => navigate('Quellen')}>
             Importieren
           </Button>
-          <Button disabled={!visible().length} onClick={() => download(visible())}>
+          <Button
+            disabled={!visible().length}
+            onClick={() => download(visible())}
+          >
             CSV exportieren
           </Button>
         </div>
@@ -1470,8 +1784,8 @@ export function AccountsView(props: { store: DemoStore }) {
     <>
       <h1>Quellen</h1>
       <p class="ff-sub">
-        Simulierte Verbindungen · letzter Datenstand 11.12.2026. Pausieren erhält alle
-        vorhandenen Buchungen.
+        Simulierte Verbindungen · letzter Datenstand 11.12.2026. Pausieren
+        erhält alle vorhandenen Buchungen.
       </p>
       <Card>
         <section class="ff-block">
@@ -1481,7 +1795,8 @@ export function AccountsView(props: { store: DemoStore }) {
                 <div>
                   <strong>{s[0]}</strong>
                   <small>
-                    {s[1]} · {state().sources.includes(s[0]) ? 'Aktiv' : 'Pausiert'}
+                    {s[1]} ·{' '}
+                    {state().sources.includes(s[0]) ? 'Aktiv' : 'Pausiert'}
                   </small>
                 </div>
                 <Show when={bank().has(s[0])}>
@@ -1515,8 +1830,8 @@ export function AccountsView(props: { store: DemoStore }) {
         <section class="ff-block">
           <h2>CSV importieren</h2>
           <p>
-            Bitte nur erfundene Daten im Format der Vorlage verwenden. Doppelte Buchungen
-            werden übersprungen.
+            Bitte nur erfundene Daten im Format der Vorlage verwenden. Doppelte
+            Buchungen werden übersprungen.
           </p>
           <input
             hidden
@@ -1569,13 +1884,19 @@ export function AccountsView(props: { store: DemoStore }) {
             {(s) => (
               <div>
                 <p>
-                  {s().entries.length} neu · {s().duplicates} doppelt · {s().errors.length}{' '}
-                  Fehler
+                  {s().entries.length} neu · {s().duplicates} doppelt ·{' '}
+                  {s().errors.length} Fehler
                 </p>
-                <For each={s().errors.slice(0, 4)}>{(error) => <p>{error}</p>}</For>
+                <For each={s().errors.slice(0, 4)}>
+                  {(error) => <p>{error}</p>}
+                </For>
                 <div class="ff-actions">
                   <Button
-                    disabled={state().closed || !!s().errors.length || !s().entries.length}
+                    disabled={
+                      state().closed ||
+                      !!s().errors.length ||
+                      !s().entries.length
+                    }
                     onClick={importRows}
                   >
                     Import bestätigen
@@ -1606,7 +1927,8 @@ export function AccountsView(props: { store: DemoStore }) {
             <div>
               <strong>Ungeklärte Vorgänge</strong>
               <small>
-                {queue().length} von {rows().length - open().length} Bankumsätzen
+                {queue().length} von {rows().length - open().length}{' '}
+                Bankumsätzen
               </small>
             </div>
             <strong>{euro(sum(queue()))} →</strong>
@@ -1632,7 +1954,9 @@ export function AccountsView(props: { store: DemoStore }) {
               Gesamtes Quartal als CSV
             </Button>
             <Button onClick={() => setConfirm('quarter')}>
-              {state().closed ? 'Quartal wieder öffnen' : 'Abschluss vorbereiten'}
+              {state().closed
+                ? 'Quartal wieder öffnen'
+                : 'Abschluss vorbereiten'}
             </Button>
           </div>
           <Show when={confirm() === 'quarter'}>
@@ -1651,7 +1975,9 @@ export function AccountsView(props: { store: DemoStore }) {
                     { closed: !state().closed },
                     state().closed
                       ? 'Quartal wieder geöffnet'
-                      : 'Quartal mit ' + queue().length + ' Ausnahmen abgeschlossen'
+                      : 'Quartal mit ' +
+                          queue().length +
+                          ' Ausnahmen abgeschlossen'
                   );
                   setConfirm('');
                 }}
@@ -1718,34 +2044,57 @@ export function AccountsView(props: { store: DemoStore }) {
     </>
   );
   return (
-    <div class="ff-root" ref={viewport} data-finance="" data-finance-accounts="" lang="de"
-      on:click={rememberLink} on:keydown={onFinanceKey}>
+    <div
+      class="ff-root"
+      ref={viewport}
+      data-finance=""
+      data-finance-accounts=""
+      lang="de"
+      on:click={rememberLink}
+      on:keydown={onFinanceKey}
+    >
       <Panel depth={0} hideBorder class="ff-shell">
         <Panel.Header class="ff-head">
           <div class="ff-brand">
-            <WalletIcon /><strong>Wise &amp; Erste Bank</strong>
-            <Badge size="xs" variant="outline">Demodaten</Badge>
+            <WalletIcon />
+            <strong>Wise &amp; Erste Bank</strong>
+            <Badge size="xs" variant="outline">
+              Demodaten
+            </Badge>
           </div>
           <nav class="ff-nav" aria-label="Finanzmodul">
             <Tabs
-              aria-label="Finanzansicht" variant="grouped" touch="pills"
+              aria-label="Finanzansicht"
+              variant="grouped"
+              touch="pills"
               options={pages.map((p) => ({ value: p, label: p }))}
-              value={page()} onChange={(p: Page) => navigate(p)}
+              value={page()}
+              onChange={(p: Page) => navigate(p)}
             />
           </nav>
           <div class="ff-actions">
             <Show when={state().closed}>
-              <Badge size="sm" variant="secondary">Q4 geschlossen</Badge>
+              <Badge size="sm" variant="secondary">
+                Q4 geschlossen
+              </Badge>
             </Show>
-            <Button variant={ask() ? 'secondary' : 'ghost'} onClick={() => setAsk(!ask())}>
-              <SparkleIcon />{ask() ? 'Schließen' : 'Finanzen fragen'}
+            <Button
+              variant={ask() ? 'secondary' : 'ghost'}
+              onClick={() => setAsk(!ask())}
+            >
+              <SparkleIcon />
+              {ask() ? 'Schließen' : 'Finanzen fragen'}
             </Button>
           </div>
         </Panel.Header>
         <Panel.Body>
-          <Scroll scrollRef={(element) => { scrollPort = element; }}
+          <Scroll
+            scrollRef={(element) => {
+              scrollPort = element;
+            }}
             viewportProps={{ 'data-finance-scroll': '' }}
-            contentProps={{ class: 'ff-content' }}>
+            contentProps={{ class: 'ff-content' }}
+          >
             <div class="ff-body">
               <Show when={!active() && page() === 'Übersicht' && resume()}>
                 {(entry) => (
@@ -1755,8 +2104,12 @@ export function AccountsView(props: { store: DemoStore }) {
                       <small>Zuletzt geöffnet · {entry().reference}</small>
                     </div>
                     <div class="ff-actions">
-                      <Button variant="outline" onClick={() => show(entry())}>Weiterprüfen</Button>
-                      <Button variant="ghost" onClick={() => remember('')}>Ausblenden</Button>
+                      <Button variant="outline" onClick={() => show(entry())}>
+                        Weiterprüfen
+                      </Button>
+                      <Button variant="ghost" onClick={() => remember('')}>
+                        Ausblenden
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -1767,7 +2120,11 @@ export function AccountsView(props: { store: DemoStore }) {
               <Show when={message()}>
                 <div role="status" class="ff-notice ff-line">
                   <span>{message()}</span>
-                  <Button variant="ghost" size="sm" onClick={() => setMessage('')}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setMessage('')}
+                  >
                     OK
                   </Button>
                 </div>
@@ -1812,7 +2169,9 @@ export function AccountsView(props: { store: DemoStore }) {
                               <Button
                                 variant="ghost"
                                 onClick={() => {
-                                  const r = rows().find((r) => r.id === item.id);
+                                  const r = rows().find(
+                                    (r) => r.id === item.id
+                                  );
                                   if (r) show(r, item.at);
                                 }}
                               >
@@ -1826,8 +2185,9 @@ export function AccountsView(props: { store: DemoStore }) {
                         <div>
                           <strong>Demodaten bereit</strong>
                           <small>
-                            11.12.2026 · Zwei Bankkonten, {rows().length - open().length}{' '}
-                            Umsätze und {open().length} Forderungen
+                            11.12.2026 · Zwei Bankkonten,{' '}
+                            {rows().length - open().length} Umsätze und{' '}
+                            {open().length} Forderungen
                           </small>
                         </div>
                       </div>
@@ -1840,8 +2200,9 @@ export function AccountsView(props: { store: DemoStore }) {
                     <section class="ff-block">
                       <h2>Alpenblick Software GmbH</h2>
                       <p>
-                        Wien · EUR · 4. Quartal 2026 · Alle Werte sind erfunden. Die Ansichten
-                        ändern die Reihenfolge der Bausteine und keine Zugriffsrechte.
+                        Wien · EUR · 4. Quartal 2026 · Alle Werte sind erfunden.
+                        Die Ansichten ändern die Reihenfolge der Bausteine und
+                        keine Zugriffsrechte.
                       </p>
                       <div class="ff-actions">
                         <Button
@@ -1853,7 +2214,10 @@ export function AccountsView(props: { store: DemoStore }) {
                         >
                           Übersicht anpassen
                         </Button>
-                        <Button variant="outline" onClick={() => navigate('Quellen')}>
+                        <Button
+                          variant="outline"
+                          onClick={() => navigate('Quellen')}
+                        >
                           Quellen verwalten
                         </Button>
                       </div>
@@ -1864,13 +2228,17 @@ export function AccountsView(props: { store: DemoStore }) {
                     <section class="ff-block">
                       <h2>Demo zurücksetzen</h2>
                       <p>
-                        Entfernt lokale Änderungen an Buchungen, Importen, Ansichten und Verlauf.
-                        In Macro gespeicherte Aufgaben und andere Bereiche bleiben erhalten.
+                        Entfernt lokale Änderungen an Buchungen, Importen,
+                        Ansichten und Verlauf. In Macro gespeicherte Aufgaben
+                        und andere Bereiche bleiben erhalten.
                       </p>
                       <Show
                         when={confirm() === 'reset'}
                         fallback={
-                          <Button variant="outline" onClick={() => setConfirm('reset')}>
+                          <Button
+                            variant="outline"
+                            onClick={() => setConfirm('reset')}
+                          >
                             Finanzdaten zurücksetzen
                           </Button>
                         }
@@ -1889,7 +2257,10 @@ export function AccountsView(props: { store: DemoStore }) {
                           >
                             Zurücksetzen bestätigen
                           </Button>
-                          <Button variant="ghost" onClick={() => setConfirm('')}>
+                          <Button
+                            variant="ghost"
+                            onClick={() => setConfirm('')}
+                          >
                             Abbrechen
                           </Button>
                         </div>

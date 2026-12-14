@@ -82,7 +82,11 @@ export type EmailForwardedAttachmentRow = {
   sourceAttachmentId: string;
 };
 
-export type EmailScheduledStatus = 'PENDING' | 'SENDING' | 'FAILED' | 'UNCONFIRMED';
+export type EmailScheduledStatus =
+  | 'PENDING'
+  | 'SENDING'
+  | 'FAILED'
+  | 'UNCONFIRMED';
 
 export type EmailMessageRow = {
   id: string;
@@ -341,7 +345,10 @@ export function emailIndex(store: DemoStore): EmailIndex {
 
   const labelsByProviderId = new Map<string, EmailLabelRow>();
   for (const label of tables.labels.list()) {
-    labelsByProviderId.set(labelKey(label.linkId, label.providerLabelId), label);
+    labelsByProviderId.set(
+      labelKey(label.linkId, label.providerLabelId),
+      label
+    );
   }
 
   const index = { version, messagesByThread, labelsByProviderId };
@@ -354,7 +361,10 @@ export function messageTime(message: EmailMessageRow): number {
 }
 
 /** Oldest first; drafts (no provider date) after everything else. */
-export function compareMessages(a: EmailMessageRow, b: EmailMessageRow): number {
+export function compareMessages(
+  a: EmailMessageRow,
+  b: EmailMessageRow
+): number {
   if (a.isDraft !== b.isDraft) return a.isDraft ? 1 : -1;
   return messageTime(a) - messageTime(b) || a.id.localeCompare(b.id);
 }
@@ -379,7 +389,10 @@ export function labelOf(
 // --- links ---------------------------------------------------------------------
 
 /** The viewer's own inboxes and the shared inboxes they are a delegate of. */
-export function viewerLinks(store: DemoStore, viewerId: string): EmailLinkRow[] {
+export function viewerLinks(
+  store: DemoStore,
+  viewerId: string
+): EmailLinkRow[] {
   return emailTables(store)
     .links.list(
       (link) =>
@@ -387,7 +400,8 @@ export function viewerLinks(store: DemoStore, viewerId: string): EmailLinkRow[] 
         (link.demo?.delegates ?? []).includes(viewerId)
     )
     .sort((a, b) => {
-      const own = Number(b.macro_id === viewerId) - Number(a.macro_id === viewerId);
+      const own =
+        Number(b.macro_id === viewerId) - Number(a.macro_id === viewerId);
       if (own) return own;
       const primary = Number(b.is_primary) - Number(a.is_primary);
       return primary || a.created_at.localeCompare(b.created_at);
@@ -455,7 +469,11 @@ export function threadAccess(
 }
 
 /** Every thread the viewer can open, with how they reach it. */
-type VisibleThread = { thread: EmailThreadRow; shared: boolean; access: ThreadAccess };
+type VisibleThread = {
+  thread: EmailThreadRow;
+  shared: boolean;
+  access: ThreadAccess;
+};
 
 export function visibleThreads(
   store: DemoStore,
@@ -467,15 +485,15 @@ export function visibleThreads(
       .shares.list((share) => share.userId === viewerId)
       .map((share) => [share.threadId, share])
   );
-  return emailTables(store).threads.list().flatMap<VisibleThread>((thread) => {
-    if (linkIds.has(thread.linkId)) {
-      return [{ thread, shared: false, access: 'OWNER' as const }];
-    }
-    const share = shares.get(thread.id);
-    return share
-      ? [{ thread, shared: true, access: share.accessLevel }]
-      : [];
-  });
+  return emailTables(store)
+    .threads.list()
+    .flatMap<VisibleThread>((thread) => {
+      if (linkIds.has(thread.linkId)) {
+        return [{ thread, shared: false, access: 'OWNER' as const }];
+      }
+      const share = shares.get(thread.id);
+      return share ? [{ thread, shared: true, access: share.accessLevel }] : [];
+    });
 }
 
 // --- derived facts ------------------------------------------------------------------
@@ -565,7 +583,10 @@ export function messageIsSignal(
   return message.providerIsPrimary;
 }
 
-export function linkFilters(store: DemoStore, linkId: string): EmailFilterRow[] {
+export function linkFilters(
+  store: DemoStore,
+  linkId: string
+): EmailFilterRow[] {
   return emailTables(store).filters.list((filter) => filter.linkId === linkId);
 }
 
@@ -622,7 +643,10 @@ export function deriveThread(
 }
 
 /** Messages a view shows for this thread (its preview is the newest). */
-export function eligibleInView(view: MailView, message: EmailMessageRow): boolean {
+export function eligibleInView(
+  view: MailView,
+  message: EmailMessageRow
+): boolean {
   switch (view) {
     case 'INBOX':
       return !message.isDraft && !message.inTrash && !message.inJunk;
@@ -720,7 +744,8 @@ export function htmlToText(html: string): string {
     .replace(/<\/(p|div|li|tr|h[1-6]|blockquote)>/gi, '\n')
     .replace(/<[^>]+>/g, '')
     .replace(/&(#\d+|[a-z]+);/gi, (entity, name: string) => {
-      if (name.startsWith('#')) return String.fromCharCode(Number(name.slice(1)));
+      if (name.startsWith('#'))
+        return String.fromCharCode(Number(name.slice(1)));
       return ENTITIES[name.toLowerCase()] ?? entity;
     })
     .replace(/[ \t]+\n/g, '\n')
@@ -743,7 +768,9 @@ export function escapeHtml(value: string): string {
 }
 
 /** `bodyHtml` arrives as base64url (no padding) UTF-8. */
-export function decodeBase64Url(value: string | null | undefined): string | null {
+export function decodeBase64Url(
+  value: string | null | undefined
+): string | null {
   if (value == null) return null;
   try {
     const base64 = value.replace(/-/g, '+').replace(/_/g, '/');

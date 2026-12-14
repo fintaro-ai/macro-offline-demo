@@ -44,7 +44,10 @@ type Destination = {
   href: string;
 };
 
-function group(name: string, links: Omit<Destination, 'group'>[]): Destination[] {
+function group(
+  name: string,
+  links: Omit<Destination, 'group'>[]
+): Destination[] {
   return links.map((link) => ({ group: name, ...link }));
 }
 
@@ -108,7 +111,8 @@ export const destinations: Destination[] = [
     },
     {
       label: 'Nachbestellung Kaltenbach',
-      detail: 'Die Lizenzerweiterung mit der ursprünglichen Rechnung vergleichen',
+      detail:
+        'Die Lizenzerweiterung mit der ursprünglichen Rechnung vergleichen',
       href: docHref(invoice.extension.document),
     },
   ]),
@@ -257,7 +261,11 @@ export const destinations: Destination[] = [
       detail: 'Tresor der Demo öffnen · nur Beispieldaten',
       href: '#/passwords',
     },
-    { label: 'Reviews', detail: 'Technische Änderungen prüfen', href: '#/reviews' },
+    {
+      label: 'Reviews',
+      detail: 'Technische Änderungen prüfen',
+      href: '#/reviews',
+    },
     {
       label: 'Routinen',
       detail: 'Wiederkehrende Aufgaben und Auslöser',

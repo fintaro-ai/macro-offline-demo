@@ -14,7 +14,12 @@ import type {
   EmailMessageRow,
   EmailThreadRow,
 } from '../../handlers/email/model';
-import { escapeHtml, htmlToText, snippetOf, toBase64 } from '../../handlers/email/model';
+import {
+  escapeHtml,
+  htmlToText,
+  snippetOf,
+  toBase64,
+} from '../../handlers/email/model';
 import type { DemoSeedContext } from '../registry';
 import { DEMO_COMPANIES, DEMO_PACK, type DemoText, demoPerson } from '../world';
 
@@ -137,59 +142,144 @@ const COMPANY_LOGOS: Record<string, string> = {
 };
 
 /** People outside the world file: newsletters, vendors, prospects, spam. */
-const EXTERNAL: Record<string, { name: string; email: string; signature?: T }> = {
-  vertrieb: { name: 'Alpenblick Vertrieb', email: 'vertrieb@alpenblick.example' },
-  rechnung: { name: 'Alpenblick Buchhaltung', email: 'rechnung@alpenblick.example' },
-  'news.logistik': { name: 'Logistik Digital', email: 'redaktion@logistik-digital.example' },
-  'news.saas': { name: 'SaaS-Monitor DACH', email: 'newsletter@saas-monitor.example' },
-  'news.security': { name: 'IT-Sicherheit kompakt', email: 'briefing@it-sicherheit-kompakt.example' },
-  'news.moser': { name: 'Moser Steuerberatung', email: 'newsletter@moser-steuerberatung.example' },
-  messe: { name: 'Digital Business Wien', email: 'aussteller@digital-business-wien.example' },
-  'rzsued.billing': { name: 'Rechenzentrum Süd – Buchhaltung', email: 'rechnung@rechenzentrum-sued.example' },
-  'rzsued.noc': { name: 'RZ Süd Network Operations', email: 'noc@rechenzentrum-sued.example' },
-  monitoring: { name: 'Alpenblick Cloud Monitoring', email: 'monitoring@status.alpenblick.example' },
-  buero: { name: 'Bürobedarf Alpen', email: 'bestellung@buerobedarf-alpen.example' },
-  bahn: { name: 'Alpenbahn Reisen', email: 'tickets@alpenbahn.example' },
-  hotel: { name: 'Hotel Isarblick München', email: 'reservierung@hotel-isarblick.example' },
-  bank: { name: 'Bergland Bank', email: 'service@bergland-bank.example' },
-  alpenhost: { name: 'AlpenHost Domains', email: 'billing@alpenhost.example' },
-  druck: { name: 'Druckerei Wienerwald', email: 'auftrag@druckerei-wienerwald.example' },
-  paket: { name: 'Paketdienst Express', email: 'benachrichtigung@paketdienst-express.example' },
-  webinar: { name: 'Field Service Forum', email: 'events@fieldservice-forum.example' },
-  netzwerk: { name: 'Branchentreff Mittelstand', email: 'digest@branchentreff-mittelstand.example' },
-  spesen: { name: 'Spesen-Tool', email: 'noreply@spesen.alpenblick.example' },
-  karriere: { name: 'Alpenblick Karriereportal', email: 'noreply@karriere.alpenblick.example' },
-  poelzl: {
-    name: 'Gerhard Pölzl',
-    email: 'g.poelzl@poelzl-haustechnik.example',
-    signature: { de: 'Geschäftsführer\nPölzl Haustechnik GmbH · Conrad-von-Hötzendorf-Straße 120 · 8010 Graz\nTel. +43 316 555 7812', en: 'Managing Director\nPölzl Haustechnik GmbH · Conrad-von-Hötzendorf-Straße 120 · 8010 Graz, Austria\nPhone +43 316 555 7812' },
-  },
-  wimmer: {
-    name: 'Klaus Wimmer',
-    email: 'klaus.wimmer@wimmer-elektro.example',
-    signature: { de: 'Wimmer Elektrotechnik GmbH\nWiener Straße 210 · 4020 Linz\nTel. +43 732 555 3390', en: 'Wimmer Elektrotechnik GmbH\nWiener Straße 210 · 4020 Linz, Austria\nPhone +43 732 555 3390' },
-  },
-  traunsee: {
-    name: 'Andrea Eder',
-    email: 'a.eder@traunsee-it.example',
-    signature: { de: 'Partnermanagement\nTraunsee IT Solutions GmbH · Gmunden\nTel. +43 7612 555 401', en: 'Partner Management\nTraunsee IT Solutions GmbH · Gmunden, Austria\nPhone +43 7612 555 401' },
-  },
-  bludenz: {
-    name: 'Elisabeth Fritz',
-    email: 'e.fritz@gemeindewerke-bludenz.example',
-    signature: { de: 'Leiterin Technik\nGemeindewerke Bludenz\nTel. +43 5552 555 260', en: 'Head of Engineering\nGemeindewerke Bludenz\nPhone +43 5552 555 260' },
-  },
-  frigotec: {
-    name: 'Martina Lang',
-    email: 'm.lang@frigotec.example',
-    signature: { de: 'Serviceleitung\nFrigotec Kältetechnik GmbH · Wels\nTel. +43 7242 555 118', en: 'Head of Service\nFrigotec Kältetechnik GmbH · Wels, Austria\nPhone +43 7242 555 118' },
-  },
-  'spam.gewinn': { name: 'Gewinnbenachrichtigung', email: 'gewinn@gluecksrad-24.example' },
-  'spam.postfach': { name: 'Postfach-Service', email: 'admin@mailbox-sicherheit.example' },
-  'spam.krypto': { name: 'Krypto Chance', email: 'info@krypto-chance.example' },
-  'spam.seo': { name: 'Top Ranking Agentur', email: 'office@top-ranking-agentur.example' },
-  'spam.job': { name: 'Remote Jobs Now', email: 'hr@remote-jobs-now.example' },
-};
+const EXTERNAL: Record<string, { name: string; email: string; signature?: T }> =
+  {
+    vertrieb: {
+      name: 'Alpenblick Vertrieb',
+      email: 'vertrieb@alpenblick.example',
+    },
+    rechnung: {
+      name: 'Alpenblick Buchhaltung',
+      email: 'rechnung@alpenblick.example',
+    },
+    'news.logistik': {
+      name: 'Logistik Digital',
+      email: 'redaktion@logistik-digital.example',
+    },
+    'news.saas': {
+      name: 'SaaS-Monitor DACH',
+      email: 'newsletter@saas-monitor.example',
+    },
+    'news.security': {
+      name: 'IT-Sicherheit kompakt',
+      email: 'briefing@it-sicherheit-kompakt.example',
+    },
+    'news.moser': {
+      name: 'Moser Steuerberatung',
+      email: 'newsletter@moser-steuerberatung.example',
+    },
+    messe: {
+      name: 'Digital Business Wien',
+      email: 'aussteller@digital-business-wien.example',
+    },
+    'rzsued.billing': {
+      name: 'Rechenzentrum Süd – Buchhaltung',
+      email: 'rechnung@rechenzentrum-sued.example',
+    },
+    'rzsued.noc': {
+      name: 'RZ Süd Network Operations',
+      email: 'noc@rechenzentrum-sued.example',
+    },
+    monitoring: {
+      name: 'Alpenblick Cloud Monitoring',
+      email: 'monitoring@status.alpenblick.example',
+    },
+    buero: {
+      name: 'Bürobedarf Alpen',
+      email: 'bestellung@buerobedarf-alpen.example',
+    },
+    bahn: { name: 'Alpenbahn Reisen', email: 'tickets@alpenbahn.example' },
+    hotel: {
+      name: 'Hotel Isarblick München',
+      email: 'reservierung@hotel-isarblick.example',
+    },
+    bank: { name: 'Bergland Bank', email: 'service@bergland-bank.example' },
+    alpenhost: {
+      name: 'AlpenHost Domains',
+      email: 'billing@alpenhost.example',
+    },
+    druck: {
+      name: 'Druckerei Wienerwald',
+      email: 'auftrag@druckerei-wienerwald.example',
+    },
+    paket: {
+      name: 'Paketdienst Express',
+      email: 'benachrichtigung@paketdienst-express.example',
+    },
+    webinar: {
+      name: 'Field Service Forum',
+      email: 'events@fieldservice-forum.example',
+    },
+    netzwerk: {
+      name: 'Branchentreff Mittelstand',
+      email: 'digest@branchentreff-mittelstand.example',
+    },
+    spesen: { name: 'Spesen-Tool', email: 'noreply@spesen.alpenblick.example' },
+    karriere: {
+      name: 'Alpenblick Karriereportal',
+      email: 'noreply@karriere.alpenblick.example',
+    },
+    poelzl: {
+      name: 'Gerhard Pölzl',
+      email: 'g.poelzl@poelzl-haustechnik.example',
+      signature: {
+        de: 'Geschäftsführer\nPölzl Haustechnik GmbH · Conrad-von-Hötzendorf-Straße 120 · 8010 Graz\nTel. +43 316 555 7812',
+        en: 'Managing Director\nPölzl Haustechnik GmbH · Conrad-von-Hötzendorf-Straße 120 · 8010 Graz, Austria\nPhone +43 316 555 7812',
+      },
+    },
+    wimmer: {
+      name: 'Klaus Wimmer',
+      email: 'klaus.wimmer@wimmer-elektro.example',
+      signature: {
+        de: 'Wimmer Elektrotechnik GmbH\nWiener Straße 210 · 4020 Linz\nTel. +43 732 555 3390',
+        en: 'Wimmer Elektrotechnik GmbH\nWiener Straße 210 · 4020 Linz, Austria\nPhone +43 732 555 3390',
+      },
+    },
+    traunsee: {
+      name: 'Andrea Eder',
+      email: 'a.eder@traunsee-it.example',
+      signature: {
+        de: 'Partnermanagement\nTraunsee IT Solutions GmbH · Gmunden\nTel. +43 7612 555 401',
+        en: 'Partner Management\nTraunsee IT Solutions GmbH · Gmunden, Austria\nPhone +43 7612 555 401',
+      },
+    },
+    bludenz: {
+      name: 'Elisabeth Fritz',
+      email: 'e.fritz@gemeindewerke-bludenz.example',
+      signature: {
+        de: 'Leiterin Technik\nGemeindewerke Bludenz\nTel. +43 5552 555 260',
+        en: 'Head of Engineering\nGemeindewerke Bludenz\nPhone +43 5552 555 260',
+      },
+    },
+    frigotec: {
+      name: 'Martina Lang',
+      email: 'm.lang@frigotec.example',
+      signature: {
+        de: 'Serviceleitung\nFrigotec Kältetechnik GmbH · Wels\nTel. +43 7242 555 118',
+        en: 'Head of Service\nFrigotec Kältetechnik GmbH · Wels, Austria\nPhone +43 7242 555 118',
+      },
+    },
+    'spam.gewinn': {
+      name: 'Gewinnbenachrichtigung',
+      email: 'gewinn@gluecksrad-24.example',
+    },
+    'spam.postfach': {
+      name: 'Postfach-Service',
+      email: 'admin@mailbox-sicherheit.example',
+    },
+    'spam.krypto': {
+      name: 'Krypto Chance',
+      email: 'info@krypto-chance.example',
+    },
+    'spam.seo': {
+      name: 'Top Ranking Agentur',
+      email: 'office@top-ranking-agentur.example',
+    },
+    'spam.job': {
+      name: 'Remote Jobs Now',
+      email: 'hr@remote-jobs-now.example',
+    },
+  };
 
 function personParty(key: string): Party | undefined {
   const person = demoPerson(key);
@@ -229,9 +319,7 @@ export function party(key: string): Party {
   const found =
     personParty(key) ??
     contactParty(key) ??
-    (EXTERNAL[key]
-      ? { ...EXTERNAL[key], photoUrl: null }
-      : undefined);
+    (EXTERNAL[key] ? { ...EXTERNAL[key], photoUrl: null } : undefined);
   if (!found) throw new Error(`[demo] unknown mail party ${key}`);
   return found;
 }
@@ -286,7 +374,9 @@ export function createClock(now: Date): Clock {
       if (time < now.getTime() - 60_000) return new Date(time).toISOString();
       // Later today than now: keep it just before now, in order.
       pushed += 1;
-      return new Date(now.getTime() - (40 - Math.min(pushed, 35)) * 60_000).toISOString();
+      return new Date(
+        now.getTime() - (40 - Math.min(pushed, 35)) * 60_000
+      ).toISOString();
     },
     future(inDays, t) {
       const time = viennaMidnight(now, -inDays) + clock(t);
@@ -363,15 +453,21 @@ function attachmentRows(
     if ('pdf' in spec) {
       return {
         ...base,
-        filename: emailDocumentFilename(spec.pdf, ctx.locale) ?? `${spec.pdf}.pdf`,
+        filename:
+          emailDocumentFilename(spec.pdf, ctx.locale) ?? `${spec.pdf}.pdf`,
         mimeType: 'application/pdf',
         sizeBytes: 38_000 + ((index * 7919) % 90_000),
         asset: `pdf:${spec.pdf}`,
-        documentId: spec.driveKey ? ctx.ids.uuid(`doc:${spec.driveKey}`) : undefined,
+        documentId: spec.driveKey
+          ? ctx.ids.uuid(`doc:${spec.driveKey}`)
+          : undefined,
       };
     }
     if ('image' in spec) {
-      const key = `${spec.image}-${ctx.locale}` in EMAIL_IMAGES ? `${spec.image}-${ctx.locale}` : spec.image;
+      const key =
+        `${spec.image}-${ctx.locale}` in EMAIL_IMAGES
+          ? `${spec.image}-${ctx.locale}`
+          : spec.image;
       return {
         ...base,
         filename: ctx.text(spec.name),
@@ -385,7 +481,9 @@ function attachmentRows(
         ...base,
         filename: spec.name ?? 'invite.ics',
         mimeType: 'text/calendar',
-        dataUrl: calendar ? 'data:text/calendar;base64,' + toBase64(calendar) : null,
+        dataUrl: calendar
+          ? 'data:text/calendar;base64,' + toBase64(calendar)
+          : null,
         sizeBytes: calendar?.byteLength ?? 0,
         asset: `ics:${messageKey}`,
       };
@@ -402,10 +500,7 @@ function attachmentRows(
 
 // --- invitations ----------------------------------------------------------------------
 
-function invitationTime(
-  value: InvitationSpec['start'],
-  clockOf: Clock
-) {
+function invitationTime(value: InvitationSpec['start'], clockOf: Clock) {
   if ('day' in value) return { kind: 'date', value: clockOf.day(value.day) };
   return {
     kind: 'zoned',
@@ -446,33 +541,65 @@ function invitationSnapshot(
   };
 }
 
-function invitationBytes(invite: ReturnType<typeof invitationSnapshot>, timestamp: string) {
+function invitationBytes(
+  invite: ReturnType<typeof invitationSnapshot>,
+  timestamp: string
+) {
   const encoder = new TextEncoder();
-  const utc = (value: string) => new Date(value).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const text = (value: string) => value.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/([,;])/g, '\\$1');
-  const time = (name: string, date: typeof invite.start) => date.kind === 'date'
-    ? name + ';VALUE=DATE:' + date.value.replace(/-/g, '')
-    : name + ':' + utc(date.value);
+  const utc = (value: string) =>
+    new Date(value)
+      .toISOString()
+      .replace(/[-:]/g, '')
+      .replace(/\.\d{3}/, '');
+  const text = (value: string) =>
+    value
+      .replace(/\\/g, '\\\\')
+      .replace(/\r\n|\r|\n/g, '\\n')
+      .replace(/([,;])/g, '\\$1');
+  const time = (name: string, date: typeof invite.start) =>
+    date.kind === 'date'
+      ? name + ';VALUE=DATE:' + date.value.replace(/-/g, '')
+      : name + ':' + utc(date.value);
   const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Alpenblick//Demo//DE',
-    'METHOD:' + invite.method.toUpperCase(), 'BEGIN:VEVENT', 'UID:' + invite.uid,
-    'DTSTAMP:' + utc(timestamp), time('DTSTART', invite.start), time('DTEND', invite.end),
-    'SEQUENCE:' + invite.sequence, 'SUMMARY:' + text(invite.title),
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Alpenblick//Demo//DE',
+    'METHOD:' + invite.method.toUpperCase(),
+    'BEGIN:VEVENT',
+    'UID:' + invite.uid,
+    'DTSTAMP:' + utc(timestamp),
+    time('DTSTART', invite.start),
+    time('DTEND', invite.end),
+    'SEQUENCE:' + invite.sequence,
+    'SUMMARY:' + text(invite.title),
     'ORGANIZER:mailto:' + invite.organizer.email,
-    ...invite.attendees.map(a => 'ATTENDEE' + (a.participation_status ? ';PARTSTAT=' + a.participation_status : '') + ':mailto:' + a.email),
+    ...invite.attendees.map(
+      (a) =>
+        'ATTENDEE' +
+        (a.participation_status ? ';PARTSTAT=' + a.participation_status : '') +
+        ':mailto:' +
+        a.email
+    ),
     ...(invite.description ? ['DESCRIPTION:' + text(invite.description)] : []),
     ...(invite.location ? ['LOCATION:' + text(invite.location)] : []),
     ...(invite.comment ? ['COMMENT:' + text(invite.comment)] : []),
     ...(invite.status ? ['STATUS:' + invite.status] : []),
-    ...invite.recurrence, 'END:VEVENT', 'END:VCALENDAR'
+    ...invite.recurrence,
+    'END:VEVENT',
+    'END:VCALENDAR',
   ];
   // Fold on character boundaries since the 75-octet limit also covers UTF-8 text.
   const folded: string[] = [];
   for (const line of lines) {
-    let part = '', size = 0;
+    let part = '',
+      size = 0;
     for (const ch of line) {
       const n = encoder.encode(ch).length;
-      if (size + n > 75) { folded.push(part); part = ' '; size = 1; }
+      if (size + n > 75) {
+        folded.push(part);
+        part = ' ';
+        size = 1;
+      }
       part += ch;
       size += n;
     }
@@ -503,7 +630,8 @@ function prefixed(
   locale: 'de' | 'en'
 ): string {
   if (prefix === 'reply') return `${locale === 'de' ? 'AW' : 'Re'}: ${subject}`;
-  if (prefix === 'forward') return `${locale === 'de' ? 'WG' : 'Fwd'}: ${subject}`;
+  if (prefix === 'forward')
+    return `${locale === 'de' ? 'WG' : 'Fwd'}: ${subject}`;
   return subject;
 }
 
@@ -524,7 +652,11 @@ export function buildThread(
   const ownAddress = mailbox.address.toLowerCase();
   const messages: BuiltThread['messages'] = [];
   const unreadCount =
-    spec.unread === true ? 1 : typeof spec.unread === 'number' ? spec.unread : 0;
+    spec.unread === true
+      ? 1
+      : typeof spec.unread === 'number'
+        ? spec.unread
+        : 0;
 
   // Inbound messages that end the thread stay unread.
   const inboundIndexes = spec.messages
@@ -534,7 +666,9 @@ export function buildThread(
         party(message.from).email.toLowerCase() !== ownAddress && !message.draft
     )
     .map(({ index }) => index);
-  const unreadIndexes = new Set(inboundIndexes.slice(-unreadCount || undefined));
+  const unreadIndexes = new Set(
+    inboundIndexes.slice(-unreadCount || undefined)
+  );
   if (!unreadCount) unreadIndexes.clear();
 
   let previous: { party: Party; html: string; text: string } | undefined;
@@ -584,7 +718,8 @@ export function buildThread(
         : '';
 
     const invitation = messageSpec.invitation
-      ? invitationSnapshot(messageSpec.invitation, ctx, clockOf) : null;
+      ? invitationSnapshot(messageSpec.invitation, ctx, clockOf)
+      : null;
     const attachments = attachmentRows(
       [
         ...(messageSpec.attachments ?? []),
@@ -606,7 +741,12 @@ export function buildThread(
       ? ['DRAFT']
       : fromOwn
         ? ['SENT']
-        : ['INBOX', (messageSpec.primary ?? !spec.noise) ? 'CATEGORY_PERSONAL' : 'CATEGORY_UPDATES'];
+        : [
+            'INBOX',
+            (messageSpec.primary ?? !spec.noise)
+              ? 'CATEGORY_PERSONAL'
+              : 'CATEGORY_UPDATES',
+          ];
     const scheduledAt = messageSpec.scheduled
       ? 'inDays' in messageSpec.scheduled
         ? clockOf.future(messageSpec.scheduled.inDays, messageSpec.scheduled.t)
@@ -626,7 +766,10 @@ export function buildThread(
       bcc: [],
       internalDateTs: isDraft ? null : time,
       sentAt: fromOwn && !isDraft ? time : null,
-      isRead: isDraft || fromOwn ? true : (messageSpec.read ?? !unreadIndexes.has(index)),
+      isRead:
+        isDraft || fromOwn
+          ? true
+          : (messageSpec.read ?? !unreadIndexes.has(index)),
       isStarred: Boolean(messageSpec.starred),
       isSent: fromOwn && !isDraft,
       isDraft,
@@ -669,7 +812,9 @@ export function buildThread(
   const times = messages.map((message) => message.createdAt).sort();
   const first = times[0] ?? clockOf.past({ ago: 60 });
   const last = times.at(-1) ?? first;
-  const hasInbound = messages.some((message) => !message.isSent && !message.isDraft);
+  const hasInbound = messages.some(
+    (message) => !message.isSent && !message.isDraft
+  );
   const reminder = spec.reminder
     ? spec.reminder.returnedAgo !== undefined
       ? {
@@ -677,7 +822,10 @@ export function buildThread(
           returnedAt: clockOf.past({ ago: spec.reminder.returnedAgo }),
         }
       : {
-          remindAt: clockOf.future(spec.reminder.inDays ?? 1, spec.reminder.t ?? '08:00'),
+          remindAt: clockOf.future(
+            spec.reminder.inDays ?? 1,
+            spec.reminder.t ?? '08:00'
+          ),
           returnedAt: null,
         }
     : undefined;
