@@ -50,11 +50,11 @@ Examples for the offline command provider in German and English
 - `Ergänze Cashflow`, `Cashflow nach oben`, `Entferne Cashflow`
 - `Create dashboard “Finance” with Cashflow, ROI.`, `Add Support tickets`
 
-The six templates use the same 30 blocks. **Alle Module** includes 25 native
-destinations, including four Drive filters, Agent pages and the Tasks project
-view. Native gates determine navigation availability. Twenty views supply
-aggregates from the signed-in demo world. Home, For you, Passwords, Activity and
-Integrations only open their original view. The catalog is defined in
+The six templates use the same 30 blocks. **Alle Module** includes 26 native
+destinations, including Finance, four Drive filters, Agent pages and the Tasks
+project view. Native gates determine navigation availability. Twenty views supply
+aggregates from the signed-in demo world. Home, Finance, For you, Passwords,
+Activity and Integrations only open their original view. The catalog is defined in
 `handlers/documents-editors/generate/artifacts/dashboard-catalog.ts`.
 `dss/module-metrics.ts` reduces requested rows to fixed labels and counts.
 No message content, contact names, vault entries or connection credentials
@@ -118,6 +118,9 @@ bun run demo:openapi
 ```
 
 The demo needs what `bun run dev` needs (dependencies, WASM packages).
+A worktree whose `node_modules` link into another checkout works too: the dev
+server also allows the folders those links point to (`linkedDependencyRoots`
+in `vite.base.ts`), so fonts and WASM from linked packages don't answer 403.
 `smoke.ts` uses the first Playwright whose Chromium is installed
 (`PLAYWRIGHT_MODULE` picks one). For the full offline file, build the production demo with a relative base
 after its WASM packages are present, then run the packager from the repository
@@ -160,11 +163,12 @@ module, worker and asset counts.
 | `?demo-layout=float` | Only with `?demo-chrome=none` inside an iframe: Macro's split panes are floating windows over a transparent desk (`mode.ts`, `demoFrameFloating`; `variants/kit/float/`; stays in the URL). A window desktop's live frame loads with it. |
 | `?demo-sim` | Only inside an iframe: marks a booking simulator frame, which joins the simulator's store bridge (`booking/bridge.ts`; stays in the URL). |
 | `?demo-scheme=light\|dark`, `?demo-tz=<zone>` | Only inside an iframe: the frame's color scheme and default time zone, independent of the parent page (`booking/frame-env.ts`; stay in the URL). |
-| `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`) or a saved set of this browser. Applied, stored and removed from the URL before the app loads. |
+| `?demo-preset=<id>` | What the demo shows ([Tailor the demo](#tailor-the-demo)): a built-in preset (`original`, `sales`, `communication`, `minimal`, `dashboards`) or a saved set of this browser. Applied, stored and removed from the URL before the app loads. |
 | `?demo-hide=<id>,…`, `?demo-show=<id>,…` | Parts (`settings/parts.ts`) hidden or shown on top of the preset (or of the stored choice without one). With `?demo-reset` they apply after the reset. Removed once applied. `simulation` is an alias of `demo-simulation` (`PART_ALIASES`), so `?demo-show=simulation` starts the [simulation](#simulation-simulation). |
 | `?demo-tools` | Turns the demo's tools on (`tools.ts`, `DEMO_TOOLS`): the [demo shell](#demo-shell), the [live agent](#live-agent) with its entry points and test hook, the Branding Studio's entry points, WebMCP and the local-AI panel. Off by default: the plain URL is macro main with the original brand and nothing else, except the [hot corner](#hot-corner-on-the-plain-page), which shows the Demo button only while a mouse is at the bottom right, and the [Finance pane](#finance-pane) (`VITE_DEMO_FINANCE=false` leaves it out). Stays in the URL and is remembered in localStorage (`macro-demo-tools`, shared by the origin's tabs); `?demo-tools=off` turns them off again. |
 | `?workspace-shell` | Turns the workspace shell on (`WORKSPACE_SHELL`, `features/workspace-shell`): its own frame and pages over the app on two levels — the employees' workplace (dashboard, communication over the app's channels, brain, sandbox, cockpit, workshop, delivery notes) and the IT's area (overview, CEO agent, digital team, approvals, rights, order, setup). `?workspace-shell=<name>` names its wordmark. Its backend is `handlers/workspace/` (`/dss/workspace/…`), which fills a finished company once on first read; the demo person `max` is the IT admin, switch person from the sidebar footer. Off by default; remembered in localStorage (`macro-demo:workspace-shell`, kept by the demo's resets); `?workspace-shell=off` turns it off. Stays in the URL. Also a selectable theme: the Workspace theme row in „Demo anpassen“, the overview card and the link builder switch it with a reload ([Workspace theme](#workspace-theme-workspace-theme)); a switch there removes the parameter from the address first, or it would win again on the reload. |
 | `?demo-desktop-tabs`, `?demo-desktop-tabs=off` | Shows Macro the way the installed desktop program does ([Desktop tabs](#desktop-tabs-desktop-tabs)): a tab strip in the title area and one split layout per tab. `=off` turns it off. Removed once applied and remembered in localStorage (`macro-demo:desktop-tabs`; `=off` removes only that key); works with the demo tools on or off, inert on touch devices and in demo frames. |
+| `?demo-connect=1`, `?demo-connect=host#pair=…`, `?demo-connect=join#pair=…`, `?demo-connect=join#offer=ML2.…` | Opens [Live together](live-together/README.md): the start, a host's invite, a guest connecting to the host at once, or a scanned direct invite that connects only after **Join**. `public/demo-live/client.js` takes them out of the address before the app routes. |
 | `?demo-live=<scene>`, `&demo-live-agents=<n>`, `&demo-live-speed=slow\|normal\|fast` | Starts a live editing scene once the app is shown ([Live editing](#live-editing-live-edit)): agents write into a real file while you watch. Removed from the address, so a reload does not play it again; works with the demo tools on or off. An unknown scene id says so in a toast. |
 
 ## How it works
@@ -811,6 +815,7 @@ everything else.
 | `macro-demo:desktop-tabs` | `1` while [Desktop tabs](#desktop-tabs-desktop-tabs) is on; absent means off (`desktop-tabs/request.ts`). Cleared by a full reset, kept by a language or start switch. Switching the mode off removes only this key. The tabs themselves live in the app's own tab persistence (`macro:desktop:tabs:<user>`, `tab-layout/tab-persistence.ts`), which the switch never touches: it stays in localStorage after the mode is off (and comes back if the mode is switched on again) until a demo start or reset clears the page's storage. |
 | `macro-demo:workspace-shell` | The workspace shell's choice: the wordmark name, or `1` for on without a name; absent means off (`features/workspace-shell/request.ts`, switched by the [Workspace theme](#workspace-theme-workspace-theme) controls). Kept by a reset, a language or a start switch. The link's `?workspace-shell` is read on every load and wins over it. |
 | `macro-demo:overview-view`, `macro-demo:gallery-view`, `macro-demo:studio-gallery-view` | The card size or the list (`size`: `small`, `medium`, `large` or `list`; values stored before the list still load) and the folded sections of the demo overview and of the gallery page, and the Branding Studio gallery's „Karten / Liste“ (`list` or a card size, no folds) (`gallery/view-state.ts`), a per-viewer convenience. Kept by starts and language switches, cleared by „Demo-Daten zurücksetzen“ together with `macro-demo:shell` (`clearShellState`); **Reset view** writes the defaults back. |
+| `macro-demo:overview-modules` | The overview's Modules section: its on/off filter and gallery or list (`gallery/view-state.ts`), a per-viewer convenience, kept and cleared like `macro-demo:overview-view`. |
 | `macro-demo:netzplan-view` | The [Netzplan](#netzplan-netzplan)'s view, `map` or `list` (`netzplan/view-state.ts`); absent means the map on a desktop and the list on a phone. Kept by starts and language switches, cleared by „Demo-Daten zurücksetzen“ with `macro-demo:shell` (`clearShellState`). An opened snapshot file is never stored. |
 | `macro-demo:focus-mode` | The viewer's [focus mode](#focus-modes-focus) (`focus/mode.ts`); absent means `classic`. Cleared by a full reset, kept by a language switch. |
 | `macro-demo:logo-variant` | The viewer's [logo variant](#url-parameters-read-before-the-hash-removed-once-applied) for a kit's sidebar (`studio/engine/logo-request.ts`); absent means `workspace`. Cleared by a full reset. |
@@ -899,8 +904,8 @@ lazily beside the router's root frame (`ui/mount.tsx`):
 - **Demo overview** (`ui/overview.tsx`, model in `gallery/overview-cards.ts`):
   every choice as a big card with its screenshot (the gallery's `Shot` and
   manifest, neutral placeholder without one), a title, one line and an
-  action, in sections UI variants, Themes and brands, Logo, Onboarding and
-  focus, Features, File types, Demo options (`OVERVIEW_SECTIONS`). The sticky
+  action, in sections Modules, UI variants, Themes and brands, Logo, Onboarding and
+  focus, Features, Dashboards, File types, Demo options (`OVERVIEW_SECTIONS`). The sticky
   bar on top (`gallery/view-toolbar.tsx`, shared with the gallery page) is one
   short row: the search (every word must match) and one chip per section with
   its card count that jumps to the section and follows the one in view
@@ -957,7 +962,10 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   ids (apply = reload into `galleryLink` with the tools kept; a new-tab link
   beside it); the original Warmthunder copy (`../warmthunder-original/`)
   shows on the hosted site only (`isHostedPage`). Features open their route
-  or run the agent tour, agent panel or agent call (`agentCallRoute`); file
+  or run the agent tour, agent panel or agent call (`agentCallRoute`), or
+  open the start screen of [Live together](live-together/README.md)
+  (`feature-live-together`: `requestLiveTogether`, offered only where the
+  transport is on the page, the `live` need); file
   types get one card per kind in `seed/storage-drive-projects/favorites.ts`
   and open that favourite (`gallery/open-target.ts`, which also finds a
   document the seed adopted by name); options run the shell's own commands.
@@ -965,8 +973,47 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   `settings/parts.ts`; a file kind's part is in `FILE_PARTS`). Phones get
   one card per row with the phone shot beside the text. Spans
   `demo.overview_open` and `demo.overview_card`.
+- **Modules** (`ui/module-section.tsx`, model in `gallery/module-cards.ts`,
+  icons in `ui/module-icons.ts`), the overview's first section: one card per
+  switchable part of [Tailor the demo](#tailor-the-demo) (`settings/parts.ts`;
+  the demo layer only with `?demo-tools`), under the parts' group headings
+  (`DEMO_PART_GROUP_LABELS`), each with its navigation icon (the sidebar's
+  `nav-items.ts` entry of the part's first nav id, else its own glyph), name,
+  hint, screenshot and a switch bound to the same choice
+  (`setDemoPartShown(id, shown, 'overview')`): it applies live, a part read
+  once per page says so and reloads, and the reload reopens the overview
+  (`macro-demo:settings-reopen` = `overview`, `demoSettingsReopenTab`). A
+  module that is off keeps its card, dimmed and grey. Its own bar filters
+  All, On or Off (with counts), switches Gallery and List, shows „x von y
+  aktiv“ and resets to the original (`resetDemoChoice`); the filter and view
+  are remembered (`macro-demo:overview-modules`), and the overview's search
+  and Reset view apply. On a mouse device a picture held under the pointer
+  shows a large preview (`HoverCard`, 250 ms); its Live button, or a click on
+  the picture, opens the preview dialog, where Screenshot and Live switch:
+  Live loads the real module in a desktop device frame
+  (`moduleFrameUrl`: `frameAddress(…, { kit: 'saved' })` plus `demo-clean`
+  and `#<route>`), scaled to the dialog, only while the module is on and has a
+  route. One dialog, so one live frame at a time, removed on close; Open
+  navigates there. The loaded module takes the focus, so an Escape it leaves
+  unhandled closes the dialog too. On touch a tap on the picture opens the
+  same preview as a sheet (phone frame), with Close and Open in the sheet's
+  pinned `Dialog.Footer` below its scrolling body. A module's screenshot is a feature or file card's shot
+  where one covers its route (`MODULE_SPECS`), else its own `module-<route>`
+  shot (`MODULE_SHOTS`, taken by `gallery-shots.ts --sections=modules`), else
+  its icon on a tile. Spans `demo.overview_module_switch` and
+  `demo.overview_module_live`.
+- **Zusammen live / Live together** (`live-together/`, its
+  [README](live-together/README.md); the user guide and own host are
+  [`docs/demo/LIVE.md`](../../../../docs/demo/LIVE.md)): two devices share a
+  pointer and short notes. It loads lazily once asked for: the overview's
+  Features card, its section in the demo controls, the phone's More row,
+  Alt+Shift+L or a `?demo-connect` link. `vite-plugin.ts` (`demoLiveScripts`)
+  adds the transport `public/demo-live/client.js` and the network map
+  `map.js` as classic scripts to every demo page; `scripts/offline-html/pack.cjs`
+  inlines both into the single file.
 - **Demo anpassen / Tailor the demo** (`settings/section.tsx`), in the demo
-  controls below the brand: see [Tailor the demo](#tailor-the-demo).
+  controls below the brand: see [Tailor the demo](#tailor-the-demo). The
+  overview's Modules section switches the same parts.
 - **Demo-Leitfaden** (`guide/`): twelve chapters (`guide/chapters.ts`).
   „Zeigen“ navigates and points at the chapter's controls with the app's
   Tour primitive and the targets the view tours register; the view's own
@@ -1263,9 +1310,31 @@ tools (`galleryAllowed`).
   (`ui/overview.tsx`) shows the same shots on its look cards, and its other
   cards (`overview-cards.ts`) share the manifest under their own ids.
   The "Agents find leads" card (`feature-lead-hunt`, a `page` card whose path is
-  `LEAD_HUNT_PATH`, `?demo-live=lead-hunt`) opens the live scene in a new tab; it
-  has no shot of its own (`shotOf` is undefined for a page card), so it shows the
-  placeholder until a shot is added to the manifest by hand.
+  `LEAD_HUNT_PATH`, `?demo-live=lead-hunt`) opens the live scene in a new tab;
+  `shotOf` is undefined for a page card, and the screenshot script shoots such a
+  card on its own page instead (see below), so it shows the placeholder until it
+  is shot.
+- **Dashboards** (`dashboard-cards.ts`, section `dashboards` right after the
+  features, every card marked new): each dashboard demo as its own card, each
+  checked to open in the running demo:
+  - `dashboard-builder`: the Agents composer with the dashboard builder on Mein
+    Tag (`?demo-dashboard-builder=1&workspace-shell=off#/agents`, new tab;
+    [Personal dashboards](#personal-dashboards-in-the-native-ui)).
+  - `dashboard-live`: the live scene `html-dashboard` (`?demo-live=html-dashboard`,
+    new tab; [Live editing](#live-editing-live-edit)).
+  - `dashboard-cashflow`, `dashboard-roi`, `dashboard-pipeline`: the seeded HTML
+    dashboards `artefakt-liquiditaet`, `artefakt-roi-rechner` and
+    `artefakt-pipeline` on their Code block route (`/code/<id>`; desktop opens
+    them inline in Drive; [HTML artifacts](#html-artifacts-handlersdocuments-editorsgenerateartifacts)).
+  - `dashboard-agent`: the agent teammate's dashboard on its profile
+    (`/agent-accounts/<id>`, the id from `seed/agent-teammate-id.ts`).
+  - `dashboard-workspace`: the workspace theme's dashboard
+    (`?workspace-shell#/workspace/dashboard`, new tab; this turns the theme on
+    for the browser, like the parameter always does).
+  Home's "Add as dashboard" tiles have no card: Home shows none until a person
+  adds one. The `dashboard/:dashboardId` route has no demo answer either. The
+  parts these cards need are `agents` and `drive`; the preset `dashboards`
+  (Tailor the demo) keeps them.
 - `scripts/gallery-shots.ts` takes the shots (see Smoke check and e2e suite).
 - Tests: `bunx vitest run --project demo src/demo/gallery
   src/demo/scripts/gallery-shots.test.ts src/demo/ui/overview.test.tsx`.
@@ -2526,8 +2595,10 @@ shown by default unless it is opt-in) and how it is hidden: nav ids, routes, cre
 entries, Settings tabs, promotion cards, feature flags, WebMCP tools, live
 agent chapters and commands, or a direct check in app code. Groups: start
 page, navigation, AI, integrations and the demo layer (offered only with
-`?demo-tools`). `presets.ts` holds `original`, `sales`, `communication` and
-`minimal`. `choice.ts` parses, stores and links the choice; `state.ts` is the
+`?demo-tools`). `presets.ts` holds `original`, `sales`, `communication`,
+`minimal` and `dashboards` (the setup noise of `minimal` plus For you,
+Passwords and Activity hidden; Agents, Drive and every area a dashboard block
+counts stay). `choice.ts` parses, stores and links the choice; `state.ts` is the
 running page's signal; app code reads it through one accessor per kind in
 `access.ts` (`demoShows`, `demoNavShown`, `demoRouteShown`, …), always behind
 `DEMO_MODE`.
@@ -2536,7 +2607,10 @@ running page's signal; app code reads it through one accessor per kind in
   hidden count, reset to original, copy link, save/rename/delete a set, and
   the grouped switches with a search, on desktop and in the phone sheet.
   Changes apply live. A part read once per page (feature flags, the live
-  agent) says so in its row; the page reloads once and the controls reopen.
+  agent) says so in its row; the page reloads once and the controls reopen
+  on the tab the switch was on. The overview's
+  [Modules](#demo-shell) section shows the same switches as cards with
+  screenshots and a live preview.
 - **Complete hiding**: a hidden part loses its entry points on desktop and
   phone (rail, More menu, dock, create menu with its commands and hotkeys,
   Settings tabs, its own buttons), its routes show the start page (router
@@ -2590,7 +2664,13 @@ running page's signal; app code reads it through one accessor per kind in
   Warmthunder kit, German and light, without the tools:
   `?demo-preset=original&demo-locale=de&demo-theme=light&demo-ui=warmthunder`;
   with an applied Kira or Fintaro kit (`&demo-brand=kira`) the tab rail wears
-  that brand and its house AI waits at the foot of the rail.
+  that brand and its house AI waits at the foot of the rail. „Dashboard-Builder
+  · Mein Tag“ and „Live gebautes Dashboard“ carry the `dashboards` preset,
+  German, light, signed in and the workspace theme off; the first opens the
+  builder (`DemoLinkOptions.dashboardBuilder`, which writes
+  `demo-dashboard-builder=1` and always opens on `/agents`), the second plays
+  the scene (`DemoLinkOptions.live`, `demo-live=<scene>`):
+  `?demo-preset=dashboards&demo-clean&demo-start=signed-in&demo-locale=de&demo-theme=light&workspace-shell=off&demo-dashboard-builder=1#/agents`.
 - **Branding Studio kits** may carry `demo: { preset?, hide?, show? }`
   (`studio/engine/types.ts`); an applied kit applies it unless the presenter
   switched parts by hand. „Zurücksetzen“ hands the choice back to the kits.
@@ -2734,14 +2814,20 @@ Macro's navigation (sidebar, rail, phone dock), nothing leaving the page;
 `--budgets` compares with `kitBudgets` in `variants/kit/contract.ts` (run it
 on a static build).
 `bun src/demo/scripts/gallery-shots.ts <url> [--out=public/demo-gallery]
-[--locale=de|en] [--devices=desktop,phone] [--sections=kits,logo,start,features,files,options]
+[--locale=de|en] [--devices=desktop,phone] [--sections=kits,logo,start,features,dashboards,files,options,modules]
 [--cards=<id>,…] [--format=webp|png]` takes the [demo gallery](#demo-gallery-gallery)'s
 and the demo overview's screenshots against a served static build: each look
 card's own link plus `demo-fast`, and for an overview card that opens
 something in the app (`shotOf(card) === 'app'`) the plain demo with its tools
 (`overviewShotUrl`, without `?demo-clean`, so the shell is mounted), where it
 opens the controls with Alt+Shift+D (on the phone through the dock's More menu,
-which has no shortcut) and presses the card's button; in a fresh context with the card's colour scheme (desktop
+which has no shortcut) and presses the card's button; for a card that opens a
+page in a new tab (a `page` action, except the hosted-only original
+Warmthunder) that page itself (`pageShotUrl`: the card's path plus
+`demo-locale`, `demo-start=signed-in` and `demo-fast`), waiting for a live
+scene's whole run (`[data-demo-live-dock][data-status="finished"]`,
+`live-edit/layer.tsx`); for a Modules route no card covers (`MODULE_SHOTS`)
+the plain demo with `demo-clean` on that route (`routeShotUrl`); in a fresh context with the card's colour scheme (desktop
 1440x900, phone 390x844 with touch, device scale factor 1), after the demo
 and, for a kit, its live frame's ready (`iframe[data-kit-live-frame][data-ready]`),
 with no request in flight (`trackTraffic` from `smoke.ts`), its fonts loaded

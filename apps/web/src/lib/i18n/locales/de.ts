@@ -4,6 +4,7 @@ import demoFinance from './de/demo-finance';
 import demoLiveRecords from './de/demo-live-records';
 import demoLiveTeam from './de/demo-live-team';
 import demoNetzplan from './de/demo-netzplan';
+import demoLiveTogether from './de/demo-live-together';
 import sidebarTabs from './de/sidebar-tabs';
 import workspaceBrain from './de/workspace-brain';
 import workspaceChat from './de/workspace-chat';
@@ -1412,6 +1413,9 @@ export default {
     sectionFeatures: 'Funktionen',
     sectionFeaturesHint:
       'Was Macro kann, jeweils direkt hier mit den Daten der Demo geöffnet.',
+    sectionDashboards: 'Dashboards',
+    sectionDashboardsHint:
+      'Jedes Dashboard der Demo als eigene Demo: mit dem Agenten gebaut, live geschrieben, als HTML-Seite und im Profil eines Agenten.',
     sectionFiles: 'Dateitypen',
     sectionFilesHint:
       'Ein Favorit jeder Datei- und Elementart, geöffnet im echten Viewer oder Editor.',
@@ -1424,6 +1428,32 @@ export default {
     sectionOptions: 'Demo-Optionen',
     sectionOptionsHint:
       'Neu starten, zurücksetzen, Live-Ereignisse und was diese Demo zeigt.',
+    sectionModules: 'Module',
+    sectionModulesHint:
+      'Jeder Teil der App mit seinem Schalter. Zeiger kurz auf einem Bild halten zeigt eine große Vorschau; „Live“ lädt das echte Modul.',
+    modulesState: 'Module anzeigen',
+    modulesAll: 'Alle',
+    modulesOn: 'An',
+    modulesOff: 'Aus',
+    modulesView: 'Modulansicht',
+    modulesGallery: 'Galerie',
+    modulesList: 'Liste',
+    modulesActive: {
+      one: '{{count}} von {{total}} aktiv',
+      other: '{{count}} von {{total}} aktiv',
+    },
+    modulesNoneOn: 'Kein Modul ist an.',
+    modulesNoneOff: 'Kein Modul ist aus.',
+    modulePreview: 'Vorschau von {{title}}',
+    modulePreviewOpen: 'Vorschau',
+    modulePreviewMode: 'Vorschau',
+    moduleScreenshot: 'Screenshot',
+    moduleLive: 'Live',
+    moduleLiveShow: 'Live ansehen',
+    moduleLiveOff: 'Schalten Sie das Modul ein, um es live zu sehen.',
+    moduleLiveNone: 'Dieses Modul hat keine eigene Seite für die Live-Ansicht.',
+    moduleLiveLoading: 'Modul wird geladen …',
+    moduleLiveFrame: 'Live-Ansicht von {{title}}',
     variantOriginal: 'Warmthunder (Originalkopie)',
     variantOriginalHint:
       'Der erste Warmthunder-Stand, auf der gehosteten Seite neben der Demo. Öffnet sich in einem neuen Tab.',
@@ -1438,6 +1468,9 @@ export default {
       'Schreiben Sie eine Bitte, und der Agent erledigt sie in der echten Oberfläche.',
     featureGuide: 'Geführte Tour',
     featureGuideHint: 'Kapitel, die jeden Teil der App zeigen.',
+    featureLiveTogether: 'Zusammen live',
+    featureLiveTogetherHint:
+      'Zeigen Sie auf einem zweiten Gerät, worauf es ankommt: mit Zeiger und kurzen Notizen. Inhalte bleiben auf jedem Gerät.',
     featureBooking: 'Buchungsseiten-Simulator',
     featureBookingHint:
       'Eine echte Buchungsseite auf Smartphone, Tablet und Desktop, mit der Bestätigung im Kalender.',
@@ -1476,6 +1509,27 @@ export default {
     featureAgents: 'Agenten',
     featureAgentsHint:
       'KI-Agenten, ihre Sitzungen und die Seiten, die sie gebaut haben.',
+    dashboardBuilder: 'Dashboard-Builder · Mein Tag',
+    dashboardBuilderHint:
+      'Der Agenten-Composer mit dem Dashboard-Builder auf der Vorlage „Mein Tag“: Bausteine wählen, senden, und der Agent baut Ihr Dashboard. Öffnet in einem neuen Tab.',
+    dashboardLive: 'Live gebautes Dashboard',
+    dashboardLiveHint:
+      'Ein Agent schreibt ein HTML-Dashboard in eine Datei, während sich die Vorschau füllt. Öffnet in einem neuen Tab.',
+    dashboardCashflow: 'Liquiditätsplanung',
+    dashboardCashflowHint:
+      'Zwölf Monate Kontostand und Netto-Cashflow mit Szenario-Regler, als HTML-Dashboard.',
+    dashboardRoi: 'ROI-Rechner',
+    dashboardRoiHint:
+      'Amortisation und Rendite eines Einsatzplanungs-Projekts, mit Eingaben, die die Diagramme neu berechnen.',
+    dashboardPipeline: 'Vertriebs-Pipeline',
+    dashboardPipelineHint:
+      'Offene Deals nach Phase und Region mit Filtern und Tabelle, als HTML-Dashboard.',
+    dashboardAgent: 'Agenten-Dashboard',
+    dashboardAgentHint:
+      'Das Dashboard, das die Agenten-Teamkollegin in ihrem Profil führt: die Bestellungen dieser Woche und was als Nächstes kommt.',
+    dashboardWorkspace: 'Workspace-Dashboard',
+    dashboardWorkspaceHint:
+      'Das Dashboard der Workspace-Oberfläche mit Kennzahlen, Projektfortschritt und Umsatz. Öffnet in einem neuen Tab und schaltet die Workspace-Oberfläche ein.',
     fileWord: 'Word-Dokument',
     fileWordHint: 'Ein Angebot als .docx im Word-Editor.',
     filePdf: 'PDF',
@@ -2293,6 +2347,12 @@ export default {
     linkPresetFintaroProcess: 'Fintaro · Gesamter Ablauf',
     linkPresetFintaroProcessHint:
       'Fintaro auf Deutsch, angemeldet: Fintaro spielt eine Kundin von der Buchung bis zum gewonnenen Deal durch.',
+    linkPresetDashboardBuilder: 'Dashboard-Builder · Mein Tag',
+    linkPresetDashboardBuilderHint:
+      'Macro auf Deutsch und hell, angemeldet: Der Agenten-Composer öffnet mit dem Dashboard-Builder auf der Vorlage „Mein Tag“. Gesendet wird erst, wenn der Besucher sendet.',
+    linkPresetDashboardLive: 'Live gebautes Dashboard',
+    linkPresetDashboardLiveHint:
+      'Macro auf Deutsch und hell, angemeldet: Ein Agent schreibt ein HTML-Dashboard in eine Datei, während sich die Vorschau füllt.',
     linkPresetWarmthunder: 'Warmthunder',
     linkPresetWarmthunderHint:
       'Öffnet direkt Warmthunder, mit Macros Modulen als Tabs in einer eigenen Leiste, auf Deutsch und hell, ohne die Demo-Werkzeuge. Die Haus-KI wartet unten in der Leiste.',
@@ -2342,6 +2402,9 @@ export default {
     presetMinimal: 'Minimal',
     presetMinimalHint:
       'Die ganze App ohne Integrationen, Tutorials, Onboarding und Upgrade-Hinweise.',
+    presetDashboards: 'Dashboards',
+    presetDashboardsHint:
+      'Alles, was die Dashboard-Demos brauchen: Agenten mit dem Dashboard-Builder, Drive mit den HTML-Dashboards und jeder Bereich, den ein Dashboard zählt. Ohne Konnektoren, Tutorials, Onboarding, Upgrade-Hinweise, Für Sie, Passwörter und Aktivität.',
 
     connectTools: 'Karte „Tools verbinden“',
     connectToolsHint:
@@ -13116,6 +13179,7 @@ export default {
   demoLiveRecords,
   demoLiveTeam,
   demoNetzplan,
+  demoLiveTogether,
   workspaceBrain,
   workspaceChat,
   workspaceDashboard,

@@ -16,7 +16,7 @@ const prefix = process.argv[3] || require('node:path').join(require('node:fs').m
  const editor=()=>p.locator('[contenteditable=true]:visible').last()
  const text=async()=>console.log((await p.locator('body').innerText()).slice(-840))
  const closeTour=async()=>{if(await btn('Schließen').isVisible())await btn('Schließen').click({timeout:1800}).catch(()=>{})}
- const board=async block=>{const until=Date.now()+15000;while(Date.now()<until){for(const f of p.frames()){if(await f.locator('[data-block="'+block+'"]').count())return f}await p.waitForTimeout(200)}throw Error('Missing HTML tile '+block)}
+ const board=async block=>{const until=Date.now()+15000;while(Date.now()<until){for(const f of p.frames()){if(await f.locator('[data-block="'+block+'"]').count().catch(()=>0))return f}await p.waitForTimeout(200)}throw Error('Missing HTML tile '+block)}
  try {
  await p.goto(url,{waitUntil:'domcontentloaded',timeout:65000})
  await btn('Neues Dashboard').waitFor({timeout:60000})
@@ -32,7 +32,7 @@ const prefix = process.argv[3] || require('node:path').join(require('node:fs').m
  await cat.waitFor()
  await shot('module')
  console.log('MODULES',await cat.locator('[data-module]').evaluateAll(items=>items.map(i=>[i.dataset.module,i.innerText.split('\n').join(' ')])))
- assert.equal(await cat.locator('[data-module]').count(),25)
+ assert.equal(await cat.locator('[data-module]').count(),26)
  await search.fill('CRM')
  await cat.locator('[data-module=companies] .db-select').click()
  await cat.getByRole('radio',{name:/Beispiele/}).click()

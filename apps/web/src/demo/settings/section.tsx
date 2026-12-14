@@ -18,10 +18,10 @@ import {
 import { demoWorkspaceThemeRequested } from '../workspace-theme/state';
 import { DemoLinkCard } from './link-card';
 import {
+  DEMO_PART_GROUP_LABELS,
   DEMO_PART_GROUPS,
   DEMO_PARTS,
   type DemoPart,
-  type DemoPartGroup,
   partNeedsReload,
   partShownIn,
 } from './parts';
@@ -44,14 +44,6 @@ const OWN_SELECTION = 'own-selection';
 
 type PresetOption = { id: string; label: string; description?: string };
 type Naming = 'save' | 'rename';
-
-const GROUP_LABELS = {
-  start: 'demoSettings.groupStart',
-  navigation: 'demoSettings.groupNavigation',
-  ai: 'demoSettings.groupAi',
-  integrations: 'demoSettings.groupIntegrations',
-  demo: 'demoSettings.groupDemo',
-} as const satisfies Record<DemoPartGroup, string>;
 
 /** The parts this page can switch: the demo layer only with its tools on. */
 function offeredParts(): readonly DemoPart[] {
@@ -124,7 +116,7 @@ function PartGroups(props: { query: string }) {
               id={`demo-settings-group-${entry.group}`}
               class="pt-2 text-[11px] font-medium uppercase tracking-wide text-ink-extra-muted"
             >
-              {t(GROUP_LABELS[entry.group])}
+              {t(DEMO_PART_GROUP_LABELS[entry.group])}
             </div>
             <For each={entry.parts}>{(part) => <PartRow part={part} />}</For>
           </div>

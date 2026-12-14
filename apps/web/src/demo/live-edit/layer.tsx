@@ -169,6 +169,7 @@ function LiveEditLayer() {
         ref={dock}
         {...{ [LIVE_EDIT_UI_ATTRIBUTE]: '' }}
         data-demo-live-dock
+        data-status={liveEditState().status}
         data-anchor={position()?.anchor ?? 'pending'}
         class="menu-surface fixed z-float flex max-w-[calc(100vw-24px)] flex-col rounded-2xl px-3 py-2"
         style={{

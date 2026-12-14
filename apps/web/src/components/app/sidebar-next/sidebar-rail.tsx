@@ -1,3 +1,4 @@
+import { LiveTogetherRailSlot } from '@app/demo/live-together/rail-slot';
 import { DEMO_MODE } from '@app/demo/mode';
 import { useCalendarPreferences } from '@app/features/calendar/utils/preferences';
 import { useHasActiveChannelsCall } from '@app/features/channels-view/use-has-active-call';
@@ -408,6 +409,7 @@ export const SidebarRail = (props: {
 
       <RailGroup place="end" ref={(element) => (endGroup = element)}>
         <ReturnToCallButton />
+        {DEMO_MODE && <LiveTogetherRailSlot />}
         <Show when={timeTrackingFlag().enabled}>
           <Suspense>
             <RunningTimerRail />

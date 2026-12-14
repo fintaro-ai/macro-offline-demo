@@ -5,6 +5,8 @@
  * with a search field and a section filter. One click applies or opens what
  * the card shows: a look reloads into its link (with the demo's tools kept),
  * a feature or file opens in Macro, an option runs the shell's own action.
+ * The first section, Modules (`module-section.tsx`), switches each part of
+ * the app with the same choice as Tailor the demo and previews it live.
  *
  * Wide layouts show the desktop shot above the text; the phone sheet lists
  * one card per row with the phone shot beside the text. The list
@@ -72,6 +74,10 @@ import {
   writeViewPrefs,
 } from '../gallery/view-state';
 import { ViewToolbar, viewButtonSize } from '../gallery/view-toolbar';
+import {
+  liveTogetherAvailable,
+  requestLiveTogether,
+} from '../live-together/request';
 import { MeetingEntry } from '../meeting-live/entry';
 import { demoShows } from '../settings/access';
 import { getDemoStore } from '../store/current';
@@ -94,6 +100,7 @@ import {
 import { applyLookLive, readLookState, worldOfBrand } from './dock-look';
 import { demoToolsUrl } from './launcher';
 import { playLiveSequence } from './live-events';
+import { createModules, ModuleSection } from './module-section';
 
 /** The words a card is found by, in the interface language. */
 function searchText(card: OverviewCard): string {
@@ -488,28 +495,34 @@ export function DemoOverview(props: OverviewProps) {
   const env = (): OverviewEnv => ({
     agent: agent !== undefined && demoShows('demo-agent'),
     hosted: isHostedPage(location.href),
+    live: liveTogetherAvailable(),
     part: demoShows,
   });
   const offered = createMemo(() =>
     OVERVIEW_CARDS.filter((card) => cardOffered(card, env()))
   );
   const cards = createMemo(() => filterOverview(offered(), filter, searchText));
+  // Every switchable module, found by the same search (`module-section.tsx`).
+  const modules = createModules(() => filter.query);
   const showMeeting = () =>
     'meeting live fintaro astra voice audio'.includes(
       filter.query.trim().toLowerCase()
     );
   const layout = () => thumbLayout(prefs.size, props.compact);
   const sections = createMemo(() =>
-    presentSections(
-      OVERVIEW_SECTIONS,
-      cards().map((card) => card.section)
-    )
+    presentSections(OVERVIEW_SECTIONS, [
+      ...cards().map((card) => card.section),
+      ...(modules.matching().length > 0 ? (['modules'] as const) : []),
+    ])
   );
   // A search shows its matches in every section, folded or not.
   const folded = (section: string) =>
     filter.query.trim() === '' && prefs.collapsed.includes(section);
   const cardsOf = (section: string) =>
     cards().filter((card) => card.section === section);
+  /** A section's count: its cards, or the modules the section shows. */
+  const countOf = (section: string) =>
+    section === 'modules' ? modules.visible().length : cardsOf(section).length;
 
   let bar: HTMLElement | undefined;
   let root: HTMLElement | undefined;
@@ -523,7 +536,7 @@ export function DemoOverview(props: OverviewProps) {
     sections().map((section) => ({
       id: section,
       label: t(OVERVIEW_SECTION_LABELS[section].title),
-      count: cardsOf(section).length,
+      count: countOf(section),
     }));
   const allCollapsed = () =>
     sections().length > 0 && sections().every((section) => folded(section));
@@ -536,6 +549,7 @@ export function DemoOverview(props: OverviewProps) {
     const fresh = defaultViewPrefs();
     setFilter({ section: 'all', query: '' });
     setPrefs({ size: fresh.size, collapsed: fresh.collapsed });
+    modules.reset();
     savePrefs();
     spy.reset();
     // The nearest scrolling ancestor is the surface's body.
@@ -623,6 +637,10 @@ export function DemoOverview(props: OverviewProps) {
       });
     }
     props.onClose();
+    if (name === 'live-together') {
+      requestLiveTogether();
+      return;
+    }
     if (name === 'live-events') {
       playLiveSequence((route) => navigate(route));
       return;
@@ -750,7 +768,8 @@ export function DemoOverview(props: OverviewProps) {
         size={prefs.size}
         onSize={setSize}
         countText={t('demoOverview.count', {
-          count: cards().length + Number(showMeeting()),
+          count:
+            cards().length + modules.visible().length + Number(showMeeting()),
         })}
         chips={chips()}
         active={spy.active()}
@@ -764,7 +783,9 @@ export function DemoOverview(props: OverviewProps) {
         <MeetingEntry />
       </Show>
       <Show
-        when={cards().length > 0 || showMeeting()}
+        when={
+          cards().length > 0 || modules.matching().length > 0 || showMeeting()
+        }
         fallback={
           <p class="py-12 text-center text-sm text-ink-muted">
             {t('demoOverview.empty')}
@@ -773,6 +794,31 @@ export function DemoOverview(props: OverviewProps) {
       >
         <For each={OVERVIEW_SECTIONS}>
           {(section) => {
+            if (section === 'modules') {
+              return (
+                <Show when={modules.matching().length > 0}>
+                  <ViewSection
+                    id={section}
+                    headingId={`demo-overview-${section}`}
+                    attrs={{ 'data-overview-group': section }}
+                    title={t(OVERVIEW_SECTION_LABELS[section].title)}
+                    hint={t(OVERVIEW_SECTION_LABELS[section].hint)}
+                    count={modules.visible().length}
+                    collapsed={folded(section)}
+                    active={spy.active() === section}
+                    onToggle={() => toggleSection(section)}
+                  >
+                    <ModuleSection
+                      modules={modules}
+                      manifest={manifest()}
+                      compact={props.compact}
+                      layout={layout()}
+                      onOpen={(route) => go(route)}
+                    />
+                  </ViewSection>
+                </Show>
+              );
+            }
             const list = createMemo(() => cardsOf(section));
             return (
               <Show when={list().length > 0}>

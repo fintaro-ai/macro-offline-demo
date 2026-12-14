@@ -16,7 +16,7 @@ const prefix = process.argv[3] || require('node:path').join(require('node:fs').m
  const editor=()=>p.locator('[contenteditable=true]:visible').last()
  const text=async()=>console.log((await p.locator('body').innerText()).slice(-840))
  const closeTour=async()=>{if(await btn('Schließen').isVisible())await btn('Schließen').click({timeout:1800}).catch(()=>{})}
- const board=async block=>{const until=Date.now()+15000;while(Date.now()<until){for(const f of p.frames()){if(await f.locator('[data-block="'+block+'"]').count())return f}await p.waitForTimeout(200)}throw Error('Missing HTML tile '+block)}
+ const board=async block=>{const until=Date.now()+15000;while(Date.now()<until){for(const f of p.frames()){if(await f.locator('[data-block="'+block+'"]').count().catch(()=>0))return f}await p.waitForTimeout(200)}throw Error('Missing HTML tile '+block)}
  try {
  await p.goto(url,{waitUntil:'domcontentloaded',timeout:65000})
  await btn('Neues Dashboard').waitFor({timeout:60000})
@@ -31,7 +31,7 @@ const prefix = process.argv[3] || require('node:path').join(require('node:fs').m
  await cat.locator('.db-option[data-module=mail] .db-stat').waitFor()
  const source=await cat.locator('[data-module]').evaluateAll(items=>items.map(i=>({id:i.dataset.module,value:i.querySelector('.db-stat')?.textContent,name:i.querySelector('strong').innerText,description:i.querySelector('small').innerText,available:!i.querySelector('.db-launch').disabled})))
  console.log('CATALOG',JSON.stringify(source))
- assert.equal(source.length,25)
+ assert.equal(source.length,26)
  const countable=source.filter(m=>m.value!==undefined)
  assert.equal(countable.length,20)
  for(const m of countable){

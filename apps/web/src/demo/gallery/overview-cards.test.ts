@@ -19,6 +19,7 @@ import {
 const ALL_ON: OverviewEnv = {
   agent: true,
   hosted: true,
+  live: true,
   part: () => true,
 };
 
@@ -63,10 +64,18 @@ describe('overview cards', () => {
     );
     expect(newIds.sort()).toEqual(
       [
+        'dashboard-agent',
+        'dashboard-builder',
+        'dashboard-cashflow',
+        'dashboard-live',
+        'dashboard-pipeline',
+        'dashboard-roi',
+        'dashboard-workspace',
         'feature-agent-call',
         'feature-desktop-tabs',
         'feature-lead-hunt',
         'feature-netzplan',
+        'feature-live-together',
         'feature-workspace-theme',
         'file-agent-page',
         'file-figma',
@@ -125,6 +134,16 @@ describe('overview cards', () => {
     expect(shotOf(entry)).toBe('app');
   });
 
+  it('offer Zusammen live where its transport is on the page, shot with its start screen', () => {
+    const entry = card('feature-live-together');
+    expect(entry.section).toBe('features');
+    expect(entry.action).toEqual({ kind: 'command', command: 'live-together' });
+    expect(entry.needs).toEqual(['live']);
+    expect(cardOffered(entry, ALL_ON)).toBe(true);
+    expect(cardOffered(entry, { ...ALL_ON, live: false })).toBe(false);
+    expect(shotOf(entry)).toBe('app');
+  });
+
   it('offer the workspace theme as a switch, in every demo, whatever parts are hidden', () => {
     const entry = card('feature-workspace-theme');
     expect(entry.section).toBe('features');
@@ -140,6 +159,7 @@ describe('overview cards', () => {
     const none: OverviewEnv = {
       agent: false,
       hosted: false,
+      live: false,
       part: () => false,
     };
     expect(cardOffered(card('feature-agent-tour'), ALL_ON)).toBe(true);

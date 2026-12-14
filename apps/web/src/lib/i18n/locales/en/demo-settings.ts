@@ -51,6 +51,12 @@ export default {
   linkPresetFintaroProcess: 'Fintaro · Whole process',
   linkPresetFintaroProcessHint:
     'Fintaro in German, signed in: Fintaro plays one customer from the booking to the won deal.',
+  linkPresetDashboardBuilder: 'Dashboard builder · My day',
+  linkPresetDashboardBuilderHint:
+    'Macro in German and light, signed in: the Agents composer opens with the dashboard builder on the My day template. Nothing is sent until the visitor sends it.',
+  linkPresetDashboardLive: 'Dashboard built live',
+  linkPresetDashboardLiveHint:
+    'Macro in German and light, signed in: an agent writes an HTML dashboard into a file while its preview fills in.',
   linkPresetWarmthunder: 'Warmthunder',
   linkPresetWarmthunderHint:
     "Opens straight into Warmthunder, with Macro's modules as tabs in its own rail, in German and light mode, without the demo tools. The house AI waits at the foot of the rail.",
@@ -98,6 +104,9 @@ export default {
   presetMinimal: 'Minimal',
   presetMinimalHint:
     'The whole app without connectors, tutorials, onboarding and upgrade hints.',
+  presetDashboards: 'Dashboards',
+  presetDashboardsHint:
+    'Everything the dashboard demos use: Agents with the dashboard builder, Drive with the HTML dashboards and every area a dashboard counts. No connectors, tutorials, onboarding, upgrade hints, For you, passwords or activity.',
 
   connectTools: 'Connect your tools card',
   connectToolsHint:

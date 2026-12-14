@@ -40,6 +40,15 @@ export const DEMO_PART_GROUPS: readonly DemoPartGroup[] = [
   'demo',
 ];
 
+/** Each group's heading, in Tailor the demo and the overview's Modules. */
+export const DEMO_PART_GROUP_LABELS = {
+  start: 'demoSettings.groupStart',
+  navigation: 'demoSettings.groupNavigation',
+  ai: 'demoSettings.groupAi',
+  integrations: 'demoSettings.groupIntegrations',
+  demo: 'demoSettings.groupDemo',
+} as const satisfies Record<DemoPartGroup, TranslationKey>;
+
 export type DemoPartApply = {
   /** Ids of the rail, the More list, the phone dock and the "go to" commands. */
   nav?: readonly string[];

@@ -17,7 +17,7 @@ const prefix = process.argv[3] || require('node:path').join(require('node:fs').m
  const editor=()=>p.locator('[contenteditable=true]:visible').last()
  const text=async()=>console.log((await p.locator('body').innerText()).slice(-840))
  const closeTour=async()=>{if(await btn('Schließen').isVisible())await btn('Schließen').click({timeout:1800}).catch(()=>{})}
- const board=async block=>{const until=Date.now()+15000;while(Date.now()<until){for(const f of p.frames()){if(await f.locator('[data-block="'+block+'"]').count())return f}await p.waitForTimeout(200)}throw Error('Missing HTML tile '+block)}
+ const board=async block=>{const until=Date.now()+15000;while(Date.now()<until){for(const f of p.frames()){if(await f.locator('[data-block="'+block+'"]').count().catch(()=>0))return f}await p.waitForTimeout(200)}throw Error('Missing HTML tile '+block)}
  try {
  await p.goto(url,{waitUntil:'domcontentloaded',timeout:65000})
  console.log('DOM ready')
@@ -26,7 +26,8 @@ const prefix = process.argv[3] || require('node:path').join(require('node:fs').m
  await closeTour()
  await shot('start')
  await btn('Neues Dashboard').click()
- await btn('Finanzen').click()
+ // The sidebar also has a Finanzen entry: pick the template inside the picker.
+ await p.locator('[data-dashboard-picker]:visible').first().getByRole('button',{name:'Finanzen',exact:true}).click()
  await shot('vorlage')
  await btn('Alle Module').click()
  const cat=p.getByRole('dialog',{name:'Macro-Module'})

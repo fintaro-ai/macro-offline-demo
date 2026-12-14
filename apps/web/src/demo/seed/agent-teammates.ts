@@ -27,12 +27,11 @@ import {
   COMMS_TABLES,
   type MessageRow,
 } from '../handlers/channels-calls-notifications/model';
-import { macroUserId } from '../store/ids';
+import { NOVA_EMAIL, NOVA_USER_ID } from './agent-teammate-id';
 import { registerSeed } from './registry';
 
 /** The seeded agent teammate's account. */
-export const NOVA_EMAIL = 'nova@agents.demo.invalid';
-export const NOVA_USER_ID = macroUserId(NOVA_EMAIL);
+export { NOVA_EMAIL, NOVA_USER_ID };
 
 /** Ids shared by the seed, the screen and the agent chapter. */
 export const NOVA_IDS = {

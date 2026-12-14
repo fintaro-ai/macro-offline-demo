@@ -16,7 +16,7 @@ const prefix = process.argv[3] || require('node:path').join(require('node:fs').m
  const editor=()=>p.locator('[contenteditable=true]:visible').last()
  const text=async()=>console.log((await p.locator('body').innerText()).slice(-840))
  const closeTour=async()=>{if(await btn('Schließen').isVisible())await btn('Schließen').click({timeout:1800}).catch(()=>{})}
- const board=async block=>{const until=Date.now()+15000;while(Date.now()<until){for(const f of p.frames()){if(await f.locator('[data-block="'+block+'"]').count())return f}await p.waitForTimeout(200)}throw Error('Missing HTML tile '+block)}
+ const board=async block=>{const until=Date.now()+15000;while(Date.now()<until){for(const f of p.frames()){if(await f.locator('[data-block="'+block+'"]').count().catch(()=>0))return f}await p.waitForTimeout(200)}throw Error('Missing HTML tile '+block)}
  try {
  await p.goto(url,{waitUntil:'domcontentloaded',timeout:65000})
  await btn('Neues Dashboard').waitFor({timeout:60000})
@@ -50,7 +50,7 @@ const prefix = process.argv[3] || require('node:path').join(require('node:fs').m
    await p.waitForTimeout(230)
  }
  console.log('Complete',results.length)
- assert.equal(results.length,25)
+ assert.equal(results.length,26)
  assert.equal(errors.length,0)
  assert.equal(external.size,0)
  }catch(err){console.error(err.message.slice(0,840)); await text(); await shot('fail');process.exitCode=1}

@@ -27,6 +27,10 @@ const label = (id: string) =>
   DASHBOARD_BLOCKS.find((b) => b.id === id)?.label[lang()] ?? id;
 const descriptions: Record<string, [string, string]> = {
   home: ['Ihre Startseite mit Widgets', 'Home and widgets'],
+  finance: [
+    'Belegprüfung, Konten und Planung',
+    'Receipt review, accounts and planning',
+  ],
   'for-you': ['Persönliche Vorschläge', 'Personal suggestions'],
   activity: ['Änderungen im Arbeitsbereich', 'Workspace activity'],
   contracts: ['Verträge und Unterschriften', 'Contracts and signatures'],

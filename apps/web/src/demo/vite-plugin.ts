@@ -122,7 +122,36 @@ export function demoHtml(options: {
         handler: (html) => html.replace(/(\s(?:href|src)=")\.\/\/+/g, '$1./'),
       },
     },
+    demoLiveScripts(),
   ];
+}
+
+/**
+ * "Zusammen live" (src/demo/live-together, docs/demo/LIVE.md): the plain
+ * transport (`public/demo-live/client.js`) and the Netzplan (`map.js`) as
+ * classic scripts ahead of the app module, in the dev server and in builds,
+ * so direct pairing can be tried on the dev server too. Builds use `./` so
+ * the site runs from any folder; `scripts/offline-html/pack.cjs` inlines both
+ * tags and `scripts/demo-pages/live-host.mjs` refuses a site without the
+ * client tag.
+ */
+function demoLiveScripts(): Plugin {
+  let prefix = './';
+  return {
+    name: 'macro-demo-live',
+    configResolved(config) {
+      // The dev server serves `public/` at its base, whatever route is open.
+      if (config.command === 'serve') prefix = config.base;
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html) =>
+        html.replace(
+          '</head>',
+          `<script data-demo-live src="${prefix}demo-live/client.js"></script>\n    <script data-demo-live src="${prefix}demo-live/map.js"></script>\n  </head>`
+        ),
+    },
+  };
 }
 
 /**

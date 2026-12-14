@@ -1,6 +1,12 @@
 import { exec, execSync } from 'node:child_process';
-import { unwatchFile, watchFile } from 'node:fs';
-import { resolve } from 'node:path';
+import {
+  lstatSync,
+  readdirSync,
+  realpathSync,
+  unwatchFile,
+  watchFile,
+} from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import tailwind from '@tailwindcss/vite';
 import { Features } from 'lightningcss';
 import { loadEnv, type Plugin, type Rolldown, type UserConfigFn } from 'vite';
@@ -33,6 +39,45 @@ const shortSha = readShortSha();
 const appVersion = `${version}+${shortSha}`;
 /** Orders builds: a newer build takes the local cache over from older tabs. */
 const appBuildTime = Date.now();
+
+/**
+ * Folders outside the workspace that its `node_modules` link into. A worktree
+ * that shares another checkout's packages through symlinks would otherwise get
+ * 403 for their assets (fonts, WASM): Vite serves a dependency by its real
+ * path, and `server.fs.allow` only names the workspace.
+ */
+function linkedDependencyRoots(workspace: string): string[] {
+  const roots = new Set<string>();
+  const outside = (path: string) => relative(workspace, path).startsWith('..');
+  const visit = (dir: string, depth: number) => {
+    let names: string[];
+    try {
+      names = readdirSync(dir);
+    } catch {
+      return;
+    }
+    for (const name of names) {
+      const path = join(dir, name);
+      const stat = lstatSync(path);
+      if (stat.isSymbolicLink()) {
+        // A dangling link has no real path; Vite can't serve it either.
+        let target: string;
+        try {
+          target = dirname(realpathSync(path));
+        } catch {
+          continue;
+        }
+        if (outside(target)) roots.add(target);
+      } else if (depth === 0 && name.startsWith('@') && stat.isDirectory()) {
+        // A scope folder holds the links of its own packages.
+        visit(path, 1);
+      }
+    }
+  };
+  visit(join(workspace, 'node_modules'), 0);
+  visit(join(workspace, 'apps/web/node_modules'), 0);
+  return [...roots];
+}
 
 function readGitBranch(): string {
   try {
@@ -890,6 +935,7 @@ export const createAppViteConfig = (): UserConfigFn => {
           allow: [
             // Allow serving files from the workspace root
             resolve(__dirname, '../..'),
+            ...linkedDependencyRoots(resolve(__dirname, '../..')),
           ],
         },
       },
