@@ -112,6 +112,9 @@ bun run demo:openapi
 ```
 
 The demo needs what `bun run dev` needs (dependencies, WASM packages).
+A worktree whose `node_modules` link into another checkout works too: the dev
+server also allows the folders those links point to (`linkedDependencyRoots`
+in `vite.base.ts`), so fonts and WASM from linked packages don't answer 403.
 `smoke.ts` uses the first Playwright whose Chromium is installed
 (`PLAYWRIGHT_MODULE` picks one). For the full offline file, build the production demo with a relative base
 after its WASM packages are present, then run the packager from the repository
