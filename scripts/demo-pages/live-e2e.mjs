@@ -144,10 +144,14 @@ async function session(a, b, prefix) {
   await shot(a, `${prefix}-09-note-received`);
   await b.page.keyboard.press('Escape');
 
-  // A answers from the rail; B's island counts it unread.
-  await openRail(a);
-  await a.page.locator('[data-demo-live-note-input]').fill('Gesehen, danke');
+  // A answers from the toast's Reply: the toast closes and the caret is in the note field.
+  await a.page.getByRole('button', { name: /^(Antworten|Reply)$/ }).first().click();
+  await a.page.locator('[data-demo-live-controls]').waitFor();
+  await a.page.waitForFunction(() => document.activeElement?.hasAttribute('data-demo-live-note-input'), undefined, { timeout: 5_000 });
+  await a.page.locator('[data-demo-live-note-toast]').waitFor({ state: 'detached', timeout: 5_000 });
+  await a.page.keyboard.type('Gesehen, danke');
   await a.page.keyboard.press('Enter');
+  // B's island counts it unread.
   await b.page.locator('[data-demo-live-island] [data-demo-live-unread]').waitFor({ timeout: 15_000 });
   await shot(b, `${prefix}-10-unread`);
 
@@ -213,6 +217,14 @@ async function directScenario(browser, base, scheme, name) {
     await reply.waitFor({ timeout: 30_000 });
     await shot(b, `${prefix}-04-reply`);
     const answer = await reply.inputValue();
+
+    // A reply that names another invite is refused under the field; the invite still waits.
+    const stale = answer.replace(/^ML2\.(a[aps])[A-Za-z0-9+/]*~/, 'ML2.$1Zz99~');
+    await a.page.locator('[data-demo-live-reply-input]').fill(stale);
+    await a.page.locator('[data-demo-live-error="stale-reply"]').waitFor({ timeout: 10_000 });
+    await a.page.locator('[data-demo-live-qr]').waitFor();
+    await shot(a, `${prefix}-04-stale-reply`);
+    await a.page.locator('[data-demo-live-reply-input]').fill('');
 
     // A pastes the reply: it connects at once, and both say so.
     await a.page.locator('[data-demo-live-reply-input]').fill(answer);
