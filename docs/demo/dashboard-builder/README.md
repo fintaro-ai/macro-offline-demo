@@ -54,7 +54,7 @@ VITE_DEMO_MODE=true VITE_DISABLE_BROWSER_TURSO_CACHE=true MACRO_DEV_HTTPS=false 
   bunx vite -c vite.config.ts --host 127.0.0.1 --port 3005 --strictPort
 ```
 
-[Lokalen Builder öffnen](http://127.0.0.1:3005/?demo-dashboard-builder=1&demo-locale=de&workspace-shell=off&demo-tools=off&demo-hide=view-tours#/agents)
+[Lokalen Builder öffnen](http://127.0.0.1:3005/?demo-dashboard-builder=1&demo-locale=de&workspace-shell=off&demo-tools&demo-clean&demo-hide=view-tours#/agents)
 
 Der Parameter `demo-dashboard-builder=1` öffnet den Entwurf einmalig auf `#/agents`. Andere Ansichten und bestehende Links zu Artefakten bleiben erhalten. Ohne Parameter öffnet das Plus neben **Meine Dashboards** den Editor.
 
@@ -89,7 +89,7 @@ node scripts/dashboard-builder/tests/Export-Test.cjs
 Für die Browserprüfungen Chromium über Playwright installieren oder `CHROMIUM` auf die ausführbare Datei setzen. Die übrigen Fälle starten mit dem üblichen Einstieg ohne vorausgewählte Vorlage. Bei laufendem lokalem Server lassen sie sich so ausführen.
 
 ```sh
-url='http://127.0.0.1:3005/?demo-locale=de&workspace-shell=off&demo-tools=off&demo-fast&demo-hide=view-tours#/agents'
+url='http://127.0.0.1:3005/?demo-locale=de&workspace-shell=off&demo-tools&demo-clean&demo-fast&demo-hide=view-tours#/agents'
 for test in Browser Navigation Module Alle-Bausteine Eintraege Finanzen Versionen Mobil Mobil-Versionen; do
   node "scripts/dashboard-builder/tests/$test-Test.cjs" "$url" || exit 1
 done

@@ -1,4 +1,5 @@
 import type { PartialDictionary } from '../dictionary';
+import demoDashboards from './de/demo-dashboards';
 import demoLiveRecords from './de/demo-live-records';
 import demoLiveTeam from './de/demo-live-team';
 import sidebarTabs from './de/sidebar-tabs';
@@ -13108,6 +13109,7 @@ export default {
     ssoFailed:
       'Diese Anmeldung hat nicht funktioniert. Melden Sie sich stattdessen mit Ihrer E-Mail-Adresse an.',
   },
+  demoDashboards,
   demoLiveRecords,
   demoLiveTeam,
   workspaceBrain,

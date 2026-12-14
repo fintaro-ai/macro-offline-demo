@@ -1,4 +1,5 @@
 import { DEMO_MODE } from '@app/demo/mode';
+import { DEMO_TOOLS } from '@app/demo/tools';
 import { liveThemeMode } from '@app/features/theme/signals/themeSignals';
 import { t } from '@app/lib/i18n';
 import { TraceFlow, usePending } from '@app/observability/flow';
@@ -110,7 +111,7 @@ function ArtifactFrameContent(props: ArtifactFrameViewProps) {
           )}
         </Match>
       </Switch>
-      {DEMO_MODE && (
+      {DEMO_MODE && DEMO_TOOLS && (
         <Show
           when={
             !props.scene && frame.loaded() && viewUrl.isSuccess && viewUrl.data

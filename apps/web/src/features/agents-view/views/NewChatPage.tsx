@@ -1,12 +1,11 @@
 import { DEMO_MODE } from '@app/demo/mode';
 import { dashboardPane, setDashboardPane } from '@app/demo/my-dashboards/state';
-import { lazy } from '@core/util/lazy';
-import GridIcon from '@icon/system/regular/squares-four.svg';
+import { DEMO_TOOLS } from '@app/demo/tools';
 import { promptActionOf } from '@app/features/block-agent/component/prompt-action';
 import { createRecentAgentSelections } from '@app/features/block-agent/context/recent-agent-selections';
 import { requestRuntimeAccess } from '@app/features/runtime-sharing/core/request-access';
 import { LocalRuntimePrompt } from '@app/features/settings/components/local-runtime-prompt';
-import { interfaceLanguage, t } from '@app/lib/i18n';
+import { t } from '@app/lib/i18n';
 import {
   type InputAttachmentData,
   uploadInputAttachments,
@@ -27,11 +26,13 @@ import { useSettingsState } from '@core/constant/SettingsState';
 import { useUserId } from '@core/context/user';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { lazy } from '@core/util/lazy';
 import { uploadFile } from '@core/util/upload';
 import type { AgentSessionEntity } from '@entity';
 import ChatIcon from '@icon/system/regular/chat-circle.svg';
 import CodeIcon from '@icon/system/regular/code.svg';
 import AutoIcon from '@icon/system/regular/sparkle.svg';
+import GridIcon from '@icon/system/regular/squares-four.svg';
 import { useAgentCapabilitiesQuery } from '@queries/agents/capabilities';
 import { chooseAgentMode } from '@queries/agents/mode-choice';
 import { useAiBillingSummaryQuery } from '@queries/auth/ai-billing';
@@ -151,7 +152,10 @@ export function NewChatPage(props: {
   belowComposer?: JSX.Element;
 }) {
   const dashboardMode = () =>
-    DEMO_MODE && !!props.workspaceId && dashboardPane() === props.workspaceId;
+    DEMO_MODE &&
+    DEMO_TOOLS &&
+    !!props.workspaceId &&
+    dashboardPane() === props.workspaceId;
   const userId = useUserId();
   const billing = useAiBillingSummaryQuery();
   const { openSettings } = useSettingsState();
@@ -869,15 +873,24 @@ export function NewChatPage(props: {
   );
 
   return (
-    <Show when={!props.compact} fallback={
-      DEMO_MODE && phoneComposer() && !props.homeLayout ? (
-        <Suspense>
-          <PhoneDashboard draft={draft()} setDraft={setDraft} focus={()=>focusInput?.()}>
-            {composer()}
-          </PhoneDashboard>
-        </Suspense>
-      ) : composer()
-    }>
+    <Show
+      when={!props.compact}
+      fallback={
+        DEMO_MODE && DEMO_TOOLS && phoneComposer() && !props.homeLayout ? (
+          <Suspense>
+            <PhoneDashboard
+              draft={draft()}
+              setDraft={setDraft}
+              focus={() => focusInput?.()}
+            >
+              {composer()}
+            </PhoneDashboard>
+          </Suspense>
+        ) : (
+          composer()
+        )
+      }
+    >
       <section
         class="page newchat"
         data-dashboard-mode={dashboardMode() ? '' : undefined}
@@ -926,7 +939,11 @@ export function NewChatPage(props: {
           <Show when={!dashboardMode()}>
             <Show
               when={
-                DEMO_MODE && props.workspaceId && !props.homeLayout && !coding()
+                DEMO_MODE &&
+                DEMO_TOOLS &&
+                props.workspaceId &&
+                !props.homeLayout &&
+                !coding()
               }
             >
               <Button
@@ -936,9 +953,7 @@ export function NewChatPage(props: {
                 onClick={() => setDashboardPane(props.workspaceId)}
               >
                 <GridIcon class="size-4" />
-                {interfaceLanguage() === 'de'
-                  ? 'Dashboard erstellen'
-                  : 'Create dashboard'}
+                {t('demoDashboards.create')}
               </Button>
             </Show>
             {props.belowComposer}

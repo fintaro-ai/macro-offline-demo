@@ -109,7 +109,7 @@ const mime = {'.wasm':'application/wasm','.woff2':'font/woff2','.woff':'font/wof
  let html=fs.readFileSync(all.get('index.html'),'utf8');
  // Only the optional builder download starts with a draft. Preserve deep links.
  if (process.argv.slice(4).includes('--dashboard-builder')) {
-   const query = '?demo-dashboard-builder=1&demo-locale=de&workspace-shell=off&demo-tools=off&demo-hide=view-tours#/agents';
+   const query = '?demo-dashboard-builder=1&demo-locale=de&workspace-shell=off&demo-tools&demo-clean&demo-hide=view-tours#/agents';
    const launch = '<script>if(!location.hash&&!location.search){history.replaceState(history.state,"",' + JSON.stringify(query) + ')}<\/script>';
    if (!/<head\b[^>]*>/i.test(html)) throw Error('Builder package needs an HTML head');
    html=html.replace(/<head\b[^>]*>/i, tag=>tag+launch);

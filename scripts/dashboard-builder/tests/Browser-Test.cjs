@@ -1,6 +1,6 @@
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
-const url = process.argv[2] || 'http://127.0.0.1:4279/?demo-locale=de&workspace-shell=off&demo-tools=off&demo-fast&demo-hide=view-tours#/agents'
+const url = process.argv[2] || 'http://127.0.0.1:4279/?demo-locale=de&workspace-shell=off&demo-tools&demo-clean&demo-fast&demo-hide=view-tours#/agents'
 const prefix = process.argv[3] || require('node:path').join(require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'macro-dashboard-')), 'case')
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROMIUM || chromium.executablePath(), args:['--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--disable-extensions','--renderer-process-limit=3']})

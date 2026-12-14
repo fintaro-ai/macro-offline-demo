@@ -4,6 +4,7 @@
  */
 
 import { DEMO_MODE } from '@app/demo/mode';
+import { DEMO_TOOLS } from '@app/demo/tools';
 import { useBlockEntityCommands } from '@app/features/next-soup/actions';
 import { t } from '@app/lib/i18n';
 import { createSearchParams } from '@app/lib/split-router';
@@ -233,7 +234,7 @@ export default function ArtifactBlock() {
             <Show when={!isTouchDevice() && current()}>
               {(version) => (
                 <SplitHeaderRight>
-                  {DEMO_MODE && (
+                  {DEMO_MODE && DEMO_TOOLS && (
                     <Suspense>
                       <DashboardPublish
                         id={documentId}
@@ -263,7 +264,7 @@ export default function ArtifactBlock() {
               name={name()}
               mobileViews={isTouchDevice() ? mobileScenes() : undefined}
             />
-            {DEMO_MODE && (
+            {DEMO_MODE && DEMO_TOOLS && (
               <Show when={isTouchDevice() && current()}>
                 {(version) => (
                   <Suspense>
