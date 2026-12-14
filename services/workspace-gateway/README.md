@@ -11,19 +11,36 @@ Macro session, keeps its own small store and calls Macro's existing APIs
 | Group (spec) | Routes | State |
 | --- | --- | --- |
 | A: own store + Macro | 19 | Implemented with access rules, ported from the demo backend |
-| B: brain | 8 | Routes, access checks, validation; `BrainPort` answers 503 |
-| C: SyncLogin | 3 | Routes, IT check; `SyncLoginPort` answers 503 |
-| D: Paperclip | 19 | Routes, access checks; `PaperclipPort` answers 503 |
-| E: sandbox control | 2 | Routes, access checks, validation; `SandboxPort` answers 503 |
+| B: brain | 8 | Routes, access checks, per-route schemas; `BrainPort` answers 503 |
+| C: SyncLogin | 3 | Routes, IT check, rights-state schema; `SyncLoginPort` answers 503 |
+| D: Paperclip | 19 | Routes, access checks, per-route schemas and island rules; `PaperclipPort` answers 503 |
+| E: sandbox control | 2 | Routes, access checks incl. approval right, schema; `SandboxPort` answers 503 |
 | F: demo-only | 4 | Not implemented (404): personas, switch, demo fill and reset |
 
 Without an adapter a B–E route answers `503 { "error": "<system> ist nicht
 angebunden" }` after its access check. With `<SYSTEM>_API_URL` set, the HTTP
 adapter skeleton is used; its methods answer 501 until they are written.
 
+Every route resolves the person first: 401 without a valid human Macro
+session, 403 `{ "error": "Kein Arbeitsplatz-Profil" }` for a Macro user the
+directory does not know (the shell then stays on Macro Home).
+
+Group B–E bodies are parsed with one zod schema per route
+(`src/domain/commands.ts`): unknown keys are stripped, the spec's limits
+are enforced, and the ports receive the parsed types. The gateway decides
+what it can before asking a system: `POST /insel` answers 403 for approving
+without `darfSandboxFreigeben` or closing a request when not IT, 400 for an
+unknown action or empty text; `POST /sandbox` answers 400 for approving
+without `darfSandboxFreigeben`.
+
 Differences from the demo backend, as the spec asks: malformed or non-object
 JSON answers 400 on every route; an unknown dashboard tool answers 404; an
 unknown proposal action answers 400.
+
+Limits: request bodies up to 256 KB (4 MB for `POST /lieferscheine`), 413
+above; Macro and the external systems get 5 s, then the route answers 502.
+Span fields carry the directory's opaque person id, never the Macro user id
+(an email).
 
 Group A specifics:
 
@@ -33,6 +50,8 @@ Group A specifics:
   using the caller's own session.
 - Dashboards use the shell's program language (`core/dashboard/program.ts`);
   building is rule-based (`ki: false`, `quelle: 'demo'`).
+- `POST /it/bestellung` with `{ weiter: true }` (advance the order by hand)
+  works only with `ENVIRONMENT=local`; elsewhere it answers 400.
 - Delivery notes: entry by hand, correction and booking with the shell's match
   rule. Purchase orders come from the tenant store key
   `lieferscheine-bestellungen` until an ERP is connected; there are no example
@@ -46,7 +65,7 @@ From this directory (dependencies resolve from the repository root's
 `node_modules`; run `bun install` at the root once):
 
 ```sh
-MACRO_API_URL=https://localhost:8090 DATABASE_PATH=./workspace.sqlite bun run start
+ENVIRONMENT=local MACRO_API_URL=https://localhost:8090 DATABASE_PATH=./workspace.sqlite bun run start
 curl http://localhost:8080/health
 ```
 
@@ -56,15 +75,16 @@ gateway host remotely).
 
 | Variable | Required | Meaning |
 | --- | --- | --- |
+| `ENVIRONMENT` | yes | `local`, `dev` or `prod`; outside `local` every URL must be https |
 | `PORT` | no (8080) | Listen port |
 | `MACRO_API_URL` | yes | Macro gateway origin |
 | `DATABASE_PATH` | yes | SQLite file of the store |
-| `BRAIN_API_URL`, `BRAIN_API_TOKEN` | no | Brain adapter |
-| `SYNCLOGIN_API_URL`, `SYNCLOGIN_API_TOKEN` | no | SyncLogin adapter |
-| `PAPERCLIP_API_URL`, `PAPERCLIP_API_TOKEN` | no | Paperclip adapter |
-| `SANDBOX_API_URL`, `SANDBOX_API_TOKEN` | no | Sandbox control adapter |
+| `BRAIN_API_URL`, `BRAIN_API_TOKEN` | no; token required with the URL | Brain adapter |
+| `SYNCLOGIN_API_URL`, `SYNCLOGIN_API_TOKEN` | no; token required with the URL | SyncLogin adapter |
+| `PAPERCLIP_API_URL`, `PAPERCLIP_API_TOKEN` | no; token required with the URL | Paperclip adapter |
+| `SANDBOX_API_URL`, `SANDBOX_API_TOKEN` | no; token required with the URL | Sandbox control adapter |
 | `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | no | Trace export; without it spans stay local |
-| `OTEL_DEPLOYMENT_ENVIRONMENT` | no (`local`) | Trace resource environment |
+| `OTEL_DEPLOYMENT_ENVIRONMENT` | outside `local` | Trace resource environment (`local` only defaults locally) |
 
 ### Seed people
 
@@ -95,8 +115,9 @@ DATABASE_PATH=./workspace.sqlite bun run seed-people people.json
 }
 ```
 
-A Macro user without an entry is an employee without department (tenant
-`default`, data area `alle`, rights group `mitarbeitende`).
+A Macro user without an entry gets 403 `Kein Arbeitsplatz-Profil` on every
+route. `personId` is opaque: store keys and span fields use it, so the
+directory refuses an email or a Macro user id there.
 
 ### Tests
 
@@ -119,6 +140,11 @@ following [`docs/guides/new-service.md`](../../docs/guides/new-service.md):
   this reference. Once registered, stable URLs follow
   `.agents/rules/config-and-service-urls.md` (typed URLs, `OVERRIDE_*` only),
   and every key goes into Doppler.
+- Agent templates: the setup suggestion's keywords
+  (`src/domain/it-setup.ts`) are a copy of the demo's templates; share one
+  template catalogue once setup runs against Paperclip.
+- Dockerfile: it writes the package token into `.bunfig.toml` in a layer,
+  the same pattern as `lexical-service`; move to a build secret together.
 - Root `package.json` workspaces and `bun.lock`: add the service when it is
   registered. `docker/workspace-gateway.Dockerfile` assumes the root install.
 

@@ -14,7 +14,8 @@ Macro's existing APIs with the caller's own session.
 
 Request → `app.ts` session middleware (forwards cookie / `Authorization` to
 Macro's `GET /auth/user/legacy_user_permissions`; agents and unknown sessions
-get 401) → person from the `PersonDirectory` (SQLite now, SyncLogin later) →
+get 401) → person from the `PersonDirectory` (SQLite now, SyncLogin later;
+no entry: 403 `Kein Arbeitsplatz-Profil`) →
 rights from the tenant's rights state → route checks its access rule → own
 store, Macro, or an external system's port.
 
@@ -28,7 +29,8 @@ store, Macro, or an external system's port.
 ## Scope
 
 - Owns: the spec's group A (19 routes) on its own store and Macro APIs;
-  access checks and input validation for all 51 non-demo routes.
+  access checks and a zod schema per route (spec limits, unknown keys
+  stripped; `src/domain/commands.ts` for B–E) for all 51 non-demo routes.
 - Not here: brain, SyncLogin, Paperclip, sandbox control (their teams; ports
   answer 503 until an adapter exists); group F demo routes (deliberately absent).
 
@@ -56,6 +58,8 @@ store, Macro, or an external system's port.
 - `tsconfig.json` checks `src` only, like `lexical-service` (`Response.json()`
   is `unknown` in tests).
 - Register `/workspace/brain/vorschlaege` before `/workspace/brain/:tool`.
+- Span fields hold the directory's opaque `personId`, never the Macro user id
+  (an email); `test/telemetry.test.ts` checks it.
 - Never deploy; registration is a person's job (`docs/guides/new-service.md`).
 
 ## Related
