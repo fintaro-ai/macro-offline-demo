@@ -104,13 +104,17 @@ async function openRail(a) {
   await a.page.locator('[data-demo-live-controls]').waitFor();
 }
 
-/** The connected part both routes share: pointer, notes both ways, end. */
+/**
+ * The connected part both routes share: pointer, notes both ways, end. It waits for the
+ * lasting marks (A's rail, B's island), not the toast: over the host, B connects as soon
+ * as its page script runs, so the toast can come and go while B's app still boots.
+ */
 async function session(a, b, prefix) {
   await Promise.all([
-    toast(a.page, /Verbunden mit|Connected to/),
-    toast(b.page, /Verbunden mit|Connected to/),
+    a.page.locator('[data-demo-live-rail="connected"]').waitFor({ timeout: 30_000 }),
+    b.page.locator('[data-demo-live-island="connected"]').waitFor({ timeout: 30_000 }),
   ]);
-  await Promise.all([shot(a, `${prefix}-06-connected`), b.page.locator('[data-demo-live-island="connected"]').waitFor().then(() => shot(b, `${prefix}-06-connected`))]);
+  await Promise.all([shot(a, `${prefix}-06-connected`), shot(b, `${prefix}-06-connected`)]);
 
   // A shares its pointer; B sees it with A's name, and it fades.
   await openRail(a);
@@ -210,8 +214,9 @@ async function directScenario(browser, base, scheme, name) {
     await shot(b, `${prefix}-04-reply`);
     const answer = await reply.inputValue();
 
-    // A pastes the reply: it connects at once.
+    // A pastes the reply: it connects at once, and both say so.
     await a.page.locator('[data-demo-live-reply-input]').fill(answer);
+    await Promise.all([toast(a.page, /Verbunden mit|Connected to/), toast(b.page, /Verbunden mit|Connected to/)]);
     await session(a, b, prefix);
     results.push({ scenario: name, scheme, ok: true, liveRequests: a.live.length + b.live.length });
   } catch (error) {
