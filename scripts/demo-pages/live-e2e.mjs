@@ -41,6 +41,11 @@ mkdirSync(OUT, { recursive: true });
 const ONLY = values.only?.split(',');
 const SCHEMES = values.schemes.split(',');
 const TIMEOUT = 180_000;
+/**
+ * The first live screen after a page load waits for the lazily loaded module,
+ * which the unbundled dev page fetches module by module.
+ */
+const FIRST_SCREEN = 120_000;
 const results = [];
 
 const A_DEVICE = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 };
@@ -221,7 +226,7 @@ async function hostScenario(browser, site, scheme) {
     await slowRelay(a.page, 3_000, 2);
     await open(a.page, withLocale(host.links[0]));
     await ready(a.page);
-    await a.page.locator('[data-demo-live-screen="host"]').waitFor({ timeout: 30_000 });
+    await a.page.locator('[data-demo-live-screen="host"]').waitFor({ timeout: FIRST_SCREEN });
     await a.page.locator('[data-demo-live-qr]').waitFor();
     await shot(a, `${prefix}-05-host-invite`);
     const direct = (await seen(a.page)).status.filter((text) => DIRECT_ROUTE.test(text));
@@ -271,7 +276,7 @@ async function directScenario(browser, base, scheme, name) {
       open(a.page, withLocale(url.href)).then(() => ready(a.page)),
       open(b.page, withLocale(base)).then(() => ready(b.page)),
     ]);
-    await a.page.locator('[data-demo-live-dialog="start"]').waitFor({ timeout: 30_000 });
+    await a.page.locator('[data-demo-live-dialog="start"]').waitFor({ timeout: FIRST_SCREEN });
     await shot(a, `${prefix}-00-start`);
     await a.page.locator('[data-demo-live-start]').click();
     const code = a.page.locator('[data-demo-live-code]');
@@ -286,7 +291,7 @@ async function directScenario(browser, base, scheme, name) {
     // B "scans": the link opens the scan screen and connects only on Join.
     await open(b.page, link.replace(/\?/, `?demo-fast&demo-locale=${values.locale}&`));
     await ready(b.page);
-    await b.page.locator('[data-demo-live-screen="scan"]').waitFor({ timeout: 30_000 });
+    await b.page.locator('[data-demo-live-screen="scan"]').waitFor({ timeout: FIRST_SCREEN });
     await shot(b, `${prefix}-03-scan`);
     await b.page.locator('[data-demo-live-join]').click();
     const reply = b.page.locator('[data-demo-live-screen="reply"] [data-demo-live-code]');
@@ -319,7 +324,7 @@ async function fileScenario(browser, single, scheme) {
   try {
     await open(a.page, withLocale(`${pathToFileURL(single).href}?demo-connect=1`));
     await ready(a.page);
-    await a.page.locator('[data-demo-live-dialog="start"]').waitFor({ timeout: 30_000 });
+    await a.page.locator('[data-demo-live-dialog="start"]').waitFor({ timeout: FIRST_SCREEN });
     await shot(a, `file-${scheme}-00-start`);
     await a.page.locator('[data-demo-live-start]').click();
     const code = a.page.locator('[data-demo-live-code]');
