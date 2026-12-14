@@ -1,7 +1,231 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-09T11:04:15.887Z",
+  "generatedAt": "2026-12-14T10:17:09.431Z",
   "shots": [
+    {
+      "card": "dashboard-agent",
+      "device": "desktop",
+      "locale": "de",
+      "file": "dashboard-agent.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "dashboard-agent",
+      "device": "desktop",
+      "locale": "en",
+      "file": "dashboard-agent.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "dashboard-agent",
+      "device": "phone",
+      "locale": "de",
+      "file": "dashboard-agent.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "dashboard-agent",
+      "device": "phone",
+      "locale": "en",
+      "file": "dashboard-agent.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "dashboard-builder",
+      "device": "desktop",
+      "locale": "de",
+      "file": "dashboard-builder.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "dashboard-builder",
+      "device": "desktop",
+      "locale": "en",
+      "file": "dashboard-builder.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "dashboard-builder",
+      "device": "phone",
+      "locale": "de",
+      "file": "dashboard-builder.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "dashboard-builder",
+      "device": "phone",
+      "locale": "en",
+      "file": "dashboard-builder.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "dashboard-cashflow",
+      "device": "desktop",
+      "locale": "de",
+      "file": "dashboard-cashflow.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "dashboard-cashflow",
+      "device": "desktop",
+      "locale": "en",
+      "file": "dashboard-cashflow.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "dashboard-cashflow",
+      "device": "phone",
+      "locale": "de",
+      "file": "dashboard-cashflow.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "dashboard-cashflow",
+      "device": "phone",
+      "locale": "en",
+      "file": "dashboard-cashflow.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "dashboard-live",
+      "device": "desktop",
+      "locale": "de",
+      "file": "dashboard-live.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "dashboard-live",
+      "device": "desktop",
+      "locale": "en",
+      "file": "dashboard-live.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "dashboard-live",
+      "device": "phone",
+      "locale": "de",
+      "file": "dashboard-live.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "dashboard-live",
+      "device": "phone",
+      "locale": "en",
+      "file": "dashboard-live.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "dashboard-pipeline",
+      "device": "desktop",
+      "locale": "de",
+      "file": "dashboard-pipeline.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "dashboard-pipeline",
+      "device": "desktop",
+      "locale": "en",
+      "file": "dashboard-pipeline.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "dashboard-pipeline",
+      "device": "phone",
+      "locale": "de",
+      "file": "dashboard-pipeline.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "dashboard-pipeline",
+      "device": "phone",
+      "locale": "en",
+      "file": "dashboard-pipeline.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "dashboard-roi",
+      "device": "desktop",
+      "locale": "de",
+      "file": "dashboard-roi.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "dashboard-roi",
+      "device": "desktop",
+      "locale": "en",
+      "file": "dashboard-roi.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "dashboard-roi",
+      "device": "phone",
+      "locale": "de",
+      "file": "dashboard-roi.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "dashboard-roi",
+      "device": "phone",
+      "locale": "en",
+      "file": "dashboard-roi.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "dashboard-workspace",
+      "device": "desktop",
+      "locale": "de",
+      "file": "dashboard-workspace.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "dashboard-workspace",
+      "device": "desktop",
+      "locale": "en",
+      "file": "dashboard-workspace.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "dashboard-workspace",
+      "device": "phone",
+      "locale": "de",
+      "file": "dashboard-workspace.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "dashboard-workspace",
+      "device": "phone",
+      "locale": "en",
+      "file": "dashboard-workspace.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
     {
       "card": "feature-agent-call",
       "device": "desktop",
