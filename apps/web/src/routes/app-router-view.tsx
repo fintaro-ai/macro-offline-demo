@@ -11,6 +11,7 @@ import {
 } from '@app/demo/booking/simulator/route';
 import { GalleryRouteView, galleryRoute } from '@app/demo/gallery/route';
 import { DEMO_MODE } from '@app/demo/mode';
+import { NetzplanRouteView, netzplanRoute } from '@app/demo/netzplan/route';
 import {
   BrandingStudioRouteView,
   brandingStudioRoute,
@@ -632,6 +633,10 @@ export function appRouteElements(): JSX.Element {
             definition={bookingSimulatorRoute}
             component={BookingSimulatorRouteView}
           />
+        )}
+        {/* Demo builds only: the Netzplan (src/demo/netzplan). */}
+        {DEMO_MODE && (
+          <Route definition={netzplanRoute} component={NetzplanRouteView} />
         )}
         {/* Demo builds only: the UI kit's native windows (src/demo/variants). */}
         {DEMO_MODE &&

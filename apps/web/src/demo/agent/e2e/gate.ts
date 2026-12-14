@@ -7,6 +7,7 @@
  */
 import type { Page } from 'playwright';
 import { GALLERY_ROUTE_PATH } from '../../gallery/request';
+import { NETZPLAN_ROUTE_PATH } from '../../netzplan/request';
 import type { DemoViewport } from '../../scripts/smoke';
 import { VARIANTS, variantRoutePath } from '../../variants/registry';
 import type { Locale } from './check';
@@ -168,6 +169,19 @@ async function galleryRoute(page: Page): Promise<string | undefined> {
 }
 
 /**
+ * The Netzplan (`#/netzplan`) needs `?demo-map` or `?demo-tools`; on a plain
+ * page its route draws nothing of it and sends the page home.
+ */
+async function netzplanRoute(page: Page): Promise<string | undefined> {
+  await page.evaluate((path) => {
+    location.hash = `#${path}`;
+  }, NETZPLAN_ROUTE_PATH);
+  await page.waitForTimeout(1_500);
+  const drawn = await page.locator('[data-demo-netzplan]').count();
+  return drawn > 0 ? 'the Netzplan route opens' : undefined;
+}
+
+/**
  * Resolves what of the agent or the demo shell a page without `?demo-tools`
  * shows, or undefined when it shows nothing. `page` is on such a page, loaded.
  */
@@ -202,7 +216,11 @@ export async function checkGate(
 
     stage = 'gallery route';
     const gallery = await galleryRoute(page);
-    return gallery ? `without ?demo-tools ${gallery}` : undefined;
+    if (gallery) return `without ?demo-tools ${gallery}`;
+
+    stage = 'Netzplan route';
+    const netzplan = await netzplanRoute(page);
+    return netzplan ? `without ?demo-tools ${netzplan}` : undefined;
   } catch (error) {
     const reason =
       error instanceof Error ? error.message.split('\n')[0] : String(error);
