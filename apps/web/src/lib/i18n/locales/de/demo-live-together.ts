@@ -82,6 +82,8 @@ export default {
   reasonBadCode: 'Das ist kein gültiger Code. Bitte vollständig kopieren.',
   reasonNotReply: 'Das ist eine Einladung, keine Antwort.',
   reasonNotInvite: 'Das ist eine Antwort, keine Einladung.',
+  reasonStaleReply:
+    'Diese Antwort gehört zu einer anderen Einladung. Bitte die Antwort auf diese Einladung einfügen.',
   hostNewLinks: 'Für eine neue Sitzung braucht es neue Links vom Host.',
 
   techTitle: 'Für Technik',

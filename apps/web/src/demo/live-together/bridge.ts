@@ -34,7 +34,8 @@ export type LiveReason =
   | 'interrupted'
   | 'bad-code'
   | 'not-reply'
-  | 'not-invite';
+  | 'not-invite'
+  | 'stale-reply';
 
 export type LiveStatus = {
   state: 'offline' | 'connecting' | 'waiting' | 'connected' | 'ended' | 'error';
@@ -103,6 +104,7 @@ const REASON_KEYS = {
   'bad-code': 'demoLiveTogether.reasonBadCode',
   'not-reply': 'demoLiveTogether.reasonNotReply',
   'not-invite': 'demoLiveTogether.reasonNotInvite',
+  'stale-reply': 'demoLiveTogether.reasonStaleReply',
 } as const satisfies Record<LiveReason, string>;
 
 export const LIVE_REASONS = Object.keys(REASON_KEYS) as LiveReason[];

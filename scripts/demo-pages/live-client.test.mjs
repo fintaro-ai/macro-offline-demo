@@ -185,7 +185,9 @@ test('direct codes fail closed with reason codes',async()=>{
   const forged={type:'offer',sdp:'m=audio 9 UDP/TLS/RTP/SAVPF 0\r\n'};
   await assert.rejects(api.answer('ML1.'+btoa(JSON.stringify(forged))),{code:'bad-code'});
   await assert.rejects(api.answer(),{code:'bad-code'});
-  await assert.rejects(api.accept(codec.compact('answer',FIXTURES.chromeMdnsAnswer)),{code:'not-reply'});
+  await assert.rejects(api.accept(codec.compact('offer',FIXTURES.chromeMdnsOffer)),{code:'not-reply'});
+  // A reply with no invite waiting has nothing left to connect.
+  await assert.rejects(api.accept(codec.compact('answer',FIXTURES.chromeMdnsAnswer)),{code:'over'});
   const none=create('https://example.org/');
   await assert.rejects(none.api.offer(),{code:'no-webrtc'});
   assert.equal(none.states.at(-1).state,'offline');
@@ -278,4 +280,65 @@ test('a dropped host link retries only as long as the host lease, then ends with
   assert.equal(LEASE_MS,10000);
   assert.ok(clock.t<=10000+320,'ended at '+clock.t);
   assert.ok(clock.t>=9000,'ended at '+clock.t);
+});
+
+// A stand-in RTCPeerConnection: enough of the signaling states for invites and replies.
+function fakeRtc(offerSdp=FIXTURES.chromeMdnsOffer) {
+  const made=[];
+  class FakePC {
+    constructor(){made.push(this);this.signalingState='stable';this.iceGatheringState='complete';this.connectionState='new';this.remotes=[];}
+    createDataChannel(label){return this.channel={label,readyState:'connecting',close(){},send(){}};}
+    async createOffer(){return {type:'offer',sdp:offerSdp};}
+    async createAnswer(){return {type:'answer',sdp:FIXTURES.chromeMdnsAnswer};}
+    async setLocalDescription(d){this.localDescription=d;this.signalingState=d.type==='offer'?'have-local-offer':'stable';}
+    async setRemoteDescription(d){this.remotes.push(d);this.signalingState=d.type==='offer'?'have-remote-offer':'stable';}
+    close(){this.connectionState='closed';}
+  }
+  return {FakePC,made};
+}
+
+test('a reply names its invite: a reply to an older invite is refused and the right one still connects',async()=>{
+  const {FakePC,made}=fakeRtc();
+  const rt=create('https://example.org/',undefined,FakePC);
+  const invite=await rt.api.offer();
+  assert.match(invite,/^ML2\.op~Yq8z~/);
+  // B answers: its reply carries the invite's tag.
+  const b=create('https://example.org/',undefined,fakeRtc().FakePC);
+  const reply=await b.api.answer(invite);
+  assert.match(reply,/^ML2\.aaYq8z~/);
+  const old=codec.compact('answer',FIXTURES.chromeMdnsAnswer,'Zz99');
+  await assert.rejects(rt.api.accept(old),{code:'stale-reply'});
+  assert.equal(made[0].signalingState,'have-local-offer');
+  assert.equal(rt.states.at(-1).state,'waiting');
+  await rt.api.accept(reply);
+  assert.equal(made[0].remotes.length,1);
+  assert.equal(rt.states.at(-1).state,'waiting');
+  // The same reply again changes nothing; a different one cannot replace it.
+  await rt.api.accept(reply);
+  assert.equal(made[0].remotes.length,1);
+  await assert.rejects(rt.api.accept(codec.compact('answer',FIXTURES.safariAnswer,'Yq8z')),{code:'stale-reply'});
+  // An invite pasted as a reply says so, whatever state the invite is in.
+  await assert.rejects(rt.api.accept(invite),{code:'not-reply'});
+});
+
+test('an untagged reply that never connects ends the invite as no-path, not after three minutes',async()=>{
+  const {FakePC}=fakeRtc();
+  const rt=create('https://example.org/',undefined,FakePC);
+  await rt.api.offer();
+  await rt.api.accept(codec.compact('answer',FIXTURES.chromeMdnsAnswer));
+  const connect=rt.timers.find(f=>f.ms===20000);
+  assert.ok(connect,'a connect deadline after the reply');
+  connect();
+  assert.deepEqual(pick(rt.states.at(-1)),['error','no-path','direct']);
+  assert.equal(rt.states.at(-1).expiresAt,null);
+});
+
+test('ML2 tags: only replies carry one, of at most 8 characters',()=>{
+  const offer=codec.compact('offer',FIXTURES.chromeMdnsOffer,'Yq8z');
+  assert.match(offer,/^ML2\.op~/);
+  const tagged=codec.compact('answer',FIXTURES.safariAnswer,'+hB/');
+  assert.equal(codec.decode(tagged,'answer').tag,'+hB/');
+  assert.equal(codec.decode(codec.compact('answer',FIXTURES.safariAnswer),'answer').tag,'');
+  assert.throws(()=>codec.decode(offer.replace('ML2.op','ML2.opAB'),'offer'),{code:'bad-code'});
+  assert.throws(()=>codec.decode(tagged.replace('ML2.aa','ML2.aa123456789'),'answer'),{code:'bad-code'});
 });

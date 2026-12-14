@@ -10,7 +10,7 @@ Einstieg: **Live starten** in den Demo-Einstellungen, am Handy **Mehr → Zusamm
 
 1. Gerät A: **Live starten**. Es erscheinen ein QR-Code, der Einladungslink und ein Feld für die Antwort. Die Einladung gilt drei Minuten.
 2. Gerät B: den QR-Code mit der Kamera scannen oder den Link öffnen und **Beitreten** tippen. Ohne Klick verbindet nichts. Wer nur den Code hat, wählt **Einladung erhalten? Beitreten** und fügt ihn ein.
-3. Gerät B zeigt die Antwort als QR-Code und zum Teilen oder Kopieren. Auf Gerät A die Antwort ins Feld einfügen: die Verbindung startet sofort.
+3. Gerät B zeigt die Antwort als QR-Code und zum Teilen oder Kopieren. Auf Gerät A die Antwort ins Feld einfügen: die Verbindung startet sofort. Jede Antwort gehört zu genau einer Einladung: eine Antwort auf eine ältere Einladung lehnt Gerät A mit einem Hinweis ab, die Einladung wartet weiter. Kommt nach dem Einfügen binnen 20 Sekunden keine Verbindung zustande, meldet Gerät A „Kein direkter Weg gefunden“ und bietet **Neue Einladung** an.
 4. Verbunden meldet sich mit „Verbunden mit Gerät B“. **Zeiger teilen** einschalten, Notizen schreiben, über **Sitzung beenden** trennen. Für eine neue Sitzung **Neue Einladung**.
 
 Die Codes enthalten Netzwerkdetails (kurz als `ML2.…`, älter als `ML1.…`). Ausschließlich mit der vorgesehenen Gegenstelle austauschen. Die direkte Verbindung verwendet einen WebRTC-Datenkanal ohne externe Vermittlung oder STUN-/TURN-Dienste. Sie kann an Netztrennung, mDNS oder Browserregeln scheitern. Die Kandidatenauswahl ist keine Firewall. Für einen festen privaten Netzwerkweg den eigenen Host benutzen.
@@ -69,6 +69,7 @@ Fehler enden mit `live-host: <Grund>` und Exit-Code 2.
 | `interrupted` | Verbindung unterbrochen. |
 | `bad-code` | Kein gültiger Code. Bitte vollständig kopieren. |
 | `not-reply` / `not-invite` | Das ist eine Einladung, keine Antwort (und umgekehrt). |
+| `stale-reply` | Diese Antwort gehört zu einer anderen Einladung. Bitte die Antwort auf diese Einladung einfügen. |
 
 Beim eigenen Host fügt die Meldung hinzu: „Für eine neue Sitzung braucht es neue Links vom Host.“
 

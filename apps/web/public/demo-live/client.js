@@ -50,6 +50,8 @@
   const fail = code => Object.assign(new Error(code), {code});
   // The private host's lease (scripts/demo-pages/live-host.mjs): a side silent this long has gone.
   const LEASE_MS = 10000;
+  // A direct pairing whose reply has been pasted connects within this, or has no path.
+  const CONNECT_MS = 20000;
   let ui, session, mounted = false;
   let current = Object.freeze({state:'offline', role:null, route:null, network:null, invite:null, expiresAt:null, reason:null});
   function report(s, state, reason = null) {
@@ -68,6 +70,7 @@
     clearTimeout(s.timeout);
     clearTimeout(s.poll);
     clearTimeout(s.retry);
+    clearTimeout(s.connect);
     if (s.shutdown) s.shutdown();
     s.channel?.close();
     s.pc?.close();
@@ -210,8 +213,11 @@
   const SETUP = {actpass:'p', active:'a', passive:'s'};
   const UUID = /^([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})\.local$/i;
   // ML2: the few fields a data channel needs, ~110-200 characters, so the invite fits a QR code.
-  // ML2.<type><setup>~<ufrag>~<pwd>~<sha-256 fingerprint>~<address!port36,…>[~<mid>]
-  function compact(type, sdp) {
+  // ML2.<type><setup>[<invite tag>]~<ufrag>~<pwd>~<sha-256 fingerprint>~<address!port36,…>[~<mid>]
+  // A reply carries its invite's tag (the invite's ICE ufrag, cut to 8), so device A can tell
+  // a reply to an older invite from the one it waits for.
+  const tagOf = sdp => /^a=ice-ufrag:([A-Za-z0-9+/]{1,256})\s*$/m.exec(sdp)?.[1].slice(0,8) ?? '';
+  function compact(type, sdp, tag = '') {
     const get = name => sdp.match(new RegExp('^a='+name+':(.+)$','m'))?.[1]?.trim();
     const ufrag = get('ice-ufrag'), pwd = get('ice-pwd'), setup = SETUP[get('setup')];
     const fp = /^sha-256 ((?:[0-9A-F]{2}:){31}[0-9A-F]{2})$/i.exec(get('fingerprint') ?? '')?.[1];
@@ -224,13 +230,14 @@
     });
     if (!candidates.length || candidates.some(c=>!/^[A-Za-z0-9_.:-]+![a-z0-9]+$/.test(c))) return null;
     const fingerprint = b64u.from(fp.split(':').map(h=>parseInt(h,16)));
-    return 'ML2.'+(type==='offer'?'o':'a')+setup+'~'+[ufrag,pwd,fingerprint,[...new Set(candidates)].join(','),...(mid==='0'?[]:[mid])].join('~');
+    return 'ML2.'+(type==='offer'?'o':'a')+setup+(type==='answer'?tag:'')+'~'+[ufrag,pwd,fingerprint,[...new Set(candidates)].join(','),...(mid==='0'?[]:[mid])].join('~');
   }
   function expand(text) {
     const [head,ufrag,pwd,fp,list,mid='0',...rest] = text.slice(4).split('~');
     const type = {o:'offer',a:'answer'}[head?.[0]];
     const setup = Object.keys(SETUP).find(k=>SETUP[k]===head?.[1]);
-    if (rest.length || head?.length!==2 || !type || !setup || ![ufrag,pwd,mid].every(x=>/^[A-Za-z0-9+/]{1,256}$/.test(x ?? ''))) throw fail('bad-code');
+    const tag = head?.slice(2) ?? '';
+    if (rest.length || !head || !type || !setup || !/^[A-Za-z0-9+/]{0,8}$/.test(tag) || (type==='offer' && tag) || ![ufrag,pwd,mid].every(x=>/^[A-Za-z0-9+/]{1,256}$/.test(x ?? ''))) throw fail('bad-code');
     let digest;
     try { digest = b64u.to(fp ?? ''); } catch { throw fail('bad-code'); }
     if (digest.length!==32) throw fail('bad-code');
@@ -248,16 +255,16 @@
       return 'a=candidate:'+(i+1)+' 1 udp '+(2122260223-i)+' '+address+' '+port+' typ host generation 0';
     });
     const fingerprint = Array.from(digest, n=>n.toString(16).padStart(2,'0').toUpperCase()).join(':');
-    return {type, sdp:localSDP([
+    return {type, tag, sdp:localSDP([
       'v=0','o=- 1 2 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE '+mid,'a=msid-semantic: WMS',
       'm=application 9 UDP/DTLS/SCTP webrtc-datachannel','c=IN IP4 0.0.0.0',...candidates,
       'a=ice-ufrag:'+ufrag,'a=ice-pwd:'+pwd,'a=ice-options:trickle','a=fingerprint:sha-256 '+fingerprint,
       'a=setup:'+setup,'a=mid:'+mid,'a=sctp-port:5000','a=max-message-size:262144',
     ].join('\r\n'))};
   }
-  function encode(description) {
+  function encode(description, tag) {
     const sdp = localSDP(description.sdp);
-    return compact(description.type, sdp) ?? 'ML1.'+btoa(JSON.stringify({type:description.type,sdp}));
+    return compact(description.type, sdp, tag) ?? 'ML1.'+btoa(JSON.stringify({type:description.type,sdp}));
   }
   function decode(code,type) {
     const text=String(code).trim().replace(/^.*#offer=/s,'');
@@ -269,7 +276,7 @@
       if (!data || !['offer','answer'].includes(data.type)) throw fail('bad-code');
     }
     if (data.type!==type) throw fail(type==='offer'?'not-invite':'not-reply');
-    return {type,sdp:localSDP(data.sdp)};
+    return {type,sdp:localSDP(data.sdp),tag:data.tag ?? ''};
   }
   // codec:end
   function direct(role) {
@@ -309,7 +316,7 @@
       pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')end();};
     });
     if(session!==s)throw fail('interrupted');
-    const code=encode(pc.localDescription);
+    const code=encode(pc.localDescription,s.tag);
     if(s.channel?.readyState!=='open')report(s, 'waiting');
     return code;
   }
@@ -317,9 +324,16 @@
     const remote=code===undefined?null:decode(code,'offer');
     const s=direct(remote?'b':'a');
     try {
-      if(!remote){bind(s,s.pc.createDataChannel('macro-live-v1'));return await local(s,await s.pc.createOffer());}
+      if(!remote){
+        bind(s,s.pc.createDataChannel('macro-live-v1'));
+        const code=await local(s,await s.pc.createOffer());
+        s.tag=tagOf(s.pc.localDescription.sdp);
+        return code;
+      }
       s.pc.ondatachannel=e=>bind(s,e.channel);
-      await s.pc.setRemoteDescription(remote);
+      // The reply names the invite it answers.
+      s.tag=tagOf(remote.sdp);
+      await s.pc.setRemoteDescription({type:remote.type,sdp:remote.sdp});
       return await local(s,await s.pc.createAnswer());
     } catch (e) {
       const code=typeof e?.code==='string'?e.code:'no-path';
@@ -338,11 +352,28 @@
       pendingOffer=null;
       return pair(text);
     },
+    // Pastes device B's reply on device A. What is wrong with the text comes first
+    // (bad-code, not-reply), then whether it fits the invite that is waiting.
     async accept(code){
+      const reply=decode(code,'answer');
       const s=session;
-      if(s?.pc?.signalingState!=='have-local-offer')throw fail('not-reply');
-      await s.pc.setRemoteDescription(decode(code,'answer'));
-      if(s===session && s.channel?.readyState!=='open')report(s, 'waiting');
+      if(s?.route!=='direct' || s.role!=='a' || !s.pc) throw fail('over');
+      if(s.answered) {
+        // The same reply twice is still the one connecting; another cannot replace it.
+        if(s.answered===reply.sdp) return;
+        throw fail('stale-reply');
+      }
+      if(s.pc.signalingState!=='have-local-offer') throw fail('over');
+      if(reply.tag && s.tag && reply.tag!==s.tag) throw fail('stale-reply');
+      s.answered=reply.sdp;
+      // A reply the browser refuses leaves the invite waiting for a good one.
+      try { await s.pc.setRemoteDescription({type:'answer',sdp:reply.sdp}); }
+      catch { if(s.answered===reply.sdp) s.answered=undefined; throw fail('bad-code'); }
+      if(s!==session || s.channel?.readyState==='open') return;
+      // A reply from an older build carries no tag: if it was the wrong one, nothing ever
+      // answers, and the invite says so instead of waiting out its three minutes.
+      s.connect=setTimeout(()=>{if(session===s&&!s.connected)stop('no-path');},CONNECT_MS);
+      report(s, 'waiting');
     },
     send(data){const event=clean(data);return !!(event && event.type!=='bye' && session?.send?.(event));},
     close:()=>stop('self'),

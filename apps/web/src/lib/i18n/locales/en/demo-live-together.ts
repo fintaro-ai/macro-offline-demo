@@ -79,6 +79,8 @@ export default {
   reasonInterrupted: 'Connection interrupted.',
   reasonBadCode: "That isn't a valid code. Copy all of it.",
   reasonNotReply: "That's an invite, not a reply.",
+  reasonStaleReply:
+    'This reply belongs to another invite. Paste the reply to this invite.',
   reasonNotInvite: "That's a reply, not an invite.",
   hostNewLinks: 'A new session needs new links from the host.',
 
