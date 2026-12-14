@@ -53,6 +53,10 @@ export default {
   viaWlan: 'über den Host im WLAN',
   viaTailscale: 'über Tailscale',
   viaLocal: 'auf diesem Computer (Test)',
+  shortViaDirect: 'Direkt verbunden',
+  shortViaWlan: 'Über Host im WLAN',
+  shortViaTailscale: 'Über Tailscale',
+  shortViaLocal: 'Lokaler Test',
 
   pointer: 'Zeiger teilen',
   pointerHint:

@@ -12,7 +12,7 @@ import NoteIcon from '@icon/system/regular/note.svg';
 import SignOutIcon from '@icon/system/regular/sign-out.svg';
 import { Button, Dialog, Panel, Spinner } from '@ui';
 import { Match, Show, Switch } from 'solid-js';
-import { type LiveTogether, routeLabel } from './bridge';
+import { type LiveTogether, routeLabel, shortRouteLabel } from './bridge';
 import {
   focusRequestedNote,
   LivePair,
@@ -61,12 +61,21 @@ export function LiveTogetherIsland(props: { live: LiveTogether }) {
                   </Match>
                 </Switch>
                 <span class="min-w-0">
-                  <span class="block truncate text-sm text-ink">
+                  <span
+                    class="block truncate text-sm text-ink"
+                    data-demo-live-island-title
+                  >
                     {islandTitle(live)}
                   </span>
-                  <Show when={connected() && routeLabel(live.state.status)}>
+                  <Show
+                    when={connected() && shortRouteLabel(live.state.status)}
+                  >
                     {(label) => (
-                      <span class="block truncate text-xs text-ink-muted">
+                      <span
+                        class="block truncate text-xs text-ink-muted"
+                        title={routeLabel(live.state.status) ?? undefined}
+                        data-demo-live-island-route
+                      >
                         {label()}
                       </span>
                     )}

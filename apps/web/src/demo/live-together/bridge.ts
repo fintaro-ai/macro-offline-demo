@@ -174,6 +174,21 @@ export function routeLabel(
   return null;
 }
 
+/**
+ * The same route in a few words, for the phone island's second line, which
+ * has about 120px beside its three buttons on a 390px phone.
+ */
+export function shortRouteLabel(
+  status: Pick<LiveStatus, 'route' | 'network'>
+): string | null {
+  if (status.network === 'tailscale')
+    return t('demoLiveTogether.shortViaTailscale');
+  if (status.network === 'local') return t('demoLiveTogether.shortViaLocal');
+  if (status.network === 'wlan') return t('demoLiveTogether.shortViaWlan');
+  if (status.route === 'direct') return t('demoLiveTogether.shortViaDirect');
+  return null;
+}
+
 const IDLE: LiveStatus = {
   state: 'offline',
   role: null,

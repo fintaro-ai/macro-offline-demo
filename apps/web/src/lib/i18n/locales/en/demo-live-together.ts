@@ -51,6 +51,10 @@ export default {
   viaWlan: 'through the host on Wi-Fi',
   viaTailscale: 'through Tailscale',
   viaLocal: 'on this computer (test)',
+  shortViaDirect: 'Direct link',
+  shortViaWlan: 'Via host on Wi-Fi',
+  shortViaTailscale: 'Via Tailscale',
+  shortViaLocal: 'Local test',
 
   pointer: 'Share pointer',
   pointerHint:
