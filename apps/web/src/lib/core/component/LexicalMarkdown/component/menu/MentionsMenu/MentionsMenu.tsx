@@ -139,6 +139,8 @@ type MentionsMenuProps = {
   includeGroups?: boolean;
   /** Disable CRM references for fields that only store Macro user identities. */
   includeContacts?: boolean;
+  /** Offer CRM contacts only after a typed search and skip company lookup. */
+  searchContactsOnly?: boolean;
   /** Repeated cell editing opens immediately instead of animating each picker. */
   animate?: boolean;
 } & (
@@ -242,12 +244,13 @@ function MentionsMenuInner(props: MentionsMenuProps) {
     });
   const channels = channelsMention.entities;
 
+  const companiesEnabled = () => !props.searchContactsOnly;
   const companyMention =
     customCompanies ??
     useEntityMention({
       buckets: ['crm_company'],
       searchTerm: activeSearchTerm,
-      enabled: props.menu.isOpen,
+      enabled: () => props.menu.isOpen() && companiesEnabled(),
     });
   const sourceEnabled = (source: MentionBucketId) =>
     !props.sources || props.sources.includes(source);
@@ -255,7 +258,9 @@ function MentionsMenuInner(props: MentionsMenuProps) {
   const contactsEnabled = () =>
     props.includeContacts !== false &&
     sourceEnabled('crm') &&
-    !contactSearchDisabled().enabled;
+    !contactSearchDisabled().enabled &&
+    (!props.searchContactsOnly ||
+      (searchTerm().trim() !== '' && searchTerm() === props.menu.searchTerm()));
   const contactMention = props.entities
     ? {
         ...useEntityMentionFromList({
@@ -275,7 +280,7 @@ function MentionsMenuInner(props: MentionsMenuProps) {
   const crmItems = createLazyMemo(() =>
     rankMentions(
       deduplicateContactItems([
-        ...(companyMention.entities() ?? []),
+        ...(companiesEnabled() ? (companyMention.entities() ?? []) : []),
         ...(contactsEnabled() ? (contactMention.entities() ?? []) : []),
       ]),
       searchTerm(),
@@ -286,14 +291,14 @@ function MentionsMenuInner(props: MentionsMenuProps) {
     entities: crmItems,
     totalCount: () => crmItems().length,
     hasMore: () =>
-      (companyMention.hasMore() ?? false) ||
+      (companiesEnabled() && (companyMention.hasMore() ?? false)) ||
       (contactsEnabled() && (contactMention.hasMore() ?? false)),
     isLoadingMore: () =>
-      (companyMention.isLoadingMore() ?? false) ||
+      (companiesEnabled() && (companyMention.isLoadingMore() ?? false)) ||
       (contactsEnabled() && (contactMention.isLoadingMore() ?? false)),
     loadMore: async () => {
       await Promise.all([
-        companyMention.loadMore(),
+        companiesEnabled() && companyMention.loadMore(),
         contactsEnabled() && contactMention.loadMore(),
       ]);
     },
@@ -616,7 +621,9 @@ function MentionsMenuInner(props: MentionsMenuProps) {
       },
       {
         id: 'crm',
-        label: t('common.contactsAndCompanies'),
+        label: companiesEnabled()
+          ? t('common.contactsAndCompanies')
+          : t('crm.pipelineTrackContacts'),
         getData: crmMention.entities,
         getFullCount: crmMention.totalCount,
         hasMore: crmMention.hasMore,

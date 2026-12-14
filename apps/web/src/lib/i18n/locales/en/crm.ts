@@ -142,6 +142,7 @@ export default {
     'Use schema_version: 1 and an include array. An empty array selects nothing. Rules use any-match logic; exclusions always win.',
   policyModeTitle: 'Change email sharing',
   policyModeDescription: 'Choose what your primary mailbox contributes.',
+  policyModeCurrent: 'Current',
   policyModeSelected: 'Selected by rules',
   policyModeAll: 'All eligible email',
   policyModeAllDescription:
@@ -368,6 +369,8 @@ export default {
   privacyNoDomains: 'No domains blocked.',
   privacyRemove: 'Remove',
   privacyRemoveDomain: 'Remove {{domain}}',
+  privacyArchivedCompanyDomainsNote:
+    'Archived companies — restore a company to remove its domain.',
   privacyArchivedCompanyDomain:
     'Its company is archived. Restore the company first to remove this domain.',
   privacyOpenArchivedCompany: 'Open company',

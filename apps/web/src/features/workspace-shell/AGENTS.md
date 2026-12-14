@@ -59,7 +59,8 @@ the sidebar footer.
   while the shell is on (`loadParts`);
   `demo/handlers/auth/workspace-agents.ts` adds the digital team to the
   viewer's team while the shell is on, and while it is off takes the team out
-  with its direct messages, messages and notifications.
+  and hides its direct messages and notifications. The world retains those
+  conversations for the next switch back on the same team.
 
 ## Gotchas
 

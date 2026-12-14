@@ -273,6 +273,7 @@ describe('bundled presets', () => {
   describe.each([
     ['kira', 'Wix Madefor Display', 'Instrument Sans'],
     ['fintaro-workspace', 'Plus Jakarta Sans', 'Plus Jakarta Sans'],
+    ['fintaro-finance', 'Plus Jakarta Sans', 'Plus Jakarta Sans'],
   ])('%s in light and dark', (id, headingFamily, bodyFamily) => {
     const kit = KITS.find((candidate) => candidate.id === id);
     if (!kit) throw new Error(`${id} is missing`);

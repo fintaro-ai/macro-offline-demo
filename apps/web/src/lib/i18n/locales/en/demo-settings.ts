@@ -42,6 +42,9 @@ export default {
   linkPresetKiraProcess: 'Kira · Whole process',
   linkPresetKiraProcessHint:
     'Kira Secure Suite in German, signed in: Kira plays one customer from the booking to the won deal.',
+  linkPresetFintaroFinance: 'Fintaro Finance',
+  linkPresetFintaroFinanceHint:
+    'Open receipt review, accounts and planning in the blue Finance theme.',
   linkPresetFintaroProcess: 'Fintaro · Whole process',
   linkPresetFintaroProcessHint:
     'Fintaro in German, signed in: Fintaro plays one customer from the booking to the won deal.',

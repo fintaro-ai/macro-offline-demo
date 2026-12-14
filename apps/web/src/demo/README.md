@@ -78,6 +78,10 @@ The offline provider accepts a limited set of commands. No live model,
 third-party dashboard service, customer database or production ACL is
 required or tested by this demo.
 
+## Finance pane
+
+Offline builds include `#/finance` by default, independently of `?demo-tools`. Set `VITE_DEMO_FINANCE=false` to omit the entry. Both the route and the component registry use the same gate as the rail, mobile dock and demo panel. The page uses the split router's `finance` namespace for the quarter, section, filter and detail. The receipt ledger is scoped by team, viewer and quarter. The separate Wise and Erste Bank examples are scoped by viewer in the same local store. A full demo reset removes it. Fetching a source only proposes matching sample receipts. Confirming a follow-up creates a regular task in the demo's task table. See [flow and coverage](../../../../docs/demo/finance-review.md).
+
 ## Run it
 
 ```sh

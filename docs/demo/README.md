@@ -2,6 +2,9 @@
 
 **[Dashboard Builder](dashboard-builder/README.md)** · Vorlagen, Modulkatalog, native HTML-Artefakte, Versionsvergleich, Direktstart und Offline-Paket.
 
+**Finanzmodul im Entwicklungsstand** · [Belegprüfung öffnen und testen](finance-review.md). Die veröffentlichten Downloads unten haben jeweils einen eigenen Versionsstand.
+
+
 Die echte Weboberfläche von Macro (Upstream `macro-inc/macro`, Stand 28.11.2026), eins zu eins, ohne Backend und
 ohne Cloud. Ein Demo-Backend im Browser beantwortet jede Anfrage mit fiktiven Daten aus dem deutschsprachigen Raum.
 Einzige Ausnahme: Gibt eine vortragende Person dem Live-Agenten einen Claude-API-Schlüssel, gehen seine Anfragen an `api.anthropic.com`; der Schlüssel bleibt nur in diesem Browser.

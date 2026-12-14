@@ -43,6 +43,7 @@ export default defineConfig(async (environment) => {
       sourcemap: false,
       rolldownOptions: {
         input: {
+          buttonGroupFocus: resolve(directory, 'button-group-focus/index.html'),
           optimisticMutations: resolve(
             directory,
             'optimistic-mutations/index.html'

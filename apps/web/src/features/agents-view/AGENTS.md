@@ -71,7 +71,7 @@ The Agents workspace owns conversation navigation, the agent roster, and new-cha
 - Omit `SplitHeaderScope.TopBar.leading` when a mobile Routines header owns navigation; a hidden placeholder still creates an empty title island.
 - Present routine triggers without dot separators: keep one trigger per line or a first-trigger summary with a remaining count, retaining full trigger details.
 - Push phone subpages into split history and derive their restored state without navigating again; let nested agent editors consume Back before leaving their list.
-- Suppress the mobile navigation dock only in active session hosts with an empty `FloatRegion` contribution; retain header/gesture Back and the shared accessory host's safe-area padding, and restore navigation on list and management pages.
+- Hide the mobile navigation dock with an empty `FloatRegion` only for full-pane sessions. Keep the dock visible beside wide touch lists and on management pages. Preserve header and gesture Back and the shared accessory host's safe-area padding.
 - Use Email's collection-layout NavigationSheet and ViewSidebar sections for phone destinations; Conversations and Archived keep the hamburger, never a title-menu sheet or Archived Back button.
 - Mark drawer destinations with the existing `referredFrom: 'agents'` origin and read current router-entry metadata for management-page navigation; drawer entries show the hamburger, external entries and details keep Back.
 - Keep phone list headings in normal flow inside their row sections, with no sticky positioning or per-heading offsets; use one vertical scroller, apply MobileListLayout's measured island inset once as its top padding, and use parent gaps/padding instead of child layout margins.

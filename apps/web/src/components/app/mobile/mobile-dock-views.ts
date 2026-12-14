@@ -3,6 +3,8 @@ import {
   type DriveTypeNavId,
   driveTypeLabel,
 } from '@app/demo/drive-types';
+import { financeEnabled } from '@app/demo/finance/enabled';
+import { financeNavItem } from '@app/demo/finance/nav';
 import { DEMO_MODE } from '@app/demo/mode';
 import { demoNavShown } from '@app/demo/settings/access';
 import type { TabNavId } from '@app/demo/sidebar-tabs/tabs';
@@ -69,6 +71,7 @@ export const MOBILE_DOCK_VIEWS: readonly MobileDockView[] = [
     icon: BellIcon,
     iconActive: BellFillIcon,
   },
+  ...(financeEnabled ? [financeNavItem] : []),
   {
     id: 'calendar',
     get label() {

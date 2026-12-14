@@ -128,7 +128,11 @@ export function seedRoutines(world: DemoWorld, ctx: DemoSeedContext): void {
       description: ctx.text(seed.description),
       enabled: seed.enabled,
       kind: 'Agent',
-      task: { prompt: ctx.text(seed.prompt), user_prompt: ctx.text(seed.prompt) },
+      task: {
+        prompt: ctx.text(seed.prompt),
+        user_prompt: ctx.text(seed.prompt),
+        model: 'claude-sonnet-4-6',
+      },
       trigger: seed.trigger,
       run_visibility: seed.listed ? 'listed' : 'unlisted',
       configuration_revision: 2,

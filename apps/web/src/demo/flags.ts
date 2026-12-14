@@ -44,6 +44,8 @@ export const DEMO_FLAG_OVERRIDES: Readonly<Record<string, boolean>> = {
   // has it off (on in dev only), so an HTML artifact renders as a plain
   // sandboxed frame, as here. The demo has no build backend.
   'enable-html-code-mode': false,
+  // Finance uses the local world and is available on a plain demo link.
+  DEMO_FINANCE: true,
   // Product UI changes the demo shows only with `?demo-tools`, so the default
   // demo stays identical to production.
   'enable-booking-quick-wins': DEMO_TOOLS,
