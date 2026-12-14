@@ -7,7 +7,7 @@
  *   bun src/demo/scripts/gallery-shots.ts http://localhost:3006/app/ \
  *     [--out=public/demo-gallery] [--locale=de|en] \
  *     [--devices=desktop,phone] \
- *     [--sections=kits,logo,start,features,files,options] \
+ *     [--sections=kits,logo,start,features,dashboards,files,options] \
  *     [--cards=<id>,<id>] [--format=webp|png] [--quality=0.8] \
  *     [--desktop-width=720] [--phone-width=390] [--settle=800] \
  *     [--timeout=120000] [--json=<report file>]
@@ -18,7 +18,12 @@
  * opens the plain demo with its tools (`demo-tools`, `demo-shell`), presses
  * Alt+Shift+D for the overview (on a phone the dock's More menu) and clicks
  * the card's own button, so the shot
- * shows what that click opens. Either way in a
+ * shows what that click opens. A card that opens a page in a new tab (a
+ * `page` action: the dashboard builder, a live scene, the workspace
+ * dashboard; not the hosted-only original Warmthunder) opens that page
+ * itself, with the language and `demo-fast`; a live scene's shot waits until
+ * its run has finished (`[data-demo-live-dock][data-status="finished"]`).
+ * Either way in a
  * fresh context with its colour scheme: desktop 1440x900, phone 390x844 with
  * touch, both at device scale factor 1. It waits for the demo (`waitForDemo`)
  * and, for a UI kit variant, for its root and its live frame's ready
@@ -52,8 +57,10 @@ import {
 import {
   OVERVIEW_CARDS,
   type OverviewCard,
+  pageHref,
   shotOf,
 } from '../gallery/overview-cards';
+import { LIVE_PARAM } from '../live-edit/request';
 import { ORIGINAL_CHOICE } from '../settings/choice';
 import { demoLink } from '../settings/link';
 import {
@@ -71,9 +78,20 @@ type Format = 'webp' | 'png';
  */
 export type ShotCard =
   | { id: string; theme: 'light' | 'dark'; look: GalleryCard }
-  | { id: string; theme: 'light' | 'dark'; app: OverviewCard };
+  | { id: string; theme: 'light' | 'dark'; app: OverviewCard }
+  | { id: string; theme: 'light' | 'dark'; page: OverviewCard; path: string };
 
-/** Every card a run can shoot: the looks, then the overview's app cards. */
+/** A card that opens a page of this build in a new tab, shot on that page. */
+function pageShot(card: OverviewCard): ShotCard[] {
+  if (card.action.kind !== 'page') return [];
+  if (card.needs?.includes('hosted')) return [];
+  return [{ id: card.id, theme: 'light', page: card, path: card.action.path }];
+}
+
+/**
+ * Every card a run can shoot: the looks, then the overview's app cards and
+ * its page cards.
+ */
 export const SHOT_CARDS: readonly ShotCard[] = [
   ...GALLERY_CARDS.map(
     (card): ShotCard => ({ id: card.id, theme: card.theme, look: card })
@@ -81,11 +99,13 @@ export const SHOT_CARDS: readonly ShotCard[] = [
   ...OVERVIEW_CARDS.filter((card) => shotOf(card) === 'app').map(
     (card): ShotCard => ({ id: card.id, theme: 'light', app: card })
   ),
+  ...OVERVIEW_CARDS.flatMap(pageShot),
 ];
 
 /** The sections `--sections` names: the gallery's and the overview's. */
 function sectionOf(card: ShotCard): string {
-  return 'look' in card ? card.look.section : card.app.section;
+  if ('look' in card) return card.look.section;
+  return 'app' in card ? card.app.section : card.page.section;
 }
 
 export type GalleryShotsOptions = {
@@ -167,6 +187,22 @@ export function overviewShotUrl(baseUrl: string, locale: string): string {
   }
   // `demo-clean` would hide the shell, and with it the phone's way in.
   url.searchParams.delete('demo-clean');
+  return url.href.replace(/=(?=&|#|$)/g, '');
+}
+
+/**
+ * The page a `page` card opens, from the build at `baseUrl`: in the shot's
+ * language and without simulated delays, signed in.
+ */
+export function pageShotUrl(
+  baseUrl: string,
+  path: string,
+  locale: string
+): string {
+  const url = new URL(pageHref(galleryBase(baseUrl), path));
+  url.searchParams.set('demo-locale', locale);
+  url.searchParams.set('demo-start', 'signed-in');
+  url.searchParams.set('demo-fast', '');
   return url.href.replace(/=(?=&|#|$)/g, '');
 }
 
@@ -283,6 +319,29 @@ async function openFromOverview(
 }
 
 /**
+ * Waits for a page card's page: the demo, and a live scene's whole run
+ * (`live-edit/layer.tsx` marks the dock with the run's status); false when a
+ * step timed out.
+ */
+async function openPage(
+  page: Page,
+  path: string,
+  options: GalleryShotsOptions
+): Promise<boolean> {
+  const ready = await succeeds(() => waitForDemo(page, 600, options.timeoutMs));
+  const live = new URL(path, 'http://x/').searchParams.has(LIVE_PARAM);
+  const finished =
+    !live ||
+    (await succeeds(() =>
+      page.waitForSelector('[data-demo-live-dock][data-status="finished"]', {
+        timeout: options.timeoutMs,
+      })
+    ));
+  const quiet = await waitForQuiet(page, 600, 20_000);
+  return ready && finished && quiet;
+}
+
+/**
  * Waits for the page's fonts and every image in the viewport (an off-screen
  * lazy image never loads, so it is left out).
  */
@@ -369,7 +428,9 @@ async function shoot(
     const url =
       'look' in card
         ? shotUrl(options.baseUrl, card.look, options.locale)
-        : overviewShotUrl(options.baseUrl, options.locale);
+        : 'page' in card
+          ? pageShotUrl(options.baseUrl, card.path, options.locale)
+          : overviewShotUrl(options.baseUrl, options.locale);
     await page.goto(url, {
       waitUntil: 'domcontentloaded',
       timeout: options.timeoutMs,
@@ -377,7 +438,9 @@ async function shoot(
     const opened =
       'look' in card
         ? await waitForCard(page, card.look, options)
-        : await openFromOverview(page, card.app, options);
+        : 'page' in card
+          ? await openPage(page, card.path, options)
+          : await openFromOverview(page, card.app, options);
     const ready =
       opened && (await succeeds(() => drawn(page, options.timeoutMs)));
     await page.waitForTimeout(options.settleMs);
@@ -517,7 +580,7 @@ async function main(): Promise<void> {
   const baseUrl = process.argv.slice(2).find((arg) => !arg.startsWith('--'));
   if (!baseUrl) {
     console.error(
-      'usage: bun src/demo/scripts/gallery-shots.ts <base URL> [--out=public/demo-gallery] [--locale=de|en] [--devices=desktop,phone] [--sections=kits,logo,start,features,files,options] [--cards=<id>,…] [--format=webp|png]'
+      'usage: bun src/demo/scripts/gallery-shots.ts <base URL> [--out=public/demo-gallery] [--locale=de|en] [--devices=desktop,phone] [--sections=kits,logo,start,features,dashboards,files,options] [--cards=<id>,…] [--format=webp|png]'
     );
     process.exit(2);
   }
