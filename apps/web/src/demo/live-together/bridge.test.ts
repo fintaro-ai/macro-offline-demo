@@ -30,6 +30,7 @@ vi.mock('@app/observability/flow', () => ({
 
 import {
   createLiveTogether,
+  insertedMoreThanTyping,
   LIVE_REASONS,
   looksLikeCode,
   type MacroLiveApi,
@@ -90,6 +91,33 @@ describe('createLiveTogether', () => {
       code_len: 28,
     });
     expect(JSON.stringify(spans)).not.toContain('invite-code-for-tests');
+  });
+
+  it('starts every invite with an empty reply, and connects on a paste over an earlier one', async () => {
+    const { live, api, emit } = setup();
+    live.openDialog();
+    await live.start();
+    emit({ state: 'waiting', role: 'a', route: 'direct', network: 'direct' });
+    live.setReply('ML2.aa~reply-code-for-tests');
+    expect(api.accept).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(0);
+    emit({ state: 'connected', role: 'a', route: 'direct', network: 'direct' });
+    emit({ state: 'ended', role: 'a', route: 'direct', reason: 'peer-left' });
+    expect(live.state.replyText).toBe('');
+    // A reply left in the field (an invite cancelled before connecting) never
+    // reaches the next invite.
+    live.openDialog('start');
+    await live.start();
+    live.setReply('ML2.aa~reply-code-for-tests');
+    await vi.advanceTimersByTimeAsync(0);
+    await live.start();
+    expect(live.state.replyText).toBe('');
+    live.setReply('ML2.aa~reply-code-for-tests');
+    await vi.advanceTimersByTimeAsync(0);
+    // A new reply of the same length pasted over it still connects.
+    live.setReply('ML2.aa~other-reply-for-test');
+    expect(api.accept).toHaveBeenLastCalledWith('ML2.aa~other-reply-for-test');
+    expect(api.accept).toHaveBeenCalledTimes(4);
   });
 
   it('shows a transport error inline on the screen that caused it', async () => {
@@ -249,6 +277,15 @@ describe('reason codes and codes', () => {
   it('maps every reason to its own message', () => {
     const keys = LIVE_REASONS.map(reasonKey);
     expect(new Set(keys).size).toBe(LIVE_REASONS.length);
+  });
+
+  it('tells a paste from typing, whatever the lengths', () => {
+    expect(insertedMoreThanTyping('', 'ML2.aa~reply')).toBe(true);
+    expect(insertedMoreThanTyping('ML2.aa~abc', 'ML2.aa~xyz')).toBe(true);
+    expect(insertedMoreThanTyping('ML2.aa~ab', 'ML2.aa~abc')).toBe(false);
+    expect(insertedMoreThanTyping('ML2.aa~abc', 'ML2.aa~ab')).toBe(false);
+    expect(insertedMoreThanTyping('ML2.aa~abc', 'ML2.aa~abd')).toBe(false);
+    expect(insertedMoreThanTyping('aaaa', 'aaaaa')).toBe(false);
   });
 
   it('recognises codes and whole invite links', () => {

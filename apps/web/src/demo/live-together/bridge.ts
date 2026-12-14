@@ -8,6 +8,7 @@
  */
 import { t } from '@app/lib/i18n';
 import { beginInteraction, type Interaction } from '@app/observability/flow';
+import { fireAndForget } from '@core/util/fireAndForget';
 import { ResultAsync } from 'neverthrow';
 import { createRoot, untrack } from 'solid-js';
 import { createStore, produce } from 'solid-js/store';
@@ -134,6 +135,26 @@ export function looksLikeCode(text: string): boolean {
   return /^ML[12]\.\S{16,}$/.test(code);
 }
 
+/**
+ * Whether `next` came from `previous` by more than one typed character: a
+ * paste, a drop or autofill, even one that replaces a code of the same length.
+ */
+export function insertedMoreThanTyping(
+  previous: string,
+  next: string
+): boolean {
+  let start = 0;
+  const shortest = Math.min(previous.length, next.length);
+  while (start < shortest && previous[start] === next[start]) start += 1;
+  let end = 0;
+  while (
+    end < shortest - start &&
+    previous[previous.length - 1 - end] === next[next.length - 1 - end]
+  )
+    end += 1;
+  return next.length - start - end > 1;
+}
+
 export function reasonText(reason: LiveReason, device: string): string {
   return t(reasonKey(reason), { device });
 }
@@ -169,6 +190,10 @@ type LiveState = {
   screen: LiveScreen;
   /** This device's code: the invite on A, the reply on B. */
   code: string | null;
+  /** What A pasted as B's reply to the invite on screen (S1). */
+  replyText: string;
+  /** What B pasted as A's invite (S3b). */
+  pasteText: string;
   busy: boolean;
   inlineError: LiveReason | null;
   notes: LiveNote[];
@@ -188,6 +213,8 @@ const INITIAL: LiveState = {
   dialogOpen: false,
   screen: 'start',
   code: null,
+  replyText: '',
+  pasteText: '',
   busy: false,
   inlineError: null,
   notes: [],
@@ -261,6 +288,8 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
       controlsOpen: false,
       noteFocus: false,
       code: null,
+      replyText: '',
+      pasteText: '',
       inlineError: null,
     });
   }
@@ -292,7 +321,13 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
     match(status.state)
       .with('connected', () => {
         if (before.state === 'connected') return;
-        setState({ dialogOpen: false, inlineError: null, code: null });
+        setState({
+          dialogOpen: false,
+          inlineError: null,
+          code: null,
+          replyText: '',
+          pasteText: '',
+        });
         beginSession();
         // A guest link connects while the app still boots: say so once it shows.
         cancelConnectedNotice();
@@ -391,10 +426,13 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
       state.status.route === 'direct' &&
       ['connecting', 'waiting'].includes(state.status.state);
     if (active) return setState('dialogOpen', true);
+    // A fresh screen: nothing pasted for an earlier invite stays behind.
     setState({
       dialogOpen: true,
       screen: screen === 'join' ? 'paste' : (screen as LiveScreen),
       inlineError: null,
+      replyText: '',
+      pasteText: '',
     });
   }
 
@@ -437,7 +475,14 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
     const interaction = beginInteraction('demo.live.invite', {
       attributes: { route: 'direct', role: 'a' },
     });
-    setState({ busy: true, inlineError: null, screen: 'invite', code: null });
+    // Each invite starts with an empty reply field: a reply belongs to one invite.
+    setState({
+      busy: true,
+      inlineError: null,
+      screen: 'invite',
+      code: null,
+      replyText: '',
+    });
     const result = await ResultAsync.fromPromise(live.offer(), reasonOf);
     setState('busy', false);
     if (result.isErr()) {
@@ -506,9 +551,29 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
     setState({
       screen: 'start',
       code: null,
+      replyText: '',
+      pasteText: '',
       inlineError: null,
       busy: false,
     });
+  }
+
+  /**
+   * S1: the reply field changed. A paste of a whole valid code (not typing)
+   * connects at once, also over an earlier reply of the same length.
+   */
+  function setReply(text: string) {
+    const pasted = insertedMoreThanTyping(state.replyText, text);
+    setState('replyText', text);
+    checkCode(text, false);
+    if (pasted && looksLikeCode(text))
+      fireAndForget(accept(text.trim()), 'live-together-accept');
+  }
+
+  /** S3b: the pasted invite changed; Join connects. */
+  function setPaste(text: string) {
+    setState('pasteText', text);
+    checkCode(text, false);
   }
 
   function end() {
@@ -565,6 +630,8 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
     join,
     accept,
     checkCode,
+    setReply,
+    setPaste,
     cancel,
     end,
     sendNote,

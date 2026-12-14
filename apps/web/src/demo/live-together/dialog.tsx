@@ -35,7 +35,6 @@ import {
 import {
   type LiveReason,
   type LiveTogether,
-  looksLikeCode,
   reasonText,
   routeLabel,
 } from './bridge';
@@ -377,28 +376,14 @@ function InviteScreen(props: { live: LiveTogether }) {
   );
 }
 
-function ReplyField(props: {
-  live: LiveTogether;
-  value: string;
-  onInput: (value: string) => void;
-}) {
+function ReplyField(props: { live: LiveTogether }) {
   const device = () => props.live.peerName();
   return (
     <div class="flex flex-col gap-2 border-t border-edge-muted pt-4">
       <TextField
         class="flex flex-col gap-1.5"
-        value={props.value}
-        onChange={(value) => {
-          // A valid paste (not a keystroke) connects at once.
-          const pasted = value.length - props.value.length > 8;
-          props.onInput(value);
-          props.live.checkCode(value, false);
-          if (pasted && looksLikeCode(value))
-            fireAndForget(
-              props.live.accept(value.trim()),
-              'live-together-accept'
-            );
-        }}
+        value={props.live.state.replyText}
+        onChange={(value) => props.live.setReply(value)}
       >
         <TextField.Label class="text-sm font-medium text-ink">
           {t('demoLiveTogether.replyLabel', { device: device() })}
@@ -409,7 +394,7 @@ function ReplyField(props: {
           data-demo-live-reply-input
           autocomplete="off"
           spellcheck={false}
-          onBlur={() => props.live.checkCode(props.value, true)}
+          onBlur={() => props.live.checkCode(props.live.state.replyText, true)}
         />
       </TextField>
       <InlineError reason={textError(props.live)} device={device()} />
@@ -433,20 +418,13 @@ function ScanScreen(props: { live: LiveTogether }) {
   );
 }
 
-function PasteScreen(props: {
-  live: LiveTogether;
-  value: string;
-  onInput: (value: string) => void;
-}) {
+function PasteScreen(props: { live: LiveTogether }) {
   return (
     <div class="flex flex-col gap-4" data-demo-live-screen="paste">
       <TextField
         class="flex flex-col gap-1.5"
-        value={props.value}
-        onChange={(value) => {
-          props.onInput(value);
-          props.live.checkCode(value, false);
-        }}
+        value={props.live.state.pasteText}
+        onChange={(value) => props.live.setPaste(value)}
       >
         <TextField.Label class="text-sm font-medium text-ink">
           {t('demoLiveTogether.pasteInvite')}
@@ -456,7 +434,7 @@ function PasteScreen(props: {
           data-demo-live-paste-input
           autocomplete="off"
           spellcheck={false}
-          onBlur={() => props.live.checkCode(props.value, true)}
+          onBlur={() => props.live.checkCode(props.live.state.pasteText, true)}
         />
       </TextField>
       <p class="text-xs leading-5 text-ink-muted">
@@ -567,8 +545,8 @@ function HostScreen(props: { live: LiveTogether }) {
 
 export function LiveTogetherDialog(props: { live: LiveTogether }) {
   const live = props.live;
-  const [reply, setReply] = createSignal('');
-  const [paste, setPaste] = createSignal('');
+  const reply = () => live.state.replyText;
+  const paste = () => live.state.pasteText;
   const screen = () => live.state.screen;
   const size = () => (isMobile() ? 'sheet' : 'md');
   const title = () =>
@@ -577,11 +555,7 @@ export function LiveTogetherDialog(props: { live: LiveTogether }) {
           device: t('demoLiveTogether.deviceA'),
         })
       : t('demoLiveTogether.title');
-  const backToStart = () => {
-    setReply('');
-    setPaste('');
-    live.cancel();
-  };
+  const backToStart = () => live.cancel();
   const footer = () => (
     <div class="flex w-full flex-wrap items-center justify-end gap-2">
       <Switch>
@@ -618,10 +592,7 @@ export function LiveTogetherDialog(props: { live: LiveTogether }) {
             <Button
               size={size()}
               class="max-sm:flex-1"
-              onClick={() => {
-                setReply('');
-                fireAndForget(live.start(), 'live-together');
-              }}
+              onClick={() => fireAndForget(live.start(), 'live-together')}
               data-demo-live-new-invite
             >
               {t('demoLiveTogether.newInvite')}
@@ -670,10 +641,7 @@ export function LiveTogetherDialog(props: { live: LiveTogether }) {
             <Button
               size={size()}
               class="max-sm:flex-1"
-              onClick={() => {
-                setPaste('');
-                live.openDialog('paste');
-              }}
+              onClick={() => live.openDialog('paste')}
               data-demo-live-paste-new
             >
               {t('demoLiveTogether.pasteNewInvite')}
@@ -721,7 +689,7 @@ export function LiveTogetherDialog(props: { live: LiveTogether }) {
               <InviteScreen live={live} />
               <Show when={live.state.code && !endedReason(live)}>
                 <div class="pt-4">
-                  <ReplyField live={live} value={reply()} onInput={setReply} />
+                  <ReplyField live={live} />
                 </div>
               </Show>
             </Match>
@@ -729,7 +697,7 @@ export function LiveTogetherDialog(props: { live: LiveTogether }) {
               <ScanScreen live={live} />
             </Match>
             <Match when={screen() === 'paste'}>
-              <PasteScreen live={live} value={paste()} onInput={setPaste} />
+              <PasteScreen live={live} />
             </Match>
             <Match when={screen() === 'reply'}>
               <ReplyScreen live={live} />
