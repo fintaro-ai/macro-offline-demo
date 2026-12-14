@@ -445,6 +445,17 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
     interaction.end();
   }
 
+  /**
+   * Says at once when typed or pasted text cannot be a code (`final` on
+   * blur; while typing it only clears that error once the text looks right).
+   */
+  function checkCode(text: string, final: boolean) {
+    const bad = text.trim() !== '' && !looksLikeCode(text);
+    if (bad && final) setState('inlineError', 'bad-code');
+    else if (!bad && state.inlineError === 'bad-code')
+      setState('inlineError', null);
+  }
+
   /** Abbrechen: drop a pending invite or reply and go back to the start. */
   function cancel() {
     if (state.status.state !== 'connected') api()?.close();
@@ -509,6 +520,7 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
     start,
     join,
     accept,
+    checkCode,
     cancel,
     end,
     sendNote,

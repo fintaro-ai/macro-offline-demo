@@ -33,6 +33,8 @@ export default {
   shareReply: 'Share reply',
   copyReply: 'Copy reply',
   waitingForAccept: 'Waiting for {{device}} to paste your reply',
+  askNewInvite: 'Ask {{device}} for a new invite.',
+  pasteNewInvite: 'Paste a new invite',
   hostGuestInTerminal: 'The guest link is in the terminal.',
 
   connecting: 'Connecting…',

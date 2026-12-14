@@ -29,7 +29,10 @@ export function fakeTransport(boot: MacroLiveApi['boot'] = null) {
         throw Object.assign(new Error(), { code: 'not-invite' });
       return 'ML2.aa~reply-code-for-tests';
     }),
-    accept: vi.fn(async () => undefined),
+    accept: vi.fn(async (code: string) => {
+      if (code === 'ML2.aaOld1~reply-to-an-older-invite')
+        throw Object.assign(new Error(), { code: 'stale-reply' });
+    }),
     send: vi.fn((event: LiveEvent) => {
       if (status.state !== 'connected') return false;
       sent.push(event);

@@ -47,6 +47,35 @@ export function inviteLink(code: string): string {
   return `${location.origin}${location.pathname}?demo-connect=join#offer=${code}`;
 }
 
+/** Errors about pasted text: the invite or reply on screen still stands. */
+const TEXT_ERRORS: readonly LiveReason[] = [
+  'bad-code',
+  'not-reply',
+  'not-invite',
+  'stale-reply',
+];
+
+/**
+ * Why this device's invite or reply can no longer connect (expired, no
+ * path, …), or null while it still can. Only a new invite helps then.
+ */
+function endedReason(live: LiveTogether): LiveReason | null {
+  const error = live.state.inlineError;
+  if (error && !TEXT_ERRORS.includes(error)) return error;
+  if (
+    live.state.status.state === 'error' &&
+    live.state.status.route === 'direct'
+  )
+    return live.state.status.reason ?? 'no-path';
+  return null;
+}
+
+/** The inline error about pasted text, if that is what went wrong. */
+function textError(live: LiveTogether): LiveReason | null {
+  const error = live.state.inlineError;
+  return error && TEXT_ERRORS.includes(error) ? error : null;
+}
+
 function formatRemaining(ms: number): string {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -254,20 +283,27 @@ function QrSlot(props: {
   value: string | null;
   label: string;
   busy: boolean;
-  expired: boolean;
+  /** Why the code can no longer connect; shown in its place. */
+  ended: LiveReason | null;
+  device: string;
 }) {
   return (
     <div class="flex justify-center">
       <Switch>
-        <Match when={props.expired}>
-          <div
-            class="flex size-56 flex-col items-center justify-center gap-3 rounded-xl border border-edge-muted p-6 text-center mobile:size-50"
-            data-demo-live-expired
-          >
-            <p class="text-sm text-ink">
-              {t('demoLiveTogether.reasonExpired')}
-            </p>
-          </div>
+        <Match when={props.ended}>
+          {(reason) => (
+            <div
+              class="flex size-56 flex-col items-center justify-center gap-3 rounded-xl border border-edge-muted p-6 text-center mobile:size-50"
+              role="alert"
+              data-demo-live-ended={reason()}
+              data-demo-live-error={reason()}
+              data-demo-live-expired={reason() === 'expired' ? '' : undefined}
+            >
+              <p class="text-sm text-ink">
+                {reasonText(reason(), props.device)}
+              </p>
+            </div>
+          )}
         </Match>
         <Match when={props.busy}>
           <div class="flex size-56 items-center justify-center rounded-xl border border-edge-muted mobile:size-50">
@@ -285,12 +321,12 @@ function QrSlot(props: {
 function InviteScreen(props: { live: LiveTogether }) {
   const now = createNow();
   const device = () => props.live.peerName();
-  const expired = () => props.live.state.inlineError === 'expired';
+  const ended = () => endedReason(props.live);
   const code = () => props.live.state.code;
-  const remaining = () =>
-    props.live.state.status.expiresAt
-      ? formatRemaining(props.live.state.status.expiresAt - now())
-      : '3:00';
+  const remaining = () => {
+    const at = props.live.state.status.expiresAt;
+    return at ? formatRemaining(at - now()) : null;
+  };
   const link = () => (code() ? inviteLink(code() ?? '') : null);
   const linked = () => /^https?:$/.test(location.protocol);
   return (
@@ -299,9 +335,10 @@ function InviteScreen(props: { live: LiveTogether }) {
         value={link()}
         label={t('demoLiveTogether.a11yQr')}
         busy={props.live.state.busy}
-        expired={expired()}
+        ended={ended()}
+        device={device()}
       />
-      <Show when={!expired()}>
+      <Show when={!ended()}>
         <Show when={link()}>
           {(value) => (
             <>
@@ -318,20 +355,16 @@ function InviteScreen(props: { live: LiveTogether }) {
                 shareLabel={t('demoLiveTogether.share')}
               />
               <StatusLine>
-                {t('demoLiveTogether.waiting', { device: device() })} ·{' '}
-                {t('demoLiveTogether.expiresIn', { time: remaining() })}
+                {t('demoLiveTogether.waiting', { device: device() })}
+                <Show when={remaining()}>
+                  {(time) => (
+                    <> · {t('demoLiveTogether.expiresIn', { time: time() })}</>
+                  )}
+                </Show>
               </StatusLine>
             </>
           )}
         </Show>
-        <InlineError
-          reason={
-            props.live.state.inlineError === 'expired'
-              ? null
-              : props.live.state.inlineError
-          }
-          device={device()}
-        />
       </Show>
     </div>
   );
@@ -344,31 +377,36 @@ function ReplyField(props: {
 }) {
   const device = () => props.live.peerName();
   return (
-    <TextField
-      class="flex flex-col gap-1.5 border-t border-edge-muted pt-4"
-      value={props.value}
-      onChange={(value) => {
-        // A valid paste (not a keystroke) connects at once.
-        const pasted = value.length - props.value.length > 8;
-        props.onInput(value);
-        if (pasted && looksLikeCode(value))
-          fireAndForget(
-            props.live.accept(value.trim()),
-            'live-together-accept'
-          );
-      }}
-    >
-      <TextField.Label class="text-sm font-medium text-ink">
-        {t('demoLiveTogether.replyLabel', { device: device() })}
-      </TextField.Label>
-      <TextField.Input
-        placeholder={t('demoLiveTogether.replyPlaceholder')}
-        class="font-mono text-base sm:text-sm"
-        data-demo-live-reply-input
-        autocomplete="off"
-        spellcheck={false}
-      />
-    </TextField>
+    <div class="flex flex-col gap-2 border-t border-edge-muted pt-4">
+      <TextField
+        class="flex flex-col gap-1.5"
+        value={props.value}
+        onChange={(value) => {
+          // A valid paste (not a keystroke) connects at once.
+          const pasted = value.length - props.value.length > 8;
+          props.onInput(value);
+          props.live.checkCode(value, false);
+          if (pasted && looksLikeCode(value))
+            fireAndForget(
+              props.live.accept(value.trim()),
+              'live-together-accept'
+            );
+        }}
+      >
+        <TextField.Label class="text-sm font-medium text-ink">
+          {t('demoLiveTogether.replyLabel', { device: device() })}
+        </TextField.Label>
+        <TextField.Input
+          placeholder={t('demoLiveTogether.replyPlaceholder')}
+          class="font-mono text-base sm:text-sm"
+          data-demo-live-reply-input
+          autocomplete="off"
+          spellcheck={false}
+          onBlur={() => props.live.checkCode(props.value, true)}
+        />
+      </TextField>
+      <InlineError reason={textError(props.live)} device={device()} />
+    </div>
   );
 }
 
@@ -398,7 +436,10 @@ function PasteScreen(props: {
       <TextField
         class="flex flex-col gap-1.5"
         value={props.value}
-        onChange={props.onInput}
+        onChange={(value) => {
+          props.onInput(value);
+          props.live.checkCode(value, false);
+        }}
       >
         <TextField.Label class="text-sm font-medium text-ink">
           {t('demoLiveTogether.pasteInvite')}
@@ -408,6 +449,7 @@ function PasteScreen(props: {
           data-demo-live-paste-input
           autocomplete="off"
           spellcheck={false}
+          onBlur={() => props.live.checkCode(props.value, true)}
         />
       </TextField>
       <p class="text-xs leading-5 text-ink-muted">
@@ -425,37 +467,37 @@ function PasteScreen(props: {
 
 function ReplyScreen(props: { live: LiveTogether }) {
   const code = () => props.live.state.code ?? '';
+  const device = () => t('demoLiveTogether.deviceA');
+  const ended = () => endedReason(props.live);
   return (
     <div class="flex flex-col gap-4" data-demo-live-screen="reply">
       <QrSlot
         value={code()}
         label={t('demoLiveTogether.a11yQrReply')}
         busy={props.live.state.busy}
-        expired={props.live.state.inlineError === 'expired'}
+        ended={ended()}
+        device={device()}
       />
-      <p class="text-center text-sm text-ink-muted">
-        {t('demoLiveTogether.replyHint', {
-          device: t('demoLiveTogether.deviceA'),
-        })}
-      </p>
-      <CodeField
-        value={code()}
-        copyLabel={t('demoLiveTogether.copyReply')}
-        primaryShare={isMobile()}
-      />
-      <StatusLine>
-        {t('demoLiveTogether.waitingForAccept', {
-          device: t('demoLiveTogether.deviceA'),
-        })}
-      </StatusLine>
-      <InlineError
-        reason={
-          props.live.state.inlineError === 'expired'
-            ? null
-            : props.live.state.inlineError
+      <Show
+        when={!ended()}
+        fallback={
+          <p class="text-center text-sm text-ink-muted">
+            {t('demoLiveTogether.askNewInvite', { device: device() })}
+          </p>
         }
-        device={t('demoLiveTogether.deviceA')}
-      />
+      >
+        <p class="text-center text-sm text-ink-muted">
+          {t('demoLiveTogether.replyHint', { device: device() })}
+        </p>
+        <CodeField
+          value={code()}
+          copyLabel={t('demoLiveTogether.copyReply')}
+          primaryShare={isMobile()}
+        />
+        <StatusLine>
+          {t('demoLiveTogether.waitingForAccept', { device: device() })}
+        </StatusLine>
+      </Show>
     </div>
   );
 }
@@ -538,16 +580,12 @@ export function LiveTogetherDialog(props: { live: LiveTogether }) {
             {t('demoLiveTogether.cancel')}
           </Button>
           <Show
-            when={
-              live.state.inlineError === 'expired' ||
-              live.state.inlineError === 'no-path' ||
-              live.state.inlineError === 'no-webrtc'
-            }
+            when={endedReason(live)}
             fallback={
               <Button
                 size={size()}
                 class="max-sm:flex-1"
-                disabled={!looksLikeCode(reply()) || live.state.busy}
+                disabled={!reply().trim() || live.state.busy}
                 onClick={() =>
                   fireAndForget(live.accept(reply().trim()), 'live-together')
                 }
@@ -595,7 +633,7 @@ export function LiveTogetherDialog(props: { live: LiveTogether }) {
           <Button
             size={size()}
             class="max-sm:flex-1"
-            disabled={!looksLikeCode(paste()) || live.state.busy}
+            disabled={!paste().trim() || live.state.busy}
             onClick={() =>
               fireAndForget(live.join(paste().trim()), 'live-together')
             }
@@ -608,6 +646,19 @@ export function LiveTogetherDialog(props: { live: LiveTogether }) {
           <Button variant="ghost" size={size()} onClick={backToStart}>
             {t('demoLiveTogether.cancel')}
           </Button>
+          <Show when={endedReason(live)}>
+            <Button
+              size={size()}
+              class="max-sm:flex-1"
+              onClick={() => {
+                setPaste('');
+                live.openDialog('paste');
+              }}
+              data-demo-live-paste-new
+            >
+              {t('demoLiveTogether.pasteNewInvite')}
+            </Button>
+          </Show>
         </Match>
         <Match when={screen() === 'host'}>
           <Button
@@ -648,9 +699,7 @@ export function LiveTogetherDialog(props: { live: LiveTogether }) {
             </Match>
             <Match when={screen() === 'invite'}>
               <InviteScreen live={live} />
-              <Show
-                when={live.state.code && live.state.inlineError !== 'expired'}
-              >
+              <Show when={live.state.code && !endedReason(live)}>
                 <div class="pt-4">
                   <ReplyField live={live} value={reply()} onInput={setReply} />
                 </div>

@@ -35,6 +35,8 @@ export default {
   shareReply: 'Antwort teilen',
   copyReply: 'Antwort kopieren',
   waitingForAccept: 'Wartet, bis {{device}} Ihre Antwort einfügt',
+  askNewInvite: 'Bitten Sie {{device}} um eine neue Einladung.',
+  pasteNewInvite: 'Neue Einladung einfügen',
   hostGuestInTerminal: 'Gast-Link steht im Terminal.',
 
   connecting: 'Verbindet …',

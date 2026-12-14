@@ -11,8 +11,8 @@ else. Content, files and data stay on each device. Demo builds only.
 | `request.ts` | Whether the module should load (a link, the demo controls, the phone's More row, Alt+Shift+L); imports nothing of the app, since the demo shell's mount reads it on every page. |
 | `hotkey.ts` | Alt+Shift+L (`event.code === 'KeyL'`), ignored in text fields. |
 | `bridge.ts` | Mirrors the transport's status and events into one store, owns the spans and clears notes and pointer when a session ends. `createLiveTogether(api)` takes the transport, so tests pass `fake-live.ts`. |
-| `notices.ts` | The toasts: connected, a merged burst of notes with **Reply**, ended with the reason (and **New invite** for direct sessions), link errors. |
-| `dialog.tsx` | S0 start, S1 invite (QR, link, reply field), S3a scanned invite, S3b pasted invite, S4 reply, S5 host invite. Errors show inline on the screen that caused them. |
+| `notices.tsx` | The toasts: connected, a merged burst of notes (the sender as title, the note clamped to four lines) with **Reply**, ended with the reason (and **New invite** for direct sessions), link errors. |
+| `dialog.tsx` | S0 start, S1 invite (QR, link, reply field), S3a scanned invite, S3b pasted invite, S4 reply, S5 host invite. Errors show inline on the screen that caused them: a wrong pasted text under its field (Connect and Join say why instead of staying grey), and an invite or reply that can no longer connect (expired, no path) shows only why in place of its QR code, with **New invite** on device A and **Paste a new invite** on device B. |
 | `session-controls.tsx` | S6: who is live, the pointer switch, notes, End. Rendered by the rail popover, the phone sheet and the demo controls. |
 | `rail-slot.tsx`, `rail-button.tsx` | The desktop mark after the call button, in the rail (`sidebar-rail.tsx`) and the single sidebar's footer (`single-sidebar.tsx`): spinner, then green with the session controls in a popover; **Disconnected** for six seconds after an end. The slot loads the button only once a session is wanted. |
 | `mobile-island.tsx` | The phone island in the `call` float region (priority −1): pointer, notes, end. |

@@ -104,4 +104,79 @@ describe('Live together dialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New invite' }));
     expect(api.offer).toHaveBeenCalledTimes(2);
   });
+
+  it('ends a dead invite: no QR, link or countdown, only why and New invite', async () => {
+    const { live, emit } = await liveOverFake();
+    live.openDialog();
+    render(() => <LiveTogetherDialog live={live} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Go live' }));
+    await screen.findByRole('img', { name: 'QR code to join' });
+    emit({
+      state: 'error',
+      role: 'a',
+      route: 'direct',
+      network: 'direct',
+      reason: 'no-path',
+    });
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'No direct path found'
+    );
+    expect(screen.queryByRole('img', { name: 'QR code to join' })).toBeNull();
+    expect(screen.queryByLabelText('Copy link')).toBeNull();
+    expect(screen.queryByText(/Waiting for Device B/)).toBeNull();
+    expect(screen.queryByLabelText('Reply from Device B')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'New invite' })).toBeTruthy();
+  });
+
+  it('says why a reply is wrong under the field and keeps the invite', async () => {
+    const { live, emit } = await liveOverFake();
+    live.openDialog();
+    render(() => <LiveTogetherDialog live={live} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Go live' }));
+    await screen.findByRole('img', { name: 'QR code to join' });
+    emit({ state: 'waiting', role: 'a', route: 'direct', network: 'direct' });
+    const reply = screen.getByLabelText<HTMLInputElement>(
+      'Reply from Device B'
+    );
+    // Typed text that is no code: Connect says why instead of staying grey.
+    fireEvent.input(reply, { target: { value: 'abc' } });
+    fireEvent.blur(reply);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      "That isn't a valid code. Copy all of it."
+    );
+    const connect = screen.getByRole('button', { name: 'Connect' });
+    expect(connect.hasAttribute('disabled')).toBe(false);
+    // A reply to an older invite is refused; this invite still waits.
+    fireEvent.input(reply, {
+      target: { value: 'ML2.aaOld1~reply-to-an-older-invite' },
+    });
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'This reply belongs to another invite. Paste the reply to this invite.'
+    );
+    expect(screen.getByRole('img', { name: 'QR code to join' })).toBeTruthy();
+    expect(screen.getByText(/Waiting for Device B/)).toBeTruthy();
+  });
+
+  it('turns an expired reply into a way to paste a new invite', async () => {
+    const { live, emit } = await liveOverFake({ kind: 'offer' });
+    render(() => <LiveTogetherDialog live={live} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Join' }));
+    await screen.findByRole('button', { name: 'Copy reply' });
+    emit({
+      state: 'error',
+      role: 'b',
+      route: 'direct',
+      network: 'direct',
+      reason: 'expired',
+    });
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'The invite expired.'
+    );
+    expect(screen.getByText('Ask Device A for a new invite.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Copy reply' })).toBeNull();
+    expect(screen.queryByText(/Waiting for Device A/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Paste a new invite' }));
+    expect(await screen.findByLabelText('Paste invite')).toBeTruthy();
+  });
 });
