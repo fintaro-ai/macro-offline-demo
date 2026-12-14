@@ -5,6 +5,7 @@ import {
   isSidebarTabItem,
   SidebarTabMenuItems,
 } from '@app/demo/sidebar-tabs/ui/tab-menu-items';
+import { DEMO_TOOLS } from '@app/demo/tools';
 import { useCalendarPreferences } from '@app/features/calendar/utils/preferences';
 import { useHasActiveChannelsCall } from '@app/features/channels-view/use-has-active-call';
 import { unreadLabel } from '@app/features/notifications-inbox/core/inbox-unread';
@@ -54,6 +55,9 @@ import { useNavItemGates } from './use-nav-item-gates';
 const SHARED_SCROLL = DEMO_MODE && isFeatureEnabled(demoAllProductsNav);
 
 // Both read entity lists; keep them out of the startup bundle.
+const MyDashboards = /* @__PURE__ */ lazy(
+  () => import('@app/demo/my-dashboards/sidebar')
+);
 const FavoritesSection = lazyNamed(
   () => import('./favorites-section'),
   'FavoritesSection'
@@ -346,6 +350,11 @@ export function SingleSidebar(props: { onCollapse: () => void }) {
             : 'contents'
         }
       >
+        {DEMO_MODE && DEMO_TOOLS && (
+          <Suspense>
+            <MyDashboards />
+          </Suspense>
+        )}
         <ViewSidebar.Nav
           aria-label={t('nav.appNavigation')}
           class="px-(--sidebar-gutter) pt-4"

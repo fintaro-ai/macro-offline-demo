@@ -193,6 +193,14 @@ const FEATURES: readonly FeatureSpec[] = [
     action: { kind: 'command', command: 'workspace-theme' },
   },
   {
+    // The Netzplan (`netzplan/`): systems, states and connections, as a map
+    // or a list; also opened by `?demo-map=1`.
+    id: 'netzplan',
+    title: 'demoNetzplan.cardTitle',
+    hint: 'demoNetzplan.cardHint',
+    action: { kind: 'route', route: '/netzplan' },
+  },
+  {
     id: 'booking',
     title: 'demoOverview.featureBooking',
     hint: 'demoOverview.featureBookingHint',
@@ -475,6 +483,7 @@ const NEW_CARD_IDS: ReadonlySet<string> = new Set([
   'feature-lead-hunt',
   'feature-desktop-tabs',
   'feature-workspace-theme',
+  'feature-netzplan',
   'file-photoshop',
   'file-illustrator',
   'file-figma',

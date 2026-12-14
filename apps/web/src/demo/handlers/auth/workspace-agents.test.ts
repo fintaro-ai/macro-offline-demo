@@ -21,7 +21,7 @@ beforeAll(async () => {
   }
 }, 120_000);
 
-async function loadedStore() {
+async function loadedStore(persistence = memoryPersistence()) {
   const store = new DemoStore('de');
   const world = seedWorld('de', new Date());
   await store.load({
@@ -29,7 +29,7 @@ async function loadedStore() {
     version: world.version,
     seed: () => world,
     // A fresh world per test: the shared test localStorage would carry saves over
-    persistence: memoryPersistence(),
+    persistence,
     hooks: [],
   });
   setDemoStore(store);
@@ -89,8 +89,9 @@ function chatRows(store: DemoStore): string {
   });
 }
 
-it('takes the chat with the digital team out with it', async () => {
-  const store = await loadedStore();
+it('hides agent DMs while off and restores both sides after a reload', async () => {
+  const persistence = memoryPersistence();
+  const store = await loadedStore(persistence);
   const viewer = store.session.userId;
   expect(viewer).toBeTruthy();
   if (!viewer) return;
@@ -110,8 +111,36 @@ it('takes the chat with the digital team out with it', async () => {
     senderId: agent,
     content: 'Erledigt',
   });
-  expect(chatRows(store)).not.toBe(before);
+  const withChat = chatRows(store);
+  expect(withChat).not.toBe(before);
 
   syncWorkspaceAgents(store, false);
   expect(chatRows(store)).toBe(before);
+  await store.flush();
+
+  const reloaded = await loadedStore(persistence);
+  syncWorkspaceAgents(reloaded, false);
+  expect(chatRows(reloaded)).toBe(before);
+  syncWorkspaceAgents(reloaded, true);
+  syncWorkspaceAgents(reloaded, true);
+  expect(direktRaum(viewer, agent)).toBe(room);
+  expect(chatRows(reloaded)).toBe(withChat);
+
+  // A later switch must keep new posts on both sides of the switch.
+  const followUp = postMessage(reloaded, {
+    parent: { type: 'channel', id: room },
+    senderId: viewer,
+    content: 'Danke!',
+  });
+  syncWorkspaceAgents(reloaded, false);
+  const nativeRoom = direktRaum(viewer, macroUserId('anna@demo.invalid'));
+  const other = postMessage(reloaded, {
+    parent: { type: 'channel', id: nativeRoom },
+    senderId: viewer,
+    content: 'Die Angebote sind geprüft.',
+  });
+  syncWorkspaceAgents(reloaded, true);
+  const { messages } = commsTables(reloaded);
+  expect(messages.get(followUp.id)).toEqual(followUp);
+  expect(messages.get(other.id)).toEqual(other);
 });

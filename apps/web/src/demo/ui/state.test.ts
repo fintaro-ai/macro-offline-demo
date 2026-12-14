@@ -32,6 +32,11 @@ describe('openedWithStartChoice', () => {
     openedWith('https://example.test/demo/?demo-focus=stage');
     expect(openedWithStartChoice()).toBe(true);
   });
+
+  it('keeps the start dialog off the Netzplan a link opens', () => {
+    openedWith('https://example.test/demo/?demo-tools&demo-map=1');
+    expect(openedWithStartChoice()).toBe(true);
+  });
 });
 
 describe('clearShellState', () => {

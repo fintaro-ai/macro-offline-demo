@@ -1,6 +1,10 @@
 import { BookingSimulatorRouteView } from '@app/demo/booking/simulator/route';
 import { BOOKING_SIMULATOR_VIEW_ID } from '@app/demo/booking/simulator/route-path';
+import { financeEnabled } from '@app/demo/finance/enabled';
+import { FinanceRouteView } from '@app/demo/finance/route';
 import { DEMO_MODE } from '@app/demo/mode';
+import { NETZPLAN_VIEW_ID } from '@app/demo/netzplan/request';
+import { NetzplanRouteView } from '@app/demo/netzplan/route';
 import { BrandingStudioRouteView } from '@app/demo/studio/route';
 import { BRANDING_STUDIO_VIEW_ID } from '@app/demo/studio/ui/route-path';
 import { WT_NATIVE_ROUTES } from '@app/demo/variants/warmthunder/native-route';
@@ -562,7 +566,16 @@ registerComponent(
 );
 
 // Demo builds only: the Branding Studio (src/demo/studio), the booking
-// simulator and the UI kit's native windows (src/demo/variants).
+// simulator, the Netzplan (src/demo/netzplan) and the UI kit's native windows
+// (src/demo/variants).
+if (financeEnabled) {
+  registerComponent(
+    'finance',
+    () => <FinanceRouteView />,
+    () => composableLayout(true)
+  );
+}
+
 if (DEMO_MODE) {
   registerComponent(
     BRANDING_STUDIO_VIEW_ID,
@@ -572,6 +585,11 @@ if (DEMO_MODE) {
   registerComponent(
     BOOKING_SIMULATOR_VIEW_ID,
     () => <BookingSimulatorRouteView />,
+    () => composableLayout(true)
+  );
+  registerComponent(
+    NETZPLAN_VIEW_ID,
+    () => <NetzplanRouteView />,
     () => composableLayout(true)
   );
   // Warmthunder's native views as windows of its floating frame.

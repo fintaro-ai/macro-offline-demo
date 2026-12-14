@@ -2,10 +2,11 @@
  * The bars over the overview's and the gallery's cards. Two parts: the sticky
  * bar (a search over card names and one chip per section that jumps to it and
  * follows the section in view, one short row on a wide surface) and the view
- * controls (the thumbnail size, Reset view, Fold all, a separate, confirmed
- * Reset demo data, and the count), which scroll away with the page so the
- * cards keep their room. On a phone sheet the search and controls scroll away
- * too and only the chips stick. On touch every control is 44px high.
+ * controls (the thumbnail size or the list, Reset view, Fold all, a separate,
+ * confirmed Reset demo data, and the count), which scroll away with the page
+ * so the cards keep their room. On a phone sheet the search and controls
+ * scroll away too and only the chips stick. On touch every control is 44px
+ * high.
  */
 import { t } from '@app/lib/i18n';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
@@ -13,14 +14,15 @@ import ArrowCounterClockwiseIcon from '@icon/system/regular/arrow-counter-clockw
 import MagnifyingGlassIcon from '@icon/system/regular/magnifying-glass.svg';
 import { Badge, Button, cn, Input, type TabOption, Tabs } from '@ui';
 import { createSignal, type JSX, Show } from 'solid-js';
-import { THUMB_SIZES, type ThumbSize } from './view-state';
+import { VIEW_SIZES, type ViewSize } from './view-state';
 
 export type ViewChip = { id: string; label: string; count: number };
 
-const SIZE_LABELS: Record<ThumbSize, Parameters<typeof t>[0]> = {
+const SIZE_LABELS: Record<ViewSize, Parameters<typeof t>[0]> = {
   small: 'demoOverview.sizeSmall',
   medium: 'demoOverview.sizeMedium',
   large: 'demoOverview.sizeLarge',
+  list: 'demoOverview.sizeList',
 };
 
 /** The Button size of the view's controls: a 44px target on touch. */
@@ -81,8 +83,8 @@ export function ViewToolbar(props: {
   query: string;
   onQuery: (query: string) => void;
   searchLabel: string;
-  size: ThumbSize;
-  onSize: (size: ThumbSize) => void;
+  size: ViewSize;
+  onSize: (size: ViewSize) => void;
   /** The cards shown, for the count beside the controls. */
   countText: string;
   chips: readonly ViewChip[];
@@ -110,8 +112,8 @@ export function ViewToolbar(props: {
   ref?: (element: HTMLElement) => void;
 }) {
   const [filtersOpen, setFiltersOpen] = createSignal(false);
-  const sizeOptions = (): TabOption<ThumbSize>[] =>
-    THUMB_SIZES.map((size) => ({
+  const sizeOptions = (): TabOption<ViewSize>[] =>
+    VIEW_SIZES.map((size) => ({
       value: size,
       label: t(SIZE_LABELS[size]),
     }));

@@ -40,6 +40,8 @@ import type { TranslationKey } from '@app/lib/i18n';
 import type { AgentSpeedId } from '../agent/runtime/speed';
 import { DESKTOP_TABS_PARAM } from '../desktop-tabs/request';
 import { DEMO_FOCUS_PARAM, type DemoFocusMode } from '../focus/mode';
+import { invoice } from '../seed/email/invoice';
+import { ids } from '../store/ids';
 import type { DemoStartFlow } from '../store/meta';
 import {
   DEFAULT_LOGO_VARIANT,
@@ -49,6 +51,7 @@ import {
 import type { DemoThemeRequest } from '../studio/engine/theme-request';
 import { DEMO_UI_PARAM } from '../variants/ui-request';
 import { choiceLink, type DemoChoice, ORIGINAL_CHOICE } from './choice';
+import { demoPreset } from './presets';
 
 export type DemoLinkOptions = {
   brand?: string;
@@ -178,6 +181,20 @@ export function presetLink(href: string, preset: DemoLinkPreset): string {
 
 export const DEMO_LINK_PRESETS: readonly DemoLinkPreset[] = [
   {
+    id: 'fintaro-rechnung',
+    labelKey: 'demoSettings.linkPresetInvoice',
+    descriptionKey: 'demoSettings.linkPresetInvoiceHint',
+    choice: {
+      origin: 'manual',
+      preset: 'minimal',
+      hidden: demoPreset('minimal')?.hidden ?? [],
+    },
+    options: {
+      brand: 'fintaro-workspace',
+      route: `/mail/${ids.uuid('email-thread:' + invoice.key)}`,
+    },
+  },
+  {
     // Kira Secure Suite in its white light theme, in German, starting in the
     // real onboarding, which the agent walks through and then shows Home's
     // setup card (`agent/scripts/onboarding.ts`).
@@ -241,6 +258,20 @@ export const DEMO_LINK_PRESETS: readonly DemoLinkPreset[] = [
       language: 'de',
       theme: 'light',
       tour: 'gesamter-ablauf',
+    },
+  },
+  {
+    id: 'fintaro-finance',
+    labelKey: 'demoSettings.linkPresetFintaroFinance',
+    descriptionKey: 'demoSettings.linkPresetFintaroFinanceHint',
+    choice: ORIGINAL_CHOICE,
+    options: {
+      brand: 'fintaro-finance',
+      start: 'signed-in',
+      language: 'de',
+      theme: 'light',
+      workspaceShell: { on: false },
+      route: '/finance',
     },
   },
   {

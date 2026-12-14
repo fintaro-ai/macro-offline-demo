@@ -75,6 +75,17 @@ describe('demoLink', () => {
     expect(presetLink(HREF, preset)).toBe(KIRA_ONBOARDING_LINK);
   });
 
+  it('opens the native Finance route with the Finance kit and no tour', () => {
+    const preset = DEMO_LINK_PRESETS.find((p) => p.id === 'fintaro-finance');
+    if (!preset) throw new Error('missing Finance preset');
+    const url = new URL(presetLink(HREF, preset));
+    expect(url.hash).toBe('#/finance');
+    expect(url.searchParams.get('demo-brand')).toBe('fintaro-finance');
+    expect(url.searchParams.get('demo-start')).toBe('signed-in');
+    expect(url.searchParams.get('workspace-shell')).toBe('off');
+    expect(url.searchParams.has('demo-tour')).toBe(false);
+  });
+
   it('builds the whole-process links of Kira and Fintaro, signed in', () => {
     const links = ['kira', 'fintaro-workspace'].map((brand) => {
       const preset = DEMO_LINK_PRESETS.find(

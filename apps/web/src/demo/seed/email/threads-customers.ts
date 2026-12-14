@@ -3,6 +3,7 @@
  * invitations in her inbox (German and English, same ids).
  */
 import type { ThreadSpec } from './build';
+import { invoice } from './invoice.ts';
 
 export const CUSTOMER_THREADS: ThreadSpec[] = [
   {
@@ -14,7 +15,14 @@ export const CUSTOMER_THREADS: ThreadSpec[] = [
     },
     labels: ['kunden-donautal', 'angebote'],
     unread: true,
-    focus: { category: 'CUSTOMER', importance: 94, needsReply: true, needsFollowUp: false, importanceTrend: 'UP', dueInDays: 1 },
+    focus: {
+      category: 'CUSTOMER',
+      importance: 94,
+      needsReply: true,
+      needsFollowUp: false,
+      importanceTrend: 'UP',
+      dueInDays: 1,
+    },
     messages: [
       {
         from: 'lena',
@@ -174,7 +182,14 @@ thank you for your message. Quarterly billing is no problem for us. We are prepa
     },
     labels: ['kunden-feldkirch', 'angebote'],
     unread: true,
-    focus: { category: 'CUSTOMER', importance: 88, needsReply: true, needsFollowUp: false, importanceTrend: 'UP', dueInDays: 4 },
+    focus: {
+      category: 'CUSTOMER',
+      importance: 88,
+      needsReply: true,
+      needsFollowUp: false,
+      importanceTrend: 'UP',
+      dueInDays: 4,
+    },
     messages: [
       {
         from: 'feldkirch.moosbrugger',
@@ -274,82 +289,66 @@ Tender office`,
     ],
   },
   {
-    key: 'kaltenbach-rechnung',
+    key: invoice.key,
     mailbox: 'lena',
     subject: {
-      de: 'Rechnung 2026-1187 und Erweiterung auf 52 Nutzer',
-      en: 'Invoice 2026-1187 and expanding to 52 users',
+      de: `${invoice.seats} oder ${invoice.requested} Lizenzen? · Rechnung ${invoice.number}`,
+      en: `${invoice.seats} or ${invoice.requested} seats? · Invoice ${invoice.number}`,
     },
     labels: ['kunden-kaltenbach', 'rechnungen'],
-    focus: { category: 'CUSTOMER', importance: 71, needsReply: true, needsFollowUp: false, importanceTrend: 'FLAT' },
+    focus: {
+      category: 'CUSTOMER',
+      importance: 71,
+      needsReply: true,
+      needsFollowUp: false,
+      importanceTrend: 'FLAT',
+    },
     messages: [
       {
         from: 'kaltenbach.aigner',
         to: ['lena'],
-        cc: ['anna'],
-        at: { d: 4, t: '10:30' },
-        attachments: [{ pdf: 'rechnung-kaltenbach' }],
+        at: { ago: 18 },
+        attachments: [{ pdf: invoice.attachment, driveKey: invoice.document }],
+        noSignature: true,
         body: {
-          de: `Sehr geehrte Frau Hofer,
+          de: `Guten Tag Frau Hofer,
 
-anbei Ihre Rechnung 2026-1187 zur Information. Die Rechnung lautet auf 45 Nutzer – wir arbeiten inzwischen mit 52 Personen in Disposition und Außendienst mit Alpenblick Cloud.
+auf der Rechnung stehen ${invoice.seats} Lizenzen. Inzwischen sind wir ${invoice.requested}. Bitte ergänzen Sie auch unsere Bestellnummer ${invoice.order}, sonst kann ich die Zahlung nicht freigeben.
 
-Könnten Sie die Rechnung bitte entsprechend anpassen und unsere Bestellnummer PO-4410 ergänzen? Ohne Bestellnummer kann unsere Buchhaltung die Zahlung leider nicht freigeben.
-
-Freundliche Grüße aus Salzburg
+Vielen Dank
 Theresa Aigner`,
-          en: `Dear Ms Hofer,
+          en: `Hello Ms Hofer,
 
-please find your invoice 2026-1187 attached for reference. The invoice is for 45 users – we now have 52 people in dispatch and field service working with Alpenblick Cloud.
+the invoice lists ${invoice.seats} seats. We now use ${invoice.requested}. Please add our purchase order ${invoice.order} so I can release the payment.
 
-Could you please adjust the invoice accordingly and add our purchase order number PO-4410? Without the PO number our accounts department cannot release the payment.
-
-Best regards from Salzburg
+Thank you,
 Theresa Aigner`,
         },
       },
       {
         from: 'lena',
         to: ['kaltenbach.aigner'],
-        cc: ['anna'],
-        at: { d: 4, t: '13:12' },
+        at: { ago: 16 },
+        draft: true,
+        noQuote: true,
+        noSignature: true,
         body: {
-          de: `Sehr geehrte Frau Aigner,
+          de: `Guten Tag Frau Aigner,
 
-vielen Dank für den Hinweis – und schön zu hören, dass Ihr Team wächst. Frau Steiner aus unserer Buchhaltung stellt Ihnen bis morgen eine korrigierte Rechnung über 52 Nutzer mit der Bestellnummer PO-4410 aus. Die zusätzlichen sieben Lizenzen berechnen wir anteilig ab Dezember.
+ich ergänze ${invoice.order} auf der Rechnung. Sie nutzen jetzt ${invoice.requested} statt ${invoice.seats} Lizenzen. Für Hallein sind ab 1. Dezember ${invoice.extension.seats} weitere bestellt (${invoice.extension.number}).
 
-Mit freundlichen Grüßen
+Sind die ${invoice.requested - invoice.seats} zusätzlichen Lizenzen darin enthalten oder sollen wir sie separat abrechnen?
+
+Freundliche Grüße
 Lena Hofer`,
-          en: `Dear Ms Aigner,
+          en: `Hello Ms Aigner,
 
-thank you for letting us know – and great to hear that your team is growing. Ms Steiner from our accounts team will send you a corrected invoice for 52 users with purchase order PO-4410 by tomorrow. We will charge the seven additional licences pro rata from December.
+I’ll add ${invoice.order} to the invoice. You now use ${invoice.requested} seats instead of ${invoice.seats}. Order ${invoice.extension.number} covers ${invoice.extension.seats} more seats in Hallein from 1 December.
 
-Kind regards
+Are the ${invoice.requested - invoice.seats} additional seats part of that order, or should we bill them separately?
+
+Kind regards,
 Lena Hofer`,
-        },
-      },
-      {
-        from: 'kaltenbach.kaltenbach',
-        to: ['lena'],
-        at: { d: 1, t: '18:05' },
-        read: true,
-        body: {
-          de: `Grüß Gott Frau Hofer,
-
-eine kurze Rückmeldung aus der Brauerei: Die Tourenplanung für unsere Gastro-Lieferungen läuft seit der Umstellung deutlich ruhiger, unsere Fahrer sparen pro Tag fast eine Stunde.
-
-Wir überlegen, unseren Gastronomie-Kunden ein Portal für Nachbestellungen und Reklamationen anzubieten. Hätten Sie im Jänner Zeit für ein Gespräch dazu?
-
-Herzliche Grüße
-Georg Kaltenbach`,
-          en: `Dear Ms Hofer,
-
-some quick feedback from the brewery: route planning for our deliveries to restaurants has been much smoother since the switch – our drivers save almost an hour a day.
-
-We are considering offering our restaurant customers a portal for reorders and complaints. Would you have time to talk about it in January?
-
-Warm regards
-Georg Kaltenbach`,
         },
       },
     ],
@@ -363,7 +362,13 @@ Georg Kaltenbach`,
     },
     labels: ['kunden-hofmann'],
     unread: true,
-    focus: { category: 'CALENDAR', importance: 64, needsReply: true, needsFollowUp: false, importanceTrend: 'UP' },
+    focus: {
+      category: 'CALENDAR',
+      importance: 64,
+      needsReply: true,
+      needsFollowUp: false,
+      importanceTrend: 'UP',
+    },
     messages: [
       {
         from: 'hofmann.schreiber',
@@ -436,7 +441,10 @@ Julia Schreiber`,
         invitation: {
           key: 'hofmann-workshop',
           method: 'request',
-          title: { de: 'Workshop Wartungsportal – Hofmann Maschinenbau', en: 'Maintenance portal workshop – Hofmann Maschinenbau' },
+          title: {
+            de: 'Workshop Wartungsportal – Hofmann Maschinenbau',
+            en: 'Maintenance portal workshop – Hofmann Maschinenbau',
+          },
           organizer: 'hofmann.schreiber',
           attendees: [
             { party: 'hofmann.schreiber', status: 'ACCEPTED' },
@@ -446,7 +454,10 @@ Julia Schreiber`,
           ],
           start: { d: 10, t: '09:30' },
           end: { d: 10, t: '15:00' },
-          location: { de: 'Hofmann Maschinenbau, Werk 2, Siemensstraße 140, Stuttgart', en: 'Hofmann Maschinenbau, plant 2, Siemensstraße 140, Stuttgart' },
+          location: {
+            de: 'Hofmann Maschinenbau, Werk 2, Siemensstraße 140, Stuttgart',
+            en: 'Hofmann Maschinenbau, plant 2, Siemensstraße 140, Stuttgart',
+          },
           description: {
             de: 'Ziele des Wartungsportals, Ist-Prozess Störungsmeldung, Demo mit Hofmann-Daten, SAP-Schnittstelle und nächste Schritte.',
             en: 'Goals of the maintenance portal, current fault-report process, demo with Hofmann data, SAP interface and next steps.',
@@ -579,7 +590,13 @@ Monika Steinbauer`,
     },
     labels: ['kunden'],
     reminder: { returnedAgo: 95 },
-    focus: { category: 'CUSTOMER', importance: 66, needsReply: false, needsFollowUp: true, importanceTrend: 'FLAT' },
+    focus: {
+      category: 'CUSTOMER',
+      importance: 66,
+      needsReply: false,
+      needsFollowUp: true,
+      importanceTrend: 'FLAT',
+    },
     messages: [
       {
         from: 'nordlicht.petersen',
@@ -670,7 +687,13 @@ Executive Assistant`,
     },
     labels: ['kunden'],
     reminder: { inDays: 2, t: '09:00' },
-    focus: { category: 'CUSTOMER', importance: 58, needsReply: true, needsFollowUp: false, importanceTrend: 'DOWN' },
+    focus: {
+      category: 'CUSTOMER',
+      importance: 58,
+      needsReply: true,
+      needsFollowUp: false,
+      importanceTrend: 'DOWN',
+    },
     messages: [
       {
         from: 'weber.leitner',
@@ -764,7 +787,14 @@ Dr Helga Weber`,
     },
     labels: ['kunden', 'angebote'],
     unread: true,
-    focus: { category: 'CUSTOMER', importance: 77, needsReply: true, needsFollowUp: false, importanceTrend: 'UP', dueInDays: 2 },
+    focus: {
+      category: 'CUSTOMER',
+      importance: 77,
+      needsReply: true,
+      needsFollowUp: false,
+      importanceTrend: 'UP',
+      dueInDays: 2,
+    },
     messages: [
       {
         from: 'bergwerk.rainer',
@@ -1006,7 +1036,10 @@ Christine Moser`,
         invitation: {
           key: 'moser-termin',
           method: 'request',
-          title: { de: 'Besprechung Jahresabschluss 2026 – Moser Steuerberatung', en: 'Annual accounts 2026 meeting – Moser Steuerberatung' },
+          title: {
+            de: 'Besprechung Jahresabschluss 2026 – Moser Steuerberatung',
+            en: 'Annual accounts 2026 meeting – Moser Steuerberatung',
+          },
           organizer: 'moser.moser',
           attendees: [
             { party: 'moser.moser', status: 'ACCEPTED' },
@@ -1015,7 +1048,10 @@ Christine Moser`,
           ],
           start: { d: 45, t: '10:00' },
           end: { d: 45, t: '12:00' },
-          location: { de: 'Kanzlei Moser, Josefstädter Straße 21, 1080 Wien', en: 'Moser office, Josefstädter Straße 21, 1080 Vienna' },
+          location: {
+            de: 'Kanzlei Moser, Josefstädter Straße 21, 1080 Wien',
+            en: 'Moser office, Josefstädter Straße 21, 1080 Vienna',
+          },
         },
       },
     ],
@@ -1028,7 +1064,13 @@ Christine Moser`,
       en: 'Maintenance window 12 Dec: storage cluster migration',
     },
     labels: ['partner'],
-    focus: { category: 'KNOWN', importance: 45, needsReply: false, needsFollowUp: false, importanceTrend: 'FLAT' },
+    focus: {
+      category: 'KNOWN',
+      importance: 45,
+      needsReply: false,
+      needsFollowUp: false,
+      importanceTrend: 'FLAT',
+    },
     messages: [
       {
         from: 'rzsued.wolf',
@@ -1109,7 +1151,13 @@ Technical Support`,
     },
     labels: ['kunden-donautal'],
     unread: true,
-    focus: { category: 'CALENDAR', importance: 69, needsReply: true, needsFollowUp: false, importanceTrend: 'UP' },
+    focus: {
+      category: 'CALENDAR',
+      importance: 69,
+      needsReply: true,
+      needsFollowUp: false,
+      importanceTrend: 'UP',
+    },
     messages: [
       {
         from: 'donautal.ebner',
@@ -1133,7 +1181,10 @@ Markus Ebner`,
         invitation: {
           key: 'donautal-call',
           method: 'request',
-          title: { de: 'Video-Call Donautal – Angebotsbesprechung Flottenmodul', en: 'Donautal video call – fleet module proposal review' },
+          title: {
+            de: 'Video-Call Donautal – Angebotsbesprechung Flottenmodul',
+            en: 'Donautal video call – fleet module proposal review',
+          },
           organizer: 'donautal.ebner',
           attendees: [
             { party: 'donautal.ebner', status: 'ACCEPTED' },
@@ -1144,7 +1195,10 @@ Markus Ebner`,
           ],
           start: { d: 4, t: '10:00' },
           end: { d: 4, t: '11:00' },
-          location: { de: 'Videokonferenz (Einwahldaten in der Beschreibung)', en: 'Video conference (dial-in in the description)' },
+          location: {
+            de: 'Videokonferenz (Einwahldaten in der Beschreibung)',
+            en: 'Video conference (dial-in in the description)',
+          },
           description: {
             de: 'Agenda: Lizenzaufteilung je Standort, Telematik-Schnittstelle, Preisstaffel ab 140 Fahrzeugen, Zahlungsbedingungen.\nEinwahl: Meeting-ID 482 117 903, Kenncode 6612.',
             en: 'Agenda: licence split by site, telematics interface, pricing from 140 vehicles, payment terms.\nDial-in: meeting ID 482 117 903, passcode 6612.',
@@ -1174,13 +1228,22 @@ Markus Ebner`,
         invitation: {
           key: 'sprint-review',
           method: 'reply',
-          title: { de: 'Sprint-Review Release 4.3 „Gletscher“', en: 'Sprint review release 4.3 "Gletscher"' },
+          title: {
+            de: 'Sprint-Review Release 4.3 „Gletscher“',
+            en: 'Sprint review release 4.3 "Gletscher"',
+          },
           organizer: 'lena',
           attendees: [{ party: 'lukas', status: 'ACCEPTED' }],
           start: { d: 4, t: '14:00' },
           end: { d: 4, t: '15:00' },
-          location: { de: 'Büro Wien, Raum Kahlenberg', en: 'Vienna office, room Kahlenberg' },
-          comment: { de: 'Ich bringe die Release Notes mit.', en: "I'll bring the release notes." },
+          location: {
+            de: 'Büro Wien, Raum Kahlenberg',
+            en: 'Vienna office, room Kahlenberg',
+          },
+          comment: {
+            de: 'Ich bringe die Release Notes mit.',
+            en: "I'll bring the release notes.",
+          },
         },
       },
     ],
@@ -1213,7 +1276,10 @@ Best, Katharina`,
         invitation: {
           key: 'messe-sync',
           method: 'cancel',
-          title: { de: 'Abstimmung Messeauftritt Digital Business Wien', en: 'Digital Business Wien trade fair sync' },
+          title: {
+            de: 'Abstimmung Messeauftritt Digital Business Wien',
+            en: 'Digital Business Wien trade fair sync',
+          },
           organizer: 'katharina',
           attendees: [
             { party: 'lena', status: 'ACCEPTED' },
@@ -1221,7 +1287,10 @@ Best, Katharina`,
           ],
           start: { d: 1, t: '11:00' },
           end: { d: 1, t: '11:45' },
-          location: { de: 'Büro Wien, Raum Leopoldsberg', en: 'Vienna office, room Leopoldsberg' },
+          location: {
+            de: 'Büro Wien, Raum Leopoldsberg',
+            en: 'Vienna office, room Leopoldsberg',
+          },
           sequence: 1,
         },
       },
@@ -1236,7 +1305,13 @@ Best, Katharina`,
     },
     labels: ['recruiting'],
     unread: true,
-    focus: { category: 'CALENDAR', importance: 55, needsReply: true, needsFollowUp: false, importanceTrend: 'FLAT' },
+    focus: {
+      category: 'CALENDAR',
+      importance: 55,
+      needsReply: true,
+      needsFollowUp: false,
+      importanceTrend: 'FLAT',
+    },
     messages: [
       {
         from: 'miriam',
@@ -1259,7 +1334,10 @@ Miriam`,
         invitation: {
           key: 'bewerbung-hammerl',
           method: 'request',
-          title: { de: 'Bewerbungsgespräch: Senior Frontend Developer (Nina Hammerl)', en: 'Interview: Senior Frontend Developer (Nina Hammerl)' },
+          title: {
+            de: 'Bewerbungsgespräch: Senior Frontend Developer (Nina Hammerl)',
+            en: 'Interview: Senior Frontend Developer (Nina Hammerl)',
+          },
           organizer: 'miriam',
           attendees: [
             { party: 'miriam', status: 'ACCEPTED' },
@@ -1268,7 +1346,10 @@ Miriam`,
           ],
           start: { d: 2, t: '14:00' },
           end: { d: 2, t: '15:00' },
-          location: { de: 'Büro Wien, Raum Kahlenberg', en: 'Vienna office, room Kahlenberg' },
+          location: {
+            de: 'Büro Wien, Raum Kahlenberg',
+            en: 'Vienna office, room Kahlenberg',
+          },
         },
       },
     ],
@@ -1294,7 +1375,10 @@ Miriam`,
         invitation: {
           key: 'nordlicht-demo',
           method: 'counter',
-          title: { de: 'Demo Alpenblick Cloud – Nordlicht Energie', en: 'Alpenblick Cloud demo – Nordlicht Energie' },
+          title: {
+            de: 'Demo Alpenblick Cloud – Nordlicht Energie',
+            en: 'Alpenblick Cloud demo – Nordlicht Energie',
+          },
           organizer: 'lena',
           attendees: [{ party: 'nordlicht.petersen', status: 'NEEDS-ACTION' }],
           start: { d: 16, t: '15:00' },
@@ -1337,12 +1421,18 @@ Your Digital Business Wien team`,
         invitation: {
           key: 'messe-aufbau',
           method: 'publish',
-          title: { de: 'Messeaufbau Digital Business Wien, Stand 214', en: 'Trade fair set-up Digital Business Wien, booth 214' },
+          title: {
+            de: 'Messeaufbau Digital Business Wien, Stand 214',
+            en: 'Trade fair set-up Digital Business Wien, booth 214',
+          },
           organizer: 'messe',
           attendees: [],
           start: { day: 23 },
           end: { day: 24 },
-          location: { de: 'Messezentrum Wien, Halle B', en: 'Messezentrum Vienna, hall B' },
+          location: {
+            de: 'Messezentrum Wien, Halle B',
+            en: 'Messezentrum Vienna, hall B',
+          },
           description: {
             de: 'Aufbau ab 07:00 Uhr, Strom und Netzwerk am Stand ab 10:00 Uhr verfügbar.',
             en: 'Set-up from 07:00, power and network at the booth from 10:00.',
@@ -1390,7 +1480,10 @@ Max`,
           ],
           start: { d: 1, t: '09:30' },
           end: { d: 1, t: '10:30' },
-          location: { de: 'Büro Wien, Raum Kahlenberg', en: 'Vienna office, room Kahlenberg' },
+          location: {
+            de: 'Büro Wien, Raum Kahlenberg',
+            en: 'Vienna office, room Kahlenberg',
+          },
           recurrence: ['RRULE:FREQ=WEEKLY;BYDAY=MO'],
         },
       },

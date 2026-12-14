@@ -1,3 +1,4 @@
+import { financeEnabled } from '../finance/enabled';
 // The demo controls: a faint launcher button at the bottom right (above the
 // phone dock on touch) opens a large overview dialog on desktop and a
 // full-height sheet on touch: the demo's looks, features and files as cards
@@ -224,6 +225,18 @@ function QuickBar(props: { onClose: () => void }) {
         </span>
         <BrandSelect label={t('demo.panelBrand')} />
       </div>
+      <Show when={financeEnabled}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            props.onClose();
+            navigate('/finance');
+          }}
+        >
+          {interfaceLanguage() === 'de' ? 'Finanzen' : 'Finance'}
+        </Button>
+      </Show>
       <Show when={demoShows('demo-studio')}>
         <Button
           variant="ghost"

@@ -36,14 +36,19 @@ export async function loadManifest(): Promise<GalleryManifest> {
   }
 }
 
-function Placeholder(props: { device: GalleryShotDevice }) {
+function Placeholder(props: {
+  device: GalleryShotDevice;
+  thumbnail?: boolean;
+}) {
   return (
     <div
       data-gallery-placeholder={props.device}
       class="flex size-full flex-col items-center justify-center gap-1.5 px-2 text-center text-xs text-ink-subtle"
     >
-      <ImageIcon class="size-5" />
-      <span>{t('demoGallery.noShot')}</span>
+      <ImageIcon class={props.thumbnail ? 'size-4' : 'size-5'} />
+      <span class={cn(props.thumbnail && 'sr-only')}>
+        {t('demoGallery.noShot')}
+      </span>
     </div>
   );
 }
@@ -53,6 +58,8 @@ export function Shot(props: {
   device: GalleryShotDevice;
   alt: string;
   class?: string;
+  /** A list row's small thumbnail: the placeholder keeps only its icon. */
+  thumbnail?: boolean;
 }) {
   // Keyed to the URL: another shot (DE/EN) gets its own try.
   const [failedUrl, setFailedUrl] = createSignal<string>();
@@ -71,7 +78,12 @@ export function Shot(props: {
         props.class
       )}
     >
-      <Show when={shown()} fallback={<Placeholder device={props.device} />}>
+      <Show
+        when={shown()}
+        fallback={
+          <Placeholder device={props.device} thumbnail={props.thumbnail} />
+        }
+      >
         {(url) => (
           <img
             src={url()}

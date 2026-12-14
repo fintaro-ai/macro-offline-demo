@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { DEMO_TOOLS } from '@app/demo/tools';
 import {
   AGENT_DASHBOARD_ROUTE_ID,
   DASHBOARD_ROUTE_ID,
@@ -296,6 +298,7 @@ const OPEN_TO_AGENTS = {
 
 /** Legacy `type/id` links agents may open: items, never components or settings. */
 const LEGACY_TYPES_OPEN_TO_AGENTS = [
+  ...(DEMO_MODE && DEMO_TOOLS ? ['artifact'] : []),
   'md',
   'pdf',
   'code',

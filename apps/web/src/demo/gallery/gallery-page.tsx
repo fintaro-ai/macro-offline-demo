@@ -3,10 +3,11 @@
  * demo controls): one page that lists every UI kit variant, brand, colour
  * mode, logo header and start the demo offers (`cards.ts`) as cards with a
  * desktop and a phone screenshot, a short description, Open (exactly that
- * combination, in a new tab) and Copy link. Filters by interface, brand,
- * colour mode and device; German and English.
+ * combination, in a new tab) and Copy link, or as a list of plain rows with
+ * a small thumbnail (`view-list.tsx`). Filters by interface, brand, colour
+ * mode and device; German and English.
  *
- * Built from `@ui` (Card raised, Tabs, Button). The screenshots come from
+ * Built from `@ui` (Card raised, Item rows, Tabs, Button). The screenshots come from
  * `scripts/gallery-shots.ts` through `public/demo-gallery/manifest.json`; a
  * card without one shows a neutral placeholder.
  */
@@ -78,6 +79,7 @@ import { EMPTY_MANIFEST, type GalleryManifest, shotFor } from './manifest';
 import { galleryAllowed, galleryLinked } from './request';
 import { createScrollSpy } from './scroll-spy';
 import { loadManifest, Shot } from './shot';
+import { ViewGrid, ViewListRow } from './view-list';
 import { ViewSection } from './view-section';
 import {
   defaultViewPrefs,
@@ -87,9 +89,9 @@ import {
   presentSections,
   readViewPrefs,
   type ThumbLayout,
-  type ThumbSize,
   thumbLayout,
   toggleCollapsed,
+  type ViewSize,
   writeViewPrefs,
 } from './view-state';
 import {
@@ -125,19 +127,72 @@ function allOption<T extends string>(
   return { value: 'all', label: t(labelKey) };
 }
 
-function GalleryCardView(props: {
+type GalleryEntryProps = {
   card: GalleryCard;
   manifest: GalleryManifest;
   devices: readonly GalleryDevice[];
   layout: ThumbLayout;
+};
+
+/** What specs find a card or a list row by. */
+function entryAttrs(card: GalleryCard): Record<string, string> {
+  return {
+    'data-gallery-card': card.id,
+    'data-gallery-ui': card.ui,
+    'data-gallery-brand': card.brand,
+    'data-gallery-theme': card.theme,
+  };
+}
+
+function entryTitle(card: GalleryCard): string {
+  return joinTitle(t(cardText(card).title), t(BRAND_LABELS[card.brand]));
+}
+
+function GalleryShot(props: {
+  card: GalleryCard;
+  manifest: GalleryManifest;
+  device: GalleryDevice;
+  class?: string;
+  thumbnail?: boolean;
 }) {
-  const text = () => cardText(props.card);
-  const title = () =>
-    joinTitle(t(text().title), t(BRAND_LABELS[props.card.brand]));
+  return (
+    <Shot
+      shot={shotFor(
+        props.manifest,
+        props.card.id,
+        props.device,
+        galleryLanguage()
+      )}
+      device={props.device}
+      thumbnail={props.thumbnail}
+      class={props.class}
+      alt={t('demoGallery.shotAlt', {
+        title: entryTitle(props.card),
+        device: t(DEVICE_LABELS[props.device]),
+      })}
+    />
+  );
+}
+
+/** The interface (outside the kits' own section) and the colour mode. */
+function GalleryBadges(props: { card: GalleryCard }) {
+  return (
+    <>
+      <Show when={props.card.section !== 'kits'}>
+        <Badge variant="outline" size="xs">
+          {t(uiLabel(props.card.ui).label)}
+        </Badge>
+      </Show>
+      <Badge variant="secondary" size="xs">
+        {t(THEME_LABELS[props.card.theme])}
+      </Badge>
+    </>
+  );
+}
+
+/** Copy link, then Open: exactly the card's combination, in a new tab. */
+function GalleryActions(props: { card: GalleryCard }) {
   const link = () => galleryLink(location.href, props.card, galleryLanguage());
-  const shot = (device: GalleryDevice) =>
-    shotFor(props.manifest, props.card.id, device, galleryLanguage());
-  const both = () => props.devices.length > 1;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link());
@@ -147,13 +202,34 @@ function GalleryCardView(props: {
     }
   };
   return (
-    <Card
-      variant="raised"
-      data-gallery-card={props.card.id}
-      data-gallery-ui={props.card.ui}
-      data-gallery-brand={props.card.brand}
-      data-gallery-theme={props.card.theme}
-    >
+    <>
+      <CopyButton
+        variant="ghost"
+        size={viewButtonSize()}
+        icon={<LinkIcon class="size-3.5" />}
+        data-gallery-copy
+        onClick={copy}
+      >
+        {t('demoGallery.copyLink')}
+      </CopyButton>
+      <a
+        href={link()}
+        target="_blank"
+        rel="noopener"
+        data-gallery-open
+        class={buttonClasses({ variant: 'accent', size: viewButtonSize() })}
+      >
+        <ArrowSquareOutIcon class="size-3.5" />
+        {t('demoGallery.open')}
+      </a>
+    </>
+  );
+}
+
+function GalleryCardView(props: GalleryEntryProps) {
+  const both = () => props.devices.length > 1;
+  return (
+    <Card variant="raised" {...entryAttrs(props.card)}>
       <Card.Media class="p-3 pb-0">
         <div
           class={cn(
@@ -164,56 +240,62 @@ function GalleryCardView(props: {
         >
           <For each={props.devices}>
             {(device) => (
-              <Shot
-                shot={shot(device)}
+              <GalleryShot
+                card={props.card}
+                manifest={props.manifest}
                 device={device}
-                alt={t('demoGallery.shotAlt', {
-                  title: title(),
-                  device: t(DEVICE_LABELS[device]),
-                })}
               />
             )}
           </For>
         </div>
       </Card.Media>
       <Card.Header>
-        <Card.Title>{title()}</Card.Title>
+        <Card.Title>{entryTitle(props.card)}</Card.Title>
         <Card.Description class={cn(props.layout.terse && 'sr-only')}>
-          {t(text().hint)}
+          {t(cardText(props.card).hint)}
         </Card.Description>
         <div class="flex flex-wrap gap-1 pt-1">
-          <Show when={props.card.section !== 'kits'}>
-            <Badge variant="outline" size="xs">
-              {t(uiLabel(props.card.ui).label)}
-            </Badge>
-          </Show>
-          <Badge variant="secondary" size="xs">
-            {t(THEME_LABELS[props.card.theme])}
-          </Badge>
+          <GalleryBadges card={props.card} />
         </div>
       </Card.Header>
       <Card.Footer class="mt-auto flex-wrap justify-end">
-        <CopyButton
-          variant="ghost"
-          size={viewButtonSize()}
-          icon={<LinkIcon class="size-3.5" />}
-          data-gallery-copy
-          onClick={copy}
-        >
-          {t('demoGallery.copyLink')}
-        </CopyButton>
-        <a
-          href={link()}
-          target="_blank"
-          rel="noopener"
-          data-gallery-open
-          class={buttonClasses({ variant: 'accent', size: viewButtonSize() })}
-        >
-          <ArrowSquareOutIcon class="size-3.5" />
-          {t('demoGallery.open')}
-        </a>
+        <GalleryActions card={props.card} />
       </Card.Footer>
     </Card>
+  );
+}
+
+/**
+ * A card as a row of the list: one small thumbnail (the desktop shot, or the
+ * phone's when the device filter asks for phones only), the title and its
+ * marks, the hint on one line, and the card's actions.
+ */
+function GalleryListRow(props: GalleryEntryProps) {
+  const device = (): GalleryDevice => props.devices[0] ?? 'desktop';
+  return (
+    <ViewListRow
+      attrs={entryAttrs(props.card)}
+      thumbnail={
+        <GalleryShot
+          card={props.card}
+          manifest={props.manifest}
+          device={device()}
+          thumbnail
+          class={cn(
+            'shrink-0 rounded-md',
+            device() === 'desktop' ? 'w-20' : 'w-6'
+          )}
+        />
+      }
+      title={
+        <span class="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+          {entryTitle(props.card)}
+          <GalleryBadges card={props.card} />
+        </span>
+      }
+      hint={t(cardText(props.card).hint)}
+      actions={<GalleryActions card={props.card} />}
+    />
   );
 }
 
@@ -251,7 +333,7 @@ function GalleryPage() {
       size: prefs.size,
       collapsed: [...prefs.collapsed],
     });
-  const setSize = (size: ThumbSize) => {
+  const setSize = (size: ViewSize) => {
     setPrefs('size', size);
     savePrefs();
   };
@@ -484,22 +566,33 @@ function GalleryPage() {
                     active={spy.active() === section}
                     onToggle={() => toggleSection(section)}
                   >
-                    <div
-                      data-gallery-grid
-                      class="grid gap-4"
-                      style={{ 'grid-template-columns': layout().columns }}
+                    <ViewGrid
+                      layout={layout()}
+                      attrs={{ 'data-gallery-grid': '' }}
                     >
                       <For each={list()}>
                         {(card) => (
-                          <GalleryCardView
-                            card={card}
-                            manifest={manifest()}
-                            devices={devices()}
-                            layout={layout()}
-                          />
+                          <Show
+                            when={layout().list}
+                            fallback={
+                              <GalleryCardView
+                                card={card}
+                                manifest={manifest()}
+                                devices={devices()}
+                                layout={layout()}
+                              />
+                            }
+                          >
+                            <GalleryListRow
+                              card={card}
+                              manifest={manifest()}
+                              devices={devices()}
+                              layout={layout()}
+                            />
+                          </Show>
                         )}
                       </For>
-                    </div>
+                    </ViewGrid>
                   </ViewSection>
                 </Show>
               );

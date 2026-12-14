@@ -4312,7 +4312,6 @@ export default {
     agentHomeSceneHome: '홈',
     agentHomeSceneTasks: '작업 열기',
     agentHomeSceneCreate: '작업 만들기',
-    agentHomeSceneShow: '목록의 작업',
     agentHomeWelcome:
       '안녕하세요, 라이브 에이전트입니다. 여러분처럼 전용 커서로 앱을 사용합니다. 이곳은 Alpenblick Software에 있는 Lena Hofer의 홈입니다.',
     agentHomeInbox:
@@ -4326,8 +4325,6 @@ export default {
     agentHomeDue: '마감일은 금요일입니다.',
     agentHomeSubmit: '필요한 건 이게 전부입니다. 작업을 만듭니다.',
     agentHomeUrgent: '긴급하므로 목록 맨 위에 표시됩니다.',
-    agentHomeDone:
-      '맨 위에 담당자와 마감일과 함께 표시되었습니다. 이 작업은 실제 데모 데이터이므로 열어서 편집할 수 있습니다.',
     agentChapterBrandTitle: '브랜딩',
     agentChapterBrandSummary:
       'Branding Studio: 앱 전체에 다른 브랜드를 적용하고 대비를 확인한 뒤 다시 되돌립니다.',
@@ -4375,8 +4372,6 @@ export default {
     agentReplyTaskDue: '마감일이 {{date}}인 작업 “{{title}}”을(를) 만듭니다.',
     agentReplyTaskForDue:
       '{{name}}에게 마감일이 {{date}}인 작업 “{{title}}”을(를) 만듭니다.',
-    agentSayTaskCreated:
-      '완료: “{{title}}”이(가) 만들어지고 열렸습니다. 계속 편집할 수 있습니다.',
     agentReplyLanguage: '데모를 {{language}}(으)로 전환합니다.',
     agentReplyLanguageSame: '데모가 이미 {{language}}입니다.',
     agentSayLanguage:
@@ -4576,7 +4571,6 @@ export default {
     agentFxSummarySeconds: {
       other: '{{count}}초',
     },
-    agentHomeRecapTask: '작업 생성됨 · {{name}} · 마감 {{date}}',
     agentBrandRecapSwitched: '브랜드 전환됨 · {{name}}',
     agentBrandRecapContrast: '대비 확인됨',
     agentBrandRecapRestored: '브랜드 복원됨 · {{name}}',

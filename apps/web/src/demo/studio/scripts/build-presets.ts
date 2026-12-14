@@ -738,6 +738,73 @@ function fintaroOfficial(read: SourceReader): BrandKit {
   });
 }
 
+// The finance variant uses the official kit's local artwork and fonts. Keep
+// its gradients independent when the two marks appear in the same gallery.
+function fintaroFinance(official: BrandKit): BrandKit {
+  const id = 'fintaro-finance';
+  const revision = '2026-12-12T00:00:00.000Z';
+  const logos = Object.fromEntries(
+    Object.entries(official.logos).map(([key, logo]) => [
+      key,
+      logo.svg
+        ? { ...logo, svg: logo.svg.replaceAll(official.id + '-', id + '-') }
+        : logo,
+    ])
+  );
+  const colors: BrandColors = {
+    ...official.colors,
+    primary: '#4360b4',
+    secondary: '#192a6e',
+    scales: undefined,
+  };
+  return {
+    schema: official.schema,
+    id,
+    name: 'Fintaro Finance',
+    appName: 'Fintaro Finance',
+    claim: official.claim,
+    status: 'proposal',
+    statusNote: { de: 'Finanzdemo', en: 'Finance demo' },
+    source: {
+      kind: 'preset',
+      notes: [`Derived from ${official.id} (${official.updatedAt}).`],
+    },
+    logos,
+    colors: { ...colors, scales: deriveScales(colors) },
+    typography: official.typography,
+    shape: { ...official.shape, radius: 10, shadow: 'none' },
+    createdAt: revision,
+    updatedAt: revision,
+    themes: {
+      light: {
+        ...official.themes.light,
+        background: '#f4f7fc',
+        border: '#d8e1ef',
+        text: '#15254a',
+        textMuted: '#50617d',
+        primary: colors.primary,
+        link: '#324f9e',
+        focus: '#315bc3',
+        selection: '#4360b426',
+      },
+      dark: {
+        ...official.themes.dark,
+        background: '#0a0f1e',
+        surface: '#111c32',
+        surfaceRaised: '#192641',
+        border: '#304567',
+        text: '#edf3ff',
+        textMuted: '#afbeda',
+        primary: '#99b9ff',
+        onPrimary: '#0a1736',
+        link: '#a9cbff',
+        focus: '#99ceeb',
+        selection: '#709fff47',
+      },
+    },
+  };
+}
+
 // --- Fictional companies of the demo world -----------------------------------
 
 type Company = {
@@ -1337,9 +1404,15 @@ function main(): void {
       'fintaro-repo': { type: 'string' },
     },
   });
+  const fintaro = officialBrand(
+    FINTARO_SOURCE,
+    values['fintaro-repo'],
+    fintaroOfficial
+  );
   const brands = [
     officialBrand(KIRA_SOURCE, values['kira-repo'], kiraOfficial),
-    officialBrand(FINTARO_SOURCE, values['fintaro-repo'], fintaroOfficial),
+    fintaro,
+    fintaroFinance(fintaro),
   ];
   for (const kit of brands) writePreset(kit);
 

@@ -4366,7 +4366,6 @@ export default {
     agentHomeSceneHome: 'ホーム',
     agentHomeSceneTasks: 'タスクを開く',
     agentHomeSceneCreate: 'タスクを作成',
-    agentHomeSceneShow: 'リスト内のタスク',
     agentHomeWelcome:
       'こんにちは、ライブエージェントです。皆さんと同じように、専用のカーソルでアプリを操作します。ここはAlpenblick SoftwareのLena Hoferのホームです。',
     agentHomeInbox:
@@ -4380,8 +4379,6 @@ export default {
     agentHomeDue: '期限は金曜日です。',
     agentHomeSubmit: '必要なのはこれだけです。タスクを作成します。',
     agentHomeUrgent: '緊急なので、リストの先頭に表示されます。',
-    agentHomeDone:
-      '一番上に、担当者と期限付きで表示されました。このタスクは実際のデモデータなので、開いて編集できます。',
     agentChapterBrandTitle: 'ブランディング',
     agentChapterBrandSummary:
       'Branding Studio: アプリ全体に別のブランドを適用し、コントラストを確認して、元に戻します。',
@@ -4429,8 +4426,6 @@ export default {
     agentReplyTaskDue: '期限{{date}}のタスク「{{title}}」を作成します。',
     agentReplyTaskForDue:
       '{{name}}のタスク「{{title}}」を期限{{date}}で作成します。',
-    agentSayTaskCreated:
-      '完了: 「{{title}}」を作成して開きました。続けて編集できます。',
     agentReplyLanguage: 'デモを{{language}}に切り替えます。',
     agentReplyLanguageSame: 'デモはすでに{{language}}です。',
     agentSayLanguage:
@@ -4634,7 +4629,6 @@ export default {
     agentFxSummarySeconds: {
       other: '{{count}}秒',
     },
-    agentHomeRecapTask: 'タスクを作成 · {{name}} · 期限{{date}}',
     agentBrandRecapSwitched: 'ブランドを切り替え · {{name}}',
     agentBrandRecapContrast: 'コントラストを確認済み',
     agentBrandRecapRestored: 'ブランドを復元 · {{name}}',

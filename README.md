@@ -1,8 +1,25 @@
 # Macro Offline Demo
 
+## Dashboard Builder
+
+**[Builder starten und Offline-Datei erzeugen](docs/demo/dashboard-builder/README.md)** · [Bausteine](docs/demo/dashboard-builder/images/modules.png) · [Handy](docs/demo/dashboard-builder/images/mobile.png) · [Versionen](docs/demo/dashboard-builder/images/versions.png)
+
+Mit `?demo-tools` über **Meine Dashboards → +** eine Vorlage wählen, Module ergänzen und den Entwurf im Chat absenden. Ohne `?demo-tools` zeigt die Demo Macro ohne den Builder. Das Dashboard erscheint in der Seitenleiste. Die verlinkte Live-Demo zeigt den Dashboard Builder mit `?demo-tools`. Der allgemeine Download weiter unten ist ein älterer Stand (`4f74c67e`) ohne Builder.
+
+[![Editor mit den Vorlagen Mein Tag, Standortvergleich, Vertrieb, Finanzen, Büro und Team](docs/demo/dashboard-builder/images/builder.png)](docs/demo/dashboard-builder/README.md)
+
+<details>
+<summary>Gespeichertes Dashboard neben dem Agenten-Chat anzeigen</summary>
+
+![Ansicht mit fünf Bausteinen](docs/demo/dashboard-builder/images/view.png)
+
+</details>
+
+## Allgemeine Offline-Demo
+
 Die eigenständige Offline-Demo von Fintaro enthält den Macro-Webclient, das Branding Studio und synthetische DACH-Daten auf Deutsch und Englisch.
 
-**[Live im Browser öffnen](https://fintaro-ai.github.io/macro-offline-demo/)** · **[Offline-Demo herunterladen](https://github.com/fintaro-ai/macro-offline-demo/releases/download/offline-demo-2026-11-30-4f74c67e/macro-offline-demo-4f74c67e-f780bbbe7240.html.zip)** · **[Galerie mit acht Marken und 56 Ansichten](docs/demo/README.md)** · **[Build und Prüfungen](apps/web/src/demo/README.md)**
+**[Live im Browser öffnen](https://fintaro-ai.github.io/macro-offline-demo/)** · **[Offline-Demo herunterladen](https://github.com/fintaro-ai/macro-offline-demo/releases/download/offline-demo-2026-11-30-4f74c67e/macro-offline-demo-4f74c67e-f780bbbe7240.html.zip)** · **[Galerie mit acht Marken und 56 Ansichten](docs/demo/README.md)** · **[Build und Prüfungen](apps/web/src/demo/README.md)** · **[Netzplan](docs/demo/NETZPLAN.md)**
 
 Das ZIP entpacken und `Macro-Offline.html` im Browser öffnen. Für diese Fassung ist kein Webserver erforderlich. Dieses Paket enthält den zusammengeführten Showcase und das Branding Studio. Zum Download gehört der [geprüfte Quellstand `4f74c67e`](https://github.com/fintaro-ai/macro-offline-demo/commit/4f74c67e08816350a30bf0874e262975d34bd175).
 
@@ -12,7 +29,7 @@ Das ZIP entpacken und `Macro-Offline.html` im Browser öffnen. Für diese Fassun
 
 ## Stand: was geht und was nicht
 
-Die normale Adresse zeigt den Macro-Webclient wie Macro main (Original-Marke, keine Demo-Zusätze). Demo-Werkzeuge (Branding Studio, Live-Agent, WebMCP, lokale KI, Demo-Einstellungen) erscheinen nur mit `?demo-tools` oder über die Ecke unten rechts: Fährt die Maus dorthin, blendet sich der Demo-Knopf ein, ein Klick schaltet die Werkzeuge an.
+Die normale Adresse zeigt den Macro-Webclient wie Macro main (Original-Marke, keine Demo-Zusätze). Ausnahme ist das Modul Finanzen: Es steht auch ohne `?demo-tools` in der Navigation und lässt sich beim Build mit `VITE_DEMO_FINANCE=false` abschalten. Demo-Werkzeuge (Branding Studio, Live-Agent, WebMCP, lokale KI, Demo-Einstellungen) erscheinen nur mit `?demo-tools` oder über die Ecke unten rechts: Fährt die Maus dorthin, blendet sich der Demo-Knopf ein, ein Klick schaltet die Werkzeuge an.
 
 | Status | Anzahl |
 |---|---|
@@ -26,6 +43,14 @@ Die normale Adresse zeigt den Macro-Webclient wie Macro main (Original-Marke, ke
 **[Vollständige Liste mit allen 293 Funktionen →](docs/demo/STATUS.md)**
 
 Bekannte Lücken: E-Mail-Versand und Verträge per Mail (nur lokal), englische Restexte in einzelnen Ansichten.
+
+## Finanzen in der Offline-Demo
+
+In der Offline-Demo steht **Finanzen** nach **Start** in der Seitenleiste und am Handy im Dock. Der Direkteinstieg lautet `#/finance`. Die Belegprüfung legt bestätigte Rückfragen in Macro an. Unter **Konten & Planung** gibt es Bankumsätze, Forderungen, Liquiditätsplanung, Quartalsabschluss und Verweise in Drive. Die verlinkte Live-Demo enthält Finanzen ebenfalls, der allgemeine Download (`4f74c67e`) noch nicht.
+
+Der fertige Link **Fintaro · Rechnung prüfen** öffnet die Kundenmail zur Rechnung 2026-1187 mit einem Antwortentwurf. Auf der Rechnung stehen 45 Lizenzen, die Kundin nutzt 52. Der Beleg öffnet sich direkt aus der Mail. Unter **Konten & Planung** steht derselbe Betrag als offene Forderung.
+
+[Bedienung, übernommene UI-Änderungen und Prüfumfang](docs/demo/finance-review.md)
 
 ## Links mit fertiger Einstellung
 

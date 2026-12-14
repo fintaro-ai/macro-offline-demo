@@ -1,3 +1,4 @@
+import { useInlinePreviewLayout } from '@app/components/view-shell/use-inline-preview-layout';
 import { DEFAULT_VIEW_SHELL_BREAKPOINT_THRESHOLDS } from '@app/components/view-shell/view-shell-layout';
 import { AgentSessionProvider } from '@app/features/block-agent/agent-session-provider';
 import { AgentComposer } from '@app/features/block-agent/component/AgentComposer';
@@ -51,7 +52,10 @@ import { LoadErrorPanel } from '@core/component/EntityLoadGate';
 import { Permissions } from '@core/component/SharePermissions';
 import { ShareTrigger } from '@core/component/TopBar/ShareButton';
 import { useShareModal } from '@core/component/TopBar/shareModal';
-import { enableAgentSessionActivity } from '@core/constant/featureFlags';
+import {
+  enableAgentSessionActivity,
+  enableUpstreamPreviewPorts,
+} from '@core/constant/featureFlags';
 import { useUserId } from '@core/context/user';
 import { createOpenTracker } from '@core/internal/open-tracker';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
@@ -453,9 +457,18 @@ export function AgentSessionPane(props: {
   onSessionId: (sessionId: string) => void;
   onDeleted: () => void;
 }) {
+  const inlinePreviewLayout = useInlinePreviewLayout();
+  const previewPorts = useFeatureFlag(enableUpstreamPreviewPorts);
   return (
     <>
-      <FloatRegion region="dock" priority={10} />
+      {/* Behind `enableUpstreamPreviewPorts`, a preview of an upstream change:
+          on a wide touch pane the list stays visible. There is no Back
+          button beside it, so the dock remains the way out. */}
+      <FloatRegion
+        region="dock"
+        priority={10}
+        active={() => !previewPorts().enabled || !inlinePreviewLayout()}
+      />
       <AgentSessionProvider blockId={props.id} onSessionId={props.onSessionId}>
         <AgentChangesProvider>
           <JobRevealProvider cancelInMenu={isTouchDevice()}>

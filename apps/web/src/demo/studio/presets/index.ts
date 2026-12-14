@@ -23,7 +23,13 @@ export type PresetGroup = 'kira' | 'brands' | 'demoCompanies' | 'examples';
  */
 export const PRESET_GROUPS: Readonly<Record<PresetGroup, readonly string[]>> = {
   kira: ['kira', 'kira-editorial', 'kira-sculptural', 'kira-bento'],
-  brands: ['fintaro-workspace', 'fintaro-website', 'servas', 'macro-website'],
+  brands: [
+    'fintaro-workspace',
+    'fintaro-finance',
+    'fintaro-website',
+    'servas',
+    'macro-website',
+  ],
   demoCompanies: [
     'alpenblick',
     'donautal',

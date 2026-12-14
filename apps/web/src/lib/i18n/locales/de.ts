@@ -1,6 +1,9 @@
 import type { PartialDictionary } from '../dictionary';
+import demoDashboards from './de/demo-dashboards';
+import demoFinance from './de/demo-finance';
 import demoLiveRecords from './de/demo-live-records';
 import demoLiveTeam from './de/demo-live-team';
+import demoNetzplan from './de/demo-netzplan';
 import sidebarTabs from './de/sidebar-tabs';
 import workspaceBrain from './de/workspace-brain';
 import workspaceChat from './de/workspace-chat';
@@ -1382,10 +1385,11 @@ export default {
       other: '{{count}} Karten',
     },
     empty: 'Keine Karte passt zu dieser Suche.',
-    viewSize: 'Kartengröße',
+    viewSize: 'Darstellung',
     sizeSmall: 'Klein',
     sizeMedium: 'Mittel',
     sizeLarge: 'Groß',
+    sizeList: 'Liste',
     viewReset: 'Ansicht zurücksetzen',
     viewResetHint:
       'Zurück zur Standardansicht: mittlere Karten, keine Suche, alle Bereiche geöffnet, ganz oben',
@@ -2280,6 +2284,12 @@ export default {
     linkPresetKiraProcess: 'Kira · Gesamter Ablauf',
     linkPresetKiraProcessHint:
       'Kira Secure Suite auf Deutsch, angemeldet: Kira spielt eine Kundin von der Buchung bis zum gewonnenen Deal durch.',
+    linkPresetFintaroFinance: 'Fintaro Finance',
+    linkPresetFintaroFinanceHint:
+      'Öffnet die Belegprüfung mit Konten und Planung im blauen Finance-Theme.',
+    linkPresetInvoice: 'Fintaro · Rechnung prüfen',
+    linkPresetInvoiceHint:
+      'Die Anzahl der Lizenzen stimmt nicht. Prüfen Sie den Antwortentwurf. Die Mail bleibt in der Demo.',
     linkPresetFintaroProcess: 'Fintaro · Gesamter Ablauf',
     linkPresetFintaroProcessHint:
       'Fintaro auf Deutsch, angemeldet: Fintaro spielt eine Kundin von der Buchung bis zum gewonnenen Deal durch.',
@@ -2662,6 +2672,9 @@ export default {
     galleryThemes: 'Farbschemata der App',
     galleryThemesHint:
       'Die mitgelieferten Farbschemata färben die App um und behalten Namen, Logo und Schriften der aktiven Marke.',
+    galleryLayout: 'Darstellung',
+    galleryCards: 'Karten',
+    galleryList: 'Liste',
     active: 'Aktiv',
     apply: 'Anwenden',
     applyBrand: '{{name}} anwenden',
@@ -6774,6 +6787,7 @@ export default {
       'Verwenden Sie schema_version: 1 und ein include-Array. Ein leeres Array wählt nichts aus. Es genügt, wenn eine Regel zutrifft; Ausschlüsse haben immer Vorrang.',
     policyModeTitle: 'E-Mail-Freigabe ändern',
     policyModeDescription: 'Wählen Sie, was Ihr Hauptpostfach beiträgt.',
+    policyModeCurrent: 'Aktuell',
     policyModeSelected: 'Per Regeln ausgewählt',
     policyModeAll: 'Alle zulässigen E-Mails',
     policyModeAllDescription:
@@ -7013,6 +7027,8 @@ export default {
     privacyNoDomains: 'Keine Domains gesperrt.',
     privacyRemove: 'Entfernen',
     privacyRemoveDomain: '{{domain}} entfernen',
+    privacyArchivedCompanyDomainsNote:
+      'Archivierte Unternehmen – stellen Sie das Unternehmen wieder her, um seine Domain zu entfernen.',
     privacyArchivedCompanyDomain:
       'Das zugehörige Unternehmen ist archiviert. Stellen Sie zuerst das Unternehmen wieder her, um diese Domain zu entfernen.',
     privacyOpenArchivedCompany: 'Unternehmen öffnen',
@@ -7755,11 +7771,10 @@ export default {
 
     agentChapterHomeTitle: 'Start und neue Aufgabe',
     agentChapterHomeSummary:
-      'Von Start zu den Aufgaben, eine Aufgabe mit Zuständigkeit und Fälligkeit, und die Aufgabe in der Liste.',
+      'Vom Start zum Aufgabenentwurf mit Zuständigkeit und Fälligkeit.',
     agentHomeSceneHome: 'Start',
     agentHomeSceneTasks: 'Aufgaben öffnen',
-    agentHomeSceneCreate: 'Aufgabe anlegen',
-    agentHomeSceneShow: 'Die Aufgabe in der Liste',
+    agentHomeSceneCreate: 'Aufgabe vorbereiten',
     agentHomeWelcome:
       'Guten Tag, ich bin der Live-Agent. Ich bediene die App mit meinem eigenen Cursor, genau wie Sie es tun würden. Das ist die Startseite von Lena Hofer bei Alpenblick Software.',
     agentHomeInbox:
@@ -7768,14 +7783,12 @@ export default {
     agentHomeTasksList:
       'Lenas offene Aufgaben, nach Priorität gruppiert, jede mit Fälligkeit, Projekt und Zuständigen.',
     agentHomeCreate:
-      'Ich lege eine neue Aufgabe an: Das Angebot für Donautal muss nachgefasst werden.',
+      'Ich bereite eine Aufgabe vor, um beim Angebot für Donautal nachzufassen.',
     agentHomeAssign:
       '{{name}} aus dem Vertrieb übernimmt sie gemeinsam mit Lena.',
     agentHomeDue: 'Fällig ist sie am Freitag.',
-    agentHomeSubmit: 'Mehr braucht es nicht. Ich erstelle die Aufgabe.',
-    agentHomeUrgent: 'Sie ist dringend und steht damit ganz oben in der Liste.',
-    agentHomeDone:
-      'Da ist sie, ganz oben, mit Zuständigen und Fälligkeit. Die Aufgabe gehört zu den echten Demo-Daten: Sie können sie öffnen und bearbeiten.',
+    agentHomeSubmit: 'Sie entscheiden, ob Sie die Aufgabe erstellen.',
+    agentHomeUrgent: 'Ich markiere sie als dringend.',
 
     agentChapterBrandTitle: 'Branding',
     agentChapterBrandSummary:
@@ -7820,14 +7833,12 @@ export default {
     agentParamChapter: 'welches Kapitel',
     agentReplyShowArea: 'Ich öffne {{area}}.',
     agentSayShowArea: 'Das ist {{area}}.',
-    agentReplyTask: 'Ich lege die Aufgabe „{{title}}“ an.',
-    agentReplyTaskFor: 'Ich lege die Aufgabe „{{title}}“ für {{name}} an.',
+    agentReplyTask: 'Ich bereite die Aufgabe „{{title}}“ vor.',
+    agentReplyTaskFor: 'Ich bereite die Aufgabe „{{title}}“ für {{name}} vor.',
     agentReplyTaskDue:
-      'Ich lege die Aufgabe „{{title}}“ an, fällig am {{date}}.',
+      'Ich bereite die Aufgabe „{{title}}“ vor, fällig am {{date}}.',
     agentReplyTaskForDue:
-      'Ich lege die Aufgabe „{{title}}“ für {{name}} an, fällig am {{date}}.',
-    agentSayTaskCreated:
-      'Erledigt: „{{title}}“ ist angelegt und geöffnet. Sie können sie weiter bearbeiten.',
+      'Ich bereite die Aufgabe „{{title}}“ für {{name}} vor, fällig am {{date}}.',
     agentReplyLanguage: 'Ich stelle die Demo auf {{language}} um.',
     agentReplyLanguageSame: 'Die Demo läuft bereits auf {{language}}.',
     agentSayLanguage:
@@ -7934,14 +7945,13 @@ export default {
     agentTypingSceneCalendar: 'Termin planen',
     agentTypingSceneCrm: 'Notiz beim Kunden',
     agentTypingTask:
-      'Zuerst eine Aufgabe: Titel, zuständige Person und Fälligkeit.',
+      'Zuerst ein Aufgabenentwurf mit Zuständigkeit und Fälligkeit.',
     agentTypingDocument: 'Jetzt ein kurzer Absatz am Ende des Backlogs.',
     agentTypingChannel: 'Ein kurzes Update für #{{channel}}.',
     agentTypingMail: 'Jetzt eine Antwort an {{name}}.',
     agentTypingCalendar: 'Ein Termin mit {{name}} als Gast.',
     agentTypingCrm: 'Zum Schluss eine Notiz bei {{company}}.',
     agentTypingAgain: 'Das steht schon da, aus einem früheren Durchlauf.',
-    agentTypingRecapTask: 'Aufgabe für {{name}}',
     agentTypingRecapDocument: 'Absatz in {{name}}',
     agentTypingRecapChannel: 'Nachricht in #{{channel}}',
     agentTypingRecapMail: 'Antwort an {{name}}',
@@ -8105,7 +8115,7 @@ export default {
     // Callouts beside the element the live agent acts on: what and why.
     agentCalloutTaskTitle: 'Aufgabe benennen, damit alle wissen, worum es geht',
     agentCalloutTaskDue: 'Fälligkeit setzen, damit nichts liegen bleibt',
-    agentCalloutTaskCreate: 'Aufgabe anlegen und in die Liste stellen',
+    agentCalloutTaskCreate: 'Hier können Sie die Aufgabe erstellen',
     agentCalloutDocsClick: 'In das Dokument klicken, um eine Zeile anzufügen',
     agentCalloutDocsWrite: 'Die Idee direkt ins Dokument schreiben',
     agentCalloutDocsComment: 'Kommentar senden, damit das Team ihn sieht',
@@ -8126,7 +8136,6 @@ export default {
     agentCalloutShareOpen: 'Dokument mit dem Team teilen',
     agentCalloutShareSend: 'Im Kanal teilen',
     agentCalloutTailorCopy: 'Link kopieren, um diese Demo zu teilen',
-    agentHomeRecapTask: 'Aufgabe angelegt · {{name}} · fällig {{date}}',
     agentBrandRecapSwitched: 'Marke gewechselt · {{name}}',
     agentBrandRecapContrast: 'Kontrast geprüft',
     agentBrandRecapRestored: 'Marke wiederhergestellt · {{name}}',
@@ -13102,8 +13111,11 @@ export default {
     ssoFailed:
       'Diese Anmeldung hat nicht funktioniert. Melden Sie sich stattdessen mit Ihrer E-Mail-Adresse an.',
   },
+  demoDashboards,
+  demoFinance,
   demoLiveRecords,
   demoLiveTeam,
+  demoNetzplan,
   workspaceBrain,
   workspaceChat,
   workspaceDashboard,

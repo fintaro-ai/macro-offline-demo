@@ -1,3 +1,5 @@
+import { financeEnabled } from '@app/demo/finance/enabled';
+
 /**
  * Views reachable from mobile navigation, in display order.
  * `search` is the "All" pill, first in the scope pill row;
@@ -7,6 +9,7 @@
 export const MOBILE_NAV_VIEW_IDS = [
   'search',
   'home',
+  ...(financeEnabled ? (['finance'] as const) : []),
   'calendar',
   'mail',
   'channels',

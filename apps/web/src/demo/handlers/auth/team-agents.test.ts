@@ -23,6 +23,12 @@ it('enables supported product flags with demo tools off', () => {
   expect(demoFlagValue({ key: 'enable-agent-teammates' })).toBe(true);
   // Default demo = production: this one is on only with ?demo-tools.
   expect(demoFlagValue({ key: 'enable-booking-quick-wins' })).toBe(false);
+  expect(
+    demoFlagValue({
+      key: 'enable-upstream-preview-ports',
+      env: 'ENABLE_UPSTREAM_PREVIEW_PORTS',
+    })
+  ).toBe(false);
   expect(demoFlagValue({ key: 'sync-via-gateway' })).toBe(false);
 });
 

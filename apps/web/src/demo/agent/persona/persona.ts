@@ -115,6 +115,7 @@ export const KIRA_KIT_IDS = [
 /** The Fintaro kits (`studio/presets`, group `brands`): Fintaro is their house AI. */
 export const FINTARO_KIT_IDS = [
   'fintaro-workspace',
+  'fintaro-finance',
   'fintaro-website',
 ] as const;
 

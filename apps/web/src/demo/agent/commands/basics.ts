@@ -31,7 +31,7 @@ import {
   panelLanguageTarget,
   phoneLanguageTabSteps,
 } from '../scripts/einstellungen';
-import { createTaskSteps, openCreatedTaskSteps } from '../scripts/task-steps';
+import { createTaskSteps } from '../scripts/task-steps';
 
 function formatDay(day: Date): string {
   return new Intl.DateTimeFormat(formatLocale(), {
@@ -131,8 +131,7 @@ const CREATE_TASK: AgentCommand = {
       scene('create', context.t('demo.agentCommandCreateTask'), [
         ...openArea(context, 'tasks'),
         ...createTaskSteps(context, { title, assignee, due }),
-        ...openCreatedTaskSteps(context),
-        say(context.t('demo.agentSayTaskCreated', { title })),
+        say(context.t('demo.agentHomeSubmit')),
       ]),
     ];
   },

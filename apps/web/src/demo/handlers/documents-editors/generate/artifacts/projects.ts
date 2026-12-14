@@ -11,7 +11,7 @@ type Status = 'done' | 'onTrack' | 'atRisk' | 'critical' | 'planned';
 
 type Milestone = { day: number; name: { de: string; en: string } };
 
-const PROJECTS: readonly {
+export const PROJECTS: readonly {
   name: { de: string; en: string };
   lead: string;
   status: Status;

@@ -2,6 +2,8 @@
  * Text files the Drive shows in the code editor (CSV exports, a script, a
  * TypeScript module, an OpenAPI excerpt), generated per locale.
  */
+import { emailDocument } from '../../../assets/email/documents';
+import { invoice } from '../../../seed/email/invoice';
 import type { DemoLocale } from '../../../store/types';
 import { registerAssetGenerator } from '../files/assets';
 import './artifacts';
@@ -255,6 +257,12 @@ function openApi(locale: DemoLocale): string {
   )}\n`;
 }
 
+// Drive and the customer's attachment must open the very same invoice.
+registerAssetGenerator(invoice.document, (locale) => {
+  const file = emailDocument(invoice.attachment, locale);
+  if (!file) throw new Error('Missing invoice attachment');
+  return new Blob([new Uint8Array(file.bytes)], { type: 'application/pdf' });
+});
 registerAssetGenerator('pipeline-export', (locale) =>
   textBlob(PIPELINE[locale], 'text/csv')
 );

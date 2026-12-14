@@ -5,7 +5,9 @@
  * the smaller cognition endpoints. See `ai/provider.ts` to plug in another
  * answer source (the local WebGPU model).
  */
+import { DEMO_TOOLS } from '../../tools';
 import { registerExtraModel, unregisterExtraModel } from './agents/models';
+import { DASHBOARD_PROVIDER } from './ai/dashboard';
 import { registerAiProvider } from './ai/provider';
 import { search } from './search/engine';
 import './agents/harness';
@@ -32,6 +34,9 @@ declare global {
       }
     | undefined;
 }
+
+// The dashboard builder is a demo tool: the plain URL answers as main does.
+if (DEMO_TOOLS) registerAiProvider(DASHBOARD_PROVIDER);
 
 globalThis.__MACRO_DEMO_AI__ = {
   registerAiProvider,

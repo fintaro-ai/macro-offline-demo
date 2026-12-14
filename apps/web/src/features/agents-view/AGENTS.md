@@ -71,7 +71,7 @@ The Agents workspace owns conversation navigation, the agent roster, and new-cha
 - Omit `SplitHeaderScope.TopBar.leading` when a mobile Routines header owns navigation; a hidden placeholder still creates an empty title island.
 - Present routine triggers without dot separators: keep one trigger per line or a first-trigger summary with a remaining count, retaining full trigger details.
 - Push phone subpages into split history and derive their restored state without navigating again; let nested agent editors consume Back before leaving their list.
-- Suppress the mobile navigation dock only in active session hosts with an empty `FloatRegion` contribution; retain header/gesture Back and the shared accessory host's safe-area padding, and restore navigation on list and management pages.
+- Suppress the mobile navigation dock only in active session hosts with an empty `FloatRegion` contribution; retain header/gesture Back and the shared accessory host's safe-area padding, and restore navigation on list and management pages. Only behind `enableUpstreamPreviewPorts` (`enable-upstream-preview-ports`, off in production) does a session beside a wide touch list (the inline-preview layout) keep the dock, since no Back sits beside it.
 - Use Email's collection-layout NavigationSheet and ViewSidebar sections for phone destinations; Conversations and Archived keep the hamburger, never a title-menu sheet or Archived Back button.
 - Mark drawer destinations with the existing `referredFrom: 'agents'` origin and read current router-entry metadata for management-page navigation; drawer entries show the hamburger, external entries and details keep Back.
 - Keep phone list headings in normal flow inside their row sections, with no sticky positioning or per-heading offsets; use one vertical scroller, apply MobileListLayout's measured island inset once as its top padding, and use parent gaps/padding instead of child layout margins.
@@ -93,6 +93,16 @@ Use `@core/component/AI/primitives/create-composer-item-drop` on the desktop and
 phone composer surfaces for app-item drops. Do not treat item rows as native files.
 Keep disabled, read-only and dictation states ineligible; preserve source selection.
 Keep the drop primitive's readiness hook inside the existing `MarkdownShell.onConnect` callback, alongside draft initialization.
+
+## Personal dashboards in demo builds
+
+The demo-only picker from `src/demo/my-dashboards/` uses the native
+`NewChatPage` composer, and only with `?demo-tools` (`DEMO_MODE && DEMO_TOOLS`):
+without the tools the composer is Macro's own. Preserve drafts and keep the preview scoped to the
+addressed split. The opt-in `demo-dashboard-builder=1` entry opens once on
+`#/agents`. The touch sheet waits for a viewer and requires an explicit
+transfer to the composer. Never submit automatically. See the
+[builder guide](../../../../../docs/demo/dashboard-builder/README.md).
 
 ## Checks
 

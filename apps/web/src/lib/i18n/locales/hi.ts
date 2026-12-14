@@ -2231,7 +2231,6 @@ export default {
     agentHomeSceneHome: 'होम',
     agentHomeSceneTasks: 'टास्क खोलें',
     agentHomeSceneCreate: 'टास्क बनाएं',
-    agentHomeSceneShow: 'सूची में टास्क',
     agentHomeWelcome:
       'नमस्ते, मैं लाइव एजेंट हूं। मैं ऐप को अपने कर्सर से वैसे ही इस्तेमाल करता हूं जैसे आप करते। यह Alpenblick Software में Lena Hofer का होम है।',
     agentHomeInbox:
@@ -2244,8 +2243,6 @@ export default {
     agentHomeDue: 'यह शुक्रवार को देय है।',
     agentHomeSubmit: 'बस इतना ही चाहिए। मैं टास्क बनाता हूं।',
     agentHomeUrgent: 'यह अत्यावश्यक है, इसलिए यह सूची में सबसे ऊपर रहेगा।',
-    agentHomeDone:
-      'यह रहा, सबसे ऊपर, अपने असाइनी और नियत तारीख के साथ। यह टास्क असली डेमो डेटा है: आप इसे खोलकर एडिट कर सकते हैं।',
     agentChapterBrandTitle: 'ब्रैंडिंग',
     agentChapterBrandSummary:
       'Branding Studio: पूरे ऐप पर दूसरा ब्रैंड, कंट्रास्ट जांच, और फिर वापस।',
@@ -2290,8 +2287,6 @@ export default {
     agentReplyTaskDue: 'मैं टास्क “{{title}}” बनाता हूं, देय {{date}}।',
     agentReplyTaskForDue:
       'मैं {{name}} के लिए टास्क “{{title}}” बनाता हूं, देय {{date}}।',
-    agentSayTaskCreated:
-      'हो गया: “{{title}}” बन गया है और खुला है। आप इसे आगे एडिट कर सकते हैं।',
     agentReplyLanguage: 'मैं डेमो को {{language}} में बदलता हूं।',
     agentReplyLanguageSame: 'डेमो पहले से {{language}} में है।',
     agentSayLanguage:
@@ -2487,7 +2482,6 @@ export default {
     agentFxSummarySteps: { one: '{{count}} कदम', other: '{{count}} कदम' },
     agentFxSummaryClicks: { one: '{{count}} क्लिक', other: '{{count}} क्लिक' },
     agentFxSummarySeconds: { one: '{{count}} सेकंड', other: '{{count}} सेकंड' },
-    agentHomeRecapTask: 'टास्क बनाया · {{name}} · देय {{date}}',
     agentBrandRecapSwitched: 'ब्रैंड बदला · {{name}}',
     agentBrandRecapContrast: 'कंट्रास्ट जांचा',
     agentBrandRecapRestored: 'ब्रैंड वापस लाया · {{name}}',

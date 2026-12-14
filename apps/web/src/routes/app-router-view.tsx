@@ -7,8 +7,11 @@ import {
   BookingSimulatorRouteView,
   bookingSimulatorRoute,
 } from '@app/demo/booking/simulator/route';
+import { financeEnabled } from '@app/demo/finance/enabled';
+import { FinanceRouteView, financeRoute } from '@app/demo/finance/route';
 import { GalleryRouteView, galleryRoute } from '@app/demo/gallery/route';
 import { DEMO_MODE } from '@app/demo/mode';
+import { NetzplanRouteView, netzplanRoute } from '@app/demo/netzplan/route';
 import {
   BrandingStudioRouteView,
   brandingStudioRoute,
@@ -614,6 +617,9 @@ export function appRouteElements(): JSX.Element {
         <Route definition={foldersRoute} component={FoldersRouteView} />
         <Route definition={searchRoute} component={SearchRouteView} />
         <Route definition={prDetailRoute} component={PrDetailRouteView} />
+        {financeEnabled && (
+          <Route definition={financeRoute} component={FinanceRouteView} />
+        )}
         {/* Demo builds only: the Branding Studio (src/demo/studio). */}
         {DEMO_MODE && (
           <Route
@@ -627,6 +633,10 @@ export function appRouteElements(): JSX.Element {
             definition={bookingSimulatorRoute}
             component={BookingSimulatorRouteView}
           />
+        )}
+        {/* Demo builds only: the Netzplan (src/demo/netzplan). */}
+        {DEMO_MODE && (
+          <Route definition={netzplanRoute} component={NetzplanRouteView} />
         )}
         {/* Demo builds only: the UI kit's native windows (src/demo/variants). */}
         {DEMO_MODE &&

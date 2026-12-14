@@ -43,13 +43,16 @@ import databaseSyncs from './en/database-syncs';
 import dateGroups from './en/date-groups';
 import demo from './en/demo';
 import demoAgentCommands from './en/demo-agent-commands';
+import demoDashboards from './en/demo-dashboards';
 import demoDesktopTabs from './en/demo-desktop-tabs';
+import demoFinance from './en/demo-finance';
 import demoFocus from './en/demo-focus';
 import demoGallery from './en/demo-gallery';
 import demoLeadHunt from './en/demo-lead-hunt';
 import demoLiveEdit from './en/demo-live-edit';
 import demoLiveRecords from './en/demo-live-records';
 import demoLiveTeam from './en/demo-live-team';
+import demoNetzplan from './en/demo-netzplan';
 import demoOverview from './en/demo-overview';
 import demoSettings from './en/demo-settings';
 import demoSynclogin from './en/demo-synclogin';
@@ -108,6 +111,7 @@ import settingsNotifications from './en/settings-notifications';
 import settingsShortcuts from './en/settings-shortcuts';
 import settingsTeams from './en/settings-teams';
 import shortcuts from './en/shortcuts';
+import sidebarTabs from './en/sidebar-tabs';
 import splitMenu from './en/split-menu';
 import subRoutines from './en/sub-routines';
 import suggestions from './en/suggestions';
@@ -123,7 +127,6 @@ import workspaceBrain from './en/workspace-brain';
 import workspaceChat from './en/workspace-chat';
 import workspaceDashboard from './en/workspace-dashboard';
 import workspaceIt from './en/workspace-it';
-import sidebarTabs from './en/sidebar-tabs';
 import workspaceShell from './en/workspace-shell';
 import workspaceWork from './en/workspace-work';
 
@@ -182,13 +185,16 @@ export default {
   databaseAnswers,
   demo,
   demoAgentCommands,
+  demoDashboards,
   demoDesktopTabs,
+  demoFinance,
   demoFocus,
   demoGallery,
   demoLeadHunt,
   demoLiveEdit,
   demoLiveRecords,
   demoLiveTeam,
+  demoNetzplan,
   demoOverview,
   demoSettings,
   demoTelephony,

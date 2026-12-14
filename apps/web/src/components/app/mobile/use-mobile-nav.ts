@@ -5,6 +5,7 @@ import {
   driveTypeNavIdOf,
   isDriveTypeNavId,
 } from '@app/demo/drive-types';
+import { financeEnabled } from '@app/demo/finance/enabled';
 import { DEMO_MODE } from '@app/demo/mode';
 import { openDocumentId, tabContent } from '@app/demo/sidebar-tabs/nav';
 import { useSidebarTabs } from '@app/demo/sidebar-tabs/store';
@@ -44,6 +45,7 @@ export type MobileDockNavId =
   | 'booking-links'
   | 'external'
   | 'passwords'
+  | 'finance'
   | 'settings'
   // Demo builds: Drive's type entries (src/demo/drive-types.ts).
   | DriveTypeNavId
@@ -189,6 +191,7 @@ export function useMobileNavNavigate(): (id: MobileDockNavId) => void {
   const unifiedNotifications = useUnifiedNotificationsFlag();
 
   return (id) => {
+    if (id === 'finance' && !financeEnabled) return;
     if (id === 'settings') {
       toggleSettings();
       return;

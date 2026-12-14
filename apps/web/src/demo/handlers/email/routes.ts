@@ -16,7 +16,11 @@ import { nowIso } from './ops';
 import { restThread } from './projection';
 
 function link(ctx: DemoCtx) {
-  return linkFromHeaders(ctx.store, ctx.store.session.userId ?? '', ctx.headers);
+  return linkFromHeaders(
+    ctx.store,
+    ctx.store.session.userId ?? '',
+    ctx.headers
+  );
 }
 
 function assetUrl(ctx: DemoCtx, file: EmailAttachmentRow) {
@@ -26,7 +30,8 @@ function assetUrl(ctx: DemoCtx, file: EmailAttachmentRow) {
     const pdf = emailDocument(key, ctx.locale);
     return pdf ? 'data:application/pdf;base64,' + toBase64(pdf.bytes) : null;
   }
-  if (file.asset?.startsWith('png:') && EMAIL_IMAGES[key]) return emailImageUrl(key);
+  if (file.asset?.startsWith('png:') && EMAIL_IMAGES[key])
+    return emailImageUrl(key);
   return null;
 }
 
@@ -34,18 +39,22 @@ defineRoutes('email', (r) => {
   r.get('/email/labels', (ctx) => {
     const inbox = link(ctx);
     if (!inbox) return status(404);
-    const labels = emailTables(ctx.store).labels.list((l) => l.linkId === inbox.id);
+    const labels = emailTables(ctx.store).labels.list(
+      (l) => l.linkId === inbox.id
+    );
     return {
-      labels: labels.map((l): Label => ({
-        id: l.id,
-        name: l.name,
-        link_id: l.linkId,
-        provider_label_id: l.providerLabelId,
-        type_: l.type,
-        label_list_visibility: l.labelListVisibility,
-        message_list_visibility: l.messageListVisibility,
-        created_at: l.createdAt,
-      })),
+      labels: labels.map(
+        (l): Label => ({
+          id: l.id,
+          name: l.name,
+          link_id: l.linkId,
+          provider_label_id: l.providerLabelId,
+          type_: l.type,
+          label_list_visibility: l.labelListVisibility,
+          message_list_visibility: l.messageListVisibility,
+          created_at: l.createdAt,
+        })
+      ),
     };
   });
   r.get('/email/threads/:threadId', (ctx) => {
@@ -54,12 +63,20 @@ defineRoutes('email', (r) => {
       thread && threadAccess(ctx.store, ctx.store.session.userId ?? '', thread);
     if (!thread || !access) return status(404);
     const offset = Math.max(0, Number(ctx.query.get('offset')) || 0);
-    const limit = Math.min(100, Math.max(1, Number(ctx.query.get('limit')) || 5));
-    return { thread: restThread(ctx.store, thread, access.access, offset, limit) };
+    const limit = Math.min(
+      100,
+      Math.max(1, Number(ctx.query.get('limit')) || 5)
+    );
+    return {
+      thread: restThread(ctx.store, thread, access.access, offset, limit),
+    };
   });
   r.get('/email/threads/:threadId/calendar-invitations', (ctx) => {
     const thread = emailTables(ctx.store).threads.get(ctx.params.threadId);
-    if (!thread || !threadAccess(ctx.store, ctx.store.session.userId ?? '', thread))
+    if (
+      !thread ||
+      !threadAccess(ctx.store, ctx.store.session.userId ?? '', thread)
+    )
       return {};
     return invitationResolutions(ctx, thread);
   });
@@ -67,7 +84,9 @@ defineRoutes('email', (r) => {
   r.post('/email/senders/domain-counts', async (ctx) => {
     const body = await ctx.json<{ domains?: string[] }>();
     const received = ctx.store.session.userId
-      ? emailTables(ctx.store).messages.list((row) => !row.isSent && !row.isDraft)
+      ? emailTables(ctx.store).messages.list(
+          (row) => !row.isSent && !row.isDraft
+        )
       : [];
     return {
       counts: (body?.domains ?? []).map((domain) => ({
@@ -98,29 +117,41 @@ defineRoutes('email', (r) => {
     });
     return { settings: { ...inbox.settings, signature } };
   });
-  r.get('/email/attachments/:id', (ctx) => {
+  const visibleAttachment = (ctx: DemoCtx) => {
     const db = emailTables(ctx.store);
     for (const m of db.messages.list()) {
       const file = m.attachments.find((a) => a.id === ctx.params.id);
       if (!file) continue;
       const thread = db.threads.get(m.threadId);
-      if (!thread || !threadAccess(ctx.store, ctx.store.session.userId ?? '', thread))
+      if (
+        !thread ||
+        !threadAccess(ctx.store, ctx.store.session.userId ?? '', thread)
+      )
         break;
-      const data = assetUrl(ctx, file);
-      if (!data) return status(404, { error: 'Attachment bytes unavailable' });
-      return {
-        attachment: {
-          db_id: file.id,
-          provider_id: file.providerId,
-          filename: file.filename,
-          mime_type: file.mimeType,
-          data_url: data,
-          size_bytes: Math.floor(
-            (data.slice(data.indexOf(',') + 1).replace(/=+$/, '').length * 3) / 4
-          ),
-        },
-      };
+      return file;
     }
-    return status(404);
+  };
+  r.get('/email/attachments/:id/document_id', (ctx) => {
+    const file = visibleAttachment(ctx);
+    if (!file?.documentId) return status(404, { error: 'No linked document' });
+    return { attachment_id: file.id, document_id: file.documentId };
+  });
+  r.get('/email/attachments/:id', (ctx) => {
+    const file = visibleAttachment(ctx);
+    if (!file) return status(404);
+    const data = assetUrl(ctx, file);
+    if (!data) return status(404, { error: 'Attachment bytes unavailable' });
+    return {
+      attachment: {
+        db_id: file.id,
+        provider_id: file.providerId,
+        filename: file.filename,
+        mime_type: file.mimeType,
+        data_url: data,
+        size_bytes: Math.floor(
+          (data.slice(data.indexOf(',') + 1).replace(/=+$/, '').length * 3) / 4
+        ),
+      },
+    };
   });
 });

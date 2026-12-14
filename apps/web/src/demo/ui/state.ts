@@ -7,6 +7,7 @@
  */
 import { z } from 'zod';
 import { clearViewPrefs } from '../gallery/view-state';
+import { clearNetzplanView } from '../netzplan/view-state';
 import { DEMO_STORAGE_PREFIX } from '../store/meta';
 
 export const DEMO_SHELL_STORAGE_KEY = `${DEMO_STORAGE_PREFIX}shell`;
@@ -52,14 +53,16 @@ export function clearShellState(): void {
   }
   // The card views' size and folds go with it: a reset demo opens on the default view.
   clearViewPrefs();
+  // ... and the Netzplan's view, map or list.
+  clearNetzplanView();
 }
 
 /**
  * The boot parameters that decide how the demo starts: the start, reset and
  * language (`lifecycle.ts`), and what a copied link adds (`settings/link.ts`):
  * the kit, the colour mode, the live agent's tour, the UI kit variant, the
- * focus mode, the logo variant and desktop tabs, which the start dialog would
- * otherwise cover.
+ * focus mode, the logo variant, the gallery, the Netzplan and desktop tabs,
+ * which the start dialog would otherwise cover.
  */
 export const START_PARAMS = [
   'demo-start',
@@ -72,6 +75,7 @@ export const START_PARAMS = [
   'demo-focus',
   'demo-logo',
   'demo-gallery',
+  'demo-map',
   'demo-desktop-tabs',
   'demo-live',
   'workspace-shell',

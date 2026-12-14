@@ -5,8 +5,9 @@
  * the demo world (OKRs, roadmap, offers, …) keep the `doc:<slug>` keys the
  * documents domain renders.
  */
+import { invoice } from '../email/invoice.ts';
 import type { DemoText } from '../world';
-import { WEB_LINK_FILE_TYPE } from './web-links';
+import { WEB_LINK_FILE_TYPE } from './web-links.ts';
 
 export type DriveAccess = 'view' | 'comment' | 'edit';
 
@@ -299,7 +300,7 @@ export const DRIVE_FOLDERS: readonly DriveFolderSeed[] = [
   },
   {
     key: 'fi-rechnungen',
-    name: { de: 'Eingangsrechnungen', en: 'Incoming invoices' },
+    name: { de: 'Rechnungen', en: 'Invoices' },
     owner: 'anna',
     parent: 'finanzen',
     share: { kind: 'direct', people: ['lena'], level: 'view' },
@@ -1391,7 +1392,6 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     share: { kind: 'direct', people: ['lena'], level: 'view' },
     created: 5,
     updated: 5,
-    attachmentFrom: 'buchhaltung@rechenzentrum-sued.example',
     sizeKb: 96,
   },
   {
@@ -1406,14 +1406,13 @@ export const DRIVE_ITEMS: readonly DriveItemSeed[] = [
     share: { kind: 'direct', people: ['lena'], level: 'view' },
     created: 34,
     updated: 34,
-    attachmentFrom: 'kanzlei@moser-steuerberatung.example',
     sizeKb: 88,
   },
   {
-    key: 'ausgangsrechnung-kaltenbach',
+    key: invoice.document,
     name: {
-      de: 'Ausgangsrechnung AR-2026-1187 Kaltenbach',
-      en: 'Invoice AR-2026-1187 Kaltenbach',
+      de: `Ausgangsrechnung ${invoice.number} Kaltenbach`,
+      en: `Invoice ${invoice.number} Kaltenbach`,
     },
     fileType: 'pdf',
     folder: 'fi-rechnungen',
