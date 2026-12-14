@@ -122,18 +122,6 @@ const mime = {'.wasm':'application/wasm','.woff2':'font/woff2','.woff':'font/wof
    for(const r of refs) if(r.endsWith('.js')) workerRefs.add(r);
  }
  let html=fs.readFileSync(all.get('index.html'),'utf8');
- // Only the optional builder download starts with a draft. Preserve deep links.
- if (process.argv.slice(4).includes('--dashboard-builder')) {
-   const query = '?demo-dashboard-builder=1&demo-locale=de&workspace-shell=off&demo-tools=off&demo-hide=view-tours#/agents';
-   const launch = '<script>if(!location.hash&&!location.search){history.replaceState(history.state,"",' + JSON.stringify(query) + ')}<\/script>';
-   if (!/<head\b[^>]*>/i.test(html)) throw Error('Builder package needs an HTML head');
-   html=html.replace(/<head\b[^>]*>/i, tag=>tag+launch);
- }
- // Load the add-on in the same order as Pages, without fetching adjacent files.
- html=html.replace(/<script data-demo-live src="\.\/(demo-live\/(?:client|panel|map)\.js)"><\/script>/g,(_,key)=>{
-   const source=fs.readFileSync(all.get(key),'utf8').replace(/<\/script/gi,'<\\/script');
-   return '<script>'+source+'</script>';
- });
  // Only the opt-in Finance package defaults to the branded, signed-in demo.
  if(process.env.MACRO_FINANCE_DEMO==='1'){
    const start=`<script>
@@ -147,6 +135,18 @@ const mime = {'.wasm':'application/wasm','.woff2':'font/woff2','.woff':'font/wof
    </script>`;
    html=html.replace('</head>',start+'\n</head>');
  }
+ // Only the optional builder download starts with a draft. Preserve deep links.
+ if (process.argv.slice(4).includes('--dashboard-builder')) {
+   const query = '?demo-dashboard-builder=1&demo-locale=de&workspace-shell=off&demo-tools=off&demo-hide=view-tours#/agents';
+   const launch = '<script>if(!location.hash&&!location.search){history.replaceState(history.state,"",' + JSON.stringify(query) + ')}<\/script>';
+   if (!/<head\b[^>]*>/i.test(html)) throw Error('Builder package needs an HTML head');
+   html=html.replace(/<head\b[^>]*>/i, tag=>tag+launch);
+ }
+ // Load the add-on in the same order as Pages, without fetching adjacent files.
+ html=html.replace(/<script data-demo-live src="\.\/(demo-live\/(?:client|panel|map)\.js)"><\/script>/g,(_,key)=>{
+   const source=fs.readFileSync(all.get(key),'utf8').replace(/<\/script/gi,'<\\/script');
+   return '<script>'+source+'</script>';
+ });
  const entry=html.match(/<script\b(?=[^>]*type=["']module["'])(?=[^>]*src=["']([^"']+)["'])[^>]*>[\s\S]*?<\/script>/i)?.[1];
  if(!entry || !asset('index.html',entry)) throw Error('No actual Vite entry in index.html');
  html=html.replace(/<script\b(?=[^>]*type=["']module["'])(?=[^>]*src=)[^>]*>[\s\S]*?<\/script>/gi,'');
