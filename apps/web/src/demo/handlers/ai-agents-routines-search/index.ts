@@ -6,6 +6,7 @@
  * answer source (the local WebGPU model).
  */
 import { registerExtraModel, unregisterExtraModel } from './agents/models';
+import { DASHBOARD_PROVIDER } from './ai/dashboard';
 import { registerAiProvider } from './ai/provider';
 import { search } from './search/engine';
 import './agents/harness';
@@ -32,6 +33,8 @@ declare global {
       }
     | undefined;
 }
+
+registerAiProvider(DASHBOARD_PROVIDER);
 
 globalThis.__MACRO_DEMO_AI__ = {
   registerAiProvider,

@@ -3,6 +3,7 @@
  * notice) around the artifact view. The only module that reads block state.
  */
 
+import { DEMO_MODE } from '@app/demo/mode';
 import { useBlockEntityCommands } from '@app/features/next-soup/actions';
 import { t } from '@app/lib/i18n';
 import { createSearchParams } from '@app/lib/split-router';
@@ -32,6 +33,7 @@ import { blockHandleSignal, blockMetadataSignal } from '@core/signal/load';
 import { useCanEdit, useGetPermissions } from '@core/signal/permissions';
 import { useBlockDocumentName } from '@core/util/currentBlockDocumentName';
 import { fireAndForget } from '@core/util/fireAndForget';
+import { lazy } from '@core/util/lazy';
 import { buildSimpleEntityUrl } from '@core/util/url';
 import { useCopyLink } from '@core/util/useCopyLink';
 import IconShared from '@icon/share.svg';
@@ -40,7 +42,7 @@ import ClockCounterClockwise from '@icon/system/regular/clock-counter-clockwise.
 import FileIcon from '@icon/system/regular/file.svg';
 import PresentationIcon from '@icon/system/regular/presentation.svg';
 import { useCurrentTeamQuery } from '@queries/team/teams';
-import { createMemo, createSignal, Show } from 'solid-js';
+import { createMemo, createSignal, Show, Suspense } from 'solid-js';
 import { PublisherName, usePublisherName } from './artifact-publisher';
 import { artifactSearch } from './artifact-route';
 import { PublisherNotice } from './components/publisher-notice';
@@ -54,6 +56,10 @@ import { isOutsideOwnerTeam, SCENE_PARAM, selectScene } from './core/scenes';
 import { createArtifactPresentation } from './primitives/create-artifact-presentation';
 import { useArtifactQuery, useArtifactVersionsQuery } from './queries/artifact';
 import { ArtifactView } from './views/artifact-view';
+
+const DashboardPublish = /* @__PURE__ */ lazy(
+  () => import('@app/demo/my-dashboards/publish')
+);
 
 export default function ArtifactBlock() {
   useBlockEntityCommands();
@@ -227,6 +233,14 @@ export default function ArtifactBlock() {
             <Show when={!isTouchDevice() && current()}>
               {(version) => (
                 <SplitHeaderRight>
+                  {DEMO_MODE && (
+                    <Suspense>
+                      <DashboardPublish
+                        id={documentId}
+                        viewed={viewedVersion() ?? version().number}
+                      />
+                    </Suspense>
+                  )}
                   <VersionMenu
                     versions={versionRows()}
                     current={version().number}
@@ -249,6 +263,19 @@ export default function ArtifactBlock() {
               name={name()}
               mobileViews={isTouchDevice() ? mobileScenes() : undefined}
             />
+            {DEMO_MODE && (
+              <Show when={isTouchDevice() && current()}>
+                {(version) => (
+                  <Suspense>
+                    <DashboardPublish
+                      compact
+                      id={documentId}
+                      viewed={viewedVersion() ?? version().number}
+                    />
+                  </Suspense>
+                )}
+              </Show>
+            )}
             <ArtifactView
               documentId={documentId}
               name={name() ?? ''}

@@ -1,8 +1,12 @@
+import { DEMO_MODE } from '@app/demo/mode';
+import { dashboardPane, setDashboardPane } from '@app/demo/my-dashboards/state';
+import { lazy } from '@core/util/lazy';
+import GridIcon from '@icon/system/regular/squares-four.svg';
 import { promptActionOf } from '@app/features/block-agent/component/prompt-action';
 import { createRecentAgentSelections } from '@app/features/block-agent/context/recent-agent-selections';
 import { requestRuntimeAccess } from '@app/features/runtime-sharing/core/request-access';
 import { LocalRuntimePrompt } from '@app/features/settings/components/local-runtime-prompt';
-import { t } from '@app/lib/i18n';
+import { interfaceLanguage, t } from '@app/lib/i18n';
 import {
   type InputAttachmentData,
   uploadInputAttachments,
@@ -32,7 +36,7 @@ import { useAgentCapabilitiesQuery } from '@queries/agents/capabilities';
 import { chooseAgentMode } from '@queries/agents/mode-choice';
 import { useAiBillingSummaryQuery } from '@queries/auth/ai-billing';
 import type { PromptAttachment } from '@service-agent-harness/generated/schemas';
-import { Tabs } from '@ui';
+import { Button, Tabs } from '@ui';
 import { tourTarget } from '@ui/components/Tour';
 import {
   createEffect,
@@ -41,6 +45,7 @@ import {
   type JSX,
   on,
   Show,
+  Suspense,
 } from 'solid-js';
 import { AgentUpdatesStack } from '../../agent-updates/views/AgentUpdatesStack';
 import {
@@ -79,6 +84,13 @@ import { createReachableRepositories } from '../queries/reachable-repositories';
 import { createRepositoryBranches } from '../queries/repository-branches';
 import { AGENTS_TOUR } from '../tour';
 import { RepositoryPicker } from './RepositoryPicker';
+
+const PhoneDashboard = /* @__PURE__ */ lazy(
+  () => import('@app/demo/my-dashboards/phone')
+);
+const DashboardGenerator = /* @__PURE__ */ lazy(
+  () => import('@app/demo/my-dashboards/generator')
+);
 
 /** Another surface asking the composer to select an agent. */
 export type AgentRequest = { agentId: string; request: string };
@@ -138,6 +150,8 @@ export function NewChatPage(props: {
   /** Centered under the composer, such as the Agents tutorial pill. */
   belowComposer?: JSX.Element;
 }) {
+  const dashboardMode = () =>
+    DEMO_MODE && !!props.workspaceId && dashboardPane() === props.workspaceId;
   const userId = useUserId();
   const billing = useAiBillingSummaryQuery();
   const { openSettings } = useSettingsState();
@@ -147,7 +161,8 @@ export function NewChatPage(props: {
   const preferredEffort = createMemo(() => createPreferredEffort(userId()));
   const keptModels = createMemo(() => createKeptAgentModels(userId()));
   const ownMode = createWorkspaceMode();
-  const mode = () => props.mode ?? ownMode.mode();
+  const mode = () =>
+    dashboardMode() ? 'chat' : (props.mode ?? ownMode.mode());
   const auto = () => mode() === 'auto';
   /** Auto shows and prepares the chat agent; a prompt it sends to Code starts the coding agent. */
   const agentsMode = (): AgentsMode => (mode() === 'code' ? 'code' : 'chat');
@@ -533,6 +548,7 @@ export function NewChatPage(props: {
         ? { speedOverride: speedOverride() }
         : {}),
     });
+    if (dashboardMode()) setDashboardPane(undefined);
     // Clear only the one-shot choice; account-scoped kept models and effort stay.
     if (modelOverride()) setModelOverride(undefined);
   };
@@ -816,7 +832,7 @@ export function NewChatPage(props: {
             'flex-wrap not-touch:justify-end': !homeLayout(),
           }}
         >
-          {modeSwitch()}
+          <Show when={!dashboardMode()}>{modeSwitch()}</Show>
           <Show when={coding()}>
             <div
               class="min-w-0"
@@ -832,9 +848,7 @@ export function NewChatPage(props: {
         </div>
       }
       drawerOpen
-      placeholder={
-        coding() ? t('agentComposer.placeholderCode') : undefined
-      }
+      placeholder={coding() ? t('agentComposer.placeholderCode') : undefined}
       onSend={send}
       onMentionUser={selectMentionedAgent}
       modelName={catalogModelLabel(
@@ -855,26 +869,48 @@ export function NewChatPage(props: {
   );
 
   return (
-    <Show when={!props.compact} fallback={composer()}>
+    <Show when={!props.compact} fallback={
+      DEMO_MODE && phoneComposer() && !props.homeLayout ? (
+        <Suspense>
+          <PhoneDashboard draft={draft()} setDraft={setDraft} focus={()=>focusInput?.()}>
+            {composer()}
+          </PhoneDashboard>
+        </Suspense>
+      ) : composer()
+    }>
       <section
         class="page newchat"
+        data-dashboard-mode={dashboardMode() ? '' : undefined}
         data-active
         aria-label={t('agentComposer.newConversation')}
       >
         <div ref={tourTarget(AGENTS_TOUR.composer)} class="col">
-          <div class="greeting">
-            <ComposerGreeting wireframe={coding()}>
-              <Show when={mode()} keyed>
-                {(currentMode) => (
-                  <span class="greeting-text">
-                    {currentMode === 'code'
-                      ? t('agentComposer.greetingBuild')
-                      : t('agentComposer.greetingWork')}
-                  </span>
-                )}
-              </Show>
-            </ComposerGreeting>
-          </div>
+          <Show
+            when={dashboardMode()}
+            fallback={
+              <div class="greeting">
+                <ComposerGreeting wireframe={coding()}>
+                  <Show when={mode()} keyed>
+                    {(currentMode) => (
+                      <span class="greeting-text">
+                        {currentMode === 'code'
+                          ? t('agentComposer.greetingBuild')
+                          : t('agentComposer.greetingWork')}
+                      </span>
+                    )}
+                  </Show>
+                </ComposerGreeting>
+              </div>
+            }
+          >
+            <Suspense>
+              <DashboardGenerator
+                draft={draft()}
+                setDraft={setDraft}
+                focus={() => focusInput?.()}
+              />
+            </Suspense>
+          </Show>
           <FloatRegionOrInline
             region="accessory"
             active={() => props.active !== false}
@@ -887,7 +923,26 @@ export function NewChatPage(props: {
               {composer()}
             </div>
           </FloatRegionOrInline>
-          {props.belowComposer}
+          <Show when={!dashboardMode()}>
+            <Show
+              when={
+                DEMO_MODE && props.workspaceId && !props.homeLayout && !coding()
+              }
+            >
+              <Button
+                variant="ghost"
+                size="sm"
+                class="self-center text-ink-muted"
+                onClick={() => setDashboardPane(props.workspaceId)}
+              >
+                <GridIcon class="size-4" />
+                {interfaceLanguage() === 'de'
+                  ? 'Dashboard erstellen'
+                  : 'Create dashboard'}
+              </Button>
+            </Show>
+            {props.belowComposer}
+          </Show>
           <Show
             when={
               props.showUpdates &&

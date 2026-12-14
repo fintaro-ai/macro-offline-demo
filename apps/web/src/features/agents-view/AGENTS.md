@@ -94,6 +94,15 @@ phone composer surfaces for app-item drops. Do not treat item rows as native fil
 Keep disabled, read-only and dictation states ineligible; preserve source selection.
 Keep the drop primitive's readiness hook inside the existing `MarkdownShell.onConnect` callback, alongside draft initialization.
 
+## Personal dashboards in demo builds
+
+The demo-only picker from `src/demo/my-dashboards/` uses the native
+`NewChatPage` composer. Preserve drafts and keep the preview scoped to the
+addressed split. The opt-in `demo-dashboard-builder=1` entry opens once on
+`#/agents`. The touch sheet waits for a viewer and requires an explicit
+transfer to the composer. Never submit automatically. See the
+[builder guide](../../../../../docs/demo/dashboard-builder/README.md).
+
 ## Checks
 
 From `apps/web`:

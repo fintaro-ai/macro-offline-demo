@@ -786,6 +786,8 @@ export function scriptedBeats(turn: AiTurn): Beat[] {
 
 /** A short session title from the prompt's intent. */
 export function titleFor(intent: string, text: string, locale: DemoLocale): string {
+  const board = /dashboard\s+[„“"«]([^“”"»]+)[“”"»]\s+(?:mit|with)\b/i.exec(text);
+  if (board?.[1]) return board[1].slice(0, 100);
   const company = companyIn(text);
   const titles: Partial<Record<Intent, Text>> = {
     day: { de: 'Tagesüberblick', en: 'Daily overview' },

@@ -10,6 +10,74 @@ import an empty module instead and carry no demo code.
 This file is the contract for everyone who adds a domain (documents, mail,
 channels, tasks, CRM, calendar, AI, …) to the demo.
 
+## Personal dashboards in the native UI
+
+[Visual guide and offline build](../../../../docs/demo/dashboard-builder/README.md)
+
+Open `?demo-dashboard-builder=1&demo-locale=de&workspace-shell=off&demo-tools=off&demo-hide=view-tours#/agents`
+to start with the **Mein Tag** picker. The link applies only to the initial
+Agents composer. It consumes its own parameter once, ignores deep links,
+keeps existing drafts and never sends. On touch the sheet waits for the
+signed-in profile and requires confirmation before replacing a draft.
+
+Open `?demo-locale=de&workspace-shell=off&demo-tools=off#/agents` in the
+offline demo. In the single sidebar choose **Meine Dashboards → +**. Select
+**Standortvergleich**, adjust the name or blocks, then send the draft from
+Macro's new-conversation composer. No template sends automatically. On a
+wide desktop the agent opens the regular HTML artifact beside the chat.
+Narrow views can open the same artifact from the reply. The sidebar lists
+only this viewer's personal dashboards. Its speech bubble targets a saved
+artifact in a new chat. Existing unsent new-chat drafts are protected.
+
+The globe in the artifact header or the dashboard row's ellipsis opens
+the publish dialog. Pick a revision and a subdomain label for a local
+snapshot under `dashboards.example`. Its version stays fixed while new
+drafts are saved or restored. Click the address to open the published
+snapshot, or download a standalone HTML copy of any selected revision.
+Unpublishing removes the local pointer. It cannot revoke exported files.
+Pin a dedicated sidebar entry to open the current working version. These
+actions never provision DNS, host a public page, or change sharing rights.
+
+Examples for the offline command provider in German and English
+
+- `Erstelle das Dashboard „Standortvergleich“ mit Stornos pro Monat, Montagsvergleich.`
+- `Ergänze Cashflow`, `Cashflow nach oben`, `Entferne Cashflow`
+- `Create dashboard “Finance” with Cashflow, ROI.`, `Add Support tickets`
+
+The six templates use the same 30 blocks. **Alle Module** includes 25 native
+destinations, including four Drive filters, Agent pages and the Tasks project
+view. Native gates determine navigation availability. Twenty views supply
+aggregates from the signed-in demo world. Home, For you, Passwords, Activity and
+Integrations only open their original view. The catalog is defined in
+`handlers/documents-editors/generate/artifacts/dashboard-catalog.ts`.
+`dss/module-metrics.ts` reduces requested rows to fixed labels and counts.
+No message content, contact names, vault entries or connection credentials
+enter the charts. Ten separately labelled sample blocks cover static scenarios.
+On touch devices open the grid icon on the Agents composer. Review the
+staged prompt before sending it with the native arrow. The same sheet also
+lists previously saved boards. On desktop choose the launch arrow in the
+catalog to inspect a module next to the generator.
+
+Compare two revisions in **Versionen und Freigabe**. Choosing a previous
+revision as a template creates an independent private artifact, re-reads
+current module values and does not inherit the published address or pin.
+Restoring a revision uses its saved values. A stale version or conflicting
+publication and pin settings require a refresh before retrying.
+
+The editing dialog can explicitly refresh values or change the selection
+and order. Each write creates a new revision without moving a published
+pointer. The demo has no background refresh. Each revision saves its ordered
+block IDs, self-contained overview and applicable native detail scenes. The
+seven original HTML pages use their own demo controls and local calculations.
+Opening a page is independent of the model. The HTML export contains just
+the overview. All data is synthetic. The native
+artifact viewer, versions and restore actions use the existing document
+endpoints. Restore creates a new revision. Reloading preserves the data
+in the same browser profile and origin until a demo reset or data wipe.
+The offline provider accepts a limited set of commands. No live model,
+third-party dashboard service, customer database or production ACL is
+required or tested by this demo.
+
 ## Run it
 
 ```sh
