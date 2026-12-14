@@ -269,7 +269,7 @@ function QrSlot(props: {
             </p>
           </div>
         </Match>
-        <Match when={props.busy || !props.value}>
+        <Match when={props.busy}>
           <div class="flex size-56 items-center justify-center rounded-xl border border-edge-muted mobile:size-50">
             <Spinner size="lg" label={t('demoLiveTogether.connecting')} />
           </div>
