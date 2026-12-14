@@ -79,3 +79,10 @@ check(dict['.time'].textContent.startsWith('Import'),'refreshing an imported fil
 win.MacroNetMap.close();check(dict.section.hidden,'MacroNetMap.close()');
 if(ok.length!==21)throw Error('Missing checks');
 });
+test('phone controls are 44px touch targets', () => {
+  const phone = /@media\(max-width:850px\)\{(.*?)\}\}?'/s.exec(source)?.[1] ?? '';
+  for (const selector of ['footer button', '.close']) {
+    const rule = new RegExp(`(?:^|\\})${selector.replace('.', '\\.')}\\{([^}]*)\\}`).exec(phone)?.[1] ?? '';
+    if (!/min-height:44px/.test(rule) || !/min-width:44px/.test(rule)) throw Error(`${selector} is not a 44px target on phones: ${rule}`);
+  }
+});
