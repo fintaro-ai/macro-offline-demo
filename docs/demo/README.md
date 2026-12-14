@@ -197,6 +197,7 @@ python3 -m http.server 3006 -d /tmp/demo-serve   # http://localhost:3006/app/
 | `?demo-preset=sales` | Voreinstellung, was die Demo zeigt (`original`, `sales`, `communication`, `minimal`); `?demo-hide=` / `?demo-show=` schalten einzelne Teile |
 | `?demo-tools` | Demo-Werkzeuge einschalten (`?demo-tools=off` wieder aus) |
 | `?demo-gallery` | Galerie aller Varianten, Marken, Farbmodi, Logo- und Onboarding-Varianten mit Bildschirmfotos (Desktop und Handy), Filtern, **Öffnen** (genau diese Kombination in neuem Tab) und **Link kopieren**; Deutsch und Englisch, ohne `?demo-tools` |
+| `?demo-map=1` | [Netzplan](NETZPLAN.md): Systeme, Zustände und Verbindungen als Karte oder Liste, mit Beispieldaten oder einer eigenen JSON-Datei; ohne `?demo-tools` |
 | `?demo-ui=warmthunder` / `warmthunder-tabs` / `macro` | Oberfläche aus dem UI-Kit: Warmthunder mit schwebenden Fenstern, Warmthunder mit Tabs oder wieder das normale Macro; für diesen Besucher gemerkt, ohne `?demo-tools` |
 | `?workspace-shell` / `?workspace-shell=<Name>` / `?workspace-shell=off` | Arbeitsplatz-Oberfläche an (mit Namen im Wortzeichen, höchstens 32 Zeichen) oder wieder aus; bleibt in der Adresse, gemerkt, ohne `?demo-tools`; kombinierbar mit `?demo-brand=…` |
 | `?demo-logo=workspace` / `classic` | Wo eine Marke ihr Logo in der Seitenleiste zeigt: Kopfzeile über der Navigation (Standard) oder neben dem Einklappen-Knopf; gemerkt, ohne `?demo-tools` |

@@ -21,7 +21,7 @@
 
 Die eigenständige Offline-Demo von Fintaro enthält den Macro-Webclient, das Branding Studio und synthetische DACH-Daten auf Deutsch und Englisch.
 
-**[Live im Browser öffnen](https://fintaro-ai.github.io/macro-offline-demo/)** · **[Offline-Demo herunterladen](https://github.com/fintaro-ai/macro-offline-demo/releases/download/offline-demo-2026-11-30-4f74c67e/macro-offline-demo-4f74c67e-f780bbbe7240.html.zip)** · **[Galerie mit acht Marken und 56 Ansichten](docs/demo/README.md)** · **[Build und Prüfungen](apps/web/src/demo/README.md)**
+**[Live im Browser öffnen](https://fintaro-ai.github.io/macro-offline-demo/)** · **[Offline-Demo herunterladen](https://github.com/fintaro-ai/macro-offline-demo/releases/download/offline-demo-2026-11-30-4f74c67e/macro-offline-demo-4f74c67e-f780bbbe7240.html.zip)** · **[Galerie mit acht Marken und 56 Ansichten](docs/demo/README.md)** · **[Build und Prüfungen](apps/web/src/demo/README.md)** · **[Netzplan](docs/demo/NETZPLAN.md)**
 
 Das ZIP entpacken und `Macro-Offline.html` im Browser öffnen. Für diese Fassung ist kein Webserver erforderlich. Dieses Paket enthält den zusammengeführten Showcase und das Branding Studio. Zum Download gehört der [geprüfte Quellstand `4f74c67e`](https://github.com/fintaro-ai/macro-offline-demo/commit/4f74c67e08816350a30bf0874e262975d34bd175).
 

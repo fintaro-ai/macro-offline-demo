@@ -142,6 +142,7 @@ module, worker and asset counts.
 | `?demo-focus=classic\|reveal\|focus\|stage\|quiet` | How the demo presents itself, in the tour and while it is used ([Focus modes](#focus-modes-focus); also `aufbauen`, `fokus`, `bühne`, `ruhig`, `klassisch`). Stored for this viewer (`macro-demo:focus-mode`), read after the boot wipe so a reset link can carry it; an unknown value changes nothing. Works without `?demo-tools`. |
 | `?demo-logo=workspace\|classic` | Where a Branding Studio kit puts its logo in the desktop sidebar (`studio/engine/logo-request.ts`; also `kopfzeile`, `klassisch`). `workspace`, the default: a 56px workspace header with the 22px wordmark at the nav icon column, level with the pane titles, the collapse button shown on hover or keyboard focus, and the kit's mark on the collapsed rail's expand button (the icon comes back on hover). `classic`: the wordmark beside the collapse button and no mark on the rail. Original Macro renders Macro's own header with either. Stored for this viewer (`macro-demo:logo-variant`), read after the boot wipe, removed from the address; `?demo-reset` brings `workspace` back; an unknown value changes nothing. Works without `?demo-tools`. |
 | `?demo-gallery` | Opens the [demo gallery](#demo-gallery-gallery) (`gallery/request.ts`) without the demo's tools: the installer puts the page on `#/demo-gallery` and the parameter stays in the address, so a reload stays there and the links it opens (new tabs, without it) are the demo plus their own choices. A deliberate demo page like `?demo-ui`; the plain URL never shows it. With `?demo-tools` the route also opens from the demo controls. |
+| `?demo-map=1` | Opens the [Netzplan](#netzplan-netzplan) (`netzplan/request.ts`) without the demo's tools, like `?demo-gallery`: the installer puts the page on `#/netzplan` and the parameter stays in the address, so a reload stays there; leaving the Netzplan drops it. The plain URL never shows it. With `?demo-tools` the route also opens from the demo overview's card. |
 | `?demo-fast` | No simulated latency or scripted delays (stays in the URL). Tests use it. |
 | `?demo-frame=desktop\|phone\|tablet` | Only inside an iframe: a Branding Studio device frame (`studio/frame.ts`; stays in the URL). Phone and tablet answer pointer and hover media queries as a touch device, so the app takes their layout; every frame keeps out of the page's history and takes `?demo-scheme=light\|dark` (below) for its own scheme. |
 | `?demo-frame-kit=draft\|saved` | Only inside a device frame: show the studio's unapplied draft of the applied kit (else the kit as saved), or the kit as saved, for before/after (`studio/engine/draft.ts`). Such a frame only follows the page: it writes no boot snapshot, saved kits or brand request (stays in the URL). |
@@ -796,6 +797,7 @@ everything else.
 | `macro-demo:desktop-tabs` | `1` while [Desktop tabs](#desktop-tabs-desktop-tabs) is on; absent means off (`desktop-tabs/request.ts`). Cleared by a full reset, kept by a language or start switch. Switching the mode off removes only this key. The tabs themselves live in the app's own tab persistence (`macro:desktop:tabs:<user>`, `tab-layout/tab-persistence.ts`), which the switch never touches: it stays in localStorage after the mode is off (and comes back if the mode is switched on again) until a demo start or reset clears the page's storage. |
 | `macro-demo:workspace-shell` | The workspace shell's choice: the wordmark name, or `1` for on without a name; absent means off (`features/workspace-shell/request.ts`, switched by the [Workspace theme](#workspace-theme-workspace-theme) controls). Kept by a reset, a language or a start switch. The link's `?workspace-shell` is read on every load and wins over it. |
 | `macro-demo:overview-view`, `macro-demo:gallery-view` | The card size and the folded sections of the demo overview and of the gallery page (`gallery/view-state.ts`), a per-viewer convenience. Kept by starts and language switches, cleared by „Demo-Daten zurücksetzen“ together with `macro-demo:shell` (`clearShellState`); **Reset view** writes the defaults back. |
+| `macro-demo:netzplan-view` | The [Netzplan](#netzplan-netzplan)'s view, `map` or `list` (`netzplan/view-state.ts`); absent means the map on a desktop and the list on a phone. Kept by starts and language switches, cleared by „Demo-Daten zurücksetzen“ with `macro-demo:shell` (`clearShellState`). An opened snapshot file is never stored. |
 | `macro-demo:focus-mode` | The viewer's [focus mode](#focus-modes-focus) (`focus/mode.ts`); absent means `classic`. Cleared by a full reset, kept by a language switch. |
 | `macro-demo:logo-variant` | The viewer's [logo variant](#url-parameters-read-before-the-hash-removed-once-applied) for a kit's sidebar (`studio/engine/logo-request.ts`); absent means `workspace`. Cleared by a full reset. |
 | `macro-demo:brand-light-default` | Set while the stored theme mode `light` was the branded demo's choice, not the visitor's (`studio/engine/brand-defaults.ts`). |
@@ -1243,6 +1245,43 @@ tools (`galleryAllowed`).
 - `scripts/gallery-shots.ts` takes the shots (see Smoke check and e2e suite).
 - Tests: `bunx vitest run --project demo src/demo/gallery
   src/demo/scripts/gallery-shots.test.ts src/demo/ui/overview.test.tsx`.
+
+## Netzplan (`netzplan/`)
+
+Systems, their state and their logical connections, as a map or a list:
+`?demo-map=1` (no tools needed), or the demo overview's **Netzplan** card with
+`?demo-tools` (`feature-netzplan`, a `route` card). The route `#/netzplan` is
+a split pane inside the app shell, like the booking simulator: registered in
+`routes/app-router-view.tsx` and `componentRegistry.tsx` behind `DEMO_MODE`,
+loaded lazily, and it sends the page home without the link or the tools
+(`netzplanAllowed`). The tools gate (`agent/e2e/gate.ts`) checks that a
+plain page never draws it. Owner-facing docs: `docs/demo/NETZPLAN.md`.
+
+- `model.ts`: the snapshot format (`version: 1`, `title`, `source`,
+  `observedAt`, `nodes`, `links`) and its zod check, with the limits of
+  `SNAPSHOT_LIMITS` (250 KB, 80 systems, 220 links, a 20 × 20 grid), unique
+  ids and positions, links between known systems and a reading time with a
+  zone, not in the future. `exampleMap` is the 12-system example network in
+  German or English, `sampleSnapshot` the downloadable sample, `sourceKind`
+  the source line (example, snapshot, import, live).
+- `session.ts`: an opened file. A plain file is read once; a File System
+  Access handle (Chrome, Edge) is read again every 5 s while the tab is
+  visible. **Live** shows only for a watched `kubectl-query` file whose newer
+  reading is under 30 s old (`LIVE_WINDOW_MS`). Discard and closing the pane
+  forget the file; a pick or read that ends after them changes nothing.
+- `netzplan-view.tsx`: the page, with the gallery's header and view controls
+  (`gallery/view-toolbar.tsx`): **Karte** / **Liste** tabs, remembered in
+  `view-state.ts` (`macro-demo:netzplan-view`, the list on a phone), the
+  summary and source lines, **JSON öffnen**, **Muster**, **Verwerfen** and
+  close. The selected system's details (`details.tsx`) sit beside the view,
+  in a `MobileDrawer` sheet on a phone.
+- `map-view.tsx`: a column per group with bordered rows and thin SVG
+  connectors measured from the rows; selection highlights the system and its
+  neighbours; wider than the pane, it scrolls sideways (no pan or zoom).
+  `list-view.tsx`: a table grouped by group.
+- `scripts/demo-pages/live-snapshot.mjs` writes snapshot files from kubectl
+  (`docs/demo/NETZPLAN.md`).
+- Tests: `bunx vitest run --project demo src/demo/netzplan`.
 
 ## Live agent
 
@@ -2739,6 +2778,7 @@ steps under `pageCrashes`.
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The Branding Studio's route `#/branding-studio/:section?` and its split view (`studio/route.ts`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The simulated calendar sign-in `#/demo-sign-in` (`booking/connections/sign-in-route.ts`) and the booking page simulator `#/booking-simulator` with its split view (`booking/simulator/route.ts`). |
 | `src/routes/app-router-view.tsx` | The demo gallery's route `#/demo-gallery` (`gallery/route.ts`), outside the app shell. |
+| `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The [Netzplan](#netzplan-netzplan)'s route `#/netzplan` and its split view (`netzplan/route.ts`), inside the app shell. `src/demo/install.ts` puts a `?demo-map` page on it (`applyNetzplanBootParam`). |
 | `vite.base.ts` | Non-demo builds only: `stripDemoPublic()` (`vite-plugin.ts`) removes `public/demo-gallery/` (the gallery's screenshots and manifest) from the output after Vite copies `public/`, so the web app and native bundles never ship it (`scripts/demo-public.test.ts`). |
 | `src/routes/app-router-view.tsx`, `src/components/app/split-layout/componentRegistry.tsx` | The UI kit's native windows `#/wt-native/board`, `…/notes`, `…/agenda` and their split views (`variants/warmthunder/native-route.ts`), opened as windows of the floating frame. |
 | `src/features/scheduling/components/booking-picker.tsx`, `booking-picker-next.tsx`, `reschedule-form.tsx`, `booking-add-to-calendar.tsx`, `views/booking-receipt-view.tsx`, `views/booking-workspace-view.tsx`, `public-booking.tsx` | Guests start in Vienna time instead of the browser's zone, except in a simulator frame with `?demo-tz`; both pickers' month grids start on Monday and guest times use the 24-hour clock in either language (`booking/guest-defaults.ts`: `guestWeekStart`, `guestTwelveHour`, `guestHourCycle`). Outside the demo each returns Macro's own default. Behind `enable-booking-quick-wins` (`?demo-tools` here): the next picker's zone, time and description refinements, the guest loading and unavailable cards (`public-booking.tsx`), the receipt's end time, duration and zone offset, and the workspace's *Overview* tab (`booking-workspace-view.tsx`); the flag off leaves each as macro main has it. |
