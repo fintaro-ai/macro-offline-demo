@@ -3,9 +3,8 @@ import { interfaceLanguage } from '@app/lib/i18n';
 import { useSplitLayout } from '@components/app/split-layout/layout';
 import { useUserId } from '@core/context/user';
 import Arrow from '@icon/system/regular/arrow-up-right.svg';
-import Search from '@icon/system/regular/magnifying-glass.svg';
 import Close from '@icon/system/regular/x.svg';
-import { Button } from '@ui';
+import { Button, Input } from '@ui';
 import {
   createMemo,
   createSignal,
@@ -292,7 +291,7 @@ export default function DashboardRecords(props: {
     <Portal>
       <dialog
         ref={dialog}
-        class="macro-db-records macro-db-publish"
+        class="macro-db-records macro-db-publish elevated-surface"
         onClose={() => {
           if (!dialog.open) reset();
         }}
@@ -330,34 +329,32 @@ export default function DashboardRecords(props: {
                 <div class="db-record-filters">
                   <For each={[tr('Alle', 'All'), ...d().metric.labels]}>
                     {(name, i) => (
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         aria-pressed={filter() === i() - 1}
                         onClick={() => category(i() - 1)}
                       >
                         {name}{' '}
-                        <span>
+                        <span class="text-ink-muted tabular-nums">
                           {i() === 0
                             ? d().rows.length
                             : d().metric.values[i() - 1]}
                         </span>
-                      </button>
+                      </Button>
                     )}
                   </For>
                 </div>
-                <label class="db-record-search">
-                  <Search class="size-4" />
-                  <input
-                    type="search"
-                    aria-label={tr('Einträge suchen', 'Search records')}
-                    placeholder={tr('Einträge suchen …', 'Search records …')}
-                    value={search()}
-                    onInput={(e) => {
-                      show(60);
-                      query(e.currentTarget.value);
-                    }}
-                  />
-                </label>
+                <Input
+                  type="search"
+                  aria-label={tr('Einträge suchen', 'Search records')}
+                  placeholder={tr('Einträge suchen …', 'Search records …')}
+                  value={search()}
+                  onInput={(e) => {
+                    show(60);
+                    query(e.currentTarget.value);
+                  }}
+                />
                 <div class="db-record-list" aria-busy={busy()}>
                   <For
                     each={visible().slice(0, limit())}
@@ -365,15 +362,16 @@ export default function DashboardRecords(props: {
                       <div class="db-record-empty">
                         {tr('Keine passenden Einträge', 'No matching records')}
                         <Show when={!!search() || filter() >= 0}>
-                          <button
-                            type="button"
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             onClick={() => {
                               category(-1);
                               query('');
                             }}
                           >
                             {tr('Alle anzeigen', 'Show all')}
-                          </button>
+                          </Button>
                         </Show>
                       </div>
                     }

@@ -2,7 +2,7 @@ import { interfaceLanguage } from '@app/lib/i18n';
 import Plus from '@icon/system/regular/plus.svg';
 import Grid from '@icon/system/regular/squares-four.svg';
 import Close from '@icon/system/regular/x.svg';
-import { Button } from '@ui';
+import { Button, Input } from '@ui';
 import { createSignal, For, onMount, Show } from 'solid-js';
 import { DASHBOARD_BLOCKS } from '../handlers/documents-editors/generate/artifacts/dashboard-catalog';
 import Catalog, { ChosenBlocks } from './catalog';
@@ -234,8 +234,7 @@ export default function Generator(props: {
           )}
         </For>
       </div>
-      <input
-        class="w-full rounded-md border border-edge-muted bg-surface px-3 py-2 text-sm text-ink focus:outline-1 focus:outline-accent"
+      <Input
         maxLength={100}
         value={title()}
         onInput={(e) => {
@@ -262,10 +261,14 @@ export default function Generator(props: {
           <div class="db-quick">
             <For each={['mail', 'tasks', 'calendar', 'companies', 'cashflow']}>
               {(id) => (
-                <button type="button" onClick={() => toggle(id)}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => toggle(id)}
+                >
                   <Plus class="size-3" />
                   {DASHBOARD_BLOCKS.find((b) => b.id === id)?.label[lang()]}
-                </button>
+                </Button>
               )}
             </For>
           </div>

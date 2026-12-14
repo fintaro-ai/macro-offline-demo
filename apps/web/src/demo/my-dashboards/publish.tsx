@@ -429,7 +429,7 @@ function Panel(props: PanelProps) {
       <Portal>
         <dialog
           aria-label={tr('Dashboard verwalten', 'Manage dashboard')}
-          class="macro-db-publish db-manager"
+          class="macro-db-publish db-manager elevated-surface"
           ref={dialog}
           onClose={closePanel}
         >

@@ -21,7 +21,7 @@ const aliases={
   '@components/app/split-layout/layout':'export {$ as useSplitLayout} from "./startup-app-canvasRender-4-DtLNj3V4.js"',
   '@core/context/user':'export {Yi as useUserId} from "./startup-app-canvasRender-4-DtLNj3V4.js"',
   '@core/component/AI/util/chatAttachmentMention':'export { Zs as chatAttachmentMentionToMarkdown } from "./startup-app-canvasRender-13-DCvBqIY_.js"',
-  '@ui':'export {It as Button} from "./startup-app-canvasRender-2-z6kL2AM7.js"',
+  '@ui':'export {It as Button, Ot as Input} from "./startup-app-canvasRender-2-z6kL2AM7.js";export {di as Tabs} from "./startup-app-canvasRender-3-CDlfLTto.js"',
   '@core/component/Toast/Toast':'export {Lr as toast} from "./startup-app-canvasRender-3-CDlfLTto.js"',
   '../runtime/router':'export {xi as handleDemoRequest} from "./startup-app-1-HAxbtWtv.js"',
   '../mode':'export const DEMO_ORIGIN="https://demo.invalid"',
