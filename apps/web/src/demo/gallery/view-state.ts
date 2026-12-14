@@ -78,8 +78,14 @@ export type ViewPrefs = {
 
 export const OVERVIEW_VIEW_KEY = `${DEMO_STORAGE_PREFIX}overview-view`;
 export const GALLERY_VIEW_KEY = `${DEMO_STORAGE_PREFIX}gallery-view`;
+/** The overview's Modules section: its on/off filter and gallery or list. */
+export const MODULES_VIEW_KEY = `${DEMO_STORAGE_PREFIX}overview-modules`;
 
-const VIEW_KEYS: readonly string[] = [OVERVIEW_VIEW_KEY, GALLERY_VIEW_KEY];
+const VIEW_KEYS: readonly string[] = [
+  OVERVIEW_VIEW_KEY,
+  GALLERY_VIEW_KEY,
+  MODULES_VIEW_KEY,
+];
 
 export function defaultViewPrefs(): ViewPrefs {
   return { size: DEFAULT_THUMB_SIZE, collapsed: [] };

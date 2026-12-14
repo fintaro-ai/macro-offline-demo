@@ -26,6 +26,7 @@ import {
 import { DASHBOARD_CARDS } from './dashboard-cards';
 
 export type OverviewSection =
+  | 'modules'
   | 'brands'
   | 'variants'
   | 'logo'
@@ -36,11 +37,13 @@ export type OverviewSection =
   | 'options';
 
 /**
- * The sections in page order: the interfaces and looks first (what the
- * button is mostly used for), then the features, the file kinds and the
+ * The sections in page order: every module with its switch first
+ * (`module-cards.ts`, drawn by `ui/module-section.tsx`, not a card of this
+ * list), then the interfaces and looks, the features, the file kinds and the
  * demo's own options.
  */
 export const OVERVIEW_SECTIONS: readonly OverviewSection[] = [
+  'modules',
   'variants',
   'brands',
   'logo',
@@ -536,6 +539,10 @@ function buildCardList(): OverviewCard[] {
 export const OVERVIEW_CARDS: readonly OverviewCard[] = buildCards();
 
 export const OVERVIEW_SECTION_LABELS: Record<OverviewSection, Text> = {
+  modules: {
+    title: 'demoOverview.sectionModules',
+    hint: 'demoOverview.sectionModulesHint',
+  },
   features: {
     title: 'demoOverview.sectionFeatures',
     hint: 'demoOverview.sectionFeaturesHint',
