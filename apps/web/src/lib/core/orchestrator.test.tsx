@@ -53,10 +53,7 @@ it('keeps the handle of a block its host unmounts and mounts again in one update
   // Like a split panel that swaps its providers when the route changes: the
   // same element moves from one branch to the other.
   const view = render(() => (
-    <Show
-      when={wrapped()}
-      fallback={<Dynamic component={instance.element} />}
-    >
+    <Show when={wrapped()} fallback={<Dynamic component={instance.element} />}>
       <section>
         <Dynamic component={instance.element} />
       </section>
