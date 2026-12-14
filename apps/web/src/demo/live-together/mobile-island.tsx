@@ -42,12 +42,12 @@ export function LiveTogetherIsland(props: { live: LiveTogether }) {
         <Show when={visible()}>
           <div class="px-(--mobile-chrome-gutter) pointer-events-auto">
             <div
-              class="island flex items-center gap-2 rounded-full p-1.5"
+              class="island flex items-center gap-1 rounded-full p-1.5"
               data-demo-live-island={connected() ? 'connected' : 'idle'}
             >
               <button
                 type="button"
-                class="flex min-w-0 flex-1 items-center gap-2 rounded-full px-1.5 py-1 text-left"
+                class="flex min-w-0 flex-1 items-center gap-1.5 rounded-full px-1.5 py-1 text-left"
                 onClick={() =>
                   connected() ? live.openControls() : live.openDialog()
                 }
