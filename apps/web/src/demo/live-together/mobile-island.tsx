@@ -64,10 +64,12 @@ export function LiveTogetherIsland(props: { live: LiveTogether }) {
                   <span class="block truncate text-sm text-ink">
                     {islandTitle(live)}
                   </span>
-                  <Show when={connected()}>
-                    <span class="block truncate text-xs text-ink-muted">
-                      {routeLabel(live.state.status.network)}
-                    </span>
+                  <Show when={connected() && routeLabel(live.state.status)}>
+                    {(label) => (
+                      <span class="block truncate text-xs text-ink-muted">
+                        {label()}
+                      </span>
+                    )}
                   </Show>
                 </span>
               </button>

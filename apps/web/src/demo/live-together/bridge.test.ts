@@ -35,6 +35,7 @@ import {
   NOTE_LIMIT,
   NOTES_KEPT,
   reasonKey,
+  routeLabel,
 } from './bridge';
 import { fakeTransport } from './fake-live';
 
@@ -172,6 +173,8 @@ describe('createLiveTogether', () => {
 
   it('opens the host invite for a waiting host and reports link errors as toasts', () => {
     const { live, emit } = setup({ kind: 'host' });
+    emit({ state: 'connecting', role: 'a', route: 'host' });
+    expect(live.state.dialogOpen).toBe(false);
     emit({
       state: 'waiting',
       role: 'a',
@@ -190,6 +193,27 @@ describe('createLiveTogether', () => {
     });
     expect(live.state.dialogOpen).toBe(false);
     expect(notices.linkError).toHaveBeenCalledWith('in-use', 'Device B');
+  });
+
+  it('never opens S5 for a link the host refuses at once', () => {
+    const { live, emit } = setup({ kind: 'host' });
+    emit({ state: 'connecting', role: 'a', route: 'host' });
+    emit({ state: 'error', role: 'a', route: 'host', reason: 'in-use' });
+    expect(live.state.dialogOpen).toBe(false);
+    expect(notices.linkError).toHaveBeenCalledWith('in-use', 'Device B');
+  });
+});
+
+describe('routeLabel', () => {
+  it('names the direct route only for a direct session', () => {
+    expect(routeLabel({ route: 'direct', network: 'direct' })).toBe(
+      'directly on the local network'
+    );
+    expect(routeLabel({ route: 'host', network: 'local' })).toBe(
+      'on this computer (test)'
+    );
+    // A host link before the host's first answer: no network to name yet.
+    expect(routeLabel({ route: 'host', network: null })).toBeNull();
   });
 });
 

@@ -136,12 +136,19 @@ export function reasonText(reason: LiveReason, device: string): string {
   return t(reasonKey(reason), { device });
 }
 
-/** How the two devices reach each other, for the session's sub-line. */
-export function routeLabel(network: LiveStatus['network']): string {
-  if (network === 'tailscale') return t('demoLiveTogether.viaTailscale');
-  if (network === 'local') return t('demoLiveTogether.viaLocal');
-  if (network === 'wlan') return t('demoLiveTogether.viaWlan');
-  return t('demoLiveTogether.viaDirect');
+/**
+ * How the two devices reach each other, for the session's sub-line, or null
+ * while a host link has not heard from the host yet (only its answer names
+ * the network).
+ */
+export function routeLabel(
+  status: Pick<LiveStatus, 'route' | 'network'>
+): string | null {
+  if (status.network === 'tailscale') return t('demoLiveTogether.viaTailscale');
+  if (status.network === 'local') return t('demoLiveTogether.viaLocal');
+  if (status.network === 'wlan') return t('demoLiveTogether.viaWlan');
+  if (status.route === 'direct') return t('demoLiveTogether.viaDirect');
+  return null;
 }
 
 const IDLE: LiveStatus = {
@@ -292,12 +299,15 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
         }
         setState({ inlineError: reason, busy: false });
       })
-      .with('waiting', 'connecting', () => {
-        if (status.route === 'host' && status.role === 'a') {
-          if (before.state === 'offline')
-            setState({ dialogOpen: true, screen: 'host' });
-        }
+      .with('waiting', () => {
+        // S5 opens once the host has answered: a link it refuses (in use,
+        // over) never shows an invite, only the toast that says why.
+        const first =
+          before.state === 'offline' || before.state === 'connecting';
+        if (status.route === 'host' && status.role === 'a' && first)
+          setState({ dialogOpen: true, screen: 'host' });
       })
+      .with('connecting', () => undefined)
       .with('offline', () => undefined)
       .exhaustive();
     publish();

@@ -102,9 +102,11 @@ export function LiveSessionControls(props: {
           <p class="truncate text-sm font-medium text-ink">
             {t('demoLiveTogether.liveWith', { device: device() })}
           </p>
-          <p class="truncate text-xs text-ink-muted">
-            {routeLabel(live.state.status.network)}
-          </p>
+          <Show when={routeLabel(live.state.status)}>
+            {(label) => (
+              <p class="truncate text-xs text-ink-muted">{label()}</p>
+            )}
+          </Show>
         </div>
       </div>
 

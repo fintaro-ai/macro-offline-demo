@@ -512,46 +512,55 @@ function ReplyScreen(props: { live: LiveTogether }) {
 
 function HostScreen(props: { live: LiveTogether }) {
   const invite = () => props.live.state.status.invite;
+  // Until the host answers, the link may still be refused (in use, over):
+  // no invite to hand out yet, and no network to name.
+  const answered = () => props.live.state.status.state === 'waiting';
+  const route = () => routeLabel(props.live.state.status);
   return (
     <div class="flex flex-col gap-4" data-demo-live-screen="host">
-      <Show
-        when={invite()}
-        fallback={
+      <Switch>
+        <Match when={!answered()}>
+          <StatusLine>{t('demoLiveTogether.connecting')}</StatusLine>
+        </Match>
+        <Match when={invite()}>
+          {(value) => (
+            <>
+              <div class="flex justify-center">
+                <LiveQrCode
+                  value={value()}
+                  label={t('demoLiveTogether.a11yQr')}
+                />
+              </div>
+              <p class="text-center text-sm text-ink-muted">
+                {t('demoLiveTogether.scanHint', {
+                  device: t('demoLiveTogether.deviceB'),
+                })}
+              </p>
+              <CodeField
+                value={value()}
+                label={t('demoLiveTogether.guestLinkField', {
+                  device: t('demoLiveTogether.deviceB'),
+                })}
+                copyLabel={t('demoLiveTogether.copyLink')}
+                shareLabel={t('demoLiveTogether.share')}
+              />
+            </>
+          )}
+        </Match>
+        <Match when={true}>
           <p class="rounded-lg bg-ink/4 px-3 py-2 text-sm text-ink">
             {t('demoLiveTogether.hostGuestInTerminal')}
           </p>
-        }
-      >
-        {(value) => (
-          <>
-            <div class="flex justify-center">
-              <LiveQrCode
-                value={value()}
-                label={t('demoLiveTogether.a11yQr')}
-              />
-            </div>
-            <p class="text-center text-sm text-ink-muted">
-              {t('demoLiveTogether.scanHint', {
-                device: t('demoLiveTogether.deviceB'),
-              })}
-            </p>
-            <CodeField
-              value={value()}
-              label={t('demoLiveTogether.guestLinkField', {
-                device: t('demoLiveTogether.deviceB'),
-              })}
-              copyLabel={t('demoLiveTogether.copyLink')}
-              shareLabel={t('demoLiveTogether.share')}
-            />
-          </>
-        )}
+        </Match>
+      </Switch>
+      <Show when={answered()}>
+        <StatusLine>
+          {t('demoLiveTogether.waiting', {
+            device: t('demoLiveTogether.deviceB'),
+          })}
+          <Show when={route()}>{(label) => <> · {label()}</>}</Show>
+        </StatusLine>
       </Show>
-      <StatusLine>
-        {t('demoLiveTogether.waiting', {
-          device: t('demoLiveTogether.deviceB'),
-        })}{' '}
-        · {routeLabel(props.live.state.status.network)}
-      </StatusLine>
     </div>
   );
 }
