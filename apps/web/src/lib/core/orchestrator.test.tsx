@@ -1,5 +1,6 @@
 import { render } from '@solidjs/testing-library';
-import { createRoot, createSignal, type ParentProps } from 'solid-js';
+import { createRoot, createSignal, type ParentProps, Show } from 'solid-js';
+import { Dynamic } from 'solid-js/web';
 import { expect, it, vi } from 'vitest';
 import { createBlockOrchestrator } from './orchestrator';
 
@@ -43,6 +44,40 @@ it('keeps one live mount and preserves its handle when a duplicate unmounts', as
   const reopenedView = render(reopened.element);
   expect(reopenedView.container.textContent).toBe('Channel content');
   reopenedView.unmount();
+});
+
+it('keeps the handle of a block its host unmounts and mounts again in one update', async () => {
+  const orchestrator = createBlockOrchestrator();
+  const instance = orchestrator.createBlockInstance('channel', 'channel-1');
+  const [wrapped, setWrapped] = createSignal(true);
+  // Like a split panel that swaps its providers when the route changes: the
+  // same element moves from one branch to the other.
+  const view = render(() => (
+    <Show
+      when={wrapped()}
+      fallback={<Dynamic component={instance.element} />}
+    >
+      <section>
+        <Dynamic component={instance.element} />
+      </section>
+    </Show>
+  ));
+  const navigate = vi.fn();
+  instance.handle.registerMethod('goToLocationFromParams', navigate);
+
+  setWrapped(false);
+  await Promise.resolve();
+  expect(view.container.textContent).toBe('Channel content');
+  expect(orchestrator.isBlockMounted('channel', 'channel-1')).toBe(true);
+  const handle = await orchestrator.getBlockHandle('channel-1', 'channel');
+  await handle?.goToLocationFromParams({ message: 'message-1' });
+  expect(navigate).toHaveBeenCalledOnce();
+
+  view.unmount();
+  await Promise.resolve();
+  expect(orchestrator.isBlockMounted('channel', 'channel-1')).toBe(false);
+  const reopened = orchestrator.createBlockInstance('channel', 'channel-1');
+  expect(reopened).not.toBe(instance);
 });
 
 it('exposes a handle for content mounted outside a block container until its owner disposes', async () => {
