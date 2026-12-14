@@ -42,11 +42,7 @@ export function LiveTogetherSection() {
                 {t('demoLiveTogether.start')}
               </Button>
               <Show when={netzplanOffered()}>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={openNetzplan}
-                >
+                <Button size="sm" variant="secondary" onClick={openNetzplan}>
                   {t('demoLiveTogether.mapOpen')}
                 </Button>
               </Show>
