@@ -1,10 +1,11 @@
 /**
- * Alt+Shift+L (⌥⇧L) opens "Zusammen live" from anywhere in a demo build. It
+ * Alt+Shift+L (⌥⇧L) opens "Zusammen live" from anywhere in a demo build with
+ * the demo tools on, or once a session was asked for (`liveTogetherOffered`). It
  * reads the physical key (`code`), since Option turns `key` into another
  * letter on a Mac, and leaves text fields alone. Loaded with the demo shell's
  * mount, so it imports nothing of the app.
  */
-import { requestLiveTogether } from './request';
+import { liveTogetherOffered, requestLiveTogether } from './request';
 
 export function isLiveTogetherHotkey(event: KeyboardEvent): boolean {
   if (event.code !== 'KeyL' || !event.altKey || !event.shiftKey) return false;
@@ -19,7 +20,7 @@ export function isLiveTogetherHotkey(event: KeyboardEvent): boolean {
 /** Listens on the window; returns the function that stops listening. */
 export function registerLiveTogetherHotkey(): () => void {
   const onKeyDown = (event: KeyboardEvent) => {
-    if (!isLiveTogetherHotkey(event)) return;
+    if (!isLiveTogetherHotkey(event) || !liveTogetherOffered()) return;
     event.preventDefault();
     requestLiveTogether();
   };

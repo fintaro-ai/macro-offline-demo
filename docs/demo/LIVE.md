@@ -1,10 +1,10 @@
-# Zusammen live und ein privater Netzplan
+# Zusammen live
 
-[Zusammen live](https://fintaro-ai.github.io/macro-offline-demo/?demo-connect=1) · [Netzplan öffnen](https://fintaro-ai.github.io/macro-offline-demo/?demo-map=1)
+[Zusammen live](https://fintaro-ai.github.io/macro-offline-demo/?demo-connect=1)
 
 Die Demo funktioniert weiterhin allein. **Zusammen live** teilt nur den eingeschalteten Zeiger und bewusst gesendete Notizen mit höchstens 600 Zeichen. Beide Geräte öffnen dieselbe Ansicht selbst. Dateien, Messwerte, Anmeldungen, Mail und Änderungen im Workspace bleiben auf dem jeweiligen Gerät.
 
-Einstieg: die Karte **Zusammen live** in der Demo-Übersicht (Funktionen), **Live starten** in den Demo-Einstellungen, am Handy **Mehr → Zusammen live**, auf dem Desktop jederzeit ⌥⇧L (Alt+Umschalt+L). Während einer Sitzung zeigt die Seitenleiste am Desktop eine grüne Live-Marke mit Zeiger, Notizen und **Sitzung beenden**; am Handy steht dieselbe Steuerung als Leiste über der Navigation.
+Einstieg: der Link mit `?demo-connect=1`, die Karte **Zusammen live** in der Demo-Übersicht (Funktionen) oder mit `?demo-tools` **Live starten** in den Demo-Einstellungen, am Handy **Mehr → Zusammen live** und auf dem Desktop ⌥⇧L (Alt+Umschalt+L). Die normale Adresse zeigt nichts davon: keinen Knopf, keine Leiste, kein Overlay, und sie spricht keinen Host an. Während einer Sitzung zeigt die Seitenleiste am Desktop eine grüne Live-Marke mit Zeiger, Notizen und **Sitzung beenden**; am Handy steht dieselbe Steuerung als Leiste über der Navigation.
 
 ## Direkt koppeln
 
@@ -75,32 +75,11 @@ Beim eigenen Host fügt die Meldung hinzu: „Für eine neue Sitzung braucht es 
 
 ## In English
 
-**Live together** shares a pointer and short notes (600 characters at most) between two devices; nothing else leaves either device. Start it from the demo controls (**Go live**), the phone's **More → Live together**, or Alt+Shift+L. Device A shows a QR code; device B scans it and taps **Join**, then shows its reply as a QR code to share; pasting the reply on device A connects. For a fixed private path, run `node scripts/demo-pages/live-host.mjs --root=<site> --bind=<private IPv4>` and open the first link it prints; the host page shows the guest link as a QR code. Try both roles on one computer with `--loopback-test --bind=127.0.0.1`. Links and codes work like keys: share them only with the other device. Spans record route, network, role, reason, code length and counts, never codes, tokens or notes.
+**Live together** shares a pointer and short notes (600 characters at most) between two devices; nothing else leaves either device. Start it from a `?demo-connect=1` link or the overview's card; with `?demo-tools` also from the demo controls (**Go live**), the phone's **More → Live together**, or Alt+Shift+L. The plain demo address shows none of it. Device A shows a QR code; device B scans it and taps **Join**, then shows its reply as a QR code to share; pasting the reply on device A connects. For a fixed private path, run `node scripts/demo-pages/live-host.mjs --root=<site> --bind=<private IPv4>` and open the first link it prints; the host page shows the guest link as a QR code. Try both roles on one computer with `--loopback-test --bind=127.0.0.1`. Links and codes work like keys: share them only with the other device. Spans record route, network, role, reason, code length and counts, never codes, tokens or notes.
 
-## Infrastrukturkarte
+## Netzplan
 
-**Netzplan** öffnet die Karte. Durch Ziehen verschieben, mit Mausrad oder zwei Fingern zoomen. Mit **Einpassen** zurück zur Übersicht. Ein Klick hebt alle direkten Nachbarn hervor. **Muster** lädt das vollständige Format. Die Linien zeigen logische Zusammenhänge. Sie sind keine beobachteten Netzwerkpakete.
-
-**JSON öffnen** lädt einen lokalen Snapshot. Der Dateidialog muss vom Nutzer ausgelöst werden. Browser mit Datei-Handles prüfen eine offen gehaltene Datei alle fünf Sekunden. Erst ein neuerer Zeitstempel unter 30 Sekunden aktiviert die Live-Anzeige. Ohne diese Browserfunktion dieselbe Datei erneut auswählen. Schließen verwirft den eingelesenen Stand. Keine Bestandsdatei im Webverzeichnis ablegen.
-
-## Messwerte aus einem freigegebenen Kubernetes-Kontext
-
-Der Exporter speichert nur aggregierte Zahlen, keine Namen, Adressen oder Umgebungsvariablen. Eingelesene Dateien bleiben als Import gekennzeichnet. Die Abfrage mit kubectl verwendet den bereits autorisierten Kontext und den ausgewählten Namespace.
-
-```sh
-kubectl get pods,services,deployments,statefulsets,daemonsets,pvc,ingress -o json \
-  | node scripts/demo-pages/live-snapshot.mjs "$HOME/demo-snapshot.json"
-```
-
-Für einen messbaren Abruf im aktuell freigegebenen Namespace dient `node scripts/demo-pages/live-snapshot.mjs "$HOME/demo-snapshot.json" --current-namespace`. Das fragt kubectl einmal lesend ab. Für fortlaufende Messungen auf dem autorisierten Rechner die folgende Variante starten und die Ausgabedatei einmal im Netzplan öffnen.
-
-```sh
-node scripts/demo-pages/live-snapshot.mjs "$HOME/demo-snapshot.json" --current-namespace --watch
-```
-
-Der Prozess behält Kontextname und Namespace vom Start bei und wartet nach jedem Abruf 15 Sekunden. Strg+C beendet ihn. Bei Fehlern stoppt er, die zuletzt gültige Datei bleibt erhalten und der Netzplan verlässt den Live-Modus, sobald die Daten veraltet sind. Die Datei bleibt privat außerhalb des Webordners. Das andere Gerät erhält keine Messwerte über die Kopplung.
-
- Der Zeitstempel des Direktabrufs steht für den Beginn der Abfrage. Die Angaben sind auf die abgefragte Auswahl beschränkt. Es werden keine Rollen, Zugänge oder Jobs angelegt.
+Der Netzplan ist eine eigene Ansicht in Macro (`?demo-map=1` oder mit `?demo-tools` über die Demo-Übersicht), beschrieben in [NETZPLAN.md](NETZPLAN.md). Mit `?demo-map` oder den Demo-Werkzeugen bietet ihn auch der Startschirm von Zusammen live unter **Technik** an. Über die Kopplung gehen keine Messwerte.
 
 ## Test
 
@@ -110,6 +89,6 @@ node --test scripts/demo-pages/live-*.test.mjs
 node scripts/demo-pages/live-e2e.mjs --site=<gebaute Site> --out=<Ordner für Bilder>
 ```
 
-`live-e2e.mjs` startet Gerät A (Desktop) und Gerät B (iPhone 13) parallel in zwei Browserkontexten: über den eigenen Host im Loopback-Test, direkt über die gebaute Site und ohne Live-Link (dann lädt nichts davon). Im Host-Lauf antwortet der Host Gerät A absichtlich spät (S5 nennt dabei nie den direkten Weg), Gerät B muss „Verbunden mit Gerät A“ sehen, und ein dritter Tab mit dem Link von A wird abgewiesen, ohne je die Einladung zu zeigen. Ein eigener Lauf (`hoststop`) beendet den Host mitten in der Sitzung: beide Geräte bleiben in der App und melden den Verbindungsverlust, Gerät A meldet einen nicht mehr ladbaren Teil ruhig statt neu zu laden. Nach dem Ende des direkten Laufs beginnt die nächste Einladung von Gerät A mit leerem Antwortfeld, und auf dem Handy sind Startschirm und Netzplan-Knöpfe mindestens 44 px hoch; die Insel nennt Gerät und Weg ungekürzt. Mit `--dev=<URL>` läuft die direkte Kopplung auch gegen einen Dev-Server; Seitenaufrufe warten dort bis zu drei Minuten. Die Bilder für hell und dunkel landen im angegebenen Ordner; schlägt ein Schritt fehl, hält `<szenario>-fail.A.png`/`.B.png` fest, was beide Geräte gerade zeigten.
+`live-e2e.mjs` startet Gerät A (Desktop) und Gerät B (iPhone 13) parallel in zwei Browserkontexten: über den eigenen Host im Loopback-Test, direkt über die gebaute Site und ohne Live-Link (dann lädt nichts davon, und auch ⌥⇧L öffnet nichts). Im Host-Lauf antwortet der Host Gerät A absichtlich spät (S5 nennt dabei nie den direkten Weg), Gerät B muss „Verbunden mit Gerät A“ sehen, und ein dritter Tab mit dem Link von A wird abgewiesen, ohne je die Einladung zu zeigen. Ein eigener Lauf (`hoststop`) beendet den Host mitten in der Sitzung: beide Geräte bleiben in der App und melden den Verbindungsverlust, Gerät A meldet einen nicht mehr ladbaren Teil ruhig statt neu zu laden. Nach dem Ende des direkten Laufs beginnt die nächste Einladung von Gerät A mit leerem Antwortfeld, auf dem Handy sind die Knöpfe des Startschirms mindestens 44 px hoch und eine normale Seite bietet dort keinen Netzplan an; die Insel nennt Gerät und Weg ungekürzt. Mit `--dev=<URL>` läuft die direkte Kopplung auch gegen einen Dev-Server; Seitenaufrufe warten dort bis zu drei Minuten. Die Bilder für hell und dunkel landen im angegebenen Ordner; schlägt ein Schritt fehl, hält `<szenario>-fail.A.png`/`.B.png` fest, was beide Geräte gerade zeigten.
 
 Zusätzlich auf zwei physischen Geräten je Netzwerk prüfen, ob der Zeiger auf der Gegenseite erscheint, Notizen in beide Richtungen ankommen, der dritte Tab abgewiesen wird, Trennen funktioniert und die Demo ohne Netz weiterhin öffnet. Keine privaten Bestandsdaten für diese Probe verwenden.

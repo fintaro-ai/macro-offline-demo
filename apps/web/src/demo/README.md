@@ -1006,12 +1006,15 @@ lazily beside the router's root frame (`ui/mount.tsx`):
 - **Zusammen live / Live together** (`live-together/`, its
   [README](live-together/README.md); the user guide and own host are
   [`docs/demo/LIVE.md`](../../../../docs/demo/LIVE.md)): two devices share a
-  pointer and short notes. It loads lazily once asked for: the overview's
-  Features card, its section in the demo controls, the phone's More row,
-  Alt+Shift+L or a `?demo-connect` link. `vite-plugin.ts` (`demoLiveScripts`)
-  adds the transport `public/demo-live/client.js` and the network map
-  `map.js` as classic scripts to every demo page; `scripts/offline-html/pack.cjs`
-  inlines both into the single file.
+  pointer and short notes. It loads lazily once asked for: a `?demo-connect`
+  link or the overview's Features card; with the demo tools also its section
+  in the demo controls, the phone's More row and Alt+Shift+L
+  (`liveTogetherOffered`). The plain address shows none of it.
+  `vite-plugin.ts` (`demoLiveScripts`) adds the transport
+  `public/demo-live/client.js` as a classic script to every demo page (it
+  draws nothing and calls no host until a session starts);
+  `scripts/offline-html/pack.cjs` inlines it into the single file. Its start
+  screen links to the [Netzplan](#netzplan-netzplan) where that route opens.
 - **Demo anpassen / Tailor the demo** (`settings/section.tsx`), in the demo
   controls below the brand: see [Tailor the demo](#tailor-the-demo). The
   overview's Modules section switches the same parts.

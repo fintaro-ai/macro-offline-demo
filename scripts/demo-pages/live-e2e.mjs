@@ -373,19 +373,19 @@ async function nextInvite(a, oldAnswer, prefix) {
   await a.page.getByRole('button', { name: /^(Abbrechen|Cancel)$/ }).first().click();
 }
 
-/** B's start screen (from the ended notice's New invite) and the Netzplan, as touch targets. */
+/**
+ * B's start screen (from the ended notice's New invite), as touch targets. B
+ * is a plain page, so it offers no Netzplan (that needs `?demo-map` or the
+ * demo tools).
+ */
 async function phoneStart(b, prefix) {
   await b.page.getByRole('button', { name: /^(Neue Einladung|New invite)$/ }).first().click();
   await b.page.locator('[data-demo-live-dialog="start"]').waitFor({ timeout: 10_000 });
   await b.page.locator('[data-demo-live-tech]').click();
-  await b.page.locator('[data-demo-live-map]').waitFor({ timeout: 5_000 });
+  await b.page.waitForTimeout(400);
   await shot(b, `${prefix}-12-start`);
-  await touchTargets(b.page, '[data-demo-live-have-invite], [data-demo-live-tech], [data-demo-live-map]', 'start screen');
-  await b.page.locator('[data-demo-live-map]').click();
-  await b.page.locator('section[aria-label="Infrastrukturkarte"] footer button').first().waitFor({ timeout: 10_000 });
-  await shot(b, `${prefix}-13-map`);
-  await touchTargets(b.page, 'section[aria-label="Infrastrukturkarte"] footer button, section[aria-label="Infrastrukturkarte"] header button', 'Netzplan');
-  await b.page.locator('section[aria-label="Infrastrukturkarte"] header button.close').click();
+  if (await b.page.locator('[data-demo-live-map]').count()) throw Error('a plain page offered the Netzplan');
+  await touchTargets(b.page, '[data-demo-live-have-invite], [data-demo-live-tech]', 'start screen');
 }
 
 /**
@@ -469,6 +469,11 @@ async function baselineScenario(browser, base) {
     await open(a.page, withLocale(base));
     await ready(a.page);
     await a.page.waitForTimeout(3000);
+    // Alt+Shift+L opens nothing without the demo tools or a live link.
+    await a.page.keyboard.press('Alt+Shift+KeyL');
+    await a.page.waitForTimeout(1000);
+    const shown = await a.page.locator('[data-demo-live-dialog], [data-demo-live-rail], [data-demo-live-island]').count();
+    if (shown > 0) throw Error('the plain page shows live UI');
     const loaded = await a.page.evaluate(() => document.documentElement.dataset.demoLiveTogether ?? null);
     const transport = await a.page.evaluate(() => typeof window.MacroLive?.status === 'function');
     if (loaded !== null) throw Error('the live-together module loaded without a live link');

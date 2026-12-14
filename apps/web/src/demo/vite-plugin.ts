@@ -128,12 +128,13 @@ export function demoHtml(options: {
 
 /**
  * "Zusammen live" (src/demo/live-together, docs/demo/LIVE.md): the plain
- * transport (`public/demo-live/client.js`) and the Netzplan (`map.js`) as
- * classic scripts ahead of the app module, in the dev server and in builds,
- * so direct pairing can be tried on the dev server too. Builds use `./` so
- * the site runs from any folder; `scripts/offline-html/pack.cjs` inlines both
- * tags and `scripts/demo-pages/live-host.mjs` refuses a site without the
- * client tag.
+ * transport (`public/demo-live/client.js`) as a classic script ahead of the
+ * app module, in the dev server and in builds, so it takes a `?demo-connect`
+ * link out of the address before the app routes. It draws nothing and sends
+ * no request until a session is started; the UI loads only then
+ * (`live-together/request.ts`). Builds use `./` so the site runs from any
+ * folder; `scripts/offline-html/pack.cjs` inlines the tag and
+ * `scripts/demo-pages/live-host.mjs` refuses a site without it.
  */
 function demoLiveScripts(): Plugin {
   let prefix = './';
@@ -148,7 +149,7 @@ function demoLiveScripts(): Plugin {
       handler: (html) =>
         html.replace(
           '</head>',
-          `<script data-demo-live src="${prefix}demo-live/client.js"></script>\n    <script data-demo-live src="${prefix}demo-live/map.js"></script>\n  </head>`
+          `<script data-demo-live src="${prefix}demo-live/client.js"></script>\n  </head>`
         ),
     },
   };

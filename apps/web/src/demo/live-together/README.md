@@ -8,8 +8,9 @@ else. Content, files and data stay on each device. Demo builds only.
 | File | Owns |
 | --- | --- |
 | `public/demo-live/client.js` | The transport, plain JS (`window.MacroLive`): the only code that touches `RTCPeerConnection` and `/__macro_live`. Frozen API: `boot`, `mount`, `offer`, `answer`, `accept`, `send`, `close`, `status`. |
-| `request.ts` | Whether the module should load (a link, the demo controls, the overview's `feature-live-together` card, the phone's More row, Alt+Shift+L); imports nothing of the app, since the demo shell's mount reads it on every page. |
-| `hotkey.ts` | Alt+Shift+L (`event.code === 'KeyL'`), ignored in text fields. |
+| `request.ts` | Whether the module should load (a link, the demo controls, the overview's `feature-live-together` card, the phone's More row, Alt+Shift+L), and whether the lasting entry points may offer it (`liveTogetherOffered`: the demo tools, or a session already asked for); imports nothing of the app but `../tools`, since the demo shell's mount reads it on every page. |
+| `hotkey.ts` | Alt+Shift+L (`event.code === 'KeyL'`), ignored in text fields and on a plain page (`liveTogetherOffered`). |
+| `netzplan.ts` | The start screen's and the demo controls' link to the [Netzplan](../netzplan/), offered only where its route opens (`?demo-map` or the demo tools). |
 | `bridge.ts` | Mirrors the transport's status and events into one store, owns the spans and clears notes and pointer when a session ends. `createLiveTogether(api)` takes the transport, so tests pass `fake-live.ts`. |
 | `host-guard.ts` | Once a tab has seen a host session: a lazy chunk that fails because the host stopped never reloads the tab into the browser's error page. It checks whether the page's origin answers; if it does, the app's own recovery (`recoverFromFailedLoad`) runs, otherwise the tab stays and says so (a short notice, once per burst of failed chunks). It takes `vite:preloadError` through `failed-load.ts`, a seat the demo installer adds before `index.tsx` adds its own listener (listeners run in the order added). |
 | `app-shown.ts` | Holds a notice until the boot shell leaves: a guest link connects, or the host refuses a link, while the app still boots. |
@@ -23,8 +24,9 @@ else. Content, files and data stay on each device. Demo builds only.
 | `panel.tsx` | The demo controls' section (order 650). |
 
 The page that never asks loads none of this: no request reaches
-`/__macro_live`, and `<html data-demo-live-together>` stays unset
-(`scripts/demo-pages/live-e2e.mjs` checks both).
+`/__macro_live`, `<html data-demo-live-together>` stays unset, and without
+the demo tools neither the More row nor Alt+Shift+L offers it
+(`scripts/demo-pages/live-e2e.mjs` checks the page and the hotkey).
 
 ## Links
 

@@ -7,7 +7,7 @@ import PresentationIcon from '@icon/system/regular/presentation.svg';
 import ShareNetworkIcon from '@icon/system/regular/share-network.svg';
 import { Show } from 'solid-js';
 import {
-  liveTogetherAvailable,
+  liveTogetherOffered,
   liveTogetherSessionActive,
   requestLiveTogether,
 } from '../live-together/request';
@@ -18,7 +18,7 @@ import { demoShellVisible, requestDemoShell } from './visibility';
 export function DemoMoreMenuItem() {
   return (
     <>
-      <Show when={liveTogetherAvailable()}>
+      <Show when={liveTogetherOffered()}>
         <MobileDrawer.Close
           as={MobileDrawer.Item}
           aria-label={t('demoLiveTogether.menuItem')}

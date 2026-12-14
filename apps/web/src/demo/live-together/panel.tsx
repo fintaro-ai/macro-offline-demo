@@ -8,6 +8,7 @@ import { lazyNamed } from '@core/util/lazyNamed';
 import { Button } from '@ui';
 import { Show, Suspense } from 'solid-js';
 import { registerDemoPanelSection } from '../ui/extensions';
+import { netzplanOffered, openNetzplan } from './netzplan';
 import {
   liveTogetherAvailable,
   liveTogetherSessionActive,
@@ -18,10 +19,6 @@ const LiveTogetherPanelControls = lazyNamed(
   () => import('./panel-controls'),
   'LiveTogetherPanelControls'
 );
-
-function netMap(): { open(): void } | undefined {
-  return (window as unknown as { MacroNetMap?: { open(): void } }).MacroNetMap;
-}
 
 export function LiveTogetherSection() {
   return (
@@ -44,11 +41,11 @@ export function LiveTogetherSection() {
               >
                 {t('demoLiveTogether.start')}
               </Button>
-              <Show when={netMap()}>
+              <Show when={netzplanOffered()}>
                 <Button
                   size="sm"
                   variant="secondary"
-                  onClick={() => netMap()?.open()}
+                  onClick={openNetzplan}
                 >
                   {t('demoLiveTogether.mapOpen')}
                 </Button>

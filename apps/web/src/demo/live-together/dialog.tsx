@@ -38,6 +38,7 @@ import {
   reasonText,
   routeLabel,
 } from './bridge';
+import { netzplanOffered, openNetzplan } from './netzplan';
 import { LiveQrCode } from './qr-code';
 
 /** The link a camera opens: the invite in the hash, or the bare code over file://. */
@@ -255,14 +256,14 @@ function StartScreen(props: { live: LiveTogether }) {
             <p class="text-xs leading-5 text-ink-muted">
               {t('demoLiveTogether.techBody')}
             </p>
-            <Show when={netMap()}>
+            <Show when={netzplanOffered()}>
               <Button
                 variant="secondary"
                 size="sm"
                 class="mobile:min-h-11"
                 onClick={() => {
                   props.live.closeDialog();
-                  netMap()?.open();
+                  openNetzplan();
                 }}
                 data-demo-live-map
               >
@@ -274,13 +275,6 @@ function StartScreen(props: { live: LiveTogether }) {
       </div>
     </div>
   );
-}
-
-/** The Netzplan add-on (`public/demo-live/map.js`), when the page has it. */
-export function netMap(): { open(): void; close(): void } | undefined {
-  return (
-    window as unknown as { MacroNetMap?: { open(): void; close(): void } }
-  ).MacroNetMap;
 }
 
 function QrSlot(props: {

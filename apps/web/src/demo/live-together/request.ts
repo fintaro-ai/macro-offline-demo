@@ -4,10 +4,11 @@
  * Alt+Shift+L) ask here;
  * `bridge.ts` loads only once one of them, or a link, wants it.
  *
- * This module imports no app module: the demo shell's mount reads it on every
- * page load.
+ * This module imports no app module (only `../tools`, which imports none):
+ * the demo shell's mount reads it on every page load.
  */
 import { createSignal } from 'solid-js';
+import { DEMO_TOOLS } from '../tools';
 
 /** What `public/demo-live/client.js` took out of the address before the app routed. */
 export type LiveBoot = {
@@ -46,6 +47,15 @@ export function liveTogetherBoot(): LiveBoot | undefined {
 /** A link asked for it, or an entry point did: load the module. */
 export function liveTogetherWanted(): boolean {
   return liveTogetherBoot()?.kind !== undefined || request() !== undefined;
+}
+
+/**
+ * Whether a lasting entry point (the phone's More row, Alt+Shift+L) may
+ * offer it: with the demo tools, or once a link or the overview's card
+ * started it. The plain demo address shows nothing live.
+ */
+export function liveTogetherOffered(): boolean {
+  return liveTogetherAvailable() && (DEMO_TOOLS || liveTogetherWanted());
 }
 
 /** Opens the dialog (loading the module first if need be). */
