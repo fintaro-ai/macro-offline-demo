@@ -18,6 +18,8 @@ export const invoice = {
 export const net = invoice.seats * invoice.price;
 export const vat = (net * invoice.vatPercent) / 100;
 export const gross = net + vat;
-export const due = new Date(Date.parse(invoice.date) + invoice.termDays * 86400000)
+export const due = new Date(
+  Date.parse(invoice.date) + invoice.termDays * 86400000
+)
   .toISOString()
   .slice(0, 10);

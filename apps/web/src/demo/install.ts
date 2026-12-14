@@ -13,12 +13,10 @@
  */
 
 import { bootKitId } from './agent/persona/current';
-import { invoiceWorkspace } from './finance/invoice-workspace';
-import { invoice } from './seed/email/invoice';
-import { ids } from './store/ids';
 import { applyTourBootParam } from './agent/runtime/tour-link';
 import { applySimulatorFrameEnvironment } from './booking/frame-env';
 import { applyDesktopTabsBootParam } from './desktop-tabs/request';
+import { invoiceWorkspace } from './finance/invoice-workspace';
 import { bootDemoFocus } from './focus/state';
 import { applyGalleryBootParam } from './gallery/request';
 import {
@@ -36,6 +34,7 @@ import { recordDemoIssue } from './runtime/diagnostics';
 import { installDemoMedia } from './runtime/media';
 import { installDemoNetwork } from './runtime/network';
 import { detach } from './runtime/timing';
+import { invoice } from './seed/email/invoice';
 import {
   applySettingsBootParams,
   bootChoice,
@@ -43,6 +42,7 @@ import {
 } from './settings/choice';
 import { setDemoStore } from './store/current';
 import { loadHooks } from './store/hooks';
+import { ids } from './store/ids';
 import {
   beginOnboardingPreview,
   bootInterfaceLanguage,
@@ -117,7 +117,9 @@ async function loadDemo(store: DemoStore): Promise<void> {
 
   const meta = readDemoMeta();
   const version = seeds.demoSeedVersion();
-  let persistence = isStudioOnboardingPreview() ? memoryPersistence() : undefined;
+  let persistence = isStudioOnboardingPreview()
+    ? memoryPersistence()
+    : undefined;
   if (!persistence && bootKitId() === 'fintaro-workspace') {
     persistence = invoiceWorkspace(
       await openDemoPersistence(),

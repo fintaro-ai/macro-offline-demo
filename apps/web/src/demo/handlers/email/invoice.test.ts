@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { executeDemoGraphql } from '../../graphql/executor';
 import { handleDemoRequest } from '../../runtime/router';
-import { ids } from '../../store/ids';
 import { demoSeedVersion, seedWorld } from '../../seed';
+import { ids } from '../../store/ids';
 import '../../seed/auth';
 import '../../seed/email';
+import { invoiceWorkspace } from '../../finance/invoice-workspace';
 import { TASKS } from '../../seed/tasks-projects-databases/work';
 import { DEMO_LINK_PRESETS, presetLink } from '../../settings/link';
 import { setDemoStore } from '../../store/current';
-import { invoiceWorkspace } from '../../finance/invoice-workspace';
 import { memoryPersistence } from '../../store/persistence';
 import { DemoStore } from '../../store/store';
 import { assetBlob } from '../documents-editors/files/assets';
@@ -32,23 +32,29 @@ describe.each(['de', 'en'] as const)('invoice review in %s', (locale) => {
     expect(await workspace.read(key)).toBeUndefined();
     await workspace.write(key, original);
     expect(await db.read(key)).toEqual(previous);
-    expect(await invoiceWorkspace(db, version, requestId).read(key)).toEqual(original);
+    expect(await invoiceWorkspace(db, version, requestId).read(key)).toEqual(
+      original
+    );
 
     const compatible = memoryPersistence();
     original.kv['personal-note'] = 'edited in previous invoice build';
     await compatible.write(key, original);
-    expect(await invoiceWorkspace(compatible, version, requestId).read(key)).toEqual(
-      original
-    );
+    expect(
+      await invoiceWorkspace(compatible, version, requestId).read(key)
+    ).toEqual(original);
     expect(
       await invoiceWorkspace(compatible, version + 1, requestId).read(key)
     ).toBeUndefined();
   });
 
   it('opens the actual invoice reply, preserves it on reload and sends once on approval', async () => {
-    const preset = DEMO_LINK_PRESETS.find((entry) => entry.id === 'fintaro-rechnung');
+    const preset = DEMO_LINK_PRESETS.find(
+      (entry) => entry.id === 'fintaro-rechnung'
+    );
     if (!preset) throw new Error('Missing invoice link');
-    const url = new URL(presetLink('file:///Demo.html?demo-tour#/home', preset));
+    const url = new URL(
+      presetLink('file:///Demo.html?demo-tour#/home', preset)
+    );
     expect(url.searchParams.get('demo-brand')).toBe('fintaro-workspace');
     expect(url.searchParams.get('demo-preset')).toBe('minimal');
     for (const key of ['demo-tour', 'demo-reset', 'demo-start', 'demo-tools']) {
@@ -84,7 +90,9 @@ describe.each(['de', 'en'] as const)('invoice review in %s', (locale) => {
     expect(request.attachments[0]?.asset).toBe('pdf:rechnung-kaltenbach');
     const preview = (id: string) =>
       handleDemoRequest(
-        new Request(`https://demo.invalid/email/email/attachments/${id}/document_id`)
+        new Request(
+          `https://demo.invalid/email/email/attachments/${id}/document_id`
+        )
       );
     const [attachment] = request.attachments;
     if (!attachment) throw new Error('Missing customer attachment');
@@ -96,7 +104,11 @@ describe.each(['de', 'en'] as const)('invoice review in %s', (locale) => {
       document_id: ids.uuid('doc:ausgangsrechnung-kaltenbach'),
     });
     const pdf = emailDocument('rechnung-kaltenbach', locale);
-    const drive = await assetBlob('ausgangsrechnung-kaltenbach', locale, 'application/pdf');
+    const drive = await assetBlob(
+      'ausgangsrechnung-kaltenbach',
+      locale,
+      'application/pdf'
+    );
     if (!pdf || !drive) throw new Error('Missing invoice');
     const reader = new FileReader();
     const read = new Promise((resolve, reject) => {
@@ -104,7 +116,9 @@ describe.each(['de', 'en'] as const)('invoice review in %s', (locale) => {
       reader.onerror = () => reject(reader.error);
     });
     reader.readAsDataURL(drive);
-    expect(await read).toBe(`data:application/pdf;base64,${toBase64(pdf.bytes)}`);
+    expect(await read).toBe(
+      `data:application/pdf;base64,${toBase64(pdf.bytes)}`
+    );
     const task = TASKS.find((t) => t.key === 'kaltenbach-rechnung');
     expect(task?.t[locale]).toContain('2026-1187');
     expect(task?.md?.[locale]).toContain('PO-4410');
@@ -150,6 +164,8 @@ describe.each(['de', 'en'] as const)('invoice review in %s', (locale) => {
       });
     }
     expect(reopened.sends.count()).toBe(1);
-    expect(reopened.messages.count((m) => m.threadId === threadId && m.isSent)).toBe(1);
+    expect(
+      reopened.messages.count((m) => m.threadId === threadId && m.isSent)
+    ).toBe(1);
   });
 });

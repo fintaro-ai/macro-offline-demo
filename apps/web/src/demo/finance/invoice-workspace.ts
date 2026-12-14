@@ -17,7 +17,8 @@ export function invoiceWorkspace(
       const previous = await storage.read(key);
       if (previous?.version !== version) return;
       const request = previous.tables.email_messages?.[requestId] as
-        EmailMessageRow | undefined;
+        | EmailMessageRow
+        | undefined;
       return request?.attachments?.[0]?.documentId ? previous : undefined;
     },
     write: (key, world) => storage.write(`${key}:fintaro`, world),
