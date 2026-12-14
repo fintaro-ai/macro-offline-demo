@@ -884,7 +884,7 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   every choice as a big card with its screenshot (the gallery's `Shot` and
   manifest, neutral placeholder without one), a title, one line and an
   action, in sections UI variants, Themes and brands, Logo, Onboarding and
-  focus, Features, File types, Demo options (`OVERVIEW_SECTIONS`). The sticky
+  focus, Features, Dashboards, File types, Demo options (`OVERVIEW_SECTIONS`). The sticky
   bar on top (`gallery/view-toolbar.tsx`, shared with the gallery page) is one
   short row: the search (every word must match) and one chip per section with
   its card count that jumps to the section and follows the one in view
@@ -1237,9 +1237,31 @@ tools (`galleryAllowed`).
   (`ui/overview.tsx`) shows the same shots on its look cards, and its other
   cards (`overview-cards.ts`) share the manifest under their own ids.
   The "Agents find leads" card (`feature-lead-hunt`, a `page` card whose path is
-  `LEAD_HUNT_PATH`, `?demo-live=lead-hunt`) opens the live scene in a new tab; it
-  has no shot of its own (`shotOf` is undefined for a page card), so it shows the
-  placeholder until a shot is added to the manifest by hand.
+  `LEAD_HUNT_PATH`, `?demo-live=lead-hunt`) opens the live scene in a new tab;
+  `shotOf` is undefined for a page card, and the screenshot script shoots such a
+  card on its own page instead (see below), so it shows the placeholder until it
+  is shot.
+- **Dashboards** (`dashboard-cards.ts`, section `dashboards` right after the
+  features, every card marked new): each dashboard demo as its own card, each
+  checked to open in the running demo:
+  - `dashboard-builder`: the Agents composer with the dashboard builder on Mein
+    Tag (`?demo-dashboard-builder=1&workspace-shell=off#/agents`, new tab;
+    [Personal dashboards](#personal-dashboards-in-the-native-ui)).
+  - `dashboard-live`: the live scene `html-dashboard` (`?demo-live=html-dashboard`,
+    new tab; [Live editing](#live-editing-live-edit)).
+  - `dashboard-cashflow`, `dashboard-roi`, `dashboard-pipeline`: the seeded HTML
+    dashboards `artefakt-liquiditaet`, `artefakt-roi-rechner` and
+    `artefakt-pipeline` on their Code block route (`/code/<id>`; desktop opens
+    them inline in Drive; [HTML artifacts](#html-artifacts-handlersdocuments-editorsgenerateartifacts)).
+  - `dashboard-agent`: the agent teammate's dashboard on its profile
+    (`/agent-accounts/<id>`, the id from `seed/agent-teammate-id.ts`).
+  - `dashboard-workspace`: the workspace theme's dashboard
+    (`?workspace-shell#/workspace/dashboard`, new tab; this turns the theme on
+    for the browser, like the parameter always does).
+  Home's "Add as dashboard" tiles have no card: Home shows none until a person
+  adds one. The `dashboard/:dashboardId` route has no demo answer either. The
+  parts these cards need are `agents` and `drive`; the preset `dashboards`
+  (Tailor the demo) keeps them.
 - `scripts/gallery-shots.ts` takes the shots (see Smoke check and e2e suite).
 - Tests: `bunx vitest run --project demo src/demo/gallery
   src/demo/scripts/gallery-shots.test.ts src/demo/ui/overview.test.tsx`.
@@ -2461,8 +2483,10 @@ shown by default unless it is opt-in) and how it is hidden: nav ids, routes, cre
 entries, Settings tabs, promotion cards, feature flags, WebMCP tools, live
 agent chapters and commands, or a direct check in app code. Groups: start
 page, navigation, AI, integrations and the demo layer (offered only with
-`?demo-tools`). `presets.ts` holds `original`, `sales`, `communication` and
-`minimal`. `choice.ts` parses, stores and links the choice; `state.ts` is the
+`?demo-tools`). `presets.ts` holds `original`, `sales`, `communication`,
+`minimal` and `dashboards` (the setup noise of `minimal` plus For you,
+Passwords and Activity hidden; Agents, Drive and every area a dashboard block
+counts stay). `choice.ts` parses, stores and links the choice; `state.ts` is the
 running page's signal; app code reads it through one accessor per kind in
 `access.ts` (`demoShows`, `demoNavShown`, `demoRouteShown`, …), always behind
 `DEMO_MODE`.
@@ -2521,7 +2545,13 @@ running page's signal; app code reads it through one accessor per kind in
   Warmthunder kit, German and light, without the tools:
   `?demo-preset=original&demo-locale=de&demo-theme=light&demo-ui=warmthunder`;
   with an applied Kira or Fintaro kit (`&demo-brand=kira`) the tab rail wears
-  that brand and its house AI waits at the foot of the rail.
+  that brand and its house AI waits at the foot of the rail. „Dashboard-Builder
+  · Mein Tag“ and „Live gebautes Dashboard“ carry the `dashboards` preset,
+  German, light, signed in and the workspace theme off; the first opens the
+  builder (`DemoLinkOptions.dashboardBuilder`, which writes
+  `demo-dashboard-builder=1` and always opens on `/agents`), the second plays
+  the scene (`DemoLinkOptions.live`, `demo-live=<scene>`):
+  `?demo-preset=dashboards&demo-clean&demo-start=signed-in&demo-locale=de&demo-theme=light&workspace-shell=off&demo-dashboard-builder=1#/agents`.
 - **Branding Studio kits** may carry `demo: { preset?, hide?, show? }`
   (`studio/engine/types.ts`); an applied kit applies it unless the presenter
   switched parts by hand. „Zurücksetzen“ hands the choice back to the kits.
@@ -2665,14 +2695,19 @@ Macro's navigation (sidebar, rail, phone dock), nothing leaving the page;
 `--budgets` compares with `kitBudgets` in `variants/kit/contract.ts` (run it
 on a static build).
 `bun src/demo/scripts/gallery-shots.ts <url> [--out=public/demo-gallery]
-[--locale=de|en] [--devices=desktop,phone] [--sections=kits,logo,start,features,files,options]
+[--locale=de|en] [--devices=desktop,phone] [--sections=kits,logo,start,features,dashboards,files,options]
 [--cards=<id>,…] [--format=webp|png]` takes the [demo gallery](#demo-gallery-gallery)'s
 and the demo overview's screenshots against a served static build: each look
 card's own link plus `demo-fast`, and for an overview card that opens
 something in the app (`shotOf(card) === 'app'`) the plain demo with its tools
 (`overviewShotUrl`, without `?demo-clean`, so the shell is mounted), where it
 opens the controls with Alt+Shift+D (on the phone through the dock's More menu,
-which has no shortcut) and presses the card's button; in a fresh context with the card's colour scheme (desktop
+which has no shortcut) and presses the card's button; for a card that opens a
+page in a new tab (a `page` action, except the hosted-only original
+Warmthunder) that page itself (`pageShotUrl`: the card's path plus
+`demo-locale`, `demo-start=signed-in` and `demo-fast`), waiting for a live
+scene's whole run (`[data-demo-live-dock][data-status="finished"]`,
+`live-edit/layer.tsx`); in a fresh context with the card's colour scheme (desktop
 1440x900, phone 390x844 with touch, device scale factor 1), after the demo
 and, for a kit, its live frame's ready (`iframe[data-kit-live-frame][data-ready]`),
 with no request in flight (`trackTraffic` from `smoke.ts`), its fonts loaded
