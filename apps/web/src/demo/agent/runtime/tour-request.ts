@@ -1,19 +1,25 @@
 export const DEMO_TOUR_PARAM = 'demo-tour';
 
-// Each chapter's id is its file name. Vite emits only the keys here, keeping
-// the agent's scripts out of the startup bundle. The registry test checks both.
-export const TOUR_CHAPTER_IDS = Object.keys(
-  import.meta.glob([
-    '../scripts/*.ts',
-    '!../scripts/*.test.ts',
-    '!../scripts/*-steps.ts',
-    '!../scripts/{index,areas,replay,soft-wait}.ts',
-  ])
-).map((path) => path.slice('../scripts/'.length, -3));
+/**
+ * Each chapter's id is its file name. Only the keys are read, keeping the
+ * agent's scripts out of the startup bundle; the registry test checks both.
+ * The glob sits in a function, not at module level, so a build that never
+ * asks (`DEMO_MODE` off, see `../../tools.ts`) drops it with its loaders.
+ */
+export function tourChapterIds(): string[] {
+  return Object.keys(
+    import.meta.glob([
+      '../scripts/*.ts',
+      '!../scripts/*.test.ts',
+      '!../scripts/*-steps.ts',
+      '!../scripts/{index,areas,replay,soft-wait}.ts',
+    ])
+  ).map((path) => path.slice('../scripts/'.length, -3));
+}
 
 export function tourChapterId(value: string | null): string | undefined {
   const id = value?.trim().toLowerCase();
-  return id && TOUR_CHAPTER_IDS.includes(id) ? id : undefined;
+  return id && tourChapterIds().includes(id) ? id : undefined;
 }
 
 export function toolsChoice(params: URLSearchParams): boolean | undefined {
