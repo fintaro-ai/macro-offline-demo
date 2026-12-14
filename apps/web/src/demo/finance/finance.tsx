@@ -726,9 +726,13 @@ export function Finance(props: {
             </For>
           </select>
         </header>
+        {/* Five labelled sections do not fit one row on a phone or in a
+            narrow split; `wrap` lets the pills flow onto a second line
+            instead of truncating or clipping them. */}
         <Tabs
           aria-label={tr('Finanzbereiche', 'Finance areas')}
           class="self-start"
+          wrap
           options={views.map((view) => ({
             value: view,
             label: titles[view],
