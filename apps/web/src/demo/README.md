@@ -795,7 +795,7 @@ everything else.
 | `macro-demo:world:ui-kit-theme` | The `?demo-theme` value a `?demo-ui` link carried (`variants/ui-request.ts`), until the kit shell reads it once into its own theme setting and removes it. |
 | `macro-demo:desktop-tabs` | `1` while [Desktop tabs](#desktop-tabs-desktop-tabs) is on; absent means off (`desktop-tabs/request.ts`). Cleared by a full reset, kept by a language or start switch. Switching the mode off removes only this key. The tabs themselves live in the app's own tab persistence (`macro:desktop:tabs:<user>`, `tab-layout/tab-persistence.ts`), which the switch never touches: it stays in localStorage after the mode is off (and comes back if the mode is switched on again) until a demo start or reset clears the page's storage. |
 | `macro-demo:workspace-shell` | The workspace shell's choice: the wordmark name, or `1` for on without a name; absent means off (`features/workspace-shell/request.ts`, switched by the [Workspace theme](#workspace-theme-workspace-theme) controls). Kept by a reset, a language or a start switch. The link's `?workspace-shell` is read on every load and wins over it. |
-| `macro-demo:overview-view`, `macro-demo:gallery-view` | The card size and the folded sections of the demo overview and of the gallery page (`gallery/view-state.ts`), a per-viewer convenience. Kept by starts and language switches, cleared by „Demo-Daten zurücksetzen“ together with `macro-demo:shell` (`clearShellState`); **Reset view** writes the defaults back. |
+| `macro-demo:overview-view`, `macro-demo:gallery-view`, `macro-demo:overview-modules` | The card size and the folded sections of the demo overview and of the gallery page, and the Modules section's filter and view (`gallery/view-state.ts`), a per-viewer convenience. Kept by starts and language switches, cleared by „Demo-Daten zurücksetzen“ together with `macro-demo:shell` (`clearShellState`); **Reset view** writes the defaults back. |
 | `macro-demo:focus-mode` | The viewer's [focus mode](#focus-modes-focus) (`focus/mode.ts`); absent means `classic`. Cleared by a full reset, kept by a language switch. |
 | `macro-demo:logo-variant` | The viewer's [logo variant](#url-parameters-read-before-the-hash-removed-once-applied) for a kit's sidebar (`studio/engine/logo-request.ts`); absent means `workspace`. Cleared by a full reset. |
 | `macro-demo:brand-light-default` | Set while the stored theme mode `light` was the branded demo's choice, not the visitor's (`studio/engine/brand-defaults.ts`). |
@@ -883,7 +883,7 @@ lazily beside the router's root frame (`ui/mount.tsx`):
 - **Demo overview** (`ui/overview.tsx`, model in `gallery/overview-cards.ts`):
   every choice as a big card with its screenshot (the gallery's `Shot` and
   manifest, neutral placeholder without one), a title, one line and an
-  action, in sections UI variants, Themes and brands, Logo, Onboarding and
+  action, in sections Modules, UI variants, Themes and brands, Logo, Onboarding and
   focus, Features, Dashboards, File types, Demo options (`OVERVIEW_SECTIONS`). The sticky
   bar on top (`gallery/view-toolbar.tsx`, shared with the gallery page) is one
   short row: the search (every word must match) and one chip per section with
@@ -944,8 +944,36 @@ lazily beside the router's root frame (`ui/mount.tsx`):
   `settings/parts.ts`; a file kind's part is in `FILE_PARTS`). Phones get
   one card per row with the phone shot beside the text. Spans
   `demo.overview_open` and `demo.overview_card`.
+- **Modules** (`ui/module-section.tsx`, model in `gallery/module-cards.ts`,
+  icons in `ui/module-icons.ts`), the overview's first section: one card per
+  switchable part of [Tailor the demo](#tailor-the-demo) (`settings/parts.ts`;
+  the demo layer only with `?demo-tools`), under the parts' group headings
+  (`DEMO_PART_GROUP_LABELS`), each with its navigation icon (the sidebar's
+  `nav-items.ts` entry of the part's first nav id, else its own glyph), name,
+  hint, screenshot and a switch bound to the same choice
+  (`setDemoPartShown(id, shown, 'overview')`): it applies live, a part read
+  once per page says so and reloads, and the reload reopens the overview
+  (`macro-demo:settings-reopen` = `overview`, `demoSettingsReopenTab`). A
+  module that is off keeps its card, dimmed and grey. Its own bar filters
+  All, On or Off (with counts), switches Gallery and List, shows „x von y
+  aktiv“ and resets to the original (`resetDemoChoice`); the filter and view
+  are remembered (`macro-demo:overview-modules`), and the overview's search
+  and Reset view apply. On a mouse device a picture held under the pointer
+  shows a large preview (`HoverCard`, 250 ms); its Live button, or a click on
+  the picture, opens the preview dialog, where Screenshot and Live switch:
+  Live loads the real module in a desktop device frame
+  (`moduleFrameUrl`: `frameAddress(…, { kit: 'saved' })` plus `demo-clean`
+  and `#<route>`), scaled to the dialog, only while the module is on and has a
+  route. One dialog, so one live frame at a time, removed on close; Open
+  navigates there. On touch a tap on the picture opens the same preview as a
+  sheet (phone frame). A module's screenshot is a feature or file card's shot
+  where one covers its route (`MODULE_SPECS`), else its own `module-<route>`
+  shot (`MODULE_SHOTS`, taken by `gallery-shots.ts --sections=modules`), else
+  its icon on a tile. Spans `demo.overview_module_switch` and
+  `demo.overview_module_live`.
 - **Demo anpassen / Tailor the demo** (`settings/section.tsx`), in the demo
-  controls below the brand: see [Tailor the demo](#tailor-the-demo).
+  controls below the brand: see [Tailor the demo](#tailor-the-demo). The
+  overview's Modules section switches the same parts.
 - **Demo-Leitfaden** (`guide/`): twelve chapters (`guide/chapters.ts`).
   „Zeigen“ navigates and points at the chapter's controls with the app's
   Tour primitive and the targets the view tours register; the view's own
@@ -2495,7 +2523,10 @@ running page's signal; app code reads it through one accessor per kind in
   hidden count, reset to original, copy link, save/rename/delete a set, and
   the grouped switches with a search, on desktop and in the phone sheet.
   Changes apply live. A part read once per page (feature flags, the live
-  agent) says so in its row; the page reloads once and the controls reopen.
+  agent) says so in its row; the page reloads once and the controls reopen
+  on the tab the switch was on. The overview's
+  [Modules](#demo-shell) section shows the same switches as cards with
+  screenshots and a live preview.
 - **Complete hiding**: a hidden part loses its entry points on desktop and
   phone (rail, More menu, dock, create menu with its commands and hotkeys,
   Settings tabs, its own buttons), its routes show the start page (router
@@ -2695,7 +2726,7 @@ Macro's navigation (sidebar, rail, phone dock), nothing leaving the page;
 `--budgets` compares with `kitBudgets` in `variants/kit/contract.ts` (run it
 on a static build).
 `bun src/demo/scripts/gallery-shots.ts <url> [--out=public/demo-gallery]
-[--locale=de|en] [--devices=desktop,phone] [--sections=kits,logo,start,features,dashboards,files,options]
+[--locale=de|en] [--devices=desktop,phone] [--sections=kits,logo,start,features,dashboards,files,options,modules]
 [--cards=<id>,…] [--format=webp|png]` takes the [demo gallery](#demo-gallery-gallery)'s
 and the demo overview's screenshots against a served static build: each look
 card's own link plus `demo-fast`, and for an overview card that opens
@@ -2707,7 +2738,8 @@ page in a new tab (a `page` action, except the hosted-only original
 Warmthunder) that page itself (`pageShotUrl`: the card's path plus
 `demo-locale`, `demo-start=signed-in` and `demo-fast`), waiting for a live
 scene's whole run (`[data-demo-live-dock][data-status="finished"]`,
-`live-edit/layer.tsx`); in a fresh context with the card's colour scheme (desktop
+`live-edit/layer.tsx`); for a Modules route no card covers (`MODULE_SHOTS`)
+the plain demo with `demo-clean` on that route (`routeShotUrl`); in a fresh context with the card's colour scheme (desktop
 1440x900, phone 390x844 with touch, device scale factor 1), after the demo
 and, for a kit, its live frame's ready (`iframe[data-kit-live-frame][data-ready]`),
 with no request in flight (`trackTraffic` from `smoke.ts`), its fonts loaded
