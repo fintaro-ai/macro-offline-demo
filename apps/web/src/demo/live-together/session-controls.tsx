@@ -7,7 +7,12 @@ import { t } from '@app/lib/i18n';
 import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { Avatar, AvatarGroup, Button, cn, TextField, ToggleSwitch } from '@ui';
 import { createEffect, For, on, Show } from 'solid-js';
-import { type LiveTogether, NOTE_LIMIT, routeLabel } from './bridge';
+import {
+  type LiveTogether,
+  NOTE_COUNTER_FROM,
+  NOTE_LIMIT,
+  routeLabel,
+} from './bridge';
 
 /** Device A and device B, B in the brand's accent like its pointer. */
 export function LivePair() {
@@ -191,15 +196,21 @@ export function LiveSessionControls(props: {
             }}
           />
         </TextField>
-        <div class="flex items-center justify-between gap-2">
-          <span
-            class={cn(
-              'text-xs tabular-nums text-ink-extra-muted',
-              live.state.draft.length >= NOTE_LIMIT && 'text-failure'
-            )}
-          >
-            {t('demoLiveTogether.counter', { count: live.state.draft.length })}
-          </span>
+        <div class="flex items-center justify-end gap-2">
+          {/* Only near the limit: short notes need no count. */}
+          <Show when={live.state.draft.length >= NOTE_COUNTER_FROM}>
+            <span
+              class={cn(
+                'mr-auto text-xs tabular-nums text-ink-extra-muted',
+                live.state.draft.length >= NOTE_LIMIT && 'text-failure'
+              )}
+              data-demo-live-counter
+            >
+              {t('demoLiveTogether.counter', {
+                count: live.state.draft.length,
+              })}
+            </span>
+          </Show>
           <Button
             size="sm"
             variant="secondary"

@@ -84,6 +84,8 @@ export type LiveNote = {
 };
 
 export const NOTE_LIMIT = 600;
+/** The note's counter shows from this many characters on. */
+export const NOTE_COUNTER_FROM = 500;
 export const NOTES_KEPT = 20;
 /** How long the rail button or island says "Getrennt" after a session. */
 export const LINGER_MS = 6000;

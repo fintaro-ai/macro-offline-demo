@@ -18,7 +18,7 @@ import { LiveSessionControls } from './session-controls';
 afterEach(cleanup);
 
 describe('Live together session controls', () => {
-  it('sends a note with Enter, shows it, and keeps the counter', async () => {
+  it('sends a note with Enter and shows it', async () => {
     const { live, emit, sent } = await liveOverFake();
     emit({ state: 'connected', role: 'a', route: 'host', network: 'wlan' });
     render(() => <LiveSessionControls live={live} />);
@@ -28,11 +28,24 @@ describe('Live together session controls', () => {
       'Short note to Device B'
     );
     fireEvent.input(field, { target: { value: 'Oben rechts' } });
-    expect(screen.getByText('11 / 600')).toBeTruthy();
     fireEvent.keyDown(field, { key: 'Enter' });
     expect(sent).toEqual([{ type: 'note', text: 'Oben rechts' }]);
     expect(screen.getByText('Oben rechts')).toBeTruthy();
     expect(field.value).toBe('');
+  });
+
+  it('shows the counter only from 500 characters', async () => {
+    const { live, emit } = await liveOverFake();
+    emit({ state: 'connected', role: 'a', route: 'host', network: 'wlan' });
+    render(() => <LiveSessionControls live={live} />);
+    const field = screen.getByLabelText<HTMLTextAreaElement>(
+      'Short note to Device B'
+    );
+    expect(screen.queryByText(/\/ 600/)).toBeNull();
+    fireEvent.input(field, { target: { value: 'x'.repeat(499) } });
+    expect(screen.queryByText(/\/ 600/)).toBeNull();
+    fireEvent.input(field, { target: { value: 'x'.repeat(500) } });
+    expect(screen.getByText('500 / 600')).toBeTruthy();
   });
 
   it('turns the pointer on and ends the session', async () => {
