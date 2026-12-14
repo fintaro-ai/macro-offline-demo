@@ -36,8 +36,9 @@ function valid(event) {
 }
 function room(network, now) {
   const sides = [0,1].map(() => ({ token: randomBytes(16).toString('hex'), until: 0, events: [] }));
-  let cursor = 0, closed = false;
-  function end() {
+  let cursor = 0, closed = false, reason = 'lease';
+  function end(why) {
+    if (!closed) reason = why;
     closed=true;
     for (const role of sides) {role.id=null; role.until=0; role.events=[];}
   }
@@ -62,8 +63,8 @@ function room(network, now) {
     } else return reply(400);
     const time = now();
     if (closed || sides.some(role => role.id && role.until <= time)) {
-      end();
-      return reply(410);
+      end('lease');
+      return reply(410, { reason });
     }
     if (side.until > time && side.id !== id) return reply(409);
     if (event && side.id !== id) return reply(409);
@@ -72,7 +73,7 @@ function room(network, now) {
     side.until = time + 10000;
     if (event) {
       if (event.type === 'bye') {
-        end();
+        end('bye');
         return reply(200,{ok:true});
       } else if(peer.until<=time) return reply(409);
       if (event.type === 'point' && peer.events.at(-1)?.event.type==='point') peer.events.pop();
@@ -87,8 +88,8 @@ function room(network, now) {
 }
 export async function start({ root, bind, port = 8787, cert, key, trustedLan, testLoopback = false, now = Date.now }) {
   const local = testLoopback && bind === '127.0.0.1';
-  const network = local ? 'wlan' : networkOf(bind);
-  if (!Object.values(networkInterfaces()).flat().some(n => n.address === bind)) throw Error('IP is not assigned locally');
+  const network = local ? 'local' : networkOf(bind);
+  if (!Object.values(networkInterfaces()).flat().some(n => n.address === bind)) throw Error(bind + ' is not assigned to this machine; this machine has ' + (privateAddresses().join(', ') || 'no private IPv4'));
   if (!Number.isInteger(port) || port < (local ? 0 : 1) || port > 65535) throw Error('Invalid port');
   if (Boolean(cert) !== Boolean(key)) throw Error('Supply both --cert and --key');
   if (!local && network === 'wlan' && !cert && !trustedLan) throw Error('Provide TLS or explicitly use --trusted-lan on trusted Wi-Fi only');
@@ -99,7 +100,7 @@ export async function start({ root, bind, port = 8787, cert, key, trustedLan, te
     if (realpathSync(file) !== file || !statSync(file).isFile()) throw Error('Not a static file');
     return file;
   }
-  if (!/data-demo-live src="\.\/demo-live\/client\.js"/.test(readFileSync(staticPath('index.html'), 'utf8'))) throw Error('Expected a compiled live demo');
+  if (!/data-demo-live src="\.\/demo-live\/client\.js"/.test(readFileSync(staticPath('index.html'), 'utf8'))) throw Error('expected a compiled live demo (index.html must load demo-live/client.js)');
   function credential(file) {
     const path = realpathSync(file);
     if (!relative(dir,path).startsWith('..' + sep)) throw Error('TLS files must be outside the demo directory');
@@ -145,19 +146,58 @@ export async function start({ root, bind, port = 8787, cert, key, trustedLan, te
       ok();
     });
   });
-  const links = ['host','join'].map((role,i) => origin.href + '?demo-connect=' + role + '#pair=' + sides[i].token);
+  // The host link carries the guest token too, so the host page can show the guest link as a QR code.
+  const links = [
+    origin.href + '?demo-connect=host#pair=' + sides[0].token + '.' + sides[1].token,
+    origin.href + '?demo-connect=join#pair=' + sides[1].token,
+  ];
   return { server, links };
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+/** This machine's private IPv4 addresses, for the hint after a bad --bind. */
+export function privateAddresses() {
+  return Object.values(networkInterfaces()).flat()
+    .filter(n => n && n.family === 'IPv4' && !n.internal)
+    .map(n => n.address)
+    .filter(ip => { try { networkOf(ip); return true; } catch { return false; } });
+}
+const HELP = `Usage: node scripts/demo-pages/live-host.mjs --root=SITE --bind=PRIVATE_IP [options]
+
+Serves a built demo site and a private relay for one live pair ("Zusammen live").
+One process is one room; start it again for new links.
+
+  --root=DIR         Built demo site (its index.html must load demo-live/client.js).
+  --bind=IP          This machine's private IPv4: 10/8, 172.16/12, 192.168/16 or Tailscale 100.64/10.
+  --port=N           Port (default 8787).
+  --cert=FILE --key=FILE
+                     TLS for Wi-Fi; both files must lie outside the site.
+  --trusted-lan      Plain HTTP on a trusted Wi-Fi only. Tailscale may use HTTP.
+  --loopback-test    Allow --bind=127.0.0.1 to try both roles on this computer.
+  --help             Show this text.
+
+Use sample data only. Share only the guest link. Ctrl+C ends the room.`;
+async function cli(argv) {
   const str = { type: 'string' };
-  const { values, positionals } = parseArgs({ allowPositionals: true, options: {
-    root:str, bind:str, port:str, cert:str, key:str, 'trusted-lan':{ type:'boolean' }, help:{ type:'boolean' },
+  const { values, positionals } = parseArgs({ args: argv, allowPositionals: true, options: {
+    root:str, bind:str, port:str, cert:str, key:str, 'trusted-lan':{ type:'boolean' },
+    'loopback-test':{ type:'boolean' }, help:{ type:'boolean' },
   }});
-  if (values.help) {
-    console.log('node live-host.mjs SITE --bind=PRIVATE_IP [--port=8787] [--cert=FILE --key=FILE]\nUse --trusted-lan only on trusted Wi-Fi. HTTP exposes demo traffic. Use sample data only. Share only the guest link. Ctrl+C ends the room.');
-  } else {
-    if (positionals.length + Number(values.root !== undefined) !== 1) throw Error('Supply one compiled demo directory');
-    const { links } = await start({ ...values, root: values.root ?? positionals[0], port: Number(values.port ?? 8787), trustedLan: values['trusted-lan'] });
-    console.log('Host: ' + links[0] + '\nGuest: ' + links[1]);
+  if (values.help) return console.log(HELP);
+  if (positionals.length + Number(values.root !== undefined) !== 1) throw Error('supply one built demo site with --root=DIR');
+  const loopback = values['loopback-test'] === true;
+  if (!(loopback && values.bind === '127.0.0.1')) {
+    try { networkOf(values.bind); } catch {
+      const own = privateAddresses();
+      throw Error((values.bind ? values.bind + ' is not a private IPv4' : '--bind is missing') +
+        (own.length ? '; this machine has ' + own.join(', ') : '; this machine has no private IPv4 (use --loopback-test --bind=127.0.0.1 to try it locally)'));
+    }
+  }
+  const { links } = await start({ ...values, root: values.root ?? positionals[0], port: Number(values.port ?? 8787),
+    trustedLan: values['trusted-lan'], testLoopback: loopback });
+  console.log('Open on this computer: ' + links[0] + '\nGuest link (also shown as a QR code on the host page): ' + links[1]);
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  try { await cli(process.argv.slice(2)); } catch (error) {
+    console.error('live-host: ' + (error?.code === 'ENOENT' ? 'no such site folder' : error?.code === 'EADDRINUSE' ? 'the port is in use' : error?.message ?? String(error)));
+    process.exit(2);
   }
 }

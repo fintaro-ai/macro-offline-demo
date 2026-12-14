@@ -82,7 +82,7 @@ const mime = {'.wasm':'application/wasm','.woff2':'font/woff2','.woff':'font/wof
  await lexer.init;
  const workerRefs=new Set();
  for(const [key,file] of all) {
-   if(/^demo-live\/(client|panel|map)\.js$/.test(key)) continue;
+   if(/^demo-live\/(client|map)\.js$/.test(key)) continue;
    if(key.endsWith('.js')) {
      const refs=new Set();
      modules[key]=transform(key,true,refs);
@@ -115,10 +115,11 @@ const mime = {'.wasm':'application/wasm','.woff2':'font/woff2','.woff':'font/wof
    html=html.replace(/<head\b[^>]*>/i, tag=>tag+launch);
  }
  // Load the add-on in the same order as Pages, without fetching adjacent files.
- html=html.replace(/<script data-demo-live src="\.\/(demo-live\/(?:client|panel|map)\.js)"><\/script>/g,(_,key)=>{
+ html=html.replace(/<script data-demo-live src="\.\/(demo-live\/(?:client|map)\.js)"><\/script>/g,(_,key)=>{
    const source=fs.readFileSync(all.get(key),'utf8').replace(/<\/script/gi,'<\\/script');
    return '<script>'+source+'</script>';
  });
+ if(/data-demo-live src=/.test(html)) throw Error('A demo-live script tag was not inlined: '+html.match(/<script data-demo-live[^>]*>/)[0]);
  const entry=html.match(/<script\b(?=[^>]*type=["']module["'])(?=[^>]*src=["']([^"']+)["'])[^>]*>[\s\S]*?<\/script>/i)?.[1];
  if(!entry || !asset('index.html',entry)) throw Error('No actual Vite entry in index.html');
  html=html.replace(/<script\b(?=[^>]*type=["']module["'])(?=[^>]*src=)[^>]*>[\s\S]*?<\/script>/gi,'');
