@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { start, networkOf } from './live-host.mjs';
+import { start, networkOf, LEASE_MS } from './live-host.mjs';
 const script = fileURLToPath(new URL('./live-host.mjs', import.meta.url));
 
 test('private addresses only', () => {
@@ -59,6 +59,10 @@ test('two roles, private assets and expiring tab leases', async t => {
   const result = await (await poll(other)).json();
   assert.deepEqual(result.events,events);
   assert.deepEqual((await (await poll(other,result.cursor)).json()).events,[]);
+  // A resent event (its first answer was lost) arrives once.
+  const numbered = {...headers,'x-demo-seq':'1'};
+  for (let i=0;i<2;i++) assert.equal((await send(numbered,{type:'note',text:'once'})).status,200);
+  assert.deepEqual((await (await poll(other,result.cursor)).json()).events,[{type:'note',text:'once'}]);
   assert.equal((await send(headers,{type:'bye'})).status,200);
   const gone = await poll(duplicate);
   assert.equal(gone.status,410);
@@ -71,7 +75,7 @@ test('two roles, private assets and expiring tab leases', async t => {
   const url=new URL(next.links[0]);
   const attempt=()=>fetch(url.origin+'/__macro_live?after=0',{headers:{...headers,origin:url.origin,authorization:'Bearer '+url.hash.slice(6,38)}});
   assert.equal((await attempt()).status,200);
-  clock += 10001;
+  clock += LEASE_MS + 1;
   const lapsed = await attempt();
   assert.equal(lapsed.status,410);
   assert.deepEqual(await lapsed.json(),{reason:'lease'});

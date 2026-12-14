@@ -130,6 +130,27 @@ test('host endings are told apart: peer-left, lost, over, in-use, invalid, unrea
 });
 const pick=s=>[s.state,s.reason,s.route];
 
+test('a dropped poll or note is retried with the same number instead of ending the session',async()=>{
+  const polls=[json(200,{cursor:0,network:'wlan',peer:false,events:[]}),Error('blip'),json(502,{}),
+    json(200,{cursor:0,network:'wlan',peer:true,events:[]})];
+  const posts=[];
+  const rt=create('http://192.168.1.4/?demo-connect=join#pair='+A,async(path,req)=>{
+    if(req.method==='POST'){posts.push(req.headers['X-Demo-Seq']);if(posts.length===1)throw Error('timeout');return json(200,{ok:true});}
+    const next=polls.shift();if(next instanceof Error)throw next;return next;
+  });
+  await tick();
+  for(let i=0;i<3;i++){rt.timers.shift()();await tick();}
+  assert.equal(rt.states.at(-1).state,'connected');
+  assert.equal(rt.states.some(s=>s.state==='error'),false);
+  rt.api.send({type:'note',text:'Hi'});
+  await tick();
+  rt.timers.pop()();await tick();
+  rt.api.send({type:'note',text:'Two'});
+  await tick();
+  assert.deepEqual(posts,['1','1','2']);
+  assert.equal(rt.states.at(-1).state,'connected');
+});
+
 test('every reason the client can report has an English string',()=>{
   const keys=new Set([...english.matchAll(/^\s+(reason[A-Za-z]+):/gm)].map(m=>m[1]));
   const codes=new Set();

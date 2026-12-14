@@ -65,6 +65,7 @@
     if (!s) return report(null, 'offline');
     clearTimeout(s.timeout);
     clearTimeout(s.poll);
+    clearTimeout(s.retry);
     if (s.shutdown) s.shutdown();
     s.channel?.close();
     s.pc?.close();
@@ -93,16 +94,23 @@
     if (!privateIP(url.hostname) || !/^https?:$/.test(url.protocol)) return stop('not-private');
     const key = Array.from(crypto.getRandomValues(new Uint8Array(12)), n=>n.toString(16).padStart(2,'0')).join('');
     const headers = {Authorization:'Bearer '+token,'X-Demo-Client':key,'Content-Type':'application/json'};
-    const request = (after, body, closing=false) => nativeFetch('/__macro_live'+after,{
-      method:body?'POST':'GET',headers,body:body && JSON.stringify(body),credentials:'omit',
+    const request = (after, body, closing=false, seq) => nativeFetch('/__macro_live'+after,{
+      method:body?'POST':'GET',headers:seq?{...headers,'X-Demo-Seq':String(seq)}:headers,
+      body:body && JSON.stringify(body),credentials:'omit',
       redirect:'error',mode:'same-origin',referrerPolicy:'no-referrer',cache:'no-store',
       signal:closing?undefined:AbortSignal.timeout(6000),keepalive:closing
     });
-    let cursor = 0, peer = false, started = false, sending = false;
+    let cursor = 0, peer = false, started = false, sending = false, misses = 0, seq = 0;
     const queue = [];
-    async function failed(res) {
+    // `again` retries a dropped request (Wi-Fi hiccup, a busy phone): the session ends only
+    // when several in a row fail, well inside the host's lease.
+    async function failed(res, again) {
       if (s !== session) return;
       const code = res?.status;
+      if (again && (!res || code>=500 || code===429) && ++misses<=5) {
+        s[again===poll?'poll':'retry']=setTimeout(again,Math.min(4000,250*2**misses));
+        return;
+      }
       if (code===410) {
         s.shutdown=undefined;
         let why;
@@ -118,20 +126,26 @@
     async function flush() {
       if (sending) return;
       sending=true;
+      let item;
       try {
         while (session===s && queue.length) {
-          const res = await request('',queue.shift());
-          if (!res.ok) return await failed(res);
+          item = queue.shift();
+          // A resent event keeps its number, so the host drops it if the first try arrived.
+          item.seq ??= ++seq;
+          const res = await request('',item.event,false,item.seq);
+          if (!res.ok) { queue.unshift(item); return await failed(res, flush); }
+          item = undefined;
+          misses = 0;
         }
-      } catch { await failed(); } finally {sending=false;}
+      } catch { if (item) queue.unshift(item); await failed(undefined, flush); } finally {sending=false;}
     }
     s.send = ev => {
       if(!peer) return false;
       if(queue.length>16){
         return false;
       }
-      if(ev.type==='point' && queue.at(-1)?.type==='point') queue.pop();
-      queue.push(ev);
+      if(ev.type==='point' && queue.at(-1)?.event.type==='point' && !queue.at(-1).seq) queue.pop();
+      queue.push({event:ev});
       void flush();
       return true;
     };
@@ -141,11 +155,12 @@
     async function poll() {
       try {
         const res = await request('?after='+cursor);
-        if (!res.ok) return await failed(res);
+        if (!res.ok) return await failed(res, poll);
         const data = await res.json();
         if (session!==s) return;
         if(!Array.isArray(data.events)||!Number.isSafeInteger(data.cursor)||data.cursor<cursor||
            !['wlan','tailscale','local'].includes(data.network)||typeof data.peer!=='boolean') return await failed();
+        misses=0;
         cursor=data.cursor;
         s.network=data.network;
         if (data.peer) s.connected=true;
@@ -154,7 +169,7 @@
         peer=data.peer;
         for (const ev of data.events) handle(s,ev);
         if (s===session) s.poll=setTimeout(poll,peer?320:1000);
-      } catch { await failed(); }
+      } catch { await failed(undefined, poll); }
     }
     report(s, 'connecting');
     void poll();

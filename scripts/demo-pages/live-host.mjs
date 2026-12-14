@@ -34,6 +34,9 @@ function valid(event) {
     default: return false;
   }
 }
+// A side that stops polling this long has gone; the room ends. Long enough for a phone
+// that is busy booting the app or briefly in the background.
+const LEASE_MS = 30_000;
 function room(network, now) {
   const sides = [0,1].map(() => ({ token: randomBytes(16).toString('hex'), until: 0, events: [] }));
   let cursor = 0, closed = false, reason = 'lease';
@@ -69,9 +72,14 @@ function room(network, now) {
     if (side.until > time && side.id !== id) return reply(409);
     if (event && side.id !== id) return reply(409);
     if (side.id !== id || side.until <= time) side.events=[];
+    if (side.id !== id) side.seq = 0;
     side.id = id;
-    side.until = time + 10000;
+    side.until = time + LEASE_MS;
     if (event) {
+      // A client resends an event whose answer it missed; the number says it already arrived.
+      const seq = Number(req.headers['x-demo-seq']);
+      const numbered = Number.isSafeInteger(seq) && seq > 0;
+      if (numbered && seq <= side.seq) return reply(200, { ok: true });
       if (event.type === 'bye') {
         end('bye');
         return reply(200,{ok:true});
@@ -79,6 +87,7 @@ function room(network, now) {
       if (event.type === 'point' && peer.events.at(-1)?.event.type==='point') peer.events.pop();
       if (peer.events.length>=128) return reply(429);
       peer.events.push({ cursor: ++cursor, event });
+      if (numbered) side.seq = seq;
       return reply(200, { ok: true });
     }
     side.events=side.events.filter(e=>e.cursor>after);
@@ -201,3 +210,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     process.exit(2);
   }
 }
+export { LEASE_MS };

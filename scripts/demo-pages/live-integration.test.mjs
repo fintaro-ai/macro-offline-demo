@@ -3,6 +3,7 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
 import { strict as assert } from 'node:assert';
+import { LEASE_MS } from './live-host.mjs';
 // Two client.js instances against the real relay room(), through synthetic in-memory
 // requests. No browser, sockets or production credentials.
 const host=readFileSync(new URL('./live-host.mjs',import.meta.url),'utf8');
@@ -22,7 +23,7 @@ function world(network) {
   function open(href) {
     const timers=[],states=[],events=[],handlers={};
     const window={addEventListener:(name,fn)=>{handlers[name]=fn},fetch:async(url,opt)=>{
-      const req={method:opt.method,headers:{authorization:opt.headers.Authorization,'x-demo-client':opt.headers['X-Demo-Client']},
+      const req={method:opt.method,headers:{authorization:opt.headers.Authorization,'x-demo-client':opt.headers['X-Demo-Client'],'x-demo-seq':opt.headers['X-Demo-Seq']},
         setEncoding(){},async *[Symbol.asyncIterator](){if(opt.body)yield opt.body}};
       return await relay(req,(status,body)=>({ok:status===200,status,json:async()=>body}),url.split('?')[1]||'');
     }};
@@ -78,7 +79,7 @@ test('a lapsed lease ends the room as lost for the side still there',async()=>{
   const B=w.open(w.links[1]);await settle();await A.tick();
   assert.equal(B.last().state,'connected');
   // B's tab goes to the background for longer than its lease.
-  w.clock.now+=10001;
+  w.clock.now+=LEASE_MS+1;
   await A.tick();
   assert.deepEqual([A.last().state,A.last().reason],['ended','lost']);
   await B.tick();
