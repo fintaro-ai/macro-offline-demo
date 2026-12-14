@@ -14,6 +14,7 @@ export type DemoPreset = {
 };
 
 export const ORIGINAL_PRESET_ID = 'original';
+export const DASHBOARDS_PRESET_ID = 'dashboards';
 
 /** Connectors, tutorials, onboarding and upgrade hints: noise in any demo. */
 const SETUP_NOISE = [
@@ -96,6 +97,16 @@ export const DEMO_PRESETS: readonly DemoPreset[] = [
     labelKey: 'demoSettings.presetMinimal',
     descriptionKey: 'demoSettings.presetMinimalHint',
     hidden: [...SETUP_NOISE],
+  },
+  {
+    // The dashboard demos (`gallery/dashboard-cards.ts`): Agents with its
+    // dashboard builder, Drive with the HTML dashboards and every area a
+    // dashboard block counts stay; setup noise goes, and so do the three
+    // areas a dashboard block only links to without a figure.
+    id: DASHBOARDS_PRESET_ID,
+    labelKey: 'demoSettings.presetDashboards',
+    descriptionKey: 'demoSettings.presetDashboardsHint',
+    hidden: [...SETUP_NOISE, 'for-you', 'passwords', 'activity'],
   },
 ];
 

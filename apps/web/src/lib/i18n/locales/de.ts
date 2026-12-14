@@ -2286,6 +2286,12 @@ export default {
     linkPresetFintaroProcess: 'Fintaro · Gesamter Ablauf',
     linkPresetFintaroProcessHint:
       'Fintaro auf Deutsch, angemeldet: Fintaro spielt eine Kundin von der Buchung bis zum gewonnenen Deal durch.',
+    linkPresetDashboardBuilder: 'Dashboard-Builder · Mein Tag',
+    linkPresetDashboardBuilderHint:
+      'Macro auf Deutsch und hell, angemeldet: Der Agenten-Composer öffnet mit dem Dashboard-Builder auf der Vorlage „Mein Tag“. Gesendet wird erst, wenn der Besucher sendet.',
+    linkPresetDashboardLive: 'Live gebautes Dashboard',
+    linkPresetDashboardLiveHint:
+      'Macro auf Deutsch und hell, angemeldet: Ein Agent schreibt ein HTML-Dashboard in eine Datei, während sich die Vorschau füllt.',
     linkPresetWarmthunder: 'Warmthunder',
     linkPresetWarmthunderHint:
       'Öffnet direkt Warmthunder, mit Macros Modulen als Tabs in einer eigenen Leiste, auf Deutsch und hell, ohne die Demo-Werkzeuge. Die Haus-KI wartet unten in der Leiste.',
@@ -2335,6 +2341,9 @@ export default {
     presetMinimal: 'Minimal',
     presetMinimalHint:
       'Die ganze App ohne Integrationen, Tutorials, Onboarding und Upgrade-Hinweise.',
+    presetDashboards: 'Dashboards',
+    presetDashboardsHint:
+      'Alles, was die Dashboard-Demos brauchen: Agenten mit dem Dashboard-Builder, Drive mit den HTML-Dashboards und jeder Bereich, den ein Dashboard zählt. Ohne Konnektoren, Tutorials, Onboarding, Upgrade-Hinweise, Für Sie, Passwörter und Aktivität.',
 
     connectTools: 'Karte „Tools verbinden“',
     connectToolsHint:

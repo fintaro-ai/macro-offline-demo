@@ -1,6 +1,7 @@
 /** A one-shot link into the native composer. Never take over an artifact,
  * existing conversation, or a split addressed by a different URL. */
-const param = 'demo-dashboard-builder';
+export const DASHBOARD_BUILDER_PARAM = 'demo-dashboard-builder';
+const param = DASHBOARD_BUILDER_PARAM;
 const agents = () => /^#\/agents\/?$/.test(location.hash);
 let requested =
   typeof location !== 'undefined' &&
