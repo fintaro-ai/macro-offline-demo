@@ -74,17 +74,22 @@ export const notices = {
     burst = undefined;
     const message = reasonText(reason, options.device);
     const hostNote = options.route === 'host';
+    // New invite opens the start screen; the notice has done its job.
+    let id: number | undefined;
     const actions = hostNote
       ? []
       : [
           {
             label: t('demoLiveTogether.newInvite'),
-            onClick: options.onNewInvite,
+            onClick: () => {
+              if (id !== undefined) toast.dismiss(id);
+              options.onNewInvite();
+            },
           },
         ];
     // Ending on purpose is not a fault: a quiet notice, not a warning.
     if (reason === 'self' || reason === 'peer-left') {
-      toast.custom({
+      id = toast.custom({
         title: message,
         icon: SignOutIcon,
         color: 'var(--color-ink-muted)',
@@ -103,7 +108,7 @@ export const notices = {
       toast.alert(message, { subtext: t('demoLiveTogether.hostNewLinks') });
       return;
     }
-    toast.alert(message, { actions });
+    id = toast.alert(message, { actions });
   },
   /**
    * The host stopped and a part of the app it serves could not load: the tab
