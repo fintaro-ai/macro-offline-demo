@@ -2,6 +2,8 @@
 
 **Meine Dashboards → +** öffnet den Baukasten direkt im neuen Agenten-Chat. Der Direktstart zeigt **Mein Tag** mit vier Bausteinen. Du kannst sie ändern, bevor du den Entwurf absendest.
 
+Der Baukasten ist ein Demo-Werkzeug. **Meine Dashboards**, **Dashboard erstellen**, der Raster-Knopf am Handy, die Freigabe im Artefakt und die Einträge-Ebene erscheinen nur mit `?demo-tools`. Die normale Adresse zeigt Macro unverändert.
+
 ![Sechs Vorlagen, vier ausgewählte Bausteine und der vorbereitete Entwurf](images/builder.png)
 
 ## Vom Entwurf zur Kundenübersicht
