@@ -227,7 +227,7 @@ function StartScreen(props: { live: LiveTogether }) {
       <Presence />
       <Button
         variant="link"
-        class="self-start px-0"
+        class="self-start px-0 mobile:min-h-11"
         onClick={() => props.live.openDialog('paste')}
         data-demo-live-have-invite
       >
@@ -237,8 +237,9 @@ function StartScreen(props: { live: LiveTogether }) {
         <Button
           variant="ghost"
           size="sm"
-          class="self-start"
+          class="self-start mobile:min-h-11"
           aria-expanded={techOpen()}
+          data-demo-live-tech
           onClick={() => setTechOpen((open) => !open)}
         >
           {t('demoLiveTogether.techTitle')}
@@ -258,10 +259,12 @@ function StartScreen(props: { live: LiveTogether }) {
               <Button
                 variant="secondary"
                 size="sm"
+                class="mobile:min-h-11"
                 onClick={() => {
                   props.live.closeDialog();
                   netMap()?.open();
                 }}
+                data-demo-live-map
               >
                 {t('demoLiveTogether.mapOpen')}
               </Button>
