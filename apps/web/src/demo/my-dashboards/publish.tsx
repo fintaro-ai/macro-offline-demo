@@ -202,6 +202,9 @@ function Panel(props: PanelProps) {
   function closePanel() {
     if (dialog?.open) return;
     ++generation;
+    // A save still in flight no longer resets busy (its run is stale), so
+    // release the buttons here or the reopened dialog stays disabled.
+    setBusy(false);
     setActive(false);
     clean();
     cleanLive();
