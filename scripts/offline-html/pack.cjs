@@ -77,7 +77,7 @@ function transform(key, main, refs) {
   for(const [s,e,v] of edits.sort((a,b)=>b[0]-a[0])) text=text.slice(0,s)+v+text.slice(e);
   return text;
 }
-const mime = {'.wasm':'application/wasm','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.mp4':'video/mp4','.mp3':'audio/mpeg','.wav':'audio/wav','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.json':'application/json','.html':'text/html'};
+const mime = {'.wasm':'application/wasm','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf','.mp4':'video/mp4','.mp3':'audio/mpeg','.wav':'audio/wav','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.ico':'image/x-icon','.json':'application/json','.html':'text/html'};
 (async()=>{
  await lexer.init;
  const workerRefs=new Set();

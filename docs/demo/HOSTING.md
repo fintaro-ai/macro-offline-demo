@@ -233,6 +233,10 @@ Geprüft: Aus demselben Build (`demo:pages:build`) entsteht eine Datei von 307 M
 `node_modules` sie enthält (im Repository: das Wurzelverzeichnis). Die esbuild-Warnungen zu `module.exports` in
 `pdf.sandbox-*.js` sind harmlos.
 
+Dateien neben der Seite, etwa das Manifest und die Bilder der Galerie (`demo-gallery/`), liest die Datei aus dem Paket:
+`boot.js` beantwortet `fetch()` und `file:`-Adressen von Bildern und Medien, die auf eine eingebettete Datei zeigen.
+`NODE_PATH=$(npm root -g) node --test scripts/offline-html/pack.test.mjs` prüft das an einem kleinen Paket.
+
 Der Link auf den Release-Anhang gehört in die README oder dorthin, wo die Adresse der Demo weitergegeben wird: Die
 Demo-Seite selbst öffnet keine fremden Adressen. Die lokale KI nutzt in der HTML-Datei immer einen
 lokalen Modellordner: Eine Seite unter `file://` kann keine Nachbardateien laden.
