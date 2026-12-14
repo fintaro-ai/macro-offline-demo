@@ -1,4 +1,4 @@
-import { createRoot } from 'solid-js';
+import { createEffect, createRoot } from 'solid-js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const notices = vi.hoisted(() => ({
@@ -114,6 +114,20 @@ describe('createLiveTogether', () => {
     expect(live.state.noteFocus).toBe(true);
     expect(live.claimNoteFocus()).toBe(true);
     expect(live.claimNoteFocus()).toBe(false);
+    // An overlay claims it from its focus scope's effect: the claim must not
+    // make that effect run again (it would hand focus back to the trigger).
+    let runs = 0;
+    const dispose = createRoot((done) => {
+      createEffect(() => {
+        runs += 1;
+        live.claimNoteFocus();
+      });
+      return done;
+    });
+    live.openControls(true);
+    expect(runs).toBe(1);
+    expect(live.state.noteFocus).toBe(true);
+    dispose();
     expect(live.sendNote(`  ${'x'.repeat(NOTE_LIMIT + 20)}  `)).toBe(true);
     expect(sent.at(-1)).toEqual({ type: 'note', text: 'x'.repeat(NOTE_LIMIT) });
     for (let i = 0; i < NOTES_KEPT + 5; i++)

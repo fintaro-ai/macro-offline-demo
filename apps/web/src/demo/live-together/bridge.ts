@@ -9,7 +9,7 @@
 import { t } from '@app/lib/i18n';
 import { beginInteraction, type Interaction } from '@app/observability/flow';
 import { ResultAsync } from 'neverthrow';
-import { createRoot } from 'solid-js';
+import { createRoot, untrack } from 'solid-js';
 import { createStore, produce } from 'solid-js/store';
 import { match } from 'ts-pattern';
 import { notices } from './notices';
@@ -378,7 +378,9 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
    * answer it (their opener's autofocus, or the open controls) clear it.
    */
   function claimNoteFocus(): boolean {
-    if (!state.noteFocus) return false;
+    // Untracked: overlays call this from their focus scope's effect, which
+    // would otherwise rerun (and hand focus back to its trigger) on the write.
+    if (!untrack(() => state.noteFocus)) return false;
     setState('noteFocus', false);
     return true;
   }
