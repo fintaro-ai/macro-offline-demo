@@ -2249,7 +2249,6 @@ export default {
     agentHomeSceneHome: 'Beranda',
     agentHomeSceneTasks: 'Buka Tugas',
     agentHomeSceneCreate: 'Buat tugas',
-    agentHomeSceneShow: 'Tugas di daftar',
     agentHomeWelcome:
       'Halo, saya agen langsung. Saya memakai aplikasi dengan kursor saya sendiri, sama seperti Anda. Ini Beranda Lena Hofer di Alpenblick Software.',
     agentHomeInbox:
@@ -2264,8 +2263,6 @@ export default {
     agentHomeSubmit: 'Itu saja yang dibutuhkan. Saya buat tugasnya.',
     agentHomeUrgent:
       'Tugas ini mendesak, jadi akan berada paling atas di daftar.',
-    agentHomeDone:
-      'Itu dia, paling atas, dengan penerima tugas dan tanggal jatuh temponya. Tugas ini adalah data demo nyata: Anda dapat membuka dan mengeditnya.',
     agentChapterBrandTitle: 'Branding',
     agentChapterBrandSummary:
       'Branding Studio: merek lain di seluruh aplikasi, pemeriksaan kontras, lalu kembali lagi.',
@@ -2313,8 +2310,6 @@ export default {
     agentReplyTaskDue: 'Saya buat tugas “{{title}}”, jatuh tempo {{date}}.',
     agentReplyTaskForDue:
       'Saya buat tugas “{{title}}” untuk {{name}}, jatuh tempo {{date}}.',
-    agentSayTaskCreated:
-      'Selesai: “{{title}}” sudah dibuat dan terbuka. Anda dapat melanjutkan mengeditnya.',
     agentReplyLanguage: 'Saya ganti demo ke {{language}}.',
     agentReplyLanguageSame: 'Demo sudah dalam {{language}}.',
     agentSayLanguage:
@@ -2515,7 +2510,6 @@ export default {
     agentFxSummarySteps: { other: '{{count}} langkah' },
     agentFxSummaryClicks: { other: '{{count}} klik' },
     agentFxSummarySeconds: { other: '{{count}} detik' },
-    agentHomeRecapTask: 'Tugas dibuat · {{name}} · jatuh tempo {{date}}',
     agentBrandRecapSwitched: 'Merek diganti · {{name}}',
     agentBrandRecapContrast: 'Kontras diperiksa',
     agentBrandRecapRestored: 'Merek dipulihkan · {{name}}',

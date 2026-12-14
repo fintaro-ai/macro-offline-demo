@@ -4186,7 +4186,6 @@ export default {
     agentHomeSceneHome: '首页',
     agentHomeSceneTasks: '打开任务',
     agentHomeSceneCreate: '创建任务',
-    agentHomeSceneShow: '列表中的任务',
     agentHomeWelcome:
       '你好，我是实时智能体。我像你一样，用自己的光标操作这个应用。这是 Alpenblick Software 的 Lena Hofer 的首页。',
     agentHomeInbox:
@@ -4199,8 +4198,6 @@ export default {
     agentHomeDue: '截止日期是周五。',
     agentHomeSubmit: '这样就够了。我来创建任务。',
     agentHomeUrgent: '这项任务很紧急，所以会排在列表最前面。',
-    agentHomeDone:
-      '就在最上面，带有负责人和截止日期。这个任务是真实的演示数据：你可以打开并编辑它。',
     agentChapterBrandTitle: '品牌',
     agentChapterBrandSummary:
       'Branding Studio：为整个应用换上另一个品牌，检查对比度，然后再换回来。',
@@ -4245,7 +4242,6 @@ export default {
     agentReplyTaskDue: '我来创建任务“{{title}}”，截止日期为 {{date}}。',
     agentReplyTaskForDue:
       '我来为 {{name}} 创建任务“{{title}}”，截止日期为 {{date}}。',
-    agentSayTaskCreated: '完成：“{{title}}”已创建并打开。你可以继续编辑。',
     agentReplyLanguage: '我把演示切换为{{language}}。',
     agentReplyLanguageSame: '演示已经是{{language}}了。',
     agentSayLanguage:
@@ -4426,7 +4422,6 @@ export default {
     agentFxSummarySeconds: {
       other: '{{count}} 秒',
     },
-    agentHomeRecapTask: '已创建任务 · {{name}} · {{date}} 截止',
     agentBrandRecapSwitched: '已切换品牌 · {{name}}',
     agentBrandRecapContrast: '已检查对比度',
     agentBrandRecapRestored: '已恢复品牌 · {{name}}',

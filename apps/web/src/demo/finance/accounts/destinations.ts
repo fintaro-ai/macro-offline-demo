@@ -1,5 +1,7 @@
+import { gross, invoice } from '../../seed/email/invoice';
 import { DRIVE_ITEMS } from '../../seed/storage-drive-projects/catalog';
 import { ids } from '../../store/ids';
+import { euro } from './ledger';
 
 // The block URL opens the document directly on touch. On desktop Macro's
 // split-router middleware upgrades it to the matching inline Drive preview.
@@ -31,7 +33,7 @@ export function taskHref(key: string): string {
   return `#/tasks/${ids.uuid(`tpd:task:${key}`)}`;
 }
 
-function threadHref(key: string): string {
+export function threadHref(key: string): string {
   return `#/mail/${ids.uuid(`email-thread:${key}`)}`;
 }
 
@@ -48,6 +50,8 @@ function group(name: string, links: Omit<Destination, 'group'>[]): Destination[]
 
 // Keep the same seed keys as the regular Macro demo. The links only navigate.
 // In particular, opening a routine or a conversation never starts a new run.
+export const contactHref = `#/companies/contact/${ids.uuid('crm-contact:kaltenbach:aigner')}`;
+
 export const destinations: Destination[] = [
   ...group('Post & Gespräche', [
     {
@@ -56,9 +60,9 @@ export const destinations: Destination[] = [
       href: '#/mail',
     },
     {
-      label: 'Korrektur der Rechnung 2026-1187',
-      detail: 'Kaltenbach bittet um 52 Lizenzen und die Bestellnummer PO-4410',
-      href: threadHref('kaltenbach-rechnung'),
+      label: `Korrektur der Rechnung ${invoice.number}`,
+      detail: `Kaltenbach meldet ${invoice.requested} Lizenzen und bittet um die Bestellnummer ${invoice.order}`,
+      href: threadHref(invoice.key),
     },
     {
       label: 'Unterlagen für die Steuerberatung',
@@ -99,13 +103,13 @@ export const destinations: Destination[] = [
     },
     {
       label: 'Ausgangsrechnung Kaltenbach',
-      detail: 'AR-2026-1187 · 45 Lizenzen und Schulung · 52.812 €',
-      href: docHref('ausgangsrechnung-kaltenbach'),
+      detail: `${invoice.number} · ${invoice.seats} Lizenzen · ${euro(gross * 100)}`,
+      href: docHref(invoice.document),
     },
     {
       label: 'Nachbestellung Kaltenbach',
       detail: 'Die Lizenzerweiterung mit der ursprünglichen Rechnung vergleichen',
-      href: docHref('bestellung-kaltenbach'),
+      href: docHref(invoice.extension.document),
     },
   ]),
   ...group('Aufgaben & Abschluss', [
@@ -171,7 +175,7 @@ export const destinations: Destination[] = [
     {
       label: 'Theresa Aigner',
       detail: 'Ansprechpartnerin in der Buchhaltung von Kaltenbach',
-      href: `#/companies/contact/${ids.uuid('crm-contact:kaltenbach:aigner')}`,
+      href: contactHref,
     },
     {
       label: 'Moser Steuerberatung',
@@ -191,7 +195,7 @@ export const destinations: Destination[] = [
     {
       label: 'Rahmenvertrag Kaltenbach',
       detail: 'Den unterzeichneten Vertrag als PDF öffnen',
-      href: docHref('rahmenvertrag-kaltenbach'),
+      href: docHref(invoice.agreement),
     },
   ]),
   ...group('Kommunikation & Termine', [

@@ -98,7 +98,7 @@ defineRoutes('email', (r) => {
     });
     return { settings: { ...inbox.settings, signature } };
   });
-  r.get('/email/attachments/:id', (ctx) => {
+  const visibleAttachment = (ctx: DemoCtx) => {
     const db = emailTables(ctx.store);
     for (const m of db.messages.list()) {
       const file = m.attachments.find((a) => a.id === ctx.params.id);
@@ -106,21 +106,30 @@ defineRoutes('email', (r) => {
       const thread = db.threads.get(m.threadId);
       if (!thread || !threadAccess(ctx.store, ctx.store.session.userId ?? '', thread))
         break;
-      const data = assetUrl(ctx, file);
-      if (!data) return status(404, { error: 'Attachment bytes unavailable' });
-      return {
-        attachment: {
-          db_id: file.id,
-          provider_id: file.providerId,
-          filename: file.filename,
-          mime_type: file.mimeType,
-          data_url: data,
-          size_bytes: Math.floor(
-            (data.slice(data.indexOf(',') + 1).replace(/=+$/, '').length * 3) / 4
-          ),
-        },
-      };
+      return file;
     }
-    return status(404);
+  };
+  r.get('/email/attachments/:id/document_id', (ctx) => {
+    const file = visibleAttachment(ctx);
+    if (!file?.documentId) return status(404, { error: 'No linked document' });
+    return { attachment_id: file.id, document_id: file.documentId };
+  });
+  r.get('/email/attachments/:id', (ctx) => {
+    const file = visibleAttachment(ctx);
+    if (!file) return status(404);
+    const data = assetUrl(ctx, file);
+    if (!data) return status(404, { error: 'Attachment bytes unavailable' });
+    return {
+      attachment: {
+        db_id: file.id,
+        provider_id: file.providerId,
+        filename: file.filename,
+        mime_type: file.mimeType,
+        data_url: data,
+        size_bytes: Math.floor(
+          (data.slice(data.indexOf(',') + 1).replace(/=+$/, '').length * 3) / 4
+        ),
+      },
+    };
   });
 });

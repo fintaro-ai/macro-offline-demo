@@ -1,3 +1,5 @@
+import { due, gross, invoice, vat } from '../../seed/email/invoice.ts';
+
 // Synthetic Alpenblick ledger. Monetary values, including VAT, are signed cents.
 export type Status =
   | 'missing'
@@ -274,6 +276,20 @@ export const initialEntries: Entry[] = [
     status: 'approved',
   },
   {
+    id: 'B-1024',
+    date: invoice.date,
+    name: 'Brauerei Kaltenbach KG',
+    reference: invoice.number,
+    amount: gross * 100,
+    vat: vat * 100,
+    category: 'Lizenzen',
+    account: 'Erste Bank',
+    status: 'receivable',
+    doc: invoice.document,
+    company: 'kaltenbach',
+    due,
+  },
+  {
     id: 'B-1031',
     date: '2026-10-30',
     name: 'Erste Bank',
@@ -358,20 +374,6 @@ export const initialEntries: Entry[] = [
     status: 'approved',
   },
   {
-    id: 'B-1024',
-    date: '2026-10-01',
-    name: 'Brauerei Kaltenbach KG',
-    reference: 'AR-2026-1187',
-    amount: 5_281_200,
-    vat: 880_200,
-    category: 'Lizenzen',
-    account: 'Erste Bank',
-    status: 'approved',
-    doc: 'ausgangsrechnung-kaltenbach',
-    company: 'kaltenbach',
-    due: '2026-10-15',
-  },
-  {
     id: 'B-1023',
     date: '2026-10-01',
     name: 'Donaublick Immobilien GmbH',
@@ -418,6 +420,7 @@ export const statuses: Record<Status, string> = {
 
 // Keep formula-like data literal in spreadsheets, even after leading whitespace.
 // Double a leading apostrophe as well so the importer can reverse the escape.
+// biome-ignore lint/suspicious/noControlCharactersInRegex: CSV formula detection must cover every leading C0 character, including NUL.
 const unsafeCell = /^(?:[\t\r\n']|[\s\u0000-\u001f]*[=+@\-＝＋＠－])/u;
 function quote(value = ''): string {
   const literal = unsafeCell.test(value) ? "'" + value : value;

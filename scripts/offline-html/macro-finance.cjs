@@ -118,10 +118,17 @@ const solidExports = [...modules[vendor].matchAll(/\bas FT_([\w$]+)/g)].map(
 const proofs = {
 	"assets/documents-editors/rechnung-rz-sued.de.pdf?inline": "rechnung-rz-sued.de-BoYhx-7Q.js",
 	"assets/documents-editors/honorarnote-moser.de.pdf?inline": "honorarnote-moser.de-ByWRl4oa.js",
-	"assets/documents-editors/ausgangsrechnung-kaltenbach.de.pdf?inline": "ausgangsrechnung-kaltenbach.de-8cf7w4Sa.js",
 	"pdfjs-dist": "pdf-Crjz9rTC.js",
 };
 const worker = "pdfjs-worker-anw5SW9o.js";
+// The account view's invoice reminder uses Macro's email follow-up. The
+// pinned client keeps the mutation module-private; export it for the view.
+const reminders = "startup-app-canvasRender-10-ZB48GKOU.js";
+function exportFollowup() {
+	const fn =
+		"async function mT(e,t,n){let r=await on(()=>Cr.reminders.setEmailFollowup(e,t))";
+	modules[reminders] = once(modules[reminders], fn, "export {mT as FTFollowup};" + fn);
+}
 if (!pkg.workers[worker] || !modules[proofs["pdfjs-dist"]])
 	throw Error("Missing packaged PDF.js runtime");
 const targets = {
@@ -142,8 +149,8 @@ const targets = {
 	"@ui":
 		reexport(
 			"startup-app-canvasRender-2-z6kL2AM7.js",
-			"It as Button, Ot as Input, pt as Badge, Lt as buttonClasses",
-		) + reexport(commons, "di as Tabs"),
+			"It as Button, Ot as Input, pt as Badge, Lt as buttonClasses, Jn as Panel, Xn as Scroll, R as Item, L as Card, Kt as Hotkey, mt as CountBadge",
+		) + reexport(commons, "di as Tabs, Ti as NavRow, bi as ProgressRing"),
 	"@app/lib/split-router": reexport(
 		"startup-app-canvasRender-5-D5mP_Mzv.js",
 		"fc as useNavigate, vc as createSearchParams",
@@ -161,21 +168,26 @@ const targets = {
 		"zi as fireAndForget",
 	),
 	"@property/constants": reexport(commons, "Z as PROPERTY_OPTION_IDS"),
+	"@queries/reminders/email-followup": reexport(
+		reminders,
+		"w as useEmailFollowupQuery, FTFollowup as executeEmailFollowup",
+	),
 	"store/current": reexport("startup-app-1-HAxbtWtv.js", "ya as getDemoStore"),
 	"store/ids": reexport("startup-app-1-HAxbtWtv.js", "Hi as ids"),
 	"handlers/auth/model": reexport("model-DynK1RbE.js", "l as teamOf"),
-	"handlers/tasks-projects-databases/model": reexport(commons, "Q as SYS"),
+	"handlers/tasks-projects-databases/model":
+		reexport(commons, "Q as SYS") + reexport("model-DDm15Hf3.js", "r as TPD"),
 	"handlers/tasks-projects-databases/tasks-rest": reexport(
 		"tasks-rest-FP9zePST.js",
 		"t as createTask",
 	),
 	"handlers/tasks-projects-databases/properties": reexport(
 		"properties-hRBwePJO.js",
-		"n as V",
+		"n as V, h as optionLabel, D as valueOf",
 	),
 	"handlers/tasks-projects-databases/tasks": reexport(
 		"tasks-BwVE5Zum.js",
-		"h as tasksTable, o as isTaskDone",
+		"h as tasksTable, o as isTaskDone, m as taskStatus",
 	),
 };
 targets["solid-js/web"] = targets["solid-js"];
@@ -236,6 +248,7 @@ const plugin = {
 };
 async function main() {
 	registerFinanceTheme();
+	exportFollowup();
 	const build = await esbuild.build({
 		entryPoints: [join(src, "route-view.tsx")],
 		bundle: true,

@@ -4557,7 +4557,6 @@ export default {
     agentHomeSceneHome: 'Start',
     agentHomeSceneTasks: 'Taken openen',
     agentHomeSceneCreate: 'Een taak aanmaken',
-    agentHomeSceneShow: 'De taak in de lijst',
     agentHomeWelcome:
       'Hallo, ik ben de live-agent. Ik gebruik de app met mijn eigen cursor, net als jij. Dit is de startpagina van Lena Hofer bij Alpenblick Software.',
     agentHomeInbox:
@@ -4571,8 +4570,6 @@ export default {
     agentHomeDue: 'De deadline is vrijdag.',
     agentHomeSubmit: 'Meer is niet nodig. Ik maak de taak aan.',
     agentHomeUrgent: 'Hij is dringend, dus hij komt bovenaan de lijst.',
-    agentHomeDone:
-      'Daar staat hij, bovenaan, met toegewezenen en deadline. De taak is echte demodata: je kunt hem openen en bewerken.',
     agentChapterBrandTitle: 'Branding',
     agentChapterBrandSummary:
       'De Branding Studio: een ander merk over de hele app, de contrastcontrole, en weer terug.',
@@ -4620,8 +4617,6 @@ export default {
     agentReplyTaskDue: 'Ik maak de taak ‘{{title}}’ aan, deadline {{date}}.',
     agentReplyTaskForDue:
       'Ik maak de taak ‘{{title}}’ aan voor {{name}}, deadline {{date}}.',
-    agentSayTaskCreated:
-      'Klaar: ‘{{title}}’ is aangemaakt en geopend. Je kunt hem verder bewerken.',
     agentReplyLanguage: 'Ik schakel de demo over naar {{language}}.',
     agentReplyLanguageSame: 'De demo staat al op {{language}}.',
     agentSayLanguage:
@@ -4834,7 +4829,6 @@ export default {
       one: '{{count}} seconde',
       other: '{{count}} seconden',
     },
-    agentHomeRecapTask: 'Taak aangemaakt · {{name}} · deadline {{date}}',
     agentBrandRecapSwitched: 'Merk gewisseld · {{name}}',
     agentBrandRecapContrast: 'Contrast gecontroleerd',
     agentBrandRecapRestored: 'Merk hersteld · {{name}}',

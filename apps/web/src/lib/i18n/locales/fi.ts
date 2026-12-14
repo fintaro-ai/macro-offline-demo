@@ -4547,7 +4547,6 @@ export default {
     agentHomeSceneHome: 'Etusivu',
     agentHomeSceneTasks: 'Avaa Tehtävät',
     agentHomeSceneCreate: 'Luo tehtävä',
-    agentHomeSceneShow: 'Tehtävä luettelossa',
     agentHomeWelcome:
       'Hei, olen live-agentti. Käytän sovellusta omalla kohdistimellani, aivan kuten sinäkin. Tämä on Lena Hoferin etusivu Alpenblick Softwarella.',
     agentHomeInbox:
@@ -4560,8 +4559,6 @@ export default {
     agentHomeDue: 'Sen pitää olla valmis perjantaina.',
     agentHomeSubmit: 'Muuta ei tarvita. Luon tehtävän.',
     agentHomeUrgent: 'Se on kiireellinen, joten se nousee luettelon kärkeen.',
-    agentHomeDone:
-      'Siinä se on, ylimpänä, vastuuhenkilöineen ja määräpäivineen. Tehtävä on oikeaa demodataa: voit avata ja muokata sitä.',
     agentChapterBrandTitle: 'Brändi',
     agentChapterBrandSummary:
       'Branding Studio: toinen brändi koko sovellukseen, kontrastin tarkistus ja takaisin.',
@@ -4608,8 +4605,6 @@ export default {
     agentReplyTaskDue: 'Luon tehtävän ”{{title}}”, määräpäivä {{date}}.',
     agentReplyTaskForDue:
       'Luon tehtävän ”{{title}}” (vastuuhenkilö: {{name}}), määräpäivä {{date}}.',
-    agentSayTaskCreated:
-      'Valmis: ”{{title}}” on luotu ja auki. Voit jatkaa sen muokkaamista.',
     agentReplyLanguage: 'Vaihdan demon kieleksi: {{language}}.',
     agentReplyLanguageSame: 'Demon kieli on jo {{language}}.',
     agentSayLanguage:
@@ -4823,7 +4818,6 @@ export default {
       one: '{{count}} sekunti',
       other: '{{count}} sekuntia',
     },
-    agentHomeRecapTask: 'Tehtävä luotu · {{name}} · määräpäivä {{date}}',
     agentBrandRecapSwitched: 'Brändi vaihdettu · {{name}}',
     agentBrandRecapContrast: 'Kontrasti tarkistettu',
     agentBrandRecapRestored: 'Brändi palautettu · {{name}}',

@@ -2398,7 +2398,6 @@ export default {
     agentHomeSceneHome: 'Главная',
     agentHomeSceneTasks: 'Открыть «Задачи»',
     agentHomeSceneCreate: 'Создать задачу',
-    agentHomeSceneShow: 'Задача в списке',
     agentHomeWelcome:
       'Здравствуйте, я live-агент. Я пользуюсь приложением своим курсором, так же как вы. Это главная страница Lena Hofer в Alpenblick Software.',
     agentHomeInbox:
@@ -2412,8 +2411,6 @@ export default {
     agentHomeDue: 'Срок — пятница.',
     agentHomeSubmit: 'Больше ничего не нужно. Создаю задачу.',
     agentHomeUrgent: 'Она срочная, поэтому будет вверху списка.',
-    agentHomeDone:
-      'Вот она, вверху, с исполнителями и сроком. Задача — настоящие демо-данные: её можно открыть и изменить.',
     agentChapterBrandTitle: 'Брендинг',
     agentChapterBrandSummary:
       'Branding Studio: другой бренд для всего приложения, проверка контраста и возврат обратно.',
@@ -2459,8 +2456,6 @@ export default {
     agentReplyTaskDue: 'Создаю задачу «{{title}}», срок: {{date}}.',
     agentReplyTaskForDue:
       'Создаю задачу «{{title}}» для: {{name}}, срок: {{date}}.',
-    agentSayTaskCreated:
-      'Готово: «{{title}}» создана и открыта. Её можно редактировать дальше.',
     agentReplyLanguage: 'Переключаю демо на язык: {{language}}.',
     agentReplyLanguageSame: 'Демо уже на языке: {{language}}.',
     agentSayLanguage:
@@ -2678,7 +2673,6 @@ export default {
       many: '{{count}} секунд',
       other: '{{count}} секунды',
     },
-    agentHomeRecapTask: 'Задача создана · {{name}} · срок {{date}}',
     agentBrandRecapSwitched: 'Бренд сменён · {{name}}',
     agentBrandRecapContrast: 'Контраст проверен',
     agentBrandRecapRestored: 'Бренд восстановлен · {{name}}',

@@ -2237,7 +2237,6 @@ export default {
     agentHomeSceneHome: 'Trang chủ',
     agentHomeSceneTasks: 'Mở Công việc',
     agentHomeSceneCreate: 'Tạo công việc',
-    agentHomeSceneShow: 'Công việc trong danh sách',
     agentHomeWelcome:
       'Xin chào, tôi là tác nhân trực tiếp. Tôi dùng ứng dụng bằng con trỏ của riêng mình, giống như bạn. Đây là Trang chủ của Lena Hofer tại Alpenblick Software.',
     agentHomeInbox:
@@ -2251,8 +2250,6 @@ export default {
     agentHomeDue: 'Hạn chót là thứ Sáu.',
     agentHomeSubmit: 'Chỉ cần vậy thôi. Tôi tạo công việc.',
     agentHomeUrgent: 'Việc này khẩn cấp nên sẽ đứng đầu danh sách.',
-    agentHomeDone:
-      'Đây rồi, ở trên cùng, với người được giao và hạn chót. Công việc này là dữ liệu demo thật: bạn có thể mở và chỉnh sửa.',
     agentChapterBrandTitle: 'Thương hiệu',
     agentChapterBrandSummary:
       'Branding Studio: một thương hiệu khác cho toàn bộ ứng dụng, kiểm tra độ tương phản, rồi quay lại.',
@@ -2301,8 +2298,6 @@ export default {
     agentReplyTaskDue: 'Tôi tạo công việc “{{title}}”, hạn {{date}}.',
     agentReplyTaskForDue:
       'Tôi tạo công việc “{{title}}” cho {{name}}, hạn {{date}}.',
-    agentSayTaskCreated:
-      'Xong: “{{title}}” đã được tạo và đang mở. Bạn có thể tiếp tục chỉnh sửa.',
     agentReplyLanguage: 'Tôi chuyển demo sang {{language}}.',
     agentReplyLanguageSame: 'Demo đã ở {{language}}.',
     agentSayLanguage:
@@ -2502,7 +2497,6 @@ export default {
     agentFxSummarySteps: { other: '{{count}} bước' },
     agentFxSummaryClicks: { other: '{{count}} cú nhấp' },
     agentFxSummarySeconds: { other: '{{count}} giây' },
-    agentHomeRecapTask: 'Đã tạo công việc · {{name}} · hạn {{date}}',
     agentBrandRecapSwitched: 'Đã đổi thương hiệu · {{name}}',
     agentBrandRecapContrast: 'Đã kiểm tra độ tương phản',
     agentBrandRecapRestored: 'Đã khôi phục thương hiệu · {{name}}',

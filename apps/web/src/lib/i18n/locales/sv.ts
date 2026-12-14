@@ -4549,7 +4549,6 @@ export default {
     agentHomeSceneHome: 'Hem',
     agentHomeSceneTasks: 'Öppna Uppgifter',
     agentHomeSceneCreate: 'Skapa en uppgift',
-    agentHomeSceneShow: 'Uppgiften i listan',
     agentHomeWelcome:
       'Hej, jag är liveagenten. Jag använder appen med min egen markör, precis som du skulle göra. Det här är Lena Hofers Hem på Alpenblick Software.',
     agentHomeInbox:
@@ -4563,8 +4562,6 @@ export default {
     agentHomeDue: 'Den ska vara klar på fredag.',
     agentHomeSubmit: 'Mer behövs inte. Jag skapar uppgiften.',
     agentHomeUrgent: 'Den är brådskande, så den hamnar överst i listan.',
-    agentHomeDone:
-      'Där är den, överst, med ansvariga och förfallodatum. Uppgiften är riktiga demodata: du kan öppna och redigera den.',
     agentChapterBrandTitle: 'Varumärke',
     agentChapterBrandSummary:
       'Branding Studio: ett annat varumärke över hela appen, kontrastkontrollen och tillbaka igen.',
@@ -4611,8 +4608,6 @@ export default {
     agentReplyTaskDue: 'Jag skapar uppgiften ”{{title}}”, klar {{date}}.',
     agentReplyTaskForDue:
       'Jag skapar uppgiften ”{{title}}” åt {{name}}, klar {{date}}.',
-    agentSayTaskCreated:
-      'Klart: ”{{title}}” är skapad och öppen. Du kan fortsätta redigera den.',
     agentReplyLanguage: 'Jag byter demon till {{language}}.',
     agentReplyLanguageSame: 'Demon är redan på {{language}}.',
     agentSayLanguage:
@@ -4825,7 +4820,6 @@ export default {
       one: '{{count}} sekund',
       other: '{{count}} sekunder',
     },
-    agentHomeRecapTask: 'Uppgift skapad · {{name}} · klar {{date}}',
     agentBrandRecapSwitched: 'Varumärke bytt · {{name}}',
     agentBrandRecapContrast: 'Kontrast kontrollerad',
     agentBrandRecapRestored: 'Varumärke återställt · {{name}}',

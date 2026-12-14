@@ -4579,7 +4579,6 @@ export default {
     agentHomeSceneHome: 'Inicio',
     agentHomeSceneTasks: 'Abrir Tareas',
     agentHomeSceneCreate: 'Crear una tarea',
-    agentHomeSceneShow: 'La tarea en la lista',
     agentHomeWelcome:
       'Hola, soy el agente en vivo. Uso la app con mi propio cursor, igual que lo harías tú. Este es el Inicio de Lena Hofer en Alpenblick Software.',
     agentHomeInbox:
@@ -4593,8 +4592,6 @@ export default {
     agentHomeDue: 'Vence el viernes.',
     agentHomeSubmit: 'No hace falta nada más. Creo la tarea.',
     agentHomeUrgent: 'Es urgente, así que irá en primer lugar de la lista.',
-    agentHomeDone:
-      'Ahí está, arriba del todo, con sus responsables y su vencimiento. La tarea es un dato de demo real: puedes abrirla y editarla.',
     agentChapterBrandTitle: 'Branding',
     agentChapterBrandSummary:
       'El Branding Studio: otra marca en toda la app, la comprobación de contraste y vuelta atrás.',
@@ -4642,8 +4639,6 @@ export default {
     agentReplyTaskDue: 'Creo la tarea «{{title}}», con vencimiento {{date}}.',
     agentReplyTaskForDue:
       'Creo la tarea «{{title}}» para {{name}}, con vencimiento {{date}}.',
-    agentSayTaskCreated:
-      'Hecho: «{{title}}» está creada y abierta. Puedes seguir editándola.',
     agentReplyLanguage: 'Cambio la demo a {{language}}.',
     agentReplyLanguageSame: 'La demo ya está en {{language}}.',
     agentSayLanguage:
@@ -4862,7 +4857,6 @@ export default {
       many: '{{count}} de segundos',
       other: '{{count}} segundos',
     },
-    agentHomeRecapTask: 'Tarea creada · {{name}} · vence {{date}}',
     agentBrandRecapSwitched: 'Marca cambiada · {{name}}',
     agentBrandRecapContrast: 'Contraste comprobado',
     agentBrandRecapRestored: 'Marca restaurada · {{name}}',

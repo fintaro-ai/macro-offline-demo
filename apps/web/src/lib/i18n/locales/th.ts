@@ -2145,7 +2145,6 @@ export default {
     agentHomeSceneHome: 'หน้าแรก',
     agentHomeSceneTasks: 'เปิดงาน',
     agentHomeSceneCreate: 'สร้างงาน',
-    agentHomeSceneShow: 'งานในรายการ',
     agentHomeWelcome:
       'สวัสดี ฉันคือเอเจนต์สด ฉันใช้แอปด้วยเคอร์เซอร์ของตัวเอง เหมือนที่คุณใช้ นี่คือหน้าแรกของ Lena Hofer ที่ Alpenblick Software',
     agentHomeInbox:
@@ -2158,8 +2157,6 @@ export default {
     agentHomeDue: 'ครบกำหนดวันศุกร์',
     agentHomeSubmit: 'แค่นี้ก็พอแล้ว ฉันสร้างงาน',
     agentHomeUrgent: 'งานนี้เร่งด่วน จึงจะอยู่บนสุดของรายการ',
-    agentHomeDone:
-      'นั่นไง อยู่บนสุด พร้อมผู้รับมอบหมายและวันครบกำหนด งานนี้เป็นข้อมูลเดโมจริง: คุณเปิดและแก้ไขได้',
     agentChapterBrandTitle: 'แบรนดิ้ง',
     agentChapterBrandSummary:
       'Branding Studio: แบรนด์อื่นทั่วทั้งแอป การตรวจคอนทราสต์ แล้วกลับมาเหมือนเดิม',
@@ -2202,7 +2199,6 @@ export default {
     agentReplyTaskFor: 'ฉันสร้างงาน “{{title}}” ให้ {{name}}',
     agentReplyTaskDue: 'ฉันสร้างงาน “{{title}}” ครบกำหนด {{date}}',
     agentReplyTaskForDue: 'ฉันสร้างงาน “{{title}}” ให้ {{name}} ครบกำหนด {{date}}',
-    agentSayTaskCreated: 'เสร็จแล้ว: สร้าง “{{title}}” แล้วและเปิดอยู่ คุณแก้ไขต่อได้',
     agentReplyLanguage: 'ฉันเปลี่ยนเดโมเป็น{{language}}',
     agentReplyLanguageSame: 'เดโมเป็น{{language}}อยู่แล้ว',
     agentSayLanguage:
@@ -2370,7 +2366,6 @@ export default {
     agentFxSummarySteps: { other: '{{count}} ขั้นตอน' },
     agentFxSummaryClicks: { other: '{{count}} คลิก' },
     agentFxSummarySeconds: { other: '{{count}} วินาที' },
-    agentHomeRecapTask: 'สร้างงานแล้ว · {{name}} · ครบกำหนด {{date}}',
     agentBrandRecapSwitched: 'เปลี่ยนแบรนด์แล้ว · {{name}}',
     agentBrandRecapContrast: 'ตรวจคอนทราสต์แล้ว',
     agentBrandRecapRestored: 'คืนค่าแบรนด์แล้ว · {{name}}',

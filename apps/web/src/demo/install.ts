@@ -12,9 +12,11 @@
  * them (`store.ready`).
  */
 
+import { bootKitId } from './agent/persona/current';
 import { applyTourBootParam } from './agent/runtime/tour-link';
 import { applySimulatorFrameEnvironment } from './booking/frame-env';
 import { applyDesktopTabsBootParam } from './desktop-tabs/request';
+import { invoiceWorkspace } from './finance/invoice-workspace';
 import { bootDemoFocus } from './focus/state';
 import { applyGalleryBootParam } from './gallery/request';
 import {
@@ -33,6 +35,7 @@ import { recordDemoIssue } from './runtime/diagnostics';
 import { installDemoMedia } from './runtime/media';
 import { installDemoNetwork } from './runtime/network';
 import { detach } from './runtime/timing';
+import { invoice } from './seed/email/invoice';
 import {
   applySettingsBootParams,
   bootChoice,
@@ -40,12 +43,13 @@ import {
 } from './settings/choice';
 import { setDemoStore } from './store/current';
 import { loadHooks } from './store/hooks';
+import { ids } from './store/ids';
 import {
   beginOnboardingPreview,
   bootInterfaceLanguage,
   readDemoMeta,
 } from './store/meta';
-import { memoryPersistence } from './store/persistence';
+import { memoryPersistence, openDemoPersistence } from './store/persistence';
 import { DemoStore } from './store/store';
 import { activeWorldPackId, applyBootWorldPack } from './store/world-pack';
 import { bootBrand } from './studio/engine/boot';
@@ -113,14 +117,25 @@ async function loadDemo(store: DemoStore): Promise<void> {
   }
 
   const meta = readDemoMeta();
+  const version = seeds.demoSeedVersion();
+  let persistence = isStudioOnboardingPreview()
+    ? memoryPersistence()
+    : undefined;
+  if (!persistence && bootKitId() === 'fintaro-workspace') {
+    persistence = invoiceWorkspace(
+      await openDemoPersistence(),
+      version,
+      ids.uuid(`email-message:${invoice.key}:0`)
+    );
+  }
   await store.load({
     locale: meta.locale,
-    version: seeds.demoSeedVersion(),
+    version,
     seed: seeds.seedWorld,
     worldPack: activeWorldPackId(),
     session: meta.session,
     hooks: loadHooks(),
-    persistence: isStudioOnboardingPreview() ? memoryPersistence() : undefined,
+    persistence,
   });
 
   // One of the demo's tools: the plain page offers agents nothing macro main

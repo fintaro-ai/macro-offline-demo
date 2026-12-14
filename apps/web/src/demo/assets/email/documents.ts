@@ -3,8 +3,9 @@
  * definitions (nothing large is kept in the saved world). Each document has
  * a German and an English version with the same file key.
  */
+import { gross, invoice, net, vat } from '../../seed/email/invoice.ts';
 import type { DemoLocale } from '../../store/types';
-import { businessPdf, type PdfDocument } from './pdf';
+import { businessPdf, type PdfDocument } from './pdf.ts';
 
 type Doc = { filename: string; pdf: PdfDocument };
 
@@ -20,6 +21,8 @@ function eur(locale: DemoLocale, value: number): string {
     currency: 'EUR',
   }).format(value);
 }
+
+const issueDate = new Date(invoice.date);
 
 const DOCUMENTS: Record<string, (locale: DemoLocale) => Doc> = {
   'angebot-donautal': (l) => ({
@@ -59,33 +62,33 @@ const DOCUMENTS: Record<string, (locale: DemoLocale) => Doc> = {
       footer: ALPENBLICK_FOOTER[l],
     },
   }),
-  'rechnung-kaltenbach': (l) => ({
-    filename: l === 'de' ? 'Rechnung_2026-1187_Brauerei_Kaltenbach.pdf' : 'Invoice_2026-1187_Brauerei_Kaltenbach.pdf',
+  [invoice.attachment]: (l) => ({
+    filename: l === 'de' ? `Rechnung_${invoice.number}_Brauerei_Kaltenbach.pdf` : `Invoice_${invoice.number}_Brauerei_Kaltenbach.pdf`,
     pdf: {
       issuer: 'Alpenblick Software GmbH',
       issuerLine: l === 'de' ? 'Buchhaltung · rechnung@alpenblick.example' : 'Accounting · rechnung@alpenblick.example',
       accent: TEAL,
-      title: l === 'de' ? 'Rechnung 2026-1187' : 'Invoice 2026-1187',
+      title: l === 'de' ? `Rechnung ${invoice.number}` : `Invoice ${invoice.number}`,
       meta:
         l === 'de'
-          ? ['Rechnungsnummer: 2026-1187', 'Rechnungsdatum: 02.11.2026', 'Leistungszeitraum: 12/2026 – 11/2027', 'Kundennummer: K-10442']
-          : ['Invoice no.: 2026-1187', 'Invoice date: 2 Nov 2026', 'Service period: 12/2026 – 11/2027', 'Customer no.: K-10442'],
+          ? [`Rechnungsnummer: ${invoice.number}`, `Rechnungsdatum: ${issueDate.toLocaleDateString('de-DE', { timeZone: 'UTC', dateStyle: 'medium' })}`, 'Leistungszeitraum: 12/2026 – 11/2027', 'Kundennummer: K-10442']
+          : [`Invoice no.: ${invoice.number}`, `Invoice date: ${issueDate.toLocaleDateString('en-GB', { timeZone: 'UTC', dateStyle: 'medium' })}`, 'Service period: 12/2026 – 11/2027', 'Customer no.: K-10442'],
       recipient: ['Brauerei Kaltenbach KG', l === 'de' ? 'Buchhaltung, z. Hd. Frau Theresa Aigner' : 'Accounting, attn. Ms Theresa Aigner', 'Brauhausgasse 3', '5020 Salzburg'],
       intro: l === 'de' ? ['Wir erlauben uns, folgende Leistungen in Rechnung zu stellen:'] : ['We are pleased to invoice the following services:'],
       table: {
         columns: l === 'de' ? ['Pos.', 'Leistung', 'Menge', 'Einzelpreis', 'Betrag'] : ['Item', 'Service', 'Qty', 'Unit price', 'Amount'],
         widths: [36, 250, 50, 70, 70],
         rows: [
-          ['1', l === 'de' ? 'Alpenblick Cloud Business, 12 Monate' : 'Alpenblick Cloud Business, 12 months', '45', eur(l, 948), eur(l, 42_660)],
-          ['', l === 'de' ? 'Zwischensumme netto' : 'Subtotal (net)', '', '', eur(l, 42_660)],
-          ['', l === 'de' ? 'zzgl. 20 % USt.' : 'plus 20% VAT', '', '', eur(l, 8_532)],
+          ['1', l === 'de' ? 'Alpenblick Cloud Business, 12 Monate' : 'Alpenblick Cloud Business, 12 months', String(invoice.seats), eur(l, invoice.price), eur(l, net)],
+          ['', l === 'de' ? 'Zwischensumme netto' : 'Subtotal (net)', '', '', eur(l, net)],
+          ['', l === 'de' ? `zzgl. ${invoice.vatPercent} % USt.` : `plus ${invoice.vatPercent}% VAT`, '', '', eur(l, vat)],
         ],
-        total: ['', l === 'de' ? 'Rechnungsbetrag' : 'Amount due', '', '', eur(l, 51_192)],
+        total: ['', l === 'de' ? 'Rechnungsbetrag' : 'Amount due', '', '', eur(l, gross)],
       },
       outro:
         l === 'de'
-          ? ['Zahlbar innerhalb von 30 Tagen ohne Abzug auf das unten angegebene Konto.', 'Bitte geben Sie bei der Überweisung die Rechnungsnummer an.', '', 'Vielen Dank für Ihr Vertrauen!']
-          : ['Payable within 30 days without deduction to the account below.', 'Please quote the invoice number with your payment.', '', 'Thank you for your business!'],
+          ? [`Zahlbar innerhalb von ${invoice.termDays} Tagen ohne Abzug auf das unten angegebene Konto.`, 'Bitte geben Sie bei der Überweisung die Rechnungsnummer an.', '', 'Vielen Dank für Ihr Vertrauen!']
+          : [`Payable within ${invoice.termDays} days without deduction to the account below.`, 'Please quote the invoice number with your payment.', '', 'Thank you for your business!'],
       footer: ALPENBLICK_FOOTER[l],
     },
   }),

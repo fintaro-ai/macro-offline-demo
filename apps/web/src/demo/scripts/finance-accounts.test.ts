@@ -1,3 +1,5 @@
+import { emailDocument } from '../assets/email/documents.ts';
+import { invoice } from '../seed/email/invoice.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { accountSnapshot } from '../finance/accounts/snapshot.ts';
@@ -16,18 +18,18 @@ import {
 // project also picks it up, so register with Vitest when it owns the run.
 const { test } = process.env.VITEST ? await import('vitest') : await import('node:test');
 
-test('bank balance excludes the three outstanding invoices', () => {
+test('bank balance excludes outstanding invoices', () => {
   const paid = initialEntries.filter((e) => e.status !== 'receivable');
   const open = initialEntries.filter((e) => e.status === 'receivable');
-  assert.equal(paid.length, 26);
+  assert.equal(paid.length, 25);
   assert.equal(
     paid.reduce((sum, e) => sum + e.amount, 0),
-    2_036_050
+    -3_245_150
   );
-  assert.equal(open.length, 3);
+  assert.equal(open.length, 4);
   assert.equal(
     open.reduce((sum, e) => sum + e.amount, 0),
-    3_024_000
+    8_143_200
   );
   assert.equal(new Set(initialEntries.map((e) => e.id)).size, 29);
   let latest = '2026-12-11';
@@ -71,8 +73,8 @@ test('Drive receipts have the signed totals and payment terms of their PDFs', ()
     invoices.map((e) => [e.doc, e.reference, e.date, e.amount, e.vat]),
     [
       ['rechnung-rz-sued', 'RZS-2026-11-0847', '2026-11-30', -2_535_200, 0],
+      ['ausgangsrechnung-kaltenbach', '2026-1187', '2026-11-02', 5_119_200, 853_200],
       ['honorarnote-moser', '2026/0311', '2026-10-15', -928_800, -154_800],
-      ['ausgangsrechnung-kaltenbach', 'AR-2026-1187', '2026-10-01', 5_281_200, 880_200],
     ]
   );
   const catalog = readFileSync(
@@ -80,6 +82,16 @@ test('Drive receipts have the signed totals and payment terms of their PDFs', ()
     'utf8'
   );
   for (const e of invoices) {
+    if (e.doc === invoice.document) {
+      assert.equal(e.status, 'receivable');
+      assert.equal(e.due, '2026-12-02');
+      for (const language of ['de', 'en'] as const) {
+        const pdf = emailDocument(invoice.attachment, language);
+        assert.ok(pdf);
+        assert.equal(Buffer.from(pdf.bytes).toString('ascii', 0, 5), '%PDF-');
+      }
+      continue;
+    }
     assert.ok(e.due && Date.parse(e.due) - Date.parse(e.date) === 14 * 86_400_000);
     assert.ok(catalog.includes("key: '" + e.doc + "'"));
     for (const language of ['de', 'en']) {
@@ -132,6 +144,15 @@ test('spreadsheet formulas stay literal and quoted multiline fields survive', ()
   assert.ok(text.includes('"\'+123"'));
   assert.ok(text.includes('""Zitat""'));
   assert.deepEqual(parseCsv(text, []).entries, [row]);
+});
+
+test('a leading C0 control cannot hide a formula during CSV export', () => {
+  for (let code = 0; code < 32; code++) {
+    const note = String.fromCharCode(code) + '=1+1';
+    const row = { ...initialEntries[0], note };
+    assert.ok(csv([row]).includes(`"'${note}"`), String(code));
+    assert.deepEqual(parseCsv(csv([row]), []).entries, [row]);
+  }
 });
 
 test('malformed dates, money and receivables do not block valid rows', () => {

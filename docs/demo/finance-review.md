@@ -31,17 +31,27 @@ Unter **Start** in der Seitenleiste oder über das mobile Dock **Finanzen** wäh
 7. Unter **Werkzeuge** führen 46 Verweise unter anderem zu Drive, E-Mail, Kalender, Aufgaben und CRM. Die Texte des Kontenbereichs sind deutsch. Alle Beträge sind Beispiele. Für CSV-Importe nur Testdaten verwenden.
 8. Das Umschalten des Workspace-Themes bewahrt die Direktnachrichten mit dem digitalen Team lokal auf. Bereits in früheren Fassungen gelöschte Nachrichten kann es nicht wiederherstellen.
 
+## Rechnung 2026-1187 prüfen
+
+Der fertige Link **Fintaro · Rechnung prüfen** öffnet im Postfach die Kundenmail mit einem bearbeitbaren Antwortentwurf. Auf der Rechnung stehen 45 Lizenzen, die Kundin nutzt 52. Mail, Drive und die Belegvorschau unter **Konten & Planung** zeigen dieselbe Rechnung. Sie entsteht aus `seed/email/invoice.ts` über `assets/email/documents.ts`. In den Bankbeispielen steht die Rechnung als offene Forderung über 51.192 €.
+
+In **Konten & Planung** die Buchung B-1024 öffnen. **Lizenzen abgleichen** vergleicht Rahmenvertrag, Bestellung BK-4471 und Kundenmail und verlinkt Ansprechpartnerin, Firmenakte und die zugehörige Macro-Aufgabe. **Morgen um 9 Uhr erinnern** legt über die Erinnerungsfunktion von Macro eine Wiedervorlage für die Mail an. Ein zweiter Klick entfernt sie wieder.
+
+Im Design `fintaro-workspace` speichert die Demo ihre Beispielwelt getrennt (`finance/invoice-workspace.ts`). Ein älterer Stand im selben Browser bleibt erhalten. Er wird nur übernommen, wenn seine Rechnungsmail bereits mit Drive verknüpft ist.
+
 ## Prüfung im Kontenbereich
 
 Im Bereich **Konten & Planung** eine Buchung öffnen. **Vorschau** zeigt die erste Seite eines verfügbaren Beispielbelegs. Ein Klick auf die Seite vergrößert sie. **Originalbeleg öffnen** wechselt zum PDF in Macro. Über Zurück und **Weiterprüfen** gelangt man wieder zum Fall.
 
 Bei breiten Ansichten bleibt links die Prüfliste sichtbar. Mit J und K wechselt man die Buchung. Die Leertaste öffnet in der Prüfliste die Vorschau. Escape schließt sie. Aufgabenentwürfe bleiben beim Wechsel zwischen Buchungen im geöffneten Kontenbereich erhalten. Ein Neuladen verwirft die Entwürfe. Nach einem Zurücksetzen des Kontenbeispiels werden bestehende Aufgaben wieder aus Macro gelesen.
 
-Diese Funktionen stammen aus dem öffentlichen [Finance-Workspace](https://github.com/fintaro-ai/macro-offline-demo/commit/6b2a0cd59fcde42a4339c31a3c2a4bd0e64da053). Die gemeinsame Finance-Route und die Speicherung der unveränderten Buchungsdaten bleiben erhalten.
+**Prüfung starten** in der Übersicht öffnet den ersten ungeklärten Bankumsatz. Rahmen, Kopfzeile und Bildlauf des Kontenbereichs sind `Panel` und `Scroll` aus Macro. Kennzahlen, Buchungen und Prüfliste nutzen `Card`, `Item` und `NavRow`, dazu `Badge`, `CountBadge`, `ProgressRing`, `Hotkey`, `Button`, `Tabs` und `Input` aus `@ui`.
+
+Diese Funktionen stammen aus dem öffentlichen [Finance-Workspace](https://github.com/fintaro-ai/macro-offline-demo/commit/6a0349f71423a2b8dd85a873672bbfa8fbc58fc1). Die gemeinsame Finance-Route und die Speicherung der unveränderten Buchungsdaten bleiben erhalten. Die Einzeldatei-Skripte und das Funktionsverzeichnis dieses Zweigs sind nicht übernommen: `macro-finance.cjs`, `finance-accounts.test.ts` und `finance.spec.ts` ersetzen sie.
 
 ## Integrierte Einzeldatei
 
-Der reguläre Weg ist ein vollständiger Demo-Build aus diesem Quellzweig. Alternativ kann das Finanzmodul in den vorgebauten Macro-Client aus [269f4e62](https://github.com/fintaro-ai/macro-offline-demo/tree/269f4e62e18ed525833f3eba821991c8a747249f/apps/web/src/demo/finance) eingebunden werden. Als Eingabe dient die dort nach Anleitung gepackte HTML-Datei mit den Finanzrouten auf dem öffentlichen Webclient [7e9d863c](https://github.com/fintaro-ai/macro-offline-demo/commit/7e9d863c7cebb2f4215040256ba1f912a2232e73). Die verwendete Eingabe hatte den SHA-256-Wert `8a0bef473eeffde88fa64c0fb1b0b1fbd1f92ce86c267dc924db6f35bd6cdaaf`.
+Der reguläre Weg ist ein vollständiger Demo-Build aus diesem Quellzweig. `MACRO_FINANCE_DEMO=1 node scripts/offline-html/pack.cjs apps/web/dist Fintaro-Offline.html` öffnet die gepackte Datei ohne URL-Optionen wie der Link **Fintaro · Rechnung prüfen** in der Kundenmail zur Rechnung 2026-1187. `pack.cjs` bündelt den PDF-Worker dabei als klassisches Skript, damit die Belegvorschau auch aus einer lokalen Datei lädt. Alternativ kann das Finanzmodul in den vorgebauten Macro-Client aus [269f4e62](https://github.com/fintaro-ai/macro-offline-demo/tree/269f4e62e18ed525833f3eba821991c8a747249f/apps/web/src/demo/finance) eingebunden werden. Als Eingabe dient die dort nach Anleitung gepackte HTML-Datei mit den Finanzrouten auf dem öffentlichen Webclient [7e9d863c](https://github.com/fintaro-ai/macro-offline-demo/commit/7e9d863c7cebb2f4215040256ba1f912a2232e73). Die verwendete Eingabe hatte den SHA-256-Wert `8a0bef473eeffde88fa64c0fb1b0b1fbd1f92ce86c267dc924db6f35bd6cdaaf`.
 
 Die ergänzende Tastatursteuerung, verwandte Belege und die Wiederaufnahme einer Buchung stammen aus [6f4ae0bc](https://github.com/fintaro-ai/macro-offline-demo/commit/6f4ae0bc361264eeee02e22d24bb27848ae65677). Der Browser merkt sich für die Wiederaufnahme nur die Referenz der Buchung.
 
