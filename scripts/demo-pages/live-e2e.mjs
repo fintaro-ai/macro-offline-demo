@@ -85,6 +85,14 @@ async function shot(dev, name) {
   await dev.page.screenshot({ path: `${OUT}/${name}.${dev.kind}.png` });
 }
 
+/** Keeps what each device showed when a step failed, then fails. */
+async function failed(devs, prefix, error) {
+  await Promise.all(
+    devs.map((dev) => dev.page.screenshot({ path: `${OUT}/${prefix}-fail.${dev.kind}.png` }).catch(() => undefined)),
+  );
+  throw error;
+}
+
 const toast = (page, pattern) =>
   page.getByText(pattern).first().waitFor({ state: 'visible', timeout: 30_000 });
 
@@ -163,6 +171,8 @@ async function hostScenario(browser, site, scheme) {
     await ready(b.page);
     await session(a, b, prefix);
     results.push({ scenario: 'host', scheme, ok: true, liveRequests: a.live.length + b.live.length });
+  } catch (error) {
+    await failed([a, b], `host-${scheme}`, error);
   } finally {
     await Promise.all([a.context.close(), b.context.close()]);
     await host.close?.();
@@ -204,6 +214,8 @@ async function directScenario(browser, base, scheme, name) {
     await a.page.locator('[data-demo-live-reply-input]').fill(answer);
     await session(a, b, prefix);
     results.push({ scenario: name, scheme, ok: true, liveRequests: a.live.length + b.live.length });
+  } catch (error) {
+    await failed([a, b], `${name}-${scheme}`, error);
   } finally {
     await Promise.all([a.context.close(), b.context.close()]);
   }
