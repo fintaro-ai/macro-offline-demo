@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-14T11:14:31.900Z",
+  "generatedAt": "2026-12-14T16:08:35.750Z",
   "shots": [
     {
       "card": "dashboard-agent",
@@ -655,6 +655,38 @@
       "device": "phone",
       "locale": "en",
       "file": "feature-guide.phone.en.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "feature-live-together",
+      "device": "desktop",
+      "locale": "de",
+      "file": "feature-live-together.desktop.de.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "feature-live-together",
+      "device": "desktop",
+      "locale": "en",
+      "file": "feature-live-together.desktop.en.webp",
+      "width": 720,
+      "height": 450
+    },
+    {
+      "card": "feature-live-together",
+      "device": "phone",
+      "locale": "de",
+      "file": "feature-live-together.phone.de.webp",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "card": "feature-live-together",
+      "device": "phone",
+      "locale": "en",
+      "file": "feature-live-together.phone.en.webp",
       "width": 390,
       "height": 844
     },
