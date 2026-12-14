@@ -1,17 +1,19 @@
-# Zwei Geräte und ein privater Netzplan
+# Zusammen live und ein privater Netzplan
 
-[Netzplan öffnen](https://fintaro-ai.github.io/macro-offline-demo/?demo-map=1) · [Live-Verbindung](https://fintaro-ai.github.io/macro-offline-demo/?demo-connect=1)
+[Zusammen live](https://fintaro-ai.github.io/macro-offline-demo/?demo-connect=1) · [Netzplan öffnen](https://fintaro-ai.github.io/macro-offline-demo/?demo-map=1)
 
-Die Demo funktioniert weiterhin allein. Die Verbindung teilt nur den aktivierten Zeiger und eine bewusst gesendete Notiz mit maximal 600 Zeichen. Beide Seiten öffnen dieselbe Ansicht selbst. Dateien, Messwerte, Anmeldungen, Mail und Änderungen im Workspace bleiben auf dem jeweiligen Gerät.
+Die Demo funktioniert weiterhin allein. **Zusammen live** teilt nur den eingeschalteten Zeiger und bewusst gesendete Notizen mit höchstens 600 Zeichen. Beide Geräte öffnen dieselbe Ansicht selbst. Dateien, Messwerte, Anmeldungen, Mail und Änderungen im Workspace bleiben auf dem jeweiligen Gerät.
+
+Einstieg: **Live starten** in den Demo-Einstellungen, am Handy **Mehr → Zusammen live**, auf dem Desktop jederzeit ⌥⇧L (Alt+Umschalt+L). Während einer Sitzung zeigt die Seitenleiste am Desktop eine grüne Live-Marke mit Zeiger, Notizen und **Sitzung beenden**; am Handy steht dieselbe Steuerung als Leiste über der Navigation.
 
 ## Direkt koppeln
 
-1. Auf beiden Geräten **Live** öffnen. Am ersten Gerät die Einladung erstellen.
-2. Den vollständigen Code über einen vertraulichen Weg an das zweite Gerät geben. Dort einfügen und die Antwort erzeugen.
-3. Am ersten Gerät die Antwort übernehmen. Erst wenn beide Geräte verbunden sind, die Live-Notiz oder den Zeiger verwenden.
-4. Über **Trennen** die Verbindung schließen. Neue Sitzung nur mit neuen Codes.
+1. Gerät A: **Live starten**. Es erscheinen ein QR-Code, der Einladungslink und ein Feld für die Antwort. Die Einladung gilt drei Minuten.
+2. Gerät B: den QR-Code mit der Kamera scannen oder den Link öffnen und **Beitreten** tippen. Ohne Klick verbindet nichts. Wer nur den Code hat, wählt **Einladung erhalten? Beitreten** und fügt ihn ein.
+3. Gerät B zeigt die Antwort als QR-Code und zum Teilen oder Kopieren. Auf Gerät A die Antwort ins Feld einfügen: die Verbindung startet sofort.
+4. Verbunden meldet sich mit „Verbunden mit Gerät B“. **Zeiger teilen** einschalten, Notizen schreiben, über **Sitzung beenden** trennen. Für eine neue Sitzung **Neue Einladung**.
 
-Die Codes enthalten Netzwerkdetails. Ausschließlich mit der vorgesehenen Gegenstelle austauschen. Die direkte Verbindung verwendet einen WebRTC-Datenkanal ohne externe Vermittlung oder STUN-/TURN-Dienste. Sie kann an Netztrennung, mDNS oder Browserregeln scheitern. Die Kandidatenauswahl ist keine Firewall. Für einen festen privaten Netzwerkweg den eigenen Host benutzen.
+Die Codes enthalten Netzwerkdetails (kurz als `ML2.…`, älter als `ML1.…`). Ausschließlich mit der vorgesehenen Gegenstelle austauschen. Die direkte Verbindung verwendet einen WebRTC-Datenkanal ohne externe Vermittlung oder STUN-/TURN-Dienste. Sie kann an Netztrennung, mDNS oder Browserregeln scheitern. Die Kandidatenauswahl ist keine Firewall. Für einen festen privaten Netzwerkweg den eigenen Host benutzen.
 
 ## Eigener Host
 
@@ -22,13 +24,57 @@ git clone --depth=1 --single-branch --branch gh-pages https://github.com/fintaro
 node scripts/demo-pages/live-host.mjs --root=site --bind=100.80.20.10
 ```
 
-Die Beispieladresse durch die eigene Tailscale-IPv4 ersetzen. Für WLAN eine Adresse der eigenen Netzwerkschnittstelle und ein dafür gültiges Zertifikat verwenden.
+Die Beispieladresse durch die eigene Tailscale-IPv4 ersetzen. Eine falsche Adresse nennt die privaten Adressen dieses Rechners. Für WLAN eine Adresse der eigenen Netzwerkschnittstelle und ein dafür gültiges Zertifikat verwenden.
 
 ```sh
 node scripts/demo-pages/live-host.mjs --root=site --bind=192.168.1.30 --cert=/etc/demo/tls.crt --key=/etc/demo/tls.key
 ```
 
-Host- und Gastlink unterscheiden sich. Je Link nur einen Tab öffnen. Einen Link wie einen Schlüssel behandeln. Keine Freigabe über öffentliche Weiterleitungen. Bei HTTP im privaten Netz ist die Übertragung auf die Verschlüsselung des Transportwegs angewiesen. Für WLAN HTTPS verwenden. Nach dem Trennen oder zehn Sekunden ohne Rückmeldung eines bereits verbundenen Tabs verfallen beide Links. Den Prozess nach der Demo beenden. Für eine neue Sitzung den Prozess neu starten und frische Links verwenden.
+Der Prozess gibt zwei Zeilen aus:
+
+```text
+Open on this computer: http://100.80.20.10:8787/?demo-connect=host#pair=<host>.<gast>
+Guest link (also shown as a QR code on the host page): http://100.80.20.10:8787/?demo-connect=join#pair=<gast>
+```
+
+Den ersten Link auf Gerät A öffnen: er zeigt den Gastlink als QR-Code. Gerät B scannt ihn und verbindet sofort. Je Link nur einen Tab öffnen. Einen Link wie einen Schlüssel behandeln. Keine Freigabe über öffentliche Weiterleitungen. Bei HTTP im privaten Netz ist die Übertragung auf die Verschlüsselung des Transportwegs angewiesen. Für WLAN HTTPS verwenden. Nach dem Trennen oder zehn Sekunden ohne Rückmeldung eines bereits verbundenen Tabs verfallen beide Links. Für eine neue Sitzung den Prozess neu starten und frische Links verwenden.
+
+| Option | Bedeutung |
+| --- | --- |
+| `--root=DIR` | Gebaute Demo (ihre `index.html` lädt `demo-live/client.js`) |
+| `--bind=IP` | Private IPv4 dieses Rechners: 10/8, 172.16/12, 192.168/16 oder Tailscale 100.64/10 |
+| `--port=N` | Port, Standard 8787 |
+| `--cert=FILE --key=FILE` | TLS für WLAN; beide Dateien außerhalb der Site |
+| `--trusted-lan` | Klartext-HTTP nur in einem vertrauenswürdigen WLAN |
+| `--loopback-test` | Erlaubt `--bind=127.0.0.1`, um beide Rollen auf einem Rechner zu probieren |
+| `--help` | Hilfe |
+
+Fehler enden mit `live-host: <Grund>` und Exit-Code 2.
+
+## Meldungen
+
+| Code | Meldung |
+| --- | --- |
+| `peer-left` | Gerät B hat die Sitzung beendet. |
+| `lost` | Verbindung zu Gerät B verloren. |
+| `self` | Sie haben die Sitzung beendet. |
+| `expired` | Die Einladung ist abgelaufen. |
+| `in-use` | Dieser Link ist schon in einem anderen Tab offen. |
+| `invalid` | Dieser Link ist ungültig. |
+| `over` | Diese Sitzung ist beendet. |
+| `unreachable` | Host nicht erreichbar. Sind beide Geräte im selben Netz? |
+| `not-private` | Live-Links funktionieren nur in einem privaten Netz. |
+| `no-path` | Kein direkter Weg gefunden. Beide Geräte müssen im selben WLAN sein. |
+| `no-webrtc` | Dieser Browser kann nicht direkt verbinden. |
+| `interrupted` | Verbindung unterbrochen. |
+| `bad-code` | Kein gültiger Code. Bitte vollständig kopieren. |
+| `not-reply` / `not-invite` | Das ist eine Einladung, keine Antwort (und umgekehrt). |
+
+Beim eigenen Host fügt die Meldung hinzu: „Für eine neue Sitzung braucht es neue Links vom Host.“
+
+## In English
+
+**Live together** shares a pointer and short notes (600 characters at most) between two devices; nothing else leaves either device. Start it from the demo controls (**Go live**), the phone's **More → Live together**, or Alt+Shift+L. Device A shows a QR code; device B scans it and taps **Join**, then shows its reply as a QR code to share; pasting the reply on device A connects. For a fixed private path, run `node scripts/demo-pages/live-host.mjs --root=<site> --bind=<private IPv4>` and open the first link it prints; the host page shows the guest link as a QR code. Try both roles on one computer with `--loopback-test --bind=127.0.0.1`. Links and codes work like keys: share them only with the other device. Spans record route, network, role, reason, code length and counts, never codes, tokens or notes.
 
 ## Infrastrukturkarte
 
@@ -59,6 +105,10 @@ Der Prozess behält Kontextname und Namespace vom Start bei und wartet nach jede
 
 ```sh
 node --test scripts/demo-pages/live-*.test.mjs
+(cd apps/web && bunx vitest run --project demo src/demo/live-together)
+node scripts/demo-pages/live-e2e.mjs --site=<gebaute Site> --out=<Ordner für Bilder>
 ```
+
+`live-e2e.mjs` startet Gerät A (Desktop) und Gerät B (iPhone 13) parallel in zwei Browserkontexten: über den eigenen Host im Loopback-Test, direkt über die gebaute Site und ohne Live-Link (dann lädt nichts davon). Die Bilder für hell und dunkel landen im angegebenen Ordner.
 
 Zusätzlich auf zwei physischen Geräten je Netzwerk prüfen, ob der Zeiger auf der Gegenseite erscheint, Notizen in beide Richtungen ankommen, der dritte Tab abgewiesen wird, Trennen funktioniert und die Demo ohne Netz weiterhin öffnet. Keine privaten Bestandsdaten für diese Probe verwenden.
