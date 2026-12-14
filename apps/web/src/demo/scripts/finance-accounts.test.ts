@@ -1,9 +1,6 @@
 // @vitest-environment node
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { accountSnapshot } from '../finance/accounts/snapshot.ts';
-import type { State } from '../finance/accounts/state';
-import { shiftTimestamps } from '../store/time-shift.ts';
 import {
   csv,
   type Entry,
@@ -12,6 +9,9 @@ import {
   initialEntries,
   parseCsv,
 } from '../finance/accounts/ledger.ts';
+import { accountSnapshot } from '../finance/accounts/snapshot.ts';
+import type { State } from '../finance/accounts/state';
+import { shiftTimestamps } from '../store/time-shift.ts';
 
 // This file can run on a clean Node 24 installation. The regular demo test
 // project also picks it up, so register with Vitest when it owns the run.
@@ -56,7 +56,10 @@ test('the first review prompt is the €480 office supplies proposal', () => {
 });
 
 test('all linked partners have matching demo CRM records', () => {
-  const world = readFileSync(new URL('../seed/world.ts', import.meta.url), 'utf8');
+  const world = readFileSync(
+    new URL('../seed/world.ts', import.meta.url),
+    'utf8'
+  );
   const companies = new Map(
     Array.from(
       world.matchAll(/company\(\{\s*key: '([^']+)',\s*name: '([^']+)'/g),
@@ -77,7 +80,13 @@ test('Drive receipts have the signed totals and payment terms of their PDFs', ()
     [
       ['rechnung-rz-sued', 'RZS-2026-11-0847', '2026-11-30', -2_535_200, 0],
       ['honorarnote-moser', '2026/0311', '2026-10-15', -928_800, -154_800],
-      ['ausgangsrechnung-kaltenbach', 'AR-2026-1187', '2026-10-01', 5_281_200, 880_200],
+      [
+        'ausgangsrechnung-kaltenbach',
+        'AR-2026-1187',
+        '2026-10-01',
+        5_281_200,
+        880_200,
+      ],
     ]
   );
   const catalog = readFileSync(
@@ -85,10 +94,13 @@ test('Drive receipts have the signed totals and payment terms of their PDFs', ()
     'utf8'
   );
   for (const e of invoices) {
-    assert.ok(e.due && Date.parse(e.due) - Date.parse(e.date) === 14 * 86_400_000);
+    assert.ok(
+      e.due && Date.parse(e.due) - Date.parse(e.date) === 14 * 86_400_000
+    );
     assert.ok(catalog.includes("key: '" + e.doc + "'"));
     for (const language of ['de', 'en']) {
-      const path = '../assets/documents-editors/' + e.doc + '.' + language + '.pdf';
+      const path =
+        '../assets/documents-editors/' + e.doc + '.' + language + '.pdf';
       const pdf = readFileSync(new URL(path, import.meta.url));
       assert.equal(pdf.toString('ascii', 0, 5), '%PDF-');
     }
@@ -187,8 +199,14 @@ test('only the €12,000 invoice moves and the two balances converge again', () 
 });
 
 test('forecast constrains delays to the supported eight-week window', () => {
-  assert.deepEqual(forecast(0, initialEntries, -1), forecast(0, initialEntries, 0));
-  assert.deepEqual(forecast(0, initialEntries, 20), forecast(0, initialEntries, 8));
+  assert.deepEqual(
+    forecast(0, initialEntries, -1),
+    forecast(0, initialEntries, 0)
+  );
+  assert.deepEqual(
+    forecast(0, initialEntries, 20),
+    forecast(0, initialEntries, 8)
+  );
 });
 
 test('saved Q4 entries still match their PDFs and forecast when the world advances', () => {
