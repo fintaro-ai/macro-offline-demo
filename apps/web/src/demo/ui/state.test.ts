@@ -33,6 +33,18 @@ describe('openedWithStartChoice', () => {
     expect(openedWithStartChoice()).toBe(true);
   });
 
+  it('greets a visitor who opens the demo tools without a start choice', () => {
+    openedWith('https://example.test/demo/?demo-tools&demo-shell');
+    expect(openedWithStartChoice()).toBe(false);
+  });
+
+  it('keeps the start dialog closed for a link that chose the language or colour mode', () => {
+    openedWith('https://example.test/demo/?demo-tools&demo-locale=en');
+    expect(openedWithStartChoice()).toBe(true);
+    openedWith('https://example.test/demo/?demo-tools&demo-theme=dark');
+    expect(openedWithStartChoice()).toBe(true);
+  });
+
   it('keeps the start dialog off the Netzplan a link opens', () => {
     openedWith('https://example.test/demo/?demo-tools&demo-map=1');
     expect(openedWithStartChoice()).toBe(true);
