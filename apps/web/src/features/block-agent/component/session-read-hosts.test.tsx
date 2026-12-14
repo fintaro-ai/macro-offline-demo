@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   failed: (): boolean => false,
   active: (): boolean => false,
   touch: false,
+  previewPorts: false,
   source: undefined as NotificationSource | undefined,
   target: (): AgentMessageTarget | undefined => undefined,
   navigate: (_params: Record<string, unknown>) => {},
@@ -169,7 +170,10 @@ vi.mock('@components/app/side-panel', () => ({
   useSidePanel: () => null,
 }));
 vi.mock('@app/lib/analytics/posthog', () => ({
-  useFeatureFlag: () => () => ({ enabled: false }),
+  useFeatureFlag: (flag?: { key?: string }) => () => ({
+    enabled:
+      flag?.key === 'enable-upstream-preview-ports' && mocks.previewPorts,
+  }),
 }));
 vi.mock('@components/app/split-layout/components/SplitFileMenu', () => ({
   SplitFileMenu: () => null,
@@ -222,6 +226,7 @@ beforeEach(() => {
   mocks.held = () => [];
   mocks.active = () => false;
   mocks.touch = false;
+  mocks.previewPorts = false;
   mocks.target = () => undefined;
   mocks.source = {
     notificationsByEntity: () => ({}),
@@ -380,5 +385,50 @@ describe.each(['Home', 'Agents'] as const)('%s session host', (host) => {
       messageTurn: 0,
       author: 'agent',
     });
+  });
+});
+
+describe('Agents session beside a wide touch list', () => {
+  function mountWide() {
+    const panel = {
+      isPanelActive: () => true,
+      handle: { id: 'session-pane' },
+      panelSize: { width: 1024, height: 768 },
+    } as SplitPanelContextType;
+    return render(() => (
+      <SplitPanelContext.Provider value={panel}>
+        <AgentSessionPane
+          id="placeholder-session"
+          notificationSource={mocks.source!}
+          onSessionId={vi.fn()}
+          onDeleted={vi.fn()}
+        />
+      </SplitPanelContext.Provider>
+    ));
+  }
+
+  function mountDock() {
+    render(() => (
+      <>
+        <div ref={(element) => FloatRegions.setMount('dock', element)} />
+        <FloatRegion region="dock">
+          <button type="button">App navigation</button>
+        </FloatRegion>
+      </>
+    ));
+  }
+
+  it.each([
+    [false, 'hides the dock as main does'],
+    [true, 'keeps the dock behind the upstream preview flag'],
+  ])('with the flag %s %s', (flag) => {
+    mocks.touch = true;
+    mocks.previewPorts = flag;
+    mountDock();
+    mountWide();
+
+    expect(
+      screen.queryByRole('button', { name: 'App navigation' }) !== null
+    ).toBe(flag);
   });
 });
