@@ -11,6 +11,7 @@
  */
 import {
   type DeliveryNote,
+  type DeliveryNotesState,
   inquiryText,
   matchNote,
   type NoteHead,
@@ -31,7 +32,10 @@ export function purchaseOrders(store: TenantStore): PurchaseOrder[] {
 }
 
 /** What `GET /lieferscheine` answers; `neu` names a note just created. */
-export function notesState(store: TenantStore, neu?: string) {
+export function notesState(
+  store: TenantStore,
+  neu?: string
+): DeliveryNotesState {
   const bestellungen = purchaseOrders(store);
   return {
     liste: store.read<Stored>(NOTES_KEY, EMPTY).liste.map((note) => ({

@@ -4,6 +4,10 @@
  * Ported from the demo backend's `chat.ts` and `work.ts`.
  */
 import { z } from 'zod';
+import type {
+  WorkshopList,
+  WorkshopPage,
+} from '../../../../apps/web/src/features/workspace-shell/components/work/model/workshop';
 import type { AssistantMessage } from '../../../../apps/web/src/features/workspace-shell/queries/chat/types';
 import type { Deps, GatewayApp } from '../app';
 import { jsonObject } from '../body';
@@ -62,7 +66,9 @@ export function registerWorkRoutes(app: GatewayApp, deps: Deps) {
       'screen:manufaktur',
       'Die Manufaktur ist für Sie nicht freigeschaltet.'
     );
-    return c.json({ eintraege: visibleEntries(caller) });
+    return c.json({
+      eintraege: visibleEntries(caller),
+    } satisfies WorkshopList);
   });
 
   app.get('/workspace/manufaktur/seite', async (c) => {
@@ -87,7 +93,7 @@ export function registerWorkRoutes(app: GatewayApp, deps: Deps) {
       firma,
       ich: caller.persona.id,
       ausloeser: AUSLOESER_TEXT,
-    });
+    } satisfies WorkshopPage);
   });
 
   app.get('/workspace/lieferscheine', (c) => {
