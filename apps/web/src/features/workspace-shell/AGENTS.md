@@ -85,6 +85,10 @@ the sidebar footer.
   not, so it is a dense fill. Windows in the Free layout are opaque on purpose:
   they overlap and nothing blurs the one behind. Do not put `backdrop-filter`
   on a large surface.
+- Panels dropped below the island are centred on it; `stayInWindow` in
+  `views/frame/insel.tsx` shifts them back inside the window through
+  `--ws-insel-shift` (on phones the island sits off centre). Keep the variable
+  in `.ws-insel-fallen`'s transform and in its keyframes.
 - On phones `look.css` sets `--dock-inset-bottom` so the demo's corner button
   sits above the tab bar (`#ws-mobil-leiste`); keep it in step with the bar's
   height.
