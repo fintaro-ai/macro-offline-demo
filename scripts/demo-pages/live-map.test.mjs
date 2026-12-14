@@ -25,6 +25,8 @@ function check(v,k){if(!v)throw Error(k);ok.push(k)}
 check(dict['.world'].children.length===12,'cards');
 check(dict['svg'].children.length===12,'links');
 check(!dict['section'].hidden,'url opens canvas');
+check(!root.innerHTML.includes('launch')&&dict['.launch']===undefined,'no floating launch pill');
+check(Object.isFrozen(win.MacroNetMap)&&typeof win.MacroNetMap.open==='function','frozen MacroNetMap');
 dict['.world'].children[0].onclick();
 check(!dict.aside.hidden,'inspect');
 dict['.dismiss'].onclick();
@@ -46,7 +48,7 @@ let called=false;
 finish([{getFile(){called=true;throw Error('obsolete')}}]);
 await pending;
 check(!called&&dict['.notice'].textContent==='','ignore closed file picker');
-dict['.launch'].onclick();
+win.MacroNetMap.open();
 let end;
 const late=dict.input.onchange({target:{files:[{size:10,text:()=>new Promise((resolve,reject)=>{end=reject})}]}});
 dict['.board'].clientWidth=320;
@@ -56,9 +58,9 @@ await dict.input.onchange({target:{files:[{size:file.length,text:async()=>JSON.s
 end(Error('obsolete'));
 await late;
 check(dict['.notice'].textContent===''&&dict.h1.textContent===wide.title,'ignore stale failed read');
-check(parseInt(dict['.scale'].textContent)<=4,'fit 20 columns on mobile');
+check(parseInt(dict['.scale'].textContent)===60,'phone fit keeps cards legible (60 %)');
 dict['.close'].onclick();
-dict['.launch'].onclick();
+win.MacroNetMap.open();
 let updated=1000;
 let origin='kubectl-query';
 const handle={getFile:async()=>({lastModified:updated,size:5000,text:async()=>JSON.stringify({...wide,observedAt:new Date(updated).toISOString(),source:origin})})};
@@ -74,6 +76,13 @@ check(dict['.time'].textContent.startsWith('Snapshot'),'stale data loses live ba
 updated=now=47000;origin='import';
 await tick();
 check(dict['.time'].textContent.startsWith('Import'),'refreshing an imported file is not live');
-dict['.close'].onclick();
-if(ok.length!==18)throw Error('Missing checks');
+win.MacroNetMap.close();check(dict.section.hidden,'MacroNetMap.close()');
+if(ok.length!==21)throw Error('Missing checks');
+});
+test('phone controls are 44px touch targets', () => {
+  const phone = /@media\(max-width:850px\)\{(.*?)\}\}?'/s.exec(source)?.[1] ?? '';
+  for (const selector of ['footer button', '.close']) {
+    const rule = new RegExp(`(?:^|\\})${selector.replace('.', '\\.')}\\{([^}]*)\\}`).exec(phone)?.[1] ?? '';
+    if (!/min-height:44px/.test(rule) || !/min-width:44px/.test(rule)) throw Error(`${selector} is not a 44px target on phones: ${rule}`);
+  }
 });

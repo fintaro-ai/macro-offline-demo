@@ -48,6 +48,7 @@ import demoFocus from './en/demo-focus';
 import demoGallery from './en/demo-gallery';
 import demoLeadHunt from './en/demo-lead-hunt';
 import demoLiveEdit from './en/demo-live-edit';
+import demoLiveTogether from './en/demo-live-together';
 import demoLiveRecords from './en/demo-live-records';
 import demoLiveTeam from './en/demo-live-team';
 import demoOverview from './en/demo-overview';
@@ -187,6 +188,7 @@ export default {
   demoGallery,
   demoLeadHunt,
   demoLiveEdit,
+  demoLiveTogether,
   demoLiveRecords,
   demoLiveTeam,
   demoOverview,

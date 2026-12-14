@@ -5,6 +5,8 @@ import { isTouchDevice } from '@core/mobile/isTouchDevice';
 import { fireAndForget } from '@core/util/fireAndForget';
 import { lazy } from '@core/util/lazy';
 import { ErrorBoundary, onCleanup, onMount, Show, Suspense } from 'solid-js';
+import { registerLiveTogetherHotkey } from '../live-together/hotkey';
+import { liveTogetherWanted } from '../live-together/request';
 import { hotCornerAvailable } from './hot-corner';
 import {
   DEMO_CLEAN_PARAM,
@@ -18,6 +20,10 @@ const HouseAiCallsMount = /* @__PURE__ */ lazy(
   () => import('./house-ai-calls-mount')
 );
 const DemoHotCorner = /* @__PURE__ */ lazy(() => import('./hot-corner-button'));
+// "Zusammen live" (`live-together/`): loads only once a link or entry point wants it.
+const LiveTogetherMount = /* @__PURE__ */ lazy(
+  () => import('../live-together/mount')
+);
 
 /**
  * The plain page's hot corner (`hot-corner.ts`): the Demo button when a mouse
@@ -60,6 +66,7 @@ function registerPlainLauncherHotkey(): () => void {
 }
 
 export function DemoShellMount() {
+  onMount(() => onCleanup(registerLiveTogetherHotkey()));
   onMount(() => {
     if (demoShellVisible()) return;
     onCleanup(registerPlainLauncherHotkey());
@@ -76,6 +83,18 @@ export function DemoShellMount() {
           <HouseAiCallsMount />
         </Suspense>
       </ErrorBoundary>
+      <Show when={liveTogetherWanted()}>
+        <ErrorBoundary
+          fallback={(error) => {
+            console.error('[demo] live together failed', error);
+            return null;
+          }}
+        >
+          <Suspense>
+            <LiveTogetherMount />
+          </Suspense>
+        </ErrorBoundary>
+      </Show>
       <Show when={hotCornerWanted()}>
         <ErrorBoundary
           fallback={(error) => {

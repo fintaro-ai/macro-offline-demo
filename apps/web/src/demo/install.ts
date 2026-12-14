@@ -26,6 +26,7 @@ import {
   syncLoginHint,
 } from './lifecycle';
 import { applyLiveEditBootParam, liveEditLinked } from './live-edit/request';
+import { installFailedLoadSeat } from './live-together/failed-load';
 import { DEMO_MODE, isStudioOnboardingPreview } from './mode';
 import { exposeDemoApi } from './runtime/api';
 import { recordDemoIssue } from './runtime/diagnostics';
@@ -139,6 +140,9 @@ async function loadDemo(store: DemoStore): Promise<void> {
     detach(playLinkedLiveScene(), 'live edit link');
   }
 
+  // "Zusammen live" in the demo controls (shown where the transport is on the page).
+  detach(import('./live-together/panel'), 'live together panel');
+
   // The SyncLogin screens' index in the demo controls (demo tools only).
   if (DEMO_TOOLS) {
     detach(import('./synclogin/panel'), 'synclogin panel');
@@ -223,6 +227,8 @@ function install(): void {
   installDemoNetwork();
   installDemoMedia();
   installAnalyticsStubs();
+  // Before the app's own listener: a live host session may take failed chunks.
+  installFailedLoadSeat();
   exposeDemoApi(store);
 
   // A store that cannot load fails every demo request instead of hanging it.

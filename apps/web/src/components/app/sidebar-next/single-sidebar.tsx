@@ -1,4 +1,5 @@
 import { ViewSidebar } from '@app/components/view-shell';
+import { LiveTogetherRailSlot } from '@app/demo/live-together/rail-slot';
 import { DEMO_MODE } from '@app/demo/mode';
 import { demoShows } from '@app/demo/settings/access';
 import {
@@ -416,6 +417,7 @@ export function SingleSidebar(props: { onCollapse: () => void }) {
 
       <div class="flex shrink-0 flex-wrap items-center justify-end gap-1 border-t border-edge-muted px-2 pt-2 pb-3">
         <ReturnToCallButton />
+        {DEMO_MODE && <LiveTogetherRailSlot />}
         <FooterActions horizontal />
       </div>
     </aside>
