@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { emailDocument } from '../assets/email/documents.ts';
 import {
   csv,
@@ -16,9 +18,17 @@ import { shiftTimestamps } from '../store/time-shift.ts';
 
 // This file can run on a clean Node 24 installation. The regular demo test
 // project also picks it up, so register with Vitest when it owns the run.
+// The Node runner's module name sits in a variable so Vite never tries to
+// bundle the built-in when Vitest transforms this file.
+const nodeTest = 'node:test';
 const { test } = process.env.VITEST
   ? await import('vitest')
-  : await import('node:test');
+  : await import(/* @vite-ignore */ nodeTest);
+
+// The DOM test environment replaces the global URL class, which Node's file
+// APIs reject, so resolve paths from the plain module URL string.
+const here = dirname(fileURLToPath(import.meta.url));
+const read = (path: string) => readFileSync(resolve(here, path));
 
 test('bank balance excludes outstanding invoices', () => {
   const paid = initialEntries.filter((e) => e.status !== 'receivable');
@@ -55,10 +65,7 @@ test('the first review prompt is the €480 office supplies proposal', () => {
 });
 
 test('all linked partners have matching demo CRM records', () => {
-  const world = readFileSync(
-    new URL('../seed/world.ts', import.meta.url),
-    'utf8'
-  );
+  const world = read('../seed/world.ts').toString('utf8');
   const companies = new Map(
     Array.from(
       world.matchAll(/company\(\{\s*key: '([^']+)',\s*name: '([^']+)'/g),
@@ -88,8 +95,7 @@ test('Drive receipts have the signed totals and payment terms of their PDFs', ()
       ['honorarnote-moser', '2026/0311', '2026-10-15', -928_800, -154_800],
     ]
   );
-  const catalog = readFileSync(
-    new URL('../seed/storage-drive-projects/catalog.ts', import.meta.url),
+  const catalog = read('../seed/storage-drive-projects/catalog.ts').toString(
     'utf8'
   );
   for (const e of invoices) {
@@ -110,7 +116,7 @@ test('Drive receipts have the signed totals and payment terms of their PDFs', ()
     for (const language of ['de', 'en']) {
       const path =
         '../assets/documents-editors/' + e.doc + '.' + language + '.pdf';
-      const pdf = readFileSync(new URL(path, import.meta.url));
+      const pdf = read(path);
       assert.equal(pdf.toString('ascii', 0, 5), '%PDF-');
     }
   }
