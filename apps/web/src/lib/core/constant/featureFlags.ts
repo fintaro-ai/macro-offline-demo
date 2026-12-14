@@ -1298,6 +1298,19 @@ export const enableBookingQuickWins = defineFlag({
 });
 
 /**
+ * Previews of upstream UI changes that upstream closed without merging: E
+ * marks the hovered mail row done beside the reading pane, Drive's New menu
+ * is wide with one line per choice, and an agent session beside a wide touch
+ * list keeps the navigation dock. Follows PostHog (no remote flag, so off);
+ * the offline demo turns it on with `?demo-tools` (`src/demo/flags.ts`).
+ * Override locally with VITE_ENABLE_UPSTREAM_PREVIEW_PORTS=true.
+ */
+export const enableUpstreamPreviewPorts = defineFlag({
+  key: 'enable-upstream-preview-ports',
+  env: 'ENABLE_UPSTREAM_PREVIEW_PORTS',
+});
+
+/**
  * Offline demo only: the single sidebar pins every product, the rail hides
  * none, the phone dock follows the same grouped order (`src/demo/nav-order.ts`),
  * Favorites lists every favorite, and pins scroll with Favorites and Recents.
