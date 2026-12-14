@@ -8,6 +8,9 @@
 //   dev      the same direct pairing against a running dev server (--dev=URL)
 //   file     the single-file build opens the dialog over file:// (--single=FILE)
 //   baseline a page without a live link loads nothing of it
+// The host run also opens A's link in a third tab while A and B are live: it
+// must say "in use" without ever showing S5, and A's S5 never names the direct
+// route, even while the host's first answer is held back.
 // Screenshots land in --out (default ./live-e2e-shots). Needs Playwright:
 //   NODE_PATH=$(npm root -g) node scripts/demo-pages/live-e2e.mjs --site=<site>
 import { mkdirSync } from 'node:fs';
@@ -60,8 +63,50 @@ async function device(browser, kind, scheme) {
     if (request.url().includes('/__macro_live')) live.push(request.url());
   });
   page.on('pageerror', (error) => console.error(`[${kind}] pageerror`, error.message));
+  await page.addInitScript(recorder);
   return { context, page, kind, live };
 }
+
+/**
+ * Runs in each page: notes whether S5 (the host invite) was ever on screen and
+ * every text its status line showed, so a screen that flashes by still counts.
+ */
+function recorder() {
+  const seen = { host: false, status: [] };
+  window.__liveSeen = seen;
+  const look = () => {
+    if (document.querySelector('[data-demo-live-screen="host"]')) seen.host = true;
+    for (const line of document.querySelectorAll('[data-demo-live-status]')) {
+      const text = line.textContent.trim();
+      if (text && !seen.status.includes(text)) seen.status.push(text);
+    }
+  };
+  const observe = () => new MutationObserver(look).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  if (document.documentElement) observe();
+  else document.addEventListener('DOMContentLoaded', observe, { once: true });
+}
+
+const seen = (page) => page.evaluate(() => window.__liveSeen);
+
+/** Holds back this page's first relay requests, like a slow Wi-Fi or a busy host. */
+async function slowRelay(page, ms, count) {
+  let left = count;
+  await page.route('**/__macro_live**', async (route) => {
+    if (left > 0) {
+      left -= 1;
+      await new Promise((done) => setTimeout(done, ms));
+    }
+    await route.continue().catch(() => undefined);
+  });
+}
+
+/**
+ * The unbundled dev page with both devices loading at once takes longer than
+ * Playwright's 30 s default; `ready` then waits for the app itself.
+ */
+const open = (page, url) => page.goto(url, { timeout: TIMEOUT, waitUntil: 'domcontentloaded' });
+
+const DIRECT_ROUTE = /direkt im lokalen Netz|directly on the local network/;
 
 function withLocale(url) {
   const next = new URL(url);
@@ -118,6 +163,9 @@ async function session(a, b, prefix) {
 
   // A shares its pointer; B sees it with A's name, and it fades.
   await openRail(a);
+  // The note's counter shows only near the limit, not for an empty draft.
+  if (await a.page.locator('[data-demo-live-controls] [data-demo-live-counter]').count())
+    throw Error('the note counter shows for an empty draft');
   // The switch's label toggles it, as a person would click it.
   const pointerSwitch = a.page.locator('[data-demo-live-controls] [data-demo-live-pointer]');
   await pointerSwitch.locator('label').click();
@@ -169,14 +217,21 @@ async function hostScenario(browser, site, scheme) {
   const [a, b] = await Promise.all([device(browser, 'A', scheme), device(browser, 'B', scheme)]);
   try {
     const prefix = `host-${scheme}`;
-    await a.page.goto(withLocale(host.links[0]));
+    // The host's first answers come late: S5 must wait for them, never guess the route.
+    await slowRelay(a.page, 3_000, 2);
+    await open(a.page, withLocale(host.links[0]));
     await ready(a.page);
     await a.page.locator('[data-demo-live-screen="host"]').waitFor({ timeout: 30_000 });
     await a.page.locator('[data-demo-live-qr]').waitFor();
     await shot(a, `${prefix}-05-host-invite`);
-    // B opens the guest link (as the QR code would) while A waits.
-    await b.page.goto(withLocale(host.links[1]));
-    await ready(b.page);
+    const direct = (await seen(a.page)).status.filter((text) => DIRECT_ROUTE.test(text));
+    if (direct.length) throw Error(`S5 named the direct route: ${direct.join(' | ')}`);
+    // B opens the guest link (as the QR code would) while A waits; it says
+    // Connected once its app shows, not while it still boots.
+    await open(b.page, withLocale(host.links[1]));
+    await Promise.all([ready(b.page), toast(b.page, /Verbunden mit|Connected to/)]);
+    await shot(b, `${prefix}-05-connected-toast`);
+    await thirdTab(browser, host.links[0], scheme, prefix);
     await session(a, b, prefix);
     results.push({ scenario: 'host', scheme, ok: true, liveRequests: a.live.length + b.live.length });
   } catch (error) {
@@ -184,6 +239,24 @@ async function hostScenario(browser, site, scheme) {
   } finally {
     await Promise.all([a.context.close(), b.context.close()]);
     await host.close?.();
+  }
+}
+
+/**
+ * A third tab opens A's link while A and B are live: the host refuses it (409),
+ * and the tab says so without ever showing S5 (QR, link, End session).
+ */
+async function thirdTab(browser, link, scheme, prefix) {
+  const c = await device(browser, 'C', scheme);
+  try {
+    await slowRelay(c.page, 2_000, 1);
+    await open(c.page, withLocale(link));
+    await ready(c.page);
+    await toast(c.page, /schon in einem anderen Tab|already open in another tab/);
+    await shot(c, `${prefix}-05-third-tab`);
+    if ((await seen(c.page)).host) throw Error('a link in use showed the host invite (S5)');
+  } finally {
+    await c.context.close();
   }
 }
 
@@ -195,8 +268,8 @@ async function directScenario(browser, base, scheme, name) {
     url.searchParams.set('demo-connect', '1');
     // Both devices load at once; B opens the app first, as a phone would before scanning.
     await Promise.all([
-      a.page.goto(withLocale(url.href)).then(() => ready(a.page)),
-      b.page.goto(withLocale(base)).then(() => ready(b.page)),
+      open(a.page, withLocale(url.href)).then(() => ready(a.page)),
+      open(b.page, withLocale(base)).then(() => ready(b.page)),
     ]);
     await a.page.locator('[data-demo-live-dialog="start"]').waitFor({ timeout: 30_000 });
     await shot(a, `${prefix}-00-start`);
@@ -206,9 +279,12 @@ async function directScenario(browser, base, scheme, name) {
     const link = await code.inputValue();
     await shot(a, `${prefix}-01-invite`);
     if (!link.includes('#offer=ML2.')) throw Error(`invite is not a compact link: ${link.slice(0, 60)}`);
+    // The field is named for what it holds, not after its copy button.
+    const copy = await a.page.locator('[data-demo-live-copy]').first().innerText();
+    if ((await code.getAttribute('aria-label')) === copy.trim()) throw Error(`the invite field is named "${copy.trim()}"`);
 
     // B "scans": the link opens the scan screen and connects only on Join.
-    await b.page.goto(link.replace(/\?/, `?demo-fast&demo-locale=${values.locale}&`));
+    await open(b.page, link.replace(/\?/, `?demo-fast&demo-locale=${values.locale}&`));
     await ready(b.page);
     await b.page.locator('[data-demo-live-screen="scan"]').waitFor({ timeout: 30_000 });
     await shot(b, `${prefix}-03-scan`);
@@ -241,7 +317,7 @@ async function directScenario(browser, base, scheme, name) {
 async function fileScenario(browser, single, scheme) {
   const a = await device(browser, 'A', scheme);
   try {
-    await a.page.goto(withLocale(`${pathToFileURL(single).href}?demo-connect=1`));
+    await open(a.page, withLocale(`${pathToFileURL(single).href}?demo-connect=1`));
     await ready(a.page);
     await a.page.locator('[data-demo-live-dialog="start"]').waitFor({ timeout: 30_000 });
     await shot(a, `file-${scheme}-00-start`);
@@ -261,7 +337,7 @@ async function fileScenario(browser, single, scheme) {
 async function baselineScenario(browser, base) {
   const a = await device(browser, 'A', 'light');
   try {
-    await a.page.goto(withLocale(base));
+    await open(a.page, withLocale(base));
     await ready(a.page);
     await a.page.waitForTimeout(3000);
     const loaded = await a.page.evaluate(() => document.documentElement.dataset.demoLiveTogether ?? null);
