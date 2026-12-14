@@ -8,9 +8,14 @@
 //   dev      the same direct pairing against a running dev server (--dev=URL)
 //   file     the single-file build opens the dialog over file:// (--single=FILE)
 //   baseline a page without a live link loads nothing of it
+//   hoststop the host stops mid-session: both devices stay in the app, say the
+//            connection is lost, and a part of the app the host no longer
+//            serves is a calm notice, never a reload into an error page
 // The host run also opens A's link in a third tab while A and B are live: it
 // must say "in use" without ever showing S5, and A's S5 never names the direct
-// route, even while the host's first answer is held back.
+// route, even while the host's first answer is held back. After the direct
+// run's end, A's next invite starts with an empty reply field, and B's start
+// screen and the Netzplan have 44px touch targets on the phone.
 // Screenshots land in --out (default ./live-e2e-shots). Needs Playwright:
 //   NODE_PATH=$(npm root -g) node scripts/demo-pages/live-e2e.mjs --site=<site>
 import { mkdirSync } from 'node:fs';
@@ -77,10 +82,17 @@ async function device(browser, kind, scheme) {
  * every text its status line showed, so a screen that flashes by still counts.
  */
 function recorder() {
-  const seen = { host: false, status: [] };
+  // The Netzplan draws into a closed shadow root; open it so the check can
+  // measure its controls.
+  const attach = Element.prototype.attachShadow;
+  Element.prototype.attachShadow = function (init) {
+    return attach.call(this, { ...init, mode: 'open' });
+  };
+  const seen = { host: false, hostGone: false, status: [] };
   window.__liveSeen = seen;
   const look = () => {
     if (document.querySelector('[data-demo-live-screen="host"]')) seen.host = true;
+    if (document.querySelector('[data-demo-live-host-gone]')) seen.hostGone = true;
     for (const line of document.querySelectorAll('[data-demo-live-status]')) {
       const text = line.textContent.trim();
       if (text && !seen.status.includes(text)) seen.status.push(text);
@@ -143,8 +155,29 @@ async function failed(devs, prefix, error) {
   throw error;
 }
 
-const toast = (page, pattern) =>
-  page.getByText(pattern).first().waitFor({ state: 'visible', timeout: 30_000 });
+/** A notice on screen (a toast's screen-reader copy can match first, hidden). */
+const toast = (page, pattern, timeout = 30_000) =>
+  page.getByText(pattern).filter({ visible: true }).first().waitFor({ state: 'visible', timeout });
+
+/** Fails unless every element `selector` matches is at least 44px high (a phone's touch target). */
+async function touchTargets(page, selector, label) {
+  const boxes = await page.locator(selector).evaluateAll((els) =>
+    els.filter((el) => el.offsetParent !== null).map((el) => ({ text: el.textContent.trim(), height: el.getBoundingClientRect().height })),
+  );
+  if (!boxes.length) throw Error(`${label}: nothing matches ${selector}`);
+  const small = boxes.filter((box) => box.height < 44);
+  if (small.length) throw Error(`${label} below 44px: ${small.map((box) => `${box.text} (${Math.round(box.height)}px)`).join(', ')}`);
+}
+
+/** The phone island names who is live and how, in full. */
+async function islandFits(b) {
+  const lines = await b.page
+    .locator('[data-demo-live-island-title], [data-demo-live-island-route]')
+    .evaluateAll((els) => els.map((el) => ({ text: el.textContent, cut: el.scrollWidth > el.clientWidth + 1 })));
+  if (lines.length < 2) throw Error('the island has no route line');
+  const cut = lines.filter((line) => line.cut);
+  if (cut.length) throw Error(`the island cuts off: ${cut.map((line) => line.text).join(' | ')}`);
+}
 
 /** A's controls: the rail popover on desktop. */
 async function openRail(a) {
@@ -165,6 +198,7 @@ async function session(a, b, prefix) {
     b.page.locator('[data-demo-live-island="connected"]').waitFor({ timeout: 30_000 }),
   ]);
   await Promise.all([shot(a, `${prefix}-06-connected`), shot(b, `${prefix}-06-connected`)]);
+  await islandFits(b);
 
   // A shares its pointer; B sees it with A's name, and it fades.
   await openRail(a);
@@ -311,9 +345,99 @@ async function directScenario(browser, base, scheme, name) {
     await a.page.locator('[data-demo-live-reply-input]').fill(answer);
     await Promise.all([toast(a.page, /Verbunden mit|Connected to/), toast(b.page, /Verbunden mit|Connected to/)]);
     await session(a, b, prefix);
+    await Promise.all([nextInvite(a, answer, prefix), phoneStart(b, prefix)]);
     results.push({ scenario: name, scheme, ok: true, liveRequests: a.live.length + b.live.length });
   } catch (error) {
     await failed([a, b], `${name}-${scheme}`, error);
+  } finally {
+    await Promise.all([a.context.close(), b.context.close()]);
+  }
+}
+
+/**
+ * After an end, A's next invite starts with an empty reply field, and pasting
+ * a reply (here the last session's, the same length as any real one) is
+ * checked at once.
+ */
+async function nextInvite(a, oldAnswer, prefix) {
+  await a.page.getByRole('button', { name: /^(Neue Einladung|New invite)$/ }).first().click();
+  await a.page.locator('[data-demo-live-dialog="start"]').waitFor({ timeout: 10_000 });
+  await a.page.locator('[data-demo-live-start]').click();
+  const field = a.page.locator('[data-demo-live-reply-input]');
+  await field.waitFor({ timeout: 30_000 });
+  const left = await field.inputValue();
+  if (left) throw Error(`the new invite's reply field still holds ${left.slice(0, 12)}…`);
+  await field.fill(oldAnswer);
+  await a.page.locator('[data-demo-live-error="stale-reply"]').waitFor({ timeout: 10_000 });
+  await shot(a, `${prefix}-12-next-invite`);
+  await a.page.getByRole('button', { name: /^(Abbrechen|Cancel)$/ }).first().click();
+}
+
+/** B's start screen (from the ended notice's New invite) and the Netzplan, as touch targets. */
+async function phoneStart(b, prefix) {
+  await b.page.getByRole('button', { name: /^(Neue Einladung|New invite)$/ }).first().click();
+  await b.page.locator('[data-demo-live-dialog="start"]').waitFor({ timeout: 10_000 });
+  await b.page.locator('[data-demo-live-tech]').click();
+  await b.page.locator('[data-demo-live-map]').waitFor({ timeout: 5_000 });
+  await shot(b, `${prefix}-12-start`);
+  await touchTargets(b.page, '[data-demo-live-have-invite], [data-demo-live-tech], [data-demo-live-map]', 'start screen');
+  await b.page.locator('[data-demo-live-map]').click();
+  await b.page.locator('section[aria-label="Infrastrukturkarte"] footer button').first().waitFor({ timeout: 10_000 });
+  await shot(b, `${prefix}-13-map`);
+  await touchTargets(b.page, 'section[aria-label="Infrastrukturkarte"] footer button, section[aria-label="Infrastrukturkarte"] header button', 'Netzplan');
+  await b.page.locator('section[aria-label="Infrastrukturkarte"] header button.close').click();
+}
+
+/**
+ * The host stops while A and B are live: both stay in the app and say the
+ * connection is lost; a part of the app that only the host could serve shows a
+ * calm notice on A instead of a reload into the browser's error page.
+ */
+async function hostStopScenario(browser, site, scheme) {
+  const host = await start({ root: site, bind: '127.0.0.1', port: 0, testLoopback: true });
+  const [a, b] = await Promise.all([device(browser, 'A', scheme), device(browser, 'B', scheme)]);
+  const prefix = `hoststop-${scheme}`;
+  try {
+    await open(a.page, withLocale(host.links[0]));
+    await ready(a.page);
+    await a.page.locator('[data-demo-live-screen="host"]').waitFor({ timeout: FIRST_SCREEN });
+    await open(b.page, withLocale(host.links[1]));
+    await ready(b.page);
+    await Promise.all([
+      a.page.locator('[data-demo-live-rail="connected"]').waitFor({ timeout: 30_000 }),
+      b.page.locator('[data-demo-live-island="connected"]').waitFor({ timeout: 30_000 }),
+    ]);
+    await islandFits(b);
+    const left = [];
+    for (const dev of [a, b])
+      dev.page.on('framenavigated', (frame) => {
+        if (frame === dev.page.mainFrame()) left.push(`${dev.kind} ${frame.url()}`);
+      });
+    // Like Ctrl+C on live-host.mjs: every connection drops, new ones are refused.
+    host.server.closeAllConnections();
+    host.server.close();
+    const lost = /Verbindung zu Gerät [AB] verloren|Lost the connection to Device [AB]/;
+    // The relay goes quiet: both say so within about ten seconds.
+    await Promise.all([toast(a.page, lost, 20_000), toast(b.page, lost, 20_000)]);
+    // Views whose code only the host had: their chunks fail now (the app may
+    // have failed one already, warming the next views).
+    for (const view of ['#/calendar', '#/drive', '#/tasks']) {
+      await a.page.evaluate((hash) => {
+        location.hash = hash;
+      }, view);
+      await a.page.waitForTimeout(1_500);
+    }
+    await a.page.waitForFunction(() => window.__liveSeen.hostGone, undefined, { timeout: 10_000 });
+    await Promise.all([shot(a, `${prefix}-01-host-gone`), shot(b, `${prefix}-01-host-gone`)]);
+    const away = left.filter((entry) => !/ https?:/.test(entry));
+    if (away.length) throw Error(`a device left the app: ${away.join(', ')}`);
+    results.push({ scenario: 'hoststop', scheme, ok: true });
+  } catch (error) {
+    const states = await Promise.all(
+      [a, b].map((dev) => dev.page.evaluate(() => JSON.stringify(window.MacroLive?.status() ?? null)).catch((e) => e.message)),
+    );
+    error.message += ` (A ${states[0]}, B ${states[1]})`;
+    await failed([a, b], prefix, error);
   } finally {
     await Promise.all([a.context.close(), b.context.close()]);
   }
@@ -380,6 +504,7 @@ async function main() {
     }
     for (const scheme of SCHEMES) {
       if (values.site && wanted('host')) run(`host ${scheme}`, () => hostScenario(browser, values.site, scheme));
+      if (values.site && wanted('hoststop')) run(`hoststop ${scheme}`, () => hostStopScenario(browser, values.site, scheme));
       if (values.site && wanted('direct')) run(`direct ${scheme}`, () => directScenario(browser, siteBase, scheme, 'direct'));
       if (values.dev && wanted('dev')) run(`dev ${scheme}`, () => directScenario(browser, values.dev, scheme, 'dev'));
       if (values.single && wanted('file')) run(`file ${scheme}`, () => fileScenario(browser, values.single, scheme));
