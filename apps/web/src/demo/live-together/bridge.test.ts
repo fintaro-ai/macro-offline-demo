@@ -202,6 +202,33 @@ describe('createLiveTogether', () => {
     expect(live.state.dialogOpen).toBe(false);
     expect(notices.linkError).toHaveBeenCalledWith('in-use', 'Device B');
   });
+
+  it('says Connected only once the app shows, and not after an end', () => {
+    const shell = document.createElement('div');
+    shell.id = 'boot-shell';
+    document.body.append(shell);
+    const { emit } = setup({ kind: 'join' });
+    emit({ state: 'connected', role: 'b', route: 'host', network: 'wlan' });
+    expect(notices.connected).not.toHaveBeenCalled();
+    shell.dataset.leaving = '';
+    // MutationObserver callbacks run as microtasks.
+    return Promise.resolve().then(() => {
+      expect(notices.connected).toHaveBeenCalledWith('Device A');
+      shell.remove();
+    });
+  });
+
+  it('drops the Connected notice when the session ends while the app boots', async () => {
+    const shell = document.createElement('div');
+    shell.id = 'boot-shell';
+    document.body.append(shell);
+    const { emit } = setup({ kind: 'join' });
+    emit({ state: 'connected', role: 'b', route: 'host', network: 'wlan' });
+    emit({ state: 'ended', role: 'b', route: 'host', reason: 'peer-left' });
+    shell.remove();
+    await Promise.resolve();
+    expect(notices.connected).not.toHaveBeenCalled();
+  });
 });
 
 describe('routeLabel', () => {

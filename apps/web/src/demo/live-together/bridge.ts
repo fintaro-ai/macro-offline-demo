@@ -12,6 +12,7 @@ import { ResultAsync } from 'neverthrow';
 import { createRoot, untrack } from 'solid-js';
 import { createStore, produce } from 'solid-js/store';
 import { match } from 'ts-pattern';
+import { whenAppShown } from './app-shown';
 import { notices } from './notices';
 import {
   type LiveBoot,
@@ -213,6 +214,7 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
   let session: { interaction: Interaction; release: () => void } | undefined;
   let counts = { notes: 0, points: 0 };
   let lingerTimer: ReturnType<typeof setTimeout> | undefined;
+  let cancelConnectedNotice = () => undefined as void;
 
   const peerName = () =>
     state.status.role === 'b'
@@ -276,25 +278,35 @@ export function createLiveTogether(api: () => MacroLiveApi | undefined) {
         if (before.state === 'connected') return;
         setState({ dialogOpen: false, inlineError: null, code: null });
         beginSession();
-        notices.connected(peerName());
+        // A guest link connects while the app still boots: say so once it shows.
+        cancelConnectedNotice();
+        cancelConnectedNotice = whenAppShown(() => {
+          if (state.status.state === 'connected') notices.connected(peerName());
+        });
       })
       .with('ended', () => {
+        cancelConnectedNotice();
         endSession(status.reason);
         clearSession();
         setState({ lingering: true, dialogOpen: false });
         clearTimeout(lingerTimer);
         lingerTimer = setTimeout(() => setState('lingering', false), LINGER_MS);
-        notices.ended(status.reason ?? 'lost', {
-          device: peerName(),
-          route: status.route ?? 'direct',
-          onNewInvite: () => openDialog('start'),
-        });
+        const device = peerName();
+        whenAppShown(() =>
+          notices.ended(status.reason ?? 'lost', {
+            device,
+            route: status.route ?? 'direct',
+            onNewInvite: () => openDialog('start'),
+          })
+        );
       })
       .with('error', () => {
         const reason = status.reason ?? 'unreachable';
         if (status.route === 'host') {
           setState({ dialogOpen: false });
-          notices.linkError(reason, peerName());
+          // A refused link (in use, over) is known before the app shows.
+          const device = peerName();
+          whenAppShown(() => notices.linkError(reason, device));
           return;
         }
         setState({ inlineError: reason, busy: false });
