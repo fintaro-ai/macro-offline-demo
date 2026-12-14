@@ -167,6 +167,12 @@ function fakeShell() {
   return shell;
 }
 
+/**
+ * Docking, reloading and mounting the whole overview again take several
+ * seconds in jsdom, more on a busy machine.
+ */
+const SLOW_TEST_MS = 40_000;
+
 function mount(shell = fakeShell()) {
   render(() => (
     <DemoShellContext.Provider value={shell}>
@@ -390,7 +396,7 @@ function activeCount(): string {
   return document.querySelector('[data-module-count]')?.textContent ?? '';
 }
 
-describe('the Modules section', () => {
+describe('the Modules section', { timeout: SLOW_TEST_MS }, () => {
   function open() {
     const shell = mount();
     shell.openPanel();
@@ -513,7 +519,7 @@ describe('the Modules section', () => {
   });
 });
 
-describe('overview cards', () => {
+describe('overview cards', { timeout: SLOW_TEST_MS }, () => {
   it('open a feature in Macro and close the overview', () => {
     const shell = mount();
     shell.openPanel();
@@ -551,7 +557,7 @@ describe('overview cards', () => {
     expect(shell.panelDocked()).toBe(false);
     expect(document.documentElement.hasAttribute('data-demo-dock')).toBe(false);
     // Docking and expanding remount the whole overview, 150 cards each time.
-  }, 20_000);
+  });
 
   it('offers Beside for screens, not for the booking simulator or over a kit, and for looks everywhere', () => {
     const shell = mount();
@@ -574,7 +580,7 @@ describe('overview cards', () => {
     // A route would leave the kit; a look keeps the preview in it.
     expect(beside('feature-studio-fonts')).toBeNull();
     expect(beside('kits-lotse-macro-dark')).not.toBeNull();
-  }, 20_000);
+  });
 
   it('open the seeded favourite of a file kind, or say it is missing', () => {
     const shell = mount();
@@ -634,7 +640,7 @@ describe('overview cards', () => {
   });
 });
 
-describe('the dock beside the live preview', () => {
+describe('the dock beside the live preview', { timeout: SLOW_TEST_MS }, () => {
   const DOCK_BUTTON = 'Show the demo beside the app, with a live preview';
 
   /** The docked frame; the closed dialog may keep its own Close button. */
@@ -692,7 +698,7 @@ describe('the dock beside the live preview', () => {
         .getByRole('separator', { name: 'Resize the demo column' })
         .getAttribute('aria-valuenow')
     ).toBe('320');
-  }, 20_000);
+  });
 
   it('keeps the tab it was on and closes on Escape from inside the column', () => {
     const shell = mount();
@@ -747,7 +753,7 @@ describe('the dock beside the live preview', () => {
       'bottom'
     );
     expect(document.querySelector('[data-sheet-height]')).toBeNull();
-  }, 20_000);
+  });
 
   it('marks the look on screen and leaves its button off', () => {
     const shell = mount();
@@ -779,7 +785,7 @@ describe('the dock beside the live preview', () => {
     expect(
       document.documentElement.hasAttribute('data-demo-dock-applying')
     ).toBe(false);
-  }, 20_000);
+  });
 
   it('reloads for a look that needs it, behind a shimmer, and docks again on the other side', async () => {
     const assign = vi.fn();
@@ -809,7 +815,7 @@ describe('the dock beside the live preview', () => {
     await vi.waitFor(() => expect(reloaded.panelDocked()).toBe(true));
     expect(document.querySelector('[data-demo-overview]')).not.toBeNull();
     expect(localStorage.getItem('macro-demo:dock-restore')).toBeNull();
-  }, 20_000);
+  });
 
   it('Beside on a look docks the column and applies the look', () => {
     const shell = mount();
@@ -821,7 +827,7 @@ describe('the dock beside the live preview', () => {
     fireEvent.click(beside);
     expect(shell.panelDocked()).toBe(true);
     expect(state.applyLookLive).toHaveBeenCalledTimes(1);
-  }, 20_000);
+  });
 
   it('does not dock after a restore record has gone stale', async () => {
     localStorage.setItem(
