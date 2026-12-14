@@ -1,6 +1,7 @@
 import type { PartialDictionary } from '../dictionary';
 import demoLiveRecords from './de/demo-live-records';
 import demoLiveTeam from './de/demo-live-team';
+import demoLiveTogether from './de/demo-live-together';
 import sidebarTabs from './de/sidebar-tabs';
 import workspaceBrain from './de/workspace-brain';
 import workspaceChat from './de/workspace-chat';
@@ -13110,6 +13111,7 @@ export default {
   },
   demoLiveRecords,
   demoLiveTeam,
+  demoLiveTogether,
   workspaceBrain,
   workspaceChat,
   workspaceDashboard,
