@@ -21,7 +21,7 @@ Beispielwelt behält ihren bisherigen Mailverlauf. Der blaue Sendepfeil arbeitet
 
 Die normale Adresse zeigt Macro main und sonst nichts: die Original-Marke, keine Demo-Steuerung, kein Startdialog,
 kein Leitfaden, kein Live-Agent. Branding Studio, Demo-Steuerung, Live-Agent, WebMCP und lokale KI erscheinen nur
-mit `?demo-tools` in der Adresse; eine dort gewählte Marke bleibt gespeichert. Einzige Ausnahme ist die Ecke unten rechts: Fährt eine Maus dorthin, blendet sich der Demo-Knopf ein (nicht am Handy, nicht mit `?demo-clean`) und fadet wieder aus, wenn die Maus weg ist; ein Klick schaltet die Werkzeuge an. Alt+Shift+D tut dasselbe.
+mit `?demo-tools` in der Adresse; eine dort gewählte Marke bleibt gespeichert. Es gibt zwei Ausnahmen. Die erste ist die Ecke unten rechts: Fährt eine Maus dorthin, blendet sich der Demo-Knopf ein (nicht am Handy, nicht mit `?demo-clean`) und fadet wieder aus, wenn die Maus weg ist; ein Klick schaltet die Werkzeuge an. Alt+Shift+D tut dasselbe. Die zweite ist das Modul Finanzen ([Belegprüfung](finance-review.md), `#/finance`): Es steht auch ohne `?demo-tools` in der Navigation; ein Build mit `VITE_DEMO_FINANCE=false` lässt es weg.
 
 | | |
 | --- | --- |
@@ -206,6 +206,8 @@ python3 -m http.server 3006 -d /tmp/demo-serve   # http://localhost:3006/app/
 | `?demo-tools` | Demo-Werkzeuge einschalten (`?demo-tools=off` wieder aus) |
 | `?demo-gallery` | Galerie aller Varianten, Marken, Farbmodi, Logo- und Onboarding-Varianten mit Bildschirmfotos (Desktop und Handy), Filtern, **Öffnen** (genau diese Kombination in neuem Tab) und **Link kopieren**; Deutsch und Englisch, ohne `?demo-tools` |
 | `?demo-map=1` | [Netzplan](NETZPLAN.md): Systeme, Zustände und Verbindungen als Karte oder Liste, mit Beispieldaten oder einer eigenen JSON-Datei; ohne `?demo-tools` |
+| `?meeting-live=de` / `en` | Ersetzt die ganze App durch die Seite **Meeting Live** (ein simuliertes Gespräch mit Sprache und Ton) in dieser Sprache; ohne Wert gilt die Sprache der Oberfläche. Funktioniert ohne `?demo-tools` und bleibt in der Adresse, ein Neuladen öffnet also wieder das Meeting; **Zurück zur Demo** entfernt den Parameter. Mit `?demo-tools` öffnen es auch der Startdialog und die Demo-Übersicht |
+| `?demo-dashboard-builder=1` | Öffnet einmalig den [Dashboard Builder](dashboard-builder/README.md) mit der Vorlage **Mein Tag** im Composer für neue Chats; nur auf `#/agents` und nur mit `?demo-tools`. Der Parameter wird nach dem Öffnen aus der Adresse entfernt |
 | `?demo-ui=warmthunder` / `warmthunder-tabs` / `macro` | Oberfläche aus dem UI-Kit: Warmthunder mit schwebenden Fenstern, Warmthunder mit Tabs oder wieder das normale Macro; für diesen Besucher gemerkt, ohne `?demo-tools` |
 | `?workspace-shell` / `?workspace-shell=<Name>` / `?workspace-shell=off` | Arbeitsplatz-Oberfläche an (mit Namen im Wortzeichen, höchstens 32 Zeichen) oder wieder aus; bleibt in der Adresse, gemerkt, ohne `?demo-tools`; kombinierbar mit `?demo-brand=…` |
 | `?demo-logo=workspace` / `classic` | Wo eine Marke ihr Logo in der Seitenleiste zeigt: Kopfzeile über der Navigation (Standard) oder neben dem Einklappen-Knopf; gemerkt, ohne `?demo-tools` |
