@@ -1,6 +1,6 @@
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
-const url = process.argv[2] || 'http://127.0.0.1:4279/?demo-locale=de&workspace-shell=off&demo-tools=off&demo-fast&demo-hide=view-tours#/agents'
+const url = process.argv[2] || 'http://127.0.0.1:4279/?demo-locale=de&workspace-shell=off&demo-tools&demo-clean&demo-fast&demo-hide=view-tours#/agents'
 const prefix = process.argv[3] || require('node:path').join(require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'macro-dashboard-')), 'case')
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROMIUM || chromium.executablePath(), args:['--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--disable-extensions','--renderer-process-limit=2','--js-flags=--optimize-for-size','--disable-software-rasterizer']})
@@ -38,7 +38,7 @@ const prefix = process.argv[3] || require('node:path').join(require('node:fs').m
    const item=cat.locator('[data-module="'+m.id+'"] .db-select')
    if(await item.getAttribute('aria-pressed')!=='true')await item.click()
  }
- await cat.getByRole('button',{name:/Beispiele/}).click()
+ await cat.getByRole('radio',{name:/Beispiele/}).click()
  for(const item of await cat.locator('.db-select').all())await item.click()
  await shot('examples')
  await cat.getByRole('button',{name:'Übernehmen'}).click()

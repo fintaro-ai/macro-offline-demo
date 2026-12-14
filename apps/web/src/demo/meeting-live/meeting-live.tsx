@@ -370,14 +370,14 @@ export default function MeetingLive() {
                   disabled={!running()}
                   onClick={() => setVoice(!voice())}
                 >
-                  <MicIcon class="size-4" /> {say('Voice testen', 'Test voice')}
+                  <MicIcon class="size-4" /> {say('Stimme testen', 'Test voice')}
                 </Button>
                 <Show when={count() > 0 && !voice() && playback()} keyed>
                   {(mode) => <Playback locale={mode.language} index={count() - 1} />}
                 </Show>
               </div>
               <Show when={voice()}>
-                <Suspense fallback={<p>Voice …</p>}>
+                <Suspense fallback={<p>{say('Mikrofon …', 'Microphone …')}</p>}>
                   <VoiceTest
                     locale={locale()}
                     onDraft={(text) => edit([draft(), text].filter(Boolean).join(' '))}

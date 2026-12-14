@@ -97,7 +97,8 @@ Keep the drop primitive's readiness hook inside the existing `MarkdownShell.onCo
 ## Personal dashboards in demo builds
 
 The demo-only picker from `src/demo/my-dashboards/` uses the native
-`NewChatPage` composer. Preserve drafts and keep the preview scoped to the
+`NewChatPage` composer, and only with `?demo-tools` (`DEMO_MODE && DEMO_TOOLS`):
+without the tools the composer is Macro's own. Preserve drafts and keep the preview scoped to the
 addressed split. The opt-in `demo-dashboard-builder=1` entry opens once on
 `#/agents`. The touch sheet waits for a viewer and requires an explicit
 transfer to the composer. Never submit automatically. See the

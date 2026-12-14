@@ -3,6 +3,7 @@ import { useSplitLayout } from '@components/app/split-layout/layout';
 import { useUserId } from '@core/context/user';
 import Chart from '@icon/system/regular/chart-bar.svg';
 import Grid from '@icon/system/regular/squares-four.svg';
+import { Button } from '@ui';
 import {
   createEffect,
   createResource,
@@ -70,17 +71,19 @@ export default function PhoneGenerator(props: {
   return (
     <div class="db-mobile">
       <div class="db-mobile-composer">{props.children}</div>
-      <button
+      <Button
+        variant="ghost"
+        finish="island"
+        size="icon-lg"
         class="db-mobile-launch"
-        type="button"
         aria-label={tr('Dashboard erstellen', 'Create dashboard')}
         onClick={show}
       >
-        <Grid />
-      </button>
+        <Grid class="size-6" />
+      </Button>
       <Portal>
         <dialog
-          class="db-phone"
+          class="db-phone elevated-surface"
           ref={dialog}
           onClose={() => open(false)}
           aria-label={tr('Meine Dashboards', 'My dashboards')}
@@ -127,9 +130,9 @@ export default function PhoneGenerator(props: {
                       'Review before sending.'
                     )}
               </span>
-              <button
-                type="button"
-                class="db-apply"
+              <Button
+                variant="primary"
+                size="sm"
                 disabled={!text()}
                 onClick={() => {
                   if (owner() !== user() || !user() || !text()) return;
@@ -141,7 +144,7 @@ export default function PhoneGenerator(props: {
                 {props.draft.trim()
                   ? tr('Entwurf ersetzen', 'Replace draft')
                   : tr('In Chat übernehmen', 'Add to chat')}
-              </button>
+              </Button>
             </div>
           </Show>
         </dialog>

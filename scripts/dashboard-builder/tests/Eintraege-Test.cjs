@@ -1,6 +1,6 @@
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
-const url = process.argv[2] || 'http://127.0.0.1:4279/?demo-locale=de&workspace-shell=off&demo-tools=off&demo-fast&demo-hide=view-tours#/agents'
+const url = process.argv[2] || 'http://127.0.0.1:4279/?demo-locale=de&workspace-shell=off&demo-tools&demo-clean&demo-fast&demo-hide=view-tours#/agents'
 const prefix = process.argv[3] || require('node:path').join(require('node:fs').mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'macro-dashboard-')), 'case')
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROMIUM || chromium.executablePath(), args:['--disable-dev-shm-usage','--disable-gpu','--disable-background-networking','--disable-extensions','--renderer-process-limit=2','--js-flags=--optimize-for-size','--disable-software-rasterizer']})
@@ -35,10 +35,10 @@ const prefix = process.argv[3] || require('node:path').join(require('node:fs').m
  assert.equal(await cat.locator('[data-module]').count(),25)
  await search.fill('CRM')
  await cat.locator('[data-module=companies] .db-select').click()
- await cat.getByRole('button',{name:/Beispiele/}).click()
+ await cat.getByRole('radio',{name:/Beispiele/}).click()
  await search.fill('Region')
  await cat.getByText('Chancen nach Region').click()
- await cat.getByRole('button',{name:/Auswahl/}).click()
+ await cat.getByRole('radio',{name:/Auswahl/}).click()
  await cat.getByLabel('Meine Aufgaben nach oben',{exact:true}).click()
  await shot('order')
  await cat.getByRole('button',{name:'Übernehmen'}).click()

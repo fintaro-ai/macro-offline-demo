@@ -5,11 +5,10 @@ import Up from '@icon/system/regular/arrow-up.svg';
 import ArrowOut from '@icon/system/regular/arrow-up-right.svg';
 import Chart from '@icon/system/regular/chart-bar.svg';
 import Check from '@icon/system/regular/check.svg';
-import Search from '@icon/system/regular/magnifying-glass.svg';
 import Plus from '@icon/system/regular/plus.svg';
 import Grid from '@icon/system/regular/squares-four.svg';
 import Close from '@icon/system/regular/x.svg';
-import { Button } from '@ui';
+import { Button, Input, Tabs } from '@ui';
 import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import {
@@ -87,31 +86,34 @@ export function ChosenBlocks(props: {
             <span class="db-tag">
               {moduleBlock(id)?.source[lang()] ?? tr('Beispiel', 'Sample')}
             </span>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="icon-sm"
               disabled={!index()}
               aria-label={label(id) + tr(' nach oben', ' up')}
               onClick={() => shift(index(), -1)}
             >
-              <Up />
-            </button>
-            <button
-              type="button"
+              <Up class="size-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
               disabled={index() === props.ids.length - 1}
               aria-label={label(id) + tr(' nach unten', ' down')}
               onClick={() => shift(index(), 1)}
             >
-              <Down />
-            </button>
-            <button
-              type="button"
+              <Down class="size-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
               aria-label={label(id) + tr(' entfernen', ' remove')}
               onClick={() =>
                 props.change(props.ids.filter((other) => other !== id))
               }
             >
-              <Close />
-            </button>
+              <Close class="size-4" />
+            </Button>
           </div>
         )}
       </For>
@@ -229,7 +231,7 @@ export default function Catalog(props: {
       </Button>
       <Portal>
         <dialog
-          class="db-catalog"
+          class="db-catalog elevated-surface"
           aria-label={tr('Macro-Module', 'Macro modules')}
           ref={dialog}
           onClose={() => setActive(false)}
@@ -246,34 +248,33 @@ export default function Catalog(props: {
                 <Close class="size-4" />
               </Button>
             </div>
-            <div class="db-sections">
-              <For each={['modules', 'examples', 'chosen'] as const}>
-                {(mode) => (
-                  <button
-                    type="button"
-                    aria-pressed={tab() === mode}
-                    onClick={() => {
-                      switchTo(mode);
-                      search('');
-                      results.scrollTop = 0;
-                    }}
-                  >
-                    {mode === 'modules'
-                      ? tr('Macro-Module', 'Macro modules')
-                      : mode === 'examples'
-                        ? tr('Beispiele', 'Samples')
-                        : tr('Auswahl', 'Selection')}
-                    <span>
-                      {mode === 'modules'
-                        ? modules().length
-                        : mode === 'examples'
-                          ? EXAMPLE_BLOCKS.length
-                          : staged().length}
-                    </span>
-                  </button>
-                )}
-              </For>
-            </div>
+            <Tabs
+              aria-label={tr('Bereiche', 'Sections')}
+              class="self-start"
+              options={[
+                {
+                  value: 'modules',
+                  label: tr('Macro-Module', 'Macro modules'),
+                  count: modules().length,
+                },
+                {
+                  value: 'examples',
+                  label: tr('Beispiele', 'Samples'),
+                  count: EXAMPLE_BLOCKS.length,
+                },
+                {
+                  value: 'chosen',
+                  label: tr('Auswahl', 'Selection'),
+                  count: staged().length,
+                },
+              ]}
+              value={tab()}
+              onChange={(mode) => {
+                switchTo(mode);
+                search('');
+                results.scrollTop = 0;
+              }}
+            />
             <Show
               when={tab() !== 'chosen'}
               fallback={
@@ -285,27 +286,24 @@ export default function Catalog(props: {
                 </p>
               }
             >
-              <label class="db-search">
-                <Search />
-                <input
-                  ref={input}
-                  value={query()}
-                  onInput={(e) => {
-                    search(e.currentTarget.value);
-                    results.scrollTop = 0;
-                  }}
-                  type="search"
-                  aria-label={tr('Suchen', 'Search')}
-                  placeholder={
-                    tab() === 'modules'
-                      ? tr(
-                          'Modul suchen, z. B. CRM oder E-Mail',
-                          'Find modules, e.g. CRM or email'
-                        )
-                      : tr('Beispiel suchen', 'Search samples')
-                  }
-                />
-              </label>
+              <Input
+                ref={input}
+                value={query()}
+                onInput={(e) => {
+                  search(e.currentTarget.value);
+                  results.scrollTop = 0;
+                }}
+                type="search"
+                aria-label={tr('Suchen', 'Search')}
+                placeholder={
+                  tab() === 'modules'
+                    ? tr(
+                        'Modul suchen, z. B. CRM oder E-Mail',
+                        'Find modules, e.g. CRM or email'
+                      )
+                    : tr('Beispiel suchen', 'Search samples')
+                }
+              />
               <Show
                 when={
                   tab() === 'modules' &&
@@ -400,16 +398,17 @@ export default function Catalog(props: {
                           </span>
                         </Show>
                       </button>
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="icon-md"
                         class="db-launch"
                         disabled={!m.available}
-                        title={m.label + tr(' öffnen', ' · Open')}
+                        tooltip={{ content: tr('Öffnen', 'Open') }}
                         aria-label={tr('Öffnen · ', 'Open · ') + m.label}
                         onClick={open}
                       >
-                        <ArrowOut />
-                      </button>
+                        <ArrowOut class="size-4" />
+                      </Button>
                     </div>
                   );
                 }}
@@ -462,9 +461,9 @@ export default function Catalog(props: {
             <Show when={tab() !== 'chosen' && !count()}>
               <div class="db-nothing">
                 {tr('Keine Treffer.', 'No matches.')}{' '}
-                <button type="button" onClick={() => search('')}>
+                <Button variant="ghost" size="sm" onClick={() => search('')}>
                   {tr('Suche löschen', 'Clear search')}
-                </button>
+                </Button>
               </div>
             </Show>
           </div>
@@ -475,16 +474,16 @@ export default function Catalog(props: {
             <Button size="sm" variant="ghost" onClick={() => dialog.close()}>
               {tr('Abbrechen', 'Cancel')}
             </Button>
-            <button
-              type="button"
-              class="db-apply"
+            <Button
+              variant="primary"
+              size="sm"
               disabled={!staged().length || busy()}
               onClick={apply}
             >
               {props.editing
                 ? tr('Neue Version speichern', 'Save new version')
                 : tr('Übernehmen', 'Apply')}
-            </button>
+            </Button>
           </div>
         </dialog>
       </Portal>

@@ -1,4 +1,6 @@
 import type { PartialDictionary } from '../dictionary';
+import demoDashboards from './de/demo-dashboards';
+import demoFinance from './de/demo-finance';
 import demoLiveRecords from './de/demo-live-records';
 import demoLiveTeam from './de/demo-live-team';
 import demoNetzplan from './de/demo-netzplan';
@@ -13109,6 +13111,8 @@ export default {
     ssoFailed:
       'Diese Anmeldung hat nicht funktioniert. Melden Sie sich stattdessen mit Ihrer E-Mail-Adresse an.',
   },
+  demoDashboards,
+  demoFinance,
   demoLiveRecords,
   demoLiveTeam,
   demoNetzplan,

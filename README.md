@@ -4,7 +4,7 @@
 
 **[Builder starten und Offline-Datei erzeugen](docs/demo/dashboard-builder/README.md)** · [Bausteine](docs/demo/dashboard-builder/images/modules.png) · [Handy](docs/demo/dashboard-builder/images/mobile.png) · [Versionen](docs/demo/dashboard-builder/images/versions.png)
 
-Über **Meine Dashboards → +** eine Vorlage wählen, Module ergänzen und den Entwurf im Chat absenden. Das Dashboard erscheint in der Seitenleiste. Die verlinkte Live-Demo und der allgemeine Download weiter unten folgen dem Hauptzweig. Für den Builder die Anleitung dieses Branches verwenden.
+Mit `?demo-tools` über **Meine Dashboards → +** eine Vorlage wählen, Module ergänzen und den Entwurf im Chat absenden. Ohne `?demo-tools` zeigt die Demo Macro ohne den Builder. Das Dashboard erscheint in der Seitenleiste. Die verlinkte Live-Demo und der allgemeine Download weiter unten folgen dem Hauptzweig. Für den Builder die Anleitung dieses Branches verwenden.
 
 [![Editor mit den Vorlagen Mein Tag, Standortvergleich, Vertrieb, Finanzen, Büro und Team](docs/demo/dashboard-builder/images/builder.png)](docs/demo/dashboard-builder/README.md)
 

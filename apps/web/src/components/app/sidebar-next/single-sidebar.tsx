@@ -5,6 +5,7 @@ import {
   isSidebarTabItem,
   SidebarTabMenuItems,
 } from '@app/demo/sidebar-tabs/ui/tab-menu-items';
+import { DEMO_TOOLS } from '@app/demo/tools';
 import { useCalendarPreferences } from '@app/features/calendar/utils/preferences';
 import { useHasActiveChannelsCall } from '@app/features/channels-view/use-has-active-call';
 import { unreadLabel } from '@app/features/notifications-inbox/core/inbox-unread';
@@ -349,7 +350,7 @@ export function SingleSidebar(props: { onCollapse: () => void }) {
             : 'contents'
         }
       >
-        {DEMO_MODE && (
+        {DEMO_MODE && DEMO_TOOLS && (
           <Suspense>
             <MyDashboards />
           </Suspense>

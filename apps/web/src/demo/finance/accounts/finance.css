@@ -1,9 +1,9 @@
 /* The host supplies typography, colours, controls and scrolling around the pane. */
 .ff-root {
-  --ff-edge: var(--color-edge-muted, #e1e5ef);
-  --ff-muted: var(--color-ink-muted, #606b7f);
-  --ff-blue: var(--color-accent, #192a6e);
-  --ff-secondary: color-mix(in srgb, var(--ff-blue) 30%, #92d4ff);
+  --ff-edge: var(--color-edge-muted);
+  --ff-muted: var(--color-ink-muted);
+  --ff-blue: var(--color-accent);
+  --ff-secondary: color-mix(in srgb, var(--ff-blue) 40%, transparent);
   --ff-hover: color-mix(in srgb, var(--ff-blue) 5%, transparent);
   container: finance / inline-size;
   height: 100%;

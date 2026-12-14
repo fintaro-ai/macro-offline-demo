@@ -1,11 +1,11 @@
-import { interfaceLanguage } from '@app/lib/i18n';
-import ReceiptFill from '@phosphor-fill/receipt-fill.svg';
+import { t } from '@app/lib/i18n';
 import Receipt from '@phosphor/receipt.svg';
+import ReceiptFill from '@phosphor-fill/receipt-fill.svg';
 
 export const financeNavItem = {
   id: 'finance' as const,
   get label() {
-    return interfaceLanguage() === 'de' ? 'Finanzen' : 'Finance';
+    return t('demoFinance.nav');
   },
   href: '/finance',
   icon: Receipt,

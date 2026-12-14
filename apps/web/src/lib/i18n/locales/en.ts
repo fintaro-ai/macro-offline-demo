@@ -43,7 +43,9 @@ import databaseSyncs from './en/database-syncs';
 import dateGroups from './en/date-groups';
 import demo from './en/demo';
 import demoAgentCommands from './en/demo-agent-commands';
+import demoDashboards from './en/demo-dashboards';
 import demoDesktopTabs from './en/demo-desktop-tabs';
+import demoFinance from './en/demo-finance';
 import demoFocus from './en/demo-focus';
 import demoGallery from './en/demo-gallery';
 import demoLeadHunt from './en/demo-lead-hunt';
@@ -183,7 +185,9 @@ export default {
   databaseAnswers,
   demo,
   demoAgentCommands,
+  demoDashboards,
   demoDesktopTabs,
+  demoFinance,
   demoFocus,
   demoGallery,
   demoLeadHunt,

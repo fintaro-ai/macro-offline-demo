@@ -14,13 +14,19 @@ channels, tasks, CRM, calendar, AI, …) to the demo.
 
 [Visual guide and offline build](../../../../docs/demo/dashboard-builder/README.md)
 
-Open `?demo-dashboard-builder=1&demo-locale=de&workspace-shell=off&demo-tools=off&demo-hide=view-tours#/agents`
+The builder is a demo tool: its entries (the sidebar's **Meine Dashboards**,
+**Dashboard erstellen** under the Agents composer, the phone composer's grid
+button, the artifact header's publish button and the records overlay) show
+only with `?demo-tools`; the plain URL keeps Macro's sidebar, composer and
+artifact header unchanged.
+
+Open `?demo-dashboard-builder=1&demo-locale=de&workspace-shell=off&demo-tools&demo-clean&demo-hide=view-tours#/agents`
 to start with the **Mein Tag** picker. The link applies only to the initial
 Agents composer. It consumes its own parameter once, ignores deep links,
 keeps existing drafts and never sends. On touch the sheet waits for the
 signed-in profile and requires confirmation before replacing a draft.
 
-Open `?demo-locale=de&workspace-shell=off&demo-tools=off#/agents` in the
+Open `?demo-locale=de&workspace-shell=off&demo-tools&demo-clean#/agents` in the
 offline demo. In the single sidebar choose **Meine Dashboards → +**. Select
 **Standortvergleich**, adjust the name or blocks, then send the draft from
 Macro's new-conversation composer. No template sends automatically. On a
@@ -2806,6 +2812,9 @@ steps under `pageCrashes`.
 | `src/components/app/mobile/mobile-dock-order.ts` | With `demo-all-products-nav` the phone dock's default order follows `DEMO_NAV_ORDER` (`inDemoNavOrder`); a saved order wins. |
 | `src/components/app/sidebar-next/favorites-section.tsx` | With `demo-all-products-nav` the single sidebar lists every favorite instead of the first 8 (`FAVORITES_LIMIT`), so the seeded one-per-kind list shows whole. |
 | `src/components/app/sidebar-next/single-sidebar.tsx` | With `demo-all-products-nav` pins, Favorites and Recents share one scroll region, so 17 pins never push the footer off a short window. Flag off: the wrapper is `display: contents` and only the sections scroll, as in Macro. |
+| `src/components/app/sidebar-next/single-sidebar.tsx` (dashboards) | With `?demo-tools` (`DEMO_MODE && DEMO_TOOLS`) the personal dashboard builder's **Meine Dashboards** section (`my-dashboards/sidebar.tsx`) sits above the nav. Without the tools: Macro's sidebar. |
+| `src/features/agents-view/views/NewChatPage.tsx` | With `?demo-tools` the new-chat composer offers **Dashboard erstellen**, swaps the greeting for the builder's picker in the addressed pane, and wraps the phone composer with the builder's grid button (`my-dashboards/generator.tsx`, `phone.tsx`). Without the tools: the original composer. |
+| `src/features/block-artifact/artifact-block.tsx`, `views/artifact-frame-view.tsx` | With `?demo-tools` an artifact's header carries the dashboard publish button and its frame the records overlay (`my-dashboards/publish.tsx`, `records.tsx`). `DEMO_MODE` alone: a `file:` page renders the offline snapshot through `srcdoc`, which only makes the original viewer work offline. |
 | `src/components/app/sidebar-next/single-sidebar.tsx` (header row) | The header row is a local `OriginalHeader` (the collapse button); demo builds lazily wrap it in `studio/sidebar-brand.tsx`, which renders it unchanged under Original Macro (also as the Suspense fallback). With a kit applied it renders the [logo variant](#url-parameters-read-before-the-hash-removed-once-applied)'s header: `workspace` a 56px row with the kit's wordmark (its inverted file in dark mode, else its name in the heading font, 18px) first at the nav icon column, opening Home, and the collapse button at the end, shown on hover or keyboard focus (always on touch); `classic` Macro's row with the wordmark beside the collapse button. |
 | `src/components/app/sidebar-next/sidebar-rail.tsx` (expand button) | Demo builds lazily wrap the expand button's icon in `studio/rail-brand.tsx`: with a kit applied and the `workspace` logo variant it shows the kit's mark (`BrandMark`: its icon file, else its monogram) sized `--rail-button-size` minus 0.75rem, and the sidebar icon on hover or keyboard focus, in the same slot, so the rail's fit count does not change. Original Macro and `classic`: only the icon. |
 | `src/components/app/sidebar-next/recents-section.tsx` | With the flag `demo-compact-recents` (on in every demo) Recents' unread filter is a ghost icon toggle (`aria-pressed`, tooltip "Unread only") and the section hides while it has no rows and the filter is off (`recents-visibility.ts`), including while its query loads. Flag off: Macro's header with the "Unread only" switch, always shown. |
