@@ -35,7 +35,9 @@ describe('a kit in the gallery', () => {
   it('is one item of the list as a row', () => {
     const kit = originalMacroKit();
     render(() => <KitRow kit={kit} active onApply={() => undefined} />);
-    const row = document.querySelector<HTMLElement>(`[data-kit-id="${kit.id}"]`);
+    const row = document.querySelector<HTMLElement>(
+      `[data-kit-id="${kit.id}"]`
+    );
     expect(row?.getAttribute('role')).toBe('listitem');
     expect(row?.getAttribute('aria-current')).toBe('true');
   });

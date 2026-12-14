@@ -197,17 +197,23 @@ function ThemeCard(props: { theme: ThemeV3 }) {
   );
 }
 
-/** One built-in app theme as a row of the list. */
+/**
+ * One built-in app theme as a row of the list. Its preview is drawn at
+ * twice the thumbnail's size and scaled down, as a kit row's: at 80px the
+ * swatch row does not fit and its circles squeeze into ovals.
+ */
 function ThemeRow(props: { theme: ThemeV3 }) {
   return (
     <ViewListRow
       attrs={{ 'data-theme-id': props.theme.id }}
       current={currentThemeId() === props.theme.id}
       thumbnail={
-        <ThemePreview
-          theme={props.theme}
-          class="h-12 w-20 shrink-0 overflow-hidden rounded-md border border-edge-muted p-2"
-        />
+        <div class="h-12 w-20 shrink-0 overflow-hidden rounded-md border border-edge-muted">
+          <ThemePreview
+            theme={props.theme}
+            class="h-24 w-40 origin-top-left scale-50 p-2.5"
+          />
+        </div>
       }
       title={props.theme.name}
       actions={<ThemeApply theme={props.theme} />}
