@@ -13,33 +13,39 @@ type CreateMenuChoice = {
   description: string;
 };
 
-/** Icon, title, and description shared by every creation choice. */
+/**
+ * Icon, title, and description shared by every creation choice. Without
+ * `singleLine` the markup is main's, class strings included.
+ */
 function CreateMenuChoiceBody(
   props: CreateMenuChoice & { descriptionId: string; singleLine?: boolean }
 ) {
   return (
     <>
       <props.icon
-        class={cn(
-          'shrink-0',
-          props.singleLine ? 'size-(--sidebar-icon-size)' : 'mt-0.5 size-5'
-        )}
+        class={
+          props.singleLine
+            ? 'size-(--sidebar-icon-size) shrink-0'
+            : 'mt-0.5 size-5 shrink-0'
+        }
       />
       <span
-        class={cn(
-          'flex min-w-0 flex-1',
-          props.singleLine ? 'items-center gap-3' : 'flex-col gap-1'
-        )}
+        class={
+          props.singleLine
+            ? 'flex min-w-0 flex-1 items-center gap-3'
+            : 'flex min-w-0 flex-1 flex-col gap-1'
+        }
       >
-        <span class={cn(props.singleLine && 'shrink-0')}>{props.title}</span>
+        <span class={props.singleLine ? 'shrink-0' : undefined}>
+          {props.title}
+        </span>
         <span
           id={props.descriptionId}
-          class={cn(
-            'font-[family-name:Inter_Variable,sans-serif] text-xs font-normal',
+          class={
             props.singleLine
-              ? 'min-w-0 truncate text-ink-placeholder'
-              : 'whitespace-normal text-ink-extra-muted'
-          )}
+              ? 'min-w-0 truncate font-[family-name:Inter_Variable,sans-serif] text-xs font-normal text-ink-placeholder'
+              : 'whitespace-normal font-[family-name:Inter_Variable,sans-serif] text-xs font-normal text-ink-extra-muted'
+          }
         >
           {props.description}
         </span>

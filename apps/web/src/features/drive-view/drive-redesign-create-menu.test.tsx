@@ -49,6 +49,24 @@ it('keeps the narrow menu with wrapping descriptions without the flag', async ()
   for (const item of screen.getAllByRole('menuitem')) {
     expect(item.className).toContain('py-3');
   }
+  // Each choice's body keeps main's markup, class strings included.
+  const item = screen.getByRole('menuitem', { name: 'New folder' });
+  const description = document.getElementById(
+    item.getAttribute('aria-describedby') ?? ''
+  );
+  const body = description?.parentElement;
+  expect(description?.getAttribute('class')).toBe(
+    'whitespace-normal font-[family-name:Inter_Variable,sans-serif] text-xs font-normal text-ink-extra-muted'
+  );
+  expect(description?.previousElementSibling?.hasAttribute('class')).toBe(
+    false
+  );
+  expect(body?.getAttribute('class')).toBe(
+    'flex min-w-0 flex-1 flex-col gap-1'
+  );
+  expect(body?.previousElementSibling?.getAttribute('class')).toBe(
+    'mt-0.5 size-5 shrink-0'
+  );
 });
 
 it('shows the wide single-line menu with the flag', async () => {
