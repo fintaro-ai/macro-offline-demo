@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AGENT_CHAPTERS } from '../scripts';
 import { rememberAfterReload, takeResumeNote } from './resume';
 import { rememberedAgentSpeed } from './speed';
 import { applyTourBootParam } from './tour-link';
+import { TOUR_CHAPTER_IDS } from './tour-request';
+
+// Checking the chapter registry needs neither the sidebar nor translation data.
+vi.mock('@components/app/sidebar-next/nav-items', () => ({
+  SIDEBAR_NEXT_NAV_ITEMS: [],
+}));
+vi.mock('@app/lib/i18n', () => ({}));
 
 function visit(search: string): void {
   history.replaceState(null, '', `/demo/${search}#/mail`);
@@ -14,6 +22,65 @@ afterEach(() => {
 });
 
 describe('applyTourBootParam', () => {
+  it('accepts links to exactly the registered chapters', () => {
+    expect(new Set(TOUR_CHAPTER_IDS)).toEqual(
+      new Set(AGENT_CHAPTERS.map((chapter) => chapter.id))
+    );
+  });
+
+  it.each([
+    'demo-tour=%21',
+    'demo-tour=%20',
+    'demo-tour=unknown-chapter',
+    'demo-tour=task-steps',
+    'demo-tour&demo-tour=tastatur',
+    'demo-tour=tastatur&demo-tour=tastatur',
+    'demo-tools=off&demo-tour=tastatur',
+  ])('rejects %s without running even a pending tour', async (query) => {
+    rememberAfterReload({ kind: 'run' });
+    visit(`?${query}&demo-tour-speed=slow&keep=1`);
+    vi.resetModules();
+    const tools = await import('../../tools');
+    applyTourBootParam();
+
+    expect(takeResumeNote()).toBeUndefined();
+    expect(rememberedAgentSpeed()).toBe(1);
+    expect(tools.DEMO_TOOLS).toBe(false);
+    expect(localStorage.getItem(tools.DEMO_TOOLS_STORAGE_KEY)).toBeNull();
+    expect(location.search).toContain('keep=1');
+    expect(location.search).not.toContain('demo-tour');
+    expect(location.hash).toBe('#/mail');
+  });
+
+  it.each([
+    ['?demo-tour', undefined],
+    ['?demo-tour=tour', undefined],
+    ['?demo-tour=TASTATUR', 'tastatur'],
+  ] as const)(
+    'enables tools for %s on this visit only',
+    async (search, chapterId) => {
+      visit(search);
+      vi.resetModules();
+      const tools = await import('../../tools');
+      applyTourBootParam();
+
+      expect(tools.DEMO_TOOLS).toBe(true);
+      expect(localStorage.getItem(tools.DEMO_TOOLS_STORAGE_KEY)).toBeNull();
+      expect(takeResumeNote()).toEqual({ kind: 'run', chapterId, link: true });
+    }
+  );
+
+  it('respects explicit tools even with a bad tour', async () => {
+    visit('?demo-tools&demo-tour=!');
+    vi.resetModules();
+    const tools = await import('../../tools');
+    applyTourBootParam();
+
+    expect(tools.DEMO_TOOLS).toBe(true);
+    expect(localStorage.getItem(tools.DEMO_TOOLS_STORAGE_KEY)).toBe('1');
+    expect(takeResumeNote()).toBeUndefined();
+  });
+
   it('starts the tour at the speed the link names and removes both', () => {
     visit('?demo-tools&demo-tour=tastatur&demo-tour-speed=slow');
     applyTourBootParam();

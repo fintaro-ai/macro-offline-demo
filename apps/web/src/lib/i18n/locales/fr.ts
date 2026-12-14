@@ -4617,7 +4617,6 @@ export default {
     agentHomeSceneHome: 'Accueil',
     agentHomeSceneTasks: 'Ouvrir Tâches',
     agentHomeSceneCreate: 'Créer une tâche',
-    agentHomeSceneShow: 'La tâche dans la liste',
     agentHomeWelcome:
       'Bonjour, je suis l’agent en direct. J’utilise l’app avec mon propre curseur, comme vous le feriez. Voici l’accueil de Lena Hofer chez Alpenblick Software.',
     agentHomeInbox:
@@ -4631,8 +4630,6 @@ export default {
     agentHomeDue: 'Elle est à rendre vendredi.',
     agentHomeSubmit: 'C’est tout ce qu’il faut. Je crée la tâche.',
     agentHomeUrgent: 'Elle est urgente, elle sera donc en tête de liste.',
-    agentHomeDone:
-      'La voilà, tout en haut, avec ses responsables et son échéance. La tâche est une vraie donnée de démo : vous pouvez l’ouvrir et la modifier.',
     agentChapterBrandTitle: 'Image de marque',
     agentChapterBrandSummary:
       'Le Branding Studio : une autre marque sur toute l’app, la vérification du contraste, puis retour à l’original.',
@@ -4680,8 +4677,6 @@ export default {
     agentReplyTaskDue: 'Je crée la tâche « {{title}} », à rendre {{date}}.',
     agentReplyTaskForDue:
       'Je crée la tâche « {{title}} » pour {{name}}, à rendre {{date}}.',
-    agentSayTaskCreated:
-      'Fait : « {{title}} » est créée et ouverte. Vous pouvez continuer à la modifier.',
     agentReplyLanguage: 'Je passe la démo en {{language}}.',
     agentReplyLanguageSame: 'La démo est déjà en {{language}}.',
     agentSayLanguage:
@@ -4906,7 +4901,6 @@ export default {
       many: '{{count}} de secondes',
       other: '{{count}} secondes',
     },
-    agentHomeRecapTask: 'Tâche créée · {{name}} · à rendre {{date}}',
     agentBrandRecapSwitched: 'Marque changée · {{name}}',
     agentBrandRecapContrast: 'Contraste vérifié',
     agentBrandRecapRestored: 'Marque rétablie · {{name}}',

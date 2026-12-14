@@ -41,6 +41,8 @@ export type EmailContact = {
 };
 
 export type EmailAttachmentRow = {
+  /** The existing Drive file, when this attachment is also in the workspace. */
+  documentId?: string;
   id: string;
   providerId: string | null;
   filename: string;

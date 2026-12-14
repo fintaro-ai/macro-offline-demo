@@ -4540,7 +4540,6 @@ export default {
     agentHomeSceneHome: 'Hjem',
     agentHomeSceneTasks: 'Åpne Oppgaver',
     agentHomeSceneCreate: 'Opprett en oppgave',
-    agentHomeSceneShow: 'Oppgaven i listen',
     agentHomeWelcome:
       'Hei, jeg er live-agenten. Jeg bruker appen med min egen markør, akkurat som du ville gjort. Dette er Hjem for Lena Hofer hos Alpenblick Software.',
     agentHomeInbox:
@@ -4554,8 +4553,6 @@ export default {
     agentHomeDue: 'Den skal være ferdig på fredag.',
     agentHomeSubmit: 'Mer trengs ikke. Jeg oppretter oppgaven.',
     agentHomeUrgent: 'Den haster, så den havner øverst i listen.',
-    agentHomeDone:
-      'Der er den, øverst, med ansvarlige og frist. Oppgaven er ekte demodata: du kan åpne og redigere den.',
     agentChapterBrandTitle: 'Merkevare',
     agentChapterBrandSummary:
       'Branding Studio: en annen merkevare over hele appen, kontrastsjekken og tilbake igjen.',
@@ -4601,8 +4598,6 @@ export default {
     agentReplyTaskDue: 'Jeg oppretter oppgaven «{{title}}», frist {{date}}.',
     agentReplyTaskForDue:
       'Jeg oppretter oppgaven «{{title}}» for {{name}}, frist {{date}}.',
-    agentSayTaskCreated:
-      'Ferdig: «{{title}}» er opprettet og åpen. Du kan fortsette å redigere den.',
     agentReplyLanguage: 'Jeg bytter demoen til {{language}}.',
     agentReplyLanguageSame: 'Demoen er allerede på {{language}}.',
     agentSayLanguage:
@@ -4814,7 +4809,6 @@ export default {
       one: '{{count}} sekund',
       other: '{{count}} sekunder',
     },
-    agentHomeRecapTask: 'Oppgave opprettet · {{name}} · frist {{date}}',
     agentBrandRecapSwitched: 'Merkevare byttet · {{name}}',
     agentBrandRecapContrast: 'Kontrast sjekket',
     agentBrandRecapRestored: 'Merkevare gjenopprettet · {{name}}',

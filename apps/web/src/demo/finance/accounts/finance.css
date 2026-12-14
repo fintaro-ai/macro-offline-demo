@@ -491,6 +491,10 @@
   .ff-root .ff-brand > svg { display: none; }
 }
 @container finance (max-width: 880px) {
+  /* On one column the license comparison comes before the invoice details. */
+  .ff-comparison {
+    order: -1;
+  }
   .ff-grid {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -2398,7 +2398,6 @@ export default {
     agentHomeSceneHome: 'Strona główna',
     agentHomeSceneTasks: 'Otwórz Zadania',
     agentHomeSceneCreate: 'Utwórz zadanie',
-    agentHomeSceneShow: 'Zadanie na liście',
     agentHomeWelcome:
       'Cześć, jestem agentem na żywo. Korzystam z aplikacji własnym kursorem, tak jak Ty. To strona główna Leny Hofer w Alpenblick Software.',
     agentHomeInbox:
@@ -2412,8 +2411,6 @@ export default {
     agentHomeDue: 'Termin to piątek.',
     agentHomeSubmit: 'To wszystko, czego trzeba. Tworzę zadanie.',
     agentHomeUrgent: 'Jest pilne, więc będzie na początku listy.',
-    agentHomeDone:
-      'Jest, na samej górze, z osobami przypisanymi i terminem. Zadanie to prawdziwe dane demo: możesz je otworzyć i edytować.',
     agentChapterBrandTitle: 'Branding',
     agentChapterBrandSummary:
       'Branding Studio: inna marka dla całej aplikacji, kontrola kontrastu i powrót.',
@@ -2460,8 +2457,6 @@ export default {
     agentReplyTaskDue: 'Tworzę zadanie „{{title}}”, termin: {{date}}.',
     agentReplyTaskForDue:
       'Tworzę zadanie „{{title}}” dla: {{name}}, termin: {{date}}.',
-    agentSayTaskCreated:
-      'Gotowe: „{{title}}” zostało utworzone i jest otwarte. Możesz je dalej edytować.',
     agentReplyLanguage: 'Przełączam demo na język: {{language}}.',
     agentReplyLanguageSame: 'Demo jest już w języku: {{language}}.',
     agentSayLanguage:
@@ -2682,7 +2677,6 @@ export default {
       many: '{{count}} sekund',
       other: '{{count}} sekundy',
     },
-    agentHomeRecapTask: 'Utworzono zadanie · {{name}} · termin {{date}}',
     agentBrandRecapSwitched: 'Zmieniono markę · {{name}}',
     agentBrandRecapContrast: 'Sprawdzono kontrast',
     agentBrandRecapRestored: 'Przywrócono markę · {{name}}',

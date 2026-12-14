@@ -45,6 +45,9 @@ export default {
   linkPresetFintaroFinance: 'Fintaro Finance',
   linkPresetFintaroFinanceHint:
     'Open receipt review, accounts and planning in the blue Finance theme.',
+  linkPresetInvoice: 'Fintaro · Review an invoice',
+  linkPresetInvoiceHint:
+    'The seat count differs. Check the draft reply. The email stays in the demo.',
   linkPresetFintaroProcess: 'Fintaro · Whole process',
   linkPresetFintaroProcessHint:
     'Fintaro in German, signed in: Fintaro plays one customer from the booking to the won deal.',

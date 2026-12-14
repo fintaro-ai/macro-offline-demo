@@ -329,14 +329,6 @@ PDF = {
                           0.20,
                           intro=t("Für unsere Leistungen im dritten Quartal 2026 erlauben wir uns, wie folgt abzurechnen:", "For our services in the third quarter of 2026 we invoice as follows:")),
     },
-    "ausgangsrechnung-kaltenbach": {
-        "title": t("Rechnung AR-2026-1187", "Invoice AR-2026-1187"),
-        "blocks": invoice("AR-2026-1187", t("01.10.2026", "1 Oct 2026"),
-                          ["Brauerei Kaltenbach KG", t("Buchhaltung – Frau Theresa Aigner", "Accounting – Ms Theresa Aigner"), "Brauhausgasse 7", "5020 Salzburg"],
-                          [(t("Alpenblick Cloud Business, 45 Nutzer, 01.10.2026–30.09.2027", "Alpenblick Cloud Business, 45 users, 1 Oct 2026–30 Sep 2027"), 1, 42660.00),
-                           (t("Schulung Disponenten (vor Ort, 1 Tag)", "Dispatcher training (on site, 1 day)"), 1, 1350.00)],
-                          0.20),
-    },
     "betriebsvereinbarung": {
         "title": t("Betriebsvereinbarung Homeoffice und mobiles Arbeiten", "Works agreement on remote and mobile work"),
         "subtitle": t("zwischen der Geschäftsführung und dem Betriebsrat der Alpenblick Software GmbH", "between management and the works council of Alpenblick Software GmbH"),

@@ -4581,7 +4581,6 @@ export default {
     agentHomeSceneHome: 'Home',
     agentHomeSceneTasks: 'Apri Attività',
     agentHomeSceneCreate: 'Crea un’attività',
-    agentHomeSceneShow: 'L’attività nell’elenco',
     agentHomeWelcome:
       'Ciao, sono l’agente dal vivo. Uso l’app con il mio cursore, proprio come faresti tu. Questa è la Home di Lena Hofer in Alpenblick Software.',
     agentHomeInbox:
@@ -4595,8 +4594,6 @@ export default {
     agentHomeDue: 'Scade venerdì.',
     agentHomeSubmit: 'Non serve altro. Creo l’attività.',
     agentHomeUrgent: 'È urgente, quindi sarà in cima all’elenco.',
-    agentHomeDone:
-      'Eccola, in cima, con gli assegnatari e la scadenza. L’attività è un vero dato demo: puoi aprirla e modificarla.',
     agentChapterBrandTitle: 'Branding',
     agentChapterBrandSummary:
       'Il Branding Studio: un altro marchio su tutta l’app, la verifica del contrasto e poi il ritorno.',
@@ -4644,8 +4641,6 @@ export default {
     agentReplyTaskDue: 'Creo l’attività «{{title}}», con scadenza {{date}}.',
     agentReplyTaskForDue:
       'Creo l’attività «{{title}}» per {{name}}, con scadenza {{date}}.',
-    agentSayTaskCreated:
-      'Fatto: «{{title}}» è creata e aperta. Puoi continuare a modificarla.',
     agentReplyLanguage: 'Passo la demo in {{language}}.',
     agentReplyLanguageSame: 'La demo è già in {{language}}.',
     agentSayLanguage:
@@ -4863,7 +4858,6 @@ export default {
       many: '{{count}} di secondi',
       other: '{{count}} secondi',
     },
-    agentHomeRecapTask: 'Attività creata · {{name}} · scadenza {{date}}',
     agentBrandRecapSwitched: 'Marchio cambiato · {{name}}',
     agentBrandRecapContrast: 'Contrasto verificato',
     agentBrandRecapRestored: 'Marchio ripristinato · {{name}}',
