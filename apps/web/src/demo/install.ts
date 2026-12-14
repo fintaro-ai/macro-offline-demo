@@ -139,6 +139,9 @@ async function loadDemo(store: DemoStore): Promise<void> {
     detach(playLinkedLiveScene(), 'live edit link');
   }
 
+  // "Zusammen live" in the demo controls (shown where the transport is on the page).
+  detach(import('./live-together/panel'), 'live together panel');
+
   // The SyncLogin screens' index in the demo controls (demo tools only).
   if (DEMO_TOOLS) {
     detach(import('./synclogin/panel'), 'synclogin panel');

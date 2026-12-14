@@ -1,3 +1,4 @@
+import { liveTogetherWanted } from '@app/demo/live-together/request';
 import { DEMO_MODE } from '@app/demo/mode';
 import { useCalendarPreferences } from '@app/features/calendar/utils/preferences';
 import { useHasActiveChannelsCall } from '@app/features/channels-view/use-has-active-call';
@@ -63,6 +64,18 @@ const DemoRailBrandGlyph = /* @__PURE__ */ lazy(
 // Loaded with this module, so the expand button does not swap glyphs on its
 // first render. A failed load is retried on mount.
 if (DEMO_MODE) DemoRailBrandGlyph.preload().catch(() => undefined);
+// Demo builds only: the "Zusammen live" mark, loaded once a session is wanted.
+const LiveTogetherRailButton = lazyNamed(
+  () => import('@app/demo/live-together/rail-button'),
+  'LiveTogetherRailButton'
+);
+const LiveTogetherRail = () => (
+  <Show when={liveTogetherWanted()}>
+    <Suspense>
+      <LiveTogetherRailButton />
+    </Suspense>
+  </Show>
+);
 const RunningTimerRail = lazyNamed(
   () => import('../../../features/time-tracking/running-timer-indicator'),
   'RunningTimerRail'
@@ -408,6 +421,7 @@ export const SidebarRail = (props: {
 
       <RailGroup place="end" ref={(element) => (endGroup = element)}>
         <ReturnToCallButton />
+        {DEMO_MODE && <LiveTogetherRail />}
         <Show when={timeTrackingFlag().enabled}>
           <Suspense>
             <RunningTimerRail />

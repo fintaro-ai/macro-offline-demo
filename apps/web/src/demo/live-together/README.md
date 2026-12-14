@@ -1,0 +1,51 @@
+# Live together (`live-together/`)
+
+Two devices point things out together: a pointer and short notes, nothing
+else. Content, files and data stay on each device. Demo builds only.
+
+## Layers
+
+| File | Owns |
+| --- | --- |
+| `public/demo-live/client.js` | The transport, plain JS (`window.MacroLive`): the only code that touches `RTCPeerConnection` and `/__macro_live`. Frozen API: `boot`, `mount`, `offer`, `answer`, `accept`, `send`, `close`, `status`. |
+| `request.ts` | Whether the module should load (a link, the demo controls, the phone's More row, Alt+Shift+L); imports nothing of the app, since the demo shell's mount reads it on every page. |
+| `hotkey.ts` | Alt+Shift+L (`event.code === 'KeyL'`), ignored in text fields. |
+| `bridge.ts` | Mirrors the transport's status and events into one store, owns the spans and clears notes and pointer when a session ends. `createLiveTogether(api)` takes the transport, so tests pass `fake-live.ts`. |
+| `notices.ts` | The toasts: connected, a merged burst of notes with **Reply**, ended with the reason (and **New invite** for direct sessions), link errors. |
+| `dialog.tsx` | S0 start, S1 invite (QR, link, reply field), S3a scanned invite, S3b pasted invite, S4 reply, S5 host invite. Errors show inline on the screen that caused them. |
+| `session-controls.tsx` | S6: who is live, the pointer switch, notes, End. Rendered by the rail popover, the phone sheet and the demo controls. |
+| `rail-button.tsx` | The desktop rail's mark after the call button (`sidebar-rail.tsx`): spinner, then green; **Disconnected** for six seconds after an end. |
+| `mobile-island.tsx` | The phone island in the `call` float region (priority −1): pointer, notes, end. |
+| `pointer-layer.tsx` | Sends this device's pointer as fractions of `#root` (at most 15 per second) and draws the peer's cursor, which fades after two seconds. |
+| `mount.tsx` | Connects the bridge and renders the dialog, island and pointer layer; loaded by `demo/ui/mount.tsx` once `liveTogetherWanted()`. |
+| `panel.tsx` | The demo controls' section (order 650). |
+
+The page that never asks loads none of this: no request reaches
+`/__macro_live`, and `<html data-demo-live-together>` stays unset
+(`scripts/demo-pages/live-e2e.mjs` checks both).
+
+## Links
+
+| Link | Opens |
+| --- | --- |
+| `?demo-connect=1` | S0 start |
+| `?demo-connect=host#pair=<host>.<guest>` | S5, the host's invite with the guest link as a QR code |
+| `?demo-connect=join#pair=<guest>` | Connects to the host at once |
+| `?demo-connect=join#offer=ML2.…` | S3a; connects only after **Join** |
+
+`client.js` reads and removes them before the app routes; tokens and codes
+never reach the app's URL, spans or logs.
+
+## Spans
+
+`demo.live.invite`, `demo.live.join`, `demo.live.accept` and
+`demo.live.session` record `route`, `network`, `role`, `reason`, `code_len`,
+`notes_sent` and `points_sent`. Never a token, a code or a note's text.
+
+## Checks
+
+```sh
+cd apps/web && bunx vitest run --project demo src/demo/live-together
+node --test scripts/demo-pages/live-*.test.mjs   # repository root
+node scripts/demo-pages/live-e2e.mjs --site=<site> # two browsers in parallel
+```

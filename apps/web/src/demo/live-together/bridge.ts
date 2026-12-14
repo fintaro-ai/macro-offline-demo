@@ -1,0 +1,516 @@
+/**
+ * The one module that talks to `public/demo-live/client.js` (`window.MacroLive`):
+ * it mirrors the transport's status and events into a Solid store, owns the
+ * live spans and clears everything when a session ends (README.md).
+ *
+ * Spans never record tokens, codes or note text: only route, network, role,
+ * reason, code length and counts.
+ */
+import { t } from '@app/lib/i18n';
+import { beginInteraction, type Interaction } from '@app/observability/flow';
+import { ResultAsync } from 'neverthrow';
+import { createRoot } from 'solid-js';
+import { createStore, produce } from 'solid-js/store';
+import { match } from 'ts-pattern';
+import { notices } from './notices';
+import {
+  type LiveBoot,
+  type LiveRequestScreen,
+  publishLiveTogetherSession,
+} from './request';
+
+export type LiveReason =
+  | 'peer-left'
+  | 'lost'
+  | 'self'
+  | 'expired'
+  | 'in-use'
+  | 'invalid'
+  | 'over'
+  | 'unreachable'
+  | 'not-private'
+  | 'no-path'
+  | 'no-webrtc'
+  | 'interrupted'
+  | 'bad-code'
+  | 'not-reply'
+  | 'not-invite';
+
+export type LiveStatus = {
+  state: 'offline' | 'connecting' | 'waiting' | 'connected' | 'ended' | 'error';
+  role: 'a' | 'b' | null;
+  route: 'host' | 'direct' | null;
+  network: 'wlan' | 'tailscale' | 'local' | 'direct' | null;
+  invite: string | null;
+  expiresAt: number | null;
+  reason: LiveReason | null;
+};
+
+export type LiveEvent =
+  | { type: 'note'; text: string }
+  | { type: 'point'; x: number; y: number }
+  | { type: 'clear' };
+
+/** `window.MacroLive`, the frozen API of `client.js`. */
+export type MacroLiveApi = {
+  readonly boot: LiveBoot | null;
+  mount(handlers: {
+    status: (status: LiveStatus) => void;
+    receive: (event: LiveEvent) => void;
+  }): void;
+  offer(): Promise<string>;
+  answer(code?: string): Promise<string>;
+  accept(code: string): Promise<void>;
+  send(event: LiveEvent): boolean;
+  close(): void;
+  status(): LiveStatus;
+};
+
+/** S0 start, S1 invite, S3a scanned invite, S3b paste, S4 reply, S5 host invite. */
+export type LiveScreen =
+  | 'start'
+  | 'invite'
+  | 'scan'
+  | 'paste'
+  | 'reply'
+  | 'host';
+
+export type LiveNote = {
+  id: number;
+  from: 'me' | 'peer';
+  text: string;
+  at: number;
+};
+
+export const NOTE_LIMIT = 600;
+export const NOTES_KEPT = 20;
+/** How long the rail button or island says "Getrennt" after a session. */
+export const LINGER_MS = 6000;
+
+const REASON_KEYS = {
+  'peer-left': 'demoLiveTogether.reasonPeerLeft',
+  lost: 'demoLiveTogether.reasonLost',
+  self: 'demoLiveTogether.reasonSelf',
+  expired: 'demoLiveTogether.reasonExpired',
+  'in-use': 'demoLiveTogether.reasonInUse',
+  invalid: 'demoLiveTogether.reasonInvalid',
+  over: 'demoLiveTogether.reasonOver',
+  unreachable: 'demoLiveTogether.reasonUnreachable',
+  'not-private': 'demoLiveTogether.reasonNotPrivate',
+  'no-path': 'demoLiveTogether.reasonNoPath',
+  'no-webrtc': 'demoLiveTogether.reasonNoWebrtc',
+  interrupted: 'demoLiveTogether.reasonInterrupted',
+  'bad-code': 'demoLiveTogether.reasonBadCode',
+  'not-reply': 'demoLiveTogether.reasonNotReply',
+  'not-invite': 'demoLiveTogether.reasonNotInvite',
+} as const satisfies Record<LiveReason, string>;
+
+export const LIVE_REASONS = Object.keys(REASON_KEYS) as LiveReason[];
+
+/** The i18n key for a reason code (every code has exactly one). */
+export function reasonKey(reason: LiveReason) {
+  return REASON_KEYS[reason];
+}
+
+function isReason(value: unknown): value is LiveReason {
+  return typeof value === 'string' && Object.hasOwn(REASON_KEYS, value);
+}
+
+/** A thrown transport error's code, or `bad-code` for anything else. */
+export function reasonOf(error: unknown): LiveReason {
+  const code = (error as { code?: unknown } | null)?.code;
+  return isReason(code) ? code : 'bad-code';
+}
+
+/** Text that may be a code or a whole invite link (before it is parsed for real). */
+export function looksLikeCode(text: string): boolean {
+  const code = text.trim().replace(/^.*#offer=/s, '');
+  return /^ML[12]\.\S{16,}$/.test(code);
+}
+
+export function reasonText(reason: LiveReason, device: string): string {
+  return t(reasonKey(reason), { device });
+}
+
+/** How the two devices reach each other, for the session's sub-line. */
+export function routeLabel(network: LiveStatus['network']): string {
+  if (network === 'tailscale') return t('demoLiveTogether.viaTailscale');
+  if (network === 'local') return t('demoLiveTogether.viaLocal');
+  if (network === 'wlan') return t('demoLiveTogether.viaWlan');
+  return t('demoLiveTogether.viaDirect');
+}
+
+const IDLE: LiveStatus = {
+  state: 'offline',
+  role: null,
+  route: null,
+  network: null,
+  invite: null,
+  expiresAt: null,
+  reason: null,
+};
+
+type LiveState = {
+  status: LiveStatus;
+  dialogOpen: boolean;
+  screen: LiveScreen;
+  /** This device's code: the invite on A, the reply on B. */
+  code: string | null;
+  busy: boolean;
+  inlineError: LiveReason | null;
+  notes: LiveNote[];
+  draft: string;
+  unread: number;
+  controlsOpen: boolean;
+  /** Bumps when "Antworten" or the island's note button asks for the field. */
+  focusNote: number;
+  pointerOn: boolean;
+  peerPoint: { x: number; y: number; at: number } | null;
+  /** "Getrennt" on the rail button or island, for LINGER_MS after an end. */
+  lingering: boolean;
+};
+
+const INITIAL: LiveState = {
+  status: IDLE,
+  dialogOpen: false,
+  screen: 'start',
+  code: null,
+  busy: false,
+  inlineError: null,
+  notes: [],
+  draft: '',
+  unread: 0,
+  controlsOpen: false,
+  focusNote: 0,
+  pointerOn: false,
+  peerPoint: null,
+  lingering: false,
+};
+
+function macroLive(): MacroLiveApi | undefined {
+  return (window as unknown as { MacroLive?: MacroLiveApi }).MacroLive;
+}
+
+/**
+ * The live session's state and actions. One per page (`liveTogether`); tests
+ * create their own over a fake transport.
+ */
+export function createLiveTogether(api: () => MacroLiveApi | undefined) {
+  const [state, setState] = createStore<LiveState>(structuredClone(INITIAL));
+  let mounted = false;
+  let noteId = 0;
+  let session: { interaction: Interaction; release: () => void } | undefined;
+  let counts = { notes: 0, points: 0 };
+  let lingerTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const peerName = () =>
+    state.status.role === 'b'
+      ? t('demoLiveTogether.deviceA')
+      : t('demoLiveTogether.deviceB');
+
+  const publish = () =>
+    publishLiveTogetherSession(
+      ['connecting', 'waiting', 'connected'].includes(state.status.state) &&
+        (state.status.route === 'host' || state.status.state === 'connected'),
+      state.unread
+    );
+
+  function routeAttributes() {
+    return {
+      route: state.status.route ?? 'none',
+      network: state.status.network ?? 'none',
+      role: state.status.role ?? 'none',
+    };
+  }
+
+  function clearSession() {
+    setState({
+      notes: [],
+      draft: '',
+      unread: 0,
+      pointerOn: false,
+      peerPoint: null,
+      controlsOpen: false,
+      code: null,
+      inlineError: null,
+    });
+  }
+
+  function beginSession() {
+    const interaction = beginInteraction('demo.live.session', {
+      attributes: routeAttributes(),
+    });
+    session = { interaction, release: interaction.hold() };
+    interaction.end();
+    counts = { notes: 0, points: 0 };
+  }
+
+  function endSession(reason: LiveReason | null) {
+    if (!session) return;
+    const { interaction, release } = session;
+    session = undefined;
+    interaction.span.setAttr('reason', reason ?? 'none');
+    interaction.span.setAttr('notes_sent', counts.notes);
+    interaction.span.setAttr('points_sent', counts.points);
+    release();
+  }
+
+  function onStatus(status: LiveStatus) {
+    // A copy: the store merges the new status into the same object.
+    const before = { ...state.status };
+    setState('status', status);
+    match(status.state)
+      .with('connected', () => {
+        if (before.state === 'connected') return;
+        setState({ dialogOpen: false, inlineError: null, code: null });
+        beginSession();
+        notices.connected(peerName());
+      })
+      .with('ended', () => {
+        endSession(status.reason);
+        clearSession();
+        setState({ lingering: true, dialogOpen: false });
+        clearTimeout(lingerTimer);
+        lingerTimer = setTimeout(() => setState('lingering', false), LINGER_MS);
+        notices.ended(status.reason ?? 'lost', {
+          device: peerName(),
+          route: status.route ?? 'direct',
+          onNewInvite: () => openDialog('start'),
+        });
+      })
+      .with('error', () => {
+        const reason = status.reason ?? 'unreachable';
+        if (status.route === 'host') {
+          setState({ dialogOpen: false });
+          notices.linkError(reason, peerName());
+          return;
+        }
+        setState({ inlineError: reason, busy: false });
+      })
+      .with('waiting', 'connecting', () => {
+        if (status.route === 'host' && status.role === 'a') {
+          if (before.state === 'offline')
+            setState({ dialogOpen: true, screen: 'host' });
+        }
+      })
+      .with('offline', () => undefined)
+      .exhaustive();
+    publish();
+  }
+
+  function onReceive(event: LiveEvent) {
+    match(event)
+      .with({ type: 'note' }, (note) => {
+        setState(
+          produce((draft) => {
+            draft.notes.push({
+              id: ++noteId,
+              from: 'peer',
+              text: note.text,
+              at: Date.now(),
+            });
+            if (draft.notes.length > NOTES_KEPT)
+              draft.notes.splice(0, draft.notes.length - NOTES_KEPT);
+            if (!draft.controlsOpen) draft.unread += 1;
+          })
+        );
+        if (!state.controlsOpen)
+          notices.note(peerName(), note.text, () => openControls(true));
+      })
+      .with({ type: 'point' }, (point) =>
+        setState('peerPoint', { x: point.x, y: point.y, at: Date.now() })
+      )
+      .with({ type: 'clear' }, () => setState('peerPoint', null))
+      .exhaustive();
+    publish();
+  }
+
+  /** Mounts the transport once; a link's waiting host or guest reports at once. */
+  function connect() {
+    const live = api();
+    if (!live || mounted) return;
+    mounted = true;
+    live.mount({ status: onStatus, receive: onReceive });
+    match(live.boot?.kind)
+      .with('open', () => openDialog('start'))
+      .with('offer', () => setState({ dialogOpen: true, screen: 'scan' }))
+      .otherwise(() => undefined);
+  }
+
+  function openDialog(screen: LiveRequestScreen | LiveScreen = 'start') {
+    if (['connected'].includes(state.status.state)) return openControls();
+    if (state.status.route === 'host' && state.status.state !== 'ended') {
+      if (state.status.role === 'a')
+        return setState({ dialogOpen: true, screen: 'host' });
+      return undefined;
+    }
+    const active =
+      state.status.route === 'direct' &&
+      ['connecting', 'waiting'].includes(state.status.state);
+    if (active) return setState('dialogOpen', true);
+    setState({
+      dialogOpen: true,
+      screen: screen === 'join' ? 'paste' : (screen as LiveScreen),
+      inlineError: null,
+    });
+  }
+
+  function closeDialog() {
+    setState('dialogOpen', false);
+  }
+
+  function openControls(focusNote = false) {
+    setState(
+      produce((draft) => {
+        draft.controlsOpen = true;
+        draft.unread = 0;
+        if (focusNote) draft.focusNote += 1;
+      })
+    );
+    publish();
+  }
+
+  function setControlsOpen(open: boolean) {
+    if (open) return openControls();
+    setState('controlsOpen', false);
+  }
+
+  /** S0 → S1: device A creates a direct invite. */
+  async function start() {
+    const live = api();
+    if (!live) return;
+    const interaction = beginInteraction('demo.live.invite', {
+      attributes: { route: 'direct', role: 'a' },
+    });
+    setState({ busy: true, inlineError: null, screen: 'invite', code: null });
+    const result = await ResultAsync.fromPromise(live.offer(), reasonOf);
+    setState('busy', false);
+    if (result.isErr()) {
+      interaction.span.setAttr('reason', result.error);
+      setState('inlineError', result.error);
+    } else {
+      interaction.span.setAttr('code_len', result.value.length);
+      setState('code', result.value);
+    }
+    interaction.end();
+  }
+
+  /** S3a/S3b → S4: device B answers an invite (the scanned one without a code). */
+  async function join(code?: string) {
+    const live = api();
+    if (!live) return;
+    const interaction = beginInteraction('demo.live.join', {
+      attributes: { route: 'direct', role: 'b', code_len: code?.length ?? 0 },
+    });
+    setState({ busy: true, inlineError: null });
+    const result = await ResultAsync.fromPromise(live.answer(code), reasonOf);
+    setState('busy', false);
+    if (result.isErr()) {
+      interaction.span.setAttr('reason', result.error);
+      setState('inlineError', result.error);
+    } else {
+      interaction.span.setAttr('code_len', result.value.length);
+      setState({ screen: 'reply', code: result.value });
+    }
+    interaction.end();
+  }
+
+  /** S1: device A pastes B's reply; connecting follows from the status. */
+  async function accept(code: string) {
+    const live = api();
+    if (!live || state.busy) return;
+    const interaction = beginInteraction('demo.live.accept', {
+      attributes: { route: 'direct', role: 'a', code_len: code.length },
+    });
+    setState({ busy: true, inlineError: null });
+    const result = await ResultAsync.fromPromise(live.accept(code), reasonOf);
+    setState('busy', false);
+    if (result.isErr()) {
+      interaction.span.setAttr('reason', result.error);
+      setState('inlineError', result.error);
+    }
+    interaction.end();
+  }
+
+  /** Abbrechen: drop a pending invite or reply and go back to the start. */
+  function cancel() {
+    if (state.status.state !== 'connected') api()?.close();
+    setState({
+      screen: 'start',
+      code: null,
+      inlineError: null,
+      busy: false,
+    });
+  }
+
+  function end() {
+    api()?.close();
+    setState('dialogOpen', false);
+  }
+
+  function sendNote(text: string): boolean {
+    const note = text.trim().slice(0, NOTE_LIMIT);
+    if (!note) return false;
+    if (!api()?.send({ type: 'note', text: note })) return false;
+    counts.notes += 1;
+    setState(
+      produce((draft) => {
+        draft.notes.push({
+          id: ++noteId,
+          from: 'me',
+          text: note,
+          at: Date.now(),
+        });
+        if (draft.notes.length > NOTES_KEPT)
+          draft.notes.splice(0, draft.notes.length - NOTES_KEPT);
+        draft.draft = '';
+      })
+    );
+    return true;
+  }
+
+  function setDraft(text: string) {
+    setState('draft', text.slice(0, NOTE_LIMIT));
+  }
+
+  function setPointer(on: boolean) {
+    setState('pointerOn', on);
+    if (!on) api()?.send({ type: 'clear' });
+  }
+
+  /** A point as fractions of `#root`; the caller limits the rate. */
+  function sendPoint(x: number, y: number) {
+    if (!state.pointerOn || state.status.state !== 'connected') return;
+    if (api()?.send({ type: 'point', x, y })) counts.points += 1;
+  }
+
+  return {
+    state,
+    peerName,
+    connect,
+    openDialog,
+    closeDialog,
+    openControls,
+    setControlsOpen,
+    start,
+    join,
+    accept,
+    cancel,
+    end,
+    sendNote,
+    setDraft,
+    setPointer,
+    sendPoint,
+  };
+}
+
+export type LiveTogether = ReturnType<typeof createLiveTogether>;
+
+// Tests and the baseline e2e check read this: the module is never on a page
+// that did not ask for it.
+document.documentElement.dataset.demoLiveTogether = 'loaded';
+
+/** The page's live session, over the real transport. */
+export const liveTogether: LiveTogether = createRoot(() =>
+  createLiveTogether(macroLive)
+);
