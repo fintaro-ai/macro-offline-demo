@@ -17,6 +17,7 @@ import {
   agentMeta,
   type EinrichtungsPlan,
   type PcAgent,
+  type PcApproval,
   paperclip,
 } from './lib/paperclip';
 import { PERSONAS, type Persona } from './lib/personas';
@@ -212,6 +213,27 @@ type Geplant = {
   budgetEuro?: number;
 };
 
+/** Whether the message asks for a purchasing agent the team does not have yet. */
+function asksForPurchasing(text: string, team: PcAgent[]): boolean {
+  return (
+    /einstell|brauchen jemand|neuen agent|neuer agent|einkauf|need someone|purchas/.test(
+      text
+    ) &&
+    !team.some((a) => /einkauf/i.test(a.name)) &&
+    /einkauf|purchas/.test(text)
+  );
+}
+
+/** A purchasing agent already waiting for approval is not requested twice. */
+function purchasingPending(freigaben: PcApproval[]): boolean {
+  return freigaben.some(
+    (f) =>
+      f.type === 'hire_agent' &&
+      f.status === 'pending' &&
+      /einkauf|purchas/i.test(String(f.payload.title ?? ''))
+  );
+}
+
 /**
  * The CEO agent answers and acts: it hands tasks to agents or asks for a new
  * agent to be approved. Without a language model (always in the demo) it
@@ -236,13 +258,11 @@ async function ceoSenden(ctx: DemoCtx) {
   let antwort = '';
   const geplant: Geplant[] = [];
   const t = text.toLowerCase();
-  if (
-    /einstell|brauchen jemand|neuen agent|neuer agent|einkauf|need someone|purchas/.test(
-      t
-    ) &&
-    !team.some((a) => /einkauf/i.test(a.name)) &&
-    /einkauf|purchas/.test(t)
-  ) {
+  const wantsPurchasing = asksForPurchasing(t, team);
+  if (wantsPurchasing && purchasingPending(freigaben)) {
+    antwort =
+      'Ein Einkaufs-Agent liegt Ihnen schon zur Freigabe vor – Sie finden ihn unter Freigaben. Sobald Sie freigeben, stelle ich ihn ein.';
+  } else if (wantsPurchasing) {
     geplant.push({
       typ: 'agent_anfragen',
       titel: 'Neuer Agent: Einkaufs-Agent',
@@ -264,7 +284,7 @@ async function ceoSenden(ctx: DemoCtx) {
     const wichtig = inArbeit[0]
       ? ` – am wichtigsten gerade: „${inArbeit[0].title}“`
       : '';
-    antwort = `Kurz zur Lage: ${dash.agents.running + dash.agents.active} von ${team.length + 1} Agenten sind aktiv, ${inArbeit.length} Aufgaben in Arbeit, ${dash.tasks.done} erledigt. Verbraucht sind ${euroCent(dash.costs.monthSpendCents)} von ${euroCent(dash.costs.monthBudgetCents)} (${dash.costs.monthUtilizationPercent} %). ${warten} auf dich${wichtig}.`;
+    antwort = `Kurz zur Lage: ${dash.agents.running + dash.agents.active} von ${team.length + 1} Agenten sind aktiv, ${inArbeit.length} Aufgaben in Arbeit, ${dash.tasks.done} erledigt. Verbraucht sind ${euroCent(dash.costs.monthSpendCents)} von ${euroCent(dash.costs.monthBudgetCents)} (${dash.costs.monthUtilizationPercent} %). ${warten} auf Sie${wichtig}.`;
   } else if (text.trim().split(/\s+/).length < 3 && !passenderAgent(team, t)) {
     // Too short to hand out sensibly: ask rather than give the team nonsense.
     antwort =
