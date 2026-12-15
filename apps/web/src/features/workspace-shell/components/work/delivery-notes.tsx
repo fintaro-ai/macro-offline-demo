@@ -727,6 +727,16 @@ function Field(props: {
   );
 }
 
+/** Opens the device's date picker where the browser offers it from script. */
+function openPicker(input: HTMLInputElement): void {
+  if (!('showPicker' in input)) return;
+  try {
+    input.showPicker();
+  } catch {
+    // Refused (no user activation, a cross-origin frame): the field still takes typing.
+  }
+}
+
 /**
  * A date written in the interface language. A native date field writes the
  * browser's language instead, so it lies invisible over the written date and
@@ -748,13 +758,13 @@ function DateField(props: {
         }
       >
         <span class="ws-input relative mt-1 flex items-center justify-between">
-          {dateDisplay(props.value)}
+          <span aria-hidden="true">{dateDisplay(props.value)}</span>
           <CalendarIcon class="size-4 text-ws-muted" aria-hidden="true" />
           <input
             class="absolute inset-0 opacity-0"
             type="date"
             value={props.value}
-            onClick={(event) => event.currentTarget.showPicker()}
+            onClick={(event) => openPicker(event.currentTarget)}
             onInput={(event) => props.change(event.currentTarget.value)}
           />
         </span>
