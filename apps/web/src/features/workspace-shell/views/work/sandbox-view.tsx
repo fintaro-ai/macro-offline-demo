@@ -6,7 +6,10 @@ import { createSignal, Show } from 'solid-js';
 import { match } from 'ts-pattern';
 import { PageHeader } from '../../components/page-header';
 import type { SandboxAction } from '../../components/work/model/sandbox';
-import { SandboxWall } from '../../components/work/sandbox-wall';
+import {
+  type SandboxOutcome,
+  SandboxWall,
+} from '../../components/work/sandbox-wall';
 import { inselMelden } from '../../primitives/insel-bus';
 import { useIsWorkspacePreview } from '../../primitives/preview';
 import {
@@ -33,29 +36,26 @@ export function SandboxView() {
   const sandbox = useQuery(() => sandboxQueryOptions(!preview));
   const action = useMutation(() => sandboxActionMutationOptions());
   const [running, setRunning] = createSignal<string | null>(null);
-  const [error, setError] = createSignal<string | null>(null);
-  const [notice, setNotice] = createSignal<{
-    id: string;
-    text: string;
-  } | null>(null);
+  const [outcome, setOutcome] = createSignal<SandboxOutcome | null>(null);
 
   const act = async (id: string, what: SandboxAction) => {
     setRunning(id + what);
-    setError(null);
-    setNotice(null);
+    setOutcome(null);
     try {
       await action.mutateAsync({ id, tun: what });
       const text = doneText(what);
       inselMelden({ art: 'ok', titel: text });
-      setNotice({ id, text });
+      setOutcome({ id, ok: true, text });
     } catch (failure) {
-      setError(
-        match(workFailure(failure))
+      setOutcome({
+        id,
+        ok: false,
+        text: match(workFailure(failure))
           .with('network', () => t('workspaceWork.noConnection'))
           .with('forbidden', () => t('workspaceWork.notAllowed'))
           .with('unreadable', 'refused', () => t('workspaceWork.didNotWork'))
-          .exhaustive()
-      );
+          .exhaustive(),
+      });
     } finally {
       setRunning(null);
     }
@@ -78,8 +78,8 @@ export function SandboxView() {
                 animate={!preview}
                 me={state().ich ?? ''}
                 running={running()}
-                error={error()}
-                notice={notice()}
+                outcome={outcome()}
+                dismissOutcome={() => setOutcome(null)}
                 act={(id, what) => {
                   fireAndForget(act(id, what), 'workspace-work');
                 }}

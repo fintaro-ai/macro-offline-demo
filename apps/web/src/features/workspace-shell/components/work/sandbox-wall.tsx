@@ -54,11 +54,14 @@ export type SandboxWallProps = {
   me: string;
   /** The action running, if any (`<id><action>`). */
   running: string | null;
-  error: string | null;
-  /** What the last action on a session did, for the large view, which covers the island. */
-  notice: { id: string; text: string } | null;
+  /** How the last action on a session ended; its large view shows it too, as it covers the island. */
+  outcome: SandboxOutcome | null;
+  /** Forgets the outcome (a large view closed). */
+  dismissOutcome: () => void;
   act: (id: string, action: SandboxAction) => void;
 };
+
+export type SandboxOutcome = { id: string; ok: boolean; text: string };
 
 function statusLabel(session: SandboxSession, me: string): string {
   if (session.status === 'uebernommen' && session.uebernommen?.wer !== me) {
@@ -147,8 +150,8 @@ export function SandboxWall(props: SandboxWallProps) {
             </span>
           </Show>
         </div>
-        <Show when={props.error}>
-          {(message) => <WorkAlert message={message()} class="mb-3" />}
+        <Show when={props.outcome?.ok === false && props.outcome}>
+          {(failed) => <WorkAlert message={failed().text} class="mb-3" />}
         </Show>
         <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4">
           <For each={sessions()}>
@@ -223,12 +226,14 @@ export function SandboxWall(props: SandboxWallProps) {
               canApprove={props.state.darfFreigeben}
               me={props.me}
               running={props.running}
-              error={props.error}
-              notice={
-                props.notice?.id === session().id ? props.notice.text : null
+              outcome={
+                props.outcome?.id === session().id ? props.outcome : null
               }
               act={props.act}
-              close={() => setLarge(null)}
+              close={() => {
+                setLarge(null);
+                props.dismissOutcome();
+              }}
             />
           )}
         </Show>
@@ -338,8 +343,7 @@ function LargeView(props: {
   canApprove: boolean;
   me: string;
   running: string | null;
-  error: string | null;
-  notice: string | null;
+  outcome: SandboxOutcome | null;
   act: (id: string, action: SandboxAction) => void;
   close: () => void;
 }) {
@@ -451,18 +455,20 @@ function LargeView(props: {
               <p class="mt-0.5">{props.session.aufgabe}</p>
             </div>
             {/* The dialog dims the island, so its answer shows here too */}
-            <Show when={props.error}>
-              {(message) => <WorkAlert message={message()} />}
-            </Show>
-            <Show when={!props.error && props.notice}>
-              {(text) => (
-                <p
-                  class="flex items-center gap-2 rounded-xl bg-ws-ok-soft px-3 py-2 text-ws-ok"
-                  role="status"
+            <Show when={props.outcome}>
+              {(outcome) => (
+                <Show
+                  when={outcome().ok}
+                  fallback={<WorkAlert message={outcome().text} />}
                 >
-                  <CheckIcon class="size-[15px] shrink-0" />
-                  {text()}
-                </p>
+                  <p
+                    class="flex items-center gap-2 rounded-xl bg-ws-ok-soft px-3 py-2 text-ws-ok"
+                    role="status"
+                  >
+                    <CheckIcon class="size-[15px] shrink-0" />
+                    {outcome().text}
+                  </p>
+                </Show>
               )}
             </Show>
             <Show when={props.session.status === 'wartet'}>
