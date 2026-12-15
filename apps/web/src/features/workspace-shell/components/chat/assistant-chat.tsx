@@ -14,6 +14,7 @@ import { useOpenWorkspacePage } from '../../primitives/navigation';
 import {
   askAssistantMutationOptions,
   assistantChatQueryOptions,
+  chatPageQueryOptions,
   clearAssistantMutationOptions,
 } from '../../queries/chat/chat';
 import type {
@@ -27,22 +28,30 @@ import { VoiceButton } from './voice-button';
 /**
  * Example questions on an empty conversation (the original's demo data): the
  * chip shows the question in the interface language and sends the German
- * one, which the brain's notes are written in.
+ * one, which the brain's notes are written in. Only the ones whose answer
+ * the viewer may read show (the page's `beispiele`).
  */
 const EXAMPLES = [
   {
+    id: 'angebot',
     label: 'workspaceChat.exampleOffer',
     ask: 'Was ist beim Polarwerk-Angebot offen?',
   },
   {
+    id: 'projekt',
     label: 'workspaceChat.exampleProject',
     ask: 'Wie ist der Stand bei Projekt Nordlicht?',
   },
   {
+    id: 'nachlass',
     label: 'workspaceChat.exampleDiscount',
     ask: 'Wer darf Nachlässe über 5 % freigeben?',
   },
-  { label: 'workspaceChat.exampleHoliday', ask: 'Wann ist Betriebsurlaub?' },
+  {
+    id: 'urlaub',
+    label: 'workspaceChat.exampleHoliday',
+    ask: 'Wann ist Betriebsurlaub?',
+  },
 ] as const;
 
 /**
@@ -56,6 +65,12 @@ export function AssistantChat(props: {
   const userId = useUserId();
   const openPage = useOpenWorkspacePage();
   const history = useQuery(() => assistantChatQueryOptions());
+  const page = useQuery(() => chatPageQueryOptions());
+  const examples = () => {
+    if (!queryReadyGate(page)) return [];
+    const allowed = page.data.beispiele;
+    return EXAMPLES.filter((example) => allowed.includes(example.id));
+  };
   const ask = useMutation(() => askAssistantMutationOptions());
   const clear = useMutation(() => clearAssistantMutationOptions());
   const [text, setText] = createSignal('');
@@ -123,7 +138,7 @@ export function AssistantChat(props: {
               {t('workspaceChat.assistantEmptyText')}
             </p>
             <div class="mt-5 flex flex-wrap justify-center gap-2">
-              <For each={EXAMPLES}>
+              <For each={examples()}>
                 {(example) => (
                   <button
                     type="button"

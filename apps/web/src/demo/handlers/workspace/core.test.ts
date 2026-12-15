@@ -346,3 +346,20 @@ it('lists only colleagues of the own department in the cockpit', async () => {
   expect(await kollegenVon('sophie')).toEqual([]);
   expect(await kollegenVon('jonas')).toEqual(['tobias']);
 });
+
+it('offers only example questions whose answer the person may read', async () => {
+  const beispieleVon = async (key: string) => {
+    const person = DEMO_PEOPLE.find((p) => p.key === key)!;
+    await call('POST', '/switch', { userId: person.userId });
+    const page = await call<{ beispiele: string[] }>('GET', '/chat/seite');
+    expect(page.status).toBe(200);
+    return page.body.beispiele;
+  };
+
+  expect(await beispieleVon('katharina')).toEqual(['urlaub']);
+  expect(await beispieleVon('sophie')).toEqual([
+    'angebot',
+    'nachlass',
+    'urlaub',
+  ]);
+});

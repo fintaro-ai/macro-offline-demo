@@ -43,14 +43,33 @@ export function leeren(p: Persona): void {
   updateJson<ChatNachricht[]>(KEY(p.id), [], () => []);
 }
 
-/** What the page says the assistant answers from: full departments and projects. */
-export function seite(p: Persona): { bereiche: string[]; projekte: string[] } {
-  const start = brain().start(nutzer(p));
+/** The empty chat's example questions, each with the note that answers it. */
+const BEISPIELE = [
+  { id: 'angebot', pfad: 'vertrieb/angebote/a-2026-114-polarwerk.md' },
+  { id: 'projekt', pfad: 'projekte/nordlicht/projektsteckbrief.md' },
+  { id: 'nachlass', pfad: 'vertrieb/preisrichtlinie.md' },
+  { id: 'urlaub', pfad: 'allgemein/urlaub-und-abwesenheit.md' },
+] as const;
+
+/**
+ * What the page says the assistant answers from (full departments and
+ * projects), and the example questions whose answer the person may read.
+ */
+export function seite(p: Persona): {
+  bereiche: string[];
+  projekte: string[];
+  beispiele: string[];
+} {
+  const u = nutzer(p);
+  const start = brain().start(u);
   return {
     bereiche: start.bereiche
       .filter((b) => b.voll !== false)
       .map((b) => b.titel),
     projekte: (start.projekte ?? []).map((x) => x.titel),
+    beispiele: BEISPIELE.filter((b) => brain().lesen(u, b.pfad)).map(
+      (b) => b.id
+    ),
   };
 }
 
