@@ -48,6 +48,14 @@ export function when(iso: string): string {
   return day(iso);
 }
 
+/**
+ * Whether an agent belongs to the team: one still waiting for its hiring
+ * approval, or one rejected or let go, does not count.
+ */
+export function isHiredAgent(agent: { status: string }): boolean {
+  return agent.status !== 'pending_approval' && agent.status !== 'terminated';
+}
+
 /** An agent's, task's or approval's state. */
 export function statusText(status: string): string {
   return match(status)

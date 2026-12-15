@@ -12,6 +12,7 @@ import {
   actionText,
   approvalTypeText,
   euroCent,
+  isHiredAgent,
   isQuietAction,
   spentShare,
   statusText,
@@ -64,12 +65,13 @@ function Overview(props: { data: Accessor<ItOverview>; neu: boolean }) {
   const d = () => props.data();
   const dash = () => d().dashboard;
   const pending = () => d().freigaben.filter((f) => f.status === 'pending');
+  const hired = () => d().agenten.filter(isHiredAgent);
   const agentName = (id: string | null) =>
     d().agenten.find((a) => a.id === id)?.name ?? t('workspaceIt.human');
   const intro = () =>
     [
       t('workspaceIt.overviewIntro', {
-        agents: t('workspaceIt.agentCount', { count: d().agenten.length }),
+        agents: t('workspaceIt.agentCount', { count: hired().length }),
         goals: t('workspaceIt.goalCount', { count: d().ziele.length }),
       }),
       d().modus === 'demo' ? t('workspaceIt.overviewDemo') : '',
@@ -145,7 +147,7 @@ function Overview(props: { data: Accessor<ItOverview>; neu: boolean }) {
               <section class="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatTile
                   label={t('workspaceIt.tileAgents')}
-                  value={String(d().agenten.length)}
+                  value={String(hired().length)}
                   sub={t('workspaceIt.tileAgentsSub', {
                     running: dash().agents.running,
                     paused: dash().agents.paused,
