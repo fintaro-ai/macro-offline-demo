@@ -98,6 +98,7 @@ import {
   writeDockRestore,
 } from './dock';
 import { applyLookLive, readLookState, worldOfBrand } from './dock-look';
+import { LaneMarker } from './lane-marker';
 import { demoToolsUrl } from './launcher';
 import { playLiveSequence } from './live-events';
 import { createModules, ModuleSection } from './module-section';
@@ -779,6 +780,7 @@ export function DemoOverview(props: OverviewProps) {
         allCollapsed={allCollapsed()}
         onToggleAll={toggleAll}
       />
+      <LaneMarker class="-mt-2" />
       <Show when={showMeeting()}>
         <MeetingEntry />
       </Show>

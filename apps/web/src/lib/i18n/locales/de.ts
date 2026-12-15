@@ -7564,6 +7564,13 @@ export default {
     startPrivacy:
       'Alle Daten sind erfunden und bleiben in diesem Browser. Es werden keine Server kontaktiert.',
     startConfirm: 'Demo starten',
+    laneMarkerName: 'Lane {{lane}}',
+    laneMarker: 'Lane {{lane}} · main {{sha}}',
+    laneMarkerWithPulls: 'Lane {{lane}} · main {{sha}} + {{pulls}}',
+    laneSkipped: {
+      one: 'Wegen eines Konflikts nicht enthalten: {{pulls}}',
+      other: 'Wegen Konflikten nicht enthalten: {{pulls}}',
+    },
     startTipDesktop: 'Die geführte Tour finden Sie unten links unter „Demo“',
     startTipTouch:
       'Die geführte Tour finden Sie unter „Mehr“ bei „Demo-Steuerung“',

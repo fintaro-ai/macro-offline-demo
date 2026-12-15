@@ -59,6 +59,14 @@ export default {
   startPrivacy:
     'All data is fictional and stays in this browser. No servers are contacted.',
   startConfirm: 'Start the demo',
+  // A demo lane's marker (ui/lane-marker.tsx): its name and what it was built from.
+  laneMarkerName: 'Lane {{lane}}',
+  laneMarker: 'Lane {{lane}} · main {{sha}}',
+  laneMarkerWithPulls: 'Lane {{lane}} · main {{sha}} + {{pulls}}',
+  laneSkipped: {
+    one: 'Left out because it conflicts: {{pulls}}',
+    other: 'Left out because they conflict: {{pulls}}',
+  },
   startTipDesktop: 'The guided tour is under Demo, bottom left',
   startTipTouch: 'The guided tour is in More, under Demo controls',
 

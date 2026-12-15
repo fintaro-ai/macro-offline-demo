@@ -14,6 +14,7 @@ import type { DemoLocale } from '../store/types';
 import { applyStartChoice, demoLocale, startNeedsReload } from './actions';
 import { BrandSelect } from './brand-select';
 import { useDemoShell } from './context';
+import { LaneMarker } from './lane-marker';
 
 /** How to start: one of the start flows, or as Lena with the live agent's tour. */
 type StartChoice = DemoStartFlow | 'agent';
@@ -109,6 +110,7 @@ export function StartDialog(props: {
             <ActionDialogShell.Description>
               {t('demo.startDescription')}
             </ActionDialogShell.Description>
+            <LaneMarker />
           </ActionDialogShell.Header>
 
           <div class="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
