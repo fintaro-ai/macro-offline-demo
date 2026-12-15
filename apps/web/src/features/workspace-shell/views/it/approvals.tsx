@@ -205,15 +205,16 @@ function ApprovalCard(props: { approval: ItApproval; from: string }) {
           </Show>
         }
       >
-        <div class="mt-4 flex flex-col gap-2 border-t border-ws-line pt-4 sm:flex-row sm:items-center">
+        <div class="mt-4 flex flex-col gap-2 border-t border-ws-line pt-4 sm:flex-row sm:flex-wrap sm:items-center">
+          {/* The note keeps room for its placeholder; the buttons move below it when the card is narrow. */}
           <input
-            class="ws-input sm:flex-1"
+            class="ws-input sm:min-w-56 sm:flex-[1_1_14rem]"
             placeholder={t('workspaceIt.notePlaceholder')}
             value={note()}
             onInput={(e) => setNote(e.currentTarget.value)}
             aria-label={t('workspaceIt.noteLabel')}
           />
-          <div class="flex flex-wrap gap-2">
+          <div class="flex flex-wrap gap-2 sm:ml-auto">
             <button
               type="button"
               class="ws-btn ws-btn-danger"
