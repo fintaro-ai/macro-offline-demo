@@ -17,6 +17,7 @@ import { fireAndForget } from '@core/util/fireAndForget';
 import { chatRuleset, uploadFile } from '@core/util/upload';
 import ArrowUpIcon from '@icon/system/regular/arrow-up.svg';
 import PaperclipIcon from '@icon/system/regular/paperclip.svg';
+import PhoneIcon from '@icon/system/regular/phone.svg';
 import XIcon from '@icon/system/regular/x.svg';
 import { useGetOrCreateDirectMessageMutation } from '@queries/channel/get-or-create-dm';
 import { queryReadyGate } from '@queries/gate';
@@ -105,11 +106,16 @@ function ChannelMessages(props: {
       </Switch>
       <For each={messages()}>
         {(message) => (
-          <MessageBubble
-            message={message}
-            viewerId={props.viewerId}
-            privateAgentRoom={props.privateAgentRoom}
-          />
+          <Show
+            when={message.kind !== 'call_root'}
+            fallback={<CallLine message={message} />}
+          >
+            <MessageBubble
+              message={message}
+              viewerId={props.viewerId}
+              privateAgentRoom={props.privateAgentRoom}
+            />
+          </Show>
         )}
       </For>
       <div ref={end} />
@@ -123,6 +129,19 @@ function EmptyRoom(props: { kind: ChatRoom['kind'] }) {
       {props.kind === 'team'
         ? t('workspaceChat.emptyRoom')
         : t('workspaceChat.emptyDirect')}
+    </p>
+  );
+}
+
+/** A call in the room: Macro keeps it as a message without text. */
+function CallLine(props: { message: MessageListItem }) {
+  return (
+    <p class="flex items-center justify-center gap-1.5 text-xs text-ws-muted">
+      <PhoneIcon class="size-3.5" aria-hidden="true" />
+      {t('workspaceChat.callStarted', {
+        name: getDisplayName(tryMacroId(props.message.sender_id)),
+        time: sentAt(props.message.created_at),
+      })}
     </p>
   );
 }

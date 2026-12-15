@@ -12838,7 +12838,8 @@
     "demoDashboards.create": "98255a4da6",
     "demoFinance.nav": "b696d75511",
     "workspaceWork.cockpitTeamAlone": "0cbb96c04b",
-    "workspaceIt.humansWithApprovalNone": "a2ba860214"
+    "workspaceIt.humansWithApprovalNone": "a2ba860214",
+    "workspaceChat.callStarted": "dacc6cbe57"
   },
   "exceptions": {
     "de": {

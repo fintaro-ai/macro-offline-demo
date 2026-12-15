@@ -27,6 +27,7 @@ export default {
   roomUnavailable: 'This room cannot be reached right now.',
   emptyRoom: 'It is quiet here so far.',
   emptyDirect: 'No messages yet – write the first one.',
+  callStarted: '{{name}} started a call · {{time}}',
   assistantEmptyTitle: "Ask your company's brain",
   assistantEmptyText:
     'I only answer with what you are allowed to see – and always say where it comes from.',
