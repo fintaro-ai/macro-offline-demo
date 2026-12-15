@@ -106,9 +106,13 @@ function cockpit(person: Persona): CockpitState {
   const island = inselStand(person);
   const knowledge = island.wartet.find((w) => w.art === 'wissen');
   const mayAccept = darf(person, 'agenten:abnehmen');
-  const members = team.mitglieder.filter((k) => k.id !== person.id);
-  const ownDepartment = members.filter(
-    (k) => person.abteilung && k.abteilung === person.abteilung
+  // The cockpit is the department's: colleagues elsewhere never show, even
+  // when nobody else works in it.
+  const ownDepartment = team.mitglieder.filter(
+    (k) =>
+      k.id !== person.id &&
+      Boolean(person.abteilung) &&
+      k.abteilung === person.abteilung
   );
   return {
     team: team.name || person.abteilung,
@@ -160,7 +164,7 @@ function cockpit(person: Persona): CockpitState {
           : 0
         : null,
     sandbox: darf(person, 'screen:sandbox'),
-    kollegen: (ownDepartment.length ? ownDepartment : members).map((k) => ({
+    kollegen: ownDepartment.map((k) => ({
       id: k.id,
       name: k.name,
       ...(k.foto ? { foto: k.foto } : {}),

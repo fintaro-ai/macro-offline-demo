@@ -222,6 +222,11 @@ export function Cockpit(props: CockpitProps) {
           <UsersIcon class="size-[17px]" />
           {t('workspaceWork.cockpitTeam')}
         </h2>
+        <Show when={!team().kollegen.length}>
+          <p class="text-ws-muted text-sm">
+            {t('workspaceWork.cockpitTeamAlone')}
+          </p>
+        </Show>
         <ul class="space-y-2">
           <For each={team().kollegen}>
             {(colleague) => (

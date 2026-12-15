@@ -332,3 +332,17 @@ it('does not count a paused agent as working because its sandbox still plays', a
     false
   );
 });
+
+it('lists only colleagues of the own department in the cockpit', async () => {
+  const kollegenVon = async (key: string) => {
+    const person = DEMO_PEOPLE.find((p) => p.key === key)!;
+    await call('POST', '/switch', { userId: person.userId });
+    const cockpit = await call<{ kollegen: { id: string }[] }>('GET', '/lage');
+    expect(cockpit.status).toBe(200);
+    return cockpit.body.kollegen.map((k) => k.id).sort();
+  };
+
+  // Nobody else works in sales: the cockpit does not fall back to everyone
+  expect(await kollegenVon('sophie')).toEqual([]);
+  expect(await kollegenVon('jonas')).toEqual(['tobias']);
+});
