@@ -1,7 +1,7 @@
 /**
  * The conversation with the assistant (the original's `api/chat`): answers
  * only from the departments and projects the person may see in the brain,
- * always with sources. „Merk dir …“ files a suggestion; the brain changes
+ * always with sources. „Merken Sie sich …“ files a suggestion; the brain changes
  * only after an approval. Without a model (always in the demo) the answer
  * quotes the best fitting lines of the best notes.
  */
@@ -73,7 +73,7 @@ export function seite(p: Persona): {
   };
 }
 
-/** Department for „Merk dir …“: one the person sees fully (only there may they suggest). */
+/** Department for „Merken Sie sich …“: one the person sees fully (only there may they suggest). */
 function bereichFuer(
   gruppen: string[],
   text: string,
@@ -347,7 +347,7 @@ function antworten(p: Persona, text: string, jetzt: string): ChatNachricht {
   };
 }
 
-/** „Merk dir …“, also as the English interface writes it („Remember: …“). */
+/** „Merken Sie sich …“ (or the informal „Merk dir …“), also as the English interface writes it („Remember: …“). */
 const MERKEN =
   /^\s*(merk(e)? dir|merken sie sich|notier(e)?|notieren sie|speicher(e)?|speichern sie|halte fest|halten sie fest|remember)[:,]?\s*(das|this)?[:,]?\s*([\s\S]*)$/i;
 

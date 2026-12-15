@@ -90,7 +90,7 @@ export function speichern(
     );
   if (task.length < 15)
     throw new WorkshopRefusal(
-      'Beschreib in ein, zwei Sätzen, was er tun soll.'
+      'Beschreiben Sie in ein, zwei Sätzen, was er tun soll.'
     );
   const kind = raw.art === 'skill' ? 'skill' : 'agent';
   const trigger =
