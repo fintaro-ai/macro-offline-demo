@@ -34,13 +34,20 @@ export function SandboxView() {
   const action = useMutation(() => sandboxActionMutationOptions());
   const [running, setRunning] = createSignal<string | null>(null);
   const [error, setError] = createSignal<string | null>(null);
+  const [notice, setNotice] = createSignal<{
+    id: string;
+    text: string;
+  } | null>(null);
 
   const act = async (id: string, what: SandboxAction) => {
     setRunning(id + what);
     setError(null);
+    setNotice(null);
     try {
       await action.mutateAsync({ id, tun: what });
-      inselMelden({ art: 'ok', titel: doneText(what) });
+      const text = doneText(what);
+      inselMelden({ art: 'ok', titel: text });
+      setNotice({ id, text });
     } catch (failure) {
       setError(
         match(workFailure(failure))
@@ -72,6 +79,7 @@ export function SandboxView() {
                 me={state().ich ?? ''}
                 running={running()}
                 error={error()}
+                notice={notice()}
                 act={(id, what) => {
                   fireAndForget(act(id, what), 'workspace-work');
                 }}

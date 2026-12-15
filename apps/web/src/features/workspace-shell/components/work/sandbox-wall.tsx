@@ -55,6 +55,8 @@ export type SandboxWallProps = {
   /** The action running, if any (`<id><action>`). */
   running: string | null;
   error: string | null;
+  /** What the last action on a session did, for the large view, which covers the island. */
+  notice: { id: string; text: string } | null;
   act: (id: string, action: SandboxAction) => void;
 };
 
@@ -221,6 +223,10 @@ export function SandboxWall(props: SandboxWallProps) {
               canApprove={props.state.darfFreigeben}
               me={props.me}
               running={props.running}
+              error={props.error}
+              notice={
+                props.notice?.id === session().id ? props.notice.text : null
+              }
               act={props.act}
               close={() => setLarge(null)}
             />
@@ -332,6 +338,8 @@ function LargeView(props: {
   canApprove: boolean;
   me: string;
   running: string | null;
+  error: string | null;
+  notice: string | null;
   act: (id: string, action: SandboxAction) => void;
   close: () => void;
 }) {
@@ -442,6 +450,21 @@ function LargeView(props: {
               </div>
               <p class="mt-0.5">{props.session.aufgabe}</p>
             </div>
+            {/* The dialog dims the island, so its answer shows here too */}
+            <Show when={props.error}>
+              {(message) => <WorkAlert message={message()} />}
+            </Show>
+            <Show when={!props.error && props.notice}>
+              {(text) => (
+                <p
+                  class="flex items-center gap-2 rounded-xl bg-ws-ok-soft px-3 py-2 text-ws-ok"
+                  role="status"
+                >
+                  <CheckIcon class="size-[15px] shrink-0" />
+                  {text()}
+                </p>
+              )}
+            </Show>
             <Show when={props.session.status === 'wartet'}>
               <div class="rounded-xl bg-ws-warn-soft p-3">
                 <div class="font-medium text-ws-warn">
