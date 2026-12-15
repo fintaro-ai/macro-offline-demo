@@ -104,7 +104,11 @@ function teamPage() {
         .length,
     ])
   );
-  const freigeber = pc.freigeber().flatMap((id) => {
+  // A team set up before the approvers were kept: the setup's default, the IT
+  const ids =
+    pc.freigeber() ??
+    PERSONAS.filter((x) => x.rolle === 'it-admin').map((x) => x.id);
+  const freigeber = ids.flatMap((id) => {
     const person = personaById(id);
     return person ? [{ id, name: person.name, farbe: person.farbe }] : [];
   });

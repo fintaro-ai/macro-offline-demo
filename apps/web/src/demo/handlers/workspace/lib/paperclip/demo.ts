@@ -273,7 +273,7 @@ export const demoPaperclip: PaperclipAdapter = {
   },
 
   freigeber() {
-    return readJson<DemoState>(KEY, LEER).freigeber ?? [];
+    return readJson<DemoState>(KEY, LEER).freigeber ?? null;
   },
 
   dashboard() {
