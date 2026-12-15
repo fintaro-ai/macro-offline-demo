@@ -44,7 +44,7 @@ export function leeren(p: Persona): void {
 }
 
 /** The empty chat's example questions, each with the note that answers it. */
-const BEISPIELE = [
+export const BEISPIELE = [
   { id: 'angebot', pfad: 'vertrieb/angebote/a-2026-114-polarwerk.md' },
   { id: 'projekt', pfad: 'projekte/nordlicht/projektsteckbrief.md' },
   { id: 'nachlass', pfad: 'vertrieb/preisrichtlinie.md' },
