@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { NotConnectedPaperclip } from '../src/ports/paperclip';
+import { HttpPaperclip, NotConnectedPaperclip } from '../src/ports/paperclip';
 import { call, type Gateway, type Session, startGateway } from './harness';
 
 const SETUP_PLAN = {
@@ -234,6 +234,53 @@ describe('the frame without Paperclip', () => {
       { id: 'a1', name: 'Vera', titel: 'Angebote', arbeitet: true },
     ]);
     expect(team.firmaEingerichtet).toBe(true);
+  });
+
+  // Macro's team list has no agent flag and agent teammates are ordinary
+  // `macro|…` users: only the directory keeps them out of the bar.
+  test('GET /team: an agent teammate entered in the directory shows as a colleague', async () => {
+    gateway.directory.upsertPerson({
+      macroUserId: 'macro|agent@example.test',
+      tenant: 'acme',
+      personId: 'agent1',
+      name: 'Bot',
+      vorname: null,
+      titel: 'Agent',
+      abteilung: 'Vertrieb',
+      rolle: 'mitarbeiter',
+      gruppen: ['alle'],
+      rechtegruppen: [],
+      farbe: '#8a4f9e',
+    });
+    const response = await call(gateway, 'GET', '/workspace/team');
+    const team = (await response.json()) as { mitglieder: { id: string }[] };
+    expect(team.mitglieder.map((k) => k.id)).toEqual([
+      'agent1',
+      'it',
+      'einkauf1',
+      'hr1',
+    ]);
+  });
+
+  test('GET /team and /insel: a Paperclip adapter that cannot answer yet (501) reads as at rest', async () => {
+    gateway.stop();
+    gateway = startGateway({
+      paperclip: new HttpPaperclip('https://paperclip.invalid', 'token'),
+    });
+    const team = await call(gateway, 'GET', '/workspace/team');
+    expect(team.status).toBe(200);
+    const body = (await team.json()) as Record<string, unknown>;
+    expect(body.agenten).toEqual([]);
+    expect(body.firmaEingerichtet).toBe(false);
+
+    const island = await call(gateway, 'GET', '/workspace/insel');
+    expect(island.status).toBe(200);
+    expect(((await island.json()) as { firma: boolean }).firma).toBe(false);
+
+    const action = await call(gateway, 'POST', '/workspace/insel', {
+      body: { aktion: 'delegieren', ziel: 'it', text: 'x' },
+    });
+    expect(action.status).toBe(501);
   });
 
   test('GET /insel: at rest, IT flag from the role', async () => {

@@ -126,8 +126,8 @@ it.each([
 
 // The workspace shell's `/workspace` API: a self-hosted bundle (built against
 // `same-origin`) reaches the workspace gateway on the page's own origin, where
-// the reverse proxy routes `/workspace` to it; a demo build keeps the path the
-// in-page DSS handlers answer.
+// the reverse proxy routes `/workspace` to it; a hosted build uses the gateway
+// host; a demo build keeps the path the in-page DSS handlers answer.
 it.each([
   {
     name: 'a self-hosted bundle',
@@ -136,6 +136,14 @@ it.each([
     backend: 'same-origin',
     demo: undefined,
     expected: 'https://workspace.example.com/workspace',
+  },
+  {
+    name: 'a hosted production build',
+    mode: 'production',
+    servers: undefined,
+    backend: undefined,
+    demo: undefined,
+    expected: 'https://gateway.macro.com/workspace',
   },
   {
     name: 'a demo build',
@@ -157,7 +165,11 @@ it.each([
       new URL('https://workspace.example.com/app/workspace/start')
     );
     vi.resetModules();
-    const { SERVER_HOSTS } = await import('./servers');
+    const { NATIVE_SESSION_SERVICE_URLS, SERVER_HOSTS } = await import(
+      './servers'
+    );
     expect(SERVER_HOSTS['workspace-gateway']).toBe(expected);
+    // The desktop app sends its session cookie to the gateway as well.
+    expect(NATIVE_SESSION_SERVICE_URLS).toContain(expected);
   }
 );

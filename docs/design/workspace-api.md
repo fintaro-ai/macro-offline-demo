@@ -266,8 +266,10 @@ type TeamDaten = {
 };
 ```
 
-Without Paperclip: `mitglieder` from the Macro team (people known to the
-directory), `agenten: []`, `firmaEingerichtet: false`; no 503.
+Without Paperclip (no adapter, or its adapter answers 501): `mitglieder`
+from the Macro team (people known to the directory; Macro's team list has no
+agent flag, so the directory must not hold agent teammates), `agenten: []`,
+`firmaEingerichtet: false`; no 503.
 
 ### `PUT /workspace/arbeitsplatz`
 
@@ -316,7 +318,8 @@ type InselStand = {
 
 `darfSandboxFreigeben` = role `it-admin` or right `screen:lage`.
 
-Without Paperclip: an island at rest, no 503: `firma: false`, `agenten: []`,
+Without Paperclip (no adapter, or its adapter answers 501): an island at
+rest, no 503: `firma: false`, `agenten: []`,
 `laufend: null`, and empty `wartet`, `naechste`, `erledigt` and
 `meineAnfragen` (knowledge approvals and IT requests come with the island's
 composition); `istIT` from the role. `POST /insel` still answers 503.

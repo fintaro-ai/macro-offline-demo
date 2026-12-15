@@ -298,6 +298,12 @@ the shell stays on Macro Home for them.
 | `farbe` | Avatar colour, `#rrggbb`. |
 | `dataAreas` | Per tenant, the areas: `id`, `label`, `art` (`abteilung` or `projekt`). Optional. |
 
+Enter people only, **never an agent teammate**. Macro's agent teammates are
+ordinary `macro|…` users, and Macro's team list (`/auth/team`) does not say
+which members are agents; the team bar keeps them out only because they are
+not in the directory. An agent entered here shows as a colleague. (It still
+cannot use the shell itself: the gateway refuses agent sessions.)
+
 Load it into the running gateway (inserts or replaces by `macroUserId`, never
 deletes; run it again after every change):
 
@@ -324,19 +330,19 @@ curl -H "Cookie: macro-access-token=<value>" https://macro.example.com/workspace
 # 200 {"persona":{…},"startPage":…}  for a seeded user
 # 403 {"error":"Kein Arbeitsplatz-Profil"}  signed in, not seeded
 # 502 {"error":"Macro gerade nicht erreichbar"}  MACRO_API_URL unreachable from the gateway
+
+curl -H "Cookie: macro-access-token=<value>" https://macro.example.com/workspace/team
+# 200 {"mitglieder":[…],"agenten":[],"firmaEingerichtet":false,…}
 ```
 
 `/health` (`{"ok":true}`) is not routed through the proxy; check it inside
 the container (`docker compose … exec workspace-gateway bun -e
 "console.log(await (await fetch('http://localhost:8080/health')).text())"`,
 or the Kubernetes probes). Copy `macro-access-token` from the browser's
-developer tools (Application → Cookies) while signed in. A 404 from
-`/workspace/me` means the proxy route is missing; an HTML page means the
-request reached the app bundle instead of the gateway.
-
-curl -H "Cookie: macro-access-token=<value>" https://macro.example.com/workspace/team
-# 200 {"mitglieder":[…],"agenten":[],"firmaEingerichtet":false,…}
-```
+developer tools (Application → Cookies) while signed in. If the proxy route
+is missing, `/workspace/me` answers what the proxy does for unknown paths:
+`200 macro` (plain text) from the compose stack's Caddy, or a 404 or an HTML
+page elsewhere. Only a JSON body comes from the gateway.
 
 Then open the app: the sidebar shows the wordmark and the person's start
 page, the team bar the seeded colleagues on the person's Macro team, and the
@@ -354,12 +360,16 @@ Without Paperclip the frame's two reads still answer, so the shell looks
 complete at rest:
 
 - `GET /team`: the colleagues from the person's Macro team (only people the
-  directory knows in the same tenant; agents and the person left out, own
-  department first, everyone shown as available), `agenten: []`,
+  directory knows in the same tenant; the person left out, own department
+  first, everyone shown as available), `agenten: []`,
   `firmaEingerichtet: false`. Members missing from `people.json` do not
   appear.
 - `GET /insel`: an island at rest: no company, no agents, nothing running,
   nothing waiting (no knowledge approvals, no IT requests).
+
+The same holds while `PAPERCLIP_API_URL` is set but its adapter does not
+answer these reads yet (501). The request span records which case applied
+(`workspace.paperclip`: `connected`, `not_connected`, `not_implemented`).
 
 Everything else in groups B–E needs a system that has no adapter yet and
 answers `503 {"error":"<System> ist nicht angebunden"}` after its access

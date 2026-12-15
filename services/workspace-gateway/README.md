@@ -21,7 +21,11 @@ Without an adapter a B–E route answers `503 { "error": "<system> ist nicht
 angebunden" }` after its access check, except the frame's two reads: without
 Paperclip, `GET /team` answers the caller's Macro team (people the directory
 knows) with `agenten: []` and `firmaEingerichtet: false`, and `GET /insel` an
-island at rest (`firma: false`, nothing running or waiting). With `<SYSTEM>_API_URL` set, the HTTP
+island at rest (`firma: false`, nothing running or waiting); the same while
+the Paperclip adapter answers 501 for them. Their spans
+(`workspace.team`, `workspace.island`) record `workspace.paperclip`. Agent
+teammates are ordinary `macro|…` users and `/auth/team` has no agent flag:
+only the directory keeps them out of the team bar, so it holds people only. With `<SYSTEM>_API_URL` set, the HTTP
 adapter skeleton is used; its methods answer 501 until they are written.
 
 Every route resolves the person first: 401 without a valid human Macro
@@ -163,7 +167,9 @@ hosted, `<origin>/workspace` in `same-origin` bundles (self-hosted, local
 stack), `http://localhost:8093/workspace` for `VITE_LOCAL_SERVERS`, and
 `/dss/workspace` in the demo. The server keeps its `/workspace` prefix, so
 proxies forward the path unstripped. The gateway answers no CORS, so it must
-share the app's origin. At registration, per
+share the app's origin: the localhost entry (`VITE_LOCAL_SERVERS=workspace-gateway`)
+is cross-origin from the dev server and fails in the browser; only a
+same-origin proxy route works. At registration, per
 `.agents/rules/config-and-service-urls.md`: a typed URL crate in
 `crates/platform/service_urls/` with these values, the same URL in
 `infra/packages/shared/src/service_urls.ts` (no Rust or infra code calls the

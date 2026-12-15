@@ -9,6 +9,7 @@
  * without Paperclip, `GET /team` shows the Macro team without agents and
  * `GET /insel` an island at rest, so the frame works before it is connected.
  */
+import { Telemetry } from '@macro-inc/observability';
 import type {
   InselStand,
   Kollege,
@@ -35,7 +36,13 @@ import {
   WORKSHOP_COMMAND,
 } from '../domain/commands';
 import { mayUseTool, toolByName } from '../domain/dashboard/tools';
-import { badRequest, forbidden, NotConnectedError, notFound } from '../errors';
+import {
+  badRequest,
+  forbidden,
+  NotConnectedError,
+  NotImplementedYetError,
+  notFound,
+} from '../errors';
 import {
   type Caller,
   darfSandboxFreigeben,
@@ -183,37 +190,42 @@ export function registerConnectedRoutes(app: GatewayApp, deps: Deps) {
 
   // The colleagues come from Macro; Paperclip adds the agents. Without it
   // there is no company yet, so the bar shows the people only.
-  app.get('/workspace/team', async (c) => {
-    const caller = c.get('caller');
-    const [mitglieder, agents] = await Promise.all([
-      colleagues(deps, caller),
-      paperclip.teamAgents(caller).catch((error): TeamAgents => {
-        if (error instanceof NotConnectedError) {
-          return { agenten: [], firmaEingerichtet: false };
-        }
-        throw error;
-      }),
-    ]);
+  app.get('/workspace/team', (c) =>
+    Telemetry.span('workspace.team', async (span) => {
+      const caller = c.get('caller');
+      const [mitglieder, [agents, state]] = await Promise.all([
+        colleagues(deps, caller),
+        readOrRest(
+          () => paperclip.teamAgents(caller),
+          (): TeamAgents => ({ agenten: [], firmaEingerichtet: false })
+        ),
+      ]);
+      span.setAttr('workspace.paperclip', state);
+      span.setAttr('workspace.team.member_count', mitglieder.length);
 
-    return c.json({
-      name: caller.persona.abteilung || 'Team',
-      ich: caller.persona.id,
-      mitglieder,
-      ...agents,
-      chat: darf(caller.persona, 'screen:chat'),
-    } satisfies TeamDaten);
-  });
+      return c.json({
+        name: caller.persona.abteilung || 'Team',
+        ich: caller.persona.id,
+        mitglieder,
+        ...agents,
+        chat: darf(caller.persona, 'screen:chat'),
+      } satisfies TeamDaten);
+    })
+  );
 
   // Without Paperclip the island is at rest: no agents, nothing running,
   // nothing waiting (knowledge approvals and IT requests arrive with it).
-  app.get('/workspace/insel', async (c) => {
-    const caller = c.get('caller');
-    const island = await paperclip.island(caller).catch((error) => {
-      if (error instanceof NotConnectedError) return restingIsland(caller);
-      throw error;
-    });
-    return c.json(island);
-  });
+  app.get('/workspace/insel', (c) =>
+    Telemetry.span('workspace.island', async (span) => {
+      const caller = c.get('caller');
+      const [island, state] = await readOrRest(
+        () => paperclip.island(caller),
+        () => restingIsland(caller)
+      );
+      span.setAttr('workspace.paperclip', state);
+      return c.json(island);
+    })
+  );
 
   app.post('/workspace/insel', async (c) => {
     const caller = c.get('caller');
@@ -374,11 +386,36 @@ export function registerConnectedRoutes(app: GatewayApp, deps: Deps) {
   });
 }
 
+/** Whether Paperclip answered a frame read, as the read's span records it. */
+type PaperclipState = 'connected' | 'not_connected' | 'not_implemented';
+
+/**
+ * A frame read from Paperclip, or `atRest` while Paperclip has no adapter
+ * (503) or its adapter does not answer this read yet (501). Any other
+ * failure still fails the route.
+ */
+async function readOrRest<T>(
+  read: () => Promise<T>,
+  atRest: () => T
+): Promise<[T, PaperclipState]> {
+  try {
+    return [await read(), 'connected'];
+  } catch (error) {
+    if (error instanceof NotConnectedError) return [atRest(), 'not_connected'];
+    if (error instanceof NotImplementedYetError) {
+      return [atRest(), 'not_implemented'];
+    }
+    throw error;
+  }
+}
+
 /**
  * The caller's colleagues: the Macro team's people the directory knows in
- * the caller's tenant, without the caller and without agents, own
- * department first. Macro's team list carries no names and no agent flag,
- * so a member without a directory entry is left out.
+ * the caller's tenant, without the caller, own department first. Macro's
+ * team list carries no names and no agent flag, so a member without a
+ * directory entry is left out; that is what keeps agent teammates out (they
+ * are ordinary `macro|…` users), so the directory must hold people only.
+ * Bot principals (`bot|…`) are skipped as well.
  */
 async function colleagues(deps: Deps, caller: Caller): Promise<Kollege[]> {
   const memberIds = await deps.macro.teamMemberIds(caller.auth);

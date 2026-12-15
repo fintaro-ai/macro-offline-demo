@@ -28,7 +28,11 @@ const WORKPLACE_BODY = z.object({
   arbeitsweise: z.enum(ARBEITSWEISEN).optional().catch(undefined),
 });
 
-/** Macro's id prefix of agent personas. */
+/**
+ * Bot principals (`bot|…`). Macro's agent teammates are not caught by it:
+ * they are ordinary `macro|…` users with `isAgent`, which only their own
+ * session reveals.
+ */
 export const AGENT_PREFIX = 'bot|';
 
 const TASK_BODY = z.object({
@@ -80,7 +84,7 @@ export function registerCoreRoutes(app: GatewayApp, deps: Deps) {
       );
     }
 
-    // Agents (`bot|…`) get tasks through delegation, not as a colleague.
+    // Bot principals (`bot|…`) are no colleagues; agents get tasks through delegation.
     if (an.startsWith(AGENT_PREFIX)) {
       throw badRequest('Aufgaben an Agenten gehen über „Delegieren“.');
     }
