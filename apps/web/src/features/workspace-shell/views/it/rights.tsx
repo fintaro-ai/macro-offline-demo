@@ -140,6 +140,8 @@ function RightsMatrix(props: { data: Accessor<ItRightsPage> }) {
     });
   const personOf = (pid: string) =>
     s().personen[pid] ?? { rechtegruppen: [], bereiche: [] };
+  const areaLabel = (id: string) =>
+    props.data().datenbereiche.find((b) => b.id === id)?.label ?? id;
   const setPerson = (
     pid: string,
     field: 'rechtegruppen' | 'bereiche',
@@ -445,7 +447,7 @@ function RightsMatrix(props: { data: Accessor<ItRightsPage> }) {
                       {chosen().length
                         ? t('workspaceIt.chosenPeople')
                         : t('workspaceIt.defaultGroup', {
-                            groups: b.standard.join(', '),
+                            groups: b.standard.map(areaLabel).join(', '),
                           })}
                     </div>
                   </div>
