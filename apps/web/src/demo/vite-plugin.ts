@@ -1,6 +1,10 @@
 import { rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Plugin } from 'vite';
+import {
+  installStorageScope,
+  laneStoragePrefix,
+} from './runtime/storage-scope';
 
 /**
  * The page's sources in demo builds: the page itself, files next to it (a
@@ -88,8 +92,11 @@ export function demoHtml(options: {
   modelsUrl?: string;
   /** The site's public address (`VITE_DEMO_SITE_URL`), for the link preview. */
   siteUrl?: string;
+  /** A lane's name (`VITE_DEMO_STORAGE_SCOPE`): its storage gets its own names. */
+  storageScope?: string;
 }): Plugin[] {
   const head = [
+    options.storageScope && storageScopeScript(options.storageScope),
     options.contentSecurityPolicy &&
       `<meta http-equiv="Content-Security-Policy" content="${DEMO_CONTENT_SECURITY_POLICY}" />`,
     options.modelsUrl &&
@@ -124,6 +131,16 @@ export function demoHtml(options: {
     },
     demoLiveScripts(),
   ];
+}
+
+/**
+ * The inline script that scopes a lane's storage (`runtime/storage-scope.ts`).
+ * It comes first in `<head>`, ahead of the boot shell's script and every
+ * module, so nothing reads storage under the unscoped names.
+ */
+export function storageScopeScript(lane: string): string {
+  const prefix = laneStoragePrefix(lane);
+  return `<script data-demo-storage-scope>(${installStorageScope.toString()})(window, ${JSON.stringify(prefix)});</script>`;
 }
 
 /**

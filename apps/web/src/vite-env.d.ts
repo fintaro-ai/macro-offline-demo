@@ -22,6 +22,12 @@ interface ImportMetaEnv {
   readonly VITE_DEMO_MODELS_URL?: string;
   /** The demo site's public address; set, the page carries the link-preview tags. */
   readonly VITE_DEMO_SITE_URL?: string;
+  /**
+   * A demo lane's name (`team-a`, docs/demo/HOSTING.md „Lanes“): the build
+   * keeps its storage under `lane:<name>:` and shows the lane marker. Unset
+   * for the root demo, whose storage names stay as they are.
+   */
+  readonly VITE_DEMO_STORAGE_SCOPE?: string;
   /** `true` turns the workspace shell on over the app (`WORKSPACE_SHELL`). */
   readonly VITE_WORKSPACE_SHELL?: string;
   /** The workspace shell's wordmark name (`workspaceShellName`). */

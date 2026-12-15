@@ -8,6 +8,7 @@ import { isLanguage } from '@app/lib/i18n/languages';
 import { LIVE_AGENT_KEY_STORAGE_KEY } from './agent/backend/key';
 import { DESKTOP_TABS_STORAGE_KEY } from './desktop-tabs/request';
 import { DEMO_FOCUS_STORAGE_KEY } from './focus/mode';
+import { clearStorageExcept, isLaneStorageName } from './runtime/storage-scope';
 import { delay } from './runtime/timing';
 import { DEMO_SETTINGS_STORAGE_KEY } from './settings/choice';
 import { getDemoStore } from './store/current';
@@ -57,6 +58,14 @@ const START_FLOWS: readonly DemoStartFlow[] = [
 
 /** IndexedDB databases the demo owns (`macro-demo-files`…), kept by every wipe. */
 const DEMO_DATABASE_PREFIX = 'macro-demo';
+
+/**
+ * A database a wipe may delete: the app's, never the demo's own nor a demo
+ * lane's (`runtime/storage-scope.ts`; a lane build lists only its own).
+ */
+function isAppDatabase(name: string): boolean {
+  return !name.startsWith(DEMO_DATABASE_PREFIX) && !isLaneStorageName(name);
+}
 
 function isStartFlow(value: string | null): value is DemoStartFlow {
   return START_FLOWS.some((flow) => flow === value);
@@ -138,33 +147,29 @@ function clearLocalStorage(wipe: DemoWipe): void {
     localStorage.removeItem(CACHE_SCOPE_KEY);
     return;
   }
-  const kept: [string, string][] = [];
-  for (let index = 0; index < localStorage.length; index++) {
-    const key = localStorage.key(index);
-    if (!key) continue;
+  clearStorageExcept(localStorage, (key) => {
     // `?demo-tools` stays on until `?demo-tools=off`, whatever else the URL asks.
-    if (key === DEMO_TOOLS_STORAGE_KEY) {
-      kept.push([key, localStorage.getItem(key) ?? '']);
-      continue;
-    }
-    if (!key.startsWith(DEMO_STORAGE_PREFIX)) continue;
-    if (!wipe.keepWorlds && key.startsWith(LOCAL_STORAGE_WORLD_PREFIX))
-      continue;
-    // A reset also brings back everything the demo settings hid.
-    if (!wipe.keepWorlds && key === DEMO_SETTINGS_STORAGE_KEY) continue;
-    // A presenter's model key does not outlive a reset (`agent/backend/key.ts`).
-    if (!wipe.keepWorlds && key === LIVE_AGENT_KEY_STORAGE_KEY) continue;
-    // ... and the original look: the focus mode goes back to `classic`.
-    if (!wipe.keepWorlds && key === DEMO_FOCUS_STORAGE_KEY) continue;
-    // ... and a kit's logo goes back to the workspace header.
-    if (!wipe.keepWorlds && key === DEMO_LOGO_STORAGE_KEY) continue;
-    // ... and the plain app comes back: desktop tabs are off.
-    if (!wipe.keepWorlds && key === DESKTOP_TABS_STORAGE_KEY) continue;
-    kept.push([key, localStorage.getItem(key) ?? '']);
-  }
-  localStorage.clear();
-  for (const [key, value] of kept) localStorage.setItem(key, value);
+    if (key === DEMO_TOOLS_STORAGE_KEY) return true;
+    if (!key.startsWith(DEMO_STORAGE_PREFIX)) return false;
+    if (wipe.keepWorlds) return true;
+    // A reset reseeds the worlds kept in localStorage,
+    if (key.startsWith(LOCAL_STORAGE_WORLD_PREFIX)) return false;
+    // and brings back everything the demo settings hid; a presenter's model
+    // key does not outlive it (`agent/backend/key.ts`); the focus mode goes
+    // back to `classic`, a kit's logo to the workspace header, and the plain
+    // app comes back without desktop tabs.
+    return !RESET_KEYS.has(key);
+  });
 }
+
+/** Demo keys a reset removes although they carry the demo's prefix. */
+const RESET_KEYS = new Set([
+  DEMO_SETTINGS_STORAGE_KEY,
+  LIVE_AGENT_KEY_STORAGE_KEY,
+  DEMO_FOCUS_STORAGE_KEY,
+  DEMO_LOGO_STORAGE_KEY,
+  DESKTOP_TABS_STORAGE_KEY,
+]);
 
 /**
  * Clears what a previous page or the boot parameters asked to clear. Runs
@@ -178,14 +183,14 @@ export function applyPendingWipe(): void {
 
   try {
     clearLocalStorage(wipe);
-    if (wipe.scope === 'all') sessionStorage.clear();
+    if (wipe.scope === 'all') clearStorageExcept(sessionStorage, () => false);
   } catch {
     // Unavailable storage has nothing to clear.
   }
   if (wipe.scope === 'all') clearLoginCookie();
 
   for (const name of wipe.databases) {
-    if (name.startsWith(DEMO_DATABASE_PREFIX)) continue;
+    if (!isAppDatabase(name)) continue;
     indexedDB.deleteDatabase(name);
   }
   if (!wipe.keepWorlds) indexedDB.deleteDatabase(DEMO_DATABASE);
@@ -244,9 +249,7 @@ async function listAppDatabases(): Promise<string[]> {
   try {
     const databases = (await indexedDB.databases?.()) ?? [];
     return databases.flatMap((database) =>
-      database.name && !database.name.startsWith(DEMO_DATABASE_PREFIX)
-        ? [database.name]
-        : []
+      database.name && isAppDatabase(database.name) ? [database.name] : []
     );
   } catch {
     return [];

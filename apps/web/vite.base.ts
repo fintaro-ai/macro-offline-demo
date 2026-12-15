@@ -785,6 +785,7 @@ export const createAppViteConfig = (): UserConfigFn => {
               contentSecurityPolicy: true,
               modelsUrl: demoEnv.VITE_DEMO_MODELS_URL || undefined,
               siteUrl: demoEnv.VITE_DEMO_SITE_URL || undefined,
+              storageScope: demoEnv.VITE_DEMO_STORAGE_SCOPE || undefined,
             })
           : // public/ holds the demo gallery's screenshots; other builds drop them.
             [stripDemoPublic()]),

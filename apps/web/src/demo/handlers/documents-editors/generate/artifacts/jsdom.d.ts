@@ -1,5 +1,6 @@
 /**
- * The part of jsdom's API `artifacts.test.ts` uses; the package ships no
+ * The part of jsdom's API the demo's tests use (`artifacts.test.ts`,
+ * `runtime/storage-scope.test.ts`); the package ships no
  * types and `@types/jsdom` is not a dependency.
  */
 declare module 'jsdom' {
@@ -9,6 +10,8 @@ declare module 'jsdom' {
   }
 
   export type JSDOMOptions = {
+    /** The page's address; a page with an origin has localStorage. */
+    url?: string;
     runScripts?: 'dangerously' | 'outside-only';
     pretendToBeVisual?: boolean;
     virtualConsole?: VirtualConsole;

@@ -61,6 +61,38 @@ describe('the boot wipe', () => {
       expect(localStorage.getItem('macro-demo:meta')).not.toBeNull();
     }
   );
+
+  it('leaves every demo lane’s storage alone on a full reset', () => {
+    const deleteDatabase = vi.fn();
+    vi.stubGlobal('indexedDB', { deleteDatabase });
+    localStorage.setItem('graphql-cache:scope', 'root');
+    localStorage.setItem('lane:team-a:graphql-cache:scope', 'lane');
+    localStorage.setItem('lane:team-a:macro-demo:meta', '{}');
+    sessionStorage.setItem('lane:team-a:tab', 'lane');
+    sessionStorage.setItem('tab', 'root');
+    writeDemoMeta({
+      locale: 'en',
+      pendingWipe: {
+        scope: 'all',
+        databases: ['graphql-cache:v1', 'lane:team-a:graphql-cache:v1'],
+        keepWorlds: false,
+      },
+    });
+
+    applyPendingWipe();
+
+    expect(localStorage.getItem('graphql-cache:scope')).toBeNull();
+    expect(localStorage.getItem('lane:team-a:graphql-cache:scope')).toBe(
+      'lane'
+    );
+    expect(localStorage.getItem('lane:team-a:macro-demo:meta')).toBe('{}');
+    expect(sessionStorage.getItem('tab')).toBeNull();
+    expect(sessionStorage.getItem('lane:team-a:tab')).toBe('lane');
+    expect(deleteDatabase.mock.calls).toEqual([
+      ['graphql-cache:v1'],
+      ['macro-demo'],
+    ]);
+  });
 });
 
 describe('the boot language', () => {
