@@ -17,7 +17,10 @@
 # Pull requests from forks never enter a lane, and nothing runs on
 # pull_request_target. The build job, which runs the merged pull requests'
 # code, holds a read-only token; only the publish job, which runs main's
-# scripts on the packed files, can write to gh-pages.
+# scripts on the packed files, can write to gh-pages. A lane still serves
+# unreviewed pull request code on the root's origin, where it can read what
+# the root keeps in the browser: lanes carry the root's trust (HOSTING.md,
+# „Lanes“ → „Vertrauen“).
 name: Demo Lane
 
 on:

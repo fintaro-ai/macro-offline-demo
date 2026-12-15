@@ -69,8 +69,10 @@ Cookies) nach Ursprung, nicht nach Ordner. „Demo-Daten zurücksetzen“ und je
 `?demo-start=…` löschen den Speicher dieses Ursprungs bis auf die Einträge der Demo selbst und die aller Lanes
 (Namen unter `lane:`). Liegt dort eine andere Website, die etwas im Browser speichert, verliert sie es dabei. Eine
 eigene Domain oder Subdomain für die Demo (Settings → Pages → Custom domain) vermeidet das. Die Lanes derselben Demo
-sind dagegen voneinander und von der Wurzel getrennt: Jede Lane hat einen eigenen Speicherbereich (siehe
-[Lanes](#lanes)), und ihr Zurücksetzen leert nur diesen.
+liegen auf demselben Ursprung. Sie haben eigene Speichernamen (siehe [Lanes](#lanes)): Sie überschreiben einander
+nicht, und ihr Zurücksetzen leert nur den eigenen Bereich. Eine Sicherheitsgrenze ist das nicht; Code einer Lane kann
+alles lesen, was die Wurzel im Browser hält, auch einen gespeicherten API-Schlüssel (siehe „Vertrauen“ unter
+[Lanes](#lanes)).
 
 ## Grenzen von GitHub Pages
 
@@ -275,6 +277,23 @@ behalten ihre Namen. „Demo-Daten zurücksetzen“, `?demo-reset` und `?demo-st
 Bereich. Der Wurzel-Build installiert nichts: Seine Namen bleiben, wie sie waren, und Besucherinnen behalten ihre
 Daten; sein Zurücksetzen überspringt alles unter `lane:`. Worker haben eigene, ungeteilte Globale; die Worker der Demo
 speichern nichts. Einen Service Worker registriert die Demo nicht.
+
+**Vertrauen.** Eine Lane veröffentlicht den Code offener Pull Requests, ohne dass ihn jemand geprüft oder
+zusammengeführt hat: Wer in das Repository schieben darf, öffnet einen Pull Request von `<prefix>/…`, und spätestens
+nach dem nächsten geplanten Lauf läuft sein Code unter `…/<lane>/`. Dieser Code hat denselben Ursprung wie die Wurzel
+und jede andere Lane. Der Speicherbereich einer Lane ist eine Namenskonvention, an die sich der eigene Code hält, keine
+Sicherheitsgrenze: `installStorageScope` schreibt nur die Prototypen des eigenen Fensters um. Ein Skript der Lane
+erreicht über ein `about:blank`-iframe oder ein Fenster der Wurzel deren unveränderte Speicher-APIs und kann alles
+lesen und ändern, was die Wurzel oder eine andere Lane im Browser hält, etwa den Claude-API-Schlüssel des
+Live-Agenten (`macro-demo:live-agent-key` in localStorage). Daraus folgt:
+
+- Lanes genießen dasselbe Vertrauen wie die Wurzel. In einen Lane-Präfix sollte nur schieben dürfen, wer auch die
+  Wurzel veröffentlichen dürfte. Pull Requests aus Forks kommen nie in eine Lane.
+- Auf einem Ursprung mit Lanes keinen API-Schlüssel im Live-Agenten speichern, oder ihn nach dem Vortrag mit
+  „Demo-Daten zurücksetzen“ entfernen.
+- Trennen kann nur ein eigener Ursprung je Lane. Eine weitere Pages-Website desselben Kontos reicht nicht (derselbe
+  Host `<organisation>.github.io`); nötig ist eine eigene Subdomain, etwa ein eigenes Repository je Lane mit Custom
+  Domain, oder ein anderer Hoster. Das richtet dieser Workflow nicht ein.
 
 **Größe.** Pages veröffentlicht höchstens 1 GB für Wurzel und alle Lanes zusammen; `publish-gh-pages.mjs` bricht
 vorher ab. Die Wurzel mit Videos braucht rund 305 MB, eine Lane ohne Videos rund 175 MB. Damit passen höchstens

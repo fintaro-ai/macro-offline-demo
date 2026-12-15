@@ -16,6 +16,11 @@
  * `LANE_STORAGE_PREFIX` (`lifecycle.ts`).
  *
  * Workers keep their own, unscoped globals; the demo's workers store nothing.
+ *
+ * The scope separates names, not code. It patches this window's prototypes
+ * only; a script of the lane reaches unpatched storage through an
+ * `about:blank` iframe or a root window. A lane shares the root's origin and
+ * trust (HOSTING.md, „Lanes“ → „Vertrauen“).
  */
 
 /** Every lane's storage names start with this. */

@@ -807,7 +807,11 @@ name before any script runs: localStorage and sessionStorage keys, IndexedDB
 databases, Cache Storage caches, BroadcastChannel channels and Web Locks under
 `lane:<lane>:`, cookies under `lane_<lane>_`. Code keeps the names below; the
 page sees only its own, without the prefix, so a lane's reset clears only its
-own scope. The root build is unscoped. Its overview and start dialog show
+own scope. The scope keeps names apart; it is not a security boundary: a lane
+shares the root's origin, and its code can reach the root's unpatched storage
+(an `about:blank` iframe, a root window), including the live agent's key. Lanes
+carry the root's trust ([Lanes](../../../../docs/demo/HOSTING.md#lanes),
+„Vertrauen“). The root build is unscoped. Its overview and start dialog show
 the lane and what it was built from (`ui/lane-marker.tsx`, `lane.json`).
 
 | Key | Holds |
