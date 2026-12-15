@@ -33,7 +33,10 @@ store, Macro, or an external system's port.
   access checks and a zod schema per route (spec limits, unknown keys
   stripped; `src/domain/commands.ts` for B–E) for all 51 non-demo routes.
 - Not here: brain, SyncLogin, Paperclip, sandbox control (their teams; ports
-  answer 503 until an adapter exists); group F demo routes (deliberately absent).
+  answer 503 until an adapter exists, except `GET /team` and `GET /insel`,
+  which answer without agents); group F demo routes (deliberately absent).
+- `GET /team` composes: colleagues from Macro's team and the directory here,
+  agents from `PaperclipPort.teamAgents`.
 
 ## Recipes
 

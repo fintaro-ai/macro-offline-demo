@@ -29,7 +29,7 @@ const WORKPLACE_BODY = z.object({
 });
 
 /** Macro's id prefix of agent personas. */
-const AGENT_PREFIX = 'bot|';
+export const AGENT_PREFIX = 'bot|';
 
 const TASK_BODY = z.object({
   an: z.string().catch(''),

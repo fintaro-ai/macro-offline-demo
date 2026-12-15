@@ -290,7 +290,7 @@ the shell stays on Macro Home for them.
 | `macroUserId` | The Macro user id: `userId` from `GET /auth/user/legacy_user_permissions` as that user (usually `macro|<email>`). |
 | `tenant` | One name for the whole company; every person of it shares it. |
 | `personId` | Opaque and stable; no `@` or `|` (store keys and traces use it). |
-| `name`, `vorname` | Surname and first name, or `null`. |
+| `name`, `vorname` | Full name and first name, or `null`. For the signed-in person Macro's own name wins; colleagues in the team bar show `name`. |
 | `titel`, `abteilung` | Job title and department, as shown. |
 | `rolle` | `it-admin`, `mitarbeiter`, `hr` or `ausscheidend`. `it-admin` gets the IT level. |
 | `gruppen` | Data areas the person sees (department ids, project ids, `alle`). |
@@ -334,7 +334,13 @@ developer tools (Application → Cookies) while signed in. A 404 from
 `/workspace/me` means the proxy route is missing; an HTML page means the
 request reached the app bundle instead of the gateway.
 
-Then open the app: the sidebar shows the wordmark and the person's start page.
+curl -H "Cookie: macro-access-token=<value>" https://macro.example.com/workspace/team
+# 200 {"mitglieder":[…],"agenten":[],"firmaEingerichtet":false,…}
+```
+
+Then open the app: the sidebar shows the wordmark and the person's start
+page, the team bar the seeded colleagues on the person's Macro team, and the
+island rests with "Noch nicht eingerichtet".
 
 ## Not connected yet
 
@@ -342,19 +348,33 @@ The gateway serves the spec's group A itself: profile and start page
 (`/me`), the workplace layout, tasks to colleagues (`/team/aufgabe`, posted
 as a Macro direct message), dashboards with rule-based building, the
 assistant room's history, delivery notes by hand, and the IT order and
-price calculation. Groups B–E need systems that have no adapter yet and
-answer `503 {"error":"<System> ist nicht angebunden"}` after their access
-check:
+price calculation.
+
+Without Paperclip the frame's two reads still answer, so the shell looks
+complete at rest:
+
+- `GET /team`: the colleagues from the person's Macro team (only people the
+  directory knows in the same tenant; agents and the person left out, own
+  department first, everyone shown as available), `agenten: []`,
+  `firmaEingerichtet: false`. Members missing from `people.json` do not
+  appear.
+- `GET /insel`: an island at rest: no company, no agents, nothing running,
+  nothing waiting (no knowledge approvals, no IT requests).
+
+Everything else in groups B–E needs a system that has no adapter yet and
+answers `503 {"error":"<System> ist nicht angebunden"}` after its access
+check, the island's and team bar's actions included:
 
 | Group | System | Routes that answer 503 |
 | --- | --- | --- |
 | B | Brain | knowledge search and net, proposals, assistant answers, dashboard tools (`/brain/*`, `/wissen*`, `/freigaben/wissen`, `POST /chat`, `/werkzeuge/*`) |
 | C | SyncLogin | rights page and rights state (`/it/page/rights`, `/it/rechte`) |
-| D | Paperclip | the digital team bar and the island, delegation, chat rooms page, cockpit, workshop orders, the IT pages overview, CEO agent, team, approvals and setup (`/team`, `/insel`, `/team/delegieren`, `/chat/*`, `/lage`, `POST /manufaktur`, `/it/page/{overview,ceo,team,approvals,setup}`, `/it/ceo`, `/it/agent`, `/it/freigaben`, `/it/einrichten`) |
+| D | Paperclip | island actions (delegate, approve, close a request) and delegation to agents, chat rooms page, cockpit, workshop orders, the IT pages overview, CEO agent, team, approvals and setup (`POST /insel`, `/team/delegieren`, `/chat/*`, `/lage`, `POST /manufaktur`, `/it/page/{overview,ceo,team,approvals,setup}`, `/it/ceo`, `/it/agent`, `/it/freigaben`, `/it/einrichten`) |
 | E | Sandbox control | the sandbox wall (`/sandbox`) |
 
-So the frame, Macro's own areas, dashboards and delivery notes work; the
-team bar, the island and the agent pages stay empty or show their error.
+So the frame (team bar with faces, island at rest), Macro's own areas,
+tasks to colleagues, dashboards and delivery notes work; the agent pages
+show their error, and an action on the island answers "nicht angebunden".
 The demo-only routes (persona switch, demo fill and reset) answer 404.
 Nothing is pushed: the shell polls. The README's "Not done yet" lists the
 open questions per system.

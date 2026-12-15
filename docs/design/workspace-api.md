@@ -6,7 +6,7 @@ offline demo answers it today (`apps/web/src/demo/handlers/workspace`). The
 demo is the de-facto contract: a backend that answers these shapes runs the
 shell unchanged.
 
-Reference implementation: [`services/workspace-gateway`](../../services/workspace-gateway/README.md) (group A built, groups B–E answer 503 until their systems are connected).
+Reference implementation: [`services/workspace-gateway`](../../services/workspace-gateway/README.md) (group A built, groups B–E answer 503 until their systems are connected; `GET /team` and `GET /insel` answer without agents instead, see their sections).
 
 ## Target architecture
 
@@ -266,6 +266,9 @@ type TeamDaten = {
 };
 ```
 
+Without Paperclip: `mitglieder` from the Macro team (people known to the
+directory), `agenten: []`, `firmaEingerichtet: false`; no 503.
+
 ### `PUT /workspace/arbeitsplatz`
 
 | | |
@@ -312,6 +315,11 @@ type InselStand = {
 ```
 
 `darfSandboxFreigeben` = role `it-admin` or right `screen:lage`.
+
+Without Paperclip: an island at rest, no 503: `firma: false`, `agenten: []`,
+`laufend: null`, and empty `wartet`, `naechste`, `erledigt` and
+`meineAnfragen` (knowledge approvals and IT requests come with the island's
+composition); `istIT` from the role. `POST /insel` still answers 503.
 
 ### `POST /workspace/insel`
 

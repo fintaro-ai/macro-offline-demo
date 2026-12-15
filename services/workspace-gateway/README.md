@@ -13,12 +13,15 @@ Macro session, keeps its own small store and calls Macro's existing APIs
 | A: own store + Macro | 19 | Implemented with access rules, ported from the demo backend |
 | B: brain | 8 | Routes, access checks, per-route schemas; `BrainPort` answers 503 |
 | C: SyncLogin | 3 | Routes, IT check, rights-state schema; `SyncLoginPort` answers 503 |
-| D: Paperclip | 19 | Routes, access checks, per-route schemas and island rules; `PaperclipPort` answers 503 |
+| D: Paperclip | 19 | Routes, access checks, per-route schemas and island rules; `PaperclipPort` answers 503 (team bar and island answer without agents) |
 | E: sandbox control | 2 | Routes, access checks incl. approval right, schema; `SandboxPort` answers 503 |
 | F: demo-only | 4 | Not implemented (404): personas, switch, demo fill and reset |
 
 Without an adapter a B–E route answers `503 { "error": "<system> ist nicht
-angebunden" }` after its access check. With `<SYSTEM>_API_URL` set, the HTTP
+angebunden" }` after its access check, except the frame's two reads: without
+Paperclip, `GET /team` answers the caller's Macro team (people the directory
+knows) with `agenten: []` and `firmaEingerichtet: false`, and `GET /insel` an
+island at rest (`firma: false`, nothing running or waiting). With `<SYSTEM>_API_URL` set, the HTTP
 adapter skeleton is used; its methods answer 501 until they are written.
 
 Every route resolves the person first: 401 without a valid human Macro
