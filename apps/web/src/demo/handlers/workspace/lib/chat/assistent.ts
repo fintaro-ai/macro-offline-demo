@@ -9,6 +9,7 @@ import { BEREICHE, type BrainStart, brain, nutzer, PROJEKTE } from '../brain';
 import { newId } from '../id';
 import type { Persona } from '../personas';
 import { readJson, updateJson } from '../store';
+import { notizTitel } from './notiz-titel';
 
 export type ChatQuelle = {
   titel: string;
@@ -249,11 +250,7 @@ function merken(
 ): ChatNachricht {
   const bereich = bereichFuer(p.gruppen, inhalt, p.abteilung);
   const projekte = projekteFuer(p.gruppen, inhalt);
-  const erster = inhalt.split(/[.:!?\n]/)[0] ?? inhalt;
-  const titel =
-    erster.length <= 60
-      ? erster
-      : `${erster.slice(0, 60).replace(/[\s,;]+\S*$/, '')} …`;
+  const titel = notizTitel(inhalt);
   const v = brain().vorschlagen(nutzer(p), {
     bereich,
     projekte,
