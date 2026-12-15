@@ -45,7 +45,9 @@ export function taskStatusText(status: string): string {
   return known[status]?.() ?? status;
 }
 
-function presenceText(status: CockpitState['kollegen'][number]['status']) {
+function presenceText(
+  status: NonNullable<CockpitState['kollegen']>[number]['status'],
+) {
   const texts: Record<typeof status, () => string> = {
     da: () => t('workspaceWork.presenceAvailable'),
     besprechung: () => t('workspaceWork.presenceMeeting'),
