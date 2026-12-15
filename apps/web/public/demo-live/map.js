@@ -90,7 +90,9 @@
         el.style.opacity=n&&!near.has(el.dataset.id)?'.42':'1';
         el.setAttribute('aria-pressed',String(el.dataset.id===id));
       }
-      const body=one('.detail');body.replaceChildren();
+      const body=one('.detail');
+      body.querySelectorAll('button').forEach(button=>{button.onclick=null;});
+      body.replaceChildren();
       if(!n){selected='';return;}
       tag(body,'small',n.group);tag(body,'h2',n.label);tag(body,'strong',status[n.state]).style.color=colors[n.state];
       tag(body,'p',metric(n));tag(body,'small','Verknüpfungen');
@@ -101,8 +103,14 @@
       if(near.size===1)tag(body,'p','Keine Verbindung eingetragen.');
     }
     function center(n){
-      zoom=Math.min(1.45,Math.max(1,zoom));
-      tx=board.clientWidth*.4-(px(n)+118)*zoom;ty=board.clientHeight*.42-(py(n)+65)*zoom;sync();
+      // Center the entire card in the space left by the detail sheet.
+      const mobile=window.matchMedia('(max-width:850px)').matches;
+      const width=board.clientWidth-(mobile?0:details.offsetWidth+14);
+      const height=board.clientHeight-(mobile?details.offsetHeight+6:0);
+      zoom=Math.max(.01,Math.min(1.45,Math.max(1,zoom),(width-16)/238,(height-16)/128));
+      tx=width/2-(px(n)+119)*zoom;
+      ty=height/2-(py(n)+64)*zoom;
+      sync();
     }
     function stamp() {
       const t=one('.time');
@@ -114,7 +122,7 @@
     }
     function draw(reset=true){
       svg.replaceChildren();
-      world.querySelectorAll('button').forEach(t=>t.remove());
+      world.querySelectorAll('button').forEach(t=>{t.onclick=null;t.remove();});
       w=Math.max(...map.nodes.map(px))+259;h=Math.max(...map.nodes.map(py))+154;
       world.style.width=w+'px';world.style.height=h+'px';
       svg.setAttribute('width',w);svg.setAttribute('height',h);
@@ -157,6 +165,7 @@
       if(file.size>256000)throw Error('Datei zu groß. Maximum 250 KB.');
       const data=validate(JSON.parse(await file.text()));
       if(seq!==version)return;
+      if(reset)selected='';
       map=data;draw(reset);write(one('.notice'),'');
     }
     function error(e){

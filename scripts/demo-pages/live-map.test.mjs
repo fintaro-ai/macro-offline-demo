@@ -75,5 +75,37 @@ updated=now=47000;origin='import';
 await tick();
 check(dict['.time'].textContent.startsWith('Import'),'refreshing an imported file is not live');
 dict['.close'].onclick();
-if(ok.length!==18)throw Error('Missing checks');
+now=Date.parse(specimen.observedAt)+1000;
+for(const [width,height] of [[320,410],[390,606],[1440,740]]){
+  const board=dict['.board'],world=dict['.world'];
+  board.clientWidth=width;board.clientHeight=height;
+  const mobile=width<=850;
+  dict.aside.offsetWidth=290;dict.aside.offsetHeight=mobile?Math.floor(height*.45):320;
+  win.matchMedia=()=>({matches:mobile});
+  dict['.launch'].onclick();
+  await dict.input.onchange({target:{files:[{size:file.length,text:async()=>JSON.stringify(wide)}]}});
+  if(dict.h1.textContent!==wide.title)throw Error('fixture not loaded');
+  const rect=card=>{
+    const [,x,y,z]=world.style.transform.match(/^translate\(([^p]+)px,([^p]+)px\) scale\(([^)]+)\)$/).map(Number);
+    const left=x+parseFloat(card.style.left)*z,top=y+parseFloat(card.style.top)*z;
+    return {left,top,right:left+238*z,bottom:top+128*z};
+  };
+  check(world.children.every(card=>{
+    const r=rect(card);
+    return r.left>=0&&r.top>=0&&r.right<=width&&r.bottom<=height;
+  }),'all cards fit '+width);
+  for(let i=0;i<24;i++)dict['.plus'].onclick();
+  const first=world.children[0];
+  first.onclick();
+  const peer=dict['.detail'].querySelectorAll('button')[0];
+  peer.onclick();
+  const r=rect(world.children[1]);
+  check(r.left>=0&&r.top>=0&&r.right<=width-(mobile?0:304)&&
+    r.bottom<=height-(mobile?dict.aside.offsetHeight+6:0),'peer visible '+width);
+  const last=dict['.detail'].querySelectorAll('button')[0];
+  if(!last.onclick)throw Error('missing peer handler before close');
+  dict['.close'].onclick();
+  check(!first.onclick&&!peer.onclick&&!last.onclick&&!dict['.detail'].children.length,'release handlers '+width);
+}
+if(ok.length!==27)throw Error('Missing checks');
 });

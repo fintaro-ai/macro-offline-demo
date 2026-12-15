@@ -1,0 +1,111 @@
+diff --git a/apps/web/src/demo/netzplan/session.ts b/apps/web/src/demo/netzplan/session.ts
+--- a/apps/web/src/demo/netzplan/session.ts
++++ b/apps/web/src/demo/netzplan/session.ts
+@@ -79,6 +79,7 @@
+   const now = options.now ?? Date.now;
+   const hidden = options.hidden ?? (() => document.hidden);
+   let generation = 0;
++  let disposed = false;
+   let timer: ReturnType<typeof setInterval> | undefined;
+   let state: SessionState = {
+     map: undefined,
+@@ -132,7 +133,7 @@
+         if (current !== generation) return;
+         if (next.lastModified !== modified) {
+           const previous = state.map?.observedAt;
+-          if (!(await load(next, current))) return;
++          if (!(await load(next, current)) || current !== generation) return;
+           const latest = state.map?.observedAt;
+           const newer =
+             previous !== undefined &&
+@@ -156,6 +157,7 @@
+ 
+   return {
+     async openFile(file) {
++      if (disposed) return;
+       stop();
+       const current = generation;
+       update({ watching: false });
+@@ -167,6 +169,7 @@
+     },
+ 
+     async openHandle(pick) {
++      if (disposed) return;
+       let current = generation;
+       let handle: SnapshotHandle | undefined;
+       try {
+@@ -184,7 +187,7 @@
+       try {
+         const file = await handle.getFile();
+         if (current !== generation) return;
+-        if (!(await load(file, current))) return;
++        if (!(await load(file, current)) || current !== generation) return;
+         watch(handle, current, file.lastModified);
+       } catch (error) {
+         fail(error, current);
+@@ -192,16 +195,21 @@
+     },
+ 
+     discard() {
++      if (disposed) return;
+       stop();
+       update({ map: undefined, watching: false, error: undefined });
+     },
+ 
+     touch() {
++      if (disposed) return;
+       update({ checkedAt: now() });
+     },
+ 
+     dispose() {
++      if (disposed) return;
++      disposed = true;
+       stop();
++      update({ map: undefined, watching: false, error: undefined });
+     },
+   };
+ }
+diff --git a/apps/web/src/demo/netzplan/session.test.ts b/apps/web/src/demo/netzplan/session.test.ts
+--- a/apps/web/src/demo/netzplan/session.test.ts
++++ b/apps/web/src/demo/netzplan/session.test.ts
+@@ -66,6 +66,40 @@
+ });
+ 
+ describe('a snapshot session', () => {
++  it('clears the last snapshot and ignores retained handlers after disposal', async () => {
++    const netzplan = session();
++    const file = { size: TEXT.length, lastModified: 1, text: async () => TEXT };
++    const pick = vi.fn(async () => ({ getFile: async () => file }));
++    await netzplan.openHandle(pick);
++    expect(latest().map?.title).toBe('Test');
++    netzplan.dispose();
++    expect(latest().map).toBeUndefined();
++    const count = states.length;
++    netzplan.touch();
++    await netzplan.openFile(file);
++    await netzplan.openHandle(pick);
++    netzplan.dispose();
++    expect(pick).toHaveBeenCalledTimes(1);
++    expect(states).toHaveLength(count);
++    expect(vi.getTimerCount()).toBe(0);
++  });
++
++  it('does not start a watcher if the view closes during delivery', async () => {
++    const netzplan = createSnapshotSession({
++      onChange: (state) => {
++        if (state.map) netzplan.dispose();
++      },
++    });
++    await netzplan.openHandle(async () => ({
++      getFile: async () => ({
++        size: TEXT.length,
++        lastModified: 1,
++        text: async () => TEXT,
++      }),
++    }));
++    expect(vi.getTimerCount()).toBe(0);
++  });
++
+   it('reads a file, never marks it live, and forgets it on discard', async () => {
+     const netzplan = session();
+     await netzplan.openFile({
