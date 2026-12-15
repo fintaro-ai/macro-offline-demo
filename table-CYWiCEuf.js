@@ -1,0 +1,1 @@
+export{t as default}from"./table-Vb_jn0QT.js";

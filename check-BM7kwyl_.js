@@ -1,0 +1,1 @@
+export{Wi as default}from"./startup-app-canvasRender-9-BE4BkqWd.js";

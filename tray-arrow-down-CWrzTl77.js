@@ -1,0 +1,1 @@
+export{t as default}from"./tray-arrow-down-DVbgylf3.js";

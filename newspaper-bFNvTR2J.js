@@ -1,0 +1,1 @@
+export{t as default}from"./newspaper-DK6t9Rhy.js";

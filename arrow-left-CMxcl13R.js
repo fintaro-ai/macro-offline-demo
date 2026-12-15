@@ -1,0 +1,1 @@
+import{at as e,ct as t}from"./vendor-1-Bjw7c5lg.js";var n=t(`<svg xmlns=http://www.w3.org/2000/svg fill=currentColor viewBox="0 0 256 256"><path d="M224 128a8 8 0 0 1-8 8H59.31l58.35 58.34a8 8 0 0 1-11.32 11.32l-72-72a8 8 0 0 1 0-11.32l72-72a8 8 0 0 1 11.32 11.32L59.31 120H216a8 8 0 0 1 8 8">`),r=(t={})=>(()=>{var r=n();return e(r,t,!0,!0),r})();export{r as t};

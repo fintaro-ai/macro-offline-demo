@@ -1,0 +1,1 @@
+var e=[`Foundations`,`Actions`,`Inputs`,`Layout`,`Navigation`,`Overlays`,`Feedback`,`Data Display`];function t(e){return e}export{t as n,e as t};

@@ -1,0 +1,1 @@
+var e=new URL(`assets/feldkirch-bieterfragen.de-CrpOb0hj.xlsx`,import.meta.url).href;export{e as default};

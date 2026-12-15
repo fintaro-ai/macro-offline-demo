@@ -1,0 +1,1 @@
+export{a as readEntries,o as writeEntryChanges}from"./collab-entries-B6f9Mr35.js";

@@ -1,0 +1,1 @@
+export{t as default}from"./wave-sine-xsVzOP1P.js";

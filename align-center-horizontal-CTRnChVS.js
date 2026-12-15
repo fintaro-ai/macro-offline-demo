@@ -1,0 +1,1 @@
+export{t as default}from"./align-center-horizontal-C93Faocn.js";

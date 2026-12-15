@@ -1,0 +1,1 @@
+var e=new URL(`assets/feldkirch-eignung.en-lLvCsGry.pdf`,import.meta.url).href;export{e as default};

@@ -1,0 +1,1 @@
+export{t as default}from"./corners-out-D-bkSCrn.js";

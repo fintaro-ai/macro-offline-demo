@@ -1,0 +1,1 @@
+var e=new URL(`assets/feldkirch-eignung.de-Dp3NTurZ.docx`,import.meta.url).href;export{e as default};

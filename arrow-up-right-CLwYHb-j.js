@@ -1,0 +1,1 @@
+export{t as default}from"./arrow-up-right-Spwe0dY2.js";

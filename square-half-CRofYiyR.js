@@ -1,0 +1,1 @@
+export{t as default}from"./square-half-BW6g6rZk.js";

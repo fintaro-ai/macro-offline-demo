@@ -1,0 +1,1 @@
+export{t as default}from"./columns-plus-right-DaWKttf0.js";

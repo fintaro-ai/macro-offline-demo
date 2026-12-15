@@ -1,0 +1,1 @@
+export{t as default}from"./asterisk-simple-DD3N7mlH.js";

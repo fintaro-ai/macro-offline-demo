@@ -1,0 +1,1 @@
+export{t as default}from"./square-split-horizontal-DfeWShTz.js";

@@ -1,0 +1,1 @@
+export{t as default}from"./align-top-Bg_8EZmI.js";

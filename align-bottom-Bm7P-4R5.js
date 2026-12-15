@@ -1,0 +1,1 @@
+export{t as default}from"./align-bottom-veN9dqOG.js";

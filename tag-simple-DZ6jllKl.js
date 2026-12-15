@@ -1,0 +1,1 @@
+export{t as default}from"./tag-simple-D0SBXCHo.js";

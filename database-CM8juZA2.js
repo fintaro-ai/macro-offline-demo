@@ -1,0 +1,1 @@
+export{t as default}from"./database-8KrVfthL.js";

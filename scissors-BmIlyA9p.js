@@ -1,0 +1,1 @@
+export{t as default}from"./scissors-CLG7ZefG.js";

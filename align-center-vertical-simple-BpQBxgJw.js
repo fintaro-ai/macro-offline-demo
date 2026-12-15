@@ -1,0 +1,1 @@
+export{t as default}from"./align-center-vertical-simple-Dn5B2yw2.js";

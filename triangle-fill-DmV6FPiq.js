@@ -1,0 +1,1 @@
+export{t as default}from"./triangle-fill-BTKdg-XE.js";

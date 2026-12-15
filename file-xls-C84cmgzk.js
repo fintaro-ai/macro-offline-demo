@@ -1,0 +1,1 @@
+export{t as default}from"./file-xls-BbIgHmJb.js";

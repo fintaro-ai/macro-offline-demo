@@ -1,0 +1,1 @@
+export{t as default}from"./sidebar-simple-CvJ6kkrP.js";

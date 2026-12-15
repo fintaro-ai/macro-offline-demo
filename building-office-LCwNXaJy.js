@@ -1,0 +1,1 @@
+export{t as default}from"./building-office-CUbBVYik.js";

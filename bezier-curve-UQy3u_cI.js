@@ -1,0 +1,1 @@
+export{t as default}from"./bezier-curve-BZg9UBIy.js";

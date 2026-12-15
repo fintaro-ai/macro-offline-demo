@@ -1,0 +1,1 @@
+export{t as default}from"./hand-palm-DmL27gQU.js";

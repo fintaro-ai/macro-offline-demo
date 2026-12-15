@@ -1,0 +1,1 @@
+var e=new URL(`assets/schulung-disponenten.de-BnqYhe4p.pptx`,import.meta.url).href;export{e as default};

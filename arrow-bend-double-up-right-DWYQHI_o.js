@@ -1,0 +1,1 @@
+export{t as default}from"./arrow-bend-double-up-right-BpRYok68.js";

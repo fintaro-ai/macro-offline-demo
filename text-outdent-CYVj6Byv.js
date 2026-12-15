@@ -1,0 +1,1 @@
+export{t as default}from"./text-outdent-CgJEV2-y.js";

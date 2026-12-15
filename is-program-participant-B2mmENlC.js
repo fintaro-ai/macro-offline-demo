@@ -1,0 +1,1 @@
+function e(e){return!!e?.[`macro.program`]}export{e as t};

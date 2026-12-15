@@ -1,0 +1,1 @@
+import{f as e}from"./startup-app-canvasRender-1-DYK0bpIe.js";import{rt as t}from"./startup-app-2-DGk4zkqU.js";var n={Channels:`channels`};function r(r){let i=Object.hasOwn(n,r)?n[r]:void 0;return t.find(t=>t.id===i||e(()=>t.label)===r)?.label??r}export{r as t};

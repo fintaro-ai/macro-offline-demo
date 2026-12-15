@@ -1,0 +1,1 @@
+export{t as default}from"./book-open-DksQCd5d.js";

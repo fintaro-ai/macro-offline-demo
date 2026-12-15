@@ -1,0 +1,1 @@
+export{t as default}from"./phone-x-JEl9YLUI.js";

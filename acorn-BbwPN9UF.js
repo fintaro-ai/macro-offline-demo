@@ -1,0 +1,1 @@
+export{t as default}from"./acorn-yYYD39S2.js";

@@ -1,0 +1,1 @@
+export{t as default}from"./square-C5TWrjtw.js";

@@ -1,0 +1,1 @@
+export{t as default}from"./house-CgOg3aRE.js";

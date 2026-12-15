@@ -1,0 +1,1 @@
+export{t as default}from"./text-align-left-lA8ZkY42.js";

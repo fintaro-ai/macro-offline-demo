@@ -1,0 +1,1 @@
+var e=new URL(`assets/kundenportal-app.de-ClbWQt7p.fig`,import.meta.url).href;export{e as default};

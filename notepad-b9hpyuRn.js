@@ -1,0 +1,1 @@
+export{t as default}from"./notepad-rpwJG-1q.js";

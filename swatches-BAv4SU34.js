@@ -1,0 +1,1 @@
+export{t as default}from"./swatches-Cg_hXRlp.js";

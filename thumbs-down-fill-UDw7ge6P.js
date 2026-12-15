@@ -1,0 +1,1 @@
+export{t as default}from"./thumbs-down-fill-Dx1u8xmf.js";

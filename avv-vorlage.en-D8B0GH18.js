@@ -1,0 +1,1 @@
+var e=new URL(`assets/avv-vorlage.en-C60bZUfU.pdf`,import.meta.url).href;export{e as default};

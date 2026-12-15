@@ -1,0 +1,1 @@
+var e=new URL(`assets/infosec-richtlinie.en-Cgl2Xkww.docx`,import.meta.url).href;export{e as default};

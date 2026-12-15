@@ -1,0 +1,1 @@
+export{t as default}from"./tabs-RYlPJP38.js";

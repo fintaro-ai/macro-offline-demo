@@ -1,0 +1,1 @@
+export{t as default}from"./align-top-simple-4DsVnkqo.js";

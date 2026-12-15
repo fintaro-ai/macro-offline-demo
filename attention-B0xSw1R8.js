@@ -1,0 +1,1 @@
+var e=new Set,t={active:!1,target:void 0};function n(){return t}function r(n){let r={...t,...n};if(r.active!==t.active||r.target!==t.target){t=r;for(let n of e)n(t)}}function i(t){return e.add(t),()=>e.delete(t)}export{i as n,r,n as t};

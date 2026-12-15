@@ -1,0 +1,1 @@
+var e=new Map;function t(t,n){e.set(t,n)}function n(t){return t?e.get(t):void 0}var r=[];function i(e){r.push(e)}async function a(e,t){for(let n of r){let r=await n(e,t);if(r)return r}}export{a as i,t as n,i as r,n as t};

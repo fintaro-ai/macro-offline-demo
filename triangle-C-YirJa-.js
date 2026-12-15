@@ -1,0 +1,1 @@
+export{t as default}from"./triangle-V3tmYOm6.js";

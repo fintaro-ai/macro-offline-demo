@@ -1,0 +1,1 @@
+var e=new URL(`assets/prototyp-kundenportal.de-2b5XwjBu.png`,import.meta.url).href;export{e as default};

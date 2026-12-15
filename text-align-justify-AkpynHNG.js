@@ -1,0 +1,1 @@
+export{t as default}from"./text-align-justify-DSuMNqFp.js";

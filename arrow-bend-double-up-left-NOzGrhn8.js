@@ -1,0 +1,1 @@
+export{t as default}from"./arrow-bend-double-up-left-CUBoBD-g.js";

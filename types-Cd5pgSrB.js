@@ -1,0 +1,1 @@
+function e(e,t){return e[t]}function t(e){return e.kind===`insert`&&typeof e.target==`string`&&typeof e.text==`string`}function n(e){return e.kind===`delete`&&typeof e.target==`string`&&typeof e.count==`number`}export{t as n,e as r,n as t};

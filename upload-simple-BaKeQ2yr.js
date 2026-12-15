@@ -1,0 +1,1 @@
+export{t as default}from"./upload-simple-BauA4hRQ.js";

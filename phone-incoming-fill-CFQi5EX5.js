@@ -1,0 +1,1 @@
+export{t as default}from"./phone-incoming-fill-CazzwEP8.js";

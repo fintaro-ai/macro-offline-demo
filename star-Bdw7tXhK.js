@@ -1,0 +1,1 @@
+export{t as default}from"./star-qOY5zIC-.js";

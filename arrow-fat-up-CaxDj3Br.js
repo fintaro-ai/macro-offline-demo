@@ -1,0 +1,1 @@
+export{t as default}from"./arrow-fat-up-DcNwIDr8.js";

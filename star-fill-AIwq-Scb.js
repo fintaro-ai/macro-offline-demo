@@ -1,0 +1,1 @@
+export{t as default}from"./star-fill-gwv3SM4Q.js";

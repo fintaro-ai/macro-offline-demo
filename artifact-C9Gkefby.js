@@ -1,0 +1,1 @@
+var e=[`html`,`htm`];function t(t){if(t.type!==`document`)return!1;let n=t.fileType?.toLowerCase();return e.some(e=>e===n)}export{t as n,e as t};

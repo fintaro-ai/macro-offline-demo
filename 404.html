@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Demo</title>
+    <script>
+      // A static host answers every path that is not a file with this page.
+      // The demo is one page that routes in the hash, so a web path such as
+      // /<site>/app/settings/billing becomes <site>/#/settings/billing.
+      (function () {
+        // The site's folder, written by scripts/demo-pages/pack.mjs. Empty:
+        // a project site (<owner>.github.io/<repository>/) is its first path
+        // segment, every other host serves the site at its root.
+        var base = "/macro-offline-demo/";
+        var path = location.pathname;
+        if (!base || base.charAt(0) !== '/') {
+          base = /\.github\.io$/.test(location.hostname)
+            ? '/' + path.split('/')[1] + '/'
+            : '/';
+        }
+        var route = path.indexOf(base) === 0 ? path.slice(base.length - 1) : '/';
+        route =
+          route.replace(/^\/app(?=\/|$)/, '').replace(/\/index\.html$/, '/') ||
+          '/';
+        var hash =
+          route === '/' && location.hash.indexOf('#/') === 0
+            ? location.hash
+            : '#' + route;
+        location.replace(base + location.search + hash);
+      })();
+    </script>
+  </head>
+  <body>
+    <p>
+      Diese Seite gibt es nicht. <a href="./">Zur Demo</a> · This page does
+      not exist. <a href="./">Open the demo</a>
+    </p>
+  </body>
+</html>

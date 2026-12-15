@@ -1,0 +1,1 @@
+export{t as default}from"./clock-245z1WvP.js";

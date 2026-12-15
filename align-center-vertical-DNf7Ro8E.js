@@ -1,0 +1,1 @@
+export{t as default}from"./align-center-vertical-C02yMENZ.js";

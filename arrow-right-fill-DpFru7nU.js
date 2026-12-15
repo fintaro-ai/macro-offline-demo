@@ -1,0 +1,1 @@
+export{t as default}from"./arrow-right-fill-BZnP5oul.js";

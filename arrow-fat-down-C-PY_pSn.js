@@ -1,0 +1,1 @@
+export{t as default}from"./arrow-fat-down-Dd8b_Ujg.js";

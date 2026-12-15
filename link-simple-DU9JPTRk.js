@@ -1,0 +1,1 @@
+export{t as default}from"./link-simple-DwT3IWij.js";

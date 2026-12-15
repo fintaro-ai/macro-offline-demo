@@ -1,0 +1,1 @@
+var e=new Map;function t(t,n){if(n.sheets.length===0)throw Error(`live sheet seed "${t}": it has no sheets`);e.set(t,n)}function n(t){return e.get(t)??{sheets:[{name:{de:`Tabelle1`,en:`Sheet1`}}]}}export{n,t};

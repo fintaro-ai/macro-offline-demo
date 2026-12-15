@@ -1,0 +1,1 @@
+import{Tt as e,Zt as t}from"./vendor-1-Bjw7c5lg.js";var n=e();function r(){let e=t(n);if(!e)throw Error(`useDemoShell needs the demo shell above it`);return e}export{r as n,n as t};

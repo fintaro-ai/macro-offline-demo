@@ -1,0 +1,1 @@
+export{t as default}from"./phone-fill-1Ocqn3Py.js";

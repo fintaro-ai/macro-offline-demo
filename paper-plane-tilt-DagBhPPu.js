@@ -1,0 +1,1 @@
+export{t as default}from"./paper-plane-tilt-CdiZ1QSv.js";

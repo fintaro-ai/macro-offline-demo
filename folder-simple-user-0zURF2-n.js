@@ -1,0 +1,1 @@
+export{t as default}from"./folder-simple-user-BQf2kLJn.js";

@@ -1,0 +1,1 @@
+export{t as default}from"./navigation-arrow-fill-C_8WZLSp.js";

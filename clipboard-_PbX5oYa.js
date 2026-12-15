@@ -1,0 +1,1 @@
+export{t as default}from"./clipboard-D1BS1-ct.js";

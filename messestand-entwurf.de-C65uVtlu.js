@@ -1,0 +1,1 @@
+var e=new URL(`assets/messestand-entwurf.de-CKIvgv0A.png`,import.meta.url).href;export{e as default};

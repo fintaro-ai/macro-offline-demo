@@ -1,0 +1,1 @@
+var e={"link-produktseite":`https://macro.com/`,"link-dokumentation":`https://docs.macro.com/`};function t(e){return`[InternetShortcut]\r\nURL=${e}\r\n`}function n(e){let t=/^\s*url\s*=\s*(.*?)\s*$/im.exec(e);if(t)try{let e=new URL(t[1]??``);return e.protocol===`https:`||e.protocol===`http:`?e:void 0}catch{return}}export{t as n,n as r,e as t};

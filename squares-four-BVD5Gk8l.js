@@ -1,0 +1,1 @@
+export{t as default}from"./squares-four-DM_oSina.js";

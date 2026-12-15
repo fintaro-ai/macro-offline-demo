@@ -1,0 +1,1 @@
+export{t as default}from"./arrows-left-right-DZ_BmJS2.js";

@@ -1,0 +1,1 @@
+import{Nt as e}from"./vendor-1-Bjw7c5lg.js";var[t,n]=e(void 0);function r(){return t()}function i(e){n(()=>e)}function a(t){let[n,r]=e({});return{status:e=>n()[e]??`ready`,setStatus:(e,t)=>r(n=>({...n,[e]:t})),open:t}}export{i as n,r,a as t};

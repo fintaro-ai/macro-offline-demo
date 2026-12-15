@@ -1,0 +1,1 @@
+var e=new URL(`assets/screenshot-alt.de-5MIRX1W4.png`,import.meta.url).href;export{e as default};

@@ -1,0 +1,1 @@
+var e=new URL(`assets/teamfoto.de-B9jcr2vD.jpg`,import.meta.url).href;export{e as default};

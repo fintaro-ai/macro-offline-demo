@@ -1,0 +1,1 @@
+export{Er as LogoProgress}from"./startup-app-canvasRender-3-DxZiA92V.js";

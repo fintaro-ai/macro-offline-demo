@@ -1,0 +1,1 @@
+export{t as default}from"./phone-call-fill-dBN7y8g-.js";

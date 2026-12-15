@@ -1,0 +1,1 @@
+export{t as default}from"./pencil-simple-line-DV70vP7H.js";

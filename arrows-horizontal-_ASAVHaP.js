@@ -1,0 +1,1 @@
+export{t as default}from"./arrows-horizontal-DYI0sR8_.js";

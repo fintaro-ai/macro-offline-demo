@@ -1,0 +1,1 @@
+var e=new URL(`assets/maschinenhalle-foto.de-DZAi3F5G.jpg`,import.meta.url).href;export{e as default};

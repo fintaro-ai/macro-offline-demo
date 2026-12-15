@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' file: data: blob:; script-src 'self' file: data: blob: 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' file: data: blob: 'unsafe-inline'; img-src 'self' file: data: blob:; font-src 'self' file: data: blob:; media-src 'self' file: data: blob:; connect-src 'self' file: data: blob: https://api.anthropic.com https://api.fontsource.org https://cdn.jsdelivr.net; worker-src 'self' file: data: blob:; frame-src 'self' file: data: blob: about:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <script data-bridge-guard>
+// Instagram and Facebook's Android browser reports "Java object is gone"
+// when its injected navigation logger calls a collected Java bridge.
+(function () {
+  if (window.__TAURI_INTERNALS__) return;
+  var mark = '__macroAndroidBridgeGuard';
+  if (window[mark]) return;
+  window[mark] = true;
+  var bridgeName = 'navigationPerformanceLoggerJavascriptInterface';
+  var methods = [
+    'postMessage',
+    'postEvent',
+    'enableDidUserTypeOnKeyboardLogging',
+    'enableButtonsClickedMetaDataLogging',
+  ];
+  function isGone(error) {
+    var message = error && error.message ? error.message : String(error);
+    return message.indexOf('Java object is gone') !== -1;
+  }
+  function wrapMethod(bridge, name, original) {
+    try {
+      bridge[name] = function () {
+        try {
+          return original.apply(bridge, arguments);
+        } catch (error) {
+          if (isGone(error)) return;
+          throw error;
+        }
+      };
+    } catch (error) {
+      return;
+    }
+  }
+  function wrapBridge() {
+    var bridge;
+    try {
+      bridge = window[bridgeName];
+    } catch (error) {
+      return;
+    }
+    if (!bridge) return;
+    try {
+      if (bridge[mark]) return;
+    } catch (error) {
+      return;
+    }
+    for (var i = 0; i < methods.length; i++) {
+      var name = methods[i];
+      var original;
+      try {
+        original = bridge[name];
+      } catch (error) {
+        continue;
+      }
+      if (typeof original !== 'function') continue;
+      wrapMethod(bridge, name, original);
+    }
+    try {
+      bridge[mark] = true;
+    } catch (error) {
+      return;
+    }
+  }
+  wrapBridge();
+  window.addEventListener('load', wrapBridge, { once: true });
+  window.addEventListener(
+    'error',
+    function (event) {
+      if (!event.message || event.message.indexOf('Java object is gone') === -1)
+        return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    },
+    true
+  );
+})();
+    </script>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no, interactive-widget=resizes-visual"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="description" content="Macro AI Workspace" />
+    <meta name="macro-bundle-build" content="__MACRO_BUNDLE_BUILD__" />
+    <link
+      rel="shortcut icon"
+      href="./macro-favicon.svg"
+      type="image/svg+xml"
+    />
+    <link
+      rel="icon"
+      href="./macro-favicon.svg"
+      type="image/svg+xml"
+    />
+    <link rel="apple-touch-icon" href="./logo192.png" />
+    <!--
+      manifest.json provides metadata used when your web app is installed on a
+      user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
+    -->
+    <link rel="manifest" href="./manifest.json" />
+    <!-- The first API calls wait for the bundle; open their connection meanwhile. -->
+    
+    <!--
+      Boot shell: the app frame's background in the saved theme, painted with
+      the HTML so the screen is never blank while the bundle downloads and
+      starts — the rail column and, on desktop, the content card. It
+      draws no app content; the first route shell to mount fades it out (see
+      dismissBootShell).
+    -->
+    <style>#boot-shell{--bs-page:#0e0e0e;--bs-panel:#121212;--bs-ink:lab(100% 0 0);--bs-edge:color-mix(in oklch, var(--bs-ink) 8%, transparent);z-index:2147483000;-webkit-box-sizing:border-box;-moz-box-sizing:border-box;-ms-box-sizing:border-box;-o-box-sizing:border-box;box-sizing:border-box;-ms-box-sizing:border-box;-o-box-sizing:border-box;background:var(--bs-page);color:var(--bs-ink);pointer-events:none;-o-transition:opacity .18s ease-out;-webkit-transition:opacity .18s ease-out;-moz-transition:opacity .18s ease-out;-ms-transition:opacity .18s ease-out;-o-transition:opacity .18s ease-out;transition:opacity .18s ease-out;display:-webkit-flex;display:-ms-flexbox;display:flex;position:fixed;inset:0}@media (prefers-color-scheme:light){#boot-shell{--bs-page:lab(95.824% -.0000298023 0);--bs-panel:lab(100% 0 0);--bs-ink:lab(3.6999% 0 0)}}#boot-shell[data-leaving]{opacity:0}.bs-rail{-o-flex:none;-moz-box-flex:0;-webkit-flex:none;-ms-flex:none;-o-flex:none;flex:none;width:56px}#boot-shell[data-dock-size=small] .bs-rail{width:44px}#boot-shell[data-dock-position=right]{-o-flex-direction:row-reverse;-moz-box-orient:horizontal;-moz-box-direction:reverse;-webkit-flex-direction:row-reverse;-ms-flex-direction:row-reverse;-o-flex-direction:row-reverse;flex-direction:row-reverse}#boot-shell[data-dock-position=top]{-o-flex-direction:column;-moz-box-orient:vertical;-moz-box-direction:normal;-webkit-flex-direction:column;-ms-flex-direction:column;-o-flex-direction:column;flex-direction:column}#boot-shell[data-dock-position=bottom]{-o-flex-direction:column-reverse;-moz-box-orient:vertical;-moz-box-direction:reverse;-webkit-flex-direction:column-reverse;-ms-flex-direction:column-reverse;-o-flex-direction:column-reverse;flex-direction:column-reverse}#boot-shell[data-dock-position=top] .bs-rail,#boot-shell[data-dock-position=bottom] .bs-rail{width:auto;height:56px}#boot-shell[data-dock-position=top][data-dock-size=small] .bs-rail,#boot-shell[data-dock-position=bottom][data-dock-size=small] .bs-rail{height:44px}.bs-content{-o-flex:1;-moz-box-flex:1;-webkit-flex:1;-ms-flex:1;-o-flex:1;flex:1;min-width:0}@media (pointer:fine){.bs-content{border:1px solid var(--bs-edge);background:var(--bs-panel);-ms-border-radius:8px;-o-border-radius:8px;-webkit-border-radius:8px;-moz-border-radius:8px;-ms-border-radius:8px;-o-border-radius:8px;border-radius:8px;margin:6px 6px 6px 0}#boot-shell[data-dock-position=right] .bs-content{margin:6px 0 6px 6px}#boot-shell[data-dock-position=top] .bs-content{margin:0 6px 6px}#boot-shell[data-dock-position=bottom] .bs-content{margin:6px 6px 0}}.bs-mark{width:44px;height:44px;fill:color-mix(in oklch, var(--bs-ink) 18%, transparent);margin:auto}@media (pointer:coarse){#boot-shell{background:var(--bs-page)}.bs-rail{display:none}}#boot-shell[data-look=workspace]{--bs-ws-bg:#e9ecf2;--bs-ws-card:#ffffff6b;--bs-ws-rim:#fffffff2;--bs-ws-ink:#1d1d1f;--bs-ws-a:#ffb45e8c;--bs-ws-b:#8db8ff8c;--bs-ws-c:#ffd0de80;background:radial-gradient(900px 900px at 92% -12%, var(--bs-ws-a), transparent 62%), radial-gradient(1000px 1000px at -8% 108%, var(--bs-ws-b), transparent 62%), radial-gradient(700px 700px at 48% 62%, var(--bs-ws-c), transparent 64%), var(--bs-ws-bg);padding:12px}#boot-shell[data-look=workspace][data-look-dark]{--bs-ws-bg:#07080c;--bs-ws-card:#2629346b;--bs-ws-rim:#ffffff59;--bs-ws-ink:#f2f3f5;--bs-ws-a:#ff8c2847;--bs-ws-b:#4678ff42;--bs-ws-c:#be50a033}.bs-ws-side{-webkit-box-sizing:border-box;-moz-box-sizing:border-box;-ms-box-sizing:border-box;-o-box-sizing:border-box;box-sizing:border-box;-ms-box-sizing:border-box;-o-box-sizing:border-box;border:1px solid var(--bs-ws-rim);background:var(--bs-ws-card);width:240px;color:var(--bs-ws-ink);-ms-border-radius:28px;-o-border-radius:28px;-o-flex:none;-webkit-border-radius:28px;-moz-border-radius:28px;-ms-border-radius:28px;-o-border-radius:28px;border-radius:28px;-moz-box-flex:0;-webkit-flex:none;-ms-flex:none;-o-flex:none;flex:none;padding:16px;font:600 15px Inter Variable,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif}@media (pointer:coarse){.bs-ws-side{display:none}}</style>
+    <script type="module" crossorigin src="./app-DDsVd1-K.js"></script>
+    <link rel="modulepreload" crossorigin href="./modulepreload-polyfill-P2Xu9kJm.js">
+    <link rel="modulepreload" crossorigin href="./vendor-1-Bjw7c5lg.js">
+    <link rel="modulepreload" crossorigin href="./rolldown-runtime-COiEfhsA.js">
+    <link rel="modulepreload" crossorigin href="./api-schemas-1-jfVcaqru.js">
+    <link rel="modulepreload" crossorigin href="./vendor-2-CojF09fn.js">
+    <link rel="modulepreload" crossorigin href="./vendor-3-D8xupl4Y.js">
+    <link rel="modulepreload" crossorigin href="./vendor-4-hemkqbIt.js">
+    <link rel="modulepreload" crossorigin href="./vendor-5-CYPzu54A.js">
+    <link rel="modulepreload" crossorigin href="./vendor-6-na4nszzY.js">
+    <link rel="modulepreload" crossorigin href="./vendor-7-D7uOA_Vk.js">
+    <link rel="modulepreload" crossorigin href="./vendor-8-COWa1s-A.js">
+    <link rel="modulepreload" crossorigin href="./vendor-9-6vNyDhzQ.js">
+    <link rel="modulepreload" crossorigin href="./vendor-10-FO8xRq-U.js">
+    <link rel="modulepreload" crossorigin href="./vendor-11-CUzVesbD.js">
+    <link rel="modulepreload" crossorigin href="./vendor-12-DiXD0lpH.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-1-DYK0bpIe.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-2-CJeUofZz.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-3-DxZiA92V.js">
+    <link rel="modulepreload" crossorigin href="./api-schemas-2-Dfyx85Po.js">
+    <link rel="modulepreload" crossorigin href="./vendor-13-D1WMJgSR.js">
+    <link rel="modulepreload" crossorigin href="./api-schemas-3-5PgqTpu_.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-pipedreamConnect-canvasRender-CdNHPF7E.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-4-Dlst5o5R.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-5-DWfpfyQm.js">
+    <link rel="modulepreload" crossorigin href="./vendor-14-u0SI6yJc.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-6-D-q2iw0Z.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-7-DapMXoa_.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-8-BgKI_eCH.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-9-BE4BkqWd.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-10-BuKCjW2j.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-11-D64HFG_3.js">
+    <link rel="modulepreload" crossorigin href="./vendor-15-DzovCHcw.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-12-Cb0qmsmb.js">
+    <link rel="modulepreload" crossorigin href="./api-schemas-4-p-FU1U8T.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-13-CUzAODqg.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-1-CjNILWIe.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-canvasRender-14-DLiKPyXM.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-2-DGk4zkqU.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-3-DgRM98UE.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-4-aZIXNUPM.js">
+    <link rel="modulepreload" crossorigin href="./startup-app-5-C00jwXzG.js">
+    <link rel="stylesheet" crossorigin href="./assets/vendor-4-RJu9NKN9.css">
+    <link rel="stylesheet" crossorigin href="./assets/startup-app-canvasRender-2-D8nikMNv.css">
+    <link rel="stylesheet" crossorigin href="./assets/startup-app-canvasRender-3-BmaLCxip.css">
+    <link rel="stylesheet" crossorigin href="./assets/startup-app-canvasRender-6-fbsh2xlR.css">
+    <link rel="stylesheet" crossorigin href="./assets/startup-app-canvasRender-8-CPpiXFZz.css">
+    <link rel="stylesheet" crossorigin href="./assets/startup-app-canvasRender-9-COEZ-X5J.css">
+    <link rel="stylesheet" crossorigin href="./assets/startup-app-canvasRender-10-D-zTz4tH.css">
+    <link rel="stylesheet" crossorigin href="./assets/startup-app-canvasRender-11-DXbCmdRY.css">
+    <link rel="stylesheet" crossorigin href="./assets/startup-app-canvasRender-12-DpckP6b8.css">
+    <link rel="stylesheet" crossorigin href="./assets/startup-app-canvasRender-13-BEolT21J.css">
+    <link rel="stylesheet" crossorigin href="./assets/startup-app-2-zdQCL9Rh.css">
+    <link rel="stylesheet" crossorigin href="./assets/startup-app-3-BqqyK6fu.css">
+    <link rel="stylesheet" crossorigin href="./assets/startup-app-4-CgsCRYjx.css">
+    <link rel="stylesheet" crossorigin href="./assets/startup-app-5-DHLnrPcS.css">
+    <link rel="preload" href="./assets/loro_wasm_bg-CGwE3r1S.wasm" as="fetch" type="application/wasm" crossorigin="">
+    <link rel="preload" href="./assets/inter-latin-wght-normal-Dx4kXJAl.woff2" as="font" type="font/woff2" crossorigin="">
+  <script data-demo-live src="./demo-live/client.js"></script>
+  </head>
+
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="boot-shell" aria-hidden="true"></div>
+    <script>
+      // Paint the boot shell in the saved theme. Signed-out visitors land on a
+      // sign-in page, so they see the mark instead of the app frame.
+      try {
+        const shell = document.getElementById("boot-shell");
+        const nativeOs = window.__TAURI_OS_PLUGIN_INTERNALS__?.os_type;
+        // Match RootFrame's native macOS overlay-titlebar clearance before JS loads.
+        if (nativeOs === "macos") shell.style.paddingTop = "40px";
+        let theme = null;
+        try {
+          theme = JSON.parse(localStorage.getItem("html-color-theme") || "null");
+        } catch {}
+        if (theme && theme.color) {
+          document.body.style.backgroundColor = theme.color;
+          shell.style.setProperty("--bs-page", theme.color);
+          shell.style.setProperty("--bs-panel", theme.panel || theme.color);
+          // Saves from older builds have no ink; infer it from page lightness.
+          const lightness = parseFloat(/oklch\(\s*([\d.]+)/.exec(theme.color)?.[1]);
+          const ink = theme.ink || (lightness > 0.6 ? "oklch(0.16 0 0)" : lightness >= 0 ? "oklch(1 0 0)" : "");
+          if (ink) shell.style.setProperty("--bs-ink", ink);
+        }
+        // The workspace shell (features/workspace-shell/request.ts): on in a
+        // build with VITE_WORKSPACE_SHELL, and in demo builds also by the
+        // ?workspace-shell link or the stored choice. Its ground replaces the
+        // app frame, so a load or a person switch never shows the plain frame.
+        // The demo signs its person in only once the app runs.
+        const demo = "true" === "true";
+        let workspace = null;
+        if ("%VITE_WORKSPACE_SHELL%" === "true") workspace = "%VITE_WORKSPACE_SHELL_NAME%";
+        if (workspace === null && demo) {
+          const param = new URLSearchParams(location.search).get("workspace-shell");
+          if (param === null) workspace = localStorage.getItem("macro-demo:workspace-shell");
+          else if (!["off", "0", "false"].includes(param)) workspace = param;
+        }
+        if (workspace !== null && (demo || localStorage.getItem("macro:login") === "true")) {
+          shell.dataset.look = "workspace";
+          const page = parseFloat(/oklch\(\s*([\d.]+)/.exec(theme?.color ?? "")?.[1]);
+          const dark = Number.isNaN(page) ? !matchMedia("(prefers-color-scheme: light)").matches : page < 0.6;
+          if (dark) shell.dataset.lookDark = "";
+          const side = document.createElement("div");
+          side.className = "bs-ws-side";
+          const name = workspace.trim();
+          if (name && !name.startsWith("%") && !["1", "true"].includes(name)) side.textContent = name.slice(0, 32);
+          shell.replaceChildren(side);
+        } else if (localStorage.getItem("macro:login") !== "true") {
+          shell.style.background = "var(--bs-page)";
+          shell.innerHTML = `<svg class="bs-mark" viewBox="0 0 24 24"><path d="m6.25 4.038-2.242.879v5.818l-1.756-1.658-2.242.879v6.677c0 .257.106.502.292.678l2.794 2.642 2.244-.879v-5.818l7.084 6.697 2.244-.879v-5.818l7.086 6.698 2.24-.879v-6.677c0-.257-.104-.502-.292-.678l-8.124-7.682-2.244.879v5.818z"/></svg>`;
+        } else {
+          // Settings → Dock (`dock-prefs.ts`): the rail's edge and size.
+          let dock = null;
+          try {
+            dock = JSON.parse(localStorage.getItem("macro:dock") || "null");
+          } catch {}
+          if (dock && typeof dock.position === "string") shell.dataset.dockPosition = dock.position;
+          if (dock && typeof dock.size === "string") shell.dataset.dockSize = dock.size;
+          shell.innerHTML = `<div class="bs-rail"></div><div class="bs-content"></div>`;
+        }
+      } catch (err) {
+        console.error("Failed to draw boot shell: ", err);
+      }
+    </script>
+    <div id="root" class="h-dvh"></div>
+    <div id="modal" class="z-modal"></div>
+    <!--
+      Entrypoint
+    -->
+    <script>
+      window.__START_TIME__ = performance.now();
+    </script>
+  </body>
+</html>

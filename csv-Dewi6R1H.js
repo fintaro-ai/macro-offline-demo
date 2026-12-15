@@ -1,0 +1,5 @@
+function e(e){return e.replaceAll(`\r
+`,`
+`).replaceAll(`\r`,`
+`)}function t(t){let n=e(t);if(!n.trim())return{ok:!1,error:`CSV is empty`};let r=[],i=[],a=``,o=!1;for(let e=0;e<n.length;e++){let t=n[e];if(o){if(t===`"`){if(n[e+1]===`"`){a+=`"`,e++;continue}o=!1;continue}a+=t}else t===`"`?o=!0:t===`,`?(i.push(a),a=``):t===`
+`?(i.push(a),a=``,i.length===1&&i[0]===``&&r.length>0||r.push(i),i=[]):a+=t}if(o)return{ok:!1,error:`CSV has an unterminated quote`};i.push(a),i.length===1&&i[0]===``&&r.length>0||r.push(i);let s=r[0];if(!s||s.length===0)return{ok:!1,error:`CSV is missing a header row`};let c=s.map(e=>e.trim());if(c.some(e=>e.length===0))return{ok:!1,error:`CSV contains an empty header column`};let l=r.slice(1),u=[];for(let e of l){let t=[...e];for(;t.length<c.length;)t.push(``);let n={};for(let e=0;e<c.length;e++)n[c[e]??``]=t[e]??``;u.push(n)}return{ok:!0,headers:c,records:u}}export{t};

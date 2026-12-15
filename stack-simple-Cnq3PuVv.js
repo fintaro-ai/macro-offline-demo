@@ -1,0 +1,1 @@
+export{t as default}from"./stack-simple-DCpOkGdT.js";

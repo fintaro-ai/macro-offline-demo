@@ -1,0 +1,1 @@
+import{Tt as e,Zt as t}from"./vendor-1-Bjw7c5lg.js";var n=e(),r=n.Provider,i=()=>t(n);function a(){let e=i();if(!e)throw Error(`CRM workspace views require a CrmWorkspaceProvider`);return e}export{a as n,i as r,r as t};

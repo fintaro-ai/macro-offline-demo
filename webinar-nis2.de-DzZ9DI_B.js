@@ -1,0 +1,1 @@
+var e=new URL(`assets/webinar-nis2.de-RUJeACr3.pptx`,import.meta.url).href;export{e as default};

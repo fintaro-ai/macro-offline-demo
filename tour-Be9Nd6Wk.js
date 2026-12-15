@@ -1,0 +1,1 @@
+import{sr as e}from"./startup-app-canvasRender-10-BuKCjW2j.js";var t=e(`channel`,[`messages`,`composer`,`call`]);export{t};

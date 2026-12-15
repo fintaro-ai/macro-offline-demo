@@ -1,0 +1,1 @@
+export{t as default}from"./funnel-simple-CU1EnHBT.js";

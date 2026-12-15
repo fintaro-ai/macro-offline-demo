@@ -1,0 +1,1 @@
+export{t as default}from"./user-minus-le1T5ijH.js";

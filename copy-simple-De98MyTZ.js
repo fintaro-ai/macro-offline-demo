@@ -1,0 +1,1 @@
+export{t as default}from"./copy-simple-DaotLo6W.js";

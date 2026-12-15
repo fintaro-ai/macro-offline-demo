@@ -1,0 +1,1 @@
+var e=new URL(`assets/stellenausschreibung-backend.en-BYc_xNGa.pdf`,import.meta.url).href;export{e as default};

@@ -1,0 +1,1 @@
+export{t as default}from"./trash-simple-DUqXYUzL.js";

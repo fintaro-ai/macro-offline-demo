@@ -1,0 +1,1 @@
+export{t as default}from"./arrows-in-line-horizontal-BqDwLDKO.js";

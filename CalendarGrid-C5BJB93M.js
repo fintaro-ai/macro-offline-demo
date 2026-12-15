@@ -1,0 +1,562 @@
+var e=`import {
+  FullCalendar,
+  type FullCalendarContextValue,
+  useFullCalendar,
+} from '@app/lib/fullcalendar-solid';
+import { formatLocale, t } from '@app/lib/i18n';
+import type {
+  CalendarOptions,
+  DateSelectArg,
+  DatesSetArg,
+  EventClickArg,
+  EventInput,
+} from '@fullcalendar/core';
+import dayGridPlugin from '@fullcalendar/daygrid';
+import type { DateClickArg } from '@fullcalendar/interaction';
+import interactionPlugin from '@fullcalendar/interaction';
+import timeGridPlugin from '@fullcalendar/timegrid';
+import {
+  type Accessor,
+  createEffect,
+  createMemo,
+  createSignal,
+  type JSX,
+  onCleanup,
+  Show,
+  untrack,
+} from 'solid-js';
+import {
+  ALL_DAY_ROW_EVENT_HEIGHT,
+  ALL_DAY_ROW_MAX_HEIGHT,
+  ALL_DAY_ROW_MAX_LANES,
+  ALL_DAY_ROW_MIN_HEIGHT,
+} from '../core/all-day-row';
+import { DAY_DRAFT_ID, type DayDraftRangeBinding } from '../core/day-draft';
+import { useTimeGridOpeningScroll } from '../hooks/use-time-grid-opening-scroll';
+import { dispatchDayDraftTimeChange } from '../primitives/dispatch-day-draft-time-change';
+import {
+  type CalendarEvent,
+  type CalendarGridPeriodView,
+  type CalendarTimeFormat,
+  type CalendarWeekStart,
+  mapCalendarEventToFullCalendar,
+} from '../types';
+import { isSameLocalDate } from '../utils/calendar-date';
+import {
+  type CalendarEventTimeChange,
+  calendarEventRenderId,
+  calendarEventRenderIds,
+} from '../utils/event-interaction';
+import { dayDraftSelectionPlugin } from '../utils/fullcalendar-day-draft';
+import {
+  isMultiDaySelectionPreview,
+  multiDaySelectionRenderingPlugin,
+} from '../utils/fullcalendar-multi-day-selection';
+import {
+  CALENDAR_TIME_FORMAT_OPTIONS,
+  formatCalendarTime,
+  formatCompactCalendarTime,
+} from '../utils/time-format';
+import { TIME_GRID_OPENING_SCROLL_TIME } from '../utils/time-grid-scroller';
+import { mergeWorkingLocationEvents } from '../utils/working-location-events';
+import { DayDraftContent } from './DayDraftContent';
+import { EventContent } from './EventContent';
+import '../calendar.css';
+
+const formatWeekdayHeader = {
+  narrow: new Intl.DateTimeFormat(undefined, {
+    weekday: 'narrow',
+  }).format,
+  short: new Intl.DateTimeFormat(undefined, {
+    weekday: 'short',
+  }).format,
+};
+
+const formatDayNumber = new Intl.DateTimeFormat(undefined, {
+  day: 'numeric',
+}).format;
+
+const DAY_HEADER_FORMATS = {
+  narrow: { weekday: 'narrow' },
+  short: { weekday: 'short' },
+} as const;
+
+function CurrentTimeAxisIndicator(props: {
+  date: Date;
+  timeFormat: CalendarTimeFormat;
+}) {
+  return (
+    <span class="calendar-now-axis-indicator">
+      <span
+        class="calendar-now-time"
+        data-axis-label={formatCompactCalendarTime(
+          props.date,
+          props.timeFormat,
+          false
+        )}
+      >
+        {formatCalendarTime(props.date, props.timeFormat)}
+      </span>
+    </span>
+  );
+}
+
+export interface CalendarGridHandle extends FullCalendarContextValue {
+  element: Accessor<HTMLDivElement | undefined>;
+  eventElements: Map<string, HTMLElement>;
+  chipMounts: Accessor<undefined>;
+}
+
+export interface CalendarGridSettings {
+  initialView: CalendarGridPeriodView;
+  /** Consecutive visible days for time-grid embeds. */
+  dayCount?: number;
+  showDayHeaders?: boolean;
+  showAllDaySlot?: boolean;
+  /** Hide the all-day axis label for the phone's external hour gutter. */
+  compactAllDaySlot?: boolean;
+  showWeekends: boolean;
+  weekStartsOn: CalendarWeekStart;
+  timeFormat: CalendarTimeFormat;
+  useNarrowDayHeaders: boolean;
+  useNarrowEventContent: boolean;
+}
+
+export interface CalendarGridSelection {
+  color: string;
+  eventId?: string;
+  onDateSelect?: (selection: DateSelectArg) => void;
+  onDateClick?: (selection: DateClickArg) => void;
+  onEventSelect?: (event: CalendarEvent, element: HTMLElement) => void;
+  /** The selected event's chip mounted, replacing the element it had. */
+  onSelectedEventMount?: (event: CalendarEvent, element: HTMLElement) => void;
+}
+
+export interface CalendarGridProps {
+  initialDate: Date;
+  initialScrollTop?: number;
+  events: CalendarEvent[];
+  eventsById: Map<string, CalendarEvent>;
+  settings: CalendarGridSettings;
+  selection: CalendarGridSelection;
+  /** Rendered occurrence ids that should visually stand out from nearby events. */
+  emphasizedEventIds?: ReadonlySet<string>;
+  /** The unsaved phone Day-slot event is not part of persisted occurrence data. */
+  dayDraft?: DayDraftRangeBinding;
+  eventTimeChangePending?: boolean;
+  onDatesSet?: (info: DatesSetArg) => void;
+  onEventInteractionChange?: (active: boolean) => void;
+  onEventTimeChange?: (
+    change: CalendarEventTimeChange,
+    event: CalendarEvent | undefined
+  ) => void;
+  children?: (handle: CalendarGridHandle) => JSX.Element;
+}
+
+function CalendarGridHost(props: {
+  selectionColor: string;
+  initialScrollTop?: number;
+  eventElements: Map<string, HTMLElement>;
+  chipMounts: Accessor<undefined>;
+  children?: CalendarGridProps['children'];
+}) {
+  const calendar = useFullCalendar();
+  const [element, setElement] = createSignal<HTMLDivElement>();
+
+  useTimeGridOpeningScroll(element, calendar.api, () => props.initialScrollTop);
+
+  const handle: CalendarGridHandle = {
+    api: calendar.api,
+    dateInfo: calendar.dateInfo,
+    element,
+    eventElements: props.eventElements,
+    chipMounts: props.chipMounts,
+  };
+
+  return (
+    <>
+      <div class="calendar-view size-full min-w-0 min-h-0 overflow-hidden">
+        <FullCalendar.Host
+          tabIndex={-1}
+          ref={setElement}
+          style={{
+            '--calendar-selection-color': props.selectionColor,
+            '--calendar-all-day-min-height': \`\${ALL_DAY_ROW_MIN_HEIGHT}px\`,
+            '--calendar-all-day-max-height': \`\${ALL_DAY_ROW_MAX_HEIGHT}px\`,
+            '--calendar-all-day-event-height': \`\${ALL_DAY_ROW_EVENT_HEIGHT}px\`,
+          }}
+          class="calendar-view-host size-full min-w-0 min-h-0 overflow-hidden"
+        />
+      </div>
+      {props.children?.(handle)}
+    </>
+  );
+}
+
+/** Query-free, single-page calendar grid. */
+export function CalendarGrid(props: CalendarGridProps) {
+  // FullCalendar only consumes initialView on mount. Tracking route changes
+  // here resets every page's options before the pager can schedule changeView.
+  const initialView = untrack(() => props.settings.initialView);
+  const customViewRange = createMemo(
+    (): NonNullable<CalendarOptions['views']> => {
+      const dayCount = props.settings.dayCount;
+      if (dayCount === undefined) return {};
+      const duration = { days: dayCount };
+      return { timeGridWeek: { duration }, timeGridDay: { duration } };
+    }
+  );
+  const mappedEvents = createMemo<EventInput[]>(() =>
+    mergeWorkingLocationEvents(props.events).map(({ event, occurrenceIds }) => {
+      const mapped = mapCalendarEventToFullCalendar(event);
+      const emphasized = occurrenceIds.some((id) =>
+        props.emphasizedEventIds?.has(id)
+      );
+      const classNames = [
+        ...(emphasized ? ['calendar-event-emphasized'] : []),
+        ...(event.eventType === 'out_of_office'
+          ? ['calendar-event-out-of-office']
+          : []),
+        ...(event.taskDue ? ['calendar-event-task'] : []),
+        ...(event.taskDue?.completed ? ['calendar-event-task-completed'] : []),
+      ];
+      return {
+        ...mapped,
+        classNames: classNames.length > 0 ? classNames : undefined,
+        startEditable: props.onEventTimeChange ? mapped.startEditable : false,
+        durationEditable: props.onEventTimeChange
+          ? mapped.durationEditable
+          : false,
+        extendedProps:
+          occurrenceIds.length > 1
+            ? { ...mapped.extendedProps, mergedOccurrenceIds: occurrenceIds }
+            : mapped.extendedProps,
+      };
+    })
+  );
+  const [eventInteractionActive, setEventInteractionActive] =
+    createSignal(false);
+  const renderedEvents = createMemo<EventInput[]>(
+    (current) => (eventInteractionActive() ? current : mappedEvents()),
+    mappedEvents()
+  );
+  let interactionEventsById: Map<string, CalendarEvent> | undefined;
+
+  const eventByRenderId = (id: string) =>
+    interactionEventsById?.get(id) ?? props.eventsById.get(id);
+  const handleEventInteractionStart = () => {
+    interactionEventsById = props.eventsById;
+    setEventInteractionActive(true);
+    props.onEventInteractionChange?.(true);
+  };
+  const handleEventInteractionStop = () => {
+    queueMicrotask(() => {
+      interactionEventsById = undefined;
+      setEventInteractionActive(false);
+      props.onEventInteractionChange?.(false);
+    });
+  };
+
+  onCleanup(() => {
+    if (eventInteractionActive()) props.onEventInteractionChange?.(false);
+  });
+
+  // FullCalendar resets every option whose value changed identity, and an
+  // events update re-reads them all: options derived from props are memos of
+  // what they depend on, so an events update resets only the events.
+  const dayCount = createMemo(() => props.settings.dayCount);
+  const dateIncrement = createMemo(() => {
+    const days = dayCount();
+    return days === undefined ? undefined : { days };
+  });
+  const dayHeaderFormat = createMemo(
+    () =>
+      DAY_HEADER_FORMATS[
+        props.settings.useNarrowDayHeaders ? 'narrow' : 'short'
+      ]
+  );
+  const handleEventClick = ({ el, event, jsEvent }: EventClickArg) => {
+    jsEvent.preventDefault();
+    const selectedEvent = eventByRenderId(calendarEventRenderId(event));
+    if (selectedEvent) props.selection.onEventSelect?.(selectedEvent, el);
+  };
+  const eventClick = createMemo(() =>
+    props.selection.onEventSelect ? handleEventClick : undefined
+  );
+
+  const eventElements = new Map<string, HTMLElement>();
+  const [chipMounts, notifyChipMount] = createSignal(undefined, {
+    equals: false,
+  });
+
+  // A chip keeps its element across data changes, so a calendar color change
+  // recolors it here rather than through a remount. The map is read before
+  // the loop because the element map is empty on the first run and the
+  // effect would otherwise never subscribe.
+  createEffect(() => {
+    const eventsById = props.eventsById;
+    for (const [id, el] of eventElements) {
+      const event = eventsById.get(id);
+      if (event) {
+        el.style.setProperty('--event-calendar-color', event.calendar.color);
+      }
+    }
+  });
+
+  return (
+    <FullCalendar.Root
+      plugins={[
+        dayGridPlugin,
+        interactionPlugin,
+        timeGridPlugin,
+        multiDaySelectionRenderingPlugin,
+        dayDraftSelectionPlugin,
+      ]}
+      initialView={initialView}
+      initialDate={props.initialDate}
+      dayCount={dayCount()}
+      dateIncrement={dateIncrement()}
+      dateAlignment={dayCount() === undefined ? undefined : 'day'}
+      dayHeaders={props.settings.showDayHeaders ?? true}
+      allDaySlot={props.settings.showAllDaySlot ?? true}
+      height="100%"
+      expandRows
+      fixedWeekCount={false}
+      views={{
+        dayGridMonth: { dayMaxEvents: true },
+        timeGrid: { dayMaxEventRows: ALL_DAY_ROW_MAX_LANES },
+        timeGridThreeDay: {
+          type: 'timeGrid',
+          duration: { days: 3 },
+          dateIncrement: { days: 3 },
+          dateAlignment: 'day',
+        },
+        // Preset durations outrank the root options; override only custom spans.
+        ...customViewRange(),
+      }}
+      moreLinkClick="popover"
+      handleWindowResize={false}
+      eventClassNames={({ view }) =>
+        view.type === 'dayGridMonth' ? ['calendar-month-event'] : []
+      }
+      allDayText={props.settings.compactAllDaySlot ? '' : t('calendar.allDay')}
+      nowIndicator
+      headerToolbar={false}
+      scrollTime={TIME_GRID_OPENING_SCROLL_TIME}
+      scrollTimeReset={false}
+      weekends={props.settings.showWeekends}
+      firstDay={props.settings.weekStartsOn}
+      slotLabelFormat={CALENDAR_TIME_FORMAT_OPTIONS[props.settings.timeFormat]}
+      eventTimeFormat={CALENDAR_TIME_FORMAT_OPTIONS[props.settings.timeFormat]}
+      events={[
+        ...renderedEvents(),
+        ...(props.dayDraft?.range()
+          ? [
+              {
+                id: DAY_DRAFT_ID,
+                start: props.dayDraft.range()?.start,
+                end: props.dayDraft.range()?.end,
+                startEditable: false,
+                durationEditable: props.dayDraft.canResize(),
+                classNames: ['calendar-day-draft'],
+              },
+            ]
+          : []),
+      ]}
+      eventAllow={(_drop, moving) =>
+        moving?.id === DAY_DRAFT_ID
+          ? props.dayDraft?.canResize() === true
+          : props.onEventTimeChange !== undefined &&
+            props.eventTimeChangePending !== true
+      }
+      eventResizableFromStart
+      eventDragStart={handleEventInteractionStart}
+      eventDragStop={handleEventInteractionStop}
+      eventDrop={(change) =>
+        dispatchDayDraftTimeChange(change, 'drag', props.dayDraft, () =>
+          props.onEventTimeChange?.(
+            change,
+            eventByRenderId(calendarEventRenderId(change.event))
+          )
+        )
+      }
+      eventResizeStart={(info) => {
+        handleEventInteractionStart();
+        if (info.event.id === DAY_DRAFT_ID) props.dayDraft?.startInteraction();
+      }}
+      eventResizeStop={(info) => {
+        handleEventInteractionStop();
+        if (info.event.id === DAY_DRAFT_ID)
+          queueMicrotask(() => props.dayDraft?.stopInteraction());
+      }}
+      eventResize={(change) =>
+        dispatchDayDraftTimeChange(change, 'resize', props.dayDraft, () =>
+          props.onEventTimeChange?.(
+            change,
+            eventByRenderId(calendarEventRenderId(change.event))
+          )
+        )
+      }
+      selectable={props.selection.onDateSelect !== undefined}
+      unselectAuto={false}
+      selectMirror={props.dayDraft === undefined}
+      // A zero-distance selection lets a click create one snapped time slot,
+      // while pointer movement still supports selecting a longer range.
+      selectMinDistance={0}
+      snapDuration="00:30:00"
+      select={(selection) => props.selection.onDateSelect?.(selection)}
+      dateClick={(selection) => props.selection.onDateClick?.(selection)}
+      eventClick={eventClick()}
+      eventDidMount={({ el, event, isMirror }) => {
+        const eventId = calendarEventRenderId(event);
+        const calendarEvent = eventByRenderId(eventId);
+        if (calendarEvent) {
+          el.style.setProperty(
+            '--event-calendar-color',
+            calendarEvent.calendar.color
+          );
+        }
+        if (
+          isMirror ||
+          isMultiDaySelectionPreview(event) ||
+          event.id === DAY_DRAFT_ID
+        )
+          return;
+
+        const occurrenceIds = calendarEventRenderIds(event);
+        for (const id of occurrenceIds) eventElements.set(id, el);
+        const selectedId = props.selection.eventId;
+        if (selectedId !== undefined && occurrenceIds.includes(selectedId)) {
+          const selected = eventByRenderId(selectedId);
+          if (selected) props.selection.onSelectedEventMount?.(selected, el);
+        }
+        notifyChipMount();
+      }}
+      eventWillUnmount={({ el, event, isMirror }) => {
+        if (
+          isMirror ||
+          isMultiDaySelectionPreview(event) ||
+          event.id === DAY_DRAFT_ID
+        )
+          return;
+
+        for (const id of calendarEventRenderIds(event)) {
+          if (eventElements.get(id) === el) {
+            eventElements.delete(id);
+          }
+        }
+      }}
+      datesSet={(info) => props.onDatesSet?.(info)}
+      dayHeaderFormat={dayHeaderFormat()}
+      dayCellClassNames={({ date, view }) =>
+        isSameLocalDate(date, view.calendar.getDate())
+          ? ['calendar-day-selected']
+          : []
+      }
+    >
+      <FullCalendar.DayHeaderContent>
+        {({ date, text, view }) => {
+          if (
+            view.type === 'timeGridWeek' ||
+            view.type === 'timeGridDay' ||
+            view.type === 'timeGridThreeDay'
+          ) {
+            const weekday =
+              formatWeekdayHeader[
+                props.settings.useNarrowDayHeaders ? 'narrow' : 'short'
+              ](date);
+
+            return (
+              <>
+                <span class="calendar-day-header-weekday">{weekday}</span>{' '}
+                <span
+                  class="calendar-day-header-date"
+                  classList={{
+                    'calendar-day-header-date-selected': isSameLocalDate(
+                      date,
+                      view.calendar.getDate()
+                    ),
+                  }}
+                >
+                  {formatDayNumber(date)}
+                </span>
+              </>
+            );
+          }
+          return view.type === 'dayGridMonth'
+            ? date.toLocaleDateString(formatLocale(), { weekday: 'short' })
+            : text;
+        }}
+      </FullCalendar.DayHeaderContent>
+
+      <FullCalendar.SlotLabelContent>
+        {({ date }) =>
+          formatCompactCalendarTime(date, props.settings.timeFormat)
+        }
+      </FullCalendar.SlotLabelContent>
+
+      <FullCalendar.EventContent>
+        {(renderProps) => {
+          const event = eventByRenderId(
+            calendarEventRenderId(renderProps.event)
+          );
+          if (renderProps.event.id === DAY_DRAFT_ID)
+            return <DayDraftContent renderProps={renderProps} />;
+          if (
+            !event &&
+            (isMultiDaySelectionPreview(renderProps.event) ||
+              (renderProps.isMirror &&
+                !renderProps.isDragging &&
+                !renderProps.isResizing))
+          ) {
+            return (
+              <div class="calendar-event-selection-preview flex h-full min-w-0 flex-col overflow-hidden px-1 py-0.5 text-xs leading-tight">
+                <span class="truncate font-semibold">New event</span>
+                <Show when={renderProps.timeText}>
+                  <span class="truncate">{renderProps.timeText}</span>
+                </Show>
+              </div>
+            );
+          }
+          if (!event) return null;
+
+          const selectedId = props.selection.eventId;
+          return (
+            <EventContent
+              event={event}
+              renderProps={renderProps}
+              isSelected={
+                selectedId !== undefined &&
+                calendarEventRenderIds(renderProps.event).includes(selectedId)
+              }
+              timeFormat={props.settings.timeFormat}
+              isNarrow={props.settings.useNarrowEventContent}
+            />
+          );
+        }}
+      </FullCalendar.EventContent>
+
+      <FullCalendar.NowIndicatorContent>
+        {({ isAxis }) => {
+          if (isAxis) return null;
+
+          return (
+            <CurrentTimeAxisIndicator
+              date={new Date()}
+              timeFormat={props.settings.timeFormat}
+            />
+          );
+        }}
+      </FullCalendar.NowIndicatorContent>
+
+      <CalendarGridHost
+        selectionColor={props.selection.color}
+        initialScrollTop={props.initialScrollTop}
+        eventElements={eventElements}
+        chipMounts={chipMounts}
+        children={props.children}
+      />
+    </FullCalendar.Root>
+  );
+}
+`;export{e as default};

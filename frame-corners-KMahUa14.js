@@ -1,0 +1,1 @@
+export{t as default}from"./frame-corners-DkUEsyZ_.js";

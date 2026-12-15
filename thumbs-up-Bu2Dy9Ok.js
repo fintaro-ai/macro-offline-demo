@@ -1,0 +1,1 @@
+export{t as default}from"./thumbs-up-D4Rm3YPt.js";

@@ -1,0 +1,1 @@
+export{t as default}from"./placeholder-27gMtNNJ.js";

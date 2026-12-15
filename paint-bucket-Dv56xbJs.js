@@ -1,0 +1,1 @@
+export{t as default}from"./paint-bucket-JU78Fpv4.js";

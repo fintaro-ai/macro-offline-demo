@@ -1,0 +1,1 @@
+export{t as default}from"./image-square-CpqTN4wR.js";

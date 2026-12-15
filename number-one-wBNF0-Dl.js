@@ -1,0 +1,1 @@
+export{t as default}from"./number-one-Cxm6KGzD.js";

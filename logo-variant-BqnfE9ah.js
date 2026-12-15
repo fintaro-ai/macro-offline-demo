@@ -1,0 +1,1 @@
+import{Nt as e}from"./vendor-1-Bjw7c5lg.js";import{Ji as t,Yi as n}from"./startup-app-1-CjNILWIe.js";var r;function i(){if(r)return r;let[i,a]=e(t());return r={variant:i,setVariant:a},window.addEventListener(`storage`,e=>{(e.key===`macro-demo:logo-variant`||e.key===null)&&a(n())}),r}function a(){return i().variant()}export{a as t};

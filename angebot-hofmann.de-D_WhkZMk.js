@@ -1,0 +1,1 @@
+var e=new URL(`assets/angebot-hofmann.de-C3RysERn.pdf`,import.meta.url).href;export{e as default};

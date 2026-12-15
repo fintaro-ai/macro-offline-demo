@@ -1,0 +1,1 @@
+export{t as default}from"./pen-nib-C_TeZOg6.js";

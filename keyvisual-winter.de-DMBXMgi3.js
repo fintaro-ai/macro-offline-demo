@@ -1,0 +1,1 @@
+var e=new URL(`assets/keyvisual-winter.de-CkWCGxlC.jpg`,import.meta.url).href;export{e as default};

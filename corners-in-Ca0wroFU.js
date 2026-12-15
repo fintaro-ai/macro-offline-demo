@@ -1,0 +1,1 @@
+export{t as default}from"./corners-in-DLz3JQCq.js";

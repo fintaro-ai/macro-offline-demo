@@ -1,0 +1,1 @@
+var e=new URL(`assets/gehaltsbaender.de-B51cUoWs.xlsx`,import.meta.url).href;export{e as default};

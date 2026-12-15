@@ -1,0 +1,1 @@
+export{Bs as updateRecentlyViewedItem}from"./startup-app-canvasRender-8-BgKI_eCH.js";

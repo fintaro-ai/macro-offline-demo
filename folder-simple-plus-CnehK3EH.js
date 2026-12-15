@@ -1,0 +1,1 @@
+export{t as default}from"./folder-simple-plus-B0nafeF7.js";

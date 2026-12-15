@@ -1,0 +1,1 @@
+export{t as default}from"./rows-CATOS04A.js";

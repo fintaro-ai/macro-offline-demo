@@ -1,0 +1,1 @@
+export{t as default}from"./arrow-down-right-fill-WR6QD_en.js";

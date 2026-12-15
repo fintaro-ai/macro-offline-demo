@@ -1,0 +1,1 @@
+var e=new URL(`assets/msa.de-CY7zcipK.pdf`,import.meta.url).href;export{e as default};

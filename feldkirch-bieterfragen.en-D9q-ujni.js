@@ -1,0 +1,1 @@
+var e=new URL(`assets/feldkirch-bieterfragen.en-BWVa-5WM.xlsx`,import.meta.url).href;export{e as default};

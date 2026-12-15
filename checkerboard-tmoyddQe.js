@@ -1,0 +1,1 @@
+export{t as default}from"./checkerboard-DvzG9-zA.js";

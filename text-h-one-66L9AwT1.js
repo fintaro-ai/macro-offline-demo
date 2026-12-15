@@ -1,0 +1,1 @@
+export{t as default}from"./text-h-one-DbeKn5zc.js";
