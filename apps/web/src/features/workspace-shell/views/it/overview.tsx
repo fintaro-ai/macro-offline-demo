@@ -450,7 +450,7 @@ function DemoFill() {
     });
   };
   return (
-    <div class="flex items-center gap-2">
+    <>
       <button
         type="button"
         class="ws-btn"
@@ -466,11 +466,15 @@ function DemoFill() {
         </Show>{' '}
         {t('workspaceIt.demoFill')}
       </button>
+      {/* Its own line below the actions; zero width while sizing, so it never squeezes the title. */}
       <Show when={message()}>
-        <span class="text-xs text-ws-muted" role="status">
+        <span
+          class="order-last w-0 min-w-full text-xs text-ws-muted sm:text-right"
+          role="status"
+        >
           {message()}
         </span>
       </Show>
-    </div>
+    </>
   );
 }

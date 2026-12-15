@@ -45,6 +45,14 @@ type Approval = Extract<Message, { art: 'freigabe' }>;
 
 const SHORT_MS = 2800;
 const ERROR_MS = 5000;
+/** Reading time per character, so a two-line message stays long enough to read. */
+const MS_PER_CHAR = 50;
+
+function messageMs(m: { art: string; titel: string }): number {
+  const base = m.art === 'fehler' ? ERROR_MS : SHORT_MS;
+  return Math.max(base, m.titel.length * MS_PER_CHAR);
+}
+
 /** What the island has announced this session, per person (`<prefix><persona id>`). */
 const SEEN_KEY_PREFIX = 'ws-insel-gesehen:';
 
@@ -223,10 +231,7 @@ export function Insel(props: {
   createEffect(
     on(front, (m) => {
       if (!m || m.art === 'freigabe') return;
-      const timer = setTimeout(
-        () => drop(m.id),
-        m.art === 'fehler' ? ERROR_MS : SHORT_MS
-      );
+      const timer = setTimeout(() => drop(m.id), messageMs(m));
       onCleanup(() => clearTimeout(timer));
     })
   );
@@ -379,7 +384,7 @@ export function Insel(props: {
             }
           >
             {(m) => (
-              <span class="block truncate text-[13.5px] font-semibold">
+              <span class="line-clamp-2 text-[13px] leading-[1.25] font-semibold">
                 {m().titel}
               </span>
             )}
