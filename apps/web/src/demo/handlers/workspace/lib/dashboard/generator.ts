@@ -262,7 +262,7 @@ export function demoAendern(
   if (treffer.length && vorhanden) {
     return {
       programm,
-      antwort: `„${vorhanden.label}“ ist schon da. Sag z. B. „nach oben“, „größer“ oder „entfernen“.`,
+      antwort: `„${vorhanden.label}“ ist schon da. Sagen Sie z. B. „nach oben“, „größer“ oder „entfernen“.`,
     };
   }
   const moeglich = erlaubt

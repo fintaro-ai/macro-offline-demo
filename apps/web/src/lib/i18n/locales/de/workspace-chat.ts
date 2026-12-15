@@ -30,6 +30,7 @@ export default {
   roomUnavailable: 'Raum nicht erreichbar',
   emptyRoom: 'Hier ist es noch ruhig.',
   emptyDirect: 'Noch keine Nachrichten – schreiben Sie die erste.',
+  callStarted: '{{name}} hat einen Anruf gestartet · {{time}}',
   assistantEmptyTitle: 'Fragen Sie das Brain Ihrer Firma',
   assistantEmptyText:
     'Ich antworte nur mit dem, was Sie sehen dürfen – und sage immer, woher es kommt.',

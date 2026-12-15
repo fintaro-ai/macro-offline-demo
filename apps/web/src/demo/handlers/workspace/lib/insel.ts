@@ -254,7 +254,7 @@ export function inselDelegieren(
       );
     const r = anAgentDelegieren(p, a.id, t);
     return {
-      meldung: `Der Assistent hat es an ${a.name} gegeben. ${r.meldung}`,
+      meldung: `Vom Assistenten zugeteilt: ${r.meldung}`,
     };
   }
   return { meldung: anAgentDelegieren(p, ziel, t).meldung };

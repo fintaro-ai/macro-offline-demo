@@ -14,6 +14,7 @@ export function NavLinks(props: {
   return (
     <nav
       aria-label={t('workspaceShell.navigation')}
+      data-ws-nav-links
       class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3"
     >
       <For each={props.items}>

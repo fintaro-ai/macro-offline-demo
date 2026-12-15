@@ -169,6 +169,8 @@ export type ItTeamPage = {
   /** Open tasks per agent id. */
   offen: Record<string, number>;
   ziele: ItGoal[];
+  /** People who may approve for the digital team, chosen in the setup. */
+  freigeber: { id: string; name: string; farbe: string }[];
 };
 
 /** `GET /workspace/it/page/approvals`. */

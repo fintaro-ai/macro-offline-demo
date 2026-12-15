@@ -7,6 +7,8 @@ import { memoryPersistence } from '../../store/persistence';
 import { DemoStore } from '../../store/store';
 import { loadDemoDomains } from '..';
 import { loadWorkspaceAreas } from '.';
+import { PAPERCLIP_KEY } from './lib/paperclip/demo';
+import { updateJson } from './lib/store';
 
 beforeAll(async () => {
   for (const failures of await Promise.all([
@@ -189,4 +191,26 @@ it('does not request a purchasing agent twice while one waits for approval', asy
   });
   expect(reply.status).toBe(200);
   expect(await pendingPurchasing()).toBe(1);
+});
+
+it('shows the people chosen as approvers in the setup on the team page', async () => {
+  const team = await call<{ freigeber: { id: string; name: string }[] }>(
+    'GET',
+    '/it/page/team'
+  );
+  expect(team.body.freigeber).toEqual([
+    expect.objectContaining({ id: 'max', name: MAX.name }),
+  ]);
+});
+
+it('names the IT as approvers for a team set up before approvers were kept', async () => {
+  updateJson<{ freigeber?: string[] }>(PAPERCLIP_KEY, {}, (state) => {
+    delete state.freigeber;
+    return state;
+  });
+  const team = await call<{ freigeber: { id: string }[] }>(
+    'GET',
+    '/it/page/team'
+  );
+  expect(team.body.freigeber.map((f) => f.id)).toEqual(['max']);
 });

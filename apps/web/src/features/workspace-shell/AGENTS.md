@@ -22,7 +22,7 @@ entry point checks the flag and the code loads lazily.
 | `primitives/preview.ts` | `useIsWorkspacePreview()` / `useShouldRefresh()`: pages do not poll as miniatures. |
 | `primitives/workplace.ts` | The workplace layout (`useWorkplaceLayout`, `setWorkspaceLayout('duo', 'chat')`), saved per person on this device. |
 | `components/` | Shared presentation: `kugel.tsx` (sphere, `Marke` wordmark: in demo builds it follows the Branding Studio's app name and mark, so a brand shows its own name, not "Workspace"), `avatar.tsx`, `page-header.tsx` (`PageHeader`, `Kurztext`), `nav-icon.tsx`, `screen-sketch.tsx`; area folders belong to the pages. |
-| `views/frame/` | The frame, loaded lazily by `Layout.tsx`: `sidebar.tsx` (wordmark on the left, the app's areas and the fold toggle on the right; folded, a thin rail with the logo and the way back, remembered in `macro:pref:workspace-sidebar:collapsed:v1`; level, mini desktops `stage-leiste.tsx` or `nav-links.tsx`, person footer), `index.tsx` (`WorkspaceMain`: phone header, team bar, workplace, intro; `WorkspaceMobileTabs`; `WorkspaceStartRedirect`), `team-leiste.tsx` (faces that do not fit as whole faces fold into a "+N" chip with a list; takes `withIsland`, a plain boolean, because reading the `insel` prop builds a new island each time), `insel.tsx`, `screen-wechsler.tsx` (⌘K; it mounts into `[data-ws-frame]`, not `<body>`, so the demo button stays above it), `arbeitsplatz.tsx` (Focus/Duo/Free), `intro.tsx`, `mobil-nav.tsx`, `person-switch.tsx`, `more-areas.tsx` (the app's own views), `page-preview.tsx` (a page as an inert miniature). |
+| `views/frame/` | The frame, loaded lazily by `Layout.tsx`: `sidebar.tsx` (wordmark on the left, the app's areas and the fold toggle on the right; folded, a thin rail with the logo and the way back, remembered in `macro:pref:workspace-sidebar:collapsed:v1`; level, mini desktops `stage-leiste.tsx` or `nav-links.tsx`, person footer), `index.tsx` (`WorkspaceMain`: phone header, team bar, workplace, intro; `WorkspaceMobileTabs`; `WorkspaceStartRedirect`), `team-leiste.tsx` (faces that do not fit as whole faces fold into a "+N" chip with an opaque list; beside the island the team's name gives way before any face does, so a wider window never shows fewer faces; takes `withIsland`, a plain boolean, because reading the `insel` prop builds a new island each time), `insel.tsx`, `screen-wechsler.tsx` (⌘K; it mounts into `[data-ws-frame]`, not `<body>`, so the demo button stays above it), `arbeitsplatz.tsx` (Focus/Duo/Free), `intro.tsx`, `mobil-nav.tsx`, `person-switch.tsx`, `more-areas.tsx` (the app's own views), `page-preview.tsx` (a page as an inert miniature). |
 | `views/pages/` | One module per page, found by file name. |
 | `route-views.tsx` | `workspace/:page`: the page in its scroll container (`data-workspace-page`), a note for a missing page, a `workspace.page` flow with the page id. The route and the `workspace` component are registered only while the flag is on (off, the path is not found). |
 | `core/dashboard/` | The dashboard's program language (parser, evaluator, building blocks), shared with the demo backend. |
@@ -82,9 +82,13 @@ the sidebar footer.
   gives miniatures a staleTime (`PREVIEW_STALE_MS` in `queries/work`). The ⌘K
   carousel mounts real pages only for the front card and its neighbours.
 - Chrome blurs (`ws-glass`: sidebar, team bar, tab bar, island); `ws-card` does
-  not, so it is a dense fill. Windows in the Free layout are opaque on purpose:
+  not, so it is a dense fill. A popover inside the chrome's glass cannot blur
+  the page (a second blur sees only its glass parent): give it a solid fill
+  (`--ws-card-solid`) and `--ws-shadow-pop`, as `.ws-team-liste` does. Windows in the Free layout are opaque on purpose:
   they overlap and nothing blurs the one behind. Do not put `backdrop-filter`
   on a large surface.
+- The island sits under every dimmed dialog, so an action taken in a dialog
+  shows its result in the dialog too, not only through `inselMelden()`.
 - Panels dropped below the island are centred on it; `stayInWindow` in
   `views/frame/insel.tsx` shifts them back inside the window through
   `--ws-insel-shift` (on phones the island sits off centre). Keep the variable

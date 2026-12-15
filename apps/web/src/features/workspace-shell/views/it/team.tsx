@@ -8,6 +8,7 @@ import PlusIcon from '@icon/system/regular/plus.svg';
 import { useMutation, useQuery } from '@tanstack/solid-query';
 import { cn } from '@ui/utils/classname';
 import { type Accessor, createSignal, For, onCleanup, Show } from 'solid-js';
+import { Avatar } from '../../components/avatar';
 import { euroCent, spentShare, statusText } from '../../components/it/format';
 import { AgentTile, BudgetBar, StatusDot } from '../../components/it/parts';
 import { PageHeader } from '../../components/page-header';
@@ -97,8 +98,21 @@ function OrgChart(props: { data: Accessor<ItTeamPage> }) {
           }
         >
           <div class="mx-auto flex w-fit flex-col items-center">
-            <div class="mb-3 rounded-full bg-ws-bg px-4 py-1.5 text-xs text-ws-muted">
-              {t('workspaceIt.humansWithApproval')}
+            <div class="mb-3 flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-3xl bg-ws-bg px-4 py-1.5 text-xs text-ws-muted">
+              <span>{t('workspaceIt.humansWithApproval')}</span>
+              <For
+                each={props.data().freigeber}
+                fallback={
+                  <span>{t('workspaceIt.humansWithApprovalNone')}</span>
+                }
+              >
+                {(person) => (
+                  <span class="flex items-center gap-1.5 rounded-full bg-ws-card-solid py-0.5 pr-2.5 pl-0.5 text-ws-ink">
+                    <Avatar name={person.name} farbe={person.farbe} size={20} />
+                    {person.name}
+                  </span>
+                )}
+              </For>
             </div>
             <div class="h-6 w-px bg-ws-line" />
             <Show when={ceo()}>

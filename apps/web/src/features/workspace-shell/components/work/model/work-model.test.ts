@@ -116,4 +116,43 @@ describe('matchNote', () => {
     expect(text).toContain('Washer (A-2): bestellt 5 Stk, nicht geliefert');
     expect(text).not.toContain('Screw');
   });
+
+  it('asks only about the kind of deviation the note has', () => {
+    const inquiry = (menge: number, extra: boolean) =>
+      inquiryText(
+        {
+          nummer: 'LS-1',
+          bestellnummer: 'B-1',
+          positionen: [
+            { artikel: 'A-1', bezeichnung: 'Screw', menge, einheit: 'Stk' },
+            { artikel: 'A-2', bezeichnung: 'Washer', menge: 5, einheit: 'Stk' },
+            ...(extra
+              ? [
+                  {
+                    artikel: 'X',
+                    bezeichnung: 'Extra',
+                    menge: 1,
+                    einheit: 'Stk',
+                  },
+                ]
+              : []),
+          ],
+        },
+        ORDERS
+      );
+
+    const short = inquiry(8, false);
+    expect(short).toContain('ob die fehlende Ware nachgeliefert wird.');
+    expect(short).not.toContain('Mehrlieferung');
+
+    const surplus = inquiry(10, true);
+    expect(surplus).toContain(
+      'wie wir mit der Mehrlieferung verfahren sollen.'
+    );
+    expect(surplus).not.toContain('fehlende Ware');
+
+    expect(inquiry(8, true)).toContain(
+      'ob die fehlende Ware nachgeliefert wird und wie wir mit der Mehrlieferung verfahren sollen.'
+    );
+  });
 });

@@ -96,6 +96,7 @@ export default {
   cockpitApproved: 'Approved – the agent goes on.',
   cockpitRejected: 'Rejected – the agent goes on without this step.',
   cockpitTeam: 'Team',
+  cockpitTeamAlone: 'No one else works in your department.',
   cockpitLog: 'Log of the digital team',
   cockpitLogLabel: 'Log',
   cockpitNothingYet: 'Nothing has happened yet.',

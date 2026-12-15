@@ -98,6 +98,7 @@ export default {
   cockpitApproved: 'Freigegeben – der Agent macht weiter.',
   cockpitRejected: 'Abgelehnt – der Agent macht ohne diesen Schritt weiter.',
   cockpitTeam: 'Team',
+  cockpitTeamAlone: 'Außer Ihnen arbeitet niemand in Ihrer Abteilung.',
   cockpitLog: 'Protokoll des digitalen Teams',
   cockpitLogLabel: 'Protokoll',
   cockpitNothingYet: 'Noch nichts passiert.',

@@ -27,6 +27,8 @@ export interface DemoState {
   aufgaben: PcIssue[];
   aktivitaet: PcActivity[];
   eingerichtet: string | null;
+  /** People who may approve for the digital team (the board), chosen in the setup. */
+  freigeber?: string[];
 }
 export const PAPERCLIP_KEY = 'paperclip-demo';
 const KEY = PAPERCLIP_KEY;
@@ -265,8 +267,13 @@ export const demoPaperclip: PaperclipAdapter = {
       aufgaben,
       aktivitaet,
       eingerichtet: jetzt(),
+      freigeber: [...plan.freigabe.freigeber],
     });
     return firma;
+  },
+
+  freigeber() {
+    return readJson<DemoState>(KEY, LEER).freigeber ?? null;
   },
 
   dashboard() {

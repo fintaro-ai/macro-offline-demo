@@ -1,7 +1,7 @@
 /**
  * The conversation with the assistant (the original's `api/chat`): answers
  * only from the departments and projects the person may see in the brain,
- * always with sources. „Merk dir …“ files a suggestion; the brain changes
+ * always with sources. „Merken Sie sich …“ files a suggestion; the brain changes
  * only after an approval. Without a model (always in the demo) the answer
  * quotes the best fitting lines of the best notes.
  */
@@ -9,6 +9,7 @@ import { BEREICHE, type BrainStart, brain, nutzer, PROJEKTE } from '../brain';
 import { newId } from '../id';
 import type { Persona } from '../personas';
 import { readJson, updateJson } from '../store';
+import { notizTitel } from './notiz-titel';
 
 export type ChatQuelle = {
   titel: string;
@@ -42,18 +43,37 @@ export function leeren(p: Persona): void {
   updateJson<ChatNachricht[]>(KEY(p.id), [], () => []);
 }
 
-/** What the page says the assistant answers from: full departments and projects. */
-export function seite(p: Persona): { bereiche: string[]; projekte: string[] } {
-  const start = brain().start(nutzer(p));
+/** The empty chat's example questions, each with the note that answers it. */
+export const BEISPIELE = [
+  { id: 'angebot', pfad: 'vertrieb/angebote/a-2026-114-polarwerk.md' },
+  { id: 'projekt', pfad: 'projekte/nordlicht/projektsteckbrief.md' },
+  { id: 'nachlass', pfad: 'vertrieb/preisrichtlinie.md' },
+  { id: 'urlaub', pfad: 'allgemein/urlaub-und-abwesenheit.md' },
+] as const;
+
+/**
+ * What the page says the assistant answers from (full departments and
+ * projects), and the example questions whose answer the person may read.
+ */
+export function seite(p: Persona): {
+  bereiche: string[];
+  projekte: string[];
+  beispiele: string[];
+} {
+  const u = nutzer(p);
+  const start = brain().start(u);
   return {
     bereiche: start.bereiche
       .filter((b) => b.voll !== false)
       .map((b) => b.titel),
     projekte: (start.projekte ?? []).map((x) => x.titel),
+    beispiele: BEISPIELE.filter((b) => brain().lesen(u, b.pfad)).map(
+      (b) => b.id
+    ),
   };
 }
 
-/** Department for „Merk dir …“: one the person sees fully (only there may they suggest). */
+/** Department for „Merken Sie sich …“: one the person sees fully (only there may they suggest). */
 function bereichFuer(
   gruppen: string[],
   text: string,
@@ -249,11 +269,7 @@ function merken(
 ): ChatNachricht {
   const bereich = bereichFuer(p.gruppen, inhalt, p.abteilung);
   const projekte = projekteFuer(p.gruppen, inhalt);
-  const erster = inhalt.split(/[.:!?\n]/)[0] ?? inhalt;
-  const titel =
-    erster.length <= 60
-      ? erster
-      : `${erster.slice(0, 60).replace(/[\s,;]+\S*$/, '')} …`;
+  const titel = notizTitel(inhalt);
   const v = brain().vorschlagen(nutzer(p), {
     bereich,
     projekte,
@@ -331,7 +347,7 @@ function antworten(p: Persona, text: string, jetzt: string): ChatNachricht {
   };
 }
 
-/** „Merk dir …“, also as the English interface writes it („Remember: …“). */
+/** „Merken Sie sich …“ (or the informal „Merk dir …“), also as the English interface writes it („Remember: …“). */
 const MERKEN =
   /^\s*(merk(e)? dir|merken sie sich|notier(e)?|notieren sie|speicher(e)?|speichern sie|halte fest|halten sie fest|remember)[:,]?\s*(das|this)?[:,]?\s*([\s\S]*)$/i;
 

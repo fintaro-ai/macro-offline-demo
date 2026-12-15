@@ -154,6 +154,8 @@ export function TeamLeiste(props: {
   const [open, setOpen] = createSignal<string | null>(null);
   const [clipped, setClipped] = createSignal<string[]>([]);
   const [listOpen, setListOpen] = createSignal(false);
+  // Beside the island the team's name gives way when it would cost faces
+  const [titleFits, setTitleFits] = createSignal(true);
   let box: HTMLDivElement | undefined;
   let strip: HTMLDivElement | undefined;
   const withIsland = () => props.withIsland;
@@ -162,7 +164,13 @@ export function TeamLeiste(props: {
     if (!strip) return;
     if (wide()) {
       strip.dataset.mehr = '';
-      setClipped(fitFaces(strip));
+      setTitleFits(true);
+      let out = fitFaces(strip);
+      if (out.length > 0) {
+        setTitleFits(false);
+        out = fitFaces(strip);
+      }
+      setClipped(out);
     } else {
       delete strip.dataset.plus;
       setClipped([]);
@@ -218,7 +226,8 @@ export function TeamLeiste(props: {
         <div
           class="shrink-0"
           classList={{
-            'hidden 2xl:block': wide(),
+            'hidden 2xl:block': wide() && titleFits(),
+            hidden: wide() && !titleFits(),
             'hidden sm:block': !wide(),
           }}
         >
@@ -238,8 +247,9 @@ export function TeamLeiste(props: {
           onScroll={(e) => !wide() && markOverflow(e.currentTarget)}
           class="ws-team-streifen relative flex min-w-0 flex-1 items-center py-1"
           classList={{
-            'h-[50px] flex-wrap content-start overflow-hidden gap-0 [&>*+*]:-ml-2 2xl:gap-1.5 2xl:border-l 2xl:border-ws-line 2xl:pl-3 2xl:[&>*+*]:ml-0':
+            'h-[50px] flex-wrap content-start overflow-hidden gap-0 [&>*+*]:-ml-2':
               wide(),
+            '2xl:border-l 2xl:border-ws-line 2xl:pl-3': wide() && titleFits(),
             'overflow-x-auto': !wide(),
             'gap-1.5 sm:border-l sm:border-ws-line sm:pl-3': !wide(),
           }}
@@ -323,7 +333,7 @@ export function TeamLeiste(props: {
       </div>
 
       <Show when={listOpen() && clippedPeople().length > 0}>
-        <div class="ws-team-liste ws-glass" role="group">
+        <div class="ws-team-liste ws-card" role="group">
           <For each={clippedPeople()}>
             {(k) => (
               <button

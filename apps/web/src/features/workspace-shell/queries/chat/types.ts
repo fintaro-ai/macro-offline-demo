@@ -36,6 +36,8 @@ export type AssistantMessage = {
 export type ChatPageData = {
   bereiche: string[];
   projekte: string[];
+  /** The example questions whose answer the viewer may read (`angebot`, `projekt`, `nachlass`, `urlaub`). */
+  beispiele: string[];
   /** The agents of the digital team on the viewer's team. */
   agenten: WorkspaceAgent[];
 };

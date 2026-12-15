@@ -179,17 +179,31 @@ export function inquiryText(
   orders: readonly PurchaseOrder[]
 ): string {
   const result = matchNote(note, orders);
-  const lines = result.zeilen
-    .filter((row) => row.art !== 'ok')
-    .map(inquiryLine);
+  const deviations = result.zeilen.filter((row) => row.art !== 'ok');
   return [
     'Guten Tag,',
     '',
     `zu Ihrem Lieferschein ${note.nummer} (unsere Bestellung ${note.bestellnummer}) haben wir folgende Abweichungen festgestellt:`,
-    ...lines,
+    ...deviations.map(inquiryLine),
     '',
-    'Bitte um kurze Rückmeldung, ob die fehlende Ware nachgeliefert wird bzw. wie wir mit der Mehrlieferung verfahren sollen.',
+    inquiryQuestion(deviations),
     '',
     'Danke und freundliche Grüße',
   ].join('\n');
+}
+
+/** Asks only about what happened: goods missing, goods too many, or both. */
+function inquiryQuestion(deviations: readonly MatchRow[]): string {
+  const short = deviations.some(
+    (row) => row.art === 'fehlt' || row.art === 'zu-wenig'
+  );
+  const extra = deviations.some(
+    (row) => row.art === 'zu-viel' || row.art === 'nicht-bestellt'
+  );
+  const missing = 'ob die fehlende Ware nachgeliefert wird';
+  const surplus = 'wie wir mit der Mehrlieferung verfahren sollen';
+  if (short && extra)
+    return `Bitte um kurze Rückmeldung, ${missing} und ${surplus}.`;
+  if (extra) return `Bitte um kurze Rückmeldung, ${surplus}.`;
+  return `Bitte um kurze Rückmeldung, ${missing}.`;
 }
